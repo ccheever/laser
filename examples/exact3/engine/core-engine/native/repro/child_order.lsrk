@@ -1,0 +1,23 @@
+@export_abi
+pub fn ce_native_order_repro(r,e: Slice[u32],pool: Slice[u8]) -> bool:
+	var packed: FixedArray[u32,32]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var previous: FixedArray[u32,32]=fixed_new()
+	var ids: FixedArray[u32,32]=fixed_new()
+	var result: FixedArray[u32,32]=fixed_new()
+	var text: FixedArray[u8,514]=fixed_new()
+	var links: FixedArray[u32,32]=fixed_new()
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		let n=r[i+6]
+		if n>32: return false
+		for j in 0..<n: previous[j]=r[e[r[i+5]+j]]
+		let status=ce_native_pack(op:1,node:r[i],row:r.tail(i).take(32),pool:,old:e.take(0),children:previous.as_slice().take(n),edit dst:packed.as_mut_slice(),edit bytes:bytes.as_mut_slice(),edit edges:ids.as_mut_slice())
+		if status!=0 or packed[31]!=n: return false
+		let used=packed[30]
+		if ce_native_attach(node:r[i],base:2,first:0,parts:true,row:packed.as_slice(),pool:bytes.as_slice().take(used),children:ids.as_slice().take(n),edit dst:result.as_mut_slice(),edit bytes:text.as_mut_slice().tail_mut(2),edit edges:links.as_mut_slice())!=0: return false
+		if ce_native_resolve_edges(r:,edit edges:links.as_mut_slice().take_mut(n))!=0: return false
+		for j in 0..<n:
+			if links[j]!=e[r[i+5]+j]: return false
+	return true

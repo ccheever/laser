@@ -1,0 +1,8 @@
+file	line	was	became	reason
+number.lsrk	16	whole==bits	false	For unchanged bits the differences are zero or NaN. Neither rounding branch fires and whole equals the original bits.
+number.lsrk	71	or	and	Invalid UTF-8 has both predicates true. An empty valid slice also fails in num_read_decimal.
+text.lsrk	26	>=	>	UTF-8 validation already excluded the overlong lead byte 0xc0.
+text.lsrk	53	>=	>	No committed case mapping emits U+0800. Unmapped scalars use input length.
+text.lsrk	58	count!=as_i64(n)	false	The preflight sums exactly the bytes base_case emits. Contextual sigma alternatives have the same encoded width.
+time.lsrk	52	>=	>	Infinity also fails the minute or wall bounds. NaN propagates to f64_to_bits which canonicalizes it to STDLIB_NAN.
+time.lsrk	52	(epoch&~STDLIB_SIGN)>=STDLIB_INF or (offset&~STDLIB_SIGN)>=STDLIB_INF	false	Infinity also fails the minute or wall bounds. NaN propagates to f64_to_bits which canonicalizes it to STDLIB_NAN.

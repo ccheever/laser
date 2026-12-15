@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+transaction.lsrk	7	1	==	!=	refused	2	if prior==kind: return kind+4
+transaction.lsrk	12	1	and	or	refused	2	return input>=2 and receipt==(as_u32(1)<<(input&1))
+transaction.lsrk	20	1	and	or	refused	2	return (not has_previous or previous<owner) and owner==receipt and motion_ok and slots_ok
+transaction.lsrk	20	1	and	or	refused	2	return (not has_previous or previous<owner) and owner==receipt and motion_ok and slots_ok
+transaction.lsrk	32	1	lo<keys.len and keys[lo]==owner	false	refused	3	if lo<keys.len and keys[lo]==owner: return lo
+transaction.lsrk	40	1	>	>=	refused	2	while j>0 and keys[order[j-1]]>keys[i]:
+transaction.lsrk	47	1	and	or	refused	2	return gm_abs(v.x)<=limit and gm_abs(v.y)<=limit and gm_abs(v.z)<=limit
+transaction.lsrk	57	1	not ps_within(v: p.t, limit:)	true	refused	2	if not ps_within(v: p.t, limit:): return 4
+transaction.lsrk	64	1	not alive	true	refused	2	if not alive: return 1
+transaction.lsrk	64	1	not	(removed)	refused	2	if not alive: return 1
+transaction.lsrk	67	1	gm_mag(friction)>=0x7f800000 or friction<zero or not (restitution>=zero and restitution<=one)	true	refused	2	if gm_mag(friction)>=0x7f800000 or friction<zero or not (restitution>=zero and restitution<=one): return 2
+transaction.lsrk	67	1	<=	<	refused	4	if gm_mag(friction)>=0x7f800000 or friction<zero or not (restitution>=zero and restitution<=one): return 2
+transaction.lsrk	67	1	not	(removed)	refused	3	if gm_mag(friction)>=0x7f800000 or friction<zero or not (restitution>=zero and restitution<=one): return 2
+transaction.lsrk	68	1	not	(removed)	refused	2	if sensor or not gm_v3_eq(a: ps_vec(a: offset, i: 0), b: gm_v3_zero()): return 3
+transaction.lsrk	68	1	sensor or not gm_v3_eq(a: ps_vec(a: offset, i: 0), b: gm_v3_zero())	true	refused	2	if sensor or not gm_v3_eq(a: ps_vec(a: offset, i: 0), b: gm_v3_zero()): return 3
+transaction.lsrk	70	1	!=	==	refused	2	if motion[0]!=3:
+transaction.lsrk	72	1	!=	==	refused	2	if code!=0: return code
+transaction.lsrk	78	1	not parent	false	refused	2	if not parent: return 8
+transaction.lsrk	83	1	not live or parent	true	refused	2	if not live or parent: return 6
+transaction.lsrk	83	1	or	and	refused	2	if not live or parent: return 6
+transaction.lsrk	90	1	==	!=	refused	2	return motion[0]==0 and (kind==0 or kind==256) and gm_pose_eq(a: now, b: gm_pose_identity()) and target.len==0
+transaction.lsrk	91	1	kind!=1	true	refused	2	if kind!=1: return false
+transaction.lsrk	93	1	==	!=	refused	2	if motion[0]==1:
+transaction.lsrk	95	1	target.len!=0	true	refused	3	if target.len!=0: dest=ps_pose(a: target, i: 0, planar: false)
+transaction.lsrk	97	1	and	or	refused	2	return motion[0]>=2 and gm_pose_eq(a: now, b: next) and target.len==0
+transaction.lsrk	101	1	false	true	SURVIVED	2	return motion[0]!=3 and gm_pose_eq(a: ps_pose(a: previous, i: 12, planar: false), b: ps_pose(a: motion, i: 2, planar: false))
+transaction.lsrk	101	1	and	or	refused	3	return motion[0]!=3 and gm_pose_eq(a: ps_pose(a: previous, i: 12, planar: false), b: ps_pose(a: motion, i: 2, planar: false))
+transaction.lsrk	106	1	not known or not prior or not same_root	true	refused	2	if not known or not prior or not same_root: return 9
+transaction.lsrk	106	1	or	and	refused	2	if not known or not prior or not same_root: return 9
+transaction.lsrk	106	1	not known or not prior or not same_root	false	refused	3	if not known or not prior or not same_root: return 9
+transaction.lsrk	106	1	not	(removed)	refused	3	if not known or not prior or not same_root: return 9
+transaction.lsrk	108	1	not same_binding	false	refused	2	if not same_binding: flags=2
+transaction.lsrk	110	1	not	(removed)	refused	2	if not same_binding or not same_motion or before!=after: flags=flags+8
+transaction.lsrk	110	1	not same_binding or not same_motion or before!=after	true	refused	2	if not same_binding or not same_motion or before!=after: flags=flags+8
+transaction.lsrk	110	1	not	(removed)	refused	3	if not same_binding or not same_motion or before!=after: flags=flags+8
+transaction.lsrk	116	1	true	false	refused	2	if wake: return true
+transaction.lsrk	119	1	key[0]==other[i*2] and key[1]==other[i*2+1]	false	refused	3	if key[0]==other[i*2] and key[1]==other[i*2+1]: return false
+transaction.lsrk	124	1	or	and	refused	3	return dirty or not installed
+transaction.lsrk	128	1	planar	false	refused	3	if planar: return 1
+transaction.lsrk	134	1	solved	false	refused	2	if solved: return 0

@@ -1,0 +1,124 @@
+// Flatten table headers, dotted keys and inline tables to one key per line.
+// Store each prefix in the unfinished row and copy it to the next row.
+fn wire_paths(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var row: u32=0
+	var p: u32=0
+	var depth: u32=0
+	var prefix: FixedArray[u32, 128]=fixed_new()
+	var header=false
+	var value=false
+	var quoted=false
+	var array: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if p>=dst.len: return 0
+		if c==34:
+			quoted=not quoted
+			if not value: continue
+		if not quoted:
+			if c==91 and not value:
+				p=row
+				depth=0
+				header=true
+				continue
+			if header and c==93:
+				dst[p]=46
+				p+=1
+				prefix[0]=p-row
+				header=false
+				continue
+			if c==123 and value and array==0:
+				if depth>=127 or p==0: return 0
+				dst[p-1]=46
+				depth+=1
+				prefix[depth]=p-row
+				value=false
+				continue
+			if c==91: array+=1
+			if c==93 and array>0: array-=1
+			if array==0 and (c==10 or c==44 or c==125):
+				if value:
+					dst[p]=10
+					p+=1
+					let n=prefix[depth]
+					if n>dst.len-p: return 0
+					for j in 0..<n:
+						dst[p+j]=dst[row+j]
+					row=p
+					p+=n
+					value=false
+				if c==125:
+					if depth==0: return 0
+					depth-=1
+					p=row+prefix[depth]
+				continue
+			if c==61: value=true
+		dst[p]=c
+		p+=1
+	if depth!=0 or quoted: return 0
+	if value:
+		if p>=dst.len or prefix[depth]>=dst.len-p: return 0
+		dst[p]=10
+		return p+1
+	return row
+
+fn wire_part(s: Slice[u8], lo,hi: u32, edit dst: Slice[u8], p: u32) -> u32:
+	if hi>s.len or hi<lo: return dst.len
+	return wire_emit(edit dst:, at: p, s: s.tail(lo).take(hi-lo))
+
+fn wire_protocol(s: Slice[u8], key: WireSpan) -> bool:
+	if wire_equal(s:, w: key, name: b"version"): return true
+	if wire_equal(s:, w: key, name: b"max_text"): return true
+	if wire_equal(s:, w: key, name: b"max_depth"): return true
+	if wire_equal(s:, w: key, name: b"max_alloc_bytes"): return true
+	if wire_equal(s:, w: key, name: b"max_payload"): return true
+	return wire_equal(s:, w: key, name: b"max_items")
+
+fn wire_project(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	for phase in 0..<4:
+		if phase==0: p=wire_emit(edit dst:, at: p, s: b"\n[protocol]")
+		if phase==1: p=wire_emit(edit dst:, at: p, s: b"\n[envelope]")
+		if phase==2: p=wire_emit(edit dst:, at: p, s: b"\n[enum]")
+		var lo: u32=0
+		for hi in 0..<s.len:
+			if s[hi]!=10: continue
+			let start=lo
+			lo=hi+1
+			let root=wire_word(s:, at: start)
+			if root.hi>=hi or s[root.hi]!=46: continue
+			let key=wire_word(s:, at: root.hi+1)
+			if key.hi>=hi: continue
+			if phase==0 and wire_equal(s:, w: root, name: b"protocol") and wire_protocol(s:, key:):
+				if key.hi+1>=hi: return 0
+				var n=wire_unsigned(s:, lo: key.hi+1, hi:)
+				if wire_equal(s:, w: key, name: b"version"): n=n&65535
+				p=wire_part(s:, lo: key.lo, hi: key.hi+1, edit dst:, p:)
+				p=wire_integer(edit dst:, at: p, value: n)
+			if phase==1 and wire_equal(s:, w: root, name: b"envelope") and wire_equal(s:, w: key, name: b"fields"):
+				p=wire_part(s:, lo: key.lo, hi:, edit dst:, p:)
+			if phase==2 and wire_equal(s:, w: root, name: b"enum"):
+				p=wire_part(s:, lo: key.lo, hi:, edit dst:, p:)
+			if phase!=3 or not wire_equal(s:, w: root, name: b"message"): continue
+			if s[key.hi]!=46 or key.hi+4>=hi: continue
+			let prop=wire_word(s:, at: key.hi+1)
+			if not wire_equal(s:, w: prop, name: b"id"): continue
+			let id=wire_unsigned(s:, lo: prop.hi+1, hi:)&255
+			p=wire_expand(edit dst:, at: p, s:, w: key, digit: as_u32(id), fmt: b"\n[message.@]id=#fields=")
+			p=wire_message_fields(s:, start:, key:, edit dst:, p:)
+	if p>=dst.len: return 0
+	return p
+
+fn wire_message_fields(s: Slice[u8], start: u32, key: WireSpan, edit dst: Slice[u8], p: u32) -> u32:
+	let prefix=s.tail(start).take(key.hi+1-start)
+	var at: u32=0
+	for j in 0..<s.len:
+		if s[j]!=10: continue
+		let base=at
+		at=j+1
+		if j-base<=prefix.len+7: continue
+		let split=base+prefix.len
+		if not wire_equal(s:, w: WireSpan(lo: base, hi: split), name: prefix): continue
+		if not wire_equal(s:, w: WireSpan(lo: split, hi: split+7), name: b"fields="): continue
+		return wire_part(s:, lo: split+7, hi: j, edit dst:, p:)
+	return dst.len

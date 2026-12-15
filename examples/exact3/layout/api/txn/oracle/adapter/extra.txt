@@ -1,0 +1,44 @@
+TXN drained true
+TXN escalation true
+TXN reserve true
+TXN debit false 1 Some(1)
+TXN debit true 0 None
+TXN eviction false
+TXN warm 1 true
+TXN inside false 1 1 0 false
+TXN warm 1 true
+TXN inside true 1 1 0 true
+TXN depth 1 0
+TXN leaf 2 2 1
+TXN wide None 128 1
+TXN wide None 127 0
+TXN wide Some(2) 127 0
+TXN epochs 73 81
+TXN suspend None false
+TXN reattach Some(1) true 73 81
+TXN commit false true false
+TXN value 0 4621537642612260864
+TXN infinite 1 true 18442240474082181120
+TXN infinite 2 true 18442240474082181120
+TXN infinite 3 true 9218868437227405312
+TXN infinite 4 true 9218868437227405312
+TXN unchanged 0
+TXN changed 2 1 5 true
+TXN restored 2 0 false
+TXN review UnlinkedSolver("txn failure") false
+TXN calc 0 0
+TXN calc 9223372036854775808 1
+TXN calc 9223372036854775808 1
+TXN calc 0 0
+TXN calc 4621537642612260864 2
+TXN calc 4621537642612260864 2
+TXN chunk 1120 1023
+TXN chunk 1121 1024
+TXN chunk 1124 1027
+TXN chunk 1125 1028
+TXN idle 0 0 0
+TXN range refusal attempt to add with overflow
+TXN range 0 2
+TXN patch false 0
+TXN patch false 64
+TXN patch true 65

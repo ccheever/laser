@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/tests/support/presentation_alphabet.rs,329,test,untouched,0,,Native walk enumeration needs the enabled WSI phases.
+gpu/vulkan/tests/support/presentation_model.rs,497,test,untouched,0,,In-memory state model remains a Rust oracle. The physical walk cases are outstanding.
+gpu/vulkan/tests/support/presentation_walk.rs,993,test,untouched,0,,"Replay of each physical prefix requires Windows, Android or Linux presentation support."
+gpu/vulkan/tests/support/presentation_witnesses.rs,184,test,untouched,0,,Physical witness sequences depend on the WSI walk.
+gpu/vulkan/tests/presentation.rs,573,test,replayed,2,../present/present.lsrk,Every direct test in the portable sample reached K. The present group owns the implementation and vectors.
+gpu/vulkan/tests/presentation/driver.rs,488,test,untouched,0,,The direct idle-only guard calls the Rust model and never enters the presentation classifier.

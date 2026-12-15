@@ -1,0 +1,79 @@
+// A zero span declines. Dense placement permits no numbered lines.
+fn gd_patch_span(lines: GdPair,limit: u32) -> u32:
+	if lines.first_tag==0 and lines.last_tag==0: return 1
+	var n: i64=0
+	if lines.first_tag==0 and lines.last_tag==2: n=lines.last
+	if lines.first_tag==2 and lines.last_tag==0: n=lines.first
+	if n<1 or n>as_i64(limit): return 0
+	return as_u32(n)
+
+fn gd_patch_pair(a: Slice[i64],p: u32) -> GdPair:
+	return GdPair(first_tag: as_u32(a[p]),first: a[p+1],last_tag: as_u32(a[p+2]),last: a[p+3])
+
+// Row-major first fit. Keep the mask wide for a full 32-column item.
+// Row 256 signals that no part of the draft may be published.
+fn gd_patch_dense(width,height,ncols: u32,edit occ: Slice[u32]) -> GdCell:
+	facets fuel
+	let mask=as_u32((as_u64(1)<<as_u64(width))-1)
+	for r in 0..<257-height:
+		for c in 0..<ncols-width+1:
+			let bits=mask<<c
+			var free=true
+			for y in r..<r+height:
+				if (occ[y]&bits)!=0: free=false
+			if free:
+				for y in r..<r+height: occ[y]=occ[y]|bits
+				return GdCell(row_start: r,row_end: r+height,col_start: c,col_end: c+width)
+	return GdCell(row_start: 256,row_end: 256,col_start: 0,col_end: 0)
+
+// Input starts with column count and packing, then display suppression,
+// order, dirty membership and four tagged lines per child. On success
+// publish the last row, one-based clean samples and four words per cell.
+@export_abi
+fn gd_patch_place(a: Slice[i64], edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len<2 or (a.len-2)%11!=0: return 0
+	if a[0]<1 or a[0]>32: return 0
+	let ncols=as_u32(a[0])
+	let count=(a.len-2)/11
+	if count>4096 or dst.len<34+4*count: return 0
+	var occ: FixedArray[u32,256]=fixed_new()
+	for i in 0..<34: dst[i]=0
+	var row: u32=0
+	var col: u32=0
+	for i in 0..<count:
+		let p=2+11*i
+		if a[p]!=0 or a[p+1]!=0: return 0
+		let x=gd_patch_pair(a:,p: p+3)
+		let y=gd_patch_pair(a:,p: p+7)
+		var cell=GdCell(row_start: 0,row_end: 0,col_start: 0,col_end: 0)
+		if a[1]!=0:
+			let w=gd_patch_span(lines: x,limit: ncols)
+			let h=gd_patch_span(lines: y,limit: 8)
+			if w==0 or h==0: return 0
+			cell=gd_patch_dense(width: w,height: h,ncols:,edit occ: occ.as_mut_slice())
+			if cell.row_start==256: return 0
+		else:
+			let place=gd_parse_simple_placement(col: x,row: y,ncols:)
+			if place.tag==2: return 0
+			if place.tag==1:
+				if place.start<col: row=row+1
+				col=place.start
+			else if col+place.span>ncols:
+				col=0
+				row=row+1
+			cell=GdCell(row_start: row,row_end: row+1,col_start: col,col_end: col+place.span)
+			col=cell.col_end
+			if col==ncols:
+				row=row+1
+				col=0
+		if as_i64(cell.row_end)-1>dst[1]: dst[1]=as_i64(cell.row_end)-1
+		let slot=2+cell.col_start
+		if cell.col_end==cell.col_start+1 and dst[slot]==0 and a[p+2]==0: dst[slot]=as_i64(i)+1
+		let q=34+4*i
+		dst[q]=as_i64(cell.row_start)
+		dst[q+1]=as_i64(cell.row_end)
+		dst[q+2]=as_i64(cell.col_start)
+		dst[q+3]=as_i64(cell.col_end)
+	dst[0]=1
+	return 1

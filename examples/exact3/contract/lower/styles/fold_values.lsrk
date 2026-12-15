@@ -1,0 +1,128 @@
+// q[0..10) holds visits, depth, frame, free end, environment head,
+// bytes used, result kind and payload, constructed bytes and mode.
+// Frames grow upward in eight-word units. Linked bindings grow downward.
+// Status 0 advances, 1 is unknown, 2..4 are visit, depth and byte
+// refusals, 5 rejects the graph, 6 and 7 ask for larger private loans.
+fn cl_fold_push(id: u32, edit q: Slice[u64]) -> u32:
+  facets no_gc
+  let end=as_u32(q[3])
+  let top=as_u32(q[2])
+  if end<top or end-top<16: return 6
+  let f=top+8
+  q[2]=as_u64(f)
+  q[f]=as_u64(id)
+  q[f+1]=0
+  return 0
+
+fn cl_fold_value(kind, bits: u64, edit q: Slice[u64]) -> u32:
+  facets no_gc
+  q[6]=kind
+  q[7]=bits
+  q[2]-=8
+  return 0
+
+fn cl_fold_pack(pos, length: u32) -> u64:
+  facets no_gc
+  return (as_u64(pos)<<32)|as_u64(length)
+
+fn cl_fold_literal(graph: Slice[u8], pos, length: u32, edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos>graph.len or length>graph.len-pos: return 5
+  let part=graph.tail(pos).take(length)
+  if not cl_text(part): return 5
+  let at=as_u32(q[5])
+  let end=cl_put(edit dst:, pos: at, part:)
+  if end==CL_NONE: return 7
+  q[5]=as_u64(end)
+  return cl_fold_value(kind: 3, bits: cl_fold_pack(pos: at, length:), edit q:)
+
+fn cl_fold_string(edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if q[6]==3: return 0
+  let at=as_u32(q[5])
+  var tmp: FixedArray[u8,32]=fixed_new()
+  let n=cl_styles_fold_text(kind: as_u32(q[6]), value: q[7], edit dst: tmp.as_mut_slice())
+  if n==CL_NONE: return 5
+  let end=cl_put(edit dst:, pos: at, part: tmp.as_slice().take(n))
+  if end==CL_NONE: return 7
+  if q[6]==1: q[8]+=as_u64(n)
+  q[5]=as_u64(end)
+  q[6]=3
+  q[7]=cl_fold_pack(pos: at, length: n)
+  return 0
+
+fn cl_fold_copy(bits: u64, at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let start=as_u32(bits>>32)
+  let length=as_u32(bits)
+  if start>at or length>at-start: return CL_NONE
+  if at>dst.len or length>dst.len-at: return CL_NONE
+  for i in 0..<length:
+    dst[at+i]=dst[start+i]
+  return at+length
+
+// The two pieces often already adjoin. Preserve their original ranges
+// for let and function bindings, even when reusing their concatenation.
+fn cl_fold_join(left: u64, charge, extend: bool, edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let right=q[7]
+  let a=as_u32(left>>32)
+  let b=as_u32(right>>32)
+  let x=as_u32(left)
+  let y=as_u32(right)
+  let length=as_u64(x)+as_u64(y)
+  if charge and q[9]==1 and length>as_u64(PLAN_MAX_STRING): return 4
+  if length>=as_u64(CL_NONE): return 7
+  var start=a
+  if a+x!=b:
+    var at=as_u32(q[5])
+    if a+x!=at:
+      start=at
+      at=cl_fold_copy(bits: left, at:, edit dst:)
+      if at==CL_NONE: return 7
+    let end=cl_fold_copy(bits: right, at:, edit dst:)
+    if end==CL_NONE: return 7
+    q[5]=as_u64(end)
+  if charge:
+    if extend: q[8]+=as_u64(y)
+    else: q[8]+=length
+  q[7]=cl_fold_pack(pos: start, length: as_u32(length))
+  return 0
+
+fn cl_fold_equal(kind, bits, other, value: u64, dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if kind!=other: return false
+  if kind==1: return f64_from_bits(bits)==f64_from_bits(value)
+  if kind==2: return bits==value
+  let n=as_u32(bits)
+  if as_u32(value)!=n: return false
+  return cl_same(a: dst.tail(as_u32(bits>>32)).take(n), b: dst.tail(as_u32(value>>32)).take(n))
+
+fn cl_fold_bool(yes: bool, edit q: Slice[u64]) -> u32:
+  facets no_gc
+  if yes: return cl_fold_value(kind: 2, bits: 1, edit q:)
+  return cl_fold_value(kind: 2, bits: 0, edit q:)
+
+fn cl_fold_math(op: u32, left, right: u64, edit q: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  var bits: FixedArray[u64,1]=fixed_new()
+  let kind=cl_styles_fold_math(op:, left:, right:, edit answer: bits.as_mut_slice())
+  if kind==0 or kind==CL_NONE: return 1
+  return cl_fold_value(kind: as_u64(kind), bits: bits[0], edit q:)
+
+fn cl_fold_binary(op, f: u32, edit q: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let kind=q[f+2]
+  let left=q[f+3]
+  let other=q[6]
+  let right=q[7]
+  if op==21 or op==22:
+    let eq=cl_fold_equal(kind:, bits: left, other:, value: right, dst:)
+    return cl_fold_bool(yes: eq==(op==21), edit q:)
+  if kind!=other: return 1
+  if kind==1: return cl_fold_math(op: op-14, left:, right:, edit q:)
+  if kind==2 and op==27: return cl_fold_bool(yes: left==1 and right==1, edit q:)
+  if kind==2 and op==28: return cl_fold_bool(yes: left==1 or right==1, edit q:)
+  if op!=16 or kind!=3: return 1
+  q[2]-=8
+  return cl_fold_join(left:, charge: true, extend: false, edit q:, edit dst:)

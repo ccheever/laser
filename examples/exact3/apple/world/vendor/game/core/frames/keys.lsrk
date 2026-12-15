@@ -1,0 +1,19 @@
+// End 0xffffffff is reserved for refusal. Plan in u64 so the size
+// decision is testable even at the address-space limit.
+fn gc_frames_key_start(at, size, capacity: u32, ordered: bool) -> u32:
+	var end=as_u64(at)+as_u64(size)+4
+	if ordered: end+=4
+	if end>=4294967295 or end>as_u64(capacity): return GD_NONE
+	return at
+
+@export_abi
+pub fn gc_frames_name(edit dst: Slice[u8], at: u32, name: Slice[u8]) -> u32:
+	let pos=gc_frames_key_start(at:, size: name.len, capacity: dst.len, ordered: false)
+	return gd_bytes(edit dst:, at: pos, src: name, text: true)
+
+@export_abi
+pub fn gc_frames_ordered(edit dst: Slice[u8], at: u32, channel: Slice[u8], ordinal: u32) -> u32:
+	let pos=gc_frames_key_start(at:, size: channel.len, capacity: dst.len, ordered: true)
+	let start=gd_bytes(edit dst:, at: pos, src: channel, text: true)
+	if start==GD_NONE: return GD_NONE
+	return gd_put(edit dst:, at: start, kind: 3, bits: as_u64(ordinal))

@@ -1,0 +1,7 @@
+// The provider reports a terrain hit and names the source side. The
+// meeting records two slots. Neither hull is present in those results.
+pub fn test_terrain_meeting() -> bool:
+	let action=ps_candidate(allows: true, parts: true, source: false, same_root: false, intersects: true, terrain: true)
+	var ids: FixedArray[u32, 2]=fixed_new()
+	let side=ps_meeting(low: false, source: true, a: 8, b: 3, edit dst: ids.as_mut_slice())
+	return action==2 and side==1 and ids[0]==3 and ids[1]==8

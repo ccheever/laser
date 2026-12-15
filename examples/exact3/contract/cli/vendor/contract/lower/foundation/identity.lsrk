@@ -1,0 +1,9 @@
+from "checksum.lsrk" import base_fnv64
+
+// Plan identity uses the package version at the pinned revision.
+@export_abi
+pub fn cl_compiler_identity() -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let package=b"contract-lower 0.1.0"
+  return base_fnv64(prior: 0xcbf29ce484222325, s: package)

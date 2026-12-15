@@ -1,0 +1,14 @@
+lendops	lend_stale	if not alive: return 0	if alive: return 0
+lendops	lend_writer	if index==held and generation==current:	if index==held or generation==current:
+lendops	lend_iter	if iterating: return 0	if iterating: return 1
+lendops	lend_refuse	if not injected: return 461	if injected: return 461
+planops	plan_filters	if filter: limit=GS_FILTERS	if filter: limit=GS_TERMS
+planops	plan_capacity	if n>=limit: return 0	if n>limit: return 0
+planops	plan_required	if marked: required=required|(1<<n)	if not marked: required=required|(1<<n)
+planops	plan_writes	if writable: mutable=mutable|(1<<n)	if not writable: mutable=mutable|(1<<n)
+planops	plan_exclude	if ((excluded>>j)&1)!=0 and filters[j]==target:	if ((excluded>>j)&1)==0 and filters[j]==target:
+planops	plan_term	if fallbacks[j]==target: return (i<<8)|(j+1)	if fallbacks[j]!=target: return (i<<8)|(j+1)
+planops	plan_order	if filters[j]==target: return (i<<8)|(n+j+1)	if filters[j]!=target: return (i<<8)|(n+j+1)
+lendops	lend_iter_refusal	if iterating: return 0	if false: return 0
+planops	plan_last_filter	if filters[j]==target: return (i<<8)|(n+j+1)	if true: return (i<<8)|(n+j+1)
+planops	plan_offset	if filters[j]==target: return (i<<8)|(n+j+1)	if filters[j]==target: return (i<<8)|(n-j+1)

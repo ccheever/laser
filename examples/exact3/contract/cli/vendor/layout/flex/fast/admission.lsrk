@@ -1,0 +1,160 @@
+// Exit property ids are stable. Logical sizes use the physical dimension
+// as a zero-based displacement. Edge families use physical TRBL order.
+const FX_SIZE: u32=1
+const FX_MIN: u32=3
+const FX_MAX: u32=5
+const FX_GAP: u32=7
+const FX_MARGIN: u32=9
+const FX_PADDING: u32=13
+const FX_WRAP: u32=17
+const FX_ALIGN_CONTENT: u32=18
+const FX_ALIGN_ITEMS: u32=19
+const FX_ALIGN_SELF: u32=20
+const FX_ORDER: u32=21
+const FX_RATIO: u32=22
+const FX_BASIS: u32=23
+const FX_GROW: u32=24
+const FX_SHRINK: u32=25
+
+fn fx_property_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<src.len: return 0
+	let n=src.len
+	for i in 0..<n: dst[i]=src[i]
+	return n
+
+@export_abi
+fn fx_property_text(id: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==1: return fx_property_copy(src: b"width", edit dst:)
+	if id==2: return fx_property_copy(src: b"height", edit dst:)
+	if id==3: return fx_property_copy(src: b"min-width", edit dst:)
+	if id==4: return fx_property_copy(src: b"min-height", edit dst:)
+	if id==5: return fx_property_copy(src: b"max-width", edit dst:)
+	if id==6: return fx_property_copy(src: b"max-height", edit dst:)
+	if id==7: return fx_property_copy(src: b"column-gap", edit dst:)
+	if id==8: return fx_property_copy(src: b"row-gap", edit dst:)
+	if id==9: return fx_property_copy(src: b"margin-top", edit dst:)
+	if id==10: return fx_property_copy(src: b"margin-right", edit dst:)
+	if id==11: return fx_property_copy(src: b"margin-bottom", edit dst:)
+	if id==12: return fx_property_copy(src: b"margin-left", edit dst:)
+	if id==13: return fx_property_copy(src: b"padding-top", edit dst:)
+	if id==14: return fx_property_copy(src: b"padding-right", edit dst:)
+	if id==15: return fx_property_copy(src: b"padding-bottom", edit dst:)
+	if id==16: return fx_property_copy(src: b"padding-left", edit dst:)
+	if id==17: return fx_property_copy(src: b"flex-wrap", edit dst:)
+	if id==18: return fx_property_copy(src: b"align-content", edit dst:)
+	if id==19: return fx_property_copy(src: b"align-items", edit dst:)
+	if id==20: return fx_property_copy(src: b"align-self", edit dst:)
+	if id==21: return fx_property_copy(src: b"order", edit dst:)
+	if id==22: return fx_property_copy(src: b"aspect-ratio", edit dst:)
+	if id==23: return fx_property_copy(src: b"flex-basis", edit dst:)
+	if id==24: return fx_property_copy(src: b"flex-grow", edit dst:)
+	if id==25: return fx_property_copy(src: b"flex-shrink", edit dst:)
+	return 0
+
+@export_abi
+fn fx_in_flow(position: u32) -> bool:
+	return position!=LA_POSITION_ABSOLUTE and position!=LA_POSITION_FIXED
+
+fn fx_indefinite(d: Slice[u32], at: u32, has: bool, calc: Slice[u32]) -> bool:
+	return not has and fx_reads_basis(d:, at:, calc:)
+
+fn fx_percent_exit(d: Slice[u32], mask: u32, inline: bool, calc: Slice[u32]) -> u32:
+	for a in 0..<2:
+		if not fx_has(mask:, axis: a):
+			let p=fx_physical(axis: a, mode: d[0])
+			if fx_reads_basis(d:, at: 64+4*a, calc:): return FX_SIZE+p
+			if fx_reads_basis(d:, at: 56+4*a, calc:): return FX_MIN+p
+			if fx_reads_basis(d:, at: 72+4*a, calc:): return FX_MAX+p
+	if not inline:
+		for i in 0..<4:
+			if fx_reads_basis(d:, at: 40+4*i, calc:): return FX_MARGIN+i
+			if fx_reads_basis(d:, at: 24+4*i, calc:): return FX_PADDING+i
+	return 0
+
+fn fx_parent_exit(d,c,calc: Slice[u32]) -> u32:
+	if d[5]!=LA_FLEX_WRAP_NOWRAP: return FX_WRAP
+	if d[93]==LA_ALIGN_CONTENT_BASELINE: return FX_ALIGN_CONTENT
+	let p=fx_percent_exit(d:, mask: d[94], inline: (d[94]&1)!=0, calc:)
+	if p!=0: return p
+	for a in 0..<2:
+		if fx_indefinite(d:, at: 80+4*a, has: fx_has(mask: c[4]&c[5], axis: a), calc:): return FX_GAP+a
+	return 0
+
+fn fx_fast_key(d: Slice[u32]) -> u64:
+	return as_u64(d[97])|(as_u64(d[98])<<32)
+
+fn fx_fast_align_property(d: Slice[u32]) -> u32:
+	if d[109]==LA_ALIGN_SELF_AUTO: return FX_ALIGN_ITEMS
+	return FX_ALIGN_SELF
+
+// The first six words are FxAdmission storage. Record growth even after
+// the first exclusion. A failing length resolution retains that prefix.
+@export_abi
+fn fx_admit_parent(d: Slice[u32], edit state: Slice[u64]) -> void:
+	facets no_gc, fuel
+	requires d.len>=131 and state.len>=6
+	let property=fx_parent_exit(d:, c: d.tail(119), calc: d.tail(131))
+	for i in 0..<6: state[i]=0
+	state[0]=fx_fast_key(d)
+	if property!=0:
+		state[4]=state[0]
+		state[5]=as_u64(property)
+
+fn fx_fast_item_property(d,c: Slice[u32], a, swap, alignment: u32, calc: Slice[u32], maximum, minimum: bool) -> u32:
+	let p=fx_physical(axis: a, mode: d[0])
+	let at=64+4*(1-a)
+	let indefinite=not fx_has(mask: c[5], axis: 1-c[7])
+	if indefinite and d[at]==5 and d[at+1]==LA_SIZE_KEYWORD_STRETCH: return FX_SIZE+(1-p)
+	if d[92]!=0: return FX_ORDER
+	if alignment==LA_ALIGN_ITEMS_BASELINE: return fx_fast_align_property(d)
+	for i in 0..<4:
+		if d[40+4*i]==0: return FX_MARGIN+i
+	if d[6]!=0: return FX_RATIO
+	let mask=fx_item_axis_basis(c:, swap:)
+	if fx_indefinite(d:, at: 100, has: fx_has(mask:, axis: a), calc:): return FX_BASIS
+	let property=fx_percent_exit(d:, mask:, inline: (c[4]&1)!=0, calc:)
+	if property!=0: return property
+	if maximum: return FX_MAX+p
+	if minimum: return FX_MIN+p
+	if alignment<=LA_ALIGN_ITEMS_STRETCH and d[at]==0 and indefinite: return fx_fast_align_property(d)
+	return 0
+
+@export_abi
+fn fx_admit_item(d: Slice[u32], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=131 and state.len>=6
+	let node=fx_fast_key(d)
+	let grow=fx_factor(f32_from_bits(d[107]))
+	if grow>0.0:
+		state[1]=f64_to_bits(f64_from_bits(state[1])+grow)
+		state[2]=node
+		state[3]=1
+	if state[5]!=0: return 0
+	let c=d.tail(119)
+	let calc=d.tail(131)
+	let swap=as_u32(fx_vertical(d[0])!=fx_vertical(c[0]))
+	let a=c[7]^swap
+	let basis=as_i32(c[2+c[7]])
+	let has=fx_has(mask: fx_item_axis_basis(c:, swap:), axis: a)
+	let maximum=fx_length(d:, at: 72+4*a, has:, basis:, calc:)
+	if not maximum.ok: return maximum.diagnostic
+	let minimum=fx_length(d:, at: 56+4*a, has:, basis:, calc:)
+	if not minimum.ok: return minimum.diagnostic
+	let nonzero=not minimum.value.present or minimum.value.raw!=0
+	let alignment=fx_align(parent: d[116], item: d[109])
+	let property=fx_fast_item_property(d:, c:, a:, swap:, alignment:, calc:, maximum: maximum.value.present, minimum: nonzero)
+	if property!=0:
+		state[4]=node
+		if property==FX_ALIGN_ITEMS: state[4]=state[0]
+		state[5]=as_u64(property)
+	return 0
+
+@export_abi
+fn fx_admit_finish(node: u64, edit state: Slice[u64]) -> void:
+	requires state.len>=6
+	let sum=f64_from_bits(state[1])
+	if state[5]==0 and sum>0.0 and sum<1.0:
+		state[4]=node
+		if state[3]!=0: state[4]=state[2]
+		state[5]=as_u64(FX_GROW)

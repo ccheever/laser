@@ -1,0 +1,22 @@
+fn plan_redecode_case(data, surface: Slice[u8], tag, count: u32) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var scratch: FixedArray[u32,64]=fixed_new()
+	let e=plan_redecode(data:, surface:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes:, edit code:, edit scratch: scratch.as_mut_slice())
+	if e.tag!=tag: return false
+	if e.tag!=0: return pool.count==0 and spans.len==0 and tables.len==0 and cells.len==0 and labels.len==0 and text.len==0 and bytes.len==0 and code.len==0
+	if pool.count!=count or tables.len!=PLAN_TABLE_COUNT or spans.len!=count: return false
+	for i in 0..<spans.len:
+		if spans.at(i).lent: return false
+	for i in 0..<tables.len:
+		if tables.at(i).lent: return false
+	return true

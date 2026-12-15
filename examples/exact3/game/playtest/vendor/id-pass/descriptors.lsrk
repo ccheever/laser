@@ -1,0 +1,204 @@
+// Device wire version 5. Each descriptor below writes its constant
+// fields and relocates every handle, extent and payload range at run time.
+// The begin-pass texture list has a variable length.
+fn idp_handle(index, generation: u32) -> u64:
+	return as_u64(index)|(as_u64(generation)<<32)
+
+fn idp_descriptor(op, p: u32, c: IdpScene, d: IdpUpload, shader: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// ColorTexture
+	if op==1:
+		let end=idp_copy(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0b\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%0, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(c.width))
+		let field16=gd_put(edit dst:, p: p+16, n: 4, x: as_u64(c.height))
+		return end
+	// ColorView
+	if op==2:
+		let end=idp_copy(src: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%1, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: c.base+%0, generation: c.generation))
+		return end
+	// DepthTexture
+	if op==3:
+		let end=idp_copy(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%2, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(c.width))
+		let field16=gd_put(edit dst:, p: p+16, n: 4, x: as_u64(c.height))
+		return end
+	// DepthView
+	if op==4:
+		let end=idp_copy(src: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%3, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: c.base+%2, generation: c.generation))
+		return end
+	// FallbackTexture
+	if op==5:
+		let end=idp_copy(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%4, generation: c.generation))
+		return end
+	// WriteFallback
+	if op==6:
+		let end=idp_copy(src: b"\x0b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%4, generation: c.generation))
+		return end
+	// FallbackView
+	if op==7:
+		let end=idp_copy(src: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%5, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: c.base+%4, generation: c.generation))
+		return end
+	// Sampler
+	if op==8:
+		let end=idp_copy(src: b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%6, generation: c.generation))
+		return end
+	// Shader
+	if op==9:
+		let end=idp_copy(src: b"\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%7, generation: c.generation))
+		let field16=gd_put(edit dst:, p: p+16, n: 4, x: as_u64(idp_id_geometry_wgsl.len))
+		return end
+	// BindGroupLayout
+	if op==10:
+		let end=idp_copy(src: b"\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%8, generation: c.generation))
+		return end
+	// PipelineLayout
+	if op==11:
+		let end=idp_copy(src: b"\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%9, generation: c.generation))
+		let field20=gd_put(edit dst:, p: p+20, n: 8, x: idp_handle(index: c.base+%8, generation: c.generation))
+		return end
+	// RenderPipeline
+	if op==12:
+		let end=idp_copy(src: b"\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x01\x08\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x0c\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0f\x00\x00\x00\x01\x04\x00\x00\x00\x01\x06\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%10, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: c.base+%9, generation: c.generation))
+		let field20=gd_put(edit dst:, p: p+20, n: 8, x: idp_handle(index: c.base+%7, generation: c.generation))
+		return end
+	// Uniform
+	if op==13:
+		let end=idp_copy(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x60\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.uniform, generation: c.generation))
+		return end
+	// WriteUniform
+	if op==14:
+		let end=idp_copy(src: b"\x0a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x60\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.uniform, generation: c.generation))
+		let field20=gd_put(edit dst:, p: p+20, n: 4, x: as_u64(d.at))
+		return end
+	// Vertex
+	if op==15:
+		let end=idp_copy(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.vertex, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(d.vbytes))
+		return end
+	// WriteVertex
+	if op==16:
+		let end=idp_copy(src: b"\x0a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.vertex, generation: c.generation))
+		let field20=gd_put(edit dst:, p: p+20, n: 4, x: as_u64(d.at+96))
+		let field24=gd_put(edit dst:, p: p+24, n: 4, x: as_u64(d.vbytes))
+		return end
+	// Index
+	if op==17:
+		let end=idp_copy(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.index, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(d.ibytes))
+		return end
+	// WriteIndex
+	if op==18:
+		let end=idp_copy(src: b"\x0a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.index, generation: c.generation))
+		let field20=gd_put(edit dst:, p: p+20, n: 4, x: as_u64(d.at+96+d.vbytes))
+		let field24=gd_put(edit dst:, p: p+24, n: 4, x: as_u64(d.ibytes))
+		return end
+	// Mask
+	if op==19:
+		let end=idp_copy(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.mask, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(d.mw))
+		let field16=gd_put(edit dst:, p: p+16, n: 4, x: as_u64(d.mh))
+		return end
+	// WriteMask
+	if op==20:
+		let end=idp_copy(src: b"\x0b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.mask, generation: c.generation))
+		let field20=gd_put(edit dst:, p: p+20, n: 4, x: as_u64(d.mw))
+		let field24=gd_put(edit dst:, p: p+24, n: 4, x: as_u64(d.mh))
+		let field28=gd_put(edit dst:, p: p+28, n: 4, x: as_u64(d.at+96+d.vbytes+d.ibytes))
+		let field32=gd_put(edit dst:, p: p+32, n: 4, x: as_u64(d.length))
+		let field36=gd_put(edit dst:, p: p+36, n: 4, x: as_u64(d.mw))
+		return end
+	// MaskView
+	if op==21:
+		let end=idp_copy(src: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.view, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: d.mask, generation: c.generation))
+		return end
+	// BindGroup
+	if op==22:
+		let end=idp_copy(src: b"\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x60\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.group, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: c.base+%8, generation: c.generation))
+		let field36=gd_put(edit dst:, p: p+36, n: 8, x: idp_handle(index: d.uniform, generation: c.generation))
+		let field68=gd_put(edit dst:, p: p+68, n: 8, x: idp_handle(index: d.view, generation: c.generation))
+		let field84=gd_put(edit dst:, p: p+84, n: 8, x: idp_handle(index: c.base+%6, generation: c.generation))
+		return end
+	// Viewport
+	if op==24:
+		let end=idp_copy(src: b"\x11\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x3f", edit dst:, start: p)
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(f32_to_bits(idp_float(c.width))))
+		let field16=gd_put(edit dst:, p: p+16, n: 4, x: as_u64(f32_to_bits(idp_float(c.height))))
+		return end
+	// Scissor
+	if op==25:
+		let end=idp_copy(src: b"\x12\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field12=gd_put(edit dst:, p: p+12, n: 4, x: as_u64(c.width))
+		let field16=gd_put(edit dst:, p: p+16, n: 4, x: as_u64(c.height))
+		return end
+	// Pipeline
+	if op==26:
+		let end=idp_copy(src: b"\x0d\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%10, generation: c.generation))
+		return end
+	// SetBindGroup
+	if op==27:
+		let end=idp_copy(src: b"\x0e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field8=gd_put(edit dst:, p: p+8, n: 8, x: idp_handle(index: d.group, generation: c.generation))
+		return end
+	// SetVertexBuffer
+	if op==28:
+		let end=idp_copy(src: b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field8=gd_put(edit dst:, p: p+8, n: 8, x: idp_handle(index: d.vertex, generation: c.generation))
+		let field24=gd_put(edit dst:, p: p+24, n: 4, x: as_u64(d.vbytes))
+		return end
+	// SetIndexBuffer
+	if op==29:
+		let end=idp_copy(src: b"\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: d.index, generation: c.generation))
+		let field24=gd_put(edit dst:, p: p+24, n: 4, x: as_u64(d.ibytes))
+		return end
+	// DrawIndexed
+	if op==30:
+		let end=idp_copy(src: b"\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00", edit dst:, start: p)
+		let field8=gd_put(edit dst:, p: p+8, n: 4, x: as_u64(d.ibytes/4))
+		return end
+	// EndRenderPass
+	if op==31:
+		let end=idp_copy(src: b"\x17\x00\x00\x00", edit dst:, start: p)
+		return end
+	// ReadTexture
+	if op==32:
+		let end=idp_copy(src: b"\x18\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%0, generation: c.generation))
+		let field12=gd_put(edit dst:, p: p+12, n: 8, x: c.readback)
+		return end
+	// BakedShader
+	if op==33:
+		let end=idp_copy(src: b"\x1c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst:, start: p)
+		let field4=gd_put(edit dst:, p: p+4, n: 8, x: idp_handle(index: c.base+%7, generation: c.generation))
+		let key=idp_copy(src: shader, edit dst:, start: p+12)
+		return end
+	return p

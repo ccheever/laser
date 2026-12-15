@@ -1,0 +1,142 @@
+@export_abi
+pub fn fs_budget_default() -> FsBudget:
+	return FsBudget(branches: 16,horizon: 90,bytes: 2097152,samples: 8192,pages: 100000)
+
+@export_abi
+pub fn fs_plan(candidates,limit,horizon: u32,threads: u64) -> FsPlan:
+	var branches=candidates
+	var truncated: u32=0
+	if limit<candidates:
+		branches=limit
+		truncated=1
+	var workers=branches
+	if threads<as_u64(workers): workers=as_u32(threads)
+	if workers==0 and branches!=0: workers=1
+	return FsPlan(branches:,workers:,truncated:,ticks: as_u64(horizon)+1)
+
+fn fs_share(n: u64,count,index: u32) -> u64:
+	if count==0 or index>=count: return 0
+	let d=as_u64(count)
+	let q=n/d
+	if as_u64(index)<n%d: return q+1
+	return q
+
+@export_abi
+pub fn fs_quota(samples,pages: u64,count,index: u32) -> FsQuota:
+	return FsQuota(samples: fs_share(n: samples,count:,index:),pages: fs_share(n: pages,count:,index:))
+
+@export_abi
+pub fn fs_charge(prior,before,now: u64) -> u64:
+	if now<=before: return prior
+	let delta=now-before
+	if prior>0xffffffffffffffff-delta: return 0xffffffffffffffff
+	return prior+delta
+
+// Serial branches check the aggregate before entering a step and may
+// continue at exact equality within a branch. Workers check per-step pages.
+@export_abi
+pub fn fs_admit(samples,pages,before,now,max_samples,max_pages: u64,parallel,after: bool) -> bool:
+	let copied=fs_charge(prior: pages,before:,now:)
+	if after: return copied<=max_pages
+	if samples>=max_samples: return false
+	if parallel: return copied<max_pages
+	return pages<max_pages
+
+@export_abi
+pub fn fs_schedule(offsets: Slice[u32],edit order: MutSlice[u32]) -> bool:
+	facets no_gc, fuel
+	if offsets.len!=order.len: return false
+	return base_sort32(keys: offsets,edit p: order)
+
+@export_abi
+pub fn fs_due(offsets,order: Slice[u32],start,step: u32) -> u32:
+	facets no_gc, fuel
+	if offsets.len!=order.len or start>order.len: return 0xffffffff
+	var i=start
+	while i<order.len:
+		if order[i]>=offsets.len: return 0xffffffff
+		if offsets[order[i]]>step: return i
+		i+=1
+	return i
+
+@export_abi
+pub fn fs_diverges(seen: bool,a,b: u64) -> bool:
+	return not seen and a!=b
+
+// A key is index then generation. Last observation in B wins. Consume a
+// matching B once even if A contains duplicates. The caller compares the
+// opaque observation values only when the index is present.
+@export_abi
+pub fn fs_match(key: u64,keys: Slice[u64],edit used: MutSlice[u8]) -> u32:
+	if used.len!=keys.len: return 0xffffffff
+	var found: u32=0xffffffff
+	for i in 0..<keys.len:
+		if keys[i]==key and used[i]==0:
+			found=i
+			used[i]=1
+	return found
+
+@export_abi
+pub fn fs_remember(key,tick: u64,edit keys: MutSlice[u64],edit ticks: MutSlice[u64],count: u32) -> u32:
+	facets no_gc, fuel
+	if count>keys.len or count>ticks.len: return 0xffffffff
+	for i in 0..<count:
+		if keys[i]==key: return count
+	if count>=keys.len or count>=ticks.len: return 0xffffffff
+	var i=count
+	while i>0:
+		let j=i-1
+		if ticks[j]<tick or (ticks[j]==tick and keys[j]<key): break
+		keys[i]=keys[j]
+		ticks[i]=ticks[j]
+		i=j
+	keys[i]=key
+	ticks[i]=tick
+	return count+1
+
+@export_abi
+pub fn fs_known(key: u64,keys: Slice[u64]) -> bool:
+	for i in 0..<keys.len:
+		if keys[i]==key: return true
+	return false
+
+// state = request, step, next event, samples, prior pages, before,
+// horizon, sample cap, page cap, parallel flag. Resume once per effect.
+// Requests 1 input, 2 step, 3 observe. Terminals 4 done, 5 cut, 6 refused.
+@export_abi
+pub fn fs_resume(edit state: MutSlice[u64],offsets,order: Slice[u32],now: u64,ok: bool) -> u32:
+	if state.len!=10 or offsets.len!=order.len: return 0
+	let prior=state[0]
+	if prior>6: return 0
+	if prior>=4: return as_u32(prior)
+	if state[2]>as_u64(order.len): return 0
+	if prior==1 and state[2]==as_u64(order.len): return 0
+	if prior==1:
+		if not ok:
+			state[0]=6
+			return 6
+		state[2]+=1
+	if prior==2:
+		state[0]=3
+		return 3
+	let par=state[9]!=0
+	if prior==3:
+		if ok: state[3]+=1
+		state[1]+=1
+		if not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: true):
+			state[0]=5
+			return 5
+	if state[1]>=state[6]:
+		state[0]=4
+		return 4
+	if prior!=1 and not fs_admit(samples: state[3],pages: state[4],before: state[5],now:,max_samples: state[7],max_pages: state[8],parallel: par,after: false):
+		state[0]=5
+		return 5
+	if state[2]<as_u64(order.len):
+		let slot=order[as_u32(state[2])]
+		if slot>=offsets.len: return 0
+		if as_u64(offsets[slot])<=state[1]:
+			state[0]=1
+			return 1
+	state[0]=2
+	return 2

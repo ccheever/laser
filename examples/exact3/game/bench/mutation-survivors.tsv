@@ -1,0 +1,5 @@
+file	line	was	became	reason
+copies.lsrk	35	>	>=	When the two row counts are equal, assigning rows to n preserves n.
+hier.lsrk	80	<	<=	The elapsed times are unsigned clock durations in nanoseconds. Equal values have identical bits including positive zero. Reassigning the minimum leaves the next state unchanged.
+joins.lsrk	59	<	<=	When the remaining column length is n the extra assignment writes the same n.
+lib.lsrk	32	<	<=	The elapsed samples come from unsigned nanoseconds converted to f64. Equal readings have identical bits, including positive zero, and no winning index is retained.

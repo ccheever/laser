@@ -1,0 +1,74 @@
+// Compare byte length, only the execute bits, mtime, ctime and identity.
+// Preserve nanoseconds and signed time bits in adjacent words.
+@export_abi
+pub fn xtc_cache_stamp(held, pinned: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if held.len!=8 or pinned.len!=8: return false
+	for i in 0..<8:
+		if i==1:
+			if ((held[i]&0x49)!=0)!=((pinned[i]&0x49)!=0): return false
+		else if held[i]!=pinned[i]: return false
+	return true
+
+@export_abi
+pub fn xtc_cache_stale(name: Slice[u8], elapsed: u64, valid: bool) -> bool:
+	return valid and elapsed>3600 and name.len>=6 and name[0]==46 and name.eq_at(name.len-6,b".stage")
+
+@export_abi
+pub fn xtc_cache_mode(executable: bool) -> u32:
+	if executable: return 493
+	return 420
+
+@export_abi
+pub fn xtc_cache_timestamp(ticks: i64, edit dst: Slice[i64]) -> bool:
+	if dst.len<2: return false
+	var q=ticks/10000000
+	var r=ticks%10000000
+	if r<0:
+		r+=10000000
+		q-=1
+	dst[0]=q-11644473600
+	dst[1]=r*100
+	return true
+
+// Both maps are in BTreeMap order. Return the byte offset of the first
+// extra key, otherwise that of the first missing key. Keep looking after
+// an early missing key because any later extra takes precedence.
+fn xtc_cache_key(b: Slice[u8], p: u32) -> u32:
+	if p>b.len or b.len-p<4: return 0xffffffff
+	let n=b.read_u32_le(p)
+	if n>b.len-p-4: return 0xffffffff
+	return n
+
+@export_abi
+pub fn xtc_cache_names(held, pinned: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var a: u32=0
+	var b: u32=0
+	var absent: u64=0
+	while a<held.len:
+		let x=xtc_cache_key(b: held, p: a)
+		if x==0xffffffff: return 0xffffffffffffffff
+		if b==pinned.len: return 0x100000000|as_u64(a)
+		let y=xtc_cache_key(b: pinned, p: b)
+		if y==0xffffffff: return 0xffffffffffffffff
+		let cmp=base_compare(a: held.tail(a+4).take(x), b: pinned.tail(b+4).take(y))
+		if cmp<0: return 0x100000000|as_u64(a)
+		if cmp>0:
+			if absent==0: absent=0x200000000|as_u64(b)
+		else:
+			a+=4+x
+		b+=4+y
+	if b<pinned.len and absent==0: return 0x200000000|as_u64(b)
+	return absent
+
+@export_abi
+pub fn xtc_cache_stage_name(hash: Slice[u8], pid, attempt: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at=xtc_storage_put(edit dst:, at: 0, text: b".")
+	at=xtc_storage_put(edit dst:, at:, text: hash)
+	at=xtc_storage_put(edit dst:, at:, text: b".")
+	at=xtc_storage_decimal(edit dst:, at:, n: pid)
+	at=xtc_storage_put(edit dst:, at:, text: b".")
+	at=xtc_storage_decimal(edit dst:, at:, n: attempt)
+	return xtc_storage_put(edit dst:, at:, text: b".stage")

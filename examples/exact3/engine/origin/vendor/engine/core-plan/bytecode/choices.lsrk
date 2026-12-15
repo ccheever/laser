@@ -1,0 +1,105 @@
+fn cp_bytecode_conforms(p: Slice[u32], text: Slice[u8], ty: u32, tag, bits: u64) -> bool:
+	facets fuel
+	if ty==CP_BC_NONE: return true
+	let t=p[3]+4*ty
+	if tag==1: return p[t]==0 and (bits&0x7ff0000000000000)!=0x7ff0000000000000
+	if tag==3: return p[t]==4
+	if tag!=2 or p[t]!=2: return false
+	let n=p[t+3]
+	if n==0: return true
+	for i in 0..<n:
+		if cp_bytecode_same(p:, text:, a: as_u32(bits), b: p[p[4]+2*(p[t+2]+i)]): return true
+	return false
+
+fn cp_string_choice(p: Slice[u32], text, pool: Slice[u8], b: u32, edit dst: Slice[u64]) -> bool:
+	let id=cp_bytecode_direct(p:, pool:, expr: b+2, op: 7)
+	var expr=b+2
+	var ty=CP_BC_NONE
+	if id!=CP_BC_NONE:
+		if id>=(p[2]-p[1])/5: return false
+		expr=p[1]+5*id
+		if p[expr+3]!=0: return false
+		ty=p[expr+4]
+	let n=p[expr+1]
+	let s=pool.tail(p[expr])
+	var slot_at: u32=0
+	var kind: u32=1
+	if n==32:
+		if s[10]!=21 and s[10]!=22: return false
+		if s[0]==2: slot_at=5
+		if s[5-slot_at]!=2: return false
+		kind=2
+	else:
+		if n!=26: return false
+	if s[slot_at]!=6: return false
+	let slot=s.read_u32_le(slot_at+1)
+	if cp_bytecode_kind(p:, slot:)!=kind: return false
+	let row=p[2]+6*slot
+	if ty!=CP_BC_NONE and (p[row+3]!=0 or p[row+2]!=CP_BC_NONE): return false
+	if s[n-21]!=30 or s[n-16]!=2 or s[n-11]!=29 or s[n-6]!=2 or s[n-1]!=40: return false
+	if s.read_u32_le(n-20)!=n-6 or s.read_u32_le(n-10)!=n-1: return false
+	let left=as_u64(s.read_u32_le(n-15))
+	let right=as_u64(s.read_u32_le(n-5))
+	if not cp_bytecode_conforms(p:, text:, ty:, tag: 2, bits: left) or not cp_bytecode_conforms(p:, text:, ty:, tag: 2, bits: right): return false
+	return cp_bytecode_value(edit dst:, tag: as_u64(p[expr]+n-15), bits: left) and cp_bytecode_value(edit dst:, tag: as_u64(p[expr]+n-5), bits: right)
+
+fn cp_local_display_guard(p: Slice[u32], text, pool: Slice[u8], b: u32, optional: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let tail=pool.tail(p[b+2])
+	let body=tail.take(p[b+3])
+	var pc: u32=0
+	var ins=cp_bytecode_empty()
+	while pc<body.len:
+		pc=cp_bytecode_step(code: body, pc:, edit ins:)
+		if pc==CE_BAD or ins.op==7: return false
+		if ins.op==6:
+			let id=as_u32(ins.operand)
+			let slot=p[2]+6*id
+			if p[slot+2]!=CP_BC_NONE or p[slot+3]!=0 or id==cp_bytecode_hold(p): return false
+	return (optional and cp_bytecode_optional(p:, text:, pool:, b:, edit dst:)) or cp_string_choice(p:, text:, pool:, b:, edit dst:)
+
+fn cp_offset_values(p: Slice[u32], text, pool: Slice[u8], b: u32, terminal: bool, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let id=cp_bytecode_direct(p:, pool:, expr: b+2, op: 7)
+	var expr=b+2
+	var ty=CP_BC_NONE
+	if id!=CP_BC_NONE:
+		if id>=(p[2]-p[1])/5: return false
+		expr=p[1]+5*id
+		if p[expr+3]!=0 or p[expr+2]!=CP_BC_NONE: return false
+		ty=p[expr+4]
+	let n=p[expr+1]
+	let s=pool.tail(p[expr])
+	if n<6 or s[0]!=6 or s[n-1]!=40: return false
+	let slot=s.read_u32_le(1)
+	let row=p[2]+6*slot
+	if p[row+2]!=CP_BC_NONE or p[row+3]!=0 or cp_bytecode_hold(p)==slot: return false
+	if n==6:
+		if terminal or ty!=CP_BC_NONE or cp_external_slot(p:, text:, slot:): return false
+		ty=p[row+5]
+		let kind=cp_bytecode_kind(p:, slot:)
+		if kind!=0 and kind!=2: return false
+	else:
+		if s[5]!=30: return false
+		if n==26:
+			if s[10]!=2 or s[15]!=29 or s[20]!=2: return false
+		else:
+			if n!=34 or s[10]!=0 or s[19]!=29 or s[24]!=0: return false
+		let init=pool.tail(p[row])
+		if p[row+1]!=3 or init[0]!=1 or init[2]!=40: return false
+	let ok=cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: false, numbers: false, edit w:, edit dst:)
+	let count=as_u32(dst[0])/2
+	for i in 0..<count:
+		let tag=dst[2*i+1]
+		let bits=dst[2*i+2]
+		if not cp_bytecode_conforms(p:, text:, ty:, tag:, bits:):
+			dst[0]=as_u64(2*i)
+			return false
+		if tag==2:
+			var t=p[25]
+			while t<p[26]:
+				if cp_bytecode_same(p:, text:, a: as_u32(bits), b: p[t]):
+					dst[0]=as_u64(2*i)
+					return false
+				t+=1
+	return ok

@@ -254,7 +254,8 @@ fn assign_stmts(stmts: &mut [IrStmt], next_site: &mut u32) {
                 }
                 assign_stmts(default, next_site);
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
@@ -472,7 +473,8 @@ fn collect_stmts(stmts: &[IrStmt], out: &mut Vec<u32>) {
                 }
                 collect_stmts(default, out);
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}

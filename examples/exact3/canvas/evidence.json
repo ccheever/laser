@@ -1,0 +1,829 @@
+{
+  "crate": "canvas",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --target={native64,wasm32}",
+        "laser build --release --lean --target={native64,wasm32}"
+      ],
+      "sites": {
+        "native64": {
+          "approved": 6026,
+          "residual": 1621
+        },
+        "wasm32": {
+          "approved": 6026,
+          "residual": 1621
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "python3 oracle/workspace.py reference canvas",
+        "cargo build --offline --locked --release -p exact-canvas",
+        "rustc oracle/vectors.rs and run harvest",
+        "laser test --target=native64",
+        "node (Wasm test exports)",
+        "rustc oracle/check.rs and run check",
+        "laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)"
+      ],
+      "vectors": {
+        "layout": 130,
+        "opcode": 101,
+        "scalars": 6,
+        "malformed": 3,
+        "color": 252,
+        "serialize": 256,
+        "convert": 24,
+        "angle": 16,
+        "curve": 67,
+        "trig": 33,
+        "svg": 28,
+        "estimate_raw": 12,
+        "public_font": 7,
+        "font": 114,
+        "attribute": 79,
+        "spacing": 28,
+        "raw": 14,
+        "images": 32,
+        "context": 96,
+        "detached": 40,
+        "path_error": 18,
+        "pattern": 8,
+        "gradient": 7,
+        "opposite": 89,
+        "outline": 89,
+        "causes": 512,
+        "error": 4,
+        "matrix": 70,
+        "metrics": 70,
+        "image": 12,
+        "text": 25,
+        "array": 160,
+        "draw": 80,
+        "put": 80,
+        "position": 60,
+        "list": 267,
+        "write": 55,
+        "reply": 71,
+        "base64": 12,
+        "scan": 99
+      },
+      "vectors_sha256": "8f1c8bc63f367a344d7c5839b7914f9465904040d21fb6eead6091e10f01de7e",
+      "three_arm_tests": 279,
+      "wasm_tests": 279,
+      "native_differential": [
+        "4096 text scans",
+        "1000000 generated inputs each: base64 reply length_px spacing font color color_exact svg records check draws_text"
+      ],
+      "mutations_refused": [
+        "text-scan",
+        "magic",
+        "operand-limit",
+        "object",
+        "append",
+        "padding",
+        "surrogate",
+        "pair",
+        "array",
+        "frame",
+        "causes",
+        "composite",
+        "message",
+        "matrix",
+        "inverse",
+        "baseline",
+        "estimate",
+        "squeeze",
+        "pixels",
+        "rectangle",
+        "through",
+        "opposite",
+        "save",
+        "style",
+        "dash",
+        "transform",
+        "path",
+        "rect",
+        "pending",
+        "release",
+        "subscription",
+        "zero-image",
+        "units",
+        "family",
+        "bold",
+        "font-size",
+        "sweep-angles",
+        "tangent",
+        "collinear",
+        "corner",
+        "mirror",
+        "reflect",
+        "arc-end",
+        "svg-number",
+        "array-empty",
+        "array-width",
+        "array-height",
+        "draw-target",
+        "draw-negative",
+        "pixel-order",
+        "pixel-dirty",
+        "host-position",
+        "extent",
+        "alpha-byte",
+        "hex-digit",
+        "alpha-places",
+        "wide-link",
+        "to-p3",
+        "to-srgb",
+        "list-version",
+        "list-name",
+        "list-count",
+        "list-object",
+        "list-index",
+        "list-arity",
+        "list-display",
+        "list-scalar",
+        "layout-lines",
+        "layout-bytes",
+        "layout-round",
+        "layout-escape",
+        "layout-pixels",
+        "writer-ops",
+        "writer-capacity",
+        "spacing-ex",
+        "text-word",
+        "raw-finite",
+        "measure-letter",
+        "font-dedupe",
+        "iterator",
+        "path-append",
+        "path-radius",
+        "rotation-sine",
+        "radius-sign",
+        "image-resume",
+        "seal",
+        "pattern",
+        "gradient",
+        "c_wrap",
+        "a1_move_count",
+        "a6_formfeed",
+        "a7_descent",
+        "path-error-index",
+        "path-error-count",
+        "path-rule"
+      ]
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked -p exact-canvas (oracle/adapter/run.sh)",
+        "cargo test --offline --locked -p exact-canvas-painter-dash (oracle/adapter/run.sh)",
+        "python3 oracle/trace.py verify canvas (one seeded early return per site)"
+      ],
+      "passed": {
+        "exact-canvas": 27,
+        "exact-canvas-painter-dash": 32
+      },
+      "ignored": {
+        "exact-canvas": 0,
+        "exact-canvas-painter-dash": 0
+      },
+      "bypassed": [
+        "seam.rs",
+        "lib.rs (composite extent, causes, error display, CSS parse and serialization in context)",
+        "context.rs (object IDs, paint opcodes, gradients, rotation and sealing)",
+        "context/image.rs (table, repetition, pattern transforms, array validation, image clipping and put including sRGB and P3)",
+        "context/text.rs (keywords, spacing, measure request, font publication, position)",
+        "outline.rs",
+        "path2d.rs (parser, commands, append, paint)",
+        "geom.rs (matrix methods and curves)",
+        "font.rs (parsing, serialization, preparation and measurement)",
+        "list.rs (writer, records, text, validation, diagnostics and describe)"
+      ],
+      "supplemental_in_passed": [
+        "port_probe::compare_original"
+      ],
+      "bypass_faults": {
+        "canvas_align_fraction@font.rs-192": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_alpha@lib.rs-70": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_angles@geom.rs-124": {
+          "test": "geom::tests::angles_follow_chrome",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_base64_decode@seam.rs-34": {
+          "test": "seam::tests::a_reply_reads_back",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_baseline_shift@font.rs-188": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_causes_has@lib.rs-216": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_causes_is_empty@lib.rs-224": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_causes_names@lib.rs-228": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_causes_with@lib.rs-220": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_composite_clips_extent@lib.rs-134": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_curve@geom.rs-107": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_default_font@font.rs-108": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_describe@list.rs-363": {
+          "test": "list::tests::describe_is_capped",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_detached_paint@path2d.rs-253": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_draw_image@image.rs-397": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_draw_request@image.rs-394": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_draws_text@list.rs-333": {
+          "test": "list::tests::the_text_scan_reads_headers_only",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_error@lib.rs-251": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_font_command@text.rs-82": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-152": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-165": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-178": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-191": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-204": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-217": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_get_text@text.rs-230": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_gradient_check@context.rs-1184": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_gradient_check@context.rs-1201": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_gradient_check@context.rs-1222": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_image_array@image.rs-264": {
+          "test": "a_display_p3_canvas_records_display_p3_bytes",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_image_new@image.rs-244": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_image_resume@image.rs-101": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_image_size@image.rs-231": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_index@list.rs-303": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_index@list.rs-341": {
+          "test": "arc_to_near_collinear_turns_record_a_line_to_the_corner",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_length_px@font.rs-139": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_malformed@list.rs-403": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_matrix@geom.rs-62": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_matrix@geom.rs-77": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_measure@font.rs-175": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_measure_begin@text.rs-38": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_metrics@font.rs-198": {
+          "test": "a_font_relative_spacing_follows_a_later_font",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_next_id@context.rs-301": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_opcode@list.rs-517": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_opcode@list.rs-521": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_opcode@list.rs-525": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_operand_next@list.rs-265": {
+          "test": "dash_drawn_tests::seeded_a_gap_at_the_seam_stays_open_under_many_collinear_points",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_operand_next@list.rs-285": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_opposite@outline.rs-38": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_outline@outline.rs-11": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_paint_code@context.rs-295": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_parse_color@lib.rs-34": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_parse_font@font.rs-145": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_path_append@path2d.rs-162": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_path_error@path2d.rs-118": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_path_step@path2d.rs-135": {
+          "test": "arc_to_near_collinear_turns_record_a_line_to_the_corner",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_path_string@path2d.rs-302": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_pattern_matrix@image.rs-353": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_position@text.rs-106": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_prepare_text@font.rs-220": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_put_image@image.rs-566": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_raw_metrics@font.rs-291": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_record_len@list.rs-272": {
+          "test": "dash_drawn_tests::seeded_a_gap_at_the_seam_stays_open_under_many_collinear_points",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_rectangle@outline.rs-33": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_repetition@image.rs-455": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_reply@seam.rs-59": {
+          "test": "seam::tests::a_lone_high_surrogate_is_not_paired_with_the_escape_after_it",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_rotation@context.rs-591": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_rotation@context.rs-595": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_rtl@text.rs-31": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_same_object@context.rs-1103": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_same_object@context.rs-439": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_same_object@image.rs-344": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_same_object@image.rs-474": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_seal_before@context.rs-282": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_serialize_color@lib.rs-76": {
+          "test": "the_shared_cases_hold_for_the_rust_recorder",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_serialize_font@font.rs-124": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-147": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-160": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-173": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-186": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-199": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-212": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_set_text@text.rs-225": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_spacing@text.rs-21": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_stop_check@context.rs-453": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_text_at@list.rs-396": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_text_drawable@text.rs-99": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_text_operands@list.rs-389": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_writer_capacity@list.rs-220": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_writer_info@list.rs-236": {
+          "test": "port_probe::compare_original",
+          "source": "supplemental",
+          "exit_code": 101
+        },
+        "canvas_writer_info@list.rs-240": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_writer_info@list.rs-244": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_writer_new@list.rs-222": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_writer_new@path2d.rs-98": {
+          "test": "a_dashed_stroke_records_the_rectangle_its_author_wrote",
+          "source": "original",
+          "exit_code": 101
+        },
+        "canvas_writer_push@list.rs-230": {
+          "test": "a_cycled_palette_records_what_a_fresh_parse_records",
+          "source": "original",
+          "exit_code": 101
+        }
+      },
+      "original_passed": {
+        "exact-canvas": 26,
+        "exact-canvas-painter-dash": 32
+      },
+      "supplemental_only_sites": [
+        "canvas_align_fraction@font.rs-192",
+        "canvas_alpha@lib.rs-70",
+        "canvas_baseline_shift@font.rs-188",
+        "canvas_causes_has@lib.rs-216",
+        "canvas_causes_is_empty@lib.rs-224",
+        "canvas_causes_names@lib.rs-228",
+        "canvas_causes_with@lib.rs-220",
+        "canvas_composite_clips_extent@lib.rs-134",
+        "canvas_draw_image@image.rs-397",
+        "canvas_draw_request@image.rs-394",
+        "canvas_error@lib.rs-251",
+        "canvas_image_resume@image.rs-101",
+        "canvas_length_px@font.rs-139",
+        "canvas_malformed@list.rs-403",
+        "canvas_matrix@geom.rs-62",
+        "canvas_measure@font.rs-175",
+        "canvas_opcode@list.rs-521",
+        "canvas_opcode@list.rs-525",
+        "canvas_path_append@path2d.rs-162",
+        "canvas_path_error@path2d.rs-118",
+        "canvas_pattern_matrix@image.rs-353",
+        "canvas_repetition@image.rs-455",
+        "canvas_same_object@context.rs-439",
+        "canvas_same_object@image.rs-344",
+        "canvas_same_object@image.rs-474",
+        "canvas_seal_before@context.rs-282",
+        "canvas_text_at@list.rs-396",
+        "canvas_writer_info@list.rs-236"
+      ]
+    }
+  },
+  "platform_comparison": {
+    "reference": "libm 0.2.16",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "operations": {
+      "acos": {
+        "inputs": 6,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "atan2": {
+        "inputs": 221686,
+        "differing": 49931,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "cos": {
+        "inputs": 440432,
+        "differing": 409,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "hypot": {
+        "inputs": 40,
+        "differing": 4,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sin": {
+        "inputs": 440438,
+        "differing": 457,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sincos.cos": {
+        "inputs": 221745,
+        "differing": 1,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sincos.sin": {
+        "inputs": 221745,
+        "differing": 3,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sqrt": {
+        "inputs": 217992,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "tan": {
+        "inputs": 110858,
+        "differing": 62,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      }
+    }
+  },
+  "private_regressions": {
+    "tests": [
+      "test_canvas_private_attribute",
+      "test_canvas_private_font",
+      "test_canvas_private_font_exponents",
+      "test_canvas_private_font_quotes",
+      "test_canvas_private_curve_zero",
+      "test_canvas_private_angle_equal",
+      "test_canvas_private_write_iterator",
+      "test_canvas_private_image_limits",
+      "test_canvas_private_error_length",
+      "test_canvas_private_color_storage",
+      "test_canvas_private_pattern_invalid",
+      "test_canvas_private_images_invalid",
+      "test_canvas_private_images_header",
+      "test_canvas_private_trig_clamp",
+      "test_canvas_private_context_reset",
+      "test_canvas_private_detached_cursor",
+      "test_canvas_private_svg_limits",
+      "test_canvas_private_curve_quarters",
+      "test_canvas_private_pattern_id",
+      "test_canvas_private_list_pattern",
+      "test_canvas_private_put_capacity",
+      "test_canvas_private_draw_invalid",
+      "test_canvas_private_detached_paint"
+    ],
+    "three_arm_tests": 23,
+    "sites": {
+      "native64": {
+        "approved": 1999,
+        "residual": 1009
+      },
+      "wasm32": {
+        "approved": 1999,
+        "residual": 1009
+      }
+    },
+    "wasm_tests": 23,
+    "commands": [
+      "laser test private.lsrk --target=native64",
+      "laser verify private.lsrk --lean --target={native64,wasm32}",
+      "laser build private.lsrk --release --lean --target=wasm32",
+      "node oracle/run-wasm.cjs private.wasm"
+    ]
+  }
+}

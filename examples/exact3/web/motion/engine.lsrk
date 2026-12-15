@@ -1,0 +1,164 @@
+// The engine's observation mask determines which parts of each slot
+// change. 11 distinguishes an active spring (1) from an easing (2).
+fn wm_tick(edit s: Slice[u64],q: u32,now: f64) -> bool:
+	if s[q+11]==0: return false
+	var tx: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var dst: FixedArray[f64,5]=fixed_new()
+	let _=wm_read_run(s:,q:,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	let mask=motion_engine_advance(now:,s: tx.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
+	for c in 0..<4:
+		s[q+5+c]=f64_to_bits(dst[c])
+	if (mask&MOTION_ENGINE_STOP)==0: return false
+	s[q+11]=0
+	return true
+
+fn wm_seek(edit s: Slice[u64], now: f64, strict: bool) -> u64:
+	let old=f64_from_bits(s[2])
+	var t=now
+	if not strict and (t!=t or t<old): t=old
+	if not motion_finite(t): return 3
+	if t<old: return 2
+	s[2]=f64_to_bits(t)
+	let count=as_u32(s[0])
+	for i in 0..<count:
+		for p in 0..<5:
+			let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
+			let done=wm_tick(edit s:,q:,now: t)
+	return 1
+
+fn wm_start(edit s: Slice[u64],q: u32,fallback: bool) -> bool:
+	var tx: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var dst: FixedArray[f64,30]=fixed_new()
+	for c in 0..<4:
+		tx[c]=wm_f(s:,i: q+1+c)
+		tx[5+c]=wm_f(s:,i: q+5+c)
+		tx[15+c]=wm_f(s:,i: q+21+c)
+	let active=wm_read_decl(s:,q:,fallback:,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	let now=wm_f(s:,i: 2)
+	let mask=motion_engine_end_hold(declared: active and s[3]==0,frame: false,now:,shown: now,s: tx.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
+	return wm_publish(edit s:,q:,mask:,tx: tx.as_slice(),dst: dst.as_slice(),stops: stops.as_slice())
+
+fn wm_change(edit s: Slice[u64],p,q: u32,a: Slice[u64],enabled: bool) -> u64:
+	var tx: FixedArray[f64,64]=fixed_new()
+	var old: FixedArray[f64,130]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var dst: FixedArray[f64,30]=fixed_new()
+	let _=wm_read_run(s:,q:,edit tx: tx.as_mut_slice(),edit stops: old.as_mut_slice())
+	let active=wm_read_decl(s:,q:,fallback: false,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	if p==0:
+		for c in 0..<4:
+			tx[10+c]=f64_from_bits(a[4+c])
+	else if p==4: tx[10]=f64_from_bits(a[4])
+	else: tx[10]=f64_from_bits(a[7+p])
+	let target=motion_anim_value(s: tx.as_slice(),at: 0)
+	let shown=motion_anim_value(s: tx.as_slice(),at: 5)
+	let value=motion_anim_value(s: tx.as_slice(),at: 10)
+	let same=motion_engine_equal(a: target,b: value)
+	var flags=0
+	if s[q]!=0: flags=flags|1
+	if motion_engine_live(target:,presented: shown,running: s[q+11]!=0,owned: s[q+9]!=0): flags=flags|2
+	if s[q+9]!=0: flags=flags|4
+	if s[q+11]!=0: flags=flags|16
+	if p==0 and a[11]!=0 and (enabled or not same or s[q]==0):
+		flags=flags|32
+		for c in 0..<4:
+			tx[15+c]=f64_from_bits(a[12+c])
+	if p!=4 and a[16]==1: flags=flags|64
+	if s[3]!=0: flags=flags|128
+	if s[q+31]>=2: flags=flags|512
+	if s[q+31]!=0: flags=flags|1024
+	if active: flags=flags|2048
+	let mask=motion_engine_observe_with_cause(p:,flags:,now: wm_f(s:,i: 2),s: tx.as_slice(),old_stops: old.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
+	if mask==1 or mask==2: return as_u64(mask)+2
+	let running=wm_publish(edit s:,q:,mask:,tx: tx.as_slice(),dst: dst.as_slice(),stops: stops.as_slice())
+	return 1
+
+fn wm_observe(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
+	let result=wm_seek(edit s:,now: f64_from_bits(a[2]),strict: false)
+	if result!=1: return result
+	if a[0]==3: return wm_change(edit s:,p: 4,q: wm_slot(node:,p: 4),a:,enabled: false)
+	let enabled=s[node+2]!=0
+	s[node+2]=0
+	for p in 0..<4:
+		let code=wm_change(edit s:,p:,q: wm_slot(node:,p:),a:,enabled:)
+		if code!=1: return code
+	return 1
+
+fn wm_frames(s: Slice[u64],q: u32,now: f64,edit b: Slice[u64]) -> u32:
+	var tx: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var frames: FixedArray[f64,19208]=fixed_new()
+	let _=wm_read_run(s:,q:,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	let result=motion_engine_spring_frames(s: tx.as_slice(),now:,edit dst: frames.as_mut_slice())
+	if result<=0: return 0
+	let count=as_u32(result)
+	b[4]=f64_to_bits(color_larger(a: frames[0]-now,b: 0.0))
+	b[5]=f64_to_bits(frames[2])
+	b[6]=wm_number(count)
+	for j in 0..<count:
+		for c in 0..<4:
+			b[7+j*4+c]=f64_to_bits(frames[3+j*5+c])
+	return 7+4*count
+
+fn wm_settle(s: Slice[u64]) -> f64:
+	var end= -1.0
+	let n=as_u32(s[0])
+	for i in 0..<n:
+		for p in 0..<5:
+			let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
+			if s[q+11]!=0:
+				let t=wm_f(s:,i: q+12)+wm_f(s:,i: q+13)
+				if t>end: end=t
+	return end
+
+fn wm_cached(s: Slice[u64],q: u32) -> bool:
+	if s[q+25]==0: return false
+	for i in 0..<4:
+		if wm_f(s:,i: q+27+i)!=wm_f(s:,i: q+1+i): return false
+	for i in 0..<13:
+		if wm_f(s:,i: q+91+i)!=wm_f(s:,i: q+12+i): return false
+	return true
+
+fn wm_lower(edit s: Slice[u64], now: f64, edit b: Slice[u64]) -> u32:
+	let result=wm_seek(edit s:,now:,strict: false)
+	b[0]=result
+	if result!=1: return 1
+	let time=wm_f(s:,i: 2)
+	let n=as_u32(s[0])
+	var pos=1
+	for i in 0..<n:
+		let node=WM_HEADER+i*WM_ROW
+		for p in 0..<5:
+			let q=wm_slot(node:,p:)
+			if s[q+9]!=0:
+				s[q+25]=0
+				continue
+			if s[q+11]!=1:
+				if s[q+25]!=0:
+					s[q+25]=0
+					var cancel=time<wm_f(s:,i: q+26)
+					for c in 0..<4:
+						if wm_f(s:,i: q+5+c)!=wm_f(s:,i: q+27+c): cancel=true
+					if cancel:
+						b[pos]=wm_number(2)
+						b[pos+1]=f64_to_bits(wm_unsigned(s[node]))
+						b[pos+2]=wm_number(p)
+						pos+=3
+				continue
+			if wm_cached(s:,q:): continue
+			let size=wm_frames(s:,q:,now: time,edit b: b.tail_mut(pos))
+			if size==0: continue
+			s[q+25]=1
+			s[q+26]=f64_to_bits(wm_f(s:,i: q+12)+f64_from_bits(b[pos+5]))
+			for j in 0..<13:
+				s[q+91+j]=s[q+12+j]
+			b[pos]=wm_number(1)
+			b[pos+1]=f64_to_bits(wm_unsigned(s[node]))
+			b[pos+2]=wm_number(p)
+			b[pos+3]=s[2]
+			for c in 0..<4:
+				s[q+27+c]=s[q+1+c]
+			pos+=size
+	return pos

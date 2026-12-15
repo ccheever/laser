@@ -1,0 +1,327 @@
+// Fixed rows are encoded as name, zero, value. 0 and 20 are numbers
+// only in the flex and padding rows. Destructive is the boolean true.
+@export_abi
+pub fn cl_swipe_rows_literal(id: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id==1: return cl_put(edit dst:, pos: 0, part: b"width\x00100%")
+  if id==2: return cl_put(edit dst:, pos: 0, part: b"flex-shrink\x000")
+  if id==3: return cl_put(edit dst:, pos: 0, part: b"scroll-snap-align\x00start")
+  if id==4: return cl_put(edit dst:, pos: 0, part: b"box-sizing\x00border-box")
+  if id==5: return cl_put(edit dst:, pos: 0, part: b"id\x00exact-swipe-row")
+  if id==6: return cl_put(edit dst:, pos: 0, part: b"id\x00exact-swipe-delete")
+  if id==7: return cl_put(edit dst:, pos: 0, part: b"destructive\x00true")
+  if id==8: return cl_put(edit dst:, pos: 0, part: b"aria-label\x00Delete")
+  if id==9: return cl_put(edit dst:, pos: 0, part: b"display\x00flex")
+  if id==10: return cl_put(edit dst:, pos: 0, part: b"align-items\x00center")
+  if id==11: return cl_put(edit dst:, pos: 0, part: b"padding-left\x0020")
+  if id==12: return cl_put(edit dst:, pos: 0, part: b"padding-right\x0020")
+  if id==13: return cl_put(edit dst:, pos: 0, part: b"background-color\x00-exact-system-red")
+  if id==14: return cl_put(edit dst:, pos: 0, part: b"color\x00white")
+  if id==15: return cl_put(edit dst:, pos: 0, part: b"flex-direction\x00row")
+  if id==16: return cl_put(edit dst:, pos: 0, part: b"swipeTrailing\x00exact-swipe-delete")
+  if id==17: return cl_put(edit dst:, pos: 0, part: b"overflow-x\x00scroll")
+  if id==18: return cl_put(edit dst:, pos: 0, part: b"overflow-y\x00hidden")
+  if id==19: return cl_put(edit dst:, pos: 0, part: b"scrollbar-width\x00none")
+  if id==20: return cl_put(edit dst:, pos: 0, part: b"scroll-snap-type\x00x mandatory")
+  if id==21: return cl_put(edit dst:, pos: 0, part: b"ua:margin-left\x00-exact-grouped-swipe-margin")
+  if id==22: return cl_put(edit dst:, pos: 0, part: b"ua:max-width\x00-exact-grouped-swipe-max-width")
+  if id==23: return cl_put(edit dst:, pos: 0, part: b"ua:padding-left\x00-exact-grouped-swipe-padding")
+  return CL_NONE
+
+// Tag, expression kind, expression identity and name ID are deliberately
+// separate. The original slot selects the expression and written flag.
+fn cl_tx_last(data: Slice[u8], attrs: Slice[u32], name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i=attrs.len/4
+  while i>0:
+    i=i-1
+    if cl_tx_match(data:, id: attrs[i*4], name:): return i
+  return CL_NONE
+
+@export_abi
+pub fn cl_swipe_rows_stray(data: Slice[u8], attrs: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=attrs.len/4
+  if attrs.len%4!=0 or dst.len<count: return CL_NONE
+  var n: u32=0
+  for i in 0..<count:
+    let id=attrs[i*4]
+    if cl_tx_match(data:, id:, name: b"delete") or cl_tx_match(data:, id:, name: b"-exact-row-look"): continue
+    dst[n]=i
+    n=n+1
+  if n==count: return 0
+  return n+1
+
+// Recipe IDs 1..23 are fixed rows, 100+ are original positions.
+// Headers give delete, disabled, testId, id and the content end.
+// The tail holds button then scroll instructions, split at word 5.
+@export_abi
+pub fn cl_swipe_rows_parts(data: Slice[u8], attrs: Slice[u32], grouped: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let del=cl_tx_last(data:, attrs:, name: b"delete")
+  if del==CL_NONE: return 0
+  let count=attrs.len/4
+  if dst.len<34 or dst.len-34<count: return CL_NONE
+  let disabled=cl_tx_last(data:, attrs:, name: b"disabled")
+  let test=cl_tx_last(data:, attrs:, name: b"testId")
+  let id=cl_tx_last(data:, attrs:, name: b"id")
+  dst[0]=del
+  dst[1]=disabled
+  dst[2]=test
+  dst[3]=id
+  for j in 0..<4:
+    var key=j+1
+    if grouped: key=key+30
+    dst[j+6]=key
+  var n: u32=10
+  for j in 0..<count:
+    let key=attrs[j*4]
+    if cl_tx_match(data:, id: key, name: b"delete") or cl_tx_match(data:, id: key, name: b"disabled"): continue
+    dst[n]=j+100
+    n=n+1
+  if id==CL_NONE:
+    dst[n]=5
+    n=n+1
+  dst[4]=n
+  dst[n]=6
+  dst[n+1]=7
+  dst[n+2]=24
+  dst[n+3]=8
+  dst[n+4]=2
+  dst[n+5]=3
+  for j in 0..<6:
+    dst[n+6+j]=9+j
+  n=n+12
+  if disabled!=CL_NONE:
+    dst[n]=25
+    n=n+1
+  if test!=CL_NONE:
+    let kind=attrs[test*4+1]
+    var op: u32=28
+    if kind==1: op=26
+    if kind==2: op=27
+    dst[n]=op
+    n=n+1
+  dst[5]=n
+  dst[n]=9
+  dst[n+1]=15
+  dst[n+2]=29
+  for j in 0..<5:
+    dst[n+3+j]=16+j
+  return n+8
+
+// After grouped::row, move separator rows to the scroll and replace
+// sheet insets. Two lists split at dst[0].
+@export_abi
+pub fn cl_swipe_rows_swiped(data: Slice[u8], attrs: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=attrs.len/4
+  if dst.len<count+4: return CL_NONE
+  var n: u32=2
+  dst[1]=23
+  for i in 0..<count:
+    let id=attrs[i*4]
+    if not cl_tx_match(data:, id:, name: b"ua:padding-left") and not cl_tx_match(data:, id:, name: b"ua:grouped-row-separator"):
+      dst[n]=100+i
+      n=n+1
+  dst[0]=n
+  for i in 0..<count:
+    if cl_tx_match(data:, id: attrs[i*4], name: b"ua:grouped-row-separator"):
+      dst[n]=100+i
+      n=n+1
+  dst[n]=21
+  dst[n+1]=22
+  return n+2
+
+// Count possible simultaneous placements up to two, retaining one
+// candidate per mutually exclusive branch. Expression IDs here denote
+// equality classes after removing ascriptions and spans.
+@export_abi
+pub fn cl_swipe_rows_grouped(data: Slice[u8], tree, attrs: Slice[u32], edit work: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_tx_check_tree(data:, tree:, attrs:) or tree.len<24: return CL_NONE
+  let count=tree.len/12
+  if work.len<count or dst.len<count: return CL_NONE
+  if tree[12]!=0: return 0
+  let del=cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"delete", last: true)
+  var fallback: u32=0
+  if del!=CL_NONE: fallback=1
+  let content=cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"swipeContent", last: true)
+  if content==CL_NONE or not cl_tx_node_in(data:, tree:, node: 1, keys: b"scroll"): return fallback
+  let len=tree[19]
+  for i in 0..<len:
+    let id=attrs[tree[18]+i*4]
+    let n=cl_tx_size(data:, id:)
+    if cl_tx_in(name: data.tail(id+4).take(n), keys: b"padding padding-left padding-inline padding-inline-start class"): return fallback
+  var i=count
+  while i>2:
+    i=i-1
+    let p=i*12
+    let kind=tree[p]
+    dst[i]=0
+    if kind==0:
+      let id=cl_tx_attr(data:, tree:, attrs:, node: i, name: b"id", last: true)
+      if id!=CL_NONE and attrs[id+3]==attrs[content+3]:
+        work[i]=1
+        dst[i]=1
+        continue
+    var value: u32=0
+    var j=i+1
+    while j<tree[p+1]:
+      if kind==0 or kind==13:
+        if value<2: value=value+work[j]
+      if kind==3 or kind==5:
+        if value<work[j]: value=work[j]
+      if kind==4 and work[j]!=0: value=2
+      j=tree[j*12+1]
+    work[i]=value
+  if count<=2 or work[2]!=1: return fallback
+  i=2
+  while i<count:
+    let end=tree[i*12+1]
+    if dst[i]!=0 or work[i]==0:
+      let start=i+1
+      for j in start..<end:
+        dst[j]=0
+      i=end
+    else:
+      i=i+1
+  dst[0]=39
+  dst[1]=45
+  return 2
+
+// Cell admission (any region except Use) is distinct from rewriting
+// (only when, match and each). Work bits propagate both traversals.
+@export_abi
+pub fn cl_swipe_rows_cells(data: Slice[u8], tree, attrs: Slice[u32], edit work: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_tx_check_tree(data:, tree:, attrs:): return CL_NONE
+  let n=tree.len/12
+  if work.len<n: return CL_NONE
+  work[0]=3
+  var any: u32=0
+  for i in 1..<n:
+    let p=i*12
+    let parent=tree[p+2]
+    let active=work[parent]
+    let kind=tree[p]
+    work[i]=0
+    if kind==0:
+      if (active&1)!=0 and cl_tx_attr(data:, tree:, attrs:, node: i, name: b"delete", last: false)!=CL_NONE:
+        any=1
+        if (active&2)!=0: work[i]=4
+    else:
+      if kind==13 or kind==3 or kind==4 or kind==5:
+        work[i]=active&3
+      else:
+        if kind!=1 and kind!=2: work[i]=active&1
+  return any
+
+// Low bits of context: other 0, row 1, sections 2, section 3.
+// Bit 2 marks a repeated row, bit 3 carries destructive-button advice.
+// Return the requested expansion in bits 4..5 and a warning in bit 6.
+@export_abi
+pub fn cl_expand_row_deletes(data: Slice[u8], attrs: Slice[u32], tag: Slice[u8], context, kind: u32, warning: bool) -> u32:
+  facets no_gc, fuel
+  let at=context&3
+  if kind!=0:
+    if kind==1 and warning: return 0
+    if kind==1: return 128
+    if kind==4 and (at==1 or at==3): return context|4
+    if warning or kind==4 or kind==3 or kind==5: return context
+    return 128
+  let row=at==1 or (at==3 and not cl_tx_in(name: tag, keys: b"header footer"))
+  let del=cl_tx_last(data:, attrs:, name: b"delete")!=CL_NONE
+  var step: u32=0
+  if row and at==3: step=32
+  if row and at==1 and del: step=16
+  if not row and del: step=64
+  let role=cl_tx_last(data:, attrs:, name: b"role")
+  let menu=role!=CL_NONE and cl_tx_string(data:, attrs:, at: role*4, text: b"menu")
+  let holds=menu or cl_same(a: tag, b: b"dialog") or cl_tx_last(data:, attrs:, name: b"popover")!=CL_NONE or cl_tx_last(data:, attrs:, name: b"swipeTrailing")!=CL_NONE
+  if not holds and ((row and (context&4)!=0 and not del) or (not row and (context&8)!=0)): step=step|8
+  if not row and (context&8)!=0: step=step|256
+  return step
+
+@export_abi
+pub fn cl_swipe_rows_unplaced(data: Slice[u8], attrs: Slice[u32], tag: Slice[u8], parent, step, style: u32, cells, sectioned, down: bool) -> u32:
+  facets no_gc, fuel
+  var child=step&8
+  if cl_same(a: tag, b: b"list"):
+    if style==1: child=child|2
+    if style==0 and cells: child=child|1
+    let v=cl_tx_last(data:, attrs:, name: b"virtualized")
+    let windowed=v!=CL_NONE and (attrs[v*4+1]!=3 or attrs[v*4+2]!=0)
+    if not windowed and sectioned and down: child=child|16
+  if (parent&3)==2 and cl_same(a: tag, b: b"section"): child=child|3
+  if (step&256)!=0 and cl_same(a: tag, b: b"button"):
+    let d=cl_tx_last(data:, attrs:, name: b"destructive")
+    if d!=CL_NONE and attrs[d*4+1]==3 and attrs[d*4+2]==1: child=child|32
+  return child
+
+@export_abi
+pub fn cl_swipe_rows_erase(typed, keep_enums, contains_enum: bool) -> bool:
+  return typed and not (keep_enums and contains_enum)
+
+@export_abi
+pub fn cl_swipe_rows_message(code: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==1: return cl_put(edit dst:, pos: 0, part: b"`delete=` is a list row's swipe to delete, and this element is no row of a `list`, so it does nothing here: put it on a row of a grouped list's `section`, or on a row of a `list` whose rows go down the page (docs/recipes/list-rows.md)")
+  if code==2: return cl_put(edit dst:, pos: 0, part: b"this `list` holds a `section` but has no `listStyle`, so it is neither a grouped list nor a list of cells: its rows are drawn as written, with none of the platform's separators or pressed-row highlight, and a row's `delete=` does nothing. Sections are a grouped list's: write `listStyle=\x22inset-grouped\x22` (`\x22grouped\x22`, or `\x22plain\x22` for a plain list's look) on the list and put each of its children in a `section`, or drop the `section` so each child of the list is a cell; rows of your own drawing say `listStyle=\x22none\x22` (docs/recipes/list-rows.md)")
+  if code==3: return cl_put(edit dst:, pos: 0, part: b"if this button deletes the row, write `delete=<its press>` on the row and iOS offers it as a swipe (docs/recipes/list-rows.md)")
+  return CL_NONE
+
+// A repeated component warns once at each authored source location.
+// Keys are (warning, source, line, byte column, exclusive byte end).
+// Span equality excludes the parser's expression occurrence.
+@export_abi
+pub fn cl_swipe_rows_warnings(rows: Slice[u32], edit table: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=rows.len/5
+  if rows.len%5!=0 or table.len<=count or dst.len<count: return CL_NONE
+  for i in 0..<table.len:
+    table[i]=CL_NONE
+  var n: u32=0
+  for i in 0..<count:
+    let p=i*5
+    var hash: u64=0
+    for j in 0..<5:
+      hash=(hash*65599+as_u64(rows[p+j]))&4294967295
+    var slot=as_u32(hash)%table.len
+    while true:
+      let old=table[slot]
+      if old==CL_NONE:
+        table[slot]=p
+        dst[n]=i
+        n=n+1
+        break
+      var same=true
+      for j in 0..<5:
+        if rows[p+j]!=rows[old+j]: same=false
+      if same: break
+      slot=slot+1
+      if slot==table.len: slot=0
+  return n
+
+// Sheet rows precede class rows, which precede the authored tail.
+// Outer rows contributed by mutually exclusive arms keep their first
+// occurrence. There are only three possible names for these additions.
+@export_abi
+pub fn cl_swipe_rows_order(data: Slice[u8], attrs: Slice[u32], own: u32, outer: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=attrs.len/4
+  if attrs.len%4!=0 or own>count or dst.len<count: return CL_NONE
+  var n: u32=0
+  for i in 0..<count:
+    let id=attrs[i*4]
+    if not outer and i>=own and cl_tx_match(data:, id:, name: b"class"): continue
+    var duplicate=false
+    if outer and i<own:
+      var j: u32=0
+      while j<n:
+        if cl_tx_equal(data:, left: id, right: attrs[dst[j]*4]): duplicate=true
+        j=j+1
+    if not duplicate:
+      dst[n]=i
+      n=n+1
+  return n

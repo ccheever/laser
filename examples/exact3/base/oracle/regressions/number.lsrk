@@ -1,7 +1,10 @@
 @export_abi
 pub fn test_base_number() -> bool:
 	facets no_gc, fuel
+	// High product word is exactly halfway. Request the exact path.
+	if base_medium(d: 100000000000000906, scale: -7, single: false)!=0: return false
 	var val: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: b"1", single: false, edit dst: val.as_mut_slice().take_mut(0))!=5: return false
 	if base_integer(s: b"-9223372036854775808", is_signed: true, edit dst: val.as_mut_slice())!=0 or val[0]!=0x8000000000000000: return false
 	var buf: FixedArray[u8, 32]=fixed_new()
 	if base_digits(bits: val[0], is_signed: true, edit dst: buf.as_mut_slice())!=20 or buf[0]!=45 or buf[19]!=56: return false

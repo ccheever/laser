@@ -1,0 +1,127 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "engine",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/engine.rs",
+    "motion/src/engine/links.rs",
+    "motion/src/engine/slots.rs",
+    "motion/tests/it/culling_and_cause.rs",
+    "motion/tests/it/height.rs",
+    "motion/tests/it/presence.rs"
+  ],
+  "needs": [
+    "foundation",
+    "paint",
+    "transitions",
+    "animation"
+  ],
+  "rust_lines": 2333,
+  "rung1": {
+    "sources": {
+      "engine/engine.lsrk": "7bc6ab6960f45a8917fd2b288e5d6b544ddaf3c60f51842bc64d1655000ff8f5",
+      "engine/engine_index.lsrk": "fa425b77fbdc6ea74390b594dbf886205c1dc8e9f625f730ea601801e7d67327",
+      "engine/engine_links.lsrk": "30ace1f7fc33e3050d661835b8abd8d5f18145f38d28f3715433affd6afa6b6e",
+      "engine/engine_slots.lsrk": "c160a604a29606551a0725f0497423be43efbb24ad89fa02609932aaf9a354a9"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "engine": 7734,
+      "engine_links": 1173,
+      "engine_slots": 15904
+    },
+    "refused": [
+      "engine_slots/identity",
+      "engine_slots/signed_zero",
+      "engine_slots/space",
+      "engine_slots/live",
+      "engine_slots/held",
+      "engine_slots/entries",
+      "engine_slots/compact",
+      "engine_slots/remove_node",
+      "engine_slots/materialize",
+      "engine_slots/remove",
+      "engine_slots/threshold",
+      "engine_slots/growth",
+      "engine_links/default",
+      "engine_links/dispatch",
+      "engine_links/name",
+      "engine_links/clock",
+      "engine_links/finite",
+      "engine_links/shape",
+      "engine_links/velocity",
+      "engine_links/unchanged",
+      "engine_links/first",
+      "engine/initial",
+      "engine/identity",
+      "engine/dirty",
+      "engine/validation",
+      "engine/coverage",
+      "engine/environment",
+      "engine/held",
+      "engine/retarget",
+      "engine/shorten",
+      "engine/delay",
+      "engine/cause",
+      "engine/snap",
+      "engine/settled",
+      "engine/end",
+      "engine/retire",
+      "engine/descriptor",
+      "engine/spatial",
+      "engine/quiescent",
+      "engine/rest",
+      "engine/base",
+      "engine/settle",
+      "engine/physical",
+      "engine_index/insertion",
+      "engine_index/retention",
+      "engine_index/remove_node",
+      "engine/defer"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/engine.rs",
+      "motion/src/engine/links.rs",
+      "motion/src/engine/slots.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "engine",
+      "engine_index",
+      "engine_links",
+      "engine_slots"
+    ]
+  }
+}

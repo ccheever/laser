@@ -1,0 +1,29 @@
+// The four closed enums share a writer. Zero bytes signals an invalid tag.
+fn xcli_copy(edit dst: Slice[u8], at: u64, text: Slice[u8]) -> u64:
+	let end=at+as_u64(text.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<text.len:
+			dst[as_u32(at)+i]=text[i]
+	return end
+
+fn xcli_spell(family, tag: u32, edit dst: Slice[u8], at: u64) -> u64:
+	if family==0:
+		if tag==0: return xcli_copy(edit dst:, at:, text: b"string")
+		if tag==1: return xcli_copy(edit dst:, at:, text: b"path")
+		if tag==2: return xcli_copy(edit dst:, at:, text: b"integer")
+	if family==1:
+		if tag==0: return xcli_copy(edit dst:, at:, text: b"writes-files")
+		if tag==1: return xcli_copy(edit dst:, at:, text: b"network")
+		if tag==2: return xcli_copy(edit dst:, at:, text: b"spawns")
+		if tag==3: return xcli_copy(edit dst:, at:, text: b"device")
+	if family==2:
+		if tag==0: return xcli_copy(edit dst:, at:, text: b"none")
+		if tag==1: return xcli_copy(edit dst:, at:, text: b"events")
+	if family==3:
+		if tag==0: return xcli_copy(edit dst:, at:, text: b"instant")
+		if tag==1: return xcli_copy(edit dst:, at:, text: b"per-file")
+	return at
+
+@export_abi
+pub fn xcli_word(family, tag: u32, edit dst: Slice[u8]) -> u64:
+	return xcli_spell(family:, tag:, edit dst:, at: 0)

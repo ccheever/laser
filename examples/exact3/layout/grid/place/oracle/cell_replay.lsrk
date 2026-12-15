@@ -1,0 +1,28 @@
+fn gd_cell_replay(s: Slice[u8]) -> bool:
+	facets fuel
+	var slots: Arena[u32]=arena_new(0)
+	var words: Arena[GdCellWord]=arena_new(0)
+	var store=GdCellStore(wide: 0, clearing: false)
+	let scan=GdScan(first_i: gd_word(s:, i: 0), first_b: gd_word(s:, i: 1), end_i: gd_word(s:, i: 2), end_b: gd_word(s:, i: 3), span_i: gd_word(s:, i: 4), span_b: gd_word(s:, i: 5), maximum: as_u32(gd_word(s:, i: 6)), column_flow: gd_word(s:, i: 7)!=0, auto_group: gd_word(s:, i: 8)!=0, locked: gd_word(s:, i: 9)!=0)
+	var p=GdCandidate(col: gd_word(s:, i: 10), row: gd_word(s:, i: 11), x: gd_word(s:, i: 12), y: gd_word(s:, i: 13))
+	var i: u32=21
+	while i<s.len/8:
+		let c=as_u32(gd_word(s:, i: i))
+		let r=as_u32(gd_word(s:, i: i+1))
+		if not gd_cell_set(edit store:, edit slots:, edit words:, c:, r:): return false
+		if not gd_cell_contains(slots:, words:, c:, r:): return false
+		i+=2
+	var status: u32=0
+	if gd_word(s:, i: 14)!=0:
+		status=gd_cells_mark(edit store:, edit slots:, edit words:, s: scan, edit p:)
+	else:
+		status=gd_cells_probe(store:, slots:, words:, s: scan, edit p:)
+	if as_i64(status)!=gd_word(s:, i: 15): return false
+	if status!=2:
+		if p.col!=gd_word(s:, i: 17) or p.row!=gd_word(s:, i: 18): return false
+		if p.x!=gd_word(s:, i: 19) or p.y!=gd_word(s:, i: 20): return false
+	let wide=as_u32(gd_word(s:, i: 16))
+	for j in 0..<wide:
+		if gd_cells_clear_step(edit store:): return false
+	if not gd_cells_clear_step(edit store:): return false
+	return not gd_cell_set(edit store:, edit slots:, edit words:, c: 0, r: 0)

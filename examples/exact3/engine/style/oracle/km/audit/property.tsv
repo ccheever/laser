@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+property.lsrk	4	1	<	<=	refused	0	for i in 0..<s.len:
+property.lsrk	6	1	c==45 or c==95	false	refused	6	if c==45 or c==95: continue
+property.lsrk	6	1	c==45 or c==95	true	refused	6	if c==45 or c==95: continue
+property.lsrk	6	1	or	and	refused	7	if c==45 or c==95: continue
+property.lsrk	7	1	c>=65 and c<=90	false	refused	5	if c>=65 and c<=90: c+=32
+property.lsrk	7	1	<=	<	refused	5	if c>=65 and c<=90: c+=32
+property.lsrk	8	1	==	!=	refused	6	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	8	1	==	!=	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	8	1	or	and	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	8	1	and	or	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	8	1	p<word.len and (word[p]==45 or word[p]==95)	false	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	9	1	p>=word.len or sc_lower(word[p])!=c	true	refused	7	if p>=word.len or sc_lower(word[p])!=c: return false
+property.lsrk	11	1	==	!=	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	11	1	==	!=	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	11	1	and	or	refused	6	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	11	1	p<word.len and (word[p]==45 or word[p]==95)	false	refused	7	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+property.lsrk	16	1	<	<=	refused	0	for j in 0..<b.len:
+property.lsrk	18	1	<	<=	refused	0	for i in 0..<a.len:
+property.lsrk	21	1	<	<=	refused	0	for j in 0..<b.len:
+property.lsrk	24	1	!=	==	refused	5	if a[i]!=b[j]: cost+=1
+property.lsrk	24	1	a[i]!=b[j]	false	refused	7	if a[i]!=b[j]: cost+=1
+property.lsrk	25	1	<	<=	refused	7	if row[j]<cost: cost=row[j]+1
+property.lsrk	25	1	row[j]<cost	false	refused	7	if row[j]<cost: cost=row[j]+1
+property.lsrk	26	1	<	<=	refused	6	if above<cost: cost=above+1
+property.lsrk	26	1	above<cost	true	refused	7	if above<cost: cost=above+1
+property.lsrk	35	1	base_validate(s)!=as_u64(s.len) or near.len<3	false	refused	7	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	35	1	!=	==	refused	7	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	35	1	or	and	refused	6	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	35	1	<	<=	refused	6	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	35	1	base_validate(s)!=as_u64(s.len) or near.len<3	true	refused	7	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	37	1	!=	==	refused	7	if exact!=SC_NONE: return exact
+property.lsrk	37	1	exact!=SC_NONE	false	refused	7	if exact!=SC_NONE: return exact
+property.lsrk	42	1	es_folded(s:, word: SC_ROM.tail(name+5).take(sc_len(name)))	false	refused	6	if es_folded(s:, word: SC_ROM.tail(name+5).take(sc_len(name))): return 256
+property.lsrk	45	1	<	<=	refused	0	for j in 0..<3:
+property.lsrk	50	1	<	<=	refused	0	for i in 0..<count:
+property.lsrk	56	1	or	and	refused	6	if d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0):
+property.lsrk	56	1	d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0)	false	refused	7	if d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0):
+property.lsrk	56	1	<	<=	SURVIVED	6	if d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0):
+property.lsrk	56	1	d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0)	true	refused	6	if d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0):
+property.lsrk	56	1	and	or	refused	7	if d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0):

@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/compiled_components.rs,925,test,untouched,0,,component_cases
+contract/cli/tests/compiled_components/generated_styles.rs,280,test,untouched,0,,component_cases
+contract/cli/tests/compiled_components/reviewed.rs,1141,test,untouched,0,,component_cases
+contract/cli/tests/it/child_derive_costs.rs,111,test,untouched,0,,component_cases
+contract/cli/tests/it/child_state_lifetime.rs,473,test,untouched,0,,component_cases
+contract/cli/tests/it/compose.rs,1062,test,untouched,0,,component_cases
+contract/cli/tests/it/unused_components.rs,32,test,untouched,0,,component_cases

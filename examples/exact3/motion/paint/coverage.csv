@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/color.rs,80,src,complete,3,paint/color.lsrk paint/property.lsrk vendor/color vendor/num,Unclipped animation colors and spelling
+motion/src/color/css.rs,259,src,complete,3,paint/color_css.lsrk vendor/color vendor/num,Canvas and animation link steps. Host performs atomic access only
+motion/src/path.rs,151,src,complete,3,paint/path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
+motion/src/property.rs,527,src,complete,3,paint/property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
+motion/tests/it/paint.rs,412,test,replayed,3,oracle/color.rs oracle/property.rs oracle/animation_parse.rs oracle/players.rs,All original cases integrated through K playback and engine
+motion/tests/it/path.rs,142,test,replayed,3,oracle/path.rs oracle/tracks.rs,"All original cases integrated through K engine, playback and hold paths"

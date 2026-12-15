@@ -1,0 +1,66 @@
+fn g2_check_delivery(s: Slice[u8]) -> bool:
+	let id=g2_w(s:, i: 0)
+	let n=g2_w(s:, i: 2)
+	var a: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<n: a[i]=g2_wide(s:, i: 4+i*3)
+	if g2_refuse(id:, raw: a.as_slice().take(n), edit dst: dst.as_mut_slice())!=g2_w(s:, i: 1): return false
+	for i in 0..<n:
+		if dst[i*2]!=as_u64(g2_w(s:, i: 3+i*3)) or dst[i*2+1]!=a[i]: return false
+	if n>0:
+		if g2_refuse(id:, raw: a.as_slice().take(n-1), edit dst: dst.as_mut_slice())!=0: return false
+		if g2_refuse(id:, raw: a.as_slice().take(n), edit dst: dst.as_mut_slice().take_mut(n*2-1))!=0: return false
+	if n<6 and g2_refuse(id:, raw: a.as_slice().take(n+1), edit dst: dst.as_mut_slice())!=0: return false
+	return g2_refuse(id: 38, raw: a.as_slice().take(0), edit dst: dst.as_mut_slice())==0
+
+fn g2_check_message(s: Slice[u8]) -> bool:
+	facets fuel
+	let id=g2_w(s:, i: 0)
+	let n=g2_w(s:, i: 1)
+	if g2_delivery_count(count: n, seed: true)!=0 or g2_delivery_count(count: n, seed: false)!=n: return false
+	var a: FixedArray[u64, 6]=fixed_new()
+	var buf: FixedArray[u8, 320]=fixed_new()
+	for i in 0..<n: a[i]=g2_wide(s:, i: 2+i*2)
+	let len=g2_w(s:, i: 2+n*2)
+	let expect=g2_w(s:, i: 3+n*2)
+	let data=s.tail(16+n*8)
+	if g2_message(id:, raw: a.as_slice().take(n), text: data.take(len), edit dst: buf.as_mut_slice().take_mut(0))!=expect: return false
+	if g2_message(id:, raw: a.as_slice().take(n), text: data.take(len), edit dst: buf.as_mut_slice().take_mut(expect))!=expect: return false
+	for i in 0..<expect:
+		if buf[i]!=data[len+i]: return false
+	return true
+
+@export_abi
+pub fn test_g2_debug_bad_windows() -> bool:
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u8, 196]=fixed_new()
+	if g2_message(id: 38, raw: a.as_slice(), text: b"", edit dst: b.as_mut_slice())!=0xffffffff: return false
+	a[0]=1
+	if g2_message(id: 7, raw: a.as_slice(), text: b"", edit dst: b.as_mut_slice())!=0xffffffff: return false
+	a[0]=0x100000000
+	if g2_message(id: 7, raw: a.as_slice(), text: b"", edit dst: b.as_mut_slice())!=0xffffffff: return false
+	return g2_message(id: 7, raw: a.as_slice(), text: b"x", edit dst: b.as_mut_slice())!=0xffffffff
+
+fn g2_decimal_case(bits: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 196]=fixed_new()
+	if g2_print_float(bits:, edit buf: bytes.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes[i]!=expected[i]: return false
+	return true
+
+@export_abi
+pub fn test_g2_debug_decimal() -> bool:
+	if not g2_decimal_case(bits: 0x7fffffff, expected: b"NaN"): return false
+	if not g2_decimal_case(bits: 0xff800000, expected: b"-inf"): return false
+	if not g2_decimal_case(bits: 0x7f800000, expected: b"inf"): return false
+	if not g2_decimal_case(bits: 0x80000000, expected: b"-0"): return false
+	if not g2_decimal_case(bits: 0, expected: b"0"): return false
+	if not g2_decimal_case(bits: 0x3f800000, expected: b"1"): return false
+	if not g2_decimal_case(bits: 0xbf000000, expected: b"-0.5"): return false
+	if not g2_decimal_case(bits: 0x3dcccccd, expected: b"0.1"): return false
+	if not g2_decimal_case(bits: 0x4c000000, expected: b"33554432"): return false
+	if not g2_decimal_case(bits: 0x800000, expected: b"0.000000000000000000000000000000000000011754944"): return false
+	if not g2_decimal_case(bits: 0x40490fdb, expected: b"3.1415927"): return false
+	if not g2_decimal_case(bits: 0x7f7fffff, expected: b"340282350000000000000000000000000000000"): return false
+	return g2_decimal_case(bits: 1, expected: b"0.000000000000000000000000000000000000000000001")

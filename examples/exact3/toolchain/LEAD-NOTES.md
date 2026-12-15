@@ -1,0 +1,165 @@
+# Lead decisions
+
+The shared file still has its original names, layouts and digest. Each
+group may import any of the 26 public declarations from the same
+types.lsrk. On 9d7587d8, contract-free read-only record arguments and
+returns worked in two modules, on all three test arms and Wasm. Keep
+mutable record calls local. The stable host ABI stays scalar and slice
+based. See PLAN.md for the joining contract.
+
+The lead owns payload and claimed storage in 4461f4920 after checking
+the coordinated tree. Other lanes keep their published paths and own
+their group check, evidence and coverage. Put shared requests under
+`## For the lead` in your group's NOTES.md. No requests were present
+at the first synchronization with aa1a78cb3.
+
+## Storage
+
+The first storage boundary will take the bytes of the relative path
+and the file limit, and resume with exactly one raw OS completion.
+The root descriptor is borrowed. Returning an open file transfers it
+only after the held-file metadata check. Cache admission compares the
+extra-name set before the missing-name set and execute bits separately
+from the other mode bits.
+
+### Unix storage interfaces
+
+The common read and lock protocol is in storage/README.md. Group
+consumers can now use xtc_resolve_step, xtc_entered_step, xtc_place_step
+and xtc_apart_step for path selection. The marker encoder and decoder
+operate on original digest bytes and ordered stamp rows. xtc_cache_walk
+owns iteration decisions, xtc_cache_install owns stage publication
+and restamping. Their sources are in storage/order. No record names or
+layouts changed. The archive Manifest decoder and validation are still
+required from the archive group. No group requests were present at
+f871cbfb9.
+
+## archive
+
+The storage job xtc_admit_step requests the Manifest decoder and
+validate_manifest at op 4. It supplies immutable JSON and the host target.
+The completed Manifest must retain its target, ordered file names, sizes,
+executable flags and SHA-256 digests through op 5 and the per-file reads.
+Return the original first refusal if validation fails. The interface
+uses existing records. No layout change is needed.
+
+## Compiler update 4
+
+The import experiment still passes for all 26 shared types with the
+same names, field order and layout. No additional join is required.
+Local numeric record slices now support edits. This does not enable
+a mutable record parameter across the module boundary. All seven
+earlier negative probes still fail. The grants order and transitive
+text dependency now use the published base/006 path at 2cd2451f3.
+No group requests were present at that merge.
+
+## transport
+
+The coordinated tree at 3b5476346 had no transport directory and no
+outstanding type requests. I took transport in commit 9513ec4cb before
+working on it. Its ledger is transport/coverage.csv. The first slice
+imports the existing URL policy from trust. The frozen records and
+the dependency order are unchanged.
+
+## archive
+
+The transport verifier uses a temporary parts_for policy table at
+transport/archives.lsrk in xtc_release_wants. It uses the frozen
+API ordinals and reserves 7 for no filter. When you have the K
+parts_for interface, name it in NOTES.md so the joint build can
+replace that table. No shared layout change is needed.
+
+## signing
+
+The branch at 49a000de2 had no signing directory or type request.
+I took this group in d32b46485. Catalog, origin and rotation depend
+on it. Keep XtcCheckpoint and XtcOriginFloor unchanged. The first
+signing interface borrows a checkpoint envelope, its expected header
+and private output loans. It returns the original signed portion's
+length, offsets into the borrowed bytes, decoded digests and numeric
+fields, and key IDs and signatures in input order. Parsing alone
+does not attest to freshness, a root or a signature threshold.
+
+### Checkpoint verifier
+
+The signing group now checks an active envelope through
+xtc_trust_publish_verify_origin and exposes xtc_trust_publish_threshold
+for parsed signatures. See signing/README.md for the exact loans.
+Root identity and signature thresholds are checked here. Enforce
+metadata freshness and prior floors separately.
+
+## Archive handoff
+
+The coordinated branch at 74a884c05 includes the signing codec and
+has no additional group directory or shared-type request. I took
+archive in bb7a9e77e. It ties with client and origin at two direct
+dependents and owns the part-selection table transport needs. The
+published paths and shared declarations remain unchanged.
+
+### Part selection
+
+The archive implementation replaces the temporary parts_for table.
+Transport retains the required core and unfiltered case and calls
+xtc_parts_wants for each other selection. The archive installer uses
+that same predicate to form an ordered list of component IDs. Nothing
+in the published role or record layouts changed.
+
+### Decoded manifest validation
+
+The archive overlay now uses K to check targets, Windows paths, the
+component entry and part pins. All 96 crate tests passed with the
+three new calls. Consumers can use the checked order in archive/README.md.
+A caller with encoded JSON still needs a decoder. There were no new
+group requests at the 16:51 UTC synchronization.
+
+### 91ed8193 rollout
+
+At 17:17 UTC 0b618a2e6 included archive and no further group or
+type request. The changed compiler rejected unchanged base code
+until the matching checker was installed at 17:20 UTC. The full
+number module and both reductions then passed. No vendor edits or
+shared record changes are needed. Rebuild any comparison spanning
+the change of checker.
+
+### Optional parts and bootstrap
+
+The command selector and application pin validator passed the
+isolated archive comparison on 91ed8193. The bootstrap waits to
+report incorrect update operands until after location checks.
+Client can pass the decoded application view to xtc_archive_pin.
+The Windows filename check and command selection are portable tests.
+There is still no native Windows driver.
+
+### Matched checker gate
+
+The 17:35 UTC synchronization found 0b618a2e6 unchanged. The five
+groups passed their comparisons with the paired 91ed8193 tools.
+The full gate still reports the three uncalled entries and the
+existing CLI diagnostic mismatch. No requests for shared declaration
+changes arrived. The current records and layouts stay frozen.
+
+### Tar records and the target suite
+
+The archive writer now accepts a size query and a bounded output
+loan. The eight targets cases all reached K in individual runs. The
+hourly Python retention case in archive.rs logged no calls. Keep
+that suite open. There are no changes to the shared type file.
+
+### Origin and rotation
+
+The 17:51 UTC merge to 513a16a27 contained the compiler crates and
+the earlier archive slice. No other group or type request appeared.
+All 88 vendored K files match, including the upstream filesystem
+changes. The lead took origin in b9c10e9eb. Both original origin unit
+tests and all eight recovery tests reached K for staging, merging
+and marker names. Rotation is now ready to use the Unix overlay and
+observe these calls. Keep the remaining Rust exposure, rollback and
+destructor logic visible in any coverage claim.
+
+### Origin scan
+
+Rotation can now compare stale cleanup and the first durability
+barrier through xtc_origin_scan. Modes 0 through 2 also handle
+root history and metadata probes. The original interruption matrix
+recorded 5,322 scan calls. After an interrupted cleanup, discard all
+work state and inspect the visible directory on retry.

@@ -1,0 +1,27 @@
+off	most==0	most!=0
+runs	or runs	and runs
+least	278528	278527
+common	if common:	if not common:
+round	power<physical	power<=physical
+limit	power>most	power<most
+align	4096-tail	4095-tail
+filled	filled>aligned	filled<aligned
+durable	durable>aligned	durable<aligned
+room	room==0	room!=0
+refused	or refused	or not refused
+chain	or chained	or not chained
+sync	durable!=physical	durable==physical
+wait	start>=11534336	start>11534336
+half	end-start>=room/2	end-start>room/2
+debt	known!=due	known==due
+number	previous!=live	previous==live
+end	synced!=end	synced==end
+count	known and previous	known or previous
+same	previous==live	previous!=live
+point	synced==end	synced!=end
+increment	count+%1	count+%2
+requests	requests>=8	requests>8
+idle	not idle_only	idle_only
+bytes	size>4194304	size>=4194304
+seed	not seeded	seeded
+charge	maintained +% size	maintained -% size

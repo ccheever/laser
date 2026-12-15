@@ -1,0 +1,73 @@
+// Each pair is a packed path span and its price. The maximum heap stores
+// row indices. Remove the leaders into the tail in descending price order.
+fn lo_units_precedes(rows: Slice[u64], text: Slice[u8], a, b: u64) -> bool:
+	facets no_gc, fuel
+	let i=2*as_u32(a)
+	let j=2*as_u32(b)
+	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+	return lo_units_span_cmp(text:, a: rows[i], b: rows[j])==0
+
+fn lo_units_sift(rows: Slice[u64], text: Slice[u8], root, count: u32, edit heap: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	var i=root
+	let index=heap[i]
+	while i<count/2:
+		var child=i*2+1
+		if child+1<count:
+			if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+		if not lo_units_precedes(rows:, text:, a: heap[child], b: index): break
+		heap[i]=heap[child]
+		i=child
+	heap[i]=index
+
+fn lo_units_average(sum: u64) -> u64:
+	if sum<=0x7fffffffffffffff: return f64_to_bits(i64_to_f64(as_i64(sum))*0.5)
+	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+
+fn lo_units_leaders(rows: Slice[u64], text: Slice[u8], checked: bool, n, take: u32, edit heap: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	for i in 0..<n:
+		heap[i]=as_u64(i)
+	var root=n/2
+	while root>0:
+		root-=1
+		lo_units_sift(rows:, text:, root:, count: n, edit heap:)
+	var median: u64=0
+	if n!=0:
+		let mid=n/2
+		var limit=mid+1
+		if take>limit: limit=take
+		for i in 0..<limit:
+			let last=n-1-i
+			let best=heap[0]
+			heap[0]=heap[last]
+			heap[last]=best
+			if last!=0: lo_units_sift(rows:, text:, root: 0, count: last, edit heap:)
+		let half=n-1-mid
+		let first=rows[2*as_u32(heap[half])+1]
+		let second=rows[2*as_u32(heap[mid])+1]
+		let sum=first+%second
+		if checked and sum<first: return 0xffffffffffffffff
+		median=lo_units_average(sum:)
+		for i in 0..<take:
+			if i>=n-1-i: break
+			let swap=heap[i]
+			heap[i]=heap[n-1-i]
+			heap[n-1-i]=swap
+	return median
+
+// The first two words publish the size of the result and median f64 bits.
+// Leaders follow in order. All remaining words are temporary workspace.
+@export_abi
+pub fn lo_units_rank(rows: Slice[u64], text: Slice[u8], checked: bool, edit cells: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=rows.len/2
+	if cells.len<n+2: return 1
+	var take=n
+	if take>5: take=5
+	let median=lo_units_leaders(rows:, text:, checked:, n:, take:, edit heap: cells.tail_mut(2))
+	if median==0xffffffffffffffff: return 2
+	cells[0]=as_u64(take)
+	cells[1]=median
+	return 0

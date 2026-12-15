@@ -1,0 +1,32 @@
+// Ground without a provider has no pending work. The same predicates take
+// the provider's observations when terrain is installed.
+@export_abi
+pub fn ps_ground(invalid, moving: bool) -> bool:
+	return invalid or moving
+
+@export_abi
+pub fn ps_depth(platform: bool, depth: f32) -> f32:
+	if platform: return 0.0
+	return depth
+
+@export_abi
+pub fn ps_persistent(prescribed: bool) -> bool:
+	return not prescribed
+
+// Ordinary ground has no retained geometry. Manifold totals (1), logical
+// subshapes (6), and borrowed proxy/resolve handles (9) pass through.
+// Parts (7) borrows the ordinary iterator. Merge (10) accepts the patch.
+// All other hooks return zero, None, false or an empty edit stream.
+@export_abi
+pub fn ps_empty(op: u32, value: u64) -> u64:
+	if op==1 or op==6 or op==9: return value
+	if op==7 or op==10: return 1
+	return 0
+
+// Source overrides may replace either base and the final local indices.
+// Request the low endpoint first so a missing low never visits high.
+@export_abi
+pub fn ps_ends(completed: u32) -> u32:
+	if completed==0: return 1
+	if completed==1: return 2
+	return 3

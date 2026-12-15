@@ -1,0 +1,160 @@
+file	line	class	was	became	result	seconds	source
+rank.lsrk	5	3	2	1	refused	1	let i=2*as_u32(a)
+rank.lsrk	5	3	2	3	refused	0	let i=2*as_u32(a)
+rank.lsrk	6	3	2	3	refused	0	let j=2*as_u32(b)
+rank.lsrk	6	3	2	1	refused	0	let j=2*as_u32(b)
+rank.lsrk	7	1	!=	==	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	1	>	>=	SURVIVED	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	1	rows[i+1]!=rows[j+1]	false	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	1	rows[i+1]!=rows[j+1]	true	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	2	+	-	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	2	+	-	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	2	+	-	refused	0	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	2	+	-	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	0	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	2	refused	0	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	2	refused	0	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	0	refused	0	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	2	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	2	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	0	refused	0	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	7	3	1	0	refused	1	if rows[i+1]!=rows[j+1]: return rows[i+1]>rows[j+1]
+rank.lsrk	8	1	==	!=	refused	1	return lo_units_span_cmp(text:, a: rows[i], b: rows[j])==0
+rank.lsrk	8	3	0	1	refused	1	return lo_units_span_cmp(text:, a: rows[i], b: rows[j])==0
+rank.lsrk	14	1	i<count/2	false	refused	1	while i<count/2:
+rank.lsrk	14	1	<	<=	refused	1	while i<count/2:
+rank.lsrk	14	3	2	1	refused	1	while i<count/2:
+rank.lsrk	14	3	2	3	refused	1	while i<count/2:
+rank.lsrk	15	2	+	-	refused	1	var child=i*2+1
+rank.lsrk	15	3	1	0	refused	1	var child=i*2+1
+rank.lsrk	15	3	2	1	refused	1	var child=i*2+1
+rank.lsrk	15	3	2	3	refused	1	var child=i*2+1
+rank.lsrk	15	3	1	2	refused	1	var child=i*2+1
+rank.lsrk	16	1	child+1<count	true	refused	1	if child+1<count:
+rank.lsrk	16	1	child+1<count	false	refused	0	if child+1<count:
+rank.lsrk	16	1	<	<=	refused	1	if child+1<count:
+rank.lsrk	16	2	+	-	refused	0	if child+1<count:
+rank.lsrk	16	3	1	2	refused	1	if child+1<count:
+rank.lsrk	16	3	1	0	refused	1	if child+1<count:
+rank.lsrk	17	1	lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child])	false	refused	1	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	17	1	lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child])	true	refused	1	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	17	2	+	-	refused	1	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	17	3	1	2	refused	1	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	17	3	1	0	refused	1	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	17	3	1	2	refused	0	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	17	3	1	0	refused	1	if lo_units_precedes(rows:, text:, a: heap[child+1], b: heap[child]): child+=1
+rank.lsrk	18	1	not	(removed)	refused	0	if not lo_units_precedes(rows:, text:, a: heap[child], b: index): break
+rank.lsrk	18	1	not lo_units_precedes(rows:, text:, a: heap[child], b: index)	true	refused	0	if not lo_units_precedes(rows:, text:, a: heap[child], b: index): break
+rank.lsrk	18	1	not lo_units_precedes(rows:, text:, a: heap[child], b: index)	false	refused	1	if not lo_units_precedes(rows:, text:, a: heap[child], b: index): break
+rank.lsrk	24	1	<=	<	SURVIVED	0	if sum<=0x7fffffffffffffff: return f64_to_bits(i64_to_f64(as_i64(sum))*0.5)
+rank.lsrk	24	1	sum<=0x7fffffffffffffff	true	refused	0	if sum<=0x7fffffffffffffff: return f64_to_bits(i64_to_f64(as_i64(sum))*0.5)
+rank.lsrk	24	1	sum<=0x7fffffffffffffff	false	refused	0	if sum<=0x7fffffffffffffff: return f64_to_bits(i64_to_f64(as_i64(sum))*0.5)
+rank.lsrk	24	3	0x7fffffffffffffff	0x7ffffffffffffffe	SURVIVED	1	if sum<=0x7fffffffffffffff: return f64_to_bits(i64_to_f64(as_i64(sum))*0.5)
+rank.lsrk	24	3	0x7fffffffffffffff	0x8000000000000000	refused	1	if sum<=0x7fffffffffffffff: return f64_to_bits(i64_to_f64(as_i64(sum))*0.5)
+rank.lsrk	25	2	>>	<<	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	25	2	&	|	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	25	2	|	&	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	25	3	1	0	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	25	3	1	0	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	25	3	1	2	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	25	3	1	2	refused	1	return f64_to_bits(i64_to_f64(as_i64((sum>>1)|(sum&1))))
+rank.lsrk	29	1	<	<=	refused	0	for i in 0..<n:
+rank.lsrk	31	3	2	3	refused	1	var root=n/2
+rank.lsrk	31	3	2	1	SURVIVED	1	var root=n/2
+rank.lsrk	32	1	>	>=	refused	0	while root>0:
+rank.lsrk	32	1	root>0	false	refused	0	while root>0:
+rank.lsrk	32	3	0	1	refused	0	while root>0:
+rank.lsrk	33	3	1	0	refused	6	root-=1
+rank.lsrk	33	3	1	2	refused	1	root-=1
+rank.lsrk	35	3	0	1	refused	1	var median: u64=0
+rank.lsrk	36	1	n!=0	false	refused	0	if n!=0:
+rank.lsrk	36	1	n!=0	true	refused	1	if n!=0:
+rank.lsrk	36	1	!=	==	refused	0	if n!=0:
+rank.lsrk	36	3	0	1	refused	0	if n!=0:
+rank.lsrk	37	3	2	3	refused	1	let mid=n/2
+rank.lsrk	37	3	2	1	refused	1	let mid=n/2
+rank.lsrk	38	2	+	-	refused	1	var limit=mid+1
+rank.lsrk	38	3	1	0	refused	1	var limit=mid+1
+rank.lsrk	38	3	1	2	refused	1	var limit=mid+1
+rank.lsrk	39	1	take>limit	false	refused	1	if take>limit: limit=take
+rank.lsrk	39	1	take>limit	true	refused	1	if take>limit: limit=take
+rank.lsrk	39	1	>	>=	SURVIVED	1	if take>limit: limit=take
+rank.lsrk	40	1	<	<=	refused	0	for i in 0..<limit:
+rank.lsrk	41	2	-	+	refused	1	let last=n-1-i
+rank.lsrk	41	2	-	+	refused	1	let last=n-1-i
+rank.lsrk	41	3	1	0	refused	1	let last=n-1-i
+rank.lsrk	41	3	1	2	refused	1	let last=n-1-i
+rank.lsrk	42	3	0	1	refused	1	let best=heap[0]
+rank.lsrk	43	3	0	1	refused	1	heap[0]=heap[last]
+rank.lsrk	45	1	last!=0	false	refused	0	if last!=0: lo_units_sift(rows:, text:, root: 0, count: last, edit heap:)
+rank.lsrk	45	1	!=	==	refused	1	if last!=0: lo_units_sift(rows:, text:, root: 0, count: last, edit heap:)
+rank.lsrk	45	1	last!=0	true	SURVIVED	0	if last!=0: lo_units_sift(rows:, text:, root: 0, count: last, edit heap:)
+rank.lsrk	45	3	0	1	refused	1	if last!=0: lo_units_sift(rows:, text:, root: 0, count: last, edit heap:)
+rank.lsrk	45	3	0	1	SURVIVED	0	if last!=0: lo_units_sift(rows:, text:, root: 0, count: last, edit heap:)
+rank.lsrk	46	2	-	+	refused	0	let half=n-1-mid
+rank.lsrk	46	2	-	+	refused	1	let half=n-1-mid
+rank.lsrk	46	3	1	2	refused	1	let half=n-1-mid
+rank.lsrk	46	3	1	0	refused	1	let half=n-1-mid
+rank.lsrk	47	2	+	-	refused	0	let first=rows[2*as_u32(heap[half])+1]
+rank.lsrk	47	3	2	1	refused	1	let first=rows[2*as_u32(heap[half])+1]
+rank.lsrk	47	3	1	2	refused	1	let first=rows[2*as_u32(heap[half])+1]
+rank.lsrk	47	3	2	3	refused	0	let first=rows[2*as_u32(heap[half])+1]
+rank.lsrk	47	3	1	0	refused	0	let first=rows[2*as_u32(heap[half])+1]
+rank.lsrk	48	2	+	-	refused	1	let second=rows[2*as_u32(heap[mid])+1]
+rank.lsrk	48	3	2	3	refused	1	let second=rows[2*as_u32(heap[mid])+1]
+rank.lsrk	48	3	1	0	refused	1	let second=rows[2*as_u32(heap[mid])+1]
+rank.lsrk	48	3	2	1	refused	1	let second=rows[2*as_u32(heap[mid])+1]
+rank.lsrk	48	3	1	2	refused	1	let second=rows[2*as_u32(heap[mid])+1]
+rank.lsrk	49	2	+%	-%	refused	0	let sum=first+%second
+rank.lsrk	50	1	<	<=	refused	1	if checked and sum<first: return 0xffffffffffffffff
+rank.lsrk	50	1	checked and sum<first	true	refused	0	if checked and sum<first: return 0xffffffffffffffff
+rank.lsrk	50	1	and	or	refused	0	if checked and sum<first: return 0xffffffffffffffff
+rank.lsrk	50	1	checked and sum<first	false	refused	0	if checked and sum<first: return 0xffffffffffffffff
+rank.lsrk	50	3	0xffffffffffffffff	0x10000000000000000	refused	0	if checked and sum<first: return 0xffffffffffffffff
+rank.lsrk	50	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if checked and sum<first: return 0xffffffffffffffff
+rank.lsrk	52	1	<	<=	refused	0	for i in 0..<take:
+rank.lsrk	53	1	i>=n-1-i	true	refused	0	if i>=n-1-i: break
+rank.lsrk	53	1	i>=n-1-i	false	refused	0	if i>=n-1-i: break
+rank.lsrk	53	1	>=	>	SURVIVED	0	if i>=n-1-i: break
+rank.lsrk	53	2	-	+	refused	1	if i>=n-1-i: break
+rank.lsrk	53	2	-	+	refused	1	if i>=n-1-i: break
+rank.lsrk	53	3	1	0	SURVIVED	1	if i>=n-1-i: break
+rank.lsrk	53	3	1	2	refused	1	if i>=n-1-i: break
+rank.lsrk	55	2	-	+	refused	1	heap[i]=heap[n-1-i]
+rank.lsrk	55	2	-	+	refused	1	heap[i]=heap[n-1-i]
+rank.lsrk	55	3	1	0	refused	1	heap[i]=heap[n-1-i]
+rank.lsrk	55	3	1	2	refused	1	heap[i]=heap[n-1-i]
+rank.lsrk	56	2	-	+	refused	1	heap[n-1-i]=swap
+rank.lsrk	56	2	-	+	refused	1	heap[n-1-i]=swap
+rank.lsrk	56	3	1	2	refused	1	heap[n-1-i]=swap
+rank.lsrk	56	3	1	0	refused	0	heap[n-1-i]=swap
+rank.lsrk	65	3	2	1	refused	1	let n=rows.len/2
+rank.lsrk	65	3	2	3	refused	1	let n=rows.len/2
+rank.lsrk	66	1	cells.len<n+2	false	refused	0	if cells.len<n+2: return 1
+rank.lsrk	66	1	cells.len<n+2	true	refused	0	if cells.len<n+2: return 1
+rank.lsrk	66	1	<	<=	refused	0	if cells.len<n+2: return 1
+rank.lsrk	66	2	+	-	refused	1	if cells.len<n+2: return 1
+rank.lsrk	66	3	2	3	refused	1	if cells.len<n+2: return 1
+rank.lsrk	66	3	2	1	refused	1	if cells.len<n+2: return 1
+rank.lsrk	66	3	1	0	refused	1	if cells.len<n+2: return 1
+rank.lsrk	66	3	1	2	refused	1	if cells.len<n+2: return 1
+rank.lsrk	68	1	take>5	true	refused	1	if take>5: take=5
+rank.lsrk	68	1	take>5	false	refused	1	if take>5: take=5
+rank.lsrk	68	1	>	>=	SURVIVED	0	if take>5: take=5
+rank.lsrk	68	3	5	4	SURVIVED	1	if take>5: take=5
+rank.lsrk	68	3	5	6	refused	1	if take>5: take=5
+rank.lsrk	68	3	5	4	refused	1	if take>5: take=5
+rank.lsrk	68	3	5	6	refused	1	if take>5: take=5
+rank.lsrk	69	3	2	3	refused	1	let median=lo_units_leaders(rows:, text:, checked:, n:, take:, edit heap: cells.tail_mut(2))
+rank.lsrk	69	3	2	1	refused	1	let median=lo_units_leaders(rows:, text:, checked:, n:, take:, edit heap: cells.tail_mut(2))
+rank.lsrk	70	1	median==0xffffffffffffffff	true	refused	1	if median==0xffffffffffffffff: return 2
+rank.lsrk	70	1	median==0xffffffffffffffff	false	refused	1	if median==0xffffffffffffffff: return 2
+rank.lsrk	70	1	==	!=	refused	0	if median==0xffffffffffffffff: return 2
+rank.lsrk	70	3	0xffffffffffffffff	0x10000000000000000	refused	0	if median==0xffffffffffffffff: return 2
+rank.lsrk	70	3	2	3	refused	0	if median==0xffffffffffffffff: return 2
+rank.lsrk	70	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if median==0xffffffffffffffff: return 2
+rank.lsrk	70	3	2	1	refused	1	if median==0xffffffffffffffff: return 2
+rank.lsrk	71	3	0	1	refused	1	cells[0]=as_u64(take)
+rank.lsrk	72	3	1	2	refused	1	cells[1]=median
+rank.lsrk	72	3	1	0	refused	1	cells[1]=median
+rank.lsrk	73	3	0	1	refused	1	return 0

@@ -1,0 +1,12 @@
+// SafeArea::bits is the only handwritten parser on the storage module.
+// Preserve trim_ascii for the plan-only literals auto and none. Region,
+// edge and alignment checks belong to exact-schema's plan grammar.
+@export_abi
+fn ks_generated_safe_area_bits(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let first=sc_skip(s: text, pos: 0)
+	var end=text.len
+	while end>first and sc_space(text[end-1]):
+		end=end-1
+	let tail=text.tail(first)
+	return sc_ignore(s: tail.take(end-first), plan: true)

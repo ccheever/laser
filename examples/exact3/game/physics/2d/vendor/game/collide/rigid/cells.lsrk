@@ -1,0 +1,179 @@
+// Inclusive ranges. A full plane has 2^64 cells and needs the high word.
+fn rg_along(lo, hi: i32) -> u64:
+	if hi<lo: return 0
+	return as_u64(as_i64(hi)-as_i64(lo)+1)
+
+@export_abi
+pub fn rg_count(x, y, u, v: i32) -> u64:
+	return rg_along(lo: x, hi: u)*%rg_along(lo: y, hi: v)
+
+fn rg_empty(edit dst: Slice[u64]) -> u64:
+	dst[0]=rg_pair(x: 0,y: 0)
+	dst[1]=rg_pair(x: -1,y: -1)
+	return 0
+
+// Low and high words, emptiness, name guarantee and split if present.
+@export_abi
+pub fn rg_cells(a,b,flags: u64, edit dst: Slice[u64]) -> u64:
+	let x=rg_x(a)
+	let y=rg_y(a)
+	let u=rg_x(b)
+	let v=rg_y(b)
+	let w=rg_along(lo: x,hi: u)
+	let h=rg_along(lo: y,hi: v)
+	dst[0]=rg_count(x:,y:,u:,v:)
+	dst[1]=rg_bit(w==4294967296 and h==4294967296)
+	dst[2]=rg_bit(w==0 or h==0)
+	dst[3]=rg_bit(w<8192 and h<8192)
+	if w==0 or h==0 or (w==1 and h==1): return 0
+	let share=as_i32(rg_bit(rg_fault(bits: flags,n: 30)))
+	if h>w:
+		let m=as_i32(as_i64(y)+((as_i64(v)-as_i64(y))/2))
+		dst[4]=rg_pair(x: u,y: m+share)
+		dst[5]=rg_pair(x:,y: m+1)
+	else:
+		let m=as_i32(as_i64(x)+((as_i64(u)-as_i64(x))/2))
+		dst[4]=rg_pair(x: m+share,y: v)
+		dst[5]=rg_pair(x: m+1,y:)
+	return 1
+
+@export_abi
+pub fn rg_admit(r: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	var total: u64=0
+	let n=r.len/2
+	for i in 0..<n:
+		let p=r[2*i]
+		let q=r[2*i+1]
+		let w=rg_along(lo: rg_x(p),hi: rg_x(q))
+		let h=rg_along(lo: rg_y(p),hi: rg_y(q))
+		let next=total+%(w*%h)
+		if next<total or (w==4294967296 and h==4294967296):
+			dst[0]=RG_MAX
+			return 1
+		total=next
+	dst[0]=total
+	return 0
+
+// One word per range for the sorted start events. Once an event has
+// been consumed its slot can be reused for an active range index.
+// The second half of the loan holds the current column's Y spans.
+// s = next event, event count, active count, point, last column,
+//     span count, current span, phase (0 fresh, 1 running, 2 done).
+fn rg_events(r: Slice[u64],edit work: Slice[u64]) -> u32:
+	facets fuel
+	var count: u32=0
+	let n=r.len/2
+	for i in 0..<n:
+		let a=r[2*i]
+		let b=r[2*i+1]
+		if rg_x(a)>rg_x(b) or rg_y(a)>rg_y(b): continue
+		work[count]=(a&0xffffffff00000000)|as_u64(i)
+		count=count+1
+	return rg_unique(edit a: work.take_mut(count))
+
+// Combine overlapping and touching spans. Widen the upper endpoint
+// before adding one so the top of the signed grid is admissible.
+fn rg_spans(edit spans: Slice[u64]) -> u32:
+	facets fuel
+	let n=rg_unique(edit a: spans)
+	var kept: u32=0
+	for i in 0..<n:
+		let p=spans[i]
+		let prev=spans[kept]
+		if as_i64(rg_x(p))>as_i64(rg_y(prev))+1:
+			kept=kept+1
+			spans[kept]=p
+		else:
+			if rg_y(p)>rg_y(prev): spans[kept]=rg_pair(x: rg_x(prev),y: rg_y(p))
+	return kept+1
+
+fn rg_columns(r: Slice[u64],edit work: Slice[u64],edit s: Slice[u64]) -> bool:
+	facets fuel
+	let n=r.len/2
+	var next=as_u32(s[0])
+	let total=as_u32(s[1])
+	let previous=as_u32(s[2])
+	var x=as_i64(s[4])+1
+	var active: u32=0
+	for i in 0..<previous:
+		let index=as_u32(work[i])
+		if as_i64(rg_x(r[index+1]))<x: continue
+		work[active]=as_u64(index)
+		active=active+1
+	if active==0:
+		if next==total: return false
+		x=as_i64(rg_x(work[next]))
+	while next<total:
+		let event=work[next]
+		if as_i64(rg_x(event))>x: break
+		work[active]=as_u64(as_u32(event)*2)
+		active=active+1
+		next=next+1
+	var last: i64=2147483647
+	if next<total: last=as_i64(rg_x(work[next]))-1
+	for i in 0..<active:
+		let index=as_u32(work[i])
+		let end=r[index+1]
+		if as_i64(rg_x(end))<last: last=as_i64(rg_x(end))
+		work[n+i]=rg_pair(x: rg_y(r[index]),y: rg_y(end))
+	s[0]=as_u64(next)
+	s[2]=as_u64(active)
+	s[4]=as_u64(last)
+	s[5]=as_u64(rg_spans(edit spans: work.tail_mut(n).take_mut(active)))
+	s[6]=0
+	s[3]=rg_pair(x: as_i32(x),y: rg_x(work[n]))
+	return true
+
+// The deliberate Unmerged fault keeps input order and duplicates.
+fn rg_unmerged(r: Slice[u64],edit work: Slice[u64],edit s: Slice[u64]) -> bool:
+	facets fuel
+	let n=r.len/2
+	while s[0]<as_u64(n):
+		let i=2*as_u32(s[0])
+		s[0]=s[0]+1
+		let a=r[i]
+		let b=r[i+1]
+		if rg_x(a)>rg_x(b) or rg_y(a)>rg_y(b): continue
+		s[3]=a
+		s[4]=as_u64(as_i64(rg_x(b)))
+		s[5]=1
+		s[6]=0
+		work[n]=rg_pair(x: rg_y(a),y: rg_y(b))
+		return true
+	return false
+
+@export_abi
+pub fn rg_merged(r: Slice[u64],flags: u64,edit cursor: Slice[u64],edit s: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if s[7]==2: return 0
+	let n=r.len/2
+	let broken=rg_fault(bits: flags,n: 5)
+	if s[7]==0:
+		if not broken: s[1]=as_u64(rg_events(r:,edit work: cursor))
+		s[7]=1
+	var kept: u32=0
+	while kept<dst.len:
+		if s[5]==0:
+			var more=false
+			if broken: more=rg_unmerged(r:,edit work: cursor,edit s:)
+			else: more=rg_columns(r:,edit work: cursor,edit s:)
+			if not more:
+				s[7]=2
+				return kept
+		let p=s[3]
+		dst[kept]=p
+		kept=kept+1
+		if rg_y(p)<rg_y(cursor[n+as_u32(s[6])]):
+			s[3]=p+1
+			continue
+		s[6]=s[6]+1
+		var x=rg_x(p)
+		if s[6]==s[5]:
+			if as_i64(x)==as_i64(s[4]):
+				s[5]=0
+				continue
+			x=x+1
+			s[6]=0
+		s[3]=rg_pair(x:,y: rg_x(cursor[n+as_u32(s[6])]))
+	return kept

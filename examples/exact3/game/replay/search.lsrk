@@ -1,0 +1,145 @@
+@export_abi
+pub fn gr_search(start, end, every, version, other_start, other_end, other_every, other_version: u64) -> GrSearch:
+	var request: u32=1
+	if start!=other_start or end!=other_end or start>end:
+		request=988
+	else if every==0 or every!=other_every:
+		request=989
+	else if version!=other_version:
+		request=990
+	return GrSearch(request:, start:, end:, every:, low: 0, high: 0, tick: start, limit: 0, left: 0, right: 0, comparisons: 0, folds: 0, steps: 0, frames: 0)
+
+// All products below are bounded by end-start. The largest boundary
+// number is computed by division before any request is issued.
+fn gr_interval(s: GrSearch, gap: u64) -> GrSearch:
+	var q=s
+	let begin=s.start+(gap*%s.every)
+	q.limit=s.end
+	if s.every<s.end-begin: q.limit=begin+s.every
+	q.tick=begin
+	q.request=5
+	if gap!=0:
+		q.request=4
+		q.tick=begin-1
+	else if begin==s.end:
+		q.request=0
+	return q
+
+fn gr_bisect(s: GrSearch) -> GrSearch:
+	if s.low==s.high: return gr_interval(s:, gap: s.low)
+	var q=s
+	let mid=s.low+((s.high-s.low)/2)
+	q.tick=s.start+((mid+1)*%s.every)-1
+	q.request=3
+	return q
+
+// Only the caller can open the two probes. Each response is consumed once.
+// Save responses carry 0 for equal, 1 for input differences and 2 otherwise.
+@export_abi
+pub fn gr_answer(s: GrSearch, a, b, steps, folds: u64) -> GrSearch:
+	var q=s
+	q.steps=steps
+	q.folds=folds
+	if s.request==1:
+		if a!=0:
+			q.request=7
+			q.folds=0
+			return q
+		let count=(s.end-s.start)/s.every
+		if count==0: return gr_interval(s: q, gap: 0)
+		q.request=2
+		q.high=count-1
+		q.tick=s.start+(count*%s.every)-1
+		return q
+	if s.request==2 or s.request==3:
+		q.comparisons=1+q.comparisons
+		if s.request==2:
+			if a==b: return gr_interval(s: q, gap: s.high+1)
+		else:
+			let mid=s.low+((s.high-s.low)/2)
+			if a==b:
+				q.low=mid+1
+			else:
+				q.high=mid
+		return gr_bisect(q)
+	if s.request==4 or s.request==5:
+		q.left=a
+		q.right=b
+		if s.request==5 and a!=b:
+			q.request=6
+			return q
+		q.tick=s.tick+1
+		q.request=5
+		if q.tick==s.limit: q.request=0
+		return q
+	if s.request==6:
+		q.request=7
+		if a<=1: q.frames=1
+	return q
+
+// The frame streams are sorted by ordinal. Compare the content only at
+// matching ordinals. Bits 0/1 consume left/right and 2/3 publish them.
+@export_abi
+pub fn gr_merge_frames(has_left, has_right: bool, left, right: u64, same: bool) -> u32:
+	if not has_left and not has_right: return 0
+	if not has_right or (has_left and left<right): return 5
+	if not has_left or right<left: return 10
+	if same: return 3
+	return 15
+
+// The replay implementation of Probe uses the capsule's interval fact.
+// The host supplies only the borrowed record and the external probe calls.
+@export_abi
+pub fn gr_probe(fold: bool, present: bool, chain, folds: u64) -> GrProbe:
+	var p=GrProbe(code: 0, value: chain, folds:)
+	if fold:
+		p.folds=folds+1
+	else if not present:
+		p.code=987
+	return p
+
+@export_abi
+pub fn gr_search_at(s: GrSearch) -> u64:
+	if s.request==6: return s.tick+1
+	return s.tick
+
+@export_abi
+pub fn gr_search_answer(s: GrSearch, a, b, steps_a, steps_b, initial_steps, folds_a, folds_b, initial_folds: u64) -> GrSearch:
+	return gr_answer(s:, a:, b:, steps: steps_a+steps_b-initial_steps, folds: folds_a+folds_b-initial_folds)
+
+@export_abi
+pub fn gr_frames_begin(right: Slice[u64], edit order: Slice[u64], edit scratch: Slice[u64]) -> GrFrames:
+	var q=GrFrames(left: 0, right: 0, request: GD_NONE, index: 0)
+	if as_u64(right.len)*2!=as_u64(order.len): return q
+	for i in 0..<right.len:
+		order[2*i]=right[i]
+		order[2*i+1]=as_u64(i)
+	if not gd_sort(edit values: order, edit scratch:, reverse_equal: false): return q
+	q.request=0
+	return q
+
+// One comparison request (16) per shared ordinal. The reply yields
+// the publication mask and both next cursors. Index refers to the
+// original, possibly unsorted, external frame table.
+@export_abi
+pub fn gr_frames_next(s: GrFrames, left, order: Slice[u64], same: bool) -> GrFrames:
+	var q=s
+	let has_left=s.left<left.len
+	let has_right=s.right<order.len/2
+	var x: u64=0
+	var y: u64=0
+	if has_left: x=left[s.left]
+	if has_right:
+		y=order[s.right*2]
+		q.index=as_u32(order[s.right*2+1])
+	if has_left and has_right and x==y and s.request!=16:
+		q.request=16
+		return q
+	q.request=gr_merge_frames(has_left:, has_right:, left: x, right: y, same:)
+	if (q.request&1)!=0: q.left=s.left+1
+	if (q.request&2)!=0: q.right=s.right+1
+	return q
+
+@export_abi
+pub fn gr_frames_equal(x, y: u32, a, b: Slice[u8]) -> bool:
+	return x==y and base_compare(a:, b:)==0

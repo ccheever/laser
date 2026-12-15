@@ -1,0 +1,141 @@
+record LaResolvedSides:
+	diagnostic: u32
+	values: LaLayoutSides
+
+fn la_length_answer(diagnostic: u32, present: bool, raw: i32) -> LaResolvedLength:
+	return LaResolvedLength(ok: diagnostic==0, diagnostic:, value: LaOptionalUnit(present:, raw:))
+
+fn la_length_pixels(px: f64) -> LaResolvedLength:
+	let v=lu_saturating(px:, mode: LU_TRUNC)
+	return la_length_answer(diagnostic: v.diagnostic, present: v.diagnostic==0, raw: v.raw)
+
+fn la_size_keyword_is_intrinsic(keyword: u32) -> bool:
+	return keyword<=LA_SIZE_KEYWORD_FIT_CONTENT
+
+fn la_resolve_length(value: LaLengthValue, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32]) -> LaResolvedLength:
+	let none=la_length_answer(diagnostic: 0, present: false, raw: 0)
+	let invalid=la_length_answer(diagnostic: LU_NAN_INPUT, present: false, raw: 0)
+	let word=value.word
+	if value.tag==LA_LENGTH_VALUE_AUTO: return none
+	if value.tag==LA_LENGTH_VALUE_KEYWORD:
+		if la_size_keyword_is_intrinsic(word) or word==LA_SIZE_KEYWORD_STRETCH: return none
+		return la_length_answer(diagnostic: LU_NEEDS_INTRINSIC, present: false, raw: 0)
+	if value.tag==LA_LENGTH_VALUE_PX: return la_length_pixels(f32_to_f64(f32_from_bits(word)))
+	if value.tag==LA_LENGTH_VALUE_PERCENT:
+		if (word&0x7fffffff)>=0x7f800000: return invalid
+		if not basis.present: return none
+		return la_length_pixels(lu_percent(basis: basis.raw, fraction: f32_from_bits(word)))
+	if value.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT:
+		if not basis.present: return none
+		return la_length_answer(diagnostic: 0, present: true, raw: la_authored_percentage_against(p: value.percent, basis: basis.raw))
+	if value.tag!=LA_LENGTH_VALUE_CALC: return invalid
+	if word>=table.count or word>=rows.len/7:
+		return la_length_answer(diagnostic: LA_LENGTHS_BAD_ID, present: false, raw: 0)
+	let expr=la_lengths_read_expr(data: rows, at: word*7)
+	if la_lengths_invalid(expr):
+		if not table.compare: return invalid
+		if not basis.present: return none
+		return la_length_pixels(la_resolve_comparison(rows:, id: word, basis: basis.raw))
+	var raw: i32=0
+	if la_lengths_reads(expr):
+		if not basis.present: return none
+		raw=basis.raw
+	return la_length_pixels(la_lengths_linear_at(expr:, basis: raw))
+
+fn la_lengths_unpack(data: Slice[u32], at: u32) -> LaLengthValue:
+	let percent=LaAuthoredPercentage(coeff_lo: data[at+2], coeff_hi: data[at+3], exponent: as_i32(data[at+4]))
+	return LaLengthValue(tag: data[at], word: data[at+1], percent:)
+
+// Arbitrary N. One input row is tag, payload, three decimal words,
+// presence and raw basis. The caller publishes the pairs only on success.
+fn la_resolve_lengths(values: Slice[u32], table: LaCalcTable, rows: Slice[u32], edit pairs: Slice[u32]) -> u32:
+	facets fuel
+	let n=values.len/7
+	if (values.len%7)!=0 or n>pairs.len/2: return LU_INVALID_BUFFER
+	for i in 0..<n:
+		let at=i*7
+		let basis=LaOptionalUnit(present: values[at+5]!=0, raw: as_i32(values[at+6]))
+		let v=la_resolve_length(value: la_lengths_unpack(data: values, at:), basis:, table:, rows:)
+		if not v.ok: return v.diagnostic
+		pairs[i*2]=0
+		if v.value.present: pairs[i*2]=1
+		pairs[(i*2)+1]=as_u32(v.value.raw)
+	return 0
+
+fn la_lengths_edge(value: LaLengthValue, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32], nonnegative: bool) -> LuResult:
+	var offer=basis
+	if value.tag==LA_LENGTH_VALUE_CALC and not basis.present:
+		offer=LaOptionalUnit(present: true, raw: 0)
+	let v=la_resolve_length(value:, basis: offer, table:, rows:)
+	var raw=v.value.raw
+	if not v.value.present or (nonnegative and raw<0): raw=0
+	return LuResult(raw:, diagnostic: v.diagnostic)
+
+fn la_lengths_edges(values: LaLengthSides, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32], nonnegative: bool) -> LaResolvedSides:
+	let zero=LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0)
+	let t=la_lengths_edge(value: values.top, basis:, table:, rows:, nonnegative:)
+	if t.diagnostic!=0: return LaResolvedSides(diagnostic: t.diagnostic, values: zero)
+	let r=la_lengths_edge(value: values.right, basis:, table:, rows:, nonnegative:)
+	if r.diagnostic!=0: return LaResolvedSides(diagnostic: r.diagnostic, values: zero)
+	let b=la_lengths_edge(value: values.bottom, basis:, table:, rows:, nonnegative:)
+	if b.diagnostic!=0: return LaResolvedSides(diagnostic: b.diagnostic, values: zero)
+	let l=la_lengths_edge(value: values.left, basis:, table:, rows:, nonnegative:)
+	if l.diagnostic!=0: return LaResolvedSides(diagnostic: l.diagnostic, values: zero)
+	return LaResolvedSides(diagnostic: 0, values: LaLayoutSides(top: t.raw, right: r.raw, bottom: b.raw, left: l.raw))
+
+fn la_resolve_nonneg_edges(values: LaLengthSides, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32]) -> LaResolvedSides:
+	return la_lengths_edges(values:, basis:, table:, rows:, nonnegative: true)
+
+fn la_resolve_signed_edges(values: LaLengthSides, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32]) -> LaResolvedSides:
+	return la_lengths_edges(values:, basis:, table:, rows:, nonnegative: false)
+
+fn la_resolve_margins(margin: LaLengthSides, trimmed: u8, basis: LaOptionalUnit, table: LaCalcTable, rows: Slice[u32]) -> LaResolvedSides:
+	let result=la_resolve_signed_edges(values: margin, basis:, table:, rows:)
+	var sides=result.values
+	if (trimmed&1)!=0: sides.top=0
+	if (trimmed&2)!=0: sides.right=0
+	if (trimmed&4)!=0: sides.bottom=0
+	if (trimmed&8)!=0: sides.left=0
+	return LaResolvedSides(diagnostic: result.diagnostic, values: sides)
+
+fn la_resolve_stretch(margin: LaLengthSides, trimmed: u8, writing: LaWriting, axis: u32, basis,inline_basis: LaOptionalUnit, edges: i32, table: LaCalcTable, rows: Slice[u32]) -> LaResolvedLength:
+	if not basis.present: return la_length_answer(diagnostic: 0, present: false, raw: 0)
+	let m=la_resolve_margins(margin:, trimmed:, basis: inline_basis, table:, rows:)
+	if m.diagnostic!=0: return la_length_answer(diagnostic: m.diagnostic, present: false, raw: 0)
+	let v=m.values
+	var a=v.left
+	var b=v.right
+	if (writing.mode==LA_WRITING_MODE_HORIZONTAL_TB)!=(axis==0):
+		a=v.top
+		b=v.bottom
+	else:
+		if writing.mode==LA_WRITING_MODE_VERTICAL_RL or writing.mode==LA_WRITING_MODE_SIDEWAYS_RL:
+			a=v.right
+			b=v.left
+	var raw=lu_sub(a: lu_sub(a: basis.raw, b: a), b: b)
+	if raw<edges: raw=edges
+	return la_length_answer(diagnostic: 0, present: true, raw:)
+
+fn la_lengths_host_terminal(request: u32) -> bool:
+	return request==0 or request==9
+
+// Keep the core request order even when Auto padding skips a slot.
+fn la_lengths_host_root(block: LaHostBlock, edit style: LaHostStyle, table: LaCalcTable, rows: Slice[u32]) -> LaHostAction:
+	facets fuel
+	let empty=la_length_answer(diagnostic: 0, present: false, raw: 0)
+	var replies=LaHostResolution(top: empty, right: empty, bottom: empty, left: empty, inset_top: empty, inset_bottom: empty, max_inline: empty, max_block: empty)
+	var ready: u32=0
+	for i in 0..<8:
+		let a=la_host_block_root_style(block:, edit style:, ready:, replies:)
+		if la_lengths_host_terminal(a.request): return a
+		let v=la_resolve_length(value: a.length, basis: LaOptionalUnit(present: true, raw: a.basis), table:, rows:)
+		ready=a.request
+		if ready==1: replies.top=v
+		if ready==2: replies.right=v
+		if ready==3: replies.bottom=v
+		if ready==4: replies.left=v
+		if ready==5: replies.inset_top=v
+		if ready==6: replies.inset_bottom=v
+		if ready==7: replies.max_inline=v
+		if ready==8: replies.max_block=v
+	return la_host_block_root_style(block:, edit style:, ready:, replies:)

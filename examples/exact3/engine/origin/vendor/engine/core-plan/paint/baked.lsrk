@@ -1,0 +1,309 @@
+// exact_core::style_ir::literal::clears trims Unicode whitespace before
+// comparing. The theme link sees the original bytes instead.
+@export_abi
+pub fn cp_baked_scalar_clear(word: Slice[u8], themed: bool) -> bool:
+	facets no_gc, fuel
+	if themed: return false
+	var start=word.len
+	var end: u32=0
+	var at: u32=0
+	while at<word.len:
+		let next=base_scalar(s: word, at:)
+		let c=as_u32(next)
+		if c==0xffffffff: return false
+		if not base_whitespace(c):
+			if start==word.len: start=at
+			end=as_u32(next>>32)
+		at=as_u32(next>>32)
+	if end==0: return true
+	let n=end-start
+	if n==5: return word.eq_at(start,b"unset")
+	if n==7: return word.eq_at(start,b"inherit") or word.eq_at(start,b"initial")
+	return false
+
+// These decisions consume the literal reader's typed scalar result and
+// the declaration parser's tag. Only a Set needs a typed fallback.
+@export_abi
+pub fn cp_baked_needs_table(declaration: u32, scalar, string, clear: bool) -> bool:
+	if declaration==1: return string and not clear
+	return declaration==0 and not scalar
+
+@export_abi
+pub fn cp_baked_region_value(declaration: u32, scalar, unit, baked, string, clear: bool) -> bool:
+	if scalar: return true
+	if not unit: return false
+	if declaration==1 and (not string or clear): return true
+	return declaration<=1 and baked
+
+// Binding ranges are half open. Forest flags come from the region walk.
+@export_abi
+pub fn cp_baked_mounts_any(nodes, bindings: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if bindings.len==0 or nodes.len%3!=0: return false
+	let count=nodes.len/3
+	for i in 0..<count:
+		let base=i*3
+		if nodes[base+2]!=1: continue
+		for j in 0..<bindings.len:
+			if nodes[base]<=bindings[j] and bindings[j]<nodes[base+1]: return true
+	return false
+
+// One intern pool for raw strings and resolved aliases. The byte cursor
+// and each length are stored as four little-endian bytes. The returned
+// key names a stable byte offset, never a pointer into a host string.
+@export_abi
+pub fn cp_paint_text(edit pool: Slice[u8], word: Slice[u8], insert: bool) -> u32:
+	facets no_gc, fuel
+	if pool.len<4 or base_validate(word)!=as_u64(word.len): return CP_PAINT_MISSING
+	var end=pool.read_u32_le(0)
+	if end==0: end=4
+	if end<4 or end>pool.len: return CP_PAINT_MISSING
+	var at: u32=4
+	while at<end:
+		if end-at<4: return CP_PAINT_MISSING
+		let n=pool.read_u32_le(at)
+		if n>end-at-4: return CP_PAINT_MISSING
+		if n==word.len and pool.eq_at(at+4,word): return at
+		at+=4+n
+	if not insert or pool.len-end<4: return CP_PAINT_MISSING
+	if word.len>pool.len-end-4: return CP_PAINT_MISSING
+	let next=end+4+word.len
+	for j in 0..<word.len: pool[end+4+j]=word[j]
+	for j in 0..<4:
+		pool[end+j]=as_u8(word.len>>(8*j))
+		pool[j]=as_u8(next>>(8*j))
+	return end
+
+// Records are (property, written, kind, low, high, value). Kinds
+// 1 raw number, 2 text id, 3 clear text id, 4 fallback binding.
+// Header words count all records and records in the typed table.
+fn cp_baked_find(table: Slice[u32], prop, written, kind, lo, hi: u32) -> u32:
+	facets no_gc, fuel
+	if table.len<2: return CP_PAINT_MISSING
+	let count=table[0]
+	if count>(table.len-2)/6: return CP_PAINT_MISSING
+	for i in 0..<count:
+		let at=2+6*i
+		if table[at]!=prop or table[at+1]!=written or table[at+2]!=kind: continue
+		if table[at+3]==lo and table[at+4]==hi: return at
+	return CP_PAINT_MISSING
+
+fn cp_baked_put(edit table: Slice[u32], prop, written, kind, lo, hi, value: u32) -> u32:
+	facets no_gc, fuel
+	if table.len<2: return 2
+	if prop>65535 or written>1 or kind<1 or kind>4 or value==CP_PAINT_MISSING: return 1
+	if kind!=1 and (hi!=0 or lo==CP_PAINT_MISSING): return 1
+	var at=cp_baked_find(table:, prop:, written:, kind:, lo:, hi:)
+	if at!=CP_PAINT_MISSING:
+		if kind!=4: table[at+5]=value
+		return 0
+	if table[0]>=(table.len-2)/6: return 2
+	at=2+table[0]*6
+	table[at]=prop
+	table[at+1]=written
+	table[at+2]=kind
+	table[at+3]=lo
+	table[at+4]=hi
+	table[at+5]=value
+	table[0]=table[0]+1
+	if kind!=4: table[1]=table[1]+1
+	return 0
+
+// A miss on a typed key requests a parse from the first dynamic binding.
+// The upper word distinguishes the request from an immediate value.
+@export_abi
+pub fn cp_baked_get(table: Slice[u32], prop, written, kind, lo, hi: u32, clears: bool) -> u64:
+	facets no_gc, fuel
+	if written>1 or prop>65535 or kind>3: return 0xffffffff
+	var key=kind
+	if clears:
+		key=0
+		if kind==2: key=3
+	else:
+		if kind==3: key=0
+	if key!=0:
+		let at=cp_baked_find(table:, prop:, written:, kind: key, lo:, hi:)
+		if at!=CP_PAINT_MISSING: return as_u64(table[at+5])
+	let fallback=cp_baked_find(table:, prop:, written:, kind: 4, lo: 0, hi: 0)
+	if fallback==CP_PAINT_MISSING: return 0xffffffff
+	return 0x100000000|as_u64(table[fallback+5])
+
+@export_abi
+pub fn cp_baked_finish(declaration, value: u32, clears: bool) -> u32:
+	if clears and declaration==1: return 1
+	if not clears and declaration==0: return value
+	return CP_PAINT_MISSING
+
+// Per binding (also one row per alternative), the 14 words carry:
+// prop, written, flags, declaration, raw kind/low/high, themed kind/low/high,
+// typed value id, binding id, selected guard bits, excluded guard bits.
+// Flags: style, forest, nonliteral, form, scalar, scalar clear, theme hit,
+// open style, product, prepared, guarded values, unit, recognised property.
+// The candidate is unpublished. On refusal restore an empty header.
+fn cp_baked_build(rows: Slice[u32], select: u32, edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rows.len%14!=0: return 1
+	let n=rows.len/14
+	for i in 0..<n:
+		let at=i*14
+		let flags=rows[at+2]
+		if (flags&4097)!=4097: continue
+		if (select&rows[at+12])!=rows[at+12] or (select&rows[at+13])!=0: continue
+		let prop=rows[at]
+		let written=rows[at+1]
+		if prop>65535 or written>1 or flags>8191: return 1
+		let open=(flags&128)!=0 and ((flags&256)==0 or (flags&512)!=0)
+		let dynamic=(flags&6)==6
+		if dynamic and open and (flags&2048)!=0:
+			let status=cp_baked_put(edit table:, prop:, written:, kind: 4, lo: 0, hi: 0, value: rows[at+11])
+			if status!=0: return status
+		let form=(flags&8)!=0
+		let decl=rows[at+3]
+		let raw=rows[at+4]
+		let typed=rows[at+10]
+		if form:
+			if not dynamic: continue
+			if (flags&2048)==0: return 1
+			if not cp_baked_needs_table(declaration: decl, scalar: (flags&16)!=0, string: raw==2, clear: (flags&32)!=0): continue
+		else:
+			if decl>1:
+				if dynamic and ((flags&2048)==0 or not open or (flags&1024)!=0): return 1
+				continue
+			if decl==1 and (raw==0 or ((flags&32)!=0 and (flags&64)==0)): continue
+			let themed=rows[at+7]
+			if themed!=0:
+				if decl==0:
+					if themed>2: return 1
+					let status=cp_baked_put(edit table:, prop:, written:, kind: themed, lo: rows[at+8], hi: rows[at+9], value: typed)
+					if status!=0: return status
+				else:
+					if themed==2:
+						let status=cp_baked_put(edit table:, prop:, written:, kind: 3, lo: rows[at+8], hi: 0, value: 1)
+						if status!=0: return status
+		if decl==0:
+			if raw!=1 and raw!=2: return 1
+			let status=cp_baked_put(edit table:, prop:, written:, kind: raw, lo: rows[at+5], hi: rows[at+6], value: typed)
+			if status!=0: return status
+		else:
+			if raw==2:
+				let status=cp_baked_put(edit table:, prop:, written:, kind: 3, lo: rows[at+5], hi: 0, value: 1)
+				if status!=0: return status
+	return 0
+
+@export_abi
+pub fn cp_baked_prepare_with(rows: Slice[u32], select: u32, edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if table.len<2: return 2
+	table[0]=0
+	table[1]=0
+	let status=cp_baked_build(rows:, select:, edit table:)
+	if status!=0:
+		table[0]=0
+		table[1]=0
+	return status
+
+@export_abi
+pub fn cp_baked_prepare(rows: Slice[u32], edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cp_baked_prepare_with(rows:, select: 0, edit table:)
+
+@export_abi
+pub fn cp_baked_prepare_guarded(rows: Slice[u32], edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cp_baked_prepare_with(rows:, select: 32768, edit table:)
+
+@export_abi
+pub fn cp_baked_mount_operands(styles, stateful, paint, regional, typed, dynamic: bool) -> u32:
+	if not styles: return 0
+	var present: u32=0
+	if paint: present=1
+	if stateful and typed: present=present|2
+	if stateful and dynamic: present=present|4
+	if paint and regional: present=present|8
+	return present
+
+// Lookup on a published text pool never mutates its cursor. This includes
+// failed lookups made concurrently with a borrowed reader.
+@export_abi
+pub fn cp_paint_text_find(pool, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pool.len<4 or base_validate(word)!=as_u64(word.len): return CP_PAINT_MISSING
+	let end=pool.read_u32_le(0)
+	if end<4 or end>pool.len: return CP_PAINT_MISSING
+	var at: u32=4
+	while at<end:
+		if end-at<4: return CP_PAINT_MISSING
+		let n=pool.read_u32_le(at)
+		if n>end-at-4: return CP_PAINT_MISSING
+		if n==word.len and pool.eq_at(at+4,word): return at
+		at+=4+n
+	return CP_PAINT_MISSING
+
+// The cursor is the completed link id. Each call consumes its result
+// in flags (the binding row layout above) and requests the next link.
+// Typed and dynamic preparation use different callback orders. Products
+// check prepare before openness on the typed path, after on mount.
+@export_abi
+pub fn cp_baked_request(dynamic: bool, cursor, flags, decl: u32) -> u32:
+	if flags>8191 or cursor>8: return 10
+	if cursor==0:
+		if (flags&1)==0 or (dynamic and (flags&2)==0): return 0
+		return 1
+	if cursor==1:
+		if (flags&4096)==0: return 0
+		if dynamic: return 3
+		return 2
+	if cursor==2: return 3
+	if cursor==3:
+		if not dynamic and decl<=1:
+			if (flags&4)!=0:
+				if decl==0: return 10
+				return 0
+			if decl==1 and (flags&32)!=0 and (flags&64)==0: return 0
+			return 4
+		if (flags&6)!=6: return 0
+		if (flags&2048)==0: return 10
+		if dynamic: return 7
+		return 5
+	if cursor==4: return 9
+	if cursor==5:
+		if (flags&8)!=0: return 11
+		if (flags&256)!=0: return 6
+		return 7
+	if cursor==6:
+		if dynamic:
+			if (flags&512)==0: return 0
+			return 9
+		if (flags&512)==0: return 10
+		return 7
+	if cursor==7:
+		if dynamic:
+			if (flags&128)==0: return 0
+			if (flags&256)!=0: return 6
+			return 9
+		if (flags&128)==0: return 10
+		return 8
+	if (flags&1024)!=0: return 10
+	return 0
+
+// Opaque StyleValue and BindingsRow handles refer to the product's
+// typed tables. The low word is the handle, bit 32 requests the parser.
+@export_abi
+pub fn cp_baked_resolve(hit: bool, dynamic: Slice[u32], prop,written: u32) -> u64:
+	facets no_gc, fuel
+	if hit: return 0
+	return cp_baked_get(table: dynamic, prop:, written:, kind: 0, lo: 0, hi: 0, clears: false)
+
+@export_abi
+pub fn cp_baked_scalar_kind(kind: u32) -> bool:
+	return kind==1 or kind==2
+
+@export_abi
+pub fn cp_baked_mount_request(styles,stateful,has_paint,has_baked: bool) -> u32:
+	if not styles: return 0
+	var mask: u32=0
+	if has_paint: mask=1
+	if stateful:
+		mask=mask|4
+		if has_baked: mask=mask|2
+	return mask

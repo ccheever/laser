@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+tier.lsrk	3	1	planar	true	refused	4	if planar: return 1
+tier.lsrk	3	1	planar	false	refused	3	if planar: return 1
+tier.lsrk	4	3	3	4	refused	4	return 3
+tier.lsrk	9	1	solved	false	refused	3	if solved: return 0
+tier.lsrk	9	1	solved	true	refused	3	if solved: return 0
+tier.lsrk	10	1	refused	true	refused	3	if refused: return 1
+tier.lsrk	10	1	refused	false	refused	4	if refused: return 1
+tier.lsrk	16	1	completed==0	false	refused	5	if completed==0: return 1
+tier.lsrk	16	1	==	!=	refused	3	if completed==0: return 1
+tier.lsrk	16	1	completed==0	true	refused	3	if completed==0: return 1
+tier.lsrk	16	3	1	0	refused	4	if completed==0: return 1
+tier.lsrk	17	1	completed==1	true	refused	4	if completed==1: return 2
+tier.lsrk	17	1	==	!=	refused	3	if completed==1: return 2
+tier.lsrk	17	1	completed==1	false	refused	3	if completed==1: return 2
+tier.lsrk	18	1	==	!=	refused	5	if completed==2: return 3
+tier.lsrk	18	1	completed==2	false	refused	4	if completed==2: return 3
+tier.lsrk	18	1	completed==2	true	refused	3	if completed==2: return 3
+tier.lsrk	26	1	op==0 or op==2	false	refused	5	if op==0 or op==2: return 1
+tier.lsrk	26	1	or	and	refused	4	if op==0 or op==2: return 1
+tier.lsrk	26	1	op==0 or op==2	true	refused	4	if op==0 or op==2: return 1
+tier.lsrk	26	1	==	!=	refused	4	if op==0 or op==2: return 1
+tier.lsrk	26	1	==	!=	refused	3	if op==0 or op==2: return 1
+tier.lsrk	26	3	1	2	refused	4	if op==0 or op==2: return 1
+tier.lsrk	26	3	0	1	refused	4	if op==0 or op==2: return 1
+tier.lsrk	33	1	==	!=	refused	4	if phase==0: return 1
+tier.lsrk	33	1	phase==0	false	refused	3	if phase==0: return 1
+tier.lsrk	33	1	phase==0	true	refused	3	if phase==0: return 1
+tier.lsrk	34	1	phase==1	false	refused	3	if phase==1:
+tier.lsrk	34	1	phase==1	true	refused	4	if phase==1:
+tier.lsrk	34	1	==	!=	refused	4	if phase==1:
+tier.lsrk	35	1	ok	true	refused	3	if ok: return 2
+tier.lsrk	35	1	ok	false	refused	4	if ok: return 2
+tier.lsrk	36	3	5	6	refused	4	return 5
+tier.lsrk	37	1	phase==2	false	refused	5	if phase==2:
+tier.lsrk	37	1	==	!=	refused	4	if phase==2:
+tier.lsrk	37	1	phase==2	true	refused	3	if phase==2:
+tier.lsrk	39	1	err==0	true	refused	5	if err==0: return 3
+tier.lsrk	39	1	err==0	false	refused	3	if err==0: return 3
+tier.lsrk	39	1	==	!=	refused	4	if err==0: return 3
+tier.lsrk	40	2	+	-	refused	4	return err+5

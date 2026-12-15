@@ -1,0 +1,139 @@
+// Internal packet contains both target strings and two pairs of text sets.
+// Strings are borrowed UTF-8. Offsets refer to length-prefixed strings.
+fn del_set_end(s: Slice[u8],start: u32) -> u32:
+  facets no_gc, fuel
+  var p=start+4
+  let n=del_word(s:,i: start)
+  for i in 0..<n:
+    p=del_skip(s:,at: p)
+  return p
+
+fn del_first_missing(s: Slice[u8],required,available: u32) -> u32:
+  facets no_gc, fuel
+  var p=required+4
+  let need=del_word(s:,i: required)
+  let have=del_word(s:,i: available)
+  for i in 0..<need:
+    var other=available+4
+    var found=false
+    for j in 0..<have:
+      if del_string_eq(s:,a: p,b: other):
+        found=true
+        break
+      other=del_skip(s:,at: other)
+    if not found: return p
+    p=del_skip(s:,at: p)
+  return 0
+
+@export_abi
+pub fn del_reads(low,high,version: u32) -> bool:
+  facets no_gc
+  return low<=version and version<=high
+
+@export_abi
+pub fn del_envelope(s: Slice[u8],abi,host_abi,plan,host_plan,low,high,written,floor: u32,contract,requirements: bool,edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let second=del_skip(s:,at: 0)
+  if not del_string_eq(s:,a: 0,b: second): return 1
+  if abi!=host_abi: return 2
+  if plan!=host_plan: return 3
+  var p=del_skip(s:,at: second)
+  for pair in 0..<2:
+    let other=del_set_end(s:,start: p)
+    detail[0]=del_first_missing(s:,required: p,available: other)
+    if detail[0]!=0: return pair+4
+    p=del_set_end(s:,start: other)
+  if written<floor or not del_reads(low:,high:,version: written): return 6
+  if contract and not requirements: return 7
+  if contract: return 8
+  return 0
+
+// Sorted digest index stores offsets into append-only digest and size arrays.
+// Equal keys must agree on byte count. Publication occurs only after insertion.
+@export_abi
+pub fn del_insert(digests: Slice[u8],sizes: Slice[u64],edit order: Slice[u32],count: u32) -> u32:
+  facets no_gc, fuel
+  if sizes.len==0 or digests.len/32!=sizes.len or count>=order.len: return 3
+  let current=sizes.len-1
+  var lo: u32=0
+  var hi=count
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let other=order[mid]
+    var cmp: u32=0
+    for i in 0..<32:
+      let a=digests[32*current+i]
+      let b=digests[32*other+i]
+      if a<b: cmp=1
+      if a>b: cmp=2
+      if cmp!=0: break
+    if cmp==0:
+      if sizes[other]!=sizes[current]: return 2
+      return 1
+    if cmp==1:
+      hi=mid
+    else:
+      lo=mid+1
+  let steps=count-lo
+  for i in 0..<steps:
+    order[count-i]=order[count-i-1]
+  order[lo]=current
+  return 0
+
+// Candidate and each recovery option are tested against the same migration.
+// Options 1, 2, 3 are stable active, healthy, embedded. Failed verification
+// of one installed option allows the next. The nearest intact pin wins.
+@export_abi
+pub fn del_migrate(ranges: Slice[u32],available: u32,current,floor,done: u32,intact: bool) -> u32:
+  facets no_gc, fuel
+  let written=ranges[2]
+  if current<floor or written<current: return 5
+  if not del_reads(low: ranges[0],high: ranges[1],version: current): return 5
+  if done!=0 and intact: return 4
+  for i in 1..<4:
+    if i==1 and (available & 1)==0: continue
+    if i<=done or (available & (1<<i))==0: continue
+    let low=ranges[i*3]
+    let high=ranges[i*3+1]
+    if del_reads(low:,high:,version: current) and del_reads(low:,high:,version: written): return i
+  return 6
+
+// Record comparison and floor advancement. Request 1 writes trust before
+// request 2 can publish the new root and targets floors in the boot record.
+@export_abi
+pub fn del_accept(edit floors: Slice[u64],root,targets: u64,done: u32,changed,failed: bool) -> u32:
+  facets no_gc
+  if failed: return 4
+  if done==0 and changed: return 1
+  if done<2 and (floors[0]<root or floors[1]<targets):
+    if floors[0]<root: floors[0]=root
+    if floors[1]<targets: floors[1]=targets
+    return 2
+  return 3
+
+@export_abi
+pub fn del_recovery(activation,before: u64,active,healthy,stable,was_stable: bool) -> bool:
+  facets no_gc
+  return activation==before and active and healthy and stable==was_stable
+
+// Verification dispatch for durable fallback. Hooks get the original lease
+// boundaries. Missing blobs are checked before the post-verification hook.
+@export_abi
+pub fn del_verify_recovery(done: u32,failed,missing: bool) -> u32:
+  facets no_gc
+  if failed: return 8
+  if done==5 and missing: return 9
+  return done+1
+
+// The length error precedes hashing. A bad signed target is reported
+// only after the manifest's hash and decoded representation were accepted.
+@export_abi
+pub fn del_head(done: u32,failed: bool,length,expected: u64,target,host: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if failed: return 7
+  if done==0 and length!=expected: return 5
+  if done==1:
+    if target.len!=host.len: return 6
+    for i in 0..<target.len:
+      if target[i]!=host[i]: return 6
+  return done+1

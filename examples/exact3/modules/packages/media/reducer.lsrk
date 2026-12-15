@@ -1,0 +1,100 @@
+@export_abi
+pub fn med_initial(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return med_put(edit dst:, at: 0, v: b"{\"session\":{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},\"durable\":{}}")
+
+// Tags 1, 2 and 3 carry a call, stimulus and tick. Other inputs are inert.
+// Durable state is passed through unchanged. Results are [session,effects].
+@export_abi
+pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durable, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 4294967294
+	if not med_valid(session) or not med_valid(durable): return 4294967294
+	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+	let s=session
+	let start=tag==1 and base_compare(a: name, b: b"startAudioRecording")==0
+	let stop=tag==1 and base_compare(a: name, b: b"stopAudioRecording")==0
+	let photo=tag==1 and base_compare(a: name, b: b"takePhoto")==0
+	let boxes=tag==2 and base_compare(a: name, b: b"recordedBoxes")==0
+	let config=tag==2 and base_compare(a: name, b: b"configurePcmRing")==0
+	let push=tag==2 and base_compare(a: name, b: b"pcmChunk")==0
+	let tick=tag==3 and base_compare(a: name, b: b"pcmTap")==0
+	let rec=med_field(s:, start: 0, key: b"recording")
+	let active=rec<s.len and s.len-rec>=4 and s.eq_at(rec,b"true")
+	let denied=(start and active) or (stop and not active)
+	var n=med_put(edit dst:, at: 0, v: b"[")
+	if denied or photo or not (start or stop or boxes or config or push or tick):
+		n=med_put(edit dst:, at: n, v: s)
+		n=med_put(edit dst:, at: n, v: b",[")
+		if not denied and not photo: return med_put(edit dst:, at: n, v: b"]]")
+		n=med_reply(edit dst:, at: n, id:, err: denied)
+		if photo: n=med_put(edit dst:, at: n, v: b"\"doc:/1/photo.jpg\"")
+		else if start: n=med_put(edit dst:, at: n, v: b"\"AlreadyRecording\"")
+		else: n=med_put(edit dst:, at: n, v: b"\"NotRecording\"")
+		return med_done(edit dst:, at: n)
+
+	let delivery=med_get(s:, start: 0, key: b"nextDeliverySeq", fallback: 1)
+	let producer=med_get(s:, start: 0, key: b"nextProducerSeq", fallback: 1)
+	var cap=med_get(s:, start: 0, key: b"pcmCapacity", fallback: 32)
+	if cap==0: cap=1
+	let ring=med_field(s:, start: 0, key: b"pcmRing")
+	let gap=med_field(s:, start: 0, key: b"pendingGap")
+	let old=med_field(s:, start: 0, key: b"recordedBoxes")
+	let began=med_field(s:, start: 0, key: b"startedAtMs")
+	n=med_put(edit dst:, at: n, v: b"{")
+	var pos: u32=1
+	var hole: u32=0
+	if tick:
+		n=med_before(s:, edit pos:, key: b"nextDeliverySeq", edit dst:, at: n)
+		hole=n
+		if n>dst.len or dst.len-n<20: return 4294967295
+		n+=20
+	if push:
+		n=med_before(s:, edit pos:, key: b"nextProducerSeq", edit dst:, at: n)
+		n=med_num(edit dst:, at: n, x: producer+1)
+	if config:
+		let p=med_field(s: payload, start: 0, key: b"capacity")
+		var words: FixedArray[u32,8]=fixed_new()
+		if base_read_number(s: payload, start: p, edit state: words.as_mut_slice())==9:
+			cap=med_uint(s: payload, pos: p, fallback: 1)
+			if cap==0: cap=1
+			n=med_before(s:, edit pos:, key: b"pcmCapacity", edit dst:, at: n)
+			n=med_num(edit dst:, at: n, x: cap)
+	if tick or push:
+		n=med_before(s:, edit pos:, key: b"pcmRing", edit dst:, at: n)
+		if tick:
+			n=med_put(edit dst:, at: n, v: b"[]")
+			if gap<s.len and s[gap]==123:
+				n=med_before(s:, edit pos:, key: b"pendingGap", edit dst:, at: n)
+				n=med_put(edit dst:, at: n, v: b"null")
+		else:
+			n=med_append(s:, payload:, ring:, gap:, cap:, producer:, edit pos:, edit dst:, at: n)
+	if start or boxes:
+		n=med_before(s:, edit pos:, key: b"recordedBoxes", edit dst:, at: n)
+		if start: n=med_put(edit dst:, at: n, v: b"null")
+		else: n=med_copy(edit dst:, at: n, s: payload, pos: med_field(s: payload, start: 0, key: b"boxes"))
+	if start or stop:
+		n=med_before(s:, edit pos:, key: b"recording", edit dst:, at: n)
+		if start: n=med_put(edit dst:, at: n, v: b"true")
+		else: n=med_put(edit dst:, at: n, v: b"false")
+	if start:
+		n=med_before(s:, edit pos:, key: b"startedAtMs", edit dst:, at: n)
+		n=med_num(edit dst:, at: n, x: now)
+	n=med_before(s:, edit pos:, key: b"", edit dst:, at: n)
+	n=med_put(edit dst:, at: n, v: b"},[")
+	if tick: return med_tick(s:, ring:, gap:, start: delivery, edit dst:, at: n, hole:)
+	if start:
+		n=med_reply(edit dst:, at: n, id:, err: false)
+		n=med_put(edit dst:, at: n, v: b"null")
+		return med_done(edit dst:, at: n)
+	if not stop: return med_put(edit dst:, at: n, v: b"]]")
+	var duration=med_elapsed(start: med_uint(s:, pos: began, fallback: now), now:)
+	if duration>med_duration_limit:
+		if base_compare(a: target, b: b"web")==0:
+			n=med_reply(edit dst:, at: n, id:, err: true)
+			n=med_put(edit dst:, at: n, v: b"\"DurationExceeded\"")
+			return med_done(edit dst:, at: n)
+		duration=med_duration_limit
+	n=med_reply(edit dst:, at: n, id:, err: false)
+	n=med_recording_json(edit dst:, at: n, duration:, fragmented: med_moof(s:, p: old))
+	return med_done(edit dst:, at: n)

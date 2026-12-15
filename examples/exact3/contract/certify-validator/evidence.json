@@ -1,0 +1,169 @@
+{
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "$LASER verify cv.lsrk --lean --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "verify-native64.log"
+        },
+        {
+          "command": "$LASER verify cv.lsrk --lean --target=wasm32",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "verify-wasm32.log"
+        },
+        {
+          "command": "$LASER build cv.lsrk --release --lean --target=native64 --emit-abi . --static-lib libcv.a",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "build.log"
+        },
+        {
+          "command": "$LASER build cv.lsrk --release --lean --target=wasm32 -o cv.wasm",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0
+        }
+      ],
+      "native64": {
+        "approved": 710,
+        "residual": 628
+      },
+      "wasm32": {
+        "approved": 710,
+        "residual": 628
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "cargo test --offline --locked --release -p contract-certify-validator",
+          "cwd": "$RUST_TREE",
+          "status": 0,
+          "output": "rust.log"
+        },
+        {
+          "command": "python3 cases.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "cases.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- --cfg harvest",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/cv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "answers.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- -L $CARGO_TARGET_DIR/exact3-oracles/cv -l static=cv",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/cv-oracle",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "native.jsonl"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/cv-oracle typed",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "typed.jsonl"
+        },
+        {
+          "command": "node wasm.js",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0
+        },
+        {
+          "command": "python3 replays.py cv 288",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0
+        },
+        {
+          "command": "$LASER test vectors.lsrk --target=native64",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "test.log"
+        },
+        {
+          "command": "python3 mutations.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "mutation-results.log"
+        }
+      ],
+      "original_tests": 0,
+      "snapshot_vectors": 288,
+      "deep_typed": 1,
+      "native64": 288,
+      "wasm32": 288,
+      "three_arm_vectors": 288,
+      "private_tests": 15,
+      "mutations_refused": 40
+    },
+    "3": {
+      "commands": [
+        {
+          "command": "python3 $CRATE/oracle/adapter/run.py",
+          "cwd": "$CARGO_TARGET_DIR/exact3-oracles/cv",
+          "status": 0,
+          "output": "integration.log",
+          "suites": [
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0
+            },
+            {
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0
+            }
+          ],
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "cargo_commands": [
+            "cargo test --no-fail-fast --offline --locked -p contract-certify-validator",
+            "cargo test --no-fail-fast --offline --locked -p contract-certify"
+          ],
+          "failures": []
+        }
+      ],
+      "passed": 3
+    }
+  },
+  "source_sha256": "281c4e6a8124aaece9c97d26bf4e0c79975396e72db1b9efedc57290325d36bd",
+  "cases.jsonl": "31ea72e3d923e1d6f75646b7f8e114bbcfe4b33112c8909d13f757024296c79d",
+  "answers.jsonl": "c089e1932ae88264ab83c39235b894899ff1e496da5feb423478048d10cc4235"
+}

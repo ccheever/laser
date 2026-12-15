@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	9	1	scan	false	refused	1	if scan:
+lib.lsrk	10	1	<	<=	refused	0	for i in 0..<size:
+lib.lsrk	12	1	keys[i]==key	false	refused	1	if keys[i]==key: return GsProbe(index: i, compared:)
+lib.lsrk	12	1	keys[i]==key	true	refused	1	if keys[i]==key: return GsProbe(index: i, compared:)
+lib.lsrk	14	1	size==0	true	refused	1	if size==0: return GsProbe(index: GS_NONE, compared:)
+lib.lsrk	15	1	>	>=	refused	9	while size>1:
+lib.lsrk	18	1	keys[mid]<=key	false	refused	1	if keys[mid]<=key: base=mid
+lib.lsrk	18	1	<=	<	refused	1	if keys[mid]<=key: base=mid
+lib.lsrk	18	1	keys[mid]<=key	true	refused	1	if keys[mid]<=key: base=mid
+lib.lsrk	22	1	==	!=	refused	1	if keys[base]==key: return GsProbe(index: base, compared:)
+lib.lsrk	22	1	keys[base]==key	false	refused	1	if keys[base]==key: return GsProbe(index: base, compared:)
+lib.lsrk	29	1	or	and	refused	1	if offsets.len!=ends.len or literal.len>dst.len: return GS_NONE
+lib.lsrk	29	1	>	>=	refused	1	if offsets.len!=ends.len or literal.len>dst.len: return GS_NONE
+lib.lsrk	29	1	!=	==	refused	1	if offsets.len!=ends.len or literal.len>dst.len: return GS_NONE
+lib.lsrk	29	1	offsets.len!=ends.len or literal.len>dst.len	true	refused	1	if offsets.len!=ends.len or literal.len>dst.len: return GS_NONE
+lib.lsrk	30	1	fill.len>dst.len-literal.len	true	refused	1	if fill.len>dst.len-literal.len: return GS_NONE
+lib.lsrk	30	1	fill.len>dst.len-literal.len	false	refused	1	if fill.len>dst.len-literal.len: return GS_NONE
+lib.lsrk	33	1	<	<=	refused	0	for i in 0..<offsets.len:
+lib.lsrk	34	1	<	<=	refused	1	if offsets[i]<left or offsets[i]>literal.len: return GS_NONE
+lib.lsrk	34	1	>	>=	refused	1	if offsets[i]<left or offsets[i]>literal.len: return GS_NONE
+lib.lsrk	34	1	offsets[i]<left or offsets[i]>literal.len	true	refused	1	if offsets[i]<left or offsets[i]>literal.len: return GS_NONE
+lib.lsrk	35	1	>	>=	refused	1	if ends[i]<right or ends[i]>fill.len: return GS_NONE
+lib.lsrk	35	1	ends[i]<right or ends[i]>fill.len	true	refused	1	if ends[i]<right or ends[i]>fill.len: return GS_NONE
+lib.lsrk	38	1	right!=fill.len	false	refused	1	if right!=fill.len: return GS_NONE
+lib.lsrk	38	1	right!=fill.len	true	refused	1	if right!=fill.len: return GS_NONE
+lib.lsrk	56	1	>	>=	refused	1	if holes.len%3!=0 or last>length: return bad
+lib.lsrk	56	1	or	and	refused	1	if holes.len%3!=0 or last>length: return bad
+lib.lsrk	56	1	holes.len%3!=0 or last>length	false	refused	1	if holes.len%3!=0 or last>length: return bad
+lib.lsrk	59	1	==	!=	refused	1	if next==GS_NONE:
+lib.lsrk	59	1	next==GS_NONE	true	refused	1	if next==GS_NONE:
+lib.lsrk	62	1	lo<hi	false	refused	1	while lo<hi:
+lib.lsrk	62	1	<	<=	refused	10	while lo<hi:
+lib.lsrk	64	1	holes[mid*3]<row	true	refused	1	if holes[mid*3]<row:
+lib.lsrk	64	1	<	<=	refused	1	if holes[mid*3]<row:
+lib.lsrk	68	1	lo>n	true	refused	1	if lo>n: return bad
+lib.lsrk	69	1	==	!=	refused	1	if lo==n or holes[lo*3]!=row: return GsFill(begin: last, end: length, hole: GS_NONE, next: lo, status: 0)
+lib.lsrk	69	1	lo==n or holes[lo*3]!=row	false	refused	1	if lo==n or holes[lo*3]!=row: return GsFill(begin: last, end: length, hole: GS_NONE, next: lo, status: 0)
+lib.lsrk	69	1	lo==n or holes[lo*3]!=row	true	refused	1	if lo==n or holes[lo*3]!=row: return GsFill(begin: last, end: length, hole: GS_NONE, next: lo, status: 0)
+lib.lsrk	71	1	>	>=	refused	1	if end<last or end>length: return bad
+lib.lsrk	71	1	end<last or end>length	true	refused	1	if end<last or end>length: return bad

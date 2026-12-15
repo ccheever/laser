@@ -1,0 +1,25 @@
+// K asks for equality only where presence and provenance agree. The
+// pending words first name relative checks, then payload comparisons.
+@export_abi
+fn ks_style_props_changed_mask(mask, written, patch, authored: Slice[u64], edit changed: Slice[u64], edit pending: Slice[u64]) -> bool:
+	if mask.len!=4 or written.len!=4 or patch.len!=4 or authored.len!=4 or changed.len!=4 or pending.len!=4: return false
+	for i in 0..<4:
+		let diff=(patch[i]|authored[i])&((mask[i]^patch[i])|(written[i]^authored[i]))
+		changed[i]=diff
+		pending[i]=patch[i]&(~diff)
+	return true
+
+@export_abi
+fn ks_style_props_changed_relative(present, different: Slice[u64], edit changed: Slice[u64], edit pending: Slice[u64]) -> bool:
+	if present.len!=4 or different.len!=4 or changed.len!=4 or pending.len!=4: return false
+	for i in 0..<4:
+		changed[i]=changed[i]|(pending[i]&different[i])
+		pending[i]=pending[i]&(~(present[i]|different[i]))
+	return true
+
+@export_abi
+fn ks_style_props_changed_values(pending, different: Slice[u64], edit changed: Slice[u64]) -> bool:
+	if pending.len!=4 or different.len!=4 or changed.len!=4: return false
+	for i in 0..<4:
+		changed[i]=changed[i]|(pending[i]&different[i])
+	return true

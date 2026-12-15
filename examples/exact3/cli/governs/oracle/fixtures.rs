@@ -1,0 +1,677 @@
+use exact_governs::{answer, checks::Workspace, cli, copied, discover, record::Record, tree};
+use exact_op::Request;
+use serde_json::{json, Value};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+struct Fixture {
+    dir: PathBuf,
+    files: Value,
+}
+impl Fixture {
+    fn new(files: &[(&str, &str)]) -> Self {
+        let dir = std::env::temp_dir().join(format!("gv-oracle-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut f = Self {
+            dir,
+            files: json!({}),
+        };
+        for &(name, text) in files {
+            f.add(name, text);
+        }
+        f
+    }
+    fn add(&mut self, path: &str, text: &str) {
+        let dest = self.dir.join(path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, text).unwrap();
+        self.files[path] = json!(text);
+    }
+    fn emit(&self, op: u32, arg: Value, answer: Value) {
+        println!(
+            "{}",
+            json!(["trace",{"files":self.files,"ops":[[op,arg]]},answer])
+        );
+    }
+    fn listing(&self, rel: &str) {
+        let files = tree::files(&self.dir, rel);
+        self.emit(
+            5,
+            json!(rel),
+            json!({"files":files.files,"source":files.source}),
+        );
+    }
+    fn run(&self, target: &str) {
+        let request = Request {
+            verb: "governs",
+            host: None,
+            target: Some(target.into()),
+            flags: Default::default(),
+            args: Default::default(),
+            argv: vec![],
+            cwd: self.dir.clone(),
+        };
+        let out = cli::run(&request);
+        self.emit(
+            20,
+            json!(["/repo", target]),
+            json!({"result":out.result,"text":out.text,"findings":out.findings}),
+        );
+    }
+    fn copies(&self) {
+        let (rows, errors) = copied::read_copies(&self.dir);
+        let rows:Vec<_>=rows.iter().map(|r|json!({"file":r.file,"path":r.path,"from":r.from,"oracle":r.oracle,"check":r.check,"gate":r.gate})).collect();
+        let errors: Vec<_> = errors
+            .iter()
+            .map(|e| json!({"file":e.file,"message":e.message}))
+            .collect();
+        self.emit(9, json!(null), json!([rows, errors]));
+    }
+    fn owner(&self, path: &str) {
+        let result = match copied::owner(&self.dir, path) {
+            copied::Owner::Absent => json!({"map":"absent"}),
+            copied::Owner::Entry(x) => json!({"map":"owners.toml","entry":x}),
+            copied::Owner::Malformed(m) => {
+                json!({"map":"malformed","error":{"file":m.file,"message":m.message}})
+            }
+        };
+        self.emit(10, json!(path), result);
+    }
+    fn targets(&self) {
+        let targets = discover::targets(&self.dir).unwrap();
+        let data:Vec<_>=targets.iter().map(|t|{
+            let tests:Vec<_>=t.tests.iter().map(|v|json!({"name":v.name,"ignored":v.ignored})).collect();
+            json!({"kind":format!("{:?}",t.kind).to_lowercase(),"name":t.name,"harness":t.harness,"tests":tests})
+        }).collect();
+        self.emit(12, json!(""), json!(data));
+    }
+    /// `discover::targets` where the manifest may be refused.
+    fn targets_or_error(&self) {
+        match discover::targets(&self.dir) {
+            Ok(_) => self.targets(),
+            Err(e) => self.emit(12, json!("/repo"), json!(e.replace(&*self.dir.to_string_lossy(), "/repo"))),
+        }
+    }
+    fn add_bytes(&mut self, path: &str, bytes: &[u8]) {
+        let dest = self.dir.join(path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, bytes).unwrap();
+        self.files[path] = json!(bytes);
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.dir).unwrap()
+    }
+}
+
+pub fn harvest() {
+    use exact_governs::record::Status;
+    for (tag, word) in [
+        Status::Holds.word(),
+        Status::Fails.word(),
+        Status::Unmeasured.word(),
+        tree::Kind::File.word(),
+        tree::Kind::Directory.word(),
+        tree::Kind::Absent.word(),
+        tree::Source::Git.word(),
+        tree::Source::Walk.word(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!("{}", json!([22, tag, word]));
+    }
+    println!("{}", json!(["trace", {"files": {}, "ops": [[22, 0], [22, 1]]}, Status::Fails.word()]));
+
+    for (cwd, arg) in [
+        ("/r/repo", "kernel/src/"),
+        ("/r/repo/cli", "../kernel/./x"),
+        ("/r/repo/cli", ".."),
+        ("/r/repo", "/r/repo/llp"),
+        ("/r/repo", "../other"),
+        ("/r/repo", "/elsewhere"),
+    ] {
+        println!(
+            "{}",
+            json!([
+                3,
+                ["/r/repo", cwd, arg],
+                tree::relative(Path::new("/r/repo"), Path::new(cwd), arg)
+            ])
+        );
+    }
+    {
+        let mut f = Fixture::new(&[
+            (".gitignore", "build/\n/cli/*.tmp\n*.bak\nbad?\nskipme\n"),
+            ("cli/.config", "a tracked dot-file\n"),
+            ("cli/a.rs", ""),
+            ("cli/new.rs", ""),
+            ("cli/x.tmp", ""),
+            ("cli/a.bak", ""),
+            ("skipme", ""),
+            ("build/out.rs", ""),
+        ]);
+        f.listing("cli");
+        f.listing("");
+        for rel in ["cli/a.rs", "cli", "missing"] {
+            f.emit(8, json!(rel), json!(tree::Kind::of(&f.dir, rel).word()));
+        }
+        for args in [
+            &["init", "-q"][..],
+            &["add", ".gitignore", "cli/.config", "cli/a.rs"],
+        ] {
+            assert!(Command::new("git")
+                .current_dir(&f.dir)
+                .args(args)
+                .status()
+                .unwrap()
+                .success())
+        }
+        f.files[".git"] = json!(true);
+        for rel in ["cli", "build", "build/out.rs"] {
+            let raw = Command::new("git")
+                .current_dir(&f.dir)
+                .args([
+                    "--literal-pathspecs",
+                    "ls-files",
+                    "-z",
+                    "--cached",
+                    "--others",
+                    "--exclude-standard",
+                    "--",
+                    rel,
+                ])
+                .output()
+                .unwrap();
+            f.files[".git"] = json!(String::from_utf8(raw.stdout).unwrap());
+            f.listing(rel);
+        }
+    }
+    {
+        let mut f = Fixture::new(&[]);
+        f.copies();
+        f.owner("x");
+        fs::create_dir_all(f.dir.join("copied/dir.toml")).unwrap();
+        fs::create_dir(f.dir.join("owners.toml")).unwrap();
+        f.files["copied/dir.toml"] = json!(null);
+        f.files["owners.toml"] = json!(null);
+        let bad = b"[[copy]]\npath = \"\xff\"\n";
+        fs::write(f.dir.join("copied/bytes.toml"), bad).unwrap();
+        f.files["copied/bytes.toml"] = json!(bad.as_slice());
+        f.copies();
+        f.owner("x");
+        fs::remove_dir_all(f.dir.join("copied")).unwrap();
+        f.files = json!({});
+        f.add("copied", "");
+        f.copies();
+    }
+    {
+        let f = Fixture::new(&[
+            ("src/lib.rs", "// LLP 0042 D1\n"),
+            ("vendor/other/src/lib.rs", "// LLP 0042 D1\n"),
+        ]);
+        let files = vec![
+            "src/lib.rs".to_string(),
+            "vendor/other/src/lib.rs".to_string(),
+        ];
+        let (known, unknown) = answer::decisions(&f.dir, &Record::default(), &files);
+        let sites: Vec<_> = unknown
+            .iter()
+            .map(|u| json!({"number":u.number,"sites":u.sites}))
+            .collect();
+        f.emit(102, json!(files), json!([known, sites]));
+    }
+    {
+        let f = Fixture::new(include!(concat!(
+            env!("WORK_DIR"),
+            "/discovery_inputs.rs"
+        )));
+        f.targets();
+    }
+    {
+        let f=Fixture::new(&[("Cargo.toml","[package]\nname='my-pkg'\n[[test]]\nname='it'\nharness=false\n"),
+            ("src/lib.rs","fn f<'a>(x: &'a str) { let c = '}'; let r = r#\"}\"#; }\n#[path = \"x/y.rs\"] mod named;"),
+            ("src/x/y.rs","#[test] fn r#await() {}"),("tests/it.rs","#[test] fn ignored_harness() {}")]);
+        f.targets();
+    }
+    {
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[package]\nname='uni'\n"),
+            (
+                "src/lib.rs",
+                "/* outer /* inner */ outer */\n#[test] fn caf\u{e9}_\u{0662}\u{00a7}() { let _ = b'x'; }\n#[test] \u{00a7} fn blocked() {}\n#[test] fn r#b() { let _ = r#b\"x\"; }\nmod inner { #[test] fn inside() {} }\n#[test] pub(crate) fn after_mod() {}\n",
+            ),
+        ]);
+        f.targets();
+    }
+    {
+        let f = Fixture::new(&[]);
+        let err = discover::targets(&f.dir).unwrap_err().replace(&format!("{}/", f.dir.display()), "");
+        f.emit(12, json!(""), json!(err));
+    }
+    {
+        let f=Fixture::new(&[("Cargo.toml","[workspace]\nmembers=['p']\n"),("p/Cargo.toml","[package]\nname='p'\n"),("p/src/lib.rs","#[test]\nfn acceptance() {}\nmod trial {#[test] fn comparison() {}}\nmod layout_equality {#[test] #[ignore] fn slow() {}}"),("p/src/main.rs","fn main() {}"),("p/tests/it.rs","#[test] fn name() {}")]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        for name in ["p", "other"] {
+            let path = ws.package(name).map(|p| p.strip_prefix(&f.dir).unwrap());
+            println!(
+                "{}",
+                json!(["trace",{"files":f.files,"ops":[[15,""],[106,name]]},path])
+            );
+        }
+        let cmd = "cargo test -p p acceptance";
+        ws.resolve_piece(cmd).unwrap();
+        println!(
+            "{}",
+            json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,cmd]]},ws.resolve_piece(cmd).err()])
+        );
+        let nested = "cargo test --manifest-path p/Cargo.toml";
+        ws.resolve_piece(nested).unwrap();
+        println!(
+            "{}",
+            json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,nested],[105,cmd]]},ws.resolve_piece(cmd).err()])
+        );
+        let mut commands = vec!["cargo test -p p".to_string()];
+        let checks = include_str!(concat!(
+            env!("RUST_TREE"),
+            "/cli/governs/src/checks.rs"
+        ));
+        for line in checks
+            .lines()
+            .filter(|l| l.contains("sel(\"") || l.contains("command(\"test --test"))
+        {
+            commands.push(
+                line.split('"')
+                    .nth(1)
+                    .unwrap()
+                    .replacen("test ", "cargo test -p p ", 1),
+            );
+        }
+        commands.extend(
+            [
+                "cargo test -p p absent",
+                "echo success",
+                "cargo run -p p --bin absent",
+                "cargo run -p p --bin p",
+                "cargo test -p p --no-run",
+                "cargo test -p p --test none",
+                "cargo test -p p --lib",
+                "cargo test -p z",
+                "cargo test -p",
+                "cargo test",
+                "cargo test -p p && cargo test -p q",
+                "cargo test --manifest-path p/Cargo.toml",
+                "cargo test -p p -- --list",
+                "cargo test -p p ; true",
+            ]
+            .map(String::from),
+        );
+        for cmd in commands {
+            let piece = !cmd.contains("&&");
+            let result = if piece {
+                ws.resolve_piece(&cmd)
+            } else {
+                ws.resolve(&cmd)
+            };
+            println!(
+                "{}",
+                json!(["trace",{"files":f.files,"ops":[[15,""],[if piece{105}else{104},cmd]]},result.err()])
+            );
+        }
+    }
+    for id in ["malformed", "no-record", "ungoverned", "unknown-llp"] {
+        let root =
+            Path::new(env!("RUST_TREE")).join(format!("diag/fixtures/governs.{id}/input"));
+        let mut f = Fixture::new(&[]);
+        let mut pending = vec![root.clone()];
+        while let Some(dir) = pending.pop() {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    pending.push(path)
+                } else {
+                    f.add(
+                        path.strip_prefix(&root).unwrap().to_str().unwrap(),
+                        &fs::read_to_string(path.clone()).unwrap(),
+                    )
+                }
+            }
+        }
+        f.run(
+            f.files["command"]
+                .as_str()
+                .unwrap()
+                .split_whitespace()
+                .last()
+                .unwrap(),
+        );
+    }
+    {
+        let f=Fixture::new(&[("llp/1000-x.rfc.md","# LLP 1000: First\n**Type:** RFC\n**Status:** Draft\n**Governs:** `src/`\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n| `1000/a` | Measure | `cargo test -p x one` | fails |\n| `1000/b` | Long | `cargo test -p x two` | holds |\n| `1000/c` | Wait | `cargo test -p x three` | unmeasured |\n| `1000/d` | Read | `cargo test -p x four` | holds |\n"),
+        ("llp/2000-x.rfc.md","# LLP 2000: Second\n**Type:** RFC\n**Status:** Stub\n**Governs:** `src/lib.rs`\n"),
+        ("src/lib.rs","é LLP 1000 §2, 2000 D1 and 9000. LLP 1000 §2. LLP 9000. LLP 1000 and foo."),
+        ("copied/note.txt","ignored"),
+        ("copied/a.toml","# leading comment\n[[copy]]\npath='src'\nfrom='x'\noracle='o'\ncheck='cargo test -p x one'\ngate=true\nratio=1.5\n"),
+        ("copied/b.toml","copy = 'not-a-seq'\n"),
+        ("copied/z.toml","[[copy]]\npath='other'\n"),
+        ("owners.toml","[[group.owner]]\npath='src/'\nname='a'\n[[group.owner]]\npaths=['src/lib.rs']\nname='b'\n")]);
+        f.copies();
+        f.owner("src/lib.rs");
+        f.owner("src");
+        f.owner("other");
+        for path in [
+            "src",
+            "src/lib.rs",
+            "tools/x/y.rs",
+            "Makefile",
+            "../outside",
+            ".",
+        ] {
+            f.run(path)
+        }
+    }
+    // Found by the differential fuzzer (oracle/fuzz.rs): serde's Unexpected
+    // text, its visiting order, lazy number conversion, toml's own syntax
+    // messages, a package name that is not a string, and a manifest that is
+    // not UTF-8.
+    for text in [
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=-0.5\ngate=true\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=1e300\ngate=true\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=7\ngate='a\\tb\\u007f\\u0301\"'\n",
+        "[[copy]]\npath=\"q\\\"\\t\\u00e9\\u200b\"\nfrom='b'\noracle='c'\ncheck='d'\ngate=\"x\\\\\"\n",
+        "[[copy]]\ngate=1\npath=[1]\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck=1_a000\ngate=true\n",
+        "[[other]]\nx=1_a000\n[[copy]]\npath=1\n",
+        "[copy]\npath='a'\nexta=1_000f\n",
+        "copy=[1]\n",
+        "copy=99999999999999999999\n",
+        "[[copy]]\npath = \n",
+        "a = [1,,2]\n",
+        "\"unclosed = 1\n",
+        "[[copy]]\npath='a'\npath='b'\n",
+        "[[copy]]\nwhen=2026-12-15\npath=2026-12-15T01:02:03Z\n",
+        // Found by kmutate: escapes in serde's `{:?}`, an array reached first,
+        // and integers on each side of u64, i128 and u128 in a typed field
+        // and in a skipped one.
+        "[[copy]]\npath=[1]\n",
+        "[[copy]]\npath='a'\nfrom='b'\noracle='c'\ncheck='d'\ngate=\"a\\tb\"\n",
+        "[[copy]]\ngate=\"\\u007f\\u0301\\u200b\\u0000\\r\\n\\\\ \\\" '\"\n",
+        "[[copy]]\ncheck=18446744073709551615\n",
+        "[[copy]]\ncheck=0xffff_ffff_ffff_ffff\n",
+        "[[copy]]\ncheck=18_446_744_073_709_551_615\n",
+        "[[copy]]\ncheck=0o1777777777777777777777\n",
+        "[[copy]]\ncheck=0b1111111111111111111111111111111111111111111111111111111111111111\n",
+        "[[copy]]\ncheck=+9223372036854775808\n",
+        "[[copy]]\ncheck=-9223372036854775809\n",
+        "[[copy]]\ncheck=340282366920938463463374607431768211455\n",
+        "[[copy]]\ncheck=340282366920938463463374607431768211456\n",
+        "[[copy]]\nx=18446744073709551615\ny=-9223372036854775809\npath='a'\n",
+        "[[copy]]\nx=340282366920938463463374607431768211456\n",
+        "copy=18446744073709551616\n",
+        "copy=[18446744073709551615]\n",
+    ] {
+        let f = Fixture::new(&[("copied/a.toml", text)]);
+        f.copies();
+    }
+    for text in [
+        "[team]\npath='src/'\nn=1_a000\n",
+        "[team\npath='src/'\n",
+        "a.b = 1\na = 2\n",
+        "[team]\npaths=['src/']\nratio=1e400\n",
+        "[team]\npath='src/'\nwhen=1979-05-27T07:32:00.999999-07:00\nlocal=1979-05-27T07:32:00\nd=1979-05-27\nt=07:32:00.5\nratio=1.5\nbig=1.797691348623159e308\nneg=-0.0\nhuge=inf\n",
+        "[team]\npath='src/'\nwhen=1979-05-27T07:32:00+05:30\nz=1979-05-27T07:32:00Z\nfrac=1979-05-27 07:32:00.000001\n",
+    ] {
+        let f = Fixture::new(&[("owners.toml", text)]);
+        f.owner("src/lib.rs");
+    }
+    for manifest in ["[package]\nname = 5\n", "[package]\nname = \"p\"\n[[bin]]\nname = 1\n[lib]\npath = 2\n", "[package\nname='p'\n"] {
+        let f = Fixture::new(&[("Cargo.toml", manifest), ("src/lib.rs", "#[test] fn a() {}\n")]);
+        f.targets_or_error();
+    }
+    {
+        let mut f = Fixture::new(&[("src/lib.rs", "#[test] fn a() {}\n")]);
+        f.add_bytes("Cargo.toml", b"[package]\nname = \"\xff\"\n");
+        f.targets_or_error();
+    }
+    {
+        // kmutate on cli.lsrk: cli::render (op 19) on real answers. Clip
+        // widths met exactly and with multibyte text, the `--json` command's
+        // quoting, the status counts, the order of the Within section, the
+        // row budget, and a path with a line break; then an unreadable llp/.
+        let t54 = "T".repeat(54);
+        let e54 = "\u{e9}".repeat(54);
+        let mut f = Fixture::new(&[("src/a/b.rs", "LLP 1000 LLP 1001\n"), ("src/c.rs", "")]);
+        let props = |n: &str, statuses: &[&str]| {
+            let mut t = String::from("## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n");
+            for (i, s) in statuses.iter().enumerate() {
+                t += &format!("| `{n}/p{i}` | Statement {i} | `cargo test -p x t{i}` | {s} |\n");
+            }
+            t
+        };
+        let head = |n: &str, title: &str, governs: &str| {
+            format!("# LLP {n}: {title}\n**Type:** RFC\n**Status:** Draft\n**Governs:** {governs}\n")
+        };
+        f.add("llp/1000-a.rfc.md", &(head("1000", &t54, "`src/a/b.rs`, `src/aaaaaaaaaaaaaaaaaaaaaaaaaa/`") + &props("1000", &["holds", "holds"])));
+        f.add("llp/1001-a.rfc.md", &(head("1001", &e54, "`src/a/`") + &props("1001", &["fails"])));
+        f.add("llp/1002-a.rfc.md", &(head("1002", "Within, all hold", "`src/a/b.rs`") + &props("1002", &["holds"])));
+        f.add("llp/1003-a.rfc.md", &(head("1003", "Within, open", "`src/a/x/`") + &props("1003", &["unmeasured", "holds"])));
+        for n in 1100..1112 {
+            f.add(&format!("llp/{n}-a.rfc.md"), &(head(&n.to_string(), &format!("Doc {n}"), "`src/`") + &props(&n.to_string(), &["fails", "unmeasured"])));
+        }
+        let record = Record::read(&f.dir).unwrap();
+        for (path, asked) in [
+            ("src/a/b.rs", "src/a/b.rs"),
+            ("src/a", "src/a"),
+            ("src", "a-b_c.d/e:f=g@h%i+j,k"),
+            ("src", "it's here"),
+            ("src", "x\ny"),
+            ("src", "a\\b\nc'd\re"),
+            ("src", ""),
+            ("src", "\u{e9}"),
+        ] {
+            let mut a = answer::answer(&f.dir, &record, path);
+            if asked == "x\ny" {
+                a.path = "x\ny".into();
+            }
+            let text = cli::render(&a, asked);
+            println!("{}", json!(["trace", {"files": {}, "ops": [[19, [serde_json::to_value(&a).unwrap(), asked]]]}, text]));
+        }
+        drop(f);
+        // Sections of every size around their share of the row budget.
+        for k in 1..=14 {
+            let mut f = Fixture::new(&[("src/x.rs", "")]);
+            for i in 0..k {
+                let n = 2000 + i;
+                f.add(&format!("llp/{n}-a.rfc.md"), &(head(&n.to_string(), "W", &format!("`src/w{i}/`")) + &props(&n.to_string(), &["fails"])));
+            }
+            let record = Record::read(&f.dir).unwrap();
+            let a = answer::answer(&f.dir, &record, "src");
+            let text = cli::render(&a, "src");
+            println!("{}", json!(["trace", {"files": {}, "ops": [[19, [serde_json::to_value(&a).unwrap(), "src"]]]}, text]));
+        }
+        let mut g = Fixture::new(&[("src/x.rs", "")]);
+        g.add("llp", "not a directory");
+        g.run("src");
+    }
+    {
+        // kmutate on answer.lsrk: governing documents arriving out of order,
+        // with equal keys (a stable sort), a citation after `_`, and a
+        // malformed owners.toml and copy file in the findings.
+        let doc = |n: &str, status: &str, governs: &str| {
+            format!("# LLP {n}: D{n}\n**Type:** RFC\n**Status:** {status}\n**Governs:** {governs}\n")
+        };
+        let files = [
+            ("llp/1000-a.rfc.md", doc("1000", "Draft", "`src/a/`")),
+            ("llp/2000-a.rfc.md", doc("2000", "Draft", "`src/`")),
+            ("llp/3000-a.rfc.md", doc("3000", "Draft", "`src/a/`")),
+            ("llp/4000-a.rfc.md", doc("4000", "Draft", "`src/a/b.rs`")),
+            ("llp/5000-a.rfc.md", doc("5000", "Stub", "`src/`")),
+            ("llp/6000-a.rfc.md", doc("6000", "Stub", "`src/a/b.rs`")),
+            ("llp/7000-a.rfc.md", doc("7000", "Draft", "`src/a/c/`")),
+            ("llp/8000-a.rfc.md", doc("8000", "Draft", "`src/a/`")),
+        ];
+        let mut f = Fixture::new(&[(
+            "src/a/b.rs",
+            "_LLP 1000 xLLP 2000 9LLP 3000 LLP 4000 (LLP 5000) .LLP 6000\n",
+        ), ("src/a/c/d.rs", "")]);
+        for (name, text) in &files {
+            f.add(name, text);
+        }
+        f.add("owners.toml", "[[owner]\npath = 'src/'\n");
+        f.add("copied/a.toml", "[[copy]]\npath = 1\n");
+        for path in ["src/a/b.rs", "src/a", "src"] {
+            f.run(path);
+        }
+    }
+    {
+        // kmutate on tree.lsrk: the ignore lists (op 6), walking a path that
+        // is a file or absent, ls-files names with spaces, and a root inside
+        // a work tree below its top, ignored or not.
+        for text in [
+            Some("/\n*\n*/\nname/\n!x\n#c\na*b\na?b\na[b\nok\n*.tmp\n*a/b\n*a?\n*a[\n*!x\n*#y\n  spaced  \nx/y\n"),
+            None,
+        ] {
+            let mut f = Fixture::new(&[]);
+            if let Some(text) = text {
+                f.add(".gitignore", text);
+            }
+            let (names, suffixes, _) = crate::stock_tree::oracle_ignore(&f.dir, "");
+            f.emit(6, json!(null), json!({"names": names, "suffixes": suffixes}));
+        }
+        {
+            let mut f = Fixture::new(&[]);
+            f.add_bytes(".gitignore", b"\xff\nfoo\n");
+            let (names, suffixes, _) = crate::stock_tree::oracle_ignore(&f.dir, "");
+            f.emit(6, json!(null), json!({"names": names, "suffixes": suffixes}));
+        }
+        let mut f = Fixture::new(&[
+            (".gitignore", "ign/\n"),
+            ("a.rs", ""),
+            (" lead.txt", ""),
+            ("trail .txt", ""),
+            ("sub/b.rs", ""),
+            ("sub/ c .rs", ""),
+            ("ign/d.rs", ""),
+        ]);
+        f.listing("a.rs");
+        f.listing("missing");
+        let git = |dir: &Path, args: &[&str]| Command::new("git").current_dir(dir).args(args).output().unwrap();
+        assert!(git(&f.dir, &["init", "-q"]).status.success());
+        let ls = |dir: &Path| {
+            let out = git(dir, &["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]);
+            String::from_utf8(out.stdout).unwrap()
+        };
+        f.files[".git"] = json!(ls(&f.dir));
+        f.listing("");
+        for sub in ["sub", "ign"] {
+            let dir = f.dir.join(sub);
+            let prefix = git(&dir, &["rev-parse", "--show-prefix"]);
+            let ignored = git(&dir, &["check-ignore", "-q", "."]);
+            let files: serde_json::Map<String, Value> = f.files.as_object().unwrap().iter()
+                .filter_map(|(k, v)| k.strip_prefix(&format!("{sub}/")).map(|k| (k.to_string(), v.clone())))
+                .collect();
+            let listing = tree::files(&dir, "");
+            println!("{}", json!(["trace", {
+                "files": files,
+                "git": {
+                    "prefix": [prefix.status.code().unwrap(), String::from_utf8(prefix.stdout).unwrap()],
+                    "ignored": ignored.status.code().unwrap(),
+                    "ls": ls(&dir),
+                },
+                "ops": [[5, ""]]}, {"files": listing.files, "source": listing.source}]));
+        }
+    }
+    {
+        // kmutate on checks.lsrk: target selection flags, a missing or
+        // harness-less bin, manifests that do not parse, and the targets
+        // cache, which keeps what it read when a file later changes.
+        let mut f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p', 'q']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n[[bin]]\nname='nh'\npath='src/nh.rs'\nharness=false\n"),
+            ("p/src/lib.rs", "#[test] fn in_lib() {}\n"),
+            ("p/src/main.rs", "#[test] fn in_main() {}\n"),
+            ("p/src/nh.rs", "fn main() {}\n"),
+            ("p/tests/it.rs", "#[test] fn in_it() {}\n"),
+            ("q/Cargo.toml", "[package]\nname='q'\n"),
+            ("q/src/lib.rs", "#[test] fn q_test() {}\n"),
+            ("bad/Cargo.toml", "[workspace\n"),
+            ("big/Cargo.toml", "[workspace]\nmembers=['p']\nx=99999999999999999999\n"),
+            ("huge/Cargo.toml", "[workspace]\nmembers=['p']\nx=1e400\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        let prefix = format!("{}/", f.dir.display());
+        for cmd in [
+            "cargo test -p p --bin p in_main",
+            "cargo test -p p --bins in_main",
+            "cargo test -p p --bin nope",
+            "cargo test -p p --bin nh",
+            "cargo test -p p --test it in_it",
+            "cargo test -p p --lib in_lib",
+            "cargo test -p p --no-run",
+            "cargo test -p p --doc",
+            "cargo test -p p --benches",
+            "cargo test -p p --examples",
+            "cargo test -p p --example x",
+            "cargo test -p p --bench x",
+            "cargo test --manifest-path bad/Cargo.toml -p p",
+            "cargo test --manifest-path big/Cargo.toml -p p",
+            "cargo test --manifest-path huge/Cargo.toml -p p",
+            "cargo test --manifest-path q/Cargo.toml q_test",
+        ] {
+            let answer = ws.resolve_piece(cmd).err().map(|e| e.replace(&prefix, ""));
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},answer]));
+        }
+        let cmd = "cargo test -p q q_test";
+        assert!(ws.resolve_piece(cmd).is_ok());
+        let before = f.files.clone();
+        f.add("q/src/lib.rs", "fn not_a_test() {}\n");
+        let answer = ws.resolve_piece(cmd).err();
+        println!("{}", json!(["trace",{"files":before,"ops":[[15,""],[105,cmd],[105,cmd,f.files]]},answer]));
+        for root in ["big", "huge", "bad"] {
+            let answer = Workspace::read(&f.dir.join(root)).err();
+            println!("{}", json!(["trace",{"files":f.files,"ops":[[15,root]]},answer]));
+        }
+    }
+    {
+        // kmutate on pool.lsrk: String::from_utf8_lossy on a record file
+        // with invalid and truncated UTF-8, read through `cli::run`.
+        let mut f = Fixture::new(&[("src/lib.rs", "")]);
+        f.add_bytes(
+            "llp/1000-x.rfc.md",
+            b"# LLP 1000: T \xe0\x80 \xe0\xa0 \xe0\xa0x \xed\xa0 \xed\x9f \xf0\x80 \xf0\x90\x80 \xf0\x90\x80x \xf4\x90 \xf4\x8f\x80 \xe1\x80 \xf1 \xf1\x80\x80 \xc3 \xff z\n**Type:** RFC\n**Status:** Draft\n**Governs:** `src/`\n",
+        );
+        f.add_bytes("llp/2000-y.rfc.md", b"# LLP 2000: U \xf0\x90");
+        f.run("src");
+    }
+    {
+        // kmutate on pool.lsrk: a workspace member written with a final `/`.
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[workspace]\nmembers=['p/']\n"),
+            ("p/Cargo.toml", "[package]\nname='p'\n"),
+            ("p/src/lib.rs", "#[test]\nfn acceptance() {}\n"),
+        ]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        // The path as Rust holds it; strip_prefix would drop the final `/`.
+        let path = ws.package("p").map(|p| p.to_str().unwrap().replace(&format!("{}/", f.dir.display()), ""));
+        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[106,"p"]]},path]));
+        let cmd = "cargo test -p p acceptance";
+        println!("{}", json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd]]},ws.resolve_piece(cmd).err()]));
+    }
+    {
+        // kmutate on discover.lsrk: the first `#[path]` of a module wins over
+        // later attributes, and a `}` with no `{` leaves the depth at zero.
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[package]\nname = \"p\"\n"),
+            ("src/lib.rs", "}\n#[path = \"a.rs\"]\n#[allow(unused)]\nmod x;\n#[path = \"b.rs\"]\n#[path = \"c.rs\"]\nmod y;\n} }\n#[test] fn top() {}\n"),
+            ("src/a.rs", "#[test] fn in_a() {}\n"),
+            ("src/x.rs", "#[test] fn in_x() {}\n"),
+            ("src/b.rs", "#[test] fn in_b() {}\n"),
+            ("src/c.rs", "#[test] fn in_c() {}\n"),
+        ]);
+        f.targets();
+    }
+}

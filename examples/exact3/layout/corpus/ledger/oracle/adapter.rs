@@ -1,0 +1,154 @@
+use crate::{document, geometry::Difference, lc as k, property, ranges::Set};
+use std::collections::BTreeSet;
+fn text(mut size: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String {
+    loop {
+        let mut buf = vec![0; size];
+        let n = f(&mut buf);
+        if n == -1 {
+            size *= 2;
+            continue;
+        }
+        buf.truncate(n.try_into().unwrap());
+        return String::from_utf8(buf).unwrap();
+    }
+}
+pub fn shape(n: &document::Node, mode: u32, d: Option<Difference>) -> String {
+    let mut t = Tree::default();
+    t.push(n, 0);
+    let d = d.unwrap_or(Difference {
+        node: 0,
+        edge: "",
+        expected: None,
+        actual: None,
+    });
+    text(128 + t.nodes.len() * 8 + t.props.len() * 6, |out| {
+        k::lc_shape_key(
+            &t.nodes,
+            &t.props,
+            &t.extra,
+            mode,
+            d.node.try_into().unwrap(),
+            d.edge.as_bytes(),
+            d.expected.is_some() && d.actual.is_some(),
+            d.expected.unwrap_or_default(),
+            d.actual.unwrap_or_default(),
+            out,
+        )
+        .unwrap()
+    })
+}
+pub fn difference(a: &str, b: &str) -> Option<String> {
+    let s = text(32 + a.len() + b.len(), |o| {
+        k::lc_ledger_difference(a.as_bytes(), b.as_bytes(), o).unwrap()
+    });
+    (!s.is_empty()).then_some(s)
+}
+pub fn runs(seeds: &BTreeSet<u64>) -> String {
+    let a: Vec<_> = seeds.iter().copied().collect();
+    text(64 + a.len() * 12, |o| {
+        k::lc_ledger_write_seed_runs(&a, o).unwrap()
+    })
+}
+pub fn check_floor(s: Set, a: &BTreeSet<u64>, b: &BTreeSet<u64>, r: bool) -> Result<(), String> {
+    let a: Vec<_> = a.iter().copied().collect();
+    let b: Vec<_> = b.iter().copied().collect();
+    let msg = text(128, |o| {
+        k::lc_ledger_check_floor(&a, &b, s as u32, r, o).unwrap()
+    });
+    if msg.is_empty() { Ok(()) } else { Err(msg) }
+}
+pub fn plan(args: &[String], unwind: bool) -> Result<(i32, u64), String> {
+    let bytes = |i: usize| args.get(i).map_or(&[][..], |s| s.as_bytes());
+    let mut result = [0];
+    let mut buf = vec![0; bytes(1).len() + 512];
+    let action = k::lc_main_run(
+        args.len().try_into().unwrap(),
+        bytes(0),
+        bytes(1),
+        unwind,
+        &mut result,
+        &mut buf,
+    )
+    .unwrap();
+    assert!(action >= 0);
+    if action == 0 {
+        buf.truncate(result[0] as usize);
+        Err(String::from_utf8(buf).unwrap())
+    } else {
+        Ok((action, result[0]))
+    }
+}
+pub fn fields(line: &str) -> Result<[&str; 8], String> {
+    let mut offsets = [0; 16];
+    let err = text(48 + line.len(), |o| {
+        k::lc_representatives_fields(line.as_bytes(), &mut offsets, o).unwrap()
+    });
+    if err.is_empty() {
+        Ok(std::array::from_fn(|i| {
+            &line[offsets[i * 2] as usize..offsets[i * 2 + 1] as usize]
+        }))
+    } else {
+        Err(err)
+    }
+}
+pub fn verdict(
+    engine: &str,
+    frames: &str,
+    difference: &str,
+    actual: Option<&str>,
+    key: &str,
+    recomputed: &str,
+) -> Result<(), String> {
+    let msg = text(128, |o| {
+        k::lc_representatives_verify(
+            engine.as_bytes(),
+            frames.as_bytes(),
+            difference.as_bytes(),
+            actual.unwrap_or_default().as_bytes(),
+            actual.is_some(),
+            key.as_bytes(),
+            recomputed.as_bytes(),
+            o,
+        )
+        .unwrap()
+    });
+    if msg.is_empty() { Ok(()) } else { Err(msg) }
+}
+
+pub fn matched(
+    corpus: crate::ranges::Corpus,
+    set: Set,
+    ledger: &str,
+) -> Result<BTreeSet<u64>, String> {
+    let id = crate::ranges::CORPORA
+        .iter()
+        .position(|c| *c == corpus)
+        .unwrap();
+    let mut flags = [0; 3000];
+    let mut span = [0; 2];
+    let status = k::lc_ledger_matched_seeds(
+        id as u32,
+        set as u32,
+        ledger.as_bytes(),
+        &mut flags,
+        &mut span,
+    )
+    .unwrap();
+    let item = &ledger[span[0] as usize..span[1] as usize];
+    match status {
+        0 => Ok(corpus
+            .seeds(set)
+            .zip(flags)
+            .filter_map(|(n, f)| (f == 1).then_some(n))
+            .collect()),
+        1 if set == Set::Development => Err(format!("{corpus}: missing development rows")),
+        1 => Err(format!("{corpus}: missing held-out seed floor")),
+        2 => Err(format!("{corpus}: invalid held-out seed run {item:?}")),
+        3 => Err(format!(
+            "{corpus} {}: invalid floor seed {item:?}",
+            set.name()
+        )),
+        4 => Err(format!("{corpus}: disordered held-out seed run {item:?}")),
+        _ => panic!("bad reverse bridge {status}"),
+    }
+}

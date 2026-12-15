@@ -1,0 +1,39 @@
+// Reserve the high bit for signed literal handles, and the top output
+// statuses for capacity, malformed trees and unrepresentable lengths.
+fn ca_sizes(input,workspace,output: u64) -> bool:
+	return input<=0x7fffffff and workspace<=0xffffffff and output<=0xfffffffc
+
+// The public Rust Checked type can be constructed with undersized type
+// tables. Preserve the first index failure in component_scope order.
+fn ca_missing_type(n: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=ca_byte(edit d:, p: 0, v: 255)
+	p=ca_text(edit d:, p:, s: b"index out of bounds: the len is ")
+	p=ca_num(edit d:, pos: p, n:)
+	p=ca_text(edit d:, p:, s: b" but the index is ")
+	p=ca_num(edit d:, pos: p, n:)
+	return p
+
+fn ca_type_tables(x: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c=ca_first(x:, root: 1, tag: CA_COMPONENT)
+	var index: u32=0
+	while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:
+		let types=ca_nth(x:, root: 1, t: CA_TYPE, index:)
+		if types==0: return ca_missing_type(n: index, edit d:)
+		var scope=c
+		if index==0: scope=ca_first(x:, root: 1, tag: CA_ROOT)
+		for j in 0..<6:
+			var tag: u32=CA_PROP
+			if j==1: tag=CA_STATE
+			if j==2: tag=CA_DERIVE
+			if j==3: tag=CA_RESOURCE
+			if j==4: tag=CA_MUTATION
+			if j==5: tag=CA_ACTION
+			var need=ca_count(x:, root: scope, tag:)
+			if j==0: need+=ca_count(x:, root: scope, tag: CA_INJECT)
+			let have=ca_count(x:, root: types, tag:)
+			if have<need: return ca_missing_type(n: have, edit d:)
+		index+=1
+		c=ca_next(x:, i: c)
+	return 0

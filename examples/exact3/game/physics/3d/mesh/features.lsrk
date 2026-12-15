@@ -1,0 +1,79 @@
+// A plane is identified by the first face picked by the flood fill.
+fn p3_mesh_origin(s: Slice[u32], m: P3Mesh, cluster: u32) -> GMV3:
+	return p3_mesh_corner(s:, m:, tri: s[m.representatives.start+cluster], j: 0)
+
+fn p3_mesh_axis(s: Slice[u32], m: P3Mesh, cluster: u32) -> GMV3:
+	return p3_mesh_vec(s:, at: m.normals.start+3*s[m.representatives.start+cluster])
+
+fn p3_mesh_coord_lo(x: f64, lo, hi: f32) -> f64:
+	if x<0.0: return x*f32_to_f64(hi)
+	return x*f32_to_f64(lo)
+
+fn p3_mesh_support_box(s: Slice[u32], m: P3Mesh, cluster: u32, dir: PcPoint) -> f64:
+	let at=m.nodes.start+8*s[m.clusters.start+cluster]
+	let lo=p3_mesh_vec(s:, at:)
+	let hi=p3_mesh_vec(s:, at: at+3)
+	let x=p3_mesh_coord_lo(x: dir.x, lo: lo.x, hi: hi.x)
+	let y=p3_mesh_coord_lo(x: dir.y, lo: lo.y, hi: hi.y)
+	let z=p3_mesh_coord_lo(x: dir.z, lo: lo.z, hi: hi.z)
+	return 0.0+x+y+z
+
+fn p3_mesh_support_plane(s: Slice[u32], m: P3Mesh, cluster: u32, dir: PcPoint) -> f64:
+	let n=pc_point_from(p3_mesh_axis(s:, m:, cluster:))
+	let k=pc_point_dot(a: dir, b: n)/pc_point_length_squared(n)
+	let r=pc_point_sub(a: dir, b: pc_point_mul(a: n, k:))
+	var at=m.spans.start+2*cluster
+	if not (k>=0.0): at=at+1
+	return f32_to_f64(f32_from_bits(s[at]))*k+p3_mesh_support_box(s:, m:, cluster:, dir: r)
+
+// Test the opposite vertex against its incident plane in binary64. The
+// cluster representative may have a different plane on a warped mesh.
+fn p3_mesh_concave(s: Slice[u32], m: P3Mesh, tri, edge: u32) -> bool:
+	facets fuel
+	let nb=s[m.neighbors.start+3*tri+edge]
+	if nb==0xffffffff: return false
+	let a=pc_point_from(p3_mesh_corner(s:, m:, tri:, j: 0))
+	let b=pc_point_from(p3_mesh_corner(s:, m:, tri:, j: 1))
+	let c=pc_point_from(p3_mesh_corner(s:, m:, tri:, j: 2))
+	let n=pc_point_unit(pc_point_cross(a: pc_point_sub(a: b, b: a), b: pc_point_sub(a: c, b: a)))
+	let at=m.triangles.start+3*tri
+	for j in 0..<3:
+		let id=s[m.triangles.start+3*nb+j]
+		if id==s[at] or id==s[at+1] or id==s[at+2]: continue
+		let d=pc_point_from(p3_mesh_vec(s:, at: m.vertices.start+3*id))
+		if pc_point_dot(a: n, b: pc_point_sub(a: d, b: a))>1.0e-5: return true
+	return false
+
+fn p3_mesh_holds(s: Slice[u32], m: P3Mesh, tri: u32, n, p: GMV3) -> bool:
+	facets fuel
+	let tol: f32=-1.0e-5
+	for j in 0..<3:
+		let a=p3_mesh_corner(s:, m:, tri:, j:)
+		let b=p3_mesh_corner(s:, m:, tri:, j: (j+1)%3)
+		let d=gm_v3_sub(a: b, b: a)
+		let v=gm_v3_dot(a: gm_cross(a: n, b: d), b: gm_v3_sub(a: p, b: a))
+		if not (v>=tol*gm_v3_length(d)): return false
+	return true
+
+fn p3_mesh_supports(s: Slice[u32], m: P3Mesh, tri: u32, q, n: GMV3) -> bool:
+	facets fuel
+	let tolerance: f32=1.0e-5
+	for j in 0..<3:
+		let p=p3_mesh_corner(s:, m:, tri:, j:)
+		if not (gm_v3_dot(a: n, b: gm_v3_sub(a: p, b: q))<=tolerance): return false
+	return true
+
+fn p3_mesh_admits(s: Slice[u32], m: P3Mesh, tri, feature: u32, q, n: GMV3) -> bool:
+	facets fuel
+	if feature<3:
+		let v=s[m.triangles.start+3*tri+feature]
+		let lo=s[m.incident.start+v]
+		let hi=s[m.incident.start+v+1]
+		let list=m.incident.start+m.vertices.count+1
+		for i in lo..<hi:
+			if not p3_mesh_supports(s:, m:, tri: s[list+i], q:, n:): return false
+		return true
+	if feature<6:
+		let nb=s[m.neighbors.start+3*tri+feature-3]
+		return nb==0xffffffff or p3_mesh_supports(s:, m:, tri: nb, q:, n:)
+	return true

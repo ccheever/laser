@@ -1,0 +1,94 @@
+{
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/gm_archive.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference generated",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 173,
+    "residual": 24
+  },
+  "rung2": {
+    "vectors": {
+      "archive": 165
+    },
+    "generated": {
+      "keys": 1000000,
+      "envelopes": 1000000,
+      "payloads": 1000000,
+      "misses": 874500
+    },
+    "refused": {
+      "record[73]=as_u8(families>>8) -> record[73]=as_u8(families>>7)": 1,
+      "output[40+i]=data[i] -> output[39+i]=data[i]": 3,
+      "if bytes.len<72 -> if bytes.len<=72": 1,
+      "if bytes[n+i]!=hash[i] -> if bytes[n+i]==hash[i]": 10,
+      "dev==nowdev and ino==nowino -> dev==nowdev or ino==nowino": 7,
+      "if previous==8: return 0 -> if previous==8: return 18": 3,
+      "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 83,
+    "failed": 0
+  }
+}

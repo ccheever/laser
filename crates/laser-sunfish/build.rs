@@ -52,11 +52,6 @@ fn main() {
         "crates/laser-cli/src",
     ];
 
-    println!(
-        "cargo:rerun-if-changed={}",
-        manifest_dir.join("build.rs").display()
-    );
-
     let mut files: Vec<(String, PathBuf)> = Vec::new();
     for rel_dir in watched_dirs {
         let full = workspace_root.join(rel_dir);
@@ -64,9 +59,14 @@ fn main() {
             collect_all_files(&workspace_root, &full, &mut files);
         }
     }
-    let self_build = manifest_dir.join("build.rs");
-    if self_build.is_file() {
-        files.push(("crates/laser-sunfish/build.rs".into(), self_build));
+    // @ref LLP 0043#compiler-identity-during-the-port — include the
+    // revision lookup code, independently of the commit it reports.
+    for rel in ["crates/laser-sunfish/build.rs", "crates/laser-cli/build.rs"] {
+        let path = workspace_root.join(rel);
+        if path.is_file() {
+            println!("cargo:rerun-if-changed={}", path.display());
+            files.push((rel.into(), path));
+        }
     }
     files.sort_by(|a, b| a.0.cmp(&b.0));
 

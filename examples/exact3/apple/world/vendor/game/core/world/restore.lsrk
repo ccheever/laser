@@ -1,0 +1,38 @@
+// Capture carries the sealed digest independently of the optional
+// payload. An ordinary resource's cached digest is always ephemeral.
+record GcSealedDigest:
+	known: bool
+	digest: u64
+
+@export_abi
+pub fn gc_resource_capture_digest(content, known: bool, digest: u64) -> GcSealedDigest:
+	facets no_gc
+	if content and known: return GcSealedDigest(known: true, digest:)
+	return GcSealedDigest(known: false, digest: 0)
+
+// Five words per slot: live and saved identity, content bit, saved
+// digest presence and value. Zero is absence. Identities are compared
+// only while the caller pins both owners. Compact into four words per
+// write: slot, mark, digest presence and value. Each old value goes on
+// the deferred release list in this order, including absent values.
+// The caller must finish installing the entire history before release.
+@export_abi
+pub fn gc_resource_restore_list(edit words: Slice[u64], revision: u64, skip_content: bool) -> u32:
+	facets no_gc
+	if words.len%5!=0: return 4294967295
+	var writes: u32=0
+	let slots=words.len/5
+	for i in 0..<slots:
+		let at=i*5
+		let content=words[at+2]!=0
+		if skip_content and content: continue
+		if words[at]==words[at+1]: continue
+		let saved=gc_resource_capture_digest(content:, known: words[at+3]!=0, digest: words[at+4])
+		let dst=writes*4
+		words[dst]=as_u64(i)
+		words[dst+1]=revision
+		words[dst+2]=0
+		if saved.known: words[dst+2]=1
+		words[dst+3]=saved.digest
+		writes+=1
+	return writes

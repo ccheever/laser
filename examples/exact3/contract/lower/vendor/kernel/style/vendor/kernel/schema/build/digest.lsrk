@@ -1,0 +1,174 @@
+const SC_SHA_K: Slice[u8] = b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\xc0\xb5\xa5\xdb\xb5\xe9\x5b\xc2\x56\x39\xf1\x11\xf1\x59\xa4\x82\x3f\x92\xd5\x5e\x1c\xab\x98\xaa\x07\xd8\x01\x5b\x83\x12\xbe\x85\x31\x24\xc3\x7d\x0c\x55\x74\x5d\xbe\x72\xfe\xb1\xde\x80\xa7\x06\xdc\x9b\x74\xf1\x9b\xc1\xc1\x69\x9b\xe4\x86\x47\xbe\xef\xc6\x9d\xc1\x0f\xcc\xa1\x0c\x24\x6f\x2c\xe9\x2d\xaa\x84\x74\x4a\xdc\xa9\xb0\x5c\xda\x88\xf9\x76\x52\x51\x3e\x98\x6d\xc6\x31\xa8\xc8\x27\x03\xb0\xc7\x7f\x59\xbf\xf3\x0b\xe0\xc6\x47\x91\xa7\xd5\x51\x63\xca\x06\x67\x29\x29\x14\x85\x0a\xb7\x27\x38\x21\x1b\x2e\xfc\x6d\x2c\x4d\x13\x0d\x38\x53\x54\x73\x0a\x65\xbb\x0a\x6a\x76\x2e\xc9\xc2\x81\x85\x2c\x72\x92\xa1\xe8\xbf\xa2\x4b\x66\x1a\xa8\x70\x8b\x4b\xc2\xa3\x51\x6c\xc7\x19\xe8\x92\xd1\x24\x06\x99\xd6\x85\x35\x0e\xf4\x70\xa0\x6a\x10\x16\xc1\xa4\x19\x08\x6c\x37\x1e\x4c\x77\x48\x27\xb5\xbc\xb0\x34\xb3\x0c\x1c\x39\x4a\xaa\xd8\x4e\x4f\xca\x9c\x5b\xf3\x6f\x2e\x68\xee\x82\x8f\x74\x6f\x63\xa5\x78\x14\x78\xc8\x84\x08\x02\xc7\x8c\xfa\xff\xbe\x90\xeb\x6c\x50\xa4\xf7\xa3\xf9\xbe\xf2\x78\x71\xc6"
+
+// SHA-256 compression and final padding. The digest is the first eight
+// bytes interpreted little-endian, independently of the build host.
+fn sc_ror(x,n: u32) -> u32:
+	return (x>>n)|(x<<(32-n))
+
+fn sc_swap(x: u32) -> u32:
+	return (x>>24)|((x>>8)&65280)|((x&65280)<<8)|(x<<24)
+
+@export_abi
+fn sc_sha(s: Slice[u8]) -> u64:
+	var state: FixedArray[u32,8]=fixed_new()
+	state[0]=0x6a09e667
+	state[1]=0xbb67ae85
+	state[2]=0x3c6ef372
+	state[3]=0xa54ff53a
+	state[4]=0x510e527f
+	state[5]=0x9b05688c
+	state[6]=0x1f83d9ab
+	state[7]=0x5be0cd19
+	let blocks=as_u32((as_u64(s.len)+72)/64)
+	let bits=as_u64(s.len)*8
+	var w: FixedArray[u32,64]=fixed_new()
+	for i in 0..<blocks:
+		for j in 0..<16:
+			var word: u32=0
+			for k in 0..<4:
+				let p=as_u64(i)*64+as_u64(j*4+k)
+				var byte: u32=0
+				if p<as_u64(s.len): byte=as_u32(s[as_u32(p)])
+				else if p==as_u64(s.len): byte=128
+				else if i==blocks-1 and j>=14: byte=as_u32(bits>>as_u64((63-j*4-k)*8))&255
+				word=(word<<8)|byte
+			w[j]=word
+		for j in 16..<64:
+			let x=w[j-15]
+			let y=w[j-2]
+			let v=sc_ror(x:,n:7)^sc_ror(x:,n:18)^(x>>3)
+			let u=sc_ror(x:y,n:17)^sc_ror(x:y,n:19)^(y>>10)
+			w[j]=w[j-16]+%v+%w[j-7]+%u
+		var a=state[0]
+		var b=state[1]
+		var c=state[2]
+		var d=state[3]
+		var e=state[4]
+		var f=state[5]
+		var g=state[6]
+		var h=state[7]
+		for j in 0..<64:
+			let s1=sc_ror(x:e,n:6)^sc_ror(x:e,n:11)^sc_ror(x:e,n:25)
+			let ch=(e&f)^((~e)&g)
+			let t=h+%s1+%ch+%SC_SHA_K.read_u32_le(j*4)+%w[j]
+			let s0=sc_ror(x:a,n:2)^sc_ror(x:a,n:13)^sc_ror(x:a,n:22)
+			let maj=(a&b)^(a&c)^(b&c)
+			h=g
+			g=f
+			f=e
+			e=d+%t
+			d=c
+			c=b
+			b=a
+			a=t+%s0+%maj
+		state[0]=state[0]+%a
+		state[1]=state[1]+%b
+		state[2]=state[2]+%c
+		state[3]=state[3]+%d
+		state[4]=state[4]+%e
+		state[5]=state[5]+%f
+		state[6]=state[6]+%g
+		state[7]=state[7]+%h
+	return as_u64(sc_swap(state[0]))|(as_u64(sc_swap(state[1]))<<32)
+
+fn sc_less(a,b: u32) -> bool:
+	let m=sc_len(a)
+	let n=sc_len(b)
+	for j in 0..<m:
+		if j>=n: return false
+		let x=SC_ROM[a+5+j]
+		let y=SC_ROM[b+5+j]
+		if x!=y: return x<y
+	return m<n
+
+fn sc_next_key(p,prev: u32) -> ScSpan:
+	let n=sc_len(p)/2
+	var key: u32=0
+	var value: u32=0
+	for j in 0..<n:
+		let a=sc_child(p:,i:2*j)
+		if SC_ROM[a+5]==95 or sc_is(p:a,s:b"hosts") or sc_is(p:a,s:b"refused"): continue
+		if prev!=0 and not sc_less(a:prev,b:a): continue
+		if key!=0 and not sc_less(a:,b:key): continue
+		key=a
+		value=sc_child(p:,i:2*j+1)
+	return ScSpan(a:key,b:value)
+
+fn sc_emit_atom(p,pos: u32, edit dst: Slice[u8]) -> u32:
+	let quoted=sc_kind(p)==34
+	var n=pos
+	if quoted: n=sc_byte(edit dst:,pos:n,c:34)
+	let size=sc_len(p)
+	for i in 0..<size:
+		let c=SC_ROM[p+5+i]
+		if c==34 or c==92: n=sc_byte(edit dst:,pos:n,c:92)
+		if c<32: return SC_NONE
+		n=sc_byte(edit dst:,pos:n,c:)
+	if quoted: n=sc_byte(edit dst:,pos:n,c:34)
+	return n
+
+// The pin writes its JSON numbers in canonical decimal form already.
+// Keys are sorted independently of source order. Arrays stay in order.
+@export_abi
+fn sc_canonical(files: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=sc_copy(edit dst:,pos:0,s:b"exact-kernel-schema-v1\x00")
+	var nodes: FixedArray[u32,64]=fixed_new()
+	var cursor: FixedArray[u32,64]=fixed_new()
+	var depth: u32=0
+	var p: u32=1
+	while p!=0 or depth!=0:
+		if n>=SC_SHORT: return 0
+		if p!=0:
+			let c=sc_kind(p)
+			if c==91 or c==123:
+				if depth==64: return 0
+				n=sc_byte(edit dst:,pos:n,c:)
+				nodes[depth]=p
+				cursor[depth]=0
+				depth+=1
+			else:
+				n=sc_emit_atom(p:,pos:n,edit dst:)
+			p=0
+			continue
+		let top=depth-1
+		let row=nodes[top]
+		let prev=cursor[top]
+		if sc_kind(row)==123:
+			let item=sc_next_key(p:row,prev:)
+			if item.a!=0:
+				if prev!=0: n=sc_byte(edit dst:,pos:n,c:44)
+				n=sc_emit_atom(p:item.a,pos:n,edit dst:)
+				n=sc_byte(edit dst:,pos:n,c:58)
+				cursor[top]=item.a
+				p=item.b
+				continue
+		else if prev<sc_len(row):
+			if prev!=0: n=sc_byte(edit dst:,pos:n,c:44)
+			p=sc_child(p:row,i:prev)
+			cursor[top]=prev+1
+			continue
+		n=sc_byte(edit dst:,pos:n,c:sc_kind(row)+2)
+		depth=top
+	var i: u32=0
+	while i<files.len:
+		let end=sc_delim(s:files,pos:i,c:0)
+		if end==files.len: return 0
+		n=sc_copy(edit dst:,pos:n,s:b"\x00wire-codec\x00")
+		n=sc_copy(edit dst:,pos:n,s:files.tail(i).take(end-i+1))
+		let start=end+1
+		let stop=sc_delim(s:files,pos:start,c:0)
+		if stop==files.len: return 0
+		var size=stop-start
+		for j in start..<stop:
+			if stop-j>=14 and files.eq_at(j,b"\n#[cfg(test)]\n"):
+				size=j-start
+				break
+		n=sc_copy(edit dst:,pos:n,s:files.tail(start).take(size))
+		i=stop+1
+	if n>=SC_SHORT: return 0
+	return n
+
+@export_abi
+fn test_sc_sha() -> bool:
+	return sc_sha(b"abc")==0xeacf018fbf1678ba and sc_sha(b"")==0x141cfc9842c4b0e3

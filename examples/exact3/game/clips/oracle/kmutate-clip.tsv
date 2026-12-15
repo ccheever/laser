@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+clip.lsrk	3	1	>	>=	refused	1	if f>16777216: return 33554432.0
+clip.lsrk	10	1	n>4294967295	true	refused	1	if n>4294967295: return 801
+clip.lsrk	11	1	>	>=	refused	2	if n==0 or n>as_u64(GCX_MAX_LENGTH): return 802
+clip.lsrk	16	1	kind==1	false	refused	1	if kind==1: return 2
+clip.lsrk	17	1	kind==2	false	refused	2	if kind==2: return 3
+clip.lsrk	17	1	==	!=	refused	2	if kind==2: return 3
+clip.lsrk	26	1	==	!=	refused	1	if interp==2: n=12
+clip.lsrk	26	1	interp==2	true	refused	1	if interp==2: n=12
+clip.lsrk	27	1	lanes.len<n or kind>5 or interp>2	false	refused	1	if lanes.len<n or kind>5 or interp>2: return 807
+clip.lsrk	27	1	>	>=	refused	1	if lanes.len<n or kind>5 or interp>2: return 807
+clip.lsrk	27	1	<	<=	refused	1	if lanes.len<n or kind>5 or interp>2: return 807
+clip.lsrk	28	1	<	<=	refused	0	for i in 0..<n:
+clip.lsrk	30	1	and	or	refused	2	if i%4>=width and f32_to_bits(lanes[i])!=0: return 807
+clip.lsrk	30	1	>=	>	refused	2	if i%4>=width and f32_to_bits(lanes[i])!=0: return 807
+clip.lsrk	30	1	i%4>=width and f32_to_bits(lanes[i])!=0	false	refused	1	if i%4>=width and f32_to_bits(lanes[i])!=0: return 807
+clip.lsrk	31	1	kind==3	true	refused	2	if kind==3:
+clip.lsrk	38	1	interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f))	true	refused	2	if interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f)): return 809
+clip.lsrk	38	1	>	>=	refused	2	if interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f)): return 809
+clip.lsrk	38	1	interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f))	false	refused	1	if interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f)): return 809
+clip.lsrk	38	1	!=	==	refused	1	if interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f)): return 809
+clip.lsrk	38	1	or	and	refused	1	if interp!=0 or gcx_abs(f)>16777216.0 or f!=i64_to_f64(f64_to_i64_sat(f)): return 809
+clip.lsrk	43	1	<	<=	refused	0	for i in 0..<4:
+clip.lsrk	46	1	term==1	false	refused	2	if term==1: x=c.b
+clip.lsrk	47	1	==	!=	refused	2	if term==2: x=c.c
+clip.lsrk	47	1	term==2	false	refused	1	if term==2: x=c.c
+clip.lsrk	48	1	==	!=	refused	2	if term==3: x=c.d
+clip.lsrk	48	1	term==3	true	refused	2	if term==3: x=c.d
+clip.lsrk	56	1	v.len<16	false	refused	2	if v.len<16: return GcxBound(status: 807, value: 0.0, mid: 0.0)
+clip.lsrk	56	1	v.len<16	true	refused	1	if v.len<16: return GcxBound(status: 807, value: 0.0, mid: 0.0)
+clip.lsrk	56	1	<	<=	refused	1	if v.len<16: return GcxBound(status: 807, value: 0.0, mid: 0.0)
+clip.lsrk	58	1	kind!=3	false	refused	1	if kind!=3:
+clip.lsrk	62	1	>	>=	SURVIVED	1	if gm_abs(v[i+4])>ends: ends=gm_abs(v[i+4])
+clip.lsrk	66	1	bound>f32_to_f64(f32_from_bits(0x7f7fffff))	true	refused	2	if bound>f32_to_f64(f32_from_bits(0x7f7fffff)): return GcxBound(status: 812, value: bound, mid: 0.0)
+clip.lsrk	86	1	here<0.25 or seen==65536	true	refused	1	if here<0.25 or seen==65536: return GcxBound(status: 813, value: here, mid:)
+clip.lsrk	87	1	here-slope*(hi-lo)/2.0<0.25	true	refused	2	if here-slope*(hi-lo)/2.0<0.25:
+clip.lsrk	87	1	<	<=	refused	1	if here-slope*(hi-lo)/2.0<0.25:
+clip.lsrk	88	1	or	and	refused	2	if mid==lo or mid==hi: return GcxBound(status: 813, value: here, mid:)
+clip.lsrk	94	1	==	!=	refused	1	if depth==0: return good
+clip.lsrk	94	1	depth==0	false	refused	1	if depth==0: return good
+clip.lsrk	94	1	depth==0	true	refused	1	if depth==0: return good

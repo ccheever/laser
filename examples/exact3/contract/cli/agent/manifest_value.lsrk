@@ -1,0 +1,155 @@
+from "values.lsrk" import cli_value, cli_finish_value, cli_put, cli_canonical, cli_sha_hex
+
+// Each ABI record occupies one array in the order of its frozen fields
+// in shared.lsrk. An already-constructed Value retains its own kind.
+pub fn cli_item(src: Slice[u32], record_at, index: u32) -> u32:
+	facets no_gc, fuel
+	var i=record_at+6
+	for j in 0..<index:
+		i=src[i+5]
+	return i
+
+pub fn cli_same(src: Slice[u32], data: Slice[u8], at: u32, s: Slice[u8]) -> bool:
+	facets no_gc
+	if src[at]!=6: return false
+	return src[at+4]-src[at+3]==s.len and data.eq_at(src[at+3],s)
+
+// Rebase all subtree offsets in one pass. The root receives a new key.
+// Nested keys are copied unchanged along with their corresponding values.
+pub fn cli_field(src: Slice[u32], data: Slice[u8], at: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let begin=used[0]
+	let end=src[at+5]
+	var i=at
+	while i<end:
+		let tag=src[i]
+		var key0=src[i+1]
+		var key1=src[i+2]
+		var a: u32=0
+		var b: u32=0
+		if tag==6:
+			a=src[i+3]
+			b=src[i+4]
+		var dst: u32=0
+		if i==at:
+			dst=cli_value(tag:, key:, s: data.tail(a).take(b-a), edit used:, edit rows:, edit buf:)
+		else:
+			dst=cli_value(tag:, key: data.tail(key0).take(key1-key0), s: data.tail(a).take(b-a), edit used:, edit rows:, edit buf:)
+		if used[2]!=0: return false
+		if tag>=3 and tag<=5:
+			rows[dst+3]=src[i+3]
+			rows[dst+4]=src[i+4]
+		rows[dst+5]=begin+(src[i+5]-at)
+		i+=6
+	return true
+
+pub fn cli_member(src: Slice[u32], data: Slice[u8], obj, index: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let at=cli_item(src:, record_at: obj, index:)
+	return cli_field(src:, data:, at:, key:, edit used:, edit rows:, edit buf:)
+
+pub fn cli_route_json(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=cli_value(tag: 8, key:, s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj:, index: 0, key: b"name", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 1, key: b"pattern", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 2, key: b"url_template", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 3, key: b"path_params", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 4, key: b"parent", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 5, key: b"tab", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 6, key: b"render", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 7, key: b"activate", edit used:, edit rows:, edit buf:): return false
+	return cli_finish_value(at: start, used:, edit rows:)
+
+pub fn cli_shape_json(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=cli_value(tag: 8, key:, s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj:, index: 0, key: b"name", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 1, key: b"schema", edit used:, edit rows:, edit buf:): return false
+	return cli_finish_value(at: start, used:, edit rows:)
+
+pub fn cli_annotations_json(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=cli_value(tag: 8, key:, s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj:, index: 0, key: b"read_only_hint", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 1, key: b"consequential_hint", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 2, key: b"untrusted_content_hint", edit used:, edit rows:, edit buf:): return false
+	return cli_finish_value(at: start, used:, edit rows:)
+
+pub fn cli_tool_json(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=cli_value(tag: 8, key:, s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj:, index: 0, key: b"name", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 1, key: b"title", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 2, key: b"description", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 3, key: b"consequence", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 4, key: b"additive", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 5, key: b"idempotent", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 6, key: b"closed", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 7, key: b"has_available_guard", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 8, key: b"has_fails_guard", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 9, key: b"input_schema", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 10, key: b"parameter_entities", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 11, key: b"output_schema", edit used:, edit rows:, edit buf:): return false
+	let ann=cli_item(src:, record_at: obj, index: 12)
+	if not cli_annotations_json(src:, data:, obj: ann, key: b"annotations", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 13, key: b"doors", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 14, key: b"face_digest", edit used:, edit rows:, edit buf:): return false
+	return cli_finish_value(at: start, used:, edit rows:)
+
+pub fn cli_manifest_json(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8], digest: bool, edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=cli_value(tag: 8, key:, s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj:, index: 0, key: b"schema_version", edit used:, edit rows:, edit buf:): return false
+	if not cli_member(src:, data:, obj:, index: 1, key: b"app_id", edit used:, edit rows:, edit buf:): return false
+	if digest and not cli_member(src:, data:, obj:, index: 2, key: b"manifest_digest", edit used:, edit rows:, edit buf:): return false
+	let routes=cli_item(src:, record_at: obj, index: 3)
+	let list_routes=cli_value(tag: 7, key: b"routes", s: b"", edit used:, edit rows:, edit buf:)
+	var p_routes=routes+6
+	while p_routes<src[routes+5]:
+		if not cli_route_json(src:, data:, obj: p_routes, key: b"", edit used:, edit rows:, edit buf:): return false
+		p_routes=src[p_routes+5]
+	if not cli_finish_value(at: list_routes, used:, edit rows:): return false
+	if not cli_member(src:, data:, obj:, index: 4, key: b"query_params", edit used:, edit rows:, edit buf:): return false
+	let shapes=cli_item(src:, record_at: obj, index: 5)
+	let list_shapes=cli_value(tag: 7, key: b"shapes", s: b"", edit used:, edit rows:, edit buf:)
+	var p_shapes=shapes+6
+	while p_shapes<src[shapes+5]:
+		if not cli_shape_json(src:, data:, obj: p_shapes, key: b"", edit used:, edit rows:, edit buf:): return false
+		p_shapes=src[p_shapes+5]
+	if not cli_finish_value(at: list_shapes, used:, edit rows:): return false
+	let tools=cli_item(src:, record_at: obj, index: 6)
+	let list_tools=cli_value(tag: 7, key: b"tools", s: b"", edit used:, edit rows:, edit buf:)
+	var p_tools=tools+6
+	while p_tools<src[tools+5]:
+		if not cli_tool_json(src:, data:, obj: p_tools, key: b"", edit used:, edit rows:, edit buf:): return false
+		p_tools=src[p_tools+5]
+	if not cli_finish_value(at: list_tools, used:, edit rows:): return false
+	return cli_finish_value(at: start, used:, edit rows:)
+
+@export_abi
+pub fn cli_to_json(kind: u32, src: Slice[u32], data: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if used.len<3 or src.len<6 or src[0]!=7 or src[5]!=src.len or kind<1 or kind>6: return -2
+	used[0]=0
+	used[1]=0
+	used[2]=0
+	var ok=false
+	if kind==1 or kind==6: ok=cli_manifest_json(src:, data:, obj: 0, key: b"", digest: kind==1, edit used:, edit rows:, edit buf:)
+	if kind==2: ok=cli_route_json(src:, data:, obj: 0, key: b"", edit used:, edit rows:, edit buf:)
+	if kind==3: ok=cli_shape_json(src:, data:, obj: 0, key: b"", edit used:, edit rows:, edit buf:)
+	if kind==4: ok=cli_annotations_json(src:, data:, obj: 0, key: b"", edit used:, edit rows:, edit buf:)
+	if kind==5: ok=cli_tool_json(src:, data:, obj: 0, key: b"", edit used:, edit rows:, edit buf:)
+	if not ok: return -1
+	return as_i64(used[0])
+
+// Feed the JSON tree returned by kind 6. The manifest digest never
+// includes the digest itself and always includes the terminating NUL.
+@export_abi
+pub fn cli_manifest_hash(rows: Slice[u32], buf: Slice[u8], edit stack: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32], edit body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let prefix=cli_put(pos: 0, s: b"exact3.agent.manifest.v1\x00", edit dst: body)
+	if prefix>body.len: return -1
+	let n=cli_canonical(skip_digest: false, rows:, buf:, edit stack:, edit order:, edit tmp:, edit dst: body.tail_mut(prefix))
+	if n<0: return n
+	return cli_sha_hex(s: body.take(prefix+as_u32(n)), edit dst:)

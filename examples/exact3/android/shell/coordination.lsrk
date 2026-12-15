@@ -1,0 +1,37 @@
+// Gate candidate writes before touching the payload or booking a wake.
+@export_abi
+pub fn ash_writable(local, closed, duplicate: bool) -> bool:
+	return local and not closed and not duplicate
+
+// A thermal callback publishes its revision only with a posted edge.
+// The published revision can have no reading after a refused status.
+// Result bits: exchange, advance revision, retain reading.
+@export_abi
+pub fn ash_background(posted, initial, thermal, accepted: bool) -> u32:
+	if not posted: return 0
+	if initial or not thermal: return 1
+	if accepted: return 7
+	return 3
+
+// Serialize background offers and always release the writer lock before
+// invoking the wake. A refusal without a publication skips the wake.
+@export_abi
+pub fn ash_writer_io(step: u32, posted: bool) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2: return 3
+	if step==3 and posted: return 4
+	return 0
+
+// Frame teardown helps outstanding offers, closes the inbox and drains
+// windows atomically, takes the wake pin, releases owners, then the pin.
+@export_abi
+pub fn ash_teardown(step: u32) -> u32:
+	if step>=5: return 0
+	return step+1
+
+@export_abi
+pub fn ash_saturate(current, added: u64) -> u64:
+	let sum=current+%added
+	if sum<current: return 0xffffffffffffffff
+	return sum

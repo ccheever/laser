@@ -1,0 +1,33 @@
+// Return the total size in the low word. The high word is the second
+// callback boundary for variable-length payloads. The first is always 1.
+// The callback must stop at the first error. No part of a failed record
+// may be sent to the sink.
+@export_abi
+pub fn rc_receipt_part(tag: u32, bits: u64, bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u32=0
+	if tag==0 or tag==5:
+		n=gd_refusal(edit dst:,pos: 0,code: bytes,nested: tag==5)
+	else:
+		n=gd_argument(edit dst:,pos: 0,tag:,bits:,data: bytes)
+	if n==0xffffffff: return 0
+	if tag==3 or tag==6: return (as_u64(5)<<32)|as_u64(n)
+	return as_u64(n)
+
+// Role and sampled kind share Color, but have distinct depth spellings.
+@export_abi
+pub fn rc_refusal_name(sampled: bool, tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return gd_copy(edit dst:,at: 0,src: b"Color")
+	if tag!=1: return 0xffffffff
+	if sampled: return gd_copy(edit dst:,at: 0,src: b"Depth")
+	return gd_copy(edit dst:,at: 0,src: b"DepthOnly")
+
+@export_abi
+pub fn rc_layout(tag: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return gd_copy(edit dst:,at: 0,src: b"Float32")
+	if tag==1: return gd_copy(edit dst:,at: 0,src: b"Float32x2")
+	if tag==2: return gd_copy(edit dst:,at: 0,src: b"Float32x3")
+	if tag==3: return gd_copy(edit dst:,at: 0,src: b"Float32x4")
+	if tag==4: return gd_copy(edit dst:,at: 0,src: b"Uint32")
+	if tag==5: return gd_copy(edit dst:,at: 0,src: b"Unorm8x4")
+	return 0xffffffff

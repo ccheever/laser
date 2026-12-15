@@ -1,0 +1,22 @@
+@export_abi
+pub fn mac_updates(delivery, ibex: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if ibex:
+		n=mac_append(edit dst:, n:, value: b"\nprivate final class MacIbcSlot {}\nprivate let ibcKey = unsafeBitCast(MacIbcSlot.self, to: UnsafeRawPointer.self)\nextension ExactMacAppDelegate {\n  var macDeliveryIbc: Data? { objc_getAssociatedObject(self, ibcKey) as? Data }\n  func pinBytecode(_ bytes: Data) {\n    objc_setAssociatedObject(self, ibcKey, bytes as NSData, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)\n  }\n}\n")
+	n=mac_append(edit dst:, n:, value: b"@MainActor func loadMacLaunchPlan(_ app: ExactMacAppDelegate, embedded: Data) -> Data {\n")
+	if delivery:
+		n=mac_append(edit dst:, n:, value: b"  if let host = DeliveryHost.launchBundled() {\n    DeliveryHost.attach(host, to: app)\n")
+		if ibex:
+			n=mac_append(edit dst:, n:, value: b"    if let pair = DeliveryHost.loadPlanAndAsset(attachedTo: app, planName: \"plan.bin\", assetName: \"app.ibc\") {\n      app.pinBytecode(pair.asset)\n      return pair.plan\n    }\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"    if let plan = DeliveryHost.loadPlan(attachedTo: app, name: \"plan.bin\") { return plan }\n")
+		n=mac_append(edit dst:, n:, value: b"    DeliveryHost.detach(from: app)\n  }\n")
+	if ibex:
+		n=mac_append(edit dst:, n:, value: b"  if let url = Bundle.main.url(forResource: \"app\", withExtension: \"ibc\"),\n    let bytes = try? Data(contentsOf: url) { app.pinBytecode(bytes) }\n")
+	n=mac_append(edit dst:, n:, value: b"  return embedded\n}\n")
+	if delivery:
+		n=mac_append(edit dst:, n:, value: b"@MainActor func macDeliveryFirstFrame() {\n  guard let app = NSApp.delegate as? ExactMacAppDelegate else { return }\n  DeliveryHost.attached(to: app)?.notifyFirstPixelAndScheduleHealth()\n}\n@MainActor func macDeliveryRefused() {\n  guard let app = NSApp.delegate as? ExactMacAppDelegate,\n    let host = DeliveryHost.attached(to: app) else { return }\n  defer { DeliveryHost.detach(from: app) }\n  do { try host.markAbnormalExit(nowMs: DispatchTime.now().uptimeNanoseconds / 1_000_000) }\n  catch { NSLog(\"ExactDelivery: %@\", error.localizedDescription) }\n}\n@MainActor func closeMacUpdates(_ app: ExactMacAppDelegate) {\n  if let host = DeliveryHost.attached(to: app) {\n    do { try host.markCleanExit() }\n    catch { NSLog(\"ExactDelivery: %@\", error.localizedDescription) }\n    DeliveryHost.detach(from: app)\n  }\n}\n")
+	else:
+		n=mac_append(edit dst:, n:, value: b"@inline(__always) func macDeliveryFirstFrame() {}\n@inline(__always) func macDeliveryRefused() {}\n@inline(__always) func closeMacUpdates(_ app: ExactMacAppDelegate) {}\n")
+	return n

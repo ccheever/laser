@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lower.lsrk	10	1	svg_eq(s: tag,t: b"polygon")	true	refused	3	if svg_eq(s: tag,t: b"polygon"): return 17
+lower.lsrk	11	1	svg_eq(s: tag,t: b"circle")	true	refused	4	if svg_eq(s: tag,t: b"circle"): return 18
+lower.lsrk	17	1	svg_eq(s: tag,t: b"radialGradient")	true	refused	7	if svg_eq(s: tag,t: b"radialGradient"): return 25
+lower.lsrk	18	1	svg_eq(s: tag,t: b"stop")	false	refused	6	if svg_eq(s: tag,t: b"stop"): return 26
+lower.lsrk	19	1	svg_eq(s: tag,t: b"use")	false	refused	4	if svg_eq(s: tag,t: b"use"): return 27
+lower.lsrk	25	1	svg_eq(s: tag,t: b"mask")	true	refused	5	if svg_eq(s: tag,t: b"mask"): return 33
+lower.lsrk	28	1	svg_at(s: tag,p: 0,t: b"fe")	false	refused	4	if svg_at(s: tag,p: 0,t: b"fe"): return 37
+lower.lsrk	29	1	or	and	SURVIVED	3	if tag.len==0 or svg_eq(s: tag,t: b"title") or svg_eq(s: tag,t: b"desc") or svg_eq(s: tag,t: b"metadata") or svg_eq(s: tag,t: b"style"): return 0
+lower.lsrk	29	1	or	and	SURVIVED	3	if tag.len==0 or svg_eq(s: tag,t: b"title") or svg_eq(s: tag,t: b"desc") or svg_eq(s: tag,t: b"metadata") or svg_eq(s: tag,t: b"style"): return 0
+lower.lsrk	44	1	or	and	refused	6	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+lower.lsrk	44	1	==	!=	SURVIVED	3	return node==7 or (node>=14 and node<=23) or node==27 or node==28 or node==30 or node==31 or node==33 or node==34
+lower.lsrk	60	1	rows[at]==2	true	refused	4	if rows[at]==2: return p
+lower.lsrk	61	1	p<rows.len	false	refused	7	while p<rows.len:
+lower.lsrk	62	1	rows[p]==3 and rows[p+4]==at	true	refused	5	if rows[p]==3 and rows[p+4]==at: return p+6
+lower.lsrk	70	1	ops.len-n<12	false	SURVIVED	2	if ops.len-n<12: return false
+lower.lsrk	93	1	true	false	refused	4	return true
+lower.lsrk	108	1	rows[i]==1	true	SURVIVED	6	if rows[i]==1:
+lower.lsrk	132	1	event==3	true	refused	5	if event==3:
+lower.lsrk	136	1	event==5	false	refused	4	if event==5:
+lower.lsrk	139	1	==	!=	timeout	35	while i<rows.len and rows[i]==5:
+lower.lsrk	145	1	or	and	refused	3	if rows[i]!=3 or ops[parent+8]!=SVG_NONE:
+lower.lsrk	146	1	t.count==SVG_ELEMENTS	true	refused	4	if t.count==SVG_ELEMENTS: return 30
+lower.lsrk	150	1	not svg_op(edit ops:,edit t:,kind: 1,id: target,code: 31,event: SVG_NONE,a: 0,b: 0)	false	refused	4	if not svg_op(edit ops:,edit t:,kind: 1,id: target,code: 31,event: SVG_NONE,a: 0,b: 0): return 1
+lower.lsrk	162	1	(ops[parent+10]&2)!=0 and ((ops[parent+10]&4)!=0 or (condition&1)!=0)	true	refused	6	if (ops[parent+10]&2)!=0 and ((ops[parent+10]&4)!=0 or (condition&1)!=0):
+lower.lsrk	165	1	>	>=	refused	5	if t.depth>SVG_DEPTH: return 29
+lower.lsrk	166	1	==	!=	refused	4	if t.count==SVG_ELEMENTS: return 30
+lower.lsrk	173	1	and	or	refused	3	let excluded=svg_conditional(node) and (condition&2)!=0
+lower.lsrk	180	1	excluded	false	refused	4	if excluded:
+lower.lsrk	185	1	not	(removed)	refused	5	if not svg_op(edit ops:,edit t:,kind: 1,id:,code: node,event: i,a:,b:): return 1
+lower.lsrk	189	1	svg_eq(s: tag,t: b"switch")	true	refused	3	if svg_eq(s: tag,t: b"switch"): ops[at+10]=2
+lower.lsrk	190	1	==	!=	refused	6	if event==1:
+lower.lsrk	194	1	==	!=	refused	4	if t.root==SVG_NONE: return 26
+lower.lsrk	198	1	not svg_op(edit ops:,edit t:,kind: 5,id: root,code: 0,event: 0,a: 0,b: 0)	true	refused	5	if not svg_op(edit ops:,edit t:,kind: 5,id: root,code: 0,event: 0,a: 0,b: 0): return 1
+lower.lsrk	206	1	rc!=0	true	refused	5	if rc!=0: return rc
+lower.lsrk	214	1	not svg_op(edit ops:,edit t:,kind: 7,id: 0,code:,event: err,a: 0,b: 0)	false	SURVIVED	3	if not svg_op(edit ops:,edit t:,kind: 7,id: 0,code:,event: err,a: 0,b: 0): return 1
+lower.lsrk	229	1	ops[p]==1	true	SURVIVED	3	if ops[p]==1:
+lower.lsrk	231	1	node==33 or node==36	true	SURVIVED	4	if node==33 or node==36: return true
+lower.lsrk	231	1	==	!=	SURVIVED	4	if node==33 or node==36: return true
+lower.lsrk	232	1	and	or	SURVIVED	2	if node==7 or (node>=14 and node<=37):
+lower.lsrk	236	1	and	or	SURVIVED	5	if ops[p]==2 and ops[p+2]!=0:

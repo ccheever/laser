@@ -1,0 +1,304 @@
+file	line	was	became	initial	after_tests	witness
+evidence.lsrk	5	merge>2	true	refused	refused	-
+evidence.lsrk	5	>	>=	refused	refused	-
+evidence.lsrk	5	merge>2	false	SURVIVED	refused	failed test_sv_private_tags
+evidence.lsrk	5	2	1	refused	refused	-
+evidence.lsrk	5	0	1	SURVIVED	refused	failed test_sv_private_tags
+evidence.lsrk	5	2	3	SURVIVED	refused	failed test_sv_private_tags
+evidence.lsrk	6	not	(removed)	refused	refused	-
+evidence.lsrk	6	cut==0 and (merge==0 or (merge==2 and not degraded))	false	refused	refused	-
+evidence.lsrk	6	==	!=	refused	refused	-
+evidence.lsrk	6	and	or	refused	refused	-
+evidence.lsrk	6	or	and	refused	refused	-
+evidence.lsrk	6	cut==0 and (merge==0 or (merge==2 and not degraded))	true	refused	refused	-
+evidence.lsrk	6	and	or	refused	refused	-
+evidence.lsrk	6	==	!=	refused	refused	-
+evidence.lsrk	6	==	!=	refused	refused	-
+evidence.lsrk	6	2	3	refused	refused	-
+evidence.lsrk	6	0	1	refused	refused	-
+evidence.lsrk	6	0	1	refused	refused	-
+evidence.lsrk	6	1	0	refused	refused	-
+evidence.lsrk	6	2	1	refused	refused	-
+evidence.lsrk	6	1	2	refused	refused	-
+evidence.lsrk	7	2	1	refused	refused	-
+evidence.lsrk	7	2	3	refused	refused	-
+game.lsrk	17	true	false	SURVIVED	refused	failed test_sv_bad_game
+game.lsrk	28	false	true	SURVIVED	refused	failed test_sv_bad_game
+game.lsrk	28	!=	==	refused	refused	-
+game.lsrk	28	s.at(app)!=5	true	refused	refused	-
+game.lsrk	31	game	false	refused	refused	-
+game.lsrk	32	!=	==	refused	refused	-
+game.lsrk	32	or	and	SURVIVED	refused	failed test_sv_game_fields
+game.lsrk	32	s.at(pin)!=5 or s.at(legs)!=6	false	SURVIVED	refused	failed test_sv_game_fields
+game.lsrk	32	false	true	SURVIVED	refused	failed test_sv_bad_game
+game.lsrk	32	s.at(pin)!=5 or s.at(legs)!=6	true	refused	refused	-
+game.lsrk	38	!=	==	refused	refused	-
+game.lsrk	38	>=	>	SURVIVED	refused	failed test_sv_bad_scope_and_deferred
+game.lsrk	38	sv_scope_id(s:, a: scope)>=6 or s.at(reason)!=5	true	refused	refused	-
+game.lsrk	38	or	and	SURVIVED	refused	failed test_sv_game_fields
+game.lsrk	38	false	true	SURVIVED	refused	failed test_sv_bad_game
+game.lsrk	49	i!=0	false	refused	refused	-
+game.lsrk	49	i!=0	true	refused	refused	-
+game.lsrk	53	game	true	refused	refused	-
+game.lsrk	53	game	false	refused	refused	-
+game.lsrk	66	game	false	refused	refused	-
+game.lsrk	67	deferred!=0	true	refused	refused	-
+game.lsrk	67	deferred!=0	false	refused	refused	-
+game.lsrk	72	j<s.at(legs+1)	false	refused	refused	-
+game.lsrk	72	<	<=	refused	refused	-
+game.lsrk	73	j!=legs+5	true	refused	refused	-
+game.lsrk	73	j!=legs+5	false	refused	refused	-
+game.lsrk	78	or	and	SURVIVED	refused	failed test_sv_game_fields
+game.lsrk	78	!=	==	refused	refused	-
+game.lsrk	78	and	or	refused	refused	-
+game.lsrk	78	!=	==	refused	refused	-
+game.lsrk	78	!=	==	refused	refused	-
+game.lsrk	78	>	>=	SURVIVED	refused	difference 125
+game.lsrk	78	s.at(arch)!=5 or (s.at(digest)>1 and s.at(digest)!=5) or (s.at(why)>1 and s.at(why)!=5)	false	SURVIVED	refused	failed test_sv_game_fields
+game.lsrk	78	or	and	SURVIVED	refused	failed test_sv_game_fields
+game.lsrk	78	and	or	refused	refused	-
+game.lsrk	90	s.at(digest)==5	true	refused	refused	-
+game.lsrk	90	==	!=	refused	refused	-
+game.lsrk	91	sv_same(s:, a: digest, b: pin)	false	refused	refused	-
+game.lsrk	110	s.at(why)==5	false	refused	refused	-
+game.lsrk	110	s.at(why)==5	true	SURVIVED	refused	difference 125
+json.lsrk	26	pos>s.at(a+2) or t.len>s.at(a+2)-pos	true	refused	refused	-
+json.lsrk	28	false	true	refused	refused	-
+json.lsrk	53	sv_eq(s:, a: j, t: key)	true	refused	refused	-
+json.lsrk	61	<	<=	refused	refused	-
+json.lsrk	65	l<r	true	refused	refused	-
+json.lsrk	74	n!=s.at(b+1)-b	true	refused	refused	-
+json.lsrk	74	false	true	refused	refused	-
+json.lsrk	77	<	<=	refused	refused	-
+json.lsrk	78	or	and	SURVIVED	refused	failed test_sv_nested_types
+json.lsrk	118	==	!=	refused	refused	-
+json.lsrk	131	b>=48 and b<=57	true	refused	refused	-
+json.lsrk	134	>	>=	refused	refused	-
+json.lsrk	152	i==t.len	false	SURVIVED	refused	failed test_sv_parser_edges
+json.lsrk	157	e==92	true	SURVIVED	refused	difference 123
+json.lsrk	171	low<56320 or low>57343	true	refused	refused	-
+json.lsrk	171	>	>=	SURVIVED	refused	failed test_sv_parser_edges
+json.lsrk	174	s.len-j<4	false	SURVIVED	refused	failed test_sv_parser_edges
+json.lsrk	186	v>=128 and v<2048	false	refused	refused	-
+json.lsrk	191	and	or	refused	refused	-
+json.lsrk	191	!=	==	refused	refused	-
+json.lsrk	191	!=	==	refused	refused	-
+json.lsrk	208	>	>=	refused	refused	-
+json.lsrk	208	<	<=	refused	refused	-
+json.lsrk	208	or	and	refused	refused	-
+json.lsrk	216	i>=t.len	true	refused	refused	-
+json.lsrk	220	==	!=	refused	refused	-
+json.lsrk	237	s.len<10	true	refused	refused	-
+json.lsrk	247	==	!=	refused	refused	-
+json.lsrk	253	==	!=	refused	refused	-
+json.lsrk	254	and	or	refused	refused	-
+json.lsrk	254	==	!=	refused	refused	-
+json.lsrk	265	true	false	refused	refused	-
+json.lsrk	269	obj and not odd and c!=34	true	refused	refused	-
+json.lsrk	269	and	or	refused	refused	-
+json.lsrk	277	c==123 or c==91	false	refused	refused	-
+json.lsrk	285	c==34	true	refused	refused	-
+json.lsrk	288	<	<=	SURVIVED	refused	failed test_sv_parser_edges
+json.lsrk	289	==	!=	refused	refused	-
+json.lsrk	301	c!=34 and c!=110 and c!=102 and c!=116	true	refused	refused	-
+json.lsrk	314	not	(removed)	refused	refused	-
+names.lsrk	3	i==0	true	refused	refused	-
+names.lsrk	3	i==0	false	refused	refused	-
+names.lsrk	4	i==1	false	refused	refused	-
+names.lsrk	5	i==2	false	refused	refused	-
+names.lsrk	7	==	!=	refused	refused	-
+names.lsrk	8	==	!=	refused	refused	-
+names.lsrk	8	i==5	true	refused	refused	-
+names.lsrk	9	==	!=	refused	refused	-
+names.lsrk	15	sv_eq(s:, a: a, t: b"termination")	false	refused	refused	-
+names.lsrk	15	sv_eq(s:, a: a, t: b"termination")	true	refused	refused	-
+names.lsrk	16	sv_eq(s:, a: a, t: b"urls")	true	refused	refused	-
+names.lsrk	16	sv_eq(s:, a: a, t: b"urls")	false	refused	refused	-
+names.lsrk	17	sv_eq(s:, a: a, t: b"reachability")	false	refused	refused	-
+names.lsrk	18	sv_eq(s:, a: a, t: b"controls")	true	refused	refused	-
+names.lsrk	19	sv_eq(s:, a: a, t: b"requests")	false	refused	refused	-
+names.lsrk	19	sv_eq(s:, a: a, t: b"requests")	true	refused	refused	-
+names.lsrk	20	sv_eq(s:, a: a, t: b"single-results")	false	refused	refused	-
+names.lsrk	25	==	!=	refused	refused	-
+names.lsrk	26	i==1	false	refused	refused	-
+names.lsrk	26	i==1	true	refused	refused	-
+names.lsrk	27	==	!=	refused	refused	-
+names.lsrk	28	==	!=	refused	refused	-
+names.lsrk	28	i==3	true	refused	refused	-
+names.lsrk	29	==	!=	refused	refused	-
+names.lsrk	30	i==5	true	SURVIVED	refused	failed test_sv_private_tags
+names.lsrk	37	sv_eq(s:, a: a, t: b"ios")	true	refused	refused	-
+names.lsrk	37	sv_eq(s:, a: a, t: b"ios")	false	refused	refused	-
+names.lsrk	38	sv_eq(s:, a: a, t: b"android")	false	refused	refused	-
+names.lsrk	40	sv_eq(s:, a: a, t: b"game")	true	SURVIVED	refused	failed test_sv_request_fields
+names.lsrk	40	sv_eq(s:, a: a, t: b"game")	false	refused	refused	-
+names.lsrk	46	i==1	true	SURVIVED	refused	failed test_sv_private_tags
+names.lsrk	47	i==2	true	SURVIVED	refused	failed test_sv_private_tags
+names.lsrk	47	i==2	false	SURVIVED	refused	difference 119
+names.lsrk	48	==	!=	SURVIVED	refused	failed test_sv_private_tags
+names.lsrk	49	false	true	SURVIVED	refused	failed test_sv_private_tags
+names.lsrk	54	sv_eq(s:, a: a, t: b"contract-effect-footprint-frame")	false	SURVIVED	refused	difference 118
+names.lsrk	55	sv_eq(s:, a: a, t: b"contract-certify-validator")	false	SURVIVED	refused	difference 119
+names.lsrk	55	sv_eq(s:, a: a, t: b"contract-certify-validator")	true	SURVIVED	refused	failed test_sv_walk_and_replay
+names.lsrk	56	sv_eq(s:, a: a, t: b"contract-validate-vm-lowering")	true	SURVIVED	refused	failed test_sv_walk_and_replay
+names.lsrk	56	sv_eq(s:, a: a, t: b"contract-validate-vm-lowering")	false	SURVIVED	refused	difference 120
+receipt.lsrk	11	!=	==	refused	refused	-
+receipt.lsrk	11	false	true	SURVIVED	refused	failed test_sv_request_fields
+receipt.lsrk	11	!=	==	refused	refused	-
+receipt.lsrk	12	!=	==	refused	refused	-
+receipt.lsrk	12	assumptions!=0 and not sv_strings(s:, a: assumptions)	true	refused	refused	-
+receipt.lsrk	35	display	false	refused	refused	-
+receipt.lsrk	50	s.at(assumptions+2)>0 and s.at(extra+2)>0	true	SURVIVED	refused	difference 124
+receipt.lsrk	50	s.at(assumptions+2)>0 and s.at(extra+2)>0	false	refused	refused	-
+receipt.lsrk	54	bad and test!=0	true	refused	refused	-
+receipt.lsrk	62	<	<=	refused	refused	-
+receipt.lsrk	67	!=	==	refused	refused	-
+receipt.lsrk	82	!=	==	refused	refused	-
+receipt.lsrk	109	or	and	SURVIVED	refused	failed test_sv_request_fields
+receipt.lsrk	109	>=	>	SURVIVED	refused	failed test_sv_request_fields
+receipt.lsrk	110	s.at(claims)!=6 or (props!=0 and s.at(props)!=6) or (deferred!=0 and s.at(deferred)!=6)	false	SURVIVED	refused	failed test_sv_request_fields
+receipt.lsrk	114	<	<=	refused	refused	-
+receipt.lsrk	116	k==1	false	refused	refused	-
+receipt.lsrk	120	sv_eq(s:, a: v, t: b"held")	true	refused	refused	-
+receipt.lsrk	125	status!=1	true	refused	refused	-
+receipt.lsrk	125	status!=1	false	refused	refused	-
+receipt.lsrk	131	<	<=	refused	refused	-
+receipt.lsrk	133	id==7	true	refused	refused	-
+receipt.lsrk	138	!=	==	refused	refused	-
+receipt.lsrk	145	display	true	refused	refused	-
+receipt.lsrk	174	k==1	false	refused	refused	-
+receipt.lsrk	174	k==1	true	refused	refused	-
+receipt.lsrk	176	n==0	true	refused	refused	-
+receipt.lsrk	176	n==0	false	refused	refused	-
+receipt.lsrk	182	and	or	refused	refused	-
+receipt.lsrk	185	display	false	refused	refused	-
+receipt.lsrk	188	not	(removed)	refused	refused	-
+receipt.lsrk	191	not	(removed)	refused	refused	-
+receipt.lsrk	194	j<s.at(deferred+1)	false	refused	refused	-
+receipt.lsrk	198	>=	>	SURVIVED	refused	failed test_sv_game_fields
+receipt.lsrk	198	false	true	SURVIVED	refused	failed test_sv_game_fields
+receipt.lsrk	198	or	and	SURVIVED	refused	failed test_sv_bad_scope_and_deferred
+receipt.lsrk	200	!=	==	refused	refused	-
+receipt.lsrk	212	not	(removed)	refused	refused	-
+receipt.lsrk	214	exit_only	false	refused	refused	-
+receipt.lsrk	216	sv_exit_ok(counts)	true	refused	refused	-
+session.lsrk	4	!=	==	refused	refused	-
+session.lsrk	5	sv_eq(s:, a: op, t: b"walk")	false	refused	refused	-
+session.lsrk	5	sv_eq(s:, a: op, t: b"walk")	true	refused	refused	-
+session.lsrk	6	sv_eq(s:, a: op, t: b"evidence")	false	refused	refused	-
+session.lsrk	7	sv_eq(s:, a: op, t: b"claim")	true	refused	refused	-
+session.lsrk	7	sv_eq(s:, a: op, t: b"claim")	false	refused	refused	-
+session.lsrk	9	sv_eq(s:, a: sv_get(s:, a: claim, key: b"verdict"), t: b"false")	false	refused	refused	-
+session.lsrk	12	!=	==	refused	refused	-
+session.lsrk	14	sv_eq(s:, a: op, t: b"invocation")	true	refused	refused	-
+session.lsrk	18	i==0	true	refused	refused	-
+session.lsrk	20	==	!=	refused	refused	-
+session.lsrk	20	i==1	false	refused	refused	-
+session.lsrk	26	==	!=	refused	refused	-
+session.lsrk	26	i==3	false	refused	refused	-
+session.lsrk	29	==	!=	refused	refused	-
+session.lsrk	29	field==0	false	refused	refused	-
+session.lsrk	32	and	or	refused	refused	-
+session.lsrk	32	false	true	SURVIVED	refused	failed test_sv_request_fields
+session.lsrk	35	and	or	refused	refused	-
+session.lsrk	35	false	true	SURVIVED	refused	failed test_sv_request_fields
+session.lsrk	35	>	>=	refused	refused	-
+session.lsrk	35	s.at(seed)>1 and not sv_uint(s:, a: seed, limit: ~as_u64(0))	true	refused	refused	-
+session.lsrk	35	not	(removed)	refused	refused	-
+session.lsrk	40	not	(removed)	refused	refused	-
+session.lsrk	40	false	true	SURVIVED	refused	failed test_sv_request_fields
+session.lsrk	46	root==0	false	SURVIVED	refused	failed test_sv_nested_types
+session.lsrk	47	root==1	true	refused	refused	-
+session.lsrk	47	==	!=	refused	refused	-
+session.lsrk	47	root==1	false	refused	refused	-
+session.lsrk	53	or	and	refused	refused	-
+session.lsrk	53	game or sv_eq(s:, a: op, t: b"unavailable")	false	refused	refused	-
+session.lsrk	53	game or sv_eq(s:, a: op, t: b"unavailable")	true	refused	refused	-
+session.lsrk	54	not sv_game(edit d: tmp, edit w:, s:, a: root, game:)	false	refused	refused	-
+session.lsrk	54	not sv_game(edit d: tmp, edit w:, s:, a: root, game:)	true	refused	refused	-
+session.lsrk	55	w.n>as_u64(tmp.len)	true	refused	refused	-
+session.lsrk	58	a==1	false	SURVIVED	refused	failed test_sv_private_tags
+session.lsrk	59	a==0	true	refused	refused	-
+session.lsrk	59	a==0	false	SURVIVED	equivalent	-
+session.lsrk	59	==	!=	refused	refused	-
+session.lsrk	61	not	(removed)	refused	refused	-
+walk.lsrk	17	not sv_strings(s:, a: roots) or not sv_strings(s:, a: varied) or not sv_strings(s:, a: fixed)	false	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	17	or	and	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	17	not	(removed)	refused	refused	-
+walk.lsrk	18	deg!=0 and not sv_strings(s:, a: deg)	true	refused	refused	-
+walk.lsrk	19	and	or	refused	refused	-
+walk.lsrk	20	not sv_uint(s:, a: depth, limit: 4294967295) or not sv_uint(s:, a: deepest, limit: 4294967295)	false	refused	refused	-
+walk.lsrk	21	not	(removed)	refused	refused	-
+walk.lsrk	21	not sv_uint(s:, a: budget, limit: ~as_u64(0)) or not sv_uint(s:, a: cut, limit: ~as_u64(0))	true	refused	refused	-
+walk.lsrk	21	false	true	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	22	not sv_uint(s:, a: states, limit: ~as_u64(0)) or not sv_uint(s:, a: events, limit: ~as_u64(0))	false	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	37	sv_eq(s:, a: merge, t: b"path")	false	refused	refused	-
+walk.lsrk	43	s.at(deg+2)>0	true	SURVIVED	refused	difference 121
+walk.lsrk	72	s.at(deg+2)>0	false	refused	refused	-
+walk.lsrk	94	not sv_uint(s:, a: cut, limit: ~as_u64(0))	false	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	94	false	true	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	97	sv_eq(s:, a: merge, t: b"exact-state")	false	refused	refused	-
+walk.lsrk	100	not	(removed)	refused	refused	-
+walk.lsrk	100	not strong and not checked and not sv_eq(s:, a: k, t: b"tested")	false	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	100	and	or	refused	refused	-
+walk.lsrk	100	false	true	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	100	and	or	refused	refused	-
+walk.lsrk	101	not display	false	refused	refused	-
+walk.lsrk	110	display	true	refused	refused	-
+walk.lsrk	117	false	true	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	121	not display	false	refused	refused	-
+walk.lsrk	124	not sv_walk(edit d:, edit w:, s:, a: walk, display:)	true	refused	refused	-
+walk.lsrk	147	not sv_strings(s:, a: inputs) or not sv_strings(s:, a: recorded) or s.at(cp)!=5	true	refused	refused	-
+walk.lsrk	148	==	!=	refused	refused	-
+walk.lsrk	148	walk==0	false	refused	refused	-
+walk.lsrk	151	first==0 or again==0	true	refused	refused	-
+walk.lsrk	151	or	and	SURVIVED	refused	failed test_sv_walk_and_replay
+walk.lsrk	152	not sv_same(s:, a: inputs, b: recorded) or not sv_same(s:, a: first, b: again)	false	refused	refused	-
+walk.lsrk	152	not sv_same(s:, a: inputs, b: recorded) or not sv_same(s:, a: first, b: again)	true	refused	refused	-
+walk.lsrk	157	sv_num(s:, a: walk)!=sv_num(s:, a: state)	true	refused	refused	-
+walk.lsrk	166	!=	==	refused	refused	-
+walk.lsrk	169	!=	==	refused	refused	-
+walk.lsrk	170	not sv_same(s:, a: ti, b: recorded) or not sv_same(s:, a: tc, b: cp)	false	refused	refused	-
+walk.lsrk	173	check_only	true	refused	refused	-
+walk.lsrk	173	check_only	false	refused	refused	-
+walk.lsrk	174	display	false	refused	refused	-
+writer.lsrk	11	v<10	true	refused	refused	-
+writer.lsrk	17	or	and	SURVIVED	refused	difference 123
+writer.lsrk	17	b==34 or b==92	true	refused	refused	-
+writer.lsrk	22	b==9	true	refused	refused	-
+writer.lsrk	23	b==10	true	SURVIVED	refused	difference 123
+writer.lsrk	23	==	!=	refused	refused	-
+writer.lsrk	24	==	!=	SURVIVED	refused	difference 123
+writer.lsrk	25	==	!=	SURVIVED	refused	difference 123
+writer.lsrk	42	<=	<	refused	refused	-
+writer.lsrk	44	place>0	false	refused	refused	-
+writer.lsrk	44	>	>=	refused	refused	-
+writer.lsrk	70	==	!=	refused	refused	-
+writer.lsrk	70	k==5	true	refused	refused	-
+writer.lsrk	71	k==4	false	refused	refused	-
+writer.lsrk	72	k==3	false	refused	refused	-
+writer.lsrk	72	==	!=	refused	refused	-
+writer.lsrk	73	==	!=	refused	refused	-
+writer.lsrk	78	a==0	false	SURVIVED	equivalent	-
+writer.lsrk	78	==	!=	refused	refused	-
+writer.lsrk	80	true	false	refused	refused	-
+writer.lsrk	84	s.at(j)==6	true	refused	refused	-
+writer.lsrk	84	s.at(j)==6	false	refused	refused	-
+writer.lsrk	91	s.at(j)==6	false	refused	refused	-
+writer.lsrk	97	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	test_sv_codec
+writer.lsrk	98	==	!=	refused	refused	-
+writer.lsrk	103	==	!=	refused	refused	-
+writer.lsrk	103	s.at(parent)==6	true	refused	refused	-
+writer.lsrk	110	true	false	SURVIVED	refused	failed test_sv_parser_edges
+writer.lsrk	114	!=	==	refused	refused	-
+writer.lsrk	119	<	<=	refused	refused	-
+writer.lsrk	121	or	and	refused	refused	-
+writer.lsrk	121	>	>=	refused	refused	-
+writer.lsrk	121	>	>=	SURVIVED	refused	failed test_sv_nested_types
+writer.lsrk	123	true	false	refused	refused	-
+writer.lsrk	129	i<s.at(a+1)	false	SURVIVED	refused	failed test_sv_nested_types
+writer.lsrk	130	!=	==	refused	refused	-
+writer.lsrk	132	true	false	refused	refused	-
+writer.lsrk	137	<	<=	refused	refused	-
+writer.lsrk	138	i!=a+5	false	refused	refused	-
+writer.lsrk	138	i!=a+5	true	refused	refused	-

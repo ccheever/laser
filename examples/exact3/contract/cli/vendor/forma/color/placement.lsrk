@@ -1,0 +1,172 @@
+// Build the design additions in publication order. The first two tags
+// borrow a whole joined row. Synthetic rows refer to their optional
+// override by index so the when list keeps its original locations.
+fn forma_scoped(value,prefix: Slice[u8], authored: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let begin=forma_write(edit dst:,pos:,v: 0)
+	if begin==FORMA_SHORT: return begin
+	var p=begin
+	var start: u32=0
+	var previous=FORMA_SHORT
+	while start<value.len:
+		let request=forma_rewrite_request(s: value,start:,previous:)
+		let a=as_u32(request)
+		let b=as_u32(request>>32)
+		p=forma_add(edit dst:,pos: p,s: value.tail(start).take(a-start))
+		let word=value.tail(a).take(b-a)
+		if word.len>6 and word.eq_at(0,b"param.") and forma_is_ident(word.tail(6)):
+			if authored: p=forma_add(edit dst:,pos: p,s: b"param.")
+			p=forma_add(edit dst:,pos: p,s: prefix)
+			p=forma_add(edit dst:,pos: p,s: word.tail(5))
+		else:
+			p=forma_add(edit dst:,pos: p,s: word)
+		if p==FORMA_SHORT: return p
+		previous=forma_previous(dst.take(p).tail(begin))
+		start=b
+	let saved=forma_write(edit dst:,pos:,v: p-begin)
+	return p
+
+fn forma_param_join(s: Slice[u8],own,n,joined,m,tag: u32,edit tab: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if m==0: return pos
+	let count=2*n+1
+	let span=3*count
+	if tab.len<span: return FORMA_SHORT
+	for i in 0..<span:
+		tab[i]=0
+	var k: u32=0
+	while k<n:
+		let field=own+4*k
+		let slot=forma_param_insert(s:,edit tab:,base: 0,count:,off: forma_string_pos(data: s,field:),size: forma_string_len(data: s,field:),id: 1)
+		k+=1
+	var p=pos
+	var j: u32=0
+	while j<m:
+		let field=joined+4*j
+		let key=s.tail(forma_string_pos(data: s,field:)).take(forma_string_len(data: s,field:))
+		let slot=forma_bucket(data: s,key:,table: tab,start: 0,count:)
+		if tab[slot+2]==0:
+			p=forma_write(edit dst:,pos: p,v: tag)
+			p=forma_write(edit dst:,pos: p,v: j)
+		j+=1
+	return p
+
+fn forma_param_maps(s: Slice[u8],index: Slice[u32],defs,n,m: u32,edit tab: Slice[u32],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=2*n+1
+	let base=3*count
+	let names=2*m+1
+	let end=base+names*3
+	if tab.len<end: return FORMA_SHORT
+	for i in 0..<end:
+		tab[i]=0
+	var pos: u32=0
+	var j: u32=0
+	while j<n:
+		let q=defs+32*j
+		let owner=s.tail(forma_string_pos(data: s,field: q)).take(forma_string_len(data: s,field: q))
+		let key=s.tail(forma_string_pos(data: s,field: q+4)).take(forma_string_len(data: s,field: q+4))
+		let start=pos
+		pos=forma_add(edit dst: tmp,pos:,s: owner)
+		pos=forma_add(edit dst: tmp,pos:,s: b".")
+		pos=forma_add(edit dst: tmp,pos:,s: key)
+		if pos==FORMA_SHORT: return pos
+		let slot=forma_param_insert(s: tmp,edit tab:,base: 0,count:,off: start,size: pos-start,id: q)
+		tab[slot+2]=q
+		j+=1
+	var k: u32=0
+	while k<m:
+		let q=defs+32*n+24*k
+		let name=s.tail(forma_string_pos(data: s,field: q)).take(forma_string_len(data: s,field: q))
+		let which=forma_param_lookup(s:,tab: index,name:)
+		if which<s.read_u32_le(0):
+			let field=32+20*which
+			let slot=forma_param_insert(s:,edit tab:,base:,count: names,off: forma_string_pos(data: s,field:),size: forma_string_len(data: s,field:),id: k+1)
+		k+=1
+	return end
+
+fn forma_param_emit(s,tmp: Slice[u8], tab: Slice[u32],q,defs,n,m,tag,id: u32,authored: bool,edit dst: Slice[u8], pos: u32) -> u32:
+	let key=s.tail(forma_string_pos(data: s,field: q)).take(forma_string_len(data: s,field: q))
+	let second=s.tail(forma_string_pos(data: s,field: q+4)).take(forma_string_len(data: s,field: q+4))
+	let kind=s.tail(forma_string_pos(data: s,field: q+8)).take(forma_string_len(data: s,field: q+8))
+	let icon=forma_equal(a: kind,b: b"icon")
+	if icon!=(tag==1): return pos
+	let count=2*n+1
+	var row: u32=0
+	var origin: u32=0
+	var scoped=authored
+	var v=q+12
+	if authored:
+		row=q+16
+	else:
+		let slot=forma_bucket(data: s,key:,table: tab,start: 3*count,count: 2*m+1)
+		origin=tab[slot+2]
+		if origin!=0:
+			let edit_row=defs+32*n+24*(origin-1)
+			row=edit_row+8
+			v=edit_row+4
+		else if s.read_u32_le(q+16)!=0:
+			let word=second.tail(forma_param_short(second))
+			let p=forma_bucket(data: tmp,key: word,table: tab,start: 0,count:)
+			if tab[p+2]!=0:
+				scoped=true
+				v=tab[p+2]+12
+	var at=forma_write(edit dst:,pos:,v: tag+2)
+	if row!=0:
+		at=forma_add(edit dst:,pos: at,s: s.tail(row).take(16))
+	else:
+		at=forma_write(edit dst:,pos: at,v: FORMA_PARAM_LINE+id)
+		at=forma_write(edit dst:,pos: at,v: 1)
+		at=forma_write(edit dst:,pos: at,v: FORMA_PARAM_LINE+id)
+		at=forma_write(edit dst:,pos: at,v: 1)
+	at=forma_write(edit dst:,pos: at,v: origin)
+	if authored:
+		at=forma_write(edit dst:,pos: at,v: 7+key.len+second.len)
+		at=forma_add(edit dst:,pos: at,s: b"param.")
+		at=forma_add(edit dst:,pos: at,s: key)
+		at=forma_add(edit dst:,pos: at,s: b".")
+		at=forma_add(edit dst:,pos: at,s: second)
+	else:
+		at=forma_string(edit dst:,pos: at,s: key)
+	if icon: at=forma_write(edit dst:,pos: at,v: 0)
+	else: at=forma_string(edit dst:,pos: at,s: kind)
+	let value=s.tail(forma_string_pos(data: s,field: v)).take(forma_string_len(data: s,field: v))
+	if scoped:
+		var length=key.len
+		if not authored: length=forma_last(s: key,byte: 46)
+		return forma_scoped(value:,prefix: key.take(length),authored:,edit dst:,pos: at)
+	return forma_string(edit dst:,pos: at,s: value)
+
+@export_abi
+pub fn forma_params_laid(authored: bool,s: Slice[u8],index: Slice[u32],edit tab: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let list=s.read_u32_le(0)
+	let joined=32+20*list+4*s.read_u32_le(4)
+	let joined_icons=joined+4*s.read_u32_le(8)
+	let own=joined_icons+4*s.read_u32_le(12)
+	let own_icons=own+4*s.read_u32_le(16)
+	let defs=own_icons+4*s.read_u32_le(20)
+	let n=s.read_u32_le(24)
+	let m=s.read_u32_le(28)
+	var pos: u32=0
+	var tag: u32=0
+	while tag<2:
+		var rows=n
+		if not authored:
+			rows=list
+			if tag==0:
+				pos=forma_param_join(s:,own:,n: s.read_u32_le(16),joined:,m: s.read_u32_le(8),tag:,edit tab:,edit dst:,pos:)
+			else:
+				pos=forma_param_join(s:,own: own_icons,n: s.read_u32_le(20),joined: joined_icons,m: s.read_u32_le(12),tag:,edit tab:,edit dst:,pos:)
+			if pos==FORMA_SHORT: return pos
+			let used=forma_param_maps(s:,index:,defs:,n:,m:,edit tab:,edit tmp:)
+			if used==FORMA_SHORT: return used
+		var i: u32=0
+		while i<rows:
+			var q=32+20*i
+			if authored: q=defs+32*i
+			pos=forma_param_emit(s:,tmp:,tab:,q:,defs:,n:,m:,tag:,id: i,authored:,edit dst:,pos:)
+			if pos==FORMA_SHORT: return pos
+			i+=1
+		tag+=1
+	return pos

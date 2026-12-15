@@ -1,0 +1,90 @@
+fn core_protocol_admission(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d=core_door_new(73)
+	var tickets: Arena[CoreTicket]=arena_new(0)
+	var pool=core_pool_new(3)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	var retired: Arena[u64]=arena_new(0)
+	let first=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_durable(session: 73, op_id: 120), class: CoreCapabilityClass.Subscription)
+	if first.error!=0: return false
+	var pos: u32=0
+	for state in 0..<4:
+		d.writer=(state&1)!=0
+		d.lifecycle=CoreSessionLifecycle.Active
+		if (state&2)!=0: d.lifecycle=CoreSessionLifecycle.Suspended
+		for change in 0..<10:
+			var c=first.cap
+			if change==1: c.session_id=12
+			if change==2: c.ticket_slot=999
+			if change==3: c.ticket_gen=1
+			if change==4: c.owner_kind=CoreOwnerKind.Ui
+			if change==5: c.scope_id=core_scope_ui(0)
+			if change==6: c.scope_id=core_scope_durable(session: 73, op_id: 121)
+			if change==7: c.class=CoreCapabilityClass.Timer
+			if change==8: c.expected_seq=CoreOptionalSequence(present: false, value: 0)
+			if change==9: c.expected_seq=CoreOptionalSequence(present: true, value: 1)
+			for kind in 0..<2:
+				var class=CoreCapabilityClass.Subscription
+				if kind==1: class=CoreCapabilityClass.Resource
+				for i in 0..<3:
+					let reply=CoreCompletion(class:, seq: CoreOptionalSequence(present: i>0, value: as_u64(i/2)))
+					let result=core_door_validate(edit d:, tickets:, cap: c, reply:, admission: true)
+					if result!=as_u32(data[pos]) or d.reads!=as_u64(data[pos+1]): return false
+					if core_door_admission_reads(d:, debug: false)!=0 or core_door_admission_reads(d:, debug: true)!=d.reads: return false
+					pos+=2
+	return pos==data.len
+
+fn core_protocol_traffic(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d=core_door_new(71)
+	var tickets: Arena[CoreTicket]=arena_new(0)
+	var pool=core_pool_new(3)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	var retired: Arena[u64]=arena_new(0)
+	var caps: Arena[CoreCapabilityRecord]=arena_new(0)
+	var held: Arena[CoreHandle]=arena_new(0)
+	if data.len!=512*56: return false
+	for i in 0..<512:
+		let at=i*56
+		let op=data.read_u32_le(at)
+		let key=data.read_u32_le(at+4)
+		let index=data.read_u32_le(at+8)
+		var scope=core_scope_durable(session: 71, op_id: as_u64(key))
+		if key==0 or op==0: scope=core_scope_ui(d.ui)
+		var result: u32=0
+		if op<=2:
+			var class=CoreCapabilityClass.Timer
+			if op==1: class=CoreCapabilityClass.Resource
+			if op==2: class=CoreCapabilityClass.Subscription
+			let issued=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope:, class:)
+			result=issued.error
+			if result==0:
+				let hold=core_door_status(d:, tickets:, pool:, edit cells:, cap: issued.cap)
+				if hold.slot==CORE_NO_SLOT or not caps.push(issued.cap) or not held.push(hold): return false
+		if op==3 and i%7==0:
+			result=core_door_retire(edit d:, edit tickets:, edit pool:, edit cells:, edit retired:, scope:)
+		if op==4:
+			result=core_door_cancel(edit d:, edit tickets:, edit pool:, edit cells:, cap: caps.at(index))
+		if op>4 or (op==3 and i%7!=0):
+			var cap=caps.at(index)
+			if cap.expected_seq.present: cap.expected_seq=CoreOptionalSequence(present: true, value: as_u64(data.read_u32_le(at+12)))
+			var cause: u32=0
+			if op==6: cause=CORE_DIV_BY_ZERO
+			result=core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap:, cause:)
+		if result!=data.read_u32_le(at+16) or d.next!=data.read_u32_le(at+20) or d.free!=data.read_u32_le(at+24): return false
+		if d.timers!=data.read_u32_le(at+28) or d.ui!=as_u64(data.read_u32_le(at+32)): return false
+		let last=caps.at(caps.len-1)
+		if last.ticket_slot!=data.read_u32_le(at+36) or last.ticket_gen!=data.read_u32_le(at+40): return false
+		let c=caps.at(index)
+		var seq: u32=255
+		if core_door_current(d:, tickets:, cap: c):
+			let ticket=tickets.at(c.ticket_slot)
+			seq=254
+			if ticket.cap.expected_seq.present: seq=as_u32(ticket.cap.expected_seq.value)
+		let hold=core_handle_read(pool:, cells:, h: held.at(index))
+		if seq!=data.read_u32_le(at+44) or not hold.present or hold.value!=as_u64(data.read_u32_le(at+48)) or retired.len!=data.read_u32_le(at+52): return false
+	for i in 0..<held.len:
+		let release=core_door_release(edit pool:, edit cells:, status: held.at(i))
+	for slot in 0..<d.next:
+		let close=core_door_close(edit d:, edit tickets:, edit pool:, edit cells:, slot:)
+	return pool.live==0 and d.timers==0

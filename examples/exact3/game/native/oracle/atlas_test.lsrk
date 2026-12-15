@@ -1,0 +1,13 @@
+pub fn test_gn_preview_handle() -> bool:
+	var a: FixedArray[u32, 1]=fixed_new()
+	if gn_preview(w: 0,h: 0,x: 12,y: 16,limit: 2,edit index: a.as_mut_slice())!=1: return false
+	if gn_preview(w: 12,h: 16,x: 12,y: 16,limit: 2,edit index: a.as_mut_slice())!=0: return false
+	if gn_preview(w: 12,h: 16,x: 24,y: 16,limit: 2,edit index: a.as_mut_slice())!=2 or a[0]!=1: return false
+	if gn_preview(w: 24,h: 16,x: 24,y: 17,limit: 2,edit index: a.as_mut_slice())!=3: return false
+	return a[0]==2
+
+pub fn test_gn_hidden_editor() -> bool:
+	if gn_editor_timeout(visible: false,check: false,width: 1,height: 1)!=2: return false
+	if gn_editor_timeout(visible: true,check: true,width: 1,height: 0)!=1: return false
+	if gn_editor_timeout(visible: true,check: false,width: 1,height: 1)!=0: return false
+	return gn_animation(2)==516 and gn_animation(3)==4 and gn_animation(4)==256

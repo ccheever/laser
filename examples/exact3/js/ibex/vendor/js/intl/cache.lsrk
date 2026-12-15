@@ -1,0 +1,324 @@
+// Session words 0..6 hold build count, five lengths and key high-water.
+// Then 320 rows, each with key range, options and fourteen resolved ranges.
+// Ranges borrow the same immutable provider for the session lifetime.
+const INTL_CAP: u32=64
+const INTL_STRIDE: u32=16
+const INTL_WORDS: u32=5128
+
+fn intl_range(src: Slice[u8], index: Slice[u32], hash: u32, locale, attr: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var resolved: FixedArray[u8, 64]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	let status=intl_load(src:, index:, hash:, locale:, attr:, prefix: false, priority: 0, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if status!=0: return 0
+	return meta[0]|(meta[1]<<32)
+
+@export_abi
+pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<INTL_WORDS: return 3
+	let iana=intl_range(src:, index:, hash: 3297959133, locale: b"und", attr: b"")
+	if iana==0 and intl_find(src:, index:, hash: 3297959133)==INTL_NONE: return 4
+	let ids=src.tail(as_u32(iana)).take(as_u32(iana>>32))
+	if ids.len==0 or ids[0]!=8: return 1
+	var c=IntlCursor(at: 1, err: 0)
+	let trie=intl_span(src: ids, edit c:, text: false)
+	let names=intl_span(src: ids, edit c:, text: false)
+	if c.err!=0 or (c.at-names)%8!=0: return 1
+	var marker=IntlCursor(at: intl_find(src:, index:, hash: 3297959133), err: 0)
+	let info=intl_marker(src:, edit c: marker)
+	if (info.flags&1)==0: return 6
+	let casing=intl_range(src:, index:, hash: 4057191413, locale: b"und", attr: b"")
+	if casing==0 and intl_find(src:, index:, hash: 4057191413)==INTL_NONE: return 5
+	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
+	if not intl_case_table(data: src.tail(as_u32(casing)).take(as_u32(casing>>32)), validate: true, edit table:): return 2
+	state[5127]=casing
+	for i in 0..<7:
+		state[i]=0
+	return 0
+
+fn intl_relative_hash(index: u32) -> u32:
+	if index==0: return 2990518220
+	if index==1: return 729202416
+	if index==2: return 933717933
+	if index==3: return 547263114
+	if index==4: return 1535036478
+	if index==5: return 4106664355
+	if index==6: return 37673729
+	if index==7: return 1622875131
+	if index==8: return 1440152390
+	if index==9: return 908450957
+	if index==10: return 2235179659
+	if index==11: return 1990352944
+	if index==12: return 486029630
+	if index==13: return 1935171539
+	if index==14: return 1216137934
+	if index==15: return 775677190
+	if index==16: return 2889165692
+	if index==17: return 748641384
+	if index==18: return 139115481
+	if index==19: return 427122790
+	if index==20: return 1437608464
+	if index==21: return 1469006077
+	if index==22: return 3778159360
+	if index==23: return 3585083035
+	return 0
+
+// The standard currency formatter first loads currency-specific
+// decimal symbols. Only IdentifierNotFound permits ordinary fallback.
+fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return intl_number_data(src:, index:, locale:, nu:, currency: b"", edit plan:)
+
+fn intl_number_data(src: Slice[u8], index: Slice[u32], locale, nu, currency: Slice[u8], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var sym: u64=0
+	var attr: FixedArray[u8, 12]=fixed_new()
+	if currency.len!=0 and intl_find(src:, index:, hash: 2739088650)==INTL_NONE:
+		plan[0]=2739088650
+		return false
+	for i in 0..<2:
+		var size=nu.len
+		if i==1: size=0
+		if currency.len!=0:
+			var w=IntlCursor(at: 0, err: 0)
+			if size>0 and size<=8:
+				let ok=intl_copy(edit dst: attr.as_mut_slice(), edit w:, data: nu)
+				let slash=intl_put(edit dst: attr.as_mut_slice(), edit w:, byte: 47)
+			let copied=intl_copy(edit dst: attr.as_mut_slice(), edit w:, data: currency)
+			sym=intl_range(src:, index:, hash: 2739088650, locale:, attr: attr.as_slice().take(w.at))
+			plan[0]=2739088650
+			if sym!=0: break
+		sym=intl_range(src:, index:, hash: 826492292, locale:, attr: nu.take(size))
+		plan[0]=826492292
+		if sym!=0 or size==0: break
+	if not intl_checked(src:, span: sym, slot: 3): return false
+	let symbols=src.tail(as_u32(sym)).take(as_u32(sym>>32))
+	var c=IntlCursor(at: 0, err: 0)
+	let p=intl_span(src: symbols, edit c:, text: false)
+	if c.err!=0 or c.at-p<6 or symbols.len-c.at<3: return false
+	let begin=p+6+as_u32(symbols[p+5])
+	if begin>c.at: return false
+	var digits: u64=0
+	if nu.len!=0: digits=intl_range(src:, index:, hash: 2571620857, locale:, attr: nu)
+	if digits==0:
+		digits=intl_range(src:, index:, hash: 2571620857, locale: b"und", attr: symbols.tail(begin).take(c.at-begin))
+	plan[0]=2571620857
+	if digits==0: return false
+	let data=src.tail(as_u32(digits)).take(as_u32(digits>>32))
+	c.at=0
+	for j in 0..<10:
+		let first=intl_span(src: data, edit c:, text: true)
+		if c.err!=0 or first>=c.at or as_u32(base_scalar(s: data, at: first)>>32)!=c.at:
+			plan[0]=as_u64(2571620857)
+			return false
+	plan[0]=0
+	plan[3]=sym
+	plan[4]=digits
+	return true
+
+fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], category, opts: u32, edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if category==3:
+		let kind=opts&3
+		let width=opts>>2
+		if kind>2 or width>2: return false
+		var hash: u32=2386016972
+		if kind==1: hash=2297405112
+		if kind==2: hash=3113940182
+		let attr: Slice[u8]=b"WSN"
+		plan[2]=intl_range(src:, index:, hash:, locale:, attr: attr.tail(width).take(1))
+		if plan[2]==0:
+			plan[0]=as_u64(hash)
+			return false
+		// Decode both joiners before publication, even for an empty list.
+		let data=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		var ends: FixedArray[u32, 1]=fixed_new()
+		var dst: FixedArray[u8, 1]=fixed_new()
+		if intl_list(data:, text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:
+			plan[0]=as_u64(hash)
+			return false
+		return true
+	if category==0:
+		var size: u32=0
+		if (opts&15)==2: size=3
+		if not intl_number_data(src:, index:, locale:, nu:, currency: code.take(size), edit plan:): return false
+	if category==2 or category==4 or (category==0 and (opts&12)!=0):
+		var hash: u32=2122857371
+		if category==2 and opts==1: hash=780269635
+		plan[7]=intl_range(src:, index:, hash:, locale:, attr: b"")
+		if plan[7]==0:
+			plan[0]=as_u64(hash)
+			return false
+		// intl_category checks all five rule spans after the first match.
+		let rules=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
+		if intl_category(data: rules, digits: b"0")==6:
+			plan[0]=as_u64(hash)
+			return false
+		if category==2: return opts<=1
+	if category==1: return intl_date_plan(src:, index:, locale:, nu:, opts:, edit plan:)
+	if category==4:
+		if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
+		let hash=intl_relative_hash(opts%24)
+		plan[2]=intl_range(src:, index:, hash:, locale:, attr: b"")
+		plan[0]=as_u64(hash)
+		return opts<48 and intl_checked(src:, span: plan[2], slot: 2)
+	let style=opts&3
+	let notation=(opts>>2)&3
+	if notation>2 or style>2: return false
+	if notation!=0:
+		var hash: u32=3374933822
+		if notation==2 and style!=2: hash=3789940648
+		plan[6]=intl_range(src:, index:, hash:, locale:, attr: nu)
+		if plan[6]==0 and nu.len!=0: plan[6]=intl_range(src:, index:, hash:, locale:, attr: b"")
+		if not intl_checked(src:, span: plan[6], slot: 6):
+			plan[0]=as_u64(hash)
+			return false
+	if style==1:
+		plan[5]=intl_range(src:, index:, hash: 4191043914, locale:, attr: b"")
+		if not intl_checked(src:, span: plan[5], slot: 5):
+			plan[0]=4191043914
+			return false
+	if style==2:
+		let display=(opts>>4)&3
+		if display>2: return false
+		plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: nu)
+		if plan[8]==0 and nu.len!=0:
+			plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: b"")
+		plan[9]=intl_range(src:, index:, hash: 4013492578, locale: b"und", attr: b"")
+		if not intl_checked(src:, span: plan[8], slot: 8):
+			plan[0]=2582761715
+			return false
+		if not intl_checked(src:, span: plan[9], slot: 9):
+			plan[0]=4013492578
+			return false
+		if display==1: plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code)
+		if display!=2 and plan[10]==0:
+			plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code.take(3))
+		if plan[10]!=0 and not intl_checked(src:, span: plan[10], slot: 10):
+			plan[0]=3656025707
+			return false
+	return true
+
+fn intl_hit(state: Slice[u64], keys, key: Slice[u8], category: u32, flags: u64) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(state[category+1])
+	for i in 0..<n:
+		let p=7+(category*INTL_CAP+i)*INTL_STRIDE
+		if state[p+1]!=flags or as_u32(state[p]>>32)!=key.len: continue
+		let at=as_u32(state[p])
+		if base_compare(a: keys.tail(at).take(key.len), b: key)==0: return p
+	return 0
+
+// Move only on eviction. Failed builds and short buffers leave FIFO order,
+// occupancy, keys and the lifetime build count untouched.
+fn intl_publish(edit state: Slice[u64], edit keys: Slice[u8], key: Slice[u8], category: u32, plan: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var n=as_u32(state[category+1])
+	let first=7+category*INTL_CAP*INTL_STRIDE
+	var used=as_u32(state[6])
+	var remove: u32=0
+	if n==INTL_CAP: remove=as_u32(state[first]>>32)
+	if key.len>keys.len-(used-remove) or state[0]==18446744073709551615: return -4
+	if n==INTL_CAP:
+		let dead=as_u32(state[first])
+		let start=dead+remove
+		let end=used
+		for i in start..<end:
+			keys[i-remove]=keys[i]
+		used-=remove
+		let size=(INTL_CAP-1)*INTL_STRIDE
+		for j in 0..<size:
+			state[first+j]=state[first+j+INTL_STRIDE]
+		n-=1
+		for k in 0..<5:
+			var count=as_u32(state[k+1])
+			if k==category: count=n
+			let total=count
+			for j in 0..<total:
+				let at=7+(k*INTL_CAP+j)*INTL_STRIDE
+				if as_u32(state[at])>dead: state[at]=state[at]-as_u64(remove)
+	let row=first+n*INTL_STRIDE
+	for i in 0..<key.len:
+		keys[used+i]=key[i]
+	state[row]=as_u64(used)|(as_u64(key.len)<<32)
+	for j in 1..<16:
+		state[row+j]=plan[j]
+	state[6]=as_u64(used+key.len)
+	state[category+1]=as_u64(n+1)
+	state[0]=state[0]+1
+	return as_i64(row)
+
+// A subdivision is a single Unicode type with an alphabetic or
+// numeric region prefix followed by one to four suffix characters.
+fn intl_subregion(key: Slice[u8], base: u32, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let value=intl_keyword(key:, base:, name:)
+	let part=key.tail(as_u32(value)).take(as_u32(value>>32))
+	if part.len<3 or part.len>7: return 0
+	if base_find(s: part, needle: b"-", start: 0)>=0: return 0
+	if intl_alpha(part[0]) and intl_alpha(part[1]):
+		if part.len>6: return 0
+		return as_u64(intl_upper(part[0]))|(as_u64(intl_upper(part[1]))<<8)
+	if part.len<4: return 0
+	for i in 0..<3:
+		if part[i]<48 or part[i]>57: return 0
+	return intl_part(src: part, at: 0, n: 3)
+
+@export_abi
+pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<INTL_WORDS or category>4: return -4
+	if tag.len>scratch.len: return -4
+	let limits=intl_locale(tag:, all_unicode: category==1, edit key: scratch)
+	if limits==0: return -2
+	let base=as_u32(limits)
+	let n=as_u32(limits>>32)
+	let key=scratch.take(n)
+	let attr=intl_keyword(key:, base:, name: b"nu")
+	let numbers=key.tail(as_u32(attr)).take(as_u32(attr>>32))
+	var flags=as_u64(options)
+	var symbol: FixedArray[u8, 4]=fixed_new()
+	if category==0 and (options&3)==2:
+		if code.len!=3: return -5
+		for i in 0..<3:
+			if not intl_alpha(code[i]): return -5
+			let b=intl_upper(code[i])
+			symbol[i]=b
+			flags=flags|(as_u64(b)<<(i*8+32))
+		symbol[3]=110
+	var plan: FixedArray[u64, 16]=fixed_new()
+	plan[1]=flags
+	var locale: FixedArray[u8, 64]=fixed_new()
+	var data_tag=intl_tag(key.take(base))
+	if category==1 and data_tag.region==0:
+		data_tag.region=intl_subregion(key:, base:, name: b"sd")
+	let size=intl_render_tag(tag: data_tag, edit dst: locale.as_mut_slice())
+	if category==1:
+		let hour=intl_keyword(key:, base:, name: b"hc")
+		let cycle=key.tail(as_u32(hour)).take(as_u32(hour>>32))
+		if cycle.len==3:
+			if cycle.eq_at(0,b"h11"):
+				plan[5]=11
+				flags=flags|(as_u64(1)<<56)
+				plan[1]=flags
+			if cycle.eq_at(0,b"h12"): plan[5]=12
+			if cycle.eq_at(0,b"h23"): plan[5]=23
+		let cal=intl_keyword(key:, base:, name: b"ca")
+		// Region overrides affect region-priority data only.
+		let region=intl_subregion(key:, base:, name: b"rg")
+		if region!=0: data_tag.region=region
+		var preference: FixedArray[u8, 64]=fixed_new()
+		let length=intl_render_tag(tag: data_tag, edit dst: preference.as_mut_slice())
+		let id=intl_calendar_id(src:, index:, locale: preference.as_slice().take(length), calendar: key.tail(as_u32(cal)).take(as_u32(cal>>32)))
+		flags=flags|(as_u64(id)<<40)
+		plan[1]=flags
+	let hit=intl_hit(state:, keys:, key:, category:, flags:)
+	if hit!=0: return as_i64(hit)
+	if not intl_build(src:, index:, locale: locale.as_slice().take(size), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()):
+		if plan[0]!=0:
+			let id=as_u32(plan[0])
+			if intl_find(src:, index:, hash: id)==INTL_NONE: return -8589934592-as_i64(id)
+			return -4294967296-as_i64(id)
+		return -3
+	return intl_publish(edit state:, edit keys:, key:, category:, plan: plan.as_slice())

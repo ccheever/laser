@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/inline.rs,1204,src,complete,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Paragraph collection and poll state, item and style choices, float replay, provisional cache and two intrinsic passes are K decisions. Typed engines and tree data cross as loans."
+layout/block/src/lookahead.rs,176,src,complete,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"K controls scan suspension, wrapper traversal, generation-aware consumption and the next-only and boxless rules."
+layout/block/src/place_seed.rs,258,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,Debug-only Rust test module. Both seeded scan and reread work laws run against the linked K scheduler.
+layout/block/tests/block_and_ifc.rs,1356,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Inline and block-only paths, refusal, cancellation and accepted scene checks passed on the combined adapter."
+layout/block/tests/inline_edits.rs,309,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,Generated edits and bidi piece splits replayed and compared in the integrated suite.
+layout/block/tests/inline_repairs.rs,207,test,replayed,3,inline/lookahead.lsrk inline/paragraph.lsrk inline/pass.lsrk inline/wire.lsrk,"Float and calc cases exercise K collection, line work and sizing including the separate metric replay."

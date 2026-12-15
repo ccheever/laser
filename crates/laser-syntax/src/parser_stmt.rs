@@ -261,6 +261,7 @@ impl<'a> Parser<'a> {
         let mut end = scrutinee.span();
         if self.expect(TokenKind::LBrace, "expected `{` for match arms").is_some() {
             while !matches!(self.peek(), TokenKind::RBrace | TokenKind::Eof) {
+                let before = self.pos;
                 let pat = self.parse_pattern();
                 let pstart = pattern_span(&pat);
                 self.expect(TokenKind::FatArrow, "expected `=>` in match arm");
@@ -271,6 +272,9 @@ impl<'a> Parser<'a> {
                     body,
                     span: aspan,
                 });
+                if self.pos == before {
+                    self.bump();
+                }
             }
             if let Some(rb) = self.expect(TokenKind::RBrace, "expected `}` after match arms") {
                 end = rb.span;
@@ -655,11 +659,28 @@ impl<'a> Parser<'a> {
                 });
                 Expr::Int(v, t.span)
             }
+            TokenKind::InvalidNumber => {
+                let t = self.bump();
+                self.error("LSR0011", t.span, crate::lexer::NUMBER_SUFFIX.into(), None);
+                Expr::Hole(t.span)
+            }
             TokenKind::FloatLit => {
                 let t = self.bump();
-                let clean: String = t.text(self.src).chars().filter(|&c| c != '_').collect();
-                let v = clean.parse::<f64>().unwrap_or(0.0);
-                Expr::Float(v, t.span)
+                let raw = t.text(self.src);
+                let normalized;
+                let text = if raw.contains('_') {
+                    normalized = raw.replace('_', "");
+                    &normalized
+                } else {
+                    raw
+                };
+                match text.parse::<f64>() {
+                    Ok(v) => Expr::Float(v, t.span),
+                    Err(_) => {
+                        self.error("LSR0011", t.span, "invalid floating literal".into(), None);
+                        Expr::Hole(t.span)
+                    }
+                }
             }
             TokenKind::KwTrue => Expr::Bool(true, self.bump().span),
             TokenKind::KwFalse => Expr::Bool(false, self.bump().span),

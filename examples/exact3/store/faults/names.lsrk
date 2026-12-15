@@ -1,0 +1,171 @@
+fn sf_names(b: Arena[u8], e: sfEntry, p,n: u32) -> bool:
+	facets no_gc, fuel
+	return sf_order(b: b, p: e.p, n: e.n, q: p, m: n, paths: true)==1 or (e.kind==2 and sf_order(b: b, p: e.old, n: e.m, q: p, m: n, paths: true)==1)
+
+fn sf_change(b: Arena[u8], edit pending: Arena[sfEntry], edit stuck: Arena[sfEntry], e: sfEntry) -> bool:
+	facets no_gc, fuel
+	var left: u32=0
+	let total=stuck.len
+	let parent=sf_parent(b: b, p: e.p, n: e.n)
+	for i in 0..<total:
+		let s=stuck.at(i)
+		let shares=sf_names(b: b, e: s, p: e.p, n: e.n) or (e.kind==2 and sf_names(b: b, e: s, p: e.old, n: e.m))
+		if shares and sf_order(b: b, p: s.p, n: sf_parent(b: b, p: s.p, n: s.n), q: e.p, m: parent, paths: true)==1:
+			if not pending.push(s): return false
+		else:
+			stuck[left]=s
+			left+=1
+	while stuck.len>left:
+		stuck.pop()
+	return pending.push(e)
+
+fn sf_recent(b: Arena[u8], entries: Arena[sfEntry], p,n: u32) -> u32:
+	facets no_gc, fuel
+	var i=entries.len
+	while i!=0:
+		i-=1
+		let e=entries.at(i)
+		if sf_names(b: b, e: e, p: p, n: n):
+			if e.kind==0 and e.id==SF_NONE: return 2
+			if e.kind==2 and sf_order(b: b, p: e.p, n: e.n, q: p, m: n, paths: true)==1: return 2
+			return 1
+	return 0
+
+fn sf_folder(b: Arena[u8], names: Arena[sfName], p,n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<names.len:
+		let a=names.at(i)
+		if a.id==SF_NONE and sf_order(b: b, p: p, n: n, q: a.p, m: a.n, paths: true)==1: return true
+	return false
+
+fn sf_set(b: Arena[u8], edit names: Arena[sfName], v: sfName, remove,paths: bool) -> bool:
+	facets no_gc, fuel
+	var at=names.len
+	let total=names.len
+	for i in 0..<total:
+		let a=names.at(i)
+		let order=sf_order(b: b, p: v.p, n: v.n, q: a.p, m: a.n, paths: paths)
+		if order==1:
+			if remove:
+				for j in i+1..<total:
+					let item=names.at(j)
+					names[j-1]=item
+				names.pop()
+			else:
+				names[i]=sfName(p: a.p,n: a.n,id: v.id)
+			return true
+		if order==0:
+			at=i
+			break
+	if remove: return true
+	if not names.push(v): return false
+	var j=total
+	while j>at:
+		let old=names.at(j-1)
+		names[j]=old
+		j-=1
+	names[at]=v
+	return true
+
+fn sf_entry(edit b: Arena[u8], edit names: Arena[sfName], e: sfEntry) -> bool:
+	facets no_gc, fuel
+	if e.kind!=2: return sf_set(b: b, edit names: names, v: sfName(p: e.p,n: e.n,id: e.id), remove: e.kind==1, paths: true)
+	var moved: Arena[sfName]=arena_new(0)
+	for i in 0..<names.len:
+		let a=names.at(i)
+		let tail=sf_strip(b: b,p: a.p,n: a.n,q: e.old,m: e.m)
+		if tail.n!=SF_NONE and not moved.push(a): return false
+	for i in 0..<moved.len:
+		let a=moved.at(i)
+		if not sf_set(b: b, edit names: names, v: a, remove: true, paths: true): return false
+		let p=b.len
+		let tail=sf_strip(b: b,p: a.p,n: a.n,q: e.old,m: e.m)
+		if tail.n==0 or b.at(tail.p)!=47:
+			if not sf_copy(edit b: b, p: e.p, n: e.n): return false
+			if e.n>0 and b.at(e.p+e.n-1)!=47 and not b.push(47): return false
+		if not sf_copy(edit b: b, p: tail.p, n: tail.n): return false
+		if not sf_set(b: b, edit names: names, v: sfName(p: p,n: b.len-p,id: a.id), remove: false, paths: true): return false
+	return true
+
+fn sf_copy(edit b: Arena[u8], p,n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		let value=b.at(p+i)
+		if not b.push(value): return false
+	return true
+
+fn sf_directory(edit b: Arena[u8], edit names: Arena[sfName], edit pending: Arena[sfEntry], edit stuck: Arena[sfEntry], p,n: u32, lose: bool) -> bool:
+	facets no_gc, fuel
+	var left: u32=0
+	let total=pending.len
+	for i in 0..<total:
+		let e=pending.at(i)
+		if sf_order(b: b, p: e.p, n: sf_parent(b: b, p: e.p, n: e.n), q: p, m: n, paths: true)!=1:
+			pending[left]=e
+			left+=1
+		else:
+			if lose:
+				if not stuck.push(e): return false
+			else:
+				if not sf_entry(edit b: b, edit names: names, e: e): return false
+	while pending.len>left:
+		pending.pop()
+	return true
+
+fn sf_name_cmp(b: Arena[u8], saved: Arena[sfName], x,y: sfImage) -> u32:
+	facets no_gc, fuel
+	let n=x.count
+	for i in 0..<n:
+		if i==y.count: return 2
+		let a=saved.at(x.first+i)
+		let d=saved.at(y.first+i)
+		let v=sf_order(b: b, p: a.p, n: a.n, q: d.p, m: d.n, paths: true)
+		if v!=1: return v
+		if a.id<d.id: return 0
+		if a.id>d.id: return 2
+	if n<y.count: return 0
+	return 1
+
+fn sf_unique(b: Arena[u8], edit saved: Arena[sfName], edit maps: Arena[sfImage], names: Arena[sfName]) -> bool:
+	facets no_gc, fuel
+	let item=sfImage(first: saved.len,count: names.len,path: 0,n: 0)
+	for i in 0..<names.len:
+		if not saved.push(names.at(i)): return false
+	var j=maps.len
+	for i in 0..<maps.len:
+		let order=sf_name_cmp(b: b, saved: saved, x: item, y: maps.at(i))
+		if order==1: return true
+		if order==0:
+			j=i
+			break
+	var at=maps.len
+	if not maps.push(item): return false
+	while at>j:
+		let prev=maps.at(at-1)
+		maps[at]=prev
+		at-=1
+	maps[j]=item
+	return true
+
+fn sf_subsets(edit b: Arena[u8], names: Arena[sfName], pending: Arena[sfEntry], edit saved: Arena[sfName], edit maps: Arena[sfImage], edit every: Arena[sfName]) -> bool:
+	facets no_gc, fuel
+	if not sf_unique(b: b, edit saved: saved, edit maps: maps, names: names): return false
+	for i in 0..<names.len:
+		if not every.push(names.at(i)): return false
+	var tmp: Arena[sfName]=arena_new(0)
+	var old: Arena[sfImage]=arena_new(0)
+	for i in 0..<pending.len:
+		let e=pending.at(i)
+		if not sf_entry(edit b: b, edit names: every, e: e): return false
+		old.clear()
+		let total=maps.len
+		for j in 0..<total:
+			if not old.push(maps.at(j)): return false
+		for j in 0..<total:
+			tmp.clear()
+			let image=old.at(j)
+			let count=image.count
+			for k in 0..<count:
+				if not tmp.push(saved.at(image.first+k)): return false
+			if not sf_entry(edit b: b, edit names: tmp, e: e) or not sf_unique(b: b, edit saved: saved, edit maps: maps, names: tmp): return false
+	return true

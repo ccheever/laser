@@ -86,6 +86,32 @@ pub fn compile_c_to_wasm32(
     )
 }
 
+// @ref LLP 0041#exact3-correctness-reports — check the optimized frame
+// against the same byte count as the linker. This is a per-frame check,
+// not a proof of the maximum simultaneous depth of the call chain.
+fn stack_bytes(args: &[String]) -> Result<u32, String> {
+    let mut size = None;
+    let mut after_z = false;
+    for arg in args.iter().flat_map(|arg| arg.split(',')) {
+        if matches!(arg, "--no-stack-first" | "-no-stack-first") {
+            return Err("wasm32 requires --stack-first to protect static data".into());
+        }
+        let option = if after_z { Some(arg) } else { arg.strip_prefix("-z") };
+        if let Some(raw) = option.and_then(|opt| opt.strip_prefix("stack-size=")) {
+            let n = if let Some(hex) = raw.strip_prefix("0x") {
+                u32::from_str_radix(hex, 16)
+            } else {
+                raw.parse::<u32>()
+            }.map_err(|_| format!("invalid wasm32 stack size `{raw}`"))?;
+            if n == 0 || n % 16 != 0 || size.replace(n).is_some() {
+                return Err("specify one positive wasm32 stack size aligned to 16 bytes".into());
+            }
+        }
+        after_z = arg == "-z";
+    }
+    Ok(size.unwrap_or(65536))
+}
+
 /// Compile freestanding ISO C11 source (optionally concatenated with a consumer C ABI shim)
 /// into a standalone zero-import `.wasm` module (`LLP 0020.000 §1.5`).
 ///
@@ -100,6 +126,57 @@ pub fn compile_c_to_wasm32_with_opts(
     opt_flag: &str,
     opts: &WasmBuildOptions,
 ) -> Result<usize, String> {
+    compile_graph_to_wasm32(c_source, &[], out_wasm, opt_flag, opts)
+}
+
+// @ref LLP 0041#module-graph-targets — one translation unit per sibling
+// keeps private C identifiers local. The entry alone receives the shim.
+pub fn compile_graph_to_wasm32(
+    c_source: &str,
+    dependencies: &[String],
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+) -> Result<usize, String> {
+    compile_graph(c_source, dependencies, out_wasm, opt_flag, opts, false)
+}
+
+// @ref LLP 0041.006#rules-for-the-storage-trial — the caller has
+// checked the public ABI and kept internal owner helpers private.
+pub fn compile_storage_graph_to_wasm32(
+    c_source: &str,
+    dependencies: &[String],
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+) -> Result<usize, String> {
+    if opts.ld_args.iter().flat_map(|s| s.split(',')).any(|s| {
+        matches!(
+            s.split('=').next().unwrap_or(""),
+            "--shared-memory"
+                | "--import-memory"
+                | "--export-all"
+                | "--export"
+                | "--export-if-defined"
+        )
+    }) || opts
+        .exports
+        .iter()
+        .any(|sym| sym.starts_with("laserrt_") || sym.contains(','))
+    {
+        return Err("Wasm container storage requires unshared module memory and public function exports. Use --wasm-export for individual functions.".into());
+    }
+    compile_graph(c_source, dependencies, out_wasm, opt_flag, opts, true)
+}
+
+fn compile_graph(
+    c_source: &str,
+    dependencies: &[String],
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+    storage: bool,
+) -> Result<usize, String> {
     for (name, _) in &opts.custom_sections {
         if name.is_empty() {
             return Err("wasm custom section name must be non-empty".into());
@@ -110,6 +187,7 @@ pub fn compile_c_to_wasm32_with_opts(
             let _ = std::fs::create_dir_all(parent);
         }
     }
+    let stack = stack_bytes(&opts.ld_args)?;
     let cc = find_wasm_clang();
     let mut cmd = Command::new(&cc);
     cmd.args([
@@ -130,8 +208,19 @@ pub fn compile_c_to_wasm32_with_opts(
         "-Wno-unused-parameter",
         "-Wl,--no-entry",
     ]);
+    if storage {
+        cmd.arg("-DLASER_WASM_STORAGE");
+    }
     if opts.exports.is_empty() {
-        cmd.arg("-Wl,--export-all");
+        if storage {
+            // --export-all publishes even hidden data symbol addresses.
+            cmd.args([
+                "-fvisibility=default",
+                "-Wl,--export-dynamic,--export-memory,--export=__heap_base",
+            ]);
+        } else {
+            cmd.arg("-Wl,--export-all");
+        }
     } else {
         cmd.args([
             "-fvisibility=hidden",
@@ -149,10 +238,31 @@ pub fn compile_c_to_wasm32_with_opts(
     for arg in &opts.ld_args {
         cmd.arg(format!("-Wl,{arg}"));
     }
+    cmd.arg("-Werror=frame-larger-than")
+        .arg(format!("-Wframe-larger-than={stack}"))
+        .arg("-Wl,--stack-first")
+        .arg(format!("-Wl,-z,stack-size={stack}"));
     if opts.strip {
         cmd.arg("-Wl,--strip-all");
     }
-    cmd.args(["-", "-o"]).arg(out_wasm);
+    let dir = Units::new()?;
+    cmd.arg("-");
+    for (i, text) in dependencies.iter().enumerate() {
+        let path = dir.0.join(format!("unit{i}.c"));
+        std::fs::write(&path, text).map_err(|e| format!("write {}: {e}", path.display()))?;
+        cmd.arg(path);
+    }
+    // @ref LLP 0043.015.000#link-one-definition — even an optimized
+    // sibling may need the wide product. Offer one lazy object after
+    // all regular definitions, including any caller-supplied shim.
+    let helper = dir.0.join("wide.c");
+    std::fs::write(&helper, include_str!("wasm_mul.c.in"))
+        .map_err(|e| format!("write {}: {e}", helper.display()))?;
+    cmd.arg("-Wl,--fatal-warnings,--start-lib")
+        .arg(helper)
+        .arg("-Wl,--end-lib")
+        .arg("-o")
+        .arg(out_wasm);
     let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -167,12 +277,15 @@ pub fn compile_c_to_wasm32_with_opts(
     let output = child
         .wait_with_output()
         .map_err(|e| format!("failed waiting for `{cc}`: {e}"))?;
+    drop(dir);
     if !output.status.success() {
-        return Err(format!(
-            "wasm32 clang failed ({}):\n{}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
-        ));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let hint = if stderr.contains("frame-larger-than") {
+            "\nReduce local storage or increase the stack with --wasm-ld-arg=-zstack-size=131072 (bytes, 16-byte aligned)."
+        } else {
+            ""
+        };
+        return Err(format!("wasm32 clang failed ({}):\n{stderr}{hint}", output.status));
     }
     if !opts.custom_sections.is_empty() {
         let mut wasm_bytes = std::fs::read(out_wasm)
@@ -188,4 +301,28 @@ pub fn compile_c_to_wasm32_with_opts(
         .map_err(|e| format!("stat {}: {e}", out_wasm.display()))?
         .len() as usize;
     Ok(bytes)
+}
+
+struct Units(std::path::PathBuf);
+
+impl Units {
+    fn new() -> Result<Self, String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let n = NEXT.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!("laser-wasm-{}-{n}", std::process::id()));
+            match std::fs::create_dir(&dir) {
+                Ok(()) => return Ok(Self(dir)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("create {}: {e}", dir.display())),
+            }
+        }
+    }
+}
+
+impl Drop for Units {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }

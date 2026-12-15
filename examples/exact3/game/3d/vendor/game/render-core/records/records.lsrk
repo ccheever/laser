@@ -1,0 +1,43 @@
+@export_abi
+pub fn rc_record_encode(pose: u32, present: bool, payload,a,b,clip: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<20: return false
+	var words: FixedArray[u32,5]=fixed_new()
+	words[0]=pose
+	if present: words[1]=payload
+	words[2]=a
+	words[3]=b
+	words[4]=clip
+	for i in 0..<5:
+		let v=words[i]
+		dst[i*4]=as_u8(v&255)
+		dst[i*4+1]=as_u8((v>>8)&255)
+		dst[i*4+2]=as_u8((v>>16)&255)
+		dst[i*4+3]=as_u8(v>>24)
+	return true
+
+@export_abi
+pub fn rc_payload_named(generation,n,held,len: u32) -> bool:
+	return generation==held and n==len and len!=0
+
+@export_abi
+pub fn rc_next_generation(generation: u32) -> u64:
+	return as_u64(generation)+1
+
+// The host resolves the identity of the borrowed pose and payload handles.
+// Bits report name delta, same placement and a new pose subscription.
+@export_abi
+pub fn rc_record_set(exists,same,force,tracked: bool, old,sort: u64) -> u32:
+	var flags: u32=0
+	if not exists or not same or force: flags=1
+	if exists and old==sort: flags=flags|2
+	if not exists and tracked: flags=flags|4
+	return flags
+
+@export_abi
+pub fn rc_record_order(requested,enabled,was: bool) -> u32:
+	let ordered=requested and enabled
+	var flags: u32=0
+	if ordered: flags=1
+	if ordered!=was: flags=flags|2
+	return flags

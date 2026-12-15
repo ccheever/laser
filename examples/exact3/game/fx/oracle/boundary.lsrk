@@ -1,0 +1,76 @@
+fn fx_equivalent(v: Slice[u8], pos: u32, w: Slice[u32]) -> bool:
+	for i in 0..<w.len:
+		if w[i]!=v.read_u32_le(pos+i*4): return false
+	return true
+
+pub fn test_fx_builders() -> bool:
+	let v=FX_BOUNDARY
+	var e: FixedArray[u32, 32]=fixed_new()
+	var g: FixedArray[u32, 19]=fixed_new()
+	var prior: FixedArray[u32, 19]=fixed_new()
+	let _=fx_effect(count: 7, rate: 0, edit dst: e.as_mut_slice())
+	let _=fx_shape(edit e: e.as_mut_slice(), kind: 1, x: 0x40000000, y: 0, z: 0)
+	let _=fx_picture(edit e: e.as_mut_slice(), first: 3, count: 8)
+	if not fx_equivalent(v:, pos: 0, w: e.as_slice()): return false
+	if fx_install(e: e.as_slice(), declared: 60, hz: 30, cells: 11, valid: true)!=14: return false
+	if fx_install(e: e.as_slice(), declared: 60, hz: 60, cells: 11, valid: true)!=0: return false
+	let _=fx_effect(count: 0, rate: 0x3f800000, edit dst: e.as_mut_slice())
+	let _=fx_shape(edit e: e.as_mut_slice(), kind: 2, x: 0x40000000, y: 0x40400000, z: 0)
+	if not fx_equivalent(v:, pos: 128, w: e.as_slice()): return false
+	let _=fx_trail_effect(points: 8, edit dst: e.as_mut_slice())
+	if not fx_equivalent(v:, pos: 256, w: e.as_slice()): return false
+	let _=fx_emit(id: 2, burst: false, edit g: g.as_mut_slice())
+	if not fx_equivalent(v:, pos: 384, w: g.as_slice()): return false
+	let _=fx_emit(id: 8, burst: true, edit g: g.as_mut_slice())
+	let _=fx_earlier(previous: g.as_slice(), edit dst: prior.as_mut_slice())
+	return fx_equivalent(v:, pos: 460, w: prior.as_slice())
+
+pub fn test_fx_records() -> bool:
+	let v=FX_BOUNDARY
+	var buf: FixedArray[u8, 48]=fixed_new()
+	var record: FixedArray[u8, 64]=fixed_new()
+	var pose: FixedArray[u32, 10]=fixed_new()
+	let _=fx_identity(edit pose: pose.as_mut_slice(), x: 0)
+	if not fx_trail(effect: 5, layer: 0xffffffff, key: 7, edit dst: buf.as_mut_slice()): return false
+	if not fx_entry_payload(tick: 0xffffffffffffffff, source: 0xffffffffffffffff, pose: pose.as_slice(), density: 123, sample: true, broke: true, edit dst: record.as_mut_slice()): return false
+	for i in 0..<48:
+		if buf[i]!=v[536+i]: return false
+		buf[i]=0
+	for i in 0..<64:
+		if record[i]!=v[584+i]: return false
+	if fx_region(row: 1, records: 16, frames: 8, base: 0, edit payload: buf.as_mut_slice())!=v.read_u32_le(696): return false
+	for i in 0..<48:
+		if buf[i]!=v[648+i]: return false
+	return fx_depth()==v.read_u32_le(700)
+
+pub fn test_fx_admission() -> bool:
+	let v=FX_ADMISSION
+	var rows: FixedArray[u32, 48]=fixed_new()
+	for i in 0..<48:
+		rows[i]=v.read_u32_le(i*4)
+	let keys=v.tail(192)
+	var order: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<4:
+		let r=keys.tail(4+i*60)
+		let n=fx_admission(rows: rows.as_slice(), keys:, slots: r.read_u32_le(0), rings: r.read_u32_le(4), edit order: order.as_mut_slice())
+		if n!=r.read_u32_le(8): return false
+		for j in 0..<6:
+			if order[j]!=r.read_u32_le(12+j*8): return false
+			if (j<n)!=(r.read_u32_le(16+j*8)!=0): return false
+	return true
+
+pub fn test_fx_limits() -> bool:
+	if fx_words(life: 3601, depth: 0, points: 0, spacing: 0.0)!=0: return false
+	if fx_words(life: 3600, depth: 65535, points: 0, spacing: 0.0)!=2490416: return false
+	if fx_words(life: 1, depth: 0, points: 1, spacing: 1.0)!=0: return false
+	if fx_words(life: 1, depth: 0, points: 2, spacing: 0.0)!=0: return false
+	if fx_words(life: 1, depth: 0, points: 256, spacing: 1.0)!=4144: return false
+	if fx_words(life: 1, depth: 0, points: 257, spacing: 1.0)!=0: return false
+	if fx_lookup(id: 1, count: 1, kind: 1, trail: true): return false
+	if fx_lookup(id: 0, count: 1, kind: 0, trail: true): return false
+	if not fx_lookup(id: 0, count: 1, kind: 2, trail: false): return false
+	var tags: FixedArray[u32, 3]=fixed_new()
+	tags[0]=1
+	if fx_regions(tags.as_slice()): return false
+	tags[2]=2
+	return fx_regions(tags.as_slice())

@@ -120,7 +120,7 @@ fn gr_namespace_refusal(s: Slice[u8],read: bool) -> u32:
 	if not read and gr_starts(s:,p: b"bundle:/"): return 2
 	return 0
 
-fn gr_covers(a,b: Slice[u8]) -> bool:
+pub fn gr_covers(a,b: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a.len==0 or not gr_starts(s: b,p: a): return false
 	return a.len==b.len or a[a.len-1]==47 or b[a.len]==47
@@ -163,3 +163,27 @@ pub fn gr_display(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 				dst[p]=c
 				p+=1
 	return gr_put(edit dst:,p:,s: b"\x22")
+
+// Public WindowsPath fields can contain any drive byte and arbitrary
+// strings, including slash and empty parts. FF terminates each UTF-8 part.
+// The count stays wide until K checks both representability and bounds.
+pub fn gr_public_prefix(drive: u8,parts: Slice[u8],count: u64,component: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if count>4294967295: return gr_NONE
+	var n: u32=0
+	if component: n=gr_put(edit dst:,p: n,s: b"win:")
+	n=gr_utf8_put(edit dst:,p: n,cp: as_u32(drive))
+	if component: return n
+	n=gr_put(edit dst:,p: n,s: b":/")
+	var p: u32=0
+	let limit=as_u32(count)
+	for i in 0..<limit:
+		if p>=parts.len: return gr_NONE
+		let len=gr_find(s: parts.tail(p),c: 255)
+		if len==parts.len-p: return gr_NONE
+		let word=parts.tail(p).take(len)
+		if not gr_utf8(word): return gr_NONE
+		if i>0: n=gr_put(edit dst:,p: n,s: b"/")
+		n=gr_put(edit dst:,p: n,s: word)
+		p+=len+1
+	return n

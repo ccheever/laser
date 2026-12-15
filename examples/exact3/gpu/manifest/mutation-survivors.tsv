@@ -1,0 +1,157 @@
+file	line	was	became	resolution
+vendor/base/001/text.lsrk	20	true	false	Equivalent here. The manifest never calls base_find.
+vendor/base/001/text.lsrk	22	s[i+j]!=needle[j]	true	Equivalent here. The manifest never calls base_find.
+vendor/base/001/text.lsrk	46	upper and x>=97 and x<=122	false	Equivalent here. The manifest never calls base_ascii.
+vendor/base/001/text.lsrk	47	not upper and x>=65 and x<=90	false	Equivalent here. The manifest never calls base_ascii.
+vendor/base/001/text.lsrk	56	<	<=	Test. gm_test_readers U+0800 and invalid continuation.
+vendor/base/001/text.lsrk	59	>=	>	Test. gm_test_readers U+0800 and invalid continuation.
+vendor/base/001/text.lsrk	76	<	<=	Equivalent. At EOF base_scalar returns an invalid scalar, so base_validate returns the same end offset.
+vendor/base/001/text.lsrk	99	==	!=	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	110	at<s.len	false	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	113	!=	==	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	113	k!=2	false	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	113	k!=2	true	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	123	x>=2048	true	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	123	x>=2048	false	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	126	x>=65536	true	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	129	n>dst.len-at	true	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	140	!=	==	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	155	j>0 and (not mapped or x==0)	false	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	155	j>0 and (not mapped or x==0)	true	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	156	and	or	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	156	==	!=	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	158	end==n	false	Equivalent here. Only the unused base_case path can reach this mapping code.
+vendor/base/001/text.lsrk	161	k!=2	false	Equivalent here. Only the unused base_case path can reach this mapping code.
+bytes.lsrk	9	>	>=	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	9	or	and	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	9	>	>=	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	9	at>dst.len or n>dst.len-at	false	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	20	or	and	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	20	at>dst.len or n>dst.len-at	false	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	20	>	>=	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	30	>=	>	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	31	pos>=dst.len	false	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	31	>=	>	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	39	end==GM_NONE	false	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	48	false	true	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	48	p>s.len or text.len>s.len-p	false	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	48	>	>=	Test. gm_test_bytes and compare.rs short loans.
+bytes.lsrk	48	or	and	Test. gm_test_bytes and compare.rs short loans.
+reader.lsrk	39	false	true	Test. gm_test_readers.
+reader.lsrk	39	r.err!=0	false	Test. gm_test_readers.
+reader.lsrk	42	false	true	Test. gm_test_readers.
+device.lsrk	5	<	<=	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+device.lsrk	9	true	false	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+device.lsrk	18	r.err!=0	false	Equivalent result. After a tag failure gm_take never advances or clears the error. Only redundant iterations remain.
+device.lsrk	28	not gm_room(s:, edit r:, left: n-i, min: 25)	false	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+device.lsrk	44	r.err!=0	true	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+device.lsrk	44	r.err!=0	false	Equivalent result. After a tag failure gm_take never advances or clears the error. Only redundant iterations remain.
+device.lsrk	49	e.stage!=0	false	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+device.lsrk	69	true	false	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+device.lsrk	71	and	or	Test. gm_test_readers, field-utf8, nonvertex, room-after-variable-element and multiple-attributes.
+records.lsrk	22	true	false	Test. field-utf8 and room-after-variable-element.
+records.lsrk	23	true	false	Test. field-utf8 and room-after-variable-element.
+records.lsrk	28	not gm_room(s:, edit r:, left: n-i, min: 13)	false	Test. field-utf8 and room-after-variable-element.
+records.lsrk	52	r.err!=0	false	Equivalent result. After a tag failure gm_take never advances or clears the error. Only redundant iterations remain.
+records.lsrk	63	true	false	Test. field-utf8 and room-after-variable-element.
+records.lsrk	64	true	false	Test. field-utf8 and room-after-variable-element.
+records.lsrk	65	true	false	Test. field-utf8 and room-after-variable-element.
+records.lsrk	86	not gm_room(s:, edit r:, left: count-i, min:)	false	Test. field-utf8 and room-after-variable-element.
+hash.lsrk	109	dst.len<32	false	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	109	<	<=	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	118	state.len<104	false	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	118	<	<=	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	118	state.len<104	true	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	121	first	true	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	121	first	false	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	123	mode==5	true	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	123	mode==5	false	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	123	==	!=	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	127	mode==4	false	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	127	mode==4	true	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	127	==	!=	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	132	at>0xffffffffffffffff-as_u64(s.len)-72	false	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	132	at>0xffffffffffffffff-as_u64(s.len)-72	true	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	132	>	>=	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	134	last	true	Test. gm_test_streams and test_gm_short_retry.
+hash.lsrk	134	last	false	Test. gm_test_streams and test_gm_short_retry.
+checksum.lsrk	50	prior!=0	false	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	99	<	<=	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	99	state.len<16	false	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	100	prior>0xffffffffffffffff-as_u64(s.len)	true	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	100	>	>=	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	102	prior==0	false	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	102	==	!=	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	not	(removed)	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	not last and (s.len<=skip or (s.len-skip)%64!=0)	false	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	and	or	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	!=	==	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	or	and	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	not last and (s.len<=skip or (s.len-skip)%64!=0)	true	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	103	<=	<	Test. gm_test_streams and chunks.rs checksum.
+checksum.lsrk	104	true	false	Test. gm_test_streams and chunks.rs checksum.
+dxil.lsrk	12	or	and	Test. all-stages, container-magic and container-short-program.
+dxil.lsrk	23	gm_eq(s:, p: q, text: b"DXIL")	true	Test. all-stages, container-magic and container-short-program.
+dxil.lsrk	25	offset<=n-12	true	Test. all-stages, container-magic and container-short-program.
+dxil.lsrk	26	>=	>	Test. all-stages, container-magic and container-short-program.
+vulkan.lsrk	111	count==0	true	Test. gm_test_streams and chunks.rs SPIR-V loans.
+vulkan.lsrk	112	or	and	Test. gm_test_streams and chunks.rs SPIR-V loans.
+vulkan.lsrk	113	(word&65535)==17 and gm_f16(s.read_u32_le(i*4+4))	false	Test. gm_test_streams and chunks.rs SPIR-V loans.
+vulkan.lsrk	115	last	false	Test. gm_test_streams and chunks.rs SPIR-V loans.
+vulkan.lsrk	115	last	true	Test. gm_test_streams and chunks.rs SPIR-V loans.
+digest.lsrk	54	false	true	Equivalent. Metal verification already checked the key and layout digest. Other formats ignore fresh.
+digest.lsrk	59	dst.len<s.len	false	Test. compare.rs exact and short constructor loans.
+digest.lsrk	59	<	<=	Test. compare.rs exact and short constructor loans.
+interfaces.lsrk	39	<	<=	Test. exact-limits.
+interfaces.lsrk	40	>	>=	Test. exact-limits and test_gm_refusals empty interface.
+identities.lsrk	7	n!=m	false	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	9	order!=1	true	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	9	==	!=	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	10	and	or	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	10	not functions and s.at(a+8+n)!=s.at(b+8+n)	false	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	10	!=	==	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	10	not	(removed)	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	10	>	>=	Equivalent. This return runs only after proving the stage tags unequal.
+identities.lsrk	11	>	>=	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	46	left==0	false	Equivalent. At zero remaining entries the sift loop is empty and the last write copies slot zero to itself.
+identities.lsrk	49	<	<=	Test. gm_test_keys and gm_test_projections exact three-entry heap.
+identities.lsrk	52	<	<=	Equivalent. With one child, heap[left] is the key itself. Selecting it stops the sift exactly when the sole child cannot beat the key.
+identities.lsrk	52	child+1<left	true	Equivalent. With one child, heap[left] is the key itself. Selecting it stops the sift exactly when the sole child cannot beat the key.
+verify.lsrk	14	not	(removed)	Test. test_gm_map_nul and empty-not-compute.
+verify.lsrk	14	not dx	false	Test. test_gm_map_nul and empty-not-compute.
+verify.lsrk	14	not dx	true	Test. test_gm_map_nul and empty-not-compute.
+verify.lsrk	71	>	>=	Test. test_gm_map_nul and empty-not-compute.
+library.lsrk	6	stage==1	true	Test. compute-function-list, library-short-header, group-width, missing-tag and compare.rs short loans.
+library.lsrk	15	n<40	false	Test. compute-function-list, library-short-header, group-width, missing-tag and compare.rs short loans.
+library.lsrk	31	<	<=	Equivalent. Four bytes fit only the width word. A group without any tags or terminator must fail.
+library.lsrk	33	or	and	Test. compute-function-list, library-short-header, group-width, missing-tag and compare.rs short loans.
+library.lsrk	42	<	<=	Equivalent. ENDT was already handled. A six-byte tag header leaves no room for the required terminator.
+library.lsrk	50	gm_eq(s:, p: q, text: b"TYPE")	true	Test. compute-function-list, library-short-header, group-width, missing-tag and compare.rs short loans.
+library.lsrk	57	or	and	Test. compute-function-list, library-short-header, group-width, missing-tag and compare.rs short loans.
+library.lsrk	75	at==GM_NONE	false	Test. compute-function-list, library-short-header, group-width, missing-tag and compare.rs short loans.
+metal.lsrk	7	and	or	Test. wrong-stage-same-name and test_gm_refusals equal-length miss, distinct-slot-spaces, binding-only, namespace-only and gm_test_projections.
+metal.lsrk	32	r.err!=0 or r.p!=s.len	false	Test. wrong-stage-same-name, distinct-slot-spaces, binding-only, namespace-only and gm_test_projections.
+metal.lsrk	55	space==1	false	Test. wrong-stage-same-name, distinct-slot-spaces, binding-only, namespace-only and gm_test_projections.
+metal.lsrk	124	or	and	Test. wrong-stage-same-name, distinct-slot-spaces, binding-only, namespace-only and gm_test_projections.
+metal.lsrk	125	or	and	Test. wrong-stage-same-name, distinct-slot-spaces, binding-only, namespace-only and gm_test_projections.
+file.lsrk	69	status!=0	true	Test. typed.rs validates a good first Vulkan entry followed by a stale second seal.
+file.lsrk	96	<	<=	Test. compare.rs exact and short loans.
+file.lsrk	114	at>dst.len or s.len>dst.len-at	false	Test. compare.rs exact and short loans.
+file.lsrk	114	>	>=	The header alone cannot fit a valid body of at least eight bytes. compare.rs also checks a loan one byte short of the full output.
+values.lsrk	141	or	and	Test. test_gm_refusals malformed slot inputs.
+values.lsrk	176	t==29	false	Test. test_gm_refusals malformed slot inputs.
+values.lsrk	187	==	!=	Equivalent. A version pair has exactly two one-byte members and emits one size-two span. Moving the emission to the second member leaves trace bytes and capacity unchanged.
+values.lsrk	219	t==6 and not gm_utf8(s:, p: c.wire, n:)	false	Test. test_gm_refusals malformed slot inputs.
+stream.lsrk	39	state.len<104	true	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	39	<	<=	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	39	state.len<104	false	Equivalent. Each branch ends in gm_sha_chunk which also checks the 104-byte minimum before any write.
+stream.lsrk	40	==	!=	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	41	t==35	false	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	41	==	!=	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	44	t==36	true	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	44	==	!=	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	46	false	true	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	49	false	true	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+stream.lsrk	86	attrs.read_u32_le(i*4)==location	true	Test. typed.rs streamed digest and test_gm_refusals attribute miss.
+api.lsrk	25	r.err!=0 or r.p!=s.len	false	Test. test_gm_refusals and compare.rs.
+api.lsrk	48	op>23 or op==0	false	Test. test_gm_refusals and compare.rs.

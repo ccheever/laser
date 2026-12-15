@@ -1,0 +1,191 @@
+fn fx_abs_trial(d,e: Slice[u32]) -> bool:
+	facets fuel
+	let n=e[0]
+	let child=d.take(n)
+	let replies=d.tail(n)
+	let expected=e.tail(1)
+	var q: FixedArray[u32,48]=fixed_new()
+	var v: FixedArray[u32,29]=fixed_new()
+	var at: u32=29
+	for turn in 0..<4:
+		let _=fx_s_abs(d: child, v: v.as_slice(), edit q: q.as_mut_slice())
+		if q[0]<2 or q[0]>5: break
+		if q[0]==2 and replies[11]==3: return expected[0]==0 and at==replies.len
+		if at>=replies.len or replies[at]!=q[0]: return false
+		at=at+1
+		if q[0]==2:
+			if q[22]!=turn: return false
+			for i in 0..<3:
+				if q[19+i]!=replies[at+i]: return false
+			at=at+3
+			let j=11+6*turn
+			for i in 0..<6: v[j+i]=replies[j+i]
+		else:
+			let tag=q[0]-3
+			v[tag]=replies[tag]
+			for j in 1..<19:
+				if q[j]!=expected[j]: return false
+			if q[43]!=expected[43] or q[44]!=expected[44]: return false
+			for j in 3..<11: v[j]=replies[j]
+	if at!=replies.len or q[0]!=expected[0]: return false
+	if expected[0]<7: return true
+	for i in 1..<19:
+		if q[i]!=expected[i]: return false
+	for i in 23..<42:
+		if expected[0]==7 and i>=25 and i<=31: continue
+		if q[i]!=expected[i]: return false
+	if expected[45]!=0 and q[44]!=expected[44]: return false
+	return q[45]==expected[45] and q[46]==expected[46] and q[47]==expected[47]
+
+fn fx_width_case(d,e: Slice[u32]) -> bool:
+	facets fuel
+	var q: FixedArray[u32,12]=fixed_new()
+	var row: FixedArray[u32,21]=fixed_new()
+	let n=e[0]
+	var at=n
+	let _=fx_s_width(d: d.take(n), child: row.as_slice(), edit q: q.as_mut_slice())
+	for i in 0..<(d.len-n)/21:
+		if q[0]!=2 and q[0]!=3: return false
+		let r=d.tail(at).take(21)
+		if q[0]==3:
+			if q[2]!=i: return false
+			let _=fx_s_width(d: d.take(n), child: r, edit q: q.as_mut_slice())
+		if q[0]==4 or q[0]==2:
+			if r[19]==2: return false
+			let _=fx_s_width(d: d.take(n), child: r, edit q: q.as_mut_slice())
+		else if r[19]!=2: return false
+		at=at+21
+	return at==d.len and q[0]==e[1] and q[1]==e[2]
+
+fn fx_percent_case(d,e: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<d.len/12:
+		let row=d.tail(12*i)
+		let action=fx_s_percent(row)
+		if (action==2)!=(row[11]!=2): return false
+		if action==1 or row[11]==1: return row.len==12 and e[0]==1
+	return e[0]==0
+
+fn fx_scan_case(root: bool, d,e: Slice[u32]) -> bool:
+	facets fuel
+	var input: FixedArray[u32,14]=fixed_new()
+	var s: FixedArray[u32,9]=fixed_new()
+	for j in 0..<9: input[j]=d[j]
+	s[0]=FX_S_BEGIN
+	var at: u32=9
+	for turn in 0..<(d.len+1):
+		if s[0]<=FX_S_DEEP: break
+		let _=fx_s_scan(root:, d: input.as_slice(), edit s: s.as_mut_slice())
+		if s[0]==FX_S_ROOT:
+			if d[7]==258: return false
+		else if s[0]==FX_S_NEXT:
+			if at+5>d.len: return false
+			for j in 0..<4: input[9+j]=d[at+j]
+			input[13]=FX_S_DESCEND
+			at=at+5
+		else if s[0]==FX_S_ABS or s[0]==FX_S_FLOW:
+			if (s[0]==FX_S_ABS)!=(input[10]==LA_POSITION_ABSOLUTE): return false
+			if d[at-1]==258: return false
+			input[13]=d[at-1]
+	if at!=d.len or s[1]!=e[1]: return false
+	if not root: return s[0]==e[0]
+	if s[0]!=0: return e[0]==0
+	return e[0]==1 and s[3]==e[2] and s[4]==e[3] and s[7]==e[4]
+
+fn fx_slot_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op==36 or op==37:
+		var slot: FixedArray[u32,60]=fixed_new()
+		for j in 0..<60: slot[j]=0xffffffff
+		if op==36: let _=fx_s_empty_item(edit q: slot.as_mut_slice())
+		else: let _=fx_s_empty_line(start: d[0], edit q: slot.as_mut_slice())
+		for j in 0..<e.len:
+			if slot[j]!=e[j]: return false
+		return true
+	if op==38: return fx_s_last(d[0])==e[0]
+	if op==39: return as_u32(fx_s_recurse(found: d[0]!=0, previous: as_u64(fx_s_long(d:, i: 1)), current: as_u64(fx_s_long(d:, i: 3))))==e[0]
+	return false
+
+fn fx_support_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op==23 or op==24: return fx_scan_case(root: op==24, d:, e:)
+	if op>=25 and op<=30:
+		var q: FixedArray[u32,18]=fixed_new()
+		let _=fx_s_loan(op:, d:, edit q: q.as_mut_slice())
+		for i in 0..<18:
+			if q[i]!=e[i]: return false
+		return true
+	if op==31:
+		var q: FixedArray[u32,13]=fixed_new()
+		var m: FixedArray[u32,27]=fixed_new()
+		for i in 0..<21: m[i]=d[i]
+		let _=fx_s_leaf(d: m.as_slice(), edit q: q.as_mut_slice())
+		if (q[0]==2)!=(d[21]!=0): return false
+		if d[21]!=0:
+			if d[21]!=2:
+				for i in 10..<13:
+					if q[i]!=e[i]: return false
+			let _=fx_s_leaf(d:, edit q: q.as_mut_slice())
+		for i in 0..<10:
+			if q[i]!=e[i]: return false
+		return true
+	if op==32: return fx_width_case(d:, e:)
+	if op==33: return fx_percent_case(d:, e:)
+	if op==34: return fx_abs_trial(d:, e:)
+	if op>=36: return fx_slot_case(op:, d:, e:)
+	if op==35:
+		var q: FixedArray[u32,33]=fixed_new()
+		let _=fx_s_abs_root(d:, edit q: q.as_mut_slice())
+		for j in 0..<33:
+			if q[j]!=e[j]: return false
+		return true
+	if op<=15:
+		let x=fx_compact(op:, d:)
+		return e.len==2 and x==as_u64(e[0])+(as_u64(e[1])<<32)
+	if op==16: return as_u32(fx_s_only_abs(d))==e[0]
+	if op>=17 and op<=21:
+		if op==21 and d[127]!=258:
+			var request: FixedArray[u32,128]=fixed_new()
+			for i in 0..<127: request[i]=d[i]
+			request[127]=258
+			if fx_s_admit(op:, d: request.as_slice())!=258: return false
+		return fx_s_admit(op:, d:)==e[0]
+	if op==22:
+		let n=(d.len-3)/13
+		let offset=3+n*8
+		var q: FixedArray[u32,2300]=fixed_new()
+		for i in 0..<n*5: q[i]=d[offset+i]
+		let ok=fx_s_distribute(d: d.take(offset), edit q: q.as_mut_slice())
+		if as_u32(ok)!=e[0] or e.len!=1+n*5: return false
+		for i in 0..<n*5:
+			if q[i]!=e[i+1]: return false
+		return true
+	return false
+
+@export_abi
+fn fx_replay_support(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var words: FixedArray[u32, 8192]=fixed_new()
+	for i in 0..<count:
+		var op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>8192: return i+1
+		if op>=256:
+			op=op-256
+			let edits=data.read_u32_le(at)
+			at=at+4
+			for j in 0..<edits:
+				let index=data.read_u32_le(at)
+				if index>=total: return i+1
+				words[index]=data.read_u32_le(at+4)
+				at=at+8
+		else:
+			for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+			at=at+total*4
+		if not fx_support_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+	if at!=data.len: return count+1
+	return 0

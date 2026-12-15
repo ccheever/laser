@@ -1,0 +1,68 @@
+// Finalization phase, generation and serial live in job-owned storage.
+// The synchronous adapter consumes the request immediately. A suspended
+// client waits for the matching completion even after cancellation.
+@export_abi
+pub fn cl_col_finalize(edit job: Slice[u64], generation, serial: u64, account, installed, cancel: bool, completion: u32) -> u32:
+  if job.len!=3: return 5
+  if job[0]==0:
+    if completion!=CL_NONE: return 5
+    if cancel:
+      job[0]=4
+      return 4
+    if not account or not installed:
+      job[0]=2
+      return 0
+    job[0]=1
+    job[1]=generation
+    job[2]=serial
+    return 3
+  if job[0]!=1 and job[0]!=5: return 5
+  if generation!=job[1] or serial!=job[2]: return 5
+  if cancel: job[0]=5
+  if completion==CL_NONE: return 3
+  if job[0]==5:
+    job[0]=4
+    return 4
+  if completion!=0:
+    job[0]=3
+    return 1
+  job[0]=2
+  return 0
+
+fn cl_col_word(edit dst: Slice[u8], pos: u32, x: u64, size: u32) -> u32:
+  facets no_gc, fuel
+  if pos>dst.len or size>dst.len-pos: return CL_NONE
+  for i in 0..<size:
+    dst[pos+i]=as_u8(x>>(i*8))
+  return pos+size
+
+// Select the one declaration. The external builder receives authority,
+// framing mode (ordinary, paged, account), order length and order bytes.
+// Window rejection precedes served-source checks and encode work.
+@export_abi
+pub fn cl_origin_encode(state: Slice[u32], key, field: u32, served, ordered, descending, account: bool, edit dst: Slice[u8], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if state.len!=6 or state[1]>1: return 5
+  if state[0]==CL_NONE or state[1]==0: return 1
+  if dst.len<8: return 2
+  if work.len!=9: return 5
+  dst[0]=0
+  if served: dst[0]=2
+  dst[1]=0
+  if state[5]!=CL_NONE: dst[1]=1
+  if account: dst[1]=2
+  dst[2]=1
+  dst[3]=0
+  if ordered:
+    dst[3]=1
+  else if key!=field or descending:
+    dst[2]=5
+    let pos=cl_col_word(edit dst:, pos: 3, x: as_u64(field), size: 4)
+    dst[7]=0
+    if descending: dst[7]=1
+  if not cl_col_work(edit work:, slot: 8, amount: 1): return 5
+  return 0
+
+@export_abi
+pub fn cl_col_window(state: Slice[u32]) -> bool:
+  return state.len==6 and state[0]!=CL_NONE and state[1]==1

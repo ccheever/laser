@@ -1,0 +1,2 @@
+fn sc_call(read: fn(u32) -> bool) -> bool:
+	return read(1)

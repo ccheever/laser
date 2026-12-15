@@ -1,0 +1,155 @@
+"""Instrument a scratch copy of the ABI wrappers, never the Rust tests."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+def wire_observer(name):
+    """Instrument the generated binding after the native call succeeds."""
+    if name not in ("sa_encode", "sa_send"):
+        return ""
+    # Only the isolated writer probes set these variables. Capture the
+    # actual bytes being returned to the adapter, including any challenge.
+    return '''
+    if st == 0 && out_ret > 0 {
+        if let Some(dir) = std::env::var_os("SESSION_WIRE") {
+            let bytes = &mut BUFFER[..out_ret as usize];
+            if std::env::var("SESSION_CHANGE").as_deref() == Ok("NAME") {
+                let at = bytes.iter().position(|&b| b == b'1').unwrap();
+                bytes[at] = b'7';
+            }
+            std::fs::write(std::path::Path::new(&dir).join("NAME"), bytes).unwrap();
+        }
+    }'''.replace("NAME", name).replace("BUFFER", "dst" if name == "sa_encode" else "line")
+
+
+def wire_checks(exe, label, work, expected, section):
+    # Compare exactly what the Write implementation received. When K
+    # and Rust agree, discarding the native result is indistinguishable
+    # unless one return value changes while all calls still succeed.
+    baseline = expected.encode()
+    assert baseline.endswith(b"\n") and b"1" in baseline
+    verified = []
+    for change in ("original", "sa_encode", "sa_send"):
+        path = work/"calls"/(label+"-wire-"+change)
+        path.mkdir()
+        env = dict(os.environ, SESSION_WIRE=str(path), SESSION_CHANGE=change)
+        stream = subprocess.check_output([exe, label], env=env, timeout=60)
+        payload = (path/"sa_encode").read_bytes()
+        line = (path/"sa_send").read_bytes()
+        (path/"writer").write_bytes(stream)
+        changed = baseline.replace(b"1", b"7", 1)
+        assert payload + b"\n" == (changed if change=="sa_encode" else baseline)
+        assert line == (baseline if change=="original" else changed), ("K payload discarded", label, change)
+        assert stream == line, ("K line discarded", label, change)
+        verified.append(change)
+    section.setdefault("wire_bytes_verified", {})[label] = verified
+    print("Verified wire bytes", label, verified, flush=True)
+
+
+def observe(abi, crate, work):
+    src = crate / "src/lib.rs"
+    assert '"/port.rs"' in src.read_text()
+    src.write_text(src.read_text().replace('"/port.rs"', '"/observed.rs"'))
+    bindings = (abi/"port.rs").read_text()
+    def probe(m):
+        name = m[1]
+        return '''    if std::env::var("SESSION_SKIP_K").as_deref() == Ok("NAME") {
+        std::fs::write(std::env::var_os("SESSION_SKIPPED").unwrap(), "NAME").unwrap();
+        return Err(LaserError::ContractViolation);
+    }
+'''.replace("NAME", name) + m[0] + wire_observer(name) + '''
+    if st == 0 {
+        if let Some(dir) = std::env::var_os("SESSION_HITS") {
+            std::fs::write(std::path::Path::new(&dir).join("NAME"), b"").unwrap();
+        }
+    }'''.replace("NAME", name)
+    code,n = re.subn(r"(?m)^    let st = unsafe \{ laser_(s[ae]_\w+)\(.*$", probe, bindings)
+    assert n > 0
+    (abi/"observed.rs").write_text(code)
+    os.environ.pop("SESSION_SKIP_K", None)
+    os.environ.pop("SESSION_WIRE", None)
+    os.environ.pop("SESSION_CHANGE", None)
+    root = work/"calls"
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir()
+    return root
+
+def track(root, label):
+    path = root / label
+    path.mkdir()
+    os.environ["SESSION_HITS"] = str(path)
+
+def negative(root, section, commands, workspace):
+    os.environ.pop("SESSION_HITS", None)
+    hits = {label: sorted(p.name for p in (root/label).iterdir()) for label in commands}
+    section["runtime_calls"] = hits
+    seen = set().union(*hits.values())
+    required = set(Path("oracle/required.txt").read_text().split())
+    print("K calls", hits, flush=True)
+    assert required and required <= seen, ("K binding skipped", sorted(required-seen))
+    # Prefer the smallest exercising command. A missing runtime hit also
+    # fails the check when a Rust fallback returns the same output.
+    failures = {}
+    marker = root/"skipped"
+    for name in sorted(seen):
+        label = next(k for k in commands if name in hits[k])
+        marker.unlink(missing_ok=True)
+        args = commands[label]
+        if label=="probe" and (root.parent/"probe").exists():
+            shutil.rmtree(root.parent/"probe")
+        env = dict(os.environ, SESSION_SKIP_K=name, SESSION_SKIPPED=str(marker))
+        p = subprocess.run(args, cwd=workspace, env=env, text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        (root/(name+".log")).write_text(p.stdout)
+        assert marker.is_file() and marker.read_text() == name, (name,p.stdout[-1200:])
+        if p.returncode == 0:
+            assert label=="vectors" and (p.stdout+Path("oracle/private.lsrk").read_text()
+                   != (root.parent/"vectors.lsrk").read_text()), ("installed check accepted skipped K",name,label)
+        elif label not in ("vectors","probe"):
+            assert "test result: FAILED" in p.stdout, (name,p.stdout[-1200:])
+        failures[name] = label
+        print("Rejected skip", name, label, flush=True)
+    section["skip_rejected"] = failures
+
+
+def entry_checks(exe, installed, work, run, section):
+    """Compare each public operation separately with the Rust oracle."""
+    receive = ("sa_fill", "sa_receive", "sa_encode")
+    entries = {"receive": receive, "receive_handle": receive, "receive_deep": receive, "receive_record": receive,
+               "send": ("sa_encode", "sa_send", "sa_write"),
+               "display": ("sa_encode", "sa_render")}
+    for label in ("send_deep", "send_value", "send_record"):
+        entries[label] = entries["send"]
+    results = {}
+    if installed:
+        section["entry_skip_rejected"] = {}
+    for label, required in entries.items():
+        if installed:
+            track(work/"calls", label)
+        results[label] = run(exe, label)
+        assert results[label].strip()
+        if not installed:
+            continue
+        hits = {p.name for p in (work/"calls"/label).iterdir()}
+        missing = set(required)-hits
+        assert not missing, ("K binding skipped", label, sorted(missing))
+        os.environ.pop("SESSION_HITS", None)
+        if label.startswith("send"):
+            wire_checks(exe, label, work, results[label], section)
+        rejected = []
+        for name in required:
+            marker = work/"calls"/"skipped"
+            marker.unlink(missing_ok=True)
+            env = dict(os.environ, SESSION_SKIP_K=name, SESSION_SKIPPED=str(marker))
+            p = subprocess.run([exe, label], env=env, text=True, timeout=60,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            (work/"calls"/f"{label}-{name}.log").write_text(p.stdout)
+            assert marker.is_file() and marker.read_text() == name
+            assert p.returncode != 0, ("accepted skipped call", label, name)
+            rejected.append(name)
+        section["entry_skip_rejected"][label] = rejected
+        print("Rejected entry skips", label, rejected, flush=True)
+    return results

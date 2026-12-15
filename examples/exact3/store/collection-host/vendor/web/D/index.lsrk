@@ -1,0 +1,137 @@
+// A filter has 128 bits. The two halves of the hash select a start
+// and an odd stride so a key marks six distinct positions.
+fn sw_run_bit(hash, probe: u32) -> u32:
+	return ((hash&65535)+probe*((hash>>16)|1))&127
+
+@export_abi
+pub fn sw_run_mark(edit filter: Slice[u8], hash: u32) -> bool:
+	facets no_gc, fuel
+	if filter.len!=16: return false
+	for i in 0..<6:
+		let bit=sw_run_bit(hash:, probe: i)
+		let pos=bit>>3
+		filter[pos]=filter[pos]|as_u8(1<<(bit&7))
+	return true
+
+@export_abi
+pub fn sw_run_admits(filter: Slice[u8], hash: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		let bit=sw_run_bit(hash:, probe: i)
+		let pos=bit>>3
+		if pos>=filter.len or (as_u32(filter[pos])&(1<<(bit&7)))==0: return false
+	return true
+
+@export_abi
+pub fn sw_run_order(a, b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	return sa_compare(a:, b:)
+
+// Levels 65..96 are native part levels. Their leaf entries include
+// both a filter and a sum. Internal entries have just a sum.
+fn sw_run_head(level: u32) -> u32:
+	if (level&63)>1: return 18
+	if level>64: return 34
+	return 30
+
+// Offset, length, sum, filter start and end, first key start and end.
+@export_abi
+pub fn sw_run_entry(page: Slice[u8], at, level: u32, edit f: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let head=sw_run_head(level:)
+	if f.len!=7 or at>page.len or head>page.len-at: return false
+	let n=as_u32(page.read_u16_le(at))
+	let key=at+head
+	if n>page.len-key: return false
+	f[0]=sw_u64_at(b: page, pos: at+2)
+	f[1]=as_u64(page.read_u32_le(at+10))
+	f[2]=0
+	f[3]=as_u64(at+14)
+	f[4]=as_u64(key)
+	if level>1:
+		if (level&63)==1:
+			f[4]=as_u64(at+30)
+			f[2]=as_u64(page.read_u32_le(at+30))
+		else:
+			f[2]=as_u64(page.read_u32_le(at+14))
+	f[5]=as_u64(key)
+	f[6]=as_u64(key+n)
+	return true
+
+@export_abi
+pub fn sw_run_payload(page: Slice[u8], checked: bool, sum: u32) -> u32:
+	if page.len<4: return SW_NONE
+	let end=page.len-4
+	if checked and page.read_u32_le(end)!=sum: return SW_NONE
+	return end
+
+fn sw_run_named(level: u32, at, index_at, off, size: u64) -> bool:
+	if (level&63)>1:
+		if off<index_at or off>at or size>at-off: return false
+		return size>=as_u64(sw_run_head(level: level-1))+5 and size<=4096
+	if off<16 or off>index_at or size>index_at-off: return false
+	return size>=11 and size<=SA_MAX_BATCH_BYTES+4
+
+// Result contains longest key, presence, start and exclusive end.
+// The caller lends entries after payload verification. Do not publish
+// a descriptor for an invalid page.
+@export_abi
+pub fn sw_run_verify(page: Slice[u8], at: u64, level: u32, index_at: u64, first, next: Slice[u8], has_first, has_next: bool, edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if result.len!=4 or (has_first and page.len==0): return false
+	var pos: u32=0
+	var prev: u32=0
+	var longest: u32=0
+	var start: u64=0
+	var end: u64=0
+	var f: FixedArray[u64,7]=fixed_new()
+	while pos<page.len:
+		if not sw_run_entry(page:, at: pos, level:, edit f: f.as_mut_slice()): return false
+		if not sw_run_named(level:, at:, index_at:, off: f[0], size: f[1]): return false
+		let key_at=as_u32(f[5])
+		let after=as_u32(f[6])
+		if after<=pos or after>page.len or key_at>after: return false
+		let key=page.tail(key_at).take(after-key_at)
+		let valid=sa_validate_key(key:)
+		if valid.status!=0: return false
+		if pos==0:
+			if has_first and sa_compare(a: first, b: key)!=0: return false
+			start=f[0]
+		else:
+			if end!=f[0] or sa_compare(a: page.tail(prev).take(pos-prev), b: key)>=0: return false
+		if has_next and sa_compare(a: key, b: next)>=0: return false
+		if key.len>longest: longest=key.len
+		end=f[0]+f[1]
+		prev=key_at
+		pos=after
+	result[0]=as_u64(longest)
+	result[1]=0
+	if pos!=0: result[1]=1
+	result[2]=start
+	result[3]=end
+	return true
+
+// Modes are first, last, last at or below key, next, previous.
+@export_abi
+pub fn sw_run_find(page: Slice[u8], level, mode, at: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var f: FixedArray[u64,7]=fixed_new()
+	var pos: u32=0
+	if mode==3: pos=at
+	var found: u32=SW_NONE
+	while pos<page.len:
+		if mode==4 and pos>=at: return found
+		if not sw_run_entry(page:, at: pos, level:, edit f: f.as_mut_slice()):
+			if mode>=3: return SW_NONE
+			return found
+		let after=as_u32(f[6])
+		let k=as_u32(f[5])
+		if after<=pos or after>page.len or k>after: return SW_NONE
+		if mode==3:
+			if after==page.len: return SW_NONE
+			return after
+		if mode==0: return pos
+		if mode==2 and sa_compare(a: page.tail(k).take(after-k), b: key)>0: return found
+		found=pos
+		pos=after
+	return found

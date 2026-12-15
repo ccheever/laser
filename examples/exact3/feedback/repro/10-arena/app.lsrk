@@ -1,0 +1,4 @@
+from "provider.lsrk" import add
+pub fn test_add() -> bool:
+	var items: Arena[u32]=arena_new(0)
+	return add(edit items:)

@@ -1,0 +1,528 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "entry": "./check.sh",
+  "oracle": {
+    "commands": [
+      "rustc --version",
+      "cargo --version",
+      "cargo build --offline --locked --release --lib --message-format=json -p exact-explore",
+      "$LASER build $CARGO_TARGET_DIR/k/explore/explore.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/explore --static-lib $CARGO_TARGET_DIR/k/explore/libexplore.a",
+      "rustc --edition=2021 -Cpanic=abort -O $EXPLORE_ORACLE/main.rs --extern exact_explore=$CARGO_TARGET_DIR/release/libexact_explore.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib -L $CARGO_TARGET_DIR/k/explore -l static=explore -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -o $CARGO_TARGET_DIR/k/explore/oracle",
+      "$CARGO_TARGET_DIR/k/explore/oracle"
+    ],
+    "library": {
+      "definitions": 226,
+      "largest_local_arrays_bytes": 0
+    },
+    "vectors_sha256": "bc8f391a32068ade5d95191c95a797413c21f4ce74ed83c1e61794ff259e9a36",
+    "cases": 69
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "release_lto": "false",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/k/explore/explore.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/k/explore/explore.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/explore --static-lib $CARGO_TARGET_DIR/k/explore/libexplore.a"
+    ],
+    "source_sha256": "f3f3af2f62593c5778652e5f4298a8720720fcab87f95e7c67f8de0216e5e8b1",
+    "approved": 1722,
+    "residual": 1824
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/k/explore/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json"
+    ],
+    "audit": {
+      "definitions": 302,
+      "largest_local_arrays_bytes": 663552
+    },
+    "tests": 69,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": [
+      [
+        "app==2 or app==9",
+        "app==2 or app==8",
+        1
+      ],
+      [
+        "m[6]+=1",
+        "m[6]+=2",
+        1
+      ],
+      [
+        "if m[list]==0: return 1202",
+        "if m[list]==0: return 1203",
+        1
+      ],
+      [
+        "if m[8]/100==m[41]/100:",
+        "if m[8]/100!=m[41]/100:",
+        1
+      ],
+      [
+        "if m[reply]==20:",
+        "if m[reply]!=20:",
+        1
+      ],
+      [
+        "rng=rng^(rng>>12)",
+        "rng=rng^(rng>>11)",
+        1
+      ],
+      [
+        "if not ex_rows(m:, list: ex_at(m:, p: r, k: 9)",
+        "if ex_rows(m:, list: ex_at(m:, p: r, k: 9)",
+        1
+      ],
+      [
+        "not ex_issued(s:,",
+        "ex_issued(s:,",
+        1
+      ],
+      [
+        "Unknown model option",
+        "Wrong model option",
+        1
+      ],
+      [
+        "q[2]=m[38]",
+        "q[2]=m[38]+1",
+        1
+      ],
+      [
+        "scenarios\\\":10",
+        "scenarios\\\":9",
+        1
+      ],
+      [
+        "Cannot read schedule",
+        "Failed to read schedule",
+        1
+      ],
+      [
+        "m[39]>=10",
+        "m[39]>10",
+        1
+      ],
+      [
+        "if m[p+1]==as_u64(n) and ex_same",
+        "if m[p+1]==as_u64(n) and false and ex_same",
+        1
+      ],
+      [
+        "The wait chain differs from the turn record.",
+        "The wait chain matches the turn record.",
+        1
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/k/explore/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/explore/vectors.wasm",
+      "node $EXPLORE_ORACLE/wasm.js $CARGO_TARGET_DIR/k/explore/vectors.wasm"
+    ],
+    "passed": 69
+  },
+  "comparison": {
+    "commands": [
+      "python3 $EXPLORE_ORACLE/adapter/install.py",
+      "rustc --edition=2021 -Cpanic=abort -O $CARGO_TARGET_DIR/k/explore/probe/compare.rs --extern exact_explore=$CARGO_TARGET_DIR/release/libexact_explore.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib -L $CARGO_TARGET_DIR/k/explore -l static=explore -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -o $CARGO_TARGET_DIR/k/explore/probe/compare",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_alphabet $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_detail $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_next $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "SKIP_ENTRY=explore_cli $CARGO_TARGET_DIR/k/explore/probe/compare smoke",
+      "$CARGO_TARGET_DIR/k/explore/probe/compare generate"
+    ],
+    "seed": 731,
+    "inputs": {
+      "options": 1000000,
+      "schedules": 1000000,
+      "traces": 1000000,
+      "requests": 1000000,
+      "mutant_output": 1000000
+    },
+    "bypasses_refused": [
+      "explore_alphabet",
+      "explore_detail",
+      "explore_next",
+      "explore_cli"
+    ],
+    "driver_sha256": "b2ed0ff40e4a5b069183e5de856bef8fd7275b324b5b1e46fa58556a8d37f0ff"
+  },
+  "rung3": {
+    "commands": [
+      "python3 $EXPLORE_ORACLE/integrate.py"
+    ],
+    "exact-explore": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-explore -- --test-threads=1",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "exact-explore-engine": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-explore-engine -- --test-threads=1",
+      "passed": 95,
+      "failed": 6,
+      "ignored": 1,
+      "exit": 101,
+      "failures": [
+        "a_durable_input_recorded_as_a_gap_is_refused",
+        "a_new_durable_input_requires_revisiting_the_gap",
+        "a_synchronous_press_receiver_requires_revisiting_the_gap",
+        "census_refuses_an_added_method_and_a_removed_mapping",
+        "durable_gaps_match_the_engine_and_explorer_input_lists",
+        "host_methods_have_exact_step_coverage"
+      ],
+      "diagnostics": [
+        "explore-engine/tests/census.rs:551:58:\ncalled `Result::unwrap()` on an `Err` value: Error { message: \"unexpected content, expected nothing\", input: Some(\"# Schedules and controls follow the fixture setup unless setup is false.\\n[[contract]]\\nname = \\\"posted-press-queue-capacity\\\"\\nclass = \\\"interface-coarser-than-model\\\"\\nreason = \\\"The engine accepts 16 posted inputs (QUEUE_BOUND in engine/interim/src/lib.rs) and the model accepts 8 (p",
+        "explore-engine/tests/census.rs:592:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\", \"Event::ImportCheckpoint: new engine input\", \"StepKind::ImportCheckpoint: explorer step without a boundary mapping\"]",
+        "explore-engine/tests/census.rs:468:5:\nassertion `left == right` failed\n  left: [\"no-synchronous-press-receiver: Engine::press_synchronously: missing step mapping or named exception\", \"no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:505:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:569:5:\nassertion `left == right` failed\n  left: [\"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:457:5:\nno-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception"
+      ]
+    },
+    "cli": {
+      "process_cases": [
+        "unavailable",
+        "failed",
+        "invalid-utf8",
+        "empty",
+        "missing-count",
+        "missing-value",
+        "non-number",
+        "overflow",
+        "zero",
+        "max",
+        "crlf"
+      ],
+      "command": "cargo build --offline --locked --release -p exact-explore --bin exact-explore",
+      "cases": [
+        [],
+        [
+          "model",
+          "--seed",
+          "18446744073709551616"
+        ],
+        [
+          "model",
+          "--steps"
+        ],
+        [
+          "model",
+          "--bad"
+        ],
+        [
+          "model",
+          "--bound",
+          "1",
+          "--seed",
+          "4660",
+          "--steps",
+          "80"
+        ],
+        [
+          "model"
+        ],
+        [
+          "replay",
+          "$RUST_TREE/model/golden/mutation.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/invalid.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/absent.schedule"
+        ],
+        [
+          "mutants"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          ""
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "+"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "0001"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "1_0"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "+0"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "-0"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "3.0"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          " 4"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "\u0661"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "0000000000000000000000001"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "1\n"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "00018446744073709551615"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "18446744073709551616"
+        ],
+        [
+          "model",
+          "--bound",
+          "0",
+          "--steps",
+          "0",
+          "--seed",
+          "00+1"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-0.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-1.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-2.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-3.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-4.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-5.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-6.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-7.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-8.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-9.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-10.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-11.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-12.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-13.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-14.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-15.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-16.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-17.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-18.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-19.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-20.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-21.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-22.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-23.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-24.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-25.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-26.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-27.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-28.schedule"
+        ],
+        [
+          "replay",
+          "$CARGO_TARGET_DIR/k/explore/edge-29.schedule"
+        ]
+      ],
+      "passed": 65,
+      "failed": 0,
+      "failures": [],
+      "exit": 0
+    },
+    "exact-model": {
+      "command": "python3 oracle/model_tests.py",
+      "passed": 58,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "seeded_faults": 48
+    }
+  }
+}

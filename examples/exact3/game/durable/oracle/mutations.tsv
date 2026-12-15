@@ -1,0 +1,22 @@
+leading-dot	name[0]==46	name[0]==45
+code	b"E0741"	b"E0641"
+quota	src: b"{size}"	src: b"{n}"
+flush	s.stop==GDUR_DIRECTORY_FLUSH	s.stop==GDUR_PARENT_DIRECTORY_FLUSH
+page	s.stop==GDUR_TRANSACTION_COMPLETE	s.stop==GDUR_PARENT_DIRECTORY_FLUSH
+early	s.seed==GDUR_DONE_AT_WRITE	s.seed==99
+in-place	bytes.take(n/2)	bytes.take(0)
+uncertain	s.seed==GDUR_COMMIT_BUT_ERROR	s.seed==99
+call-index	s.target==call	s.target!=call
+drop	s.stop==GDUR_DROP	s.stop==GDUR_PARENT_DIRECTORY_FLUSH
+reopen	r.seed=s.seed	r.seed=0
+order	if order>0: break	if order<0: break
+names	dst[n]=as_u8(size)	dst[n]=0
+name-backtick	c>=97 and c<=122	c>=96 and c<=122
+name-colon	c>=48 and c<=57	c>=48 and c<=58
+name-64	as_u64(name.len)>GDUR_MAX_NAME	as_u64(name.len)>=GDUR_MAX_NAME
+uncertain-untargeted	uncertain=active and s.seed	uncertain=s.seed
+page-honors-done-seed	if active and s.stop==GDUR_TRANSACTION_COMPLETE: return GDUR_FAULT	if s.seed==GDUR_DONE_AT_WRITE: return 0\n\t\tif active and s.stop==GDUR_TRANSACTION_COMPLETE: return GDUR_FAULT
+decimal-19	for i in 0..<20:	for i in 0..<19:
+capacity	bytes>4294967295: return GDUR_QUOTA	bytes>=4294967295: return GDUR_QUOTA
+header	bytes+=6+x+y	bytes+=5+x+y
+planner-name-64	if x>GDUR_MAX_NAME	if x>=GDUR_MAX_NAME

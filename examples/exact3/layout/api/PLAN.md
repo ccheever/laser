@@ -8,6 +8,25 @@ Each writer puts production sources in its group directory, tests and oracle sup
 and supplies its row updates to the integrator. Only the lead edits the root files.
 Keep evidence separate until an integrated run can demonstrate the handoffs.
 
+## Launcher assignments
+
+[GROUPS.tsv](GROUPS.tsv) is the launcher's exact ownership list. The lead
+has taken pages and lib into core. The first three files are complete. Pages
+and collections are the next producer because nine groups directly use
+their storage. The existing vendored layout/unit and base snapshot 006 table are included once. Lists
+also owns space interning, and txn includes the product fixtures. This
+keeps all 12 assignments between 987 and 4,851 Rust lines. The other
+11 groups can start from the frozen contracts. The dependencies below
+give the integration order. Use the directory name in the first column
+as your group name and keep your own coverage.csv and check.sh there.
+Put requests for changes to shared.lsrk under `## For the lead` in your
+group's NOTES.md. Read LEAD-NOTES.md on each merge.
+
+Each writer lists its own Rust files once in coverage.csv. The root ledger
+covers the five core assignments. oracle/scope.tsv is the inventory, with
+line counts and file kinds only. The combined check matches these paths
+against GROUPS.tsv and Rust, then summarizes the individual claims.
+
 ## Order and interfaces
 
 Read from top to bottom for link order. Peers with the same prerequisites can work in
@@ -17,21 +36,18 @@ Test a consumer both on a valid result and on its producer's refusal.
 
 | Group | Rust files | Needs | K API provided to the next group |
 |---|---|---|---|
-| core (lead) | types, ratio, host | local layout/unit subset | Key tagging, physical axes, baseline selection, static offer/offset and forwarding, dependency replacements, aspect validation and transfer, host measurement and style edits. See the shared values below. |
-| pages | pages, lib | core | LaPages over a high/low u64 key and typed payload index. Find, insert, remove, pop, mark and retire. Supply the collection operations used from lib and the FNV byte writer. Preserve the dense directory limit and radix fallback. |
+| core | types, ratio, host, pages, lib | - | Key tagging, physical axes, baseline selection, static offer/offset and forwarding, dependency replacements, aspect validation and transfer, host measurement and style edits. See the shared values below. Page index and pool loans over a high/low u64 key and typed payload index. Find, insert, remove, pop, mark and retire. Supply the collection operations used from lib and the FNV byte writer. Preserve the dense directory limit and radix fallback. |
 | lengths | percentage, calculation, style/resolve, style_forms, positioned | core | LaCalcTable stores linear expressions and bounded comparison programs. la_resolve_length(value, basis, table) returns optional raw units or diagnostic. Supply edge, text, alignment and relative positioning operations. Wire the host resolver queries here. |
-| text | shaper, lines, tests/line_records | core, pages | Paragraph storage, fallback, request validation, deterministic shaping, line hashing and interning. Poll with lookup identity and edit budget. Return pending or a retained lines ID. Release by ID. Test the arena calls with graph. |
-| space | space | core, pages | Normalize LaConstraintSpace with deps and hints. Intern, lookup, retain and release spaces, exclusions and tokens. Last space release returns both outgoing holds. |
-| lists | child_list, lanes | core, pages | LaChildList handle, indexed get, cursor, COW append/replace/shift, transfer and one-chunk release. Emit retain/release intents to graph. Optional lane snapshot table holds no fragment ref. |
+| text | shaper, lines, tests/line_records | core | Paragraph storage, fallback, request validation, deterministic shaping, line hashing and interning. Poll with lookup identity and edit budget. Return pending or a retained lines ID. Release by ID. Test the arena calls with graph. |
+| lists | child_list, lanes, space | core | LaChildList handle, indexed get, cursor, COW append/replace/shift, transfer and one-chunk release. Emit retain/release intents to graph. Optional lane snapshot table holds no fragment ref. Normalize LaConstraintSpace with deps and hints. Intern, lookup, retain and release spaces, exclusions and tokens. Last space release returns both outgoing holds. |
 | tree | style, style/tree, style/children, style/admission, style/order, style/state, style/undo, style/tests, job_tree | core, lengths | LaSimpleTree slots, read by generation, child scan, turn, mutation, admission, ordinal/bitmap maintenance, field snapshots and restoration. Return old values to txn. Supply immutable style projections and text versions. |
-| graph | fragment, tests/publication, tests/reuse | pages, space, text, lists | LaFragmentArena owns insert/get/retain/release, cache lookup/store, per-node records and drain. Bind the list, interner and line protocols here. Test cross-arena installs and reacquisition during drain. Use tree for reuse tests. |
-| scene | canonical, canonical_bytes, receipt, interim, tests/fields, tests/receipts, tests/interim | graph | Postorder tables and little-endian bytes. LaReceiptDiffJob consumes one budgeted comparison at a time. Apply against base, fresh walk, root-only recomposition and publication. Use a borrowed override lookup for boundary patches. |
-| views | scroll, paint, sticky | lengths, graph, tree | LaScrollContent accumulation and scrollport, paint order and sticky constraints from one published root. Use job publication revision as a guard. |
-| leaf | leaf, tests/leaf | lengths, tree, graph | MeasureLeaf replies from a snapshot, constrained sizing, memo and frame answers. Use core shared metrics validation. Exercise installation with jobs. |
-| observe | incremental/children, incremental/observe, incremental/state, incremental/state/compare, incremental/unfinished | tree, graph, scene | Record, clone retaining, compare and release questions and run summaries. Store non-owning bookmarks, implement resume cursors, development turn checks and state dump. |
-| jobs | job, job/cold, job/shaping, retirement, tests/support/pair, tests/jobs, tests/frame_stack | graph, scene, tree, text, leaf, observe | LaLayoutJob starts, steps, polls, dispatches, queues writes and delivers tickets. Own cold frames, pools, retirement and release polling. Implement transaction hooks via explicit requests to txn. |
-| txn | incremental, incremental/revalidate, incremental/rollback | jobs, observe, tree, scene | Begin/edit/validate/commit/rollback. LaRevalidationResult carries receipts, retired keys, spent and visit counts. Handle isolated job requests through jobs. |
-| products | examples/common/mod, examples/no_leaf, examples/seeded_leaf_storage, examples/with_leaf, tests/paid_by_use, tests/style_forms | jobs, txn, views | Register the fixed solver, run with and without leaf support, preserve negative link seed, verify style admission and refusal across jobs. |
+| graph | fragment, tests/publication, tests/reuse | core, text, lists | LaFragmentArena owns insert/get/retain/release, cache lookup/store, per-node records and drain. Bind the list, interner and line protocols here. Test cross-arena installs and reacquisition during drain. Use tree for reuse tests. |
+| scene | canonical, canonical_bytes, receipt, interim, tests/fields, tests/receipts, tests/interim | core, graph | Postorder tables and little-endian bytes. LaReceiptDiffJob consumes one budgeted comparison at a time. Apply against base, fresh walk, root-only recomposition and publication. Use a borrowed override lookup for boundary patches. |
+| views | scroll, paint, sticky | core, lengths, graph, tree | LaScrollContent accumulation and scrollport, paint order and sticky constraints from one published root. Use job publication revision as a guard. |
+| leaf | leaf, tests/leaf | core, lengths, tree, graph | MeasureLeaf replies from a snapshot, constrained sizing, memo and frame answers. Use core shared metrics validation. Exercise installation with jobs. |
+| observe | incremental/children, incremental/observe, incremental/state, incremental/state/compare, incremental/unfinished | core, tree, graph, scene | Record, clone retaining, compare and release questions and run summaries. Store non-owning bookmarks, implement resume cursors, development turn checks and state dump. |
+| jobs | job, job/cold, job/shaping, retirement, tests/support/pair, tests/jobs, tests/frame_stack | core, graph, scene, tree, text, leaf, observe | LaLayoutJob starts, steps, polls, dispatches, queues writes and delivers tickets. Own cold frames, pools, retirement and release polling. Implement transaction hooks via explicit requests to txn. |
+| txn | incremental, incremental/revalidate, incremental/rollback, examples/common/mod, examples/no_leaf, examples/seeded_leaf_storage, examples/with_leaf, tests/paid_by_use, tests/style_forms | core, jobs, observe, tree, scene, views | Begin/edit/validate/commit/rollback. LaRevalidationResult carries receipts, retired keys, spent and visit counts. Handle isolated job requests through jobs. Register the fixed solver, run with and without leaf support, preserve negative link seed, verify style admission and refusal across jobs. |
 
 The file group owns extensions even when their Rust receiver belongs elsewhere.
 For example, lists supplies the arena's lane-record operations and scene supplies
@@ -43,7 +59,11 @@ implement K logic. Product tests and cross-group cases run once their services j
 ## Shared contract
 
 Join `shared.lsrk` first, then the production files in group order, then the requested
-tests. Use one translation unit until record imports preserve identity. Prefix types
+tests. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
+journal.lsrk, roots.lsrk, shaping.lsrk and cold.lsrk after txn and before the tests
+in the full production join. It uses the completed service manifests
+without any adapter source. Use one translation unit until record imports
+preserve identity. Prefix types
 with La, functions with la_, constants with LA_ and discoverable tests with test_la_.
 Use snake case receiver then method, e.g. la_node_key_owner. See README for the full
 name index. Keep helper names group-specific. Private storage records, cursor internals
@@ -87,6 +107,9 @@ through the lead. Do not fork shared types.
    the transaction journal or retire them immediately outside a transaction. The
    journal returns them on rollback and retires them on commit. Restore saved
    dependencies, child order and ancestor proofs with the fields. Turns only advance.
+   The session lends txn a single cursor into the saved observation rows.
+   A header or absent observation requires only a log record. The session
+   stages cursor changes locally and dispatches graph work before publication.
 2. The graph allocates monotonically named immutable fragments. Reserve publication
    storage, outgoing holds and queue capacity before exposing an ID or overwriting
    a cache entry. Hold the space, its optional dependencies, explicit exclusions,
@@ -117,7 +140,7 @@ leave host duties and require rechecking against this pin before reuse.
 
 ## Joining the shared definitions
 
-The first 1,225 lines of shared.lsrk contain the exchange definitions. K accepts
+The 1,267 lines of shared.lsrk contain the exchange definitions. K accepts
 fieldless sums. A matched tag selects the payload in its enclosing record.
 
 | Sum | Carrier | Active payload |
@@ -145,12 +168,17 @@ implements checkpoint withholding and the scheduling rules.
 
 ## Frozen join contract
 
-The single shared.lsrk is frozen at the commit carrying this section. Put
+The initial shared.lsrk is frozen at 3f127761. Only the lead may amend it. Put
 private implementation and test types inside their own group. All exchange
 records and sums are in shared.lsrk. Start with this file once, followed by
-vendor/layout/unit/lib.lsrk once and the group sources in the order above.
-A group must never modify or duplicate another group's sources. The lead will
-merge coverage and evidence. Use the same seven columns as the root CSV.
+vendor/layout/unit/lib.lsrk and vendor/base/table.lsrk once each and the group sources in the order above.
+Read these sources through oracle/run.py's source function. The lead
+keeps core/product.lsrk for lu_product in this unit snapshot. Update 5
+also links the raw snapshot under LLVM 22. Review the substitution at
+the next unit refresh. Keep the published file byte-for-byte intact.
+A group must never modify or duplicate another group's sources. The lead runs
+the combined check. Use the same seven columns as the root CSV. The
+coordinator takes the strongest claim for each path from all CSVs.
 
 For HostBlock, the lengths service answers a LaHostAction request with a
 LaResolvedLength at its definite basis. Slots 1–4 mean padding in TRBL order,
@@ -165,3 +193,24 @@ under laser test, then mutate, verify both targets and integrate the adapter
 with stock suites. A test file counts as replayed only after all its cases run
 against their K owners. Rung 3 requires the original suite and a real consumer
 through the adapter. See [the updated rules](../../PORTING.md).
+
+## Combined build
+
+Use `./check.sh build` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR
+and LASER_CACHE_DIR set. This build needs no Rust checkout. The root
+joins shared.lsrk, vendor/layout/unit/lib.lsrk, vendor/base/table.lsrk, the core sources listed
+in oracle/run.py, then production files in GROUPS.tsv order. Each group
+may specify a SOURCES file with one group-relative path per line. See
+LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
+uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
+combined targets, probes every shared declaration and runs the lead gate.
+
+On compilers 9d7587d8 and 91ed8193, 39 of 137 declarations build across modules on
+both targets. The caller and reader import the same record and pass it
+through a function boundary. The 36 integer records now join LaTabSize,
+LaFontMetrics and LaDeterministicShaper. Flat f32 and f64 exports
+work. The 98 rejected records contain a boolean, sum or nested record.
+Every group needs at least two such records, including LaChildResume
+and LaIntrinsicInput in observe. Keep the single join and all field
+layouts. The probe in oracle/imports.py records both build lists and
+the names each group still needs to join.

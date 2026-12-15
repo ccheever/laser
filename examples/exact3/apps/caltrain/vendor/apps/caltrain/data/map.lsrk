@@ -1,0 +1,109 @@
+@export_abi
+pub fn ct_progress(at, now: f64) -> f64:
+	if not (at>=now): return -1.0
+	if at==now: return 1.0
+	let delta=(at-now)/60000.0/20.0
+	if delta>=1.0: return 0.0
+	return 1.0-delta
+
+fn ct_board_progress(a: Slice[u8], board: u32, now: f64) -> f64:
+	facets no_gc, fuel
+	if not ct_fields(a:, p: board): return -1.0
+	var p=board+1
+	while a[p]!=0:
+		if ct_fields(a:, p:):
+			var k=p+1
+			for i in 0..<4:
+				if a[k]==0: break
+				k=ct_skip(a:, start: k)
+			let at=ct_read(a:, p: k)
+			if at>=now: return ct_progress(at:, now:)
+		p=ct_skip(a:, start: p)
+	return -1.0
+
+@export_abi
+pub fn ct_progress_of(a: Slice[u8], now: f64) -> f64:
+	facets no_gc, fuel
+	if ct_skip(a:, start: 0)==0: return -1.0
+	return ct_board_progress(a:, board: 0, now:)
+
+fn ct_y(top, bottom: f64, i,n: u32) -> f64:
+	if n<2: return top
+	return top+(bottom-top)*(ct_float(n: i)/ct_float(n: n-1))
+
+@export_abi
+pub fn ct_draw(surface, a: Slice[u8], width,height: f64, edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(surface)!=as_u64(surface.len): return 0
+	var w=CtWriter(pos: 0, failed: false)
+	let argc=ct_count(a:, p: 0)
+	if not ct_eq(s: surface, t: b"map"):
+		let p=ct_begin(edit b:, edit w:)
+		let _=ct_raw(edit b:, edit w:, s: b"no 2D surface `")
+		let _=ct_raw(edit b:, edit w:, s: surface)
+		let _=ct_raw(edit b:, edit w:, s: b"`")
+		let _=ct_end(edit b:, w:, p:)
+	else if argc!=5:
+		let p=ct_begin(edit b:, edit w:)
+		let _=ct_raw(edit b:, edit w:, s: b"map: expected 5 arguments, got ")
+		let _=ct_dec(edit b:, edit w:, n: argc)
+		let _=ct_end(edit b:, w:, p:)
+	else:
+		let sel=ct_skip(a:, start: 0)
+		let board=ct_skip(a:, start: sel)
+		let clock=ct_skip(a:, start: board)
+		let scale=ct_skip(a:, start: clock)
+		if not ct_fields(a:, p: 0):
+			let _=ct_str(edit b:, edit w:, s: b"map: line is not a list")
+		else if a[sel]!=1:
+			let _=ct_str(edit b:, edit w:, s: b"map: selectedId is not a string")
+		else if a[clock]!=2:
+			let _=ct_str(edit b:, edit w:, s: b"map: nowMs is not a number")
+		else if a[scale]!=2:
+			let _=ct_str(edit b:, edit w:, s: b"map: em is not a number")
+		else:
+			var n: u32=0
+			var chosen: u32=0xffffffff
+			var i: u32=1
+			while a[i]!=0:
+				if ct_fields(a:, p: i) and a[i+1]==1:
+					if chosen==0xffffffff and ct_is(a:, p: i+1, t: a.tail(sel+5).take(a.read_u32_le(sel+1))): chosen=n
+					n+=1
+				i=ct_skip(a:, start: i)
+			let _=ct_tag(edit b:, edit w:, v: 4)
+			let _=ct_tag(edit b:, edit w:, v: 3)
+			let _=ct_str(edit b:, edit w:, s: b"")
+			let _=ct_num(edit b:, edit w:, n: 0.0)
+			let _=ct_num(edit b:, edit w:, n: 0.0)
+			let _=ct_num(edit b:, edit w:, n: width)
+			let _=ct_num(edit b:, edit w:, n: height)
+			let _=ct_tag(edit b:, edit w:, v: 0)
+			if n>0:
+				let em=ct_read(a:, p: scale)
+				let k=em/16.0
+				let top=16.0+0.625*em
+				let bottom=height-16.0-0.625*em
+				let x=width*0.5
+				let _=ct_tag(edit b:, edit w:, v: 3)
+				let _=ct_str(edit b:, edit w:, s: b"#bfbfbf")
+				let _=ct_num(edit b:, edit w:, n: x-1.5*k)
+				let _=ct_num(edit b:, edit w:, n: top)
+				let _=ct_num(edit b:, edit w:, n: 3.0*k)
+				let _=ct_num(edit b:, edit w:, n: bottom-top)
+				let _=ct_tag(edit b:, edit w:, v: 0)
+				let progress=ct_board_progress(a:, board:, now: ct_read(a:, p: clock))
+				if chosen<n and progress>=0.0:
+					var src=chosen
+					if src+1<n: src+=1
+					let y0=ct_y(top:, bottom:, i: src, n:)
+					let y=y0+(ct_y(top:, bottom:, i: chosen, n:)-y0)*progress
+					let _=ct_tag(edit b:, edit w:, v: 3)
+					let _=ct_str(edit b:, edit w:, s: b"#2980e6")
+					let _=ct_num(edit b:, edit w:, n: x-23.0*k)
+					let _=ct_num(edit b:, edit w:, n: y-5.0*k)
+					let _=ct_num(edit b:, edit w:, n: 10.0*k)
+					let _=ct_num(edit b:, edit w:, n: 10.0*k)
+					let _=ct_tag(edit b:, edit w:, v: 0)
+			let _=ct_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos

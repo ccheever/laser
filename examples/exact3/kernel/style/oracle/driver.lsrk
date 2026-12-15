@@ -1,0 +1,68 @@
+fn ks_replay_driver(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,24576]=fixed_new()
+	var scratch: FixedArray[u8,2048]=fixed_new()
+	var numbers: FixedArray[u64,32]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let error=as_i64(data[p])
+		let a=data.read_u32_le(p+1)
+		let b=data.read_u32_le(p+5)
+		let c=data.read_u32_le(p+9)
+		let d=data.read_u32_le(p+13)
+		let n=data.read_u32_le(p+17)
+		p+=21
+		let tail=data.tail(p)
+		let rows=tail.take(a)
+		p+=a
+		if b>32 or n>24576: return false
+		for i in 0..<b:
+			numbers[i]=data.read_u64_le(p)
+			p+=8
+		let words=numbers.as_slice()
+		let next=data.tail(p)
+		let colors=next.take(c)
+		p+=c
+		let last=data.tail(p)
+		let names=last.take(d)
+		p+=d
+		let got=ks_generate(rows:, nums: words.take(b), colors:, names:, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+		if got!=as_i64(n)+error*4294967296: return false
+		for i in 0..<n:
+			if dst[i]!=data[p+i]: return false
+		p+=n
+	return p!=0
+
+@export_abi
+fn test_ks_driver_limits() -> bool:
+	facets no_gc, fuel
+	let row=b"\x01\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x01xf32"
+	let absent=b"\xff\xff\xff\xff"
+	var nums: FixedArray[u64,1]=fixed_new()
+	nums[0]=0x3ff0000000000000
+	var dst: FixedArray[u8,64]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	let short=ks_generate(rows: row, nums: nums.as_slice(), colors: b"", names: absent, edit scratch: scratch.as_mut_slice().take_mut(8), edit dst: dst.as_mut_slice())
+	if short!=8589934614: return false
+	let size=ks_generate(rows: row, nums: nums.as_slice(), colors: b"", names: absent, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if size>= -10000: return false
+	for i in 0..<absent.len:
+		if ks_generate(rows: row, nums: nums.as_slice(), colors: b"", names: absent.take(i), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return ks_generate(rows: row, nums: nums.as_slice(), colors: b"", names: b"\x01\x00\x00\x00\xff", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+fn ks_driver_invalid(row: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	return ks_driver_pass(phase: 0, rows: row, names: b"", pos: 0, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+@export_abi
+fn test_ks_driver_short_row() -> bool:
+	facets no_gc, fuel
+	let row=b"\x01\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x02\x02xf32a"
+	for i in 1..<row.len:
+		if ks_driver_invalid(row.take(i))!= -1: return false
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00"
+	if ks_driver_invalid(empty)<4294967296: return false
+	let invalid=b"\x01\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xfff32"
+	return ks_driver_invalid(invalid)== -1

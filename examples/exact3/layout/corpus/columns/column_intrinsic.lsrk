@@ -1,0 +1,16 @@
+// column_intrinsic.rs, intrinsic. Fastest axis last.
+@export_abi
+pub fn lc_columns_intrinsic(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=72 or row.len<4: return false
+	row[0]=as_i32((index/36))
+	row[1]=as_i32((index/18)%2)*(-799)+800
+	row[2]=as_i32((index/3)%6)
+	row[3]=as_i32(index%3)
+	return true
+
+// column_intrinsic.rs, exceptional. Fastest axis last.
+@export_abi
+pub fn lc_columns_exceptional(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true

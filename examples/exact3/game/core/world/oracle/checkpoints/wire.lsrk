@@ -1,0 +1,158 @@
+// Closed-game shape and value providers for gc_saves_write. The order
+// is Heat, Links, Count, Spin, Transform, Step. The two allocator
+// columns follow in the local traversal and have no schema entries.
+fn gc_twin_struct(edit dst: Slice[u8], pos: u32, id: u64, fields: u32) -> u32:
+	let tag=gd_put(edit dst:, at: pos, kind: 1, bits: 15)
+	let next=gd_put(edit dst:, at: tag, kind: 4, bits: id)
+	return gd_len(edit dst:, at: next, size: as_u64(fields))
+
+fn gc_twin_field(edit dst: Slice[u8], pos, field, kind: u32) -> u32:
+	let at=gd_len(edit dst:, at: pos, size: as_u64(field))
+	return gd_put(edit dst:, at:, kind: 1, bits: as_u64(kind))
+
+fn gc_twin_vector(edit dst: Slice[u8], pos: u32, quat: bool) -> u32:
+	var n: u32=3
+	var id: u64=16480945960883152034
+	if quat:
+		n=4
+		id=4985610216399832702
+	var p=gc_twin_struct(edit dst:, pos:, id:, fields: n)
+	for i in 0..<n:
+		p=gc_twin_field(edit dst:, pos: p, field: i, kind: 9)
+	return p
+
+fn gc_twin_shape(edit dst: Slice[u8], pos, column: u32, id: u64) -> u32:
+	if column==1:
+		var p=gc_twin_struct(edit dst:, pos:, id:, fields: 5)
+		for i in 0..<5:
+			p=gc_twin_field(edit dst:, pos: p, field: i, kind: 14)
+			p=gc_twin_struct(edit dst:, pos: p, id: 8465162159729457626, fields: 2)
+			p=gc_twin_field(edit dst:, pos: p, field: 0, kind: 3)
+			p=gc_twin_field(edit dst:, pos: p, field: 1, kind: 3)
+		return p
+	let at=gc_twin_struct(edit dst:, pos:, id:, fields: 1)
+	if column==3 or column==4:
+		let inner=gd_open(edit dst:, at:)
+		if column==3: return gc_twin_vector(edit dst:, pos: inner, quat: true)
+		var p=gc_twin_struct(edit dst:, pos: inner, id: 12923036359964408644, fields: 3)
+		for i in 0..<3:
+			p=gd_len(edit dst:, at: p, size: as_u64(i))
+			p=gc_twin_vector(edit dst:, pos: p, quat: i==1)
+		return p
+	return gc_twin_field(edit dst:, pos: at, field: 0, kind: 3)
+
+fn gc_twin_present_in(flags, column: u32) -> bool:
+	if column==6: return true
+	if column==1: return false
+	if column==0 or column==7: return (flags&1)!=0
+	if column==2: return (flags&2)!=0
+	if column==5: return (flags&4)!=0
+	return (flags&8)!=0
+
+fn gc_twin_emit(rows: Slice[u32], at, column, pos: u32, edit dst: Slice[u8]) -> u32:
+	let flags=rows[at+1]
+	if column==7: return pos
+	if column==3:
+		let base=gc_twin_spin(flags:, size: rows.len)
+		var p=pos
+		for i in 0..<4:
+			p=gd_put(edit dst:, at: p, kind: 9, bits: as_u64(rows[base+i]))
+		return p
+	if column==4:
+		let x=f32_to_bits(gc_twin_number(flags>>4))
+		var p=gd_put(edit dst:, at: pos, kind: 9, bits: as_u64(x))
+		p=gd_put(edit dst:, at: p, kind: 9, bits: as_u64(rows[at+4]))
+		p=gd_put(edit dst:, at: p, kind: 9, bits: 0x40000000)
+		for i in 0..<4:
+			p=gd_put(edit dst:, at: p, kind: 9, bits: as_u64(rows[at+5+i]))
+		for i in 0..<3:
+			p=gd_put(edit dst:, at: p, kind: 9, bits: 0x3f800000)
+		return p
+	var value=rows[at]
+	if column==0: value=rows[at+2]
+	if column==2: value=rows[at+3]
+	if column==5: value=gc_twin_step(flags)
+	return gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(value))
+
+// Runs are global. A page boundary alone never splits a sequence.
+fn gc_twin_column_bytes(rows: Slice[u32], high, column, pos: u32, edit dst: Slice[u8]) -> u32:
+	var p=gd_open(edit dst:, at: pos)
+	var count: u32=0
+	var first: u32=0
+	var length: u32=0
+	for i in 0..<(high+1):
+		if i<high and gc_twin_present_in(flags: rows[i*9+1], column:):
+			if length==0: first=i
+			length+=1
+		else if length>0:
+			p=gd_len(edit dst:, at: p, size: as_u64(first))
+			p=gd_len(edit dst:, at: p, size: as_u64(length))
+			length=0
+			count+=1
+	let _=gd_len(edit dst:, at: pos, size: as_u64(count))
+	for i in 0..<high:
+		if gc_twin_present_in(flags: rows[i*9+1], column:):
+			p=gc_twin_emit(rows:, at: i*9, column:, pos: p, edit dst:)
+	return p
+
+fn gc_twin_payload(rows: Slice[u32], high: u32, ids: Slice[u64], edit types, edit values: Slice[u8]) -> GsSpan:
+	var t: u32=0
+	var v: u32=0
+	for j in 0..<6:
+		let tn=gc_twin_shape(edit dst: types, pos: t+4, column: j, id: ids[j*3])
+		let vn=gc_twin_column_bytes(rows:, high:, column: j, pos: v+4, edit dst: values)
+		if tn==GD_NONE or vn==GD_NONE: return GsSpan(first: GD_NONE, count: GD_NONE)
+		let _=gd_len(edit dst: types, at: t, size: as_u64(tn-t-4))
+		let _=gd_len(edit dst: values, at: v, size: as_u64(vn-v-4))
+		t=tn
+		v=vn
+	return GsSpan(first: t, count: v)
+
+fn gc_twin_save(rows: Slice[u32], layout: GcTwinLayout, high, tick: u32, compact: bool, edit values, edit dst: Slice[u8]) -> GcBlockResult:
+	facets fuel
+	var args_type: FixedArray[u8, 33]=fixed_new()
+	var arguments: FixedArray[u8, 10]=fixed_new()
+	var descriptors: FixedArray[u64, 18]=fixed_new()
+	var tags: FixedArray[u32, 6]=fixed_new()
+	var shapes: FixedArray[u8, 512]=fixed_new()
+	var allocator: FixedArray[u8, 6500]=fixed_new()
+	let schema=args_type.as_mut_slice()
+	var a=gc_twin_struct(edit dst: schema, pos: 0, id: 3334942488141017407, fields: 4)
+	for i in 0..<4:
+		var kind: u32=0
+		if i==0 or i==3: kind=3
+		a=gc_twin_field(edit dst: schema, pos: a, field: i, kind:)
+	let args=arguments.as_mut_slice()
+	let _=gd_len(edit dst: args, at: 0, size: as_u64(layout.n))
+	if layout.holes: args[4]=1
+	if layout.empty: args[5]=1
+	let _=gd_len(edit dst: args, at: 6, size: as_u64(layout.panic_at))
+	let ids=descriptors.as_mut_slice()
+	ids[0]=3826938011233857971
+	ids[3]=4810323121011932575
+	ids[6]=8189173550315140308
+	ids[9]=13125355344484357657
+	ids[12]=13979161094353040123
+	ids[15]=15679650598520783055
+	let pool=allocator.as_mut_slice()
+	var end=gd_len(edit dst: pool, at: 0, size: as_u64(high))
+	for part in 0..<2:
+		end=gc_twin_column_bytes(rows:, high:, column: part+6, pos: end, edit dst: pool)
+	if end==GD_NONE: return gc_lz_full()
+	let types=shapes.as_mut_slice()
+	let size=gc_twin_payload(rows:, high:, ids:, edit types:, edit values:)
+	if size.first==GD_NONE: return gc_lz_full()
+	let t=size.first
+	let v=size.count
+	let empty=b"\x00\x00\x00\x00"
+	return gc_saves_write(logic: 0, content: 0, hz: 60, tick: as_u64(tick), seed: 5, args_shape: schema.take(a), args:, sealed: b"", allocator: pool.take(end), columns: 6, entries: ids, shapes: types.take(t), values: values.take(v), omit: ids.take(0), compress: compact, content_bytes: false, migrating: false, input: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", messages: empty, cues: empty, digest: 0, caps: b"", edit tags: tags.as_mut_slice(), edit dst:)
+
+@export_abi
+pub fn gc_twin_export(n, ticks: u32, compact: bool, edit rows: Slice[u32], edit values, edit dst: Slice[u8]) -> GcBlockResult:
+	facets fuel
+	if n>1600 or ticks>600 or rows.len!=n*9+240: return gc_lz_invalid(0)
+	let layout=GcTwinLayout(n:, holes: n==1600, empty: n==1600, panic_at: 0)
+	var a=gc_twin_setup(edit rows:, layout:)
+	for tick in 0..<ticks:
+		let _=gc_twin_tick(edit rows:, edit a:, tick:, n:)
+	return gc_twin_save(rows:, layout:, high: a.len, tick: ticks, compact:, edit values:, edit dst:)

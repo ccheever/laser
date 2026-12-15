@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+driver.lsrk	3	1	and	or	refused
+driver.lsrk	3	1	not	(removed)	refused
+driver.lsrk	3	1	or	and	refused
+driver.lsrk	3	1	and	or	refused
+driver.lsrk	3	1	not	(removed)	refused
+driver.lsrk	3	1	<	<=	refused
+driver.lsrk	7	1	delta>18446744073709551615-current	true	refused
+driver.lsrk	7	1	>	>=	SURVIVED
+driver.lsrk	12	1	or	and	refused
+driver.lsrk	53	1	false	true	refused
+driver.lsrk	53	1	false	true	refused
+driver.lsrk	61	1	s.prove_scratch	true	refused
+driver.lsrk	61	1	s.prove_scratch	false	refused
+driver.lsrk	68	1	marks.len%3!=0	false	refused
+driver.lsrk	71	1	marks[at]>=as_u64(GC_READ_NONE)	true	refused
+driver.lsrk	71	1	false	true	refused
+driver.lsrk	72	1	marks[at]==as_u64(GC_READ_ROW) and marks[at+2]>4294967295	false	refused
+driver.lsrk	77	1	false	true	refused
+driver.lsrk	78	1	<	<=	refused
+driver.lsrk	90	1	==	!=	refused
+driver.lsrk	95	1	==	!=	refused
+driver.lsrk	95	1	==	!=	refused
+driver.lsrk	95	1	tag==GC_READ_LIVES and what==as_u64(GC_READ_LIFE)	false	refused
+driver.lsrk	96	1	marks[at+1]!=a	true	refused
+driver.lsrk	96	1	!=	==	refused
+driver.lsrk	97	1	and	or	refused
+driver.lsrk	97	1	tag==GC_READ_COLUMN and what==as_u64(GC_READ_ROW)	false	refused
+driver.lsrk	98	1	!=	==	refused
+driver.lsrk	99	1	tag==GC_READ_EPOCH	false	refused
+driver.lsrk	100	1	marks[at+2]!=b	false	refused
+driver.lsrk	100	1	true	false	refused
+driver.lsrk	100	1	!=	==	refused
+driver.lsrk	102	1	==	!=	refused
+driver.lsrk	103	1	false	true	refused
+driver.lsrk	118	1	==	!=	refused
+driver.lsrk	122	1	outside!=GC_FRAMES_WORLD	true	refused
+driver.lsrk	124	1	or	and	refused
+driver.lsrk	124	1	!=	==	refused
+driver.lsrk	125	1	true	false	refused
+driver.lsrk	131	1	false	true	refused

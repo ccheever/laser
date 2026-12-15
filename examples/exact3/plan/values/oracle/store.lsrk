@@ -1,0 +1,105 @@
+pub fn test_plan_values_lifetime() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var src: Arena[PlanValue]=arena_new(0)
+	let s=plan_value_str(edit slots:, edit cells:, s: b"a shared string")
+	if not src.push(s) or not src.push(s): return false
+	let a=plan_value_record(edit slots:, edit cells:, src:)
+	if plan_value_str_strong_count(slots:, v: s)!=3: return false
+	if not plan_value_retain(edit slots:, v: a): return false
+	if plan_items_strong_count(slots:, v: a)!=2: return false
+	if not plan_value_release(edit slots:, cells:, v: a): return false
+	if not plan_value_release(edit slots:, cells:, v: s): return false
+	if not plan_value_release(edit slots:, cells:, v: a): return false
+	if not plan_values_clean(slots): return false
+	let b=plan_value_str(edit slots:, edit cells:, s: b"a shared string")
+	if plan_value_same_str(a: s, b:): return false
+	if plan_value_retain(edit slots:, v: s) or plan_value_release(edit slots:, cells:, v: s): return false
+	src.clear()
+	if not src.push(b) or not src.push(s): return false
+	let invalid=plan_value_list(edit slots:, edit cells:, src:)
+	if plan_value_tag(invalid)!=255 or plan_value_str_strong_count(slots:, v: b)!=1: return false
+	if not plan_value_release(edit slots:, cells:, v: b): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_refusal() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(1024)
+	var src: Arena[PlanValue]=arena_new(0)
+	for i in 0..<65:
+		if not src.push(plan_value_unit()): return false
+	let over=plan_value_list(edit slots:, edit cells:, src:)
+	if plan_value_tag(over)!=255 or cells.len!=0 or not plan_values_clean(slots): return false
+	src.pop()
+	let retry=plan_value_list(edit slots:, edit cells:, src:)
+	if plan_value_tag(retry)!=6: return false
+	var dst: Arena[u8]=arena_new(1024)
+	for i in 0..<960:
+		if not dst.push(77): return false
+	if plan_value_encode(slots:, cells:, v: retry, edit dst:): return false
+	if dst.len!=960 or dst.at(959)!=77: return false
+	dst.clear()
+	if not plan_value_encode(slots:, cells:, v: retry, edit dst:) or dst.len!=69: return false
+	if not plan_value_release(edit slots:, cells:, v: retry): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_budget() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let data=b"\x06\x02\x00\x00\x00\x02\x0f\x00\x00\x00a shared string\x05\x02\x01\x00\x00\x00a"
+	var r=plan_reader_new()
+	var budget=plan_values_budget(nodes: 4, text: 15)
+	let failed=plan_value_from_bytes_bounded(edit slots:, edit cells:, edit r:, data:, edit budget:)
+	if plan_value_tag(failed)!=255 or not budget.exhausted: return false
+	if budget.nodes!=1 or budget.text!=0 or r.pos!=data.len: return false
+	if not plan_values_clean(slots): return false
+	budget=plan_values_budget(nodes: 3, text: 17)
+	let v=plan_value_from_bytes_bounded(edit slots:, edit cells:, edit r:, data:, edit budget:)
+	if budget.nodes!=0 or budget.text!=1 or budget.exhausted: return false
+	if not plan_value_release(edit slots:, cells:, v:): return false
+	return plan_values_clean(slots)
+
+pub fn test_plan_values_counter_limits() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let first=plan_value_str(edit slots:, edit cells:, s: b"a shared string")
+	let i=as_u32(first.payload)
+	var s=slots.at(i)
+	s.refs=0xffffffffffffffff
+	slots[i]=s
+	if plan_value_retain(edit slots:, v: first): return false
+	if plan_values_count(slots:, v: first)!=s.refs: return false
+	s.refs=1
+	s.generation=PLAN_NONE
+	slots[i]=s
+	let last=plan_values_handle(index: i, generation: PLAN_NONE, kind: 2)
+	if not plan_value_release(edit slots:, cells:, v: last): return false
+	let head=slots.at(0)
+	if head.next!=0: return false
+	let next=plan_value_str(edit slots:, edit cells:, s: b"a shared string")
+	if as_u32(next.payload)==i or plan_value_retain(edit slots:, v: first): return false
+	if not plan_value_release(edit slots:, cells:, v: next): return false
+	return plan_values_clean(slots)
+
+// Keep the physical 1024-byte exhaustion test as well. This one covers
+// logical limits where native allocation rounds differently from Pilot.
+pub fn test_plan_values_explicit_capacity() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var src: Arena[PlanValue]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(91) or not src.push(plan_value_unit()): return false
+	let refused=plan_values_list_limit(edit slots:, edit cells:, src:, remaining: 0)
+	if plan_value_tag(refused)!=255 or slots.len!=0 or cells.len!=0: return false
+	let ok=plan_values_list_limit(edit slots:, edit cells:, src:, remaining: 1)
+	if plan_value_tag(ok)!=6: return false
+	if plan_values_encode_limit(slots:, cells:, v: ok, edit dst:, remaining: 5): return false
+	if dst.len!=1 or dst.at(0)!=91: return false
+	if not plan_values_encode_limit(slots:, cells:, v: ok, edit dst:, remaining: 6): return false
+	if dst.len!=7 or not plan_value_release(edit slots:, cells:, v: ok): return false
+	return plan_values_clean(slots)

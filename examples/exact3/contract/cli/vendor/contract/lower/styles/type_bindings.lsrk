@@ -1,0 +1,37 @@
+// Plan binding kind, wire ID, code range and written bit. All style rows
+// from one type reference use the same typed code. The marker is implied.
+fn cl_type_publish(index, binding, id, offset, length: u32, written: bool, edit dst: Slice[u32]) -> bool:
+  facets no_gc
+  if index>=dst.len/5: return false
+  let at=index*5
+  dst[at]=binding
+  dst[at+1]=id
+  dst[at+2]=offset
+  dst[at+3]=length
+  dst[at+4]=0
+  if written: dst[at+4]=1
+  return true
+
+// Incoming replies are start, typed code, type refusal and boolean code.
+// Outgoing operations are not a token, request typed code, request true,
+// done and propagate type refusal. Low word counts newly staged rows.
+@export_abi
+pub fn cl_styles_type_bindings(kind: u32, selected, written: bool, rows: Slice[u8], reply, offset, length: u32, edit dst: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if kind!=7 and kind!=8: return CL_TAGS_BAD
+  if rows.len>5 or (kind==8 and rows.len!=0): return CL_TAGS_BAD
+  if not selected:
+    if rows.len!=0 or reply!=0: return CL_TAGS_BAD
+    return 0
+  if reply==0: return cl_tags_failure(p: 1, size: 0)
+  if reply==2: return cl_tags_failure(p: 4, size: 0)
+  if reply==3 and kind==7:
+    if not cl_type_publish(index: 0, binding: 0, id: 270, offset:, length:, written: false, edit dst:): return CL_TAGS_BAD
+    return cl_tags_failure(p: 3, size: 1)
+  if reply!=1: return CL_TAGS_BAD
+  if kind==8:
+    if not cl_type_publish(index: 0, binding: 1, id: 67, offset:, length:, written:, edit dst:): return CL_TAGS_BAD
+    return cl_tags_failure(p: 3, size: 1)
+  for i in 0..<rows.len:
+    if not cl_type_publish(index: i, binding: 1, id: as_u32(rows[i]), offset:, length:, written:, edit dst:): return CL_TAGS_BAD
+  return cl_tags_failure(p: 2, size: rows.len)

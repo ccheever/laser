@@ -1,0 +1,2 @@
+pub fn test_one() -> bool:
+	return true

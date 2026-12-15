@@ -1,3 +1,2 @@
-source /Users/ccheever/k-port/lanes/route/lane-env.sh
-source oracle/env.sh
+source "$(dirname "$0")/env.sh"
 route_oracle "$PWD/oracle/reference.rs" -o "$S/reference"

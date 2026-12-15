@@ -1,0 +1,34 @@
+// Two Rust scanners differ on negative nesting and non-ASCII separators.
+// Publish pairs of half-open offsets into the validated input. The caller
+// can reuse the input once all borrowed words have been consumed.
+@export_abi
+pub fn cl_styles_words(text: Slice[u8], atom: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_NONE
+  var depth: i64=0
+  var start=CL_NONE
+  var i: u32=0
+  var n: u32=0
+  while i<text.len:
+    let scalar=base_scalar(s: text, at: i)
+    let c=as_u32(scalar)
+    if c==40: depth+=1
+    if c==41 and (depth>0 or not atom): depth-=1
+    var space=c==32 or c==9 or c==10 or c==12 or c==13
+    if atom: space=base_whitespace(c)
+    if depth==0 and space:
+      if start!=CL_NONE:
+        if n>=dst.len/2: return CL_NONE
+        dst[n*2]=start
+        dst[n*2+1]=i
+        n+=1
+        start=CL_NONE
+    else if start==CL_NONE:
+      start=i
+    i=as_u32(scalar>>32)
+  if start!=CL_NONE:
+    if n>=dst.len/2: return CL_NONE
+    dst[n*2]=start
+    dst[n*2+1]=text.len
+    n+=1
+  return n

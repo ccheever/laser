@@ -1,0 +1,129 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/webfacts.lsrk --release --lean --static-lib $TMPDIR/libwebfacts.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
+    ],
+    "sha256": "6a37201d645b0f45c666d8cfa0dcaf1148d0b96ace633b6bc041f0ce46bd9a9a",
+    "native64": {
+      "approved": 1883,
+      "residual": 967
+    },
+    "wasm32": {
+      "approved": 1883,
+      "residual": 967
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name webfacts_api --crate-type=rlib $TMPDIR/webfacts.rs -o $TMPDIR/libwebfacts_api.rlib",
+      "rustc --edition=2021 --cfg web_list_compare --extern webfacts_api=$TMPDIR/libwebfacts_api.rlib -L $TMPDIR -lstatic=webfacts -Cpanic=abort -Awarnings $TMPDIR/src/lib.rs @$TMPDIR/deps.args -o $TMPDIR/original",
+      "$TMPDIR/original",
+      "$TMPDIR/original 1100000",
+      "rustc --edition=2021 -Cpanic=abort -O $TMPDIR/compare.rs @$TMPDIR/deps.args -L $TMPDIR -lstatic=webfacts -o $TMPDIR/compare",
+      "$TMPDIR/compare 2100000",
+      "$TMPDIR/compare 100 mark",
+      "$TMPDIR/compare 100 guard",
+      "$TMPDIR/compare 100 branch",
+      "$LASER test $TMPDIR/testfacts.lsrk --json",
+      "$LASER build $TMPDIR/testfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 171",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json"
+    ],
+    "list_writer": {
+      "seed": "9caad5d7134213",
+      "compared": 1035294,
+      "short": 64706
+    },
+    "vectors": 158,
+    "sha256": "a2c63f219888c4ea9d67598ec01bbb8f43eede3d4c93f57350b2031de8149324",
+    "generated": {
+      "seed": "7acc98b144ca29d1",
+      "marked": 1064250,
+      "unmarked": 1035750,
+      "branch_variants": 1064250
+    },
+    "skip_refused": [
+      "mark",
+      "guard",
+      "branch"
+    ],
+    "passed": 171,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_calls": 171,
+    "refused": [
+      "arm polarity",
+      "guard spelling",
+      "alias chase",
+      "selected only",
+      "Boolean check",
+      "return suffix",
+      "reuse",
+      "room",
+      "guard body",
+      "timer order",
+      "style demand",
+      "live path",
+      "route map",
+      "map hash",
+      "component exclusion",
+      "child identity",
+      "runtime carrier",
+      "nested check",
+      "path separator",
+      "visit exclusion",
+      "script escape",
+      "optional write",
+      "finite helper",
+      "hint threshold",
+      "hint list kind",
+      "hint clip",
+      "hint projection",
+      "hint key order",
+      "hint route arm",
+      "hint written"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

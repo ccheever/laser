@@ -1,0 +1,119 @@
+pub fn test_gc_res_exhaustion_and_rollback() -> bool:
+	facets no_gc
+	var memory: FixedArray[u64, 3]=fixed_new()
+	var holds: FixedArray[u64, 1]=fixed_new()
+	let pool=memory.as_mut_slice()
+	let loans=holds.as_mut_slice()
+	var s=gc_resources_new(false)
+	var snapshot=gc_resource_current(s)
+	if not gc_world_insert_resource(edit s:, edit pool:, value: 12, revision: 1): return false
+	if not gc_resource_capture(s:, edit pool:, edit saved: snapshot): return false
+	if gc_world_insert_resource(edit s:, edit pool:, value: 13, revision: 2): return false
+	let a=gc_world_resource_mut(edit s:, edit loans:, frozen: false)
+	if a.status!=0: return false
+	if gc_resource_capture(s:, edit pool:, edit saved: snapshot): return false
+	if gc_resource_restore(edit s:, edit pool:, saved: snapshot, revision: 5): return false
+	if gc_world_insert_resource(edit s:, edit pool:, value: 13, revision: 2): return false
+	if gc_resource_write(edit s:, edit pool:, loan: a, revision: 3, value: 15): return false
+	if s.revision!=1 or s.written or gc_resource_get(s:, pool:)!=12: return false
+	if not gc_resource_release(edit pool:, handle: snapshot): return false
+	if not gc_resource_write(edit s:, edit pool:, loan: a, revision: 3, value: 15): return false
+	if not gc_resource_return(edit s:, edit loans:, loan: a): return false
+	if gc_resource_return(edit s:, edit loans:, loan: a): return false
+	if gc_resource_write(edit s:, edit pool:, loan: a, revision: 4, value: 16): return false
+	let read=gc_world_try_resource(edit s:, edit loans:)
+	if read.status!=0: return false
+	let full=gc_world_try_resource(edit s:, edit loans:)
+	if full.status!=5: return false
+	if gc_resource_return(edit s:, edit loans:, loan: a): return false
+	if not gc_resource_return(edit s:, edit loans:, loan: read): return false
+	return gc_resource_get(s:, pool:)==15 and s.revision==3
+
+pub fn test_gc_res_generation_and_content() -> bool:
+	facets no_gc
+	var memory: FixedArray[u64, 6]=fixed_new()
+	var holds: FixedArray[u64, 1]=fixed_new()
+	let pool=memory.as_mut_slice()
+	var s=gc_resources_new(true)
+	let empty=gc_resource_current(s)
+	if gc_world_insert_resource(edit s:, edit pool:, value: 4, revision: 1): return false
+	if not gc_resource_replace(edit s:, edit pool:, value: 4, revision: 1, content: true, digest: 89): return false
+	var saved=gc_resource_current(s)
+	let loan=gc_world_resource_mut(edit s:, edit loans: holds.as_mut_slice(), frozen: false)
+	if loan.status!=4: return false
+	if gc_resource_hash(edit s:, pool:, cached: false)!=89: return false
+	if not gc_resource_restore(edit s:, edit pool:, saved: empty, revision: 8): return false
+	if s.row!=0 or s.cached: return false
+	if not gc_resource_replace(edit s:, edit pool:, value: 9, revision: 9, content: true, digest: 101): return false
+	if gc_resource_restore(edit s:, edit pool:, saved:, revision: 10): return false
+	if gc_resource_release(edit pool:, handle: saved): return false
+	if gc_resource_capture(s:, edit pool:, edit saved:): return false
+	return gc_resource_hash(edit s:, pool:, cached: true)==101
+
+pub fn test_gc_boundaries_previous_mode() -> bool:
+	facets no_gc, fuel
+	var b=gc_world_boundary(tick: 2, frozen: true)
+	let hooks=b"\x00\x01\x00\x01"
+	if gc_world_next_hook(edit b:, hooks:)!=1: return false
+	if gc_world_next_hook(edit b:, hooks:)!=4294967295: return false
+	if not gc_world_hook_result(edit b:, failure: 0): return false
+	if gc_world_hook_result(edit b:, failure: 0): return false
+	if gc_world_next_hook(edit b:, hooks:)!=3: return false
+	if not gc_world_hook_result(edit b:, failure: 2): return false
+	if b.taken or b.waiting or not b.frozen: return false
+	if gc_world_hook_result(edit b:, failure: 0): return false
+	return b.failure==2
+
+pub fn test_gc_res_guards() -> bool:
+	facets no_gc
+	var mem: FixedArray[u64, 6]=fixed_new()
+	var tickets: FixedArray[u64, 1]=fixed_new()
+	let pool=mem.as_mut_slice()
+	var s=gc_resources_new(false)
+	let missing=gc_world_resource_mut(edit s:, edit loans: tickets.as_mut_slice(), frozen: false)
+	if missing.status!=1: return false
+	pool[1]=4294967295
+	if not gc_world_insert_resource(edit s:, edit pool:, value: 5, revision: 6): return false
+	if s.row!=2: return false
+	s.serial=18446744073709551615
+	let full=gc_world_try_resource(edit s:, edit loans: tickets.as_mut_slice())
+	if full.status!=5: return false
+	pool[3]=18446744073709551615
+	let h=gc_resource_current(s)
+	if gc_resource_hold(edit pool:, handle: h): return false
+	let outside=GcResourceCapture(row: 3, generation: 1, digest: 0)
+	return not gc_resource_release(edit pool:, handle: outside)
+
+pub fn test_gc_res_public_guards() -> bool:
+	facets no_gc
+	let r=gc_resource_open(holds: 0, write: false, frozen: true, content: true, available: true, present: true)
+	if r.status!=0 or r.holds!=1: return false
+	let rr=gc_resource_open(holds: r.holds, write: false, frozen: false, content: false, available: true, present: true)
+	if rr.status!=0 or rr.holds!=2: return false
+	let busy=gc_resource_open(holds: rr.holds, write: true, frozen: false, content: false, available: true, present: false)
+	if busy.status!=2 or busy.holds!=2: return false
+	let wrong=gc_resource_close(holds: rr.holds, write: true)
+	if wrong.status!=2 or wrong.holds!=2: return false
+	let one=gc_resource_close(holds: rr.holds, write: false)
+	if one.status!=0 or one.holds!=1: return false
+	let free=gc_resource_close(holds: one.holds, write: false)
+	if free.status!=0 or free.holds!=0: return false
+	if gc_resource_close(holds: free.holds, write: false).status!=2: return false
+	let w=gc_resource_open(holds: free.holds, write: true, frozen: false, content: false, available: true, present: true)
+	if w.status!=0 or w.holds!=18446744073709551615: return false
+	if gc_resource_close(holds: w.holds, write: false).status!=2: return false
+	let done=gc_resource_close(holds: w.holds, write: true)
+	return done.status==0 and done.holds==0
+
+pub fn test_gc_res_precedence() -> bool:
+	facets no_gc
+	let frozen=gc_resource_open(holds: 1, write: true, frozen: true, content: true, available: false, present: false)
+	if frozen.status!=3 or frozen.holds!=1: return false
+	let sealed=gc_resource_open(holds: 1, write: true, frozen: false, content: true, available: false, present: false)
+	if sealed.status!=4 or sealed.holds!=1: return false
+	let outside=gc_resource_open(holds: 0, write: false, frozen: false, content: false, available: false, present: false)
+	if outside.status!=2 or outside.holds!=0: return false
+	let high=gc_resource_open(holds: 18446744073709551613, write: false, frozen: false, content: false, available: true, present: true)
+	if high.status!=0 or high.holds!=18446744073709551614: return false
+	let full=gc_resource_open(holds: high.holds, write: false, frozen: false, content: false, available: true, present: true)
+	return full.status==5 and full.holds==high.holds

@@ -1,0 +1,16 @@
+pub fn test_gn_waiting_frame() -> bool:
+	if gn_wait(next: 2,ticks: false,paced: true,unpaced: false)!=2: return false
+	if gn_wait(next: 2,ticks: true,paced: true,unpaced: true)!=3: return false
+	if gn_wait(next: 1,ticks: false,paced: false,unpaced: false)!=1: return false
+	if gn_wait(next: 3,ticks: false,paced: true,unpaced: false)!=4: return false
+	if gn_admit(takes: true,capture: true,event_epoch: 2,world_epoch: 3): return false
+	if gn_admit(takes: false,capture: false,event_epoch: 0,world_epoch: 0): return false
+	return gn_admit(takes: true,capture: true,event_epoch: 1,world_epoch: 1)
+
+pub fn test_gn_acquisition_mask() -> bool:
+	if gn_acquire(again: false,resized: false,stale: false,waiting: true,nudged: false,owed: false,closed: false,covered: false,minimised: false,late: false,ticks: false): return false
+	if not gn_acquire(again: true,resized: true,stale: false,waiting: true,nudged: false,owed: false,closed: false,covered: false,minimised: false,late: false,ticks: false): return false
+	if gn_launch(debug: true,reload: true,held: true,window: false,offscreen: false)!=1: return false
+	if gn_launch(debug: false,reload: true,held: true,window: false,offscreen: false)!=2: return false
+	if gn_launch(debug: false,reload: false,held: true,window: true,offscreen: false)!=4: return false
+	return gn_launch(debug: true,reload: false,held: false,window: false,offscreen: true)==3

@@ -1,0 +1,18 @@
+pub fn test_gc_staging_column_loans() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 6]=fixed_new()
+	s[1]=4294967294
+	s[2]=1
+	s[3]=18446744073709551615
+	s[4]=2
+	s[5]=1
+	for n in 0..<6:
+		let r=gc_staging_column(saved: s.as_slice().take(n), id: 0)
+		if n==3:
+			if r!=4294967294: return false
+		else if r!=4294967295: return false
+	if gc_staging_column(saved: s.as_slice(), id: 18446744073709551615)!=2: return false
+	s[1]=4294967296
+	if gc_staging_column(saved: s.as_slice(), id: 0)!=4294967295: return false
+	s[5]=2
+	return gc_staging_column(saved: s.as_slice(), id: 18446744073709551615)==4294967295

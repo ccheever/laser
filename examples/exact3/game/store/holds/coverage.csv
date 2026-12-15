@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/store/src/guard.rs,159,src,partial,3,types.lsrk holds/guard.lsrk,"K selects page reload, cached reuse, first-write detachment and release of a private hold. Rust owns row loans, equality, watch calls and drop."
+game/store/src/holds.rs,232,src,partial,3,types.lsrk holds/stack.lsrk holds/owner.lsrk holds/bounded.lsrk,"K owns the hold stack, conflict detection and ordered probing. Rust supplies row presence, location and pointers."
+game/store/src/refusal.rs,122,src,partial,3,types.lsrk holds/refusal.lsrk vendor/data/refusal.lsrk,"K selects all six codes, renders native advice and writes receipt bytes. Host supplies locations and raises the panic. Delivery runtime not integrated."
+game/store/tests/fallback.rs,609,test,untouched,0,,"holds group. Incomplete input replay for guard loans, locations and unwinding. See BLOCKERS.md."
+game/store/tests/lent.rs,665,test,untouched,0,,"holds group. Incomplete input replay for guard loans, locations and unwinding. See BLOCKERS.md."
+game/store/tests/shapes/judge.rs,325,test,untouched,0,,"holds group. Incomplete input replay for guard loans, locations and unwinding. See BLOCKERS.md."
+game/store/tests/shapes/main.rs,413,test,untouched,0,,"holds group. Incomplete input replay for guard loans, locations and unwinding. See BLOCKERS.md."
+game/store/tests/shapes/table.rs,310,test,untouched,0,,"holds group. Incomplete input replay for guard loans, locations and unwinding. See BLOCKERS.md."
+game/store/tests/shapes/world.rs,400,test,untouched,0,,"holds group. Incomplete input replay for guard loans, locations and unwinding. See BLOCKERS.md."

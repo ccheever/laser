@@ -1,0 +1,41 @@
+@export_abi
+pub fn ps_register(planar: bool) -> u32:
+	if planar: return 1
+	return 3
+
+// The tier must give a candidate refusal precedence over the generic solve error.
+@export_abi
+pub fn ps_step(solved, refused: bool) -> u32:
+	if solved: return 0
+	if refused: return 1
+	return 2
+
+// Registration requests: base physics, typed store, step capability, done.
+@export_abi
+pub fn ps_install(completed: u32) -> u32:
+	if completed==0: return 1
+	if completed==1: return 2
+	if completed==2: return 3
+	return 0
+
+// Capability descriptor. The kernel is stateless apart from its immutable
+// typed step handle. Name token 1 denotes "rigid sources". Checkpoint 1
+// denotes unit. Restore, save and load consume no bytes and have no effects.
+@export_abi
+pub fn ps_kernel(op: u32) -> u32:
+	if op==0 or op==2: return 1
+	return 0
+
+// 1 revise, 2 solve, 3 publish, 4 return the report.
+// 5 propagate revision failure, 6 candidate refusal, 7 physics failure.
+@export_abi
+pub fn ps_tick(phase: u32, ok, terrain_error: bool) -> u32:
+	if phase==0: return 1
+	if phase==1:
+		if ok: return 2
+		return 5
+	if phase==2:
+		let err=ps_step(solved: ok, refused: terrain_error)
+		if err==0: return 3
+		return err+5
+	return 4

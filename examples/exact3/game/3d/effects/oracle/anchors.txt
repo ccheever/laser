@@ -1,0 +1,15 @@
+out.world = exact_world(pose, at);
+out.position = exact_clip(out.world);
+out.world = exact_world(pose, at);
+out.position = exact_clip(out.world);
+let base = m[0].rgb * in.colour.rgb;
+let base = m[0].rgb * in.colour.rgb * model_picture(in).rgb;
+let metallic = m[1].w;
+let rough = clamp(m[2].x, 0.045, 1.0);
+let alpha = rough * rough;
+let n = model_normal(in, front, m[5].x, m[6].x);
+let n = lit_normal(in, front);
+let ab = lit_env(rough, nv);
+let ambient = diffuse + glossy * (f0 * ab.x + ab.y);
+c = mix(c, l[5].rgb, 1.0 - exp(-optical));
+var c = lit_sky(d);

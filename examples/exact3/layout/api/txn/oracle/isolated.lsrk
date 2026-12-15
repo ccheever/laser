@@ -1,0 +1,61 @@
+pub fn test_la_txn_isolated() -> bool:
+	facets fuel
+	var b=la_budget_new(0)
+	var c=la_txn_result(LaSpan(start: 0, count: 0))
+	var w=la_txn_run_isolated(question: 2, bookmark: true, grid_lanes: false)
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)!=1: return false
+	if not la_txn_complete_ask(edit w:, edit counts: c, pushed: true, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0): return false
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: true)!=0: return false
+	b=la_budget_new(2)
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: true)!=3 or b.remaining!=1: return false
+	if not la_txn_complete_frame(edit w:, edit counts: c, step: 0, value: 0, spent: 0, measured: false, serial: 0, layout: true): return false
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)!=4: return false
+	if not la_budget_charge(edit budget: b, units: 1): return false
+	if not la_txn_complete_frame(edit w:, edit counts: c, step: 1, value: 7, spent: 1, measured: true, serial: 0, layout: false): return false
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)!=0 or w.request!=7: return false
+	b=la_budget_new(1)
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)!=1: return false
+	if not la_txn_complete_ask(edit w:, edit counts: c, pushed: false, value: 8, spent: 0, children: 2, leaves: 1, refusal: 0): return false
+	if w.answer!=8 or la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)!=4: return false
+	if not la_txn_complete_frame(edit w:, edit counts: c, step: 3, value: 10, spent: 1, measured: false, serial: 4, layout: true): return false
+	if w.action!=2 or w.answer!=10 or w.serial!=4 or w.current or c.spent!=3 or c.child_questions!=3 or c.measured_leaf_questions!=2: return false
+	w=la_txn_run_isolated(question: 3, bookmark: true, grid_lanes: true)
+	if w.asking or la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)!=1: return false
+	if not la_txn_complete_ask(edit w:, edit counts: c, pushed: false, value: 0, spent: 0, children: 0, leaves: 0, refusal: 7): return false
+	return w.action==6 and w.refusal==7 and not w.current
+
+pub fn test_la_txn_frame_policy() -> bool:
+	facets fuel
+	for i in 0..<32:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		let e=(i&16)!=0
+		let flags=la_txn_finish_frame(layout: a, box_input: b, provisional: c, root: d, standard: e)
+		if a!=b:
+			if flags!=0: return false
+		else:
+			if (flags&1)==0 or ((flags&2)!=0)!=a or ((flags&4)!=0)!=(a and c): return false
+			if ((flags&8)!=0)!=(a and d) or ((flags&16)!=0)!=(not a and not c): return false
+			if ((flags&32)!=0)==d or ((flags&64)!=0)!=e: return false
+		if la_txn_ask_immediate(bookmark: a, grid_lanes: b)!=((i&3)==1): return false
+		var expected: u32=0
+		if a:
+			expected=5
+			if b:
+				expected=4
+				if e: expected=3
+				if d: expected=2
+				if c: expected=1
+		if la_txn_next_frame(remaining: as_u32(la_tree_bit(a)), present: b, pending: c, empty: d, resuming: e)!=expected: return false
+	return true
+
+pub fn test_la_txn_borrowed_answer() -> bool:
+	var b=la_budget_new(1)
+	var c=la_txn_result(LaSpan(start: 0, count: 0))
+	var w=la_txn_run_isolated(question: 9, bookmark: false, grid_lanes: false)
+	if la_txn_complete_ask(edit w:, edit counts: c, pushed: false, value: 3, spent: 1, children: 0, leaves: 0, refusal: 0): return false
+	w.pending=false
+	w.answer=9
+	return la_txn_step_until_answer(edit w:, edit b:, edit counts: c, resuming: false)==2 and not w.current and b.spent==0 and w.answer==9

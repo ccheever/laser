@@ -1,0 +1,33 @@
+@export_abi
+pub fn at_bound(value: u32, present: bool) -> i32:
+	if not present or value>2147483647: return 2147483647
+	return as_i32(value)
+
+// Release class is SHA256(release || NUL || resources). Resource receipts hash
+// the raw entry alone. Keep the temporary buffer inside K until the hash lands.
+@export_abi
+pub fn at_digest(data, resources: Slice[u8], marker: bool, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var hash: FixedArray[u8,32]=fixed_new()
+	var start: u32=0
+	if marker:
+		if dst.len<83: return false
+		var bytes: Arena[u8]=arena_new(0)
+		for i in 0..<data.len:
+			if not bytes.push(data[i]): return false
+		if not bytes.push(0): return false
+		for i in 0..<resources.len:
+			if not bytes.push(resources[i]): return false
+		if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+		let prefix=b"ExactModuleRelease_"
+		start=prefix.len
+		let wrote=at_write(s: prefix,edit dst:)
+	else:
+		if dst.len<64: return false
+		if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
+	let hex=b"0123456789abcdef"
+	for i in 0..<32:
+		let b=as_u32(hash[i])
+		dst[start+i*2]=hex[b>>4]
+		dst[start+i*2+1]=hex[b&15]
+	return true

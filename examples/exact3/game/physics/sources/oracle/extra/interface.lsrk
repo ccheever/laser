@@ -1,0 +1,21 @@
+pub fn test_ps_handle_permissions() -> bool:
+	if ps_handle(tag: 0, row: 7)!=0x700000001 or ps_handle(tag: 1, row: 7)!=0x700000002: return false
+	if ps_handle(tag: 2, row: 0xffffffff)!=0xffffffff0000001d: return false
+	if ps_handle(tag: 3, row: 0xffffffff)!=0xffffffff0000000e: return false
+	if ps_tag(33)!=4: return false
+	if ps_handle(tag: 4, row: 0)!=0 or ps_tag(0)!=4: return false
+	if ps_tag(0x700000001)!=0 or ps_tag(0x700000002)!=1: return false
+	return ps_tag(0x70000001d)==2 and ps_tag(0x70000000e)==3
+
+pub fn test_ps_error_fields() -> bool:
+	var dst: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 0, payload: 7, owner: 9, body: 13, edit fields: dst.as_mut_slice())!=1 or dst[0]!=0 or dst[1]!=0 or dst[2]!=7: return false
+	if ps_failure(kind: 1, payload: 8, owner: 9, body: 13, edit fields: dst.as_mut_slice())!=2 or dst[0]!=0 or dst[1]!=0 or dst[2]!=8: return false
+	if ps_failure(kind: 2, payload: 7, owner: 9, body: 13, edit fields: dst.as_mut_slice())!=3 or dst[0]!=9 or dst[1]!=0 or dst[2]!=7: return false
+	if ps_failure(kind: 3, payload: 7, owner: 9, body: 13, edit fields: dst.as_mut_slice())!=4 or dst[0]!=9 or dst[1]!=0 or dst[2]!=0: return false
+	if ps_failure(kind: 4, payload: 7, owner: 9, body: 13, edit fields: dst.as_mut_slice())!=5 or dst[0]!=9 or dst[1]!=0 or dst[2]!=0: return false
+	if ps_failure(kind: 5, payload: 7, owner: 9, body: 13, edit fields: dst.as_mut_slice())!=6 or dst[0]!=9 or dst[1]!=13 or dst[2]!=0: return false
+	if ps_failure(kind: 6, payload: 7, owner: 8, body: 13, edit fields: dst.as_mut_slice())!=0: return false
+	var small: FixedArray[u64, 2]=fixed_new()
+	if ps_failure(kind: 0, payload: 7, owner: 8, body: 13, edit fields: small.as_mut_slice())!=0: return false
+	return dst[0]==9 and dst[1]==13

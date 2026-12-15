@@ -1,0 +1,63 @@
+// Declared HTTP sources use serde_json's default decimal path. It
+// accumulates into a u64 before applying a rounded power of ten. This
+// differs from the exact reader used for ordinary module text.
+fn jv_power(k: u32) -> f64:
+	if k<=22:
+		var x: f64=1.0
+		for i in 0..<k:
+			x=x*10.0
+		return x
+	var a: FixedArray[u32, 120]=fixed_new()
+	a[0]=1
+	let f=base_format_width(false)
+	return f64_from_bits(base_exact(edit a:, used: 1, scale: as_i64(k), tail: false, f:))
+
+fn jv_native_bits(s: Slice[u8]) -> u64:
+	var n: u64=0
+	var k: i64=0
+	var power: i64=0
+	var exp=false
+	var down=false
+	var point=false
+	var full=false
+	for i in 0..<s.len:
+		let x=as_u32(s[i])
+		if x==45 or x==43:
+			if exp: down=x==45
+			continue
+		if x==46:
+			point=true
+			continue
+		if (x|32)==101:
+			exp=true
+			continue
+		let d=as_u64(x-48)
+		if exp:
+			if power<4294967296: power=power*10+as_i64(d)
+			continue
+		if n>(18446744073709551615-d)/10: full=true
+		if full:
+			if not point: k=k+1
+			continue
+		n=n*10+d
+		if point: k=k-1
+	if down:
+		k=k-power
+	else:
+		k=k+power
+	var sign: u64=0
+	if s[0]==45: sign=0x8000000000000000
+	if n==0 or k< -650: return sign
+	if k>308: return sign|0x7ff0000000000000
+	var v=jv_node(JV_POS)
+	v.bits=n
+	var value=f64_from_bits(jv_number_bits(v))
+	for i in 0..<2:
+		if k>=-308: break
+		value=value/f64_from_bits(0x7fe1ccf385ebc8a0)
+		k=k+308
+	if k<0:
+		value=value/jv_power(as_u32(0-k))
+	else:
+		value=value*jv_power(as_u32(k))
+	return f64_to_bits(value)|sign

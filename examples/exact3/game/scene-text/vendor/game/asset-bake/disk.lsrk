@@ -1,0 +1,152 @@
+// Private publication state. Each call consumes one completion and
+// publishes one request. Slots 0..7 are opcode, section, record index,
+// records written, part sequence, directory index and two path lengths.
+// Slots 8..12 hold lock ownership, first error, seed bits, clips and pid.
+// The host retains the lock and temporary descriptor until released.
+fn ab_record_name(digest: u64, edit dst: Slice[u8]) -> u32:
+	let _=ab_text(edit dst:, pos:0, s:b"records/")
+	let hex=b"0123456789abcdef"
+	for i in 0..<16:
+		dst[23-i]=hex[as_u32((digest>>(i*4))&15)]
+	return 24
+
+fn ab_section(section: u32, edit dst: Slice[u8]) -> u32:
+	if section==1: return ab_text(edit dst:, pos:0, s:b"model-clips")
+	if section==2: return ab_text(edit dst:, pos:0, s:b"catalogue")
+	if section==3: return ab_text(edit dst:, pos:0, s:b"catalogue.paths")
+	if section==4: return ab_text(edit dst:, pos:0, s:b"facts")
+	if section==5: return ab_text(edit dst:, pos:0, s:b"memo")
+	return ab_text(edit dst:, pos:0, s:b"runtime-files")
+
+fn ab_suffix(edit s: Slice[u32], edit names: Slice[u8]) -> u32:
+	s[4]+=1
+	var p: u32=32
+	if (s[10]&1)==0:
+		names[p]=46
+		p=ab_decimal(edit dst:names, pos:p+1, value:s[12])
+		names[p]=45
+		p=ab_decimal(edit dst:names, pos:p+1, value:s[4])
+	s[7]=ab_text(edit dst:names, pos:p, s:b".part")-32
+	return 10
+
+fn ab_disk_end(edit s: Slice[u32], error: u32) -> u32:
+	s[9]=error
+	if s[8]!=0: return 15
+	if error!=0: return 255
+	return 0
+
+fn ab_select_file(edit s: Slice[u32], records: Slice[u64], edit names: Slice[u8]) -> u32:
+	if s[1]==0:
+		if s[2]<records.len:
+			s[6]=ab_record_name(digest:records[s[2]], edit dst:names)
+			if (s[10]&16)!=0: return 7
+			return 8
+		s[1]=1
+	if s[1]>6: return ab_disk_end(edit s:, error:0)
+	s[6]=ab_section(section:s[1], edit dst:names)
+	if s[1]==1 and s[11]==0: return 7
+	return ab_suffix(edit s:, edit names:)
+
+// Completion codes are success, error, end, contention and absent.
+// Bytes are the current directory entry or existing record. An absent
+// record and an unreadable record both require replacement.
+fn ab_publish_next(edit s: Slice[u32], records: Slice[u64], edit names: Slice[u8], status: u32, bytes, wanted: Slice[u8]) -> u32:
+	let op=s[0]
+	if op==0: return 1
+	if op==15:
+		s[8]=0
+		if s[9]!=0: return 255
+		return 0
+	if op==7 or op==8:
+		if s[1]==1:
+			if status==0: return 9
+			s[1]+=1
+		else:
+			if status!=0 or (op==8 and (bytes.len!=wanted.len or not bytes.eq_at(0,wanted))):
+				return ab_suffix(edit s:, edit names:)
+			s[2]+=1
+		return ab_select_file(edit s:, records:, edit names:)
+	if op==5 and status==2:
+		if s[5]==0:
+			if (s[10]&8)!=0: return ab_disk_end(edit s:, error:3)
+			s[5]=1
+			return 4
+		return ab_select_file(edit s:, records:, edit names:)
+	if status!=0:
+		if op==3 and status==3: return ab_disk_end(edit s:, error:2)
+		if op==12:
+			s[9]=1
+			return 13
+		return ab_disk_end(edit s:, error:1)
+	if op==1:
+		if (s[10]&3)!=0: return ab_select_file(edit s:, records:, edit names:)
+		return 2
+	if op==2:
+		s[8]=1
+		return 3
+	if op==3: return 4
+	if op==4 or op==6: return 5
+	if op==5:
+		if (s[10]&4)==0 and bytes.len>=5 and bytes.eq_at(bytes.len-5,b".part"): return 6
+		return 5
+	if op==13 and s[9]!=0: return ab_disk_end(edit s:, error:1)
+	if op==9 or op==14:
+		if s[1]==0:
+			s[2]+=1
+			s[3]+=1
+		else: s[1]+=1
+		return ab_select_file(edit s:, records:, edit names:)
+	if op>=10 and op<=13: return op+1
+	return ab_disk_end(edit s:, error:4)
+
+@export_abi
+pub fn ab_publish(edit s: Slice[u32], records: Slice[u64], edit names: Slice[u8], status: u32, bytes, wanted: Slice[u8]) -> u32:
+	if s.len<13 or names.len<64: return 254
+	let op=ab_publish_next(edit s:, records:, edit names:, status:, bytes:, wanted:)
+	s[0]=op
+	return op
+
+@export_abi
+pub fn ab_memo_row(src: Slice[u8], index: u32, edit row: Slice[u64], edit name: Slice[u8]) -> bool:
+	if index>=src.len/24 or row.len<3 or name.len<24: return false
+	for i in 0..<3: row[i]=ga_long(b:src, p:24*index+i*8)
+	let _=ab_record_name(digest:row[1], edit dst:name)
+	return true
+
+@export_abi
+pub fn ab_memo_bytes(rows: Slice[u64], edit dst: Slice[u8]) -> u64:
+	let need=as_u64(rows.len)*8
+	if need<=as_u64(dst.len):
+		for i in 0..<rows.len:
+			let _=ga_wide(edit b:dst, p:8*i, v:rows[i])
+	return need
+
+// Baked.records is in digest order. Use sorted indices as Prepared
+// also permits callers to replace or reorder the records.
+fn ab_sort_digests(records: Slice[u64], edit order: Slice[u32]) -> bool:
+	for i in 0..<records.len:
+		var lo: u32=0
+		var hi=i
+		for step in 0..<32:
+			if lo==hi: break
+			let mid=lo+(hi-lo)/2
+			if records[order[mid]]<=records[i]: lo=mid+1
+			else: hi=mid
+		for j in 0..<(i-lo): order[i-j]=order[i-j-1]
+		order[lo]=i
+	return true
+
+@export_abi
+pub fn ab_runtime(records: Slice[u64], clips: bool, edit order: Slice[u32], edit dst: Slice[u8]) -> u64:
+	let prefix=b"catalogue\ncatalogue.paths\nfacts"
+	var need=as_u64(prefix.len)+as_u64(records.len)*25
+	if clips: need+=as_u64(12)
+	if need>as_u64(dst.len) or order.len<records.len: return need
+	let _=ab_sort_digests(records:, edit order:)
+	var p=ab_text(edit dst:, pos:0, s:prefix)
+	if clips: p=ab_text(edit dst:, pos:p, s:b"\nmodel-clips")
+	for i in 0..<records.len:
+		dst[p]=10
+		let n=ab_record_name(digest:records[order[i]], edit dst:dst.tail_mut(p+1))
+		p+=n+1
+	return need

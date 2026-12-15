@@ -1,0 +1,18 @@
+pub fn test_gn_record_sequence() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	state[0]=2
+	let trace=b"\x01\x02\x03\x04\x05\x06\x07\x06\x07\x0c"
+	var step: u32=0
+	for i in 0..<10:
+		step=gn_shelf(previous: step, ok: true, debug: true, seed: true, edit state: state.as_mut_slice())
+		if step!=as_u32(trace[i]): return false
+	return state[1]==2 and state[2]==1
+
+pub fn test_gn_shelf_failures() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	let trace=b"\x00\x0d\x0d\x0d\x0d\x09\x08\x09\x09"
+	for step in 1..<9:
+		let result=gn_shelf(previous: step, ok: false, debug: true, seed: false, edit state: state.as_mut_slice())
+		if result!=as_u32(trace[step]): return false
+	if gn_shelf(previous: 8,ok: false,debug: false,seed: true,edit state: state.as_mut_slice())!=14: return false
+	return gn_shelf(previous: 5,ok: true,debug: true,seed: false,edit state: state.as_mut_slice())==12

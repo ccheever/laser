@@ -1,0 +1,99 @@
+// Plan table order, followed by strings, code and data. A successful
+// return publishes all section counts, including the zeroes.
+@export_abi
+pub fn cp_section_counts(lengths: Slice[u32], edit counts: Slice[u32]) -> u32:
+	let n=cp_catalogue_count(CP_SECTIONS)
+	if lengths.len!=n or counts.len<n: return 1
+	for i in 0..<n: counts[i]=lengths[i]
+	return 0
+
+// An optional id is transported as a presence flag. Strings carry length.
+@export_abi
+pub fn cp_header(fields: Slice[u32]) -> u32:
+	if fields.len!=7: return CP_CATALOGUE_NONE
+	if fields[1]>1 or fields[2]>1 or fields[3]>1 or fields[6]>1: return CP_CATALOGUE_NONE
+	var mask: u32=0
+	for i in 0..<7:
+		if fields[i]!=0: mask=mask|(1<<i)
+	return mask
+
+// Visit ids are CP_FEATURES offsets. The caller drains low bits first,
+// invoking its visitor before advancing to the next borrowed plan row.
+// A table has one row shape. Boolean inputs are checked before use.
+fn cp_catalogue_presence(fields: Slice[u32], start, count, booleans, enums: u32) -> u64:
+	if fields.len!=count: return 0xffffffffffffffff
+	var mask: u64=0
+	for i in 0..<count:
+		let bit=1<<i
+		if (booleans&bit)!=0 and fields[i]>1: return 0xffffffffffffffff
+		if (enums&bit)!=0 or fields[i]!=0: mask=mask|(as_u64(1)<<(start+i))
+	return mask
+
+@export_abi
+pub fn cp_features(table: u32, fields: Slice[u32], method, body: Slice[u8]) -> u64:
+	if table==0:
+		if fields.len!=1 or fields[0]>=7: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 0,count: 1,booleans: 0,enums: 1)
+	if table==6: return cp_catalogue_presence(fields:, start: 1,count: 4,booleans: 14,enums: 0)
+	if table==8: return cp_catalogue_presence(fields:, start: 5,count: 11,booleans: 816,enums: 0)
+	if table==9:
+		if fields.len!=3 or fields[2]>=3: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 16,count: 3,booleans: 2,enums: 4)
+	if table==15:
+		if fields.len!=3 or base_validate(method)!=as_u64(method.len) or base_validate(body)!=as_u64(body.len): return 0xffffffffffffffff
+		var mask: u64=0
+		if not cp_catalogue_eq(key: method,word: b"GET"): mask=mask|(as_u64(1)<<19)
+		if fields[0]!=0: mask=mask|(as_u64(1)<<20)
+		if fields[1]!=0: mask=mask|(as_u64(1)<<21)
+		if body.len!=0: mask=mask|(as_u64(1)<<22)
+		if cp_catalogue_eq(key: body,word: b"graphql"): mask=mask|(as_u64(1)<<23)
+		if fields[2]!=0: mask=mask|(as_u64(1)<<24)
+		return mask
+	if table==22:
+		if fields.len!=9 or fields[1]>255: return 0xffffffffffffffff
+		let timers=cp_catalogue_presence(fields:, start: 25,count: 9,booleans: 481,enums: 0)
+		if timers==0xffffffffffffffff: return timers
+		let gated=(timers>>32)&1
+		let keyed=(timers>>33)&1
+		return (timers&0xffffffff)|(gated<<32)|(gated<<33)|(keyed<<34)|(keyed<<35)
+	if table==23:
+		let seq=cp_catalogue_presence(fields:, start: 38,count: 9,booleans: 259,enums: 0)
+		if seq==0xffffffffffffffff: return seq
+		let gate=(seq>>38)&1
+		let key=(seq>>39)&1
+		return (seq&0xffffff0000000000)|(gate<<36)|(gate<<37)|(key<<38)|(key<<39)
+	if table==24:
+		if fields.len!=1 or fields[0]>=3: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 47,count: 1,booleans: 0,enums: 1)
+	if table==27:
+		if fields.len!=1 or fields[0]>=2: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 48,count: 1,booleans: 0,enums: 1)
+	if table==32:
+		if fields.len!=1 or fields[0]>=92: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 49,count: 1,booleans: 0,enums: 1)
+	if table==33:
+		if fields.len!=9: return 0xffffffffffffffff
+		if fields[3]>=4 or fields[4]>=4 or fields[5]>=2 or fields[8]>=4: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 50,count: 9,booleans: 7,enums: 312)
+	if table==49:
+		if fields.len!=1 or fields[0]>=5: return 0xffffffffffffffff
+		return cp_catalogue_presence(fields:, start: 59,count: 1,booleans: 0,enums: 1)
+	if table>=60 or fields.len!=0: return 0xffffffffffffffff
+	return 0
+
+@export_abi
+pub fn cp_module_features(fields: Slice[u32]) -> u32:
+	return as_u32(cp_catalogue_presence(fields:, start: 0,count: 5,booleans: 3,enums: 0))
+
+@export_abi
+pub fn cp_catalogue_wait(wait: u32, edit dst: Slice[u8]) -> u32:
+	if wait==0 or wait>255: return 0
+	var n: u32=1
+	if wait>=10: n=2
+	if wait>=100: n=3
+	if dst.len<n: return 0
+	var rest=wait
+	for i in 0..<n:
+		dst[n-1-i]=as_u8(48+rest%10)
+		rest=rest/10
+	return n

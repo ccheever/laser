@@ -1,0 +1,88 @@
+// A successful resume with a zero limit returns just the head. Otherwise
+// open a start-anchored lease, borrow its view, and close even on failure.
+// 0 propagate, 1 resume, 2 open, 3 current, 4 close, 5 empty,
+// 6 publish, 7 propagate the earlier view refusal.
+@export_abi
+pub fn pw_view(edit v: Slice[u32], event: u32, success: bool, limit: u64) -> u32:
+	if event==0: return 1
+	if event==1:
+		if not success: return 0
+		if limit==0: return 5
+		v[0]=pw_window(limit)
+		v[1]=pw_window(limit-1)
+		return 2
+	if event==2:
+		if not success: return 0
+		return 3
+	if event==3:
+		v[2]=0
+		if success: v[2]=1
+		return 4
+	let result=pw_lease(opened: true,viewed: v[2]==1,closed: success)
+	if result==1: return 7
+	if result==2: return 0
+	return 6
+
+// A grant issues exactly one whole-span ticket. A failed begin and
+// every apply reply must end the grant before any publication.
+// 1 begin, 2 apply a strict replace retaining source state, 3 end,
+// 4 restore rows, 5 forward completion, 6 state precondition, 0 refuse.
+@export_abi
+pub fn pw_batch_request(edit b: Slice[u32], event, result: u32) -> u32:
+	if event==0:
+		b[0]=0
+		return 1
+	if event==1:
+		if result!=0: return 3
+		b[0]=1
+		return 2
+	if event==2:
+		b[1]=result
+		return 3
+	if event==3:
+		if b[0]==0: return 0
+		return 4
+	let action=pw_grant(begun: b[0]!=0,repeated: b[1]==2)
+	if action==2: return 6
+	if action==1: return 5
+	return 0
+
+@export_abi
+pub fn pw_grant_number(s: Slice[u64]) -> u64:
+	return s[10]-1
+
+@export_abi
+pub fn pw_layout(prepared, pending: bool) -> u32:
+	if not prepared: return 0
+	if pending: return 2
+	return 1
+
+@export_abi
+pub fn pw_first(page: u32) -> bool:
+	return page==1
+
+// Stream borrowed descriptor and row data without retaining host pointers.
+// The driver supplies only the list/field requested by the cursor.
+@export_abi
+pub fn pw_find_source(edit cursor: Slice[u32], count, target, id: u32, ids: Slice[u32], initial: bool) -> u32:
+	if initial:
+		cursor[0]=0
+	else:
+		if pw_source(ids:,target:):
+			cursor[1]=id
+			return 2
+		cursor[0]+=1
+	if cursor[0]<count: return 1
+	return 0
+
+@export_abi
+pub fn pw_positions(edit cursor: Slice[u64], count: u64, slot: u32, initial, unsigned_value: bool, value: u64) -> u32:
+	if initial:
+		cursor[0]=0
+		cursor[2]=0
+		if slot==4294967295: return 2
+	else:
+		if not pw_rank(edit rank: cursor,unsigned_value:,position: value): return 0
+		cursor[2]+=1
+	if cursor[2]<count: return 1
+	return 2

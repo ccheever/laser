@@ -1,0 +1,48 @@
+// Host values use the event tags of base_pull. Rust lends pairs of tag
+// and payload, plus the concatenated UTF-8 keys and strings. The typed
+// traversal guarantees balanced containers and alternating keys/values.
+// -1 asks for a larger unpublished output loan. -2 rejects a bad event.
+@export_abi
+pub fn mcp_encode(events: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if events.len==0 or events.len%2!=0: return -2
+	var start: u32=0
+	var at: u32=0
+	var sep: u8=0
+	for i in 0..<(events.len/2):
+		let tag=events[2*i]
+		let v=events[2*i+1]
+		if at>=dst.len: return -1
+		if sep!=0 and tag!=2 and tag!=4:
+			dst[at]=sep
+			at+=1
+		sep=44
+		if at>=dst.len: return -1
+		var n: i64=1
+		if tag==1 or tag==3:
+			dst[at]=91
+			if tag==3: dst[at]=123
+			sep=0
+		else if tag==2 or tag==4:
+			dst[at]=93
+			if tag==4: dst[at]=125
+		else if tag==5 or tag==6:
+			if v>as_u64(text.len-start): return -2
+			n=base_quote(s: text.tail(start).take(as_u32(v)), edit dst: dst.tail_mut(at))
+			start+=as_u32(v)
+			if tag==5: sep=58
+		else if tag==9 or tag==10:
+			n=base_digits(bits: v, is_signed: tag==10, edit dst: dst.tail_mut(at))
+		else if tag==11:
+			n=base_display(bits: v, single: false, json: true, edit dst: dst.tail_mut(at))
+		else:
+			if tag==7: at=mcp_put(edit dst:, at:, text: b"null")
+			else if tag==8: at=mcp_put(edit dst:, at:, text: b"true")
+			else if tag==12: at=mcp_put(edit dst:, at:, text: b"false")
+			else: return -2
+			if at>dst.len: return -1
+			continue
+		if n<0: return n
+		at+=as_u32(n)
+	if start!=text.len: return -2
+	return as_i64(at)

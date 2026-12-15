@@ -1,0 +1,20 @@
+// toml::from_str::<toml::Value> reports byte four for a quoted
+// token after the value. Do not absorb it into the preceding atom.
+@export_abi
+pub fn test_base_toml_atom_boundary() -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u32, 39]=fixed_new()
+	var t: FixedArray[u8, 16]=fixed_new()
+	if base_toml(s: b"a=1 \"x\"", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())!=-5: return false
+	return base_toml_sorted(s: b"a=1 ''", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())==-5
+
+// Poison the leaf's last-child link only. If stale links in general
+// reach the tree walk a mutant can loop before recording a failure.
+@export_abi
+pub fn test_base_toml_reused_storage() -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u32, 26]=fixed_new()
+	var t: FixedArray[u8, 3]=fixed_new()
+	e[25]=13
+	if base_toml_sorted(s: b"k=1", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())!=26: return false
+	return e[10]==13 and e[12]==13 and e[25]==0

@@ -1,0 +1,2 @@
+Stopped the through-reorder check at 03:56 PST before replacing its local kernels with base snapshot 005. Exit 143.
+stock {'exact-motion': 273, 'exact-web-motion': 13}

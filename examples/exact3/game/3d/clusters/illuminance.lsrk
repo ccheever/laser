@@ -1,0 +1,67 @@
+from "types.lsrk" import G3Lamp, G3Spot
+
+fn g3_cluster_vec(data: Slice[u32], at: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(data[at]), y: f32_from_bits(data[at+1]), z: f32_from_bits(data[at+2]))
+
+fn g3_cluster_smooth(t: f32) -> f32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let two: f32=2.0
+	let three: f32=3.0
+	if t<zero: return zero
+	if t>one: return one
+	return t*t*(three-two*t)
+
+fn g3_cluster_cone(angle: G3Spot, axis, ray: GMV3) -> f32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	var outer=gm_cos(f32_from_bits(angle.outer))
+	if not (outer>zero): outer=zero
+	let inner=gm_cos(f32_from_bits(angle.inner))
+	let cosine=gm_v3_dot(a: axis, b: ray)
+	if inner<=outer:
+		if cosine>=inner: return one
+		return zero
+	return g3_cluster_smooth((cosine-outer)/(inner-outer))
+
+// Offset, axis and normal each occupy three words. A point light never
+// reads the axis. The metre floor applies only to inverse-square weight.
+fn g3_cluster_sample(lamp: G3Lamp, angle: G3Spot, spot: bool, rays: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if rays.len<9 or dst.len<3: return false
+	let offset=g3_cluster_vec(data: rays, at: 0)
+	let d2=gm_v3_dot(a: offset, b: offset)
+	let r=f32_from_bits(lamp.range)
+	let r2=r*r
+	let zero: f32=0.0
+	if d2==zero or d2>=r2:
+		dst[0]=0
+		dst[1]=0
+		dst[2]=0
+		return true
+	let ray=gm_v3_div(a: offset, k: gm_sqrt(d2))
+	let ratio=d2/r2
+	let one: f32=1.0
+	let window=one-ratio*ratio
+	let floor2: f32=0.0001
+	var denom=d2
+	if not (denom>floor2): denom=floor2
+	let weight=window*window/denom
+	var incident=-gm_v3_dot(a: ray, b: g3_cluster_vec(data: rays, at: 6))
+	if not (incident>zero): incident=zero
+	var cone=one
+	if spot: cone=g3_cluster_cone(angle:, axis: g3_cluster_vec(data: rays, at: 3), ray:)
+	let scale=weight*incident*cone
+	let intensity=f32_from_bits(lamp.intensity)
+	dst[0]=f32_to_bits(f32_from_bits(lamp.red)*intensity*scale)
+	dst[1]=f32_to_bits(f32_from_bits(lamp.green)*intensity*scale)
+	dst[2]=f32_to_bits(f32_from_bits(lamp.blue)*intensity*scale)
+	return true
+
+@export_abi
+pub fn g3_lamp_illuminance(lamp: G3Lamp, rays: Slice[u32], edit dst: Slice[u32]) -> bool:
+	return g3_cluster_sample(lamp:, angle: G3Spot(lamp: 0, inner: 0, outer: 0), spot: false, rays:, edit dst:)
+
+@export_abi
+pub fn g3_spot_illuminance(lamp: G3Lamp, angle: G3Spot, rays: Slice[u32], edit dst: Slice[u32]) -> bool:
+	return g3_cluster_sample(lamp:, angle:, spot: true, rays:, edit dst:)

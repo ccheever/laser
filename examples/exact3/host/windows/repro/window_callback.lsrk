@@ -1,0 +1,8 @@
+// Negative probe. A request can ask the host to register a window class.
+// It cannot supply a Windows system-ABI procedure pointer as its payload.
+fn window_proc(hwnd: u64,message: u32,wparam,lparam: u64) -> i64:
+	return 0
+
+@export_abi
+pub fn procedure_address() -> u64:
+	return as_u64(window_proc)

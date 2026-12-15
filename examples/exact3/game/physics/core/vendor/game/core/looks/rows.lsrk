@@ -1,0 +1,212 @@
+// Fixed-width descriptors in session loans. An owner is kind, scope or
+// entity pair, key span. The value token names one immutable owned claim.
+// Claims can denote inline words in a specialized game.
+const GC_LOOKS_NONE: u32=4294967295
+const GC_LOOKS_ROW: u32=10
+const GC_LOOKS_EVENT: u32=8
+const GC_LOOKS_EDIT: u32=10
+
+record GcLooks:
+	serial: u64
+	emptied: u64
+	epoch: u64
+	live: u32
+	slots: u32
+	free_count: u32
+	logged: u32
+	staged: u32
+	adding: u32
+	removing: u32
+	logging: u32
+	releases: u32
+	cursor: u32
+	ready: bool
+	searches: u64
+	breaks: GcSpan
+
+record GcLooksKey:
+	instance: bool
+	pair: u64
+	span: u64
+	look: u64
+
+record GcLooksRow:
+	found: bool
+	value: u64
+	has_before: bool
+	before: u64
+	slot: u32
+	born: u64
+	scope: u64
+
+record GcLookChange:
+	key: GcLooksKey
+	kind: u32
+	slot: u32
+	born: u64
+
+fn gc_looks_default() -> GcLooks:
+	return GcLooks(serial: 0, emptied: 0, epoch: 0, live: 0, slots: 0, free_count: 0, logged: 0, staged: 0, adding: 0, removing: 0, logging: 0, releases: 0, cursor: 0, ready: false, searches: 0, breaks: GcSpan(first: 0, count: 0))
+
+fn gc_looks_serial(s: GcLooks) -> u64:
+	return s.serial
+
+fn gc_looks_reset_serial(s: GcLooks) -> u64:
+	return s.emptied
+
+fn gc_looks_len(s: GcLooks) -> u32:
+	return s.live
+
+fn gc_looks_is_empty(s: GcLooks) -> bool:
+	return s.live==0
+
+fn gc_looks_searches(s: GcLooks) -> u64:
+	return s.searches
+
+fn gc_looks_breaks(s: GcLooks) -> GcSpan:
+	return s.breaks
+
+fn gc_looks_pair(a, b: u32) -> u64:
+	return (as_u64(a)<<32)|as_u64(b)
+
+fn gc_looks_entity(entity: GcEntity, look: u64) -> GcLooksKey:
+	return GcLooksKey(instance: false, pair: gc_looks_pair(a: entity.index, b: entity.generation), span: 0, look:)
+
+fn gc_looks_key(owner: GcOwner, look: u64) -> GcLooksKey:
+	match owner.kind:
+		GcOwnerKind.Entity: return gc_looks_entity(entity: owner.entity, look:)
+		GcOwnerKind.Instance: return GcLooksKey(instance: true, pair: gc_looks_pair(a: owner.scope_namespace, b: owner.scope_index), span: gc_looks_pair(a: owner.key.first, b: owner.key.count), look:)
+
+fn gc_looks_span(word: u64) -> GcSpan:
+	return GcSpan(first: as_u32(word>>32), count: as_u32(word&4294967295))
+
+fn gc_looks_read_key(data: Slice[u64], at: u32) -> GcLooksKey:
+	return GcLooksKey(instance: data[at]!=0, pair: data[at+1], span: data[at+2], look: data[at+3])
+
+fn gc_looks_write_key(edit data: Slice[u64], at: u32, key: GcLooksKey) -> bool:
+	data[at]=0
+	if key.instance: data[at]=1
+	data[at+1]=key.pair
+	data[at+2]=key.span
+	data[at+3]=key.look
+	return true
+
+fn gc_looks_cmp(a, b: GcLooksKey, keys: Slice[u8]) -> i32:
+	facets fuel
+	if a.instance and not b.instance: return 1
+	if b.instance and not a.instance: return -1
+	if a.pair<b.pair: return -1
+	if a.pair>b.pair: return 1
+	if a.instance and a.span!=b.span:
+		let left=gc_looks_span(a.span)
+		let right=gc_looks_span(b.span)
+		let count=left.count
+		for i in 0..<count:
+			if i>=right.count: return 1
+			let x=keys[left.first+i]
+			let y=keys[right.first+i]
+			if x<y: return -1
+			if x>y: return 1
+		if count<right.count: return -1
+	if a.look<b.look: return -1
+	if a.look>b.look: return 1
+	return 0
+
+fn gc_looks_missing() -> GcLooksRow:
+	return GcLooksRow(found: false, value: 0, has_before: false, before: 0, slot: GC_LOOKS_NONE, born: 0, scope: 0)
+
+// Rows hold key, birth, last change, declaring scope, current, previous,
+// previous-present flag. A hole has birth zero even if old bytes remain.
+fn gc_looks_probe(s: GcLooks, rows: Slice[u64], slot: u32) -> GcLooksRow:
+	if slot>=s.slots or slot>=rows.len/GC_LOOKS_ROW: return gc_looks_missing()
+	let at=slot*GC_LOOKS_ROW
+	if rows[at+4]==0: return gc_looks_missing()
+	let visible=rows[at+9]!=0 and gc_looks_before_visible(changed: rows[at+5], serial: s.serial)
+	var previous: u64=0
+	if visible: previous=rows[at+8]
+	return GcLooksRow(found: true, value: rows[at+7], has_before: visible, before: previous, slot:, born: rows[at+4], scope: rows[at+6])
+
+fn gc_looks_search(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], keys: Slice[u8], key: GcLooksKey) -> u32:
+	facets fuel
+	if not gc_span_fits(span: gc_looks_span(key.span), limit: keys.len): return GC_LOOKS_NONE
+	var low: u32=0
+	var high=s.live
+	while low<high:
+		let mid=low+(high-low)/2
+		let held=gc_looks_read_key(data: rows, at: order[mid]*GC_LOOKS_ROW)
+		let cmp=gc_looks_cmp(a: held, b: key, keys:)
+		if s.searches!=18446744073709551615: s.searches=s.searches+1
+		if cmp==0: return mid
+		if cmp<0:
+			low=mid+1
+		else:
+			high=mid
+	return low
+
+fn gc_looks_row(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], keys: Slice[u8], key: GcLooksKey) -> GcLooksRow:
+	let pos=gc_looks_search(edit s:, rows:, order:, keys:, key:)
+	if pos>=s.live: return gc_looks_missing()
+	let slot=order[pos]
+	let held=gc_looks_read_key(data: rows, at: slot*GC_LOOKS_ROW)
+	if gc_looks_cmp(a: held, b: key, keys:)!=0: return gc_looks_missing()
+	return gc_looks_probe(s:, rows:, slot:)
+
+fn gc_looks_get(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], entity: GcEntity, look: u64) -> GcLooksRow:
+	return gc_looks_row(edit s:, rows:, order:, keys: b"", key: gc_looks_entity(entity:, look:))
+
+fn gc_looks_before(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], entity: GcEntity, look: u64) -> GcLooksRow:
+	let value=gc_looks_get(edit s:, rows:, order:, entity:, look:)
+	if not value.has_before: return gc_looks_missing()
+	return value
+
+fn gc_looks_instances(s: GcLooks, rows: Slice[u64], order: Slice[u32], look: u64, start: u32) -> u32:
+	facets fuel
+	let end=s.live
+	if start>=end: return end
+	for i in start..<end:
+		let held=gc_looks_read_key(data: rows, at: order[i]*GC_LOOKS_ROW)
+		if held.instance and held.look==look: return i
+	return end
+
+fn gc_look_change_owner(change: GcLookChange) -> GcOwner:
+	let k=change.key
+	let a=as_u32(k.pair>>32)
+	let b=as_u32(k.pair&4294967295)
+	if k.instance:
+		return GcOwner(kind: GcOwnerKind.Instance, entity: GcEntity(index: 0, generation: 0), scope_namespace: a, scope_index: b, key: gc_looks_span(k.span))
+	return GcOwner(kind: GcOwnerKind.Entity, entity: GcEntity(index: a, generation: b), scope_namespace: 0, scope_index: 0, key: GcSpan(first: 0, count: 0))
+
+fn gc_look_change_look(change: GcLookChange) -> u64:
+	return change.key.look
+
+fn gc_look_change_change(change: GcLookChange) -> GcChange:
+	if change.kind==1: return GcChange.Added
+	if change.kind==2: return GcChange.Changed
+	return GcChange.Removed
+
+fn gc_look_change_value(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], keys: Slice[u8], change: GcLookChange, look: u64) -> GcLooksRow:
+	if change.key.look!=look: return gc_looks_missing()
+	if change.born==0: return gc_looks_row(edit s:, rows:, order:, keys:, key: change.key)
+	let row=gc_looks_probe(s:, rows:, slot: change.slot)
+	if row.born!=change.born: return gc_looks_missing()
+	return row
+
+fn gc_looks_changes(s: GcLooks, log: Slice[u64], since: u64) -> GcSpan:
+	facets fuel
+	if gc_looks_starts_over(serial: s.serial, emptied: s.emptied, since:): return GcSpan(first: GC_LOOKS_NONE, count: s.live)
+	var first: u32=0
+	var high=s.logged
+	while first<high:
+		let mid=first+(high-first)/2
+		if log[mid*GC_LOOKS_EVENT+4]<=since:
+			first=mid+1
+		else:
+			high=mid
+	return GcSpan(first:, count: s.logged-first)
+
+fn gc_looks_change_at(rows: Slice[u64], order: Slice[u32], log: Slice[u64], window: GcSpan, i: u32) -> GcLookChange:
+	if window.first==GC_LOOKS_NONE:
+		let key=gc_looks_read_key(data: rows, at: order[i]*GC_LOOKS_ROW)
+		return GcLookChange(key:, kind: 1, slot: 0, born: 0)
+	let at=(window.first+i)*GC_LOOKS_EVENT
+	return GcLookChange(key: gc_looks_read_key(data: log, at:), kind: as_u32(log[at+5]), slot: as_u32(log[at+6]), born: log[at+7])

@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/operation/build.rs,217,build,partial,1,schema.lsrk,Closed schema only. Rust generates layouts for other schemas
-store/operation/src/agent.rs,640,src,complete,1,agent.lsrk receipt.lsrk,Footprint and policy and receipt and catalog against Rust
-store/operation/src/form.rs,528,src,partial,1,form.lsrk wire.lsrk,Builder refusal and persistent cache checks remain
-store/operation/src/form/wire.rs,127,src,complete,1,wire.lsrk form.lsrk,Full generated packet differential
-store/operation/src/lib.rs,594,src,partial,1,evaluate.lsrk snapshot.lsrk,Diff iterator remains to verify
-store/operation/src/sha256.rs,184,src,complete,1,sha256.lsrk tests/sha.lsrk,Streaming and split update
-store/operation/tests/checks/agent.rs,828,test,replayed,1,tests/agent.lsrk tests/evaluate.lsrk tests/receipt.lsrk,All five cases against K
-store/operation/tests/checks/fault.rs,32,test,complete,1,tests/evaluate.lsrk,Corrupt parameter
-store/operation/tests/checks/form.rs,467,test,partial,1,tests/form.lsrk,Builder limits and manifest still Rust
-store/operation/tests/checks/generated.rs,229,test,replayed,1,tests/evaluate.lsrk tests/form.lsrk,Full native differential. Three-arm replay pending
-store/operation/tests/checks/main.rs,123,test,untouched,0,,Rust reference only
-store/operation/tests/checks/model.rs,948,test,replayed,1,tests/evaluate.lsrk,Full native differential. Three-arm replay pending
-store/operation/tests/checks/notes.rs,200,test,replayed,1,tests/evaluate.lsrk tests/form.lsrk,Full notes differential plus Pilot sample
-store/operation/tests/checks/work.rs,80,test,complete,1,tests/work.lsrk,One and eight rows
+store/operation/build.rs,217,build,partial,3,schema.lsrk sha256.lsrk wire.lsrk,K emits constants and enums and rejects layout changes. Header and instruction codecs are specialized by hand in K instead of generated
+store/operation/src/agent.rs,640,src,complete,3,agent.lsrk receipt.lsrk snapshot.lsrk vendor/base/codec.lsrk,K drives both probes and publishes entries. Rust lends one candidate at a time
+store/operation/src/form.rs,528,src,complete,3,form.lsrk wire.lsrk bridge.lsrk,K builder and checked copy. Adapter supplies Vec storage and typed views
+store/operation/src/form/wire.rs,127,src,complete,3,wire.lsrk form.lsrk vendor/base/text.lsrk,"Little-endian bytes, UTF-8, tagged widths and round trips"
+store/operation/src/lib.rs,594,src,complete,3,evaluate.lsrk snapshot.lsrk bridge.lsrk,"K evaluation, ordered changes and lazy diffs. Host answers requested field reads"
+store/operation/src/sha256.rs,184,src,complete,3,sha256.lsrk tests/sha.lsrk,Streaming SHA and split update
+store/operation/tests/checks/agent.rs,828,test,replayed,3,tests/agent.lsrk tests/evaluate.lsrk tests/receipt.lsrk,Five cases including bounded probe
+store/operation/tests/checks/fault.rs,32,test,replayed,3,tests/evaluate.lsrk,Corrupted private form
+store/operation/tests/checks/form.rs,467,test,replayed,3,tests/form.lsrk tests/private.lsrk,13 operation cases. Two manifest checks run only in Rust
+store/operation/tests/checks/generated.rs,229,test,replayed,3,tests/stream.lsrk tests/form.lsrk,100000 seeds including arbitrary and damaged bytes
+store/operation/tests/checks/main.rs,123,test,replayed,3,tests/stream.lsrk form.lsrk,Shared fixture builder. Allocator self-test stays Rust. K allocation mutation
+store/operation/tests/checks/model.rs,948,test,replayed,3,tests/stream.lsrk tests/evaluate.lsrk,Five cases including retries and generated trees
+store/operation/tests/checks/notes.rs,200,test,replayed,3,tests/stream.lsrk tests/evaluate.lsrk,Three cases including 2048 UTF-8 replacements
+store/operation/tests/checks/work.rs,80,test,replayed,3,tests/work.lsrk,Bounded calls for one and eight rows

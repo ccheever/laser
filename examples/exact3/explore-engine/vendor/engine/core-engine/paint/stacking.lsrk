@@ -1,0 +1,122 @@
+// Match the spelling column of the validated schema image. The other
+// columns include platform variants and cannot authorize a material.
+fn ce_material(s: Slice[u8]) -> bool:
+	return sc_locate(rows:sc_group(b"materials"),key:s,col:0)!=SC_NONE
+
+// The plan owns instruction widths and literal classification. A list
+// view has no declaration in the plan.
+@export_abi
+fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> bool:
+	if declaration==4294967295: return false
+	if style:
+		if id!=23 and id!=31 and id!=35 and id!=48 and id!=86 and id!=60 and id!=61: return false
+	else:
+		if id!=33 and id!=1 and id!=15 and id!=217 and id!=54 and id!=5 and id!=45: return false
+	var literal: FixedArray[u64,3]=fixed_new()
+	return cp_literal(code:,edit dst:literal.as_mut_slice())!=0
+
+// Flags in order: relative, sticky, z, opacity, translate, scale, tint,
+// button policy, present popover. Display is the core's discriminant.
+@export_abi
+fn ce_stack_read(kind, mode, display, parent: u32, z: i32, opacity: u32, image, semantic, material: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not sc_utf8(image) or not sc_utf8(semantic) or not sc_utf8(material): return 18446744073709551615
+	var flags: u32=0
+	if display==1 or display==3: flags=256
+	let node=sc_node(kind)
+	if (node!=SC_NONE and (node&384)!=0) or sc_eq(a:semantic,b:b"dialog") or (mode&256)!=0:
+		return ce_stack_pack(flags:flags|8,z:0)
+	if (mode&1)!=0: flags=flags|1
+	var height: i32=0
+	if (mode&4)!=0 and ((mode&1)!=0 or parent==1 or parent==3):
+		flags=flags|128
+		height=z
+		if height>SC_Z_MAX: height=SC_Z_MAX
+		if height< -2147483645: height= -2147483645
+	let one: f32=1.0
+	let authored=(flags&128)!=0 or (mode&50)!=0 or ((mode&8)!=0 and f32_from_bits(opacity)<one)
+	let symbol=image.len>=7 and image.eq_at(0,b"symbol:")
+	let policy=(mode&128)!=0 or ce_material(material) or kind==10 or (kind==2 and ((mode&64)!=0 or symbol))
+	if authored or policy: flags=flags|2
+	if policy and not authored: flags=flags|4
+	return ce_stack_pack(flags:,z:height)
+
+// Nodes are preorder pairs (node, cumulative children). Only the candidate
+// is mutable. Resolve each sibling group in reverse parent order so all
+// escaping potentials are final. Publish one prefix of triples after success.
+@export_abi
+fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit flags: Slice[u32], edit mask: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not ce_stacking_valid(rows) or nodes.len%2!=0: return SC_NONE
+	if flags.len<children.len or mask.len<children.len or dst.len/3<children.len: return SC_NONE
+	var end=children.len
+	var count: u32=0
+	var cursor=nodes.len
+	while cursor>0:
+		cursor-=2
+		if nodes[cursor+1]!=end: return SC_NONE
+		var start: u32=0
+		if cursor!=0: start=nodes[cursor-1]
+		if start>end: return SC_NONE
+		if start==end: continue
+		let n=end-start
+		for i in 0..<n:
+			let bits=ce_stack_get(rows:,id:as_u64(children[start+i]))
+			if bits==18446744073709551615: return SC_NONE
+			flags[i]=as_u32(bits>>32)
+		if not sc_decide(children:flags.take(n),edit dst:mask.take_mut(n)): return SC_NONE
+		var exports: u32=0
+		for i in 0..<n:
+			let id=as_u64(children[start+i])
+			let bits=ce_stack_get(rows:,id:)
+			let z=as_i32(as_u32(bits))
+			let child=flags[i]|(as_u32(mask[i])<<4)
+			let rank=sc_rank(flags:child,z:)
+			if rank!=0 or (child&20)!=0:
+				dst[3*count]=id
+				dst[3*count+1]=as_u64(rank)
+				dst[3*count+2]=as_u64((child>>4)&1)|as_u64((child>>1)&2)
+				count+=1
+			exports=exports|sc_contribution(flags:child,z:)
+		let parent=as_u64(nodes[cursor])
+		let prior=ce_stack_get(rows:,id:parent)
+		if prior==18446744073709551615: return SC_NONE
+		let value=(prior&0xffffff9fffffffff)|(as_u64(exports)<<37)
+		if ce_stack_put(edit rows:,id:parent,value:,erase:false)!=0: return SC_NONE
+		end=start
+	if end!=0: return SC_NONE
+	return count
+
+@export_abi
+fn ce_stack_charge(n: u32) -> u64:
+	return as_u64(n)*2
+
+// Debug accounting is shared by all clones. A replacement is still one
+// write. A removal writes nothing. A cloned map charges every live entry.
+@export_abi
+fn ce_written(before: u64, size: u32, op: u32) -> u64:
+	if op==1: return before+1
+	if op==2: return before+as_u64(size)
+	return before
+
+@export_abi
+fn ce_declaration(declaration: u32) -> bool:
+	return declaration!=4294967295
+
+// A declaration lends triples of little-endian words. The first is a
+// property id with bit 16 set for styles. The rest select an expression
+// from the unchanged plan code pool. Stop at the first possible change.
+@export_abi
+fn ce_stack_bindings(declaration: u32, bindings, code: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ce_declaration(declaration): return 0
+	if bindings.len%12!=0: return SC_NONE
+	let count=bindings.len/12
+	for i in 0..<count:
+		let at=12*i
+		let field=bindings.read_u32_le(at)
+		let start=bindings.read_u32_le(at+4)
+		let size=bindings.read_u32_le(at+8)
+		if field>131071 or start>code.len or size>code.len-start: return SC_NONE
+		if ce_can_change(declaration:,style:field>=65536,id:field&65535,code:code.tail(start).take(size)): return 1
+	return 0

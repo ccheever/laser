@@ -1,0 +1,84 @@
+// The aggregate links these commit operations after the tree and
+// expression owners. Only advance the live prefixes on full success.
+fn cs_p_span_row(edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8], span: CsSpan) -> u32:
+  var fields: FixedArray[u64, 5]=fixed_new()
+  fields[0]=as_u64(span.line)
+  fields[1]=as_u64(span.col)
+  fields[2]=as_u64(span.end_col)
+  fields[3]=as_u64(span.source_id)
+  fields[4]=as_u64(span.expression)
+  return cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 2, tag: 0, payload: fields.as_slice())
+
+// An arm is either stored in the option slots or returned as a row
+// for block_resume. The option path has no arm row of its own.
+fn cs_p_arm_row(edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8], arm: CsResult, pattern, body: u32, at: CsSpan, edit slots: Slice[u32]) -> CsResult:
+  var work=t
+  var fields: FixedArray[u64, 3]=fixed_new()
+  let failed=CsResult(status: CS_TOKEN_FULL, value: CS_NONE)
+  var span=CS_NONE
+  if arm.status==CS_M_PATTERN:
+    span=cs_p_span_row(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, span: at)
+    if span==CS_NONE: return failed
+  if not cs_p_match_resume(arm:, pattern:, body:, span:, edit slots:, edit payload: fields.as_mut_slice()): return failed
+  if arm.status!=CS_M_PATTERN: return CsResult(status: CS_OK, value: CS_NONE)
+  let id=cs_tree_put(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 83, tag: 0, payload: fields.as_slice())
+  if id==CS_NONE: return failed
+  t=work
+  return CsResult(status: CS_OK, value: id)
+
+// The caller keeps a token loan and passes only the live arm IDs.
+// Option names are copied into document text before tuple construction.
+fn cs_p_match_row(tokens: Slice[u32], text: Slice[u8], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], slots, arms: Slice[u32], multi: bool, subject, head: u32) -> CsResult:
+  let done=cs_p_match_close(slots:, multi:, count: arms.len, head:)
+  if done.status!=0: return done
+  let failed=CsResult(status: CS_TOKEN_FULL, value: CS_NONE)
+  var work=t
+  var fields: FixedArray[u64, 4]=fixed_new()
+  var selected=CS_NONE
+  var none=CS_NONE
+  if multi:
+    selected=cs_tree_list(edit t: work, edit ranges:, edit kinds:, edit edges:, ids: arms)
+  else:
+    let token=cs_token_at(tokens:, idx: slots[0])
+    let word=text.tail(token.text.start).take(token.text.end-token.text.start)
+    let name=cs_tree_text(edit t: work, edit ranges:, edit kinds:, edit text: buf, value: word)
+    if name==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: CS_NONE)
+    fields[0]=as_u64(name)
+    fields[1]=as_u64(slots[1])
+    selected=cs_tree_put(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 182, tag: 0, payload: fields.as_slice().take(2))
+    none=slots[2]
+  if selected==CS_NONE: return failed
+  let keyword=cs_token_at(tokens:, idx: head)
+  let span=cs_p_span_row(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, span: keyword.span)
+  if span==CS_NONE: return failed
+  if not cs_p_match_cells(multi:, subject:, selected:, none:, span:, edit cells: fields.as_mut_slice()): return failed
+  let id=cs_tree_put(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 51, tag: done.value, payload: fields.as_slice())
+  if id==CS_NONE: return failed
+  t=work
+  return CsResult(status: CS_OK, value: id)
+
+// Fold a live chain inside-out without retaining recursive stack frames.
+// On failure the entire chain stays outside the published prefixes.
+fn cs_p_if_row(tokens: Slice[u32], edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], arms: Slice[u32], otherwise: u32) -> u32:
+  facets no_gc, fuel
+  var index=arms.len/3
+  if index==0 or index*3!=arms.len: return CS_NONE
+  var work=t
+  var fields: FixedArray[u64, 4]=fixed_new()
+  var item: FixedArray[u32, 1]=fixed_new()
+  var tail=otherwise
+  while index>0:
+    index-=1
+    let token=cs_token_at(tokens:, idx: arms[index*3])
+    let span=cs_p_span_row(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, span: token.span)
+    if span==CS_NONE: return CS_NONE
+    let folded=cs_p_if_fold(arms:, index:, otherwise: tail, span:, edit cells: fields.as_mut_slice())
+    if folded.status!=0: return CS_NONE
+    let id=cs_tree_put(edit t: work, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 51, tag: folded.value, payload: fields.as_slice())
+    if id==CS_NONE: return CS_NONE
+    item[0]=id
+    if index>0:
+      tail=cs_tree_list(edit t: work, edit ranges:, edit kinds:, edit edges:, ids: item.as_slice())
+      if tail==CS_NONE: return CS_NONE
+  t=work
+  return item[0]

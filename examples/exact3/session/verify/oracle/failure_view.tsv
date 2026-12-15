@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+failure_view.lsrk	6	1	and	or	refused	3	if supplied and name.len==actual.len and name.eq_at(0,actual):
+failure_view.lsrk	6	1	and	or	refused	1	if supplied and name.len==actual.len and name.eq_at(0,actual):
+failure_view.lsrk	9	1	not	(removed)	refused	2	if not mutation and row<resources: return 1
+failure_view.lsrk	9	1	not mutation and row<resources	true	refused	1	if not mutation and row<resources: return 1
+failure_view.lsrk	10	1	>	>=	refused	1	if not mutation and mutations>0: return 3
+failure_view.lsrk	10	1	and	or	refused	1	if not mutation and mutations>0: return 3
+failure_view.lsrk	10	1	not mutation and mutations>0	true	refused	2	if not mutation and mutations>0: return 3
+failure_view.lsrk	11	1	mutation and row<mutations	false	refused	1	if mutation and row<mutations: return 3
+failure_view.lsrk	11	1	<	<=	refused	1	if mutation and row<mutations: return 3
+failure_view.lsrk	17	1	kind!=1	false	refused	1	if kind!=1: return kind
+failure_view.lsrk	17	1	!=	==	refused	2	if kind!=1: return kind
+failure_view.lsrk	17	1	kind!=1	true	refused	1	if kind!=1: return kind
+failure_view.lsrk	18	1	not supplied	true	refused	1	if not supplied: return 4
+failure_view.lsrk	18	1	not supplied	false	refused	2	if not supplied: return 4
+failure_view.lsrk	26	1	completion==0	false	refused	1	if completion==0: return 1
+failure_view.lsrk	27	1	==	!=	refused	1	if completion==2: return 4
+failure_view.lsrk	27	1	completion==2	true	refused	3	if completion==2: return 4
+failure_view.lsrk	35	1	code.len!=6	false	refused	2	if code.len!=6: return false
+failure_view.lsrk	35	1	false	true	refused	1	if code.len!=6: return false
+failure_view.lsrk	36	1	false	true	refused	1	if code[5]!=40: return false
+failure_view.lsrk	38	1	kind==1 and op!=45	false	refused	1	if kind==1 and op!=45: return false
+failure_view.lsrk	38	1	==	!=	refused	2	if kind==1 and op!=45: return false
+failure_view.lsrk	38	1	false	true	refused	1	if kind==1 and op!=45: return false
+failure_view.lsrk	38	1	and	or	refused	1	if kind==1 and op!=45: return false
+failure_view.lsrk	39	1	==	!=	refused	1	if kind==2 and op!=59: return false
+failure_view.lsrk	39	1	kind==2 and op!=59	false	refused	1	if kind==2 and op!=59: return false
+failure_view.lsrk	39	1	false	true	refused	1	if kind==2 and op!=59: return false
+failure_view.lsrk	40	1	!=	==	refused	1	if kind==3 and op!=51: return false
+failure_view.lsrk	40	1	==	!=	refused	1	if kind==3 and op!=51: return false
+failure_view.lsrk	43	1	==	!=	refused	1	return index==lo+(hi<<16)
+failure_view.lsrk	50	1	not literal	false	refused	1	if not literal: return 0
+failure_view.lsrk	51	1	step==0	true	refused	1	if step==0: return 1
+failure_view.lsrk	52	1	not conditional or not first	true	refused	1	if not conditional or not first: return 0
+failure_view.lsrk	53	1	step==1	true	refused	1	if step==1: return 2
+failure_view.lsrk	53	1	step==1	false	refused	1	if step==1: return 2
+failure_view.lsrk	53	1	==	!=	refused	2	if step==1: return 2
+failure_view.lsrk	54	1	positive	true	refused	1	if positive: return 4
+failure_view.lsrk	54	1	positive	false	refused	1	if positive: return 4
+failure_view.lsrk	55	1	==	!=	refused	1	if step==2 and shared: return 3
+failure_view.lsrk	55	1	step==2 and shared	false	refused	1	if step==2 and shared: return 3

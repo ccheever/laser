@@ -1,0 +1,5 @@
+file	line	column	original	replacement	reason
+decimal.lsrk	100	6	"<"	"<="	Only e=0 changes branches. Shifting either normalized operand by zero leaves all limbs and the used count unchanged.
+lists.lsrk	114	7	"mid>n"	"false"	Only an incomplete left run changes mid. In both cases hi=n and j>=hi throughout, so each of the n-lo iterations copies i before i can reach either mid.
+redirect.lsrk	46	61	"false"	"true"	loc_canonical reads legacy only in (not legacy and not frag). This call always passes frag=true.
+strings.lsrk	146	16	">="	">"	Only 0xc0 distinguishes the predicates. ce_length takes validated UTF-8, where that lead byte is forbidden.

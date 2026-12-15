@@ -1,0 +1,61 @@
+// Named links carry two independent capabilities and a reader bit.
+const CORE_BODY_READERS: u32=4
+const CORE_NAMED_STYLES: u32=5
+const CORE_LENGTHS_ONLY: u32=6
+const CORE_WITH_LENGTHS: u32=7
+const CORE_FONT_COUNT: u32=11
+const CORE_RAMP_COUNT: u32=7
+const CORE_BODY_COUNT: u32=13
+
+fn core_named_has_length(link, id: u32) -> bool:
+	return (link&2)!=0 and id<CORE_RAMP_COUNT
+
+fn core_named_sample(row: Slice[u8], index: u32) -> f32:
+	return f32_from_bits(row.read_u32_le(index*4))
+
+// Keep multiply then divide for extrapolation. Precomputing the slope
+// changes rounding, as does a fused multiply-add in the interior.
+fn core_named_ramp(table: Slice[u8], id: u32, body: f32) -> f32:
+	facets no_gc, fuel
+	let row=table.tail(id*CORE_BODY_COUNT*4)
+	let last=CORE_BODY_COUNT-1
+	let lo=core_named_sample(row: CORE_FONT_BODIES, index: 0)
+	let hi=core_named_sample(row: CORE_FONT_BODIES, index: last)
+	if body<=lo: return core_named_sample(row:, index: 0)*body/lo
+	if body>=hi: return core_named_sample(row:, index: last)*body/hi
+	var i: u32=1
+	while i<last and core_named_sample(row: CORE_FONT_BODIES, index: i)<body:
+		i+=1
+	let a=core_named_sample(row: CORE_FONT_BODIES, index: i-1)
+	let b=core_named_sample(row: CORE_FONT_BODIES, index: i)
+	let t=(body-a)/(b-a)
+	let first=core_named_sample(row:, index: i-1)
+	let second=core_named_sample(row:, index: i)
+	return first+(second-first)*t
+
+@export_abi
+pub fn core_named_length(link, id, body: u32) -> u64:
+	facets no_gc, fuel
+	if not core_named_has_length(link:, id:): return CORE_FONT_REFUSED
+	return as_u64(f32_to_bits(core_named_ramp(table: CORE_FONT_LENGTHS, id:, body: f32_from_bits(body))))
+
+@export_abi
+pub fn core_named_size(id, body: u32) -> u64:
+	facets no_gc, fuel
+	if id>=CORE_FONT_COUNT: return CORE_FONT_REFUSED
+	let size=core_named_ramp(table: CORE_FONT_SIZES, id:, body: f32_from_bits(body))
+	let r=core_range_font_size(f64_to_bits(f32_to_f64(size)))
+	if r==CORE_FONT_REFUSED: return r
+	return as_u64(core_font_points(units: as_i32(r>>32), precise: as_u32(r)))
+
+@export_abi
+pub fn core_font_start_line_height(kind, leading, font: u32) -> u64:
+	facets no_gc
+	if kind==3: return as_u64(leading)
+	if kind==4 or (kind!=2 and leading==0): return CORE_FONT_REFUSED
+	return as_u64(f32_to_bits(f32_from_bits(leading)*f32_from_bits(font)))
+
+@export_abi
+pub fn core_style_value_named_font(id, cap: u32) -> bool:
+	facets no_gc
+	return id<CORE_FONT_COUNT and cap>0 and cap<0x7f800000

@@ -1,0 +1,166 @@
+// Transfer-specific reductions from libm 0.2.16. See LIBM-LICENSE.txt.
+// Keep each split high word and each rounding step in the pinned order.
+fn color_high(v: f64) -> f64:
+	return f64_from_bits(f64_to_bits(v)&0xffffffff00000000)
+
+fn color_scale(v: f64,n: i32) -> f64:
+	if n>1023: return (v*f64_from_bits(0x7fe0000000000000))*2.0
+	if n< -1022:
+		let first=v*f64_from_bits(0x0350000000000000)
+		return first*f64_from_bits(as_u64(n+1993)<<52)
+	return v*f64_from_bits(as_u64(n+1023)<<52)
+
+fn color_exp_polynomial(x: f64) -> f64:
+	let t=x*x
+	let p= -1.6533902205465252e-6+t*4.1381367970572385e-8
+	let q= -0.0027777777777015593+t*(0.00006613756321437934+t*p)
+	return x-t*(0.16666666666666602+t*q)
+
+// Only positive nonintegral exponents of the RGB and PQ curves.
+fn color_pow(x,y: f64) -> f64:
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if x==0.0: return 0.0
+	if x==1.0: return 1.0
+	if color_magnitude(x)==inf: return inf
+	if x!=x: return x+x
+	if x<0.0: return (x-x)/(x-x)
+	var ax=x
+	var n: i32=0
+	if ax<f64_from_bits(0x0010000000000000):
+		ax=ax*9007199254740992.0
+		n= -53
+	let raw=f64_to_bits(ax)
+	n=n+as_i32(raw>>52)-1023
+	let j=as_u32(raw>>32)&0xfffff
+	var ix=j|0x3ff00000
+	var bp=1.0
+	var offset=0
+	var dh=0.0
+	var dl=0.0
+	if j>=0xbb67a:
+		n=n+1
+		ix=ix-0x100000
+	else if j>0x3988e:
+		bp=1.5
+		offset=0x40000
+		dh=0.5849624872207642
+		dl=1.350039202129749e-8
+	ax=f64_from_bits((as_u64(ix)<<32)|(raw&0xffffffff))
+	let u=ax-bp
+	let v=1.0/(ax+bp)
+	let ss=u*v
+	let sh=color_high(ss)
+	let th=f64_from_bits(as_u64(((ix>>1)|0x20000000)+0x80000+offset)<<32)
+	let tl=ax-(th-bp)
+	let sl=v*((u-sh*th)-sh*tl)
+	let sq=ss*ss
+	let l5=0.23066074577556175+sq*0.20697501780033842
+	let l3=0.33333332981837743+sq*(0.272728123808534+sq*l5)
+	let l1=0.5999999999999946+sq*(0.4285714285785502+sq*l3)
+	let correction=sq*sq*l1+sl*(sh+ss)
+	let t=color_high(3.0+sh*sh+correction)
+	let tlow=correction-((t-3.0)-sh*sh)
+	let a=sh*t
+	let b=sl*t+tlow*ss
+	let ph=color_high(a+b)
+	let pl=b-(ph-a)
+	let zh=0.9617967009544373*ph
+	let zl= -7.028461650952758e-9*ph+pl*0.9617966939259756+dl
+	let integer=i64_to_f64(as_i64(n))
+	let t1=color_high(((zh+zl)+dh)+integer)
+	let t2=zl-(((t1-integer)-dh)-zh)
+	let y1=color_high(y)
+	let low=(y-y1)*t1+y*t2
+	var high=y1*t1
+	let z=low+high
+	if z>1024.0 or (z==1024.0 and low+8.008566259537294e-17>z-high): return inf
+	if z< -1075.0 or (z== -1075.0 and low<=z-high): return 0.0
+	var power: i32=0
+	if (f64_to_bits(color_magnitude(z))>>32)>0x3fe00000:
+		power=f64_to_i32_sat(f64_round(z))
+		high=high-i64_to_f64(as_i64(power))
+	let h=color_high(low+high)
+	let p=h*0.6931471824645996
+	let q=(low-(h-high))*0.6931471805599453+h*( -1.904654299957768e-9)
+	let r=p+q
+	let w=q-(r-p)
+	let poly=color_exp_polynomial(r)
+	let extra=(r*poly)/(poly-2.0)-(w+r*w)
+	return color_scale(v: 1.0-(extra-r),n: power)
+
+// HLG only asks for exp above -0.34, and log on positive normal values.
+fn color_exp(v: f64) -> f64:
+	if v!=v: return v
+	if v>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	let bits=as_u32(f64_to_bits(color_magnitude(v))>>32)
+	if bits<=0x3e300000: return 1.0+v
+	var k: i32=0
+	if bits>0x3fd62e42:
+		k=1
+		if bits>=0x3ff0a2b2: k=f64_to_i32_sat(1.4426950408889634*v+0.5)
+	let f=i64_to_f64(as_i64(k))
+	let hi=v-f*0.6931471803691238
+	let lo=f*1.9082149292705877e-10
+	let x=hi-lo
+	let c=color_exp_polynomial(x)
+	return color_scale(v: 1.0+(x*c/(2.0-c)-lo+hi),n: k)
+
+fn color_log(v: f64) -> f64:
+	let raw=f64_to_bits(v)
+	if raw>=0x7ff0000000000000: return v
+	let hx=as_u32(raw>>32)+(0x3ff00000-0x3fe6a09e)
+	let k=i64_to_f64(as_i64(hx>>20)-1023)
+	let x=f64_from_bits((as_u64((hx&0xfffff)+0x3fe6a09e)<<32)|(raw&0xffffffff))
+	let f=x-1.0
+	let half=0.5*f*f
+	let s=f/(2.0+f)
+	let z=s*s
+	let w=z*z
+	let a=w*(0.3999999999940942+w*(0.22222198432149784+w*0.15313837699209373))
+	let b=z*(0.6666666666666735+w*(0.2857142874366239+w*(0.1818357216161805+w*0.14798198605116586)))
+	return s*(half+(b+a))+k*1.9082149292705877e-10-half+f+k*0.6931471803691238
+
+// Exact integer cube comparison. The trial root is at most 54 bits,
+// so three limbs suffice even at the midpoint between two candidates.
+fn color_mul_hi(a,b: u64) -> u64:
+	let lo=a&0xffffffff
+	let hi=a>>32
+	let x=b&0xffffffff
+	let y=b>>32
+	let t=hi*x+((lo*x)>>32)
+	let u=lo*y+(t&0xffffffff)
+	return hi*y+(t>>32)+(u>>32)
+
+fn color_fits_cube(q,m: u64,shift: u32) -> bool:
+	let sq=q*%q
+	let carry=color_mul_hi(a: q,b: q)
+	let part=carry*%q
+	let mid=part+%color_mul_hi(a: sq,b: q)
+	var top=color_mul_hi(a: carry,b: q)
+	if mid<part: top=top+1
+	let upper=m>>as_u64(128-shift)
+	if top!=upper: return top<upper
+	let lower=m<<as_u64(shift-64)
+	if mid!=lower: return mid<lower
+	return (sq*%q)==0
+
+fn color_cbrt(x: f64) -> f64:
+	if x!=x: return x+x
+	var a=color_magnitude(x)
+	if a==0.0 or not (a<f64_from_bits(0x7ff0000000000000)): return x
+	var bias=682
+	if a<f64_from_bits(0x0010000000000000):
+		a=a*18014398509481984.0
+		bias=bias-18
+	let bits=f64_to_bits(a)
+	let m=(bits&0xfffffffffffff)|0x10000000000000
+	let e=as_u32(bits>>52)
+	let shift=104+e%3
+	var root: u64=0x10000000000000
+	for i in 0..<52:
+		let trial=root|(as_u64(1)<<as_u64(51-i))
+		if color_fits_cube(q: trial,m:,shift:): root=trial
+	// The odd midpoint cubed cannot equal an integer shifted left.
+	if color_fits_cube(q: (root<<1)|1,m:,shift: shift+3): root=root+1
+	let result=(as_u64(bias+e/3-1)<<52)+root
+	return f64_from_bits(result|(f64_to_bits(x)&0x8000000000000000))

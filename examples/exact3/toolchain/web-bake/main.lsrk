@@ -1,0 +1,159 @@
+// build APP PACKAGE validates the path before reporting missing names.
+@export_abi
+pub fn wb_command(cmd: Slice[u8], argc: u32) -> u32:
+	if cmd.len==4 and cmd.eq_at(0,b"plan"):
+		if argc!=2: return 4
+		return 1
+	if cmd.len==5 and cmd.eq_at(0,b"build"):
+		if argc==0: return 5
+		if argc==1: return 2
+		return 3
+	return 6
+
+@export_abi
+pub fn wb_usage(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==4: return wb_put(edit dst:, at: 0, s: b"Expected exact-web-bake plan APP PACKAGE")
+	if code==5: return wb_put(edit dst:, at: 0, s: b"Expected exact-web-bake build APP [PACKAGE SOURCE...]")
+	return wb_put(edit dst:, at: 0, s: b"Expected exact-web-bake plan APP PACKAGE or build APP")
+
+@export_abi
+pub fn wb_mode(mode: u32, error: Slice[u8], source: bool) -> u32:
+	if error.len!=0 and (source or error.len!=18 or not error.eq_at(0,b"web.rust-bake-plan")): return 3
+	if mode==0: return 1
+	return 2
+
+@export_abi
+pub fn wb_line(wasm: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<67: return false
+	dst[0]=34
+	if not wb_sha(s: wasm, edit dst: dst.tail_mut(1)): return false
+	dst[65]=34
+	dst[66]=10
+	return true
+
+@export_abi
+pub fn wb_trace_work(bank: Slice[u64], elapsed: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if bank.len!=3: return WB_BAD
+	var n=wb_put(edit dst:, at: 0, s: b"{\"elapsed_us\":")
+	n=wb_decimal(edit dst:, at: n, x: elapsed)
+	n=wb_put(edit dst:, at: n, s: b",\"work\":[")
+	for i in 0..<3:
+		if i!=0: n=wb_put(edit dst:, at: n, s: b",")
+		n=wb_decimal(edit dst:, at: n, x: bank[i])
+	return wb_put(edit dst:, at: n, s: b"]}")
+
+@export_abi
+pub fn wb_trace_tuple(tuple: Slice[u8], size: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=wb_put(edit dst:, at: 0, s: b"{\"answer_bytes\":")
+	n=wb_decimal(edit dst:, at: n, x: size)
+	n=wb_put(edit dst:, at: n, s: b",\"tuple\":")
+	n=wb_string(edit dst:, at: n, s: tuple, debug: false)
+	return wb_put(edit dst:, at: n, s: b"}")
+
+@export_abi
+pub fn wb_trace_module(names: Slice[u8], size: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=wb_put(edit dst:, at: 0, s: b"{\"sources\":[")
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]==0:
+			if start!=0: n=wb_put(edit dst:, at: n, s: b",")
+			let tail=names.tail(start)
+			n=wb_string(edit dst:, at: n, s: tail.take(i-start), debug: false)
+			start=i+1
+	n=wb_put(edit dst:, at: n, s: b"],\"wasm\":")
+	n=wb_decimal(edit dst:, at: n, x: size)
+	return wb_put(edit dst:, at: n, s: b"}")
+
+// The host owns opaque plan, entry, and baked handles. The first write
+// is unreachable until the last replay and the fold have both succeeded.
+// 0 begin, 1 evaluate, 2 finish, 3 trace, 4 fold, 5 hash, 6 plan,
+// 7 flush, 8 done, 9 discard.
+@export_abi
+pub fn wb_publish(step: u32, trace, failed: bool) -> u32:
+	if failed or step>8: return 9
+	if step==8: return 8
+	if step==2 and not trace: return 4
+	return step+1
+
+@export_abi
+pub fn wb_build_args(count: u32) -> u32:
+	if count==0: return 5
+	if count==1: return 1
+	if count==2: return 5
+	return 2
+
+// Return indices into the host's immutable string table. Even embedded
+// NULs and empty elements have distinct spans. Keep no borrowed pointers.
+fn wb_name_cmp(text: Slice[u8], ends: Slice[u32], a, b: u32) -> i32:
+	facets fuel
+	let x=text.tail(ends[a])
+	let y=text.tail(ends[b])
+	return base_compare(a: x.take(ends[a+1]-ends[a]), b: y.take(ends[b+1]-ends[b]))
+
+fn wb_sink(text: Slice[u8], ends: Slice[u32], edit ids: Slice[u32], first, n: u32) -> bool:
+	facets fuel
+	var i=first
+	let item=ids[i]
+	while i<n/2:
+		var c=i*2+1
+		if c+1<n and wb_name_cmp(text:, ends:, a: ids[c], b: ids[c+1])<0: c+=1
+		if wb_name_cmp(text:, ends:, a: item, b: ids[c])>=0: break
+		ids[i]=ids[c]
+		i=c
+	ids[i]=item
+	return true
+
+@export_abi
+pub fn wb_sources(text: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len==0 or ends[0]!=0 or ends.len-1>ids.len: return WB_BAD
+	let n=ends.len-1
+	if ends[n]!=text.len: return WB_BAD
+	for i in 0..<n:
+		if ends[i+1]<ends[i]: return WB_BAD
+		ids[i]=i
+	for k in 0..<n/2:
+		let built=wb_sink(text:, ends:, edit ids:, first: n/2-k-1, n:)
+	var size=n
+	while size>1:
+		size-=1
+		let top=ids[0]
+		ids[0]=ids[size]
+		ids[size]=top
+		let sorted=wb_sink(text:, ends:, edit ids:, first: 0, n: size)
+	var count: u32=0
+	for i in 0..<n:
+		if count==0 or wb_name_cmp(text:, ends:, a: ids[count-1], b: ids[i])!=0:
+			ids[count]=ids[i]
+			count+=1
+	return count
+
+// build APP requests. The host holds a path, package and current selection.
+// 1 canonicalize, 2 explicit build, 3 read and parse, 4/6 compile and
+// select, 5/7 build, 8 done, 9 propagate, 10 usage, 11 JSON diagnostic.
+@export_abi
+pub fn wb_prepare(step, argc, package: u32, failed: bool, entry_error: Slice[u8], source: bool) -> u32:
+	if failed: return 9
+	if step==0:
+		if argc==0: return 10
+		return 1
+	if step==1:
+		let action=wb_build_args(argc)
+		if action==1: return 3
+		if action==2: return 2
+		return 10
+	if step==3:
+		if package==WB_BAD: return 11
+		if package==0: return 8
+		return 4
+	if step==4 or step==6:
+		if entry_error.len==0: return step+1
+		if wb_mode(mode: (step-4)/2, error: entry_error, source:)==3: return 9
+		return step+2
+	if step==5: return 6
+	if step==2 or step==7: return 8
+	return 9

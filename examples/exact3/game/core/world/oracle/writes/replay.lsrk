@@ -1,0 +1,41 @@
+// Eleven words per Rust observation. An exchange records the old stamp,
+// incoming revision, fault, presence, release request and visible stamp.
+// A write records the guard, strong/weak counts, revision clock (or the
+// slot revision on a repeated write), cache, copy event and final stamp.
+@export_abi
+pub fn gc_resource_write_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<88: return p+1
+		let kind=input.read_u64_le(p)
+		let a=input.read_u64_le(p+8)
+		let b=input.read_u64_le(p+16)
+		let c=input.read_u64_le(p+24)
+		let d=input.read_u64_le(p+32)
+		let e=input.read_u64_le(p+40)
+		let f=input.read_u64_le(p+48)
+		let event=input.read_u64_le(p+56)!=0
+		var stamp=gc_resource_stamp(revision: a, known: b!=0, digest: c)
+		if kind==1:
+			let next=gc_resource_exchange(revision: d, first: e!=0, occupied: f!=0)
+			if next.pending!=event: return p+1
+			if not next.pending: stamp=next
+		else if kind==2:
+			let action=gc_resource_touch(written: a!=0, strong: b, weak: c)
+			if action==3 or (action==2)!=event: return p+1
+			if action==0:
+				stamp=gc_resource_stamp(revision: d, known: e!=0, digest: f)
+			else:
+				stamp=gc_resource_stamp(revision: d+1, known: false, digest: 0)
+		else if kind==3:
+			if gc_resource_marked(revision: a, since: b)!=(c!=0): return p+1
+			p+=88
+			continue
+		else:
+			return p+1
+		if stamp.pending or stamp.revision!=input.read_u64_le(p+64): return p+1
+		if stamp.known!=(input.read_u64_le(p+72)!=0): return p+1
+		if stamp.digest!=input.read_u64_le(p+80): return p+1
+		p+=88
+	return 0

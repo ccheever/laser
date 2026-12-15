@@ -1,0 +1,39 @@
+fn core_fonts_start(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 9]=fixed_new()
+	let count=data.len/84
+	for i in 0..<count:
+		let at=i*84
+		for j in 0..<9:
+			fields[j]=data.read_u32_le(at+12+j*4)
+		let status=core_named_start(column: as_u32(data[at]), id: as_u32(data[at+1]), cap: data.read_u32_le(at+4), body: data.read_u32_le(at+8), shorthand: data[at+2]!=0, own_leading: data[at+3]!=0, edit fields: fields.as_mut_slice())
+		if status!=0: return false
+		for j in 0..<9:
+			if fields[j]!=data.read_u32_le(at+48+j*4): return false
+	for j in 0..<9:
+		fields[j]=17
+	let body=f32_to_bits(3355443.0)
+	if core_named_start(column: 0, id: 11, cap: 0, body:, shorthand: false, own_leading: false, edit fields: fields.as_mut_slice())!=CORE_MALFORMED_STYLE: return false
+	if core_named_start(column: 4, id: 0, cap: 0, body:, shorthand: false, own_leading: false, edit fields: fields.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	if core_named_start(column: 0, id: 0, cap: 0, body:, shorthand: false, own_leading: false, edit fields: fields.as_mut_slice().take_mut(8))!=CORE_INVALID_PLAN: return false
+	if core_named_start(column: 0, id: 0, cap: 0x7f7fffff, body:, shorthand: false, own_leading: false, edit fields: fields.as_mut_slice())!=34: return false
+	for j in 0..<9:
+		if fields[j]!=17: return false
+	return true
+
+fn core_fonts_column(data: Slice[u8]) -> bool:
+	for i in 0..<5:
+		let at=i*12
+		let r=core_set_leading(tag: as_u32(data[at]), value: data.read_u32_le(at+4))
+		if (r!=CORE_FONT_REFUSED)!=(data[at+3]!=0): return false
+		if r!=CORE_FONT_REFUSED:
+			if as_u32(r>>32)!=as_u32(data[at+1]) or as_u32(r)!=data.read_u32_le(at+8): return false
+			if core_leading_flags(as_u32(r>>32))!=data[at+2]: return false
+	if core_leading_flags(0)!=0 or core_leading_flags(1)!=2: return false
+	for i in 0..<6:
+		let at=60+i*12
+		let column=data.read_u64_le(at)
+		let heading=data.read_u32_le(at+8)
+		if core_font_column_from_index(column)!=(heading!=0xffffffff): return false
+		if core_font_column_heading(as_u32(column))!=heading: return false
+	return true

@@ -1,0 +1,16 @@
+// The Notes program reads its optional count before creating an engine.
+// A missing or non-Unicode variable is the same as env::var returning Err.
+@export_abi
+pub fn cc_env_key(which: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if which!=6: return 0
+	return ec_put(edit dst:, pos: 0, s: b"EXACT_NOTES_ROWS")
+
+@export_abi
+pub fn cc_row_count(present: bool, value: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len==0: return false
+	if not present or base_validate(value)!=as_u64(value.len):
+		dst[0]=3
+		return true
+	return base_integer(s: value, is_signed: false, edit dst:)==0

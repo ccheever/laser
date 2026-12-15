@@ -1,0 +1,29 @@
+// Look up a node number (-2) and then its published slot (-4). Only
+// completed lookups enter the scene provider's immutable reply prefix.
+// The last two request words are prefix length and phase. A short
+// reply loan (-5) leaves the pending answer intact for a retry.
+@export_abi
+fn ce_collect_core_row_pairs(packet: Slice[u32], images, indexed, found: bool, position: u64, edit replies: Slice[u32], edit scratch: Slice[u32], edit pairs: Slice[u32], edit requests: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if requests.len<5: return -1
+	let n=requests[3]
+	let phase=requests[4]
+	if n>replies.len or (n&1)!=0 or phase>2: return -3
+	if not indexed and (phase!=0 or n!=0): return -3
+	if phase==1 and found:
+		requests[4]=2
+		return -4
+	if phase!=0:
+		if replies.len-n<2: return -5
+		var index: u32=4294967295
+		if found:
+			if position>=4294967295: index=4294967294
+			else: index=as_u32(position)
+		replies[n]=requests[1]
+		replies[n+1]=index
+		requests[3]=n+2
+		requests[4]=0
+	let used=requests[3]
+	let count=scene_collect_pairs(data:packet,replies:replies.take(used),images:,indexed:,seed:0,edit scratch:,edit pairs:,edit lookups:requests.take_mut(3))
+	if count==-2: requests[4]=1
+	return count

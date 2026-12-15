@@ -1,0 +1,46 @@
+fn pc_clean3(v: GMV3) -> GMV3:
+	return GMV3(x: pc_norm_zero(v.x), y: pc_norm_zero(v.y), z: pc_norm_zero(v.z))
+
+pub fn pc_same_pose(root, present, read: bool, now, raw, placed: GMPose) -> bool:
+	if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))
+	if not present: return false
+	if gm_pose_eq(a: now, b: placed): return true
+	if not read or not gm_pose_eq(a: now, b: raw): return false
+	if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false
+	let q=raw.q
+	if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false
+	let clean=GMPose(t: pc_clean3(raw.t), q: pc_canonical_quat(q), s: pc_clean3(raw.s))
+	return gm_pose_eq(a: clean, b: placed)
+
+// The current value for absent defaulted columns is supplied as an
+// empty slice. For velocity and force, all default leaves are zero.
+pub fn pc_same_input(root: bool, row: u32, now, prior: Slice[u64]) -> bool:
+	let rigid=row==PC_ROW_RIGIDBODY2D or row==PC_ROW_RIGIDBODY3D
+	let mass=row==PC_ROW_MASSPROPS2D or row==PC_ROW_MASSPROPS3D
+	if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false
+	if mass or row==PC_ROW_SHAPEREF:
+		if now.len==0 or prior.len==0: return now.len==prior.len
+	if now.len!=0: return pc_row_equal(row:, x: now, y: prior)
+	var defaults: FixedArray[u64, 20]=fixed_new()
+	if rigid: defaults[4]=1065353216
+	return pc_row_equal(row:, x: defaults.as_slice(), y: prior)
+
+// Each request encodes a column and whether to read the rigid root
+// (high bit) or this entity. Completion leaves a possibly empty column
+// slot beside the proxy, even if the root was static.
+@export_abi
+pub fn pc_input_request(at: u32) -> u32:
+	if at==0: return 0x80000001
+	if at==1: return 2
+	if at==2: return 3
+	return 0
+
+@export_abi
+pub fn pc_input_root(entity, body: u64) -> bool:
+	return entity==body
+
+pub fn pc_same_collider(present, stored: bool, a, b: PcCollider) -> bool:
+	if not present or not stored: return present==stored
+	if a.kind!=b.kind or a.sensor!=b.sensor: return false
+	if a.layers!=b.layers or a.touches!=b.touches: return false
+	return gm_v3_eq(a: a.offset, b: b.offset) and gm_v3_eq(a: a.extent, b: b.extent)

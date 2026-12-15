@@ -1,0 +1,46 @@
+// Token addresses are observed under the layer's Objective-C monitor.
+// They are identity values only, including zero for no claim.
+@export_abi
+pub fn gm_native_claim(current, expected: u64) -> bool:
+	return current==expected
+
+@export_abi
+pub fn gm_native_background(metal, read: bool, code, denied: u64) -> u32:
+	if not metal: return 0
+	if not read: return 1
+	if code==denied: return 2
+	return 0
+
+// 0 malformed, 129 OS failure, otherwise bytes excluding the trailing
+// NUL. The host lends the 128-byte sysctl buffer and keeps errno.
+@export_abi
+pub fn gm_native_os_build(failed: bool, count: u64, buffer: Slice[u8]) -> u32:
+	if failed: return 129
+	if count<2 or count>as_u64(buffer.len): return 0
+	let n=as_u32(count)-1
+	if buffer[n]!=0: return 0
+	return n
+
+fn gm_join_message(prefix, value, suffix: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets fuel
+	let end=prefix.len+value.len
+	let n=end+suffix.len
+	if output.len<n: return n
+	for i in 0..<prefix.len:
+		output[i]=prefix[i]
+	for i in 0..<value.len:
+		output[prefix.len+i]=value[i]
+	for i in 0..<suffix.len:
+		output[end+i]=suffix[i]
+	return n
+
+// The argument is the UTF-8 loan of an operation or an SDK description.
+// Query the full size before publishing any bytes.
+@export_abi
+pub fn gm_native_message(kind: u32, text: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets fuel
+	if kind==0:
+		return gm_join_message(prefix: b"Metal ", value: text, suffix: b": Objective-C exception; fix: retry with a valid device or layer", edit output:)
+	if kind==1:
+		return gm_join_message(prefix: b"Metal returned neither a result nor an error description", value: b"", suffix: b"", edit output:)
+	return gm_join_message(prefix: b"", value: text, suffix: b"", edit output:)

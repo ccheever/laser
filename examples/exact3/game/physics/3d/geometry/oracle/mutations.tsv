@@ -1,0 +1,192 @@
+empty@frame	if frame.tag==0: g.kind=P3Kind.Empty	if false: g.kind=P3Kind.Empty
+mesh_tag@frame	if frame.tag==4: g.kind=P3Kind.Mesh	if false: g.kind=P3Kind.Mesh
+scale@frame	gm_v3_mul(a: g.centre, b: local.s)	g.centre
+rotation@frame	placed.z=gm_q_rotate(q:, v: g.z)	placed.z=g.z
+origin@frame	gm_v3_add(a: origin, b: offset)	gm_v3_sub(a: origin, b: offset)
+volume@mass	volume=volume+dv	volume=volume-dv
+first_moment@mass	t: dv/4.0	t: dv/3.0
+second_moment@mass	k: volume/20.0	k: volume/21.0
+off_diagonal@mass	xy: -(second.xy-shift.xy)	xy: second.xy-shift.xy
+box_inertia@mass	v*(p.xx+p.yy)	v*(p.xx+p.zz)
+tube@mass	h*h)/3.0	h*h)/4.0
+ball@mass	0x40490fdb	0x40490fdc
+absent@mass	empty.present=false	empty.present=true
+reference@shape	if not c.table: return 1	if false: return 1
+terrain_motion@shape	if c.motion!=0: return 2	if false: return 2
+mesh_ordinal@shape	c.ordinal>=c.meshes	c.ordinal>c.meshes
+table_kind@shape	c.kind!=1 or c.ordinal>=c.hulls	c.ordinal>=c.hulls
+hull_ordinal@shape	c.ordinal>=c.hulls	c.ordinal>c.hulls
+finite_box@shape	if not gm_finite3(c.half): return 3	if false: return 3
+box_x@shape	c.half.x<=0.0	c.half.x<0.0
+box_y@shape	c.half.y<=0.0	c.half.y<0.0
+box_z@shape	c.half.z<=0.0	c.half.z<0.0
+finite_radius@shape	if not gm_finite(c.radius): return 3	if false: return 3
+radius@shape	c.radius<=0.0	c.radius<0.0
+finite_half@shape	if not gm_finite(c.half.y): return 3	if false: return 3
+half@shape	c.half.y<0.0	c.half.y<=0.0
+finite_offset@shape	if not gm_finite3(c.offset): return 3	if false: return 3
+ordinal@shape	ordinal: c.ordinal	ordinal: 0
+mesh_cluster_count@shape	if frame.tag==4: return p3_mesh_view(s).clusters.count	if false: return p3_mesh_view(s).clusters.count
+hull_radius@bounds	limit=p3_hull_view(s).inner_radius	limit=0.0
+min_radius@bounds	limit<=slop	limit>slop
+mesh_bounds@bounds	bounds=p3_mesh_view(s).bounds	bounds=P3Box(lo: zero, hi: zero)
+round_bounds@bounds	b: gm_v3_splat(g.radius)	b: gm_v3_splat(0.0)
+missing_support@bounds	0x7f800000	0xff800000
+capsule_support@bounds	g.half.y*gm_abs(gm_v3_dot(a: g.y, b: n))-g.radius	g.half.y*gm_abs(gm_v3_dot(a: g.y, b: n))+g.radius
+centroid@bounds	f64_to_f32(u32_to_f64(count))	f64_to_f32(u32_to_f64(count+1))
+rotated_box@bounds	for i in 0..<8:	for i in 0..<4:
+pivot@bounds	q: gm_q_inverse(local.q)	q: local.q
+round_up@bounds	total: -pc_lower(-(core+r))	total: pc_lower(core+r)
+query_origin@query	pc_point_from(pose.t)	pc_point_zero()
+endpoints@query	frame.half.y!=0.0	frame.half.y>=0.0
+query_signed@query	if i==0: return pc_point_neg(axis)	if i==1: return pc_point_neg(axis)
+vertex_room@query	m.vertices>xyz.len/3	m.vertices>=xyz.len/3
+index_room@query	>as_u64(ids.len)	>=as_u64(ids.len)
+edge_end@query	ids[start+at+2*i+1]=e.b	ids[start+at+2*i+1]=e.a
+face_end@query	ids[m.faces]=at	ids[m.faces]=0
+support_offset@support	axis.offset=axis.offset+pc_point_dot	axis.offset=axis.offset-pc_point_dot
+support_tie@support	if d<=support: support=d	if d<support: support=d
+support_box@support	dir.z)*h.z	dir.z)*h.x
+axis_length@support	f32_to_f64(frame.radius)*axis.length	f32_to_f64(frame.radius)
+support_mesh@support	if frame.tag==4: support=	if false: support=
+arm_cutoff@parts	>1.0e-3*frame.radius	>=1.0e-3*frame.radius
+capsule@parts	f.half.y>0.0	f.half.y>=0.0
+end_velocity@parts	gm_cross(a: spin, b: gm_v3_sub(a: point, b: p))	spin
+outside@parts	if found: return original	if false: return original
+normal_threshold@parts	>0.999999	>=0.999999
+axis_tie@parts	if gap>best.gap:	if gap>=best.gap:
+nearest@contact	p3_convex_key(gap)<p3_convex_key(best.gap)	p3_convex_key(gap)>p3_convex_key(best.gap)
+pair@contact	ah: a.half.y	ah: 0.0
+flip@contact	result.patch=p3_convex_flip(p3_convex_round_contact(a: b, b: a, store: sa, cap:))	result.patch=p3_convex_round_contact(a: b, b: a, store: sa, cap:)
+zero_slop@bounds	limit<=slop	limit<slop
+empty_height@bounds	if tag==0: return 0.0	if false: return 0.0
+identity_test@bounds	b: gm_v3_x()) and gm_v3_eq	b: gm_v3_x()) or gm_v3_eq
+inactive_radius@bounds	if p3_geo_tag(g)==1: r=g.radius	if true: r=g.radius
+shadow_axis@shadow	)>high	)<high
+shadow_radius@shadow	gm_v3_splat(r.total)	gm_v3_zero()
+shadow_accept@shadow	if not p3_mesh_overlaps(a: query, b: area):	if true:
+shadow_return@shadow	tri:, n:): return true	tri:, n:): return false
+shadow_node@shadow	hi: pc_point_from(area.hi)	hi: pc_point_from(area.lo)
+shadow_corner@shadow	node:, j:)	node:, j: 0)
+mesh_depth@mesh_round	if not (gap<initial.nearest)	if not (gap>initial.nearest)
+mesh_gap@mesh_round	b: dir)-c.r	b: dir)+c.r
+mesh_span@mesh_round	if lo.present and	if false and
+mesh_span_hi@mesh_round	if hi.present and	if false and
+mesh_region@mesh_round	if not (interval.lo<=interval.hi)	if true
+mesh_region_key@mesh_round	a.j=0x40000000	a.j=0x40000001
+mesh_feature@mesh_poly	gm_v3_length_squared(d)<1.0e-10	gm_v3_length_squared(d)>1.0e-10
+mesh_clip_space@mesh_poly	n>poly.len/3	n<poly.len/3
+mesh_hit_space@mesh_poly	count>=hits.len/8	count>hits.len/8
+mesh_clip@mesh_poly	a: c.n, b: gm_v3_sub(a: b, b: a)	a: c.n, b: gm_v3_sub(a: a, b: b)
+mesh_incident@mesh_poly	let inc=p3_convex_incident(g: other, s: points, n: c.n)	let inc: u32=0
+mesh_flip@mesh_contact:0	if rounded:	if not rounded:
+mesh_scan@mesh_contact	if i==0xffffffff: continue	if i!=0xffffffff: continue
+mesh_slop@mesh_contact	+1.0e-5)	-0.4)
+canonical_tag@support	frame.tag!=4	true
+canonical_tag_id@support	frame.tag!=4	frame.tag!=5
+tables_short@tables	+3>as_u64(s.len)	+3>=as_u64(s.len)
+tables_kind@tables	if list==1: n=meshes	if false: n=meshes
+tables_count@tables	s[1]=meshes	s[1]=hulls
+tables_skip@tables	as_u64(pos)+4>	as_u64(pos)+4>=
+tables_pos@tables	at: pos, kind: 3	at: at, kind: 3
+tables_size@tables	s[2]=i	s[2]=i+1
+tables_decode@tables:1	if list==0:	if list!=0:
+tables_schema@tables	b"exact.physics.shapes_3d"	b"exact.physics.shapes_2d"
+tables_order@tables	tag: j, end: at+80	tag: 0, end: at+80
+slab_closed@parts	gm_abs(x)>p3_convex_coord	gm_abs(x)>=p3_convex_coord
+slab_first@parts	a.tag==1 and a.half.y==0.0 and b.tag==2	true
+slab_second@parts	b.tag==1 and b.half.y==0.0 and a.tag==2	true
+slab_end@parts	b.tag==1 and b.half.y==0.0 and a.tag==2	b.tag==1 or b.half.y==0.0 and a.tag==2
+dispatch_a@contact	a.tag==0 or b.tag==0	a.tag==0 and b.tag==0
+dispatch_b@contact	b.tag==0 or (a.tag==4	b.tag==0 and (a.tag==4
+dispatch_meshes@contact	a.tag==4 and b.tag==4	a.tag==4 and b.tag!=4
+dispatch_mesh_first@contact	if a.tag==4:	if false:
+dispatch_empty@contact	a.tag==0 or b.tag==0 or (a.tag==4 and b.tag==4)	false
+single@contact	if single and	if false and
+single_end@contact	p3_geo_capsule(a) or p3_geo_capsule(b)	p3_geo_capsule(a) and p3_geo_capsule(b)
+table_header@tables	s.len<3: return p3_hull_short	s.len<=3: return p3_hull_short
+scan@sweep	if not p3_mesh_overlaps(a: query, b: area):	if true:
+scan_rank@sweep	time>best.time	time<best.time
+scan_lateral@sweep	if not lateral: share=	if lateral: share=
+scan_axis@sweep	if reverse: v=	if false: v=
+scan_short@sweep	if size>=axes.len/4:	if size>axes.len/4:
+scan_precise@sweep	1.0e-6*gm_max	1.0e-5*gm_max
+scan_point@sweep	if not request.witness or	if true or
+scan_side@sweep	if request.reverse: hit=	if false: hit=
+scan_span@sweep	if count>=hits.len/8:	if true:
+scan_clip@sweep	if poly.len<9:	if poly.len<99:
+audit_shadow_19_1_0@shadow:0	let rounded=p3_geo_tag(other)==1	let rounded=p3_geo_tag(other)!=1
+audit_shadow_25_2_0@shadow:0	if rounded:	if true:
+audit_shadow_25_3_0@shadow:0	if rounded:	if false:
+audit_shadow_31_4_0@shadow:0	if p3_shadow_apart(other:, s:, tri:, axis:): return false	if false: return false
+audit_shadow_31_5_0@shadow:0	if p3_shadow_apart(other:, s:, tri:, axis:): return false	if p3_shadow_apart(other:, s:, tri:, axis:): return true
+audit_shadow_34_6_0@shadow:0	if j==0: b=tri.c	if true: b=tri.c
+audit_shadow_35_7_0@shadow:0	if rounded: return true	if false: return true
+audit_shadow_35_8_0@shadow:0	if rounded: return true	if true: return true
+audit_shadow_40_9_0@shadow:1	if p3_shadow_apart(other:, s:, tri:, axis: side): return false	if false: return false
+audit_shadow_40_10_0@shadow:1	if p3_shadow_apart(other:, s:, tri:, axis: side): return false	if p3_shadow_apart(other:, s:, tri:, axis: side): return true
+audit_shadow_41_11_0@shadow:0	if p3_shadow_apart(other:, s:, tri:, axis: gm_v3_neg(side)): return false	if p3_shadow_apart(other:, s:, tri:, axis: gm_v3_neg(side)): return true
+audit_shadow_41_12_0@shadow:0	if p3_shadow_apart(other:, s:, tri:, axis: gm_v3_neg(side)): return false	if false: return false
+audit_shadow_53_13_0@shadow:0	if frame.tag!=4: return false	if false: return false
+audit_shadow_66_14_0@shadow:0	while at<end:	while at<=end:
+audit_shadow_69_15_0@shadow:0	if not p3_mesh_overlaps(a: query, b: area):	if false:
+audit_shadow_74_16_0@shadow:0	if i==0xffffffff: continue	if false: continue
+audit_sweep_79_1_0@sweep:1	count=p3_scan_offer(edit axes:, size: count, n:, axis: side, lateral: true, reverse:)	count=p3_scan_offer(edit axes:, size: count, n:, axis: side, lateral: false, reverse:)
+audit_sweep_126_2_0@sweep:0	if not request.has_side: side=p3_geo_interior(g: other, s: points)	if true: side=p3_geo_interior(g: other, s: points)
+audit_sweep_126_3_0@sweep:0	if not request.has_side: side=p3_geo_interior(g: other, s: points)	if false: side=p3_geo_interior(g: other, s: points)
+audit_sweep_128_4_0@sweep:0	if request.reverse: last=gm_v3_neg(last)	if true: last=gm_v3_neg(last)
+audit_sweep_149_5_0@sweep:0	if height<0.0 and -p3_lowest(g: other, s: points, n: gm_v3_neg(n))<gm_v3_dot(a: t.a, b: n) and gm_v3_dot(a: last, b: n)<=0.0: continue	if false: continue
+audit_sweep_184_6_0@sweep:0	if faces==0 or not (dot>= -1.0e-6): return 0	if faces==0 or not (dot> -1.0e-6): return 0
+audit_mesh_poly_14_1_0@mesh_poly:0	if gm_v3_length_squared(d)<1.0e-10: return j	if gm_v3_length_squared(d)<=1.0e-10: return j
+audit_mesh_poly_15_2_0@mesh_poly:0	if gm_v3_length_squared(gm_cross(a: edge, b: d))<1.0e-10*gm_v3_length_squared(edge): feature=3+j	if gm_v3_length_squared(gm_cross(a: edge, b: d))<=1.0e-10*gm_v3_length_squared(edge): feature=3+j
+audit_mesh_poly_21_3_0@mesh_poly:0	if p3_convex_same(a: p3_convex_hit(s: hits, i:), b: hit): return count	if false: return count
+audit_mesh_poly_29_4_0@mesh_poly:0	if n>poly.len/3: return 0xffffffff	if n>=poly.len/3: return 0xffffffff
+audit_mesh_poly_40_5_0@mesh_poly:0	if size>poly.len/3: return 0xffffffff	if false: return 0xffffffff
+audit_mesh_poly_40_6_0@mesh_poly:0	if size>poly.len/3: return 0xffffffff	if size>=poly.len/3: return 0xffffffff
+audit_mesh_poly_48_7_0@mesh_poly:0	if feature<6 and (s[c.m.interior.start+i]&(1<<feature))!=0 and own>=0x40000000: continue	if feature<6 and (s[c.m.interior.start+i]&(1<<feature))!=0 and own>0x40000000: continue
+audit_mesh_poly_48_9_0@mesh_poly:0	if feature<6 and (s[c.m.interior.start+i]&(1<<feature))!=0 and own>=0x40000000: continue	if false: continue
+audit_mesh_round_29_1_0@mesh_round:0	return P3GeoRound(selected: n, nearest: f32_from_bits(0x7f800000), found: false, hit:, lo: empty, hi: empty, extended: false)	return P3GeoRound(selected: n, nearest: f32_from_bits(0x7f800000), found: true, hit:, lo: empty, hi: empty, extended: false)
+audit_mesh_round_43_2_0@mesh_round:0	if not p3_mesh_holds(s:, m: c.m, tri:, n: c.normal, p: q): return initial	if  p3_mesh_holds(s:, m: c.m, tri:, n: c.normal, p: q): return initial
+audit_mesh_round_49_3_0@mesh_round:0	if not p3_mesh_admits(s:, m: c.m, tri:, feature:, q:, n: dir): return initial	if false: return initial
+audit_mesh_round_51_4_0@mesh_round:0	if not (gap<initial.nearest): return initial	if not (gap<=initial.nearest): return initial
+audit_mesh_round_75_5_0@mesh_round:0	if j==1: p=c.seg.b	if true: p=c.seg.b
+audit_mesh_round_89_6_0@mesh_round:0	if gm_v3_eq(a: pair.b, b: a): feature=j	if true: feature=j
+audit_mesh_round_90_7_0@mesh_round:0	else if gm_v3_eq(a: pair.b, b: b): feature=k	else if false: feature=k
+audit_mesh_round_92_8_0@mesh_round:0	if not (interval.lo<=interval.hi): return state	if not (interval.lo<interval.hi): return state
+audit_mesh_round_103_9_0@mesh_round:0	if lo.present and (not state.lo.present or lo.t<state.lo.t): state.lo=lo	if lo.present or (not state.lo.present or lo.t<state.lo.t): state.lo=lo
+audit_mesh_round_104_10_0@mesh_round:0	if hi.present and (not state.hi.present or hi.t>state.hi.t): state.hi=hi	if true: state.hi=hi
+audit_mesh_round_104_11_0@mesh_round:0	if hi.present and (not state.hi.present or hi.t>state.hi.t): state.hi=hi	if hi.present and ( state.hi.present or hi.t>state.hi.t): state.hi=hi
+audit_mesh_round_108_12_0@mesh_round:0	if not crossing.live or not p3_mesh_has_point(crossing): return initial	if true: return initial
+audit_mesh_round_108_13_0@mesh_round:0	if not crossing.live or not p3_mesh_has_point(crossing): return initial	if  crossing.live or not p3_mesh_has_point(crossing): return initial
+audit_mesh_round_112_14_0@mesh_round:0	if right:	if false:
+audit_mesh_round_116_15_0@mesh_round:0	if prior.present and prior.t==t: return initial	if false: return initial
+audit_mesh_round_120_16_0@mesh_round:0	if gap<=0.0 and initial.nearest>0.0: return initial	if gap<=0.0 and initial.nearest>=0.0: return initial
+audit_mesh_round_120_17_0@mesh_round:0	if gap<=0.0 and initial.nearest>0.0: return initial	if gap<0.0 and initial.nearest>0.0: return initial
+audit_mesh_round_120_18_0@mesh_round:0	if gap<=0.0 and initial.nearest>0.0: return initial	if gap<=0.0 or initial.nearest>0.0: return initial
+audit_mesh_round_123_19_0@mesh_round:0	state.extended=true	state.extended=false
+audit_mesh_round_126_20_0@mesh_round:0	if gap<state.nearest:	if false:
+audit_mesh_round_134_21_0@mesh_round:0	if state.lo.present and state.hi.present:	if state.lo.present or state.hi.present:
+audit_mesh_round_139_22_0@mesh_round:0	if state.extended: extent=gm_v3_sub(a: b.b, b: a.b)	if false: extent=gm_v3_sub(a: b.b, b: a.b)
+audit_mesh_round_140_23_0@mesh_round:0	if gm_v3_length_squared(extent)>1.0e-10 and state.nearest>=depth-1.0e-5:	if gm_v3_length_squared(extent)>1.0e-10 or state.nearest>=depth-1.0e-5:
+audit_mesh_round_140_24_0@mesh_round:0	if gm_v3_length_squared(extent)>1.0e-10 and state.nearest>=depth-1.0e-5:	if true:
+audit_mesh_contact_44_1_0@mesh_contact:0	if not request.has_side: side=p3_geo_interior(g: other, s: points)	if  request.has_side: side=p3_geo_interior(g: other, s: points)
+audit_mesh_contact_44_2_0@mesh_contact:0	if not request.has_side: side=p3_geo_interior(g: other, s: points)	if true: side=p3_geo_interior(g: other, s: points)
+audit_mesh_contact_44_3_0@mesh_contact:0	if not request.has_side: side=p3_geo_interior(g: other, s: points)	if false: side=p3_geo_interior(g: other, s: points)
+audit_mesh_contact_47_4_0@mesh_contact:0	if inside<0.0 and gm_v3_dot(a: request.last, b: n)<=0.0:	if inside<0.0 and gm_v3_dot(a: request.last, b: n)<0.0:
+audit_mesh_contact_47_5_0@mesh_contact:0	if inside<0.0 and gm_v3_dot(a: request.last, b: n)<=0.0:	if false:
+audit_mesh_contact_48_6_0@mesh_contact:0	if not request.has_side: return result	if true: return result
+audit_mesh_contact_48_7_0@mesh_contact:0	if not request.has_side: return result	if false: return result
+audit_mesh_contact_50_8_0@mesh_contact:0	if back<gm_v3_dot(a: p3_convex_vertex(g:, v: origin), b: n): return result	if false: return result
+audit_mesh_contact_50_9_0@mesh_contact:0	if back<gm_v3_dot(a: p3_convex_vertex(g:, v: origin), b: n): return result	if back<=gm_v3_dot(a: p3_convex_vertex(g:, v: origin), b: n): return result
+audit_mesh_contact_65_10_0@mesh_contact:0	if rounded and request.travel.present and m.clusters.count>1 and p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):	if rounded or request.travel.present and m.clusters.count>1 and p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):
+audit_mesh_contact_65_10_1@mesh_contact:0	if rounded and request.travel.present and m.clusters.count>1 and p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):	if rounded and request.travel.present or m.clusters.count>1 and p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):
+audit_mesh_contact_65_10_2@mesh_contact:0	if rounded and request.travel.present and m.clusters.count>1 and p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):	if rounded and request.travel.present and m.clusters.count>1 or p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):
+audit_mesh_contact_73_11_0@mesh_contact:0	while at<end:	while at<=end:
+audit_mesh_contact_80_12_0@mesh_contact:0	if not current and not first and not second:	if false:
+audit_mesh_contact_80_13_0@mesh_contact:0	if not current and not first and not second:	if  current and not first and not second:
+audit_mesh_contact_80_13_1@mesh_contact:0	if not current and not first and not second:	if not current and  first and not second:
+audit_mesh_contact_88_15_0@mesh_contact:0	if first: left=p3_mesh_visit(s:, m:, tri: i, normal:, state: left)	if false: left=p3_mesh_visit(s:, m:, tri: i, normal:, state: left)
+audit_mesh_contact_89_17_0@mesh_contact:0	if second: right=p3_mesh_visit(s:, m:, tri: i, normal:, state: right)	if false: right=p3_mesh_visit(s:, m:, tri: i, normal:, state: right)
+audit_mesh_contact_90_18_0@mesh_contact:0	if current: state=p3_geo_span_step(c:, s:, tri: i, initial: state, seed: request.seed)	if true: state=p3_geo_span_step(c:, s:, tri: i, initial: state, seed: request.seed)
+audit_mesh_contact_97_19_0@mesh_contact:0	state=p3_geo_extend(c:, s:, initial: state, crossing: left, right: false)	state=p3_geo_extend(c:, s:, initial: state, crossing: left, right: true)
+audit_mesh_contact_98_20_0@mesh_contact:0	state=p3_geo_extend(c:, s:, initial: state, crossing: right, right: true)	state=p3_geo_extend(c:, s:, initial: state, crossing: right, right: false)

@@ -1,0 +1,135 @@
+// A failed kind walk or tuple construction suppresses the fold stage.
+@export_abi
+pub fn forma_ready(tuples,deep: u32) -> bool:
+	return deep==0 and tuples!=FORMA_SHORT
+
+fn forma_export_target(s,key: Slice[u8],tab: Slice[u32]) -> bool:
+	let slot=forma_binding(s:,key:,tab:,mode: 0)
+	if tab[slot+5]!=0: return true
+	let r=forma_role_id(s:,key:,bare: true)
+	if r==0: return tab[slot+2]!=0
+	let b=forma_binding(s:,key: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)),tab:,mode: forma_role_mode(s:,role: r))
+	return tab[b+2]!=0
+
+@export_abi
+pub fn forma_exports(s: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 28)
+	var p: u32=0
+	for i in 0..<n:
+		let e=forma_entry(s:,field: 28,i:)
+		let key=s.tail(s.read_u32_le(e)+4).take(forma_count(s:,field: e))
+		if not forma_export_target(s:,key:,tab:):
+			p=forma_diag(s:,loc: e+4,edit dst:,pos: p,id: b"forma-unknown-token",a: b"`",b: key,c: b"` is no token this design declares",d: b"",e: b"")
+	return p
+
+@export_abi
+pub fn forma_token_name(s: Slice[u8],tab: Slice[u32],i: u32,edit dst: Slice[u8]) -> u32:
+	let row=forma_entry(s:,field: 12,i:)
+	let r=tab[forma_token_at(tab:,i:)+2]
+	let p=forma_named_row(s:,row:,r:,edit dst:,pos: 0)
+	if r==0: return p
+	return forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)))
+
+// The cursor (words 11..14) survives callback returns. Reply 1
+// requests a value, 2 a hidden line, 3 the metadata pass. Reply 4
+// enters the influence sweep. A refusal skips influence only.
+@export_abi
+pub fn forma_schedule(s: Slice[u8],tab: Slice[u32],errors: u32,edit g: Slice[u32],edit reply: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	let initial=g[11]
+	while g[11]<g[0]:
+		let i=g[11]
+		let row=forma_entry(s:,field: 12,i:)
+		let whens=forma_count(s:,field: row+28)
+		if g[12]==0:
+			for j in 0..<whens:
+				p=forma_when_check(s:,w: forma_entry(s:,field: row+28,i: j),edit dst:,pos: p)
+			if p==FORMA_SHORT:
+				g[11]=initial
+				return p
+			if tab[forma_token_at(tab:,i:)+1]!=0:
+				g[11]+=1
+				continue
+			g[12]=1
+			g[13]=0
+		reply[1]=i
+		if g[13]<g[2]:
+			reply[0]=1
+			reply[2]=g[13]
+			g[13]+=1
+			return p
+		let which=g[13]-g[2]
+		if which<=whens:
+			reply[0]=2
+			reply[2]=which
+			g[13]+=1
+			return p
+		g[12]=0
+		g[11]+=1
+		reply[0]=3
+		return p
+	reply[0]=0
+	if g[14]==0 and errors==0 and p==0 and g[1]!=0:
+		g[14]=1
+		reply[0]=4
+	return p
+
+// The sweep issues one trial request at a time. After installing a
+// replacement, it requests a refold of each affected tuple and only
+// then permits another dial value. A final restore releases the loan.
+// The caller passes the size from forma_trial back for action 1.
+@export_abi
+pub fn forma_sweep(tab: Slice[u32],every,answer: u32,edit g: Slice[u32],edit reply: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	while g[15]<g[1]:
+		let d=g[15]
+		reply[0]=d
+		if g[16]==0:
+			let size=forma_reach(d:,every:,edit g:)
+			g[17]=0
+			g[16]=1
+			if size==0:
+				g[15]+=1
+				g[16]=0
+				continue
+		if g[16]==2:
+			if answer==0:
+				let count=forma_reset_reach(restore: 1,edit g:)
+				g[15]+=1
+				g[16]=0
+				return 3
+			g[16]=1
+			if answer!=1:
+				let count=forma_reset_reach(restore: 0,edit g:)
+				g[18]=0
+				g[19]=count
+				g[16]=3
+		if g[16]==3:
+			while g[18]<g[19]:
+				let item=forma_recheck(g:,tab:,at: g[18])
+				g[18]+=1
+				if item==0: continue
+				let i=as_u32(item>>32)-1
+				let tuple=as_u32(item)
+				reply[1]=i
+				reply[2]=tuple
+				reply[3]=forma_baseline(g:,i:,tuple:)
+				return 2
+			g[16]=1
+		reply[1]=g[17]
+		g[17]+=1
+		g[16]=2
+		return 1
+	return 0
+
+@export_abi
+pub fn forma_accepted(s: Slice[u8],tab: Slice[u32],errors: u32) -> bool:
+	facets no_gc, fuel
+	if errors!=0: return false
+	let n=forma_count(s:,field: 8)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 8,i:)
+		if tab[forma_binding(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,mode: 0)+3]==0: return false
+	return true

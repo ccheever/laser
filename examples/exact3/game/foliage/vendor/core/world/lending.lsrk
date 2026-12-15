@@ -1,0 +1,80 @@
+// Exclusive traversal of a sorted Copy column. Each live row is
+// [index, generation, raw value]. Cursor ordinals cannot alias the
+// current writer. Ending one loan invalidates all its reader calls.
+record GcLending:
+	rows: u32
+	next: u32
+	writer: u32
+	held: bool
+
+record GcOtherRow:
+	status: u32
+	index: u32
+	generation: u32
+	value: u32
+
+fn gc_lending_absent(status: u32) -> GcOtherRow:
+	facets no_gc
+	return GcOtherRow(status:, index: 0, generation: 0, value: 0)
+
+fn gc_lending_row(column: Slice[u32], i: u32) -> GcOtherRow:
+	facets no_gc
+	let at=i*3
+	return GcOtherRow(status: 0, index: column[at], generation: column[at+1], value: column[at+2])
+
+fn gc_world_for_each_with(column: Slice[u32]) -> GcLending:
+	facets no_gc
+	return GcLending(rows: column.len/3, next: 0, writer: 0, held: false)
+
+fn gc_lending_next(edit cursor: GcLending, column: Slice[u32]) -> GcOtherRow:
+	facets no_gc
+	if cursor.held: return gc_lending_absent(2)
+	if cursor.next>=cursor.rows: return gc_lending_absent(1)
+	let current=cursor.next
+	cursor.writer=current
+	cursor.next=current+1
+	cursor.held=true
+	return gc_lending_row(column:, i: current)
+
+fn gc_lending_valid(cursor: GcLending, column: Slice[u32], writer: GcEntity) -> bool:
+	facets no_gc
+	if not cursor.held: return false
+	let at=cursor.writer*3
+	return column[at]==writer.index and column[at+1]==writer.generation
+
+// Read returns 1 for an absent or stale row, 2 for the current row,
+// and 3 when the reader's loan has expired.
+fn gc_lending_get(cursor: GcLending, column: Slice[u32], writer, target: GcEntity) -> GcOtherRow:
+	facets no_gc, fuel
+	if not gc_lending_valid(cursor:, column:, writer:): return gc_lending_absent(3)
+	var low: u32=0
+	var high=cursor.rows
+	while low<high:
+		let mid=low+(high-low)/2
+		if column[mid*3]<target.index: low=mid+1
+		else: high=mid
+	if low==cursor.rows: return gc_lending_absent(1)
+	let at=low*3
+	if column[at]!=target.index or column[at+1]!=target.generation: return gc_lending_absent(1)
+	if low==cursor.writer: return gc_lending_absent(2)
+	return gc_lending_row(column:, i: low)
+
+fn gc_lending_other(cursor: GcLending, column: Slice[u32], writer: GcEntity, ordinal: u32) -> GcOtherRow:
+	facets no_gc
+	if not gc_lending_valid(cursor:, column:, writer:): return gc_lending_absent(3)
+	if ordinal>=cursor.rows-1: return gc_lending_absent(1)
+	var i=ordinal
+	if i>=cursor.writer: i+=1
+	return gc_lending_row(column:, i:)
+
+fn gc_lending_write(cursor: GcLending, edit column: Slice[u32], writer: GcEntity, value: u32) -> bool:
+	facets no_gc
+	if not gc_lending_valid(cursor:, column:, writer:): return false
+	column[cursor.writer*3+2]=value
+	return true
+
+fn gc_lending_end(edit cursor: GcLending, column: Slice[u32], writer: GcEntity) -> bool:
+	facets no_gc
+	if not gc_lending_valid(cursor:, column:, writer:): return false
+	cursor.held=false
+	return true

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	15	1	sends	false	refused	6	if sends:
+lib.lsrk	23	1	false	true	refused	6	if not ce_valid(text): return false
+lib.lsrk	23	1	not	(removed)	refused	5	if not ce_valid(text): return false
+lib.lsrk	36	1	not cd_str(edit dst:, edit w:, text: reason)	false	refused	5	if not cd_str(edit dst:, edit w:, text: reason): return 0
+lib.lsrk	47	1	left!=0	false	refused	5	while left!=0:
+lib.lsrk	48	1	false	true	refused	5	if p>=s.len: return false
+lib.lsrk	53	1	s.len-p<8	false	refused	5	if s.len-p<8: return false
+lib.lsrk	61	1	==	!=	refused	5	if tag==3 or tag==4: continue
+lib.lsrk	65	1	false	true	refused	6	if tag!=2 and tag!=6 and tag!=7: return false
+lib.lsrk	69	1	n>s.len-p	true	refused	7	if n>s.len-p: return false
+lib.lsrk	84	1	unmount	true	refused	5	if unmount:
+lib.lsrk	92	1	not force	true	refused	7	if not force:

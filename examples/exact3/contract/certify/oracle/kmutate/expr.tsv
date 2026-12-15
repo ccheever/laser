@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+expr.lsrk	14	1	or	and	refused	15	while h[e]==6 or (h[e]==9 and h[e+1]==0):
+expr.lsrk	14	1	h[e]==6 or (h[e]==9 and h[e+1]==0)	false	refused	15	while h[e]==6 or (h[e]==9 and h[e+1]==0):
+expr.lsrk	24	1	true	false	SURVIVED	14	if cc_is(h:, a: n, t: b"tan"): return true
+expr.lsrk	28	1	cc_is(h:, a: n, t: b"atan2")	true	refused	13	if cc_is(h:, a: n, t: b"atan2"): return true
+expr.lsrk	28	1	cc_is(h:, a: n, t: b"atan2")	false	SURVIVED	3	if cc_is(h:, a: n, t: b"atan2"): return true
+expr.lsrk	32	1	cc_is(h:, a: n, t: b"log")	true	refused	8	if cc_is(h:, a: n, t: b"log"): return true
+expr.lsrk	35	1	cc_is(h:, a: n, t: b"ceil")	true	refused	13	if cc_is(h:, a: n, t: b"ceil"): return true
+expr.lsrk	35	1	cc_is(h:, a: n, t: b"ceil")	false	SURVIVED	7	if cc_is(h:, a: n, t: b"ceil"): return true
+expr.lsrk	60	1	not	(removed)	refused	12	if tag==1 and not cc_constant(h:, expr: e):
+expr.lsrk	65	1	==	!=	refused	6	if tag==10 and (x==3 or x==4): return cc_error(edit h:, t: b"unsupported: division/remainder")
+expr.lsrk	67	1	tag==12 and cc_bad_fn(h:, n: x)	true	refused	14	if tag==12 and cc_bad_fn(h:, n: x): return cc_named(edit h:, left: b"unsupported: `", a: x, right: b"`")
+expr.lsrk	67	1	tag==12 and cc_bad_fn(h:, n: x)	false	refused	4	if tag==12 and cc_bad_fn(h:, n: x): return cc_named(edit h:, left: b"unsupported: `", a: x, right: b"`")
+expr.lsrk	96	1	d==0	true	SURVIVED	11	if d==0: return cc_symbol(edit h:, name: x)
+expr.lsrk	97	1	h[d+1]==0	true	SURVIVED	11	if h[d+1]==0: return cc_named(edit h:, left: b"`", a: x, right: b"` lacks finiteness (NaN)")
+expr.lsrk	99	1	==	!=	refused	11	if tag==12 and cc_is(h:, a: x, t: b"old") and h[args]==1:
+expr.lsrk	99	1	tag==12 and cc_is(h:, a: x, t: b"old") and h[args]==1	true	SURVIVED	10	if tag==12 and cc_is(h:, a: x, t: b"old") and h[args]==1:
+expr.lsrk	101	1	h[id]!=8	false	refused	8	if h[id]!=8: return cc_error(edit h:, t: b"`old` needs bare slot")
+expr.lsrk	117	1	v==0	false	refused	10	if v==0:
+expr.lsrk	120	1	==	!=	refused	10	if tag==6 or tag==9 or (tag==10 and x<=2):
+expr.lsrk	126	1	h[v]!=1	true	refused	7	if h[v]!=1: return cc_error(edit h:, t: b"neg on non-number")
+expr.lsrk	132	1	==	!=	refused	10	if h[f+2]==0:
+expr.lsrk	138	1	==	!=	refused	7	if v==0: return 0
+expr.lsrk	145	1	name==0	false	refused	11	if name==0: name=cc_str(edit h:, t: b"$t")
+expr.lsrk	153	1	op==6	true	refused	10	if op==6: return 5
+expr.lsrk	162	1	cc_fi(edit h:, st:, v: a)==0 or cc_fi(edit h:, st:, v: b)==0	false	refused	8	if cc_fi(edit h:, st:, v: a)==0 or cc_fi(edit h:, st:, v: b)==0: return 0
+expr.lsrk	164	1	==	!=	refused	11	if op==5 and cc_ineq(edit h:, st:, a:, b:, strict: false)==0: return 0
+expr.lsrk	165	1	op==7 or op==8	false	refused	13	if op==7 or op==8: return cc_ineq(edit h:, st:, a:, b:, strict: op==7)
+expr.lsrk	165	1	op==7 or op==8	true	refused	11	if op==7 or op==8: return cc_ineq(edit h:, st:, a:, b:, strict: op==7)
+expr.lsrk	165	1	==	!=	refused	4	if op==7 or op==8: return cc_ineq(edit h:, st:, a:, b:, strict: op==7)
+expr.lsrk	167	1	h[a]==2	true	refused	9	if h[a]==2:
+expr.lsrk	171	1	y==0	true	SURVIVED	12	if y==0: return cc_bool(edit h:, st:, key: x, value:)
+expr.lsrk	175	1	op==5	false	SURVIVED	14	if op==5: slot=st+3
+expr.lsrk	192	1	and	or	SURVIVED	11	else if tag==9 and x==1:
+expr.lsrk	192	1	tag==9 and x==1	true	refused	14	else if tag==9 and x==1:
+expr.lsrk	192	1	tag==9 and x==1	false	refused	8	else if tag==9 and x==1:
+expr.lsrk	194	1	==	!=	refused	9	else if tag==10 and x==11+neg:
+expr.lsrk	197	1	>=	>	refused	10	else if tag==10 and x>=5 and x<=10:
+expr.lsrk	201	1	b==0	true	refused	10	if b==0: return 0
+expr.lsrk	207	1	h[v]!=2	true	refused	10	if h[v]!=2: return cc_named(edit h:, left: b"non-boolean `", a: x, right: b"`")
+expr.lsrk	207	1	!=	==	refused	3	if h[v]!=2: return cc_named(edit h:, left: b"non-boolean `", a: x, right: b"`")

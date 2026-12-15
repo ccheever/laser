@@ -1,0 +1,120 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "paint",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/color.rs",
+    "motion/src/color/css.rs",
+    "motion/src/path.rs",
+    "motion/src/property.rs",
+    "motion/tests/it/paint.rs",
+    "motion/tests/it/path.rs"
+  ],
+  "needs": [
+    "foundation"
+  ],
+  "rust_lines": 1571,
+  "rung1": {
+    "sources": {
+      "paint/color.lsrk": "ff8653de29250508c29f98791ef980a34264e50f62412e34ef7f932f67444fcd",
+      "paint/color_css.lsrk": "06cf33c227dff046084992830e4da6dae62d5cb40ccdba7a375f6a9c8ec9959a",
+      "paint/path.lsrk": "f477e26ceeb3f47f192728ff67971b894755e102b28497285bfd33d46969b90e",
+      "paint/property.lsrk": "66c18236e81d06eb216676ae22be732ae99300fb9457612ce2a28024c09a2f06"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "color": 609,
+      "path": 352,
+      "property": 593
+    },
+    "refused": [
+      "path/arity",
+      "path/match",
+      "path/finite",
+      "path/flags",
+      "path/lerp",
+      "path/digits",
+      "path/credit",
+      "path/space",
+      "property/css",
+      "property/author",
+      "property/wire",
+      "property/color",
+      "property/springs",
+      "property/shape",
+      "property/identity",
+      "property/axis",
+      "property/tag",
+      "property/rgba",
+      "property/linear",
+      "property/lab",
+      "property/byte",
+      "property/same",
+      "property/finite",
+      "property/fits",
+      "property/lerp",
+      "property/add",
+      "property/sub",
+      "property/map",
+      "property/zip",
+      "color_css/link",
+      "color_css/wide_alpha",
+      "color_css/canvas_alpha",
+      "color_css/wide_check",
+      "color_css/operands",
+      "color_css/alpha",
+      "color_css/hex",
+      "color_css/capacity",
+      "color/motion_link",
+      "color/legacy",
+      "color/motion_css",
+      "color/straight",
+      "property/css_alias"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/color.rs",
+      "motion/src/color/css.rs",
+      "motion/src/path.rs",
+      "motion/src/property.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "color",
+      "color_css",
+      "path",
+      "property"
+    ]
+  }
+}

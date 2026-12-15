@@ -1,0 +1,4 @@
+from "native_present.lsrk" import gm_native_handler, gm_native_presented, gm_native_session
+
+pub fn test_gm_native_foreign_status_width() -> bool:
+	return gm_native_presented(status: 0xffffffffffffffff, completed: 0xffffffffffffffff) and not gm_native_presented(status: 0x100000004, completed: 4)

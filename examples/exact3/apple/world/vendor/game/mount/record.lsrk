@@ -1,0 +1,9 @@
+// Operation 0 initializes middle, 1 marks a writer publication, 2 tests
+// dirtiness, 3 decodes the index acquired by either side.
+@export_abi
+pub fn gm_record(op, word: u32) -> u32:
+	facets no_gc
+	if op==0: return 2
+	if op==1: return word|4
+	if op==2: return word&4
+	return word&4294967291

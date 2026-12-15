@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+entry.lsrk	14	1	h[2]!=0	false	SURVIVED	7	if h[2]!=0: return 4294967295
+entry.lsrk	27	1	h[2]!=0	true	refused	7	if h[2]!=0: return 4294967295
+entry.lsrk	27	1	h[2]!=0	false	SURVIVED	6	if h[2]!=0: return 4294967295
+entry.lsrk	27	1	!=	==	refused	4	if h[2]!=0: return 4294967295
+entry.lsrk	32	1	detail==0	false	refused	6	if detail==0:
+entry.lsrk	32	1	detail==0	true	SURVIVED	6	if detail==0:
+entry.lsrk	36	1	!=	==	refused	7	if h[2]!=0: return 4294967295
+entry.lsrk	36	1	h[2]!=0	false	SURVIVED	7	if h[2]!=0: return 4294967295
+entry.lsrk	38	1	detail==0	false	refused	7	if detail==0:
+entry.lsrk	41	1	==	!=	refused	6	if detail==0: kind=0
+entry.lsrk	41	1	detail==0	true	refused	5	if detail==0: kind=0
+entry.lsrk	44	1	kind!=0	false	refused	6	if kind!=0: return vl_text(h:, edit d:, pos: n, a: detail)
+entry.lsrk	44	1	kind!=0	true	refused	10	if kind!=0: return vl_text(h:, edit d:, pos: n, a: detail)
+entry.lsrk	53	1	<	<=	refused	1	for i in 0..<limit48:
+entry.lsrk	55	1	==	!=	refused	5	if vl_report(kind: h[a], all: h[64]==1):
+entry.lsrk	55	1	vl_report(kind: h[a], all: h[64]==1)	false	refused	5	if vl_report(kind: h[a], all: h[64]==1):
+entry.lsrk	55	1	vl_report(kind: h[a], all: h[64]==1)	true	refused	7	if vl_report(kind: h[a], all: h[64]==1):
+entry.lsrk	57	1	h[a]==2	false	refused	7	if h[a]==2: start=vl_wrap(edit h:, left: b"unknown `", a: h[a+1], right: b"`: ")
+entry.lsrk	57	1	h[a]==2	true	refused	6	if h[a]==2: start=vl_wrap(edit h:, left: b"unknown `", a: h[a+1], right: b"`: ")
+entry.lsrk	63	1	not vl_load(t:, edit h:)	false	refused	7	if not vl_load(t:, edit h:): return 4294967295
+entry.lsrk	64	1	==	!=	refused	9	if h[64]==3: return vl_arena(edit h:, edit d:)
+entry.lsrk	64	1	h[64]==3	true	refused	5	if h[64]==3: return vl_arena(edit h:, edit d:)
+entry.lsrk	65	1	!=	==	refused	4	if h[64]!=0:
+entry.lsrk	67	1	!=	==	refused	5	if h[2]!=0: return 4294967295
+entry.lsrk	67	1	h[2]!=0	false	refused	13	if h[2]!=0: return 4294967295
+entry.lsrk	71	1	<	<=	refused	1	for pass in 0..<2:
+entry.lsrk	74	1	pass==1	true	refused	8	if pass==1: table=h[72]
+entry.lsrk	76	1	<	<=	refused	1	for i in 0..<limit69:
+entry.lsrk	79	1	!=	==	refused	7	if idx!=4294967295:
+entry.lsrk	79	1	idx!=4294967295	false	refused	5	if idx!=4294967295:
+entry.lsrk	79	1	idx!=4294967295	true	SURVIVED	5	if idx!=4294967295:
+entry.lsrk	82	1	h[2]!=0 or n==4294967295	false	refused	5	if h[2]!=0 or n==4294967295: return 4294967295
+entry.lsrk	82	1	==	!=	refused	8	if h[2]!=0 or n==4294967295: return 4294967295
+entry.lsrk	82	1	or	and	refused	6	if h[2]!=0 or n==4294967295: return 4294967295
+entry.lsrk	82	1	h[2]!=0 or n==4294967295	true	refused	9	if h[2]!=0 or n==4294967295: return 4294967295
+entry.lsrk	82	1	!=	==	refused	5	if h[2]!=0 or n==4294967295: return 4294967295
+entry.lsrk	92	1	and	or	SURVIVED	4	return h[2]==1 and h[1]==80 and h[7]==0
+entry.lsrk	92	1	==	!=	refused	8	return h[2]==1 and h[1]==80 and h[7]==0
+entry.lsrk	92	1	==	!=	refused	6	return h[2]==1 and h[1]==80 and h[7]==0
+entry.lsrk	92	1	==	!=	refused	6	return h[2]==1 and h[1]==80 and h[7]==0

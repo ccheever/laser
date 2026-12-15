@@ -1,0 +1,160 @@
+{
+  "workload": "appkit_settings_shortcut",
+  "calls": 300000,
+  "samples": [
+    {
+      "rust": {
+        "ns": 71715138,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 65278846,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "control": {
+        "ns": 30419077,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "control": {
+        "ns": 48463029,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 28367113,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "rust": {
+        "ns": 60765925,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "rust": {
+        "ns": 30690174,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 35433201,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "control": {
+        "ns": 35590337,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "control": {
+        "ns": 20670088,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 29098883,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "rust": {
+        "ns": 44386103,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "rust": {
+        "ns": 44992835,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 48549510,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "control": {
+        "ns": 41274488,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "control": {
+        "ns": 20186041,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 76882561,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "rust": {
+        "ns": 62084316,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "rust": {
+        "ns": 26884196,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 49913078,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "control": {
+        "ns": 38118006,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "control": {
+        "ns": 25779325,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 97503937,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "rust": {
+        "ns": 31158788,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    },
+    {
+      "rust": {
+        "ns": 63813444,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "k": {
+        "ns": 29163140,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      },
+      "control": {
+        "ns": 30093889,
+        "peak_KiB": 1536,
+        "checksum": 150000
+      }
+    }
+  ],
+  "median_ratio": 1.079049808708431
+}

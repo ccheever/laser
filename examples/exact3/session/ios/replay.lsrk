@@ -1,0 +1,76 @@
+// kind = opened, replied, commit refusal, reply refusal, input, scroll,
+// clock, cancelled or untracked. The result is the owned journal variant.
+@export_abi
+pub fn ios_outcome(tag, kind, verdict: u32, opened: bool) -> u32:
+	if not host_admits(tag: kind, verdict:, opened:): return 0
+	if tag==3 and kind==0: return 1
+	if tag>=4 and tag<=6 and kind==4: return 2
+	if tag==7 and kind==5: return 3
+	if tag==8 and kind==6: return 4
+	if tag==12 and kind==7: return 5
+	if tag==13 and kind>=1 and kind<=3: return 6
+	return 0
+
+// Capture is 0 absent, 1 ordinary, 2 secure. Only the marker for an
+// accepted secure field can enter either journal, never the typed bytes.
+@export_abi
+pub fn ios_event(typing: bool, capture: u32, accepted: bool) -> u32:
+	if not typing: return 0
+	if capture==0: return 3
+	if capture==1: return 0
+	if accepted: return 2
+	return 1
+
+@export_abi
+pub fn ios_reuse(known, active, reinstalled: bool) -> bool:
+	return known or (active and not reinstalled)
+
+@export_abi
+pub fn ios_compare(url, other: Slice[u8], count, fresh: u32) -> u32:
+	facets fuel
+	if base_validate(url)!=as_u64(url.len) or base_validate(other)!=as_u64(other.len): return 3
+	if not host_equal(a: url, b: other): return 1
+	if count!=fresh: return 2
+	return 0
+
+// A replayed request can have a freshly minted capability and a new
+// cacheability flag. Binding a specific reply additionally requires ticket
+// equality. Headers are length-prefixed pairs, bodies are arbitrary bytes.
+@export_abi
+pub fn ios_request(bind: bool, ticket, fresh: u64, target, method, url, headers, body: Slice[u8], forced: bool, t, m, u, h, b: Slice[u8], f: bool) -> bool:
+	facets fuel
+	if bind and ticket!=fresh: return false
+	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return false
+	return host_same_request(a_target: target, a_method: method, a_url: url, a_headers: headers, a_body: body, a_forced: forced, b_target: t, b_method: m, b_url: u, b_headers: h, b_body: b, b_forced: f)
+
+// Refuse an evicted prefix before checking for unsettled work.
+@export_abi
+pub fn ios_reopen(events, edits, held_events, held_edits: u64, pending: bool) -> u32:
+	if events>held_events or edits>held_edits: return 1
+	if pending: return 2
+	return 0
+
+// One past the last rebuild. Only the kept tail after this cursor
+// belongs to the reconstructed publication.
+@export_abi
+pub fn ios_prefix(rebuilt: Slice[u8]) -> u32:
+	facets fuel
+	var end=rebuilt.len
+	while end>0:
+		if rebuilt[end-1]!=0: return end
+		end-=1
+	return 0
+
+// Drive the replay between event boundaries. The initial boundary can
+// already have publications. 1 record, 2 secure refusal, 3 app call,
+// 4 publish token, 5 take outstanding calls, 6 invalid completion.
+@export_abi
+pub fn ios_play(point, events, kind: u32, publication: bool, at: u32, carrier: bool) -> u32:
+	if point>events: return 6
+	if publication and at==point: return 4
+	if point==events:
+		if carrier: return 5
+		return 0
+	if kind==0: return 1
+	if kind==1: return 2
+	return 3

@@ -1,0 +1,53 @@
+// Import the immutable fields of a Rust Crash for integration. File records
+// precede operations. Explicit op order matters for both search and replay.
+@export_abi
+pub fn sf_snapshot(input,path: Slice[u8], mode: u32, seed: u64, bound,samples: u32, edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var files: Arena[sfFile]=arena_new(0)
+	var ordered: Arena[sfOp]=arena_new(0)
+	var digits: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	if not b.fill(input.len,0): return SF_NONE
+	for j in 0..<input.len:
+		b[j]=input[j]
+	var dst: Arena[u8]=arena_new(0)
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<13: return SF_NONE
+		let kind=as_u32(input[p])
+		let id=input.read_u32_le(p+1)
+		let at=input.read_u32_le(p+5)
+		let n=input.read_u32_le(p+9)
+		p+=13
+		if n>input.len-p or kind>4 or at>SF_NONE-4096 or n>SF_NONE-4096-at: return SF_NONE
+		let start=p
+		p+=n
+		if kind==0:
+			if sf_find(files: files,id: id)!=SF_NONE or sf_add(edit files: files,id: id,p: start,n: n,stable: true)!=0: return SF_NONE
+		else:
+			if sf_find(files: files,id: id)==SF_NONE: return SF_NONE
+			var units: u32=0
+			if kind==1: units=(at+n+4095)/4096-at/4096
+			if not ordered.push(sfOp(id: id,kind: kind,at: at,bytes: start,n: n,mode: digits.len,units: units)): return SF_NONE
+			for i in 0..<units:
+				if not digits.push(48): return SF_NONE
+	var q=sfRequest(op: 13,id: bound,at: seed,n: samples,p: b.len)
+	if mode==2:
+		var disk=sfDisk(call: 0,edits: 0,fault: 0,status: 0,next: 0)
+		let flip=sfRequest(op: 11,id: bound,at: seed,n: samples,p: 0)
+		if sf_step(edit d: disk,edit b: b,edit files: files,edit ops: ordered,q: flip,edit dst: dst)!=0: return 0
+		q.op=12
+		q.n=1
+		if not b.push(45): return SF_NONE
+	if mode==1:
+		q.op=12
+		q.n=path.len
+		for i in 0..<path.len:
+			if not b.push(path[i]): return SF_NONE
+	let status=sf_enumerate(edit b: b,files: files,ordered: ordered,edit digits: digits,q: q,edit dst: dst)
+	if status==1: return 0
+	if status!=0: return SF_NONE
+	if output.len>=dst.len:
+		for i in 0..<dst.len:
+			output[i]=dst.at(i)
+	return dst.len

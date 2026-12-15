@@ -1,0 +1,121 @@
+// The Rust type system excludes overlapping stagings. The bounded K
+// owner must also refuse a stale operation after cancellation or commit.
+pub fn test_gc_world_exclusive_batch() -> bool:
+	facets no_gc, fuel
+	var mem: FixedArray[u32, 74]=fixed_new()
+	let store=mem.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	if gc_world_staging(edit store:, n: 3): return false
+	if not gc_world_staging(edit store:, n: 2): return false
+	if gc_world_staging(edit store:, n: 0): return false
+	let first=gc_staging_entity(store:, k: 0)
+	if gc_world_alive(store:, entity: first): return false
+	if gc_staging_entity(store:, k: 2).index!=GC_WORLD_RETIRED: return false
+	if gc_world_spawn(edit store:, bytes: b"").index!=GC_WORLD_RETIRED: return false
+	if gc_world_teleport(edit store:, entity: first): return false
+	if gc_world_release_breaks(edit store:): return false
+	if not gc_staging_cancel(edit store:): return false
+	if gc_staging_commit(edit store:): return false
+	if gc_staging_cancel(edit store:): return false
+	let closed=gc_staging_stage(edit store:, column: 0, k: 0, bytes: b"")
+	if closed.status!=GC_STAGE_CLOSED: return false
+	if gc_world_spawn(edit store:, bytes: b"bad").index!=GC_WORLD_RETIRED: return false
+	if not gc_world_staging(edit store:, n: 2): return false
+	if not gc_staging_commit(edit store:): return false
+	if gc_staging_commit(edit store:): return false
+	return gc_world_alive(store:, entity: first) and gc_world_len(store)==2
+
+pub fn test_gc_world_retirement_and_breaks() -> bool:
+	facets no_gc, fuel
+	var mem: FixedArray[u32, 74]=fixed_new()
+	let store=mem.as_mut_slice()
+	if gc_world_new(edit store: store.take_mut(5)): return false
+	if not gc_world_new(edit store: store.take_mut(6)): return false
+	if not gc_world_new(edit store:): return false
+	let e=gc_world_spawn(edit store:, bytes: b"")
+	if e.index!=0: return false
+	store[GC_WORLD_HEAD]=4294967294
+	let final=GcEntity(index: 0, generation: 4294967294)
+	if not gc_world_despawn(edit store:, entity: final): return false
+	if gc_world_staging(edit store:, n: 2): return false
+	for i in 0..<7:
+		if not gc_world_teleport(edit store:, entity: e): return false
+	if gc_world_teleport(edit store:, entity: e): return false
+	if gc_world_staging(edit store:, n: 1): return false
+	if not gc_world_release_breaks(edit store:): return false
+	if store[4]!=0: return false
+	if not gc_world_staging(edit store:, n: 1): return false
+	if gc_world_despawn(edit store:, entity: e): return false
+	let next=gc_staging_entity(store:, k: 0)
+	return next.index==1 and next.generation==0 and gc_staging_commit(edit store:)
+
+pub fn test_gc_world_inflight_guard() -> bool:
+	facets no_gc, fuel
+	var mem: FixedArray[u32, 40]=fixed_new()
+	let store=mem.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	let e=gc_world_spawn(edit store:, bytes: b"")
+	if not gc_world_staging(edit store:, n: 0): return false
+	if gc_world_despawn(edit store:, entity: e): return false
+	let unknown=gc_staging_stage(edit store:, column: 7, k: 0, bytes: b"")
+	if unknown.status!=GC_STAGE_COLUMN or unknown.column!=7: return false
+	if not gc_staging_commit(edit store:): return false
+	if not gc_world_alive(store:, entity: e): return false
+	if gc_world_alive(store:, entity: GcEntity(index: 0, generation: 1)): return false
+	if not gc_world_despawn(edit store:, entity: e): return false
+	if not gc_world_teleport(edit store:, entity: e): return false
+	if not gc_world_teleport(edit store:, entity: e): return false
+	if not gc_world_staging(edit store:, n: 1): return false
+	if not gc_staging_commit(edit store:): return false
+	if gc_staging_entity(store:, k: 0).index!=GC_WORLD_RETIRED: return false
+	return gc_world_break(store:, i: 3).generation==1
+
+pub fn test_gc_scratch_capacity_and_ticket() -> bool:
+	facets no_gc
+	var mem: FixedArray[u64, 10]=fixed_new()
+	var raw: FixedArray[u64, 2]=fixed_new()
+	let slots=mem.as_mut_slice()
+	if gc_scratch_init(edit slots: slots.take_mut(3)): return false
+	if not gc_scratch_init(edit slots:): return false
+	let one=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+	if one.status!=0 or not one.clear: return false
+	if gc_scratch_begin(edit slots:): return false
+	let other=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	if other.status!=2: return false
+	if not gc_scratch_clear(edit slots:, loan: one): return false
+	if not gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 42): return false
+	if not gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 43): return false
+	if gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 44): return false
+	if raw[0]!=42 or raw[1]!=43: return false
+	if not gc_scratch_return(edit slots:, slot: 0, ticket: one.ticket, success: true): return false
+	if not gc_scratch_begin(edit slots:): return false
+	let two=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+	if gc_scratch_return(edit slots:, slot: 0, ticket: one.ticket, success: true): return false
+	if gc_scratch_clear(edit slots:, loan: one): return false
+	if gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 45): return false
+	if not gc_scratch_clear(edit slots:, loan: two): return false
+	if slots[7]!=0 or slots[8]!=2: return false
+	if not gc_scratch_return(edit slots:, slot: 0, ticket: two.ticket, success: false): return false
+	let three=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: true)
+	return three.clear and three.fresh and slots[8]==0
+
+pub fn test_gc_scratch_exhaustion() -> bool:
+	facets no_gc
+	var mem: FixedArray[u64, 10]=fixed_new()
+	let slots=mem.as_mut_slice()
+	if not gc_scratch_init(edit slots:): return false
+	slots[0]=GC_SCRATCH_MAX
+	if gc_scratch_begin(edit slots:): return false
+	slots[2]=GC_SCRATCH_MAX
+	let a=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	if a.status!=3 or slots[1]!=0: return false
+	slots[2]=0
+	slots[3]=GC_SCRATCH_MAX
+	let b=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	return b.status==3 and slots[1]==0
+
+pub fn test_gc_scratch_sizes() -> bool:
+	facets no_gc
+	if gc_scratch_words(0)!=4 or gc_scratch_words(1)!=10: return false
+	if gc_scratch_words(715827881)!=4294967290: return false
+	return gc_scratch_words(715827882)==0 and gc_scratch_words(4294967295)==0

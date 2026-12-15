@@ -4,7 +4,7 @@
 //! 1. **Zero comment loss:** extracts every `TokenKind::Comment` from the lossless CST with exact
 //!    byte spans and classifies each as leading/standalone vs. trailing on the previous line;
 //!    flushes all comments via a monotonic cursor anchored to syntax boundaries & keyword tokens.
-//! 2. **Literal fidelity:** preserves raw `IntLit` spelling (`0x...`, `0b...`, `_` separators)
+//! 2. **Literal fidelity:** preserves raw numeric spelling (`0x...`, `0b...`, `_` separators)
 //!    from `src`, and emits `b'\0'` / `b'\xNN'` for non-printable `Expr::Byte` literals.
 //! 3. **Runtime self-verification (fail-closed):** before returning `Ok(formatted)`, verifies that
 //!    `parse(&formatted)` produces zero syntax errors, the exact trimmed comment multiset is
@@ -679,7 +679,7 @@ impl<'a> Formatter<'a> {
                 self.out.push('}');
             }
             TypeExpr::IntLit { val, span } => {
-                if let Some(raw) = self.raw_int_lit(*span) {
+                if let Some(raw) = self.raw_number(*span, TokenKind::IntLit) {
                     self.out.push_str(raw);
                 } else {
                     let _ = write!(self.out, "{val}");
@@ -952,7 +952,7 @@ impl<'a> Formatter<'a> {
             Pattern::Wildcard(_) => self.out.push('_'),
             Pattern::Bool(b, _) => self.out.push_str(if *b { "true" } else { "false" }),
             Pattern::Int(n, span) => {
-                if let Some(raw) = self.raw_int_lit(*span) {
+                if let Some(raw) = self.raw_number(*span, TokenKind::IntLit) {
                     self.out.push_str(raw);
                 } else {
                     let _ = write!(self.out, "{n}");
@@ -1043,12 +1043,12 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Return the exact raw integer literal text from `src` when `span` points at a single
-    /// `TokenKind::IntLit` (preserving hex `0x...`, binary `0b...`, and `_` separators!).
-    fn raw_int_lit(&self, span: Span) -> Option<&'a str> {
+    // @ref LLP 0043.010#one-width-rule — a decimal must survive
+    // formatting even when its rounded binary64 spelling would differ.
+    fn raw_number(&self, span: Span, kind: TokenKind) -> Option<&'a str> {
         let idx = self.tokens.partition_point(|t| t.span.start < span.start);
         let tok = self.tokens.get(idx)?;
-        if tok.kind == TokenKind::IntLit && tok.span == span {
+        if tok.kind == kind && tok.span == span {
             Some(tok.text(self.src))
         } else {
             None
@@ -1058,14 +1058,18 @@ impl<'a> Formatter<'a> {
     fn format_expr(&mut self, expr: &Expr) {
         match expr {
             Expr::Int(n, span) => {
-                if let Some(raw) = self.raw_int_lit(*span) {
+                if let Some(raw) = self.raw_number(*span, TokenKind::IntLit) {
                     self.out.push_str(raw);
                 } else {
                     let _ = write!(self.out, "{n}");
                 }
             }
-            Expr::Float(v, _) => {
-                let _ = write!(self.out, "{v:?}");
+            Expr::Float(v, span) => {
+                if let Some(raw) = self.raw_number(*span, TokenKind::FloatLit) {
+                    self.out.push_str(raw);
+                } else {
+                    let _ = write!(self.out, "{v:?}");
+                }
             }
             Expr::Bool(b, _) => self.out.push_str(if *b { "true" } else { "false" }),
             Expr::Byte(b, _) => match *b {

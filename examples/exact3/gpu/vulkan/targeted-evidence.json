@@ -1,0 +1,243 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "command": "$LASER test $CARGO_TARGET_DIR/vulkan_targeted/<group>/<entry>.lsrk --json",
+  "refused": {
+    "access_enter": {
+      "was": "let src=q[1] | q[4]",
+      "became": "let src=q[1]",
+      "failed": 9,
+      "exit": 1
+    },
+    "access_lower": {
+      "was": "stages=stages | 4",
+      "became": "stages=stages | 8",
+      "failed": 4,
+      "exit": 1
+    },
+    "access_ticks": {
+      "was": "delta=q[1]-%q[0]",
+      "became": "delta=q[0]-%q[1]",
+      "failed": 7,
+      "exit": 1
+    },
+    "access_reserve": {
+      "was": "if size>q[5]",
+      "became": "if size>=q[5]",
+      "failed": 2,
+      "exit": 1
+    },
+    "adapter_choose": {
+      "was": "rank<q[0]",
+      "became": "rank<=q[0]",
+      "failed": 8,
+      "exit": 1
+    },
+    "adapter_version": {
+      "was": "q[1]>q[2]",
+      "became": "q[1]>=q[2]",
+      "failed": 1,
+      "exit": 1
+    },
+    "adapter_slot": {
+      "was": "q[0]%3",
+      "became": "as_u64(as_u32(q[0]))%3",
+      "failed": 1,
+      "exit": 1
+    },
+    "adapter_lost": {
+      "was": "or q[0]==2",
+      "became": "or q[0]==3",
+      "failed": 1,
+      "exit": 1
+    },
+    "adapter_observe": {
+      "was": "and q[1]==0",
+      "became": "and q[1]==1",
+      "failed": 1,
+      "exit": 1
+    },
+    "adapter_model": {
+      "was": "u&52",
+      "became": "u&48",
+      "failed": 4,
+      "exit": 1
+    },
+    "admission_compute": {
+      "was": "q[0]*q[1]>q[6]",
+      "became": "q[0]*q[1]>=q[6]",
+      "failed": 4,
+      "exit": 1
+    },
+    "admission_binding": {
+      "was": "q[2]>limit",
+      "became": "q[2]>=limit",
+      "failed": 10,
+      "exit": 1
+    },
+    "admission_footprint": {
+      "was": "row>q[3]/rows",
+      "became": "row>=q[3]/rows",
+      "failed": 8,
+      "exit": 1
+    },
+    "admission_image": {
+      "was": "left-=rows*row",
+      "became": "left-=0",
+      "failed": 7,
+      "exit": 1
+    },
+    "admission_index": {
+      "was": "q[0]==2",
+      "became": "q[0]==1",
+      "failed": 1,
+      "exit": 1
+    },
+    "clock_target": {
+      "was": "q[5]=p",
+      "became": "q[5]=0",
+      "failed": 16,
+      "exit": 1
+    },
+    "clock_observe": {
+      "was": "target>q[5]",
+      "became": "target>=q[5]",
+      "failed": 6,
+      "exit": 1
+    },
+    "clock_poll": {
+      "was": "if q[2]==0",
+      "became": "if q[2]!=0",
+      "failed": 1,
+      "exit": 1
+    },
+    "clock_rearm": {
+      "was": "q[1]=q[1]+%1",
+      "became": "q[1]=q[1]+%2",
+      "failed": 1,
+      "exit": 1
+    },
+    "commands_classify": {
+      "was": "tail=as_u64(i)+1",
+      "became": "tail=as_u64(i)",
+      "failed": 9,
+      "exit": 1
+    },
+    "commands_zero": {
+      "was": "q[1]=192",
+      "became": "q[1]=193",
+      "failed": 1,
+      "exit": 1
+    },
+    "commands_viewport": {
+      "was": "f32_to_bits(-height)",
+      "became": "f32_to_bits(height)",
+      "failed": 3,
+      "exit": 1
+    },
+    "objects_evict": {
+      "was": "q[i]<q[pick]",
+      "became": "q[i]<=q[pick]",
+      "failed": 5,
+      "exit": 1
+    },
+    "objects_lazy": {
+      "was": "if fallback==32",
+      "became": "if fallback<=32",
+      "failed": 6,
+      "exit": 1
+    },
+    "objects_feedback": {
+      "was": "var served=q.len>2",
+      "became": "var served=q.len>=2",
+      "failed": 1,
+      "exit": 1
+    },
+    "objects_mip": {
+      "was": "if size==0: q[3+i]=1",
+      "became": "if size==0: q[3+i]=0",
+      "failed": 3,
+      "exit": 1
+    },
+    "present_queued": {
+      "was": "e==-1 or e==-2",
+      "became": "e==-1 or e==-3",
+      "failed": 1,
+      "exit": 1
+    },
+    "present_acquire": {
+      "was": "q[4+i]<=q[0]",
+      "became": "q[4+i]<q[0]",
+      "failed": 3,
+      "exit": 1
+    },
+    "present_extent": {
+      "was": "q[0]==0 or q[1]==0",
+      "became": "q[0]==0 and q[1]==0",
+      "failed": 1,
+      "exit": 1
+    },
+    "processor_mean": {
+      "was": "q[j+1]<since",
+      "became": "q[j+1]<=since",
+      "failed": 1,
+      "exit": 1
+    },
+    "processor_spread": {
+      "was": "let b=f64_from_bits(q[3+(n-1)/2])",
+      "became": "let b=a",
+      "failed": 5,
+      "exit": 1
+    },
+    "queue_reap": {
+      "was": "if code!=1:",
+      "became": "if code==0:",
+      "failed": 9,
+      "exit": 1
+    },
+    "queue_faults": {
+      "was": "q[i]>q[0]",
+      "became": "q[i]>=q[0]",
+      "failed": 3,
+      "exit": 1
+    },
+    "queue_offscreen": {
+      "was": "q[2]>q[3]",
+      "became": "q[2]>=q[3]",
+      "failed": 3,
+      "exit": 1
+    },
+    "readings_directory": {
+      "was": "q[2]&63",
+      "became": "q[2]&62",
+      "failed": 3,
+      "exit": 1
+    },
+    "readings_spans": {
+      "was": "fraction)*1000.0",
+      "became": "fraction)*100.0",
+      "failed": 3,
+      "exit": 1
+    },
+    "readings_thermal": {
+      "was": "q[0]<2",
+      "became": "q[0]<=2",
+      "failed": 1,
+      "exit": 1
+    },
+    "windows_config": {
+      "was": "turn==1 or turn==3",
+      "became": "turn==1 or turn==2",
+      "failed": 2,
+      "exit": 1
+    },
+    "windows_answer": {
+      "was": "q[2]=q[3]",
+      "became": "q[2]=0",
+      "failed": 2,
+      "exit": 1
+    }
+  }
+}

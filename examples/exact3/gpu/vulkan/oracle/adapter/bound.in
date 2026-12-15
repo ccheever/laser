@@ -1,0 +1,18 @@
+impl crate::slots::Words for Bound {
+    fn pack(self) -> [u64; 4] {
+        [
+            self.buffer.into(),
+            self.size,
+            self.offset,
+            self.whole.into(),
+        ]
+    }
+    fn unpack(w: [u64; 4]) -> Self {
+        Self {
+            buffer: w[0] as u32,
+            size: w[1],
+            offset: w[2],
+            whole: w[3] != 0,
+        }
+    }
+}

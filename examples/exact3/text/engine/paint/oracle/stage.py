@@ -1,0 +1,87 @@
+from pathlib import Path
+import struct
+folder=Path(__file__).parent
+support=["vendor/base/005/libm/integral.lsrk"]
+probes={"metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
+bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
+mutations=[]
+def observe(engine):
+    manifest=engine.parent/"Cargo.toml"
+    manifest.write_text(manifest.read_text()+'\n[dev-dependencies]\nlibm = "=0.2.16"\n')
+    # Get both the no_std libm path and the host method in one recording.
+    p=engine/"lines/paint.rs"
+    s=p.read_text()
+    block=s[s.index("pub(super) fn extents("):s.index("pub(super) const STEPS_PER_CHARGE")]
+    block=block[:block.index("    #[cfg")]+block[block.index("    let half = libm"):]
+    p.write_text(s+"\n#[cfg(test)]\n"+block.replace("fn extents(","fn te_libm_extents("))
+    p=engine/"lines/paint/fast.rs"
+    s=p.read_text()
+    seg=s[s.index("        if !rtl {",s.index("fn logical_used(")):s.index("\n    }\n    pen - origin",s.index("fn logical_used("))]
+    p.write_text(s+"\n#[cfg(test)]\nfn te_run(mut pen:f64,run_glyphs:&[Glyph],rtl:bool)->f64{\n"+seg+"\npen}\n")
+
+def platform_error(base):
+    data=(base/"metrics.bin").read_bytes()
+    pos=count=changed=maximum=0
+    while pos<len(data):
+        size=4*struct.unpack_from("<I",data,pos)[0]
+        pos+=4
+        if struct.unpack_from("<I",data,pos)[0]==0:
+            count+=1
+            a,b,c,d=struct.unpack_from("<4Q",data,pos+size-32)
+            changed+=int((a,b)!=(c,d))
+            maximum=max(maximum,abs(a-c),abs(b-d))
+        pos+=size
+    assert pos==len(data) and count>0
+    return dict(operation="floor in extents",libm="0.2.16",inputs=count,different=changed,max_output_ulp=maximum)
+
+def stage(engine):
+    adapter=folder/"adapter"
+    base=engine/"lines"
+    def edit(name,a,b,source,anchor=""):
+        p=base/(name+".rs")
+        s=p.read_text()
+        i=s.index(a,s.index(anchor))
+        p.write_text(s[:i]+source+s[s.index(b,i):])
+    edit("paint/ends","        let cells = &p.flow.cells;","#[cfg(test)]\nmod tests",(adapter/"ends.rs").read_text()+"\n")
+    edit("pieces","        if piece.first == cell","    /// Keep boxes",(adapter/"pieces.rs").read_text()+"\n","fn place(")
+    edit("pieces","        let [left, right] = [","    pub(super) fn descendant",(adapter/"fragment.rs").read_text()+"\n","fn fragment(")
+    edit("paint/alignment","        self.above = self.above.max","\n}\n\n#[derive(Clone, Copy)]","""        self.include_or_grow(other,0,down)
+    }
+    fn grow(&mut self,required:Self,align:VerticalAlign){
+        self.include_or_grow(required,if align==VerticalAlign::Top {1}else{2},0.)
+    }
+    fn include_or_grow(&mut self,other:Self,op:u32,down:f64){
+        let mut row=[self.above,self.below,other.above,other.below];
+        assert!(engine_k::te_extent(&mut row,op,down).unwrap());
+        self.above=row[0]; self.below=row[1];
+    }""")
+    edit("paint","    let leading = s.used_line_height()", "pub(super) const STEPS_PER_CHARGE", """    let mut out=[0.;2];
+    let h=s.used_line_height();
+    assert!(engine_k::te_font_extent(m.ascent,m.descent,m.line_gap,h.is_some(),h.unwrap_or_default().to_f64(),&mut out).unwrap());
+    Extent{above:out[0],below:out[1]}
+}
+""")
+    edit("paint","        (self.first..self.fit_end).contains(&i)", "    }\n\n    fn justification_end", """        engine_k::te_expand_space(self.first as u32,self.fit_end as u32,self.skipped_space as u32,i as u32,p.flow.cells.get(i).map_or(0,|c|c.ch()as u32)).unwrap()
+""","fn justifiable_space")
+    edit("paint/fast","        if !rtl {","    }\n    pen - origin","""        let data:Vec<_>=run_glyphs.iter().map(|g|[g.cluster,g.advance.to_bits()]).collect();
+        pen=engine_k::te_logical_pen(data.as_flattened(),pen,rtl).unwrap();
+""","fn logical_used(")
+
+mutations=[
+ ("margin","row[2]-row[5]","row[2]+row[5]"),
+ ("fragment","visual==next and not before","visual==next or not before"),
+ ("next","if not after: code","if after: code"),
+ ("grow","required>row[0]+row[1]","required<row[0]+row[1]"),
+ ("include","row[2]-down","row[2]+down"),
+ ("floor","base_floor(f64_to_bits","base_trunc(f64_to_bits"),
+ ("skip","i!=skipped","i==skipped"),
+ ("place","if read and place:","if read and not place:"),
+ ("restore","if fit<q[2]: q[4]=1","if fit<q[2]: q[4]=0"),
+ ("trails","place or cp==32 or cp==9","place or cp==9"),
+ ("hyphen","cp==0xad","cp==0xac"),
+ ("read","let read=active and paint","let read=active or paint"),
+ ("empty","if fit==0: return 0","if fit==0: return 1"),
+ ("rtl","if rtl:","if not rtl:"),
+ ("reverse","data[first*2-2]==key","data[first*2-2]!=key"),
+ ("forward","data[i*2]==key","data[i*2]!=key"),
+]

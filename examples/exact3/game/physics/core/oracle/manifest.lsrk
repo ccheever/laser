@@ -1,0 +1,29 @@
+// Exercise dependencies of unselected functions in the unpruned join.
+pub fn test_manifest_math() -> bool:
+	let a=GMV2(x: 3.0, y: 4.0)
+	let b=GMV2(x: 1.0, y: 2.0)
+	let v=gm_v2_lerp(a:, b:, t: 0.5)
+	if v.x!=2.0 or v.y!=3.0 or gm_v2_length(a)!=5.0: return false
+	let w=gm_v2_rotate(a:, angle: 0.0)
+	return w.x==a.x and w.y==a.y
+
+pub fn test_manifest_data() -> bool:
+	var buf: FixedArray[u8, 4]=fixed_new()
+	if gd_decimal(edit dst: buf.as_mut_slice(), n: 1234)!=4: return false
+	if gd_find(src: buf.as_slice(), pat: b"23")!=1: return false
+	if gd_find(src: buf.as_slice(), pat: b"24")!=GD_NONE: return false
+	return not gd_utf8(b"\xff")
+
+pub fn test_manifest_bounds() -> bool:
+	let a=co_abs3(CoW(x: -7.0, y: 3.0, z: -1.0))
+	let b=CoW(x: 2.0, y: 5.0, z: 6.0)
+	let lo=co_low(a:, b:)
+	let hi=co_high(a:, b:)
+	return hi.x==7.0 and hi.y==5.0 and lo.z==1.0
+
+@export_abi
+pub fn pc_replay() -> u32:
+	if not test_manifest_math(): return 1
+	if not test_manifest_data(): return 2
+	if not test_manifest_bounds(): return 3
+	return 0

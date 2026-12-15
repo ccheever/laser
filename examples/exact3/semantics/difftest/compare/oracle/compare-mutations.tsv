@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/compare.lsrk	13	1	line[i]==32	true	refused	1	if line[i]==32: break
+compare/compare.lsrk	15	1	not dt_census_has(s: line, word: b"ran handler ")	false	SURVIVED	1	if not dt_census_has(s: line, word: b"ran handler "): return 0
+compare/compare.lsrk	18	1	line[i]==32	false	refused	2	if line[i]==32:
+compare/compare.lsrk	21	1	hash==0	true	refused	1	if hash==0:
+compare/compare.lsrk	22	1	line[i]==35	true	refused	2	if line[i]==35: hash=i
+compare/compare.lsrk	23	1	<	<=	refused	2	else if line[i]<48 or line[i]>57:
+compare/compare.lsrk	41	1	>=	>	refused	1	requires note.len>=3
+compare/compare.lsrk	52	1	dt_step_boundary(text:, ends:, i:)	true	refused	2	if dt_step_boundary(text:, ends:, i:):
+compare/compare.lsrk	53	1	<	<=	refused	1	if at<as_u64(count): return omitted
+compare/compare.lsrk	58	1	not	(removed)	refused	1	if not dt_census_has(s: line, word: b"#"): count+=1
+compare/compare.lsrk	58	1	not dt_census_has(s: line, word: b"#")	false	refused	2	if not dt_census_has(s: line, word: b"#"): count+=1
+compare/compare.lsrk	59	1	true	false	refused	1	if dt_census_eq(s: line, word: b"# a commit the semantics has no branch for"): omitted=true
+compare/compare.lsrk	64	1	<	<=	refused	2	return at<as_u64(count) and omitted
+compare/compare.lsrk	69	1	!=	==	refused	1	while end<stop and text[end]!=10: end+=1
+compare/compare.lsrk	71	1	<	<=	refused	1	if end<stop:
+compare/compare.lsrk	84	1	or	and	refused	1	if p==end or text[p]!=35:
+compare/compare.lsrk	96	1	not dt_census_has(s: line, word: b"#")	false	refused	2	if not dt_census_has(s: line, word: b"#"): count+=1
+compare/compare.lsrk	103	1	==	!=	refused	2	if adjacent and dt_census_reason(reason: line, bounds_only: true)==2: return 3
+compare/compare.lsrk	103	1	true	false	refused	1	if adjacent and dt_census_reason(reason: line, bounds_only: true)==2: return 3
+compare/compare.lsrk	105	1	==	!=	refused	2	if split>=0 and dt_census_reason(reason: line.tail(as_u32(split)+9), bounds_only: true)==2: return 4
+compare/compare.lsrk	114	1	<	<=	refused	1	while p<ends[i]:
+compare/compare.lsrk	117	1	!=	==	refused	2	if p==end or text[p]!=35:
+compare/compare.lsrk	117	1	or	and	refused	1	if p==end or text[p]!=35:
+compare/compare.lsrk	117	1	p==end or text[p]!=35	false	refused	1	if p==end or text[p]!=35:
+compare/compare.lsrk	118	1	seen>at	true	refused	3	if seen>at: return detail[1]!=0
+compare/compare.lsrk	118	1	>	>=	refused	2	if seen>at: return detail[1]!=0
+compare/compare.lsrk	118	1	seen>at	false	refused	2	if seen>at: return detail[1]!=0
+compare/compare.lsrk	118	1	!=	==	refused	1	if seen>at: return detail[1]!=0
+compare/compare.lsrk	122	1	kind!=0 and (kind!=4 or detail[1]==0)	true	refused	1	if kind!=0 and (kind!=4 or detail[1]==0):
+compare/compare.lsrk	122	1	or	and	refused	2	if kind!=0 and (kind!=4 or detail[1]==0):
+compare/compare.lsrk	122	1	!=	==	refused	1	if kind!=0 and (kind!=4 or detail[1]==0):
+compare/compare.lsrk	136	1	n!=as_u32(right[i]&0xffffffff)-b	true	refused	3	if n!=as_u32(right[i]&0xffffffff)-b: return i
+compare/compare.lsrk	149	1	dt_census_eq(s: lean.tail(p).take(end-p), word: b"trace disagrees")	false	refused	2	if dt_census_eq(s: lean.tail(p).take(end-p), word: b"trace disagrees"):
+compare/compare.lsrk	154	1	==	!=	refused	2	let agrees=at==left.len and at==right.len
+compare/compare.lsrk	154	1	and	or	refused	2	let agrees=at==left.len and at==right.len
+compare/compare.lsrk	158	1	note[2]!=0 and as_u64(note[0])<=missing	false	refused	1	if note[2]!=0 and as_u64(note[0])<=missing:
+compare/compare.lsrk	163	1	not	(removed)	refused	2	if as_u64(at)<missing and not omitted:
+compare/compare.lsrk	165	1	false	true	refused	2	if dt_compare_reasons(text: rust, ends: re, at:, semantics: false, edit detail:): return 5
+compare/compare.lsrk	169	1	agrees	false	refused	2	if agrees: return 0
+compare/compare.lsrk	176	1	bytes.len>=suffix.len	true	SURVIVED	2	if bytes.len>=suffix.len:

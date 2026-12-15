@@ -1,0 +1,2 @@
+pub fn unit_at(s: Slice[u16], i: u32) -> u16:
+	return s[i]

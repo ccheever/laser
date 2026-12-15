@@ -1,0 +1,65 @@
+// Standard signatures arrive as the ordered parameter and return words.
+@export_abi
+pub fn ct_routes_needs_routes(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var need=ct_ag_eq(a:,b: b"encodeRouteSegment")
+	if p.len<2: return 0xfffffffe00000000
+	var pos: u32=0
+	for i in 2..<p.len:
+		if p[i]>b.len-pos: return 0xfffffffe00000000
+		let ty=b.tail(pos).take(p[i])
+		if ct_ag_eq(a: ty,b: b"Router") or ct_ag_eq(a: ty,b: b"Entry") or ct_ag_eq(a: ty,b: b"list<Entry>"): need=true
+		pos+=p[i]
+	if p[0]==0: return as_u64(as_u32(need))<<32
+	if need and p[1]==0: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `$a`",a:,b:,c:,d:,edit dst:)
+	return 0
+
+@export_abi
+pub fn ct_routes_dispatch(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=4: return 0xfffffffe00000000
+	if p[0]==0:
+		if p[1]==0 or p[2]==0 or not ct_ag_eq(a: b,b: b"Router"): return 0
+		if p[3]==0: return 0x200000000
+		return as_u64(as_u32(p[3]==1))<<32
+	if p[0]==1:
+		if ct_ag_eq(a:,b: b"push") and p[2]!=0:
+			if p[3]==0: return 0x200000000
+			if p[3]==2: return ct_ag_result(code: 1,n: cs_refusal(name: a,edit dst:))
+		if ct_ag_eq(a:,b: b"replace") and p[2]==3:
+			return ct_ag_msg(code: 1,fmt: b"`replace(nav, location)` is the router's; for text, write `s.replaceAll(find, with)`, the web's `String.prototype.replaceAll` (LLP 1088 D2)",a:,b:,c:,d:,edit dst:)
+		return 0
+	if ct_ag_eq(a:,b: b"searchParam") and p[3]!=1:
+		return ct_ag_msg(code: 1,fmt: b"`searchParam` declares a query parameter: use a string literal for its name",a:,b:,c:,d:,edit dst:)
+	if ct_ag_eq(a:,b: b"open") or ct_ag_eq(a:,b: b"push") or ct_ag_eq(a:,b: b"replace") or ct_ag_eq(a:,b: b"go") or ct_ag_eq(a:,b: b"reset"): return 0x300000000
+	return 0
+
+// The low two bits select an operation. The remaining
+// bits identify the source argument, one based.
+@export_abi
+pub fn ct_routes_window(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len==0 or (p.len-1)%3!=0: return 0xfffffffe00000000
+	if p[0]==0: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `openWindow(...)`",a:,b:,c:,d:,edit dst:)
+	var pos: u32=0
+	var location: u32=0
+	var reuse=false
+	let count=(p.len-1)/3
+	for i in 0..<count:
+		let j=1+i*3
+		let at=i+1
+		if p[j]==0:
+			if location!=0: return ct_ag_msg(code: 2+at*4,fmt: b"`openWindow(location[, reuse=bool])` takes one positional location argument",a:,b:,c:,d:,edit dst:)
+			location=at
+			continue
+		if p[j+1]>a.len-pos: return 0xfffffffe00000000
+		let key=a.tail(pos).take(p[j+1])
+		pos+=p[j+1]
+		if not ct_ag_eq(a: key,b: b"reuse"):
+			return ct_ag_msg(code: 2+at*4,fmt: b"unknown argument `$a=` in `openWindow(...)`; only `reuse=` is supported",a: key,b:,c:,d:,edit dst:)
+		if reuse: return ct_ag_msg(code: 2+at*4,fmt: b"duplicate `reuse=` argument in `openWindow(...)`",a:,b:,c:,d:,edit dst:)
+		reuse=true
+		if p[j+2]==0: return as_u64(at*4)<<32
+		if p[j+2]!=1: return ct_ag_msg(code: 2+at*4,fmt: b"`reuse=` in `openWindow(...)` must be a `bool`",a:,b:,c:,d:,edit dst:)
+	if location==0: return ct_ag_msg(code: 1,fmt: b"`openWindow(location[, reuse=bool])` requires a location argument",a:,b:,c:,d:,edit dst:)
+	let kind=p[location*3]
+	if kind==0: return as_u64(location*4)<<32
+	if kind!=2: return ct_ag_msg(code: 2+location*4,fmt: b"`openWindow` location argument must be a `string` (use `path(...)`)",a:,b:,c:,d:,edit dst:)
+	return as_u64(3+location*4)<<32

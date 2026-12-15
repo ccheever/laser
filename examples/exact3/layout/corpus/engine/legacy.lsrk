@@ -1,0 +1,118 @@
+// Round binary32 glyph advances times 64 away from zero at ties. Compute
+// on the significand so both targets also saturate infinities and map NaN to 0.
+fn lce_advance(bits: u32) -> i32:
+	let exp=(bits>>23)&255
+	let mant=bits&0x7fffff
+	if exp<120 or (exp==255 and mant!=0): return 0
+	if exp>=152:
+		if (bits>>31)!=0: return as_i32(0x80000000)
+		return 2147483647
+	var magnitude=mant|8388608
+	if exp>=144: magnitude=magnitude<<(exp-144)
+	else:
+		let shift=144-exp
+		magnitude=(magnitude+(as_u32(1)<<(shift-1)))>>shift
+	if (bits>>31)!=0: return 0-as_i32(magnitude)
+	return as_i32(magnitude)
+
+fn lce_clip(x: i64) -> i32:
+	if x>2147483647: return 2147483647
+	if x< -2147483648: return as_i32(0x80000000)
+	return as_i32(x)
+
+fn lce_edge(g: Slice[u64], p: u32, far: bool) -> i32:
+	let x=as_i32(g[p+1])
+	if not far: return x
+	return lce_clip(as_i64(x)+as_i64(lce_advance(as_u32(g[p+3]))))
+
+fn lce_covered(published, ends: Slice[u64], order: Slice[u32], at: u64) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=published.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ends[order[mid]]<=at: lo=mid+1
+		else: hi=mid
+	return lo<published.len and published[order[lo]]<=at and at<ends[order[lo]]
+
+fn lce_ctrl_at(controls: Slice[u64], target: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=controls.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if controls[3*mid]<target: lo=mid+1
+		else: hi=mid
+	return lo
+
+// Header is base, source start/end, origin x/y, used width, baseline,
+// forced and RTL. The starts are sort keys. Each glyph carries source end,
+// x, y and the bits of its advance. Outputs are source, x, y and width.
+@export_abi
+pub fn lc_lines_legacy_ranges(h, controls, published, ends, starts, g: Slice[u64], edit po: Slice[u32], edit go: Slice[u32], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if h.len!=9 or controls.len%3!=0 or published.len!=ends.len or g.len%4!=0 or starts.len!=g.len/4: return -2
+	let first=lce_ctrl_at(controls:, target: h[0]+%h[1])
+	let last=lce_ctrl_at(controls:, target: h[0]+%h[2])
+	if last<=first or last-first<=published.len: return 0
+	if not base_sort64(keys: published, edit p: po) or not base_sort64(keys: starts, edit p: go): return -1
+	let begin=as_i32(h[3])
+	let end=lce_clip(as_i64(begin)+as_i64(as_i32(h[5])))
+	let rtl=h[8]!=0
+	var n: u32=0
+	for j in first..<last:
+		let at=controls[3*j]-h[0]
+		let after=controls[3*j+1]-h[0]
+		let c=controls[3*j+2]
+		if lce_covered(published:, ends:, order: po, at:): continue
+		let split=as_u32(base_lower64(keys: starts, p: go, key: at))
+		let prev=split!=0 and g[4*go[split-1]]>=at
+		let next=split<starts.len and starts[go[split]]==after
+		var reverse=rtl
+		if prev and next: reverse=as_i32(g[4*go[split-1]+1])>as_i32(g[4*go[split]+1])
+		var y=as_i32(h[4])+%as_i32(h[6])
+		var a=begin
+		var b=end
+		if rtl:
+			a=end
+			b=begin
+		if next:
+			let q=4*go[split]
+			b=lce_edge(g:, p: q, far: reverse)
+			y=as_i32(g[q+2])
+		if prev:
+			let p=4*go[split-1]
+			a=lce_edge(g:, p:, far: not reverse)
+			y=as_i32(g[p+2])
+		let left=prev or at==h[1]
+		let right=next or after==h[2]
+		var x=a
+		var width: i32=0
+		if c==9:
+			if not left or not right: continue
+			if b<a:
+				x=b
+				width=lce_clip(as_i64(a)-as_i64(b))
+			else: width=lce_clip(as_i64(b)-as_i64(a))
+		else:
+			if c==8206 or c==8207 or c==1564:
+				if (left and right and a!=b) or (not left and not right): continue
+				if not left: x=b
+			else:
+				if h[7]==0 or after!=h[2]: continue
+				x=begin
+				if starts.len!=0 and not rtl: x=end
+		if dst.len-n<4: return -1
+		dst[n]=at
+		dst[n+1]=as_u64(as_u32(x))
+		dst[n+2]=as_u64(as_u32(y))
+		dst[n+3]=as_u64(as_u32(width))
+		n+=4
+	return as_i64(n/4)
+
+@export_abi
+pub fn lc_lines_legacy_window(controls: Slice[u64], base, begin, end: u64) -> u64:
+	facets fuel
+	let lo=lce_ctrl_at(controls:, target: base+%begin)
+	let hi=lce_ctrl_at(controls:, target: base+%end)
+	return (as_u64(hi)<<32)|as_u64(lo)

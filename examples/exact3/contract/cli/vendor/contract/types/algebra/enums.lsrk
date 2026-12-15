@@ -1,0 +1,162 @@
+// A node is (mode, want, syntax, arity, maximum, flags, have, phase,
+// response, child cursor, opposite syntax). Flags name a maximum,
+// a finite member and a function binding. MAX denotes absent inference.
+// Syntax tags are other, string, some, list, ternary, match, let, call.
+// Modes are admission, comparison, refusal, paired operand and containment.
+@export_abi
+pub fn ct_ag_accept(p: Slice[u32]) -> u32:
+	if p.len==0: return 0
+	if p[0]==4:
+		for i in 1..<p.len:
+			if p[i]==0: return 1
+		return 0
+	if p.len!=11: return 0
+	let mode=p[0]
+	let want=p[1]
+	let form=p[2]
+	let bounded=(p[5]&1)!=0
+	let finite=(p[5]&2)!=0
+	let have=p[6]
+	let phase=p[7]
+	let reply=p[8]
+	let cursor=p[9]
+	if mode==3:
+		if form==3 and p[10]==3: return 18
+		if form==2 and p[10]==2: return 19
+		return 20
+	if mode==0:
+		if phase==0 and not bounded and have!=0xffffffff: return 2
+		if phase==1 and reply==1: return 1
+		if phase==2:
+			if reply!=7: return 0
+			return 10
+		if phase==3:
+			if reply==0xffffffff: return 0
+			return 9
+		if phase==4:
+			if reply==0: return 12
+			return 13
+		if phase==6:
+			if reply==0: return 0
+			return 15
+	if mode==2 or (mode==0 and (bounded or finite)):
+		if form==4 or (mode==2 and form==5):
+			if cursor>=2: return 1
+			return 6
+		if form==5:
+			if cursor>=2: return 1
+			if cursor==1: return 6
+			return 7
+		if form==6:
+			if cursor!=0: return 1
+			if mode==2: return 17
+			return 8
+	if want==0 and form==1: return 3
+	if want==7 and form==2:
+		if cursor!=0: return 1
+		return 4
+	if (want==8 or want==9) and form==3:
+		if mode==0 and want==9 and p[3]>p[4]: return 0
+		if cursor>=p[3] or (mode==1 and not finite): return 1
+		return 5
+	if mode!=0: return 1
+	if have==0xffffffff:
+		if phase==5: return 0
+		if form==7 and (p[5]&4)!=0: return 11
+		return 13
+	if want!=9: return 16
+	if have!=8 and have!=9: return 0
+	return 14
+
+// Members are stored in the syntax suggestion routine's native layout.
+// 0 accepted, 1 refused, 2 defer to the authored root. Mode 3 emits
+// a clause for a containing assignment rather than a standalone message.
+@export_abi
+pub fn ct_ag_member(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len==0: return 0xfffffffe00000000
+	let ends=p.tail(1)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>b.len: return 0xfffffffe00000000
+		if ct_ag_eq(a:, b: b.tail(start).take(end-start)): return 0
+		start=end
+	if p[0]==0: return 0x100000000
+	if p[0]==2: return 0x200000000
+	var pos: u32=0
+	if p[0]==3: pos=ct_ag_put(edit dst:, pos:, s: b"; ")
+	pos=ct_ag_quote(s: a, pos:, edit dst:)
+	pos=ct_ag_put(edit dst:, pos:, s: b" is not a declared member")
+	if p[0]!=3:
+		pos=ct_ag_put(edit dst:, pos:, s: b" of `")
+		pos=ct_ag_put(edit dst:, pos:, s: c)
+		pos=ct_ag_put(edit dst:, pos:, s: b"`")
+	let found=cs_suggestion(name: a, text: b, ends:)
+	if found<ends.len:
+		var offset: u32=0
+		if found!=0: offset=ends[found-1]
+		pos=ct_ag_put(edit dst:, pos:, s: b"; did you mean ")
+		pos=ct_ag_quote(s: b.tail(offset).take(ends[found]-offset), pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b"?")
+	return ct_ag_result(code: 1, n: pos)
+
+// Names and displays are a,b,c. d contains the ID and literal clauses.
+@export_abi
+pub fn ct_ag_assignment(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=7: return 0xfffffffe00000000
+	var pos: u32=0
+	if p[0]==1: pos=as_u32(ct_ag_msg(code: 0, fmt: b"state `$a` is declared `$b`, and its initializer is `$c`$d", a:, b:, c:, d:, edit dst:))
+	else: pos=as_u32(ct_ag_msg(code: 0, fmt: b"`$a` is `$b`, cannot assign `$c`$d", a:, b:, c:, d:, edit dst:))
+	let max=p[2]
+	if p[1]==9 and p[5]==3 and p[6]>max:
+		pos=ct_ag_put(edit dst:, pos:, s: b"; list length ")
+		pos=ct_ag_decimal(n: p[6], pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b" exceeds the declared maximum ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+	if p[0]==1:
+		return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos:, s: b": start it from a value of the declared type, or declare the type it holds"))
+	if p[1]!=9 or p[5]==3: return ct_ag_result(code: 0, n: pos)
+	if p[3]==9 and p[4]>max:
+		pos=ct_ag_put(edit dst:, pos:, s: b"; cap the result to at most ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b" items with `.slice(0, ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b")` (or `.prepend(item, ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b")` / `.toggle(item, ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b")`), or raise the declared bound on `")
+		pos=ct_ag_put(edit dst:, pos:, s: a)
+		pos=ct_ag_put(edit dst:, pos:, s: b"`")
+	else if p[3]==8:
+		pos=ct_ag_put(edit dst:, pos:, s: b"; cap the list to at most ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b" items with `.slice(0, ")
+		pos=ct_ag_decimal(n: max, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b")` so it fits `")
+		pos=ct_ag_put(edit dst:, pos:, s: b)
+		pos=ct_ag_put(edit dst:, pos:, s: b"`")
+	return ct_ag_result(code: 0, n: pos)
+
+// The candidate belongs to the driver. Take it only for the authorized
+// inner check. Codes 1..8 are take, prepend route state, component,
+// uses, provide, forward error, restore and invoke as written.
+@export_abi
+pub fn ct_ag_authored(mode, phase, flags, index, count: u32, id: Slice[u8]) -> u32:
+	if phase==0:
+		if mode==0 and (flags&1)==0: return 0
+		return 1
+	if phase==1:
+		if mode==1: return 8
+		if (flags&2)==0: return 7
+		if (flags&4)!=0: return 2
+		return 3
+	if phase==2: return 3
+	if phase==3: return 4
+	if phase==4:
+		if index<count: return 5
+		return 10
+	if phase==5 and index<count:
+		if ct_ag_eq(a: id, b: b"type-enum-comparison"): return 6
+		return 9
+	return 7

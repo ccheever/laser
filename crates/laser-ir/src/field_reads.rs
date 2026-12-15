@@ -21,16 +21,19 @@ struct Guard {
 }
 
 struct Group<'a> {
-    guard: usize,
+    site: usize,
     checked_use: bool,
     direct: Option<usize>,
     priority: Option<usize>,
     reads: Vec<&'a mut PureExpr>,
 }
 
-struct Plan<'a> {
+struct Plan<'a, 'd> {
+    locals: &'d [LocalDecl],
+    records: &'d [RecordDef],
     groups: Vec<Group<'a>>,
-    guards: usize,
+    sites: usize,
+    bounds: Vec<Group<'a>>,
     comparisons: Vec<(usize, usize)>,
 }
 
@@ -53,7 +56,7 @@ fn projection(expr: &PureExpr) -> Option<Field> {
     ty.is_int().then_some((root, *field_idx))
 }
 
-impl<'a> Plan<'a> {
+impl<'a> Plan<'a, '_> {
     // A first read may move to immediately before the guard only when it
     // is unconditional. Never hoist the RHS of a short circuit. Later
     // occurrences may be conditional since they only read a scalar local.
@@ -87,7 +90,7 @@ impl<'a> Plan<'a> {
                 } else if let Some(guard) = guard {
                     live.insert(key, self.groups.len());
                     self.groups.push(Group {
-                        guard: guard.index,
+                        site: guard.index,
                         checked_use: false,
                         direct,
                         priority: None,
@@ -149,7 +152,39 @@ impl<'a> Plan<'a> {
     }
 
     fn block(&mut self, body: &'a mut [IrStmt], live: &mut Live) {
+        // @ref LLP 0043.014#guarded-count-revision — permit only the
+        // immediately paired, checked write. This state never enters a child block.
+        let mut pending = None;
+        let mut saved_index = None;
         for stmt in body {
+            let pair = pending.take();
+            if pair.is_some() && !matches!(stmt, IrStmt::SliceStore { .. }) {
+                live.clear();
+            }
+            if let IrStmt::FixedAsSlice {
+                dst,
+                array,
+                field: Some(i),
+                writable: true,
+                ..
+            } = *stmt
+                && !live.is_empty()
+                && stmt.fixed_view_len(self.locals, self.records).is_some()
+                && self.locals[dst.0 as usize].is_temp
+                && let Ty::Record(id) = self.locals[array.0 as usize].ty
+                && self.records[id.0 as usize].natural_fixed_layout()
+            {
+                pending = Some((dst, array, i, saved_index.take()));
+                continue;
+            }
+            saved_index = match stmt {
+                IrStmt::Let { dst, value, .. }
+                    if !live.is_empty() && self.locals[dst.0 as usize].is_temp =>
+                {
+                    projection(value).map(|key| (*dst, key))
+                }
+                _ => None,
+            };
             match stmt {
                 IrStmt::If {
                     cond,
@@ -158,10 +193,10 @@ impl<'a> Plan<'a> {
                     ..
                 } => {
                     let guard = Guard {
-                        index: self.guards,
+                        index: self.sites,
                         peer: false,
                     };
-                    self.guards += 1;
+                    self.sites += 1;
                     self.read(cond, live, Some(guard), false);
                     let mut yes = live.clone();
                     let mut no = live.clone();
@@ -194,7 +229,39 @@ impl<'a> Plan<'a> {
                 | IrStmt::SliceTake { len: index, .. }
                 | IrStmt::CageLoad { offset: index, .. }
                 | IrStmt::ArenaGet { index, .. } => self.read(index, live, None, true),
-                IrStmt::SliceStore { index, value, .. } | IrStmt::ArenaSet { index, value, .. } => {
+                IrStmt::SliceStore {
+                    slice,
+                    index,
+                    value,
+                    unchecked,
+                    ..
+                } => {
+                    let index_local = match *index {
+                        PureExpr::Local(id, ..) => Some(id),
+                        _ => None,
+                    };
+                    self.read(index, live, None, true);
+                    self.read(value, live, None, false);
+                    if let Some((view, root, field, saved)) = pair
+                        && view == *slice
+                        && !*unchecked
+                    {
+                        live.retain(|&(r, i), _| r == root && i != field);
+                        // The index was read before taking the loan. That
+                        // read is checked even without a later increment.
+                        if let Some((id, key)) = saved
+                            && index_local == Some(id)
+                            && let Some(&slot) = live.get(&key)
+                        {
+                            let group = &mut self.groups[slot];
+                            group.checked_use = true;
+                            group.priority = group.direct;
+                        }
+                    } else {
+                        live.clear();
+                    }
+                }
+                IrStmt::ArenaSet { index, value, .. } => {
                     self.read(index, live, None, true);
                     self.read(value, live, None, false);
                     live.clear();
@@ -214,7 +281,23 @@ impl<'a> Plan<'a> {
                     start, end, body, ..
                 } => {
                     self.read(start, live, None, true);
-                    self.read(end, live, None, true);
+                    // @ref LLP 0041#counted-field-bounds — the checker requires
+                    // an exact linear end expression. Reuse an existing guard,
+                    // otherwise capture the direct, non-trapping read at entry.
+                    if end.ty() == Ty::Scalar(ScalarTy::U32)
+                        && projection(end).is_some_and(|key| !live.contains_key(&key))
+                    {
+                        self.bounds.push(Group {
+                            site: self.sites,
+                            checked_use: true,
+                            direct: None,
+                            priority: None,
+                            reads: vec![end],
+                        });
+                    } else {
+                        self.read(end, live, None, true);
+                    }
+                    self.sites += 1;
                     live.clear();
                     self.block(body, &mut Live::new());
                 }
@@ -239,8 +322,15 @@ pub(crate) fn lower(module: &mut IrModule) {
             continue;
         }
         let mut plan = Plan {
+            locals: &f.locals,
+            records: if module.closed_calls {
+                &module.records
+            } else {
+                &[]
+            },
             groups: Vec::new(),
-            guards: 0,
+            sites: 0,
+            bounds: Vec::new(),
             comparisons: Vec::new(),
         };
         plan.block(&mut f.body, &mut Live::new());
@@ -261,7 +351,8 @@ pub(crate) fn lower(module: &mut IrModule) {
         // An early right-hand read can also become an independent guard
         // later. Preserve the old guard order even when both are checked.
         selected.sort_by_key(|g| (g.priority.unwrap_or(usize::MAX), !g.checked_use));
-        for group in selected {
+        // Preserve the existing guard allocation when the proof pack is full.
+        for group in selected.into_iter().chain(plan.bounds) {
             let first = &*group.reads[0];
             let PureExpr::FieldGet {
                 base,
@@ -294,6 +385,7 @@ pub(crate) fn lower(module: &mut IrModule) {
                 id: dst,
                 name,
                 ty,
+                is_temp: true,
                 field_snapshot: true,
                 is_mut: false,
                 is_param: false,
@@ -301,7 +393,7 @@ pub(crate) fn lower(module: &mut IrModule) {
                 mode: ParamMode::In,
                 span,
             });
-            before.entry(group.guard).or_default().push(IrStmt::Let {
+            before.entry(group.site).or_default().push(IrStmt::Let {
                 dst,
                 value: first.clone(),
                 span,
@@ -317,28 +409,44 @@ pub(crate) fn lower(module: &mut IrModule) {
     }
 }
 
-fn insert(body: &mut Vec<IrStmt>, guard: &mut usize, before: &mut BTreeMap<usize, Vec<IrStmt>>) {
+fn insert(body: &mut Vec<IrStmt>, site: &mut usize, before: &mut BTreeMap<usize, Vec<IrStmt>>) {
+    insert_with_guard(body, site, before, &mut 0);
+}
+
+fn insert_with_guard(
+    body: &mut Vec<IrStmt>,
+    site: &mut usize,
+    before: &mut BTreeMap<usize, Vec<IrStmt>>,
+    guard_len: &mut usize,
+) {
     let mut out = Vec::with_capacity(body.len());
-    for mut stmt in std::mem::take(body) {
+    let boundary = *guard_len;
+    for (index, mut stmt) in std::mem::take(body).into_iter().enumerate() {
+        if matches!(stmt, IrStmt::If { .. } | IrStmt::ForCounted { .. }) {
+            if let Some(lets) = before.remove(site) {
+                out.extend(lets);
+            }
+            *site += 1;
+        }
         match &mut stmt {
             IrStmt::If {
                 then_body,
                 else_body,
                 ..
             } => {
-                if let Some(lets) = before.remove(guard) {
-                    out.extend(lets);
-                }
-                *guard += 1;
-                insert(then_body, guard, before);
-                insert(else_body, guard, before);
+                insert(then_body, site, before);
+                insert(else_body, site, before);
             }
-            IrStmt::ForCounted { body, .. } | IrStmt::While { body, .. } => {
-                insert(body, guard, before)
-            }
+            IrStmt::ForCounted { body, .. } => insert(body, site, before),
+            IrStmt::While {
+                body, guard_len, ..
+            } => insert_with_guard(body, site, before, guard_len),
             _ => {}
         }
         out.push(stmt);
+        if index + 1 == boundary {
+            *guard_len = out.len();
+        }
     }
     *body = out;
 }
@@ -388,6 +496,65 @@ pub fn dec(edit a: Counter, edit b: Counter, flag: bool, edit slots: Slice[u32])
                 panic!("missing final subtraction")
             };
             assert!(matches!(**lhs, PureExpr::FieldGet { .. }), "{write}");
+        }
+    }
+
+    #[test]
+    fn a_count_only_survives_its_own_adjacent_checked_store() {
+        let src = "record Counter:
+  buf: FixedArray[u8,16]
+  n: u32
+fn put(edit a:Counter, edit b:Counter, flag:bool, edit slots:Slice[u8]) -> u32:
+  facets no_gc
+  if flag and a.n>=16: return 0
+  a.buf[0]=1
+  return a.n+1
+";
+        let beam = laser_syntax::compact::lower(src).unwrap();
+        let mut m = crate::elaborate_k("pair", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        assert!(!transformed(&m));
+        let body = &mut m.functions[0].body;
+        let IrStmt::If { cond, .. } = &mut body[0] else {
+            panic!()
+        };
+        let PureExpr::Binary { rhs, .. } = cond else {
+            panic!()
+        };
+        *cond = rhs.as_ref().clone();
+        let at = body
+            .iter()
+            .position(|s| matches!(s, IrStmt::SliceStore { .. }))
+            .unwrap();
+        for case in [
+            "mismatch",
+            "unchecked",
+            "other root",
+            "intervening",
+            "paired",
+        ] {
+            let mut trial = m.clone();
+            let body = &mut trial.functions[0].body;
+            let IrStmt::SliceStore {
+                slice, unchecked, ..
+            } = &mut body[at]
+            else {
+                panic!()
+            };
+            match case {
+                "mismatch" => *slice = LocalId(3),
+                "unchecked" => *unchecked = true,
+                "other root" => {
+                    let IrStmt::FixedAsSlice { array, .. } = &mut body[at - 1] else {
+                        panic!()
+                    };
+                    *array = LocalId(1);
+                }
+                "intervening" => body.insert(at, body[0].clone()),
+                _ => {}
+            }
+            lower(&mut trial);
+            assert_eq!(transformed(&trial), case == "paired", "{case}");
         }
     }
 
@@ -484,13 +651,24 @@ pub fn adjust(edit w: Limits) -> u32:
                     _ => None,
                 })
                 .unwrap();
-            for bound in [start, end] {
-                assert_eq!(matches!(bound, PureExpr::FieldGet { .. }), edit);
-                if !edit {
-                    assert!(
-                        matches!(bound,PureExpr::Local(id,..) if f.locals[id.0 as usize].field_snapshot)
-                    );
-                }
+            assert_eq!(matches!(start, PureExpr::FieldGet { .. }), edit);
+            if !edit {
+                assert!(
+                    matches!(start, PureExpr::Local(id,..) if f.locals[id.0 as usize].field_snapshot)
+                );
+            }
+            let PureExpr::Local(id, ..) = end else {
+                panic!("missing end snapshot")
+            };
+            assert!(f.locals[id.0 as usize].field_snapshot);
+            if edit {
+                // The earlier guard constrained the old value. Capture the
+                // new value only after the write, before entering the loop.
+                assert!(f.body.windows(3).any(|stmts| matches!(stmts, [
+                    IrStmt::FieldAssign { .. },
+                    IrStmt::Let { dst, value: PureExpr::FieldGet { .. }, .. },
+                    IrStmt::ForCounted { .. }
+                ] if dst == id)));
             }
             let cond = f
                 .body

@@ -1,0 +1,172 @@
+// The cursor owns annotation diagnostics. Format into the caller's
+// output only on refusal, using the original token spelling.
+fn cs_decl_hint(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], at, code: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var q=cs_p_init(tokens.len/11)
+  q.pos=at
+  if code==99: return cs_p_continued_expression(p: q, tokens:, text:, edit dst:)
+  let t=cs_token_at(tokens:, idx: a[5])
+  let rest=text.tail(t.text.start)
+  let w=rest.take(t.text.end-t.text.start)
+  if code==104: return cs_section_hint(word: w, edit dst:)
+  if code==116:
+    let start=at+1
+    var end=start
+    while end<q.tokens and tokens[end*11]!=CS_T_NEWLINE: end+=1
+    let tail=tokens.tail(start*11)
+    return cs_timer_hint(word: w, tokens: tail.take((end-start)*11), text:, edit dst:)
+  if code==108: return cs_p_on_its_line(p: q, tokens:, what: w, edit dst:)
+  let n=cs_token_at(tokens:, idx: a[6])
+  let suffix=text.tail(n.text.start)
+  let name=suffix.take(n.text.end-n.text.start)
+  if code==107:
+    let keep=cs_p_persist_word(edit p: q, tokens:, text:, w:, name:, edit dst:)
+    return keep.value
+  if code==97:
+    let colon=cs_p_type_annotation(p: q, tokens:, text:, w:, name:, form: b":", edit dst:)
+    return colon.value
+  if code==110:
+    let none=cs_p_type_annotation(p: q, tokens:, text:, w:, name:, form: b"as none", edit dst:)
+    return none.value
+  let ann=cs_p_type_annotation(p: q, tokens:, text:, w:, name:, form: b"as", edit dst:)
+  return ann.value
+
+fn cs_decl_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  let start=p.pos
+  let state=cs_p_at_ident(p:, tokens:, text:, word: b"state")
+  let kw=cs_p_next(edit p:, tokens:)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if mark==CS_NONE: return cs_decl_full()
+  a[mark+3]=start
+  a[mark+4]=name
+  let link40=cs_decl_append(edit a:, head: 0+11, item: mark)
+  let root=cs_decl_row(edit a:, ty: 41, tag: 0, n: 5)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=name
+  a[root+5]=start
+  if state and cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+    let ty_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+    if ty_result.status!=CS_OK: return ty_result
+    let ty=ty_result.value
+    a[root+6]=ty
+    let res46=cs_decl_child(edit p:, edit a:, replies:, op: 60, arg: name)
+    if res46.status!=CS_OK: return res46
+  else if cs_p_at_punct(p:, tokens:, text:, word: b":"):
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|%a", x: start, y: name)
+  let check49=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+  if check49.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT or cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE:
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-expression|%l", x: start, y: CS_NONE)
+  let expr_result=cs_decl_child(edit p:, edit a:, replies:, op: 61, arg: CS_NONE)
+  if expr_result.status!=CS_OK: return expr_result
+  let expr=expr_result.value
+  a[root+4]=expr
+  if a[2]>=replies.len: return CsResult(status: CS_DECL_INPUT, value: p.pos)
+  let none=replies[a[2]]!=0
+  a[2]=a[2]+1
+  if cs_p_at_ident(p:, tokens:, text:, word: b"as"):
+    if none: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|%n", x: start, y: name)
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|%b", x: start, y: name)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"persist"):
+    if not state: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-persist-derive|%k", x: start, y: name)
+    let persist=cs_decl_row(edit a:, ty: 40, tag: 0, n: 2)
+    if persist==CS_NONE: return cs_decl_full()
+    a[persist+3]=name
+    a[persist+4]=p.pos
+    a[root+7]=persist
+    let keep=cs_p_next(edit p:, tokens:)
+  let res66=cs_p_item_end(edit p:, tokens:, text:)
+  if res66.status!=CS_OK: return res66
+  return CsResult(status: CS_OK, value: root)
+
+// Modes 0 and 1 are props and inject. Mode 2 is provide. Mode 3
+// parses slashdashed props or inject without refinement/default edits.
+fn cs_decl_provisions(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], mode: u32) -> CsResult:
+  facets fuel
+  let kw=cs_p_next(edit p:, tokens:)
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_BRACE, x: CS_NONE, y: CS_NONE)
+  let res75=cs_decl_header(edit p:, tokens:, text:)
+  if res75.status!=CS_OK: return res75
+  let begin=p.pos
+  let root=cs_decl_row(edit a:, ty: 0, tag: mode, n: 3)
+  if root==CS_NONE: return cs_decl_full()
+  if cs_decl_indent(edit p:, tokens:):
+    while cs_p_block_more(edit p:, tokens:):
+      let sm=p.pos
+      let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+      if discard: a[10]=sm
+      let name_result=cs_p_ident(edit p:, tokens:, text:)
+      if name_result.status!=CS_OK: return name_result
+      let name=name_result.value
+      if mode==2:
+        var value=CS_NONE
+        if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+          let v_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+          if v_result.status!=CS_OK: return v_result
+          let v=v_result.value
+          value=v
+        else:
+          let read_result=cs_decl_child(edit p:, edit a:, replies:, op: 62, arg: name)
+          if read_result.status!=CS_OK: return read_result
+          let read=read_result.value
+          value=read
+        let res92=cs_p_item_end(edit p:, tokens:, text:)
+        if res92.status!=CS_OK: return res92
+        if not discard:
+          let prev=cs_decl_find(a:, tokens:, text:, last: a[root+3], name:)
+          if prev!=CS_NONE and a[root+4]==CS_NONE:
+            a[root+4]=name
+            a[root+5]=a[prev+3]
+          let binding=cs_decl_row(edit a:, ty: 41, tag: 0, n: 3)
+          if binding==CS_NONE: return cs_decl_full()
+          a[binding+3]=name
+          a[binding+4]=value
+          a[binding+5]=name
+          let link100=cs_decl_append(edit a:, head: root+3, item: binding)
+      else:
+        let check102=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+        if check102.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
+        let ty_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+        if ty_result.status!=CS_OK: return ty_result
+        let ty=ty_result.value
+        if mode==0:
+          let res105=cs_decl_child(edit p:, edit a:, replies:, op: 63, arg: name)
+          if res105.status!=CS_OK: return res105
+        if cs_p_at_punct(p:, tokens:, text:, word: b"="):
+          if mode==1:
+            return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-newline|an inject has no default: a component above `provide`s `%x`", x: name, y: CS_NONE)
+          let eq=cs_p_next(edit p:, tokens:)
+          if mode==0:
+            let res111=cs_decl_child(edit p:, edit a:, replies:, op: 64, arg: name)
+            if res111.status!=CS_OK: return res111
+          else:
+            let res113=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+            if res113.status!=CS_OK: return res113
+        let res114=cs_p_item_end(edit p:, tokens:, text:)
+        if res114.status!=CS_OK: return res114
+        if not discard:
+          let param=cs_decl_row(edit a:, ty: 48, tag: 0, n: 3)
+          if param==CS_NONE: return cs_decl_full()
+          a[param+3]=name
+          a[param+4]=ty
+          a[param+5]=name
+          let link118=cs_decl_append(edit a:, head: root+3, item: param)
+      if discard:
+        let hidden=cs_decl_row(edit a:, ty: 0, tag: 8, n: 2)
+        if hidden==CS_NONE: return cs_decl_full()
+        a[hidden+3]=sm
+        a[hidden+4]=p.pos
+        let link122=cs_decl_append(edit a:, head: 0+7, item: hidden)
+        a[10]=CS_NONE
+  let block=cs_decl_row(edit a:, ty: 0, tag: 1, n: 2)
+  if block==CS_NONE: return cs_decl_full()
+  a[block+3]=begin
+  a[block+4]=p.pos
+  let link126=cs_decl_append(edit a:, head: 0+7, item: block)
+  if a[root+4]!=CS_NONE:
+    return cs_decl_bad(edit a:, at: a[root+4], msg: b"syntax-duplicate-declaration|provided name `%x` is declared twice; first declared at %f", x: a[root+4], y: a[root+5])
+  return CsResult(status: CS_OK, value: root)
+

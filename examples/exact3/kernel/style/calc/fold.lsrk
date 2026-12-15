@@ -1,0 +1,55 @@
+// Unit order is CSS serialization order. Other nodes follow in
+// incoming order, even when several have the same operation.
+fn ks_calc_rank(code: u32) -> u32:
+	if (code&255)!=0: return 20
+	let unit=code>>8
+	if unit<2: return unit
+	if unit==128: return 13
+	if unit>18: return 20
+	let order=b"\x0c\x13\x10\x12\x11\x0f\x0e\x0b\x0a\x09\x08\x07\x03\x04\x02\x06\x05"
+	return as_u32(order[unit-2])
+
+fn ks_calc_insert(code,size: u32,edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let rank=ks_calc_rank(code)
+	var j=size
+	while j>0:
+		let prior=dst[(j-1)*2]
+		if ks_calc_rank(as_u32(prior))<=rank: break
+		dst[j*2]=prior
+		dst[j*2+1]=dst[j*2-1]
+		j-=1
+	return j
+
+fn ks_calc_merge(tag,code,size: u32,bits: u64,edit dst: Slice[u64]) -> bool:
+	if (code&255)!=0 or tag==3: return false
+	if tag!=2 and code==256: return false
+	for j in 0..<size:
+		if as_u32(dst[j*2])!=code: continue
+		let a=f64_from_bits(dst[j*2+1])
+		let b=f64_from_bits(bits)
+		var value=a+b
+		if tag!=2: value=ks_calc_pick(a:,b:,high: tag==7)
+		dst[j*2+1]=f64_to_bits(value)
+		return true
+	return false
+
+// Input is a sequence of direct child pairs, flattened one level
+// for sums. The first word of each result identifies its source
+// index in the high half. Keep zero terms and incomparable percentages.
+@export_abi
+fn ks_calc_fold(tag: u32,items: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if (items.len&1)!=0 or dst.len<items.len: return 0xffffffff
+	if tag!=2 and tag!=3 and tag!=6 and tag!=7: return 0xffffffff
+	var size: u32=0
+	for i in 0..<items.len/2:
+		let code=as_u32(items[i*2])
+		let bits=items[i*2+1]
+		if ks_calc_merge(tag:,code:,size:,bits:,edit dst:): continue
+		var j=size
+		if tag<=3: j=ks_calc_insert(code:,size:,edit dst:)
+		dst[j*2]=as_u64(code)|(as_u64(i)<<32)
+		dst[j*2+1]=bits
+		size+=1
+	return size

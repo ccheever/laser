@@ -1,0 +1,59 @@
+// The first word counts committed words after the header. Each entry
+// starts with the turn and tag. Running and suspended use tags 0 and 1.
+// A reply (2) carries its ticket. A wake (3) carries owner, session,
+// generation, deadline, current time, tolerance and the firing reading.
+// Float words are raw. The opaque stamp stays with the typed wake loan.
+fn ce_session_size(tag: u32) -> u32:
+	if tag<=1: return 2
+	if tag==2: return 3
+	if tag==3: return 9
+	return 0
+
+// Compute growth separately so the u32 exhaustion boundary can be
+// exercised without materializing a maximum-sized memory loan.
+fn ce_session_room(capacity, start, size: u32) -> u32:
+	if start>=SC_NONE-size: return SC_NONE
+	let end=start+size
+	if end<=capacity: return 0
+	if capacity<2147483647 and capacity*2>=end: return capacity*2
+	return end
+
+// Zero commits one row. A short loan returns the requested word count.
+// A malformed loan or exhausted offset space leaves the prefix intact.
+@export_abi
+fn ce_session_append(edit log: Slice[u64], turn: u64, tag: u32, payload: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let size=ce_session_size(tag)
+	if size==0 or payload.len!=size-2: return SC_NONE
+	if log.len==0: return 16
+	if log[0]>=as_u64(log.len): return SC_NONE
+	let start=as_u32(log[0])+1
+	let need=ce_session_room(capacity:log.len,start:,size:)
+	if need!=0: return need
+	let end=start+size
+	log[start]=turn
+	log[start+1]=as_u64(tag)
+	for i in 0..<payload.len: log[start+2+i]=payload[i]
+	log[0]=as_u64(end-1)
+	return 0
+
+// Read from a previously returned cursor, starting at zero. End of log
+// returns zero. The caller advances only after copying the entire record.
+// Output starts with the private verdict followed by the stored words.
+@export_abi
+fn ce_session_next(log: Slice[u64], cursor: u32, edit row: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if log.len==0:
+		if cursor==0: return 0
+		return SC_NONE
+	if log[0]>=as_u64(log.len) or as_u64(cursor)>log[0]: return SC_NONE
+	let left=as_u32(log[0])-cursor
+	if left==0: return 0
+	if left<2 or log[cursor+2]>3: return SC_NONE
+	let tag=as_u32(log[cursor+2])
+	let size=ce_session_size(tag)
+	if size>left or row.len<=size: return SC_NONE
+	row[0]=0
+	if tag>=2: row[0]=2
+	for i in 0..<size: row[1+i]=log[1+cursor+i]
+	return cursor+size

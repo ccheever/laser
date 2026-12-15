@@ -1,0 +1,188 @@
+// Exact capacity, malformed continuations and zero-distance events.
+@export_abi
+pub fn test_sc_edges_drive() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var pins: FixedArray[u64,2]=fixed_new()
+	let p=pins.as_slice()
+	if sc_drive(edit state: state.as_mut_slice(),pins: p,inputs: p.take(0),tick: 0,paused: false,loaded: false)!=4: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if sc_drive_message(code: 1,tick: 0,left: b"\xff",right: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_open_drive(history: 0,finished: 2,ok: true)!=SC_NONE: return false
+	var st: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	st[0]=2
+	if sc_decode(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b"x",end: 1,ok: false)!=SC_NONE: return false
+	st[0]=1
+	st[3]=1
+	return sc_decode(edit state: st.as_mut_slice(),edit values: values.as_mut_slice(),src: b"x",end: 1,ok: true)==2
+
+@export_abi
+pub fn test_sc_edges_plan() -> bool:
+	var short: FixedArray[u64,1]=fixed_new()
+	var state: FixedArray[u64,2]=fixed_new()
+	var offsets: FixedArray[u64,1]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	let x=offsets.as_slice()
+	if sc_plan(edit state: short.as_mut_slice(),tag: 14,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=SC_NONE: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 14,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=0: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 13,ticks: 1,offsets: x,edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 13,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=1: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 9,ticks: 1,offsets: x,edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if sc_plan(edit state: state.as_mut_slice(),tag: 9,ticks: 1,offsets: x,edit rows: rows.as_mut_slice())!=1: return false
+	return rows[0]==12 and state[0]==1 and state[1]==1
+
+@export_abi
+pub fn test_sc_edges_feedback() -> bool:
+	var log: FixedArray[u64,3]=fixed_new()
+	var answers: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	if sc_record(edit log: log.as_mut_slice(),n: 1,cause: 4,tick: 0,value: 0,event: true)!=SC_NONE: return false
+	if sc_record(edit log: log.as_mut_slice(),n: 0,cause: 4,tick: 0,value: 0,event: true)!=1: return false
+	let rows=log.as_slice()
+	if sc_feedback(log: rows,n: 2,window: 0,edit answers: answers.as_mut_slice())!=SC_NONE: return false
+	if sc_feedback(log: rows,n: 1,window: 0,edit answers: short.as_mut_slice())!=SC_NONE: return false
+	if sc_feedback(log: rows,n: 1,window: 0,edit answers: answers.as_mut_slice())!=1: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if sc_policy(mask: 0,event: b"\xff",data: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_policy(mask: 0,event: b"*",data: b"\x01\x00\x00\x00*\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+	return sc_channels(mask: 15,edit dst: dst.as_mut_slice())==4 and dst[3]==3
+
+@export_abi
+pub fn test_sc_edges_program() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	state[0]=6
+	if sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: b"run",ok: true,count: 0)!=SC_NONE: return false
+	state[0]=5
+	if sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: b"run",ok: true,count: 0)!=SC_NONE: return false
+	state[0]=2
+	if sc_cli(edit state: state.as_mut_slice(),argc: 2,mode: b"write",ok: true,count: 1)!=6: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if sc_cli_message(code: 7,path: b"\xff",error: b"x",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	return sc_cli_message(code: 11,path: b"",error: b"",edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_edges_observe() -> bool:
+	var input: FixedArray[u32,14]=fixed_new()
+	var result: FixedArray[u32,12]=fixed_new()
+	let facts=input.as_slice()
+	var small: FixedArray[u32,11]=fixed_new()
+	if sc_look(facts: facts.take(10),edit result: small.as_mut_slice())!=SC_NONE: return false
+	if sc_look(facts: facts.take(8),edit result: result.as_mut_slice())!=SC_NONE: return false
+	if sc_omitted(3)!=0 or sc_omitted(9)!=1: return false
+	if sc_look(facts: facts.take(11),edit result: result.as_mut_slice())!=SC_NONE: return false
+	return sc_look(facts:,edit result: result.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_edges_replay() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	var tick: FixedArray[u64,1]=fixed_new()
+	a[0]=3
+	a[1]=7
+	b[0]=4
+	if sc_replay(left: a.as_slice(),right: b.as_slice(),equal: b"\x01",edit tick: tick.as_mut_slice())!=1 or tick[0]!=7: return false
+	if sc_replay(left: a.as_slice(),right: b.as_slice(),equal: b"\x00",edit tick: tick.as_mut_slice())!=1 or tick[0]!=3: return false
+	if sc_replay(left: a.as_slice(),right: b.as_slice(),equal: b"",edit tick: tick.as_mut_slice())!=SC_NONE: return false
+	if sc_recording(phase: 9,admitted: true,prepared: true,diverged: false)!=SC_NONE: return false
+	var dst: FixedArray[u8,12]=fixed_new()
+	if sc_replay_message(code: 9,tick: 1,left: b"\xff",right: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	return sc_replay_message(code: 14,tick: 1,left: b"",right: b"",edit dst: dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_edges_rollback() -> bool:
+	var st: FixedArray[u64,4]=fixed_new()
+	var offsets: FixedArray[u64,1]=fixed_new()
+	st[2]=2
+	if sc_reserve(ticks: 5,host_max: 5,byte_limit: 10,row_bytes: 2)!=0: return false
+	return sc_resim(edit state: st.as_mut_slice(),ticks: 2,offsets: offsets.as_slice(),ok: true,empty: true,world: 1,emitted: 2,expected_world: 1,expected_emitted: 2,same: true,skip: false)==SC_NONE
+
+@export_abi
+pub fn test_sc_edges_shrink() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	var time: FixedArray[u64,3]=fixed_new()
+	var best: FixedArray[u32,3]=fixed_new()
+	var trial: FixedArray[u32,3]=fixed_new()
+	var life: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	if sc_shrink_error(code: 7,detail: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_minimize(edit life: short.as_mut_slice(),edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,ok: true,hit: false,hash: 0)!=SC_NONE: return false
+	life[0]=7
+	if sc_minimize(edit life: life.as_mut_slice(),edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,ok: true,hit: false,hash: 0)!=0 or life[0]!=9: return false
+	st[0]=4
+	if sc_shrink(edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,hit: false,hash: 0)!=SC_NONE: return false
+	st[0]=1
+	for i in 5..<7:
+		st[i]=4
+		if sc_shrink(edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,hit: false,hash: 0)!=SC_NONE: return false
+		st[i]=0
+	st[1]=2
+	st[2]=2
+	st[4]=2
+	st[5]=3
+	if sc_shrink(edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,hit: false,hash: 0)!=1: return false
+	return st[4]==3 and st[6]==2
+
+@export_abi
+pub fn test_sc_edges_sweep() -> bool:
+	var words: FixedArray[u32,1]=fixed_new()
+	var short: FixedArray[u32,2]=fixed_new()
+	var summary: FixedArray[u32,3]=fixed_new()
+	words[0]=0xbf800000
+	let samples=words.as_slice()
+	if sc_trace(samples:,edit summary: short.as_mut_slice()): return false
+	if not sc_trace(samples: samples.take(0),edit summary: summary.as_mut_slice()) or summary[0]!=0: return false
+	if not sc_trace(samples:,edit summary: summary.as_mut_slice()) or summary[0]!=0xbf800000: return false
+	if f32_to_bits(sc_ticks_f32(9007199791611904))!=0x5a000000: return false
+	if f32_to_bits(sc_ticks_f32(9007199791611905))!=0x5a000001: return false
+	if not sc_satisfied(value: 0,goal: 0,step: 1,target: 2,tolerance: 0,ticks: 1): return false
+	if sc_satisfied(value: 0,goal: 0,step: 1,target: 2,tolerance: 0,ticks: 0): return false
+	var st: FixedArray[u64,4]=fixed_new()
+	if sc_worker(edit st: st.as_mut_slice(),n: 1,first: 1,stride: 1,ok: true,pages: 0)!=SC_NONE: return false
+	var bad: FixedArray[u64,3]=fixed_new()
+	if sc_worker(edit st: bad.as_mut_slice(),n: 1,first: 0,stride: 1,ok: true,pages: 0)!=SC_NONE: return false
+	st[0]=3
+	if sc_worker(edit st: st.as_mut_slice(),n: 1,first: 0,stride: 1,ok: false,pages: 0)!=SC_NONE: return false
+	st[0]=5
+	st[2]=10
+	if sc_worker(edit st: st.as_mut_slice(),n: 1,first: 0,stride: 1,ok: true,pages: 7)!=6 or st[3]!=0: return false
+	return sc_worker(edit st: st.as_mut_slice(),n: 1,first: 0,stride: 1,ok: true,pages: 12)==7 and st[3]==0
+
+@export_abi
+pub fn test_sc_edges_session() -> bool:
+	var xs: FixedArray[u64,2]=fixed_new()
+	var packed: FixedArray[u64,3]=fixed_new()
+	let x=xs.as_slice()
+	if sc_pack(ticks: x.take(1),world: x,emitted: x.take(1),edit pins: packed.as_mut_slice())!=SC_NONE: return false
+	if sc_pack(ticks: x.take(1),world: x.take(1),emitted: x,edit pins: packed.as_mut_slice())!=SC_NONE: return false
+	var st: FixedArray[u32,5]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	if sc_session(edit st: st.as_mut_slice(),op: 1,value: 0,ok: true,edit reason: msg.as_mut_slice())!=SC_NONE: return false
+	st[0]=1
+	if sc_session(edit st: st.as_mut_slice(),op: 7,value: 0,ok: true,edit reason: msg.as_mut_slice())!=SC_NONE: return false
+	st[1]=3
+	if sc_session(edit st: st.as_mut_slice(),op: 3,value: 0,ok: true,edit reason: msg.as_mut_slice())!=2: return false
+	st[0]=3
+	return sc_session(edit st: st.as_mut_slice(),op: 1,value: 0,ok: true,edit reason: msg.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_edges_why() -> bool:
+	var result: FixedArray[u32,3]=fixed_new()
+	let neg=f32_from_bits(0x80000000)
+	if f32_to_bits(sc_max(a: neg,b: 0.0))!=0 or f32_to_bits(sc_min(a: neg,b: 0.0))!=0: return false
+	if sc_key_end(b"\x00\x00\x00\x00",0)!=4: return false
+	// Trailing byte after the key
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x78",edit result: result.as_mut_slice())!=SC_NONE: return false
+	// A larger second placement wins a depth tie
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x40\x00\x00\x20\x41\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x41\x00\x00\x20\x41\x00\x00\x80\x3f\x00\x00\x00\x00",edit result: result.as_mut_slice())!=0 or result[0]!=1: return false
+	// Infinite width
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x7f\x00\x00\x20\x41\x00\x00\x80\x3f\x00\x00\x00\x00",edit result: result.as_mut_slice())!=2: return false
+	// Infinite height
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x41\x00\x00\x80\x7f\x00\x00\x80\x3f\x00\x00\x00\x00",edit result: result.as_mut_slice())!=2: return false
+	// Bottom exactly at the view top
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xa0\xc0\x00\x00\x20\x41\x00\x00\x00\x00\x00\x00\x80\x3f\x00\x00\x00\x00",edit result: result.as_mut_slice())!=3 or result[1]!=4: return false
+	// Top exactly at the view bottom
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x41\x00\x00\x20\x41\x00\x00\x30\x41\x00\x00\x80\x3f\x00\x00\x00\x00",edit result: result.as_mut_slice())!=3 or result[1]!=8: return false
+	// A second layer of the same owner cannot occlude it
+	if sc_why(data: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x41\x00\x00\x20\x41\x00\x00\x80\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x41\x00\x00\x20\x41\x00\x00\x00\x00\x01\x00\x00\x00",edit result: result.as_mut_slice())!=0 or result[0]!=0: return false
+	return true

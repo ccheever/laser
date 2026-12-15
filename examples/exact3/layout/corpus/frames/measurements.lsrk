@@ -1,0 +1,51 @@
+// The solver owns fragment IDs. Hold only copies of the ten measurement
+// words, indexed by the one-based solver node minus one. Zero is the shell.
+fn lc_scroll_hosts_slot_end(node: u32) -> u32:
+	if node>390451572: return 0
+	return node*11
+
+fn lc_scroll_hosts_observe(edit slots: Arena[i32], node, parent: u32, finished: bool, data: Slice[i32]) -> u32:
+	facets fuel
+	if not finished or node==0 or data.len==0: return 0
+	if parent!=LA_DISPLAY_FLEX and parent!=LA_DISPLAY_INLINE_FLEX and parent!=LA_DISPLAY_GRID and parent!=LA_DISPLAY_INLINE_GRID: return 0
+	let end=lc_scroll_hosts_slot_end(node)
+	if data.len!=10 or end==0: return 2
+	let old=slots.len
+	while slots.len<end:
+		if not slots.push(0):
+			while slots.len>old:
+				slots.pop()
+			return 2
+	let start=end-11
+	for i in 0..<10: slots[start+1+i]=data[i]
+	slots[start]=1
+	return 1
+
+fn lc_scroll_hosts_agrees(slots: Arena[i32], index: u32, data: Slice[i32]) -> bool:
+	facets fuel
+	if index>=slots.len/11 or data.len!=10: return false
+	let start=index*11
+	if slots[start]==0: return false
+	for i in 0..<10:
+		if slots[start+1+i]!=data[i]: return false
+	return true
+
+owner LcMeasurements:
+	slots: Arena[i32]=arena_new(0)
+	posts: u64=0
+	reads: u64=0
+
+	fn observe(node, parent: u32, finished: bool, data: Slice[i32]) -> u32:
+		facets fuel
+		let status=lc_scroll_hosts_observe(edit slots:, node:, parent:, finished:, data:)
+		if status==1: posts+=1
+		return status
+
+	fn agrees(index: u32, data: Slice[i32]) -> bool:
+		facets fuel
+		reads+=1
+		return lc_scroll_hosts_agrees(slots:, index:, data:)
+
+	fn work(lookups: bool) -> u64:
+		if lookups: return reads
+		return posts

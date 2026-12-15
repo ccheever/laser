@@ -1,0 +1,5 @@
+pub fn test_gn_window_target() -> bool:
+	if gn_target(native: true, fallback: true)!=1: return false
+	if gn_target(native: true, fallback: false)!=1: return false
+	if gn_target(native: false, fallback: true)!=2: return false
+	return gn_target(native: false, fallback: false)==0

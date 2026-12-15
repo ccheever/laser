@@ -1,0 +1,6 @@
+file	line	mutation	equivalence
+windows.lsrk	39	!= to ==	Inverting one corner bit permutes all eight corners. Reductions take extrema of finite placements. The internal enumeration is unobservable.
+windows.lsrk	41	!= to ==	Inverting the depth bit permutes the same complete corner set.
+windows.lsrk	91	m.tag==0 to false	Fixed inputs carry identity endpoints, so the fallthrough emits the identical flattened box exactly once.
+slots.lsrk	49	< to <=	Slot indices start at 3 and advance by 5. Complete rows have length 5n. The cursor can never equal the length.
+slots.lsrk	68	< to <=	The occupied-slot scan also visits exactly 3 mod 5 over a multiple-of-five length.

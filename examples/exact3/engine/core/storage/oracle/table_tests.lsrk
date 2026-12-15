@@ -1,0 +1,233 @@
+fn core_test_table_fill(edit row: Slice[u8], byte: u8) -> unit:
+	facets no_gc, fuel
+	for i in 0..<row.len:
+		row[i]=byte
+
+fn core_test_table_compare(bytes: Arena[u8], start: u32, data: Slice[u8], pos, count: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		if bytes.at(start+i)!=data[pos+i]: return false
+	return true
+
+fn core_test_table_copied(bytes, data: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		if bytes[i]!=data[pos+i]: return false
+	return true
+
+fn core_test_table_key(edit key: Slice[u8], i: u32) -> unit:
+	facets no_gc
+	key[5]=as_u8(i)
+	key[6]=as_u8(i>>8)
+	key[7]=as_u8(i>>16)
+
+fn core_test_table_work(data: Slice[u8], n, pos: u32, seed: u64) -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var index=core_keyed_index_new(seed:, debug: true)
+	var key: FixedArray[u8,8]=fixed_new()
+	var p=pos
+	for i in 0..<n:
+		let set=core_test_table_key(edit key: key.as_mut_slice(), i:)
+		if core_keyed_index_insert(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: key.as_slice(), value: as_u64(i))!=0: return false
+		if core_keyed_index_operations(index)!=data.read_u64_le(p): return false
+		p+=8
+	var j: u32=0
+	while j<n:
+		let set=core_test_table_key(edit key: key.as_mut_slice(), i: j)
+		let erased=core_keyed_index_erase(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key: key.as_slice())
+		if not erased.present or erased.value!=data.read_u64_le(p): return false
+		if core_keyed_index_operations(index)!=data.read_u64_le(p+8): return false
+		p+=27
+		j+=3
+	for i in 0..<n:
+		let set=core_test_table_key(edit key: key.as_mut_slice(), i:)
+		let found=core_keyed_index_lookup(edit index:, nodes:, links:, entries:, keys:, key: key.as_slice())
+		let expected=data.read_u64_le(p)
+		if found.present:
+			if found.value!=expected: return false
+		else:
+			if expected!=18446744073709551615: return false
+		if core_keyed_index_operations(index)!=data.read_u64_le(p+8): return false
+		p+=283
+		if found.present: p+=128
+	return true
+
+fn core_test_table_overwrite(edit table: CoreByteTable, nodes: Arena[CoreDirNode], links: Arena[u32], entries: Arena[CoreIndexEntry], keys: Arena[u8], edit rows: Arena[u8], edit delta: Arena[u8], key, data: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	var p=pos
+	var row: FixedArray[u8,128]=fixed_new()
+	var copy: FixedArray[u8,128]=fixed_new()
+	let loc=core_byte_table_lookup(edit table:, nodes:, links:, entries:, keys:, key:)
+	if not loc.present or (loc.value&127)!=0: return false
+	let filled=core_test_table_fill(edit row: row.as_mut_slice(), byte: 42)
+	if core_byte_table_update(edit table:, nodes:, links:, entries:, keys:, edit rows:, key:, bytes: row.as_slice())!=0: return false
+	if core_byte_table_copy(edit table:, nodes:, links:, entries:, keys:, rows:, key:, edit dst: copy.as_mut_slice())!=0: return false
+	if not core_test_table_copied(bytes: copy.as_slice(), data:, pos: p): return false
+	p+=128
+	let mark=delta.len
+	if core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key:, edit dst: delta)!=0: return false
+	if delta.len!=mark+139: return false
+	if not core_test_table_compare(bytes: delta, start: mark, data:, pos: p, count: 139): return false
+	return true
+
+fn core_test_table_step(edit table: CoreByteTable, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], edit free: Arena[u32], edit rows: Arena[u8], edit delta: Arena[u8], data: Slice[u8], p, i: u32) -> u32:
+	facets no_gc, fuel
+	var key: FixedArray[u8,8]=fixed_new()
+	var row: FixedArray[u8,128]=fixed_new()
+	let set=core_test_table_key(edit key: key.as_mut_slice(), i:)
+	let expected=data.read_u64_le(p)
+	var here=p+16
+	let old=core_byte_table_lookup(edit table:, nodes:, links:, entries:, keys:, key: key.as_slice())
+	if expected==18446744073709551615:
+		if old.present: return 0
+		let filled=core_test_table_fill(edit row: row.as_mut_slice(), byte: 9)
+		if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: key.as_slice(), bytes: row.as_slice())!=0: return 0
+	else:
+		if not old.present: return 0
+		if not core_test_table_compare(bytes: rows, start: as_u32(old.value), data:, pos: here, count: 128): return 0
+		here+=128
+	if not core_test_table_overwrite(edit table:, nodes:, links:, entries:, keys:, edit rows:, edit delta:, key: key.as_slice(), data:, pos: here): return 0
+	return here+267
+
+fn core_test_table_rows(data: Slice[u8], n, pos: u32, seed: u64) -> u32:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var rows: Arena[u8]=arena_new(0)
+	var free: Arena[u32]=arena_new(0)
+	var delta: Arena[u8]=arena_new(0)
+	var desc=CoreTableDesc(tag: 38, key_size: 8, row_size: 128, row_align: 128)
+	var table=core_byte_table_new(desc:, seed:, debug: true)
+	if table.status!=0: return 0
+	var key: FixedArray[u8,8]=fixed_new()
+	var row: FixedArray[u8,128]=fixed_new()
+	var p=pos+8*n
+	for i in 0..<n:
+		let set=core_test_table_key(edit key: key.as_mut_slice(), i:)
+		let filled=core_test_table_fill(edit row: row.as_mut_slice(), byte: as_u8(i))
+		if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: key.as_slice(), bytes: row.as_slice())!=0: return 0
+	var j: u32=0
+	while j<n:
+		let set=core_test_table_key(edit key: key.as_mut_slice(), i: j)
+		if core_byte_table_erase(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: key.as_slice())!=0: return 0
+		p+=16
+		let mark=delta.len
+		if core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: key.as_slice(), edit dst: delta)!=0: return 0
+		if delta.len!=mark+11: return 0
+		if not core_test_table_compare(bytes: delta, start: mark, data:, pos: p, count: 11): return 0
+		p+=11
+		j+=3
+	let used=rows.len
+	for i in 0..<n:
+		p=core_test_table_step(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, edit delta:, data:, p:, i:)
+		if p==0: return 0
+	let reset=core_test_table_key(edit key: key.as_mut_slice(), i: 0)
+	if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: key.as_slice(), bytes: row.as_slice())!=CORE_MALFORMED_RECORD: return 0
+	if rows.len!=used or free.len!=0: return 0
+	if core_byte_table_update(edit table:, nodes:, links:, entries:, keys:, edit rows:, key: key.as_slice(), bytes: b"")!=CORE_MALFORMED_RECORD: return 0
+	desc.row_align=3
+	let bad=core_byte_table_new(desc:, seed:, debug: true)
+	if bad.status!=CORE_MALFORMED_RECORD: return 0
+	return p
+
+@export_abi
+pub fn core_replay_table(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data.read_u64_le(0))
+	var p: u32=8
+	for i in 0..<2:
+		let seed=data.read_u64_le(p)
+		p+=8
+		if not core_test_table_work(data:, n:, pos: p, seed:): return false
+		p=core_test_table_rows(data:, n:, pos: p, seed:)
+		if p==0: return false
+	return p==data.len
+
+pub fn test_core_table_budget() -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var rows: Arena[u8]=arena_new(7)
+	var free: Arena[u32]=arena_new(1)
+	var delta: Arena[u8]=arena_new(6)
+	let desc=CoreTableDesc(tag: 513, key_size: 1, row_size: 3, row_align: 4)
+	var table=core_byte_table_new(desc:, seed: 1, debug: true)
+	if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"a", bytes: b"one")!=0: return false
+	if core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"b", bytes: b"two")!=CORE_ALLOCATION_REFUSED: return false
+	if rows.len!=4 or keys.len!=1: return false
+	if core_byte_table_erase(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"a")!=CORE_ALLOCATION_REFUSED: return false
+	let still=core_byte_table_lookup(edit table:, nodes:, links:, entries:, keys:, key: b"a")
+	if not still.present or rows.at(0)!=111: return false
+	if not delta.push(9): return false
+	let refused=core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"a", edit dst: delta)
+	if refused!=CORE_ALLOCATION_REFUSED or delta.len!=1 or delta.at(0)!=9: return false
+	let ok=core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"b", edit dst: delta)
+	return ok==0 and delta.len==5 and delta.at(1)==1 and delta.at(2)==2 and delta.at(3)==0 and delta.at(4)==98
+
+fn core_table_desc_ok(tag, key_size, row_size, row_align: u32) -> bool:
+	facets no_gc
+	let desc=CoreTableDesc(tag:, key_size:, row_size:, row_align:)
+	let table=core_byte_table_new(desc:, seed: 0, debug: false)
+	return table.status==0
+
+pub fn test_core_table_desc_limits() -> bool:
+	facets no_gc
+	if not core_table_desc_ok(tag: 65535, key_size: 65535, row_size: 65535, row_align: 32768): return false
+	if core_table_desc_ok(tag: 65536, key_size: 1, row_size: 1, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 0, row_size: 1, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 65536, row_size: 1, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 0, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 65536, row_align: 1): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 1, row_align: 0): return false
+	if core_table_desc_ok(tag: 0, key_size: 1, row_size: 1, row_align: 65536): return false
+	let desc=CoreTableDesc(tag: 0, key_size: 1, row_size: 65535, row_align: 32768)
+	let table=core_byte_table_new(desc:, seed: 0, debug: false)
+	return table.status==0 and table.stride==65536
+
+pub fn test_core_table_invalid_ops() -> bool:
+	facets no_gc, fuel
+	var store=core_index_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var entries: Arena[CoreIndexEntry]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var rows: Arena[u8]=arena_new(0)
+	var free: Arena[u32]=arena_new(0)
+	var delta: Arena[u8]=arena_new(0)
+	var desc=CoreTableDesc(tag: 0, key_size: 1, row_size: 1, row_align: 0)
+	var bad=core_byte_table_new(desc:, seed: 1, debug: true)
+	let miss=core_byte_table_lookup(edit table: bad, nodes:, links:, entries:, keys:, key: b"x")
+	if miss.present or miss.value!=0: return false
+	let never=core_byte_table_insert(edit table: bad, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x", bytes: b"y")
+	if never!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_erase(edit table: bad, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x")!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_encode_delta(edit table: bad, nodes:, links:, entries:, keys:, rows:, key: b"x", edit dst: delta)!=CORE_MALFORMED_RECORD: return false
+	if core_keyed_index_operations(bad.index)!=0: return false
+	desc.row_align=1
+	var table=core_byte_table_new(desc:, seed: 1, debug: true)
+	let short=core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"", bytes: b"y")
+	if short!=CORE_MALFORMED_RECORD: return false
+	let long=core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x", bytes: b"yz")
+	if long!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_encode_delta(edit table:, nodes:, links:, entries:, keys:, rows:, key: b"ab", edit dst: delta)!=CORE_MALFORMED_RECORD: return false
+	if core_keyed_index_operations(table.index)!=0: return false
+	if core_byte_table_update(edit table:, nodes:, links:, entries:, keys:, edit rows:, key: b"x", bytes: b"y")!=CORE_MALFORMED_RECORD: return false
+	if core_byte_table_erase(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x")!=CORE_MALFORMED_RECORD: return false
+	if rows.len!=0 or free.len!=0 or delta.len!=0 or keys.len!=0 or entries.len!=0: return false
+	// Force the same end-offset overflow as a final row near four GiB.
+	// The guard must refuse before forming the checked u32 sum.
+	if not rows.push(17): return false
+	table.stride=4294967295
+	let full=core_byte_table_insert(edit table:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, edit free:, edit rows:, key: b"x", bytes: b"y")
+	return full==CORE_ALLOCATION_REFUSED and rows.len==1 and rows.at(0)==17 and free.len==0 and keys.len==0

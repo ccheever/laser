@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	22	2	|	&	refused	3	return (as_u64(best.tag)<<32)|as_u64(best.id)
+owner.lsrk	22	2	<<	>>	refused	2	return (as_u64(best.tag)<<32)|as_u64(best.id)
+owner.lsrk	59	1	index>=refused.len	false	refused	3	if index>=refused.len: return 0
+owner.lsrk	59	1	>=	>	refused	2	if index>=refused.len: return 0
+owner.lsrk	59	1	index>=refused.len	true	refused	1	if index>=refused.len: return 0
+owner.lsrk	61	1	part==0	false	refused	2	if part==0: return item.target
+owner.lsrk	61	1	==	!=	refused	3	if part==0: return item.target
+owner.lsrk	61	1	part==0	true	refused	2	if part==0: return item.target
+owner.lsrk	62	1	==	!=	refused	3	if part==1: return item.sequence
+owner.lsrk	62	1	part==1	false	refused	4	if part==1: return item.sequence
+owner.lsrk	62	1	part==1	true	refused	2	if part==1: return item.sequence
+owner.lsrk	67	1	true	false	refused	2	return true

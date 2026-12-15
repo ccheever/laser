@@ -1,0 +1,1307 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "base_snapshots": {
+    "vendor/base/006/digest.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/radix.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "coverage": {
+    "files": {
+      "complete": 24,
+      "replayed": 78
+    },
+    "lines": {
+      "complete": 8419,
+      "replayed": 30642
+    }
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "$LASER build $S/col.lsrk --release --lean --target=native64 --emit-abi $S/native --static-lib $S/native/libcol.a",
+        "$LASER verify $S/col.lsrk --lean --target=native64 --json",
+        "$LASER verify $S/col.lsrk --lean --target=wasm32 --json",
+        "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
+        "$LASER verify $S/spans.lsrk --lean --json",
+        "$LASER build $S/writes.lsrk --owner ColWrites --release --lean --emit-abi $S/native --static-lib $S/native/libwrites.a",
+        "$LASER verify $S/writes.lsrk --lean --json",
+        "$LASER build $S/buffers.lsrk --target=wasm32 --release --lean -o $S/buffers.wasm",
+        "$LASER verify $S/buffers.lsrk --lean --target=native64 --json",
+        "$LASER verify $S/buffers.lsrk --lean --target=wasm32 --json"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 3665,
+          "residual": 3080,
+          "functions": 661
+        },
+        "wasm32": {
+          "approved": 3665,
+          "residual": 3080,
+          "functions": 661
+        },
+        "spans_native": {
+          "approved": 34,
+          "residual": 18,
+          "functions": 8
+        },
+        "writes_native": {
+          "approved": 129,
+          "residual": 98,
+          "functions": 52
+        },
+        "buffers_native64": {
+          "approved": 170,
+          "residual": 219,
+          "functions": 43
+        },
+        "buffers_wasm32": {
+          "approved": 170,
+          "residual": 219,
+          "functions": 43
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc --edition=2021 $S/native/owners.rs -L $S/native -l static=writes -l static=spans -o $S/native/owners",
+        "$S/native/owners",
+        "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "cargo run --offline --locked --quiet -p exact-store-file-host --features profile-reads --example worker",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER build $S/generated.lsrk --release --lean --target=native64 --emit-abi $S/native --static-lib $S/native/libgenerated.a",
+        "cargo rustc --offline --locked --release -p exact-collection --example compare_decode -- -L $S/native -l static=generated",
+        "$CARGO_TARGET_DIR/release/examples/compare_decode",
+        "cargo rustc --offline --locked --release -p exact-store-file-host --features profile-reads --example compare_args -- -L $S/native -l static=generated",
+        "$CARGO_TARGET_DIR/release/examples/compare_args",
+        "$LASER test $S/replay.lsrk --target=native64",
+        "$LASER build $S/replay.lsrk --target=wasm32 --release --lean -o $S/replay.wasm",
+        "node oracle/wasm.js",
+        "$LASER build $S/span_arena.lsrk --target=wasm32 --release --lean -o $S/span_arena.wasm",
+        "node oracle/wasm.js span_arena.wasm",
+        "$LASER build $S/write_arena.lsrk --target=wasm32 --release --lean -o $S/write_arena.wasm",
+        "node oracle/wasm.js write_arena.wasm",
+        "$LASER test $S/mutants0.lsrk --target=native64",
+        "$LASER test $S/mutants8.lsrk --target=native64",
+        "$LASER test $S/mutants16.lsrk --target=native64",
+        "$LASER test $S/mutants24.lsrk --target=native64",
+        "$LASER test $S/mutants32.lsrk --target=native64",
+        "$LASER test $S/mutants40.lsrk --target=native64",
+        "$LASER test $S/mutants48.lsrk --target=native64",
+        "$LASER test $S/mutants56.lsrk --target=native64",
+        "$LASER test $S/mutants64.lsrk --target=native64",
+        "$LASER test $S/mutants72.lsrk --target=native64",
+        "$LASER test $S/mutants80.lsrk --target=native64",
+        "$LASER test $S/mutants88.lsrk --target=native64",
+        "$LASER test $S/mutants96.lsrk --target=native64",
+        "$LASER test $S/mutants104.lsrk --target=native64",
+        "$LASER test $S/mutants112.lsrk --target=native64",
+        "$LASER test $S/mutants120.lsrk --target=native64",
+        "$LASER test $S/mutants128.lsrk --target=native64",
+        "$LASER test $S/mutants136.lsrk --target=native64",
+        "$LASER test $S/mutants144.lsrk --target=native64",
+        "$LASER test $S/mutants152.lsrk --target=native64",
+        "$LASER test $S/mutants160.lsrk --target=native64",
+        "$LASER test $S/mutants168.lsrk --target=native64",
+        "$LASER test $S/mutants176.lsrk --target=native64",
+        "$LASER test $S/mutants184.lsrk --target=native64",
+        "$LASER test $S/mutants192.lsrk --target=native64",
+        "$LASER test $S/mutants200.lsrk --target=native64",
+        "$LASER test $S/mutants208.lsrk --target=native64",
+        "$LASER test $S/mutants216.lsrk --target=native64",
+        "$LASER test $S/mutants224.lsrk --target=native64",
+        "$LASER test $S/mutants232.lsrk --target=native64",
+        "$LASER test $S/mutants240.lsrk --target=native64",
+        "$LASER test $S/mutants248.lsrk --target=native64",
+        "$LASER test $S/mutants256.lsrk --target=native64",
+        "$LASER test $S/mutants264.lsrk --target=native64",
+        "$LASER test $S/mutants272.lsrk --target=native64",
+        "$LASER test $S/mutants280.lsrk --target=native64",
+        "$LASER test $S/mutants288.lsrk --target=native64",
+        "$LASER test $S/mutants296.lsrk --target=native64",
+        "$LASER test $S/mutants304.lsrk --target=native64",
+        "$LASER test $S/mutants312.lsrk --target=native64",
+        "$LASER test $S/mutants320.lsrk --target=native64",
+        "$LASER test $S/mutants328.lsrk --target=native64",
+        "$LASER test $S/mutants336.lsrk --target=native64",
+        "$LASER test $S/mutants344.lsrk --target=native64",
+        "$LASER test $S/mutants352.lsrk --target=native64",
+        "$LASER test $S/mutants360.lsrk --target=native64",
+        "$LASER test $S/mutants368.lsrk --target=native64",
+        "$LASER test $S/mutants376.lsrk --target=native64",
+        "$LASER test $S/mutants384.lsrk --target=native64",
+        "$LASER test $S/mutants392.lsrk --target=native64",
+        "$LASER test $S/mutants400.lsrk --target=native64",
+        "$LASER test $S/mutants408.lsrk --target=native64",
+        "$LASER test $S/mutants416.lsrk --target=native64",
+        "$LASER test $S/mutants424.lsrk --target=native64",
+        "$LASER test $S/mutants432.lsrk --target=native64",
+        "$LASER test $S/mutants440.lsrk --target=native64",
+        "$LASER test $S/mutants448.lsrk --target=native64",
+        "$LASER test $S/mutants456.lsrk --target=native64",
+        "$LASER test $S/mutants464.lsrk --target=native64",
+        "$LASER test $S/mutants472.lsrk --target=native64",
+        "$LASER test $S/mutants480.lsrk --target=native64",
+        "$LASER test $S/mutants488.lsrk --target=native64",
+        "$LASER test $S/mutants496.lsrk --target=native64",
+        "$LASER test $S/mutants504.lsrk --target=native64",
+        "$LASER test $S/mutants512.lsrk --target=native64",
+        "$LASER test $S/mutants520.lsrk --target=native64",
+        "$LASER test $S/mutants528.lsrk --target=native64",
+        "$LASER test $S/mutants536.lsrk --target=native64",
+        "$LASER test $S/mutants544.lsrk --target=native64",
+        "$LASER test $S/mutants552.lsrk --target=native64",
+        "$LASER test $S/mutants560.lsrk --target=native64",
+        "$LASER test $S/mutants568.lsrk --target=native64",
+        "$LASER test $S/mutants576.lsrk --target=native64",
+        "$LASER test $S/mutants584.lsrk --target=native64",
+        "$LASER test $S/mutants592.lsrk --target=native64",
+        "$LASER test $S/mutants600.lsrk --target=native64",
+        "$LASER test $S/mutants608.lsrk --target=native64",
+        "$LASER test $S/mutants616.lsrk --target=native64",
+        "$LASER test $S/buffer_test.lsrk --target=native64",
+        "$LASER build $S/buffer_test.lsrk --target=wasm32 --release --lean -o $S/buffer_test.wasm",
+        "node oracle/wasm.js buffer_test.wasm",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64"
+      ],
+      "generated": {
+        "cover": 1000000,
+        "number": 1000000,
+        "split_version": 1000000,
+        "catalog": 1000000,
+        "retired_space": 1000000,
+        "change_search": 1000000,
+        "origin": 1000000,
+        "shape": 1000000,
+        "paged": 1000000,
+        "head": 1000000,
+        "read": 1000000,
+        "job": 1000000,
+        "decode": 1000000,
+        "locator": 1000000,
+        "cut_read": 1000000,
+        "cli": 1000000,
+        "layout": 1000000,
+        "shape_name": 1000000,
+        "edit": 1000000,
+        "backend": 1000000
+      },
+      "portable_buffers": {
+        "three_arm_tests": 6,
+        "wasm_tests": 6,
+        "mutations": 19,
+        "repeated_vectors": 224
+      },
+      "wasm_arenas": {
+        "span": {
+          "wasm_tests": 3,
+          "repeated_vectors": 128
+        },
+        "write": {
+          "wasm_tests": 4,
+          "repeated_vectors": 96
+        }
+      },
+      "by_case": {
+        "scan": 220,
+        "patch": 12,
+        "held_bytes": 3,
+        "run_reuse": 128,
+        "run_sizes": 96,
+        "engine_resume": 60,
+        "engine_find": 12,
+        "engine_state": 12,
+        "lease": 64,
+        "notice_body": 112,
+        "notice": 60,
+        "notice_enter": 32,
+        "view_index": 1,
+        "reap": 28,
+        "span_keys": 59,
+        "prior": 128,
+        "loaded": 32,
+        "mark_steps": 16,
+        "point_payload": 9,
+        "point": 40,
+        "point_position": 32,
+        "point_local": 12,
+        "point_source": 12,
+        "protect": 32,
+        "delta": 192,
+        "offer": 72,
+        "delivery": 112,
+        "committed": 16,
+        "primary": 15,
+        "decode": 147,
+        "frame": 15,
+        "width": 24,
+        "keys": 4,
+        "checked": 24,
+        "locator": 47,
+        "cut_read": 90,
+        "order_wire": 10,
+        "range": 20,
+        "visit": 8,
+        "head": 22,
+        "layout": 60,
+        "recover_stop": 6,
+        "projection_read": 24,
+        "recover": 44,
+        "admit": 6,
+        "primary_range": 24,
+        "identity": 16,
+        "stage": 32,
+        "page_admit": 18,
+        "page_resume": 84,
+        "empty_source": 1,
+        "page_gc": 108,
+        "page_rank": 12,
+        "page_write": 96,
+        "seen": 1,
+        "page_session": 128,
+        "probe_tag": 27,
+        "probe_schema": 2,
+        "probe_demand": 16,
+        "probe_row": 75,
+        "probe_drive": 5,
+        "probe_counts": 12,
+        "ticket": 5,
+        "diff": 36,
+        "credit": 80,
+        "projection": 24,
+        "near": 128,
+        "origin_edit": 192,
+        "page_rules": 24,
+        "reclaim": 320,
+        "cut": 135,
+        "job": 693,
+        "job_load": 5,
+        "job_map": 4,
+        "bounds": 102,
+        "space": 3,
+        "slice": 140,
+        "visible": 9,
+        "space_scan": 9,
+        "write": 96,
+        "cover": 48,
+        "origin": 24,
+        "shape": 57,
+        "paged": 144,
+        "trim": 32,
+        "span": 128,
+        "key": 59,
+        "declaration": 3,
+        "digest": 8,
+        "start": 33,
+        "rank": 3,
+        "read": 169,
+        "worker": 15,
+        "print": 59,
+        "service": 3,
+        "ranks": 9,
+        "cli": 58,
+        "versions": 3,
+        "fill": 3,
+        "age": 10
+      },
+      "three_arm_tests": 189,
+      "writes_tests": 4,
+      "spans_tests": 3,
+      "wasm_tests": 188,
+      "vectors": 5700,
+      "sha256": "de66183588cd4c57495cc05b8a167e4f36993c5c8df843c4a441a4823484be09",
+      "mutations": 631
+    },
+    "3": {
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-collection",
+        "cargo test --offline --locked --no-fail-fast -p exact-collection-host",
+        "cargo test --offline --locked --no-fail-fast -p exact-store-file-host --features profile-reads --test collection",
+        "cargo test --offline --locked --no-fail-fast -p exact-store-file-host --features profile-reads --test collection_probe",
+        "cargo test --offline --locked --no-fail-fast -p exact-store-file-host --features profile-reads --test native_collection mark_maintenance::",
+        "cargo run --offline --locked --quiet -p exact-store-file-host --features profile-reads --example collection-probe -- --help",
+        "cargo test --offline --locked -p exact-collection --test confirmation",
+        "cargo test --offline --locked -p exact-collection --test confirmation",
+        "cargo test --offline --locked --no-fail-fast -p col-boundary --lib",
+        "cargo test --offline --locked -p exact-collection --lib observe_ -- --nocapture --test-threads=1",
+        "cargo test --offline --locked -p exact-collection --lib observe_ -- --nocapture --test-threads=1",
+        "cc -std=c11 -O2 -fPIC -c observed.c -o observed.o",
+        "ar rcs libobserved.a observed.o",
+        "cargo test --offline --locked -p exact-collection --tests",
+        "cargo test --offline --locked -p exact-store-file-host --features profile-reads --test collection_probe"
+      ],
+      "early_returns": {
+        "rejected": 364,
+        "witnesses": {
+          "ca_validate_schema": "entries::boundary_records",
+          "col_apply_begin": "a_version_two_record_is_frozen",
+          "col_apply_delta": "a_version_two_record_is_frozen",
+          "col_apply_drain": "empty_apply_charges_only_the_source_head",
+          "col_apply_push": "two_point_edits_share_one_source_head",
+          "col_bounds": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_catalog": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_change_cut": "entries::boundary_changes",
+          "col_check_record": "two_point_edits_share_one_source_head",
+          "col_checkpoint_new": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_checkpoint_read": "entries::boundary_records",
+          "col_checkpoint_write": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_collection_prefix": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_committed": "empty_apply_charges_only_the_source_head",
+          "col_cover_read": "entries::boundary_records",
+          "col_cover_write": "a_version_two_record_is_frozen",
+          "col_covers": "entries::boundary_records",
+          "col_credit": "entries::boundary_changes",
+          "col_cut_prefix": "a_version_two_record_is_frozen",
+          "col_database_key": "two_point_edits_share_one_source_head",
+          "col_declaration": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_delivery": "reclaim_on_native_web_store_at_allowance",
+          "col_delta_step": "a_version_two_record_is_frozen",
+          "col_diff": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_digest": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_earlier": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_engine_answer": "empty_apply_charges_only_the_source_head",
+          "col_engine_event": "text_key_and_order_count_escapes_in_e_and_o",
+          "col_engine_extra": "local_points::local_points_reopen_with_source_rows_and_records_in_one_commit",
+          "col_engine_find": "reload_ids_and_pages_follow_one_rule",
+          "col_engine_gate": "empty_apply_charges_only_the_source_head",
+          "col_engine_index": "text_key_and_order_count_escapes_in_e_and_o",
+          "col_engine_open": "text_order_at_the_combined_key_limit",
+          "col_engine_packet": "source::tests::real_packet_and_record_limits_price_head_and_point_entries",
+          "col_engine_publish": "empty_apply_charges_only_the_source_head",
+          "col_engine_record": "reclaim_on_native_web_store_at_allowance",
+          "col_engine_repeat": "source::tests::repeat_skips_a_remove_key_of_the_wrong_type",
+          "col_engine_resume": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_engine_schema": "reclaim_on_native_web_store_at_allowance",
+          "col_engine_stage": "empty_apply_charges_only_the_source_head",
+          "col_engine_work": "reclaim_on_native_web_store_at_allowance",
+          "col_family_key": "a_version_two_record_is_frozen",
+          "col_find_cut": "entries::boundary_changes",
+          "col_flat_begin": "empty_apply_charges_only_the_source_head",
+          "col_flat_step": "two_point_edits_share_one_source_head",
+          "col_frame": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_gather_check": "reload_ids_and_pages_follow_one_rule",
+          "col_gather_keep": "a_damaged_field_refuses_only_its_row",
+          "col_gather_size": "a_damaged_field_refuses_only_its_row",
+          "col_grant": "scoped_order_counts_prefix_and_suffix",
+          "col_head": "scoped_order_counts_prefix_and_suffix",
+          "col_head_key": "reclaim_on_native_web_store_at_allowance",
+          "col_held_size": "reload_ids_and_pages_follow_one_rule",
+          "col_job_key": "reclaim_on_native_web_store_at_allowance",
+          "col_job_new": "reclaim_on_native_web_store_at_allowance",
+          "col_job_read": "reclaim_on_native_web_store_at_allowance",
+          "col_job_write": "reclaim_on_native_web_store_at_allowance",
+          "col_jobs_cover": "entries::boundary_changes",
+          "col_jobs_effective": "a_version_two_record_is_frozen",
+          "col_jobs_merge": "empty_apply_charges_only_the_source_head",
+          "col_jobs_near": "a_damaged_field_refuses_only_its_row",
+          "col_jobs_oldest": "reclaim_on_native_web_store_at_allowance",
+          "col_jobs_put": "reclaim_on_native_web_store_at_allowance",
+          "col_jobs_scan": "reclaim_on_native_web_store_at_allowance",
+          "col_jobs_visit": "reclaim_on_native_web_store_at_allowance",
+          "col_layout_begin": "two_point_edits_share_one_source_head",
+          "col_layout_key": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_layout_step": "reclaim_on_native_web_store_at_allowance",
+          "col_layout_value": "text_order_at_the_combined_key_limit",
+          "col_lease_accept": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_lease_advance": "real::window_cases::schedules::generated_window_control",
+          "col_lease_anchor": "window_candidate::schedules::generated_window_control",
+          "col_lease_answer": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_lease_close": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_lease_credit": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_lease_edge": "window_candidate::schedules::generated_window_control",
+          "col_lease_equal": "real::window_cases::schedules::generated_window_control",
+          "col_lease_issue": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_lease_live": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_lease_move": "real::window_cases::schedules::generated_window_control",
+          "col_lease_note": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_lease_open": "a_damaged_field_refuses_only_its_row",
+          "col_lease_pending": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_lease_prepare": "a_damaged_field_refuses_only_its_row",
+          "col_lease_publish": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_lease_settle": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_local_point": "compound_remove_refuses_before_allocating_key_components",
+          "col_locator": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_logical": "reload_ids_and_pages_follow_one_rule",
+          "col_mark_edit": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_mark_key": "a_version_two_record_is_frozen",
+          "col_mark_limit": "a_version_two_record_is_frozen",
+          "col_mark_loaded": "a_damaged_field_refuses_only_its_row",
+          "col_mark_overlay": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_mark_prior": "a_version_two_record_is_frozen",
+          "col_mark_range": "a_version_two_record_is_frozen",
+          "col_mark_request": "a_version_two_record_is_frozen",
+          "col_mark_retire": "mark_seeds::seeded_loaded_mark_omits_an_interior_cut",
+          "col_mark_run": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_mark_scan": "a_version_two_record_is_frozen",
+          "col_mark_split": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_mark_write": "a_version_two_record_is_frozen",
+          "col_marker": "text_order_at_the_combined_key_limit",
+          "col_marks_id": "candidate_pages::pages_hidden_by_a_sibling_hole_have_no_insertion_count",
+          "col_marks_next": "a_version_two_record_is_frozen",
+          "col_marks_put": "a_version_two_record_is_frozen",
+          "col_marks_retired": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_marks_stage": "a_version_two_record_is_frozen",
+          "col_matches_rows": "reload_ids_and_pages_follow_one_rule",
+          "col_named": "reload_ids_and_pages_follow_one_rule",
+          "col_nearer": "entries::boundary_changes",
+          "col_notice": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_actions": "entries::boundary_changes",
+          "col_notice_body": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_bytes": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_edge": "fields_apart_scan_as_inline",
+          "col_notice_end": "entries::boundary_changes",
+          "col_notice_enter": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_field": "a_damaged_field_refuses_only_its_row",
+          "col_notice_field_put": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_key": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_overlap": "fields_apart_scan_as_inline",
+          "col_notice_position": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_notice_span": "fields_apart_scan_as_inline",
+          "col_notice_track": "window_candidate::schedules::generated_window_control",
+          "col_notice_update": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_visit": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_walk": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_occupancy": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_offer": "entries::boundary_changes",
+          "col_omit": "mark_maintenance::native_mark_refusal_keeps_ticket_job_and_view",
+          "col_order_prefix": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_order_result": "reload_ids_and_pages_follow_one_rule",
+          "col_order_visit": "a_damaged_field_refuses_only_its_row",
+          "col_order_wire": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_bounds": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_checked": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_confirm": "confirm_only_the_recovered_origin_head",
+          "col_origin_decode": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_edit": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_encode": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_finish": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_gate": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_identity": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_link": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_range": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_reason": "origin::edges::origin_store_refusals_give_the_next_action",
+          "col_origin_select": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_origin_tx": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_page_admit": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_check": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_commit": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_count": "reload_ids_and_pages_follow_one_rule",
+          "col_page_fields": "repeated_reloads_keep_store_keys_bounded",
+          "col_page_keys": "reload_removes_rows_the_new_load_omits",
+          "col_page_layout": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_offer": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_page_plan": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_post": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_probe": "law::reload_work_is_bounded_by_its_rows",
+          "col_page_protect": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_page_publish": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_rank": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_receipt": "crash::seeded_relaxed_promotion_is_refused_after_its_acknowledgement",
+          "col_page_reclaim": "reload_ids_and_pages_follow_one_rule",
+          "col_page_resume": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_stage": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_strip": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_page_submit": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_page_walk": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_paged_encode": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_paged_head": "entries::boundary_records",
+          "col_partition": "a_remove_deletes_field_keys_without_a_record",
+          "col_patch_choice": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_patch_complete": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_patch_inside": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_patch_next": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_patch_push": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_point_apply": "two_point_edits_share_one_source_head",
+          "col_point_count": "scoped_order_counts_prefix_and_suffix",
+          "col_point_error": "real_file_acceptance",
+          "col_point_open": "mark_maintenance::maintenance_runs_one_slice",
+          "col_point_payload": "reclaim_on_native_web_store_at_allowance",
+          "col_point_position": "mark_maintenance::maintenance_runs_one_slice",
+          "col_point_source": "local_points::local_points_reopen_with_source_rows_and_records_in_one_commit",
+          "col_point_step": "two_point_edits_share_one_source_head",
+          "col_position_parts": "reload_ids_and_pages_follow_one_rule",
+          "col_primary_begin": "mark_maintenance::maintenance_runs_one_slice",
+          "col_primary_decode": "two_point_edits_share_one_source_head",
+          "col_primary_encode": "two_point_edits_share_one_source_head",
+          "col_primary_push": "mark_maintenance::maintenance_runs_one_slice",
+          "col_primary_valid": "entries::boundary_records",
+          "col_prior_read": "text_order_at_the_combined_key_limit",
+          "col_probe_age": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_args": "drive::tests::command_cells_default_to_the_declared_schedules",
+          "col_probe_ask": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_begin": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_between": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_bytes": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_call": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_calls": "drive::tests::fields_apart_keep_read_calls_and_leave_no_key_after_reclaim",
+          "col_probe_capture": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_check": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_chunk": "entries::boundary_probe",
+          "col_probe_close": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_current": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_cuts": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_demand": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_drain": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_edit": "entries::boundary_probe",
+          "col_probe_elapsed": "drive::tests::probe_lines_roundtrip_given_and_written_totals",
+          "col_probe_entry": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_fill": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_first": "entries::boundary_probe",
+          "col_probe_format": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_given": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_history": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_id": "entries::boundary_probe",
+          "col_probe_io": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_launch": "main",
+          "col_probe_lines": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_measure": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_meter": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_name": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_ns": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_offer": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_pace": "drive::tests::probe_lines_roundtrip_given_and_written_totals",
+          "col_probe_parse": "entries::boundary_probe",
+          "col_probe_pending": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_prepare": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_rank": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_read": "drive::tests::fields_apart_keep_read_calls_and_leave_no_key_after_reclaim",
+          "col_probe_reopen": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_resource": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_rest": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_schema": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_serve": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_size": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_strict": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_sync": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_text": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_timed": "drive::tests::seeded_summary_with_a_missing_byte_fails_roundtrip",
+          "col_probe_times": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_token": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_probe_totals": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_version": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_visible": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_wait": "drive::tests::probe_lines_roundtrip_given_and_written_totals",
+          "col_probe_window": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_project_begin": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_project_count": "origin::order::descending_text_uses_exact_bytes_and_keeps_primary_ties_ascending",
+          "col_project_done": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_project_next": "origin::order::a_refused_or_aborted_order_move_keeps_all_records",
+          "col_project_reply": "origin::order::a_refused_or_aborted_order_move_keeps_all_records",
+          "col_project_seen": "origin::order::descending_text_uses_exact_bytes_and_keeps_primary_ties_ascending",
+          "col_project_slot": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_projection": "entries::boundary_changes",
+          "col_rank": "entries::boundary_records",
+          "col_read_reply": "reload_ids_and_pages_follow_one_rule",
+          "col_reader_anchor": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_reader_key": "a_damaged_field_refuses_only_its_row",
+          "col_reader_loan": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_reader_velocity": "a_damaged_field_refuses_only_its_row",
+          "col_reap_emit": "reclaim_on_native_web_store_at_allowance",
+          "col_reap_gate": "reclaim_on_native_web_store_at_allowance",
+          "col_reap_init": "reclaim_on_native_web_store_at_allowance",
+          "col_reap_next": "reclaim_on_native_web_store_at_allowance",
+          "col_reap_save": "reclaim_on_native_web_store_at_allowance",
+          "col_reap_visit": "reclaim_on_native_web_store_at_allowance",
+          "col_receipt": "reload_ids_and_pages_follow_one_rule",
+          "col_reclaim_batch": "reclaim_on_native_web_store_at_allowance",
+          "col_reclaim_begin": "reclaim_on_native_web_store_at_allowance",
+          "col_reclaim_drain": "reclaim_on_native_web_store_at_allowance",
+          "col_reclaim_reply": "reclaim_on_native_web_store_at_allowance",
+          "col_record_fill": "a_version_two_record_is_frozen",
+          "col_record_key": "local_points::local_points_reopen_with_source_rows_and_records_in_one_commit",
+          "col_record_scan": "source_records::road_port_ordered_records_resume_inside_source_and_prefix",
+          "col_recover": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_refresh": "a_damaged_field_refuses_only_its_row",
+          "col_reloaded": "entries::boundary_records",
+          "col_rename": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_replace_step": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_row_load": "text_order_at_the_combined_key_limit",
+          "col_rows_reply": "text_order_at_the_combined_key_limit",
+          "col_rows_slot": "text_order_at_the_combined_key_limit",
+          "col_run_bounds": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_run_cache": "a_damaged_field_refuses_only_its_row",
+          "col_run_center": "a_damaged_field_refuses_only_its_row",
+          "col_run_counts": "a_damaged_field_refuses_only_its_row",
+          "col_run_edge": "reload_ids_and_pages_follow_one_rule",
+          "col_run_equal": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_run_extend": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_run_forward": "a_damaged_field_refuses_only_its_row",
+          "col_run_limited": "reload_ids_and_pages_follow_one_rule",
+          "col_run_local": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_run_near": "a_damaged_field_refuses_only_its_row",
+          "col_run_pair": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_run_reuse": "real::window_cases::schedules::generated_window_control",
+          "col_run_seek": "a_damaged_field_refuses_only_its_row",
+          "col_run_slot": "a_damaged_field_refuses_only_its_row",
+          "col_run_take": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_run_target": "a_damaged_field_refuses_only_its_row",
+          "col_run_walk": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_scan_begin": "a_damaged_field_refuses_only_its_row",
+          "col_scan_emit": "a_damaged_field_refuses_only_its_row",
+          "col_scan_gap": "fields_apart_scan_as_inline",
+          "col_scan_point": "a_damaged_field_refuses_only_its_row",
+          "col_scan_step": "a_damaged_field_refuses_only_its_row",
+          "col_scan_store": "a_damaged_field_refuses_only_its_row",
+          "col_seen": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_seen_begin": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_shape_whole": "entries::boundary_records",
+          "col_space_emit": "reload_ids_and_pages_follow_one_rule",
+          "col_space_finish": "entries::boundary_changes",
+          "col_space_job": "entries::boundary_changes",
+          "col_space_key": "reload_ids_and_pages_follow_one_rule",
+          "col_space_scan": "reload_ids_and_pages_follow_one_rule",
+          "col_space_stage": "reload_ids_and_pages_follow_one_rule",
+          "col_space_switch": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_space_take": "entries::boundary_changes",
+          "col_span_keys": "mark_maintenance::maintenance_runs_one_slice",
+          "col_stage_add": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_stage_advance": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_stage_capacity": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_stage_emit": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_stage_new": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_stage_value": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_stamp": "entries::boundary_changes",
+          "col_start": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_state_key": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_target": "reload_ids_and_pages_follow_one_rule",
+          "col_ticket_add": "a_version_two_record_is_frozen",
+          "col_ticket_covers": "fields_apart_scan_as_inline",
+          "col_ticket_filter": "entries::boundary_changes",
+          "col_ticket_protected": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_ticket_publish": "empty_apply_charges_only_the_source_head",
+          "col_ticket_record": "a_remove_deletes_field_keys_without_a_record",
+          "col_ticket_valid": "bounds::pages_refuse_without_reserving_the_number",
+          "col_trim": "reload_ids_and_pages_follow_one_rule",
+          "col_values_equal": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_version": "page_work::bounded_page_work",
+          "col_view_edit": "reload_ids_and_pages_follow_one_rule",
+          "col_view_index": "reload_ids_and_pages_follow_one_rule",
+          "col_view_range": "reload_ids_and_pages_follow_one_rule",
+          "col_view_slot": "a_damaged_field_refuses_only_its_row",
+          "col_write_limit": "empty_apply_charges_only_the_source_head",
+          "col_write_next": "empty_apply_charges_only_the_source_head",
+          "spans_add": "reclaim_on_native_web_store_at_allowance",
+          "spans_contains": "candidate_pages::pages_hidden_by_a_sibling_hole_have_no_insertion_count",
+          "spans_intersects": "entries::boundary_owners",
+          "writes_actual": "source::tests::real_packet_and_record_limits_price_head_and_point_entries",
+          "writes_begin": "a_version_two_record_is_frozen",
+          "writes_bound": "source::tests::real_packet_and_record_limits_price_head_and_point_entries",
+          "writes_carry": "reload_ids_and_pages_follow_one_rule",
+          "writes_check": "empty_apply_charges_only_the_source_head",
+          "writes_count": "empty_apply_charges_only_the_source_head",
+          "writes_debt": "reload_ids_and_pages_follow_one_rule",
+          "writes_fetch": "empty_apply_charges_only_the_source_head",
+          "writes_forget": "entries::boundary_owners",
+          "writes_lengths": "empty_apply_charges_only_the_source_head",
+          "writes_lower": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "writes_payload": "source::tests::real_packet_and_record_limits_price_head_and_point_entries",
+          "writes_visit": "source::tests::real_packet_and_record_limits_price_head_and_point_entries",
+          "writes_write": "a_version_two_record_is_frozen"
+        },
+        "unobserved": [],
+        "supplementary": [
+          "ca_validate_schema",
+          "col_change_cut",
+          "col_checkpoint_read",
+          "col_cover_read",
+          "col_covers",
+          "col_credit",
+          "col_find_cut",
+          "col_jobs_cover",
+          "col_nearer",
+          "col_notice_actions",
+          "col_notice_end",
+          "col_offer",
+          "col_origin_confirm",
+          "col_paged_head",
+          "col_primary_valid",
+          "col_probe_chunk",
+          "col_probe_edit",
+          "col_probe_first",
+          "col_probe_id",
+          "col_probe_parse",
+          "col_projection",
+          "col_rank",
+          "col_reloaded",
+          "col_shape_whole",
+          "col_space_finish",
+          "col_space_job",
+          "col_space_take",
+          "col_stamp",
+          "col_ticket_filter",
+          "spans_intersects",
+          "writes_forget"
+        ]
+      },
+      "adapter_paths": {
+        "pinned": 359,
+        "internal_calls": {
+          "ca_validate_schema": "two_point_edits_share_one_source_head",
+          "col_checkpoint_read": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_cover_read": "repeated_reloads_keep_store_keys_bounded",
+          "col_covers": "candidate_pages::a_batch_validates_replacements_against_staged_hole_retirement",
+          "col_credit": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_find_cut": "reclaim_on_native_web_store_at_allowance",
+          "col_jobs_cover": "scoped_order_counts_prefix_and_suffix",
+          "col_nearer": "fields_apart_scan_as_inline",
+          "col_notice_actions": "a_superseded_point_keeps_its_field_for_the_newer_commit",
+          "col_notice_end": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_offer": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_paged_head": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_primary_valid": "sqlite_origin_keeps_one_strict_head_across_reopen",
+          "col_probe_chunk": "drive::tests::seeded_field_only_writes_fail_the_body_floor",
+          "col_probe_edit": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_first": "drive::tests::a_reply_names_calls_from_before_its_apply",
+          "col_probe_id": "drive::tests::refusal_and_cancelled_page_offer_no_puts",
+          "col_probe_parse": "drive::tests::command_cells_default_to_the_declared_schedules",
+          "col_projection": "origin::order::a_refused_or_aborted_order_move_keeps_all_records",
+          "col_rank": "repeated_reloads_keep_store_keys_bounded",
+          "col_reloaded": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_shape_whole": "origin::catalog::a_catalog_whose_shape_record_does_not_read_whole_is_damaged_to_every_app",
+          "col_space_finish": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_space_job": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_space_take": "reload_reclaim_on_native_web_store_at_allowance",
+          "col_stamp": "drive::tests::first_sync_and_reopened_reads_emit_counts",
+          "col_ticket_filter": "reclaim_on_native_web_store_at_allowance"
+        },
+        "paired": {
+          "col_change_cut": "reclaim::job::observe_cut",
+          "spans_intersects": "coverage::spans::observe_intersects",
+          "writes_forget": "point::observe_forget",
+          "col_origin_confirm": "confirm_only_the_recovered_origin_head"
+        },
+        "cli": [
+          "col_probe_launch"
+        ]
+      },
+      "typed_results": {
+        "col_cover_read": {
+          "test": "coverage::observe_cover",
+          "normal": "7 true",
+          "substitutions": [
+            {
+              "change": "dst[0]=23",
+              "observed": "23 true"
+            },
+            {
+              "change": "out_ret=1",
+              "observed": "7 false"
+            },
+            {
+              "change": "out_ret=0",
+              "observed": "damaged"
+            }
+          ]
+        },
+        "col_origin_decode": {
+          "test": "origin::records::observe_origin",
+          "normal": "7 11 13",
+          "substitutions": [
+            {
+              "change": "dst[0]=23",
+              "observed": "23 11 13"
+            },
+            {
+              "change": "dst[1]=23",
+              "observed": "7 23 13"
+            },
+            {
+              "change": "dst[2]=23",
+              "observed": "7 11 23"
+            },
+            {
+              "change": "out_ret=1",
+              "observed": "7 none"
+            },
+            {
+              "change": "out_ret=0",
+              "observed": "damaged"
+            }
+          ]
+        },
+        "col_change_cut": {
+          "test": "reclaim::job::observe_cut",
+          "normal": "[97, 98]",
+          "substitutions": [
+            {
+              "change": "out_ret=1",
+              "observed": "[97]"
+            }
+          ]
+        },
+        "spans_intersects": {
+          "test": "coverage::spans::observe_intersects",
+          "normal": "true",
+          "substitutions": [
+            {
+              "change": "return Ok(false)",
+              "observed": "false"
+            }
+          ]
+        },
+        "writes_forget": {
+          "test": "point::observe_forget",
+          "normal": "0",
+          "substitutions": [
+            {
+              "change": "return Ok(true)",
+              "observed": "1"
+            }
+          ]
+        }
+      },
+      "boundary": {
+        "passed": 4,
+        "ignored": 0
+      },
+      "stock_and_adapter_confirmation": true,
+      "origin_cases": {
+        "tests/origin/records.rs": 12,
+        "tests/origin/order.rs": 10,
+        "tests/origin/generated.rs": 1,
+        "tests/origin/held.rs": 2,
+        "tests/origin/set.rs": 9,
+        "tests/origin/work.rs": 2,
+        "tests/origin/mod.rs": 1,
+        "tests/origin/faults.rs": 10
+      },
+      "collection": {
+        "passed": 313,
+        "ignored": 18
+      },
+      "collection_host": {
+        "passed": 16,
+        "ignored": 1
+      },
+      "file_host": {
+        "passed": 322,
+        "ignored": 44
+      },
+      "probe": {
+        "passed": 14,
+        "ignored": 0
+      },
+      "native_marks": {
+        "passed": 3,
+        "ignored": 1
+      },
+      "cli_help": true,
+      "declared_tests": {
+        "probe/tests.rs": {
+          "passed": 14,
+          "ignored": []
+        },
+        "src/served_page/space_tests.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/acceptance.rs": {
+          "passed": 25,
+          "ignored": []
+        },
+        "tests/container_cost.rs": {
+          "passed": 3,
+          "ignored": [
+            "readings_map",
+            "readings_sqlite",
+            "allocation_bounds",
+            "allocation_bounds_refuse_an_extra_allocation_per_edit"
+          ]
+        },
+        "tests/file_host/mark_maintenance.rs": {
+          "passed": 3,
+          "ignored": [
+            "hole_mark_after_page"
+          ]
+        },
+        "tests/file_host/mod.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/file_host/origin_disk.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/file_host/reading.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/reload_disk.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/file_host/suite.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_clock.rs": {
+          "passed": 4,
+          "ignored": []
+        },
+        "tests/file_host/sync_data.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_interrupt.rs": {
+          "passed": 3,
+          "ignored": []
+        },
+        "tests/file_host/sync_meter.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_parts.rs": {
+          "passed": 7,
+          "ignored": [
+            "first_syncs_at_512_000_rows",
+            "an_aged_store_at_64_000_rows_rests_within_its_bound",
+            "an_aged_store_at_512_000_rows_rests_within_its_bound",
+            "an_aged_store_at_512_000_rows_past_a_slot_of_eight_files_rests_within_its_bound",
+            "seeded_store_past_a_slot_of_eight_files_without_cleaning_is_refused_at_rest",
+            "seeded_cleaning_of_the_densest_file_is_refused",
+            "seeded_store_without_cleaning_is_refused_at_rest",
+            "parts_first_sync_reading",
+            "format1_first_syncs",
+            "page_replaces_at_512_000_rows",
+            "seeded_no_gap_cut_fails_the_consecutive_pages",
+            "page_replaces_at_64_000_rows",
+            "page_replace_readings",
+            "parts_first_sync_readings",
+            "parts_first_sync_reading_once"
+          ]
+        },
+        "tests/file_host/sync_reading.rs": {
+          "passed": 1,
+          "ignored": [
+            "counted_native_first_sync",
+            "counted_native_first_sync_refuses_a_slice_in_commit",
+            "native_first_sync_replay_edge",
+            "native_first_sync_replay_edge_refuses_a_slice_in_commit",
+            "first_sync_hourly",
+            "first_sync_readings"
+          ]
+        },
+        "tests/file_host/sync_reopen.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_run.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/file_host/sync_store.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/file_host/sync_work.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/model/abort.rs": {
+          "passed": 4,
+          "ignored": []
+        },
+        "tests/model/apart.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/apart_bounds.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/bounds.rs": {
+          "passed": 13,
+          "ignored": []
+        },
+        "tests/model/commit_maintenance.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/model/consumer.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/counted.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/drive.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/model/durable.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/model/fixture.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/generate.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/local_points.rs": {
+          "passed": 18,
+          "ignored": []
+        },
+        "tests/model/maintenance.rs": {
+          "passed": 2,
+          "ignored": [
+            "sqlite_hole_mark_after_page"
+          ]
+        },
+        "tests/model/mark_seeds.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/model/mark_work.rs": {
+          "passed": 4,
+          "ignored": [
+            "large_marks_and_reclaim"
+          ]
+        },
+        "tests/model/marks.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/model/open_refusal.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/model/order.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/page_candidate.rs": {
+          "passed": 16,
+          "ignored": []
+        },
+        "tests/model/page_stamps.rs": {
+          "passed": 10,
+          "ignored": []
+        },
+        "tests/model/page_work.rs": {
+          "passed": 6,
+          "ignored": [
+            "large_page_work",
+            "large_light_pricing"
+          ]
+        },
+        "tests/model/pages.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/model/point.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/point_work.rs": {
+          "passed": 6,
+          "ignored": [
+            "large_point_work"
+          ]
+        },
+        "tests/model/port_holes.rs": {
+          "passed": 3,
+          "ignored": []
+        },
+        "tests/model/price.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/reference.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/source_records.rs": {
+          "passed": 17,
+          "ignored": []
+        },
+        "tests/model/ticket_history.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/model/window.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/model/window_candidate.rs": {
+          "passed": 9,
+          "ignored": [
+            "window_work_large",
+            "window_in_run_edit_work"
+          ]
+        },
+        "tests/model/window_schedules.rs": {
+          "passed": 3,
+          "ignored": [
+            "generated_window_moved_anchor_regression",
+            "generated_window_hole_cut_regression",
+            "generated_window_64",
+            "generated_window_hourly",
+            "window_notice_overflow_gathers_only_uncached_changed_bodies"
+          ]
+        },
+        "tests/origin/catalog.rs": {
+          "passed": 12,
+          "ignored": []
+        },
+        "tests/origin/edges.rs": {
+          "passed": 7,
+          "ignored": []
+        },
+        "tests/origin/faults.rs": {
+          "passed": 10,
+          "ignored": []
+        },
+        "tests/origin/fixture.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/origin/generated.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/origin/held.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/origin/mod.rs": {
+          "passed": 1,
+          "ignored": []
+        },
+        "tests/origin/order.rs": {
+          "passed": 10,
+          "ignored": []
+        },
+        "tests/origin/probe.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/origin/records.rs": {
+          "passed": 12,
+          "ignored": []
+        },
+        "tests/origin/set.rs": {
+          "passed": 9,
+          "ignored": []
+        },
+        "tests/origin/work.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/paged_retention.rs": {
+          "passed": 2,
+          "ignored": []
+        },
+        "tests/point_charge.rs": {
+          "passed": 8,
+          "ignored": []
+        },
+        "tests/reading/law.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/mod.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/reload_web.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/sqlite.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading/web.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reading.rs": {
+          "passed": 3,
+          "ignored": [
+            "controls",
+            "hourly"
+          ]
+        },
+        "tests/reload/crash.rs": {
+          "passed": 4,
+          "ignored": []
+        },
+        "tests/reload/fixture.rs": {
+          "passed": 0,
+          "ignored": []
+        },
+        "tests/reload/law.rs": {
+          "passed": 5,
+          "ignored": []
+        },
+        "tests/reload/spaces.rs": {
+          "passed": 11,
+          "ignored": []
+        },
+        "tests/reload.rs": {
+          "passed": 14,
+          "ignored": []
+        },
+        "tests/work.rs": {
+          "passed": 2,
+          "ignored": []
+        }
+      },
+      "supplement": "oracle/extended.json from ./check.sh extended",
+      "scope": "K collection and probe over typed Rust adapters and host callbacks"
+    }
+  }
+}

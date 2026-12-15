@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	14	1	!=	==	refused	4	while p!=0:
+index.lsrk	16	1	mask==0	true	refused	7	if mask==0: break
+index.lsrk	24	1	or	and	refused	6	if p==0 or t[p+1]!=key: return 0
+index.lsrk	41	1	t.len<8 or value==0	false	refused	5	if t.len<8 or value==0: return 0
+index.lsrk	43	1	!=	==	refused	4	if leaf!=0 and t[leaf+1]==key:
+index.lsrk	43	1	and	or	refused	6	if leaf!=0 and t[leaf+1]==key:
+index.lsrk	46	1	leaf==0	true	refused	5	if leaf==0:
+index.lsrk	55	1	t[1]==0 and t[2]+8>as_u64(t.len)	true	refused	4	if t[1]==0 and t[2]+8>as_u64(t.len): return 0
+index.lsrk	58	1	(mask&diff)==0	false	refused	6	while (mask&diff)==0: mask=mask>>1
+index.lsrk	81	1	or	and	refused	5	if t.len<8 or t[0]==0: return 0
+index.lsrk	81	1	==	!=	refused	6	if t.len<8 or t[0]==0: return 0
+index.lsrk	92	1	t[p+1]!=key	true	refused	3	if t[p+1]!=key: return 0
+index.lsrk	94	1	==	!=	refused	4	if link==0:
+index.lsrk	94	1	link==0	true	refused	5	if link==0:
+index.lsrk	94	1	link==0	false	refused	6	if link==0:
+index.lsrk	112	1	<	<=	refused	3	if t.len<8 or t[0]==0: return 0
+index.lsrk	112	1	t.len<8 or t[0]==0	false	SURVIVED	5	if t.len<8 or t[0]==0: return 0
+index.lsrk	112	1	t.len<8 or t[0]==0	true	refused	7	if t.len<8 or t[0]==0: return 0
+index.lsrk	118	1	>=	>	refused	5	if ((sample^key)>>1)>=mask:
+index.lsrk	127	1	p!=0 and t[p+1]>=key	true	refused	3	if p!=0 and t[p+1]>=key: return p
+index.lsrk	127	1	and	or	refused	3	if p!=0 and t[p+1]>=key: return p
+index.lsrk	137	1	r.len<2	true	refused	5	if r.len<2: return false
+index.lsrk	138	1	start<r[0]	true	refused	4	if start<r[0]: r[0]=start
+index.lsrk	139	1	stop>r[1]	true	refused	8	if stop>r[1]: r[1]=stop
+index.lsrk	140	1	true	false	refused	6	return true
+index.lsrk	144	1	not present or index==LA_OBS_MAX or r.len<2	true	refused	5	if not present or index==LA_OBS_MAX or r.len<2: return false
+index.lsrk	144	1	<	<=	refused	6	if not present or index==LA_OBS_MAX or r.len<2: return false
+index.lsrk	155	1	false	true	refused	4	if c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX: return false
+index.lsrk	155	1	c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX	false	refused	6	if c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX: return false
+index.lsrk	155	1	or	and	refused	7	if c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX: return false
+index.lsrk	155	1	c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX	true	refused	6	if c.len<9 or accepted!=(LA_OBS_SOME|as_u64(fragment)) or run!=serial or space!=asked or first==LA_OBS_MAX: return false
+index.lsrk	157	1	first>len	true	refused	4	if first>len: c[0]=len
+index.lsrk	157	1	first>len	false	refused	4	if first>len: c[0]=len
+index.lsrk	159	1	>	>=	SURVIVED	4	if end>len: c[1]=len
+index.lsrk	159	1	end>len	true	refused	5	if end>len: c[1]=len
+index.lsrk	162	1	len!=old	true	refused	5	if len!=old:
+index.lsrk	179	1	and	or	refused	5	if c[8]==0 and (at==0 or t[at+1]>=c[0]):
+index.lsrk	184	1	c[6]==0	false	refused	3	if c[6]==0:
+index.lsrk	184	1	==	!=	refused	6	if c[6]==0:
+index.lsrk	193	1	chunk!=c[7]	false	refused	6	if chunk!=c[7]: cost=5

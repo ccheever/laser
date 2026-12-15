@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/ancestor_row_state.rs,163,test,untouched,0,,list_cases
+contract/cli/tests/it/branch.rs,214,test,untouched,0,,list_cases
+contract/cli/tests/it/current.rs,176,test,untouched,0,,list_cases
+contract/cli/tests/it/delete_rows.rs,557,test,untouched,0,,list_cases
+contract/cli/tests/it/first.rs,70,test,untouched,0,,list_cases
+contract/cli/tests/it/lists.rs,1367,test,untouched,0,,list_cases
+contract/cli/tests/it/match_guards.rs,232,test,untouched,0,,list_cases
+contract/cli/tests/it/records.rs,291,test,untouched,0,,list_cases
+contract/cli/tests/it/reorder_binding.rs,121,test,untouched,0,,list_cases
+contract/cli/tests/it/row_lookup.rs,266,test,untouched,0,,list_cases
+contract/cli/tests/it/tables.rs,414,test,untouched,0,,list_cases
+contract/cli/tests/it/when.rs,255,test,untouched,0,,list_cases

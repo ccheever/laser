@@ -1,0 +1,121 @@
+fn ce_test_paint(data: Slice[u8]) -> bool:
+	facets fuel
+	var src: FixedArray[u32,44]=fixed_new()
+	var dst: FixedArray[u32,31]=fixed_new()
+	for i in 0..<44: src[i]=data.read_u32_le(i*4)
+	let status=ce_paint(src:src.as_slice(),edit dst:dst.as_mut_slice())
+	if status!=data.read_u32_le(176): return false
+	if status>=4: return true
+	for i in 0..<31:
+		if i<23 and (status&1)==0: continue
+		if i>=23 and (status&2)==0: continue
+		if dst[i]!=data.read_u32_le(180+4*i): return false
+	return true
+
+@export_abi
+fn test_ce_loan() -> bool:
+	facets fuel
+	var src: FixedArray[u32,44]=fixed_new()
+	var dst: FixedArray[u32,31]=fixed_new()
+	dst[0]=137
+	if ce_paint(src:src.as_slice(),edit dst:dst.as_mut_slice().take_mut(30))!=6: return false
+	if ce_paint(src:src.as_slice().take(43),edit dst:dst.as_mut_slice())!=6: return false
+	if dst[0]!=137: return false
+	src[1]=63
+	src[2]=13
+	if ce_paint(src:src.as_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if dst[28]!=13 or dst[29]!=13: return false
+	src[3]=1
+	src[4]=1
+	if ce_paint(src:src.as_slice(),edit dst:dst.as_mut_slice())!=3: return false
+	return dst[24]==13
+
+@export_abi
+fn test_ce_vector_precedence() -> bool:
+	facets fuel
+	var src: FixedArray[u32,24]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	src[0]=17
+	src[1]=23
+	src[2]=1
+	src[3]=5
+	src[4]=26
+	src[5]=77
+	src[9]=1
+	src[12]=3
+	src[13]=25
+	src[14]=78
+	src[15]=4
+	src[16]=9
+	src[18]=4
+	src[19]=3
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!=17 or dst[1]!=23 or dst[2]!=1 or dst[3]!=26 or dst[4]!=77: return false
+	if dst[5]!=1 or dst[6]!=25 or dst[7]!=78 or dst[8]!=1 or dst[9]!=0: return false
+	src[2]=0
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[6]!=26 or dst[7]!=77: return false
+	src[3]=3
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	src[4]=2
+	src[6]=4
+	src[7]=13
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[2]!=0 or dst[5]!=0: return false
+	src[7]=12
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	return ce_vector(src:src.as_slice().take(11),edit dst:dst.as_mut_slice())==2
+
+@export_abi
+fn test_ce_tint_refusal() -> bool:
+	facets fuel
+	var d: FixedArray[u32,3]=fixed_new()
+	if ce_tint(scene:false,code:0,a:0,b:0,style:0,light:1,dark:2,edit dst:d.as_mut_slice())!=2: return false
+	if ce_tint(scene:false,code:2,a:44,b:0,style:0,light:1,dark:2,edit dst:d.as_mut_slice())!=3: return false
+	if d[2]!=44: return false
+	if ce_tint(scene:true,code:2,a:45,b:0,style:0,light:1,dark:2,edit dst:d.as_mut_slice())!=4: return false
+	if ce_tint(scene:true,code:0,a:0,b:0,style:5,light:1,dark:2,edit dst:d.as_mut_slice())!=0: return false
+	if d[0]!=1 or d[1]!=2: return false
+	if ce_tint(scene:false,code:1,a:3,b:4,style:2,light:1,dark:2,edit dst:d.as_mut_slice())!=0: return false
+	if d[0]!=3 or d[1]!=4: return false
+	if ce_tint(scene:true,code:0,a:0,b:0,style:0,light:1,dark:2,edit dst:d.as_mut_slice())!=1: return false
+	return d[2]==2
+
+@export_abi
+fn test_ce_diagnostics() -> bool:
+	facets fuel
+	let code=b"\x02\x01\x00\x00\x00\x28"
+	if ce_unsupported(style:true,id:47,code:,raw:b"\xc2\xa0 color(srgb)")!=1: return false
+	if ce_unsupported(style:true,id:75,code:,raw:b"color(")!=2: return false
+	if ce_unsupported(style:true,id:53,code:,raw:b"color(")!=0: return false
+	if ce_unsupported(style:true,id:75,code:code.take(5),raw:b"color(")!=0: return false
+	return ce_unsupported(style:true,id:75,code:,raw:b"colors")==0
+
+@export_abi
+fn test_ce_lookups() -> bool:
+	facets fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	src[2]=1
+	if not ce_parent(src.as_slice()): return false
+	src[6]=1
+	src[15]=1
+	if ce_parent(src.as_slice()): return false
+	return ce_literal_id(style:true,id:75,code:b"\x02\xff\xff\xff\xff\x28")==4294967296
+
+@export_abi
+fn test_ce_vector_loan_limits() -> bool:
+	facets fuel
+	var src: FixedArray[u32,13]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	dst[0]=42
+	if ce_vector(src:src.as_slice().take(6),edit dst:dst.as_mut_slice())!=2: return false
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if ce_vector(src:src.as_slice().take(12),edit dst:dst.as_mut_slice().take_mut(10))!=2: return false
+	if dst[0]!=42: return false
+	src[2]=1
+	src[3]=2
+	for role in 0..<256:
+		src[4]=role|256
+		let parent=ce_parent(src.as_slice().take(12))
+		if parent!=(role==2 or role==13): return false
+	return true

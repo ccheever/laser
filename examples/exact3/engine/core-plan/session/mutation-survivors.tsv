@@ -1,0 +1,2 @@
+file	line	was	became	reason
+frames.lsrk	28	>	>=	When end equals old the added call is cp_session_gap with width zero. Its first branch returns true before any access or allocation.

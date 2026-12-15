@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+controls/client.lsrk	20	1	true	false	refused	13	if state[6]!=0 or state[5]>2147483647: bad=true
+controls/client.lsrk	22	1	step!=10 or state[6]!=0xffffffff or state[5]<2147483648	true	refused	11	if step!=10 or state[6]!=0xffffffff or state[5]<2147483648: bad=true
+controls/effect_controls.lsrk	15	1	kind!=8	true	refused	17	if kind!=8: return false
+controls/effect_controls.lsrk	18	1	not base_append(s: b"px ", edit dst:, edit state: pos)	true	refused	16	if not base_append(s: b"px ", edit dst:, edit state: pos): return false
+controls/families.lsrk	4	1	>	>=	refused	15	if units/64>65535: return -1
+controls/families.lsrk	14	1	<	<=	refused	0	for i in 0..<13: order[i]=ids[i]
+controls/flex_keywords.lsrk	4	1	axis==0 and not base_append(s: b"width:", edit dst:, edit state: pos)	true	refused	14	if axis==0 and not base_append(s: b"width:", edit dst:, edit state: pos): return false
+controls/flex_keywords.lsrk	5	1	false	true	refused	12	if axis==1 and not base_append(s: b"height:", edit dst:, edit state: pos): return false
+controls/mod.lsrk	18	1	kind==2	true	refused	12	if kind==2:
+controls/mod.lsrk	22	1	kind<=8	true	refused	13	if kind<=8: return lct_effect(kind:, a:, b:, edit dst:, edit pos:)
+controls/read.lsrk	3	1	!=	==	refused	14	if (a.len!=0 and a.len!=4) or b.len!=4 or dst.len<4: return false
+controls/read.lsrk	6	1	<	<=	refused	15	if a.len==4 and ((i<2 and a[i]<b[i]) or (i>=2 and a[i]>b[i])): dst[i]=a[i]
+controls/tests.lsrk	9	1	not	(removed)	refused	14	if not base_append(s: b"-", edit dst:, edit state: pos.as_mut_slice()): return -1
+controls/tests.lsrk	12	1	<	<=	refused	1	for j in 0..<6:

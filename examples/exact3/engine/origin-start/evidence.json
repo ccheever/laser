@@ -1,0 +1,323 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "rung": 1,
+      "command": "$LASER verify $S/ost.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build $S/ost.lsrk --release --lean --emit-abi $S --static-lib $S/libost.a",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start",
+      "exit": 0,
+      "passed": 41,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-auth-door",
+      "exit": 0,
+      "passed": 65,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test observed --test observed_flat",
+      "exit": 0,
+      "passed": 41,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries selected_directory",
+      "exit": 0,
+      "passed": 2,
+      "ignored": 0,
+      "provider": "Rust"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test harvest -- --exact harvest",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "provider": "Rust",
+      "vectors": 46
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test reasons -- --exact harvest_reasons",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "provider": "Rust",
+      "vectors": 77
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact harvest_state",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "provider": "Rust",
+      "vectors": 22
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test $S/replay.lsrk",
+      "exit": 0,
+      "passed": 243
+    },
+    {
+      "rung": 2,
+      "command": "$LASER build $S/replay.lsrk --release --target=wasm32 --lean -o $S/replay.wasm",
+      "exit": 0,
+      "approved": 945,
+      "residual": 135
+    },
+    {
+      "rung": 2,
+      "command": "node oracle/wasm.js $S/replay.wasm 243",
+      "exit": 0,
+      "passed": 243
+    },
+    {
+      "rung": 2,
+      "command": "oracle/faults.py: laser build --release --target=wasm32 --lean + node oracle/wasm.js",
+      "refused": 20,
+      "by": {
+        "directory": "test_ost_0",
+        "key": "test_ost_0",
+        "retry": "test_ost_why_54",
+        "redaction": "test_ost_why_18",
+        "link text": "test_ost_why_30",
+        "partition": "test_ost_selection_order",
+        "selection": "test_ost_selection_order",
+        "paging": "test_ost_selection_order",
+        "writer drop": "test_ost_writer",
+        "timeout": "test_ost_widths",
+        "new clock": "test_ost_wait_intervals",
+        "opening": "test_ost_wait_intervals",
+        "post": "test_ost_frame_limits",
+        "give back": "test_ost_verdict_0",
+        "delivery": "test_ost_drain",
+        "untaken": "test_ost_frame_limits",
+        "close debts": "test_ost_async",
+        "close receipt": "test_ost_async",
+        "end count": "test_ost_async",
+        "notification": "test_ost_async"
+      }
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test observed --test observed_flat",
+      "exit": 0,
+      "passed": 41,
+      "ignored": 0,
+      "provider": "K adapter"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries selected_directory",
+      "exit": 0,
+      "passed": 2,
+      "ignored": 0,
+      "provider": "K adapter"
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test harvest -- --exact harvest",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "provider": "K adapter",
+      "vectors": 46
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test reasons -- --exact harvest_reasons",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "provider": "K adapter",
+      "vectors": 77
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact harvest_state",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "provider": "K adapter",
+      "vectors": 22
+    },
+    {
+      "rung": 2,
+      "command": "cargo test --locked --offline -p exact-origin-start --test generated -- --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "ignored": 0,
+      "seed": 30415944481,
+      "valid": 255568,
+      "relative": 181819,
+      "invalid_key": 562613,
+      "messages": 1000000
+    },
+    {
+      "rung": 3,
+      "command": "cargo test --offline --locked -p exact-origin-start --no-run --message-format=json --test flat_link --test harvest --test reasons --test start --test state",
+      "exit": 0,
+      "skipped_entries": {
+        "ost_path_header": "harvest --exact harvest",
+        "ost_path_size": "harvest --exact harvest",
+        "ost_path": "harvest --exact harvest",
+        "ost_width": "harvest --exact harvest",
+        "ost_message": "reasons --exact harvest_reasons",
+        "ost_capacity": "reasons --exact harvest_reasons",
+        "ost_retry": "reasons --exact harvest_reasons",
+        "ost_install": "state --exact boundaries",
+        "ost_admit": "state --exact boundaries",
+        "ost_reader": "state --exact boundaries",
+        "ost_launch": "state --exact boundaries",
+        "ost_run": "state --exact boundaries",
+        "ost_notify": "state --exact boundaries",
+        "ost_hand": "state --exact harvest_state",
+        "ost_writer": "state --exact harvest_state",
+        "ost_deadline": "state --exact harvest_state",
+        "ost_time": "start --exact promises::a_pump_with_nothing_queued_returns_waiting_and_changes_nothing",
+        "ost_decode": "flat_link --exact a_flat_origin_links_only_its_envelope_reader",
+        "ost_reason": "start --exact accounts::an_account_directory_refuses_an_installation_origin_before_any_file"
+      },
+      "refused": 19
+    },
+    {
+      "rung": 3,
+      "command": "cargo test --locked --offline -p exact-origin-start",
+      "exit": 0,
+      "passed": 41,
+      "ignored": 0,
+      "provider": "K adapter"
+    },
+    {
+      "rung": 3,
+      "command": "cargo test --locked --offline -p exact-auth-door",
+      "exit": 0,
+      "passed": 65,
+      "ignored": 0,
+      "provider": "K adapter"
+    },
+    {
+      "rung": 2,
+      "command": "kmutate path.lsrk --root . --run ./check.sh mutant --max 40 --seed 1 --jobs 2 --out $S/path.tsv",
+      "exit": 0,
+      "refused": 40
+    },
+    {
+      "rung": 2,
+      "command": "kmutate refused.lsrk --root . --run ./check.sh mutant --max 40 --seed 1 --jobs 2 --out $S/refused.tsv",
+      "exit": 0,
+      "refused": 40
+    },
+    {
+      "rung": 2,
+      "command": "kmutate account.lsrk --root . --run ./check.sh mutant --max 40 --seed 1 --jobs 2 --out $S/account.tsv",
+      "exit": 0,
+      "refused": 40
+    },
+    {
+      "rung": 2,
+      "command": "kmutate launch.lsrk --root . --run ./check.sh mutant --max 40 --seed 1 --jobs 2 --out $S/launch.tsv",
+      "exit": 0,
+      "refused": 40
+    },
+    {
+      "rung": 2,
+      "command": "kmutate run.lsrk --root . --run ./check.sh mutant --max 40 --seed 1 --jobs 2 --out $S/run.tsv",
+      "exit": 0,
+      "refused": 40
+    },
+    {
+      "rung": 1,
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "parity": 243,
+  "coverage": {
+    "files": 12,
+    "lines": 4573
+  },
+  "lean": {
+    "approved": 203,
+    "residual": 82
+  },
+  "vectors": {
+    "vectors.tsv": 46,
+    "reasons.tsv": 77,
+    "state.tsv": 22
+  },
+  "source_sha256": "9511786d8a06e7fa889c8da0f41ed505ac8a56f68728e2584f8846e502217b1f",
+  "account_workloads": {
+    "rust": {
+      "command": "cargo test --locked --offline -p exact-origin-start --test cost_inputs --no-run --message-format=json",
+      "parser": "accounts::work::trace_resolves_failed_and_directory_opens_separately_from_listings",
+      "workload": "accounts::work::opening_an_account_does_constant_name_work",
+      "inputs": [
+        [
+          8,
+          null
+        ],
+        [
+          64,
+          null
+        ],
+        [
+          8,
+          "list"
+        ],
+        [
+          64,
+          "drafts"
+        ]
+      ],
+      "passed": 5
+    },
+    "adapter": {
+      "command": "cargo test --locked --offline -p exact-origin-start --test cost_inputs --no-run --message-format=json",
+      "parser": "accounts::work::trace_resolves_failed_and_directory_opens_separately_from_listings",
+      "workload": "accounts::work::opening_an_account_does_constant_name_work",
+      "inputs": [
+        [
+          8,
+          null
+        ],
+        [
+          64,
+          null
+        ],
+        [
+          8,
+          "list"
+        ],
+        [
+          64,
+          "drafts"
+        ]
+      ],
+      "passed": 5
+    },
+    "syscall_counts": "unavailable on this host"
+  }
+}

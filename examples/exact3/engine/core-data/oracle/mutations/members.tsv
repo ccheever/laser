@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+members.lsrk	8	1	failed	true	refused	2	if failed: flags+=4
+members.lsrk	9	1	answered	true	refused	1	if answered:
+members.lsrk	10	1	not	(removed)	refused	2	if closed or not asked: flags+=8
+members.lsrk	21	1	!=	==	refused	2	let flags=cd_member_update(active: m.active, stale: m.stale, failed: m.failure!=0, answered: error==0, closed:, asked:, differs: m.value!=value)
+members.lsrk	24	1	!=	==	refused	2	if (flags&4)!=0: state.failed-=1
+members.lsrk	25	1	(flags&8)!=0	true	refused	1	if (flags&8)!=0: state.stale+=1
+members.lsrk	31	1	!=	==	refused	1	m.stale=(flags&8)!=0
+members.lsrk	45	1	>	>=	refused	1	while values.len>start:
+members.lsrk	55	1	index>=count	false	refused	1	if index>=count: return CD_NONE
+members.lsrk	59	1	>	>=	refused	2	if request.len!=3 or kind>10: return false
+members.lsrk	59	1	request.len!=3 or kind>10	true	refused	1	if request.len!=3 or kind>10: return false
+members.lsrk	59	1	request.len!=3 or kind>10	false	refused	2	if request.len!=3 or kind>10: return false

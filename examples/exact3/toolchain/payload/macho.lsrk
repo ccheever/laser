@@ -1,0 +1,38 @@
+// Apple host binaries require a checked header. Mobile code also requires
+// a build version for its platform. Only prebuilt hosts must be unsigned.
+fn xtc_thin(b: Slice[u8], kind: u32, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if b.len<32: return 1
+	let magic=xtc_word(b:, at: 0, le: false)
+	let le=magic==0xcffaedfe
+	if not le and magic!=0xfeedfacf: return 2
+	let cpu=xtc_word(b:, at: 4, le:)
+	if cpu!=0x0100000c:
+		detail[1]=as_u64(cpu)
+		return 3
+	let count=xtc_word(b:, at: 16, le:)
+	let size=xtc_word(b:, at: 20, le:)
+	if size>b.len-32: return 4
+	if kind==2: return 0
+	let end=32+size
+	var pos: u32=32
+	var found=false
+	for i in 0..<count:
+		if end-pos<8: return 5
+		let cmd=xtc_word(b:, at: pos, le:)
+		let width=xtc_word(b:, at: pos+4, le:)
+		if width<8 or width>end-pos: return 6
+		if cmd==0x24: return 7
+		if kind>=8 and cmd==0x1d: return 8
+		if cmd==0x32:
+			if width<12: return 9
+			let platform=xtc_word(b:, at: pos+8, le:)
+			detail[1]=as_u64(platform)
+			if kind==9:
+				if platform!=7: return 11
+			else:
+				if platform!=2: return 10
+			found=true
+		pos+=width
+	if not found: return 12
+	return 0

@@ -1,0 +1,50 @@
+// Rows are visible only after all bytes have arrived. Retire the whole
+// prefix when the deferred run empties, or when the owner is cancelled.
+fn ao_push(edit rows: Arena[AoArrival], edit data: Arena[u8], meta: Slice[u64], payload: Slice[u8]) -> bool:
+	facets fuel
+	let start=data.len
+	for i in 0..<payload.len:
+		if not data.push(payload[i]):
+			while data.len>start:
+				data.pop()
+			return false
+	let item=AoArrival(at: meta[1], revision: meta[2], extra: meta[5], detail: meta[6], node: as_u32(meta[3]), generation: as_u32(meta[4]), aux: as_u32(meta[7]), tag: as_u32(meta[0]), start:, size: payload.len)
+	if rows.push(item): return true
+	while data.len>start:
+		data.pop()
+	return false
+
+fn ao_held(rows: Arena[AoArrival], head, node, generation: u32) -> bool:
+	facets fuel
+	for i in head..<rows.len:
+		let r=rows.at(i)
+		if r.tag==2 and r.node==node and r.generation==generation: return true
+	return false
+
+fn ao_clear(edit rows: Arena[AoArrival], edit data: Arena[u8], edit head: u32) -> unit:
+	facets fuel
+	while rows.len!=0:
+		rows.pop()
+	while data.len!=0:
+		data.pop()
+	head=0
+
+fn ao_pop(edit rows: Arena[AoArrival], edit data: Arena[u8], edit head: u32, edit meta: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if head==rows.len: return false
+	let r=rows.at(head)
+	if dst.len<r.size: return false
+	meta[0]=as_u64(r.tag)
+	meta[1]=r.at
+	meta[2]=r.revision
+	meta[3]=as_u64(r.node)
+	meta[4]=as_u64(r.generation)
+	meta[5]=r.extra
+	meta[6]=r.detail
+	meta[7]=as_u64(r.aux)
+	for i in 0..<r.size:
+		dst[i]=data.at(r.start+i)
+	head+=1
+	if head==rows.len:
+		ao_clear(edit rows:, edit data:, edit head:)
+	return true

@@ -1,0 +1,2 @@
+file	line	change	reason
+hulls.lsrk	149	< to <=	Each retained vertex occurs once on the convex perimeter. Comparing the minimum with itself reassigns the same index.

@@ -1,0 +1,16 @@
+@export_abi
+pub fn te_font_extent(ascent, descent, gap: f32, specified: bool, height: f64, edit extent: Slice[f64]) -> bool:
+	if extent.len<2: return false
+	var leading=f32_to_f64(gap)
+	var used=f32_to_f64(ascent)+f32_to_f64(descent)+leading
+	if specified:
+		leading=height-f32_to_f64(ascent+descent)
+		used=height
+	let half=f64_from_bits(base_floor(f64_to_bits(leading*0.5)))
+	extent[0]=f32_to_f64(ascent)+half
+	extent[1]=used-extent[0]
+	return true
+
+@export_abi
+pub fn te_expand_space(first, fit, skipped, i, cp: u32) -> bool:
+	return first<=i and i<fit and i!=skipped and cp==32

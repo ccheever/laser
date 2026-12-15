@@ -1,0 +1,35 @@
+pub fn test_la_graph_values_wrapper() -> bool:
+	var f=la_graph_blank()
+	f.size=LaLayoutSize(width: 19, height: 7)
+	f.overflow=LaLayoutRect(x: 2, y: 3, width: 23, height: 9)
+	var style=la_box_style_default()
+	style.overflow=LaIndexPair(first: LA_OVERFLOW_HIDDEN, second: LA_OVERFLOW_VISIBLE)
+	let r=la_fragment_overflow_for_parent(fragment: f, style:)
+	return r.x==0 and r.y==3 and r.width==19 and r.height==9
+
+pub fn test_la_graph_payload_leaf() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	let arena=la_fragment_arena_default(session: 52, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	if la_fragment_arena_release_queue(arena).session!=52: return false
+	let f=la_graph_blank()
+	let space=LaOptionalId(present: true, id: 8)
+	let node=LaNodeKey(index: 3, generation: 7)
+	let size=LaLayoutSize(width: 20, height: 31)
+	let id=la_fragment_arena_insert_leaf_in_space(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), space:, epoch: 17, node:, size:, padding: f.padding, border: f.border, baselines: f.baselines, bfc_block_offset: f.bfc_block_offset, proof: f.proof)
+	if id!=0: return false
+	let read=la_fragment_arena_get(slots: slots.as_slice(), rows: rows.as_slice(), id:)
+	if read.key.space!=8 or read.key.epoch!=17 or read.node.generation!=7: return false
+	return read.size.width==20 and read.overflow.height==31 and read.overflow.width==20
+
+pub fn test_la_graph_services_edges() -> bool:
+	if la_graph_deferred(known: true, upper: 8): return false
+	if not la_graph_deferred(known: true, upper: 9): return false
+	if not la_graph_deferred(known: false, upper: 0): return false
+	let a=LaFragmentArena(session: 11, capacity: 0)
+	let span=LaSpan(start: 9, count: 2)
+	let reply=LaGraphResource(session: 11, id: LaOptionalId(present: true, id: 2), span:)
+	if la_fragment_arena_with_lines(arena: a, id: 3, reply:).id.present: return false
+	return la_fragment_arena_with_lines(arena: a, id: 2, reply:).span.count==2

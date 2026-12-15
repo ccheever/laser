@@ -1,0 +1,162 @@
+{
+  "crate": "game/durable",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Darwin 27.0.0 arm64",
+  "joined_sha256": "39efc08519819f9b06786d63a7243e6a69274d2be6d7395947cab280a3939561",
+  "command": "./check.sh",
+  "rung": 3,
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify gdur.lsrk --target=$target --lean --json",
+        "laser build gdur.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)",
+        "laser build store/api/native/backing.lsrk --release --lean --owner SapiBacking --emit-abi backing"
+      ],
+      "targets": {
+        "native64": {
+          "approved": 232,
+          "residual": 111,
+          "total": 343
+        },
+        "wasm32": {
+          "approved": 232,
+          "residual": 111,
+          "total": 343
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "bash -eu -o pipefail store/api/oracle/setup.sh",
+        "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
+        "laser test gdur_tests.lsrk --target=native64 --json",
+        "python3 store/api/oracle/mutate.py gdur $dir",
+        "./gdur-debug and ./gdur-release, each followed by node store/api/oracle/wasm.js gdur",
+        "bash -eu -o pipefail game/durable/oracle/names.sh"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "tests": 18,
+      "rust_vectors": {
+        "commands": 1259,
+        "output_bytes": 230922
+      },
+      "native": {
+        "debug": {
+          "commands": 1259,
+          "output_bytes": 230922
+        },
+        "release": {
+          "commands": 1112,
+          "output_bytes": 222194
+        }
+      },
+      "wasm32": {
+        "debug": {
+          "commands": 1259,
+          "output_bytes": 230922
+        },
+        "release": {
+          "commands": 1112,
+          "output_bytes": 222194
+        }
+      },
+      "refused": 22,
+      "mutations": [
+        "leading-dot",
+        "code",
+        "quota",
+        "flush",
+        "page",
+        "early",
+        "in-place",
+        "uncertain",
+        "call-index",
+        "drop",
+        "reopen",
+        "order",
+        "names",
+        "name-backtick",
+        "name-colon",
+        "name-64",
+        "uncertain-untargeted",
+        "page-honors-done-seed",
+        "decimal-19",
+        "capacity",
+        "header",
+        "planner-name-64"
+      ],
+      "extra_name_pairs": 1042
+    },
+    "3": {
+      "commands": [
+        "cargo generate-lockfile --offline",
+        "cargo test --offline --locked -p exact-game-durable -p exact-game-hosted --tests"
+      ],
+      "passed": 46,
+      "ignored": 0,
+      "suites": [
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/adapter_trace.rs",
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/store.rs",
+          "passed": 8,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "unittests src/lib.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/contract.rs",
+          "passed": 12,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/mounted.rs",
+          "passed": 3,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/render_scale.rs",
+          "passed": 3,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/state.rs",
+          "passed": 19,
+          "ignored": 0,
+          "filtered": 0
+        },
+        {
+          "suite": "tests/tape_and_timing.rs",
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        }
+      ]
+    }
+  },
+  "owner_sha256": "3e381fb7063a22c78a363f8ceabcbfda3adb017d400b3146969212d29666f693"
+}

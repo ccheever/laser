@@ -1,0 +1,14 @@
+// The two registrations in follow.rs refuse the second list of the
+// same id before building any capability. The duplicate check reads
+// list rows only. Preserve their order and the actual ids.
+fn gc_tree_registration(v: Slice[u8], code, index: u32) -> bool:
+	var words: FixedArray[u64, 16]=fixed_new()
+	var table: FixedArray[u32, 32]=fixed_new()
+	for i in 0..<v.len/8:
+		words[i*4]=0
+		words[i*4+1]=v.read_u64_le(i*8)
+		words[i*4+2]=0
+		words[i*4+3]=0
+	let all=words.as_slice()
+	let r=gc_schema_new(hz: 60, page_rows: 512, rows: all.take(v.len/2), text: b"", makers: 0, edit table: table.as_mut_slice())
+	return r.code==code and r.first==index

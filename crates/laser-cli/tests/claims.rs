@@ -325,7 +325,7 @@ fn check_roots_trace(name: &str, trace: &str, mismatches: usize) {
 // @ref LLP 0038.009#diagnostic-trial — a suggestion is local to the
 // failing function and does not discharge the loop or its accesses.
 #[test]
-fn suggest_a_local_for_a_direct_field_bound() {
+fn direct_field_bounds_verify_without_masking_bad_indices() {
     let root = std::env::temp_dir().join(format!("laser-field-bound-{}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let checker = laser_verify::find_lean_check_bin()
@@ -354,21 +354,25 @@ fn suggest_a_local_for_a_direct_field_bound() {
         .replace("let count=t.count\n\t\tfor i", "for i")
         .replace("..<count:", "..<t.count:")
         .replace("as_u64(count)", "as_u64(t.count)");
-    let report = verify(&direct, false);
-    assert_eq!(report.matches("try binding t.count").count(), 3);
-    for (i, line) in direct.lines().enumerate() {
-        if line.ends_with("..<t.count:") {
-            assert!(report.contains(&format!("At line {} try binding t.count", i + 1)));
-        }
+    // @ref LLP 0041#counted-field-bounds — the three direct bounds
+    // used to need a hand-written local before each loop.
+    assert_eq!(direct.matches("..<t.count:").count(), 3);
+    for source in [&direct[..], reader] {
+        let report = verify(source, true);
+        assert!(report.contains(r#""lean_approved_sites":43"#), "{report}");
+        assert!(report.contains(r#""lean_total_sites":43"#), "{report}");
+        assert!(!report.contains("try binding"));
     }
-    assert!(!verify(reader, true).contains("try binding"));
 
     let unchecked = "record Page:\n\tcount: u32\n\n\
         pub fn wrong(data: Slice[u8], n: u32) -> u32:\n\
         \tfacets no_gc, fuel\n\tcertify no_alloc, no_trap\n\
         \tlet p=Page(count: n)\n\tvar last=0\n\tfor i in 0..<p.count:\n\
         \t\tlast=as_u32(data[i])\n\treturn last\n";
-    assert!(verify(unchecked, false).contains("try binding p.count"));
+    let direct_refusal = verify(unchecked, false);
+    assert!(!direct_refusal.contains("try binding"));
+    assert!(direct_refusal.contains("bounds_check"), "{direct_refusal}");
+    assert!(!direct_refusal.contains("LEAN_CUTPOINT_FAIL"), "{direct_refusal}");
     let named = unchecked.replace(
         "for i in 0..<p.count:",
         "let nrows=p.count\n\tfor i in 0..<nrows:",

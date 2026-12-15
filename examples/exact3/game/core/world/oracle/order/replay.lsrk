@@ -1,0 +1,66 @@
+fn gc_order_word(hash: u64, word: u32) -> u64:
+	return (hash^as_u64(word))*%0x100000001b3
+
+// Summing has exactly one written column. Comparing Count after each
+// pair of ticks suffices to find the first saved difference in this game.
+fn gc_order_tick(steps, positions: Slice[u32], edit counts: Slice[u32], carried: bool) -> u64:
+	facets no_gc
+	var digest: u64=0xcbf29ce484222325
+	var sum: u32=0
+	for i in 0..<positions.len:
+		let at=positions[i]
+		let step=steps[at]
+		let before=counts[at]
+		if not carried: sum=before
+		sum=sum*%31+%step
+		counts[at]=sum
+		digest=gc_order_word(hash: digest, word: step)
+		digest=gc_order_word(hash: digest, word: before)
+		digest=gc_order_word(hash: digest, word: sum)
+	return digest
+
+@export_abi
+pub fn gc_order_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var entities: FixedArray[u32, 1600]=fixed_new()
+	var increments: FixedArray[u32, 1600]=fixed_new()
+	var ordered: FixedArray[u32, 1600]=fixed_new()
+	var shuffled: FixedArray[u32, 1600]=fixed_new()
+	var linear: FixedArray[u32, 1600]=fixed_new()
+	var banks: FixedArray[u32, 3200]=fixed_new()
+	var pos: u32=0
+	while pos<input.len:
+		let err=pos+1
+		if input.len-pos<28: return err
+		let seed=input.read_u64_le(pos)
+		let n=input.read_u32_le(pos+8)
+		let carried=input.read_u32_le(pos+12)!=0
+		let keep=input.read_u32_le(pos+16)!=0
+		let ticks=input.read_u32_le(pos+20)
+		let expected=input.read_u32_le(pos+24)
+		pos+=28
+		if n>1600 or n>(input.len-pos)/12: return err
+		for i in 0..<n:
+			entities[i]=input.read_u32_le(pos)
+			increments[i]=input.read_u32_le(pos+4)
+			let value=input.read_u32_le(pos+8)
+			ordered[i]=value
+			shuffled[i]=value
+			linear[i]=i
+			pos+=12
+		let offset=gc_world_query_order(indices: entities.as_slice().take(n), edit positions: banks.as_mut_slice(), seed:, shift: 9, permute: not keep)
+		if offset==4294967295: return err
+		var found: u32=0
+		for tick in 0..<ticks:
+			if input.len-pos<16: return err
+			let first=gc_order_tick(steps: increments.as_slice(), positions: linear.as_slice().take(n), edit counts: ordered.as_mut_slice(), carried:)
+			let second=gc_order_tick(steps: increments.as_slice(), positions: banks.as_slice().tail(offset).take(n), edit counts: shuffled.as_mut_slice(), carried:)
+			if first!=input.read_u64_le(pos) or second!=input.read_u64_le(pos+8): return err
+			pos+=16
+			for i in 0..<n:
+				if ordered[i]!=shuffled[i]:
+					found=tick+1
+					break
+			if found!=0: break
+		if found!=expected: return err
+	return 0

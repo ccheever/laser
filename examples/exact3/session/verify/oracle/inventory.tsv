@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+inventory.lsrk	4	1	vfy_same(a: path, b: b"engine/core-engine/src/origin_hooks.rs") and vfy_same(a: name, b: b"ACCOUNT_SOURCES")	false	refused	2	if vfy_same(a: path, b: b"engine/core-engine/src/origin_hooks.rs") and vfy_same(a: name, b: b"ACCOUNT_SOURCES"): return 1
+inventory.lsrk	5	1	vfy_same(a: path, b: b"engine/core-link/src/math.rs") and vfy_same(a: name, b: b"SEGMENTS_LINKED")	false	refused	3	if vfy_same(a: path, b: b"engine/core-link/src/math.rs") and vfy_same(a: name, b: b"SEGMENTS_LINKED"): return 1
+inventory.lsrk	10	1	vfy_same(a: path, b: b"plan/kernel-helpers/src/bridge.rs") and vfy_same(a: name, b: b"TUPLE")	false	refused	5	if vfy_same(a: path, b: b"plan/kernel-helpers/src/bridge.rs") and vfy_same(a: name, b: b"TUPLE"): return 4
+inventory.lsrk	13	1	and	or	refused	4	if vfy_same(a: path, b: b"kernel/style/src/style/backdrop.rs") and vfy_same(a: name, b: b"LINKED"): return 1
+inventory.lsrk	17	1	vfy_same(a: path, b: b"kernel/style/src/style/env.rs") and vfy_same(a: name, b: b"STRICT")	true	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/env.rs") and vfy_same(a: name, b: b"STRICT"): return 1
+inventory.lsrk	18	1	and	or	refused	2	if vfy_same(a: path, b: b"kernel/style/src/style/env.rs") and vfy_same(a: name, b: b"WARNED"): return 4
+inventory.lsrk	23	1	vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"AUTHORED")	false	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"AUTHORED"): return 4
+inventory.lsrk	24	1	vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"GENERATION")	true	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"GENERATION"): return 2
+inventory.lsrk	25	1	vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"ID")	false	refused	2	if vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"ID"): return 1
+inventory.lsrk	27	1	vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"NEUTRAL")	true	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"NEUTRAL"): return 1
+inventory.lsrk	27	1	and	or	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"NEUTRAL"): return 1
+inventory.lsrk	29	1	vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"REPORTED")	false	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles.rs") and vfy_same(a: name, b: b"REPORTED"): return 1
+inventory.lsrk	31	1	vfy_same(a: path, b: b"kernel/style/src/style/roles/session.rs") and vfy_same(a: name, b: b"HELD")	true	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles/session.rs") and vfy_same(a: name, b: b"HELD"): return 4
+inventory.lsrk	31	1	and	or	refused	2	if vfy_same(a: path, b: b"kernel/style/src/style/roles/session.rs") and vfy_same(a: name, b: b"HELD"): return 4
+inventory.lsrk	33	1	and	or	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/roles/session.rs") and vfy_same(a: name, b: b"ROLES_MADE"): return 2
+inventory.lsrk	37	1	and	or	refused	4	if vfy_same(a: path, b: b"kernel/style/src/style/stroke.rs") and vfy_same(a: name, b: b"LINKED"): return 1
+inventory.lsrk	42	1	vfy_same(a: path, b: b"kernel/style/src/style/theme.rs") and vfy_same(a: name, b: b"RECORD")	true	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style/theme.rs") and vfy_same(a: name, b: b"RECORD"): return 4
+inventory.lsrk	43	1	and	or	refused	4	if vfy_same(a: path, b: b"kernel/style/src/style/wide.rs") and vfy_same(a: name, b: b"AVAILABLE"): return 1
+inventory.lsrk	50	1	vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"SEGMENTED_START")	false	refused	2	if vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"SEGMENTED_START"): return 1
+inventory.lsrk	51	1	vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"TEXT_STYLE_STARTS")	true	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"TEXT_STYLE_STARTS"): return 1
+inventory.lsrk	52	1	vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"NEUTRAL_CONTROL_STARTS")	true	refused	2	if vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"NEUTRAL_CONTROL_STARTS"): return 1
+inventory.lsrk	54	1	vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"WEB_BUTTON_START")	false	refused	3	if vfy_same(a: path, b: b"kernel/style/src/style_tree.rs") and vfy_same(a: name, b: b"WEB_BUTTON_START"): return 1
+inventory.lsrk	65	1	<	<=	refused	0	for i in 0..<text.len: dst[i]=text[i]
+inventory.lsrk	74	1	==	!=	refused	3	if i==4: return vfy_copy(edit dst:, text: b"engine/core-layout/src")
+inventory.lsrk	76	1	i==6	false	refused	3	if i==6: return vfy_copy(edit dst:, text: b"engine/core-regions/src")
+inventory.lsrk	77	1	i==7	false	refused	2	if i==7: return vfy_copy(edit dst:, text: b"engine/core-engine/src")
+inventory.lsrk	78	1	i==8	true	refused	3	if i==8: return vfy_copy(edit dst:, text: b"engine/core-link/src")
+inventory.lsrk	89	1	<=	<	refused	3	if file.len<=3 or not file.eq_at(file.len-3,b".rs"): return 0
+inventory.lsrk	90	1	vfy_same(a: file, b: b"tests.rs")	true	refused	3	if vfy_same(a: file, b: b"tests.rs"): return 0
+inventory.lsrk	91	1	and	or	refused	3	if file.len>=9 and file.eq_at(file.len-9,b"_tests.rs"): return 0
+inventory.lsrk	91	1	file.len>=9 and file.eq_at(file.len-9,b"_tests.rs")	false	refused	2	if file.len>=9 and file.eq_at(file.len-9,b"_tests.rs"): return 0
+inventory.lsrk	128	1	>	>=	refused	4	if start>mid or mid>end or end>paths.len: return false
+inventory.lsrk	152	1	vfy_static_class(path:, name:)!=0	true	refused	3	if vfy_static_class(path:, name:)!=0: return 0
+inventory.lsrk	170	1	job.len<6	false	refused	3	if job.len<6: return 7
+inventory.lsrk	170	1	job.len<6	true	refused	3	if job.len<6: return 7
+inventory.lsrk	170	1	<	<=	refused	3	if job.len<6: return 7
+inventory.lsrk	179	1	==	!=	refused	2	else if op==3:
+inventory.lsrk	179	1	op==3	true	refused	2	else if op==3:
+inventory.lsrk	181	1	op==4	true	refused	3	else if op==4:
+inventory.lsrk	181	1	op==4	false	refused	2	else if op==4:

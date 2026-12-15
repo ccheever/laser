@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/shrink.lsrk	7	1	<	<=	refused	3	if tags[kept[start]]<=1 and i<n and tags[kept[i]]==5: i+=1
+compare/shrink.lsrk	7	1	<=	<	refused	2	if tags[kept[start]]<=1 and i<n and tags[kept[i]]==5: i+=1
+compare/shrink.lsrk	7	1	and	or	refused	2	if tags[kept[start]]<=1 and i<n and tags[kept[i]]==5: i+=1
+compare/shrink.lsrk	8	1	i<n and tags[kept[i]]==3	false	refused	3	while i<n and tags[kept[i]]==3: i+=1
+compare/shrink.lsrk	18	1	<	<=	refused	3	while i<tags.len:
+compare/shrink.lsrk	18	1	i<tags.len	false	refused	3	while i<tags.len:
+compare/shrink.lsrk	27	1	<	<=	refused	3	while i<tags.len:
+compare/shrink.lsrk	35	1	<	<=	refused	2	while i<n and group<width:
+compare/shrink.lsrk	35	1	<	<=	refused	3	while i<n and group<width:
+compare/shrink.lsrk	35	1	and	or	refused	3	while i<n and group<width:
+compare/shrink.lsrk	48	1	lo<n	true	refused	3	if lo<n:
+compare/shrink.lsrk	48	1	<	<=	refused	3	if lo<n:
+compare/shrink.lsrk	62	1	request!=0	true	refused	3	if request!=0: return request
+compare/shrink.lsrk	62	1	!=	==	refused	5	if request!=0: return request
+compare/shrink.lsrk	64	1	==	!=	timeout	40	if job[2]==1 and job[4]==n: return 0
+compare/shrink.lsrk	71	1	<	<=	refused	3	while job[7]<job[6]:
+compare/shrink.lsrk	74	1	==	!=	refused	2	if skip and (tags[event]==5 or tags[event]==3): continue
+compare/shrink.lsrk	74	1	skip and (tags[event]==5 or tags[event]==3)	false	refused	3	if skip and (tags[event]==5 or tags[event]==3): continue
+compare/shrink.lsrk	81	1	job[1]==2	true	refused	2	if job[1]==2: return 0
+compare/shrink.lsrk	90	1	==	!=	refused	3	if request==4:
+compare/shrink.lsrk	90	1	request==4	false	refused	3	if request==4:
+compare/shrink.lsrk	91	1	==	!=	refused	2	if reply==0: return 5
+compare/shrink.lsrk	91	1	reply==0	false	refused	3	if reply==0: return 5
+compare/shrink.lsrk	91	1	reply==0	true	refused	2	if reply==0: return 5
+compare/shrink.lsrk	93	1	request==1 or request==2	false	refused	3	if request==1 or request==2:
+compare/shrink.lsrk	93	1	request==1 or request==2	true	refused	2	if request==1 or request==2:
+compare/shrink.lsrk	94	1	==	!=	refused	3	let skip=request==2 and tags[job[11]]<=1 and reply==0
+compare/shrink.lsrk	96	1	request==3 or request==5	true	refused	3	if request==3 or request==5:
+compare/shrink.lsrk	96	1	==	!=	refused	3	if request==3 or request==5:
+compare/shrink.lsrk	97	1	request==5 and reply==2	true	refused	2	if request==5 and reply==2: return 7
+compare/shrink.lsrk	100	1	==	!=	refused	2	if reply==1:
+compare/shrink.lsrk	100	1	reply==1	true	refused	2	if reply==1:
+compare/shrink.lsrk	105	1	job[2]>job[5]-job[3]	false	SURVIVED	3	if job[2]>job[5]-job[3]:
+compare/shrink.lsrk	114	1	>=	>	refused	2	requires best.len>=tags.len
+compare/shrink.lsrk	115	1	>=	>	refused	2	requires trial.len>=tags.len
+compare/shrink.lsrk	116	1	reply>=10	false	refused	2	if reply>=10:
+compare/shrink.lsrk	124	1	==	!=	timeout	40	if count==0: job[2]=1
+compare/shrink.lsrk	125	1	==	!=	refused	2	if reply==12:
+compare/shrink.lsrk	125	1	reply==12	true	refused	3	if reply==12:
+compare/shrink.lsrk	125	1	reply==12	false	refused	2	if reply==12:

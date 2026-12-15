@@ -1,0 +1,198 @@
+// Sorted name descriptors plus a packed UTF-8 loan in the same order.
+// Header words count entries, used bytes, comparisons, shifted entries,
+// fault, and the last successful lookup. Descriptors are (offset,len,value).
+record GcPublishNames:
+	entries: u32
+	used: u32
+
+record GcLooksNameHit:
+	position: u32
+	found: bool
+	cost: u64
+
+@export_abi
+pub fn gc_publish_names_work(s: Slice[u64], index: u32) -> u64:
+	if index>1 or s.len<6: return 0
+	return s[2+index]
+
+pub fn gc_looks_publication_name_work(s: Slice[u64], index: u32) -> u64:
+	return gc_publish_names_work(s:, index:)
+
+@export_abi
+pub fn gc_looks_seed_publication_name_work(edit s: Slice[u64], comparisons, shifted: u64) -> bool:
+	if s.len<6: return false
+	s[2]=comparisons
+	s[3]=shifted
+	return true
+
+pub fn gc_publish_names_seed_linear_search(edit s: Slice[u64]) -> bool:
+	if s.len<6: return false
+	s[4]=1
+	return true
+
+pub fn gc_publish_names_seed_withdrawal_rebuild(edit s: Slice[u64]) -> bool:
+	if s.len<6: return false
+	s[4]=2
+	return true
+
+@export_abi
+pub fn gc_publish_names_reserve(n, additional: u32, rebuild: bool) -> u32:
+	var stride: u32=3
+	if rebuild: stride=6
+	let limit=4294967289/stride
+	if n>limit or additional>limit-n: return 0
+	return 6+stride*(n+additional)
+
+fn gc_looks_name_compare(bytes, name: Slice[u8], first, length: u32) -> i32:
+	facets fuel
+	for i in 0..<length:
+		if i>=name.len: return 1
+		if bytes[first+i]<name[i]: return -1
+		if bytes[first+i]>name[i]: return 1
+	if length<name.len: return -1
+	return 0
+
+fn gc_looks_name_find(s: Slice[u64], bytes, name: Slice[u8], n: u32) -> GcLooksNameHit:
+	facets fuel
+	var cost: u64=0
+	if n==0: return GcLooksNameHit(position: 0, found: false, cost:)
+	if s[4]==1:
+		var pos: u32=0
+		for i in 0..<n:
+			let at=6+3*i
+			let cmp=gc_looks_name_compare(bytes:, name:, first: as_u32(s[at]), length: as_u32(s[at+1]))
+			cost=cost+1
+			if cmp==0: return GcLooksNameHit(position: i, found: true, cost:)
+			if cmp<0: pos=i+1
+		return GcLooksNameHit(position: pos, found: false, cost:)
+	// Rust binary_search_by keeps the equal probe until its last comparison.
+	var size=n
+	var base: u32=0
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		let at=6+3*mid
+		let cmp=gc_looks_name_compare(bytes:, name:, first: as_u32(s[at]), length: as_u32(s[at+1]))
+		if cmp<=0: base=mid
+		cost=cost+1
+		size=size-half
+	let k=6+3*base
+	let last=gc_looks_name_compare(bytes:, name:, first: as_u32(s[k]), length: as_u32(s[k+1]))
+	if last<0: base=base+1
+	return GcLooksNameHit(position: base, found: last==0, cost: cost+1)
+
+fn gc_looks_name_place(edit bytes: Slice[u8], name: Slice[u8], start, used: u32) -> bool:
+	facets fuel
+	let tail=used-start
+	for j in 0..<tail:
+		let index=used-1-j
+		bytes[index+name.len]=bytes[index]
+	for j in 0..<name.len: bytes[start+j]=name[j]
+	return true
+
+fn gc_looks_name_open(edit s: Slice[u64], moved, n: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<moved:
+		let src=6+3*(n-1-j)
+		s[src+3]=s[src]+as_u64(name.len)
+		s[src+4]=s[src+1]
+		s[src+5]=s[src+2]
+	return true
+
+fn gc_looks_name_erase(edit bytes: Slice[u8], name: Slice[u8], first, used: u32) -> bool:
+	facets fuel
+	let length=used-first-name.len
+	for j in 0..<length: bytes[first+j]=bytes[first+j+name.len]
+	return true
+
+fn gc_looks_name_close(edit s: Slice[u64], shift, at: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<shift:
+		let dst=at+3*j
+		s[dst]=s[dst+3]-as_u64(name.len)
+		s[dst+1]=s[dst+4]
+		s[dst+2]=s[dst+5]
+	return true
+
+fn gc_looks_name_rebuild(edit s: Slice[u64], remaining: u32) -> bool:
+	facets fuel
+	let words=3*remaining
+	for j in 0..<words: s[6+words+j]=s[6+j]
+	for j in 0..<words: s[6+j]=s[6+words+j]
+	return true
+
+// Reserve the whole edit before moving a descriptor. A shortage (2) or
+// invalid input (3) leaves the index intact. Cost overflow is status 4.
+@export_abi
+pub fn gc_looks_name_op(edit s: Slice[u64], edit bytes: Slice[u8], name: Slice[u8], op: u32, value: u64) -> u32:
+	facets fuel
+	if s.len<6: return 2
+	if op==3: return 0
+	if op==4:
+		let _=gc_publish_names_seed_linear_search(edit s:)
+		return 0
+	if op==5:
+		let _=gc_publish_names_seed_withdrawal_rebuild(edit s:)
+		return 0
+	if op>2 or not gd_utf8(name): return 3
+	if s[0]>as_u64((s.len-6)/3) or s[1]>as_u64(bytes.len): return 3
+	let n=as_u32(s[0])
+	let used=as_u32(s[1])
+	let h=gc_looks_name_find(s:, bytes:, name:, n:)
+	let pos=h.position
+	let at=6+3*pos
+	// Work charges each probe before attempting any shifts. If a probe
+	// overflows, all earlier comparisons have already succeeded.
+	if h.cost>18446744073709551615-s[2]:
+		s[2]=18446744073709551615
+		return 4
+	if op==0 or (op==2 and not h.found) or (op==1 and h.found):
+		s[2]=s[2]+h.cost
+		if not h.found: return 0
+		s[5]=s[at+2]
+		if op==1: s[at+2]=value
+		return 1
+	if op==1:
+		if (s.len-6)/3<=n or name.len>bytes.len-used: return 2
+		s[2]=s[2]+h.cost
+		let moved=n-pos
+		if as_u64(moved)>18446744073709551615-s[3]: return 4
+		var start=used
+		if pos<n: start=as_u32(s[at])
+		let _=gc_looks_name_place(edit bytes:, name:, start:, used:)
+		let _=gc_looks_name_open(edit s:, moved:, n:, name:)
+		s[at]=as_u64(start)
+		s[at+1]=as_u64(name.len)
+		s[at+2]=value
+		s[0]=s[0]+1
+		s[1]=s[1]+as_u64(name.len)
+		s[3]=s[3]+as_u64(moved)
+		return 1
+	let remaining=n-1
+	let shift=remaining-pos
+	let charge=as_u64(shift)
+	if s[4]==2 and remaining>(s.len-6)/6: return 2
+	s[2]=s[2]+h.cost
+	if charge>18446744073709551615-s[3]: return 4
+	s[5]=s[at+2]
+	let first=as_u32(s[at])
+	let _=gc_looks_name_erase(edit bytes:, name:, first:, used:)
+	let _=gc_looks_name_close(edit s:, shift:, at:, name:)
+	s[0]=as_u64(remaining)
+	s[1]=s[1]-as_u64(name.len)
+	s[3]=s[3]+charge
+	// Rust charges the diagnostic rebuild after the removal is visible.
+	if s[4]==2:
+		if as_u64(remaining)>18446744073709551615-s[3]: return 4
+		s[3]=s[3]+as_u64(remaining)
+		let _=gc_looks_name_rebuild(edit s:, remaining:)
+	return 1
+
+pub fn gc_publish_names_get(edit s: Slice[u64], edit bytes: Slice[u8], name: Slice[u8]) -> u32:
+	return gc_looks_name_op(edit s:, edit bytes:, name:, op: 0, value: 0)
+
+pub fn gc_publish_names_insert(edit s: Slice[u64], edit bytes: Slice[u8], name: Slice[u8], value: u64) -> u32:
+	return gc_looks_name_op(edit s:, edit bytes:, name:, op: 1, value:)
+
+pub fn gc_publish_names_remove(edit s: Slice[u64], edit bytes: Slice[u8], name: Slice[u8]) -> u32:
+	return gc_looks_name_op(edit s:, edit bytes:, name:, op: 2, value: 0)

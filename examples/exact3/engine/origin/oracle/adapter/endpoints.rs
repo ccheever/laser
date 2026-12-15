@@ -1,0 +1,122 @@
+// Separate supplemental binary. The unmodified suite has no direct calls
+// to several public clock/selection methods or the unstored tally.
+include!("fixtures/served_host.rs");
+use exact_engine_origin::{ClockEntries, CollectionLinks, development_plan, reads_elapsed_clock, reads_wall_clock};
+
+#[test]
+fn origin_endpoints() {
+    let dir=std::path::PathBuf::from(std::env::var_os("EO_OUT").unwrap());
+    for length in [16_373,16_374,16_375,65_536] {
+        let path="x".repeat(length);
+        let url=exact_core_fetch::normalized_request_url(&format!("https://a/\t{path}")).unwrap();
+        assert_eq!(url,format!("https://a/{path}"));
+        println!("ORACLE normalized {length} {}",url.len());
+    }
+    for b in 0..=255 {
+        let entries=ClockEntries::from_bits(b);
+        assert_eq!(entries.bits(),b&7);
+    }
+    for name in ["notebook","projected","flat","mapped","paged"] {
+        let bytes=std::fs::read(dir.join(name)).unwrap();
+        let plan=development_plan(&bytes,Admission::Open).unwrap();
+        let clocks=ClockEntries::for_plan(&plan);
+        let links=CollectionLinks::for_plan(plan.declaration());
+        let wall=reads_wall_clock(&plan);
+        let elapsed=reads_elapsed_clock(&plan);
+        assert_eq!(clocks.wall,wall);
+        assert_eq!(clocks.elapsed,elapsed||clocks.wake);
+        println!("ORACLE {name} {} {wall} {elapsed} {}",clocks.bits(),links.has_projected_order());
+    }
+    let bytes=std::fs::read(dir.join("flat")).unwrap();
+    let mut engine=Collecting::new(&bytes,7,Box::new(Fixed),DEFAULT_VIEWPORT,origin()).unwrap();
+    engine.open("/").unwrap();
+    present(&mut engine);
+    let mut port=ServedPort::new(&CollectionPlan::decode_flat(&bytes,Admission::Open).unwrap(),APP);
+    serve(&mut engine,&mut port);
+    let work=engine.take_work().pop().unwrap();
+    assert_eq!(engine.unstored_replies(),0);
+    let reply=Reply::Response{status:200,headers:vec![],body:BODY.to_vec()};
+    assert_eq!(engine.deliver(&work.capability,reply),Verdict::Accepted);
+    assert_eq!(engine.unstored_replies(),1);
+    serve(&mut engine,&mut port);
+    assert_eq!(engine.unstored_replies(),0);
+}
+
+#[test]
+fn origin_recovery() {
+    use exact_collection_door::{CollectionReply,OriginRefusal,ReplaceRefusal};
+    let dir=std::path::PathBuf::from(std::env::var_os("EO_OUT").unwrap());
+    let bytes=std::fs::read(dir.join("flat")).unwrap();
+    let mut engine=Collecting::new(&bytes,8,Box::new(Fixed),DEFAULT_VIEWPORT,origin()).unwrap();
+    engine.open("/").unwrap();
+    present(&mut engine);
+    let mut port=ServedPort::new(&CollectionPlan::decode_flat(&bytes,Admission::Open).unwrap(),APP);
+    serve(&mut engine,&mut port);
+    let work=engine.take_work().pop().unwrap();
+    let reply=Reply::Response{status:200,headers:vec![],body:BODY.to_vec()};
+    assert_eq!(engine.deliver(&work.capability,reply),Verdict::Accepted);
+    let write=engine.take_collection_work().pop().unwrap();
+    let error=CollectionReply::Replaced(Err(ReplaceRefusal::Port(OriginRefusal::RecoveryRequired)));
+    let verdict=engine.deliver_collection(&write.capability,error);
+    println!("ORACLE recovery {verdict:?} {}",engine.unstored_replies());
+}
+
+#[test]
+fn origin_limits() {
+    use exact_engine_origin::{field_number,port_write};
+    use exact_origin_state::{Field,Point};
+    fn overflow<T>(f:impl FnOnce()->T+std::panic::UnwindSafe) {
+        let error=std::panic::catch_unwind(f).err().expect("expected checked overflow");
+        let text=error.downcast_ref::<&str>().copied().or_else(||error.downcast_ref::<String>().map(String::as_str));
+        assert_eq!(text,Some("attempt to add with overflow"));
+    }
+    assert_eq!(field_number(u32::MAX-1),u32::MAX);
+    let point=Point::Set{key:"k".into(),fields:vec![(u32::MAX,Field::Bool(true))]};
+    overflow(||field_number(std::hint::black_box(u32::MAX)));
+    overflow(||port_write(1,&point));
+    println!("ORACLE both field overflows refused");
+}
+
+#[test]
+fn origin_development_access() {
+    let dir=std::path::PathBuf::from(std::env::var_os("EO_OUT").unwrap());
+    let bytes=std::fs::read(dir.join("flat")).unwrap();
+    let mut engine=Collecting::new(&bytes,19,Box::new(Fixed),DEFAULT_VIEWPORT,origin()).unwrap();
+    engine.open("/").unwrap();
+    let mut pulses=Vec::new();
+    engine.take_haptics(|p|pulses.push(p));
+    let located=engine.located(0,0).is_some();
+    let traced=engine.style_traced(|_,node,property,table|Err(format!("{node} {property} {table:?}")),(7,"font",&[2,4]));
+    assert_eq!(traced.err().as_deref(),Some("7 font [2, 4]"));
+    println!("ORACLE development {pulses:?} {located} {}",engine.engine().session());
+}
+
+#[test]
+fn origin_styled_selections() {
+    use exact_engine_origin::PlainPlatform;
+    use exact_core_plan::StyleColumn;
+    let dir=std::path::PathBuf::from(std::env::var_os("EO_OUT").unwrap());
+    let bytes=std::fs::read(dir.join("flat")).unwrap();
+    let selection=||CollectionLinks::FLAT.select(CollectionPlan::decode_flat(&bytes,Admission::Open).unwrap()).unwrap();
+    let platform=||Box::new(PlainPlatform(Box::new(Fixed)));
+    let links=exact_core_link::dynamic(StyleColumn::Web);
+    let explicit=Collecting::from_styled_selection(selection(),23,platform(),DEFAULT_VIEWPORT,links,origin()).unwrap();
+    let dynamic=Collecting::from_styled_dynamic(selection(),24,platform(),DEFAULT_VIEWPORT,origin()).unwrap();
+    let error=Collecting::from_styled_selected(&[],25,platform(),DEFAULT_VIEWPORT,links,CollectionLinks::FLAT,origin()).err().unwrap();
+    println!("ORACLE styled {} {} {error:?}",explicit.engine().session(),dynamic.engine().session());
+}
+
+#[cfg(all(exact_native,exact_canvas_images))]
+#[test]
+fn origin_native() {
+    let dir=std::path::PathBuf::from(std::env::var_os("EO_OUT").unwrap());
+    let bytes=std::fs::read(dir.join("flat")).unwrap();
+    let mut engine=Collecting::new(&bytes,27,Box::new(Fixed),DEFAULT_VIEWPORT,origin()).unwrap();
+    engine.open("/").unwrap();
+    engine.set_presented_dialogs(&[]);
+    let decision=engine.native_decision();
+    let ack=engine.acknowledge_dialogs(Acknowledgement::new(27,0,0)).map(|v|v.len());
+    let images=engine.image_sizes(&[]);
+    println!("ORACLE native {} {} {} {} {ack:?} {images:?}",
+             decision.request,decision.node,decision.generation,decision.allowed);
+}

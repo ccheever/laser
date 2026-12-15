@@ -1,0 +1,95 @@
+// grid_static_rtl.rs, containing. Fastest axis last.
+@export_abi
+pub fn lc_grid_containing(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=420 or row.len<3: return false
+	row[0]=as_i32((index/60))
+	row[1]=as_i32((index/4)%15)
+	row[2]=as_i32(index%4)
+	return true
+
+// grid_static_rtl.rs, static. Fastest axis last.
+@export_abi
+pub fn lc_grid_static(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=120 or row.len<3: return false
+	row[0]=as_i32((index/60))
+	row[1]=as_i32((index/4)%15)
+	row[2]=as_i32(index%4)
+	return true
+
+// grid_static_rtl.rs, position. Fastest axis last.
+@export_abi
+pub fn lc_grid_position(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=120 or row.len<4: return false
+	row[0]=as_i32((index/60))
+	row[1]=as_i32((index/30)%2)
+	row[2]=as_i32((index/2)%15)
+	row[3]=as_i32(index%2)
+	return true
+
+// grid_static_rtl.rs, mirror. Fastest axis last.
+@export_abi
+pub fn lc_grid_mirror(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=144 or row.len<5: return false
+	row[0]=as_i32((index/72))
+	row[1]=as_i32((index/36)%2)
+	row[2]=as_i32((index/12)%3)
+	row[3]=as_i32((index/4)%3)
+	row[4]=as_i32(index%4)
+	return true
+
+// grid_static_rtl.rs, rounding. Fastest axis last.
+@export_abi
+pub fn lc_grid_rounding(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=320 or row.len<7: return false
+	row[0]=as_i32((index/160))
+	row[1]=as_i32((index/80)%2)
+	row[2]=as_i32((index/40)%2)
+	row[3]=as_i32((index/20)%2)
+	row[4]=as_i32((index/10)%2)
+	row[5]=as_i32((index/2)%5)
+	row[6]=as_i32(index%2)
+	return true
+
+// grid_static_rtl.rs, safe. Fastest axis last.
+@export_abi
+pub fn lc_grid_safe(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// Resolve the rectangle-alone seed in layout units. Keep an end-aligned
+// child's original block position, and truncate halves toward zero.
+@export_abi
+pub fn lc_grid_rectangle(flags, grid: Slice[i32], edit child: Slice[i32]) -> bool:
+	if flags.len<6 or grid.len<4 or child.len<4: return false
+	let rtl=flags[0]!=0
+	var left=grid[0]+%1088
+	var top=grid[1]+%576
+	var width=grid[2]-%1984
+	var height=grid[3]-%960
+	if flags[1]!=0:
+		if flags[3]!=0:
+			let area=7360+%flags[2]
+			if rtl:
+				left=left+%width-%2816-%area
+			else:
+				left=left+%2816
+			top=top+%2304
+			width=area
+			height=1344+%flags[2]
+		else:
+			left=grid[0]+%256
+			top=grid[1]+%128
+			width=grid[2]-%448
+			height=grid[3]-%192
+	let free=width-%child[2]
+	var offset=free
+	if flags[4]!=0:
+		offset=free/2
+		child[1]=top+%((height-%child[3])/2)
+	if flags[5]!=0 and free<0: offset=0
+	if rtl:
+		child[0]=left+%width-%offset-%child[2]
+	else:
+		child[0]=left+%offset
+	return true

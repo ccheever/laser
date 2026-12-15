@@ -1,0 +1,15 @@
+// The store fixture can render only small exact fractions. Check the
+// bounds of that loan and its fallback, including after a partial write.
+pub fn test_gc_pages_store_limits() -> bool:
+	var text: FixedArray[u8, 64]=fixed_new()
+	if not gc_pages_shown(src: b"\x00\x00\x80\x3c", expected: b"0.015625"): return false
+	if not gc_pages_shown(src: b"\x08\x00\x00\x49", expected: b"524288.5"): return false
+	if gc_pages_fraction(edit dst: text.as_mut_slice(), word: 1036831949)!=0: return false
+	if gc_pages_fraction(edit dst: text.as_mut_slice(), word: 1065353216)!=0: return false
+	if gc_pages_fraction(edit dst: text.as_mut_slice().take_mut(7), word: 1015021568)!=0: return false
+	if gc_pages_fraction(edit dst: text.as_mut_slice().take_mut(8), word: 1015021568)!=8: return false
+	if gc_pages_display(src: b"", edit text: text.as_mut_slice().take_mut(63))!=0: return false
+	if gc_pages_display(src: b"abc", edit text: text.as_mut_slice())!=0: return false
+	if gc_pages_display(src: b"\x00\x00\x80\x3c\x00\x00\x80\x3f", edit text: text.as_mut_slice())!=0: return false
+	if gc_pages_shown(src: b"", expected: b"absent!"): return false
+	return not gc_pages_shown(src: b"", expected: b"Absent")

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+edit.lsrk	16	1	!=	==	refused	17	if base_validate(launched)!=as_u64(launched.len) or base_validate(active)!=as_u64(active.len): return -3
+edit.lsrk	51	1	before.len%3!=0 or after.len%3!=0 or base_validate(store)!=as_u64(store.len)	false	refused	14	if before.len%3!=0 or after.len%3!=0 or base_validate(store)!=as_u64(store.len): return -2
+edit.lsrk	61	1	j==after.len or after[j]!=key	true	refused	10	if j==after.len or after[j]!=key: return as_i64(key)
+edit.lsrk	76	1	not ok	false	refused	16	if not ok: return 0
+edit.lsrk	82	1	prev==5	false	refused	14	if prev==5:
+edit.lsrk	92	1	prev==11	false	refused	20	if prev==11: return 12

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+carrier.lsrk	16	1	<	<=	SURVIVED	10	let known=left<count and keys[left]==ticket
+carrier.lsrk	27	1	known	true	refused	8	if known: return 4294967296+as_i64(left)
+carrier.lsrk	42	1	==	!=	refused	10	if seq==18446744073709551615: return 3
+carrier.lsrk	56	1	or	and	refused	10	return waiting!=0 or failed
+carrier.lsrk	60	1	not calls	false	refused	10	if not calls: return 0
+carrier.lsrk	72	1	not	(removed)	refused	11	return mode!=2 and not delivering

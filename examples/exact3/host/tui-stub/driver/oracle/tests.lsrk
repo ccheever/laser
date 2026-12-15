@@ -1,0 +1,26 @@
+fn tui_driver_pair(raw: Slice[u8],ok: bool,x,y: u64) -> bool:
+	facets fuel
+	var a: FixedArray[u64, 2]=fixed_new()
+	a[0]=23
+	a[1]=19
+	if tui_driver_dims(raw:,edit dst: a.as_mut_slice())!=ok: return false
+	return a[0]==x and a[1]==y
+
+pub fn test_tui_driver_short() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 1]=fixed_new()
+	return not tui_driver_dims(raw: b"0x1",edit dst: a.as_mut_slice())
+
+fn tui_driver_time(state: u32,fault: bool,limit: u64,toast: bool,end,n: u64) -> bool:
+	let r=tui_driver_deadline(state:,fault:,limit:,toast:,end:)
+	if r==0: return n==0xffffffffffffffff
+	if r==1: return n==0
+	if r==2: return n==limit
+	if r==3: return n==20000000
+	return r==4 and n==end
+
+// On equal timestamps min keeps the current timer. Check which loan
+// is returned, even though the original Instants compare equal.
+pub fn test_tui_driver_timer_identity() -> bool:
+	if tui_driver_deadline(state: 2,fault: false,limit: 0,toast: true,end: 20000000)!=3: return false
+	return tui_driver_deadline(state: 3,fault: false,limit: 10,toast: true,end: 10)==2

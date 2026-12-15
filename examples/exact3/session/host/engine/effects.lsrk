@@ -1,0 +1,55 @@
+// The carrier holds the OS directory handles. 1 opens the current path,
+// 2 requests another entry, 3 reads a design and 4 drops a spent handle.
+@export_abi
+pub fn se_directory(step, depth: u32, done, directory: bool, name: Slice[u8]) -> u32:
+	if step==0: return 1
+	if depth==0: return 0
+	if step!=2: return 2
+	if done: return 4
+	let exact=name.len==6 and name.eq_at(0, b".exact")
+	let forma=name.len>6 and name.eq_at(name.len-6, b".forma")
+	let action=se_collect(directory:, exact:, forma:)
+	if action==1: return 1
+	if action==2: return 3
+	return 2
+
+// A missing/unreadable manifest is optional. Only errors from a selected
+// design or from the required contract produce a read failure.
+@export_abi
+pub fn se_read(step: u32, found, ok: bool) -> u32:
+	return host_revision_request(previous: step, found:, ok:)
+
+@export_abi
+pub fn se_design(manifest: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return host_design(s: manifest, beside: false, edit dst:)
+
+@export_abi
+pub fn se_digest(design, source: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return host_revision(design:, source:, edit dst:)
+
+@export_abi
+pub fn se_read_error(path, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return host_read_failure(path:, error:, edit dst:)
+
+// Reopen must succeed before discarding the two revision counters and
+// the scene. The new design is read only after the reset.
+@export_abi
+pub fn se_reopen(edit state: Slice[u64], step: u32, ok: bool) -> u32:
+	if not ok or state.len!=5: return 4
+	if step==0: return 1
+	if step==1:
+		let stop=se_present(edit state:, step: 4, revision: 0, ok: true)
+		return 2
+	if step==2: return 3
+	return 0
+
+@export_abi
+pub fn se_probe(missing, original: bool) -> bool:
+	return not missing and original
+
+@export_abi
+pub fn se_checkpoint(tag: u32) -> bool:
+	return tag==13

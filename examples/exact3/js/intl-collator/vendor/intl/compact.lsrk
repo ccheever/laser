@@ -1,0 +1,124 @@
+// Leading decimal column is 319, as in intl_scaled. Round halves toward
+// an even significand after scaling and the caller's fraction limits.
+fn intl_significand(edit a: Slice[u8], value: Slice[u8], patterns: Slice[u8], edit result: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var point=value.len
+	for i in 0..<value.len:
+		if value[i]==46: point=i
+	var at=320-point
+	for i in 0..<value.len:
+		if i!=point:
+			a[at]=value[i]-48
+			at+=1
+	var first: u32=0
+	while first<at:
+		if a[first]!=0: break
+		first+=1
+	if first==at: first=319
+	var exp: u32=0
+	var next_exp: u32=0
+	var next_power: u32=0
+	var pattern: u64=0
+	var next_pattern: u64=0
+	if patterns.len>=2:
+		let count=as_u32(patterns.read_u16_le(0))
+		for i in 0..<count:
+			let row=intl_row(data: patterns, i:)
+			let p=as_u32(row)
+			if as_u32(row>>32)<p+2: return 0
+			let power=as_u32(patterns[p])
+			let adjust=as_u32(patterns[p+1]&15)
+			if adjust>power: return 0
+			if first+power>319:
+				next_exp=power-adjust
+				next_power=power
+				next_pattern=row+1
+				break
+			exp=power-adjust
+			pattern=row+1
+	var keep=320-exp
+	if first+exp>=319: keep=first+2
+	if a[keep]>=5:
+		var round=a[keep]>5 or (a[keep-1]&1)!=0
+		var i=keep+1
+		while i<at:
+			if a[i]!=0: round=true
+			i+=1
+		if round:
+			var j=keep
+			while j!=0:
+				j-=1
+				if a[j]<9:
+					a[j]=a[j]+1
+					if j<first: first=j
+					break
+				a[j]=0
+	if next_pattern!=0 and first+next_power==319:
+		pattern=next_pattern
+		exp=next_exp
+	point=320-exp
+	while keep>point:
+		if a[keep-1]!=0: break
+		keep-=1
+	if first>=point: first=point-1
+	var n: u32=0
+	for i in first..<keep:
+		if i==point:
+			result[n]=46
+			n+=1
+		result[n]=48+a[i]
+		n+=1
+	return (as_u64(n)<<48)|pattern
+
+fn intl_compact_abs(patterns, rules, symbols, digits, value: Slice[u8], grouping: bool, edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let p=intl_span(src: patterns, edit c:, text: false)
+	if c.err!=0: return -2
+	let table=patterns.tail(p).take(c.at-p)
+	var a: FixedArray[u8, 660]=fixed_new()
+	var result: FixedArray[u8, 660]=fixed_new()
+	let info=intl_significand(edit a: a.as_mut_slice(), value:, patterns: table, edit result: result.as_mut_slice())
+	if info==0: return -2
+	let significand=result.as_slice().take(as_u32(info>>48))
+	let start=as_u32(info)
+	if start==0:
+		return intl_decimal(symbols:, digits:, value: significand, grouping:, compact: true, negative: false, edit dst:)
+	let stop=as_u32((info>>32)&65535)
+	if stop<start: return -2
+	let n=intl_decimal(symbols:, digits:, value: significand, grouping:, compact: true, negative: false, edit dst: buf)
+	if n<0: return n
+	return intl_interpolate(data: table.tail(start).take(stop-start), value: significand, rules:, rendered: buf.take(as_u32(n)), edit dst:)
+
+fn intl_sign(symbols, value: Slice[u8], negative: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=IntlCursor(at: 0, err: 0)
+	if not negative:
+		if not intl_copy(edit dst:, edit w:, data: value): return -1
+		return as_i64(w.at)
+	var c=IntlCursor(at: 0, err: 0)
+	let p=intl_span(src: symbols, edit c:, text: false)
+	if c.err!=0 or c.at-p<6: return -2
+	let start=as_u32(symbols[p])
+	let end=as_u32(symbols[p+1])
+	if end<start or end>c.at-p-6: return -2
+	if not intl_copy(edit dst:, edit w:, data: symbols.tail(p+6).take(start)): return -1
+	if not intl_copy(edit dst:, edit w:, data: value): return -1
+	if not intl_copy(edit dst:, edit w:, data: symbols.tail(p+6+start).take(end-start)): return -1
+	return as_i64(w.at)
+
+@export_abi
+pub fn intl_compact(patterns, rules, symbols, digits, percent: Slice[u8], bits: u64, style: u32, grouping: bool, minimum, maximum: u32, edit buf: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let absolute=bits&0x7fffffffffffffff
+	if absolute>=0x7ff0000000000000:
+		return intl_number(symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit buf: buf, edit dst:)
+	if style>1: return -2
+	var ascii: FixedArray[u8, 660]=fixed_new()
+	let n=intl_scaled(bits: absolute, scale: style*2, minimum:, maximum:, edit dst: ascii.as_mut_slice())
+	if n<0: return n
+	let size=intl_compact_abs(patterns:, rules:, symbols:, digits:, value: ascii.as_slice().take(as_u32(n)), grouping:, edit buf: tmp, edit dst: buf)
+	if size<0: return size
+	let value=buf.take(as_u32(size))
+	if style==1: return intl_percent(data: percent, value:, negative: (bits>>63)!=0, edit dst:)
+	return intl_sign(symbols:, value:, negative: (bits>>63)!=0, edit dst:)

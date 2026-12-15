@@ -1,0 +1,55 @@
+fn gn_grab_words(start: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	for j in 0..<128:
+		let word=start*128+j
+		var state: u32=0
+		var epoch: u32=0
+		var buttons: u32=0
+		var contact=false
+		var dst: FixedArray[u32, 2]=fixed_new()
+		for i in 0..<4:
+			let op=(word>>(3*i))&7
+			var flags: u32=0
+			if op<=1 or op==7:
+				var next=epoch
+				var wanted=op==0
+				if op==7:
+					next=epoch+1
+					wanted=(state&1)!=0
+				let effects=gn_demand(state:, wanted:, old: epoch, epoch: next)
+				if (effects&8)!=0:
+					epoch=next
+					if contact: flags=16
+					contact=false
+				state=effects&3
+			if (op==2 or op==3) and gn_press(state:, focused: true):
+				var req=gn_grab(request: 0, success: true)
+				if req!=1: return false
+				req=gn_grab(request: req, success: op==2)
+				if req==2: req=gn_grab(request: req, success: false)
+				if req==4: flags=128
+				else:
+					if req!=3: return false
+					state=state|2
+					if contact: flags=16
+					contact=false
+			if op==4 or op==5:
+				let edge=gn_button(before: buttons, contact:, button: 0, down: op==4, captured: (state&2)!=0, edit dst: dst.as_mut_slice())
+				buttons=dst[0]
+				contact=dst[1]!=0
+				if edge==2: flags=32
+				if edge==3: flags=64
+			if contact: flags=flags|4
+			if buttons!=0: flags=flags|8
+			if as_u32(expected[j*4+i])!=(state|flags): return false
+	return true
+
+pub fn test_gn_grab_protocol() -> bool:
+	if gn_grab(request: 2, success: true)!=3: return false
+	if gn_grab(request: 5, success: true)!=6 or gn_grab(request: 5, success: false)!=6: return false
+	if gn_grab(request: 6, success: false)!=7 or gn_grab(request: 6, success: true)!=8: return false
+	if gn_press(state: 1, focused: false): return false
+	if gn_demand(state: 3, wanted: false, old: 1, epoch: 2)!=12: return false
+	if gn_demand(state: 3, wanted: false, old: 1, epoch: 1)!=4: return false
+	if gn_motion(mouse: false, owned: true) or gn_motion(mouse: true, owned: false): return false
+	return gn_motion(mouse: true, owned: true)

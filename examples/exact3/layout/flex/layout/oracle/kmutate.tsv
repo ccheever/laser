@@ -1,0 +1,561 @@
+file	line	was	became	result
+layout/resume.lsrk	3	false	true	refused
+layout/resume.lsrk	3	d[33]!=LA_WRITING_MODE_HORIZONTAL_TB or d[34]!=LA_FLEX_DIRECTION_COLUMN or d[35]!=LA_FLEX_WRAP_NOWRAP	false	refused
+layout/resume.lsrk	3	d[33]!=LA_WRITING_MODE_HORIZONTAL_TB or d[34]!=LA_FLEX_DIRECTION_COLUMN or d[35]!=LA_FLEX_WRAP_NOWRAP	true	refused
+layout/resume.lsrk	3	or	and	refused
+layout/resume.lsrk	4	or	and	refused
+layout/resume.lsrk	4	or	and	refused
+layout/resume.lsrk	5	false	true	refused
+layout/resume.lsrk	5	!=	==	refused
+layout/resume.lsrk	10	or	and	refused
+layout/resume.lsrk	10	or	and	refused
+layout/resume.lsrk	10	false	true	refused
+layout/resume.lsrk	11	!=	==	refused
+layout/resume.lsrk	12	<	<=	refused
+layout/resume.lsrk	13	false	true	refused
+layout/resume.lsrk	13	!=	==	refused
+layout/resume.lsrk	13	or	and	refused
+layout/resume.lsrk	14	!=	==	refused
+layout/resume.lsrk	20	!=	==	refused
+layout/resume.lsrk	37	d[0]>d[2]	false	refused
+layout/resume.lsrk	37	d[0]>d[2]	true	refused
+layout/resume.lsrk	62	false	true	refused
+layout/resume.lsrk	76	<=	<	refused
+layout/resume.lsrk	76	and	or	refused
+layout/resume.lsrk	83	i>=d[1]	false	refused
+layout/resume.lsrk	84	==	!=	refused
+layout/resume.lsrk	85	==	!=	refused
+layout/resume.lsrk	85	y==fx_resume_raw(d:, at: 12)	false	refused
+layout/resume.lsrk	86	d[14]!=0	false	refused
+layout/resume.lsrk	91	not fx_resume_fits(y)	true	refused
+layout/resume.lsrk	91	not fx_resume_fits(y)	false	refused
+layout/resume.lsrk	107	d[3]==0	true	refused
+layout/resume.lsrk	112	or	and	refused
+layout/resume.lsrk	124	==	!=	refused
+layout/resume.lsrk	125	==	!=	refused
+layout/resume.lsrk	127	op==3	true	refused
+layout/resume.lsrk	128	==	!=	refused
+layout/resume.lsrk	129	op==4 or op==5	false	refused
+layout/resume.lsrk	129	==	!=	refused
+layout/resume.lsrk	131	op==4	false	refused
+layout/resume.lsrk	131	op==4	true	refused
+layout/start.lsrk	27	resume	true	refused
+layout/start.lsrk	29	inline_size	true	refused
+layout/start.lsrk	34	!=	==	refused
+layout/start.lsrk	36	<	<=	refused
+layout/start.lsrk	40	!=	==	refused
+layout/start.lsrk	54	==	!=	refused
+layout/start.lsrk	55	==	!=	refused
+layout/start.lsrk	58	and	or	refused
+layout/start.lsrk	58	==	!=	refused
+layout/start.lsrk	58	and	or	refused
+layout/start.lsrk	58	and	or	refused
+layout/start.lsrk	59	d[5]==LA_FLEX_WRAP_NOWRAP and d[140]==0 and not has_ratio and not fx_reads_basis(d:, at: 80, calc:)	false	refused
+layout/start.lsrk	59	and	or	refused
+layout/start.lsrk	59	and	or	refused
+layout/start.lsrk	61	or	and	refused
+layout/start.lsrk	61	or	and	refused
+layout/start.lsrk	70	!=	==	refused
+layout/start.lsrk	70	!=	==	refused
+layout/start.lsrk	71	!=	==	refused
+layout/start.lsrk	72	!=	==	refused
+layout/start.lsrk	72	or	and	refused
+layout/start.lsrk	77	==	!=	refused
+layout/start.lsrk	77	and	or	refused
+layout/start.lsrk	77	==	!=	refused
+layout/start.lsrk	91	==	!=	refused
+layout/start.lsrk	92	tag!=1	false	refused
+layout/start.lsrk	93	not	(removed)	refused
+layout/start.lsrk	100	a!=1 or m[25]!=2 or not floor	false	refused
+layout/start.lsrk	111	fx_has(mask: d[38]&d[23], axis: a) and d[21+a]==inner and as_i32(fixed)<edge	false	refused
+layout/start.lsrk	111	==	!=	refused
+layout/start.lsrk	111	and	or	refused
+layout/start.lsrk	120	and	or	refused
+layout/start.lsrk	122	==	!=	refused
+layout/start.lsrk	125	op==8	true	refused
+layout/start.lsrk	126	op==9	false	refused
+layout/start.lsrk	126	op==9	true	refused
+layout/start.lsrk	134	op==13	true	refused
+layout/start.lsrk	137	d[0]!=0	false	refused
+layout/start.lsrk	140	<=	<	refused
+layout/start.lsrk	142	==	!=	refused
+layout/lines.lsrk	11	!=	==	refused
+layout/lines.lsrk	11	m[40]!=LA_ALIGN_ITEMS_BASELINE and m[40]!=LA_ALIGN_ITEMS_LAST_BASELINE	false	refused
+layout/lines.lsrk	11	!=	==	refused
+layout/lines.lsrk	11	m[40]!=LA_ALIGN_ITEMS_BASELINE and m[40]!=LA_ALIGN_ITEMS_LAST_BASELINE	true	refused
+layout/lines.lsrk	13	not	(removed)	refused
+layout/lines.lsrk	13	not	(removed)	refused
+layout/lines.lsrk	30	and	or	refused
+layout/lines.lsrk	30	d[49]==0 or (d[147]!=LA_FLEX_WRAP_NOWRAP and limit[0]!=0 and sum+gap+outer>as_i64(as_i32(limit[1])))	true	refused
+layout/lines.lsrk	30	or	and	refused
+layout/lines.lsrk	33	<	<=	refused
+layout/lines.lsrk	36	q[0]==q[1]	true	refused
+layout/lines.lsrk	36	q[0]==q[1]	false	refused
+layout/lines.lsrk	43	<	<=	refused
+layout/lines.lsrk	51	fx_baseline_eligible(c:, m:)	false	refused
+layout/lines.lsrk	65	<	<=	refused
+layout/lines.lsrk	74	!=	==	refused
+layout/lines.lsrk	74	!=	==	refused
+layout/lines.lsrk	74	and	or	refused
+layout/lines.lsrk	74	or	and	refused
+layout/lines.lsrk	77	fx_baseline_eligible(c:, m:)	false	refused
+layout/lines.lsrk	81	==	!=	refused
+layout/lines.lsrk	81	==	!=	refused
+layout/lines.lsrk	81	and	or	refused
+layout/lines.lsrk	81	and	or	refused
+layout/lines.lsrk	82	!=	==	refused
+layout/lines.lsrk	82	==	!=	refused
+layout/lines.lsrk	86	fx_has(mask: q[18], axis: last)	false	refused
+layout/lines.lsrk	105	==	!=	refused
+layout/lines.lsrk	105	d[148]==LA_FLEX_WRAP_NOWRAP	true	refused
+layout/lines.lsrk	106	(d[147]==LA_ALIGN_CONTENT_STRETCH or d[147]==LA_ALIGN_CONTENT_NORMAL) and free>0	true	refused
+layout/lines.lsrk	106	>	>=	SURVIVED
+layout/lines.lsrk	106	(d[147]==LA_ALIGN_CONTENT_STRETCH or d[147]==LA_ALIGN_CONTENT_NORMAL) and free>0	false	refused
+layout/lines.lsrk	106	==	!=	refused
+layout/lines.lsrk	121	>=	>	refused
+layout/lines.lsrk	122	<	<=	refused
+layout/lines.lsrk	126	op==20	false	refused
+layout/lines.lsrk	126	==	!=	refused
+layout/lines.lsrk	126	op==20	true	refused
+layout/lines.lsrk	128	op==21	true	refused
+layout/lines.lsrk	128	==	!=	refused
+layout/place.lsrk	28	<	<=	refused
+layout/place.lsrk	45	l[21]>0 and free>0	false	refused
+layout/place.lsrk	63	fx_has(mask: m[38], axis: before) or fx_has(mask: m[38], axis: after)	false	refused
+layout/place.lsrk	64	fx_has(mask: m[38], axis: before) and free>0	true	refused
+layout/place.lsrk	64	fx_has(mask: m[38], axis: before) and free>0	false	refused
+layout/place.lsrk	65	or	and	refused
+layout/place.lsrk	66	and	or	refused
+layout/place.lsrk	68	==	!=	refused
+layout/place.lsrk	76	!=	==	refused
+layout/place.lsrk	76	not fx_vertical(d[33]) and m[33]!=d[26]	false	refused
+layout/place.lsrk	77	==	!=	refused
+layout/place.lsrk	79	==	!=	refused
+layout/place.lsrk	80	d[33]!=LA_WRITING_MODE_HORIZONTAL_TB	false	refused
+layout/place.lsrk	80	d[33]!=LA_WRITING_MODE_HORIZONTAL_TB	true	refused
+layout/place.lsrk	81	!=	==	refused
+layout/place.lsrk	83	==	!=	refused
+layout/place.lsrk	83	d[26]==0 and (d[28]&2)!=0	false	refused
+layout/place.lsrk	83	!=	==	refused
+layout/place.lsrk	86	==	!=	refused
+layout/place.lsrk	86	d[47]==first and ((d[175]&1)==0 or (d[176]==0 and (aligned or reverse)))	true	refused
+layout/place.lsrk	88	!=	==	refused
+layout/place.lsrk	92	==	!=	refused
+layout/place.lsrk	92	and	or	refused
+layout/place.lsrk	92	d[47]==last and (d[177]==0 or aligned)	true	refused
+layout/place.lsrk	94	(mask&2)!=0	true	refused
+layout/place.lsrk	103	and	or	refused
+layout/place.lsrk	103	==	!=	refused
+layout/place.lsrk	106	<=	<	refused
+layout/place.lsrk	106	>=	>	refused
+layout/place.lsrk	106	r.y>=0 and as_i64(r.y)+as_i64(r.height)<=as_i64(size.height)	true	refused
+layout/place.lsrk	107	>=	>	refused
+layout/place.lsrk	110	la_box_style_is_scroll_container(parent)	true	refused
+layout/place.lsrk	113	!=	==	refused
+layout/place.lsrk	123	>=	>	refused
+layout/place.lsrk	134	d[142]!=0	true	refused
+layout/place.lsrk	137	true	false	refused
+layout/place.lsrk	139	!=	==	refused
+layout/place.lsrk	151	!=	==	refused
+layout/place.lsrk	154	d[167]==0	false	refused
+layout/place.lsrk	154	d[167]==0	true	refused
+layout/finish.lsrk	4	+	-	refused
+layout/finish.lsrk	5	+	-	refused
+layout/finish.lsrk	10	>=	>	refused
+layout/finish.lsrk	10	and	or	refused
+layout/finish.lsrk	10	>=	>	refused
+layout/finish.lsrk	11	<	<=	refused
+layout/finish.lsrk	17	!=	==	refused
+layout/finish.lsrk	17	!=	==	refused
+layout/finish.lsrk	17	&	|	refused
+layout/finish.lsrk	17	&	|	refused
+layout/finish.lsrk	20	scroll.present	true	refused
+layout/finish.lsrk	20	scroll.present	false	refused
+layout/finish.lsrk	26	!=	==	refused
+layout/finish.lsrk	26	and	or	refused
+layout/finish.lsrk	26	!=	==	refused
+layout/finish.lsrk	26	or	and	refused
+layout/finish.lsrk	26	!=	==	refused
+layout/finish.lsrk	26	&	|	refused
+layout/finish.lsrk	26	&	|	refused
+layout/finish.lsrk	28	definite and (d[23]&2)!=0 and d[22]==d[46-d[26]]	false	refused
+layout/finish.lsrk	28	and	or	refused
+layout/finish.lsrk	28	and	or	refused
+layout/finish.lsrk	28	==	!=	refused
+layout/finish.lsrk	28	definite and (d[23]&2)!=0 and d[22]==d[46-d[26]]	true	refused
+layout/finish.lsrk	28	!=	==	refused
+layout/finish.lsrk	29	d[61]!=0	true	refused
+layout/finish.lsrk	29	!=	==	refused
+layout/finish.lsrk	29	d[61]!=0	false	refused
+layout/finish.lsrk	30	<	<=	refused
+layout/finish.lsrk	31	+	-	refused
+layout/finish.lsrk	32	+	-	refused
+layout/finish.lsrk	32	+	-	refused
+layout/finish.lsrk	33	<	<=	refused
+layout/finish.lsrk	33	+	-	refused
+layout/finish.lsrk	33	+	-	refused
+layout/finish.lsrk	35	scroll.present	true	refused
+layout/finish.lsrk	35	scroll.present	false	refused
+layout/finish.lsrk	36	<	<=	refused
+layout/finish.lsrk	37	+	-	refused
+layout/finish.lsrk	38	+	-	refused
+layout/choice.lsrk	8	base and not missing	true	refused
+layout/choice.lsrk	13	!=	==	refused
+layout/choice.lsrk	15	(x[4]&2147483647)!=0 and fx_has(mask: d[23], axis: a)	false	refused
+layout/choice.lsrk	20	definite and not stretch	true	refused
+layout/choice.lsrk	21	(m[54]&4)!=0	false	refused
+layout/choice.lsrk	23	x[11]==2	false	refused
+layout/choice.lsrk	30	x[12]!=0	false	refused
+layout/choice.lsrk	32	!=	==	refused
+layout/choice.lsrk	32	!=	==	refused
+layout/choice.lsrk	32	or	and	refused
+layout/choice.lsrk	32	x[2]==1 or m[33]!=0 or x[5]!=0 or x[6]!=0	true	refused
+layout/choice.lsrk	33	!=	==	refused
+layout/choice.lsrk	33	x[7]!=0 and (x[7]!=1 or (x[8]&2147483647)!=0)	false	refused
+layout/choice.lsrk	33	!=	==	refused
+layout/choice.lsrk	34	!=	==	refused
+layout/choice.lsrk	35	stretch and (d[24]&2)==0	true	refused
+layout/choice.lsrk	39	==	!=	refused
+layout/choice.lsrk	39	x[12]==0	false	refused
+layout/choice.lsrk	40	x[10]==2	true	refused
+layout/choice.lsrk	40	==	!=	refused
+layout/choice.lsrk	44	x[11]==2	true	refused
+layout/choice.lsrk	44	x[11]==2	false	refused
+layout/choice.lsrk	47	x[11]!=0	true	refused
+layout/choice.lsrk	53	!=	==	refused
+layout/choice.lsrk	54	!=	==	refused
+layout/choice.lsrk	54	==	!=	refused
+layout/choice.lsrk	55	or	and	refused
+layout/choice.lsrk	55	and	or	refused
+layout/choice.lsrk	58	==	!=	refused
+layout/choice.lsrk	59	==	!=	refused
+layout/choice.lsrk	70	!=	==	refused
+layout/choice.lsrk	76	and	or	refused
+layout/choice.lsrk	77	or	and	refused
+layout/choice.lsrk	80	m[41]!=0 and not unchanged	true	refused
+layout/choice.lsrk	80	and	or	refused
+layout/choice.lsrk	80	m[41]!=0 and not unchanged	false	refused
+layout/choice.lsrk	89	>=	>	refused
+layout/choice.lsrk	93	op==25	false	refused
+layout/choice.lsrk	95	op==26	true	refused
+layout/choice.lsrk	95	op==26	false	refused
+layout/advance.lsrk	6	pending	true	refused
+layout/advance.lsrk	12	d[49]!=0	false	refused
+layout/advance.lsrk	15	and	or	refused
+layout/advance.lsrk	16	!=	==	refused
+layout/advance.lsrk	19	d[47]==d[49]	false	refused
+layout/advance.lsrk	19	d[47]==d[49]	true	refused
+layout/advance.lsrk	21	!=	==	refused
+layout/advance.lsrk	21	!=	==	refused
+layout/advance.lsrk	21	!=	==	refused
+layout/advance.lsrk	30	shrink	true	refused
+layout/advance.lsrk	33	and	or	refused
+layout/advance.lsrk	47	d[47]!=0	false	refused
+layout/advance.lsrk	53	==	!=	refused
+layout/advance.lsrk	53	==	!=	refused
+layout/advance.lsrk	53	!=	==	refused
+layout/advance.lsrk	54	not	(removed)	refused
+layout/advance.lsrk	55	d[163]!=0 and d[164]==2	true	refused
+layout/advance.lsrk	55	!=	==	refused
+layout/advance.lsrk	60	==	!=	refused
+layout/advance.lsrk	61	skip	false	refused
+layout/advance.lsrk	65	!=	==	refused
+layout/advance.lsrk	65	d[163]!=0 and d[164]!=0	false	refused
+layout/advance.lsrk	65	d[163]!=0 and d[164]!=0	true	refused
+layout/advance.lsrk	69	==	!=	refused
+layout/advance.lsrk	69	d[48]==d[65]	false	refused
+layout/advance.lsrk	71	!=	==	refused
+layout/advance.lsrk	72	q[0]!=FX_POSITIONED	true	refused
+layout/advance.lsrk	72	!=	==	refused
+layout/advance.lsrk	74	and	or	refused
+layout/advance.lsrk	74	!=	==	refused
+layout/advance.lsrk	75	d[164]==2	true	refused
+layout/advance.lsrk	89	==	!=	refused
+layout/advance.lsrk	89	op==27	true	refused
+layout/advance.lsrk	93	==	!=	refused
+layout/advance.lsrk	93	op==29	true	refused
+layout/advance.lsrk	95	op==30	true	refused
+layout/advance.lsrk	98	!=	==	refused
+layout/advance.lsrk	98	and	or	refused
+layout/advance.lsrk	99	==	!=	refused
+layout/advance.lsrk	99	op==32	false	refused
+layout/dispatch.lsrk	4	or	and	refused
+layout/dispatch.lsrk	4	==	!=	refused
+layout/dispatch.lsrk	4	==	!=	refused
+layout/dispatch.lsrk	4	or	and	refused
+layout/dispatch.lsrk	4	==	!=	refused
+layout/dispatch.lsrk	4	or	and	refused
+layout/dispatch.lsrk	14	d[3]!=0xffffffff	true	refused
+layout/dispatch.lsrk	18	and	or	refused
+layout/dispatch.lsrk	18	and	or	refused
+layout/dispatch.lsrk	44	d[0]==0	false	refused
+layout/dispatch.lsrk	44	==	!=	refused
+layout/dispatch.lsrk	46	<	<=	refused
+layout/dispatch.lsrk	47	<	<=	SURVIVED
+layout/dispatch.lsrk	47	and	or	refused
+layout/dispatch.lsrk	48	d[1]!=0	false	refused
+layout/dispatch.lsrk	49	!=	==	refused
+layout/dispatch.lsrk	53	==	!=	refused
+layout/dispatch.lsrk	53	d[1]!=1 or d[2]==0 or (d[3]&3)!=2	false	refused
+layout/dispatch.lsrk	54	not fx_has(mask: d[4]&d[5], axis: a) or d[6]==(1<<a)	false	refused
+layout/dispatch.lsrk	55	false	true	refused
+layout/dispatch.lsrk	55	!=	==	refused
+layout/dispatch.lsrk	57	==	!=	refused
+layout/dispatch.lsrk	57	==	!=	refused
+layout/dispatch.lsrk	57	==	!=	refused
+layout/dispatch.lsrk	66	natural and d[5]!=0 and not fx_has(mask: d[6], axis: 1-a)	true	refused
+layout/dispatch.lsrk	67	a==0 and natural	false	refused
+layout/dispatch.lsrk	67	and	or	refused
+layout/dispatch.lsrk	67	a==0 and natural	true	refused
+layout/dispatch.lsrk	84	==	!=	refused
+layout/dispatch.lsrk	85	op==36	true	refused
+layout/dispatch.lsrk	88	==	!=	refused
+layout/dispatch.lsrk	88	and	or	refused
+layout/dispatch.lsrk	88	and	or	refused
+layout/dispatch.lsrk	89	op==38	false	refused
+layout/dispatch.lsrk	89	==	!=	refused
+layout/dispatch.lsrk	91	==	!=	refused
+layout/dispatch.lsrk	91	==	!=	refused
+layout/dispatch.lsrk	91	==	!=	refused
+layout/dispatch.lsrk	91	==	!=	refused
+layout/dispatch.lsrk	91	or	and	refused
+layout/inline.lsrk	2	or	and	refused
+layout/inline.lsrk	10	==	!=	refused
+layout/inline.lsrk	11	!=	==	refused
+layout/inline.lsrk	12	!=	==	refused
+layout/inline.lsrk	15	inner	true	refused
+layout/inline.lsrk	17	and	or	refused
+layout/inline.lsrk	17	has_kw and sized and preferred	false	refused
+layout/inline.lsrk	19	and	or	refused
+layout/inline.lsrk	19	and	or	refused
+layout/inline.lsrk	19	has_kw and sized and known	true	refused
+layout/inline.lsrk	20	d[133]==1	true	refused
+layout/inline.lsrk	20	d[133]==1	false	refused
+layout/inline.lsrk	20	==	!=	refused
+layout/inline.lsrk	21	offer.present	false	refused
+layout/inline.lsrk	23	not	(removed)	refused
+layout/inline.lsrk	23	not block or not fx_item_intrinsic(d:, a: 0)	true	refused
+layout/inline.lsrk	23	or	and	refused
+layout/inline.lsrk	23	not block or not fx_item_intrinsic(d:, a: 0)	false	refused
+layout/inline.lsrk	23	not	(removed)	refused
+layout/inline.lsrk	28	==	!=	refused
+layout/inline.lsrk	28	(d[93]&1)==0	false	refused
+layout/inline.lsrk	29	fx_intrinsic_keyword(d:, at: 56)	true	refused
+layout/inline.lsrk	32	fx_intrinsic_keyword(d:, at: 72)	false	refused
+layout/inline.lsrk	32	fx_intrinsic_keyword(d:, at: 72)	true	refused
+layout/inline.lsrk	36	and	or	refused
+layout/inline.lsrk	38	==	!=	refused
+layout/inline.lsrk	51	and	or	refused
+layout/inline.lsrk	51	==	!=	refused
+layout/inline.lsrk	51	m[26]==0 and d[5]!=LA_FLEX_WRAP_NOWRAP and q[0]==1	false	refused
+layout/inline.lsrk	56	!=	==	refused
+layout/inline.lsrk	57	not	(removed)	refused
+layout/inline.lsrk	66	>=	>	refused
+layout/inline.lsrk	67	<	<=	refused
+layout/inline.lsrk	68	op==42	true	refused
+layout/inline.lsrk	68	op==42	false	refused
+layout/inline.lsrk	71	==	!=	refused
+layout/inline.lsrk	71	op==43	false	refused
+layout/inline.lsrk	71	op==43	true	refused
+layout/inline.lsrk	73	==	!=	refused
+layout/inline.lsrk	73	op==44	true	refused
+layout/cold.lsrk	11	!=	==	refused
+layout/cold.lsrk	15	==	!=	refused
+layout/cold.lsrk	18	d[2]==0 and f32_from_bits(d[3])>0.0	true	refused
+layout/cold.lsrk	18	==	!=	refused
+layout/cold.lsrk	19	d[4]==0	false	refused
+layout/cold.lsrk	23	d[5]!=0	false	refused
+layout/cold.lsrk	36	==	!=	refused
+layout/cold.lsrk	37	==	!=	refused
+layout/cold.lsrk	39	!=	==	refused
+layout/cold.lsrk	49	>=	>	refused
+layout/cold.lsrk	49	and	or	refused
+layout/cold.lsrk	51	op==45	true	refused
+layout/cold.lsrk	53	op==46	false	refused
+layout/cold.lsrk	55	==	!=	refused
+layout/cold.lsrk	56	d[0]==2	false	refused
+layout/cold.lsrk	56	d[0]==2	true	refused
+layout/cold.lsrk	58	d[1]==0	true	refused
+layout/cold.lsrk	58	==	!=	refused
+layout/cold.lsrk	63	op==48	false	refused
+layout/cold.lsrk	65	==	!=	refused
+layout/cold.lsrk	65	op==49	true	refused
+layout/cold.lsrk	68	op==50	false	refused
+layout/cold.lsrk	70	==	!=	refused
+layout/cold.lsrk	70	!=	==	refused
+layout/cold.lsrk	73	op==51	false	refused
+layout/cold.lsrk	73	op==51	true	refused
+layout/cold.lsrk	73	==	!=	refused
+layout/cold.lsrk	75	==	!=	refused
+layout/cold.lsrk	75	op==52	false	refused
+layout/cold.lsrk	78	d[2]==0	true	refused
+layout/cold.lsrk	78	==	!=	refused
+layout/cold.lsrk	83	op==53	true	refused
+layout/cold.lsrk	88	op==54	true	refused
+layout/cold.lsrk	89	==	!=	refused
+layout/cold.lsrk	90	d[1]==3	true	refused
+layout/cold.lsrk	90	==	!=	refused
+layout/cold.lsrk	93	d[1]==2 and d[2]==2	true	refused
+layout/cold.lsrk	93	==	!=	refused
+layout/cold.lsrk	93	and	or	refused
+layout/cold.lsrk	99	d[2]!=0	false	refused
+layout/position.lsrk	11	align==LA_ALIGN_ITEMS_BASELINE	true	refused
+layout/position.lsrk	11	==	!=	refused
+layout/position.lsrk	12	align==LA_ALIGN_ITEMS_LAST_BASELINE	false	SURVIVED
+layout/position.lsrk	30	==	!=	refused
+layout/position.lsrk	30	d[0]==d[1]	false	refused
+layout/position.lsrk	30	d[0]==d[1]	true	refused
+layout/position.lsrk	39	!=	==	refused
+layout/position.lsrk	44	r.has_containing_block	true	refused
+layout/position.lsrk	60	==	!=	refused
+layout/position.lsrk	60	d[50]==0 and d[51]==0 and (d[52]==LA_POSITION_STATIC or d[53]==LA_POSITION_FIXED)	false	refused
+layout/position.lsrk	60	and	or	refused
+layout/position.lsrk	60	==	!=	refused
+layout/position.lsrk	60	d[50]==0 and d[51]==0 and (d[52]==LA_POSITION_STATIC or d[53]==LA_POSITION_FIXED)	true	refused
+layout/position.lsrk	60	or	and	refused
+layout/position.lsrk	70	d[51]==0	true	refused
+layout/position.lsrk	70	d[51]==0	false	refused
+layout/position.lsrk	71	<	<=	refused
+layout/position.lsrk	79	la_box_style_is_scroll_container(parent)	false	refused
+layout/position.lsrk	82	!=	==	refused
+layout/position.lsrk	89	!=	==	refused
+layout/position.lsrk	89	d[93]!=0	true	refused
+layout/position.lsrk	89	d[93]!=0	false	refused
+layout/position.lsrk	96	and	or	refused
+layout/position.lsrk	96	>=	>	refused
+layout/position.lsrk	96	>=	>	refused
+layout/position.lsrk	97	<	<=	refused
+layout/position.lsrk	98	op==55	true	refused
+layout/position.lsrk	98	op==55	false	refused
+layout/position.lsrk	100	==	!=	refused
+layout/position.lsrk	100	op==56	true	refused
+layout/position.lsrk	102	==	!=	refused
+layout/position.lsrk	102	op==57	true	refused
+layout/position.lsrk	102	op==57	false	refused
+layout/position.lsrk	104	==	!=	refused
+layout/position.lsrk	106	op==59 and d[0]==0	true	refused
+layout/position.lsrk	106	and	or	refused
+layout/position.lsrk	106	==	!=	refused
+layout/position.lsrk	107	d[1]==0	false	refused
+layout/position.lsrk	107	d[1]==0	true	refused
+layout/position.lsrk	107	==	!=	refused
+layout/positioned.lsrk	15	>=	>	refused
+layout/positioned.lsrk	15	d[i]>=2	true	refused
+layout/positioned.lsrk	15	d[i]>=2	false	refused
+layout/positioned.lsrk	20	<	<=	refused
+layout/positioned.lsrk	23	!=	==	refused
+layout/positioned.lsrk	23	d[141]!=0	false	refused
+layout/positioned.lsrk	24	<	<=	refused
+layout/positioned.lsrk	35	<	<=	refused
+layout/positioned.lsrk	39	<	<=	refused
+layout/positioned.lsrk	43	<	<=	refused
+layout/positioned.lsrk	44	<	<=	refused
+layout/positioned.lsrk	47	q[0]!=0	false	refused
+layout/positioned.lsrk	47	q[0]!=0	true	refused
+layout/positioned.lsrk	47	!=	==	refused
+layout/positioned.lsrk	48	<	<=	refused
+layout/positioned.lsrk	53	<	<=	refused
+layout/positioned.lsrk	61	<	<=	refused
+layout/positioned.lsrk	71	==	!=	refused
+layout/positioned.lsrk	71	q[19]==3	true	refused
+layout/positioned.lsrk	76	q[19]==2	true	refused
+layout/positioned.lsrk	76	q[19]==2	false	refused
+layout/positioned.lsrk	76	==	!=	refused
+layout/positioned.lsrk	77	==	!=	refused
+layout/positioned.lsrk	77	q[19]==1	false	refused
+layout/positioned.lsrk	77	q[19]==1	true	refused
+layout/positioned.lsrk	81	true	false	SURVIVED
+layout/positioned.lsrk	92	>=	>	refused
+layout/positioned.lsrk	92	and	or	refused
+layout/positioned.lsrk	92	>=	>	refused
+layout/positioned.lsrk	92	or	and	refused
+layout/positioned.lsrk	92	>=	>	refused
+layout/positioned.lsrk	92	>=	>	refused
+layout/positioned.lsrk	93	<	<=	refused
+layout/positioned.lsrk	94	op!=60 and op!=61	false	refused
+layout/positioned.lsrk	94	!=	==	refused
+layout/positioned.lsrk	94	op!=60 and op!=61	true	refused
+layout/positioned.lsrk	94	!=	==	refused
+layout/positioned.lsrk	96	op==60	true	refused
+layout/positioned.lsrk	96	op==60	false	refused
+layout/positioned.lsrk	96	==	!=	refused
+layout/order.lsrk	7	<	<=	SURVIVED
+layout/order.lsrk	7	data[a]==data[b]	false	refused
+layout/order.lsrk	7	data[a]==data[b]	true	refused
+layout/order.lsrk	7	==	!=	refused
+layout/order.lsrk	8	<	<=	SURVIVED
+layout/order.lsrk	13	<	<=	refused
+layout/order.lsrk	19	n>=0x1fffffff	true	refused
+layout/order.lsrk	20	n==0	true	refused
+layout/order.lsrk	20	==	!=	refused
+layout/order.lsrk	26	n>capacity	false	refused
+layout/order.lsrk	26	>	>=	refused
+layout/order.lsrk	27	==	!=	refused
+layout/order.lsrk	27	n==capacity	false	refused
+layout/order.lsrk	27	n==capacity	true	refused
+layout/order.lsrk	28	<	<=	refused
+layout/order.lsrk	31	<	<=	refused
+layout/order.lsrk	32	at==0	true	refused
+layout/order.lsrk	32	==	!=	refused
+layout/order.lsrk	34	not fx_heap_before(data:, left: at, right: up)	false	refused
+layout/order.lsrk	34	not fx_heap_before(data:, left: at, right: up)	true	refused
+layout/order.lsrk	34	not	(removed)	refused
+layout/order.lsrk	41	>	>=	refused
+layout/order.lsrk	41	n>(data.len-1)/4 or n==0	true	refused
+layout/order.lsrk	41	or	and	refused
+layout/order.lsrk	41	n>(data.len-1)/4 or n==0	false	refused
+layout/order.lsrk	48	child>=end	false	refused
+layout/order.lsrk	49	and	or	refused
+layout/order.lsrk	49	<	<=	refused
+layout/order.lsrk	49	child+1<end and fx_heap_before(data:, left: child+1, right: child)	true	refused
+layout/order.lsrk	49	child+1<end and fx_heap_before(data:, left: child+1, right: child)	false	refused
+layout/order.lsrk	50	not fx_heap_before(data:, left: child, right: at)	false	refused
+layout/order.lsrk	50	not fx_heap_before(data:, left: child, right: at)	true	refused
+layout/order.lsrk	58	>=	>	refused
+layout/order.lsrk	58	and	or	refused
+layout/order.lsrk	58	>=	>	refused
+layout/order.lsrk	59	op==62	true	refused
+layout/order.lsrk	59	==	!=	refused
+layout/order.lsrk	60	op==63	true	refused
+layout/order.lsrk	60	op==63	false	refused
+layout/order.lsrk	60	==	!=	refused
+layout/route.lsrk	5	and	or	refused
+layout/route.lsrk	5	phase==FX_FINISH and d[1]!=0	true	refused
+layout/route.lsrk	5	!=	==	refused
+layout/route.lsrk	5	phase==FX_FINISH and d[1]!=0	false	refused
+layout/route.lsrk	5	==	!=	refused
+layout/route.lsrk	8	not	(removed)	refused
+layout/route.lsrk	8	not fx_hot_phase(phase)	true	refused
+layout/route.lsrk	8	not fx_hot_phase(phase)	false	refused
+layout/route.lsrk	13	==	!=	refused
+layout/route.lsrk	13	==	!=	refused
+layout/route.lsrk	13	phase==FX_CROSS_ANSWER	true	refused
+layout/route.lsrk	13	phase==FX_CROSS_ANSWER	false	refused
+layout/route.lsrk	18	==	!=	refused
+layout/route.lsrk	20	idx==0	true	refused
+layout/route.lsrk	20	idx==0	false	refused
+layout/route.lsrk	20	==	!=	refused
+layout/route.lsrk	25	==	!=	refused
+layout/route.lsrk	25	count==0	true	refused
+layout/route.lsrk	25	count==0	false	refused
+layout/route.lsrk	26	d[1]==0	false	refused
+layout/route.lsrk	26	==	!=	refused
+layout/route.lsrk	26	d[1]==0	true	refused
+layout/route.lsrk	35	and	or	refused
+layout/route.lsrk	35	>=	>	refused
+layout/route.lsrk	35	>=	>	refused
+layout/route.lsrk	36	<	<=	refused
+layout/route.lsrk	37	op==64	true	refused
+layout/route.lsrk	37	op==64	false	refused
+layout/route.lsrk	37	==	!=	refused
+layout/route.lsrk	39	op==65	true	refused
+layout/route.lsrk	39	op==65	false	refused
+layout/route.lsrk	41	op==66	false	refused
+layout/route.lsrk	41	==	!=	refused
+layout/route.lsrk	41	op==66	true	refused
+layout/route.lsrk	42	!=	==	refused
+layout/route.lsrk	42	d[0]!=0 or d[1]!=0	true	refused
+layout/route.lsrk	42	d[0]!=0 or d[1]!=0	false	refused
+layout/route.lsrk	42	or	and	refused
+layout/route.lsrk	42	!=	==	refused
+layout/route.lsrk	44	!=	==	refused

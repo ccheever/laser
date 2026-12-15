@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/engine/src/edit.rs,602,src,partial,3,edit/edit.lsrk,"K admits receipts, shifts offsets, sizes reflow windows and checks join intervals. Rust owns the paragraph, host calls, lines and cache."
+text/engine/src/edit/source.rs,180,src,partial,3,edit/source.lsrk,"K selects insertion cuts, splices styled ranges and clips windows. Rust holds marker payloads, publishes Items and owns source text."
+text/engine/tests/inline_edits.rs,338,test,partial,3,edit/source.lsrk,Generated rich edits exercise splice and clipping. Independent box-layout and collapsed-space cases require the combined flow and paint joins.
+text/engine/tests/streaming_edits.rs,445,test,replayed,3,edit/edit.lsrk edit/source.lsrk,"Five debug tests and two release cases exercise K receipt, shift and reflow decisions."

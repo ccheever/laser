@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+terminal_surface.lsrk	3	1	not	(removed)	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	or	and	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed)	false	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	or	and	refused	2	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed)	true	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	<	<=	refused	2	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	15	1	cd_eq(a: name, b: b"mode")	false	refused	1	if cd_eq(a: name, b: b"mode"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: mode)
+terminal_surface.lsrk	16	1	cd_eq(a: name, b: b"images")	true	refused	1	if cd_eq(a: name, b: b"images"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: images)
+terminal_surface.lsrk	17	1	cd_eq(a: name, b: b"printed")	false	refused	2	if cd_eq(a: name, b: b"printed"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: printed)
+terminal_surface.lsrk	18	1	cd_eq(a: name, b: b"colors")	false	refused	1	if cd_eq(a: name, b: b"colors"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(as_u64(colors)))
+terminal_surface.lsrk	19	1	cd_eq(a: name, b: b"log")	true	refused	1	if cd_eq(a: name, b: b"log"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(log))
+terminal_surface.lsrk	21	1	not ok	true	refused	1	if not ok: return 0

@@ -1,0 +1,27 @@
+fn ps_equal_float(a, b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+pub fn test_ps_float_class() -> bool:
+	if ps_equal_float(a: 0, b: 0x80000000): return false
+	if ps_equal_float(a: 0x7f800000, b: 0x7fc00000): return false
+	return ps_equal_float(a: 0x7f800001, b: 0xffc01234)
+
+fn ps_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32, 28]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let count=data.read_u32_le(at+8)
+		at=at+12
+		for i in 0..<n:
+			a[i]=data.read_u32_le(at)
+			at=at+4
+		let got=ps_bounds(op:, a: a.as_slice(), edit dst: dst.as_mut_slice())
+		if got!=count: return false
+		for j in 0..<count:
+			if not ps_equal_float(a: dst[j], b: data.read_u32_le(at)): return false
+			at=at+4
+	return at==data.len

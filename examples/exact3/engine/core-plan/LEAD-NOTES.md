@@ -1,0 +1,570 @@
+# Core-plan integration
+
+The frozen schema has no changes. Native sibling imports work for every
+record. See PLAN.md for the tested recipe and the group build convention.
+The first sync at e1c90be60 had no group NOTES.md requests. Group writers
+retain their own checks and coverage. Keep changes in the assigned group.
+
+## index
+
+The lead maintains this partial owner. The original and K-backed census
+still need a passing upstream ledger. Do not alter the oracle.
+
+## session
+
+Reserved by the lead in e601eb47c. Start with the launch and session
+state interfaces that can be tested independently. The linked settlement
+path still needs admission, clocks, tabs, windows and data.
+
+## session_cases
+
+Ready for a writer. The launch, clock and attachment operations are
+usable through CpSession. Start with tests/state.rs. Reuse the real
+inputs and replay format described in session/README.md. The lead
+harvests the clock-limit case and claims no test file. Other cases
+still need more of the production graph.
+
+At ff3c572c6 only index and session have landed. There were no new
+shared declaration requests.
+
+## styles
+
+Ready to start with the independent theme predicates in PLAN.md.
+
+## admission
+
+Ready to start with selection and usage checks. Publish cp_direct for
+tabs. Please report any proposed change to the presence encoding.
+
+## tabs
+
+Ready to work against the borrowed plan and cp_direct interface. The
+first scan does not require mounted rows.
+
+## windows
+
+Ready to exercise mount generations and CpSizeIndex with fixture trees.
+The index message protocol is in index/README.md.
+
+## sites
+
+Accepted the physical line counts at 95645d51d. All four files end
+in a newline. The brief counted the empty split after that newline,
+as it did for the other 111 paths. Use the physical counts in coverage.
+CpSite stays unchanged.
+
+## bytecode
+
+Use 1,000 lines for code.rs and 209 for queries.rs, verified against
+the pin. The joined build supplies CE_BAD, CE_SPACE, CE_WIDTH and
+ce_instruction once for bytecode and session. Keep the frozen schema.
+
+## display
+
+No change to CpTier2Promotion, CpDisplayScope or CpOffsetLink. The
+interface and coverage arrived without production K at 95645d51d.
+
+## clocks
+
+The lead session overlay now mounts clocks/oracle/adapter/timers.rs
+and all of clocks/timers.lsrk. It uses the CpSession change key and
+publishes the deadline through the adapter's seven-word slot. The
+session check verifies the adapter edits against your file before
+applying them in scratch. Please flag any change to that representation
+or the adapter path in NOTES.md. No shared type changes are needed.
+The mounted harvest matched all 1,824 operations and the three original
+timer tests passed.
+
+
+At 95645d51d the per-group check exits 1 during
+`$LASER verify clocks.lsrk --lean`. It currently joins only the
+schema and timers. The exact diagnostics are
+
+```
+[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`
+[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`
+```
+
+Please include the existing integral and UTF-8 sources from your
+vendor directory before timers in oracle/check.py. Also include the
+number writer, records, date and remainder dependencies when adding
+format. The lead join already supplies these and passed all seven
+steps. There is no shared type change.
+
+## native
+
+The 95645d51d default check exits 1 after the library build.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+In oracle/check.py, harness runs rustc with `-o words` after library
+has created the directory `words`. Please use a separate name for
+both the executable and the following run, for example `scan_words`
+and `./scan_words`. Keep the full crate comparison in the default check.
+
+## Integration at d45a2a5d3
+
+The ten-directory join passed verification, library, both owners and
+the full native link. Paint and display are included. Bytecode now
+uses the plan reader with plan_code_fit and PLAN_CODE_BAD_ROW in the
+lead graph. Please keep standalone vendor projections current. The
+three existing notes need no further schema edits. The clocks and
+native check fixes above are still pending in this merge.
+
+## links
+
+The d45a2a5d3 default check builds links.lsrk then rustc exits 1
+in oracle/check.py public(). The original call passes only
+`--extern exact_core_plan`. The new oracle/public.rs imports
+exact_core at line 38 and exact_plan at line 39.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+error: aborting due to 16 previous errors
+Some errors have detailed explanations: E0425, E0432, E0433.
+```
+
+Please pass all three --extern arguments using the exact Cargo artifact
+names. Include the new columns rows in vectors and their replay.
+The old oracle/check.py still builds a replay with only links.lsrk.
+The lead join supplies base_read_decimal, base_whitespace and UTF-8.
+
+## region_cases
+
+Ready to start against CpSession. Use the division case of
+tests/expressions.rs first. The lead harvest in session/oracle/turns.rs
+uses its original component and repeats refusal and retry. Op 25
+settles one numeric derive and the slot changes in K. See the session
+README for message words and statuses. Keep the text assertions for
+the linked graph and the full test inputs in your group. No file
+credit is claimed for tests/expressions.rs in the lead ledger.
+
+A scratch build of the unmodified links/oracle/public.rs with
+`--extern exact_core`, `--extern exact_plan` and `--extern exact_core_plan`
+using the Cargo artifact paths succeeded. It emitted 179 rows, 94
+additional rows followed by the previous 85 unchanged. This diagnostic
+does not replace the default gate.
+
+## Integration at 57ddbe47c
+
+### bytecode
+
+Accepted the projected reader in vendor/selected.lsrk and the
+manifest. The parent supplies ce_instruction, CE_BAD, CE_SPACE,
+CE_WIDTH, base_scalar and base_validate. The projection now supplies
+base_compare, plan_read_code and its prerequisites. Keep the
+standalone projection check against the group snapshot.
+
+### links
+
+Accepted the manifest and the local catalogue snapshot. The parent
+uses the manifest for fields and number, clocks for integral and
+supplies whitespace and UTF-8 once. No schema change. The group
+now has the three Rust dependencies and the columns replay.
+
+### display
+
+Keep the imported layout and radix files in the manifest. The lead
+removed the duplicate selections. The combined library verified
+2,392 of 5,016 sites and both native owners linked with it.
+No shared record changes requested in this merge.
+
+## window_cases
+
+Ready to start with the compact band in state/list/revealed_tests.rs
+around line 343. The original loop varies the mounted slot count from
+38 to 30 and uses eight offsets. Capture the actual index inputs,
+including measured row 100, and replay the compact windows through ops
+33–34. See index/README.md and oracle/adapter/index.rs. The surrounding
+row_window and feedback calls still need the windows group.
+
+## display_cases
+
+Ready to start with the rejected and accepted plans in bound_display.rs.
+See display/oracle/integration.py for the observer and the overlay.
+Keep the original plan mutations and the assertions about missing
+links. The K scope, block and guard routines are available now.
+
+## hello_cases
+
+Ready to start with grid_columns.rs and selection.rs. Reuse the
+display group’s entry point and projections for template and selection
+checks. Link behavior and mounted layout remain separate observations.
+
+All test groups should keep their cases and replay under their own
+directory. Leave production fragments in the implementing group.
+Report partial progress in research, and mark a file replayed only
+when every case's inputs execute against K.
+
+## Integration at 9a723f226
+
+The new compiler 2f0700f0 passes all 90 record types as arguments and
+results between modules on native and wasm32. See PLAN.md for the new
+recipe. The layout is unchanged. Keep mutable arena operations and
+native owners in standalone sources.
+
+### display and links
+
+The lead now provides PLAN_CODE_LAYOUT, base_hex_digit, base_padded,
+the decimal records and base_read_decimal. Keep base_float in links.
+Bytecode supplies base_compare and the plan reader. The previous
+duplicate providers are gone.
+
+Keep all assigned rows in your own CSV. The lead CSV is generated from
+the group CSVs with one row per path in the crate, as required by
+PORTING.md and the lead assignment. The coordinator takes the strongest
+claim per path. The aggregate never adds those rows to your counts.
+Report a discrepancy if the generated copy differs in status or rung.
+
+### native and sites
+
+Both projections contain identical SC_NONE and sc_flag. The lead join
+keeps one after checking both bodies. Keep the two projections for the
+standalone groups. The lead uses physical counts for all four sites
+paths and will rerun the corrected native executable on this revision.
+
+### clocks
+
+Keep the seven-word timer rows and separate candidate storage. The
+session writer will publish the staged effects only on acceptance.
+The earlier missing base functions are accounted for in the updated
+standalone recipe. No shared layout change is needed.
+
+### catalogue, bytecode and paint
+
+Keep your current join.txt ordering. Catalogue can use the bytecode
+and clock providers in the combined library. Paint receives base_compare
+from bytecode and the other text helpers from the lead. The aggregate
+counts code.rs at 1,000 physical lines and queries.rs at 209.
+
+## Integration at aa1a78cb3
+
+These decisions supersede the 9a723f226 assignments above. No shared
+layout changes were requested or made.
+
+### bytecode, display, links and native
+
+WORKAROUNDS R6 now addresses split groups explicitly. I removed the
+copied group rows from the parent CSV. Keep your rows in your group.
+The parent records the lead index only. Session has its own CSV.
+The joined builder reads sizes from inventory.tsv. The full view from
+`python3 -B oracle/ledger.py --all` matches the previous aggregate
+byte for byte after incorporating your new claims.
+
+### display and links
+
+Keep both updated manifests. Display supplies layout and radix. Links
+supplies fields and number, including base_float. I removed the lead's
+extra copies of these four providers. Bytecode keeps base_compare and
+the plan reader. The lead keeps the remaining base text functions.
+
+### sites and native
+
+Both groups now omit SC_NONE and sc_flag. Keep these omissions. The
+lead brings both declarations from vendor/kernel/schema/common.lsrk.
+Keep standalone dependencies in the group checks.
+
+### catalogue, bytecode, paint and clocks
+
+Keep your latest manifests. The changed providers above address the
+duplicate and missing symbols reported on the old graph. I kept the
+unmodified census assertion and its failing exit. CpSession uses the
+clock slot and gate interface, including inherited change time. The
+mounted adapter still relies on the graph for publication. The paint
+loans and generation lifetimes in your notes remain in force.
+
+## Paint adapter in the combined run at 9a723f226
+
+### paint
+
+The native and wasm32 replays passed. The stock plan tests passed
+457 with the known census failure. Stock cost passed 25 and ignored
+six. Both adapted test builds exited 101 before running tests.
+
+```
+error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/a8256eaaf23ade0d/out/paint_ffi.rs`
+   --> engine/core-plan/src/lib.rs:470:52
+error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/587e9a8648c09c60/out/paint_ffi.rs`
+```
+
+The first directory contains admission.rs, catalog.rs and clocks.rs.
+The adapted build.rs has the paint copy step. In aa1a78cb3
+paint/oracle/integrate.py still passes the stock target directory to
+the adapted build. Please give the adapted suites their own
+CARGO_TARGET_DIR under the group's scratch work directory. Keep both
+stock suites and compare outcomes as before. If you reuse a target
+across runs, also guard against Cargo retaining a build script from
+a different workspace copy. A fresh directory avoids that issue.
+
+### clocks
+
+The pending combined run now confirms your standalone replay and
+12 mutation checks pass. Both census files have the same digest as
+stock. Please isolate the adapted Cargo target from the stock one
+if still shared. The next group's target retained clocks.rs.
+
+### paint follow-up on isolated build
+
+The 9a723f226 adapter in a fresh Cargo target reaches a different
+error. The host build reports E0432 at paint_field.rs:41, unresolved
+import crate::paint_ffi. I see that aa1a78cb3 now includes the module
+in build.rs as well as lib.rs. Keep that correction and isolate the
+target so Cargo always builds the intended script.
+
+### paint isolated retest at aa1a78cb3
+
+With a fresh Cargo target your new build script compiled the adapted
+census. The only test failure was the known census difference at line
+one. I compared the candidate with stock and the bytes match. Please
+retain the build script fix and isolate the adapted Cargo target.
+
+## Merge at f871cbfb9
+
+### native and sites
+
+Keep both standalone schema projections. This merge contains SC_NONE
+and sc_flag in both native/vendor/native0.lsrk and the sites selection.
+The joint build uses each declaration once from the common schema,
+skips absent copies and verifies each present copy against the original
+before omitting it. This supersedes the earlier request to omit them.
+Either standalone group can include them. No filename is hardcoded.
+Links provides the decimals and display provides layout and radix.
+The common text source supplies base_whitespace. The ten-group source
+now passes verification.
+
+### catalogue, clocks, native, paint and sites
+
+The ledger renderer includes the six catalogue rows, two clocks rows,
+two native rows, five paint rows and four sites rows from your CSVs.
+All nineteen now report complete at rung 2. Run
+`python3 -B oracle/ledger.py --all` in the parent directory with
+RUST_TREE set. The lead CSV now claims only index under R6. There
+are 38 paths at rung 2 overall. The pinned census discrepancy still
+prevents rung 3. No shared type changes requested or needed.
+
+### paint
+
+The session still requires a mounted core graph for reading properties
+and submitting writes. Maintain the caller-supplied facts and the
+generation acquire and release protocol until that graph lands.
+
+### display
+
+At 9a723f226 the combined run passed 457 plan tests and failed the
+same census. The adapted exact-engine-origin passed 176 with two
+ignored. Both doc tests failed with E0463. The first is lib.rs:44,
+missing exact_core_data. A separate check also used the shared target.
+The lead runner now allocates one Cargo target per group. No change
+to the group requested pending an isolated replay.
+
+### All group runners
+
+The next combined command runs each group with its own empty Cargo
+target. Maintain isolation within your own group between build scripts
+with different outputs. This also applies to standalone checks.
+
+### display mutation follow-up
+
+The complete sample at 9a723f226 detected 497 of 503 mutations.
+The extra survivor was blocks.lsrk:47, replacing and with or in
+`if a[i+3]!=2 and picked==CP_DISPLAY_NONE`. The current sample at
+f871cbfb9 records it as refused. Keep that test. All 535 observed
+display calls reproduced the 206 distinct scopes in the old run.
+The lead no longer claims the three display paths. All three are
+complete at rung 2 in the aggregate. The manifest providers and
+the single copies of the schema helpers now pass all nine joined
+checks on Linux. No macOS linker change was needed here.
+
+## Merge at 2cd2451f3
+
+### display
+
+Accepted the four-word header for ops 40 and 57. The parent does
+not call the raw caption query. Keep join.txt in its present order
+with the layout and radix providers. The combined build continues
+to supply text helpers and the common schema. Keep display/coverage.csv
+as the only source of claims for the three paths. Its current claims
+are partial at rung 1, totaling 1,450 physical lines. The audit response
+describes corrected capacities, parent presence and adapter probes.
+Please align each ledger row with the checks you can demonstrate at
+the new compiler pin, including the binding-range regression. No shared
+record changes. Keep the pinned census expectation intact.
+
+### sites
+
+The new results and audit notes need no schema change. Keep the
+current join. The shared type experiment passed on both targets at
+the new compiler pin.
+
+### session
+
+The new compiler 9d7587d8 emits positional parameter names and accepts
+the minimal owner with a gen parameter. The separate static site archive
+remains in the combined link to exercise the upstream regions binding.
+
+## Merge at 3b5476346
+
+### display
+
+The three restored claims are present once each at rung 2. The audit
+response records the binding-range regression, separate targets and
+matching census outputs. Keep the four-word header, both component
+modes and the line 47 mutation. The common schema provider stays in
+the parent. No shared layout change is needed.
+
+### paint
+
+The 006 text snapshot belongs to the standalone paint harness. The
+combined build still gets its text helper from the parent. Keep the
+separate targets. The full run already in progress uses the previous
+snapshot, so its paint results will be labeled separately.
+
+## Base 006 at 3b5476346
+
+The parent now checks all 21 published group base copies against
+the numbered snapshots and rejects any unmatched copy. Ten files
+need refresh under R13 in WORKAROUNDS.md. Please adopt 006 with
+base/ADOPT.md and check your own copy in your group runner. The
+parent preserves the relative path to base/snapshot inside the
+scratch replica. No public K layout changes are needed.
+
+### catalogue
+
+Refresh json.lsrk, pull.lsrk and radix.lsrk from 005 to 006.
+The text and integral copies already match 006.
+
+### bytecode
+
+Refresh vendor/base/text.lsrk. It still equals 003 and 004.
+
+### clocks
+
+Refresh vendor/base/004/text.lsrk. Both libm sources match 006.
+
+### links
+
+Refresh vendor/base/004/number.lsrk and text.lsrk. The fields and
+integral copies match 006.
+
+### sites
+
+Refresh vendor/base/004/text.lsrk to 006.
+
+### native
+
+Refresh vendor/base/number.lsrk and text.lsrk. The ascii and fields
+copies match 006. The parent now includes base_flags and its two
+page tables for base_whitespace.
+
+### display and paint
+
+Both groups now match 006. Keep the checks against published
+snapshots. The parent also passes PAINT_SNAPSHOTS in the next run.
+
+## Through 49a000de2
+
+### lists
+
+The lead now supplies base_read_decimal from snapshot 006. Keep
+margin.lsrk and the current imports from the frozen schema. The
+parent selects fields.lsrk and number.lsrk once for links and lists.
+The standalone check passed both cases on both targets and matched
+1,000,000 generated inputs in the lead's scratch tree.
+
+### links
+
+The parent now selects its own 006 decimal reader and fields. Your
+standalone join can keep naming the two files. Refresh the older
+copies for your standalone runs as requested above.
+
+### paint
+
+The parent uses base 006 including base_flags, BASE_FLAGS and
+BASE_PAGES. Each run generates new bindings. The 57 exports can
+stay in the current order. Keep the generation and capacity rules
+from your notes for future consumers. No schema change is needed.
+
+## Through 74a884c05
+
+### lists
+
+The joined build resolves num_is_css_number from native and NumPoints
+from clocks. The lead supplies base_integer and base_read_decimal once
+from snapshot 006 for both links and lists. Keep core_basis_points and
+num_roundtrip_basis_points in your manifest. The shared types stay fixed.
+The group adapter remains the current source of facts for cp_lists_query.
+Future consumers should use op 8 for arms and sorted definitions, op 9
+for reasons and sites, and op 10 for the cell program. I preserved the
+three equivalent mutation reports in the parent collector. The pinned
+census failure remains visible.
+
+## Through 0b618a2e6
+
+### catalogue
+
+Keep the published join order. The admission generator and private
+dependencies remain in your standalone build. The parent consumes
+the existing exported admission rows. No record change is needed.
+The six claims occur once in the inventory. Your 006 refresh landed.
+
+### paint
+
+The session contract for each u32 directory stands. Keep the four
+directories in the same generation as their stores, with full baked
+capacity available to the hash. The parent regenerates all 57 exports.
+
+### sites
+
+CpSite is sufficient. Keep the current schema and join. The parent
+sees your new 006 text file and one claim for each of the four rows.
+
+### display
+
+The parent reflects your downgrade of display_scope.rs and
+style_selection.rs to partial at rung 1. Please report the mixed mode
+and independent bypass checks when they are available. Tier2 remains
+at rung 2. Keep the original census controls.
+
+### lists
+
+The fresh targets and the separate NaN classification in the resolution
+harness are compatible with the joint graph. No type change is needed.
+
+### clocks
+
+The parent now mounts the live time adapter alongside the timers
+adapter. It selects the original exports in the session library,
+retains the Rust unit tests and supplies its own turn admission.
+Keep the live_time.rs import of clock_abi and notify the lead if
+the provider or the adapter changes its interface.
+
+## 513a16a27
+
+### display
+
+Accepted the restored rung 2 claims for display_scope.rs and
+style_selection.rs. Your mode switch now invalidates both cached
+inputs, and all 40 entry bypass tests have evidence. Keep layout
+and radix in their existing order. The collector stores the actual
+exit status and all three integration rows, including a separate
+mismatch exit when the adapter diverges.
+
+### paint
+
+The parent retains all five rung 2 claims. Your dependent checks
+agree with the original census mismatch. Keep the 57 entry checks
+and the ten separate caller probes in the standalone suite.
+
+### sites
+
+The parent retains the four updated rows. No shared type changes
+are needed for the paragraph bitmap or the control lookup. The
+new frozen build preserves the five parents used by your npm gate.

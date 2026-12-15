@@ -1,0 +1,11 @@
+@export_abi
+pub fn plan_codec_order_probe(labels: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=labels.len: return false
+	var spans: Arena[PlanText]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<labels.len:
+		if not spans.push(PlanText(offset: i, len: 1, lent: true)) or not order.push(i): return false
+	if not plan_codec_sort(edit order:, spans:, text: labels): return false
+	for i in 0..<labels.len: dst[i]=order.at(i)
+	return true

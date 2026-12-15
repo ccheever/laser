@@ -1,0 +1,72 @@
+external	p[0]!=1 or ct_shadow_standard	p[0]==1 or ct_shadow_standard
+parameters	pattern[i]==58	pattern[i]==59
+arg	p[i]>3:	p[i]>2:
+typed	p[2]<=3:	p[2]<3:
+member	p[i+1]!=2: continue	p[i+1]==2: continue
+passthrough	p[1]==4: return 0x300000000	p[1]==4: return 0
+tab	dst[hi+1]=as_u8(p[j+3])	dst[hi+1]=as_u8(p[j+4])
+parent	p[j+1],pos: at,edit dst:	p[j+2],pos: at,edit dst:
+declared	dst[hi+3]=0	dst[hi+3]=1
+duplicate	b"route-duplicate",h:): return 1	b"route-duplicate",h:): return 5
+order	b"route-shadowed",h:): return 2	b"route-shadowed",h:): return 4
+site	if index<p[2]: site=index	if index<=p[2]: site=index
+closed	if domain!=0:	if domain>1:
+match	url:,fallback: false,edit h:	url:,fallback: true,edit h:
+scope	b: c.tail(pos).take(p[i])): return 0	b: c.tail(pos).take(p[i])): return 1
+bool	p[2]==1: return 0	p[2]==2: return 0
+resource	p[i+3]|p[i+4])==0: return 0	p[i+3]|p[i+4])!=0: return 0
+window	p[1]==0: return ct_ag_msg(code: window	p[1]!=0: return ct_ag_msg(code: window
+target	if target: return ct_ag_msg	if not target: return ct_ag_msg
+prefix	url[1]!=92	url[1]==92
+query	part[j]==63 or part[j]==35	part[j]==63 and part[j]==35
+href	no route or redirect matches	no redirect matches
+roster	ct_ag_eq(a: ty,b: b"Router")	ct_ag_eq(a: ty,b: b"Broken")
+required	need and p[1]==0	need and p[1]!=0
+router	not ct_ag_eq(a: b,b: b"Router")	ct_ag_eq(a: b,b: b"Router")
+refusal	p[3]==2: return ct_ag_result	p[3]==3: return ct_ag_result
+search	b"searchParam") and p[3]!=1	b"searchParam") and p[3]==1
+reuse	if reuse: return ct_ag_msg	if not reuse: return ct_ag_msg
+position	if location!=0: return ct_ag_msg	if location==0: return ct_ag_msg
+url	if kind!=2: return ct_ag_msg(code: 2+location	if kind==2: return ct_ag_msg(code: 2+location
+queries	b: b"searchParam"):	b: b"SearchParam"):
+order_query	end=10	end=9
+missing_table	if p[0]==0: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `path()`"	if p[0]==7: return ct_ag_msg(code: 1,fmt: b"declare `routes` to use `path()`"
+path_order	if named!=0: return ct_ag_msg	if named==0: return ct_ag_msg
+context	if p[2]<2: return ct_ag_msg	if p[2]<=2: return ct_ag_msg
+typed_number	ty==3 or ty==4	ty==7 or ty==4
+sort	if cmp>0: break	if cmp<0: break
+unknown	if query and not found: return ct_ag_msg	if query and found: return ct_ag_msg
+piece	ct_routes_part(kind: 1,n: arg	ct_routes_part(kind: 2,n: arg
+literal_path	if n==0: return ct_ag_result(code: 0,n: ct_routes_text	if n==1: return ct_ag_result(code: 0,n: ct_routes_text
+escaped	v==96 or v==34 or v==36	v==96 or v==34 or v==37
+quoted	if quoted: pos=ct_ag_put(edit dst:,pos:,s: b"` ")	if not quoted: pos=ct_ag_put(edit dst:,pos:,s: b"` ")
+template_number	single: false,json: false,edit dst: buf.as_mut_slice()	single: true,json: false,edit dst: buf.as_mut_slice()
+plain	if v<32 or v==127	if v<32 or v==126
+length_call	if tag==6 and length:	if tag==5 and length:
+literal_lookup	if p[1]==1: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"no route matches	if p[1]==2: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"no route matches
+app	p[1]==0: return ct_ag_msg(code: 1,fmt: b"`routes` belongs	p[1]!=0: return ct_ag_msg(code: 1,fmt: b"`routes` belongs
+provisional	p[f+7]==0 and ct_ag_eq	p[f+7]!=0 and ct_ag_eq
+shell	if tag!=1: return ct_ag_msg(code: 3	if tag==1: return ct_ag_msg(code: 3
+pure	if pure: return 0	if not pure: return 0
+enum	var unit=p[e+3]!=0	var unit=p[e+3]==0
+modal	if p[r+6]!=0 or p[r+8]!=0: return ct_ag_msg(code: 7	if p[r+6]!=0 or p[r+8]==0: return ct_ag_msg(code: 7
+leaf	if h[at+11]==0:	if h[at+11]!=0:
+depth	count>=2: return ct_ag_msg(code: 9	count>=3: return ct_ag_msg(code: 9
+integer	if exp<1023 or exp>1054	if exp<=1023 or exp>1054
+fraction	if (value<<shift)!=significand	if (value<<shift)==significand
+pane	if lo>=hi:	if lo>hi:
+bounds	if width<lo or width>hi:	if width<=lo or width>hi:
+nested	if min<parent:	if min<=parent:
+sum	as_u64(lo)>=as_u64(min)	as_u64(lo)>as_u64(min)
+detents	value.bits<=0x4059000000000000	value.bits<0x4059000000000000
+valid_window	b"current") or ct_ag_eq(a: value	b"ancient") or ct_ag_eq(a: value
+hex	ct_routes_raw(byte)	ct_routes_raw(32)
+redirect	if status!=301 and status!=302	if status==301 and status!=302
+capture	if not ct_routes_capture(path:,key:)	if ct_routes_capture(path:,key:)
+overlap	if ct_routes_intersects(a: path,b: pool.tail(p[j])	if not ct_routes_intersects(a: path,b: pool.tail(p[j])
+guard_target	if next==0: return ct_ag_msg(code: 16	if next!=0: return ct_ag_msg(code: 16
+guard_params	if required: return ct_ag_msg(code: 17	if not required: return ct_ag_msg(code: 17
+render	if h[at+6]!=0:	if h[at+6]==0:
+cycle	if h[next+7]==1:	if h[next+7]==2:
+reserved	b"SharedFiles"):\n\t\t\th[0]=p[s+2]	b"Files"):\n\t\t\th[0]=p[s+2]
+records	b"Router tab s tabs *Tab next n"	b"Router tab s tabs *Tab next s"

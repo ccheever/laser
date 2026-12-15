@@ -1,0 +1,275 @@
+// Each step publishes one continuation or a terminal ["done",value].
+// Only admit, deliver, holds and cancelLease ask the door for a completion.
+// A flow [pending,foreign,primary] travels with a resumed call. The primary
+// result is null for drain/cancel and a Result for an immediate settlement.
+fn bg_done(edit r: Slice[u8], value: Slice[u8]) -> u32:
+	facets fuel
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"done\",")
+	p=bg_put(edit dst: r, p:, s: value)
+	return bg_put(edit dst: r, p:, s: b"]")
+
+fn bg_call(s,a: Slice[u8], edit r: Slice[u8]) -> u32:
+	facets fuel
+	if bg_dead(s):
+		let start=bg_put(edit dst: r, p: 0, s: b"[\"done\",")
+		let stop=bg_destroyed(s:, door: true, edit reply: r, p: start)
+		return bg_put(edit dst: r, p: stop, s: b"]")
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"admit\",")
+	p=bg_arg_put(edit dst: r, p:, a:, i: 1)
+	p=bg_put(edit dst: r, p:, s: b",\"")
+	p=bg_put(edit dst: r, p:, s: BG_PACKAGE)
+	return bg_put(edit dst: r, p:, s: b"\",false,true,false]")
+
+fn bg_admitted(s,a,c: Slice[u8], edit dst: Slice[u8], edit r: Slice[u8]) -> u64:
+	facets fuel
+	let ok=bg_get(s: c, at: 0, key: b"Ok")
+	if ok==c.len: return bg_pair(n: 0, m: bg_done(edit r:, value: c))
+	let req=bg_nth(s: c, at: ok, n: 0)
+	let waiter=bg_nth(s: c, at: ok, n: 1)
+	let id=c.tail(req).take(bg_end(s: c, start: req)-req)
+	let at=bg_arg(a:, i: 1)
+	let call=a.tail(at).take(bg_end(s: a, start: at)-at)
+	if bg_is(s: c, at: waiter, text: b"null"):
+		var w=bg_put(edit dst: r, p: 0, s: b"[\"run\",")
+		w=bg_put(edit dst: r, p: w, s: call)
+		w=bg_put(edit dst: r, p: w, s: b",")
+		w=bg_put(edit dst: r, p: w, s: id)
+		return bg_pair(n: 0, m: bg_put(edit dst: r, p: w, s: b",null]"))
+	let n=bg_replace_map(s:, i: 6, key: id, value: call, edit dst:)
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"done\",{\"Ok\":{\"Queued\":{\"request_id\":")
+	p=bg_put(edit dst: r, p:, s: id)
+	p=bg_put(edit dst: r, p:, s: b",\"waiter\":")
+	p=bg_copy(edit dst: r, p:, s: c, at: waiter)
+	return bg_pair(n:, m: bg_put(edit dst: r, p:, s: b"}}}]"))
+
+fn bg_run(s,a: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], edit r: Slice[u8]) -> u64:
+	facets fuel
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"deliver\",")
+	p=bg_arg_put(edit dst: r, p:, a:, i: 2)
+	p=bg_put(edit dst: r, p:, s: b",")
+	let pair=bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: true, p:, edit tmp:, edit dst:, edit reply: r)
+	p=bg_put(edit dst: r, p: as_u32(pair), s: b",")
+	p=bg_arg_put(edit dst: r, p:, a:, i: 3)
+	return bg_pair(n: as_u32(pair>>32), m: bg_put(edit dst: r, p:, s: b"]"))
+
+// Concatenate two lists, dropping the first element of left if consumed.
+fn bg_concat(edit r: Slice[u8], p: u32, left: Slice[u8], at: u32, pop: bool, right: Slice[u8], other: u32) -> u32:
+	facets fuel
+	var w=bg_put(edit dst: r, p:, s: b"[")
+	var comma=false
+	if at<left.len:
+		let last=bg_end(s: left, start: at)-1
+		var start=at+1
+		if pop: start=bg_after(s: left, at: start)
+		if start<last:
+			comma=true
+			w=bg_put(edit dst: r, p: w, s: left.tail(start).take(last-start))
+	if other<right.len:
+		let last=bg_end(s: right, start: other)-1
+		if last>other+1:
+			if comma: w=bg_put(edit dst: r, p: w, s: b",")
+			w=bg_put(edit dst: r, p: w, s: right.tail(other+1).take(last-other-1))
+	return bg_put(edit dst: r, p: w, s: b"]")
+
+fn bg_draining(edit r: Slice[u8], list: Slice[u8], at: u32, primary: Slice[u8]) -> u32:
+	facets fuel
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"drain\",")
+	p=bg_copy(edit dst: r, p:, s: list, at:)
+	p=bg_put(edit dst: r, p:, s: b",[],")
+	p=bg_put(edit dst: r, p:, s: primary)
+	return bg_put(edit dst: r, p:, s: b"]")
+
+fn bg_delivered(s,a,c: Slice[u8], edit dst: Slice[u8], edit r: Slice[u8]) -> u64:
+	facets fuel
+	let flow=bg_arg(a:, i: 3)
+	let at=bg_arg(a:, i: 2)
+	let outcome=a.tail(at).take(bg_end(s: a, start: at)-at)
+	let more=bg_get(s: c, at: 0, key: b"Ok")
+	if bg_is(s: a, at: flow, text: b"null"):
+		if more==c.len: return bg_pair(n: 0, m: bg_done(edit r:, value: c))
+		return bg_pair(n: 0, m: bg_draining(edit r:, list: c, at: more, primary: outcome))
+	let req=bg_arg(a:, i: 1)
+	let id=a.tail(req).take(bg_end(s: a, start: req)-req)
+	var n: u32=0
+	if more==c.len:
+		n=bg_append_pair(s:, index: 7, first: id, second: c, edit dst:)
+	else:
+		n=bg_append_pair(s:, index: 7, first: id, second: outcome, edit dst:)
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"drain\",")
+	p=bg_concat(edit r:, p:, left: a, at: flow+1, pop: false, right: c, other: more)
+	let tail=bg_end(s: a, start: flow+1)
+	let stop=bg_end(s: a, start: flow)
+	return bg_pair(n:, m: bg_put(edit dst: r, p:, s: a.tail(tail).take(stop-tail)))
+
+fn bg_settled(a: Slice[u8], edit r: Slice[u8]) -> u32:
+	facets fuel
+	let primary=bg_arg(a:, i: 3)
+	let ok=bg_get(s: a, at: primary, key: b"Ok")
+	if ok==a.len:
+		var at=primary
+		if bg_is(s: a, at: primary, text: b"null"): at=bg_arg(a:, i: 2)
+		return bg_done(edit r:, value: a.tail(at).take(bg_end(s: a, start: at)-at))
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"done\",{\"Ok\":{\"Settled\":[")
+	p=bg_copy(edit dst: r, p:, s: a, at: ok)
+	p=bg_put(edit dst: r, p:, s: b",")
+	p=bg_arg_put(edit dst: r, p:, a:, i: 2)
+	return bg_put(edit dst: r, p:, s: b"]}}]")
+
+fn bg_drain(s,a: Slice[u8], edit dst: Slice[u8], edit r: Slice[u8]) -> u64:
+	facets fuel
+	let pending=bg_arg(a:, i: 1)
+	let pair=bg_nth(s: a, at: pending, n: 0)
+	if pair==a.len: return bg_pair(n: 0, m: bg_settled(a:, edit r:))
+	let req=pair+1
+	let id=a.tail(req).take(bg_end(s: a, start: req)-req)
+	let owned=bg_get(s:, at: bg_arg(a: s, i: 6), key: id)
+	var n: u32=0
+	var p: u32=0
+	if owned==s.len:
+		p=bg_put(edit dst: r, p:, s: b"[\"holds\",")
+		p=bg_copy(edit dst: r, p:, s: a, at: pair)
+		p=bg_put(edit dst: r, p:, s: b",[")
+	else:
+		n=bg_replace_map(s:, i: 6, key: id, value: b"", edit dst:)
+		p=bg_put(edit dst: r, p:, s: b"[\"run\",")
+		p=bg_copy(edit dst: r, p:, s:, at: owned)
+		p=bg_put(edit dst: r, p:, s: b",")
+		p=bg_put(edit dst: r, p:, s: id)
+		p=bg_put(edit dst: r, p:, s: b",[")
+	p=bg_concat(edit r:, p:, left: a, at: pending, pop: true, right: b"", other: 0)
+	p=bg_put(edit dst: r, p:, s: a.tail(bg_end(s: a, start: pending)))
+	return bg_pair(n:, m: bg_put(edit dst: r, p:, s: b"]"))
+
+fn bg_held(a,c: Slice[u8], edit r: Slice[u8]) -> u32:
+	facets fuel
+	let flow=bg_arg(a:, i: 2)
+	let foreign=bg_nth(s: a, at: flow, n: 1)
+	let last=bg_end(s: a, start: foreign)-1
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"drain\",")
+	p=bg_put(edit dst: r, p:, s: a.tail(flow+1).take(last-flow-1))
+	if gr_eq(a: c, b: b"true"):
+		if last>foreign+1: p=bg_put(edit dst: r, p:, s: b",")
+		p=bg_arg_put(edit dst: r, p:, a:, i: 1)
+	return bg_put(edit dst: r, p:, s: a.tail(last).take(a.len-last-1))
+
+// The wire map is ordered by string. Teardown cancels by numeric request ID.
+fn bg_first(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var i=at+1
+	var best=s.len
+	var low: u64=0xffffffffffffffff
+	while i<s.len and s[i]==34:
+		let end=bg_end(s:, start: i)
+		let id=bg_number(s: s.tail(i+1).take(end-i-2), at: 0, neg: false, fallback: 0)
+		if id<=low:
+			best=i
+			low=id
+		i=bg_after(s:, at: end+1)
+	return best
+
+fn bg_cancel(s,a: Slice[u8], all: bool, edit dst: Slice[u8], edit r: Slice[u8]) -> u64:
+	facets fuel
+	let queued=bg_arg(a: s, i: 6)
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"cancelLease\",")
+	var n: u32=0
+	if all:
+		let first=bg_first(s:, at: queued)
+		if first==s.len:
+			n=bg_destroy(s:, edit dst:)
+			return bg_pair(n:, m: bg_draining(edit r:, list: a, at: bg_arg(a:, i: 1), primary: b"null"))
+		let id=s.tail(first+1).take(bg_end(s:, start: first)-first-2)
+		n=bg_replace_map(s:, i: 6, key: id, value: b"", edit dst:)
+		p=bg_put(edit dst: r, p:, s: id)
+		p=bg_put(edit dst: r, p:, s: b",")
+		p=bg_arg_put(edit dst: r, p:, a:, i: 1)
+	else:
+		let req=bg_arg(a:, i: 1)
+		let id=a.tail(req).take(bg_end(s: a, start: req)-req)
+		if bg_get(s:, at: queued, key: id)==s.len: return bg_pair(n: 0, m: bg_done(edit r:, value: b"null"))
+		n=bg_replace_map(s:, i: 6, key: id, value: b"", edit dst:)
+		p=bg_put(edit dst: r, p:, s: id)
+		p=bg_put(edit dst: r, p:, s: b",null")
+	return bg_pair(n:, m: bg_put(edit dst: r, p:, s: b"]"))
+
+fn bg_cancelled(a,c: Slice[u8], edit r: Slice[u8]) -> u32:
+	facets fuel
+	let old=bg_arg(a:, i: 2)
+	if bg_is(s: a, at: old, text: b"null"): return bg_draining(edit r:, list: c, at: 0, primary: b"null")
+	var p=bg_put(edit dst: r, p: 0, s: b"[\"teardown\",")
+	p=bg_concat(edit r:, p:, left: a, at: old, pop: false, right: c, other: 0)
+	return bg_put(edit dst: r, p:, s: b"]")
+
+@export_abi
+pub fn bg_door(s,a,c: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], edit reply: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe
+	let tag=bg_arg(a:, i: 0)
+	if bg_is(s: a, at: tag, text: b"\"call\""): return bg_pair(n: 0, m: bg_call(s:, a:, edit r: reply))
+	if bg_is(s: a, at: tag, text: b"\"admit\""): return bg_admitted(s:, a:, c:, edit dst:, edit r: reply)
+	if bg_is(s: a, at: tag, text: b"\"run\""): return bg_run(s:, a:, edit tmp:, edit dst:, edit r: reply)
+	if bg_is(s: a, at: tag, text: b"\"deliver\""): return bg_delivered(s:, a:, c:, edit dst:, edit r: reply)
+	if bg_is(s: a, at: tag, text: b"\"drain\""): return bg_drain(s:, a:, edit dst:, edit r: reply)
+	if bg_is(s: a, at: tag, text: b"\"holds\""): return bg_pair(n: 0, m: bg_held(a:, c:, edit r: reply))
+	if bg_is(s: a, at: tag, text: b"\"cancel\""): return bg_cancel(s:, a:, all: false, edit dst:, edit r: reply)
+	if bg_is(s: a, at: tag, text: b"\"teardown\""): return bg_cancel(s:, a:, all: true, edit dst:, edit r: reply)
+	if bg_is(s: a, at: tag, text: b"\"cancelLease\""): return bg_pair(n: 0, m: bg_cancelled(a:, c:, edit r: reply))
+	return 0xfffffffffffffffe
+
+// DoorError is retained for take_resumed. The door itself takes a Result
+// whose failure payload is the Debug spelling of the constructed error.
+// Decode serde's string first. Write Rust str::Debug inside the outer
+// JSON string, including short escapes and lowercase unpadded hex.
+// The table has 24-bit run starts alternating literal and Unicode escape.
+fn bg_debug(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let end=bg_end(s:, start: at)
+	if end<=at or end-at<2: return BG_FULL-1
+	var w=bg_put(edit dst:, p:, s: b"\\\"")
+	var i=at+1
+	while i<end-1:
+		var unit=base_scalar(s:, at: i)
+		if s[i]==92: unit=bg_unit(s:, i:)
+		let x=as_u32(unit)
+		let next=as_u32(unit>>32)
+		if next<=i or next>=end: return BG_FULL-1
+		if x==0:
+			w=bg_put(edit dst:, p: w, s: b"\\\\0")
+		else if x==9:
+			w=bg_put(edit dst:, p: w, s: b"\\\\t")
+		else if x==10:
+			w=bg_put(edit dst:, p: w, s: b"\\\\n")
+		else if x==13:
+			w=bg_put(edit dst:, p: w, s: b"\\\\r")
+		else if x==34:
+			w=bg_put(edit dst:, p: w, s: b"\\\\\\\"")
+		else if x==92:
+			w=bg_put(edit dst:, p: w, s: b"\\\\\\\\")
+		else if (base_row(data: BG_DEBUG_RUNS, stride: 3, x:)&1)!=0:
+			w=bg_put(edit dst:, p: w, s: b"\\\\u{")
+			let n=base_padded(x: as_u64(x), hex: true, upper: false, width: 0, at: w, edit dst:)
+			if n<0: return BG_FULL
+			w=bg_put(edit dst:, p: as_u32(n), s: b"}")
+		else:
+			w=bg_put(edit dst:, p: w, s: s.tail(i).take(next-i))
+		if w==BG_FULL: return BG_FULL
+		i=next
+	return bg_put(edit dst:, p: w, s: b"\\\"")
+
+@export_abi
+pub fn bg_settled_reply(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+	let err=bg_get(s:, at: 0, key: b"Err")
+	if err==s.len: return bg_put(edit dst:, p: 0, s:)
+	let dead=bg_get(s:, at: err, key: b"SessionDestroyed")
+	if dead<s.len:
+		var w=bg_put(edit dst:, p: 0, s: b"{\"Err\":\"SessionDestroyed { session_id: ")
+		w=bg_copy(edit dst:, p: w, s:, at: bg_get(s:, at: dead, key: b"session_id"))
+		return bg_put(edit dst:, p: w, s: b" }\"}")
+	let custom=bg_get(s:, at: err, key: b"Custom")
+	if custom==s.len: return BG_FULL-1
+	var p=bg_put(edit dst:, p: 0, s: b"{\"Err\":\"Custom { code: ")
+	p=bg_debug(edit dst:, p:, s:, at: bg_get(s:, at: custom, key: b"code"))
+	p=bg_put(edit dst:, p:, s: b", message: ")
+	p=bg_debug(edit dst:, p:, s:, at: bg_get(s:, at: custom, key: b"message"))
+	return bg_put(edit dst:, p:, s: b" }\"}")

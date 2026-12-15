@@ -1,0 +1,48 @@
+// Helpers used by the generated compatibility ABI. Static payloads live in
+// the client image. K checks wire bytes and computes all borrowed spans.
+@export_abi
+pub fn plan_schema_wire(value, count: u32) -> u32:
+	facets no_gc
+	if value>=count: return 4294967295
+	return value
+
+@export_abi
+pub fn plan_schema_span(start, len, limit: u32) -> u64:
+	facets no_gc
+	if start>limit or len>limit-start: return 0xffffffffffffffff
+	return as_u64(start)|(as_u64(start+len)<<32)
+
+// NUL-delimited names, in declaration order. A lookup by wire returns the
+// start and exclusive end. A lookup by spelling returns the ordinal.
+@export_abi
+pub fn plan_schema_vocabulary(names, query: Slice[u8], wire: u32, by_name: bool) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	var index: u32=0
+	for i in 0..<names.len:
+		if names[i]==0:
+			if by_name:
+				if base_compare(a: names.tail(start).take(i-start), b: query)==0: return as_u64(index)
+			else if wire==index:
+				return plan_schema_span(start:, len: i-start, limit: names.len)
+			start=i+1
+			index+=1
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn plan_schema_call(params, defaults, given: u32, localized: bool, mode: u32) -> u32:
+	facets no_gc
+	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+	let min=params-defaults
+	if mode==0:
+		if localized: return params+1
+		return params
+	if mode==1: return min
+	if given<=min: return 0
+	if given>=params: return defaults
+	return given-min
+
+@export_abi
+pub fn plan_schema_bit(mask: Slice[u8], wire: u32) -> bool:
+	facets no_gc
+	return wire<mask.len and mask[wire]==49

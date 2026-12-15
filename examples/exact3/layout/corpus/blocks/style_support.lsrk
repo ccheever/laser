@@ -1,0 +1,13 @@
+// style_support.rs, names. Fastest axis last.
+@export_abi
+pub fn lc_blocks_names(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// style_support.rs, areas. Fastest axis last.
+@export_abi
+pub fn lc_blocks_areas(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true

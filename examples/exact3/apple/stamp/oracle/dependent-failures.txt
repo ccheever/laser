@@ -1,0 +1,119 @@
+Serial Apple Tool library run on the mixed overlay
+
+---- build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured stdout ----
+
+thread 'build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured' (706456) panicked at apple/tool/src/build/canvas_tests.rs:201:9:
+
+running 1 test
+test build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured ... FAILED
+
+failures:
+
+---- build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured stdout ----
+
+thread 'build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured' (706459) panicked at apple/tool/src/build/canvas_tests.rs:258:13:
+cargo build --message-format=json-render-diagnostics --offline --release --lib --target x86_64-unknown-linux-gnu --target-dir $SCRATCH/canvas-wrapper-706457/false --manifest-path $SCRATCH/canvas-wrapper-706457/Cargo.toml --config toolchain/device/release.toml --config build.rustflags=['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission','--cfg','exact_canvas_draw','--cfg','exact_apple_canvas','--cfg','exact_canvas_measure'] refused (exit status: 101):
+
+warning: Cargo.toml: `package.edition` is unspecified, defaulting to `2015` while the latest is `2024`
+warning: `canvas-probe` (manifest) generated 1 warning
+error: process didn't exit successfully: `$SCRATCH/canvas-wrapper-706457/toolchain/device/remap-rustc /usr/bin/env $HOME/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc -vV` (exit status: 125)
+--- stderr
+error: unexpected argument '--print' found
+
+  tip: to pass '--print' as a value, use '-- --print'
+
+Usage: env [OPTION]... [-] [NAME=VALUE]... [COMMAND [ARG]...]
+
+For more information, try '--help'.
+env: use -[v]S to pass options in shebang lines
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.19s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----
+hello interim byte debt: 1 - 3781968 = -3781967 bytes
+hello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.
+hello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.
+reference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.
+reference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.
+
+thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (821812) panicked at apple/tool/src/ratchets_tests.rs:119:51:
+called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: "apple.check-failed", class: Finding, severity: Error, message: "Swift has 23066 lines, ceiling 23000; reduce its source", range: None, lost: Some("This check does not qualify."), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: "Repair what the check names and rerun it", applicability: None, action: Command { argv: ["cargo", "test", "-p", "exact-apple-tool", "--test", "ratchets", "--", "--ignored"] } }], doc: "diag/REFERENCE.md#apple.check-failed", consequences: [] }])
+
+
+failures:
+    build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured
+    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result
+
+test result: FAILED. 410 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out; finished in 623.36s
+
+error: test failed, to rerun pass `-p exact-apple-tool --lib`
+
+Two failing tests on the unmodified reference
+
+---- build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured stdout ----
+
+thread 'build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured' (866369) panicked at apple/tool/src/build/canvas_tests.rs:201:9:
+
+running 1 test
+test build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured ... FAILED
+
+failures:
+
+---- build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured stdout ----
+
+thread 'build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured' (866375) panicked at apple/tool/src/build/canvas_tests.rs:258:13:
+cargo build --message-format=json-render-diagnostics --offline --release --lib --target x86_64-unknown-linux-gnu --target-dir $SCRATCH/target/ast_tmp/canvas-wrapper-866370/false --manifest-path $SCRATCH/target/ast_tmp/canvas-wrapper-866370/Cargo.toml --config toolchain/device/release.toml --config build.rustflags=['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission','--cfg','exact_canvas_draw','--cfg','exact_apple_canvas','--cfg','exact_canvas_measure'] refused (exit status: 101):
+
+warning: Cargo.toml: `package.edition` is unspecified, defaulting to `2015` while the latest is `2024`
+warning: `canvas-probe` (manifest) generated 1 warning
+error: process didn't exit successfully: `$SCRATCH/target/ast_tmp/canvas-wrapper-866370/toolchain/device/remap-rustc /usr/bin/env $HOME/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc -vV` (exit status: 125)
+--- stderr
+error: unexpected argument '--print' found
+
+  tip: to pass '--print' as a value, use '-- --print'
+
+Usage: env [OPTION]... [-] [NAME=VALUE]... [COMMAND [ARG]...]
+
+For more information, try '--help'.
+env: use -[v]S to pass options in shebang lines
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.26s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----
+hello interim byte debt: 1 - 3781968 = -3781967 bytes
+hello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.
+hello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.
+reference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.
+reference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.
+
+thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (866424) panicked at apple/tool/src/ratchets_tests.rs:119:51:
+called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: "apple.check-failed", class: Finding, severity: Error, message: "Swift has 23066 lines, ceiling 23000; reduce its source", range: None, lost: Some("This check does not qualify."), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: "Repair what the check names and rerun it", applicability: None, action: Command { argv: ["cargo", "test", "-p", "exact-apple-tool", "--test", "ratchets", "--", "--ignored"] } }], doc: "diag/REFERENCE.md#apple.check-failed", consequences: [] }])
+
+
+failures:
+    build::canvas::tests::canvas_archives_use_the_snapshot_with_a_workspace_wrapper_configured
+    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 427 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `-p exact-apple-tool --lib`

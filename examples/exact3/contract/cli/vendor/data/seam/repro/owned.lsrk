@@ -1,0 +1,3 @@
+@export_abi
+pub fn seam_take(edit bytes: Arena[u8],x: u8) -> bool:
+	return bytes.push(x)

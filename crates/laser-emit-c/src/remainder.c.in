@@ -1,0 +1,46 @@
+#if defined(LASER_FREESTANDING) && !defined(LASER_FREESTANDING_FMOD)
+#define LASER_FREESTANDING_FMOD
+/* @ref LLP 0044.005#reconstruction-after-review — exact reduction in units
+ * of the divisor's low bit. The hosted runtime already supplies this function. */
+static inline double laser_f64_fmod(double x, double y) {
+    const uint64_t inf = UINT64_C(0x7ff0000000000000);
+    const uint64_t sign_bit = UINT64_C(1) << 63;
+    const uint64_t bits = laser_f64_to_bits(x);
+    const uint64_t sign = bits & sign_bit;
+    const uint64_t a = bits & ~sign_bit;
+    const uint64_t b = laser_f64_to_bits(y) & ~sign_bit;
+    if (a >= inf || b > inf || b == 0) {
+        return laser_f64_from_bits(UINT64_C(0x7ff8000000000000));
+    }
+    if (a < b) return x;
+    if (a == b) return laser_f64_from_bits(sign);
+
+    const unsigned ex = (unsigned)(a >> 52);
+    const unsigned ey = (unsigned)(b >> 52);
+    const unsigned sx = ex ? ex - 1u : 0u;
+    const unsigned sy = ey ? ey - 1u : 0u;
+    unsigned delta = sx - sy;
+    const uint64_t mx = a - ((uint64_t)sx << 52);
+    const uint64_t my = b - ((uint64_t)sy << 52);
+    uint64_t r;
+    if ((my & (my - 1u)) == 0) {
+        /* Only bits below the divisor survive. Discard before shifting. */
+        r = delta >= 53u ? 0 : (mx & ((my - 1u) >> delta)) << delta;
+    } else if (delta == 0 && ey != 0) {
+        r = mx - my;
+    } else {
+        r = mx % my;
+        while (delta && r) {
+            /* r < my < 2^53. At most ceil(2045/11) iterations. */
+            unsigned step = delta < 11u ? delta : 11u;
+            r = (r << step) % my;
+            delta -= step;
+        }
+    }
+    if (r == 0) return laser_f64_from_bits(sign);
+    unsigned shift = laser_clz64(r) - 11u;
+    if (shift > sy) shift = sy;
+    /* Addition includes the hidden bit even when sy == shift. */
+    return laser_f64_from_bits(sign | ((r << shift) + ((uint64_t)(sy - shift) << 52)));
+}
+#endif

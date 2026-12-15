@@ -1,0 +1,7 @@
+file	line	was	became	reason
+flow/align.lsrk	23	>=	>	Only Safe(Auto) has value 16. Its edge is zero and was returned as absent at line 18.
+flow/align.lsrk	50	>=	>	The safe flag alone (4) has no edge. Even for that unused input the remaining cases return start.
+flow/answer.lsrk	5	>	>=	At equality the assignment writes the same bottom value.
+flow/relative.lsrk	10	1792	1793	The extra word cannot complete a seven-word calc record. Projection and resolution both use the quotient.
+flow/relative.lsrk	13	256	255	The four projected roots are 0, 64, 128 and 192. There is no root at 255. A missing lookup has sentinel 256.
+flow/relative.lsrk	13	256	257	The independent rows.len/7 guard still rejects root 256. Valid projected roots are at most 192.

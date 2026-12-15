@@ -1,0 +1,13 @@
+// translate_overflow.rs, translate. Fastest axis last.
+@export_abi
+pub fn lc_flex_translate(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=20 or row.len<4: return false
+	row[0]=as_i32((index/10))*(-40)+130
+	row[1]=100
+	row[2]=-40
+	if (index/2)%5==1: row[2]=-10
+	if (index/2)%5==2: row[2]=0
+	if (index/2)%5==3: row[2]=25
+	if (index/2)%5==4: row[2]=40
+	row[3]=as_i32(index%2)*17
+	return true

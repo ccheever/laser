@@ -1,0 +1,11 @@
+// Supply BAD_BLOB from the pinned asset with its index length reduced by one.
+pub fn malformed_catalogue() -> u32:
+	facets no_gc, fuel
+	var table: FixedArray[u32, 512]=fixed_new()
+	if jc_open(b: BAD_BLOB, edit table: table.as_mut_slice())!=0: return 1
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var key: FixedArray[u8, 64]=fixed_new()
+	let code=jc_prepare(b: BAD_BLOB, table: table.as_slice(), tag: b"en", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
+	if jc_length(state.as_slice())!=0 or jc_builds(state.as_slice())!=0: return 2
+	return code

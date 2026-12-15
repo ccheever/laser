@@ -1,0 +1,93 @@
+// Family starts occupy one contiguous key loan. The prefix array
+// contains the end of each start. The empty family set has no offsets.
+@export_abi
+pub fn sw_family_end(before, bytes: u32) -> u64:
+	return as_u64(before)+as_u64(bytes)
+
+@export_abi
+pub fn sw_family_store(edit ends: Slice[u32], edit all: Slice[u8], i: u32, key: Slice[u8], check: bool) -> bool:
+	facets no_gc, fuel
+	if i>=ends.len: return false
+	var pos: u32=0
+	if i!=0:
+		pos=ends[i-1]
+		if pos>all.len: return false
+		if check:
+			var start: u32=0
+			if i>1: start=ends[i-2]
+			if start>pos: return false
+			if sa_compare(a: all.tail(start).take(pos-start), b: key)>=0: return false
+	if key.len>all.len-pos: return false
+	ends[i]=sa_copy(edit dst: all, pos:, src: key)
+	return true
+
+@export_abi
+pub fn sw_family_of(ends: Slice[u32], all, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 3]=fixed_new()
+	var i=sw_family(edit c: c.as_mut_slice(), count: ends.len, key:, start: b"")
+	while i!=SW_NONE:
+		var pos: u32=0
+		if i>0: pos=ends[i-1]
+		let end=ends[i]
+		if pos>end or end>all.len: return SW_NONE
+		i=sw_family(edit c: c.as_mut_slice(), count: ends.len, key:, start: all.tail(pos).take(end-pos))
+	return c[1]
+
+// Previous key and small families survive suspension. The caller
+// lends replacement storage before any part of the resume is visible.
+@export_abi
+pub fn sw_cut_key(edit dst: Slice[u8], last: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=last.len: return false
+	return sa_copy(edit dst:, pos: 0, src: last)==last.len
+
+@export_abi
+pub fn sw_cut_resume(edit s: Slice[u64], edit dst: Slice[u8], edit saved: Slice[u64], last: Slice[u8], kept: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if s.len!=16 or saved.len<kept.len: return false
+	if not sw_cut_key(edit dst:, last:): return false
+	for i in 0..<kept.len:
+		saved[i]=kept[i]
+	s[5]=as_u64(kept.len)
+	return true
+
+// The pending output loan is a FIFO. A header holds the operation,
+// number of source pairs, split flag and split charge. Sources follow.
+// A short buffer returns the required capacity and changes no state.
+// Compaction occurs only under pressure. No unread output is lost.
+@export_abi
+pub fn sw_cut_enqueue(edit q: Slice[u32], edit tape: Slice[u64], op: u32, state, src: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if q.len!=2 or state.len!=16 or op<1 or op>2: return SW_NONE
+	if q[0]>q[1] or q[1]>tape.len or state[8]==0 or state[8]>as_u64(src.len/2): return SW_NONE
+	let width=2*as_u32(state[8])
+	let live=q[1]-q[0]
+	if live>SW_NONE-5 or width>SW_NONE-5-live: return SW_NONE
+	let need=4+width
+	if need>tape.len-live: return live+need
+	if need>tape.len-q[1]:
+		for i in 0..<live:
+			tape[i]=tape[i+q[0]]
+		q[0]=0
+		q[1]=live
+	let pos=q[1]
+	tape[pos]=as_u64(op)
+	tape[pos+1]=state[8]
+	tape[pos+2]=state[9]
+	tape[pos+3]=state[10]
+	for j in 0..<width:
+		tape[pos+4+j]=src[j]
+	q[1]+=need
+	return 0
+
+@export_abi
+pub fn sw_cut_take(edit q: Slice[u32], tape: Slice[u64]) -> u32:
+	if q.len!=2 or q[0]>=q[1] or q[1]>tape.len: return SW_NONE
+	let pos=q[0]
+	if q[1]-pos<4 or tape[pos+1]>as_u64((q[1]-pos-4)/2): return SW_NONE
+	q[0]+=4+2*as_u32(tape[pos+1])
+	if q[0]==q[1]:
+		q[0]=0
+		q[1]=0
+	return pos

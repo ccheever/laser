@@ -1,0 +1,190 @@
+// Work layout: one readiness word per derive/slot, then three words per
+// arm (call count, unframed, cycle mark), followed by alternate paths.
+// Bits 0..2 are late, caller-only, unavailable. Bit 3 means unresolved.
+fn cp_display_vars(a: Slice[u32]) -> u32:
+	return a[4]+a[5]
+
+fn cp_display_arg_base(a: Slice[u32]) -> u32:
+	return cp_display_body_base(a)+4*cp_display_vars(a)
+
+fn cp_display_scratch(a: Slice[u32]) -> u32:
+	return cp_display_vars(a)+3*a[2]
+
+fn cp_display_valid_expr(a: Slice[u32], pc: u32) -> bool:
+	if pc>=a.len or a.len-pc<2: return false
+	return a[pc]<=1 and a[pc+1]<=(a.len-pc-2)/2
+
+fn cp_display_scope_valid(a: Slice[u32]) -> bool:
+	facets fuel
+	if not cp_display_frames_valid(a): return false
+	let room=(a.len-cp_display_body_base(a)-3)/4
+	if a[4]>room or a[5]>room-a[4]: return false
+	let vars=cp_display_vars(a)
+	if a[6]>room-vars or a[7]>a.len-cp_display_arg_base(a)-4*a[6]-3: return false
+	for i in 0..<vars:
+		let pos=cp_display_body_base(a)+4*i
+		if not cp_display_owner(a:, id: a[pos]) or a[pos+1]>1 or a[pos+2]>1 or not cp_display_valid_expr(a:, pc: a[pos+3]): return false
+	let args=a[6]
+	for i in 0..<args:
+		let pos=cp_display_arg_base(a)+4*i
+		if a[pos]>=a[4] or not cp_display_owner(a:, id: a[pos+1]) or not cp_display_valid_expr(a:, pc: a[pos+2]): return false
+	return cp_display_valid_expr(a:, pc: a[a.len-2])
+
+fn cp_display_inputs(a: Slice[u32], edit w: Slice[u32]) -> bool:
+	facets fuel
+	let vars=cp_display_vars(a)
+	let arms=a[2]
+	let calls=a[3]
+	for i in 0..<vars:
+		w[i]=12
+	for i in 0..<arms:
+		let p=vars+i*3
+		w[p]=0
+		w[p+1]=0
+		w[p+2]=0
+	var fills=false
+	if a[0]==0: return false
+	for j in 0..<calls:
+		let c=cp_display_call_base(a)+4*j
+		let p=vars+a[c]*3
+		w[p]+=1
+		if a[c+1]==0: w[p+1]=1
+		if a[c+2]!=CP_DISPLAY_NONE: fills=true
+	if not fills: return false
+	// Remove resolvable arms until only cycles and their dependents remain.
+	for i in 0..<arms:
+		w[vars+i*3+2]=1
+	for pass in 0..<arms:
+		var changed=false
+		for i in 0..<arms:
+			let p=vars+i*3+2
+			if w[p]==0: continue
+			let parent=a[8+i*5]
+			if parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0: continue
+			var blocked=false
+			for j in 0..<calls:
+				let c=cp_display_call_base(a)+4*j
+				let caller=a[c+3]
+				if a[c+2]==i and caller!=CP_DISPLAY_NONE and w[vars+caller*3+2]!=0:
+					blocked=true
+					break
+			if not blocked:
+				w[p]=0
+				changed=true
+		if not changed: break
+	return true
+
+// Expressions carry bytecode group's flow verdict and ordered (op,operand)
+// pairs. Only local control and end jumps require the flow check.
+fn cp_display_reads(a: Slice[u32], arm, pc: u32, ordered: bool, edit w: Slice[u32]) -> u32:
+	facets fuel
+	let count=a[pc+1]
+	let vars=cp_display_vars(a)
+	var ready: u32=0
+	for j in 0..<count:
+		let op=a[pc+2+j*2]
+		let arg=a[pc+3+j*2]
+		if op==10 or op==11 or op==47:
+			let ok=cp_display_frames(a:, start: arm, target: arg, mode: op, scratch: cp_display_scratch(a), fills: a[0]==1, edit w:)
+			if ok==CP_DISPLAY_MORE: return ok
+			if ok==0: ready=ready|4
+			continue
+		if op==9 or ((op>=37 and op<=39 or op==48 or op==49 or (op>=29 and op<=31 and arg==CP_DISPLAY_NONE)) and a[pc]==0):
+			ready=ready|4
+		if op!=6 and op!=7: continue
+		var src=arg
+		if op==6:
+			if arg>=a[5]: return 4
+			src+=a[4]
+		else:
+			if src>=a[4]: return 4
+		let pos=cp_display_body_base(a)+src*4
+		let owner=a[pos]
+		if ordered and (w[src]&8)!=0: return 12
+		var mode: u32=1
+		if op==7:
+			ready=ready|(w[src]&7)
+			if (w[src]&2)!=0: mode=2
+		else:
+			ready=ready|a[pos+1]
+			if owner!=CP_DISPLAY_NONE: ready=ready|(w[src]&4)
+		if owner==CP_DISPLAY_NONE: continue
+		if op==6 and w[vars+owner*3+1]!=0: ready=ready|4
+		let visible=cp_display_frames(a:, start: arm, target: owner, mode:, scratch: cp_display_scratch(a), fills: a[0]==1, edit w:)
+		if visible==CP_DISPLAY_MORE: return visible
+		if visible==0: ready=ready|4
+	return ready
+
+fn cp_display_ready(a: Slice[u32], i: u32, ordered: bool, edit w: Slice[u32]) -> u32:
+	facets fuel
+	let pos=cp_display_body_base(a)+i*4
+	let owner=a[pos]
+	let pc=a[pos+3]
+	let vars=cp_display_vars(a)
+	if i>=a[4]:
+		if owner==CP_DISPLAY_NONE: return 0
+		var j=i
+		while j>a[4]:
+			j-=1
+			if a[cp_display_body_base(a)+4*j]==owner:
+				if w[j]!=0: return w[j]
+				break
+		let r=cp_display_reads(a:, arm: owner, pc:, ordered:, edit w:)
+		if r==CP_DISPLAY_MORE: return r
+		return r&12
+	var count: u32=0
+	var ready: u32=0
+	let args=a[6]
+	for j in 0..<args:
+		let start=cp_display_arg_base(a)+4*j
+		if a[start]!=i: continue
+		let r=cp_display_reads(a:, arm: a[start+1], pc: a[start+2], ordered:, edit w:)
+		if r==CP_DISPLAY_MORE or r==12: return r
+		count+=1
+		ready=ready|r
+	if owner!=CP_DISPLAY_NONE and a[pos+2]==1 and (count==0 or count!=w[vars+owner*3]): return 4
+	if count!=0:
+		if (ready&2)!=0: ready=ready|1
+		return ready&5
+	let r=cp_display_reads(a:, arm: owner, pc:, ordered:, edit w:)
+	if r==CP_DISPLAY_MORE or r==12: return r
+	let alias=a[pc+1]==2 and a[pc+2]==6 and a[pc+4]==40
+	if a[pos+1]==0 and r!=0 and not alias: return 4
+	if owner!=CP_DISPLAY_NONE and w[vars+owner*3+1]!=0: return r|2
+	return r
+
+pub fn cp_display_in_scope(a: Slice[u32], cached: bool, edit w: Slice[u32]) -> u32:
+	facets fuel
+	if not cp_display_scope_valid(a): return CP_DISPLAY_NONE
+	if a[0]==0 and a[1]!=0: return 0
+	let vars=cp_display_vars(a)
+	if w.len<cp_display_scratch(a): return CP_DISPLAY_MORE
+	if not cached:
+		let fills=cp_display_inputs(a:, edit w:)
+		var ordered=a[1]!=0
+		for i in a[4]..<vars:
+			if a[cp_display_body_base(a)+4*i]!=CP_DISPLAY_NONE: ordered=true
+		if ordered:
+			for pass in 0..<vars:
+				var changed=false
+				for i in 0..<vars:
+					if w[i]!=12: continue
+					let r=cp_display_ready(a:, i:, ordered: true, edit w:)
+					if r==CP_DISPLAY_MORE: return r
+					if r==12: continue
+					w[i]=r
+					changed=true
+				if not changed: break
+		else:
+			let n=a[7]
+			for j in 0..<n:
+				let i=a[cp_display_arg_base(a)+4*a[6]+j]
+				if i>=a[4]: continue
+				let r=cp_display_ready(a:, i:, ordered: false, edit w:)
+				if r==CP_DISPLAY_MORE: return r
+				w[i]=r
+	let arm=a[a.len-3]
+	if arm!=CP_DISPLAY_NONE and w[vars+arm*3+2]!=0: return 0
+	let r=cp_display_reads(a:, arm:, pc: a[a.len-2], ordered: false, edit w:)
+	if r==CP_DISPLAY_MORE: return r
+	return cp_display_flag((r&4)==0)

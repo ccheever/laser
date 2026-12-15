@@ -1,0 +1,13 @@
+pub fn test_pa_grant_capacity() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	var w: FixedArray[u32, 105]=fixed_new()
+	if pa_device(op: 0, s: b"", edit d: d.as_mut_slice(), edit w: w.as_mut_slice().take_mut(104))!=PA_FULL: return false
+	if pa_device(op: 0, s: b"", edit d: d.as_mut_slice(), edit w: w.as_mut_slice())!=1: return false
+	if pa_space(s: b"", i: 0)!=0: return false
+	return pa_trim(b"")==0
+
+// Neighbors of U+205F. Neither U+205E nor U+20DF is whitespace.
+pub fn test_pa_space_neighbors() -> bool:
+	if pa_space(s: b"\xe2\x81\x9e", i: 0)!=0: return false
+	return pa_space(s: b"\xe2\x83\x9f", i: 0)==0

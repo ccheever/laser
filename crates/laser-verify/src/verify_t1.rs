@@ -103,7 +103,13 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 
     // Pass 1: run per-function Tier-1 verification (updating `unchecked` & `requires_unchecked`).
     for f in &mut module.functions {
-        let rep = verify_function(f, &local_callee_reqs, &imp_callee_reqs, &src_lines);
+        let rep = verify_function(
+            f,
+            &module.records,
+            &local_callee_reqs,
+            &imp_callee_reqs,
+            &src_lines,
+        );
         reports.push(rep);
     }
 
@@ -219,6 +225,7 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 }
 
 pub(crate) struct FnVerifier<'a> {
+    records: &'a [RecordDef],
     pub(crate) fn_name: String,
     pub(crate) locals: &'a [LocalDecl],
     pub(crate) ensures: &'a [PureExpr],
@@ -243,6 +250,7 @@ pub(crate) struct FnVerifier<'a> {
 
 fn verify_function(
     f: &mut IrFunction,
+    records: &[RecordDef],
     local_callee_reqs: &[(Vec<LocalId>, Vec<PureExpr>)],
     imp_callee_reqs: &BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)>,
     src_lines: &[u32],
@@ -263,7 +271,9 @@ fn verify_function(
         }
         if let Some(&lv) = vmap.len_var.get(&pid) {
             match l.ty {
-                Ty::FixedArray { len, .. } => oct.add_range(lv, len as i128, len as i128),
+                Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => {
+                    oct.add_range(lv, len as i128, len as i128)
+                }
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                     oct.add_range(lv, 0, i32::MAX as i128);
                 }
@@ -273,7 +283,7 @@ fn verify_function(
     }
     // Seed exact compile-time lengths for all local `FixedArray[T, N]` variables!
     for l in &f.locals {
-        if let Ty::FixedArray { len, .. } = l.ty {
+        if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
             if let Some(&lv) = vmap.len_var.get(&l.id) {
                 oct.add_range(lv, len as i128, len as i128);
             }
@@ -298,6 +308,7 @@ fn verify_function(
         .collect();
 
     let mut verifier = FnVerifier {
+        records,
         fn_name: f.name.clone(),
         locals: &f.locals,
         ensures: &f.ensures,
@@ -478,7 +489,8 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
-                    let width = needle.len().max(1) as i128;
+                    // @ref LLP 0041.005#checked-windows — zero width proves no readable byte.
+                    let width = needle.len() as i128;
                     if self.prove_in_bounds(*slice, index, width, oct, *span, "slice.eq_at") {
                         *unchecked = true;
                     }
@@ -545,10 +557,25 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
-                IrStmt::FixedAsSlice { dst, array, span, .. } => {
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
                     self.record_line(*span, oct);
-                    if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
-                        (self.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        oct.forget(dlv);
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            oct.add_range(dlv, 0, u32::MAX as i128);
+                        }
+                    }
+                }
+                IrStmt::FixedAsSlice { dst, span, .. } => {
+                    self.record_line(*span, oct);
+                    let var = self.vmap.len_var.get(dst);
+                    if let (Some(len), Some(&dlv)) =
+                        (s.fixed_view_len(self.locals, self.records), var)
                     {
                         oct.forget(dlv);
                         oct.add_range(dlv, len as i128, len as i128);
@@ -1047,6 +1074,7 @@ impl<'a> FnVerifier<'a> {
                     decreases,
                     body,
                     span,
+                    ..
                 } => {
                     self.record_line(*span, oct);
                     let modified_vars = collect_modified_vars(body, &self.vmap);
@@ -1233,6 +1261,13 @@ impl<'a> FnVerifier<'a> {
                     let mut exit = ClosedOctagon::bottom(self.vmap.n());
                     for arm in arms.iter_mut() {
                         let mut ao = oct.clone();
+                        // @ref LLP 0043.012#fresh-facts — an arm can be revisited with another value.
+                        for id in &arm.bindings {
+                            if let Some(&v) = self.vmap.local_var.get(id) {
+                                ao.forget(v);
+                                reseed_var_type_bounds(&mut ao, v, self.locals, &self.vmap);
+                            }
+                        }
                         self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
                         exit = exit.join(&ao);
                     }

@@ -1,0 +1,1428 @@
+users 24 0 1 1 0 0
+draw 44 0 22 8 0 0 0 30 37 0 3
+single 12 0 0
+named 12 0 0
+held 12 0 0
+users 24 1 0 0 1 0
+draw 44 1 22 8 0 0 2 30 37 0 3
+single 12 1 1
+named 12 1 4
+held 12 1 1
+users 24 2 0 0 2 0
+draw 44 2 22 8 0 0 0 30 37 0 3
+single 12 2 1
+named 12 2 0
+held 12 2 1
+users 24 3 0 1 0 1
+draw 44 3 22 8 0 0 2 30 37 0 3
+single 12 3 1
+named 12 3 6
+held 12 3 1
+users 24 4 0 0 1 1
+draw 44 4 22 8 4 0 0 30 37 4 7
+single 12 4 0
+named 12 4 1
+held 12 4 0
+users 24 5 0 0 2 1
+draw 44 5 22 8 4 1 0 30 37 4 7
+single 12 5 1
+named 12 5 1
+held 12 5 1
+users 24 6 0 1 0 2
+draw 44 6 22 8 4 1 1 30 37 0 3
+single 12 6 1
+named 12 6 1
+held 12 6 1
+users 24 7 0 0 1 2
+draw 44 7 22 8 4 1 1 30 37 0 3
+single 12 7 1
+named 12 7 3
+held 12 7 1
+users 24 8 0 0 2 2
+draw 44 8 5 8 0 0 0 13 20 0 3
+single 12 8 1
+named 12 8 0
+held 12 8 0
+users 24 9 1 1 0 0
+draw 44 9 5 8 0 0 2 13 20 0 3
+single 12 9 1
+named 12 9 4
+held 12 9 1
+users 24 10 0 0 1 0
+draw 44 10 5 8 0 0 0 13 20 0 3
+single 12 10 1
+named 12 10 0
+held 12 10 1
+users 24 11 0 0 2 0
+draw 44 11 5 8 0 0 2 13 20 0 3
+single 12 11 1
+named 12 11 6
+held 12 11 1
+users 24 12 0 1 0 1
+draw 44 12 5 8 4 0 0 13 20 4 7
+single 12 12 0
+named 12 12 1
+held 12 12 1
+users 24 13 0 0 1 1
+draw 44 13 5 8 4 1 0 13 20 4 7
+single 12 13 1
+named 12 13 1
+held 12 13 1
+users 24 14 0 0 2 1
+draw 44 14 5 8 4 1 1 13 20 0 3
+single 12 14 1
+named 12 14 1
+held 12 14 1
+users 24 15 0 1 0 2
+draw 44 15 5 8 4 1 1 13 20 0 3
+single 12 15 1
+named 12 15 1
+held 12 15 1
+users 24 16 0 0 1 2
+draw 44 16 22 4294967291 0 0 0 17 24 0 3
+single 12 16 0
+named 12 16 0
+held 12 16 1
+users 24 17 0 0 2 2
+draw 44 17 22 4294967291 0 0 2 17 24 0 3
+single 12 17 1
+named 12 17 4
+held 12 17 1
+users 24 18 1 1 0 0
+draw 44 18 22 4294967291 0 0 0 17 24 0 3
+single 12 18 1
+named 12 18 0
+held 12 18 1
+users 24 19 0 0 1 0
+draw 44 19 22 4294967291 0 0 2 17 24 0 3
+single 12 19 1
+named 12 19 6
+held 12 19 1
+users 24 20 0 0 2 0
+draw 44 20 22 4294967291 4 0 0 17 24 4 7
+single 12 20 0
+named 12 20 0
+held 12 20 1
+users 24 21 0 1 0 1
+draw 44 21 22 4294967291 4 1 0 17 24 4 7
+single 12 21 1
+named 12 21 4
+held 12 21 1
+users 24 22 0 0 1 1
+draw 44 22 22 4294967291 4 1 1 17 24 0 3
+single 12 22 1
+named 12 22 0
+held 12 22 1
+users 24 23 0 0 2 1
+draw 44 23 22 4294967291 4 1 1 17 24 0 3
+single 12 23 1
+named 12 23 6
+held 12 23 1
+users 24 24 0 1 0 2
+draw 44 24 5 4294967291 0 0 0 0 7 0 3
+single 12 24 0
+named 12 24 0
+held 12 24 1
+users 24 25 0 0 1 2
+draw 44 25 5 4294967291 0 0 2 0 7 0 3
+single 12 25 1
+named 12 25 4
+held 12 25 1
+users 24 26 0 0 2 2
+draw 44 26 5 4294967291 0 0 0 0 7 0 3
+single 12 26 1
+named 12 26 0
+held 12 26 1
+users 24 27 1 1 0 0
+draw 44 27 5 4294967291 0 0 2 0 7 0 3
+single 12 27 1
+named 12 27 6
+held 12 27 1
+users 24 28 0 0 1 0
+draw 44 28 5 4294967291 4 0 0 0 7 4 7
+single 12 28 0
+named 12 28 0
+held 12 28 1
+users 24 29 0 0 2 0
+draw 44 29 5 4294967291 4 1 0 0 7 4 7
+single 12 29 1
+named 12 29 4
+held 12 29 1
+users 24 30 0 1 0 1
+draw 44 30 5 4294967291 4 1 1 0 7 0 3
+single 12 30 1
+named 12 30 0
+held 12 30 1
+users 24 31 0 0 1 1
+draw 44 31 5 4294967291 4 1 1 0 7 0 3
+single 12 31 1
+named 12 31 6
+held 12 31 1
+users 24 32 0 0 2 1
+draw 44 32 22 8 0 0 0 22 29 0 3
+single 12 32 0
+named 12 32 0
+held 12 32 0
+users 24 33 0 0 0 2
+draw 44 33 22 8 0 0 2 22 29 0 3
+single 12 33 1
+named 12 33 4
+held 12 33 1
+users 24 34 0 0 1 2
+draw 44 34 22 8 0 0 0 22 29 0 3
+single 12 34 1
+named 12 34 0
+held 12 34 1
+users 24 35 0 0 2 2
+draw 44 35 22 8 0 0 2 22 29 0 3
+single 12 35 1
+named 12 35 6
+held 12 35 1
+users 24 36 1 1 0 0
+draw 44 36 22 8 4 0 0 22 29 4 7
+single 12 36 0
+named 12 36 0
+held 12 36 0
+users 24 37 0 0 1 0
+draw 44 37 22 8 4 1 0 22 29 4 7
+single 12 37 1
+named 12 37 4
+held 12 37 1
+users 24 38 0 0 2 0
+draw 44 38 22 8 4 1 1 22 29 0 3
+single 12 38 1
+named 12 38 0
+held 12 38 1
+users 24 39 0 0 0 1
+draw 44 39 22 8 4 1 1 22 29 0 3
+single 12 39 1
+named 12 39 6
+held 12 39 1
+users 24 40 0 0 1 1
+draw 44 40 5 8 0 0 0 5 12 0 3
+single 12 40 1
+named 12 40 0
+held 12 40 0
+users 24 41 0 0 2 1
+draw 44 41 5 8 0 0 2 5 12 0 3
+single 12 41 1
+named 12 41 4
+held 12 41 1
+users 24 42 0 0 0 2
+draw 44 42 5 8 0 0 0 5 12 0 3
+single 12 42 1
+named 12 42 0
+held 12 42 1
+users 24 43 0 0 1 2
+draw 44 43 5 8 0 0 2 5 12 0 3
+single 12 43 1
+named 12 43 6
+held 12 43 1
+users 24 44 0 0 2 2
+draw 44 44 5 8 4 0 0 5 12 4 7
+single 12 44 0
+named 12 44 0
+held 12 44 1
+users 24 45 1 1 0 0
+draw 44 45 5 8 4 1 0 5 12 4 7
+single 12 45 1
+named 12 45 4
+held 12 45 1
+users 24 46 0 0 1 0
+draw 44 46 5 8 4 1 1 5 12 0 3
+single 12 46 1
+named 12 46 0
+held 12 46 1
+users 24 47 0 0 2 0
+draw 44 47 5 8 4 1 1 5 12 0 3
+single 12 47 1
+named 12 47 6
+held 12 47 1
+users 24 48 0 0 0 1
+draw 44 48 22 4294967291 0 0 0 22 29 0 3
+single 12 48 0
+named 12 48 0
+held 12 48 1
+users 24 49 0 0 1 1
+draw 44 49 22 4294967291 0 0 2 22 29 0 3
+single 12 49 1
+named 12 49 4
+held 12 49 1
+users 24 50 0 0 2 1
+draw 44 50 22 4294967291 0 0 0 22 29 0 3
+single 12 50 1
+named 12 50 0
+held 12 50 1
+users 24 51 0 0 0 2
+draw 44 51 22 4294967291 0 0 2 22 29 0 3
+single 12 51 1
+named 12 51 6
+held 12 51 1
+users 24 52 0 0 1 2
+draw 44 52 22 4294967291 4 0 0 22 29 4 7
+single 12 52 0
+named 12 52 0
+held 12 52 1
+users 24 53 0 0 2 2
+draw 44 53 22 4294967291 4 1 0 22 29 4 7
+single 12 53 1
+named 12 53 4
+held 12 53 1
+users 24 54 1 1 0 0
+draw 44 54 22 4294967291 4 1 1 22 29 0 3
+single 12 54 1
+named 12 54 0
+held 12 54 1
+users 24 55 0 0 1 0
+draw 44 55 22 4294967291 4 1 1 22 29 0 3
+single 12 55 1
+named 12 55 6
+held 12 55 1
+users 24 56 0 0 2 0
+draw 44 56 5 4294967291 0 0 0 5 12 0 3
+single 12 56 0
+named 12 56 0
+held 12 56 1
+users 24 57 0 0 0 1
+draw 44 57 5 4294967291 0 0 2 5 12 0 3
+single 12 57 1
+named 12 57 4
+held 12 57 1
+users 24 58 0 0 1 1
+draw 44 58 5 4294967291 0 0 0 5 12 0 3
+single 12 58 1
+named 12 58 0
+held 12 58 1
+users 24 59 0 0 2 1
+draw 44 59 5 4294967291 0 0 2 5 12 0 3
+single 12 59 1
+named 12 59 6
+held 12 59 1
+users 24 60 0 0 0 2
+draw 44 60 5 4294967291 4 0 0 5 12 4 7
+single 12 60 0
+named 12 60 0
+held 12 60 1
+users 24 61 0 0 1 2
+draw 44 61 5 4294967291 4 1 0 5 12 4 7
+single 12 61 1
+named 12 61 4
+held 12 61 1
+users 24 62 0 0 2 2
+draw 44 62 5 4294967291 4 1 1 5 12 0 3
+single 12 62 1
+named 12 62 0
+held 12 62 1
+users 24 63 1 1 0 0
+draw 44 63 5 4294967291 4 1 1 5 12 0 3
+single 12 63 1
+named 12 63 6
+held 12 63 1
+users 24 64 0 0 1 0
+draw 44 64 22 8 0 0 0 30 37 0 3
+single 12 64 0
+named 12 64 0
+held 12 64 0
+users 24 65 0 0 2 0
+draw 44 65 22 8 0 0 2 30 37 0 3
+single 12 65 1
+named 12 65 4
+held 12 65 1
+users 24 66 0 1 0 1
+draw 44 66 22 8 0 0 0 30 37 0 3
+single 12 66 1
+named 12 66 0
+held 12 66 1
+users 24 67 0 0 1 1
+draw 44 67 22 8 0 0 2 30 37 0 3
+single 12 67 1
+named 12 67 6
+held 12 67 1
+users 24 68 0 0 2 1
+draw 44 68 22 8 4 0 0 30 37 4 7
+single 12 68 0
+named 12 68 0
+held 12 68 0
+users 24 69 0 1 0 2
+draw 44 69 22 8 4 1 0 30 37 4 7
+single 12 69 1
+named 12 69 4
+held 12 69 1
+users 24 70 0 0 1 2
+draw 44 70 22 8 4 1 1 30 37 0 3
+single 12 70 1
+named 12 70 0
+held 12 70 1
+users 24 71 0 0 2 2
+draw 44 71 22 8 4 1 1 30 37 0 3
+single 12 71 1
+named 12 71 6
+held 12 71 1
+users 24 72 1 1 0 0
+draw 44 72 5 8 0 0 0 13 20 0 3
+single 12 72 1
+named 12 72 0
+held 12 72 0
+users 24 73 0 0 1 0
+draw 44 73 5 8 0 0 2 13 20 0 3
+single 12 73 1
+named 12 73 4
+held 12 73 1
+users 24 74 0 0 2 0
+draw 44 74 5 8 0 0 0 13 20 0 3
+single 12 74 1
+named 12 74 0
+held 12 74 1
+users 24 75 0 1 0 1
+draw 44 75 5 8 0 0 2 13 20 0 3
+single 12 75 1
+named 12 75 6
+held 12 75 1
+users 24 76 0 0 1 1
+draw 44 76 5 8 4 0 0 13 20 4 7
+single 12 76 0
+named 12 76 0
+held 12 76 1
+users 24 77 0 0 2 1
+draw 44 77 5 8 4 1 0 13 20 4 7
+single 12 77 1
+named 12 77 4
+held 12 77 1
+users 24 78 0 1 0 2
+draw 44 78 5 8 4 1 1 13 20 0 3
+single 12 78 1
+named 12 78 0
+held 12 78 1
+users 24 79 0 0 1 2
+draw 44 79 5 8 4 1 1 13 20 0 3
+single 12 79 1
+named 12 79 6
+held 12 79 1
+users 24 80 0 0 2 2
+draw 44 80 22 4294967291 0 0 0 17 24 0 3
+single 12 80 0
+named 12 80 0
+held 12 80 1
+users 24 81 1 1 0 0
+draw 44 81 22 4294967291 0 0 2 17 24 0 3
+single 12 81 1
+named 12 81 4
+held 12 81 1
+users 24 82 0 0 1 0
+draw 44 82 22 4294967291 0 0 0 17 24 0 3
+single 12 82 1
+named 12 82 0
+held 12 82 1
+users 24 83 0 0 2 0
+draw 44 83 22 4294967291 0 0 2 17 24 0 3
+single 12 83 1
+named 12 83 6
+held 12 83 1
+users 24 84 0 1 0 1
+draw 44 84 22 4294967291 4 0 0 17 24 4 7
+single 12 84 0
+named 12 84 0
+held 12 84 1
+users 24 85 0 0 1 1
+draw 44 85 22 4294967291 4 1 0 17 24 4 7
+single 12 85 1
+named 12 85 4
+held 12 85 1
+users 24 86 0 0 2 1
+draw 44 86 22 4294967291 4 1 1 17 24 0 3
+single 12 86 1
+named 12 86 0
+held 12 86 1
+users 24 87 0 1 0 2
+draw 44 87 22 4294967291 4 1 1 17 24 0 3
+single 12 87 1
+named 12 87 6
+held 12 87 1
+users 24 88 0 0 1 2
+draw 44 88 5 4294967291 0 0 0 0 7 0 3
+single 12 88 0
+named 12 88 0
+held 12 88 1
+users 24 89 0 0 2 2
+draw 44 89 5 4294967291 0 0 2 0 7 0 3
+single 12 89 1
+named 12 89 4
+held 12 89 1
+users 24 90 1 1 0 0
+draw 44 90 5 4294967291 0 0 0 0 7 0 3
+single 12 90 1
+named 12 90 0
+held 12 90 1
+users 24 91 0 0 1 0
+draw 44 91 5 4294967291 0 0 2 0 7 0 3
+single 12 91 1
+named 12 91 6
+held 12 91 1
+users 24 92 0 0 2 0
+draw 44 92 5 4294967291 4 0 0 0 7 4 7
+single 12 92 0
+named 12 92 0
+held 12 92 1
+users 24 93 0 1 0 1
+draw 44 93 5 4294967291 4 1 0 0 7 4 7
+single 12 93 1
+named 12 93 4
+held 12 93 1
+users 24 94 0 0 1 1
+draw 44 94 5 4294967291 4 1 1 0 7 0 3
+single 12 94 1
+named 12 94 0
+held 12 94 1
+users 24 95 0 0 2 1
+draw 44 95 5 4294967291 4 1 1 0 7 0 3
+single 12 95 1
+named 12 95 6
+held 12 95 1
+users 24 96 0 0 0 2
+draw 44 96 22 8 0 0 0 22 29 0 3
+single 12 96 0
+named 12 96 0
+held 12 96 0
+users 24 97 0 0 1 2
+draw 44 97 22 8 0 0 2 22 29 0 3
+single 12 97 1
+named 12 97 4
+held 12 97 1
+users 24 98 0 0 2 2
+draw 44 98 22 8 0 0 0 22 29 0 3
+single 12 98 1
+named 12 98 0
+held 12 98 1
+users 24 99 1 1 0 0
+draw 44 99 22 8 0 0 2 22 29 0 3
+single 12 99 1
+named 12 99 6
+held 12 99 1
+users 24 100 0 0 1 0
+draw 44 100 22 8 4 0 0 22 29 4 7
+single 12 100 0
+named 12 100 0
+held 12 100 0
+users 24 101 0 0 2 0
+draw 44 101 22 8 4 1 0 22 29 4 7
+single 12 101 1
+named 12 101 4
+held 12 101 1
+users 24 102 0 0 0 1
+draw 44 102 22 8 4 1 1 22 29 0 3
+single 12 102 1
+named 12 102 0
+held 12 102 1
+users 24 103 0 0 1 1
+draw 44 103 22 8 4 1 1 22 29 0 3
+single 12 103 1
+named 12 103 6
+held 12 103 1
+users 24 104 0 0 2 1
+draw 44 104 5 8 0 0 0 5 12 0 3
+single 12 104 1
+named 12 104 0
+held 12 104 0
+users 24 105 0 0 0 2
+draw 44 105 5 8 0 0 2 5 12 0 3
+single 12 105 1
+named 12 105 4
+held 12 105 1
+users 24 106 0 0 1 2
+draw 44 106 5 8 0 0 0 5 12 0 3
+single 12 106 1
+named 12 106 0
+held 12 106 1
+users 24 107 0 0 2 2
+draw 44 107 5 8 0 0 2 5 12 0 3
+single 12 107 1
+named 12 107 6
+held 12 107 1
+users 24 108 1 1 0 0
+draw 44 108 5 8 4 0 0 5 12 4 7
+single 12 108 0
+named 12 108 0
+held 12 108 1
+users 24 109 0 0 1 0
+draw 44 109 5 8 4 1 0 5 12 4 7
+single 12 109 1
+named 12 109 4
+held 12 109 1
+users 24 110 0 0 2 0
+draw 44 110 5 8 4 1 1 5 12 0 3
+single 12 110 1
+named 12 110 0
+held 12 110 1
+users 24 111 0 0 0 1
+draw 44 111 5 8 4 1 1 5 12 0 3
+single 12 111 1
+named 12 111 6
+held 12 111 1
+users 24 112 0 0 1 1
+draw 44 112 22 4294967291 0 0 0 22 29 0 3
+single 12 112 0
+named 12 112 0
+held 12 112 1
+users 24 113 0 0 2 1
+draw 44 113 22 4294967291 0 0 2 22 29 0 3
+single 12 113 1
+named 12 113 4
+held 12 113 1
+users 24 114 0 0 0 2
+draw 44 114 22 4294967291 0 0 0 22 29 0 3
+single 12 114 1
+named 12 114 0
+held 12 114 1
+users 24 115 0 0 1 2
+draw 44 115 22 4294967291 0 0 2 22 29 0 3
+single 12 115 1
+named 12 115 6
+held 12 115 1
+users 24 116 0 0 2 2
+draw 44 116 22 4294967291 4 0 0 22 29 4 7
+single 12 116 0
+named 12 116 0
+held 12 116 1
+users 24 117 1 1 0 0
+draw 44 117 22 4294967291 4 1 0 22 29 4 7
+single 12 117 1
+named 12 117 4
+held 12 117 1
+users 24 118 0 0 1 0
+draw 44 118 22 4294967291 4 1 1 22 29 0 3
+single 12 118 1
+named 12 118 0
+held 12 118 1
+users 24 119 0 0 2 0
+draw 44 119 22 4294967291 4 1 1 22 29 0 3
+single 12 119 1
+named 12 119 6
+held 12 119 1
+users 24 120 0 0 0 1
+draw 44 120 5 4294967291 0 0 0 5 12 0 3
+single 12 120 0
+named 12 120 0
+held 12 120 1
+users 24 121 0 0 1 1
+draw 44 121 5 4294967291 0 0 2 5 12 0 3
+single 12 121 1
+named 12 121 4
+held 12 121 1
+users 24 122 0 0 2 1
+draw 44 122 5 4294967291 0 0 0 5 12 0 3
+single 12 122 1
+named 12 122 0
+held 12 122 1
+users 24 123 0 0 0 2
+draw 44 123 5 4294967291 0 0 2 5 12 0 3
+single 12 123 1
+named 12 123 6
+held 12 123 1
+users 24 124 0 0 1 2
+draw 44 124 5 4294967291 4 0 0 5 12 4 7
+single 12 124 0
+named 12 124 0
+held 12 124 1
+users 24 125 0 0 2 2
+draw 44 125 5 4294967291 4 1 0 5 12 4 7
+single 12 125 1
+named 12 125 4
+held 12 125 1
+users 24 126 1 1 0 0
+draw 44 126 5 4294967291 4 1 1 5 12 0 3
+single 12 126 1
+named 12 126 0
+held 12 126 1
+users 24 127 0 0 1 0
+draw 44 127 5 4294967291 4 1 1 5 12 0 3
+single 12 127 1
+named 12 127 6
+held 12 127 1
+room 16 0 0 256
+room 16 1 256 256
+room 16 4 256 256
+room 16 255 256 256
+room 16 256 256 256
+room 16 257 512 512
+room 16 511 512 512
+room 16 512 512 512
+room 16 513 768 1024
+room 16 16384 16384 16384
+room 16 16385 16640 32768
+room 16 1073741824 1073741824 1073741824
+zero 80 0 0 0 0 1 1 0 2 2 0 0 0 0 1 1 0 2 2 0
+zero 92 1 1 2 0 2 2 0 0 0 0 1 1 0 2 2 0 0 0 1 1 1 2
+zero 92 0 2 4 1 0 1 0 1 1 0 2 2 0 0 0 0 1 1 1 0 2 4
+zero 92 1 0 0 1 1 2 0 2 2 0 0 0 0 1 1 0 2 2 1 1 1 2
+zero 104 0 1 2 0 2 4 1 0 1 0 1 1 0 2 2 0 0 0 2 0 1 2 0 2 4
+zero 104 1 2 4 0 0 2 1 1 2 0 2 2 0 0 0 0 1 1 2 1 2 4 1 1 2
+zero 92 0 0 0 1 1 1 1 2 3 0 0 0 0 1 1 0 2 2 1 1 2 3
+zero 92 1 1 2 1 2 2 1 0 1 0 1 1 0 2 2 0 0 0 1 1 1 2
+zero 116 0 2 4 0 0 1 0 1 3 1 2 3 0 0 0 0 1 1 3 0 2 4 0 1 3 1 2 3
+zero 104 1 0 0 0 1 2 0 2 4 1 0 1 0 1 1 0 2 2 2 0 1 2 0 2 4
+zero 116 0 1 2 1 2 4 0 0 2 1 1 2 0 2 2 0 0 0 3 0 1 2 1 2 4 1 1 2
+zero 116 1 2 4 1 0 2 0 1 3 1 2 3 0 0 0 0 1 1 3 1 2 4 0 1 3 1 2 3
+zero 80 0 0 0 0 1 1 1 2 2 1 0 1 0 1 1 0 2 2 0
+zero 92 1 1 2 0 2 2 1 0 0 1 1 2 0 2 2 0 0 0 1 1 1 2
+zero 104 0 2 4 1 0 1 1 1 1 1 2 3 0 0 0 0 1 1 2 0 2 4 1 2 3
+zero 92 1 0 0 1 1 2 1 2 2 1 0 1 0 1 1 0 2 2 1 1 1 2
+zero 128 0 1 2 0 2 4 0 0 1 0 1 3 1 2 3 0 0 0 4 0 1 2 0 2 4 0 1 3 1 2 3
+zero 116 1 2 4 0 0 2 0 1 2 0 2 4 1 0 1 0 1 1 3 1 2 4 0 1 2 0 2 4
+zero 104 0 0 0 1 1 1 0 2 3 0 0 2 1 1 2 0 2 2 2 0 2 3 1 1 2
+zero 116 1 1 2 1 2 2 0 0 1 0 1 3 1 2 3 0 0 0 3 1 1 2 0 1 3 1 2 3
+zero 104 0 2 4 0 0 1 1 1 3 0 2 4 1 0 1 0 1 1 2 0 2 4 1 1 3
+zero 116 1 0 0 0 1 2 1 2 4 0 0 2 1 1 2 0 2 2 3 0 1 2 1 2 4 1 1 2
+zero 128 0 1 2 1 2 4 1 0 2 0 1 3 1 2 3 0 0 0 4 0 1 2 1 2 4 0 1 3 1 2 3
+zero 116 1 2 4 1 0 2 1 1 3 0 2 4 1 0 1 0 1 1 3 1 2 4 1 1 3 0 2 4
+zero 92 0 0 0 0 1 1 0 2 2 1 0 0 1 1 2 0 2 2 1 1 1 2
+zero 104 1 1 2 0 2 2 0 0 0 1 1 1 1 2 3 0 0 0 2 1 1 2 1 2 3
+zero 92 0 2 4 1 0 1 0 1 1 1 2 2 1 0 1 0 1 1 1 0 2 4
+zero 92 1 0 0 1 1 2 0 2 2 1 0 0 1 1 2 0 2 2 1 1 1 2
+zero 116 0 1 2 0 2 4 1 0 1 1 1 1 1 2 3 0 0 0 3 0 1 2 0 2 4 1 2 3
+zero 104 1 2 4 0 0 2 1 1 2 1 2 2 1 0 1 0 1 1 2 1 2 4 1 1 2
+zero 104 0 0 0 1 1 1 1 2 3 1 0 0 1 1 2 0 2 2 2 1 2 3 1 1 2
+zero 104 1 1 2 1 2 2 1 0 1 1 1 1 1 2 3 0 0 0 2 1 1 2 1 2 3
+zero 128 0 2 4 0 0 1 0 1 3 0 2 3 0 0 2 1 1 2 4 0 2 4 0 1 3 0 2 3 1 1 2
+zero 128 1 0 0 0 1 2 0 2 4 0 0 1 0 1 3 1 2 3 4 0 1 2 0 2 4 0 1 3 1 2 3
+zero 116 0 1 2 1 2 4 0 0 2 0 1 2 0 2 4 1 0 1 3 0 1 2 1 2 4 0 2 4
+zero 128 1 2 4 1 0 2 0 1 3 0 2 3 0 0 2 1 1 2 4 1 2 4 0 1 3 0 2 3 1 1 2
+zero 104 0 0 0 0 1 1 1 2 2 0 0 1 0 1 3 1 2 3 2 0 1 3 1 2 3
+zero 116 1 1 2 0 2 2 1 0 0 0 1 2 0 2 4 1 0 1 3 1 1 2 0 1 2 0 2 4
+zero 116 0 2 4 1 0 1 1 1 1 0 2 3 0 0 2 1 1 2 3 0 2 4 0 2 3 1 1 2
+zero 116 1 0 0 1 1 2 1 2 2 0 0 1 0 1 3 1 2 3 3 1 1 2 0 1 3 1 2 3
+zero 116 0 1 2 0 2 4 0 0 1 1 1 3 0 2 4 1 0 1 3 0 1 2 0 2 4 1 1 3
+zero 116 1 2 4 0 0 2 0 1 2 1 2 4 0 0 2 1 1 2 3 1 2 4 0 1 2 1 1 2
+zero 116 0 0 0 1 1 1 0 2 3 1 0 2 0 1 3 1 2 3 3 0 2 3 0 1 3 1 2 3
+zero 116 1 1 2 1 2 2 0 0 1 1 1 3 0 2 4 1 0 1 3 1 1 2 1 1 3 0 2 4
+zero 128 0 2 4 0 0 1 1 1 3 1 2 4 0 0 2 1 1 2 4 0 2 4 1 1 3 1 2 4 1 1 2
+zero 128 1 0 0 0 1 2 1 2 4 1 0 2 0 1 3 1 2 3 4 0 1 2 1 2 4 0 1 3 1 2 3
+zero 128 0 1 2 1 2 4 1 0 2 1 1 3 0 2 4 1 0 1 4 0 1 2 1 2 4 1 1 3 0 2 4
+zero 116 1 2 4 1 0 2 1 1 3 1 2 4 0 0 2 1 1 2 3 1 2 4 1 1 3 1 1 2
+zero 92 0 0 0 0 1 1 0 2 2 0 0 0 1 1 1 1 2 3 1 1 2 3
+zero 92 1 1 2 0 2 2 0 0 0 0 1 1 1 2 2 1 0 1 1 1 1 2
+zero 104 0 2 4 1 0 1 0 1 1 0 2 2 1 0 0 1 1 2 2 0 2 4 1 1 2
+zero 104 1 0 0 1 1 2 0 2 2 0 0 0 1 1 1 1 2 3 2 1 1 2 1 2 3
+zero 104 0 1 2 0 2 4 1 0 1 0 1 1 1 2 2 1 0 1 2 0 1 2 0 2 4
+zero 104 1 2 4 0 0 2 1 1 2 0 2 2 1 0 0 1 1 2 2 1 2 4 1 1 2
+zero 92 0 0 0 1 1 1 1 2 3 0 0 0 1 1 1 1 2 3 1 1 2 3
+zero 92 1 1 2 1 2 2 1 0 1 0 1 1 1 2 2 1 0 1 1 1 1 2
+zero 128 0 2 4 0 0 1 0 1 3 1 2 3 1 0 0 1 1 2 4 0 2 4 0 1 3 1 2 3 1 1 2
+zero 116 1 0 0 0 1 2 0 2 4 1 0 1 1 1 1 1 2 3 3 0 1 2 0 2 4 1 2 3
+zero 116 0 1 2 1 2 4 0 0 2 1 1 2 1 2 2 1 0 1 3 0 1 2 1 2 4 1 1 2
+zero 128 1 2 4 1 0 2 0 1 3 1 2 3 1 0 0 1 1 2 4 1 2 4 0 1 3 1 2 3 1 1 2
+zero 92 0 0 0 0 1 1 1 2 2 1 0 1 1 1 1 1 2 3 1 1 2 3
+zero 92 1 1 2 0 2 2 1 0 0 1 1 2 1 2 2 1 0 1 1 1 1 2
+zero 116 0 2 4 1 0 1 1 1 1 1 2 3 1 0 0 1 1 2 3 0 2 4 1 2 3 1 1 2
+zero 104 1 0 0 1 1 2 1 2 2 1 0 1 1 1 1 1 2 3 2 1 1 2 1 2 3
+declare 24 1 0 0 0 0
+declare 24 1 0 0 3 0
+declare 24 1 0 0 4 0
+declare 24 1 0 0 16 0
+declare 24 1 0 1 0 0
+declare 24 1 0 1 3 0
+declare 24 1 0 1 4 1
+declare 24 1 0 1 16 1
+declare 24 1 0 0 0 0
+declare 24 1 0 0 3 0
+declare 24 1 0 0 4 0
+declare 24 1 0 0 16 0
+declare 24 1 0 1 0 0
+declare 24 1 0 1 3 0
+declare 24 1 0 1 4 1
+declare 24 1 0 1 16 1
+declare 24 1 1 0 0 0
+declare 24 1 1 0 3 0
+declare 24 1 1 0 4 0
+declare 24 1 1 0 16 0
+declare 24 1 1 1 0 0
+declare 24 1 1 1 3 0
+declare 24 1 1 1 4 0
+declare 24 1 1 1 16 0
+declare 24 1 1 1 0 0
+declare 24 1 1 1 3 0
+declare 24 1 1 1 4 0
+declare 24 1 1 1 16 0
+declare 24 1 1 2 0 0
+declare 24 1 1 2 3 0
+declare 24 1 1 2 4 1
+declare 24 1 1 2 16 1
+declare 24 1 2 0 0 0
+declare 24 1 2 0 3 0
+declare 24 1 2 0 4 0
+declare 24 1 2 0 16 0
+declare 24 1 2 1 0 0
+declare 24 1 2 1 3 0
+declare 24 1 2 1 4 0
+declare 24 1 2 1 16 0
+declare 24 1 2 2 0 0
+declare 24 1 2 2 3 0
+declare 24 1 2 2 4 0
+declare 24 1 2 2 16 0
+declare 24 1 2 3 0 0
+declare 24 1 2 3 3 0
+declare 24 1 2 3 4 1
+declare 24 1 2 3 16 1
+declare 24 1 3 0 0 0
+declare 24 1 3 0 3 0
+declare 24 1 3 0 4 0
+declare 24 1 3 0 16 0
+declare 24 1 3 1 0 0
+declare 24 1 3 1 3 0
+declare 24 1 3 1 4 0
+declare 24 1 3 1 16 0
+declare 24 1 3 3 0 0
+declare 24 1 3 3 3 0
+declare 24 1 3 3 4 0
+declare 24 1 3 3 16 0
+declare 24 1 3 4 0 0
+declare 24 1 3 4 3 0
+declare 24 1 3 4 4 0
+declare 24 1 3 4 16 0
+declare 24 1 4 0 0 0
+declare 24 1 4 0 3 0
+declare 24 1 4 0 4 0
+declare 24 1 4 0 16 0
+declare 24 1 4 1 0 0
+declare 24 1 4 1 3 0
+declare 24 1 4 1 4 0
+declare 24 1 4 1 16 0
+declare 24 1 4 4 0 0
+declare 24 1 4 4 3 0
+declare 24 1 4 4 4 0
+declare 24 1 4 4 16 0
+declare 24 1 4 5 0 0
+declare 24 1 4 5 3 0
+declare 24 1 4 5 4 0
+declare 24 1 4 5 16 0
+declare 24 1 5 0 0 0
+declare 24 1 5 0 3 0
+declare 24 1 5 0 4 0
+declare 24 1 5 0 16 0
+declare 24 1 5 1 0 0
+declare 24 1 5 1 3 0
+declare 24 1 5 1 4 0
+declare 24 1 5 1 16 0
+declare 24 1 5 5 0 0
+declare 24 1 5 5 3 0
+declare 24 1 5 5 4 0
+declare 24 1 5 5 16 0
+declare 24 1 5 6 0 0
+declare 24 1 5 6 3 0
+declare 24 1 5 6 4 0
+declare 24 1 5 6 16 0
+declare 24 1 6 0 0 0
+declare 24 1 6 0 3 0
+declare 24 1 6 0 4 0
+declare 24 1 6 0 16 0
+declare 24 1 6 1 0 0
+declare 24 1 6 1 3 0
+declare 24 1 6 1 4 0
+declare 24 1 6 1 16 0
+declare 24 1 6 6 0 0
+declare 24 1 6 6 3 0
+declare 24 1 6 6 4 0
+declare 24 1 6 6 16 0
+declare 24 1 6 7 0 0
+declare 24 1 6 7 3 0
+declare 24 1 6 7 4 0
+declare 24 1 6 7 16 0
+declare 24 1 7 0 0 0
+declare 24 1 7 0 3 0
+declare 24 1 7 0 4 0
+declare 24 1 7 0 16 0
+declare 24 1 7 1 0 0
+declare 24 1 7 1 3 0
+declare 24 1 7 1 4 0
+declare 24 1 7 1 16 0
+declare 24 1 7 7 0 0
+declare 24 1 7 7 3 0
+declare 24 1 7 7 4 0
+declare 24 1 7 7 16 0
+declare 24 1 7 8 0 0
+declare 24 1 7 8 3 0
+declare 24 1 7 8 4 0
+declare 24 1 7 8 16 0
+declare 24 1 8 0 0 0
+declare 24 1 8 0 3 0
+declare 24 1 8 0 4 0
+declare 24 1 8 0 16 0
+declare 24 1 8 1 0 0
+declare 24 1 8 1 3 0
+declare 24 1 8 1 4 0
+declare 24 1 8 1 16 0
+declare 24 1 8 8 0 0
+declare 24 1 8 8 3 0
+declare 24 1 8 8 4 0
+declare 24 1 8 8 16 0
+declare 24 1 8 9 0 0
+declare 24 1 8 9 3 0
+declare 24 1 8 9 4 0
+declare 24 1 8 9 16 0
+declare 24 2 0 0 0 0
+declare 24 2 0 0 3 0
+declare 24 2 0 0 4 0
+declare 24 2 0 0 16 0
+declare 24 2 0 1 0 0
+declare 24 2 0 1 3 0
+declare 24 2 0 1 4 1
+declare 24 2 0 1 16 1
+declare 24 2 0 0 0 0
+declare 24 2 0 0 3 0
+declare 24 2 0 0 4 0
+declare 24 2 0 0 16 0
+declare 24 2 0 1 0 0
+declare 24 2 0 1 3 0
+declare 24 2 0 1 4 1
+declare 24 2 0 1 16 1
+declare 24 2 1 0 0 0
+declare 24 2 1 0 3 0
+declare 24 2 1 0 4 0
+declare 24 2 1 0 16 0
+declare 24 2 1 1 0 0
+declare 24 2 1 1 3 0
+declare 24 2 1 1 4 0
+declare 24 2 1 1 16 0
+declare 24 2 1 1 0 0
+declare 24 2 1 1 3 0
+declare 24 2 1 1 4 0
+declare 24 2 1 1 16 0
+declare 24 2 1 2 0 0
+declare 24 2 1 2 3 0
+declare 24 2 1 2 4 1
+declare 24 2 1 2 16 1
+declare 24 2 2 0 0 0
+declare 24 2 2 0 3 0
+declare 24 2 2 0 4 0
+declare 24 2 2 0 16 0
+declare 24 2 2 1 0 0
+declare 24 2 2 1 3 0
+declare 24 2 2 1 4 0
+declare 24 2 2 1 16 0
+declare 24 2 2 2 0 0
+declare 24 2 2 2 3 0
+declare 24 2 2 2 4 0
+declare 24 2 2 2 16 0
+declare 24 2 2 3 0 0
+declare 24 2 2 3 3 0
+declare 24 2 2 3 4 1
+declare 24 2 2 3 16 1
+declare 24 2 3 0 0 0
+declare 24 2 3 0 3 0
+declare 24 2 3 0 4 0
+declare 24 2 3 0 16 0
+declare 24 2 3 1 0 0
+declare 24 2 3 1 3 0
+declare 24 2 3 1 4 0
+declare 24 2 3 1 16 0
+declare 24 2 3 3 0 0
+declare 24 2 3 3 3 0
+declare 24 2 3 3 4 0
+declare 24 2 3 3 16 0
+declare 24 2 3 4 0 0
+declare 24 2 3 4 3 0
+declare 24 2 3 4 4 1
+declare 24 2 3 4 16 1
+declare 24 2 4 0 0 0
+declare 24 2 4 0 3 0
+declare 24 2 4 0 4 0
+declare 24 2 4 0 16 0
+declare 24 2 4 1 0 0
+declare 24 2 4 1 3 0
+declare 24 2 4 1 4 0
+declare 24 2 4 1 16 0
+declare 24 2 4 4 0 0
+declare 24 2 4 4 3 0
+declare 24 2 4 4 4 0
+declare 24 2 4 4 16 0
+declare 24 2 4 5 0 0
+declare 24 2 4 5 3 0
+declare 24 2 4 5 4 1
+declare 24 2 4 5 16 1
+declare 24 2 5 0 0 0
+declare 24 2 5 0 3 0
+declare 24 2 5 0 4 0
+declare 24 2 5 0 16 0
+declare 24 2 5 1 0 0
+declare 24 2 5 1 3 0
+declare 24 2 5 1 4 0
+declare 24 2 5 1 16 0
+declare 24 2 5 5 0 0
+declare 24 2 5 5 3 0
+declare 24 2 5 5 4 0
+declare 24 2 5 5 16 0
+declare 24 2 5 6 0 0
+declare 24 2 5 6 3 0
+declare 24 2 5 6 4 1
+declare 24 2 5 6 16 1
+declare 24 2 6 0 0 0
+declare 24 2 6 0 3 0
+declare 24 2 6 0 4 0
+declare 24 2 6 0 16 0
+declare 24 2 6 1 0 0
+declare 24 2 6 1 3 0
+declare 24 2 6 1 4 0
+declare 24 2 6 1 16 0
+declare 24 2 6 6 0 0
+declare 24 2 6 6 3 0
+declare 24 2 6 6 4 0
+declare 24 2 6 6 16 0
+declare 24 2 6 7 0 0
+declare 24 2 6 7 3 0
+declare 24 2 6 7 4 1
+declare 24 2 6 7 16 1
+declare 24 2 7 0 0 0
+declare 24 2 7 0 3 0
+declare 24 2 7 0 4 0
+declare 24 2 7 0 16 0
+declare 24 2 7 1 0 0
+declare 24 2 7 1 3 0
+declare 24 2 7 1 4 0
+declare 24 2 7 1 16 0
+declare 24 2 7 7 0 0
+declare 24 2 7 7 3 0
+declare 24 2 7 7 4 0
+declare 24 2 7 7 16 0
+declare 24 2 7 8 0 0
+declare 24 2 7 8 3 0
+declare 24 2 7 8 4 0
+declare 24 2 7 8 16 0
+declare 24 2 8 0 0 0
+declare 24 2 8 0 3 0
+declare 24 2 8 0 4 0
+declare 24 2 8 0 16 0
+declare 24 2 8 1 0 0
+declare 24 2 8 1 3 0
+declare 24 2 8 1 4 0
+declare 24 2 8 1 16 0
+declare 24 2 8 8 0 0
+declare 24 2 8 8 3 0
+declare 24 2 8 8 4 0
+declare 24 2 8 8 16 0
+declare 24 2 8 9 0 0
+declare 24 2 8 9 3 0
+declare 24 2 8 9 4 0
+declare 24 2 8 9 16 0
+declare 24 3 0 0 0 0
+declare 24 3 0 0 3 0
+declare 24 3 0 0 4 0
+declare 24 3 0 0 16 0
+declare 24 3 0 1 0 0
+declare 24 3 0 1 3 0
+declare 24 3 0 1 4 1
+declare 24 3 0 1 16 1
+declare 24 3 0 0 0 0
+declare 24 3 0 0 3 0
+declare 24 3 0 0 4 0
+declare 24 3 0 0 16 0
+declare 24 3 0 1 0 0
+declare 24 3 0 1 3 0
+declare 24 3 0 1 4 1
+declare 24 3 0 1 16 1
+declare 24 3 1 0 0 0
+declare 24 3 1 0 3 0
+declare 24 3 1 0 4 0
+declare 24 3 1 0 16 0
+declare 24 3 1 1 0 0
+declare 24 3 1 1 3 0
+declare 24 3 1 1 4 0
+declare 24 3 1 1 16 0
+declare 24 3 1 1 0 0
+declare 24 3 1 1 3 0
+declare 24 3 1 1 4 0
+declare 24 3 1 1 16 0
+declare 24 3 1 2 0 0
+declare 24 3 1 2 3 0
+declare 24 3 1 2 4 1
+declare 24 3 1 2 16 1
+declare 24 3 2 0 0 0
+declare 24 3 2 0 3 0
+declare 24 3 2 0 4 0
+declare 24 3 2 0 16 0
+declare 24 3 2 1 0 0
+declare 24 3 2 1 3 0
+declare 24 3 2 1 4 0
+declare 24 3 2 1 16 0
+declare 24 3 2 2 0 0
+declare 24 3 2 2 3 0
+declare 24 3 2 2 4 0
+declare 24 3 2 2 16 0
+declare 24 3 2 3 0 0
+declare 24 3 2 3 3 0
+declare 24 3 2 3 4 1
+declare 24 3 2 3 16 1
+declare 24 3 3 0 0 0
+declare 24 3 3 0 3 0
+declare 24 3 3 0 4 0
+declare 24 3 3 0 16 0
+declare 24 3 3 1 0 0
+declare 24 3 3 1 3 0
+declare 24 3 3 1 4 0
+declare 24 3 3 1 16 0
+declare 24 3 3 3 0 0
+declare 24 3 3 3 3 0
+declare 24 3 3 3 4 0
+declare 24 3 3 3 16 0
+declare 24 3 3 4 0 0
+declare 24 3 3 4 3 0
+declare 24 3 3 4 4 0
+declare 24 3 3 4 16 0
+declare 24 3 4 0 0 0
+declare 24 3 4 0 3 0
+declare 24 3 4 0 4 0
+declare 24 3 4 0 16 0
+declare 24 3 4 1 0 0
+declare 24 3 4 1 3 0
+declare 24 3 4 1 4 0
+declare 24 3 4 1 16 0
+declare 24 3 4 4 0 0
+declare 24 3 4 4 3 0
+declare 24 3 4 4 4 0
+declare 24 3 4 4 16 0
+declare 24 3 4 5 0 0
+declare 24 3 4 5 3 0
+declare 24 3 4 5 4 0
+declare 24 3 4 5 16 0
+declare 24 3 5 0 0 0
+declare 24 3 5 0 3 0
+declare 24 3 5 0 4 0
+declare 24 3 5 0 16 0
+declare 24 3 5 1 0 0
+declare 24 3 5 1 3 0
+declare 24 3 5 1 4 0
+declare 24 3 5 1 16 0
+declare 24 3 5 5 0 0
+declare 24 3 5 5 3 0
+declare 24 3 5 5 4 0
+declare 24 3 5 5 16 0
+declare 24 3 5 6 0 0
+declare 24 3 5 6 3 0
+declare 24 3 5 6 4 0
+declare 24 3 5 6 16 0
+declare 24 3 6 0 0 0
+declare 24 3 6 0 3 0
+declare 24 3 6 0 4 0
+declare 24 3 6 0 16 0
+declare 24 3 6 1 0 0
+declare 24 3 6 1 3 0
+declare 24 3 6 1 4 0
+declare 24 3 6 1 16 0
+declare 24 3 6 6 0 0
+declare 24 3 6 6 3 0
+declare 24 3 6 6 4 0
+declare 24 3 6 6 16 0
+declare 24 3 6 7 0 0
+declare 24 3 6 7 3 0
+declare 24 3 6 7 4 0
+declare 24 3 6 7 16 0
+declare 24 3 7 0 0 0
+declare 24 3 7 0 3 0
+declare 24 3 7 0 4 0
+declare 24 3 7 0 16 0
+declare 24 3 7 1 0 0
+declare 24 3 7 1 3 0
+declare 24 3 7 1 4 0
+declare 24 3 7 1 16 0
+declare 24 3 7 7 0 0
+declare 24 3 7 7 3 0
+declare 24 3 7 7 4 0
+declare 24 3 7 7 16 0
+declare 24 3 7 8 0 0
+declare 24 3 7 8 3 0
+declare 24 3 7 8 4 0
+declare 24 3 7 8 16 0
+declare 24 3 8 0 0 0
+declare 24 3 8 0 3 0
+declare 24 3 8 0 4 0
+declare 24 3 8 0 16 0
+declare 24 3 8 1 0 0
+declare 24 3 8 1 3 0
+declare 24 3 8 1 4 0
+declare 24 3 8 1 16 0
+declare 24 3 8 8 0 0
+declare 24 3 8 8 3 0
+declare 24 3 8 8 4 0
+declare 24 3 8 8 16 0
+declare 24 3 8 9 0 0
+declare 24 3 8 9 3 0
+declare 24 3 8 9 4 0
+declare 24 3 8 9 16 0
+write 24 0 0 0 0 0
+write 24 0 0 0 1 0
+write 24 0 0 0 4 0
+write 24 0 0 0 8 0
+write 24 0 0 0 16 0
+write 24 0 0 0 32 0
+write 24 0 1 0 0 0
+write 24 0 1 0 1 0
+write 24 0 1 0 4 0
+write 24 0 1 0 8 0
+write 24 0 1 0 16 0
+write 24 0 1 0 32 0
+write 24 0 12 0 0 0
+write 24 0 12 0 1 0
+write 24 0 12 0 4 0
+write 24 0 12 0 8 0
+write 24 0 12 0 16 0
+write 24 0 12 0 32 0
+write 24 0 16 0 0 0
+write 24 0 16 0 1 0
+write 24 0 16 0 4 0
+write 24 0 16 0 8 0
+write 24 0 16 0 16 0
+write 24 0 16 0 32 0
+write 24 0 28 0 0 0
+write 24 0 28 0 1 0
+write 24 0 28 0 4 0
+write 24 0 28 0 8 0
+write 24 0 28 0 16 0
+write 24 0 28 0 32 0
+write 24 0 32 0 0 0
+write 24 0 32 0 1 0
+write 24 0 32 0 4 0
+write 24 0 32 0 8 0
+write 24 0 32 0 16 0
+write 24 0 32 0 32 0
+write 24 0 4294967292 4294967295 0 0
+write 24 0 4294967292 4294967295 1 0
+write 24 0 4294967292 4294967295 4 0
+write 24 0 4294967292 4294967295 8 0
+write 24 0 4294967292 4294967295 16 0
+write 24 0 4294967292 4294967295 32 0
+write 24 2 0 0 0 1
+write 24 2 0 0 1 0
+write 24 2 0 0 4 1
+write 24 2 0 0 8 1
+write 24 2 0 0 16 1
+write 24 2 0 0 32 0
+write 24 2 1 0 0 0
+write 24 2 1 0 1 0
+write 24 2 1 0 4 0
+write 24 2 1 0 8 0
+write 24 2 1 0 16 0
+write 24 2 1 0 32 0
+write 24 2 12 0 0 1
+write 24 2 12 0 1 0
+write 24 2 12 0 4 1
+write 24 2 12 0 8 0
+write 24 2 12 0 16 0
+write 24 2 12 0 32 0
+write 24 2 16 0 0 1
+write 24 2 16 0 1 0
+write 24 2 16 0 4 0
+write 24 2 16 0 8 0
+write 24 2 16 0 16 0
+write 24 2 16 0 32 0
+write 24 2 28 0 0 0
+write 24 2 28 0 1 0
+write 24 2 28 0 4 0
+write 24 2 28 0 8 0
+write 24 2 28 0 16 0
+write 24 2 28 0 32 0
+write 24 2 32 0 0 0
+write 24 2 32 0 1 0
+write 24 2 32 0 4 0
+write 24 2 32 0 8 0
+write 24 2 32 0 16 0
+write 24 2 32 0 32 0
+write 24 2 4294967292 4294967295 0 0
+write 24 2 4294967292 4294967295 1 0
+write 24 2 4294967292 4294967295 4 0
+write 24 2 4294967292 4294967295 8 0
+write 24 2 4294967292 4294967295 16 0
+write 24 2 4294967292 4294967295 32 0
+write 24 5 0 0 0 2
+write 24 5 0 0 1 0
+write 24 5 0 0 4 2
+write 24 5 0 0 8 2
+write 24 5 0 0 16 2
+write 24 5 0 0 32 2
+write 24 5 1 0 0 0
+write 24 5 1 0 1 0
+write 24 5 1 0 4 0
+write 24 5 1 0 8 0
+write 24 5 1 0 16 0
+write 24 5 1 0 32 0
+write 24 5 12 0 0 2
+write 24 5 12 0 1 0
+write 24 5 12 0 4 2
+write 24 5 12 0 8 2
+write 24 5 12 0 16 2
+write 24 5 12 0 32 0
+write 24 5 16 0 0 2
+write 24 5 16 0 1 0
+write 24 5 16 0 4 2
+write 24 5 16 0 8 2
+write 24 5 16 0 16 2
+write 24 5 16 0 32 0
+write 24 5 28 0 0 2
+write 24 5 28 0 1 0
+write 24 5 28 0 4 2
+write 24 5 28 0 8 0
+write 24 5 28 0 16 0
+write 24 5 28 0 32 0
+write 24 5 32 0 0 2
+write 24 5 32 0 1 0
+write 24 5 32 0 4 0
+write 24 5 32 0 8 0
+write 24 5 32 0 16 0
+write 24 5 32 0 32 0
+write 24 5 4294967292 4294967295 0 0
+write 24 5 4294967292 4294967295 1 0
+write 24 5 4294967292 4294967295 4 0
+write 24 5 4294967292 4294967295 8 0
+write 24 5 4294967292 4294967295 16 0
+write 24 5 4294967292 4294967295 32 0
+write 24 7 0 0 0 0
+write 24 7 0 0 1 0
+write 24 7 0 0 4 0
+write 24 7 0 0 8 0
+write 24 7 0 0 16 0
+write 24 7 0 0 32 0
+write 24 7 1 0 0 0
+write 24 7 1 0 1 0
+write 24 7 1 0 4 0
+write 24 7 1 0 8 0
+write 24 7 1 0 16 0
+write 24 7 1 0 32 0
+write 24 7 12 0 0 0
+write 24 7 12 0 1 0
+write 24 7 12 0 4 0
+write 24 7 12 0 8 0
+write 24 7 12 0 16 0
+write 24 7 12 0 32 0
+write 24 7 16 0 0 0
+write 24 7 16 0 1 0
+write 24 7 16 0 4 0
+write 24 7 16 0 8 0
+write 24 7 16 0 16 0
+write 24 7 16 0 32 0
+write 24 7 28 0 0 0
+write 24 7 28 0 1 0
+write 24 7 28 0 4 0
+write 24 7 28 0 8 0
+write 24 7 28 0 16 0
+write 24 7 28 0 32 0
+write 24 7 32 0 0 0
+write 24 7 32 0 1 0
+write 24 7 32 0 4 0
+write 24 7 32 0 8 0
+write 24 7 32 0 16 0
+write 24 7 32 0 32 0
+write 24 7 4294967292 4294967295 0 0
+write 24 7 4294967292 4294967295 1 0
+write 24 7 4294967292 4294967295 4 0
+write 24 7 4294967292 4294967295 8 0
+write 24 7 4294967292 4294967295 16 0
+write 24 7 4294967292 4294967295 32 0
+fits 20 0 0 0 1
+fits 20 0 0 1 1
+fits 20 0 0 4 1
+fits 20 0 0 4294967295 1
+fits 20 1 0 0 1
+fits 20 1 0 1 1
+fits 20 1 0 4 1
+fits 20 1 0 4294967295 0
+fits 20 4294967295 0 0 1
+fits 20 4294967295 0 1 0
+fits 20 4294967295 0 4 0
+fits 20 4294967295 0 4294967295 0
+fits 20 4294967292 4294967295 0 0
+fits 20 4294967292 4294967295 1 0
+fits 20 4294967292 4294967295 4 0
+fits 20 4294967292 4294967295 4294967295 0
+mixed 20 0 0 1 1
+mixed 20 0 0 2 1
+mixed 20 0 0 3 1
+mixed 20 0 1 1 1
+mixed 20 0 1 2 1
+mixed 20 0 1 3 1
+mixed 20 0 2 1 1
+mixed 20 0 2 2 1
+mixed 20 0 2 3 1
+mixed 20 0 3 1 1
+mixed 20 0 3 2 1
+mixed 20 0 3 3 1
+mixed 20 0 4 1 1
+mixed 20 0 4 2 1
+mixed 20 0 4 3 1
+mixed 20 0 5 1 1
+mixed 20 0 5 2 1
+mixed 20 0 5 3 1
+mixed 20 0 6 1 1
+mixed 20 0 6 2 1
+mixed 20 0 6 3 1
+mixed 20 0 7 1 1
+mixed 20 0 7 2 0
+mixed 20 0 7 3 0
+mixed 20 1 0 1 1
+mixed 20 1 0 2 1
+mixed 20 1 0 3 1
+mixed 20 1 1 1 1
+mixed 20 1 1 2 1
+mixed 20 1 1 3 1
+mixed 20 1 2 1 1
+mixed 20 1 2 2 1
+mixed 20 1 2 3 1
+mixed 20 1 3 1 1
+mixed 20 1 3 2 1
+mixed 20 1 3 3 1
+mixed 20 1 4 1 1
+mixed 20 1 4 2 1
+mixed 20 1 4 3 1
+mixed 20 1 5 1 1
+mixed 20 1 5 2 1
+mixed 20 1 5 3 1
+mixed 20 1 6 1 1
+mixed 20 1 6 2 1
+mixed 20 1 6 3 1
+mixed 20 1 7 1 1
+mixed 20 1 7 2 0
+mixed 20 1 7 3 0
+mixed 20 2 0 1 1
+mixed 20 2 0 2 1
+mixed 20 2 0 3 1
+mixed 20 2 1 1 1
+mixed 20 2 1 2 1
+mixed 20 2 1 3 1
+mixed 20 2 2 1 1
+mixed 20 2 2 2 1
+mixed 20 2 2 3 1
+mixed 20 2 3 1 1
+mixed 20 2 3 2 1
+mixed 20 2 3 3 1
+mixed 20 2 4 1 1
+mixed 20 2 4 2 1
+mixed 20 2 4 3 1
+mixed 20 2 5 1 1
+mixed 20 2 5 2 1
+mixed 20 2 5 3 1
+mixed 20 2 6 1 1
+mixed 20 2 6 2 1
+mixed 20 2 6 3 1
+mixed 20 2 7 1 1
+mixed 20 2 7 2 0
+mixed 20 2 7 3 0
+mixed 20 3 0 1 0
+mixed 20 3 0 2 1
+mixed 20 3 0 3 0
+mixed 20 3 1 1 0
+mixed 20 3 1 2 1
+mixed 20 3 1 3 0
+mixed 20 3 2 1 0
+mixed 20 3 2 2 1
+mixed 20 3 2 3 0
+mixed 20 3 3 1 0
+mixed 20 3 3 2 1
+mixed 20 3 3 3 0
+mixed 20 3 4 1 0
+mixed 20 3 4 2 1
+mixed 20 3 4 3 0
+mixed 20 3 5 1 0
+mixed 20 3 5 2 1
+mixed 20 3 5 3 0
+mixed 20 3 6 1 0
+mixed 20 3 6 2 1
+mixed 20 3 6 3 0
+mixed 20 3 7 1 0
+mixed 20 3 7 2 0
+mixed 20 3 7 3 0

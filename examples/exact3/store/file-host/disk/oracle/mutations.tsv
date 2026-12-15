@@ -1,0 +1,20 @@
+empty	name.len==0	name.len==1
+plus	name[0]==43	name[0]==45
+sign	name.len==at	name.len!=at
+lower	c<48	c<=48
+upper	c>57	c>=57
+decimal	number*10	number*9
+limit	number>4294967295	number>=4294967295
+leading	name.len>1	name.len>=1
+length	end>old	end<old
+held	total-%old	total+%old
+available	size==0	size!=0
+saturate	blocks>18446744073709551615	blocks>=18446744073709551615
+wait	not wait	wait
+selector	phase==0	phase==1
+link	if found:	if not found:
+second	if phase==1	if phase!=1
+created	created or writer	created and writer
+parent	parents!=0	parents==0
+remove	if remove:	if not remove:
+create	if create:	if not create:

@@ -1,0 +1,56 @@
+state[0]=frames	state[0]=0
+state[0]>0	state[0]>1
+dx= -dx	dx=dx
+one-duck	one+duck
+0xedb88320	0xedb88321
+b+a	b+1
+not inserted:	inserted:
+a!=logic	a==logic
+if requested==0: return 1	if requested==0: return 2
+ticks[n]<=target	ticks[n]<target
+tag==expected	tag!=expected
+if limit<candidates	if limit>candidates
+if parallel: return copied<max_pages	if parallel: return copied<=max_pages
+prior+delta	prior+delta+1
+keys[j]<key	keys[j]>key
+found=i	found=0
+if v!=1: return fs_result	if v==1: return fs_result
+if offsets[order[i]]>step	if offsets[order[i]]>=step
+return base_sort32(keys: offsets,edit p: order)	return true
+dst[i]=src[start+i]	dst[i]=src[start]
+r.size>as_u64(dst.len)	r.size>=as_u64(dst.len)
+if request==3: return 4	if request==3: return 5
+request==4 and not ok	request==4 and ok
+request==2 and not ok	request==2 and ok
+state[0]=6	state[0]=4
+if ok: state[3]+=1	if not ok: state[3]+=1
+count>FS_MAX-header	count>=FS_MAX-header
+count>FS_MAX-header	false
+if code==9: head	if code==7: head
+if buf[i]==48 and i==start	if buf[i]!=48 and i==start
+f32_from_bits(shake)>zero	f32_from_bits(shake)>=zero
+count>keys.len or count>ticks.len	count>keys.len and count>ticks.len
+state[2]>as_u64(order.len)	false
+if not ok:	if true:
+slot>=offsets.len	false
+if data.len<34:	if data.len<35:
+if n>65535: n=65535	if n>65535: n=65534
+if n>65535: n=65535	if n>65534: n=65534
+n!=as_u64(data.len-34)	n>as_u64(data.len-34)
+a!=logic or b!=content	a!=logic
+pixels>0x3fffffffffffffff	pixels>=0x3fffffffffffffff
+if save>4194270:	if save>=4194270:
+if n>left-12:	if n>=left-12:
+if n>4194304:	if n>=4194304:
+if col==stride:	if col>stride:
+if dst.len<20:	if dst.len<=20:
+if fs_known(key:,keys: known):	if false:
+if used[i]==0:	if used[i]!=0:
+if keys.len<=1: return as_u64(fs_match	if keys.len<1: return as_u64(fs_match
+if keys.len<=1: return as_u64(fs_match	if false: return as_u64(fs_match
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>=keys.len or count>ticks.len
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>keys.len or count>=ticks.len
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len and count>keys.len or count>ticks.len
+other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>keys.len and count>ticks.len
+if n==0xffffffff: return n	if true: return n
+if n==0xffffffff: return n	if n!=0xffffffff: return n

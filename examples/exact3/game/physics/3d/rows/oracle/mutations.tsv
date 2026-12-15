@@ -1,0 +1,53 @@
+disk	if squared>limit*limit:	if squared<limit*limit:
+relative	gm_v3_sub(a: vb, b: va)	gm_v3_sub(a: va, b: vb)
+threshold	vn< -threshold	vn<= -threshold
+approach	raw<=gm_max(a: -vn*h	raw<gm_max(a: -vn*h
+repeat	speed==inf:	speed!=inf:
+exhausted	speed!=inf:	speed==inf:
+response	used=false	used=true
+bounce	speed< -threshold	speed<= -threshold
+effective	a.mass+b.mass)*gm_v3_dot	a.mass-b.mass)*gm_v3_dot
+width	return 3*as_u64(row.count)	return 2*as_u64(row.count)
+loaded	p.j>0.0 and p.gap<=row.depth	p.j<0.0 and p.gap<=row.depth
+slop	p.gap<=slop: return 0.0	p.gap<slop: return 0.0
+rest_scale	if p.gap>f32_from_bits	if p.gap<f32_from_bits
+rest_speed	-rest*p.state.approach-v	rest*p.state.approach-v
+resistance	let bound=w.roll.arm*sum_j	let bound=w.roll.arm+sum_j
+spent	gm_v3_sub(a: held, b: w.roll.spent)	held
+order	if k>=best:	if k>best:
+opposite	if opposite==3:	if opposite!=3:
+position	base+gm_v3_dot(a: p.lb	base-gm_v3_dot(a: p.lb
+held	if not masses and not row.has_joint:	if masses and not row.has_joint:
+arms	gm_v3_sub(a: rb, b: ra)	gm_v3_add(a: rb, b: ra)
+joint	w.n=gm_v3_unit(sep)	w.n=gm_v3_x()
+friction	if row.mu>0.0:	if row.mu<0.0:
+thin	gm_max(a: xx, b: yy)+gm_abs(xy)	gm_max(a: xx, b: yy)-gm_abs(xy)
+coupling	p3_row_cross(w:, start: 2)	p3_row_cross(w:, start: 0)
+swept	w.slop=slop	w.slop=0.0
+bounce_filter	state.approach>= -threshold	state.approach<= -threshold
+warm	impulse=gm_v3_add(a: impulse, b: p3_row_impulse	impulse=gm_v3_sub(a: impulse, b: p3_row_impulse
+clear	if row.swept: p.j=0.0	if not row.swept: p.j=0.0
+soft	if relax and row.has_joint and s.bias_rate>0.0:	if relax and row.has_joint and s.bias_rate<0.0:
+bias	gap/c.h	gap*c.h
+block	if first and second and det>	if first and second and det<
+single	let delta=(-s.mass	let delta=(s.mass
+seed	sx=sx+cross*q.j	sx=sx-cross*q.j
+visits	if second: visits=visits+1	if second: visits=visits+2
+singular	if k.x>=k.z: candidate.y=0.0	if k.x<k.z: candidate.y=0.0
+overlap	if a==b: return 3	if a!=b: return 3
+bounds	if a>=len or b>=len:	if a>len or b>len:
+early	op==6 and rate>0.0	op==6 and rate>=0.0
+negative_zero	p.gap>0.0 and p.gap<=slop	p.gap>=0.0 and p.gap<=slop
+locked_axis	ka+kb>0.0	ka+kb>=0.0
+locked_true	ka+kb>0.0	true
+zero_bound	if bound>0.0: held	if bound>=0.0: held
+force_bound	if bound>0.0: held	if true: held
+far_anchor	if k>=best:	if true:
+idle_bounce	responded: false, bounces: false	responded: false, bounces: true
+no_rest	row.swept and row.restitution>0.0	row.swept and row.restitution>=0.0
+zero_mass	or p.kn<=0.0: continue	or p.kn<0.0: continue
+bounce_equal	state.approach>= -threshold	state.approach> -threshold
+bounce_off	not state.responded or state.approach	not state.responded and state.approach
+used_bounce	responded: state.responded, bounces: false	responded: state.responded, bounces: true
+warm_end	if start>=row.count: break	if false: break
+solve_end	if k*2>=row.count: break	if k*2>row.count: break

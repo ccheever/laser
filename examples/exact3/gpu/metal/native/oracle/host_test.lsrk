@@ -1,0 +1,20 @@
+from "native_host.lsrk" import gm_native_claim, gm_native_background, gm_native_os_build, gm_native_message
+
+fn gm_native_compare_message(kind: u32, text, expected: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 160]=fixed_new()
+	for i in 0..<160:
+		bytes[i]=65
+	if expected.len>0:
+		let small=gm_native_message(kind:, text:, edit output: bytes.as_mut_slice().take_mut(expected.len-1))
+		if small!=expected.len: return false
+		for i in 0..<160:
+			if bytes[i]!=65: return false
+	let size=gm_native_message(kind:, text:, edit output: bytes.as_mut_slice().take_mut(expected.len))
+	if size!=expected.len or bytes[expected.len]!=65: return false
+	for i in 0..<size:
+		if bytes[i]!=expected[i]: return false
+	return true
+
+pub fn test_gm_native_wide_values() -> bool:
+	return not gm_native_claim(current: 1, expected: 0x100000001) and gm_native_background(metal: true, read: true, code: 0x100000007, denied: 7)==0

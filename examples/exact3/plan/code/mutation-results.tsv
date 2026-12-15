@@ -1,0 +1,13 @@
+file	seeded	refused	timeout	survived
+asm.lsrk	40	40	0	0
+bytecode.lsrk	40	40	0	0
+check_code.lsrk	40	40	0	0
+decode.lsrk	40	40	0	0
+generate.lsrk	40	40	0	0
+layout.lsrk	0	0	0	0
+number.lsrk	40	39	0	1
+owner.lsrk	40	38	0	2
+page.lsrk	40	40	0	0
+patch.lsrk	0	0	0	0
+unsettled.lsrk	40	40	0	0
+vendor/base/number.lsrk	40	10	0	30

@@ -1,0 +1,6 @@
+// Name-resolution probe. No signature is assumed for a missing provider.
+// Append this to the production join and check it with the lane compiler.
+pub fn plan_semantics_codec_probe() -> u32:
+	let image=plan_encode()
+	let structure=plan_structure()
+	return plan_decode_admitted(image)

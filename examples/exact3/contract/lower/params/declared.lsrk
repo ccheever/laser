@@ -1,0 +1,131 @@
+// Ordinals index the spelling table. Keeping this list in one place
+// also fixes the exact order in the unknown-kind diagnostic.
+const CL_PARAMS_KINDS: Slice[u8]=b"color, length, number, type, family, box-shadow, text-shadow, duration, easing, icon"
+const CL_PARAMS_COLOR: Slice[u8]=b"color, token, select, none"
+const CL_PARAMS_LENGTH: Slice[u8]=b"slider, stepper, token, select, none"
+const CL_PARAMS_NUMBER: Slice[u8]=b"slider, stepper, select, none"
+const CL_PARAMS_TIMING: Slice[u8]=b"slider, token, select, none"
+const CL_PARAMS_OTHER: Slice[u8]=b"token, select, none"
+
+fn cl_params_ordinal(list, key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var at: u32=0
+  var n: u32=0
+  while at<list.len:
+    var end=at
+    while end<list.len and list[end]!=44: end=end+1
+    if key.len==end-at and list.eq_at(at, key): return n
+    if end==list.len: break
+    at=end+2
+    n=n+1
+  return CL_NONE
+
+fn cl_params_control(kind: u32, key, list: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if cl_params_ordinal(list:, key:)!=CL_NONE: return pos
+  var n=cl_put(edit dst:, pos:, part: b" takes `control=` ")
+  n=cl_put(edit dst:, pos: n, part: list)
+  n=cl_put(edit dst:, pos: n, part: b", not `")
+  n=cl_put(edit dst:, pos: n, part: key)
+  return cl_put(edit dst:, pos: n, part: b"` (D15)")
+
+fn cl_params_controls(kind: u32, key: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if kind==0: return cl_params_control(kind:, key:, list: CL_PARAMS_COLOR, edit dst:, pos:)
+  if kind==1: return cl_params_control(kind:, key:, list: CL_PARAMS_LENGTH, edit dst:, pos:)
+  if kind==2: return cl_params_control(kind:, key:, list: CL_PARAMS_NUMBER, edit dst:, pos:)
+  if kind==7 or kind==8: return cl_params_control(kind:, key:, list: CL_PARAMS_TIMING, edit dst:, pos:)
+  return cl_params_control(kind:, key:, list: CL_PARAMS_OTHER, edit dst:, pos:)
+
+fn cl_params_label(full: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  let a=cl_put(edit dst:, pos:, part: b"param `")
+  let b=cl_put(edit dst:, pos: a, part: full)
+  return cl_put(edit dst:, pos: b, part: b"`: ")
+
+// A declaration has at most five refusals. The caller lends diagnostic
+// text scratch and ten words for (diagnostic tag, exclusive end) pairs.
+// The first occurrence of each attribute supplies its spelling.
+@export_abi
+pub fn cl_params_declared(full, kind, attrs: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rows.len<10 or not cl_text(full) or not cl_text(kind) or not cl_params_table(attrs): return CL_NONE
+  let k=cl_params_ordinal(list: CL_PARAMS_KINDS, key: kind)
+  var n: u32=0
+  var pos: u32=0
+  if k==CL_NONE:
+    pos=cl_params_label(full:, edit dst:, pos:)
+    pos=cl_put(edit dst:, pos:, part: b"`")
+    pos=cl_put(edit dst:, pos:, part: kind)
+    pos=cl_put(edit dst:, pos:, part: b"` is no kind (")
+    pos=cl_put(edit dst:, pos:, part: CL_PARAMS_KINDS)
+    pos=cl_put(edit dst:, pos:, part: b")")
+    if pos==CL_NONE: return CL_NONE
+    rows[0]=1
+    rows[1]=pos
+    return 1
+  let control=cl_params_lookup(data: attrs, key: b"control", prefix: false)
+  let options=cl_params_lookup(data: attrs, key: b"options", prefix: false)
+  let key=attrs.tail(control.value).take(control.end-control.value)
+  if control.end!=0:
+    // Check membership before writing, so a valid control needs no space.
+    var testbuf: FixedArray[u8,1]=fixed_new()
+    if cl_params_controls(kind: k, key:, edit dst: testbuf.as_mut_slice(), pos: 0)!=0:
+      pos=cl_params_label(full:, edit dst:, pos:)
+      pos=cl_put(edit dst:, pos:, part: b"a ")
+      pos=cl_put(edit dst:, pos:, part: kind)
+      pos=cl_params_controls(kind: k, key:, edit dst:, pos:)
+      rows[0]=2
+      rows[1]=pos
+      n=2
+  let select=cl_same(a: key, b: b"select")
+  if select!=(options.end!=0):
+    pos=cl_params_label(full:, edit dst:, pos:)
+    if select:
+      pos=cl_put(edit dst:, pos:, part: b"`control=\x22select\x22` takes its choices as `options=\x22a|b\x22`, tokens of its kind")
+    else:
+      pos=cl_put(edit dst:, pos:, part: b"`options` are a `select`'s choices: say `control=\x22select\x22`")
+    rows[n]=2
+    rows[n+1]=pos
+    n=n+2
+  let range=cl_params_lookup(data: attrs, key: b"range", prefix: false)
+  if range.end!=0:
+    let text=attrs.tail(range.value).take(range.end-range.value)
+    var limits: FixedArray[u64,3]=fixed_new()
+    let before=pos
+    if k!=1 and k!=2 and k!=7:
+      pos=cl_params_label(full:, edit dst:, pos:)
+      pos=cl_put(edit dst:, pos:, part: b"a ")
+      pos=cl_put(edit dst:, pos:, part: kind)
+      pos=cl_put(edit dst:, pos:, part: b" has no range; a length (px), a number or a duration (ms) does")
+    else:
+      var empty: FixedArray[u8,1]=fixed_new()
+      if cl_params_range(present: true, text:, edit values: limits.as_mut_slice(), edit why: empty.as_mut_slice())!=0:
+        pos=cl_params_label(full:, edit dst:, pos:)
+        if pos==CL_NONE: return CL_NONE
+        if cl_params_range(present: true, text:, edit values: limits.as_mut_slice(), edit why: dst.tail_mut(pos))!=1: return CL_NONE
+        pos=pos+as_u32(limits[2])
+    if pos!=before:
+      rows[n]=3
+      rows[n+1]=pos
+      n=n+2
+  for j in 0..<2:
+    var p=cl_params_lookup(data: attrs, key: b"step", prefix: false)
+    if j==1: p=cl_params_lookup(data: attrs, key: b"priority", prefix: false)
+    if p.end==0: continue
+    var value: FixedArray[u64,1]=fixed_new()
+    let status=cl_params_number(tag: 1, bits: 0, text: attrs.tail(p.value).take(p.end-p.value), edit result: value.as_mut_slice())
+    let x=f64_from_bits(value[0])
+    if j==0:
+      if status==0 and x>0.0 and value[0]<0x7ff0000000000000: continue
+      pos=cl_params_label(full:, edit dst:, pos:)
+      pos=cl_put(edit dst:, pos:, part: b"`step` is a positive number")
+    else:
+      if status==0 and (x==1.0 or x==2.0 or x==3.0): continue
+      pos=cl_params_label(full:, edit dst:, pos:)
+      pos=cl_put(edit dst:, pos:, part: b"`priority` is 1 (surfaced first), 2 or 3 (behind \x22more\x22)")
+    rows[n]=4+j
+    rows[n+1]=pos
+    n=n+2
+  if pos==CL_NONE: return CL_NONE
+  return n/2

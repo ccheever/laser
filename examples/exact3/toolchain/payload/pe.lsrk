@@ -1,0 +1,36 @@
+// entry is an RVA, not a file position. An executable section must cover
+// it with real file bytes, except that resource DLLs may omit the entry.
+fn xtc_pe(b: Slice[u8], dll: bool, edit detail: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not xtc_prefix(s: b, t: b"MZ"): return 30
+	if b.len<64: return 31
+	let off=b.read_u32_le(60)
+	if off<64 or off>b.len-24: return 31
+	let pe=b.tail(off)
+	if not pe.eq_at(0,b"PE\x00\x00"): return 31
+	let machine=pe.read_u16_le(4)
+	if machine!=0x8664:
+		detail[1]=as_u64(machine)
+		return 32
+	let flags=pe.read_u16_le(22)
+	if (flags&2)==0 or ((flags&0x2000)!=0)!=dll: return 33
+	let n=pe.read_u16_le(20)
+	if n<112 or n>pe.len-24: return 34
+	let header=pe.tail(24).take(n)
+	if header.read_u16_le(0)!=0x20b: return 34
+	if header.read_u32_le(108)>(n-112)/8: return 35
+	let count=pe.read_u16_le(6)
+	if count==0 or count>96 or count>(pe.len-24-n)/40: return 36
+	let entry=header.read_u32_le(16)
+	var found=false
+	for i in 0..<count:
+		let section=pe.tail(24+n+i*40)
+		let size=section.read_u32_le(16)
+		let start=section.read_u32_le(20)
+		if size!=0 and (start==0 or start>b.len or size>b.len-start): return 37
+		let rva=section.read_u32_le(12)
+		if (section.read_u32_le(36)&0x20000000)!=0 and entry>=rva and entry-rva<size:
+			found=true
+	if dll and entry==0: return 0
+	if entry==0 or not found: return 38
+	return 0

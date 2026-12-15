@@ -1,0 +1,3 @@
+record GnDuration:
+	seconds: u64
+	nanos: u32

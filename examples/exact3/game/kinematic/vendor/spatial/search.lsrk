@@ -1,0 +1,58 @@
+fn game_space_visit(edit index: SpaceIndex, q: SpaceRequest, rows: Arena[SpaceRow], cell: SpaceCell, links: Arena[SpaceMember], edit seen: Arena[u32], stamp: u32, edit picks: Arena[SpacePick], edit far: Arena[f64]) -> bool:
+	facets no_gc, fuel
+	if not q.every and (cell.mask&q.mask)==0: return true
+	var link=cell.first
+	while link!=0:
+		let m=links.at(link-1)
+		link=m.next
+		if m.sides!=0:
+			if seen.at(m.row)==stamp: continue
+			seen[m.row]=stamp
+		let row=rows.at(m.row)
+		if not game_space_consider(edit index:, q:, row:, edit picks:, edit far:): return false
+	return true
+
+fn game_space_query(edit index: SpaceIndex, edit dense: Arena[u32], q: SpaceRequest, rows: Arena[SpaceRow], buckets: Arena[u32], cells: Arena[SpaceCell], links: Arena[SpaceMember], edit seen: Arena[u32], stamp: u32, edit picks: Arena[SpacePick], edit far: Arena[f64]) -> u32:
+	facets no_gc, fuel
+	picks.clear()
+	far.clear()
+	let err=game_space_validate(q:)
+	if err!=0: return err
+	if (q.kind==2 or q.kind==5) and q.k==0: return 0
+	if not game_space_visit(edit index:, q:, rows:, cell: cells.at(0), links:, edit seen:, stamp:, edit picks:, edit far:): return 9
+	if not game_space_settle(edit index:, cells:, edit dense:): return 9
+	if index.held==0: return 0
+	let bounded=q.kind<=1 or ((q.kind==2 or q.kind==5) and q.maximum<=3.4028234663852886e38)
+	var range=game_space_endpoints(low: game_space_point64(v: q.ball.lo), high: game_space_point64(v: q.ball.hi), size: index.size, short: false)
+	if bounded:
+		range=game_space_within(a: range.lo, b: range.hi, c: index.bounds.lo, d: index.bounds.hi)
+		if range.ok==0: return 0
+	let lo=range.lo
+	let hi=range.hi
+	let nx=game_space_extent(low: lo.x, high: hi.x)
+	let ny=game_space_extent(low: lo.y, high: hi.y)
+	let nz=game_space_extent(low: lo.z, high: hi.z)
+	if bounded and nx*ny*nz<=as_u64(index.held):
+		let count=as_u32(nx*ny*nz)
+		for i in 0..<count:
+			let x=i/(as_u32(ny)*as_u32(nz))
+			let y=(i/as_u32(nz))%as_u32(ny)
+			let z=i%as_u32(nz)
+			let key=SpaceGridKey(x: lo.x+as_i32(x), y: lo.y+as_i32(y), z: lo.z+as_i32(z))
+			let slot=game_space_slot(edit index:, key:, dense:, buckets:, cells:)
+			index.cells+=1
+			if slot==0: continue
+			if not game_space_visit(edit index:, q:, rows:, cell: cells.at(slot), links:, edit seen:, stamp:, edit picks:, edit far:): return 9
+	else:
+		let n=cells.len
+		for i in 1..<n:
+			let cell=cells.at(i)
+			if cell.count==0: continue
+			index.cells+=1
+			index.fallback+=1
+			if bounded and not game_space_inside(key: cell.key, lo:, hi:): continue
+			if q.kind==2 and game_space_beyond(key: cell.key, p: q.origin, size: f32_to_f64(index.size), limit: game_space_limit(q:, picks:)):
+				index.pruned+=1
+				continue
+			if not game_space_visit(edit index:, q:, rows:, cell:, links:, edit seen:, stamp:, edit picks:, edit far:): return 9
+	return 0

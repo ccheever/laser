@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/sources/entry_file.rs,162,src,untouched,0,,imports
+contract/cli/src/sources/helpers.rs,122,src,untouched,0,,imports
+contract/cli/src/sources/home.rs,105,src,untouched,0,,imports
+contract/cli/src/sources/library.rs,186,src,untouched,0,,imports
+contract/cli/src/sources/members.rs,355,src,untouched,0,,imports
+contract/cli/src/sources/packages.rs,262,src,untouched,0,,imports
+contract/cli/src/sources/refused.rs,171,src,untouched,0,,imports
+contract/cli/src/sources/uses.rs,1117,src,untouched,0,,imports
+contract/cli/tests/it/library_rules.rs,791,test,untouched,0,,imports
+contract/cli/tests/it/members.rs,568,test,untouched,0,,imports
+contract/cli/tests/it/use.rs,527,test,untouched,0,,imports

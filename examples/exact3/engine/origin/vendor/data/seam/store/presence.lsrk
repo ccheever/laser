@@ -1,0 +1,95 @@
+// 0 no policy, 1 mandatory, 2 optional. Occupancy is absent, plain,
+// pending or locked in the order used by seam_presence_parse.
+@export_abi
+pub fn seam_store_presence_settle(policy,said: u32,bytes: bool) -> u32:
+	if policy==0: return 0
+	if said>=1 and said<=4: return said
+	if not bytes: return 1
+	if policy==1: return 3
+	return 2
+
+@export_abi
+pub fn seam_store_presence_writes_locked(policy,occ: u32) -> bool:
+	return (occ==1 and policy==1) or seam_presence_locked(occ)
+
+@export_abi
+pub fn seam_store_presence_has(admitted,bytes: bool,occ: u32) -> bool:
+	if not admitted: return false
+	if occ==0: return bytes
+	return occ!=1
+
+// Receipt bits request a marker update, removal of plaintext, a host read,
+// and an increment of the revision. Only a transition to absence wakes readers.
+@export_abi
+pub fn seam_store_presence_adopt(before,after: u32,bytes: bool) -> u32:
+	if before==0 or (before==after and (after!=2 or bytes)): return 0
+	if after==2:
+		if not bytes: return 5
+		return 1
+	if before!=1 and after==1: return 11
+	return 3
+
+@export_abi
+pub fn seam_store_presence_entry(name: Slice[u8],known: bool) -> bool:
+	facets no_gc, fuel
+	return gr_starts(s: name,p: gr_PRESENCE_PREFIX) and (name.len==gr_PRESENCE_PREFIX.len or known)
+
+@export_abi
+pub fn seam_store_presence_message(name: Slice[u8],locked: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if locked: return gr_format(edit dst:,p: 0,fmt: b"InvalidAccessError: secret $ is locked: a locked secret is read with store.unlock",a: name,b: b"")
+	return gr_format(edit dst:,p: 0,fmt: b"NotSupportedError: secret $ is kept locked, and this device keeps no locked secret now (no device credential, or a target without them)",a: name,b: b"")
+
+@export_abi
+pub fn seam_store_presence_key(name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=gr_put(edit dst:,p: 0,s: gr_PRESENCE_PREFIX)
+	return gr_put(edit dst:,p:,s: name)
+
+// Modes: policy index, presence entry, admitted entry, granted snapshot.
+// Include the capability marker for every call. Other metadata is hidden.
+@export_abi
+pub fn seam_store_presence_select(mode: u32,name,names: Slice[u8],ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if mode==0: return seam_fetch_template_argument(names:,ends:,name:)
+	if gr_starts(s: name,p: gr_PRESENCE_PREFIX):
+		let id=seam_fetch_template_argument(names:,ends:,name: name.tail(gr_PRESENCE_PREFIX.len))
+		if seam_store_presence_entry(name:,known: id!=SEAM_NONE): return 1
+		return 0
+	if mode==2: return 1
+	if mode==3 and seam_store_membership(name:,names:,ends:): return 1
+	return 0
+
+@export_abi
+pub fn seam_store_presence_capable(marker: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_eq(a: marker,b: b"1")
+
+@export_abi
+pub fn seam_store_presence_capability(enabled: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not enabled: return 0
+	return gr_put(edit dst:,p: 0,s: b"1")
+
+// Receipt: low bits are the new marker (zero means unchanged), bit 3
+// removes plaintext and increments the revision, bit 4 queues a transient
+// write. A refusal changes neither the store nor the pending queue.
+@export_abi
+pub fn seam_store_presence_change(action,occ: u32,capable: bool) -> u32:
+	if action==1:
+		if not capable: return SEAM_NONE
+		if occ==1: return 28
+		return 24
+	if action==2 and occ==1: return 2
+	if action==3 and occ!=0: return 1
+	return 0
+
+@export_abi
+pub fn seam_store_presence_locked(granted: bool,occ: u32) -> bool:
+	return granted and seam_presence_locked(occ)
+
+@export_abi
+pub fn seam_store_presence_take(present: bool,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not present: return SEAM_NONE
+	return gr_put(edit dst:,p: 0,s: name)

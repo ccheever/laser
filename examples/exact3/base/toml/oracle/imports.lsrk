@@ -1,0 +1,20 @@
+from "map.lsrk" import base_toml_view
+from "reader.lsrk" import base_toml, base_toml_get, base_toml_sorted
+from "position.lsrk" import base_toml_position
+from "diagnostic.lsrk" import base_toml_diagnostic
+from "projection.lsrk" import base_toml_project
+from "render.lsrk" import base_toml_render
+
+pub fn test_imports() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 64]=fixed_new()
+	var t: FixedArray[u8, 32]=fixed_new()
+	var rows: FixedArray[u32, 512]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let doc=b"check='a'"
+	if base_toml_sorted(s: doc, edit events: e.as_mut_slice(), edit text: t.as_mut_slice())<=0: return false
+	if not base_toml_view(events: e.as_slice(), node: 0, kind: 1, edit dst: rows.as_mut_slice()): return false
+	if base_toml_project(s: doc, events: e.as_slice(), text: t.as_slice(), schema: 4, edit rows: rows.as_mut_slice(), edit dst: buf.as_mut_slice())<=0: return false
+	if base_toml_render(events: e.as_slice(), text: t.as_slice(), node: 0, document: true, edit dst: buf.as_mut_slice())!=12: return false
+	if base_toml_sorted(s: b"a=", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())>=0: return false
+	return base_toml_diagnostic(s: b"a=", events: e.as_slice(), full: true, edit dst: buf.as_mut_slice())>0

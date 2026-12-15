@@ -1,0 +1,81 @@
+// Observe and patch projections are sorted exact-length [packed node, fragment]
+// pairs. An absent entry differs from a present slot with fragment zero.
+fn la_layout_job_accepted_fragment(observed: Slice[u64], node: LaNodeKey) -> LaOptionalId:
+	facets fuel
+	let i=la_txn_sorted(keys: observed, stride: 2, key: node)
+	if i!=LA_TREE_NONE: return LaOptionalId(present: true, id: as_u32(observed[i*2+1]))
+	return LaOptionalId(present: false, id: 0)
+
+// Each stack pair carries (action, fragment) and the remaining list
+// length. A held root pins the immutable lists until the last pop.
+const LA_TXN_HELD: u32=1
+const LA_TXN_FRAGMENT: u32=2
+const LA_TXN_CHILDREN: u32=3
+
+fn la_txn_retire_layout(edit slots: Slice[u32], edit stack: Slice[u64], edit n: u32, root: u32) -> bool:
+	facets fuel
+	if as_u64(n)+2>as_u64(stack.len/2): return false
+	if not la_fragment_arena_retain(edit slots:, id: root): return false
+	stack[n*2]=la_graph_pair(hi: LA_TXN_HELD, lo: root)
+	stack[n*2+2]=la_graph_pair(hi: LA_TXN_FRAGMENT, lo: root)
+	n=n+2
+	return true
+
+// 0 idle, 1 progressed, 2 grow a loan and retry, 3 invalid graph.
+// Unpublished scratch above n may be overwritten on a refused step.
+fn la_txn_retire_one(edit slots: Slice[u32], rows,lists,patches: Slice[u64], edit fifo: Slice[u64], edit stack: Slice[u64], edit n: u32, edit retired: Slice[u64], edit span: LaSpan, report: bool) -> u32:
+	facets fuel
+	if n==0: return 0
+	if n>stack.len/2: return 3
+	let pos=n-1
+	let item=stack[pos*2]
+	let action=as_u32(item>>32)
+	let id=as_u32(item)
+	if action==LA_TXN_HELD:
+		if not la_fragment_arena_release(edit slots:, edit fifo:, id:): return 2
+		n=pos
+		return 1
+	if not report:
+		n=pos
+		return 1
+	if not la_fragment_arena_contains(slots:, id:): return 3
+	let f=la_fragment_arena_get(slots:, rows:, id:)
+	var length=f.children.count
+	var first: u32=0
+	if action==LA_TXN_FRAGMENT:
+		if as_u64(span.start)+as_u64(span.count)>=as_u64(retired.len/2): return 2
+		if length>4: first=length
+	else:
+		if action!=LA_TXN_CHILDREN: return 3
+		length=as_u32(stack[pos*2+1])
+		if length==0 or length>f.children.count: return 3
+		first=((length-1)/32)*32
+	var dest=pos
+	if first>0: dest=dest+1
+	if as_u64(dest)+as_u64(length-first)>as_u64(stack.len/2): return 2
+	let size=length-first
+	var batch: FixedArray[u32, 32]=fixed_new()
+	for j in 0..<size:
+		let item=la_child_list_get(a: lists, list: f.children, index: first+j)
+		if not item.ok: return 3
+		var child=item.value.fragment
+		if not la_fragment_arena_contains(slots:, id: child): return 3
+		let node=la_fragment_arena_get(slots:, rows:, id: child).node
+		let live=la_layout_job_accepted_fragment(observed: patches, node:)
+		if live.present:
+			if not la_fragment_arena_contains(slots:, id: live.id): return 3
+			child=live.id
+		batch[j]=child
+	if action==LA_TXN_FRAGMENT:
+		let at=(span.start+span.count)*2
+		retired[at]=la_tree_pack(f.node)
+		retired[at+1]=as_u64(f.index)
+		span.count=span.count+1
+	if first>0:
+		stack[pos*2]=la_graph_pair(hi: LA_TXN_CHILDREN, lo: id)
+		stack[pos*2+1]=as_u64(first)
+	for j in 0..<size:
+		stack[dest*2]=la_graph_pair(hi: LA_TXN_FRAGMENT, lo: batch[j])
+		dest=dest+1
+	n=dest
+	return 1

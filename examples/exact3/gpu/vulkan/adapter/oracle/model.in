@@ -1,0 +1,13 @@
+#[test]
+fn features_and_counts(){
+    for (id,m) in MODELS.into_iter().enumerate() {
+        for u in 0..64 {
+            let usage=vk::ImageUsageFlags::from_raw(u);
+            let input=[id as u64,u as u64,0,0];
+            let mut out=input;
+            out[2]=usage_features(usage).as_raw() as u64;
+            out[3]=image_counts(m,vk::Format::R8_UNORM,usage).as_raw() as u64;
+            compare!(gv_adapter_model,input,out,0);
+        }
+    }
+}

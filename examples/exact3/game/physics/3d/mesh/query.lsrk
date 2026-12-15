@@ -1,0 +1,50 @@
+// Frame is supplied by the caller in binary64. The placement and reach
+// operations below evaluate additions in the same order as query_shapes.
+record P3MeshFrame:
+	origin: PcPoint
+	x: PcPoint
+	y: PcPoint
+	z: PcPoint
+
+fn p3_mesh_place(frame: P3MeshFrame, v: PcPoint) -> PcPoint:
+	let a=pc_point_add(a: frame.origin, b: pc_point_mul(a: frame.x, k: v.x))
+	let b=pc_point_add(a:, b: pc_point_mul(a: frame.y, k: v.y))
+	return pc_point_add(a: b, b: pc_point_mul(a: frame.z, k: v.z))
+
+fn p3_mesh_unsigned(v: PcPoint) -> PcPoint:
+	return PcPoint(x: pc_abs64(v.x), y: pc_abs64(v.y), z: pc_abs64(v.z))
+
+fn p3_mesh_reach(frame: P3MeshFrame, h: PcPoint) -> PcPoint:
+	let x=pc_point_mul(a: p3_mesh_unsigned(frame.x), k: h.x)
+	let y=pc_point_mul(a: p3_mesh_unsigned(frame.y), k: h.y)
+	let z=pc_point_mul(a: p3_mesh_unsigned(frame.z), k: h.z)
+	return pc_point_add(a: pc_point_add(a: x, b: y), b: z)
+
+fn p3_mesh_outside(c, r, lo, hi: f64) -> bool:
+	let slack=(pc_abs64(c)+r)*1.0e-12
+	return c-r-slack>hi or c+r+slack<lo
+
+// Start at zero. A hit gives the node ordinal, and the next search starts
+// at that ordinal plus one. nodes.count ends the walk. No hit list is kept.
+fn p3_mesh_query_triangles(s: Slice[u32], m: P3Mesh, frame: P3MeshFrame, lo, hi: PcPoint, start: u32) -> u32:
+	facets fuel
+	var node=start
+	for walk in start..<m.nodes.count:
+		if node>=m.nodes.count: break
+		let at=m.nodes.start+8*node
+		let a=pc_point_from(p3_mesh_vec(s:, at:))
+		let b=pc_point_from(p3_mesh_vec(s:, at: at+3))
+		let c=p3_mesh_place(frame:, v: pc_point_mul(a: pc_point_add(a:, b:), k: 0.5))
+		let r=p3_mesh_reach(frame:, h: pc_point_mul(a: pc_point_sub(a: b, b: a), k: 0.5))
+		if p3_mesh_outside(c: c.x, r: r.x, lo: lo.x, hi: hi.x) or p3_mesh_outside(c: c.y, r: r.y, lo: lo.y, hi: hi.y) or p3_mesh_outside(c: c.z, r: r.z, lo: lo.z, hi: hi.z):
+			let old=node
+			node=s[at+6]
+			if node<=old or node>m.nodes.count: return 0xffffffff
+			continue
+		if s[at+7]!=0xffffffff: return node
+		node=node+1
+	return m.nodes.count
+
+fn p3_mesh_query_corner(s: Slice[u32], m: P3Mesh, frame: P3MeshFrame, node, j: u32) -> PcPoint:
+	let tri=s[m.nodes.start+8*node+7]
+	return p3_mesh_place(frame:, v: pc_point_from(p3_mesh_corner(s:, m:, tri:, j:)))

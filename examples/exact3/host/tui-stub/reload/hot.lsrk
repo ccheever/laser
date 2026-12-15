@@ -1,0 +1,99 @@
+from "types.lsrk" import TuiEvent
+
+// Per VM state is enabled, active generation, staging, visible generation,
+// last issued ticket. Never borrow the session across a VM callback.
+// Return 0 ignore, 1 publish, 2 retain, 3 invoke, 4 reject disabled,
+// 10 + event kind for a send, all ones for refusal before publication.
+fn tui_hot_event(op: u32, ticket, generation: u64) -> TuiEvent:
+	var kind: u32=6
+	if op==7: kind=2
+	if op==8: kind=3
+	return TuiEvent(kind:, generation:, req_id: ticket, value: 0, diagnostics: 0xffffffff)
+
+@export_abi
+pub fn tui_hot_step(edit s: Slice[u64], op: u32, x: u64) -> u32:
+	if s.len<5: return 0xffffffff
+	if op==0:
+		s[0]=x
+		s[1]=0
+		s[2]=0
+		s[3]=0
+		s[4]=0
+		return 0
+	if op==1:
+		s[1]=x
+		s[2]=1
+		return 0
+	if op==2:
+		s[1]=x
+		s[2]=0
+		s[3]=x
+		return 1
+	// A plan-only update and a status delivery leave TS buckets alone.
+	if op==3 or op==4:
+		s[3]=x
+		return 1
+	if op==5:
+		if s[0]==0 or s[2]==0: return 3
+		return 2
+	if op==13:
+		if s[2]!=0: return 2
+		return 0
+	if op>=7 and op<=9:
+		if s[0]==0: return 4
+		if s[4]==0xffffffffffffffff: return 0xffffffff
+		let event=tui_hot_event(op:, ticket: s[4]+1, generation: s[1])
+		s[4]=event.req_id
+		return 10+event.kind
+	if op==6 or op==17:
+		if s[0]!=0: return 2
+		return 0
+	if op==10 or op==16:
+		if s[0]==0: return 0
+		if op==10: return 14
+		return 15
+	return 0xffffffff
+
+// The caller lends one table per root class. Detach all matching roots
+// before invoking any callback. Return a permutation (selected then kept)
+// and compact the corresponding keys. Roles 5 commit, 6 dispose, 13 timer,
+// 17 status listener, 18 pending promise. Timers belong to the whole stage.
+@export_abi
+pub fn tui_hot_take(edit keys: Slice[u64], role: u32, target: u64, edit order: Slice[u32]) -> u32:
+	facets fuel
+	if order.len<keys.len: return 0xffffffff
+	var n: u32=0
+	for i in 0..<keys.len:
+		if role==13 or keys[i]==target:
+			order[n]=i
+			n+=1
+	if role==6:
+		for i in 0..<n/2:
+			let last=n-1-i
+			let old=order[i]
+			order[i]=order[last]
+			order[last]=old
+	var kept: u32=0
+	for i in 0..<keys.len:
+		if role!=13 and keys[i]!=target:
+			keys[kept]=keys[i]
+			order[n+kept]=i
+			kept+=1
+	return n
+
+// The VM reports object tags before K chooses the state bag operation.
+// Return 0 error, 1 call init, 2 fetch previous, 3 call migration.
+@export_abi
+pub fn tui_hot_state(existing, init_object, migrate_object: bool) -> u32:
+	if existing:
+		if migrate_object: return 3
+		return 2
+	if init_object: return 1
+	return 0
+
+// 0 release only, 1 clear timeout, 2 clear interval.
+@export_abi
+pub fn tui_hot_timer(cancel, interval: bool) -> u32:
+	if not cancel: return 0
+	if interval: return 2
+	return 1

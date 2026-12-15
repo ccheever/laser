@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+predicates.lsrk	4	1	<	<=	refused	0	for i in 0..<kinds.len:
+predicates.lsrk	5	1	true	false	refused	1	if kinds[i]==2: return true
+predicates.lsrk	5	1	kinds[i]==2	false	refused	1	if kinds[i]==2: return true
+predicates.lsrk	5	1	==	!=	refused	1	if kinds[i]==2: return true
+predicates.lsrk	5	1	kinds[i]==2	true	refused	1	if kinds[i]==2: return true
+predicates.lsrk	5	3	2	3	refused	1	if kinds[i]==2: return true
+predicates.lsrk	5	3	2	1	refused	1	if kinds[i]==2: return true
+predicates.lsrk	6	1	false	true	refused	1	return false

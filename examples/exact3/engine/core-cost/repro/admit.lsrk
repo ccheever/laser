@@ -1,0 +1,2 @@
+fn cc_admit(plan: Plan) -> u32:
+	return DYNAMIC.admit(plan)

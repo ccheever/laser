@@ -1,0 +1,110 @@
+const AST_FILE_API: Slice[u8]=b"\x02\x29\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x06\x00\x00\x00C617.1"
+const AST_USER_API: Slice[u8]=b"\x02\x28\x00\x00\x00NSPrivacyAccessedAPICategoryUserDefaults\x03\x06\x00\x00\x00CA92.1"
+
+// Walk an ordered set without storing an additional index. The sentinel
+// is data.len so empty and duplicate strings remain distinct cases.
+fn ast_compare_field(data: Slice[u8], i, j: u32) -> i32:
+	facets fuel
+	return base_compare(a: data.tail(i+5).take(data.read_u32_le(i+1)),b: data.tail(j+5).take(data.read_u32_le(j+1)))
+
+fn ast_next(data: Slice[u8], tag, category, previous: u32) -> u32:
+	facets fuel
+	var best=data.len
+	var i: u32=0
+	var match_cat=true
+	while i<data.len:
+		if category<data.len and data[i]==2: match_cat=ast_compare_field(data:,i:,j: category)==0
+		if match_cat and as_u32(data[i])==tag:
+			if previous==data.len or ast_compare_field(data:,i:,j: previous)>0:
+				if best==data.len or ast_compare_field(data:,i:,j: best)<0: best=i
+		i=ast_after(data:,i:)
+	return best
+
+// Grants are packet tag 1, API categories tag 2 with consecutive tag 3 reasons.
+// Reserve input length plus 128 bytes for both implied categories.
+@export_abi
+pub fn ast_privacy(data: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ast_fields(data): return -1
+	var file=false
+	var user=false
+	var category=false
+	var i: u32=0
+	while i<data.len:
+		let tag=data[i]
+		if tag==1:
+			let g=data.tail(i+5).take(data.read_u32_le(i+1))
+			if (g.len>=8 and g.eq_at(0,b"storage.")) or (g.len>=3 and g.eq_at(0,b"fs.")): file=true
+			if (g.len>=7 and g.eq_at(0,b"secret.")) or (g.len>=5 and g.eq_at(0,b"auth.")): user=true
+		else:
+			if tag==2: category=true
+			else:
+				if tag!=3 or not category: return -1
+		i=ast_after(data:,i:)
+	if not category and not file and not user:
+		var empty: FixedArray[u32,5]=fixed_new()
+		empty[0]=6
+		empty[1]=5
+		var writer=tc_Writer(n: 0,escape: false)
+		if not tc_privacy(edit d: dst,edit w: writer,s: empty.as_slice(),a: 0): return -1
+		return as_i64(writer.n)
+	var buf=AstWriter(n: 0)
+	let _=ast_put(edit w: buf,edit dst: scratch,s: data)
+	if file: let _=ast_put(edit w: buf,edit dst: scratch,s: AST_FILE_API)
+	if user: let _=ast_put(edit w: buf,edit dst: scratch,s: AST_USER_API)
+	if buf.n>as_u64(scratch.len): return -2
+	let all=scratch.take(as_u32(buf.n))
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: AST_PLIST)
+	let _=ast_put(edit w:,edit dst:,s: b"\n<dict>\n  <key>NSPrivacyTracking</key>\n  <false/>\n  <key>NSPrivacyTrackingDomains</key>\n  <array/>\n  <key>NSPrivacyCollectedDataTypes</key>\n  <array/>\n  <key>NSPrivacyAccessedAPITypes</key>\n  <array>\n")
+	var cat=all.len
+	while true:
+		cat=ast_next(data: all,tag: 2,category: all.len,previous: cat)
+		if cat==all.len: break
+		let _=ast_put(edit w:,edit dst:,s: b"    <dict>\n      <key>NSPrivacyAccessedAPIType</key>\n      ")
+		let _=ast_str(edit w:,edit dst:,key: b"",value: all.tail(cat+5).take(all.read_u32_le(cat+1)))
+		let _=ast_put(edit w:,edit dst:,s: b"\n      <key>NSPrivacyAccessedAPITypeReasons</key>\n      <array>\n")
+		var reason=all.len
+		while true:
+			reason=ast_next(data: all,tag: 3,category: cat,previous: reason)
+			if reason==all.len: break
+			let _=ast_put(edit w:,edit dst:,s: b"        ")
+			let _=ast_str(edit w:,edit dst:,key: b"",value: all.tail(reason+5).take(all.read_u32_le(reason+1)))
+			let _=ast_put(edit w:,edit dst:,s: b"\n")
+		let _=ast_put(edit w:,edit dst:,s: b"      </array>\n    </dict>\n")
+	let _=ast_put(edit w:,edit dst:,s: b"  </array>\n</dict>\n</plist>\n")
+	return as_i64(w.n)
+
+// Tag 1 origins and 2 packages. Return NUL-independent length-prefixed grants.
+fn ast_grant(edit w: AstWriter,edit dst: Slice[u8],prefix, value: Slice[u8]) -> bool:
+	facets fuel
+	let n=as_u64(prefix.len)+as_u64(value.len)
+	if n>4294967295: return false
+	if w.n+4<=as_u64(dst.len): let _=vector_store32(edit dst:,p: as_u32(w.n),v: as_u32(n))
+	w.n+=4
+	let _=ast_put(edit w:,edit dst:,s: prefix)
+	let _=ast_put(edit w:,edit dst:,s: value)
+	return true
+
+@export_abi
+pub fn ast_grants(data, slots: Slice[u8], clipboard: bool,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ast_fields(data): return -1
+	var w=AstWriter(n: 0)
+	if clipboard: let _=ast_grant(edit w:,edit dst:,prefix: b"clipboard.write",value: b"")
+	for pass in 0..<2:
+		var prev=data.len
+		while true:
+			prev=ast_next(data:,tag: 2-pass,category: data.len,previous: prev)
+			if prev==data.len: break
+			let value=data.tail(prev+5).take(data.read_u32_le(prev+1))
+			if value.len==0: continue
+			if pass==0:
+				if not ast_grant(edit w:,edit dst:,prefix: b"module.",value:): return -1
+			else:
+				if not ast_grant(edit w:,edit dst:,prefix: b"net.fetch ",value:): return -1
+	for i in 0..<slots.len:
+		if slots[i]!=0:
+			let _=ast_grant(edit w:,edit dst:,prefix: b"storage.persist",value: b"")
+			break
+	return as_i64(w.n)

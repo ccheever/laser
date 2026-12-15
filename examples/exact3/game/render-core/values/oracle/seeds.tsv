@@ -1,0 +1,18 @@
+lens_pi	c[11]>=0x40490fdb	c[11]>0x40490fdb
+prior_lens	fault!=4	fault!=0
+pose_order	src: src.tail(15)	src: src
+snap_tie	gm_floor(x+half)	gm_floor(x+zero)
+viewport	src[31]<width	src[31]<=width
+column	i=j*4	i=j*3
+perspective	one/gm_tan	half/gm_tan
+ortho_depth	scale: half/RC_SCREEN_DEPTH	scale: one/RC_SCREEN_DEPTH
+virtual_width	width=rc_float(m[20])	width=rc_float(m[21])
+clip	w<=zero	w<zero
+parallax	dx=f32_from_bits(m[22])*f	dx=f32_from_bits(m[22])*one
+anchor	ay=(half-	ay=(half+
+last_fault	tag>=125	tag>=124
+place_ne	f32_from_bits(a[i])!=f32_from_bits(b[i])	f32_from_bits(a[i])==f32_from_bits(b[i])
+receipt	nested: tag==5	nested: tag!=5
+depth_name	b"DepthOnly"	b"DepthAlso"
+layout	b"Float32x4"	b"Float32x3"
+mirrored	if flip: factor=-factor	if not flip: factor=-factor

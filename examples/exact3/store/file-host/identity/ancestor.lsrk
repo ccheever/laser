@@ -1,0 +1,58 @@
+// Replay the immutable completion prefix for one publication. Replies
+// are false/success (0), true (1), or a retained host error (2).
+// 0 completes, 30 reports a hidden marked stage, 31 returns the first
+// error. Only the parent barrier incurs a compensating rename.
+@export_abi
+pub fn fh_publish_ancestor(replies: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var op: u32=1
+	var present=false
+	var ordinary=false
+	for i in 0..<replies.len:
+		let completed=op
+		let answer=replies[i]
+		let yes=answer==1
+		if completed==20: return 31
+		if answer==2:
+			if completed!=19: return 31
+			op=20
+		else:
+			if completed==1: op=2
+			if completed==2:
+				present=yes
+				op=7
+				if present: op=3
+			if completed==3:
+				op=4
+				if yes: op=6
+			if completed==4:
+				if yes: return 30
+				op=5
+			if completed==5:
+				if yes: return 0
+				op=6
+			if completed==6: op=10
+			if completed==7: op=8
+			if completed==8:
+				op=9
+				if yes: op=11
+			if completed==9: op=10
+			if completed==10: op=15
+			if completed==11: op=12
+			if completed==12:
+				ordinary=yes
+				op=15
+				if ordinary: op=13
+			if completed==13: op=14
+			if completed==14: op=15
+			if completed==15: op=16
+			if completed==16:
+				op=18
+				if present: op=17
+			if completed==17: op=18
+			if completed==18: op=19
+			if completed==19: op=21
+			if completed==21: op=22
+			if completed==22: return 0
+	return op

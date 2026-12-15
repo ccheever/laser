@@ -1,0 +1,150 @@
+// Inputs are borrowed Ct names represented by byte ranges. Option rows
+// hold name range, expression form (0 other, 1 ident, 2 number), value
+// range and the low and high words of the literal's binary64 payload.
+fn cl_sources_word(data: Slice[u8], rows: Slice[u32], p: u32, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return rows[p+1]==word.len and data.eq_at(rows[p],word)
+
+fn cl_sources_name(data: Slice[u8], names: Slice[u32], name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let n=names.len/2
+  for i in 0..<n:
+    if not cl_sources_valid(data:, start: names[i*2], size: names[i*2+1]): return CL_NONE
+    if cl_sources_word(data:, rows: names, p: i*2, word: name): return i
+  return CL_NONE
+
+fn cl_sources_ms(x: f64, zero: bool) -> bool:
+  if x==0.0: return zero
+  return x>=1.0 and x<=4294967295.0 and f64_round(x)==x
+
+fn cl_sources_wait(data: Slice[u8], rows: Slice[u32], p: u32) -> u32:
+  facets no_gc, fuel
+  if cl_sources_word(data:, rows:, p:, word: b"frame"): return 1
+  if cl_sources_word(data:, rows:, p:, word: b"update"): return 2
+  if cl_sources_word(data:, rows:, p:, word: b"scrollend"): return 3
+  if cl_sources_word(data:, rows:, p:, word: b"idle"): return 4
+  return 0
+
+// One call per declaration. Gate code 2 requests constant true.
+// On error 4 dst[0] identifies the offending option. The enclosing
+// job discards the private builder on any error.
+@export_abi
+pub fn cl_declare_timers(data: Slice[u8], actions, opts: Slice[u32], name: Slice[u8], kind: u32, literal: bool, bits: u64, gate, key: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if kind>3 or dst.len<8 or opts.len%7!=0 or actions.len%2!=0 or not cl_text(name): return CL_NONE
+  let action=cl_sources_name(data:, names: actions, name:)
+  if action==CL_NONE: return CL_NONE
+  var ms: u32=0
+  if kind==3:
+    if not key or opts.len!=0: return 1
+  else if kind<2:
+    if not literal: return 2
+    let x=f64_from_bits(bits)
+    if not cl_sources_ms(x:, zero: false): return 3
+    ms=as_u32(f64_to_i64_sat(x))
+  var wait: u32=0
+  var maximum: u32=0
+  var tolerance: u32=0
+  var seen_max=false
+  var seen_tol=false
+  let count=opts.len/7
+  for i in 0..<count:
+    let p=i*7
+    dst[0]=i
+    if not cl_sources_valid(data:, start: opts[p], size: opts[p+1]): return CL_NONE
+    if not cl_sources_valid(data:, start: opts[p+3], size: opts[p+4]): return CL_NONE
+    if cl_sources_word(data:, rows: opts, p:, word: b"wait"):
+      if wait!=0 or opts[p+2]!=1: return 4
+      wait=cl_sources_wait(data:, rows: opts, p: p+3)
+      if wait==0: return 4
+    else:
+      if opts[p+2]!=2: return 4
+      let x=f64_from_bits(as_u64(opts[p+5])|(as_u64(opts[p+6])<<32))
+      if cl_sources_word(data:, rows: opts, p:, word: b"max"):
+        if seen_max or not cl_sources_ms(x:, zero: false): return 4
+        seen_max=true
+        maximum=as_u32(f64_to_i64_sat(x))
+      else if cl_sources_word(data:, rows: opts, p:, word: b"tolerance"):
+        if seen_tol or not cl_sources_ms(x:, zero: true): return 4
+        seen_tol=true
+        tolerance=as_u32(f64_to_i64_sat(x))
+      else:
+        return 4
+  if tolerance!=0 and (wait!=0 or kind==2): return 5
+  if (wait!=0 and kind==2) or (maximum!=0 and wait<3): return 5
+  dst[0]=action
+  dst[1]=kind
+  dst[2]=ms
+  dst[3]=wait
+  dst[4]=maximum
+  dst[5]=tolerance
+  dst[6]=0
+  dst[7]=0
+  if key:
+    dst[6]=2
+    dst[7]=1
+  if gate: dst[6]=1
+  return 0
+
+// Ordered expression requests. 0..2 are gate, key and tracks, 3+i
+// reads the ith authored option. The high IDs select constants.
+@export_abi
+pub fn cl_sequences(data: Slice[u8], actions, opts: Slice[u32], ended: Slice[u8], has_end, gate, key: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if dst.len<11 or opts.len%2!=0 or actions.len%2!=0 or not cl_text(ended): return CL_NONE
+  let count=opts.len/2
+  for i in 0..<count:
+    if not cl_sources_valid(data:, start: opts[i*2], size: opts[i*2+1]): return CL_NONE
+  dst[0]=CL_NONE
+  dst[1]=CL_NONE
+  dst[2]=2
+  dst[3]=CL_NONE-1
+  dst[4]=CL_NONE-2
+  dst[5]=CL_NONE-3
+  dst[6]=CL_NONE-4
+  dst[7]=CL_NONE-4
+  dst[8]=CL_NONE
+  dst[9]=0
+  dst[10]=0
+  if gate: dst[0]=0
+  if gate or key: dst[9]=1
+  if key:
+    dst[1]=1
+    dst[10]=1
+  if has_end:
+    dst[8]=cl_sources_name(data:, names: actions, name: ended)
+    if dst[8]==CL_NONE: return CL_NONE
+  for i in 0..<count:
+    let p=i*2
+    var slot: u32=0
+    if cl_sources_word(data:, rows: opts, p:, word: b"bpm"): slot=3
+    if cl_sources_word(data:, rows: opts, p:, word: b"from"): slot=4
+    if cl_sources_word(data:, rows: opts, p:, word: b"countIn"): slot=5
+    if cl_sources_word(data:, rows: opts, p:, word: b"clock"): slot=6
+    if cl_sources_word(data:, rows: opts, p:, word: b"clockOut"): slot=7
+    if slot!=0 and dst[slot]>=CL_NONE-4: dst[slot]=3+i
+  return 0
+
+@export_abi
+pub fn cl_sources_timer_message(reason, kind: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reason==1: return cl_put(edit dst:, pos: 0, part: b"`change(action)` requires `task NAME [when COND] key=EXPR` and takes no scheduling options")
+  if reason==4: return cl_put(edit dst:, pos: 0, part: b"Use one `wait=frame|update|scrollend|idle` with optional `max=1..4294967295` for scrollend or idle, or `tolerance=0..4294967295`. Values must be literal whole milliseconds; specify each option once")
+  if reason==5: return cl_put(edit dst:, pos: 0, part: b"Use `wait=` on a millisecond timer and `max=` only with scrollend or idle. Positive `tolerance=` is an alternative to `wait=`, and cannot be used on a frame task")
+  if reason==2:
+    if kind==1: return cl_put(edit dst:, pos: 0, part: b"`after` needs a literal number of milliseconds (`after(1000, \xe2\x80\xa6)`). For bounded retry backoff, use one gated task per step: `task retry1 when waiting and attempt == 1` with `after(250, again)`, then steps with `after(500, again)` and `after(1000, again)` (docs/contract-for-agents.md, \x22Retry backoff\x22). For a wait that follows a continuous value, gate an `every(frame, check)` task and compare `performanceNow()` with the wait; a tempo follows the transport (\x22Following the transport\x22)")
+    return cl_put(edit dst:, pos: 0, part: b"`every` needs a literal number of milliseconds (`every(1000, \xe2\x80\xa6)`). For bounded retry backoff, use one gated task per step: `task retry1 when waiting and attempt == 1` with `after(250, again)`, then steps with `after(500, again)` and `after(1000, again)` (docs/contract-for-agents.md, \x22Retry backoff\x22). For a wait that follows a continuous value, gate an `every(frame, check)` task and compare `performanceNow()` with the wait; a tempo follows the transport (\x22Following the transport\x22)")
+  if reason!=3: return CL_NONE
+  var n: u32=0
+  if kind==1:
+    n=cl_put(edit dst:, pos: 0, part: b"`after` needs a whole number of milliseconds, at least 1; given ")
+  else:
+    n=cl_put(edit dst:, pos: 0, part: b"`every` needs a whole number of milliseconds, at least 1; given ")
+  if n==CL_NONE: return CL_NONE
+  let written=base_display(bits:, single: false, json: false, edit dst: dst.tail_mut(n))
+  if written<0: return CL_NONE
+  n+=as_u32(written)
+  if f64_from_bits(bits)<1.0:
+    if kind==1: return cl_put(edit dst:, pos: n, part: b": write `after(1, \xe2\x80\xa6)`, the soonest, which runs a commit after the one that armed it, as the web's `setTimeout(f, 0)` runs after the current task")
+    return cl_put(edit dst:, pos: n, part: b": a tick each display frame is `every(frame, \xe2\x80\xa6)`")
+  return n

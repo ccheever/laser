@@ -1,0 +1,25 @@
+// clearance_nested.rs, clearance. Fastest axis last.
+@export_abi
+pub fn lc_blocks_clearance(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=96 or row.len<6: return false
+	row[0]=as_i32((index/48))
+	row[1]=as_i32((index/24)%2)*23
+	row[2]=as_i32((index/12)%2)*7
+	row[3]=as_i32((index/3)%4)
+	row[4]=-3
+	if index%3==1: row[4]=-97
+	if index%3==2: row[4]=-179
+	row[5]=97
+	if index%3==1: row[5]=19
+	if index%3==2: row[5]=251
+	return true
+
+// clearance_nested.rs, awaited. Fastest axis last.
+@export_abi
+pub fn lc_blocks_awaited(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<4: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)*23
+	row[2]=as_i32(index%2)*(-82)-97
+	row[3]=as_i32(index%2)*232+19
+	return true

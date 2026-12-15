@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+segments/segments.lsrk	27	>	>=	At equality the end of the replicated frozen frame is exactly the live frame position.

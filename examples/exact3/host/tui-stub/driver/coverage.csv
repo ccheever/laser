@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/tui-stub/src/dev_driver.rs,1308,src,partial,2,driver.lsrk,"Profile admission, input chords, deadlines and swap transitions. Rust retains host state VM transport and terminal rendering."
+host/tui-stub/src/bin/exact_tui_stub.rs,377,src,partial,2,driver.lsrk,K parses mode and dimensions. Rust retains package decode boot and terminal setup.
+host/tui-stub/tests/reload_integration.rs,1061,test,untouched,0,,Original reload tests exercise mixed routines. JS execution and rollback still need the host.

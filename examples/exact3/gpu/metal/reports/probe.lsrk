@@ -1,0 +1,24 @@
+// Counter discovery is synchronous. Ask for support (0), the set list
+// (1), its next entry (2) and equality with the native timestamp name (3).
+// Stop at the first match (4) or at an unavailable operation (5).
+@export_abi
+pub fn gm_probe_step(operation: u32, observed: bool) -> u32:
+	if operation==3:
+		if observed: return 4
+		return 2
+	if observed and operation<3: return operation+1
+	return 5
+
+// The SDK returns a UTF-8 description. Query size before lending the
+// output. A short loan leaves every byte untouched.
+@export_abi
+pub fn gm_probe_error(detail: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets fuel
+	let prefix=b"Metal counter sample buffer: "
+	let n=prefix.len+detail.len
+	if output.len<n: return n
+	for i in 0..<prefix.len:
+		output[i]=prefix[i]
+	for i in 0..<detail.len:
+		output[prefix.len+i]=detail[i]
+	return n

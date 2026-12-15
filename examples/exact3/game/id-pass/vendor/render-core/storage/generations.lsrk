@@ -1,0 +1,102 @@
+from "types.lsrk" import RcPoseRange
+
+// Stored generation is a bit. Each tick swaps unsettled and pending.
+// The test-only reallocation seed discards the old pending directory.
+@export_abi
+pub fn rc_poses_turn(now: u32, reallocate: bool) -> u32:
+	facets no_gc
+	if now>1: return 0xffffffff
+	if reallocate: return (now^1)|2
+	return now^1
+
+// Decide both destinations before invoking the encoding loan.
+// Low to high: physical index, first mirror, second mirror (2 = none),
+// unsettled membership, page visits and mirror writes.
+@export_abi
+pub fn rc_poses_set(edit plan: Slice[u32], now, slot, count: u32, first, breaks: bool) -> bool:
+	facets no_gc
+	if plan.len<6 or now>1 or count==0: return false
+	let index=slot&0x7fffffff
+	if count>0x80000000-%index: return false
+	plan[0]=index
+	plan[1]=now
+	if first or breaks:
+		plan[2]=now^1
+		plan[3]=0
+		plan[4]=0
+		plan[5]=2
+	else:
+		plan[2]=2
+		plan[3]=1
+		plan[4]=((count-1)>>12)+%1
+		plan[5]=1
+	return true
+
+// No work, settle a run, discard a stale run (seed), or write identity.
+// Pending work precedes every newly allocated slot.
+@export_abi
+pub fn rc_poses_finish(pending, fresh: u64, stale: bool) -> u32:
+	facets no_gc
+	if pending>0:
+		if stale: return 2
+		return 1
+	if fresh>0: return 3
+	return 0
+
+// A read returns the packed (generation, physical index). Identity is
+// a distinct result for a producer slot acquired but not yet written.
+@export_abi
+pub fn rc_pose_read(now, slot: u32, before, pending, fresh: bool) -> u64:
+	facets no_gc
+	if now>1: return 0xffffffffffffffff
+	if fresh and slot>=0x80000000: return 0xffffffffffffffff
+	var source=now
+	if before or pending: source=now^1
+	return (as_u64(source)<<32)|as_u64(slot&0x7fffffff)
+
+@export_abi
+pub fn rc_pose_cover(first, second, slots: u32) -> u32:
+	facets no_gc
+	var mask: u32=0
+	if first<slots: mask=1
+	if second<slots: mask=mask|2
+	return mask
+
+@export_abi
+pub fn rc_pose_holds(a, b, identity: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=40 or b.len!=40 or identity.len!=40: return false
+	for i in 0..<40:
+		if a[i]!=identity[i] or b[i]!=identity[i]: return true
+	return false
+
+// A zero handle denotes no current binding. The upper half is the use
+// count. A transition to zero returns the slot for immediate reclamation.
+@export_abi
+pub fn rc_pose_use(slot, users: u32, acquire: bool) -> u64:
+	facets no_gc
+	if acquire:
+		if users>=0xffffffff: return 0xffffffffffffffff
+		return (as_u64(users+1)<<32)|as_u64(slot)
+	if users==0: return 0xffffffffffffffff
+	return (as_u64(users-1)<<32)|as_u64(slot)
+
+@export_abi
+pub fn rc_instance_slot(index: u32, collide: bool) -> u32:
+	facets no_gc
+	if index>=0x7fffffff: return 0xffffffff
+	if collide: return index
+	return index|0x80000000
+
+// Allocation advances the generation before the allocator is entered.
+// A failed generation request must never recycle an older range token.
+@export_abi
+pub fn rc_pose_next(generation: u32) -> u32:
+	facets no_gc
+	if generation>=0xffffffff: return 0
+	return generation+1
+
+@export_abi
+pub fn rc_pose_named(held, wanted: RcPoseRange) -> bool:
+	facets no_gc
+	return held.first==wanted.first and held.len==wanted.len and held.generation==wanted.generation and held.owner==wanted.owner and held.renderer==wanted.renderer

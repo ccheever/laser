@@ -1,0 +1,436 @@
+# Painter trial
+
+These observations follow the commits in order. Later sections update
+earlier ownership notes. See [the final file ledger](coverage.csv)
+for current status.
+
+All 26 tags including the operators in gpu_tests.rs agreed on both predicates.
+The oracle uses the entire Rust enumeration in declaration order. The two
+threshold mutations fail the same replay. No bounds or overflow obligations.
+[Paired times](oracle/bench.csv) for 1.3 million unbounded calls after one warmup
+give medians of 1.98 ms for Rust and 3.23 ms for K. The second Rust control
+takes 1.97 ms. Both predicates have zero heap and retained bytes and a
+one-byte result. K includes a foreign call per tag. This microbenchmark
+does not estimate frame cost or demonstrate replacement parity.
+
+## Contours
+
+The harness runs the six coverage fixtures against stock Rust with a local
+interceptor around rasterize. It records the actual verb streams, matrices,
+closure flags, points and credit. It also exercises both coordinate-box
+regressions, finite and exhausted curves and seeded polylines. K allocates
+depth-first work stacks and point buffers, clips in f64 with product residuals
+and publishes only complete results. The host still converts Vecs and retries
+a short output loan. The adapter runs from scratch/adapted, with the original
+tests. The dependent's first doctest link missed the generated rlib directory.
+The K workaround for the arena pop proof is in the lane blocker report.
+
+## Stroke expansion
+
+K owns deduplication, directions, joins, caps, winding correction, credit and
+patch clipping. The adapter passes the user contours, style and transform.
+54 additional cases cover all nine cap and join combinations with repeated
+points, an antipodal turn, both closure modes and three allowances. Both
+stroke seeds failed. All 51 dependent tests passed. Painter's six wgpu
+failures also occur on stock Rust. This is partial integration evidence.
+The device vendor is the available partial port. Keep joined geometry
+sources because the updated sibling imports exclude f32 and nested records.
+
+## Sparse coverage
+
+K builds stable strip-local edges, cuts at crossings, integrates boundary
+ramps, sorts events with a stable merge, and coalesces solid and masked
+spans. The 30 Rust raster calls in coverage_oracle.rs matched every span
+field and byte in all three arms. Release counters are zero, with debug
+counters exercised separately by Cargo in the adapter. The adapter still
+materializes Rust masks for later consumers. The audit exposed
+quadratic insertion on descending edges. K now merge-sorts edges, row
+cuts, sweep positions and events. It removes duplicate cuts after sorting.
+Intersecting edges still require the same pair checks as the Rust sweep.
+The generated benchmark compares the complete mask at each input size.
+
+## Mask composition
+
+The fractional 9 by 9 clip fixture caught seeding the ignored clip in
+integration. Removing the rounding bias still passed for two half pixels.
+An eighth-pixel offset exposed the difference. Keep both inputs. Rust
+retains saved Rc states in the adapter, with K computing scissor detection,
+crop, intersection and outside gaps. K also has a flat stack primitive.
+
+## Shadow blur
+
+K bounds the control hull, accounts for reachable offscreen pixels, rasterizes
+the shifted contour and filters the image. Private reference functions are
+compiled directly from the pinned Rust modules in the harness, alongside
+the linked public API. The mask oracle compares small shadows at eight
+deviations and the integration tests check edges and filter counts on
+larger canvases. The additional charge vectors at the u64
+limit distinguish a successful maximum area from overflow via a separate
+status bit. A job must pass the charge check before filtering. The
+adapter presents the original box-pass interface and transfers the
+scratch line and step count as well as the filtered samples.
+
+## GPU blur
+
+The tile planner writes ordered canvas, row, column and stripe copies and
+saves. Tests compare all fields for the four private halo cases plus two
+boundary cases, twelve weight arrays and two packed uniforms.
+The weights call the base 006 binary64 exponential before rounding.
+A private copy of the Rust tile functions substitutes libm::exp at the
+single exponential call. The native integration suites use stock Rust
+fixtures. The six remaining failures precede GPU execution.
+
+## EXGL
+
+The harness intercepts both EXGL fixture functions and adds a v2 document,
+invalid UTF-8 and 80 deterministic byte changes. All 318 calls matched on
+optimized native, forced checks, Pilot and Wasm. Seven seeded mistakes were
+caught. Decoder scratch is unpublished on negative status. K handles
+little-endian fields, versions, lengths, finite bits, source ranges and error
+order. Base snapshot 006 supplies UTF-8 validation. The adapter converts
+Rust strings and vectors. Whole documents are bounded by u32 loan lengths.
+
+## Frames and replies
+
+The engine oracle runs a copy of the stock modules with a private observer
+added. It compares all WGSL bytes, instance layout, offsets and four instance
+records, then snapshots the painter across submissions, backpressure, trim,
+loss, rejection, embedded reply, rebind and reset. The first 161 vectors
+and 16 mutations passed. K owns the word representation and transitions.
+The adapter copies the fields to and from the original structure on each
+operation. It still retains diagnostics, unrelated reply objects, device
+handles, batches and the executor loop. This separation is expensive.
+The WGSL files are the pinned shader data, including the painter prefix
+extracted from shaders.rs and its destination suffix. The K build embeds
+the bytes and concatenates the two parts. The adapter exposes the original
+string constants at compile time for Rust callers.
+
+## Shelf placement and ink
+
+K owns shelf sizing, search, last-use ordering, flight pins, rebind, reset,
+eviction, placement, staging charges and padded uploads. Five bank traces
+of 52 steps include the 64-pixel unit case. Ten bitmap cases include short
+and excess pixel buffers. Reversing the age comparison initially survived.
+The trace now fills three equal shelves, touches the middle and forces
+replacement. The bank uses linear key search and compaction instead of the
+Rust hash map. The host still lends storage and retains the dual bank
+container, pending upload queue, raster callback and Arc pixel cache.
+60 more comparisons check RGBA byte order, premultiplication, clamping,
+floored ink and straight blur tint. Checked u64 multiplication initially
+failed the Wasm link with undefined symbol __multi3. A prechecked binary
+product in K works on both targets.
+
+## Destination reads and saved clips
+
+30 copy fixtures check span splitting, stable row order, per-chunk cost,
+exact box placement and grouping, per-pixel shading, fractional erase and
+addition and all three refusal counters. The replay compares span metadata
+including byte lengths. The bridge borrows the corresponding byte ranges
+from the original spans. K computes the source index and range. The
+adapter keeps the VecDeque of batch objects, the Rust error strings and
+fragment names. The first combined link failed with duplicate symbols
+laser_gp_capacity and laser_gp_fits. Scope these two helpers to the copy
+library at join time. Separating the comparison of batches from the cutting
+of spans resolved a Lean cutpoint failure in the test fixture.
+
+The K clip stack owns full snapshots with a length trailer. Saving a large
+mask now copies it. The original shared an Rc. Saved states are tested
+across six transitions and the reverse sequence, including scissor over
+mask and fractional intersections. The adapter holds the public mirror and
+lends storage to K. In addition to the routine Cargo suites the adapter
+runs all seven ignored hourly tests serially.
+
+## Paths, turns and list replay
+
+The path trial grew to 336 geometry comparisons. Rounded corners include
+reflected boxes, signed zeros, invalid radii and common scaling. The
+antipodal arc uses a direct private Rust oracle. The original rotation approximation
+agreed closely with the Linux host and disagreed with the required libm
+reference. The two audited bit patterns are permanent tests. Rotation,
+radii and weights use the shared sincosf, hypotf and exp implementations
+from snapshot 006. The math reference links libm 0.2.16. An independent
+comparison records platform differences separately in evidence.json.
+The ABI also exercises an infinite/NaN radius on a synthetic quarter arc
+which public round_rect cannot construct.
+
+K appends owned variable-length command records, walks them and checks
+command admission. Rust still retains the public Vec and dynamic shader
+objects. The engine oracle checks list prefixes, coverage runs, blend
+selection and refusal. The browser-shaped device test drives 64 and 1,024
+rows. Its K replay uses the stripe width, coverage cost, hold schedule and
+submission logic to check all five counters. The unmodified adapter tests
+also exercise both deliberately broken drivers.
+
+## Integration limits
+
+The stock and adapter Linux runs fail six times at
+`tests/glyph_and_blur.rs:136:88`. Representative output follows.
+
+```
+called `Result::unwrap()` on an `Err` value: "no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in"
+```
+
+The unavailable Metal executor and shader baking also exclude the Mac-only
+tests from this run. Keep those rows below replayed. Device absence says
+nothing about pixel parity or about the remaining Rust orchestration.
+
+[Process peaks](oracle/memory.csv) from separate Linux runs of the paired
+binary were 2,304 KiB for each sweep. The small launcher measures each
+child with wait4 so the Python runner's high-water mark cannot dominate
+the sample. The numbers include runtime, shared code and page rounding.
+
+## Resources, passes and positioned glyphs
+
+The command oracle calls stock setup for base, destination, glyph and blur
+resources, including both target formats, the flight slot bind groups and
+release masks. It compares all 37 pipeline descriptors including their
+entry point bytes. bindings.lsrk uses the copied device schema constants.
+The pass observer feeds the stock encoder's own pass loop with step inputs
+and compares commands and resulting pipeline masks. K schedules lazy
+creation, pass boundaries, copies, scissor and constant state, and both
+blur axes. The Rust device owns the actual GPU handles.
+
+At this stage the geometry replay had 384 cases. The new ones include positioning,
+bearings, repeated keys, bitmaps with missing bytes, decorations and
+sparse clip masks. K uses local pixel floor and round helpers. The native
+adapter also runs the private repeated-glyph test with 4,096 occurrences.
+The test requires one rasterization and one shared pixel buffer.
+
+The additional wire check serializes each frame with the pinned Rust
+device codec, prefixes its length, and compares the entire stream for two
+independent builds. It uses all 61 calls from scenes and base, plus 11
+calls constructed with the glyph and blur fixtures, against the same
+synthetic rasterizers. These are fresh painter sessions with immediate
+successful completion replies. This measures neither shader execution nor
+image equality, memory caps on Metal, nor the timing of a real device.
+The integration suites separately test delayed retirements. See
+[evidence.json](evidence.json) for the per-scene lengths and hashes.
+
+## Device driver and list bridge
+
+The adapter packs all nine kinds of command into the K list. K advances
+over the records and selects admission, empty-path skips, group barriers
+and refusals. Rust still holds the original list for its dynamic objects
+and dispatches geometry requests. The production raster lookup now uses
+K key slots indexing a flat loan of optional shared bitmaps, including
+failed rasterizations. A private test accepts HashMap and keeps a map
+conversion at the test boundary. The glyph and blur queues now use flat
+slots with a consuming K cursor. This retains slot storage after a pop.
+
+The driver adds 134 vectors and 18 negative controls. Checks include
+turns, shader availability, texture pitches, partial coverage rows,
+both uniform buffer offsets, tile and mask limits, continuation widths,
+RGBA samples and signed zero in blend constants. K owns frame byte range
+publication, using the executor's loan. The adapter resizes and zeroes
+that loan before each append. Admission also copies the command payloads.
+These costs are absent from the predicate timing. The device callbacks
+and dynamic shaders remain Rust. The six integration failures and the
+wire match are unchanged after installing these transitions.
+
+## Batch producer
+
+The native encoder body now calls the loan bridge. gp_work chooses the
+next span, glyph, tile, batch release or flush. It owns copy group
+admission, span continuation, atlas offsets and staging limits.
+gp_placed picks the glyph pipeline and packed origin, and gp_pair builds
+the two blur uniforms. The driver join scopes shared helpers from
+encode.lsrk and gpu_blur.lsrk to avoid static archive symbol collisions.
+A mutable take or tail yielded an immutable slice. I copied one 64-word
+temporary per axis into the final loan.
+
+Twelve more comparisons inspect stock instance fields, texture pipeline
+selection and the full two 512-byte pairs with and without masking.
+All four extra negative controls were caught. After replacing the
+encoder the native wire matches and the Cargo outcomes are unchanged.
+The step and output vectors and lifetime of the input batch objects are
+still in Rust. This is a material remaining ownership cost.
+
+## Upload queue and remaining boundaries
+
+K selects the bank for direct cache hits. A queue of seven-word upload
+records owns a read cursor, count and the used prefix of a padded byte
+slab. Push checks both loans before publication. Drain returns ranges in
+order and resets the header after the last record. The queue retains its
+backing capacity. The adapter still makes a temporary padded bitmap and
+copies bytes out to the public Vec. Ten stock traces include repeated
+keys, both formats, callback misses, empty drain and clear before drain.
+
+The three partial rows all exchange Rust-owned objects. The unmodified
+API exposes the PaintList Vec and the clients pass Arc shader objects.
+The replay keeps typed batch objects across calls, including the shader
+and shared rasterizer outputs. The encoder has to present a device Frame
+and keeps the intermediate step and byte vectors in Rust. K drives
+requests, admission and charging, but the remaining allocation, dispatch
+and release are enough to preclude full ownership. A scalar callback
+probe, a mutable slice probe and the Wasm arena failure are recorded
+in the lane's BLOCKERS.md. The callback diagnostic concerns direct calls.
+A broader change to lifetime management across calls would be needed to
+remove the rest of the Rust data structures.
+
+Local helpers include stable merge sorts in raster, f64 residual
+products in path, pixel rounding in positions, packed little-endian
+fields in glyph and checked wide charging in atlas.
+The K device snapshot provides schema tags. The wire comparison uses
+the original device crate for serialization on both sides. No device
+implementation or shader execution is counted as painter work.
+
+## Compiler update 2
+
+The scanner used an earlier revision of the painter. The checked-out ramp,
+partial area and miter already bound the constants locally. Make the
+rounding points explicit too. Two private ramp comparisons retained from
+the Rust implementation distinguish 0x3f3d2391 from 0x3f3d2390 in the
+quotient and 0x3f206781 from 0x3f206780 for the signed partial. Both
+passed the three arms on 378c10b8. No extra storage crosses the ABI.
+
+The miter probe uses a width with bits 0x40b8b334 and the open centerline
+(-1,0), (0,0), (1,2). The miter x coordinate is 0x3fe44d42 in the
+unmodified Rust result and 0x3fe44d43 with a widened square. The updated
+three-case replay passed in all arms. The square is a local f32 in K.
+
+The audit uses the joined declarations of each archive. The only eq_at
+call uses a literal. It now checks the remaining length even when a
+caller asks for a missing fragment. The joins reject duplicate names.
+I also disambiguated four names that appeared in separate archives.
+Every arena in production uses zero for the unlimited budget. There are
+no signed i64 slice arguments. The Wasm linker gets an explicit 1 MiB
+stack for local fixture arrays. The 32,768-word geometry destination
+runs on native targets. The UTF-8 validator is now from snapshot 006.
+
+## Compiler 378c10b8
+
+The native import subset still excludes the floating point records and
+slice functions exchanged by these modules. The harness joins declarations
+and rejects duplicate names before compiling. Three new Rust vectors cover
+intermediate f32 rounding in the strip ramp, signed area and miter. The
+caller supplies the Rust tree, compiler and cache paths. Wasm receives a
+1 MiB stack.
+
+### Command publication
+
+All five public list methods publish through the K record stream and
+translate the result back to the required public tuple field. Clients can
+also initialize that field directly. Replay imports it once, then gp_visit
+advances both the word cursor and opaque loan index, refusing inconsistent
+final counts without publishing either. A Rust iterator no longer selects
+the command alongside it.
+
+### Glyph loans
+
+The K index points to a parallel completion array. The bitmap belongs to
+the open rasterizer. K commits negative, empty and drawable outcomes and
+refuses double completions. A second lookup of a missing glyph stays
+negative. The adapter only converts keys and performs requested calls.
+
+### Encoder buffers
+
+The driver owns the live prefix of the caller's step slab. It combines
+adjacent draws, handles copy and blur barriers and refuses short buffers
+before publishing. Instance, coverage and uniform uploads all use gp_bytes
+to populate caller-provided storage. The typed Step conversion supplies
+device requests with the original Rust types.
+
+### Replay resources
+
+K interprets the ink tag, converts floored channels, decides transparency
+and requests samples for opaque shader loans. It folds emitted batch
+descriptors after clipping to determine which resources the executor must
+create. The bridge still has typed batch construction and storage.
+
+## Compiler 9d7587d8 and the second audit
+
+The nine paired rounds span 1.88–2.04 ms for Rust and 3.05–3.29 ms
+for K. The second Rust control spans 1.95–3.03 ms. The K median is
+slower on this scalar workload. Peak process memory remains tied at the
+granularity of the measurement. The test does not measure a GPU replay.
+
+All 408 geometry inputs now run in Wasm. Separate entry points for the
+modes avoid a Lean loop cutpoint failure. Node must obtain a fresh view
+of Wasm memory after calls that grow an arena. The overflow guard in
+gp_blur_samples triggered an unresolved __multi3 on this target. For
+positive factors the bound on height minus one is exactly the original
+bound minus one. This form links and keeps zero products and the maximum
+u64 charge available. The fit proof precedes the wrapping product.
+
+A short loan exercises the deep rounded rectangle without allocating
+76,692 output words in the replay buffer. It checks the full word count
+and unchanged budget on retry. It does not compare the coordinates in
+that case. The five new triangle variants compare contours and remaining
+credit. Direct blur guard tests use narrow synthetic loans. The u32
+area cap limits the internal K buffer even when a host pointer is wider.
+
+The EXGL error strings moved to K. The adapter now obtains the message
+bytes for each refusal as well as the status. The host still dispatches
+raster callbacks and owns Arc bitmaps. gp_turn advances the driving phase
+across poll, encode, submit and yield. gp_atlas_base sets the origin of
+each submission partition. gp_extend changes the byte count only after
+a complete copy, leaving both prefix and cursor intact on refusal.
+The adapter still owns the frame backing store and typed steps.
+
+The first instrumented run saw 104 of 106 direct sites. Passing a resident
+glyph to insert_with and a populated raster cache to prepare_doc reached
+the other two. The instrumented bindings now record Rust source locations
+after successful returns. Reverting the blur module also drops a gp_ink
+site even though the glyph module keeps using that binding.
+
+
+## Verification after the audit
+
+The full command used the compiler and Rust pins and the Linux
+host recorded in [evidence.json](evidence.json). All vendored base files
+match snapshot 006. K joins only the reachable shared math declarations.
+Each archive was also built without the Rust checkout variables. The
+five standalone joins agree with the corresponding oracle sources
+apart from blank lines.
+
+| Library | Fixed vectors | Changes refused | Wasm | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|
+| Predicates and geometry | 434 | 39 | 434 | 828 | 382 |
+| EXGL | 318 | 8 | 318 | 225 | 81 |
+| Engine | 511 | 46 | 511 | 494 | 352 |
+| Copies | 30 | 9 | 30 | 94 | 117 |
+| Driver and producer | 156 | 26 | 156 | 266 | 98 |
+| Boundary controls | 0 | 9 | 0 | — | — |
+| Total | 1,449 | 137 | 1,449 | 1,907 | 1,030 |
+
+The 60 boundary tests in 23 files are additional to the fixed vectors.
+Lean counts shared declarations once per archive. Residuals keep runtime
+checks. See [the audit response](AUDIT-RESPONSE.md) for the two rounds of audit
+changes and the separate kmutate sample.
+
+The generated EXGL comparison matched 1,200,000 encodes and
+1,200,000 decode attempts. Rust accepted 472,833 and refused 727,167.
+The platform results below are for Linux-6.8.0-149-generic-x86_64-with-glibc2.39.
+Every K comparison to libm 0.2.16 passed, with NaNs compared by class.
+
+| Function | Inputs | Platform differences | Maximum ULP distance |
+|---|---:|---:|---:|
+| sin | 200,000 | 1,360 | 1 |
+| cos | 200,000 | 1,302 | 1 |
+| hypot | 200,000 | 2,544 | 1 |
+| exp | 200,000 | 17,859 | 1 |
+
+The descending-edge comparison matched each word of each mask.
+These are single observations on a shared machine. Rust includes path
+flattening and K starts with the flat points. The timings are useful for
+spotting growth in the sort, with limited value as throughput estimates.
+
+| Edges | Rust ms | K ms | Mask words |
+|---:|---:|---:|---:|
+| 2,000 | 4.705 | 16.852 | 103,010 |
+| 8,000 | 19.471 | 60.941 | 103,010 |
+| 20,000 | 59.116 | 167.112 | 103,010 |
+
+The live probe and the internal test run exercised 96 distinct K bindings
+across 106 call sites.
+Replacing the five reviewed modules with their original Rust bodies left
+the probe answers correct and removed 12 required calls. The runtime
+check detected the missing calls. In separate scratch runs each of the
+three audited early returns failed the probe. Restoring premul_color
+alone kept all 49 probe bindings visible. The trace lost exactly one
+gp_ink site, gpu_blur.rs line 122, column 17.
+
+The adapter passed 46 regular painter tests, all seven ignored tests run
+explicitly and 51 dependent tests. Six painter tests failed at the same
+GPU discovery step as stock Rust. All 72 native frame hashes and
+763,664 wire bytes agreed. The check wrote evidence and exited 1.

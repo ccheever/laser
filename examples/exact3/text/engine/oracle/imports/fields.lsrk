@@ -1,0 +1,2 @@
+pub record Row:
+	value: u32

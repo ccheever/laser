@@ -1,0 +1,150 @@
+file	line	ordinal	was	became	initial	disposition	evidence_or_reason
+bars.lsrk	12	1	not sc_utf8(role) or not sc_utf8(kind) or not sc_utf8(tag) or not sc_utf8(id) or not sc_utf8(bar) or not sc_utf8(back)	false	SURVIVED	refused	test_sc_bad_inputs false
+bars.lsrk	22	2	and	or	SURVIVED	refused	test_sc_vector_3528 false
+bars.lsrk	26	3	"sc_eq(a:tag,b:b""dialog"") or (present&16)!=0"	false	SURVIVED	refused	test_sc_vector_3528 false
+bars.lsrk	147	10	==	!=	SURVIVED	refused	test_sc_vector_360 false
+build/audit.lsrk	22	7	not sc_ramps_ok()	false	SURVIVED	refused	test_sc_bad_lengths false
+build/digest.lsrk	33	1	>=	>	SURVIVED	refused	test_sc_padding_words false
+build/digest.lsrk	161	12	stop==files.len	false	SURVIVED	refused	generate.py unterminated codec field
+build/emit.lsrk	19	8	false	true	SURVIVED	refused	test_sc_unsigned_source false
+build/emit.lsrk	20	10	<	<=	SURVIVED	equivalent	base_digits writes at least one digit even for zero, or returns a negative error. It cannot return zero.
+build/emit.lsrk	30	11	sc_source(rom:raw,digest:42,edit dst:dst.as_mut_slice().tail_mut(128-i))!=SC_SHORT	false	SURVIVED	fixed test	Every shorter capacity returns SC_SHORT. Its fixed failure condition is always false.
+build/emit.lsrk	32	12	and	or	SURVIVED	fixed test	Both the emitted size and contents match on this fixed sample. Both predicates are true.
+build/json.lsrk	30	1	<	<=	SURVIVED	equivalent	Four remaining bytes can finish the hex escape but leave no closing quote. Both parses reject the string and discard any partial bytes.
+build/json.lsrk	34	2	x==16	false	SURVIVED	refused	test_sc_json_edges false
+build/json.lsrk	67	3	e==114	false	SURVIVED	refused	test_sc_json_edges false
+build/json.lsrk	77	5	a==s.len or not sc_digit(s[a])	false	SURVIVED	refused	test_sc_json_edges false
+build/lengths.lsrk	40	1	false	true	SURVIVED	refused	test_sc_bad_lengths false
+build/lengths.lsrk	94	5	false	true	SURVIVED	refused	test_sc_bad_lengths false
+build/lengths.lsrk	110	8	false	true	SURVIVED	refused	test_sc_bad_lengths false
+build/lengths.lsrk	122	9	false	true	SURVIVED	refused	test_sc_bad_lengths false
+build/names.lsrk	3	1	>	>=	SURVIVED	refused	test_sc_packed_bounds false
+build/names.lsrk	26	6	or	and	SURVIVED	refused	test_sc_packed_bounds status 1
+build/names.lsrk	46	8	not sc_ascii_name(text)	false	SURVIVED	refused	test_sc_packed_bounds false
+build/names.lsrk	48	9	>	>=	SURVIVED	refused	test_sc_packed_bounds false
+build/names.lsrk	59	11	end<start or end>names.len	false	SURVIVED	refused	test_sc_packed_bounds status 2
+build/roles.lsrk	4	1	==	!=	SURVIVED	refused	test_sc_vector_3120 false
+build/roles.lsrk	4	2	field==0	true	SURVIVED	refused	test_sc_vector_3120 false
+build/roles.lsrk	4	3	field==0	false	SURVIVED	refused	test_sc_vector_3120 false
+build/roles.lsrk	6	4	field==2	true	SURVIVED	refused	test_sc_vector_3120 false
+build/roles.lsrk	6	5	field==2	false	SURVIVED	refused	test_sc_vector_3128 false
+build/roles.lsrk	6	6	==	!=	SURVIVED	refused	test_sc_vector_3120 false
+build/roles.lsrk	12	7	p==0	false	SURVIVED	equivalent	At p=0 all fields are missing. sc_choice returns SC_NONE and OR with any flags leaves all bits set.
+build/rows.lsrk	95	9	sc_row_id(row:,i:id)==id	false	SURVIVED	equivalent	Only skips the dense ID shortcut. The scan returns the same row because the pinned vocabulary has unique IDs.
+build/rows.lsrk	159	12	or	and	SURVIVED	fixed test	The pinned PropId count is 326 and width has StyleId 0. Both mismatch predicates are false.
+build/scale.lsrk	23	5	sc_kind(p)!=123 or sc_len(p)!=2	false	SURVIVED	refused	test_sc_scale_doc false
+build/scale.lsrk	39	10	or	and	SURVIVED	refused	test_sc_scale_doc false
+build/scale.lsrk	56	11	"name==0 or sc_is(p:name,s:b""full"")"	false	SURVIVED	refused	test_sc_vector_3400 false
+build/scale.lsrk	57	12	SC_ROM[name+5]==61	false	SURVIVED	refused	test_sc_vector_3328 false
+build/scale_checks.lsrk	10	1	or	and	SURVIVED	refused	test_sc_scale_doc false
+build/scale_checks.lsrk	10	2	<	<=	SURVIVED	refused	test_sc_scale_doc false
+build/scale_checks.lsrk	14	4	end==line.len	false	SURVIVED	refused	test_sc_scale_doc false
+build/scale_checks.lsrk	48	9	false	true	SURVIVED	refused	test_sc_scale_doc false
+build/scale_checks.lsrk	57	11	not sc_number(px) or not sc_key_ok(p:source,digits:true,first:false)	false	SURVIVED	refused	test_sc_scale_doc false
+build/scale_checks.lsrk	60	12	false	true	SURVIVED	refused	test_sc_scale_doc false
+build/schema_types.lsrk	11	2	field==0	true	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	12	3	code>=15 and code<42	true	SURVIVED	refused	test_sc_codec_fields status 2
+build/schema_types.lsrk	13	4	field==1	true	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	14	5	field==2	false	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	15	6	field==3	true	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	17	7	code==42	false	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	18	8	code==9	true	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	18	9	==	!=	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	18	10	code==9	false	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	19	11	"sc_is(p:,s:b""auto-color"")"	false	SURVIVED	refused	test_sc_codec_fields false
+build/schema_types.lsrk	19	12	"sc_is(p:,s:b""auto-color"")"	true	SURVIVED	refused	test_sc_codec_fields false
+build/tables.lsrk	9	1	not sc_utf8(table)	false	SURVIVED	equivalent	Invalid UTF-8 cannot match a key in the validated image. sc_group then returns 0, whose kind is not an array, so the result stays zero.
+build/tables.lsrk	9	2	not	(removed)	SURVIVED	refused	test_sc_vector_3408 false
+build/tables.lsrk	18	3	sc_kind(rows)!=91	false	SURVIVED	refused	test_sc_bad_tables false
+build/tables.lsrk	28	4	sc_kind(p)!=34	true	SURVIVED	refused	test_sc_vector_3408 false
+build/tables.lsrk	57	6	==	!=	SURVIVED	refused	test_sc_vector_3424 false
+build/tables.lsrk	60	7	mode==6 and col!=1	true	SURVIVED	refused	test_sc_vector_3424 false
+build/tables.lsrk	71	8	or	and	SURVIVED	refused	test_sc_bad_tables false
+build/tables.lsrk	78	9	==	!=	SURVIVED	refused	test_sc_vector_3128 false
+build/tables.lsrk	78	10	col==0	false	SURVIVED	refused	test_sc_vector_3128 false
+build/tables.lsrk	79	11	==	!=	SURVIVED	refused	test_sc_vector_3128 false
+build/tables.lsrk	80	12	at==s.len	false	SURVIVED	refused	test_sc_vector_3128 status 1
+build/validate.lsrk	63	1	"not sc_truth(sc_field(p:,key:b""orientation"")) or not sc_truth(sc_field(p:,key:b""wraps"")) or not sc_truth(sc_field(p:,key:b""press"")) or not sc_truth(sc_field(p:,key:b""ends""))"	false	SURVIVED	refused	test_sc_bad_descriptors false
+build/validate.lsrk	151	7	e==0	false	SURVIVED	refused	test_sc_bad_descriptors false
+build/validate.lsrk	192	9	false	true	SURVIVED	refused	test_sc_bad_descriptors false
+build/validate.lsrk	251	12	or	and	SURVIVED	refused	test_sc_bad_descriptors false
+common.lsrk	18	1	or	and	SURVIVED	refused	test_sc_ignore false, test_sc_bad_inputs false
+common.lsrk	84	9	>	>=	SURVIVED	refused	test_sc_capacity false
+common.lsrk	84	10	>=	>	SURVIVED	split	At pos=SC_SHORT the size check rejects even zero bytes. The other >= occurrence is covered by test_sc_capacity at pos=SC_SHORT-1, size=1.
+common.lsrk	104	12	or	and	SURVIVED	fixed test	Every malformed UTF-8 sample returns false. Swapping boolean operators still gives false.
+confirmation.lsrk	7	2	and	or	SURVIVED	fixed test	All seven fixed alert assertions are true, including the four negated calls.
+confirmation.lsrk	13	3	not sc_utf8(label)	false	SURVIVED	refused	test_sc_bad_inputs false
+confirmation.lsrk	53	6	false	true	SURVIVED	fixed test	The fixed two-line call returns the expected packed lengths 22 and 7. The error return is unreachable.
+confirmation.lsrk	57	9	true	false	SURVIVED	fixed test	Skips a successful read-only check of the single-line alert. No change to local bytes or the returned boolean.
+confirmation.lsrk	57	10	true	false	SURVIVED	fixed test	Skips a successful read-only check of the single-line alert. No change to local bytes or the returned boolean.
+confirmation.lsrk	58	11	"not dst.as_slice().eq_at(0,b""This cannot be undone."")"	false	SURVIVED	fixed test	The single-line alert matches the expected 22 bytes. The failure condition is false.
+control.lsrk	5	1	node!=8 or not sc_utf8(kind) or not sc_utf8(role)	false	SURVIVED	refused	test_sc_bad_inputs false
+control.lsrk	5	3	or	and	SURVIVED	refused	test_sc_bad_inputs false
+control.lsrk	5	4	or	and	SURVIVED	refused	test_sc_bad_inputs false
+control.lsrk	20	12	false	true	SURVIVED	fixed test	For kind other and role switch, has_value is ignored. Both calls to this fixed fixture return 1 for that case.
+detents.lsrk	68	9	false	true	SURVIVED	equivalent	share is read only with prev true. The first numeric height writes share before the next iteration can use it.
+detents.lsrk	75	10	not sc_utf8(word)	false	SURVIVED	refused	test_sc_bad_inputs false
+detents.lsrk	93	11	"sc_detents(s:b""50% medium"",edit bad:bad.as_mut_slice())!=3 or bad[0]!=4"	false	SURVIVED	fixed test	The fixed malformed list yields status 3 and bad offset 4. Neither mismatch holds and the local buffer is discarded.
+enums.lsrk	41	1	w.a==s.len	false	SURVIVED	refused	test_sc_vector_280 false
+enums.lsrk	58	3	not sc_utf8(s)	false	SURVIVED	refused	test_sc_bad_inputs false
+enums.lsrk	97	7	or	and	SURVIVED	refused	test_sc_vector_192 false
+fonts.lsrk	41	1	and	or	SURVIVED	refused	test_sc_vector_3576 false
+fonts.lsrk	119	8	>	>=	SURVIVED	refused	test_sc_vector_1568 false
+gradient.lsrk	6	2	dst.len<4	false	SURVIVED	refused	test_sc_short_line status 1
+gradient.lsrk	6	4	false	true	SURVIVED	refused	test_sc_short_line false
+gradient.lsrk	14	8	norm!=0.0	true	SURVIVED	refused	test_sc_vector_1592 false
+gradient.lsrk	30	15	false	true	SURVIVED	fixed test	The four-slot output accepts the horizontal line, so the failure return is unreachable.
+gradient.lsrk	31	19	p[0]!=0.0 or p[1]!=3.0 or p[2]!=8.0 or p[3]!=3.0	false	SURVIVED	fixed test	The fixed horizontal line gives (0,3) to (8,3). Every mismatch is false and the failure return is unreachable.
+gradient.lsrk	31	22	or	and	SURVIVED	fixed test	The fixed horizontal line gives (0,3) to (8,3). Every mismatch is false and the failure return is unreachable.
+gradient.lsrk	31	23	false	true	SURVIVED	fixed test	The fixed horizontal line gives (0,3) to (8,3). Every mismatch is false and the failure return is unreachable.
+gradient.lsrk	31	24	or	and	SURVIVED	fixed test	The fixed horizontal line gives (0,3) to (8,3). Every mismatch is false and the failure return is unreachable.
+gradient.lsrk	31	26	or	and	SURVIVED	fixed test	The fixed horizontal line gives (0,3) to (8,3). Every mismatch is false and the failure return is unreachable.
+gradient.lsrk	32	30	false	true	SURVIVED	fixed test	The four-slot output accepts the corner line, so the failure return is unreachable.
+gradient.lsrk	33	36	and	or	SURVIVED	fixed test	The corner endpoints are (0,0) and (2,2). All four comparisons are true.
+gradient.lsrk	33	37	and	or	SURVIVED	fixed test	The corner endpoints are (0,0) and (2,2). All four comparisons are true.
+gradient.lsrk	33	40	and	or	SURVIVED	fixed test	The corner endpoints are (0,0) and (2,2). All four comparisons are true.
+metrics.lsrk	53	5	or	and	SURVIVED	refused	test_sc_bad_tables false
+metrics.lsrk	53	6	==	!=	SURVIVED	refused	test_sc_bad_tables false, test_sc_bad_tables status 1
+metrics.lsrk	57	7	m.text==0	true	SURVIVED	refused	test_sc_vector_1608 false
+metrics.lsrk	91	9	p==0	false	SURVIVED	refused	test_sc_bad_tables false
+metrics.lsrk	134	12	or	and	SURVIVED	fixed test	The fixed mask has bit zero and both next-bit queries match. Every mismatch is false.
+node.lsrk	47	12	or	and	SURVIVED	refused	test_sc_vector_3528 false, test_sc_vector_3536 false, test_sc_vector_3544 false
+numbers.lsrk	16	4	not digits	false	SURVIVED	refused	test_sc_bad_inputs false
+numbers.lsrk	18	5	==	!=	SURVIVED	refused	test_sc_bad_inputs false
+numbers.lsrk	22	6	true	false	SURVIVED	refused	test_sc_bad_inputs false
+numbers.lsrk	34	12	>=	>	SURVIVED	refused	test_sc_bad_inputs false
+paint_order.lsrk	14	3	and	or	SURVIVED	refused	test_sc_child_lengths false
+paint_order.lsrk	27	5	dst.len<children.len	false	SURVIVED	refused	test_sc_bad_inputs status 1
+paint_order.lsrk	39	9	or	and	SURVIVED	refused	test_sc_vector_3464 false, test_sc_vector_3472 false
+paint_order.lsrk	39	10	or	and	SURVIVED	refused	test_sc_vector_3464 false, test_sc_vector_3472 false
+paint_order.lsrk	54	11	not	(removed)	SURVIVED	refused	test_sc_vector_3456 false
+paint_order.lsrk	63	12	or	and	SURVIVED	fixed test	The fixed three-child result is [0,0,1]. All three mismatches are false.
+rotation.lsrk	18	1	s.len!=1	false	SURVIVED	refused	test_sc_vector_1584 false
+rotation.lsrk	20	2	>	>=	SURVIVED	refused	test_sc_vector_1584 false
+rotation.lsrk	77	11	and	or	SURVIVED	fixed test	The fixed rotation returns [1,0,0,90]. All four comparisons are true.
+safe_area.lsrk	45	10	"sc_ignore(s:b""bottom align bottom"",plan:false)!=52"	false	SURVIVED	fixed test	The fixed repeated bottom alignment gives mask 52. The mismatch is false.
+safe_area.lsrk	46	11	"sc_ignore(s:b""bottom"",plan:true)!=4"	false	SURVIVED	fixed test	The fixed bottom plan gives mask 4. The mismatch is false.
+scroll_edge.lsrk	39	4	or	and	SURVIVED	refused	test_sc_vector_128 false, test_sc_vector_120 false
+scroll_edge.lsrk	51	6	and	or	SURVIVED	refused	test_sc_vector_128 false
+scroll_edge.lsrk	57	7	rows==0	false	SURVIVED	equivalent	With rows=0 there are no members. sc_locate misses, the loop is empty and sc_output on the missing first child returns SC_NONE.
+scroll_edge.lsrk	65	8	pos>0	true	SURVIVED	refused	test_sc_vector_3072 false
+symbols.lsrk	84	3	not sc_utf8(s)	false	SURVIVED	refused	test_sc_bad_inputs false
+text.lsrk	83	9	m.has_baseline	true	SURVIVED	refused	test_sc_absent_baseline false
+vendor/base/number.lsrk	73	1	a[i]!=b[i]	true	SURVIVED	refused	test_sc_numeric_fallback false
+vendor/base/number.lsrk	132	2	!=	==	SURVIVED	refused	test_sc_vector_3576 false
+vendor/base/number.lsrk	136	3	n!=1 or a[0]!=0	false	SURVIVED	refused	test_sc_vector_3584 false
+vendor/base/number.lsrk	139	4	>	>=	SURVIVED	refused	test_sc_vector_3592 false
+vendor/base/number.lsrk	246	6	<=	<	SURVIVED	refused	test_sc_numeric_fallback false
+vendor/base/number.lsrk	313	7	!=	==	SURVIVED	refused	test_sc_vector_3584 false
+vendor/base/number.lsrk	339	8	<=	<	SURVIVED	equivalent	At k=-46 (f32) or -324 (f64) the magnitude is below 1e-46 or 1e-324 respectively, below half a minimum subnormal. Exact rounding also yields the same signed zero.
+vendor/base/number.lsrk	360	10	s.len==0	false	SURVIVED	refused	test_sc_numeric_fallback status 1
+vendor/base/text.lsrk	78	6	==	!=	timeout	refused	probe.py UTF-8 check of abc
+vendor/base/text.lsrk	113	7	!=	==	SURVIVED	refused	test_sc_case_buffer false
+vendor/base/text.lsrk	113	8	k!=2	false	SURVIVED	refused	test_sc_case_buffer false
+vendor/base/text.lsrk	158	12	end==n	false	SURVIVED	refused	test_sc_case_buffer false
+vocabulary.lsrk	61	3	"sc_bool(p:,key:b""admitsAuto"")"	true	SURVIVED	refused	test_sc_vector_3616 false
+vocabulary.lsrk	65	4	"sc_bool(p:,key:b""inherited"")"	true	SURVIVED	refused	test_sc_vector_3616 false
+vocabulary.lsrk	71	5	mode==0	false	SURVIVED	refused	test_sc_vector_3448 false
+vocabulary.lsrk	73	6	==	!=	SURVIVED	refused	test_sc_vector_3440 false
+vocabulary.lsrk	99	10	mode==9	false	SURVIVED	refused	test_sc_vector_3616 false
+vocabulary.lsrk	109	11	==	!=	SURVIVED	refused	test_sc_vector_3456 false

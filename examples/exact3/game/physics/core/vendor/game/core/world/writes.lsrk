@@ -1,0 +1,42 @@
+// A guard marks only on its first mutable dereference. Rc uniqueness
+// excludes weak references as well. A failed clone can leave a guard
+// marked but still shared. It may never hand out that shared value.
+@export_abi
+pub fn gc_resource_touch(written: bool, strong, weak: u64) -> u32:
+	facets no_gc
+	if strong==0: return 3
+	let unique=strong==1 and weak==0
+	if written:
+		if not unique: return 3
+		return 0
+	if unique: return 1
+	return 2
+
+// One logical cell per registered resource. Known distinguishes the
+// zero digest from a cache miss. A pending result is a request to
+// release the old value first and must never become the live stamp.
+record GcResourceStamp:
+	revision: u64
+	known: bool
+	digest: u64
+	pending: bool
+
+@export_abi
+pub fn gc_resource_stamp(revision: u64, known: bool, digest: u64) -> GcResourceStamp:
+	facets no_gc
+	if known: return GcResourceStamp(revision:, known:, digest:, pending: false)
+	return GcResourceStamp(revision:, known:, digest: 0, pending: false)
+
+// Called after swapping payloads. The DropResourceFirst control can
+// unwind before resumption, in which case the prior stamp survives.
+@export_abi
+pub fn gc_resource_exchange(revision: u64, first, occupied: bool) -> GcResourceStamp:
+	facets no_gc
+	if first and occupied:
+		return GcResourceStamp(revision: 0, known: false, digest: 0, pending: true)
+	return gc_resource_stamp(revision:, known: false, digest: 0)
+
+@export_abi
+pub fn gc_resource_marked(revision, since: u64) -> bool:
+	facets no_gc
+	return revision>since

@@ -1,0 +1,67 @@
+// Temporary subset of exact_kernel_style::style::theme::typeface::parts.
+// Only part presence is needed here. In particular size accepts any Rust
+// float syntax, including infinities, whereas atom length rejects them.
+fn cl_styles_case_at(word: Slice[u8], start: u32, key: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if start>word.len or key.len>word.len-start: return false
+  for i in 0..<key.len:
+    if cl_style_lower(word[start+i])!=key[i]: return false
+  return true
+
+fn cl_styles_type_size(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_styles_case_at(word:, start: 0, key: b"-exact-"): return true
+  if cl_styles_case_at(word:, start: 0, key: b"-apple-system-"): return true
+  if word.len<3: return false
+  var n=word.len-2
+  if cl_styles_case_at(word:, start: n-1, key: b"rem"):
+    n-=1
+  else if not cl_styles_case_at(word:, start: n, key: b"px") and not cl_styles_case_at(word:, start: n, key: b"em"):
+    return false
+  var bits: FixedArray[u64,1]=fixed_new()
+  return base_float(s: word.take(n), single: false, edit dst: bits.as_mut_slice())==0
+
+// Ordered style bytes. A missing size has no rows. A malformed input or
+// insufficient byte sink returns CL_NONE without publishing a row.
+@export_abi
+pub fn cl_styles_type_longhands(value: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(value): return CL_NONE
+  let limits=cl_tags_trim(value)
+  let end=as_u32(limits)
+  var i=as_u32(limits>>32)
+  var style=false
+  var weight=false
+  var number: FixedArray[u64,1]=fixed_new()
+  while i<end:
+    let start=i
+    var slash=CL_NONE
+    while i<end:
+      let scalar=base_scalar(s: value, at: i)
+      if base_whitespace(as_u32(scalar)): break
+      if as_u32(scalar)==47 and slash==CL_NONE: slash=i
+      i=as_u32(scalar>>32)
+    let prefix=value.take(i)
+    let word=prefix.tail(start)
+    var stop=i
+    if slash!=CL_NONE: stop=slash
+    if cl_styles_type_size(word.take(stop-start)):
+      var n: u32=0
+      if style: n=cl_put(edit dst:, pos: n, part: b"\x42")
+      if weight: n=cl_put(edit dst:, pos: n, part: b"\x41")
+      n=cl_put(edit dst:, pos: n, part: b"\x40")
+      if slash!=CL_NONE: n=cl_put(edit dst:, pos: n, part: b"\x45")
+      if i<end: n=cl_put(edit dst:, pos: n, part: b"\x43")
+      return n
+    if not style and cl_same(a: word, b: b"italic"):
+      style=true
+    else:
+      if weight: return 0
+      if base_integer(s: word, is_signed: false, edit dst: number.as_mut_slice())!=0: return 0
+      if number[0]>65535: return 0
+      weight=true
+    while i<end:
+      let next=base_scalar(s: value, at: i)
+      if not base_whitespace(as_u32(next)): break
+      i=as_u32(next>>32)
+  return 0

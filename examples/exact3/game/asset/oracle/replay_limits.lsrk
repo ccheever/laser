@@ -1,0 +1,33 @@
+fn ga_replay_limit(b: Slice[u8]) -> bool:
+	var length: FixedArray[u32,1]=fixed_new()
+	let n=ga_long(b:, p: 0)
+	let code=ga_capacity(count: n, stride: b.read_u32_le(8), prefix: b.read_u32_le(12), edit length: length.as_mut_slice())
+	if b[16]!=0: return code==820+as_u32(b[16]) and length[0]==0
+	return code==0 and length[0]==b.read_u32_le(17)
+
+fn ga_fault_status(kind: u8, b: Slice[u8]) -> u32:
+	var info: FixedArray[u32,15]=fixed_new()
+	if kind==1: return ga_picture(b:, seed: 0, edit info: info.as_mut_slice())
+	if kind==2: return ga_sound(b:, seed: 0, edit info: info.as_mut_slice())
+	if kind==3: return ga_catalogue(b:, seed: 0, tail: false, edit info: info.as_mut_slice())
+	if kind==4: return ga_model(b:, edit spans: info.as_mut_slice())
+	return ga_animation(b:, edit spans: info.as_mut_slice())
+
+fn ga_replay_refusals(b: Slice[u8]) -> bool:
+	let count=as_u32(b[1])
+	let base=b.tail(2+count*11)
+	var copy: FixedArray[u8,4096]=fixed_new()
+	let n=ga_copy(edit dst: copy.as_mut_slice(), p: 0, src: base)
+	for t in 0..<count:
+		let p=2+t*11
+		let i=b.read_u32_le(p)
+		let j=b.read_u32_le(p+5)
+		copy[i]=b[p+4]
+		copy[j]=b[p+9]
+		let code=ga_fault_status(kind: b[0], b: copy.as_slice().take(n))
+		if b[p+10]==0:
+			if code!=0: return false
+		else if code!=819+as_u32(b[p+10]): return false
+		copy[i]=base[i]
+		copy[j]=base[j]
+	return true

@@ -1,0 +1,200 @@
+// Toolchain shared descriptors. Only the originating K job may issue IDs.
+// A presence bit or 0xffffffff distinguishes absence from an empty range.
+// @ref LLP 0040.001.000 — sibling declarations use fixed-width integer fields.
+pub record XtcSpan:
+	start: u32
+	length: u32
+
+pub record XtcIdentity:
+	volume: u64
+	number: u64
+
+pub record XtcHandle:
+	slot: u32
+	generation: u32
+
+// Discriminants, progress and credits are independent of output length.
+pub record XtcProgress:
+	status: u32
+	completed: u32
+	published: u32
+	remaining: u64
+	needed: u64
+
+pub record XtcRefusal:
+	code: u32
+	reason: u32
+	remedy: u32
+
+pub record XtcRequest:
+	op: u32
+	ticket: u64
+	handle: u32
+	other: u32
+	path: u32
+	second: u32
+	flags: u32
+	buffer: u32
+	offset: u64
+	limit: u64
+
+pub record XtcCompletion:
+	ticket: u64
+	result: i64
+	errno: u32
+	mode: u32
+	size: u64
+	volume: u64
+	number: u64
+	data: u32
+
+pub record XtcPlace:
+	path: u32
+	ancestors: u32
+	identity: u32
+	held: u32
+
+pub record XtcStamp:
+	name: u32
+	identity: u32
+	size: u64
+	modified: i64
+	changed: i64
+	mode: u32
+
+pub record XtcFile:
+	name: u32
+	data: u32
+	executable: u32
+	digest: u32
+
+pub record XtcArchive:
+	hash: u32
+	length: u64
+	data: u32
+	files: u32
+
+pub record XtcCommit:
+	commit: u32
+	tree: u32
+	version: u32
+	target: u32
+	core: u32
+	parts: u32
+
+pub record XtcOrigin:
+	kind: u32
+	location: u32
+	deadline: u64
+	policy: u32
+
+pub record XtcWalk:
+	directory: u32
+	names: u32
+	cursor: u32
+	prefix: u32
+
+pub record XtcLoad:
+	offset: u64
+	vaddr: u64
+	filesz: u64
+
+pub record XtcProblem:
+	tag: u32
+	index: u32
+	value: u64
+	start: u32
+	length: u32
+
+pub record XtcStage:
+	parent: u32
+	name: u32
+	identity: u32
+	state: u32
+
+pub record XtcUpdate:
+	status: u32
+	previous: u32
+	toolchain: u32
+	commit: u32
+	sequence: u64
+	head_age_seconds: u64
+	head_future_seconds: u64
+	head_age_warning: u32
+
+pub record XtcCheckpoint:
+	domain: u32
+	channel: u32
+	root_version: u64
+	root_sha256: u32
+	targets_seq: u64
+	targets_sha256: u32
+	timestamp_seq_floor: u64
+	timestamp_sha256: u32
+	time_floor: u64
+
+pub record XtcOriginFloor:
+	next_timestamp_seq: u64
+	prior_timestamp_seq_floor: u64
+	effective_now: u64
+
+pub record XtcPrepared:
+	trust_handle: u32
+	root_version: u64
+	root_exists: u32
+	root_bytes: u32
+	targets_bytes: u32
+	timestamp_bytes: u32
+	root_stage: u32
+	targets_stage: u32
+	timestamp_stage: u32
+	prev_targets: u32
+	ts_targets: u32
+	had_prev_timestamp: u32
+	checkpoint: u32
+	checkpoint_bytes: u32
+
+pub record XtcCatalogPage:
+	domain: u32
+	channel: u32
+	target: u32
+	has_head: u32
+	head_sequence: u64
+	head_targets_sha256: u32
+	min_sequence: u64
+	max_sequence: u64
+	issued_at: u64
+	expires_at: u64
+	prev_page_sha256: u32
+	rows: u32
+
+pub record XtcVerifiedCatalog:
+	domain: u32
+	channel: u32
+	target: u32
+	root_version: u64
+	head_sequence: u64
+	head_targets_sha256: u32
+	issued_at: u64
+	expires_at: u64
+	pages_fetched: u32
+	has_more_pages: u32
+	releases: u32
+
+pub record XtcPreparedCatalog:
+	head_bytes: u32
+	history_pages: u32
+
+pub record XtcLeg:
+	unit: u32
+	host_os: u32
+	host_arch: u32
+	capability_scope: u32
+	evidence: u32
+
+pub record XtcSigner:
+	home: u32
+	key: u32
+	ledger: u32
+	floor: u32
+	backup: u32

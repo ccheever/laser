@@ -25,15 +25,15 @@ fn md_quote(a: u32, b: u32, mark: bool, edit w: Slice[u32]) -> u32:
 		i=j+1
 		if i<b and w[i]==32: i+=1
 		if mark:
-			w[w[MD_COL_H]+j]=1
-			w[w[MD_COL_H]+i-1]=1
+			let _=md_store(i: w[MD_COL_H]+j, x: 1, edit w:)
+			let _=md_store(i: w[MD_COL_H]+i-1, x: 1, edit w:)
 		n+=1
 	return i
 
 fn md_hide(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	for i in a..<b:
-		w[w[MD_COL_H]+i]=1
+		let _=md_store(i: w[MD_COL_H]+i, x: 1, edit w:)
 	return b
 
 fn md_prefix(a: u32, b: u32, p: u32, mark: bool, edit w: Slice[u32]) -> u32:
@@ -42,22 +42,22 @@ fn md_prefix(a: u32, b: u32, p: u32, mark: bool, edit w: Slice[u32]) -> u32:
 	var q: u32=0
 	for x in a..<base:
 		if w[x]==62: q+=1
-	w[p]=a
-	w[p+1]=b
-	w[p+5]=q
-	w[p+7]=base
+	let _=md_store(i: p, x: a, edit w:)
+	let _=md_store(i: p+1, x: b, edit w:)
+	let _=md_store(i: p+5, x: q, edit w:)
+	let _=md_store(i: p+7, x: base, edit w:)
 	let t=md_left(a: base, b:, w:)
-	w[p+6]=t
-	w[p+12]=t
-	w[p+13]=t
-	w[p+2]=0
-	w[p+3]=0
-	w[p+4]=0
+	let _=md_store(i: p+6, x: t, edit w:)
+	let _=md_store(i: p+12, x: t, edit w:)
+	let _=md_store(i: p+13, x: t, edit w:)
+	let _=md_store(i: p+2, x: 0, edit w:)
+	let _=md_store(i: p+3, x: 0, edit w:)
+	let _=md_store(i: p+4, x: 0, edit w:)
 	let h=md_run(a: base, b:, c: 35, w:)
 	if h>base and h-base<=6 and (h==b or w[h]==32):
-		w[p+2]=1
-		w[p+3]=h-base
-		w[p+6]=md_run(a: h, b:, c: 32, w:)
+		let _=md_store(i: p+2, x: 1, edit w:)
+		let _=md_store(i: p+3, x: h-base, edit w:)
+		let _=md_store(i: p+6, x: md_run(a: h, b:, c: 32, w:), edit w:)
 		return base
 	var j=base
 	var cols: u32=0
@@ -75,15 +75,15 @@ fn md_prefix(a: u32, b: u32, p: u32, mark: bool, edit w: Slice[u32]) -> u32:
 		kind=3
 	if k<b and w[k]!=32: return base
 	var c=md_min(a: k+1, b:)
-	w[p+12]=j
-	w[p+13]=k
+	let _=md_store(i: p+12, x: j, edit w:)
+	let _=md_store(i: p+13, x: k, edit w:)
 	if kind==2 and c+3<=b and w[c]==91 and md_has(c: w[c+1], pat: b" xX") and w[c+2]==93 and (c+3==b or w[c+3]==32):
 		kind=4
-		w[p+3]=md_bit(x: w[c+1]!=32)
+		let _=md_store(i: p+3, x: md_bit(x: w[c+1]!=32), edit w:)
 		c=md_min(a: c+4, b:)
-	w[p+2]=kind
-	w[p+4]=md_min(a: cols/2, b: 255)
-	w[p+6]=c
+	let _=md_store(i: p+2, x: kind, edit w:)
+	let _=md_store(i: p+4, x: md_min(a: cols/2, b: 255), edit w:)
+	let _=md_store(i: p+6, x: c, edit w:)
 	return base
 
 fn md_rule(a: u32, b: u32, w: Slice[u32]) -> bool:
@@ -115,13 +115,13 @@ fn md_fence(a: u32, b: u32, w: Slice[u32]) -> u32:
 fn md_block(a: u32, b: u32, k: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let p=w[MD_BLOCK]+w[MD_NB]*MD_BS
-	w[MD_NB]+=1
-	w[p]=a
-	w[p+1]=b
-	w[p+2]=k
-	w[p+6]=b
-	w[p+10]=a
-	w[p+11]=b
+	let _=md_store(i: MD_NB, x: w[MD_NB]+(1), edit w:)
+	let _=md_store(i: p, x: a, edit w:)
+	let _=md_store(i: p+1, x: b, edit w:)
+	let _=md_store(i: p+2, x: k, edit w:)
+	let _=md_store(i: p+6, x: b, edit w:)
+	let _=md_store(i: p+10, x: a, edit w:)
+	let _=md_store(i: p+11, x: b, edit w:)
 	return p
 
 fn md_fenced(a: u32, b: u32, j: u32, edit w: Slice[u32]) -> u32:
@@ -143,26 +143,26 @@ fn md_fenced(a: u32, b: u32, j: u32, edit w: Slice[u32]) -> u32:
 		i=md_after(b: e, w:)
 	let p=md_block(a:, b:, k: 6, edit w:)
 	let info=md_left(a: j, b:, w:)
-	w[p+8]=info
-	w[p+9]=md_right(a: info, b:, w:)
-	w[p+11]=e
+	let _=md_store(i: p+8, x: info, edit w:)
+	let _=md_store(i: p+9, x: md_right(a: info, b:, w:), edit w:)
+	let _=md_store(i: p+11, x: e, edit w:)
 	let _=md_hide(a:, b:, edit w:)
 	if start<i:
 		let q=md_block(a: start, b: last, k: 7, edit w:)
-		w[q+8]=info
-		w[q+9]=w[p+9]
-		w[q+10]=a
-		w[q+11]=e
+		let _=md_store(i: q+8, x: info, edit w:)
+		let _=md_store(i: q+9, x: w[p+9], edit w:)
+		let _=md_store(i: q+10, x: a, edit w:)
+		let _=md_store(i: q+11, x: e, edit w:)
 	if close!=0:
 		let q=md_block(a: close, b: e, k: 6, edit w:)
-		w[q+10]=a
+		let _=md_store(i: q+10, x: a, edit w:)
 		let _=md_hide(a: close, b: e, edit w:)
 	return md_after(b: e, w:)
 
 fn md_replace(a: u32, b: u32, k: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	w[w[MD_COL_R]+a]=k
-	w[w[MD_COL_REND]+a]=b
+	let _=md_store(i: w[MD_COL_R]+a, x: k, edit w:)
+	let _=md_store(i: w[MD_COL_REND]+a, x: b, edit w:)
 	return b
 
 fn md_blocks(edit w: Slice[u32]) -> u32:
@@ -178,7 +178,7 @@ fn md_blocks(edit w: Slice[u32]) -> u32:
 		let nxt=md_after(b:, w:)
 		if t==b:
 			for j in a..<b:
-				w[w[MD_COL_H]+j]=0
+				let _=md_store(i: w[MD_COL_H]+j, x: 0, edit w:)
 			pending=0
 			a=nxt
 			continue
@@ -186,12 +186,12 @@ fn md_blocks(edit w: Slice[u32]) -> u32:
 		let f=md_fence(a: base, b:, w:)
 		if q==0 and f!=0:
 			for j in 0..<MD_BS:
-				w[p+j]=0
+				let _=md_store(i: p+j, x: 0, edit w:)
 			a=md_fenced(a:, b:, j: f, edit w:)
 			pending=0
 			continue
-		w[p+10]=a
-		w[p+11]=b
+		let _=md_store(i: p+10, x: a, edit w:)
+		let _=md_store(i: p+11, x: b, edit w:)
 		var k=w[p+2]
 		var c=w[p+6]
 		var end=b
@@ -203,18 +203,18 @@ fn md_blocks(edit w: Slice[u32]) -> u32:
 		else if md_rule(a: t, b: md_right(a: t, b:, w:), w:):
 			k=5
 			c=b
-			w[p+4]=0
+			let _=md_store(i: p+4, x: 0, edit w:)
 			let _=md_replace(a: base, b:, k: 4, edit w:)
 		else if md_starts(a: base, b:, pat: b"[^", w:) and z>base+2 and z+1<b and w[z+1]==58 and md_word(a: base+2, b: z, w:)==z:
 			k=8
 			c=md_run(a: z+2, b:, c: 32, w:)
 			let _=md_replace(a: base, b: c, k: 6, edit w:)
-			w[p+13]=z
+			let _=md_store(i: p+13, x: z, edit w:)
 		else if k==2:
 			let _=md_replace(a: m, b: y, k: 1, edit w:)
 		else if k==3:
 			for j in m..<y:
-				w[w[MD_COL_F]+j]=MD_MARKER
+				let _=md_store(i: w[MD_COL_F]+j, x: MD_MARKER, edit w:)
 		else if k==4:
 			let _=md_hide(a: m, b: y+1, edit w:)
 			let _=md_replace(a: y+1, b: y+4, k: 2+w[p+3], edit w:)
@@ -229,25 +229,25 @@ fn md_blocks(edit w: Slice[u32]) -> u32:
 				end=l
 				j=md_after(b: l, w:)
 		else if pending!=0 and (q==0 or q==w[pending+5]):
-			w[pending+1]=b
-			w[pending+11]=b
-			w[w[MD_COL_NEXT]+tail]=t
-			w[w[MD_COL_STOP]+t]=b
-			w[w[MD_COL_CONTENT]+t]=1
+			let _=md_store(i: pending+1, x: b, edit w:)
+			let _=md_store(i: pending+11, x: b, edit w:)
+			let _=md_store(i: w[MD_COL_NEXT]+tail, x: t, edit w:)
+			let _=md_store(i: w[MD_COL_STOP]+t, x: b, edit w:)
+			let _=md_store(i: w[MD_COL_CONTENT]+t, x: 1, edit w:)
 			tail=t
 			a=nxt
 			continue
 		else:
 			c=base
-		w[p+1]=end
-		w[p+2]=k
-		w[p+6]=c
-		w[p+11]=end
+		let _=md_store(i: p+1, x: end, edit w:)
+		let _=md_store(i: p+2, x: k, edit w:)
+		let _=md_store(i: p+6, x: c, edit w:)
+		let _=md_store(i: p+11, x: end, edit w:)
 		if k==9:
-			w[p+4]=0
-		w[w[MD_COL_STOP]+c]=b
-		w[w[MD_COL_CONTENT]+c]=1
-		w[MD_NB]+=1
+			let _=md_store(i: p+4, x: 0, edit w:)
+		let _=md_store(i: w[MD_COL_STOP]+c, x: b, edit w:)
+		let _=md_store(i: w[MD_COL_CONTENT]+c, x: 1, edit w:)
+		let _=md_store(i: MD_NB, x: w[MD_NB]+(1), edit w:)
 		pending=0
 		if k==0 or k==8 or (k>=2 and k<=4): pending=p
 		tail=c

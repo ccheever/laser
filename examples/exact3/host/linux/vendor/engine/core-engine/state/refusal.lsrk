@@ -1,0 +1,246 @@
+// ActionFault tags follow vm/action.rs. Core, trap, and reader tags
+// use their dependency's representation. A question hides an inner
+// reader from the action prefix but never hides its constraint.
+const CE_STATE_EVENT: u32=1
+const CE_STATE_TRAP: u32=2
+const CE_STATE_CORE: u32=3
+const CE_STATE_ARITY: u32=4
+const CE_STATE_ARGUMENT: u32=5
+const CE_STATE_VALUE: u32=6
+const CE_STATE_DERIVE: u32=7
+const CE_STATE_SLOT: u32=8
+const CE_STATE_LONG: u32=9
+const CE_STATE_ROUTER: u32=13
+
+fn ce_action_refusal_new(action: u32, has_action: u8, error: u32, retry: u8, kind: u32, development: bool, edit router: u32) -> CeActionRefusal:
+	var detail: u32=0
+	if development and kind==CE_STATE_ROUTER:
+		detail=router
+		router=0
+	return CeActionRefusal(action:, has_action:, error:, retry:, detail:)
+
+// Low word is a Verdict. High word selects Named, Message or Action.
+@export_abi
+pub fn ce_delivery(kind, core: u32, layout: bool) -> u64:
+	if kind==CE_STATE_CORE:
+		if core==2 and layout: return as_u64(EA_COMMIT_REFUSED)
+		if core==0 or core==1: return (as_u64(2)<<32)|as_u64(EA_DELAYED)
+	return (as_u64(2)<<32)|as_u64(EA_COMMIT_REFUSED)
+
+fn ce_state_text(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not ce_state_utf8(s): return CE_BAD
+	if s.len>dst.len: return CE_SPACE
+	for i in 0..<s.len: dst[i]=s[i]
+	return s.len
+
+// Reader tags are core-eval's 1..4. A trap leaf with an outer question
+// has outer=5. Pass the full constraint text even for nested questions.
+@export_abi
+pub fn ce_reason_key(tag, kind, leaf, outer: u32, retry, layout: bool, selection: u32, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==0: return ce_state_text(s: text, edit dst:)
+	if tag==1: return ce_state_text(s: b"reply.refused", edit dst:)
+	if tag!=2 or kind>CE_STATE_ROUTER: return CE_BAD
+	if kind==CE_STATE_TRAP and leaf==22 and (selection&65536)!=0:
+		let n=ce_constraint(code: leaf, text:)
+		if n>text.len: return CE_BAD
+		return ce_state_text(s: text.take(n), edit dst:)
+	if retry: return ce_state_text(s: b"action.retry", edit dst:)
+	if kind==CE_STATE_TRAP:
+		if outer==1: return ce_state_text(s: b"derive.trap", edit dst:)
+		if outer==2: return ce_state_text(s: b"binding.trap", edit dst:)
+		if outer==3: return ce_state_text(s: b"resource.trap", edit dst:)
+		if outer==4: return ce_state_text(s: b"region.trap", edit dst:)
+		if outer==0 and leaf==21: return ce_state_text(s: b"action.source-argument", edit dst:)
+		return ce_state_text(s: b"action.trap", edit dst:)
+	if kind==CE_STATE_SLOT: return ce_state_text(s: b"action.slot-type", edit dst:)
+	if kind==CE_STATE_VALUE: return ce_state_text(s: b"action.non-finite-value", edit dst:)
+	if kind==CE_STATE_DERIVE: return ce_state_text(s: b"action.non-finite-derive", edit dst:)
+	if kind==CE_STATE_LONG: return ce_state_text(s: b"action.string-too-long", edit dst:)
+	if kind==CE_STATE_ARITY or kind==CE_STATE_ARGUMENT: return ce_state_text(s: b"action.arguments", edit dst:)
+	if kind==CE_STATE_EVENT: return ce_state_text(s: b"action.event", edit dst:)
+	if kind==CE_STATE_CORE and layout: return ce_state_text(s: text, edit dst:)
+	return ce_state_text(s: b"action.refused", edit dst:)
+
+fn ce_state_fault(kind: u32, field: Slice[u8], x, y: u64, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if kind==CE_STATE_SLOT or kind==CE_STATE_ARGUMENT:
+		if kind==CE_STATE_SLOT:
+			if not ce_put(edit dst:, edit w:, s: b"the write to \x60"): return false
+		else:
+			if not ce_put(edit dst:, edit w:, s: b"argument \x60"): return false
+		if not ce_put(edit dst:, edit w:, s: field): return false
+		return ce_put(edit dst:, edit w:, s: b"\x60 has the wrong type")
+	if kind==CE_STATE_ROUTER: return ce_put(edit dst:, edit w:, s: b"the router it writes is refused")
+	if kind==CE_STATE_VALUE or kind==CE_STATE_DERIVE or kind==CE_STATE_LONG:
+		if kind==CE_STATE_LONG:
+			if not ce_put(edit dst:, edit w:, s: b"StringTooLong { name: "): return false
+		else:
+			if not ce_put(edit dst:, edit w:, s: b"NonFiniteValue { name: "): return false
+		if not ce_state_debug(s: field, edit dst:, edit w:): return false
+		return ce_put(edit dst:, edit w:, s: b" }")
+	if kind==CE_STATE_ARITY:
+		if not ce_put(edit dst:, edit w:, s: b"Arity { action: "): return false
+		if not ce_state_debug(s: field, edit dst:, edit w:): return false
+		if not ce_put(edit dst:, edit w:, s: b", expected: "): return false
+		if not ce_uint(edit dst:, edit w:, value: x, width: 1): return false
+		if not ce_put(edit dst:, edit w:, s: b", actual: "): return false
+		if not ce_uint(edit dst:, edit w:, value: y, width: 1): return false
+		return ce_put(edit dst:, edit w:, s: b" }")
+	if kind==10: return ce_put(edit dst:, edit w:, s: b"NonFiniteClock")
+	if kind==11: return ce_put(edit dst:, edit w:, s: b"ClockOutOfRange")
+	if kind==12: return ce_put(edit dst:, edit w:, s: b"MissingRouter")
+	if kind==0:
+		if not ce_put(edit dst:, edit w:, s: b"UnknownAction(ActionsId("): return false
+		if not ce_uint(edit dst:, edit w:, value: x, width: 1): return false
+		return ce_put(edit dst:, edit w:, s: b"))")
+	return false
+
+@export_abi
+pub fn ce_action_refusal_message(kind: u32, retry, named, detailed: bool, action, field, names: Slice[u8], trap: Slice[u32], x, y: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind>CE_STATE_ROUTER or not ce_state_utf8(action) or not ce_state_utf8(field): return CE_BAD
+	var w=ce_writer(4294967295)
+	if retry:
+		if not named: return ce_state_text(s: b"The waiting send remains due. Retry when a turn can be reserved.", edit dst:)
+		if not ce_put(edit dst:, edit w:, s: b"Continuation \x60"): return w.err
+		if not ce_put(edit dst:, edit w:, s: action): return w.err
+		if not ce_put(edit dst:, edit w:, s: b"\x60 remains due. Retry when a turn can be reserved."): return w.err
+		return w.pos
+	if detailed: return ce_state_text(s: field, edit dst:)
+	var prefix=named and kind!=CE_STATE_VALUE and kind!=CE_STATE_DERIVE
+	if kind==CE_STATE_TRAP and trap.len>=8 and trap[4]<=4: prefix=false
+	if prefix:
+		if not ce_put(edit dst:, edit w:, s: b"Action \x60"): return w.err
+		if not ce_put(edit dst:, edit w:, s: action): return w.err
+		if not ce_put(edit dst:, edit w:, s: b"\x60 refused because "): return w.err
+	if kind==CE_STATE_TRAP:
+		let n=ce_chain(e: trap, names:, text: field, request: false, edit dst: dst.tail_mut(w.pos))
+		if n>=CE_UNCHANGED: return n
+		return w.pos+n
+	if kind==CE_STATE_EVENT or kind==CE_STATE_CORE:
+		var ok=false
+		if kind==CE_STATE_EVENT:
+			ok=ce_state_event(x:, y:, field:, chain: trap, edit dst:, edit w:)
+		else:
+			ok=ce_state_core(x:, y:, edit dst:, edit w:)
+		if ok: return w.pos
+		if w.err==0: return CE_BAD
+		return w.err
+	if not ce_state_fault(kind:, field:, x:, y:, edit dst:, edit w:): return w.err
+	return w.pos
+
+// Before requesting a development detail, offer a single-use token.
+// The router retains the string until this constructor consumes it.
+@export_abi
+pub fn ce_state_take_detail(kind: u32, development: bool) -> bool:
+	var token: u32=1
+	let r=ce_action_refusal_new(action: 0, has_action: 0, error: 0, retry: 0, kind:, development:, edit router: token)
+	return r.detail!=0
+
+const CE_STATE_EVENTS: Slice[u8]=b"Press\x00Change\x00Hover\x00Focus\x00Blur\x00Key\x00Submit\x00Load\x00Message\x00Contextmenu\x00Dblclick\x00Swiperight\x00Scroll\x00Navigate\x00Heightrelease\x00Transformgeometry\x00Transformrelease\x00Reorderdrop\x00Reachstart\x00Reachend\x00Loadedmetadata\x00Durationchange\x00Timeupdate\x00Play\x00Playing\x00Pause\x00Ended\x00Waiting\x00Seeking\x00Seeked\x00Ratechange\x00Volumechange\x00Error\x00Canplay\x00Pan\x00Select\x00Refresh\x00Input\x00Cancel\x00Panrelease\x00Pointerdown\x00Pointerup\x00Pointermove\x00Copy\x00Cut\x00Paste\x00Selectionchange\x00Beforeunload\x00Wheel\x00Drop\x00Resize\x00Seekbackward\x00Seekforward\x00Seekto\x00Previoustrack\x00Nexttrack\x00Stop\x00Fullscreenchange\x00Keyup\x00Keycapture\x00Intersect\x00Focusin\x00Focusout\x00Close\x00Toggle\x00Scrollend\x00Beforeinput\x00Midimessage\x00Dragenter\x00Dragleave\x00Currententrychange\x00Navigatesuccess\x00Navigateerror\x00Atompress\x00Newwindow\x00Download\x00Capture\x00Userpromptopened\x00Enterpictureinpicture\x00Leavepictureinpicture\x00Pictureinpictureerror\x00Historyswipe\x00Swipeleft\x00Scrolldragstart\x00Scrolldragend\x00Detentrelease\x00Longpress\x00Keyboardgeometrychange\x00Dragstart\x00Dragend\x00Dragover\x00Pancancel\x00"
+
+const CE_STATE_DOORS: Slice[u8]=b"Busy\x00Suspended\x00InvalidIdentity\x00WrongClass\x00WrongSequence\x00"
+
+const CE_STATE_FAULTS: Slice[u8]=b"DivByZero\x00CycleDetected\x00InvalidPhase\x00StepBudgetExceeded\x00DepthBudgetExceeded\x00InvalidOpcode\x00UnsupportedOpcode\x00TypeMismatch\x00StackUnderflow\x00OutOfBounds\x00AllocationRefused\x00ResourceExhausted\x00InvalidPlan\x00MalformedRecord\x00MalformedStyle\x00IntegerOverflow\x00StaleSlot\x00StaleBase\x00BudgetExceeded\x00StaleScope\x00"
+
+const CE_STATE_LAYOUTS: Slice[u8]=b"GridTrackLimit\x00WritingMode\x00PositionedBlockAlignment\x00UnlinkedFlex\x00UnlinkedGrid\x00UnlinkedInline\x00UnlinkedColumns\x00UnlinkedSolver\x00Space\x00Fragmentation\x00Length\x00Leaf\x00Node\x00FontRange\x00"
+
+// Binary search over 24-bit transition points for Rust string Debug.
+// The first interval includes U+0000, which uses the short escape.
+@export_abi
+pub fn ce_state_escape(c: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=CE_STATE_ESCAPES.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let p=mid*3
+		let at=as_u32(CE_STATE_ESCAPES[p])|(as_u32(CE_STATE_ESCAPES[p+1])<<8)|(as_u32(CE_STATE_ESCAPES[p+2])<<16)
+		if at<=c: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn ce_state_debug(s: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets fuel
+	if not ce_byte(edit dst:, edit w:, b: 34): return false
+	var i: u32=0
+	while i<s.len:
+		let c=ce_scalar(s:, i:)
+		if c==CE_BAD:
+			w.err=CE_BAD
+			return false
+		let end=i+ce_width(c)
+		if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+			if not ce_byte(edit dst:, edit w:, b: 92): return false
+			var b=c
+			if c==0: b=48
+			if c==9: b=116
+			if c==10: b=110
+			if c==13: b=114
+			if not ce_byte(edit dst:, edit w:, b: b): return false
+		else:
+			if ce_state_escape(c):
+				if not ce_put(edit dst:, edit w:, s: b"\x5cu{"): return false
+				var visible=false
+				for j in 0..<6:
+					let digit=(c>>((5-j)*4))&15
+					if digit!=0: visible=true
+					if visible and not ce_byte(edit dst:, edit w:, b: ce_hex(digit)): return false
+				if not ce_byte(edit dst:, edit w:, b: 125): return false
+			else:
+				if not ce_copy(edit dst:, edit w:, s:, a: i, z: end): return false
+		i=end
+	return ce_byte(edit dst:, edit w:, b: 34)
+
+// x is CoreVerdict's tag. y holds the door or fault tag in its low byte,
+// with an optional LayoutRefusalKey above that. No borrowed Debug text.
+fn ce_state_core(x, y: u64, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if x>3 or y>0xffff: return false
+	if x==1: return ce_put(edit dst:, edit w:, s: b"Core(ResourceExhausted)")
+	if x==0:
+		if y>=5: return false
+		if not ce_put(edit dst:, edit w:, s: b"Core(Door("): return false
+		if not ce_named(edit dst:, edit w:, names: CE_STATE_DOORS, id: as_u32(y)): return false
+		return ce_put(edit dst:, edit w:, s: b"))")
+	if x==2:
+		if not ce_put(edit dst:, edit w:, s: b"Core(Refused(Fault("): return false
+	else:
+		if not ce_put(edit dst:, edit w:, s: b"Core(InvalidPlan("): return false
+	if (y&255)==20:
+		let key=as_u32(y>>8)
+		if key>=14: return false
+		if not ce_put(edit dst:, edit w:, s: b"LayoutRefused("): return false
+		if not ce_named(edit dst:, edit w:, names: CE_STATE_LAYOUTS, id: key): return false
+		if not ce_byte(edit dst:, edit w:, b: 41): return false
+	else:
+		if y>=20: return false
+		if not ce_named(edit dst:, edit w:, names: CE_STATE_FAULTS, id: as_u32(y)): return false
+	if x==2 and not ce_byte(edit dst:, edit w:, b: 41): return false
+	return ce_put(edit dst:, edit w:, s: b"))")
+
+// x identifies EventError. A slot is generation high and slot low.
+// Reader and question chains are an explicit outside-in stack.
+fn ce_state_event(x, y: u64, field: Slice[u8], chain: Slice[u32], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets fuel
+	if x==0:
+		if not ce_put(edit dst:, edit w:, s: b"Event(UnknownTarget(SlotId { slot: "): return false
+		if not ce_uint(edit dst:, edit w:, value: y&4294967295, width: 1): return false
+		if not ce_put(edit dst:, edit w:, s: b", generation: "): return false
+		if not ce_uint(edit dst:, edit w:, value: y>>32, width: 1): return false
+		return ce_put(edit dst:, edit w:, s: b" }))")
+	if x==1:
+		if y>=92: return false
+		if not ce_put(edit dst:, edit w:, s: b"Event(MissingHandler("): return false
+		if not ce_named(edit dst:, edit w:, names: CE_STATE_EVENTS, id: as_u32(y)): return false
+	if x==2:
+		if not ce_put(edit dst:, edit w:, s: b"Event(ControlPayload("): return false
+		if not ce_state_debug(s: field, edit dst:, edit w:): return false
+	if x==3:
+		if chain.len<4 or chain.len%4!=0 or chain[0]==0 or chain[0]>24: return false
+		let levels=chain.len/4
+		for i in 1..<levels:
+			if chain[4*i]==0 or chain[4*i]>10: return false
+		if not ce_put(edit dst:, edit w:, s: b"Event(Argument("): return false
+		if not ce_debug_cause(e: chain, start: 4, text: field, edit dst:, edit w:): return false
+	if x>3: return false
+	return ce_put(edit dst:, edit w:, s: b"))")

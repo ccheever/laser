@@ -1,0 +1,311 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "entry": "./check.sh",
+  "oracle": {
+    "commands": [
+      "rustc --version",
+      "cargo --version",
+      "cargo build --offline --locked --release --lib --message-format=json -p exact-data-actor-api",
+      "rustc --edition=2021 -Cpanic=abort -O $CRATE/oracle/main.rs --extern exact_data_actor_api=$CARGO_TARGET_DIR/release/libexact_data_actor_api.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib --extern exact_engine_wire=$CARGO_TARGET_DIR/release/build/exact-engine-wire/7d5c190268d13758/out/libexact_engine_wire-7d5c190268d13758.rlib -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/7d5c190268d13758/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/7b0cd52f94ac9617/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_spanned/6e5fbcdf8563f83c/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/toml/539fcb05c188ae20/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_datetime/8dd276fc701e0f40/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_parser/a3906797da3b495e/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_writer/72962a5eb59eb0b6/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -L dependency=$CARGO_TARGET_DIR/release/build/winnow/acdf9053564b0745/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out -o $CARGO_TARGET_DIR/k/actor/oracle",
+      "$CARGO_TARGET_DIR/k/actor/oracle"
+    ],
+    "library": {
+      "definitions": 41,
+      "largest_local_arrays_bytes": 0
+    },
+    "vectors_sha256": "9dc2c1bec811f36deb42a3668f74258227c694805270c493d27a2f9653bbb422",
+    "cases": 40
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "release_lto": "false",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/k/actor/actor.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/k/actor/actor.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/actor --static-lib $CARGO_TARGET_DIR/k/actor/libactor.a"
+    ],
+    "source_sha256": "3c459651f1c96a678438824857b21e550fbfe75e09d41853eee45dd81a772d1d",
+    "approved": 357,
+    "residual": 297
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/k/actor/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json"
+    ],
+    "audit": {
+      "definitions": 83,
+      "largest_local_arrays_bytes": 196784
+    },
+    "tests": 45,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": [
+      [
+        "stage==2: return 1",
+        "stage==1: return 1",
+        1
+      ],
+      [
+        "stage==4 and event==8",
+        "stage==3 and event==8",
+        1
+      ],
+      [
+        "if p!=0: return 14",
+        "if p!=0: return 13",
+        1
+      ],
+      [
+        "q[15]==2:",
+        "q[15]==3:",
+        1
+      ],
+      [
+        "m[p+10]-=bytes",
+        "m[p+10]-=0",
+        1
+      ],
+      [
+        "if q[11]!=2",
+        "if q[11]!=1",
+        1
+      ],
+      [
+        "seq<=m[p+8]",
+        "seq<m[p+8]",
+        1
+      ],
+      [
+        "if m[p+6]!=0 or m[p+5]>=3",
+        "if m[p+5]>=3",
+        1
+      ],
+      [
+        "m[p+2]==q[9]: return 34",
+        "m[p+2]!=q[9]: return 34",
+        1
+      ],
+      [
+        "if not retiring and fence:",
+        "if retiring and fence:",
+        1
+      ],
+      [
+        "m[5]=0",
+        "m[5]=2",
+        1
+      ],
+      [
+        "q[16]=1",
+        "q[16]=2",
+        1
+      ],
+      [
+        "request[x+4+j]!=reply",
+        "request[x+4+j]==reply",
+        1
+      ],
+      [
+        "if as_u64(key.len)>q[5]",
+        "if as_u64(key.len)>q[6]",
+        1
+      ],
+      [
+        "m[h+1]=q[1]",
+        "m[h+1]=q[1]+1",
+        1
+      ],
+      [
+        ") == reply.",
+        ") != reply.",
+        1
+      ],
+      [
+        "q[16]=q[8]",
+        "q[16]=q[1]",
+        1
+      ],
+      [
+        "dst[2]=limit",
+        "dst[2]=value",
+        1
+      ],
+      [
+        "preconnect requires AcceptedIntent",
+        "preconnect needs AcceptedIntent",
+        1
+      ],
+      [
+        "if op==4 and q[19]!=q[1]",
+        "if op==4 and q[19]==q[1]",
+        1
+      ],
+      [
+        "if m[h+1]==q[8] or m[h+2]==q[9]",
+        "if m[h+1]==q[8] and m[h+2]==q[9]",
+        1
+      ],
+      [
+        "if m[p+13]!=0: return 33",
+        "if m[p+13]!=0: return 34",
+        1
+      ],
+      [
+        "if not actor_equal(a: account",
+        "if actor_equal(a: account",
+        1
+      ],
+      [
+        "if q[11]!=q[3]: return 16",
+        "if q[11]!=q[3]: return 17",
+        1
+      ],
+      [
+        "bytes>m[p+10]",
+        "bytes>=m[p+10]",
+        1
+      ],
+      [
+        "if fields[i]!=0:",
+        "if fields[i]==0:",
+        1
+      ],
+      [
+        "if n!=reply.read_u32_le(y)",
+        "if n==reply.read_u32_le(y)",
+        1
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/k/actor/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/actor/vectors.wasm",
+      "node $CRATE/../../explore/oracle/wasm.js $CARGO_TARGET_DIR/k/actor/vectors.wasm"
+    ],
+    "passed": 45
+  },
+  "comparison": {
+    "commands": [
+      "python3 $CRATE/oracle/adapter/install.py",
+      "rustc --edition=2021 -Cpanic=abort -O $CARGO_TARGET_DIR/k/actor/probe/compare.rs --extern exact_data_actor_api=$CARGO_TARGET_DIR/release/libexact_data_actor_api.rlib --extern exact_model=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out/libexact_model-e101e1528ffb1900.rlib --extern exact_engine_wire=$CARGO_TARGET_DIR/release/build/exact-engine-wire/7d5c190268d13758/out/libexact_engine_wire-7d5c190268d13758.rlib -L $CARGO_TARGET_DIR/k/actor -l static=actor -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-engine-wire/7d5c190268d13758/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e101e1528ffb1900/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/7b0cd52f94ac9617/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_spanned/6e5fbcdf8563f83c/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -L dependency=$CARGO_TARGET_DIR/release/build/toml/539fcb05c188ae20/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_datetime/8dd276fc701e0f40/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_parser/a3906797da3b495e/out -L dependency=$CARGO_TARGET_DIR/release/build/toml_writer/72962a5eb59eb0b6/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -L dependency=$CARGO_TARGET_DIR/release/build/winnow/acdf9053564b0745/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out -o $CARGO_TARGET_DIR/k/actor/probe/compare",
+      "$CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "SKIP_ENTRY=actor_strict $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "SKIP_ENTRY=actor_door $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "SKIP_ENTRY=actor_predicate $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "SKIP_ENTRY=actor_reason $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "SKIP_ENTRY=actor_budget_error $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "SKIP_ENTRY=actor_transition $CARGO_TARGET_DIR/k/actor/probe/compare smoke",
+      "$CARGO_TARGET_DIR/k/actor/probe/compare generate"
+    ],
+    "seed": 731,
+    "inputs": {
+      "reply_admission": 1000000,
+      "budget_utf8": 1000000
+    },
+    "bypasses_refused": [
+      "actor_strict",
+      "actor_door",
+      "actor_predicate",
+      "actor_reason",
+      "actor_budget_error",
+      "actor_transition"
+    ],
+    "driver_sha256": "70ccba59971daf4c31944592f17001e00ad0fad49a01834bedf58b9c1e32eba2"
+  },
+  "rung3": {
+    "commands": [
+      "python3 $CRATE/../../explore/oracle/integrate.py"
+    ],
+    "prebuild": "cargo build --offline --locked -p exact-cli --bins",
+    "exact-data-actor-api": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-data-actor-api -- --test-threads=1",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "exact-engine-js-carrier": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-js-carrier -- --test-threads=1",
+      "passed": 53,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "failures": [
+        "the_collection_launcher_uses_the_rust_data_crate"
+      ],
+      "diagnostics": [
+        "engine/js-carrier/tests/hostless_ibex.rs:1143:68:\ncalled `Result::unwrap()` on an `Err` value: \"$CARGO_TARGET_DIR/k/actor/workspace/engine/js-carrier/../../runner: No such file or directory (os error 2)\""
+      ]
+    },
+    "exact-session-verify": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify -- --test-threads=1",
+      "passed": 114,
+      "failed": 6,
+      "ignored": 16,
+      "exit": 101,
+      "failures": [
+        "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+        "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs",
+        "closed_statics_and_thread_local_inventory_covers_five_crates",
+        "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier",
+        "notes_dropped_save_guards_are_caught",
+        "notes_reaches_each_route_and_names_each_control"
+      ],
+      "diagnostics": [
+        "session/verify/tests/cli.rs:217:5:\nassertion `left == right` failed: {",
+        "session/verify/tests/cli.rs:189:60:\ncalled `Option::unwrap()` on a `None` value",
+        "session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:",
+        "session/verify/tests/footprints_and_certify.rs:308:52:\nproperty parses: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`or` was retired in Contract Slate v1 (LLP 1248): write `||`\", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }",
+        "session/verify/tests/id_and_enum.rs:544:5:\nexpected save guard line in apps/notes",
+        "session/verify/tests/verify.rs:110:5:\nassertion `left == right` failed\n  left: \"incomplete (hostless): 9 held, 0 false, 1 unknown\""
+      ]
+    },
+    "s4_protocol_validate_scene": {
+      "command": "cargo test --offline --locked -p exact-session-verify --test s4_protocol_validate_scene -- --test-threads=1",
+      "source_sha256": "cf985ad448bc02f4e86f259c096a31be150b00a1d94b2099409d4d5149bebce9",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "mutation": [
+        "if request[x+4+j]!=reply[y+4+j]: return ordinal",
+        "if request[x+4+j]==reply[y+4+j]: return ordinal"
+      ],
+      "mutation_refused": true,
+      "refusing_test": "d4_relational_response_predicates_protocol_violation_and_conditional_receipts"
+    }
+  }
+}

@@ -1,0 +1,142 @@
+// Project plan binding rows (is property, property id, closed, literal).
+// An open expression can produce the matching literal in a later revision.
+@export_abi
+pub fn ce_native_needs_dialogs(bindings: Slice[u32],pool: Slice[u8]) -> u32:
+	if bindings.len%4!=0: return 2
+	let count=bindings.len/4
+	for k in 0..<count:
+		let i=k*4
+		if bindings[i]==0: continue
+		let prop=bindings[i+1]
+		if prop==69 or prop==45 or prop==46 or prop==238: return 1
+		if prop!=21 and prop!=33: continue
+		if bindings[i+2]==0: return 1
+		let word=bindings[i+3]
+		if not ce_native_valid(pool:,h:word): return 2
+		if prop==21 and ce_native_word(pool:,h:word,s:b"alertdialog"): return 1
+		if prop==33 and ce_native_word(pool:,h:word,s:b"dialog"): return 1
+	return 0
+
+fn ce_native_nonspace(pool: Slice[u8],h: u32) -> bool:
+	let s=ce_native_span(pool:,h:)
+	let n=s.count
+	for k in 0..<n:
+		if pool[s.first+k]!=32: return true
+	return false
+
+// Input uses dialog row order. Extra columns 28..31 carry semantic tag,
+// closedby, authored detents and navigation grabber. Link bits select root
+// and part readers independently. Missing readers use the engine defaults.
+@export_abi
+pub fn ce_dialog_entry(a: Slice[u32],pool: Slice[u8],links: u32,edit entry: Slice[u32]) -> u32:
+	if a.len!=32 or links>3: return 2
+	if entry.len<32: return 1
+	for j in 7..<32:
+		if j==7 or j==9 or j==12 or j==22 or (j>=25 and j<28): continue
+		if not ce_native_valid(pool:,h:a[j]): return 2
+	for j in 0..<32: entry[j]=0
+	entry[0]=a[0]
+	let alert=ce_native_word(pool:,h:a[13],s:b"alertdialog")
+	let pop=a[14]!=0
+	let commanded=pop or ce_native_word(pool:,h:a[28],s:b"dialog")
+	if alert or commanded:
+		var closes: u32=1
+		var grabber: u32=0
+		if (links&1)!=0:
+			if a[29]>=2:
+				if ce_native_word(pool:,h:a[29],s:b"none"): closes=0
+				else if ce_native_word(pool:,h:a[29],s:b"any"): closes=2
+				else if not ce_native_word(pool:,h:a[29],s:b"closerequest"): return 10
+			if ce_native_nonspace(pool:,h:a[30]): entry[11]=a[30]
+			if a[31]>=2:
+				if ce_native_word(pool:,h:a[31],s:b"visible"): grabber=1
+				else if ce_native_word(pool:,h:a[31],s:b"hidden"): grabber=2
+				else if not ce_native_word(pool:,h:a[31],s:b"auto"): return 11
+		var kind: u32=2
+		if alert:
+			kind=1
+			if closes==2: kind=3
+		else if pop: kind=4
+		entry[7]=kind
+		entry[8]=a[8]
+		entry[9]=sc_flag(on:pop,mask:1)
+		entry[10]=a[10]
+		entry[25]=sc_flag(on:commanded,mask:1)
+		entry[26]=closes
+		entry[27]=grabber
+	if (links&2)!=0 or pop or a[15]!=0:
+		entry[24]=a[8]
+		if (a[12]&1)!=0:
+			for j in 12..<22: entry[j]=a[j]
+			if (links&2)==0:
+				entry[12]=a[12]&3
+				entry[21]=0
+	return 0
+
+fn ce_native_dialog_apply(edit r: Slice[u32],slot: u32,entry: Slice[u32]) -> bool:
+	if entry.len!=32 or slot==0 or not ce_native_slot(r:,i:slot) or r.len-slot<32 or r[slot]!=entry[0]: return false
+	for j in 7..<28:
+		if j!=22 and j!=23: r[slot+j]=entry[j]
+	return true
+
+fn ce_native_dialog_remove(edit r: Slice[u32],slot,node: u32) -> bool:
+	var entry: FixedArray[u32,32]=fixed_new()
+	entry[0]=node
+	return ce_native_dialog_apply(edit r:,slot:,entry:entry.as_slice())
+
+fn ce_native_visit(edit r: Slice[u32],slot: u32,a: Slice[u32],pool: Slice[u8],links: u32) -> u32:
+	var entry: FixedArray[u32,32]=fixed_new()
+	let status=ce_dialog_entry(a:,pool:,links:,edit entry:entry.as_mut_slice())
+	if status!=0: return status
+	if not ce_native_dialog_apply(edit r:,slot:,entry:entry.as_slice()): return 2
+	return 0
+
+fn ce_native_independent(r: Slice[u32],pool: Slice[u8],i: u32,next: Slice[u32],menus: bool) -> bool:
+	if next.len!=32 or i==0 or not ce_native_slot(r:,i:i) or r.len%32!=0: return false
+	if menus and ce_native_context_id(pool:,value:next[15])!=0 and not ce_native_same(pool:,a:r[i+15],b:next[15]): return false
+	if next[24]!=r[i+24] and not ce_native_same(pool:,a:r[i+24],b:next[24]): return false
+	if next[7]!=0 or next[17]!=0 or next[18]!=0 or next[20]!=0: return false
+	var cur=i
+	let count=r.len/32
+	for j in 0..<count:
+		if cur==0: return true
+		if not ce_native_slot(r:,i:cur) or r[cur+7]!=0: return false
+		cur=r[cur+1]
+	return false
+
+fn ce_native_menu_for(r: Slice[u32],pool: Slice[u8],name,shown: u32,menus: bool) -> u32:
+	if menus:
+		if ce_native_context_id(pool:,value:name)==0: return 0
+		return shown
+	return r[ce_native_target(r:,pool:,name:)]
+
+fn ce_native_node(edit r: Slice[u32],slot: u32,a: Slice[u32],pool: Slice[u8],children: CeSpan,symbol_handle: u32,edit symbol: Slice[u8]) -> u32:
+	var update: FixedArray[u32,32]=fixed_new()
+	let status=ce_navigation_extract(a:,pool:,edit update:update.as_mut_slice(),edit symbol:)
+	if status!=0: return status
+	update[5]=children.first
+	update[6]=children.count
+	if update[9]!=0: update[9]=symbol_handle
+	if not ce_native_apply(edit r:,slot:,update:update.as_slice(),replace:true): return 2
+	return 0
+
+// Snapshot bridge. Path rows start at the changed node, with only the
+// old root flag, context and id. The retained tree supplies the parent.
+@export_abi
+pub fn ce_native_delta(r: Slice[u32],pool: Slice[u8],next: Slice[u32],menus: bool) -> u32:
+	if next.len!=32 or r.len<64 or r.len%32!=0: return 2
+	if not ce_native_valid(pool:,h:next[15]) or not ce_native_valid(pool:,h:next[24]): return 2
+	if not ce_native_valid(pool:,h:r[47]) or not ce_native_valid(pool:,h:r[56]): return 2
+	return sc_flag(on:ce_native_independent(r:,pool:,i:32,next:,menus:),mask:1)
+
+@export_abi
+pub fn ce_native_menu_target(r: Slice[u32],pool: Slice[u8],name,shown: u32,menus: bool) -> u64:
+	if r.len<32 or r.len%32!=0 or not ce_native_valid(pool:,h:name): return 2
+	let count=r.len/32
+	for k in 1..<count:
+		let i=32*k
+		if not ce_native_valid(pool:,h:r[i+24]) or (k>1 and r[i]<=r[i-32]): return 2
+	if menus:
+		if ce_native_context_id(pool:,value:name)==0: return 0
+	else if ce_native_target(r:,pool:,name:)==0: return 0
+	return (as_u64(ce_native_menu_for(r:,pool:,name:,shown:,menus:))<<32)|1

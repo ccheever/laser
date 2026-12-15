@@ -1,0 +1,42 @@
+// Shared by math and charts. Write the exact-vector record tape, letting
+// the vendored encoder own compact wire layout and runtime validation.
+fn sh_record(edit r: Slice[u32], w, h: f32, label: Slice[u8]) -> u32:
+	r[0]=5
+	r[1]=5
+	r[2]=0
+	r[3]=0
+	r[4]=0
+	r[5]=0
+	r[6]=f32_to_bits(w)
+	r[7]=f32_to_bits(h)
+	r[8]=label.len
+	for i in 0..<label.len:
+		r[9+i]=as_u32(label[i])
+	return 9+label.len
+
+fn sh_shape(edit r: Slice[u32], p, kind, light, dark: u32, stroke: f32) -> u32:
+	r[2]+=1
+	r[p]=65535
+	r[p+1]=kind
+	r[p+2]=0
+	r[p+3]=0x3f800000
+	for j in 4..<19:
+		r[p+j]=0
+	var color=p+4
+	if stroke>0.0: color=p+9
+	r[color]=2
+	r[color+1]=light
+	r[color+2]=dark
+	r[p+7]=0x3f800000
+	r[p+12]=f32_to_bits(stroke)
+	r[p+13]=1
+	r[p+14]=1
+	r[p+15]=0x40800000
+	r[p+18]=0x3f800000
+	return p+19
+
+fn sh_segment(edit r: Slice[u32], p, verb: u32, x,y: f32) -> u32:
+	r[p]=verb
+	r[p+1]=f32_to_bits(x)
+	r[p+2]=f32_to_bits(y)
+	return p+3

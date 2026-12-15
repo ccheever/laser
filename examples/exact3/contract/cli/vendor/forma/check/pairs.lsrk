@@ -1,0 +1,149 @@
+fn forma_target(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	let k=forma_binding(s:,key:,tab:,mode: 0)
+	if tab[k+2]!=0: return tab[k+2]
+	let r=forma_role_id(s:,key:,bare: true)
+	if r==0: return 0
+	let q=forma_binding(s:,key: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)),tab:,mode: forma_role_mode(s:,role: r))
+	return tab[q+2]
+
+fn forma_named_row(s: Slice[u8],row,r: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if r==0: return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	let len=forma_key_size(key: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r)),mode: forma_role_mode(s:,role: r))
+	let p=forma_write(edit dst:,pos:,v: len)
+	return forma_role_row(s:,r:,edit dst:,pos: p)
+
+fn forma_pair_error(s,key: Slice[u8],row,kind: u32,edit err: Slice[u8],pos: u32) -> u32:
+	var buf: FixedArray[u8,16]=fixed_new()
+	let n=forma_kind_name(kind:,edit dst: buf.as_mut_slice())
+	let word=buf.as_slice().take(n)
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	if key.len==0:
+		return forma_diag(s:,loc: row+4,edit dst: err,pos:,id: b"forma-pair",a: b"`",b: name,c: b"` is a ",d: word,e: b": `pair=` says what a colour is drawn on")
+	let size=forma_diag_open(edit dst: err,pos:,line: s.read_u32_le(row+4),col: s.read_u32_le(row+8),id: b"forma-pair")
+	var p=forma_write(edit dst: err,pos: size,v: 0)
+	p=forma_add(edit dst: err,pos: p,s: b"`pair=")
+	p=forma_add(edit dst: err,pos: p,s: key)
+	p=forma_add(edit dst: err,pos: p,s: b"` names a ")
+	p=forma_add(edit dst: err,pos: p,s: word)
+	p=forma_add(edit dst: err,pos: p,s: b": `pair=` names the colour `")
+	p=forma_add(edit dst: err,pos: p,s: name)
+	p=forma_add(edit dst: err,pos: p,s: b"` is drawn on")
+	return forma_diag_close(edit dst: err,size:,pos: p)
+
+fn forma_pair_list(s: Slice[u8],row: u32) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: row+32)
+	var count: u64=0
+	var blank: u64=0
+	for j in 0..<n:
+		let f=forma_entry(s:,field: row+32,i: j)
+		if not forma_equal(a: s.tail(s.read_u32_le(f)+4).take(forma_count(s:,field: f)),b: b"pair"): continue
+		let list=s.tail(s.read_u32_le(f+4)+4).take(forma_count(s:,field: f+4))
+		var at: u32=0
+		while at<=list.len:
+			let end=forma_find(s: list,start: at,byte: 44)
+			count+=1
+			if forma_skip(s: list,start: at,stop: end)==end: blank=1
+			at=end+1
+	return (blank<<32)|count
+
+// The output table indexes the already emitted spellings. Empty
+// members produce one diagnostic before any of the named members.
+@export_abi
+pub fn forma_pairs(s: Slice[u8],tab: Slice[u32],i: u32,edit seen: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 12,i:)
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let t=forma_token_at(tab:,i:)
+	let shape=forma_pair_list(s:,row:)
+	if shape==0: return 0
+	if tab[t]!=0:
+		return as_u64(forma_pair_error(s:,key: b"",row:,kind: tab[t],edit err:,pos: 0))
+	let cells=as_u32(shape)*2+1
+	let words=cells*3
+	if seen.len<words: return as_u64(FORMA_SHORT)
+	for j in 0..<words:
+		seen[j]=0
+	var q: u32=0
+	var p: u32=0
+	if (shape>>32)!=0:
+		q=forma_diag(s:,loc: row+4,edit dst: err,pos: 0,id: b"forma-pair",a: b"`",b: name,c: b"` has an empty `pair=` name: `pair=` names what it is drawn on, `pair=surface.page` or several, comma-separated",d: b"",e: b"")
+	let n=forma_count(s:,field: row+32)
+	var j: u32=0
+	while j<n:
+		let f=forma_entry(s:,field: row+32,i: j)
+		j+=1
+		if not forma_equal(a: s.tail(s.read_u32_le(f)+4).take(forma_count(s:,field: f)),b: b"pair"): continue
+		let list=s.tail(s.read_u32_le(f+4)+4).take(forma_count(s:,field: f+4))
+		var at: u32=0
+		while at<=list.len:
+			let end=forma_find(s: list,start: at,byte: 44)
+			let lo=forma_skip(s: list,start: at,stop: end)
+			let hi=forma_trim(s: list,start: lo,end:)
+			at=end+1
+			if lo==hi: continue
+			let key=list.tail(lo).take(hi-lo)
+			let id=forma_target(s:,key:,tab:)
+			var r: u32=0
+			var target: u32=0
+			if id==i+1:
+				q=forma_diag(s:,loc: row+4,edit dst: err,pos: q,id: b"forma-pair",a: b"`",b: name,c: b"` says it is drawn on itself: `pair=` names what it is drawn on, another token or a role",d: b"",e: b"")
+				continue
+			if id!=0:
+				let k=forma_token_at(tab:,i: id-1)
+				if tab[k]!=0:
+					q=forma_pair_error(s:,key:,row:,kind: tab[k],edit err:,pos: q)
+					continue
+				target=forma_entry(s:,field: 12,i: id-1)
+				r=tab[k+2]
+			else:
+				r=forma_role_id(s:,key:,bare: true)
+				if r==0:
+					q=forma_diag(s:,loc: row+4,edit dst: err,pos: q,id: b"forma-pair",a: b"`pair=",b: key,c: b"` names no colour token or role of this design: `pair=` names what `",d: name,e: b"` is drawn on")
+					continue
+			let next=forma_named_row(s:,row: target,r:,edit dst:,pos: p)
+			if next==FORMA_SHORT: return as_u64(next)
+			let slot=forma_param_insert(s: dst,edit tab: seen,base: 0,count: cells,off: p+4,size: next-p-4,id: p+1)
+			if seen[slot+2]==p+1: p=next
+	return (as_u64(p)<<32)|as_u64(q)
+
+fn forma_half_same(a,b: Slice[u8]) -> bool:
+	let x=forma_read_wide(a.tail(16))
+	let y=forma_read_wide(b.tail(16))
+	let u=color_linear_srgb(x)
+	let v=color_linear_srgb(y)
+	return color_magnitude(x.alpha-y.alpha)<0.000000001 and color_magnitude(u.x-v.x)<0.000000001 and color_magnitude(u.y-v.y)<0.000000001 and color_magnitude(u.z-v.z)<0.000000001
+
+// Each typed value supplies its kind and the size of its color, if any.
+// Return the fixed bit above the byte count of the diagnostic.
+@export_abi
+pub fn forma_scheme(s,values: Slice[u8],i: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 12,i:)
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let n=forma_count(s:,field: row+32)
+	var field: u32=0
+	for j in 0..<n:
+		let f=forma_entry(s:,field: row+32,i: j)
+		if not forma_equal(a: s.tail(s.read_u32_le(f)+4).take(forma_count(s:,field: f)),b: b"scheme"): continue
+		if field!=0:
+			return as_u64(forma_diag(s:,loc: row+4,edit dst:,pos: 0,id: b"forma-scheme-fixed",a: b"`",b: name,c: b"` says `scheme=` more than once: write `scheme=fixed` once",d: b"",e: b""))
+		field=f+4
+	if field==0: return 0
+	let word=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+	if not forma_equal(a: word,b: b"fixed"):
+		return as_u64(forma_diag(s:,loc: row+4,edit dst:,pos: 0,id: b"forma-scheme-fixed",a: b"`scheme=",b: word,c: b"`: the one mark is `scheme=fixed`, a token one colour in every scheme",d: b"",e: b""))
+	var at: u32=0
+	var differs=false
+	while at<values.len:
+		let size=values.read_u32_le(at+4)
+		if size==0:
+			var buf: FixedArray[u8,16]=fixed_new()
+			let len=forma_kind_name(kind: values.read_u32_le(0),edit dst: buf.as_mut_slice())
+			return as_u64(forma_diag(s:,loc: row+4,edit dst:,pos: 0,id: b"forma-scheme-fixed",a: b"`",b: name,c: b"` is a ",d: buf.as_slice().take(len),e: b": `scheme=fixed` marks a colour"))
+		let v=values.tail(at+8).take(size)
+		let tag=v.read_u32_le(0)
+		if tag>2 or (tag==2 and not forma_half_same(a: v.tail(4),b: v.tail(60))): differs=true
+		at+=8+size
+	if differs: return as_u64(forma_diag(s:,loc: row+4,edit dst:,pos: 0,id: b"forma-scheme-fixed",a: b"`",b: name,c: b"` is marked `scheme=fixed` but its value differs between light and dark: drop the mark, or give it one colour",d: b"",e: b""))
+	return 0x100000000

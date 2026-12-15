@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+position.lsrk	7	1	==	!=	refused	2	if s.len==0: return as_u64(index)
+position.lsrk	7	1	s.len==0	false	refused	2	if s.len==0: return as_u64(index)
+position.lsrk	7	1	s.len==0	true	refused	2	if s.len==0: return as_u64(index)
+position.lsrk	9	1	stop>=s.len	false	refused	1	if stop>=s.len: stop=s.len-1
+position.lsrk	9	1	stop>=s.len	true	refused	2	if stop>=s.len: stop=s.len-1
+position.lsrk	9	1	>=	>	refused	2	if stop>=s.len: stop=s.len-1
+position.lsrk	9	2	-	+	refused	2	if stop>=s.len: stop=s.len-1
+position.lsrk	9	3	1	2	refused	2	if stop>=s.len: stop=s.len-1
+position.lsrk	9	3	1	0	refused	2	if stop>=s.len: stop=s.len-1
+position.lsrk	10	3	0	1	refused	2	var line: u32=0
+position.lsrk	11	3	0	1	refused	2	var start: u32=0
+position.lsrk	12	1	<	<=	refused	0	for i in 0..<stop:
+position.lsrk	13	1	s[i]==10	true	refused	2	if s[i]==10:
+position.lsrk	13	1	s[i]==10	false	refused	2	if s[i]==10:
+position.lsrk	13	1	==	!=	refused	2	if s[i]==10:
+position.lsrk	13	3	10	11	refused	2	if s[i]==10:
+position.lsrk	14	3	1	2	refused	2	line+=1
+position.lsrk	14	3	1	0	refused	2	line+=1
+position.lsrk	15	2	+	-	refused	2	start=i+1
+position.lsrk	15	3	1	0	refused	2	start=i+1
+position.lsrk	15	3	1	2	refused	2	start=i+1
+position.lsrk	16	2	-	+	refused	2	let bytes=s.tail(start).take(stop-start+1)
+position.lsrk	16	2	+	-	refused	2	let bytes=s.tail(start).take(stop-start+1)
+position.lsrk	16	3	1	2	refused	2	let bytes=s.tail(start).take(stop-start+1)
+position.lsrk	17	2	-	+	refused	2	var col=index-start
+position.lsrk	18	1	as_u32(base_validate(bytes))==bytes.len	false	refused	2	if as_u32(base_validate(bytes))==bytes.len:
+position.lsrk	18	1	as_u32(base_validate(bytes))==bytes.len	true	refused	2	if as_u32(base_validate(bytes))==bytes.len:
+position.lsrk	18	1	==	!=	refused	1	if as_u32(base_validate(bytes))==bytes.len:
+position.lsrk	19	1	<	<=	refused	0	for j in 0..<bytes.len:
+position.lsrk	20	1	(bytes[j]&192)==128	true	refused	2	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	1	==	!=	refused	2	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	1	(bytes[j]&192)==128	false	refused	1	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	2	&	|	refused	1	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	3	192	191	refused	2	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	3	128	127	refused	1	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	3	192	193	refused	2	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	3	1	0	refused	2	if (bytes[j]&192)==128: col-=1
+position.lsrk	20	3	128	129	refused	2	if (bytes[j]&192)==128: col-=1
+position.lsrk	21	2	<<	>>	refused	2	return (as_u64(line)<<32)|as_u64(col)
+position.lsrk	21	2	|	&	refused	2	return (as_u64(line)<<32)|as_u64(col)

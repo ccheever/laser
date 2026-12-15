@@ -1,0 +1,15 @@
+# Notifications and host requests
+
+The adapter loans retain typed channel, reminder, subscription and action values. K returns the sorted key position and controls replacement, removal and publication. The two 128-entry streams reconstruct the live door headers and run the unchanged vendor/door/streams.lsrk transitions. The separate unbounded wake cursor avoids repeated copying of the tail. The action decoder checks tags in K and accepts object and positional inputs. The adapter presents borrowed results, dispatches the shared door, converts schema and JSON values and formats host errors.
+
+The URL comparison includes percent-encoded bytes, malformed paths, IPv6, port boundaries and a sweep of every Unicode scalar on both ends of a route. The generated actions include absent, invalid and null fields. A bracketed allowlist entry with an unbracketed input detects a surviving trim mutation. During the first Wasm run the new door arena grew linear memory. Node retained a detached byte view. The entry returned status 0 and a fresh view read the expected byte 1. The runner now obtains its view after each call.
+
+The two ignored macOS tests fail in swiftc on the same source line in both configurations. See oracle/swiftstock.log and oracle/swift.log. The three source-only platform assertions and the ignored Swift compilation keep tests.rs partial. swift_tests.rs remains outside the K implementation.
+
+## Verification
+
+The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 91ed8193 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+
+## Boundary checks
+
+The tests cover the VAPID alphabet boundaries, insufficient quoting space, maximum unsigned session IDs and invalid action data. The path decoder accepts a leading plus in a two-byte hex pair as Rust does. nt_is and nt_copy are private test helpers. The ignored Swift cases and static platform fixtures have no K runtime coverage.

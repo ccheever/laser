@@ -1,0 +1,103 @@
+# Engine host audit response
+
+## Round 2
+
+The independent verdict was **verified with gaps**. The host source
+remains partial. Rust owns live resources and the calls into the OS,
+session and scene, plus typed response matching and error conversion.
+Both original test modules remain replayed.
+
+### F5 · Replay and storage
+
+| Fault | Regression in oracle/private.lsrk |
+|---|---|
+| N2 | test_first_secure_survives_later_input puts an admitted event between two secure inputs and requires the first index to stay zero |
+| N4 | test_no_recorded_verdict distinguishes an absent expected verdict from a recorded mismatch |
+| N5 | test_foreign_slot_limit checks the final valid transfer and verifies that the refused append leaves the header, row and byte storage untouched |
+| N7 | test_no_recorded_verdict rejects a match without a previous item, including at count zero |
+| N8 | test_walk_tag_and_row_limits exercises 715827880, 715827881 and 715827882 rows without allocating a large table |
+| N10 | test_walk_tag_and_row_limits distinguishes tags 26 and 27 before dispatch and after act |
+
+The directed table contains the five behavior-changing faults.
+The N8 change is equivalent. The only extra count passed to
+se_capacity requires 4,294,967,301 words and still yields SE_NONE.
+See mutation-survivors.tsv.
+
+### Fresh sampling
+
+I ran the following command on each of the six implementation files,
+replacing FILE with its basename.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 491 --max 3 --jobs 1 --timeout 200
+```
+
+Two initial changes survived. test_present_and_style_entry now checks
+the apply step and distinguishes staged from direct edits. The final
+samples refused all 18 changes. See oracle/initial491.tsv and
+oracle/review491.tsv. The directed suite requires actual test failures.
+
+### Current verification
+
+Run ./check.sh build without RUST_TREE and ./check.sh with it set.
+The fresh engine check passed 185 cases per arm and on Wasm, one
+million generated inputs, 51 directed mutations and 34 binding
+suppressions. The unmodified host and conformance suites passed
+14 and 36 tests. The evidence records compiler 9d7587d8.
+
+## Round 1 history
+
+The following counts and commands describe the earlier audit response.
+
+### F3 · Shared base
+
+Replaced the six files in vendor/base/004 with byte copies of fields,
+json, number, pull, radix and text from snapshot 006. The engine does
+not use the map sorter. The API response covers its scaling test.
+Both runners and the paired installer check the actual files against
+the join list and the newest published snapshot. Scratch trials with
+the old json.lsrk and an edited copy both failed the check.
+
+### F6 · Boundaries and mutation tests
+
+| Fault | Regression in oracle/private.lsrk |
+|---|---|
+| E1 | test_audit_journal_ceiling advances to the largest u32 count, refuses a further append and checks the non-append path |
+| E4 | test_audit_dispatch_edges distinguishes tags 26 and 27 |
+| E5 | The same test distinguishes original-only and changed-only copy inputs |
+| E13 | The same test checks steps 10, 11 and 12 at launch termination |
+| E16 | test_audit_verdict_limit rejects verdict 22 before writing and accepts 21 |
+
+The last five rows of oracle/mutations.tsv repeat the audit faults.
+Each caused a test failure. E6 and E7 produce the same sentinel at
+the changed boundary. See mutation-survivors.tsv for the arithmetic.
+
+I ran the following command on each of the six local implementation
+files, substituting its basename for FILE.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 237 --max 4 --jobs 1 --timeout 200
+```
+
+Five additional changes survived initially. test_capture_ceiling_and_finish
+covers one-sided capacity failure, the end of spawn and the token
+error branch. test_se_note_4 and test_se_note_6 check the exact messages.
+The last samples rejected all 24 changes. oracle/initial237.tsv and
+oracle/review237.tsv retain the superseded and final runs respectively.
+
+### Paired workspace hygiene
+
+oracle/pair.py restores both crates' reference sources and original
+build-script state in a finally block. The paired run records the K source
+digests, snapshot versions and cleanup result. An external comparison
+also checks the restored src directories against RUST_TREE.
+
+### Verification
+
+Run ./check.sh build with RUST_TREE unset, then set it to the reference
+export for ./check.sh and ./check.sh pair. See README.md for the tool
+environment. The standalone run passed 180 tests on each native arm,
+Pilot and Wasm. It compared one million generated inputs per decoder,
+rejected all 46 directed mutations and caught all 34 suppressed native
+bindings. The original host and conformance suites passed 14 and 36
+tests. evidence.json and oracle/paired.json record the runs.

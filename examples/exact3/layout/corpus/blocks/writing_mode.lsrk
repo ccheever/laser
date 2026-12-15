@@ -1,0 +1,6 @@
+// Low bit selects the declaration. The remaining bits index visible boxes.
+@export_abi
+pub fn lc_blocks_vertical(seed: u64, count: u32) -> i64:
+	if count==0: return -1
+	let i=((seed*%2654435761)>>3)%as_u64(count)
+	return as_i64(2*i+(seed%2))

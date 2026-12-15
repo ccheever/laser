@@ -1,0 +1,153 @@
+fn gp_pixel_floor(x: f32) -> f32:
+	let limit: f32=8388608.0
+	let one: f32=1.0
+	if not (gp_abs(x)<limit) or x==gp_zero: return x
+	let trunc=f64_to_f32(i32_to_f64(f64_to_i32_sat(f32_to_f64(x))))
+	if trunc>x: return trunc-one
+	return trunc
+
+fn gp_pixel_round(x: f32) -> f32:
+	let half=gp_half
+	let one=gp_one
+	let a=gp_abs(x)
+	let whole=gp_pixel_floor(a)
+	if a-whole>=half: return gp_sign(x)*(whole+one)
+	return gp_sign(x)*whole
+
+// Each line lends [origin x/y, line x/y, baseline, size, decorations,
+// x/y/advance triples]. Preserve left-association in device coordinates.
+@export_abi
+pub fn gp_position(run: Slice[u32],index: u32,bx,by: i32,edit dst: Slice[u32]) -> bool:
+	if run.len<7 or index>=(run.len-7)/3 or dst.len!=2: return false
+	let at=7+index*3
+	let x=f32_from_bits(run[0])+f32_from_bits(run[2])+f32_from_bits(run[at])
+	let y=f32_from_bits(run[1])+f32_from_bits(run[3])+f32_from_bits(run[4])+f32_from_bits(run[at+1])
+	dst[0]=f32_to_bits(gp_pixel_floor(x+f64_to_f32(i32_to_f64(bx))))
+	dst[1]=f32_to_bits(gp_pixel_floor(y-f64_to_f32(i32_to_f64(by))))
+	return true
+
+@export_abi
+pub fn gp_decorations(run: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if run.len<10 or dst.len<8: return 0
+	let scale: f32=0.6
+	let under: f32=0.12
+	let through: f32=0.3
+	let size=gp_hi(a: f32_from_bits(run[5]),b: gp_one)
+	let base=f32_from_bits(run[1])+f32_from_bits(run[3])+f32_from_bits(run[4])
+	let start=f32_from_bits(run[0])+f32_from_bits(run[2])
+	var lo=f32_from_bits(0x7f800000)
+	var hi=f32_from_bits(0xff800000)
+	let count=(run.len-7)/3
+	for i in 0..<count:
+		let at=7+3*i
+		let x=start+f32_from_bits(run[at])
+		var advance=f32_from_bits(run[at+2])
+		if not (advance>gp_zero): advance=size*scale
+		lo=gp_lo(a: lo,b: x)
+		hi=gp_hi(a: hi,b: x+advance)
+	if not gp_finite(lo) or not gp_finite(hi) or hi<=lo: return 0
+	let thick=gp_pixel_round(gp_lo(a: gp_hi(a: size/gp_float(14),b: gp_one),b: gp_float(4)))
+	var n: u32=0
+	for k in 0..<2:
+		if ((run[6]>>k)&1)==0: continue
+		var y=base+gp_hi(a: size*under,b: gp_one)
+		if k!=0: y=base-size*through
+		dst[n]=f32_to_bits(gp_pixel_floor(lo))
+		dst[n+1]=f32_to_bits(gp_pixel_round(y))
+		dst[n+2]=f32_to_bits(-gp_pixel_floor(-(hi-lo)))
+		dst[n+3]=f32_to_bits(thick)
+		n+=4
+	return n
+
+// Intern a raster request before the callback. Reuse its slot for repeated
+// failures as well as successes. High word 1 asks for a new bitmap.
+@export_abi
+pub fn gp_raster_key(edit keys: Slice[u32],face,gid,size: u32) -> u64:
+	facets no_gc, fuel
+	if keys.len==0 or keys[0]>(keys.len-1)/3: return 18446744073709551615
+	let count=keys[0]
+	for i in 0..<count:
+		let at=1+3*i
+		if keys[at]==face and keys[at+1]==gid and keys[at+2]==size: return as_u64(i)
+	let at=1+3*count
+	if keys.len-at<3: return 18446744073709551615
+	keys[at]=face
+	keys[at+1]=gid
+	keys[at+2]=size
+	keys[0]=count+1
+	return 4294967296+as_u64(count)
+
+// Select the source bitmap pixel in a sparse mask. Negative screen
+// coordinates remain signed until after clipping.
+@export_abi
+pub fn gp_glyph_mask(src: Slice[u32],pixels: Slice[u8],rgba: bool,debug: bool,edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let bad: u64=18446744073709551615
+	if src.len<6: return bad
+	let gx=f64_to_i64_sat(f32_to_f64(gp_pixel_floor(f32_from_bits(src[0]))))
+	let gy=f64_to_i64_sat(f32_to_f64(gp_pixel_floor(f32_from_bits(src[1]))))
+	let w=src[2]
+	let h=src[3]
+	let cw=src[4]
+	let ch=src[5]
+	if gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h): return 0
+	var clip: Arena[gp_Span]=arena_new(0)
+	var alpha: Arena[u8]=arena_new(0)
+	if not gp_unpack_mask(src: src.tail(6),edit spans: clip,edit data: alpha): return bad
+	var spans: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	var left: u32=0
+	if gx>0: left=as_u32(gx)
+	var right=cw
+	if gx+as_i64(w)<as_i64(cw): right=as_u32(gx+as_i64(w))
+	for i in 0..<clip.len:
+		let c=clip.at(i)
+		if as_i64(c.y)<gy: continue
+		if c.y>=ch or as_i64(c.y)>=gy+as_i64(h): break
+		let row=as_u64(as_i64(c.y)-gy)*as_u64(w)
+		let start=gp_max(a: c.x,b: left)
+		let stop=gp_min(a: c.x+c.width,b: right)
+		for x in start..<stop:
+			let pos=row+as_u64(as_i64(x)-gx)
+			if pos>=as_u64(pixels.len): break
+			let coverage=gp_at(s: c,data: alpha,x:)
+			var byte=coverage
+			if rgba:
+				let base=pos*4
+				var nonzero=false
+				for j in 0..<4:
+					let p=base+as_u64(j)
+					if p<as_u64(pixels.len) and pixels[as_u32(p)]!=0: nonzero=true
+				if not nonzero: continue
+			else:
+				let a=as_u32(pixels[as_u32(pos)])
+				byte=as_u8((a*as_u32(coverage)+127)/255)
+			if not gp_run(edit spans:,edit data: bytes,edit stats:,x:,y: c.y,width: 1,byte:): return bad
+	if spans.len==0: return 0
+	return gp_mask(spans:,data: bytes,stats:,edit dst:,debug:)
+
+// Host owns the opaque pixel loan. K owns its publication and whether a
+// missing or empty result can produce a glyph. Slots are 0 pending,
+// 1 negative cache, 2 empty bitmap, 3 drawable bitmap.
+@export_abi
+pub fn gp_raster_complete(edit states: Slice[u32],slot: u32,present: bool,w,h: u32) -> bool:
+	if slot>=states.len or states[slot]!=0: return false
+	var state: u32=1
+	if present:
+		state=2
+		if w!=0 and h!=0: state=3
+	states[slot]=state
+	return true
+
+@export_abi
+pub fn gp_raster_action(states: Slice[u32],slot: u32) -> u32:
+	if slot>=states.len or states[slot]>3: return 3
+	if states[slot]==0: return 0
+	if states[slot]==3: return 2
+	return 1
+
+@export_abi
+pub fn gp_visible_run(alpha: f32) -> bool:
+	return not (alpha<=gp_zero)

@@ -1,0 +1,19 @@
+// Instants are relative to the earlier sample. An absent timer relies on
+// a carrier wake, including while a request is in flight.
+@export_abi
+pub fn ao_wait(settled, present: bool, at, now: u64) -> u64:
+	facets no_gc
+	certify no_alloc
+	if settled or not present: return 18446744073709551615
+	if at<now: return 0
+	return at-now
+
+// The host supplies an ordered Instant comparison and a Duration.
+// Only a future duration is converted. Rust casts u128 nanoseconds
+// to u64, so both operations wrap at the width of the public result.
+@export_abi
+pub fn ao_delay(settled,present,future: bool,seconds: u64,nanos: u32) -> u64:
+	facets no_gc
+	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+	let elapsed=(seconds*%1000000000)+%as_u64(nanos)
+	return ao_wait(settled:,present:,at: elapsed,now: 0)

@@ -1,0 +1,16 @@
+// flex_contribution.rs, contribution. Fastest axis last.
+@export_abi
+pub fn lc_flex_contribution(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)
+	return true
+
+// flex_contribution.rs, border. Fastest axis last.
+@export_abi
+pub fn lc_flex_border(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=10 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)*39+17
+	return true

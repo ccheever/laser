@@ -1,0 +1,35 @@
+fn lx_match(code,col: u32,s: Slice[u8]) -> bool:
+  let offset=lx_key(code:, column: col)
+  if offset==0: return s.len==0
+  for i in 0..<s.len:
+    if lx_key_byte(offset+i)!=s[i]: return false
+  return s.len!=0 and lx_key_byte(offset+s.len)==0
+
+pub fn test_lx_misuse() -> bool:
+  var v: FixedArray[i32, 1]=fixed_new()
+  if lx_nearest(d: 4,x: 0,y: 0,w: 1,h: 1,stops: v.as_slice().take(0))!=8589934592: return false
+  if lx_nearest(d: 1,x: 0,y: 0,w: 1,h: 1,stops: v.as_slice())!=8589934592: return false
+  if lx_key(code: 1,column: 3)!=0 or lx_key_byte(lx_word_count())!=0: return false
+  return not lx_chord(chord: b"\xff",name: b"\xff",mask: 0)
+
+pub fn test_lx_keymap_bounds() -> bool:
+  let n=lx_word_count()
+  if n!=LX_WORDS.len or lx_key_byte(n)!=0 or lx_key_byte(n-1)!=0: return false
+  if lx_key(code: 1,column: 3)!=0 or lx_key(code: 160,column: 0)!=0: return false
+  return lx_key(code: 1,column: 2)!=0 and lx_key(code: 159,column: 2)!=0
+
+pub fn test_lx_key_bounds() -> bool:
+  var codes: FixedArray[u32,3]=fixed_new()
+  codes[0]=10
+  codes[1]=11
+  codes[2]=10
+  if lx_keypad(codes: codes.as_slice(),code: 10)!=0 or lx_keypad(codes: codes.as_slice(),code: 99)!=3: return false
+  if lx_keypad(codes: codes.as_slice(),code: 11)!=1: return false
+  if not lx_eq(s: b"abc",word: b"abc") or lx_eq(s: b"abc",word: b"abd"): return false
+  if lx_eq(s: b"abc",word: b"abcd") or lx_eq(s: b"ab",word: b"a"): return false
+  return not lx_chord(chord: b"\xff",name: b"\xff",mask: 0)
+
+pub fn test_lx_remote_bounds() -> bool:
+  var v: FixedArray[i32,1]=fixed_new()
+  if lx_nearest(d: 4,x: 0,y: 0,w: 1,h: 1,stops: v.as_slice().take(0))!=8589934592: return false
+  return lx_nearest(d: 1,x: 0,y: 0,w: 1,h: 1,stops: v.as_slice())==8589934592

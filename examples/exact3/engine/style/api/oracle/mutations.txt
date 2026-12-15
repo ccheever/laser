@@ -1,0 +1,29 @@
+key: b"\"authored\"" => key: b"\"authorex\""
+key: b"\"component_default\"" => key: b"\"component_defaulx\""
+key: b"\"shared\"" => key: b"\"sharex\""
+key: b"\"token\"" => key: b"\"tokex\""
+key: b"\"omitted\"" => key: b"\"omittdx\""
+key: b"\"inherited\"" => key: b"\"inheritex\""
+key: b"\"default\"" => key: b"\"defaulx\""
+key: b"\"platform\"" => key: b"\"platforx\""
+key: b"\"condition\"" => key: b"\"conditiox\""
+key: b"\"state\"" => key: b"\"statx\""
+key: b"\"mode\"" => key: b"\"modx\""
+if k==7 or c==91 => if k==77 or c==91
+if ty==5 and => if ty==15 and
+if child==0 and ty!=14 => if child==0 and ty!=15
+4294967295 => 4294967294
+x=65536 + => x=65537+
+if found!=0: return STYLE_BAD => if found!=0: return found
+if k==10: ty=11 => if k==10: ty=12
+if level>=128 => if level>=129
+if c<32 or p>=dst.len => if c<31 or p>=dst.len
+if y>=56320 and y<=57343 => if y>=56321 and y<=57343
+if y>=56320 and y<=57343 => if y>=56320 and y<=57344
+if s[p]==48: p+=1 => if s[p]==47: p+=1
+if d<48 or d>57: return false => if d<48 or d>101: return false
+if k==13: return c==116 or c==102 => if k==13: return c==116 or c==102 or c==110
+if c>=97 and c<=102: return c-87 => if c>=97 and c<102: return c-87
+if c!=34: return false => if c!=34 and c!=110: return false
+and s[next+1]==117: => and true:
+if y<56320 or y>57343: return 0 => if y<56320 or y>57344: return 0

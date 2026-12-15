@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+pacing.lsrk	23	1	b.seconds>max-a.seconds or carry>max-a.seconds-b.seconds	false	refused	10	if b.seconds>max-a.seconds or carry>max-a.seconds-b.seconds:
+pacing.lsrk	31	1	==	!=	timeout	180	if step.seconds==0 and step.nanos==0: step.nanos=1
+pacing.lsrk	47	1	<	<=	refused	8	if dst.len<2 or ln>=1000000000 or nn>=1000000000 or pn>=1000000000: return false
+pacing.lsrk	47	1	>=	>	refused	10	if dst.len<2 or ln>=1000000000 or nn>=1000000000 or pn>=1000000000: return false
+pacing.lsrk	51	1	have	false	refused	8	if have:
+pacing.lsrk	55	1	true	false	refused	9	return true

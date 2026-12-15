@@ -1,0 +1,419 @@
+from "types.lsrk" import ClDeclaredView
+
+const CL_EVENT_MARKER: Slice[u8]=b"exact:event:"
+
+// Pack the trimmed half-open byte range. Caller has validated UTF-8.
+fn cl_tx_trim(s: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var i: u32=0
+  var first=s.len
+  var end=s.len
+  while i<s.len:
+    let cp=base_scalar(s:, at: i)
+    let next=as_u32(cp>>32)
+    if not base_whitespace(as_u32(cp)):
+      if first==s.len: first=i
+      end=next
+    i=next
+  return (as_u64(first)<<32)|as_u64(end)
+
+fn cl_tx_case(cases, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  while true:
+    var j=start
+    while j<cases.len:
+      if cases[j]==124: break
+      j=j+1
+    let word=cases.take(j).tail(start)
+    let bounds=cl_tx_trim(word)
+    if cl_same(a: word.take(as_u32(bounds)).tail(as_u32(bounds>>32)), b: value): return true
+    if j==cases.len: return false
+    start=j+1
+  return false
+
+fn cl_tx_enum(s: Slice[u8]) -> bool:
+  return s.len>=6 and s.eq_at(0,b"enum<") and s[s.len-1]==62
+
+fn cl_tx_optional(s: Slice[u8]) -> bool:
+  return s.len>=8 and s.eq_at(0,b"option<") and s[s.len-1]==62
+
+@export_abi
+pub fn cl_native_typed_names_case(decl, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(decl) or not cl_text(value): return false
+  let bounds=cl_tx_trim(decl)
+  let d=decl.take(as_u32(bounds)).tail(as_u32(bounds>>32))
+  if cl_tx_optional(d):
+    let inner=d.take(d.len-1).tail(7)
+    return cl_tx_enum(inner) and cl_tx_case(cases: inner.take(inner.len-1).tail(5), value:)
+  return cl_tx_enum(d) and cl_tx_case(cases: d.take(d.len-1).tail(5), value:)
+
+// Enum payload is a sequence of u32 little-endian lengths and UTF-8 values.
+// Keep whitespace and vertical bars in Ty cases significant.
+fn cl_tx_enum_values(values, cases: Slice[u8], received: bool) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  while true:
+    var j=start
+    while j<cases.len:
+      if cases[j]==124: break
+      j=j+1
+    let part=cases.take(j).tail(start)
+    let bounds=cl_tx_trim(part)
+    let word=part.take(as_u32(bounds)).tail(as_u32(bounds>>32))
+    var i: u32=0
+    var found=false
+    while i<values.len:
+      if values.len-i<4: return false
+      let n=values.read_u32_le(i)
+      i=i+4
+      if n>values.len-i: return false
+      let v=values.tail(i).take(n)
+      if not cl_text(v): return false
+      if received:
+        if cl_same(a: word, b: v): found=true
+      else:
+        if not cl_tx_case(cases:, value: v): return false
+      i=i+n
+    if not received: return true
+    if not found: return false
+    if j==cases.len: return true
+    start=j+1
+  return false
+
+// Ty spine uses contract-types discriminants, followed by record name
+// bytes or the counted enum cases. Peel optional declarations independently.
+fn cl_tx_agrees(decl, ty: Slice[u8], received: bool) -> bool:
+  facets no_gc, fuel
+  if not cl_text(decl): return false
+  var lo: u32=0
+  var hi=decl.len
+  var at: u32=0
+  while at<ty.len:
+    let bounds=cl_tx_trim(decl.take(hi).tail(lo))
+    hi=lo+as_u32(bounds)
+    lo=lo+as_u32(bounds>>32)
+    let d=decl.take(hi).tail(lo)
+    let t=ty[at]
+    if t==12 or (d.len>=7 and d.eq_at(0,b"handle<")): return true
+    if cl_tx_optional(d):
+      lo=lo+7
+      hi=hi-1
+      if t==7: at=at+1
+      continue
+    let suffix=d.len>=2 and d.eq_at(d.len-2,b"[]")
+    let generic=d.len>=6 and d.eq_at(0,b"list<") and d[d.len-1]==62
+    if suffix or generic:
+      if t!=8 and t!=9: return false
+      if suffix:
+        hi=hi-2
+      else:
+        lo=lo+5
+        hi=hi-1
+      at=at+1
+      continue
+    if t==3: return cl_same(a: d, b: b"number")
+    if t==4: return cl_same(a: d, b: b"string")
+    if t==5: return cl_same(a: d, b: b"bool")
+    if t==10: return cl_same(a: d, b: ty.tail(at+1))
+    if t!=0: return false
+    if not received and cl_same(a: d, b: b"string"): return true
+    if not cl_tx_enum(d): return false
+    return cl_tx_enum_values(values: ty.tail(at+1), cases: d.take(d.len-1).tail(5), received:)
+  return false
+
+@export_abi
+pub fn cl_native_typed_fits(decl, ty: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_tx_agrees(decl:, ty:, received: false)
+
+@export_abi
+pub fn cl_native_typed_receives(ty, decl: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_tx_agrees(decl:, ty:, received: true)
+
+// A projection string is its offset in a byte pool of counted strings.
+fn cl_tx_size(data: Slice[u8], id: u32) -> u32:
+  if id>data.len or data.len-id<4: return CL_NONE
+  let size=data.read_u32_le(id)
+  if size>data.len-id-4: return CL_NONE
+  return size
+
+fn cl_tx_equal(data: Slice[u8], left, right: u32) -> bool:
+  facets no_gc, fuel
+  let n=cl_tx_size(data:, id: left)
+  if n==CL_NONE or n!=cl_tx_size(data:, id: right): return false
+  return cl_same(a: data.tail(left+4).take(n), b: data.tail(right+4).take(n))
+
+fn cl_tx_shape(data: Slice[u8], nodes: Slice[u32], count, payload: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<count:
+    let row=1+i*3
+    if cl_tx_equal(data:, left: payload, right: nodes[row]): return row
+  return CL_NONE
+
+// Shape directory triples (name, field start, count) precede the root
+// type pair. Record references can cycle. The depth test also bounds them.
+// 0 is no schema. CL_NONE discards the buffer and requests more capacity.
+@export_abi
+pub fn cl_native_typed_prop_schema(data: Slice[u8], nodes: Slice[u32], depth: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if depth>16 or nodes.len==0: return 0
+  let count=nodes[0]
+  if count>(nodes.len-1)/3: return 0
+  var pending: FixedArray[u32,17]=fixed_new()
+  var field: FixedArray[u32,17]=fixed_new()
+  var directory: FixedArray[u32,17]=fixed_new()
+  var top=depth
+  pending[top]=1+count*3
+  var pos: u32=0
+  while true:
+    invariant top<=16
+    if pos==CL_NONE: return CL_NONE
+    let at=pending[top]
+    if at>nodes.len or nodes.len-at<2: return 0
+    let kind=nodes[at]
+    let payload=nodes[at+1]
+    var child: u32=0
+    var descend=false
+    if kind==7 or kind==8 or kind==9:
+      if field[top]==0:
+        if kind==7:
+          pos=cl_put(edit dst:, pos:, part: b"{\x22o\x22:")
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"{\x22l\x22:")
+        field[top]=1
+        child=payload
+        descend=true
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"}")
+    else:
+      if kind==10:
+        if field[top]==0:
+          let found=cl_tx_shape(data:, nodes:, count:, payload:)
+          if found==CL_NONE: return 0
+          directory[top]=found
+          pos=cl_put(edit dst:, pos:, part: b"{\x22r\x22:[")
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"]")
+        let row=directory[top]
+        let first=nodes[row+1]
+        let len=nodes[row+2]
+        if first>nodes.len or len>(nodes.len-first)/2: return 0
+        if field[top]<len:
+          let p=first+field[top]*2
+          let id=nodes[p]
+          let size=cl_tx_size(data:, id:)
+          if size==CL_NONE: return 0
+          if field[top]!=0: pos=cl_put(edit dst:, pos:, part: b",")
+          pos=cl_put(edit dst:, pos:, part: b"[")
+          if pos==CL_NONE: return CL_NONE
+          let written=base_quote(s: data.tail(id+4).take(size), edit dst: dst.tail_mut(pos))
+          if written==-2: return 0
+          if written<0: return CL_NONE
+          pos=cl_put(edit dst:, pos: pos+as_u32(written), part: b",")
+          field[top]=field[top]+1
+          child=nodes[p+1]
+          descend=true
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"]}")
+      else:
+        if kind>5 or kind==2: return 0
+        pos=cl_put(edit dst:, pos:, part: b"0")
+    if descend:
+      if top>=16: return 0
+      top=top+1
+      pending[top]=child
+      field[top]=0
+    else:
+      if top<=depth: return pos
+      top=top-1
+  return 0
+
+fn cl_tx_match(data: Slice[u8], id: u32, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_tx_size(data:, id:)==name.len and id!=CL_NONE and cl_same(a: data.tail(id+4).take(name.len), b: name)
+
+fn cl_tx_copy(data: Slice[u8], id: u32, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  let n=cl_tx_size(data:, id:)
+  if n==CL_NONE: return CL_NONE
+  return cl_put(edit dst:, pos:, part: data.tail(id+4).take(n))
+
+// A map projection consists of (key, extension, props, required,
+// defaults, events) tuples in declaration-key order. Props and events
+// point into counted name lists in the same pool.
+fn cl_tx_view(rows: Slice[u32], at: u32) -> ClDeclaredView:
+  return ClDeclaredView(extension: rows[at+1], props: rows[at+2], required: rows[at+3], defaults: rows[at+4], events: rows[at+5])
+
+@export_abi
+pub fn cl_native_typed_declared(data: Slice[u8], rows: Slice[u32], tag: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rows.len%6!=0 or not cl_text(tag): return CL_NONE
+  let count=rows.len/6
+  for i in 0..<count:
+    if cl_tx_match(data:, id: rows[i*6], name: tag): return i
+  return CL_NONE
+
+@export_abi
+pub fn cl_native_typed_declarations(rows: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rows.len%6!=0 or dst.len<rows.len: return CL_NONE
+  for i in 0..<rows.len:
+    dst[i]=rows[i]
+  return rows.len/6
+
+fn cl_tx_list_has(data: Slice[u8], list: u32, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let size=cl_tx_size(data:, id: list)
+  if size==CL_NONE: return false
+  let items=data.tail(list+4).take(size)
+  var i: u32=0
+  while i<items.len:
+    let n=cl_tx_size(data: items, id: i)
+    if n==CL_NONE: return false
+    if n==name.len and cl_same(a: items.tail(i+4).take(n), b: name): return true
+    i=i+4+n
+  return false
+
+fn cl_tx_local(data: Slice[u8], id: u32) -> bool:
+  let n=cl_tx_size(data:, id:)
+  return n!=CL_NONE and n>=6 and data.eq_at(id+4,b"local/")
+
+@export_abi
+pub fn cl_native_typed_declares_prop(data: Slice[u8], rows: Slice[u32], tag, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let i=cl_native_typed_declared(data:, rows:, tag:)
+  if i==CL_NONE or not cl_text(name): return false
+  let view=cl_tx_view(rows:, at: i*6)
+  let prop=cl_tx_list_has(data:, list: view.props, name:)
+  if cl_tx_local(data:, id: view.extension):
+    return prop or cl_tx_list_has(data:, list: view.events, name:)
+  return prop and cl_tags_renamed(name)==CL_NONE
+
+// Place each used extension exactly once in bytewise sort order.
+@export_abi
+pub fn cl_native_typed_used_extensions(data: Slice[u8], rows, tags: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  for j in 0..<tags.len:
+    let id=tags[j]
+    let len=cl_tx_size(data:, id:)
+    if len==CL_NONE: return CL_NONE
+    let tag=data.tail(id+4).take(len)
+    if not cl_is_module_tag(tag): continue
+    let i=cl_native_typed_declared(data:, rows:, tag:)
+    if i==CL_NONE: continue
+    let ext=rows[i*6+1]
+    let size=cl_tx_size(data:, id: ext)
+    if size==CL_NONE: return CL_NONE
+    let value=data.tail(ext+4).take(size)
+    if not cl_text(value): return CL_NONE
+    var pos: u32=0
+    var duplicate=false
+    while pos<n:
+      let other=dst[pos]
+      let m=cl_tx_size(data:, id: other)
+      let order=base_compare(a: value, b: data.tail(other+4).take(m))
+      if order==0: duplicate=true
+      if order<=0: break
+      pos=pos+1
+    if duplicate: continue
+    if n>=dst.len: return CL_NONE
+    var back=n
+    while back>pos:
+      dst[back]=dst[back-1]
+      back=back-1
+    dst[pos]=ext
+    n=n+1
+  return n
+
+// Event arguments are declaration string IDs. Each parameter is the
+// pair (Ty bytes ID, display spelling ID). Return code in high word,
+// message or marker byte length in low word. Action 0 means no ident,
+// 1 means unknown action, 2 means resolved. Caller retains the action ID.
+@export_abi
+pub fn cl_native_typed_view_event(data: Slice[u8], args, params: Slice[u32], tag, event, name: Slice[u8], action: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if params.len%2!=0 or action>2 or not cl_text(tag) or not cl_text(event) or not cl_text(name): return 0xffffffffffffffff
+  let count=params.len/2
+  var pos: u32=0
+  var code: u64=0
+  var bad=CL_NONE
+  if action==0:
+    code=1
+  else:
+    if action==1:
+      code=2
+    else:
+      if count>args.len:
+        code=3
+      else:
+        for i in 0..<count:
+          let id=params[i*2]
+          let d=args[i]
+          let size=cl_tx_size(data:, id:)
+          let len=cl_tx_size(data:, id: d)
+          if size==CL_NONE or size==0 or len==CL_NONE: return 0xffffffffffffffff
+          let ty=data.tail(id+4).take(size)
+          if ty[0]==12 or not cl_native_typed_receives(ty:, decl: data.tail(d+4).take(len)):
+            bad=i
+            code=4
+            break
+  if code==0:
+    pos=cl_put(edit dst:, pos:, part: CL_EVENT_MARKER)
+    pos=cl_put(edit dst:, pos:, part: event)
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"\x60")
+    if code==1:
+      pos=cl_put(edit dst:, pos:, part: event)
+      pos=cl_put(edit dst:, pos:, part: b"=\x60 on \x60")
+      pos=cl_put(edit dst:, pos:, part: tag)
+      pos=cl_put(edit dst:, pos:, part: b"\x60 names an action of the root: \x60")
+      pos=cl_put(edit dst:, pos:, part: event)
+      pos=cl_put(edit dst:, pos:, part: b"=moved\x60")
+    else:
+      pos=cl_put(edit dst:, pos:, part: name)
+      if code==2:
+        pos=cl_put(edit dst:, pos:, part: b"\x60 is not an action of the root")
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"\x60 takes ")
+        if code==3:
+          if pos==CL_NONE: return 0xffffffffffffffff
+          pos=cl_decimal(edit dst:, pos:, value: count)
+          pos=cl_put(edit dst:, pos:, part: b" parameters, and \x60")
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"\x60")
+          pos=cl_tx_copy(data:, id: params[bad*2+1], edit dst:, pos:)
+          pos=cl_put(edit dst:, pos:, part: b"\x60 where \x60")
+        pos=cl_put(edit dst:, pos:, part: tag)
+        pos=cl_put(edit dst:, pos:, part: b"\x60's \x60")
+        pos=cl_put(edit dst:, pos:, part: event)
+        pos=cl_put(edit dst:, pos:, part: b"\x60 carries ")
+        if code==3:
+          if pos==CL_NONE: return 0xffffffffffffffff
+          pos=cl_decimal(edit dst:, pos:, value: args.len)
+          pos=cl_put(edit dst:, pos:, part: b": ")
+          for i in 0..<args.len:
+            if i>0: pos=cl_put(edit dst:, pos:, part: b", ")
+            pos=cl_tx_copy(data:, id: args[i], edit dst:, pos:)
+        else:
+          pos=cl_put(edit dst:, pos:, part: b"\x60")
+          pos=cl_tx_copy(data:, id: args[bad], edit dst:, pos:)
+          pos=cl_put(edit dst:, pos:, part: b"\x60")
+  if pos==CL_NONE: return 0xffffffffffffffff
+  return (code<<32)|as_u64(pos)
+
+// Resolve the action in the job's borrowed root name table. The status
+// in the high word is the action input of cl_native_typed_view_event.
+// The low word selects the parameter vector and builder action.
+@export_abi
+pub fn cl_native_typed_action(data, name: Slice[u8], names: Slice[u32], ident: bool) -> u64:
+  facets no_gc, fuel
+  if not ident: return 0
+  let count=names.len/2
+  for i in 0..<count:
+    if cl_tx_match(data:, id: names[i*2], name:):
+      return 8589934592+as_u64(names[i*2+1])
+  return 4294967296

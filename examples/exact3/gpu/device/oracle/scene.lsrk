@@ -1,0 +1,53 @@
+// One retained scene. The command trees are immutable. Rebuild only the
+// ordered vector of references between calls, then discard each delta.
+fn gd_scenes(edit w: Slice[u32], edit reason: Slice[u8], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gd_init(edit w: w, generation: data.read_u32_le(0), caps: data.read_u32_le(4)): return 1
+	let len=data.read_u32_le(32)
+	let header=data.tail(36)
+	let setup=header.take(len)
+	let check=header.tail(len)
+	if gd_validate(edit w: w, src: setup, native: false, runs: true, web: false)!=0: return 1
+	if check.read_u32_le(0)!=4294967295 or gd_long(w: w, p: 17)!=gd_word(src: check, p: 4) or gd_long(w: w, p: 19)!=gd_word(src: check, p: 12): return 1
+	if not gd_commit(edit w: w): return 1
+	let bytes=check.read_u32_le(20)
+	let rest=check.tail(24)
+	let dict=rest.take(bytes)
+	if gd_decode(edit w: w, src: dict, mode: 0, web: false)!=0: return 1
+	let frame=w[1]
+	let cmds=w[frame]
+	let run=gd_alloc(edit w: w, n: 257)
+	if run==0: return 1
+	w[frame]=run
+	let mark=w[0]
+	var p=bytes
+	var number: u32=0
+	while p<rest.len:
+		number+=1
+		let n=as_u32(rest[p])
+		p+=1
+		w[run]=n
+		for i in 0..<n:
+			w[run+1+i]=w[cmds+1+as_u32(rest[p+i])]
+		p+=n
+		let size=as_u32(rest[p])
+		p+=1
+		let index=rest.read_u32_le(p)
+		for j in 0..<2:
+			if gd_prepare(edit w: w, native: false, runs: j==1, web: false)!=0: return number
+			w[1]=frame
+			let err=gd_finish(edit w: w)
+			if err!=0:
+				if w[16]!=index or w[45]!=0: return number
+				let m=gd_reason(w: w, edit dst: reason, code: err)
+				if m+4!=size: return number
+				for z in 0..<m:
+					if reason[z]!=rest[p+4+z]: return number
+			else:
+				if index!=4294967295 or gd_long(w: w, p: 17)!=gd_word(src: rest, p: p+4): return number
+				var kept: u64=0
+				if j==1: kept=gd_word(src: rest, p: p+12)
+				if gd_long(w: w, p: 19)!=kept or not gd_cancel(edit w: w): return number
+			if w[0]!=mark: return number
+		p+=size
+	return 0

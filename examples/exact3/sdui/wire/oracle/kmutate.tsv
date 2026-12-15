@@ -1,0 +1,721 @@
+file	line	offset	was	became	initial	recheck
+vendor/base/text.lsrk	6	122	>=	>	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	8	175	>	>=	refused	-
+vendor/base/text.lsrk	9	195	a.len<b.len	true	refused	-
+vendor/base/text.lsrk	42	1072	n==ends.len	true	refused	-
+vendor/base/text.lsrk	42	1072	n==ends.len	false	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	50	1269	<=	<	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	50	1254	and	or	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	51	1318	and	or	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	51	1298	not\supper\sand\sx>=65\sand\sx<=90	true	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	58	1565	at>=s.len	false	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	61	1684	or	and	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	64	1761	lead>=240	false	refused	-
+vendor/base/text.lsrk	64	1761	lead>=240	true	refused	-
+vendor/base/text.lsrk	64	1765	>=	>	refused	-
+vendor/base/text.lsrk	66	1818	<	<=	refused	-
+vendor/base/text.lsrk	71	1988	==	!=	refused	-
+vendor/base/text.lsrk	71	1969	and	or	refused	-
+vendor/base/text.lsrk	72	2068	and	or	refused	-
+vendor/base/text.lsrk	72	2037	==	!=	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	80	2257	at<s.len	false	refused	-
+vendor/base/text.lsrk	82	2316	==	!=	refused	-
+vendor/base/text.lsrk	103	276950	lo==0	true	refused	-
+vendor/base/text.lsrk	114	277208	<	<=	SURVIVED	equivalent
+vendor/base/text.lsrk	127	277458	x>=2048	false	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	144	277771	base_validate(s)!=as_u64(s.len)	true	refused	-
+vendor/base/text.lsrk	144	277787	!=	==	refused	-
+vendor/base/text.lsrk	147	277855	false	true	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	148	277868	at<s.len	false	refused	-
+vendor/base/text.lsrk	159	278183	j>0\sand\s(not\smapped\sor\sx==0)	true	refused	-
+vendor/base/text.lsrk	160	278225	not\supper\sand\sc==931\sand\sbefore\sand\snot\sbase_follow(s:,\sstart:\sat)	false	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	162	278348	end==n	true	refused	-
+vendor/base/text.lsrk	162	278351	==	!=	refused	-
+vendor/base/text.lsrk	165	278415	==	!=	SURVIVED	FAIL test_sw_base_dependency
+vendor/base/text.lsrk	172	278549	base_split(s:\sb"::",\ssep:\s58,\sedit\sends:\sends.as_mut_slice())!=3\sor\sends[1]!=1	false	SURVIVED	equivalent
+vendor/base/text.lsrk	172	278549	base_split(s:\sb"::",\ssep:\s58,\sedit\sends:\sends.as_mut_slice())!=3\sor\sends[1]!=1	true	refused	-
+vendor/base/text.lsrk	173	278691	!=	==	refused	-
+vendor/base/text.lsrk	176	278903	false	true	refused	-
+vendor/base/text.lsrk	176	278922	!=	==	refused	-
+vendor/base/text.lsrk	177	278976	!=	==	refused	-
+vendor/base/text.lsrk	177	278946	base_validate(b"\xed\xa0\x80")!=0x100000000	true	refused	-
+vendor/engine/wire/budget.lsrk	9	166	and	or	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	11	266	<	<=	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	19	725	and	or	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	48	1545	preset==1	false	refused	-
+vendor/engine/wire/budget.lsrk	49	1576	==	!=	refused	-
+vendor/engine/wire/budget.lsrk	56	1750	b>0xffffffffffffffff-a	true	refused	-
+vendor/engine/wire/budget.lsrk	61	1920	==	!=	refused	-
+vendor/engine/wire/budget.lsrk	61	1915	field==1	true	refused	-
+vendor/engine/wire/budget.lsrk	69	2213	total>b.items	true	refused	-
+vendor/engine/wire/budget.lsrk	71	2305	field==3\sor\sfield==6	false	refused	-
+vendor/engine/wire/budget.lsrk	73	2356	field==6	true	refused	-
+vendor/engine/wire/budget.lsrk	73	2361	==	!=	refused	-
+vendor/engine/wire/budget.lsrk	74	2372	n>b.text	false	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	78	2642	check.code!=0	true	refused	-
+vendor/engine/wire/budget.lsrk	80	2714	total>b.alloc	false	refused	-
+vendor/engine/wire/budget.lsrk	83	2826	field==5	true	refused	-
+vendor/engine/wire/budget.lsrk	87	2968	field==7\sand\st.depth>0	false	refused	-
+vendor/engine/wire/budget.lsrk	87	2988	>	>=	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	94	3160	ops.len%3!=0\sor\sdst.len/8<count	false	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	94	3160	ops.len%3!=0\sor\sdst.len/8<count	true	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	98	3276	==	!=	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	98	3280	or	and	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	98	3259	field==0\sor\sfield==2\sor\sfield>7	false	SURVIVED	FAIL test_sw_budget_dependency
+vendor/engine/wire/budget.lsrk	117	3954	==	!=	refused	-
+vendor/engine/wire/budget.lsrk	117	3993	and	or	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	125	4273	false	true	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	135	4610	<	<=	refused	-
+vendor/engine/wire/budget.lsrk	137	4685	!=	==	refused	-
+vendor/engine/wire/budget.lsrk	141	4892	full.code!=5\sor\sleave.code!=0\sor\sretry.code!=0	false	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	141	4901	!=	==	refused	-
+vendor/engine/wire/budget.lsrk	141	4935	!=	==	refused	-
+vendor/engine/wire/budget.lsrk	151	5336	ratio.code!=3\sor\sitems.limit!=1	false	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	151	5376	false	true	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	151	5346	!=	==	refused	-
+vendor/engine/wire/budget.lsrk	154	5473	refused.code!=3\sor\st.strings!=0\sor\st.alloc!=0	true	refused	-
+vendor/engine/wire/budget.lsrk	154	5515	!=	==	refused	-
+vendor/engine/wire/budget.lsrk	154	5473	refused.code!=3\sor\st.strings!=0\sor\st.alloc!=0	false	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	154	5489	or	and	SURVIVED	equivalent
+vendor/engine/wire/budget.lsrk	154	5501	!=	==	refused	-
+vendor/engine/wire/budget.lsrk	158	5743	==	!=	refused	-
+base.lsrk	7	180	c.err==0	false	refused	-
+base.lsrk	11	285	!=	==	refused	-
+base.lsrk	11	280	c.err!=0	true	refused	-
+base.lsrk	12	307	c.p>=b.len	true	refused	-
+base.lsrk	12	307	c.p>=b.len	false	refused	-
+base.lsrk	23	607	!=	==	refused	-
+base.lsrk	23	602	c.err!=0	false	refused	-
+base.lsrk	24	625	n>b.len-c.p	true	refused	-
+base.lsrk	24	625	n>b.len-c.p	false	refused	-
+base.lsrk	28	686	<	<=	refused	-
+base.lsrk	43	1030	<=	<	refused	-
+base.lsrk	43	1017	and	or	refused	-
+base.lsrk	43	1009	<=	<	refused	-
+base.lsrk	46	1127	false	true	refused	-
+base.lsrk	49	1172	b[as_u32(a)+i]!=b[as_u32(d)+i]	false	refused	-
+base.lsrk	49	1186	!=	==	refused	-
+base.lsrk	49	1211	false	true	refused	-
+base.lsrk	53	1311	>	>=	refused	-
+base.lsrk	53	1300	or	and	refused	-
+base.lsrk	53	1328	false	true	refused	-
+base.lsrk	53	1293	>	>=	refused	-
+base.lsrk	53	1292	p>b.len\sor\stext.len>b.len-p	true	refused	-
+base.lsrk	54	1347	<	<=	refused	-
+base.lsrk	55	1387	false	true	refused	-
+base.lsrk	55	1363	b[p+i]!=text[i]	false	refused	-
+base.lsrk	55	1363	b[p+i]!=text[i]	true	refused	-
+base.lsrk	61	1576	<	<=	refused	-
+base.lsrk	62	1639	!=	==	refused	-
+base.lsrk	62	1585	sw_byte(edit\sb:,\sedit\sc:,\sv:\sas_u32(src[as_u32(s)+i]))!=0	false	refused	-
+base.lsrk	69	1848	not\s	(removed)	refused	-
+base.lsrk	76	2053	==	!=	refused	-
+base.lsrk	77	2072	>	>=	refused	-
+base.lsrk	77	2071	a>0x7ff0000000000000	true	refused	-
+base.lsrk	77	2071	a>0x7ff0000000000000	false	refused	-
+base.lsrk	81	2189	==	!=	refused	-
+base.lsrk	87	2365	!=	==	refused	-
+base.lsrk	90	2419	not\ssw_finite(x)\sor\ssw_abs(x)>=4503599627370496.0	false	refused	-
+base.lsrk	90	2419	not\ssw_finite(x)\sor\ssw_abs(x)>=4503599627370496.0	true	refused	-
+base.lsrk	90	2419	not\s	(removed)	refused	-
+base.lsrk	92	2520	y>x	true	refused	-
+names.lsrk	13	741	<	<=	refused	-
+names.lsrk	14	754	t[i]==124	false	refused	-
+names.lsrk	14	754	t[i]==124	true	refused	-
+names.lsrk	14	758	==	!=	refused	-
+names.lsrk	15	778	==	!=	refused	-
+names.lsrk	15	771	i-start==name.len\sand\ssw_eq(b:\st,\sp:\sstart,\stext:\sname)	false	refused	-
+names.lsrk	15	789	and	or	refused	-
+names.lsrk	15	771	i-start==name.len\sand\ssw_eq(b:\st,\sp:\sstart,\stext:\sname)	true	refused	-
+names.lsrk	15	772	-	+	refused	-
+names.lsrk	17	857	+	-	refused	-
+names.lsrk	21	914	x<count	true	refused	-
+names.lsrk	21	915	<	<=	refused	-
+names.lsrk	21	914	x<count	false	refused	-
+names.lsrk	25	994	==	!=	refused	-
+names.lsrk	25	985	<=	<	refused	-
+names.lsrk	25	1000	or	and	refused	-
+names.lsrk	25	984	x<=17\sor\sx==128\sor\sx==129	true	refused	-
+names.lsrk	25	984	x<=17\sor\sx==128\sor\sx==129	false	refused	-
+names.lsrk	25	1004	==	!=	refused	-
+names.lsrk	25	990	or	and	refused	-
+names.lsrk	29	1088	<=	<	refused	-
+names.lsrk	29	1078	>=	>	refused	-
+names.lsrk	29	1083	and	or	refused	-
+names.lsrk	32	1147	or	and	refused	-
+names.lsrk	32	1151	==	!=	refused	-
+names.lsrk	32	1141	==	!=	refused	-
+names.lsrk	36	1249	and	or	refused	-
+names.lsrk	36	1243	i>=10\sand\si<14	false	refused	-
+names.lsrk	36	1244	>=	>	refused	-
+names.lsrk	36	1254	<	<=	SURVIVED	equivalent
+names.lsrk	36	1243	i>=10\sand\si<14	true	refused	-
+names.lsrk	36	1267	+	-	refused	-
+names.lsrk	40	1371	!=	==	refused	-
+names.lsrk	43	1424	<	<=	refused	-
+names.lsrk	56	1767	i!=255	false	refused	-
+names.lsrk	56	1767	i!=255	true	refused	-
+names.lsrk	56	1768	!=	==	refused	-
+names.lsrk	58	1825	a==255	true	refused	-
+names.lsrk	58	1825	a==255	false	refused	-
+names.lsrk	58	1826	==	!=	refused	-
+style_preset.lsrk	12	643	field==0	true	refused	-
+style_preset.lsrk	13	696	field==1	false	refused	-
+style_preset.lsrk	15	817	==	!=	refused	-
+style_preset.lsrk	15	800	field==3\sor\sfield==4	true	refused	-
+style_preset.lsrk	16	870	==	!=	refused	-
+style_preset.lsrk	16	865	field==5	true	refused	-
+style_preset.lsrk	21	1042	field>=6\sor\sv>255	false	refused	-
+style_preset.lsrk	21	1047	>=	>	refused	-
+style_preset.lsrk	26	1219	==	!=	refused	-
+style_preset.lsrk	30	1290	<	<=	refused	-
+style_preset.lsrk	32	1333	v>as_u32(SW_MAXIMA[i])	false	refused	-
+style_preset.lsrk	38	1464	(word>>24)!=0	true	refused	-
+style_preset.lsrk	40	1532	<	<=	refused	-
+style_preset.lsrk	48	1798	sw_empty(preset)	false	refused	-
+style_preset.lsrk	50	1855	word==0xffffffff	true	refused	-
+style_preset.lsrk	50	1859	==	!=	refused	-
+style_preset.lsrk	53	1926	entries[i+1]==word	true	refused	-
+style_preset.lsrk	54	1961	n>=SW_MAX_STYLE_PRESETS\sor\sn+1>=entries.len	false	refused	-
+style_preset.lsrk	60	2145	>	>=	refused	-
+style_preset.lsrk	60	2134	==	!=	refused	-
+style_preset.lsrk	60	2130	rule==0\sor\srule>entries[0]	false	refused	-
+style_preset.lsrk	66	2300	==	!=	refused	-
+style_preset.lsrk	69	2417	<	<=	refused	-
+style_preset.lsrk	75	2591	not\s	(removed)	refused	-
+style_preset.lsrk	76	2636	==	!=	refused	-
+style_preset.lsrk	78	2674	size==0	true	refused	-
+style_preset.lsrk	81	2713	size<5	false	refused	-
+style_preset.lsrk	81	2713	size<5	true	refused	-
+style_preset.lsrk	83	2751	not\s	(removed)	refused	-
+style_preset.lsrk	83	2751	not\ssw_eq(b:,\sp:,\stext:\sSW_SPT1_MAGIC)	true	refused	-
+style_preset.lsrk	85	2827	n>SW_MAX_STYLE_PRESETS\sor\sn>=entries.len	true	refused	-
+style_preset.lsrk	85	2854	>=	>	refused	-
+style_preset.lsrk	85	2850	or	and	refused	-
+style_preset.lsrk	86	2882	size<5+n*4	true	refused	-
+style_preset.lsrk	86	2886	<	<=	refused	-
+style_preset.lsrk	86	2882	size<5+n*4	false	refused	-
+style_preset.lsrk	87	2907	size!=5+n*4	false	refused	-
+style_preset.lsrk	87	2907	size!=5+n*4	true	refused	-
+style_preset.lsrk	91	3016	sw_unpack(word)==0xffffffffffffffff	false	refused	-
+style_preset.lsrk	91	3016	sw_unpack(word)==0xffffffffffffffff	true	refused	-
+style_ir.lsrk	15	555	==	!=	refused	-
+style_ir.lsrk	18	710	or	and	refused	-
+style_ir.lsrk	21	910	or	and	refused	-
+style_ir.lsrk	25	1041	or	and	refused	-
+style_ir.lsrk	25	1008	p==54\sor\sp==55\sor\sp==61\sor\sp==63\sor\sp==70\sor\sp==87\sor\sp==12\sor\sp==18	true	refused	-
+style_ir.lsrk	31	1321	or	and	refused	-
+style_ir.lsrk	32	1383	or	and	refused	-
+style_ir.lsrk	33	1454	==	!=	refused	-
+style_ir.lsrk	34	1508	==	!=	refused	-
+style_ir.lsrk	34	1529	and	or	refused	-
+style_ir.lsrk	38	1676	p==67	true	refused	-
+style_ir.lsrk	38	1677	==	!=	refused	-
+style_ir.lsrk	39	1755	p==64	true	refused	-
+style_ir.lsrk	41	1841	==	!=	refused	-
+style_ir.lsrk	42	1953	or	and	refused	-
+style_ir.lsrk	42	1948	==	!=	refused	-
+style_ir.lsrk	43	2040	==	!=	refused	-
+style_ir.lsrk	43	2024	==	!=	refused	-
+style_ir.lsrk	46	2190	p==9\sor\sp==10\sor\sp==24\sor\sp==25\sor\s(p>=28\sand\sp<=31)	true	refused	-
+style_ir.lsrk	47	2270	p==4	false	refused	-
+style_ir.lsrk	47	2323	==	!=	refused	-
+style_ir.lsrk	49	2403	or	and	refused	-
+style_ir.lsrk	49	2412	or	and	refused	-
+style_ir.lsrk	50	2435	p==6	false	refused	-
+style_ir.lsrk	53	2523	p>=36\sand\sp<=39	false	refused	-
+style_ir.lsrk	54	2585	p>=40\sand\sp<=43	false	refused	-
+style_ir.lsrk	55	2652	and	or	refused	-
+style_ir.lsrk	56	2695	and	or	refused	-
+style_ir.lsrk	59	2801	==	!=	refused	-
+style_ir.lsrk	59	2752	p==16	false	refused	-
+style_ir.lsrk	73	3270	false	true	refused	-
+style_ir.lsrk	78	3351	==	!=	refused	-
+style_ir.lsrk	78	3347	or	and	refused	-
+style_ir.lsrk	80	3433	==	!=	refused	-
+style_ir.lsrk	82	3565	and	or	refused	-
+style_ir.lsrk	83	3602	!=	==	refused	-
+style_ir.lsrk	91	3906	<	<=	SURVIVED	FAIL test_sw_sir_600
+style_ir.lsrk	97	4158	>	>=	refused	-
+style_ir.lsrk	103	4327	>	>=	SURVIVED	equivalent
+style_ir.lsrk	119	4850	or	and	SURVIVED	FAIL test_sw_sir_600
+format.lsrk	6	286	<	<=	refused	-
+format.lsrk	14	437	j<=52	false	refused	-
+format.lsrk	16	504	<	<=	refused	-
+format.lsrk	20	576	carry>0	false	refused	-
+format.lsrk	20	581	>	>=	refused	-
+format.lsrk	31	894	v>=1000000000000000000000000000000.0	true	refused	-
+format.lsrk	34	1045	<	<=	SURVIVED	equivalent
+format.lsrk	34	1044	x<0.0\sand\sv>=1.0	true	refused	-
+format.lsrk	34	1055	>=	>	refused	-
+format.lsrk	34	1044	x<0.0\sand\sv>=1.0	false	refused	-
+format.lsrk	40	1206	<	<=	refused	-
+format.lsrk	42	1243	and	or	refused	-
+format.lsrk	42	1253	and	or	refused	-
+format.lsrk	45	1385	and	or	refused	-
+format.lsrk	45	1405	==	!=	refused	-
+format.lsrk	45	1368	>	>=	refused	-
+format.lsrk	45	1371	and	or	refused	-
+format.lsrk	47	1466	<	<=	refused	-
+format.lsrk	48	1478	trim\sand\sj==1\sand\sd[0]==0	false	refused	-
+format.lsrk	48	1488	==	!=	refused	-
+format.lsrk	48	1478	trim\sand\sj==1\sand\sd[0]==0	true	refused	-
+format.lsrk	48	1492	and	or	refused	-
+format.lsrk	54	1700	not\ssw_finite(x)	true	refused	-
+format.lsrk	54	1700	not\ssw_finite(x)	false	refused	-
+format.lsrk	54	1700	not\s	(removed)	refused	-
+format.lsrk	55	1775	fmt==0	false	refused	-
+format.lsrk	55	1775	fmt==0	true	refused	-
+format.lsrk	58	1823	a<1000000000000000.0\sand\sa-sw_floor(a)<0.000000000001	true	refused	-
+format.lsrk	60	1960	fmt<6	true	refused	-
+format.lsrk	62	1992	==	!=	refused	-
+format.lsrk	63	2011	==	!=	refused	-
+format.lsrk	63	2008	fmt==3\sor\sfmt==4	true	refused	-
+format.lsrk	63	2008	fmt==3\sor\sfmt==4	false	refused	-
+format.lsrk	66	2179	false	true	refused	-
+format.lsrk	66	2192	false	true	refused	-
+format.lsrk	69	2323	false	true	refused	-
+format.lsrk	69	2262	a<1000.0	false	refused	-
+format.lsrk	69	2263	<	<=	refused	-
+format.lsrk	72	2391	a>=1000000.0	false	refused	-
+format.lsrk	85	2777	c.err!=0	false	refused	-
+decimal.lsrk	17	584	<	<=	refused	-
+decimal.lsrk	28	815	a[i]<b[i]	false	refused	-
+decimal.lsrk	29	845	>	>=	refused	-
+decimal.lsrk	29	841	a[i]>b[i]	false	refused	-
+decimal.lsrk	34	975	<	<=	refused	-
+decimal.lsrk	62	1747	>	>=	SURVIVED	equivalent
+decimal.lsrk	68	1845	>	>=	SURVIVED	equivalent
+decimal.lsrk	69	1871	binary<0	true	timeout	-
+decimal.lsrk	70	1908	>	>=	SURVIVED	equivalent
+decimal.lsrk	70	1907	e>0	true	timeout	-
+decimal.lsrk	70	1907	e>0	false	refused	-
+decimal.lsrk	71	1931	<	<=	SURVIVED	equivalent
+decimal.lsrk	77	2197	<	<=	refused	-
+decimal.lsrk	80	2268	<	<=	refused	-
+decimal.lsrk	81	2297	<	<=	SURVIVED	equivalent
+decimal.lsrk	93	2613	==	!=	refused	-
+decimal.lsrk	93	2608	or	and	refused	-
+decimal.lsrk	94	2642	or	and	refused	-
+decimal.lsrk	95	2687	or	and	refused	-
+decimal.lsrk	95	2661	ceil_ok\sand\s(not\sfloor_ok\sor\ssw_cmp(a:,\sb:\sdiff)>=0)	false	refused	-
+decimal.lsrk	95	2661	ceil_ok\sand\s(not\sfloor_ok\sor\ssw_cmp(a:,\sb:\sdiff)>=0)	true	refused	-
+decimal.lsrk	102	2824	n==0	true	refused	-
+decimal.lsrk	102	2824	n==0	false	refused	-
+decimal.lsrk	102	2825	==	!=	refused	-
+decimal.lsrk	116	3135	not\ssw_finite(x)	false	refused	-
+decimal.lsrk	116	3135	not\ssw_finite(x)	true	refused	-
+decimal.lsrk	117	3202	x==0.0	true	refused	-
+decimal.lsrk	118	3254	x<0.0	true	refused	-
+decimal.lsrk	118	3255	<	<=	SURVIVED	equivalent
+decimal.lsrk	123	3434	<	<=	refused	-
+decimal.lsrk	126	3528	<=	<	refused	-
+decimal.lsrk	126	3523	point<=0	true	timeout	-
+decimal.lsrk	126	3523	point<=0	false	refused	-
+decimal.lsrk	131	3682	<	<=	refused	-
+decimal.lsrk	132	3698	and	or	refused	-
+decimal.lsrk	135	3812	point>as_i32(dec.n)	false	refused	-
+decimal.lsrk	135	3817	>	>=	SURVIVED	equivalent
+decimal.lsrk	139	3926	sci	false	refused	-
+decimal.lsrk	154	4353	!=	==	refused	-
+decimal.lsrk	154	4348	c.err!=0	false	refused	-
+vocab.lsrk	5	156	not\s	(removed)	refused	-
+vocab.lsrk	9	300	!=	==	refused	-
+vocab.lsrk	11	412	or	and	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	13	469	x==8	true	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	14	486	x==9	true	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	15	505	==	!=	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	16	524	==	!=	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	17	542	x==13	false	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	36	1227	<	<=	refused	-
+vocab.lsrk	38	1262	not\ssw_fits(b:\ssrc,\ss:\skey)	true	refused	-
+vocab.lsrk	38	1262	not\s	(removed)	refused	-
+vocab.lsrk	39	1305	c.err!=0	true	refused	-
+vocab.lsrk	41	1348	sw_same(b:\ssrc,\sa:\sfields[j*3],\sd:\skey)	false	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	41	1348	sw_same(b:\ssrc,\sa:\sfields[j*3],\sd:\skey)	true	refused	-
+vocab.lsrk	44	1419	i!=0	false	refused	-
+vocab.lsrk	50	1609	tag==0	true	refused	-
+vocab.lsrk	53	1723	!=	==	refused	-
+vocab.lsrk	54	1736	==	!=	refused	-
+vocab.lsrk	54	1733	tag==2	true	refused	-
+vocab.lsrk	59	1874	c.p>SW_EVENT_MAX	true	refused	-
+vocab.lsrk	60	1905	c.err!=0	false	SURVIVED	FAIL test_sw_event_guard
+vocab.lsrk	62	1969	c.p>SW_EVENT_MAX	true	refused	-
+vocab.lsrk	62	1972	>	>=	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	68	2116	action.len>65535\sor\spayload.len>SW_EVENT_MAX	true	refused	-
+vocab.lsrk	68	2116	action.len>65535\sor\spayload.len>SW_EVENT_MAX	false	refused	-
+vocab.lsrk	68	2126	>	>=	SURVIVED	FAIL test_sw_event_guard
+vocab.lsrk	69	2192	not\ssw_utf8(b:\saction,\ss:\ssw_span(p:\s0,\sn:\saction.len))	false	SURVIVED	FAIL test_sw_event_guard
+vocab.lsrk	69	2192	not\ssw_utf8(b:\saction,\ss:\ssw_span(p:\s0,\sn:\saction.len))	true	refused	-
+vocab.lsrk	70	2280	not\ssw_utf8(b:\spayload,\ss:\ssw_span(p:\s0,\sn:\spayload.len))	false	SURVIVED	FAIL test_sw_event_guard
+vocab.lsrk	79	2678	<	<=	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	82	2748	<	<=	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	84	2797	not\ssw_utf8(b:,\ss:\saction)	true	refused	-
+vocab.lsrk	87	2882	>	>=	SURVIVED	FAIL test_sw_event_0
+vocab.lsrk	88	2915	<	<=	refused	-
+vocab.lsrk	88	2910	b.len<n+6+m	true	refused	-
+vocab.lsrk	89	2936	b.len!=n+6+m	true	refused	-
+vocab.lsrk	89	2941	!=	==	refused	-
+vocab.lsrk	91	2999	not\s	(removed)	refused	-
+vocab.lsrk	92	3042	pair.len<2	false	SURVIVED	FAIL test_sw_event_guard
+vocab.lsrk	92	3050	<	<=	SURVIVED	FAIL test_sw_event_guard
+budget.lsrk	6	213	sandbox	true	refused	-
+budget.lsrk	6	213	sandbox	false	refused	-
+budget.lsrk	6	225	1	2	refused	-
+budget.lsrk	11	399	sandbox	true	refused	-
+budget.lsrk	11	399	sandbox	false	refused	-
+budget.lsrk	11	415	0x44573358	0x44573359	refused	-
+budget.lsrk	15	493	sandbox	false	refused	-
+budget.lsrk	15	493	sandbox	true	refused	-
+budget.lsrk	16	520	32	31	refused	-
+budget.lsrk	19	569	sandbox	true	refused	-
+budget.lsrk	19	569	sandbox	false	refused	-
+budget.lsrk	26	1021	0	1	SURVIVED	FAIL test_sw_budget_guard
+budget.lsrk	29	1106	w.err==0	true	refused	-
+budget.lsrk	29	1111	==	!=	refused	-
+budget.lsrk	29	1106	w.err==0	false	refused	-
+budget.lsrk	33	1185	w.bad==0	false	refused	-
+budget.lsrk	33	1190	==	!=	refused	-
+budget.lsrk	33	1185	w.bad==0	true	refused	-
+budget.lsrk	37	1272	!=	==	refused	-
+budget.lsrk	37	1276	or	and	refused	-
+budget.lsrk	37	1266	w.mode!=0\sor\sw.err!=0	true	refused	-
+budget.lsrk	37	1266	w.mode!=0\sor\sw.err!=0	false	refused	-
+budget.lsrk	37	1284	!=	==	refused	-
+budget.lsrk	38	1371	-	+	refused	-
+budget.lsrk	39	1406	r.code!=0	false	refused	-
+budget.lsrk	39	1406	r.code!=0	true	refused	-
+budget.lsrk	39	1412	!=	==	refused	-
+budget.lsrk	45	1575	or	and	refused	-
+budget.lsrk	45	1556	text\sand\s(n>w.text\sor\sn>w.strings)	true	refused	-
+budget.lsrk	45	1579	>	>=	refused	-
+budget.lsrk	45	1567	>	>=	refused	-
+budget.lsrk	45	1556	text\sand\s(n>w.text\sor\sn>w.strings)	false	refused	-
+budget.lsrk	45	1561	and	or	refused	-
+budget.lsrk	46	1685	-	+	refused	-
+budget.lsrk	47	1712	r.code!=0	false	refused	-
+budget.lsrk	47	1718	!=	==	refused	-
+budget.lsrk	47	1712	r.code!=0	true	refused	-
+budget.lsrk	47	1752	5	4	refused	-
+budget.lsrk	49	1771	text	true	refused	-
+budget.lsrk	49	1771	text	false	refused	-
+codec_encode.lsrk	11	362	>=	>	SURVIVED	FAIL test_sw_codec_dry_run
+codec_encode.lsrk	38	1055	n>cap	false	refused	-
+codec_encode.lsrk	56	1452	and	or	refused	-
+codec_encode.lsrk	56	1456	not\s	(removed)	refused	-
+codec_encode.lsrk	59	1676	true	false	refused	-
+codec_encode.lsrk	67	2037	k==0	false	refused	-
+codec_encode.lsrk	80	2396	w.mode==0\sand\sw.err==0\sand\sv!=0	false	refused	-
+codec_encode.lsrk	80	2406	and	or	refused	-
+codec_encode.lsrk	83	2516	k>2	false	refused	-
+codec_encode.lsrk	87	2601	op==3	true	refused	-
+codec_encode.lsrk	88	2621	op==1\sor\sop==2\sor\sop==7\sor\sop==11	false	refused	-
+codec_encode.lsrk	88	2641	==	!=	refused	-
+codec_encode.lsrk	88	2645	or	and	refused	-
+codec_encode.lsrk	88	2632	==	!=	refused	-
+codec_encode.lsrk	93	2781	==	!=	refused	-
+codec_encode.lsrk	93	2785	and	or	refused	-
+codec_encode.lsrk	94	2846	>=	>	refused	-
+codec_encode.lsrk	96	2968	!=	==	refused	-
+codec_encode.lsrk	97	3010	tag==11	false	refused	-
+codec_encode.lsrk	97	3013	==	!=	refused	-
+codec_encode.lsrk	101	3124	tag>=10	true	refused	-
+codec_encode.lsrk	113	3611	w.err!=0	true	refused	-
+codec_encode.lsrk	118	3722	stack[depth]==0	false	refused	-
+codec_encode.lsrk	118	3722	stack[depth]==0	true	refused	-
+codec_encode.lsrk	123	3891	==	!=	refused	-
+codec_encode.lsrk	129	4127	depth>16\sand\sw.mode!=2	false	refused	-
+codec_encode.lsrk	135	4317	k==0	false	refused	-
+codec_encode.lsrk	137	4387	or	and	refused	-
+codec_encode.lsrk	138	4460	==	!=	refused	-
+codec_encode.lsrk	140	4546	and	or	refused	-
+codec_encode.lsrk	142	4627	k==5	true	refused	-
+codec_encode.lsrk	146	4766	k==6	true	refused	-
+codec_encode.lsrk	147	4782	==	!=	refused	-
+codec_encode.lsrk	149	4846	n>32\sand\sw.mode!=2	true	refused	-
+codec_encode.lsrk	149	4846	n>32\sand\sw.mode!=2	false	refused	-
+codec_encode.lsrk	150	4904	==	!=	refused	-
+codec_encode.lsrk	150	4913	==	!=	refused	-
+codec_encode.lsrk	150	4903	k==10\sor\sk==11	false	refused	-
+codec_encode.lsrk	154	5092	>	>=	refused	-
+codec_encode.lsrk	157	5190	==	!=	refused	-
+codec.lsrk	16	650	==	!=	refused	-
+codec.lsrk	18	726	and	or	refused	-
+codec.lsrk	20	763	not\s	(removed)	refused	-
+codec.lsrk	31	1248	or	and	refused	-
+codec.lsrk	62	2622	==	!=	refused	-
+codec.lsrk	74	3170	w.mode!=2	true	SURVIVED	FAIL test_sw_codec_guard
+codec.lsrk	76	3207	x==seen[j]	false	refused	-
+codec.lsrk	77	3233	==	!=	refused	-
+codec.lsrk	80	3326	x>=w.cells	true	refused	-
+codec.lsrk	93	3899	!=	==	refused	-
+codec.lsrk	97	4093	!=	==	refused	-
+codec.lsrk	108	4587	w.mode==1	false	refused	-
+codec.lsrk	108	4593	==	!=	refused	-
+codec.lsrk	112	4763	rule>w.style	true	SURVIVED	FAIL test_sw_codec_40
+codec.lsrk	114	4850	>	>=	refused	-
+codec.lsrk	114	4849	n>16\sand\sw.mode!=2	true	refused	-
+codec.lsrk	115	4914	<	<=	refused	-
+codec.lsrk	126	5346	w.stateless!=0	false	refused	-
+codec.lsrk	127	5384	w.err==0\sand\snot\sappend	true	refused	-
+codec.lsrk	133	5615	!=	==	refused	-
+codec.lsrk	133	5605	and	or	refused	-
+codec.lsrk	147	6216	sw_items(edit\sw:,\sn:\s1)!=0	true	refused	-
+codec.lsrk	164	6980	cells>32\sand\sw.mode!=2	true	refused	-
+codec.lsrk	166	7062	sw_items(edit\sw:,\sn:\s1)!=0	false	refused	-
+codec.lsrk	166	7085	!=	==	refused	-
+codec.lsrk	176	7559	sw_expr(src:,\sedit\st:,\sedit\sdst:,\sedit\sw:,\sseries:\sfalse,\sedit\sstack:)!=0	true	refused	-
+codec.lsrk	182	7792	>	>=	SURVIVED	FAIL test_sw_codec_40
+codec.lsrk	192	8360	w.err!=0	false	SURVIVED	FAIL test_sw_codec_40
+codec.lsrk	192	8365	!=	==	SURVIVED	FAIL test_sw_codec_40
+codec.lsrk	193	8388	w.mode==0\sand\sw.bad!=0	false	SURVIVED	FAIL test_sw_codec_40
+codec.lsrk	197	8533	!=	==	refused	-
+codec.lsrk	209	9215	>	>=	refused	-
+codec.lsrk	211	9285	>	>=	refused	-
+codec.lsrk	212	9295	w.sandbox	true	refused	-
+codec.lsrk	234	10353	sw_scalar(src:,\sedit\st:,\sedit\sdst:,\sedit\sw:)!=0	false	refused	-
+codec.lsrk	234	10397	!=	==	refused	-
+codec.lsrk	238	10583	==	!=	refused	-
+codec.lsrk	247	10984	==	!=	refused	-
+codec.lsrk	249	11064	>	>=	refused	-
+codec.lsrk	255	11227	as_u64(src.len)>q.bytes	false	SURVIVED	FAIL test_sw_codec_guard
+stream.lsrk	16	667	<	<=	SURVIVED	equivalent
+stream.lsrk	38	1059	!=	==	refused	-
+stream.lsrk	44	1208	n==0	true	refused	-
+stream.lsrk	44	1209	==	!=	refused	-
+stream.lsrk	45	1219	s.mode!=2	false	refused	-
+stream.lsrk	45	1225	!=	==	refused	-
+stream.lsrk	49	1304	n>s.max_frame	false	refused	-
+stream.lsrk	50	1332	s.mode!=2	true	SURVIVED	FAIL test_sw_stream_credits
+stream.lsrk	52	1385	>	>=	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	61	1772	==	!=	SURVIVED	FAIL test_sw_stream_0
+stream.lsrk	63	1810	s.mode!=2	false	SURVIVED	FAIL test_sw_stream_credits
+stream.lsrk	63	1810	s.mode!=2	true	SURVIVED	FAIL test_sw_stream_credits
+stream.lsrk	69	1916	words.len-p<2	false	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	70	1984	==	!=	refused	-
+stream.lsrk	71	2031	s.mode!=2	true	SURVIVED	FAIL test_sw_stream_credits
+stream.lsrk	78	2153	!=	==	refused	-
+stream.lsrk	78	2148	a.err!=0	true	refused	-
+stream.lsrk	80	2224	<	<=	refused	-
+stream.lsrk	94	2672	s.err!=0	true	refused	-
+stream.lsrk	94	2677	!=	==	refused	-
+stream.lsrk	95	2704	<	<=	refused	-
+stream.lsrk	96	2721	o.consumed==chunk.len	false	refused	-
+stream.lsrk	97	2755	s.done	false	refused	-
+stream.lsrk	97	2755	s.done	true	refused	-
+stream.lsrk	100	2799	==	!=	refused	-
+stream.lsrk	100	2789	s.expected==0	true	refused	-
+stream.lsrk	101	2816	==	!=	refused	-
+stream.lsrk	114	3178	s.expected>buf.len	false	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	114	3178	s.expected>buf.len	true	refused	-
+stream.lsrk	114	3188	>	>=	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	119	3312	<	<=	refused	-
+stream.lsrk	123	3398	==	!=	refused	-
+stream.lsrk	126	3534	!=	==	refused	-
+stream.lsrk	127	3549	s.err!=0	true	refused	-
+stream.lsrk	132	3801	s.err!=0\sor\schunk.len==0	true	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	132	3810	or	and	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	133	3871	or	and	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	133	3844	s.mode!=2\sor\ss.expected!=0\sor\ss.header!=0	true	SURVIVED	FAIL test_sw_stream_guard
+stream.lsrk	134	3912	<	<=	SURVIVED	invalid range syntax
+stream.lsrk	135	3929	chunk[i]!=0	false	SURVIVED	FAIL test_sw_stream_guard
+libm.lsrk	33	1175	<=	<	refused	-
+libm.lsrk	37	1245	x<0.0	true	refused	-
+libm.lsrk	38	1263	>=	>	refused	-
+libm.lsrk	46	1563	not\s(x>0.0)\sor\snot\ssw_finite(x)	false	refused	-
+libm.lsrk	46	1575	or	and	refused	-
+libm.lsrk	82	2601	>	>=	refused	-
+libm.lsrk	82	2600	j>0x3988e	false	refused	-
+libm.lsrk	115	3662	y==0.0\sor\sx==1.0	false	refused	-
+libm.lsrk	115	3662	y==0.0\sor\sx==1.0	true	refused	-
+libm.lsrk	120	3843	(a>1.0)==(y>0.0)	true	refused	-
+libm.lsrk	122	3894	sw_abs(y)==1.0	false	SURVIVED	FAIL test_sw_numeric_internal
+libm.lsrk	129	4047	sw_floor(y)!=y	false	refused	-
+libm.lsrk	130	4113	and	or	refused	-
+libm.lsrk	130	4084	sw_abs(y)<9007199254740992.0\sand\s(as_u64(f64_to_i64_sat(y))&1)!=0	true	refused	-
+libm.lsrk	130	4146	!=	==	refused	-
+libm.lsrk	131	4165	a==1.0	true	refused	-
+libm.lsrk	136	4325	>	>=	SURVIVED	equivalent
+libm.lsrk	136	4354	or	and	refused	-
+libm.lsrk	137	4378	(a>1.0)==(y>0.0)	false	refused	-
+libm.lsrk	137	4378	(a>1.0)==(y>0.0)	true	refused	-
+libm.lsrk	151	4749	z>1024.0\sor\s(z==1024.0\sand\spl+0.00000000000000008008566259537294>z-ph)	false	refused	-
+libm.lsrk	151	4749	z>1024.0\sor\s(z==1024.0\sand\spl+0.00000000000000008008566259537294>z-ph)	true	refused	-
+libm.lsrk	151	4772	and	or	refused	-
+libm.lsrk	152	4857	==	!=	refused	-
+libm.lsrk	152	4874	<=	<	SURVIVED	equivalent
+libm.lsrk	154	4912	(f64_to_bits(sw_abs(z))>>32)>0x3fe00000	true	refused	-
+libm.lsrk	167	5318	==	!=	refused	-
+libm.lsrk	178	5604	v>=d	false	refused	-
+libm.lsrk	178	5605	>=	>	refused	-
+libm.lsrk	184	5706	==	!=	refused	-
+libm.lsrk	184	5704	op==0	true	refused	-
+libm.lsrk	189	5831	==	!=	refused	-
+libm.lsrk	190	5850	!=	==	refused	-
+libm.lsrk	190	5858	!=	==	refused	-
+libm.lsrk	190	5846	or	and	refused	-
+libm.lsrk	194	5939	op==4	false	refused	-
+libm.lsrk	194	5941	==	!=	refused	-
+libm.lsrk	197	6035	op==7	false	refused	-
+libm.lsrk	197	6035	op==7	true	refused	-
+libm.lsrk	201	6166	op==11	true	refused	-
+cells.lsrk	50	1477	c.err!=0	true	refused	-
+cells.lsrk	107	3269	>=	>	SURVIVED	FAIL test_sw_graph_limits
+cells.lsrk	108	3323	check\sand\sdepth+initial>16	false	SURVIVED	FAIL test_sw_graph_limits
+cells.lsrk	108	3346	>	>=	refused	-
+cells.lsrk	115	3543	tag==1\sor\stag==2	false	refused	-
+cells.lsrk	116	3580	==	!=	refused	-
+cells.lsrk	116	3573	and	or	refused	-
+cells.lsrk	117	3659	and	or	refused	-
+cells.lsrk	125	3912	tag==7	true	refused	-
+cells.lsrk	127	3952	and	or	refused	-
+cells.lsrk	127	3946	check\sand\sn!=sw_arity(as_u32(t[p]))	true	refused	-
+cells.lsrk	129	4036	tag==9	false	refused	-
+cells.lsrk	167	5160	>	>=	refused	-
+cells.lsrk	178	5336	rows>256-total	true	refused	-
+cells.lsrk	192	5669	!=	==	SURVIVED	FAIL test_sw_graph_0
+cells.lsrk	204	5939	g.err!=0	true	refused	-
+cells.lsrk	206	5993	>	>=	refused	-
+cells.lsrk	208	6026	total>240	false	SURVIVED	FAIL test_sw_graph_0
+cells.lsrk	213	6173	g.err!=0	true	refused	-
+cells.lsrk	269	7998	read	false	refused	-
+cells.lsrk	275	8100	==	!=	refused	-
+cells.lsrk	281	8212	==	!=	SURVIVED	FAIL test_sw_graph_limits
+cells.lsrk	313	8899	>=	>	SURVIVED	FAIL test_sw_graph_limits
+cells.lsrk	329	9343	==	!=	refused	-
+cells.lsrk	341	9560	j==0	true	refused	-
+cells.lsrk	342	9576	==	!=	refused	-
+cells.lsrk	361	10011	j==1	false	SURVIVED	FAIL test_sw_graph_0
+cells.lsrk	361	10012	==	!=	SURVIVED	FAIL test_sw_graph_0
+cells.lsrk	386	10755	<	<=	refused	-
+cells.lsrk	386	10754	j<as_u32(t[h+1])	false	refused	-
+cells.lsrk	416	11497	<	<=	refused	-
+cells.lsrk	425	11682	calcs>64	true	refused	-
+cells.lsrk	425	11682	calcs>64	false	SURVIVED	FAIL test_sw_graph_limits
+cells.lsrk	425	11687	>	>=	refused	-
+cells.lsrk	448	12386	done==n	false	SURVIVED	FAIL test_sw_codec_120
+cells.lsrk	458	12583	kind==0	true	SURVIVED	FAIL test_sw_codec_440
+cells.lsrk	466	12727	==	!=	SURVIVED	FAIL test_sw_codec_120
+cells.lsrk	491	13246	calcs>64	false	SURVIVED	FAIL test_sw_graph_limits
+cells.lsrk	496	13361	series>4	false	refused	-
+cells.lsrk	516	13933	==	!=	SURVIVED	FAIL test_sw_graph_limits
+graph.lsrk	11	361	g.err!=0	true	refused	-
+graph.lsrk	11	366	!=	==	refused	-
+graph.lsrk	19	651	!=	==	refused	-
+graph.lsrk	31	1063	sw_finite(a)\sand\ssw_finite(b)\sand\sb>=a	false	refused	-
+graph.lsrk	33	1123	<	<=	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	39	1390	!=	==	refused	-
+graph.lsrk	39	1385	g.err!=0	true	refused	-
+graph.lsrk	41	1520	!=	==	refused	-
+graph.lsrk	41	1515	g.err!=0	true	refused	-
+graph.lsrk	59	2000	>=	>	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	61	2059	!=	==	refused	-
+graph.lsrk	64	2174	false	true	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	66	2222	<	<=	refused	-
+graph.lsrk	71	2423	k==0	false	refused	-
+graph.lsrk	76	2597	or	and	SURVIVED	FAIL test_sw_graph_text_capacity
+graph.lsrk	76	2580	sw_len(s.x)>1024\sor\sg.err!=0	true	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	78	2649	<	<=	refused	-
+graph.lsrk	85	2847	<	<=	refused	-
+graph.lsrk	86	2865	<	<=	refused	-
+graph.lsrk	89	2929	not\s	(removed)	refused	-
+graph.lsrk	89	2929	not\ssw_same(b:\smem,\sa:\sd[i*3+1],\sd:\st[at]+as_u64(base))	true	refused	-
+graph.lsrk	91	3059	>	>=	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	92	3081	x.k==0	true	SURVIVED	equivalent
+graph.lsrk	104	3662	or	and	SURVIVED	FAIL test_sw_graph_guard
+graph.lsrk	120	4273	op==17	false	refused	-
+graph.lsrk	129	4669	!=	==	refused	-
+graph.lsrk	130	4709	op==19	false	refused	-
+graph.lsrk	134	4865	current.k!=x.k	true	refused	-
+graph.lsrk	134	4865	current.k!=x.k	false	refused	-
+graph.lsrk	135	4917	x.k==2\sand\ssw_len(x.x)>1024	false	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	135	4939	>	>=	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	135	4920	==	!=	refused	-
+graph.lsrk	136	4985	==	!=	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	141	5172	==	!=	refused	-
+graph.lsrk	143	5257	e!=0	false	SURVIVED	FAIL test_sw_graph_0
+graph.lsrk	143	5257	e!=0	true	refused	-
+graph.lsrk	147	5437	false	true	SURVIVED	FAIL test_sw_graph_guard
+graph.lsrk	158	5786	stage[i*2+1]==2	true	refused	-
+graph.lsrk	162	5925	bytes>as_u64(live.len)	false	SURVIVED	FAIL test_sw_graph_guard
+graph.lsrk	177	6589	or	and	SURVIVED	FAIL test_sw_graph_guard
+math_codec.lsrk	4	243	w.err!=0	true	refused	-
+math_codec.lsrk	11	428	or	and	refused	-
+math_codec.lsrk	21	800	w.mode!=2	false	SURVIVED	FAIL test_sw_math_guard
+math_codec.lsrk	21	806	!=	==	SURVIVED	FAIL test_sw_math_guard
+math_codec.lsrk	55	1779	!=	==	refused	-
+math_codec.lsrk	57	1870	>	>=	SURVIVED	FAIL test_sw_math_80
+math_codec.lsrk	58	1914	w.mode==1\sand\scols>65535	true	refused	-
+math_codec.lsrk	62	2027	p==0	true	refused	-
+math_codec.lsrk	65	2085	tree[p+4]==10	true	refused	-
+math_codec.lsrk	71	2265	and	or	refused	-
+math_codec.lsrk	71	2275	!=	==	refused	-
+math_codec.lsrk	71	2250	state.depth>12\sand\sw.mode!=4	false	refused	-
+math_codec.lsrk	73	2360	!=	==	SURVIVED	FAIL test_sw_math_80
+math_codec.lsrk	73	2350	and	or	refused	-
+math_codec.lsrk	76	2480	!=	==	refused	-
+math_codec.lsrk	77	2499	>	>=	refused	-
+math_codec.lsrk	81	2643	tree[p+4]==11	true	refused	-
+math_codec.lsrk	90	2951	and	or	refused	-
+math_codec.lsrk	92	3015	tag==5\sor\stag==7\sor\stag==8	true	refused	-
+math_codec.lsrk	92	3038	==	!=	refused	-
+math_codec.lsrk	92	3018	==	!=	refused	-
+math_codec.lsrk	92	3028	==	!=	refused	-
+math_codec.lsrk	92	3015	tag==5\sor\stag==7\sor\stag==8	false	refused	-
+math_codec.lsrk	93	3061	tag==6	false	refused	-
+math_codec.lsrk	96	3153	!=	==	refused	-
+math_codec.lsrk	99	3208	tag==9	false	refused	-
+math_codec.lsrk	100	3234	tag==10	false	refused	-
+math_codec.lsrk	105	3447	tag==11	true	refused	-
+math_codec.lsrk	105	3450	==	!=	refused	-
+math_codec.lsrk	107	3528	==	!=	refused	-
+math_codec.lsrk	113	3707	w.err!=0	true	SURVIVED	equivalent
+math_codec.lsrk	119	3877	src.len<14\sor\snot\ssw_eq(b:\ssrc,\sp:\s0,\stext:\sb"DGL1")	false	refused	-
+math_codec.lsrk	121	3975	sw_text(edit\sb:\sdst,\sedit\sc:,\st:\sb"DGL1")!=0	true	refused	-
+math_codec.lsrk	125	4138	v==0\sor\sv>=0x7f800000	true	refused	-
+math_codec.lsrk	125	4138	v==0\sor\sv>=0x7f800000	false	SURVIVED	FAIL test_sw_math_80
+math_codec.lsrk	130	4354	<	<=	refused	-
+math_codec.lsrk	135	4625	!=	==	SURVIVED	FAIL test_sw_math_120
+math_codec.lsrk	142	4953	false	true	SURVIVED	equivalent
+math_codec.lsrk	145	5032	mode==1\sand\snot\sdiagram	true	refused	-
+math_codec.lsrk	157	5559	w.p!=src.len	true	refused	-
+math_layout.lsrk	6	100	c==32	true	refused	-
+math_layout.lsrk	6	100	c==32	false	refused	-
+math_layout.lsrk	7	163	==	!=	refused	-
+math_layout.lsrk	8	305	or	and	refused	-
+math_layout.lsrk	8	287	==	!=	refused	-
+math_layout.lsrk	9	381	==	!=	refused	-
+math_layout.lsrk	28	933	==	!=	refused	-
+math_layout.lsrk	32	1030	bold	false	refused	-
+math_layout.lsrk	57	1752	>=	>	refused	-
+math_layout.lsrk	57	1751	c>=n	false	refused	-
+math_layout.lsrk	78	2153	cell==x	true	refused	-
+math_layout.lsrk	108	2882	tag==11	true	refused	-
+math_layout.lsrk	109	2937	or	and	refused	-
+math_layout.lsrk	110	2954	a==0	true	refused	-
+math_layout.lsrk	118	3088	==	!=	refused	-
+math_layout.lsrk	126	3267	j!=0	true	refused	-
+math_layout.lsrk	134	3405	==	!=	refused	-
+math_layout.lsrk	134	3402	tag==5	true	refused	-
+math_layout.lsrk	161	4040	<=	<	refused	-
+math_layout.lsrk	161	4026	tag>=7\sand\stag<=9	true	refused	-
+math_layout.lsrk	165	4106	tag==7	false	refused	-
+math_layout.lsrk	187	4801	tr[j]==0	true	refused	-
+math_layout.lsrk	216	5483	j==1	true	refused	-
+math_layout.lsrk	219	5536	j==2	true	refused	-
+math_layout.lsrk	242	6890	g.len<tr.len	true	refused	-
+math_layout.lsrk	242	6895	<	<=	refused	-
+math_layout.lsrk	243	6934	not\sbounded	true	refused	-
+math_layout.lsrk	260	7374	parent!=0	true	refused	-
+math_layout.lsrk	260	7380	!=	==	refused	-
+math_layout.lsrk	264	7501	kind>=6\sand\skind<=9\sand\str[i+11]!=0	true	refused	-
+math_layout.lsrk	267	7617	tag==9	true	refused	-
+math_layout.lsrk	277	7783	tag==6	true	SURVIVED	FAIL test_sw_math_capacity
+math_layout.lsrk	283	7894	id==0	false	SURVIVED	equivalent
+math_layout.lsrk	284	7912	entering\sand\str[id+1]!=0	false	refused	-
+math_layout.lsrk	292	8073	runs*2+2>output_words.len	true	refused	-
+math_layout.lsrk	308	8682	tag==3	true	refused	-
+math_layout.lsrk	316	8908	total>output_words.len	false	SURVIVED	FAIL test_sw_math_capacity
+math_layout.lsrk	329	9232	==	!=	refused	-
+math_layout.lsrk	330	9269	!=	==	refused	-
+math_layout.lsrk	345	9844	!=	==	refused	-

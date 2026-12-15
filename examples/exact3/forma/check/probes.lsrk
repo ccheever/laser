@@ -1,0 +1,86 @@
+fn forma_fraction(k: u32) -> f64:
+	if k==0: return 0.0
+	if k==1: return 0.13
+	if k==2: return 0.29
+	if k==3: return 0.5
+	if k==4: return 0.71
+	if k==5: return 0.87
+	return 1.0
+
+fn forma_color_trial(k: u32,edit dst: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:,pos: 0,v: 0)
+	let q=forma_write(edit dst:,pos: p,v: 1)
+	if k==0: return forma_half_legacy(rgb: 0,alpha: 1.0,edit dst:,pos: q)
+	if k==1: return forma_half_legacy(rgb: 0xffffff,alpha: 1.0,edit dst:,pos: q)
+	if k==2: return forma_half_legacy(rgb: 0x336699,alpha: 0.5,edit dst:,pos: q)
+	if k==3: return forma_half_legacy(rgb: 0xc81e5a,alpha: 0.0,edit dst:,pos: q)
+	if k==4:
+		let w=ColorWide(x: 0.7,y: 0.15,z: 140.0,alpha: 0.8,space: COLOR_OKLCH,missing: 0)
+		return forma_half_wide(w:,edit dst:,pos: q)
+	return forma_half_legacy(rgb: 0x336699,alpha: 1.0,edit dst:,pos: q)
+
+// Exact structural equality for typed loans. Float fields are supplied
+// separately so signed zero compares equal and NaN compares unequal.
+fn forma_numeric_equal(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	var p: u32=0
+	while p<a.len:
+		if f64_from_bits(a.read_u64_le(p))!=f64_from_bits(b.read_u64_le(p)): return false
+		p+=8
+	return true
+
+fn forma_trial_equals(value,trial: Slice[u8]) -> bool:
+	if value.read_u32_le(0)!=1: return false
+	let a=value.tail(4)
+	let b=trial.tail(8)
+	if a.read_u64_le(0)!=b.read_u64_le(0) or a.read_u64_le(16)!=b.read_u64_le(16): return false
+	if f64_from_bits(a.read_u64_le(8))!=f64_from_bits(b.read_u64_le(8)): return false
+	return forma_numeric_equal(a: a.tail(24),b: b.tail(24))
+
+// Return zero at end, one to skip the default, otherwise a typed
+// dial packet. original carries the literal colour loan, if any.
+@export_abi
+pub fn forma_trial(tab: Slice[u32],original: Slice[u8],d,k: u32,edit dst: Slice[u8]) -> u32:
+	let slot=forma_dial_at(tab:,i: d)
+	let tag=tab[slot]
+	if tag==0 or (tag>=4 and k!=0): return 0
+	if tag==4: return forma_color_trial(k: 5,edit dst:)
+	if tag==1:
+		if k>=5: return 0
+		let n=forma_color_trial(k:,edit dst:)
+		if n==FORMA_SHORT: return n
+		if forma_trial_equals(value: original,trial: dst.take(n)): return 1
+		return n
+	let range=tab[slot+3]!=0
+	var value=1.0
+	if range: value=f64_from_bits(forma_load_real(tab:,at: slot+4))
+	if tag<4:
+		if not range or k>=7: return 0
+		let hi=f64_from_bits(forma_load_real(tab:,at: slot+6))
+		value=value+(hi-value)*forma_fraction(k)
+		if value==f64_from_bits(forma_load_real(tab:,at: slot+1)): return 1
+	let p=forma_write(edit dst:,pos: 0,v: (tag-1)%3)
+	return forma_real(edit dst:,pos: p,x: value)
+
+@export_abi
+pub fn forma_observe(a,b,x,y: Slice[u8],d,i: u32,edit g: Slice[u32]) -> u32:
+	if b.len==0: return 0
+	if forma_equal(a:,b:) and forma_numeric_equal(a: x,b: y): return 0
+	let head=forma_vertex(i)+3
+	if not forma_connect(edit g:,head:,item: d,sorted: true): return FORMA_SHORT
+	let slot=forma_dial_graph(g:,i: d)
+	g[slot+1]=1
+	return 1
+
+@export_abi
+pub fn forma_completeness(s: Slice[u8],tab,g: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	for d in 0..<g[1]:
+		let row=forma_entry(s:,field: 8,i: d)
+		let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		let id=tab[forma_binding(s:,key: name,tab:,mode: 0)+3]
+		if id!=0 and g[forma_dial_graph(g:,i: id-1)+1]==0:
+			p=forma_diag(s:,loc: row+4,edit dst:,pos: p,id: b"forma-dial-inert",a: b"`",b: name,c: b"` moves no token; every dial moves at least one (D4)",d: b"",e: b"")
+	return p

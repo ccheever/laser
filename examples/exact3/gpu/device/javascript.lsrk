@@ -7,7 +7,7 @@ fn gd_json(edit dst: Slice[u8], pos, root: u32) -> u32:
 	var top: u32=1
 	var p=pos
 	while top>0:
-		invariant top<=2048
+		if top>2048: return 0
 		top-=1
 		let t=tokens[top]
 		if t>=100000:
@@ -89,6 +89,7 @@ fn gd_json(edit dst: Slice[u8], pos, root: u32) -> u32:
 							tokens[top+8]=1000+as_u32(gd_cases[a])
 							tokens[top+9]=191
 							top+=10
+		if top>2048: return 0
 	return p
 
 pub fn gd_schema(edit dst: Slice[u8], replies: bool) -> u32:

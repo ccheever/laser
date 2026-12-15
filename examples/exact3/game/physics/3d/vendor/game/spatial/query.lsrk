@@ -1,0 +1,92 @@
+// Kinds 0..4 are sphere, box, nearest, ray and first. 5 and 6
+// return nearest and ray candidates in entity order.
+fn game_space_request(data: Slice[u8], at: u32) -> SpaceRequest:
+	facets no_gc
+	let kind=data.read_u32_le(at)
+	let a=game_space_read_point(data:, at: at+4)
+	let b=game_space_read_point(data:, at: at+16)
+	let bits=data.read_u32_le(at+28)
+	var maximum=f32_to_f64(f32_from_bits(bits))
+	if (bits&0x7fffffff)>=0x7f800000: maximum=-1.0
+	if bits==0xffffffff and kind!=0: maximum=f64_from_bits(0x7ff0000000000000)
+	let origin=game_space_point64(v: a)
+	var dir=game_space_point64(v: b)
+	if kind==3 or kind==4 or kind==6: dir=game_space_unit(v: b)
+	var ball=SpaceBox3(lo: a, hi: b)
+	if (kind==0 or kind==2 or kind==5) and maximum>=0.0 and maximum<=3.4028234663852886e38: ball=game_space_ball(c: origin, radius: maximum, tight: false)
+	return SpaceRequest(kind:, a:, b:, origin:, direction: dir, ball:, maximum:, k: data.read_u32_le(at+32), every: data.read_u32_le(at+36)!=0, mask: data.read_u32_le(at+40), except: data.read_u32_le(at+44), generation: data.read_u32_le(at+48))
+
+fn game_space_validate(q: SpaceRequest) -> u32:
+	facets no_gc
+	if q.kind>6: return 2
+	if not game_space_finite(p: q.a): return 3
+	if q.kind==1 or q.kind==3 or q.kind==4 or q.kind==6:
+		if not game_space_finite(p: q.b): return 4
+		if q.kind==1:
+			if q.a.x>q.b.x or q.a.y>q.b.y or q.a.z>q.b.z: return 5
+		else if game_space_magnitude(v: q.direction)==0.0: return 6
+	if q.maximum<0.0 or q.maximum!=q.maximum: return 7
+	return 0
+
+fn game_space_consider(edit index: SpaceIndex, q: SpaceRequest, row: SpaceRow, edit picks: Arena[SpacePick], edit far: Arena[f64]) -> bool:
+	facets no_gc, fuel
+	if not q.every and (row.mask&q.mask)==0: return true
+	if q.except==row.id and q.generation==row.generation: return true
+	index.entries+=1
+	let lo=row.box.lo
+	let hi=row.box.hi
+	var pick=SpacePick(id: row.id, generation: row.generation, near: 0.0, far: 0.0, face: 3)
+	var cap: u32=0xffffffff
+	if q.kind==0 or q.kind==1:
+		if not game_space_meet(lo:, hi:, other_lo: q.ball.lo, other_hi: q.ball.hi): return true
+		if q.kind==0 and game_space_gap(lo:, hi:, p: q.origin, narrow: false)>q.maximum*q.maximum: return true
+	else if q.kind==2 or q.kind==5:
+		let limit=game_space_limit(q:, picks:)
+		if q.kind==2:
+			let roomy=f64_to_f32(limit*1.000003814697265625+7.174648137343064e-43)
+			let rough=game_space_gap(lo:, hi:, p: q.origin, narrow: true)
+			if rough>f32_to_f64(roomy) and f32_to_bits(roomy)<0x7f800000: return true
+			pick.near=game_space_gap(lo:, hi:, p: q.origin, narrow: false)
+			index.exact+=1
+			cap=q.k
+		else:
+			let reach=game_space_reach(lo:, hi:, p: q.origin, narrow: false)
+			pick.near=reach.near
+			pick.far=reach.far
+		if pick.near>limit: return true
+		if q.kind==5 and not game_space_far(edit far:, value: pick.far, k: q.k, credit: q.k): return false
+	else:
+		let ray=game_space_clip(lo: game_space_point64(v: lo), hi: game_space_point64(v: hi), o: q.origin, d: q.direction, limit: q.maximum, right_ties: false)
+		if ray.face==4: return true
+		pick.near=ray.enter
+		pick.face=ray.face
+		if q.kind==4: cap=1
+	let ok=game_space_choose(edit picks:, pick:, cap:, distance: q.kind>=2 and q.kind<=4)
+	if q.kind==2 and as_u64(picks.len)>index.selected: index.selected=as_u64(picks.len)
+	return ok
+
+fn game_space_answer(q: SpaceRequest, pick: SpacePick) -> SpaceAnswer:
+	facets no_gc
+	let zero=game_space_zero()
+	var a=SpaceAnswer(id: pick.id, generation: pick.generation, distance: 0.0, point: zero, normal: zero, error: 0)
+	if q.kind==2: a.distance=f64_to_f32(game_space_root(x: pick.near))
+	if q.kind==3 or q.kind==4:
+		let t=pick.near
+		let d=q.direction
+		let o=q.origin
+		a.distance=f64_to_f32(t)
+		a.point=SpacePoint3(x: f64_to_f32(o.x+d.x*t), y: f64_to_f32(o.y+d.y*t), z: f64_to_f32(o.z+d.z*t))
+		var normal=zero
+		if pick.face<3:
+			let neg=(pick.face==0 and d.x>0.0) or (pick.face==1 and d.y>0.0) or (pick.face==2 and d.z>0.0)
+			var sign: f32=1.0
+			if neg:
+				sign=-1.0
+				let z=f32_from_bits(0x80000000)
+				normal=SpacePoint3(x: z, y: z, z:)
+			if pick.face==0: normal.x=sign
+			if pick.face==1: normal.y=sign
+			if pick.face==2: normal.z=sign
+		a.normal=normal
+	if f32_to_bits(a.distance)>=0x7f800000 or not game_space_finite(p: a.point): a.error=8
+	return a

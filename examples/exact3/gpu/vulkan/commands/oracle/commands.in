@@ -1,0 +1,62 @@
+use ash::vk;
+use exact_gpu_device::*;
+fn item(t:(u64,u64,u64))->Command{
+    use Command::*;
+    let h=Handle::<Texture>::new(0,1);
+    let r=Rect{x:0,y:0,width:1,height:1};
+    let b=ByteRange{offset:0,length:t.1 as u32};
+    let d=TextureDesc{size:Size{width:1,height:1},format:Format::Rgba8Unorm,usage:TextureUsage(t.1 as u32),layers:0,samples:SampleCount::One};
+    match t.0{
+        0=>CreateBuffer(Handle::new(0,1),BufferDesc{size:16,usage:BufferUsage::COPY_DST}),
+        1=>CreateTexture(h,d),26=>CreateMipTexture(h,d,1),
+        10=>WriteBuffer{buffer:Handle::new(0,1),offset:0,bytes:b},
+        11=>WriteTexture(h,r,b,4,0),27=>WriteTextureMip(h,r,b,4,0,0),
+        12=>BeginRenderPass(PassDesc{colors:vec![],depth:None,reads:vec![],pass:0}),
+        24=>ReadTexture{texture:h,into:0},
+        25=>Present{target:if t.1==1{PresentTarget::SharedTexture(h)}else{PresentTarget::Surface{surface:SurfaceId(t.2 as u32),texture:h}}},
+        30=>CopyTexture{source:h,region:r,target:h,x:1,y:1},
+        32=>BeginComputePass(ComputePassDesc{reads:vec![],writes:vec![],pass:1}),
+        38=>ReadBuffer{buffer:Handle::new(0,1),offset:0,size:4,into:0},
+        37=>EndComputePass,_=>unreachable!()
+    }
+}
+fn check(seq:&[(u64,u64,u64)]){
+    let frame=Frame{commands:seq.iter().copied().map(item).collect(),bytes:vec![]};
+    let w=classify(frame.commands.iter(),|s|s.0!=0);
+    let mut input=vec![99;4];
+    for &(a,b,c) in seq{input.extend([a,b,c]);}
+    let mut out=input.clone();
+    let (kind,index)=match w{Work::None=>(0,0),Work::Surfaces=>(1,0),Work::NativePresent{tail}=>(2,tail),Work::Commands=>(3,0)};
+    out[..4].copy_from_slice(&[kind,index as u64,w.records_after_skipped_acquires(&frame) as u64,check_presentation(&frame).is_err() as u64]);
+    compare!(gv_commands_classify,input,out,0);
+}
+#[test]
+fn command_pairs(){
+    check(&[]);
+    let items=[(0,0,0),(1,0,0),(1,24,0),(26,16,0),(26,8,0),(10,0,0),(10,1,0),(11,4,0),(12,0,0),(24,0,0),
+        (25,0,0),(25,0,1),(25,1,0),(27,0,0),(30,0,0),(32,0,0),(37,0,0),(38,0,0)];
+    for a in items{check(&[a]);for b in items{check(&[a,b]);}}
+    check(&[(25,0,0),(25,0,1),(25,0,1),(38,0,0)]);
+    check(&[(25,1,0),(25,1,0),(25,1,0)]);
+}
+#[test]
+fn zero_blocks(){
+    use Format::*;
+    for fmt in [Rgba8Unorm,Astc4x4Unorm,Astc4x4UnormSrgb,Astc8x8Unorm,Astc8x8UnormSrgb,Bc7RgbaUnorm,Bc7RgbaUnormSrgb]{
+        let block=zero_compressed_block(fmt);
+        let mut out=[fmt as u64,0,0];
+        for i in 0..2{out[i+1]=u64::from_le_bytes(block[8*i..8*i+8].try_into().unwrap());}
+        compare!(gv_commands_zero,[fmt as u64,17,18],out,0);
+    }
+}
+#[test]
+fn viewport_values(){
+    for y in [0f32,-0.,0.5,7.,-3.,f32::MAX]{
+        for h in [0f32,-0.,1.,2.25,f32::MAX]{
+            let q=[0.5,y,3.,h,0.,1.].map(|v|v.to_bits() as u64);
+            let v=viewport(0.5,y,3.,h,0.,1.);
+            let out=[v.x,v.y,v.width,v.height,v.min_depth,v.max_depth].map(|v|v.to_bits() as u64);
+            compare!(gv_commands_viewport,q,out,0);
+        }
+    }
+}

@@ -1,0 +1,42 @@
+fn ks_replay_codec(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let op=as_u32(data[p])
+		let kind=as_u32(data[p+1])
+		let a=data.read_u32_le(p+2)
+		let b=data.read_u32_le(p+6)
+		let n=data.read_u32_le(p+10)
+		p+=14
+		let first=data.tail(p)
+		let name=first.take(a)
+		p+=a
+		let second=data.tail(p)
+		let arg=second.take(b)
+		p+=b
+		let got=ks_codec_emit(op:, kind:, detail: name, arg:, edit dst: scratch.as_mut_slice())
+		if n==0xffffffff:
+			if got!= -1: return false
+			continue
+		if op==3:
+			if got!=as_i64(data[p])-48: return false
+		else:
+			if got!=as_i64(n): return false
+			for i in 0..<n:
+				if scratch[i]!=data[p+i]: return false
+		p+=n
+	return p!=0
+
+@export_abi
+fn test_ks_bad_descriptor() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,5]=fixed_new()
+	if ks_codec_emit(op: 0, kind: 0, detail: b"", arg: b"", edit dst: buf.as_mut_slice())!= -11: return false
+	if ks_codec_emit(op: 0, kind: 15, detail: b"Enum", arg: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	if ks_codec_emit(op: 0, kind: 15, detail: b"U32", arg: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	if ks_codec_emit(op: 6, kind: 2, detail: b"", arg: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	if ks_codec_emit(op: 2, kind: 17, detail: b"", arg: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	if ks_codec_emit(op: 7, kind: 1, detail: b"", arg: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	if ks_codec_emit(op: 0, kind: 16, detail: b"\xff", arg: b"", edit dst: buf.as_mut_slice())!= -1: return false
+	return ks_codec_emit(op: 6, kind: 0, detail: b"", arg: b"\xff", edit dst: buf.as_mut_slice())== -1

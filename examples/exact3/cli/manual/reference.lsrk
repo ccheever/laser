@@ -1,0 +1,40 @@
+fn xcli_links(data: Slice[u8], edit dst: Slice[u8], at: u64) -> u64:
+	let list=data.read_u32_le(16)
+	let count=data.read_u32_le(list)
+	var p=at
+	for i in 0..<count:
+		let name=xcli_elem(data:, list:, i:)
+		if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+		p=xcli_copy(edit dst:, at: p, text: b"[`")
+		p=xcli_text(data:, ref: name, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b"`](../diag/REFERENCE.md#")
+		p=xcli_text(data:, ref: name, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b")")
+	return p
+
+// Tape and pretty are scratch for a single result schema, reused across
+// rows. A short workspace is distinguishable from an invalid schema.
+@export_abi
+pub fn xcli_page(data: Slice[u8], edit tape: Slice[u32], edit pretty: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p=xcli_copy(edit dst:, at: 0, text: b"# exact: command reference\n\nGenerated from `cli/tables/operations.toml`; do not edit. `exact help <verb>` prints a verb's entry and `exact ops <verb> --json` its input and output schemas. Refusals are explained in [the diagnostic reference](../diag/REFERENCE.md).\n\n## exact\n\n```text\n")
+	p=xcli_top_at(data:, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b"```\n\nThe parser's refusals, for every verb: ")
+	p=xcli_links(data:, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b".\n\n## Build for the web\n\nRun `exact --static-web build APP --out DIRECTORY` to publish a site. See the [website guide](../web/AUTHORING.md).\n")
+	let list=data.read_u32_le(4)
+	let n=data.read_u32_le(list)
+	for i in 0..<n:
+		let op=xcli_op(data:, row: xcli_elem(data:, list:, i:))
+		p=xcli_copy(edit dst:, at: p, text: b"\n## `")
+		p=xcli_text(data:, ref: op.verb, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b"`\n\n```text\n")
+		p=xcli_verb_at(data:, op:, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b"```\n\nIts result, when it passes:\n\n```json\n")
+		let schema=data.tail(op.output+4)
+		let len=data.read_u32_le(op.output)
+		let used=base_json_pretty(s: schema.take(len), edit tape:, edit dst: pretty)
+		if used<0: return used
+		p=xcli_copy(edit dst:, at: p, text: pretty.take(as_u32(used)))
+		p=xcli_copy(edit dst:, at: p, text: b"\n```\n")
+	return as_i64(p)

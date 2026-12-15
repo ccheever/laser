@@ -1,0 +1,82 @@
+"""Run a second native adapter with selectable early returns in the generated bindings."""
+import os, re, subprocess
+from run_tree import here,out,rust,run,flags,evidence
+
+def check_calls(src):
+    # No instrumentation in the stock suites. This independent link uses the
+    # very same overlaid Rust sources and the same release archive.
+    probe=out/"negative"
+    probe.mkdir(exist_ok=True)
+    env=flags()
+    case=here/"oracle/adapter/calls.rs"
+    run("rustc",*env,case,"-o",probe/"reference",cwd=rust)
+    expected=run("./reference",cwd=probe)
+    def hook(m):
+        # A skipped search returns its exhausted sentinel. A skipped
+        # refusal cursor yields, so no loop can follow a spurious child.
+        neutral={"la_tree_project_next":"u32::MAX","la_tree_project_search":"u32::MAX",
+                 "la_tree_refusal_request":"3"}.get(m[1],"Default::default()")
+        return m[0]+f'''
+    if let Ok(skip)=std::env::var("LA_TREE_SKIP") {{
+        if skip=="all" || skip=="{m[1]}" {{
+            eprintln!("early return: {{}}",skip);
+            return Ok({neutral})
+        }}
+    }}
+'''
+    ffi=(out/"tree.rs").read_text()
+    patched,n=re.subn(r"pub fn (la_\w+)\([^\n]*?\) -> Result<[^\n]+?\{",hook,ffi)
+    assert n>0
+    (probe/"hook.rs").write_text(patched)
+    run("rustc","--edition=2024","--crate-type=rlib","--crate-name=tree_k",
+        "-Copt-level=2",probe/"hook.rs",f"-Lnative={out}","-lstatic=tree","-o",probe/"libtree_k.rlib",cwd=rust)
+    libs=flags.dependencies
+    deps=[arg for arg in env if arg.startswith("-Ldependency=")]
+    run("rustc","--edition=2021","--crate-type=rlib","--crate-name=exact_layout",
+        "-Copt-level=2",src/"lib.rs",*deps,"--extern",f"tree_k={probe}/libtree_k.rlib",
+        "--extern",f"exact_layout_unit={libs['exact_layout_unit']}","--extern",f"hashbrown={libs['hashbrown']}",
+        "-o",probe/"libexact_layout.rlib",cwd=rust)
+    run("rustc","--edition=2024","-Copt-level=2","-Cpanic=abort",case,*deps,f"-Ldependency={probe}",
+        "--extern",f"exact_layout={probe}/libexact_layout.rlib","-o",probe/"calls",cwd=rust)
+    assert run("./calls",cwd=probe)==expected
+    panics={}
+    for case_name in ["stale-read","stale-write","anonymous-write","cycle","index","cycle-index","stale-index","local-cycle","local-index","index-wide"]:
+        answers=[]
+        for program in ["reference","calls"]:
+            result=subprocess.run(["./"+program,case_name],cwd=probe,capture_output=True,text=True,timeout=30)
+            evidence["commands"].append(f"./{program} {case_name}")
+            assert result.returncode==77 and result.stdout.strip(),(case_name,program,result)
+            answers.append(result.stdout.strip())
+        assert answers[0]==answers[1],(case_name,answers)
+        panics[case_name]=answers[0]
+    evidence["panic_payloads"]=panics
+    paths=[src/"style.rs",src/"job_tree.rs",*(src/"style").glob("*.rs")]
+    entries={symbol for path in paths for symbol in re.findall(r"(?:tree_k|k)::(la_\w+)\(",path.read_text())}
+    assert entries and entries.issubset(set(re.findall(r"pub fn (la_\w+)",ffi)))
+    bits="la_tree_project_bits"
+    assert bits in entries
+    # The bitmap plan entry is reached only by in-module Rust tests.
+    admission=(src/"style/admission.rs").read_text()
+    start=admission.index("#[derive(Default)]\npub(super) struct RefusingChildren")
+    end=admission.index("fn classify_part(",start)
+    test_at=admission.rindex("#[test]")
+    # This unit only needs std and the generated bindings. The release
+    # Cargo dependencies use panic=abort and cannot link a libtest binary.
+    module=(here/"oracle/adapter/writes.rs").read_text().split("fn tree_count",1)[-1]
+    module="fn tree_count"+module+"mod admission {\nuse super::tree_count;\n"+admission[start:end]+admission[test_at:]
+    (probe/"unit.rs").write_text(module)
+    run("rustc","--edition=2021","--test",probe/"unit.rs",
+        "--extern",f"tree_k={probe}/libtree_k.rlib","-o",probe/"unit",cwd=rust)
+    test=["./unit","rotations_and_splices_match_the_child_order_across_words","--nocapture"]
+    assert "1 passed" in run(*test,cwd=probe)
+    refused=[]
+    for name in ["all",*sorted(entries)]:
+        cmd=test if name==bits else ["./calls"]
+        p=subprocess.run(cmd,cwd=probe,env={**os.environ,"LA_TREE_SKIP":name},
+                         capture_output=True,text=True,timeout=30)
+        evidence["commands"].append("LA_TREE_SKIP="+name+" "+" ".join(cmd))
+        assert "early return: "+name in p.stderr,("adapter never entered",name)
+        assert p.returncode!=0 or (name!=bits and p.stdout!=expected),("adapter accepted skipped call",name)
+        refused.append(name)
+    evidence["skipped_calls_refused"]=refused
+    print("Adapter bypasses refused",len(refused),flush=True)

@@ -1,0 +1,30 @@
+anchor	i!=anchor	i==anchor
+durable	i!=durable	i==durable
+keep	i!=keep	i==keep
+vacant	not filled	filled
+oldest	generation<oldest	generation<=oldest
+gen	count>18446744073709551615-current	count<18446744073709551615-current
+witness	former==first	former!=first
+durable_root	generation==root	generation!=root
+durable_first	a==x	a!=x
+durable_last	b==y	b!=y
+apart	if apart:	if not apart:
+known	if known:	if not known:
+clamp	head<chain	head>chain
+intro	introduced and	introduced or
+floor	has_floor: end=floor	has_floor: end=chain
+frame	end<frame	end>frame
+live	shared and	shared or
+identity	file_id==target_id	file_id!=target_id
+match	file==live	file!=live
+extent	end==actual	end!=actual
+zero	and zero and	and not zero and
+cut	not cut	cut
+owed	owed or	owed and
+room	8192>allocated	8192>=allocated
+missing	not present	present
+fresh	if fresh:	if not fresh:
+rested	unrecorded or rested	unrecorded and rested
+certified	if certified:	if not certified:
+previous	if previous:	if not previous:
+copied	if copied:	if not copied:

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scene_checks.lsrk	17	1	distance>=4096	true	refused	2	if distance>=4096: return 0
+scene_checks.lsrk	25	1	job.len<9	true	refused	3	if job.len<9: return 0
+scene_checks.lsrk	27	1	not	(removed)	refused	2	if not item or (flags&16)!=0 or not takes or inert or covered: return 3
+scene_checks.lsrk	27	1	not item or (flags&16)!=0 or not takes or inert or covered	false	refused	2	if not item or (flags&16)!=0 or not takes or inert or covered: return 3
+scene_checks.lsrk	27	1	not item or (flags&16)!=0 or not takes or inert or covered	true	refused	2	if not item or (flags&16)!=0 or not takes or inert or covered: return 3
+scene_checks.lsrk	28	1	or	and	refused	3	if not frame or w<=0.0 or h<=0.0: return 3
+scene_checks.lsrk	28	1	<=	<	refused	2	if not frame or w<=0.0 or h<=0.0: return 3
+scene_checks.lsrk	32	1	job[1]>=5	true	refused	4	if job[1]>=5: return 0
+scene_checks.lsrk	32	1	>=	>	refused	8	if job[1]>=5: return 0
+scene_checks.lsrk	32	1	job[1]>=5	false	refused	2	if job[1]>=5: return 0
+scene_checks.lsrk	33	1	hit!=VFY_ABSENT and descendant	false	refused	2	if hit!=VFY_ABSENT and descendant: return 3
+scene_checks.lsrk	33	1	!=	==	refused	2	if hit!=VFY_ABSENT and descendant: return 3
+scene_checks.lsrk	36	1	job[1]==5	true	refused	2	if job[1]==5: return 2
+scene_checks.lsrk	42	1	!=	==	refused	2	if n!=0:
+scene_checks.lsrk	45	1	or	and	refused	2	if n==2 or n==4: fx=0.75
+scene_checks.lsrk	45	1	==	!=	refused	2	if n==2 or n==4: fx=0.75
+scene_checks.lsrk	46	1	n>=3	true	refused	2	if n>=3: fy=0.75
+scene_checks.lsrk	61	1	!=	==	refused	2	if top!=VFY_ABSENT and active!=VFY_ABSENT:
+scene_checks.lsrk	61	1	!=	==	refused	2	if top!=VFY_ABSENT and active!=VFY_ABSENT:
+scene_checks.lsrk	63	1	inert	true	refused	2	if inert: reasons=reasons|2
+scene_checks.lsrk	64	1	!=	==	refused	2	if restored!=VFY_ABSENT:
+scene_checks.lsrk	65	1	not mounted	true	refused	2	if not mounted: reasons=reasons|4
+scene_checks.lsrk	72	1	entries<2 or not vfy_same(a: top,b: opaque)	true	refused	2	if entries<2 or not vfy_same(a: top,b: opaque): return 0
+scene_checks.lsrk	77	1	not	(removed)	refused	2	return not covered and not inert
+scene_checks.lsrk	84	1	vfy_same(a: name,b: b"scroll") or vfy_same(a: name,b: b"list")	false	refused	2	if vfy_same(a: name,b: b"scroll") or vfy_same(a: name,b: b"list"): return 1
+scene_checks.lsrk	86	1	literal	true	refused	2	if literal:
+scene_checks.lsrk	86	1	literal	false	refused	2	if literal:
+scene_checks.lsrk	87	1	vfy_same(a: name,b: b"testId")	false	refused	2	if vfy_same(a: name,b: b"testId"): return state|4
+scene_checks.lsrk	88	1	or	and	refused	2	if vfy_same(a: name,b: b"overflow") or vfy_same(a: name,b: b"overflow-y") or vfy_same(a: name,b: b"overflow-x"):
+scene_checks.lsrk	88	1	or	and	refused	2	if vfy_same(a: name,b: b"overflow") or vfy_same(a: name,b: b"overflow-y") or vfy_same(a: name,b: b"overflow-x"):
+scene_checks.lsrk	89	1	vfy_same(a: value,b: b"auto") or vfy_same(a: value,b: b"scroll")	false	refused	2	if vfy_same(a: value,b: b"auto") or vfy_same(a: value,b: b"scroll"): return state|1
+scene_checks.lsrk	89	1	vfy_same(a: value,b: b"auto") or vfy_same(a: value,b: b"scroll")	true	refused	2	if vfy_same(a: value,b: b"auto") or vfy_same(a: value,b: b"scroll"): return state|1
+scene_checks.lsrk	90	1	vfy_same(a: name,b: b"scroll") or vfy_same(a: name,b: b"onScroll") or vfy_same(a: name,b: b"scrollOffset") or vfy_same(a: name,b: b"scroll-timeline") or vfy_same(a: name,b: b"scroll-end")	true	refused	2	if vfy_same(a: name,b: b"scroll") or vfy_same(a: name,b: b"onScroll") or vfy_same(a: name,b: b"scrollOffset") or vfy_same(a: name,b: b"scroll-timeline") or vfy_same(a: name,b: b"scroll-end"): return state|2
+scene_checks.lsrk	109	1	kind==0	true	refused	3	if kind==0: return vfy_append(edit dst:, at: p, data: VFY_SCOPE)
+scene_checks.lsrk	109	1	==	!=	refused	8	if kind==0: return vfy_append(edit dst:, at: p, data: VFY_SCOPE)
+scene_checks.lsrk	110	1	==	!=	refused	2	if kind==1:
+scene_checks.lsrk	122	1	kind==8	false	refused	2	if kind==8:
+scene_checks.lsrk	125	1	kind==16	true	refused	4	if kind==16:
+scene_checks.lsrk	133	1	==	!=	refused	2	if kind==32: return vfy_append(edit dst:, at: p, data: b"app-authoring advisory: scroll container has zero engine scroll readers (quiet-scroll eligible; distinct from engine/cost M2 laws)")
+scene_checks.lsrk	134	1	kind==64	true	refused	2	if kind==64: return vfy_append(edit dst:, at: p, data: b"app-authoring advisory: scroll container attaches a scroll reader (non-quiet scroll path)")

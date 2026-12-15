@@ -1,8 +1,6 @@
 #!/bin/bash
 set -eu
-source /Users/ccheever/k-port/lanes/text-tables/lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch" CLANG_MODULE_CACHE_PATH="$LANE_ROOT/scratch/clang"
-src="$LANE_ROOT/laser/examples/exact3/text/tables/oracle"
+src="$TT_ROOT/oracle"
 cd "$TMPDIR"
 "$LASER" build ucd.lsrk --release --lean --target=native64 --emit-abi reader > reader.log
 "$LASER" build ucd.lsrk --release --lean --target=wasm32 -o ucd.wasm
@@ -24,7 +22,9 @@ check_ucd() {
 official="$(printenv EXACT_UCD_DIR || true)"
 check_ucd "$TMPDIR/reconstructed"
 if [[ -n "$official" ]]; then
+    (cd "$official" && shasum -a 256 -c "$src/ucd18.sha256")
     check_ucd "$official"
 else
     echo "Official UCD unavailable (EXACT_UCD_DIR unset)"
 fi
+python3 "$src/variants.py"

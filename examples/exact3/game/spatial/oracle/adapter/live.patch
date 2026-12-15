@@ -1,0 +1,183 @@
+diff -ur a/spatial/src/index.rs b/spatial/src/index.rs
+--- a/spatial/src/index.rs	2026-12-15 01:38:35
++++ b/spatial/src/index.rs	2026-12-15 01:38:35
+@@ -169,22 +169,16 @@
+     pub fn refresh(&mut self, w: &World, key: &EngineKey) {
+         let marks = engine::marks(w, key);
+         let now = marks.revision();
+-        let since = match self.since {
+-            Some(since) if !self.seeded(Seed::RebuildEveryRefresh) => since,
+-            _ => {
+-                self.rebuild(w);
+-                self.since = Some(now);
+-                return;
+-            }
+-        };
+-        if since == now {
+-            return;
+-        }
++        let op=k::game_space_refresh_plan(self.since.is_some(),self.since==Some(now),
++            self.seeded(Seed::RebuildEveryRefresh),self.seeded(Seed::ChangedOnly)).unwrap();
++        if op==0 {return;}
++        if op==1 {self.rebuild(w);self.since=Some(now);return;}
++        let since=self.since.unwrap();
+         // Refresh finishes before queries start. Both can use the same
+         // row buffer and the same sort for packed u64 keys.
+         let mut marked = std::mem::take(&mut self.scratch.get_mut().found);
+         marked.clear();
+-        if self.seeded(Seed::ChangedOnly) {
++        if op==3 {
+             let row = |e: Entity| u64::from(e.index);
+             marked.extend(marks.changed::<WorldPose>(since).map(row));
+             marked.extend(marks.changed::<Extent>(since).map(row));
+@@ -200,10 +194,8 @@
+                 marked.extend(marks.marked::<Offset>(since).map(u64::from));
+             }
+         }
+-        if !marked.is_sorted() {
+-            marked.sort_unstable();
+-        }
+-        marked.dedup();
++        let n=k::game_space_word_order(&mut marked,true).unwrap();
++        marked.truncate(n as usize);
+         for &row in &marked {
+             let index = row as u32;
+             self.count(|c| c.rows += 1);
+@@ -231,11 +223,7 @@
+     pub fn crowded(&self) -> (u64, Option<Key>) {
+         let last = self.seeded(Seed::CrowdedLast);
+         let held = self.cells.iter().map(|(k, c)| (c.len() as u64, *k));
+-        let fullest = held.reduce(|a, b| match last {
+-            true => a.max(b),
+-            false if b.0 > a.0 || b.0 == a.0 && b.1 < a.1 => b,
+-            false => a,
+-        });
++        let fullest=held.reduce(|a,b|if k::game_space_fuller(a.0,b.0,grid(a.1),grid(b.1),last).unwrap(){b}else{a});
+         fullest.map_or((0, None), |(n, k)| (n, Some(k)))
+     }
+
+@@ -356,36 +344,24 @@
+     pub(crate) fn set(&mut self, index: u32, entry: Option<Entry>) {
+         let i = index as usize;
+         let old = self.entries.get(i).copied().flatten();
+-        let unchanged = match (&old, &entry) {
+-            (None, None) => true,
+-            (Some(a), Some(b)) if self.seeded(Seed::KeepsOldHandle) => {
+-                a.aabb.bits() == b.aabb.bits() && a.layers == b.layers
+-            }
+-            (Some(a), Some(b)) => a.same(b),
+-            _ => false,
+-        };
+-        if unchanged {
+-            return;
+-        }
++        let (handle,bounds,layers,span)=old.zip(entry).map_or((false,false,false,false),|(a,b)|
++            (a.entity==b.entity,a.aabb.bits()==b.aabb.bits(),a.layers==b.layers,a.span==b.span));
++        let plan=k::game_space_edit_plan(old.is_some(),entry.is_some(),handle,bounds,layers,span,
++            self.seeded(Seed::KeepsOldHandle)).unwrap();
++        if plan==0 {return;}
+         if self.entries.len() <= i {
+             self.entries.resize(i + 1, None);
+             self.spots.resize(i + 1, Vec::new());
+         }
+         let mut entry = entry;
+-        match (old, &mut entry) {
+-            (Some(old), Some(new)) if (old.span, old.layers) == (new.span, new.layers) => {
+-                new.at = old.at;
+-                self.place(index, new, Edit::Reshape);
+-            }
+-            (old, new) => {
+-                self.count(|c| c.moved += 1);
+-                if let Some(mut old) = old {
+-                    self.place(index, &mut old, Edit::Take);
+-                }
+-                if let Some(new) = new {
+-                    self.place(index, new, Edit::Add);
+-                }
+-            }
++        if plan==1 {
++            let new=entry.as_mut().unwrap();
++            new.at=old.unwrap().at;
++            self.place(index,new,Edit::Reshape);
++        }else{
++            self.count(|c| c.moved+=1);
++            if plan==2 || plan==4 {self.place(index,&mut old.unwrap(),Edit::Take);}
++            if plan==3 || plan==4 {self.place(index,entry.as_mut().unwrap(),Edit::Add);}
+         }
+         self.entries[i] = entry;
+     }
+diff -ur a/spatial/src/query.rs b/spatial/src/query.rs
+--- a/spatial/src/query.rs	2026-12-15 01:38:35
++++ b/spatial/src/query.rs	2026-12-15 01:38:35
+@@ -236,29 +236,9 @@
+ impl Order {
+     /// Sorts the pairs of request and index, and drops repeats.
+     fn sort(&mut self, found: &mut Vec<u64>, requests: usize) {
+-        if requests == 1 {
+-            found.sort_unstable();
+-            return found.dedup();
+-        }
+-        let ends = &mut self.ends;
+-        ends.clear();
+-        ends.resize(requests, 0);
+-        found.iter().for_each(|&p| ends[split(p).0 as usize] += 1);
+-        starts(ends, |a, b| a + b);
+-        self.spare.clear();
+-        self.spare.resize(found.len(), 0);
+-        for &pair in found.iter() {
+-            let at = &mut ends[split(pair).0 as usize];
+-            self.spare[*at] = pair;
+-            *at += 1;
+-        }
+-        std::mem::swap(found, &mut self.spare);
+-        let mut start = 0;
+-        for &end in ends.iter() {
+-            found[start..end].sort_unstable();
+-            start = end;
+-        }
+-        found.dedup();
++        let _=requests;
++        let n=game_k::shape::game_space_word_order(found,true).unwrap();
++        found.truncate(n as usize);
+     }
+ }
+
+@@ -409,7 +389,7 @@
+             let at = self.index.cells.order(&self.index.cells_of(p, p).0);
+             turns.push((at.unwrap_or(0) as u64) << 32 | r as u64);
+         }
+-        turns.sort_unstable();
++        game_k::shape::game_space_word_order(turns,false).unwrap();
+     }
+
+     /// Entities whose box meets the box from `min` to `max`, in entity order.
+@@ -663,23 +643,18 @@
+     /// filter finds, as [`View::walk`] reads its runs.
+     #[inline]
+     pub(crate) fn names(&self, layers: u32, filter: &Filter) -> bool {
+-        let every = filter.every && !self.index.seeded(Seed::AllByMask);
+-        every
+-            || layers & filter.layers != 0
+-            || self.index.seeded(Seed::FilterIgnored)
+-            || self.index.seeded(Seed::FilterAfterVisit)
++        game_k::shape::game_space_names(layers,filter.layers,filter.every,self.index.seeded(Seed::AllByMask),
++            self.index.seeded(Seed::FilterIgnored),self.index.seeded(Seed::FilterAfterVisit)).unwrap()
+     }
+
+     /// Whether an entry of a run the filter names is not the one it leaves out;
+     /// and, under its seed, is on a layer the filter names.
+     #[inline]
+     pub(crate) fn kept(&self, item: &Item, filter: &Filter) -> bool {
+-        let named = |e: &Entry| filter.every || e.layers & filter.layers != 0;
+-        (!self.index.seeded(Seed::FilterAfterVisit)
+-            || self.index.entry(item.index).is_some_and(named))
+-            && filter
+-                .except
+-                .is_none_or(|e| e.index != item.index || self.entity(e.index) != e)
++        let late=self.index.seeded(Seed::FilterAfterVisit);
++        let entry=if late {self.index.entry(item.index)} else {None};
++        let excluded=filter.except.is_some_and(|e| e.index==item.index && self.entity(e.index)==e);
++        game_k::shape::game_space_kept(late,entry.is_some(),entry.map_or(0,|e|e.layers),filter.layers,filter.every,excluded).unwrap()
+     }
+
+     /// Whether distances are squared in `f32`, under its seed.

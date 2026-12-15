@@ -1,0 +1,27 @@
+fn tui_native_case(op: u32, available: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=tui_admit(op:, available:, edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=want.len or not dst.as_slice().eq_at(0,want): return false
+	if n==0: return true
+	dst[0]=23
+	if tui_admit(op:, available:, edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffff: return false
+	return dst[0]==23
+
+fn tui_native_mode(active: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let n=tui_kernel_mode(active:, edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n==0 or n!=want.len or not dst.as_slice().eq_at(0,want): return false
+	return tui_kernel_mode(active:, edit dst: dst.as_mut_slice().take_mut(n-1))==0xffffffff
+
+pub fn test_tui_native_protocol() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<16:
+		let n=tui_admit(op: i, available: true, edit dst: dst.as_mut_slice())
+		if i==0 or i==4 or i==6 or i==9 or i==13 or i==15:
+			if n!=0xffffffff: return false
+		else if n!=0: return false
+	if not tui_native_case(op: 10,available: false,want: b"timer native not installed"): return false
+	return tui_native_case(op: 11,available: false,want: b"timer native not installed")

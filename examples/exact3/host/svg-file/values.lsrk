@@ -1,0 +1,192 @@
+fn svg_weight(s: Slice[u8],parent: u32) -> u32:
+	if svg_ci(s:,t: b"normal"): return 400
+	if svg_ci(s:,t: b"bold"): return 700
+	if svg_ci(s:,t: b"bolder"):
+		if parent<350: return 400
+		if parent<550: return 700
+		if parent<900: return 900
+		return parent
+	if svg_ci(s:,t: b"lighter"):
+		if parent<100: return parent
+		if parent<550: return 100
+		if parent<750: return 400
+		return 700
+	return SVG_NONE
+
+fn svg_opacity(s: Slice[u8]) -> bool:
+	return svg_eq(s:,t: b"opacity") or svg_eq(s:,t: b"fill-opacity") or svg_eq(s:,t: b"stroke-opacity") or svg_eq(s:,t: b"stop-opacity") or svg_eq(s:,t: b"flood-opacity")
+
+fn svg_present(name,s: Slice[u8],parent: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if svg_eq(s: name,t: b"font-weight"):
+		let n=svg_weight(s:,parent:)
+		if n!=SVG_NONE: return num_unsigned(edit dst:,pos: 0,v: as_u64(n))
+	if svg_eq(s: name,t: b"font-style") and svg_ci(s:,t: b"oblique"):
+		return num_bytes(edit dst:,pos: 0,s: b"italic")
+	if svg_eq(s: name,t: b"font-size"):
+		let px=svg_pixels(s:,initial: false)
+		if px>=0.0: return num_float(edit dst:,pos: 0,bits: as_u64(f32_to_bits(px)),mode: 1,frac: 0)
+	if svg_opacity(name) and s.len>0 and s[s.len-1]==37:
+		let end=svg_end(s: s.take(s.len-1),i: 0)
+		let num=num_parse_f64(s.take(end))
+		if num.status==0 and (num.bits&0x7fffffffffffffff)<0x7ff0000000000000:
+			let x=f64_from_bits(num.bits)/100.0
+			return num_float(edit dst:,pos: 0,bits: f64_to_bits(x),mode: 0,frac: 0)
+	return num_bytes(edit dst:,pos: 0,s:)
+
+@export_abi
+pub fn svg_presentation(name,value: Slice[u8],parent: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if as_u32(base_validate(name))!=name.len or as_u32(base_validate(value))!=value.len: return 18446744073709551615
+	let a=svg_trim(s: value,i: 0)
+	let b=svg_end(s: value,i: a)
+	return svg_present(name:,s: value.tail(a).take(b-a),parent:,edit dst:)
+
+// CSS Syntax token subset used by Parser::parse_comma_separated.
+fn svg_css_gap(s: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var i=at
+	while i<s.len:
+		i=svg_skip(s:,i:)
+		if not svg_at(s:,p: i,t: b"/*"): break
+		let end=base_find(s:,needle: b"*/",start: i+2)
+		if end<0: return s.len
+		i=as_u32(end)+2
+	return i
+
+fn svg_newline(x: u8) -> bool:
+	return x==10 or x==12 or x==13
+
+fn svg_ident_initial(c: u8) -> bool:
+	return c==0 or c>=128 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn svg_ident(s: Slice[u8],p: u32) -> bool:
+	if p>=s.len: return false
+	var i=p
+	if s[i]==45:
+		i+=1
+		if i==s.len: return false
+		if s[i]==45: return not svg_at(s:,p:,t: b"-->")
+	return svg_ident_initial(s[i]) or (s[i]==92 and (i+1==s.len or not svg_newline(s[i+1])))
+
+fn svg_escape(s: Slice[u8],edit i: u32) -> u32:
+	if i==s.len: return 65533
+	if svg_hex(s[i])>=16:
+		let next=base_scalar(s:,at: i)
+		i=as_u32(next>>32)
+		if as_u32(next)==0: return 65533
+		return as_u32(next)
+	var x: u32=0
+	for j in 0..<6:
+		if i==s.len: break
+		let c=svg_hex(s[i])
+		if c>=16: break
+		x=x*16+c
+		i+=1
+	if i<s.len and svg_ascii_space(s[i]):
+		if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
+		i+=1
+	if x==0 or not num_scalar_valid(x): return 65533
+	return x
+
+fn svg_font_token(s: Slice[u8],quote: u8,edit i: u32,edit dst: Slice[u8],edit n: u64) -> bool:
+	facets no_gc, fuel
+	if quote==0 and not svg_ident(s:,p: i): return false
+	if quote!=0: i+=1
+	while i<s.len:
+		let c=s[i]
+		if quote!=0:
+			if c==quote:
+				i+=1
+				return true
+			if svg_newline(c): return false
+		if c==92:
+			i+=1
+			if i==s.len and quote!=0: break
+			if i<s.len and svg_newline(s[i]):
+				if quote==0: return false
+				if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
+				i+=1
+				continue
+			let x=svg_escape(s:,edit i:)
+			n=num_char(edit dst:,pos: n,c: x)
+			continue
+		if quote==0 and not svg_ident_initial(c) and c!=45 and (c<48 or c>57): break
+		if c==0:
+			n=num_char(edit dst:,pos: n,c: 65533)
+		else:
+			n=num_byte(edit dst:,pos: n,c: as_u32(c))
+		i+=1
+	return true
+
+fn svg_generic(s: Slice[u8]) -> bool:
+	return svg_ci(s:,t: b"system-ui") or svg_ci(s:,t: b"ui-sans-serif") or svg_ci(s:,t: b"sans-serif") or svg_ci(s:,t: b"ui-serif") or svg_ci(s:,t: b"serif") or svg_ci(s:,t: b"ui-monospace") or svg_ci(s:,t: b"monospace") or svg_ci(s:,t: b"ui-rounded")
+
+fn svg_reserved(s: Slice[u8]) -> bool:
+	return svg_ci(s:,t: b"initial") or svg_ci(s:,t: b"inherit") or svg_ci(s:,t: b"unset") or svg_ci(s:,t: b"revert") or svg_ci(s:,t: b"revert-layer") or svg_ci(s:,t: b"default")
+
+// kernel/style tests the first member of the decoded identifier. A
+// CSS escape can introduce spaces, quotes or a comma inside that token.
+fn svg_first_member(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var quote: u8=0
+	var end=s.len
+	for i in 0..<s.len:
+		let c=s[i]
+		if quote!=0:
+			if c==quote: quote=0
+		else:
+			if c==34 or c==39: quote=c
+			if c==44:
+				end=i
+				break
+	let a=svg_trim(s: s.take(end),i: 0)
+	return (as_u64(a)<<32)|as_u64(svg_end(s: s.take(end),i: a))
+
+// Each member is (installed, start, end). No partial list on refusal.
+@export_abi
+pub fn svg_families(s: Slice[u8],edit dst: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if as_u32(base_validate(s))!=s.len: return 0
+	var i: u32=0
+	var k: u32=0
+	var n: u64=0
+	while k<192:
+		i=svg_css_gap(s:,at: i)
+		if i==s.len: return 0
+		var quote: u8=0
+		if s[i]==34 or s[i]==39: quote=s[i]
+		let a=as_u32(n)
+		if not svg_font_token(s:,quote:,edit i:,edit dst:,edit n:): return 0
+		if n>as_u64(dst.len) or rows.len-k<3: return SVG_NONE
+		if n==as_u64(a): return 0
+		i=svg_css_gap(s:,at: i)
+		var installed: u32=1
+		if quote==0:
+			let member=svg_first_member(dst.tail(a).take(as_u32(n)-a))
+			let first=a+as_u32(member>>32)
+			let size=as_u32(member)-as_u32(member>>32)
+			let apple=svg_ci(s: dst.tail(first).take(size),t: b"-apple-system")
+			if apple or svg_generic(dst.tail(first).take(size)):
+				installed=0
+				if apple:
+					n=num_bytes(edit dst:,pos: as_u64(a),s: b"system-ui")
+				else:
+					for j in 0..<size:
+						dst[a+j]=svg_lower(dst[first+j])
+					n=as_u64(a+size)
+			else:
+				while i<s.len and s[i]!=44:
+					n=num_byte(edit dst:,pos: n,c: 32)
+					if not svg_font_token(s:,quote: 0,edit i:,edit dst:,edit n:): return 0
+					if n>as_u64(dst.len): return SVG_NONE
+					i=svg_css_gap(s:,at: i)
+				if svg_reserved(dst.tail(a).take(as_u32(n)-a)): return 0
+		rows[k]=installed
+		rows[k+1]=a
+		rows[k+2]=as_u32(n)
+		k+=3
+		if i==s.len: return k
+		if s[i]!=44: return 0
+		i+=1
+	return 0

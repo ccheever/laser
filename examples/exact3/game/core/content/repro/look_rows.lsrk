@@ -1,0 +1,2 @@
+pub fn gc_content_value[T](value: T) -> T:
+	return value

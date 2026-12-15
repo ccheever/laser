@@ -1,0 +1,68 @@
+// Compute the u128 progress comparison and remainder without overflowing.
+// An elapsed whole second already clears one slot at every nonzero rate.
+// The phase carried between callbacks is always less than one second.
+fn gv_clock_phase(has, last, rate, phase, target: u64) -> u64:
+	if has==0: return 0
+	if target<=last: return 1000000000
+	if rate==0: return 0
+	let elapsed=target-last
+	let progress=(elapsed%1000000000)*rate+phase
+	var rounding=2*rate
+	if rounding>250000000: rounding=250000000
+	if elapsed<1000000000 and progress+rounding<1000000000: return 1000000000
+	let rem=progress%1000000000
+	if rem<=rounding or 1000000000-rem<=rounding: return 0
+	return rem
+
+@export_abi
+pub fn gv_clock_target(edit q: Slice[u64]) -> u32:
+	if q.len<6: return 2
+	let p=gv_clock_phase(has: q[0], last: q[1], rate: q[2], phase: q[3], target: q[4])
+	if p==1000000000: return 0
+	q[5]=p
+	return 1
+
+// Last-taken tag/time, rate, phase, pending tag/time, untaken, last display,
+// wake count, observation time, update tag/target, stored at/period, period.
+@export_abi
+pub fn gv_clock_observe(edit q: Slice[u64]) -> u32:
+	if q.len<15: return 2
+	let at=q[9]
+	if at>q[7]: q[7]=at
+	let target=q[11]
+	let pending=q[4]!=0
+	let advance=q[10]!=0 and (q[0]==0 or target>q[1]) and (not pending or target>q[5])
+	if advance and gv_clock_phase(has: q[0], last: q[1], rate: q[2], phase: q[3], target:)==1000000000: return 0
+	q[6]+=1
+	if advance:
+		q[4]=1
+		q[5]=target
+		q[12]=at
+		q[13]=q[14]
+	if not pending and (advance or q[6]==4):
+		q[8]+=1
+		return 1
+	return 0
+
+// Result, terminal flag, prior fault tag, next terminal fault tag.
+@export_abi
+pub fn gv_clock_poll(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 2
+	if q[0]!=4294967292: return 1
+	q[1]=1
+	if q[2]==0: q[2]=q[3]
+	return 0
+
+// The fourth missed observation retires a run. Retain the greatest
+// target across runs, clear only the immediate predecessor.
+@export_abi
+pub fn gv_clock_rearm(edit q: Slice[u64]) -> u32:
+	if q.len<7: return 2
+	let exhausted=q[0]==4
+	q[0]=0
+	if not exhausted: return 0
+	q[1]=q[1]+%1
+	q[2]=q[3]
+	q[4]=0
+	q[5]=0
+	return 1

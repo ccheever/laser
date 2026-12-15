@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/style/cells.rs,238,src,partial,3,environment/cells.lsrk,K unit grammar + eligibility + rounding and spaced policy. Rust supplies Dimension resolution and comparison evaluation from rows and calc.
+kernel/style/src/style/env.rs,937,src,partial,3,environment/env.lsrk,K names + index wire + selection + edges + segment and region validation + bare parser. Rust retains snapshot storage and mutation + link state + local diagnostics + reader scans + calc stream.

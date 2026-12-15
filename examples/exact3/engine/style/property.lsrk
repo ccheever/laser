@@ -1,0 +1,67 @@
+fn es_folded(s, word: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	for i in 0..<s.len:
+		var c=s[i]
+		if c==45 or c==95: continue
+		if c>=65 and c<=90: c+=32
+		while p<word.len and (word[p]==45 or word[p]==95): p+=1
+		if p>=word.len or sc_lower(word[p])!=c: return false
+		p+=1
+	while p<word.len and (word[p]==45 or word[p]==95): p+=1
+	return p==word.len
+
+fn es_distance(a,b: Slice[u8]) -> u32:
+	var row: FixedArray[u32, 32]=fixed_new()
+	for j in 0..<b.len:
+		row[j+1]=j+1
+	for i in 0..<a.len:
+		var diag=i
+		row[0]=i+1
+		for j in 0..<b.len:
+			let above=row[j+1]
+			var cost=diag
+			if a[i]!=b[j]: cost+=1
+			if row[j]<cost: cost=row[j]+1
+			if above<cost: cost=above+1
+			diag=above
+			row[j+1]=cost
+	return row[b.len]
+
+// 256 identifies an ordinary property. 257 publishes three suggestions.
+@export_abi
+fn es_property(s: Slice[u8], edit near: Slice[u32]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+	let exact=sc_find(family: b"StyleId", name: s)
+	if exact!=SC_NONE: return exact
+	let props=sc_group(b"props")
+	let prop_count=sc_len(props)
+	for i in 0..<prop_count:
+		let name=sc_spelling(sc_child(p: props, i:))
+		if es_folded(s:, word: SC_ROM.tail(name+5).take(sc_len(name))): return 256
+	var best: FixedArray[u32, 3]=fixed_new()
+	var names: FixedArray[u32, 3]=fixed_new()
+	for j in 0..<3:
+		best[j]=STYLE_BAD
+		near[j]=0
+	let rows=sc_group(b"styles")
+	let count=sc_len(rows)
+	for i in 0..<count:
+		let row=sc_child(p: rows, i:)
+		var id=sc_row_id(row:, i:)
+		var at=sc_spelling(row)
+		var d=es_distance(a: s, b: SC_ROM.tail(at+5).take(sc_len(at)))
+		for j in 0..<3:
+			if d<best[j] or (d==best[j] and base_compare(a: SC_ROM.tail(at+5).take(sc_len(at)), b: SC_ROM.tail(names[j]+5).take(sc_len(names[j])))<0):
+				var k: u32=2
+				while k>j:
+					best[k]=best[k-1]
+					names[k]=names[k-1]
+					near[k]=near[k-1]
+					k-=1
+				best[j]=d
+				names[j]=at
+				near[j]=id
+				break
+	return 257

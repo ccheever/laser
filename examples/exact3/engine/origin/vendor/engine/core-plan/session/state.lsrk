@@ -1,0 +1,47 @@
+// SlotId uses both the slot and the generation. A detached id is not
+// interchangeable with a new incarnation of the same static slot.
+record CpSessionAnchor:
+	parent: u64
+	child: u32
+
+record CpSessionMeta:
+	ready: bool
+	mounted: bool
+	clock: u64
+	sampling: bool
+	sample: u64
+	frame_end: u32
+	journal_end: u32
+	modal_end: u32
+
+fn cp_session_empty() -> CpSessionMeta:
+	facets no_gc
+	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, frame_end: 0, journal_end: 0, modal_end: 0)
+
+fn cp_session_anchor(edit anchors: Arena[CpSessionAnchor], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let parent=msg[0]
+	let child=as_u32(msg[1])
+	let n=anchors.len
+	var i: u32=0
+	while i<n:
+		let pair=anchors.at(i)
+		if pair.parent==parent: break
+		i+=1
+	msg[0]=0
+	if op==3:
+		let updated=CpSessionAnchor(parent:, child:)
+		if i<n: anchors[i]=updated
+		else:
+			if not anchors.push(updated): return 6
+		msg[0]=1
+		return 0
+	if i==n: return 0
+	let pair=anchors.at(i)
+	msg[0]=1
+	msg[1]=as_u64(pair.child)
+	if op==5:
+		let last=anchors.at(n-1)
+		anchors[i]=last
+		anchors.pop()
+	return 0

@@ -1,0 +1,183 @@
+
+fn pt_reason(msg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<msg.len:
+		let start=pos
+		while pos<msg.len and msg[pos]!=10:
+			pos+=1
+		if pt_at(s: msg, i: start, v: b"Ceiling-Reason:") and not pt_blank(b: msg, a: pt_span(lo: start+15, hi: pos)): return true
+		if pos<msg.len: pos+=1
+	return false
+
+fn pt_owner(t: Slice[u64], b: Slice[u8], root: u32, file: u64, parent: bool) -> u32:
+	facets no_gc, fuel
+	let lo=as_u32(file)
+	var end=lo+pt_len(file)
+	if not parent:
+		let direct=pt_lookup(t:, b:, root:, path: file)
+		if direct!=0: return direct
+	while end>lo:
+		end=end-1
+		if b[end]==47:
+			let row=pt_lookup(t:, b:, root:, path: pt_span(lo:, hi: end))
+			if row!=0: return row
+	return 0
+
+fn pt_has(t: Slice[u64], n: u32) -> bool:
+	facets no_gc, fuel
+	return n!=0 and t[n+8]!=~as_u64(0)
+
+fn pt_retired(b: Slice[u8], name: u64, retired: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<retired.len:
+		let start=pos
+		while pos<retired.len and retired[pos]!=0:
+			pos+=1
+		let tail=retired.tail(start)
+		let path=tail.take(pos-start)
+		if pt_path_eq(b:, a: name, v: path): return true
+		if pos<retired.len: pos+=1
+	return false
+
+// Slot 14 distinguishes a zero credit from absence of a split or merger.
+fn pt_credit(edit t: Slice[u64], n: u32, limit: u64) -> bool:
+	facets no_gc, fuel
+	t[n+14]=1
+	let total=t[n+12]+%limit
+	t[n+12]=total
+	if total<limit: t[n+13]+=1
+	return true
+
+fn pt_absorb(edit t: Slice[u64], b: Slice[u8], r: PtRevision, retired: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a=as_u32(t[r.old+7])
+	while a!=0:
+		let name=t[a+7]
+		let z=pt_lookup(t:, b:, root: r.new, path: name)
+		let has=pt_has(t:, n: a)
+		if not (z!=0 and (pt_has(t:, n: z) or not has)) and not pt_retired(b:, name:, retired:):
+			let parent=pt_owner(t:, b:, root: r.new, file: name, parent: true)
+			if parent!=0 and (not has or pt_has(t:, n: parent)):
+				let limit=t[a+10]
+				let ok1994=pt_credit(edit t:, n: parent, limit:)
+			else:
+				let ok2045=pt_prefix(edit w:, edit dst:, b:, path: name)
+				let ok2095=pt_put(edit w:, edit dst:, v: b"retain the row or name a covering parent")
+				if has:
+					let ok2186=pt_put(edit w:, edit dst:, v: b" with a ceiling")
+				let ok2241=pt_put(edit w:, edit dst:, v: b"\x00")
+		a=pt_next(t:, n: a)
+	return true
+
+fn pt_changed(t: Slice[u64], b: Slice[u8], a, z: u32, reason: bool, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let x=as_u32(t[a+9])
+	let y=as_u32(t[z+9])
+	let name=t[z+7]
+	if pt_first(t:, n: x)!=0 and y==0:
+		if t[z+10]<t[a+10] or not reason:
+			let ok2589=pt_prefix(edit w:, edit dst:, b:, path: name)
+			let ok2638=pt_put(edit w:, edit dst:, v: b"retain grow or fold at least its effective ceiling and give a Ceiling-Reason in the commit message\x00")
+	else if y!=0 and (x==0 or not pt_growth(t:, b:, a: x, z: y, exact: true)):
+		if not pt_retains(t:, b:, a:, z:):
+			let ok2891=pt_error(edit w:, edit dst:, b:, path: name, code: 4)
+			let ok2948=pt_put(edit w:, edit dst:, v: b"\x00")
+	else if t[z+10]>t[a+10] and not reason:
+		let ok3031=pt_prefix(edit w:, edit dst:, b:, path: name)
+		let ok3079=pt_put(edit w:, edit dst:, v: b"give a Ceiling-Reason in the commit message for the increase\x00")
+	return true
+
+fn pt_divide(edit t: Slice[u64], b: Slice[u8], r: PtRevision, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var z=as_u32(t[r.new+7])
+	while z!=0:
+		if pt_has(t:, n: z):
+			let name=t[z+7]
+			let a=pt_lookup(t:, b:, root: r.old, path: name)
+			let limit=t[z+10]
+			if pt_has(t:, n: a):
+				let ok3502=pt_changed(t:, b:, a:, z:, reason: r.reason, edit w:, edit dst:)
+			else:
+				if t[z+9]!=0:
+					let ok3598=pt_prefix(edit w:, edit dst:, b:, path: name)
+					let ok3649=pt_put(edit w:, edit dst:, v: b"give the new row a single ceiling without grow\x00")
+				let prev=pt_owner(t:, b:, root: r.old, file: name, parent: true)
+				if pt_has(t:, n: prev):
+					let ok3836=pt_credit(edit t:, n: prev, limit:)
+			if not pt_has(t:, n: a) or limit<t[a+10] or t[z+14]!=0: t[z+11]=1
+		z=pt_next(t:, n: z)
+	return true
+
+fn pt_balance(edit t: Slice[u64], b: Slice[u8], r: PtRevision, split: bool, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var root=r.new
+	var other=r.old
+	if split:
+		root=r.old
+		other=r.new
+	var n=as_u32(t[root+7])
+	while n!=0:
+		if t[n+14]!=0 and pt_has(t:, n: n):
+			let name=t[n+7]
+			var target=pt_lookup(t:, b:, root: other, path: name)
+			if split: target=pt_owner(t:, b:, root: other, file: name, parent: false)
+			let limit=t[target+10]
+			let ok4452=pt_credit(edit t:, n:, limit:)
+			let h=t[n+13]
+			let l=t[n+12]
+			if (h!=0 or l>t[n+10]) and (not split or not r.reason):
+				let ok4579=pt_prefix(edit w:, edit dst:, b:, path: name)
+				if split:
+					let ok4643=pt_put(edit w:, edit dst:, v: b"the split leaves ")
+					let ok4700=pt_number(edit w:, edit dst:, high: h, low: l)
+					let ok4752=pt_put(edit w:, edit dst:, v: b" lines of allowance from ")
+					let ok4817=pt_number(edit w:, edit dst:, high: 0, low: t[n+10])
+					let ok4875=pt_put(edit w:, edit dst:, v: b"; transfer the child ceilings or give a Ceiling-Reason for the increase\x00")
+				else:
+					let ok5000=pt_put(edit w:, edit dst:, v: b"raise the ceiling to at least the combined ceiling ")
+					let ok5091=pt_number(edit w:, edit dst:, high: h, low: l)
+					let ok5143=pt_put(edit w:, edit dst:, v: b"\x00")
+		n=pt_next(t:, n:)
+	return true
+
+fn pt_retiring(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], r: PtRevision, retired, files: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	w.framed=true
+	let ok5402=pt_absorb(edit t:, b:, r:, retired:, edit w:, edit dst:)
+	let ok5460=pt_divide(edit t:, b:, r:, edit w:, edit dst:)
+	let ok5508=pt_balance(edit t:, b:, r:, split: false, edit w:, edit dst:)
+	let ok5571=pt_balance(edit t:, b:, r:, split: true, edit w:, edit dst:)
+	let ok5633=pt_put(edit w:, edit dst:, v: b"\x01")
+	let ok5673=pt_ceilings(t:, b:, root: r.new, checked: true, edit w:, edit dst:)
+	let ok5742=pt_put(edit w:, edit dst:, v: b"\x01")
+	var pos: u32=0
+	while pos<files.len:
+		let start=pos
+		while pos<files.len and files[pos]!=0:
+			pos+=1
+		let tail=files.tail(start)
+		let path=tail.take(pos-start)
+		let saved=p.used
+		let key=pt_query(edit p:, edit b:, v: path)
+		if p.err!=0: return false
+		let owner=pt_owner(t:, b:, root: r.new, file: key, parent: false)
+		if owner!=0 and t[owner+11]!=0:
+			let ok6142=pt_path(edit w:, edit dst:, b:, a: t[owner+7])
+		else:
+			let ok6201=pt_put(edit w:, edit dst:, v: b"\x01")
+		let ok6243=pt_put(edit w:, edit dst:, v: b"\x00")
+		p.used=saved
+		if pos<files.len: pos+=1
+	return true
+
+fn pt_revision(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], before, after, message, retired, files: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not pt_utf(message) or not pt_utf(retired) or not pt_utf(files): return false
+	let old=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: before, edit w:, edit dst:)
+	if old==0: return false
+	let new=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
+	if new==0: return false
+	let r=PtRevision(old:, new:, reason: pt_reason(message))
+	return pt_retiring(edit p:, edit t:, edit b:, r:, retired:, files:, edit w:, edit dst:)

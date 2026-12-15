@@ -1,0 +1,47 @@
+container	b"cqw"): return 13	b"cqw"): return 14
+sign	s[at]==43 or s[at]==45	s[at]==43 and s[at]==45
+digits	s[p]>=48 and s[p]<=57	s[p]>48 and s[p]<=57
+fraction	fraction==end+1	fraction!=end+1
+exp	if next!=at: end=next	if next==at: end=next
+inf	dst[0]=n.bits-1	dst[0]=n.bits
+keyboard	b"--exact-keyboard-inset-bottom"	b"--exact-keyboard-inset-botton"
+region	if ks_style_env_reads_local_region(text): return true	if ks_style_env_reads_local_region(text): return false
+local	return local and comma	return local or comma
+pending	if not checked: return 2	if checked: return 2
+found	if found: return 1	if found: return 0
+handle	if last>=limit: return 0	if last>limit: return 0
+replaced	current==retiring and current!=0	current!=retiring and current!=0
+saturate	if v>33554432.0: return 0x4c000000	if v>33554432.0: return 0x4c000001
+negative	if v< -33554432.0: return 0xcc000000	if v< -33554432.0: return 0xcc000001
+zero	f32_to_bits(f64_to_f32(v)+0.0)	f32_to_bits(f64_to_f32(v))
+pick	if (a<b)!=high: return a	if (a<b)==high: return a
+containerBasis	index=unit-15	index=unit-16
+screen	screen: (ctx[0]&2)!=0	screen: (ctx[0]&2)==0
+upper	if (mask&4)!=0: v=ks_calc_pick	if (mask&4)==0: v=ks_calc_pick
+lower	if (mask&1)!=0: v=ks_calc_pick	if (mask&1)==0: v=ks_calc_pick
+sum	if tag==2: v+=x	if tag==2: v-=x
+product	if tag==3: v=v*x	if tag==3: v=v+x
+basis	if (ctx[0]&1)==0: return false	if (ctx[0]&1)!=0: return false
+rem	else if field==128: v=	else if field==127: v=
+missing	if (header>>32)!=0: return false	if (header>>32)==0: return false
+negate	tag==4: v= -f64_from_bits	tag==4: v=f64_from_bits
+reciprocal	tag==5: v=1.0/	tag==5: v=2.0/
+substitute	if kind==2: result+=px	if kind==2: result-=px
+literal	b"(-1 * 0"	b"(+1 * 0"
+unitless	if suffix.len==0: return p	if suffix.len!=0: return p
+rank	if unit==128: return 13	if unit==128: return 11
+stable	ks_calc_rank(as_u32(prior))<=rank	ks_calc_rank(as_u32(prior))<rank
+percentage	tag!=2 and code==256	tag==2 and code==256
+merge	var value=a+b	var value=a-b
+order	if tag<=3: j=ks_calc_insert	if tag<3: j=ks_calc_insert
+payload	if s.len-p<8: return as_u64(p)	if s.len-p<=8: return as_u64(p)
+wireUnit	field>18 and field!=128	field>=18 and field!=128
+wireTerm	field>=40 or field==14	field>=39 or field==14
+present	if present!=1: return as_u64(p)	if present==1: return as_u64(p)
+level	depth>66 or n>=2112	depth>=66 or n>=2112
+maxNodes	depth>66 or n>=2112	depth>66 or n>2112
+authorValues	if values>32: return false	if values>=32: return false
+authorDepth	if deepest>32: return false	if deepest>=32: return false
+byte	c: (s.len>>(i*8))&255	c: (s.len>>(i*8))&254
+clampFrame	(field|8)<<32	(field|8)<<31
+little	c: as_u32(bits>>(j*8))&255	c: as_u32(bits>>(j*8))&254

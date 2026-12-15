@@ -1,0 +1,11 @@
+// A mutable guard resolves the page afresh up to its first write.
+// Actions: 0 use cached row, 1 reload, 2 detach and mark, 3 release,
+// 4 keep the query's hold. The watch ends on either drop action.
+@export_abi
+pub fn gs_guard_action(operation: u32, written: bool, hold: u32) -> u32:
+	if operation==2:
+		if hold==4294967295: return 4
+		return 3
+	if written: return 0
+	if operation==1: return 2
+	return 1

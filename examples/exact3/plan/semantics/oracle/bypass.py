@@ -1,0 +1,71 @@
+"""R9 negative controls, in the disposable adapter tree after positive runs."""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+def check(tree, work, run):
+    binding=tree/'plan-semantics-k/lib.rs'
+    original=binding.read_text()
+    # Instrument only the public K bindings used by these two Rust files.
+    modules=['lib','components','validation','diagnostics','edits','codec_k']
+    calls='\n'.join((tree/'plan/src'/(m+'.rs')).read_text() for m in modules)
+    names=set(re.findall(r'(?:ffi|k)::(plan_\w+)',calls))
+    edited=original
+    for name in sorted(names):
+        pattern=r'pub fn '+name+r'\([^\n]*?\) -> Result<(\w+), LaserError> \{'
+        def inject(m):
+            value='false' if m[1]=='bool' else '0'
+            if name in ('plan_is_portable_asset_path','plan_semantics_terminal'): value='true'
+            if name=='plan_semantics_icon': value='u32::MAX'
+            return m[0]+f'''
+    if std::env::var("PLAN_OMIT").as_deref()==Ok("{name}") {{
+        eprintln!("omitted {name}");
+        return Ok({value});
+    }}'''
+        edited,count=re.subn(pattern,inject,edited)
+        assert count==1,name
+    assert {'plan_semantics_component_call','plan_is_portable_asset_path'}<=names
+    binding.write_text(edited)
+    try:
+        examples=['probes','ids','replay_sources','replay_edits','replay_validate','replay_paths']
+        options=[arg for name in examples for arg in ('--example',name)]
+        log=run(3,'cargo','build','--offline','--locked','--message-format=json','-p','exact-plan',*options,cwd=tree)
+        artifacts=[json.loads(s) for s in log.splitlines() if s.startswith('{')]
+        bins={a['target']['name']:a['executable'] for a in artifacts
+              if a.get('reason')=='compiler-artifact' and a.get('executable')}
+        def launch(example, skip):
+            return subprocess.run([bins[example]],cwd=work,capture_output=True,env=dict(os.environ,PLAN_OMIT=skip))
+        baseline={}
+        for example in examples:
+            good=launch(example,'')
+            assert good.returncode==0,(example,good.stderr[-512:])
+            baseline[example]=good.stdout
+        refused={}
+        for name in sorted(names):
+            for example in examples:
+                bad=launch(example,name)
+                if ('omitted '+name+'\n').encode() not in bad.stderr: continue
+                if bad.returncode or bad.stdout!=baseline[example]:
+                    refused[name]=dict(driver=example,exit=bad.returncode,output_changed=bad.stdout!=baseline[example])
+                    break
+            assert name in refused,('unobserved bypass',name)
+        # Reproduce the audit's two exact public API substitutions too.
+        for file,method,answer,case in (
+            ('components','validate_components','Ok(())','component_slot_cycles_and_deep_def_chains_fail_closed_without_hang_or_overflow'),
+            ('lib','is_portable_asset_path','true','font_sources_are_portable_local_relative_paths')):
+            path=tree/'plan/src'/(file+'.rs')
+            before=path.read_text()
+            start=before.index('{',before.index('fn '+method+'('))+1
+            path.write_text(before[:start]+'\n        return '+answer+';\n'+before[start:])
+            try:
+                cmd=['cargo','test','--offline','--locked','-p','exact-plan',case]
+                p=subprocess.run(cmd,cwd=tree,capture_output=True,text=True)
+                assert p.returncode and case+' ... FAILED' in p.stdout,(case,p.stdout[-500:],p.stderr[-500:])
+                refused[method]=dict(command=' '.join(cmd),exit=p.returncode,failed=case)
+            finally:
+                path.write_text(before)
+        return refused
+    finally:
+        binding.write_text(original)

@@ -1,0 +1,20 @@
+// Decode the verb before accepting any product or starting host work.
+@export_abi
+pub fn at_command(verb: Slice[u8], argc: u32) -> u32:
+	if argc==0: return 0
+	if at_eq(a: verb,b: b"verify-hybrid"): return 8
+	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
+	if argc==2 and at_eq(a: verb,b: b"game"): return 2
+	if argc==3:
+		if at_eq(a: verb,b: b"build"): return 3
+		if at_eq(a: verb,b: b"gen-world-table"): return 4
+		if at_eq(a: verb,b: b"gen-launch-exls"): return 5
+		if at_eq(a: verb,b: b"bake-vectors"): return 6
+	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+	return 0
+
+@export_abi
+pub fn at_product(arg: Slice[u8]) -> u32:
+	if at_eq(a: arg,b: b"hello"): return 0
+	if at_eq(a: arg,b: b"reference"): return 1
+	return 2

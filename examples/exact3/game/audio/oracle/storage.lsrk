@@ -1,0 +1,223 @@
+// Tiny values magnify accidental promotions to binary64. The direct
+// conversion probes fail when a builtin call silently returns zero.
+@export_abi
+pub fn test_ga_precision() -> bool:
+	let one: f32=1.0
+	let small=f32_from_bits(0x33000000)
+	let k: f32=0.45
+	let part: f32=f32_from_bits(0x42177655)*k
+	if f32_to_bits(f32_from_bits(0x42b88d60)+part)!=0x42daa19a: return false
+	if f32_to_bits((one+small)-one)!=0: return false
+	if ga_real(4294967295)!=f32_from_bits(0x4f800000): return false
+	if ga_as_float(0x8000008000000001)!=f32_from_bits(0x5f000001): return false
+	if ga_trunc(17.75)!=17: return false
+	if f32_sqrt(4.0)!=ga_real(2) or f64_sqrt(9.0)!=3.0: return false
+	if clz32(1)!=31 or clz64(1)!=63: return false
+	return ga_bits(ga_float(0x3f800001))==0x3f800001
+
+@export_abi
+pub fn test_ga_ring_storage() -> bool:
+	var m: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	var pcm: FixedArray[f32,4]=fixed_new()
+	var dst: FixedArray[f32,1]=fixed_new()
+	if ga_ring_request(0)!=2 or ga_ring_request(2147483648)!=0: return false
+	if not ga_ring_bind(edit ring: m.as_mut_slice(), pcm: pcm.as_slice(), frames: 2): return false
+	if ga_ring_bind(edit ring: m.as_mut_slice(), pcm: pcm.as_slice(), frames: 3): return false
+	if m[0]!=2: return false
+	m[2]=2
+	if ga_ring_output(ring: m.as_slice(), back: GA_MAX, count: GA_MAX, edit request: r.as_mut_slice())!=0: return false
+	if ga_ring_output(ring: m.as_slice(), back: 1, count: GA_MAX, edit request: r.as_mut_slice())!=2: return false
+	return ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: r[0], count: r[1], edit dst: dst.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_ga_ledger_storage() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,4]=fixed_new()
+	var w: FixedArray[u64,5]=fixed_new()
+	var key: FixedArray[u64,5]=fixed_new()
+	var patch: FixedArray[u64,7]=fixed_new()
+	let capacity=ga_ledger_init(edit state: state.as_mut_slice(), seed: 0)
+	key[0]=9
+	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=1: return false
+	if patch[2]!=9: return false
+	key[0]=4
+	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=8: return false
+	if ga_ledger_snapshot(edit state: state.as_mut_slice(), rows: w.as_slice(), edit snapshot: key.as_mut_slice())!=5: return false
+	return state[0]==1 and state[3]==5 and key[0]==9
+
+@export_abi
+pub fn test_ga_findings_storage() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,15]=fixed_new()
+	var e: FixedArray[u64,7]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var short_buf: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	if ga_master_index(ids.as_slice())!=GD_NONE: return false
+	ids[1]=gd_fnv1a(b"master")
+	ids[2]=ids[1]
+	if ga_master_index(ids.as_slice())!=1: return false
+	e[0]=48
+	f[12]=9
+	f[13]=4
+	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: short_buf.as_mut_slice(), edit spans: spans.as_mut_slice())!=GD_NONE: return false
+	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=2: return false
+	return spans[0]==0 and spans[1]==spans[2] and dst[spans[2]]==52
+
+@export_abi
+pub fn test_ga_modal_storage() -> bool:
+	if ga_mode_bank(1)!=259 or ga_mode_bank(4)!=1028 or ga_mode_bank(5)!=GD_NONE: return false
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,159]=fixed_new()
+	pcm[0]=91
+	let short=ga_modal_finish(material: 1, requested: 1, duration: 0.0, size: 1.0, force: 1.0, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())
+	if short!=0 or pcm[0]!=91: return false
+	let shape=ga_impact(rate: 99999, duration: 3.0)
+	return as_u32(shape)==192000 and (shape>>32)==96000
+
+@export_abi
+pub fn test_ga_wire_storage() -> bool:
+	var dst_bytes: FixedArray[u8,32]=fixed_new()
+	var bytes: FixedArray[u8,33]=fixed_new()
+	var rows: FixedArray[u64,32]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	h[0]=21
+	h[1]=2
+	h[2]=1
+	h[4]=1
+	bytes[0]=1
+	bytes[12]=5
+	bytes[16]=1
+	let r=ga_wire(src: bytes.as_slice(), edit dst: dst_bytes.as_mut_slice(), edit w: rows.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if r.code!=2 or r.why!=5 or h[4]!=0 or h[0]!=21 or h[1]!=2: return false
+	return ga_wire_reason(code: r.why, edit dst: bytes.as_mut_slice())==20
+
+@export_abi
+pub fn test_ga_bank_storage() -> bool:
+	var row: FixedArray[u64,24]=fixed_new()
+	var params: FixedArray[u64,24]=fixed_new()
+	var err: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var pcm: FixedArray[i32,1]=fixed_new()
+	if ga_bank_new(edit buses: row.as_mut_slice())!=0: return false
+	if not ga_bank_entry(row: row.as_slice(), data: data.as_slice(), edit span: err.as_mut_slice()): return false
+	if err[0]!=gd_fnv1a(b"master") or err[1]!=GA_MAX or err[2]!=6: return false
+	params[3]=48000
+	params[5]=2
+	if ga_register(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=8: return false
+	if row[0]!=gd_fnv1a(b"master") or data[0]!=0: return false
+	params[5]=1
+	if ga_register(edit a: row.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 1, used: 0, size: 0, edit err: err.as_mut_slice())!=0: return false
+	return err[2]==24 and err[3]==3 and data[0]==120
+
+@export_abi
+pub fn test_ga_error_storage() -> bool:
+	var e: FixedArray[u64,6]=fixed_new()
+	var a: FixedArray[u64,10]=fixed_new()
+	var b: FixedArray[u64,10]=fixed_new()
+	e[0]=17
+	e[3]=464
+	e[4]=48
+	e[5]=29
+	if ga_refused(code: 457, args: e.as_slice(), edit dst: a.as_mut_slice())!=0: return false
+	if a[0]!=457 or a[1]!=48 or a[2]!=29 or a[5]!=464 or a[6]!=17 or a[7]!=0: return false
+	if ga_refused(code: 457, args: e.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	if not ga_refused_same(a: a.as_slice(), b: b.as_slice(), x: b"a", y: b"a"): return false
+	b[6]=19
+	if ga_refused_same(a: a.as_slice(), b: b.as_slice(), x: b"", y: b""): return false
+	e[1]=8
+	return ga_refused(code: 475, args: e.as_slice(), edit dst: b.as_mut_slice())==8 and b[2]==0
+
+@export_abi
+pub fn test_ga_mixer_storage() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,64]=fixed_new()
+	var buffer: FixedArray[f32,512]=fixed_new()
+	var dst: FixedArray[f32,2]=fixed_new()
+	var levels: FixedArray[u64,4]=fixed_new()
+	var bytes: FixedArray[u64,1]=fixed_new()
+	var report: FixedArray[u64,5120]=fixed_new()
+	var h: FixedArray[u64,9]=fixed_new()
+	if ga_room(buses: 1, commands: 0, ticks: 1, frames: 1, edit sizes: h.as_mut_slice())!=9: return false
+	if h[4]!=4 or h[5]!=5120 or h[6]!=256 or h[7]!=1 or h[8]!=1: return false
+	m[0]=2
+	m[5]=1
+	m[28]=1
+	m[12]=77
+	h[0]=991
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 1, clamp: true, ready: false, edit header: h.as_mut_slice())!=470: return false
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 1, clamp: true, ready: true, edit header: h.as_mut_slice())!=8: return false
+	if m[8]!=0 or m[12]!=77 or h[0]!=991: return false
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 0, clamp: true, ready: true, edit header: h.as_mut_slice())!=0: return false
+	return h[0]==2 and h[4]==77 and h[5]==1 and m[12]==0
+
+@export_abi
+pub fn test_ga_shot_storage() -> bool:
+	var row: FixedArray[u64,32]=fixed_new()
+	var t: FixedArray[u64,10]=fixed_new()
+	t[0]=ga_bits(3.0)
+	t[6]=ga_bits(1.0)
+	t[7]=ga_bits(1.0)
+	t[8]=t[7]
+	t[9]=t[7]
+	if ga_shot_begin(edit row: row.as_mut_slice(), id: 5, seed: 45)!=2: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: true, parent: 0, values: t.as_slice())!=3: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: true, parent: 8, values: t.as_slice())!=4 or row[27]!=8: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: true, parent: 0, values: t.as_slice())!=3: return false
+	if ga_shot_reply(edit row: row.as_mut_slice(), present: false, parent: 0, values: t.as_slice())!=0: return false
+	if row[7]!=5 or row[24]!=ga_bits(6.0): return false
+	if ga_shot_end(edit row: row.as_mut_slice(), panicking: false)!=1: return false
+	if ga_shot_end(edit row: row.as_mut_slice(), panicking: false)!=0: return false
+	var canceled: FixedArray[u64,32]=fixed_new()
+	if ga_shot_end(edit row: canceled.as_mut_slice(), panicking: true)!=0: return false
+	return ga_shot_end(edit row: canceled.as_mut_slice(), panicking: false)==0
+
+@export_abi
+pub fn test_ga_command_storage() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,9]=fixed_new()
+	var request: FixedArray[u64,2]=fixed_new()
+	var places: FixedArray[u64,3]=fixed_new()
+	var undo: FixedArray[u64,12]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var w: FixedArray[u64,96]=fixed_new()
+	var prefix: FixedArray[u64,32]=fixed_new()
+	let width=ga_stream_begin(edit state: s.as_mut_slice(), history: 1, origin: 17, rate: 8000, hz: 50)
+	if not ga_stream_room(state: s.as_slice(), count: 3, edit request: request.as_mut_slice()): return false
+	if request[0]!=3 or request[1]<8: return false
+	w[2]=1
+	w[4]=81
+	w[23]=1
+	w[34]=1
+	w[36]=22
+	w[55]=1
+	w[66]=4
+	if ga_batch_finish(edit state: s.as_mut_slice(), edit places: places.as_mut_slice(), edit undo: undo.as_mut_slice(), rows: w.as_slice(), edit header: h.as_mut_slice(), edit prefix: prefix.as_mut_slice())!=1: return false
+	if prefix[0]!=17 or prefix[2]!=8 or s[6]!=0 or s[7]!=8: return false
+	if not ga_retry(edit state: s.as_mut_slice(), edit places: places.as_mut_slice(), undo: undo.as_slice(), history: 1, first: 0, origin: 17, count: 4): return false
+	return s[6]==0 and s[4]==0
+
+@export_abi
+pub fn test_ga_query_storage() -> bool:
+	var s: FixedArray[u64,12]=fixed_new()
+	if ga_changes(edit state: s.as_mut_slice(), tick: 5, seed: 2, over: true)!=4: return false
+	for i in 0..<6:
+		if ga_query_next(edit s: s.as_mut_slice(), done: i, looks: true, poses: true)!=i+1: return false
+	if ga_query_next(edit s: s.as_mut_slice(), done: 6, looks: true, poses: true)!=0: return false
+	if ga_mark(edit s: s.as_mut_slice(), mode: 0, id: 5, named: true, present: true, voice: true, listener: true)!=1538: return false
+	s[1]=44
+	if ga_mark(edit s: s.as_mut_slice(), mode: 0, id: 5, named: true, present: false, voice: false, listener: false)!=7: return false
+	if ga_scan_row(edit s: s.as_mut_slice(), look: 2, listener: 2, exists: true, instance: false, entity: 5)!=0: return false
+	if ga_mark(edit s: s.as_mut_slice(), mode: 3, id: 0, named: false, present: false, voice: false, listener: false)!=0: return false
+	return ga_mark(edit s: s.as_mut_slice(), mode: 2, id: 0, named: false, present: false, voice: false, listener: false)==6
+
+@export_abi
+pub fn test_ga_track_before_start() -> bool:
+	// Exercise the complete sampling path with the scalar verifier input
+	// for core's private subtraction helper, then cross the high limb.
+	let t=GaTrack(value: 2.0, goal: 7.0, start: 68719476738, ticks: 2, curve: 0, phase: 0)
+	if ga_bits(ga_at(t:, tick: 4294967296, phase: 0.0))!=ga_bits(2.0): return false
+	if ga_bits(ga_at(t:, tick: 68719476739, phase: 0.0))!=ga_bits(4.5): return false
+	return ga_bits(ga_at(t:, tick: 73014444034, phase: 0.0))==ga_bits(7.0)

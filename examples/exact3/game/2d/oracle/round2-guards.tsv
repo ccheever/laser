@@ -1,0 +1,6 @@
+file	line	column	was	became	first_failing_test
+hud.lsrk	6	28	(end-before-length)	(end-length-before)	laser_test_g2_centering_0
+report.lsrk	182	5	a==b and f32_to_bits(b)==0x80000000	false	laser_test_g2_zero_ties
+report.lsrk	187	5	a==b and f32_to_bits(b)==0:	false:	laser_test_g2_zero_ties
+text.lsrk	60	5	status!=0	false	laser_test_g2_layout_capacity
+text.lsrk	62	16	dst.len<7+text.len*12	dst.len<6+text.len*12	laser_test_g2_layout_capacity

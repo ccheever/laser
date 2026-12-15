@@ -1,0 +1,207 @@
+# Static web chunk study
+
+## Ratchets
+
+The primary baseline is ratchets256, 50,000 calls over the same 256 logical
+spans in preallocated storage. Alternate order for nine pairs and compare
+checksums. Report elapsed ns and live input bytes. Both loops allocate
+nothing per call. This excludes Rust-to-column conversion and measures
+the K binding. The shared machine and differing layouts preclude a parity
+claim. Rust uses u128. K divides the bounded scaled total upwards before
+comparison to keep the threshold exact for all u64 denominators.
+
+## Headers and integrity
+
+Base snapshot 006 supplies constant-space SHA-256, canonical base64 decoding,
+encoding and UTF-8. K maps the two URL digits and removes padding. Keeping
+the validator tied to a decoded length of 32 rejects alternate spellings.
+K sorts origin keys by bytes and ordinal, then scans the original list
+with a duplicate mask. This preserves first-use order without scanning
+every earlier row. The same heapsort orders document keys, where the last
+row wins. Both paths use linear scratch and O(n log n) key comparisons.
+Reference tests drive the recording entry points in oracle/vectors.rs.
+All three builds compare bytes and refusals, including a one-byte-short
+destination before each successful write. The browser does no work here.
+
+## Documents
+
+K holds a temporary lowercase copy per HTML slice and a span arena per
+document. Map contents are opaque. The two surrounding slices validate
+independently. Publication checks each document in supplied order, then
+sorts the output index by filename and replaces prior entries of the same
+name. The adapter converts that table to the existing Rust Value type.
+No JSON parser or serializer runs in the adapter. Each K call receives
+one page. The uncommitted Rust map holds successful results from earlier
+pages and is dropped on error. Per-page indexes use three u32 words per
+row. The host's script output starts at 128 bytes and grows to the count
+K requests on overflow. A sparse 8 MiB document previously reserved
+32 MiB for spans. The K lowercasing copy remains proportional to input.
+
+Five early refusal replays ran out of output space writing the first valid
+document before they could reach a malformed second one. The replay now
+reserves that space and compares the second diagnostic. Native generation
+composes tags, quotes, Unicode whitespace, raw text, map ranges, broken UTF-8,
+controls, digests and origins. The first million iterations agreed for each
+of seven policy paths. Each input is checked at run time, with exact errors.
+
+## Closures
+
+No shared ECMAScript parser and scope graph were available. The local
+chunk_js fragment uses a token arena with delimiter links, lexical binding
+ranges and byte offsets. The first regular function supplies the session.
+The close pass stores reference points once per template, unions writes,
+then emits modules in key order. Getter fields compare as rendered text.
+The seed from the Rust test invokes three extra analyses with empty bindings.
+K checks the resulting six calls separately from the ordinary three.
+
+The fragment covers ASCII identifiers, quoted literals, comments, simple
+declarations, parameters, assignments, updates, property and shorthand
+references. The STEER pass added nested template interpolation, simple
+regular-expression contexts, function-scoped var, compound writes, rest
+parameters and destructuring patterns. A slash after an operator exposed
+a conflict between the regex scanner and /=. Keeping the assignment token
+in that case fixed the lexer position test. The binder now accepts a
+destructured arrow parameter that previously returned -12. A new Rust
+vector checks that exact input and a malformed pattern still fails.
+General ECMAScript syntax checking, complete scope rules, Unicode names,
+regex disambiguation and Oxc diagnostics remain incomplete. Some unsupported inputs return -12, others can produce
+a different result. It cannot safely replace Oxc for arbitrary modules.
+The million generated cases vary names, reads, writes and template bodies in
+this fragment. They cannot establish parser equivalence. The Rust suite
+keeps chunk_closure.rs unchanged. No closure integration credit is claimed.
+
+## Earlier integration controls
+
+The Cargo wrapper passes generated bindings as a separate library so
+the web crate retains its unsafe-code ban. Rustdoc needs the same flags
+through RUSTDOCFLAGS. The first run failed to import chunks there, then
+the exact compile-fail doctest passed on rerun. Two nested browser
+subprocesses emitted extra summaries. Counting unfiltered top-level
+summaries gives 1,036 passing web tests, 47 failing and 250 ignored.
+The untouched tree failed all 47 selected names on rerun. The routes
+dependent reported the same seven failures with and without the adapter.
+The full run records each failing name and diagnostic excerpt. The web-bake dependent passed all seven tests. These controls
+do not establish a passing integrated crate.
+
+The first library-only run had one additional failure because a symlink
+in TMPDIR was observable. Resolving TMPDIR before invocation repaired it.
+The optional session-web run reported 6 library passes and 62 failures,
+including missing playwright-core, then 1 pass and 2 failures in conformance.
+Its CLI tests launch cargo without the required flags and use a temporary
+directory outside this workspace. The run was interrupted at those tests.
+The first doctest also lacked the external chunks binding. Use the routes
+and web-bake dependents for reproduction.
+
+## Cost and tooling
+
+The nine paired measurements in [baseline.csv](oracle/baseline.csv) have
+medians of 13,132,965 ns for Rust and 12,848,027 ns for K per 50,000 calls.
+All pairs produced checksum 9,050,000. The prepacked Rust input occupies
+4,096 bytes and K uses 2,304 input bytes plus 32 error bytes. Neither
+loop needs heap allocation. These are storage sizes, not process RSS.
+The measurements preceded the larger modules and shared import change.
+
+The initial mixed source join needed consistent indentation. Sibling imports
+now let the base files and shared types keep their own indentation. The
+Wasm linker expects the generated laser_ prefix. The test arms differ on
+nontermination. A lexer fault caused native binaries to spin even though
+Pilot has fuel. The per-site campaign now limits process CPU time and
+rejects a mutant binary that exceeds the execution budget. A timeout
+from kmutate itself is an unexplained finding.
+
+A [repeat with sibling imports](oracle/import-bench.csv) under concurrent
+load measured medians of 27,666,620 ns in Rust and 33,361,278 ns in K.
+K took about 21% longer on this run. Checksums and input sizes were
+unchanged. Both implementations varied substantially between runs.
+
+## Earlier faults
+
+The five implementation files received 226 kmutate seeds in total,
+counting each campaign's final sample once. The last API campaign refused
+65/66 and policy refused 40/40. Document tests refused 36/40 initially.
+Additional malformed row and flag tests caught three more on individual
+replay. Lexer tests refused 38/40 including one by CPU limit. Closure
+tests refused 33/40 initially. Testing each output capacity, odd helper
+tables and malformed error names caught all seven on individual replay.
+The [equivalences](mutation-survivors.tsv) include earlier samples. The
+campaign sampled only 40 sites in each file except chunk_api. The
+separate fast check injects eleven changes together and requires failures
+in the affected test families. Eight adapter bypasses are also probed.
+
+## Earlier compiler audit
+
+The integration checkout and the check environment already used update 4.
+The silent-findings list had no group hit. A scan of group sources with
+types and the three base modules found 223 top-level declarations, no
+duplicates and no unresolved web or base calls. Production contains no
+float arithmetic, signed 64-bit slices, exported arenas or large stack
+arrays. The largest group-local fixed buffer is 44 bytes. The two policy
+comparisons and the token spelling comparison now use base_compare with
+checked spans. The replay covers equal, unequal and short windows.
+All vendor files match the newest published snapshot, 006. Harness
+scripts parse as Python 3.9. Only this group lists the four coverage rows.
+
+Rust reads the prefix and suffix of an import map independently. Changing
+one shared range check to two bounds checks lets them overlap. The end
+check comes after parsing the prefix, so a comment error there wins over
+an out-of-bounds suffix. A missing file now reaches K as a tag. An earlier
+diagnostic wins over a later missing file. The adapter reproduces the
+panic class for an invalid range or a missing key reached by the original.
+The native generator compares five panic/error-order probes with Rust
+and varies both map cuts and digest validity.
+
+At that point the escaped spelling of n and an unescaped write failed
+all three K comparisons. The [Rust control](repro/reference.rs) resolves
+both to the same binding. See the new results below.
+
+The [earlier timing repeat](oracle/steer-bench.csv) measured medians of
+52,201,065 ns in Rust and 47,991,414 ns in K with all checksums equal to
+9,050,000. Concurrent load makes a performance conclusion premature.
+
+An earlier aggregate runner stopped mutation collection at an equivalent
+ratchet edit. The tool returns 1 for any survivor. The harness now deletes
+stale per-file output, checks tool status against fresh rows, and rejects
+every unexplained survivor. Each site uses the affected replay family
+in a checked native build with Lean and forced runtime checks. The clean
+and combined fault checks also exercise the three laser test arms.
+
+## Independent audit follow-up
+
+[The response](AUDIT-RESPONSE.md) records the counterexample to the old
+probe and the runtime checks added for all eight adapter entries. Recording
+a successful call at the ABI return distinguishes correct forwarding from
+a Rust answer with the same bytes. Changing the result word also checks
+that the adapter consumes it. The generated totals now require both a
+matching result and a completed call for each case. The extra instrumentation
+is absent from the Cargo integration build.
+
+The new closure cases cover both ECMAScript Unicode escape spellings for
+ASCII names. Each source row has a parallel byte store for canonical
+spellings. Token starts retain their original positions. References and
+shadowing compare canonical bytes. Rendering copies the raw template and
+inserts prefixes at source offsets. This needs one extra byte per input
+byte plus the existing token arena. A destructuring error initially
+included only the first raw byte of an escaped spelling. Returning the
+whole raw span lets K decode the name when writing the diagnostic.
+
+The first seven new differences are fixed. The original escaped-binding
+reproducer passes. The new [diagnostic reproducer](repro/diagnostic.lsrk)
+still fails for an unclosed function. Oxc returns a formatted diagnostic
+including primary and secondary source labels. K returns -12 and has no
+diagnostic text for it. The module loader and direct consumers of Oxc
+span 77 of 183 source lines, at lines 8–18, 22–41, 48–78 and 169–183.
+The remaining functions depend on that analysis. The whole source stays
+partial, and the integration run leaves the whole Rust module in place.
+
+The update 5 build including sibling modules approved 685 sites and retained
+394 runtime checks. The earlier totals were 633 and 376. The change includes
+the sort, retry and escape code as well as a different checker. Indexing
+the heaps, cursor updates and slice boundaries still rely on runtime checks.
+No safety check was turned off. The release Wasm module is 101,305 bytes.
+
+The combined release build with embed approved 1,153 sites and retained
+753 on each target. [The seven-group build](oracle/joined.json) approved
+6,098 and retained 3,119 on each target. Both exported the 13 public K
+functions and passed 189 embed calls in Wasm. Assembly of all 41 groups
+with top-level K files still stops on NumWidth in the edits and modes
+vendor units. See [the note to the lead](NOTES.md).

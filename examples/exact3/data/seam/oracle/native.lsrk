@@ -1,0 +1,47 @@
+fn seam_test_declared(spec,values,document: Slice[u8],graphql: bool,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=seam_fetches_body(spec:,values:,document:,graphql:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==want.len and gr_eq(a: dst.as_slice().take(n),b: want)
+
+fn seam_test_projection(spec,body,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=jv_project_source(spec:,body:,edit dst: dst.as_mut_slice())
+	return n==want.len and gr_eq(a: dst.as_slice().take(n),b: want)
+
+fn seam_test_pointer(raw,path: Slice[u8],graphql,ok: bool,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: true,at: 0,back: 0)
+	if jv_parse(s: raw,edit t:,edit pool:,edit c:)!=0: return false
+	var packed: FixedArray[u8,512]=fixed_new()
+	let answer=seam_fetch_template_lookup(raw:,path:,graphql:,edit dst: packed.as_mut_slice())
+	if not ok: return answer==18446744073709551615
+	if answer==18446744073709551615: return false
+	if graphql:
+		if want.len<4 or want.read_u32_le(0)!=as_u32(answer>>32): return false
+		if not gr_eq(a: packed.as_slice().take(as_u32(answer)),b: want.tail(4)): return false
+	var result: Arena[u8]=arena_new(0)
+	if graphql:
+		let errors=jv_get(t:,pool:,id: 0,key: b"errors")
+		if jv_item(t:,id: errors,index: 0)==JV_END: return not ok
+		var m: Arena[u8]=arena_new(0)
+		var code: Arena[u8]=arena_new(0)
+		if not jv_graphql_error(t:,pool:,edit message: m,edit code:): return false
+		if not jv_put(edit buf: result,x: m.len): return false
+		if not jv_copy(edit buf: result,pool: m,at: 0,n: m.len): return false
+		if not jv_copy(edit buf: result,pool: code,at: 0,n: code.len): return false
+	else:
+		let id=jv_pointer(t:,pool:,root: 0,path:)
+		if id==JV_END or as_u64(id)!=answer: return false
+		if not jv_write(edit buf: result,t:,pool:,root: id): return false
+	return ok and result.len==want.len and jv_bytes(pool: result,at: 0,n: result.len,s: want)
+
+fn seam_test_untyped(data,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=seam_lib_untyped(data:,edit output: dst.as_mut_slice())
+	return n==want.len and gr_eq(a: dst.as_slice().take(n),b: want)

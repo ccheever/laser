@@ -1,0 +1,149 @@
+// The body guard consumes projections of the same schema the main
+// generator uses. No width, field position or platform ID is baked in.
+fn plan_env_regions(format: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let root=base_space(s: format, start: 0)
+	let enums=plan_env_find(s: format, pos: root, key: b"enums")
+	let kinds=plan_env_find(s: format, pos: enums, key: b"RegionKind")
+	return plan_env_count(s: format, pos: kinds, kind: 91)
+
+fn plan_env_header(edit dst: Arena[u8], s: Slice[u8], header: u32) -> bool:
+	facets no_gc, fuel
+	let first=plan_env_first(s:, pos: header, kind: 91)
+	if first==s.len: return false
+	if not plan_env_put(edit dst:, text: b"const OPT_HEADER_STRINGS: &[bool] = &["): return false
+	var i=plan_env_next(s:, pos: first)
+	var bit: u32=0
+	while i<s.len:
+		if bit!=0 and not plan_env_put(edit dst:, text: b", "): return false
+		let codec=plan_env_find(s:, pos: i, key: b"codec")
+		if plan_schema_is(s:, p: codec, text: b"string"):
+			if not plan_env_put(edit dst:, text: b"true"): return false
+		else:
+			if not plan_env_put(edit dst:, text: b"false"): return false
+		i=plan_env_next(s:, pos: i)
+		bit+=1
+	if not plan_env_put(edit dst:, text: b"];\nconst HEADER_SLOT_BITS: &[usize] = &["): return false
+	bit=0
+	var comma=false
+	i=plan_env_next(s:, pos: first)
+	while i<s.len:
+		let codec=plan_env_find(s:, pos: i, key: b"codec")
+		if plan_schema_is(s:, p: codec, text: b"opt:slots"):
+			if comma and not plan_env_put(edit dst:, text: b", "): return false
+			if not plan_env_decimal(edit dst:, n: bit): return false
+			comma=true
+		i=plan_env_next(s:, pos: i)
+		bit+=1
+	return plan_env_put(edit dst:, text: b"];\n")
+
+fn plan_env_row_widths(edit dst: Arena[u8], s: Slice[u8], tables: u32) -> bool:
+	facets no_gc, fuel
+	let n=plan_env_count(s:, pos: tables, kind: 91)
+	if n==PLAN_NONE: return false
+	if not plan_env_put(edit dst:, text: b"const ROW_WIDTHS: [usize; "): return false
+	if not plan_env_decimal(edit dst:, n:): return false
+	if not plan_env_put(edit dst:, text: b"] = ["): return false
+	var i=plan_env_first(s:, pos: tables, kind: 91)
+	for j in 0..<n:
+		let fields=plan_env_find(s:, pos: i, key: b"fields")
+		let width=plan_env_widths(s:, fields:, sites: false)
+		if width==PLAN_NONE: return false
+		if j!=0 and not plan_env_put(edit dst:, text: b", "): return false
+		if not plan_env_decimal(edit dst:, n: width): return false
+		i=plan_env_next(s:, pos: i)
+	return plan_env_put(edit dst:, text: b"];\n")
+
+fn plan_env_const(edit dst: Arena[u8], label: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	if value==PLAN_NONE: return false
+	if not plan_env_put(edit dst:, text: b"const "): return false
+	if not plan_env_put(edit dst:, text: label): return false
+	if not plan_env_decimal(edit dst:, n: value): return false
+	return plan_env_put(edit dst:, text: b";\n")
+
+fn plan_env_table(edit dst: Arena[u8], s: Slice[u8], tables: u32, name, label: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=plan_env_first(s:, pos: tables, kind: 91)
+	var index: u32=0
+	while i<s.len:
+		let at=plan_env_find(s:, pos: i, key: b"name")
+		if plan_schema_is(s:, p: at, text: name):
+			if not plan_env_const(edit dst:, label:, value: index): return s.len
+			return plan_env_find(s:, pos: i, key: b"fields")
+		i=plan_env_next(s:, pos: i)
+		index+=1
+	return s.len
+
+fn plan_env_offset(edit dst: Arena[u8], s: Slice[u8], fields: u32, name, codec, label: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var offset: u32=0
+	var i=plan_env_first(s:, pos: fields, kind: 91)
+	while i<s.len:
+		let at=plan_env_find(s:, pos: i, key: b"name")
+		let c=plan_env_find(s:, pos: i, key: b"codec")
+		if plan_schema_is(s:, p: at, text: name):
+			if not plan_schema_is(s:, p: c, text: codec): return false
+			return plan_env_const(edit dst:, label:, value: offset)
+		let width=plan_env_width(s:, c:)
+		if width==0 or width>PLAN_NONE-offset: return false
+		offset+=width
+		i=plan_env_next(s:, pos: i)
+	return false
+
+fn plan_env_platform(s: Slice[u8], array: u32, name, kind: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=plan_env_first(s:, pos: array, kind: 91)
+	while i<s.len:
+		let at=plan_env_find(s:, pos: i, key: b"name")
+		if plan_schema_is(s:, p: at, text: name):
+			if kind.len>0:
+				let k=plan_env_find(s:, pos: i, key: b"kind")
+				if not plan_schema_is(s:, p: k, text: kind): return PLAN_NONE
+			let id=plan_env_find(s:, pos: i, key: b"id")
+			return plan_env_integer(s:, pos: id)
+		i=plan_env_next(s:, pos: i)
+	return PLAN_NONE
+
+fn plan_env_body(edit dst: Arena[u8], s, kernel: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not base_accept(s): return false
+	let root=base_space(s:, start: 0)
+	let header=plan_env_find(s:, pos: root, key: b"header")
+	if not plan_env_header(edit dst:, s:, header:): return false
+	let tables=plan_env_find(s:, pos: root, key: b"tables")
+	if not plan_env_row_widths(edit dst:, s:, tables:): return false
+	let at_types=plan_env_table(edit dst:, s:, tables:, name: b"types", label: b"TYPES: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_types, name: b"kind", codec: b"enum:TypeKind", label: b"TYPES_KIND: usize = "): return false
+	if not plan_env_offset(edit dst:, s:, fields: at_types, name: b"fields", codec: b"range:fields", label: b"TYPES_FIELDS: usize = "): return false
+	let at_fields=plan_env_table(edit dst:, s:, tables:, name: b"fields", label: b"FIELDS: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_fields, name: b"ty", codec: b"idx:types", label: b"FIELDS_TY: usize = "): return false
+	let at_slots=plan_env_table(edit dst:, s:, tables:, name: b"slots", label: b"SLOTS: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_slots, name: b"owner", codec: b"opt:arms", label: b"SLOTS_OWNER: usize = "): return false
+	let at_mutations=plan_env_table(edit dst:, s:, tables:, name: b"mutations", label: b"MUTATIONS: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_mutations, name: b"slot", codec: b"idx:slots", label: b"MUTATIONS_SLOT: usize = "): return false
+	let at_writes=plan_env_table(edit dst:, s:, tables:, name: b"writes", label: b"WRITES: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_writes, name: b"slot", codec: b"idx:slots", label: b"WRITES_SLOT: usize = "): return false
+	let at_actions=plan_env_table(edit dst:, s:, tables:, name: b"actions", label: b"ACTIONS: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_actions, name: b"body", codec: b"code", label: b"ACTIONS_BODY: usize = "): return false
+	let at_regions=plan_env_table(edit dst:, s:, tables:, name: b"regions", label: b"REGIONS: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_regions, name: b"kind", codec: b"enum:RegionKind", label: b"REGIONS_KIND: usize = "): return false
+	if not plan_env_offset(edit dst:, s:, fields: at_regions, name: b"parent", codec: b"opt:nodes", label: b"REGIONS_PARENT: usize = "): return false
+	let at_nodes=plan_env_table(edit dst:, s:, tables:, name: b"nodes", label: b"NODES: usize = ")
+	if not plan_env_offset(edit dst:, s:, fields: at_nodes, name: b"node_type", codec: b"u8", label: b"NODES_NODE_TYPE: usize = "): return false
+	return plan_env_kernel(edit dst:, kernel:)
+
+// Keep this suffix in the unpublished generator arena until every
+// ordinal and kind in the kernel projection has passed.
+fn plan_env_kernel(edit dst: Arena[u8], kernel: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not base_accept(kernel): return false
+	let k=base_space(s: kernel, start: 0)
+	let nodes=plan_env_find(s: kernel, pos: k, key: b"nodeTypes")
+	let list_id=plan_env_platform(s: kernel, array: nodes, name: b"List", kind: b"")
+	if list_id>255 or not plan_env_const(edit dst:, label: b"LIST_NODE: u8 = ", value: list_id): return false
+	let props=plan_env_find(s: kernel, pos: k, key: b"props")
+	let flag=plan_env_platform(s: kernel, array: props, name: b"virtualized", kind: b"bool")
+	if not plan_env_const(edit dst:, label: b"VIRTUALIZED_PROP: u16 = ", value: flag): return false
+	let height=plan_env_platform(s: kernel, array: props, name: b"estimatedItemHeight", kind: b"float")
+	return plan_env_const(edit dst:, label: b"ESTIMATED_ITEM_HEIGHT_PROP: u16 = ", value: height)

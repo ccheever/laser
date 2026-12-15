@@ -1,0 +1,105 @@
+fn gd_waterfall_trace(bytes: Slice[u8]) -> bool:
+	facets fuel
+	var s=gd_lane_new()
+	var items: Arena[GdLaneItem]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var tracks: Arena[GdLaneTrack]=arena_new(0)
+	var v: FixedArray[u64,257]=fixed_new()
+	var dst: FixedArray[u64,196]=fixed_new()
+	var at: u32=0
+	while at<bytes.len:
+		let op=bytes.read_u32_le(at)
+		let n=bytes.read_u32_le(at+8)
+		let expected=bytes.read_u32_le(at+16)
+		let length=bytes.read_u32_le(at+24)
+		at=at+32
+		for i in 0..<n: v[i]=bytes.read_u64_le(at+8*i)
+		at=at+8*n
+		var code=gd_lanes_step(edit s:,edit items:,edit oof:,edit heap:,edit order:,edit tracks:,op:,v: v.as_slice().take(n),edit dst: dst.as_mut_slice())
+		if s.bookmark: code=code+256
+		if code!=expected: return false
+		for i in 0..<length:
+			if dst[i]!=bytes.read_u64_le(at+8*i): return false
+		at=at+8*length
+	return at==bytes.len
+
+pub fn test_gd_lane_rules() -> bool:
+	facets fuel
+	if gd_grid_axis_for(cols: 0,rows: 2,col_repeat: 0,row_repeat: 0)!=1: return false
+	if gd_grid_axis_for(cols: 0,rows: 0,col_repeat: 1,row_repeat: 1)!=0: return false
+	if gd_grid_axis_for(cols: 0,rows: 0,col_repeat: 0,row_repeat: 1)!=1: return false
+	if gd_grid_axis_for(cols: 1,rows: 1,col_repeat: 0,row_repeat: 0)!=0: return false
+	if gd_resolve_tolerance(tag: 0,raw: -7)!=4294967296: return false
+	if gd_resolve_tolerance(tag: 1,raw: 4)!=4 or gd_resolve_tolerance(tag: 2,raw: -1)!=0: return false
+	if gd_child_solver(5)!=1 or gd_child_solver(8)!=2 or gd_child_solver(10)!=2 or gd_child_solver(11)!=3 or gd_child_solver(2)!=0: return false
+	if gd_advance_cursor(cursor: 2,explicit: 1,start: 0,span: 1,k: 4)!=2: return false
+	if gd_advance_cursor(cursor: 2,explicit: 0,start: 2,span: 1,k: 4)!=3: return false
+	let mask=gd_set_item_bit(mask: 1,start: 63,span: 4)
+	if gd_has_item_bit(mask:,lane: 63)!=1 or gd_has_item_bit(mask:,lane: 64)!=0: return false
+	if gd_lane_gap(-7)!=0 or gd_lane_count(0)!=1 or gd_lane_count(4096)!=4096: return false
+	if gd_try_resolve_definite_tracks(has_basis: 0,count: 2,cyclic: 0,minimum: 0,maximum: 5)!=0: return false
+	if gd_try_resolve_definite_tracks(has_basis: 1,count: 2,cyclic: 0,minimum: 1,maximum: 5)!=1: return false
+	if gd_try_resolve_definite_tracks(has_basis: 1,count: 2,cyclic: 1,minimum: 1,maximum: 5)!=0: return false
+	return true
+
+pub fn test_gd_row_constraints() -> bool:
+	facets fuel
+	var input: FixedArray[u32,28]=fixed_new()
+	var dst: FixedArray[i64,10]=fixed_new()
+	input[4]=LA_ALIGN_ITEMS_STRETCH
+	input[17]=3
+	input[19]=5
+	input[21]=1
+	input[23]=1
+	input[27]=1
+	if gd_lanes_item_geometry(axis: 1,ti: 1,bi: 2,track: 3,stack: 4,height: 21,data: input.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=5 or dst[1]!=5 or dst[2]!=1 or dst[3]!=2 or dst[8]!=13 or dst[9]!=1: return false
+	input[23]=0
+	if gd_lanes_item_geometry(axis: 1,ti: 0,bi: 0,track: 0,stack: 0,height: 4,data: input.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[8]!=0 or dst[9]!=0: return false
+	return true
+
+pub fn test_gd_lane_minimum_limit() -> bool:
+	facets fuel
+	var tracks: Arena[GdLaneTrack]=arena_new(0)
+	if not tracks.push(gd_lane_track(maximum: 2,base: 1,finite: true,limit: 3)): return false
+	if not tracks.push(gd_lane_track(maximum: 3,base: 8,finite: false,limit: 0)): return false
+	let item=GdLaneItem(node: 8,code: 1,span: 1,low: 6,high: 9,probed: true)
+	let _=gd_lane_single(edit tracks:,start: 0,item:)
+	let _=gd_lane_single(edit tracks:,start: 1,item:)
+	let a=tracks.at(0)
+	let b=tracks.at(1)
+	return a.base==6 and a.finite and a.limit==6 and b.base==8 and b.finite and b.limit==9
+
+pub fn test_gd_lane_fresh_state() -> bool:
+	let s=gd_lane_new()
+	if s.phase!=GD_LANE_INIT or s.pending!=0 or s.ordered or s.intrinsic: return false
+	if s.bookmark or s.contained or not s.equal or not s.proved or s.definite: return false
+	return not s.infinite and not s.has_basis and not s.baseline
+
+pub fn test_gd_lane_short_and_long_replies() -> bool:
+	facets fuel
+	var s=gd_lane_new()
+	var tracks: Arena[GdLaneTrack]=arena_new(0)
+	var items: Arena[GdLaneItem]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var src: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u64,32]=fixed_new()
+	if gd_lane_init(edit s:,v: src.as_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_absolute(edit s:,v: src.as_slice().take(5),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_absolute(edit s:,v: src.as_slice().take(7),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_accept(edit s:,edit tracks:,v: src.as_slice(),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_probe_reply(edit s:,v: src.as_slice(),edit items:,order:)!=GD_LANE_FAIL: return false
+	if gd_lane_snapshot(s:,tracks:,edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lanes_step(edit s:,edit items:,edit oof:,edit heap:,edit order:,edit tracks:,op: 0,v: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(15))!=GD_LANE_FAIL: return false
+	if gd_lanes_step(edit s:,edit items:,edit oof:,edit heap:,edit order:,edit tracks:,op: 999,v: src.as_slice(),edit dst: dst.as_mut_slice())!=GD_LANE_FAIL: return false
+	if gd_lane_collect(edit s:,v: src.as_slice().take(1),edit items:,edit oof:,edit heap:,edit order:)!=GD_LANE_FAIL: return false
+	s.phase=GD_LANE_COLLECT
+	if gd_lane_collect(edit s:,v: src.as_slice().take(2),edit items:,edit oof:,edit heap:,edit order:)!=GD_LANE_FAIL: return false
+	if gd_lane_begin(edit s:,v: src.as_slice().take(8),edit tracks:,oof:)!=GD_LANE_FAIL: return false
+	if gd_lane_size(edit s:,v: src.as_slice(),edit dst: dst.as_mut_slice(),edit tracks:,items:,order:)!=GD_LANE_FAIL: return false
+	return true

@@ -1,0 +1,133 @@
+// Validate the record before requesting its output. Write the header
+// only after every mip has been encoded in source order.
+@export_abi
+pub fn ab_transcode_record_to_astc4x4(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var info: FixedArray[u32,4]=fixed_new()
+	if ga_mips(b:src, edit info:info.as_mut_slice())!=0: return -1
+	if info[2]!=0: return -2
+	let size=info[0]
+	let need=16+ga_chain_bytes(enc:1, side:size)
+	if need>as_u64(dst.len): return as_i64(need)
+	var p: u32=16
+	var span: FixedArray[u32,3]=fixed_new()
+	let count=info[3]
+	for i in 0..<count:
+		if not ga_level(enc:0, size:, mip:i, edit span:span.as_mut_slice()): return -3
+		let level=src.tail(span[1]).take(span[2]-span[1])
+		let n=ab_encode_image_4x4(rgba:level, width:span[0], height:span[0], edit dst:dst.tail_mut(p))
+		p+=as_u32(n)
+	if as_u64(p)!=need: return -4
+	let _=ga_mip_header(enc:1, cls:ga_class(size), srgb:info[1], edit dst:)
+	return as_i64(need)
+
+@export_abi
+pub fn ab_picture_class(width,height: u32) -> u32:
+	for i in 0..<3:
+		let size=as_u32(256)<<i
+		if width<=size and height<=size: return size
+	return 0
+
+fn ab_fraction(v: u32) -> f32:
+	return f64_to_f32(u32_to_f64(v))/255.0
+
+fn ab_lookup(srgb: bool, edit linear: Slice[u32]) -> bool:
+	for i in 0..<256:
+		let s=ab_fraction(i)
+		var value=s
+		if srgb:
+			if s<=0.04045: value=s/12.92
+			else: value=gm_powf(x:(s+0.055)/1.055, y:2.4)
+		linear[i]=f32_to_bits(value)
+	return true
+
+fn ab_encode_linear(table: Slice[u32], f: f32) -> u32:
+	var lo: u32=1
+	var hi: u32=255
+	for j in 0..<8:
+		if lo>=hi: break
+		let mid=(lo+hi)/2
+		if f32_from_bits(table[mid])<f: lo=mid+1
+		else: hi=mid
+	if f-f32_from_bits(table[hi-1])<f32_from_bits(table[hi])-f: return hi-1
+	return hi
+
+// Axis entries store lower and upper indices followed by the f32
+// fraction. Edges clamp after the continuous coordinate is split.
+fn ab_axis(extent, size, i: u32, edit pair: Slice[u32]) -> bool:
+	let at=(f64_to_f32(u32_to_f64(i))+0.5)*f64_to_f32(u32_to_f64(extent))/f64_to_f32(u32_to_f64(size))-0.5
+	let base=gm_floor(at)
+	let index=f64_to_i32_sat(f32_to_f64(base))
+	for j in 0..<2:
+		let pos=index+as_i32(j)
+		if pos<0: pair[j]=0
+		else if as_u32(pos)>=extent: pair[j]=extent-1
+		else: pair[j]=as_u32(pos)
+	pair[2]=f32_to_bits(at-base)
+	return true
+
+fn ab_sample(px: Slice[u8], width: u32, col,row,table: Slice[u32]) -> u32:
+	var sums: FixedArray[u32,4]=fixed_new()
+	for y in 0..<2:
+		var wy=f32_from_bits(row[2])
+		if y==0: wy=1.0-wy
+		for x in 0..<2:
+			var wx=f32_from_bits(col[2])
+			if x==0: wx=1.0-wx
+			let k=4*(row[y]*width+col[x])
+			let weight=wx*wy
+			for c in 0..<4:
+				let sample=as_u32(px[k+c])
+				var value=f32_from_bits(table[sample])
+				if c==3: value=ab_fraction(sample)
+				sums[c]=f32_to_bits(f32_from_bits(sums[c])+weight*value)
+	let alpha=as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(sums[3])*255.0+0.5)))
+	var colour=alpha<<24
+	for c in 0..<3:
+		let v=ab_encode_linear(table:, f:f32_from_bits(sums[c]))
+		colour=colour|(v<<(8*c))
+	return colour
+
+fn ab_scale_level(src: Slice[u8], width,height,size: u32, table: Slice[u32], edit dst: Slice[u8]) -> bool:
+	var columns: FixedArray[u32,3072]=fixed_new()
+	for x in 0..<size:
+		let _=ab_axis(extent:width, size:, i:x, edit pair:columns.as_mut_slice().tail_mut(3*x))
+	var row: FixedArray[u32,3]=fixed_new()
+	for y in 0..<size:
+		let _=ab_axis(extent:height, size:, i:y, edit pair:row.as_mut_slice())
+		for x in 0..<size:
+			let value=ab_sample(px:src, width:, col:columns.as_slice().tail(3*x), row:row.as_slice(), table:)
+			let _=ga_put(edit b:dst, p:4*(y*size+x), v:value)
+	return true
+
+@export_abi
+pub fn ab_resample(src: Slice[u8], width,height,size: u32, srgb: bool, edit dst: Slice[u8]) -> bool:
+	if width==0 or height==0 or width>1024 or height>1024 or size==0 or size>1024: return false
+	if src.len!=4*width*height or dst.len<4*size*size: return false
+	var table: FixedArray[u32,256]=fixed_new()
+	let _=ab_lookup(srgb:, edit linear:table.as_mut_slice())
+	return ab_scale_level(src:, width:, height:, size:, table:table.as_slice(), edit dst:)
+
+// Scratch is the largest downsampled level. It never aliases the
+// preceding level in dst. On success dst is the concatenated chain.
+@export_abi
+pub fn ab_rgba_chain(src: Slice[u8], width,height: u32, srgb: bool, edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let size=ab_picture_class(width:, height:)
+	if size==0 or width==0 or height==0 or src.len!=4*width*height: return 0
+	let need=as_u32(ga_chain_bytes(enc:0, side:size))
+	if dst.len<need or scratch.len<size*size: return need
+	var table: FixedArray[u32,256]=fixed_new()
+	let _=ab_lookup(srgb:, edit linear:table.as_mut_slice())
+	if width==size and height==size:
+		let _=ga_copy(edit dst:, p:0, src:)
+	else:
+		let _=ab_scale_level(src:, width:, height:, size:, table:table.as_slice(), edit dst:)
+	var start: u32=0
+	let levels=ga_levels(size)
+	for mip in 1..<levels:
+		let side=size>>mip
+		let prev=side*2
+		let n=side*side*4
+		let _=ab_scale_level(src:dst.tail(start), width:prev, height:prev, size:side, table:table.as_slice(), edit dst:scratch)
+		start+=prev*prev*4
+		let _=ga_copy(edit dst:, p:start, src:scratch.take(n))
+	return need

@@ -1,0 +1,107 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "transitions",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/parse.rs",
+    "motion/src/transition.rs",
+    "motion/tests/bounded_motion_1209.rs"
+  ],
+  "needs": [
+    "foundation",
+    "springs",
+    "paint"
+  ],
+  "rust_lines": 1272,
+  "rung1": {
+    "sources": {
+      "transitions/parse.lsrk": "7afc9e92a27f7b3fc53f2a6de4ec5e248a64f8e07f9a1283d8c78e8eea09713c",
+      "transitions/transition.lsrk": "b87a9fa375a996495763debe55194130f5a85f7bb47cac3ff46a7af17b4c36d9"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "parse": 223,
+      "transition": 653
+    },
+    "refused": [
+      "transition/shadow",
+      "transition/border",
+      "transition/names",
+      "transition/match",
+      "transition/limit",
+      "transition/order",
+      "transition/negative",
+      "transition/finite",
+      "transition/governing",
+      "transition/starts",
+      "transition/diagnostic",
+      "transition/reversal",
+      "transition/adjusted",
+      "transition/settle",
+      "transition/pending",
+      "transition/progress",
+      "transition/slope",
+      "transition/delayed",
+      "transition/done",
+      "transition/frames",
+      "parse/space",
+      "parse/depth",
+      "parse/formfeed",
+      "parse/step_limit",
+      "parse/position",
+      "parse/missing",
+      "parse/spread",
+      "parse/percentage",
+      "parse/monotone",
+      "parse/cubic",
+      "parse/spring",
+      "parse/case",
+      "parse/priority",
+      "parse/matching",
+      "parse/diagnostic",
+      "parse/list",
+      "parse/buffer"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/parse.rs",
+      "motion/src/transition.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "parse",
+      "transition"
+    ]
+  }
+}

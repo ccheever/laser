@@ -1,0 +1,28 @@
+file	line	class	was	became	result	seconds	source
+checkpoint.lsrk	25	1	!=	==	refused	19	if base_integer(s: id.take(at), is_signed: false, edit dst: turns.as_mut_slice())!=0: return false
+checkpoint.lsrk	27	1	<	<=	refused	20	if at<id.len and id[at]==43: at+=1
+checkpoint.lsrk	47	1	!=	==	refused	25	if code>8 or message.len>dst.len or base_validate(message)!=as_u64(message.len): return 9
+frame.lsrk	34	1	value.len>=line.len	true	refused	25	if value.len>=line.len: return -1
+frame.lsrk	35	1	not	(removed)	refused	21	if not base_accept(value): return -2
+frame.lsrk	54	1	>	>=	refused	20	if count==0 or count>total-at: return 17179869184|as_u64(at)
+json.lsrk	22	1	==	!=	refused	34	if c==34: text=true
+json.lsrk	50	1	>=	>	SURVIVED	26	if p>=s.len: return s.len
+json.lsrk	78	1	sa_is(s:, pos: key, word: name)	false	refused	24	if sa_is(s:, pos: key, word: name):
+build.lsrk	8	1	false	true	refused	30	if base_integer(s: s.tail(pos).take(stop-pos), is_signed: false, edit dst: bits.as_mut_slice())!=0: return 0
+build.lsrk	12	1	or	and	SURVIVED	25	if at>row.len or width>row.len-at: return SA_FAIL
+build.lsrk	61	1	==	!=	refused	26	if s[opened]==116: tag=2
+record.lsrk	91	1	or	and	refused	31	let edited=sa_is(s:, pos: k, word: b"edit") or sa_is(s:, pos: k, word: b"style") or sa_is(s:, pos: k, word: b"studio")
+record.lsrk	185	1	sa_some(s:, p: sa_field(s:, obj: obj, name: b"generation"))	false	refused	38	if sa_some(s:, p: sa_field(s:, obj: obj, name: b"generation")):
+record.lsrk	275	1	==	!=	refused	30	if kind==1:
+wire.lsrk	30	1	==	!=	refused	23	let first=v.cursor==0
+wire.lsrk	57	1	tagged	false	refused	27	if tagged:
+wire.lsrk	148	1	==	!=	refused	23	else if id<10 or id==104 or id==113 or id==114:
+handles.lsrk	15	1	kind==6	true	refused	27	if kind==6:
+handles.lsrk	22	1	==	!=	refused	19	if p.err==1: return -3
+handles.lsrk	24	1	not dg_json(t: nodes, b: text, root:, edit w:, edit dst:)	false	refused	20	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+schema.lsrk	21	1	==	!=	refused	26	if id==17: return sa_member(s:, p:, row: b"host=01 url=01", edit v:, edit dst:)
+schema.lsrk	35	1	==	!=	refused	25	if id==24: return sa_member(s:, p:, row: b"host?01 test_id?01 property=01 value=00 expect?01", edit v:, edit dst:)
+schema.lsrk	147	1	==	!=	refused	26	if id==102: return sa_member(s:, p:, row: b"file=01 start=04 end=04", edit v:, edit dst:)
+nested.lsrk	11	1	child==4	true	refused	29	if child==4: id=104
+nested.lsrk	32	1	==	!=	refused	23	if spec==0: break
+nested.lsrk	61	1	false	true	refused	21	if item>=s.len: return false

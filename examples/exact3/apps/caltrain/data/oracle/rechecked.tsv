@@ -1,0 +1,8 @@
+file	line	was	became	outcome
+lib.lsrk	106	<	<=	refused
+map.lsrk	6	>=	>	matched
+map.lsrk	95	<	<=	matched
+schedule.lsrk	61	>=	>	matched
+schedule.lsrk	114	<=	<	matched
+widget.lsrk	24	2	3	matched
+wire.lsrk	52	true	false	refused

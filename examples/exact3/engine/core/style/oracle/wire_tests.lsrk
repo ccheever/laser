@@ -1,0 +1,94 @@
+fn core_style_bounded(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<count:
+		let n=data.read_u32_le(pos)
+		let bytes=as_u64(data.read_u32_le(pos+4))
+		let rules=as_u64(data.read_u32_le(pos+8))
+		let status=data.read_u32_le(pos+12)
+		pos+=16
+		if core_sir_validate(s: data.tail(pos).take(n), max_bytes: bytes, max_rules: rules)!=status: return false
+		pos+=n
+	return pos==data.len
+
+fn core_style_malformed(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_style_bounded(data:, count: 432)
+
+fn core_style_programs(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_style_bounded(data:, count: 10)
+
+fn core_style_rules(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var dst: FixedArray[u32, 11]=fixed_new()
+	var buf: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<210:
+		let v=core_style_vector(data:, pos:)
+		let n=data.read_u32_le(pos+16)
+		pos+=20
+		let s=data.tail(pos).take(n)
+		if core_sir_validate(s:, max_bytes: 16384, max_rules: 64)!=0: return false
+		let read=core_sir_read_rule(s: s.tail(12), edit dst: dst.as_mut_slice())
+		if read<12 or read!=2+core_sir_half(s:, pos: 12): return false
+		if dst[7]!=v.tag or dst[8]!=v.a or dst[9]!=v.b or dst[10]!=v.c: return false
+		let wrote=core_sir_write_rule(src: dst.as_slice(), edit dst: buf.as_mut_slice())
+		if wrote!=read: return false
+		for j in 0..<wrote:
+			if buf[j]!=s[12+j]: return false
+		pos+=n
+	return pos==data.len
+
+pub fn test_core_style_record_budget() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(7)
+	var ir=core_style_program(rules: rows, subs:)
+	let bytes=b"SIR1\x01\x00\x00\x00\x14\x00\x00\x00\x0a\x00\x01\x00\x00\x00\x00\x00\x01\x00\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_sandboxed(s: bytes, edit rules: rows, edit subs:, edit ir:)!=CORE_ALLOCATION_REFUSED: return false
+	if rows.len!=0 or subs.len!=0 or ir.rules.count!=0: return false
+	var short: Arena[CoreStyleRule]=arena_new(2)
+	var space: Arena[CoreStyleSubscription]=arena_new(0)
+	if core_sir_sandboxed(s: bytes, edit rules: short, edit subs: space, edit ir:)!=CORE_ALLOCATION_REFUSED: return false
+	if core_sir_sandboxed(s: bytes, edit rules: rows, edit subs: space, edit ir:)!=0: return false
+	var buffer: FixedArray[u8, 32]=fixed_new()
+	if core_sir_encode(ir:, rules: rows, subs: space, edit dst: buffer.as_mut_slice())!=32: return false
+	for i in 0..<32:
+		if buffer[i]!=bytes[i]: return false
+	var tiny: FixedArray[u8, 31]=fixed_new()
+	if core_sir_encode(ir:, rules: rows, subs: space, edit dst: tiny.as_mut_slice())!=0: return false
+	return tiny[0]==0 and ir.rules.count==1 and ir.subscriptions.count==1
+
+@export_abi
+pub fn test_core_style_writer_edges() -> bool:
+	facets no_gc, fuel
+	let wire=b"SIR1\x01\x00\x00\x00\x14\x00\x00\x00\x0a\x00\x01\x00\x00\x00\x00\x00\x01\x00\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_validate(s: wire, max_bytes: 32, max_rules: 1)!=0: return false
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if core_sir_read_rule(s: wire.tail(12), edit dst: fields.as_mut_slice())!=12: return false
+	var exact: FixedArray[u8, 12]=fixed_new()
+	var short: FixedArray[u8, 8]=fixed_new()
+	if core_sir_write_rule(src: fields.as_slice(), edit dst: exact.as_mut_slice())!=12: return false
+	if core_sir_write_rule(src: fields.as_slice(), edit dst: short.as_mut_slice())!=0: return false
+	if core_sir_write_rule(src: fields.as_slice().take(10), edit dst: exact.as_mut_slice())!=0: return false
+	fields[3]=16
+	if core_sir_write_rule(src: fields.as_slice(), edit dst: exact.as_mut_slice())!=0: return false
+	if not core_sir_write_sub(code: 65536, ordinal: 7, edit dst: short.as_mut_slice()): return false
+	return short[2]==1 and short[4]==7
+
+pub fn test_core_style_sandbox_edges() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var ir=core_style_program(rules: rows, subs:)
+	if ir.rules.count!=0 or ir.subscriptions.count!=0: return false
+	var bytes: FixedArray[u8, 16385]=fixed_new()
+	let full=bytes.as_slice()
+	if core_sir_sandboxed(s: full, edit rules: rows, edit subs:, edit ir:)!=19: return false
+	if core_sir_sandboxed(s: full.take(16384), edit rules: rows, edit subs:, edit ir:)!=15: return false
+	let too_many=b"SIR1\x41\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_sandboxed(s: too_many, edit rules: rows, edit subs:, edit ir:)!=19: return false
+	let bad=b"SIR1\x01\x00\x00\x00\x00\x00\x00\x00"
+	if core_sir_collect(s: bad, edit rules: rows, edit subs:): return false
+	return rows.len==0 and subs.len==0

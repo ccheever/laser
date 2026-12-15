@@ -1,0 +1,256 @@
+case a_flat_origin_links_only_its_envelope_reader
+decode 0 1
+case accounts::account_directory_refuses_invalid_inputs
+case accounts::account_partitions_are_isolated_and_persist_offline
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 3 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+case accounts::an_account_directory_refuses_an_installation_origin_before_any_file
+admit 1 0 1 0 0 0 0 0 0 120000000000 1
+case accounts::async_close_wakes_when_the_worker_unwinds_after_the_end_sample
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 1 0 0 0 1
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+case accounts::begin_close_drains_both_edits_and_releases_the_lease_before_notifying
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 3 1
+progress 29
+ended 0 0 0 0 0
+case accounts::dropped_close_receivers_allow_the_worker_to_release_its_lease
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case accounts::dropping_a_joining_close_does_not_wait_for_the_held_unit
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case accounts::seeded_account_directory_accepts_traversal
+case accounts::seeded_begin_close_notifies_before_handle_drop
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+case calls::a_start_makes_the_store_calls_the_sessions_start_made_at_any_rows
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+calls 4 ["factory", "open_next", "opened_durable", "get_many", "close"]
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+calls 32 ["factory", "open_next", "opened_durable", "get_many", "close"]
+case calls::seeded_an_extra_open_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 3 1
+progress 29
+ended 0 0 0 0 0
+calls 4 ["factory", "open_next", "open_next", "opened_durable", "get_many", "close"]
+case late::an_edit_committed_as_the_end_stops_is_counted_and_the_next_start_reads_it
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 1 0 0 0 0
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+ended 0 0 0 0 0
+case paged::a_page_refused_while_the_end_drains_is_a_reply_not_stored
+paged
+admit 0 0 1 0 0 0 1 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 1 0
+case paged::a_paged_start_runs_the_paged_writer_over_a_complete_load
+admit 0 0 1 0 0 0 1 2 2 120000000000 305
+paged
+admit 0 0 1 0 0 0 1 2 2 120000000000 24
+open 2 1
+progress 29
+case paged::the_normal_start_carries_two_pages_over_an_empty_directory_to_a_read
+paged
+admit 0 0 1 0 0 0 1 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+paged
+admit 0 0 1 0 0 0 1 2 2 120000000000 24
+open 2 1
+progress 29
+case promises::a_pump_with_nothing_queued_returns_waiting_and_changes_nothing
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case promises::a_start_does_no_file_or_store_work_on_its_caller
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case promises::a_start_dropped_while_its_store_opens_frees_the_path
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+case promises::a_start_dropped_while_its_store_opens_makes_no_thread_and_its_writer_ends_itself
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+case promises::a_started_collection_dropped_without_its_end_frees_the_path
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 29
+case promises::an_end_closes_the_store_before_it_returns
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+case promises::seeded_a_directory_built_on_the_caller_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case promises::seeded_a_handle_forgotten_after_a_dropped_collection_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+case promises::seeded_a_handle_forgotten_after_a_dropped_start_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+case promises::seeded_a_pump_that_does_not_mark_the_writer_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case promises::seeded_an_end_that_does_not_close_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+ended 0 0 0 0 0
+case promises::wakes_from_any_thread_reach_ready_with_one_pump_a_burst
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case refusals::a_catalog_with_another_order_refuses_the_named_collection
+decode 1 305
+admit 0 0 1 0 1 1 0 1 0 120000000000 305
+admit 0 0 1 0 0 0 0 1 0 120000000000 305
+admit 0 0 1 0 1 0 0 0 0 120000000000 305
+admit 0 0 1 0 0 1 0 0 0 120000000000 305
+admit 0 0 1 0 1 0 0 0 0 120000000000 305
+admit 0 0 1 0 0 1 0 0 0 120000000000 305
+admit 0 0 1 0 0 1 0 0 0 120000000000 305
+admit 0 0 1 0 1 1 0 2 2 120000000000 24
+open 1 1
+progress 29
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 8
+admit 0 0 1 0 1 1 0 2 2 120000000000 24
+open 3 1
+progress 29
+case refusals::a_directory_the_system_denies_is_refused_until_access_is_allowed
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case refusals::a_flat_start_refuses_projected_links_before_taking_epoch_one
+admit 0 0 1 0 0 0 0 1 0 120000000000 305
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+case refusals::a_fresh_partition_refuses_a_catalog_missing_its_collection
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+case refusals::a_joining_start_has_released_its_store_when_its_refusal_returns
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 8
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 3 1
+progress 29
+case refusals::a_mapped_served_envelope_names_the_collection_when_its_reader_is_unselected
+decode 1 305
+case refusals::a_relative_path_is_refused_before_any_thread_and_never_retried
+admit 0 0 0 0 0 0 0 0 0 120000000000 10
+case refusals::a_slow_engine_build_does_not_spend_the_stores_bound
+admit 0 0 1 0 0 0 0 2 2 1500000000 24
+open 1 1
+progress 29
+case refusals::account_calls_without_the_partition_never_start_an_installation_writer
+admit 0 0 1 0 0 0 0 3 0 120000000000 6
+admit 0 0 1 0 0 0 0 3 0 120000000000 6
+admit 0 0 1 0 0 0 0 3 0 120000000000 6
+admit 0 0 1 0 0 0 0 3 0 120000000000 6
+case refusals::account_envelope_never_opens_or_advances_an_installation_directory
+admit 0 0 1 1 0 0 0 3 0 120000000000 5
+case refusals::each_refusal_says_what_to_show_and_whether_a_retry_may_succeed
+case refusals::seeded_a_start_that_does_not_join_is_refused
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 8
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 3 1
+progress 29
+case refusals::the_store_and_the_host_refuse_a_start_by_name
+decode 0 1
+admit 0 0 1 0 0 0 0 2 1 120000000000 3
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 0
+progress 4
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 1 1
+progress 29
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+progress 7
+admit 0 0 1 0 0 0 0 2 2 120000000000 24
+open 2 1
+progress 8
+admit 0 0 1 0 0 0 0 2 2 50000000 24
+progress 12

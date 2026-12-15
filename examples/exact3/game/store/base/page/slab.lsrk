@@ -1,0 +1,98 @@
+// A kind has one session. Its slots are private to that session. Live
+// counts are 1..GS_NONE. Zero quarantines the page during component Drop.
+// A retired entry holds a tagged next link, so reclamation cannot allocate.
+const GS_CACHED: u64=4294967296
+const GS_SPARE: u64=8589934592
+const GS_NEW_BYTES: u64=4294967296
+const GS_DENIED: u64=18446744073709551615
+
+fn gs_page_alloc(limit: u32, edit slots: Arena[u64], edit pool: u32, edit spare: u32, edit pooled: u32) -> u64:
+	facets no_gc
+	if pool!=GS_NONE:
+		let id=pool
+		let link=slots.at(id)
+		if (link>>32)!=1 or pooled==0: return GS_DENIED
+		pool=as_u32(link)
+		pooled-=1
+		slots[id]=1
+		return as_u64(id)
+	if spare!=GS_NONE:
+		let id=spare
+		let link=slots.at(id)
+		if (link>>32)!=2: return GS_DENIED
+		spare=as_u32(link)
+		slots[id]=1
+		return GS_NEW_BYTES|as_u64(id)
+	let id=slots.len
+	if id>=limit or not slots.push(1): return GS_DENIED
+	return GS_NEW_BYTES|as_u64(id)
+
+fn gs_page_retain(edit slots: Arena[u64], id: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if id>=slots.len: return false
+	let refs=slots.at(id)
+	if refs==0 or refs>=4294967295: return false
+	slots[id]=refs+1
+	return true
+
+fn gs_page_shared(slots: Arena[u64], id: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if id>=slots.len: return false
+	let refs=slots.at(id)
+	return refs>1 and refs<GS_CACHED
+
+// 0 invalid, 1 still held, 2 last release. The owner cannot pool or
+// deallocate the backing block until every destructor has returned.
+fn gs_page_release(edit slots: Arena[u64], id: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if id>=slots.len: return 0
+	let refs=slots.at(id)
+	if refs==0 or refs>=GS_CACHED: return 0
+	slots[id]=refs-1
+	if refs==1: return 2
+	return 1
+
+// 1 keep the physical block. 2 return it to the allocator.
+fn gs_page_finish(edit slots: Arena[u64], edit pool: u32, edit spare: u32, edit pooled: u32, id: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if id>=slots.len or slots.at(id)!=0: return 0
+	if pooled<GS_POOL:
+		slots[id]=GS_CACHED|as_u64(pool)
+		pool=id
+		pooled+=1
+		return 1
+	slots[id]=GS_SPARE|as_u64(spare)
+	spare=id
+	return 2
+
+fn gs_page_drain(edit slots: Arena[u64], edit pool: u32, edit spare: u32, edit pooled: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	let id=pool
+	if id==GS_NONE: return GS_NONE
+	let link=slots.at(id)
+	pool=as_u32(link)
+	pooled-=1
+	slots[id]=GS_SPARE|as_u64(spare)
+	spare=id
+	return id
+
+// An unpublished snapshot takes every reference or none. Holes contribute
+// no reference. A repeated id may saturate while acquiring this very list.
+fn gs_page_retain_table(edit slots: Arena[u64], ids: Slice[u32]) -> bool:
+	facets no_gc
+	certify no_alloc
+	for i in 0..<ids.len:
+		let next=ids[i]
+		if next==GS_NONE: continue
+		if not gs_page_retain(edit slots:, id: next):
+			// Each earlier increment left at least one live reference.
+			for j in 0..<i:
+				let id=ids[j]
+				if id!=GS_NONE: slots[id]=slots.at(id)-1
+			return false
+	return true

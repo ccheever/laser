@@ -1,0 +1,157 @@
+from "types.lsrk" import G3Shadows
+
+fn g3_sun_float(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+// The last boundary and all unused boundaries equal the shadow distance.
+@export_abi
+pub fn g3_splits(cam: Slice[u32], shadows: G3Shadows, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if cam.len<16 or dst.len<4: return false
+	let far=f32_from_bits(shadows.distance)
+	let near=f32_from_bits(cam[2])
+	let count=g3_sun_float(shadows.cascades)
+	let log_weight: f32=0.7
+	let linear_weight: f32=0.3
+	for i in 0..<4:
+		var depth=far
+		if i<shadows.cascades:
+			let j=g3_sun_float(i)
+			if cam[0]==1:
+				let t=j/count
+				depth=log_weight*near*gm_powf(x: far/near, y: t)+linear_weight*(near+(far-near)*t)
+			else:
+				depth=far*j/count
+		dst[i]=f32_to_bits(depth)
+	return true
+
+// Bit 2 selects depth, bit 1 selects horizontal edge, bit 0 vertical.
+// This preserves the order of the eight additions in the reference.
+fn g3_sun_corner(cam: Slice[u32], span_x, span_y, a, b: f32, i: u32) -> GMV3:
+	var d=a
+	if i>=4: d=b
+	var scale: f32=1.0
+	if cam[0]==1: scale=d
+	var sx: f32=-1.0
+	var sy: f32=-1.0
+	if (i&2)!=0: sx=1.0
+	if (i&1)!=0: sy=1.0
+	return GMV3(x: (sx-f32_from_bits(cam[3]))*span_x*scale, y: (sy-f32_from_bits(cam[4]))*span_y*scale, z: -d)
+
+fn g3_sun_sphere(cam: Slice[u32], a, b: f32, edit result: Slice[f32]) -> f32:
+	facets no_gc, fuel
+	let half: f32=0.5
+	let eighth: f32=0.125
+	var y=f32_from_bits(cam[1])*half
+	if cam[0]==1: y=gm_tan(y)
+	let x=y*f32_from_bits(cam[5])
+	var centre=gm_v3_zero()
+	for i in 0..<8:
+		let c=g3_sun_corner(cam:, span_x: x, span_y: y, a:, b:, i:)
+		centre=gm_v3_add(a: centre, b: c)
+	centre=gm_v3_scale(a: centre, k: eighth)
+	result[0]=centre.x
+	result[1]=centre.y
+	result[2]=centre.z
+	var radius: f32=0.0
+	for i in 0..<8:
+		let c=g3_sun_corner(cam:, span_x: x, span_y: y, a:, b:, i:)
+		let length=gm_v3_length(gm_v3_sub(a: c, b: centre))
+		if length>radius: radius=length
+	return radius
+
+fn g3_sun_place(v, texel: f32, flags: u32) -> f32:
+	if (flags&1)!=0: return gm_round(v/texel)*texel
+	return v
+
+fn g3_sun_row(axis: GMV3, offset: f32, r: u32, edit dst: Slice[u32]) -> u32:
+	dst[r]=f32_to_bits(axis.x)
+	dst[r+4]=f32_to_bits(axis.y)
+	dst[r+8]=f32_to_bits(axis.z)
+	dst[r+12]=f32_to_bits(offset)
+	return r+1
+
+// False leaves the destination untouched. Unused matrices are cleared.
+@export_abi
+pub fn g3_cascade_fit(cam: Slice[u32], shadows: G3Shadows, flags, room: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if cam.len<16 or dst.len<48: return false
+	if cam[0]!=1 and cam[0]!=2: return false
+	let far=f32_from_bits(shadows.distance)
+	if cam[0]==1 and far<=f32_from_bits(cam[2]): return false
+	var ends: FixedArray[u32, 4]=fixed_new()
+	if not g3_splits(cam:, shadows:, edit dst: ends.as_mut_slice()): return false
+	let toward=GMV3(x: f32_from_bits(cam[13]), y: f32_from_bits(cam[14]), z: f32_from_bits(cam[15]))
+	let threshold: f32=0.99
+	var up=gm_v3_x()
+	if gm_abs(toward.y)<threshold: up=gm_v3_y()
+	let x=gm_v3_unit(gm_cross(a: up, b: toward))
+	let y=gm_cross(a: toward, b: x)
+	let translation=GMV3(x: f32_from_bits(cam[6]), y: f32_from_bits(cam[7]), z: f32_from_bits(cam[8]))
+	let q=GMQuat(x: f32_from_bits(cam[9]), y: f32_from_bits(cam[10]), z: f32_from_bits(cam[11]), w: f32_from_bits(cam[12]))
+	let right=gm_q_rotate(q:, v: gm_v3_x())
+	let upward=gm_q_rotate(q:, v: gm_v3_y())
+	let back=gm_q_rotate(q:, v: gm_v3_z())
+	let size=g3_sun_float(shadows.size)
+	let one: f32=1.0
+	let two: f32=2.0
+	let sixteen: f32=16.0
+	var pad: f32=1.005
+	if (flags&4)!=0: pad=one/(one-two*f32_from_bits(room)/size)
+	var reach: f32=0.0
+	if (flags&2)!=0: reach=far
+	for i in 0..<48:
+		dst[i]=0
+	var centre: FixedArray[f32, 3]=fixed_new()
+	// Rust takes n from three output slots, retaining the original
+	// divisor for splits even when the public settings exceed three.
+	for i in 0..<3:
+		if i>=shadows.cascades: break
+		let sphere=g3_sun_sphere(cam:, a: f32_from_bits(ends[i]), b: f32_from_bits(ends[i+1]), edit result: centre.as_mut_slice())
+		let radius=gm_ceil(sphere*pad*sixteen)/sixteen
+		var world=gm_v3_add(a: translation, b: gm_v3_scale(a: right, k: centre[0]))
+		world=gm_v3_add(a: world, b: gm_v3_scale(a: upward, k: centre[1]))
+		world=gm_v3_add(a: world, b: gm_v3_scale(a: back, k: centre[2]))
+		let texel=two*radius/size
+		let cx=g3_sun_place(v: gm_v3_dot(a: x, b: world), texel:, flags:)
+		let cy=g3_sun_place(v: gm_v3_dot(a: y, b: world), texel:, flags:)
+		let z=gm_v3_dot(a: toward, b: world)
+		let low=g3_sun_place(v: z-radius, texel:, flags:)
+		let high=z+radius+reach
+		let base=i*16
+		let yrow=g3_sun_row(axis: gm_v3_scale(a: x, k: one/radius), offset: -cx/radius, r: base, edit dst:)
+		let zrow=g3_sun_row(axis: gm_v3_scale(a: y, k: one/radius), offset: -cy/radius, r: yrow, edit dst:)
+		let last=g3_sun_row(axis: gm_v3_scale(a: toward, k: one/(high-low)), offset: -low/(high-low), r: zrow, edit dst:)
+		dst[last+12]=0x3f800000
+	return true
+
+// 0 means no fit. The high word is 1 for Ok, 2 for Err. The low
+// word preserves the exact floating result on both paths.
+@export_abi
+pub fn g3_cascade_slack(cam: Slice[u32], shadows: G3Shadows, room: u32) -> u64:
+	facets no_gc
+	var matrix: FixedArray[u32, 48]=fixed_new()
+	if not g3_cascade_fit(cam:, shadows:, flags: 7, room:, edit dst: matrix.as_mut_slice()): return 0
+	let col=GMV3(x: f32_from_bits(matrix[0]), y: f32_from_bits(matrix[1]), z: f32_from_bits(matrix[2]))
+	let size=g3_sun_float(shadows.size)
+	let two: f32=2.0
+	let half: f32=0.5
+	let lean: f32=1.25
+	let border: f32=1.5
+	let texel=two/(gm_v3_length(col)*size)
+	let margin=(f32_from_bits(shadows.filter_radius)+border)/size
+	var ends: FixedArray[u32, 4]=fixed_new()
+	if not g3_splits(cam:, shadows:, edit dst: ends.as_mut_slice()): return 0
+	var centre: FixedArray[f32, 3]=fixed_new()
+	let radius=g3_sun_sphere(cam:, a: f32_from_bits(ends[0]), b: f32_from_bits(ends[1]), edit result: centre.as_mut_slice())
+	let box_half=texel*size*half
+	let offset=(radius+(lean+half)*texel)/(two*box_half)
+	return g3_sun_slack_result((half-margin)-offset)
+
+fn g3_sun_slack_result(value: f32) -> u64:
+	let tolerance: f32=-0.000001
+	var slack=value
+	if slack!=slack: slack=f32_from_bits(0x7f800000)
+	var tag: u64=1
+	if slack<tolerance: tag=2
+	return (tag<<32)|as_u64(f32_to_bits(slack))

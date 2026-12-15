@@ -1,0 +1,33 @@
+// Fixed-size retained frames for the closed Twins game. Each record
+// contains the tick, four allocator words and a private copy of both
+// the mutable rows and the rotation table. The owner appends a record
+// only after gc_twin_hold succeeds.
+fn gc_twin_hold(rows: Slice[u32], a: GsAllocator, tick: u32, edit held: Slice[u32], index: u32) -> bool:
+	if rows.len>14640 or index>=held.len/(5+rows.len): return false
+	let at=index*(5+rows.len)
+	held[at]=tick
+	held[at+1]=a.len
+	held[at+2]=a.free
+	held[at+3]=a.retired
+	held[at+4]=a.lowest
+	for i in 0..<rows.len:
+		held[at+5+i]=rows[i]
+	return true
+
+// Search by the captured clock. A later branch may retain checkpoints
+// from the abandoned future. Only a strictly earlier tick can win.
+fn gc_twin_restore(edit rows: Slice[u32], edit a: GsAllocator, tick: u32, held: Slice[u32], count: u32) -> u32:
+	if rows.len>14640 or count>held.len/(5+rows.len): return GS_NONE
+	var i=count
+	while i!=0:
+		i-=1
+		let at=i*(5+rows.len)
+		if held[at]>=tick: continue
+		a.len=held[at+1]
+		a.free=held[at+2]
+		a.retired=held[at+3]
+		a.lowest=held[at+4]
+		for j in 0..<rows.len:
+			rows[j]=held[at+5+j]
+		return held[at]
+	return GS_NONE

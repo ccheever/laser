@@ -1,0 +1,3 @@
+// Contract lower entry. Inputs denote the checked file and analysis.
+pub fn ee_need_plan(file, analysis: u32) -> u32:
+	return cl_lower(file:, analysis:)

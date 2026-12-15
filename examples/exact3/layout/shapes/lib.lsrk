@@ -25,6 +25,12 @@ fn sh_project(s: ShPlacedShape,points: Slice[i32],data: Slice[u8],width,top,bott
 	work[used]=span
 	return as_u64(used+1)
 
+// Only a high status word marks a refusal. A full u32 count is
+// representable here, even if the next reservation will hit the limit.
+fn sh_refused(result: u64) -> bool:
+	facets no_gc
+	return result>SH_MAX_WORD
+
 @export_abi
 fn sh_free_inline_segments(width,top,bottom: i32,shapes,points: Slice[i32],data: Slice[u8],edit work: Slice[u64]) -> u64:
 	facets no_gc, fuel
@@ -38,7 +44,7 @@ fn sh_free_inline_segments(width,top,bottom: i32,shapes,points: Slice[i32],data:
 		if not sh_valid(s:,coords: points.len,bytes: data.len): return SH_BAD
 		let base=sh_raw(s.oy)
 		let result=sh_project(s:,points:,data:,width: sh_raw(width),top: sh_raw(top)-base,bottom: sh_raw(bottom)-base,used: n,edit work:)
-		if result>SH_MAX_WORD: return result
+		if sh_refused(result): return result
 		n=as_u32(result)
 	if n>=work.len: return sh_short(n)
 	let sorted=sh_sort(edit work:,base: 0,n:)

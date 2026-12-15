@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/scope_review.rs,1234,test,untouched,0,,warning_cases
+contract/cli/tests/it/stack_depth.rs,629,test,untouched,0,,warning_cases
+contract/cli/tests/it/warnings.rs,1381,test,untouched,0,,warning_cases
+contract/cli/tests/it/warnings_role_keys.rs,184,test,untouched,0,,warning_cases
+contract/cli/tests/it/warnings_screens.rs,396,test,untouched,0,,warning_cases
+contract/cli/tests/it/warnings_time.rs,224,test,untouched,0,,warning_cases

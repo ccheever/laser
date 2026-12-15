@@ -7,21 +7,30 @@ pub mod aggregates;
 pub mod builtins;
 mod constants;
 mod sizes;
+mod operations;
 mod constructors;
 pub mod drops;
 pub mod elaborate;
+mod byte_window;
 mod elaborate_calls;
 mod elaborate_expr;
 mod elaborate_stmt;
 mod field_reads;
+mod fixed_fields;
 pub mod ir;
 pub mod laws;
 mod laws_audit;
 mod laws_ctrl;
 mod k_program;
-pub use k_program::{k_interface, load_k_kernel_graph, load_k_program};
+mod shared_records;
+pub use k_program::{k_interface, load_k_kernel_graph, load_k_owner, load_k_program, native_k_interface};
 pub mod module_graph;
+mod local_reads;
+mod loop_writes;
+pub use loop_writes::visit_loop_writes;
 mod moves;
+mod row_loans;
+mod sequence;
 pub mod site_ids;
 pub mod types;
 
@@ -31,7 +40,7 @@ mod ownership_tests;
 pub use aggregates::{Aggregate, TypeDefs};
 pub use builtins::{lookup_pure_builtin, pure_builtin_int_bounds, PureBuiltinSpec, PURE_BUILTINS};
 pub use drops::insert_explicit_drops;
-pub use elaborate::{elaborate_for_width, elaborate_source, elaborate_source_with_imports};
+pub use elaborate::{elaborate_for_width, elaborate_k, elaborate_source, elaborate_source_with_imports};
 pub use ir::*;
 pub use laws::check_tier0;
 pub use laws_audit::summarize_locks_map;
@@ -430,3 +439,6 @@ mod fixed_arrays {
 
 #[cfg(test)]
 mod constant_tests;
+
+#[cfg(test)]
+mod operation_tests;

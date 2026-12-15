@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+resolve.lsrk	4	1	hz!=rate	true	refused	1	if hz!=rate: return 701
+resolve.lsrk	4	1	!=	==	refused	1	if hz!=rate: return 701
+resolve.lsrk	10	1	<	<=	refused	1	if offsets.len!=n or order.len!=n or seen.len<n: return false
+resolve.lsrk	10	1	false	true	refused	1	if offsets.len!=n or order.len!=n or seen.len<n: return false
+resolve.lsrk	10	1	!=	==	refused	1	if offsets.len!=n or order.len!=n or seen.len<n: return false
+resolve.lsrk	10	1	or	and	refused	1	if offsets.len!=n or order.len!=n or seen.len<n: return false
+resolve.lsrk	10	1	or	and	refused	1	if offsets.len!=n or order.len!=n or seen.len<n: return false
+resolve.lsrk	10	1	offsets.len!=n or order.len!=n or seen.len<n	false	refused	1	if offsets.len!=n or order.len!=n or seen.len<n: return false
+resolve.lsrk	14	1	i==0	false	refused	1	if i==0:
+resolve.lsrk	14	1	i==0	true	refused	1	if i==0:
+resolve.lsrk	15	1	offsets[i]!=0	true	refused	1	if offsets[i]!=0: return false
+resolve.lsrk	17	1	false	true	refused	1	if offsets[i]<offsets[i-1] or keys[i]<=keys[i-1]: return false
+resolve.lsrk	18	1	<	<=	refused	0	for i in 0..<n:
+resolve.lsrk	20	1	false	true	refused	1	if j>=n: return false
+resolve.lsrk	20	1	>=	>	refused	1	if j>=n: return false
+resolve.lsrk	23	1	true	false	refused	1	return true
+resolve.lsrk	30	1	!=	==	refused	1	if first.len!=n or counts.len!=n: return 1
+resolve.lsrk	30	1	!=	==	refused	1	if first.len!=n or counts.len!=n: return 1
+resolve.lsrk	33	1	<	<=	refused	0	for i in 0..<n:
+resolve.lsrk	34	1	parents[i]==GS_NONE	true	refused	1	if parents[i]==GS_NONE:
+resolve.lsrk	37	1	parents[i]>=i	true	refused	1	if parents[i]>=i: return 1
+resolve.lsrk	38	1	first[i]!=at or counts[i]>rows.len-at	true	refused	1	if first[i]!=at or counts[i]>rows.len-at: return 1
+resolve.lsrk	38	1	or	and	refused	1	if first[i]!=at or counts[i]>rows.len-at: return 1
+resolve.lsrk	38	1	>	>=	refused	1	if first[i]!=at or counts[i]>rows.len-at: return 1
+resolve.lsrk	40	1	at!=rows.len	true	refused	1	if at!=rows.len: return 2
+resolve.lsrk	42	1	prefab and roots!=1	true	refused	1	if prefab and roots!=1: return 3
+resolve.lsrk	43	1	prefab and paths.len>0	false	refused	1	if prefab and paths.len>0:
+resolve.lsrk	49	1	<	<=	refused	0	for i in 0..<paths.len:
+resolve.lsrk	51	1	node>=n	false	refused	1	if node>=n: return false
+resolve.lsrk	51	1	false	true	refused	1	if node>=n: return false
+resolve.lsrk	51	1	node>=n	true	refused	1	if node>=n: return false
+resolve.lsrk	52	1	and	or	refused	1	if i>0 and previous>=node: return false
+resolve.lsrk	52	1	i>0 and previous>=node	false	refused	1	if i>0 and previous>=node: return false
+resolve.lsrk	52	1	>=	>	refused	1	if i>0 and previous>=node: return false
+resolve.lsrk	54	1	true	false	refused	1	return true
+resolve.lsrk	67	1	and	or	refused	1	if i>0 and ids[i]<=ids[i-1]: return false
+resolve.lsrk	67	1	i>0 and ids[i]<=ids[i-1]	false	refused	1	if i>0 and ids[i]<=ids[i-1]: return false
+resolve.lsrk	67	1	>	>=	refused	1	if i>0 and ids[i]<=ids[i-1]: return false
+resolve.lsrk	67	1	i>0 and ids[i]<=ids[i-1]	true	refused	1	if i>0 and ids[i]<=ids[i-1]: return false
+resolve.lsrk	68	1	true	false	refused	1	return true

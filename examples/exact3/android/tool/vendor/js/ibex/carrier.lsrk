@@ -1,0 +1,56 @@
+// Stand-in for exact_plan::host_owned_source. The plan snapshot does
+// not yet export either the runner or account source predicates.
+fn ibx_host_source(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_compare(a: s,b: b"exactAccount")==0: return true
+	if base_compare(a: s,b: b"exactSignIn")==0: return true
+	if base_compare(a: s,b: b"exactSignOut")==0: return true
+	if base_compare(a: s,b: b"exactDelivery")==0: return true
+	if base_compare(a: s,b: b"exactViewport")==0: return true
+	if base_compare(a: s,b: b"exactPage")==0: return true
+	if base_compare(a: s,b: b"exactSurface")==0: return true
+	if base_compare(a: s,b: b"exactCanvasPerformance")==0: return true
+	if base_compare(a: s,b: b"exactTime")==0: return true
+	if base_compare(a: s,b: b"exactTransport")==0: return true
+	if base_compare(a: s,b: b"exactMIDI")==0: return true
+	if base_compare(a: s,b: b"exactActivities")==0: return true
+	if base_compare(a: s,b: b"startActivity")==0: return true
+	if base_compare(a: s,b: b"updateActivity")==0: return true
+	return base_compare(a: s,b: b"endActivity")==0
+
+@export_abi
+pub fn ibx_app_source(name: Slice[u8], module_row, fetch: bool) -> bool:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return false
+	return not ibx_host_source(name) and not module_row and not fetch
+
+// Resolve -> validate -> replace if retired -> execute. Failed validation
+// must never consume a retired realm. Count replacements even on VM error.
+@export_abi
+pub fn ibx_invoke(edit counter: Slice[u64], done: u32, success, replaced: bool) -> u32:
+	facets no_gc, fuel
+	if counter.len!=1: return 0
+	if done==0: return 1
+	if done==1 and not success: return 6
+	if not success: return 7
+	if done==1: return 2
+	if done==2: return 3
+	if done==3:
+		if replaced: counter[0]+=1
+		return 4
+	if done==4: return 5
+	return 0
+
+// Worker startup, receive/execute/reply, client send/wait, close/join.
+// Disconnected reply receivers do not stop the worker.
+@export_abi
+pub fn ibx_worker(done: u32, success: bool) -> u32:
+	if done==0 and success: return 1
+	if done==1 and success: return 2
+	if done==2: return 3
+	if done==3: return 1
+	if done==4 and success: return 5
+	if done==5 and success: return 6
+	if done==7 and success: return 8
+	if done==7 or done==9: return 10
+	return 0

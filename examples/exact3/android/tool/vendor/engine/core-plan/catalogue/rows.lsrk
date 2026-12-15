@@ -1,0 +1,113 @@
+fn cp_catalogue_controls_support(key: Slice[u8], select: u32) -> bool:
+	if (select&128)!=0:
+		if cp_catalogue_eq(key:,word: b"value.prop.semanticTag"): return false
+		if cp_catalogue_eq(key:,word: b"value.prop.semanticTag.dl"): return false
+		if cp_catalogue_eq(key:,word: b"value.prop.semanticTag.dd"): return false
+	if cp_catalogue_eq(key:,word: b"regions.style-binding.computed"): return false
+	if cp_catalogue_eq(key:,word: b"style.value-unlinked"): return false
+	if cp_catalogue_eq(key:,word: b"value.style.press_haptic"): return false
+	if cp_catalogue_prefix(key:,word: b"style."): return true
+	if cp_catalogue_prefix(key:,word: b"value.style."): return true
+	if cp_catalogue_prefix(key:,word: b"style-binding."): return true
+	if cp_catalogue_prefix(key:,word: b"handlers.event."): return true
+	if cp_catalogue_prefix(key:,word: b"node."): return true
+	if cp_catalogue_prefix(key:,word: b"nodes."): return true
+	if cp_catalogue_prefix(key:,word: b"prop."): return true
+	if cp_catalogue_prefix(key:,word: b"value.prop."): return true
+	if cp_catalogue_prefix(key:,word: b"regions."): return true
+	if cp_catalogue_prefix(key:,word: b"timers."): return true
+	if cp_catalogue_prefix(key:,word: b"completion.timers."): return true
+	if cp_catalogue_prefix(key:,word: b"list."): return true
+	if cp_catalogue_prefix(key:,word: b"resources."): return true
+	if cp_catalogue_prefix(key:,word: b"table."): return true
+	return cp_catalogue_prefix(key:,word: b"theme.")
+
+fn cp_catalogue_data(name: Slice[u8], links: u32, resource, send: bool) -> bool:
+	if resource:
+		if (links&2)!=0 and cp_catalogue_eq(key: name,word: b"exactViewport"): return true
+		if (links&12)!=0 and cp_catalogue_eq(key: name,word: b"exactSurface"): return true
+		if (links&16)!=0 and cp_catalogue_eq(key: name,word: b"exactAccount"): return true
+		if (links&8)!=0:
+			if cp_catalogue_eq(key: name,word: b"exactTime"): return true
+			if cp_catalogue_eq(key: name,word: b"exactDelivery"): return true
+			if cp_catalogue_eq(key: name,word: b"exactActivities"): return true
+			if cp_catalogue_eq(key: name,word: b"exactPage"): return true
+	if send:
+		if (links&8)!=0:
+			if cp_catalogue_eq(key: name,word: b"startActivity"): return true
+			if cp_catalogue_eq(key: name,word: b"updateActivity"): return true
+			if cp_catalogue_eq(key: name,word: b"endActivity"): return true
+		if (links&16)!=0:
+			if cp_catalogue_eq(key: name,word: b"exactSignIn"): return true
+			if cp_catalogue_eq(key: name,word: b"exactSignOut"): return true
+	return false
+
+// Ask exactly one link. Opcode dispatch receives the suffix after byte 7.
+@export_abi
+pub fn cp_catalogue_request(key: Slice[u8]) -> u32:
+	if base_validate(key)!=as_u64(key.len): return 0
+	if cp_catalogue_prefix(key:,word: b"opcode."): return 2
+	return 1
+
+// links bits 0..4 are DATA, viewport, terminal surface, host facts and
+// accounts. A missing SourceLinks contributes no bits above DATA.
+@export_abi
+pub fn cp_supports(key: Slice[u8], select, links: u32, routed, controls, reply: bool) -> bool:
+	let request=cp_catalogue_request(key)
+	if request==0 or links>=32: return false
+	if request==2 or reply: return reply
+	if routed and cp_catalogue_eq(key:,word: b"command.openWindow"): return true
+	if controls and cp_catalogue_controls_support(key:,select:): return true
+	if (links&1)==0: return false
+	let n=cp_catalogue_count(CP_MUTATION_WORK)
+	for i in 0..<n:
+		if cp_catalogue_matches(group: CP_MUTATION_WORK,i:,key:): return true
+	if cp_catalogue_prefix(key:,word: b"completion."): return cp_catalogue_data(name: key.tail(11),links:,resource: true,send: true)
+	if cp_catalogue_prefix(key:,word: b"resource."): return cp_catalogue_data(name: key.tail(9),links:,resource: true,send: false)
+	if cp_catalogue_prefix(key:,word: b"send."): return cp_catalogue_data(name: key.tail(5),links:,resource: false,send: true)
+	return false
+
+// Scan writes one disposition per input. The immutable log is searched
+// backwards so duplicate names have last-write semantics, even across ids.
+// Each row holds name start, name length, package start, package length,
+// and tag (fetch, module, live module). A skipped local module writes zero.
+fn cp_catalogue_span(text: Slice[u8], start, size: u32) -> bool:
+	if start>text.len or size>text.len-start: return false
+	return base_validate(text.tail(start).take(size))==as_u64(size)
+
+@export_abi
+pub fn cp_sources_new(text: Slice[u8], rows: Slice[u32], edit kinds: Slice[u8]) -> u32:
+	if rows.len%5!=0: return 1
+	let n=rows.len/5
+	if n>kinds.len: return 2
+	var modules=false
+	for i in 0..<n:
+		let at=i*5
+		let tag=rows[at+4]
+		if tag>2 or (tag==0 and modules): return 1
+		if tag!=0: modules=true
+		if not cp_catalogue_span(text:, start: rows[at], size: rows[at+1]): return 1
+		if not cp_catalogue_span(text:, start: rows[at+2], size: rows[at+3]): return 1
+	for j in 0..<n:
+		let p=j*5
+		let t=rows[p+4]
+		var kind=t+8
+		if t==1 and rows[p+3]>=6 and text.eq_at(rows[p+2],b"local/"): kind=0
+		kinds[j]=as_u8(kind)
+	return 0
+
+@export_abi
+pub fn cp_sources_kind(text: Slice[u8], rows: Slice[u32], kinds, source: Slice[u8]) -> u32:
+	if base_validate(source)!=as_u64(source.len): return CP_CATALOGUE_NONE
+	if rows.len%5!=0 or kinds.len!=rows.len/5: return CP_CATALOGUE_NONE
+	if plan_host_owned_source(source): return 0
+	for j in 0..<kinds.len:
+		let at=kinds.len-1-j
+		let kind=as_u32(kinds[at])
+		if kind!=0:
+			if kind<8 or kind>10: return CP_CATALOGUE_NONE
+			let start=rows[at*5]
+			let size=rows[at*5+1]
+			if start>text.len or size>text.len-start: return CP_CATALOGUE_NONE
+			if size==source.len and text.eq_at(start,source): return kind
+	return 11

@@ -1,0 +1,157 @@
+bounds	guard_limit	state[0]>=FORMA_REFERENCE_DEPTH	state[0]>FORMA_REFERENCE_DEPTH
+bounds	guard_drop	state[0]-=1	state[0]-=0
+bounds	first_deep	state[1]==0	state[1]!=0
+bounds	guard_message	512 deep	511 deep
+bounds	size_limit	n<=FORMA_VALUE_BYTES	n<FORMA_VALUE_BYTES
+bounds	nesting_limit	depth<=FORMA_VALUE_DEPTH	depth<FORMA_VALUE_DEPTH
+bounds	axis_limit	axes>FORMA_AXES	axes>=FORMA_AXES+2
+bounds	when_count	n>FORMA_WHENS	n>FORMA_WHENS+1
+bounds	when_position	w+16),id: b"forma-whens"	w+12),id: b"forma-whens"
+bounds	when_params	forma_bound_whens(s:,field: 20	forma_bound_whens(s:,field: 16
+bounds	metadata_equals	field: pair)+1	field: pair)+0
+bounds	kind_limit	group!=1 and	false and
+bounds	upper_range	field: limits+4	field: limits
+bounds	axis_values	let n=forma_count(s:,field: a+16)	let n=0*forma_count(s:,field: a+16)
+bounds	export_limit	forma_count(s:,field: 28)	forma_count(s:,field: 28)*0
+cache	restore	state[0]=saved	state[0]=1
+cache	trace_entry	op==1: state[0]=1	op==1: state[0]=0
+cache	trace_key	state[5+id]==trace	state[5+id]!=trace
+cache	cache_miss	if i==n: return 4	if i==n: return 0
+cache	test_bypass	if op==2: return 5	if op==2: return 4
+cache	lru_hit	start=i+1	start=end
+cache	cache_limit	n>4: return	n>3: return
+cache	victim	slot=state[1]	slot=state[2]
+axes	host_axis	color-scheme	colour-scheme
+axes	axis_collision	table[hit+2]!=j+1	table[hit+2]==j+1
+axes	axis_order	rest%r	rest/r
+axes	axes_dup	limit: i)!=FORMA_SHORT	limit: i)==FORMA_SHORT
+axes	tuple_ceiling	product>as_u64(FORMA_TUPLES)	product>=as_u64(FORMA_TUPLES)
+axes	over_product	product=0xffffffffffffffff	product=0xfffffffffffffffe
+axes	unknown_mode	if a==FORMA_SHORT: return false	if a==FORMA_SHORT: return true
+axes	duplicate_test	(seen&(1<<a))!=0	(seen&(1<<a))==0
+axes	when_dark	if base and	if not base and
+axes	tie_level	count>most:	count>=most:
+axes	mask_reset	most=count	most=count+1
+axes	tie_line	s.read_u32_le(first+12)	s.read_u32_le(first+16)
+names	key_case	if mode==0: return key[i]	if mode==0: return forma_vlower(key[i])
+names	prefix_byte	s: b"-exact-"	s: b"_exact-"
+names	role_abbrev	if fallback!=0 and	if fallback==0 and
+names	vocab_case	if s.read_u32_le(role+4)==0	if s.read_u32_le(role+4)!=0
+names	reserved_css	return color_parse(name).tag!=0	return color_parse(name).tag==0
+names	free_keyword	alpha transparent	other transparent
+names	icon_binding	tab[idx+5]=1	tab[idx+5]=0
+names	role_kind	if k<=4 and r!=0:	if k<=2 and r!=0:
+names	refuse_axis	k==5 or k==6	k==5 or k==8
+names	dup_prior	prev+4	prev+8
+names	refused_token	tab[t+1]=0	tab[t+1]=1
+names	token_dial	if tab[binding+3]!=0	if tab[binding+3]==0
+dials	num_kind	if kind==2: return bits	if kind==1: return bits
+dials	length_zero	(bits<<1)==0	(bits<<1)!=0
+dials	unit_px	b.eq_at(20,b"px")	b.eq_at(20,b"pt")
+dials	value_lo	f64_from_bits(bits)<f64_from_bits(lo)	f64_from_bits(bits)<=f64_from_bits(lo)
+dials	value_hi	f64_from_bits(bits)>f64_from_bits(hi)	f64_from_bits(bits)>=f64_from_bits(hi)
+dials	closed_order	f64_from_bits(lo)>f64_from_bits(hi)	f64_from_bits(lo)>=f64_from_bits(hi)
+dials	inherit_range	tab[d]=kind+4	tab[d]=kind+1
+dials	literal_role	key:,bare: false	key:,bare: true
+dials	duplicate_dial	if old!=0:	if old==0:
+dials	value_location	loc: row+16,edit dst:,pos:,id: b"forma-dial-range"	loc: row+4,edit dst:,pos:,id: b"forma-dial-range"
+dials	value_inherit	end-start==7	end-start==8
+dials	dial_literal	if reply==1:	if reply==0:
+infer	base_unset	forma_known_base(s:,key:) and	forma_known_base(s:,key:) or
+infer	lookup_vocab	left: 1,right: 1	left: 0,right: 0
+infer	duration_name	or k==6) and forma_find	or k==7) and forma_find
+infer	shadow_limit	count>=2 or inset	count>2 or inset
+infer	shadow_inset	word: b"inset"	word: b"outer"
+infer	shadow_zero	(items.read_u64_le(at+4)<<1)==0	(items.read_u64_le(at+4)<<1)!=0
+infer	walk_cycle	else if tab[t+6]!=0: kind=0	else if tab[t+6]!=0: kind=1
+infer	kind_guard	if depth[1]!=0: break	if depth[1]!=0: return as_u64(p)
+infer	rank_dimension	b"px rem em"	b"px abc em"
+infer	face_skip	tab[t+10]=face	tab[t+10]=0
+infer	kind_alias	return 9+j	return 0
+infer	deep_group	if tag==6 and forma_is_math(name): return 9	if tag==6 and forma_is_math(name): return 2
+infer	named_quantity	if forma_named_length(s:,key:,tab:): return 1	if forma_named_length(s:,key:,tab:): return 2
+infer	expr_resume	if tab[t+11]!=0 and kind!=1:	if tab[t+11]!=0 and kind==1:
+infer	timed_axis	if (k==5 or k==6) and forma_count	if (k==6 or k==6) and forma_count
+infer	shadow_function	forma_is_math(name) and forma_shadow_measures	false and forma_shadow_measures
+pairs	empty_member	if (shape>>32)!=0:	if (shape>>32)==0:
+pairs	self_reference	if id==i+1:	if id==0xfffffffe:
+pairs	unique_pair	if seen[slot+2]==p+1: p=next	if seen[slot+2]!=0: p=next
+pairs	non_color	if tab[k]!=0:	if tab[k]==9:
+pairs	when_fixed	if field==0: return 0	if field==0: return 0x100000000
+pairs	scheme_mark	word,b: b"fixed"	word,b: b"other"
+pairs	scheme_host	if tag>2 or	if tag>3 or
+pairs	pair_epsilon	x.alpha-y.alpha)<0.000000001	x.alpha-y.alpha)<=0.000000001
+pairs	pair_blue	u.z-v.z)<0.000000001	u.z-v.z)<1.0
+pairs	inherited_kind	if size==0:	if size==0 or size==60:
+pairs	first_color	kind: values.read_u32_le(0)	kind: values.read_u32_le(at)
+scope	slot_declared	if mode!=2:	if mode!=1:
+scope	scope_shadow	mode==3 or tab[slot+2]==0	mode==3 or tab[slot+2]!=0
+scope	computed_inherit	kind<9: return forma_scope_error	kind<1: return forma_scope_error
+scope	read_base	category: 2,item: base-1	category: 1,item: base-1
+scope	reserved_read	tab[slot+4]!=0 or	tab[slot+4]!=0 and
+scope	name_icon	if tab[slot+5]!=0:	if tab[slot+5]==0:
+scope	scope_role	forma_role_id(s:,key:,bare: false)	forma_role_id(s:,key:,bare: true)
+scope	note_token	category: 0,item: token-1	category: 1,item: token-1
+graph	edge_sort	sorted and g[p]>item	sorted and g[p]<item
+graph	edge_dedup	if g[p]==item: return true	if g[p]!=item: return true
+graph	dial_trace	if category==1: return true	if category==0: return true
+graph	hidden_trace	if g[3]==0 or g[top+2]!=0	if g[3]==0 and g[top+2]!=0
+graph	same_read	if g[i]!=g[j]: return false	if g[i]==g[j]: return false
+graph	first_read	let cell=forma_cell(g:,i:,tuple: j)	let cell=forma_cell(g:,i:,tuple: 0)
+graph	storage	g.len-n<2	g.len-n<=2
+graph	trace_union	if g[v]==0 and g[v+2]==0	if g[v]==0 or g[v+2]==0
+graph	default_selected	if chosen==0: g[v+6]=1	if chosen==0: g[v+6]=0
+walk	cycle_span	n>12 and j==6	n>=12 and j==6
+walk	alias_length	kind==1 and forma_named_length	kind==0 and forma_named_length
+walk	alias_limit	if kind>2: return 0	if kind>=2: return 0
+walk	alias_same	)]!=kind: return 0	)]==kind: return 0
+walk	alias_exact	if n!=12+text.len	if n==12+text.len
+walk	lookup_memo	reply[1]=g[c]	reply[1]=1
+walk	cycle_names	a cycle:	no cycle:
+walk	hidden_memo	if g[top+2]==0:	if g[top+2]!=0:
+walk	trace_chosen	g[c+4]=chosen	g[c+4]=0
+walk	hidden_skip	if forma_was_selected(g:,v:,chosen:):	if not forma_was_selected(g:,v:,chosen:):
+operand	inherit_kind	if actual==kind:	if actual!=kind:
+operand	inherit_failed	if actual==10: return as_u64(10)	if actual==10: return as_u64(9)
+operand	inherit_shape	if tab[4]!=0:	if tab[4]==0:
+operand	ignore_failed	if id.len==0: return 0	if id.len!=0: return 0
+operand	format_inherited	use it directly in a	use it only in a
+operand	split_lower	tag>=2 and tag<=5	tag>2 and tag<=5
+operand	split_upper	tag>=2 and tag<=5	tag>=2 and tag<5
+operand	split_math	b"round"	b"other"
+operand	split_keep	let keep=light.tail(4)	let keep=dark.tail(4)
+operand	split_side	value: dark,dark: true	value: dark,dark: false
+operand	split_role	if light.read_u32_le(0)>=3	if light.read_u32_le(0)>3
+operand	split_match	and not forma_half_same	and forma_half_same
+reach	reverse_head	g[head]=free	g[head]=0
+reach	baseline_copy	g[c+5]=g[c]	g[c+5]=1
+reach	skip_read	if g[seen]!=mark:	if g[seen]==mark:
+reach	sort_reach	while at>1:	while at>2:
+reach	restore_reach	if restore!=0: next=g[c+5]	if restore==0: next=g[c+5]
+reach	tuple_index	as_u64(at%g[2])	as_u64(0)
+reach	solo_refused	if tab[forma_token_at(tab:,i:)+1]!=0: return 0	if tab[forma_token_at(tab:,i:)+1]==0: return 0
+probes	across	0.29	0.28
+probes	legacy_tint	0xc81e5a	0xc91e5a
+probes	wide_probe	alpha: 0.8	alpha: 0.7
+probes	dial_skip	if value==f64_from_bits	if value!=f64_from_bits
+probes	color_skip	if forma_trial_equals	if not forma_trial_equals
+probes	inherit_default	var value=1.0	var value=0.0
+probes	inert_dial	g[slot+1]=1	g[slot+1]=0
+probes	value_compare	and forma_numeric_equal(a: x,b: y)	or forma_numeric_equal(a: x,b: y)
+probes	probe_refusal	if b.len==0: return 0	if b.len==99: return 0
+schedule	early_kind	deep==0 and tuples	deep==1 and tuples
+schedule	early_tuple	tuples!=FORMA_SHORT	tuples==FORMA_SHORT
+schedule	declared_icon	if tab[slot+5]!=0	if tab[slot+5]==0
+schedule	export_role	forma_role_id(s:,key:,bare: true)	forma_role_id(s:,key:,bare: false)
+schedule	emit_original	if r==0: return p	if p!=0: return p
+schedule	memo_pass	if g[13]<g[2]:	if g[13]+1<g[2]:
+schedule	last_hidden	if which<=whens:	if which<whens:
+schedule	refused_pass	if tab[forma_token_at(tab:,i:)+1]!=0	if tab[forma_token_at(tab:,i:)+1]==0
+schedule	skip_judgment	errors==0 and p==0	errors!=0 and p==0
+schedule	probe_order	reply[1]=g[17]	reply[1]=g[17]+1
+schedule	accept_errors	if errors!=0: return false	if errors==0: return false
+finish	sort_loc	if x!=y: return x<y	if x!=y: return x>y
+finish	sort_ids	return s[a+12+j]<s[b+12+j]	return s[a+12+j]>s[b+12+j]
+finish	sort_stable	if j>=y: return false	if j>=y: return true
+finish	dedup	if i!=0 and forma_equal	if i==0 and forma_equal
+finish	work_capacity	if n>=work.len/2	if n+1>=work.len/2

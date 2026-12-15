@@ -1,0 +1,40 @@
+// Materialize full API records for the three convenience entry points.
+// Only fields read by these helpers travel in the captured operation.
+fn gd_probe_style(a: GdAlignStyle, v: GdGeometryStyle) -> LaBoxStyle:
+	let zero: f32=0.0
+	let authoredpercentage=LaAuthoredPercentage(coeff_lo: 0, coeff_hi: 0, exponent: 0)
+	let lengthvalue=LaLengthValue(tag: 0, word: 0, percent: authoredpercentage)
+	let lengthpair=LaLengthPair(first: lengthvalue, second: lengthvalue)
+	let lengthsides=LaLengthSides(top: lengthvalue, right: lengthvalue, bottom: lengthvalue, left: lengthvalue)
+	let layoutsides=LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0)
+	let hoststyle=LaHostStyle(position: 0, box_sizing: 0, size: v.size, max_size: lengthpair, margin: lengthsides, padding: lengthsides, border: layoutsides, inset: lengthsides)
+	let leafsizing=LaLeafSizing(tag: v.leaf, em_inline: 0, em_block: 0, ratio_from_host: false)
+	let optionalid=LaOptionalId(present: false, id: 0)
+	let flexitemkeywords=LaFlexItemKeywords(bits: 0)
+	let aspectratio=LaAspectRatio(width: 0, height: 0)
+	let span=LaSpan(start: 0, count: 0)
+	let gridstyle=LaGridStyle(columns: span, rows: span)
+	let gridautoflow=LaGridAutoFlow(axis: 0, packing: 0)
+	let gridflowtolerance=LaGridFlowTolerance(tag: 0, length: lengthvalue)
+	let gridcontainerstyle=LaGridContainerStyle(auto_flow: gridautoflow, auto_columns: span, auto_rows: span, column_repeat: optionalid, row_repeat: optionalid, justify_items: a.justify, align_items: a.align, flow_tolerance: gridflowtolerance, track_limit: optionalid)
+	let gridline=LaGridLine(tag: 0, line: 0, span: 0)
+	let griditemstyle=LaGridItemStyle(inline_start: gridline, inline_end: gridline, block_start: gridline, block_end: gridline, justify_self: a.justify, align_self: a.align)
+	let counts=LaCounts(first: 0, second: 0)
+	let subtreedeps=LaSubtreeDeps(percentage: counts, calc: counts, available_block: 0, viewport: 0, clearance: 0, nan_lengths: 0)
+	return LaBoxStyle(host: hoststyle, display: 0, writing: a.writing, leaf_sizing: leafsizing, hypothetical_inline: false, min_size: lengthpair, trimmed_margins: 0, float_side: 0, clear: 0, overflow: v.physical.overflow, scrollbar_gutter: v.physical.gutter, flex_direction: 0, flex_wrap: 0, flex_grow: zero, flex_shrink: zero, flex_basis: lengthvalue, flex_outset: optionalid, flex_item_keywords: flexitemkeywords, justify_content: 0, align_items: a.fallback, align_self: a.fallback, align_content: 0, gap: lengthpair, columns: optionalid, order: 0, has_aspect_ratio: v.has_ratio, aspect_ratio: aspectratio, aspect_ratio_content_box: false, grid: gridstyle, grid_container: gridcontainerstyle, grid_item: griditemstyle, absolute_clearance: layoutsides, inset_credit: 0, resolved_deps: subtreedeps)
+
+fn gd_record_match(src, dst: Slice[u32]) -> bool:
+	facets fuel
+	if src[0]==13 and src[19]<2:
+		var blank: FixedArray[u32, 100]=fixed_new()
+		let empty=gd_read_style(blank.as_slice())
+		let a=gd_probe_style(a: gd_read_alignment_style(src:, p: 1), v: empty)
+		let b=gd_probe_style(a: gd_read_alignment_style(src:, p: 10), v: empty)
+		let result=gd_item_alignment(parent: a, child: b, axis: src[19])
+		return result.align_self==dst[0] and as_u32(result.safe)==dst[1]
+	if src[0]==21 or src[0]==22:
+		let style=gd_read_style(src.tail(1))
+		let record_style=gd_probe_style(a: style.item, v: style)
+		if src[0]==21: return gd_row_dependent_ratio(record_style)==(dst[0]!=0)
+		return gd_non_scrolling_overflow(record_style)==(dst[0]!=0)
+	return true

@@ -1,0 +1,53 @@
+// Fields are written in declaration order. Tags n,s,b are number,
+// string and bool. Prefixes *,?,@ denote list, option and record.
+// An equals sign introduces an ordered enum, including empty members.
+@export_abi
+pub fn ct_ev_declare(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=3: return 0xfffffffe00000000
+	let mode=p[0]
+	let i=p[1]
+	if mode==0:
+		if i==0: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"AtomEvent kind:s source:s href:s start:n end:n shiftKey:b ctrlKey:b altKey:b metaKey:b"))
+		if i==1: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"AtomFace source:s label:s icon:s title:s color:s backgroundColor:s direction:=ltr|rtl| ariaLabel:s"))
+		if i==2: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"TextDecorationSpan name:s start:n end:n"))
+		if i==3: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"TextDecorations value:s spans:*@TextDecorationSpan"))
+	if mode==1:
+		if i==0: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"Geometry x:n y:n width:n height:n provisional:b unavailable:b"))
+	if mode==2:
+		if i==0: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ClipboardEvent text:s files:*s"))
+		if i==1: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"DOMRect x:n y:n width:n height:n"))
+		if i==2: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"DOMRectReadOnly x:n y:n width:n height:n top:n right:n bottom:n left:n"))
+		if i==3: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"DragDataItem index:n type:s data:s"))
+		if i==4: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"DragEvent offsetX:n offsetY:n files:*s shiftKey:b ctrlKey:b altKey:b metaKey:b clientX:n clientY:n types:*s items:*@DragDataItem"))
+		if i==5: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"FocusEvent target:s relatedTarget:?s"))
+		if i==6: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"FrameCapture path:s width:n height:n error:s message:s"))
+		if i==7: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"FrameDownload url:s suggestedFilename:s state:s path:s"))
+		if i==8: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"FrameNavigation url:s destination:s navigationId:n navigationType:s title:s icons:*s canGoBack:b canGoForward:b loading:b partitioned:b controller:s error:s message:s recovering:b"))
+		if i==9: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"FrameNewWindow url:s disposition:s"))
+		if i==10: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"FrameUserPrompt type:s message:s defaultValue:s"))
+		if i==11: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"HistorySwipeEvent phase:s direction:s amount:n clientX:n clientY:n"))
+		if i==12: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"InputEvent value:s checked:b selectionStart:n selectionEnd:n selectionDirection:s inputType:s data:?s cancelable:b isComposing:b"))
+		if i==13: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"IntersectionObserverEntry isIntersecting:b intersectionRatio:n"))
+		if i==14: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"KeyboardEvent key:s shiftKey:b ctrlKey:b altKey:b metaKey:b code:s repeat:b isComposing:b"))
+		if i==15: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"KeyboardGeometryEvent height:n"))
+		if i==16: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"MIDIMessageEvent input:s data:*n timeStamp:n beat:n"))
+		if i==17: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"MarkdownSelection formats:s mixed:b link:s unavailable:s atom:s"))
+		if i==18: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"MediaMetadata title:s artist:s album:s artwork:s"))
+		if i==19: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"MediaSessionActionDetails action:s seekOffset:n seekTime:n fastSeek:b"))
+		if i==20: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"MouseEvent shiftKey:b ctrlKey:b altKey:b metaKey:b clientX:n clientY:n"))
+		if i==21: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"Picked path:s name:s type:s size:n width:?n height:?n duration:?n"))
+		if i==22: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"PointerEvent offsetX:n offsetY:n button:n buttons:n pressure:n pointerType:s pointerId:n clientX:n clientY:n shiftKey:b ctrlKey:b altKey:b metaKey:b"))
+		if i==23: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ReorderEvent from:s to:s"))
+		if i==24: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ScrollDragEvent velocityX:n velocityY:n targetLeft:?n targetTop:?n"))
+		if i==25: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ScrollEvent scrollLeft:n scrollTop:n scrollWidth:n scrollHeight:n clientWidth:n clientHeight:n firstVisibleKey:?s firstVisibleOffset:n"))
+		if i==26: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"Selection text:s start:n end:n rects:*@Geometry"))
+		if i==27: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ToggleEvent oldState:s newState:s"))
+		if i==28: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"WheelEvent offsetX:n offsetY:n deltaX:n deltaY:n deltaMode:n shiftKey:b ctrlKey:b altKey:b metaKey:b"))
+	if mode==3:
+		if i==0 and p[2]!=0: return ct_ag_result(code: 2, n: ct_ag_put(edit dst:, pos: 0, s: b"ExactAccount"))
+		if i==0: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ExactAccount state:s subject:s error:s"))
+		if i==1 and p[2]!=0: return ct_ag_result(code: 2, n: ct_ag_put(edit dst:, pos: 0, s: b"ExactTime"))
+		if i==1: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"ExactTime epochAtZero:n utcOffset:n locale:s formatLocale:s resolvedLocale:s timeZone:s seed:n"))
+	if mode==4:
+		if i==0: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"Failure code:s message:s reason:s"))
+	return 0

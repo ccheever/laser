@@ -1,0 +1,123 @@
+fn gs_replay_poisoned(data: Slice[u8]) -> bool:
+	let n=data.len/12
+	for i in 0..<n:
+		let p=i*12
+		let fault=data.read_u32_le(p)!=0
+		let entered=gs_change(state: 0, event: 1, fault: false)
+		if entered!=1: return false
+		if gs_change(state: entered, event: 3, fault: false)!=0: return false
+		// Drop panics, so no finish event runs.
+		if gs_change(state: entered, event: 0, fault:)!=data.read_u32_le(p+4): return false
+		// A nested call is caught. The outer finish still refuses.
+		let refused=gs_change(state: entered, event: 2, fault: false)
+		if refused!=3: return false
+		let final_state=gs_change(state: refused, event: 3, fault:)
+		if gs_change(state: final_state, event: 0, fault: false)!=data.read_u32_le(p+8): return false
+		if (final_state&2)==0: return false
+		if gs_change(state: final_state, event: 1, fault: false)!=3: return false
+	return true
+
+fn gs_replay_lifesteps(data: Slice[u8]) -> bool:
+	if gs_advance(18446744073709551614)!=18446744073709551615: return false
+	if gs_advance(18446744073709551615)!=0: return false
+	var a=GsAllocator(generations: 0, alive: 1, len: 0, free: 0, retired: 0, lowest: 0)
+	var saved=a
+	var revision: u64=0
+	var stamp: u64=0
+	var generation: u32=0
+	var floor: u64=0
+	var spawned: u64=0
+	var dead: u64=0
+	let n=data.len/28
+	for i in 0..<n:
+		let p=i*28
+		let rows=data.read_u32_le(p)
+		let skip=data.read_u32_le(p+4)!=0
+		let stage=data.read_u32_le(p+8)
+		var since=revision
+		if stage==0:
+			a=GsAllocator(generations: 0, alive: 1, len: 0, free: 0, retired: 0, lowest: 0)
+			if gs_allocator_spawn(edit a:, candidate: GS_NONE)!=0: return false
+			saved=a
+			generation=0
+			floor=0
+			// Opening generations and alive advances once per column.
+			since=gs_advance(gs_advance(0))
+			revision=gs_advance(gs_advance(since))
+			spawned=revision
+			stamp=revision
+		else if stage==1:
+			generation=gs_allocator_despawn(edit a:, index: 0, generation:, keep: false)
+			stamp=gs_advance(revision)
+			revision=gs_advance(stamp)
+			dead=revision
+		else if stage==2:
+			since=spawned
+			let candidate=gs_allocator_request(a)
+			if gs_allocator_spawn(edit a:, candidate:)!=0: return false
+			revision=gs_advance(revision)
+			stamp=revision
+		else if stage==3:
+			since=dead
+		else if stage==5:
+			revision=gs_advance(revision)
+			floor=revision
+			a=saved
+			generation=0
+		if since!=as_u64(data.read_u32_le(p+12)) or revision!=as_u64(data.read_u32_le(p+16)): return false
+		var stamps: FixedArray[u64, 64]=fixed_new()
+		var work: FixedArray[u64, 1]=fixed_new()
+		var words: FixedArray[u64, 8]=fixed_new()
+		for w in 0..<(rows/64):
+			if w==0: stamps[0]=stamp
+			else: stamps[0]=0
+			words[w]=gs_marked_word(stamps: stamps.as_slice(), now: 1, before: 0, start: 0, prior: 0, floor:, since:, every: false, edit work: work.as_mut_slice())
+		var count: u32=0
+		var current=GS_NONE
+		for j in 0..<rows:
+			let next=gs_marked_next(edit words: words.as_mut_slice(), start: 0)
+			if next==GS_NONE: break
+			if next!=j: return false
+			let alive=next==0 and a.free==0
+			if gs_life_visible(present: alive, skip_death: skip):
+				count+=1
+				if alive: current=generation
+		if count!=data.read_u32_le(p+20) or current!=data.read_u32_le(p+24): return false
+	return true
+
+fn gs_replay_binding(data: Slice[u8]) -> bool:
+	let n=data.len/8
+	for i in 0..<n:
+		let op=data.read_u32_le(i*8)
+		var src: u64=0
+		var dst: u64=1
+		if op==1 or op==4: src=1
+		if op==4 or op==5: dst=2
+		if op==2:
+			src=4
+			dst=5
+		if op==3: dst=3
+		if op==6: src=3
+		var bound: u64=18446744073709551615
+		if op==6 or op==7: bound=0
+		var refs: u64=1
+		if op==7 or op==8: refs=2
+		var size: u64=4
+		var left: u64=4
+		var right: u64=4
+		if op==2:
+			size=8
+			left=1
+			right=8
+		var rows_s: u64=0
+		var rows_d: u64=0
+		if op==9 or op==7: rows_s=1
+		if op==10: rows_d=1
+		let action=gs_bind(src:, dst:, size_s: size, size_d: size, align_s: left, align_d: right, derived: op!=3, has_parent: op==4, has_child: op==5, bound:, refs_s: refs, rows_s:, refs_d: refs, rows_d:)
+		if op==7:
+			if action!=6 or data.read_u32_le(i*8+4)!=0: return false
+		else if action!=data.read_u32_le(i*8+4): return false
+	let none: u64=18446744073709551615
+	if gs_bind(src: 1, dst: 2, size_s: 2, size_d: 4, align_s: 1, align_d: 1, derived: true, has_parent: false, has_child: false, bound: none, refs_s: 1, rows_s: 0, refs_d: 1, rows_d: 0)!=2: return false
+	if gs_bind(src: 1, dst: 2, size_s: 2, size_d: 2, align_s: 1, align_d: 1, derived: true, has_parent: false, has_child: false, bound: none, refs_s: 1, rows_s: 0, refs_d: 2, rows_d: 1)!=9: return false
+	return true

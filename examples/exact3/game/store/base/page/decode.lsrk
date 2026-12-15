@@ -1,0 +1,59 @@
+// Keep run headers in the immutable wire buffer. The first visit updates
+// the allocation plan. Only after validation may a reader visit rows.
+@export_abi
+pub fn gs_table_read(edit plan: Slice[u32], header: Slice[u8], rows, len: u32) -> bool:
+	if header.len!=8: return false
+	let start=header.read_u32_le(0)
+	let count=header.read_u32_le(4)
+	return gs_table_run(edit plan:, rows:, len:, start:, count:)
+
+// Advance to the next page boundary in either table. A zero count ends
+// the run. Backing and incoming page sizes may differ.
+@export_abi
+pub fn gs_table_segment(header: Slice[u8], rows, consumed: u32) -> GsSpan:
+	let stop=GsSpan(first: 0, count: 0)
+	if header.len!=8 or (rows!=64 and rows!=512): return stop
+	let start=header.read_u32_le(0)
+	let n=header.read_u32_le(4)
+	if consumed>=n or start>GS_NONE-n: return stop
+	let index=start+consumed
+	let capacity=rows-(index%rows)
+	var count=n-consumed
+	if capacity<count: count=capacity
+	return GsSpan(first: index, count:)
+
+@export_abi
+pub fn gs_table_position(index, rows: u32) -> GsCursor:
+	if rows!=64 and rows!=512: return GsCursor(page: GS_NONE, word: 0, bits: 0, row: 0)
+	let row=index%rows
+	return GsCursor(page: index/rows, word: row>>6, bits: as_u64(1)<<(row&63), row:)
+
+// Check one page of a within table. Every bit in the requested range
+// must be set. The first and last word can be the same word.
+@export_abi
+pub fn gs_table_covered(words: Slice[u64], row, count: u32) -> bool:
+	if words.len!=1 and words.len!=8: return false
+	let rows=words.len<<6
+	if count==0 or row>=rows or count>rows-row: return false
+	let finish=row+count-1
+	let first=row>>6
+	let last=finish>>6
+	let full: u64=18446744073709551615
+	for i in first..<(last+1):
+		var required=full
+		if i==first: required=required<<(row&63)
+		let drop: u32=63-(finish&63)
+		if i==last: required=required&(full>>drop)
+		if (words[i]&required)!=required: return false
+	return true
+
+// Offset in a previously checked page layout, including its presence
+// header. Only a zero-sized row may be exactly at the allocation end.
+@export_abi
+pub fn gs_page_address(row, rows: u32, offset, stride, size: u64) -> u64:
+	if row>=rows or (rows!=64 and rows!=512): return 18446744073709551615
+	if offset<64 or offset>size: return 18446744073709551615
+	var power: u32=6
+	if rows==512: power=9
+	if stride>((size-offset)>>power): return 18446744073709551615
+	return offset+as_u64(row)*%stride

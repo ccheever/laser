@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+a11y_merge.lsrk	100	1	label!=CL_NONE	false	refused	9	if label!=CL_NONE:
+a11y_merge.lsrk	176	1	!=	==	refused	9	if i!=root: f[i*6+2]=f[tree[p+2]*6+2]
+a11y_merge.lsrk	243	1	dst.len<2 or frames.len<tree.len/2	false	refused	9	if dst.len<2 or frames.len<tree.len/2: return 2
+a11y_merge.lsrk	300	1	==	!=	refused	8	if lo==n or not cl_tx_equal(data:, left: k, right: keys[selected[lo]]):

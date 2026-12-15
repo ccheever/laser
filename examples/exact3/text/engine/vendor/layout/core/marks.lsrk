@@ -1,0 +1,149 @@
+// A compact Patricia tree. A node occupies three u64 words. Nonzero
+// split masks select two child offsets. A zero mask selects (word, bits).
+const LA_MARK_DUPLICATE: u32=0
+const LA_MARK_INSERTED: u32=1
+const LA_MARK_GROW: u32=2
+const LA_MARK_LIMIT: u32=3
+
+fn la_node_marks_default() -> LaNodeMarks:
+	facets no_gc
+	return LaNodeMarks(entries: 0, count: 0)
+
+fn la_mark_child(nodes: Slice[u64], at: u32, word: u64) -> u32:
+	facets no_gc
+	if (nodes[at]&word)==0: return as_u32(nodes[at+1])
+	return as_u32(nodes[at+2])
+
+fn la_mark_descend(nodes: Slice[u64], word, stop: u64) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	// Six low slot bits select a bit within a leaf. The remaining
+	// 58 bits each split at most once on any descending path.
+	for i in 0..<58:
+		if nodes[at]<=stop: break
+		at=la_mark_child(nodes:, at:, word:)
+	return at
+
+fn la_node_marks_contains(marks: LaNodeMarks, nodes: Slice[u64], key: LaNodeKey) -> bool:
+	facets no_gc, fuel
+	if marks.entries==0: return false
+	let slot=la_node_key_page_key_slot(key)
+	let word=slot.lo>>6
+	let at=la_mark_descend(nodes:, word:, stop: 0)
+	let bit: u64=1
+	return nodes[at+1]==word and (nodes[at+2]&(bit<<(slot.lo&63)))!=0
+
+// All checks precede publication, including the two-node split reserve.
+// A grow request leaves both the root and all old child links available.
+fn la_node_marks_insert(edit marks: LaNodeMarks, edit nodes: Slice[u64], key: LaNodeKey) -> u32:
+	facets no_gc, fuel
+	let slot=la_node_key_page_key_slot(key)
+	let word=slot.lo>>6
+	let one: u64=1
+	let mask=one<<(slot.lo&63)
+	if marks.entries==0:
+		if nodes.len<3: return LA_MARK_GROW
+		nodes[0]=0
+		nodes[1]=word
+		nodes[2]=mask
+		marks.entries=1
+		marks.count=1
+		return LA_MARK_INSERTED
+	let leaf=la_mark_descend(nodes:, word:, stop: 0)
+	let found=nodes[leaf+1]
+	if word==found:
+		let bits=nodes[leaf+2]
+		if (bits&mask)!=0: return LA_MARK_DUPLICATE
+		if marks.count==0xffffffff: return LA_MARK_LIMIT
+		nodes[leaf+2]=bits|mask
+	else:
+		if marks.count==0xffffffff or marks.entries>1431655763: return LA_MARK_LIMIT
+		let old=marks.entries*3
+		if old>nodes.len or nodes.len-old<6: return LA_MARK_GROW
+		let fresh=old+3
+		var split=one<<57
+		let diff=found^word
+		// Different words must disagree by the final bit.
+		for i in 0..<57:
+			if (diff&split)!=0: break
+			split=split>>1
+		let at=la_mark_descend(nodes:, word:, stop: split)
+		nodes[old]=nodes[at]
+		nodes[old+1]=nodes[at+1]
+		nodes[old+2]=nodes[at+2]
+		nodes[fresh]=0
+		nodes[fresh+1]=word
+		nodes[fresh+2]=mask
+		nodes[at]=split
+		if (word&split)==0:
+			nodes[at+1]=as_u64(fresh)
+			nodes[at+2]=as_u64(old)
+		else:
+			nodes[at+1]=as_u64(old)
+			nodes[at+2]=as_u64(fresh)
+		marks.entries=marks.entries+2
+	marks.count=marks.count+1
+	return LA_MARK_INSERTED
+
+fn la_node_marks_len(marks: LaNodeMarks) -> u32:
+	facets no_gc
+	return marks.count
+
+fn la_node_marks_is_empty(marks: LaNodeMarks) -> bool:
+	facets no_gc
+	return marks.count==0
+
+fn la_node_marks_clear(edit marks: LaNodeMarks) -> void:
+	facets no_gc
+	marks.count=0
+	marks.entries=0
+
+// Return the number of logical chunks to enqueue for deferred reclamation.
+// The arena takes the whole backing loan on a nonzero result.
+fn la_node_marks_reclaim(edit marks: LaNodeMarks) -> u32:
+	facets no_gc
+	let chunks=(marks.entries+255)/256
+	let _=la_node_marks_clear(edit marks:)
+	if chunks>8: return chunks
+	return 0
+
+// The first two backing words persist the marks header across ABI calls.
+// A zero-length loan also represents an empty table.
+fn la_read_marks(buf: Slice[u64]) -> LaNodeMarks:
+	facets no_gc
+	if buf.len<2: return la_node_marks_default()
+	return LaNodeMarks(entries: as_u32(buf[0]), count: as_u32(buf[1]))
+
+@export_abi
+fn la_mark_query(buf: Slice[u64], op, index, generation: u32) -> u32:
+	facets no_gc, fuel
+	let marks=la_read_marks(buf)
+	if op==12: return la_node_marks_len(marks)
+	if op==13: return la_bit(la_node_marks_is_empty(marks))
+	if buf.len<2: return 0
+	return la_bit(la_node_marks_contains(marks:, nodes: buf.tail(2), key: LaNodeKey(index:, generation:)))
+
+@export_abi
+fn la_mark_change(edit buf: Slice[u64], op, index, generation: u32) -> u64:
+	facets no_gc, fuel
+	var marks=la_read_marks(buf)
+	if buf.len<2:
+		if op==10: return 770<<32
+		return 0
+	var answer: u64=0
+	if op==10:
+		let key=LaNodeKey(index:, generation:)
+		let code=la_node_marks_insert(edit marks:, edit nodes: buf.tail_mut(2), key:)
+		if code==LA_MARK_GROW:
+			if buf.len>0xfffffcff: return as_u64(LA_MARK_LIMIT)
+			return as_u64(buf.len+768)<<32
+		answer=as_u64(code)
+	else:
+		if op==15:
+			answer=as_u64(la_node_marks_reclaim(edit marks:))
+		else:
+			let _=la_node_marks_clear(edit marks:)
+		if buf.len<=6146 and buf.len>=770: answer=answer|(as_u64(770)<<32)
+	buf[0]=as_u64(marks.entries)
+	buf[1]=as_u64(marks.count)
+	return answer

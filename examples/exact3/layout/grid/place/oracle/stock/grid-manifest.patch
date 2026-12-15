@@ -1,0 +1,42 @@
+--- a/coverage.csv
++++ b/coverage.csv
+@@ -8 +7,0 @@
+-layout/grid/src/placement.rs,576,src,complete,3,shared.lsrk place/lines.lsrk place/cells.lsrk place/order.lsrk place/cursors.lsrk place/phases.lsrk place/owner.lsrk,"Native placement session owns child intake, stable order, occupancy, dense and locked cursors, coverage and publication. API supplies BoxChildren replies."
+@@ -10 +8,0 @@
+-layout/grid/src/repeat.rs,120,src,complete,3,place/lines.lsrk place/repeat.lsrk,Native plan bypassed in grid and block. Geometry and breadth are borrowed.
+--- a/oracle/groups.py
++++ b/oracle/groups.py
+@@ -42,0 +43,5 @@
++                if folder.name=='place':
++                    assert local.exists() and key not in root, key
++                    for item in row['k_paths'].split():
++                        assert (folder/item).is_file(), item
++                    continue
+@@ -50 +55 @@
+-    assert union.keys()==root.keys()
++    assert union.keys()==root.keys() | set(read(Path('place/coverage.csv')))
+@@ -71,0 +77,3 @@
++    for row in coverage:
++        if rust:
++            assert int(row['rust_lines'])==(rust/row['rust_path']).read_bytes().count(b'\n'), row['rust_path']
+@@ -75,3 +82,0 @@
+-        if rust:
+-            source = rust/row['rust_path']
+-            assert int(row['rust_lines'])==source.read_bytes().count(b'\n'), source
+@@ -195 +200 @@
+-    if group.name not in ('tracks','sizing'):
++    if group.name not in ('tracks','sizing','place'):
+@@ -201 +206,2 @@
+-    shutil.copytree('vendor/layout',stage/'vendor/layout')
++    if group.name!='place':
++        shutil.copytree('vendor/layout',stage/'vendor/layout')
+--- a/oracle/check.py
++++ b/oracle/check.py
+@@ -165,0 +166,2 @@
++        info.setdefault('partial',{})['layout/grid/src/placement.rs']=[
++            'Item.range','Placement.new','Placement.positioned_lines','Placement.step','Placement.probe']
+--- a/oracle/audit.py
++++ b/oracle/audit.py
+@@ -83 +83 @@
+-            assert run == groups.summary(group,group/'evidence.json',False)
++            assert run == groups.summary(group,group/'evidence.json',group.name=='place')

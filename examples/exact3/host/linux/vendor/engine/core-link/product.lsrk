@@ -1,0 +1,61 @@
+// Admission counts are sparse. The projection loans the order defined
+// in oracle/product.rs. Keep style rows separate from the property mask
+// because region specialization must receive only the selected rows.
+@export_abi
+pub fn cl_masks(f: Slice[u32]) -> u64:
+	if f.len!=28: return 0xffffffffffffffff
+	var rows=f[0]|(f[1]&32768)
+	if f[2]!=0 and f[3]!=0: rows=rows|131072
+	if f[4]!=0: rows=rows|1048576
+	var mask=(f[1]&50331648)|rows|f[12]|f[13]
+	if f[5]!=0: mask=mask|4
+	if f[6]!=0: mask=mask|128
+	if f[7]!=0: mask=mask|256
+	if f[8]!=0: mask=mask|268435456
+	if f[9]!=0: mask=mask|65536
+	if f[10]!=0: mask=mask|2147483648
+	if f[11]!=0: mask=mask|2048
+	if f[14]!=0: mask=mask|4096
+	if f[15]!=0: mask=mask|536870912
+	if f[16]!=0: mask=mask|8388608
+	if f[17]!=0: mask=mask|262144
+	if f[18]!=0: mask=mask|524288
+	if f[19]!=0: mask=mask|2
+	let ios=f[21]!=0
+	let mac=f[22]!=0
+	if f[20]!=0 or (ios and (f[23]!=0 or f[25]!=0)) or (mac and f[24]!=0) or ((ios or mac) and f[26]!=0):
+		mask=mask|4194304
+	if f[27]!=0: mask=mask|1073741824
+	return (as_u64(rows)<<32)|as_u64(mask)
+
+// Choose exactly one source family. Optional selectors have a fixed
+// order because emitted tokens are part of the product contract.
+@export_abi
+pub fn cl_data(f: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if f.len!=17: return CP_DISPLAY_NONE
+	if f[0]==0: return cp_display_append(edit dst:,pos: 0,s: b"None")
+	let activity=f[4]!=0 or f[5]!=0 or f[6]!=0
+	let calls=f[3]!=0 or activity
+	let scheduled=f[7]!=0
+	let terminal=f[11]!=0
+	let surface=f[12]!=0
+	let facts=f[13]!=0 or f[14]!=0 or f[15]!=0 or (not terminal and surface) or activity
+	let selectors=f[8]!=0 or f[9]!=0 or f[10]!=0 or surface or facts or f[16]!=0
+	var p=cp_display_append(edit dst:,pos: 0,s: b"Some(")
+	if selectors: p=cp_display_append(edit dst:,pos: p,s: b"const { &")
+	p=cp_display_append(edit dst:,pos: p,s: b"exact_core_plan::")
+	if f[1]!=0 or (f[2]!=0 and calls and scheduled):
+		p=cp_display_append(edit dst:,pos: p,s: b"SOURCES")
+	else if f[2]==0: p=cp_display_append(edit dst:,pos: p,s: b"READS")
+	else if calls: p=cp_display_append(edit dst:,pos: p,s: b"CALL_SENDS")
+	else if scheduled: p=cp_display_append(edit dst:,pos: p,s: b"SCHEDULED_HTTP_SENDS")
+	else: p=cp_display_append(edit dst:,pos: p,s: b"HTTP_SENDS")
+	if f[8]!=0: p=cp_display_append(edit dst:,pos: p,s: b".with_members()")
+	if f[9]!=0: p=cp_display_append(edit dst:,pos: p,s: b".with_pages()")
+	if f[10]!=0: p=cp_display_append(edit dst:,pos: p,s: b".with_viewport()")
+	if terminal and surface: p=cp_display_append(edit dst:,pos: p,s: b".with_terminal_surface()")
+	if facts: p=cp_display_append(edit dst:,pos: p,s: b".with_host_facts()")
+	if f[16]!=0: p=cp_display_append(edit dst:,pos: p,s: b".with_page()")
+	if selectors: p=cp_display_append(edit dst:,pos: p,s: b" }")
+	return cp_display_append(edit dst:,pos: p,s: b")")

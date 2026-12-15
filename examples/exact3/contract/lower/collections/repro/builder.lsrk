@@ -1,0 +1,3 @@
+// contract/lower/PLAN.md, expressions group. One argument needs typed code.
+pub fn cl_col_repro_builder(expr, scope, locals: u32) -> u32:
+  return cl_expr_code(expr,scope,locals)

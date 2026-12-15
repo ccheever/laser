@@ -1,0 +1,24 @@
+pub fn test_ao_begin() -> bool:
+	var s: FixedArray[u64,3]=fixed_new()
+	if ao_begin(edit frame: s.as_mut_slice(), loaded: false)!=1 or s[0]!=1: return false
+	if ao_begin(edit frame: s.as_mut_slice(), loaded: false)!=3 or s[0]!=3: return false
+	if s[1]!=0 or s[2]!=0: return false
+	if ao_begin(edit frame: s.as_mut_slice(), loaded: true)!=99: return false
+	s[0]=0
+	if ao_begin(edit frame: s.as_mut_slice(), loaded: true)!=1: return false
+	if ao_begin(edit frame: s.as_mut_slice(), loaded: true)!=2: return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=2: return false
+	return ao_begin(edit frame: s.as_mut_slice(), loaded: true)==99
+
+pub fn test_ao_lossy() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	if ao_path(src: b"\xe2\x98", edit dst: buf.as_mut_slice().take_mut(0))!=3: return false
+	if ao_path(src: b"\xffa", edit dst: buf.as_mut_slice().take_mut(0))!=4: return false
+	let raw=b"x\xe2\x98!\xc3"
+	if ao_path(src: raw, edit dst: buf.as_mut_slice().take_mut(7))!=8: return false
+	if buf[0]!=0: return false
+	if ao_path(src: raw, edit dst: buf.as_mut_slice())!=8: return false
+	if not buf.as_slice().eq_at(0,b"x\xef\xbf\xbd!\xef\xbf\xbd"): return false
+	if ao_path(src: b"\xc3\xa9", edit dst: buf.as_mut_slice())!=2: return false
+	return buf[0]==195 and buf[1]==169

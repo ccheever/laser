@@ -1,0 +1,445 @@
+// Reuse the production projection into Rust types. The other side of each
+// comparison links the unmodified release crate from Cargo's artifact stream.
+#![allow(dead_code)]
+use exact_sdui_server as reference;
+use ss_bindings::ffi;
+use std::collections::BTreeMap;
+mod requests {
+    use exact_sdui_server::JsonlDiagnostic;
+    use ss_bindings::routes::ffi as route_ffi;
+    use std::{collections::BTreeMap, io::Write};
+    struct DemoState {
+        revision: u32,
+        server_clicks: u32,
+        include_unknown: bool,
+    }
+    include!(concat!(env!("ORACLE_WORK"), "/abi/http/source.rs"));
+
+    fn k_read(input: &[u8]) -> Option<(String, String, BTreeMap<String, String>)> {
+        let mut bytes = vec![0; input.len()];
+        let mut dir = vec![0; 5 + input.len() * 2];
+        for line in input
+            .split_inclusive(|v| *v == 10)
+            .chain(std::iter::once(&[][..]))
+        {
+            match route_ffi::ss_request_line(line, &mut bytes, &mut dir).unwrap() {
+                0 => return None,
+                1 => continue,
+                2 => break,
+                other => panic!("unexpected status {other} reading {input:?}"),
+            }
+        }
+        let get = |span: u64| {
+            let i = span as u32 as usize;
+            String::from_utf8(bytes[i..i + (span >> 32) as usize].to_vec()).unwrap()
+        };
+        let headers = dir[5..3 + dir[1] as usize]
+            .chunks_exact(2)
+            .map(|r| (get(r[0]), get(r[1])))
+            .collect();
+        Some((get(dir[3]), get(dir[4]), headers))
+    }
+
+    pub fn compare(i: u32, x: u32, authority: &str) {
+        let mut input =
+            format!("GET /{i}?t={x} HTTP/1.1\r\nHost: {authority}\r\nK: a\nk: ").into_bytes();
+        input.push(x as u8);
+        if i % 3 != 0 {
+            input.extend(b"\n\r\nignored");
+        }
+        if i % 13 == 0 {
+            input.truncate((x as usize) % input.len())
+        }
+        assert_eq!(read_request(&input), k_read(&input), "request {input:?}");
+        let section = match i % 4 {
+            0 => "study",
+            1 => "finance",
+            2 => "overview",
+            _ => authority,
+        };
+        let accept = if i % 3 == 0 {
+            "application/vnd.exact.x3rs+stream"
+        } else {
+            "text/plain"
+        };
+        let epoch = if i % 7 == 0 {
+            format!("+{i}")
+        } else {
+            x.to_string()
+        };
+        let id = match i % 4 {
+            0 => format!("0x{x:x}"),
+            1 => format!("{x:x}"),
+            2 => format!("0X{x:x}"),
+            _ => x.to_string(),
+        };
+        let seq = if i % 13 == 0 {
+            format!("{x} ")
+        } else {
+            i.to_string()
+        };
+        let fields = BTreeMap::from([
+            ("accept".into(), accept.into()),
+            ("x-exact-push-epoch".into(), epoch.clone()),
+            ("x-exact-skeleton-id".into(), id.clone()),
+            ("x-exact-last-seq".into(), seq.clone()),
+        ]);
+        let expected = negotiate(
+            &fields,
+            &BTreeMap::from([("section".into(), section.into())]),
+        );
+        let mut v = [0; 3];
+        let mask = route_ffi::ss_negotiate(
+            section.as_bytes(),
+            accept.as_bytes(),
+            epoch.as_bytes(),
+            id.as_bytes(),
+            seq.as_bytes(),
+            &mut v,
+        )
+        .unwrap();
+        let actual = (
+            ["overview", "finance", "study"][(mask & 3) as usize],
+            mask & 4 != 0,
+            (mask & 8 != 0).then_some(v[0]),
+            (mask & 16 != 0).then_some(v[1]),
+            (mask & 64 != 0).then_some(v[2]),
+        );
+        assert_eq!(expected, actual, "request headers {section:?} {fields:?}");
+    }
+}
+mod template {
+    pub fn span(pool: &mut Vec<u8>, s: &str) -> u64 {
+        let p = pool.len();
+        pool.extend(s.as_bytes());
+        (s.len() as u64) << 32 | p as u64
+    }
+}
+mod expr {
+    use exact_sdui_server::{ParseCtx, ParseError};
+    use exact_sdui_wire::{
+        BinaryOp, FormulaExpr, InterpPart, MathFn, NumFmt, ScalarValue, UnaryOp,
+    };
+    include!("adapter/expr_parser.rs");
+}
+mod tex {
+    include!("adapter/math.rs");
+}
+mod sdk {
+    include!("adapter/sdk.rs");
+}
+mod example {
+    use std::collections::BTreeMap;
+    include!(env!("EXAMPLE"));
+    mod k {
+        use super::BTreeMap;
+        include!("adapter/example.rs");
+        pub(super) fn query(s: &str) -> (&str, BTreeMap<String, String>) {
+            parse_query(s)
+        }
+        pub(super) fn host(h: &BTreeMap<String, String>) -> String {
+            request_host_name(h, "local")
+        }
+    }
+    pub fn compare(s: &str, host: &str) {
+        assert_eq!(parse_query(s), k::query(s), "query {s:?}");
+        let headers = BTreeMap::from([("host".to_owned(), host.to_owned())]);
+        assert_eq!(
+            request_host_name(&headers, "local"),
+            k::host(&headers),
+            "host {host:?}"
+        );
+    }
+}
+
+fn line(s: &str) {
+    let mut compiler = reference::JsonlCompiler::new();
+    let expected = compiler.feed_line(s);
+    let mut state = [0; 1825];
+    assert!(ffi::ss_jsonl_new(&mut state).unwrap());
+    let mut dst = [0; 1024];
+    let mut sizes = [0; 2];
+    let r = ffi::ss_jsonl_feed_line_checked(
+        s.as_bytes(),
+        &mut state,
+        &mut [0; 1024],
+        &mut [0; 3072],
+        &mut [0; 512],
+        &mut [0; 4096],
+        &mut [0; 1536],
+        &mut [0; 3072],
+        &mut dst,
+        &mut sizes,
+    )
+    .unwrap();
+    let got = match r as u32 {
+        0 => Ok(sizes
+            .into_iter()
+            .filter(|&n| n > 0)
+            .scan(0, |p, n| {
+                let start = *p;
+                *p += n as usize;
+                Some(reference::StreamFrame {
+                    bytes: dst[start..*p].to_vec(),
+                    degraded_calcs: state[11] as usize,
+                })
+            })
+            .collect()),
+        7 => Err(exact_sdui_wire::WireError::BudgetExceeded),
+        1..=4 | 6 => Err(exact_sdui_wire::WireError::InvalidTag),
+        _ => panic!("unexpected status {r} for {s:?}"),
+    };
+    assert_eq!(expected, got, "line {s:?}");
+    assert_eq!(compiler.line_no() as u64, state[13], "line {s:?}");
+    assert_eq!(compiler.version() as u64, state[9], "line {s:?}");
+}
+fn batch(index: u32, x: u32) {
+    let title = format!("x{index}");
+    let sep = if x & 1 != 0 { "\r\n" } else { "\n" };
+    let s=format!("{{\"op\":\"init\",\"id\":\"{title}\"}}{sep}{{\"op\":\"node\",\"kind\":\"text\",\"text\":\"{x}\"}}{sep}{{\"op\":\"done\"}}{sep}");
+    let (expected, degraded) =
+        reference::JsonlCompiler::compile_document(&s).unwrap_or_else(|e| panic!("{s:?} {e:?}"));
+    let mut state = [0; 1825];
+    let mut bytes = [0; 4096];
+    let mut marks = [0; 11];
+    let mut pool = [0; 4096];
+    let mut heap = [0; 2048];
+    let mut tmp = [0; 2048];
+    let r = ffi::ss_jsonl_compile_document(
+        s.as_bytes(),
+        &mut state,
+        &mut pool,
+        &mut heap,
+        &mut [0; 512],
+        &mut [0; 2048],
+        &mut [0; 512],
+        &mut tmp,
+        &mut bytes,
+        &mut marks,
+    )
+    .unwrap();
+    assert_eq!(r as u32, 0, "batch {s:?}");
+    assert_eq!(marks[0] as usize, expected.len(), "batch {s:?}");
+    assert_eq!(state[11] as usize, degraded, "batch {s:?}");
+    let mut start = 0;
+    for (j, frame) in expected.iter().enumerate() {
+        let end = marks[1 + 2 * j] as usize;
+        assert_eq!(frame.bytes, &bytes[start..end], "batch {s:?}");
+        assert_eq!(
+            frame.degraded_calcs,
+            marks[2 + 2 * j] as usize,
+            "batch {s:?}"
+        );
+        start = end;
+    }
+    assert_eq!(start, (r >> 32) as usize, "batch {s:?}");
+    let preview = reference::dry_run_widget(&s);
+    let mut result = [0; 16];
+    let status =
+        ffi::ss_dry_run_widget(&state, &heap, 0, &mut pool, &mut tmp, &mut result).unwrap();
+    let texts = result[6..6 + result[5] as usize]
+        .iter()
+        .map(|&v| {
+            let a = v as u32 as usize;
+            std::str::from_utf8(&pool[a..a + (v >> 32) as usize])
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    let actual = reference::DryRunReport {
+        ok: status == 0,
+        skeleton_id: (result[1] != 0).then_some(result[0]),
+        wire_bytes: result[1] as usize,
+        degraded_calcs: result[2] as usize,
+        node_count: result[3] as usize,
+        cell_count: result[4] as usize,
+        preview_texts: texts,
+        diagnostics: Vec::new(),
+    };
+    assert_eq!(preview, actual, "dry run {s:?}");
+}
+
+fn policy(index: u32, x: u32) {
+    let src = match x % 6 {
+        0 => format!(r#"{{"policies":{{"p{index}":null,"q":{x}}}}}"#),
+        1 => format!(r#"{{"policies":{{"a":"old","a":"{index}"}}}}"#),
+        2 => format!(r#"{{"policies":{{"λ":"{index}","r":[1,2]}}}}"#),
+        3 => format!(r#"{{"policies":{{"p{index}":{{"a":true}}}}}}"#),
+        4 => format!(r#"{{"policies":{x}}}"#),
+        _ => format!(r#"{{"policies":{{"index.html":"default-src {x}"}}}}"#),
+    };
+    let v: serde_json::Value = serde_json::from_str(&src).unwrap();
+    let mut pool = [0; 256];
+    let mut pairs = [0; 12];
+    let r = ffi::ss_site_policies(
+        src.as_bytes(),
+        &mut [0; 256],
+        &mut [0; 1024],
+        &mut pool,
+        &mut [0; 512],
+        &mut pairs,
+    )
+    .unwrap();
+    if let Some(fields) = v["policies"].as_object() {
+        assert_eq!(r, (fields.len() as u64) << 33, "policies {src:?}");
+        let get = |v: u64| {
+            let a = v as u32 as usize;
+            std::str::from_utf8(&pool[a..a + (v >> 32) as usize]).unwrap()
+        };
+        for (j, (name, value)) in fields.iter().enumerate() {
+            assert_eq!(name, get(pairs[2 * j]), "policies {src:?}");
+            let item = pairs[2 * j + 1];
+            assert_eq!(
+                value.as_str(),
+                (item != u64::MAX).then(|| get(item)),
+                "policies {src:?}"
+            );
+        }
+    } else {
+        assert_eq!(r, 3, "policies {src:?}");
+    }
+}
+
+fn main() {
+    let seed = 0x12d7_cafeu32;
+    let mut x = seed;
+    let cells = BTreeMap::from([("x".into(), 0)]);
+    let calcs = BTreeMap::new();
+    let ctx = reference::ParseCtx {
+        cells: &cells,
+        calcs: &calcs,
+        tables: &[],
+        loop_var: None,
+    };
+    let mut count = 0;
+    for i in 0..1_000_000u32 {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let y = x as usize;
+        let z = (x >> 16) as usize;
+        let digit = y % 10007;
+        let control = char::from((x >> 24) as u8);
+        let scheme = ["https", "wss", "http", "ws", "ftp", "HTTPS", "", "https"][z % 8];
+        let host = match (y >> 6) % 8 {
+            0 => format!("127.{}.{}.{}", z % 258, (z >> 3) % 256, y % 256),
+            1 => "localhost".into(),
+            2 => "[::1]".into(),
+            3 => format!("a{control}b"),
+            4 => format!("α{z}.org"),
+            5 => "".into(),
+            6 => format!("[::{}]", z % 3),
+            _ => format!("localhost{digit}"),
+        };
+        let port = if y % 5 == 0 {
+            String::new()
+        } else {
+            format!(":{}", y % 66000)
+        };
+        let authority = format!("{host}{port}");
+        let url = format!("{scheme}://{authority}/p/{i}?a=b");
+        let dev = (x >> 12) & 1 != 0;
+        assert_eq!(
+            reference::validate_first_party_url(&url, dev),
+            sdk::validate_first_party_url(&url, dev),
+            "url {url:?} dev {dev}"
+        );
+        let name = match y % 8 {
+            0 => "flow",
+            1 => "seq",
+            2 => "sequence",
+            3 => "flowchart",
+            4 => "state",
+            _ => &url,
+        };
+        let tag = reference::DiagramKind::from_name(name).map_or(255, |k| k as u32);
+        assert_eq!(
+            tag,
+            ffi::ss_diagram_kind_from_name(name.as_bytes()).unwrap(),
+            "kind {name:?}"
+        );
+        let q = format!(
+            "/a/{i}?key=%{:02x}+{z}&v={digit}&%6bey{control}=%{:02X}%zz&x",
+            x as u8,
+            x >> 24
+        );
+        example::compare(&q, &authority);
+        requests::compare(i, x, &authority);
+        let op = [
+            "+", "-", "*", "/", "%", "<=", "==", "&&", "or", "!=", ">", "^",
+        ][z % 12];
+        let formula = match y % 12 {
+            0 => format!("x ? {digit} : ({z})"),
+            1 => format!("x {op} ({z}"),
+            2 => format!("max({digit},x)"),
+            3 => format!("x{control}{digit}"),
+            4 => format!("unknown{digit}"),
+            5 => format!("abs(-{digit}){op}{z}"),
+            6 => format!("x + \"{control}{z}\""),
+            7 => "".into(),
+            8 => format!("{}x{}", "(".repeat(z % 19), ")".repeat(z % 19)),
+            _ => format!("({digit} {op} {z})"),
+        };
+        let f = reference::parse_formula(&formula, &ctx);
+        assert_eq!(
+            f,
+            expr::parse_formula(&formula, &ctx),
+            "formula {formula:?}"
+        );
+        let text = match z % 4 {
+            0 => format!("λ{i}\n{{{formula}}} {{x}}"),
+            1 => format!("{{{formula}"),
+            2 => format!("plain {i} {control}"),
+            _ => format!("{{{formula}}}"),
+        };
+        assert_eq!(
+            reference::expr_parser::parse_interp(&text, &ctx),
+            expr::parse_interp(&text, &ctx),
+            "template {text:?}"
+        );
+        let math = match y % 13 {
+            0 => format!(r"\frac{{{z}}}{{x_{digit}}}"),
+            1 => format!(r"\sqrt[{digit}]{{{z}}}"),
+            2 => format!("x^{{{z}"),
+            3 => format!(r"\bad{z}"),
+            4 => format!("{control} + {z}"),
+            5 => format!(r"\begin{{matrix}}{digit}&b\\{z}&d\end{{matrix}}"),
+            6 => format!(r"\text{{{z} λ}}"),
+            7 => String::new(),
+            8 => format!("{{{z}}}^2"),
+            9 => format!("{}x{}", "{".repeat(z % 19), "}".repeat(z % 19)),
+            _ => format!("{digit}+{z}\n"),
+        };
+        assert_eq!(
+            reference::parse_tex_to_math_ast(&math),
+            tex::parse_tex_to_math_ast(&math),
+            "math {math:?}"
+        );
+        assert_eq!(
+            reference::compile_tex_to_wire(&math),
+            tex::compile_tex_to_wire(&math),
+            "wire {math:?}"
+        );
+        let doc = match y % 9 {
+            0 => format!(r#"{{"op":"init","title":"{}"}}"#, "z".repeat(z % 258)),
+            1 => format!(r#"{{"op":"init","id":"{}"}}"#, "x".repeat(z % 66)),
+            2 => format!(r#"{{"op":"bad{digit}"}}"#),
+            3 => format!(r#"{{"id":{digit}}}"#),
+            4 => format!("{{\"op\":\"init\",\"id\":\"{control}{digit}\"}}"),
+            5 => format!(r#"{{"op":"init","title":[{z},{{"a":true}}]}}"#),
+            6 => format!(r#"{{"op":"init","id":{z}"#),
+            7 => String::new(),
+            _ => format!(r#"{{"op":"init","id":"{i}","title":"\u03bb\n{digit}"}}"#),
+        };
+        line(&doc);
+        batch(i, x);
+        policy(i, x);
+        count += 1;
+    }
+    println!(
+        "{}",
+        serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
+            "validate_first_party_url","diagram_kind","parse_query","request_host_name",
+            "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
+            "compile_tex_to_wire","feed_line","compile_document","dry_run_widget","site_policies"
+        ]})
+    );
+}

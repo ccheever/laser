@@ -1,0 +1,370 @@
+# Contract CLI assertion study
+
+## Route segments
+
+The minimal public fixture uses the invalid list in
+tests/it/static_data_pages.rs. The oracle links the contract rlib and
+checks the diagnostic ID for each of those sources. The segment answer
+comes from the original private validator, included verbatim at build
+time in the oracle alone. The extra vectors cover byte-class boundaries,
+UTF-8 refusal, precedence, URL dot forms and a deterministic LCG stream.
+The segment cases precede the separate page publication tests.
+
+The validator borrows bytes and returns a scalar status. Base snapshot
+006 supplies base_validate. A preliminary separator scan with a deferred
+control error preserves the diagnostic for a control followed by a slash.
+Testing the decoded dot spelling directly avoids allocating a lowercase
+string. A real failure still needs its index and provenance from the
+outer pass. The native checker retains residual bounds checks, including
+the index after an encoded dot. These remain checked at runtime.
+
+[Raw pairs](baseline.json) cover 410,000 calls per sample including
+validation. Checksums all equal 734000. Across five pairs,
+median wall times were 38.53 ms in Rust and 18.93 ms in K. Observed
+ranges were 26.41–44.01 ms and 17.63–26.27 ms. Peak process RSS was
+9,216 KiB for all Rust runs and 9,216–9,984 KiB for K, including
+startup and fixture compilation. This measures only the segment
+validator on a busy shared host. The first link attempt using
+release/deps produced E0463 "can't find crate". Reading Cargo's JSON
+artifact list fixed it. kmutate refused 40 of 40 faults on segment.lsrk.
+
+## Pages
+
+K owns the typed validator, credit, pattern substitution, canonicalization,
+and a hash table of full folded URLs. The location sources are exact copies
+from route/vendor/location. Both route/src/table.rs and route/src/location.rs
+delegate these operations to location. Every path and query non-ASCII byte
+is percent encoded by location/src/url.rs path_query. NFD, full case folding
+and NFD again reduce to ASCII lowercasing on this domain. The pass checks
+this invariant. A bucket hit requires full equality. Only successful
+inserts advance the persistent cursor, so a failed growth or a short
+collision report can retry over the same store. Attempts past the total
+cap are represented by 16385, since no subsequent attempt can succeed.
+
+The typed and segment oracles call the pinned private bodies. Path keys
+use Rust substitution, encoding, canonicalization and ICU. The claim trace
+and credit vectors use a harness model of the private loop. The original
+tests exercise the actual loop with crossed routes, empty and closed
+domains and literal collisions. The adapter now replaces the
+entire Rust page module. K requests per-item calls and owns the ordered
+outcome. Rust retains compilation, VM execution and trap details,
+external table checking and BTreeMap conversion. The K implementation
+is partial.
+
+## Assertion values
+
+Unchanged sources from engine/core-eval supply prefix value validation,
+equality, UTF-8, debug escaping and byte writing. The join selects the
+needed declarations from those files. Number rendering calls the mode 5
+formatter from num on the original binary64 bits. K uses an explicit
+stack to walk nested values, returns -1 on short stack or destination
+and -2 on malformed values. The native adapter copies Rust values into
+core-eval prefix order. The exact equality result, including incomparable
+pairs, and finiteness of nested values are checked against Rust. The
+public mismatch, NaN and condition messages come from contract::compile.
+The generated replay tests exact and one-byte-short destinations.
+Independent of this pass, the page-only adapted suite had exactly the
+same 116 named failures as stock.
+
+## Scenario actions
+
+The K transaction maps each slot to an immutable old handle or a
+staged replacement. The caller supplies payload cells and runs the
+external evaluator. K checks declared writes and selects the snapshot
+through action, validation, commit and rollback. The fixture in
+assert_scenarios.rs constructs the original two-slot plan in the Rust
+oracle. K replays its write-read-write sequence on three input triples.
+The end-to-end Rust unit test runs the real bytecode over the adapted
+scope. K also classifies route and clock references, checks refinement
+values, scores lifted names and refuses the 65th action. The component
+walk, substitution and wrapper synthesis remain in Rust. Replaying a
+snapshot does not establish an independent end-to-end K compiler.
+
+The first adapted suite with all three source modules in use matched
+the stock failure list. Two seeded changes to the route substitution
+guard made native execution stop advancing. Terminated the specific
+stuck test children and added a CPU bound to new mutation runs. A
+surviving NaN comparison warranted new differential vectors for every
+value paired with infinity.
+
+## Previews and dependencies
+
+The preview writer uses base 006 JSON string quoting and decimal output.
+The syntax adapter lends a header, option and node sequence. K checks
+ranges, applies last-wins replacement, sorts keys by UTF-8 bytes and
+selects components in walk order. Rust retains the syntax walk and
+fallback expression debug text. It also decodes the JSON result into
+the serde_json return type. The pinned preview fixture, empty document,
+mixed options and repeated key are differential cases. The parser
+rejects repeated options in source, so the duplicate case edits the
+parsed fixture before calling both sides.
+
+For why queries, the adapter extracts identifiers and view hits from
+Rust syntax. K walks a reader graph to a fixed point, propagates
+providers to injectors and maintains a sorted unique output. Eighteen
+targets cover the pinned fixture and a synthetic graph with cycles,
+fan-in, resources and multiple injectors. The original component reader
+function is the oracle. The enclosing why queries still use Rust
+for spans, caller searches and JSON assembly. Recovery order is in K.
+
+## Scenario text and integration harness
+
+snapshots.lsrk reads checked, length-prefixed slot names followed by
+core-eval values. It zips before and after in authored order and renders
+only changed slots, falling back to the full final snapshot if none
+changed. The 30 Rust vectors include a missing tail, renamed columns,
+Unicode, NaN, signed zero, non-comparable values, and empty state. A
+short destination test tries every smaller capacity. A helper returning
+a borrowed slice triggered LSR1002. Local tail and take bindings avoid a
+second lifetime at the call boundary.
+
+The first Wasm probe exercised segment validation. The expanded probe
+runs all vector families including side effects on the page and slot
+stores. The host writes little-endian descriptors in newly grown Wasm
+memory. No test assumes the location of the compiler stack.
+
+## Page diagnostic text
+
+page_errors.lsrk writes the exact element and collision message. K now
+writes the public pass and error ID too. The adapter attaches the span.
+The element and collision differential uses 24 cases. Five call the
+unmodified compiler on duplicate, literal and crossing-route collisions
+and a typed mismatch. Other cases compare the private segment and type
+reasons with the original Rust message templates. Redirect and encoding
+failures exercise the pinned templates directly. This checks exact text
+independently of whether a compiler input can reach the branch.
+
+## Inputs and remaining gaps
+
+The linked oracle is built from the unmodified workspace. For private
+functions the harness also extracts exact definitions into the scratch
+Rust consumer. It reads the assigned raw Rust fixtures and tests the
+selected boundaries. It does not harvest every driver API call. A
+credit and claim model, template-only messages, projected syntax events
+and prepared values are weaker evidence than driving the corresponding
+whole compiler passes. The adapted full suite retains the original
+tests, and the stock comparison runs the same command without the
+adapter. Neither a matching failure list nor a passing dependent
+establishes rung 3 while bodies remain in Rust.
+
+The shared record update did not remove the need for the join. The
+private writer and the value helpers share their mutable context.
+Only scalars and slices cross the ABI. Remaining integrations need
+the upstream checked-file and plan producers described in NOTES.md.
+No local duplicate schema or fallback implementation was installed.
+No separate reviewer or performance panel ran in this lane.
+
+## Initial verification
+
+The full joined tests gave 831/831 passes in Native -O3, ASan/UBSan
+and Pilot. The oracle checks 838 vectors. The twenty path operations
+share one stateful test and twelve additional K tests cover refusal,
+retry, handle checks and undersized loans. Node replayed all 838
+vectors through the wasm32 ABI. Lean approved 883 of 1,392 sites on
+the joined verification unit and 1,350 of 2,225 in the complete
+release and Wasm builds. The remaining 509 and 875 respectively keep
+their runtime checks. Many of the latter come from indexed loans in
+the joined dependencies and cursor arithmetic. A successful build
+does not establish that all accesses were statically certified.
+
+Early audits admitted changes to corrupt chain handling, the distinction
+between NaN and infinity, bad syntax ranges and propagation across
+unrelated graph roles. Regression cases now cover short chains,
+non-finite preview numbers, skipped node events, malformed reader
+tails and a name used by different edge kinds. Mutation runs are
+scoped by source and the associated vector families. The whole join
+is tested separately. The audit uses 40 faults per source with seed 1.
+The specific unchanged outcomes are in mutation-survivors.tsv.
+
+## Initial results and limits
+
+The linked Rust harvest matched all 838 committed vectors byte for
+byte. All 21 manually selected changes were refused. The seeded audit
+rejected 317 of 320 changes in the eight group implementations. One
+scenario phase check and two snapshot bounds checks are equivalent
+under earlier or later guards. See [the three cases](mutation-survivors.tsv).
+The differential run, independent module audits and two suite runs
+were collected separately under the same pins. Each staged module was
+compared byte for byte with the checked-in implementation before
+combining the initial observations. The latest evidence supersedes
+these initial counts.
+
+| Cargo run | Contract passed | Failed | Ignored | exact-agent-mcp passed | Failed |
+|---|---:|---:|---:|---:|---:|
+| Unmodified reference | 2275 | 116 | 4 | 19 | 0 |
+| Scratch adapter | 2275 | 116 | 4 | 19 | 0 |
+
+Both Cargo invocations exited with 101. All ten assigned integration
+cases and the inline scenario action test passed in both. The failed
+test names matched exactly. The five failing targets were it (108),
+llp1248_wave1 (1), pages (1), ported (2) and vnext (4). The first
+failure reported a Table refusal for regions.container. This is one
+observed symptom. No common cause for all 116 failures was established.
+The repository gate passed, including 22 caps tests and the issue and
+reference checks. The group remains partial on rung 2.
+
+## Compiler update 4 audit
+
+The integration branch and active environment select 9d7587d8. The
+silent findings inventory for contract/cli lists three unchecked
+invariants and 110 false alarms. No such invariant occurs in this
+group's joined source. The duplicate scan is clean and the join has
+no signed i64 slice, arena export, large Wasm frame or arithmetic on
+unbound f32 literals. The active compiler rejects unresolved calls.
+All nonliteral eq_at comparisons are guarded for length. Explicit
+negative and positive windows exercise enum variants, lifted action
+prefixes and the route slot. Snapshot 006 matches all six base files.
+The oracle rebuilds the Unicode Debug ranges over every scalar using
+the pinned Rust toolchain and compares the vendored K bytes.
+
+A deterministic generator composes nested values, controls, invalid
+UTF-8, numeric bits, route spellings, reader edges and preview syntax.
+The initial million iterations matched, including 32,259 short writer
+checks. Each of 23 early-return changes to the generated ABI bindings
+caused the comparison to fail. The instrumentation is confined to the
+oracle. Negative controls never edit production bindings or the tests.
+
+## Whole route declaration protocol
+
+The scratch copy now replaces route_pages.rs in its entirety. K
+requests lowering, reserves literals and redirects, consumes evaluator
+results once in declaration order, selects the matching row and enum,
+charges lists, checks elements, and controls the single final table
+check. A per-row slot stores an item lease plus one, including empty
+lists. Zero means no closed domain. Only the successful publication
+path exposes these slots for the table and BTreeMap representation.
+Failed passes accumulate ordered errors with the original spans.
+Growth retries a completion without calling the evaluator again.
+
+The adapter executes the external lowerer, evaluator and table calls
+and lends their payloads. It converts the returned handles into the
+public Rust object shapes. That interface is still Rust. The first
+smoke run with the complete file replaced passed all ten assigned
+tests. The protocol tests compare the public messages and IDs,
+capacity, missing declarations, rejections and the final row mapping.
+
+## Assertion and query requests
+
+assert_flow.lsrk now drives operand reads and handles evaluation
+failures, budget trap classification, short output retries, rejection
+order and terminal status. An index of exact-plan derive rows owns
+cache hits and handle publication. The Rust shim supplies the payload
+cells and executes evaluator requests. The query cursor chooses file
+read or stdin, overlay order after canonicalization, and full graph
+or per-unit recovery. It also decides whether the result is partial.
+The private request tests cover read and root failures, both overlay
+shapes, empty recovery, missing syntax trees, multi-item rejection
+and cache reuse. Matching definitions and projecting their metadata
+still need the Rust AST and type views. Rust constructs serde_json
+values for provenance and converts the preview document to its public
+return type. These operations remain outside the coverage claim.
+
+## Scenario step execution
+
+The K cursor selects each statement, charges only actions, visits
+preconditions before arguments, and requests the right operand only
+for a two-sided expectation. An array of eight words carries the next
+request, bounds, cursor, turns, local counts, index and first error.
+Binding names are written by the same K entry when constructing the
+wrapper and looking up the evaluated derive. The host supplies typed
+values, actions and post-action invariant checks. It builds error
+records with K text and the span of the current statement.
+
+The Rust oracle extracted the ProductPicker base, two scenarios and two
+negative sources from llp1223_002.rs. The successful scenario compilation
+emitted byte-identical plan bytes to the base. Both failing inputs gave
+the expected ID and exact messages, including the fourth action's state
+and first action's slot diff. Twelve diagnostic vectors use the pinned
+Rust templates. The focused K replay passed 22 checks on all three
+arms, including short output at every byte, empty lists, malformed
+completions, failed requirements and action budget exhaustion.
+
+## Audit method on the expanded implementation
+
+The comparison uses rustc 1.100.1 and the compiler selected by the
+lane environment. The reference and adapter invocations use identical
+Cargo flags on one disposable tree. Only three source files differed
+in the adapted copy. All 382 files in contract/cli/tests, four in
+agent/mcp/tests and the scenario unit test section matched the reference
+byte for byte. The integration result still depends on the stock suite.
+
+Seed 9d7587d83e5176c1 drives one million rounds of the linked native
+comparison. Rounds cover accepted and rejected routes, actual
+value formatting and comparison, control requests, cache and snapshot
+operations, preview and reader projections and public message bytes.
+The stream includes Unicode scalars, invalid UTF-8, nested aggregates,
+line breaks, controls, all 256 tag bytes and raw binary64 patterns.
+Invalid wire tags have a separate protocol refusal check. Rust value
+oracles use valid typed objects. On mismatch the failing assertion
+reports its operands or the seed position. This samples the exported
+queries at their input boundaries. It does not claim whole-language
+parsing or one million full CLI compilations.
+
+Numbers cross the ABI as bits, preserving the sign of zero. NaN checks
+use the class and the original equality semantics regardless of payload.
+The rendered bytes and the special IEEE-754 failure explanation must
+match exactly. The new value and turn entry points return decisions
+or text. None publishes a platform libm result.
+
+The latest native run completed a million iterations with 32,259
+deliberately short writes. Disabling each of 31 generated K bindings
+in turn made that run's short control fail. Each negative control
+requires its own early-return marker and a panic. The logs show that
+the comparisons produced those panics. The
+binding substitutions live only in negative.rs in scratch. The Cargo
+adapter links the original generated library. Wasm replay matched 856
+vectors, including the twelve new scenario messages, and the module
+was 90,135 bytes. Joined verification approved 1,294 of 1,852 sites.
+The 558 residuals include 375 missing certificates, 171 nonlinear or
+wrapping expressions and 12 untracked fields. Release native and Wasm
+each approved 1,761 of 2,685 and retained 924 runtime checks. Some new
+residuals are cursor increments and adding an offset to a result tag.
+The active bounds and comparison checks remain in the code.
+
+The probe scan and exact mixed-block counts are in
+[repro](repro/README.md). The group coverage file has one entry for
+each assigned Rust path. A search across the port found no duplicate
+coverage rows. The four isolated probes deliberately fail name
+resolution. No unbound calls occur in the production join.
+
+## Current integration comparison
+
+Both offline unmodified suites exited 101. Stock and adapted each
+passed 2,275 Contract tests and all 19 exact-agent-mcp tests, with
+116 failures and four ignored in Contract. All ten static data cases,
+the inline transaction test and the ProductPicker case passed in both.
+Every failing test name and panic location matched. Comparing the
+first message line after each panic found one difference, the elapsed
+duration in forma_rows_check's worst-case write budget. Both runs
+failed that budget. This comparison does not imply identical full logs.
+
+The adapter build also reports an unused Code import and an unused
+icu_casemap dependency. The Rust workspace manifest is unchanged.
+K folds already canonical, percent-encoded ASCII URLs. The Rust
+oracle still exercises the ICU reference. The first stock refusal
+was for regions.container. Other tests included distinct failures,
+such as an unrepresented border radius style alternative. These are
+observed symptoms and remain outside the three editable source modules.
+The stock failure prevents an integrated pass.
+
+## Final replay and mutation counts
+
+The Rust harvest reproduced 856 committed rows. The final joined
+replay passed 865/865 on optimized native, ASan/UBSan and Pilot.
+Stateful path vectors share a replay, and extra private tests exercise
+request ordering, invalid state and retry. Wasm passed all 856 rows.
+All 32 targeted edits failed a K test, including removal of two page
+guards. The initial malformed completion fixture returned too early
+because its item count was zero. One live item and two route rows let
+the UTF-8 and exhausted-cursor mutations reach their own branches.
+
+The independent kmutate runs used seed 1 and 40 edits for each of
+11 implementation files. They refused 437/440 with zero timeouts.
+The three survivors are [equivalent](mutation-survivors.tsv). Each new
+implementation refused all 40. The evidence combines the differential,
+source-specific audits, final replay and suites. The initial eight
+audits used the vector families current when they ran. Subsequent
+page, flow and turn audits exercised the new families. The recorded
+commands operated on the same implementation bytes and pins. The
+default check rebuilds and runs all phases on the final corpus and
+keeps both Cargo failures visible.

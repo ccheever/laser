@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/corpus.lsrk	8	1	>=	>	refused	1	requires job.len>=3
+compare/corpus.lsrk	10	1	not	(removed)	refused	1	if not passed: return 3
+compare/corpus.lsrk	10	1	not passed	true	refused	1	if not passed: return 3
+compare/corpus.lsrk	13	1	job[0]<tags.len	false	refused	1	while job[0]<tags.len:
+compare/corpus.lsrk	13	1	<	<=	refused	1	while job[0]<tags.len:
+compare/corpus.lsrk	28	1	<	<=	refused	0	for i in 0..<ends.len:
+compare/corpus.lsrk	31	1	or	and	refused	1	if line.len<6 or id.len>line.len-6: continue
+compare/corpus.lsrk	31	1	<	<=	refused	1	if line.len<6 or id.len>line.len-6: continue
+compare/corpus.lsrk	31	1	line.len<6 or id.len>line.len-6	true	refused	1	if line.len<6 or id.len>line.len-6: continue
+compare/corpus.lsrk	32	1	or	and	refused	1	if not line.eq_at(0,b"view ") or not line.eq_at(5,id) or line[5+id.len]!=32: continue
+compare/corpus.lsrk	32	1	!=	==	refused	1	if not line.eq_at(0,b"view ") or not line.eq_at(5,id) or line[5+id.len]!=32: continue
+compare/corpus.lsrk	35	1	line.len-at==value.len and line.eq_at(at,value)	true	refused	1	if line.len-at==value.len and line.eq_at(at,value): return true
+compare/corpus.lsrk	35	1	and	or	refused	1	if line.len-at==value.len and line.eq_at(at,value): return true
+compare/corpus.lsrk	42	1	and	or	refused	1	return not prerendered and base_find(s: source, needle: b"\"tabpanel\"", start: 0)>=0
+compare/corpus.lsrk	44	1	persist[i]!=0	true	refused	1	if persist[i]!=0: return true
+compare/corpus.lsrk	44	1	!=	==	refused	1	if persist[i]!=0: return true
+compare/corpus.lsrk	49	1	<=	<	refused	1	if n<=as_u64(dst.len):
+compare/corpus.lsrk	49	1	n<=as_u64(dst.len)	false	refused	0	if n<=as_u64(dst.len):
+compare/corpus.lsrk	49	1	n<=as_u64(dst.len)	true	refused	1	if n<=as_u64(dst.len):
+compare/corpus.lsrk	56	1	==	!=	refused	1	if kind==1: return dt_corpus_suffix(name:, suffix: b" (stored)", edit dst:)
+compare/corpus.lsrk	56	1	kind==1	true	refused	1	if kind==1: return dt_corpus_suffix(name:, suffix: b" (stored)", edit dst:)
+compare/corpus.lsrk	57	1	==	!=	refused	1	if kind==2: return dt_corpus_suffix(name:, suffix: b" (prerendered)", edit dst:)
+compare/corpus.lsrk	61	1	line.len<8 or not line.eq_at(0,b"view \"")	false	refused	1	if line.len<8 or not line.eq_at(0,b"view \""): return 0
+compare/corpus.lsrk	61	1	or	and	refused	1	if line.len<8 or not line.eq_at(0,b"view \""): return 0
+compare/corpus.lsrk	64	1	base_find(s: line.take(as_u32(last)), needle: b"\\", start: 6)>=0	false	refused	1	if base_find(s: line.take(as_u32(last)), needle: b"\\", start: 6)>=0: return 0
+compare/corpus.lsrk	64	1	base_find(s: line.take(as_u32(last)), needle: b"\\", start: 6)>=0	true	refused	1	if base_find(s: line.take(as_u32(last)), needle: b"\\", start: 6)>=0: return 0
+compare/corpus.lsrk	71	1	>=	>	refused	1	requires job.len>=5
+compare/corpus.lsrk	72	1	not compiled	false	refused	1	if not compiled: return 0
+compare/corpus.lsrk	73	1	job[2]!=0	true	refused	1	if job[2]!=0:
+compare/corpus.lsrk	76	1	job[0]<2	false	refused	1	while job[0]<2:
+compare/corpus.lsrk	76	1	<	<=	refused	1	while job[0]<2:
+compare/corpus.lsrk	81	1	i!=0	true	refused	1	if i!=0: start=ends[i-1]
+compare/corpus.lsrk	83	1	stop!=0	false	refused	1	if stop!=0:
+compare/corpus.lsrk	90	1	==	!=	refused	1	if job[0]==2:
+compare/corpus.lsrk	104	1	and	or	refused	1	if not explicit and not directory:
+compare/corpus.lsrk	104	1	not	(removed)	refused	1	if not explicit and not directory:
+compare/corpus.lsrk	106	1	path[path.len-10]==47	true	refused	1	if path[path.len-10]==47: return 0
+compare/corpus.lsrk	107	1	not regular	false	refused	1	if not regular: return 2
+compare/corpus.lsrk	108	1	path.len>=14 and path.eq_at(path.len-14,b".test.contract")	false	refused	1	if path.len>=14 and path.eq_at(path.len-14,b".test.contract"): return 0
+compare/corpus.lsrk	108	1	path.len>=14 and path.eq_at(path.len-14,b".test.contract")	true	refused	1	if path.len>=14 and path.eq_at(path.len-14,b".test.contract"): return 0

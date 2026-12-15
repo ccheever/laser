@@ -1,0 +1,221 @@
+// A shadow sees the whole CSS parse first (for aliases), followed by
+// the split members. A failed member carries the reader's exact refusal.
+const FORMA_SREL: Slice[u8]=b"the kernel takes only px in a shadow; use px values"
+
+fn forma_slooks(data,x: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.read_u32_le(0)>1: return forma_write(edit dst:, pos: 0, v: 1)
+	let part=8+data.read_u32_le(4)
+	let head=part+8+data.read_u32_le(part+4)
+	if data.read_u32_le(head)!=0: return forma_write(edit dst:, pos: 0, v: 0)
+	let s=data.tail(head+8)
+	var lengths: u32=0
+	var inset=false
+	var at: u32=0
+	var i: u32=0
+	while i<s.len:
+		let tag=s.read_u32_le(i)
+		let stop=s.read_u32_le(i+4)
+		let name=s.tail(i+24).take(s.read_u32_le(i+16))
+		if tag==4 or (tag==2 and (s.read_u64_le(i+8)<<1)==0): lengths+=1
+		if tag==0:
+			if forma_vword(s: name, word: b"inset"): inset=true
+			if at==x.len: return forma_face_ask(edit dst:, tag: 3, key: name)
+			if x.read_u32_le(at)!=0: lengths+=1
+			at+=8
+		if tag==6 and forma_qfunc(name)<4:
+			var j=forma_qnext(s:, at: i)
+			while j<stop:
+				let child=s.read_u32_le(j)
+				if child==4:
+					lengths+=1
+					break
+				if child==0:
+					let key=s.tail(j+24).take(s.read_u32_le(j+16))
+					if at==x.len: return forma_face_ask(edit dst:, tag: 4, key:)
+					if x.read_u32_le(at)==0:
+						at+=8
+						if at==x.len: return forma_face_ask(edit dst:, tag: 3, key:)
+					at+=8
+					if x.read_u32_le(at-8)!=0:
+						lengths+=1
+						break
+				j=forma_qnext(s:, at: j)
+		i=stop
+	if inset or lengths>=2: return forma_write(edit dst:, pos: 0, v: 1)
+	return forma_write(edit dst:, pos: 0, v: 0)
+
+fn forma_sfail(edit dst: Slice[u8], why: Slice[u8]) -> u32:
+	return forma_face_ask(edit dst:, tag: 1, key: why)
+
+fn forma_sask(edit dst: Slice[u8], tag,index: u32) -> u32:
+	let h=forma_write(edit dst:, pos: 0, v: tag)
+	return forma_write(edit dst:, pos: h, v: index)
+
+fn forma_snumber(edit dst: Slice[u8], bits: u64, unit,why: Slice[u8]) -> u32:
+	let h=forma_face_ask(edit dst:, tag: 1, key: b"`")
+	let a=forma_rnum(edit dst:, pos: h, x: f64_from_bits(bits))
+	let b=forma_add(edit dst:, pos: a, s: unit)
+	return forma_add(edit dst:, pos: b, s: why)
+
+fn forma_spx(edit dst: Slice[u8], p: u32, bits: u64) -> u32:
+	let a=forma_write(edit dst:, pos: p, v: 2)
+	let b=forma_write(edit dst:, pos: a, v: 8)
+	let c=forma_write(edit dst:, pos: b, v: as_u32(bits))
+	return forma_write(edit dst:, pos: c, v: as_u32(bits>>32))
+
+fn forma_sbase(edit dst: Slice[u8], p: u32, key: Slice[u8]) -> u32:
+	let a=forma_write(edit dst:, pos: p, v: 6)
+	let b=forma_write(edit dst:, pos: a, v: key.len+32)
+	return forma_qbase(name: key, edit pool: dst, pos: b)
+
+// A length writes a packet. A colour leaves p unchanged. A high word of
+// all ones signals an immediate refusal or an outstanding dependency.
+fn forma_slength(s,x: Slice[u8], i,at,p,index: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let done: u64=0xffffffff00000000
+	let tag=s.read_u32_le(i)
+	let name=s.tail(i+24).take(s.read_u32_le(i+16))
+	var bits=s.read_u64_le(i+8)
+	var next=at
+	if tag==2:
+		if (bits<<1)!=0: return done|as_u64(forma_snumber(edit dst:, bits:, unit: b"", why: b"`: a shadow's length says px (unitless only zero)"))
+		bits=0
+	else if tag==4:
+		if forma_equal(a: name, b: b"rem") or forma_equal(a: name, b: b"em"):
+			return done|as_u64(forma_vfail(edit dst:, id: 1, a: b"a shadow's length: ", b: FORMA_SREL, c: b""))
+		if not forma_equal(a: name, b: b"px"):
+			return done|as_u64(forma_snumber(edit dst:, bits:, unit: name, why: b"`: a shadow's length is px"))
+	else if tag==0 or (tag==6 and forma_qfunc(name)<4):
+		if tag==0:
+			if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: name))
+			next+=8
+			if x.read_u32_le(next-8)!=0: return (as_u64(next)<<32)|as_u64(forma_sbase(edit dst:, p:, key: name))
+			if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 3, key: name))
+		else if next==x.len: return done|as_u64(forma_sask(edit dst:, tag: 14, index:))
+		let kind=x.read_u32_le(next)
+		let val=x.tail(next+8).take(x.read_u32_le(next+4))
+		next+=8+val.len
+		if kind==0 or kind>6: return (as_u64(next)<<32)|as_u64(p)
+		if kind==1: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b"` is a number, not a shadow's length"))
+		if kind==6:
+			if tag==0:
+				var j: u32=16
+				while j<val.len:
+					if val.read_u32_le(j+4)!=1:
+						j+=16
+						continue
+					let end=j+val.read_u32_le(j)
+					var k: u32=16
+					var seen=false
+					while k<j:
+						if val.read_u32_le(k+4)==1:
+							if forma_rsame(data: val, a: k, b: j, atom: true): seen=true
+							k+=val.read_u32_le(k)
+						else: k+=16
+					if not seen:
+						if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: val.tail(j+16).take(end-j-16)))
+						next+=8
+					j=end
+			let a=forma_write(edit dst:, pos: p, v: 6)
+			let b=forma_write(edit dst:, pos: a, v: val.len)
+			return (as_u64(next)<<32)|as_u64(forma_add(edit dst:, pos: b, s: val))
+		if kind==5:
+			if tag==0:
+				if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: val))
+				next+=8
+			if tag==6 or x.read_u32_le(next-8)!=0: return (as_u64(next)<<32)|as_u64(forma_sbase(edit dst:, p:, key: val))
+		if kind!=2:
+			var h=forma_face_ask(edit dst:, tag: 1, key: b"`")
+			if tag==0: h=forma_add(edit dst:, pos: h, s: name)
+			else: h=forma_face_put_number(edit dst:, pos: h, bits: val.read_u64_le(0), kind:)
+			let b=forma_add(edit dst:, pos: h, s: b"` in a shadow: ")
+			return done|as_u64(forma_add(edit dst:, pos: b, s: FORMA_SREL))
+		bits=val.read_u64_le(0)
+	else: return (as_u64(next)<<32)|as_u64(p)
+	if (bits&0x7fffffffffffffff)>0x47efffffe0000000:
+		return done|as_u64(forma_snumber(edit dst:, bits:, unit: b"px", why: b"` is past the lengths a shadow holds"))
+	return (as_u64(next)<<32)|as_u64(forma_spx(edit dst:, p:, bits:))
+
+// Successful output is count, then (inset, length count, colour present)
+// and its length packets. Colours and aliases stay in the resolver loan.
+@export_abi
+pub fn forma_shadow_fold(op: u32, data,x: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==41: return forma_slooks(data:, x:, edit dst:)
+	let text=op==43
+	let count=data.read_u32_le(0)
+	let raw=data.tail(8).take(data.read_u32_le(4))
+	let head=8+raw.len
+	let whole=data.tail(head+8).take(data.read_u32_le(head+4))
+	var at: u32=0
+	if data.read_u32_le(head)==0 and whole.len>=24 and whole.read_u32_le(0)==0 and whole.read_u32_le(4)==whole.len:
+		let key=whole.tail(24)
+		if x.len==0: return forma_face_ask(edit dst:, tag: 3, key:)
+		let answer=x.read_u32_le(0)
+		at=8+x.read_u32_le(4)
+		if answer==9 or answer==11:
+			if text==(answer==11): return forma_write(edit dst:, pos: 0, v: 16)
+			return forma_qbad(edit dst:, s: key, tag: 1, reason: b"` is the other row's shadow")
+	let end=forma_trim(s: raw, start: 0, end: raw.len)
+	let start=forma_skip(s: raw, start: 0, stop: end)
+	if forma_vword(s: raw.tail(start).take(end-start), word: b"none"): return forma_sask(edit dst:, tag: 0, index: 0)
+	if text and count>1: return forma_sfail(edit dst:, why: b"a text shadow is one shadow, not a list")
+	if count>8: return forma_sfail(edit dst:, why: b"at most 8 shadows in one box-shadow")
+	var cursor=head+8+whole.len
+	var index: u32=0
+	var p=forma_sask(edit dst:, tag: 0, index: count)
+	for member in 0..<count:
+		let err=data.read_u32_le(cursor)
+		let s=data.tail(cursor+8).take(data.read_u32_le(cursor+4))
+		if err!=0: return forma_face_ask(edit dst:, tag: err, key: s)
+		cursor+=8+s.len
+		var inset: u32=0
+		var color: u32=0
+		var closed=false
+		var negative=false
+		var lengths: u32=0
+		let row=p
+		if p>dst.len or dst.len-p<12: return FORMA_SHORT
+		p+=12
+		var i: u32=0
+		while i<s.len:
+			let tag=s.read_u32_le(i)
+			let word=s.tail(i+24).take(s.read_u32_le(i+16))
+			if tag==0 and forma_vword(s: word, word: b"inset"):
+				if text: return forma_sfail(edit dst:, why: b"a text shadow is never `inset`")
+				if inset!=0: return forma_sfail(edit dst:, why: b"`inset` once per shadow")
+				inset=1
+				closed=lengths!=0
+			else:
+				let result=forma_slength(s:, x:, i:, at:, p:, index:, edit dst:)
+				at=as_u32(result>>32)
+				let after=as_u32(result)
+				if at==FORMA_SHORT or after==FORMA_SHORT: return after
+				if after!=p:
+					if closed: return forma_sfail(edit dst:, why: b"the lengths are written together: <offset-x> <offset-y> [<blur> [<spread>]]")
+					if lengths==2 and dst.read_u32_le(p)==2: negative=f64_from_bits(dst.read_u64_le(p+8))<0.0
+					lengths+=1
+					p=after
+				else:
+					if color!=0: return forma_sfail(edit dst:, why: b"one colour, and lengths in px (unitless zero)")
+					closed=lengths!=0
+					color=2
+					if not (text and tag==0 and forma_vword(s: word, word: b"currentcolor")):
+						if at==x.len: return forma_sask(edit dst:, tag: 15, index:)
+						at+=8
+						color=1
+			i=s.read_u32_le(i+4)
+			index+=1
+		if lengths==4 and text: return forma_sfail(edit dst:, why: b"a text shadow has no spread: <offset-x> <offset-y> [<blur>]")
+		if lengths<2 or lengths>4:
+			if text: return forma_sfail(edit dst:, why: b"two or three lengths: <offset-x> <offset-y> [<blur>]")
+			return forma_sfail(edit dst:, why: b"two to four lengths: <offset-x> <offset-y> [<blur> [<spread>]]")
+		if negative: return forma_sfail(edit dst:, why: b"a blur radius is never negative")
+		if color==0 and not text: return forma_sfail(edit dst:, why: b"write the colour: CSS's default, currentcolor, is not one a box shadow holds")
+		if color==2: color=0
+		let h=forma_write(edit dst:, pos: row, v: inset)
+		let j=forma_write(edit dst:, pos: h, v: lengths)
+		let k=forma_write(edit dst:, pos: j, v: color)
+		if k==FORMA_SHORT: return k
+	return p

@@ -1,0 +1,55 @@
+{
+  "check/axes.lsrk": {
+    "refused": 40
+  },
+  "check/bounds.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "check/cache.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "check/dials.lsrk": {
+    "refused": 40
+  },
+  "check/finish.lsrk": {
+    "refused": 33,
+    "SURVIVED": 7
+  },
+  "check/graph.lsrk": {
+    "refused": 40
+  },
+  "check/infer.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "check/names.lsrk": {
+    "refused": 40
+  },
+  "check/operand.lsrk": {
+    "refused": 40
+  },
+  "check/pairs.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "check/probes.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "check/reach.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "check/schedule.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "check/scope.lsrk": {
+    "refused": 40
+  },
+  "check/walk.lsrk": {
+    "refused": 40
+  }
+}

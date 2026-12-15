@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	118	1	id==67	false	refused	29	if id==67: return sa_member(s:, p:, row: b"*59", edit v:, edit dst:)

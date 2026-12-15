@@ -1,0 +1,70 @@
+record gd_Wake:
+	epoch: u64
+	feedback: bool
+	thread: u32
+	interrupt: bool
+
+fn gd_wake(interrupt: bool) -> gd_Wake:
+	facets no_gc, fuel
+	return gd_Wake(epoch: 0, feedback: false, thread: 0, interrupt: interrupt)
+
+fn gd_bind(edit wake: gd_Wake, thread: u32) -> bool:
+	facets no_gc, fuel
+	if thread==0 or wake.thread!=0: return false
+	wake.thread=thread
+	return true
+
+fn gd_arm(wake: gd_Wake) -> u64:
+	facets no_gc, fuel
+	return wake.epoch
+
+fn gd_interrupted(wake: gd_Wake, observed: u64) -> bool:
+	facets no_gc, fuel
+	return observed!=wake.epoch
+
+// Bit 0 requests the interrupt callback. Bit 1 requests unpark afterwards.
+fn gd_signal(edit wake: gd_Wake, ready: bool) -> u32:
+	facets no_gc, fuel
+	if ready: wake.feedback=true
+	wake.epoch=wake.epoch+%1
+	var actions: u32=0
+	if wake.interrupt: actions=1
+	if wake.thread!=0: actions+=2
+	return actions
+
+fn gd_take_feedback(edit wake: gd_Wake) -> bool:
+	facets no_gc, fuel
+	let had=wake.feedback
+	wake.feedback=false
+	return had
+
+pub fn gd_outcome(body, presentation: u32) -> u32:
+	facets no_gc, fuel
+	if body==7: return 1
+	if body==8: return presentation
+	return 3
+
+// Host owns the exclusion primitive. Copy the epoch and flags together,
+// release the loan before performing interrupt or unpark.
+pub fn gd_notice(edit state: Slice[u64], op: u32, interrupt: bool, observed: u64) -> u64:
+	facets no_gc, fuel
+	var wake=gd_wake(interrupt: interrupt)
+	wake.epoch=state[0]
+	wake.feedback=state[1]!=0
+	if state[2]!=0: wake.thread=1
+	if op==0: return gd_arm(wake: wake)
+	if op==1:
+		if gd_interrupted(wake: wake, observed: observed): return 1
+		return 0
+	if op==2:
+		if not gd_bind(edit wake: wake, thread: 1): return 0
+		state[2]=1
+		return 1
+	if op==3:
+		state[1]=0
+		if gd_take_feedback(edit wake: wake): return 1
+		return 0
+	let actions=gd_signal(edit wake: wake, ready: op==4)
+	state[0]=wake.epoch
+	if wake.feedback: state[1]=1
+	return as_u64(actions)

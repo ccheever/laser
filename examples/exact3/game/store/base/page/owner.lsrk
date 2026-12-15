@@ -1,0 +1,35 @@
+// The host owns only the table of aligned Rust row addresses. Slot ids
+// never cross between kinds. A trap abandons this session.
+owner GsSlab:
+	slots: Arena[u64]=arena_new(0)
+	pool: u32=4294967295
+	spare: u32=4294967295
+	pooled: u32=0
+
+	fn gs_alloc() -> u64:
+		facets no_gc
+		return gs_page_alloc(limit: GS_NONE, edit slots:, edit pool:, edit spare:, edit pooled:)
+
+	fn gs_retain(id: u32) -> bool:
+		facets no_gc
+		return gs_page_retain(edit slots:, id:)
+
+	fn gs_shared(id: u32) -> bool:
+		facets no_gc
+		return gs_page_shared(slots:, id:)
+
+	fn gs_release(id: u32) -> u32:
+		facets no_gc
+		return gs_page_release(edit slots:, id:)
+
+	fn gs_finish(id: u32) -> u32:
+		facets no_gc
+		return gs_page_finish(edit slots:, edit pool:, edit spare:, edit pooled:, id:)
+
+	fn gs_drain() -> u32:
+		facets no_gc
+		return gs_page_drain(edit slots:, edit pool:, edit spare:, edit pooled:)
+
+	fn gs_retain_table(ids: Slice[u32]) -> bool:
+		facets no_gc
+		return gs_page_retain_table(edit slots:, ids:)

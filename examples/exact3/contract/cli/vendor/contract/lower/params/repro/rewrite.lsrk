@@ -1,0 +1,8 @@
+// Same literal in an image symbol vs text content. The caller has to
+// supply the view path and owning component before editing it.
+pub fn test_cl_repro_rewrite_owner() -> bool:
+  facets no_gc, fuel
+  var hits: FixedArray[u32,3]=fixed_new()
+  let s=b"symbol:param.x"
+  if cl_params_found(text: s, flags: 0, edit hits: hits.as_mut_slice())!=1: return false
+  return cl_params_source(tag: b"image", name: b"src", positional: false) and not cl_params_source(tag: b"text", name: b"src", positional: false)

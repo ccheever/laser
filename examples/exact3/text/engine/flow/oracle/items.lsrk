@@ -1,0 +1,77 @@
+fn te_items_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var map: FixedArray[u64, 1024]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let end=p+4+data.read_u32_le(p)
+		let n=data.read_u32_le(p+4)
+		let count=data.read_u32_le(p+8)
+		p+=12
+		let t=data.tail(p)
+		let text=t.take(n)
+		p+=n
+		var at: u32=0
+		for row in 0..<count:
+			let v=te_items_push_text(text:, start: at, source: 17, style: 3)
+			if v.kind!=data.read_u32_le(p) or v.payload!=data.read_u32_le(p+4): return false
+			if v.start!=data.read_u32_le(p+8) or v.end!=data.read_u32_le(p+12): return false
+			if v.source_start!=data.read_u32_le(p+16) or v.source_end!=data.read_u32_le(p+20): return false
+			if v.style!=data.read_u32_le(p+24): return false
+			if te_item_kind_glyphless_interval(kind: v.kind, cp: v.payload)!=(data.read_u32_le(p+28)==1): return false
+			at=v.end
+			p+=32
+		if at!=n: return false
+		let len=te_items_utf16_map(text:, edit pairs: map.as_mut_slice())
+		if len<=0: return false
+		let values=map.as_slice()
+		let pairs=values.take(as_u32(len))
+		let lookups=n+2
+		for i in 0..<lookups:
+			let actual=te_items_utf16_offset(pairs:, byte: i)
+			let expected=data.read_u32_le(p)
+			if expected==0xffffffff:
+				if actual!=-1: return false
+			else if actual!=as_i64(expected): return false
+			p+=4
+		if p!=end: return false
+	return true
+
+fn te_cell_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let word=data.read_u32_le(p)
+		if te_cell_ch(word)!=data.read_u32_le(p+4): return false
+		if te_cell_is_text(word)!=(data[p+8]==1): return false
+		if te_cell_is_forced_break(word)!=(data[p+9]==1): return false
+		if te_cell_is_tab(word)!=(data[p+10]==1): return false
+		if te_cell_is_soft_hyphen(word)!=(data[p+11]==1): return false
+		if te_cell_is_empty_inline(word)!=(data[p+12]==1): return false
+		if te_cell_is_undecorated_empty(word)!=(data[p+13]==1): return false
+		if te_cell_is_bidi_control(word)!=(data[p+14]==1): return false
+		if te_cell_is_atomic(word)!=(data[p+15]==1): return false
+		if te_cell_is_place(word)!=(data[p+16]==1): return false
+		if te_cell_is_outside_line_breaking(word)!=(data[p+17]==1): return false
+		if te_cell_is_glyphless_interval(word)!=(data[p+18]==1): return false
+		p+=19
+	return true
+
+fn te_push_cases(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		if te_items_push(kind: i+3, payload: 0x2066)!=as_i64(data.read_u32_le(i*4)): return false
+	return true
+
+@export_abi
+fn test_te_item_refusal() -> bool:
+	facets no_gc, fuel
+	let invalid=te_items_push_text(text: b"\xff", start: 0, source: 0, style: 0)
+	let over=te_items_push_text(text: b"x", start: 0, source: 0xffffffff, style: 0)
+	let empty=te_items_push_text(text: b"", start: 0, source: 0, style: 0)
+	if invalid.kind!=0xffffffff or over.kind!=0xffffffff or empty.kind!=0xffffffff: return false
+	if te_items_push(kind: 0, payload: 0)!=-2 or te_items_push(kind: 8, payload: 0xd800)!=-2: return false
+	if te_items_push(kind: 1, payload: 0)!=-1 or te_items_push(kind: 2, payload: 0)!=-1: return false
+	var buf: FixedArray[u64, 1]=fixed_new()
+	if te_items_utf16_map(text: b"\xff", edit pairs: buf.as_mut_slice())!=-1: return false
+	if te_items_utf16_map(text: b"a", edit pairs: buf.as_mut_slice())!=-2: return false
+	return te_items_utf16_map(text: b"ab", edit pairs: buf.as_mut_slice())==-2

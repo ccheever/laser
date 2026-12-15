@@ -1,0 +1,4 @@
+// src/state.rs:148 needs live loans for this operation in observe/state.lsrk.
+fn cl_probe_state(m, rows, questions, counts, checks: Slice[u64], pending, held: Slice[u32], data: Slice[u8], edit order: Slice[u32], edit owners: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return la_layout_job_state_text(m:, rows:, questions:, counts:, checks:, pending:, held:, data:, edit order:, edit owners:, edit dst:)

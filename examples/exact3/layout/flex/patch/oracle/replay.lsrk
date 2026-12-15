@@ -1,0 +1,172 @@
+fn fx_p_final(d,e,q: Slice[u32]) -> bool:
+	if q[0]==0: return e.len==2 and e[0]==0 and e[1]==0
+	var at: u32=0
+	if q[5]!=0:
+		if e[0]!=9 or e[1]!=q[12] or e[2]!=q[5]: return false
+		at=3
+	if e.len!=at+24 or e[at]!=1 or e[at+1]!=q[573]: return false
+	if e[at+2]!=d[2] or e[at+3]!=q[6]: return false
+	for i in 0..<4:
+		if e[at+4+i]!=q[7+i]: return false
+	for i in 0..<8:
+		if e[at+8+i]!=d[8+i]: return false
+	if e[at+16]!=LA_HEIGHT_PROOF_MEASURED or e[at+17]!=1 or e[at+18]!=1: return false
+	if e[at+19]!=0 or e[at+20]!=0 or e[at+21]!=d[2] or e[at+22]!=q[6]: return false
+	return e[at+23]==1 and q[574]==d[20] and q[575]==d[21]
+
+fn fx_p_edit_event(d,e,q: Slice[u32]) -> u32:
+	let i=q[1]
+	if q[0]==5:
+		if e[0]!=5 or e[1]!=i: return 0
+		return 2
+	var at: u32=0
+	if q[0]==6 and q[14]!=0:
+		let k=fx_p_slot(q[15])
+		if e[0]!=8 or e[1]!=i or e[2]!=q[3] or e[3]+1!=q[14]: return 0
+		if e[4]!=q[k+14] or e[5]!=q[k+15]: return 0
+		at=6
+	if e[at]!=q[0] or e[at+1]!=i or e[at+2]!=d[fx_p_row(i)+132] or e[at+3]!=q[13]: return 0
+	if q[0]==7: return 4
+	if e[at+4]!=5 or e[at+5]!=i: return 0
+	return at+6
+
+fn fx_p_service(e,q: Slice[u32], edit v: Slice[u32]) -> u32:
+	if e[0]!=q[0] or e[1]!=q[1]: return 0
+	if q[0]==2:
+		v[0]=e[2]
+		v[1]=e[3]
+		return 4
+	if e[2]!=q[3]: return 0
+	for i in 0..<18:
+		if e[3+i]!=q[16+i]: return 0
+	for i in 0..<16: v[i]=e[21+i]
+	return 37
+
+fn fx_p_line_trial(d,e: Slice[u32]) -> bool:
+	facets fuel
+	var q: FixedArray[u32,576]=fixed_new()
+	var v: FixedArray[u32,16]=fixed_new()
+	var at: u32=0
+	for turn in 0..<512:
+		let _=fx_p_step(d:, v: v.as_slice(), edit q: q.as_mut_slice())
+		if q[0]<=1: return fx_p_final(d:, e: e.tail(at), q: q.as_slice())
+		if q[0]!=9:
+			var n: u32=0
+			if q[0]<=4: n=fx_p_service(e: e.tail(at), q: q.as_slice(), edit v: v.as_mut_slice())
+			else: n=fx_p_edit_event(d:, e: e.tail(at), q: q.as_slice())
+			if n==0: return false
+			at=at+n
+	return false
+
+fn fx_p_head_trial(d,e: Slice[u32]) -> bool:
+	facets fuel
+	let n=e[1]
+	if n<138 or n>d.len: return false
+	var q: FixedArray[u32,21]=fixed_new()
+	let _=fx_p_head(d: d.take(n), clean: false, edit q: q.as_mut_slice())
+	for i in 0..<(d.len-n):
+		if q[0]!=1 or q[1]!=i: return false
+		let _=fx_p_head(d: d.take(n), clean: d[n+i]!=0, edit q: q.as_mut_slice())
+	if q[0]!=e[0]: return false
+	if q[0]>=3:
+		for j in 2..<21:
+			if q[j]!=e[j]: return false
+	return true
+
+fn fx_p_width_trial(d,e: Slice[u32]) -> bool:
+	facets fuel
+	var q: FixedArray[u32,12]=fixed_new()
+	var row: FixedArray[u32,21]=fixed_new()
+	let n=e[0]
+	var at=n
+	let _=fx_p_width(d: d.take(n), child: row.as_slice(), edit q: q.as_mut_slice())
+	for i in 0..<(d.len-n)/21:
+		if q[0]!=2 and q[0]!=3: return false
+		let r=d.tail(at).take(21)
+		if q[0]==3:
+			if q[2]!=i: return false
+			let _=fx_p_width(d: d.take(n), child: r, edit q: q.as_mut_slice())
+		if q[0]==4 or q[0]==2:
+			if r[19]==2: return false
+			let _=fx_p_width(d: d.take(n), child: r, edit q: q.as_mut_slice())
+		else if r[19]!=2: return false
+		at=at+21
+	return at==d.len and q[0]==e[1] and q[1]==e[2]
+
+fn fx_p_request_trial(d,e: Slice[u32]) -> bool:
+	facets fuel
+	var v: FixedArray[u32,36]=fixed_new()
+	var q: FixedArray[u32,8]=fixed_new()
+	for j in 0..<4: v[j]=d[j]
+	for turn in 0..<4:
+		let _=fx_p_rule(op: 6, d: v.as_slice(), edit q: q.as_mut_slice())
+		let op=q[0]
+		if op==0 or op>3: break
+		let i=op+3
+		if v[i]!=0 or d[i]==0: return false
+		if op==2 and q[1]!=d[9]: return false
+		if op==3:
+			if q[3]!=d[10]: return false
+			v[7]=d[7]
+			v[8]=d[8]
+		v[i]=d[i]
+	for j in 4..<7:
+		if d[j]!=v[j]: return false
+	if q[2]!=e[1]: return false
+	if q[0]==0: return e[0]==0 and e[2]==d[11] and e[3]==d[12]
+	if q[0]<4 or q[0]>6 or v[q[0]]!=1: return false
+	return e[0]==1 and q[4]==e[2] and q[5]==e[3]
+
+fn fx_patch_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op==12: return fx_p_line_trial(d:, e:)
+	if op==9: return fx_p_head_trial(d:, e:)
+	if op==10: return as_u32(fx_p_clean(d))==e[0]
+	if op==11: return as_u32(fx_p_rollback(d[0]!=0))==e[0]
+	if op==8: return fx_p_width_trial(d:, e:)
+	if op==7:
+		var init: FixedArray[u32,14]=fixed_new()
+		for j in 0..<12: init[j]=d[j]
+		var q: FixedArray[u32,5]=fixed_new()
+		let _=fx_p_min(d: init.as_slice(), edit q: q.as_mut_slice())
+		if q[0]!=e[2]: return false
+		for j in 2..<5:
+			if q[j]!=e[j+1]: return false
+		if e[2]!=0: let _=fx_p_min(d:, edit q: q.as_mut_slice())
+		return q[0]==e[0] and q[1]==e[1]
+	if op==6: return fx_p_request_trial(d:, e:)
+	if op<6:
+		var q: FixedArray[u32,8]=fixed_new()
+		let _=fx_p_rule(op:, d:, edit q: q.as_mut_slice())
+		for j in 0..<e.len:
+			if e[j]!=q[j]: return false
+		return true
+	return false
+
+@export_abi
+fn fx_replay_patch(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var words: FixedArray[u32, 8192]=fixed_new()
+	for i in 0..<count:
+		var op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>8192: return i+1
+		if op>=256:
+			op=op-256
+			let edits=data.read_u32_le(at)
+			at=at+4
+			for j in 0..<edits:
+				let index=data.read_u32_le(at)
+				if index>=total: return i+1
+				words[index]=data.read_u32_le(at+4)
+				at=at+8
+		else:
+			for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+			at=at+total*4
+		if not fx_patch_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+	if at!=data.len: return count+1
+	return 0

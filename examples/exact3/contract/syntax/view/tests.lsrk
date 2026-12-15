@@ -1,0 +1,4 @@
+pub fn test_cs_view_fallback() -> bool:
+  var a: FixedArray[u32, 11]=fixed_new()
+  a[0]=CS_T_DEDENT
+  return cs_view_end(tokens: a.as_slice(), pos: 0)==CS_NONE and cs_view_end(tokens: a.as_slice(), pos: 1)==CS_NONE and cs_view_end(tokens: a.as_slice(), pos: 2)==CS_NONE

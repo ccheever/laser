@@ -1,0 +1,4 @@
+// After the reason and flag writes, action 8 dispatches a rooted event.
+@export_abi
+pub fn test_ibx_events_gap() -> bool:
+	return ibx_abort(done: 7,aborted: true,supplied: true)==8

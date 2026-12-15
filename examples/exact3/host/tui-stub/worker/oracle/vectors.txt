@@ -1,0 +1,158 @@
+pub fn test_tui_worker_cell_0() -> bool:
+	if not tui_worker_compare(count: 0,d: 0,t: 0,op: 0,all: false,valid: false,n: 0,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 0,op: 0,all: false,valid: false,n: 0,dirty: 1,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 1,op: 0,all: false,valid: false,n: 0,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 1,op: 0,all: false,valid: false,n: 0,dirty: 1,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 0,op: 1,all: false,valid: false,n: 0,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 0,op: 1,all: false,valid: false,n: 0,dirty: 0,trailing: 0,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 1,op: 1,all: false,valid: false,n: 0,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 1,op: 1,all: false,valid: false,n: 0,dirty: 0,trailing: 1,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 0,op: 1,all: true,valid: false,n: 0,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 0,op: 1,all: true,valid: false,n: 0,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 1,op: 1,all: true,valid: false,n: 0,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 1,op: 1,all: true,valid: false,n: 0,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 0,op: 1,all: false,valid: true,n: 0,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 0,op: 1,all: false,valid: true,n: 0,dirty: 0,trailing: 0,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 1,op: 1,all: false,valid: true,n: 0,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 1,op: 1,all: false,valid: true,n: 0,dirty: 0,trailing: 1,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 0,op: 1,all: true,valid: true,n: 0,dirty: 0,trailing: 0,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 0,op: 1,all: true,valid: true,n: 0,dirty: 0,trailing: 0,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 1,op: 1,all: true,valid: true,n: 0,dirty: 0,trailing: 1,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 1,op: 1,all: true,valid: true,n: 0,dirty: 0,trailing: 1,effect: 2): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 0,op: 2,all: false,valid: false,n: 1,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 0,op: 2,all: false,valid: false,n: 1,dirty: 1,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 0,t: 1,op: 2,all: false,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 1,op: 2,all: false,valid: false,n: 1,dirty: 1,trailing: 1,effect: 0): return false
+	return true
+
+pub fn test_tui_worker_cell_1() -> bool:
+	if not tui_worker_compare(count: 1,d: 0,t: 0,op: 0,all: false,valid: false,n: 0,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 0,op: 0,all: false,valid: false,n: 0,dirty: 1,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 1,op: 0,all: false,valid: false,n: 0,dirty: 1,trailing: 0,effect: 1): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 1,op: 0,all: false,valid: false,n: 0,dirty: 1,trailing: 0,effect: 1): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 0,op: 1,all: false,valid: false,n: 1,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 0,op: 1,all: false,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 1,op: 1,all: false,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 1,op: 1,all: false,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 0,op: 1,all: true,valid: false,n: 1,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 0,op: 1,all: true,valid: false,n: 1,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 1,op: 1,all: true,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 1,op: 1,all: true,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 0,op: 1,all: false,valid: true,n: 1,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 0,op: 1,all: false,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 1,op: 1,all: false,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 1,op: 1,all: false,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 0,op: 1,all: true,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 0,op: 1,all: true,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 1,op: 1,all: true,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 1,op: 1,all: true,valid: true,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 0,op: 2,all: false,valid: false,n: 2,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 0,op: 2,all: false,valid: false,n: 2,dirty: 1,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 0,t: 1,op: 2,all: false,valid: false,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 1,d: 1,t: 1,op: 2,all: false,valid: false,n: 2,dirty: 1,trailing: 1,effect: 0): return false
+	return true
+
+pub fn test_tui_worker_cell_2() -> bool:
+	if not tui_worker_compare(count: 2,d: 0,t: 0,op: 0,all: false,valid: false,n: 1,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 0,op: 0,all: false,valid: false,n: 1,dirty: 1,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 1,op: 0,all: false,valid: false,n: 1,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 1,op: 0,all: false,valid: false,n: 1,dirty: 1,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 0,op: 1,all: false,valid: false,n: 2,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 0,op: 1,all: false,valid: false,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 1,op: 1,all: false,valid: false,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 1,op: 1,all: false,valid: false,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 0,op: 1,all: true,valid: false,n: 2,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 0,op: 1,all: true,valid: false,n: 2,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 1,op: 1,all: true,valid: false,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 1,op: 1,all: true,valid: false,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 0,op: 1,all: false,valid: true,n: 2,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 0,op: 1,all: false,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 1,op: 1,all: false,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 1,op: 1,all: false,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 0,op: 1,all: true,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 0,op: 1,all: true,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 1,op: 1,all: true,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 1,op: 1,all: true,valid: true,n: 2,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 0,op: 2,all: false,valid: false,n: 3,dirty: 0,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 0,op: 2,all: false,valid: false,n: 3,dirty: 1,trailing: 0,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 0,t: 1,op: 2,all: false,valid: false,n: 3,dirty: 0,trailing: 1,effect: 0): return false
+	if not tui_worker_compare(count: 2,d: 1,t: 1,op: 2,all: false,valid: false,n: 3,dirty: 1,trailing: 1,effect: 0): return false
+	return true
+
+pub fn test_tui_worker_query() -> bool:
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: false,trailing_all: false,pending: false)!=0: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: false,trailing_all: false,pending: false)!=1: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: false,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: false,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: false,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: false,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: false,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: false,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: true,trailing_all: false,pending: false)!=1: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: true,trailing_all: false,pending: false)!=1: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: true,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: true,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: true,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: true,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: true,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: true,trailing_all: false,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: false,trailing_all: true,pending: false)!=1: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: false,trailing_all: true,pending: false)!=1: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: false,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: false,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: false,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: false,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: false,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: false,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: true,trailing_all: true,pending: false)!=1: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: true,trailing_all: true,pending: false)!=1: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: true,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: true,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: true,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: true,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: true,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: true,trailing_all: true,pending: false)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: false,trailing_all: false,pending: true)!=2: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: false,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: true,trailing_all: false,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: false,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: false,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: false,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: false,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: false,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: false,dirty_all: true,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: false,dirty_all: true,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: false,dirty: true,dirty_all: true,trailing: true,trailing_all: true,pending: true)!=3: return false
+	if tui_worker_query(tickets: true,dirty: true,dirty_all: true,trailing: true,trailing_all: true,pending: true)!=3: return false
+	return true
+
+pub fn test_tui_worker_wait() -> bool:
+	if tui_worker_settle(busy: false,quit: false,elapsed: false)!=0: return false
+	if tui_worker_settle(busy: true,quit: false,elapsed: false)!=1: return false
+	if tui_worker_settle(busy: false,quit: true,elapsed: false)!=0: return false
+	if tui_worker_settle(busy: true,quit: true,elapsed: false)!=0: return false
+	if tui_worker_settle(busy: false,quit: false,elapsed: true)!=0: return false
+	if tui_worker_settle(busy: true,quit: false,elapsed: true)!=2: return false
+	if tui_worker_settle(busy: false,quit: true,elapsed: true)!=0: return false
+	if tui_worker_settle(busy: true,quit: true,elapsed: true)!=0: return false
+	return true

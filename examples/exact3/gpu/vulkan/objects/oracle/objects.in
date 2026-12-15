@@ -1,0 +1,66 @@
+use ash::vk;
+use ash::vk::PipelineCreationFeedbackFlags as FeedbackFlags;
+use exact_gpu_device::Size;
+use std::collections::BTreeMap;
+mod ffi{pub trait Destroy{} impl Destroy for (){}}
+type Entry<T>=(T,u64);
+struct View{desc:Desc,base_mip:u32}
+struct Desc{size:Size}
+
+fn select_lazily_allocated_type(p:&vk::PhysicalDeviceMemoryProperties,bits:u32)->Option<u32>{
+    let mut q=[0u64;34];
+    q[0]=p.memory_type_count as u64;q[1]=bits as u64;
+    for (i,m) in p.memory_types.iter().enumerate(){q[i+2]=m.property_flags.as_raw() as u64;}
+    let (index,_)=compare!(gv_objects_lazy,q,q,stock_lazily_allocated_type(p,bits).unwrap_or(32));
+    (index!=32).then_some(index)
+}
+#[test]
+fn heap_choice(){
+    let mut p=vk::PhysicalDeviceMemoryProperties::default();
+    for (i,v) in [(0,16),(1,16),(2,17),(3,17),(31,17)]{p.memory_types[i].property_flags=vk::MemoryPropertyFlags::from_raw(v);}
+    for count in [0,1,2,3,4,31,32,33]{
+        p.memory_type_count=count;
+        for mask in [0,1,2,3,5,7,8,12,1<<31,u32::MAX]{select_lazily_allocated_type(&p,mask);}
+    }
+}
+#[test]
+fn cache_order(){
+    for n in [31,32,33,34,36]{
+        for limit in [0,1,2,3,4,u64::MAX]{
+            let mut map:BTreeMap<usize,Entry<()>>=(0..n).map(|i|(i,((),[4,2,2,3,1][i%5]))).collect();
+            if n==33 {map.insert(32,((),0));}
+            let mut stock=map.clone();
+            let expected=evict(&mut stock,limit);
+            for next in expected.into_iter().map(Some).chain([None]){
+                let mut q=vec![limit]; q.extend(map.values().map(|v|v.1));
+                let answer=next.map_or(0,|k|1+map.keys().position(|key|*key==k).unwrap() as u32);
+                let (pick,_)=compare!(gv_objects_evict,q.clone(),q,answer);
+                if pick!=0{let key=*map.keys().nth(pick as usize-1).unwrap();map.remove(&key);}
+            }
+            assert_eq!(map,stock);
+        }
+    }
+}
+#[test]
+fn pipeline_feedback(){
+    for whole in 0..8 {
+        for stages in [vec![],vec![0],vec![1],vec![2],vec![3],vec![3,7],vec![7,2],vec![1,3],vec![3,3,0]]{
+            let report=Feedback::read(FeedbackFlags::from_raw(whole),&stages.iter().copied().map(FeedbackFlags::from_raw).collect::<Vec<_>>());
+            let mut q=vec![whole as u64,17];q.extend(stages.iter().copied().map(u64::from));
+            let mut out=q.clone();
+            out[1]=report.reported as u64+2*report.whole as u64+4*report.stages as u64;
+            compare!(gv_objects_feedback,q,out,0);
+        }
+    }
+}
+#[test]
+fn mip_dimensions(){
+    for (w,h) in [(0,1),(1,2),(3,7),(8,32),(u32::MAX,1<<31)]{
+        for level in [0,1,2,4,30,31,32]{
+            let size=View{desc:Desc{size:Size{width:w,height:h}},base_mip:level}.mip_size();
+            let q=[w as u64,h as u64,level as u64,0,0];
+            let mut out=q;out[3]=size.width as u64;out[4]=size.height as u64;
+            compare!(gv_objects_mip,q,out,0);
+        }
+    }
+}

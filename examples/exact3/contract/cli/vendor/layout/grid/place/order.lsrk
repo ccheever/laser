@@ -1,0 +1,196 @@
+// Items keep stable one-based handles. A queue links those handles in
+// order-modified document order. Zero is the empty link.
+record GdPlaceEntry:
+	item: GdItem
+	next: u32
+
+record GdRank:
+	order: i32
+	id: u32
+
+record GdPlaceState:
+	exp_i: i64
+	exp_b: i64
+	first_i: i64
+	first_b: i64
+	end_i: i64
+	end_b: i64
+	maximum: u32
+	column: bool
+	dense: bool
+	coverage: u32
+	phase: u32
+	group: u32
+	count: u32
+	zero_cursor: u32
+	head0: u32
+	head1: u32
+	head2: u32
+	tail0: u32
+	tail1: u32
+	tail2: u32
+	locked_first: i64
+	auto_span: i64
+	cur_minor: i64
+	cur_major: i64
+	lock_row: i64
+	cursors: u32
+	candidate: GdCandidate
+
+const GD_GATHER: u32=0
+const GD_SORT: u32=1
+const GD_START: u32=2
+const GD_PROBE: u32=3
+const GD_MARK: u32=4
+const GD_PLACED: u32=5
+const GD_LOCK_ROWS: u32=6
+const GD_CLEAR: u32=7
+const GD_DONE: u32=8
+
+fn gd_place_new(i,b: i64, maximum: u32, column,dense: bool) -> GdPlaceState:
+	let p=GdCandidate(col: 0, row: 0, x: 0, y: 0)
+	return GdPlaceState(exp_i: i, exp_b: b, first_i: 0, first_b: 0, end_i: i, end_b: b, maximum:, column:, dense:, coverage: 0, phase: GD_GATHER, group: 0, count: 0, zero_cursor: 0, head0: 0, head1: 0, head2: 0, tail0: 0, tail1: 0, tail2: 0, locked_first: 0, auto_span: 0, cur_minor: 0, cur_major: 0, lock_row: 0, cursors: 0, candidate: p)
+
+fn gd_place_valid(s: GdPlaceState) -> bool:
+	return s.exp_i>=0 and s.exp_b>=0 and s.exp_i<=as_i64(s.maximum) and s.exp_b<=as_i64(s.maximum)
+
+fn gd_rank_before(a,b: GdRank) -> bool:
+	return a.order<b.order or (a.order==b.order and a.id<b.id)
+
+fn gd_rank_insert(edit heap: Arena[GdRank], rank: GdRank) -> bool:
+	facets fuel
+	var n=heap.len
+	if not heap.push(rank): return false
+	while n>0:
+		let parent=(n-1)/2
+		let top=heap.at(parent)
+		if not gd_rank_before(a: rank, b: top): break
+		heap[n]=top
+		n=parent
+	heap[n]=rank
+	return true
+
+fn gd_rank_take(edit heap: Arena[GdRank]) -> u32:
+	facets fuel
+	let best=heap.at(0)
+	let end=heap.len-1
+	let last=heap.at(end)
+	heap.pop()
+	var n: u32=0
+	let parents=end/2
+	while n<parents:
+		var child=n*2+1
+		let right=child+1
+		if right<end:
+			if gd_rank_before(a: heap.at(right), b: heap.at(child)): child=right
+		let next=heap.at(child)
+		if not gd_rank_before(a: next, b: last): break
+		heap[n]=next
+		n=child
+	if heap.len!=0: heap[n]=last
+	return best.id
+
+fn gd_place_enqueue(edit s: GdPlaceState, edit entries: Arena[GdPlaceEntry], id: u32) -> void:
+	let row=entries.at(id-1)
+	let item=row.item
+	var major: u8=2
+	if s.column: major=1
+	var prev: u32=0
+	if item.definite==3:
+		prev=s.tail0
+		if prev==0: s.head0=id
+		s.tail0=id
+	else if (item.definite&major)!=0:
+		prev=s.tail1
+		if prev==0: s.head1=id
+		s.tail1=id
+	else:
+		prev=s.tail2
+		if prev==0: s.head2=id
+		s.tail2=id
+	if prev!=0:
+		var e=entries.at(prev-1)
+		e.next=id
+		entries[prev-1]=e
+	entries[id-1]=GdPlaceEntry(item:, next: 0)
+	s.count+=1
+
+// Data is one child-walk reply. 0 skips one edge, 1 finishes the walk,
+// 2 supplies a NodeKey, order, position and four tag/value pairs.
+fn gd_place_gather(edit s: GdPlaceState, data: Slice[u64], edit entries: Arena[GdPlaceEntry], edit oof: Arena[u64], edit heap: Arena[GdRank], edit zeros: Arena[u32]) -> u32:
+	facets fuel
+	if data.len<1: return 3
+	if data[0]==0: return 0
+	if data[0]==1:
+		if heap.len==0:
+			s.phase=GD_START
+			return 0
+		s.count=0
+		s.head0=0
+		s.head1=0
+		s.head2=0
+		s.tail0=0
+		s.tail1=0
+		s.tail2=0
+		s.phase=GD_SORT
+		return 0
+	if data[0]!=2 or data.len<13: return 3
+	if data[4]==1 or data[4]==2:
+		if not oof.push(data[1]|(data[2]<<32)): return 3
+		return 0
+	let i=gd_in_flow_pair(explicit: s.exp_i, a: as_u32(data[5]), x: as_i64(data[6]), b: as_u32(data[7]), y: as_i64(data[8]))
+	let b=gd_in_flow_pair(explicit: s.exp_b, a: as_u32(data[9]), x: as_i64(data[10]), b: as_u32(data[11]), y: as_i64(data[12]))
+	if i.last>as_i64(s.maximum): return 2
+	if i.first_tag!=0:
+		let high=gd_extent_after(first: s.first_i, end: s.end_i, start: i.first, span: i.last, maximum: s.maximum)
+		if high.tag==3: return 2
+		s.end_i=high.value
+		if i.first<s.first_i: s.first_i=i.first
+	else if not s.column and i.last>s.auto_span: s.auto_span=i.last
+	if b.last>as_i64(s.maximum): return 2
+	if b.first_tag!=0:
+		let high=gd_extent_after(first: s.first_b, end: s.end_b, start: b.first, span: b.last, maximum: s.maximum)
+		if high.tag==3: return 2
+		s.end_b=high.value
+		if b.first<s.first_b: s.first_b=b.first
+	else if s.column and b.last>s.auto_span: s.auto_span=b.last
+	let bits=as_u8(i.first_tag+2*b.first_tag)
+	if bits==3:
+		var low=i.first
+		if s.column: low=b.first
+		if low<s.locked_first: s.locked_first=low
+	let item=GdItem(node_index: as_u32(data[1]), node_generation: as_u32(data[2]), definite: bits, definite_inline: i.first, definite_block: b.first, start_inline: 0, start_block: 0, span_inline: i.last, span_block: b.last)
+	if not entries.push(GdPlaceEntry(item:, next: 0)): return 3
+	let id=entries.len
+	let order=as_i32(data[3])
+	if order==0:
+		if not zeros.push(id): return 3
+		let _=gd_place_enqueue(edit s:, edit entries:, id:)
+	else:
+		if not gd_rank_insert(edit heap:, rank: GdRank(order:, id:)): return 3
+	return 0
+
+fn gd_place_sort(edit s: GdPlaceState, edit entries: Arena[GdPlaceEntry], edit heap: Arena[GdRank], zeros: Arena[u32], edit order: Arena[u32]) -> u32:
+	facets fuel
+	var negative=false
+	if heap.len!=0:
+		let top=heap.at(0)
+		negative=top.order<0
+	var id: u32=0
+	if not negative and s.zero_cursor<zeros.len:
+		id=zeros.at(s.zero_cursor)
+		s.zero_cursor+=1
+	else if heap.len!=0:
+		id=gd_rank_take(edit heap:)
+	else:
+		s.phase=GD_START
+		return 0
+	if not order.push(id): return 3
+	let _=gd_place_enqueue(edit s:, edit entries:, id:)
+	return 0
+
+fn gd_place_entry(entries: Arena[GdPlaceEntry], order: Arena[u32], index: u32) -> GdItem:
+	var at=index
+	if order.len!=0: at=order.at(index)-1
+	let entry=entries.at(at)
+	return entry.item

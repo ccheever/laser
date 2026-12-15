@@ -1,0 +1,104 @@
+// The writer counts beyond capacity. All static paths fit in u32.
+// Invalid counts are refused before the first byte, even in baked builds.
+fn g3_sun_append(src: Slice[u8], at, digit: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		if at+i<dst.len:
+			var c=src[i]
+			if c==35: c=as_u8(48+digit)
+			dst[at+i]=c
+	return at+src.len
+
+@export_abi
+pub fn g3_sun_pass(index: u32, edit dst: Slice[u8]) -> u32:
+	if index>=3: return 0
+	return g3_sun_append(src: b"sun.#", at: 0, digit: index, edit dst:)
+
+@export_abi
+pub fn g3_shadow_receiver_wgsl(n: u32, baked: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if n>3: return 0xffffffff
+	if baked: return 0
+	if n==0: return g3_sun_append(src: G3_SUN_NONE, at: 0, digit: 0, edit dst:)
+	var at=g3_sun_append(src: G3_SUN_SAMPLER, at: 0, digit: 0, edit dst:)
+	for i in 0..<n:
+		at=g3_sun_append(src: G3_SUN_BIND, at:, digit: i, edit dst:)
+	at=g3_sun_append(src: G3_SUN_COMPARED, at:, digit: 0, edit dst:)
+	at=g3_sun_append(src: G3_SUN_A, at:, digit: 0, edit dst:)
+	if n>=2: at=g3_sun_append(src: G3_SUN_B, at:, digit: 0, edit dst:)
+	if n>=3:
+		at=g3_sun_append(src: G3_SUN_C, at:, digit: 0, edit dst:)
+		at=g3_sun_append(src: G3_SUN_SELECT3, at:, digit: 0, edit dst:)
+	else:
+		if n==2:
+			at=g3_sun_append(src: G3_SUN_SELECT2, at:, digit: 0, edit dst:)
+		else:
+			at=g3_sun_append(src: G3_SUN_SELECT1, at:, digit: 0, edit dst:)
+	at=g3_sun_append(src: G3_SUN_END, at:, digit: 0, edit dst:)
+	return g3_sun_append(src: G3_SUN_FILTER, at:, digit: n, edit dst:)
+
+@export_abi
+pub fn g3_sun_core(baked: bool, edit dst: Slice[u8]) -> u32:
+	if baked: return 0
+	return g3_sun_append(src: G3_SUN_SHADOW_HIGH_CORE, at: 0, digit: 0, edit dst:)
+
+@export_abi
+pub fn g3_sun_text(n: u32, high: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if n>3: return 0xffffffff
+	var pos: u32=0
+	for i in 0..<n:
+		pos=g3_sun_append(src: b"@group(2) @binding(#) var lit_sun#: texture_depth_2d;\n", at: pos, digit: i, edit dst:)
+	pos=g3_sun_append(src: b"@group(1) @binding(1) var lit_compare: sampler_comparison;\nfn lit_compared(i: u32, uv: vec2f, z: f32) -> f32 {\nswitch i {\n", at: pos, digit: 0, edit dst:)
+	for i in 0..<n:
+		pos=g3_sun_append(src: b"case #u: { return textureSampleCompareLevel(lit_sun#, lit_compare, uv, z); }\n", at: pos, digit: i, edit dst:)
+	pos=g3_sun_append(src: b"default: { return 1.0; }\n}\n}\nconst LIT_CASCADES: u32 = #u;\n", at: pos, digit: n, edit dst:)
+	if not high: return g3_sun_append(src: G3_SUN_SHADOW, at: pos, digit: 0, edit dst:)
+	pos=g3_sun_append(src: G3_SUN_SHADOW_HIGH_CORE, at: pos, digit: 0, edit dst:)
+	return g3_sun_append(src: G3_SUN_SHADOW_HIGH, at: pos, digit: 0, edit dst:)
+
+fn g3_sun_match(src: Slice[u8], i: u32, pattern: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pattern.len>src.len-i: return false
+	for j in 0..<pattern.len:
+		if src[i+j]!=pattern[j]: return false
+	return true
+
+// Development mutations are applied to the borrowed whole shader. The first
+// anchor is mandatory, the second receiver-plane anchor is optional.
+fn g3_sun_replace(src, find, to, also, replacement: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var found=false
+	var at: u64=0
+	var i: u32=0
+	while i<src.len:
+		if g3_sun_match(src:, i:, pattern: find):
+			found=true
+			i=i+find.len
+			for j in 0..<to.len:
+				if at<as_u64(dst.len): dst[as_u32(at)]=to[j]
+				at=at+1
+		else:
+			if also.len>0 and g3_sun_match(src:, i:, pattern: also):
+				i=i+also.len
+				for j in 0..<replacement.len:
+					if at<as_u64(dst.len): dst[as_u32(at)]=replacement[j]
+					at=at+1
+			else:
+				if at<as_u64(dst.len): dst[as_u32(at)]=src[i]
+				at=at+1
+				i=i+1
+	if not found: return 0xffffffffffffffff
+	return at
+
+@export_abi
+pub fn g3_sun_fault(src: Slice[u8], tag: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return 0xfffffffffffffffe
+	if tag==0: return g3_sun_replace(src:, find: b"let angle = (base_ign + temporal) * 6.2831853;", to: b"let angle = 0.0;", also: b"", replacement: b"", edit dst:)
+	if tag==1: return g3_sun_replace(src:, find: b"let dz_duv = lit_rpdb_dz_duv(m, dw_dx, dw_dy);", to: b"let dz_duv = vec2f(0.0);", also: b"let dz_n = lit_rpdb_dz_duv(m_next, dw_dx, dw_dy);", replacement: b"let dz_n = vec2f(0.0);", edit dst:)
+	if tag==2: return g3_sun_replace(src:, find: b"if (blend_uv > 1e-5 && edge > band_start) {", to: b"if (false && blend_uv > 1e-5 && edge > band_start) {", also: b"", replacement: b"", edit dst:)
+	if tag!=3: return 0xffffffffffffffff
+	for i in 0..<src.len:
+		if i<dst.len: dst[i]=src[i]
+	return as_u64(src.len)

@@ -1,0 +1,6 @@
+te_clip_piece
+te_edit_admit
+te_edit_inside
+te_edit_shift
+te_edit_span
+te_splice

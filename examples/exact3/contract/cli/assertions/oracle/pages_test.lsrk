@@ -1,0 +1,69 @@
+fn cli_check_page(mode, owner: u32, pattern, raw, url, key: Slice[u8], other, status: u32, edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let cursor=h[5]
+	let code=cli_eval_route_pages(mode:, owner:, kind: 0, pattern:, raw:, variants: b"", edit h:, edit dst: dst.as_mut_slice())
+	if code!=status: return false
+	if status!=0:
+		if h[5]!=cursor or h[3]!=other or h[4]!=url.len: return false
+		return dst.as_slice().eq_at(0,url)
+	if h[5]==cursor: return mode!=2
+	if h[5]!=cursor+4+key.len: return false
+	for i in 0..<key.len:
+		if h[cursor+4+i]!=as_u32(key[i]): return false
+	return true
+
+pub fn test_cli_page_capacity() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_page_begin(edit h: words.as_mut_slice().take_mut(262)): return false
+	if not cli_page_begin(edit h: words.as_mut_slice().take_mut(263)): return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"ok", variants: b"", edit h: words.as_mut_slice().take_mut(269), edit dst: dst.as_mut_slice())!=18: return false
+	if words[5]!=263: return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"ok", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"OK", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=18: return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"OK", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=16: return false
+	return words[5]==270
+
+pub fn test_cli_page_chain() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,10]=fixed_new()
+	if not cli_page_begin(edit h: h.as_mut_slice()): return false
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice().take_mut(263),edit dst: dst.as_mut_slice())!=18: return false
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice().take_mut(262),edit dst: dst.as_mut_slice())!=6: return false
+	// Two different paths with equal bucket and a common prefix.
+	if not cli_check_page(mode: 2,owner: 1,pattern: b"/:s",raw: b"a31",url: b"/a31",key: b"/a31",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	if not cli_check_page(mode: 2,owner: 1,pattern: b":s",raw: b"a",url: b"/a",key: b"/a",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	if not cli_check_page(mode: 2,owner: 1,pattern: b"/x:y/:v",raw: b"a",url: b"/x:y/a",key: b"/x:y/a",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	h[125]=h[5]-1
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	h[125]=1
+	if cli_eval_route_pages(mode: 2,owner: 1,kind: 0,pattern: b"/:s",raw: b"a",variants: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	h[5]=262
+	if cli_eval_route_pages(mode: 0,owner: 1,kind: 0,pattern: b"/",raw: b"",variants: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	h[0]=5
+	h[1]=0
+	h[2]=0
+	return cli_page_path(mode: 2,pattern: b"/:s",raw: b"",edit h: h.as_mut_slice())==0 and h[2]==9
+
+pub fn test_cli_enum_windows() -> bool:
+	facets no_gc, fuel
+	if cli_validate_typed_param(raw: b"RED",kind: 4,variants: b"Red\x00")!=13: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red\x00")!=0: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"Blue\x00red")!=6: return false
+	if cli_validate_typed_param(raw: b"red",kind: 4,variants: b"\xff\x00")!=6: return false
+	return cli_validate_typed_param(raw: b"ree",kind: 4,variants: b"Blue\x00red\x00")==13
+
+// A malformed lease can change even the leading slash of a stored
+// key. It must not be reported as a duplicate of the original path.
+pub fn test_cli_page_first_byte() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,512]=fixed_new()
+	if not cli_page_begin(edit h: h.as_mut_slice()): return false
+	let first=h[5]
+	if not cli_check_page(mode: 2,owner: 7,pattern: b"/p/:slug",raw: b"ek",url: b"/p/ek",key: b"/p/ek",other: 0,status: 0,edit h: h.as_mut_slice()): return false
+	if h[first+4]!=47: return false
+	h[first+4]=46
+	return cli_check_page(mode: 2,owner: 7,pattern: b"/p/:slug",raw: b"ek",url: b"/p/ek",key: b"/p/ek",other: 0,status: 0,edit h: h.as_mut_slice())

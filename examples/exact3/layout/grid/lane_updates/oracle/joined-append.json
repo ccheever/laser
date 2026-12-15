@@ -1,0 +1,24 @@
+{
+  "workload": "joined-append",
+  "pairs": 15,
+  "k_change_percent": [
+    256.01,
+    323.12,
+    359.0
+  ],
+  "rust_control_change_percent": [
+    -2.97,
+    0.8,
+    34.39
+  ],
+  "rust_rss_bytes": [
+    5636096,
+    5734400,
+    5734400
+  ],
+  "k_rss_bytes": [
+    6275072,
+    5898240,
+    6307840
+  ]
+}

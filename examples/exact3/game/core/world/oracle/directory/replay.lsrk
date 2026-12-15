@@ -1,0 +1,29 @@
+@export_abi
+pub fn gc_resource_directory_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 64]=fixed_new()
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<56: return p+1
+		let op=input.read_u64_le(p)
+		let a=input.read_u64_le(p+8)
+		let b=input.read_u64_le(p+16)
+		let n=input.read_u64_le(p+24)
+		let m=input.read_u64_le(p+32)
+		let x=input.read_u64_le(p+40)
+		let y=input.read_u64_le(p+48)
+		if n>64 or m>64 or n+m>64: return p+1
+		let size=as_u32(n+m)
+		if input.len-p-56<size*8: return p+1
+		for i in 0..<size:
+			words[i]=input.read_u64_le(p+56+i*8)
+		if op==1:
+			let binding=gc_resource_binding(slot: a, id: b, content: words.as_slice().take(as_u32(n)), paged: words.as_slice().tail(as_u32(n)).take(as_u32(m)))
+			if binding.sealed!=(x!=0) or as_u64(binding.callback)!=y: return p+1
+		else if op==2:
+			if m!=0 or b>4294967295: return p+1
+			if gs_listed_slot(bases: words.as_slice().take(size), list: a, index: as_u32(b))!=x: return p+1
+		else:
+			return p+1
+		p+=56+size*8
+	return 0

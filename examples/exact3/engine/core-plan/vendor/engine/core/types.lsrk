@@ -1,0 +1,936 @@
+// Only scalar status codes cross the host boundary. See src/lib.rs.
+const CORE_OK: u32=0
+const CORE_DIV_BY_ZERO: u32=1
+const CORE_CYCLE_DETECTED: u32=2
+const CORE_INVALID_PHASE: u32=3
+const CORE_STEP_BUDGET_EXCEEDED: u32=4
+const CORE_DEPTH_BUDGET_EXCEEDED: u32=5
+const CORE_INVALID_OPCODE: u32=6
+const CORE_UNSUPPORTED_OPCODE: u32=7
+const CORE_TYPE_MISMATCH: u32=8
+const CORE_STACK_UNDERFLOW: u32=9
+const CORE_OUT_OF_BOUNDS: u32=10
+const CORE_ALLOCATION_REFUSED: u32=11
+const CORE_RESOURCE_EXHAUSTED: u32=12
+const CORE_INVALID_PLAN: u32=13
+const CORE_MALFORMED_RECORD: u32=14
+const CORE_MALFORMED_STYLE: u32=15
+const CORE_INTEGER_OVERFLOW: u32=16
+const CORE_STALE_SLOT: u32=17
+const CORE_STALE_BASE: u32=18
+const CORE_BUDGET_EXCEEDED: u32=19
+const CORE_STALE_SCOPE: u32=20
+const CORE_LAYOUT_REFUSED: u32=21
+const CORE_LAST_FAULT: u32=34
+
+sum CoreLayoutRefusalKey:
+	GridTrackLimit
+	WritingMode
+	PositionedBlockAlignment
+	UnlinkedFlex
+	UnlinkedGrid
+	UnlinkedInline
+	UnlinkedColumns
+	UnlinkedSolver
+	Space
+	Fragmentation
+	Length
+	Leaf
+	Node
+	FontRange
+
+sum CoreFaultKind:
+	DivByZero
+	CycleDetected
+	InvalidPhase
+	StepBudgetExceeded
+	DepthBudgetExceeded
+	InvalidOpcode
+	UnsupportedOpcode
+	TypeMismatch
+	StackUnderflow
+	OutOfBounds
+	AllocationRefused
+	ResourceExhausted
+	InvalidPlan
+	MalformedRecord
+	MalformedStyle
+	IntegerOverflow
+	StaleSlot
+	StaleBase
+	BudgetExceeded
+	StaleScope
+	LayoutRefused
+
+record CoreFault:
+	kind: CoreFaultKind
+	key: CoreLayoutRefusalKey
+
+record CoreRefusalCause:
+	fault: CoreFault
+
+sum CoreDoorVerdict:
+	Busy
+	Suspended
+	InvalidIdentity
+	WrongClass
+	WrongSequence
+
+sum CoreVerdictKind:
+	Door
+	ResourceExhausted
+	Refused
+	InvalidPlan
+
+record CoreVerdict:
+	kind: CoreVerdictKind
+	door: CoreDoorVerdict
+	fault: CoreFault
+
+fn core_allocation_refused() -> CoreFault:
+	facets no_gc
+	return CoreFault(kind: CoreFaultKind.AllocationRefused, key: CoreLayoutRefusalKey.GridTrackLimit)
+
+fn core_fault_code(fault: CoreFault) -> u32:
+	facets no_gc
+	let kind=fault.kind
+	match kind:
+		CoreFaultKind.DivByZero: return CORE_DIV_BY_ZERO
+		CoreFaultKind.CycleDetected: return CORE_CYCLE_DETECTED
+		CoreFaultKind.InvalidPhase: return CORE_INVALID_PHASE
+		CoreFaultKind.StepBudgetExceeded: return CORE_STEP_BUDGET_EXCEEDED
+		CoreFaultKind.DepthBudgetExceeded: return CORE_DEPTH_BUDGET_EXCEEDED
+		CoreFaultKind.InvalidOpcode: return CORE_INVALID_OPCODE
+		CoreFaultKind.UnsupportedOpcode: return CORE_UNSUPPORTED_OPCODE
+		CoreFaultKind.TypeMismatch: return CORE_TYPE_MISMATCH
+		CoreFaultKind.StackUnderflow: return CORE_STACK_UNDERFLOW
+		CoreFaultKind.OutOfBounds: return CORE_OUT_OF_BOUNDS
+		CoreFaultKind.AllocationRefused: return CORE_ALLOCATION_REFUSED
+		CoreFaultKind.ResourceExhausted: return CORE_RESOURCE_EXHAUSTED
+		CoreFaultKind.InvalidPlan: return CORE_INVALID_PLAN
+		CoreFaultKind.MalformedRecord: return CORE_MALFORMED_RECORD
+		CoreFaultKind.MalformedStyle: return CORE_MALFORMED_STYLE
+		CoreFaultKind.IntegerOverflow: return CORE_INTEGER_OVERFLOW
+		CoreFaultKind.StaleSlot: return CORE_STALE_SLOT
+		CoreFaultKind.StaleBase: return CORE_STALE_BASE
+		CoreFaultKind.BudgetExceeded: return CORE_BUDGET_EXCEEDED
+		CoreFaultKind.StaleScope: return CORE_STALE_SCOPE
+		CoreFaultKind.LayoutRefused:
+			let key=fault.key
+			match key:
+				CoreLayoutRefusalKey.GridTrackLimit: return 21
+				CoreLayoutRefusalKey.WritingMode: return 22
+				CoreLayoutRefusalKey.PositionedBlockAlignment: return 23
+				CoreLayoutRefusalKey.UnlinkedFlex: return 24
+				CoreLayoutRefusalKey.UnlinkedGrid: return 25
+				CoreLayoutRefusalKey.UnlinkedInline: return 26
+				CoreLayoutRefusalKey.UnlinkedColumns: return 27
+				CoreLayoutRefusalKey.UnlinkedSolver: return 28
+				CoreLayoutRefusalKey.Space: return 29
+				CoreLayoutRefusalKey.Fragmentation: return 30
+				CoreLayoutRefusalKey.Length: return 31
+				CoreLayoutRefusalKey.Leaf: return 32
+				CoreLayoutRefusalKey.Node: return 33
+				CoreLayoutRefusalKey.FontRange: return 34
+
+fn core_is_fault(code: u32) -> bool:
+	facets no_gc
+	return code>=1 and code<=CORE_LAST_FAULT
+
+fn core_fault(code: u32) -> CoreFault:
+	facets no_gc
+	requires code>=1 and code<=CORE_LAST_FAULT
+	let key=CoreLayoutRefusalKey.GridTrackLimit
+	if code==CORE_DIV_BY_ZERO: return CoreFault(kind: CoreFaultKind.DivByZero, key:)
+	if code==CORE_CYCLE_DETECTED: return CoreFault(kind: CoreFaultKind.CycleDetected, key:)
+	if code==CORE_INVALID_PHASE: return CoreFault(kind: CoreFaultKind.InvalidPhase, key:)
+	if code==CORE_STEP_BUDGET_EXCEEDED: return CoreFault(kind: CoreFaultKind.StepBudgetExceeded, key:)
+	if code==CORE_DEPTH_BUDGET_EXCEEDED: return CoreFault(kind: CoreFaultKind.DepthBudgetExceeded, key:)
+	if code==CORE_INVALID_OPCODE: return CoreFault(kind: CoreFaultKind.InvalidOpcode, key:)
+	if code==CORE_UNSUPPORTED_OPCODE: return CoreFault(kind: CoreFaultKind.UnsupportedOpcode, key:)
+	if code==CORE_TYPE_MISMATCH: return CoreFault(kind: CoreFaultKind.TypeMismatch, key:)
+	if code==CORE_STACK_UNDERFLOW: return CoreFault(kind: CoreFaultKind.StackUnderflow, key:)
+	if code==CORE_OUT_OF_BOUNDS: return CoreFault(kind: CoreFaultKind.OutOfBounds, key:)
+	if code==CORE_ALLOCATION_REFUSED: return CoreFault(kind: CoreFaultKind.AllocationRefused, key:)
+	if code==CORE_RESOURCE_EXHAUSTED: return CoreFault(kind: CoreFaultKind.ResourceExhausted, key:)
+	if code==CORE_INVALID_PLAN: return CoreFault(kind: CoreFaultKind.InvalidPlan, key:)
+	if code==CORE_MALFORMED_RECORD: return CoreFault(kind: CoreFaultKind.MalformedRecord, key:)
+	if code==CORE_MALFORMED_STYLE: return CoreFault(kind: CoreFaultKind.MalformedStyle, key:)
+	if code==CORE_INTEGER_OVERFLOW: return CoreFault(kind: CoreFaultKind.IntegerOverflow, key:)
+	if code==CORE_STALE_SLOT: return CoreFault(kind: CoreFaultKind.StaleSlot, key:)
+	if code==CORE_STALE_BASE: return CoreFault(kind: CoreFaultKind.StaleBase, key:)
+	if code==CORE_BUDGET_EXCEEDED: return CoreFault(kind: CoreFaultKind.BudgetExceeded, key:)
+	if code==CORE_STALE_SCOPE: return CoreFault(kind: CoreFaultKind.StaleScope, key:)
+	if code==21: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.GridTrackLimit)
+	if code==22: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.WritingMode)
+	if code==23: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.PositionedBlockAlignment)
+	if code==24: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.UnlinkedFlex)
+	if code==25: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.UnlinkedGrid)
+	if code==26: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.UnlinkedInline)
+	if code==27: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.UnlinkedColumns)
+	if code==28: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.UnlinkedSolver)
+	if code==29: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.Space)
+	if code==30: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.Fragmentation)
+	if code==31: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.Length)
+	if code==32: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.Leaf)
+	if code==33: return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.Node)
+	return CoreFault(kind: CoreFaultKind.LayoutRefused, key: CoreLayoutRefusalKey.FontRange)
+
+// Indices are local to the supplying arena. Spans are valid only while
+// the corresponding immutable root is held.
+const CORE_PAGE_SIZE: u32=64
+const CORE_SLOT_LIMIT: u32=65536
+
+record CoreSlotId:
+	slot: u32
+	generation: u32
+
+fn core_slot_id_initial(slot: u32) -> CoreSlotId:
+	facets no_gc
+	return CoreSlotId(slot:, generation: 0)
+
+fn core_slot_id_bits(id: CoreSlotId) -> u64:
+	facets no_gc
+	return (as_u64(id.generation)<<32)|as_u64(id.slot)
+
+fn core_slot_from_bits(bits: u64) -> CoreSlotId:
+	facets no_gc
+	return CoreSlotId(slot: as_u32(bits), generation: as_u32(bits>>32))
+
+record CoreOptionalSlot:
+	present: bool
+	id: CoreSlotId
+
+record CoreOptionalSequence:
+	present: bool
+	value: u64
+
+record CoreRange:
+	start: u32
+	end: u32
+
+record CoreSpan:
+	offset: u32
+	count: u32
+
+record CoreText:
+	index: u32
+	generation: u32
+
+record CoreProgress:
+	status: u32
+	completed: u32
+	remaining: u32
+
+// Door identity and turn reservation. The durable scope needs both words.
+sum CoreOwnerKind:
+	Ui
+	Durable
+
+sum CoreCapabilityClass:
+	Timer
+	Resource
+	Subscription
+
+sum CoreSessionLifecycle:
+	Active
+	Suspended
+
+sum CoreScopeKind:
+	UiGeneration
+	Durable
+
+record CoreScopeId:
+	kind: CoreScopeKind
+	generation: u64
+	session_lineage: u64
+	op_id: u64
+
+record CoreCapabilityRecord:
+	session_id: u64
+	ticket_slot: u32
+	ticket_gen: u32
+	owner_kind: CoreOwnerKind
+	scope_id: CoreScopeId
+	class: CoreCapabilityClass
+	expected_seq: CoreOptionalSequence
+
+record CoreCompletion:
+	class: CoreCapabilityClass
+	seq: CoreOptionalSequence
+
+record CoreRevision:
+	value: u64
+
+record CoreDedupStamp:
+	value: u64
+
+record CoreTouchStamp:
+	turn: CoreDedupStamp
+	watermark: u32
+
+record CoreLimits:
+	clock_ceiling: u64
+	query_writes: u32
+	outcome_records: u32
+	committed_effects: u32
+
+fn core_limits_default() -> CoreLimits:
+	facets no_gc
+	return CoreLimits(clock_ceiling: 18446744073709551615, query_writes: 0, outcome_records: 4294967295, committed_effects: 4294967295)
+
+record CoreTurnRecord:
+	revision: CoreRevision
+	has_completion: bool
+	completion: CoreCapabilityRecord
+	refused: bool
+	refusal: CoreRefusalCause
+
+record CoreWatermark:
+	previous_scope: u32
+	document: CoreOptionalSlot
+	timers: u32
+	splices: u32
+	splice_edits: u32
+	writes: u32
+	text_memos: u32
+	effects: u32
+	touched: u32
+	records: u32
+	cells: u32
+	layout_rows: u32
+	layout_preimages: u32
+
+// A demand cell and a realized viewport cell have different identities.
+record CoreCellId:
+	index: u32
+
+sum CoreDemandKind:
+	Int
+	Bool
+
+record CoreDemandValue:
+	kind: CoreDemandKind
+	integer: i64
+	boolean: bool
+
+sum CoreRootKind:
+	Action
+	Settlement
+	MountedBinding
+	IntoView
+	LayoutConstraint
+
+sum CoreTurnPhase:
+	ActionSnapshot
+	IntoView
+	FinalSettle
+
+record CoreSample:
+	value: CoreDemandValue
+	changed_at: CoreRevision
+
+record CoreVmBudget:
+	steps: u32
+	depth: u32
+	stack: u32
+
+// A receipt names a source revision, a splice names a scene revision.
+record CoreReceiptBase:
+	session: u64
+	parent: CoreSlotId
+	version: u64
+	tag: u32
+	schema_version: u32
+
+record CoreSceneBase:
+	acknowledged: u64
+	frozen: CoreOptionalSequence
+	head: u64
+
+record CoreChildSplice:
+	index: u32
+	remove_count: u32
+	inserted: CoreOptionalSlot
+
+record CoreD2Splice:
+	parent: CoreSlotId
+	index: u32
+	remove_count: u32
+	inserted_slice: CoreSpan
+
+sum CoreLayoutKind:
+	Container
+	Text
+	Field
+	Button
+	AbsentText
+	TextArea
+	Scroll
+	ButtonBox
+	Progress
+	ProgressBar
+	Metadata
+	Link
+	Image
+	Dialog
+	Svg
+	Table
+	TableCaption
+	TableHead
+	TableBody
+	TableFoot
+	TableRow
+	TableCell
+	Popover
+	WebView
+	Canvas
+	Video
+	NativeView
+	Checkbox
+	Switch
+	Select
+	Range
+	File
+	Date
+	Time
+	DateTimeLocal
+
+record CoreConstraints:
+	width: i32
+	height: i32
+
+record CoreRect:
+	x: i32
+	y: i32
+	width: i32
+	height: i32
+
+record CoreMeasurement:
+	width: i32
+	height: i32
+	baseline: i32
+
+record CoreEdges:
+	top: i32
+	right: i32
+	bottom: i32
+	left: i32
+
+record CoreScrollBounds:
+	left: i32
+	top: i32
+	width: i32
+	height: i32
+	overflow_width: i32
+	overflow_height: i32
+	overflow_bottom: i32
+	padding: CoreEdges
+
+sum CoreInteriorKind:
+	Absent
+	Scroll
+	FieldInsets
+
+record CoreLayoutInterior:
+	kind: CoreInteriorKind
+	scroll: CoreScrollBounds
+	field_insets: CoreEdges
+
+record CoreLayoutDelta:
+	id: CoreSlotId
+	rect: CoreRect
+	baseline: i32
+	first_line: i32
+	participates: bool
+	interior: CoreLayoutInterior
+
+// The session omits this entire record in release builds.
+record CoreTableCounters:
+	rows_rendered: u64
+	rows_reconciled: u64
+	bindings_run: u64
+	keys_compared: u64
+	rows_visited: u64
+	window_item_comparisons: u64
+	ports_visited: u64
+	port_schedule_entries: u64
+	port_subscriber_entries: u64
+	port_subscriber_cells: u64
+	port_registry_entries: u64
+	sites_projected: u64
+	pending_projected: u64
+	entries_compared: u64
+	commit_reclaims: u64
+	acknowledgement_visits: u64
+	bytes_copied: u64
+	positions_shifted: u64
+	positions_visited: u64
+	whole_projections: u64
+	orders_recomposed: u64
+
+// A realized map is dense in the Cartesian product of the two active
+// axes. The sticky prefix occurs exactly once and precedes any gap.
+record CoreCellCoord:
+	row: u32
+	col: u32
+
+record CoreViewportCellId:
+	value: u64
+
+record CoreWindow2DDelta:
+	woke_engine: bool
+	entered: u32
+	left: u32
+
+record CoreViewport:
+	ready: bool
+	total_rows: u32
+	total_cols: u32
+	sticky_rows: u32
+	sticky_cols: u32
+	r0: u32
+	r1: u32
+	c0: u32
+	c1: u32
+	height: u32
+	width: u32
+	count: u32
+	version: u64
+	next_id: u64
+	entered: u32
+	left: u32
+
+// Slot-local sentinel 65536 cannot designate an allocated row.
+const CORE_NO_SLOT: u32=65536
+
+record CoreHeads:
+	next: u32
+	issued: u32
+	released_mounts: u32
+	free: u32
+	first: u32
+	last: u32
+
+sum CoreMembership:
+	Retired
+	Live
+	Free
+	Waiting
+
+record CoreMeta:
+	generation: u32
+	mount: u32
+	number: u32
+	released_mount: u32
+	membership: CoreMembership
+	epoch: u64
+	next: u32
+	mark: CoreTouchStamp
+
+record CoreSlotAllocator:
+	heads: CoreHeads
+	acknowledged: u64
+	mark: CoreTouchStamp
+
+record CoreSlotResult:
+	status: u32
+	id: CoreSlotId
+
+sum CoreSlotUndoKind:
+	Heads
+	MetaPage
+	Meta
+
+record CoreSlotUndo:
+	kind: CoreSlotUndoKind
+	index: u32
+	old: CoreMeta
+	heads: CoreHeads
+	mark: CoreTouchStamp
+
+record CoreColumnCell:
+	generation: u32
+	value: u64
+	present: bool
+
+record CoreColumnRead:
+	value: u64
+	present: bool
+
+record CoreTableWork:
+	counts: CoreTableCounters
+
+// Spans refer to UTF-8 bytes held alongside the action result. The
+// evaluator keeps its own typed action, event and trap payloads.
+sum CoreValueError:
+	Type
+	NonFinite
+	StringTooLong
+
+sum CoreActionKind:
+	UnknownAction
+	Event
+	Trap
+	Core
+	Arity
+	ArgumentType
+	NonFiniteValue
+	NonFiniteDerive
+	SlotType
+	StringTooLong
+	NonFiniteClock
+	ClockOutOfRange
+	MissingRouter
+	RouterRefused
+
+record CoreActionFault:
+	kind: CoreActionKind
+	payload: u32
+	verdict: CoreVerdict
+	action: CoreSpan
+	name: CoreSpan
+	expected: u32
+	actual: u32
+
+// Descriptors are supplied with an immutable field arena. Check narrow
+// wire ordinals before encoding. A scalar uses bits or a span, never both.
+sum CoreWireKind:
+	Bool
+	U32
+	I64
+	Bytes
+	Utf8
+	Null
+
+record CoreTableDesc:
+	tag: u32
+	key_size: u32
+	row_size: u32
+	row_align: u32
+
+record CoreFieldDesc:
+	id: u32
+	wire_kind: CoreWireKind
+	offset: u32
+	max_len: u32
+
+record CoreTypeDesc:
+	tag: u32
+	version: u32
+	fields: CoreSpan
+
+record CoreFieldValue:
+	kind: CoreWireKind
+	bits: u64
+	bytes: CoreSpan
+
+record CoreScalar:
+	kind: CoreWireKind
+	bits: u64
+	bytes: CoreSpan
+
+record CoreRowSchema:
+	desc: CoreTypeDesc
+	key_field: u32
+
+sum CoreKeyedEditKind:
+	Insert
+	Update
+	Delete
+	Move
+	MoveBefore
+
+record CoreKeyedEdit:
+	kind: CoreKeyedEditKind
+	at: u32
+	id: CoreSlotId
+	anchor: CoreOptionalSlot
+	fields: CoreSpan
+	dest_after_removal: u32
+
+record CoreKeyedReceipt:
+	base: CoreReceiptBase
+	edits: CoreSpan
+
+sum CoreSpliceKind:
+	Require
+	Replace
+	Move
+
+record CoreSpliceEdit:
+	kind: CoreSpliceKind
+	index: u32
+	handle: CoreSlotId
+	remove: u32
+	insert: CoreSpan
+	count: u32
+	dest_after_removal: u32
+
+record CoreTurnSplices:
+	base: CoreSceneBase
+	parent: CoreSlotId
+	anchors: CoreSpan
+	edits: CoreSpan
+	head: u64
+
+record CoreDemandChange:
+	cell: CoreCellId
+	kind: CoreRootKind
+	count: u32
+	sample: CoreSample
+
+record CoreSubArenaId:
+	value: u32
+
+sum CoreWindowRequest:
+	Seek
+	HeldEdge
+	DeferredEdge
+
+// Geometry and presentation values crossing the driver/scene boundary.
+sum CoreDisplay:
+	Block
+	Flex
+	None
+	Grid
+
+sum CoreDirection:
+	Ltr
+	Rtl
+
+sum CoreAlign:
+	Start
+	Center
+	End
+	Stretch
+	FlexStart
+	FlexEnd
+	Baseline
+
+sum CoreFlexDirection:
+	Row
+	Column
+
+sum CoreLeadingKind:
+	Fallback
+	Shorthand
+	Number
+	Points
+	Normal
+
+record CoreFontStart:
+	weight: u32
+	leading: u32
+	weight_said: bool
+	leading_kind: CoreLeadingKind
+
+record CoreTextFace:
+	family: u32
+	slant: u8
+	numeric: u8
+
+record CoreTextPresentation:
+	face: CoreTextFace
+	presence: u8
+	start: CoreFontStart
+	precise_size: u32
+	alignment: u8
+	weight: u32
+
+record CoreBodyFont:
+	units: i32
+	precise: u32
+
+record CoreStylePropId:
+	value: u32
+
+record CorePointFrame:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	baseline: u32
+
+record CoreLayoutOutput:
+	has_precise: bool
+	precise: CorePointFrame
+	content_baseline: u32
+	text: CoreTextPresentation
+	appearance: u8
+	relative: bool
+	parent: CoreOptionalSlot
+	rect: CoreRect
+	baseline: i32
+	color: u32
+	dark: u32
+	font_size: i32
+	direction: CoreDirection
+	display: CoreDisplay
+
+record CorePaintSide:
+	width: u32
+	light: u32
+	dark: u32
+
+record CoreBorderPaint:
+	top: CorePaintSide
+	right: CorePaintSide
+	bottom: CorePaintSide
+	left: CorePaintSide
+	roles: u8
+
+record CoreTypographyRows:
+	spacing: u32
+	clamp: u32
+	whitespace: u8
+	overflow: u8
+	decoration: u8
+	overflow_wrap: u8
+	hyphens: u8
+	text_wrap_style: u8
+	text_box: u8
+	text_transform: u8
+
+record CoreDriverStats:
+	solver_work: u64
+	nodes_revalidated: u64
+	full_roots: u64
+	short_circuits: u64
+	child_questions: u64
+	measured_leaf_questions: u64
+	host_measurements: u64
+
+record CoreLayoutCounters:
+	solver_work: u64
+	nodes_measured: u64
+	containers_laid_out: u64
+	boundary_short_circuits: u64
+	rollback_records_replayed: u64
+	child_visits: u64
+	line_item_reads: u64
+	restyle_visits: u64
+	named_reads: u64
+	named_root_checks: u64
+	custom_property_steps: u64
+	host_measurements: u64
+	solver_questions: u64
+	measured_leaf_questions: u64
+
+record CoreCounters:
+	window_row_visits: u64
+	arena_row_visits: u64
+	settlement_row_visits: u64
+	journal_replays: u64
+	directory_visits: u64
+	pages_prepared: u64
+	reader_row_reads: u64
+	delta_row_reads: u64
+	published_bytes: u64
+	wakes: u64
+
+record CoreExtended:
+	border: CoreBorderPaint
+	has_scroll: bool
+	scroll: CoreScrollBounds
+	field_insets: CoreEdges
+	typography: CoreTypographyRows
+	has_interactive: bool
+	interactive: bool
+	decoration: u8
+	snap: u8
+	scrollbar_width: u8
+
+// A retained root, property set or style is a generation-checked index,
+// resolved by its own pool and never by the client holding this value.
+record CoreRoot:
+	index: u32
+	generation: u32
+	present: bool
+
+record CoreLayoutDescriptor:
+	kind: CoreLayoutKind
+	has_parent: bool
+	parent: u32
+	space: CoreConstraints
+	style: CoreRoot
+
+record CoreTextNode:
+	mount_generation: u32
+	number: u32
+	id: CoreSlotId
+	text: CoreText
+	properties: CoreRoot
+	has_layout: bool
+	layout: CoreLayoutOutput
+
+record CorePublishedRevision:
+	base: u64
+	epoch: u64
+	delta: CoreRoot
+
+record CoreSplitSites:
+	keyed: CoreSpan
+	placeholders: CoreSpan
+	outlets: CoreSpan
+
+sum CoreTimeWriteKind:
+	Tag
+	Datetime
+	Format
+	Removed
+
+record CoreTimeWrite:
+	kind: CoreTimeWriteKind
+	present: bool
+	text: CoreSpan
+	bits: u64
+
+// Operand tags are the portable style wire codes. Zero represents
+// absence. Three words accommodate MathPx's id and raw f64 payload.
+record CoreStyleValue:
+	tag: u32
+	a: u32
+	b: u32
+	c: u32
+
+record CoreStyleEntry:
+	id: u32
+	value: CoreStyleValue
+
+record CoreHeld:
+	link: u32
+	listed: u32
+
+record CoreNamedVisit:
+	next_page: u32
+	page: u32
+	remaining: u64
+	reads: u32
+	root_checks: u32
+
+// SIR1 encodes the selector bits in their test order. When bit 3
+// is set, attribute packs the u16 key below the u16 value. Form is
+// zero for a direct operand, 10 for var and 11 for an implied value.
+record CoreStyleRule:
+	specificity: u32
+	order: u32
+	property: u32
+	flags: u32
+	attribute: u32
+	form: u32
+	token: u32
+	value: CoreStyleValue
+
+record CoreStyleSubscription:
+	code: u32
+	rule: u32
+
+record CoreStyleIr:
+	rules: CoreSpan
+	subscriptions: CoreSpan
+
+record CoreCascadeState:
+	font: CoreStyleValue
+	reads: u32
+	shorthand: bool

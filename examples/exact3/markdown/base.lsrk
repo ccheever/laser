@@ -1,3 +1,19 @@
+// Directory, source columns and result are indexed in u32 words.
+fn md_store(i: u32, x: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc
+	w[i]=x
+	return i
+
+// Directory values are word offsets in the current request, never pointers.
+// TOP is the next string byte. ERR latches publication failure. RESULT is
+// the start of the final serialized value. END excludes the source padding.
+// NB, NC, NN, NR, NP and NA count blocks, constructs, notes, replacements,
+// pieces and atoms. Each count starts at zero and belongs to one operation.
+// SA/SB carry destination bounds. TEMP holds the bounded label or JSON stack.
+// For every byte U gives UTF-16 position, H hidden syntax, F style flags,
+// TARGET a string and BEST its span length. R/REND describe substitutions.
+// Column bases include the adjustment for source indices starting at MD_TEXT.
+// The inline scanner releases its columns to atom recognition and editing.
 const MD_TOP: u32=0
 const MD_ERR: u32=1
 const MD_RESULT: u32=2
@@ -41,6 +57,17 @@ const MD_HI: u32=39
 const MD_SPAN: u32=40
 const MD_META: u32=41
 const MD_TREE: u32=42
+const MD_COMMON: u32=43
+const MD_MIXED: u32=44
+const MD_HREF: u32=45
+const MD_FENCED: u32=46
+const MD_SEEN: u32=47
+const MD_SELATOM: u32=48
+const MD_EA: u32=49
+const MD_EB: u32=50
+const MD_LEVEL: u32=51
+const MD_ARGA: u32=52
+const MD_ARGB: u32=53
 const MD_COL_U: u32=64
 const MD_COL_H: u32=65
 const MD_COL_F: u32=66
@@ -101,11 +128,13 @@ fn md_bit(x: bool) -> u32:
 	if x: return 1
 	return 0
 
-fn md_range(a: u32, b: u32) -> u64:
+@export_abi
+pub fn md_range(a: u32, b: u32) -> u64:
 	facets no_gc, fuel
 	return (as_u64(a)<<32)|as_u64(b)
 
-fn md_caret(a: u32) -> u64:
+@export_abi
+pub fn md_caret(a: u32) -> u64:
 	facets no_gc, fuel
 	return md_range(a:, b: a)
 
@@ -231,10 +260,10 @@ fn md_put(c: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let t=w[MD_TOP]
 	if t>=w.len:
-		w[MD_ERR]=1
+		let _=md_store(i: MD_ERR, x: 1, edit w:)
 		return 0
-	w[t]=c
-	w[MD_TOP]=t+1
+	let _=md_store(i: t, x: c, edit w:)
+	let _=md_store(i: MD_TOP, x: t+1, edit w:)
 	return t
 
 fn md_lit(s: Slice[u8], edit w: Slice[u32]) -> u32:
@@ -259,7 +288,7 @@ fn md_str(p: u32, edit w: Slice[u32]) -> u32:
 fn md_done(p: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if p==0: return 0
-	w[p]=w[MD_TOP]-p-1
+	let _=md_store(i: p, x: w[MD_TOP]-p-1, edit w:)
 	return p
 
 fn md_save(a: u32, b: u32, edit w: Slice[u32]) -> u32:
@@ -281,8 +310,8 @@ fn md_num64(n: u64, edit w: Slice[u32]) -> u32:
 	while i<j:
 		j-=1
 		let x=w[i]
-		w[i]=w[j]
-		w[j]=x
+		let _=md_store(i: i, x: w[j], edit w:)
+		let _=md_store(i: j, x: x, edit w:)
 		i+=1
 	return a
 
@@ -300,46 +329,84 @@ fn md_to8(u: u32, w: Slice[u32]) -> u32:
 		else: b=m
 	return a
 
-fn md_init(s: Slice[u8], arg: Slice[u8], edit w: Slice[u32]) -> u32:
+// A capacity refusal may publish a lower bound for a fresh loan in word 0.
+// It publishes no result. Expansion beyond the lower bound can still retry.
+fn md_need(words: u64, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if words<=as_u64(w.len): return 0
+	if w.len!=0 and words<=4294967295: w[0]=as_u32(words)
+	return 1
+
+fn md_init(op: u32, s: Slice[u8], arg: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if not md_valid(s: s) or not md_valid(s: arg): return 2
 	let n=s.len
-	let need=as_u64(n)*96+as_u64(arg.len)+4096
-	if need>as_u64(w.len): return 1
+	let segments=op==5 or op==6
+	let full=op!=0 and op!=4 and op!=11 and op!=12 and (op<17 or op>20) and op<38 and not segments
+	// Count actual physical lines for the upper bound on block rows.
+	// Only full inline analysis needs constructs, notes and replacements.
+	var lines: u32=0
+	if full or segments:
+		for i in 0..<n:
+			if s[i]==10: lines+=1
+	var cols: u32=0
+	var payload=as_u64(n)
+	if full:
+		cols=MD_COLS
+		// Source, 30 columns, 8 construct, 6 note and 4 edit words,
+		// and two scratch words per source byte for decoded targets.
+		payload=as_u64(n)*51
+	else if segments:
+		cols=MD_COL_NEXT-63
+		payload=as_u64(n)*(as_u64(cols)+3)
+	else if op==19:
+		cols=1
+		payload=as_u64(n)*3
+	else if op==11: payload=as_u64(n)*7
+	let need=payload+as_u64(lines)*as_u64(MD_BS)+as_u64(arg.len)+4096
+	if md_need(words: need, edit w:)!=0: return 1
 	for i in 0..<128:
 		w[i]=0
 	w[MD_END]=MD_TEXT+n
 	for i in 0..<n:
 		w[MD_TEXT+i]=as_u32(s[i])
-	let padding=w[MD_END]+8
 	let last=w[MD_END]
-	for i in last..<padding:
-		w[i]=0
-	var t=w[MD_END]+8
-	for j in 0..<MD_COLS:
+	let padding=last+8
+	var t=padding
+	for j in 0..<cols:
 		w[64+j]=t-MD_TEXT
 		t+=n+4
-	w[MD_BLOCK]=t
-	t+=(n+1)*MD_BS
-	w[MD_CON]=t
-	t+=(n+1)*MD_CS
-	w[MD_NOTES]=t
-	t+=(n+1)*6
-	w[MD_REP]=t
-	t+=(n+1)*4
-	for i in padding..<t:
+	if full or segments:
+		w[MD_BLOCK]=t
+		t+=(lines+1)*MD_BS
+	if full:
+		w[MD_CON]=t
+		t+=(n+1)*MD_CS
+		w[MD_NOTES]=t
+		t+=(n+1)*6
+		w[MD_REP]=t
+		t+=(n+1)*4
+	for i in last..<t:
 		w[i]=0
-	var u: u32=0
-	var i=MD_TEXT
-	while i<w[MD_END]:
-		let j=md_next(i:, w:)
-		for k in i..<j:
-			w[w[MD_COL_U]+k]=u
-		u+=1+md_bit(x: w[i]>=240)
-		i=j
-	w[w[MD_COL_U]+w[MD_END]]=u
+	if full or op==19:
+		var u: u32=0
+		var i=MD_TEXT
+		while i<last:
+			let j=md_next(i:, w:)
+			for k in i..<j:
+				w[w[MD_COL_U]+k]=u
+			u+=1+md_bit(x: w[i]>=240)
+			i=j
+		w[w[MD_COL_U]+last]=u
 	w[MD_TEMP]=t
 	w[MD_TOP]=t+1200
-	w[MD_ARG]=md_put(c: arg.len, edit w:)
+	let pos=md_put(c: arg.len, edit w:)
+	w[MD_ARG]=pos
 	let _=md_lit(s: arg, edit w:)
+	return 0
+
+@export_abi
+pub fn md_empty(kinds: u32) -> u32:
+	facets no_gc
+	if kinds==0: return 1
 	return 0

@@ -1,48 +1,22 @@
-// Adapted from examples/line_break/kernel.lsrk.in. Return zero width on invalid input.
 record CsScalar:
   code: u32
   size: u32
 
-// Reject malformed, overlong, surrogate and out-of-range sequences.
 fn cs_decode(text: Slice[u8], i: u32) -> CsScalar:
-  facets no_gc
-  let bad=CsScalar(code: 0, size: 0)
-  if i>=text.len: return bad
-  let a=as_u32(text[i])
-  if a<128: return CsScalar(code: a, size: 1)
-  if a<194 or a>244 or text.len-i<2: return bad
-  let b=as_u32(text[i+1])
-  if (b&192)!=128: return bad
-  if a<224: return CsScalar(code: ((a&31)<<6)|(b&63), size: 2)
-  if text.len-i<3: return bad
-  let c=as_u32(text[i+2])
-  if (c&192)!=128: return bad
-  let tail=((b&63)<<6)|(c&63)
-  if a<240:
-    let cp=((a&15)<<12)|tail
-    if cp<2048 or (cp>=55296 and cp<=57343): return bad
-    return CsScalar(code: cp, size: 3)
-  if text.len-i<4: return bad
-  let d=as_u32(text[i+3])
-  if (d&192)!=128: return bad
-  let cp=((a&7)<<18)|(tail<<6)|(d&63)
-  if cp<65536 or cp>1114111: return bad
-  return CsScalar(code: cp, size: 4)
+  let got=base_scalar(s: text, at: i)
+  if as_u32(got)==CS_NONE: return CsScalar(code: 0, size: 0)
+  return CsScalar(code: as_u32(got), size: as_u32(got>>32)-i)
 
 fn cs_invalid_utf8(src: Slice[u8]) -> u32:
-  facets no_gc, fuel
-  var pos: u32=0
-  while pos<src.len:
-    let ch=cs_decode(text: src, i: pos)
-    if ch.size==0: return pos
-    pos+=ch.size
-  return CS_NONE
+  let valid=base_validate(src)
+  if valid==as_u64(src.len): return CS_NONE
+  return as_u32(valid)
 
 fn cs_alpha(b: u8) -> bool:
   return (b>=65 and b<=90) or (b>=97 and b<=122)
 
 fn cs_digit(b: u8) -> bool:
-  return b>=48 and b<=57
+  return base_nibble(as_u32(b))<10
 
 fn cs_ident_byte(b: u8) -> bool:
   return cs_alpha(b) or cs_digit(b) or b==95 or b==45
@@ -53,12 +27,6 @@ fn cs_space(b: u8) -> bool:
 fn cs_line_break(src: Slice[u8], i: u32) -> bool:
   if i>=src.len: return false
   return src[i]==10 or (src[i]==13 and i+1<src.len and src[i+1]==10)
-
-fn cs_hex(b: u8) -> u32:
-  if cs_digit(b): return as_u32(b)-48
-  let lower=as_u32(b)|32
-  if lower>=97 and lower<=102: return lower-87
-  return CS_NONE
 
 // Template frames hold CS_NONE. Interpolation frames count nested braces.
 // UTF-8 continuation bytes cannot be quotes, escapes, delimiters or newlines.

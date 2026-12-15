@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	34	1	>=	>	SURVIVED	18	if real and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+projection.lsrk	46	1	<	<=	refused	91	while lo<hi:
+projection.lsrk	88	1	d[ty]==13	false	refused	16	if d[ty]==13:
+projection.lsrk	115	1	>	>=	refused	22	if j>0:
+projection.lsrk	126	1	op==17	true	refused	12	else if op==17: i=base_toml_write(edit dst:, at: i, src: b", expected a tuple of size 2")
+projection.lsrk	131	1	code==8	false	refused	18	if code==8: i=base_toml_write(edit dst:, at: i, src: b"invalid value: ")
+projection.lsrk	133	1	tag==7 or tag==8	false	refused	21	if tag==7 or tag==8:
+projection.lsrk	134	1	tag==7	true	refused	16	if tag==7: i=base_toml_write(edit dst:, at: i, src: b"integer \x60")
+projection.lsrk	138	1	tag==9	true	refused	18	else if tag==9:
+projection.lsrk	144	1	value and tag>=10 and tag<=13	true	refused	18	else if value and tag>=10 and tag<=13:
+projection.lsrk	152	1	==	!=	refused	14	if op==7: i=base_toml_write(edit dst:, at: i, src: b"a string")
+projection.lsrk	174	1	==	!=	refused	18	if key.len==7: return key.eq_at(0,b"prepare") or key.eq_at(0,b"package")
+projection.lsrk	175	1	key.len==9	false	refused	17	if key.len==9: return key.eq_at(0,b"budget_ms")
+projection.lsrk	203	1	d[next]==5	true	refused	12	if d[next]==5: rows[used+3]=5
+projection.lsrk	222	1	<	<=	SURVIVED	21	if schema>=13 or rows.len<10 or e.len<16: return 0
+projection.lsrk	237	1	and	or	refused	18	let flat=schema==1 and (row==0 or rows[row+9]!=4294967294)
+projection.lsrk	237	1	==	!=	SURVIVED	19	let flat=schema==1 and (row==0 or rows[row+9]!=4294967294)
+projection.lsrk	237	1	==	!=	refused	23	let flat=schema==1 and (row==0 or rows[row+9]!=4294967294)
+projection.lsrk	241	1	==	!=	refused	20	let array=tag==5 or tag==6
+projection.lsrk	249	1	e[key]!=14	true	refused	18	if e[key]!=14: return bp_problem(s:, e:, t:, d:, edit dst:, edit rows:, schema:, ty:, n: key, code: 4, label: b"", flat:)
+projection.lsrk	249	1	!=	==	refused	23	if e[key]!=14: return bp_problem(s:, e:, t:, d:, edit dst:, edit rows:, schema:, ty:, n: key, code: 4, label: b"", flat:)
+projection.lsrk	256	1	or	and	refused	16	if op<=3 or op==6:
+projection.lsrk	256	1	==	!=	refused	20	if op<=3 or op==6:
+projection.lsrk	259	1	==	!=	refused	17	else if op==5 or op==16 or op==17:
+projection.lsrk	268	1	==	!=	refused	18	if bp_find(d:, ty:, key: name)==0: return bp_problem(s:, e:, t:, d:, edit dst:, edit rows:, schema:, ty:, n: child, code: 3, label: name, flat:)
+projection.lsrk	268	1	bp_find(d:, ty:, key: name)==0	true	refused	21	if bp_find(d:, ty:, key: name)==0: return bp_problem(s:, e:, t:, d:, edit dst:, edit rows:, schema:, ty:, n: child, code: 3, label: name, flat:)
+projection.lsrk	277	1	op==7 and tag!=14	true	refused	10	else if op==7 and tag!=14:
+projection.lsrk	278	1	(schema==10 or schema==11) and tag>=10 and tag<=13	false	refused	12	if (schema==10 or schema==11) and tag>=10 and tag<=13:
+projection.lsrk	278	1	==	!=	refused	20	if (schema==10 or schema==11) and tag>=10 and tag<=13:
+projection.lsrk	290	1	op==10 and not ((high==0 and low<2147483648) or (high==4294967295 and low>=2147483648))	true	refused	21	else if op==10 and not ((high==0 and low<2147483648) or (high==4294967295 and low>=2147483648)): reason=8
+projection.lsrk	292	1	==	!=	refused	20	else if op==14:
+projection.lsrk	304	1	or	and	refused	14	if kind==1 or kind==5:
+projection.lsrk	304	1	kind==1 or kind==5	false	refused	22	if kind==1 or kind==5:
+projection.lsrk	311	1	!=	==	refused	18	if kind!=1 and kind!=5: rows[row+8]=0
+projection.lsrk	314	1	!=	==	refused	12	if child!=0:
+projection.lsrk	319	1	and	or	refused	15	if schema==11 and row==0 and not bp_owned(key:): continue
+projection.lsrk	329	1	and	or	refused	21	if schema==6 and key.len==5 and key.eq_at(0,b"prose") and e[child]==9 and e[child+8]==0: continue
+projection.lsrk	330	1	<	<=	SURVIVED	22	if used>rows.len or rows.len-used<10: return 0
+projection.lsrk	344	1	<	<=	refused	12	if op==16 and rows[row+4]<5: return bp_problem(s:, e:, t:, d:, edit dst:, edit rows:, schema:, ty:, n:, code: 5, label: b"", flat:)
+projection.lsrk	352	1	row==0	false	refused	91	if row==0: break

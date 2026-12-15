@@ -1,0 +1,88 @@
+// History lends all roots and a poison bit. A zero result is a ready
+// attachment, 1 runs configuration, 2 requires cut then configuration.
+// 3 refuses the read loan.
+fn gc_sim_prepare_view(view: GcView, world: GcViewsBoundary, poisoned: bool) -> u32:
+	if poisoned: return 3
+	return gc_views_attach(view:, world:)
+
+fn gc_sim_view(view: GcView, world: GcViewsBoundary, poisoned: bool) -> u32:
+	let action=gc_sim_prepare_view(view:, world:, poisoned:)
+	if action==0: return 1
+	return action
+
+// A proof consumes a detached clone of the original looks, scopes and
+// pending breaks. The incremental commit stays visible on proof mismatch.
+const GC_VIEWS_CLONE: u32=1
+const GC_VIEWS_INCREMENTAL: u32=2
+const GC_VIEWS_WARN: u32=3
+const GC_VIEWS_FULL: u32=4
+const GC_VIEWS_COMPARE: u32=5
+const GC_VIEWS_COMPLETE: u32=6
+const GC_VIEWS_MISMATCH: u32=7
+const GC_VIEWS_POISONED: u32=8
+const GC_VIEWS_ABORT: u32=9
+
+@export_abi
+pub fn gc_sim_present(phase: u32, development, prove, poisoned, interrupted, different: bool) -> u32:
+	if poisoned: return GC_VIEWS_POISONED
+	if interrupted: return GC_VIEWS_ABORT
+	if phase==0:
+		if prove: return GC_VIEWS_CLONE
+		return GC_VIEWS_INCREMENTAL
+	if phase==GC_VIEWS_CLONE and prove: return GC_VIEWS_INCREMENTAL
+	if phase==GC_VIEWS_INCREMENTAL and development: return GC_VIEWS_WARN
+	if phase==GC_VIEWS_INCREMENTAL or (phase==GC_VIEWS_WARN and development):
+		if prove: return GC_VIEWS_FULL
+		return GC_VIEWS_COMPLETE
+	if phase==GC_VIEWS_FULL and prove: return GC_VIEWS_COMPARE
+	if phase==GC_VIEWS_COMPARE and prove:
+		if different: return GC_VIEWS_MISMATCH
+		return GC_VIEWS_COMPLETE
+	return GC_VIEWS_ABORT
+
+fn gc_sim_present_all(phase: u32, development, poisoned, interrupted, different: bool) -> u32:
+	return gc_sim_present(phase:, development:, prove: true, poisoned:, interrupted:, different:)
+
+fn gc_sim_looks(committed: GcLooks) -> GcLooks:
+	return committed
+
+@export_abi
+pub fn gc_views_run_mode(prepare, attach: bool) -> u32:
+	if not prepare: return 2
+	if attach: return 1
+	return 0
+
+// Advance the view callback only with a live read guard. Interrupted
+// operations return Abort. The guard owner also releases on unwind.
+// A prepare on a ready attachment ends before taking the read loan.
+@export_abi
+pub fn gc_views_visit(phase: u32, prepare, attached, interrupted: bool) -> u32:
+	if interrupted: return 9
+	if phase==0: return 1
+	if phase==1: return 2
+	if phase==2:
+		let plan=gc_views_run_mode(prepare:, attach: attached)
+		if plan==0: return 8
+		if plan==1: return 3
+		return 4
+	if phase==3 or phase==4: return 5
+	if phase==5: return 6
+	if phase==6: return 7
+	if phase==7: return 8
+	return 9
+
+// The caller lends a schema name or an empty range with known=false.
+// The numeric fallback includes the prefix and all leading zeros.
+@export_abi
+pub fn gc_views_look_name(known: bool, name: Slice[u8], id: u64, edit dst: Slice[u8]) -> u32:
+	if known:
+		if name.len>dst.len or not gd_utf8(name): return 4294967295
+		return gd_copy(edit dst:, at: 0, src: name)
+	if dst.len<18: return 4294967295
+	dst[0]=48
+	dst[1]=120
+	let n=gd_hex16(edit dst: dst.tail_mut(2), n: id)
+	return n+2
+
+fn gc_sim_presented(since: u64) -> u64:
+	return since

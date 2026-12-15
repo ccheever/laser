@@ -1,0 +1,62 @@
+fn ga_expect(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn ga_replay_chain(b: Slice[u8]) -> bool:
+	let enc=as_u32(b[0])
+	let side=b.read_u32_le(3)
+	if ga_block(enc)!=as_u32(b[1]) or ga_unit(enc)!=as_u32(b[2]): return false
+	if ga_level_bytes(enc:, side:)!=ga_expect(b:, i: 7): return false
+	return ga_chain_bytes(enc:, side:)==ga_expect(b:, i: 15)
+
+fn ga_replay_variants(b: Slice[u8]) -> bool:
+	if not ga_catalogue_edges() or not ga_row_edges(): return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	var keys: FixedArray[u64,16]=fixed_new()
+	var count: FixedArray[u32,1]=fixed_new()
+	let n=b.read_u32_le(2)
+	let payload=b.tail(6)
+	let err=ga_variants(b: payload.take(n), supported: as_u32(b[0]), digest: false, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: count.as_mut_slice())
+	if b[1]!=0: return err==819+as_u32(b[1])
+	if err!=0 or not ga_same(a: payload.tail(n), b: dst.as_slice().take(count[0])): return false
+	if b[0]==15 and not ga_write_multi(payload.take(n)): return false
+	if ga_variants(b: payload.take(n), supported: 15, digest: true, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice().take_mut(15), edit count: count.as_mut_slice())!=838 or count[0]!=16: return false
+	return ga_variants(b: payload.take(n), supported: 15, digest: true, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: count.as_mut_slice())==0 and count[0]==16
+
+fn ga_replay_levels(b: Slice[u8]) -> bool:
+	let size=b.read_u32_le(16)
+	let n=b.read_u32_le(20)
+	if not ga_mip_edges(): return false
+	let enc=as_u32(b[8])
+	if enc==2 and size==256 and b[7]==1 and not ga_chain_roundtrip(): return false
+	var info: FixedArray[u32,4]=fixed_new()
+	if ga_mips(b: b.take(16), edit info: info.as_mut_slice())!=827: return false
+	if ga_levels(size)!=n or ga_class(size)+9!=n: return false
+	var header: FixedArray[u8,16]=fixed_new()
+	let _=ga_mip_header(enc:, cls: ga_class(size), srgb: as_u32(b[7]), edit dst: header.as_mut_slice())
+	if not ga_same(a: b.take(16), b: header.as_slice()): return false
+	var span: FixedArray[u32,3]=fixed_new()
+	for i in 0..<n:
+		let p=24+12*i
+		if not ga_level(enc:, size:, mip: i, edit span: span.as_mut_slice()): return false
+		if span[0]!=b.read_u32_le(p) or span[1]!=b.read_u32_le(p+4): return false
+		if span[2]-span[1]!=b.read_u32_le(p+8): return false
+	return not ga_level(enc:, size:, mip: n, edit span: span.as_mut_slice())
+
+fn ga_replay_encoding(b: Slice[u8]) -> bool:
+	let enc=ga_encoding(as_u32(b[0]))
+	if b[1]==255: return enc==GA_NONE
+	return enc==as_u32(b[1])
+
+fn ga_replay_mask(b: Slice[u8]) -> bool:
+	let enc=ga_priority(as_u32(b[1]))
+	if enc!=as_u32(b[2]): return false
+	var mask: u32=0
+	for i in 0..<4:
+		if (as_u32(b[0])&(1<<i))!=0:
+			mask=ga_union(a: mask, b: ga_bit(ga_priority(i)))
+	if ga_bits(mask)!=as_u32(b[3]) or ga_contains(mask:, enc:)!=(b[4]==1): return false
+	return ga_union(a: mask, b: ga_bit(enc))==as_u32(b[5])
+
+fn ga_replay_bad_mips(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,4]=fixed_new()
+	return ga_mips(b: b.tail(1), edit info: info.as_mut_slice())==819+as_u32(b[0])

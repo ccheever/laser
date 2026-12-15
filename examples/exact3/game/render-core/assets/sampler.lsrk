@@ -1,0 +1,18 @@
+// Select address, min/mag, mipmap, comparison, and clamp in one descriptor.
+// K decides all defaults, including the reversed-depth comparison. A failed
+// registration returns the provider refusal in the low byte, with no binding.
+@export_abi
+pub fn rc_sampler(kind,binding,filter,address,mipmap,clamp: u32) -> u64:
+	var a=address
+	var m=mipmap
+	var n=clamp
+	var compare: u32=0
+	if kind==0 or kind==3:
+		a=0
+		m=0
+	if kind!=2: n=1
+	if kind==3: compare=1
+	let status=gd_sampler(mag: filter,min: filter,mip: m,n:)
+	if status!=0: return as_u64(status)
+	let fields=(a<<8)|(filter<<10)|(m<<11)|(compare<<12)|(n<<16)
+	return (as_u64(binding)<<32)|as_u64(fields)

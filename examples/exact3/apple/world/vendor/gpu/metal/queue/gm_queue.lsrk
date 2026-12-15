@@ -1,0 +1,62 @@
+// Per-command inputs are typed values from the frame visitor. A buffer
+// binding is visited individually so no entry list has to be copied.
+// state: creation, GPU work, pipeline, destruction, last present + 1,
+// and the current request to append a pass number.
+@export_abi
+pub fn gm_queue_scan(edit s: Slice[u64], op: u32, i, a, b, c, maxbuf, dim: u64, flag: bool) -> u32:
+	s[5]=0
+	if op==1:
+		if a>maxbuf: return 1
+		s[0]=1
+	if op==2:
+		if a>dim or b>dim or c>2048: return 2
+		s[0]=1
+		if not flag: s[1]=1
+	if op==3: s[0]=1
+	if op==4:
+		if a%256!=0: return 3
+		s[0]=1
+	if op==5:
+		if a>8: return 4
+		s[0]=1
+		s[2]=1
+	if op==6: return 5
+	if op==7 and a>0 and not flag: return 6
+	if op==8:
+		if a>8 or (a==0 and not flag): return 7
+		s[1]=1
+		s[5]=1
+	if op==9:
+		s[1]=1
+		if flag: s[5]=1
+	if op==10:
+		if a>maxbuf: return 8
+		s[1]=1
+	if op==11 and a!=0: s[1]=1
+	if op==12: s[1]=1
+	if op==13:
+		if flag: return 9
+		s[1]=1
+		s[4]=i+1
+	if op==14: s[3]=1
+	return 0
+
+@export_abi
+pub fn gm_queue_serial(lost: bool, depth, previous: u64, edit serial: Slice[u64]) -> u32:
+	if lost: return 1
+	if depth>=3: return 2
+	if previous==0xffffffffffffffff: return 3
+	serial[0]=previous+1
+	return 0
+
+// Return 0 for idle, 1 for an existing or newly set deadline, 2 to
+// request a clock reading. The old date remains fixed across submissions.
+@export_abi
+pub fn gm_queue_deadline(flights, retired, replies, feedback, armed, sampled: bool, now: u64, edit due: Slice[u64]) -> u32:
+	if not flights and not retired and not replies and not feedback: return 0
+	if armed: return 1
+	if not sampled: return 2
+	var next: u64=0xffffffffffffffff
+	if now<=next-4000000: next=now+4000000
+	due[0]=next
+	return 1

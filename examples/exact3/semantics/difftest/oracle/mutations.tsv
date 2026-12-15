@@ -1,0 +1,186 @@
+file	line	class	was	became	result	seconds	source
+lead/rng.lsrk	7	2	+%	-%	refused	1	state=state+%0x9e3779b97f4a7c15
+lead/rng.lsrk	7	3	0x9e3779b97f4a7c15	0x9e3779b97f4a7c14	refused	2	state=state+%0x9e3779b97f4a7c15
+lead/rng.lsrk	7	3	0x9e3779b97f4a7c15	0x9e3779b97f4a7c16	refused	2	state=state+%0x9e3779b97f4a7c15
+lead/rng.lsrk	8	2	>>	<<	refused	1	let x=(state^(state>>30))*%0xbf58476d1ce4e5b9
+lead/rng.lsrk	8	3	30	29	refused	1	let x=(state^(state>>30))*%0xbf58476d1ce4e5b9
+lead/rng.lsrk	8	3	0xbf58476d1ce4e5b9	0xbf58476d1ce4e5b8	refused	2	let x=(state^(state>>30))*%0xbf58476d1ce4e5b9
+lead/rng.lsrk	8	3	0xbf58476d1ce4e5b9	0xbf58476d1ce4e5ba	refused	1	let x=(state^(state>>30))*%0xbf58476d1ce4e5b9
+lead/rng.lsrk	8	3	30	31	refused	1	let x=(state^(state>>30))*%0xbf58476d1ce4e5b9
+lead/rng.lsrk	9	2	>>	<<	refused	1	let y=(x^(x>>27))*%0x94d049bb133111eb
+lead/rng.lsrk	9	3	0x94d049bb133111eb	0x94d049bb133111ec	refused	2	let y=(x^(x>>27))*%0x94d049bb133111eb
+lead/rng.lsrk	9	3	27	28	refused	1	let y=(x^(x>>27))*%0x94d049bb133111eb
+lead/rng.lsrk	9	3	0x94d049bb133111eb	0x94d049bb133111ea	refused	2	let y=(x^(x>>27))*%0x94d049bb133111eb
+lead/rng.lsrk	9	3	27	26	refused	2	let y=(x^(x>>27))*%0x94d049bb133111eb
+lead/rng.lsrk	10	2	>>	<<	refused	2	return y^(y>>31)
+lead/rng.lsrk	10	3	31	32	refused	2	return y^(y>>31)
+lead/rng.lsrk	10	3	31	30	refused	2	return y^(y>>31)
+lead/rng.lsrk	15	3	0xffffffff	0x100000000	refused	1	let mask: u64=0xffffffff
+lead/rng.lsrk	15	3	0xffffffff	0xfffffffe	refused	1	let mask: u64=0xffffffff
+lead/rng.lsrk	16	2	&	|	refused	2	let al=a&mask
+lead/rng.lsrk	17	2	&	|	refused	1	let bl=b&mask
+lead/rng.lsrk	18	2	>>	<<	refused	1	let ah=a>>32
+lead/rng.lsrk	18	3	32	31	refused	2	let ah=a>>32
+lead/rng.lsrk	18	3	32	33	refused	2	let ah=a>>32
+lead/rng.lsrk	19	2	>>	<<	refused	1	let bh=b>>32
+lead/rng.lsrk	19	3	32	31	refused	2	let bh=b>>32
+lead/rng.lsrk	19	3	32	33	refused	2	let bh=b>>32
+lead/rng.lsrk	20	2	+	-	refused	1	let middle=ah*bl+((al*bl)>>32)
+lead/rng.lsrk	20	2	>>	<<	refused	1	let middle=ah*bl+((al*bl)>>32)
+lead/rng.lsrk	20	3	32	33	refused	2	let middle=ah*bl+((al*bl)>>32)
+lead/rng.lsrk	20	3	32	31	refused	2	let middle=ah*bl+((al*bl)>>32)
+lead/rng.lsrk	21	2	&	|	refused	1	let carry=(al*bh+(middle&mask))>>32
+lead/rng.lsrk	21	2	>>	<<	refused	1	let carry=(al*bh+(middle&mask))>>32
+lead/rng.lsrk	21	2	+	-	refused	2	let carry=(al*bh+(middle&mask))>>32
+lead/rng.lsrk	21	3	32	33	refused	1	let carry=(al*bh+(middle&mask))>>32
+lead/rng.lsrk	21	3	32	31	refused	2	let carry=(al*bh+(middle&mask))>>32
+lead/rng.lsrk	22	2	+	-	refused	1	return ah*bh+(middle>>32)+carry
+lead/rng.lsrk	22	2	+	-	refused	1	return ah*bh+(middle>>32)+carry
+lead/rng.lsrk	22	2	>>	<<	refused	1	return ah*bh+(middle>>32)+carry
+lead/rng.lsrk	22	3	32	33	refused	1	return ah*bh+(middle>>32)+carry
+lead/rng.lsrk	22	3	32	31	refused	1	return ah*bh+(middle>>32)+carry
+lead/rng.lsrk	26	1	n==0	false	refused	2	if n==0: return 0
+lead/rng.lsrk	26	1	n==0	true	refused	2	if n==0: return 0
+lead/rng.lsrk	26	1	==	!=	refused	1	if n==0: return 0
+lead/rng.lsrk	26	3	0	1	refused	2	if n==0: return 0
+lead/rng.lsrk	26	3	0	1	refused	1	if n==0: return 0
+lead/rng.lsrk	31	1	<	<=	refused	1	return dt_rng_below(edit state:, n: den)<num
+lead/rng.lsrk	35	1	>	>=	refused	2	requires count>0
+lead/rng.lsrk	35	3	0	1	refused	2	requires count>0
+lead/rng.lsrk	41	2	+%	-%	refused	1	return lo+%dt_rng_below(edit state:, n: (hi-%lo)+%1)
+lead/rng.lsrk	41	2	+%	-%	refused	1	return lo+%dt_rng_below(edit state:, n: (hi-%lo)+%1)
+lead/rng.lsrk	41	2	-%	+%	refused	1	return lo+%dt_rng_below(edit state:, n: (hi-%lo)+%1)
+lead/rng.lsrk	41	3	1	2	refused	1	return lo+%dt_rng_below(edit state:, n: (hi-%lo)+%1)
+lead/rng.lsrk	41	3	1	0	refused	2	return lo+%dt_rng_below(edit state:, n: (hi-%lo)+%1)
+lead/rng.lsrk	46	1	>	>=	refused	2	requires weights.len>0
+lead/rng.lsrk	46	3	0	1	refused	2	requires weights.len>0
+lead/rng.lsrk	47	3	0	1	refused	2	var total: u64=0
+lead/rng.lsrk	48	1	<	<=	refused	0	for i in 0..<weights.len:
+lead/rng.lsrk	49	2	+%	-%	refused	2	total=total+%weights[i]
+lead/rng.lsrk	51	1	<	<=	refused	0	for j in 0..<weights.len:
+lead/rng.lsrk	52	1	r<weights[j]	false	refused	1	if r<weights[j]: return j
+lead/rng.lsrk	52	1	<	<=	refused	2	if r<weights[j]: return j
+lead/rng.lsrk	52	1	r<weights[j]	true	refused	1	if r<weights[j]: return j
+lead/rng.lsrk	54	2	-	+	refused	1	return weights.len-1
+lead/rng.lsrk	54	3	1	0	refused	2	return weights.len-1
+lead/rng.lsrk	54	3	1	2	refused	2	return weights.len-1
+lead/state_path.lsrk	5	1	and	or	refused	2	return pos<=s.len and word.len<=s.len-pos and s.eq_at(pos,word)
+lead/state_path.lsrk	17	1	s[p]==110 and s.len-p>=17	false	refused	3	if s[p]==110 and s.len-p>=17:
+lead/state_path.lsrk	17	1	and	or	refused	3	if s[p]==110 and s.len-p>=17:
+lead/state_path.lsrk	37	1	p<s.len	false	refused	2	while p<s.len:
+lead/state_path.lsrk	38	1	s[p]==91 or s[p]==123	false	refused	2	if s[p]==91 or s[p]==123:
+lead/state_path.lsrk	41	1	p<s.len and s[p]==close	false	refused	2	if p<s.len and s[p]==close:
+lead/state_path.lsrk	49	1	depth>=PLAN_MAX_VALUE_DEPTH	true	refused	2	if depth>=PLAN_MAX_VALUE_DEPTH: return 0
+lead/state_path.lsrk	60	1	close!=41 and s[p]==44	true	refused	2	if close!=41 and s[p]==44:
+lead/state_path.lsrk	60	1	!=	==	refused	2	if close!=41 and s[p]==44:
+lead/state_path.lsrk	66	1	==	!=	refused	2	if depth==0: return p
+lead/state_path.lsrk	81	1	end==0	false	SURVIVED	2	if end==0: return DT_MISSING
+lead/state_path.lsrk	81	1	==	!=	refused	3	if end==0: return DT_MISSING
+lead/state_path.lsrk	82	1	!=	==	refused	2	if end<stop and s[end]!=44: return DT_MISSING
+lead/state_path.lsrk	82	1	end<stop and s[end]!=44	true	refused	2	if end<stop and s[end]!=44: return DT_MISSING
+lead/state_path.lsrk	82	1	and	or	refused	2	if end<stop and s[end]!=44: return DT_MISSING
+lead/state_path.lsrk	82	1	end<stop and s[end]!=44	false	refused	2	if end<stop and s[end]!=44: return DT_MISSING
+lead/state_path.lsrk	83	1	==	!=	refused	2	if i==index: return dt_path_span(start: p, count: end-p)
+lead/state_path.lsrk	83	1	i==index	false	refused	3	if i==index: return dt_path_span(start: p, count: end-p)
+lead/state_path.lsrk	91	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return DT_MISSING
+lead/state_path.lsrk	97	1	part.len>1 and part[0]==48	false	refused	3	if part.len>1 and part[0]==48: return PLAN_NONE
+lead/state_path.lsrk	97	1	part.len>1 and part[0]==48	true	refused	3	if part.len>1 and part[0]==48: return PLAN_NONE
+lead/state_path.lsrk	99	1	<	<=	refused	0	for i in 0..<part.len:
+lead/state_path.lsrk	100	1	part[i]<48 or part[i]>57	true	refused	2	if part[i]<48 or part[i]>57: return PLAN_NONE
+lead/state_path.lsrk	118	1	<	<=	refused	2	while ty<types.len/7:
+lead/state_path.lsrk	124	1	depth>=PLAN_MAX_VALUE_DEPTH	false	refused	3	if depth>=PLAN_MAX_VALUE_DEPTH: return DT_MISSING
+lead/state_path.lsrk	126	1	value.len==4 and value.eq_at(0,b"none")	false	refused	2	if value.len==4 and value.eq_at(0,b"none"):
+lead/state_path.lsrk	126	1	value.len==4 and value.eq_at(0,b"none")	true	refused	2	if value.len==4 and value.eq_at(0,b"none"):
+lead/state_path.lsrk	126	1	==	!=	refused	2	if value.len==4 and value.eq_at(0,b"none"):
+lead/state_path.lsrk	127	1	!=	==	refused	3	if cursor!=path.len: return DT_MISSING
+lead/state_path.lsrk	127	1	cursor!=path.len	false	refused	2	if cursor!=path.len: return DT_MISSING
+lead/state_path.lsrk	129	1	!=	==	refused	3	if value.len<6 or not value.eq_at(0,b"some(") or value[value.len-1]!=41: return DT_MISSING
+lead/state_path.lsrk	134	1	==	!=	refused	2	if cursor==path.len: return dt_path_span(start:, count: value.len)
+lead/state_path.lsrk	143	1	kind==6	false	refused	2	if kind==6:
+lead/state_path.lsrk	167	1	tag==0 and dt_path_at(s: line, pos: 0, word: b"slot ")	true	refused	3	if tag==0 and dt_path_at(s: line, pos: 0, word: b"slot "): return 5
+lead/state_path.lsrk	169	1	and	or	refused	2	if tag==2 and dt_path_at(s: line, pos: 0, word: b"resource "): return 9
+lead/state_path.lsrk	177	1	!=	==	refused	2	if base_validate(names)!=as_u64(names.len) or base_validate(text)!=as_u64(text.len) or base_validate(path)!=as_u64(path.len): return DT_MISSING
+lead/state_path.lsrk	177	1	or	and	refused	2	if base_validate(names)!=as_u64(names.len) or base_validate(text)!=as_u64(text.len) or base_validate(path)!=as_u64(path.len): return DT_MISSING
+lead/state_path.lsrk	181	1	<	<=	refused	0	for i in 0..<roots.len/5:
+lead/state_path.lsrk	184	1	!=	==	refused	3	if root.tag!=tag or roots[j+4]!=0 or root.count!=dot: continue
+lead/state_path.lsrk	189	1	or	and	refused	2	if stop<start or stop>text.len: return DT_MISSING
+lead/census.lsrk	11	1	c>=65 and c<=90	false	refused	3	if c>=65 and c<=90: continue
+lead/census.lsrk	12	1	and	or	refused	2	if c>=97 and c<=122: continue
+lead/census.lsrk	13	1	!=	==	refused	3	if c!=95: return i
+lead/census.lsrk	25	1	dt_census_eq(s: tag, word: b"Data")	true	refused	2	if dt_census_eq(s: tag, word: b"Data"): return 1
+lead/census.lsrk	33	1	dt_census_eq(s: tag, word: b"InvalidPlace")	true	refused	3	if dt_census_eq(s: tag, word: b"InvalidPlace"): return 1
+lead/census.lsrk	35	1	dt_census_eq(s: tag, word: b"IterationLimit")	false	refused	2	if dt_census_eq(s: tag, word: b"IterationLimit"): return 2
+lead/census.lsrk	42	1	dt_census_eq(s: tag, word: b"QueueFull")	false	refused	2	if dt_census_eq(s: tag, word: b"QueueFull"): return 2
+lead/census.lsrk	43	1	dt_census_eq(s: tag, word: b"Cycle")	true	refused	2	if dt_census_eq(s: tag, word: b"Cycle"): return 3
+lead/census.lsrk	44	1	dt_census_eq(s: tag, word: b"NonFiniteValue")	true	refused	3	if dt_census_eq(s: tag, word: b"NonFiniteValue"): return 4
+lead/census.lsrk	47	1	dt_census_eq(s: tag, word: b"ClockDidNotAdvance")	false	refused	3	if dt_census_eq(s: tag, word: b"ClockDidNotAdvance"): return 4
+lead/census.lsrk	49	1	dt_census_eq(s: tag, word: b"ResourceKey")	false	refused	2	if dt_census_eq(s: tag, word: b"ResourceKey"): return 4
+lead/census.lsrk	55	1	dt_census_eq(s: tag, word: b"Collection")	true	refused	2	if dt_census_eq(s: tag, word: b"Collection"): return 5
+lead/census.lsrk	60	1	dt_census_eq(s: tag, word: b"StackUnderflow")	false	refused	2	if dt_census_eq(s: tag, word: b"StackUnderflow"): return 6
+lead/census.lsrk	64	1	dt_census_eq(s: tag, word: b"WriteNotDeclared")	false	refused	2	if dt_census_eq(s: tag, word: b"WriteNotDeclared"): return 6
+lead/census.lsrk	64	1	dt_census_eq(s: tag, word: b"WriteNotDeclared")	true	refused	2	if dt_census_eq(s: tag, word: b"WriteNotDeclared"): return 6
+lead/census.lsrk	66	1	dt_census_eq(s: tag, word: b"Malformed")	false	refused	2	if dt_census_eq(s: tag, word: b"Malformed"): return 6
+lead/census.lsrk	78	1	dt_census_has(s: reason.tail(p), word: b"# ")	true	refused	2	if dt_census_has(s: reason.tail(p), word: b"# "): p+=2
+lead/census.lsrk	94	1	i==0	false	refused	2	if i==0: return 0
+lead/census.lsrk	102	1	>=	>	refused	3	return line.len>=8 and line.eq_at(line.len-8,b" refused")
+lead/census.lsrk	110	1	or	and	refused	3	if not dt_census_has(s: line, word: b"ran ") or not dt_census_refused(line): continue
+lead/census.lsrk	110	1	not	(removed)	refused	2	if not dt_census_has(s: line, word: b"ran ") or not dt_census_refused(line): continue
+lead/census.lsrk	118	1	<	<=	refused	3	while p<s.len:
+lead/census.lsrk	120	1	base_whitespace(as_u32(v))!=skip	false	refused	0	if base_whitespace(as_u32(v))!=skip: break
+lead/census.lsrk	134	1	cmp==0	true	refused	2	if cmp==0:
+lead/census.lsrk	159	1	off==line.len	false	refused	2	if off==line.len: return 0
+lead/census.lsrk	163	1	dt_census_space(s: line, pos: p, skip: true)!=line.len	true	refused	3	if dt_census_space(s: line, pos: p, skip: true)!=line.len: return 0
+lead/census.lsrk	163	1	true	false	refused	2	if dt_census_space(s: line, pos: p, skip: true)!=line.len: return 0
+lead/census.lsrk	163	1	!=	==	refused	2	if dt_census_space(s: line, pos: p, skip: true)!=line.len: return 0
+lead/census.lsrk	168	1	parts[7]==2 and line.eq_at(parts[6],b"ok")	true	refused	2	if parts[7]==2 and line.eq_at(parts[6],b"ok"): flags=3
+lead/census.lsrk	168	1	parts[7]==2 and line.eq_at(parts[6],b"ok")	false	refused	2	if parts[7]==2 and line.eq_at(parts[6],b"ok"): flags=3
+lead/census.lsrk	169	1	dt_census_eq(s: kind, word: b"task")	true	refused	2	if dt_census_eq(s: kind, word: b"task"): flags=flags|4
+lead/census.lsrk	174	1	==	!=	refused	2	return totals.len>=7 and totals[6]==0
+lead/census.lsrk	192	1	not dt_census_refused(line)	true	refused	3	if not dt_census_refused(line): continue
+lead/census.lsrk	192	1	not dt_census_refused(line)	false	refused	3	if not dt_census_refused(line): continue
+lead/census.lsrk	195	1	and	or	refused	2	if i+1<stop and ends[i+1]-first>=2 and text.eq_at(first,b"# "):
+lead/census.lsrk	202	1	not	(removed)	refused	3	if not ran and dt_census_attributed(text:, ends:, start:, stop:, reason:): continue
+lead/census.lsrk	210	1	commits>1	false	refused	2	if commits>1: totals[8]+=1
+lead/census.lsrk	228	1	!=	==	refused	2	if offset!=text.len: return -2
+lead/census.lsrk	233	1	not dt_step_boundary(text:, ends:, i: start)	true	refused	2	if not dt_step_boundary(text:, ends:, i: start):
+lead/census.lsrk	233	1	not dt_step_boundary(text:, ends:, i: start)	false	refused	3	if not dt_step_boundary(text:, ends:, i: start):
+lead/mirror.lsrk	43	1	!=	==	refused	2	if (which&1)!=0:
+lead/mirror.lsrk	61	1	c.error!=0	false	SURVIVED	9	if c.error!=0: return false
+lead/mirror.lsrk	64	1	<	<=	refused	0	for j in 0..<count:
+lead/mirror.lsrk	68	1	kind==0	true	refused	4	if kind==0:
+lead/mirror.lsrk	70	1	kind==1	false	refused	3	else if kind==1:
+lead/mirror.lsrk	97	1	j>at	false	refused	2	while j>at:
+lead/mirror.lsrk	108	1	size!=0	false	refused	2	if size!=0:
+lead/mirror.lsrk	131	1	bit<2	false	refused	2	if bit<2: continue
+lead/mirror.lsrk	131	1	bit<2	true	refused	2	if bit<2: continue
+lead/mirror.lsrk	133	1	!=	==	refused	2	if c.error!=0: return false
+lead/mirror.lsrk	155	1	n==0	false	refused	3	if n==0: first=i
+lead/mirror.lsrk	159	1	>	>=	refused	2	if index>n or remove>n-index: return false
+lead/mirror.lsrk	195	1	false	true	refused	2	if c.error!=0: return false
+lead/mirror.lsrk	205	1	or	and	refused	3	let removed=tag==3 or tag==8
+lead/mirror.lsrk	218	1	not	(removed)	refused	2	if not dt_m_layout(s:, edit c:, raw:): return false
+lead/mirror.lsrk	219	1	c.error!=0	true	refused	2	if c.error!=0: return false
+lead/mirror.lsrk	221	1	!=	==	refused	2	if nodes[at+7]!=0:
+lead/mirror.lsrk	221	1	nodes[at+7]!=0	false	refused	2	if nodes[at+7]!=0:
+lead/mirror.lsrk	225	1	not	(removed)	refused	2	if not dt_m_props(s:, edit c:, edit head:, edit nodes:, edit data:, at:): return false
+lead/mirror.lsrk	243	1	not ok and not removed	false	refused	4	if not ok and not removed:
+lead/mirror.lsrk	243	1	not	(removed)	refused	2	if not ok and not removed:
+lead/mirror.lsrk	248	1	true	false	refused	2	return true
+lead/mirror.lsrk	255	1	kind==3	true	refused	2	if kind==3:
+lead/mirror.lsrk	263	1	head.len<3	true	refused	2	if head.len<3: return 0xffffffffffffffff
+lead/mirror.lsrk	264	1	dt_mirror_capacity(head:, bytes: s.len, kind: 0)>as_u64(nodes.len)	true	refused	2	if dt_mirror_capacity(head:, bytes: s.len, kind: 0)>as_u64(nodes.len): return 0xffffffffffffffff
+lead/mirror.lsrk	264	1	dt_mirror_capacity(head:, bytes: s.len, kind: 0)>as_u64(nodes.len)	false	refused	2	if dt_mirror_capacity(head:, bytes: s.len, kind: 0)>as_u64(nodes.len): return 0xffffffffffffffff
+lead/mirror.lsrk	271	1	tag==9	false	refused	2	if tag==9:
+lead/mirror.lsrk	272	1	not dt_m_children(s:, edit c:, edit head:, edit edges:)	true	refused	3	if not dt_m_children(s:, edit c:, edit head:, edit edges:): break
+lead/mirror.lsrk	273	1	>=	>	refused	3	else if tag>=1 and tag<=8:
+lead/mirror.lsrk	284	1	nodes[i*8+1]==0 and nodes[i*8+7]==0	false	refused	3	if nodes[i*8+1]==0 and nodes[i*8+7]==0: continue
+lead/mirror.lsrk	284	1	nodes[i*8+1]==0 and nodes[i*8+7]==0	true	refused	2	if nodes[i*8+1]==0 and nodes[i*8+7]==0: continue
+lead/mirror.lsrk	284	1	==	!=	refused	3	if nodes[i*8+1]==0 and nodes[i*8+7]==0: continue
+lead/mirror.lsrk	285	1	kept<i	true	SURVIVED	2	if kept<i:
+lead/mirror.lsrk	316	1	!=	==	refused	2	else if edges[p]!=0 or edges[p+1]!=stack[d+1]:
+lead/mirror.lsrk	320	1	==	!=	refused	2	if a==head[0]*8 or nodes[a]!=slot or nodes[a+1]==0: continue
+lead/mirror.lsrk	320	1	!=	==	refused	2	if a==head[0]*8 or nodes[a]!=slot or nodes[a+1]==0: continue
+lead/mirror.lsrk	321	1	>=	>	refused	2	if count>=rows.len/4 or stack.len-d<4: return -1
+lead/mirror.lsrk	334	1	dst.len<a.len	true	refused	2	if dst.len<a.len: return -1
+lead/mirror.lsrk	337	1	end<0	false	refused	2	if end<0: return -1
+lead/mirror.lsrk	350	1	code==4	false	refused	2	if code==4: return dt_m_diagnostic(a: b"node ", b: b" text is not UTF-8", v:, edit dst:)

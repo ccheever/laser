@@ -1,0 +1,6 @@
+file	line	column	was	became	result
+projection.lsrk	6	5	not session	false	refused
+projection.lsrk	77	9	>=	>	refused
+projection.lsrk	77	7	at>=dst.len	false	refused
+projection.lsrk	100	5	text.len>dst.len	false	refused
+projection.lsrk	123	7	start>text.len or size>text.len-start	false	refused

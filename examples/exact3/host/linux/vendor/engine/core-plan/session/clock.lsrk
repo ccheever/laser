@@ -1,0 +1,30 @@
+
+// state/boot.rs checks the launch time before it inspects the column.
+pub fn cp_session_launchable(now_bits: u64, column: bool) -> u32:
+	facets no_gc
+	let now=f64_from_bits(now_bits)
+	if not (now>=0.0 and now<=9007199254740991.0): return 1
+	if not column: return 2
+	return 0
+
+// The admission writer supplies needs_session. The selected product
+// independently gates mounting the state graph.
+pub fn cp_session_mount(selection: u32, needs: bool) -> bool:
+	facets no_gc
+	return (selection&4)!=0 and needs
+
+fn cp_session_finite(bits: u64) -> bool:
+	facets no_gc
+	return (bits&0x7ff0000000000000)!=0x7ff0000000000000
+
+// Leave the caller's published time unchanged on either refusal.
+pub fn cp_session_advance(edit clock: Slice[u64], delta: u64) -> u32:
+	facets no_gc
+	if clock.len==0: return 8
+	if not cp_session_finite(delta): return 3
+	var step=f64_from_bits(delta)
+	if step<=0.0: step=0.0
+	let now=f64_from_bits(clock[0])+step
+	if now>9007199254740991.0: return 4
+	clock[0]=f64_to_bits(now)
+	return 0

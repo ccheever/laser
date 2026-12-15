@@ -1,0 +1,287 @@
+file	line	was	became	result
+wake.lsrk	5	0	1	refused
+wake.lsrk	9	1	2	refused
+wake.lsrk	9	1	0	refused
+wake.lsrk	13	!=	==	refused
+wake.lsrk	13	0	1	refused
+wake.lsrk	17	not	(removed)	refused
+registry.lsrk	24	<	<=	SURVIVED
+registry.lsrk	35	(count&width)==0	false	refused
+registry.lsrk	42	==	!=	refused
+registry.lsrk	70	>	>=	refused
+registry.lsrk	73	removed>0	false	refused
+registry.lsrk	73	>	>=	refused
+registry.lsrk	75	<	<=	refused
+registry.lsrk	79	>	>=	refused
+registry.lsrk	81	present	true	refused
+registry.lsrk	100	rows.len==0	false	refused
+registry.lsrk	104	>=	>	refused
+registry.lsrk	107	!=	==	refused
+registry.lsrk	107	status!=0	false	refused
+registry.lsrk	113	status!=0	true	refused
+registry.lsrk	127	rows.len==0	false	refused
+registry.lsrk	143	p>start and ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: p-1))>key	false	refused
+registry.lsrk	146	and	or	refused
+registry.lsrk	146	<	<=	SURVIVED
+registry.lsrk	163	false	true	refused
+registry.lsrk	163	==	!=	refused
+registry.lsrk	166	<	<=	refused
+registry.lsrk	169	!=	==	refused
+registry.lsrk	169	span!=0 and as_u32(span>>32)==target.len and i<closed.len and not ce_window_waker_is_closed(closed[i])	false	refused
+registry.lsrk	169	and	or	refused
+registry.lsrk	169	and	or	refused
+registry.lsrk	171	not matched or rows[k]<found[0]	true	refused
+registry.lsrk	181	<	<=	refused
+registry.lsrk	185	>	>=	refused
+registry.lsrk	190	and	or	refused
+registry.lsrk	201	!=	==	refused
+registry.lsrk	201	ce_windows_sid(rows:, slot:)!=origin and not ce_window_waker_is_closed(closed[slot-1])	true	refused
+registry.lsrk	210	header.len<4 or url.len==0	false	refused
+registry.lsrk	240	<	<=	refused
+registry.lsrk	247	header.len<4 or next.len>url.len	true	refused
+registry.lsrk	248	base_validate(next)!=as_u64(next.len)	false	refused
+registry.lsrk	248	base_validate(next)!=as_u64(next.len)	true	refused
+registry.lsrk	252	header[1]!=18446744073709551615	false	refused
+registry.lsrk	266	at!=count	false	refused
+registry.lsrk	270	<	<=	refused
+registry.lsrk	281	<=	<	refused
+digest.lsrk	6	<	<=	refused
+digest.lsrk	7	>>	<<	refused
+digest.lsrk	7	&	|	refused
+digest.lsrk	7	8	7	refused
+digest.lsrk	7	0x100000001b3	0x100000001b4	refused
+digest.lsrk	13	>>	<<	refused
+digest.lsrk	13	32	33	refused
+digest.lsrk	19	0xcbf29ce484222325	0xcbf29ce484222326	refused
+digest.lsrk	19	0xcbf29ce484222325	0xcbf29ce484222324	refused
+digest.lsrk	20	4	3	refused
+digest.lsrk	21	<	<=	refused
+digest.lsrk	23	4	5	refused
+digest.lsrk	24	<	<=	refused
+digest.lsrk	25	==	!=	refused
+digest.lsrk	25	section==0	false	refused
+digest.lsrk	25	section==0	true	refused
+digest.lsrk	26	<	<=	refused
+digest.lsrk	26	2	1	refused
+digest.lsrk	28	1	0	refused
+digest.lsrk	28	255	254	refused
+digest.lsrk	30	<	<=	refused
+digest.lsrk	30	3	2	refused
+digest.lsrk	31	1	0	refused
+digest.lsrk	34	1	2	refused
+digest.lsrk	34	1	0	refused
+digest.lsrk	37	==	!=	refused
+digest.lsrk	37	section==1	true	refused
+digest.lsrk	37	section==1	false	refused
+digest.lsrk	37	1	2	refused
+digest.lsrk	37	5	4	refused
+digest.lsrk	37	5	6	refused
+digest.lsrk	38	<	<=	refused
+digest.lsrk	40	1	0	refused
+digest.lsrk	41	section==3	true	refused
+digest.lsrk	41	==	!=	refused
+digest.lsrk	41	section==3	false	refused
+digest.lsrk	42	<	<=	refused
+digest.lsrk	44	1	2	refused
+digest.lsrk	44	1	0	refused
+digest.lsrk	46	1	0	refused
+snapshot.lsrk	17	c.error!=0	true	refused
+snapshot.lsrk	17	!=	==	refused
+snapshot.lsrk	19	src.len-at<size	true	refused
+snapshot.lsrk	19	<	<=	refused
+snapshot.lsrk	38	c.used==words.len	false	refused
+snapshot.lsrk	38	c.used==words.len	true	refused
+snapshot.lsrk	47	c.error==0 and src.len-c.pos<4	true	refused
+snapshot.lsrk	59	or	and	refused
+snapshot.lsrk	59	<	<=	refused
+snapshot.lsrk	66	<	<=	refused
+snapshot.lsrk	69	<	<=	refused
+snapshot.lsrk	69	child+1<end and ce_windows_less(src:, x: words[l], y: words[l+2])	false	refused
+snapshot.lsrk	71	not ce_windows_less(src:, x: key, y: words[p])	true	refused
+snapshot.lsrk	86	end>1	false	refused
+snapshot.lsrk	97	<	<=	refused
+snapshot.lsrk	101	and	or	refused
+snapshot.lsrk	113	or	and	refused
+snapshot.lsrk	113	src.len<4 or not src.eq_at(0,b"EXNV")	false	refused
+snapshot.lsrk	124	!=	==	refused
+snapshot.lsrk	124	c.error!=0	true	refused
+snapshot.lsrk	139	c.error!=0	false	SURVIVED
+snapshot.lsrk	140	!=	==	refused
+snapshot.lsrk	146	c.error!=0	false	refused
+snapshot.lsrk	147	c.used>=words.len	false	refused
+snapshot.lsrk	154	size==0	true	refused
+snapshot.lsrk	157	>	>=	refused
+snapshot.lsrk	157	width>dst.len-c.pos	true	refused
+snapshot.lsrk	157	width>dst.len-c.pos	false	refused
+snapshot.lsrk	160	<	<=	refused
+snapshot.lsrk	166	>	>=	refused
+snapshot.lsrk	169	base_validate(text.tail(at).take(n))!=number	false	refused
+snapshot.lsrk	172	n>dst.len-c.pos	true	refused
+snapshot.lsrk	175	<	<=	refused
+snapshot.lsrk	183	dst.len<4	false	refused
+snapshot.lsrk	207	c.error!=0	false	refused
+snapshot.lsrk	208	!=	==	refused
+snapshot.lsrk	211	c.used!=words.len	true	refused
+snapshot.lsrk	216	offset>src.len or needle.len>src.len-offset	false	refused
+snapshot.lsrk	216	offset>src.len or needle.len>src.len-offset	true	refused
+snapshot.lsrk	217	==	!=	refused
+bounds.lsrk	6	<	<=	SURVIVED
+bounds.lsrk	6	and	or	refused
+bounds.lsrk	10	not routes or group==0	true	refused
+bounds.lsrk	10	not	(removed)	refused
+bounds.lsrk	11	and	or	refused
+bounds.lsrk	11	==	!=	refused
+bounds.lsrk	11	(width&2147483647)==0 and (height&2147483647)==0	false	refused
+bounds.lsrk	11	==	!=	refused
+bounds.lsrk	11	(width&2147483647)==0 and (height&2147483647)==0	true	refused
+bounds.lsrk	12	not	(removed)	refused
+bounds.lsrk	12	or	and	refused
+bounds.lsrk	12	not ce_windows_point(width) or not ce_windows_point(height)	false	refused
+bounds.lsrk	17	not	(removed)	refused
+bounds.lsrk	17	not opened	true	refused
+bounds.lsrk	17	not opened	false	refused
+bounds.lsrk	18	not success	false	refused
+bounds.lsrk	18	not success	true	refused
+bounds.lsrk	19	changed and advanced	false	refused
+bounds.lsrk	19	changed and advanced	true	refused
+bounds.lsrk	19	and	or	refused
+bounds.lsrk	26	fold.len<25	false	refused
+bounds.lsrk	26	<	<=	refused
+bounds.lsrk	26	fold.len<25	true	refused
+bounds.lsrk	27	<	<=	refused
+bounds.lsrk	31	not	(removed)	refused
+bounds.lsrk	31	true	false	refused
+bounds.lsrk	41	not (left>zero)	true	refused
+bounds.lsrk	41	not	(removed)	refused
+bounds.lsrk	43	>	>=	refused
+bounds.lsrk	43	>	>=	refused
+bounds.lsrk	43	gap>0 and x>0 and hx+hw<vp	false	refused
+bounds.lsrk	43	and	or	refused
+bounds.lsrk	43	and	or	refused
+bounds.lsrk	43	<	<=	refused
+bounds.lsrk	54	true	false	refused
+bounds.lsrk	64	and	or	refused
+bounds.lsrk	64	and	or	refused
+bounds.lsrk	64	routes and splits and session and table and router	false	refused
+bounds.lsrk	65	fallback.len<4	true	refused
+bounds.lsrk	65	<	<=	refused
+window.lsrk	13	native_host	true	refused
+window.lsrk	19	and	or	refused
+window.lsrk	28	not	(removed)	refused
+window.lsrk	29	dst.len<src.len	false	refused
+window.lsrk	29	<	<=	refused
+window.lsrk	30	base_validate(src)!=as_u64(src.len)	true	refused
+window.lsrk	51	!=	==	refused
+window.lsrk	59	epoch==seen	false	refused
+window.lsrk	59	epoch==seen	true	refused
+window.lsrk	60	keep.len<issued.len	true	refused
+window.lsrk	62	back	false	refused
+window.lsrk	63	replies	false	refused
+window.lsrk	64	and	or	refused
+window.lsrk	64	routes and session	false	refused
+window.lsrk	65	not	(removed)	refused
+window.lsrk	66	<	<=	refused
+window.lsrk	68	>=	>	refused
+window.lsrk	68	issued[i]>=epoch	true	refused
+window.lsrk	68	issued[i]>=epoch	false	refused
+window.lsrk	73	not	(removed)	refused
+window.lsrk	73	not synchronized	false	refused
+window.lsrk	78	ce_take_window_intents(count:, synchronized:)==0	false	refused
+window.lsrk	83	false	true	refused
+window.lsrk	83	or	and	refused
+window.lsrk	83	or	and	refused
+window.lsrk	83	not routes or not session or not table or not router or header.len<3	false	refused
+window.lsrk	88	true	false	refused
+window.lsrk	95	not	(removed)	refused
+window.lsrk	98	schema!=CE_NAV_SNAPSHOT_SCHEMA	true	refused
+window.lsrk	100	==	!=	refused
+window.lsrk	100	stage==2	false	refused
+window.lsrk	104	actual!=expected	false	refused
+window.lsrk	104	actual!=expected	true	refused
+window.lsrk	105	not	(removed)	refused
+window.lsrk	108	stage==4	false	refused
+window.lsrk	108	stage==4	true	refused
+window.lsrk	111	==	!=	refused
+window.lsrk	112	==	!=	refused
+window.lsrk	113	guard==1	false	refused
+window.lsrk	115	and	or	refused
+effects.lsrk	59	==	!=	refused
+effects.lsrk	62	(f[13]&bit)!=0	false	refused
+effects.lsrk	75	f[9]==10	true	refused
+effects.lsrk	75	==	!=	refused
+effects.lsrk	76	f[9]==12	false	refused
+effects.lsrk	92	job==6	false	refused
+effects.lsrk	105	(arg&1)==0	false	refused
+effects.lsrk	107	job==60	false	refused
+effects.lsrk	122	job==6 or job==7	true	refused
+effects.lsrk	124	op==12	false	refused
+effects.lsrk	128	==	!=	refused
+effects.lsrk	130	==	!=	refused
+effects.lsrk	137	status==1 and f[14]==0	false	refused
+effects.lsrk	137	==	!=	refused
+effects.lsrk	140	!=	==	refused
+effects.lsrk	142	==	!=	refused
+effects.lsrk	143	value==0	true	refused
+effects.lsrk	146	==	!=	refused
+effects.lsrk	147	op==21 and value!=0	false	refused
+effects.lsrk	149	==	!=	refused
+effects.lsrk	152	!=	==	refused
+effects.lsrk	153	==	!=	refused
+effects.lsrk	156	op==11	false	refused
+effects.lsrk	159	op==17 or op==18	false	refused
+effects.lsrk	161	==	!=	refused
+effects.lsrk	169	op==4 or op==5	false	refused
+effects.lsrk	176	op==33	true	refused
+effects.lsrk	181	value>63	false	refused
+effects.lsrk	183	!=	==	refused
+effects.lsrk	183	value!=0	true	refused
+effects.lsrk	185	==	!=	refused
+effects.lsrk	194	==	!=	refused
+effects.lsrk	195	true	false	refused
+effects.lsrk	196	job==71	false	refused
+effects.lsrk	196	job==71	true	refused
+effects.lsrk	207	==	!=	refused
+effects.lsrk	210	verdict==7	true	refused
+effects.lsrk	221	f[0]!=serial or f[1]!=owner or f[2]!=as_u64(op) or f[3]!=handle	true	refused
+effects.lsrk	221	!=	==	refused
+effects.lsrk	225	!=	==	refused
+wide.lsrk	16	stage==6	true	refused
+wide.lsrk	18	stage==14	true	refused
+wide.lsrk	18	==	!=	refused
+wide.lsrk	20	stage==6 or stage==8 or stage==14 or stage==16	false	refused
+wide.lsrk	20	or	and	refused
+wide.lsrk	20	==	!=	refused
+wide.lsrk	24	>	>=	refused
+wide.lsrk	27	>	>=	refused
+wide.lsrk	39	==	!=	refused
+wide.lsrk	39	kind==3	true	refused
+wide.lsrk	40	src.len<4 or not src.eq_at(0,b"EXNV")	false	refused
+wide.lsrk	43	src.len<4	false	refused
+wide.lsrk	46	src.len<8	true	refused
+wide.lsrk	63	<	<=	refused
+wide.lsrk	65	<	<=	refused
+wide.lsrk	84	(section==0 and field<=2) or (section==3 and (field==3 or field==4))	true	refused
+wide.lsrk	84	==	!=	refused
+wide.lsrk	84	and	or	refused
+wide.lsrk	89	section==0	false	refused
+wide.lsrk	95	section==0	false	refused
+wide.lsrk	96	==	!=	refused
+wide.lsrk	96	section==2	false	refused
+wide.lsrk	98	field==fields	true	refused
+wide.lsrk	98	field==fields	false	refused
+wide.lsrk	113	s[0]==0	true	refused
+wide.lsrk	121	width>=n	false	refused
+wide.lsrk	121	width>=n	true	refused
+wide.lsrk	125	==	!=	refused
+wide.lsrk	127	start>=n	false	refused
+wide.lsrk	134	>=	>	refused
+wide.lsrk	135	>=	>	refused
+wide.lsrk	142	>	>=	refused
+wide.lsrk	142	exhausted or base_compare(a: left, b: right)>0	true	refused
+wide.lsrk	161	>	>=	refused
+wide.lsrk	161	>=	>	refused
+wide.lsrk	166	or	and	refused
+wide.lsrk	167	previous[1]==0 or sid<previous[0]	false	refused
+wide.lsrk	167	previous[1]==0 or sid<previous[0]	true	refused
+wide.lsrk	170	true	false	refused
+wide.lsrk	176	rows.len==0	false	refused

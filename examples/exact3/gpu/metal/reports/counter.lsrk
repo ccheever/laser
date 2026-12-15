@@ -1,0 +1,24 @@
+// A zero-length query asks nothing of the SDK. Only an accepted range
+// authorizes one resolveCounterRange call on the completed buffer.
+@export_abi
+pub fn gm_counter_query(count: u64) -> bool:
+	return count!=0
+
+@export_abi
+pub fn gm_counter_range(count, available: u64) -> bool:
+	return count<=available
+
+// A malformed payload must not trigger allocation or partial output.
+// A real submission needs at most 4096 samples, on little-endian Apple.
+@export_abi
+pub fn gm_counter_words(count: u32, byte_count: u64) -> u32:
+	if as_u64(count)*8!=byte_count: return 0
+	return count
+
+@export_abi
+pub fn gm_counter_decode(bytes: Slice[u8], edit samples: Slice[u64]) -> bool:
+	facets fuel
+	if gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0: return false
+	for i in 0..<samples.len:
+		samples[i]=bytes.read_u64_le(i*8)
+	return true

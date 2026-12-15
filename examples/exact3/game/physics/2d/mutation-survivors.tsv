@@ -1,0 +1,2 @@
+file	line	was	became	reason
+ccd/search.lsrk	44	<	<=	Only equal dt and straight select a different operand. Only opposite signed zeros can then differ in bits. Their comparisons agree and adding either to nonzero time agrees. With zero time both take next==time and pc_det_min normalizes the returned zero. NaN never compares equal.

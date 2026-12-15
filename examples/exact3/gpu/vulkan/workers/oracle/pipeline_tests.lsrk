@@ -1,0 +1,61 @@
+fn gv_workers_pipeline_call(edit totals: Slice[u64], flags: u64, code: i32, n: u64, take: u32, result: i32, lost, warmed, frame, warm, after_frame, after_warm: u64, effects: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 6]=fixed_new()
+	var op=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals:, event: 0, code:, n: flags)
+	var i: u32=0
+	if op==1 or op==2:
+		if effects.len==0 or as_u32(effects[0])!=op: return false
+		i+=1
+		op=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals:, event: 1, code:, n:)
+	while op==3:
+		if i>=effects.len or effects[i]!=3: return false
+		i+=1
+		op=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals:, event: 2, code: 0, n: 0)
+	if as_i32(as_u32(q[2]))!=result or totals[0]!=lost or totals[1]!=warmed: return false
+	if totals[2]!=frame or totals[3]!=warm: return false
+	if op==10:
+		let release=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals:, event: 3+take, code: 0, n: 0)
+		if i>=effects.len or as_u32(effects[i])!=release: return false
+		i+=1
+		op=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals:, event: 5, code: 0, n: 0)
+	return op==0 and q[0]==12 and i==effects.len and totals[2]==after_frame and totals[3]==after_warm
+
+fn gv_workers_pipeline_read(limit, reported: u64, first: i32, written: u64, second: i32, answer: u32, size: u64, code: i32, calls: u32) -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	var t: FixedArray[u64, 4]=fixed_new()
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 6, code: 0, n: limit)!=6: return false
+	var op=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 7, code: first, n: reported)
+	if op==7:
+		if calls!=2 or q[4]!=reported: return false
+		op=gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 8, code: second, n: written)
+	else:
+		if calls!=1: return false
+	if op!=answer or as_i32(as_u32(q[2]))!=code or q[0]!=12: return false
+	return answer==0 or q[4]==size
+
+pub fn test_gv_pipeline_guard() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	var t: FixedArray[u64, 4]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	if gv_pipeline_step(edit q: short.as_mut_slice(), edit totals: t.as_mut_slice(), event: 6, code: 0, n: 4)!=11: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: short.as_mut_slice(), event: 6, code: 0, n: 4)!=11: return false
+	for i in 1..<6:
+		if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: i, code: 0, n: 1)!=11: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 6, code: 0, n: 4)!=6: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 8, code: 0, n: 3)!=11: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 7, code: 0, n: 4)!=7: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 8, code: 0, n: 5)!=11: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 8, code: 0, n: 4)!=9: return false
+	for i in 0..<10:
+		if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: i, code: 0, n: 1)!=11: return false
+	return true
+
+pub fn test_gv_pipeline_ownership_guard() -> bool:
+	var q: FixedArray[u64, 6]=fixed_new()
+	var t: FixedArray[u64, 4]=fixed_new()
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 0, code: 0, n: 0)!=1: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 1, code: 0, n: 0)!=10: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 5, code: 0, n: 0)!=11: return false
+	if gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 4, code: 0, n: 0)!=5: return false
+	t[2]=0
+	return gv_pipeline_step(edit q: q.as_mut_slice(), edit totals: t.as_mut_slice(), event: 5, code: 0, n: 0)==11

@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/spring.rs,363,src,complete,3,springs/spring.lsrk types.lsrk foundation/math.lsrk,"Spring validation, evaluation, rest and lowering with shared libm and caller buffers"
+motion/src/uikit.rs,374,src,complete,3,springs/uikit.lsrk types.lsrk springs/spring.lsrk,All three resolvers both sampling branches and measured settle behavior
+motion/tests/it/spring.rs,465,test,replayed,3,oracle/spring.rs oracle/spring.lsrk oracle/engine.rs,Sampling and frames harvested. Last case exercises K engine spring lowering in integration
+motion/tests/it/uikit.rs,475,test,replayed,3,oracle/uikit.rs oracle/uikit.lsrk,All 14 cases including measured fixture against both integrated K modules

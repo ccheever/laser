@@ -1,0 +1,138 @@
+use exact_game_render_core::*;
+use exact_gpu_device::ShaderKey;
+use exact_game_core::Data;
+use std::panic::catch_unwind;
+
+fn row(name:&str,words:&[u32],blobs:&[&[u8]]){
+    let mut data=Vec::<u8>::new();
+    for word in words {data.extend(word.to_le_bytes())}
+    for blob in blobs{
+        data.extend((blob.len() as u32).to_le_bytes());
+        data.extend(*blob)
+    }
+    data.resize(data.len().next_multiple_of(4),0);
+    print!("{name} {}",data.len()+4);
+    for word in data.chunks_exact(4){print!(" {}",u32::from_le_bytes(word.try_into().unwrap()))}
+    println!()
+}
+
+#[derive(Clone,Copy,Data)]
+struct Params{ x:f32, y:f32 }
+
+const FIELDS:&[SnippetField]=&[
+    SnippetField{name:"x",blend:FieldBlend::Blend},
+    SnippetField{name:"y",blend:FieldBlend::Step},
+];
+
+fn main(){
+    lexical();
+    std::panic::set_hook(Box::new(|_|{}));
+    let plain=Shader::assemble("main","");
+    std::fs::write("prelude",&plain.text).unwrap();
+    for text in ["","a","\n\nλ","@vertex fn test() {}","a\0b","fn effect(){}","\u{85}"]{
+        for timed in [false,true]{
+            let assembled=if timed{Shader::assemble_with_time("main",text)}else{Shader::assemble("main",text)};
+            let lines=assembled.text.strip_suffix(text).unwrap().matches('\n').count();
+            row("shader",&[timed as u32,lines as u32],&[text.as_bytes(),assembled.text.as_bytes()]);
+        }
+    }
+    for n in [0,1,124,125,126,127,10000]{row("lineno",&[n as u32,plain.line(n) as u32],&[])}
+    let mut seed=12345u32;
+    for n in [0,1,2,23,24,25,30,31,32,33,55,56,63,64,65,128,201,333]{
+        let text:String=(0..n).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);(32+(seed>>26) as u8) as char}).collect();
+        let key=text_key(&text);
+        let digest=text_digest(&text);
+        row("hash",&[digest as u32,(digest>>32) as u32],&[text.as_bytes(),&key.0]);
+    }
+    let selection=|name:&str,words:&[u32]|Selection{name:name.into(),words:words.into()};
+    let mut keys=ShaderKeys::default();
+    let check=|v:&[u8]|{
+        let end=ShaderKeys::decode(v).map_or(0,|(_,rest)|v.len()-rest.len());
+        row("bundle",&[end as u32],&[v])
+    };
+    check(&keys.encode());
+    for (name,words) in [("",&[][..]),("meshes",&[]),("meshes",&[0]),("meshes",&[1]),("meshes",&[256]),("meshes",&[256,1]),("λ",&[u32::MAX,0])] {
+        let r=Row::new(text_key(name),name);
+        let sel=selection(name,words);
+        keys.0.insert(sel.clone(),r);
+        let mut one=ShaderKeys::default();
+        one.0.insert(sel,r);
+        let wire=one.encode();
+        let packed:Vec<_>=words.iter().flat_map(|x|x.to_le_bytes()).collect();
+        row("encode",&[r.text as u32,(r.text>>32) as u32],&[name.as_bytes(),&packed,&r.key.0,&wire]);
+        check(&keys.encode());
+    }
+    let mut v=keys.encode();
+    v.extend(b"manifest");
+    check(&v);
+    for i in [0,1,4,7,8,9,11,12,13,19,20,22,23,39,40,51,52,59,60,61,v.len()-9,v.len()-8] {check(&v[..i])}
+    for i in [0,7,8,11,12,15,16,19,60,64,67,69,70,v.len()-60]{
+        let mut changed=v.clone();
+        changed[i]=255;
+        check(&changed);
+    }
+    let single=|name:&str,words:&[u32]|{
+        let mut k=ShaderKeys::default();
+        k.0.insert(selection(name,words),Row::new(ShaderKey([22;32]),"w"));
+        k.encode()
+    };
+    for (a,b) in [(single("a",&[]),single("a",&[])),(single("a",&[1]),single("a",&[1])),
+        (single("b",&[]),single("a",&[])),(single("z",&[256]),single("z",&[1])),
+        (single("z",&[2,1]),single("z",&[2])),(single("z",&[0]),single("z",&[]))] {
+        let mut first=a; first[8]=2;first.extend(&b[12..]);check(&first)
+    }
+    let snippet=ShaderSnippet::new::<Params>("f","fn effect(){}",&FIELDS);
+    let a=[[0.,-0.,1.,-5.25],[7.,8.,9.,-10.]];
+    let b=[[12.,1.,0.,0.5],[11.,12.,13.,14.]];
+    for t in [-1.,0.,0.25,0.5,f32::from_bits(0x3f7fffff),1.,2.]{
+        let packed=snippet.pack::<3>(&a,&b);
+        let mut words=vec![t.to_bits()];
+        for lane in a.iter().chain(&b){words.extend(lane.map(f32::to_bits))}
+        for v in snippet.blend::<3>(&packed,t){words.extend(v.value.map(f32::to_bits))}
+        row("packed",&words,&[&packed])
+    }
+    for text in [
+        "fn effect() {}","fn other(){}","",
+        "fn effect() {} fn", "fn effect(){ var local=3; }", "fn effect(){} effect",
+        "fn effect(){} alias x = a(effect:T);","fn effect(){} override x = a(effect:T);",
+        "alias T = f32; var<private> a:T; override b:T; const g=1.; fn effect() -> T { return a+b+g; }",
+        "struct S{effect:f32,} fn effect(p:S)->f32{return p.effect;}",
+        "const p=1.; fn effect(p:f32){}","fn effect(){let effect = 1.;}",
+        "const r=2; fn effect(){var<private> r:i32;}",
+        "fn effect(){const effect = 1;}","var<unclosed effect",
+        "const position=0; fn effect(@builtin(position) a:f32){a.position;}",
+        "const flat=0; @interpolate(flat) fn effect(){}",
+        "const error=3; @diagnostic(error,x) fn effect(){}",
+        "fn effect(){// effect\n/* a /* b */ c */ effect();}/*",
+        "const λ=1.23; //x\u{85}fn\u{2028}effect(){ λ; }",
+        "fn\t\u{200f}effect(){}\u{200e}// line\r\n\u{2029}effect",
+        "fn effect( ) { /*/ */ let a_Z09=2.5; }",
+    ]{
+        for unscoped in [false,true]{
+            let module=ShaderSnippet::new::<Params>("t",text,FIELDS);
+            let result=catch_unwind(||if unscoped{module.assemble_seeded("ns")}else{module.assemble("ns")});
+            let status=match &result{Ok(_)=>0,Err(_) if text.contains("fn effect")=>2,Err(_)=>1};
+            row("scope",&[unscoped as u32,status],&[text.as_bytes(),result.unwrap_or_default().as_bytes()]);
+        }
+    }
+}
+
+include!(concat!(env!("OUT_DIR"),"/tokens.rs"));
+fn lexical(){
+    for s in ["//","/*","//a\nq", "/* x */\nA", "/*/*", "/**/", "/* fn effect */ effect",
+        "f.1.1 0.0 z.0 ZzAa_09 A0_Zz.A0𐀀a q\u{80}q αβz", "/* /* */ a */ b",
+        "0.09 9.0 1.4_2","//a\u{85}word//x\u{2029}//",
+        "._/ 09AZaz:@.\t\u{b}\u{c}0 //end", "0\r1\n2\u{200e}3\u{200f}4"] {
+        let mut pos=0;
+        for (a,b) in tokens(s) {
+            row("token",&[pos,a as u32,b as u32],&[s.as_bytes()]);
+            pos=b as u32;
+        }
+        row("token",&[pos,0,0],&[s.as_bytes()]);
+    }
+    for c in (0u32..=130).chain([132,133,134,8205,8206,8207,8208,8231,8232,8233,8234]){
+        let s=format!("w{}z",char::from_u32(c).unwrap());
+        let (a,b)=tokens(&s).next().unwrap();
+        row("token",&[0,a as u32,b as u32],&[s.as_bytes()]);
+    }
+}

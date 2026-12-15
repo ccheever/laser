@@ -20,7 +20,9 @@ pub fn run() {
         links[p*3+1]=id as u32;
     }
     let mut scale = 3.;
+    let (mut updates,mut frames)=(0,0);
     for step in 0..400 {
+        updates+=1;
         let whole=step%61==0;
         if step%19==0 {
             scale=[2.,3.,1.5,0.,f64::NAN,f64::INFINITY,2.25][(step/19)%7];
@@ -45,8 +47,11 @@ pub fn run() {
             let expected=reference.frame(Some(id),rect);
             let mut got=[0.;4];
             assert!(ffi::scene_frame(&grid,id,&rect,&mut got).unwrap());
-            assert_eq!(got,expected);
+            for (a,b) in got.into_iter().zip(expected){
+                assert!(a.to_bits()==b.to_bits() || a.is_nan() && b.is_nan(),"{a:?} != {b:?} at {step} {id}");
+            }
+            frames+=1;
         }
     }
-    println!("400 grid updates and 13200 frames matched");
+    println!("{updates} grid updates and {frames} frames matched");
 }

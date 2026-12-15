@@ -1,0 +1,18 @@
+fn lo_units_under(path, root: Slice[u8]) -> bool:
+	facets no_gc
+	if path.len<root.len or not path.eq_at(0, root): return false
+	return path.len==root.len or path[root.len]==47
+
+@export_abi
+pub fn lo_units_game_path(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let game=lo_units_under(path:, root: b"game") or lo_units_under(path:, root: b"gpu")
+	let app=lo_units_under(path:, root: b"apple/world") or lo_units_under(path:, root: b"android/shell")
+	if not game and not app: return false
+	var start: u32=0
+	for i in 0..<path.len:
+		if path[i]==47:
+			if i-start==2 and path.eq_at(start, b".."): return false
+			start=i+1
+	return path.len-start!=2 or not path.eq_at(start, b"..")

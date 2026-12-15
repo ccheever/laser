@@ -1,0 +1,27 @@
+type Note = {
+  id: string,
+  title: string,
+}
+
+component Notebook:
+  state notes: Note[] = []
+  state draft = ""
+  state title = ""
+  action typeDraft(v: string):
+    draft = v
+  action add:
+    notes = [Note(id="a", title=draft)]
+  action open(n: Note):
+    title = n.title
+  action typeTitle(v: string):
+    title = v
+  view:
+    column gap=8:
+      input value=draft input=typeDraft aria-label="New note" testId="draft"
+      button "Add note" press=add testId="add"
+      input value=title input=typeTitle aria-label="Title" testId="title"
+      list virtualized=true height=384 estimated-item-height=48 testId="notes":
+        for n in notes key=n.id:
+          row height=48 testId=`row-${n.id}`:
+            button press=open(n) appearance="none" testId=`open-${n.title}`:
+              text n.title

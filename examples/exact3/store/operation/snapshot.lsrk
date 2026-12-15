@@ -103,3 +103,35 @@ fn op_observe(edit s: Slice[u32], data: Slice[u8], event, collection, slot, fiel
 		let value=op_hash_value(edit s:, data:, v: old)
 	else:
 		let missing=op_byte(edit s:, v: 0)
+
+// The iterator borrows a published proposal list. Return one net change
+// and the next position. For opaque host rows request just the old field.
+// Result words are next, field, old pair, new pair. Status 25 is end.
+pub fn op_diff(requests: bool, data: Slice[u8], rows, ev: Slice[u64], group, index: u32, edit result: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if ev.len<452 or result.len<6: return 19
+	if ev[5]>64 or group>=8: return 20
+	let count=as_u32(ev[5])
+	for i in index..<count:
+		let proposal=136+4*i
+		if ev[proposal]!=as_u64(group): continue
+		let field=ev[proposal+1]
+		result[0]=as_u64(i+1)
+		result[1]=field
+		result[4]=ev[proposal+2]
+		result[5]=ev[proposal+3]
+		var old=OpValue(ty: 0, bits: 0)
+		if requests:
+			if rows.len==0: return 23
+			if rows.len!=2: return 20
+			old=op_value(words: rows, p: 0)
+		else:
+			if not op_rows(data:, rows:): return 20
+			if ev[128+group]>=8: return 20
+			let slot=as_u32(ev[128+group])
+			let row=op_key(data:, rows:, ev:, r: 32+12*slot)
+			if row!=rows.len: old=op_stored(rows:, row:, field: as_u32(field))
+		let stored=op_store(edit words: result, p: 2, v: old)
+		return 0
+	return 25

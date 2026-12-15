@@ -1,0 +1,61 @@
+// Duration::try_from_secs_f64 rounds the exact binary fraction to even.
+// 10^9 = 1953125 * 2^9. Split the 74-bit product into two limbs.
+const AW_MAX: u64=18446744073709551615
+
+fn aw_add(a, b: u64) -> u64:
+	if b>AW_MAX-a: return AW_MAX
+	return a+b
+
+fn aw_elapsed(now, start: u64) -> u64:
+	if now<start: return 0
+	return now-start
+
+@export_abi
+pub fn aw_event(bits: u64) -> AwTime:
+	let fallback=AwTime(valid: false, ns: 0)
+	if bits==0 or bits>=0x4220000000000000: return fallback
+	let exponent=as_u32(bits>>52)
+	if exponent<992: return AwTime(valid: true, ns: 0)
+	let mant: u64=(bits&0xfffffffffffff)|0x10000000000000
+	let a: u64=(mant&0xffffffff)*1953125
+	let b: u64=((mant>>32)*1953125)+(a>>32)
+	let lo=(b<<32)|(a&0xffffffff)
+	let hi=b>>32
+	let shift: u32=1066-exponent
+	var q: u64=0
+	var half: u64=0
+	var rest: u64=0
+	if shift>64:
+		let n: u32=shift-64
+		q=hi>>n
+		half=as_u64(1)<<(n-1)
+		rest=hi&((half*2)-1)
+		if lo!=0 and rest==half: rest=rest+1
+	else:
+		if shift==64:
+			q=hi
+		else:
+			if (hi>>shift)!=0: return fallback
+			q=(hi<<(as_u32(64)-shift))|(lo>>shift)
+		half=as_u64(1)<<(shift-1)
+		rest=lo&((half*%2)-%1)
+	if rest>half or (rest==half and (q&1)!=0):
+		if q==AW_MAX: return fallback
+		q=q+1
+	return AwTime(valid: true, ns: q)
+
+@export_abi
+pub fn aw_launch(ok: bool, sec: u64, nano: u32, mark: u64) -> AwClock:
+	var epoch: u64=0
+	if ok and sec<=(AW_MAX-as_u64(nano))/1000000000:
+		epoch=sec*1000000000+as_u64(nano)
+	return AwClock(epoch:, mark:)
+
+@export_abi
+pub fn aw_monotonic(sec: u64, nano: u32) -> u64:
+	if sec>AW_MAX/1000000000: return AW_MAX
+	return aw_add(a: sec*1000000000, b: as_u64(nano))
+
+@export_abi
+pub fn aw_wall(clock: AwClock, now: u64) -> u64:
+	return aw_add(a: clock.epoch, b: aw_elapsed(now:, start: clock.mark))

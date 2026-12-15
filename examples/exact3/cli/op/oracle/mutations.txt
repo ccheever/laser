@@ -1,0 +1,39 @@
+if first!=0: return first => if first!=0: return 0
+if r>rank: rank=r => if r>0: rank=r
+not strict and op_is => strict and op_is
+r=4 => r=3
+r=3 => r=2
+r=2 => r=1
+s: b"pass" => s: b"fail"
+return as_i32(rank) => return as_i32(rank)+1
+if op_level(b:, t:, a: app)==level => if op_level(b:, t:, a: app)==2-level
+key: b"\"command\"" => key: b"\"edit\""
+if not op_seen => if op_seen
+seen[n]=cmd => seen[n]=item
+seen[n]=argv => seen[n]=f
+if mode==2: i=3 => if mode==2: i=4
+if a==0: return OP_BAD-2 => if a==0: return OP_BAD-1
+kind!=mode+45 => kind!=mode+44
+if mode!=5: return op_emit => if mode!=4: return op_emit
+if b[lo]==47 => if b[lo]==48
+b[end-1]!=47 => b[end-1]==47
+return as_u32(lhs)<as_u32(rhs) => return as_u32(lhs)>as_u32(rhs)
+s: b",\"target\":" => s: b",\"t\":"
+OP_VERSION: u32=1 => OP_VERSION: u32=2
+s: b"[null,\"\",[],[],[]]" => s: b"[0,\"\",[],[],[]]"
+s: b"[null,\"\",") => s: b"[0,\"\",")
+s: b",[],[],[]]" => s: b",[],[]]"
+if mode==7: return op_emit(edit dst:, p: 0, b: buf, t: tape, a: op_nth(t: tape, a: 4, i: 2)) => if mode==7: return op_emit(edit dst:, p: 0, b: buf, t: tape, a: op_nth(t: tape, a: 4, i: 1))
+argv why applicability => argv reason applicability
+path revision bytes => path revision size
+tool version argv input elapsed_ms => tool version argv input ms
+envelope verb verdict exit_code => envelope verb verdict code
+order[count*3+2]=idx => order[count*3+2]=0
+s: b"\xef\xbf\xbd" => s: b"?"
+cwd[cwd.len-1]!=47 => cwd[cwd.len-1]==47
+if c==98: x=8 => if c==98: x=9
+return p==end => return p!=end
+or end==t[cwd]+1 => or false
+if j>=stop: return false => if j>=stop: return true
+path.len==0 or path[0]!= => path.len==1 or path[0]!=
+if j==0: return p => if j==0: return 0

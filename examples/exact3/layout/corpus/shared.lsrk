@@ -1,0 +1,231 @@
+// Frozen exchange records. Only integers cross this declaration boundary.
+// Tags are the zero-based Rust declaration order unless specified below.
+// Every span is (first, count) in the named sibling array. No raw pointers.
+pub record LcSpan:
+	first: u32
+	count: u32
+
+pub record LcProgress:
+	status: u32
+	used: u32
+	spent: u64
+	remaining: u64
+
+// Corpus 0 is legacy (family 0xffffffff), 1..13 have family id+5.
+pub record LcCorpus:
+	family: u32
+	development: u64
+	held_out: u64
+
+pub record LcGenerator:
+	stream: u64
+	seed: u64
+	family: u32
+	scenario: u32
+
+// Children index an ordered array of node IDs. Property rows are kind-sorted.
+pub record LcNode:
+	reduction_id: u32
+	element: u32
+	has_size: u32
+	width: u32
+	height: u32
+	property_first: u32
+	property_count: u32
+	text_first: u32
+	text_count: u32
+	child_first: u32
+	child_count: u32
+
+// kind is a properties! ordinal. tag is the payload variant, zero for
+// scalars. first/count refer to LcValue rows for compound values.
+pub record LcProperty:
+	kind: u32
+	tag: u32
+	a: i32
+	b: i32
+	first: u32
+	count: u32
+
+pub record LcValue:
+	tag: u32
+	a: i32
+	b: i32
+	first: u32
+	count: u32
+
+// Frame tape starts with node count then 17 words per node, then rects.
+// Bits 0..4 indicate frame, port, text, pieces, fragments. Offsets are
+// absolute i32 word indices, counts are rectangles. Empty can be present.
+pub record LcFrame:
+	flags: u32
+	x: i32
+	y: i32
+	width: i32
+	height: i32
+	scroll_width: i32
+	scroll_height: i32
+	port_x: i32
+	port_y: i32
+	port_width: i32
+	port_height: i32
+	text_first: u32
+	text_count: u32
+	piece_first: u32
+	piece_count: u32
+	fragment_first: u32
+	fragment_count: u32
+
+// edge 0 means equal. mask bits 0,1 mark the two values.
+pub record LcDifference:
+	node: u32
+	edge: u32
+	mask: u32
+	expected: i32
+	actual: i32
+
+pub record LcComparison:
+	node: u32
+	edge: u32
+	mask: u32
+	expected: i32
+	actual: i32
+	unpublished: u32
+	comparisons: u64
+
+// A layout result delivered to the bar decision. All sizes in 1/64 px.
+pub record LcPublication:
+	node: u32
+	overflow_width: i32
+	overflow_height: i32
+	port_width: i32
+	port_height: i32
+	measured: u32
+
+pub record LcParagraph:
+	segment_first: u32
+	segment_count: u32
+	control_first: u32
+	control_count: u32
+	direction: u32
+	text_first: u32
+	text_count: u32
+
+pub record LcSegment:
+	node: u32
+	first: u32
+	count: u32
+	em_bits: u32
+
+pub record LcSourceControl:
+	first: u32
+	count: u32
+	scalar: u32
+
+// Optional indices use 0xffffffff. Flags and side buffers are in PLAN.md.
+pub record LcSeeds:
+	flags: u32
+	glyph_id: u32
+	metrics: u32
+	slices: u32
+	shift_x: i32
+	shift_y: i32
+	extra_fragment: u32
+	line_node: u32
+	line_index: u32
+	line_shift: i32
+	overflow_bias: i32
+	math_argument: u32
+	omitted: u32
+
+// Reading tags 0 frames, 1 fragments, 2 refused, 3 trapped.
+// A harness error travels as a failed status, never as a solver trap.
+pub record LcReading:
+	tag: u32
+	node: u32
+	count: u32
+	first: u32
+	length: u32
+
+// Expected 0 frames (word span), 1 digest (UTF-8 byte span).
+pub record LcCapture:
+	seed: u64
+	expected: u32
+	first: u32
+	count: u32
+
+pub record LcOutcome:
+	tag: u32
+	unpublished: u32
+	difference: u32
+	message_first: u32
+	message_count: u32
+
+pub record LcReduced:
+	root: u32
+	expected: u32
+	actual: u32
+	difference: u32
+
+pub record LcWitness:
+	reduction_id: u32
+	display: u32
+	parent_display: u32
+	edge: u32
+	change: u32
+	delta: i64
+
+// Browser and filesystem requests keep their bytes until matching completion.
+pub record LcRequest:
+	job: u64
+	sequence: u64
+	op: u32
+	first: u32
+	count: u32
+	expected: u32
+
+pub record LcCompletion:
+	job: u64
+	sequence: u64
+	status: u32
+	first: u32
+	count: u32
+
+pub record LcControl:
+	family_first: u32
+	family_count: u32
+	name_first: u32
+	name_count: u32
+	root: u32
+	job_root: u32
+
+pub record LcBox:
+	span: u32
+	property_first: u32
+	property_count: u32
+	extra_first: u32
+	extra_count: u32
+	part_first: u32
+	part_count: u32
+
+pub record LcExtra:
+	tag: u32
+	a: i32
+	b: i32
+	name_first: u32
+	name_count: u32
+
+pub record LcPart:
+	tag: u32
+	first: u32
+	count: u32
+
+pub record LcCase:
+	name_first: u32
+	name_count: u32
+	root: u32
+
+pub record LcTurn:
+	case_id: u32
+	comparison: u32
+	rule: u32

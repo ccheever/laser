@@ -1,0 +1,220 @@
+@export_abi
+pub fn del_digest_name(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len!=64: return false
+  for i in 0..<64:
+    let b=s[i]
+    if (b<48 or b>57) and (b<97 or b>102): return false
+  return true
+
+@export_abi
+pub fn del_retention_length(pinned,known: bool,recorded,signed: u64) -> bool:
+  facets no_gc
+  if not pinned: return false
+  if known: return recorded==signed
+  return recorded<=16777216
+
+// Blob sweep. The batch size counts raw names, even invalid ones.
+// 1 LIST 2 LOCK 3 CHECKPOINT 4 LOOKUP 5 REMOVE 6 SYNC 7 UNLOCK.
+// j = outstanding, cursor, total, removed, remaining in transaction.
+@export_abi
+pub fn del_collect(edit j: Slice[u32],done,status,reply: u32) -> u32:
+  facets no_gc
+  if j.len!=5 or j[0]!=done or done>7: return 13
+  var next=done+1
+  if done==1:
+    j[2]=reply
+    if reply==0: next=10
+  if done==2: j[4]=32
+  if done==3 and reply==0: next=12
+  if (done==4 and reply==0) or done==5:
+    if done==5 and status==0: j[3]+=1
+    j[1]+=1
+    j[4]=j[4]-1
+    next=4
+    if j[1]==j[2] or j[4]==0: next=6
+  if done==7:
+    next=2
+    if j[1]==j[2]: next=10
+  if status!=0 and (done!=5 or status!=1): next=11
+  j[0]=next
+  return next
+
+// Temporary collectors distinguish disappearing, non-directory and
+// currently leased entries. 1 LOCK 2 CHILD 3 PIN 4 EXCLUSIVE 5 RENAME
+// 6 SYNC 7 finish. Only ENOENT on rename is benign.
+@export_abi
+pub fn del_temp_action(done,status: u32) -> u32:
+  facets no_gc
+  if done==2 and status==1: return 7
+  if done==2 and status==2: return 5
+  if done==3 and status==1: return 5
+  if done==4 and status==1: return 7
+  if done==5 and status==1: return 7
+  if status!=0 or done>6: return 8
+  return done+1
+
+// Release retirement holds a fresh transaction around the retention
+// comparison. 1 LOCK 2 CHECK 3 CHILD 4 PIN 5 TRY_LOCK 6 RENAME 7 SYNC
+// 8 RETAIN_MANIFEST 9 done 10 stale 11 error.
+@export_abi
+pub fn del_retire(done,status: u32) -> u32:
+  facets no_gc
+  if done>=2 and done<=4 and status==1: return 10
+  if done==5 and status==1: return 8
+  if status!=0 or done>8: return 11
+  if done==7: return 9
+  return done+1
+
+// Packed digest set. The host lends room for one additional digest.
+// Insertion and membership share the same exact byte comparison.
+@export_abi
+pub fn del_keep(edit slots: Slice[u8],count: u32,hash: Slice[u8],add: bool) -> u32:
+  facets no_gc, fuel
+  if hash.len!=32 or count>slots.len/32: return 3
+  for i in 0..<count:
+    var matched=true
+    for j in 0..<32:
+      if slots[i*32+j]!=hash[j]:
+        matched=false
+        break
+    if matched: return 1
+  if not add: return 0
+  if count==slots.len/32: return 3
+  for j in 0..<32:
+    slots[count*32+j]=hash[j]
+  return 2
+
+// Prune owns the order and lifetime of every child request. j holds
+// outstanding request, release and blob presence, root cursor and count,
+// raw name cursor and count. The current directory stays open through
+// retention and is released before opening the next one.
+@export_abi
+pub fn del_prune(edit j: Slice[u32],done,status,reply: u32) -> u32:
+  facets no_gc
+  if j.len!=7 or done>20 or j[0]!=done: return 24
+  var op=done+1
+  if done==2: j[4]=reply
+  if done==5: j[1]=reply
+  if done==7: j[2]=reply
+  if done==8 or done==11:
+    if done==11: j[3]+=1
+    op=9
+    if j[3]==j[4]: op=12
+    else:
+      if j[1]==0: op=22
+  if done==9 and reply==0: op=22
+  if done==13 and j[1]==0: op=20
+  if done==15: j[6]=reply
+  if done==16 or done==19:
+    if done==19: j[5]+=1
+    op=17
+    if j[5]==j[6]: op=20
+  if done==17 and reply==0: op=19
+  if op==20 and j[2]==0: op=21
+  if status!=0: op=23
+  j[0]=op
+  return op
+
+// 1 open trash/tmp, 2 enumerate, 3 retire one, 4 finish, 5 fail.
+@export_abi
+pub fn del_temps(edit j: Slice[u32],done,n: u32,failed: bool) -> u32:
+  facets no_gc
+  if j.len!=1 or done>3: return 6
+  if failed: return 5
+  if done<2: return done+1
+  if done==3: j[0]+=1
+  if j[0]==n: return 4
+  return 3
+
+// Checkpoint rows are ordered by digest, independent of the slot in
+// which a release appeared. Absence of a slot is different from zero.
+@export_abi
+pub fn del_roots(edit order: Slice[u32],hashes: Slice[u8],sizes: Slice[u64],present: u32) -> u32:
+  facets no_gc, fuel
+  if order.len!=3 or hashes.len!=96 or sizes.len!=3 or present>7: return 5
+  var count: u32=0
+  for i in 0..<3:
+    if (present & (1<<i))==0: continue
+    var pos=count
+    var duplicate=false
+    for j in 0..<count:
+      let other=order[j]
+      var relation: u32=0
+      for b in 0..<32:
+        let a=hashes[i*32+b]
+        let z=hashes[other*32+b]
+        if a<z: relation=1
+        if a>z: relation=2
+        if relation!=0: break
+      if relation==0:
+        if sizes[i]!=sizes[other]: return 4
+        duplicate=true
+        break
+      if relation==1:
+        pos=j
+        break
+    if duplicate: continue
+    let shift=count-pos
+    for j in 0..<shift:
+      order[count-j]=order[count-j-1]
+    order[pos]=i
+    count+=1
+  return count
+
+@export_abi
+pub fn del_checkpoint_equal(a,b: Slice[u8],sa,sb: Slice[u64],x,y: u64) -> bool:
+  facets no_gc, fuel
+  if x!=y or sa.len!=sb.len or a.len!=b.len: return false
+  for i in 0..<sa.len:
+    if sa[i]!=sb[i]: return false
+  for i in 0..<a.len:
+    if a[i]!=b[i]: return false
+  return true
+
+// 1 fetch boot, 2 read stage using that boot, 3 canonicalize,
+// 4 publish, 5 conflicting lengths, 6 propagate.
+@export_abi
+pub fn del_checkpoint_step(done,status: u32) -> u32:
+  facets no_gc
+  if done==3 and status==4: return 5
+  if status!=0 or done>3: return 6
+  return done+1
+
+// 1 read receipt, 2 verify manifest, 3 record hashes, 4 publish,
+// 5 missing or bad length, 6 forward error.
+@export_abi
+pub fn del_retain(done: u32,failed,pinned,known: bool,recorded,signed: u64) -> u32:
+  facets no_gc
+  if failed or done>3: return 6
+  if done==1 and not del_retention_length(pinned:,known:,recorded:,signed:): return 5
+  return done+1
+
+// The host supplies packed hashes and a growable backing allocation.
+// Count, cursor and capacity requests belong to the K set.
+@export_abi
+pub fn del_union(edit dst: Slice[u8],edit state: Slice[u32],src: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
+  let n=src.len/32
+  for i in 0..<n:
+    if i<state[1]: continue
+    let tail=src.tail(i*32)
+    let added=del_keep(edit slots: dst,count: state[0],hash: tail.take(32),add: true)
+    if added==3: return 2
+    if added==2: state[0]+=1
+    state[1]=i+1
+  state[1]=0
+  return 1
+
+@export_abi
+pub fn del_unreferenced(name: Slice[u8],edit hashes: Slice[u8],count: u32) -> bool:
+  facets no_gc, fuel
+  if not del_digest_name(name): return false
+  var hash: FixedArray[u8,32]=fixed_new()
+  for i in 0..<64:
+    var digit=name[i]-48
+    if name[i]>=97: digit=name[i]-87
+    let pos=i/2
+    hash[pos]=(hash[pos]<<4)|digit
+  return del_keep(edit slots: hashes,count:,hash: hash.as_slice(),add: false)==0

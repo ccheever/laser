@@ -1,0 +1,47 @@
+// Literal decoration declarations, LLP 1114.007. The five admitted
+// names each expand to exactly one row in the pinned kernel.
+fn cl_decor_admitted(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"color") or cl_same(a: name, b: b"background-color"): return true
+  if cl_same(a: name, b: b"text-decoration") or cl_same(a: name, b: b"text-decoration-line"): return true
+  return cl_same(a: name, b: b"text-shadow")
+
+fn cl_decor_unsupported(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-style\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` cannot style a decoration: a decoration paints and never moves text, so it takes what CSS's `::highlight()` admits: `color`, `background-color`, `text-decoration`, `text-decoration-line` or `text-shadow` (LLP 1114.007)")
+  return cl_tags_failure(p: 5, size: n)
+
+// Kinds 0..2 are another expression, a string and a number. Add 3 to
+// submit the result of a component request. Kinds 6 and 7 report map
+// insertion and replacement. The upper word identifies the next service.
+@export_abi
+pub fn cl_styles_paint(style, name: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(style) or not cl_text(name) or kind>7: return CL_TAGS_BAD
+  if kind==6: return as_u64(4)<<32
+  if kind==7:
+    var n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-duplicate\x00`decoration ")
+    n=cl_put(edit dst:, pos: n, part: style)
+    n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
+    return cl_tags_failure(p: 5, size: n)
+  if not cl_decor_admitted(name): return cl_decor_unsupported(name:, edit dst:)
+  var row: FixedArray[u8,2]=fixed_new()
+  let target=cl_tags_entry(ordinal: cl_tags_attr(name), edit dst: row.as_mut_slice())
+  var id: u32=0
+  if target==1 and row[0]==5:
+    if cl_styles_rows(name:, edit dst: row.as_mut_slice())!=1: return CL_TAGS_BAD
+    id=as_u32(row[0])
+    if kind<3: return cl_tags_failure(p: 3, size: 0)
+  else:
+    if target!=2 or row[0]!=0 or kind>=3: return CL_TAGS_BAD
+    id=as_u32(row[1])
+  if kind==1 or kind==4: return cl_tags_failure(p: 1, size: id)
+  if kind==2 or kind==5: return cl_tags_failure(p: 2, size: id)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-style\x00`decoration ")
+  n=cl_put(edit dst:, pos: n, part: style)
+  n=cl_put(edit dst:, pos: n, part: b"`'s `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` takes a literal value")
+  return cl_tags_failure(p: 5, size: n)

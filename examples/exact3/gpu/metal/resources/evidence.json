@@ -1,0 +1,112 @@
+{
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/gm_resources.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -C overflow-checks=yes $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference generated",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 19,
+    "residual": 21
+  },
+  "rung2": {
+    "vectors": {
+      "resources": 391
+    },
+    "generated": {
+      "byte_sequences": 1000000,
+      "words": 1000000
+    },
+    "refused": {
+      "h>>59 -> h>>58": 4,
+      "0..<data.len -> 0..<data.len-1": 4,
+      "lengths[i]>=n -> lengths[i]>n": 11,
+      "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
+      "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
+      "stride=4 -> stride=3": 2,
+      "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
+      "reply[1]=0 -> reply[2]=0": 2,
+      "count>1 and not loaded -> count>1 or not loaded": 9,
+      "key<s[4] -> key>s[4]": 8,
+      "s[3]<s[2] -> s[3]>s[2]": 9
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 40,
+    "failed": 0
+  }
+}

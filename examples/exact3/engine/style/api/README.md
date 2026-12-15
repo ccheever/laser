@@ -15,3 +15,42 @@
 The caller lends UTF-8 input, workspace and output capacity for one synchronous call.
 K controls allocation inside those bounds. Only a successful result publishes bytes.
 The oracle directory is test scaffolding.
+
+Run `./check.sh k` here to verify and build committed K without a Rust
+tree. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
+to absolute paths. Use clang and Node on PATH. Wasm linking and execution
+require wasm-ld. Both targets undergo Lean verification even if it is absent.
+
+For `./check.sh` also set RUST_TREE to the Exact3 pin and provide Rust
+1.100.1, Cargo with a populated offline cache, Python 3, Git and llvm-ar.
+The driver honors CARGO_HOME or uses Cargo's default. It creates private
+workspaces under CARGO_TARGET_DIR/exact3-check, resolves the package
+subset offline and builds with --offline --locked. It rewrites evidence.json.
+Run `./check.sh bench` for paired samples. Shared drivers live under
+engine/wire/oracle relative to examples/exact3.
+
+Use style_codec followed by style_parse on its canonical output. Pass
+token 4 to style_read_Value, style_read_Origin, style_read_Range,
+style_read_SelectionInput, style_read_SelectedDeclaration,
+style_read_OmittedReader or style_read_owner as appropriate. Nested
+tokens borrow the same workspace, with zero for an absent field.
+style_value_new accepts raw property and value bytes and canonical
+nested tokens. The adapter retains Rust types and uses serde_json to
+construct and project native values. The dependent has one unit test
+and one compile-fail doc test. An additional host test covers a style
+round trip. The original crate has no tests.
+
+The style_codec roots 0 through 7 are Trace, Value, Origin, DefaultOwner,
+Range, SelectedDeclaration, SelectionInput and OmittedReader in that
+order. Lend a byte workspace as long as input and 4 × (length + 1) u32
+words. Success returns the canonical length. Zero means rejected input,
+u32::MAX means insufficient storage. Release scratch after the call and
+discard all output on error. The format is serde JSON. The adapter
+does not offer other Serde data formats or preserve parser diagnostics.
+
+## Scaffolding
+
+The local oracle has 524 lines including vectors, manifests and test
+drivers. A further 75 lines under oracle/adapter provide integration
+scaffolding. Both counts exclude ported code. Shared drivers are counted
+once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

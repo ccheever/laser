@@ -1,0 +1,276 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	5	1	==	!=	refused	0	return setting==2
+catalog.lsrk	5	3	2	1	refused	0	return setting==2
+catalog.lsrk	5	3	2	3	refused	0	return setting==2
+catalog.lsrk	10	1	platform==0	false	refused	0	if platform==0: return 0
+catalog.lsrk	10	1	platform==0	true	refused	0	if platform==0: return 0
+catalog.lsrk	10	1	==	!=	refused	1	if platform==0: return 0
+catalog.lsrk	10	3	0	1	refused	0	if platform==0: return 0
+catalog.lsrk	10	3	0	1	refused	0	if platform==0: return 0
+catalog.lsrk	11	3	1	2	refused	0	return 1
+catalog.lsrk	11	3	1	0	refused	0	return 1
+catalog.lsrk	17	1	measured	true	refused	1	if measured: return value
+catalog.lsrk	17	1	measured	false	refused	0	if measured: return value
+catalog.lsrk	23	1	true	false	refused	0	if wall>120000: return true
+catalog.lsrk	23	1	wall>120000	false	refused	0	if wall>120000: return true
+catalog.lsrk	23	1	wall>120000	true	refused	0	if wall>120000: return true
+catalog.lsrk	23	1	>	>=	refused	0	if wall>120000: return true
+catalog.lsrk	23	3	120000	120001	refused	0	if wall>120000: return true
+catalog.lsrk	23	3	120000	119999	refused	0	if wall>120000: return true
+catalog.lsrk	25	1	false	true	refused	0	if price>1844674407370955161: return false
+catalog.lsrk	25	1	>	>=	refused	0	if price>1844674407370955161: return false
+catalog.lsrk	25	1	price>1844674407370955161	true	refused	0	if price>1844674407370955161: return false
+catalog.lsrk	25	1	price>1844674407370955161	false	refused	0	if price>1844674407370955161: return false
+catalog.lsrk	25	3	1844674407370955161	1844674407370955160	refused	0	if price>1844674407370955161: return false
+catalog.lsrk	25	3	1844674407370955161	1844674407370955162	refused	1	if price>1844674407370955161: return false
+catalog.lsrk	26	1	>	>=	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	26	1	>	>=	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	26	1	and	or	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	26	3	5000	5001	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	26	3	10	9	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	26	3	10	11	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	26	3	5000	4999	refused	0	return cpu>5000 and cpu>price*%10
+catalog.lsrk	30	1	==	!=	refused	0	return text.len==word.len and text.eq_at(0, word)
+catalog.lsrk	30	1	and	or	refused	0	return text.len==word.len and text.eq_at(0, word)
+catalog.lsrk	30	3	0	1	refused	0	return text.len==word.len and text.eq_at(0, word)
+catalog.lsrk	34	1	>=	>	refused	0	return text.len>=word.len and text.eq_at(0, word)
+catalog.lsrk	34	1	and	or	refused	1	return text.len>=word.len and text.eq_at(0, word)
+catalog.lsrk	34	3	0	1	refused	0	return text.len>=word.len and text.eq_at(0, word)
+catalog.lsrk	43	1	path.len<prefix.len+suffix.len	true	refused	0	if path.len<prefix.len+suffix.len: return 0xffffffff
+catalog.lsrk	43	1	path.len<prefix.len+suffix.len	false	refused	0	if path.len<prefix.len+suffix.len: return 0xffffffff
+catalog.lsrk	43	1	<	<=	refused	0	if path.len<prefix.len+suffix.len: return 0xffffffff
+catalog.lsrk	43	2	+	-	refused	0	if path.len<prefix.len+suffix.len: return 0xffffffff
+catalog.lsrk	43	3	0xffffffff	0x100000000	refused	0	if path.len<prefix.len+suffix.len: return 0xffffffff
+catalog.lsrk	43	3	0xffffffff	0xfffffffe	refused	0	if path.len<prefix.len+suffix.len: return 0xffffffff
+catalog.lsrk	44	1	not path.eq_at(0, prefix)	false	refused	0	if not path.eq_at(0, prefix): return 0xffffffff
+catalog.lsrk	44	1	not path.eq_at(0, prefix)	true	refused	0	if not path.eq_at(0, prefix): return 0xffffffff
+catalog.lsrk	44	1	not	(removed)	refused	0	if not path.eq_at(0, prefix): return 0xffffffff
+catalog.lsrk	44	3	0	1	refused	0	if not path.eq_at(0, prefix): return 0xffffffff
+catalog.lsrk	44	3	0xffffffff	0xfffffffe	refused	0	if not path.eq_at(0, prefix): return 0xffffffff
+catalog.lsrk	44	3	0xffffffff	0x100000000	refused	0	if not path.eq_at(0, prefix): return 0xffffffff
+catalog.lsrk	45	2	-	+	refused	1	let end=path.len-suffix.len
+catalog.lsrk	46	1	not	(removed)	refused	0	if not path.eq_at(end, suffix): return 0xffffffff
+catalog.lsrk	46	1	not path.eq_at(end, suffix)	false	refused	0	if not path.eq_at(end, suffix): return 0xffffffff
+catalog.lsrk	46	1	not path.eq_at(end, suffix)	true	refused	1	if not path.eq_at(end, suffix): return 0xffffffff
+catalog.lsrk	46	3	0xffffffff	0x100000000	refused	0	if not path.eq_at(end, suffix): return 0xffffffff
+catalog.lsrk	46	3	0xffffffff	0xfffffffe	refused	0	if not path.eq_at(end, suffix): return 0xffffffff
+catalog.lsrk	47	1	<	<=	refused	0	for i in prefix.len..<end:
+catalog.lsrk	48	1	path[i]==47	false	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	48	1	==	!=	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	48	1	path[i]==47	true	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	48	3	0xffffffff	0x100000000	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	48	3	0xffffffff	0xfffffffe	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	48	3	47	48	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	48	3	47	46	refused	0	if path[i]==47: return 0xffffffff
+catalog.lsrk	49	2	-	+	refused	1	return end-prefix.len
+catalog.lsrk	53	1	lo_units_equal(text: path, word: b"Cargo.lock")	true	refused	0	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+catalog.lsrk	53	1	lo_units_equal(text: path, word: b"Cargo.lock")	false	refused	0	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+catalog.lsrk	53	1	true	false	refused	1	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+catalog.lsrk	54	1	lo_units_equal(text: path, word: b"rust-toolchain")	true	refused	0	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+catalog.lsrk	54	1	true	false	refused	0	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+catalog.lsrk	54	1	lo_units_equal(text: path, word: b"rust-toolchain")	false	refused	0	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+catalog.lsrk	55	1	true	false	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+catalog.lsrk	55	1	lo_units_equal(text: path, word: b"rust-toolchain.toml")	true	refused	0	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+catalog.lsrk	55	1	lo_units_equal(text: path, word: b"rust-toolchain.toml")	false	refused	1	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+catalog.lsrk	56	1	lo_units_equal(text: path, word: b"package.json")	true	refused	0	if lo_units_equal(text: path, word: b"package.json"): return true
+catalog.lsrk	56	1	true	false	refused	0	if lo_units_equal(text: path, word: b"package.json"): return true
+catalog.lsrk	56	1	lo_units_equal(text: path, word: b"package.json")	false	refused	1	if lo_units_equal(text: path, word: b"package.json"): return true
+catalog.lsrk	63	1	lo_units_workspace(path:)	true	refused	0	if lo_units_workspace(path:): return true
+catalog.lsrk	63	1	lo_units_workspace(path:)	false	refused	0	if lo_units_workspace(path:): return true
+catalog.lsrk	63	1	true	false	refused	0	if lo_units_workspace(path:): return true
+catalog.lsrk	64	1	true	false	refused	0	if lo_units_prefix(text: path, word: b".cargo/"): return true
+catalog.lsrk	64	1	lo_units_prefix(text: path, word: b".cargo/")	false	refused	0	if lo_units_prefix(text: path, word: b".cargo/"): return true
+catalog.lsrk	64	1	lo_units_prefix(text: path, word: b".cargo/")	true	refused	0	if lo_units_prefix(text: path, word: b".cargo/"): return true
+catalog.lsrk	65	1	lo_units_equal(text: path, word: b"scripts/gate")	true	refused	0	if lo_units_equal(text: path, word: b"scripts/gate"): return true
+catalog.lsrk	65	1	true	false	refused	0	if lo_units_equal(text: path, word: b"scripts/gate"): return true
+catalog.lsrk	65	1	lo_units_equal(text: path, word: b"scripts/gate")	false	refused	1	if lo_units_equal(text: path, word: b"scripts/gate"): return true
+catalog.lsrk	66	1	lo_units_equal(text: path, word: b"scripts/hourly")	true	refused	0	if lo_units_equal(text: path, word: b"scripts/hourly"): return true
+catalog.lsrk	66	1	lo_units_equal(text: path, word: b"scripts/hourly")	false	refused	0	if lo_units_equal(text: path, word: b"scripts/hourly"): return true
+catalog.lsrk	66	1	true	false	refused	0	if lo_units_equal(text: path, word: b"scripts/hourly"): return true
+catalog.lsrk	67	1	lo_units_equal(text: path, word: b"scripts/queue")	true	refused	0	if lo_units_equal(text: path, word: b"scripts/queue"): return true
+catalog.lsrk	67	1	true	false	refused	0	if lo_units_equal(text: path, word: b"scripts/queue"): return true
+catalog.lsrk	67	1	lo_units_equal(text: path, word: b"scripts/queue")	false	refused	0	if lo_units_equal(text: path, word: b"scripts/queue"): return true
+catalog.lsrk	68	1	false	true	refused	0	if not lo_units_prefix(text: path, word: b"loop/tables/"): return false
+catalog.lsrk	68	1	not lo_units_prefix(text: path, word: b"loop/tables/")	true	refused	1	if not lo_units_prefix(text: path, word: b"loop/tables/"): return false
+catalog.lsrk	68	1	not lo_units_prefix(text: path, word: b"loop/tables/")	false	refused	0	if not lo_units_prefix(text: path, word: b"loop/tables/"): return false
+catalog.lsrk	68	1	not	(removed)	refused	0	if not lo_units_prefix(text: path, word: b"loop/tables/"): return false
+catalog.lsrk	69	1	lo_units_equal(text: path, word: b"loop/tables/units.toml")	false	refused	1	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+catalog.lsrk	69	1	lo_units_equal(text: path, word: b"loop/tables/units.toml")	true	refused	0	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+catalog.lsrk	69	1	false	true	refused	0	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+catalog.lsrk	70	1	!=	==	refused	1	if lo_units_file(path:)!=0xffffffff: return false
+catalog.lsrk	70	1	lo_units_file(path:)!=0xffffffff	false	refused	0	if lo_units_file(path:)!=0xffffffff: return false
+catalog.lsrk	70	1	false	true	refused	0	if lo_units_file(path:)!=0xffffffff: return false
+catalog.lsrk	70	1	lo_units_file(path:)!=0xffffffff	true	refused	0	if lo_units_file(path:)!=0xffffffff: return false
+catalog.lsrk	70	3	0xffffffff	0x100000000	refused	0	if lo_units_file(path:)!=0xffffffff: return false
+catalog.lsrk	70	3	0xffffffff	0xfffffffe	refused	0	if lo_units_file(path:)!=0xffffffff: return false
+catalog.lsrk	71	1	lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl")	true	refused	0	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return false
+catalog.lsrk	71	1	false	true	refused	0	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return false
+catalog.lsrk	71	1	lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl")	false	refused	0	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return false
+catalog.lsrk	72	1	not	(removed)	refused	1	return not lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml")
+game_scope.lsrk	3	1	<	<=	refused	0	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	3	1	or	and	refused	0	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	3	1	path.len<root.len or not path.eq_at(0, root)	false	refused	0	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	3	1	path.len<root.len or not path.eq_at(0, root)	true	refused	1	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	3	1	not	(removed)	refused	1	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	3	1	false	true	refused	0	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	3	3	0	1	refused	1	if path.len<root.len or not path.eq_at(0, root): return false
+game_scope.lsrk	4	1	or	and	refused	0	return path.len==root.len or path[root.len]==47
+game_scope.lsrk	4	1	==	!=	refused	0	return path.len==root.len or path[root.len]==47
+game_scope.lsrk	4	1	==	!=	refused	0	return path.len==root.len or path[root.len]==47
+game_scope.lsrk	4	3	47	46	refused	0	return path.len==root.len or path[root.len]==47
+game_scope.lsrk	4	3	47	48	refused	1	return path.len==root.len or path[root.len]==47
+game_scope.lsrk	10	1	or	and	refused	0	let game=lo_units_under(path:, root: b"game") or lo_units_under(path:, root: b"gpu")
+game_scope.lsrk	11	1	or	and	refused	1	let app=lo_units_under(path:, root: b"apple/world") or lo_units_under(path:, root: b"android/shell")
+game_scope.lsrk	12	1	not	(removed)	refused	1	if not game and not app: return false
+game_scope.lsrk	12	1	not game and not app	true	refused	0	if not game and not app: return false
+game_scope.lsrk	12	1	and	or	refused	0	if not game and not app: return false
+game_scope.lsrk	12	1	false	true	refused	0	if not game and not app: return false
+game_scope.lsrk	12	1	not	(removed)	refused	0	if not game and not app: return false
+game_scope.lsrk	12	1	not game and not app	false	refused	0	if not game and not app: return false
+game_scope.lsrk	13	3	0	1	SURVIVED	0	var start: u32=0
+game_scope.lsrk	14	1	<	<=	refused	0	for i in 0..<path.len:
+game_scope.lsrk	15	1	path[i]==47	false	refused	1	if path[i]==47:
+game_scope.lsrk	15	1	==	!=	refused	0	if path[i]==47:
+game_scope.lsrk	15	1	path[i]==47	true	refused	0	if path[i]==47:
+game_scope.lsrk	15	3	47	48	refused	0	if path[i]==47:
+game_scope.lsrk	15	3	47	46	refused	0	if path[i]==47:
+game_scope.lsrk	16	1	i-start==2 and path.eq_at(start, b"..")	false	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	1	false	true	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	1	i-start==2 and path.eq_at(start, b"..")	true	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	1	==	!=	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	1	and	or	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	2	-	+	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	3	2	1	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	16	3	2	3	refused	0	if i-start==2 and path.eq_at(start, b".."): return false
+game_scope.lsrk	17	2	+	-	refused	0	start=i+1
+game_scope.lsrk	17	3	1	0	refused	1	start=i+1
+game_scope.lsrk	17	3	1	2	refused	0	start=i+1
+game_scope.lsrk	18	1	not	(removed)	refused	0	return path.len-start!=2 or not path.eq_at(start, b"..")
+game_scope.lsrk	18	1	or	and	refused	0	return path.len-start!=2 or not path.eq_at(start, b"..")
+game_scope.lsrk	18	1	!=	==	refused	0	return path.len-start!=2 or not path.eq_at(start, b"..")
+game_scope.lsrk	18	2	-	+	refused	0	return path.len-start!=2 or not path.eq_at(start, b"..")
+game_scope.lsrk	18	3	2	1	refused	0	return path.len-start!=2 or not path.eq_at(start, b"..")
+game_scope.lsrk	18	3	2	3	refused	0	return path.len-start!=2 or not path.eq_at(start, b"..")
+table_checks.lsrk	6	1	<	<=	refused	0	for i in 0..<word.len:
+table_checks.lsrk	8	1	>=	>	refused	1	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	1	<=	<	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	1	<=	<	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	1	and	or	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	1	>=	>	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	1	and	or	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	1	or	and	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	90	91	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	90	89	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	97	98	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	65	66	refused	1	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	122	121	refused	1	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	65	64	SURVIVED	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	122	123	refused	1	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	8	3	97	96	refused	0	let alpha=(c>=65 and c<=90) or (c>=97 and c<=122)
+table_checks.lsrk	9	1	and	or	refused	1	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	1	not	(removed)	refused	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	1	>	>=	refused	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	1	not alpha and (c<48 or c>57)	true	refused	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	1	or	and	refused	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	1	not alpha and (c<48 or c>57)	false	refused	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	1	<	<=	refused	1	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	3	48	49	refused	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	3	48	47	SURVIVED	0	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	3	57	58	SURVIVED	1	if not alpha and (c<48 or c>57):
+table_checks.lsrk	9	3	57	56	refused	1	if not alpha and (c<48 or c>57):
+table_checks.lsrk	10	1	false	true	refused	0	var found=false
+table_checks.lsrk	11	1	<	<=	refused	0	for j in 0..<extra.len:
+table_checks.lsrk	12	1	c==extra[j]	false	refused	1	if c==extra[j]: found=true
+table_checks.lsrk	12	1	==	!=	refused	0	if c==extra[j]: found=true
+table_checks.lsrk	12	1	c==extra[j]	true	refused	0	if c==extra[j]: found=true
+table_checks.lsrk	12	1	true	false	refused	0	if c==extra[j]: found=true
+table_checks.lsrk	13	1	false	true	refused	1	if not found: return false
+table_checks.lsrk	13	1	not	(removed)	refused	0	if not found: return false
+table_checks.lsrk	13	1	not found	true	refused	0	if not found: return false
+table_checks.lsrk	13	1	not found	false	refused	0	if not found: return false
+table_checks.lsrk	14	1	true	false	refused	0	return true
+table_checks.lsrk	18	1	==	!=	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	18	1	or	and	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	18	1	==	!=	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	18	1	or	and	refused	0	return c==32 or c==9 or c==12
+table_checks.lsrk	18	1	==	!=	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	18	3	9	10	refused	0	return c==32 or c==9 or c==12
+table_checks.lsrk	18	3	32	31	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	18	3	12	11	refused	0	return c==32 or c==9 or c==12
+table_checks.lsrk	18	3	12	13	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	18	3	32	33	refused	0	return c==32 or c==9 or c==12
+table_checks.lsrk	18	3	9	8	refused	1	return c==32 or c==9 or c==12
+table_checks.lsrk	23	1	not lo_units_literal(word:)	true	refused	1	if not lo_units_literal(word:): return 5
+table_checks.lsrk	23	1	not lo_units_literal(word:)	false	refused	0	if not lo_units_literal(word:): return 5
+table_checks.lsrk	23	1	not	(removed)	refused	0	if not lo_units_literal(word:): return 5
+table_checks.lsrk	23	3	5	6	SURVIVED	0	if not lo_units_literal(word:): return 5
+table_checks.lsrk	23	3	5	4	refused	0	if not lo_units_literal(word:): return 5
+table_checks.lsrk	24	1	==	!=	refused	0	if state==4: return 1
+table_checks.lsrk	24	1	state==4	false	refused	0	if state==4: return 1
+table_checks.lsrk	24	1	state==4	true	refused	0	if state==4: return 1
+table_checks.lsrk	24	3	4	3	refused	0	if state==4: return 1
+table_checks.lsrk	24	3	4	5	refused	1	if state==4: return 1
+table_checks.lsrk	24	3	1	2	refused	0	if state==4: return 1
+table_checks.lsrk	24	3	1	0	refused	1	if state==4: return 1
+table_checks.lsrk	25	1	==	!=	refused	0	if state==0:
+table_checks.lsrk	25	1	state==0	true	refused	0	if state==0:
+table_checks.lsrk	25	1	state==0	false	refused	0	if state==0:
+table_checks.lsrk	25	3	0	1	refused	0	if state==0:
+table_checks.lsrk	26	1	or	and	refused	0	if lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":"): return 1
+table_checks.lsrk	26	1	lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":")	false	refused	0	if lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":"): return 1
+table_checks.lsrk	26	1	lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":")	true	refused	0	if lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":"): return 1
+table_checks.lsrk	26	3	1	0	refused	1	if lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":"): return 1
+table_checks.lsrk	26	3	1	2	refused	0	if lo_units_equal(text: word, word: b"true") or lo_units_equal(text: word, word: b":"): return 1
+table_checks.lsrk	27	1	lo_units_equal(text: word, word: b"test")	false	refused	1	if lo_units_equal(text: word, word: b"test"): return 2
+table_checks.lsrk	27	1	lo_units_equal(text: word, word: b"test")	true	refused	0	if lo_units_equal(text: word, word: b"test"): return 2
+table_checks.lsrk	27	3	2	3	refused	0	if lo_units_equal(text: word, word: b"test"): return 2
+table_checks.lsrk	27	3	2	1	refused	1	if lo_units_equal(text: word, word: b"test"): return 2
+table_checks.lsrk	28	1	lo_units_equal(text: word, word: b"command")	true	refused	0	if lo_units_equal(text: word, word: b"command"): return 3
+table_checks.lsrk	28	1	lo_units_equal(text: word, word: b"command")	false	refused	1	if lo_units_equal(text: word, word: b"command"): return 3
+table_checks.lsrk	28	3	3	4	refused	0	if lo_units_equal(text: word, word: b"command"): return 3
+table_checks.lsrk	28	3	3	2	refused	0	if lo_units_equal(text: word, word: b"command"): return 3
+table_checks.lsrk	29	1	state==2	false	refused	1	if state==2:
+table_checks.lsrk	29	1	state==2	true	refused	0	if state==2:
+table_checks.lsrk	29	1	==	!=	refused	0	if state==2:
+table_checks.lsrk	29	3	2	3	refused	0	if state==2:
+table_checks.lsrk	29	3	2	1	refused	1	if state==2:
+table_checks.lsrk	30	1	lo_units_equal(text: word, word: b"-f")	true	refused	0	if lo_units_equal(text: word, word: b"-f"): return 4
+table_checks.lsrk	30	1	lo_units_equal(text: word, word: b"-f")	false	refused	0	if lo_units_equal(text: word, word: b"-f"): return 4
+table_checks.lsrk	30	3	4	3	refused	0	if lo_units_equal(text: word, word: b"-f"): return 4
+table_checks.lsrk	30	3	4	5	refused	0	if lo_units_equal(text: word, word: b"-f"): return 4
+table_checks.lsrk	31	1	lo_units_equal(text: word, word: b"-d")	false	refused	0	if lo_units_equal(text: word, word: b"-d"): return 4
+table_checks.lsrk	31	1	lo_units_equal(text: word, word: b"-d")	true	refused	0	if lo_units_equal(text: word, word: b"-d"): return 4
+table_checks.lsrk	31	3	4	3	refused	1	if lo_units_equal(text: word, word: b"-d"): return 4
+table_checks.lsrk	31	3	4	5	refused	1	if lo_units_equal(text: word, word: b"-d"): return 4
+table_checks.lsrk	32	1	lo_units_equal(text: word, word: b"-x")	false	refused	0	if lo_units_equal(text: word, word: b"-x"): return 4
+table_checks.lsrk	32	1	lo_units_equal(text: word, word: b"-x")	true	refused	0	if lo_units_equal(text: word, word: b"-x"): return 4
+table_checks.lsrk	32	3	4	5	refused	1	if lo_units_equal(text: word, word: b"-x"): return 4
+table_checks.lsrk	32	3	4	3	refused	0	if lo_units_equal(text: word, word: b"-x"): return 4
+table_checks.lsrk	33	1	and	or	refused	1	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	1	==	!=	refused	0	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	1	state==3 and lo_units_equal(text: word, word: b"-v")	true	refused	0	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	1	state==3 and lo_units_equal(text: word, word: b"-v")	false	refused	1	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	3	3	4	refused	0	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	3	3	2	refused	0	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	3	4	5	refused	0	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	33	3	4	3	refused	1	if state==3 and lo_units_equal(text: word, word: b"-v"): return 4
+table_checks.lsrk	34	3	5	4	refused	0	return 5
+table_checks.lsrk	34	3	5	6	SURVIVED	0	return 5
+table_checks.lsrk	41	3	0	1	refused	0	var start: u32=0
+table_checks.lsrk	42	3	0	1	refused	1	var state: u32=0
+table_checks.lsrk	43	1	<	<=	refused	0	for i in 0..<command.len:
+table_checks.lsrk	44	1	lo_units_space(c: command[i])	true	refused	1	if lo_units_space(c: command[i]):
+table_checks.lsrk	44	1	lo_units_space(c: command[i])	false	refused	0	if lo_units_space(c: command[i]):
+table_checks.lsrk	45	1	start<i	false	refused	0	if start<i:
+table_checks.lsrk	45	1	start<i	true	refused	0	if start<i:
+table_checks.lsrk	45	1	<	<=	refused	0	if start<i:
+table_checks.lsrk	46	2	-	+	refused	0	state=lo_units_word(state:, word: command.tail(start).take(i-start))
+table_checks.lsrk	47	2	+	-	refused	0	start=i+1
+table_checks.lsrk	47	3	1	0	refused	0	start=i+1
+table_checks.lsrk	47	3	1	2	refused	0	start=i+1
+table_checks.lsrk	48	1	<	<=	refused	0	if start<command.len:
+table_checks.lsrk	48	1	start<command.len	true	refused	1	if start<command.len:
+table_checks.lsrk	48	1	start<command.len	false	refused	1	if start<command.len:
+table_checks.lsrk	50	1	==	!=	refused	0	return state==1
+table_checks.lsrk	50	3	1	0	refused	0	return state==1
+table_checks.lsrk	50	3	1	2	refused	0	return state==1

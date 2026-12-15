@@ -1,0 +1,45 @@
+// Foreign payloads with destructors use slot keys, not packed events.
+pub fn test_gh_slots() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 66916]=fixed_new()
+	let q=buf.as_mut_slice()
+	if gh_free_slot(q: q.tail(0))!=0: return false
+	if gh_device(edit q:, stamp: 10, event: 0)!=0: return false
+	if gh_free_slot(q: q.tail(0))!=1: return false
+	if gh_device(edit q:, stamp: 20, event: 1)!=0: return false
+	var run=gh_begin(edit q:, began: 20, hz: 100000000, k: 2)
+	if not gh_batch(q: q.tail(0), edit run:): return false
+	let tick=gh_finish_tick(edit q:, edit run:, failure: 0)
+	let done=gh_finish_run(edit q:, run:)
+	return gh_free_slot(q: q.tail(0))==0 and gh_event(q: q.tail(0), i: 0)==1
+
+pub fn test_gh_abi() -> bool:
+	facets no_gc, fuel
+	let h=gh_haptic(kind: 5, intensity: 0.25, sharpness: 0.75)
+	if h.kind!=5 or h.intensity!=0.25 or h.sharpness!=0.75: return false
+	let counts=gh_failed_counts()
+	if counts.admitted!=0 or counts.clamped!=0: return false
+	var buf: FixedArray[u8, 96]=fixed_new()
+	let n=gh_refusal(code: 9, name: b"label", edit dst: buf.as_mut_slice())
+	if not gh_eq(a: buf.as_slice().take(n), b: b"label exceeds the record bound; shorten its value"): return false
+	if gh_refusal(code: 9, name: b"\xff", edit dst: buf.as_mut_slice())!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	return gh_refusal(code: 1, name: b"", edit dst: short.as_mut_slice())==0 and short[0]==0
+
+pub fn test_gh_payload_mode() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 66916]=fixed_new()
+	let q=buf.as_mut_slice()
+	if gh_device(edit q:, stamp: 10, event: 65)!=0: return false
+	if gh_free_slot(q: q.tail(0))!=65: return false
+	let missing=gh_peek(q: q.tail(0), i: 1)
+	if missing.tag!=4: return false
+	return gh_take(edit q:, stamp: 0, tag: 0, event: 1, released: false, text: b"", limit: 66)==GH_INVALID
+
+pub fn test_gh_identity() -> bool:
+	facets no_gc
+	var r=GhRecord(has_fields: true, fields: 7, sequence: 1, length: 0)
+	if gh_changed(r:, fields: gh_field_key(r:, equal: true)): return false
+	if not gh_changed(r:, fields: gh_field_key(r:, equal: false)): return false
+	let invalidate=gh_whole(edit r:)
+	return gh_changed(r:, fields: 7) and r.sequence==1

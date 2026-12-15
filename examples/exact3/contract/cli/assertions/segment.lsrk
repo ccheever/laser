@@ -1,0 +1,27 @@
+from "text.lsrk" import base_validate
+
+// The two control categories have different errors. Scan the entire
+// segment for separators and NUL before returning the control error.
+@export_abi
+pub fn cli_validate_segment(raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s: raw)!=as_u64(raw.len): return 6
+	if raw.len==0: return 1
+	if raw.len==1 and raw[0]==46: return 2
+	if raw.len==2 and raw.eq_at(0,b".."): return 2
+	var control=false
+	for i in 0..<raw.len:
+		let c=raw[i]
+		if c==47 or c==92 or c==63 or c==35 or c==0: return 3
+		if c<32 or c==127: control=true
+	if control: return 4
+	var pos: u32=0
+	for j in 0..<2:
+		if raw[pos]==46:
+			pos+=1
+		else:
+			if raw.len-pos<3: return 0
+			if not raw.eq_at(pos,b"%2E") and not raw.eq_at(pos,b"%2e"): return 0
+			pos+=3
+		if pos==raw.len: return 5
+	return 0

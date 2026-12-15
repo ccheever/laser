@@ -1,0 +1,157 @@
+// Fixed-width calls for the host owner and Pilot. Words 0..8 contain
+// inputs and answers. Word 9 is the work observed during this call.
+fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], op: u32, key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let i=as_u32(msg[0])
+	if op==10:
+		msg[0]=as_u64(s.length)
+		return 0
+	if op==11:
+		if base_validate(key)!=as_u64(key.len): return 8
+		s.entries+=1
+		let at=cp_index_lookup(s:, nodes:, bytes:, key:, hash: cp_index_hash(key))
+		msg[0]=as_u64(at)
+		return 0
+	if op==12:
+		if i>=s.length:
+			msg[0]=0
+			return 0
+		let leaf=cp_index_leaf(edit s:, nodes:, i:)
+		msg[0]=1
+		msg[1]=leaf.bits
+		msg[2]=s.epoch
+		msg[3]=leaf.generation
+		msg[4]=leaf.measured
+		msg[5]=as_u64(leaf.count)
+		msg[6]=as_u64(leaf.first)
+		msg[7]=0
+		if leaf.measured==s.epoch: msg[7]=1
+		return 0
+	if op==13:
+		if i>s.length:
+			msg[0]=0
+			return 0
+		msg[0]=1
+		msg[1]=f64_to_bits(cp_size_index_prefix(edit s:, nodes:, end: i))
+		return 0
+	if op==14:
+		let total=cp_size_index_total_height(edit s:, nodes:)
+		msg[0]=f64_to_bits(total)
+		msg[1]=s.leading
+		msg[2]=s.trailing
+		msg[3]=f64_to_bits(total+f64_from_bits(s.trailing))
+		msg[4]=s.gap
+		msg[5]=s.epoch
+		msg[6]=s.generation
+		msg[7]=as_u64(s.base)
+		msg[8]=as_u64(s.head)
+		return 0
+	if op==15:
+		let end=as_u32(msg[1])
+		msg[0]=0
+		if i<end and end<=s.length:
+			let min_epoch=cp_index_min_epoch(edit s:, nodes:, start: i, end:)
+			if min_epoch>=s.epoch: msg[0]=1
+		return 0
+	if op==16:
+		let offset=f64_from_bits(msg[0])
+		if cp_index_port_status(offset)!=0: return 2
+		let row=cp_index_find(edit s:, nodes:, offset:, inclusive: false)
+		msg[0]=as_u64(row)
+		return 0
+	if op==17:
+		let total=cp_size_index_total_height(edit s:, nodes:)
+		msg[0]=f64_to_bits(cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading: f64_from_bits(s.leading), viewport: f64_from_bits(msg[0])))
+		return 0
+	if op==18:
+		msg[0]=0
+		if i<s.length:
+			let row=cp_index_leaf(edit s:, nodes:, i:)
+			if cp_index_noise(row:, epoch: s.epoch, size: f64_from_bits(msg[1])):
+				msg[0]=1
+				msg[1]=row.bits
+		return 0
+	if op==19:
+		let max_value=f64_from_bits(msg[0])
+		msg[0]=0
+		let maximum=f64_from_bits(0x47efffffe0000000)
+		if max_value>=0.0 and max_value<=maximum/(4.0*u32_to_f64(s.base)): msg[0]=1
+		return 0
+	if op==30: return cp_size_index_capture_anchor(edit s:, nodes:, edit msg:)
+	if op==31:
+		let next=as_u32(msg[6])
+		return cp_index_retarget(edit s:, nodes:, edit msg:, next:)
+	if op==32: return cp_size_index_restore_anchor(edit s:, nodes:, edit msg:)
+	if op==36:
+		msg[0]=as_u64(s.active_bytes)
+		msg[1]=as_u64(s.length)
+		return 0
+	if op==35:
+		if i>=s.base*2: return 8
+		let node=nodes.at(s.start+i)
+		msg[0]=node.bits
+		msg[1]=node.measured
+		return 0
+	return 8
+
+fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], edit ranges: Arena[u64], op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op==0: return cp_size_index_new(edit s:, edit nodes:, estimate: msg[0])
+	if s.base==0: return 8
+	if op==1: return cp_index_arm(edit s:, edit saved:)
+	if op==2: return cp_index_disarm(edit s:, edit nodes:, edit bytes:, edit undo:)
+	if op==3: return cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)
+	if op==42: return cp_index_replace(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, indexed: true, edit msg:)
+	if op==4: return cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: key, ends:, edit msg:)
+	if op==5 or op==6: return cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key:, front: op==6)
+	if op==7 or op==8: return cp_index_pop(edit s:, edit nodes:, edit bytes:, edit undo:, front: op==8, edit msg:)
+	if op==9: return cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: key, moves: ends, edit msg:)
+	if op==20: return cp_index_measure(edit s:, edit nodes:, edit undo:, edit msg:)
+	if op==21:
+		if s.epoch==CP_UNUSED: return 7
+		s.epoch+=1
+		return 0
+	if op==22:
+		if base_validate(key)!=as_u64(key.len): return 8
+		return cp_size_index_invalidate_row(edit s:, edit nodes:, bytes:, edit undo:, key:, edit msg:)
+	if op==23 or op==24:
+		var size=msg[0]
+		if cp_index_height_status(f64_from_bits(size))!=0 or f64_from_bits(size)==0.0: size=0
+		if op==23: s.leading=size
+		else: s.trailing=size
+		return 0
+	if op==25: return cp_index_spread(edit s:, edit nodes:, edit undo:, start: as_u32(msg[0]), end: as_u32(msg[1]), delta: f64_from_bits(msg[2]))
+	if op==26: return cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(msg[0]), gap: f64_from_bits(msg[1]), kept: ends)
+	if op==27: return cp_height_preview_total_height(edit s:, nodes:, positions: ends, heights: key, edit msg:)
+	if op==28 or op==29:
+		if base_validate(key)!=as_u64(key.len): return 8
+		s.entries+=1
+		let at=cp_index_lookup(s:, nodes:, bytes:, key:, hash: cp_index_hash(key))
+		msg[0]=as_u64(at)
+		if op==29: return cp_index_measure(edit s:, edit nodes:, edit undo:, edit msg:)
+		msg[0]=0
+		if at!=CP_MISS:
+			let row=cp_index_leaf(edit s:, nodes:, i: at)
+			msg[0]=1
+			msg[1]=s.epoch
+			msg[2]=row.generation
+			msg[3]=0
+			if row.measured==s.epoch: msg[3]=1
+		return 0
+	if op==33: return cp_size_index_window_led(edit s:, nodes:, edit ranges:, edit msg:)
+	if op==34:
+		let i=as_u32(msg[0])
+		if i>=ranges.len: return 8
+		msg[0]=ranges.at(i)
+		return 0
+	return cp_index_query(edit s:, nodes:, bytes:, op:, key:, edit msg:)
+
+fn cp_index_message(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], edit ranges: Arena[u64], op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	s.entries=0
+	s.visits=0
+	let status=cp_index_step(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends:, edit msg:)
+	if op==13 or op==15 or op==16 or op==33: msg[8]=s.visits
+	msg[9]=s.entries
+	return status

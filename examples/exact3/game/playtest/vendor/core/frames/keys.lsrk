@@ -1,0 +1,15 @@
+// Canonical keys are appended to a session slab. The caller commits
+// the returned end only on success, and lends [at,end) as a GcSpan.
+// Reserve the full suffix before writing the length or any key bytes.
+@export_abi
+pub fn gc_frames_name(edit dst: Slice[u8], at: u32, name: Slice[u8]) -> u32:
+	if at>=dst.len or as_u64(at)+4+as_u64(name.len)>=4294967295: return GD_NONE
+	return gd_bytes(edit dst:, at:, src: name, text: true)
+
+@export_abi
+pub fn gc_frames_ordered(edit dst: Slice[u8], at: u32, channel: Slice[u8], ordinal: u32) -> u32:
+	let end=as_u64(at)+8+as_u64(channel.len)
+	if end>=4294967295 or end>as_u64(dst.len): return GD_NONE
+	let start=gc_frames_name(edit dst:, at:, name: channel)
+	if start==GD_NONE: return GD_NONE
+	return gd_put(edit dst:, at: start, kind: 3, bits: as_u64(ordinal))

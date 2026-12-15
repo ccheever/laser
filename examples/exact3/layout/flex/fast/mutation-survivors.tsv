@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+fast/stack.lsrk	23	>	>=	At equality both branches yield zero free space. Subtraction of equal i64 values cannot overflow.

@@ -1,0 +1,89 @@
+fn ad_credentialed(name, value: Slice[u8]) -> bool:
+	facets fuel
+	return base_ascii_eq(a: name, b: b"authorization") or base_ascii_eq(a: name, b: b"cookie") or base_find(s: value, needle: b"\x01", start: 0)>=0
+
+fn ad_bearer(value, handle: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: value, needle: handle, start: 0)>=0
+
+@export_abi
+pub fn ad_scrubbed(kind: u32, edit dst: Slice[u8]) -> u32:
+	if kind==0: return ad_copy(text: b"the request did not reach its server", edit dst:)
+	if kind==1: return ad_copy(text: b"the request timed out", edit dst:)
+	if kind==2: return ad_copy(text: b"the request was refused before it was sent", edit dst:)
+	if kind==3: return ad_copy(text: b"the server answered the request with an error", edit dst:)
+	if kind==4: return ad_copy(text: b"the server's answer could not be read", edit dst:)
+	return 0
+
+// Dispatch admission precedes every read. Action 2 asks the engine to
+// admit, action 3 permits filling, 1 delays and 0 discards stale work.
+@export_abi
+pub fn ad_dispatch(busy, live, resend, cancelled: bool) -> u32:
+	if busy: return 1
+	if not live or (resend and cancelled): return 0
+	if resend: return 2
+	return 3
+
+@export_abi
+pub fn ad_read_error(busy, moved, expired, refreshable: bool) -> u32:
+	if busy or (moved and refreshable): return 1
+	if expired: return 2
+	return 0
+
+fn ad_fill_failure(error: u32, resend, retry: bool) -> u32:
+	if error==1: return 1
+	if error==2 and resend and not retry: return 2
+	return 3
+
+@export_abi
+pub fn ad_handoff(held, sent, busy: bool) -> u32:
+	if held and sent: return 1
+	if busy: return 2
+	return 0
+
+// The scan owns the index and both flags. Keep looking after finding a
+// cookie because a later header may also contain the resend handle.
+// A false reply means the scan is complete. The host supplies one header
+// at the requested index, with no sentinel header for an empty list.
+@export_abi
+pub fn ad_scan(edit cursor: Slice[u32], total: u32, present: bool, name, value: Slice[u8], sealed: bool, handle: Slice[u8]) -> u32:
+	facets fuel
+	if cursor.len!=2 or cursor[0]>total: return 3
+	if present:
+		if cursor[0]==total: return 3
+		if ad_credentialed(name:, value:): cursor[1]=cursor[1]|1
+		if sealed and ad_bearer(value:, handle:): cursor[1]=cursor[1]|2
+		cursor[0]+=1
+	if cursor[0]==total or cursor[1]==3: return 0
+	return 1
+
+// The immutable grant table is a length-prefixed UTF-8 packet. A match
+// selects the OAuth reader (1) or the ordinary typed store (2).
+@export_abi
+pub fn ad_reader(grants, name, oauth: Slice[u8]) -> u32:
+	facets fuel
+	var pos: u32=0
+	while pos<grants.len:
+		if grants.len-pos<4: return 0
+		var width: u32=0
+		for i in 0..<4:
+			width=width|(as_u32(grants[pos+i])<<(8*i))
+		pos+=4
+		if width>grants.len-pos: return 0
+		if width==name.len and grants.eq_at(pos, name):
+			if base_compare(a: name, b: oauth)==0: return 1
+			return 2
+		pos+=width
+	return 0
+
+// On a successful fill the turn is stamped before the revision lease.
+// No carrier sees a refusal. Busy and expired values keep the work.
+@export_abi
+pub fn ad_filled(ok: bool, error: u32, resend, retry: bool) -> u32:
+	if not ok: return ad_fill_failure(error:, resend:, retry:)
+	if resend: return 4
+	return 5
+
+@export_abi
+pub fn ad_drain(busy: bool, count: u32) -> bool:
+	return not busy and count!=0

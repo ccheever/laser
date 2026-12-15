@@ -82,6 +82,7 @@ fn collect(stmts: &[IrStmt], caller: FnId, in_loop: bool, uses: &mut [Uses]) -> 
             | SliceTail { .. }
             | SliceTake { .. }
             | FixedAsSlice { .. }
+            | ArenaAsSlice { .. }
             | SliceReadLe { .. }
             | V128LoadU { .. }
             | V128Or { .. }

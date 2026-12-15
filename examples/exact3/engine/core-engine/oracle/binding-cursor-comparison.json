@@ -1,0 +1,110 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "joined_sha256": "c26fdd12113818878a7dd304aecb3721a9ca58869434d6fce07f161497f2208e",
+  "build": {
+    "commands": [
+      "laser verify paint.lsrk --lean --target=native64 --json",
+      "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+      "laser verify paint.lsrk --lean --target=wasm32 --json",
+      "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+    ],
+    "native64": {
+      "approved": 680,
+      "residual": 401
+    },
+    "wasm32": {
+      "approved": 680,
+      "residual": 401
+    }
+  },
+  "comparison": {
+    "commands": [
+      "laser test stack_test.lsrk",
+      "repeat for each source mutation",
+      "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
+      "node oracle/wasm_test.js stack_test.wasm",
+      "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock then rustc ce_stack.rs",
+      "rustc bindings.rs with the pinned and adapted can_change bodies",
+      "rustc -O expressions.rs against the reported artifacts then expressions"
+    ],
+    "tests": 73,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "binding cursor",
+      "binding end",
+      "binding stop",
+      "binding extent",
+      "binding stride",
+      "binding kind",
+      "binding slice",
+      "empty symbol suffix",
+      "opacity binding",
+      "property binding",
+      "view sentinel",
+      "constant number",
+      "relative lower bound",
+      "item upper bound",
+      "dialog",
+      "material",
+      "image",
+      "popover",
+      "canvas",
+      "image tint",
+      "sticky",
+      "scale",
+      "opacity threshold",
+      "flex effect",
+      "last count",
+      "last room",
+      "map equality",
+      "storage growth",
+      "sorted lookup",
+      "replacement",
+      "removal",
+      "copy charge",
+      "write charge",
+      "publish charge",
+      "potential propagation",
+      "rank",
+      "policy",
+      "ce_absent_can_change",
+      "ce_absent_read",
+      "ce_absent_effect",
+      "ce_absent_visit",
+      "ce_absent_publish",
+      "ce_absent_new",
+      "ce_absent_insert",
+      "ce_absent_remove",
+      "ce_absent_get",
+      "ce_absent_empty"
+    ],
+    "wasm_tests": 73,
+    "vectors": 234,
+    "kinds": {
+      "absent": 4,
+      "bindings": 85,
+      "read": 112,
+      "retained": 1,
+      "tree": 32
+    },
+    "binding_trace": {
+      "nodes": 85,
+      "reads": 111,
+      "skipped": 156
+    },
+    "generated": {
+      "seed": "7a0149c9",
+      "dynamic": 400268,
+      "strings": 199799,
+      "other_literals": 399933
+    }
+  }
+}

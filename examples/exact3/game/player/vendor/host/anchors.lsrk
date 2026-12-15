@@ -1,0 +1,40 @@
+fn gh_clip(m: Slice[f32], i: u32, x, y, z: f32) -> f32:
+	facets no_gc
+	return m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12]
+
+@export_abi
+pub fn gh_project_world_anchor(id: u32, x, y, z: f32, m: Slice[f32], width, height: f32) -> GhWorldAnchor:
+	facets no_gc
+	let half: f32=0.5
+	let epsilon: f32=0.00001
+	let w=gh_clip(m:, i: 3, x:, y:, z:)
+	if not gh_finite(v: w) or w<=epsilon:
+		return GhWorldAnchor(id:, screen_x: -10000.0, screen_y: -10000.0, depth: 1.0, visible: false)
+	let nx=gh_clip(m:, i: 0, x:, y:, z:)/w
+	let ny=gh_clip(m:, i: 1, x:, y:, z:)/w
+	let depth=gh_clip(m:, i: 2, x:, y:, z:)/w
+	let visible=nx>=-1.0 and nx<=1.0 and ny>=-1.0 and ny<=1.0 and depth>=0.0 and depth<=1.0
+	return GhWorldAnchor(id:, screen_x: (nx*half+half)*width, screen_y: (half-ny*half)*height, depth:, visible:)
+
+@export_abi
+pub fn gh_project_all(frame: u64, ids: Slice[u32], xyz, m: Slice[f32], width, height: f32, edit rows: Slice[u32]) -> GhAnchorTable:
+	facets no_gc, fuel
+	if ids.len>rows.len/5 or ids.len>xyz.len/3 or m.len!=16:
+		return GhAnchorTable(frame_index: frame, count: 0, valid: false)
+	for i in 0..<ids.len:
+		let a=gh_project_world_anchor(id: ids[i], x: xyz[3*i], y: xyz[3*i+1], z: xyz[3*i+2], m:, width:, height:)
+		rows[5*i]=a.id
+		rows[5*i+1]=f32_to_bits(a.screen_x)
+		rows[5*i+2]=f32_to_bits(a.screen_y)
+		rows[5*i+3]=f32_to_bits(a.depth)
+		rows[5*i+4]=0
+		if a.visible: rows[5*i+4]=1
+	return GhAnchorTable(frame_index: frame, count: ids.len, valid: true)
+
+// A missing row returns the end index, independent of visibility.
+@export_abi
+pub fn gh_get(table: GhAnchorTable, rows: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<table.count:
+		if rows[i*5]==id: return i
+	return table.count

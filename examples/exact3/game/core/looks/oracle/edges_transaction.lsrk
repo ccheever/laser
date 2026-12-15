@@ -1,0 +1,84 @@
+pub fn test_gc_looks_prepare_bounds() -> bool:
+	var a=gc_looks_default()
+	a.serial=18446744073709551615
+	if gc_looks_prepare(edit s: a): return false
+	a.serial=0
+	a.epoch=18446744073709551615
+	if gc_looks_prepare(edit s: a): return false
+	a.epoch=0
+	a.releases=1
+	if gc_looks_prepare(edit s: a): return false
+	a.cursor=1
+	if not gc_looks_prepare(edit s: a): return false
+	return not gc_looks_prepare(edit s: a) and a.cursor==0 and a.releases==0 and a.epoch==1
+
+fn gc_looks_stage_one(edit s: GcLooks, rows: Slice[u64], order, holes: Slice[u32], edit edits: Slice[u64], key: GcLooksKey, remove: bool, scope: u64) -> u32:
+	return gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: b"", edit edits:, key:, value: 17, scope:, remove:, log_kept: true, slot: 0, born: 0)
+
+pub fn test_gc_looks_stage_bounds() -> bool:
+	var a=gc_looks_default()
+	var left: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var short: FixedArray[u64, 9]=fixed_new()
+	let key=gc_looks_entity(entity: GcEntity(index: 1, generation: 1), look: 1)
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: false, scope: 0)!=3: return false
+	if not gc_looks_prepare(edit s: a): return false
+	var bad=key
+	bad.span=1
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key: bad, remove: false, scope: 0)!=3: return false
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: short.as_mut_slice(), key:, remove: false, scope: 0)!=2: return false
+	if gc_looks_stage_one(edit s: a, rows: short.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: false, scope: 0)!=2: return false
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: false, scope: 0)!=0: return false
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: false, scope: 0)!=4: return false
+	if a.staged!=1 or a.adding!=1 or a.releases!=0: return false
+	var log: FixedArray[u64, 8]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	if not gc_looks_publish(edit s: a, edit rows: left.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: holes.as_mut_slice(), keys: b"", edits: edits.as_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	if not gc_looks_prepare(edit s: a): return false
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: true, scope: 1)!=1: return false
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: true, scope: 0)!=0: return false
+	if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: false, scope: 0)!=3: return false
+	if not gc_looks_abort(edit s: a, edits: edits.as_slice(), edit retired: retired.as_mut_slice()): return false
+	return a.releases==0 and a.live==1 and not gc_looks_abort(edit s: a, edits: edits.as_slice(), edit retired: retired.as_mut_slice())
+
+pub fn test_gc_looks_log_kinds() -> bool:
+	var a=gc_looks_default()
+	var left: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var retired: FixedArray[u64, 1]=fixed_new()
+	let key=gc_looks_entity(entity: GcEntity(index: 1, generation: 1), look: 1)
+	if not gc_looks_shift(edit order: order.as_mut_slice(), pos: 0, slot: 0, live: 0, add: true): return false
+	if gc_looks_publish(edit s: a, edit rows: left.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: holes.as_mut_slice(), keys: b"", edits: edits.as_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	for i in 0..<2:
+		if not gc_looks_prepare(edit s: a): return false
+		if gc_looks_stage_one(edit s: a, rows: left.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), key:, remove: false, scope: 0)!=0: return false
+		if not gc_looks_publish(edit s: a, edit rows: left.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: holes.as_mut_slice(), keys: b"", edits: edits.as_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	if log[5]!=1 or log[7]!=1 or log[13]!=2 or log[15]!=1 or a.releases!=1: return false
+	let before=a.searches
+	let row=gc_looks_resolve(edit s: a, rows: left.as_slice(), order: order.as_slice(), keys: b"", key:, slot: 0, born: 1)
+	if not row.found or a.searches!=before: return false
+	edits[4]=3
+	if not gc_looks_log(edit log: log.as_mut_slice(), edits: edits.as_slice(), at: 0, index: 1, serial: 3): return false
+	if not gc_looks_expire(edit log: log.as_mut_slice(), first: 1, count: 1): return false
+	return log[5]==3 and log[6]==0 and log[7]==0
+
+pub fn test_gc_looks_replaced_twice() -> bool:
+	var s=gc_looks_default()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	let key=gc_looks_entity(entity: GcEntity(index: 0, generation: 0), look: 1)
+	for i in 0..<3:
+		if not gc_looks_prepare(edit s:): return false
+		let status=gc_looks_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), free_slots: holes.as_slice(), keys: b"", edit edits: edits.as_mut_slice(), key:, value: as_u64(i)+5, scope: 0, remove: false, log_kept: true, slot: 0, born: 0)
+		if status!=0: return false
+		if not gc_looks_publish(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: holes.as_mut_slice(), keys: b"", edits: edits.as_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	return s.releases==1 and retired[0]==5 and rows[8]==6 and rows[7]==7

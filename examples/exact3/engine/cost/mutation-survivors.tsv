@@ -1,0 +1,13 @@
+file	line	was	became	reason
+fixture.lsrk	87	+	-	The directory offset is zero. Addition and subtraction both leave the directory address unchanged.
+resident.lsrk	85	<	<=	At equality both arms return the same byte count. There is no intervening effect.
+rows.lsrk	54	>	>=	Replacing the maximum with an equal instruction count preserves its numeric value. No index is recorded.
+stats.lsrk	8	>	>=	The two child values are equal on the changed branch. Either can be sifted to preserve the same multiset and upper median. The disposable heap is private.
+stats.lsrk	86	<	<=	An equal wall minimum writes the value already in the accumulator. No winning sample index is recorded.
+stats.lsrk	89	field==1	true	The field-zero minimum would be overwritten by the field-one minimum before the result is read or published.
+summary.lsrk	9	<	<=	base_quote writes both quotation marks even for an empty string. Its length is at least two on success and negative on failure.
+text.lsrk	19	>=	>	At equality base_display sees an empty destination and returns -1 without writing because every number needs at least one byte. Both paths return EC_SHORT.
+text.lsrk	21	<	<=	base_display always produces a nonempty decimal or special value on success and a negative status on failure.
+resident.lsrk	11	<=	<	At n=16 the general expression gives 60-clz64(15) = 0, the same class as the fast path.
+resident.lsrk	63	>	>=	Reassigning the same high-water value under the exclusive loan leaves all 47 words unchanged.
+resident.lsrk	126	false	true	At completed=0 the request depends only on alignment. Acquired is first inspected after an acquire completion.

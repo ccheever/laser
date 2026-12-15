@@ -1,0 +1,141 @@
+// The byte order lists point ids. The last maximum wins a distance tie.
+fn p3_row_key(x: f32) -> u32:
+	let u=f32_to_bits(x)
+	if (u&0x80000000)!=0: return u^0xffffffff
+	return u^0x80000000
+
+fn p3_row_prepare(w: P3RowWork, count: u32) -> u32:
+	facets fuel
+	var opposite: u32=1
+	var best: u32=0
+	if count>=3:
+		for i in 1..<count:
+			let delta=gm_v3_sub(a: p3_row_slot(w:, i:).la, b: w.p0.la)
+			let k=p3_row_key(gm_v3_length_squared(delta))
+			if k>=best:
+				best=k
+				opposite=i
+	if opposite==2: return 0x03010200
+	if opposite==3: return 0x01020300
+	return 0x03020100
+
+fn p3_row_idle() -> P3RowState:
+	return P3RowState(closing: false, approach: 0.0, responded: false, bounces: false)
+
+fn p3_row_reset(p: P3RowSlot) -> P3RowSlot:
+	let v=gm_v3_zero()
+	return P3RowSlot(la: p.la, lb: p.lb, j: p.j, t: p.t, a: v, b: v, na: v, nb: v, ta: v, tb: v, ua: v, ub: v, kn: 0.0, kt: v, gap: 0.0, state: p3_row_idle())
+
+fn p3_row_mass(inverse: f32, m, n, ra, rb, wa, wb: GMV3) -> f32:
+	return inverse*gm_v3_dot(a: m, b: n)+gm_v3_dot(a: ra, b: wa)+gm_v3_dot(a: rb, b: wb)
+
+fn p3_row_terms(row: P3Row, a, b: P3RowEnd, n: GMV3, slot: P3RowSlot) -> P3RowSlot:
+	var p=slot
+	p.state=p3_row_idle()
+	let inverse=a.mass+b.mass
+	let ra=gm_cross(a: p.a, b: n)
+	let rb=gm_cross(a: p.b, b: n)
+	p.na=p3_mul_vec(m: a.inertia, v: ra)
+	p.nb=p3_mul_vec(m: b.inertia, v: rb)
+	p.kn=p3_row_mass(inverse:, m: n, n:, ra:, rb:, wa: p.na, wb: p.nb)
+	if row.mu>0.0:
+		let t=row.basis.first
+		let u=row.basis.second
+		let at=gm_cross(a: p.a, b: t)
+		let bt=gm_cross(a: p.b, b: t)
+		let au=gm_cross(a: p.a, b: u)
+		let bu=gm_cross(a: p.b, b: u)
+		p.ta=p3_mul_vec(m: a.inertia, v: at)
+		p.tb=p3_mul_vec(m: b.inertia, v: bt)
+		p.ua=p3_mul_vec(m: a.inertia, v: au)
+		p.ub=p3_mul_vec(m: b.inertia, v: bu)
+		let xx=p3_row_mass(inverse:, m: t, n: t, ra: at, rb: bt, wa: p.ta, wb: p.tb)
+		let xy=p3_row_mass(inverse:, m: t, n: u, ra: at, rb: bt, wa: p.ua, wb: p.ub)
+		let yy=p3_row_mass(inverse:, m: u, n: u, ra: au, rb: bu, wa: p.ua, wb: p.ub)
+		p.kt=GMV3(x: xx, y: xy, z: yy)
+		if row.thin:
+			let k=gm_max(a: xx, b: yy)+gm_abs(xy)
+			p.kt=GMV3(x: k, y: 0.0, z: k)
+	else:
+		p.ta=gm_v3_zero()
+		p.tb=gm_v3_zero()
+		p.ua=gm_v3_zero()
+		p.ub=gm_v3_zero()
+		p.kt=gm_v3_zero()
+	return p
+
+fn p3_row_cross(w: P3RowWork, start: u32) -> f32:
+	let p=p3_row_slot(w:, i: p3_row_id(order: w.order, i: start))
+	let q=p3_row_slot(w:, i: p3_row_id(order: w.order, i: start+1))
+	let a=gm_v3_dot(a: gm_cross(a: p.a, b: w.n), b: q.na)
+	let b=gm_v3_dot(a: gm_cross(a: p.b, b: w.n), b: q.nb)
+	return w.a.mass+w.b.mass+a+b
+
+fn p3_row_locate(row: P3Row, edit w: P3RowWork, masses: bool) -> bool:
+	facets fuel
+	let delta=gm_v3_sub(a: w.b.p, b: w.a.p)
+	if not masses and not row.has_joint:
+		let low=gm_q_rotate(q: gm_q_inverse(w.a.q), v: w.n)
+		let high=gm_q_rotate(q: gm_q_inverse(w.b.q), v: w.n)
+		let base=gm_v3_dot(a: delta, b: w.n)
+		for i in 0..<row.count:
+			var p=p3_row_slot(w:, i:)
+			p.gap=base+gm_v3_dot(a: p.lb, b: high)-gm_v3_dot(a: p.la, b: low)-row.rest
+			let next=p3_row_store(edit w:, i:, p:)
+		return true
+	for i in 0..<row.count:
+		var p=p3_row_slot(w:, i:)
+		let ra=gm_q_rotate(q: w.a.q, v: p.la)
+		let rb=gm_q_rotate(q: w.b.q, v: p.lb)
+		let sep=gm_v3_add(a: delta, b: gm_v3_sub(a: rb, b: ra))
+		if row.has_joint:
+			w.n=gm_v3_unit(sep)
+			if gm_v3_eq(a: sep, b: gm_v3_zero()): w.n=gm_v3_x()
+		p.gap=gm_v3_dot(a: sep, b: w.n)-row.rest
+		if masses:
+			p.a=ra
+			p.b=rb
+			p=p3_row_terms(row:, a: w.a, b: w.b, n: w.n, slot: p)
+		let next=p3_row_store(edit w:, i:, p:)
+	if not masses: return true
+	for i in row.count..<4:
+		let empty=p3_row_reset(p3_row_slot(w:, i:))
+		let next=p3_row_store(edit w:, i:, p: empty)
+	var coupling=GMV2(x: 0.0, y: 0.0)
+	if row.count>=2: coupling.x=p3_row_cross(w:, start: 0)
+	if row.count>=4: coupling.y=p3_row_cross(w:, start: 2)
+	w.coupling=coupling
+	return true
+
+fn p3_row_refresh(row: P3Row, edit w: P3RowWork, slop: f32) -> bool:
+	facets fuel
+	let ok=p3_row_locate(row:, edit w:, masses: true)
+	w.slop=0.0
+	if row.thin: w.slop=f32_from_bits(0x34000000)
+	if row.swept and not row.has_joint:
+		for i in 0..<row.count:
+			if p3_row_slot(w:, i:).gap<=slop:
+				w.slop=slop
+				break
+	return ok
+
+fn p3_row_capture(row: P3Row, edit w: P3RowWork, c: P3RowLimit) -> bool:
+	facets fuel
+	let swept=row.swept and row.restitution>0.0
+	for i in 0..<row.count:
+		var p=p3_row_slot(w:, i:)
+		p.state=p3_row_capture_point(vn: p3_row_speed(w:, p:), raw: p.gap, swept_rest: swept, h: c.h, threshold: c.threshold, approach: p.state.approach, responded: p.state.responded)
+		let next=p3_row_store(edit w:, i:, p:)
+	return true
+
+fn p3_row_bounce(row: P3Row, edit w: P3RowWork, threshold: f32) -> bool:
+	facets fuel
+	if row.has_joint: return true
+	for i in 0..<row.count:
+		var p=p3_row_slot(w:, i:)
+		let state=p.state
+		if not state.responded or state.approach>= -threshold or p.kn<=0.0: continue
+		if p3_row_bounce_point(edit w:, p:, rest: row.restitution):
+			p.state=P3RowState(closing: state.closing, approach: f32_from_bits(0x7f800000), responded: state.responded, bounces: false)
+			let next=p3_row_store(edit w:, i:, p:)
+	return true

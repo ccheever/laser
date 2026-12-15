@@ -1,0 +1,159 @@
+pub fn test_loader_fault_table_edges() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 40]=fixed_new()
+	var pend: FixedArray[u64, 3]=fixed_new()
+	let blob=b"abGP"
+	if loader_faults(edit rows: rows.as_mut_slice(), blob:)!=1: return false
+	rows[1]=1
+	if loader_faults(edit rows: rows.as_mut_slice(), blob:)!=2: return false
+	for i in 0..<4:
+		let p=i*10
+		rows[p+1]=1
+		rows[p+2]=2
+		rows[p+3]=1
+		rows[p+4]=1
+		rows[p+5]=3
+		rows[p+7]=3+as_u64(i)
+	rows[12]=3
+	rows[23]=4294967295
+	rows[31]=5
+	if loader_faults(edit rows: rows.as_mut_slice(), blob:)!=3: return false
+	rows[31]=1
+	if loader_faults(edit rows: rows.as_mut_slice(), blob:)!=34: return false
+	if rows[7]!=4 or rows[17]!=5 or rows[27]!=6: return false
+	var kept: FixedArray[u64, 30]=fixed_new()
+	for j in 0..<30:
+		kept[j]=rows[j]
+	if loader_fault_start(edit rows: kept.as_mut_slice(), blob:, url: b"a", method: b"G", now: 18446744073709551614, edit pending: pend.as_mut_slice())!=6: return false
+	if pend[1]!=18446744073709551615 or pend[0]!=2 or kept[24]!=0: return false
+	if loader_fault_start(edit rows: kept.as_mut_slice(), blob:, url: b"a", method: b"G", now: 2, edit pending: pend.as_mut_slice())!=5: return false
+	if not loader_pass(edit rows: kept.as_mut_slice(), blob:, prefix: b"a"): return false
+	if loader_pass(edit rows: kept.as_mut_slice(), blob:, prefix: b"aa"): return false
+	return kept[9]==0 and kept[19]==0 and kept[29]==0
+
+pub fn test_loader_fault_queue_edges() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 13]=fixed_new()
+	var a: FixedArray[u64, 3]=fixed_new()
+	a[1]=5
+	a[2]=1
+	for i in 0..<2:
+		if not loader_enqueue(edit q: q.as_mut_slice(), kind: 3, key: 12+as_u64(i), slot: 1+as_u64(i), pending: a.as_slice()): return false
+	if loader_enqueue(edit q: q.as_mut_slice(), kind: 1, key: 1, slot: 3, pending: a.as_slice()): return false
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 4, key: 13)!=1: return false
+	if loader_queue(q: q.as_slice(), cursor: 1, op: 3, key: 0)!=1: return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 3, now: 5, live: true, failed: false, unpark: false)!=2: return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 4, now: 0, live: false, failed: false, unpark: false)!=6: return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 4, now: 0, live: true, failed: false, unpark: false)!=3: return false
+	if q[0]!=1 or q[2]!=13 or q[3]!=2: return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 3, now: 0, live: false, failed: true, unpark: false)!=4: return false
+	if q[0]!=0: return false
+	if loader_fault_settle(due: 1, now: 0, park: false, live: true, failed: false, release: false)!=0: return false
+	return loader_fault_settle(due: 1, now: 1, park: false, live: true, failed: false, release: false)==3
+
+pub fn test_loader_fault_actions() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u64, 8]=fixed_new()
+	var selected: FixedArray[u64, 3]=fixed_new()
+	data[0]=1
+	data[1]=22
+	data[4]=3
+	data[5]=404
+	data[6]=1
+	data[7]=3
+	if loader_fault_action(action: 2, actions: data.as_slice(), edit selection: selected.as_mut_slice())!=0: return false
+	if loader_fault_action(action: 3, actions: data.as_slice(), edit selection: selected.as_mut_slice())!=1 or selected[0]!=22: return false
+	if loader_fault_action(action: 5, actions: data.as_slice(), edit selection: selected.as_mut_slice())!=0: return false
+	if loader_fault_action(action: 4, actions: data.as_slice(), edit selection: selected.as_mut_slice())!=3: return false
+	if selected[0]!=404 or selected[1]!=1 or selected[2]!=3: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=loader_fault_message(tag: 8, status: 404, text: b"[]", edit dst: dst.as_mut_slice())
+	return loader_eq(s: dst.as_slice().take(n), pat: b"connection dropped after headers: status 404, headers []; retry the exchange")
+pub fn test_loader_faults_0() -> bool:
+	facets no_gc, fuel
+	let blob=b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6e\x6f\x74\x65\x73\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6e\x6f\x74\x65\x73\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61"
+	var rows: FixedArray[u64, 20]=fixed_new()
+	var pend: FixedArray[u64, 3]=fixed_new()
+	rows[0]=0
+	rows[1]=22
+	rows[2]=22
+	rows[3]=4294967295
+	rows[4]=18446744073709551615
+	rows[5]=0
+	rows[6]=0
+	rows[7]=3
+	rows[8]=0
+	rows[9]=0
+	rows[10]=22
+	rows[11]=23
+	rows[12]=45
+	rows[13]=4294967295
+	rows[14]=1
+	rows[15]=0
+	rows[16]=0
+	rows[17]=4
+	rows[18]=0
+	rows[19]=0
+	if loader_faults(edit rows: rows.as_mut_slice(), blob:)!=24: return false
+	if loader_fault_start(edit rows: rows.as_mut_slice(), blob:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6e\x6f\x74\x65\x73\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x2f\x31", method: b"\x47\x45\x54", now: 0, edit pending: pend.as_mut_slice())!=4: return false
+	if loader_fault_settle(due: pend[1], now: 0, park: pend[2]!=0, live: true, failed: false, release: false)!=3: return false
+	if loader_fault_start(edit rows: rows.as_mut_slice(), blob:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6e\x6f\x74\x65\x73\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f\x61\x2f\x32", method: b"\x47\x45\x54", now: 0, edit pending: pend.as_mut_slice())!=3: return false
+	if loader_fault_settle(due: pend[1], now: 0, park: pend[2]!=0, live: true, failed: false, release: false)!=3: return false
+	if loader_fault_start(edit rows: rows.as_mut_slice(), blob:, url: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x6f\x74\x68\x65\x72\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2f", method: b"\x47\x45\x54", now: 0, edit pending: pend.as_mut_slice())!=0: return false
+	if rows[8]!=1: return false
+	if rows[18]!=1: return false
+	return true
+
+
+pub fn test_loader_fault_controls() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 20]=fixed_new()
+	var a: FixedArray[u64, 3]=fixed_new()
+	let blob=b"abG"
+	rows[1]=2
+	rows[3]=4294967295
+	rows[4]=3
+	rows[7]=3
+	rows[11]=1
+	rows[12]=2
+	rows[13]=1
+	rows[14]=3
+	rows[17]=4
+	if loader_faults(edit rows: rows.as_mut_slice(), blob:)!=24: return false
+	if loader_fault_start(edit rows: rows.as_mut_slice(), blob:, url: b"ab", method: b"G", now: 1, edit pending: a.as_mut_slice())!=3: return false
+	if loader_fault_start(edit rows: rows.as_mut_slice(), blob:, url: b"a", method: b"P", now: 1, edit pending: a.as_mut_slice())!=0: return false
+	if loader_fault_start(edit rows: rows.as_mut_slice(), blob:, url: b"\xff", method: b"G", now: 1, edit pending: a.as_mut_slice())!=2: return false
+	var q: FixedArray[u64, 13]=fixed_new()
+	if not loader_enqueue(edit q: q.as_mut_slice(), kind: 1, key: 4, slot: 1, pending: a.as_slice()): return false
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 6, key: 4)!=0: return false
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 5, key: 4)!=1: return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 1, now: 0, live: false, failed: false, unpark: false)!=3: return false
+	if not loader_enqueue(edit q: q.as_mut_slice(), kind: 3, key: 4, slot: 2, pending: a.as_slice()): return false
+	if loader_transfer(edit q: q.as_mut_slice(), i: 0, op: 5, now: 0, live: true, failed: false, unpark: false)!=1: return false
+	if not loader_fault_clock(edit state: q.as_mut_slice(), now: 79) or q[0]!=79: return false
+	rows[0]=2
+	rows[1]=200
+	a[0]=7
+	if loader_fault_action(action: 3, actions: rows.as_slice(), edit selection: a.as_mut_slice())!=2 or a[0]!=7: return false
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let n=loader_fault_message(tag: 1, status: 0, text: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"fault prefix is empty: supply a URL prefix"): return false
+	let m=loader_fault_message(tag: 2, status: 0, text: b"", edit dst: dst.as_mut_slice())
+	return loader_eq(s: dst.as_slice().take(m), pat: b"fault times is zero: supply a positive count")
+
+pub fn test_loader_release_selection() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 7]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	q[0]=1
+	q[1]=3
+	q[2]=9
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 4, key: 9)!=1: return false
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 5, key: 9)!=0: return false
+	q[6]=1
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 4, key: 9)!=0: return false
+	if loader_queue(q: q.as_slice(), cursor: 0, op: 4, key: 8)!=1: return false
+	let n=loader_fault_message(tag: 5, status: 0, text: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exchange is not parked: select a token reported by settle"): return false
+	let m=loader_fault_message(tag: 6, status: 0, text: b"", edit dst: dst.as_mut_slice())
+	return loader_eq(s: dst.as_slice().take(m), pat: b"exchange ended: issue a new request")

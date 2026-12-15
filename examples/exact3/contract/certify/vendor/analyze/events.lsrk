@@ -1,0 +1,180 @@
+const CA_HANDLERS: Slice[u8]=b"press|change|input|cancel|close|toggle|select|hover|focus|blur|focusin|focusout|keydown|key|keycapture|keyup|submit|load|message|contextmenu|delete|dblclick|pointerdown|pointerup|pointermove|copy|cut|paste|selectionchange|beforeunload|beforeinput|midimessage|wheel|drop|dragenter|dragover|dragleave|dragstart|dragend|atompress|swiperight|swipeleft|refresh|scroll|scrollend|scrolldragstart|scrolldragend|pan|panrelease|pancancel|loadedmetadata|durationchange|fullscreenchange|enterpictureinpicture|leavepictureinpicture|pictureinpictureerror|timeupdate|play|playing|pause|ended|waiting|seeking|seeked|ratechange|volumechange|error|canplay|seekbackward|seekforward|seekto|previoustrack|nexttrack|stop|navigate|historyswipe|currententrychange|navigatesuccess|navigateerror|newwindow|download|capture|userpromptopened|detentrelease|longpress|keyboardgeometrychange|heightrelease|transformgeometry|transformrelease|reorderdrop|reachstart|reachend|resize|intersect"
+
+fn ca_in(x: Slice[u8], i: u32, names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: u32=0
+	while a<names.len:
+		var b=a
+		while b<names.len and names[b]!=124:
+			b+=1
+		if b-a==ca_len(x:, i:):
+			let suffix=names.tail(a)
+			let part=suffix.take(b-a)
+			if ca_is(x:, a: i, s: part): return true
+		a=b+1
+	return false
+
+fn ca_input_kind(x: Slice[u8], node: u32) -> u32:
+	facets no_gc, fuel
+	let kind=ca_child(x:, i: ca_attr(x:, node:, key: b"type"))
+	if ca_tag(x:, i: kind)!=CA_STR: return 0
+	let name=x.tail(kind+25).take(ca_len(x:, i: kind))
+	if ct_url_eq(a: name, b: b"checkbox"): return 1
+	if ct_url_eq(a: name, b: b"radio"): return 2
+	if ct_url_eq(a: name, b: b"range"): return 3
+	if ct_url_eq(a: name, b: b"file"): return 4
+	if ct_url_eq(a: name, b: b"date") or ct_url_eq(a: name, b: b"time") or ct_url_eq(a: name, b: b"datetime-local"): return 5
+	return 0
+
+fn ca_control(x: Slice[u8], node: u32) -> u32:
+	facets no_gc, fuel
+	if ca_is(x:, a: node, s: b"iframe"): return 1
+	if ca_is(x:, a: node, s: b"textarea"):
+		let markup=ca_attr(x:, node:, key: b"markup")
+		if markup==0: return 2
+		let value=ca_child(x:, i: markup)
+		if ca_tag(x:, i: value)==CA_STR and ca_is(x:, a: value, s: b"none"): return 2
+		return 3
+	if ca_is(x:, a: node, s: b"input") and ca_input_kind(x:, node:)==0: return 2
+	return 0
+
+fn ca_record(x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let control=ca_control(x:, node: ca_parent(x:, i:))
+	if control!=0:
+		var dst: FixedArray[u8,64]=fixed_new()
+		let rest=x.tail(i+25)
+		let event=rest.take(ca_len(x:, i:))
+		var n: u32=0
+		if control==1:
+			n=cs_typed_event(event:, control: b"iframe", edit dst: dst.as_mut_slice())
+		else if control==3:
+			n=cs_typed_event(event:, control: b"markdown", edit dst: dst.as_mut_slice())
+		else:
+			n=cs_typed_event(event:, control: b"field", edit dst: dst.as_mut_slice())
+		if n<64:
+			let bytes=dst.as_slice()
+			let name=bytes.take(n)
+			if base_compare(a: name, b: b"framenavigate")==0: return 21
+			if base_compare(a: name, b: b"beforeinput")==0: return 14
+	if ca_in(x:, i:, names: b"pointerdown|pointerup|pointermove|contextmenu"): return 1
+	if ca_in(x:, i:, names: b"wheel"): return 2
+	if ca_in(x:, i:, names: b"drop|dragenter|dragover|dragleave"): return 3
+	if ca_in(x:, i:, names: b"atompress"): return 4
+	if ca_in(x:, i:, names: b"keydown|key|keycapture|keyup"): return 5
+	if ca_in(x:, i:, names: b"scroll"): return 6
+	if ca_in(x:, i:, names: b"keyboardgeometrychange"): return 7
+	if ca_in(x:, i:, names: b"scrolldragend"): return 8
+	if ca_in(x:, i:, names: b"toggle"): return 9
+	if ca_in(x:, i:, names: b"historyswipe"): return 10
+	if ca_in(x:, i:, names: b"press"): return 11
+	if ca_in(x:, i:, names: b"copy|cut|paste"): return 12
+	if ca_in(x:, i:, names: b"selectionchange"): return 13
+	if ca_in(x:, i:, names: b"input|change|beforeinput"): return 14
+	if ca_in(x:, i:, names: b"focusin|focusout"): return 15
+	if ca_in(x:, i:, names: b"resize"): return 16
+	if ca_in(x:, i:, names: b"intersect"): return 17
+	if ca_in(x:, i:, names: b"reorderdrop"): return 18
+	if ca_in(x:, i:, names: b"midimessage"): return 19
+	if ca_in(x:, i:, names: b"seekbackward|seekforward|seekto|previoustrack|nexttrack|stop"): return 20
+	if ca_in(x:, i:, names: b"framenavigate|currententrychange|navigatesuccess|navigateerror"): return 21
+	if ca_in(x:, i:, names: b"newwindow"): return 22
+	if ca_in(x:, i:, names: b"download"): return 23
+	if ca_in(x:, i:, names: b"capture"): return 24
+	if ca_in(x:, i:, names: b"userpromptopened"): return 25
+	return 0
+
+fn ca_accept_record(x: Slice[u8], i,r: u32) -> bool:
+	facets no_gc, fuel
+	if ca_len(x:, i:)==0: return true
+	if r==1: return ca_is(x:, a: i, s: b"PointerEvent")
+	if r==2: return ca_is(x:, a: i, s: b"WheelEvent")
+	if r==3: return ca_is(x:, a: i, s: b"DragEvent")
+	if r==4: return ca_is(x:, a: i, s: b"AtomEvent")
+	if r==5: return ca_is(x:, a: i, s: b"KeyboardEvent")
+	if r==6: return ca_is(x:, a: i, s: b"ScrollEvent")
+	if r==7: return ca_is(x:, a: i, s: b"KeyboardGeometryEvent")
+	if r==8: return ca_is(x:, a: i, s: b"ScrollDragEvent")
+	if r==9: return ca_is(x:, a: i, s: b"ToggleEvent")
+	if r==10: return ca_is(x:, a: i, s: b"HistorySwipeEvent")
+	if r==11: return ca_is(x:, a: i, s: b"MouseEvent")
+	if r==12: return ca_is(x:, a: i, s: b"ClipboardEvent")
+	if r==13: return ca_is(x:, a: i, s: b"Selection")
+	if r==14: return ca_is(x:, a: i, s: b"InputEvent")
+	if r==15: return ca_is(x:, a: i, s: b"FocusEvent")
+	if r==16: return ca_is(x:, a: i, s: b"DOMRectReadOnly")
+	if r==17: return ca_is(x:, a: i, s: b"IntersectionObserverEntry")
+	if r==18: return ca_is(x:, a: i, s: b"ReorderEvent")
+	if r==19: return ca_is(x:, a: i, s: b"MIDIMessageEvent")
+	if r==20: return ca_is(x:, a: i, s: b"MediaSessionActionDetails")
+	if r==21: return ca_is(x:, a: i, s: b"FrameNavigation")
+	if r==22: return ca_is(x:, a: i, s: b"FrameNewWindow")
+	if r==23: return ca_is(x:, a: i, s: b"FrameDownload")
+	if r==24: return ca_is(x:, a: i, s: b"FrameCapture")
+	if r==25: return ca_is(x:, a: i, s: b"FrameUserPrompt")
+	return false
+
+fn ca_record_name(edit d: Slice[u8], p,r: u32) -> u32:
+	facets no_gc, fuel
+	if r==1: return ca_text(edit d:, p:, s: b"PointerEvent")
+	if r==2: return ca_text(edit d:, p:, s: b"WheelEvent")
+	if r==3: return ca_text(edit d:, p:, s: b"DragEvent")
+	if r==4: return ca_text(edit d:, p:, s: b"AtomEvent")
+	if r==5: return ca_text(edit d:, p:, s: b"KeyboardEvent")
+	if r==6: return ca_text(edit d:, p:, s: b"ScrollEvent")
+	if r==7: return ca_text(edit d:, p:, s: b"KeyboardGeometryEvent")
+	if r==8: return ca_text(edit d:, p:, s: b"ScrollDragEvent")
+	if r==9: return ca_text(edit d:, p:, s: b"ToggleEvent")
+	if r==10: return ca_text(edit d:, p:, s: b"HistorySwipeEvent")
+	if r==11: return ca_text(edit d:, p:, s: b"MouseEvent")
+	if r==12: return ca_text(edit d:, p:, s: b"ClipboardEvent")
+	if r==13: return ca_text(edit d:, p:, s: b"Selection")
+	if r==14: return ca_text(edit d:, p:, s: b"InputEvent")
+	if r==15: return ca_text(edit d:, p:, s: b"FocusEvent")
+	if r==16: return ca_text(edit d:, p:, s: b"DOMRectReadOnly")
+	if r==17: return ca_text(edit d:, p:, s: b"IntersectionObserverEntry")
+	if r==18: return ca_text(edit d:, p:, s: b"ReorderEvent")
+	if r==19: return ca_text(edit d:, p:, s: b"MIDIMessageEvent")
+	if r==20: return ca_text(edit d:, p:, s: b"MediaSessionActionDetails")
+	if r==21: return ca_text(edit d:, p:, s: b"FrameNavigation")
+	if r==22: return ca_text(edit d:, p:, s: b"FrameNewWindow")
+	if r==23: return ca_text(edit d:, p:, s: b"FrameDownload")
+	if r==24: return ca_text(edit d:, p:, s: b"FrameCapture")
+	if r==25: return ca_text(edit d:, p:, s: b"FrameUserPrompt")
+	return p
+
+fn ca_handler_min(x: Slice[u8], i,given: u32) -> u32:
+	facets no_gc, fuel
+	if ca_is(x:, a: i, s: b"navigate") and ca_control(x:, node: ca_parent(x:, i:))!=1:
+		if given>0: return CA_FULL
+		return 0
+	if ca_is(x:, a: i, s: b"transformgeometry"): return given+4
+	if ca_is(x:, a: i, s: b"transformrelease"): return given+6
+	if ca_in(x:, i:, names: b"scroll|pan|panrelease|detentrelease|heightrelease|reorderdrop|resize"): return given+2
+	if ca_in(x:, i:, names: b"change|input|keydown|key|keycapture|keyup|message|error|pictureinpictureerror|timeupdate|durationchange|hover|fullscreenchange|select"): return given+1
+	return given
+
+fn ca_handler_max(x: Slice[u8], i,minimal: u32) -> u32:
+	facets no_gc, fuel
+	if minimal==CA_FULL: return CA_FULL
+	if ca_record(x:, i:)!=0 or ca_is(x:, a: i, s: b"navigate"): return minimal+1
+	return minimal
+
+fn ca_parameter(x: Slice[u8], c,key: u32) -> u32:
+	facets no_gc, fuel
+	let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
+	var i=ca_child(x:, i: c)
+	var index: u32=0
+	while i!=0:
+		let t=ca_tag(x:, i:)
+		if t==CA_PROP or t==CA_INJECT:
+			if ca_same(x:, a: i, b: key) and ca_is(x:, a: ca_nth(x:, root: types, t: CA_PROP, index:), s: b"action"): return i
+			index+=1
+		i=ca_next(x:, i:)
+	return 0
+
+fn ca_signature(x: Slice[u8], c,a: u32) -> u32:
+	facets no_gc, fuel
+	let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
+	return ca_nth(x:, root: types, t: CA_ACTION, index: ca_index(x:, node: a))
+

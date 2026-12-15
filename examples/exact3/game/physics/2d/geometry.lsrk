@@ -1,0 +1,103 @@
+// Validate a single polygon or ghost-ended chain. The complete finite pass
+// has priority over count, adjacency, and winding errors, in that order.
+@export_abi
+pub fn p2_validate(x: Slice[u32], chain: bool) -> u32:
+	facets fuel
+	let n=x.len/2
+	let zero: f32=0.0
+	for i in 0..<n:
+		if not p2_finite(p2_vec(x:, at: i*2)): return 1
+	if n<3 or (chain and n<4): return 2
+	for i in 1..<n:
+		if gm_v2_eq(a: p2_vec(x:, at: i*2), b: p2_vec(x:, at: i*2-2)): return 2
+	if chain: return 0
+	for i in 0..<n:
+		let a=p2_vec(x:, at: i*2)
+		let j=(i+1)%n
+		let edge=gm_v2_sub(a: p2_vec(x:, at: j*2), b: a)
+		if not p2_finite(edge): return 1
+		for k in 2..<n:
+			let p=p2_vec(x:, at: ((i+k)%n)*2)
+			let delta=gm_v2_sub(a: p, b: a)
+			if not p2_finite(delta): return 1
+			let turn=p2_cross(a: edge, b: delta)
+			if not gm_finite(turn): return 1
+			if turn<=zero: return 3
+	return 0
+
+pub fn p2_moment(points: Slice[u32], chain: bool, radius, scale: f32) -> P2Moment:
+	facets fuel
+	let zero: f32=0.0
+	let half: f32=0.5
+	let quarter: f32=0.25
+	let two: f32=2.0
+	let three: f32=3.0
+	let four: f32=4.0
+	let twelve: f32=12.0
+	let pi=f32_from_bits(0x40490fdb)
+	let none=P2Moment(present: false, area: zero, centre: gm_v2_zero(), inertia: zero)
+	let count=points.len/2
+	if chain or count==0: return none
+	let origin=gm_v2_scale(a: p2_vec(x: points, at: 0), k: scale)
+	if radius>zero:
+		let end=gm_v2_scale(a: p2_vec(x: points, at: (count-1)*2), k: scale)
+		let length=gm_v2_length(gm_v2_sub(a: end, b: origin))
+		let r=radius*scale
+		let disk=pi*r*r
+		let rect=two*r*length
+		let centre=gm_v2_scale(a: gm_v2_add(a: origin, b: end), k: half)
+		let caps=disk*(half*r*r+quarter*length*length)
+		let core=rect*(length*length+four*r*r)/twelve
+		return P2Moment(present: true, area: disk+rect, centre:, inertia: caps+core+(four/three)*length*r*r*r)
+	var twice=zero
+	var weighted=gm_v2_zero()
+	var polar=zero
+	var p=gm_v2_sub(a: origin, b: origin)
+	for i in 0..<count:
+		let v=p2_vec(x: points, at: ((i+1)%count)*2)
+		let q=gm_v2_sub(a: gm_v2_scale(a: v, k: scale), b: origin)
+		let weight=p2_cross(a: p, b: q)
+		twice=twice+weight
+		weighted=p2_add_scaled(a: weighted, b: gm_v2_add(a: p, b: q), h: weight)
+		polar=polar+weight*(gm_v2_dot(a: p, b: p)+gm_v2_dot(a: p, b: q)+gm_v2_dot(a: q, b: q))
+		p=q
+	if twice<=zero: return none
+	let centre=gm_v2_div(a: weighted, k: three*twice)
+	let area=half*twice
+	let inertia=polar/twelve-area*gm_v2_dot(a: centre, b: centre)
+	return P2Moment(present: true, area:, centre: gm_v2_add(a: origin, b: centre), inertia:)
+
+pub fn p2_parts(count: u32, chain: bool) -> u32:
+	if chain: return count-3
+	if count>0: return 1
+	return 0
+
+pub fn p2_part(count: u32, chain: bool, i: u32, inside_a, inside_b: bool) -> P2Part:
+	let first=i==0 and not inside_a
+	let last=i+1==p2_parts(count:, chain:) and not inside_b
+	if chain: return P2Part(start: i+1, size: 2, first:, last:)
+	return P2Part(start: 0, size: count, first:, last:)
+
+pub fn p2_turn(points: Slice[u32], centre: GMV2) -> f32:
+	facets fuel
+	let count=points.len/2
+	var best: f32=0.0
+	for i in 0..<count:
+		let p=p2_vec(x: points, at: i*2)
+		let d=gm_v2_length(gm_v2_sub(a: p, b: centre))
+		if d>best: best=d
+	return best
+
+pub fn p2_place(origin, rot, v: GMV2) -> GMV2:
+	return gm_v2_add(a: origin, b: p2_rotate(r: rot, v:))
+
+pub fn p2_closest(p, a, b: GMV2) -> GMV2:
+	let zero: f32=0.0
+	let one: f32=1.0
+	let d=gm_v2_sub(a: b, b: a)
+	if gm_v2_eq(a: d, b: gm_v2_zero()): return a
+	let t=gm_v2_dot(a: gm_v2_sub(a: p, b: a), b: d)/gm_v2_length_squared(d)
+	var f=t
+	if t<zero: f=zero
+	if t>one: f=one
+	return p2_add_scaled(a:, b: d, h: f)

@@ -1,0 +1,14 @@
+pub fn test_pa_media_retry() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 24]=fixed_new()
+	var s: FixedArray[u8, 47]=fixed_new()
+	s[0]=1
+	s[9]=1
+	s[25]=21
+	s[27]=8
+	s[39]=9
+	s[40]=21
+	s[41]=1
+	s[42]=1
+	if pa_media(s: s.as_slice(), id: 0, all: true, query: true, edit d: d.as_mut_slice())!=PA_FULL: return false
+	return d[0]==0

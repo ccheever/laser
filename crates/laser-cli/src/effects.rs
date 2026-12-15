@@ -1,6 +1,6 @@
 //! Read-only effect explanations from the verifier's own exhaustive scan.
 //! @ref LLP 0034.007#first-product — show one shortest path in source order.
-use crate::{format_span_loc, jstr, std_dir_arg, verify_cmd::load_graph};
+use crate::{format_span_loc, jstr, verify_cmd::Graph};
 use laser_ir::IrModule;
 use laser_syntax::{Span, compact::SourceMap};
 use laser_verify::scan_fn_effects_exhaustive;
@@ -199,30 +199,14 @@ pub(super) fn explain(
     }
 }
 
-pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let [file, name, ..] = args else {
-        eprintln!("usage: laser query effects <file> <function> [--json]");
-        return 2;
-    };
-    let graph = match load_graph(file, std_dir_arg(args).as_deref()) {
-        Ok(g) => g,
-        Err(e) => {
-            eprintln!("{e}");
-            return 2;
-        }
-    };
+pub(super) fn query(graph: &Graph, file: &str, name: &str, evidence: &str, json: bool) -> i32 {
     let m = &graph.entry;
-    if m.has_errors() || !graph.errors.is_empty() {
-        eprintln!("cannot report effects for an invalid graph. Run laser check {file}");
-        return 1;
-    }
     let Some(idx) = graph.function_index(name) else {
         eprintln!("unknown or ambiguous function {name}");
         return 1;
     };
     let f = &m.functions[idx];
     let trace = explain(m, &graph.deps, graph.map.as_ref(), &graph.dep_maps, idx);
-    let revision = graph.revision();
     let scope = if graph.map.is_some() {
         "portable-k"
     } else {
@@ -230,16 +214,19 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
     };
     if json {
         println!(
-            r#"{{"file":{},"revision":{},"scope":{},"fn":{},"declares_no_alloc":{},"effect":{}}}"#,
+            r#"{{"file":{},{evidence},"scope":{},"fn":{},"declares_no_alloc":{},"effect":{}}}"#,
             jstr(file),
-            jstr(&revision),
             jstr(scope),
             jstr(name),
             f.certify.no_alloc,
             trace.json()
         );
     } else {
-        println!("{file}  {}  {scope}", &revision[..12]);
+        println!("{file}  {evidence}  {scope}");
+        println!(
+            "  possible release: {}  unknown provider: {}",
+            trace.may_release, trace.opaque
+        );
         trace.print();
     }
     0

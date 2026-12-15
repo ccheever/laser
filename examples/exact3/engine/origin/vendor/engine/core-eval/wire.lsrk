@@ -1,0 +1,211 @@
+const CE_WIDTH: Slice[u8]=b"\x08\x01\x04\x00\x00\x00\x04\x04\x04\x02\x02\x02\x02\x04\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x04\x04\x00\x01\x04\x06\x00\x00\x02\x00\x00\x0a\x04\x04\x04\x04\x04\x02\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04\x04"
+const CE_OP_NAMES: Slice[u8]=b"Number\x00Bool\x00Str\x00None\x00Unit\x00Some\x00LoadSlot\x00LoadDerive\x00LoadResource\x00LoadParam\x00LoadItem\x00LoadBound\x00Field\x00Record\x00List\x00Add\x00Sub\x00Mul\x00Div\x00Rem\x00Neg\x00Eq\x00Ne\x00Lt\x00Le\x00Gt\x00Ge\x00Not\x00Concat\x00Jump\x00JumpIfFalse\x00JumpIfNone\x00Unwrap\x00Call\x00StoreSlot\x00Command\x00Pop\x00BindLocal\x00LoadLocal\x00DropLocal\x00Return\x00Send\x00Refresh\x00PendingResource\x00PendingMutation\x00FailedResource\x00NativeProps\x00LoadIndex\x00Map\x00Filter\x00FailureResource\x00FailedMutation\x00FailureMutation\x00CurrentResource\x00MoreResource\x00RetryResource\x00HasMoreResource\x00CappedResource\x00PendingMoreResource\x00FailedMoreResource\x00FailureMoreResource\x00"
+const CE_HANDLERS: Slice[u8]=b"number\x00boolean\x00string\x00none\x00unit\x00some\x00load_slot\x00load_derive\x00load_resource\x00param\x00item\x00bound\x00field\x00record\x00list\x00add\x00sub\x00mul\x00div\x00rem\x00neg\x00equal\x00equal\x00less\x00at_most\x00greater\x00at_least\x00not\x00concat\x00jump\x00conditional\x00if_none\x00unwrap\x00\x00store_slot\x00command\x00pop\x00bind\x00local\x00drop_local\x00finish\x00send\x00refresh\x00pending_resource\x00pending_mutation\x00failed_resource\x00native_props\x00index\x00map\x00filter\x00failure_resource\x00failed_mutation\x00failure_mutation\x00current_resource\x00more\x00retry\x00has_more_resource\x00capped_resource\x00pending_more_resource\x00failed_more_resource\x00failure_more_resource\x00"
+const CE_ARITY: Slice[u8]=b"\x00\x04\x01\x01\x01\x01\x02\x02\x02\x02\x02\x01\x02\x02\x02\x01\x01\x01\x02\x02\x01\x01\x02\x01\x01\xff\xff\xff\x02\x04\x04\x01\x01\x02\x02\x02\x03\x03\x01\x02\x02\x02\xff\xff\xff\x01\x01\x01\x03\x02\x02\x05\x01\x01\x01\x03\x01\x01\x01\xff\xff\x01\x01"
+const CE_ROSTER: Slice[u8]=b"performanceNow\x00formatTime\x00length\x00isEmpty\x00toString\x00floor\x00max\x00min\x00open\x00push\x00replace\x00back\x00select\x00go\x00reset\x00stack\x00top\x00depth\x00params\x00searchParam\x00encodeURIComponent\x00encodeRouteSegment\x00includes\x00trim\x00first\x00t\x00map\x00filter\x00join\x00formatDate\x00formatNumber\x00frame\x00measure\x00at\x00startsWith\x00endsWith\x00slice\x00replaceAll\x00toLowerCase\x00concat\x00indexOf\x00split\x00elementFromPoint\x00elementsFromPoint\x00querySelectorAll\x00parseNumber\x00ceil\x00round\x00calendarDiff\x00toFixed\x00formatDecimal\x00formatDay\x00sin\x00cos\x00sum\x00sortBy\x00toUpperCase\x00range\x00flat\x00rangeFrame\x00sharedFiles\x00fragment\x00escapeHtml\x00"
+const CE_CALLS: Slice[u8]=b"performance_now\x00format_time\x00length\x00is_empty\x00to_string\x00floor\x00max\x00min\x00open\x00push\x00replace\x00back\x00select\x00go\x00reset\x00stack\x00top\x00depth\x00params\x00search_param\x00encode_uri_component\x00encode_route_segment\x00includes\x00trim\x00first\x00\x00\x00\x00join\x00format_date\x00format_number\x00frame\x00measure\x00at\x00starts_with\x00ends_with\x00slice\x00replace_all\x00to_lower_case\x00concat\x00index_of\x00split\x00\x00\x00\x00parse_number\x00ceil\x00round\x00calendar_diff\x00to_fixed\x00format_decimal\x00format_day\x00sin\x00cos\x00sum\x00sort_by\x00to_upper_case\x00range\x00flat\x00\x00\x00fragment\x00escape_html\x00"
+
+// Fixed Format 7 widths and names above come from plan/tables/format.json,
+// the op handlers in lib.rs and the call roster in calls.rs.
+fn ce_name(s: Slice[u8], id: u32) -> CeSpan:
+	return ce_part(s:, span: CeSpan(a: 0, z: s.len), sep: 0, n: id)
+
+pub fn ce_opcode(name: Slice[u8]) -> u32:
+	if not ce_valid(name): return CE_BAD
+	var p: u32=0
+	var id: u32=0
+	for i in 0..<CE_OP_NAMES.len:
+		if CE_OP_NAMES[i]==0:
+			if i-p==name.len and ce_match(s: CE_OP_NAMES, t: name, i: p): return id
+			id+=1
+			p=i+1
+	return CE_BAD
+
+pub fn ce_roster(id: u32) -> u32:
+	if id>=CE_ARITY.len or CE_ARITY[id]==255: return CE_BAD
+	return as_u32(CE_ARITY[id])
+
+fn ce_jump_op(op: u32) -> bool:
+	return (op>=29 and op<=31) or op==48 or op==49
+
+pub fn ce_instruction(s: Slice[u8], pc: u32, edit args: Slice[u64]) -> u32:
+	if args.len<4: return CE_SPACE
+	if pc>=s.len: return CE_BAD
+	let op=as_u32(s[pc])
+	if op>=CE_WIDTH.len: return CE_BAD
+	let n=as_u32(CE_WIDTH[op])
+	if n>=s.len-pc: return CE_BAD
+	let p=pc+1
+	args[0]=as_u64(op)
+	args[1]=0
+	args[2]=0
+	args[3]=0
+	if n==1: args[1]=as_u64(s[p])
+	if n==2: args[1]=as_u64(s.read_u16_le(p))
+	if n>=4: args[1]=as_u64(s.read_u32_le(p))
+	if n==6: args[2]=as_u64(s.read_u16_le(p+4))
+	if n==8: args[1]=s.read_u64_le(p)
+	if n==10:
+		args[2]=as_u64(s.read_u32_le(p+4))
+		args[3]=as_u64(s.read_u16_le(p+8))
+	return p+n
+
+fn ce_failure(code, detail: u32) -> u64:
+	return (as_u64(code)<<32)|as_u64(detail)
+
+// Each step is two words. First comes the original PC, roster ID
+// and opcode. Resolve forward edges only after all wire reads succeed.
+pub fn ce_lower(s: Slice[u8], edit steps: Slice[u64]) -> u64:
+	facets fuel
+	var args: FixedArray[u64, 4]=fixed_new()
+	var pc: u32=0
+	var n: u32=0
+	while pc<s.len:
+		let next=ce_instruction(s:, pc:, edit args: args.as_mut_slice())
+		if next==CE_BAD: return ce_failure(code: 1, detail: pc)
+		if n>=steps.len/2: return ce_failure(code: CE_SPACE, detail: n)
+		let op=as_u32(args[0])
+		var head=(as_u64(pc)<<32)|args[0]
+		var operand=args[1]
+		if op==33:
+			let id=as_u32(operand)
+			if id>=CE_ARITY.len: return ce_failure(code: 2, detail: pc)
+			let arity=ce_roster(id)
+			if arity==CE_BAD: return ce_failure(code: 3, detail: id)
+			head=head|(operand<<8)
+			operand=as_u64(arity)
+		if op==22: operand=1
+		if op==41:
+			if operand>=16777216 or args[2]>=16777216: return ce_failure(code: 4, detail: pc)
+			operand=(operand<<40)|(args[2]<<16)|args[3]
+		if op==35: operand=(operand<<16)|args[2]
+		steps[n*2]=head
+		steps[n*2+1]=operand
+		n+=1
+		pc=next
+	for i in 0..<n:
+		let header=steps[i*2]
+		if not ce_jump_op(as_u32(header)&255): continue
+		let target=steps[i*2+1]
+		if target<=(header>>32): return ce_failure(code: 5, detail: as_u32(header>>32))
+		var lo=i+1
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if (steps[mid*2]>>32)<target:
+				lo=mid+1
+			else:
+				hi=mid
+		if target!=as_u64(s.len) and (lo==n or (steps[lo*2]>>32)!=target): return ce_failure(code: 6, detail: as_u32(target))
+		steps[i*2+1]=as_u64(lo)
+	return as_u64(n)
+
+fn ce_named(edit dst: Slice[u8], edit w: CeWriter, names: Slice[u8], id: u32) -> bool:
+	return ce_piece(edit dst:, edit w:, s: names, span: ce_name(s: names, id:))
+
+fn ce_link_error(result: u64, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let code=as_u32(result>>32)
+	let value=as_u32(result)
+	if code==2: return ce_put(edit dst:, edit w:, s: b"invalid roster operand")
+	if code==3:
+		if not ce_put(edit dst:, edit w:, s: b"stdlib."): return false
+		return ce_named(edit dst:, edit w:, names: CE_ROSTER, id: value)
+	if code==4: return ce_put(edit dst:, edit w:, s: b"send.operand-range")
+	if code==5 and not ce_put(edit dst:, edit w:, s: b"backward jump at "): return false
+	if code==6 and not ce_put(edit dst:, edit w:, s: b"invalid jump target "): return false
+	if code==1 and not ce_put(edit dst:, edit w:, s: b"Malformed { pc: "): return false
+	if not ce_uint(edit dst:, edit w:, value: as_u64(value), width: 1): return false
+	if code==1: return ce_put(edit dst:, edit w:, s: b" }")
+	return true
+
+pub fn ce_linked_body(s: Slice[u8], edit steps: Slice[u64], edit dst: Slice[u8]) -> u64:
+	let result=ce_lower(s:, edit steps:)
+	var w=ce_writer(4294967295)
+	if (result>>32)!=0:
+		if as_u32(result>>32)==CE_SPACE: return result
+		if not ce_link_error(result:, edit dst:, edit w:): return ce_failure(code: w.err, detail: 0)
+		return ce_failure(code: 1, detail: w.pos)
+	if not ce_put(edit dst:, edit w:, s: b"&[\x0a"): return ce_failure(code: w.err, detail: 0)
+	let n=as_u32(result)
+	for i in 0..<n:
+		let h=steps[i*2]
+		let op=as_u32(h)&255
+		if not ce_put(edit dst:, edit w:, s: b"    exact_core_eval::Step { run: exact_core_eval::"): break
+		if op==33:
+			if not ce_put(edit dst:, edit w:, s: b"calls::"): break
+			if not ce_named(edit dst:, edit w:, names: CE_CALLS, id: as_u32(h)>>8): break
+		else:
+			if not ce_put(edit dst:, edit w:, s: b"op::"): break
+			if not ce_named(edit dst:, edit w:, names: CE_HANDLERS, id: op): break
+		if not ce_put(edit dst:, edit w:, s: b", pc: "): break
+		if not ce_uint(edit dst:, edit w:, value: h>>32, width: 1): break
+		if not ce_put(edit dst:, edit w:, s: b", operand: "): break
+		if not ce_uint(edit dst:, edit w:, value: steps[i*2+1], width: 1): break
+		if not ce_put(edit dst:, edit w:, s: b" },\x0a"): break
+	if not ce_put(edit dst:, edit w:, s: b"]\x0a"): return ce_failure(code: w.err, detail: 0)
+	return as_u64(w.pos)
+
+pub fn ce_instruction_width(op: u32) -> u32:
+	if op>=CE_WIDTH.len: return CE_BAD
+	return as_u32(CE_WIDTH[op])
+
+// Private pseudo-ops 61 and 62 represent external Step.run and a projected
+// length read. High bits of the dispatch word hold outer-frame markers.
+pub fn ce_projected_length(slot, index: u32, edit step: Slice[u64]) -> bool:
+	if step.len!=2: return false
+	step[0]=(step[0]&0xffffffff00000000)|62
+	step[1]=(as_u64(slot)<<32)|as_u64(index)
+	return true
+
+// Match the pinned slice binary search. Repeated PCs select the last
+// matching marker, and step PCs can arrive in any order.
+pub fn ce_marker_index(markers: Slice[u32], pc: u32) -> u32:
+	facets fuel
+	var n=markers.len
+	if n==0: return CE_BAD
+	var base: u32=0
+	while n>1:
+		let half=n/2
+		let mid=base+half
+		if markers[mid]<=pc: base=mid
+		n-=half
+	if markers[base]!=pc: return CE_BAD
+	return base
+
+// The high 15-bit field holds index+1. Its final code is an escape
+// for a full-width lookup by the original PC at the suspension.
+fn ce_marker_bits(index: u32) -> u64:
+	if index>=32766: return 0x7fff0000
+	return as_u64(index+1)<<16
+
+pub fn ce_mark_steps(edit steps: Slice[u64], wire: Slice[u8], markers: Slice[u32]) -> u32:
+	let n=steps.len/2
+	for i in 0..<n:
+		let head=steps[i*2]
+		let pc=as_u32(head>>32)
+		let next=ce_marker_index(markers:, pc:)
+		if next==CE_BAD: continue
+		var mark=ce_marker_bits(next)
+		if wire.len>=2 and pc<wire.len-1 and wire[pc+1]==37: mark=mark|0x80000000
+		steps[i*2]=head|mark
+	return 0
+
+pub fn ce_handler_word(head: u32, operand: u64) -> u32:
+	if head==21 and operand!=0: return 22
+	return head
+
+// Handler selection is dynamic even when the caller supplies an enum
+// directly rather than a bytecode stream.
+pub fn ce_handler(id: u32, call: bool) -> u32:
+	if call:
+		if ce_roster(id)==CE_BAD: return CE_BAD
+		return 33|(id<<8)
+	if id==33 or ce_instruction_width(id)==CE_BAD: return CE_BAD
+	return id
+
+// Check the full host value before constructing any portable word.
+// An oversized index takes precedence over a missing table entry.
+pub fn ce_access(value, count: u64) -> u32:
+	if value>4294967295: return CE_SPACE
+	if value>=count: return CE_BAD
+	return 0

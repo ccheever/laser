@@ -1,0 +1,201 @@
+file	line	class	was	became	initial	source	follow_up
+decode.lsrk	7	1	not	(removed)	refused	if raw.len<20 or not raw.eq_at(0,b"EXOG"): return 0	initial rejection
+decode.lsrk	7	1	or	and	refused	if raw.len<20 or not raw.eq_at(0,b"EXOG"): return 0	initial rejection
+decode.lsrk	7	1	raw.len<20 or not raw.eq_at(0,b"EXOG")	false	refused	if raw.len<20 or not raw.eq_at(0,b"EXOG"): return 0	initial rejection
+decode.lsrk	10	1	>	>=	refused	if w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM: return 0	initial rejection
+decode.lsrk	10	1	>	>=	refused	if w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM: return 0	initial rejection
+decode.lsrk	10	1	w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM	true	refused	if w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM: return 0	initial rejection
+decode.lsrk	10	1	or	and	SURVIVED	if w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM: return 0	equivalent for zero dimensions only, 255x1 and 1x255 reject the other changes
+decode.lsrk	10	1	w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM	false	refused	if w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM: return 0	initial rejection
+decode.lsrk	11	1	raw[16]>1	true	refused	if raw[16]>1: return 0	initial rejection
+decode.lsrk	11	1	raw[16]>1	false	SURVIVED	if raw[16]>1: return 0	invalid format with matching length
+decode.lsrk	13	1	!=	==	refused	if n!=raw.len-20: return 0	initial rejection
+decode.lsrk	17	1	<	<=	refused	for j in 0..<4:	initial rejection
+decode.lsrk	19	1	true	false	SURVIVED	return true	got_short_loans
+decode.lsrk	22	1	!=	==	refused	return (bits&0x7f800000)!=0x7f800000	initial rejection
+decode.lsrk	25	1	and	or	refused	return got_finite(bits) and (bits<=0x80000000)	initial rejection
+decode.lsrk	28	1	==	!=	refused	return n<=GOT_MAX_LINE_GLYPHS and bytes==24+n*20	initial rejection
+decode.lsrk	28	1	<=	<	refused	return n<=GOT_MAX_LINE_GLYPHS and bytes==24+n*20	initial rejection
+decode.lsrk	28	1	and	or	refused	return n<=GOT_MAX_LINE_GLYPHS and bytes==24+n*20	initial rejection
+decode.lsrk	35	1	<	<=	SURVIVED	if raw.len<24 or not raw.eq_at(0,b"EXSL"): return 0	zero glyph EXSL
+decode.lsrk	35	1	raw.len<24 or not raw.eq_at(0,b"EXSL")	true	refused	if raw.len<24 or not raw.eq_at(0,b"EXSL"): return 0	initial rejection
+decode.lsrk	35	1	or	and	refused	if raw.len<24 or not raw.eq_at(0,b"EXSL"): return 0	initial rejection
+decode.lsrk	37	1	not got_line_size(n:, bytes: raw.len)	true	refused	if not got_line_size(n:, bytes: raw.len): return 0	initial rejection
+decode.lsrk	37	1	not	(removed)	refused	if not got_line_size(n:, bytes: raw.len): return 0	initial rejection
+decode.lsrk	38	1	<	<=	refused	for j in 0..<4:	initial rejection
+decode.lsrk	39	1	not got_metric(raw.read_u32_le(4+4*j))	false	refused	if not got_metric(raw.read_u32_le(4+4*j)): return 0	initial rejection
+decode.lsrk	42	1	not got_finite(raw.read_u32_le(at)) or not got_finite(raw.read_u32_le(at+4))	false	refused	if not got_finite(raw.read_u32_le(at)) or not got_finite(raw.read_u32_le(at+4)): return 0	initial rejection
+decode.lsrk	42	1	or	and	refused	if not got_finite(raw.read_u32_le(at)) or not got_finite(raw.read_u32_le(at+4)): return 0	initial rejection
+decode.lsrk	43	1	not got_metric(raw.read_u32_le(at+8))	true	refused	if not got_metric(raw.read_u32_le(at+8)): return 0	initial rejection
+decode.lsrk	50	1	>	>=	refused	if n>dst.len: return 0	initial rejection
+decode.lsrk	50	1	n>dst.len	false	SURVIVED	if n>dst.len: return 0	got_short_loans
+decode.lsrk	60	1	<	<=	refused	for i in 0..<src.len:	initial rejection
+decode.lsrk	68	1	or	and	refused	if n==0 or n>pixels.len or meta.len<5: return 0	initial rejection
+decode.lsrk	68	1	or	and	SURVIVED	if n==0 or n>pixels.len or meta.len<5: return 0	got_short_loans
+decode.lsrk	68	1	n==0 or n>pixels.len or meta.len<5	false	refused	if n==0 or n>pixels.len or meta.len<5: return 0	initial rejection
+decode.lsrk	68	1	n==0 or n>pixels.len or meta.len<5	true	refused	if n==0 or n>pixels.len or meta.len<5: return 0	initial rejection
+decode.lsrk	74	1	<	<=	refused	for i in 0..<n:	initial rejection
+decode.lsrk	81	1	<	<=	refused	if meta.len<5 or dst.len<20 or pixels.len>dst.len-20: return 0	initial rejection
+decode.lsrk	81	1	meta.len<5 or dst.len<20 or pixels.len>dst.len-20	true	refused	if meta.len<5 or dst.len<20 or pixels.len>dst.len-20: return 0	initial rejection
+decode.lsrk	81	1	or	and	SURVIVED	if meta.len<5 or dst.len<20 or pixels.len>dst.len-20: return 0	got_short_loans
+decode.lsrk	87	1	<	<=	refused	for i in 0..<pixels.len:	initial rejection
+fallback.lsrk	14	1	size>=large	true	refused	if size>=large: return 3	initial rejection
+fallback.lsrk	15	1	size>=medium	true	refused	if size>=medium: return 2	initial rejection
+fallback.lsrk	25	1	>	>=	SURVIVED	if b>a: return b	equivalent
+fallback.lsrk	30	1	<	<=	refused	for i in 0..<7:	initial rejection
+fallback.lsrk	31	1	GOT_FONT[gid*7+i]!=0	false	refused	if GOT_FONT[gid*7+i]!=0: return true	initial rejection
+fallback.lsrk	38	1	==	!=	refused	if cp==0x2605 or cp==0x2b50: return GOT_STAR	initial rejection
+fallback.lsrk	38	1	cp==0x2605 or cp==0x2b50	true	refused	if cp==0x2605 or cp==0x2b50: return GOT_STAR	initial rejection
+fallback.lsrk	39	1	cp==183 or cp==0x2022	true	refused	if cp==183 or cp==0x2022: return 46	initial rejection
+fallback.lsrk	39	1	or	and	refused	if cp==183 or cp==0x2022: return 46	initial rejection
+fallback.lsrk	39	1	==	!=	refused	if cp==183 or cp==0x2022: return 46	initial rejection
+fallback.lsrk	40	1	>=	>	refused	if cp>=97 and cp<=122: return cp-32	initial rejection
+fallback.lsrk	40	1	and	or	refused	if cp>=97 and cp<=122: return cp-32	initial rejection
+fallback.lsrk	40	1	cp>=97 and cp<=122	false	refused	if cp>=97 and cp<=122: return cp-32	initial rejection
+fallback.lsrk	40	1	cp>=97 and cp<=122	true	refused	if cp>=97 and cp<=122: return cp-32	initial rejection
+fallback.lsrk	41	1	got_glyph(cp)	false	refused	if got_glyph(cp): return cp	initial rejection
+fallback.lsrk	47	1	gid==GOT_BOLT	true	refused	if gid==GOT_BOLT:	initial rejection
+fallback.lsrk	52	1	got_abs(x+y*slope)<w and got_abs(y)<h	true	refused	if got_abs(x+y*slope)<w and got_abs(y)<h: return 0xff44e8ff	initial rejection
+fallback.lsrk	52	1	<	<=	SURVIVED	if got_abs(x+y*slope)<w and got_abs(y)<h: return 0xff44e8ff	equivalent
+fallback.lsrk	52	1	<	<=	SURVIVED	if got_abs(x+y*slope)<w and got_abs(y)<h: return 0xff44e8ff	equivalent
+fallback.lsrk	65	1	flame<=inner and y>low	true	refused	if flame<=inner and y>low: return 0xff6ef5ff	initial rejection
+fallback.lsrk	65	1	<=	<	SURVIVED	if flame<=inner and y>low: return 0xff6ef5ff	equivalent
+fallback.lsrk	65	1	>	>=	SURVIVED	if flame<=inner and y>low: return 0xff6ef5ff	equivalent
+fallback.lsrk	66	1	flame<=middle	false	refused	if flame<=middle: return 0xff188cff	initial rejection
+fallback.lsrk	68	1	==	!=	refused	if gid==GOT_SHIELD:	initial rejection
+fallback.lsrk	68	1	gid==GOT_SHIELD	true	refused	if gid==GOT_SHIELD:	initial rejection
+fallback.lsrk	68	1	gid==GOT_SHIELD	false	refused	if gid==GOT_SHIELD:	initial rejection
+fallback.lsrk	72	1	r>radius	false	refused	if r>radius: return 0	initial rejection
+fallback.lsrk	72	1	r>radius	true	refused	if r>radius: return 0	initial rejection
+fallback.lsrk	73	1	r<core	true	refused	if r<core: return 0xffffffff	initial rejection
+fallback.lsrk	73	1	<	<=	SURVIVED	if r<core: return 0xffffffff	equivalent
+fallback.lsrk	74	1	got_abs(r-center)<width	true	refused	if got_abs(r-center)<width: return 0xfffff02d	initial rejection
+fallback.lsrk	79	1	>	>=	SURVIVED	if diamond>edge: return 0	equivalent
+fallback.lsrk	80	1	diamond<=shine	false	refused	if diamond<=shine: return 0xffffffff	initial rejection
+fallback.lsrk	80	1	<=	<	SURVIVED	if diamond<=shine: return 0xffffffff	equivalent
+fallback.lsrk	87	1	==	!=	refused	if face==GOT_COLOR or gid>=GOT_BADGE:	initial rejection
+fallback.lsrk	87	1	face==GOT_COLOR or gid>=GOT_BADGE	false	refused	if face==GOT_COLOR or gid>=GOT_BADGE:	initial rejection
+fallback.lsrk	88	1	pixels.len<1024	false	SURVIVED	if pixels.len<1024: return 0	got_raster_capacity
+fallback.lsrk	93	1	<	<=	refused	for c in 0..<3:	initial rejection
+fallback.lsrk	108	1	pixels.len<n	false	SURVIVED	if pixels.len<n: return 0	got_raster_capacity
+fallback.lsrk	108	1	<	<=	SURVIVED	if pixels.len<n: return 0	got_raster_capacity
+engine.lsrk	3	1	not	(removed)	refused	if not got_metric(bits) or (bits&0x7fffffff)==0: return 0x41800000	initial rejection
+engine.lsrk	3	1	not got_metric(bits) or (bits&0x7fffffff)==0	false	refused	if not got_metric(bits) or (bits&0x7fffffff)==0: return 0x41800000	initial rejection
+engine.lsrk	11	1	==	!=	refused	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0	initial rejection
+engine.lsrk	11	1	and	or	refused	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0	initial rejection
+engine.lsrk	11	1	>	>=	refused	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0	initial rejection
+engine.lsrk	11	1	==	!=	refused	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0	initial rejection
+engine.lsrk	11	1	count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco	true	refused	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0	initial rejection
+engine.lsrk	11	1	and	or	refused	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0	initial rejection
+engine.lsrk	26	1	count>(dst.len-5)/10	true	refused	if count>(dst.len-5)/10: return 0	initial rejection
+engine.lsrk	26	1	count>(dst.len-5)/10	false	refused	if count>(dst.len-5)/10: return 0	initial rejection
+engine.lsrk	36	1	<	<=	refused	for i in 0..<count:	initial rejection
+engine.lsrk	40	1	!=	==	refused	if (raw.read_u16_le(at+6)&GOT_GLYPH_FLAG_COLOR)!=0:	initial rejection
+engine.lsrk	51	1	or	and	refused	if dst.len<5 or base_validate(text)!=as_u64(text.len): return 0	initial rejection
+engine.lsrk	51	1	dst.len<5 or base_validate(text)!=as_u64(text.len)	false	refused	if dst.len<5 or base_validate(text)!=as_u64(text.len): return 0	initial rejection
+engine.lsrk	51	1	!=	==	refused	if dst.len<5 or base_validate(text)!=as_u64(text.len): return 0	initial rejection
+engine.lsrk	68	1	badge>maximum	true	refused	if badge>maximum: badge=maximum	initial rejection
+engine.lsrk	68	1	badge>maximum	false	SURVIVED	if badge>maximum: badge=maximum	got_session_probes: capped badge
+engine.lsrk	74	1	<	<=	refused	while i<text.len:	initial rejection
+engine.lsrk	74	1	i<text.len	false	refused	while i<text.len:	initial rejection
+engine.lsrk	79	1	==	!=	refused	if cp==32:	initial rejection
+engine.lsrk	83	1	gid==0	false	refused	if gid==0: continue	initial rejection
+engine.lsrk	83	1	==	!=	refused	if gid==0: continue	initial rejection
+engine.lsrk	83	1	gid==0	true	refused	if gid==0: continue	initial rejection
+engine.lsrk	85	1	and	or	refused	if text.len-i>=3 and text.eq_at(i,b"\xef\xb8\x8f"): end+=3	initial rejection
+engine.lsrk	85	1	text.len-i>=3 and text.eq_at(i,b"\xef\xb8\x8f")	false	refused	if text.len-i>=3 and text.eq_at(i,b"\xef\xb8\x8f"): end+=3	initial rejection
+engine.lsrk	90	1	>=	>	refused	if gid>=GOT_BADGE:	initial rejection
+engine.lsrk	90	1	gid>=GOT_BADGE	true	refused	if gid>=GOT_BADGE:	initial rejection
+engine.lsrk	95	1	count>=(dst.len-5)/10	true	refused	if count>=(dst.len-5)/10: return 0	initial rejection
+engine.lsrk	118	1	<	<=	refused	for i in 0..<n:	initial rejection
+engine.lsrk	120	1	s[at]==as_u64(face) and s[at+1]==as_u64(gid) and s[at+2]==as_u64(bits)	false	refused	if s[at]==as_u64(face) and s[at+1]==as_u64(gid) and s[at+2]==as_u64(bits):	initial rejection
+engine.lsrk	120	1	==	!=	refused	if s[at]==as_u64(face) and s[at+1]==as_u64(gid) and s[at+2]==as_u64(bits):	initial rejection
+engine.lsrk	120	1	and	or	refused	if s[at]==as_u64(face) and s[at+1]==as_u64(gid) and s[at+2]==as_u64(bits):	initial rejection
+engine.lsrk	124	1	s[2]!=0xffffffffffffffff	true	refused	if s[2]!=0xffffffffffffffff: s[2]+=1	initial rejection
+engine.lsrk	124	1	!=	==	refused	if s[2]!=0xffffffffffffffff: s[2]+=1	initial rejection
+engine.lsrk	134	1	n>=GOT_MAX_MEMO	false	refused	if n>=GOT_MAX_MEMO:	initial rejection
+engine.lsrk	134	1	>=	>	refused	if n>=GOT_MAX_MEMO:	initial rejection
+engine.lsrk	138	1	==	!=	refused	if got_bitmap_len(raw)==0: len=0	initial rejection
+engine.lsrk	138	1	got_bitmap_len(raw)==0	true	refused	if got_bitmap_len(raw)==0: len=0	initial rejection
+engine.lsrk	139	1	<	<=	SURVIVED	if pool.len<at+len: return at+len	replay_got_cache: exact store
+engine.lsrk	139	1	pool.len<at+len	true	refused	if pool.len<at+len: return at+len	initial rejection
+session.lsrk	15	1	tag==2	false	refused	if tag==2: return GotBinding(kind: GotBackend.Named, slot: 1)	initial rejection
+session.lsrk	15	1	==	!=	refused	if tag==2: return GotBinding(kind: GotBackend.Named, slot: 1)	initial rejection
+session.lsrk	16	1	tag==3	true	refused	if tag==3: return GotBinding(kind: GotBackend.Android, slot: 1)	initial rejection
+session.lsrk	17	1	==	!=	refused	if tag==4: return GotBinding(kind: GotBackend.Apple, slot: 2)	initial rejection
+session.lsrk	17	1	tag==4	false	refused	if tag==4: return GotBinding(kind: GotBackend.Apple, slot: 2)	initial rejection
+session.lsrk	34	1	==	!=	refused	if request==0 and apple: tag=4	initial rejection
+session.lsrk	34	1	and	or	refused	if request==0 and apple: tag=4	initial rejection
+session.lsrk	35	1	==	!=	refused	if request==2 or request==3: tag=request	initial rejection
+session.lsrk	35	1	or	and	refused	if request==2 or request==3: tag=request	initial rejection
+session.lsrk	35	1	request==2 or request==3	false	refused	if request==2 or request==3: tag=request	initial rejection
+session.lsrk	35	1	request==2 or request==3	true	refused	if request==2 or request==3: tag=request	initial rejection
+session.lsrk	44	1	field==0	false	refused	if field==0: return s[1]	initial rejection
+session.lsrk	44	1	field==0	true	refused	if field==0: return s[1]	initial rejection
+session.lsrk	45	1	field==1	false	refused	if field==1: return s[2]	initial rejection
+session.lsrk	46	1	field==2	false	refused	if field==2: return s[0]	initial rejection
+session.lsrk	46	1	field==2	true	refused	if field==2: return s[0]	initial rejection
+session.lsrk	47	1	==	!=	refused	if field==3:	initial rejection
+session.lsrk	47	1	field==3	true	refused	if field==3:	initial rejection
+session.lsrk	48	1	got_route(s)==4	false	refused	if got_route(s)==4: return 2	initial rejection
+session.lsrk	48	1	==	!=	refused	if got_route(s)==4: return 2	initial rejection
+session.lsrk	48	1	got_route(s)==4	true	refused	if got_route(s)==4: return 2	initial rejection
+session.lsrk	57	1	!=	==	refused	if words!=0: count=(words-5)/5	initial rejection
+session.lsrk	57	1	words!=0	false	refused	if words!=0: count=(words-5)/5	initial rejection
+session.lsrk	57	1	words!=0	true	refused	if words!=0: count=(words-5)/5	initial rejection
+session.lsrk	64	1	false	true	refused	if doc[0]>=count: return false	initial rejection
+session.lsrk	64	1	doc[0]>=count	false	refused	if doc[0]>=count: return false	initial rejection
+session.lsrk	66	1	!=	==	refused	if doc[0]!=0: start+=1	initial rejection
+session.lsrk	66	1	doc[0]!=0	false	refused	if doc[0]!=0: start+=1	initial rejection
+session.lsrk	69	1	true	false	refused	return true	initial rejection
+session.lsrk	76	1	start>0	true	refused	if start>0: source[start-1]=10	initial rejection
+session.lsrk	76	1	>	>=	refused	if start>0: source[start-1]=10	initial rejection
+session.lsrk	77	1	<	<=	refused	for i in 0..<text.len:	initial rejection
+session.lsrk	80	1	<	<=	refused	for i in 0..<n:	initial rejection
+session.lsrk	84	1	>	>=	SURVIVED	if lo>text.len: lo=text.len	equivalent
+session.lsrk	84	1	lo>text.len	true	refused	if lo>text.len: lo=text.len	initial rejection
+session.lsrk	84	1	lo>text.len	false	refused	if lo>text.len: lo=text.len	initial rejection
+session.lsrk	85	1	>	>=	SURVIVED	if hi>text.len: hi=text.len	equivalent
+session.lsrk	86	1	hi<lo	false	refused	if hi<lo: hi=lo	initial rejection
+session.lsrk	90	1	got_metric(gap)	false	refused	if got_metric(gap): delta=f32_from_bits(gap)	initial rejection
+session.lsrk	90	1	got_metric(gap)	true	refused	if got_metric(gap): delta=f32_from_bits(gap)	initial rejection
+packet.lsrk	5	1	locked	true	refused	if locked: return 0	initial rejection
+packet.lsrk	5	1	locked	false	refused	if locked: return 0	initial rejection
+packet.lsrk	12	1	s[1]==0	true	refused	if s[1]==0:	initial rejection
+packet.lsrk	12	1	s[1]==0	false	refused	if s[1]==0:	initial rejection
+packet.lsrk	12	1	==	!=	refused	if s[1]==0:	initial rejection
+packet.lsrk	16	1	==	!=	refused	if written==0: return 0	initial rejection
+packet.lsrk	16	1	written==0	true	refused	if written==0: return 0	initial rejection
+packet.lsrk	16	1	written==0	false	SURVIVED	if written==0: return 0	replay_got_packet: distinguish discard and publication
+packet.lsrk	17	1	written<=s[0]	false	refused	if written<=s[0]:	initial rejection
+packet.lsrk	17	1	written<=s[0]	true	refused	if written<=s[0]:	initial rejection
+packet.lsrk	17	1	<=	<	refused	if written<=s[0]:	initial rejection
+packet.lsrk	20	1	>	>=	refused	if s[1]!=1 or written>262144: return 0	initial rejection
+packet.lsrk	20	1	s[1]!=1 or written>262144	true	refused	if s[1]!=1 or written>262144: return 0	initial rejection
+packet.lsrk	20	1	s[1]!=1 or written>262144	false	refused	if s[1]!=1 or written>262144: return 0	initial rejection
+packet.lsrk	20	1	or	and	refused	if s[1]!=1 or written>262144: return 0	initial rejection
+packet.lsrk	20	1	!=	==	refused	if s[1]!=1 or written>262144: return 0	initial rejection
+packet.lsrk	32	1	==	!=	refused	if s[2]==0:	initial rejection
+packet.lsrk	32	1	s[2]==0	false	refused	if s[2]==0:	initial rejection
+packet.lsrk	32	1	s[2]==0	true	refused	if s[2]==0:	initial rejection
+packet.lsrk	33	1	not raster and base_validate(text)!=as_u64(text.len)	true	refused	if not raster and base_validate(text)!=as_u64(text.len): return 5	initial rejection
+packet.lsrk	33	1	not	(removed)	refused	if not raster and base_validate(text)!=as_u64(text.len): return 5	initial rejection
+packet.lsrk	33	1	and	or	refused	if not raster and base_validate(text)!=as_u64(text.len): return 5	initial rejection
+packet.lsrk	33	1	not raster and base_validate(text)!=as_u64(text.len)	false	refused	if not raster and base_validate(text)!=as_u64(text.len): return 5	initial rejection
+packet.lsrk	33	1	!=	==	refused	if not raster and base_validate(text)!=as_u64(text.len): return 5	initial rejection
+packet.lsrk	34	3	2	1	refused	s[2]=1	initial rejection
+packet.lsrk	37	1	s[2]==1	true	SURVIVED	if s[2]==1:	replay_got_packet: retain the active loan
+packet.lsrk	37	1	==	!=	refused	if s[2]==1:	initial rejection
+packet.lsrk	37	1	s[2]==1	false	refused	if s[2]==1:	initial rejection
+packet.lsrk	38	1	!=	==	refused	let fresh=got_scratch(completed!=0)	initial rejection
+packet.lsrk	39	1	!=	==	refused	if fresh!=0: capacity=fresh	initial rejection
+packet.lsrk	39	1	fresh!=0	false	refused	if fresh!=0: capacity=fresh	initial rejection
+packet.lsrk	39	1	fresh!=0	true	refused	if fresh!=0: capacity=fresh	initial rejection
+packet.lsrk	42	1	result==0	true	refused	if result==0: return 5	initial rejection
+packet.lsrk	42	1	result==0	false	refused	if result==0: return 5	initial rejection
+packet.lsrk	42	1	==	!=	refused	if result==0: return 5	initial rejection
+packet.lsrk	43	1	==	!=	refused	if result==2: return 4	initial rejection
+packet.lsrk	43	1	result==2	true	refused	if result==2: return 4	initial rejection
+packet.lsrk	43	1	result==2	false	refused	if result==2: return 4	initial rejection
+packet.lsrk	45	1	raster	true	refused	if raster: s[2]=3	initial rejection
+packet.lsrk	45	1	raster	false	refused	if raster: s[2]=3	initial rejection

@@ -1,0 +1,11 @@
+epoch	if epoch:	if not epoch:
+first	read_u64_le(24)	read_u64_le(23)
+floor	end+%8192	end+%4096
+physical	start+%size	start-%size
+allocated	allocated<physical	allocated>physical
+repair	size<=logical	size<logical
+failure	v==2	v==1
+publish	op==8	op==7
+finish	op==5	op==4
+cover	op==1	op==2
+barrier	op=5	op=4

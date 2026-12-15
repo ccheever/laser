@@ -1,0 +1,25 @@
+// Output metadata words are offset, length, flag bits and checksum.
+// Caller takes the owned response copy from this exact range.
+@export_abi
+pub fn intl_load(src: Slice[u8], index: Slice[u32], hash: u32, locale, attr: Slice[u8], prefix: bool, priority: u32, edit resolved: Slice[u8], edit meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if resolved.len<64 or meta.len<4 or index.len<2: return 3
+	if base_validate(locale)!=as_u64(locale.len) or base_validate(attr)!=as_u64(attr.len): return 4
+	let start=intl_find(src:, index:, hash:)
+	if start==INTL_NONE: return 1
+	var c=IntlCursor(at: start, err: 0)
+	let m=intl_marker(src:, edit c:)
+	resolved[0]=0
+	var id=intl_lookup(src:, start:, locale:, attr:, prefix:)
+	if id>=index[0] and (m.flags&2)==0:
+		id=intl_fallback(src:, index:, start:, locale:, attr:, prefix:, priority:, edit resolved:)
+	if id>=index[0] and (m.flags&2)==0:
+		id=intl_lookup(src:, start:, locale: b"und", attr:, prefix:)
+	if id>=index[0]: return 2
+	c.at=index[2+id]
+	let at=intl_span(src:, edit c:, text: false)
+	meta[0]=as_u64(at)
+	meta[1]=as_u64(c.at-at)
+	meta[2]=as_u64(m.flags)
+	meta[3]=m.checksum
+	return 0

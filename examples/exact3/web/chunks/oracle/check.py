@@ -1,0 +1,191 @@
+"""Run from the group root. Only evidence and the committed oracle data live here."""
+import csv
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+from replay import ratchets, vectors, closures
+import link
+import integrate
+import mutations
+import re
+
+env = os.environ
+laser = env["LASER"]
+work = Path(env["TMPDIR"])
+shared = Path(env.get("WEB_TYPES", "../types.lsrk"))
+rust = Path(env.get("RUST_TREE", ".")).resolve()
+mode = sys.argv[1] if len(sys.argv)>1 else "check"
+
+if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutate","bench","repro","diagnostic"):
+    sys.exit(f"unknown chunks check: {mode}")
+if mode=="check":
+    with Path("coverage.csv").open() as stream:
+        if any(int(row["rung"])>=3 for row in csv.DictReader(stream)):
+            mode="full"
+
+def run(*cmd, **kw):
+    return sp.check_output(cmd, text=True, **kw)
+
+def test(file):
+    p = sp.run([laser, "test", file, "--json"], stdout=sp.PIPE, text=True)
+    if p.returncode:
+        print(p.stdout[:1800], file=sys.stderr)
+        raise SystemExit(1)
+    result = json.loads(p.stdout)
+    assert result["ok"] and result["passed"] and not result["fuel_exhausted"]
+    return result
+
+def source(d):
+    shutil.copyfile(shared,d/"types.lsrk")
+    for path in Path("vendor/base").glob("*.lsrk"):
+        shutil.copyfile(path,d/path.name)
+    files = [Path(name) for name in Path("order").read_text().splitlines()]
+    if mode=="mutant":
+        if env.get("MUTATING_CHUNK")=="chunk_api":
+            return ('from "types.lsrk" import WebFunctionSpan, WebChunkRatchetError\n'+Path("chunk_api.lsrk").read_text()).expandtabs(2)
+        if env.get("MUTATING_CHUNK") in ("chunk_policy","chunk_documents"):
+            files=[f for f in files if f.stem not in ("chunk_closure","chunk_js")]
+    return "\n".join(f.read_text() for f in files).expandtabs(2)
+
+def replay(d, src):
+    from contextlib import redirect_stdout
+    f = d/"replay.lsrk"
+    with f.open("w") as stream, redirect_stdout(stream):
+        print(src)
+        selection=env.get("MUTATING_CHUNK") if mode=="mutant" else None
+        if mode!="js-replay" and selection in (None,"chunk_api"): ratchets()
+        if mode!="js-replay" and selection in (None,"chunk_policy","chunk_documents"): vectors()
+        if selection in (None,"chunk_js","chunk_closure"): closures()
+    f.write_text(f.read_text().expandtabs(2))
+    if mode=="mutant": return mutations.probe(d,laser,f)
+    return test(f)
+
+def oracle(d):
+    libs=link.libraries(rust)
+    assert (rust/"web/src/chunk_api.rs").read_bytes()==bytes.fromhex(Path("oracle/ceiling.txt").read_text())
+    for name in ("ratchets","vectors","closure"):
+        program=link.header(rust)+Path(f"oracle/{name}.rs").read_text()
+        if name=="ratchets": program+=link.ratchet_cases(rust)
+        if name=="vectors": program+=link.policy_cases(rust)
+        if name=="closure": program+=link.closure_cases(rust)
+        path=link.compile_rs(d,rust,libs,name,program)
+        assert run(path) == Path(f"oracle/{name}.txt").read_text(), name
+    return libs
+
+def build(d, src):
+    entry = d/"chunks.lsrk"
+    entry.write_text(src)
+    command = [laser,"build",entry,"--lean","--release","--json"]
+    native = json.loads(run(*command,"--static-lib",d/"libchunks.a","--emit-abi",d/"abi"))
+    exports = []
+    for name in re.findall(r"^pub fn (web_\w+)",src,re.M):
+        exports.extend(["--wasm-export","laser_"+name])
+    wasm = json.loads(run(*command,"--target=wasm32",*exports,"-o",d/"chunks.wasm"))
+    assert native["ok"] and wasm["ok"]
+    return dict(command="laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
+                approved=native["lean_approved"], residual=native["lean_total"]-native["lean_approved"],
+                wasm32_bytes=(d/"chunks.wasm").stat().st_size)
+
+def joined(d):
+    script = """import json, sys
+from pathlib import Path
+sys.path.insert(0,"oracle")
+from join import build
+d=Path(sys.argv[1])
+log={}
+build(["embed","chunks"],d,log)
+(d/"joined.json").write_text(json.dumps(log))
+"""
+    sp.run([sys.executable,"-B","-c",script,d],cwd="..",check=True)
+    return json.loads((d/"joined.json").read_text())
+
+def save(evidence):
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+def main(d):
+    src = source(d)
+    if mode in ("repro","diagnostic"):
+        from replay import literal
+        program=Path("repro/reference.rs").read_text()
+        expected=run(link.compile_rs(d,rust,link.libraries(rust),"reference",program),mode)
+        print(expected,flush=True)
+        name="escaped" if mode=="repro" else "diagnostic"
+        fixture=Path(f"repro/{name}.lsrk").read_text()
+        if mode=="diagnostic":
+            fixture+="pub fn test_web_chunks_parser_diagnostic() -> bool:\n"
+            fixture+=f"\treturn web_chunks_diagnostic_equal({literal(expected.encode())})\n"
+        file=d/(name+".lsrk")
+        file.write_text(src+fixture.expandtabs(2))
+        print(test(file))
+        return
+    if mode=="mutate":
+        campaign=mutations.campaign(work)
+        print(json.dumps(campaign,indent=2))
+        if campaign["findings"]: raise SystemExit(1)
+        return
+    if mode=="joined":
+        return joined(d)
+    if mode in ("replay","js-replay","mutant"):
+        print(replay(d,src))
+        return
+    evidence = dict(compiler=env["K_PIN"], exact3=env["EXACT3_PIN"], host=platform.platform(),
+                    rustc=run("rustc","--version").strip())
+    print(run("python3","../../base/refresh.py","vendor/base"))
+    libs=oracle(d)
+    evidence["rung1"] = build(d,src)
+    if mode=="bench":
+        core=(rust/"web/src/chunk_api.rs").read_text()
+        code="mod reference {\n"+core[core.index("pub const CONTEXT"):]+"\n}\n"
+        code += 'include!("abi/chunks.rs");\n' + Path("oracle/bench.rs").read_text()
+        (d/"bench.rs").write_text(code)
+        run("rustc","-O","--edition=2021",d/"bench.rs","-L",d,"-lstatic=chunks","-o",d/"bench")
+        print(run(d/"bench"),end="")
+        return
+    result = replay(d,src)
+    result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs and closure.rs",
+                  vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors","closure")))
+    exports = []
+    for name in re.findall(r"^pub fn (test_web_\w+)",(d/"replay.lsrk").read_text(),re.M):
+        exports.extend(["--wasm-export","laser_"+name])
+    run(laser,"build",d/"replay.lsrk","--release","--lean","--target=wasm32",*exports,"-o",d/"replay.wasm")
+    result["wasm32_passed"]=int(run("node","oracle/wasm.mjs",d/"replay.wasm"))
+    assert result["wasm32_passed"]==result["passed"]
+    result["mutations"]=mutations.refuse(d,laser)
+    integrate.link(d)
+    (result["adapter_bypasses_refused"],result["adapter_rust_bypasses_refused"],
+     result["adapter_corrupt_results_refused"],result["generated_ratchets"])=integrate.adapter_probe(d,rust,libs)
+    assert result["generated_ratchets"]>=1000000
+    result["scale_us_rust_then_adapter"]=integrate.generate(d,rust,libs,"scale")
+    result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
+    assert result["generated_per_policy_entry"]>=1000000
+    result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
+    assert result["generated_per_closure_entry"]>=1000000
+    evidence["rung2"] = result
+    save(evidence)
+    if mode in ("check","full"):
+        evidence["joined"]=joined(d)
+        evidence["joined"]["command"]="./check.sh joined"
+        evidence["gate"]="./check.sh full" if mode=="full" else "./check.sh"
+        evidence["adapter_scope"]=["chunk_api.rs","chunk_policy.rs"]
+        save(evidence)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            campaign=pool.submit(mutations.campaign,work)
+            if mode=="full":
+                evidence["rung3"]=integrate.integrated(d,rust,work)
+                save(evidence)
+            result["kmutate"]=campaign.result()
+    print(json.dumps(evidence,indent=2))
+    save(evidence)
+
+    if result.get("kmutate",{}).get("findings"): raise SystemExit(1)
+    if any(x["code"] or not x["passed"] for x in evidence.get("rung3",{}).values()):
+        raise SystemExit(1)
+
+with tempfile.TemporaryDirectory(dir=work) as folder:
+    main(Path(folder))

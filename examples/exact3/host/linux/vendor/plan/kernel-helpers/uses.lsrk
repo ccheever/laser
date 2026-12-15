@@ -1,0 +1,256 @@
+const KH_NONE: u64=0
+
+@export_abi
+pub fn kh_with_grants(bits: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 18446744073709551615
+	var mask=bits
+	var pos: u32=0
+	var scratch: FixedArray[u8,1]=fixed_new()
+	while pos<s.len:
+		let rest=s.tail(pos)
+		let n=gr_find(s: rest,c: 10)
+		let raw=rest.take(n)
+		pos+=n
+		if pos<s.len: pos+=1
+		let start=gr_skip(s: raw,i: 0)
+		if start==n: continue
+		let line=raw.tail(start).take(gr_trim(raw)-start)
+		let word=line.take(gr_end(s: line,i: 0))
+		if not seam_grants_own(line): mask=mask|(as_u64(1)<<23)
+		if gr_line_presence(s: line,edit name: scratch.as_mut_slice())!=0: mask=mask|(as_u64(1)<<36)
+		if gr_eq(a: word,b: b"sqlite.open"): mask=mask|(as_u64(1)<<29)
+		if gr_eq(a: word,b: b"auth.session"): mask=mask|(as_u64(1)<<26)
+	return mask
+
+// High bits are independent queries. Keep them out of Uses and unit unions.
+const KH_SOUND: u64=1099511627776
+const KH_MIDI: u64=2199023255552
+const KH_QUEUE: u64=4398046511104
+const KH_PIP: u64=8796093022208
+const KH_LOCALE: u64=17592186044416
+const KH_SVG_FILTER: u64=35184372088832
+const KH_SVG_ISLAND: u64=70368744177664
+const KH_KEPT: u64=140737488355328
+const KH_TOOLS: u64=281474976710656
+const KH_BITS: u64=137438953471
+
+fn kh_schema_style(id: u32) -> u64:
+	if id==KH_StyleId_BoxShadow or id==KH_StyleId_TextShadow: return KH_Shadows
+	if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return KH_Rotate
+	if id==KH_StyleId_BackgroundImage or id==KH_StyleId_MaskImage: return KH_Gradients
+	if id==KH_StyleId_CornerShape: return KH_Corners
+	if id==KH_StyleId_TextStrokeWidth or id==KH_StyleId_TextStrokeColor: return KH_TextStroke
+	if id==KH_StyleId_SymbolPalette: return KH_SymbolPalette
+	return 0
+
+fn kh_decoration_caps(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not base_accept(s): return 0
+	var doc=gr_doc()
+	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	if root==0 or j[root]!=1: return 0
+	var bits: u64=0
+	var group=j[root+2]
+	while group!=0:
+		if j[group]==2:
+			var row=j[group+2]
+			while row!=0:
+				if j[row]==2:
+					var v: u64=0
+					if gr_unsigned(j:,d:,i:j[row+2],edit v:) and v<=4294967295: bits=bits|kh_schema_style(as_u32(v))
+				row=j[row+3]
+		group=j[group+3]
+	return bits
+
+fn kh_prop_use(p: Slice[u8], id, a: u32, edit j: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if id==KH_PropId_HeightDragFor or id==KH_PropId_TransformDragFor or id==KH_PropId_ReorderFor: return KH_Motion|KH_Drag
+	if id==KH_PropId_SharedElement: return KH_Transitions
+	if id==KH_PropId_BackgroundMaterial: return KH_Materials
+	if id==KH_PropId_ListStyle: return KH_GroupedLists
+	if id==KH_PropId_AccessibilityControls: return KH_Tabs
+	if id==KH_PropId_Virtualized:
+		let code=kh_code(p:,at:a)
+		let b=as_u32(code)
+		if (code>>32)==3 and p[b]==1 and p[b+1]==0 and p[b+2]==40: return 0
+		return KH_Collections
+	let v=kh_literal(p:,at:a)
+	if id==KH_PropId_Markup and (v==KH_NO or kh_is(p:,a:v,text:b"markdown")): return KH_Markdown
+	if id==KH_PropId_DecorationStyles and v!=KH_NO:
+		return kh_decoration_caps(s:p.tail(v+4).take(p.read_u32_le(v)),edit j:,edit d:)
+	if id==KH_PropId_Dataset:
+		if v==KH_NO or kh_is(p:,a:v,text:b"exact-gesture"): return KH_Dataset|KH_Motion
+		return KH_Dataset
+	if id==KH_PropId_Tip and (v==KH_NO or p.read_u32_le(v)!=0): return KH_Tips
+	if id==KH_PropId_Type:
+		if v==KH_NO or kh_is(p:,a:v,text:b"file"): return KH_Picker
+		if kh_is(p:,a:v,text:b"date") or kh_is(p:,a:v,text:b"time") or kh_is(p:,a:v,text:b"datetime-local"): return KH_Dates
+	return 0
+
+fn kh_style_use(p: Slice[u8], id, a: u32) -> u64:
+	facets no_gc, fuel
+	if id==KH_StyleId_BackdropFilter: return KH_Backdrop
+	if (id>=KH_StyleId_DragTimeline and id<=KH_StyleId_TimelineScope) or (id>=KH_StyleId_ScrollTimelineName and id<=KH_StyleId_ViewTimelineInset): return KH_Timelines|KH_Motion
+	if id==KH_StyleId_TextTransform: return KH_TextTransform
+	if id==KH_StyleId_ContentTransition: return KH_Numerals
+	if id==KH_StyleId_Filter or id==KH_StyleId_ClipPath: return KH_Effects
+	if id==KH_StyleId_Animation or id==KH_StyleId_ExitAnimation: return KH_Animations
+	if id>=KH_StyleId_GridAutoFlow and id<=KH_StyleId_JustifyItems: return KH_Grid
+	if id==KH_StyleId_Transition or id==KH_StyleId_LayoutTransition:
+		let v=kh_literal(p:,at:a)
+		if v==KH_NO:
+			if id==KH_StyleId_Transition: return KH_Motion|KH_Transitions
+			return KH_Transitions
+		let s=p.tail(v+4).take(p.read_u32_le(v))
+		if id==KH_StyleId_Transition and base_find(s:,needle:b"spring",start:0)>=0: return KH_Motion|KH_Transitions
+		let trimmed=s.tail(gr_skip(s:,i:0))
+		let n=gr_trim(trimmed)
+		if n!=0 and not gr_eq(a:trimmed.take(n),b:b"none"): return KH_Transitions
+	return kh_schema_style(id)
+
+fn kh_event(e: u32) -> u64:
+	if e==KH_EventKind_Swiperight or e==KH_EventKind_Swipeleft or e==KH_EventKind_Pancancel or e==KH_EventKind_Panrelease or e==KH_EventKind_Detentrelease or e==KH_EventKind_Longpress: return KH_Motion
+	if e>=KH_EventKind_Heightrelease and e<=KH_EventKind_Reorderdrop: return KH_Motion|KH_Drag
+	if e==KH_EventKind_Drop or e==KH_EventKind_Dragenter or e==KH_EventKind_Dragleave or e==KH_EventKind_Paste: return KH_Documents
+	if e==KH_EventKind_Reachstart or e==KH_EventKind_Reachend: return KH_Collections
+	return 0
+
+fn kh_command(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if gr_eq(a:s,b:b"share"): return KH_Share
+	if gr_contains_op(ops:b"saveFile,showOpenFilePicker,showDirectoryPicker,showSaveFilePicker,requestPermission",op:s): return KH_Documents
+	if gr_eq(a:s,b:b"showPicker"): return KH_Picker
+	if gr_contains_op(ops:b"playSound,playSounds,stopSounds,setSounds",op:s): return KH_SOUND
+	if gr_eq(a:s,b:b"sendMIDI") or gr_eq(a:s,b:b"requestMIDIAccess"): return KH_MIDI
+	if gr_eq(a:s,b:b"requestPictureInPicture"): return KH_PIP
+	if gr_eq(a:s,b:b"setLocale"): return KH_LOCALE
+	return 0
+
+fn kh_call(f: u32, locale: bool) -> u64:
+	if f==KH_Stdlib_FormatDate or f==KH_Stdlib_FormatNumber or f==KH_Stdlib_ToFixed or f==KH_Stdlib_FormatDecimal or f==KH_Stdlib_FormatDay or (f==KH_Stdlib_FormatTime and locale): return KH_Format
+	if f==KH_Stdlib_Frame or f==KH_Stdlib_RangeFrame or f==KH_Stdlib_Measure or f==KH_Stdlib_ElementFromPoint or f==KH_Stdlib_ElementsFromPoint or f==KH_Stdlib_QuerySelectorAll: return KH_Geometry
+	if f==KH_Stdlib_ToLowerCase or f==KH_Stdlib_ToUpperCase: return KH_TextTransform
+	return 0
+
+// Exact-plan instruction sizes including opcode. A malformed tail
+// terminates only this body. No control flow edge hides a capability.
+fn kh_size(op: u32) -> u32:
+	if op>60: return 0
+	if op==0: return 9
+	if op==1 or op==33: return 2
+	if (op>=9 and op<=12) or op==38 or op==47: return 3
+	if op==35: return 7
+	if op==41: return 11
+	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or (op>=29 and op<=31) or op==34 or op>=42: return 5
+	return 1
+
+fn kh_units(p: Slice[u8], t: u32) -> u64:
+	facets no_gc, fuel
+	let locale=kh_get(p:,t:11,i:5)!=0
+	let n=kh_count(p:,t:)
+	var bits: u64=0
+	for i in 0..<n:
+		let code=kh_code(p:,at:kh_at(p:,t:,i:i*2))
+		var at=as_u32(code)
+		let end=at+as_u32(code>>32)
+		while at<end:
+			let op=as_u32(p[at])
+			let width=kh_size(op)
+			if width==0 or width>end-at: break
+			if op==33: bits=bits|kh_call(f:as_u32(p[at+1]),locale:)
+			if op==35:
+				let v=kh_str(p:,id:p.read_u32_le(at+1))
+				if v!=KH_NO: bits=bits|kh_command(p.tail(v+4).take(p.read_u32_le(v)))
+			at+=width
+	return bits
+
+fn kh_media(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var any=false
+	var at: u32=0
+	while at<s.len:
+		let rest=s.tail(at)
+		let n=gr_find(s:rest,c:44)
+		let field=rest.take(n)
+		let name=field.tail(gr_skip(s:field,i:0))
+		if name.len>0:
+			if name.len<6: return false
+			if not gr_ci(a:name.take(6),b:b"image/") and not gr_ci(a:name.take(6),b:b"video/"): return false
+			any=true
+		at+=n
+		if at<s.len: at+=1
+	return any
+
+fn kh_picker(p: Slice[u8], node: u32) -> bool:
+	facets no_gc, fuel
+	let ty=kh_binding(p:,node:,kind:0,id:KH_PropId_Type)
+	if ty==KH_NO: return false
+	let v=kh_literal(p:,at:ty)
+	if v!=KH_NO and not kh_is(p:,a:v,text:b"file"): return false
+	let accept=kh_binding(p:,node:,kind:0,id:KH_PropId_Accept)
+	if accept==KH_NO: return false
+	let a=kh_literal(p:,at:accept)
+	return a==KH_NO or kh_media(p.tail(a+4).take(p.read_u32_le(a)))
+
+fn kh_node_uses(p: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var bits: u64=0
+	let n=kh_count(p:,t:3)
+	for node in 0..<n:
+		let ty=kh_get(p:,t:3,i:node*7)
+		if ty==KH_NodeType_SvgMask: bits=bits|KH_SVG_ISLAND
+		if ty==KH_NodeType_SvgFilter or ((ty==KH_NodeType_Svg or (ty>=14 and ty<=37)) and kh_binding(p:,node:,kind:1,id:KH_StyleId_Filter)!=KH_NO):
+			bits=bits|KH_SVG_FILTER|KH_SVG_ISLAND
+		if kh_picker(p:,node:): bits=bits|KH_MediaPicker
+		let start=kh_get(p:,t:3,i:node*7+5)
+		let handlers=kh_get(p:,t:3,i:node*7+6)
+		for j in 0..<handlers:
+			if kh_get(p:,t:7,i:start+j)==KH_EventKind_Midimessage: bits=bits|KH_MIDI
+	return bits
+
+@export_abi
+pub fn kh_uses(p: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var bits=kh_node_uses(p)|kh_units(p:,t:12)
+	if kh_get(p:,t:11,i:0)!=0: bits=bits|KH_Animations
+	if kh_get(p:,t:11,i:1)!=0: bits=bits|KH_Router
+	if kh_get(p:,t:11,i:2)!=0: bits=bits|KH_Io
+	if kh_get(p:,t:11,i:3)!=0: bits=bits|KH_Surfaces
+	if kh_get(p:,t:11,i:4)!=0: bits=bits|KH_SOUND
+	let resources=kh_count(p:,t:8)
+	for i in 0..<resources:
+		if kh_get(p:,t:8,i:i*3+1)!=0 or kh_get(p:,t:8,i:i*3+2)!=0: bits=bits|KH_Io
+		let a=kh_str(p:,id:kh_get(p:,t:8,i:i*3))
+		if kh_is(p:,a:,text:b"exactSurface") or kh_is(p:,a:,text:b"exactCanvasPerformance"): bits=bits|KH_Surfaces
+		if kh_is(p:,a:,text:b"exactMidi"): bits=bits|KH_MIDI
+	let strings=kh_count(p:,t:0)
+	for i in 0..<strings:
+		let a=kh_str(p:,id:i)
+		if base_find(s:p.tail(a+4).take(p.read_u32_le(a)),needle:b"viewport-segment-",start:0)>=0: bits=bits|KH_Segments
+	let bindings=kh_count(p:,t:2)
+	for i in 0..<bindings:
+		let at=kh_at(p:,t:2,i:i*4)
+		let id=p.read_u32_le(at+4)
+		if p.read_u32_le(at)==0:
+			if id==KH_PropId_DecorationStyles:
+				let a=kh_literal(p:,at:at+8)
+				if a!=KH_NO and (p.read_u32_le(a)>d.len or p.read_u32_le(a)+2>j.len/12): return 18446744073709551615
+			bits=bits|kh_prop_use(p:,id:,a:at+8,edit j:,edit d:)
+		else:
+			bits=bits|kh_style_use(p:,id:,a:at+8)
+	let handlers=kh_count(p:,t:7)
+	for i in 0..<handlers:
+		bits=bits|kh_event(kh_get(p:,t:7,i:i))
+	let sequences=kh_count(p:,t:10)
+	if sequences>0: bits=bits|KH_SOUND|KH_QUEUE
+	for i in 0..<sequences:
+		let at=kh_at(p:,t:10,i:i*4)
+		if not kh_is(p:,a:kh_literal(p:,at:),text:b"") or not kh_is(p:,a:kh_literal(p:,at:at+8),text:b""): bits=bits|KH_MIDI
+	if (bits&KH_MIDI)!=0: bits=bits|KH_QUEUE
+	return bits
+
+@export_abi
+pub fn kh_uses_units(p: Slice[u8], bits: u64) -> u64:
+	facets no_gc, fuel
+	return (bits|kh_units(p:,t:13))&KH_BITS

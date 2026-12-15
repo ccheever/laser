@@ -1,0 +1,948 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "snapshots": {
+    "vendor/base/text.lsrk": "006"
+  },
+  "coverage": {
+    "files": 22,
+    "lines": 7261,
+    "by_status": {
+      "complete": 13,
+      "replayed": 9
+    },
+    "by_rung": {
+      "3": 22
+    }
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "source oracle/check.sh",
+        "laser verify --lean",
+        "laser build --release --lean",
+        "node oracle/wasm.js"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 2396,
+          "residual": 2809,
+          "functions": 401
+        },
+        "wasm32": {
+          "approved": 2396,
+          "residual": 2809,
+          "functions": 401
+        },
+        "wide_native64": {
+          "approved": 2409,
+          "residual": 2828,
+          "functions": 403
+        },
+        "wide_wasm32": {
+          "approved": 2409,
+          "residual": 2828,
+          "functions": 403
+        }
+      },
+      "wasm_tests": 18,
+      "wide_wasm_tests": 18,
+      "module_sha256": "bffb8b15273e1499d0775206e2266831172a57c44b645c87ceabb854a3ec9c04",
+      "wide_module_sha256": "3bac04d3f473f0b4f081766ee1ed73617ee3c866db5eb19da6cea44f7ac8a3d7"
+    },
+    "2": {
+      "commands": [
+        "rustc -O oracle/unicode.rs -o \"$S/unicode\"",
+        "\"$S/unicode\" > \"$S/unicode.table\"",
+        "source oracle/stock.sh",
+        "source oracle/harvest.sh",
+        "python3 oracle/replay.py",
+        "python3 oracle/packets.py",
+        "python3 oracle/traces.py",
+        "python3 oracle/large.py",
+        "python3 oracle/lexemes.py",
+        "python3 oracle/oversize.py",
+        "python3 oracle/pages.py",
+        "python3 oracle/limit.py",
+        "python3 oracle/retained.py",
+        "python3 oracle/preflight.py",
+        "python3 oracle/suites.py",
+        "python3 oracle/owner.py",
+        "laser test replay.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test packets.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test traces.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test expanded.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test lexemes.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test oversize.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test pages.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test counted.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test limit.lsrk --target=native64 --pilot-fuel 200000000",
+        "laser test retained.lsrk --target=native64 --pilot-fuel 200000000",
+        "python3 oracle/mutate.py",
+        "python3 oracle/ordered_seeds.py",
+        "gzip -dc oracle/vectors.gz | cmp - \"$S/vectors\"",
+        "cmp oracle/witness.lsrk \"$S/witness.lsrk\"",
+        "python3 oracle/audit.py",
+        "kmutate FILE --root . --run 'if [ -n \"${CA_SHELL_ENV:-}\" ]; then . \"$CA_SHELL_ENV\" || exit 1; fi; python3 oracle/audit.py' --max 1 --seed 1 --jobs 1 --timeout 600"
+      ],
+      "native_vectors": 19589,
+      "wasm_vectors": 19589,
+      "stock": 69,
+      "extra_native": {
+        "Unicode scalars": 1112064,
+        "rollback pairs": 10000,
+        "field digests": 1000,
+        "SHA-256 IDs": 1024,
+        "numeric conversions": 3015171,
+        "structural packets": 6532
+      },
+      "generated": {
+        "typed": [
+          {
+            "kind": 1,
+            "inputs": 1000000,
+            "accepted": 154400
+          },
+          {
+            "kind": 2,
+            "inputs": 1000000,
+            "accepted": 52544
+          },
+          {
+            "kind": 3,
+            "inputs": 1000000,
+            "accepted": 103891
+          },
+          {
+            "kind": 4,
+            "inputs": 1000000,
+            "accepted": 59429
+          },
+          {
+            "kind": 5,
+            "inputs": 1000000,
+            "accepted": 665498
+          },
+          {
+            "kind": 6,
+            "inputs": 1000000,
+            "accepted": 381802
+          },
+          {
+            "kind": 7,
+            "inputs": 1000000,
+            "accepted": 571081
+          },
+          {
+            "kind": 8,
+            "inputs": 1000000,
+            "accepted": 54689
+          },
+          {
+            "kind": 9,
+            "inputs": 1000000,
+            "accepted": 270745
+          },
+          {
+            "kind": 10,
+            "inputs": 1000000,
+            "accepted": 255494
+          },
+          {
+            "kind": 11,
+            "inputs": 1000000,
+            "accepted": 52997
+          },
+          {
+            "kind": 12,
+            "inputs": 1000000,
+            "accepted": 76710
+          },
+          {
+            "kind": 13,
+            "inputs": 1000000,
+            "accepted": 506281
+          },
+          {
+            "kind": 14,
+            "inputs": 1000000,
+            "accepted": 350661
+          },
+          {
+            "kind": 15,
+            "inputs": 1000000,
+            "accepted": 246104
+          },
+          {
+            "kind": 16,
+            "inputs": 1000000,
+            "accepted": 104130
+          },
+          {
+            "kind": 17,
+            "inputs": 1000000,
+            "accepted": 615082
+          },
+          {
+            "kind": 18,
+            "inputs": 1000000,
+            "accepted": 867359
+          },
+          {
+            "kind": 19,
+            "inputs": 1000000,
+            "accepted": 744359
+          },
+          {
+            "kind": 20,
+            "inputs": 1000000,
+            "accepted": 881288
+          },
+          {
+            "kind": 21,
+            "inputs": 1000000,
+            "accepted": 866787
+          },
+          {
+            "kind": 22,
+            "inputs": 1000000,
+            "accepted": 673559
+          },
+          {
+            "kind": 23,
+            "inputs": 1000000,
+            "accepted": 628664
+          },
+          {
+            "kind": 24,
+            "inputs": 1000000,
+            "accepted": 452184
+          },
+          {
+            "kind": 25,
+            "inputs": 1000000,
+            "accepted": 118568
+          },
+          {
+            "kind": 26,
+            "inputs": 1000000,
+            "accepted": 300617
+          },
+          {
+            "kind": 27,
+            "inputs": 1000000,
+            "accepted": 348512
+          },
+          {
+            "kind": 28,
+            "inputs": 1000000,
+            "accepted": 480412
+          },
+          {
+            "kind": 29,
+            "inputs": 1000000,
+            "accepted": 418214
+          },
+          {
+            "kind": 30,
+            "inputs": 1000000,
+            "accepted": 348717
+          },
+          {
+            "kind": 31,
+            "inputs": 1000000,
+            "accepted": 246398
+          },
+          {
+            "kind": 32,
+            "inputs": 1000000,
+            "accepted": 35483
+          },
+          {
+            "kind": 33,
+            "inputs": 1000000,
+            "accepted": 639567
+          },
+          {
+            "kind": 34,
+            "inputs": 1000000,
+            "accepted": 91389
+          },
+          {
+            "kind": 35,
+            "inputs": 1000000,
+            "accepted": 91349
+          },
+          {
+            "kind": 36,
+            "inputs": 1000000,
+            "accepted": 159341
+          },
+          {
+            "kind": 37,
+            "inputs": 1000000,
+            "accepted": 948519
+          },
+          {
+            "kind": 38,
+            "inputs": 1000000,
+            "accepted": 913637
+          },
+          {
+            "kind": 39,
+            "inputs": 1000000,
+            "accepted": 898677
+          },
+          {
+            "kind": 40,
+            "inputs": 1000000,
+            "accepted": 871858
+          },
+          {
+            "kind": 41,
+            "inputs": 1000000,
+            "accepted": 91610
+          },
+          {
+            "kind": 42,
+            "inputs": 1000000,
+            "accepted": 61583
+          },
+          {
+            "kind": 39,
+            "inputs": 1000000,
+            "accepted": 898677
+          },
+          {
+            "kind": 43,
+            "inputs": 1000000,
+            "accepted": 542085
+          }
+        ],
+        "packets": [
+          {
+            "tag": 1,
+            "inputs": 1000000,
+            "structural": 357462,
+            "checked": 185780
+          },
+          {
+            "tag": 2,
+            "inputs": 1000000,
+            "structural": 259591,
+            "checked": 181758
+          },
+          {
+            "tag": 3,
+            "inputs": 1000000,
+            "structural": 384955,
+            "checked": 296052
+          },
+          {
+            "tag": 4,
+            "inputs": 1000000,
+            "structural": 273574,
+            "checked": 136290
+          },
+          {
+            "tag": 5,
+            "inputs": 1000000,
+            "structural": 425905,
+            "checked": 279034
+          },
+          {
+            "tag": 6,
+            "inputs": 1000000,
+            "structural": 594045,
+            "checked": 594045
+          },
+          {
+            "tag": 7,
+            "inputs": 1000000,
+            "structural": 315705,
+            "checked": 315705
+          },
+          {
+            "tag": 8,
+            "inputs": 1000000,
+            "structural": 445407,
+            "checked": 358582
+          },
+          {
+            "tag": 9,
+            "inputs": 1000000,
+            "structural": 413016,
+            "checked": 413016
+          },
+          {
+            "tag": 10,
+            "inputs": 1000000,
+            "structural": 238615,
+            "checked": 238615
+          }
+        ],
+        "decimal_per_scalar": 1000000,
+        "layouts": {
+          "inputs": 1000000,
+          "readable": 331018,
+          "paged": 109843,
+          "filled": 286337
+        }
+      },
+      "harvested": {
+        "1": 131,
+        "2": 69,
+        "3": 38,
+        "8": 307,
+        "58": 179,
+        "29": 49,
+        "60": 5,
+        "13": 129,
+        "23": 256,
+        "14": 73,
+        "24": 144,
+        "15": 133,
+        "25": 263,
+        "12": 270,
+        "22": 541,
+        "11": 230,
+        "21": 458,
+        "17": 264,
+        "27": 474,
+        "20": 348,
+        "30": 638,
+        "16": 40,
+        "26": 78,
+        "6": 21,
+        "19": 22,
+        "59": 6,
+        "7": 3,
+        "31": 297,
+        "32": 3774,
+        "61": 8,
+        "57": 2516,
+        "4": 120,
+        "40": 25,
+        "42": 100,
+        "43": 2734,
+        "44": 1750,
+        "45": 1660,
+        "41": 8,
+        "47": 1149,
+        "46": 6,
+        "50": 1,
+        "51": 1,
+        "52": 37,
+        "53": 3,
+        "54": 8,
+        "55": 14,
+        "56": 168,
+        "62": 41
+      },
+      "required": {
+        "1": 131,
+        "2": 69,
+        "3": 38,
+        "8": 43,
+        "58": 110,
+        "29": 28,
+        "60": 5,
+        "13": 129,
+        "23": 129,
+        "14": 73,
+        "24": 73,
+        "15": 120,
+        "25": 121,
+        "12": 256,
+        "22": 263,
+        "11": 230,
+        "21": 230,
+        "17": 186,
+        "27": 186,
+        "20": 238,
+        "30": 238,
+        "16": 40,
+        "26": 40,
+        "6": 19,
+        "19": 22,
+        "59": 6,
+        "7": 3,
+        "31": 23,
+        "32": 3550,
+        "61": 8,
+        "57": 2350,
+        "4": 120,
+        "40": 25,
+        "42": 100,
+        "43": 2734,
+        "44": 1750,
+        "45": 1660,
+        "41": 8,
+        "47": 1149,
+        "46": 6,
+        "50": 1,
+        "51": 1,
+        "52": 37,
+        "53": 3,
+        "54": 8,
+        "55": 14,
+        "56": 168,
+        "62": 41
+      },
+      "distinct_replayed": {
+        "1": 131,
+        "2": 69,
+        "3": 38,
+        "8": 43,
+        "29": 28,
+        "13": 129,
+        "23": 129,
+        "14": 73,
+        "24": 73,
+        "15": 120,
+        "25": 121,
+        "12": 256,
+        "22": 263,
+        "11": 230,
+        "21": 230,
+        "17": 186,
+        "27": 186,
+        "20": 238,
+        "30": 238,
+        "16": 40,
+        "26": 40,
+        "6": 19,
+        "19": 22,
+        "7": 3,
+        "31": 23,
+        "32": 3550,
+        "4": 120,
+        "58": 110,
+        "60": 5,
+        "59": 6,
+        "57": 2350,
+        "54": 8,
+        "55": 14,
+        "56": 168,
+        "40": 25,
+        "42": 100,
+        "43": 2734,
+        "44": 1750,
+        "45": 1660,
+        "41": 8,
+        "46": 6,
+        "47": 1149,
+        "50": 1,
+        "51": 1,
+        "52": 37,
+        "53": 3,
+        "61": 8,
+        "62": 41
+      },
+      "missing_three_arm": {},
+      "vector_sha256": "40fca6a229a66b1ef0456391709fc1ecf56022fd99bc483cf9fa800d5e8e6fea",
+      "suites": {
+        "replay": {
+          "tests": 798,
+          "sha256": "d6c0873e376d28fe26028f9b56527db5b09398050ef3b796743402fc021eb185",
+          "vectors": 6567
+        },
+        "packets": {
+          "tests": 327,
+          "sha256": "4d4d5d7ff2c5b7b147e183336f0b9d1b5ec5ab2ac85f3401fd07b5a3b2860bce",
+          "vectors": 2660
+        },
+        "traces": {
+          "tests": 44,
+          "sha256": "cb2c785b60eefb9bf0b381b00fe34d1d2a309686628b96a4c8ebf6a77b63e992",
+          "vectors": 5164
+        },
+        "expanded": {
+          "tests": 82,
+          "sha256": "2264695743a909aff56dcca8c43c166fb7199b0c13246d15bb0da624336fdddb",
+          "vectors": 64
+        },
+        "lexemes": {
+          "tests": 26,
+          "sha256": "c72dc791971cb0b618c9ac266f8b012c6b5b290e3b47d8e2ba037a8b27d04592",
+          "vectors": 8
+        },
+        "oversize": {
+          "tests": 20,
+          "sha256": "12958b4794b95b2fa954c7591a763445b733faac6c532d9651b8b9248faa3da1",
+          "vectors": 3
+        },
+        "pages": {
+          "tests": 21,
+          "sha256": "4a9420f59c9b747e2b7ef9f956cb6ab8e45a679858738bd8b88f7b1431c9417a",
+          "vectors": 3
+        },
+        "counted": {
+          "tests": 21,
+          "sha256": "474b88ebe185fff313bc42007d528dfff03dff806110a7d119cb941ec0d5508f",
+          "vectors": 3
+        },
+        "limit": {
+          "tests": 19,
+          "sha256": "6991f92ba862d8afae1c66e8d2356eb10cc60eac3342a9b1fdd6c2357d2ec703",
+          "vectors": 4
+        },
+        "retained": {
+          "tests": 19,
+          "sha256": "40aae0c0568038aa6ea32f1f2d1420656848fa484c4097621a1132c29e5eba31",
+          "vectors": 2306
+        }
+      },
+      "three_arm_tests": 1446,
+      "audit": {
+        "inputs": "50d97a0b2d26a2b15de9f528c081c99815466f4f40a04f63dc473ad6fecbef36",
+        "results": {
+          "forward.lsrk": [
+            {
+              "line": "81",
+              "class": "1",
+              "was": "h[state+9]!=2",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "source.lsrk": [
+            {
+              "line": "132",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "apart.lsrk": [
+            {
+              "line": "258",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            }
+          ],
+          "boundary.lsrk": [
+            {
+              "line": "77",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            }
+          ],
+          "bulk.lsrk": [
+            {
+              "line": "8",
+              "class": "1",
+              "was": "p==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "codec.lsrk": [
+            {
+              "line": "15",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "descriptor.lsrk": [
+            {
+              "line": "78",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "digest.lsrk": [
+            {
+              "line": "111",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused"
+            }
+          ],
+          "evolution.lsrk": [
+            {
+              "line": "61",
+              "class": "1",
+              "was": "or",
+              "became": "and",
+              "result": "refused"
+            }
+          ],
+          "generic.lsrk": [
+            {
+              "line": "112",
+              "class": "1",
+              "was": "a[0]==a[2] and a[3]==0",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "layout.lsrk": [
+            {
+              "line": "142",
+              "class": "1",
+              "was": "phase==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "lib.lsrk": [
+            {
+              "line": "102",
+              "class": "1",
+              "was": "s[i]>=128",
+              "became": "true",
+              "result": "equivalent",
+              "reason": "The skipped prefix consists entirely of ASCII, each byte a complete UTF-8 scalar. Starting base_validate at byte zero accepts exactly the same suffixes as starting at the first non-ASCII byte. Empty input still returns true. Only the amount of work changes."
+            }
+          ],
+          "messages.lsrk": [
+            {
+              "line": "26",
+              "class": "1",
+              "was": "code==306",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "number.lsrk": [
+            {
+              "line": "127",
+              "class": "1",
+              "was": "up",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "ordered.lsrk": [
+            {
+              "line": "66",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            }
+          ],
+          "origin.lsrk": [
+            {
+              "line": "246",
+              "class": "1",
+              "was": "seq==o.seq",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "projection.lsrk": [
+            {
+              "line": "23",
+              "class": "1",
+              "was": "i==CA_NONE",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "records.lsrk": [
+            {
+              "line": "706",
+              "class": "1",
+              "was": "true",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "remedy.lsrk": [
+            {
+              "line": "17",
+              "class": "1",
+              "was": "tag==22",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "schema.lsrk": [
+            {
+              "line": "34",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused"
+            }
+          ],
+          "session.lsrk": [
+            {
+              "line": "53",
+              "class": "1",
+              "was": "stage==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "storage.lsrk": [
+            {
+              "line": "45",
+              "class": "1",
+              "was": "d==0",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "store.lsrk": [
+            {
+              "line": "10",
+              "class": "1",
+              "was": "code==SAPI_SUPERSEDED-1",
+              "became": "false",
+              "result": "refused"
+            }
+          ],
+          "types.lsrk": [],
+          "validate.lsrk": [
+            {
+              "line": "77",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused"
+            }
+          ],
+          "view.lsrk": [
+            {
+              "line": "14",
+              "class": "1",
+              "was": "h[f+2]!=0 and tag==3",
+              "became": "true",
+              "result": "refused"
+            }
+          ],
+          "wire.lsrk": [
+            {
+              "line": "141",
+              "class": "1",
+              "was": "remaining<room",
+              "became": "false",
+              "result": "refused"
+            }
+          ]
+        },
+        "seed": 1,
+        "max_per_file": 1,
+        "counts": {
+          "refused": 25,
+          "equivalent": 1
+        }
+      },
+      "extra_rust_vectors": 11,
+      "owner_tests": 69,
+      "owner_sha256": "0adefa54f9d7ee39ee04214c7d0a09d3d7b3b5f166b2d293f67a74c6fcbd27ea",
+      "mutations": 30,
+      "work_seed_sizes": {
+        "linear": [
+          64,
+          512,
+          4096
+        ],
+        "unsplit": [
+          512,
+          4096
+        ]
+      },
+      "lease_seeds": [
+        "keeps_first_error",
+        "does_not_publish_primary"
+      ],
+      "replay_notes": [
+        "Stateless identical input and answer pairs share one run.",
+        "Public origin traces replay continuously. The 4 MiB test uses the wide K module.",
+        "Pilot, native and Wasm retain both complete private histories, including all 8000 rows.",
+        "Suite test counts include shared K tests in each compiled module."
+      ]
+    },
+    "3": {
+      "commands": [
+        "source oracle/adapter/run.sh",
+        "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"
+      ],
+      "integrated": [
+        "ca_cursor",
+        "ca_digest_fields",
+        "ca_digest_part",
+        "ca_durability",
+        "ca_endpoint",
+        "ca_envelope",
+        "ca_field_name",
+        "ca_format_query",
+        "ca_format_schema",
+        "ca_leaf_action",
+        "ca_origin_id",
+        "ca_origin_text",
+        "ca_prepare",
+        "ca_projection",
+        "ca_remedy_text",
+        "ca_require",
+        "ca_rollback",
+        "ca_seek",
+        "ca_sequence",
+        "ca_session",
+        "ca_storage",
+        "ca_store_code",
+        "ca_typed_status",
+        "ca_validate_schema",
+        "ca_view",
+        "ca_wire_read",
+        "ca_wire_write"
+      ],
+      "abi_bypasses": {
+        "ca_cursor": "mismatch",
+        "ca_digest_fields": "mismatch",
+        "ca_digest_part": "mismatch",
+        "ca_durability": "mismatch",
+        "ca_endpoint": "mismatch",
+        "ca_envelope": "failed",
+        "ca_field_name": "mismatch",
+        "ca_format_query": "mismatch",
+        "ca_format_schema": "failed",
+        "ca_leaf_action": "failed",
+        "ca_origin_id": "mismatch",
+        "ca_origin_text": "failed",
+        "ca_prepare": "failed",
+        "ca_projection": "failed",
+        "ca_remedy_text": "failed",
+        "ca_require": "mismatch",
+        "ca_rollback": "mismatch",
+        "ca_seek": "failed",
+        "ca_sequence": "mismatch",
+        "ca_session": "failed",
+        "ca_storage": "failed",
+        "ca_store_code": "mismatch",
+        "ca_typed_status": "failed",
+        "ca_validate_schema": "failed",
+        "ca_view": "failed",
+        "ca_wire_read": "failed",
+        "ca_wire_write": "failed"
+      },
+      "probe_command": "python3 oracle/adapter/bypass.py",
+      "generated": {
+        "Plan.convert": 1000000,
+        "Plan.convert_flat": 1000000,
+        "Vec<Option<Value>>::read": 1000000,
+        "Option<Value>::read": 1000000
+      },
+      "dependent": "exact-collection",
+      "api_passed": 69,
+      "dependent_passed": 313,
+      "ignored": 18
+    }
+  }
+}

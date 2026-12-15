@@ -1,0 +1,53 @@
+record GcViewsShift:
+	x: f32
+	y: f32
+
+fn gc_lens_orthographic(height: f32) -> GcLens:
+	return GcLens(kind: GcLensKind.Orthographic, height:, fov_y: 0.0, near: 0.0, shift_x: 0.0, shift_y: 0.0)
+
+fn gc_lens_perspective(fov_y, near: f32) -> GcLens:
+	return GcLens(kind: GcLensKind.Perspective, height: 0.0, fov_y:, near:, shift_x: 0.0, shift_y: 0.0)
+
+fn gc_lens_shift(lens: GcLens) -> GcViewsShift:
+	return GcViewsShift(x: lens.shift_x, y: lens.shift_y)
+
+fn gc_views_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+// The first invalid field selects its name and repair at the language boundary.
+// The original value remains available even on refusal.
+fn gc_lens_validate(lens: GcLens) -> u32:
+	let zero: f32=0.0
+	let pi=f32_from_bits(0x40490fdb)
+	match lens.kind:
+		GcLensKind.Orthographic:
+			if not gc_views_finite(lens.height) or lens.height<=zero: return 1
+		GcLensKind.Perspective:
+			if not gc_views_finite(lens.fov_y) or lens.fov_y<=zero or lens.fov_y>=pi: return 2
+			if not gc_views_finite(lens.near) or lens.near<=zero: return 3
+	let shift=gc_lens_shift(lens)
+	if not gc_views_finite(shift.x): return 4
+	if not gc_views_finite(shift.y): return 5
+	return 0
+
+fn gc_lens_with_shift(edit lens: GcLens, x, y: f32) -> u32:
+	var next=lens
+	next.shift_x=x
+	next.shift_y=y
+	let reason=gc_lens_validate(next)
+	if reason==0: lens=next
+	return reason
+
+fn gc_camera_new(edit camera: GcCamera, pose: GcPose, lens: GcLens) -> u32:
+	let reason=gc_lens_validate(lens)
+	if reason==0: camera=GcCamera(pose:, lens:)
+	return reason
+
+fn gc_shot_new(camera: GcCamera, cut, moving: bool) -> GcShot:
+	return GcShot(camera:, cut:, moving:)
+
+@export_abi
+pub fn gc_views_lens(perspective: bool, value, near, x, y: f32) -> u32:
+	var lens=gc_lens_orthographic(value)
+	if perspective: lens=gc_lens_perspective(fov_y: value, near:)
+	return gc_lens_with_shift(edit lens:, x:, y:)

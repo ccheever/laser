@@ -1,0 +1,81 @@
+file	line	was	became	result	reason
+arrival/waits.lsrk	5	and	or	refused	-
+arrival/waits.lsrk	5	==	!=	refused	-
+arrival/waits.lsrk	5	or	and	refused	-
+arrival/waits.lsrk	5	or	and	refused	-
+arrival/waits.lsrk	11	not ready	true	refused	-
+arrival/waits.lsrk	11	not	(removed)	refused	-
+arrival/waits.lsrk	11	not ready	false	refused	-
+arrival/waits.lsrk	11	1	0	refused	-
+arrival/waits.lsrk	11	1	2	refused	-
+arrival/waits.lsrk	12	own and not last	false	refused	-
+arrival/waits.lsrk	12	and	or	refused	-
+arrival/waits.lsrk	12	not	(removed)	refused	-
+arrival/waits.lsrk	12	own and not last	true	refused	-
+arrival/waits.lsrk	12	0	1	refused	-
+arrival/waits.lsrk	13	retain	false	refused	-
+arrival/waits.lsrk	13	retain	true	refused	-
+arrival/waits.lsrk	13	3	2	refused	-
+arrival/waits.lsrk	13	3	4	refused	-
+arrival/waits.lsrk	14	2	3	refused	-
+arrival/waits.lsrk	14	2	1	refused	-
+arrival/waits.lsrk	21	owners.len>nodes.len/6	true	refused	-
+arrival/waits.lsrk	21	owners.len>nodes.len/6	false	refused	-
+arrival/waits.lsrk	21	>	>=	refused	-
+arrival/waits.lsrk	21	0xffffffff	0x100000000	refused	-
+arrival/waits.lsrk	21	0xffffffff	0xfffffffe	refused	-
+arrival/waits.lsrk	21	6	7	refused	-
+arrival/waits.lsrk	22	6	7	refused	-
+arrival/waits.lsrk	22	6	5	SURVIVED	The preflight caps the number of insertions at one per six words. Raising the internal limit cannot admit another insertion.
+arrival/waits.lsrk	23	1	2	SURVIVED	Insert ignores the result slice. Neither one nor two scratch cells are read.
+arrival/waits.lsrk	23	1	0	refused	-
+arrival/waits.lsrk	24	<	<=	refused	-
+arrival/waits.lsrk	25	0	1	SURVIVED	Changing the stored value to one cannot change the ordered keys. The independent change to the operation number was refused.
+arrival/waits.lsrk	25	0	1	refused	-
+arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+arrival/waits.lsrk	26	tree.code!=0	true	refused	-
+arrival/waits.lsrk	26	!=	==	refused	-
+arrival/waits.lsrk	26	0xffffffff	0x100000000	refused	-
+arrival/waits.lsrk	26	0	1	refused	-
+arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	A fresh index has at least one node per input, and six words per node. The preflight and AVL height bound make insertion failure unreachable.
+arrival/waits.lsrk	29	<	<=	refused	-
+arrival/arrival.lsrk	5	indices==0 or indices>0x3fffffff	true	refused	-
+arrival/arrival.lsrk	5	or	and	refused	-
+arrival/arrival.lsrk	5	>	>=	refused	-
+arrival/arrival.lsrk	5	indices==0 or indices>0x3fffffff	false	refused	-
+arrival/arrival.lsrk	5	==	!=	refused	-
+arrival/arrival.lsrk	5	0x100000000	0x100000001	refused	-
+arrival/arrival.lsrk	5	0x100000000	0xffffffff	refused	-
+arrival/arrival.lsrk	6	vertices!=0 and stride>0xffffffff/as_u64(vertices)	false	refused	-
+arrival/arrival.lsrk	6	>	>=	refused	-
+arrival/arrival.lsrk	6	!=	==	refused	-
+arrival/arrival.lsrk	6	and	or	refused	-
+arrival/arrival.lsrk	6	vertices!=0 and stride>0xffffffff/as_u64(vertices)	true	refused	-
+arrival/arrival.lsrk	6	0	1	refused	-
+arrival/arrival.lsrk	14	or	and	refused	-
+arrival/arrival.lsrk	14	==	!=	refused	-
+arrival/arrival.lsrk	14	state.len!=4 or state[2]==0xffffffffffffffff	true	refused	-
+arrival/arrival.lsrk	14	false	true	refused	-
+arrival/arrival.lsrk	14	state.len!=4 or state[2]==0xffffffffffffffff	false	refused	-
+arrival/arrival.lsrk	14	!=	==	refused	-
+arrival/arrival.lsrk	14	2	3	refused	-
+arrival/arrival.lsrk	15	write	false	refused	-
+arrival/arrival.lsrk	15	write	true	refused	-
+arrival/arrival.lsrk	16	>	>=	refused	-
+arrival/arrival.lsrk	16	false	true	refused	-
+arrival/arrival.lsrk	16	bytes>0xffffffffffffffff-state[0]	true	refused	-
+arrival/arrival.lsrk	16	bytes>0xffffffffffffffff-state[0]	false	refused	-
+arrival/arrival.lsrk	16	-	+	refused	-
+arrival/arrival.lsrk	16	0	1	refused	-
+arrival/arrival.lsrk	17	payload and state[1]==0xffffffffffffffff	true	refused	-
+arrival/arrival.lsrk	17	and	or	refused	-
+arrival/arrival.lsrk	17	false	true	refused	-
+arrival/arrival.lsrk	17	==	!=	refused	-
+arrival/arrival.lsrk	17	payload and state[1]==0xffffffffffffffff	false	refused	-
+arrival/arrival.lsrk	17	0xffffffffffffffff	0xfffffffffffffffe	refused	-
+arrival/arrival.lsrk	17	1	0	refused	-
+arrival/arrival.lsrk	19	payload	false	refused	-
+arrival/arrival.lsrk	19	payload	true	refused	-
+arrival/arrival.lsrk	19	1	0	refused	-
+arrival/arrival.lsrk	20	3	2	refused	-
+arrival/arrival.lsrk	22	true	false	refused	-

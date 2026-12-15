@@ -1,0 +1,81 @@
+fn cp_clocks_expect(dt, now, off: u64, name, text, reserve: Slice[u8], delay: u64, valid: bool) -> bool:
+	var buf: FixedArray[u8, 320]=fixed_new()
+	let instant=f64_from_bits(dt)
+	let clock=f64_from_bits(now)
+	if cp_clocks_instant(instant)!=valid: return false
+	if delay!=0 and f64_to_bits(cp_clocks_delay(dt: instant, now: clock))!=delay: return false
+	let n=cp_clocks_format_into(edit dst: buf.as_mut_slice(), dt: instant, now: clock, offset: f64_from_bits(off), name:, reserve: false)
+	if n!=as_u64(text.len) or not buf.as_slice().eq_at(0, text): return false
+	let m=cp_clocks_format_into(edit dst: buf.as_mut_slice(), dt: instant, now: clock, offset: f64_from_bits(off), name:, reserve: true)
+	return m==as_u64(reserve.len) and buf.as_slice().eq_at(0, reserve)
+
+fn cp_clocks_rescheduled(flags, ms: u32, armed, rearmed, expected: u64) -> bool:
+	var slot: FixedArray[u64, 7]=fixed_new()
+	slot[0]=armed
+	slot[3]=f64_to_bits(42.0)
+	slot[5]=1
+	slot[6]=rearmed
+	let status=cp_reschedule_live(flags:, ms:, nominal: 1000.0, done: 1950.0, cutoff: 2000.0, edit slot: slot.as_mut_slice())
+	return status==0 and slot[3]==expected and slot[6]==rearmed
+
+fn cp_clocks_initialized(flags, ms: u32, interval, armed, expected, keyed: u64) -> bool:
+	var slot: FixedArray[u64, 7]=fixed_new()
+	var update: FixedArray[u64, 7]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	if f64_to_bits(cp_clocks_interval(flags:, ms:))!=interval: return false
+	if cp_clocks_init(flags:, ms:, now: 1000.0, edit dst: slot.as_mut_slice())!=0: return false
+	let result=cp_gate_step(flags:, ms:, now: 1000.0, inherited: false, change: 111.0, gate: true, tag: 3, bits: 1, text: b"", prior: b"", slot: slot.as_slice(), edit dst: update.as_mut_slice())
+	if result==0:
+		if cp_clocks_apply(update: update.as_slice(), text: b"", edit dst: slot.as_mut_slice(), edit key: text.as_mut_slice().take_mut(0))!=0: return false
+	else:
+		if result!=4: return false
+	return slot[0]==armed and slot[1]==keyed*3 and slot[2]==keyed and slot[3]==expected and slot[4]==f64_to_bits(1000.0) and slot[5]==1 and slot[6]==0
+
+fn cp_clocks_order(a, b, wa, wb, armed: u64) -> u32:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[0]=armed
+	rows[1]=a
+	rows[2]=wa
+	rows[3]=1
+	rows[4]=b
+	rows[5]=wb
+	return cp_clocks_due(rows.as_slice())
+
+fn cp_clocks_keyed(tag, bits: u64, present: bool, payload: u64) -> bool:
+	var slot: FixedArray[u64, 7]=fixed_new()
+	var update: FixedArray[u64, 7]=fixed_new()
+	slot[5]=1
+	let status=cp_gate_step(flags: 16, ms: 1000, now: 0.0, inherited: false, change: 0.0, gate: false, tag:, bits:, text: b"cl\xc3\xa9", prior: b"", slot: slot.as_slice(), edit dst: update.as_mut_slice())
+	if not present:
+		if tag==2: return status==2
+		return status==3
+	return status==0 and update[1]==tag and update[2]==payload
+
+fn cp_clocks_snapshot(rows: Slice[u64], bytes: Slice[u8], effects: Slice[u64], changed: bool, count, due: u64, has_due: bool, text, reserve: Slice[u8], has_text: bool) -> bool:
+	if (effects[0]!=0)!=changed or rows[0]!=count: return false
+	var result: FixedArray[u64, 1]=fixed_new()
+	if cp_live_times_due(rows:, edit due: result.as_mut_slice())!=has_due or result[0]!=due: return false
+	if cp_live_times_has_text(rows:, id: 5)!=has_text: return false
+	if count==0: return true
+	return rows[9]==as_u64(text.len) and rows[10]==as_u64(reserve.len) and bytes.eq_at(0, text) and bytes.eq_at(64, reserve)
+
+fn cp_clocks_fired(flags, ms: u32, live: bool, now, cutoff, nominal, anchor, k, after, next_k, rearmed, done, final_ms: u64) -> bool:
+	var slot: FixedArray[u64, 7]=fixed_new()
+	slot[0]=1
+	slot[3]=nominal
+	slot[4]=anchor
+	slot[5]=k
+	if cp_clocks_step(flags:, ms:, live:, now: f64_from_bits(now), cutoff: f64_from_bits(cutoff), edit slot: slot.as_mut_slice())!=0: return false
+	var advanced: FixedArray[u64, 7]=fixed_new()
+	for i in 0..<7: advanced[i]=slot[i]
+	// The phase-key contract increments its number during invoke.
+	if (flags&16)!=0:
+		advanced[1]=2
+		slot[1]=2
+		slot[2]=f64_to_bits(1.0)
+		slot[3]=f64_to_bits(f64_from_bits(now)+u32_to_f64(ms))
+	if cp_clocks_finish(flags:, ms:, live:, ok: true, nominal: f64_from_bits(nominal), done: f64_from_bits(now), cutoff: f64_from_bits(cutoff), advanced: advanced.as_slice(), old: b"", current: b"", edit slot: slot.as_mut_slice())!=0: return false
+	if slot[3]!=after or slot[5]!=next_k or slot[6]!=rearmed: return false
+	if live:
+		if cp_reschedule_live(flags:, ms:, nominal: f64_from_bits(nominal), done: f64_from_bits(done), cutoff: f64_from_bits(cutoff), edit slot: slot.as_mut_slice())!=0: return false
+	return slot[3]==final_ms

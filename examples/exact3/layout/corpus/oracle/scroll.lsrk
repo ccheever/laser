@@ -1,0 +1,123 @@
+// Replay the exact published-fragment order and both state arrays.
+fn lc_check_rounds(data: Slice[u8]) -> bool:
+	facets fuel
+	var p: FixedArray[u32, 25]=fixed_new()
+	var bars: FixedArray[u32, 25]=fixed_new()
+	var frozen: FixedArray[u32, 25]=fixed_new()
+	var next: FixedArray[u32, 25]=fixed_new()
+	var published: FixedArray[i32, 240]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let k=data.read_u32_le(at+4)*6
+		at+=8
+		for i in 0..<n:
+			p[i]=data.read_u32_le(at+4*i)
+			bars[i]=data.read_u32_le(at+4*(n+i))
+			frozen[i]=data.read_u32_le(at+4*(2*n+i))
+		let start=at+20*n
+		for i in 0..<k: published[i]=as_i32(data.read_u32_le(start+4*i))
+		if not lc_scroll_hosts_activate(policies: p.as_slice().take(n), bars: bars.as_slice().take(n), edit frozen: frozen.as_mut_slice().take_mut(n), published: published.as_slice().take(k), edit next: next.as_mut_slice().take_mut(n)): return false
+		for i in 0..<n:
+			if next[i]!=data.read_u32_le(at+4*(3*n+i)): return false
+			if frozen[i]!=data.read_u32_le(at+4*(4*n+i)): return false
+		at=start+4*k
+	return at==data.len
+
+fn lc_check_policy(data: Slice[u8]) -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 384]=fixed_new()
+	var stack: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	let n=data.len/28
+	let limit=n*6
+	for i in 0..<limit: nodes[i]=data.read_u32_le(i*4)
+	if lc_scroll_hosts_policies(nodes: nodes.as_slice().take(limit), edit stack: stack.as_mut_slice().take_mut(n), edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	for i in 0..<n:
+		if dst[i]!=data.read_u32_le((limit+i)*4): return false
+	return true
+
+fn lc_check_gutter(bits, direction, a, b: u32, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[i32, 4]=fixed_new()
+	if not lc_scroll_hosts_gutters(bits:, direction:, vertical: a, horizontal: b, edit sides: dst.as_mut_slice()): return false
+	for i in 0..<4:
+		if dst[i]!=as_i32(expected.read_u32_le(i*4)): return false
+	return true
+
+fn lc_check_initial(current: bool, data, expected: Slice[u8]) -> bool:
+	facets fuel
+	var p: FixedArray[u32, 25]=fixed_new()
+	var bars: FixedArray[u32, 25]=fixed_new()
+	for i in 0..<25: p[i]=data.read_u32_le(i*4)
+	if lc_scroll_hosts_initial(policies: p.as_slice(), current:, edit bars: bars.as_mut_slice().take_mut(24)): return false
+	if not lc_scroll_hosts_initial(policies: p.as_slice(), current:, edit bars: bars.as_mut_slice()): return false
+	for i in 0..<25:
+		if bars[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn lc_check_measured(data: Slice[u8], a, b: u32) -> bool:
+	facets fuel
+	var pixels: FixedArray[u32, 2]=fixed_new()
+	if data.len!=LC_SCROLL_HOSTS_OBSERVATION.len or not data.eq_at(0, LC_SCROLL_HOSTS_OBSERVATION): return false
+	if lc_scroll_hosts_measured_gutters(edit pixels: pixels.as_mut_slice().take_mut(1)): return false
+	if not lc_scroll_hosts_measured_gutters(edit pixels: pixels.as_mut_slice()): return false
+	return pixels[0]==a and pixels[1]==b
+
+pub fn test_lc_scroll_refusal() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[i32, 12]=fixed_new()
+	var flags: FixedArray[u32, 1]=fixed_new()
+	var policy: FixedArray[u32, 1]=fixed_new()
+	var bars: FixedArray[u32, 1]=fixed_new()
+	row[4]=1
+	if lc_scroll_hosts_policies(nodes: row.as_slice(), edit stack: stack.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_scroll_hosts_policies(nodes: row.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if lc_scroll_hosts_policies(nodes: row.as_slice().take(5), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_scroll_hosts_policies(nodes: row.as_slice().take(0), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	for j in 0..<6:
+		if not lc_bad_field(j): return false
+	flags[0]=1
+	dst[0]=55
+	ids[6]=1
+	if lc_scroll_hosts_activate(policies: policy.as_slice(), bars: bars.as_slice(), edit frozen: flags.as_mut_slice(), published: ids.as_slice(), edit next: dst.as_mut_slice()): return false
+	if dst[0]!=55 or flags[0]!=1: return false
+	ids[6]=0
+	ids[11]=2
+	if lc_scroll_hosts_activate(policies: policy.as_slice(), bars: bars.as_slice(), edit frozen: flags.as_mut_slice(), published: ids.as_slice(), edit next: dst.as_mut_slice()): return false
+	if lc_scroll_hosts_activate(policies: policy.as_slice(), bars: bars.as_slice(), edit frozen: flags.as_mut_slice(), published: ids.as_slice().take(11), edit next: dst.as_mut_slice()): return false
+	if lc_scroll_hosts_activate(policies: policy.as_slice().take(0), bars: bars.as_slice(), edit frozen: flags.as_mut_slice(), published: ids.as_slice().take(6), edit next: dst.as_mut_slice()): return false
+	if lc_scroll_hosts_activate(policies: policy.as_slice(), bars: bars.as_slice(), edit frozen: flags.as_mut_slice().take_mut(0), published: ids.as_slice().take(6), edit next: dst.as_mut_slice()): return false
+	if lc_scroll_hosts_activate(policies: policy.as_slice(), bars: bars.as_slice(), edit frozen: flags.as_mut_slice(), published: ids.as_slice().take(6), edit next: dst.as_mut_slice().take_mut(0)): return false
+	if lc_scroll_hosts_gutters(bits: 4, direction: 0, vertical: 0, horizontal: 0, edit sides: ids.as_mut_slice()): return false
+	if lc_scroll_hosts_gutters(bits: 3, direction: 2, vertical: 0, horizontal: 0, edit sides: ids.as_mut_slice()): return false
+	if lc_scroll_hosts_gutters(bits: 3, direction: 0, vertical: 65536, horizontal: 0, edit sides: ids.as_mut_slice()): return false
+	if lc_scroll_hosts_gutters(bits: 3, direction: 0, vertical: 0, horizontal: 65536, edit sides: ids.as_mut_slice()): return false
+	return not lc_scroll_hosts_gutters(bits: 3, direction: 1, vertical: 13, horizontal: 11, edit sides: ids.as_mut_slice().take_mut(3))
+
+fn lc_bad_field(j: u32) -> bool:
+	facets fuel
+	var row: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	row[4]=1
+	row[j]=6
+	return lc_scroll_hosts_policies(nodes: row.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_gutter_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[i32, 4]=fixed_new()
+	if not lc_scroll_hosts_gutters(bits: 3, direction: 1, vertical: 65535, horizontal: 65535, edit sides: dst.as_mut_slice()): return false
+	if dst[0]!=4194240 or dst[3]!=4194240: return false
+	var pixels: FixedArray[u32, 2]=fixed_new()
+	if lc_scroll_hosts_parse_gutters(data: b"null", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[-1,0]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0,65536]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[4294967296,0]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0,1,2]", edit pixels: pixels.as_mut_slice()): return false
+	if lc_scroll_hosts_parse_gutters(data: b"[0,1]x", edit pixels: pixels.as_mut_slice()): return false
+	if not lc_scroll_hosts_parse_gutters(data: b"[65535,0]", edit pixels: pixels.as_mut_slice()): return false
+	return pixels[0]==65535 and pixels[1]==0

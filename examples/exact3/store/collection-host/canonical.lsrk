@@ -1,0 +1,2 @@
+pub fn ch_selected() -> bool:
+	return ch_projected(b"exact_collection_host")

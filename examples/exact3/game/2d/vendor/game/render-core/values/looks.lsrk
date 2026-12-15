@@ -1,0 +1,25 @@
+// These four values are constants of the component declaration. The host
+// supplies the type witness for its own registry. Place has no expiration.
+@export_abi
+pub fn rc_place_id() -> u64:
+	return 0x13b3f5afa0862d1c
+
+@export_abi
+pub fn rc_place_list() -> u64:
+	return 0xffc28d752b99bd39
+
+@export_abi
+pub fn rc_place_index() -> u32:
+	return 0
+
+@export_abi
+pub fn rc_place_class() -> u32:
+	return 2
+
+@export_abi
+pub fn rc_place_equal(a,b: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if a.len!=10 or b.len!=10: return false
+	for i in 0..<10:
+		if f32_from_bits(a[i])!=f32_from_bits(b[i]): return false
+	return true

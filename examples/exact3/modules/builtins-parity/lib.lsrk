@@ -1,0 +1,119 @@
+fn bi_prefix(url, prefix: Slice[u8]) -> bool:
+  if prefix.len>url.len: return false
+  for i in 0..<prefix.len:
+    var c=url[i]
+    if c>=65 and c<=90: c+=32
+    if c!=prefix[i]: return false
+  return true
+
+// The presence mask distinguishes an empty optional field from an absent one.
+@export_abi
+pub fn bi_share(title,text,url,png: Slice[u8], mask: u32) -> u32:
+  facets no_gc, fuel
+  if base_validate(title)!=as_u64(title.len) or base_validate(text)!=as_u64(text.len) or base_validate(url)!=as_u64(url.len): return 4
+  if text.len==0 and url.len==0 and png.len==0: return 1
+  if (mask&1)!=0 and not bi_prefix(url:,prefix: b"https://") and not bi_prefix(url:,prefix: b"http://"): return 2
+  if (mask&2)!=0 and (png.len<8 or not png.eq_at(0,b"\x89PNG\r\n\x1a\n")): return 3
+  return 0
+
+fn bi_equal(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_compare(a:,b:)==0
+
+// Grants are concatenated bytes with exclusive end offsets. An empty
+// scheme is legal in the reference when the empty string is granted.
+@export_abi
+pub fn bi_open(raw,grants: Slice[u8],ends: Slice[u32],edit lower: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if base_validate(raw)!=as_u64(raw.len): return 1
+  var n: u32=0
+  while n<raw.len:
+    let c=raw[n]
+    if c==58: break
+    if not ((c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==43 or c==45 or c==46): return 1
+    if n>=lower.len: return 4
+    lower[n]=c
+    n+=1
+  if n==raw.len or n+1==raw.len: return 1
+  let _=base_ascii(edit s: lower.take_mut(n),upper: false)
+  let scheme=lower.take(n)
+  let denied=(as_u64(n)<<32)|2
+  if bi_equal(a: scheme,b: b"javascript") or bi_equal(a: scheme,b: b"data") or bi_equal(a: scheme,b: b"vbscript") or bi_equal(a: scheme,b: b"file"): return denied
+  var start: u32=0
+  for i in 0..<ends.len:
+    let stop=ends[i]
+    if stop<start or stop>grants.len: return 4
+    let grant=grants.tail(start).take(stop-start)
+    if base_validate(grant)!=as_u64(grant.len): return 4
+    if bi_equal(a: scheme,b: grant): return 0
+    start=stop
+  return denied
+
+@export_abi
+pub fn bi_complete(ok: bool) -> u32:
+  if ok: return 0
+  return 3
+
+// First four words are backend, destroyed, last token and live count.
+// The remaining words hold a dense unordered set. Capacity refusal
+// leaves the sequence untouched so a caller may grow and retry.
+@export_abi
+pub fn bi_wake(edit state: Slice[u64],op: u32,arg: u64) -> u64:
+  facets no_gc, fuel
+  if state.len<4: return 0
+  if op==0:
+    if arg>=5: return 0
+    state[0]=arg
+    for i in 1..<4:
+      state[i]=0
+    return 1
+  if op==1: return state[0]
+  if state[1]!=0: return 0
+  if op==2:
+    if state[3]>0: return 1
+    return 0
+  if state[3]>as_u64(state.len-4): return 0
+  let count=as_u32(state[3])
+  if op==3:
+    if count==state.len-4 or state[2]==0xffffffffffffffff: return 0
+    state[2]=state[2]+1
+    state[count+4]=state[2]
+    state[3]=state[3]+1
+    return state[2]
+  if op==4:
+    for j in 0..<count:
+      if state[j+4]==arg:
+        state[j+4]=state[count+3]
+        state[3]=state[3]-1
+        return 1
+    return 0
+  if op==5:
+    state[1]=1
+    state[3]=0
+    return 1
+  return 0
+
+@export_abi
+pub fn bi_backend(tag: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let words: Slice[u8]=b"apple-idle-timer\x00android-keep-screen-on\x00web-screen-wake-lock\x00windows-execution-state\x00linux-xdg-inhibit-portal\x00"
+  var start: u32=0
+  var index: u32=0
+  for i in 0..<words.len:
+    if words[i]==0:
+      if index==tag:
+        if i-start>dst.len: return 0
+        for j in start..<i:
+          dst[j-start]=words[j]
+        return i-start
+      index+=1
+      start=i+1
+  return 0
+
+@export_abi
+pub fn bi_grow(state: Slice[u64]) -> bool:
+  return state.len>=4 and state[1]==0 and state[3]==as_u64(state.len-4)
+
+@export_abi
+pub fn bi_exhausted(state: Slice[u64]) -> bool:
+  return state.len>=4 and state[1]==0 and state[2]==0xffffffffffffffff

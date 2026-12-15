@@ -1,0 +1,1 @@
+rustc --edition 2024 -O -C panic=abort "$view/oracle/generate.rs" "${deps[@]}" -L "$here" --extern "$stock" --extern "adapted=$here/libadapted.rlib" --extern "observed=$here/libobserved.rlib" --extern "view_ffi=$here/libview_ffi.rlib" -o generate

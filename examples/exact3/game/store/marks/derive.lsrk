@@ -1,0 +1,18 @@
+// A page loan to the whole-page predicate needs all rows initialized
+// and all of them selected. A watched page uses individual writes.
+@export_abi
+pub fn gs_derive_whole(present, picked: Slice[u64], watched: bool) -> bool:
+	if watched or present.len!=picked.len: return false
+	if present.len!=1 and present.len!=8: return false
+	let n=present.len
+	for i in 0..<n:
+		if (present[i]&picked[i])!=18446744073709551615: return false
+	return true
+
+@export_abi
+pub fn gs_derive_rows(present, picked: u64) -> u64:
+	return present&picked
+
+@export_abi
+pub fn gs_derive_insert(selected, existing: u64, force: bool) -> bool:
+	return force or (selected&(~existing))!=0

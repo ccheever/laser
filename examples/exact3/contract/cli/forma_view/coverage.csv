@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/forma_answers.rs,57,src,untouched,0,,forma_view
+contract/cli/src/forma_base.rs,720,src,untouched,0,,forma_view
+contract/cli/src/forma_explain.rs,292,src,untouched,0,,forma_view
+contract/cli/src/forma_packages.rs,532,src,untouched,0,,forma_view
+contract/cli/tests/it/forma_base_expression.rs,509,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_base_scale.rs,257,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_base_shadow.rs,557,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_describe_library.rs,225,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_scheme.rs,263,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_serve_explain.rs,326,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_serve_packages.rs,988,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_var.rs,302,test,untouched,0,,forma_view

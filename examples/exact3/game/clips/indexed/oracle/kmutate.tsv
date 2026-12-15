@@ -1,0 +1,62 @@
+file	line	class	was	became	initial	source	follow_up
+pair.lsrk	3	1	>=	>	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	3	1	!=	==	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	3	1	and	or	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	3	2	&	|	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	3	3	0x7f800000	0x7f800001	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	3	3	0x7f800000	0x7f800001	SURVIVED	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	equivalent
+pair.lsrk	3	3	0x7f800000	0x7f7fffff	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	3	3	0x7f800000	0x7f7fffff	refused	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000	initial rejection
+pair.lsrk	8	1	clip!=id or ticks!=length	false	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	8	1	clip!=id or ticks!=length	true	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	8	1	or	and	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	8	1	!=	==	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	8	1	!=	==	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	8	3	1	0	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	8	3	1	2	refused	if clip!=id or ticks!=length: return 1	initial rejection
+pair.lsrk	9	1	not	(removed)	refused	if not gci_valid(weight): return 2	initial rejection
+pair.lsrk	9	1	not gci_valid(weight)	false	refused	if not gci_valid(weight): return 2	initial rejection
+pair.lsrk	9	1	not gci_valid(weight)	true	refused	if not gci_valid(weight): return 2	initial rejection
+pair.lsrk	9	3	2	1	refused	if not gci_valid(weight): return 2	initial rejection
+pair.lsrk	9	3	2	3	refused	if not gci_valid(weight): return 2	initial rejection
+pair.lsrk	10	3	0	1	refused	return 0	initial rejection
+sample.lsrk	7	1	not ga_curve(b: dir, node: row/3, track: row%3, bytes: keys.len, edit ends: ends.as_mut_slice())	false	refused	if not ga_curve(b: dir, node: row/3, track: row%3, bytes: keys.len, edit ends: ends.as_mut_slice()): return 3	initial rejection
+sample.lsrk	7	1	not	(removed)	refused	if not ga_curve(b: dir, node: row/3, track: row%3, bytes: keys.len, edit ends: ends.as_mut_slice()): return 3	initial rejection
+sample.lsrk	9	1	count==0	true	refused	if count==0: return 0	initial rejection
+sample.lsrk	9	1	count==0	false	refused	if count==0: return 0	initial rejection
+sample.lsrk	15	1	w.action<3	false	refused	while w.action<3:	initial rejection
+sample.lsrk	23	1	<	<=	refused	for i in 0..<4:	initial rejection
+sample.lsrk	27	1	w.action==2	false	refused	if w.action==2:	initial rejection
+sample.lsrk	29	1	<	<=	refused	for i in 0..<4:	initial rejection
+sample.lsrk	33	1	==	!=	refused	if w.action==4:	initial rejection
+sample.lsrk	33	1	w.action==4	true	refused	if w.action==4:	initial rejection
+sample.lsrk	33	1	w.action==4	false	refused	if w.action==4:	initial rejection
+sample.lsrk	34	1	false	true	refused	value=gcx_interpolate(kind: gci_kind(row%3), interp:, start:, end:, pos:, v: v.as_slice(), ignore_tangents: false)	initial rejection
+sample.lsrk	35	1	not	(removed)	refused	if not value.ok: return 2	initial rejection
+sample.lsrk	42	1	value.steps	true	refused	if value.steps: vals[at+5]=1.0	initial rejection
+sample.lsrk	46	1	==	!=	refused	if track==1: return 3	initial rejection
+sample.lsrk	46	1	track==1	false	refused	if track==1: return 3	initial rejection
+sample.lsrk	58	1	values[6*i+5]!=zero	false	refused	if values[6*i+5]!=zero: steps[i]=1	initial rejection
+sample.lsrk	78	1	first>size or count>size-first	true	refused	if first>size or count>size-first: return 3	initial rejection
+sample.lsrk	78	1	first>size or count>size-first	false	refused	if first>size or count>size-first: return 3	initial rejection
+sample.lsrk	79	1	>	>=	refused	if n>3 or entries.len<n*3: return 2	initial rejection
+sample.lsrk	79	1	or	and	SURVIVED	if n>3 or entries.len<n*3: return 2	gci_short_inputs
+sample.lsrk	79	1	<	<=	refused	if n>3 or entries.len<n*3: return 2	initial rejection
+sample.lsrk	79	1	n>3 or entries.len<n*3	true	refused	if n>3 or entries.len<n*3: return 2	initial rejection
+sample.lsrk	80	1	<	<=	refused	for e in 0..<n:	initial rejection
+sample.lsrk	83	1	e==2	false	refused	if e==2: len=d2.len	initial rejection
+sample.lsrk	84	1	or	and	refused	if len/24!=nodes.len/56 or not gci_valid(f32_from_bits(as_u32(entries[3*e+2]))): return 2	initial rejection
+sample.lsrk	85	1	<	<=	refused	for j in 0..<3:	initial rejection
+sample.lsrk	89	1	palette	true	refused	if palette: node=joints.read_u32_le(node*56)	initial rejection
+sample.lsrk	90	1	>=	>	SURVIVED	if node>=nodes.len/56: return 3	gci_short_inputs
+sample.lsrk	90	1	node>=nodes.len/56	true	refused	if node>=nodes.len/56: return 3	initial rejection
+sample.lsrk	101	1	weight==zero	true	refused	if weight==zero: continue	initial rejection
+sample.lsrk	104	1	pos>last	false	refused	if pos>last: pos=last	initial rejection
+sample.lsrk	106	1	==	!=	refused	if e==0:	initial rejection
+sample.lsrk	108	1	==	!=	refused	else if e==1:	initial rejection
+sample.lsrk	108	1	e==1	true	refused	else if e==1:	initial rejection
+sample.lsrk	117	1	not ok	false	SURVIVED	if not ok: return 2	equivalent
+sample.lsrk	120	1	track==1	false	refused	if track==1:	initial rejection
+sample.lsrk	120	1	track==1	true	refused	if track==1:	initial rejection
+sample.lsrk	123	1	track==2	false	refused	if track==2: offset+=7	initial rejection
+sample.lsrk	124	1	<	<=	refused	for k in 0..<width:	initial rejection

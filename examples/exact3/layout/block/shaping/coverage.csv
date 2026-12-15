@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/inline_cache.rs,308,src,complete,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"K owns dense slots, bucket chains, budget, digest, move-to-back and ordered releases. The native adapter retains Rc payloads."
+layout/block/src/shaper.rs,484,src,complete,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"K owns request and font directories, scheduling, revision, reply transfers, cursor bounds and deterministic shaping. The host provides services and retained handles."
+layout/block/src/shaper/tests.rs,47,test,replayed,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,"Both directions and both long mixed UTF-8 sizes replayed. Native test checks all glyphs, flags and poll bounds."
+layout/block/tests/prepared_cache.rs,250,test,replayed,3,shaping/cache.lsrk shaping/shaper.lsrk shaping/glyphs.lsrk shaping/index.lsrk,Cache admission and reuse checked against native calls and recorded histories for both tests.

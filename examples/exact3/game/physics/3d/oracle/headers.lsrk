@@ -1,0 +1,15 @@
+from "fields.lsrk" import P3Span, P3Result
+
+// An integration fixture for the import boundary. No committed prefix
+// on refusal, even when start+count would wrap in the host.
+fn p3_span_check(span: P3Span, limit: u32) -> P3Result:
+	if span.start>limit or span.count>limit-span.start:
+		return P3Result(status: 1, detail: span.start, done: 0, left: as_u64(limit))
+	return P3Result(status: 0, detail: 0, done: span.count, left: as_u64(limit-span.count))
+
+pub fn test_p3_imported_span() -> bool:
+	let full=p3_span_check(span: P3Span(start: 0, count: 8), limit: 8)
+	let empty=p3_span_check(span: P3Span(start: 8, count: 0), limit: 8)
+	let outside=p3_span_check(span: P3Span(start: 0xffffffff, count: 1), limit: 8)
+	let beyond=p3_span_check(span: P3Span(start: 4, count: 5), limit: 8)
+	return full.status==0 and full.done==8 and full.left==0 and empty.status==0 and empty.left==8 and outside.status==1 and outside.done==0 and outside.left==8 and beyond.status==1

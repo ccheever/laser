@@ -1,0 +1,117 @@
+// The first three slots are reserved for cs_p_use_tail. Slot 11 holds
+// the first live binding for the side table, even on a later refusal.
+fn cs_p_parse_grouped_use_names(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  f[11]=CS_NONE
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"{"): return cs_view_expected(p:, tokens:, text:, word: b"{", edit f:, edit dst:)
+  var count: u32=0
+  while true:
+    let blank=cs_p_skip_newlines(edit p:, tokens:)
+    if cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_peek_kind(p:, tokens:)==CS_T_EOF: break
+    let mark=cs_p_mark(p:, tokens:)
+    let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+    let name=cs_p_ident(edit p:, tokens:, text:)
+    if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    if not discard and count==0: f[11]=name.value
+    var alias=CS_NONE
+    if cs_p_at_ident(p:, tokens:, text:, word: b"as"):
+      let sep=cs_p_next(edit p:, tokens:)
+      let local=cs_p_ident(edit p:, tokens:, text:)
+      if local.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      alias=local.value
+    if discard:
+      if not cs_p_finish(edit p:, tokens:, mark:, kind: 8, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+    else:
+      if rows.len<3 or count>=(rows.len-3)/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      rows[3+2*count]=name.value
+      rows[4+2*count]=alias
+      count+=1
+    let trailing=cs_p_skip_newlines(edit p:, tokens:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  let skipped=cs_p_skip_newlines(edit p:, tokens:)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"}"): return cs_view_expected(p:, tokens:, text:, word: b"}", edit f:, edit dst:)
+  return CsResult(status: CS_OK, value: count)
+
+// Keys are consecutive triples of API name, endpoint and lowered alias.
+fn cs_p_parse_source_target(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  let first=cs_p_ident(edit p:, tokens:, text:)
+  f[11]=CS_NONE
+  if first.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+  f[11]=first.value
+  var n=cs_p_print_atom(t: cs_token_at(tokens:, idx: first.value), text:, edit dst:, pos: 0)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"."):
+    let ep=cs_p_ident(edit p:, tokens:, text:)
+    if ep.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    let a=cs_token_at(tokens:, idx: first.value)
+    let b=cs_token_at(tokens:, idx: ep.value)
+    let count=keys.len/3
+    for i in 0..<count:
+      let x=cs_view_key(keys:, index: 3*i)
+      let y=cs_view_key(keys:, index: 3*i+1)
+      let z=cs_view_key(keys:, index: 3*i+2)
+      if cs_token_word(t: a, text:, word: names.tail(x.start).take(x.end-x.start)) and cs_token_word(t: b, text:, word: names.tail(y.start).take(y.end-y.start)):
+        n=cs_bytes(edit dst:, pos: 0, src: names.tail(z.start).take(z.end-z.start))
+        if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+        f[3]=n
+        return CsResult(status: CS_OK, value: n)
+    n=cs_bytes(edit dst:, pos: n, src: b"__")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: ep.value), text:, edit dst:, pos: n)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  f[3]=n
+  return CsResult(status: CS_OK, value: n)
+
+// Capability triples hold the CsAppCapability tag, payload token or
+// CS_NONE for unit variants, and the original capability name token.
+fn cs_p_parse_app_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  let mark=cs_p_mark(p:, tokens:)
+  let name=cs_view_header(edit p:, tokens:, text:, word: b"app", edit f:, edit dst:)
+  if name.status!=0: return name
+  var count: u32=0
+  if cs_p_at_ident(p:, tokens:, text:, word: b"uses"):
+    let uses=cs_p_next(edit p:, tokens:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"\x5b"): return cs_view_expected(p:, tokens:, text:, word: b"\x5b", edit f:, edit dst:)
+    while not cs_p_at_punct(p:, tokens:, text:, word: b"\x5d") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      let sm=cs_p_mark(p:, tokens:)
+      let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+      let cap=cs_p_ident(edit p:, tokens:, text:)
+      if cap.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      let t=cs_token_at(tokens:, idx: cap.value)
+      var tag: u32=4
+      var value=cap.value
+      if cs_token_word(t:, text:, word: b"http"):
+        tag=0
+        if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return cs_view_expected(p:, tokens:, text:, word: b"(", edit f:, edit dst:)
+        if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+          if discard:
+            var size=cs_bytes(edit dst:, pos: 0, src: b"expected an origin URL in quotes, found ")
+            size=cs_p_describe(t: cs_p_peek(p:, tokens:), text:, edit dst:, pos: size)
+            return cs_view_error(edit f:, status: CS_VIEW_STRING, id: p.pos, size: size)
+          let n=cs_bytes(edit dst:, pos: 0, src: b"`http(...)` expects a quoted origin URL, e.g. `http(\x22https://notes.example\x22)`")
+          return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+        value=p.pos
+        let origin=cs_p_next(edit p:, tokens:)
+        if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+      else if cs_token_word(t:, text:, word: b"routes"): tag=1
+      else if cs_token_word(t:, text:, word: b"timers"): tag=2
+      else if cs_token_word(t:, text:, word: b"storage"): tag=3
+      if discard:
+        if not cs_p_finish(edit p:, tokens:, mark: sm, kind: 8, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+      else:
+        if count>=rows.len/3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+        if tag>=1 and tag<=3: value=CS_NONE
+        rows[count*3]=tag
+        rows[count*3+1]=value
+        rows[count*3+2]=cap.value
+        count+=1
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"\x5d"): return cs_view_expected(p:, tokens:, text:, word: b"\x5d", edit f:, edit dst:)
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  if not cs_p_finish(edit p:, tokens:, mark:, kind: 15, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+  if f[7]!=0:
+    let root=cs_token_at(tokens:, idx: name.value)
+    let tail=text.tail(root.text.start)
+    return cs_view_repeat_decl(what: b"app", name: tail.take(root.text.end-root.text.start), edit f:, edit dst:)
+  return CsResult(status: CS_OK, value: count)

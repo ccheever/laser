@@ -1,0 +1,225 @@
+fn ca_module(x: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	let exact=ca_find(x:, root: 1, tag: CA_MODULE, key:)
+	if exact!=0: return exact
+	var n: u32=0
+	while n<ca_len(x:, i: key) and x[key+25+n]!=46:
+		n+=1
+	if n==ca_len(x:, i: key): return 0
+	let rest=x.tail(key+25)
+	let prefix=rest.take(n)
+	var m=ca_child(x:, i: 1)
+	while m!=0:
+		if ca_tag(x:, i: m)==CA_MODULE and ca_is(x:, a: m, s: prefix): return m
+		m=ca_next(x:, i: m)
+	return 0
+
+fn ca_capability(x: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	if ca_in(x:, i: key, names: b"playSound|playSounds|stopSounds|setSounds"): return 1
+	if ca_in(x:, i: key, names: b"copyText"): return 2
+	if ca_in(x:, i: key, names: b"saveFile|showOpenFilePicker|showDirectoryPicker|showSaveFilePicker|requestPermission|showPicker"): return 3
+	if ca_in(x:, i: key, names: b"haptic"): return 4
+	if ca_in(x:, i: key, names: b"requestMIDIAccess|sendMIDI"): return 5
+	if ca_in(x:, i: key, names: b"openURL"): return 6
+	if ca_in(x:, i: key, names: b"share"): return 7
+	if ca_in(x:, i: key, names: b"openWindow|setWindowOpacity|hideWindow|requestFullscreen|exitFullscreen|requestPictureInPicture|exitPictureInPicture|openDevTools"): return 8
+	return ca_module(x:, key:)
+
+fn ca_cap_name(x: Slice[u8], cap: u32, edit d: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	if cap==1: return ca_text(edit d:, p:, s: b"audio")
+	if cap==2: return ca_text(edit d:, p:, s: b"clipboard")
+	if cap==3: return ca_text(edit d:, p:, s: b"files")
+	if cap==4: return ca_text(edit d:, p:, s: b"haptics")
+	if cap==5: return ca_text(edit d:, p:, s: b"midi")
+	if cap==6: return ca_text(edit d:, p:, s: b"open-url")
+	if cap==7: return ca_text(edit d:, p:, s: b"share")
+	if cap==8: return ca_text(edit d:, p:, s: b"window")
+	if cap==9: return ca_text(edit d:, p:, s: b"timers")
+	if cap==10: return ca_text(edit d:, p:, s: b"storage")
+	return ca_name(edit d:, p:, x:, i: cap)
+
+fn ca_allowed(x: Slice[u8], app,cap: u32) -> bool:
+	facets no_gc, fuel
+	if cap==9: return ca_first(x:, root: app, tag: CA_TIMER)!=0
+	if cap==10: return ca_first(x:, root: app, tag: CA_PERSIST)!=0
+	var a=ca_child(x:, i: app)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_CAP:
+			if cap==1 and ca_is(x:, a:, s: b"audio"): return true
+			if cap==2 and ca_is(x:, a:, s: b"clipboard"): return true
+			if cap==3 and ca_is(x:, a:, s: b"files"): return true
+			if cap==4 and ca_is(x:, a:, s: b"haptics"): return true
+			if cap==5 and ca_is(x:, a:, s: b"midi"): return true
+			if cap==6 and ca_is(x:, a:, s: b"open-url"): return true
+			if cap==7 and ca_is(x:, a:, s: b"share"): return true
+			if cap==8 and ca_is(x:, a:, s: b"window"): return true
+			if cap>10 and ca_same(x:, a: cap, b: a): return true
+		a=ca_next(x:, i: a)
+	return false
+
+fn ca_require_cap(x: Slice[u8], app,i,cap: u32, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if cap==0 or ca_allowed(x:, app:, cap:): return pos
+	var j: u32=1
+	while j<w[0]:
+		if w[j]==cap and w[j+1]==ca_span(x:, i:): return pos
+		j+=2
+	w[j]=cap
+	w[j+1]=ca_span(x:, i:)
+	w[0]=j+2
+	var p=pos
+	p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-undeclared-capability")
+	let t=ca_tag(x:, i:)
+	if t==CA_TASK:
+		p=ca_text(edit d:, p:, s: b"`task ")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b"` uses a timer, which")
+	else if t==CA_SEQUENCE:
+		p=ca_text(edit d:, p:, s: b"`sequence ")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b"` uses a timer, which")
+	else if t==CA_PERSIST:
+		p=ca_text(edit d:, p:, s: b"`state ")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b" ... persist`")
+	else if t==CA_COLLECTION:
+		p=ca_text(edit d:, p:, s: b"`collection ")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b"`")
+	else if t==CA_ATTR:
+		p=ca_text(edit d:, p:, s: b"`midimessage=`")
+	else if t==CA_RESOURCE:
+		if cap==5:
+			p=ca_text(edit d:, p:, s: b"`exactMIDI()`")
+		else if cap==10:
+			p=ca_text(edit d:, p:, s: b"`resource ")
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_text(edit d:, p:, s: b" ... keep`")
+		else:
+			p=ca_text(edit d:, p:, s: b"`resource ")
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_text(edit d:, p:, s: b"` calls module `")
+			p=ca_name(edit d:, p:, x:, i: cap)
+			p=ca_text(edit d:, p:, s: b"`, which")
+	else if t==CA_SEND:
+		p=ca_text(edit d:, p:, s: b"`send ... = ")
+		p=ca_name(edit d:, p:, x:, i: ca_first(x:, root: i, tag: CA_SOURCE))
+		p=ca_text(edit d:, p:, s: b"(...)`")
+	else:
+		p=ca_text(edit d:, p:, s: b"`")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b"(...)`")
+	p=ca_text(edit d:, p:, s: b" requires `")
+	p=ca_cap_name(x:, cap:, edit d:, p:)
+	p=ca_text(edit d:, p:, s: b"` in `app ")
+	p=ca_name(edit d:, p:, x:, i: app)
+	p=ca_text(edit d:, p:, s: b" uses [...]`")
+	p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_capabilities(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let app=ca_first(x:, root: 1, tag: CA_APP)
+	if app==0: return p
+	var a=ca_child(x:, i: app)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_HTTP:
+			let code=ca_http(x:, i: a, edit d:, pos: p)
+			if code==CA_FULL: return CA_FULL
+			if code<=6:
+				p=ca_error(edit d:, pos: p, span: ca_span(x:, i: a), id: b"analyze-undeclared-capability")
+				p=ca_text(edit d:, p:, s: b"`http(\"")
+				p=ca_name(edit d:, p:, x:, i: a)
+				p=ca_text(edit d:, p:, s: b"\")` in `app ")
+				p=ca_name(edit d:, p:, x:, i: app)
+				p=ca_text(edit d:, p:, s: b" uses [...]` is not a valid HTTP origin: ")
+				p=ca_normal(x:, i: a, edit d:, pos: p)
+				p=ca_byte(edit d:, p:, v: 0)
+		if ca_tag(x:, i: a)==CA_CAP and not ca_in(x:, i: a, names: b"audio|camera|clipboard|files|haptics|midi|open-url|share|wakelock|window") and ca_find(x:, root: 1, tag: CA_MODULE, key: a)==0:
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i: a), id: b"analyze-unknown-capability")
+			p=ca_text(edit d:, p:, s: b"unknown capability `")
+			p=ca_name(edit d:, p:, x:, i: a)
+			p=ca_text(edit d:, p:, s: b"` in `app ")
+			p=ca_name(edit d:, p:, x:, i: app)
+			p=ca_text(edit d:, p:, s: b" uses [...]`: known capabilities are `http(\"origin\")`, `routes`, `timers`, `storage`, `audio`, `camera`, `clipboard`, `files`, `haptics`, `midi`, `open-url`, `share`, `wakelock`, `window`, or a declared `module` name")
+			p=ca_byte(edit d:, p:, v: 0)
+		a=ca_next(x:, i: a)
+	a=ca_child(x:, i: 1)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_SOURCE:
+			var line=ca_child(x:, i: a)
+			while line!=0:
+				let url=ca_child(x:, i: line)
+				if url!=0 and ca_is(x:, a: line, s: b"url"):
+					let n=ca_http(x:, i: url, edit d:, pos: p)
+					if n==CA_FULL: return CA_FULL
+					var result: u32=0
+					if n>6: result=ca_permitted(x:, app:, url:, size: n, edit d:, pos: p)
+					if result==CA_FULL: return CA_FULL
+					if result==0:
+						p=ca_error(edit d:, pos: p, span: ca_span(x:, i: line), id: b"analyze-undeclared-capability")
+						p=ca_text(edit d:, p:, s: b"`source ")
+						p=ca_name(edit d:, p:, x:, i: a)
+						p=ca_text(edit d:, p:, s: b"` ")
+						if n<=6:
+							p=ca_text(edit d:, p:, s: b"URL `")
+							p=ca_name(edit d:, p:, x:, i: url)
+							p=ca_text(edit d:, p:, s: b"` has no static HTTP origin permitted by `app ")
+							p=ca_name(edit d:, p:, x:, i: app)
+							p=ca_text(edit d:, p:, s: b" uses [...]`: ")
+							p=ca_normal(x:, i: url, edit d:, pos: p)
+						else:
+							p=ca_text(edit d:, p:, s: b"reaches `")
+							p=ca_normal(x:, i: url, edit d:, pos: p)
+							p=ca_text(edit d:, p:, s: b"`, which is not permitted by `app ")
+							p=ca_name(edit d:, p:, x:, i: app)
+							p=ca_text(edit d:, p:, s: b" uses [...]`: add `http(\"")
+							p=ca_normal(x:, i: url, edit d:, pos: p)
+							p=ca_text(edit d:, p:, s: b"\")`")
+						p=ca_byte(edit d:, p:, v: 0)
+				line=ca_next(x:, i: line)
+		a=ca_next(x:, i: a)
+	let routes=ca_first(x:, root: 1, tag: CA_ROUTES)
+	if routes!=0 and ca_first(x:, root: app, tag: CA_ROUTES)==0:
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i: routes), id: b"analyze-undeclared-capability")
+		p=ca_text(edit d:, p:, s: b"`routes` requires `routes` in `app ")
+		p=ca_name(edit d:, p:, x:, i: app)
+		p=ca_text(edit d:, p:, s: b" uses [...]`")
+		p=ca_byte(edit d:, p:, v: 0)
+	w[0]=1
+	a=ca_child(x:, i: 1)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_COMPONENT or ca_tag(x:, i: a)==CA_ROOT:
+			for phase in 0..<4:
+				var i=ca_child(x:, i: a)
+				while i!=0:
+					let t=ca_tag(x:, i:)
+					if phase==0 and ((t==CA_TASK and ca_first(x:, root: i, tag: CA_CHANGE)==0) or t==CA_SEQUENCE): p=ca_require_cap(x:, app:, i:, cap: 9, edit w:, edit d:, pos: p)
+					if phase==1 and t==CA_PERSIST: p=ca_require_cap(x:, app:, i:, cap: 10, edit w:, edit d:, pos: p)
+					if phase==2 and t==CA_RESOURCE:
+						let src=ca_first(x:, root: i, tag: CA_SOURCE)
+						if ca_first(x:, root: i, tag: CA_KEEP)!=0: p=ca_require_cap(x:, app:, i:, cap: 10, edit w:, edit d:, pos: p)
+						if ca_is(x:, a: src, s: b"exactMIDI"): p=ca_require_cap(x:, app:, i:, cap: 5, edit w:, edit d:, pos: p)
+						p=ca_require_cap(x:, app:, i:, cap: ca_module(x:, key: src), edit w:, edit d:, pos: p)
+					if phase==3 and t==CA_ACTION:
+						var s=ca_start(x:, i:)
+						while s<ca_end(x:, i:):
+							if ca_tag(x:, i: s)==CA_SEND: p=ca_require_cap(x:, app:, i: s, cap: ca_capability(x:, key: ca_child(x:, i: s)), edit w:, edit d:, pos: p)
+							if ca_tag(x:, i: s)==CA_COMMAND: p=ca_require_cap(x:, app:, i: s, cap: ca_capability(x:, key: s), edit w:, edit d:, pos: p)
+							s=ca_start(x:, i: s)
+					i=ca_next(x:, i:)
+		a=ca_next(x:, i: a)
+	let view=ca_first(x:, root: ca_first(x:, root: 1, tag: CA_ROOT), tag: CA_VIEW)
+	a=ca_start(x:, i: view)
+	while a<ca_end(x:, i: view):
+		if ca_tag(x:, i: a)==CA_ATTR and ca_tag(x:, i: ca_parent(x:, i: a))==CA_ELT and ca_is(x:, a:, s: b"midimessage"): p=ca_require_cap(x:, app:, i: a, cap: 5, edit w:, edit d:, pos: p)
+		a=ca_start(x:, i: a)
+	a=ca_child(x:, i: 1)
+	while a!=0:
+		if ca_tag(x:, i: a)==CA_COLLECTION: p=ca_require_cap(x:, app:, i: a, cap: 10, edit w:, edit d:, pos: p)
+		a=ca_next(x:, i: a)
+	return p
+

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+motion.lsrk	12	1	or	and	refused	11	if bits==0 or bits>=0x7f800000: return false
+motion.lsrk	27	1	>	>=	SURVIVED	8	if start>data.len: return 0
+motion.lsrk	40	1	(mask&32)!=0	true	refused	10	if (mask&32)!=0: n+=8
+motion.lsrk	41	1	>	>=	refused	17	if n>data.len-pos: return 0
+motion.lsrk	56	1	>	>=	SURVIVED	12	if n>data.len-name: return 0
+motion.lsrk	61	1	>	>=	refused	7	if data[props+12]>1 or data[props+13]>1: return 0
+motion.lsrk	64	1	or	and	refused	7	if count_at==0 or data.len-count_at<4: return 0
+motion.lsrk	69	1	==	!=	refused	12	if pos==0: return 0
+motion.lsrk	107	1	exit	true	refused	11	if exit: slot=4
+motion.lsrk	110	1	owned	false	refused	10	if owned: inputs[slot+1]=id

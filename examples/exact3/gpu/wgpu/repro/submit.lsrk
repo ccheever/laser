@@ -1,0 +1,5 @@
+// A scope is still pending on another worker. Its earlier error must
+// replace the recorded one when its completion arrives.
+pub fn test_wg_repro_scope() -> bool:
+	if wg_scope(done: 0, refused: true, old: 2, index: 1)!=1: return false
+	return wg_scope(done: 2, refused: true, old: 2, index: 1)==2

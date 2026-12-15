@@ -1,0 +1,16 @@
+strings	action	binding!=4	binding!=3
+strings	prop	binding!=5	binding!=2
+strings	locale_limit	tag.len>64	tag.len>63
+strings	dash	if empty: return false	if not empty: return false
+strings	base	found=i	found=i+1
+strings	arity	argc!=1	argc==0
+strings	enum	rows[3]!=0	rows[3]!=3
+strings	unknown	kind: 10, at: 2	kind: 10, at: 0
+strings	ambiguous	if found!=0: return 0	if found!=0: return found
+strings	transpose	return a[skip]==b[skip+1]	return a[skip]!=b[skip+1]
+strings	duplicate	given twice	given again
+strings	typed	at: at+1, name: x	at: at, name: x
+strings	wanted	used[i]=1	used[i]=0
+strings	order	6*first+2]))<0	6*first+2]))>0
+strings	escaped	if piece.name.len==0: continue	if piece.name.len==0: break
+strings	short	n>as_u64(dst.len)	n>=as_u64(dst.len)

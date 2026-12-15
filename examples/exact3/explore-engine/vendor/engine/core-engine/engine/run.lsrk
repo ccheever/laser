@@ -1,0 +1,68 @@
+// Turn sequencing. Each completion supplies the facts for the operation
+// just requested. Stop actions 16..21 return the indicated verdict.
+// Do not record failed admission, ended clocks or stale targets.
+@export_abi
+fn ce_run(previous, facts: u32) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		// Posted input, armed wake.
+		if (facts&1)==0: return 16
+		if (facts&2)!=0: return 2
+		return 3
+	if previous==2: return 17
+	if previous==3:
+		// Admission, clock interval, session, timed arrival.
+		if (facts&1)==0: return 17
+		if (facts&2)!=0 and (facts&4)==0: return 18
+		if (facts&8)!=0: return 4
+	if previous==3 or previous==4:
+		// DATA or TIMERS, live sample.
+		if (facts&16)!=0 and (facts&32)!=0: return 5
+	if previous==3 or previous==4 or previous==5:
+		if (facts&16)!=0 and (facts&2)!=0: return 6
+	if previous>=3 and previous<=6:
+		// A due clock returned its own verdict.
+		if previous==6 and (facts&64)!=0: return 7
+		return 8
+	if previous==7: return 17
+	if previous==8:
+		// A shown input must have an admissible target.
+		if (facts&1)!=0 and (facts&2)==0: return 9
+		if (facts&4)!=0: return 10
+		return 11
+	if previous==9: return 19
+	if previous==10:
+		if (facts&1)!=0: return 9
+		return 11
+	if previous==11:
+		// Commit the arrival only for an accepted dispatch.
+		if (facts&1)!=0: return 12
+		return 13
+	if previous==12 or previous==13:
+		if (facts&2)!=0: return 14
+		return 15
+	if previous==14: return 15
+	if previous==15:
+		// The due verdict takes precedence, but the event was recorded
+		// with its own verdict even in this case.
+		if (facts&4)!=0: return 20
+		return 21
+	return 0
+
+// A question drains through idle before borrowing the session. Select a
+// handler only for installed features. K never retains a reader loan.
+@export_abi
+fn ce_sync(idle, opened: bool, question: u32, std, development, inspected: bool) -> u32:
+	if not idle: return 1
+	if not opened: return 2
+	if question==0: return 3
+	if question==1: return 4
+	if question==2:
+		if not std: return 5
+		if development and inspected: return 6
+		return 7
+	if question==3 and std:
+		if development and inspected: return 8
+		return 9
+	if question==4 and std and development: return 10
+	return 11

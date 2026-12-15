@@ -1,0 +1,4 @@
+file	line	column	was	became	first_failing_test
+hud.lsrk	101	10	<	<=	laser_test_g2_hud_layout_rejection
+hud.lsrk	123	20	<	<=	laser_test_g2_hudlayout_16
+particle_report.lsrk	28	33	>=	>	laser_test_g2_frame_style

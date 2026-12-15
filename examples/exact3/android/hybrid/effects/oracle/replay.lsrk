@@ -1,0 +1,386 @@
+fn ah_effects_launch(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	if tag==24:
+		return ah_http_launch_requests(method: x.tail(4),index: x.read_u32_le(0))==scene_wide(b: want,i: 0)
+	let m=x.read_u32_le(0)
+	let n=x.read_u32_le(8)
+	let count=x.read_u32_le(24)
+	let size=x.read_u32_le(32)
+	let data=x.tail(40+m+n)
+	var ends: FixedArray[u32,512]=fixed_new()
+	for i in 0..<count:
+		ends[i]=data.read_u32_le(size+8*i)
+	let h=data.tail(size+8*count)
+	let words=h.read_u32_le(0)
+	var sizes: FixedArray[u64,512]=fixed_new()
+	for i in 0..<words:
+		sizes[i]=scene_wide(b: h,i: 4+8*i)
+	return ah_http_launch_urls(method: x.tail(40).take(m),sizes: sizes.as_slice().take(words).tail(1),headers: h.tail(4+8*words),body_size: scene_wide(b: x,i: 16),url: x.tail(40+m).take(n),previous: data.take(size),ends: ends.as_slice().take(count))==(want[0]!=0)
+
+fn ah_effects_issue(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var t: FixedArray[u64,13]=fixed_new()
+	var f: FixedArray[u8,8192]=fixed_new()
+	t[0]=scene_wide(b: x,i: 0)
+	let m=x.read_u32_le(16)
+	let n=x.read_u32_le(24)
+	let r=ah_local_issue(edit st: t.as_mut_slice(),edit frames: f.as_mut_slice().take_mut(want.len),cap: 88,activation: scene_wide(b: x,i: 8),mutation: true,live: false,package: x.tail(32).take(m),name: x.tail(32+m).take(n),args: x.tail(32+m+n),script: 0,request: 0)
+	return r==1 and t[1]==1 and t[2]==as_u64(want.len) and f.as_slice().eq_at(0,want)
+
+fn ah_effects_local(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	if tag==40: return ah_effects_issue(x:,want:)
+	var t: FixedArray[u64,512]=fixed_new()
+	var offset: u32=0
+	if tag==42: offset=16
+	if tag==43: offset=8
+	let n=5+8*x.read_u32_le(offset+8)
+	for i in 0..<n:
+		t[i]=scene_wide(b: x,i: offset+8*i)
+	if tag==41:
+		var frame: FixedArray[u8,8192]=fixed_new()
+		let data=x.tail(8*n)
+		let size=as_u32(t[2])
+		let r=ah_local_calls_take_local_calls(edit st: t.as_mut_slice(),frames: data.take(size),admitted: data.tail(size),edit dst: frame.as_mut_slice().take_mut(want.len))
+		return r==as_i64(want.len) and frame.as_slice().eq_at(0,want)
+	let id=scene_wide(b: x,i: 0)
+	if tag==42:
+		let seq=scene_wide(b: x,i: 8)
+		if ah_local_calls_publish_local_sample(edit st: t.as_mut_slice(),id:,sequence: seq,phase: 0)!=(want[0]!=0): return false
+		if ah_local_calls_publish_local_sample(edit st: t.as_mut_slice(),id:,sequence: seq,phase: 1+as_u32(want[8]))!=(want[8]!=0): return false
+		let at=ah_local_find(st: t.as_slice(),id:)
+		if at==0: return want[8]==0
+		return t[at+3]==scene_wide(b: want,i: 16)
+	var released: FixedArray[u64,3]=fixed_new()
+	let done=ah_local_calls_complete_local_call(edit st: t.as_mut_slice(),id:,edit released: released.as_mut_slice())
+	if want.len==0: return done==0
+	if done!=1 or ah_local_find(st: t.as_slice(),id:)!=0: return false
+	for i in 0..<3:
+		if released[i]!=scene_wide(b: want,i: i*8): return false
+	return true
+
+fn ah_effects_queue(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64,512]=fixed_new()
+	var ids: FixedArray[u64,171]=fixed_new()
+	let key=scene_wide(b: x,i: 0)
+	let n=x.len/8-1
+	for i in 0..<n:
+		state[i]=scene_wide(b: x,i: 8+8*i)
+	let answer=scene_wide(b: want,i: 0)
+	if tag==20:
+		if ah_http_start(edit st: state.as_mut_slice(),ticket: key)!=answer: return false
+	if tag==21:
+		if ah_http_dispatch(edit st: state.as_mut_slice(),edit ids: ids.as_mut_slice())!=as_i64(answer): return false
+		for i in 0..<as_u32(answer):
+			if ids[i]!=scene_wide(b: want,i: x.len+8*i): return false
+	if tag==22 or tag==23:
+		let r=ah_http_retire(edit st: state.as_mut_slice(),value: key,aborting: tag==23,edit release: ids.as_mut_slice())
+		if tag==22 and (r!=as_i32(answer) or ids[1]!=0): return false
+		if tag==23:
+			var id: u64=0
+			if ids[1]!=0: id=ids[0]
+			if id!=answer: return false
+	let count=2+as_u32(state[1])*3
+	if tag!=21 and want.len!=8+8*count: return false
+	for i in 0..<count:
+		if state[i]!=scene_wide(b: want,i: 8+8*i): return false
+	return true
+
+fn ah_effects_timer(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	var clock: FixedArray[u64,17]=fixed_new()
+	var schedule: FixedArray[u64,3]=fixed_new()
+	let _=ah_deadlines_install_live_clock(edit st: clock.as_mut_slice(),accepted: x[0]!=0)
+	if tag==30:
+		if x.len==16:
+			return want.len==0 and ah_deadlines_next_deadline(edit st: clock.as_mut_slice(),armed: false,owner: 0,now: 0,due: 0,reading: 0,edit scheduled: schedule.as_mut_slice())==0
+		let r=ah_deadlines_next_deadline(edit st: clock.as_mut_slice(), armed: true,owner: scene_wide(b: x,i: 16), now: scene_wide(b: x,i: 24),due: scene_wide(b: x,i: 32),reading: scene_wide(b: x,i: 8),edit scheduled: schedule.as_mut_slice())
+		if r!=1 or clock[6]!=1: return false
+		for j in 0..<3:
+			if schedule[j]!=scene_wide(b: want,i: 8*j): return false
+		return true
+	for j in 0..<4:
+		clock[6+j]=scene_wide(b: x,i: 24+8*j)
+	var action=ah_deadlines_wake_deadline(edit st: clock.as_mut_slice(),token: scene_wide(b: x,i: 8), loader: scene_wide(b: x,i: 16))
+	let n=(x.len-56)/24
+	for i in 0..<n:
+		let pos=56+24*i
+		let op=x.read_u32_le(pos)
+		if action!=as_i32(op): return false
+		action=ah_deadline_step(edit st: clock.as_mut_slice(),op:,result: scene_wide(b: x,i: pos+8),reading: scene_wide(b: x,i: pos+16))
+	return as_u64(action)==scene_wide(b: want,i: 0) and clock[6]==scene_wide(b: want,i: 8) and clock[14]==scene_wide(b: want,i: 16)
+
+fn ah_check_headers(x, want: Slice[u8]) -> bool:
+	facets fuel
+	var err: FixedArray[u8, 128]=fixed_new()
+	var offsets: FixedArray[u32, 1024]=fixed_new()
+	let n=ah_http_decode_http_headers(data: x, edit spans: offsets.as_mut_slice(), edit err: err.as_mut_slice())
+	if want[0]==0: return n==-3-as_i64(want.len-1) and err.as_slice().eq_at(0, want.tail(1))
+	if n!=as_i64(scene_wide(b: want, i: 5)): return false
+	var pos=5+8*want.read_u32_le(1)
+	let count=2*as_u32(n)
+	for j in 0..<count:
+		let length=offsets[2*j+1]
+		if as_u64(length)!=scene_wide(b: want, i: 13+j*8): return false
+		if base_compare(a: want.tail(pos).take(length), b: x.tail(offsets[2*j]).take(length))!=0: return false
+		pos+=length
+	return pos==want.len
+
+fn ah_effects_http(tag: u32, x, want: Slice[u8]) -> bool:
+	facets fuel
+	var err: FixedArray[u8, 128]=fixed_new()
+	if tag==10: return ah_check_headers(x:, want:)
+	if tag==14: return ah_http_failure_kind_from_wire(x.read_u32_le(0))==as_u32(want[0])
+	var start: u32=0
+	if tag==13: start=4+x.read_u32_le(0)
+	let n=x.read_u32_le(start)
+	var desc: FixedArray[u64, 1024]=fixed_new()
+	for i in 0..<n:
+		desc[i]=scene_wide(b: x, i: start+4+8*i)
+	let src=desc.as_slice().take(n)
+	let data=x.tail(start+4+8*n)
+	if tag==13:
+		return ah_http_preload_stands_in(method: x.tail(4).take(start-4), sizes: src.tail(1), headers: data)==(want[0]!=0)
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var size: i64=0
+	dst[0]=91
+	if tag==11:
+		if ah_http_encode_http_headers(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len-1), edit err: err.as_mut_slice())!=-1 or dst[0]!=91: return false
+		size=ah_http_encode_http_headers(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len), edit err: err.as_mut_slice())
+	else:
+		if ah_http_encode_http_requests(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len-1), edit err: err.as_mut_slice())!=-1 or dst[0]!=91: return false
+		size=ah_http_encode_http_requests(desc: src, data:, edit dst: dst.as_mut_slice().take_mut(want.len), edit err: err.as_mut_slice())
+	return size==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn ah_effects_case(tag: u32, x, want: Slice[u8], edit st: Slice[u64], edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag>=40: return ah_effects_local(tag:,x:,want:)
+	if tag>=30: return ah_effects_timer(tag:,x:,want:)
+	if tag>=24: return ah_effects_launch(tag:,x:,want:)
+	if tag>=20: return ah_effects_queue(tag:,x:,want:)
+	if tag>=10: return ah_effects_http(tag:,x:,want:)
+	if tag==0:
+		for i in 0..<st.len:
+			st[i]=0
+		return true
+	if tag==1:
+		if not ah_clipboard_observe(edit st:, session: scene_wide(b: x, i: 0), generation: x.read_u32_le(8), lifecycle: as_i64(scene_wide(b: x, i: 16)), account: as_i64(scene_wide(b: x, i: 24))): return false
+	if tag==2: return ah_clipboard_push(edit st:, edit queue: store, text: x)>=0
+	if tag==3:
+		var dst: FixedArray[u8, 512]=fixed_new()
+		let size=ah_clipboard_next(edit st:, queue: store, edit dst: dst.as_mut_slice())
+		if want.len==0: return size==-3
+		if size!=as_i64(want.len-8) or not dst.as_slice().eq_at(0, want.tail(8)): return false
+	if tag==5:
+		let _=ah_clipboard_finish(edit st:, ticket: scene_wide(b: x, i: 0), success: x[8]!=0)
+	return ah_clipboard_active_ticket(st)==scene_wide(b: want, i: 0)
+
+// These are storage and invalid-state cases that a Rust Vec cannot pass.
+pub fn test_ah_effects_queue_loans() -> bool:
+	var a: FixedArray[u64,15]=fixed_new()
+	var b: FixedArray[u8,15]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if not ah_clipboard_observe(edit st: a.as_mut_slice(), session: 8, generation: 1, lifecycle: 1, account: 1): return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"x")!=1: return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"y")!=1: return false
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice().take_mut(0))!=-1: return false
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=1 or d[0]!=120: return false
+	if ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 0, success: true): return false
+	if not ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 1, success: false): return false
+	if ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 1, success: true): return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"z")!=1 or a[7]!=5: return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"ab")!=-1: return false
+	if ah_clipboard_push(edit st: a.as_mut_slice(), edit queue: b.as_mut_slice(), text: b"q")!=1 or a[7]!=0: return false
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=1 or d[0]!=121: return false
+	if not ah_clipboard_finish(edit st: a.as_mut_slice(),ticket: 2, success: true): return false
+	a[5]=0xffffffffffffffff
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	a[5]=2
+	a[11]=1
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	a[7]=13
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	a[7]=0
+	a[8]=16
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	a[8]=8
+	a[7]=9
+	if ah_clipboard_next(edit st: a.as_mut_slice(), queue: b.as_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	return ah_clipboard_next(edit st: a.as_mut_slice().take_mut(14), queue: b.as_slice(), edit dst: d.as_mut_slice())==-2
+
+// Exercise sizes that would take four GiB or more in the Rust fixtures.
+fn ah_effects_large(field: u32, message: Slice[u8]) -> bool:
+	var d: FixedArray[u64,8]=fixed_new()
+	var err: FixedArray[u8,100]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	var outbuf: FixedArray[u8,4]=fixed_new()
+	d[0]=1
+	d[4]=1
+	var index=field
+	if field<2:
+		index=field
+	else:
+		if field==2: index=0
+		if field>=3 and field<7: index=field-1
+		if field==7: index=7
+	d[index]=4294967296
+	outbuf[0]=31
+	var size: i64=0
+	if field<2:
+		size=ah_http_encode_http_headers(desc: d.as_slice().take(3), data: data.as_slice(), edit dst: outbuf.as_mut_slice(), edit err: err.as_mut_slice())
+	else:
+		size=ah_http_encode_http_requests(desc: d.as_slice(), data: data.as_slice(), edit dst: outbuf.as_mut_slice(), edit err: err.as_mut_slice())
+	if size!=-3-as_i64(message.len) or not err.as_slice().eq_at(0,message) or outbuf[0]!=31: return false
+	d[index]=4294967295
+	return ah_http_admit(desc: d.as_slice(), data: data.as_slice(), requests: field>=2, edit err: err.as_mut_slice())==-2
+
+pub fn test_ah_effects_limits() -> bool:
+	if not ah_effects_large(field: 0,message: b"http.header-frame: count 4294967296 overflows u32"): return false
+	if not ah_effects_large(field: 1,message: b"http.header-frame: length 4294967296 overflows u32"): return false
+	if not ah_effects_large(field: 2,message: b"http.frame-overflow: the request count is 4294967296"): return false
+	if not ah_effects_large(field: 3,message: b"http.frame-overflow: a method is 4294967296"): return false
+	if not ah_effects_large(field: 4,message: b"http.frame-overflow: a URL is 4294967296"): return false
+	if not ah_effects_large(field: 5,message: b"http.frame-overflow: a header count is 4294967296"): return false
+	if not ah_effects_large(field: 6,message: b"http.frame-overflow: a header is 4294967296"): return false
+	return ah_effects_large(field: 7,message: b"http.frame-overflow: a body is 4294967296")
+
+pub fn test_ah_effects_clock() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	let one=f64_to_bits(1.0)
+	let two=f64_to_bits(2.0)
+	let three=f64_to_bits(3.0)
+	if not ah_deadlines_install_live_clock(edit st: a.as_mut_slice(), accepted: true): return false
+	if ah_deadlines_install_live_clock(edit st: a.as_mut_slice(), accepted: false): return false
+	a[6]=1
+	if not ah_deadlines_set_clock_paused(edit st: a.as_mut_slice(),paused: true,reading: 1000000) or a[6]!=0: return false
+	if not ah_deadlines_set_clock_paused_for_test(edit st: a.as_mut_slice(),paused: true,reading: 2000000): return false
+	if ah_deadlines_now(st: a.as_slice(),reading: three)!=one: return false
+	if not ah_deadlines_set_clock_paused(edit st: a.as_mut_slice(),paused: false,reading: 2000000): return false
+	if ah_deadlines_now(st: a.as_slice(),reading: three)!=two: return false
+	if ah_deadlines_now(st: a.as_slice(),reading: 0)!=0: return false
+	if not ah_deadlines_set_test_clock_ms(edit st: a.as_mut_slice(),ms: three): return false
+	if not ah_deadlines_set_clock_paused_for_test(edit st: a.as_mut_slice(),paused: true,reading: 2000000): return false
+	if a[3]!=0 or ah_deadlines_now(st: a.as_slice(),reading: one)!=three: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(),op: 2,result: 0,reading: 0)!=-2: return false
+	return ah_deadline_step(edit st: a.as_mut_slice(),op: 0,result: 0,reading: 0)==-2
+
+pub fn test_ah_effects_dispatch() -> bool:
+	var a: FixedArray[u64,8]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	if ah_http_start(edit st: a.as_mut_slice(),ticket: 11)!=1: return false
+	if ah_http_start(edit st: a.as_mut_slice(),ticket: 11)!=2: return false
+	if ah_http_start(edit st: a.as_mut_slice(),ticket: 9)!=0: return false
+	if ah_http_dispatch(edit st: a.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(1))!=-1: return false
+	if ah_http_retire(edit st: a.as_mut_slice(),value: 11,aborting: true,edit release: ids.as_mut_slice().take_mut(1))!=-1: return false
+	if ah_http_retire(edit st: a.as_mut_slice(),value: 11,aborting: true,edit release: ids.as_mut_slice())!=1 or ids[0]!=1 or ids[1]!=0: return false
+	if ah_http_dispatch(edit st: a.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(1))!=1 or ids[0]!=2: return false
+	if ah_http_retire(edit st: a.as_mut_slice(),value: 11,aborting: true,edit release: ids.as_mut_slice())!=1 or ids[0]!=2 or ids[1]!=1: return false
+	return ah_http_retire(edit st: a.as_mut_slice(),value: 2,aborting: false,edit release: ids.as_mut_slice())==0
+
+pub fn test_ah_effects_wake_failures() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	let one=f64_to_bits(1.0)
+	let two=f64_to_bits(2.0)
+	a[0]=1
+	a[9]=one
+	a[10]=3
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 3, result: two, reading: one)!=4 or a[14]!=two: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 4, result: 5, reading: 0)!=6 or a[13]!=2: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 6, result: 0, reading: 0)!=7: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 7, result: 0, reading: 0)!=9: return false
+	a[10]=5
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 5, result: 5, reading: 0)!=6 or a[13]!=3: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 6, result: 1, reading: 0)!=7: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 7, result: 0, reading: 0)!=8: return false
+	a[10]=4
+	a[13]=0
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 4, result: 3, reading: 0)!=6 or a[13]!=0: return false
+	a[10]=2
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 2, result: 4, reading: 0)!=3 or a[13]!=1: return false
+	if ah_deadline_step(edit st: a.as_mut_slice(), op: 3, result: 0, reading: 0x7ff0000000000000)!=6 or a[14]!=one: return false
+	return ah_deadline_target(st: a.as_slice(),now: 0,reading: f64_to_bits(9007199254740992.0))==f64_to_bits(9007199254740991.0)
+
+pub fn test_ah_effects_dispatch_boundary() -> bool:
+	var sizes: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	if ah_http_launch_requests(method: b"POST",index: 4)!=5: return false
+	if ah_http_launch_requests(method: b"post",index: 4)!=0: return false
+	if ah_http_launch_requests(method: b"GET",index: 1)!=2: return false
+	if ah_http_launch_requests(method: b"PUT",index: 2)!=0: return false
+	if ah_http_launch_urls(method: b"GET",sizes: sizes.as_slice().take(0),headers: b"",body_size: 1,url: b"b",previous: b"a",ends: ends.as_slice()): return false
+	if ah_http_launch_urls(method: b"GET",sizes: sizes.as_slice().take(0),headers: b"",body_size: 0,url: b"a",previous: b"a",ends: ends.as_slice()): return false
+	return ah_http_launch_urls(method: b"GET",sizes: sizes.as_slice().take(0),headers: b"",body_size: 0,url: b"b",previous: b"a",ends: ends.as_slice())
+
+pub fn test_ah_effects_transport_limits() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	if ah_http_dispatch(edit st: a.as_mut_slice().take_mut(2),edit ids: ids.as_mut_slice())!=0: return false
+	if ah_http_dispatch(edit st: a.as_mut_slice().take_mut(1),edit ids: ids.as_mut_slice())!=-2: return false
+	if ah_http_start(edit st: a.as_mut_slice(),ticket: 1)!=1: return false
+	if ah_http_dispatch(edit st: a.as_mut_slice(),edit ids: ids.as_mut_slice())!=1: return false
+	if ah_http_dispatch(edit st: a.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(0))!=0: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	if ah_http_launch_urls(method: b"GET",sizes: ids.as_slice().take(0),headers: b"",body_size: 0,url: b"b",previous: b"a",ends: ends.as_slice()): return false
+	return true
+
+pub fn test_ah_effects_call_boundaries() -> bool:
+	var a: FixedArray[u64,21]=fixed_new()
+	var b: FixedArray[u8,48]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,40]=fixed_new()
+	if not ah_local_activate(edit st: a.as_mut_slice(),accepted: true): return false
+	if not ah_local_drain(edit st: a.as_mut_slice(),progressed: false,edit activation: ids.as_mut_slice()) or ids[0]!=1: return false
+	if not ah_local_drain(edit st: a.as_mut_slice(),progressed: true,edit activation: ids.as_mut_slice()) or ids[0]!=0: return false
+	if ah_local_drain(edit st: a.as_mut_slice(),progressed: false,edit activation: ids.as_mut_slice()): return false
+	if ah_local_issue(edit st: a.as_mut_slice(),edit frames: b.as_mut_slice().take_mut(23),cap: 7,activation: 1,mutation: true,live: true,package: b"",name: b"",args: b"",script: 0,request: 0)!=-1: return false
+	for i in 0..<2:
+		if ah_local_issue(edit st: a.as_mut_slice(),edit frames: b.as_mut_slice(),cap: 7,activation: 1,mutation: false,live: true,package: b"",name: b"",args: b"",script: 3,request: 5)!=1: return false
+	if ah_local_calls_take_local_calls(edit st: a.as_mut_slice(),frames: b.as_slice(),admitted: b"\x00\x01",edit dst: dst.as_mut_slice().take_mut(39))!=-1: return false
+	if ah_local_calls_take_local_calls(edit st: a.as_mut_slice(),frames: b.as_slice(),admitted: b"\x00\x01",edit dst: dst.as_mut_slice())!=40: return false
+	if a[1]!=1 or a[5]!=3 or a[2]!=0 or dst[4]!=254 or dst[16]!=3 or dst[24]!=0: return false
+	if ah_local_calls_complete_local_call(edit st: a.as_mut_slice(),id: 3,edit released: ids.as_mut_slice())!=1 or ids[1]!=3 or ids[2]!=5: return false
+	a[0]=0x7fffffffffffffff
+	return ah_local_next(edit st: a.as_mut_slice())==0
+
+pub fn test_ah_effects_carriers() -> bool:
+	if ah_local_route(fenced: true,admitted: true,module_row: true,carrier: true,modules: true,package: b"local/X")!=5: return false
+	if ah_local_route(fenced: false,admitted: false,module_row: true,carrier: true,modules: true,package: b"local/X")!=0: return false
+	if ah_local_route(fenced: false,admitted: true,module_row: true,carrier: true,modules: true,package: b"local/")!=1: return false
+	if ah_local_route(fenced: false,admitted: true,module_row: true,carrier: false,modules: true,package: b"local")!=4: return false
+	if ah_local_route(fenced: false,admitted: true,module_row: false,carrier: true,modules: false,package: b"")!=2: return false
+	return ah_local_route(fenced: false,admitted: true,module_row: false,carrier: true,modules: true,package: b"local/") ==3
+
+pub fn test_ah_effects_local_capacity() -> bool:
+	var a: FixedArray[u64,13]=fixed_new()
+	var f: FixedArray[u8,24]=fixed_new()
+	var b: FixedArray[u8,28]=fixed_new()
+	if not ah_local_valid(a.as_slice().take(5)): return false
+	if ah_local_calls_publish_local_sample(edit st: a.as_mut_slice().take_mut(4),id: 1,sequence: 1,phase: 0): return false
+	if ah_local_issue(edit st: a.as_mut_slice(),edit frames: f.as_mut_slice(),cap: 0,activation: 0,mutation: false,live: false,package: b"",name: b"",args: b"",script: 0,request: 0)!=1: return false
+	if a[7]!=0 or ah_local_calls_publish_local_sample(edit st: a.as_mut_slice(),id: 1,sequence: 1,phase: 0): return false
+	if ah_local_calls_take_local_calls(edit st: a.as_mut_slice(),frames: f.as_slice(),admitted: b"",edit dst: b.as_mut_slice())!=-2: return false
+	if ah_local_calls_take_local_calls(edit st: a.as_mut_slice(),frames: f.as_slice().take(23),admitted: b"a",edit dst: b.as_mut_slice())!=-2: return false
+	a[9]=1
+	return ah_local_calls_take_local_calls(edit st: a.as_mut_slice(),frames: f.as_slice(),admitted: b"a",edit dst: b.as_mut_slice())==-2
+
+pub fn test_ah_effects_early_completion() -> bool:
+	var a: FixedArray[u64,8]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	if ah_http_start(edit st: a.as_mut_slice(),ticket: 11)!=1: return false
+	if ah_http_retire(edit st: a.as_mut_slice(),value: 1,aborting: false,edit release: ids.as_mut_slice())!=1: return false
+	if ah_http_retire(edit st: a.as_mut_slice(),value: 11,aborting: true,edit release: ids.as_mut_slice())!=0: return false
+	if ah_http_start(edit st: a.as_mut_slice(),ticket: 11)!=2: return false
+	if ah_http_dispatch(edit st: a.as_mut_slice(),edit ids: ids.as_mut_slice())!=2: return false
+	return ids[0]==1 and ids[1]==2 and a[1]==1 and a[2]==2 and a[4]==0
+
+pub fn test_ah_effects_malformed_count_and_empty_url() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	a[1]=1
+	if ah_http_retire(edit st: a.as_mut_slice().take_mut(2),value: 1,aborting: true,edit release: ids.as_mut_slice())!=-2: return false
+	return ah_http_launch_urls(method: b"GET",sizes: ids.as_slice().take(0),headers: b"",body_size: 0,url: b"b",previous: b"",ends: ends.as_slice())

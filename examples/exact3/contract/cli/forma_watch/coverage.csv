@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/forma_check.rs,549,src,untouched,0,,forma_watch
+contract/cli/src/forma_scrub.rs,597,src,untouched,0,,forma_watch
+contract/cli/src/forma_walk.rs,790,src,untouched,0,,forma_watch
+contract/cli/tests/it/forma_limits.rs,264,test,untouched,0,,forma_watch
+contract/cli/tests/it/forma_resolve_batch.rs,207,test,untouched,0,,forma_watch
+contract/cli/tests/it/forma_retention_reuse.rs,903,test,untouched,0,,forma_watch
+contract/cli/tests/it/forma_scrub_fold.rs,261,test,untouched,0,,forma_watch
+contract/cli/tests/it/forma_walk_cache.rs,380,test,untouched,0,,forma_watch

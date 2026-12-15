@@ -1,0 +1,159 @@
+from "text.lsrk" import base_alphanumeric, base_whitespace, base_find
+
+const CLI_NO_TOKEN: u32=4294967295
+
+pub fn cli_lit_ident(c: u32) -> bool:
+	return c==95 or c==36 or base_alphanumeric(c)
+
+pub fn cli_lit_line(c: u32) -> bool:
+	return c==10 or c==13 or c==8232 or c==8233
+
+fn cli_rust_space(c: u32) -> bool:
+	return (c>=9 and c<=13) or c==32 or c==133 or c==8206 or c==8207 or c==8232 or c==8233
+
+pub fn cli_lit_pair(s: Slice[u32], i, a, b: u32) -> bool:
+	return i<s.len and s.len-i>=2 and s[i]==a and s[i+1]==b
+
+pub fn cli_lit_comment(s: Slice[u32], start: u32, ts: bool) -> u32:
+	facets no_gc, fuel
+	var i=start+2
+	if s[start+1]==47:
+		while i<s.len and not (s[i]==10 or (ts and cli_lit_line(s[i]))):
+			i+=1
+		return i
+	var depth: u32=1
+	while i<s.len:
+		if not ts and cli_lit_pair(s:, i:, a: 47, b: 42):
+			depth+=1
+			i+=2
+		else if cli_lit_pair(s:, i:, a: 42, b: 47):
+			depth-=1
+			i+=2
+			if depth==0: return i
+		else:
+			i+=1
+	return CLI_NO_TOKEN
+
+// Low word points at the next token, high word records a statement
+// boundary. Rust attribute trivia has a different definition of space.
+pub fn cli_lit_tail(s: Slice[u32], start: u32, ts, attr: bool) -> u64:
+	facets no_gc, fuel
+	var i=start
+	var line: u64=0
+	while i<s.len:
+		let c=s[i]
+		var space=base_whitespace(c)
+		if attr: space=cli_rust_space(c)
+		if space:
+			if cli_lit_line(c): line=4294967296
+			i+=1
+			continue
+		if c!=47 or s.len-i<2 or (s[i+1]!=42 and s[i+1]!=47): break
+		let end=cli_lit_comment(s:, start: i, ts:)
+		if end==CLI_NO_TOKEN: return as_u64(CLI_NO_TOKEN)
+		if s[i+1]==42:
+			while i<end:
+				if cli_lit_line(s[i]): line=4294967296
+				i+=1
+		i=end
+	return line|as_u64(i)
+
+pub fn cli_lit_quote(s: Slice[u32], start: u32, ts: bool) -> u32:
+	facets no_gc, fuel
+	let quote=s[start]
+	var i=start+1
+	while i<s.len:
+		if s[i]==quote: return i+1
+		if ts and s[i]==10: break
+		if s[i]==92:
+			i+=1
+			if i==s.len: break
+		i+=1
+	return CLI_NO_TOKEN
+
+pub fn cli_lit_regex(s: Slice[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start+1
+	var in_class=false
+	while i<s.len:
+		let c=s[i]
+		if cli_lit_line(c): break
+		if c==47 and not in_class:
+			i+=1
+			while i<s.len and base_alphanumeric(s[i]):
+				i+=1
+			return i
+		if c==91: in_class=true
+		if c==93: in_class=false
+		if c==92:
+			i+=1
+			if i==s.len: break
+		i+=1
+	return CLI_NO_TOKEN
+
+pub fn cli_lit_ascii(c: u32) -> u8:
+	if c<128: return as_u8(c)
+	return 255
+
+pub fn cli_lit_is(word, expected: Slice[u8]) -> bool:
+	return word.len==expected.len and word.eq_at(0,expected)
+
+// Test the predicate of an inner or outer Rust attribute. The caller
+// continues scanning source at the #, including any quoted literals.
+pub fn cli_cfg(s: Slice[u32], start: u32, edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=as_u32(cli_lit_tail(s:, start: start+1, ts: false, attr: true))
+	if p>=s.len: return 0
+	let inner=s[p]==33
+	if inner: p=as_u32(cli_lit_tail(s:, start: p+1, ts: false, attr: true))
+	if p>=s.len or s[p]!=91: return 0
+	p+=1
+	var n: u32=0
+	var depth: u32=0
+	while p<s.len:
+		let c=s[p]
+		if c==93 and depth==0:
+			let a=buf.take(n)
+			let cfg=n>=4 and a.eq_at(0,b"cfg(")
+			let conditional=n>=9 and a.eq_at(0,b"cfg_attr(") and not (n>=14 and a.eq_at(0,b"cfg_attr(test,"))
+			if not cfg and not conditional: return 0
+			if cli_lit_is(word: a, expected: b"cfg(not(test))") or base_find(s: a, needle: b"test", start: 0)<0: return 0
+			if inner: return 2
+			return 1
+		if c==47 and s.len-p>=2 and (s[p+1]==47 or s[p+1]==42):
+			p=cli_lit_comment(s:, start: p, ts: false)
+			continue
+		if c==34:
+			let end=cli_lit_quote(s:, start: p, ts: false)
+			if end==CLI_NO_TOKEN: return -2
+			while p<end:
+				buf[n]=cli_lit_ascii(s[p])
+				n+=1
+				p+=1
+			continue
+		if c==91: depth+=1
+		if c==93: depth-=1
+		if not cli_rust_space(c):
+			buf[n]=cli_lit_ascii(c)
+			n+=1
+		p+=1
+	return -2
+
+pub fn cli_rust_grant(s: Slice[u32], at: u32, edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var end=at
+	while end>0 and base_whitespace(s[end-1]):
+		end-=1
+	var i=end
+	while i>0 and s[i-1]!=10:
+		i-=1
+	var n: u32=0
+	while i<end:
+		if not base_whitespace(s[i]):
+			buf[n]=cli_lit_ascii(s[i])
+			n+=1
+		i+=1
+	var start: u32=0
+	if n>=3 and buf.eq_at(0,b"pub"): start=3
+	let sig=buf.take(n).tail(start)
+	return cli_lit_is(word: sig, expected: b"fngrants(&self)->&str{") or cli_lit_is(word: sig, expected: b"fngrants()->&'staticstr{")

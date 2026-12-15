@@ -1,18 +1,8 @@
+const SM_EPOCH_ERROR: Slice[u8]=b"the epoch cannot advance"
+
 // Registry directory header: identity, epoch, path length, table length.
 // A directory may move during nested calls. Only its identity survives.
 // Each five-word lease holds token, identity, epoch, mode and pin count.
-record SmRegistry:
-	used: u32
-	serial: u64
-	durable: bool
-
-record SmHandle:
-	status: u32
-	token: u64
-	epoch: u64
-	recorded: u64
-	phase: u32
-
 fn sm_registry(edit leases: Slice[u64]) -> SmRegistry:
 	facets no_gc, fuel
 	for i in 0..<leases.len:
@@ -35,10 +25,6 @@ fn sm_write64(edit db: Slice[u8], offset: u32, value: u64) -> u32:
 
 // Unix Path compares components. Preserve root, leading CurDir and
 // ParentDir. Ignore repeated separators and non-leading CurDir components.
-record SmPart:
-	start: u32
-	end: u32
-
 fn sm_part(path: Slice[u8], pos: u32) -> SmPart:
 	facets no_gc, fuel
 	var p=pos
@@ -121,15 +107,15 @@ fn sm_destroy(edit reg: SmRegistry, edit db: Slice[u8], leases: Slice[u64], path
 	facets no_gc, fuel
 	let pos=sm_find(reg:, db:, path:)
 	if pos==reg.used: return 0
-	if sm_busy(leases:, id: db.read_u64_le(pos), exclusive: true): return SA_BUSY
+	if sm_busy(leases:, id: db.read_u64_le(pos), exclusive: true): return SAPI_BUSY
 	let end=sm_after(db:, pos:)
-	reg.used=sa_resize(edit data: db, used: reg.used, start: pos, end:, size: 0)
+	reg.used=sapi_resize(edit data: db, used: reg.used, start: pos, end:, size: 0)
 	return 0
 
 fn sm_close(edit leases: Slice[u64], token: u64) -> u32:
 	facets no_gc, fuel
 	let s=sm_slot(leases:, token:)
-	if token==0 or s==leases.len or leases[s+4]!=0: return SA_BUSY
+	if token==0 or s==leases.len or leases[s+4]!=0: return SAPI_BUSY
 	leases[s]=0
 	return 0
 
@@ -146,28 +132,28 @@ fn sm_acquire(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64],
 	var id: u64=0
 	if not fresh:
 		id=db.read_u64_le(pos)
-		if sm_busy(leases:, id:, exclusive: next): return sm_error(SA_BUSY)
+		if sm_busy(leases:, id:, exclusive: next): return sm_error(SAPI_BUSY)
 		epoch=db.read_u64_le(pos+8)
 	var chosen=requested
 	var mode: u64=0
 	if next:
-		if epoch==18446744073709551615: return sm_error(SA_RECOVERY)
+		if epoch==18446744073709551615: return sm_error(SAPI_RECOVERY)
 		chosen=epoch+1
 		mode=1
 	else:
 		if requested<epoch:
-			return SmHandle(status: SA_SUPERSEDED, token: 0, epoch: requested, recorded: epoch, phase: 0)
+			return SmHandle(status: SAPI_SUPERSEDED, token: 0, epoch: requested, recorded: epoch, phase: 0)
 	let slot=sm_slot(leases:, token: 0)
-	if slot==leases.len or reg.serial==18446744073709551615: return sm_error(SA_FULL)
-	if fresh and as_u64(path.len)+24>as_u64(db.len-pos): return sm_error(SA_FULL)
+	if slot==leases.len or reg.serial==18446744073709551615: return sm_error(SAPI_FULL)
+	if fresh and as_u64(path.len)+24>as_u64(db.len-pos): return sm_error(SAPI_FULL)
 	reg.serial+=1
 	if fresh:
 		id=reg.serial
 		let a=sm_write64(edit db:, offset: pos, value: id)
 		let b=sm_write64(edit db:, offset: pos+8, value: 0)
-		let c=sa_word(edit dst: db, pos: pos+16, n: path.len)
-		let d=sa_word(edit dst: db, pos: pos+20, n: 0)
-		reg.used=sa_copy(edit dst: db, pos: pos+24, src: path)
+		let c=sapi_word(edit dst: db, pos: pos+16, n: path.len)
+		let d=sapi_word(edit dst: db, pos: pos+20, n: 0)
+		reg.used=sapi_copy(edit dst: db, pos: pos+24, src: path)
 	var phase: u32=0
 	if pending:
 		mode=2

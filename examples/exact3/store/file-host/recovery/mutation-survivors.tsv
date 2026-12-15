@@ -1,0 +1,5 @@
+file	line	was	became	equivalence
+recovery/heads.lsrk	31	>	>=	At equality the sum is exactly u64::MAX, the same reserved value as the early return.
+recovery/open.lsrk	12	<	<=	When head equals chain both give the same end.
+recovery/open.lsrk	15	<	<=	At equality the assignment leaves end unchanged.
+recovery/open.lsrk	16	<	<=	At equality the assignment leaves end unchanged.

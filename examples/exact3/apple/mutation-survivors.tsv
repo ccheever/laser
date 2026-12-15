@@ -1,0 +1,8 @@
+file	line	was	became	reason
+identifiers.lsrk	27	>	>=	Equal lengths give zero growth. The alternative branch copies the suffix onto itself, then writes the same replacement bytes.
+identifiers.lsrk	72	true	false	Both private callers discard the result of erase. The row and byte mutations are identical.
+seek.lsrk	6	1	2	Only kind zero uses the destination in cp_any_command. This call passes kind four.
+admission.lsrk	17	<	<=	One extra iteration at end of body calls ce_instruction at the limit. It returns CE_BAD without reading input and the visitor returns false as before.
+admission.lsrk	19	pc==CE_BAD	false	The admitted code has been validated. Even for malformed bytes CE_BAD is u32 maximum and terminates the loop. The unchanged instruction is empty or was already checked and did not match.
+admission.lsrk	35	false	true	The only change is borrowing node and binding rows instead of copying their cells. plan_schema_cell reads the same validated columns, no plan or reference escapes this synchronous call.
+admission.lsrk	44	t.rows==0	false	Walking the schema for an empty table visits zero rows for every field. It cannot select a command.

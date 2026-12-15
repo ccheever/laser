@@ -1,0 +1,15 @@
+@export_abi
+pub fn rc_single_sample(depth,post,disabled,lit,linear: bool) -> bool:
+	return depth or post or (not disabled and lit and not linear)
+
+@export_abi
+pub fn rc_pipeline_blend(kind: u32, ignore,alpha: bool) -> u32:
+	if ignore: return 0
+	if kind==1: return 1
+	if kind!=2: return 0
+	if alpha: return 3
+	return 2
+
+@export_abi
+pub fn rc_pipeline_lazy(lazy,eager: bool, left: u64) -> bool:
+	return lazy and not eager and left!=0

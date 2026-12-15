@@ -1,0 +1,4 @@
+file	line	was	became	reason
+codec.lsrk	42	b==98	true	The preceding guard restricts b to b t n f r. Each of the other four values overwrites x before use.
+codec.lsrk	126	<	<=	At the extra iteration bi_unit at EOF returns zero. Both paths return bi_bad(-2).
+codec.lsrk	437	or	and	bi_scan already proved the key ends at a colon after skipping whitespace. Both conditions are false there.

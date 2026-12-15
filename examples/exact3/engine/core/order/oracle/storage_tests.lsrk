@@ -1,0 +1,193 @@
+// The private Rust tests in order_tree/storage.rs retain a one-row
+// or a 128-row version, then drop a preparation of 2048 rows.
+// Count K live blocks and directory entries separately from capacity.
+fn core_order_append_range(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], end: u32) -> bool:
+	facets no_gc, fuel
+	let begin=t.count
+	for i in begin..<end:
+		let r=core_order_insert_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, index: i, handle: as_u64(i), width: 1)
+		if r.status!=0 or r.start!=i: return false
+	return true
+
+fn core_order_prepared(n: u32) -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(0)
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: n): return false
+	let before=store.live
+	let mark=core_order_reserved(nodes:, rows:)
+	let held=nodes.len-store.pool.available
+	var p=core_order_clone(t:, edit nodes:)
+	if not core_order_append_range(edit t: p, edit store:, edit nodes:, edit links:, edit rows:, end: 2048): return false
+	if store.live<=before or p.count!=2048 or p.changes<32: return false
+	if core_order_rewind(mark:, edit store:, edit nodes:, edit links:, edit rows:): return false
+	let last=core_order_select(t: p, nodes:, links:, rows:, rank: 2047, rendered: true)
+	if last.status!=0 or last.handle!=2047 or last.rendered!=2047: return false
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var walk=core_order_release_start(edit t: p, edit stack: stack.as_mut_slice())
+	var steps: u32=0
+	while walk.top!=0:
+		let prev=walk.released
+		let done=core_order_release_step(edit store:, edit nodes:, links:, edit rows:, edit stack: stack.as_mut_slice(), edit walk:)
+		if walk.released-prev>64 or done!=(walk.top==0): return false
+		steps+=1
+	if steps<2 or store.live!=before or nodes.len-store.pool.available!=held: return false
+	if not core_order_rewind(mark:, edit store:, edit nodes:, edit links:, edit rows:): return false
+	if nodes.len!=mark.nodes or rows.len!=mark.rows or links.len!=mark.nodes*16: return false
+	let first=core_order_select(t:, nodes:, links:, rows:, rank: 0, rendered: false)
+	if first.status!=0 or first.handle!=0 or t.count!=n: return false
+	let released=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return store.live==0 and nodes.len==store.pool.available
+
+pub fn test_core_order_prepared() -> bool:
+	facets no_gc, fuel
+	return core_order_prepared(1) and core_order_prepared(128)
+
+pub fn test_core_order_placed() -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(0)
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: 500): return false
+	let reserved=rows.len
+	let issued=nodes.len
+	let other=(as_u64(9)<<32)|7
+	for i in 0..<4:
+		var at=i*250
+		if i==3: at=900
+		for j in 0..<2:
+			var id: u64=7
+			if j==1: id=other
+			let r=core_order_insert_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, index: at, handle: id, width: 1)
+			if r.status!=CORE_STALE_BASE: return false
+	let beyond=core_order_insert_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, index: 900, handle: 5000, width: 1)
+	if beyond.status!=CORE_OUT_OF_BOUNDS or rows.len!=reserved or nodes.len!=issued or t.count!=500: return false
+	for i in 0..<4:
+		var slot: u32=0
+		if i==1: slot=7
+		if i==2: slot=250
+		if i==3: slot=499
+		let rank=core_order_locate(t:, nodes:, links:, rows:, handle: as_u64(slot))
+		let selected=core_order_select(t:, nodes:, links:, rows:, rank: slot, rendered: false)
+		if rank.status!=0 or rank.logical!=slot or selected.status!=0 or selected.handle!=as_u64(slot): return false
+	let stale=core_order_locate(t:, nodes:, links:, rows:, handle: other)
+	let done=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return stale.status==CORE_STALE_BASE and store.live==0
+
+pub fn test_core_order_rewind() -> bool:
+	facets no_gc, fuel
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(0)
+	let empty=core_order_reserved(nodes:, rows:)
+	let a=core_order_alloc(edit store:, edit rows:)
+	let b=core_order_alloc(edit store:, edit rows:)
+	let mark=core_order_reserved(nodes:, rows:)
+	let c=core_order_alloc(edit store:, edit rows:)
+	let spare=core_order_vacate(edit store:, edit rows:, offset: a)
+	if core_order_rewind(mark:, edit store:, edit nodes:, edit links:, edit rows:): return false
+	if store.free!=a or rows.len!=102: return false
+	let extra=core_order_vacate(edit store:, edit rows:, offset: c)
+	if not core_order_rewind(mark:, edit store:, edit nodes:, edit links:, edit rows:): return false
+	if store.free!=a or rows.len!=68 or rows.at(a).logical!=CORE_NO_SLOT: return false
+	let last=core_order_vacate(edit store:, edit rows:, offset: b)
+	if not core_order_rewind(mark: empty, edit store:, edit nodes:, edit links:, edit rows:): return false
+	if store.free!=CORE_NO_SLOT or rows.len!=0: return false
+	if core_order_rewind(mark:, edit store:, edit nodes:, edit links:, edit rows:): return false
+	var t=core_order_default()
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: 3): return false
+	let saved=core_order_reserved(nodes:, rows:)
+	var pending=core_order_clone(t:, edit nodes:)
+	if not core_order_append_range(edit t: pending, edit store:, edit nodes:, edit links:, edit rows:, end: 9): return false
+	if core_order_rewind(mark: saved, edit store:, edit nodes:, edit links:, edit rows:): return false
+	let done=core_order_drop(edit t: pending, edit store:, edit nodes:, links:, edit rows:)
+	if not core_order_rewind(mark: saved, edit store:, edit nodes:, edit links:, edit rows:): return false
+	if nodes.len!=saved.nodes or links.len!=saved.nodes*16 or rows.len!=saved.rows: return false
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: 10): return false
+	let end=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return store.pool.available==nodes.len and store.live==0
+
+// Hold the old root and refuse either the first split, the new parent,
+// or the copied parent on the following merge. One block is 544 bytes.
+fn core_order_refuse_split(limit, n, op: u32) -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(limit)
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: n): return false
+	let root=t.directory.root
+	let held=store.live
+	let before=t.changes
+	var slot: u64=0
+	if op==0: slot=as_u64(n)
+	let r=core_order_change(edit tree: t, edit store:, edit nodes:, edit links:, edit rows:, op:, index: 0, handle: slot, width: 1)
+	if r.status!=CORE_ALLOCATION_REFUSED or t.directory.root!=root or t.changes!=before: return false
+	if t.count!=n or t.rendered!=n or store.live!=held: return false
+	let first=core_order_select(t:, nodes:, links:, rows:, rank: 0, rendered: true)
+	let last=core_order_locate(t:, nodes:, links:, rows:, handle: as_u64(n-1))
+	if first.status!=0 or first.handle!=0 or last.status!=0 or last.logical!=n-1: return false
+	let done=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return store.live==0 and store.pool.available==nodes.len
+
+pub fn test_core_order_split_budget() -> bool:
+	facets no_gc, fuel
+	if not core_order_refuse_split(limit: 1088, n: 32, op: 0): return false
+	if not core_order_refuse_split(limit: 1632, n: 32, op: 0): return false
+	if not core_order_refuse_split(limit: 544, n: 1, op: 1): return false
+	if not core_order_refuse_split(limit: 2176, n: 33, op: 1): return false
+	return core_order_refuse_split(limit: 2720, n: 33, op: 1)
+
+// Observe block ownership on either side of every occupancy threshold.
+// Two siblings of 16 stay separate. After removing one more on the
+// right they merge, or borrow from a larger left sibling.
+fn core_order_occupancy(extra: u32) -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(0)
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: 32): return false
+	if t.root!=1 or store.live!=1 or rows.len!=34: return false
+	let next=t.next
+	t.next=CORE_ORDER_FLAG-1
+	let refused=core_order_change(edit tree: t, edit store:, edit nodes:, edit links:, edit rows:, op: 0, index: 32, handle: 32, width: 1)
+	if refused.status!=CORE_INTEGER_OVERFLOW or store.live!=1 or t.count!=32: return false
+	t.next=next
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: 33): return false
+	if store.live!=3 or rows.len!=102 or t.root!=3: return false
+	for i in 0..<extra:
+		let added=core_order_insert_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, index: 0, handle: as_u64(100+i), width: 1)
+		if added.status!=0: return false
+	let start=core_order_remove_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, handle: 32)
+	if start.status!=0 or store.live!=3 or t.root!=3: return false
+	let right=core_order_block(t:, nodes:, links:, id: 2)
+	if rows.at(right).logical!=16 or rows.at(right).target!=3: return false
+	let cut=core_order_remove_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, handle: 31)
+	if cut.status!=0: return false
+	if extra==0:
+		if store.live!=1 or t.root!=1: return false
+		if core_order_block(t:, nodes:, links:, id: 2)!=CORE_NO_SLOT: return false
+	else:
+		if store.live!=3 or t.root!=3 or rows.at(right).logical!=18: return false
+		let moved=core_order_locate(t:, nodes:, links:, rows:, handle: 13)
+		if moved.status!=0 or moved.leaf!=2 or moved.index!=0 or moved.logical!=18: return false
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var walk=core_order_release_start(edit t:, edit stack: stack.as_mut_slice())
+	for i in 0..<16:
+		let done=core_order_release_step(edit store:, edit nodes:, links:, edit rows:, edit stack: stack.as_mut_slice(), edit walk:)
+		if done!=(walk.top==0): return false
+		if done: return store.live==0 and store.pool.available==nodes.len
+	return false
+
+pub fn test_core_order_occupancy() -> bool:
+	facets no_gc, fuel
+	return core_order_occupancy(0) and core_order_occupancy(5)

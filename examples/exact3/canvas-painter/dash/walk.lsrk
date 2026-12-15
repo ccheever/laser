@@ -1,0 +1,179 @@
+fn dash_wide(p: gp_P) -> gp_D:
+	return gp_D(x: f32_to_f64(p.x),y: f32_to_f64(p.y))
+
+fn dash_lerp(a,b: gp_D,t: f64) -> gp_D:
+	return gp_D(x: a.x+(b.x-a.x)*t,y: a.y+(b.y-a.y)*t)
+
+fn dash_eval(q: DashCubic,t: f64) -> gp_D:
+	let ab=dash_lerp(a: q.a,b: q.b,t:)
+	let bc=dash_lerp(a: q.b,b: q.c,t:)
+	let cd=dash_lerp(a: q.c,b: q.d,t:)
+	return dash_lerp(a: dash_lerp(a: ab,b: bc,t:),b: dash_lerp(a: bc,b: cd,t:),t:)
+
+fn dash_at(p: DashPiece,t: f32) -> gp_D:
+	if p.kind==1: return dash_wide(dash_mix(a: p.a,b: p.b,t:))
+	let a=dash_wide(p.a)
+	let b=dash_wide(p.b)
+	let c=dash_wide(p.c)
+	let s=f32_to_f64(t)
+	if p.kind==2:
+		let ab=dash_lerp(a:,b:,t: s)
+		let bc=dash_lerp(a: b,b: c,t: s)
+		return dash_lerp(a: ab,b: bc,t: s)
+	return dash_eval(q: DashCubic(a:,b:,c:,d: dash_wide(p.d)),t: s)
+
+fn dash_derivative(q: DashCubic,t: f64) -> gp_D:
+	let s=1.0-t
+	let h=3.0*s*s
+	let i=6.0*s*t
+	let j=3.0*t*t
+	let a=q.a
+	let b=q.b
+	let c=q.c
+	let d=q.d
+	return gp_D(x: h*(b.x-a.x)+i*(c.x-b.x)+j*(d.x-c.x),y: h*(b.y-a.y)+i*(c.y-b.y)+j*(d.y-c.y))
+
+fn dash_between(p: DashPiece,t0,t1: f64) -> DashCubic:
+	let a=dash_wide(p.a)
+	let b=dash_wide(p.b)
+	let c=dash_wide(p.c)
+	var q=DashCubic(a:,b:,c:,d: dash_wide(p.d))
+	if p.kind==1:
+		q=DashCubic(a:,b: dash_lerp(a:,b:,t: 1.0/3.0),c: dash_lerp(a:,b:,t: 2.0/3.0),d: b)
+	if p.kind==2:
+		q=DashCubic(a:,b: dash_lerp(a:,b:,t: 2.0/3.0),c: dash_lerp(a: c,b:,t: 2.0/3.0),d: c)
+	let u=dash_eval(q:,t: t0)
+	let v=dash_eval(q:,t: t1)
+	let du=dash_derivative(q:,t: t0)
+	let dv=dash_derivative(q:,t: t1)
+	let h=(t1-t0)/3.0
+	let l=gp_D(x: u.x+du.x*h,y: u.y+du.y*h)
+	let r=gp_D(x: v.x-dv.x*h,y: v.y-dv.y*h)
+	return DashCubic(a: u,b: l,c: r,d: v)
+
+fn dash_moved(p,shift: gp_D) -> gp_P:
+	return gp_P(x: f64_to_f32(p.x+shift.x),y: f64_to_f32(p.y+shift.y))
+
+fn dash_parameter(t: u32) -> f32:
+	let one: f32=1.0
+	return gp_float(t)*(one/gp_float(DASH_ONE))
+
+fn dash_walk(c: DashMeasured) -> DashWalk:
+	return DashWalk(chord: c.start,piece: c.first,index: c.first,t: gp_zero)
+
+fn dash_locate(chords: Arena[DashChord],c: DashMeasured,edit w: DashWalk,d: f32,edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	var pos=w.chord
+	while pos<c.end:
+		if pos>c.start:
+			let here=dash_here(chords:,pos:)
+			if here.distance>=d: break
+		if not dash_next(edit m:,edit pos:,end: c.end,around: false): return false
+		w.chord=pos
+		m.visits+=1
+	if pos==c.start: return false
+	let chord=dash_here(chords:,pos:)
+	var d0=gp_zero
+	var t0=gp_zero
+	if pos-1>c.start:
+		let prev=dash_here(chords:,pos: pos-1)
+		d0=prev.distance
+		if prev.piece==chord.piece: t0=dash_parameter(prev.t)
+	w.index=chord.piece
+	w.t=t0+(dash_parameter(chord.t)-t0)*(d-d0)/(chord.distance-d0)
+	return true
+
+fn dash_piece(edit w: DashWalk,index,end: u32,edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	var pos=w.piece
+	while pos<=index:
+		if pos==end: break
+		if not dash_next(edit m:,edit pos:,end:,around: false): return false
+		w.piece=pos
+	if pos==0:
+		m.error=DASH_NO_PIECE
+		return false
+	return true
+
+// The painter takes a move and a cubic. Its first point also spends
+// credit, even though the segment already has that endpoint.
+fn dash_flat(q: DashCubic,frame: DashFrame,edit pts: Arena[gp_P],edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	let shift=frame.shift
+	let a=dash_moved(p: q.a,shift:)
+	let b=dash_moved(p: q.b,shift:)
+	let c=dash_moved(p: q.c,shift:)
+	let d=dash_moved(p: q.d,shift:)
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if gp_valid(a):
+		if not verbs.push(gp_Verb(tag: 0,a:,b: a,c: a)): return false
+	if gp_valid(b) and gp_valid(c) and gp_valid(d):
+		if not verbs.push(gp_Verb(tag: 3,a: b,b: c,c: d)): return false
+	var flat: Arena[gp_P]=arena_new(0)
+	var ranges: Arena[gp_Contour]=arena_new(0)
+	var left=m.left
+	let ok=gp_flatten(verbs:,t: frame.t,edit left:,edit pts: flat,edit cs: ranges)
+	m.left=left
+	if not ok: return false
+	if ranges.len==1:
+		for i in 1..<flat.len:
+			if not pts.push(flat.at(i)): return false
+	return true
+
+fn dash_add(p: DashPiece,t0,t1: f32,frame: DashFrame,edit pts: Arena[gp_P],edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	var end=dash_moved(p: dash_at(p:,t: t1),shift: frame.shift)
+	if p.kind==1:
+		if t1==gp_one: end=dash_moved(p: dash_wide(p.b),shift: frame.shift)
+		if not dash_pay(edit m:,n: 1): return false
+		return pts.push(end)
+	let q=dash_between(p:,t0: f32_to_f64(t0),t1: f32_to_f64(t1))
+	if not dash_flat(q:,frame:,edit pts:,edit m:): return false
+	let n=pts.len
+	if n>0: pts[n-1]=end
+	return true
+
+fn dash_segment(pieces: Arena[DashPiece],chords: Arena[DashChord],c: DashMeasured,edit w: DashWalk,from,to: f32,frame: DashFrame,edit pts: Arena[gp_P],edit m: DashMeter) -> bool:
+	facets no_gc, fuel
+	let start=gp_hi(a: from,b: gp_zero)
+	let stop=gp_lo(a: to,b: c.length)
+	if not (start<=stop): return true
+	if not dash_locate(chords:,c:,edit w:,d: start,edit m:): return m.error==0
+	var i=w.index
+	var t0=w.t
+	if not dash_piece(edit w:,index: i,end: c.past,edit m:): return false
+	var p=dash_current(pieces:,w:)
+	if not dash_pay(edit m:,n: 1): return false
+	if not pts.push(dash_moved(p: dash_at(p:,t: t0),shift: frame.shift)): return false
+	if not dash_locate(chords:,c:,edit w:,d: stop,edit m:): return m.error==0
+	while i<=w.index:
+		var end=gp_one
+		if i==w.index: end=w.t
+		if t0!=end:
+			if not dash_add(p:,t0:,t1: end,frame:,edit pts:,edit m:): return false
+		if i==w.index: break
+		i+=1
+		if not dash_piece(edit w:,index: i,end: c.past,edit m:): return false
+		p=dash_current(pieces:,w:)
+		t0=gp_zero
+	return true
+
+fn dash_tidy(edit pts: Arena[gp_P],t: gp_T) -> bool:
+	facets no_gc, fuel
+	let unit: f32=0.00006103515625
+	let teeny=unit/dash_scale(t)
+	var n: u32=0
+	let size=pts.len
+	for i in 0..<size:
+		let p=pts.at(i)
+		if n>0:
+			let prev=pts.at(n-1)
+			if dash_apart(a: prev,b: p)<=teeny: continue
+		pts[n]=p
+		n+=1
+	while pts.len>n:
+		pts.pop()
+	if n==1:
+		let p=pts.at(0)
+		return pts.push(p)
+	return true

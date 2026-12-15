@@ -1,0 +1,16 @@
+@export_abi
+pub fn te_balanced(chosen: Slice[u64], count, limit: u64) -> bool:
+	facets no_gc, fuel
+	if as_u64(chosen.len)!=count or chosen.len==0: return false
+	var previous: u64=0
+	for i in 0..<chosen.len:
+		if chosen[i]<=previous: return false
+		previous=chosen[i]
+	return previous==limit
+
+// 0 drops a break. 1 keeps it, 2 also increments the forced prefix.
+@export_abi
+pub fn te_balance_kind(kind: u32, allowed, greedy: bool) -> u32:
+	if not allowed or (kind==2 and not greedy): return 0
+	if kind==1: return 2
+	return 1

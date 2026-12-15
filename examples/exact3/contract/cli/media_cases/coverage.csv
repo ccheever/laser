@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/it/fonts.rs,173,test,untouched,0,,media_cases
+contract/cli/tests/it/icon_forms.rs,18,test,untouched,0,,media_cases
+contract/cli/tests/it/icon_path_readers.rs,473,test,untouched,0,,media_cases
+contract/cli/tests/it/link_runs.rs,247,test,untouched,0,,media_cases
+contract/cli/tests/it/media.rs,75,test,untouched,0,,media_cases
+contract/cli/tests/it/media_session.rs,243,test,untouched,0,,media_cases
+contract/cli/tests/it/sound.rs,381,test,untouched,0,,media_cases
+contract/cli/tests/it/svg.rs,1345,test,untouched,0,,media_cases
+contract/cli/tests/it/svg_use_foreign_object.rs,133,test,untouched,0,,media_cases
+contract/cli/tests/it/symbol_ink.rs,176,test,untouched,0,,media_cases
+contract/cli/tests/it/symbol_tint.rs,258,test,untouched,0,,media_cases
+contract/cli/tests/it/text_item.rs,93,test,untouched,0,,media_cases
+contract/cli/tests/it/typography.rs,423,test,untouched,0,,media_cases

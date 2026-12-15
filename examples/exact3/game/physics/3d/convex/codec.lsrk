@@ -1,0 +1,109 @@
+// game/data's shape nodes are in preorder. Words 4 and 6 give the
+// offsets of the first node after the subtree and of the parent.
+fn p3_hull_schema_row(edit nodes: Slice[u64], at, kind: u32, id: u64, count, tag, end, parent: u32) -> u32:
+	nodes[at]=as_u64(kind)
+	nodes[at+1]=id
+	nodes[at+2]=as_u64(count)
+	nodes[at+3]=as_u64(tag)
+	nodes[at+4]=as_u64(end)
+	nodes[at+5]=0
+	nodes[at+6]=as_u64(parent)
+	nodes[at+7]=as_u64(GD_NONE)
+	return at+8
+
+fn p3_hull_shape(edit nodes: Slice[u64]) -> u32:
+	facets fuel
+	if nodes.len<72: return 0
+	let id=gd_fnv1a(b"exact.physics.convex_hull_3d")
+	let vector=gd_fnv1a(b"Vec3")
+	let a=p3_hull_schema_row(edit nodes:, at: 0, kind: 15, id:, count: 2, tag: 0, end: 72, parent: GD_NONE)
+	let b=p3_hull_schema_row(edit nodes:, at: a, kind: 12, id: 0, count: 0, tag: 0, end: 48, parent: 0)
+	let c=p3_hull_schema_row(edit nodes:, at: b, kind: 15, id: vector, count: 3, tag: 0, end: 48, parent: a)
+	for i in 0..<3:
+		let at=c+8*i
+		let after=p3_hull_schema_row(edit nodes:, at:, kind: 9, id: 0, count: 0, tag: i, end: at+8, parent: b)
+	let d=p3_hull_schema_row(edit nodes:, at: 48, kind: 12, id: 0, count: 0, tag: 1, end: 72, parent: 0)
+	let e=p3_hull_schema_row(edit nodes:, at: d, kind: 12, id: 0, count: 0, tag: 0, end: 72, parent: 48)
+	let end=p3_hull_schema_row(edit nodes:, at: e, kind: 3, id: 0, count: 0, tag: 0, end: 72, parent: d)
+	let least=gd_measure(edit nodes:)
+	return end
+
+@export_abi
+pub fn p3_hull_shape_bytes(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var nodes: FixedArray[u64, 72]=fixed_new()
+	let size=p3_hull_shape(edit nodes: nodes.as_mut_slice())
+	return gd_shape_encode(nodes: nodes.as_slice().take(size), root: 0, edit dst:)
+
+// Only the original vertices and nested face lists are durable.
+@export_abi
+pub fn p3_hull_encode(s: Slice[u32], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let h=p3_hull_view(s)
+	let n=h.vertices.count
+	let f=h.faces.count
+	let words=2+3*as_u64(n)+as_u64(f)+as_u64(s[2])
+	if as_u64(at)+4*words>as_u64(dst.len): return GD_NONE
+	var pos=gd_put(edit dst:, at:, kind: 3, bits: as_u64(n))
+	for i in 0..<3*n:
+		pos=gd_put(edit dst:, at: pos, kind: 9, bits: as_u64(s[h.vertices.start+i]))
+	pos=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(f))
+	let start=h.faces.start+f+1
+	for j in 0..<f:
+		let a=s[h.faces.start+j]
+		let b=s[h.faces.start+j+1]
+		pos=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(b-a))
+		for k in a..<b:
+			pos=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(s[start+k]))
+	return pos
+
+fn p3_hull_short(r: GDReader) -> GDReader:
+	var value=r
+	let refused=gd_error(edit r: value, code: 8, at: r.pos, why: 0)
+	return value
+
+// Read each count with game/data's byte limit, even if the remaining
+// stream cannot fit that many fixed-width elements. The first malformed
+// element then reports its own cursor. No untrusted count sizes a Vec.
+@export_abi
+pub fn p3_hull_decode(src: Slice[u8], at: u32, edit packed: Slice[u32], edit s: Slice[u32], edit tmp: Slice[u32]) -> GDReader:
+	facets fuel
+	var r=gd_reader()
+	r.pos=at
+	let n=gd_length(edit r:, src:, count: true)
+	if r.code!=0: return r
+	if packed.len<4: return p3_hull_short(r)
+	packed[0]=n
+	var pos: u32=3
+	for i in 0..<n:
+		for j in 0..<3:
+			let word=gd_read(edit r:, src:, kind: 9)
+			if r.code!=0: return r
+			if pos>=packed.len: return p3_hull_short(r)
+			packed[pos]=as_u32(word)
+			pos=pos+1
+	let f=gd_length(edit r:, src:, count: true)
+	if r.code!=0: return r
+	if as_u64(pos)+as_u64(f)+1>as_u64(packed.len): return p3_hull_short(r)
+	packed[1]=f
+	let offsets=pos
+	packed[offsets]=0
+	pos=pos+f+1
+	var corners: u32=0
+	for i in 0..<f:
+		let count=gd_length(edit r:, src:, count: true)
+		if r.code!=0: return r
+		for j in 0..<count:
+			let index=gd_read(edit r:, src:, kind: 3)
+			if r.code!=0: return r
+			if pos>=packed.len: return p3_hull_short(r)
+			packed[pos]=as_u32(index)
+			pos=pos+1
+			corners=corners+1
+		packed[offsets+i+1]=corners
+	packed[2]=corners
+	let status=p3_hull_seal(src: packed.take(pos), edit s:, edit tmp:)
+	if status==8: return p3_hull_short(r)
+	if status!=0:
+		let invalid=gd_error(edit r:, code: 2, at:, why: 0x5033)
+	return r

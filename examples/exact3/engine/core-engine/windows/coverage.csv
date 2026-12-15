@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/app.rs,742,src,complete,2,wake.lsrk registry.lsrk digest.lsrk snapshot.lsrk bounds.lsrk window.lsrk effects.lsrk wide.lsrk,K owns registry layout and policy including segmented transfers. The host lends storage and executes synchronization and engine requests.
+engine/core-engine/tests/multi_window_1212.rs,1181,test,replayed,2,oracle/vectors.tsv oracle/adapter oracle/segmented.py,All 8 unmodified tests and 372 records on both transfer paths. Crate gate blocked by stock E0063 and missing Lake.

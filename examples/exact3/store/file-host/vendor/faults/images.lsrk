@@ -1,0 +1,140 @@
+fn sf_project(edit b: Arena[u8], root: u32, stable: Arena[sfName], pending,stuck: Arena[sfEntry], names: Arena[sfName], data: Arena[sfFile], first: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var entries: Arena[sfName]=arena_new(0)
+	for i in 0..<names.len:
+		let a=names.at(i)
+		let tail=sf_strip(b: b,p: a.p,n: a.n,q: 0,m: root)
+		if tail.n==SF_NONE or tail.n==0: continue
+		if not sf_suffix_text(b: b,p: tail.p,n: tail.n): continue
+		var parent=sf_parent(b: b, p: a.p, n: a.n)
+		var visible=true
+		while parent!=SF_NONE and sf_order(b: b,p: a.p,n: parent,q: 0,m: root,paths: true)!=1:
+			let tracked=sf_folder(b: b, names: stable, p: a.p, n: parent) or sf_recent(b: b, entries: pending, p: a.p, n: parent)!=0 or sf_recent(b: b, entries: stuck, p: a.p, n: parent)!=0
+			if tracked and not sf_folder(b: b, names: names, p: a.p, n: parent):
+				visible=false
+				break
+			parent=sf_parent(b: b, p: a.p, n: parent)
+		if not visible: continue
+		let p=b.len
+		if not sf_copy(edit b: b, p: tail.p, n: tail.n): return false
+		if a.id==SF_NONE and not b.push(47): return false
+		if not sf_set(b: b, edit names: entries, v: sfName(p: p,n: b.len-p,id: a.id), remove: false, paths: false): return false
+	if not sf_num(edit dst: dst, value: as_u64(entries.len), n: 4): return false
+	for i in 0..<entries.len:
+		let a=entries.at(i)
+		if not sf_num(edit dst: dst, value: as_u64(a.n), n: 4) or not sf_append(edit dst: dst, b: b, p: a.p, n: a.n): return false
+		if a.id==SF_NONE:
+			if not sf_num(edit dst: dst, value: 0, n: 4): return false
+		else:
+			let f=data.at(first+a.id)
+			if not sf_num(edit dst: dst, value: as_u64(f.size), n: 4) or not sf_append(edit dst: dst, b: b, p: f.live, n: f.size): return false
+	return true
+
+fn sf_masked(edit b: Arena[u8], root: u32, stable,every: Arena[sfName], pending,stuck: Arena[sfEntry], files: Arena[sfFile], writes: Arena[sfOp], index: u32, edit count: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let w=writes.at(index)
+	if w.kind!=1 or w.at%4096!=0 or w.n<=512: return true
+	var sectors=(w.n+511)/512
+	if sectors>8: sectors=8
+	var before: Arena[sfFile]=arena_new(0)
+	for i in 0..<files.len:
+		if not before.push(files.at(i)): return false
+	for i in 0..<index:
+		if not sf_whole(edit b: b, edit files: before, w: writes.at(i)): return false
+	var bits: FixedArray[u32, 104]=fixed_new()
+	let masks=sf_masks(sectors: sectors, edit dst: bits.as_mut_slice())
+	let old=before.at(w.id)
+	for j in 0..<masks:
+		var data=old
+		for s in 0..<sectors:
+			if ((bits[j]>>s)&1)==0: continue
+			let at=s*512
+			var n=w.n-at
+			if n>512: n=512
+			if not sf_patch(edit b: b, edit f: data, at: w.at+at, p: w.bytes+at, n: n, zero: false): return false
+		before[w.id]=data
+		if not sf_project(edit b: b, root: root, stable: stable, pending: pending, stuck: stuck, names: stable, data: before, first: 0, edit dst: dst): return false
+		if not sf_project(edit b: b, root: root, stable: stable, pending: pending, stuck: stuck, names: every, data: before, first: 0, edit dst: dst): return false
+		count+=2
+	return true
+
+fn sf_images(edit b: Arena[u8], root: u32, files: Arena[sfFile], edit writes: Arena[sfOp], names: Arena[sfName], pending,stuck: Arena[sfEntry], owner,n: u32, edit samples: u32, edit masked: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var saved: Arena[sfFile]=arena_new(0)
+	var states: Arena[sfImage]=arena_new(0)
+	var owned: Arena[sfFile]=arena_new(0)
+	if not sf_variants(edit b: b, files: files, edit writes: writes, edit saved: saved, edit states: states, edit samples: samples): return false
+	if owner!=SF_NONE:
+		if not sf_owned(edit b: b, files: files, writes: writes, owner: owner, n: n, edit owned: owned): return false
+		if not sf_variants(edit b: b, files: owned, edit writes: writes, edit saved: saved, edit states: states, edit samples: samples): return false
+	var keys: Arena[sfName]=arena_new(0)
+	var maps: Arena[sfImage]=arena_new(0)
+	var every: Arena[sfName]=arena_new(0)
+	var current: Arena[sfName]=arena_new(0)
+	if not sf_subsets(edit b: b, names: names, pending: pending, edit saved: keys, edit maps: maps, edit every: every): return false
+	for i in 0..<states.len:
+		let image=states.at(i)
+		for j in 0..<maps.len:
+			let map=maps.at(j)
+			current.clear()
+			let m=map.count
+			for k in 0..<m:
+				if not current.push(keys.at(map.first+k)): return false
+			if not sf_project(edit b: b, root: root, stable: names, pending: pending, stuck: stuck, names: current, data: saved, first: image.first, edit dst: dst): return false
+	let total=writes.len
+	for i in 0..<total:
+		if not sf_masked(edit b: b, root: root, stable: names, every: every, pending: pending, stuck: stuck, files: files, writes: writes, index: i, edit count: masked, edit dst: dst): return false
+		if owner!=SF_NONE and not sf_masked(edit b: b, root: root, stable: names, every: every, pending: pending, stuck: stuck, files: owned, writes: writes, index: i, edit count: masked, edit dst: dst): return false
+	return true
+
+@export_abi
+pub fn sf_cut(root,input: Slice[u8], edit counters: Slice[u32], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if counters.len<2: return SF_NONE
+	var b: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var numbers: Arena[sfInode]=arena_new(0)
+	var files: Arena[sfFile]=arena_new(0)
+	var writes: Arena[sfOp]=arena_new(0)
+	var names: Arena[sfName]=arena_new(0)
+	var pending: Arena[sfEntry]=arena_new(0)
+	var stuck: Arena[sfEntry]=arena_new(0)
+	var owner=SF_NONE
+	var length: u32=0
+	for i in 0..<root.len:
+		if not b.push(root[i]): return SF_NONE
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<21: return SF_NONE
+		let tag=as_u32(input[p])
+		let inode=as_u64(input.read_u32_le(p+1))|(as_u64(input.read_u32_le(p+5))<<32)
+		let at=input.read_u32_le(p+9)
+		let n=input.read_u32_le(p+13)
+		p+=17
+		if n>input.len-p-4: return SF_NONE
+		let path=b.len
+		for i in 0..<n:
+			if not b.push(input[p+i]): return SF_NONE
+		p+=n
+		let m=input.read_u32_le(p)
+		p+=4
+		if m>input.len-p: return SF_NONE
+		let data=b.len
+		for i in 0..<m:
+			if not b.push(input[p+i]): return SF_NONE
+		p+=m
+		if tag==2:
+			owner=data
+			length=m
+			continue
+		let c=sfChange(tag: tag,inode: inode,at: at,path: path,n: n,data: data,m: m)
+		if not sf_native_step(edit b: b, edit numbers: numbers, edit files: files, edit writes: writes, edit names: names, edit pending: pending, edit stuck: stuck, c: c): return SF_NONE
+	var samples: u32=0
+	var masked: u32=0
+	if not sf_images(edit b: b, root: root.len, files: files, edit writes: writes, names: names, pending: pending, stuck: stuck, owner: owner, n: length, edit samples: samples, edit masked: masked, edit dst: dst): return SF_NONE
+	if output.len<dst.len: return dst.len
+	for i in 0..<dst.len:
+		output[i]=dst.at(i)
+	counters[0]+=samples
+	counters[1]+=masked
+	return dst.len

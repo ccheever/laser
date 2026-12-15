@@ -1,0 +1,96 @@
+file	line	was	became	reason
+edge.lsrk	5	<=	<	At y zero division by 64 and conversion return zero, as does the early return.
+edge.lsrk	10	<=	<	At y zero the ceiling of zero divided by 64 is zero.
+edge.lsrk	45	or	and	The surviving second OR edit leaves the stride guard intact. Zero rows return at first>=rows and an empty byte slice stops before scanning.
+edge.lsrk	52	>=	>	At the end of the buffer n is zero. The additional iterations read no pixel and produce no candidate.
+edge.lsrk	57	>	>=	A row ending at or before y can only propose edges at or before y, which sh_consider rejects. Scanning the row has no other effect.
+edge.lsrk	57	base+(lo+i32_to_f64(LU_SCALE))+margin>i32_to_f64(y)	true	A row ending at or before y can only propose edges at or before y, which sh_consider rejects. Scanning the row has no other effect.
+geometry.lsrk	23	<=	<	At exactly i32 minimum the saturating branch and the following conversion both return i32 minimum. No fractional increment applies.
+geometry.lsrk	56	>	>=	The preceding lhs!=rhs guard excludes equality.
+geometry.lsrk	77	not sh_reaches(q: q-1,ry: y,remaining:,xx:)	false	Skipping the rx shortcut defers to the same exact lower-bound bisection over [0,rx].
+geometry.lsrk	81	q>0	false	Disabling the estimate shortcut defers to the same exact lower-bound bisection.
+geometry.lsrk	82	not sh_reaches(q: q-1,ry: y,remaining:,xx:)	false	Without the shortcut the exact lower-bound bisection selects the same chord.
+geometry.lsrk	82	not	(removed)	The estimate error is less than one raw unit, so floor(estimate)-1 cannot reach the exact root. The reversed test falls through to the exact bisection.
+geometry.lsrk	149	total>0.0	true	For a zero sum of normalized radii and positive dimension, dividing by zero gives positive infinity. min(scale,infinity) still returns scale.
+vendor/base/libm/roots.lsrk	13	<	<=	Equal magnitude words are identical, so swapping them is an identity.
+vendor/base/libm/roots.lsrk	23	>	>=	A nonzero slope has magnitude between 1/(2^32-1) and 2^32-1. Its exponent gap from 1 cannot be 64. Zero returns earlier.
+vendor/base/libm/roots.lsrk	27	>	>=	A shape slope and 1 both have biased exponents at most 1054, below 1533.
+vendor/base/libm/roots.lsrk	31	<	<=	Both nonzero arguments have biased exponents at least 991, above 573. Zero returns earlier.
+vendor/base/libm/roots.lsrk	45	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	Shapes pass nonnegative finite radicands. NaN inputs are outside that range and a NaN result is compared by class.
+vendor/base/libm/roots.lsrk	46	x>0x8000000000000000	false	Shapes pass nonnegative finite radicands. Hardware square root also returns NaN by class for a negative argument.
+vendor/base/libm/roots.lsrk	51	>	>=	Shapes use binary64 exclusively. base_sqrtf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	51	(x&0x7fffffff)>0x7f800000	false	Shapes use binary64 exclusively. base_sqrtf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	51	(x&0x7fffffff)>0x7f800000	true	Shapes use binary64 exclusively. base_sqrtf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	52	>	>=	Shapes use binary64 exclusively. base_sqrtf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	52	x>0x80000000	false	Shapes use binary64 exclusively. base_sqrtf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	52	x>0x80000000	true	Shapes use binary64 exclusively. base_sqrtf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	59	<	<=	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	63	==	!=	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	63	b==0x7f800000	true	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	63	b==0x7f800000	false	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	64	>	>=	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	65	and	or	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	65	b>0x7f800000 and b<0x7fc00000 and a>=0x7fc00000	true	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	65	and	or	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	65	>	>=	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	65	<	<=	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	69	==	!=	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	69	or	and	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	69	a==0x7f800000 or b==0 or a-%b>=0xc800000	true	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	69	or	and	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	73	a>=0x5d800000	true	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	73	a>=0x5d800000	false	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	77	b<0x21800000	false	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+vendor/base/libm/roots.lsrk	77	b<0x21800000	true	Shapes use binary64 exclusively. base_hypotf is outside the shape call graph.
+mask.lsrk	4	or	and	The surviving edit bypassed the empty row guard. The row bound then clamps end to zero. A zero stride also yields zero available rows in the extracted helper.
+mask.lsrk	7	<	<=	Assigning end=rows when they are equal changes no value.
+mask.lsrk	11	<	<=	At equality the clamp assigns the value the variable already holds.
+mask.lsrk	12	first>=end	false	With first at or beyond end the half-open range has no iterations, so the unchanged count is returned.
+mask.lsrk	18	>	>=	At equality the clamp assigns the value the variable already holds.
+model.lsrk	82	>	>=	At the end of the slice the remaining zero words fail the 17-word check anyway.
+model.lsrk	122	>	>=	When the low word equals n, selecting either the clamp or the converted low word yields n.
+polygon.lsrk	112	==	!=	The two endpoint visits exchange order. Both insert the same keys before sorting, or hit the same capacity refusal.
+polygon.lsrk	119	or	and	An extra inactive partner cannot add a split. The crossing must be strictly inside that partner and the band, impossible for a horizontal or disjoint edge.
+spans.lsrk	18	>	>=	Writing the current cursor back at equality is an identity.
+spans.lsrk	32	<	<=	Either child is a valid maximum on equal packed keys. Heap sort returns the same ordered multiset.
+spans.lsrk	34	>=	>	Swapping identical heap keys and continuing on a valid subheap preserves the sorted words.
+spans.lsrk	46	>	>=	The extra pass at end=1 exchanges the first word with itself and sifts a heap of size zero.
+vendor/unit/lib.lsrk	34	<=	<	Shapes only uses lu_raw and LU_SCALE. lu_fits is outside the shape call graph.
+vendor/unit/lib.lsrk	75	and	or	Shapes only uses lu_raw and LU_SCALE. lu_sum is outside the shape call graph.
+vendor/unit/lib.lsrk	75	step>0 and v<a	false	Shapes only uses lu_raw and LU_SCALE. lu_sum is outside the shape call graph.
+vendor/unit/lib.lsrk	75	>	>=	Shapes only uses lu_raw and LU_SCALE. lu_sum is outside the shape call graph.
+vendor/unit/lib.lsrk	76	step<0 and v>a	false	Shapes only uses lu_raw and LU_SCALE. lu_sum is outside the shape call graph.
+vendor/unit/lib.lsrk	88	v>=2147483648.0	false	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	89	v<=-2147483649.0	false	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	92	(mode==LU_FLOOR and rem<0.0) or (mode==LU_NEAREST and rem<=-0.5)	false	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	92	and	or	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	92	<=	<	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	95	and	or	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	95	or	and	Shapes only uses lu_raw and LU_SCALE. lu_quantize is outside the shape call graph.
+vendor/unit/lib.lsrk	186	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	196	not lu_less(a: r, b: d)	true	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	199	!=	==	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	199	r.hi!=0 or r.lo!=0	false	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	199	!=	==	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	200	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	201	mode==LU_NEAREST	false	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	201	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	203	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_rounded is outside the shape call graph.
+vendor/unit/lib.lsrk	211	and	or	Shapes only uses lu_raw and LU_SCALE. lu_device is outside the shape call graph.
+vendor/unit/lib.lsrk	211	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_device is outside the shape call graph.
+vendor/unit/lib.lsrk	212	a.hi==0xffffffffffffffff and a.lo>=LU_SIGN	false	Shapes only uses lu_raw and LU_SCALE. lu_device is outside the shape call graph.
+vendor/unit/lib.lsrk	212	a.hi==0xffffffffffffffff and a.lo>=LU_SIGN	true	Shapes only uses lu_raw and LU_SCALE. lu_device is outside the shape call graph.
+vendor/unit/lib.lsrk	213	a.hi>=LU_SIGN	true	Shapes only uses lu_raw and LU_SCALE. lu_device is outside the shape call graph.
+vendor/unit/lib.lsrk	220	mode>LU_NEAREST	true	Shapes only uses lu_raw and LU_SCALE. lu_mul_div is outside the shape call graph.
+vendor/unit/lib.lsrk	224	!=	==	Shapes only uses lu_raw and LU_SCALE. lu_mul_div is outside the shape call graph.
+vendor/unit/lib.lsrk	242	<	<=	Shapes only uses lu_raw and LU_SCALE. lu_snap_wide is outside the shape call graph.
+vendor/unit/lib.lsrk	244	negative	true	Shapes only uses lu_raw and LU_SCALE. lu_snap_wide is outside the shape call graph.
+vendor/unit/lib.lsrk	251	<=	<	Shapes only uses lu_raw and LU_SCALE. lu_snap is outside the shape call graph.
+vendor/unit/lib.lsrk	251	num<=0 or den<=0	true	Shapes only uses lu_raw and LU_SCALE. lu_snap is outside the shape call graph.
+vendor/unit/lib.lsrk	324	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_saturating is outside the shape call graph.
+vendor/unit/lib.lsrk	357	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_conversion is outside the shape call graph.
+vendor/unit/lib.lsrk	357	index==0	true	Shapes only uses lu_raw and LU_SCALE. lu_conversion is outside the shape call graph.
+vendor/unit/lib.lsrk	358	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_conversion is outside the shape call graph.
+vendor/unit/lib.lsrk	361	==	!=	Shapes only uses lu_raw and LU_SCALE. lu_conversion is outside the shape call graph.
+vendor/unit/lib.lsrk	361	index==4	true	Shapes only uses lu_raw and LU_SCALE. lu_conversion is outside the shape call graph.
+vendor/unit/lib.lsrk	366	index==9	false	Shapes only uses lu_raw and LU_SCALE. lu_conversion is outside the shape call graph.

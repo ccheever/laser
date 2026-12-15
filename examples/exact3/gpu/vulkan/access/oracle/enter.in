@@ -1,0 +1,45 @@
+
+impl State {
+    fn words(&self, q:&mut [u64;23]) {
+        q[..5].copy_from_slice(&[self.layout.as_raw() as u64,self.write.0.as_raw(),
+            self.write.1.as_raw(),self.available as u64,self.reads.as_raw()]);
+        q[5..16].copy_from_slice(&self.visible.map(|v|v.as_raw()));
+    }
+    fn enter(&mut self, layout:Layout, scope:Scope, write:bool)->Option<(Layout,Scope)> {
+        let mut before=[0u64;23];
+        self.words(&mut before);
+        before[16..20].copy_from_slice(&[layout.as_raw() as u64,scope.0.as_raw(),scope.1.as_raw(),write as u64]);
+        let mut reference=*self;
+        let barrier=reference.reference_enter(layout,scope,write);
+        let mut after=before;
+        reference.words(&mut after);
+        if let Some((old,src))=barrier {
+            after[20..].copy_from_slice(&[old.as_raw() as u64,src.0.as_raw(),src.1.as_raw()]);
+        }
+        let (code,q)=compare!(gv_access_enter,before,after,barrier.is_some() as u32);
+        self.layout=Layout::from_raw(q[0] as i32);
+        self.write=Scope(Stage::from_raw(q[1]),Access::from_raw(q[2]));
+        self.available=q[3]!=0;
+        self.reads=Stage::from_raw(q[4]);
+        for i in 0..11 {self.visible[i]=Access::from_raw(q[5+i]);}
+        (code!=0).then(||(Layout::from_raw(q[20] as i32),Scope(Stage::from_raw(q[21]),Access::from_raw(q[22]))))
+    }
+}
+#[test]
+fn distinct_stages(){
+    for (i,stage) in STAGES.iter().copied().enumerate() {
+        let mut s=State::default();
+        let access=Access::from_raw(1<<i);
+        s.enter(Layout::UNDEFINED,Scope(stage,access),false);
+        s.enter(Layout::UNDEFINED,Scope(stage,access),false);
+        s.enter(Layout::GENERAL,Scope(stage,access),true);
+        s.enter(Layout::GENERAL,Scope(stage,access),false);
+        s.enter(Layout::GENERAL,Scope(stage,access|Access::MEMORY_READ),false);
+        s.enter(Layout::GENERAL,Scope(stage,access),true);
+    }
+    let mut s=State::default();
+    for scope in [Scope(Stage::NONE,Access::HOST_WRITE),Scope(Stage::HOST,Access::NONE),Scope::default()] {
+        s.enter(Layout::GENERAL,scope,true);
+        s.enter(Layout::GENERAL,TRANSFER_READ,false);
+    }
+}

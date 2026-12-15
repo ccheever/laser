@@ -1,0 +1,278 @@
+@export_abi
+pub fn cl_capture_sites_from(mapped: bool) -> u32:
+  if mapped: return 2
+  return 0
+
+@export_abi
+pub fn cl_capture_sites_is_mapped(tag: u32) -> bool:
+  return tag!=0
+
+@export_abi
+pub fn cl_sites_captures_callers(capture_uses: bool) -> bool:
+  return capture_uses
+
+// Omission, caller, surface, binding/command, admission and selection bits.
+@export_abi
+pub fn cl_sites_capture(tag: u32, omissions: bool) -> u32:
+  if tag>6: return CL_NONE
+  var mask: u32=0
+  if tag==2 or tag==3 or tag==5 or (tag==6 and omissions): mask=1
+  if tag!=4: mask+=2
+  if tag==6: mask+=4
+  if tag==3 or tag==6: mask+=8
+  if tag==3: mask+=16
+  if tag==5: mask+=32
+  return mask
+
+// Walk a path of Origin tags. State follows its owner only for the label.
+// Folded has no successor when the author supplied no base.
+@export_abi
+pub fn cl_origin_written(path: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<path.len:
+    let tag=path[i]
+    if tag==0 or tag==1: return i
+    if tag!=4: return CL_NONE
+  return CL_NONE
+
+@export_abi
+pub fn cl_origin_label(path, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<path.len:
+    let tag=path[i]
+    if tag==0: break
+    if tag==1:
+      if not cl_text(name): return CL_NONE
+      let start=cl_put(edit dst:, pos: 0, part: b"class:")
+      return cl_put(edit dst:, pos: start, part: name)
+    if tag==2: return cl_put(edit dst:, pos: 0, part: b"tag")
+    if tag>4: return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: b"own")
+
+// A present MAX shares its wire word with absence. The host can check
+// that one value before encoding, retaining the original presence bit.
+@export_abi
+pub fn cl_sites_parent_fits(base, parent: u32) -> bool:
+  return parent<=CL_NONE-base
+
+// Parents are offsets, independent of the number of supplied rows.
+// Otherwise the view walk lends one
+// optional component ID per node, with its span. Each output triple is
+// component, parent, span. The returned length commits the whole suffix.
+@export_abi
+pub fn cl_sites_shared_body(base, component: u32, supplied, capture: bool, rows: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rows.len%3!=0: return CL_NONE
+  var used: u32=0
+  if not supplied:
+    if dst.len<3 or base==CL_NONE: return CL_NONE
+    dst[0]=component
+    dst[1]=CL_NONE
+    dst[2]=CL_NONE
+    used=3
+  let count=rows.len/3
+  for i in 0..<count:
+    let at=i*3
+    let name=rows[at]
+    if not supplied and name==CL_NONE: continue
+    if dst.len-used<3 or used/3>=CL_NONE-base: return CL_NONE
+    var parent=base
+    var span=rows[at+2]
+    if supplied:
+      parent=rows[at+1]
+      if parent!=CL_NONE:
+        if not cl_sites_parent_fits(base:, parent:): return CL_NONE
+        parent+=base
+    else:
+      if not capture: span=CL_NONE
+    dst[used]=name
+    dst[used+1]=parent
+    dst[used+2]=span
+    used+=3
+  return used
+
+fn cl_sites_suffix(name: Slice[u8], offset: u32) -> u32:
+  facets no_gc, fuel
+  var component=CL_NONE
+  for j in 0..<name.len:
+    if name[j]==64: component=offset+j+1
+  return component
+
+record ClSitesCursor:
+  state: u32
+  action: u32
+  offset: u32
+  used: u32
+
+fn cl_sites_declaration(rows, states, actions: Slice[u32], text: Slice[u8], admission: bool, edit dst: Slice[u32], edit names: Slice[u8], edit cursor: ClSitesCursor, pass, i: u32) -> bool:
+  facets no_gc, fuel
+  var offset=cursor.offset
+  let used=cursor.used
+  let at=i*7
+  var kind=rows[at]
+  if kind>7: return false
+  if pass==1 and kind!=3: return true
+  var span=rows[at+3]
+  var instance: u32=0
+  if kind==0:
+    cursor.state+=1
+    if cursor.state>states.len: return true
+    instance=states[cursor.state-1]
+  if kind==1: kind=0
+  if kind==4:
+    cursor.action+=1
+    if cursor.action>actions.len: return true
+    instance=actions[cursor.action-1]
+  if kind==7:
+    if not admission: return true
+    if rows[at+6]!=CL_NONE: span=rows[at+6]
+  let first=rows[at+1]
+  let length=rows[at+2]
+  if first>text.len or length>text.len-first: return false
+  let name=text.tail(first).take(length)
+  if not cl_text(name): return false
+  if pass==1:
+    let start=rows[at+4]
+    if start==CL_NONE: return true
+    let size=rows[at+5]
+    if start>text.len or size>text.len-start: return false
+    let source=text.tail(start).take(size)
+    if not cl_text(source): return false
+    if cl_same(a: source, b: b"empty"): return true
+  if dst.len-used<7: return false
+  var component=CL_NONE
+  let start=offset
+  offset=cl_put(edit dst: names, pos: offset, part: name)
+  if offset==CL_NONE: return false
+  if kind==3: component=cl_sites_suffix(name:, offset: start)
+  let end=offset
+  if pass==1:
+    offset=cl_put(edit dst: names, pos: offset, part: b"#else")
+    if offset==CL_NONE: return false
+  dst[used]=kind
+  dst[used+1]=start
+  dst[used+2]=offset
+  dst[used+3]=span
+  dst[used+4]=instance
+  dst[used+5]=component
+  dst[used+6]=end
+  cursor.used=used+7
+  cursor.offset=offset
+  return true
+
+// Input rows carry declaration kind, name start and length, span ID,
+// placeholder source start and length, and optional tool name span.
+// Owners are the parallel expansion lists. A second resource pass keeps
+// every ordinary resource before the first placeholder.
+@export_abi
+pub fn cl_sites_declared(rows, states, actions: Slice[u32], text: Slice[u8], admission: bool, edit dst: Slice[u32], edit names: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rows.len%7!=0: return CL_NONE
+  let count=rows.len/7
+  var cursor=ClSitesCursor(state: 0, action: 0, offset: 0, used: 0)
+  for pass in 0..<2:
+    for i in 0..<count:
+      if not cl_sites_declaration(rows:, states:, actions:, text:, admission:, edit dst:, edit names:, edit cursor:, pass:, i:): return CL_NONE
+  return cursor.used
+
+// Binding pairs carry kind and ID. Output pairs retain the origin ordinal
+// even for repeated rows. The kernel schema has 256 consecutive style bits.
+@export_abi
+pub fn cl_sites_style_rows(bindings: Slice[u32], origins: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if bindings.len%2!=0: return CL_NONE
+  let count=bindings.len/2
+  var used: u32=0
+  for i in 0..<count:
+    if i>=origins: break
+    let id=bindings[2*i+1]
+    if bindings[2*i]!=1 or id>=256: continue
+    if dst.len-used<2: return CL_NONE
+    dst[used]=id
+    dst[used+1]=i
+    used+=2
+  return used
+
+// ClNodeSite in field order. Empty lists name the job's empty range.
+@export_abi
+pub fn cl_sites_record(span, instance, parent, button, rows, looks, empty: u32, edit dst: Slice[u32]) -> u32:
+  if dst.len<12: return 2
+  dst[0]=span
+  dst[1]=span
+  dst[2]=instance
+  dst[3]=CL_NONE
+  dst[4]=parent
+  dst[5]=empty
+  dst[6]=rows
+  dst[7]=empty
+  dst[8]=looks
+  dst[9]=button
+  dst[10]=CL_NONE
+  dst[11]=CL_NONE
+  return 0
+
+// Props carry kind, ID, written span and literal bit. Attributes carry
+// written bit, EventKind or absent, and span ID. Resolve duplicate keys
+// before handing the map to the next reader.
+@export_abi
+pub fn cl_sites_record_bindings(node: u32, literal_props, handlers: bool, bindings, attrs: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if bindings.len%4!=0 or attrs.len%3!=0: return CL_NONE
+  // The key domain is u16. Allocate a page only on first use of its
+  // high byte. Directory entries are one-based, page slots are zero-based.
+  var pages: FixedArray[u32,256]=fixed_new()
+  var slots: Arena[u32]=arena_new(0)
+  var used: u32=0
+  for kind in 0..<2:
+    var count=bindings.len/4
+    if kind==1:
+      if not handlers: break
+      count=attrs.len/3
+    let limit=count
+    for i in 0..<limit:
+      var id: u32=0
+      var span: u32=0
+      if kind==0:
+        if bindings[i*4]!=0: continue
+        if not literal_props and bindings[i*4+3]!=0: continue
+        id=bindings[i*4+1]
+        span=bindings[i*4+2]
+        if span==CL_NONE: continue
+      else:
+        if attrs[i*3]==0: continue
+        id=attrs[i*3+1]
+        if id==CL_NONE: continue
+        span=attrs[i*3+2]
+      if id>65535: return CL_NONE
+      let page=id/256
+      if pages[page]==0:
+        pages[page]=slots.len+1
+        for j in 0..<256:
+          if not slots.push(CL_NONE): return CL_NONE
+      let key=pages[page]-1+id%256
+      var slot=slots.at(key)
+      // Each kind runs once. An event supersedes the lookup entry for
+      // the same prop ID, retaining the already emitted prop row.
+      if slot==CL_NONE or dst[slot]!=kind:
+        if dst.len-used<4: return CL_NONE
+        slot=used
+        slots[key]=slot
+        used+=4
+      dst[slot]=kind
+      dst[slot+1]=node
+      dst[slot+2]=id
+      dst[slot+3]=span
+  return used
+
+// A Plan range is checked only when Rust would dereference the Code.
+// Its exclusive end must fit both the wire offset and the backing store.
+fn cl_sites_code_fits(start, size: u32, available: u64) -> bool:
+  if size>CL_NONE-start: return false
+  return as_u64(start+size)<=available
+
+// 0 skips the literal query, 1 requests it and 2 refuses an invalid range.
+@export_abi
+pub fn cl_sites_literal_request(kind: u32, literal_props: bool, start, size: u32, available: u64) -> u32:
+  if kind!=0 or literal_props: return 0
+  if not cl_sites_code_fits(start:, size:, available:): return 2
+  return 1

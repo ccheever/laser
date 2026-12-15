@@ -1,0 +1,313 @@
+// Request 3 consults the token resolver, 4 the vocabulary. Each answer
+// carries a tag, a byte count, and the typed bytes the adapter supplied.
+fn forma_face_name(s: Slice[u8]) -> bool:
+	if s.len==0 or forma_vdigit(s[0]) or s[0]==46: return false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==32 or c==47 or c==44 or c==34 or c==39: return false
+	return true
+
+fn forma_face_next(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		let step=forma_next(s:, at: i)
+		if forma_white(as_u32(step)): break
+		i=as_u32(step>>32)
+	return i
+
+fn forma_face_ask(edit dst: Slice[u8], tag: u32, key: Slice[u8]) -> u32:
+	return forma_vfail(edit dst:, id: tag, a: key, b: b"", c: b"")
+
+fn forma_face_error(edit dst: Slice[u8], tag: u32, word, reason: Slice[u8]) -> u32:
+	return forma_vfail(edit dst:, id: tag, a: b"`", b: word, c: reason)
+
+fn forma_face_put_number(edit dst: Slice[u8], pos: u32, bits: u64, kind: u32) -> u32:
+	let n=forma_rnum(edit dst:, pos:, x: f64_from_bits(bits))
+	if kind==2: return forma_add(edit dst:, pos: n, s: b"px")
+	if kind==3: return forma_add(edit dst:, pos: n, s: b"rem")
+	if kind==4: return forma_add(edit dst:, pos: n, s: b"em")
+	return n
+
+fn forma_face_unit(s: Slice[u8]) -> u32:
+	if s.len>=2 and s.eq_at(s.len-2,b"px"): return 2
+	if s.len>=3 and s.eq_at(s.len-3,b"rem"): return 3
+	if s.len>=2 and s.eq_at(s.len-2,b"em"): return 4
+	return 0
+
+fn forma_dimension(s: Slice[u8]) -> NumDecimal:
+	let unit=forma_face_unit(s)
+	if unit==0: return num_bad_decimal()
+	var end=s.len-2
+	if unit==3: end-=1
+	let d=num_read_decimal(s: s.take(end), single: false)
+	if d.status!=0: return num_bad_decimal()
+	let v=f64_from_bits(d.bits)
+	if v>0.0 and v<f64_from_bits(0x7ff0000000000000): return NumDecimal(bits: d.bits, status: 0)
+	return NumDecimal(bits: 0, status: 3)
+
+fn forma_face_infer(s,x: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if forma_find(s:, start: 0, byte: 40)!=s.len: return forma_write(edit dst:, pos: 0, v: 9)
+	var after=false
+	var before=true
+	var valid=true
+	var count: u32=0
+	var slash=false
+	var i: u32=0
+	var at: u32=0
+	var leading: u32=0
+	while i<s.len:
+		let end=forma_face_next(s:, start: i)
+		let word=s.tail(i).take(end-i)
+		i=forma_skip(s:, start: end, stop: s.len)
+		count+=1
+		if not after:
+			let first=forma_find(s: word, start: 0, byte: 47)
+			let size=word.take(first)
+			if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: size)
+			let known=x.read_u32_le(at)!=0
+			at+=8
+			if known or forma_dimension(size).status!=2:
+				after=true
+				slash=first<word.len
+				if not slash: leading=1
+			else if plan_semantics_words(s: word, words: b"italic oblique bold normal", fold: false)==PLAN_NONE and num_read_decimal(s: word, single: false).status!=0:
+				before=false
+		else:
+			if leading==2: leading=0
+			else if leading==1 and forma_equal(a: word, b: b"/"): leading=2
+			else:
+				leading=0
+				if forma_vdigit(word[0]) or word[0]==35 or word[0]==45 or word[0]==46: valid=false
+	if after and before and valid and (count>1 or slash): return forma_write(edit dst:, pos: 0, v: 7)
+	for j in 0..<s.len:
+		if s[j]==34 or s[j]==39 or s[j]==44: return forma_write(edit dst:, pos: 0, v: 8)
+	return forma_write(edit dst:, pos: 0, v: 9)
+
+// A family response is a stable spelling, while family_names above
+// returns the distinct stack representation used by the plan.
+fn forma_face_family(s,x: Slice[u8], at: u32, edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if forma_face_name(s):
+		if at==x.len: return forma_face_ask(edit dst:, tag: 3, key: s)
+		let tag=x.read_u32_le(at)
+		if tag==7: return forma_add(edit dst:, pos:, s: x.tail(at+8).take(x.read_u32_le(at+4)))
+		if tag!=0: return forma_face_error(edit dst:, tag: 1, word: s, reason: b"` is not a family token")
+		if forma_find(s:, start: 0, byte: 46)!=s.len: return forma_face_error(edit dst:, tag: 2, word: s, reason: b"` is no token")
+	let n=forma_family_names(s:, edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	if tmp[0]!=0:
+		let a=forma_face_error(edit dst:, tag: 1, word: s, reason: b"`: ")
+		if a>dst.len or n-4>dst.len-a: return FORMA_SHORT
+		for j in 4..<n:
+			dst[a+j-4]=tmp[j]
+		return a+n-4
+	var p=pos
+	var i: u32=0
+	while i<s.len:
+		let end=forma_family_end(s:, start: i)
+		let a=forma_skip(s:, start: i, stop: end)
+		let b=forma_trim(s:, start: a, end:)
+		if i!=0: p=forma_add(edit dst:, pos: p, s: b", ")
+		if s[a]==34 or s[a]==39:
+			p=forma_add(edit dst:, pos: p, s: s.tail(a).take(b-a))
+		else:
+			var blank=false
+			for j in a..<b:
+				if forma_vspace(s[j]): blank=true
+				else:
+					if blank: p=forma_add(edit dst:, pos: p, s: b" ")
+					blank=false
+					p=forma_add(edit dst:, pos: p, s: s.tail(j).take(1))
+		i=end+1
+	return p
+
+fn forma_face_leading(word,x: Slice[u8], at: u32, edit dst: Slice[u8], pos: u32) -> u64:
+	if forma_equal(a: word, b: b"normal"): return as_u64(forma_add(edit dst:, pos:, s: word))
+	let parsed=num_read_decimal(s: word, single: false)
+	if parsed.status==0:
+		if f64_from_bits(parsed.bits)>=0.0 and parsed.bits!=0x7ff0000000000000:
+			return as_u64(forma_face_put_number(edit dst:, pos:, bits: parsed.bits, kind: 1))
+		return 0x100000000|as_u64(forma_face_error(edit dst:, tag: 1, word:, reason: b"`: a line height is not negative"))
+	let dim=forma_dimension(word)
+	if dim.status==0: return as_u64(forma_face_put_number(edit dst:, pos:, bits: dim.bits, kind: forma_face_unit(word)))
+	if dim.status==3: return 0x100000000|as_u64(forma_face_error(edit dst:, tag: 1, word:, reason: b"`: a size is positive"))
+	if forma_face_name(word):
+		if at==x.len: return 0x100000000|as_u64(forma_face_ask(edit dst:, tag: 3, key: word))
+		let tag=x.read_u32_le(at)
+		if tag==0: return 0x100000000|as_u64(forma_face_error(edit dst:, tag: 2, word:, reason: b"` is no token"))
+		if tag>=1 and tag<=4:
+			let bits=x.read_u64_le(at+8)
+			if tag!=1 or f64_from_bits(bits)>=0.0:
+				return 0x200000000|as_u64(forma_face_put_number(edit dst:, pos:, bits:, kind: tag))
+		return 0x100000000|as_u64(forma_face_error(edit dst:, tag: 1, word:, reason: b"` is no line height"))
+	return 0x100000000|as_u64(forma_face_error(edit dst:, tag: 1, word:, reason: b"`: a line height is a number, a length or `normal`"))
+
+fn forma_face_fold(s,x: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	if forma_face_name(s):
+		if x.len==0: return forma_face_ask(edit dst:, tag: 4, key: s)
+		at=8
+		if x.read_u32_le(0)==0 or forma_equal(a: s, b: b"-exact-hairline"):
+			if at==x.len: return forma_face_ask(edit dst:, tag: 3, key: s)
+			let tag=x.read_u32_le(at)
+			if tag==8: return forma_face_ask(edit dst:, tag: 0, key: x.tail(at+8))
+			if tag==0: return forma_face_error(edit dst:, tag: 2, word: s, reason: b"` is no token")
+			return forma_face_error(edit dst:, tag: 1, word: s, reason: b"` is not a type token")
+	var italic=false
+	var weight: u32=65536
+	var start: u32=0
+	var end: u32=0
+	while true:
+		if start==s.len: return forma_face_error(edit dst:, tag: 1, word: s, reason: b"`: a type token needs a size (px, `rem`, `em` or a text style)")
+		end=forma_face_next(s:, start:)
+		let w=s.tail(start).take(end-start)
+		if not italic and weight==65536 and forma_equal(a: w, b: b"italic"): italic=true
+		else if forma_equal(a: w, b: b"oblique"):
+			return forma_face_error(edit dst:, tag: 1, word: s, reason: b"`: `font-style` is `normal` or `italic` on every host; write `italic`")
+		else if weight==65536 and forma_equal(a: w, b: b"bold"): weight=700
+		else if forma_equal(a: w, b: b"normal"):
+			return forma_face_error(edit dst:, tag: 1, word: s, reason: b"`: a type token writes only what it names, so `normal` says nothing; leave the style or weight out, or write the weight as a number")
+		else if weight==65536:
+			let parsed=num_read_decimal(s: w, single: false)
+			if parsed.status!=0: break
+			let v=f64_from_bits(parsed.bits)
+			let n=f64_to_i32_sat(v)
+			if n<1 or n>1000 or i64_to_f64(as_i64(n))!=v:
+				return forma_face_error(edit dst:, tag: 1, word: w, reason: b"`: a weight is a whole number from 1 to 1000")
+			weight=as_u32(n)
+		else: break
+		start=forma_skip(s:, start: end, stop: s.len)
+	let slash=forma_find(s: s.take(end), start:, byte: 47)
+	let word=s.tail(start).take(slash-start)
+	var rest=forma_skip(s:, start: end, stop: s.len)
+	var lead=end
+	var stop=end
+	if slash!=end: lead=slash+1
+	if (slash!=end and lead==end) or (slash==end and rest<s.len and s[rest]==47):
+		while rest<s.len and s[rest]==47:
+			rest+=1
+		lead=forma_skip(s:, start: rest, stop: s.len)
+		stop=forma_face_next(s:, start: lead)
+		if lead==stop: return forma_face_error(edit dst:, tag: 1, word: s, reason: b"`: `/` is followed by the line height")
+		rest=forma_skip(s:, start: stop, stop: s.len)
+	if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: word)
+	let named=x.read_u32_le(at)!=0
+	at+=8
+	var p=forma_write(edit dst:, pos: 0, v: 0)
+	if italic: p=forma_string(edit dst:, pos: p, s: b"italic")
+	else: p=forma_write(edit dst:, pos: p, v: FORMA_SHORT)
+	p=forma_write(edit dst:, pos: p, v: weight)
+	if named and not forma_equal(a: word, b: b"-exact-hairline"):
+		p=forma_write(edit dst:, pos: p, v: 5)
+		p=forma_string(edit dst:, pos: p, s: word)
+	else:
+		let dim=forma_dimension(word)
+		if dim.status==3: return forma_face_error(edit dst:, tag: 1, word:, reason: b"`: a size is positive")
+		if dim.status==0:
+			p=forma_write(edit dst:, pos: p, v: forma_face_unit(word))
+			p=forma_write(edit dst:, pos: p, v: as_u32(dim.bits))
+			p=forma_write(edit dst:, pos: p, v: as_u32(dim.bits>>32))
+		else:
+			if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: word)
+			if x.read_u32_le(at)!=0: return forma_face_error(edit dst:, tag: 1, word:, reason: b"` is a named length no font size takes")
+			at+=8
+			if not forma_face_name(word):
+				return forma_face_error(edit dst:, tag: 1, word:, reason: b"`: a type token's size is px, `rem`, `em` or a text style")
+			if at==x.len: return forma_face_ask(edit dst:, tag: 3, key: word)
+			let kind=x.read_u32_le(at)
+			let value=x.tail(at+8).take(x.read_u32_le(at+4))
+			at+=8+value.len
+			if kind==0: return forma_face_error(edit dst:, tag: 2, word:, reason: b"` is no token or text style")
+			if kind==5 or kind==6:
+				var valid=false
+				if kind==5:
+					if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: value)
+					valid=x.read_u32_le(at)!=0 and not forma_equal(a: value, b: b"-exact-hairline")
+					at+=8
+				if not valid:
+					var q=forma_face_error(edit dst:, tag: 1, word:, reason: b"` is `")
+					q=forma_add(edit dst:, pos: q, s: value)
+					if kind==5: return forma_add(edit dst:, pos: q, s: b"`, which no font size takes")
+					return forma_add(edit dst:, pos: q, s: b"`, over a base length, which no font size takes")
+				p=forma_write(edit dst:, pos: p, v: 5)
+				p=forma_string(edit dst:, pos: p, s: value)
+			else if kind>=2 and kind<=4:
+				p=forma_write(edit dst:, pos: p, v: kind)
+				p=forma_add(edit dst:, pos: p, s: value)
+			else: return forma_face_error(edit dst:, tag: 1, word:, reason: b"` is not a length")
+	if p==FORMA_SHORT: return p
+	if lead<stop:
+		let from=forma_write(edit dst:, pos: p, v: 0)
+		if from==FORMA_SHORT: return from
+		let reply=forma_face_leading(word: s.tail(lead).take(stop-lead), x:, at:, edit dst:, pos: from)
+		let size=as_u32(reply)
+		if size==FORMA_SHORT or (reply>>32)==1: return size
+		if (reply>>32)==2: at+=16
+		let h=forma_write(edit dst:, pos: p, v: size-from)
+		p=size
+	else: p=forma_write(edit dst:, pos: p, v: FORMA_SHORT)
+	if rest==s.len: return forma_write(edit dst:, pos: p, v: 0)
+	p=forma_write(edit dst:, pos: p, v: 1)
+	return forma_face_family(s: s.tail(rest), x:, at:, edit tmp:, edit dst:, pos: p)
+
+fn forma_face_print(s: Slice[u8], keys: bool, edit dst: Slice[u8]) -> u32:
+	let style=s.read_u32_le(0)
+	var i: u32=4
+	var p: u32=0
+	if style!=FORMA_SHORT:
+		if keys: p=forma_string(edit dst:, pos: p, s: b"font-style")
+		else:
+			p=forma_add(edit dst:, pos: p, s: s.tail(i).take(style))
+			p=forma_add(edit dst:, pos: p, s: b" ")
+		i+=style
+	let weight=s.read_u32_le(i)
+	i+=4
+	if weight!=65536:
+		if keys: p=forma_string(edit dst:, pos: p, s: b"font-weight")
+		else:
+			var digits: FixedArray[u8,20]=fixed_new()
+			let len=as_u32(base_digits(bits: as_u64(weight), is_signed: false, edit dst: digits.as_mut_slice()))
+			p=forma_add(edit dst:, pos: p, s: digits.as_slice().take(len))
+			p=forma_add(edit dst:, pos: p, s: b" ")
+	let kind=s.read_u32_le(i)
+	i+=4
+	if keys: p=forma_string(edit dst:, pos: p, s: b"font-size")
+	if kind>=5:
+		let len=s.read_u32_le(i)
+		if not keys: p=forma_add(edit dst:, pos: p, s: s.tail(i+4).take(len))
+		i+=4+len
+	else:
+		if not keys: p=forma_face_put_number(edit dst:, pos: p, bits: s.read_u64_le(i), kind:)
+		i+=8
+	let leading=s.read_u32_le(i)
+	i+=4
+	if leading!=FORMA_SHORT:
+		if keys: p=forma_string(edit dst:, pos: p, s: b"line-height")
+		else:
+			p=forma_add(edit dst:, pos: p, s: b"/")
+			p=forma_add(edit dst:, pos: p, s: s.tail(i).take(leading))
+		i+=leading
+	if s.read_u32_le(i)!=0:
+		if keys: p=forma_string(edit dst:, pos: p, s: b"font-family")
+		else:
+			p=forma_add(edit dst:, pos: p, s: b" ")
+			p=forma_add(edit dst:, pos: p, s: s.tail(i+4))
+	return p
+
+// The type tape and callback answers are private to the Rust/K bridge.
+// Public text enters only the three readers and must be well-formed UTF-8.
+@export_abi
+pub fn forma_typeface(op: u32, src,x: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if op==33 or op==34: return forma_face_print(s: src, keys: op==34, edit dst:)
+	if base_validate(src)!=as_u64(src.len): return FORMA_SHORT
+	let start=forma_skip(s: src, start: 0, stop: src.len)
+	let end=forma_trim(s: src, start:, end: src.len)
+	let s=src.tail(start).take(end-start)
+	if op==30: return forma_face_fold(s:, x:, edit tmp:, edit dst:)
+	if op==31:
+		let pos=forma_write(edit dst:, pos: 0, v: 0)
+		return forma_face_family(s:, x:, at: 0, edit tmp:, edit dst:, pos:)
+	return forma_face_infer(s:, x:, edit dst:)

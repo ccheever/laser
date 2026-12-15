@@ -1,0 +1,41 @@
+sweep	file	line	was	became	initial	after_tests	witness
+extra-scans	schema.lsrk	24	last==0 or tc_cmp(s:, a: j, b: last)==2	false	refused	refused	-
+extra-scans	schema.lsrk	35	false	true	SURVIVED	refused	difference 411
+extra-scans	schema.lsrk	94	not (tc_uint(s:, a: f0, limit: 4294967295))	true	refused	refused	-
+extra-scans	schema.lsrk	133	==	!=	refused	refused	-
+extra-scans	schema.lsrk	155	not (s.at(f5)==5)	false	SURVIVED	refused	difference 412
+extra-scans	schema.lsrk	178	==	!=	refused	refused	-
+extra-scans	schema.lsrk	193	f0==1	false	SURVIVED	equivalent	-
+extra-scans	schema.lsrk	195	not tc_path(s:, a: f0)	true	refused	refused	-
+extra-scans	schema.lsrk	200	==	!=	refused	refused	-
+extra-scans	schema.lsrk	205	not (s.at(f2)==5)	true	refused	refused	-
+extra-scans	schema.lsrk	217	false	true	SURVIVED	refused	failed test_tc_record_rejections
+extra-scans	schema.lsrk	244	false	true	SURVIVED	refused	failed test_tc_record_rejections
+extra-scans	schema.lsrk	249	==	!=	refused	refused	-
+extra-scans	schema.lsrk	257	f2==1	false	SURVIVED	equivalent	-
+extra-scans	schema.lsrk	270	s.at(a)!=7	true	refused	refused	-
+extra-scans	schema.lsrk	332	f3==1	true	refused	refused	-
+extra-scans	schema.lsrk	332	f3==1	false	SURVIVED	equivalent	-
+extra-scans	schema.lsrk	371	f2==1	true	refused	refused	-
+extra-scans	schema.lsrk	384	false	true	SURVIVED	refused	difference 413
+extra-scans	schema.lsrk	402	f8==1	true	refused	refused	-
+extra-scans	schema.lsrk	421	f1==1	true	refused	refused	-
+extra-scans	schema.lsrk	421	false	true	SURVIVED	refused	failed test_tc_record_rejections
+extra-scans	schema.lsrk	428	not	(removed)	refused	refused	-
+extra-scans	schema.lsrk	465	==	!=	refused	refused	-
+extra-scans	schema.lsrk	484	s.at(f3)!=6	true	refused	refused	-
+extra-scans	schema.lsrk	508	==	!=	refused	refused	-
+extra-scans	schema.lsrk	518	not (s.at(f3)==2 or s.at(f3)==3)	true	refused	refused	-
+extra-scans	schema.lsrk	557	s.at(a)!=7	true	refused	refused	-
+extra-scans	schema.lsrk	580	false	true	SURVIVED	refused	failed test_tc_record_rejections
+extra-scans	schema.lsrk	597	f0==1	true	refused	refused	-
+extra-scans	schema.lsrk	619	false	true	SURVIVED	refused	failed test_tc_record_rejections
+extra-scans	schema.lsrk	628	s.at(a)!=7	false	SURVIVED	refused	difference 415
+extra-scans	schema.lsrk	650	not (tc_uint(s:, a: f1, limit: ~as_u64(0)))	false	SURVIVED	refused	difference 414
+extra-scans	schema.lsrk	657	!=	==	refused	refused	-
+extra-scans	schema.lsrk	700	not tc_Component(edit d:, edit w:, i: index)	true	refused	refused	-
+extra-scans	schema.lsrk	728	>=	>	SURVIVED	refused	failed test_tc_enum_cursor
+extra-scans	schema.lsrk	734	index>=2	false	SURVIVED	refused	failed test_tc_enum_cursor
+extra-scans	schema.lsrk	741	tc_eq(s:, a: ty, t: b"ReleaseHead")	true	refused	refused	-
+extra-scans	schema.lsrk	749	tc_eq(s:, a: ty, t: b"CatalogPartPin")	true	refused	refused	-
+extra-scans	schema.lsrk	750	tc_eq(s:, a: ty, t: b"CatalogReleasePin")	true	refused	refused	-

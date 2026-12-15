@@ -1,0 +1,16 @@
+// Regression for audit F5. Comparing the reply bytes alone misses leakage.
+pub fn test_gd_reclaim() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 1024]=fixed_new()
+	var src: FixedArray[u8, 39]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if gd_example(edit w: w.as_mut_slice(), ordinal: 23, mode: 0, web: false)!=0: return false
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: src.as_mut_slice(), mode: 0, web: false)!=0: return false
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	let mark=w[0]
+	for i in 0..<12:
+		if gd_submit_next(edit w: w.as_mut_slice(), src: src.as_slice(), web: false)!=as_u64(i)+1: return false
+		if w[48]!=0 or w[49]!=1: return false
+		if gd_poll(edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice(), web: false)!=0: return false
+		if w[0]!=mark or w[49]!=0: return false
+	return gd_next(last: 18446744073709551615)==0

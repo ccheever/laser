@@ -1,0 +1,21 @@
+// Layout-only ABI. 105 input words, then the borrowed calc table.
+// Keep the authored bit patterns until the corresponding property is read.
+fn lb_wire_length(data: Slice[u8], w: u32) -> LaLengthValue:
+	let p=w*4
+	let percent=LaAuthoredPercentage(coeff_lo: data.read_u32_le(p+8),coeff_hi: data.read_u32_le(p+12),exponent: as_i32(data.read_u32_le(p+16)))
+	return LaLengthValue(tag: data.read_u32_le(p),word: data.read_u32_le(p+4),percent:)
+
+fn lb_wire_sides(data: Slice[u8], w: u32) -> LaLengthSides:
+	return LaLengthSides(top: lb_wire_length(data:,w:),right: lb_wire_length(data:,w: w+5),bottom: lb_wire_length(data:,w: w+10),left: lb_wire_length(data:,w: w+15))
+
+fn lb_wire_pair(data: Slice[u8], w: u32) -> LaLengthPair:
+	return LaLengthPair(first: lb_wire_length(data:,w:),second: lb_wire_length(data:,w: w+5))
+
+fn lb_wire_insets(x: Slice[u8], w: u32) -> LaLayoutSides:
+	let p=w*4
+	return LaLayoutSides(top: as_i32(x.read_u32_le(p)),right: as_i32(x.read_u32_le(p+4)),bottom: as_i32(x.read_u32_le(p+8)),left: as_i32(x.read_u32_le(p+12)))
+
+fn lb_wire_style(x: Slice[u8]) -> LbSizing:
+	let ratio=LaAspectRatio(width: x.read_u32_le(16),height: x.read_u32_le(20))
+	let overflow=LaIndexPair(first: x.read_u32_le(28),second: x.read_u32_le(32))
+	return LbSizing(mode: x.read_u32_le(0),box_sizing: x.read_u32_le(4),content_ratio: x.read_u32_le(8)!=0,has_ratio: x.read_u32_le(12)!=0,ratio:,margin: lb_wire_sides(data: x,w: 55),trimmed: as_u8(x.read_u32_le(24)),padding: lb_wire_sides(data: x,w: 35),border: lb_wire_insets(x:,w: 9),gutter: lb_wire_insets(x:,w: 13),overflow:,size: lb_wire_pair(data: x,w: 75),minimum: lb_wire_pair(data: x,w: 85),maximum: lb_wire_pair(data: x,w: 95))

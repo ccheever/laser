@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+checkpoint.lsrk	6	1	<	<=	refused	35	if dst.len<18: return 0
+checkpoint.lsrk	25	1	false	true	refused	29	if base_integer(s: id.take(at), is_signed: false, edit dst: turns.as_mut_slice())!=0: return false
+checkpoint.lsrk	33	1	and	or	refused	35	if c>=48 and c<=57:
+checkpoint.lsrk	47	1	code>8 or message.len>dst.len or base_validate(message)!=as_u64(message.len)	false	refused	21	if code>8 or message.len>dst.len or base_validate(message)!=as_u64(message.len): return 9

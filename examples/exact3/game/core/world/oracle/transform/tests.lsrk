@@ -1,0 +1,25 @@
+pub fn test_gc_transform_refusal() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 74]=fixed_new()
+	var row: FixedArray[u32, 10]=fixed_new()
+	var short: FixedArray[u32, 9]=fixed_new()
+	let store=words.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	let e=gc_world_spawn(edit store:, bytes: b"")
+	if gc_world_insert(edit store:, entity: e, row: short.as_slice())!=2: return false
+	if gc_world_has(store:, entity: e): return false
+	row[9]=42
+	if gc_world_insert(edit store:, entity: e, row: row.as_slice())!=1: return false
+	short[0]=71
+	if gc_world_remove(edit store:, entity: e, edit row: short.as_mut_slice())!=2: return false
+	if short[0]!=71 or not gc_world_has(store:, entity: e): return false
+	if not gc_world_staging(edit store:, n: 1): return false
+	row[9]=44
+	if gc_world_insert(edit store:, entity: e, row: row.as_slice())!=3: return false
+	if gc_world_remove(edit store:, entity: e, edit row: row.as_mut_slice())!=3: return false
+	if row[9]!=44: return false
+	if gc_world_get(store:, entity: e, edit row: row.as_mut_slice())!=1 or row[9]!=42: return false
+	if not gc_staging_cancel(edit store:): return false
+	if gc_world_query(store:, start: 4294967295).index!=4294967295: return false
+	if gc_world_remove(edit store:, entity: e, edit row: row.as_mut_slice())!=1: return false
+	return row[9]==42 and not gc_world_has(store:, entity: e)

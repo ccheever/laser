@@ -1,0 +1,46 @@
+// Specialize World on Transform. Values cross the loan boundary as
+// ten raw words in pose order. Status 1 transfers a row, 0 is absent
+// or stale, 2 refuses a short buffer and 3 an exclusive staging loan.
+@export_abi
+pub fn gc_world_insert(edit store: Slice[u32], entity: GcEntity, row: Slice[u32]) -> u32:
+	facets no_gc
+	if store[3]!=0: return 3
+	if not gc_world_alive(store:, entity:): return 0
+	if row.len!=10: return 2
+	let slot=gc_world_slot(entity.index)
+	for i in 0..<10:
+		store[slot+3+i]=row[i]
+	store[slot+2]=1
+	return 1
+
+@export_abi
+pub fn gc_world_get(store: Slice[u32], entity: GcEntity, edit row: Slice[u32]) -> u32:
+	facets no_gc
+	if not gc_world_has(store:, entity:): return 0
+	if row.len<10: return 2
+	let slot=gc_world_slot(entity.index)
+	for i in 0..<10:
+		row[i]=store[slot+3+i]
+	return 1
+
+@export_abi
+pub fn gc_world_remove(edit store: Slice[u32], entity: GcEntity, edit row: Slice[u32]) -> u32:
+	facets no_gc
+	if store[3]!=0: return 3
+	let status=gc_world_get(store:, entity:, edit row:)
+	if status==1:
+		store[gc_world_slot(entity.index)+2]=0
+	return status
+
+// A read cursor holds no borrowed address. Resume at index + 1 in
+// the same immutable World. The terminal index is never allocated.
+@export_abi
+pub fn gc_world_query(store: Slice[u32], start: u32) -> GcEntity:
+	facets no_gc, fuel
+	var i=start
+	while i<store[1]:
+		let slot=gc_world_slot(i)
+		if store[slot+1]!=0 and store[slot+2]!=0:
+			return GcEntity(index: i, generation: store[slot])
+		i+=1
+	return GcEntity(index: GC_WORLD_RETIRED, generation: 0)

@@ -1,0 +1,45 @@
+// The driver owns six words for one prove_scratch call. They hold the
+// next action, remaining ticks, pre-step tick, two completed hashes and
+// the optional diagnostic length plus one. Only the driver writes them.
+// 0 success, 1 read tick, 2 open, 3 clear opened, 4 load, 5 clear loaded,
+// 6..8 step loaded/opened/kept, 9..11 hash kept/loaded/opened,
+// 12 report, 13 release loaded, 14 release opened, 15 failed, 16 refused.
+@export_abi
+pub fn gc_proof_begin(edit state: Slice[u64], ticks: u64) -> u32:
+	facets no_gc
+	if state.len!=6: return 16
+	for i in 0..<6:
+		state[i]=0
+	state[1]=ticks
+	if ticks==0: return 0
+	state[0]=1
+	return 1
+
+// A completed action must match the request. The caller supplies its
+// tick or hash in value. All other actions acknowledge with zero.
+// Return the diagnostic before releasing the temporary histories,
+// even if they agree with each other and disagree only with the caller.
+@export_abi
+pub fn gc_proof_finish(edit state: Slice[u64], action: u32, value: u64, slots: Slice[u64], edit keys: Slice[u64]) -> u32:
+	facets no_gc
+	if state.len!=6 or action==0 or action>14: return 16
+	if state[0]!=as_u64(action): return 16
+	var next=action+1
+	if action==1: state[2]=value
+	else if action==9: state[3]=value
+	else if action==10: state[4]=value
+	else if action==11:
+		if slots.len<4 or slots[1]>as_u64((slots.len-4)/6): return 16
+		if slots[1]>as_u64(keys.len): return 16
+		let result=gc_sim_prove_scratch(slots:, tick: state[2], kept: state[3], loaded: state[4], opened: value, edit keys:)
+		if result.failed:
+			state[5]=as_u64(result.count)+1
+		else:
+			next=13
+	else if action==14:
+		state[1]-=1
+		if state[5]!=0: next=15
+		else if state[1]==0: next=0
+		else: next=1
+	state[0]=as_u64(next)
+	return next

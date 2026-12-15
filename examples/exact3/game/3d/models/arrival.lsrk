@@ -1,0 +1,141 @@
+from "types.lsrk" import G3Progress, G3ModelArrival
+
+// The first 16 words are the game/asset arrival. The model extension
+// stores bound, written, stage, cursor, pending slot + 1, done, fault,
+// held model, part and node counts, moving, group and row-yield latch.
+// The underlying order, slots and byte buffers live until session release.
+@export_abi
+pub fn g3_model_assets_group(cat: Slice[u8], group: u64, bound: u32, registered, moving: bool, edit state: Slice[u64], edit order: Slice[u32], edit slots: Slice[u32]) -> G3Progress:
+	if not registered: return g3_model_refuse(832)
+	if bound<256: return g3_model_refuse(838)
+	if state.len<29: return g3_model_refuse(1)
+	for i in 0..<29: state[i]=0
+	var shelf: FixedArray[u64,2]=fixed_new()
+	for i in 0..<slots.len: slots[i]=0
+	let code=ga_begin(cat:, models: true, group:, bound:, edit shelf: shelf.as_mut_slice(), edit s: state, edit order:, edit slots:)
+	if code!=0: return G3Progress(status: code, detail: as_u32(state[13]), completed: 0, remaining: state[13]*13)
+	state[16]=as_u64(bound)
+	if moving: state[26]=1
+	state[27]=group
+	return G3Progress(status: 0, detail: as_u32(state[13]), completed: state[1], remaining: state[13]*13)
+
+@export_abi
+pub fn g3_model_arrival_wanted(cat: Slice[u8], state: Slice[u64], order, slots: Slice[u32], start: u32) -> G3Progress:
+	var pair: FixedArray[u64,2]=fixed_new()
+	let next=ga_waiting(cat:, s: state, order:, slots:, start:, edit pair: pair.as_mut_slice())
+	return G3Progress(status: 0, detail: next, completed: pair[1], remaining: pair[0])
+
+@export_abi
+pub fn g3_model_arrival_record(cat, data: Slice[u8], digest: u64, edit state: Slice[u64], edit order: Slice[u32], edit slots: Slice[u32], edit transfers: Slice[u32]) -> G3Progress:
+	if state.len<29 or state[13]>as_u64(transfers.len) or state[13]>as_u64(order.len) or state[13]>as_u64(slots.len/13): return g3_model_refuse(1)
+	let animated=state[26]!=0
+	let code=ga_admit(cat:, b: data, digest:, animated:, edit s: state, edit order:, edit slots:, edit transfers:)
+	return G3Progress(status: code, detail: as_u32(state[14]), completed: state[15], remaining: state[1]-state[2])
+
+// 0 rebinds the current budget. 1 configures a debug fault. 2 begins a step.
+// 3 reads the current snapshot without resetting the published byte count.
+@export_abi
+pub fn g3_model_arrival_state(cmd, value: u32, debug: bool, edit state: Slice[u64]) -> G3ModelArrival:
+	if cmd==0: state[16]=as_u64(value)
+	if cmd==1 and debug: state[22]=as_u64(value)
+	if cmd==2:
+		state[17]=0
+		state[28]=0
+	return G3ModelArrival(session: 0, generation: 0, assets: 0, group_id: state[27], stage: as_u32(state[18]), at: as_u32(state[19]), bound: state[16], written: state[17], done: as_u8(state[21]))
+
+fn g3_model_room(bound,written,fault: u64, last: bool) -> u32:
+	if fault==1 and last: return 0xffffffff-as_u32(written)
+	if written>=bound: return 0
+	return as_u32(bound-written)
+
+// 0 is done, 4 is an immediate callback. Its detail is zero for yield,
+// 1 for a fresh slot, 2 to finish, 3 to continue a partially written slot.
+@export_abi
+pub fn g3_model_arrival_next(order: Slice[u32], edit state: Slice[u64], edit slots: Slice[u32]) -> G3Progress:
+	if state[21]!=0: return g3_model_refuse(0)
+	if state[20]!=0: return G3Progress(status: 4, detail: 3, completed: state[20]-1, remaining: 0)
+	let idx=ga_take(edit s: state, order:, edit slots:)
+	state[18]=0
+	state[19]=0
+	if idx==0xffffffff:
+		if state[1]==state[2]: return G3Progress(status: 4, detail: 2, completed: 0, remaining: 0)
+		return g3_model_refuse(4)
+	state[20]=as_u64(idx)+1
+	return G3Progress(status: 4, detail: 1, completed: as_u64(idx), remaining: state[26])
+
+// A validated catalogue slot maps to one held model. Search the published
+// plan, which can have non-model rows between successive places.
+fn g3_model_place(plan: Slice[u32], slot: u32) -> u32:
+	facets fuel
+	if plan.len<14 or plan[13]>(plan.len-14)/3: return 0xffffffff
+	var lo: u32=0
+	var hi=plan[13]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let current=plan[14+mid*3]
+		if current==slot: return mid
+		if current>slot: hi=mid
+		else: lo=mid+1
+	return 0xffffffff
+
+// Validate the complete rigid record after any animation open. The host
+// lends K exactly one material scratch row per part before the first upload.
+@export_abi
+pub fn g3_model_arrival_open(data: Slice[u8], plan: Slice[u32], edit state: Slice[u64], edit spans: Slice[u32]) -> G3Progress:
+	if state[20]==0 or spans.len<7: return g3_model_refuse(1)
+	let i=g3_model_place(plan:, slot: as_u32(state[20]-1))
+	if i==0xffffffff: return g3_model_refuse(837)
+	let code=ga_model(b: data, edit spans:)
+	if code!=0: return g3_model_refuse(code)
+	state[23]=as_u64(i)
+	state[24]=as_u64(data.read_u32_le(16))
+	state[25]=as_u64(data.read_u32_le(24))
+	state[18]=1
+	return G3Progress(status: 0, detail: i, completed: state[24], remaining: state[25])
+
+@export_abi
+pub fn g3_model_arrival_material(cat, data: Slice[u8], spans: Slice[u32], part: u32, edit dst: Slice[u8]) -> G3Progress:
+	if dst.len<128 or spans.len<7 or spans[6]>data.len: return g3_model_refuse(1)
+	if spans[3]<spans[2] or part>=(spans[3]-spans[2])/48: return g3_model_refuse(834)
+	let index=data.read_u32_le(spans[2]+part*48+16)
+	if spans[4]<spans[3] or index>=(spans[4]-spans[3])/96: return g3_model_refuse(834)
+	let p=spans[3]+96*index
+	var m=g3_material_new(r: data.read_u32_le(p), g: data.read_u32_le(p+4), b: data.read_u32_le(p+8))
+	m.base_a=data.read_u32_le(p+12)
+	m.emissive_r=data.read_u32_le(p+16)
+	m.emissive_g=data.read_u32_le(p+20)
+	m.emissive_b=data.read_u32_le(p+24)
+	m.metallic=data.read_u32_le(p+28)
+	m.roughness=data.read_u32_le(p+32)
+	m.cutoff=data.read_u32_le(p+36)
+	let flags=data.read_u32_le(p+40)
+	m.alpha=flags&3
+	m.double_sided=(flags>>2)&1
+	let kind=(flags&3)*2+((flags>>2)&1)
+	let _=g3_encode(m:, edit dst:)
+	let _=ga_put(edit b: dst, p: 44, v: f32_to_bits(g3_model_float(index)))
+	for j in 0..<5:
+		let pic=data.read_u32_le(p+48+j*8)
+		if pic==0xffffffff: continue
+		if spans[6]<spans[5] or pic>=(spans[6]-spans[5])/8: return g3_model_refuse(834)
+		let addr=data.read_u32_le(p+52+j*8)
+		let slot=ga_dependency(cat:, id: data.read_u64_le(spans[5]+pic*8))
+		if slot==0xffffffff: return g3_model_refuse(837)
+		let e=28+slot*64
+		let layer=cat.read_u32_le(e+36)
+		let cls=g3_model_pool(side: cat.read_u32_le(e+48), border: as_u32(cat[e+32]))
+		if cls>=6: return g3_model_refuse(832)
+		if j==0:
+			let _=ga_put(edit b: dst, p: 48, v: f32_to_bits(g3_model_float(cls+1)))
+			let _=ga_put(edit b: dst, p: 52, v: f32_to_bits(g3_model_float(layer)))
+			let _=ga_put(edit b: dst, p: 56, v: f32_to_bits(g3_model_float(addr)))
+		else:
+			let packed=((cls+1)<<12)|(layer<<4)|addr
+			let _=ga_put(edit b: dst, p: 76+j*4, v: f32_to_bits(g3_model_float(packed)))
+		if j==1 or j==4:
+			var word: u32=0x3f800000
+			var pos: u32=96
+			if j==4: pos=100
+			if data[p+44]!=0: word=data.read_u32_le(p+pos-8)
+			let _=ga_put(edit b: dst, p: pos, v: word)
+	return G3Progress(status: 0, detail: kind, completed: as_u64(index), remaining: 0)

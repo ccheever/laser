@@ -1,0 +1,100 @@
+fn lc_controls_inline_pieces(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	if i<24:
+		let d=i/12
+		let r=i/3%4
+		let depth=lci_pick(i: i%3, a: 1, b: 3, c: 9)
+		var width: i32=769
+		var border: i32=1
+		var padding: i32=1
+		var margin: i32=0
+		if r==1:
+			width=53
+			border=3
+			padding=65
+			margin=5
+		if r==2:
+			width=91
+			border=7
+			padding=900
+			margin= -3
+		if r==3:
+			width=191
+			border=13
+			margin=29
+		let _=lci_direction(edit w:, d: d)
+		let _=lci_text(edit w:, s: b" ")
+		let _=lci_num(edit w:, value: width)
+		let _=lci_text(edit w:, s: b"px border ")
+		let _=lci_num(edit w:, value: border)
+		let _=lci_text(edit w:, s: b"px padding ")
+		let _=lci_num(edit w:, value: padding)
+		let _=lci_text(edit w:, s: b"u margin ")
+		let _=lci_num(edit w:, value: margin)
+		let _=lci_text(edit w:, s: b"px depth ")
+		let _=lci_num(edit w:, value: depth)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_LINE, value: 24)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+		var level: i32=1
+		while level<=depth:
+			let _=lci_node(edit w:, depth: level, span: 1, s: b"")
+			if level==depth:
+				let _=lci_extra(edit w:, s: b"aa aa aa aa aa aa aa aa")
+			if level==1:
+				let _=lci_prop(edit w:, key: LCI_BL, value: border)
+				let _=lci_prop(edit w:, key: LCI_BT, value: 2)
+				let _=lci_prop(edit w:, key: LCI_PRU, value: padding)
+				let _=lci_prop(edit w:, key: LCI_PB, value: 3)
+				let _=lci_prop(edit w:, key: LCI_ML, value: margin)
+				let _=lci_prop(edit w:, key: LCI_MR, value: 2)
+			level+=1
+		return w[0]
+	if i<32:
+		let d=(i-24)/4
+		let decorated=i%2==1
+		let _=lci_direction(edit w:, d: d)
+		let _=lci_text(edit w:, s: b" empty span ")
+		if i/2%2==0:
+			let _=lci_quote(edit w:, s: b"")
+			let _=lci_text(edit w:, s: b" ")
+			let _=lci_bool(edit w:, yes: decorated)
+			let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+		else:
+			let _=lci_quote(edit w:, s: b"aa")
+			let _=lci_text(edit w:, s: b" ")
+			let _=lci_bool(edit w:, yes: decorated)
+			let _=lci_node(edit w:, depth: 0, span: 0, s: b"aa")
+		let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+		let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+		let _=lci_prop(edit w:, key: LCI_LINE, value: 24)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 81)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+		if decorated:
+			let _=lci_prop(edit w:, key: LCI_BL, value: 3)
+			let _=lci_prop(edit w:, key: LCI_PR, value: 2)
+		return w[0]
+	let d=(i-32)/6
+	let width=lci_pick(i: (i-32)/2%3, a: 47, b: 113, c: 419)
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" empty inline after ")
+	if i%2==0:
+		let _=lci_quote(edit w:, s: b"abcd")
+		let _=lci_text(edit w:, s: b", ")
+		let _=lci_num(edit w:, value: width)
+		let _=lci_text(edit w:, s: b"px")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"abcd")
+	else:
+		let _=lci_quote(edit w:, s: b"abcd ")
+		let _=lci_text(edit w:, s: b", ")
+		let _=lci_num(edit w:, value: width)
+		let _=lci_text(edit w:, s: b"px")
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"abcd ")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: width)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"")
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"efgh")
+	return w[0]

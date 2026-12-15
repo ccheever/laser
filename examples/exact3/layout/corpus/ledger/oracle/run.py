@@ -1,0 +1,60 @@
+from group import *
+from source import *
+
+imports=join(['vendor/base/'+m+'.lsrk' for m in ['fields','cursor','number','text']]+['shared.lsrk','frames/ranges.lsrk'])+'\n'+production('styles')+'\n'
+
+def flag(x): return str(bool(x)).lower()
+def suite(data):
+    src=[(folder/'replay.lsrk').read_text()]
+    for i,(tag,*args) in enumerate(data):
+        calls=[]
+        if tag=='shape':
+            nodes,p,x,node,edge,a,b,*answers=args
+            assert len(nodes)<=1024 and len(p)<=2048 and len(x)<=1024
+            for mode,answer in enumerate(answers):
+                assert len(answer.encode())<=8192
+                calls.append(f'lcl_test_shape(nodes: {words(nodes)}, props: {words(p)}, extra: {words(x)}, node: {node}, edge: {raw(edge)}, both: {flag(None not in [a,b])}, a: as_i32({(a or 0)%2**32}), b: as_i32({(b or 0)%2**32}), mode: {mode}, expected: {raw(answer)})')
+        elif tag=='matched':
+            set_id,s,status,ids=args
+            calls.append(f'lcl_test_matched(set_id: {set_id}, s: {raw(s)}, status: {status}, ids: {words(ids)})')
+        elif tag=='cli':
+            argv,unwind,action,value,answer=args
+            calls.append(f'lcl_test_cli(argc: {len(argv)}, verb: {raw(argv[0])}, arg: {raw((argv+[""])[1])}, unwind: {flag(unwind)}, action: {action}, value: {hex(value)}, expected: {raw(answer)})')
+        elif tag in ('runs','floor'):
+            if tag=='runs': a,answer=args; b=[]; set_id=0; refresh=False
+            else: a,b,set_id,refresh,answer=args
+            calls.append(f'lcl_test_seeds(a: {words(a)}, b: {words(b)}, runs: {flag(tag=="runs")}, refresh: {flag(refresh)}, set_id: {set_id}, expected: {raw(answer)})')
+        else:
+            kind=['diff','fields','verify'].index(tag)
+            a,*rest,answer=args
+            b,key=(rest+['',''])[:2]
+            calls.append(f'lcl_test_text(kind: {kind}, a: {raw(a)}, b: {raw(b or "")}, key: {raw(key)}, found: {flag(b is not None)}, expected: {raw(answer)})')
+        for j,call in enumerate(calls):
+            src.append(f'pub fn test_lc_ledger_{i}_{j}() -> bool:\n\tfacets fuel\n\treturn {call}\n')
+    return '\n'.join(src)
+
+def extra():
+    adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
+    assert 'args().len()' in adapter
+    exe=compile_oracle('ledger_native',dry()+'mod adapter {'+adapter+pack+'}\n'+read('native'),native_modules,['ledger'])
+    stats=json.loads(run(exe))
+    assert b'shape bypass' in run(exe,'skip',failure=True)
+    stats['bypass_refused']=True
+    return stats
+
+faults={
+    'splice':('children[2*i]!=target','children[2*i]==target'),
+    'grid':('props[i]==43 and not item','props[i]==43 and not grid'),
+    'delta':('return as_i64(actual)-as_i64(expected)','return as_i64(expected)-as_i64(actual)'),
+    'key':('b"@natural="','b"@natural:"'),
+    'marker':('b"+text"','b"+letter"'),
+    'newline':('b"  final newline changed"','b"newline changed"'),
+    'runs':('seeds[i-1]+%1','seeds[i-1]+%2'),
+    'overlap':('last<first or first<next','last<first or first+1<next'),
+    'floor':('if not refresh and not lcl_missing','if refresh and not lcl_missing'),
+    'fields':('offsets[14]=start','offsets[14]=0'),
+    'verdict':('b"the cluster key is now "','b"cluster key changed "'),
+    'command':('b"refresh-ledger"','b"refresh"'),
+    'seed':('action==5 or action==6','action==5 or action==7'),
+}
+verify('ledger',modules,suite,faults,extra,imports,support)

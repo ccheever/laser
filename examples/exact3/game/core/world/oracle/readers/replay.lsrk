@@ -1,0 +1,32 @@
+@export_abi
+pub fn gc_twin_readers(input: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if input.len<16: return 1
+	let n=input.read_u32_le(0)
+	let ticks=input.read_u32_le(12)
+	if n>1600 or ticks>40 or rows.len<n*9+240: return 2
+	let stride=64+n
+	if input.len!=16+ticks*stride: return 3
+	let layout=GcTwinLayout(n:, holes: input.read_u32_le(4)==1, empty: input.read_u32_le(8)==1, panic_at: 0)
+	var a=gc_twin_setup(edit rows:, layout:)
+	var watch=gc_twin_watch(GS_NONE)
+	var dirty: FixedArray[u32, 1600]=fixed_new()
+	let marks=dirty.as_mut_slice()
+	for tick in 0..<ticks:
+		let p=16+tick*stride
+		let high=gc_twin_marked(edit rows:, edit a:, tick:, n:, panic_at: 0, edit watch:, edit marks:)
+		if high!=a.len or high>n: return 4
+		for i in 0..<n:
+			var bits: u32=0
+			if i<high: bits=gc_twin_changed(marks[i])
+			if bits!=as_u32(input[p+64+i]): return 100+tick
+		for page in 0..<4:
+			let span=gc_twin_span(marks:, high:, page:)
+			let at=p+32+page*8
+			if span.first!=input.read_u32_le(at) or span.first+span.count!=input.read_u32_le(at+4): return 200+tick
+		let c=gc_twin_present(marks:, high:, initial: tick==0)
+		if c.rerun!=input.read_u32_le(p) or c.rerun!=input.read_u32_le(p+4): return 300+tick
+		if c.added!=input.read_u32_le(p+8) or c.changed!=input.read_u32_le(p+12): return 400+tick
+		if c.removed!=input.read_u32_le(p+16) or c.kept!=input.read_u32_le(p+20): return 500+tick
+		if c.rerun!=input.read_u32_le(p+24) or input.read_u32_le(p+28)!=0: return 600+tick
+	return 0

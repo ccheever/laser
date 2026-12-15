@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+kernel.lsrk	4	1	(f64_to_bits(x)&0x7ff0000000000000)==0x7ff0000000000000	false	refused
+kernel.lsrk	4	1	(f64_to_bits(x)&0x7ff0000000000000)==0x7ff0000000000000	true	refused
+kernel.lsrk	7	1	>	>=	refused
+kernel.lsrk	9	1	t<0 or t>4294967295	true	refused
+kernel.lsrk	9	1	or	and	refused
+kernel.lsrk	11	1	t< -9007199254740991 or t>9007199254740991	false	refused
+kernel.lsrk	15	1	(bits>>63)!=0	false	refused
+kernel.lsrk	24	1	==	!=	refused
+kernel.lsrk	24	1	or	and	refused
+kernel.lsrk	27	1	==	!=	refused
+kernel.lsrk	27	1	op==10	true	refused
+kernel.lsrk	29	1	==	!=	refused
+kernel.lsrk	31	1	op==18	false	refused
+kernel.lsrk	33	1	==	!=	refused
+kernel.lsrk	34	1	x<y	false	refused
+kernel.lsrk	37	1	op==21	false	refused
+kernel.lsrk	37	1	==	!=	refused
+kernel.lsrk	45	1	==	!=	refused
+kernel.lsrk	45	1	==	!=	refused
+kernel.lsrk	45	1	==	!=	refused
+kernel.lsrk	48	1	!=	==	refused
+kernel.lsrk	50	1	op>=12	true	refused
+kernel.lsrk	52	1	!=	==	refused
+kernel.lsrk	56	1	(op%2)==0	true	refused
+kernel.lsrk	56	1	==	!=	refused
+kernel.lsrk	59	1	op==6 and (a< -128 or a>127)	false	refused
+kernel.lsrk	59	1	or	and	refused
+kernel.lsrk	60	1	and	or	refused
+kernel.lsrk	60	1	op==7 and a>255	true	refused
+kernel.lsrk	61	1	op==8 and (a< -32768 or a>32767)	true	refused
+kernel.lsrk	61	1	and	or	refused
+kernel.lsrk	71	1	==	!=	refused
+kernel.lsrk	73	1	size<64	false	refused
+kernel.lsrk	74	1	live and capacity>=size	true	refused
+kernel.lsrk	78	1	<	<=	refused
+kernel.lsrk	90	1	op==2	true	refused
+kernel.lsrk	94	1	!=	==	refused
+kernel.lsrk	95	1	op==0	false	refused
+kernel.lsrk	96	1	<=	<	refused
+kernel.lsrk	104	1	==	!=	refused

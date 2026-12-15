@@ -1,0 +1,3 @@
+file	line	change	reason
+tracks.lsrk	58	> becomes >=	At exactly 65535 the count returned by the ordinary branch equals the saturated count.
+tracks.lsrk	110	< becomes <=	With exactly three tokens only the repeat opener and count and comma fit. Even a correct prefix then ends inside an unfinished repeat and returns zero.

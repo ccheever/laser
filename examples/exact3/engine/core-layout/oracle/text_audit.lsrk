@@ -1,0 +1,14 @@
+// Additional Wasm mutation probes exercise invalid boundary reads and
+// writes outside the histogram loan, invisible in the Rust result.
+pub fn test_cl_text_scratch() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	var hist: FixedArray[u32, 2]=fixed_new()
+	var part: FixedArray[u8, 4096]=fixed_new()
+	var bad: FixedArray[u8, 4097]=fixed_new()
+	for j in 0..<4097: bad[j]=128
+	if cl_copy_edit(value: bad.as_slice(), grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=3: return false
+	if state[0]!=0: return false
+	hist[0]=91
+	if cl_copy_edit(value: b"x\n", grid: false, edit state: state.as_mut_slice(), edit hist: hist.as_mut_slice(), edit part: part.as_mut_slice())!=1: return false
+	return hist[0]==91 and hist[1]==0

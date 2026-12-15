@@ -1,0 +1,24 @@
+// Reconstitute rows without validating cross references or code first.
+// A framing failure is a harness failure and cannot pass as a validation error.
+fn plan_codec_validation_case(data: Slice[u8], lent: bool, edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var scratch: FixedArray[u32,1024]=fixed_new()
+	let admitted=plan_schema_all_mask()
+	let frame=plan_codec_read(data:, admitted:, mode: PLAN_CODEC_GUI, entry: b"", lent:, edit view:, edit spans:, edit tables:, edit cells:)
+	if frame.tag!=0: return PLAN_INVALID
+	let error=plan_validate(view:, data:, tables:, cells:, spans:, admitted:, edit scratch: scratch.as_mut_slice())
+	words[0]=as_u64(error.table)
+	words[1]=as_u64(error.row)
+	words[2]=as_u64(error.field)
+	words[3]=error.x
+	words[4]=error.y
+	let cause=error.code
+	words[5]=as_u64(cause.tag)
+	words[6]=as_u64(cause.pc)
+	words[7]=as_u64(cause.name)
+	words[8]=as_u64(cause.value)
+	return error.tag

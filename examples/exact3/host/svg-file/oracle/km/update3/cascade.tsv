@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cascade.lsrk	10	1	(old>>32)==1	false	refused	3	if (old>>32)==1:
+cascade.lsrk	13	1	<	<=	refused	4	if pairs.len-n<4: return false
+cascade.lsrk	13	1	pairs.len-n<4	true	refused	2	if pairs.len-n<4: return false
+cascade.lsrk	15	1	(inserted>>32)!=2	false	refused	4	if (inserted>>32)!=2: return false
+cascade.lsrk	15	1	(inserted>>32)!=2	true	refused	4	if (inserted>>32)!=2: return false
+cascade.lsrk	19	1	value.len>buf.len-pos	true	refused	3	if value.len>buf.len-pos: return false
+cascade.lsrk	19	1	false	true	refused	4	if value.len>buf.len-pos: return false
+cascade.lsrk	23	1	true	false	refused	2	return true
+cascade.lsrk	33	1	svg_at(s: key,p: 0,t: b"xmlns")	true	refused	3	if svg_at(s: key,p: 0,t: b"xmlns"): continue
+cascade.lsrk	34	1	svg_eq(s: key,t: b"xlink:href")	false	refused	4	if svg_eq(s: key,t: b"xlink:href"):
+cascade.lsrk	37	1	svg_find(s: key,i: 0,c: 58)!=key.len	false	refused	3	if svg_find(s: key,i: 0,c: 58)!=key.len: continue
+cascade.lsrk	37	1	!=	==	refused	3	if svg_find(s: key,i: 0,c: 58)!=key.len: continue
+cascade.lsrk	44	1	svg_eq(s: key,t: b"class")	true	refused	3	if svg_eq(s: key,t: b"class"):
+cascade.lsrk	51	1	false	true	refused	3	if not svg_put(key: s.tail(a).take(b-a),value: data.tail(c).take(d-c),edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return false
+cascade.lsrk	51	1	not svg_put(key: s.tail(a).take(b-a),value: data.tail(c).take(d-c),edit buf:,edit names:,edit pairs:,edit pos:,edit n:)	true	refused	3	if not svg_put(key: s.tail(a).take(b-a),value: data.tail(c).take(d-c),edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return false
+cascade.lsrk	52	1	true	false	refused	4	return true
+cascade.lsrk	68	1	not	(removed)	refused	5	if not svg_attributes(s:,data:,rows:,edit parts: parts.as_mut_slice(),edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	68	1	not svg_attributes(s:,data:,rows:,edit parts: parts.as_mut_slice(),edit buf:,edit names:,edit pairs:,edit pos:,edit n:)	true	refused	3	if not svg_attributes(s:,data:,rows:,edit parts: parts.as_mut_slice(),edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	74	1	!=	==	refused	2	if rc!=0: return rc
+cascade.lsrk	74	1	rc!=0	false	refused	4	if rc!=0: return rc
+cascade.lsrk	82	1	applied!=0	false	refused	5	if applied!=0: return applied
+cascade.lsrk	82	1	applied!=0	true	refused	1	if applied!=0: return applied
+cascade.lsrk	83	1	parts[1]>parts[0]	false	refused	3	if parts[1]>parts[0]:
+cascade.lsrk	83	1	parts[1]>parts[0]	true	SURVIVED	3	if parts[1]>parts[0]:
+cascade.lsrk	86	1	==	!=	refused	5	if end==SVG_NONE: return 1
+cascade.lsrk	86	1	end==SVG_NONE	true	refused	4	if end==SVG_NONE: return 1
+cascade.lsrk	86	1	end==SVG_NONE	false	refused	2	if end==SVG_NONE: return 1
+cascade.lsrk	87	1	not svg_apply_inline(inline_buf:,keys:,end:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:)	true	refused	3	if not svg_apply_inline(inline_buf:,keys:,end:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	87	1	not	(removed)	refused	2	if not svg_apply_inline(inline_buf:,keys:,end:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	87	1	not svg_apply_inline(inline_buf:,keys:,end:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:)	false	refused	3	if not svg_apply_inline(inline_buf:,keys:,end:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	95	1	<	<=	refused	1	for i in 0..<count:
+cascade.lsrk	101	1	<	<=	refused	1	for i in 0..<winners:
+cascade.lsrk	104	1	>	>=	refused	3	if cost>left: return 7
+cascade.lsrk	106	1	not svg_put_decl(data: sheet,decl:,k:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:)	false	refused	4	if not svg_put_decl(data: sheet,decl:,k:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	106	1	not svg_put_decl(data: sheet,decl:,k:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:)	true	refused	4	if not svg_put_decl(data: sheet,decl:,k:,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return 1
+cascade.lsrk	112	1	<	<=	refused	4	while j<end:
+cascade.lsrk	112	1	j<end	false	refused	3	while j<end:
+cascade.lsrk	113	1	not	(removed)	refused	3	if not svg_put_decl(data: inline_buf,decl: keys,k: j,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return false
+cascade.lsrk	113	1	false	true	refused	4	if not svg_put_decl(data: inline_buf,decl: keys,k: j,edit buf:,edit names:,edit pairs:,edit pos:,edit n:): return false
+cascade.lsrk	115	1	true	false	refused	4	return true

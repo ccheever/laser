@@ -1,0 +1,157 @@
+// Exact-fit and short-loan cases that have no Rust output-buffer analogue.
+fn gm_test_bytes() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 2]=fixed_new()
+	if gm_add(edit dst: a.as_mut_slice(), at: 0, text: b"ab")!=2: return false
+	if gm_add(edit dst: a.as_mut_slice(), at: 2, text: b"")!=2: return false
+	if gm_add(edit dst: a.as_mut_slice(), at: 2, text: b"a")!=GM_NONE: return false
+	if gm_add(edit dst: a.as_mut_slice(), at: 3, text: b"")!=GM_NONE: return false
+	if gm_put(edit dst: a.as_mut_slice(), at: 1, v: 5, n: 1)!=2: return false
+	if gm_put(edit dst: a.as_mut_slice(), at: 2, v: 5, n: 0)!=2: return false
+	if gm_put(edit dst: a.as_mut_slice(), at: 2, v: 5, n: 1)!=GM_NONE: return false
+	if gm_put(edit dst: a.as_mut_slice(), at: 3, v: 5, n: 0)!=GM_NONE: return false
+	if gm_number(edit dst: a.as_mut_slice(), at: 0, v: 10)!=2: return false
+	if not gm_eq(s: a.as_slice(), p: 0, text: b"10"): return false
+	if gm_number(edit dst: a.as_mut_slice(), at: 0, v: 100)!=GM_NONE: return false
+	if gm_error(edit dst: a.as_mut_slice(), text: b"abc")!=GM_SPACE: return false
+	if not gm_eq(s: b"a", p: 1, text: b""): return false
+	if gm_eq(s: b"a", p: 2, text: b"") or gm_eq(s: b"a", p: 1, text: b"x"): return false
+	return gm_eq(s: b"a", p: 0, text: b"a")
+
+fn gm_test_heap() -> bool:
+	facets no_gc, fuel
+	// Empty name, stage, no bindings, no inputs. Repeated identities
+	// force both heaps to report the second name at byte 26.
+	var data: FixedArray[u8, 6426]=fixed_new()
+	var short: FixedArray[u8, 1027]=fixed_new()
+	var exact: FixedArray[u8, 1028]=fixed_new()
+	if gm_duplicate(s: data.as_slice(), start: 1, n: 256, functions: false, edit dst: short.as_mut_slice())!=26: return false
+	if gm_duplicate(s: data.as_slice(), start: 1, n: 257, functions: false, edit dst: short.as_mut_slice())!=0: return false
+	return gm_duplicate(s: data.as_slice(), start: 1, n: 257, functions: false, edit dst: exact.as_mut_slice())==26
+
+@export_abi
+pub fn gm_boundaries() -> bool:
+	facets no_gc, fuel
+	return gm_test_projections() and gm_test_bytes() and gm_test_keys() and gm_test_readers() and gm_test_streams() and test_gm_short_retry() and test_gm_map_nul()
+
+pub fn test_gm_boundaries() -> bool:
+	facets no_gc, fuel
+	return gm_boundaries()
+
+pub fn test_gm_heap_loans() -> bool:
+	facets no_gc, fuel
+	return gm_test_heap()
+
+fn gm_test_readers() -> bool:
+	facets no_gc, fuel
+	var r=GMReader(p: 0, err: 3)
+	if gm_room(s: b"a", edit r:, left: 1, min: 1) or r.err!=3: return false
+	r.err=0
+	if not gm_room(s: b"a", edit r:, left: 1, min: 1): return false
+	if gm_room(s: b"a", edit r:, left: 2, min: 1) or r.err!=2: return false
+	if gm_binding_kind_compatible(layout: 13, reflected: 13): return false
+	var source: FixedArray[u8, 81]=fixed_new()
+	if gm_source(source.as_slice()): return false
+	source[32]=1
+	if not gm_source(source.as_slice()): return false
+	source[40]=128
+	if gm_source(source.as_slice()): return false
+	return not gm_utf8(s: b"\x80", p: 0, n: 1) and gm_utf8(s: b"\xe0\xa0\x80", p: 0, n: 3)
+
+fn gm_test_streams() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 104]=fixed_new()
+	var b: FixedArray[u8, 103]=fixed_new()
+	var c: FixedArray[u8, 32]=fixed_new()
+	if gm_sha_chunk(mode: 3, first: true, last: false, s: b"", edit state: b.as_mut_slice())!=GM_SPACE: return false
+	for i in 0..<3:
+		let mode=3+i
+		if gm_sha_chunk(mode:, first: true, last: false, s: b"abcdef", edit state: a.as_mut_slice())!=104: return false
+		if gm_sha_chunk(mode:, first: false, last: true, s: b"gh", edit state: a.as_mut_slice())!=32: return false
+		var tag: u32=0
+		if i>0: tag=3-i
+		let _=gm_hash(s: b"abcdefgh", p: 0, n: 8, mode: tag, edit dst: c.as_mut_slice())
+		if not gm_eq(s: a.as_slice(), p: 0, text: c.as_slice()): return false
+	let _=gm_put(edit dst: a.as_mut_slice(), at: 96, v: 0xffffffffffffffff-72, n: 8)
+	if gm_sha_chunk(mode: 3, first: false, last: true, s: b"x", edit state: a.as_mut_slice())!=GM_BAD: return false
+	if gm_sha_chunk(mode: 3, first: false, last: true, s: b"", edit state: a.as_mut_slice())!=32: return false
+	var md: FixedArray[u8, 16]=fixed_new()
+	var short: FixedArray[u8, 15]=fixed_new()
+	if gm_container_chunk(prior: 0, last: true, s: b"", edit state: short.as_mut_slice())!=GM_SPACE: return false
+	if gm_container_chunk(prior: 0, last: false, s: b"01234567890123456789", edit state: md.as_mut_slice())!=GM_BAD: return false
+	if gm_container_chunk(prior: 0, last: false, s: b"x", edit state: md.as_mut_slice())!=GM_BAD: return false
+	if gm_container_chunk(prior: 64, last: false, s: b"x", edit state: md.as_mut_slice())!=GM_BAD: return false
+	if gm_container_chunk(prior: 0xffffffffffffffff, last: true, s: b"x", edit state: md.as_mut_slice())!=GM_BAD: return false
+	if gm_container_chunk(prior: 0xffffffffffffffff, last: true, s: b"", edit state: md.as_mut_slice())!=16: return false
+	var block: FixedArray[u8, 84]=fixed_new()
+	var all: FixedArray[u8, 85]=fixed_new()
+	if gm_container_chunk(prior: 0, last: false, s: block.as_slice(), edit state: md.as_mut_slice())!=16: return false
+	if gm_container_chunk(prior: 64, last: true, s: b"\x00", edit state: md.as_mut_slice())!=16: return false
+	let _=gm_checksum(s: all.as_slice(), p: 0, n: 85, dx: true, edit dst: c.as_mut_slice())
+	if not gm_eq(s: c.as_slice(), p: 0, text: md.as_slice()): return false
+	if gm_f16_chunk(first: false, last: false, s: b"\x00\x00\x01\x00\x11\x00\x02\x00")!=1: return false
+	if gm_f16_chunk(first: false, last: false, s: b"\x11\x00\x01\x00")!=0: return false
+	if gm_f16_chunk(first: false, last: true, s: b"\x11\x00\x02\x00\x09\x00\x00\x00")!=GM_SPACE: return false
+	if gm_f16_chunk(first: true, last: true, s: b"\x11\x00\x02\x00\x09\x00\x00\x00")!=GM_BAD: return false
+	return gm_f16_chunk(first: false, last: false, s: b"\x00\x00\x00\x00")==GM_BAD
+
+fn gm_test_keys() -> bool:
+	facets no_gc, fuel
+	let s=b"\x01\x00\x00\x00\x00\x00\x00\x00z\x00\x02\x00\x00\x00\x00\x00\x00\x00aa\x01\x01\x00\x00\x00\x00\x00\x00\x00b\x01\x01\x00\x00\x00\x00\x00\x00\x00b\x00"
+	if gm_after(s:, a: 0, b: 10, functions: false): return false
+	if not gm_after(s:, a: 0, b: 21, functions: true): return false
+	if gm_after(s:, a: 21, b: 0, functions: true): return false
+	if not gm_after(s:, a: 21, b: 31, functions: false): return false
+	if gm_after(s:, a: 21, b: 31, functions: true): return false
+	if gm_after(s:, a: 0, b: 0, functions: false): return false
+	let data=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var buf: FixedArray[u8, 8]=fixed_new()
+	return gm_duplicates(s: data, start: 1, n: 2, functions: false, edit heap: buf.as_mut_slice())==26
+
+fn gm_test_projections() -> bool:
+	facets no_gc, fuel
+	if not gm_name_part(want: 1, actual: 1, a_len: 3, b_len: 3, a: b"abc", b: b"abc"): return false
+	if gm_name_part(want: 0, actual: 1, a_len: 3, b_len: 3, a: b"abc", b: b"abc"): return false
+	if gm_name_part(want: 1, actual: 1, a_len: 3, b_len: 4, a: b"", b: b""): return false
+	if gm_name_part(want: 1, actual: 1, a_len: 3, b_len: 3, a: b"abc", b: b"abd"): return false
+	if not gm_location(stage: 1, location: 1, attrs: b""): return false
+	if gm_location(stage: 0, location: 1, attrs: b""): return false
+	if not gm_location(stage: 0, location: 1, attrs: b"\x00\x00\x00\x00\x01\x00\x00\x00"): return false
+	if gm_request(t: 34, i: 0)!=11015 or gm_request(t: 34, i: 6)!=21509 or gm_request(t: 34, i: 7)!=0: return false
+	for j in 0..<2:
+		let t=35+j
+		if gm_request(t:, i: 0)!=9472 or gm_request(t:, i: 1)!=11011 or gm_request(t:, i: 2)!=17665 or gm_request(t:, i: 3)!=9728 or gm_request(t:, i: 4)!=22532 or gm_request(t:, i: 5)!=0: return false
+	if gm_request(t: 37, i: 0)!=1280 or gm_request(t: 38, i: 0)!=9985 or gm_request(t: 39, i: 0)!=40 or gm_request(t: 43, i: 0)!=44: return false
+	if gm_request(t: 40, i: 0)!=1536 or gm_request(t: 40, i: 1)!=7937 or gm_request(t: 40, i: 2)!=16899 or gm_request(t: 40, i: 3)!=21250 or gm_request(t: 40, i: 4)!=0: return false
+	if gm_request(t: 64, i: 0)!=0 or gm_request(t: 65, i: 0)!=1: return false
+	if gm_request(t: 10, i: 0)!=0 or gm_request(t: 26, i: 0)!=0: return false
+	for j in 0..<15:
+		let t=11+j
+		for i in 0..<14:
+			let child=gm_child(t:, i:)
+			var request: u32=0
+			if child!=0: request=(child<<8)|gm_column(t:, i:)
+			if gm_request(t:, i:)!=request: return false
+	var a: FixedArray[u8, 104]=fixed_new()
+	var b: FixedArray[u8, 7]=fixed_new()
+	if gm_stream_start(t: 35, edit state: b.as_mut_slice())!=GM_SPACE: return false
+	if gm_stream_cell(t: 1, x: 0, edit dst: b.as_mut_slice())!=GM_SPACE: return false
+	for i in 0..<34:
+		var n: u64=8
+		if i==1 or i==9 or i>=27: n=1
+		if i==2: n=4
+		if i==7: n=2
+		if i==8: n=5
+		if gm_stream_cell(t: i, x: 3, edit dst: a.as_mut_slice())!=n: return false
+		if i==7 or i==8:
+			if a.at(0)!=1 or a.at(1)!=3: return false
+			if gm_stream_cell(t: i, x: 0xffffffffffffffff, edit dst: a.as_mut_slice())!=1 or a.at(0)!=0: return false
+		else if i>=27:
+			if a.at(0)!=2 or gm_stream_cell(t: i, x: 0, edit dst: a.as_mut_slice())!=GM_BAD: return false
+		else if a.at(0)!=3: return false
+	if gm_pack(s: b"", requests: true, edit dst: a.as_mut_slice())<GM_BAD: return false
+	var data: FixedArray[u8, 76]=fixed_new()
+	data[9]=3
+	data[34]=2
+	var heap: FixedArray[u8, 12]=fixed_new()
+	return gm_duplicates(s: data.as_slice(), start: 1, n: 3, functions: false, edit heap: heap.as_mut_slice())==GM_NONE

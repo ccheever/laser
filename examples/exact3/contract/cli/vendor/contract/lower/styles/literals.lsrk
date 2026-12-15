@@ -1,0 +1,47 @@
+// Result branches in preorder. The caller retains the values by index.
+// An absent class arm contributes no literal but fails a portable check.
+fn cl_styles_literal_scan(kinds: Slice[u8], portable: bool, edit indices: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  var pending: u32=1
+  var count: u32=0
+  var bad=CL_NONE
+  for i in 0..<kinds.len:
+    if pending==0: return CL_TAGS_BAD
+    let kind=kinds[i]
+    if kind>4: return CL_TAGS_BAD
+    if kind==3:
+      if pending==CL_NONE: return CL_TAGS_BAD
+      pending+=1
+    else if kind!=4:
+      pending-=1
+      if kind==1:
+        if not portable:
+          if count>=indices.len: return CL_TAGS_BAD
+          indices[count]=i
+          count+=1
+      else if bad==CL_NONE and (portable or kind==0):
+        bad=i
+  if pending!=0: return CL_TAGS_BAD
+  if bad!=CL_NONE: return (as_u64(bad)+1)<<32
+  return as_u64(count)+1
+
+@export_abi
+pub fn cl_styles_literals(kinds: Slice[u8], edit indices: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  let code=cl_styles_literal_scan(kinds:, portable: false, edit indices:)
+  if code==CL_TAGS_BAD: return code
+  if (code>>32)!=0: return 0
+  return code
+
+@export_abi
+pub fn cl_styles_portable_literal(kinds, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_TAGS_BAD
+  var unused: FixedArray[u32,1]=fixed_new()
+  let code=cl_styles_literal_scan(kinds:, portable: true, edit indices: unused.as_mut_slice())
+  if code==CL_TAGS_BAD: return code
+  if code==1: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-interaction\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` takes a CSS keyword literal or a choice of literals so native support can be checked; computed strings cannot be checked")
+  return cl_tags_failure(p: as_u32(code>>32), size: n)

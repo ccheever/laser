@@ -1,0 +1,151 @@
+fn cs_p_arrow_params(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit msg: Slice[u8], pairs: bool) -> CsResult:
+  facets no_gc, fuel
+  let mark=x.top
+  let paren=cs_p_eat_punct(edit p:, tokens:, text:, word: b"(")
+  while not paren or not cs_ex_is(tokens:, text:, i: p.pos, word: b")"):
+    let i=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    var id=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+    if x.status!=0: break
+    if pairs:
+      let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: i))
+      id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 172, tag: 0, n: 2, a: id, b: span, c: 0, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk:, id: id) or not paren or not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  if paren:
+    let _=cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")")
+  let _=cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"=>")
+  let list=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: mark)
+  return CsResult(status: x.status, value: list)
+
+fn cs_p_arrow(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit side: Slice[u32], edit msg: Slice[u8], start, params, body: u32) -> u32:
+  if cs_ex_tag(rows:, id: body)==7 and not cs_ex_is(tokens:, text:, i: p.pos, word: b",") and not cs_ex_is(tokens:, text:, i: p.pos, word: b")"):
+    return cs_ex_error(edit x:, edit msg:, code: 111, at: cs_ex_site(rows:, cells:, id: body), why: b"a callback returns one value, not a view node: repeat children with `for x in xs key=x.id` under their parent")
+  let at=cs_ex_token_span(tokens:, i: start)
+  let below=p.last
+  if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at:): return CS_NONE
+  let id=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 21, a: params, b: body, c: 0, d: 0, at:)
+  let _=cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start: start, id:)
+  return id
+
+fn cs_ex_close_call(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame) -> u32:
+  let list=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: f.mark)
+  if x.status!=0: return CS_NONE
+  let i=f.index
+  let t=cs_token_at(tokens:, idx: i)
+  let at=t.span
+  p.last=f.args
+  if f.mode==3:
+    f.left=cs_p_try_vnext_collection_method(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:, recv: f.left, i:, args: list)
+    if x.status!=0: return CS_NONE
+  else if f.mode==2:
+    let owner=cs_ex_cell(rows:, cells:, id: f.left, field: 0)
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 17, a: owner, b: f.key, c: list, d: 0, at:)
+  else:
+    let r=cs_tree_range(id: list, ranges:)
+    let rest=text.tail(t.text.start)
+    let name=rest.take(t.text.end-t.text.start)
+    if f.mode==1:
+      if not cs_ex_log(edit x:, edit side:, kind: 2, a: i, b: 0, c: 0): return CS_NONE
+    else if r.start!=r.end and (cs_is_method(name) or cs_token_word(t:, text:, word: b"length")):
+      if not cs_ex_log(edit x:, edit side:, kind: 4, a: i, b: list, c: p.pos): return CS_NONE
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 10, a: f.key, b: list, c: 0, d: 0, at:)
+  let below=cs_ex_max(a: f.below, b: f.args)
+  if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at:): return CS_NONE
+  return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+
+fn cs_ex_arguments(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame, child: u32) -> u32:
+  if f.state!=CS_EX_ARGS:
+    var arg=child
+    if f.state==CS_EX_ARROW:
+      arg=cs_p_arrow(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, edit msg:, start: f.first, params: f.second, body: child)
+    else if f.second!=CS_NONE:
+      p.last=p.last+1
+      arg=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 11, a: f.second, b: child, c: 0, d: 0, at: cs_ex_token_span(tokens:, i: f.first))
+      let _=cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start: f.first, id: arg)
+    if not cs_ex_push(edit x:, edit stk:, id: arg): return CS_NONE
+    f.args=cs_ex_max(a: f.args, b: p.last)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return CS_NONE
+      return cs_ex_close_call(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:)
+  f.first=p.pos
+  f.second=CS_NONE
+  let req=cs_p_call_next(edit p:, tokens:, text:, deepest: f.args, edit dst: msg)
+  if req.status==CS_P_ARGS_DONE: return cs_ex_close_call(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:)
+  if req.status==CS_P_ARG_COLON:
+    let n=cs_p_arg_colon_message(t: cs_token_at(tokens:, idx: f.first), text:, edit dst: msg)
+    return cs_ex_fail(edit x:, code: 112, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+  if req.status!=0: return cs_ex_full(edit x:)
+  f.state=CS_EX_ARG
+  if req.value!=0:
+    f.second=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(req.value))
+  else if cs_p_arrow_ahead(p:, tokens:, text:):
+    let params=cs_p_arrow_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, pairs: false)
+    f.second=params.value
+    f.state=CS_EX_ARROW
+  return 0
+
+fn cs_ex_field_colon(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], i: u32) -> u32:
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"="):
+    return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 113, at: cs_ex_token_span(tokens:, i: p.pos), i:, prefix: b"record update fields use `:`, not `=`: write `", suffix: b": <value>`")
+  let t=cs_token_at(tokens:, idx: i)
+  var n=cs_bytes(edit dst: msg, pos: 0, src: b"record update fields require explicit `: value` (no field punning): write `")
+  n=cs_p_print_atom(t:, text:, edit dst: msg, pos: n)
+  n=cs_bytes(edit dst: msg, pos: n, src: b": ")
+  n=cs_p_print_atom(t:, text:, edit dst: msg, pos: n)
+  return cs_ex_fail(edit x:, code: 113, at: t.span, n: cs_bytes(edit dst: msg, pos: n, src: b"`"))
+
+fn cs_ex_items(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame, child: u32) -> u32:
+  let update=f.state==CS_EX_UPDATE or f.state==CS_EX_FIELD
+  var more=true
+  if f.state==CS_EX_ITEM or f.state==CS_EX_FIELD:
+    let disabled=f.saved!=CS_NONE
+    if disabled:
+      let sm=tokens[f.saved*11+5]
+      let _=cs_ex_restore(edit p:, edit x:, edit f:)
+      let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: sm, kind: 8)
+    else:
+      var item=child
+      f.below=cs_ex_max(a: f.below, b: p.last)
+      if update:
+        item=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 11, a: f.key, b: child, c: 0, d: 0, at: cs_ex_token_span(tokens:, i: f.first))
+        let _=cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start: f.first, id: item)
+      if not cs_ex_push(edit x:, edit stk:, id: item): return CS_NONE
+    if update:
+      let _=cs_p_skip_newlines(edit p:, tokens:)
+    more=cs_p_eat_punct(edit p:, tokens:, text:, word: b",") or (disabled and update)
+    if update and more:
+      let _=cs_p_skip_newlines(edit p:, tokens:)
+  if update and cs_p_eat_punct(edit p:, tokens:, text:, word: b"}"):
+    let at=cs_ex_token_span(tokens:, i: f.index)
+    if x.top==f.mark: return cs_ex_error(edit x:, edit msg:, code: 114, at:, why: b"empty record update `with {}`: provide at least one `field: expr` update, or use the base expression directly")
+    let fields=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: f.mark)
+    if not cs_p_built(edit p:, edit x:, edit msg:, below: f.below, at:): return CS_NONE
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 9, a: f.left, b: fields, c: 0, d: 0, at:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  if not update and cs_p_eat_punct(edit p:, tokens:, text:, word: b"]"):
+    let at=cs_ex_token_span(tokens:, i: f.start)
+    let items=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: f.mark)
+    if not cs_p_built(edit p:, edit x:, edit msg:, below: f.below, at:): return CS_NONE
+    f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 5, a: items, b: 0, c: 0, d: 0, at:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  if not more:
+    if update: return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected `,` or `}` in record update, found ")
+    return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected `,` or `]` in a list, found ")
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"):
+    let raw=p.pos
+    let _=cs_ex_discard(p:, x:, edit f:, mark: raw)
+    p.pos=p.pos+1
+  if update:
+    f.first=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: true)
+    f.key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f.first)
+    if x.status!=0: return CS_NONE
+    if f.saved==CS_NONE:
+      let _=cs_p_skip_newlines(edit p:, tokens:)
+      if cs_ex_is(tokens:, text:, i: p.pos, word: b"=") or cs_ex_is(tokens:, text:, i: p.pos, word: b",") or cs_ex_is(tokens:, text:, i: p.pos, word: b"}") or cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE: return cs_ex_field_colon(edit p:, tokens:, text:, edit x:, edit msg:, i: f.first)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":"): return CS_NONE
+    if f.saved==CS_NONE:
+      let _=cs_p_skip_newlines(edit p:, tokens:)
+    f.state=CS_EX_FIELD
+  else:
+    if f.saved==CS_NONE and (cs_ex_is(tokens:, text:, i: p.pos, word: b".") or cs_ex_is(tokens:, text:, i: p.pos, word: b"..")): return cs_ex_error(edit x:, edit msg:, code: 106, at: cs_ex_token_span(tokens:, i: p.pos), why: b"Contract has no spread: write `xs.concat([x])` for `[...xs, x]`")
+    f.state=CS_EX_ITEM
+  return 0

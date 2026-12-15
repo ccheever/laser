@@ -1,0 +1,14 @@
+// flex_baseline.rs, baseline. Fastest axis last.
+@export_abi
+pub fn lc_flex_baseline(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=36 or row.len<5: return false
+	row[0]=as_i32((index/18))
+	row[1]=as_i32((index/9)%2)
+	row[2]=as_i32((index/3)%3)
+	row[3]=19
+	if index%3==1: row[3]=211
+	if index%3==2: row[3]=379
+	row[4]=0
+	if index%3==1: row[4]=13
+	if index%3==2: row[4]=-4
+	return true

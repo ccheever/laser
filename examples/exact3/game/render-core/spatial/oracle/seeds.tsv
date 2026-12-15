@@ -1,0 +1,23 @@
+min_axis	a.x<=z.x	a.x<z.x
+radius	radius>cell*0.5	radius>=cell*0.5
+axis_z	(rc_spread(z&511)<<1)	(rc_spread(z&511)<<2)
+still	if rc_still(a:,b: z):	if not rc_still(a:,b: z):
+reflection	!=rc_reflected(z.s)	==rc_reflected(z.s)
+pad	ext,k: 1.0001	ext,k: 1.0
+flush	planes[p]!=0	planes[p]==0
+w_sign	n==3 or n==4	n==3 or n==5
+corner	if normal>=0.0	if normal<0.0
+margin	best< -error	best<0.0
+cell_upper	t.x<b.x	t.x<=b.x
+cell_fixed	axis:,q:)==fixed	axis:,q:)!=fixed
+cell_radius	dst[3]=4	dst[3]=3
+cell_scale	gm_finite3(p.s) or not gm_finite(gm_q_dot	gm_finite3(p.s) and not gm_finite(gm_q_dot
+cell_publish	dst[1]=1	dst[1]=0
+sort_mask	sort&0xffffffff00000000	sort&0xffffffff80000000
+band	sort>>31	sort>>32
+pending	if set: return bits|flag	if not set: return bits|flag
+rebinding	old==id	old!=id
+arrived	flags[id]!=0	flags[id]==0
+width	gm_finite(x) and x>0.0	gm_finite(x) and x>=0.0
+run	if lo>=hi	if lo>hi
+kept	return as_u64(0x80000000)	return as_u64(0x80000001)

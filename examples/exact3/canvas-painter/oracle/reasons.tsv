@@ -1,0 +1,56 @@
+1	empty backing store
+3	shorter than its header
+4	not a canvas list
+9	non-finite operand
+10	unknown enum operand
+11	operand exceeds the painter's finite range
+12	expected a positive length
+13	colour operands outside their range
+14	invalid object id
+15	negative gradient radius
+16	gradient id already defined
+17	expected a stop offset from zero to one
+18	expected alpha from zero to one
+19	expected paired nonnegative dash lengths
+20	fewer than nine operands
+21	image id already defined
+22	unknown repetition
+23	pattern was not defined
+24	expected a non-negative shadow blur
+25	gradient was not defined
+26	matrix exceeds the painter's finite range
+27	image rectangle exceeds the painter's finite range
+28	image was not defined
+29	expected x y w h and w × h pixels
+30	expected 32-bit pixels
+31	image dimensions are zero or do not match its pixels
+33	invalid UTF-8 image source
+34	rectangle exceeds the painter's finite range
+40	setLineDash without the dash unit
+41	FillText
+42	StrokeText
+43	setLineDash stroke complexity
+44	an image its host has not supplied
+45	imageSmoothingQuality medium, shrinking
+46	imageSmoothingQuality high
+47	a pattern with a singular matrix
+48	a shadow of a gradient, pattern or image
+49	a shadow under an operator
+51	a clip
+52	dash lengths
+53	an image source
+54	a gradient stop
+55	a gradient stop snapshot
+56	a clear
+57	a stroke centerline
+58	a dashed stroke outline
+59	a stroke outline
+61	decoded image bytes
+62	shadow blur samples a callback
+63	a flattened image
+64	image data
+65	a path verb
+66	a flattened path
+67	a shadow outline
+68	a flattened rectangle
+90	allocation

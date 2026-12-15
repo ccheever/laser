@@ -1,0 +1,156 @@
+// Plan wire ordinals at the pinned schema. A slot/derive read is five
+// bytes. Shorter loads normalize to the same width in the evaluator.
+const CL_SITES_NUMBER: u8=0
+const CL_SITES_BOOL: u8=1
+const CL_SITES_NEG: u8=20
+const CL_SITES_EQ: u8=21
+const CL_SITES_NOT: u8=27
+const CL_SITES_JUMP: u8=29
+const CL_SITES_ELSE: u8=30
+const CL_SITES_RETURN: u8=40
+
+fn cl_sites_read_number(code: Slice[u8], pos: u32, bits: u64, negated: bool) -> u32:
+  if pos>code.len or code.len-pos<9: return CL_NONE
+  if code[pos]!=CL_SITES_NUMBER or code.read_u64_le(pos+1)!=bits: return CL_NONE
+  let next=pos+9
+  if not negated: return next
+  if next==code.len or code[next]!=CL_SITES_NEG: return CL_NONE
+  return next+1
+
+fn cl_sites_painted(code: Slice[u8], yes, no: u64, neg_yes, neg_no: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code.len==0: return 0
+  let op=code[0]
+  var pos: u32=0
+  if op==6 or op==7: pos=5
+  if op==9 or op==10 or op==11: pos=3
+  if op==CL_SITES_BOOL: pos=2
+  if pos==0 or code.len<=pos: return 0
+  let width=pos
+  let inverted=code[pos]==CL_SITES_NOT
+  if inverted: pos+=1
+  if code.len-pos<5 or code[pos]!=CL_SITES_ELSE: return 0
+  let otherwise=code.read_u32_le(pos+1)
+  pos=cl_sites_read_number(code:, pos: pos+5, bits: yes, negated: neg_yes)
+  if pos==CL_NONE or code.len-pos<5 or code[pos]!=CL_SITES_JUMP: return 0
+  let end=code.read_u32_le(pos+1)
+  pos+=5
+  if otherwise!=pos: return 0
+  pos=cl_sites_read_number(code:, pos:, bits: no, negated: neg_no)
+  if end!=pos or pos>=code.len or code.len-pos!=1 or code[pos]!=CL_SITES_RETURN: return 0
+  if dst.len<34: return CL_NONE
+  for i in 0..<width: dst[i]=code[i]
+  if width==3:
+    dst[3]=CL_SITES_NOT
+    dst[4]=CL_SITES_NOT
+  if width==2:
+    if code[1]!=0: dst[1]=1
+    dst[2]=CL_SITES_BOOL
+    dst[3]=1
+    dst[4]=CL_SITES_EQ
+  // Absolute little-endian jump targets within the new, fixed-size body.
+  for i in 5..<34: dst[i]=0
+  dst[5]=CL_SITES_ELSE
+  dst[6]=24
+  dst[19]=CL_SITES_JUMP
+  dst[20]=33
+  dst[33]=CL_SITES_RETURN
+  var one: u32=31
+  if inverted: one=17
+  dst[one]=240
+  dst[one+1]=63
+  return 34
+
+// Origin tags are the frozen variant ordinals. Check this predicate
+// before requesting an index. State-only selections never need one.
+@export_abi
+pub fn cl_selection_needs_index(kind, origin, written: u32) -> bool:
+  return kind==1 and origin==0 and written!=CL_NONE
+
+fn cl_sites_style_spelling(name, canonical: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len!=canonical.len: return false
+  for i in 0..<name.len:
+    var ch=canonical[i]
+    if ch==95: ch=45
+    if name[i]!=ch: return false
+  return true
+
+// Binding words are kind, ID, code start, length, origin, written span.
+// Conflicts are kind and row ID pairs from the deduplicator and looks.
+// Class entries carry the style name ID and each anatomy row it supplies.
+fn cl_sites_competes(row: u32, gap: bool, conflicts, classes: Slice[u32], a, b: u32) -> bool:
+  facets no_gc, fuel
+  let n=conflicts.len/2
+  for i in 0..<n:
+    let id=conflicts[i*2+1]
+    if conflicts[i*2]==1 and (id==row or (gap and id==29)): return true
+  let count=classes.len/2
+  for i in 0..<count:
+    let name=classes[2*i]
+    if name!=CL_NONE and (name==a or name==b):
+      let id=classes[2*i+1]
+      if id==row or (gap and id==29): return true
+  return false
+
+fn cl_sites_gap(bindings: Slice[u32], at: u32) -> bool:
+  facets no_gc, fuel
+  let count=bindings.len/6
+  for i in 0..<count:
+    let p=6*i
+    if bindings[p]!=1 or bindings[p+1]!=29: continue
+    if bindings[p+2]!=bindings[at+2] or bindings[p+3]!=bindings[at+3]: continue
+    if bindings[p+4]==0 and bindings[p+5]==bindings[at+5]: return true
+  return false
+
+// Shape words are authored bit, ternary bit, condition kind, first,
+// last, then two triples of number kind, sign span, number span.
+// A token is the outer tag plus eight times its direct child tag.
+// Other 0, identifier 1, number 2, not 3, negate 4. Thus 11 is a
+// negated identifier and 20 a negative number. No recursive unwrapping.
+// A zero length declines the row. CL_NONE discards the scratch suffix.
+@export_abi
+pub fn cl_selection_record(node, ordinal, offset: u32, bindings, shape, rows, conflicts, classes: Slice[u32], class_a, class_b: u32, name, written, canonical, painted: Slice[u8], yes, no: u64, edit info: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if bindings.len%6!=0 or ordinal>=bindings.len/6: return CL_NONE
+  if shape.len!=11 or conflicts.len%2!=0 or classes.len%2!=0: return CL_NONE
+  if not cl_text(name) or not cl_text(written) or not cl_text(canonical): return CL_NONE
+  let at=ordinal*6
+  if not cl_selection_needs_index(kind: bindings[at], origin: bindings[at+4], written: bindings[at+5]): return 0
+  if shape[0]!=1 or not cl_same(a: name, b: written): return 0
+  if shape[1]!=1 or (shape[2]!=1 and shape[2]!=11): return 0
+  if shape[3]==CL_NONE or shape[4]==CL_NONE: return 0
+  if (shape[5]!=2 and shape[5]!=20) or (shape[8]!=2 and shape[8]!=20): return 0
+  if shape[7]==CL_NONE or shape[10]==CL_NONE: return CL_NONE
+  if shape[5]==20 and shape[6]==CL_NONE: return CL_NONE
+  if shape[8]==20 and shape[9]==CL_NONE: return CL_NONE
+  if rows.len==0 or rows.len>2: return 0
+  let id=rows[0]
+  let gap=rows.len==2
+  if gap:
+    if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap"): return 0
+    if not cl_sites_gap(bindings:, at:): return 0
+  else:
+    if id==116 or id==61 or id==111: return 0
+    if not cl_sites_style_spelling(name:, canonical:): return 0
+  if bindings[at+1]!=id: return 0
+  if cl_sites_competes(row: id, gap:, conflicts:, classes:, a: class_a, b: class_b): return 0
+  if info.len<10 or offset>CL_NONE-34: return CL_NONE
+  let start=bindings[at+2]
+  let size=bindings[at+3]
+  if not cl_sites_code_fits(start:, size:, available: as_u64(painted.len)): return CL_NONE
+  let n=cl_sites_painted(code: painted.tail(start).take(size), yes:, no:, neg_yes: shape[5]==20, neg_no: shape[8]==20, edit dst:)
+  if n!=34: return n
+  info[0]=node
+  info[1]=id
+  info[2]=offset
+  info[3]=n
+  info[4]=shape[7]
+  if shape[5]==20: info[4]=shape[6]
+  info[5]=shape[7]
+  info[6]=shape[10]
+  if shape[8]==20: info[6]=shape[9]
+  info[7]=shape[10]
+  info[8]=shape[3]
+  info[9]=shape[4]
+  return n

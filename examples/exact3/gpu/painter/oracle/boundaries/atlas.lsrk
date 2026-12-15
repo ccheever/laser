@@ -1,0 +1,16 @@
+pub fn test_gp_bank_limits() -> bool:
+	facets no_gc, fuel
+	var bank: FixedArray[u64,10]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	if gp_bank_init(edit b: empty.as_mut_slice(),dim: 64): return false
+	if gp_bank_end(empty.as_slice())!=0: return false
+	if gp_bank_rebind(edit b: empty.as_mut_slice(),old: 1,fresh: 2): return false
+	if gp_quantize(24)!=24 or gp_quantize(32)!=32: return false
+	if not gp_bank_init(edit b: bank.as_mut_slice(),dim: 64): return false
+	bank[3]=1
+	if gp_bank_end(bank.as_slice())!=10: return false
+	bank[3]=0
+	if gp_place(edit b: bank.as_mut_slice(),key: 1,size: 2,shape: 4294967297,bearing: 0,sub: 1,flight: empty.as_slice(),lookup: false)!=3: return false
+	if gp_staging(w: 80,h: 1,rgba: false)!=512: return false
+	var bytes: FixedArray[u8,3]=fixed_new()
+	return not gp_pad(w: 1,h: 1,rgba: false,pixels: b"a",edit dst: bytes.as_mut_slice())

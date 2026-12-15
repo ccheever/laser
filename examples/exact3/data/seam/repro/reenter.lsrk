@@ -1,0 +1,2 @@
+pub fn seam_turn(edit store: Slice[u8],call: Fn[Slice[u8],u32]) -> u32:
+	return call(store)

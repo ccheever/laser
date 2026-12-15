@@ -5,12 +5,12 @@ static inline uint32_t laser_f32_to_bits(float v) {
     _Static_assert(sizeof(float) == sizeof(uint32_t), "f32 requires binary32 storage");
     if (LASER_UNLIKELY(v != v)) return UINT32_C(0x7fc00000);
     uint32_t bits;
-    memcpy(&bits, &v, sizeof(bits));
+    LASER_BIT_COPY(&bits, &v, sizeof(bits));
     return bits;
 }
 static inline float laser_f32_from_bits(uint32_t bits) {
     float v;
-    memcpy(&v, &bits, sizeof(v));
+    LASER_BIT_COPY(&v, &bits, sizeof(v));
     return v;
 }
 

@@ -1,0 +1,268 @@
+// Policies (50) and holder pairs (51) are shared across sessions.
+// 1 means Share, 2 ExclusiveLease and 3 RefuseSecond. No row means free.
+fn door_can(r: Arena[DoorRow], key,sid: u64) -> u64:
+	facets no_gc, fuel
+	let p=door_first(r:,t: 50,a: key)
+	if p==0: return 1
+	let policy=r.at(p)
+	if policy.b==1: return 1
+	for i in 1..<r.len:
+		let h=r.at(i)
+		if h.t==51 and h.a==key and h.b!=sid:
+			if policy.b==3: return 2
+			return 0
+	return 1
+
+fn door_mark(edit r: Arena[DoorRow], key,sid: u64, held: bool) -> u64:
+	facets no_gc, fuel
+	let p=door_find(r:,t: 51,a: key,b: sid)
+	if held:
+		if p==0 and door_first(r:,t: 50,a: key)!=0:
+			let saved=door_put(edit r:,v: door_row(t: 51,a: key,b: sid))
+	else:
+		if p!=0: r[p].t=0
+	return 0
+
+fn door_coordinator(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==50:
+		let p=door_first(r:,t: 50,a: x[0])
+		let v=door_row(t: 50,a: x[0],b: x[1])
+		if p==0:
+			let inserted=door_put(edit r:,v:)
+		else:
+			r[p]=v
+		return 0
+	if op==51:
+		let p=door_first(r:,t: 50,a: x[0])
+		if p==0: return 0
+		let v=r.at(p)
+		return v.b
+	if op==52: return door_can(r:,key: x[0],sid: x[1])
+	if op==53 or op==54: return door_mark(edit r:,key: x[0],sid: x[1],held: op==53)
+	if op==57:
+		let cleared=door_clear(edit r:,t: 50)
+		return door_clear(edit r:,t: 51)
+	var count: u64=0
+	for i in 1..<r.len:
+		let h=r.at(i)
+		if h.t==51:
+			if op==55 and h.b==x[0]: r[i].t=0
+			if op==56 and h.a==x[0]: count+=1
+	return count
+
+// 52 resource (key, epoch, current lease), 53 counters (lease, waiter).
+// 60 proposal (id, session, request, name, retain, depth, busy, parent).
+// 54 active, 55 queued. Edges 56 and 57 use stable row numbers so a
+// waiter can become a lease without transferring a resource list.
+fn door_resource(edit r: Arena[DoorRow], key: u64) -> u32:
+	facets no_gc, fuel
+	let old=door_first(r:,t: 52,a: key)
+	if old!=0: return old
+	return door_put(edit r:,v: door_row(t: 52,a: key,b: 0))
+
+fn door_conflict(r: Arena[DoorRow], p: u32) -> u32:
+	facets no_gc, fuel
+	let call=r.at(p)
+	for i in 1..<r.len:
+		let edge=r.at(i)
+		if edge.t==56 and edge.a==as_u64(p):
+			let res=r.at(as_u32(edge.c))
+			if door_can(r:,key: edge.b,sid: call.b)!=1 or res.c!=0: return i
+	return 0
+
+fn door_grant_all(edit r: Arena[DoorRow], p: u32, queue: bool) -> u64:
+	facets no_gc, fuel
+	var c=door_nth(r:,t: 53,n: 0)
+	if c==0: c=door_put(edit r:,v: door_row(t: 53,a: 0,b: 0))
+	var next=r.at(c)
+	var call=r.at(p)
+	if queue:
+		next.b+=1
+		call.a=next.b
+		call.t=55
+	else:
+		next.a+=1
+		call.a=next.a
+		call.f=1
+		call.t=54
+		let end=r.len
+		for i in 1..<end:
+			let edge=r.at(i)
+			if edge.t==56 and edge.a==as_u64(p):
+				let j=as_u32(edge.c)
+				let id=call.a
+				r[j].c=id
+				let marked=door_mark(edit r:,key: edge.b,sid: call.b,held: true)
+	r[c]=next
+	r[p]=call
+	return call.a
+
+// Admission returns 1 acquired, 2 inherited, 3 queued, 4 cancelled,
+// 5 stale, 6 undeclared edge, 7 expansion, 8 busy. Response a is the
+// granted identity or conflicting key.
+fn door_lease_admit(edit r: Arena[DoorRow], p: u32) -> u64:
+	facets no_gc, fuel
+	let call=r.at(p)
+	r[p].t=0
+	if door_first(r:,t: 58,a: call.c)!=0: return 4
+	if call.h!=0 or call.a!=0:
+		let parent=door_first(r:,t: 54,a: call.h)
+		if parent==0: return 5
+		var outer=r.at(parent)
+		if outer.e==0 or door_find(r:,t: 57,a: as_u64(parent),b: call.d)==0: return 6
+		var expanded=false
+		for i in 1..<r.len:
+			let edge=r.at(i)
+			if edge.t==56 and edge.a==as_u64(p):
+				if door_find(r:,t: 56,a: as_u64(parent),b: edge.b)==0:
+					r[i].t=61
+					expanded=true
+		if expanded: return 7
+		outer.f+=1
+		r[parent]=outer
+		r[0]=outer
+		return 2
+	let conflict=door_conflict(r:,p:)
+	if conflict!=0:
+		let edge=r.at(conflict)
+		r[0]=door_row(t: 0,a: edge.b,b: 0)
+		if call.g!=0 or door_can(r:,key: edge.b,sid: call.b)==2: return 8
+	let id=door_grant_all(edit r:,p:,queue: conflict!=0)
+	r[0].a=id
+	if conflict!=0: return 3
+	return 1
+
+fn door_drain(edit r: Arena[DoorRow]) -> u64:
+	facets no_gc, fuel
+	let end=r.len
+	var n: u64=0
+	for i in 1..<end:
+		let waiter=r.at(i)
+		if waiter.t!=55: continue
+		if door_first(r:,t: 58,a: waiter.c)!=0:
+			r[i].t=0
+			continue
+		if door_conflict(r:,p: i)!=0: continue
+		let lease=door_grant_all(edit r:,p: i,queue: false)
+		var wake=door_row(t: 59,a: waiter.a,b: waiter.c)
+		wake.c=lease
+		let save=door_put(edit r:,v: wake)
+		n+=1
+	return n
+
+fn door_release(edit r: Arena[DoorRow], id: u64, mutated,suspend,destroy: bool) -> u64:
+	facets no_gc, fuel
+	let reset=door_clear(edit r:,t: 59)
+	let p=door_first(r:,t: 54,a: id)
+	if p==0: return 0
+	var lease=r.at(p)
+	let remove=lease.f==1 or destroy
+	let end=r.len
+	for i in 1..<end:
+		let edge=r.at(i)
+		if edge.t!=56 or edge.a!=as_u64(p): continue
+		let j=as_u32(edge.c)
+		var res=r.at(j)
+		if suspend:
+			let snap=door_put(edit r:,v: door_row(t: 62,a: res.a,b: res.b))
+		if mutated: res.b+=1
+		if remove:
+			res.c=0
+			if not destroy:
+				let marked=door_mark(edit r:,key: edge.b,sid: lease.b,held: false)
+		r[j]=res
+	if not remove:
+		lease.f-=1
+		r[p]=lease
+		return 0
+	r[p].t=0
+	if destroy: return 0
+	return door_drain(edit r:)
+
+fn door_cancel_wait(edit r: Arena[DoorRow], req: u64) -> u64:
+	facets no_gc, fuel
+	let reset=door_clear(edit r:,t: 59)
+	if door_first(r:,t: 58,a: req)==0:
+		let saved=door_put(edit r:,v: door_row(t: 58,a: req,b: 0))
+	var removed: u64=0
+	for i in 1..<r.len:
+		let w=r.at(i)
+		if w.t==55 and w.c==req:
+			r[i].t=0
+			removed=1
+	return removed
+
+fn door_lease(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==60:
+		let reset=door_clear(edit r:,t: 61)
+		let proposal=door_put(edit r:,v: door_input(t: 60,x:))
+		return 0
+	let candidate=door_nth(r:,t: 60,n: 0)
+	if op==61:
+		var edge=door_row(t: 56,a: as_u64(candidate),b: x[0])
+		edge.c=as_u64(door_resource(edit r:,key: edge.b))
+		let add=door_put(edit r:,v: edge)
+		return 0
+	if op==62:
+		let add=door_put(edit r:,v: door_row(t: 57,a: as_u64(candidate),b: x[0]))
+		return 0
+	if op==63: return door_lease_admit(edit r:,p: candidate)
+	if op==64: return door_release(edit r:,id: x[0],mutated: x[1]!=0,suspend: false,destroy: false)
+	if op==65:
+		let reset=door_clear(edit r:,t: 62)
+		let p=door_first(r:,t: 54,a: x[0])
+		if p==0: return 0
+		let lease=r.at(p)
+		let woken=door_release(edit r:,id: x[0],mutated: false,suspend: true,destroy: false)
+		r[0]=lease
+		return 1
+	if op==66: return door_cancel_wait(edit r:,req: x[0])
+	if op==67:
+		let end=r.len
+		for i in 1..<end:
+			let v=r.at(i)
+			if v.b!=x[0]: continue
+			if v.t==55: r[i].t=0
+			if v.t==54:
+				let freed=door_release(edit r:,id: v.a,mutated: false,suspend: false,destroy: true)
+		return door_coordinator(edit r:,op: 55,x:)
+	if op==68:
+		let p=door_resource(edit r:,key: x[0])
+		let res=r.at(p)
+		return door_bit(res.b==x[1])
+	if op==69: return door_bit(door_first(r:,t: 54,a: x[0])!=0)
+	return door_bit(door_first(r:,t: 58,a: x[0])!=0)
+
+// A suspension token is public and may be edited by its caller. Import
+// its epoch pairs separately from its resource set. Check the entire
+// token before consuming counters or acquiring a single resource.
+fn door_resume(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if op==123:
+		let clear=door_clear(edit r:,t: 61)
+		var proposal=door_row(t: 60,a: 0,b: x[0])
+		proposal.c=x[1]
+		proposal.d=x[2]
+		proposal.g=x[3]
+		let created=door_put(edit r:,v: proposal)
+		return 0
+	let p=door_nth(r:,t: 60,n: 0)
+	if op==124:
+		var pair=door_row(t: 123,a: as_u64(p),b: x[0])
+		pair.c=x[1]
+		let saved=door_put(edit r:,v: pair)
+		return 0
+	for i in 1..<r.len:
+		let pair=r.at(i)
+		if pair.t!=123 or pair.a!=as_u64(p): continue
+		let at=door_first(r:,t: 52,a: pair.b)
+		var epoch: u64=0
+		if at!=0:
+			let resource=r.at(at)
+			epoch=resource.b
+		if pair.c!=epoch:
+			r[p].t=0
+			return 5
+	return door_lease_admit(edit r:,p:)

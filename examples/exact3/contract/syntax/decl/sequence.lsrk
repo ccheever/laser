@@ -1,0 +1,95 @@
+fn cs_p_gate(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"when") and not cs_p_at_ident(p:, tokens:, text:, word: b"key") and not cs_p_at_ident(p:, tokens:, text:, word: b"mount"): return CsResult(status: CS_OK, value: CS_NONE)
+  let gate=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if gate==CS_NONE: return cs_decl_full()
+  if cs_p_at_ident(p:, tokens:, text:, word: b"mount"):
+    let mount=cs_p_next(edit p:, tokens:)
+    return CsResult(status: CS_OK, value: gate)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"when"):
+    let kw=cs_p_next(edit p:, tokens:)
+    let condition_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if condition_result.status!=CS_OK: return condition_result
+    let condition=condition_result.value
+    a[gate+3]=condition
+  if cs_p_at_ident(p:, tokens:, text:, word: b"key"):
+    let key=cs_p_next(edit p:, tokens:)
+    let check12=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+    if check12.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+    let value_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if value_result.status!=CS_OK: return value_result
+    let value=value_result.value
+    a[gate+4]=value
+  return CsResult(status: CS_OK, value: gate)
+
+const CS_DECL_PLAY: Slice[u8]=b"contract-sequence-body|a sequence body is one `play(tracks, bpm=\xe2\x80\xa6)`: the tracks, then `bpm=` (or `clock=`), `from=`, `countIn=`, `clockOut=` and `ended=` by name"
+
+fn cs_p_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let check22=cs_p_expect_word(edit p:, tokens:, text:, word: b"sequence")
+  if check22.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `sequence`, found %d", x: CS_NONE, y: CS_NONE)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link26=cs_decl_append(edit a:, head: 0+11, item: name_mark)
+  let gate_result=cs_p_gate(edit p:, tokens:, text:, edit a:, replies:)
+  if gate_result.status!=CS_OK: return gate_result
+  let gate=gate_result.value
+  if gate==CS_NONE:
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-task-start|`sequence %x` plays from `mount`, or while a condition holds: `when cond`, `when cond key=expr` or `key=expr`", x: name, y: CS_NONE)
+  let res30=cs_decl_header(edit p:, tokens:, text:)
+  if res30.status!=CS_OK: return res30
+  let root=cs_decl_row(edit a:, ty: 156, tag: 0, n: 7)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=name
+  a[root+4]=a[gate+3]
+  a[root+5]=a[gate+4]
+  a[root+9]=start
+  if not cs_decl_indent(edit p:, tokens:): return cs_decl_bad(edit a:, at: start, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
+  if not cs_p_block_more(edit p:, tokens:): return cs_decl_bad(edit a:, at: start, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
+  let at=p.pos
+  let res36=cs_decl_child(edit p:, edit a:, replies:, op: 6, arg: CS_NONE)
+  if res36.status!=CS_OK: return res36
+  // A call projection consists of its callee and five words per argument.
+  let off=a[2]
+  if replies.len-off<2 or replies[off+1]>(replies.len-off-2)/5:
+    return CsResult(status: CS_DECL_INPUT, value: p.pos)
+  let callee=replies[off]
+  if callee==CS_NONE: return cs_decl_bad(edit a:, at: at, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
+  if not cs_decl_is(tokens:, text:, idx: callee, word: b"play"):
+    return cs_decl_bad(edit a:, at: at, msg: b"contract-sequence-body|`%x(\xe2\x80\xa6)` is not `play`: a sequence body is one `play(tracks, bpm=\xe2\x80\xa6)`: the tracks, then `bpm=` (or `clock=`), `from=`, `countIn=`, `clockOut=` and `ended=` by name", x: callee, y: CS_NONE)
+  let res45=cs_p_newline(edit p:, tokens:)
+  if res45.status!=CS_OK: return res45
+  if cs_p_block_more(edit p:, tokens:): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_PLAY, x: CS_NONE, y: CS_NONE)
+  let count=replies[off+1]
+  a[2]=off+2+count*5
+  if count==0 or replies[off+2]!=CS_NONE:
+    return cs_decl_bad(edit a:, at: at, msg: b"contract-sequence-body|`play` takes the tracks first: a sequence body is one `play(tracks, bpm=\xe2\x80\xa6)`: the tracks, then `bpm=` (or `clock=`), `from=`, `countIn=`, `clockOut=` and `ended=` by name", x: CS_NONE, y: CS_NONE)
+  a[root+6]=replies[off+6]
+  for i in 1..<count:
+    let j=off+2+5*i
+    let option=replies[j]
+    let span=replies[j+1]
+    if option==CS_NONE:
+      return cs_decl_bad(edit a:, at: span, msg: b"contract-sequence-body|after the tracks, each argument is named: a sequence body is one `play(tracks, bpm=\xe2\x80\xa6)`: the tracks, then `bpm=` (or `clock=`), `from=`, `countIn=`, `clockOut=` and `ended=` by name", x: CS_NONE, y: CS_NONE)
+    if cs_decl_is(tokens:, text:, idx: option, word: b"ended"):
+      let action=replies[j+2]
+      if action==CS_NONE: return cs_decl_bad(edit a:, at: replies[j+3], msg: b"contract-sequence-body|`ended=` names an action: `ended=finished`", x: CS_NONE, y: CS_NONE)
+      if a[root+8]!=CS_NONE: return cs_decl_bad(edit a:, at: span, msg: b"syntax-duplicate-declaration|play option `ended` is declared twice; first declared at %f", x: CS_NONE, y: span)
+      let ended=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+      if ended==CS_NONE: return cs_decl_full()
+      a[ended+3]=action
+      a[ended+4]=replies[j+3]
+      a[root+8]=ended
+    else:
+      let item=cs_decl_row(edit a:, ty: 0, tag: 0, n: 3)
+      if item==CS_NONE: return cs_decl_full()
+      a[item+3]=option
+      a[item+4]=replies[j+4]
+      a[item+5]=span
+      let link68=cs_decl_append(edit a:, head: root+7, item: item)
+  return CsResult(status: CS_OK, value: root)

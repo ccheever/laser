@@ -1,0 +1,39 @@
+4	missing required field
+5	expected bool
+6	expected integer
+7	a is below minimum b
+8	a is above maximum b
+9	expected finite number
+10	must be finite
+11	expected string
+12	string length 17 exceeds max_bytes 16
+14	byte length 17 exceeds max_bytes 16
+15	expected list
+16	list length 17 exceeds max_len 16
+17	expected handle id
+18	expected enum a string
+19	a is not a member of enum b
+20	expected object for shape a
+27	a:b:17
+28	unknown or released handle 17
+29	handle 17 belongs to a different session or generation
+30	handle 17 does not exist or was released
+31	non-real (Fixture) handle 17 cannot enter a bound real consumer without an explicit bridge (LLP 1172.008 E12)
+32	handle 17 is stale for session 16 gen a
+33	handle 17 has kind a, expected b
+34	operation a is not a declared reentrant edge of lease 17
+35	reentrant call a requests resources outside lease 17: b
+36	a:b
+37	17
+39	17
+40	1.5
+41	a.b
+42	expected path string for granted scope check
+43	expected URL string for granted scope check
+44	package binding is atomic per session and cannot change mid-session
+45	--bind real refused for unsupported target a without fallback
+46	unknown slice a on provider b
+47	unknown operation a in b
+53	package not bound in session
+54	seeded-double-override
+55	a, b

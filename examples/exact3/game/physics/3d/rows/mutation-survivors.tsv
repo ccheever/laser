@@ -1,0 +1,7 @@
+file	line	was	became	reason
+rows/point.lsrk	155	>	>=	When speed is zero the extra normalization divides the zero vector by zero or an underflowed vector by zero. Nonfinite axis entries make the mass dot products unordered so the positive mass guard discards them. There is no store or observable floating point exception.
+rows/point.lsrk	173	true	false	Only the edit of the work record is consumed. The local boolean binding is unused.
+rows/locate.lsrk	11	count>=3	true	Zero or one point executes no comparisons. For two points the sole candidate is the initial opposite index one.
+rows/locate.lsrk	85	true	false	The held contact depth edit is complete before this return. Neither of the callers branches on the return value.
+rows/locate.lsrk	100	true	false	The only caller with masses false also has has_joint false and returned from the held contact branch. The value is unused regardless.
+rows/solve.lsrk	110	i!=j	true	For a singleton q equals p and sy equals sx. The pure soft call therefore repeats the exact result si.

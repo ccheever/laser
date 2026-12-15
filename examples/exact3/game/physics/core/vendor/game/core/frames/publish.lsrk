@@ -1,0 +1,176 @@
+// A handoff is possible only when the old scope ran and relinquished
+// the key. A second look type still conflicts on the same instance.
+@export_abi
+pub fn gc_frames_conflict(different_scope, same_owner, instance, same_look: bool) -> bool:
+	return different_scope and same_owner and (instance or same_look)
+
+@export_abi
+pub fn gc_frames_release_writer(peak, used: u64) -> bool:
+	var bound=used
+	if bound==0: bound=1
+	return peak>4 and (peak-1)/4>=bound
+
+// Access to the typed PreparedMap is via indexed requests. Only
+// responses to requests 1..4 carry an equality bit. Codes 5 and 6
+// remove and insert respectively. Code 7 ends the batch.
+record GcFramesDelta:
+	action: u32
+	first: u32
+	left: u32
+	right: u32
+	i: u32
+	j: u32
+
+@export_abi
+pub fn gc_frames_delta(action, first, left, right, i, j: u32, same, trim: bool) -> GcFramesDelta:
+	var d=GcFramesDelta(action:, first:, left:, right:, i:, j:)
+	if action==0:
+		d.action=1
+		if not trim: d.action=3
+	if action==1:
+		if same: d.first+=1
+		else: d.action=2
+	if action==2:
+		if same:
+			d.left-=1
+			d.right-=1
+		else: d.action=3
+	if d.action==1:
+		if d.first<d.left and d.first<d.right:
+			d.i=d.first
+			d.j=d.first
+			return d
+		d.action=3
+	if d.action==2:
+		if d.first<d.left and d.first<d.right:
+			d.i=d.left-1
+			d.j=d.right-1
+			return d
+		d.action=3
+	if action<3:
+		d.i=d.first
+		d.j=d.first
+	if action==3 or action==5:
+		d.action=3
+		if same or action==5:
+			d.i+=1
+			d.j=d.first
+		else: d.j+=1
+	if d.action==3:
+		if d.i<d.left:
+			if not trim or d.j==d.right: d.action=5
+			return d
+		d.i=d.first
+		d.action=4
+		d.j=d.first
+	if action==4 or action==6:
+		d.action=4
+		if same or action==6:
+			d.j+=1
+			d.i=d.first
+		else: d.i+=1
+	if d.j<d.right:
+		if not trim or d.i==d.left: d.action=6
+	else: d.action=7
+	return d
+
+// Pool layout is (immutable value, claims, generation). Slot zero is
+// valid. A zero token denotes refusal. Never wrap a generation.
+fn gc_frames_intern(edit pool: Slice[u64], value: u64) -> u64:
+	facets fuel
+	let slots=pool.len/3
+	var first=slots
+	for i in 0..<slots:
+		let at=i*3
+		if pool[at+1]==0:
+			if first==slots and pool[at+2]<4294967295: first=i
+			continue
+		if pool[at]!=value: continue
+		if pool[at+1]==18446744073709551615: return 0
+		pool[at+1]=pool[at+1]+1
+		return gc_looks_pair(a: as_u32(pool[at+2]), b: i)
+	if first==slots: return 0
+	let at=first*3
+	pool[at]=value
+	pool[at+1]=1
+	pool[at+2]=pool[at+2]+1
+	return gc_looks_pair(a: as_u32(pool[at+2]), b: first)
+
+fn gc_frames_release(edit pool: Slice[u64], token: u64) -> bool:
+	let slot=as_u32(token)
+	if slot>=pool.len/3: return false
+	let at=slot*3
+	if pool[at+1]==0 or pool[at+2]!=(token>>32): return false
+	pool[at+1]=pool[at+1]-1
+	if pool[at+1]==0: pool[at]=0
+	return true
+
+fn gc_frames_retire(edit looks: GcLooks, retired: Slice[u64], edit pool: Slice[u64]) -> bool:
+	facets fuel
+	var claim=GcLooksClaim(token: 0)
+	while looks.cursor<looks.releases:
+		if not gc_looks_retire(edit s: looks, retired:, edit value: claim): return false
+		if not gc_frames_release(edit pool:, token: claim.token): return false
+	return true
+
+fn gc_frames_abort(edit p: GcPresent, code: u32, edit looks: GcLooks, edits: Slice[u64], edit retired, edit pool: Slice[u64]) -> bool:
+	if not gc_looks_abort(edit s: looks, edits:, edit retired:): return gc_frames_refuse(edit p:, code: 3)
+	if not gc_frames_retire(edit looks:, retired:, edit pool:): return gc_frames_refuse(edit p:, code: 3)
+	return gc_frames_refuse(edit p:, code:)
+
+fn gc_frames_claimed(looks: GcLooks, rows: Slice[u64], keys: Slice[u8], active: Slice[u64], count: u32, key: GcLooksKey, scope: u64) -> bool:
+	facets fuel
+	let n=looks.slots
+	for i in 0..<n:
+		let at=i*GC_LOOKS_ROW
+		if rows[at+4]==0: continue
+		let other=rows[at+6]
+		if other==scope or gc_frames_active(active:, count:, scope: other): continue
+		var prev=gc_looks_read_key(data: rows, at:)
+		if key.instance: prev.look=key.look
+		if gc_looks_cmp(a: prev, b: key, keys:)==0: return true
+	return false
+
+fn gc_frames_publish(edit p: GcPresent, edit s: GcFramesScopes, old, active, runs: Slice[u64], edit next: Slice[u64], keys: Slice[u8], edit looks: GcLooks, edit pool, edit rows: Slice[u64], edit order, edit free_slots: Slice[u32], edit edits, edit log, edit retired: Slice[u64], breaks: GcSpan) -> bool:
+	facets fuel
+	if p.status!=0: return false
+	if not s.unfinished or p.active>active.len or p.used>runs.len/7 or looks.slots>rows.len/GC_LOOKS_ROW: return gc_frames_refuse(edit p:, code: 3)
+	if not gc_frames_sleepers(edit p:, s:, old:, active:, edit next:): return false
+	let used=p.used
+	if used>retired.len or used>edits.len/GC_LOOKS_EDIT: return gc_frames_refuse(edit p:, code: 2)
+	if not gc_looks_prepare(edit s: looks): return gc_frames_refuse(edit p:, code: 3)
+	var report=p.report
+	for i in 0..<used:
+		let at=i*7
+		let key=gc_looks_read_key(data: runs, at:)
+		let scope=runs[at+4]
+		if p.fixed and gc_frames_claimed(looks:, rows:, keys:, active:, count: p.active, key:, scope:):
+			return gc_frames_abort(edit p:, code: 4, edit looks:, edits:, edit retired:, edit pool:)
+		let deadline=runs[at+6]
+		if deadline!=0 and not gc_frames_record(edit p:, edit next:, scope:, tag: GC_FRAMES_DEADLINE, a: deadline, b: 0):
+			return gc_frames_abort(edit p:, code: 2, edit looks:, edits:, edit retired:, edit pool:)
+		let token=gc_frames_intern(edit pool:, value: runs[at+5])
+		if token==0: return gc_frames_abort(edit p:, code: 2, edit looks:, edits:, edit retired:, edit pool:)
+		let result=gc_looks_stage(edit s: looks, rows:, order:, free_slots:, keys:, edit edits:, key:, value: token, scope:, remove: false, log_kept: false, slot: 0, born: 0)
+		if result!=0:
+			let _=gc_frames_release(edit pool:, token:)
+			return gc_frames_abort(edit p:, code: result, edit looks:, edits:, edit retired:, edit pool:)
+		let kind=edits[i*GC_LOOKS_EDIT+4]
+		if kind==0: report.kept+=1
+		if kind==1: report.added+=1
+		if kind==2: report.changed+=1
+	let n=looks.slots
+	for i in 0..<n:
+		let at=i*GC_LOOKS_ROW
+		if rows[at+4]==0: continue
+		let scope=rows[at+6]
+		if p.fixed and not gc_frames_active(active:, count: p.active, scope:): continue
+		let key=gc_looks_read_key(data: rows, at:)
+		let code=gc_looks_stage(edit s: looks, rows:, order:, free_slots:, keys:, edit edits:, key:, value: 0, scope:, remove: true, log_kept: false, slot: i, born: rows[at+4])
+		if code>1: return gc_frames_abort(edit p:, code:, edit looks:, edits:, edit retired:, edit pool:)
+		if code==0: report.removed+=1
+	if not gc_looks_publish(edit s: looks, edit rows:, edit order:, edit free_slots:, keys:, edits:, edit log:, edit retired:, breaks:):
+		return gc_frames_abort(edit p:, code: 2, edit looks:, edits:, edit retired:, edit pool:)
+	s=GcFramesScopes(bank: not s.bank, turns: p.turn, entries: p.entries, clock: p.clock, since: p.revision, reset: p.reset, settings: p.settings, published: true, stale: false, unfinished: false, until: p.until)
+	p.report=report
+	return true

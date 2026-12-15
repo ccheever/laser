@@ -1,0 +1,131 @@
+file	sample_line	original	replacement	outcome	sample_source
+bytes.lsrk	10	|	&	refused	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+bytes.lsrk	4	>>	<<	refused	dst[i+2]=as_u8(v>>16)
+bytes.lsrk	8	!=	==	refused	return (bits&0x7f800000)!=0x7f800000
+bytes.lsrk	8	&	|	refused	return (bits&0x7f800000)!=0x7f800000
+codegen_layout.lsrk	13	>=	>	refused	if kind>=2:
+codegen_layout.lsrk	35	true	false	refused	return true
+codegen_layout.lsrk	47	false	true	refused after test	if not scene_place(kind:, count:, i:, prior:, edit dst:, edit state:): return false
+codegen_layout.lsrk	51	tail>18446744073709551615-end	false	refused after test	if tail>18446744073709551615-end: return false
+entry_index.lsrk	18	!=	==	refused	while j!=0:
+entry_index.lsrk	198	outlet!=0 and outlet!=node and not scene_relation(edit keys:, a: outlet, b: visit, c: 0, present:)	false	refused	if outlet!=0 and outlet!=node and not scene_relation(edit keys:, a: outlet, b: visit, c: 0, present:): return false
+entry_index.lsrk	33	true	false	refused after test	mode.tabbed=true
+entry_index.lsrk	350	(effect&1)!=0	true	refused	if (effect&1)!=0: tag=SCENE_MODAL
+entry_index.lsrk	352	not scene_relation(edit keys:, a: tag|(effect>>1), b: visit, c: 0, present: true)	true	refused	if not scene_relation(edit keys:, a: tag|(effect>>1), b: visit, c: 0, present: true): return false
+entry_index.lsrk	386	==	!=	refused	return scene_references_end(keys.as_slice())==4 and keys[1]==1 and keys[2]==2
+entry_index.lsrk	60	mode.modal!=0	true	refused	if mode.modal!=0:
+entry_index.lsrk	68	==	!=	refused after test	if mode.tabbed and rows[other+4]==0: continue
+exgl.lsrk	103	>=	>	refused	let err=scene_decode_glyph(raw:, i:, rich: version>=2, size:, edit dst:, p:)
+exgl.lsrk	114	>=	>	refused	if base_six(s[i])==64: return s[i]==61 and i%4>=2
+exgl.lsrk	21	not scene_finite(x) or not scene_finite(y) or not scene_finite(advance)	false	refused	if not scene_finite(x) or not scene_finite(y) or not scene_finite(advance):
+exgl.lsrk	67	<	<=	refused	if dst.len-p<24: return -1
+exgl_source.lsrk	11	==	!=	refused	if target==0: return scene_wire_source(spec:, family: 0, fmt: SCENE_EXGL_0, edit dst:)
+exgl_source.lsrk	11	target==0	false	refused	if target==0: return scene_wire_source(spec:, family: 0, fmt: SCENE_EXGL_0, edit dst:)
+exgl_source.lsrk	12	target==1	true	refused	if target==1: return scene_wire_source(spec:, family: 0, fmt: SCENE_EXGL_1, edit dst:)
+exgl_source.lsrk	13	target==2	false	refused	if target==2: return scene_wire_source(spec:, family: 0, fmt: SCENE_EXGL_2, edit dst:)
+layout_source.lsrk	100	pass==1	false	refused	if pass==1:
+layout_source.lsrk	143	at==0 or b.len-at<4	false	refused after test	if at==0 or b.len-at<4: return -2
+layout_source.lsrk	154	next==0 or b.len-next<8	false	refused after test	if next==0 or b.len-next<8: return -2
+layout_source.lsrk	176	false	true	refused	var w=SceneEmitter(split: 0, pos: 0, too_small: false, mod_at: m, name_at: r, field_at: 0, ty_at: 0, repeat_count: 0, number: 0)
+motion.lsrk	112	c.error!=0	true	refused	if c.error!=0: return c.error
+motion.lsrk	121	==	!=	refused	if code==5: return scene_wire_error(edit dst:, msg: b"cubic-bezier x control point outside 0..=1")
+motion.lsrk	41	not scene_finite(x1) or not scene_finite(y1) or not scene_finite(x2) or not scene_finite(y2)	true	refused	if not scene_finite(x1) or not scene_finite(y1) or not scene_finite(x2) or not scene_finite(y2): c.error=4
+motion.lsrk	67	(mask&8)!=0	false	refused	if (mask&8)!=0:
+motion_source.lsrk	10	target==0	false	refused	if target==0: return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_0, edit dst:)
+motion_source.lsrk	10	target==0	true	refused	if target==0: return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_0, edit dst:)
+motion_source.lsrk	11	target==1	true	refused after test	if target==1: return scene_wire_source(spec:, family: 2, fmt: SCENE_MOTION_1, edit dst:)
+motion_source.lsrk	9	not scene_motion_spec(spec)	false	refused	if not scene_motion_spec(spec): return -2
+native_build.lsrk	13	>=	>	refused	if command and c>=65 and c<=90: c+=32
+native_build.lsrk	14	false	true	refused	if words[start+j]!=c: return false
+native_build.lsrk	26	i-start==value.len and scene_trait_equal(value:, words:, start:, command:)	true	refused	if i-start==value.len and scene_trait_equal(value:, words:, start:, command:): return id
+native_build.lsrk	35	==	!=	refused	if group==0: return scene_trait_match(value:, words: SCENE_COMMANDS, command: true)
+native_source.lsrk	136	n==4294967295	false	refused	if n==4294967295: return p
+native_source.lsrk	14	>=	>	refused	if not swift and capital and c>=97 and c<=122: c-=32
+native_source.lsrk	28	<	<=	refused	for j in 0..<n:
+native_source.lsrk	75	slots[k-2]==id	false	refused after test	if slots[k-2]==id: return 0
+pixel_grid.lsrk	114	at!=0	false	refused	while at!=0:
+pixel_grid.lsrk	115	grid[at*3]!=0.0	true	refused	if grid[at*3]!=0.0:
+pixel_grid.lsrk	163	==	!=	refused after test	if id!=0 and id<keys.len and keys[id]==id and grid[3*id]!=0.0: return id
+pixel_grid.lsrk	50	depth==stack.len	true	refused	if depth==stack.len: return false
+presented_stack.lsrk	100	comparisons.len==0	true	refused	if comparisons.len==0: return entry
+presented_stack.lsrk	13	==	!=	refused	if index==0 or visits[index-1]==visit: return i
+presented_stack.lsrk	57	<	<=	refused	for i in 0..<count:
+presented_stack.lsrk	62	linear	true	refused	if linear:
+producer.lsrk	104	op==6	true	refused	if op==6:
+producer.lsrk	152	!=	==	refused	if scene_producer_take(edit p:)!=3 or p.base!=1: return false
+producer.lsrk	43	or	and	refused	if p.taken or p.offered==0: return 0
+producer.lsrk	69	true	false	refused after test	return true
+read.lsrk	19	>	>=	refused	if revision>scene_held_version(rows): return 21
+read.lsrk	19	revision>scene_held_version(rows)	false	refused	if revision>scene_held_version(rows): return 21
+read.lsrk	22	!=	==	refused	if rows[slot+1]!=generation: return 11
+read.lsrk	28	rows[pos+5]==0	true	refused after test	if rows[pos+5]==0: break
+record_layout.lsrk	12	not	(removed)	refused	if not scene_layout_name(names:, start:, len:): return false
+record_layout.lsrk	22	false	true	refused after test	if not scene_layout_name(names:, start:, len:): return false
+record_layout.lsrk	22	not	(removed)	refused	if not scene_layout_name(names:, start:, len:): return false
+record_layout.lsrk	22	not scene_layout_name(names:, start:, len:)	true	refused	if not scene_layout_name(names:, start:, len:): return false
+reorder_payload.lsrk	102	>=	>	refused after test	if stop>=raw.len or raw[stop]!=93 or scene_space(b: raw, pos: stop+1)!=raw.len: return 0
+reorder_payload.lsrk	135	scene_parse_reorder_drop_payload(raw: b"[\"card-1\",null,\"todo\",\"todo\"]", edit dst: buf.as_mut_slice(), edit ends: spans.as_mut_slice())!=1	false	refused	if scene_parse_reorder_drop_payload(raw: b"[\"card-1\",null,\"todo\",\"todo\"]", edit dst: buf.as_mut_slice(), edit ends: spans.as_mut_slice())!=1: return false
+reorder_payload.lsrk	137	scene_parse_case(b"[\"x\",\"x\",\"a\",\"a\"]")!=0	false	equivalent	if scene_parse_case(b"[\"x\",\"x\",\"a\",\"a\"]")!=0: return false
+reorder_payload.lsrk	139	false	true	equivalent	if scene_parse_case(b"[\"x\",null,\"a\",\"\"]")!=0: return false
+reorder_payload.lsrk	163	ends[0]!=77 or dst[0]!=0	true	refused	if ends[0]!=77 or dst[0]!=0: return false
+reorder_payload.lsrk	18	<	<=	refused after test	if pos>b.len or b.len-pos<4: return 65536
+reorder_payload.lsrk	58	esc==116	true	refused	if esc==116: code=9
+reorder_payload.lsrk	59	esc==117	false	refused	if esc==117:
+revision.lsrk	16	n>=4294967296	false	refused	if n>=4294967296: return 4294967295
+revision.lsrk	17	>=	>	refused	if n>=2147483648: return 4294967294
+revision.lsrk	24	!=	==	refused	return (order & SCENE_BACK_GUARDED)!=0
+revision.lsrk	43	==	!=	refused	return scene_node_key(node: 7, generation: 1)==4294967303
+row_pairs.lsrk	152	ka==kb	false	refused	if ka==kb:
+row_pairs.lsrk	172	==	!=	refused	if not exact and bare: return (a[0]&0x7fffffff)==(b[0]&0x7fffffff)
+row_pairs.lsrk	239	==	!=	refused	if row==4294967295 or (row!=0 and data[row]!=id): scratch[j]=0
+row_pairs.lsrk	284	and	or	refused	if new==0 and not w.replaced: continue
+shadow.lsrk	16	!=	==	refused	if count==0 or count>8 or layers.len%28!=0: return scene_wire_error(edit dst:, msg: b"shadow layer count must be in 1..=8")
+shadow.lsrk	30	k==2 and bits>=0x80000000	true	refused	if k==2 and bits>=0x80000000: bits=0
+shadow.lsrk	51	(k<4 and not scene_finite(bits)) or (k==2 and not scene_nonnegative(bits))	true	refused	if (k<4 and not scene_finite(bits)) or (k==2 and not scene_nonnegative(bits)):
+shadow.lsrk	78	c>=64	true	refused	if c>=64: return -3
+shadow_source.lsrk	11	==	!=	refused	if target==0: return scene_wire_source(spec:, family: 1, fmt: SCENE_SHADOW_0, edit dst:)
+shadow_source.lsrk	11	target==0	false	refused	if target==0: return scene_wire_source(spec:, family: 1, fmt: SCENE_SHADOW_0, edit dst:)
+shadow_source.lsrk	12	target==1	true	refused	if target==1: return scene_wire_source(spec:, family: 1, fmt: SCENE_SHADOW_1, edit dst:)
+shadow_source.lsrk	13	target==2	false	refused	if target==2: return scene_wire_source(spec:, family: 1, fmt: SCENE_SHADOW_2, edit dst:)
+sides.lsrk	107	scene_removed(b:, d:, table: 1, id:, stop: d.children)	false	refused after test	if scene_removed(b:, d:, table: 1, id:, stop: d.children): continue
+sides.lsrk	30	or	and	refused after test	if off>nc or b.read_u32_le(at+16)>nc-off: return 7
+sides.lsrk	87	!=	==	refused after test	if b.read_u32_le(i+8)!=0 or at==0 or held[at+6]==0: return 19
+sides.lsrk	96	<	<=	refused	for j in 0..<count:
+snapshot.lsrk	15	table>1	true	refused	if table>1: return 26
+snapshot.lsrk	157	!=	==	refused	if err!=0: return err
+snapshot.lsrk	165	!=	==	refused	if err!=0: return err
+snapshot.lsrk	6	revision!=0	false	refused	if revision!=0:
+symbol.lsrk	24	<	<=	refused	if i<palette.len and (i<6 or palette.len==9): v=palette[i]
+symbol.lsrk	41	row[4]!=42 or row[5]!=17 or row[8]!=4 or row[14]!=6 or row[15]!=0	false	equivalent	if row[4]!=42 or row[5]!=17 or row[8]!=4 or row[14]!=6 or row[15]!=0: return false
+symbol.lsrk	6	!=	==	refused	if tint.len!=0 and tint.len!=2: return 2
+symbol.lsrk	6	tint.len!=0 and tint.len!=2	false	refused after test	if tint.len!=0 and tint.len!=2: return 2
+symbol.lsrk	7	!=	==	refused	if palette.len%3!=0: return 2
+symbol.lsrk	8	==	!=	refused	if fit==0 and extend==0 and tint.len==0 and symbol_ink==0 and rendering==0: return 0
+symbol.lsrk	8	and	or	refused	if fit==0 and extend==0 and tint.len==0 and symbol_ink==0 and rendering==0: return 0
+text.lsrk	100	pos==0	false	refused after test	if pos==0: return 4
+text.lsrk	62	scene_measure_complete(ticket: 1, cancel: true, metrics: metrics.as_slice(), edit state: state.as_mut_slice(), edit dst: published.as_mut_slice())!=6	false	refused	if scene_measure_complete(ticket: 1, cancel: true, metrics: metrics.as_slice(), edit state: state.as_mut_slice(), edit dst: published.as_mut_slice())!=6: return false
+text.lsrk	85	not	(removed)	refused	if n>tail.len or not scene_utf8(tail.take(n)): return 0
+text.lsrk	94	state.len<2 or dst.len<b.len	false	refused after test	if state.len<2 or dst.len<b.len: return 1
+tier.lsrk	10	==	!=	refused	if kind==1 or kind==3 or kind==5 or kind==6 or kind==19 or kind==21: return 1
+tier.lsrk	26	k>=2	true	refused	if k>=2: table=9
+tier.lsrk	45	!=	==	refused	while end<rest.len and rest[end]!=10: end+=1
+tier.lsrk	47	base_find(s: line, needle: b"stacking.map { $0.node }", start: 0)<0	true	refused	if base_find(s: line, needle: b"stacking.map { $0.node }", start: 0)<0: return false
+vector_build.lsrk	25	>	>=	refused	if data.len<34 or data[0]>2 or data[1]>3: return -2
+vector_build.lsrk	9	mode==0	false	refused	if mode==0: return group!=2 or feature!=1
+vector_build.lsrk	95	keep	false	refused	if keep:
+vector_build.lsrk	96	>=	>	refused after test	if used>=kept.len: return -1
+walk_stub.lsrk	27	<=	<	refused after test	if c>=65 and c<=90: c+=32
+walk_stub.lsrk	28	c!=words[left+j]	false	refused	if c!=words[left+j]: return false
+walk_stub.lsrk	40	!=	==	refused	while j<all.len and all[j]!=32:
+walk_stub.lsrk	81	!=	==	refused	if scene_authored(value: b"nonsense tab link", images: false)!=scene_authored(value: b"tab", images: false): return false
+walk_stub.lsrk	81	scene_authored(value: b"nonsense tab link", images: false)!=scene_authored(value: b"tab", images: false)	true	refused	if scene_authored(value: b"nonsense tab link", images: false)!=scene_authored(value: b"tab", images: false): return false
+walk_stub.lsrk	84	!=	==	refused	if scene_authored(value: b"nonsense", images: false)!=4294967295: return false
+walk_stub.lsrk	86	scene_authored(value: b"IMG", images: true)!=6	true	refused	if scene_authored(value: b"IMG", images: true)!=6: return false
+walk_stub.lsrk	94	not scene_utf8(value)	false	refused after test	if not scene_utf8(value): return -2
+wire_source.lsrk	19	<	<=	refused	for j in 0..<n:
+wire_source.lsrk	29	since<=2	true	refused	if since<=2: b+=bytes
+wire_source.lsrk	30	since<=3	true	refused after test	if since<=3: c+=bytes
+wire_source.lsrk	32	==	!=	refused	return a==as_u64(v1) and (v2==4294967295 or b==as_u64(v2)) and (v3==4294967295 or c==as_u64(v3))
+wire_source.lsrk	36	<	<=	equivalent	if not scene_magic(spec) or spec.len<19 or spec[4]!=spec[17]: return false
+wire_source.lsrk	42	not scene_field_widths(spec:, edit i:, family: 0, v1: spec[11], v2: 4294967295, v3: 4294967295)	true	refused	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[11], v2: 4294967295, v3: 4294967295): return false
+wire_source.lsrk	43	not scene_field_widths(spec:, edit i:, family: 0, v1: spec[12], v2: 4294967295, v3: 4294967295)	true	refused	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[12], v2: 4294967295, v3: 4294967295): return false

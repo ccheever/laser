@@ -102,7 +102,7 @@ fn exclusive_backing_and_private_loan_cannot_be_forged() {
     }
     for src in [
         source.replace("edit buf", "buf"),
-        source.replace("u32]", "u8]"),
+        source.replace("u32]", "u64]"),
         source.replace("var q", "let prior=buf.take(1)\n  var q"),
         QUEUE.replace("fn offer", "pub fn offer"),
         QUEUE.replace("edit queue: queue", "edit queue: slots"),
@@ -111,5 +111,87 @@ fn exclusive_backing_and_private_loan_cannot_be_forged() {
         QUEUE.replace("offer(edit queue: queue", "offer(edit other: queue"),
     ] {
         assert!(compact::lower(&src).is_err(), "{src}");
+    }
+}
+
+// @ref LLP 0044.001#nonempty-input — every prefix is observable,
+// including the byte left in backing storage by a clear.
+const BYTE_QUEUE: &str = "fn offer_byte(edit queue:FixedArena[u8], value:u8) -> bool:
+  facets no_gc
+  certify no_alloc
+  return queue.push(value)
+
+pub fn apply(edit dst:Slice[u8], ops:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  var q:FixedArena[u8]=dst.fixed_arena()
+  var status:u32=0
+  for i in 0..<ops.len:
+    let x=ops[i]
+    if x==0:
+      q.clear()
+    else:
+      let ok=offer_byte(edit queue:q,value:x)
+      if not ok: status=status|(1<<i)
+  return (status<<8)|q.len
+
+pub fn cleared(edit dst:Slice[u8]) -> u8:
+  var q=dst.fixed_arena()
+  let ok=q.push(9)
+  q.clear()
+  return q[0]
+";
+
+#[test]
+fn byte_cursor_exhaustive_small_sequences_and_mixed_helpers() {
+    let source = format!("{QUEUE}\n{BYTE_QUEUE}").replace("\t", "  ");
+    let beam = compact::lower(&source).unwrap();
+    let m = laser_ir::elaborate_k("queue", &beam, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let mut pilot = PilotState::new(&m, 10_000_000);
+    for cap in 0..=4 {
+        for count in 0..=5 {
+            for mut pattern in 0..3usize.pow(count) {
+                let mut steps = Vec::new();
+                let mut bytes = vec![99u8; cap];
+                let mut len = 0;
+                let mut refused = 0;
+                for i in 0..count {
+                    let byte = [0, 1, 255][pattern % 3];
+                    pattern /= 3;
+                    steps.push(byte);
+                    if byte == 0 {
+                        len = 0;
+                    } else if len == cap {
+                        refused |= 1usize << i;
+                    } else {
+                        bytes[len] = byte;
+                        len += 1;
+                    }
+                }
+                let mut args = [Val::Bytes(vec![99; cap]), Val::Bytes(steps.clone())];
+                let want = ExecOutcome::Return(Val::Int(((refused << 8) | len) as i128));
+                assert_eq!(pilot.eval_fn("apply", &mut args), want, "{cap} {steps:?}");
+                assert_eq!(args, [Val::Bytes(bytes), Val::Bytes(steps)]);
+            }
+        }
+    }
+    assert!(matches!(
+        pilot.eval_fn("cleared", &mut [Val::Bytes(vec![0])]),
+        ExecOutcome::Trap(PilotTrap::Bounds { .. })
+    ));
+}
+
+#[test]
+fn byte_cursor_rejects_wrong_helper_backing_and_escape() {
+    for bad in [
+        BYTE_QUEUE.replacen("FixedArena[u8]", "FixedArena[u32]", 1),
+        BYTE_QUEUE.replace("q:FixedArena[u8]", "q:FixedArena[u32]"),
+        BYTE_QUEUE.replace("var q:", "let alias=dst.take(1)\n  var q:"),
+        BYTE_QUEUE.replace("var status:u32=0", "var status:u32=dst.len"),
+        BYTE_QUEUE.replace("var status:u32=0", "let data=q\n  var status:u32=0"),
+        BYTE_QUEUE.replace("offer_byte", "__kfa_push_u8"),
+    ] {
+        assert!(compact::lower(&bad).is_err(), "{bad}");
     }
 }

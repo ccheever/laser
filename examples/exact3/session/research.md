@@ -1,0 +1,311 @@
+# Session port study
+
+## Scope and ownership
+
+The checks group contains the two input readers used by the test
+driver and the fault-table tests. The other writers can start with
+the fixed descriptors in types.lsrk and the boundaries in PLAN.md.
+The portable declarations can now travel between K modules without
+duplicating their definitions. The compiled checks API only needs
+slices and scalars. A private parser cursor and its error writer share
+one scratch module, with the files in [source order](checks/sources.order).
+Contract syntax has private helpers, so the build appends the local
+debug projections to one copy of that provider in scratch.
+
+The original request checker treats decimal spelling, decoded
+duplicate keys and failure order as observable. The K reader owns a
+tape with parent, child and sibling links. It recognizes the end of
+the source string before asking the shared unquoter to decode. This
+preserves the error reported for an unterminated string containing a
+bad escape. The shared pull reader supplies the exact error position
+on an invalid escape. Member insertion checks a decoded duplicate
+before the colon. The parent stack lives in the tape. A depth check
+on value entry preserves the original boundary for empty containers.
+Zero coefficients suppress exponent overflow. Nonzero coefficients
+use a checked scale adjustment even for i64 minimum.
+
+Each request comparison borrows its workspace independently. The
+parser owns the layout and writes a canonical packet or one diagnostic.
+The Rust adapter retains the public enums, projects those packets and
+forwards the selected error text through Display. Its projection of a
+manually constructed Scalar also preserves external number and container
+tags. No JSON reader or serde derive runs in that adapter. Rust still
+allocates the public tree and the loan buffers. The ABI uses u32 slice
+lengths and indices. Large trees whose tape or packet cannot fit that
+representation have no segmented fallback. The adapter assumes a
+successful size conversion and sufficient memory. Those limits and the
+Rust projection are reasons for conservative partial credit.
+
+For faults, K uses separate byte tries for call names and fetch
+prefixes. Method restrictions are subordinate to prefix length. A
+selection opens one delivery. Admission alone consumes a counted
+response. A refusal returns the first error without spending the
+rule. Replacement and pass enqueue retired slots. The bridge takes
+the diagnostic if requested, then drops the response and word. The
+K counters measure actual insertions and lookups, including the extra
+lookup made by the original seeded case. A table's method pool, trie
+and row history grow through the run. Slot payloads can be freed early
+but the table still retains offsets for retired rows. The synchronous
+door runs inside the existing Rust mutex. Rust supplies backing loans,
+retains opaque response, work and hit values, exposes errors and the
+carrier counter and projects contract and engine tags. The remaining
+driver and resident writers still consume these Rust collections.
+Replacing the entire resident is outside this group's evidence.
+
+## Reuse
+
+The build checks text, number, radix, fields, pull and json byte for
+byte against the newest base snapshot, 006 for this run. The syntax
+declarations, lexical helpers, debug ranges, display and failure-line
+provider are copied unchanged from contract/syntax. The check compares
+every scalar alone and after an ASCII letter against the pinned Rust
+debug spelling through the K answer formatter. The checks group uses no substitute Exact3
+dependency function or private Unicode table. Local K code
+covers the session-specific decimal normalization, key order and
+single-byte diagnostic spelling. Engine variants remain typed slots
+at the boundary. See [the interface](checks/README.md) for lifetimes.
+
+## Differential evidence
+
+The Rust example links the stock crate. For table access it also
+compiles the unchanged private source. The extractor reads the
+fault-law and test-driver inputs and the Notes fixture. It records
+the actual Rust reply and contract step for each failure kind.
+The frozen corpus contains 152 reply and step vectors, eight law
+vectors, five stateful traces, 77 parse vectors and 31 request
+comparisons. The instrumented counters themselves are cfg(test)
+and can only be read by the integrated tests. The K suite adds ten
+checks for internal limits, ordering, malformed tags, releases,
+retries, signed zero and stale completions.
+
+The deterministic generator uses seed 0xBEEF00D. One million calls
+per entry cover Body::parse, parse_expected and matches_request. The
+first two take strings. The third accepts arbitrary bytes, including
+invalid UTF-8. Results comprise 349,018 successful parses, 578,732
+invalid inputs and 72,250 unsupported values. Request comparisons
+produced 698,087 misses, 247,019 matches and 54,894 errors. The
+generator compares status, bytes and error text and reports the first
+difference. Its direct FFI run is native. The frozen vectors are also
+exercised on the sanitizer, Pilot and wasm32 builds.
+
+The [seed list](checks/oracle/seeds.tsv) covers concrete K branches.
+The [adapter probe](checks/oracle/skip.rs) compiles a separate copy of
+the bridge beside the stock crate and returns a default result before
+one generated K call at a time. All 18 omissions were detected. The
+normal integration uses the generated bindings unchanged.
+
+I sampled four faults per local implementation file with kmutate,
+one worker and the default seed, using `./check.sh replay` from the
+copied checks directory. The [20 outcomes](checks/oracle/mutations.tsv)
+include 19 refusals and [one equivalent change](checks/mutation-survivors.tsv).
+The cursor returned after appending a nonempty prefix at zero is either
+the prefix length or -1. Changing its negative test to include zero
+has no effect. The first debug sample exposed a missing private test.
+A quote always starts a JSON string, so the parser never reported
+it as an unexpected byte. An explicit short and exact loan for the
+byte formatter now detects that change. I reran the same sample.
+This is a sample. No exhaustive mutation claim follows from it.
+The single-file invocation from checks uses the following form.
+
+```sh
+kmutate body.lsrk --root . --run './check.sh replay' --max 4 --jobs 1 --out "$TMPDIR/body.tsv"
+```
+
+## Regressions and cost
+
+The first integration attempt ran into socket path lengths and was
+interrupted. Its [partial results](checks/oracle/first-run.json)
+include the original failures. A shorter TMPDIR and explicit offline
+CLI prebuild allowed both complete suites to run. The
+[intermediate overlay](checks/oracle/short-path-run.json) and
+[stock control](checks/oracle/stock.json) retain the next failures.
+The named-host Notes subprocess prints a libtest summary into its
+parent's failure output. The origin_session child for the relative
+app also prints a passing summary directly to stdout. Counting just
+the nested failures previously included an extra pass. The parser
+now separates every filtered summary before totaling the unfiltered
+suites. See checks/oracle/test_counts.py. The [latest run](checks/evidence.json)
+includes the commands, full failure lists and differences. See
+[blockers](BLOCKERS.md) for integration and Lean details.
+
+The [paired baseline](checks/bench.json) alternates two implementations
+of eight owned failure messages. Each measured sample covers 160,000
+replies. After two warmups, eleven triples had medians of 12.88 ms
+for Rust, 20.41 ms for K and 12.77 ms for the Rust control. The median
+of paired percentage differences was +58.6% for K. Each standalone
+process peaked at 1,572,864 bytes RSS. This includes the FFI call,
+name validation and message projection. It excludes general session
+startup. The noisy Rust control and high machine load make this a
+baseline for the coordinator to repeat.
+
+## Source snapshots and edits
+
+A snapshot keeps a sorted table of public names and separate byte storage.
+Insertion, search, replacement, text eligibility, revision calculation
+and the order of stale-selection checks run in K. The host revision
+closure is extracted without edits from the vendored session/host launch
+provider. The local ses_src_digest stands in for session/src/lib.rs
+until the launch group publishes digest. It hashes the base revision
+and the little-endian lengths, public names and file revisions of extra
+entries. The compiler provides the reached graph and parsed spans.
+The Rust adapter retains a path slot per row. It no longer mirrors
+the text or per-file revisions. A replacement checks free space plus
+the size of the outgoing segment before moving any byte, adjusts
+all later offsets and appends the replacement. Repeated edits use
+storage proportional to the peak live graph. A replacement near the
+front can still move most graph bytes. The one-loan u32 bound remains.
+
+A K cursor yields app.contract before the other contracts in name
+order. The parser supplies spans. The uniqueness test compares only
+parsed uses and requires exactly one match at the saved offset.
+The anchor search refuses a second matching literal across any two
+contracts. A relative name walks ancestors in order. K decides when
+to stop and when to ask for a manifest. The base pull reader and
+unquoter consume the full JSON value and retain the last top-level
+name. They reject invalid trailing bytes even if a string appeared
+earlier. A generation pass compares those names against the same
+serde_json::Value operation on one million documents.
+
+The clipboard oracle reads the real standard-module fixture and requires
+a pinned declaration outside the app root. Another eight edits cover
+reordering, invalidating a revision, replacing an existing entry and
+path extensions. Identity vectors compare the entire declaration, direct
+call and enclosing caller after both accepted and refused movement.
+The reader mutations that first survived changed a text check, the
+equal-revision shortcut and a zero-length path. Separate regressions
+now reject all three. No session code executes in the two style tests.
+
+The [range benchmark](sources/bench.json) exercises 100,000 lookups
+across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
+text. Eleven triples gave median Rust, K and control times of 47.75,
+107.32 and 45.85 ms. Peak RSS was 1.5 MiB on either side. K checks the
+UTF-8 loan on every call. Rust already holds a validated string.
+
+The source adapter is compiled next to stock Rust in a disposable
+release example. Its fixed seed drives one million revisions, text
+lookups, checks against the previous revision, resolutions, spans
+and forward or reverse edits. It compares all identity fields and the
+typed errors. A byte suffix separately exercises all 256 final byte
+values, including incomplete UTF-8. Each used FFI entry is omitted in
+one child process. The parent requires the trace of the omitted call
+and a failed assertion or panic. A normal run brackets those children.
+A two-wrapper app is necessary for the engine to return the enclosing
+use records that test this bridge.
+
+
+## Mounted sources and file checks
+
+The reference generates 48 combinations of row keys, ordinary,
+missing and builtin declarations, instance presence and use IDs
+(including zero). The K replay checks the refusal bytes in order.
+The adapter differential compares each full successful Identity
+as well. The original Rust module is also included unchanged in
+the example so its private advance_graph, contract_revision and
+read_contracts methods serve as controls for the same graph labels,
+changes and overlays.
+
+A fresh mutation sample exposed a missing unfinished array, a
+top-level string and an index containing the count without the byte
+cursor. Those cases are now in the suite. A nonterminal pull event
+must advance the cursor. The only reachable completion with no
+advance has already returned. The [ledger](sources/mutation-survivors.tsv)
+explains why relaxing that defensive comparison cannot change a
+result using the current shared reader.
+
+
+## Combined replay
+
+The archive holder key uses the capability kind ordinal plus one.
+No ticket or generation value means absence. An independent flag carries
+the generation option. This agrees with the existing SesCapability
+layout. No record name or field changed. One declaration provider
+serves archive and waits as well as the lead groups.
+
+The join copies dependencies before assembling group bodies. Repeated
+vendor entries in sources.order become public import providers. A
+scratch regression exercises a nested import with the same basename
+and different bytes. The assembler refuses the conflict. The joined
+replay uses the checks, sources and editing renderers, archive traces,
+private pool and churn cases, waits revisions and plan boundaries, and
+carriers wake, startup and channel cases. All 873 tests use one archive.
+The archive churn cases require a larger Pilot budget and the wasm suite
+reserves a 1 MiB stack. The production library builds with its default
+stack. The unfiltered Rust adapter routes checks, archive, sources and
+editing over one generated interface. Linking the other exports gives
+no integration credit for the corresponding Rust bodies.
+
+The waits Plan reader requires a locally visible UTF-8 validator to
+certify no_alloc. The imported form failed on both plan_utf8 and
+plan_reader_str. The first six-group assembly also had duplicate public
+grammar exports and missing private declarations. The root now compares
+each syntax file shared by checks and waits, includes the matched bodies
+once with the raw lexer and uses the complete base closure in scratch.
+See BLOCKERS.md for the two-file reproduction. Vendor files are unchanged.
+
+## Checked writer
+
+The stage controller retains progress in seven u32 words. Successful
+creation transfers cleanup of the temporary to the edit. A write error
+or the first preimage mismatch retires the temporary and claim before
+the open file closes. A staged edit closes the file first, then waits
+for commit or cancellation. A second preimage read precedes rename.
+Missing source files and unequal reads produce Moved. Missing candidates
+produce Failed. An unsuccessful removal during cleanup cannot replace
+the first error. No directory sync was added to the stock protocol.
+
+The stock oracle links exact-session and includes its private stage
+module unchanged. Both runs use a fresh HOME for the machine registry.
+Only the private directory name and current process ID are normalized.
+The reclaim fixture changes the process identity of a stored holder.
+The unmodified Rust test uses a real child process. The host still owns
+the registry, process identity, permissions and path handles. Session
+delegates claim and release to exact-session-host. The K lease module in
+that crate has private writer and launch dependencies and is outside
+this archive. No independent lease implementation was introduced here.
+
+The stock range oracle includes the original private functions verbatim
+and the actual expression that constructs the candidate. K validates
+byte boundaries, recognizes Unicode whitespace through base snapshot
+006 and emits signed, LF-terminated diff rows. The caller converts each
+row to a Rust string, preserving CR and embedded NUL. The input corpus
+includes U+2028. Python splitlines also split that character inside a
+JSON string, so the renderer now splits on LF alone. The generated run
+compares cuts, line starts, removals, candidates and diffs on one million
+inputs. An independent sample rejected all 12 staging mutations and
+all 12 range mutations. The timing report includes allocator cost for
+the Rust Vec of lines on both arms. For 50,000 calls the medians were
+22.99 ms in Rust, 41.42 ms in K and 23.19 ms in the Rust control.
+Both processes peaked at 1.5 MiB. All three benchmarks took place under
+heavy shared load. In particular, the absolute timings changed widely
+between compiler runs. The samples do not isolate compiler effects.
+
+## Component call index
+
+The unmodified private Calls implementation serves as the reference for
+the authored map. The oracle takes the generated Badge source directly
+from edit_component.rs. It checks every returned attribute loan by
+pointer and verifies each input visit count. This covers the lookup in
+the original component example. Resolving a binding through a compiled
+use, choosing its writable argument and reproving the edited plan still
+rely on Rust. Plan lookup and the AST loans remain outside the K index.
+
+## Joined Cargo control
+
+The workspace lists playwright-core 1.65.2. The original workspace
+had no installed module. The waits group identified the pinned Bun
+cache entry. The root check verifies its name and version and links
+it in the private control. The same link remains present for the
+adapted tests. No package was installed. Five web fixtures now pass
+on both paths. At 0b618a2e6 the joined adapter covers the 31 edit tests,
+six archive tests, four fault tests and pinned source test. The tests
+run unfiltered with the two packages. The comparison excludes the filtered
+origin_session and named-host subprocess totals. Both runs
+report 11 top-level session failures and six verifier failures with
+empty set differences.
+
+The calls mutation sample found one unused private return. See
+editing/mutation-survivors.tsv. Changing the binary search condition
+from less-than to less-than-or-equal led to a non-advancing loop. The
+optimized and sanitizer workers for that one mutant were stopped by
+PID. The tool counted it among 11 refusals. Only ten of those eleven
+finished without intervention.

@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+patch/line.lsrk	41	false	true	A nonzero diagnostic makes la_length_answer return ok=false. Every caller of fx_p_size rejects that result before reading its presence bit. The invalid padding fixture reaches this branch.

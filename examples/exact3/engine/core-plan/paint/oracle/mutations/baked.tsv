@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+baked.lsrk	46	1	!=	==	refused	4	if nodes[base+2]!=1: continue
+baked.lsrk	100	1	<	<=	refused	6	if index.len<6 or index[0]==0 or index[0]>(index.len-2)/4 or index[1]>index[0]: return CP_PAINT_MISSING
+baked.lsrk	126	1	!=	==	refused	6	if found!=CP_PAINT_MISSING or not insert: return found
+baked.lsrk	127	1	<	<=	refused	7	if pool.len-end<4 or index[1]==index[0]: return CP_PAINT_MISSING
+baked.lsrk	175	1	table[0]>=(table.len-2)/6	true	refused	4	if table[0]>=(table.len-2)/6: return 2
+baked.lsrk	200	1	!=	==	refused	5	if at!=CP_PAINT_MISSING: return as_u64(table[at+5])
+baked.lsrk	229	1	!=	==	refused	5	let open=(flags&128)!=0 and ((flags&256)==0 or (flags&512)!=0)
+baked.lsrk	231	1	and	or	refused	4	if dynamic and open and (flags&2048)!=0:
+baked.lsrk	233	1	status!=0	true	refused	5	if status!=0: return status
+baked.lsrk	270	1	table.len<2	false	refused	6	if table.len<2: return 2

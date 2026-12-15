@@ -1,0 +1,46 @@
+fn st_read(a: Slice[u32],i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(a[i]),y: f32_from_bits(a[i+1]),z: f32_from_bits(a[i+2]))
+
+fn st_quat(a: Slice[u32],i: u32) -> GMQuat:
+	return GMQuat(x: f32_from_bits(a[i]),y: f32_from_bits(a[i+1]),z: f32_from_bits(a[i+2]),w: f32_from_bits(a[i+3]))
+
+fn st_write(edit dst: MutSlice[u32],s: StSteer) -> u32:
+	dst[0]=f32_to_bits(s.v.x)
+	dst[1]=f32_to_bits(s.v.y)
+	dst[2]=f32_to_bits(s.v.z)
+	dst[3]=f32_to_bits(s.q.x)
+	dst[4]=f32_to_bits(s.q.y)
+	dst[5]=f32_to_bits(s.q.z)
+	dst[6]=f32_to_bits(s.q.w)
+	return 0
+
+@export_abi
+pub fn st_direct(a: Slice[u32],r0,r1: u64,edit dst: MutSlice[u32]) -> u32:
+	if a.len!=22 or dst.len!=7: return 1
+	let start=st_read(a:,i: 0)
+	let q=st_quat(a:,i: 3)
+	let goal=st_read(a:,i: 7)
+	let vel=st_read(a:,i: 10)
+	let stop=f32_from_bits(a[13])
+	let slow=f32_from_bits(a[14])
+	let ticks=a[15]
+	let fault=a[20]
+	let config=st_limits(speed: a[16],rate: a[17],hz: a[18],plane: a[19],fault:)
+	let p=config.effective
+	let l=StLimits(speed: f32_from_bits(a[16]),rate: f32_from_bits(a[17]),plane: p,dt: f32_from_bits(st_limits_dt(a[18])),fault:)
+	let op=a[21]
+	var s=st_still(q:,p:)
+	if op==0:
+		if fault==19:
+			let d=gm_v3_length(st_project(v: gm_v3_sub(a: goal,b: start),p:))
+			if not gm_finite(d) or d<=stop: return st_write(edit dst:,s:)
+		s=st_seek(start:,target: goal,q:,slow:,stop:,l:)
+	if op==1 or op==2: s=st_chase(start:,target: goal,vel:,q:,ticks:,stop:,l:,evade: op==2)
+	if op==3: s=st_wander(q:,r0:,r1:,l:)
+	if op==4: s=st_avoid(start:,obs: goal,q:,radius: stop,horizon: ticks,l:)
+	if op==5: s=st_motion(q:,want: goal,speed: stop,l:)
+	if fault==2 and a[19]!=0:
+		let pitch: f32=0.05
+		let rot=gm_axis(axis: gm_v3_x(),angle: pitch)
+		s=StSteer(v: s.v,q: gm_q_normalize(gm_q_mul(a: s.q,b: rot)))
+	return st_write(edit dst:,s:)

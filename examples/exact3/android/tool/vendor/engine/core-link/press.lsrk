@@ -1,0 +1,51 @@
+fn cl_press_number(id: u32, bits: u64) -> bool:
+	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: return false
+	let raw=f32_to_bits(f64_to_f32(f64_from_bits(bits)))
+	if (raw&0x7fffffff)>=0x7f800000: return false
+	if id==65748: return cp_press_opacity_active(raw)
+	if id==65680: return cp_press_scale_active(raw)
+	return true
+
+fn cl_press_text(id: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	let span=cl_trim(s)
+	let lo=as_u32(span)
+	let hi=as_u32(span>>32)
+	if lo>=hi: return false
+	let word=s.tail(lo).take(hi-lo)
+	if id!=65749:
+		var raw: FixedArray[u64, 1]=fixed_new()
+		if base_float(s: word, single: false, edit dst: raw.as_mut_slice())==0:
+			return cl_press_number(id:, bits: raw[0])
+	return cl_active(word)
+
+@export_abi
+pub fn cl_press(rows, ends: Slice[u32], pool: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var count: u32=0
+	var v: FixedArray[u64, 3]=fixed_new()
+	if rows.len%3!=0: return CP_DISPLAY_NONE
+	for i in 0..<rows.len/3:
+		let at=3*i
+		let id=rows[at]
+		if id!=65748 and id!=65751 and id!=65680 and id!=65749: continue
+		let start=rows[at+1]
+		let end=rows[at+2]
+		if start>end or end>pool.len: return CP_DISPLAY_NONE
+		let code=pool.tail(start).take(end-start)
+		if code.len==2 and code.eq_at(0,b"\x03\x28"): continue
+		let status=cp_literal(code:,edit dst: v.as_mut_slice())
+		if status==0:
+			if v[1]==1 and id!=65749:
+				if not cl_press_number(id:, bits: v[2]): continue
+			if v[1]==2:
+				let sid=as_u32(v[2])
+				if ends.len<2 or sid>=ends.len-1: return CP_DISPLAY_NONE
+				let lo=ends[sid]
+				let hi=ends[sid+1]
+				if lo>hi or hi>pool.len: return CP_DISPLAY_NONE
+				if not cl_press_text(id:, s: pool.tail(lo).take(hi-lo)): continue
+		if count>=ids.len: return CP_DISPLAY_NONE
+		ids[count]=i
+		count+=1
+	return count

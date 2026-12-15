@@ -1,0 +1,274 @@
+// Frozen properties! order. Values are the respective enum tags.
+fn lcs_name(k: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if k==0: return base_append(s: b"display", edit dst:, edit state: pos)
+	if k==1: return base_append(s: b"position", edit dst:, edit state: pos)
+	if k==2: return base_append(s: b"writing-mode", edit dst:, edit state: pos)
+	if k==3: return base_append(s: b"direction", edit dst:, edit state: pos)
+	if k==4: return base_append(s: b"box-sizing", edit dst:, edit state: pos)
+	if k==5: return base_append(s: b"width", edit dst:, edit state: pos)
+	if k==6: return base_append(s: b"height", edit dst:, edit state: pos)
+	if k==7: return base_append(s: b"min-width", edit dst:, edit state: pos)
+	if k==8: return base_append(s: b"min-height", edit dst:, edit state: pos)
+	if k==9: return base_append(s: b"max-width", edit dst:, edit state: pos)
+	if k==10: return base_append(s: b"max-height", edit dst:, edit state: pos)
+	if k==11: return base_append(s: b"margin-top", edit dst:, edit state: pos)
+	if k==12: return base_append(s: b"margin-right", edit dst:, edit state: pos)
+	if k==13: return base_append(s: b"margin-bottom", edit dst:, edit state: pos)
+	if k==14: return base_append(s: b"margin-left", edit dst:, edit state: pos)
+	if k==15: return base_append(s: b"padding-top", edit dst:, edit state: pos)
+	if k==16: return base_append(s: b"padding-right", edit dst:, edit state: pos)
+	if k==17: return base_append(s: b"padding-bottom", edit dst:, edit state: pos)
+	if k==18: return base_append(s: b"padding-left", edit dst:, edit state: pos)
+	if k==19: return base_append(s: b"border-top", edit dst:, edit state: pos)
+	if k==20: return base_append(s: b"border-right", edit dst:, edit state: pos)
+	if k==21: return base_append(s: b"border-bottom", edit dst:, edit state: pos)
+	if k==22: return base_append(s: b"border-left", edit dst:, edit state: pos)
+	if k==23: return base_append(s: b"top", edit dst:, edit state: pos)
+	if k==24: return base_append(s: b"right", edit dst:, edit state: pos)
+	if k==25: return base_append(s: b"bottom", edit dst:, edit state: pos)
+	if k==26: return base_append(s: b"left", edit dst:, edit state: pos)
+	if k==27: return base_append(s: b"overflow", edit dst:, edit state: pos)
+	if k==28: return base_append(s: b"overflow-x", edit dst:, edit state: pos)
+	if k==29: return base_append(s: b"overflow-y", edit dst:, edit state: pos)
+	if k==30: return base_append(s: b"float", edit dst:, edit state: pos)
+	if k==31: return base_append(s: b"clear", edit dst:, edit state: pos)
+	if k==32: return base_append(s: b"flex-direction", edit dst:, edit state: pos)
+	if k==33: return base_append(s: b"flex-wrap", edit dst:, edit state: pos)
+	if k==34: return base_append(s: b"flex-grow", edit dst:, edit state: pos)
+	if k==35: return base_append(s: b"flex-shrink", edit dst:, edit state: pos)
+	if k==36: return base_append(s: b"flex-basis", edit dst:, edit state: pos)
+	if k==37: return base_append(s: b"order", edit dst:, edit state: pos)
+	if k==38: return base_append(s: b"justify-content", edit dst:, edit state: pos)
+	if k==39: return base_append(s: b"align-items", edit dst:, edit state: pos)
+	if k==40: return base_append(s: b"align-self", edit dst:, edit state: pos)
+	if k==41: return base_append(s: b"align-content", edit dst:, edit state: pos)
+	if k==42: return base_append(s: b"justify-items", edit dst:, edit state: pos)
+	if k==43: return base_append(s: b"justify-self", edit dst:, edit state: pos)
+	if k==44: return base_append(s: b"column-gap", edit dst:, edit state: pos)
+	if k==45: return base_append(s: b"column-count", edit dst:, edit state: pos)
+	if k==46: return base_append(s: b"column-width", edit dst:, edit state: pos)
+	if k==47: return base_append(s: b"columns", edit dst:, edit state: pos)
+	if k==48: return base_append(s: b"column-fill", edit dst:, edit state: pos)
+	if k==49: return base_append(s: b"column-span", edit dst:, edit state: pos)
+	if k==50: return base_append(s: b"column-rule", edit dst:, edit state: pos)
+	if k==51: return base_append(s: b"break-before", edit dst:, edit state: pos)
+	if k==52: return base_append(s: b"break-after", edit dst:, edit state: pos)
+	if k==53: return base_append(s: b"break-inside", edit dst:, edit state: pos)
+	if k==54: return base_append(s: b"orphans", edit dst:, edit state: pos)
+	if k==55: return base_append(s: b"widows", edit dst:, edit state: pos)
+	if k==56: return base_append(s: b"box-decoration-break", edit dst:, edit state: pos)
+	if k==57: return base_append(s: b"row-gap", edit dst:, edit state: pos)
+	if k==58: return base_append(s: b"aspect-ratio", edit dst:, edit state: pos)
+	if k==59: return base_append(s: b"grid-template-columns", edit dst:, edit state: pos)
+	if k==60: return base_append(s: b"grid-template-rows", edit dst:, edit state: pos)
+	if k==61: return base_append(s: b"grid-auto-columns", edit dst:, edit state: pos)
+	if k==62: return base_append(s: b"grid-auto-rows", edit dst:, edit state: pos)
+	if k==63: return base_append(s: b"grid-auto-flow", edit dst:, edit state: pos)
+	if k==64: return base_append(s: b"grid-column-start", edit dst:, edit state: pos)
+	if k==65: return base_append(s: b"grid-column-end", edit dst:, edit state: pos)
+	if k==66: return base_append(s: b"grid-row-start", edit dst:, edit state: pos)
+	if k==67: return base_append(s: b"grid-row-end", edit dst:, edit state: pos)
+	if k==68: return base_append(s: b"line-clamp", edit dst:, edit state: pos)
+	if k==69: return base_append(s: b"-webkit-line-clamp", edit dst:, edit state: pos)
+	if k==70: return base_append(s: b"-webkit-box-orient", edit dst:, edit state: pos)
+	if k==71: return base_append(s: b"display", edit dst:, edit state: pos)
+	if k==72: return base_append(s: b"grid-template-columns", edit dst:, edit state: pos)
+	if k==73: return base_append(s: b"grid-column-start", edit dst:, edit state: pos)
+	if k==74: return base_append(s: b"grid-column-end", edit dst:, edit state: pos)
+	if k==75: return base_append(s: b"grid-template-areas", edit dst:, edit state: pos)
+	if k==76: return base_append(s: b"grid-area", edit dst:, edit state: pos)
+	if k==77: return base_append(s: b"width", edit dst:, edit state: pos)
+	if k==78: return base_append(s: b"font-size", edit dst:, edit state: pos)
+	if k==79: return base_append(s: b"line-height", edit dst:, edit state: pos)
+	if k==80: return base_append(s: b"white-space", edit dst:, edit state: pos)
+	if k==81: return base_append(s: b"text-align", edit dst:, edit state: pos)
+	if k==82: return base_append(s: b"overflow-wrap", edit dst:, edit state: pos)
+	if k==83: return base_append(s: b"word-break", edit dst:, edit state: pos)
+	if k==84: return base_append(s: b"vertical-align", edit dst:, edit state: pos)
+	if k==85: return base_append(s: b"text-wrap", edit dst:, edit state: pos)
+	return false
+
+fn lcs_keyword(k, t: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if k==48:
+		if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"balance", edit dst:, edit state: pos)
+		return false
+	if k==51 or k==52:
+		if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"avoid", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"avoid-column", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"column", edit dst:, edit state: pos)
+		return false
+	if k==53:
+		if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"avoid", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"avoid-column", edit dst:, edit state: pos)
+		return false
+	if k==56:
+		if t==0: return base_append(s: b"slice", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"clone", edit dst:, edit state: pos)
+		return false
+	if k==49:
+		if t==0: return base_append(s: b"none", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"all", edit dst:, edit state: pos)
+		return false
+	if k==0:
+		if t==0: return base_append(s: b"inline", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"none", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"block", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"flow-root", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"inline-block", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"flex", edit dst:, edit state: pos)
+		if t==6: return base_append(s: b"inline-flex", edit dst:, edit state: pos)
+		if t==7: return base_append(s: b"grid", edit dst:, edit state: pos)
+		if t==8: return base_append(s: b"inline-grid", edit dst:, edit state: pos)
+		if t==9: return base_append(s: b"grid-lanes", edit dst:, edit state: pos)
+		if t==10: return base_append(s: b"inline-grid-lanes", edit dst:, edit state: pos)
+		if t==11: return base_append(s: b"table", edit dst:, edit state: pos)
+		if t==12: return base_append(s: b"table-row", edit dst:, edit state: pos)
+		if t==13: return base_append(s: b"table-cell", edit dst:, edit state: pos)
+		if t==14: return base_append(s: b"contents", edit dst:, edit state: pos)
+		return false
+	if k==1:
+		if t==0: return base_append(s: b"static", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"relative", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"absolute", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"fixed", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"sticky", edit dst:, edit state: pos)
+		return false
+	if k==2:
+		if t==0: return base_append(s: b"horizontal-tb", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"vertical-rl", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"vertical-lr", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"sideways-rl", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"sideways-lr", edit dst:, edit state: pos)
+		return false
+	if k==3:
+		if t==0: return base_append(s: b"ltr", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"rtl", edit dst:, edit state: pos)
+		return false
+	if k==4:
+		if t==0: return base_append(s: b"content-box", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"border-box", edit dst:, edit state: pos)
+		return false
+	if k==27 or k==28 or k==29:
+		if t==0: return base_append(s: b"visible", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"hidden", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"clip", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"scroll", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"auto", edit dst:, edit state: pos)
+		return false
+	if k==30:
+		if t==0: return base_append(s: b"none", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"left", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"right", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"inline-start", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"inline-end", edit dst:, edit state: pos)
+		return false
+	if k==31:
+		if t==0: return base_append(s: b"none", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"left", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"right", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"both", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"inline-start", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"inline-end", edit dst:, edit state: pos)
+		return false
+	if k==32:
+		if t==0: return base_append(s: b"row", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"row-reverse", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"column", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"column-reverse", edit dst:, edit state: pos)
+		return false
+	if k==33:
+		if t==0: return base_append(s: b"nowrap", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"wrap", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"wrap-reverse", edit dst:, edit state: pos)
+		return false
+	if k==38:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"flex-start", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"flex-end", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"start", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"end", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"center", edit dst:, edit state: pos)
+		if t==6: return base_append(s: b"space-between", edit dst:, edit state: pos)
+		if t==7: return base_append(s: b"space-around", edit dst:, edit state: pos)
+		if t==8: return base_append(s: b"space-evenly", edit dst:, edit state: pos)
+		if t==9: return base_append(s: b"stretch", edit dst:, edit state: pos)
+		return false
+	if k==39:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"stretch", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"start", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"end", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"flex-start", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"flex-end", edit dst:, edit state: pos)
+		if t==6: return base_append(s: b"center", edit dst:, edit state: pos)
+		if t==7: return base_append(s: b"baseline", edit dst:, edit state: pos)
+		if t==8: return base_append(s: b"last baseline", edit dst:, edit state: pos)
+		return false
+	if k==40:
+		if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"stretch", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"start", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"end", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"flex-start", edit dst:, edit state: pos)
+		if t==6: return base_append(s: b"flex-end", edit dst:, edit state: pos)
+		if t==7: return base_append(s: b"center", edit dst:, edit state: pos)
+		if t==8: return base_append(s: b"baseline", edit dst:, edit state: pos)
+		if t==9: return base_append(s: b"last baseline", edit dst:, edit state: pos)
+		return false
+	if k==41:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"stretch", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"start", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"end", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"flex-start", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"flex-end", edit dst:, edit state: pos)
+		if t==6: return base_append(s: b"center", edit dst:, edit state: pos)
+		if t==7: return base_append(s: b"space-between", edit dst:, edit state: pos)
+		if t==8: return base_append(s: b"space-around", edit dst:, edit state: pos)
+		if t==9: return base_append(s: b"space-evenly", edit dst:, edit state: pos)
+		if t==10: return base_append(s: b"baseline", edit dst:, edit state: pos)
+		if t==11: return base_append(s: b"last baseline", edit dst:, edit state: pos)
+		return false
+	if k==80:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"nowrap", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"pre", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"pre-wrap", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"pre-line", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"break-spaces", edit dst:, edit state: pos)
+		return false
+	if k==81:
+		if t==0: return base_append(s: b"start", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"end", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"left", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"right", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"center", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"justify", edit dst:, edit state: pos)
+		return false
+	if k==82:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"break-word", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"anywhere", edit dst:, edit state: pos)
+		return false
+	if k==83:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"break-all", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"keep-all", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"break-word", edit dst:, edit state: pos)
+		return false
+	if k==85:
+		if t==0: return base_append(s: b"wrap", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"nowrap", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"balance", edit dst:, edit state: pos)
+		return false
+	if k==63:
+		if t==0: return base_append(s: b"row", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"column", edit dst:, edit state: pos)
+		return false
+	return false

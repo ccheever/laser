@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/build_advice.rs,237,src,untouched,0,,analysis
+contract/cli/src/collection.rs,127,src,untouched,0,,analysis
+contract/cli/src/lowered.rs,898,src,untouched,0,,analysis
+contract/cli/src/termination.rs,302,src,untouched,0,,analysis
+contract/cli/tests/collection_checks.rs,231,test,untouched,0,,analysis
+contract/cli/tests/collection_port.rs,178,test,untouched,0,,analysis
+contract/cli/tests/it/collection_bounds.rs,364,test,untouched,0,,analysis
+contract/cli/tests/ported.rs,384,test,untouched,0,,analysis
+contract/cli/tests/termination_coverage.rs,594,test,untouched,0,,analysis

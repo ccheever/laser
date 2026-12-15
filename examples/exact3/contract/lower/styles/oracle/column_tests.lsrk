@@ -1,0 +1,77 @@
+fn cl_styles_test_columns(pair: bool, name, text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var got: u64=0
+  if pair:
+    got=cl_styles_columns(text:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+  else:
+    got=cl_styles_columns_longhand(name:, text:, edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_column_limits() -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,18]=fixed_new()
+  if cl_styles_columns(text: b"1 2", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_columns(text: b"1", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(17))!=CL_TAGS_BAD: return false
+  if cl_styles_columns(text: b"1", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=18: return false
+  if cl_styles_columns_longhand(name: b"\xff", text: b"1", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_columns_longhand(name: b"column-count", text: b"1", edit dst: dst.as_mut_slice().take_mut(8))!=CL_TAGS_BAD: return false
+  return cl_styles_columns_longhand(name: b"column-count", text: b"1", edit dst: dst.as_mut_slice().take_mut(9))==9
+
+fn cl_styles_test_font(text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let got=cl_styles_font(text:, edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_font_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,11]=fixed_new()
+  if cl_styles_font(text: b"\xff", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_font(text: b"unset", edit dst: dst.as_mut_slice().take_mut(10))!=CL_TAGS_BAD: return false
+  return cl_styles_font(text: b"unset", edit dst: dst.as_mut_slice())==11
+
+fn cl_styles_test_decoration(text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,768]=fixed_new()
+  var offsets: FixedArray[u32,256]=fixed_new()
+  let got=cl_styles_decoration(text:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_decoration_limits() -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,4]=fixed_new()
+  if cl_styles_decoration(text: b"\xff", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_decoration(text: b"none auto", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_decoration(text: b"none", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_TAGS_BAD: return false
+  return cl_styles_decoration(text: b"none", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())==4
+
+fn cl_styles_test_vertical(text, probe: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,768]=fixed_new()
+  var got=cl_styles_vertical(text:, reply: 0, edit dst: dst.as_mut_slice())
+  if (got>>32)==3:
+    if probe.len==0 or as_u32(got)!=probe.len-1: return false
+    if not cl_same(a: dst.as_slice().take(as_u32(got)), b: probe.tail(1)): return false
+    got=cl_styles_vertical(text:, reply: as_u32(probe[0]), edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_vertical_protocol() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  if cl_styles_vertical(text: b"\xff", reply: 0, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"middle", reply: 1, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"super", reply: 2, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"1%", reply: 1, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"0", reply: 3, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"0", reply: 1, edit dst: dst.as_mut_slice().take_mut(9))!=CL_TAGS_BAD: return false
+  if cl_styles_vertical(text: b"3px", reply: 0, edit dst: dst.as_mut_slice().take_mut(2))!=CL_TAGS_BAD: return false
+  if (cl_styles_vertical(text: b"2%", reply: 0, edit dst: dst.as_mut_slice())>>32)!=1: return false
+  return cl_styles_vertical(text: b"1em", reply: 0, edit dst: dst.as_mut_slice())==cl_tags_failure(p: 3, size: 3)

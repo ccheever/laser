@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+spawn.lsrk	13	1	false	true	SURVIVED	1	var number=false
+spawn.lsrk	16	1	b==46 or b==47	false	refused	1	if b==46 or b==47:
+spawn.lsrk	17	1	==	!=	refused	1	if n==0: return false
+spawn.lsrk	17	1	false	true	refused	1	if n==0: return false
+spawn.lsrk	17	1	n==0	false	refused	1	if n==0: return false
+spawn.lsrk	19	1	==	!=	refused	1	if b==47:
+spawn.lsrk	21	1	keys>33	false	refused	1	if keys>33: return false
+spawn.lsrk	21	1	>	>=	refused	1	if keys>33: return false
+spawn.lsrk	21	1	keys>33	true	refused	1	if keys>33: return false
+spawn.lsrk	25	1	>	>=	refused	1	if parts>16: return false
+spawn.lsrk	25	1	parts>16	true	refused	1	if parts>16: return false
+spawn.lsrk	27	1	and	or	refused	1	let digit=b>=48 and b<=57
+spawn.lsrk	27	1	>=	>	refused	1	let digit=b>=48 and b<=57
+spawn.lsrk	28	1	==	!=	refused	1	if n==0: number=digit
+spawn.lsrk	28	1	n==0	true	refused	1	if n==0: number=digit
+spawn.lsrk	28	1	n==0	false	refused	1	if n==0: number=digit
+spawn.lsrk	29	1	<=	<	refused	1	let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+spawn.lsrk	29	1	>=	>	refused	1	let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+spawn.lsrk	29	1	and	or	refused	1	let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+spawn.lsrk	29	1	<=	<	refused	1	let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+spawn.lsrk	29	1	or	and	refused	1	let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+spawn.lsrk	29	1	>=	>	refused	1	let letter=(b>=65 and b<=90) or (b>=97 and b<=122)
+spawn.lsrk	30	1	and	or	refused	1	if not digit and (number or (not letter and b!=95)): return false
+spawn.lsrk	30	1	or	and	refused	1	if not digit and (number or (not letter and b!=95)): return false
+spawn.lsrk	30	1	false	true	refused	1	if not digit and (number or (not letter and b!=95)): return false
+spawn.lsrk	30	1	not	(removed)	refused	1	if not digit and (number or (not letter and b!=95)): return false
+spawn.lsrk	30	1	not digit and (number or (not letter and b!=95))	true	refused	1	if not digit and (number or (not letter and b!=95)): return false
+spawn.lsrk	32	1	false	true	refused	1	if n>256: return false
+spawn.lsrk	32	1	n>256	true	refused	1	if n>256: return false
+spawn.lsrk	32	1	n>256	false	refused	1	if n>256: return false
+spawn.lsrk	33	1	!=	==	refused	1	return n!=0
+spawn.lsrk	49	1	not gd_sort(edit values: pairs, edit scratch: work, reverse_equal: false)	false	refused	1	if not gd_sort(edit values: pairs, edit scratch: work, reverse_equal: false): return GsConflict(status: 1, key: 0)
+spawn.lsrk	49	1	false	true	refused	1	if not gd_sort(edit values: pairs, edit scratch: work, reverse_equal: false): return GsConflict(status: 1, key: 0)
+spawn.lsrk	51	1	<	<=	refused	0	for i in 0..<n:
+spawn.lsrk	53	1	==	!=	refused	1	if i>0 and key==pairs[2*i-2]: return GsConflict(status: 713, key:)
+spawn.lsrk	53	1	>	>=	refused	1	if i>0 and key==pairs[2*i-2]: return GsConflict(status: 713, key:)
+spawn.lsrk	62	1	half	false	refused	1	if half: return n-n/2
+spawn.lsrk	67	1	node>=n	true	refused	1	if node>=n: return GS_NONE
+spawn.lsrk	67	1	node>=n	false	refused	1	if node>=n: return GS_NONE
+spawn.lsrk	68	1	reversed	true	refused	1	if reversed: return n-1-node

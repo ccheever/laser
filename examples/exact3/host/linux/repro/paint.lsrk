@@ -1,0 +1,2 @@
+record LxView:
+  children: Slice[u32]

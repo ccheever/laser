@@ -1,0 +1,10 @@
+@export_abi
+fn fx_replay_integral(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	if data.len!=count*24: return 1
+	for i in 0..<count:
+		let at=i*24
+		let x=data.read_u64_le(at)
+		if base_round(x)!=data.read_u64_le(at+8): return i+1
+		if base_trunc(x)!=data.read_u64_le(at+16): return i+1
+	return 0

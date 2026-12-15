@@ -1,0 +1,42 @@
+fn te_check_offers(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	if op==0:
+		let x=f64_from_bits(row.read_u64_le(4))
+		let interval=f64_from_bits(row.read_u64_le(12))
+		let minimum=f64_from_bits(row.read_u64_le(20))
+		return f64_to_bits(te_tab_advance(x:, interval:, minimum:))==row.read_u64_le(28)
+	let a=row.read_u32_le(4)
+	if op==1:
+		let f=row.read_u32_le(8)
+		return te_candidate(kind: a, any: (f&1)!=0, fits: (f&2)!=0, hang: (f&4)!=0, wrap: (f&8)!=0)==row.read_u32_le(12)
+	var data: FixedArray[f64,10]=fixed_new()
+	for i in 0..<10:
+		data[i]=f64_from_bits(row.read_u64_le(8+i*8))
+	return f64_to_bits(te_offer(row: data.as_slice(), soft: (a&1)!=0, hyphen: (a&2)!=0))==row.read_u64_le(88)
+
+fn te_check_choices(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=row.read_u32_le(0)
+	let limit=row.read_u32_le(4)
+	if count==99: return te_balance_kind(kind: limit, allowed: row.read_u32_le(8)!=0, greedy: row.read_u32_le(12)!=0)==row.read_u32_le(16)
+	let n=(row.len-12)/4
+	var data: FixedArray[u64,4]=fixed_new()
+	for i in 0..<n:
+		data[i]=as_u64(row.read_u32_le(12+4*i))
+	return te_balanced(chosen: data.as_slice().take(n), count: as_u64(count), limit: as_u64(limit))==(row.read_u32_le(8)!=0)
+
+fn te_check_hyphens(row: Slice[u8]) -> bool:
+	let op=row.read_u32_le(0)
+	let a=row.read_u32_le(4)
+	let expected=row.read_u32_le(8)
+	if op==0: return te_shows(kind: a, through: f64_from_bits(row.read_u64_le(12)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
+	if op==1: return te_following(same: (a&1)!=0, trailing: (a&2)!=0, start: (a&4)!=0, hanging: (a&8)!=0)==expected
+	return te_displace(more: a>1, opens: false, word: f64_from_bits(row.read_u64_le(12)), extra: f64_from_bits(row.read_u64_le(28)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
+
+@export_abi
+fn test_te_offer_capacity() -> bool:
+	var data: FixedArray[f64,9]=fixed_new()
+	let invalid=te_offer(row: data.as_slice(),soft: true,hyphen: false)
+	if invalid==invalid: return false
+	return not te_displace(more: true, opens: true, word: 2.0, extra: 1.0, available: 2.0)

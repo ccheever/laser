@@ -1,0 +1,69 @@
+fn fx_walk_case(width: bool, d, e: Slice[u32]) -> bool:
+	facets fuel
+	var state: FixedArray[u32, 70]=fixed_new()
+	var pos: u32=0
+	var published: u32=1
+	for i in 0..<65:
+		if i!=0:
+			let frame=state[0]-1
+			if state[43+frame]!=d[pos] or state[4+frame]!=d[pos+1]: return false
+			pos=pos+2
+		let n=122+d[pos+120]+4*d[pos+121]
+		let result=fx_natural_step(width:, d: d.tail(pos).take(n), edit w: state.as_mut_slice())
+		pos=pos+n
+		let writes=state[3]
+		for j in 0..<writes:
+			if published>=e.len or e[published]!=state[57+j]: return false
+			published=published+1
+		if result!=0: return pos==d.len and published==e.len and result==e[0]
+	return false
+
+fn fx_item_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op==24: return fx_grid_tracks(d:, calc: d.tail(122).take(d[120]))==(e[0]!=0)
+	if op<2: return fx_walk_case(width: op==1, d:, e:)
+	if op<4: return fx_fragment_matches(width: op==3, d:)==(e[0]!=0)
+	var dst: FixedArray[u32, 55]=fixed_new()
+	if op==4:
+		let status=fx_item_new(d:, edit m: dst.as_mut_slice())
+		if status!=e[0]: return false
+		if status!=0: return e.len==1
+		for i in 0..<55:
+			if dst[i]!=e[i+1]: return false
+		return e.len==56
+	if op==5: return fx_non_scrolling(d)==(e[0]!=0)
+	var n: u32=0
+	if op<18: n=fx_item_value(op:, d:, edit dst: dst.as_mut_slice())
+	else: n=fx_item_question(op:, d:, edit q: dst.as_mut_slice())
+	if n!=e.len: return false
+	for j in 0..<n:
+		if dst[j]!=e[j]: return false
+	return true
+
+@export_abi
+fn fx_replay_item(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var words: FixedArray[u32, 8192]=fixed_new()
+	for i in 0..<count:
+		var op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>8192: return i+1
+		if op>=256:
+			op=op-256
+			let edits=data.read_u32_le(at)
+			at=at+4
+			for j in 0..<edits:
+				let index=data.read_u32_le(at)
+				if index>=total: return i+1
+				words[index]=data.read_u32_le(at+4)
+				at=at+8
+		else:
+			for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+			at=at+total*4
+		if not fx_item_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+	if at!=data.len: return count+1
+	return 0

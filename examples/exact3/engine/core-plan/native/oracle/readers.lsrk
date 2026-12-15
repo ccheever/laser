@@ -1,0 +1,136 @@
+@export_abi
+pub fn test_cp_native_readers() -> bool:
+	var dst: FixedArray[u32,11]=fixed_new()
+	var spans: FixedArray[u32,14]=fixed_new()
+	for i in 0..<14:
+		spans[i]=CP_NATIVE_NONE
+	if cp_native_dialog(text:b"",spans:spans.as_slice().take(6),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=0 or dst[3]!=0: return false
+	spans[0]=0
+	spans[1]=3
+	spans[2]=3
+	spans[3]=9
+	spans[4]=9
+	spans[5]=15
+	if cp_native_dialog(text:b"anymediumhidden",spans:spans.as_slice().take(6),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!=2 or dst[1]!=3 or dst[2]!=6 or dst[3]!=2: return false
+	if cp_native_dialog(text:b"anymediumHidden",spans:spans.as_slice().take(6),edit dst:dst.as_mut_slice())!=266: return false
+	if cp_native_dialog(text:b"badmediumhidden",spans:spans.as_slice().take(6),edit dst:dst.as_mut_slice())!=61: return false
+	if cp_native_part(present:true,s:b"actions",destructive:true,edit dst:dst.as_mut_slice())!=0 or dst[0]!=3 or dst[1]!=1: return false
+	if cp_native_part(present:true,s:b"Title",destructive:false,edit dst:dst.as_mut_slice())!=279: return false
+	if cp_native_part(present:false,s:b"",destructive:false,edit dst:dst.as_mut_slice())!=0 or dst[0]!=0 or dst[1]!=0: return false
+	if cp_native_reader(node:17,title:false,present:true,s:b"cover",edit dst:dst.as_mut_slice())!=0 or dst[0]!=17 or dst[1]!=1: return false
+	if cp_native_reader(node:2,title:false,present:true,s:b"bad",edit dst:dst.as_mut_slice())!=40 or dst[0]!=17: return false
+	if cp_native_reader(node:6,title:true,present:true,s:b"hi",edit dst:dst.as_mut_slice())!=0 or dst[0]!=6 or dst[2]!=2: return false
+	if cp_native_reader(node:7,title:true,present:false,s:b"",edit dst:dst.as_mut_slice())!=0 or dst[0]!=6 or dst[2]!=2: return false
+	if cp_native_effect(node:3,opacity_set:false,opacity:0,interactive:2,styled:false,edit dst:dst.as_mut_slice())!=0 or dst[0]!=6: return false
+	if cp_native_effect(node:4,opacity_set:false,opacity:0,interactive:2,styled:true,edit dst:dst.as_mut_slice())!=0: return false
+	if dst[0]!=4 or dst[1]!=0x3f800000 or dst[2]!=1 or dst[3]!=1: return false
+	if cp_native_effect(node:5,opacity_set:true,opacity:123,interactive:0,styled:false,edit dst:dst.as_mut_slice())!=0: return false
+	return dst[0]==5 and dst[1]==123 and dst[2]==0 and dst[3]==0
+
+@export_abi
+pub fn test_cp_native_field() -> bool:
+	var dst: FixedArray[u32,11]=fixed_new()
+	var spans: FixedArray[u32,14]=fixed_new()
+	let ends=b"\x00\x08\x0d\x14\x18\x1d\x20\x25"
+	for i in 0..<7:
+		spans[i*2]=as_u32(ends[i])
+		spans[i*2+1]=as_u32(ends[i+1])
+	let text=b"markdownWordsNUMERICdoneemailofffalse"
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:5,edit row:dst.as_mut_slice())!=0: return false
+	if dst[1]!=2 or dst[2]!=2 or dst[3]!=1 or dst[4]!=37 or dst[5]!=1 or dst[6]!=1 or dst[7]!=0 or dst[8]!=1 or dst[10]!=5: return false
+	spans[3]=12
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:false,disabled:0,edit row:dst.as_mut_slice())!=57: return false
+	if cp_native_field(ty:b"email",text:,spans:spans.as_slice(),multiple:true,disabled:7,edit row:dst.as_mut_slice())!=0: return false
+	return dst[1]==2 and dst[7]==1 and dst[10]==7
+
+fn cp_native_test_admission(mask,id: u32, appkit,closed: bool, words: Slice[u8], open_id,has_id: bool) -> u32:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=words.len
+	ends[1]=3
+	return cp_native_tables_admit(mask:,id:,node_type:5,appkit:,ty:b"EMAIL",closed:,words:,ends:ends.as_slice().take(1),names:b"foo",name_ends:ends.as_slice().tail(1),open_id:,has_id:,sheet_status:2)
+
+@export_abi
+pub fn test_cp_native_admission() -> bool:
+	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"foo",open_id:false,has_id:true)!=0: return false
+	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"fo",open_id:false,has_id:true)!=1: return false
+	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"bar",open_id:true,has_id:true)!=0: return false
+	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:true,words:b"",open_id:true,has_id:true)!=1: return false
+	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:false,words:b"",open_id:false,has_id:true)!=0: return false
+	if cp_native_test_admission(mask:32,id:69,appkit:false,closed:false,words:b"",open_id:false,has_id:false)!=1: return false
+	if cp_native_test_admission(mask:32,id:70,appkit:false,closed:true,words:b"show-popover",open_id:false,has_id:false)!=1: return false
+	if cp_native_test_admission(mask:32,id:70,appkit:true,closed:true,words:b"show-popover",open_id:false,has_id:false)!=0: return false
+	if cp_native_test_admission(mask:32,id:70,appkit:false,closed:true,words:b"Close",open_id:false,has_id:false)!=0: return false
+	if cp_native_test_admission(mask:1,id:57,appkit:false,closed:true,words:b"bad",open_id:false,has_id:false)!=0: return false
+	if cp_native_test_admission(mask:1,id:39,appkit:false,closed:true,words:b"bad",open_id:false,has_id:false)!=2: return false
+	if cp_native_test_admission(mask:1,id:252,appkit:false,closed:true,words:b"bad",open_id:false,has_id:false)!=2: return false
+	if cp_native_test_admission(mask:16,id:72,appkit:false,closed:true,words:b"",open_id:false,has_id:false)!=2: return false
+	if cp_native_test_admission(mask:128,id:72,appkit:false,closed:true,words:b"",open_id:false,has_id:false)!=0: return false
+	return cp_native_test_admission(mask:2,id:40,appkit:false,closed:true,words:b"contain",open_id:false,has_id:false)==0
+
+@export_abi
+pub fn test_cp_native_mounted() -> bool:
+	var words: FixedArray[u32,14]=fixed_new()
+	var row: FixedArray[u32,11]=fixed_new()
+	if cp_native_property(token:1,i:0)!=111 or cp_native_property(token:1,i:7)!=65746: return false
+	if cp_native_property(token:1,i:10)!=65852 or cp_native_property(token:1,i:11)!=0: return false
+	if cp_native_property(token:16,i:2)!=266 or cp_native_property(token:32,i:1)!=65604: return false
+	if cp_native_property(token:2,i:0)!=40 or cp_native_property(token:4,i:0)!=114: return false
+	for i in 0..<14: words[i]=CP_NATIVE_NONE
+	if cp_native_mounted(token:1,node:5,ty:b"email",text:b"",spans:words.as_slice(),flags:b"\x02\x01\x02\x01",edit dst:row.as_mut_slice())!=0x100000000: return false
+	if row[7]!=1 or row[10]!=5: return false
+	if cp_native_mounted(token:1,node:5,ty:b"email",text:b"",spans:words.as_slice(),flags:b"\x02\x01\x02\x03",edit dst:row.as_mut_slice())!=1: return false
+	if cp_native_mounted(token:1,node:5,ty:b"email",text:b"",spans:words.as_slice(),flags:b"\x02\x01\x02",edit dst:row.as_mut_slice())!=1: return false
+	if cp_native_mounted(token:4,node:5,ty:b"",text:b"",spans:words.as_slice().take(2),flags:b"",edit dst:row.as_mut_slice())!=0: return false
+	words[0]=0
+	words[1]=5
+	if cp_native_mounted(token:4,node:5,ty:b"",text:b"title",spans:words.as_slice().take(2),flags:b"",edit dst:row.as_mut_slice())!=0x100000000: return false
+	if row[0]!=5 or row[2]!=5: return false
+	if cp_native_mounted(token:4,node:5,ty:b"",text:b"titl",spans:words.as_slice().take(2),flags:b"",edit dst:row.as_mut_slice())!=1: return false
+	if cp_native_mounted(token:2,node:5,ty:b"",text:b"cover",spans:words.as_slice().take(2),flags:b"",edit dst:row.as_mut_slice())!=0x100000000 or row[1]!=1: return false
+	if cp_native_mounted(token:32,node:5,ty:b"",text:b"title",spans:words.as_slice().take(2),flags:b"\x02",edit dst:row.as_mut_slice())!=0x100000000 or row[1]!=1: return false
+	if cp_native_mounted(token:16,node:5,ty:b"",text:b"title",spans:words.as_slice().take(6),flags:b"",edit dst:row.as_mut_slice())!=61: return false
+	return cp_native_mounted(token:7,node:5,ty:b"",text:b"title",spans:words.as_slice().take(2),flags:b"",edit dst:row.as_mut_slice())==1
+
+@export_abi
+pub fn test_cp_native_error() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	let want=b"content \x60unknown\x60 has no UIKit meaning; use a token in scene/tables/scene.json"
+	let word=b" UnKnown webauthn \t"
+	let syntax=b"autocomplete \x60x y\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers"
+	if cp_native_error(status:513,word:b"x y",edit dst:dst.as_mut_slice())!=as_u64(syntax.len) or not dst.as_slice().eq_at(0,syntax): return false
+	dst[0]=0
+	let short=want.len-1
+	if cp_native_error(status:514,word:,edit dst:dst.as_mut_slice().take_mut(short))!=as_u64(want.len) or dst[0]!=0: return false
+	if cp_native_error(status:514,word:,edit dst:dst.as_mut_slice().take_mut(want.len))!=as_u64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	return cp_native_error(status:555,word:,edit dst:dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cp_native_requests() -> bool:
+	var b: FixedArray[u32,4]=fixed_new()
+	b[0]=44
+	b[1]=44
+	b[3]=65580
+	if cp_native_last_id(b.as_slice())!=1 or cp_native_last_id(b.as_slice().tail(2))!=CP_NATIVE_NONE: return false
+	if cp_native_domain_request(mask:32,binding:69,node_type:0)!=2: return false
+	if cp_native_domain_request(mask:32,binding:70,node_type:0)!=1: return false
+	if cp_native_domain_request(mask:16,binding:72,node_type:0)!=3: return false
+	if cp_native_domain_request(mask:1,binding:57,node_type:5)!=4: return false
+	if cp_native_domain_request(mask:1,binding:57,node_type:4)!=0: return false
+	if cp_native_domain_request(mask:255,binding:65536+57,node_type:5)!=0: return false
+	if cp_native_domain_request(mask:256,binding:57,node_type:5)!=0: return false
+	return cp_native_sheet_request(45)==1 and cp_native_sheet_request(21)==2 and cp_native_sheet_request(65581)==0
+
+@export_abi
+pub fn test_cp_native_admission_limits() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	let none=ends.as_slice().take(0)
+	if cp_check_sheet(id:72,uikit:true,dialog:true,popover:false,role_closed:true,roles:b"\xff",role_ends:ends.as_slice(),closed:true,text:b"",ends:none)!=3: return false
+	if cp_check_sheet(id:72,uikit:true,dialog:true,popover:false,role_closed:true,roles:b"x",role_ends:ends.as_slice(),closed:true,text:b"",ends:none)!=0: return false
+	if cp_native_tables_admit(mask:256,id:0,node_type:0,appkit:false,ty:b"",closed:false,words:b"",ends:none,names:b"",name_ends:none,open_id:false,has_id:false,sheet_status:0)!=3: return false
+	if cp_native_tables_admit(mask:255,id:0,node_type:256,appkit:false,ty:b"",closed:false,words:b"",ends:none,names:b"",name_ends:none,open_id:false,has_id:false,sheet_status:0)!=3: return false
+	if cp_native_tables_admit(mask:255,id:0,node_type:255,appkit:false,ty:b"",closed:false,words:b"",ends:none,names:b"",name_ends:none,open_id:false,has_id:false,sheet_status:0)!=0: return false
+	return cp_native_tables_admit(mask:1,id:56,node_type:5,appkit:false,ty:b"",closed:false,words:b"",ends:none,names:b"",name_ends:none,open_id:false,has_id:false,sheet_status:0)==0

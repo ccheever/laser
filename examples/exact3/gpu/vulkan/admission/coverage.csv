@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/preflight.rs,653,src,partial,2,admission.lsrk,K checks index format capability. Rust owns the ValidationView traversal and pass binding cache.
+gpu/vulkan/src/preflight/limits.rs,426,src,partial,2,admission.lsrk,"K checks workgroup dimensions, footprints, bindings and transient use. Shader reflection, descriptor totals, snapshot queries and diagnostic text remain Rust."
+gpu/vulkan/src/preflight/pipelines.rs,288,src,partial,2,admission.lsrk,"K applies the texture checks and first refusal. Rust owns snapshot lookup, pipeline matching and dispatch checks."
+gpu/vulkan/tests/support/preflight_tests.rs,232,test,untouched,0,,"Whole-draw comparison requires the live validation view, pipeline and shader state."
+gpu/vulkan/tests/support/device_frames.rs,829,test,untouched,0,,Frame cases require the live device and submission path.
+gpu/vulkan/tests/astc_zero_init.rs,316,test,untouched,0,,The ASTC validation target requires Linux or Android with a qualified driver.

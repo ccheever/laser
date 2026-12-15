@@ -1,0 +1,99 @@
+// Local counterpart of apple/tool's leases_command and leases. The host
+// carries the ReadDir, entry and file buffers. K controls accumulation and
+// exposes only the finished array. Preserve the filesystem iteration order.
+@export_abi
+pub fn ios_main(prev: u32, verb: Slice[u8], argc: u32, ok, present: bool) -> u32:
+	facets fuel
+	if prev==0:
+		if argc!=2 or not host_equal(a: verb, b: b"leases"): return 7
+		return 1
+	if not ok: return 8
+	if prev==1 or prev==5: return 2
+	if prev==2:
+		if present: return 3
+		return 6
+	if prev==3:
+		if present: return 4
+		return 2
+	if prev==4: return 5
+	return 0
+
+fn ios_reason(code: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==16: return host_copy(s: b"EOF while parsing a list", edit dst:)
+	if code==17: return host_copy(s: b"EOF while parsing an object", edit dst:)
+	if code==18: return host_copy(s: b"EOF while parsing a string", edit dst:)
+	if code==19: return host_copy(s: b"EOF while parsing a value", edit dst:)
+	if code==20: return host_copy(s: b"expected \x60:\x60", edit dst:)
+	if code==21: return host_copy(s: b"expected \x60,\x60 or \x60]\x60", edit dst:)
+	if code==22: return host_copy(s: b"expected \x60,\x60 or \x60}\x60", edit dst:)
+	if code==23: return host_copy(s: b"expected ident", edit dst:)
+	if code==24: return host_copy(s: b"expected value", edit dst:)
+	if code==25: return host_copy(s: b"invalid escape", edit dst:)
+	if code==26: return host_copy(s: b"invalid number", edit dst:)
+	if code==27: return host_copy(s: b"number out of range", edit dst:)
+	if code==28: return host_copy(s: b"invalid unicode code point", edit dst:)
+	if code==29: return host_copy(s: b"control character (\x5cu0000-\x5cu001F) found while parsing a string", edit dst:)
+	if code==30: return host_copy(s: b"key must be a string", edit dst:)
+	if code==31: return host_copy(s: b"lone leading surrogate in hex escape", edit dst:)
+	if code==32: return host_copy(s: b"trailing comma", edit dst:)
+	if code==33: return host_copy(s: b"trailing characters", edit dst:)
+	if code==34: return host_copy(s: b"unexpected end of hex escape", edit dst:)
+	return host_copy(s: b"recursion limit exceeded", edit dst:)
+
+fn ios_json_error(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	while true:
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0: return -1
+		if event>=16:
+			let pos=state[0]
+			var line: u64=1
+			var col: u64=0
+			for i in 0..<pos:
+				if s[i]==10:
+					line+=1
+					col=0
+				else:
+					col+=1
+			let first=ios_reason(code: event, edit dst:)
+			if first<0: return -1
+			var w=HostWriter(at: as_u32(first), failed: false)
+			let _=host_write(edit w:, edit dst:, s: b" at line ")
+			let _=host_dec(edit w:, edit dst:, x: line)
+			let _=host_write(edit w:, edit dst:, s: b" column ")
+			let _=host_dec(edit w:, edit dst:, x: col)
+			return host_result(w)
+	return -1
+
+// Positive result is the next private length. -1 needs more space.
+// -(n+2) publishes only the n error bytes in the diagnostic loan.
+@export_abi
+pub fn ios_lease_json(s: Slice[u8], at: u32, finish: bool, edit tape: Slice[u32], edit dst: Slice[u8], edit diagnostic: Slice[u8]) -> i64:
+	facets fuel
+	if at>=dst.len: return -1
+	if finish:
+		var pos=at
+		if pos==0:
+			dst[0]=91
+			pos=1
+		if pos==dst.len: return -1
+		dst[pos]=93
+		return as_i64(pos)+1
+	if at==0:
+		dst[at]=91
+	else:
+		dst[at]=44
+	let n=base_json(s:, edit tape:, edit dst: dst.tail_mut(at+1))
+	if n==-1: return -1
+	if n<0:
+		let error=ios_json_error(s:, edit dst: diagnostic)
+		if error<0: return -1
+		return -2-error
+	return as_i64(at)+1+n
+
+@export_abi
+pub fn ios_usage(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return host_copy(s: b"use exact-session-ios leases <output-root>", edit dst:)

@@ -1,0 +1,55 @@
+// One-based links let a zeroed table represent an empty index. Grow both
+// stores together. Rebuild backwards to preserve the order in each chain.
+@export_abi
+pub fn vfy_rehash(edit heads: Slice[u32], edit links: Slice[u32], hashes: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if hashes.len>heads.len or hashes.len>links.len: return false
+  for i in 0..<heads.len: heads[i]=0
+  var n=hashes.len
+  while n>0:
+    let i=n-1
+    let bucket=hashes[i]%heads.len
+    links[i]=heads[bucket]
+    heads[bucket]=n
+    n=i
+  return true
+
+// job = size, merges, collisions, current link, previous link, result.
+// Only K writes it. Caller retains each newly accepted (digest, bytes,
+// index) triple by row and lends it on request. Return 0 invalid, 1 grow,
+// 2 lend job[3]-1, 3 duplicate, 4 publish the new row.
+@export_abi
+pub fn vfy_index(edit job: Slice[u64], edit heads: Slice[u32], edit links: Slice[u32], edit hashes: Slice[u32], digest, bytes, saved_digest, saved: Slice[u8], index: u64) -> u32:
+  facets no_gc
+  if job.len<6 or digest.len!=32: return 0
+  if heads.len!=links.len or heads.len!=hashes.len: return 0
+  if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
+  if heads.len==0: return 1
+  let hash=digest.read_u32_le(0)
+  let bucket=hash%heads.len
+  let row=as_u32(job[3])
+  if row!=0:
+    if saved_digest.len!=32: return 0
+    if digest.eq_at(0,saved_digest):
+      if bytes.len==saved.len and bytes.eq_at(0,saved):
+        job[1]=job[1]+1
+        job[5]=index
+        job[3]=0
+        job[4]=0
+        return 3
+      job[2]=job[2]+1
+    job[4]=as_u64(row)
+    job[3]=as_u64(links[row-1])
+  else:
+    if job[0]==as_u64(heads.len): return 1
+    job[3]=as_u64(heads[bucket])
+  if job[3]!=0: return 2
+  let n=as_u32(job[0])
+  let previous=as_u32(job[4])
+  if previous==0: heads[bucket]=n+1
+  else: links[previous-1]=n+1
+  links[n]=0
+  hashes[n]=hash
+  job[4]=0
+  job[0]=as_u64(n+1)
+  return 4

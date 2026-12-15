@@ -1,0 +1,114 @@
+// Conditional chains use triples of keyword token, condition ID and
+// then-list ID in source order. The parent statement owns the first
+// depth. Only a live elif consumes another level in this chain.
+const CS_IF_END: u32=0
+const CS_IF_ELIF: u32=31
+const CS_IF_ELSE: u32=32
+const CS_IF_SKIP_BRANCH: u32=33
+const CS_IF_SKIP_BODY: u32=34
+const CS_IF_OLD: u32=35
+const CS_IF_WHEN: u32=36
+const CS_IF_BRACE: u32=37
+const CS_IF_EMPTY: u32=38
+const CS_IF_EMPTY_ELIF: u32=39
+const CS_IF_EMPTY_ELSE: u32=40
+const CS_IF_EMPTY_SKIP: u32=41
+const CS_IF_BODY_BRACE: u32=42
+
+fn cs_p_if_then(head, condition, body, count: u32, edit arms: Slice[u32]) -> CsResult:
+  if count>=arms.len/3: return CsResult(status: CS_TOKEN_FULL, value: count)
+  let i=count*3
+  arms[i]=head
+  arms[i+1]=condition
+  arms[i+2]=body
+  return CsResult(status: CS_OK, value: count+1)
+
+// Leave unrelated newlines for the enclosing block. A disabled else
+// belongs only to the initial if. The Rust elif production deliberately
+// leaves this suffix to its parent and diagnoses 'else when' as a newline.
+fn cs_p_if_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], first: bool) -> CsResult:
+  if first and cs_p_peek_past_newlines_slashdash_word(p:, tokens:, text:, word: b"else"):
+    let mark=cs_p_skip_newlines(edit p:, tokens:)
+    let prefix=cs_p_next(edit p:, tokens:)
+    let keyword=cs_p_next(edit p:, tokens:)
+    if cs_p_at_ident(p:, tokens:, text:, word: b"if"):
+      return CsResult(status: CS_IF_SKIP_BRANCH, value: mark)
+    return CsResult(status: CS_IF_SKIP_BODY, value: mark)
+  if cs_p_peek_past_newlines_is(p:, tokens:, text:, word: b"elif"):
+    let head=cs_p_skip_newlines(edit p:, tokens:)
+    if p.stmt_depth>=64: return CsResult(status: CS_ST_DEPTH, value: head)
+    let keyword=cs_p_next(edit p:, tokens:)
+    p.stmt_depth=p.stmt_depth+1
+    return CsResult(status: CS_IF_ELIF, value: head)
+  if not cs_p_peek_past_newlines_is(p:, tokens:, text:, word: b"else"):
+    return CsResult(status: CS_IF_END, value: p.pos)
+  let at=cs_p_skip_newlines(edit p:, tokens:)
+  let keyword=cs_p_next(edit p:, tokens:)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"if"): return CsResult(status: CS_IF_OLD, value: p.pos)
+  if first and cs_p_at_ident(p:, tokens:, text:, word: b"when"): return CsResult(status: CS_IF_WHEN, value: p.pos)
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return CsResult(status: CS_IF_BRACE, value: p.pos)
+  let after=cs_p_peek2(p:, tokens:)
+  if after==CS_T_NEWLINE or after==CS_T_EOF:
+    let colon=cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  let line=cs_p_after_else(edit p:, tokens:)
+  if line.status!=0: return CsResult(status: CS_ST_NEWLINE, value: line.value)
+  return CsResult(status: CS_IF_ELSE, value: at)
+
+// A disabled alternative borrows the same position and event stream
+// with isolated side tables. Always restore them, even on child error.
+fn cs_p_if_discard_end(edit p: CsParser, saved: CsParser, tokens: Slice[u32], mark: u32, child: CsResult, edit events: Slice[u32]) -> CsResult:
+  let restored=cs_p_discard_end(edit p:, saved:)
+  if child.status!=0: return child
+  let row=cs_token_at(tokens:, idx: mark)
+  if not cs_p_finish(edit p:, tokens:, mark: row.raw_idx, kind: 8, edit events:):
+    return CsResult(status: CS_STACK_FULL, value: 0)
+  return CsResult(status: CS_IF_END, value: p.pos)
+
+// Starting with the last arm, pass the ordered list of else statements
+// (empty if absent) or the singleton list holding the nested if.
+// Write the four CsStmt.If cells. The tree builder publishes the row.
+fn cs_p_if_fold(arms: Slice[u32], index, otherwise, span: u32, edit cells: Slice[u64]) -> CsResult:
+  if index>=arms.len/3 or cells.len<4: return CsResult(status: CS_TOKEN_FULL, value: index)
+  let i=index*3
+  cells[0]=as_u64(arms[i+1])
+  cells[1]=as_u64(arms[i+2])
+  cells[2]=as_u64(otherwise)
+  cells[3]=as_u64(span)
+  return CsResult(status: CS_OK, value: CS_ST_IF)
+
+fn cs_p_if_finish(edit p: CsParser, entered: u32, child: CsResult) -> CsResult:
+  p.stmt_depth=entered
+  return child
+
+fn cs_p_if_body_error(status, head, pos: u32, first, disabled: bool) -> CsResult:
+  if status==CS_P_BRACE: return CsResult(status: CS_IF_BODY_BRACE, value: pos)
+  if status==CS_P_NEWLINE: return CsResult(status: CS_ST_NEWLINE, value: pos)
+  if status!=CS_P_EMPTY: return CsResult(status:, value: pos)
+  if disabled: return CsResult(status: CS_IF_EMPTY_SKIP, value: head)
+  if first: return CsResult(status: CS_IF_EMPTY, value: head)
+  return CsResult(status: CS_IF_EMPTY_ELIF, value: head)
+
+fn cs_p_if_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], r: CsResult, edit dst: Slice[u8]) -> u32:
+  if r.status==CS_IF_OLD:
+    return cs_bytes(edit dst:, pos: 0, src: b"\x60else if\x60 was retired in Contract Slate v1 (LLP 1248): write \x60elif <cond>:\x60")
+  if r.status==CS_IF_WHEN: return cs_bytes(edit dst:, pos: 0, src: b"write \x60elif\x60")
+  if r.status==CS_IF_BRACE:
+    return cs_bytes(edit dst:, pos: 0, src: b"braced \x60{ ... }\x60 blocks were retired in Contract Slate v1 (LLP 1248): write \x60else:\x60 with an indented block")
+  if r.status==CS_IF_BODY_BRACE:
+    return cs_bytes(edit dst:, pos: 0, src: b"braced \x60{ ... }\x60 blocks were retired in Contract Slate v1 (LLP 1248): use a trailing \x60:\x60 and an indented block")
+  if r.status==CS_IF_EMPTY: return cs_bytes(edit dst:, pos: 0, src: b"\x60if\x60 needs a non-empty body")
+  if r.status==CS_IF_EMPTY_ELIF: return cs_bytes(edit dst:, pos: 0, src: b"\x60elif\x60 needs a non-empty body")
+  if r.status==CS_IF_EMPTY_ELSE: return cs_bytes(edit dst:, pos: 0, src: b"\x60else\x60 needs a non-empty indented body")
+  if r.status==CS_IF_EMPTY_SKIP: return cs_bytes(edit dst:, pos: 0, src: b"\x60else\x60 needs a non-empty body")
+  return cs_p_stmt_message(p:, tokens:, text:, r:, edit dst:)
+
+// A live else uses required_block. Its items never accept a disabled
+// prefix. The caller follows a successful open with block_more.
+fn cs_p_else_open(edit p: CsParser, tokens: Slice[u32], head: u32) -> CsResult:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CsResult(status: CS_IF_EMPTY_ELSE, value: head)
+  let indent=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: p.pos)
+
+fn cs_p_else_close(head, count: u32) -> CsResult:
+  if count==0: return CsResult(status: CS_IF_EMPTY_ELSE, value: head)
+  return CsResult(status: CS_OK, value: count)

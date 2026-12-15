@@ -1,0 +1,95 @@
+fn motion_spec_input(b: Slice[u8], edit r: Slice[f64]) -> bool:
+	let n=r.len
+	for i in 0..<n:
+		r[i]=f64_from_bits(b.read_u64_le(8*i))
+	return true
+
+fn motion_spec_default(op: u8, edit dst: Slice[f64]) -> bool:
+	if op==0: return motion_gesture_spec_tap(edit dst:)
+	if op==1: return motion_gesture_spec_multi_tap(required: 7, edit dst:)
+	if op==2: return motion_gesture_spec_long_press(duration: 0.3, edit dst:)
+	if op<6: return motion_gesture_spec_pan(axes: as_u32(op)-3, edit dst:)
+	if op==6: return motion_gesture_spec_pinch(edit dst:)
+	return motion_gesture_spec_rotate(edit dst:)
+
+fn motion_spec_text(w: NumWrite, text,expected: Slice[u8]) -> bool:
+	if w.status!=0 or w.end!=expected.len: return false
+	for i in 0..<expected.len:
+		if text[i]!=expected[i]: return false
+	return true
+
+fn motion_spec_observation(op: u8, b: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,256]=fixed_new()
+	var fields: FixedArray[f64,9]=fixed_new()
+	if op==0:
+		let answer=motion_gesture_swipe_displacement(base: f64_from_bits(b.read_u64_le(0)), delta: f64_from_bits(b.read_u64_le(8)))
+		return f64_to_bits(answer)==b.read_u64_le(16)
+	if op==1:
+		let _=motion_spec_input(b:, edit r: fields.as_mut_slice())
+		let code=motion_gesture_spec_validate(fields.as_slice())
+		if code==0: return b.len==72
+		let w=motion_gesture_spec_reason(code:, edit dst: buf.as_mut_slice())
+		return motion_spec_text(w:, text: buf.as_slice(), expected: b.tail(72))
+	if op==2:
+		for i in 0..<4:
+			if f64_to_bits(motion_gesture_constants(i))!=b.read_u64_le(8*i): return false
+		return true
+	if op==3:
+		let bits=motion_touch_action_from_bits(b[0])
+		if motion_touch_action_bits(bits)!=b[1]: return false
+		let w=motion_touch_action_as_css(bits:, edit dst: buf.as_mut_slice())
+		return motion_spec_text(w:, text: buf.as_slice(), expected: b.tail(2))
+	if op==4:
+		return motion_touch_action_intersect(left: b[0], right: b[1])==b[2]
+	if op==5:
+		var f=motion_platform_feel_ios()
+		if b.read_u64_le(0)==f64_to_bits(1.0): f=motion_platform_feel_android()
+		if b.read_u64_le(0)==f64_to_bits(2.0): f=motion_platform_feel_web()
+		if f64_to_bits(f.slop)!=b.read_u64_le(8) or f64_to_bits(f.deceleration_tau_s)!=b.read_u64_le(16): return false
+		return f64_to_bits(f.spring.stiffness)==b.read_u64_le(24) and f64_to_bits(f.spring.damping)==b.read_u64_le(32) and f64_to_bits(f.spring.mass)==b.read_u64_le(40)
+	if op==6:
+		let phase=as_u32(f64_to_i64_sat(f64_from_bits(b.read_u64_le(8))))
+		let s=motion_pointer_sample_new(pointer_id: MOTION_NONE, phase:, x: f64_from_bits(0x8000000000000000), y: 2.0, time_s: 0.25)
+		if s.phase!=phase or f64_to_bits(u32_to_f64(s.pointer_id))!=b.read_u64_le(0): return false
+		if f64_to_bits(s.x)!=b.read_u64_le(16) or f64_to_bits(s.y)!=b.read_u64_le(24) or f64_to_bits(s.time_s)!=b.read_u64_le(32): return false
+		return f64_to_bits(s.edge.leading)==b.read_u64_le(40) and f64_to_bits(s.edge.trailing)==b.read_u64_le(48)
+	if op==7:
+		if not motion_spec_default(op: b[0], edit dst: fields.as_mut_slice()): return false
+		for i in 0..<9:
+			if f64_to_bits(fields[i])!=b.read_u64_le(1+8*i): return false
+		return true
+	if op==8:
+		if b[0]==9 and motion_gesture_error_from()!=9: return false
+		let detail=b.tail(2).take(as_u32(b[1]))
+		let w=motion_gesture_error_fmt(kind: as_u32(b[0]), node: 0xffffffffffffffff, detail:, edit dst: buf.as_mut_slice())
+		return motion_spec_text(w:, text: buf.as_slice(), expected: b.tail(2+detail.len))
+	return false
+
+@export_abi
+fn motion_spec_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_GESTURE_TYPES_VECTORS
+	var pos=0
+	var line=0
+	while pos<data.len:
+		line+=1
+		let n=as_u32(data[pos+1])
+		if not motion_spec_observation(op: data[pos], b: data.tail(pos+2).take(n)): return line
+		pos+=2+n
+	return 0
+
+@export_abi
+pub fn test_motion_gesture_types() -> bool:
+	facets no_gc, fuel
+	return motion_spec_diff()==0
+
+@export_abi
+pub fn test_motion_gesture_refusal() -> bool:
+	var row: FixedArray[f64,8]=fixed_new()
+	row[0]=7.0
+	if motion_gesture_spec_rotate(edit dst: row.as_mut_slice()) or row[0]!=7.0: return false
+	var small: FixedArray[u8,2]=fixed_new()
+	let w=motion_touch_action_as_css(bits: 63, edit dst: small.as_mut_slice())
+	if w.status!=1 or w.needed!=4 or w.end!=0: return false
+	let invalid=motion_gesture_error_fmt(kind: 0, node: 0, detail: b"\xff", edit dst: small.as_mut_slice())
+	return invalid.status==2 and invalid.end==0

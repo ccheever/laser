@@ -1,0 +1,33 @@
+// All accepted values fit i64. Failure is -1 for unsigned destinations
+// and one below i32::MIN for the signed destination.
+@export_abi
+pub fn base_to_u32(n: u64) -> i64:
+	if n>0xffffffff: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn base_to_u16(n: u64) -> i64:
+	if n>65535: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn base_to_u8(n: u64) -> i64:
+	if n>255: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn base_signed_u32(n: i64) -> i64:
+	if n<0 or n>4294967295: return -1
+	return n
+
+@export_abi
+pub fn base_to_i32(n: i64) -> i64:
+	if n < -2147483648 or n>2147483647: return -2147483649
+	return n
+
+// Refuse a wide count even for a zero stride. The multiplication and
+// addition then fit u64 without relying on wrapping arithmetic.
+@export_abi
+pub fn base_extent(count: u64, stride, prefix: u32) -> i64:
+	if count>0xffffffff: return -1
+	return base_to_u32(count*as_u64(stride)+as_u64(prefix))

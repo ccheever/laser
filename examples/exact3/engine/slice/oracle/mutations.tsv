@@ -1,0 +1,38 @@
+count==1 and same	count==1 or same
+if holds: return 0	if holds: return 1
+if holds: return 2	if holds: return 3
+b"step "	b"step!"
+b" other than at "	b" expected at "
+code=110	code=114
+e[step]>4	e[step]>=1
+if e[at]<=4: tag=3	if e[at]<=4: tag=2
+if kind==14:	if kind==13:
+as_u8(16+field)	as_u8(15+field)
+if not posted: fields	if posted: fields
+effective=pending	effective=raw
+ack or refuse: n	ack and not refuse: n
+seen.len<want.len	seen.len>want.len
+generation+offset	generation-offset
+b: current.take(length))<0	b: current.take(length))>0
+table[4+3*as_u32(found)]=ticket	table[4+3*as_u32(found)]=0
+name.len>bytes.len-at: return -1	name.len>bytes.len-at: return -2
+b: name)<=0: break	b: name)>=0: break
+if not found: return false	if not found: return true
+if not reads: return	if reads: return
+b: want)!=0: return false	b: want)==0: return false
+(text[start]&192)==128	(text[start]&192)==192
+(text[end]&192)==128	(text[end]&192)==192
+has_seen and want==seen	has_seen or want==seen
+if slice_escaped(cp):	if not slice_escaped(cp):
+data: tail.take(e[at+7])	data: tail.take(0)
+x: 116	x: 102
+x: 102	x: 116
+x: 8)	x: 7)
+if n<0: return -2	if n<0: return -1
+if parent==step:	if parent!=step:
+if failed: return 65536	if failed: return 200
+if not has_status: return 200	if not has_status: return 201
+!=EA_QUEUED	==EA_QUEUED
+verdict==EA_IDLE	verdict!=EA_IDLE
+if ack: return 3	if not ack: return 3
+if not ok: return 5	if not ok: return 4

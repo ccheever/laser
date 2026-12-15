@@ -1,0 +1,109 @@
+"""Borrow packed ranges and camera words at the host command boundary."""
+from pathlib import Path
+import shutil
+
+def splice(s,start,end,body):
+    i=s.index(start)
+    return s[:i]+body+s[s.index(end,i):]
+
+def batch(s):
+    s=splice(s,'        if phased && self.deferred','\n    }','''        let mut packed=[0;64];
+        let mut draws=0;
+        for chunk in self.spans.chunks(32){
+            for (dst,&(x,y)) in packed.chunks_exact_mut(2).zip(chunk){
+                dst.copy_from_slice(&[x,y]);
+            }
+            draws+=k::rc_batch_draws(phased,self.deferred,&packed[..2*chunk.len()]).unwrap();
+        }
+        draws''')
+    s=splice(s,'        if !self.unchecked && batch.geometry.2','        if let Some(filter) = self.filter', '''        match k::rc_batch_source(self.unchecked,batch.geometry.2,self.registered.renderer,
+            self.registered.pipelines.get(batch.pipeline.0 as usize).is_some(),
+            self.registered.geometry.get(batch.geometry.0 as usize).is_some(),
+            batch.geometry.1,self.registered.owner).unwrap(){
+            0=>(),1=>crate::refusal::batch_renderer(name,pass),2=>crate::refusal::batch_unregistered(name,pass),_=>unreachable!()
+        }
+        let geometry=&self.registered.geometry[batch.geometry.0 as usize];
+''')
+    s=s.replace('if pipeline.role != self.pass.role {','''let shape=k::rc_batch_shape(pipeline.role==self.pass.role,pipeline.layout==geometry.layout).unwrap();
+        if shape==1 {''').replace('if pipeline.layout != geometry.layout {','if shape==2 {')
+    s=splice(s,'        let end = first.checked_add(count);','            true => geometry.reach','''        let extent=k::rc_batch_extent(first,count,elements).unwrap();
+        let (lowest,highest)=match extent==2{
+''')
+    return s.replace('!(inside && lowest as i64 + base >= 0 && (highest as i64 + base) < vertices)',
+                     '!k::rc_batch_reach(extent!=0,lowest,highest,batch.base_vertex as u32,vertices as u32).unwrap()')
+
+def pixel(s):
+    s=splice(s,'    fn check_extent(self,','\n}', '''    fn grid(self,[width,height]:[u32;2])->Result<[u32;4],Fragment>{
+        let [cols,rows]=self.virtual_size;
+        let mut rect=[0;4];
+        match k::rc_pixel_grid(cols,rows,width,height,self.integer_scale,&mut rect).unwrap(){
+            0=>Ok(rect),272=>Err(crate::refusal::pixel_fit(cols,rows,width,height)),
+            _=>unreachable!()
+        }
+    }
+    fn check_extent(self,extent:[u32;2])->Result<(),Fragment>{self.grid(extent).map(|_|())}
+    pub(crate) fn viewport(self,extent:[u32;2])->[u32;4]{
+        self.grid(extent).unwrap_or_else(|e|crate::refusal::raise_pixel_fit(e))
+    }''')
+    s=splice(s,'    if matches!(pass.camera, crate::PassCamera::Screen)', '#[derive(Eq)]','''    k::rc_pixel_scene(matches!(pass.camera,crate::PassCamera::Screen),matches!(pass.name,"post.scene"|"post.depth"),
+        pass.post.is_some(),pass.role==Role::Color,matches!(pass.target,crate::frame::PassTarget::View)).unwrap()
+}
+
+fn pixel_raster(passes:&[ScheduledPass],n:usize,view_matrix:&[f32;16])->bool{
+    let pass=&passes[n];
+    let depth=pass.depth_from.unwrap_or(pass.target);
+    for (i,p) in passes[n..].iter().enumerate(){
+        let scene=pixel_scene(p);
+        let same=i!=0 && scene && p.camera.resolve(view_matrix,view_matrix)==pass.camera.resolve(view_matrix,view_matrix);
+        let action=k::rc_pixel_raster(i==0,p.tile.is_some(),matches!(p.camera,crate::PassCamera::Screen),
+            scene,p.color_only,p.clear_depth,p.depth_from.unwrap_or(p.target)==depth,same).unwrap();
+        match action{0=>return false,1=>return true,2=>(),_=>unreachable!()}
+    }
+    false
+}
+
+''')
+    return s.replace('integer_scale && self.allow_integer_scale','k::rc_pixel_option(integer_scale,self.allow_integer_scale).unwrap()').replace('snapping && self.allow_snapping','k::rc_pixel_option(snapping,self.allow_snapping).unwrap()')
+
+def post(s):
+    s=s.replace('    mut id: u32,','    id: u32,')
+    s=splice(s,'    if let Some((_, linear)) = registered','\n}', '''    let pair=registered.variants.iter().find(|(encoded,_)|*encoded==id);
+    let linear=matches!(pass.target,crate::PassTarget::Linear(..));
+    let chosen=k::rc_post_variant(id,pair.map_or(0,|p|p.1),pair.is_some(),pass.encoded_only,linear).unwrap();
+    let id=u32::try_from(chosen).ok()?;
+    let pipe=registered.pipelines.get(id as usize)?;
+    k::rc_pipeline_target(pipe.role!=crate::Role::DepthOnly,pipe.linear,linear).unwrap().then_some(id)''')
+    s=splice(s,'        if change.change() == Change::Removed','            continue;', '''        if !k::rc_post_inspect(change.change()==Change::Removed,change.owner().ordered_ordinal("exact.post").is_some(),
+            renderer.producer_of.contains_key(change.look())).unwrap(){
+''')
+    s=splice(s,'        let retire = (had_named','        seat.schedule = schedule;', '''        let missing=MULTI && seat.schedule.iter().any(|old|old.color_only && !schedule.iter().any(|new|new.target==old.target));
+        let retire=k::rc_post_retire(had_named,has_named,had_post,schedule.is_empty(),MULTI,missing).unwrap();
+''')
+    return splice(s,'    if (renderer.fault(RenderFault::PostSweepEveryFrame)', '        renderer.gpu.release_named(writer, id.0);','''    let sweep=renderer.fault(RenderFault::PostSweepEveryFrame);
+    let targets=renderer.fault(RenderFault::PostTargetsEveryFrame);
+    if k::rc_post_sweep(sweep,sweep && passes==SCHEDULE,targets,targets && passes.iter().any(|p|p.post.is_some())).unwrap(){
+''')
+
+def phases(s):
+    s=s.replace('use exact_game_core::math::Lerp;','')
+    s=s.replace('    let any_tiled = non_tiled < count;', '')
+    s=s.replace('if !any_tiled && non_tiled_fitted == 0 {','''let merge=k::rc_merge_depth(count as u32,non_tiled as u32,non_tiled_fitted as u32,!passes[scene].reads.is_empty()).unwrap();
+    if merge==0 {''')
+    s=s.replace('(non_tiled_fitted == 0 || non_tiled_fitted == non_tiled) && passes[scene].reads.is_empty(),','merge!=1,')
+    s=s.replace('if non_tiled_fitted > 0 {','if merge==3 {')
+    s=splice(s,'        order.matrix == *matrix','\n    }','''        k::rc_blend_holds(order.matrix==*matrix,order.moving.is_some(),order.moving.is_some_and(|x|x.0==r.tick),
+            order.moving.is_some_and(|x|x.1==phase),now.eq(order.batches.iter().copied())).unwrap()''')
+    s=s.replace('        let (mut drawn, mut moving) = (Vec::new(), false);','''        let (mut drawn, mut moving) = (Vec::new(), false);
+        let words=matrix.map(f32::to_bits);''')
+    return splice(s,'                moving |= before.translation','                drawn.push((key', '''                let (a,z)=(before.translation,after.translation);
+                let ends=[a.x,a.y,a.z,z.x,z.y,z.z].map(f32::to_bits);
+                let pair=k::rc_blended_depth(&words,&ends,phase.to_bits()).unwrap();
+                moving|=pair>>32!=0;
+                let key=pair as u32;
+''')
+
+def install(src):
+    shutil.copyfile(Path(__file__).with_name('lit.rs'),src/'lit.rs')
+    for name,adapt in [('phases',phases),('pixel',pixel),('batch',batch),('post',post)]:
+        p=src/(name+'.rs')
+        p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_'))

@@ -1,0 +1,130 @@
+// Enforce the shape of the included Schema types even for fields the
+// style writer does not read. Numeric limits follow the declared type.
+fn ks_input_sequence(image: Slice[u8], node, width: u32, kind: u8) -> bool:
+	facets no_gc, fuel
+	if node==SC_NONE or image[node]!=91: return false
+	let count=ks_input_count(image:, node:)
+	if width!=0 and count!=width: return false
+	for i in 0..<count:
+		let item=ks_input_child(image:, node:, index: i)
+		if kind==34:
+			if image[item]!=34: return false
+		else if kind==16:
+			if not ks_input_u32(image:, node: item, limit: 65535): return false
+		else:
+			if kind==64 and image[item]==34: continue
+			if ks_input_kind(image:, node: item)!=1: return false
+			if ks_input_number(image:, node: item)==0x7ff0000000000000: return false
+	return true
+
+fn ks_input_cell(image: Slice[u8], node: u32, kind: u8) -> bool:
+	facets no_gc, fuel
+	if node==SC_NONE: return false
+	if node==0: return kind==111 or kind==122 or kind==102 or kind==104
+	if kind==115: return image[node]==34
+	if kind==111: return image[node]==110 or image[node]==34
+	if kind==98 or kind==102: return image[node]==116 or image[node]==102
+	if kind==117: return ks_input_u32(image:, node:, limit: 255)
+	if kind==119: return ks_input_u32(image:, node:, limit: 65535)
+	if kind==97 or kind==122: return ks_input_sequence(image:, node:, width: 0, kind: 34)
+	if kind==104:
+		if image[node]==110: return true
+		if image[node]!=91 or ks_input_count(image:, node:)!=2: return false
+		if image[ks_input_child(image:, node:, index: 1)]!=34: return false
+		return ks_input_sequence(image:, node: ks_input_child(image:, node:, index: 0), width: 0, kind: 34)
+	return false
+
+// The first character of each entry specifies its type. s string,
+// o optional string, a string array, z optional string array, b bool,
+// f defaulted bool, u byte, w u16, h optional image hint.
+fn ks_input_object(image: Slice[u8], node: u32, spec: Slice[u8], closed: bool) -> bool:
+	facets no_gc, fuel
+	if node==0 or image[node]!=123: return false
+	var start: u32=0
+	var found: u32=0
+	for i in 0..<spec.len:
+		if spec[i]!=32: continue
+		let suffix=spec.tail(start+1)
+		let key=suffix.take(i-start-1)
+		let value=ks_input_field(image:, node:, name: key)
+		if not ks_input_cell(image:, node: value, kind: spec[start]): return false
+		if value!=0: found+=1
+		start=i+1
+	return not closed or found*2==ks_input_count(image:, node:)
+
+fn ks_input_list(image: Slice[u8], node: u32, spec: Slice[u8], closed: bool) -> bool:
+	facets no_gc, fuel
+	if node==SC_NONE or image[node]!=91: return false
+	let count=ks_input_count(image:, node:)
+	for i in 0..<count:
+		let item=ks_input_child(image:, node:, index: i)
+		if not ks_input_object(image:, node: item, spec:, closed:): return false
+	return true
+
+fn ks_input_text_style(image: Slice[u8], node: u32) -> bool:
+	facets no_gc, fuel
+	if image[node]!=91 or ks_input_count(image:, node:)!=7: return false
+	for i in 0..<4:
+		if image[ks_input_child(image:, node:, index: i)]!=34: return false
+	if not ks_input_sequence(image:, node: ks_input_child(image:, node:, index: 4), width: 4, kind: 16): return false
+	if not ks_input_sequence(image:, node: ks_input_child(image:, node:, index: 5), width: 0, kind: 32): return false
+	let leading=ks_input_child(image:, node:, index: 6)
+	if image[leading]!=91 or ks_input_count(image:, node: leading)!=4: return false
+	for j in 0..<4:
+		let cell=ks_input_child(image:, node: leading, index: j)
+		if j==1:
+			if not ks_input_sequence(image:, node: cell, width: 0, kind: 32): return false
+		else if image[cell]!=110:
+			if ks_input_kind(image:, node: cell)!=1 or ks_input_number(image:, node: cell)==0x7ff0000000000000: return false
+	return true
+
+fn ks_input_tuple(image: Slice[u8], node, kind: u32) -> bool:
+	facets no_gc, fuel
+	if image[node]!=91: return false
+	if kind==0: return true
+	if kind<10: return ks_input_sequence(image:, node:, width: kind, kind: 34)
+	if kind==10: return ks_input_text_style(image:, node:)
+	if kind==11: return ks_input_sequence(image:, node:, width: 0, kind: 64)
+	if kind==12:
+		if ks_input_count(image:, node:)!=2: return false
+		if image[ks_input_child(image:, node:, index: 0)]!=34: return false
+		return ks_input_sequence(image:, node: ks_input_child(image:, node:, index: 1), width: 0, kind: 32)
+	if ks_input_count(image:, node:)!=4: return false
+	for i in 0..<3:
+		if image[ks_input_child(image:, node:, index: i)]!=34: return false
+	return ks_input_cell(image:, node: ks_input_child(image:, node:, index: 3), kind: 98)
+
+fn ks_input_table(image, name: Slice[u8], kind: u32) -> bool:
+	facets no_gc, fuel
+	let node=ks_input_field(image:, node: 1, name:)
+	if node==SC_NONE or image[node]!=91: return false
+	let count=ks_input_count(image:, node:)
+	for i in 0..<count:
+		let item=ks_input_child(image:, node:, index: i)
+		if not ks_input_tuple(image:, node: item, kind:): return false
+	return true
+
+fn ks_input_metadata(image: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not ks_input_object(image:, node: 1, spec: b"aariaRoles alengths ", closed: false): return false
+	if not ks_input_list(image:, node: ks_input_field(image:, node: 1, name: b"nodeTypes"), spec: b"uid sname ", closed: false): return false
+	if not ks_input_list(image:, node: ks_input_field(image:, node: 1, name: b"opcodes"), spec: b"wid sname ", closed: false): return false
+	if not ks_input_list(image:, node: ks_input_field(image:, node: 1, name: b"props"), spec: b"himage_hint wid sname skind fmeasure fstyleable ", closed: false): return false
+	if not ks_input_list(image:, node: ks_input_field(image:, node: 1, name: b"roles"), spec: b"srole amemberRoles amemberTags sscope saxis borientation bwraps bpress bends otabEntry ", closed: true): return false
+	let enums=ks_input_field(image:, node: 1, name: b"enums")
+	if enums==SC_NONE or image[enums]!=123: return false
+	let count=ks_input_count(image:, node: enums)/2
+	for i in 0..<count:
+		let item=ks_input_child(image:, node: enums, index: i*2+1)
+		if not ks_input_object(image:, node: item, spec: b"avalues sdefault zrefused ", closed: false): return false
+	if not ks_input_sequence(image:, node: ks_input_field(image:, node: 1, name: b"textStyleBodies"), width: 0, kind: 32): return false
+	if not ks_input_table(image:, name: b"symbols", kind: 3): return false
+	if not ks_input_table(image:, name: b"symbolAliases", kind: 2): return false
+	if not ks_input_table(image:, name: b"symbolGlyphs", kind: 13): return false
+	if not ks_input_table(image:, name: b"materials", kind: 7): return false
+	if not ks_input_table(image:, name: b"buttonStyles", kind: 5): return false
+	if not ks_input_table(image:, name: b"controls", kind: 9): return false
+	if not ks_input_table(image:, name: b"textStyles", kind: 10): return false
+	if not ks_input_table(image:, name: b"metrics", kind: 11): return false
+	if not ks_input_table(image:, name: b"lengthRamps", kind: 12): return false
+	return ks_input_table(image:, name: b"scale", kind: 0)

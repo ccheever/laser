@@ -1,0 +1,124 @@
+fn gp_point_pair(x,y: f32) -> gp_P:
+	return gp_P(x:,y:)
+
+fn gp_verb(edit dst: Slice[u32],pos,tag: u32,a,b,c: gp_P) -> u32:
+	if tag<4 and not gp_valid(a): return pos
+	if (tag==2 or tag==3) and not gp_valid(b): return pos
+	if tag==3 and not gp_valid(c): return pos
+	dst[pos]=tag
+	dst[pos+1]=f32_to_bits(a.x)
+	dst[pos+2]=f32_to_bits(a.y)
+	dst[pos+3]=f32_to_bits(b.x)
+	dst[pos+4]=f32_to_bits(b.y)
+	dst[pos+5]=f32_to_bits(c.x)
+	dst[pos+6]=f32_to_bits(c.y)
+	return pos+7
+
+fn gp_corner(edit dst: Slice[u32],pos: u32,center,start,end: gp_P) -> u32:
+	let z=gp_point_pair(x: gp_zero,y: gp_zero)
+	let point=gp_add(a: center,b: start)
+	let n=gp_verb(edit dst:,pos:,tag: 1,a: point,b: z,c: z)
+	if gp_eq(a: start,b: z) or gp_eq(a: end,b: z): return n
+	return gp_verb(edit dst:,pos: n,tag: 4,a: center,b: start,c: end)
+
+fn gp_sign(x: f32) -> f32:
+	if x!=x: return x
+	if (f32_to_bits(x)>>31)!=0: return -gp_one
+	return gp_one
+
+// Input is x, y, width and height followed by zero or four radii.
+// Output capacity for ten verbs covers all four arcs and the closing edge.
+@export_abi
+pub fn gp_box_path(src: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if (src.len!=4 and src.len!=8) or dst.len<70: return 4294967295
+	let x=f32_from_bits(src[0])
+	let y=f32_from_bits(src[1])
+	let w=f32_from_bits(src[2])
+	let h=f32_from_bits(src[3])
+	let r=x+w
+	let t=y+h
+	let z=gp_point_pair(x: gp_zero,y: gp_zero)
+	var n: u32=0
+	if src.len==4:
+		n=gp_verb(edit dst:,pos: n,tag: 0,a: gp_point_pair(x:,y:),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_point_pair(x: r,y:),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_point_pair(x: r,y: t),b: z,c: z)
+		n=gp_verb(edit dst:,pos: n,tag: 1,a: gp_point_pair(x:,y: t),b: z,c: z)
+	else:
+		var factor=gp_one
+		for i in 0..<4:
+			let radius=f32_from_bits(src[4+i])
+			if not gp_finite(radius) or radius<gp_zero: return 0
+			let sum=radius+f32_from_bits(src[4+(i+1)%4])
+			var side=gp_abs(w)
+			if i%2!=0: side=gp_abs(h)
+			if sum>gp_zero: factor=gp_lo(a: factor,b: side/sum)
+		let a=f32_from_bits(src[4])*factor
+		let b=f32_from_bits(src[5])*factor
+		let c=f32_from_bits(src[6])*factor
+		let d=f32_from_bits(src[7])*factor
+		let sx=gp_sign(w)
+		let sy=gp_sign(h)
+		n=gp_verb(edit dst:,pos: n,tag: 0,a: gp_point_pair(x: x+a*sx,y:),b: z,c: z)
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: r-b*sx,y: y+b*sy),start: gp_point_pair(x: gp_zero,y: -b*sy),end: gp_point_pair(x: b*sx,y: gp_zero))
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: r-c*sx,y: t-c*sy),start: gp_point_pair(x: c*sx,y: gp_zero),end: gp_point_pair(x: gp_zero,y: c*sy))
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: x+d*sx,y: t-d*sy),start: gp_point_pair(x: gp_zero,y: d*sy),end: gp_point_pair(x: -d*sx,y: gp_zero))
+		n=gp_corner(edit dst:,pos: n,center: gp_point_pair(x: x+a*sx,y: y+a*sy),start: gp_point_pair(x: -a*sx,y: gp_zero),end: gp_point_pair(x: gp_zero,y: -a*sy))
+	return gp_verb(edit dst:,pos: n,tag: 5,a: z,b: z,c: z)
+
+@export_abi
+pub fn gp_matrix(mode: u32,src: Slice[u32],edit dst: Slice[u32]) -> bool:
+	if dst.len!=6: return false
+	var t=gp_translate(x: gp_zero,y: gp_zero)
+	if mode==1 or mode==2:
+		if src.len!=2: return false
+		let p=gp_read_p(src:,pos: 0)
+		t=gp_translate(x: p.x,y: p.y)
+		if mode==2: t=gp_scale(x: p.x,y: p.y)
+	if mode==3:
+		if src.len!=1: return false
+		let rot=gp_sin_cos(f32_from_bits(src[0]))
+		t=gp_T(a: rot.cosine,b: rot.sine,c: -rot.sine,d: rot.cosine,e: gp_zero,f: gp_zero)
+	if mode==4:
+		if src.len!=12: return false
+		t=gp_multiply(t: gp_transform(src),r: gp_transform(src.tail(6)))
+	if mode>4: return false
+	dst[0]=f32_to_bits(t.a)
+	dst[1]=f32_to_bits(t.b)
+	dst[2]=f32_to_bits(t.c)
+	dst[3]=f32_to_bits(t.d)
+	dst[4]=f32_to_bits(t.e)
+	dst[5]=f32_to_bits(t.f)
+	return true
+
+// Validate a single builder operation before publishing it. A nonfinite
+// control point leaves the path unchanged. Quarter arcs are internal.
+@export_abi
+pub fn gp_append_verb(src: Slice[u32],edit dst: Slice[u32]) -> u32:
+	if src.len!=7 or src[0]>5 or dst.len<7: return 4294967295
+	let a=gp_read_p(src:,pos: 1)
+	let b=gp_read_p(src:,pos: 3)
+	let c=gp_read_p(src:,pos: 5)
+	return gp_verb(edit dst:,pos: 0,tag: src[0],a:,b:,c:)
+
+@export_abi
+pub fn gp_arc_points(src: Slice[u32],edit credit: Slice[u64],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if src.len!=12 or credit.len!=1: return 18446744073709551615
+	var pts: Arena[gp_P]=arena_new(0)
+	var left=credit[0]
+	let o=gp_read_p(src:,pos: 6)
+	let a=gp_read_p(src:,pos: 8)
+	let b=gp_read_p(src:,pos: 10)
+	if not gp_arc(edit pts:,o:,a:,b:,t: gp_transform(src),edit left:):
+		credit[0]=left
+		return 18446744073709551615
+	let n=as_u64(pts.len)*2
+	if n<=as_u64(dst.len):
+		credit[0]=left
+		for i in 0..<pts.len:
+			let p=pts.at(i)
+			dst[2*i]=f32_to_bits(p.x)
+			dst[2*i+1]=f32_to_bits(p.y)
+	return n

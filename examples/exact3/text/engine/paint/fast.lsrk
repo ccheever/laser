@@ -1,0 +1,31 @@
+// Keep the exact addition order inside each cluster, even when the
+// clusters themselves must be visited in reverse order.
+@export_abi
+pub fn te_logical_pen(data: Slice[u32], origin: f64, rtl: bool) -> f64:
+	facets no_gc, fuel
+	var pen=origin
+	var end=data.len/2
+	if rtl:
+		while end>0:
+			var first=end-1
+			let key=data[first*2]
+			while first>0 and data[first*2-2]==key:
+				first-=1
+			var i=first
+			var delta: f64=0.0
+			while i<end:
+				delta=delta+f32_to_f64(f32_from_bits(data[i*2+1]))
+				i+=1
+			pen=pen+delta
+			end=first
+	else:
+		var i: u32=0
+		while i<end:
+			let key=data[i*2]
+			var delta=f32_to_f64(f32_from_bits(data[i*2+1]))
+			i+=1
+			while i<end and data[i*2]==key:
+				delta=delta+f32_to_f64(f32_from_bits(data[i*2+1]))
+				i+=1
+			pen=pen+delta
+	return pen

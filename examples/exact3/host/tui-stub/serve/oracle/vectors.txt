@@ -1,0 +1,240 @@
+pub fn test_tui_serve_text_0() -> bool:
+	if not tui_serve_text(kind: 0,raw: b"",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 0,raw: b"\xe3\x80\x80",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f",n: 7,want: b"\x68\x74\x74\x70\x3a\x2f\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f",n: 8,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x2f",n: 8,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x20\x20\x2f\x70",n: 12,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x20\x20\x2f\x70"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x48\x4f\x53\x54\x3a\x38\x30",n: 14,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x68\x6f\x73\x74\x3a\x38\x30"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x2f\x61",n: 14,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x2f\x61"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x41\xc3\x89\x7a\x2f",n: 13,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x61\xc3\x89\x7a\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x20\x20\x48\x6f\x53\x74\x2f\x2f\x2f\x2f\x09",n: 8,want: b"\x68\x6f\x73\x74\x2f\x2f\x2f\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x48\x54\x54\x50\x3a\x2f\x2f\x41\x42\x43\x2f",n: 11,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x61\x62\x63\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x2f\x2f\x2f",n: 3,want: b"\x2f\x2f\x2f"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x61\x2f\x20\x62",n: 4,want: b"\x61\x2f\x20\x62"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x20\x41\xc2\xa0\x2f\x71",n: 13,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x20\x61\xc2\xa0\x2f\x71"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x68",n: 9,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x68"): return false
+	if not tui_serve_text(kind: 0,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x7a",n: 8,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x7a"): return false
+	if not tui_serve_text(kind: 0,raw: b"\xff",n: 4294967295,want: b""): return false
+	return true
+pub fn test_tui_serve_text_1() -> bool:
+	if not tui_serve_text(kind: 1,raw: b"",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 1,raw: b"\xe3\x80\x80",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f",n: 5,want: b"\x68\x74\x74\x70\x3a"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f",n: 6,want: b"\x68\x74\x74\x70\x73\x3a"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x2f",n: 5,want: b"\x68\x74\x74\x70\x3a"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x20\x20\x2f\x70",n: 12,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x20\x20\x2f\x70"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x48\x4f\x53\x54\x3a\x38\x30",n: 14,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x68\x6f\x73\x74\x3a\x38\x30"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x2f\x61",n: 14,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x2f\x61"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x41\xc3\x89\x7a\x2f",n: 12,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x61\xc3\x89\x7a"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x20\x20\x48\x6f\x53\x74\x2f\x2f\x2f\x2f\x09",n: 4,want: b"\x68\x6f\x73\x74"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x48\x54\x54\x50\x3a\x2f\x2f\x41\x42\x43\x2f",n: 10,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x61\x62\x63"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x2f\x2f\x2f",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 1,raw: b"\x61\x2f\x20\x62",n: 4,want: b"\x61\x2f\x20\x62"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x20\x41\xc2\xa0\x2f\x71",n: 13,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x20\x61\xc2\xa0\x2f\x71"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x68",n: 9,want: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x68"): return false
+	if not tui_serve_text(kind: 1,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x7a",n: 8,want: b"\x68\x74\x74\x70\x3a\x2f\x2f\x7a"): return false
+	if not tui_serve_text(kind: 1,raw: b"\xff",n: 4294967295,want: b""): return false
+	return true
+pub fn test_tui_serve_text_2() -> bool:
+	if not tui_serve_text(kind: 2,raw: b"",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\xe3\x80\x80",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x2f",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x20\x20\x2f\x70",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x48\x4f\x53\x54\x3a\x38\x30",n: 7,want: b"\x68\x6f\x73\x74\x3a\x38\x30"): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x2f\x61",n: 5,want: b"\x5b\x3a\x3a\x31\x5d"): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x41\xc3\x89\x7a\x2f",n: 4,want: b"\x61\xc3\x89\x7a"): return false
+	if not tui_serve_text(kind: 2,raw: b"\x20\x20\x48\x6f\x53\x74\x2f\x2f\x2f\x2f\x09",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x48\x54\x54\x50\x3a\x2f\x2f\x41\x42\x43\x2f",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x2f\x2f\x2f",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x61\x2f\x20\x62",n: 0,want: b""): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x20\x41\xc2\xa0\x2f\x71",n: 1,want: b"\x61"): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x68",n: 1,want: b"\x68"): return false
+	if not tui_serve_text(kind: 2,raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x7a",n: 1,want: b"\x7a"): return false
+	if not tui_serve_text(kind: 2,raw: b"\xff",n: 4294967295,want: b""): return false
+	return true
+pub fn test_tui_serve_admission() -> bool:
+	if not tui_serve_request(up: true,flags: 0,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 0,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x65\x74\x63\x68\x20\x68\x61\x6e\x64\x6c\x65\x72\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_serve_request(up: true,flags: 1,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x74\x20\x61\x20\x76\x61\x6c\x69\x64\x20\x52\x46\x43\x20\x36\x34\x35\x35\x20\x57\x65\x62\x53\x6f\x63\x6b\x65\x74\x20\x75\x70\x67\x72\x61\x64\x65"): return false
+	if not tui_serve_request(up: false,flags: 1,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 2,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 2,want: b""): return false
+	if not tui_serve_request(up: true,flags: 3,want: b"\x73\x65\x72\x76\x65\x72\x20\x77\x61\x73\x20\x73\x74\x6f\x70\x70\x65\x64"): return false
+	if not tui_serve_request(up: false,flags: 3,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 4,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 4,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x65\x74\x63\x68\x20\x68\x61\x6e\x64\x6c\x65\x72\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_serve_request(up: true,flags: 5,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x74\x20\x61\x20\x76\x61\x6c\x69\x64\x20\x52\x46\x43\x20\x36\x34\x35\x35\x20\x57\x65\x62\x53\x6f\x63\x6b\x65\x74\x20\x75\x70\x67\x72\x61\x64\x65"): return false
+	if not tui_serve_request(up: false,flags: 5,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 6,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 6,want: b""): return false
+	if not tui_serve_request(up: true,flags: 7,want: b"\x75\x70\x67\x72\x61\x64\x65\x57\x65\x62\x53\x6f\x63\x6b\x65\x74\x20\x61\x6c\x72\x65\x61\x64\x79\x20\x63\x61\x6c\x6c\x65\x64\x20\x66\x6f\x72\x20\x74\x68\x69\x73\x20\x72\x65\x71\x75\x65\x73\x74"): return false
+	if not tui_serve_request(up: false,flags: 7,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 8,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 8,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x65\x74\x63\x68\x20\x68\x61\x6e\x64\x6c\x65\x72\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_serve_request(up: true,flags: 9,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x74\x20\x61\x20\x76\x61\x6c\x69\x64\x20\x52\x46\x43\x20\x36\x34\x35\x35\x20\x57\x65\x62\x53\x6f\x63\x6b\x65\x74\x20\x75\x70\x67\x72\x61\x64\x65"): return false
+	if not tui_serve_request(up: false,flags: 9,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 10,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 10,want: b""): return false
+	if not tui_serve_request(up: true,flags: 11,want: b""): return false
+	if not tui_serve_request(up: false,flags: 11,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 12,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 12,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x20\x72\x65\x71\x75\x69\x72\x65\x73\x20\x61\x20\x66\x65\x74\x63\x68\x20\x68\x61\x6e\x64\x6c\x65\x72\x20\x66\x75\x6e\x63\x74\x69\x6f\x6e"): return false
+	if not tui_serve_request(up: true,flags: 13,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x74\x20\x61\x20\x76\x61\x6c\x69\x64\x20\x52\x46\x43\x20\x36\x34\x35\x35\x20\x57\x65\x62\x53\x6f\x63\x6b\x65\x74\x20\x75\x70\x67\x72\x61\x64\x65"): return false
+	if not tui_serve_request(up: false,flags: 13,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	if not tui_serve_request(up: true,flags: 14,want: b"\x72\x65\x71\x75\x65\x73\x74\x20\x69\x73\x20\x6e\x6f\x20\x6c\x6f\x6e\x67\x65\x72\x20\x70\x65\x6e\x64\x69\x6e\x67"): return false
+	if not tui_serve_request(up: false,flags: 14,want: b""): return false
+	if not tui_serve_request(up: true,flags: 15,want: b"\x75\x70\x67\x72\x61\x64\x65\x57\x65\x62\x53\x6f\x63\x6b\x65\x74\x20\x61\x6c\x72\x65\x61\x64\x79\x20\x63\x61\x6c\x6c\x65\x64\x20\x66\x6f\x72\x20\x74\x68\x69\x73\x20\x72\x65\x71\x75\x65\x73\x74"): return false
+	if not tui_serve_request(up: false,flags: 15,want: b"\x74\x75\x69\x2e\x73\x65\x72\x76\x65\x28\x29\x20\x63\x61\x6e\x6e\x6f\x74\x20\x62\x69\x6e\x64\x20\x73\x6f\x63\x6b\x65\x74\x73\x20\x64\x75\x72\x69\x6e\x67\x20\x68\x6f\x74\x2d\x72\x65\x6c\x6f\x61\x64\x20\x73\x74\x61\x67\x69\x6e\x67"): return false
+	return true
+pub fn test_tui_serve_zero_guard() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=2
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 1,status: 1,used: 2,len: 0,notified: 0,held: 0): return false
+	return true
+pub fn test_tui_serve_queue_0() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 0,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 0,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 18446744073709551615,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 3,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 7,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 0,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 0,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 9,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 0,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 4,amount: 0,limit: 0,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	return true
+pub fn test_tui_serve_queue_1() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 1,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 1,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 1,status: 2,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 1,status: 0,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 1,status: 0,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 18446744073709551615,limit: 1,status: 0,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 1,status: 1,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 3,limit: 1,status: 0,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 7,limit: 1,status: 0,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 1,status: 0,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 1,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 9,limit: 1,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 1,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 4,amount: 0,limit: 1,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	return true
+pub fn test_tui_serve_queue_2() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 7,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 7,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 7,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 7,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 7,status: 2,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 7,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 7,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 18446744073709551615,limit: 7,status: 0,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 7,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 3,limit: 7,status: 1,used: 7,len: 4,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 7,limit: 7,status: 0,used: 7,len: 4,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 7,status: 1,used: 5,len: 2,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 7,status: 1,used: 3,len: 0,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 7,status: 2,used: 3,len: 0,notified: 0,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 7,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 7,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 7,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 9,limit: 7,status: 0,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 7,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 7,status: 2,used: 2,len: 2,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 4,amount: 0,limit: 7,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	return true
+pub fn test_tui_serve_queue_3() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 9,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 9,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 9,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 9,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 9,status: 2,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 9,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 9,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 18446744073709551615,limit: 9,status: 0,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 9,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 3,limit: 9,status: 1,used: 7,len: 4,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 7,limit: 9,status: 0,used: 7,len: 4,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 9,status: 1,used: 5,len: 2,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 9,status: 1,used: 3,len: 0,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 9,status: 2,used: 3,len: 0,notified: 0,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 9,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 9,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 9,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 9,limit: 9,status: 2,used: 9,len: 9,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 9,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 9,status: 2,used: 2,len: 2,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 4,amount: 0,limit: 9,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	return true
+pub fn test_tui_serve_queue_4() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 10,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 10,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 10,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 10,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 10,status: 2,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 10,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 10,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 18446744073709551615,limit: 10,status: 0,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 10,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 3,limit: 10,status: 1,used: 7,len: 4,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 7,limit: 10,status: 1,used: 10,len: 7,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 10,status: 1,used: 5,len: 2,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 10,status: 1,used: 3,len: 0,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 10,status: 2,used: 3,len: 0,notified: 0,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 10,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 10,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 10,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 9,limit: 10,status: 2,used: 9,len: 9,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 10,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 10,status: 2,used: 2,len: 2,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 4,amount: 0,limit: 10,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	return true
+pub fn test_tui_serve_queue_5() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 18446744073709551615,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 18446744073709551615,status: 2,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 18446744073709551615,status: 1,used: 0,len: 0,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 18446744073709551615,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 18446744073709551615,status: 2,used: 1,len: 1,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 18446744073709551615,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 4,limit: 18446744073709551615,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 18446744073709551615,limit: 18446744073709551615,status: 0,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 18446744073709551615,status: 1,used: 4,len: 4,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 3,limit: 18446744073709551615,status: 1,used: 7,len: 4,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 7,limit: 18446744073709551615,status: 1,used: 10,len: 7,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 18446744073709551615,status: 1,used: 5,len: 2,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 0,limit: 18446744073709551615,status: 1,used: 3,len: 0,notified: 1,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 18446744073709551615,status: 2,used: 3,len: 0,notified: 0,held: 3): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 18446744073709551615,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 18446744073709551615,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 18446744073709551615,status: 1,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 9,limit: 18446744073709551615,status: 2,used: 9,len: 9,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 18446744073709551615,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 2,amount: 2,limit: 18446744073709551615,status: 2,used: 2,len: 2,notified: 1,held: 0): return false
+	if not tui_serve_queue(edit s: s.as_mut_slice(),op: 4,amount: 0,limit: 18446744073709551615,status: 2,used: 0,len: 0,notified: 0,held: 0): return false
+	return true

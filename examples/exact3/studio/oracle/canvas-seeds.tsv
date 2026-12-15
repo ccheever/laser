@@ -1,0 +1,4 @@
+return count==hits	return count!=hits
+return matches==expected	return matches!=expected
+b: app)==expected	b: app)!=expected
+(value>limit)==exceeded	(value<limit)==exceeded

@@ -1,0 +1,90 @@
+// game/data's shape nodes are in preorder. Words 4 and 6 give the
+// offsets of the first node after the subtree and of the parent.
+fn p3_mesh_schema_row(edit nodes: Slice[u64], at, kind: u32, id: u64, count, tag, end, parent: u32) -> u32:
+	nodes[at]=as_u64(kind)
+	nodes[at+1]=id
+	nodes[at+2]=as_u64(count)
+	nodes[at+3]=as_u64(tag)
+	nodes[at+4]=as_u64(end)
+	nodes[at+5]=0
+	nodes[at+6]=as_u64(parent)
+	nodes[at+7]=as_u64(GD_NONE)
+	return at+8
+
+fn p3_mesh_shape(edit nodes: Slice[u64]) -> u32:
+	facets fuel
+	if nodes.len<72: return 0
+	let id=gd_fnv1a(b"exact.physics.tri_mesh_3d")
+	let vector=gd_fnv1a(b"Vec3")
+	let a=p3_mesh_schema_row(edit nodes:, at: 0, kind: 15, id:, count: 2, tag: 0, end: 72, parent: GD_NONE)
+	let b=p3_mesh_schema_row(edit nodes:, at: a, kind: 12, id: 0, count: 0, tag: 0, end: 48, parent: 0)
+	let c=p3_mesh_schema_row(edit nodes:, at: b, kind: 15, id: vector, count: 3, tag: 0, end: 48, parent: a)
+	for i in 0..<3:
+		let at=c+8*i
+		let after=p3_mesh_schema_row(edit nodes:, at:, kind: 9, id: 0, count: 0, tag: i, end: at+8, parent: b)
+	let d=p3_mesh_schema_row(edit nodes:, at: 48, kind: 12, id: 0, count: 0, tag: 1, end: 72, parent: 0)
+	let e=p3_mesh_schema_row(edit nodes:, at: d, kind: 13, id: 0, count: 3, tag: 0, end: 72, parent: 48)
+	let end=p3_mesh_schema_row(edit nodes:, at: e, kind: 3, id: 0, count: 0, tag: 0, end: 72, parent: d)
+	let least=gd_measure(edit nodes:)
+	return end
+
+// Encode only the topology. Derived tables never enter a save.
+@export_abi
+pub fn p3_mesh_encode(s: Slice[u32], edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let m=p3_mesh_view(s)
+	let nv=m.vertices.count
+	let nt=m.triangles.count
+	if as_u64(at)+8+12*(as_u64(nv)+as_u64(nt))>as_u64(dst.len): return GD_NONE
+	var pos=gd_put(edit dst:, at:, kind: 3, bits: as_u64(nv))
+	let xyz=3*nv
+	for i in 0..<xyz:
+		pos=gd_put(edit dst:, at: pos, kind: 9, bits: as_u64(s[m.vertices.start+i]))
+	pos=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(nt))
+	let indices=3*nt
+	for j in 0..<indices:
+		pos=gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(s[m.triangles.start+j]))
+	return pos
+
+// Decode the two growing lists with the same offset and error ordering
+// as the saved-data reader. Never size a collection from an unchecked count.
+@export_abi
+pub fn p3_mesh_decode(src: Slice[u8], at: u32, edit packed: Slice[u32], edit s: Slice[u32], edit tmp: Slice[u32]) -> GDReader:
+	facets fuel
+	var r=gd_reader()
+	r.pos=at
+	var pos: u32=2
+	for list in 0..<2:
+		let count=gd_length(edit r:, src:, count: true)
+		if r.code!=0: return r
+		if packed.len<2:
+			let where_at=r.pos
+			let refused=gd_error(edit r:, code: 8, at: where_at, why: 0)
+			return r
+		packed[list]=count
+		var kind: u32=9
+		if list==1: kind=3
+		for i in 0..<count:
+			for j in 0..<3:
+				let word=gd_read(edit r:, src:, kind:)
+				if r.code!=0: return r
+				if pos>=packed.len:
+					let where_at=r.pos
+					let refused=gd_error(edit r:, code: 8, at: where_at, why: 0)
+					return r
+				packed[pos]=as_u32(word)
+				pos=pos+1
+	let status=p3_mesh_seal(src: packed.take(pos), edit s:, edit tmp:)
+	if status==8:
+		let where_at=r.pos
+		let short=gd_error(edit r:, code: 8, at: where_at, why: 0)
+	else if status!=0:
+		let invalid=gd_error(edit r:, code: 2, at:, why: 0x5033)
+	return r
+
+@export_abi
+pub fn p3_mesh_shape_bytes(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var nodes: FixedArray[u64, 72]=fixed_new()
+	let size=p3_mesh_shape(edit nodes: nodes.as_mut_slice())
+	return gd_shape_encode(nodes: nodes.as_slice().take(size), root: 0, edit dst:)

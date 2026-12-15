@@ -1,0 +1,7 @@
+// CsBinds.names names an edge range. A singleton borrows the name
+// directly, so Each, Match and Let require no new edge allocation.
+@export_abi
+pub fn cs_binds_is_empty(names, single, index: u32, ranges: Slice[u32]) -> bool:
+  if single!=CS_NONE or index!=CS_NONE: return false
+  if names==CS_NONE: return true
+  return ranges[names*2]==ranges[names*2+1]

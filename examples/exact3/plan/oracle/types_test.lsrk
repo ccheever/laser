@@ -16,6 +16,7 @@ pub fn test_plan_code_error_at() -> bool:
 	let e=plan_code_error_at(code:, table: 5, row: 6, field: 9)
 	let inner=e.code
 	if e.tag!=PLAN_BAD_CODE or e.table!=5 or e.row!=6 or e.field!=9: return false
+	if e.x!=0 or e.y!=0: return false
 	if inner.pc!=23 or inner.tag!=PLAN_CODE_BAD_INDEX or inner.name!=7 or inner.value!=31: return false
 	let status=plan_status(e)
 	match status:
@@ -23,3 +24,86 @@ pub fn test_plan_code_error_at() -> bool:
 		PlanStatus.Refused: return true
 		PlanStatus.Full: return false
 		PlanStatus.Cancelled: return false
+
+// Use wider arithmetic in the test to distinguish a past-end cursor from
+// an empty range exactly at the end. Exercise u32 overflow separately.
+fn plan_probe_span(offset, len, limit: u32) -> bool:
+	facets no_gc
+	let end=as_u64(offset)+as_u64(len)
+	let fits=end<=as_u64(limit)
+	let span=PlanRange(start: offset, len:)
+	if plan_range_is_empty(span)!=(len==0): return false
+	if plan_bytes_fit(span: PlanBytes(offset:, len:), limit:)!=fits: return false
+	if plan_code_fit(span: PlanCode(offset:, len:), limit:)!=fits: return false
+	let it=plan_range_iter(span:, limit:)
+	if not fits: return it.front==PLAN_NONE and it.back==PLAN_NONE
+	return it.front==offset and as_u64(it.back)==end
+
+pub fn test_plan_span_edges() -> bool:
+	facets no_gc
+	for i in 0..<4:
+		for j in 0..<4:
+			for k in 0..<4:
+				if not plan_probe_span(offset: i, len: j, limit: k): return false
+				if not plan_probe_span(offset: PLAN_NONE-i, len: j, limit: PLAN_NONE-k): return false
+				if not plan_probe_span(offset: i, len: PLAN_NONE-j, limit: PLAN_NONE-k): return false
+	return true
+
+fn plan_probe_status(e: PlanError) -> u32:
+	facets no_gc
+	let status=plan_status(e)
+	match status:
+		PlanStatus.Ready: return 0
+		PlanStatus.Refused: return 1
+		PlanStatus.Full: return 2
+		PlanStatus.Cancelled: return 3
+
+pub fn test_plan_error_fields() -> bool:
+	facets no_gc
+	for tag in 0..<38:
+		let err=plan_error(tag:, x: 4294967298, y: 18446744073709551615)
+		let code=err.code
+		if err.tag!=tag or err.table!=PLAN_NONE or err.row!=PLAN_NONE or err.field!=PLAN_NONE: return false
+		if err.x!=4294967298 or err.y!=18446744073709551615: return false
+		if code.tag!=0 or code.pc!=0 or code.name!=0 or code.value!=0: return false
+		var expected: u32=1
+		if tag==0: expected=0
+		if tag==36: expected=2
+		if plan_probe_status(err)!=expected: return false
+	return true
+
+// Freeze the numeric contract separately from the declarations. A test
+// comparing only symbolic tags would also follow accidental renumbering.
+pub fn test_plan_shared_constants() -> bool:
+	facets no_gc
+	if PLAN_NONE!=4294967295 or PLAN_MAX_COUNT!=67108864: return false
+	if PLAN_RESERVE!=1024 or PLAN_MAX_SITE_DEPTH!=256: return false
+	if PLAN_MAX_VALUE_NODES!=16777216 or PLAN_MAX_STRING!=67108864: return false
+	if PLAN_MAX_VALUE_BYTES!=67108864 or PLAN_MAX_VALUE_DEPTH!=64: return false
+	if PLAN_MAX_LIST_STEPS!=65536 or PLAN_INLINE_CAP!=14: return false
+	if PLAN_LAUNCH_ROWS!=8 or PLAN_ROW_FIELDS!=65536: return false
+	if PLAN_FIELD_POINTER_DEPTH!=127 or PLAN_OK!=0: return false
+	if PLAN_TRUNCATED!=1 or PLAN_BAD_MAGIC!=2: return false
+	if PLAN_DERIVE_ORDER!=3 or PLAN_WRONG_ENTRY!=4: return false
+	if PLAN_WRONG_SURFACE!=5 or PLAN_UNSUPPORTED_VERSION!=6: return false
+	if PLAN_FORMAT_DIGEST_MISMATCH!=7 or PLAN_UNADMITTED_TABLE!=8: return false
+	if PLAN_TABLE_DIGEST_MISMATCH!=9 or PLAN_BAD_COUNT!=10: return false
+	if PLAN_BAD_UTF8!=11 or PLAN_TRAILING_BYTES!=12: return false
+	if PLAN_UNKNOWN_ENUM!=13 or PLAN_BAD_REFERENCE!=14: return false
+	if PLAN_BAD_CODE!=15 or PLAN_UNKNOWN_VALUE_TAG!=16: return false
+	if PLAN_NON_FINITE_VALUE!=17 or PLAN_VALUE_TOO_DEEP!=18: return false
+	if PLAN_REGION_ARMS!=19 or PLAN_ARM_OWNER!=20: return false
+	if PLAN_TIMER_WAIT!=21 or PLAN_ZERO_INTERVAL!=22: return false
+	if PLAN_FRAME_TIMER!=23 or PLAN_MUTATION_SLOT_OWNED!=24: return false
+	if PLAN_MUTATION_SLOT_TYPE!=25 or PLAN_FACE_WEIGHT!=26: return false
+	if PLAN_FACE_STRETCH!=27 or PLAN_FACE_SOURCE!=28: return false
+	if PLAN_DUPLICATE_FACE!=29 or PLAN_STACK_MEMBERS!=30: return false
+	if PLAN_STACK_MEMBER!=31 or PLAN_GENERIC_STACKS!=32: return false
+	if PLAN_TOO_MANY_STACKS!=33 or PLAN_SITE_TOO_DEEP!=34: return false
+	if PLAN_TYPE_CYCLE!=35 or PLAN_CAPACITY!=36: return false
+	if PLAN_INVALID!=37 or PLAN_CODE_EMPTY!=1: return false
+	if PLAN_CODE_TRUNCATED!=2 or PLAN_CODE_UNKNOWN_OPCODE!=3: return false
+	if PLAN_CODE_NON_FINITE!=4 or PLAN_CODE_BAD_INDEX!=5: return false
+	if PLAN_CODE_BAD_ENUM!=6 or PLAN_CODE_NO_RETURN!=7: return false
+	if PLAN_CODE_BAD_JUMP!=8: return false
+	return true

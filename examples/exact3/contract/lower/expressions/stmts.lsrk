@@ -1,0 +1,371 @@
+// Statement tags start at 32 and retain CsStmt order. Slot, resource,
+// source and mutation IDs refer to the current builder generation.
+fn cl_expressions_stmt(state: PlanAsm, edit dst: Arena[u8], tag, a, b, n: u32) -> bool:
+  facets fuel
+  if tag==33: return plan_asm_store_slot(state:, edit dst:, value: a)
+  if tag==34: return plan_asm_command(state:, edit dst:, name: a, n:)
+  if tag==35: return plan_asm_send(state:, edit dst:, mutation: a, source: b, n:)
+  if tag==36: return plan_asm_refresh(state:, edit dst:, value: a)
+  if tag==37 or tag==38: return plan_code_one(state:, edit dst:, op: as_u8(tag+17), kind: 7, bits: as_u64(a))
+  return false
+
+@export_abi
+pub fn cl_expressions_slot_named(slots, mutations: Slice[u32], mutation: bool, index: u32) -> u32:
+  if mutation:
+    if index>=mutations.len: return CL_NONE
+    return mutations[index]
+  if index>=slots.len: return CL_NONE
+  return slots[index]
+
+@export_abi
+pub fn cl_expressions_write_pc(action, pc: u32) -> u64:
+  return (as_u64(action)<<32)|as_u64(pc)
+
+@export_abi
+pub fn cl_expressions_arguments(count: u64) -> u32:
+  if cl_operand_result(n: count, width: 16).status!=0: return CL_NONE
+  return as_u32(count)
+
+// The caller resolves slot names, module package IDs and dynamic surfaces
+// in the input generation. Record writes relative to this action only.
+@export_abi
+pub fn cl_stmts(rows, edges: Slice[u32], edit code: Slice[u8], body, scope: u32) -> u32:
+  facets fuel
+  if body>=rows.len/5 or rows[body*5]<32: return CL_NONE
+  return cl_expr_code(rows:, edges:, edit code:, expr: body, scope:, locals: 0)
+
+// Result 0 no local receiver, 1 reserve a parallel unit receiver,
+// 2 append the existing slot. Names here are interned in the same store.
+@export_abi
+pub fn cl_expressions_local_write(text: Slice[u8], modules, commands: Slice[u32], receiver: u32) -> u32:
+  facets fuel
+  if modules.len%3!=0: return CL_NONE
+  let n=modules.len/3
+  for i in 0..<n:
+    let off=modules[i*3+1]
+    let size=modules[i*3+2]
+    if off>text.len or size>text.len-off: return CL_NONE
+    let package=text.tail(off).take(size)
+    if not cl_text(package): return CL_NONE
+    if size<6 or not package.eq_at(0,b"local/"): continue
+    for j in 0..<commands.len:
+      if commands[j]==modules[i*3]:
+        if receiver==CL_NONE: return 1
+        return 2
+  return 0
+
+// In a preorder node projection, each attribute references exact UTF-8
+// name IDs and the unmodified CsExpr tag. Collect every surface declaration.
+@export_abi
+pub fn cl_expressions_canvas_targets(attrs: Slice[u32], canvas, surface: u32, edit targets: Slice[u32]) -> u32:
+  facets fuel
+  if attrs.len%4!=0: return CL_NONE
+  let n=attrs.len/4
+  var count: u32=0
+  for i in 0..<n:
+    let a=i*4
+    if attrs[a]!=canvas or attrs[a+1]!=surface: continue
+    if attrs[a+2]!=7 and attrs[a+2]!=10: continue
+    let id=attrs[a+3]
+    var j: u32=0
+    while j<count and targets[j]<id:
+      j+=1
+    if j<count and targets[j]==id: continue
+    if count>=targets.len: return CL_NONE
+    var k=count
+    while k>j:
+      targets[k]=targets[k-1]
+      k=k-1
+    targets[j]=id
+    count+=1
+  return count
+
+// On an ordinary resource retry is an if-failed refresh with no else arm.
+// Both forward edges land immediately after the unconditional jump.
+fn cl_expressions_retry(edit state: PlanAsm, edit dst: Arena[u8], edit labels: Arena[u64], edit patches: Arena[PlanCodePatch], id: u32) -> bool:
+  facets fuel
+  let done=plan_asm_label(edit state:, edit labels:)
+  if not plan_asm_failed_resource(state:, edit dst:, value: id): return false
+  if not plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label: done): return false
+  if not plan_asm_refresh(state:, edit dst:, value: id): return false
+  if not plan_asm_jump(edit state:, edit dst:, edit patches:, label: done): return false
+  return plan_asm_place(state:, dst:, edit labels:, label: done)
+
+// Each element is [tag start, length, first attribute, count]. A missing
+// tag represents a component use or children hole. Attributes and literal
+// list entries are [key start, length, value start, length]. A missing
+// attribute value is dynamic. Only the last id on an element participates.
+// 0 accepts, a positive index names the first missing file plus one.
+@export_abi
+pub fn cl_expressions_share_pictures(text: Slice[u8], nodes, attrs, files: Slice[u32], edit slots: Slice[u64]) -> u32:
+  facets fuel
+  if nodes.len%4!=0 or attrs.len%4!=0 or files.len%4!=0 or slots.len%2!=0: return CL_NONE
+  let elements=nodes.len/4
+  let count=attrs.len/4
+  for i in 0..<slots.len:
+    slots[i]=0
+  for i in 0..<elements:
+    let off=nodes[4*i]
+    let size=nodes[4*i+1]
+    let first=nodes[4*i+2]
+    var left=nodes[4*i+3]
+    if off==CL_NONE: return 0
+    if off>text.len or size>text.len-off or first>count or left>count-first: return CL_NONE
+    let tag=text.tail(off).take(size)
+    if not cl_text(tag): return CL_NONE
+    if cl_same(a: tag, b: b"markdown"): return 0
+    while left>0:
+      left=left-1
+      let k=(first+left)*4
+      if not cl_expressions_ranges(text:, rows: attrs.tail(k).take(2)): return CL_NONE
+      if not cl_same(a: text.tail(attrs[k]).take(attrs[k+1]), b: b"id"): continue
+      if attrs[k+2]==CL_NONE: return 0
+      if not cl_expressions_ranges(text:, rows: attrs.tail(k+2).take(2)): return CL_NONE
+      let placed=base_map_bytes(edit slots:, data: text, at: attrs[k+2], n: attrs[k+3], op: 1, value: 1)
+      if (placed>>32)>2: return CL_NONE
+      break
+  if not cl_expressions_ranges(text:, rows: files): return CL_NONE
+  let n=files.len/4
+  for i in 0..<n:
+    let k=i*4
+    if not cl_same(a: text.tail(files[k]).take(files[k+1]), b: b"files"): continue
+    let at=files[k+2]
+    let len=files[k+3]
+    if len==0 or text[at]!=35: continue
+    if base_map_bytes(edit slots:, data: text, at: at+1, n: len-1, op: 0, value: 0)==0: return i+1
+  return 0
+
+// Embed a branch-free instruction or a complete retry fragment in a live
+// caller. Absolute labels are rebased to the caller's current position.
+@export_abi
+pub fn cl_expr_statement_bytes(kind, a, b, argc, pc: u32, edit code: Slice[u8]) -> u32:
+  facets fuel
+  var dst: Arena[u8]=arena_new(0)
+  var state=plan_asm_new()
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  if kind==38 and b==0:
+    if not cl_expressions_retry(edit state:, edit dst:, edit labels:, edit patches:, id: a): return CL_NONE
+  else:
+    if not cl_expressions_stmt(state:, edit dst:, tag: kind, a:, b:, n: argc): return CL_NONE
+  let n=dst.len
+  if n>code.len or n>CL_NONE-pc: return CL_NONE
+  for i in 0..<labels.len:
+    labels[i]=labels.at(i)+as_u64(pc)
+  if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return CL_NONE
+  for i in 0..<n:
+    code[i]=dst.at(i)
+  return n
+
+// Own the lexical block cursor. Tags 32 and 34 are let and command.
+// A named write only binds when read in the remaining statements.
+@export_abi
+pub fn cl_expr_block_next(edit cursor: Slice[u32], count, tag: u32, named, read: bool) -> u64:
+  if cursor.len!=2 or cursor[0]>count or cursor[1]>cursor[0]: return 0
+  let index=cursor[0]
+  if index==count:
+    if cursor[1]==0: return 0x500000000
+    cursor[1]=cursor[1]-1
+    return 0x400000000
+  cursor[0]=index+1
+  if tag==32 or (tag==34 and named and read):
+    cursor[1]=cursor[1]+1
+    if tag==32: return 0x100000000|as_u64(index)
+    return 0x200000000|as_u64(index)
+  return 0x300000000|as_u64(index)
+
+// Common conditional and option branch protocol. Commands are: expression,
+// reserve labels and jump, unwrap/bind, first block, drop, else label,
+// pop None, second block, end. Arm scopes never escape the parent.
+@export_abi
+pub fn cl_expr_branch(option: bool, step: u32) -> u32:
+  let plain=b"\x01\x02\x04\x06\x08\x09"
+  let some=b"\x01\x03\x05\x04\x07\x06\x0a\x08\x09"
+  if option:
+    if step>=some.len: return 0
+    return as_u32(some[step])
+  if step>=plain.len: return 0
+  return as_u32(plain[step])
+
+// 1 local send, 2 host command, 3 host command that sets the locale.
+@export_abi
+pub fn cl_expr_command_target(name, package: Slice[u8]) -> u32:
+  facets fuel
+  if package.len>=6 and package.eq_at(0,b"local/"): return 1
+  if cl_same(a: name, b: b"setLocale"): return 3
+  return 2
+
+@export_abi
+pub fn cl_expr_activity(source: Slice[u8]) -> bool:
+  facets fuel
+  return cl_same(a: source, b: b"startActivity") or cl_same(a: source, b: b"updateActivity") or cl_same(a: source, b: b"endActivity")
+
+@export_abi
+pub fn cl_expr_activity_descriptor(ids: Slice[u32], edit text: Slice[u8]) -> u32:
+  facets fuel
+  var pos: u32=0
+  for i in 0..<ids.len:
+    if i>0: pos=cl_put(edit dst: text, pos:, part: b",")
+    pos=cl_decimal(edit dst: text, pos:, value: ids[i])
+    if pos==CL_NONE: return CL_NONE
+  return pos
+
+// A command has at most ten fixed requests plus a key/value pair per
+// named record field. Values in the lower word refer to source arguments
+// or fields. The caller stops immediately on the first fatal completion.
+@export_abi
+pub fn cl_expr_command_plan(name: Slice[u8], argc: u32, origin, canvas: bool, fields: Slice[u32], edit events: Slice[u64]) -> u32:
+  facets fuel
+  if events.len<10 or fields.len>(events.len-10)/2: return CL_NONE
+  if origin:
+    events[0]=0x100000000
+    return 1
+  let observe=cl_same(a: name, b: b"observe")
+  var pos: u32=0
+  if observe or cl_same(a: name, b: b"observeAttributes"):
+    if observe:
+      if argc==0: return CL_NONE
+      events[0]=0xb00000000
+      events[1]=0xc00000000
+      if argc>2: events[1]=0xb00000002
+      pos=2
+    for i in 0..<fields.len:
+      if fields[i]==CL_NONE: continue
+      events[pos]=0xd00000000|as_u64(fields[i])
+      events[pos+1]=0xe00000000|as_u64(fields[i])
+      pos+=2
+    events[pos]=0xa00000000|as_u64(pos)
+    return pos+1
+  if cl_same(a: name, b: b"sendGameMessage"):
+    if argc<3:
+      events[0]=0xf00000000
+      return 1
+    events[0]=0x1000000000
+    events[1]=0x1000000001
+    events[2]=0x1100000002
+    pos=3
+    if argc==4:
+      events[pos]=0x1200000003
+      pos+=1
+    events[pos]=0x1300000004
+    if argc>3: events[pos]=0x1300000005
+    return pos+1
+  if cl_same(a: name, b: b"setMode"):
+    events[pos]=0x200000000
+    pos+=1
+  if cl_same(a: name, b: b"share"):
+    events[pos]=0x300000000
+    pos+=1
+  events[pos]=0x400000000
+  pos+=1
+  if name.len>=7 and name.eq_at(0,b"@local/"):
+    events[pos]=0x500000000
+    pos+=1
+  events[pos]=0x600000000
+  pos+=1
+  if cl_same(a: name, b: b"scrollIntoView"):
+    events[pos]=0x700000000
+    pos+=1
+  events[pos]=0x800000000
+  pos+=1
+  if cl_same(a: name, b: b"postMessage") and not canvas:
+    events[pos]=0x900000000
+    pos+=1
+  events[pos]=0xaffffffff
+  return pos+1
+
+// Each span keeps line, inclusive column, exclusive column and source.
+// The syntax projection includes arguments, gates and nested blocks.
+@export_abi
+pub fn cl_expr_reads_write(site, reads: Slice[u32]) -> bool:
+  facets fuel
+  if site.len!=4 or reads.len%4!=0: return false
+  let count=reads.len/4
+  for i in 0..<count:
+    let off=i*4
+    if site[0]==reads[off] and site[1]==reads[off+1] and site[2]==reads[off+2] and site[3]==reads[off+3]: return true
+  return false
+
+@export_abi
+pub fn cl_expr_observe_record(name: Slice[u8]) -> u32:
+  facets fuel
+  if cl_same(a: name, b: b"observe"): return 1
+  if cl_same(a: name, b: b"observeAttributes"): return 0
+  return CL_NONE
+
+// Set the origin action, lower the block, intern its code, relocate just
+// this body's write sites, publish. Failure stops before publication.
+@export_abi
+pub fn cl_expr_action_step(step: u32, origin, sites: bool) -> u32:
+  if step==0:
+    if origin: return 1
+    return 2
+  if step==2: return 3
+  if step==3 and not sites: return 5
+  if step<5: return step+1
+  return 0
+
+// External services allocate primitive/unit, option, None, slot, mutation,
+// then install parallel mode. An existing receiver needs only the append.
+@export_abi
+pub fn cl_expr_receiver(mode, step: u32) -> u32:
+  if mode==2 and step==0: return 7
+  if mode==1 and step<7: return step+1
+  return 0
+
+// Explicit service order for an authored send. The type of each argument
+// comes back before coercion or activity metadata is requested. The count
+// remains wide until the diagnostic boundary.
+@export_abi
+pub fn cl_expr_send_plan(argc, params: u32, activity: bool, edit events: Slice[u64]) -> u32:
+  facets fuel
+  if events.len<3 or argc>(events.len-3)/3: return CL_NONE
+  var pos: u32=0
+  for i in 0..<argc:
+    events[pos]=0x100000000|as_u64(i)
+    pos+=1
+    if i<params:
+      events[pos]=0x200000000|as_u64(i)
+      pos+=1
+    if activity:
+      events[pos]=0x300000000|as_u64(i)
+      pos+=1
+  var count=argc
+  if activity:
+    events[pos]=0x400000000
+    pos+=1
+    count+=1
+  events[pos]=0x500000000
+  events[pos+1]=0x600000000|as_u64(count)
+  return pos+2
+
+// The borrowed statement forest is in breadth-first order. Each row holds
+// the number of span words on this statement (including a match gate) and
+// the number of immediate child statements. Root count selects a suffix
+// of the enclosing block. Stop before any unrelated rows in the arena.
+@export_abi
+pub fn cl_expr_write_scan(site, rows, reads: Slice[u32], roots: u32) -> u32:
+  facets fuel
+  if site.len!=4 or rows.len%2!=0 or roots>rows.len/2: return CL_NONE
+  var limit=roots
+  var start: u32=0
+  var i: u32=0
+  while i<limit:
+    let width=rows[i*2]
+    let nested=rows[i*2+1]
+    if width%4!=0 or width>reads.len-start or nested>rows.len/2-limit: return CL_NONE
+    if cl_expr_reads_write(site:, reads: reads.tail(start).take(width)): return 1
+    start+=width
+    limit+=nested
+    i+=1
+  return 0
+
+// Compile the value, coerce against an available component slot, record
+// the PC immediately before the store when tracing, then emit the store.
+@export_abi
+pub fn cl_expr_assign_step(step: u32, typed, tracing: bool) -> u32:
+  if step==0: return 1
+  if step==1 and typed: return 2
+  if step<3 and tracing: return 3
+  if step<4: return 4
+  return 0

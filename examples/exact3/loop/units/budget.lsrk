@@ -1,0 +1,162 @@
+// Each row contains optional prepare, check, has measurement, measured and
+// budget. Absent preparation is all ones. Empty and absent remain distinct.
+fn lo_units_span_cmp(text: Slice[u8], a, b: u64) -> u32:
+	facets no_gc, fuel
+	if a==b: return 1
+	if a==0xffffffffffffffff: return 0
+	if b==0xffffffffffffffff: return 2
+	let left=text.tail(as_u32(a>>32)).take(as_u32(a))
+	let right=text.tail(as_u32(b>>32)).take(as_u32(b))
+	for i in 0..<left.len:
+		if i==right.len: return 2
+		if left[i]<right[i]: return 0
+		if left[i]>right[i]: return 2
+	if left.len==right.len: return 1
+	return 0
+
+fn lo_units_command_cmp(rows: Slice[u64], text: Slice[u8], a, b: u32) -> u32:
+	facets no_gc, fuel
+	let prep=lo_units_span_cmp(text:, a: rows[a*5], b: rows[b*5])
+	if prep!=1: return prep
+	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+
+// Stable merge runs occupy the same storage as the later maximum tree.
+fn lo_units_command_sort(rows: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/5
+	var read=1+6*n
+	var write=read+n
+	for i in 0..<n:
+		cells[read+i]=as_u64(i)
+	var width: u32=1
+	while width<n:
+		var low: u32=0
+		while low<n:
+			var mid=low+width
+			var high=mid+width
+			if mid>n: mid=n
+			if high>n: high=n
+			var a=low
+			var b=mid
+			for i in low..<high:
+				if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+					cells[write+i]=cells[read+a]
+					a+=1
+				else:
+					cells[write+i]=cells[read+b]
+					b+=1
+			low=high
+		let swap=read
+		read=write
+		write=swap
+		width=width*2
+	return read
+
+// State owns the sum, six words per input row and two tree words per row.
+// A leaf holds the active unit index plus one. Zero means no active unit.
+// All changes of one command query exactly its contiguous range of leaves.
+@export_abi
+pub fn lo_units_price_start(rows: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=rows.len/5
+	let need=1+8*as_u64(n)
+	if need>as_u64(cells.len): return need
+	let sorted=lo_units_command_sort(rows:, text:, edit cells:)
+	cells[0]=0
+	var first: u32=0
+	while first<n:
+		let row=as_u32(cells[sorted+first])
+		var end=first+1
+		while end<n:
+			if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+			end+=1
+		for i in first..<end:
+			let at=1+6*as_u32(cells[sorted+i])
+			cells[at]=0
+			cells[at+1]=0
+			cells[at+2]=0
+			cells[at+3]=as_u64(first)
+			cells[at+4]=as_u64(end)
+			cells[at+5]=as_u64(i)
+		first=end
+	let tree=1+6*n
+	let capacity=as_u32(need)
+	for i in tree..<capacity:
+		cells[i]=0
+	return need
+
+fn lo_units_higher(a, b: u64) -> u64:
+	if a>b: return a
+	return b
+
+fn lo_units_member(cells: Slice[u64], n, start, end: u32) -> u64:
+	facets no_gc, fuel
+	let tree=1+6*n
+	var a=n+start
+	var b=n+end
+	var winner: u64=0
+	while a<b:
+		if (a&1)!=0:
+			winner=lo_units_higher(a: winner, b: cells[tree+a])
+			a+=1
+		if (b&1)!=0:
+			b-=1
+			winner=lo_units_higher(a: winner, b: cells[tree+b])
+		a=a>>1
+		b=b>>1
+	return winner
+
+fn lo_units_member_price(rows: Slice[u64], entry: u64) -> u64:
+	facets no_gc
+	if entry==0: return 0
+	let at=(as_u32(entry)-1)*5
+	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+
+// Depth is per row. Only the last active index of an identical command
+// contributes. Reject an unmatched exit, backward close or sum overflow
+// before modifying any cells. Release arithmetic is explicitly wrapping.
+@export_abi
+pub fn lo_units_price_event(rows: Slice[u64], position, index: u32, entering, checked: bool, edit cells: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=rows.len/5
+	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+	let at=1+6*index
+	let depth=cells[at+1]
+	if entering:
+		if depth!=0:
+			cells[at+1]=depth+1
+			return 0
+	else:
+		if depth==0 or as_u64(position)<cells[at]: return 2
+		if depth>1:
+			cells[at+1]=depth-1
+			return 0
+	let start=as_u32(cells[at+3])
+	let end=as_u32(cells[at+4])
+	let rank=as_u32(cells[at+5])
+	let before=lo_units_member(cells:, n:, start:, end:)
+	var leaf: u64=0
+	if entering: leaf=as_u64(index)+1
+	let left=lo_units_member(cells:, n:, start:, end: rank)
+	let right=lo_units_member(cells:, n:, start: rank+1, end:)
+	let after=lo_units_higher(a: leaf, b: lo_units_higher(a: left, b: right))
+	let cost=cells[0]-%lo_units_member_price(rows:, entry: before)
+	let total=cost+%lo_units_member_price(rows:, entry: after)
+	if checked and total<cost: return 3
+	cells[0]=total
+	if entering:
+		cells[at]=as_u64(position)
+		cells[at+1]=1
+	else:
+		cells[at+1]=0
+		cells[at+2]+=as_u64(position)-cells[at]
+	let tree=1+6*n
+	var node=n+rank
+	cells[tree+node]=leaf
+	while node>1:
+		node=node>>1
+		let child=tree+node*2
+		cells[tree+node]=lo_units_higher(a: cells[child], b: cells[child+1])
+	return 0

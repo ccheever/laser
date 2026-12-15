@@ -1,0 +1,19 @@
+// The five public emitters select image support, Tier 2 and terminal.
+// Terminal module wrapping runs after the common link emitter completes.
+@export_abi
+pub fn cl_emit_profile(tag: u32, images: bool) -> u32:
+	if tag>5: return CP_DISPLAY_NONE
+	if tag==5: return 12
+	if tag==4: return 4
+	if images: return tag|1
+	return tag
+
+@export_abi
+pub fn cl_terminal_module(links: Slice[u8], data: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var pos=cp_display_append(edit dst:,pos: 0,s: b"// Generated at build time by exact_core_link::emit_terminal_module.\n#[allow(unused_imports)]\nuse exact_terminal::__links::{\nexact_core, exact_core_engine, exact_core_eval, exact_core_fetch,\nexact_core_layout, exact_core_plan, exact_plan,\n};\n\npub const LINKS: exact_core_plan::Links = ")
+	pos=cp_display_append(edit dst:,pos:,s: links)
+	pos=cp_display_append(edit dst:,pos:,s: b";\npub const DATA: bool = ")
+	if data: pos=cp_display_append(edit dst:,pos:,s: b"true")
+	else: pos=cp_display_append(edit dst:,pos:,s: b"false")
+	return cp_display_append(edit dst:,pos:,s: b";\npub const EDITS: bool = exact_core_engine::edits(&LINKS);\npub const ROUTES: bool = exact_core_engine::routes(&LINKS);\npub const SELECT: u32 = LINKS.selection();\n\npub type TerminalHost<C, H = ()> =\nexact_terminal::Host<C, H, DATA, EDITS, ROUTES, SELECT>;\n\npub fn boot<C: exact_terminal::CallHandler, H: exact_terminal::HttpHandler>(\nplan: exact_plan::Plan,\nurl: &str,\ncalls: C,\nhttp: H,\nmode: exact_terminal::Mode,\ncols: usize,\nrows: usize,\n) -> Result<TerminalHost<C, H>, String> {\nexact_terminal::Host::boot_product(plan, url, calls, http, mode, cols, rows, LINKS)\n}\n")

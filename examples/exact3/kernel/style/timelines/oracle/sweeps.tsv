@@ -1,0 +1,6 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+range.lsrk	40	39	0	1	0	1
+scroll.lsrk	40	38	0	2	2	0
+timeline.lsrk	40	39	0	1	0	1
+range.lsrk	40	39	0	1	0	1
+timeline.lsrk	40	40	0	0	0	0

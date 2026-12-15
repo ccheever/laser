@@ -1,0 +1,77 @@
+// The upper word advances the scanner. Unknown references consume only '&'.
+fn clip_ref(s: Slice[u8], at: u32) -> u64:
+	facets fuel
+	let first=at+1
+	let t=s.tail(first)
+	if t.len>=4 and t.eq_at(0, b"amp;"): return (as_u64(first+4)<<32)|38
+	if t.len>=3 and t.eq_at(0, b"lt;"): return (as_u64(first+3)<<32)|60
+	if t.len>=3 and t.eq_at(0, b"gt;"): return (as_u64(first+3)<<32)|62
+	if t.len>=5 and t.eq_at(0, b"quot;"): return (as_u64(first+5)<<32)|34
+	if t.len>=5 and t.eq_at(0, b"apos;"): return (as_u64(first+5)<<32)|39
+	let literal=(as_u64(first)<<32)|38
+	if t.len==0 or t[0]!=35: return literal
+	var start: u32=1
+	var radix: u32=10
+	if t.len>1 and (t[1]==120 or t[1]==88):
+		start=2
+		radix=16
+	var i=start
+	var v: u32=0
+	while i<t.len:
+		let d=base_nibble(as_u32(t[i]))
+		if d>=radix: break
+		if v<0x110000: v=v*radix+d
+		i+=1
+	if i==start: return literal
+	if i<t.len and t[i]==59: i+=1
+	if v==0 or v>0x10ffff or (v>=0xd800 and v<=0xdfff): v=0xfffd
+	return (as_u64(first+i)<<32)|as_u64(v)
+
+fn clip_escape(x: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	if x==38: return ms_put(edit dst:, edit n:, v: b"&amp;")
+	if x==60: return ms_put(edit dst:, edit n:, v: b"&lt;")
+	if x==62: return ms_put(edit dst:, edit n:, v: b"&gt;")
+	if x==34: return ms_put(edit dst:, edit n:, v: b"&quot;")
+	if x==39: return ms_put(edit dst:, edit n:, v: b"&#39;")
+	var value=x
+	if value==0: value=0xfffd
+	let end=base_encode_scalar(x: value, at: n, edit dst:)
+	if end<0: return false
+	n=as_u32(end)
+	return true
+
+// Modes: 0 plain, 1 text run, 2 decoded link, 3 already decoded attribute.
+fn clip_run(s: Slice[u8], mode: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		var value=base_scalar(s:, at: i)
+		if mode!=3 and s[i]==38: value=clip_ref(s:, at: i)
+		let x=as_u32(value)
+		i=as_u32(value>>32)
+		if mode==2 and (x<32 or x==127): continue
+		if mode==1 or mode==3:
+			if not clip_escape(x:, edit dst:, edit n:): return false
+		else:
+			let end=base_encode_scalar(x:, at: n, edit dst:)
+			if end<0: return false
+			n=as_u32(end)
+	return true
+
+fn clip_link(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	var a: u32=0
+	var b=s.len
+	while a<b and s[a]==32: a+=1
+	while b>a and s[b-1]==32: b-=1
+	let t=s.tail(a)
+	let v=t.take(b-a)
+	var safe=false
+	if v.len>=7:
+		safe=base_ascii_eq(a: v.take(7), b: b"http://") or base_ascii_eq(a: v.take(7), b: b"mailto:")
+	if v.len>=8 and base_ascii_eq(a: v.take(8), b: b"https://"): safe=true
+	if not safe: return true
+	if not ms_put(edit dst:, edit n:, v: b" href=\x22"): return false
+	if not clip_run(s: v, mode: 3, edit dst:, edit n:): return false
+	return ms_put(edit dst:, edit n:, v: b"\x22")

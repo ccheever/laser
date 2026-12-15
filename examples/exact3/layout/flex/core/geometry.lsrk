@@ -1,0 +1,167 @@
+from "shared.lsrk" import FxPair, FxAlignment, FxSourceOrder
+
+// @ref LLP 0040#flex-axes — position sums stay wide up to the physical point.
+@export_abi
+fn fx_unit(raw: i64) -> i32:
+	facets no_gc
+	if raw>2147483647: return 2147483647
+	if raw< -2147483648: return -2147483648
+	return as_i32(raw)
+
+@export_abi
+fn fx_vertical(mode: u32) -> bool:
+	facets no_gc
+	return mode!=0
+
+@export_abi
+fn fx_physical(axis, mode: u32) -> u32:
+	facets no_gc
+	requires axis<2
+	if fx_vertical(mode:): return axis^1
+	return axis
+
+@export_abi
+fn fx_dimensions(width, height: i32, mode: u32) -> FxPair:
+	facets no_gc
+	if fx_vertical(mode:): return FxPair(x: height, y: width)
+	return FxPair(x: width, y: height)
+
+@export_abi
+fn fx_physical_size(first, second: i32, mode: u32) -> FxPair:
+	facets no_gc
+	return fx_dimensions(width: first, height: second, mode:)
+
+@export_abi
+fn fx_axis_sides(axis, mode: u32) -> FxPair:
+	facets no_gc
+	requires axis<2
+	if fx_physical(axis:, mode:)==0: return FxPair(x: 3, y: 1)
+	return FxPair(x: 0, y: 2)
+
+@export_abi
+fn fx_sides(axis, mode, reverse: u32) -> FxPair:
+	facets no_gc
+	requires axis<2
+	let pair=fx_axis_sides(axis:, mode:)
+	if ((reverse>>axis)&1)!=0: return FxPair(x: pair.y, y: pair.x)
+	return pair
+
+@export_abi
+fn fx_physical_reverse(mode, reverse: u32) -> u32:
+	facets no_gc
+	if fx_vertical(mode:): return ((reverse&1)<<1)|((reverse&2)>>1)
+	return reverse
+
+fn fx_coordinate(pos: i64, child, inner, padding, border: i32, reverse: bool) -> i32:
+	facets no_gc
+	var n=pos
+	if reverse: n=as_i64(inner)-%pos-%as_i64(child)
+	return fx_unit(raw: n+%as_i64(padding)+%as_i64(border))
+
+@export_abi
+fn fx_point(mode, reverse: u32, first, second: i64, child, inner, padding, border: FxPair) -> FxPair:
+	facets no_gc
+	let p=fx_dimensions(width: padding.x, height: padding.y, mode:)
+	let b=fx_dimensions(width: border.x, height: border.y, mode:)
+	let i=fx_coordinate(pos: first, child: child.x, inner: inner.x, padding: p.x, border: b.x, reverse: (reverse&1)!=0)
+	let j=fx_coordinate(pos: second, child: child.y, inner: inner.y, padding: p.y, border: b.y, reverse: (reverse&2)!=0)
+	return fx_physical_size(first: i, second: j, mode:)
+
+// Style keywords follow the published La tags. Only AlignSelf has Auto.
+@export_abi
+fn fx_align(parent, item: u32) -> u32:
+	facets no_gc
+	if item==0: return parent
+	return item-1
+
+@export_abi
+fn fx_cross_style(parent, item, cross, mode, size_tag, keyword, preferred, auto_margin: u32) -> FxAlignment:
+	facets no_gc
+	requires cross<2
+	let alignment=fx_align(parent:, item:)
+	var stretch: u8=0
+	if alignment<=1 and size_tag==0 and preferred==0:
+		let pair=fx_axis_sides(axis: cross, mode:)
+		let mask=(as_u32(1)<<as_u32(pair.x))|(as_u32(1)<<as_u32(pair.y))
+		if (auto_margin&mask)==0: stretch=1
+	if size_tag==5 and keyword==3: stretch=1
+	return FxAlignment(alignment:, stretch:)
+
+@export_abi
+fn fx_solver(display: u32) -> u32:
+	facets no_gc
+	if display==5 or display==6: return 1
+	if display>=7 and display<=10: return 2
+	if display>=11 and display<=13: return 3
+	return 0
+
+// The group owner supplies a buffer selected by nodes. A positive return
+// requests a larger loan, with the cursor unchanged. MAX rejects malformed
+// state. Move a suffix in place only after consuming at least half of
+// the storage. Alternating pops and pushes then stay amortized constant
+// time up to the last representable buffer.
+const FX_ORDER_INVALID: u32=0xffffffff
+
+@export_abi
+fn fx_source_order(nodes: u32) -> FxSourceOrder:
+	facets no_gc
+	return FxSourceOrder(nodes:, head: 0, length: 0)
+
+@export_abi
+fn fx_source_len(s: FxSourceOrder) -> u32:
+	facets no_gc
+	return s.length
+
+@export_abi
+fn fx_source_empty(s: FxSourceOrder) -> bool:
+	facets no_gc
+	return s.length==0
+
+fn fx_source_capacity(n, live, hint: u32) -> u32:
+	facets no_gc
+	if n>=0x7fffffff:
+		if live==n: return FX_ORDER_INVALID
+		return 0
+	if live<n and live<=n/2: return 0
+	var need: u32=8
+	if n>=4: need=n*2
+	if n<=4 and hint>need: need=hint
+	return need
+
+@export_abi
+fn fx_source_push_back(edit s: FxSourceOrder, edit rows: Slice[u64], node: u64, hint: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=rows.len
+	if s.head>n or s.length>n-s.head: return FX_ORDER_INVALID
+	let live=s.length
+	if s.head+live==n:
+		let required=fx_source_capacity(n:, live:, hint:)
+		if required!=0: return required
+		for i in 0..<live: rows[i]=rows[s.head+i]
+		s.head=0
+	rows[s.head+live]=node
+	s.length=live+1
+	return 0
+
+// A failed loan leaves the cursor and both buffers untouched. After a
+// successful transfer return the old storage to the frame, then retry.
+@export_abi
+fn fx_source_relocate(edit s: FxSourceOrder, rows: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len<=rows.len or s.head>rows.len or s.length>rows.len-s.head: return false
+	for i in 0..<s.length: dst[i]=rows[s.head+i]
+	s.head=0
+	return true
+
+@export_abi
+fn fx_source_pop_front(edit s: FxSourceOrder, rows: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if s.head>rows.len or s.length>rows.len-s.head or dst.len==0: return FX_ORDER_INVALID
+	if s.length==0: return 0
+	dst[0]=rows[s.head]
+	s.head=s.head+1
+	s.length=s.length-1
+	return 1

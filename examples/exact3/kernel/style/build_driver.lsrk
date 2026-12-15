@@ -1,0 +1,141 @@
+// Inherited fields and clones, storage, patch methods, row codecs,
+// validation, dynamic grouping and getters share one ordering here.
+fn ks_driver_start(phase: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if phase==0: return ks_append(edit dst:, pos:, word: KS_DRIVER_INHERIT)
+	if phase==1: return ks_append(edit dst:, pos:, word: KS_DRIVER_CREATE)
+	if phase==2: return ks_append(edit dst:, pos:, word: KS_DRIVER_COPY)
+	if phase==3: return ks_append(edit dst:, pos:, word: KS_DRIVER_DIFF)
+	if phase==4:
+		let patch=ks_append(edit dst:, pos:, word: KS_DRIVER_PATCH)
+		return ks_row_header(pos: patch, mode: 1, edit dst:)
+	if phase==5: return ks_row_header(pos:, mode: 2, edit dst:)
+	if phase==7: return ks_append(edit dst:, pos:, word: KS_DRIVER_DECODE)
+	if phase==8: return ks_row_header(pos:, mode: 0, edit dst:)
+	if phase==9: return ks_append(edit dst:, pos:, word: KS_DRIVER_FINITE)
+	if phase==10: return ks_append(edit dst:, pos:, word: b"    /// Validate every masked row against the schema's closed value domain.\x0a    pub fn validate_domain(&self) -> Result<(), StyleDomainError> {\x0a        self.check_finite().map_err(StyleDomainError::NonFinite)?;\x0a")
+	if phase==11: return ks_append(edit dst:, pos:, word: KS_DRIVER_DYNAMIC)
+	if phase==12: return ks_append(edit dst:, pos:, word: KS_DRIVER_GET)
+	return pos
+
+fn ks_driver_finish(phase: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	if phase==3: return ks_append(edit dst:, pos:, word: KS_DRIVER_END)
+	if phase==4 or phase==5: return ks_append(edit dst:, pos:, word: b"        }\x0a")
+	if phase==7: return ks_append(edit dst:, pos:, word: KS_DRIVER_DECODE_END)
+	if phase==8: return ks_append(edit dst:, pos:, word: b"                }\x0a            }\x0a        }\x0a")
+	if phase==9 or phase==10: return ks_append(edit dst:, pos:, word: KS_DRIVER_OK)
+	if phase==12: return ks_append(edit dst:, pos:, word: KS_DRIVER_TAIL)
+	return pos
+
+fn ks_driver_copy(phase, flags, code: u32, field, detail: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if phase<4 and (flags&2)==0: return pos
+	if phase==4 or phase==5: return ks_row_action(mode: phase-3, flags:, code:, field:, pos:, edit dst:)
+	if phase==6 and (flags&5)!=0: return pos
+	var n=pos
+	if phase==0:
+		n=ks_schema_line(edit dst:, pos:, pattern: b"    $: ", field:, rare: false)
+		n=ks_storage_type(edit dst:, pos: n, code:, detail:)
+		return ks_append(edit dst:, pos: n, word: b",\x0a")
+	if phase==3:
+		return ks_schema_line(edit dst:, pos:, pattern: b"        if self.$ != other.$ { changed.set(StyleId::@); }\x0a", field:, rare: false)
+	if phase==1:
+		n=ks_schema_line(edit dst:, pos:, pattern: b"        $: from.$", field:, rare: false)
+	else:
+		n=ks_schema_line(edit dst:, pos:, pattern: b"        if mask.has(StyleId::@) { self.$ = from.$", field:, rare: false)
+	if not ks_codec_copy(code): n=ks_append(edit dst:, pos: n, word: b".clone()")
+	if phase==1: return ks_append(edit dst:, pos: n, word: b",\x0a")
+	return ks_append(edit dst:, pos: n, word: b"; }\x0a")
+
+fn ks_driver_row(phase, flags, code: u32, field, detail: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let rare=(flags&1)!=0
+	var n=pos
+	if phase<=6: return ks_driver_copy(phase:, flags:, code:, field:, detail:, pos:, edit dst:)
+	if phase==7:
+		let index=ks_grid_index(field)
+		if index==0: return ks_codec_seam(edit dst:, pos:, write: false)
+		if index!=SC_NONE: return pos
+		n=ks_schema_line(edit dst:, pos:, pattern: b"        if mask.has(StyleId::@) { out.$ = ", field:, rare:)
+		if (flags&8)!=0: n=ks_append(edit dst:, pos: n, word: b"(")
+		n=ks_codec_read(edit dst:, pos: n, raw: true, code:, detail:, id: field)
+		if (flags&8)!=0: n=ks_append(edit dst:, pos: n, word: b").into()")
+		return ks_append(edit dst:, pos: n, word: b"; }\x0a")
+	if phase==8: return ks_row_action(mode: 0, flags:, code:, field:, pos:, edit dst:)
+	if phase==9:
+		if code==10:
+			return ks_schema_line(edit dst:, pos:, pattern: b"        if self.mask.has(StyleId::@) && !(self.$.x.is_finite() && self.$.y.is_finite()) { return Err(StyleId::@); }\x0a", field:, rare:)
+		if code<=2 or code==11 or code==13 or code==14:
+			return ks_schema_line(edit dst:, pos:, pattern: b"        if self.mask.has(StyleId::@) && !(self.$.is_finite()) { return Err(StyleId::@); }\x0a", field:, rare:)
+		return pos
+	if phase==10: return ks_schema_guard(edit dst:, pos:, field:, codec: code, flags:)
+	return ks_get_row(field:, detail:, code:, flags:, pos:, edit dst:)
+
+// Keywords have their own length-prefixed column. All ones denotes None.
+// The row pointer in the grouping arena refers to a validated input row.
+fn ks_driver_pass(phase: u32, rows, names: Slice[u8], pos: u64, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=ks_driver_start(phase:, pos:, edit dst:)
+	var p: u32=0
+	var q: u32=0
+	var used: u64=0
+	while p<rows.len:
+		let row=p
+		if rows.len-p<18: return -1
+		let a=rows.read_u32_le(p)
+		let b=rows.read_u32_le(p+4)
+		let c=rows.read_u32_le(p+8)
+		let flags=as_u32(rows[p+16])
+		p+=18
+		if a>rows.len-p: return -1
+		let first=rows.tail(p)
+		let field=first.take(a)
+		p+=a
+		if b>rows.len-p: return -1
+		let second=rows.tail(p)
+		let detail=second.take(b)
+		p+=b
+		if c>rows.len-p: return -1
+		p+=c
+		if phase<4 and (flags&2)==0: continue
+		if phase==0 and (not num_utf8(field) or not num_utf8(detail)): return -1
+		let code=ks_schema_codec(detail)
+		if code==SC_NONE: return ks_build_problem(before: b"schema: unknown codec `", field: detail, after: b"`", edit dst:)
+		if phase!=11:
+			n=ks_driver_row(phase:, flags:, code:, field:, detail:, pos: n, edit dst:)
+			continue
+		if names.len-q<4: return -1
+		let width=names.read_u32_le(q)
+		q+=4
+		var count=width
+		if width==SC_NONE: count=0
+		if count>names.len-q: return -1
+		let rest=names.tail(q)
+		let keywords=rest.take(count)
+		if not num_utf8(keywords): return -1
+		q+=count
+		let seam=ks_grid_index(field)
+		if seam==0: n=ks_codec_seam(edit dst:, pos: n, write: true)
+		if seam!=SC_NONE: continue
+		if code==3 and width==SC_NONE: return ks_build_problem(before: b"schema: u8 rows need keywords", field: b"", after: b"", edit dst:)
+		used=ks_group_save(row:, field:, detail:, keywords:, code:, flags:, pos: used, edit dst: scratch)
+	if phase==11:
+		if q!=names.len or used>4294967295: return -1
+		if used>as_u64(scratch.len): return 8589934592+as_i64(used)
+		n=ks_group_emit(rows:, entries: scratch.take(as_u32(used)), pos: n, edit dst:)
+	n=ks_driver_finish(phase:, pos: n, edit dst:)
+	if n>4294967295: return -1
+	return as_i64(n)
+
+@export_abi
+fn ks_generate(rows: Slice[u8], nums: Slice[u64], colors, names: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var size: i64=0
+	for phase in 0..<13:
+		if phase==4:
+			for block in 0..<11:
+				size=ks_storage_phase(phase: block, rows:, nums:, colors:, pos: as_u64(size), edit scratch:, edit dst:)
+				if size<0 or size>=4294967296: return size
+		size=ks_driver_pass(phase:, rows:, names:, pos: as_u64(size), edit scratch:, edit dst:)
+		if size<0 or size>=4294967296: return size
+	return ks_build_finish(size: as_u64(size), cap: dst.len, problem: false)

@@ -1,0 +1,15 @@
+// Poison host storage before each completion. Only the current
+// request's payload may be written, even if an old field was reused.
+pub fn test_http_probe_requests() -> bool:
+	var st: FixedArray[u32,13]=fixed_new()
+	var buf: FixedArray[u8,22]=fixed_new()
+	for i in 0..<5:
+		for j in 1..<13: st[j]=777
+		if http_probe(reply: 1, edit state: st.as_mut_slice(), edit text: buf.as_mut_slice())!=10+i: return false
+		if (st[1]==1)!=(i==0) or (st[2]==0)!=(i==2): return false
+		if (st[3]==1)!=(i==3) or (st[9]==0)!=(i==3): return false
+		if (st[11]==22)!=(i==4): return false
+	if http_probe(reply: 1, edit state: st.as_mut_slice(), edit text: buf.as_mut_slice())!=1: return false
+	if http_probe(reply: 0, edit state: st.as_mut_slice(), edit text: buf.as_mut_slice())!=1: return false
+	st[0]=1
+	return http_probe(reply: 0, edit state: st.as_mut_slice(), edit text: buf.as_mut_slice())==2 and st[0]==7

@@ -1,0 +1,46 @@
+fn gd_word(s: Slice[u8], i: u32) -> i64:
+	return as_i64(s.read_u64_le(8*i))
+
+@export_abi
+pub fn gd_replay_repeat(s: Slice[u8]) -> bool:
+	facets fuel
+	let axis=GdRepeatAxis(present: as_u32(gd_word(s:, i: 1)), fixed: as_u32(gd_word(s:, i: 2)), at: as_u32(gd_word(s:, i: 3)), tracks: as_u32(gd_word(s:, i: 4)), has_basis: as_u32(gd_word(s:, i: 6)), basis: as_i32(gd_word(s:, i: 7)), minimum: as_i32(gd_word(s:, i: 8)), maximum: as_i32(gd_word(s:, i: 9)))
+	let fit=gd_word(s:, i: 5)!=0
+	let gap_raw=as_i32(gd_word(s:, i: 12))
+	let result=as_u32(gd_word(s:, i: 13))
+	let present=gd_repeat_needs_geometry(axis: as_u32(gd_word(s:, i: 0)), present: axis.present)
+	if present!=(axis.present!=0): return false
+	var plan=gd_repeat_plan_default()
+	var pos: u32=15
+	var status: u32=0
+	while status==0:
+		let q=gd_repeat_request(plan:, axis:, counting: false)
+		if q.status==GD_REPEAT_RESOLVE:
+			if as_i64(q.has_limit)!=gd_word(s:, i: 10) or as_i64(q.limit)!=gd_word(s:, i: 11): return false
+			if q.has_limit==1 and plan.index<axis.fixed:
+				if q.source!=1 or q.index!=plan.index: return false
+			else if q.has_limit==1 and plan.index<axis.fixed+axis.tracks:
+				if q.source!=2 or q.index!=plan.index-axis.fixed: return false
+			else if q.source!=0: return false
+		status=gd_repeat_plan_step(edit plan:, axis:, q:, gap_raw:, pixels: gd_word(s:, i: pos), valid: gd_word(s:, i: pos+1)==1)
+		if as_i64(status)!=gd_word(s:, i: pos+2) or as_i64(plan.index)!=gd_word(s:, i: pos+3): return false
+		if plan.explicit_size!=gd_word(s:, i: pos+4) or plan.repeat_size!=gd_word(s:, i: pos+5): return false
+		if as_i64(plan.expanded)!=gd_word(s:, i: pos+6): return false
+		pos+=7
+	if not present:
+		let missing=gd_repeat_request(plan:, axis:, counting: true)
+		if result!=missing.status: return false
+	else if status!=result: return false
+	if result==1:
+		if as_i64(gd_auto_repeat_count(plan:, tracks: axis.tracks))!=gd_word(s:, i: 14): return false
+	let range=gd_repeat_plan_fit_range(plan:, fit:, at: axis.at)
+	if as_i64(gd_repeat_plan_count(plan:, fixed: axis.fixed))!=gd_word(s:, i: pos): return false
+	if as_i64(range.first_tag)!=gd_word(s:, i: pos+1) or range.last_tag!=range.first_tag: return false
+	if range.first!=gd_word(s:, i: pos+2) or range.last!=gd_word(s:, i: pos+3): return false
+	pos+=4
+	while pos<s.len/8:
+		let index=gd_word(s:, i: pos)
+		let t=gd_repeat_plan_track(plan:, index:, fixed: axis.fixed, present:, at: axis.at, tracks: axis.tracks)
+		if as_i64(t.present)!=gd_word(s:, i: pos+1) or as_i64(t.repeated)!=gd_word(s:, i: pos+2) or as_i64(t.index)!=gd_word(s:, i: pos+3): return false
+		pos+=4
+	return pos*8==s.len

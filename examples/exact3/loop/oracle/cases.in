@@ -1,0 +1,54 @@
+// Fixed arrays hold a single disposable oracle row. Their sizes come from the corpus.
+fn lo_scan_case(jobs_bytes, names_bytes, pending_bytes, active_bytes, text: Slice[u8], extra: bool, probes: u64, selected: u32, credit, remaining, status: u64, checked: bool, requested: u64) -> bool:
+	facets no_gc, fuel
+	@read jobs names pending active
+	let total=lo_schedule_probes(jobs:, names:, text:, count: pending.len, active:, extra:)
+	if total!=requested: return false
+	var result: FixedArray[u64, 3]=fixed_new()
+	let chosen=lo_schedule_next(jobs:, names:, text:, pending:, active:, credit:, extra:, checked:, edit progress: result.as_mut_slice())
+	return chosen==selected and result[0]==probes and result[1]==remaining and result[2]==status
+
+fn lo_deps_case(rows_bytes, names_bytes, text, expected: Slice[u8], missing: bool) -> bool:
+	facets no_gc, fuel
+	@read rows names
+	var dst: FixedArray[u32, @edges]=fixed_new()
+	let result=lo_schedule_dependencies(rows:, names:, text:, edit dst: dst.as_mut_slice())
+	let count=expected.len/4
+	var want=as_u64(count)
+	if missing: want+=0x100000000
+	if result!=want: return false
+	for i in 0..<count:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	if count!=0:
+		let short=lo_schedule_dependencies(rows:, names:, text:, edit dst: dst.as_mut_slice().take_mut(count-1))
+		if short!=0x200000000+as_u64(count-1): return false
+		for i in 0..<count-1:
+			if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn lo_defaults_case(expected, early: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<9:
+		dst[i]=999
+	let count=lo_schedule_defaults(edit dst: dst.as_mut_slice())
+	if count!=9: return false
+	for i in 0..<count:
+		if dst[i]!=expected.read_u64_le(i*8): return false
+	var name: FixedArray[u8, 24]=fixed_new()
+	let small=lo_schedule_early_name(edit dst: name.as_mut_slice().take_mut(early.len-1))
+	if small!=early.len or name[0]!=0: return false
+	let n=lo_schedule_early_name(edit dst: name.as_mut_slice().take_mut(early.len))
+	return n==early.len and name.as_slice().eq_at(0, early)
+
+fn lo_resource_case(jobs_bytes, names_bytes, text, name: Slice[u8], pooled: bool, limit, slots: u64, owns: bool, reserved: u64) -> bool:
+	facets no_gc, fuel
+	@read jobs names
+	var dst: FixedArray[u64, 1]=fixed_new()
+	dst[0]=77
+	let known=lo_schedule_limit(simulator: jobs[4], browser: jobs[5], early: jobs[6], resource: name, edit dst: dst.as_mut_slice())
+	if known!=pooled or dst[0]!=limit: return false
+	if lo_schedule_slots(slots: jobs[3], resource: name)!=slots: return false
+	dst[0]=77
+	let present=lo_schedule_reserved(jobs:, names:, text:, index: 0, edit dst: dst.as_mut_slice())
+	return present==owns and dst[0]==reserved

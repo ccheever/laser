@@ -1,0 +1,25 @@
+// Exact3 LLP 1188 D3. Divide each numerator last. For a tiny nonsingular
+// matrix the reciprocal determinant alone may not fit in binary32.
+pub fn p3_solve_2x2_friction(k00, k01, k11, rhs0, rhs1: f32) -> GMV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let threshold: f32=1.0e-6
+	let product=k00*k11
+	let det=product-k01*k01
+	var x=zero
+	var y=zero
+	if k00>zero and k11>zero and det>threshold*product:
+		x=(k11*rhs0-k01*rhs1)/det
+		y=(k00*rhs1-k01*rhs0)/det
+	else:
+		if k00>=k11 and k00>zero:
+			x=rhs0/k00
+		else:
+			if k11>zero: y=rhs1/k11
+	return GMV2(x: pc_norm_zero(x), y: pc_norm_zero(y))
+
+@export_abi
+pub fn p3_friction(k00, k01, k11, rhs0, rhs1: f32) -> u64:
+	let pair=p3_solve_2x2_friction(k00:, k01:, k11:, rhs0:, rhs1:)
+	return as_u64(f32_to_bits(pair.x))|(as_u64(f32_to_bits(pair.y))<<32)

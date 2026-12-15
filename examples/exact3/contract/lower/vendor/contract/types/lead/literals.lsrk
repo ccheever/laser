@@ -1,0 +1,181 @@
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_find
+from "text.lsrk" import base_validate
+from "text.lsrk" import base_scalar
+from "number.lsrk" import base_digits
+from "number.lsrk" import base_display
+from "number.lsrk" import base_float
+
+// High word: 0 accepted, 1 style, 2 digits, 3 malformed, 4 short.
+// Low word: exact diagnostic byte length. Validate before publication.
+fn ct_lit_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn ct_lit_emit(edit dst: Slice[u8], pos: u64, s: Slice[u8], write: bool) -> u64:
+	facets no_gc, fuel
+	if write:
+		for i in 0..<s.len:
+			dst[as_u32(pos)+i]=s[i]
+	return pos+as_u64(s.len)
+
+// Local Contract syntax idioms::argument until the vocabulary is available.
+fn ct_lit_method(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let names=b"isEmpty toString includes startsWith endsWith trim toLowerCase toUpperCase slice concat indexOf split replaceAll at map filter join toFixed flat length "
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=32: continue
+		if base_compare(a: names.tail(start).take(i-start), b: name)==0: return true
+		start=i+1
+	return false
+
+fn ct_lit_argument(name: Slice[u8], i: u32, edit dst: Slice[u8], write: bool) -> u64:
+	facets no_gc, fuel
+	let method=ct_lit_method(name)
+	var pos: u64=0
+	if method and i==0:
+		pos=ct_lit_emit(edit dst:, pos:, s: b"the value before `.", write:)
+	else:
+		var buf: FixedArray[u8, 20]=fixed_new()
+		var index=as_u64(i)
+		if not method: index+=1
+		let n=base_digits(bits: index, is_signed: false, edit dst: buf.as_mut_slice())
+		pos=ct_lit_emit(edit dst:, pos:, s: b"argument ", write:)
+		pos=ct_lit_emit(edit dst:, pos:, s: buf.as_slice().take(as_u32(n)), write:)
+		pos=ct_lit_emit(edit dst:, pos:, s: b" of `", write:)
+		if method: pos=ct_lit_emit(edit dst:, pos:, s: b".", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: name, write:)
+	if method and i!=0: pos=ct_lit_emit(edit dst:, pos:, s: b"(\xe2\x80\xa6)", write:)
+	return ct_lit_emit(edit dst:, pos:, s: b"`", write:)
+
+fn ct_lit_choices(name: Slice[u8], i: u32, spec: Slice[u8], literal: u32, value: Slice[u8], edit dst: Slice[u8], write: bool) -> u64:
+	facets no_gc, fuel
+	var pos=ct_lit_argument(name:, i:, edit dst:, write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: b" is one of ", write:)
+	var start: u32=0
+	while start<=spec.len:
+		let next=base_find(s: spec, needle: b" | ", start:)
+		var end=spec.len
+		if next>=0: end=as_u32(next)
+		let choice=spec.tail(start).take(end-start)
+		if literal==1 and choice.len>=2 and choice[0]==34 and choice[choice.len-1]==34:
+			if base_compare(a: choice.tail(1).take(choice.len-2), b: value)==0: return 0
+		if start!=0: pos=ct_lit_emit(edit dst:, pos:, s: b", ", write:)
+		pos=ct_lit_emit(edit dst:, pos:, s: b"`", write:)
+		pos=ct_lit_emit(edit dst:, pos:, s: choice, write:)
+		pos=ct_lit_emit(edit dst:, pos:, s: b"`", write:)
+		if next<0: break
+		start=end+3
+	pos=ct_lit_emit(edit dst:, pos:, s: b", written as a string literal; given ", write:)
+	if literal==0: return ct_lit_emit(edit dst:, pos:, s: b"an expression", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: b"`\"", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: value, write:)
+	return ct_lit_emit(edit dst:, pos:, s: b"\"`", write:)
+
+@export_abi
+pub fn ct_literal_argument(name: Slice[u8], i: u32, spec: Slice[u8], literal: u32, value: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if literal>1 or not ct_lit_valid(name) or not ct_lit_valid(spec) or not ct_lit_valid(value): return 0x300000000
+	let n=ct_lit_choices(name:, i:, spec:, literal:, value:, edit dst:, write: false)
+	if n==0: return 0
+	if n>as_u64(dst.len): return 0x400000000
+	return 0x100000000|ct_lit_choices(name:, i:, spec:, literal:, value:, edit dst:, write: true)
+
+fn ct_lit_limit(s: Slice[u8]) -> f64:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 1]=fixed_new()
+	if base_float(s:, single: false, edit dst: b.as_mut_slice())!=0: return 0.0
+	return f64_from_bits(b[0])
+
+fn ct_lit_whole(bits: u64) -> bool:
+	let exponent=(bits>>52)&2047
+	if exponent==2047: return false
+	if exponent<1023: return (bits&0x7fffffffffffffff)==0
+	if exponent>=1075: return true
+	let mask=(as_u64(1)<<as_u32(1075-exponent))-1
+	return (bits&mask)==0
+
+fn ct_lit_digits_message(name: Slice[u8], i: u32, lo, hi: Slice[u8], form: u32, number: Slice[u8], edit dst: Slice[u8], write: bool) -> u64:
+	facets no_gc, fuel
+	var pos=ct_lit_argument(name:, i:, edit dst:, write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: b" is a whole number from ", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: lo, write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: b" to ", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: hi, write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: b", written as a number literal; given ", write:)
+	if form==0: return ct_lit_emit(edit dst:, pos:, s: b"an expression", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: b"`", write:)
+	if form==2: pos=ct_lit_emit(edit dst:, pos:, s: b"-", write:)
+	pos=ct_lit_emit(edit dst:, pos:, s: number, write:)
+	return ct_lit_emit(edit dst:, pos:, s: b"`", write:)
+
+@export_abi
+pub fn ct_digits_argument(name: Slice[u8], i: u32, lo, hi: Slice[u8], form: u32, bits: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if form>2 or not ct_lit_valid(name) or not ct_lit_valid(lo) or not ct_lit_valid(hi): return 0x300000000
+	if form==1 and ct_lit_whole(bits):
+		let v=f64_from_bits(bits)
+		if v>=ct_lit_limit(lo) and v<=ct_lit_limit(hi): return 0
+	var buf: FixedArray[u8, 350]=fixed_new()
+	var len: u32=0
+	if form!=0:
+		let got=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+		if got<0: return 0x300000000
+		len=as_u32(got)
+	let number=buf.as_slice().take(len)
+	let n=ct_lit_digits_message(name:, i:, lo:, hi:, form:, number:, edit dst:, write: false)
+	if n>as_u64(dst.len): return 0x400000000
+	return 0x200000000|ct_lit_digits_message(name:, i:, lo:, hi:, form:, number:, edit dst:, write: true)
+
+// code: absent, numerical literal, any other third expression.
+fn ct_currency_text(message: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if message.len>dst.len: return 0x400000000
+	return 0x100000000|ct_lit_emit(edit dst:, pos: 0, s: message, write: true)
+
+@export_abi
+pub fn ct_currency_code(style: Slice[u8], code: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code>2 or not ct_lit_valid(style): return 0x300000000
+	let currency=base_compare(a: style, b: b"currency")==0
+	if code==1:
+		if base_compare(a: style, b: b"decimal")==0: return 0
+		return ct_currency_text(message: b"argument 3 of `formatNumber` is a fraction digit count only with `\"decimal\"` (`formatNumber(n, \"decimal\", 1)`); `\"currency\"` takes an ISO 4217 code, `\"compact\"` and `\"percent\"` two arguments", edit dst:)
+	else if code==0 and currency:
+		return ct_currency_text(message: b"`formatNumber(n, \"currency\", code)` names its currency: an ISO 4217 code written as a string literal, as in `formatNumber(total, \"currency\", \"USD\")`", edit dst:)
+	else if code==2 and not currency:
+		return ct_currency_text(message: b"argument 3 of `formatNumber` is a currency's ISO 4217 code, written only with `\"currency\"` (`formatNumber(total, \"currency\", \"USD\")`), or a fraction digit count with `\"decimal\"` (`formatNumber(n, \"decimal\", 1)`); `\"compact\"` and `\"percent\"` take two arguments", edit dst:)
+	else:
+		return 0
+
+// Reuse a row of costs. Traverse Unicode scalar boundaries in both
+// strings. The caller lends b.len+1 words, or the exact scalar count + 1.
+@export_abi
+pub fn ct_edit_distance(a, b: Slice[u8], edit row: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if not ct_lit_valid(a) or not ct_lit_valid(b): return 0x300000000
+	var m: u32=0
+	for i in 0..<b.len:
+		if (b[i]&192)!=128: m+=1
+	if m>=row.len: return 0x400000000
+	let size=m+1
+	for i in 0..<size:
+		row[i]=i
+	var p: u32=0
+	while p<a.len:
+		let x=base_scalar(s: a, at: p)
+		p=as_u32(x>>32)
+		var diag=row[0]
+		row[0]+=1
+		var q: u32=0
+		for j in 1..<size:
+			let y=base_scalar(s: b, at: q)
+			q=as_u32(y>>32)
+			var v=diag
+			if as_u32(x)!=as_u32(y): v+=1
+			diag=row[j]
+			if row[j-1]<v: v=row[j-1]+1
+			if diag<v: v=diag+1
+			row[j]=v
+	return as_u64(row[m])

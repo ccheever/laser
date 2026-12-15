@@ -1,0 +1,61 @@
+const dev_bound_ms: u64=500
+
+@export_abi
+pub fn dev_logical_cpus(n: u64) -> u64:
+	if n==0: return 1
+	return n
+
+@export_abi
+pub fn dev_battery(level: f64, charging, low: bool, edit flags: Slice[u8]) -> f64:
+	flags[0]=0
+	flags[1]=0
+	if charging: flags[0]=1
+	if low: flags[1]=1
+	let v=level/100.0
+	if v>1.0: return 1.0
+	if v<0.0: return 0.0
+	return v
+
+// start, headless, destroyed, settled, network value, battery bits,
+// battery flags, network armed/deadline, battery armed/deadline.
+@export_abi
+pub fn dev_monitor(edit s: Slice[u64], op: u32, now, value, flags: u64) -> u64:
+	facets no_gc, fuel
+	if s.len<11: return 3
+	if op==0:
+		for i in 0..<11: s[i]=0
+		s[0]=now
+		s[1]=value
+		return 1
+	if op==3:
+		if s[3]!=0: return 1
+		if now>=s[0] and now-s[0]>=dev_bound_ms: return 1
+		return 0
+	if op==4: return s[3]
+	if op==7: return s[7]
+	if op==8:
+		s[2]=1
+		s[7]=0
+		s[9]=0
+		return 1
+	if op==9: return s[2]
+	if s[2]!=0: return 0
+	var i: u32=7
+	if op==2 or op==6: i=9
+	if op==1 or op==2:
+		if op==1:
+			s[3]=1
+			s[4]=value
+		else:
+			s[5]=value
+			s[6]=flags
+		if s[1]!=0 and s[i]==0:
+			s[i]=1
+			s[i+1]=18446744073709551615
+			if now<=18446744073709551599: s[i+1]=now+16
+		return 1
+	if op==5 or op==6:
+		if s[i]==0 or now<s[i+1]: return 0
+		s[i]=0
+		return 1
+	return 0

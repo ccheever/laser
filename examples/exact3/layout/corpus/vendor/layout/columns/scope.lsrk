@@ -1,0 +1,129 @@
+// Length tags 0 auto, 1 px, 2 percentage, 3 other.
+fn lc_percent(f: LcBox) -> bool:
+	facets no_gc
+	return f.height==2 or f.width==2
+
+fn lc_fragment_child(root,p,f: LcBox) -> u32:
+	facets no_gc
+	let direct=f.parent==0
+	if direct and f.height==2 and f.before==2 and f.text and root.height==0 and root.auto_fill and root.block_parent_flex: return 152
+	if f.button and (f.before==2 or f.after==2) and not direct and not p.padding_zero and f.height==1 and root.height==1 and f.height_px>root.height_px: return 153
+	if f.button and f.height==2 and (f.display==2 or f.display==3) and f.nested_button: return 154
+	if f.position>=2:
+		if direct: return 0
+		let definite=(f.insets&144)==144
+		if p.parent!=0 or not lc_can_place(f: p,root:) or (p.display!=1 and not definite): return 111
+		let inside=lu_add(a: p.overflow.y,b: p.overflow.height)<=p.h and f.position==2 and definite and f.width==1 and f.height==1
+		if (f.text or f.kids!=0) and not inside: return 111
+		if lc_percent(f) or ((f.insets&5)==5 and not f.margin_auto and not f.margin_px): return 111
+		return 0
+	if f.position==1 and (f.insets&15)!=15: return 112
+	if not direct and f.spans: return 113
+	return 0
+
+fn lc_check_nested(boxes: Arena[LcBox], edit cut: LcCut, s: LcScan, f: LcBox, top: i32) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	let inner=lc_inner(f)
+	if not inner:
+		let edges=lu_add(a: lu_add(a: lu_add(a: f.pt,b: f.bt),b: f.pb),b: f.bb)
+		cut.tallest=lc_max(x: cut.tallest,y: edges)
+	let auto=root.height==0
+	let direct=s.box==0
+	var complex=false
+	let children=f.n
+	for i in 0..<children:
+		let c=boxes.at(f.first+i)
+		if direct and auto and root.one and root.auto_fill and f.auto_fill and f.height==0 and f.one and not f.scroll and c.index>0: return 107
+		if c.lines or c.n!=0 or c.text: complex=true
+	if auto and not root.auto_fill and direct and f.h==0 and f.n==0 and s.previous!=LC_NONE and s.fit==top and top>0:
+		let before=boxes.at(s.previous)
+		if before.h==0 and before.scroll and before.margin_percent and (before.lines or s.previous!=lc_edge(boxes:,f: root,last: false)): return 108
+	let depends=f.height==0 or f.width==2 or f.percent_m
+	let independent=auto and (not inner or f.scroll) and f.height==0
+	let definite=f.height==1 or (not inner and f.height==0)
+	if depends and (root.scroll or root.intrinsic_item or (inner and f.scroll and complex)): cut.nested=true
+	if not direct or (not independent and (not definite or f.width==2 or f.percent_m)): cut.nested=true
+	if inner and (f.has_positioned or (not f.scroll and (not f.avoid or f.before==2 or f.after==2))): cut.nested=true
+	return 0
+
+fn lc_parallel_items(boxes: Arena[LcBox], f: LcBox) -> bool:
+	facets no_gc, fuel
+	if f.display!=3 and not f.wrap and f.direction>=2: return false
+	var seen=false
+	let children=f.n
+	for i in 0..<children:
+		if not lc_beside(boxes.at(f.first+i)):
+			if seen: return true
+			seen=true
+	return false
+
+fn lc_parallel_edges(boxes: Arena[LcBox], id,depth: u32) -> u32:
+	facets no_gc, fuel
+	let row=boxes.at(id)
+	var stack: Arena[LcBoundary]=arena_new(0)
+	if not stack.push(LcBoundary(id:,offset: 0,i: 0,left: true,right: true)): return LC_FULL
+	while stack.len!=0:
+		let slot=stack.len-1
+		var b=stack.at(slot)
+		let p=boxes.at(b.id)
+		if b.i==p.n:
+			stack.pop()
+			continue
+		let j=p.first+b.i
+		b.i+=1
+		stack[slot]=b
+		let c=boxes.at(j)
+		if lc_beside(c): continue
+		let shared=b.id==id and row.display==2 and not row.wrap
+		let left=shared or (b.left and j==lc_edge(boxes:,f: p,last: false))
+		let right=shared or (b.right and j==lc_edge(boxes:,f: p,last: true))
+		let offset=lu_add(a: b.offset,b: c.y)
+		let bottom=lu_add(a: offset,b: c.h)
+		if not left and c.before==2 and offset>0 and offset<row.h: return 109
+		if not right and c.after==2 and bottom>0 and bottom<row.h: return 109
+		if c.n>0 and not c.columns and not (b.id==id and lc_monolithic(c)):
+			if depth+slot>=LC_DEPTH: return 110
+			if not stack.push(LcBoundary(id: j,offset:,i: 0,left:,right:)): return LC_FULL
+	return 0
+
+fn lc_crossing(boxes: Arena[LcBox], cut: LcCut,f: LcBox, continues: bool) -> u32:
+	facets no_gc, fuel
+	if f.floating: return 102
+	if lc_inner(f) and not f.scroll: return 103
+	if (f.display!=2 and f.display!=3) or lc_stacked(boxes:,f:): return 0
+	if not continues: return 106
+	if f.display==3: return 0
+	if not cut.stop.at.forced and f.direction>=2: return 104
+	if not f.direct_seq: return 106
+	let children=f.n
+	for i in 0..<children:
+		let c=boxes.at(f.first+i)
+		if c.position>=2 and (c.insets&9)==0: continue
+		if c.n!=0 or c.lines or lc_monolithic(c): return 106
+	if cut.first and cut.purpose==2 and f.h>lu_sub(a: cut.end,b: cut.at.start) and lc_here(at: cut.stop.at,node: f.node) and cut.stop.at.ordinal==LC_NONE and f.margin_positive: return 105
+	return 0
+
+fn lc_supported_percentage(boxes: Arena[LcBox], f: LcBox) -> bool:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	if f.parent!=0: return false
+	if root.height==1: return true
+	if f.lines or f.oof: return false
+	if f.basis: return f.n==0
+	if root.height!=0 or f.display!=1 or f.n==0: return false
+	let children=f.n
+	for i in 0..<children:
+		let c=boxes.at(f.first+i)
+		if c.display!=1 or lc_beside(c) or c.height!=1 or c.lines or c.n!=0 or c.oof: return false
+	return true
+
+fn lc_flex_line(boxes: Arena[LcBox], cut: LcCut, f: LcBox) -> bool:
+	facets no_gc
+	if f.n!=1: return false
+	let at=cut.stop.at
+	let anon=la_node_key_anonymous_text(f.node)
+	if cut.purpose==4 and f.parent==0 and at.ordinal==LC_NONE and (lc_here(at:,node: anon) or lc_here(at:,node: f.node)): return true
+	if f.direction!=2 or f.height!=0 or cut.stop.appeal!=3 or cut.stop.pos!=cut.end: return false
+	let p=boxes.at(f.first)
+	return p.y==0 and lc_same(a: p.node,b: anon) and p.h==f.h and p.lines and lc_here(at:,node: p.node) and at.ordinal>0 and at.ordinal!=LC_NONE

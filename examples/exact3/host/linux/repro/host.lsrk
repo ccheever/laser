@@ -1,0 +1,2 @@
+pub fn lx_product_links(column: u32) -> u32:
+  return dynamic_images(column)

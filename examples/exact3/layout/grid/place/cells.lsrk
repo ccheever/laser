@@ -1,0 +1,144 @@
+// A word represents 64 inline cells in one row. Hash keys are relative
+// to the final gathered origin. The frame never changes it during a scan.
+record GdCellWord:
+	row: u32
+	group: u32
+	bits: u64
+	next: u32
+
+record GdCellStore:
+	wide: u32
+	clearing: bool
+
+record GdCandidate:
+	col: i64
+	row: i64
+	x: i64
+	y: i64
+
+record GdScan:
+	first_i: i64
+	first_b: i64
+	end_i: i64
+	end_b: i64
+	span_i: i64
+	span_b: i64
+	maximum: u32
+	column_flow: bool
+	auto_group: bool
+	locked: bool
+
+fn gd_cell_hash(row, group: u32) -> u32:
+	return (row*%2654435761)^(group*%2246822519)
+
+fn gd_cell_rehash(edit slots: Arena[u32], edit words: Arena[GdCellWord]) -> bool:
+	facets fuel
+	let old=slots.len
+	if old>536870912: return false
+	var size=old*2
+	if old==0: size=8
+	for i in 0..<old:
+		slots[i]=0
+	for i in old..<size:
+		if not slots.push(0): return false
+	for j in 0..<words.len:
+		var word=words.at(j)
+		let bucket=gd_cell_hash(row: word.row, group: word.group)&(size-1)
+		word.next=slots.at(bucket)
+		words[j]=word
+		slots[bucket]=j+1
+	return true
+
+fn gd_cell_find(slots: Arena[u32], words: Arena[GdCellWord], row, group: u32) -> u32:
+	facets fuel
+	if slots.len==0: return 0
+	let bucket=gd_cell_hash(row:, group:)&(slots.len-1)
+	var p=slots.at(bucket)
+	while p!=0:
+		let word=words.at(p-1)
+		if word.row==row and word.group==group: return p
+		p=word.next
+	return 0
+
+fn gd_cell_contains(slots: Arena[u32], words: Arena[GdCellWord], c,r: u32) -> bool:
+	facets fuel
+	let p=gd_cell_find(slots:, words:, row: r, group: c>>6)
+	if p==0: return false
+	let word=words.at(p-1)
+	return (word.bits&(as_u64(1)<<as_u64(c&63)))!=0
+
+fn gd_cell_set(edit store: GdCellStore, edit slots: Arena[u32], edit words: Arena[GdCellWord], c,r: u32) -> bool:
+	facets fuel
+	if store.clearing: return false
+	let group=c>>6
+	let p=gd_cell_find(slots:, words:, row: r, group:)
+	let bit=as_u64(1)<<as_u64(c&63)
+	if p!=0:
+		let index=p-1
+		var w=words.at(index)
+		w.bits=w.bits|bit
+		words[index]=w
+		return true
+	if slots.len<=words.len:
+		if not gd_cell_rehash(edit slots:, edit words:): return false
+	let bucket=gd_cell_hash(row: r, group:)&(slots.len-1)
+	let w=GdCellWord(row: r, group:, bits: bit, next: slots.at(bucket))
+	if not words.push(w): return false
+	slots[bucket]=words.len
+	if group!=0: store.wide+=1
+	return true
+
+// Clear is terminal. The two arenas are released together on owner drop.
+// Match the original one-step cost for each distinct overflow word.
+fn gd_cells_clear_step(edit store: GdCellStore) -> bool:
+	store.clearing=true
+	if store.wide==0: return true
+	store.wide-=1
+	return false
+
+fn gd_candidate_advance(edit p: GdCandidate, i,b: i64) -> bool:
+	p.x+=1
+	if p.x==p.col+i:
+		p.x=p.col
+		p.y+=1
+	return p.y==p.row+b
+
+fn gd_candidate_reset(edit p: GdCandidate) -> void:
+	p.x=p.col
+	p.y=p.row
+
+// 0 resumes this phase, 1 finishes a batch's search or marking, 2 refuses
+// the active track limit, and 3 discards an unpublished allocation.
+fn gd_cells_probe(store: GdCellStore, slots: Arena[u32], words: Arena[GdCellWord], s: GdScan, edit p: GdCandidate) -> u32:
+	facets fuel
+	if store.clearing: return 3
+	for visit in 0..<GD_CELLS_PER_CHARGE:
+		if s.auto_group:
+			if s.column_flow and p.row+s.span_b>s.end_b:
+				p.col+=1
+				p.row=s.first_b
+				let _=gd_candidate_reset(edit p:)
+			else if not s.column_flow and p.col+s.span_i>s.end_i:
+				p.row+=1
+				p.col=s.first_i
+				let _=gd_candidate_reset(edit p:)
+		if p.x==p.col and p.y==p.row:
+			let i=gd_extent_after(first: s.first_i, end: s.end_i, start: p.col, span: s.span_i, maximum: s.maximum)
+			if i.tag==3: return 2
+			let b=gd_extent_after(first: s.first_b, end: s.end_b, start: p.row, span: s.span_b, maximum: s.maximum)
+			if b.tag==3: return 2
+		if gd_cell_contains(slots:, words:, c: as_u32(p.x-s.first_i), r: as_u32(p.y-s.first_b)):
+			if s.column_flow!=(s.auto_group and s.locked): p.row+=1
+			else: p.col+=1
+			let _=gd_candidate_reset(edit p:)
+		else if gd_candidate_advance(edit p:, i: s.span_i, b: s.span_b):
+			let _=gd_candidate_reset(edit p:)
+			return 1
+	return 0
+
+fn gd_cells_mark(edit store: GdCellStore, edit slots: Arena[u32], edit words: Arena[GdCellWord], s: GdScan, edit p: GdCandidate) -> u32:
+	facets fuel
+	for visit in 0..<GD_CELLS_PER_CHARGE:
+		if not gd_cell_set(edit store:, edit slots:, edit words:, c: as_u32(p.x-s.first_i), r: as_u32(p.y-s.first_b)): return 3
+		if gd_candidate_advance(edit p:, i: s.span_i, b: s.span_b): return 1
+	return 0

@@ -1,0 +1,98 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": false,
+  "rungs": {
+    "2": {
+      "stack": {
+        "commands": [
+          "laser test stack_test.lsrk",
+          "repeat for each source mutation",
+          "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
+          "node oracle/wasm_test.js stack_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json then rustc ce_stack.rs",
+          "rustc -O expressions.rs against the reported artifacts then expressions"
+        ],
+        "tests": 68,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "binding extent",
+          "binding stride",
+          "binding kind",
+          "binding slice"
+        ],
+        "wasm_tests": 68,
+        "vectors": 234,
+        "kinds": {
+          "absent": 4,
+          "bindings": 85,
+          "read": 112,
+          "retained": 1,
+          "tree": 32
+        },
+        "generated": {
+          "seed": "7a0149c9",
+          "dynamic": 400268,
+          "strings": 199799,
+          "other_literals": 399933
+        }
+      }
+    },
+    "1": {
+      "paint": {
+        "commands": [
+          "laser verify paint.lsrk --lean --target=native64 --json",
+          "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+          "laser verify paint.lsrk --lean --target=wasm32 --json",
+          "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+        ],
+        "native64": {
+          "approved": 452,
+          "residual": 225
+        },
+        "wasm32": {
+          "approved": 452,
+          "residual": 225
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 90,
+      "lines": 48571
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 26,
+      "lines": 12829
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "scope": "Binding scan and expression comparison only",
+  "joined_sha256": "2a6843610f50283e2df38ac73f2d692f58ffa632f58be3a1e7626f2aca519d59"
+}

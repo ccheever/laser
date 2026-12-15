@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/native/fence_tests.rs,128,test,replayed,3,volume.lsrk,Every one of the 3 Rust test cases reached K in the integrated volume run. The remaining host and web code stays in Rust.
+store/file-host/src/native/held_tests.rs,488,test,untouched,0,,No evidence for every test in this file. Feature-gated workload checks require the observe fixture and some cases are ignored by default.
+store/file-host/src/native/hold_tests.rs,133,test,replayed,3,volume.lsrk,Every one of the 3 Rust test cases reached K in the integrated volume run. The remaining host and web code stays in Rust.
+store/file-host/src/native/list_tests.rs,671,test,untouched,0,,No evidence for every test in this file. Feature-gated workload checks require the observe fixture and some cases are ignored by default.
+store/file-host/src/native/spares_tests.rs,501,test,untouched,0,,No evidence for every test in this file. Feature-gated workload checks require the observe fixture and some cases are ignored by default.
+store/file-host/src/native/volume.rs,1341,src,partial,3,volume.lsrk,"K validates canonical names and membership and computes accounting, required extent, admission, reservation start, sweep eligibility and failure precedence. Rust retains web reservation and layout, maps, streams, leases, host requests, payloads and cleanup."
+store/file-host/tests/native/parts.rs,604,test,untouched,0,,No evidence for every test in this file. Feature-gated workload checks require the observe fixture and some cases are ignored by default.
+store/file-host/tests/native/spares.rs,136,test,untouched,0,,No evidence for every test in this file. Feature-gated workload checks require the observe fixture and some cases are ignored by default.
+store/file-host/tests/native/threshold.rs,852,test,untouched,0,,No evidence for every test in this file. Feature-gated workload checks require the observe fixture and some cases are ignored by default.

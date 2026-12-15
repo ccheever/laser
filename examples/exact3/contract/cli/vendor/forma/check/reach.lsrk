@@ -1,0 +1,117 @@
+// Freeze the reverse adjacency once. Mark on enqueue, so the work
+// queue needs exactly one slot per token even for a dense graph.
+// Header words 9 and 10 address the queue and count its live entries.
+@export_abi
+pub fn forma_reverse(edit g: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=g[0]
+	let start=g[5]
+	// At most one reverse link per existing edge. Reserve an upper
+	// bound without publishing anything on a short loan.
+	let arena=g[8]+2*g[1]
+	let cap=start+n+(start-arena)
+	if g.len<cap: return cap
+	g[9]=start
+	var free=start+n
+	var i=n
+	while i>0:
+		i-=1
+		let v=forma_vertex(i)
+		for j in 0..<2:
+			var p=g[v+j]
+			while p!=0:
+				var head=forma_vertex(g[p])+4
+				if j==1: head=forma_dial_graph(g:,i: g[p])
+				g[free]=i
+				g[free+1]=g[head]
+				g[head]=free
+				free+=2
+				p=g[p+1]
+		for j in 0..<g[2]:
+			let c=forma_cell(g:,i:,tuple: j)
+			g[c+5]=g[c]
+	g[5]=free
+	return free
+
+fn forma_queue(edit g: Slice[u32],head,mark: u32) -> u32:
+	facets no_gc, fuel
+	var link=g[head]
+	while link!=0:
+		let i=g[link]
+		let seen=forma_vertex(i)+5
+		if g[seen]!=mark:
+			g[seen]=mark
+			let at=g[9]+g[10]
+			g[at]=i
+			g[10]+=1
+		link=g[link+1]
+	return g[10]
+
+fn forma_reach_sink(edit g: Slice[u32],index,n: u32) -> u32:
+	facets no_gc, fuel
+	let base=g[9]
+	var i=index
+	let value=g[base+i]
+	while i<n/2:
+		var child=2*i+1
+		if child+1<n and g[base+child]<g[base+child+1]: child+=1
+		if g[base+child]<=value: break
+		g[base+i]=g[base+child]
+		i=child
+	g[base+i]=value
+	return i
+
+@export_abi
+pub fn forma_reach(d,every: u32,edit g: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let start=g[9]
+	let n=g[0]
+	if every!=0:
+		for i in 0..<n:
+			g[start+i]=i
+		g[10]=n
+		return n
+	g[10]=0
+	let head=forma_dial_graph(g:,i: d)
+	let count=forma_queue(edit g:,head:,mark: d+1)
+	var at: u32=0
+	while at<g[10]:
+		let i=g[start+at]
+		let len=forma_queue(edit g:,head: forma_vertex(i)+4,mark: d+1)
+		at+=1
+	var j=at/2
+	while j>0:
+		j-=1
+		let end=forma_reach_sink(edit g:,index: j,n: at)
+	while at>1:
+		at-=1
+		let tmp=g[start]
+		g[start]=g[start+at]
+		g[start+at]=tmp
+		let end=forma_reach_sink(edit g:,index: 0,n: at)
+	return g[10]
+
+// Clear for a probe, or restore after the last probe of a dial.
+@export_abi
+pub fn forma_reset_reach(restore: u32,edit g: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<g[10]:
+		let i=g[g[9]+j]
+		for t in 0..<g[2]:
+			let c=forma_cell(g:,i:,tuple: t)
+			var next: u32=0
+			if restore!=0: next=g[c+5]
+			g[c]=next
+	return g[10]*g[2]
+
+// Return one-based token id in the high word, tuple in the low word.
+// A zero id skips a refused declaration.
+@export_abi
+pub fn forma_recheck(g,tab: Slice[u32],at: u32) -> u64:
+	let i=g[g[9]+at/g[2]]
+	if tab[forma_token_at(tab:,i:)+1]!=0: return 0
+	return (as_u64(i+1)<<32)|as_u64(at%g[2])
+
+@export_abi
+pub fn forma_baseline(g: Slice[u32],i,tuple: u32) -> u32:
+	return g[forma_cell(g:,i:,tuple:)+5]

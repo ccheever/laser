@@ -1,0 +1,38 @@
+@export_abi
+pub fn rc_sized(expected,actual: u64) -> bool:
+	return expected!=0 and actual==expected
+
+// 1 wrong renderer, 2 wrong producer, 3 deliberate test bypass.
+@export_abi
+pub fn rc_token_owner(renderer,issued: u64, owner,producer: u32, bypass: bool) -> u32:
+	if bypass: return 3
+	if renderer!=issued: return 1
+	if owner!=producer: return 2
+	return 0
+
+@export_abi
+pub fn rc_vertices_range(bytes,stride: u64, first,held: u32) -> u64:
+	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+	let n=bytes/stride
+	if n>as_u64(held-first): return 0x100000000
+	return n
+
+@export_abi
+pub fn rc_run_offset(at,n: u32) -> bool:
+	return at<n
+
+@export_abi
+pub fn rc_draw_part(part: u32) -> bool:
+	return part<=65535
+
+// Called after checking any live clip token. Refusals preserve Rust order.
+@export_abi
+pub fn rc_draw_check(supported,token: bool, slot,clip: u32, sort: u64, ordered,registered: bool) -> u32:
+	if supported:
+		if token and slot!=clip: return 1
+		if not token and clip!=0: return 1
+	else:
+		if token or clip!=0: return 2
+	if sort==0xffffffffffffffff: return 3
+	if ordered and not registered: return 4
+	return 0

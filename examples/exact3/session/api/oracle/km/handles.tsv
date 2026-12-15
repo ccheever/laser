@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+handles.lsrk	6	1	id==40	false	refused	33	if id==40: return sa_member(s:, p:, row: b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41", edit v:, edit dst:)
+handles.lsrk	6	1	==	!=	refused	28	if id==40: return sa_member(s:, p:, row: b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41", edit v:, edit dst:)
+handles.lsrk	6	1	id==40	true	refused	17	if id==40: return sa_member(s:, p:, row: b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41", edit v:, edit dst:)
+handles.lsrk	6	3	40	39	refused	20	if id==40: return sa_member(s:, p:, row: b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41", edit v:, edit dst:)
+handles.lsrk	7	1	id==41	false	refused	32	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+handles.lsrk	7	1	id==41	true	refused	26	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+handles.lsrk	7	1	==	!=	refused	38	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+handles.lsrk	7	3	41	42	refused	34	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+handles.lsrk	15	1	kind==6	false	refused	51	if kind==6:
+handles.lsrk	15	1	kind==6	true	refused	22	if kind==6:
+handles.lsrk	15	1	==	!=	refused	35	if kind==6:
+handles.lsrk	15	3	6	7	refused	28	if kind==6:
+handles.lsrk	15	3	6	5	refused	24	if kind==6:
+handles.lsrk	16	1	<	<=	refused	30	if tape.len<value.len: return -3
+handles.lsrk	16	1	tape.len<value.len	true	refused	45	if tape.len<value.len: return -3
+handles.lsrk	16	1	tape.len<value.len	false	refused	28	if tape.len<value.len: return -3
+handles.lsrk	16	2	-	+	refused	1	if tape.len<value.len: return -3
+handles.lsrk	16	3	3	2	refused	33	if tape.len<value.len: return -3
+handles.lsrk	18	1	not dg_init(edit t: nodes)	false	SURVIVED	22	if not dg_init(edit t: nodes): return -3
+handles.lsrk	18	1	not	(removed)	refused	30	if not dg_init(edit t: nodes): return -3
+handles.lsrk	18	1	not dg_init(edit t: nodes)	true	refused	16	if not dg_init(edit t: nodes): return -3
+handles.lsrk	18	2	-	+	refused	1	if not dg_init(edit t: nodes): return -3
+handles.lsrk	18	3	3	2	refused	33	if not dg_init(edit t: nodes): return -3
+handles.lsrk	21	3	10	11	refused	39	let root=dg_parse(edit p:, edit t: nodes, edit b: text, s: value, code: 10)
+handles.lsrk	22	1	p.err==1	false	refused	41	if p.err==1: return -3
+handles.lsrk	22	1	==	!=	refused	38	if p.err==1: return -3
+handles.lsrk	22	1	p.err==1	true	refused	30	if p.err==1: return -3
+handles.lsrk	22	2	-	+	refused	1	if p.err==1: return -3
+handles.lsrk	22	3	3	2	refused	31	if p.err==1: return -3
+handles.lsrk	22	3	3	4	refused	20	if p.err==1: return -3
+handles.lsrk	23	1	root==0	true	refused	24	if root==0: return -2
+handles.lsrk	23	1	root==0	false	refused	43	if root==0: return -2
+handles.lsrk	23	1	==	!=	refused	38	if root==0: return -2
+handles.lsrk	23	2	-	+	refused	1	if root==0: return -2
+handles.lsrk	23	3	0	1	refused	38	if root==0: return -2
+handles.lsrk	24	1	not dg_json(t: nodes, b: text, root:, edit w:, edit dst:)	false	refused	26	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+handles.lsrk	24	1	not	(removed)	refused	31	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+handles.lsrk	24	1	not dg_json(t: nodes, b: text, root:, edit w:, edit dst:)	true	refused	18	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+handles.lsrk	24	2	-	+	refused	1	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+handles.lsrk	24	3	1	2	refused	30	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1

@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	6	1	and	or	refused	10	if tag==13: return moved and host_admits(tag: 1, verdict:, opened: true)
+journal.lsrk	39	1	step==1	true	refused	10	if step==1: return 2
+journal.lsrk	53	1	after	true	refused	11	if after:
+journal.lsrk	63	1	==	!=	refused	11	return ticket==other_ticket and session==other_session and owner==other_owner and same_kind
+actions.lsrk	6	1	==	!=	refused	12	if step==0:
+actions.lsrk	18	1	tag==25 and flag	true	refused	10	if tag==25 and flag: return 74
+actions.lsrk	34	1	step==5	false	refused	12	if step==5:
+actions.lsrk	84	1	not ok	false	refused	9	if not ok: return 6
+storage.lsrk	40	1	tag==13 or tag==7	true	refused	9	if tag==13 or tag==7:
+storage.lsrk	88	1	!=	==	refused	10	if step!=3: return SE_NONE
+storage.lsrk	102	1	count==SE_INVALID or previous>count	true	refused	10	if count==SE_INVALID or previous>count: return SE_INVALID
+storage.lsrk	103	1	previous!=0 and matched	true	refused	9	if previous!=0 and matched: return 0
+diagnostic.lsrk	32	1	code==4	false	refused	8	if code==4: return se_render(fmt: b"a session already runs at \x01", a:, b:, edit dst:)
+diagnostic.lsrk	33	1	code==6	false	refused	9	if code==6: return se_render(fmt: b"the captured app changed since its last edit; restore it before reopening", a:, b:, edit dst:)
+diagnostic.lsrk	38	1	==	!=	refused	9	if code==11: return se_render(fmt: b"the token edit: the engine answered \x01", a:, b:, edit dst:)
+diagnostic.lsrk	46	1	code==77	true	refused	8	if code==77: return se_render(fmt: b"clock advance refused", a:, b:, edit dst:)
+capture.lsrk	10	1	or	and	refused	9	if cells==SE_INVALID or capacity==SE_INVALID: return SE_NONE
+capture.lsrk	29	1	index.len<2 or as_u64(item)>=index[0] or item>=(index.len-2)/2	false	refused	8	if index.len<2 or as_u64(item)>=index[0] or item>=(index.len-2)/2: return SE_NONE
+capture.lsrk	48	1	==	!=	refused	8	if step==4: return 5
+capture.lsrk	61	1	result==2	true	refused	8	if result==2: return 11
+effects.lsrk	5	1	step==0	true	refused	9	if step==0: return 1
+effects.lsrk	10	1	and	or	refused	9	let forma=name.len>6 and name.eq_at(name.len-6, b".forma")
+effects.lsrk	13	1	==	!=	refused	8	if action==2: return 3
+effects.lsrk	46	1	==	!=	refused	9	if step==2: return 3

@@ -1,0 +1,3 @@
+// An active predicate is supplied by the current solver, after expansion.
+pub fn ps_mover(active: fn(u32) -> bool, id: u32) -> bool:
+	return active(id)

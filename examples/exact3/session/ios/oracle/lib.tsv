@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	7	1	tag==25	false	refused	10	if tag==25: return 2
+lib.lsrk	10	1	==	!=	refused	8	if tag==21: return 5
+lib.lsrk	24	1	not name	false	refused	8	if not name: return 2
+lib.lsrk	30	1	random.len!=32	false	refused	9	if random.len!=32: return -1
+lib.lsrk	57	1	frame	false	refused	9	if frame:
+lib.lsrk	87	1	and	or	refused	8	if failed and not closed: return 3

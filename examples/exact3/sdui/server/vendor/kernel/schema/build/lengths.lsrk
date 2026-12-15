@@ -1,0 +1,162 @@
+fn sc_decimal(s: Slice[u8]) -> bool:
+	let n=base_read_decimal(s:,single:false)
+	return n.status==0 and (n.bits&0x7ff0000000000000)!=0x7ff0000000000000
+
+fn sc_ends(s,part: Slice[u8]) -> bool:
+	return s.len>=part.len and sc_eq(a:s.tail(s.len-part.len),b:part)
+
+// Evaluate dimensions only. Each frame owns the pending sum type,
+// product type and operation. 0 absent, 1 scalar, 2 length.
+fn sc_calc(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<7 or not s.eq_at(0,b"calc(") or s[s.len-1]!=41: return false
+	var frame: FixedArray[u32,64]=fixed_new()
+	var depth: u32=0
+	var sum: u32=0
+	var product: u32=0
+	var divide=false
+	var pos: u32=5
+	var value: u32=0
+	while pos<s.len:
+		if value==0:
+			while pos<s.len and s[pos]==32: pos+=1
+			if sc_at(s:,i:pos)==40:
+				if depth==64: return false
+				frame[depth]=sum|(product<<2)|sc_flag(on:divide,mask:16)
+				depth+=1
+				sum=0
+				product=0
+				divide=false
+				pos+=1
+				continue
+			let start=pos
+			if pos<s.len and (s[pos]==43 or s[pos]==45): pos+=1
+			while pos<s.len and (sc_digit(s[pos]) or s[pos]==46): pos+=1
+			if not sc_decimal(s.tail(start).take(pos-start)): return false
+			let unit=pos
+			while pos<s.len and (sc_alpha(s[pos]) or s[pos]==37): pos+=1
+			value=1
+			if pos>unit:
+				if sc_word_index(list:b"px em rem vw vh %",s:s.tail(unit).take(pos-unit))==SC_NONE: return false
+				value=2
+		if value==2 and (divide or product==2): return false
+		if value>product: product=value
+		value=0
+		let at=pos
+		while pos<s.len and s[pos]==32: pos+=1
+		if pos==s.len: return false
+		let op=s[pos]
+		pos+=1
+		if op==42 or op==47:
+			divide=op==47
+			continue
+		if sum!=0 and sum!=product: return false
+		if op==43 or op==45:
+			if pos-1==at or sc_at(s:,i:pos)!=32: return false
+			sum=product
+			product=0
+			divide=false
+			continue
+		if op!=41: return false
+		if depth==0: return pos==s.len and product==2
+		depth-=1
+		value=product
+		let parent=frame[depth]
+		sum=parent&3
+		product=(parent>>2)&3
+		divide=(parent&16)!=0
+	return false
+
+fn sc_nonlength(s: Slice[u8]) -> bool:
+	if sc_eq(a:s,b:b"grouped-separator") or base_find(s:,needle:b"-ground",start:0)>=0: return true
+	if sc_ends(s:,part:b"-size") and base_find(s:,needle:b"switch",start:0)>=0: return true
+	let list=b"-fill -style -color -position -tint -font -weight -align -appearance -box-sizing -grow -wrap -shape "
+	var pos: u32=0
+	for i in 0..<list.len:
+		if list[i]!=32: continue
+		if sc_ends(s:,part:list.tail(pos).take(i-pos)): return true
+		pos=i+1
+	return false
+
+fn sc_unit_length(s: Slice[u8],relative: bool) -> bool:
+	let list=b"% rem em px vw vh "
+	var pos: u32=0
+	for i in 0..<list.len:
+		if list[i]!=32: continue
+		let unit=list.tail(pos).take(i-pos)
+		pos=i+1
+		if relative and i!=5 and i!=8: continue
+		if sc_ends(s:,part:unit): return sc_decimal(s.take(s.len-unit.len))
+	return false
+
+fn sc_metric_ok(p,kind: u32) -> bool:
+	if sc_number(p): return sc_decimal(SC_ROM.tail(p+5).take(sc_len(p)))
+	if not sc_string(p): return false
+	if sc_is(p:,s:b"unset"): return true
+	if kind==2: return false
+	let s=SC_ROM.tail(p+5).take(sc_len(p))
+	if kind==5: return sc_unit_length(s:,relative:true)
+	let t=sc_trim(s)
+	if s.len==0 or t.a!=0 or t.b!=s.len or sc_decimal(s): return false
+	if kind==0: return true
+	return sc_is(p:,s:b"auto") or (s.len>=7 and s.eq_at(0,b"-exact-")) or sc_calc(s) or sc_unit_length(s:,relative:false)
+
+fn sc_metrics_ok(rows: u32) -> bool:
+	let n=sc_len(rows)
+	for i in 0..<n:
+		let row=sc_child(p:rows,i:)
+		let count=sc_len(row)
+		if count!=3 and count!=6 and count!=7: return false
+		let name=sc_child(p:row,i:0)
+		if not sc_key_ok(p:name,digits:false,first:true) or sc_index(rows:,key:name,col:0)!=i: return false
+		if sc_index(rows:sc_group(b"lengths"),key:name,col:SC_NONE)!=SC_NONE or sc_index(rows:sc_group(b"textStyles"),key:name,col:0)!=SC_NONE or sc_index(rows:sc_group(b"colors"),key:name,col:0)!=SC_NONE: return false
+		let kind=sc_metric_kind(row)
+		if kind==SC_NONE: return false
+		if (kind&3)==0 and sc_nonlength(SC_ROM.tail(name+5).take(sc_len(name)))!=(kind==0): return false
+		for j in 2..<count:
+			if not sc_metric_ok(p:sc_child(p:row,i:j),kind:): return false
+	return true
+
+fn sc_numbers_ok(row,count: u32) -> bool:
+	if not sc_array(row) or sc_len(row)!=count: return false
+	for i in 0..<count:
+		if not sc_number(sc_child(p:row,i:)): return false
+	return true
+
+fn sc_ramps_ok(bodies: u32) -> bool:
+	let n=sc_len(bodies)
+	if n==0 or not sc_numbers_ok(row:bodies,count:n): return false
+	for i in 1..<n:
+		if sc_ramp_at(p:bodies,i:i-1)>=sc_ramp_at(p:bodies,i:): return false
+	let styles=sc_group(b"textStyles")
+	let ns=sc_len(styles)
+	if ns>64: return false
+	for i in 0..<ns:
+		let p=sc_child(p:styles,i:)
+		if sc_len(p)!=7 or not sc_numbers_ok(row:sc_child(p:,i:5),count:n): return false
+		let weights=sc_child(p:,i:4)
+		let leading=sc_child(p:,i:6)
+		if sc_len(weights)!=4 or sc_len(leading)!=4: return false
+		for j in 0..<4:
+			let w=sc_child(p:weights,i:j)
+			if not sc_string(sc_child(p:,i:j)) or not sc_number(w) or sc_nat(w)>65535: return false
+			let v=sc_child(p:leading,i:j)
+			if j==1:
+				if not sc_numbers_ok(row:v,count:n): return false
+			else if not sc_optional(v) and not sc_number(v): return false
+	let lengths=sc_group(b"lengths")
+	let nl=sc_len(lengths)
+	for i in 0..<nl:
+		if not sc_key_ok(p:sc_child(p:lengths,i:),digits:false,first:false): return false
+	let ramps=sc_group(b"lengthRamps")
+	let nr=sc_len(ramps)
+	for i in 0..<nr:
+		let p=sc_child(p:ramps,i:)
+		let name=sc_child(p:,i:0)
+		if sc_len(p)!=2 or not sc_key_ok(p:name,digits:false,first:false) or sc_index(rows:lengths,key:name,col:SC_NONE)!=SC_NONE: return false
+		if not sc_numbers_ok(row:sc_child(p:,i:1),count:n): return false
+	return true
+
+@export_abi
+fn test_sc_calc_refusal() -> bool:
+	return sc_calc(b"calc((1px + 2em) * 3 / 4)") and not sc_calc(b"calc(1px * 2em)") and not sc_calc(b"calc(2px+3px)") and not sc_calc(b"calc(1px + 2)") and not sc_calc(b"calc(2 / 1px)")

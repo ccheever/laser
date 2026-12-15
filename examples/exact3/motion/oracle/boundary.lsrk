@@ -1,0 +1,25 @@
+// Rust &str cannot carry a truncated leading byte or a lone continuation.
+// Append a space so no leading byte can complete a code point.
+@export_abi
+pub fn test_motion_malformed_text() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,2]=fixed_new()
+	var bytes: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u32,9]=fixed_new()
+	var a: FixedArray[f64,12]=fixed_new()
+	var b: FixedArray[f64,12]=fixed_new()
+	var c: FixedArray[f64,12]=fixed_new()
+	raw[1]=32
+	var i=128
+	while i<256:
+		raw[0]=as_u8(i)
+		let s=raw.as_slice()
+		if motion_transitions_parse(s:,edit dst: a.as_mut_slice(),edit meta: meta.as_mut_slice())!=MOTION_NONE: return false
+		if motion_animations_parse(s:,linked: true,edit rows: a.as_mut_slice(),edit meta: meta.as_mut_slice())!=MOTION_NONE: return false
+		if motion_keyframes_parse(s:,linked: true,links: 3,edit frames: a.as_mut_slice(),edit values: b.as_mut_slice(),edit curves: c.as_mut_slice(),edit meta: meta.as_mut_slice())!=MOTION_NONE: return false
+		if motion_gesture_dsl_parse_gesture_dsl(s:,edit clauses: a.as_mut_slice(),edit relations: b.as_mut_slice(),edit meta: meta.as_mut_slice())!=401: return false
+		if motion_color_parse(s:,links: 3,edit dst: a.as_mut_slice())!=0: return false
+		if motion_color_css_parse(s:,links: 3,edit rgba: a.as_mut_slice(),edit dst: bytes.as_mut_slice())!=0: return false
+		if motion_color_css_parse_exact(s:,links: 3,edit rgba: a.as_mut_slice(),edit dst: bytes.as_mut_slice())!=0: return false
+		i+=1
+	return true

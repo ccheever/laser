@@ -1,0 +1,40 @@
+// An appended batch becomes visible in one step. Status 2 asks for a
+// wake, 1 appended silently, 0 discarded, -1 needs a larger loan.
+@export_abi
+pub fn ai_haptics(edit queue: Slice[u8], count: u32, cues: Slice[u8], closed: bool) -> i32:
+	facets fuel
+	if closed or cues.len==0: return 0
+	if ai_queue_size(closed:, count: as_u64(count), extra: as_u64(cues.len))>as_u64(queue.len): return -1
+	for i in 0..<cues.len: queue[count+i]=cues[i]
+	if count==0: return 2
+	return 1
+
+// The host detaches the entire queue before invoking the receiver.
+@export_abi
+pub fn ai_emit(batch: Slice[u8], cursor: u32) -> i32:
+	if cursor>=batch.len: return -1
+	return as_i32(batch[cursor])
+
+// Completion of take_haptics, then of lock. The engine callback owns
+// the staging loan until the lock request. Only 2 and 3 grow the FIFO.
+// 0 release, 1 lock, 2 grow and wake, 3 grow silently.
+@export_abi
+pub fn ai_batch(locked, closed: bool, count, extra: u64) -> u32:
+	if extra==0: return 0
+	if not locked: return 1
+	if closed: return 0
+	if count==0: return 2
+	return 3
+
+// A host Vec can exceed a K byte loan. Never narrow the entire length.
+@export_abi
+pub fn ai_byte_loan(left: u64) -> u32:
+	if (left>>32)!=0: return 0xffffffff
+	return as_u32(left)
+
+// One-based, so zero means release the detached batch. The next request
+// is issued only after completion of the previous synchronous callback.
+@export_abi
+pub fn ai_next(cursor, count: u64) -> u64:
+	if cursor>=count: return 0
+	return cursor+1

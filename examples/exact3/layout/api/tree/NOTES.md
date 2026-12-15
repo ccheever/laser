@@ -1,0 +1,96 @@
+## For the lead
+
+No shared changes needed. The tree child cursor uses a u32 slice with
+two header words and three per frame. Use a five-word inline array for
+measured walks. Keep a nine-word u64 text checkpoint only for raw walks.
+A request returns 0 for done, 5 for own text or 6 for child lookup, and
+writes the key and child ordinal. Step returns 1 for progress, 2 for
+a child, 3 for anonymous text and 4 for a retry with more capacity.
+
+Join vendor/base/002/text.lsrk once if other groups later request the same
+base validator. K stores edit state in m (header and rows) and h (word
+allocator), both Slice[u64]. la_simple_tree_new initializes the pair.
+Use at least 24 + 56 * slot_capacity words for m. Set m[11] to zero after
+consuming crossed and m[7] to zero after draining removed. The caller
+must preserve both prefixes until consumed. Pass local=true for the
+Rust _local forms. Size the crossed loan for the old prefix plus twice
+the current slot count. Prepare and freeze side tables in h first.
+
+## Session protocol
+
+Fields in job_tree.lsrk specify the exact header and row layout.
+Caller loans preserve their contents when grown. The heap counts u64
+words, starts at two words, and never moves a live immutable object.
+Allocate grid forests in preorder, including both MinMax subtrees. Side
+tables must stay immutable while installed or snapshotted. A call to
+la_tree_share_style returns one hold. Pass it by borrow to insert_shared
+or set_shared_style and release the original once with la_tree_drop.
+The tree stores 205 words of style and eight words of dependencies.
+A full heap returns absence, false or style change code 3. Retry after
+growing the loan. The caller must discard an unpublished job after a trap.
+
+Build expressions with la_calc_table_insert or the lengths program
+builder on the same seven-word rows. Freeze the descriptor via
+la_tree_import_calc before acquiring the first style. Retain the
+original rows for la_calc_table_resolve. Querying the tree returns
+the LaCalcTable descriptor. Heap dependency reads use a packed copy.
+
+Check la_layout_tree_contains before borrowing a node. Read projections
+expire at the next edit. A text span gives a heap word index and byte
+length. Use la_tree_copy_text for a bounded copy. The session identity
+must outlive outstanding scan checkpoints and cannot be recycled.
+
+A successful snapshot owns the payloads until restore or discard.
+For measured slots the transaction must also save the leaf table entry
+before editing. Retry a leaf capacity request before changing tree state.
+On rollback restore the table entry, then the fields and advance the
+returned walk until idle. Undo reparent status 1 asks for a completed
+detach walk before the second call. Status 2 refuses. Captured removal
+orphans up to 64 children per call. Restore each batch before returning
+the removed node. See the executable handoff in oracle/rollback.lsrk.
+
+During retirement poll la_layout_tree_retire_request. Remove a source
+when requested and consume the slot with la_layout_tree_retire_slot.
+Once slots are gone, send LA_LEAF_RETIRE until the saved stack is empty.
+Return drained=true at that point. All loans can then be released.
+
+The combined build already receives base 002 text from the text group.
+Keep that source ahead of tree and include it once. No new shared
+records are requested.
+
+## Integrated test handoff
+
+The standalone gate now uses the leaf undo loan on every edit and tests
+a failed save followed by retry. It also joins the graph lifetime and
+transaction journal services for a text edit and one-credit restore
+during an interrupted scan. See oracle/limits.py for the source list.
+The stock Rust suites still need the same session owner to service both
+the high-level job writes and the rollback path. The current Rust adapter
+lends slots for reads and order edits and provides nested Debug values.
+See BLOCKERS.md for the lifetime and formatting constraints.
+
+## For the lead — session handoff
+
+The remaining request is a job service that resolves a tree token in
+the same active session for writes, snapshots, rollback and retirement.
+A slot number alone aliases other sessions and reused keys. Preserve the
+tree identity, slot generation and a held payload ID across suspension.
+On capture, acquire the payloads and the leaf undo entry before returning
+the log entry. On restore, supply the old contribution before returning
+the leaf hold, then restore the row and drain the ancestor walk. On
+commit or cancellation discard the saved payloads once. No new shared
+record is required. The Rust provider currently owns these lifetimes.
+The observation service in observation.lsrk and the txn tree journal
+both remain necessary for live job writes.
+
+## Checked host sizes
+
+The integrated adapter passes the original reparent index to K as
+u64. Check every ancestor first, read the current parent, then call
+la_tree_position_allowed before converting the destination. Use
+la_tree_count_fits before converting a host count to a u32 slot or
+length. la_tree_mutations_removed_nodes returns the full u64 length
+of the subscribed journal. An append must compare that length to the
+current loan before indexing it. The scratch report for this group
+is layout-tree/evidence.json under CARGO_TARGET_DIR. For a combined
+check the lead can still collect a fresh file in its disposable copy.

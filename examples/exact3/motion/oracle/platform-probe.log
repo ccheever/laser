@@ -1,0 +1,2 @@
+RuntimeError: $LASER build $LANE_ROOT/scratch/pantan/pantan.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/pantan --static-lib $LANE_ROOT/scratch/pantan/libpantan.a --json exited 1
+[LSR0102] unknown K function `motion_magnitude`

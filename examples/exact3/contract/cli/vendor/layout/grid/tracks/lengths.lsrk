@@ -1,0 +1,24 @@
+// The combined grid tests call the same NaN-propagating operation as
+// the layout API's comparison walker.
+fn gd_track_calc_op(tag: u32, a,b: f64) -> f64:
+	return la_calc_scalar(tag:, a:, b:)
+
+record GdTrackLength:
+	diagnostic: u32
+	reads: bool
+	present: bool
+	raw: i32
+
+// Share the seven-word CalcTable loan. Grid needs the basis dependency
+// even when an indefinite operand leaves the breadth Auto.
+fn gd_track_length(v: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u32], comparisons: bool) -> GdTrackLength:
+	facets fuel
+	let table=LaCalcTable(count: calc.len/7, compare: comparisons)
+	var reads=v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
+	if v.tag==LA_LENGTH_VALUE_CALC:
+		if v.word>=table.count:
+			return GdTrackLength(diagnostic: LU_INVALID_BUFFER, reads: false, present: false, raw: 0)
+		reads=la_lengths_reads(la_lengths_read_expr(data: calc, at: v.word*7))
+	let result=la_resolve_length(value: v, basis:, table:, rows: calc)
+	let value=result.value
+	return GdTrackLength(diagnostic: result.diagnostic, reads:, present: value.present, raw: value.raw)

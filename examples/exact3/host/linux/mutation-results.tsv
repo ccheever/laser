@@ -1,0 +1,12 @@
+file	line	class	was	became	result	seconds	source
+keys.lsrk	44	1	true	false	refused	7	if k.len==2: return true
+keymap.lsrk	7	1	or	and	refused	14	if code>=160 or column>2: return 0
+remote.lsrk	8	1	==	!=	refused	18	if d==2: return LxEdges(near: -r, far: -l, low: t, high: b)
+frame.lsrk	254	1	<	<=	refused	32	if s.len<33 or not lx_valid(w:,h:,n: pixels.len) or base_validate(text)!=as_u64(text.len): return false
+font.lsrk	14	1	>	>=	SURVIVED	10	if row>18: return 0
+answer.lsrk	7	1	dropped	false	refused	11	if dropped:
+host.lsrk	51	1	<	<=	refused	7	if tag<4: return 1
+paint.lsrk	71	1	i>0 and as_i64(ranks[i])<as_i64(ranks[i-1])	false	refused	13	if i>0 and as_i64(ranks[i])<as_i64(ranks[i-1]):
+pointer.lsrk	79	1	state[6]==0	true	refused	23	if state[6]==0:
+typing.lsrk	91	1	n>dst.len or added>dst.len-n	false	refused	10	if n>dst.len or added>dst.len-n: return 0xffffffff
+bdf.lsrk	91	1	lx_eq(s: key,word: b"FONT_ASCENT")	true	refused	24	else if lx_eq(s: key,word: b"FONT_ASCENT"):

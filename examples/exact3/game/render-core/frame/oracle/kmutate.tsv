@@ -1,0 +1,130 @@
+file	line	was	became	result	reason
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	7	0	1	refused	-
+frame/draw.lsrk	14	true	false	refused	-
+frame/plan.lsrk	7	at>=flags.len	false	refused	-
+frame/plan.lsrk	7	at>=flags.len	true	refused	-
+frame/plan.lsrk	8	flags[at]==0	true	refused	-
+frame/plan.lsrk	10	flags[at]==1	false	refused	-
+frame/plan.lsrk	12	<	<=	refused	-
+frame/plan.lsrk	13	flags[i]!=0	true	refused	-
+frame/plan.lsrk	13	!=	==	refused	-
+frame/plan.lsrk	13	true	false	refused	-
+frame/plan.lsrk	14	load	false	refused	-
+frame/plan.lsrk	14	load	true	refused	-
+frame/plan.lsrk	15	or	and	refused	-
+frame/plan.lsrk	15	named or seeded	false	refused	-
+frame/plan.lsrk	16	<	<=	refused	-
+frame/plan.lsrk	17	==	!=	refused	-
+frame/plan.lsrk	17	flags[j]==1	true	refused	-
+frame/plan.lsrk	17	flags[j]==1	false	refused	-
+frame/plan.lsrk	18	flags[j]!=0	false	refused	-
+frame/plan.lsrk	26	or	and	refused	-
+frame/plan.lsrk	26	not	(removed)	refused	-
+frame/plan.lsrk	26	colour or clear or not equal_size	false	refused	-
+frame/plan.lsrk	28	<	<=	refused	-
+frame/plan.lsrk	29	history[i]==1	true	refused	-
+frame/plan.lsrk	29	==	!=	refused	-
+frame/plan.lsrk	30	==	!=	refused	-
+frame/plan.lsrk	30	false	true	refused	-
+frame/plan.lsrk	30	history[i]==2	true	refused	-
+frame/plan.lsrk	30	history[i]==2	false	refused	-
+frame/plan.lsrk	35	>=	>	refused	-
+frame/plan.lsrk	39	(not depth and own) or (not colour and same_depth)	false	refused	-
+frame/plan.lsrk	39	not	(removed)	refused	-
+frame/plan.lsrk	39	or	and	refused	-
+frame/plan.lsrk	39	and	or	refused	-
+frame/plan.lsrk	40	not	(removed)	refused	-
+frame/plan.lsrk	40	not bound	true	refused	-
+frame/plan.lsrk	45	depth_role!=depth_target	true	refused	-
+frame/plan.lsrk	46	not	(removed)	refused	-
+frame/plan.lsrk	46	not positive	false	refused	-
+frame/plan.lsrk	46	not positive	true	refused	-
+frame/plan.lsrk	47	prior and not identical and not alias	true	refused	-
+frame/plan.lsrk	47	and	or	refused	-
+frame/present.lsrk	6	dst.len<data.len	false	refused	-
+frame/present.lsrk	6	false	true	refused	-
+frame/present.lsrk	6	dst.len<data.len	true	refused	-
+frame/present.lsrk	7	<	<=	refused	-
+frame/present.lsrk	12	and	or	refused	-
+frame/present.lsrk	12	and	or	refused	-
+frame/present.lsrk	12	not	(removed)	refused	-
+frame/present.lsrk	12	not	(removed)	refused	-
+frame/present.lsrk	12	or	and	refused	-
+frame/present.lsrk	12	and	or	refused	-
+frame/present.lsrk	12	or	and	refused	-
+frame/present.lsrk	12	not	(removed)	refused	-
+frame/present.lsrk	12	and	or	refused	-
+frame/present.lsrk	12	and	or	refused	-
+frame/present.lsrk	16	and	or	refused	-
+frame/present.lsrk	16	or	and	refused	-
+frame/present.lsrk	16	and	or	refused	-
+frame/present.lsrk	16	not	(removed)	refused	-
+frame/present.lsrk	16	not	(removed)	refused	-
+frame/present.lsrk	16	and	or	refused	-
+frame/present.lsrk	22	not producer and (f32_from_bits(phase)>=1.0 or not (poses or camera or post))	false	refused	-
+frame/present.lsrk	22	not producer and (f32_from_bits(phase)>=1.0 or not (poses or camera or post))	true	refused	-
+frame/present.lsrk	22	not	(removed)	refused	-
+frame/present.lsrk	22	not	(removed)	refused	-
+frame/present.lsrk	22	or	and	refused	-
+frame/present.lsrk	22	>=	>	refused	-
+frame/present.lsrk	22	or	and	refused	-
+frame/present.lsrk	27	(scheduled and force) or (not paused and deadline) or rig or writing	true	refused	-
+frame/present.lsrk	27	or	and	refused	-
+frame/present.lsrk	27	(scheduled and force) or (not paused and deadline) or rig or writing	false	refused	-
+frame/present.lsrk	27	true	false	refused	-
+frame/present.lsrk	27	and	or	refused	-
+frame/present.lsrk	27	or	and	refused	-
+frame/present.lsrk	27	and	or	refused	-
+frame/present.lsrk	27	or	and	refused	-
+frame/present.lsrk	27	not	(removed)	refused	-
+frame/present.lsrk	28	!=	==	refused	-
+frame/present.lsrk	28	or	and	refused	-
+frame/present.lsrk	28	==	!=	refused	-
+frame/present.lsrk	28	!=	==	refused	-
+frame/report.lsrk	7	!=	==	refused	-
+frame/report.lsrk	7	rect.len!=4	false	refused	-
+frame/report.lsrk	7	false	true	refused	-
+frame/report.lsrk	7	rect.len!=4	true	refused	-
+frame/report.lsrk	8	true	false	refused	-
+frame/report.lsrk	8	grid.len==0	true	refused	-
+frame/report.lsrk	8	grid.len==0	false	refused	-
+frame/report.lsrk	8	==	!=	refused	-
+frame/report.lsrk	9	grid.len!=6	false	refused	-
+frame/report.lsrk	9	false	true	refused	-
+frame/report.lsrk	9	!=	==	refused	-
+frame/report.lsrk	9	grid.len!=6	true	refused	-
+frame/report.lsrk	10	<	<=	refused	-
+frame/report.lsrk	12	axis>1	true	refused	-
+frame/report.lsrk	12	axis>1	false	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
+frame/report.lsrk	12	false	true	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
+frame/report.lsrk	12	>	>=	refused	-
+frame/report.lsrk	13	+	-	refused	-
+frame/report.lsrk	15	true	false	refused	-
+frame/report.lsrk	19	tick==0	true	refused	-
+frame/report.lsrk	19	==	!=	refused	-
+frame/report.lsrk	19	tick==0	false	refused	-
+frame/report.lsrk	24	not	(removed)	refused	-
+frame/report.lsrk	24	not has or at>=len	true	refused	-
+frame/report.lsrk	24	>=	>	refused	-
+frame/report.lsrk	24	not has or at>=len	false	refused	-
+frame/report.lsrk	24	or	and	refused	-
+frame/report.lsrk	26	+%	-%	refused	-
+frame/report.lsrk	30	records!=0	false	refused	-
+frame/report.lsrk	30	records!=0	true	refused	-
+frame/report.lsrk	30	!=	==	refused	-
+frame/report.lsrk	31	empty	true	refused	-
+frame/report.lsrk	31	empty	false	refused	-
+frame/report.lsrk	36	not	(removed)	refused	-
+frame/report.lsrk	36	not view	false	refused	-
+frame/report.lsrk	36	not view	true	refused	-
+frame/report.lsrk	37	detach	true	refused	-
+frame/report.lsrk	37	detach	false	refused	-
+frame/report.lsrk	38	pixels	false	refused	-
+frame/report.lsrk	38	pixels	true	refused	-

@@ -1,0 +1,25 @@
+1	0	0		the bytes are not a save of this engine
+2	4294967295	0		the save's format is version 4294967295; this build reads 5
+3	18446744073709551615	0		the bytes end at offset 18446744073709551615, inside a value
+4	4294967296	0	UTF-8	offset 4294967296 does not hold UTF-8
+14	4294967295	4294967295	rate	the save's rate is 4294967295; the game registers 4294967295
+17	18446744073709551615	4294967295		enum 0xffffffffffffffff was saved with variant tag 4294967295, which it does not declare
+2	7	0		the save's format is version 7; this build reads 5
+3	23	0		the bytes end at offset 23, inside a value
+4	0	0	UTF-8	offset 0 does not hold UTF-8
+5	18446744073709551615	0		the save was made under chance mix 0xffffffffffffffff; this build's is 0x0000000000000000
+6	18446744073709551615	255		0xffffffffffffffff is stored in form 255, which this build does not read
+7	18446744073709551615	0		the save's header names resource 0xffffffffffffffff twice; write each resource once
+8	18446744073709551615	0		the content resource 0xffffffffffffffff has a non-empty value section; write its digest in the header and leave its section empty
+9	0	0	trial	the save names capability `trial` twice; write each capability once
+10	18446744073709551615	0		the save holds component 0xffffffffffffffff, which this game does not register; register its list, or migrate the save
+11	18446744073709551615	0		the save holds resource 0xffffffffffffffff, which this game does not register
+12	0	0	trial	the save holds state of the capability `trial`, which this game does not register
+13	0	0	trial	the resource `trial` is an ordinary resource in the save and content in this build; register it as content in both builds, or migrate the save
+13	1	0	trial	the resource `trial` is content in the save and an ordinary resource in this build; register it as content in both builds, or migrate the save
+14	0	30	tick rate	the save's tick rate is 0; the game registers 30
+15	18446744073709551615	1	trial	the content `trial` has digest 0x0000000000000001, but the save names 0xffffffffffffffff; use the content that wrote the save, or start a new game
+16	0	0	2v3: it is under itself	the save's parent relation is broken at 2v3: it is under itself; a save this engine wrote holds no such row
+17	18446744073709551615	77		enum 0xffffffffffffffff was saved with variant tag 77, which it does not declare
+138	0	0	1,2,3,4,5,6	identity (0x0000000000000001, 0x0000000000000002) continues into (0x0000000000000003, 0x0000000000000004), conflicting with (0x0000000000000005, 0x0000000000000006); list each earlier identity once, directly under the build identity, with every step needed to reach it
+139	0	0	1,2,5,6	chained migration from (0x0000000000000001, 0x0000000000000002) toward (0x0000000000000005, 0x0000000000000006) is invalid (cycle, fork, unreachable target, duplicate source, or incompatible typed hop); provide a single acyclic chain converging to the build identity

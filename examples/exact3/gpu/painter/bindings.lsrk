@@ -1,0 +1,207 @@
+// Device requests are ten words wide, beginning with Kind and handle
+// offset. The platform supplies keys, generation and handle base.
+// Buffer: byte length and usage. Texture: width, height, format, usage.
+// View: texture. Group layout: uniform stage + 1 and texture count.
+// Group: layout, uniform buffer + 1, byte offset and size, view count,
+// then up to three view indices. Pipeline layout: count and group layouts.
+fn gp_binding_request(edit dst: Slice[u32],pos,kind,id,a,b,c,d: u32) -> u32:
+	dst[pos]=kind
+	dst[pos+1]=id
+	dst[pos+2]=a
+	dst[pos+3]=b
+	dst[pos+4]=c
+	dst[pos+5]=d
+	for i in 6..<10:
+		dst[pos+i]=0
+	return pos+10
+
+fn gp_bind(edit dst: Slice[u32],pos,id,layout,buffer,offset,size,count,a,b,c: u32) -> u32:
+	let next=gp_binding_request(edit dst:,pos:,kind: gd_Kind_BindGroup,id:,a: layout,b: buffer,c: offset,d: size)
+	dst[pos+6]=count
+	dst[pos+7]=a
+	dst[pos+8]=b
+	dst[pos+9]=c
+	return next
+
+@export_abi
+pub fn gp_create(section,dim,format: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if section>3 or dst.len<770: return 0
+	var n=gp_binding_request(edit dst:,pos: 0,kind: gd_Kind_ShaderModule,id: section,a: 0,b: 0,c: 0,d: 0)
+	if section==0:
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 0,a: dim,b: dim,c: gd_Format_R8Unorm,d: 6)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 1,a: 1,b: 1,c: gd_Format_R8Unorm,d: 1)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_TextureView,id: 0,a: 0,b: 0,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Buffer,id: 0,a: gp_MIB,b: 10,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Buffer,id: 1,a: 512,b: 18,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_BindGroupLayout,id: 0,a: 1,b: 1,c: 0,d: 0)
+		for slot in 0..<2:
+			n=gp_bind(edit dst:,pos: n,id: slot,layout: 0,buffer: 2,offset: slot*256,size: 16,count: 1,a: 0,b: 0,c: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_PipelineLayout,id: 0,a: 1,b: 0,c: 0,d: 0)
+	if section==1:
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 2,a: 256,b: 256,c: format,d: 6)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_TextureView,id: 1,a: 2,b: 0,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_BindGroupLayout,id: 1,a: 0,b: 1,c: 0,d: 0)
+		n=gp_bind(edit dst:,pos: n,id: 2,layout: 1,buffer: 0,offset: 0,size: 0,count: 1,a: 1,b: 0,c: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_PipelineLayout,id: 1,a: 2,b: 0,c: 1,d: 0)
+	if section==2:
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 3,a: dim,b: dim,c: gd_Format_R8Unorm,d: 6)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 4,a: dim,b: dim,c: gd_Format_Rgba8Unorm,d: 6)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_TextureView,id: 2,a: 3,b: 0,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_TextureView,id: 3,a: 4,b: 0,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_BindGroupLayout,id: 2,a: 1,b: 2,c: 0,d: 0)
+		for slot in 0..<2:
+			n=gp_bind(edit dst:,pos: n,id: slot+3,layout: 2,buffer: 2,offset: slot*256,size: 16,count: 2,a: 2,b: 3,c: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_PipelineLayout,id: 2,a: 1,b: 2,c: 0,d: 0)
+	if section==3:
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 5,a: 128,b: 128,c: format,d: 15)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 6,a: 128,b: 128,c: format,d: 14)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 7,a: 1024,b: 32,c: format,d: 3)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 8,a: 32,b: 128,c: format,d: 3)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Texture,id: 9,a: 32,b: 1152,c: format,d: 3)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_TextureView,id: 4,a: 5,b: 0,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_TextureView,id: 5,a: 6,b: 0,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_Buffer,id: 2,a: 16384,b: 18,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_BindGroupLayout,id: 3,a: 3,b: 1,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_BindGroupLayout,id: 4,a: 3,b: 3,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_PipelineLayout,id: 3,a: 1,b: 3,c: 0,d: 0)
+		n=gp_binding_request(edit dst:,pos: n,kind: gd_Kind_PipelineLayout,id: 4,a: 1,b: 4,c: 0,d: 0)
+		for pair in 0..<32:
+			n=gp_bind(edit dst:,pos: n,id: 5+2*pair,layout: 3,buffer: 3,offset: pair*512,size: 256,count: 1,a: 4,b: 0,c: 0)
+			n=gp_bind(edit dst:,pos: n,id: 6+2*pair,layout: 4,buffer: 3,offset: pair*512+256,size: 256,count: 3,a: 5,b: 4,c: 0)
+	return n
+
+// Destroy in dependency order. A word packs the device kind in its
+// high byte and the small resource index in its low byte.
+fn gp_release(kind,index: u32) -> u32:
+	return kind*256+index
+
+@export_abi
+pub fn gp_destroy(pipelines: u64,flags: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<139: return 0
+	var n: u32=0
+	for i in 0..<37:
+		if ((pipelines>>i)&1)!=0:
+			dst[n]=gp_release(kind: gd_Kind_RenderPipeline,index: i)
+			n+=1
+	if (flags&4)!=0:
+		dst[n]=gp_release(kind: gd_Kind_PipelineLayout,index: 4)
+		dst[n+1]=gp_release(kind: gd_Kind_PipelineLayout,index: 3)
+		n+=2
+		for i in 5..<69:
+			dst[n]=gp_release(kind: gd_Kind_BindGroup,index: i)
+			n+=1
+		dst[n+0]=gp_release(kind: gd_Kind_BindGroupLayout,index: 4)
+		dst[n+1]=gp_release(kind: gd_Kind_BindGroupLayout,index: 3)
+		dst[n+2]=gp_release(kind: gd_Kind_Buffer,index: 2)
+		dst[n+3]=gp_release(kind: gd_Kind_TextureView,index: 4)
+		dst[n+4]=gp_release(kind: gd_Kind_TextureView,index: 5)
+		dst[n+5]=gp_release(kind: gd_Kind_Texture,index: 9)
+		dst[n+6]=gp_release(kind: gd_Kind_Texture,index: 8)
+		dst[n+7]=gp_release(kind: gd_Kind_Texture,index: 7)
+		dst[n+8]=gp_release(kind: gd_Kind_Texture,index: 5)
+		dst[n+9]=gp_release(kind: gd_Kind_Texture,index: 6)
+		dst[n+10]=gp_release(kind: gd_Kind_ShaderModule,index: 3)
+		n+=11
+	if (flags&2)!=0:
+		dst[n+0]=gp_release(kind: gd_Kind_PipelineLayout,index: 2)
+		dst[n+1]=gp_release(kind: gd_Kind_BindGroup,index: 3)
+		dst[n+2]=gp_release(kind: gd_Kind_BindGroup,index: 4)
+		dst[n+3]=gp_release(kind: gd_Kind_BindGroupLayout,index: 2)
+		dst[n+4]=gp_release(kind: gd_Kind_TextureView,index: 2)
+		dst[n+5]=gp_release(kind: gd_Kind_TextureView,index: 3)
+		dst[n+6]=gp_release(kind: gd_Kind_Texture,index: 3)
+		dst[n+7]=gp_release(kind: gd_Kind_Texture,index: 4)
+		dst[n+8]=gp_release(kind: gd_Kind_ShaderModule,index: 2)
+		n+=9
+	if (flags&1)!=0:
+		dst[n+0]=gp_release(kind: gd_Kind_PipelineLayout,index: 1)
+		dst[n+1]=gp_release(kind: gd_Kind_BindGroup,index: 2)
+		dst[n+2]=gp_release(kind: gd_Kind_BindGroupLayout,index: 1)
+		dst[n+3]=gp_release(kind: gd_Kind_TextureView,index: 1)
+		dst[n+4]=gp_release(kind: gd_Kind_Texture,index: 2)
+		dst[n+5]=gp_release(kind: gd_Kind_ShaderModule,index: 1)
+		n+=6
+	dst[n+0]=gp_release(kind: gd_Kind_BindGroup,index: 0)
+	dst[n+1]=gp_release(kind: gd_Kind_BindGroup,index: 1)
+	dst[n+2]=gp_release(kind: gd_Kind_PipelineLayout,index: 0)
+	dst[n+3]=gp_release(kind: gd_Kind_BindGroupLayout,index: 0)
+	dst[n+4]=gp_release(kind: gd_Kind_ShaderModule,index: 0)
+	dst[n+5]=gp_release(kind: gd_Kind_TextureView,index: 0)
+	dst[n+6]=gp_release(kind: gd_Kind_Texture,index: 0)
+	dst[n+7]=gp_release(kind: gd_Kind_Texture,index: 1)
+	dst[n+8]=gp_release(kind: gd_Kind_Buffer,index: 0)
+	dst[n+9]=gp_release(kind: gd_Kind_Buffer,index: 1)
+	n+=10
+	return n
+
+// Pipeline descriptors: layout, shader, vertex layout count, blend enabled,
+// color and alpha triples (source, destination, operation), name lengths.
+// Both byte strings follow in one buffer for a single frame append.
+fn gp_blend(i: u32,edit d: Slice[u32]) -> bool:
+	var src=gd_BlendFactor_One
+	var dst=gd_BlendFactor_OneMinusSrcAlpha
+	var op=gd_BlendOp_Add
+	if i==1 or i==10: src=gd_BlendFactor_Zero
+	if i==2 or i==5 or i==13: dst=gd_BlendFactor_One
+	if i==3 or i==8: src=gd_BlendFactor_DstAlpha
+	if i==4 or i==6 or i==9 or i==11: src=gd_BlendFactor_OneMinusDstAlpha
+	if i==4: dst=gd_BlendFactor_One
+	if i==8 or i==9: dst=gd_BlendFactor_Zero
+	if i==10 or i==11: dst=gd_BlendFactor_SrcAlpha
+	if i==12: op=gd_BlendOp_ReverseSubtract
+	if i>=14 and i<28: dst=gd_BlendFactor_Zero
+	if i>=28 and i<32: dst=gd_BlendFactor_One
+	d[4]=src
+	d[5]=dst
+	d[6]=op
+	d[7]=src
+	d[8]=dst
+	d[9]=op
+	if i==7: d[5]=gd_BlendFactor_OneMinusSrc
+	if i==12: d[7]=gd_BlendFactor_Constant
+	return true
+
+@export_abi
+pub fn gp_pipeline_desc(i: u32,edit d: Slice[u32],edit names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if i>=37 or d.len<12 or names.len<48: return false
+	d[0]=0
+	d[1]=0
+	d[2]=1
+	d[3]=1
+	if not gp_blend(i:,edit d:): return false
+	if i<32:
+		if not gp_shader_part(src: b"vs_main",edit dst: names,offset: 0): return false
+		d[10]=7
+		if i<14:
+			d[11]=7
+			return gp_shader_part(src: b"fs_main",edit dst: names,offset: 7)
+		d[0]=1
+		d[1]=1
+		d[11]=gp_fragment(index: i-14,edit dst: names.tail_mut(7))
+		return d[11]!=0
+	if i<34:
+		d[0]=2
+		d[1]=2
+		d[10]=8
+		d[11]=14
+		if not gp_shader_part(src: b"vs_glyph",edit dst: names,offset: 0): return false
+		if i==32: return gp_shader_part(src: b"fs_glyph_alpha",edit dst: names,offset: 8)
+		return gp_shader_part(src: b"fs_glyph_color",edit dst: names,offset: 8)
+	d[0]=4
+	d[1]=3
+	d[2]=0
+	d[3]=0
+	for j in 4..<10:
+		d[j]=0
+	d[10]=7
+	d[11]=9
+	if not gp_shader_part(src: b"vs_blur",edit dst: names,offset: 0): return false
+	if i==34:
+		d[0]=3
+		return gp_shader_part(src: b"fs_blur_h",edit dst: names,offset: 7)
+	if i==35: return gp_shader_part(src: b"fs_blur_v",edit dst: names,offset: 7)
+	d[11]=16
+	return gp_shader_part(src: b"fs_blur_v_masked",edit dst: names,offset: 7)

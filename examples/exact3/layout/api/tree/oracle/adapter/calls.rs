@@ -1,0 +1,101 @@
+use exact_layout::*;
+
+fn main() {
+    let mut t=SimpleTree::default();
+    let root=t.insert(None,BoxStyle::default());
+    let a=t.insert(Some(root),BoxStyle::default());
+    let b=t.insert(Some(root),BoxStyle::default());
+    if let Some(case)=std::env::args().nth(1) {
+        // Both binaries abort on panic. Capture only the public payload
+        // and give the driver a distinct status for the requested case.
+        std::panic::set_hook(Box::new(|info|{
+            println!("{}",info.payload_as_str().unwrap_or("<non-string>"));
+            std::process::exit(77);
+        }));
+        match case.as_str(){
+            "stale-read"=>{t.remove(b);let _=t.style(b);}
+            "stale-write"=>{t.remove(a);t.touch(a);}
+            "anonymous-write"=>t.touch_local(a.anonymous_text()),
+            "cycle"=>t.reparent(root,a,0),
+            "cycle-index"=>t.reparent(root,b,usize::MAX),
+            "stale-index"=>{t.remove(b);t.reparent(b,root,usize::MAX)}
+            "local-cycle"=>t.reparent_local(a,a,usize::MAX,&mut Vec::new()),
+            "local-index"=>t.reparent_local(a,b,1,&mut Vec::new()),
+            "index-wide"=>t.reparent(a,b,usize::MAX),
+            "index"=>t.reparent(b,root,2),
+            _=>unreachable!()
+        }
+        return
+    }
+    let retired=t.insert(None,BoxStyle::default());
+    t.remove(retired);
+    println!("{:?}",TreeMutations::begin_turn(&mut t));
+    println!("{:?}",TreeMutations::turn(&t));
+    println!("{} {}",Display::GridLanes.is_grid_lanes(),Display::Grid.is_grid_like());
+    println!("{} {}",t.contains(b),t.contains(b.anonymous_text()));
+    println!("{:?}",TreeMutations::removed_nodes(&mut t));
+    t.set_text(a,"x".into());
+    t.set_paragraph_limit(a,core::num::NonZeroU32::new(4));
+    let mut scan=TextScan::default();
+    println!("{:?} {:?} {:?} {:?}",rendered_text(&t,a),scan.step(&t,a),t.parent(a),t.child_index(b));
+    let mut children=BoxChildren::new(root);
+    println!("{} {:?}",children.has_raw_text(&t,a),children.scan_text(&t,a));
+    children=children.restarted(root);
+    let mut measured=BoxChildren::measured(root);
+    println!("{:?}",measured.step(&t));
+    for _ in 0..5 {println!("{:?}",children.step(&t));}
+    let mut s=BoxStyle::default();
+    s.writing.mode=WritingMode::SidewaysRl;
+    s.display=Display::Contents;
+    s.size[0]=LengthValue::Percent(0.75);
+    println!("{:?}",s.layout_refusal("x",&TextStyle::default()));
+    s.flex_item_keywords.set_basis(Some(IntrinsicSizeKeyword::FitContent));
+    println!("{:?} {:?}",s.flex_item_keywords.basis(),LengthValue::Px(-0.).is_zero_px());
+    t.set_text(b,"visible".into());
+    t.set_style(b,s);
+    println!("{} {:?}",t.has_unread_keywords(root),t.child_index(b));
+    let mut temp=SimpleTree::default();
+    let top=temp.insert(None,BoxStyle::default());
+    let nodes:Vec<_>=(0..257).map(|i|{
+        let c=temp.insert(None,BoxStyle::default());
+        temp.reparent(c,top,i);
+        c
+    }).collect();
+    temp.reparent(nodes[255],top,0);
+    for c in nodes {println!("{:?}",temp.child_index(c));}
+    println!("{:?}",temp.children(top)[0]);
+    println!("{}",LayoutTree::retire_slot(&mut temp));
+    println!("{:?} {:?}",t.deps(root),t.hints(root));
+    println!("{:?} {:?} {:?}",t.natural_gen(),t.text_source(a).1.map(|v|v.0),t.epoch(a));
+    println!("{:?} {:?}",t.check_subtree(root),t.check_subtree(b));
+    let mut dump=String::new();
+    t.state_text(&mut dump);
+    println!("{dump}");
+    let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
+    job.begin_txn();
+    job.txn_set_text(a,"other".into());
+    job.txn_reparent(b,a,0);
+    for _ in 0..32 {
+        if job.rollback_txn(&mut Budget::new(1)).is_some(){break}
+    }
+    dump.clear();
+    job.tree().state_text(&mut dump);
+    println!("{dump}");
+    let mut removal=SimpleTree::default();
+    let owner=removal.insert(None,BoxStyle::default());
+    for _ in 0..2049 {removal.insert(Some(owner),BoxStyle::default());}
+    let mut second=LayoutReleases::default().into_job(1,1,removal,SolverRegistry::new(|_,_|unreachable!()));
+    second.begin_txn();
+    second.txn_remove_begin(owner);
+    for _ in 0..34 {
+        let ready=second.txn_remove_step();
+        println!("remove {ready}");
+        if ready{break}
+    }
+    for _ in 0..100 {
+        let ready=second.rollback_txn(&mut Budget::new(1)).is_some();
+        println!("restore {ready}");
+        if ready{break}
+    }
+    println!("{:?}",second.tree().children(owner).len());
+}

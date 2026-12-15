@@ -1,0 +1,239 @@
+// Inputs are UTF-8 Rust str. C0, DEL and two-byte C1 are controls.
+@export_abi
+pub fn del_path(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  for i in 0..<name.len:
+    let ch=name[i]
+    if ch<32 or ch==127 or ch==92 or ch==58: return false
+    if i>0 and name[i-1]==194 and ch>=128 and ch<160: return false
+    if ch==47:
+      if start==i: return false
+      if i-start==1 and name[start]==46: return false
+      if i-start==2 and name.eq_at(start,b".."): return false
+      start=i+1
+  if start==name.len: return false
+  if name.len-start==1 and name[start]==46: return false
+  if name.len-start==2 and name.eq_at(start,b".."): return false
+  return true
+
+@export_abi
+pub fn del_seek(edit position: Slice[u64],length: u64,mode: u32,distance: u64,negative: bool) -> bool:
+  facets no_gc
+  if position.len!=1 or mode>2: return false
+  var base: u64=0
+  if mode==1: base=position[0]
+  if mode==2: base=length
+  if negative:
+    if base<distance: return false
+    position[0]=base-distance
+  else:
+    if distance>18446744073709551615-base: return false
+    position[0]=base+distance
+  return true
+
+@export_abi
+pub fn del_read_asset(edit position: Slice[u64],data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if position.len!=1 or position[0]>=as_u64(data.len): return 0
+  let start=as_u32(position[0])
+  var count=data.len-start
+  if dst.len<count: count=dst.len
+  for i in 0..<count:
+    dst[i]=data[start+i]
+  position[0]+=as_u64(count)
+  return count
+
+// Issue exactly one read after the snapshot, including empty snapshots.
+// Requests 1 stat, 2 reserve, 3 read exact, 4 probe, 5 hash, 6 publish.
+// Status 1 EOF, 2 I/O, 3 missing hash. Replies 7 length, 8 I/O, 9 digest.
+@export_abi
+pub fn del_snapshot(op,status: u32,length,actual: u64) -> u32:
+  facets no_gc
+  if op==4 and status==1: return 5
+  if op==3 and status==1: return 7
+  if op==5 and status==3: return 9
+  if status!=0: return 8
+  if op==1 and actual!=length: return 7
+  if op==4: return 7
+  return op+1
+
+// Reserve transfer under writer lock, retry only collisions. Retain the
+// lease through directory cleanup and release the writer before streaming.
+@export_abi
+pub fn del_reserve(edit j: Slice[u32],done,status: u32) -> u32:
+  facets no_gc
+  if j.len!=2 or j[0]!=done or done>7: return 12
+  var next=done+1
+  if status!=0:
+    next=9
+    if done==4 and status==1:
+      j[1]+=1
+      next=4
+      if j[1]>=64: next=10
+    if (done==5 or done==7) and status==2: next=11
+  j[0]=next
+  return next
+
+// Staged blob. 1 save checkpoint, 2 open release, 3 recorded length,
+// 4 stream, 5 verify existing, 6 lock, 7 boot, 8 stage handle, 9 trust
+// handle, 10 check floors, 11 publish. Existing data never skips rechecks.
+@export_abi
+pub fn del_stage_blob(edit j: Slice[u32],done: u32,failed,value: bool) -> u32:
+  facets no_gc
+  if j.len!=2 or j[0]!=done or done>11: return 17
+  var next=done+1
+  if done==3 and not value: next=13
+  if done==5 and value: j[1]=1
+  if (done==7 or done==8) and not value: next=14
+  if done==9 and not value: next=15
+  if done==10 and j[1]!=0: next=12
+  if failed: next=16
+  j[0]=next
+  return next
+
+// Root lookup. Open root, request child, release root, request leaf
+// (directory for release, file for blob). ENOENT on the child is absence.
+@export_abi
+pub fn del_locate(done: u32,failed,present,directory: bool) -> u32:
+  facets no_gc
+  if failed: return 8
+  if done==3:
+    if not present: return 7
+    if directory: return 4
+    return 5
+  if done==4 or done==5: return 6
+  return done+1
+
+// 1 open, 2 stat / shared lease / snapshot, 3 read exact. Requests
+// kind 0,1,2 read lengths, pin a release and read a receipt.
+@export_abi
+pub fn del_receipt(kind,done: u32,failed,present: bool,length: u64) -> u32:
+  facets no_gc
+  if failed: return 7
+  if done==0: return 1
+  if done==1:
+    if present: return 2
+    if kind==0: return 5
+    return 6
+  if done==2:
+    if kind==0:
+      if length!=8: return 5
+      return 3
+    if kind==1 and not present: return 6
+  return 4
+
+@export_abi
+pub fn del_length(data: Slice[u8]) -> u64:
+  facets no_gc
+  return data.read_u64_le(0)
+
+// The embedded provider is open-ended. The installed variant indexes
+// immutable names by offsets. The host retains the associated pin.
+sum DelSource:
+  Embedded
+  Installed
+record DelGeneration:
+  kind: DelSource
+  handle: u32
+fn del_source(tag: u32) -> DelGeneration:
+  facets no_gc
+  if tag==1: return DelGeneration(kind: DelSource.Embedded,handle: 0)
+  return DelGeneration(kind: DelSource.Installed,handle: 1)
+
+@export_abi
+pub fn del_source_handle(embedded: bool) -> u32:
+  facets no_gc
+  var tag: u32=2
+  if embedded: tag=1
+  let source=del_source(tag)
+  match source.kind:
+    DelSource.Embedded: return source.handle
+    DelSource.Installed: return source.handle
+
+@export_abi
+pub fn del_asset_lookup(names: Slice[u8],ends: Slice[u32],name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  for i in 0..<ends.len:
+    let stop=ends[i]
+    if stop<start or stop>names.len: return ends.len
+    if stop-start==name.len:
+      var equal=true
+      for j in 0..<name.len:
+        if names[start+j]!=name[j]: equal=false
+      if equal: return i
+    start=stop
+  return ends.len
+
+// 1 callback, 2 installed lookup, 3 validate path, 4 embedded open,
+// 5 open installed blob, 6 snapshot, 7 publish, 8 missing asset,
+// 9 missing file, 10 propagate.
+@export_abi
+pub fn del_asset_open(handle,done: u32,failed,present: bool) -> u32:
+  facets no_gc
+  if failed: return 10
+  if done==0:
+    if handle==0: return 1
+    return 2
+  if done==1 or done==2:
+    if not present: return 8
+    if done==1: return 3
+    return 5
+  if done==3: return 4
+  if done==4 or done==5:
+    if not present: return 9
+    return 6
+  return 7
+
+// Select the transfer name from a clock sample, process ID and retry
+// number. Use seconds and nanoseconds separately to avoid u128 arithmetic.
+fn del_digits(edit dst: Slice[u8],pos: u32,value: u64,width: u32) -> u32:
+  facets no_gc, fuel
+  var n=value
+  var at=pos
+  while n>0 or at==pos or at-pos<width:
+    if at>=dst.len: return 0
+    dst[at]=as_u8(n%10)+48
+    n=n/10
+    at+=1
+  let half=(at-pos)/2
+  for i in 0..<half:
+    let tmp=dst[pos+i]
+    dst[pos+i]=dst[at-1-i]
+    dst[at-1-i]=tmp
+  return at
+
+@export_abi
+pub fn del_temp_name(edit dst: Slice[u8],pid,attempt: u32,seconds: u64,nanos: u32) -> u32:
+  facets no_gc, fuel
+  if dst.len<53: return 0
+  var p=del_digits(edit dst:,pos: 0,value: as_u64(pid),width: 1)
+  dst[p]=45
+  p+=1
+  var width: u32=1
+  if seconds!=0:
+    p=del_digits(edit dst:,pos: p,value: seconds,width: 1)
+    width=9
+  p=del_digits(edit dst:,pos: p,value: as_u64(nanos),width:)
+  dst[p]=45
+  return del_digits(edit dst:,pos: p+1,value: as_u64(attempt),width: 1)
+
+// A read can span many ABI windows. Retain the u64 cursor across
+// windows and advance only by bytes actually copied.
+@export_abi
+pub fn del_asset_window(position,length,remaining: u64) -> u32:
+  facets no_gc
+  if position>=length: return 0
+  var n=length-position
+  if remaining<n: n=remaining
+  if n>16777216: n=16777216
+  return as_u32(n)
+
+@export_abi
+pub fn del_asset_chunk(edit pos: Slice[u64],src: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var local: FixedArray[u64,1]=fixed_new()
+  let n=del_read_asset(edit position: local.as_mut_slice(),data: src,edit dst:)
+  pos[0]+=as_u64(n)
+  return n

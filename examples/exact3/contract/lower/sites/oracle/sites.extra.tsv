@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	22	1	or	and	refused	7	if tag==3 or tag==6: mask+=8
+sites.lsrk	48	1	tag==2	false	refused	7	if tag==2: return cl_put(edit dst:, pos: 0, part: b"tag")
+sites.lsrk	48	1	tag==2	true	refused	7	if tag==2: return cl_put(edit dst:, pos: 0, part: b"tag")
+sites.lsrk	74	1	<	<=	refused	0	for i in 0..<count:
+sites.lsrk	81	1	supplied	false	refused	8	if supplied:
+sites.lsrk	98	1	name[j]==64	false	refused	7	if name[j]==64: component=offset+j+1
+sites.lsrk	131	1	first>text.len or length>text.len-first	false	refused	7	if first>text.len or length>text.len-first: return false
+sites.lsrk	134	1	pass==1	false	refused	7	if pass==1:
+sites.lsrk	146	1	false	true	refused	7	if offset==CL_NONE: return false
+sites.lsrk	187	1	>=	>	refused	7	if i>=origins: break
+sites.lsrk	236	1	!=	==	refused	7	if bindings[i*4]!=0: continue
+sites.lsrk	246	1	id>65535	false	refused	7	if id>65535: return CL_NONE

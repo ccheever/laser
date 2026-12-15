@@ -1,0 +1,31 @@
+{
+  "portable": [
+    "rounded",
+    "counter",
+    "fault",
+    "present",
+    "present_tags",
+    "stats",
+    "entity",
+    "list",
+    "distance",
+    "walk",
+    "page_bits",
+    "table",
+    "layout",
+    "identity",
+    "marker",
+    "generations",
+    "address",
+    "windows",
+    "wide",
+    "equalstats",
+    "charges",
+    "schema"
+  ],
+  "owners": [
+    "page",
+    "slots",
+    "ties"
+  ]
+}

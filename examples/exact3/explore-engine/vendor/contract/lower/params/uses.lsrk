@@ -1,0 +1,57 @@
+// Unlike source rewrite, reachability examines already-expanded token
+// names, including quoted words. The caller lends one component's row
+// texts and its exclusively owned styles, then declaration-order pairs
+// of internal name and rewritten default.
+fn cl_params_reads(text, token: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var at: u32=0
+  while at<text.len:
+    if not cl_params_word(text[at]):
+      at=at+1
+      continue
+    let start=at
+    while at<text.len and cl_params_word(text[at]): at=at+1
+    if at-start==token.len and text.eq_at(start, token): return true
+  return false
+
+@export_abi
+pub fn cl_params_unused(defaults, reads: Slice[u8], edit marks: Slice[u32], edit unused: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(defaults) or not cl_text(reads): return CL_NONE
+  var count: u32=0
+  var pos: u32=0
+  while pos<defaults.len:
+    if count==marks.len: return CL_NONE
+    let t=cl_params_pair(data: defaults, pos:)
+    let token=defaults.tail(t.key).take(t.value-t.key)
+    if token.len<6 or not token.eq_at(0, CL_PARAMS_PREFIX): return CL_NONE
+    marks[count]=0
+    if cl_params_reads(text: reads, token:): marks[count]=1
+    pos=t.end
+    count=count+1
+  // Process each live default once. A mark of two means its outgoing
+  // references have already been followed, including around a cycle.
+  var changed=true
+  while changed:
+    changed=false
+    pos=0
+    for i in 0..<count:
+      let t=cl_params_pair(data: defaults, pos:)
+      pos=t.end
+      if marks[i]!=1: continue
+      marks[i]=2
+      let text=defaults.tail(t.value).take(t.end-t.value)
+      var at: u32=0
+      for j in 0..<count:
+        let p=cl_params_pair(data: defaults, pos: at)
+        at=p.end
+        if marks[j]==0 and cl_params_reads(text:, token: defaults.tail(p.key).take(p.value-p.key)):
+          marks[j]=1
+          changed=true
+  var n: u32=0
+  for i in 0..<count:
+    if marks[i]!=0: continue
+    if n==unused.len: return CL_NONE
+    unused[n]=i
+    n=n+1
+  return n

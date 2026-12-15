@@ -1,0 +1,41 @@
+fn tui_signature_case(names: Slice[u8], rows, params: Slice[u32], key: Slice[u8], want: Slice[u32]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 32]=fixed_new()
+	let n=tui_signature(names:, rows:, params:, key:, edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	if n==0: return true
+	dst[0]=77
+	let result=tui_signature(names:, rows:, params:, key:, edit dst: dst.as_mut_slice().take_mut(n-1))
+	return result==0xffffffff and dst[0]==77
+
+pub fn test_tui_signature_loans() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var params: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	rows[3]=11
+	if tui_signature(names: b"", rows: rows.as_slice().take(4), params: params.as_slice(), key: b"", edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=11: return false
+	rows[0]=1
+	rows[1]=1
+	rows[2]=2
+	rows[3]=19
+	rows[4]=2
+	params[1]=3
+	params[2]=4
+	if tui_signature(names: b"aa",rows: rows.as_slice(),params: params.as_slice(),key: b"a",edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=19 or dst[1]!=3 or dst[2]!=4: return false
+	if tui_signature(names: b"aa",rows: rows.as_slice().take(7),params: params.as_slice(),key: b"a",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_signature(names: b"aa",rows: rows.as_slice(),params: params.as_slice(),key: b"\x80",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_signature(names: b"\x80",rows: rows.as_slice().take(4),params: params.as_slice(),key: b"a",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_signature(names: b"a",rows: rows.as_slice(),params: params.as_slice(),key: b"x",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	rows[4]=0
+	if tui_signature(names: b"aa",rows: rows.as_slice(),params: params.as_slice(),key: b"x",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	rows[1]=4
+	if tui_signature(names: b"a",rows: rows.as_slice(),params: params.as_slice(),key: b"a",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	rows[1]=3
+	if tui_signature(names: b"a",rows: rows.as_slice(),params: params.as_slice(),key: b"a",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	rows[2]=0
+	return tui_signature(names: b"a",rows: rows.as_slice(),params: params.as_slice(),key: b"a",edit dst: dst.as_mut_slice())==1

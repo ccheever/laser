@@ -1,0 +1,79 @@
+@export_abi
+pub fn test_fetch_link_tokens() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
+	var buf: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if not fetch_rel(s: b"next prev"): return false
+	if fetch_reference(s: b"x>", edit h:): return false
+	if h.at!=0: return false
+	let bad=b" \x7f<\"\\^`{|}"
+	for i in 0..<bad.len:
+		h.at=0
+		var token: FixedArray[u8,3]=fixed_new()
+		token[0]=60
+		token[1]=bad[i]
+		token[2]=62
+		if fetch_reference(s: token.as_slice(), edit h:): return false
+	h.at=0
+	if fetch_param(s: b"\"\x7f\"", edit h:, edit buf: buf.as_mut_slice())!=FETCH_NONE: return false
+	h.at=0
+	return fetch_header(s: b"<a>,<b>", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_fetch_link_parameters() -> bool:
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var normalized: FixedArray[u8,1024]=fixed_new()
+	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
+	var buf: FixedArray[u8,48]=fixed_new()
+	var tmp: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if not fetch_rel(s: b"next\x09prev") or not fetch_rel(s: b"next\x0aprev"): return false
+	if not fetch_rel(s: b"next\x0cprev") or not fetch_rel(s: b"next\x0dprev"): return false
+	if fetch_header(s: b"<a>;,rel=next", base: b"http://a/", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	h.at=0
+	if fetch_header(s: b"<a>;flag", base: b"http://a/", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	h.at=0
+	if fetch_header(s: b"<a>;anchor=\"http://x/\"", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==0
+
+@export_abi
+pub fn test_fetch_anchor_spelling() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let base=b"https://a/items"
+	let first=b" https:it\tems "
+	let second=b"//a:\\items"
+	let third=b"items?q=\\x"
+	for i in 0..<first.len:
+		buf[i]=first[i]
+	if fetch_anchor(base:, edit buf: buf.as_mut_slice(), size: first.len)!=5 or not buf.as_slice().eq_at(0,b"items"): return false
+	for i in 0..<second.len:
+		buf[i]=second[i]
+	if fetch_anchor(base:, edit buf: buf.as_mut_slice(), size: second.len)!=9 or not buf.as_slice().eq_at(0,b"//a/items"): return false
+	for i in 0..<third.len:
+		buf[i]=third[i]
+	if fetch_anchor(base:, edit buf: buf.as_mut_slice(), size: third.len)!=third.len or not buf.as_slice().eq_at(0,b"items?q=\\x"): return false
+	return fetch_anchor(base:, edit buf: buf.as_mut_slice(), size: 0)==0
+
+@export_abi
+pub fn test_fetch_missing_link_parts() -> bool:
+	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
+	var buf: FixedArray[u8,48]=fixed_new()
+	var clean: FixedArray[u8,48]=fixed_new()
+	var normalized: FixedArray[u8,48]=fixed_new()
+	var tmp: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if fetch_origin(s: b"null")!=4: return false
+	if not fetch_reference(s: b"<%FF>", edit h:) or h.at!=5: return false
+	h.at=0
+	if fetch_reference(s: b"<a", edit h:): return false
+	h.at=0
+	if fetch_header(s: b"<a>; rel", base: b"http://a/", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	h.at=0
+	if fetch_header(s: b"<a>; rel=next", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	buf[0]=97
+	buf[1]=98
+	buf[2]=58
+	return fetch_anchor(base: b"http://a/", edit buf: buf.as_mut_slice(), size: 3)==3

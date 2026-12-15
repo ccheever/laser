@@ -1,0 +1,183 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
+  "library_sha256": "5d8b28bd4f6d067bab8fe24bd894f1b90131ec2472e39814d2f8fb8c47733c7d",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "approved": 364,
+    "residual": 247,
+    "commands": [
+      "$LASER build $BUILD/writer.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libpw.a"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2",
+      "$LASER test $BUILD/replay.lsrk",
+      "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/pw.wasm",
+      "node oracle/wasm.js $BUILD/pw.wasm",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk"
+    ],
+    "rust": {
+      "passed": 230,
+      "ignored": 0,
+      "suites": [
+        230
+      ]
+    },
+    "capture": "separate Rust run",
+    "observed": {
+      "load": 934,
+      "admit": 30,
+      "door": 7,
+      "queue": 94,
+      "post": 48,
+      "step": 591,
+      "failure": 9,
+      "cancel": 8,
+      "message": 14,
+      "misuse": 1
+    },
+    "vectors": {
+      "load": 934,
+      "admit": 30,
+      "door": 7,
+      "queue": 94,
+      "post": 48,
+      "step": 591,
+      "failure": 9,
+      "cancel": 8,
+      "message": 14,
+      "misuse": 1
+    },
+    "tests": 44,
+    "wasm": 44,
+    "refused": 16,
+    "changes": [
+      [
+        "id>1 and x[6]",
+        "id>2 and x[6]"
+      ],
+      [
+        "1-x[13]",
+        "x[13]"
+      ],
+      [
+        "if served: s[4]=1",
+        "if served: s[4]=0"
+      ],
+      [
+        "tag==2 and limit>",
+        "tag==2 and limit>="
+      ],
+      [
+        "debt[0]==16",
+        "debt[0]==15"
+      ],
+      [
+        "first and q[0]==1",
+        "first and q[0]==2"
+      ],
+      [
+        "seq==s[5] and id==s[6]",
+        "seq!=s[5] and id==s[6]"
+      ],
+      [
+        "s[at]<PW_PASSES",
+        "s[at]<=PW_PASSES"
+      ],
+      [
+        "rank[1]>=position",
+        "rank[1]>position"
+      ],
+      [
+        "before+1==head",
+        "before+2==head"
+      ],
+      [
+        "if rc==2: return rc",
+        "if rc==1: return rc"
+      ],
+      [
+        "q[16]+=1",
+        "q[16]+=2"
+      ],
+      [
+        "if result==1: return 7",
+        "if result==1: return 0"
+      ],
+      [
+        "if b[0]==0: return 0",
+        "if b[0]!=0: return 0"
+      ],
+      [
+        "meta[9]=1",
+        "meta[9]=2"
+      ],
+      [
+        "completion==2 or completion==3",
+        "completion==2 and completion==3"
+      ]
+    ]
+  },
+  "rung3": {
+    "unchanged_test_files": 22,
+    "exact-partition-writer": {
+      "passed": 216,
+      "ignored": 20,
+      "suites": [
+        203,
+        10,
+        3
+      ],
+      "linked_functions": {
+        "unittests src/lib.rs": 88,
+        "tests/device_host.rs": 88
+      }
+    },
+    "exact-origin-start": {
+      "passed": 45,
+      "ignored": 0,
+      "suites": [
+        0,
+        1,
+        44,
+        0
+      ],
+      "linked_functions": {
+        "tests/flat_link.rs": 88,
+        "tests/start/main.rs": 88
+      }
+    },
+    "device_runs": 2,
+    "extended": 20,
+    "commands": [
+      "cargo run --offline --locked -p exact-partition-writer --example device_worker -- $FRESH/notes",
+      "cargo test --locked --offline -p exact-partition-writer -- --test-threads=2",
+      "nm -p <exact-partition-writer unittests src/lib.rs>",
+      "nm -p <exact-partition-writer tests/device_host.rs>",
+      "cargo test --locked --offline -p exact-origin-start -- --include-ignored --test-threads=1",
+      "nm -p <exact-origin-start tests/flat_link.rs>",
+      "nm -p <exact-origin-start tests/start/main.rs>",
+      "cargo run --offline --locked -p exact-partition-writer --example device_worker -- $FRESH/notes",
+      "cargo test --locked --offline --release -p exact-partition-writer --lib -- --ignored --test-threads=2"
+    ]
+  }
+}

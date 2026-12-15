@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+types.lsrk	2	3	1	2	refused	1	const GS_FORMAT: u32=1
+types.lsrk	2	3	1	0	refused	1	const GS_FORMAT: u32=1
+types.lsrk	3	3	4294967295	4294967294	refused	1	const GS_NONE: u32=4294967295
+types.lsrk	3	3	4294967295	4294967296	refused	0	const GS_NONE: u32=4294967295

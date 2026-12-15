@@ -1,0 +1,244 @@
+file	line	was	became	result
+device/gpu.lsrk	5	next.len==0 or next[0]==0xffffffff	true	refused
+device/gpu.lsrk	5	next.len==0 or next[0]==0xffffffff	false	refused
+device/gpu.lsrk	5	or	and	refused
+device/gpu.lsrk	5	==	!=	refused
+device/gpu.lsrk	5	==	!=	refused
+device/gpu.lsrk	12	>	>=	refused
+device/gpu.lsrk	12	or	and	refused
+device/gpu.lsrk	12	offset>limit or offset>0xffffffff	false	refused
+device/gpu.lsrk	12	offset>limit or offset>0xffffffff	true	refused
+device/gpu.lsrk	12	false	true	refused
+device/gpu.lsrk	12	>	>=	refused
+device/gpu.lsrk	13	<=	<	refused
+device/gpu.lsrk	13	<=	<	refused
+device/gpu.lsrk	13	and	or	refused
+device/gpu.lsrk	19	!=	==	refused
+device/gpu.lsrk	19	users.len!=2	false	refused
+device/gpu.lsrk	19	users.len!=2	true	refused
+device/gpu.lsrk	21	named	false	refused
+device/gpu.lsrk	21	named	true	refused
+device/gpu.lsrk	22	acquire	false	refused
+device/gpu.lsrk	22	acquire	true	refused
+device/gpu.lsrk	23	==	!=	refused
+device/gpu.lsrk	23	users[at]==0xffffffffffffffff	true	refused
+device/gpu.lsrk	23	users[at]==0xffffffffffffffff	false	refused
+device/gpu.lsrk	26	users[at]==0	true	refused
+device/gpu.lsrk	26	users[at]==0	false	refused
+device/gpu.lsrk	26	==	!=	refused
+device/gpu.lsrk	28	users[0]!=0	false	refused
+device/gpu.lsrk	28	users[0]!=0	true	refused
+device/gpu.lsrk	28	!=	==	refused
+device/gpu.lsrk	29	users[1]==0	false	refused
+device/gpu.lsrk	30	shared	false	refused
+device/gpu.lsrk	30	shared	true	refused
+device/gpu.lsrk	36	not known or width!=w or height!=h	false	refused
+device/gpu.lsrk	36	or	and	refused
+device/gpu.lsrk	36	not known or width!=w or height!=h	true	refused
+device/gpu.lsrk	36	not	(removed)	refused
+device/gpu.lsrk	36	!=	==	refused
+device/gpu.lsrk	37	same	true	refused
+device/gpu.lsrk	37	same	false	refused
+device/buffers.lsrk	6	!=	==	refused
+device/buffers.lsrk	6	false	true	refused
+device/buffers.lsrk	6	or	and	refused
+device/buffers.lsrk	6	or	and	refused
+device/buffers.lsrk	6	or	and	refused
+device/buffers.lsrk	6	==	!=	refused
+device/buffers.lsrk	6	binding==0 or bytes==0 or bytes%4!=0 or rows.len%3!=0	false	refused
+device/buffers.lsrk	6	==	!=	refused
+device/buffers.lsrk	6	binding==0 or bytes==0 or bytes%4!=0 or rows.len%3!=0	true	refused
+device/buffers.lsrk	9	<	<=	refused
+device/buffers.lsrk	10	==	!=	refused
+device/buffers.lsrk	10	false	true	refused
+device/buffers.lsrk	10	rows[3*i]==as_u64(binding)	true	refused
+device/buffers.lsrk	12	stage!=2	false	refused
+device/buffers.lsrk	12	stage!=2	true	refused
+device/buffers.lsrk	12	!=	==	refused
+device/buffers.lsrk	13	stage!=1	false	refused
+device/buffers.lsrk	13	stage!=1	true	refused
+device/buffers.lsrk	14	stages!=2	false	refused
+device/buffers.lsrk	15	!=	==	refused
+device/buffers.lsrk	15	stages!=1	false	refused
+device/buffers.lsrk	15	stages!=1	true	refused
+device/buffers.lsrk	16	<=	<	refused
+device/buffers.lsrk	16	and	or	refused
+device/buffers.lsrk	16	<=	<	refused
+device/buffers.lsrk	21	!=	==	refused
+device/buffers.lsrk	21	!=	==	refused
+device/buffers.lsrk	21	!=	==	refused
+device/buffers.lsrk	21	offset%4!=0 or length%4!=0 or rows.len%3!=0	false	refused
+device/buffers.lsrk	21	or	and	refused
+device/buffers.lsrk	21	offset%4!=0 or length%4!=0 or rows.len%3!=0	true	refused
+device/buffers.lsrk	21	or	and	refused
+device/buffers.lsrk	23	rows[i*3]==as_u64(binding)	false	refused
+device/buffers.lsrk	23	rows[i*3]==as_u64(binding)	true	refused
+device/buffers.lsrk	23	==	!=	refused
+device/buffers.lsrk	25	offset>n or length>n-offset	true	refused
+device/buffers.lsrk	25	or	and	refused
+device/buffers.lsrk	25	>	>=	refused
+device/buffers.lsrk	25	>	>=	refused
+device/buffers.lsrk	25	offset>n or length>n-offset	false	refused
+device/emit.lsrk	6	state.len<4	false	refused
+device/emit.lsrk	6	<	<=	refused
+device/emit.lsrk	8	state[0]==0	false	refused
+device/emit.lsrk	8	state[0]==0	true	refused
+device/emit.lsrk	8	==	!=	refused
+device/emit.lsrk	9	state[0]==0 or state[1]!=pipeline	true	refused
+device/emit.lsrk	12	or	and	refused
+device/emit.lsrk	12	!=	==	refused
+device/emit.lsrk	12	==	!=	refused
+device/emit.lsrk	12	geometry!=0xffffffff and (state[0]==0 or state[2]!=geometry)	false	refused
+device/emit.lsrk	12	!=	==	refused
+device/emit.lsrk	12	and	or	refused
+device/emit.lsrk	12	geometry!=0xffffffff and (state[0]==0 or state[2]!=geometry)	true	refused
+device/emit.lsrk	15	state[0]==0 and geometry==0xffffffff	true	refused
+device/emit.lsrk	15	==	!=	refused
+device/emit.lsrk	15	state[0]==0 and geometry==0xffffffff	false	refused
+device/emit.lsrk	15	and	or	refused
+device/emit.lsrk	24	>	>=	refused
+device/emit.lsrk	24	<	<=	refused
+device/emit.lsrk	24	or	and	refused
+device/emit.lsrk	24	state.len<4 or dst.len<4 or end<start or count>0xffffffff-first	false	refused
+device/emit.lsrk	24	<	<=	refused
+device/emit.lsrk	24	or	and	refused
+device/emit.lsrk	26	not indexed	true	refused
+device/emit.lsrk	26	not	(removed)	refused
+device/emit.lsrk	26	not indexed	false	refused
+device/emit.lsrk	31	start!=0 and scratch	true	refused
+device/emit.lsrk	31	!=	==	refused
+device/emit.lsrk	31	and	or	refused
+device/emit.lsrk	31	start!=0 and scratch	false	refused
+device/emit.lsrk	36	and	or	refused
+device/emit.lsrk	36	==	!=	refused
+device/emit.lsrk	36	!=	==	refused
+device/emit.lsrk	36	start==0 and state[3]!=0	true	refused
+device/emit.lsrk	43	ignore	true	refused
+device/emit.lsrk	43	ignore	false	refused
+device/emit.lsrk	44	and	or	refused
+device/emit.lsrk	45	current==clip	true	refused
+device/emit.lsrk	46	clip==0	false	refused
+device/emit.lsrk	46	clip==0	true	refused
+device/zero_base.lsrk	5	spans.len%3!=0	true	refused
+device/zero_base.lsrk	5	!=	==	refused
+device/zero_base.lsrk	5	spans.len%3!=0	false	refused
+device/zero_base.lsrk	5	0xffffffff	0x100000000	refused
+device/zero_base.lsrk	7	<	<=	refused
+device/zero_base.lsrk	9	+	-	refused
+device/zero_base.lsrk	10	+	-	refused
+device/zero_base.lsrk	11	and	or	refused
+device/zero_base.lsrk	11	a!=0 and a<b	false	refused
+device/zero_base.lsrk	11	a!=0 and a<b	true	refused
+device/zero_base.lsrk	11	<	<=	refused
+device/zero_base.lsrk	11	!=	==	refused
+device/zero_base.lsrk	12	false	true	refused
+device/zero_base.lsrk	13	<	<=	refused
+device/zero_base.lsrk	14	==	!=	refused
+device/zero_base.lsrk	14	and	or	refused
+device/zero_base.lsrk	14	==	!=	refused
+device/zero_base.lsrk	14	spans[3*j]==p and spans[3*j+1]==a and spans[3*j+2]==b	false	refused
+device/zero_base.lsrk	14	and	or	refused
+device/zero_base.lsrk	14	spans[3*j]==p and spans[3*j+1]==a and spans[3*j+2]==b	true	refused
+device/zero_base.lsrk	14	==	!=	refused
+device/zero_base.lsrk	14	+	-	refused
+device/zero_base.lsrk	14	+	-	refused
+device/zero_base.lsrk	15	true	false	refused
+device/zero_base.lsrk	17	not found	true	refused
+device/zero_base.lsrk	17	not	(removed)	refused
+device/zero_base.lsrk	17	not found	false	refused
+device/zero_base.lsrk	19	+	-	refused
+device/zero_base.lsrk	20	+	-	refused
+device/zero_base.lsrk	26	n>0xffffffffffffff00	false	refused
+device/zero_base.lsrk	26	>	>=	refused
+device/zero_base.lsrk	26	n>0xffffffffffffff00	true	refused
+device/zero_base.lsrk	27	+	-	refused
+device/zero_base.lsrk	27	&	|	refused
+device/zero_base.lsrk	32	>	>=	refused
+device/zero_base.lsrk	32	n>0x8000000000000000	false	refused
+device/zero_base.lsrk	32	n>0x8000000000000000	true	refused
+device/zero_base.lsrk	32	0x8000000000000000	0x7fffffffffffffff	refused
+device/zero_base.lsrk	34	room<n	false	refused
+device/zero_base.lsrk	34	<	<=	refused
+device/named.lsrk	4	and	or	refused
+device/named.lsrk	4	==	!=	refused
+device/named.lsrk	4	==	!=	refused
+device/named.lsrk	4	and	or	refused
+device/named.lsrk	4	==	!=	refused
+device/named.lsrk	4	and	or	refused
+device/named.lsrk	5	0	1	refused
+device/named.lsrk	6	reuse	false	refused
+device/named.lsrk	6	reuse	true	refused
+device/named.lsrk	6	1	2	refused
+device/named.lsrk	6	1	0	refused
+device/named.lsrk	7	colour	false	refused
+device/named.lsrk	7	colour	true	refused
+device/named.lsrk	8	not reuse	true	refused
+device/named.lsrk	8	not	(removed)	refused
+device/named.lsrk	8	not reuse	false	refused
+device/named.lsrk	8	4	5	refused
+device/named.lsrk	8	4	3	refused
+device/named.lsrk	9	depth and not (reuse and attachment)	false	refused
+device/named.lsrk	9	depth and not (reuse and attachment)	true	refused
+device/named.lsrk	9	and	or	refused
+device/named.lsrk	9	not	(removed)	refused
+device/named.lsrk	9	and	or	refused
+device/named.lsrk	9	2	1	refused
+device/named.lsrk	9	2	3	refused
+device/named.lsrk	14	==	!=	refused
+device/named.lsrk	18	and	or	refused
+device/named.lsrk	18	or	and	refused
+device/msaa.lsrk	3	or	and	refused
+device/msaa.lsrk	3	and	or	refused
+device/msaa.lsrk	3	or	and	refused
+device/msaa.lsrk	3	or	and	refused
+device/msaa.lsrk	7	acquire	false	refused
+device/msaa.lsrk	7	acquire	true	refused
+device/msaa.lsrk	7	+	-	refused
+device/msaa.lsrk	7	1	0	refused
+device/msaa.lsrk	7	1	2	refused
+device/msaa.lsrk	8	views==0	false	refused
+device/msaa.lsrk	8	==	!=	refused
+device/msaa.lsrk	8	views==0	true	refused
+device/msaa.lsrk	8	0x100000000	0xffffffff	refused
+device/msaa.lsrk	8	0	1	refused
+device/msaa.lsrk	8	0x100000000	0x100000001	refused
+device/msaa.lsrk	9	-	+	refused
+device/msaa.lsrk	9	1	0	refused
+device/msaa.lsrk	9	1	2	refused
+device/msaa.lsrk	13	or	and	refused
+device/msaa.lsrk	13	and	or	refused
+device/msaa.lsrk	13	==	!=	refused
+device/msaa.lsrk	13	==	!=	refused
+device/pipelines.lsrk	3	not	(removed)	refused
+device/pipelines.lsrk	3	not	(removed)	refused
+device/pipelines.lsrk	3	or	and	refused
+device/pipelines.lsrk	3	and	or	refused
+device/pipelines.lsrk	3	or	and	refused
+device/pipelines.lsrk	3	and	or	refused
+device/pipelines.lsrk	7	ignore	false	refused
+device/pipelines.lsrk	7	ignore	true	refused
+device/pipelines.lsrk	7	0	1	refused
+device/pipelines.lsrk	8	==	!=	refused
+device/pipelines.lsrk	8	kind==1	false	refused
+device/pipelines.lsrk	8	kind==1	true	refused
+device/pipelines.lsrk	8	1	0	refused
+device/pipelines.lsrk	8	1	2	refused
+device/pipelines.lsrk	8	1	2	refused
+device/pipelines.lsrk	8	1	0	refused
+device/pipelines.lsrk	9	kind!=2	false	refused
+device/pipelines.lsrk	9	kind!=2	true	refused
+device/pipelines.lsrk	9	!=	==	refused
+device/pipelines.lsrk	9	2	1	refused
+device/pipelines.lsrk	9	2	3	refused
+device/pipelines.lsrk	9	0	1	refused
+device/pipelines.lsrk	10	alpha	false	refused
+device/pipelines.lsrk	10	alpha	true	refused
+device/pipelines.lsrk	10	3	2	refused
+device/pipelines.lsrk	10	3	4	refused
+device/pipelines.lsrk	11	2	3	refused
+device/pipelines.lsrk	11	2	1	refused
+device/pipelines.lsrk	15	not	(removed)	refused
+device/pipelines.lsrk	15	and	or	refused
+device/pipelines.lsrk	15	and	or	refused
+device/pipelines.lsrk	15	!=	==	refused
+device/pipelines.lsrk	15	0	1	refused

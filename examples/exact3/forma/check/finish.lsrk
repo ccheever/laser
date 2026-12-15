@@ -1,0 +1,65 @@
+// Stable sort by location and diagnostic id only. Two equal messages
+// separated by another message at the same key remain separate.
+fn forma_diag_next(s: Slice[u8],i: u32) -> u32:
+	let m=i+12+s.read_u32_le(i+8)
+	return m+4+s.read_u32_le(m)
+
+fn forma_diag_before(s: Slice[u8],a,b: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let x=s.read_u32_le(a+i*4)
+		let y=s.read_u32_le(b+i*4)
+		if x!=y: return x<y
+	let x=s.read_u32_le(a+8)
+	let y=s.read_u32_le(b+8)
+	for j in 0..<x:
+		if j>=y: return false
+		if s[a+12+j]!=s[b+12+j]: return s[a+12+j]<s[b+12+j]
+	return x<y
+
+fn forma_merge_errors(s: Slice[u8],edit work: Slice[u32],n,base,width: u32) -> u32:
+	facets no_gc, fuel
+	let dst=n-base
+	var start: u32=0
+	while start<n:
+		var mid=start+width
+		if mid>n: mid=n
+		var end=mid+width
+		if end>n: end=n
+		var left=start
+		var right=mid
+		for j in start..<end:
+			if left==mid or (right<end and forma_diag_before(s:,a: work[base+right],b: work[base+left])):
+				work[dst+j]=work[base+right]
+				right+=1
+			else:
+				work[dst+j]=work[base+left]
+				left+=1
+		start+=2*width
+	return dst
+
+@export_abi
+pub fn forma_finish(s: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var n: u32=0
+	while at<s.len:
+		if n>=work.len/2: return FORMA_SHORT
+		work[n]=at
+		at=forma_diag_next(s:,i: at)
+		n+=1
+	var start: u32=0
+	var width: u32=1
+	while width<n:
+		start=forma_merge_errors(s:,edit work:,n:,base: start,width:)
+		width=width*2
+	var prev: u32=0
+	var p: u32=0
+	for i in 0..<n:
+		let row=work[start+i]
+		let end=forma_diag_next(s:,i: row)
+		let item=s.tail(row).take(end-row)
+		if i!=0 and forma_equal(a: item,b: s.tail(prev).take(forma_diag_next(s:,i: prev)-prev)): continue
+		p=forma_add(edit dst:,pos: p,s: item)
+		prev=row
+	return p

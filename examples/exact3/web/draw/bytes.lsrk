@@ -1,0 +1,22 @@
+from "text.lsrk" import base_validate, base_find
+
+fn web_draw_text(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn web_draw_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn web_draw_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+// A framing error is a mismatch, even if a caller hands us an invalid
+// offset. Check subtraction first so an overflowing end cannot wrap.
+fn web_draw_matches(s: Slice[u8],at: u32,word: Slice[u8]) -> bool:
+	if at>s.len or word.len>s.len-at: return false
+	for i in 0..<word.len:
+		if s[at+i]!=word[i]: return false
+	return true

@@ -1,0 +1,125 @@
+fn cs_ex_layout(edit p: CsParser, tokens: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  while cs_p_peek_kind(p:, tokens:)>=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)<CS_T_EOF:
+    p.pos=p.pos+1
+  return true
+
+fn cs_p_slate_indented_match_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit f: CsExFrame) -> bool:
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":") or not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return false
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT:
+    let _=cs_ex_error(edit x:, edit msg:, code: 115, at: cs_ex_token_span(tokens:, i: p.pos), why: b"`match` expression needs an indented block of `Pattern: expr` arms")
+    return false
+  p.pos=p.pos+1
+  f.mode=2
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"some") or cs_ex_is(tokens:, text:, i: p.pos, word: b"none"): f.mode=3
+  return true
+
+// Modes are braced enum, braced option, Slate enum and Slate option.
+fn cs_ex_match(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame, child: u32) -> u32:
+  let place=cs_ex_token_span(tokens:, i: f.start)
+  if f.state==CS_EX_MATCH:
+    f.left=child
+    f.mark=x.top
+    f.below=p.last
+    f.first=CS_NONE
+    f.second=CS_NONE
+    f.third=CS_NONE
+    f.mode=0
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b":"):
+      if not cs_p_slate_indented_match_expr(edit p:, tokens:, text:, edit x:, edit msg:, edit f:): return CS_NONE
+    else:
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"{"): return CS_NONE
+      let _=cs_p_skip_newlines(edit p:, tokens:)
+      if not cs_ex_is(tokens:, text:, i: p.pos, word: b"else") and not cs_p_is_enum_match_ahead(p:, tokens:, text:): f.mode=1
+  let slate=f.mode>=2
+  let option=f.mode==1 or f.mode==3
+  if f.state==CS_EX_BODY:
+    if slate and not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return CS_NONE
+    if f.saved!=CS_NONE:
+      if not slate:
+        let _=cs_p_skip_newlines(edit p:, tokens:)
+        let _=cs_p_eat_punct(edit p:, tokens:, text:, word: b",")
+      let sm=tokens[f.saved*11+5]
+      let _=cs_ex_restore(edit p:, edit x:, edit f:)
+      let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: sm, kind: 8)
+    else:
+      f.below=cs_ex_max(a: f.below, b: p.last)
+      if option:
+        if f.op==0:
+          if f.second!=CS_NONE: return cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i: f.index, first: place, what: b"match arm")
+          f.second=child
+        else:
+          if f.third!=CS_NONE: return cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i: f.index, first: place, what: b"match arm")
+          f.third=child
+        if not slate:
+          let _=cs_p_skip_newlines(edit p:, tokens:)
+          if f.op==0:
+            if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b","): return CS_NONE
+          else:
+            let _=cs_p_eat_punct(edit p:, tokens:, text:, word: b",")
+          let _=cs_p_skip_newlines(edit p:, tokens:)
+      else:
+        let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: f.index))
+        let arm=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 81, tag: 0, n: 3, a: f.key, b: child, c: span, d: 0, e: 0, g: 0)
+        if not cs_ex_push(edit x:, edit stk:, id: arm): return CS_NONE
+        if not slate:
+          let _=cs_p_skip_newlines(edit p:, tokens:)
+          let comma=cs_p_eat_punct(edit p:, tokens:, text:, word: b",")
+          let _=cs_ex_layout(edit p:, tokens:)
+          if not comma and not cs_ex_is(tokens:, text:, i: p.pos, word: b"}") and not cs_ex_is(tokens:, text:, i: p.pos, word: b"case") and not cs_ex_is(tokens:, text:, i: p.pos, word: b"else"):
+            return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected `,` or `}` after enum match arm, found ")
+  var done=false
+  if slate: done=not cs_p_block_more(edit p:, tokens:)
+  else if option:
+    if f.third!=CS_NONE:
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"}"): return CS_NONE
+      done=true
+  else:
+    let _=cs_ex_layout(edit p:, tokens:)
+    done=cs_p_eat_punct(edit p:, tokens:, text:, word: b"}")
+  if done:
+    if option:
+      if f.second==CS_NONE: return cs_ex_error(edit x:, edit msg:, code: 116, at: place, why: b"`match` needs a `some(x):` arm")
+      if f.third==CS_NONE: return cs_ex_error(edit x:, edit msg:, code: 116, at: place, why: b"`match` needs a `none:` arm")
+      if not cs_p_built(edit p:, edit x:, edit msg:, below: f.below, at: place): return CS_NONE
+      f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 15, a: f.left, b: f.first, c: f.second, d: f.third, at: place)
+    else: f.left=cs_p_enum_match_expr(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stk:, edit msg:, subject: f.left, below: f.below, mark: f.mark, at: place, slate:)
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+  if option:
+    if not slate and not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"case"): return CS_NONE
+    f.index=p.pos
+    if slate and not cs_ex_is(tokens:, text:, i: p.pos, word: b"some") and not cs_ex_is(tokens:, text:, i: p.pos, word: b"none"):
+      return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected `some(x):` or `none:` in `match` expression, found ")
+    if (slate and cs_ex_is(tokens:, text:, i: p.pos, word: b"some")) or (not slate and f.second==CS_NONE):
+      f.op=0
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"some") or not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"("): return CS_NONE
+      let i=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+      f.first=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+      if not cs_ex_log(edit x:, edit side:, kind: 5, a: f.start, b: i, c: 0) or not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return CS_NONE
+    else:
+      f.op=1
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"none"): return CS_NONE
+      // Slate consumes the following token too, even a colon (Rust slate.rs:322).
+      if slate:
+        let _=cs_p_next(edit p:, tokens:)
+  else:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"):
+      let raw=p.pos
+      let _=cs_ex_discard(p:, x:, edit f:, mark: raw)
+      p.pos=p.pos+1
+    f.index=p.pos
+    let arm=cs_ex_token_span(tokens:, i: p.pos)
+    if slate:
+      if f.saved==CS_NONE and cs_ex_is(tokens:, text:, i: p.pos, word: b"case"): p.pos=p.pos+1
+      let pat=cs_p_parse_match_pattern(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, arm:)
+      f.key=pat.value
+    else: f.key=cs_ex_braced_match_pattern(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit msg:, arm:)
+    if x.status!=0: return CS_NONE
+  if not slate:
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"=>"): return CS_NONE
+    let _=cs_p_skip_newlines(edit p:, tokens:)
+  else if option or f.saved!=CS_NONE:
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":"): return CS_NONE
+  else if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":") and not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"=>"): return CS_NONE
+  f.state=CS_EX_BODY
+  return 0

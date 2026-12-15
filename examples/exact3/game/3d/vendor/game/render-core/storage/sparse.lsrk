@@ -1,0 +1,146 @@
+// Six tree words per directory row. A separate contiguous payload loan
+// holds 64 membership words then population. Reserve before the first
+// edit so an insufficient grant never publishes a partial range.
+@export_abi
+pub fn rc_sparse_need(t: GDTree, start, count: u32, add: bool) -> u64:
+	facets no_gc
+	if t.used>6291456 or t.used%6!=0 or t.len>t.used/6: return 0xffffffffffffffff
+	if count>0xffffffff-start: return 0xffffffffffffffff
+	var rows=t.used/6
+	if add and count>0:
+		let last=(start+%count-%1)>>12
+		let extra=last-%(start>>12)+%1
+		let cap=t.len+%extra
+		if cap>rows: rows=cap
+		if rows>1048576: rows=1048576
+	return (as_u64(rows*%6)<<32)|as_u64(rows*%65)
+
+fn rc_sparse_base(pair: u64, extent: u32) -> u32:
+	facets no_gc
+	let id=pair&0xffffffff
+	if id>=1048576: return 0xffffffff
+	let base=as_u32(id)*%65
+	if base>extent or extent-base<65: return 0xffffffff
+	return base
+
+@export_abi
+pub fn rc_sparse_has(t: GDTree, nodes, data: Slice[u64], slot: u32) -> bool:
+	facets no_gc, fuel
+	let pair=rc_index_read(t:,nodes:,key: slot>>12,first: false)
+	let base=rc_sparse_base(pair:,extent: data.len)
+	if base>=data.len or data.len-base<65: return false
+	let page=data.tail(base)
+	if page.len<64: return false
+	return rc_page_has(words: page.take(64),slot:)
+
+@export_abi
+pub fn rc_sparse_first(t: GDTree, nodes, data: Slice[u64], single: bool) -> u64:
+	facets no_gc, fuel
+	let pair=rc_index_read(t:,nodes:,key: 0,first: true)
+	let base=rc_sparse_base(pair:,extent: data.len)
+	if base>=data.len or data.len-base<65: return 0
+	let page=data.tail(base)
+	if page.len<64: return 0
+	return rc_page_first(words: page.take(64),key: as_u32(pair>>32),single:)
+
+// Counts contain live slots on entry and return, changed slots, read
+// probes and directory updates for this operation. Code 12 requests
+// the complete pair of backing loans. Code 7 refuses corrupted state.
+@export_abi
+pub fn rc_sparse_apply(t: GDTree, edit nodes: Slice[u64], edit data: Slice[u64], edit counts: Slice[u64], start, count: u32, add: bool) -> GDTree:
+	facets no_gc, fuel
+	var tree=t
+	tree.code=7
+	if counts.len<4: return tree
+	let need=rc_sparse_need(t:,start:,count:,add:)
+	if need==0xffffffffffffffff: return tree
+	if (need>>32)>as_u64(nodes.len) or (need&0xffffffff)>as_u64(data.len):
+		tree.code=12
+		return tree
+	let initial=counts[0]
+	var live=initial
+	var delta: u64=0
+	var reads: u64=0
+	var writes: u64=0
+	var at=start
+	var left=count
+	while left>0:
+		let span=rc_page_span(start: at,remaining: left,total: initial,add:)
+		if span==0: break
+		let key=as_u32(span>>32)
+		let lo=as_u32(span&65535)
+		let hi=as_u32((span>>16)&65535)
+		if hi<=lo or hi-lo>left: return tree
+		var pair=rc_index_read(t: tree,nodes:,key:,first: false)
+		reads=reads+%1
+		if pair==0xffffffffffffffff and add:
+			tree=rc_index_edit(t: tree,edit nodes:,key:,insert: true)
+			if tree.code!=0: return tree
+			tree.code=7
+			writes=writes+%1
+			pair=tree.old
+			let fresh=rc_sparse_base(pair:,extent: data.len)
+			if fresh>=data.len or data.len-fresh<65: return tree
+			for j in 0..<65:
+				data[fresh+j]=0
+		if pair!=0xffffffffffffffff:
+			let base=rc_sparse_base(pair:,extent: data.len)
+			if base>=data.len or data.len-base<65: return tree
+			let used=data[base+64]
+			if used>4096: return tree
+			let page=data.tail_mut(base)
+			if page.len<65: return tree
+			let op=rc_page_edit(edit words: page.take_mut(64),live: as_u32(used),lo:,hi:,add:)
+			if op==0xffffffffffffffff: return tree
+			page[64]=(op>>16)&65535
+			let changed=op&65535
+			delta=delta+%changed
+			if add: live=live+%changed
+			else: live=live-%changed
+			if (op>>32)==2:
+				tree=rc_index_edit(t: tree,edit nodes:,key:,insert: false)
+				if tree.code!=0: return tree
+				tree.code=7
+				writes=writes+%1
+		at=at+%(hi-lo)
+		left=left-%(hi-%lo)
+	counts[0]=live
+	counts[1]=delta
+	counts[2]=reads
+	counts[3]=writes
+	tree.code=0
+	return tree
+
+// Entity keys precede every instance page in the AVL. Leave the first
+// instance page and all later pages in place across a world reset.
+@export_abi
+pub fn rc_sparse_forget(t: GDTree, edit nodes: Slice[u64], data: Slice[u64], edit counts: Slice[u64]) -> GDTree:
+	facets no_gc, fuel
+	var tree=t
+	tree.code=7
+	if counts.len<4 or t.used>nodes.len: return tree
+	var live=counts[0]
+	var reads: u64=0
+	var writes: u64=0
+	let limit=t.len
+	for i in 0..<limit:
+		let pair=rc_index_read(t: tree,nodes:,key: 0,first: true)
+		if pair==0xffffffffffffffff: return tree
+		reads=reads+%1
+		let key=as_u32(pair>>32)
+		if key>=524288: break
+		let base=rc_sparse_base(pair:,extent: data.len)
+		if base>=data.len or data.len-base<65: return tree
+		let used=data[base+64]
+		if used>live: return tree
+		live-=used
+		tree=rc_index_edit(t: tree,edit nodes:,key:,insert: false)
+		if tree.code!=0: return tree
+		tree.code=7
+		writes=writes+%1
+	counts[1]=counts[0]-%live
+	counts[0]=live
+	counts[2]=reads
+	counts[3]=writes
+	tree.code=0
+	return tree

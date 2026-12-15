@@ -1,0 +1,118 @@
+const CL_LOCALES_KEY_ERROR: Slice[u8]=b"`t` needs its key and the app's tables"
+const CL_LOCALES_NAMED_ERROR: Slice[u8]=b"a placeholder is filled by name"
+const CL_LOCALES_STRINGS_ID: Slice[u8]=b"lower-strings"
+const CL_LOCALES_SLOT: Slice[u8]=b"#locale"
+const CL_LOCALES_FORMAT_SLOT: Slice[u8]=b"#format"
+const CL_LOCALES_FIELD: Slice[u8]=b"resolvedLocale"
+
+// Cursor low word is the last completed request. The high word identifies
+// the argument, or gives the list size. On a producer error the caller stops
+// without asking for the next operation.
+@export_abi
+pub fn cl_strings_text_call(cursor: u64, shapes, key, slot: bool, argc: u32, named, is_string, sites: bool) -> u64:
+  let op=as_u32(cursor)
+  let index=as_u32(cursor>>32)
+  if op==0:
+    if argc==0 or not shapes or not key: return 12
+    if not slot: return 1
+    return 2
+  if op==1: return 2
+  if op==2: return 3
+  if op==3: return 4
+  if op==5: return (as_u64(index)<<32)|6
+  if op==6 and not is_string: return (as_u64(index)<<32)|7
+  if op==4 or op==6 or op==7:
+    if argc==0 or index>=argc: return CL_LOCALES_BAD
+    let next=index+1
+    if next<argc:
+      if not named: return (as_u64(next)<<32)|13
+      return (as_u64(next)<<32)|5
+    if index>0x7fffffff: return 14
+    return (as_u64(index*2)<<32)|8
+  if op==8: return 9
+  if op==9 and sites: return 10
+  if op==9 or op==10: return 11
+  return CL_LOCALES_BAD
+
+// State 0 is unobserved, 1 observed default, 2 a live slot.
+// Requests 1/2 load the empty string/slot, 3/4 first initialize the cache.
+@export_abi
+pub fn cl_strings_push_format_locale(state: u32, tags: Slice[u8], ends: Slice[u32], edit data: Slice[u8], edit offsets: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if state==1 or state==2: return state
+  if state!=0: return CL_NONE
+  let n=cl_formats_records(tags:, ends:, edit dst: data, edit offsets:)
+  if n==CL_NONE: return CL_NONE
+  if n==0: return 3
+  return 4
+
+// Table keys and used keys are in the checked map's UTF-8 order. Merge
+// the two streams and publish only matching table entry ordinals.
+@export_abi
+pub fn cl_strings_texts(used, keys: Slice[u8], edit indices: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var left: u32=0
+  var right: u32=0
+  var index: u32=0
+  var n: u32=0
+  while left<used.len and right<keys.len:
+    let a=cl_locales_row(data: used, pos: left)
+    let b=cl_locales_row(data: keys, pos: right)
+    if a.kind!=0 or b.kind!=0: return CL_NONE
+    let order=base_compare(a: used.tail(a.name).take(a.value-a.name), b: keys.tail(b.name).take(b.value-b.name))
+    if order==0:
+      if n>=indices.len: return CL_NONE
+      indices[n]=index
+      n+=1
+    if order<=0: left=a.end
+    if order>=0:
+      right=b.end
+      index+=1
+  return n
+
+// Resource rows carry the checked field projection for resolvedLocale.
+// Result flags request slot creation (1), publication (2), and formats (4).
+// Order carries pairs of table ordinal and direction, base first.
+@export_abi
+pub fn cl_declare_strings(present: bool, base, tags: Slice[u8], ends: Slice[u32], locale: bool, format: u32, sets_locale: bool, resources: Slice[u8], edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not present: return 0
+  if format>2 or not cl_text(base): return CL_NONE
+  if cl_locales_is(s: base, word: b"en") and ends.len==1 and not locale and format==0 and not sets_locale:
+    var pos: u32=0
+    var needed=false
+    while pos<resources.len:
+      let r=cl_locales_row(data: resources, pos:)
+      if r.kind==CL_NONE: return CL_NONE
+      if r.kind==4 and cl_locales_is(s: resources.tail(r.name).take(r.value-r.name), word: b"exactTime"):
+        needed=true
+        break
+      pos=r.end
+    if not needed: return 0
+  if ends.len>order.len/2: return CL_NONE
+  var start: u32=0
+  var at: u32=2
+  var found=false
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>tags.len: return CL_NONE
+    let tag=tags.tail(start).take(end-start)
+    if not cl_text(tag): return CL_NONE
+    var p=at
+    if cl_locales_is(s: tag, word: base):
+      if found: return CL_NONE
+      found=true
+      p=0
+    else:
+      // Reserve the first pair for the base even in an oversized loan.
+      if p/2>=ends.len: return CL_NONE
+      at+=2
+    order[p]=i
+    order[p+1]=0
+    if cl_strings_rtl(tag): order[p+1]=1
+    start=end
+  if not found or start!=tags.len: return CL_NONE
+  var flags: u32=2
+  if not locale: flags+=1
+  if format==2: flags+=4
+  return flags

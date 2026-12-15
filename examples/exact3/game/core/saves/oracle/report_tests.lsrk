@@ -1,0 +1,116 @@
+fn gc_saves_test_work(n: u32, scan: bool, work: u64) -> bool:
+	var tags: FixedArray[u32, 256]=fixed_new()
+	var rows: FixedArray[u64, 1280]=fixed_new()
+	var nodes: FixedArray[u64, 1536]=fixed_new()
+	for i in 0..<n:
+		tags[i]=i
+	let r=gc_saves_removed(id: 17, tags: tags.as_slice().take(n), count: 0, scan:, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if r.code!=0 or r.fields!=n or r.work!=work: return false
+	for i in 0..<n:
+		if rows[5*i]!=17 or rows[5*i+1]!=as_u64(i): return false
+		if rows[5*i+2]!=0 or rows[5*i+3]!=0 or rows[5*i+4]!=1: return false
+	return true
+
+pub fn test_gc_saves_report_capacity() -> bool:
+	var tags: FixedArray[u32, 2]=fixed_new()
+	tags[0]=1
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	let bad=gc_saves_removed(id: 17, tags: tags.as_slice(), count: 3, scan: true, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if bad.code!=8 or bad.work!=0: return false
+	let short=gc_saves_removed(id: 17, tags: tags.as_slice(), count: 0, scan: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(6))
+	if short.code!=8 or short.fields!=1: return false
+	let retry=gc_saves_removed(id: 17, tags: tags.as_slice(), count: 0, scan: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if retry.code!=0 or retry.fields!=2: return false
+	let again=gc_saves_removed(id: 17, tags: tags.as_slice(), count: 2, scan: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	return again.code==0 and again.fields==2 and rows[4]==2 and rows[9]==2
+
+pub fn test_gc_saves_defaults() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	let at=gd_change(edit rows: rows.as_mut_slice(), count: 0, id: 17, flags: 3)
+	if at!=0 or rows[1]!=1 or rows[2]!=1 or rows[3]!=1: return false
+	if not gc_saves_defaulted(edit rows: rows.as_mut_slice(), at:, any: true): return false
+	if not gc_saves_defaulted(edit rows: rows.as_mut_slice(), at:, any: false): return false
+	if gc_saves_defaulted(edit rows: rows.as_mut_slice(), at: 1, any: true): return false
+	var tags: FixedArray[u32, 3]=fixed_new()
+	tags[0]=8
+	tags[2]=9
+	if gc_saves_field(tags: tags.as_slice(), tag: 8)!=0 or gc_saves_field(tags: tags.as_slice(), tag: 3)!=3: return false
+	var fields: FixedArray[u64, 10]=fixed_new()
+	var found: FixedArray[u32, 1]=fixed_new()
+	let added=gd_added(edit rows: fields.as_mut_slice(), count: 0, id: 17, old: tags.as_slice().take(1), supplied: tags.as_slice().take(2), current: tags.as_slice(), edit found: found.as_mut_slice())
+	if added.code!=0 or added.fields!=2 or found[0]!=1: return false
+	return rows[4]==1 and fields[1]==0 and fields[2]==1 and fields[3]==0 and fields[6]==9 and fields[7]==0 and fields[8]==1
+
+pub fn test_gc_saves_nested_fields() -> bool:
+	if gc_saves_nested(old: 1, current: 2, optional: false, before: b"", after: b"")!=0: return false
+	if gc_saves_nested(old: 1, current: 1, optional: false, before: b"", after: b"")!=1: return false
+	if gc_saves_nested(old: 1, current: 1, optional: true, before: b"", after: b"a")!=0: return false
+	if gc_saves_nested(old: 1, current: 1, optional: true, before: b"a", after: b"")!=0: return false
+	if gc_saves_nested(old: 1, current: 1, optional: true, before: b"a", after: b"b")!=1: return false
+	if gc_saves_nested(old: 1, current: 1, optional: true, before: b"a", after: b"\x00")!=2: return false
+	if gc_saves_nested(old: 1, current: 1, optional: true, before: b"\x00", after: b"b")!=3: return false
+	return gc_saves_nested(old: 1, current: 1, optional: true, before: b"\x00", after: b"\x00")==0
+
+// Exercise the unmodified data dependency separately from save routing.
+pub fn test_gc_saves_data_steps() -> bool:
+	let drop=gd_migration(mode: 0, source: 7, destination: 8)
+	let rename=gd_migration(mode: 1, source: 7, destination: 8)
+	let typed=gd_migration(mode: 2, source: 7, destination: 8)
+	if drop.keep or drop.typed or drop.destination!=0: return false
+	if not rename.keep or rename.typed or rename.destination!=8: return false
+	if not typed.keep or not typed.typed: return false
+	if gd_identity(kind: 15, id: 8)!=8 or gd_identity(kind: 16, id: 8)!=8 or gd_identity(kind: 14, id: 8)!=0: return false
+	if gd_apply(step: drop, phase: 0, ok: true, present: true)!=4: return false
+	if gd_apply(step: rename, phase: 0, ok: true, present: true)!=5: return false
+	if gd_apply(step: rename, phase: 1, ok: true, present: true)!=6: return false
+	if gd_apply(step: typed, phase: 0, ok: true, present: true)!=1: return false
+	if gd_apply(step: typed, phase: 1, ok: true, present: true)!=2: return false
+	if gd_apply(step: typed, phase: 2, ok: true, present: true)!=3: return false
+	if gd_apply(step: typed, phase: 2, ok: true, present: false)!=4: return false
+	if gd_apply(step: typed, phase: 3, ok: true, present: true)!=5: return false
+	if gd_apply(step: typed, phase: 4, ok: true, present: true)!=6: return false
+	return gd_apply(step: typed, phase: 1, ok: false, present: true)==6
+
+pub fn test_gc_saves_data_rewrite() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let drop=gd_dropped(1)
+	let rename=gd_renamed(source: 1, destination: 7)
+	let typed=gd_migrate(source: 1, destination: 7, old: 0, current: 1)
+	let a=gd_header(step: drop, src: b"old", edit dst: dst.as_mut_slice())
+	if a.code!=0 or a.written!=0 or a.pos!=3 or a.tag!=4: return false
+	let b=gd_header(step: rename, src: b"old", edit dst: dst.as_mut_slice())
+	if b.code!=0 or b.written!=3 or b.pos!=3 or b.tag!=5 or not dst.as_slice().eq_at(0,b"old"): return false
+	let c=gd_header(step: rename, src: b"long", edit dst: dst.as_mut_slice())
+	if c.code!=8: return false
+	let d=gd_header(step: typed, src: b"old", edit dst: dst.as_mut_slice())
+	if d.code!=7: return false
+	var r=gd_reader()
+	if gd_rewrite(step: typed, edit r:, src: b"old", replacement: b"new", keep: false, edit dst: dst.as_mut_slice(), pos: 0)!=0: return false
+	if gd_rewrite(step: typed, edit r:, src: b"old", replacement: b"new", keep: true, edit dst: dst.as_mut_slice(), pos: 0)!=3: return false
+	if not dst.as_slice().eq_at(0,b"new"): return false
+	r.code=1
+	return gd_rewrite(step: typed, edit r:, src: b"old", replacement: b"new", keep: true, edit dst: dst.as_mut_slice(), pos: 0)==GD_NONE
+
+pub fn test_gc_saves_report_limits() -> bool:
+	var records: FixedArray[u64, 6]=fixed_new()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var tags: FixedArray[u32, 1]=fixed_new()
+	var found: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	if gd_change(edit rows: records.as_mut_slice(), count: 0, id: 9, flags: 1)!=0: return false
+	if gd_change(edit rows: records.as_mut_slice(), count: 1, id: 9, flags: 4)!=0: return false
+	if records[1]!=2 or records[2]!=1 or records[5]!=1: return false
+	if gd_change(edit rows: records.as_mut_slice(), count: 1, id: 10, flags: 0)!=GD_NONE: return false
+	let a=gd_field_change(edit rows: rows.as_mut_slice(), count: 0, id: 9, tag: 0, flags: 1)
+	if a.code!=0 or rows[2]!=1 or rows[3]!=0 or rows[4]!=0: return false
+	let b=gd_field_change(edit rows: rows.as_mut_slice().take_mut(5), count: 1, id: 9, tag: 0, flags: 6)
+	if b.code!=0 or rows[2]!=1 or rows[3]!=1 or rows[4]!=1: return false
+	let c=gd_added(edit rows: rows.as_mut_slice(), count: 1, id: 9, old: tags.as_slice(), supplied: tags.as_slice(), current: tags.as_slice(), edit found: found.as_mut_slice())
+	if c.code!=0 or found[0]!=0: return false
+	let d=gd_added(edit rows: rows.as_mut_slice(), count: 3, id: 9, old: tags.as_slice(), supplied: tags.as_slice(), current: tags.as_slice(), edit found: found.as_mut_slice())
+	if d.code!=8: return false
+	let e=gd_removed_fields(initial: c, edit rows: rows.as_mut_slice().take_mut(5), edit nodes: nodes.as_mut_slice(), id: 10, tags: tags.as_slice())
+	if e.code!=8: return false
+	let f=gd_removed_fields(initial: c, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 10, tags: tags.as_slice())
+	return f.code==0 and f.fields==2 and rows[4]==1 and rows[5]==10 and rows[9]==1

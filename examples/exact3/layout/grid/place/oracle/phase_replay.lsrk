@@ -1,0 +1,90 @@
+fn gd_phase_replay(buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let limit=gd_word(s: buf, i: 2)
+	var maximum=GD_MAX_GRID_TRACKS
+	if limit>=0: maximum=as_u32(limit)
+	var s=gd_place_new(i: gd_word(s: buf, i: 0), b: gd_word(s: buf, i: 1), maximum:, column: gd_word(s: buf, i: 3)!=0, dense: gd_word(s: buf, i: 4)!=0)
+	s.coverage=as_u32(gd_word(s: buf, i: 5))
+	if not gd_place_valid(s): return gd_word(s: buf, i: 6)==1 and buf.len==64
+	if gd_word(s: buf, i: 6)!=0: return false
+	var entries: Arena[GdPlaceEntry]=arena_new(0)
+	var oof: Arena[u64]=arena_new(0)
+	var heap: Arena[GdRank]=arena_new(0)
+	var zeros: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var table: Arena[u32]=arena_new(0)
+	var values: Arena[GdCursorValue]=arena_new(0)
+	var store=GdCellStore(wide: 0, clearing: false)
+	var slots: Arena[u32]=arena_new(0)
+	var words: Arena[GdCellWord]=arena_new(0)
+	var data: FixedArray[u64, 13]=fixed_new()
+	var k: u32=8
+	let n=as_u32(gd_word(s: buf, i: 7))
+	for j in 0..<n:
+		if s.phase==GD_GATHER:
+			data[0]=buf.read_u64_le(k*8)
+			k+=1
+			if data[0]==2:
+				for f in 1..<13:
+					data[f]=buf.read_u64_le(k*8)
+					k+=1
+		let code=gd_place_step(edit s:, data: data.as_slice(), edit entries:, edit oof:, edit heap:, edit zeros:, edit order:, edit table:, edit values:, edit store:, edit slots:, edit words:)
+		if as_i64(code)!=gd_word(s: buf, i: k) or as_i64(s.phase)!=gd_word(s: buf, i: k+1): return false
+		if s.first_i!=gd_word(s: buf, i: k+2) or s.first_b!=gd_word(s: buf, i: k+3): return false
+		if s.end_i!=gd_word(s: buf, i: k+4) or s.end_b!=gd_word(s: buf, i: k+5): return false
+		if as_i64(s.count)!=gd_word(s: buf, i: k+6) or as_i64(oof.len)!=gd_word(s: buf, i: k+7): return false
+		k+=8
+		if code==2: return n==j+1 and k*8==buf.len
+		if code==1 and n!=j+1: return false
+	if s.phase!=GD_DONE or entries.len!=s.count: return false
+	for index in 0..<entries.len:
+		let t=gd_place_entry(entries:, order:, index:)
+		if as_i64(t.node_index)!=gd_word(s: buf, i: k) or as_i64(t.node_generation)!=gd_word(s: buf, i: k+1): return false
+		let i=gd_item_range(start: t.start_inline, span: t.span_inline, first: s.first_i)
+		let b=gd_item_range(start: t.start_block, span: t.span_block, first: s.first_b)
+		if as_i64(i.start)+s.first_i!=gd_word(s: buf, i: k+2) or as_i64(b.start)+s.first_b!=gd_word(s: buf, i: k+3): return false
+		if as_i64(i.end-i.start)!=gd_word(s: buf, i: k+4) or as_i64(b.end-b.start)!=gd_word(s: buf, i: k+5): return false
+		if as_i64(t.definite)!=gd_word(s: buf, i: k+6): return false
+		k+=7
+	for index in 0..<oof.len:
+		let node=oof.at(index)
+		if node!=(buf.read_u64_le(k*8)|(buf.read_u64_le(k*8+8)<<32)): return false
+		k+=2
+	var covered: u32=0
+	for index in 0..<values.len:
+		let value=values.at(index)
+		let key=value.key
+		if key.kind<=1: covered+=1
+	for axis in 0..<2:
+		let count=as_u32(gd_word(s: buf, i: k))
+		k+=1
+		if count>covered: return false
+		covered-=count
+		for index in 0..<count:
+			let key=gd_cursor_line(kind: axis, line: gd_word(s: buf, i: k))
+			let p=gd_cursor_find(table:, values:, key:)
+			if p==0: return false
+			let value=values.at(p-1)
+			if value.minor!=gd_word(s: buf, i: k+1): return false
+			k+=2
+	return k*8==buf.len and covered==0
+
+// Eight hash slots require 32 bytes. A short arena must refuse the left
+// endpoint without reporting a completed interval or publishing a delta.
+pub fn test_gd_phase_no_slots() -> bool:
+	facets no_gc, fuel
+	var s=gd_place_new(i: 3, b: 4, maximum: 4096, column: false, dense: false)
+	s.coverage=1
+	var table: Arena[u32]=arena_new(28)
+	var values: Arena[GdCursorValue]=arena_new(0)
+	if gd_place_cover(edit s:, edit table:, edit values:, axis: 0, start: -4, span: 8): return false
+	return values.len==0 and s.cursors==0
+
+pub fn test_gd_phase_no_entries() -> bool:
+	facets no_gc, fuel
+	var s=gd_place_new(i: 3, b: 4, maximum: 4096, column: true, dense: true)
+	s.coverage=2
+	var table: Arena[u32]=arena_new(0)
+	var values: Arena[GdCursorValue]=arena_new(1)
+	if gd_place_cover(edit s:, edit table:, edit values:, axis: 1, start: -4, span: 8): return false
+	return values.len==0 and s.cursors==0

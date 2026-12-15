@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dag.lsrk	27	1	!=	==	refused	3	if h[h[a+1+i]+4]!=h[h[b+1+i]+4]: return false
+dag.lsrk	27	1	false	true	SURVIVED	4	if h[h[a+1+i]+4]!=h[h[b+1+i]+4]: return false
+dag.lsrk	32	1	!=	==	refused	3	if h[2]!=0: return 0
+dag.lsrk	36	1	<	<=	refused	0	for i in 0..<limit21:
+dag.lsrk	46	1	<	<=	SURVIVED	3	if weight<1000000: weight+=h[child+5]
+dag.lsrk	46	1	weight<1000000	false	refused	10	if weight<1000000: weight+=h[child+5]
+dag.lsrk	48	1	!=	==	refused	4	if h[4]!=0:
+dag.lsrk	51	1	h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args)	false	refused	5	if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
+dag.lsrk	52	1	and	or	SURVIVED	3	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	52	1	==	!=	refused	6	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	52	1	h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x))	true	SURVIVED	3	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	52	1	==	!=	SURVIVED	5	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	55	1	>	>=	SURVIVED	5	if weight>1000000: weight=1000000
+dag.lsrk	57	1	h[2]!=0	false	SURVIVED	4	if h[2]!=0: return 0
+dag.lsrk	57	1	!=	==	refused	4	if h[2]!=0: return 0
+dag.lsrk	65	1	h[4]!=0	false	refused	5	if h[4]!=0:
+dag.lsrk	65	1	h[4]!=0	true	SURVIVED	5	if h[4]!=0:
+dag.lsrk	71	1	and	or	refused	4	if h[4]==0 and h[5]>10000000: h[5]=10000000
+dag.lsrk	71	1	==	!=	refused	5	if h[4]==0 and h[5]>10000000: h[5]=10000000
+dag.lsrk	86	1	c!=0	false	refused	5	if c!=0:
+dag.lsrk	93	1	a==b	true	refused	3	if a==b: return a
+dag.lsrk	93	1	a==b	false	refused	4	if a==b: return a
+dag.lsrk	93	1	==	!=	refused	4	if a==b: return a
+dag.lsrk	95	1	h[c+1]!=0	false	refused	4	if h[c+1]!=0: return a
+dag.lsrk	102	1	==	!=	refused	4	if h[a]==2 and h[a+1]!=0: return b
+dag.lsrk	102	1	h[a]==2 and h[a+1]!=0	false	refused	6	if h[a]==2 and h[a+1]!=0: return b
+dag.lsrk	103	1	==	!=	refused	5	if h[b]==2 and h[b+1]!=0: return a
+dag.lsrk	109	1	h[a]==2	false	refused	4	if h[a]==2: return vl_leaf(edit h:, tag: 2, x: 1-h[a+1])
+dag.lsrk	117	1	==	!=	refused	3	if h[a]==key: return h[a+1]
+dag.lsrk	128	1	h[2]!=0	true	refused	3	if h[2]!=0: return 0
+dag.lsrk	128	1	!=	==	refused	6	if h[2]!=0: return 0
+dag.lsrk	129	1	tail!=0	false	SURVIVED	3	if tail!=0: h[tail+2]=b
+dag.lsrk	134	1	!=	==	refused	3	if tail!=0: h[tail+2]=b
+dag.lsrk	143	1	a!=0	false	refused	2	if a!=0: return a
+dag.lsrk	145	1	!=	==	refused	2	if b!=0: return b
+dag.lsrk	145	1	b!=0	false	SURVIVED	3	if b!=0: return b
+dag.lsrk	151	1	<	<=	refused	1	for pass in 0..<2:
+dag.lsrk	153	1	==	!=	refused	3	if pass==1: a=no
+dag.lsrk	154	1	a!=0 and h[2]==0	false	refused	3	while a!=0 and h[2]==0:
+dag.lsrk	154	1	!=	==	refused	4	while a!=0 and h[2]==0:

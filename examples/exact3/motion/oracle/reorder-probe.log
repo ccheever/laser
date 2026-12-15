@@ -1,0 +1,279 @@
+Traceback (most recent call last):
+  File "/Users/ccheever/k-port/lanes/motion-lead/scratch/pgreorder.py", line 7, in <module>
+    raw=probe(workspace("gesture_reorder_mod")/"motion",cargo)
+  File "/Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/gesture_reorder_mod.py", line 62, in probe
+    log=cargo("gesture_reorder_mod","test","--lib","-p","exact-motion","reorder_probe::","--","--nocapture","--test-threads=1")
+  File "<string>", line 60, in cargo
+  File "<string>", line 55, in call
+RuntimeError: cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/slot-pre/gesture_reorder_mod/Cargo.toml --target-dir $LANE_ROOT/scratch/target/slot-pre/gesture_reorder_mod --lib -p exact-motion reorder_probe:: -- --nocapture --test-threads=1 exited 101
+   Compiling libm v0.2.16
+   Compiling exact-num v0.1.0 (/Users/ccheever/k-port/lanes/motion-lead/scratch/slot-pre/gesture_reorder_mod/num)
+   Compiling exact-color v0.1.0 (/Users/ccheever/k-port/lanes/motion-lead/scratch/slot-pre/gesture_reorder_mod/color)
+   Compiling exact-motion v0.1.0 (/Users/ccheever/k-port/lanes/motion-lead/scratch/slot-pre/gesture_reorder_mod/motion)
+error[E0061]: this method takes 4 arguments but 1 argument was supplied
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2016:90
+     |
+2016 | ... self.raw_refresh_viewports(measure);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),inpu...
+     |          ^^^^^^^^^^^^^^^^^^^^^--------- three arguments of type `Option<u64>`, `f64`, and `&mut engine::Engine` are missing
+     |
+note: method defined here
+    --> motion/src/gesture/reorder/mod.rs:889:12
+     |
+ 889 |     pub fn raw_refresh_viewports(
+     |            ^^^^^^^^^^^^^^^^^^^^^
+...
+ 892 |         input_handle: Option<u64>,
+     |         -------------------------
+ 893 |         now_s: f64,
+     |         ----------
+ 894 |         engine: &mut Engine,
+     |         -------------------
+help: provide the arguments
+     |
+2016 |     ) -> Option<Vec<GestureProgramEvent>> {use reorder_probe::*; if nested(){return self.raw_refresh_viewports(measure, /* Option<u64> */, /* f64 */, /* &mut Engine */);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),input_handle.is_some() as u64,input_handle.unwrap_or(0)];let text=vec![];let answer=self.raw_refresh_viewports(measure);record(self,4,env,engine,args,text,calls,answer.is_some() as u64,answer.as_deref().unwrap_or_default(),None);answer}
+     |                                                                                                                       +++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0061]: this method takes 4 arguments but 1 argument was supplied
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2016:296
+     |
+2016 | ...=self.raw_refresh_viewports(measure);record(self,4,env,engine,args,text,calls,answer.is_some() as u64,answer.as_deref().unwrap_...
+     |          ^^^^^^^^^^^^^^^^^^^^^--------- three arguments of type `Option<u64>`, `f64`, and `&mut engine::Engine` are missing
+     |
+note: method defined here
+    --> motion/src/gesture/reorder/mod.rs:889:12
+     |
+ 889 |     pub fn raw_refresh_viewports(
+     |            ^^^^^^^^^^^^^^^^^^^^^
+...
+ 892 |         input_handle: Option<u64>,
+     |         -------------------------
+ 893 |         now_s: f64,
+     |         ----------
+ 894 |         engine: &mut Engine,
+     |         -------------------
+help: provide the arguments
+     |
+2016 |     ) -> Option<Vec<GestureProgramEvent>> {use reorder_probe::*; if nested(){return self.raw_refresh_viewports(measure);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),input_handle.is_some() as u64,input_handle.unwrap_or(0)];let text=vec![];let answer=self.raw_refresh_viewports(measure, /* Option<u64> */, /* f64 */, /* &mut Engine */);record(self,4,env,engine,args,text,calls,answer.is_some() as u64,answer.as_deref().unwrap_or_default(),None);answer}
+     |                                                                                                                                                                                                                                                                                                                                     +++++++++++++++++++++++++++++++++++++++++++++++++
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:1994:156
+     |
+1994 | ...les,engine,now_s);} let env=snapshot(engine);let mut calls=Vec::new();let(args,text)=packet(&lists,&handles,now_s,&env);let ans...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2006:213
+     |
+2006 | ...form_slop,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=ptr(pointer_id,phase,root_x,root_y,time_s,hi...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2006:238
+     |
+2006 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=ptr(pointer_id,phase,root_x,root_y,time_s,hit_chain,platform_slop);le...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2008:192
+     |
+2008 | ...nce(now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let an...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2008:217
+     |
+2008 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let answer=self.raw_advance(now...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2029:166
+     |
+2029 | ...l_y,now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),list_node,new_scroll_y....
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2029:191
+     |
+2029 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),list_node,new_scroll_y.to_bits()];let text=vec![...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2031:200
+     |
+2031 | ...old(now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let an...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2031:225
+     |
+2031 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let answer=self.raw_reject_hold...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2033:190
+     |
+2033 | ...cel(now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let an...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2033:215
+     |
+2033 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let answer=self.raw_cancel(now_...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2040:153
+     |
+2040 | ...ode,now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),handle_node];let text=v...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2040:178
+     |
+2040 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),handle_node];let text=vec![];let answer=self.raw...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2047:144
+     |
+2047 | ...dir,now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),dir as u64];let text=ve...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2047:169
+     |
+2047 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits(),dir as u64];let text=vec![];let answer=self.raw_...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2049:194
+     |
+2049 | ...rop(now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let an...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2049:219
+     |
+2049 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let answer=self.raw_key_drop(no...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2051:198
+     |
+2051 | ...cel(now_s,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let an...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2051:223
+     |
+2051 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![now_s.to_bits()];let text=vec![];let answer=self.raw_key_cancel(...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2053:199
+     |
+2053 | ...dle_node);} let env=snapshot(&Engine::new());let mut calls=Vec::new();let mut args=vec![0,handle_node];let text=vec![];let answ...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2053:224
+     |
+2053 | ...hot(&Engine::new());let mut calls=Vec::new();let mut args=vec![0,handle_node];let text=vec![];let answer=self.raw_available_act...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2061:168
+     |
+2061 | ...,_now_s,_engine);} let env=snapshot(_engine);let mut calls=Vec::new();let mut args=action_words(handle_node,action).to_vec();le...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2061:193
+     |
+2061 | ...v=snapshot(_engine);let mut calls=Vec::new();let mut args=action_words(handle_node,action).to_vec();let text=vec![];let answer=...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2063:183
+     |
+2063 | ...(row_node,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![0,row_node,engine.value(REORDER_OFFSET_...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2063:208
+     |
+2063 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![0,row_node,engine.value(REORDER_OFFSET_NODE_BIT|row_node,Propert...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2065:182
+     |
+2065 | ...(row_node,engine);} let env=snapshot(engine);let mut calls=Vec::new();let mut args=vec![0,row_node];let text=vec![];let answer=...
+     |                                                     ----^^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> motion/src/gesture/reorder/../../../reorder_probe.rs:2065:207
+     |
+2065 | ...nv=snapshot(engine);let mut calls=Vec::new();let mut args=vec![0,row_node];let text=vec![];let answer=self.raw_is_row_hidden(ro...
+     |                                                     ----^^^^
+     |                                                     |
+     |                                                     help: remove this `mut`
+
+For more information about this error, try `rustc --explain E0061`.
+warning: `exact-motion` (lib test) generated 27 warnings
+error: could not compile `exact-motion` (lib test) due to 2 previous errors; 27 warnings emitted

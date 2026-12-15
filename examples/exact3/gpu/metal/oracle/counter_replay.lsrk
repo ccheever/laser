@@ -1,0 +1,33 @@
+from "counter.lsrk" import gm_counter_query, gm_counter_words, gm_counter_range, gm_counter_decode
+
+fn gm_counter_trace(data: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 16]=fixed_new()
+	var bytes: FixedArray[u8, 144]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let n=as_u32(data.read_u64_le(pos))
+		let available=data.read_u64_le(pos+8)
+		let present=data.read_u64_le(pos+16)!=0
+		let issued=data.read_u64_le(pos+24)!=0
+		let accepted=data.read_u64_le(pos+32)!=0
+		let size=as_u32(data.read_u64_le(pos+40))
+		pos+=48
+		for i in 0..<size:
+			bytes[i]=as_u8(data.read_u64_le(pos))
+			pos+=8
+		if (gm_counter_query(as_u64(n)) and gm_counter_range(count: as_u64(n), available:))!=issued: return false
+		if issued and present:
+			let words=gm_counter_words(count: n, byte_count: as_u64(size))
+			if accepted and words!=n: return false
+			if not accepted and words!=0: return false
+			for i in 0..<16: dst[i]=0xffffffffffffffff
+			let valid=gm_counter_decode(bytes: bytes.as_slice().take(size), edit samples: dst.as_mut_slice().take_mut(n))
+			if valid!=accepted: return false
+			for i in 0..<16:
+				if accepted and i<n:
+					if dst[i]!=data.read_u64_le(pos): return false
+					pos+=8
+				else if dst[i]!=0xffffffffffffffff: return false
+		else if accepted: return false
+	return true

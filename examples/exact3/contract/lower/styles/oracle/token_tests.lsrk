@@ -1,0 +1,68 @@
+fn cl_styles_test_tokens(op: u32, key, data: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var n=CL_NONE
+  if op==0:
+    n=cl_styles_px_or_em(text: key, edit dst: dst.as_mut_slice())
+    if (n!=0)!=(code==1): return false
+  if op==1:
+    n=cl_styles_type_longhands(value: key, edit dst: dst.as_mut_slice())
+    if (n!=0)!=(code==1): return false
+  if op==2:
+    let status=cl_styles_tokens(value: key, theme: data, edit dst: dst.as_mut_slice())
+    if (status>>32)!=code: return false
+    n=as_u32(status)
+  let bytes=dst.as_slice()
+  return n==expected.len and cl_same(a: bytes.take(n), b: expected)
+
+pub fn test_cl_styles_token_boundary() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_styles_px(b"\xff")!=CL_TAGS_BAD: return false
+  if cl_styles_px_or_em(text: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_px_or_em(text: b"1.25em", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_px_or_em(text: b"0", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_type_longhands(value: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_type_longhands(value: b"italic 1px", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_tokens(value: b"\xff", theme: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_tokens(value: b"a b", theme: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_tokens(value: b"", theme: b"x", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_theme_valid(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_styles_theme_valid(b"\x01\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  return not cl_styles_theme_valid(b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00")
+
+fn cl_styles_test_faces(name, input: Slice[u8], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let size=input.read_u32_le(0)
+  let n=cl_styles_bundled_faces(name:, value: input.tail(4).take(size), data: input.tail(4+size), edit dst: dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_styles_faces_boundary() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  let font=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_styles_bundled_faces(name: b"x", value: b"600 1em", data: font, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_bundled_faces(name: b"x", value: b"1em", data: font.take(8), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_faces_validate(b"\x04\x00\x00\x00\x00\x00\x00\x00\x00")!=CL_NONE: return false
+  if cl_faces_validate(b"\x03\xff\xff\xff\xff\x00\x00\x00\x00")!=CL_NONE: return false
+  if cl_faces_validate(b"\x01\x00\x00\x00\x00\x01\x00\x00\x00")!=CL_NONE: return false
+  return cl_faces_validate(b"\x02\x00\x00\x00\x00\x01\x00\x00\x00\x20\x00\x02")==CL_NONE
+
+fn cl_styles_test_named(key, input: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let size=input.read_u32_le(2)
+  let result=cl_styles_tokens_named(key:, leaves: input.tail(6).take(size), data: input.tail(6+size), kind: as_u32(input[0]), children: input[1]==1, edit dst: dst.as_mut_slice())
+  return (result>>32)==code and as_u32(result)==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_styles_named_boundary() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  let family=b"\x08\x00\x00\x00\x00\x00\x00\x00\x00"
+  if cl_styles_tokens_named(key: b"x", leaves: family, data: b"", kind: 7, children: true, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_tokens_named(key: b"x", leaves: family, data: b"", kind: 9, children: true, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_named_valid(family.take(8)): return false
+  if cl_named_valid(b"\x09\x01\x00\x00\x00\xff\x00\x00\x00\x00"): return false
+  if cl_named_valid(b"\x07\x00\x00\x00\x00\xff\xff\xff\xff"): return false
+  return not cl_named_valid(b"\x07\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00")

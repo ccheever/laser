@@ -1,0 +1,8 @@
+record RsInner:
+	x: f32
+record RsPose:
+	t: RsInner
+	w: f32
+pub fn test_local() -> bool:
+	var p: FixedArray[RsPose, 1]=fixed_new()
+	return p[0].w==0.0

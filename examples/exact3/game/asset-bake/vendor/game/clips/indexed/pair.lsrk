@@ -1,0 +1,10 @@
+fn gci_valid(weight: f32) -> bool:
+	let zero: f32=0.0
+	return weight>=zero and (f32_to_bits(weight)&0x7f800000)!=0x7f800000
+
+// 1 Unlike, 2 Field, 3 Index. Pairing checks stale assets before the weight.
+@export_abi
+pub fn gci_pair(clip: u64, ticks: u32, id: u64, length: u32, weight: f32) -> u32:
+	if clip!=id or ticks!=length: return 1
+	if not gci_valid(weight): return 2
+	return 0

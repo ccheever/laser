@@ -1,0 +1,7 @@
+if op>=10 and op<=21:	if op>=10 and op<21:
+if p[row+2]==p[b+2] and p[row+3]==p[b+3] and p[row+4]==p[b+4]:	if false:
+if cursor>(p[27]-p[26])/2: return false	if cursor>(p[27]-p[26])/2: return true
+if p[b]!=1 or p[b+1]!=166: return false	if p[b]!=1 or p[b+1]!=166: return true
+if p[at+2]!=0 or not cp_bytecode_quiet	if p[at+2]!=0 or cp_bytecode_quiet
+if w[4*i+2]==0:	if true:
+if s[5]!=30: return false	if s[5]==30: return false

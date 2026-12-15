@@ -1,0 +1,20 @@
+[
+  "decoration X\n  }=\"x\"\n  b=0\n",
+  "style Demo:\n  /- }:hover:\n    color=\"red\"\n",
+  "style Demo:\n  when env.reducedMotion:\n    }=\"red\"\n",
+  "style Demo:\n  }- when env.reducedMotion:\n    color=\"red\"\n",
+  "style Demo:\n  }:hover { }\n",
+  "style Demo:\n  }:hover:\n    color=\"red\"\n",
+  "style X:\n  ::selection\n    color=1\n    }=2\n",
+  "style X:\n  ::selection\n    }- color=1\n    a=1\n",
+  "style X:\n  :active::slider-thumb\n    /- color=1\n    }=1\n",
+  "style X:\n  :active::slider-thumb\n    color=1\n  :active::slider-thumb\n    }=2\n",
+  "style X:\n  :checked:\n    }=\"red\"\n",
+  "style X:\n  :disabled:\n    }=\"red\"\n",
+  "style X:\n  :focus-visible:\n    }=\"red\"\n",
+  "style X:\n  :hover\n    color=1\n  }hover\n    color=2\n",
+  "style X:\n  :hover\n    }- color=1\n    a=1\n",
+  "style X:\n  :hover\n    }:selection\n",
+  "style X:\n  :hover:\n    }=\"red\"\n",
+  "style X:\n  }hover:active:\n    color=\"red\"\n"
+]

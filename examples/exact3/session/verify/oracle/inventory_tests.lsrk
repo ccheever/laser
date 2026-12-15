@@ -1,0 +1,92 @@
+@export_abi
+pub fn test_vfy_discovery() -> bool:
+  var path: FixedArray[u8, 16]=fixed_new()
+  if vfy_entry(directory: true, file: b"a", edit path: path.as_mut_slice())!=1: return false
+  if vfy_entry(directory: false, file: b"a", edit path: path.as_mut_slice())!=0: return false
+  if vfy_entry(directory: false, file: b".rs", edit path: path.as_mut_slice())!=0: return false
+  if vfy_entry(directory: false, file: b"tests.rs", edit path: path.as_mut_slice())!=0: return false
+  if vfy_entry(directory: false, file: b"_tests.rs", edit path: path.as_mut_slice())!=0: return false
+  if vfy_entry(directory: false, file: b"a_tests.rs", edit path: path.as_mut_slice())!=0: return false
+  if vfy_entry(directory: false, file: b"tests.txt", edit path: path.as_mut_slice())!=0: return false
+  let _=vfy_copy(edit dst: path.as_mut_slice(), text: b"a_tests\\b.rs")
+  if vfy_entry(directory: false, file: b"b.rs", edit path: path.as_mut_slice())!=0: return false
+  if path[7]!=47: return false
+  return vfy_entry(directory: false, file: b"a.rs", edit path: path.as_mut_slice().take_mut(4))==2
+
+@export_abi
+pub fn test_vfy_visit() -> bool:
+  var job: FixedArray[u64, 6]=fixed_new()
+  if vfy_visit(edit job: job.as_mut_slice(), op: 0, result: 0)!=1: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 1, result: 1)!=1: return false
+  if job[0]!=1 or job[1]!=1: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 1, result: 0)!=2: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 2, result: 1)!=2: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 2, result: 0)!=3: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 3, result: 2)!=4: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 4, result: 5)!=4: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 4, result: 3)!=5: return false
+  if job[4]!=8 or job[3]!=2: return false
+  job[5]=1
+  if vfy_visit(edit job: job.as_mut_slice(), op: 3, result: 0)!=6: return false
+  if vfy_visit(edit job: job.as_mut_slice(), op: 7, result: 0)!=7: return false
+  return vfy_visit(edit job: job.as_mut_slice().take_mut(5), op: 0, result: 0)==7
+
+@export_abi
+pub fn test_vfy_diagnostic() -> bool:
+  var dst: FixedArray[u8, 64]=fixed_new()
+  let a=b"unreadable file: a"
+  let b=b"a:4294967295: unlisted static `Z`"
+  if vfy_inventory(path: b"a", line: 0, name: b"", edit dst: dst.as_mut_slice().take_mut(a.len-1))!=as_u64(a.len): return false
+  if dst[0]!=0: return false
+  if vfy_inventory(path: b"a", line: 0, name: b"", edit dst: dst.as_mut_slice().take_mut(a.len))!=as_u64(a.len): return false
+  if not dst.as_slice().eq_at(0,a): return false
+  if vfy_inventory(path: b"a", line: 4294967295, name: b"Z", edit dst: dst.as_mut_slice().take_mut(b.len-1))!=as_u64(b.len): return false
+  if dst[0]!=117: return false
+  if vfy_inventory(path: b"a", line: 4294967295, name: b"Z", edit dst: dst.as_mut_slice().take_mut(b.len))!=as_u64(b.len): return false
+  if not dst.as_slice().eq_at(0,b): return false
+  if vfy_inventory(path: b"kernel/style/src/timeline.rs", line: 1, name: b"LINKED", edit dst: dst.as_mut_slice())!=0: return false
+  return vfy_static_class(path: b"kernel/style/src/timeline.rs", name: b"LINKEX")==0
+
+@export_abi
+pub fn test_vfy_file_order() -> bool:
+  var spans: FixedArray[u32, 12]=fixed_new()
+  var ids: FixedArray[u32, 4]=fixed_new()
+  for i in 0..<4:
+    spans[3*i]=2*i
+    spans[3*i+1]=2*i+1
+    spans[3*i+2]=2*i+2
+  let paths=b"c2b1c0a1"
+  if not vfy_order(paths:, spans: spans.as_slice(), edit ids: ids.as_mut_slice()): return false
+  if ids[0]!=3 or ids[1]!=1 or ids[2]!=2 or ids[3]!=0: return false
+  if vfy_order(paths:, spans: spans.as_slice().take(11), edit ids: ids.as_mut_slice().take_mut(3)): return false
+  if vfy_order(paths:, spans: spans.as_slice(), edit ids: ids.as_mut_slice().take_mut(3)): return false
+  if vfy_order(paths: b"c2b1c0a", spans: spans.as_slice(), edit ids: ids.as_mut_slice()): return false
+  spans[0]=2
+  if vfy_order(paths:, spans: spans.as_slice(), edit ids: ids.as_mut_slice()): return false
+  spans[0]=0
+  spans[1]=3
+  if vfy_order(paths:, spans: spans.as_slice(), edit ids: ids.as_mut_slice()): return false
+  spans[1]=0
+  spans[2]=0
+  return vfy_order(paths:, spans: spans.as_slice(), edit ids: ids.as_mut_slice()) and ids[0]==0
+
+fn vfy_root_is(i: u32, expected: Slice[u8]) -> bool:
+  var buf: FixedArray[u8, 48]=fixed_new()
+  return vfy_root(i:, edit dst: buf.as_mut_slice().take_mut(expected.len))==expected.len and buf.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_vfy_roots() -> bool:
+  if not vfy_root_is(i: 0, expected: b"engine/core/src"): return false
+  if not vfy_root_is(i: 1, expected: b"engine/core-eval/src"): return false
+  if not vfy_root_is(i: 2, expected: b"engine/core-data/src"): return false
+  if not vfy_root_is(i: 3, expected: b"engine/core-plan/src"): return false
+  if not vfy_root_is(i: 4, expected: b"engine/core-layout/src"): return false
+  if not vfy_root_is(i: 5, expected: b"engine/core-route/src"): return false
+  if not vfy_root_is(i: 6, expected: b"engine/core-regions/src"): return false
+  if not vfy_root_is(i: 7, expected: b"engine/core-engine/src"): return false
+  if not vfy_root_is(i: 8, expected: b"engine/core-link/src"): return false
+  if not vfy_root_is(i: 9, expected: b"scene/src"): return false
+  if not vfy_root_is(i: 10, expected: b"kernel/style/src"): return false
+  var buf: FixedArray[u8, 8]=fixed_new()
+  if vfy_root(i: 10, edit dst: buf.as_mut_slice())!=16 or buf[0]!=0: return false
+  return vfy_root_is(i: 11, expected: b"")

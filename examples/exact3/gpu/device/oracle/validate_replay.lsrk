@@ -1,0 +1,45 @@
+fn gd_replay_table(edit w: Slice[u32], edit buf: Slice[u8], src, want: Slice[u8], reuse, native: bool) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var count: u32=1
+	if not reuse:
+		if not gd_init(edit w: w, generation: src.read_u32_le(0), caps: src.read_u32_le(4)): return false
+		if src.read_u32_le(8)!=0:
+			if not gd_adapter(edit w: w, backend: src.read_u32_le(12), vendor: src.read_u32_le(16), device: src.read_u32_le(20)): return false
+		let surfaces=src.read_u32_le(24)
+		p=28
+		for i in 0..<surfaces:
+			if not gd_surface(edit w: w, id: src.read_u32_le(p), attach: true): return false
+			p+=4
+		count=src.read_u32_le(p)+1
+		p+=4
+	var a: u32=0
+	for j in 0..<count:
+		let len=src.read_u32_le(p)
+		p+=4
+		let bytes=src.tail(p)
+		let frame=bytes.take(len)
+		let mark=w[0]
+		for arm in 0..<2:
+			let err=gd_validate(edit w: w, src: frame, native: native, runs: arm==1, web: false)
+			let index=want.read_u32_le(a)
+			if err!=0:
+				if index!=w[16] or w[0]!=mark or w[45]!=0 or j+1!=count: return false
+				let n=gd_reason(w: w, edit dst: buf, code: err)
+				if n==0 or n!=want.len-a-4: return false
+				for z in 0..<n:
+					if buf[z]!=want[a+4+z]: return false
+				if arm==1: return true
+			else:
+				if index!=4294967295 or w[45]!=2: return false
+				if gd_long(w: w, p: 17)!=gd_word(src: want, p: a+4): return false
+				if arm==0:
+					if gd_long(w: w, p: 19)!=0 or not gd_cancel(edit w: w) or w[0]!=mark: return false
+				else:
+					if gd_long(w: w, p: 19)!=gd_word(src: want, p: a+12): return false
+					if j+1==count:
+						if not gd_cancel(edit w: w) or w[0]!=mark: return false
+					else if not gd_commit(edit w: w) or w[45]!=0: return false
+		p+=len
+		a+=20
+	return p==src.len and a==want.len

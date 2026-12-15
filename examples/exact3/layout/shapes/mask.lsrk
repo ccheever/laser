@@ -1,3 +1,16 @@
+fn sh_row_width(remaining,stride: u32) -> u32:
+	facets no_gc
+	if remaining>stride: return stride
+	return remaining
+
+fn sh_available(bytes,stride: u32) -> u32:
+	facets no_gc
+	if stride==0: return 0
+	let full=bytes/stride
+	var available=full
+	if bytes%stride!=0: available=available+%1
+	return available
+
 fn sh_mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,width: f64,wrap,used: u32,edit spans: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	certify no_alloc, no_trap
@@ -5,19 +18,16 @@ fn sh_mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,wi
 	let first=sh_first_row(y: top-margin)
 	var end=sh_past_row(y: bottom+margin)
 	if rows<end: end=rows
-	let full=data.len/stride
-	var available=full
-	if data.len%stride!=0: available=available+%1
+	let available=sh_available(bytes: data.len,stride:)
 	if available<end: end=available
 	if first>=end: return as_u64(used)
 	var count=used
 	for row in first..<end:
 		let offset=row*%stride
 		if offset>=data.len: break
-		var n=data.len-offset
-		if n>stride: n=stride
-		let y=u32_to_f64(row)*SH_SCALE
-		let spread=sh_chord(radius: margin,d: sh_greater(a: sh_greater(a: top-(y+SH_SCALE),b: y-bottom),b: 0.0))
+		let n=sh_row_width(remaining: data.len-offset,stride:)
+		let y=u32_to_f64(row)*i32_to_f64(LU_SCALE)
+		let spread=sh_chord(radius: margin,d: sh_greater(a: sh_greater(a: top-(y+i32_to_f64(LU_SCALE)),b: y-bottom),b: 0.0))
 		let last=offset+%n
 		var pos=offset
 		while pos<last:
@@ -32,7 +42,7 @@ fn sh_mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,wi
 				if data[pos]<=threshold: break
 				pos+=1
 			let stop=pos-%offset
-			let span=sh_exclude(left: u32_to_f64(start)*SH_SCALE-spread,right: u32_to_f64(stop)*SH_SCALE+spread,x:,width:,wrap:)
+			let span=sh_exclude(left: u32_to_f64(start)*i32_to_f64(LU_SCALE)-spread,right: u32_to_f64(stop)*i32_to_f64(LU_SCALE)+spread,x:,width:,wrap:)
 			if span!=0:
 				if count>=spans.len: return sh_short(count)
 				spans[count]=span

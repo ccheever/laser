@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/tests/support/frame_bar_tests.rs,153,test,untouched,0,,Frame-bar tests run the measurements judge and need its K integration.
+gpu/vulkan/tests/support/launch_table_tests.rs,629,test,untouched,0,,Launch table tests exercise the measurements judge and complete saved records.
+gpu/vulkan/tests/support/laps.rs,277,test,untouched,0,,Probe laps require actual driver instrumentation.
+gpu/vulkan/tests/support/probe.rs,676,test,untouched,0,,Workload probes depend on baked shader fixtures and qualified devices.
+gpu/vulkan/tests/support/probe_frame.rs,639,test,untouched,0,,Frame probes require both executors and processor instrumentation.
+gpu/vulkan/tests/support/probe_models.rs,316,test,untouched,0,,Matched driver models need a physical device.
+gpu/vulkan/tests/support/probe_pipeline.rs,106,test,untouched,0,,Pipeline probes need native compilation and feedback.
+gpu/vulkan/tests/support/probe_threads.rs,540,test,untouched,0,,Thread probes require the live queue and worker pool.
+gpu/vulkan/examples/matched_vulkan.rs,17,example,untouched,0,,Matched runner depends on physical adapter and measurements support.
+gpu/vulkan/examples/reading.rs,10,example,untouched,0,,Linux and Android example entry point needs the complete runner.
+gpu/vulkan/examples/reading/private.rs,57,example,partial,2,readings.lsrk,"K checks owner and permission bits. Rust opens files, executes OS requests and renders diagnostic text."
+gpu/vulkan/examples/reading/run.rs,700,example,partial,2,readings.lsrk,"K computes timing spans and thermal exit policy. Rust still samples, drives launches, measures frames and writes records."
+gpu/vulkan/tests/admission.rs,920,test,untouched,0,,Admission results concern the saved-record judge. Running the Rust controls does not replace it.
+gpu/vulkan/tests/reading.rs,91,test,replayed,2,readings.lsrk,Both original directory tests reached K on real opened descriptors. Link handling remains with rustix.

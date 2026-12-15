@@ -1,0 +1,73 @@
+fn ce_usage_name(row, index, count: u32) -> u64:
+	facets fuel
+	let prior=as_u64(index)+6
+	if row==0:
+		if index==0: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"")
+		if index==1: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local")
+		if index==2: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"LOCAL/")
+		return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"xlocal/a")
+	if row==1: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local/")
+	if row==2:
+		if index==0: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local")
+		return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local/\xce\xbb")
+	if row==3:
+		if index==0: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local.")
+		if index==1: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"localx")
+		return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local/\x00")
+	if index==0: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"\xce\xbb")
+	if index==1: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local:")
+	if index==2: return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local\xef\xbc\x8fabc")
+	return ce_usage(prior:,data:true,viewport:false,present:false,count:as_u64(count),package:b"local/app")
+
+fn ce_usage_trace(bits, row, count: u32, viewport, expected: bool, reads: u32) -> bool:
+	facets fuel
+	var token: u64=0
+	var present=false
+	var trace: u32=0
+	var key: FixedArray[u8,32]=fixed_new()
+	for i in 0..<10:
+		if token>=6:
+			if token-6>=as_u64(count): return false
+			trace=trace*16+as_u32(token-1)
+			token=ce_usage_name(row:,index:as_u32(token-6),count:)
+		else:
+			token=ce_usage(prior:token,data:(bits&16)!=0,viewport:,present:,count:as_u64(count),package:b"")
+		if token<=1: return (token==1)==expected and trace==reads
+		if token==2 or token==3:
+			trace=trace*16+as_u32(token-1)
+			present=(bits&1)!=0
+			if token==3: present=(bits&2)!=0
+		if token==4:
+			let size=ce_usage_key(viewport:,edit dst:key.as_mut_slice())
+			if size>key.len: return false
+			let text=key.as_slice().take(size)
+			if sc_eq(a:text,b:b"opcode.Send"):
+				trace=trace*16+3
+				present=(bits&4)!=0
+			else if sc_eq(a:text,b:b"resource.exactViewport"):
+				trace=trace*16+4
+				present=(bits&8)!=0
+			else: return false
+	return false
+
+@export_abi
+fn test_ce_usage() -> bool:
+	facets fuel
+	let data=CE_USAGE_ROWS
+	for i in 0..<1600:
+		let at=9*i
+		if not ce_usage_trace(bits:as_u32(data[at]),row:as_u32(data[at+1]),count:as_u32(data[at+2]),viewport:data[at+3]!=0,expected:data[at+4]!=0,reads:data.read_u32_le(at+5)): return false
+	return true
+
+@export_abi
+fn test_ce_usage_refusal() -> bool:
+	facets fuel
+	let invalid: u64=18446744073709551615
+	if ce_usage(prior:5,data:true,viewport:false,present:false,count:invalid-5,package:b"")!=invalid: return false
+	if ce_usage(prior:5,data:true,viewport:false,present:false,count:invalid-6,package:b"")!=6: return false
+	if ce_usage(prior:6,data:true,viewport:false,present:false,count:0,package:b"")!=invalid: return false
+	if ce_usage(prior:6,data:true,viewport:false,present:false,count:1,package:b"local/\xff")!=invalid: return false
+	if ce_usage(prior:1,data:true,viewport:false,present:false,count:1,package:b"")!=invalid: return false
+	var key: FixedArray[u8,10]=fixed_new()
+	if ce_usage_key(viewport:false,edit dst:key.as_mut_slice())!=11: return false
+	return key[0]==0

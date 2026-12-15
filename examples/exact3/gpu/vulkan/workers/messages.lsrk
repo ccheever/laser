@@ -1,0 +1,108 @@
+fn gv_workers_append(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return at+s.len
+
+fn gv_workers_number(edit dst: Slice[u8], at: u32, value: u64) -> u32:
+	facets fuel
+	return as_u32(base_padded(x: value, hex: false, upper: false, width: 0, at:, edit dst:))
+
+// Debug spellings from ash 0.38.0+1.3.281, vk::Result. Unrecognized results print as i32.
+fn gv_workers_driver(edit dst: Slice[u8], at: u32, code: i32) -> u32:
+	facets fuel
+	if code==0: return gv_workers_append(edit dst:, at:, s: b"SUCCESS")
+	if code==1: return gv_workers_append(edit dst:, at:, s: b"NOT_READY")
+	if code==2: return gv_workers_append(edit dst:, at:, s: b"TIMEOUT")
+	if code==3: return gv_workers_append(edit dst:, at:, s: b"EVENT_SET")
+	if code==4: return gv_workers_append(edit dst:, at:, s: b"EVENT_RESET")
+	if code==5: return gv_workers_append(edit dst:, at:, s: b"INCOMPLETE")
+	if code==-1: return gv_workers_append(edit dst:, at:, s: b"ERROR_OUT_OF_HOST_MEMORY")
+	if code==-2: return gv_workers_append(edit dst:, at:, s: b"ERROR_OUT_OF_DEVICE_MEMORY")
+	if code==-3: return gv_workers_append(edit dst:, at:, s: b"ERROR_INITIALIZATION_FAILED")
+	if code==-4: return gv_workers_append(edit dst:, at:, s: b"ERROR_DEVICE_LOST")
+	if code==-5: return gv_workers_append(edit dst:, at:, s: b"ERROR_MEMORY_MAP_FAILED")
+	if code==-6: return gv_workers_append(edit dst:, at:, s: b"ERROR_LAYER_NOT_PRESENT")
+	if code==-7: return gv_workers_append(edit dst:, at:, s: b"ERROR_EXTENSION_NOT_PRESENT")
+	if code==-8: return gv_workers_append(edit dst:, at:, s: b"ERROR_FEATURE_NOT_PRESENT")
+	if code==-9: return gv_workers_append(edit dst:, at:, s: b"ERROR_INCOMPATIBLE_DRIVER")
+	if code==-10: return gv_workers_append(edit dst:, at:, s: b"ERROR_TOO_MANY_OBJECTS")
+	if code==-11: return gv_workers_append(edit dst:, at:, s: b"ERROR_FORMAT_NOT_SUPPORTED")
+	if code==-12: return gv_workers_append(edit dst:, at:, s: b"ERROR_FRAGMENTED_POOL")
+	if code==-13: return gv_workers_append(edit dst:, at:, s: b"ERROR_UNKNOWN")
+	if code==-1000000000: return gv_workers_append(edit dst:, at:, s: b"ERROR_SURFACE_LOST_KHR")
+	if code==-1000000001: return gv_workers_append(edit dst:, at:, s: b"ERROR_NATIVE_WINDOW_IN_USE_KHR")
+	if code==1000001003: return gv_workers_append(edit dst:, at:, s: b"SUBOPTIMAL_KHR")
+	if code==-1000001004: return gv_workers_append(edit dst:, at:, s: b"ERROR_OUT_OF_DATE_KHR")
+	if code==-1000003001: return gv_workers_append(edit dst:, at:, s: b"ERROR_INCOMPATIBLE_DISPLAY_KHR")
+	if code==-1000011001: return gv_workers_append(edit dst:, at:, s: b"ERROR_VALIDATION_FAILED_EXT")
+	if code==-1000012000: return gv_workers_append(edit dst:, at:, s: b"ERROR_INVALID_SHADER_NV")
+	if code==-1000023000: return gv_workers_append(edit dst:, at:, s: b"ERROR_IMAGE_USAGE_NOT_SUPPORTED_KHR")
+	if code==-1000023001: return gv_workers_append(edit dst:, at:, s: b"ERROR_VIDEO_PICTURE_LAYOUT_NOT_SUPPORTED_KHR")
+	if code==-1000023002: return gv_workers_append(edit dst:, at:, s: b"ERROR_VIDEO_PROFILE_OPERATION_NOT_SUPPORTED_KHR")
+	if code==-1000023003: return gv_workers_append(edit dst:, at:, s: b"ERROR_VIDEO_PROFILE_FORMAT_NOT_SUPPORTED_KHR")
+	if code==-1000023004: return gv_workers_append(edit dst:, at:, s: b"ERROR_VIDEO_PROFILE_CODEC_NOT_SUPPORTED_KHR")
+	if code==-1000023005: return gv_workers_append(edit dst:, at:, s: b"ERROR_VIDEO_STD_VERSION_NOT_SUPPORTED_KHR")
+	if code==-1000158000: return gv_workers_append(edit dst:, at:, s: b"ERROR_INVALID_DRM_FORMAT_MODIFIER_PLANE_LAYOUT_EXT")
+	if code==-1000174001: return gv_workers_append(edit dst:, at:, s: b"ERROR_NOT_PERMITTED_KHR")
+	if code==-1000255000: return gv_workers_append(edit dst:, at:, s: b"ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT")
+	if code==1000268000: return gv_workers_append(edit dst:, at:, s: b"THREAD_IDLE_KHR")
+	if code==1000268001: return gv_workers_append(edit dst:, at:, s: b"THREAD_DONE_KHR")
+	if code==1000268002: return gv_workers_append(edit dst:, at:, s: b"OPERATION_DEFERRED_KHR")
+	if code==1000268003: return gv_workers_append(edit dst:, at:, s: b"OPERATION_NOT_DEFERRED_KHR")
+	if code==-1000299000: return gv_workers_append(edit dst:, at:, s: b"ERROR_INVALID_VIDEO_STD_PARAMETERS_KHR")
+	if code==-1000338000: return gv_workers_append(edit dst:, at:, s: b"ERROR_COMPRESSION_EXHAUSTED_EXT")
+	if code==1000482000: return gv_workers_append(edit dst:, at:, s: b"INCOMPATIBLE_SHADER_BINARY_EXT")
+	if code==-1000069000: return gv_workers_append(edit dst:, at:, s: b"ERROR_OUT_OF_POOL_MEMORY")
+	if code==-1000072003: return gv_workers_append(edit dst:, at:, s: b"ERROR_INVALID_EXTERNAL_HANDLE")
+	if code==-1000161000: return gv_workers_append(edit dst:, at:, s: b"ERROR_FRAGMENTATION")
+	if code==-1000257000: return gv_workers_append(edit dst:, at:, s: b"ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS")
+	if code==1000297000: return gv_workers_append(edit dst:, at:, s: b"PIPELINE_COMPILE_REQUIRED")
+	if code<0:
+		dst[at]=45
+		return gv_workers_number(edit dst:, at: at+1, value: as_u64(0-as_i64(code)))
+	return gv_workers_number(edit dst:, at:, value: as_u64(code))
+
+// A caller lends enough room for two 20-digit numbers, the longest fixed
+// text and any system error. The OS supplies only its own error detail.
+@export_abi
+pub fn gv_cache_message(issue, full: u32, a, b: u64, code: i32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if issue<1 or issue>10: return GV_WORKERS_SPACE
+	if dst.len<256 or detail.len>dst.len-256: return GV_WORKERS_SPACE
+	var i: u32=0
+	if issue<8 or full!=0:
+		i=gv_workers_append(edit dst:, at: i, s: b"Vulkan pipeline cache ")
+	if issue>=8 and full!=0:
+		i=gv_workers_append(edit dst:, at: i, s: b"file ")
+	if issue==1: i=gv_workers_append(edit dst:, at: i, s: b"is over the envelope's limit of 67108864 bytes")
+	if issue==2: i=gv_workers_append(edit dst:, at: i, s: b"is not an envelope of this version")
+	if issue==3: i=gv_workers_append(edit dst:, at: i, s: b"is corrupted")
+	if issue==4: i=gv_workers_append(edit dst:, at: i, s: b"was saved on another device or driver")
+	if issue==5: i=gv_workers_append(edit dst:, at: i, s: b"header names another device or driver")
+	if issue==6:
+		i=gv_workers_append(edit dst:, at: i, s: b"of ")
+		i=gv_workers_number(edit dst:, at: i, value: a)
+		i=gv_workers_append(edit dst:, at: i, s: b" driver bytes is over the envelope's limit of ")
+		i=gv_workers_number(edit dst:, at: i, value: b)
+		return gv_workers_append(edit dst:, at: i, s: b" bytes; fix: keep the cache saved before, or open the device without one to begin a smaller cache")
+	if issue==7:
+		i=gv_workers_append(edit dst:, at: i, s: b"was refused by the driver (")
+		i=gv_workers_driver(edit dst:, at: i, code:)
+		i=gv_workers_append(edit dst:, at: i, s: b")")
+	if issue==8:
+		i=gv_workers_append(edit dst:, at: i, s: b"is ")
+		i=gv_workers_number(edit dst:, at: i, value: a)
+		i=gv_workers_append(edit dst:, at: i, s: b" bytes, over the envelope's limit of ")
+		i=gv_workers_number(edit dst:, at: i, value: b)
+		i=gv_workers_append(edit dst:, at: i, s: b" bytes")
+	if issue==9:
+		i=gv_workers_append(edit dst:, at: i, s: b"grew past the envelope's limit of ")
+		i=gv_workers_number(edit dst:, at: i, value: b)
+		i=gv_workers_append(edit dst:, at: i, s: b" bytes while it was read")
+	if issue==10:
+		i=gv_workers_append(edit dst:, at: i, s: b"was not read (")
+		i=gv_workers_append(edit dst:, at: i, s: detail)
+		i=gv_workers_append(edit dst:, at: i, s: b")")
+	if issue>=8 and full==0: return i
+	return gv_workers_append(edit dst:, at: i, s: b"; fix: save the cache again on this device")

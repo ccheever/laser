@@ -1,0 +1,147 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify --lean --json",
+        "laser build --release --lean --emit-abi .",
+        "laser build --release --lean --target=wasm32"
+      ],
+      "native64": {
+        "approved": 1233,
+        "residual": 772
+      },
+      "wasm32": {
+        "approved": 1233,
+        "residual": 772
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo run --offline --locked -p exact-style --example k_style_vectors",
+        "laser test replay.lsrk --target=native64 --json",
+        "node oracle/wasm.js replay.wasm",
+        "laser test mutant_<index>.lsrk --target=native64 --json"
+      ],
+      "tests": 172,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 172,
+      "mutations": 107
+    },
+    "3": {
+      "suites": {
+        "suite": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-style -p exact-engine-origin-development",
+          "passed": 17,
+          "ignored": 0
+        },
+        "selection": {
+          "command": "cargo run --offline --locked -p exact-style --example k_style_mounted",
+          "matched_traces": 6
+        },
+        "linked_vectors": {
+          "command": "cargo run --offline --locked -p exact-style --example k_style_vectors",
+          "matched": 131
+        }
+      },
+      "completed_native_calls": {
+        "suite": [
+          "es_binding",
+          "es_context",
+          "es_counted",
+          "es_decode",
+          "es_install",
+          "es_key",
+          "es_links",
+          "es_omitted_error",
+          "es_origin",
+          "es_parse",
+          "es_property",
+          "es_select",
+          "es_site",
+          "es_string",
+          "es_theme",
+          "es_trace_error",
+          "es_trace_start",
+          "es_value"
+        ],
+        "selection": [
+          "es_binding",
+          "es_completion",
+          "es_context",
+          "es_decode",
+          "es_install",
+          "es_key",
+          "es_links",
+          "es_order",
+          "es_origin",
+          "es_parse",
+          "es_program",
+          "es_property",
+          "es_ranges",
+          "es_select",
+          "es_site",
+          "es_string",
+          "es_theme",
+          "es_trace_start",
+          "es_value",
+          "es_walk"
+        ],
+        "linked_vectors": [
+          "es_counted",
+          "es_decode",
+          "es_install",
+          "es_key",
+          "es_lookup",
+          "es_omitted_error",
+          "es_origin",
+          "es_parse",
+          "es_program",
+          "es_property",
+          "es_select",
+          "es_site",
+          "es_string",
+          "es_token",
+          "es_trace_error",
+          "es_trace_start",
+          "es_value"
+        ]
+      },
+      "skipped_entries_refused": [
+        "es_counted",
+        "es_decode",
+        "es_install",
+        "es_key",
+        "es_lookup",
+        "es_omitted_error",
+        "es_origin",
+        "es_parse",
+        "es_program",
+        "es_property",
+        "es_select",
+        "es_site",
+        "es_string",
+        "es_token",
+        "es_trace_error",
+        "es_trace_start",
+        "es_value"
+      ],
+      "scope": "Only paths exercised through K. See coverage.csv."
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "generated": {
+    "command": "cargo rustc --offline --locked --release -p exact-style --example k_style_generated, then run the linked example",
+    "compared": {
+      "install": 1100000,
+      "property": 1100000,
+      "row_token_and_omitted": 1022654
+    }
+  }
+}

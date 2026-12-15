@@ -1,0 +1,73 @@
+// Three words per operation, in Property order followed by Extra order.
+// A -1 closes a node, -2 carries a raw factor, -3 a wide dimension.
+fn lcf_add(edit dst: Slice[i32], pos: u32, k, t, a: i32) -> u32:
+	if dst.len-pos<3: return dst.len
+	dst[pos]=k
+	dst[pos+1]=t
+	dst[pos+2]=a
+	return pos+3
+
+fn lcf_root(h: Slice[i32], column: i32, edit dst: Slice[i32]) -> u32:
+	let axis=h[0]
+	var n=lcf_add(edit dst:, pos: 0, k: 0, t: 5, a: 0)
+	n=lcf_add(edit dst:, pos: n, k: 32, t: axis, a: 0)
+	if h.len==2:
+		n=lcf_add(edit dst:, pos: n, k: 6-column, t: 2, a: 512)
+		n=lcf_add(edit dst:, pos: n, k: -3, t: column, a: h[1])
+	else:
+		let j=b"\x01\x02\x05\x06\x07\x08"
+		let a=b"\x01\x04\x05\x06\x07\x08\x09"
+		n=lcf_add(edit dst:, pos: n, k: 33, t: h[1], a: 0)
+		n=lcf_add(edit dst:, pos: n, k: 5+column, t: 2, a: h[3])
+		n=lcf_add(edit dst:, pos: n, k: 38, t: as_i32(j[as_u32(h[7])]), a: 0)
+		n=lcf_add(edit dst:, pos: n, k: 41, t: as_i32(a[as_u32(h[8])]), a: 0)
+		if h[2]!=0: n=lcf_add(edit dst:, pos: n, k: 3, t: 1, a: 0)
+		if h[4]!=0: n=lcf_add(edit dst:, pos: n, k: 6-column, t: 2, a: h[4])
+		if h[5]!=0: n=lcf_add(edit dst:, pos: n, k: 44+13*column, t: 2, a: h[5])
+		if h[6]!=0: n=lcf_add(edit dst:, pos: n, k: 57-13*column, t: 2, a: h[6])
+	return lcf_add(edit dst:, pos: n, k: -1, t: 0, a: 0)
+
+fn lcf_item(v: Slice[i32], column: i32, edge: bool, edit dst: Slice[i32]) -> i32:
+	var n: u32=0
+	if edge:
+		n=lcf_add(edit dst:, pos: n, k: 4, t: 1, a: 0)
+		n=lcf_add(edit dst:, pos: n, k: 18-3*column, t: 2, a: v[1])
+		n=lcf_add(edit dst:, pos: n, k: -3, t: 6, a: v[0])
+		n=lcf_add(edit dst:, pos: n, k: -2, t: 1, a: v[2])
+		n=lcf_add(edit dst:, pos: n, k: -2, t: 0, a: v[3])
+		if v[4]!=0:
+			var value=v[4]
+			if value<0: value=0
+			n=lcf_add(edit dst:, pos: n, k: -3, t: 2+column, a: value)
+		if v[5]!=0: n=lcf_add(edit dst:, pos: n, k: -3, t: 4+column, a: v[5])
+	else:
+		n=lcf_add(edit dst:, pos: n, k: 36, t: 2, a: v[0])
+		if v[3]!=0: n=lcf_add(edit dst:, pos: n, k: 7+column, t: 2, a: v[3])
+		if v[4]!=0: n=lcf_add(edit dst:, pos: n, k: 9+column, t: 2, a: v[4])
+		if v[5]!=0: n=lcf_add(edit dst:, pos: n, k: 6-column, t: 2, a: v[5])
+		n=lcf_add(edit dst:, pos: n, k: -2, t: 1, a: v[1])
+		n=lcf_add(edit dst:, pos: n, k: -2, t: 0, a: v[2])
+	if dst.len-n<3: return -1
+	return as_i32(lcf_add(edit dst:, pos: n, k: -1, t: 0, a: 0))
+
+@export_abi
+pub fn lc_flex_draw(h, items: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if (h.len!=2 and h.len!=9) or items.len%6!=0: return -2
+	if as_u32(h[0])>=4: return -3
+	if h.len==9:
+		if as_u32(h[1])>=3: return -4
+		if as_u32(h[7])>=6: return -5
+		if as_u32(h[8])>=7: return -6
+	var column: i32=0
+	if h[0]>=2: column=1
+	// Bound the root separately so an exact fill cannot hide a truncated tag.
+	var root: FixedArray[i32,33]=fixed_new()
+	var n=lcf_root(h:, column:, edit dst: root.as_mut_slice())
+	if dst.len<n: return -1
+	for i in 0..<n: dst[i]=root[i]
+	for i in 0..<items.len/6:
+		let size=lcf_item(v: items.tail(i*6).take(6), column:, edge: h.len==2, edit dst: dst.tail_mut(n))
+		if size<0: return -1
+		n+=as_u32(size)
+	return as_i64(n)

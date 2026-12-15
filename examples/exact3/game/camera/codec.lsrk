@@ -1,0 +1,297 @@
+fn cam_wide(lo, hi: u32) -> u64:
+	return as_u64(lo)|(as_u64(hi)<<32)
+
+fn cam_bit(x: bool) -> u32:
+	if x: return 1
+	return 0
+
+fn cam_tick(w: Slice[u32]) -> CamTick:
+	return CamTick(size: GcSize(width: f32_from_bits(w[0]), height: f32_from_bits(w[1])), safe: GcRect(x: f32_from_bits(w[2]), y: f32_from_bits(w[3]), width: f32_from_bits(w[4]), height: f32_from_bits(w[5])), tick: cam_wide(lo: w[6], hi: w[7]), reduced: w[8]!=0, revision: cam_wide(lo: w[9], hi: w[10]), world_tick: cam_wide(lo: w[11], hi: w[12]), same: w[13]!=0)
+
+fn cam_input(w: Slice[u32]) -> CamShot:
+	return CamShot(pose: GMPose(t: GMV3(x: f32_from_bits(w[16]), y: f32_from_bits(w[17]), z: f32_from_bits(w[18])), q: GMQuat(x: f32_from_bits(w[19]), y: f32_from_bits(w[20]), z: f32_from_bits(w[21]), w: f32_from_bits(w[22])), s: GMV3(x: f32_from_bits(w[23]), y: f32_from_bits(w[24]), z: f32_from_bits(w[25]))), lens: CamLens(mode: w[26], size: f32_from_bits(w[27]), near: f32_from_bits(w[28]), shift: GMV2(x: f32_from_bits(w[29]), y: f32_from_bits(w[30]))), cut: w[31]!=0, moving: w[32]!=0)
+
+fn cam_load(w: Slice[u32]) -> CamState:
+	let v_kind=w[0]
+	let v_fault=w[1]
+	let v_phase=w[2]
+	let v_slot=w[3]
+	let v_has=w[4]!=0
+	let v_last=CamShot(pose: GMPose(t: GMV3(x: f32_from_bits(w[5]), y: f32_from_bits(w[6]), z: f32_from_bits(w[7])), q: GMQuat(x: f32_from_bits(w[8]), y: f32_from_bits(w[9]), z: f32_from_bits(w[10]), w: f32_from_bits(w[11])), s: GMV3(x: f32_from_bits(w[12]), y: f32_from_bits(w[13]), z: f32_from_bits(w[14]))), lens: CamLens(mode: w[15], size: f32_from_bits(w[16]), near: f32_from_bits(w[17]), shift: GMV2(x: f32_from_bits(w[18]), y: f32_from_bits(w[19]))), cut: w[20]!=0, moving: w[21]!=0)
+	let v_pending=w[22]!=0
+	let v_empty=w[23]!=0
+	let v_lens=CamLens(mode: w[24], size: f32_from_bits(w[25]), near: f32_from_bits(w[26]), shift: GMV2(x: f32_from_bits(w[27]), y: f32_from_bits(w[28])))
+	let v_rot=GMQuat(x: f32_from_bits(w[29]), y: f32_from_bits(w[30]), z: f32_from_bits(w[31]), w: f32_from_bits(w[32]))
+	let v_offset=GMV3(x: f32_from_bits(w[33]), y: f32_from_bits(w[34]), z: f32_from_bits(w[35]))
+	let v_half_life=f32_from_bits(w[36])
+	let v_lo=f32_from_bits(w[37])
+	let v_hi=f32_from_bits(w[38])
+	let v_bounded=w[39]!=0
+	let v_bounds=CamBounds(lo: GMV2(x: f32_from_bits(w[40]), y: f32_from_bits(w[41])), hi: GMV2(x: f32_from_bits(w[42]), y: f32_from_bits(w[43])))
+	let v_zone=GMV2(x: f32_from_bits(w[44]), y: f32_from_bits(w[45]))
+	let v_lead=f32_from_bits(w[46])
+	let v_lead_hl=f32_from_bits(w[47])
+	let v_requested=f32_from_bits(w[48])
+	let v_shorten=f32_from_bits(w[49])
+	let v_recover=f32_from_bits(w[50])
+	let v_clearance=w[51]!=0
+	let v_margin=f32_from_bits(w[52])
+	let v_reads=cam_wide(lo: w[53], hi: w[54])
+	let v_outside=w[55]
+	let v_seed=cam_wide(lo: w[56], hi: w[57])
+	let v_freq=cam_wide(lo: w[58], hi: w[59])
+	let v_mt=GMV3(x: f32_from_bits(w[60]), y: f32_from_bits(w[61]), z: f32_from_bits(w[62]))
+	let v_mr=GMV3(x: f32_from_bits(w[63]), y: f32_from_bits(w[64]), z: f32_from_bits(w[65]))
+	let v_maximum=w[66]!=0
+	let v_steps=cam_wide(lo: w[67], hi: w[68])
+	let v_count=w[69]
+	let v_duration=w[70]
+	let v_curve=w[71]
+	let v_ready=w[72]!=0
+	let v_focus=GMV3(x: f32_from_bits(w[73]), y: f32_from_bits(w[74]), z: f32_from_bits(w[75]))
+	let v_prev=GMV3(x: f32_from_bits(w[76]), y: f32_from_bits(w[77]), z: f32_from_bits(w[78]))
+	let v_vel=GMV3(x: f32_from_bits(w[79]), y: f32_from_bits(w[80]), z: f32_from_bits(w[81]))
+	let v_tracking=w[82]!=0
+	let v_yaw=f32_from_bits(w[83])
+	let v_pitch=f32_from_bits(w[84])
+	let v_dist=f32_from_bits(w[85])
+	let v_sampled=w[86]!=0
+	let v_sample_tick=cam_wide(lo: w[87], hi: w[88])
+	let v_rev=cam_wide(lo: w[89], hi: w[90])
+	let v_start=GMV3(x: f32_from_bits(w[91]), y: f32_from_bits(w[92]), z: f32_from_bits(w[93]))
+	let v_end=GMV3(x: f32_from_bits(w[94]), y: f32_from_bits(w[95]), z: f32_from_bits(w[96]))
+	let v_reach=f32_from_bits(w[97])
+	let v_arm=f32_from_bits(w[98])
+	let v_goal=f32_from_bits(w[99])
+	let v_height=f32_from_bits(w[100])
+	let v_projected=w[101]!=0
+	let v_shown=GMV3(x: f32_from_bits(w[102]), y: f32_from_bits(w[103]), z: f32_from_bits(w[104]))
+	let v_shown_h=f32_from_bits(w[105])
+	let v_want=GMV3(x: f32_from_bits(w[106]), y: f32_from_bits(w[107]), z: f32_from_bits(w[108]))
+	let v_want_h=f32_from_bits(w[109])
+	let v_trauma=f32_from_bits(w[110])
+	let v_live=w[111]
+	let v_mixing=w[112]!=0
+	let v_source=w[113]
+	let v_fixed=w[114]!=0
+	let v_frozen=CamShot(pose: GMPose(t: GMV3(x: f32_from_bits(w[115]), y: f32_from_bits(w[116]), z: f32_from_bits(w[117])), q: GMQuat(x: f32_from_bits(w[118]), y: f32_from_bits(w[119]), z: f32_from_bits(w[120]), w: f32_from_bits(w[121])), s: GMV3(x: f32_from_bits(w[122]), y: f32_from_bits(w[123]), z: f32_from_bits(w[124]))), lens: CamLens(mode: w[125], size: f32_from_bits(w[126]), near: f32_from_bits(w[127]), shift: GMV2(x: f32_from_bits(w[128]), y: f32_from_bits(w[129]))), cut: w[130]!=0, moving: w[131]!=0)
+	let v_old_shift=GMV2(x: f32_from_bits(w[132]), y: f32_from_bits(w[133]))
+	let v_shift=GMV2(x: f32_from_bits(w[134]), y: f32_from_bits(w[135]))
+	let v_elapsed=w[136]
+	let v_span=w[137]
+	let v_easing=w[138]
+	let v_sticky=w[139]!=0
+	let v_nodes=w[140]
+	let v_choice=w[141]
+	let v_cursor=w[142]
+	let v_first=CamShot(pose: GMPose(t: GMV3(x: f32_from_bits(w[143]), y: f32_from_bits(w[144]), z: f32_from_bits(w[145])), q: GMQuat(x: f32_from_bits(w[146]), y: f32_from_bits(w[147]), z: f32_from_bits(w[148]), w: f32_from_bits(w[149])), s: GMV3(x: f32_from_bits(w[150]), y: f32_from_bits(w[151]), z: f32_from_bits(w[152]))), lens: CamLens(mode: w[153], size: f32_from_bits(w[154]), near: f32_from_bits(w[155]), shift: GMV2(x: f32_from_bits(w[156]), y: f32_from_bits(w[157]))), cut: w[158]!=0, moving: w[159]!=0)
+	let v_second=CamShot(pose: GMPose(t: GMV3(x: f32_from_bits(w[160]), y: f32_from_bits(w[161]), z: f32_from_bits(w[162])), q: GMQuat(x: f32_from_bits(w[163]), y: f32_from_bits(w[164]), z: f32_from_bits(w[165]), w: f32_from_bits(w[166])), s: GMV3(x: f32_from_bits(w[167]), y: f32_from_bits(w[168]), z: f32_from_bits(w[169]))), lens: CamLens(mode: w[170], size: f32_from_bits(w[171]), near: f32_from_bits(w[172]), shift: GMV2(x: f32_from_bits(w[173]), y: f32_from_bits(w[174]))), cut: w[175]!=0, moving: w[176]!=0)
+	let v_tmp=GMV3(x: f32_from_bits(w[177]), y: f32_from_bits(w[178]), z: f32_from_bits(w[179]))
+	let v_desired=GMV2(x: f32_from_bits(w[180]), y: f32_from_bits(w[181]))
+	let v_limit=f32_from_bits(w[182])
+	let v_reply=CamShot(pose: GMPose(t: GMV3(x: f32_from_bits(w[183]), y: f32_from_bits(w[184]), z: f32_from_bits(w[185])), q: GMQuat(x: f32_from_bits(w[186]), y: f32_from_bits(w[187]), z: f32_from_bits(w[188]), w: f32_from_bits(w[189])), s: GMV3(x: f32_from_bits(w[190]), y: f32_from_bits(w[191]), z: f32_from_bits(w[192]))), lens: CamLens(mode: w[193], size: f32_from_bits(w[194]), near: f32_from_bits(w[195]), shift: GMV2(x: f32_from_bits(w[196]), y: f32_from_bits(w[197]))), cut: w[198]!=0, moving: w[199]!=0)
+	return CamState(kind: v_kind, fault: v_fault, phase: v_phase, slot: v_slot, has: v_has, last: v_last, pending: v_pending, empty: v_empty, lens: v_lens, rot: v_rot, offset: v_offset, half_life: v_half_life, lo: v_lo, hi: v_hi, bounded: v_bounded, bounds: v_bounds, zone: v_zone, lead: v_lead, lead_hl: v_lead_hl, requested: v_requested, shorten: v_shorten, recover: v_recover, clearance: v_clearance, margin: v_margin, reads: v_reads, outside: v_outside, seed: v_seed, freq: v_freq, mt: v_mt, mr: v_mr, maximum: v_maximum, steps: v_steps, count: v_count, duration: v_duration, curve: v_curve, ready: v_ready, focus: v_focus, prev: v_prev, vel: v_vel, tracking: v_tracking, yaw: v_yaw, pitch: v_pitch, dist: v_dist, sampled: v_sampled, sample_tick: v_sample_tick, rev: v_rev, start: v_start, end: v_end, reach: v_reach, arm: v_arm, goal: v_goal, height: v_height, projected: v_projected, shown: v_shown, shown_h: v_shown_h, want: v_want, want_h: v_want_h, trauma: v_trauma, live: v_live, mixing: v_mixing, source: v_source, fixed: v_fixed, frozen: v_frozen, old_shift: v_old_shift, shift: v_shift, elapsed: v_elapsed, span: v_span, easing: v_easing, sticky: v_sticky, nodes: v_nodes, choice: v_choice, cursor: v_cursor, first: v_first, second: v_second, tmp: v_tmp, desired: v_desired, limit: v_limit, reply: v_reply)
+
+const CAM_WORDS: u32=200
+fn cam_save(edit w: Slice[u32], s: CamState) -> bool:
+	w[0]=s.kind
+	w[1]=s.fault
+	w[2]=s.phase
+	w[3]=s.slot
+	w[4]=cam_bit(s.has)
+	w[5]=f32_to_bits(s.last.pose.t.x)
+	w[6]=f32_to_bits(s.last.pose.t.y)
+	w[7]=f32_to_bits(s.last.pose.t.z)
+	w[8]=f32_to_bits(s.last.pose.q.x)
+	w[9]=f32_to_bits(s.last.pose.q.y)
+	w[10]=f32_to_bits(s.last.pose.q.z)
+	w[11]=f32_to_bits(s.last.pose.q.w)
+	w[12]=f32_to_bits(s.last.pose.s.x)
+	w[13]=f32_to_bits(s.last.pose.s.y)
+	w[14]=f32_to_bits(s.last.pose.s.z)
+	w[15]=s.last.lens.mode
+	w[16]=f32_to_bits(s.last.lens.size)
+	w[17]=f32_to_bits(s.last.lens.near)
+	w[18]=f32_to_bits(s.last.lens.shift.x)
+	w[19]=f32_to_bits(s.last.lens.shift.y)
+	w[20]=cam_bit(s.last.cut)
+	w[21]=cam_bit(s.last.moving)
+	w[22]=cam_bit(s.pending)
+	w[23]=cam_bit(s.empty)
+	w[24]=s.lens.mode
+	w[25]=f32_to_bits(s.lens.size)
+	w[26]=f32_to_bits(s.lens.near)
+	w[27]=f32_to_bits(s.lens.shift.x)
+	w[28]=f32_to_bits(s.lens.shift.y)
+	w[29]=f32_to_bits(s.rot.x)
+	w[30]=f32_to_bits(s.rot.y)
+	w[31]=f32_to_bits(s.rot.z)
+	w[32]=f32_to_bits(s.rot.w)
+	w[33]=f32_to_bits(s.offset.x)
+	w[34]=f32_to_bits(s.offset.y)
+	w[35]=f32_to_bits(s.offset.z)
+	w[36]=f32_to_bits(s.half_life)
+	w[37]=f32_to_bits(s.lo)
+	w[38]=f32_to_bits(s.hi)
+	w[39]=cam_bit(s.bounded)
+	w[40]=f32_to_bits(s.bounds.lo.x)
+	w[41]=f32_to_bits(s.bounds.lo.y)
+	w[42]=f32_to_bits(s.bounds.hi.x)
+	w[43]=f32_to_bits(s.bounds.hi.y)
+	w[44]=f32_to_bits(s.zone.x)
+	w[45]=f32_to_bits(s.zone.y)
+	w[46]=f32_to_bits(s.lead)
+	w[47]=f32_to_bits(s.lead_hl)
+	w[48]=f32_to_bits(s.requested)
+	w[49]=f32_to_bits(s.shorten)
+	w[50]=f32_to_bits(s.recover)
+	w[51]=cam_bit(s.clearance)
+	w[52]=f32_to_bits(s.margin)
+	w[53]=as_u32(s.reads)
+	w[54]=as_u32(s.reads>>32)
+	w[55]=s.outside
+	w[56]=as_u32(s.seed)
+	w[57]=as_u32(s.seed>>32)
+	w[58]=as_u32(s.freq)
+	w[59]=as_u32(s.freq>>32)
+	w[60]=f32_to_bits(s.mt.x)
+	w[61]=f32_to_bits(s.mt.y)
+	w[62]=f32_to_bits(s.mt.z)
+	w[63]=f32_to_bits(s.mr.x)
+	w[64]=f32_to_bits(s.mr.y)
+	w[65]=f32_to_bits(s.mr.z)
+	w[66]=cam_bit(s.maximum)
+	w[67]=as_u32(s.steps)
+	w[68]=as_u32(s.steps>>32)
+	w[69]=s.count
+	w[70]=s.duration
+	w[71]=s.curve
+	w[72]=cam_bit(s.ready)
+	w[73]=f32_to_bits(s.focus.x)
+	w[74]=f32_to_bits(s.focus.y)
+	w[75]=f32_to_bits(s.focus.z)
+	w[76]=f32_to_bits(s.prev.x)
+	w[77]=f32_to_bits(s.prev.y)
+	w[78]=f32_to_bits(s.prev.z)
+	w[79]=f32_to_bits(s.vel.x)
+	w[80]=f32_to_bits(s.vel.y)
+	w[81]=f32_to_bits(s.vel.z)
+	w[82]=cam_bit(s.tracking)
+	w[83]=f32_to_bits(s.yaw)
+	w[84]=f32_to_bits(s.pitch)
+	w[85]=f32_to_bits(s.dist)
+	w[86]=cam_bit(s.sampled)
+	w[87]=as_u32(s.sample_tick)
+	w[88]=as_u32(s.sample_tick>>32)
+	w[89]=as_u32(s.rev)
+	w[90]=as_u32(s.rev>>32)
+	w[91]=f32_to_bits(s.start.x)
+	w[92]=f32_to_bits(s.start.y)
+	w[93]=f32_to_bits(s.start.z)
+	w[94]=f32_to_bits(s.end.x)
+	w[95]=f32_to_bits(s.end.y)
+	w[96]=f32_to_bits(s.end.z)
+	w[97]=f32_to_bits(s.reach)
+	w[98]=f32_to_bits(s.arm)
+	w[99]=f32_to_bits(s.goal)
+	w[100]=f32_to_bits(s.height)
+	w[101]=cam_bit(s.projected)
+	w[102]=f32_to_bits(s.shown.x)
+	w[103]=f32_to_bits(s.shown.y)
+	w[104]=f32_to_bits(s.shown.z)
+	w[105]=f32_to_bits(s.shown_h)
+	w[106]=f32_to_bits(s.want.x)
+	w[107]=f32_to_bits(s.want.y)
+	w[108]=f32_to_bits(s.want.z)
+	w[109]=f32_to_bits(s.want_h)
+	w[110]=f32_to_bits(s.trauma)
+	w[111]=s.live
+	w[112]=cam_bit(s.mixing)
+	w[113]=s.source
+	w[114]=cam_bit(s.fixed)
+	w[115]=f32_to_bits(s.frozen.pose.t.x)
+	w[116]=f32_to_bits(s.frozen.pose.t.y)
+	w[117]=f32_to_bits(s.frozen.pose.t.z)
+	w[118]=f32_to_bits(s.frozen.pose.q.x)
+	w[119]=f32_to_bits(s.frozen.pose.q.y)
+	w[120]=f32_to_bits(s.frozen.pose.q.z)
+	w[121]=f32_to_bits(s.frozen.pose.q.w)
+	w[122]=f32_to_bits(s.frozen.pose.s.x)
+	w[123]=f32_to_bits(s.frozen.pose.s.y)
+	w[124]=f32_to_bits(s.frozen.pose.s.z)
+	w[125]=s.frozen.lens.mode
+	w[126]=f32_to_bits(s.frozen.lens.size)
+	w[127]=f32_to_bits(s.frozen.lens.near)
+	w[128]=f32_to_bits(s.frozen.lens.shift.x)
+	w[129]=f32_to_bits(s.frozen.lens.shift.y)
+	w[130]=cam_bit(s.frozen.cut)
+	w[131]=cam_bit(s.frozen.moving)
+	w[132]=f32_to_bits(s.old_shift.x)
+	w[133]=f32_to_bits(s.old_shift.y)
+	w[134]=f32_to_bits(s.shift.x)
+	w[135]=f32_to_bits(s.shift.y)
+	w[136]=s.elapsed
+	w[137]=s.span
+	w[138]=s.easing
+	w[139]=cam_bit(s.sticky)
+	w[140]=s.nodes
+	w[141]=s.choice
+	w[142]=s.cursor
+	w[143]=f32_to_bits(s.first.pose.t.x)
+	w[144]=f32_to_bits(s.first.pose.t.y)
+	w[145]=f32_to_bits(s.first.pose.t.z)
+	w[146]=f32_to_bits(s.first.pose.q.x)
+	w[147]=f32_to_bits(s.first.pose.q.y)
+	w[148]=f32_to_bits(s.first.pose.q.z)
+	w[149]=f32_to_bits(s.first.pose.q.w)
+	w[150]=f32_to_bits(s.first.pose.s.x)
+	w[151]=f32_to_bits(s.first.pose.s.y)
+	w[152]=f32_to_bits(s.first.pose.s.z)
+	w[153]=s.first.lens.mode
+	w[154]=f32_to_bits(s.first.lens.size)
+	w[155]=f32_to_bits(s.first.lens.near)
+	w[156]=f32_to_bits(s.first.lens.shift.x)
+	w[157]=f32_to_bits(s.first.lens.shift.y)
+	w[158]=cam_bit(s.first.cut)
+	w[159]=cam_bit(s.first.moving)
+	w[160]=f32_to_bits(s.second.pose.t.x)
+	w[161]=f32_to_bits(s.second.pose.t.y)
+	w[162]=f32_to_bits(s.second.pose.t.z)
+	w[163]=f32_to_bits(s.second.pose.q.x)
+	w[164]=f32_to_bits(s.second.pose.q.y)
+	w[165]=f32_to_bits(s.second.pose.q.z)
+	w[166]=f32_to_bits(s.second.pose.q.w)
+	w[167]=f32_to_bits(s.second.pose.s.x)
+	w[168]=f32_to_bits(s.second.pose.s.y)
+	w[169]=f32_to_bits(s.second.pose.s.z)
+	w[170]=s.second.lens.mode
+	w[171]=f32_to_bits(s.second.lens.size)
+	w[172]=f32_to_bits(s.second.lens.near)
+	w[173]=f32_to_bits(s.second.lens.shift.x)
+	w[174]=f32_to_bits(s.second.lens.shift.y)
+	w[175]=cam_bit(s.second.cut)
+	w[176]=cam_bit(s.second.moving)
+	w[177]=f32_to_bits(s.tmp.x)
+	w[178]=f32_to_bits(s.tmp.y)
+	w[179]=f32_to_bits(s.tmp.z)
+	w[180]=f32_to_bits(s.desired.x)
+	w[181]=f32_to_bits(s.desired.y)
+	w[182]=f32_to_bits(s.limit)
+	w[183]=f32_to_bits(s.reply.pose.t.x)
+	w[184]=f32_to_bits(s.reply.pose.t.y)
+	w[185]=f32_to_bits(s.reply.pose.t.z)
+	w[186]=f32_to_bits(s.reply.pose.q.x)
+	w[187]=f32_to_bits(s.reply.pose.q.y)
+	w[188]=f32_to_bits(s.reply.pose.q.z)
+	w[189]=f32_to_bits(s.reply.pose.q.w)
+	w[190]=f32_to_bits(s.reply.pose.s.x)
+	w[191]=f32_to_bits(s.reply.pose.s.y)
+	w[192]=f32_to_bits(s.reply.pose.s.z)
+	w[193]=s.reply.lens.mode
+	w[194]=f32_to_bits(s.reply.lens.size)
+	w[195]=f32_to_bits(s.reply.lens.near)
+	w[196]=f32_to_bits(s.reply.lens.shift.x)
+	w[197]=f32_to_bits(s.reply.lens.shift.y)
+	w[198]=cam_bit(s.reply.cut)
+	w[199]=cam_bit(s.reply.moving)
+	return true

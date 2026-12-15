@@ -1,10 +1,15 @@
 //! @ref LLP 0034.004#native-k-modules — K-only discovery, then the common
 //! graph and typed elaborator. Source maps never enter the object identity.
-use crate::{Diagnostic, IrModule, ModuleInterface, ProgramIr, Severity, Ty};
+use crate::{
+    Diagnostic, ExportedRecord, IrModule, ModuleInterface, ProgramIr, Severity, Ty,
+};
 use laser_syntax::{Item, Span, compact};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
+
+mod bundled;
+pub(crate) mod signatures;
 
 fn stem(path: &Path) -> Result<String, String> {
     path.file_stem()
@@ -53,13 +58,10 @@ struct Source {
     beam: String,
     map: compact::SourceMap,
     imports: Vec<(String, Vec<String>, Span)>,
+    types: Vec<(String, bool, Span)>,
 }
 
-fn read_source(
-    base: &Path,
-    name: &str,
-    roots: &BTreeMap<String, String>,
-) -> Result<Source, String> {
+fn sibling(base: &Path, name: &str) -> Result<std::path::PathBuf, String> {
     let file = base.join(format!("{name}.lsrk"));
     let io = |e| format!("{}: {e}", file.display());
     if !fs::symlink_metadata(&file).map_err(io)?.is_file()
@@ -67,6 +69,23 @@ fn read_source(
     {
         return Err(format!("expected a unique sibling file for {name}.lsrk"));
     }
+    Ok(file)
+}
+
+fn read_source(
+    base: &Path,
+    name: &str,
+    roots: &BTreeMap<String, String>,
+    records_only: bool,
+) -> Result<Source, String> {
+    if name == compact::BUNDLED_FMT {
+        if records_only {
+            return Err("owner dependencies must contain only public records and imports".into());
+        }
+        return bundled::source(bundled::TEXT);
+    }
+    let file = sibling(base, name)?;
+    let io = |e| format!("{}: {e}", file.display());
     let source;
     let src = match roots.get(name) {
         Some(root) => root,
@@ -75,23 +94,44 @@ fn read_source(
             &source
         }
     };
-    let compact::NativeModule { beam, ast, map } =
-        compact::lower_native_module(src).map_err(|e| format!("{}: {e}", file.display()))?;
+    let input = compact::lower_native_module(src).map_err(|e| format!("{}: {e}", file.display()))?;
+    if records_only && input.ast.items.iter().any(|item| match item {
+        Item::Use(_) => false,
+        Item::Record(r) => !r.is_pub,
+        _ => true,
+    }) {
+        return Err(format!("{name}.lsrk: owner dependencies must contain only public records and imports"));
+    }
+    source_from_module(name, input)
+}
+
+fn source_from_module(name: &str, input: compact::NativeModule) -> Result<Source, String> {
+    let compact::NativeModule { beam, ast, map } = input;
     // Release each tree inside its worker. Retaining every AST until
     // elaboration would nearly double memory on the 1,024-module trial.
     let mut imports = Vec::new();
+    let mut types = Vec::new();
     for item in ast.items {
-        if let Item::Use(u) = item {
-            let [dep] = u.path.as_slice() else {
-                return Err(format!("{name}.lsrk: expected sibling K imports"));
-            };
-            if !compact::module_name(dep) {
-                return Err(format!("{name}.lsrk: invalid dependency {dep}"));
+        match item {
+            Item::Use(u) => {
+                if u.path.len() == 2 && u.path.join(".") == compact::BUNDLED_FMT {
+                    imports.push((compact::BUNDLED_FMT.into(), u.symbols, u.span));
+                    continue;
+                }
+                let [dep] = u.path.as_slice() else {
+                    return Err(format!("{name}.lsrk: expected sibling K imports"));
+                };
+                if !compact::module_name(dep) {
+                    return Err(format!("{name}.lsrk: invalid dependency {dep}"));
+                }
+                imports.push((dep.clone(), u.symbols, u.span));
             }
-            imports.push((dep.clone(), u.symbols, u.span));
+            Item::Record(r) => types.push((r.name, r.is_pub, r.span)),
+            Item::Sum(s) => types.push((s.name, false, s.span)),
+            _ => {}
         }
     }
-    Ok(Source { beam, map, imports })
+    Ok(Source { beam, map, imports, types })
 }
 
 /// An entry selects only its dependency closure. An explicit directory
@@ -120,7 +160,7 @@ pub fn load_k_kernel_graph(
         .keys()
         .map(|name| (name.clone(), String::new()))
         .collect();
-    discover(base, queue, parallelism(), Linkage::PerModule, roots)
+    discover(base, queue, parallelism(), Linkage::PerModule, roots, None)
 }
 
 #[derive(PartialEq)]
@@ -151,7 +191,40 @@ fn load(path: &Path, workers: usize) -> Result<ProgramIr, String> {
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."))
     };
-    discover(base, queue, workers, Linkage::Flat, &BTreeMap::new())
+    discover(base, queue, workers, Linkage::Flat, &BTreeMap::new(), None)
+}
+
+// @ref LLP 0043.016#one-checked-entry — the owner emitter consumes one
+// body. Its dependencies can contribute declarations but no other code.
+pub fn load_k_owner(
+    path: &Path, src: &str, owner: &str,
+) -> Result<(IrModule, String, compact::HostOwner, compact::SourceMap), String> {
+    let name = stem(path)?;
+    let base = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let (input, schema) = compact::native_owner(src, owner)?;
+    let root = source_from_module(&name, input)?;
+    let beam = root.beam.clone();
+    let queue = vec![(name.clone(), String::new())];
+    let mut program = discover(base, queue, 1, Linkage::Flat, &BTreeMap::new(), Some(root))?;
+    if program.has_errors() {
+        let mut errors = Vec::new();
+        for d in &program.diagnostics {
+            errors.push(format!("{} {}", d.code, d.message));
+        }
+        for m in &program.modules {
+            for d in &m.diagnostics {
+                let line = program.k_sources.get(&m.name).and_then(|map| map.origin(d.span))
+                    .map_or(0, |o| o.line);
+                errors.push(format!("{}.lsrk:{line}: {} {}", m.name, d.code, d.message));
+            }
+        }
+        return Err(errors.join("
+"));
+    }
+    let module = program.modules.pop().filter(|m| m.name == name)
+        .ok_or("missing selected K owner module")?;
+    let map = program.k_sources.remove(&name).ok_or("missing K owner source map")?;
+    Ok((module, beam, schema, map))
 }
 
 fn discover(
@@ -160,6 +233,7 @@ fn discover(
     workers: usize,
     linkage: Linkage,
     roots: &BTreeMap<String, String>,
+    selected: Option<Source>,
 ) -> Result<ProgramIr, String> {
     let base = base
         .canonicalize()
@@ -168,15 +242,21 @@ fn discover(
     let mut maps = BTreeMap::new();
     let mut imports = BTreeMap::new();
     let mut seen = BTreeSet::new();
+    let mut types = BTreeMap::<String, (String, bool)>::new();
     // A wide entry may import many siblings that in turn share providers.
     // Read each reachable source once. Defer reporting errors until the
     // DFS below picks the original importing file, line and error order.
     let mut ready = BTreeMap::new();
-    if workers > 1 {
+    let records_only = selected.is_some();
+    if let Some(root) = selected {
+        let name = &queue[0].0;
+        sibling(&base, name)?;
+        ready.insert(name.clone(), Ok(root));
+    } else if workers > 1 {
         let mut next: BTreeSet<_> = queue.iter().map(|(name, _)| name.clone()).collect();
         while !next.is_empty() {
             let wave: Vec<_> = std::mem::take(&mut next).into_iter().collect();
-            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots));
+            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots, false));
             let failed = files.iter().any(Result::is_err);
             for (name, file) in wave.into_iter().zip(files) {
                 if let Ok(f) = &file {
@@ -202,42 +282,98 @@ fn discover(
         // Serial builds and paths preceding a queued error read on demand.
         let file = ready
             .remove(&name)
-            .unwrap_or_else(|| read_source(&base, &name, roots))
+            .unwrap_or_else(|| read_source(&base, &name, roots, records_only))
             .map_err(|e| format!("{via}{e}"))?;
         for (dep, _, span) in &file.imports {
             let line = file.map.origin(*span).map_or(0, |o| o.line);
             queue.push((dep.clone(), format!("{name}.lsrk: K line {line}: ")));
         }
+        // @ref LLP 0040.001.000#schema-only-revision — C type guards use
+        // bare names. Check actual declarations before allocating imported
+        // slots. Two private declarations can still coexist as before.
+        if linkage == Linkage::Flat {
+            for (ty, shared, span) in file.types {
+                if let Some((other, public)) = types.get(&ty) {
+                    if shared || *public {
+                        let line = file.map.origin(span).map_or(0, |o| o.line);
+                        return Err(format!(
+                            "{name}.lsrk: K line {line}: shared type `{ty}` conflicts with a declaration in {other}.lsrk"
+                        ));
+                    }
+                } else {
+                    types.insert(ty, (name.clone(), shared));
+                }
+            }
+        }
         imports.insert(name.clone(), file.imports);
         maps.insert(name.clone(), file.map);
         sources.insert(name, file.beam);
     }
-    let mut program = crate::module_graph::elaborate_sources(&sources, maps, imports, workers);
+    if sources.contains_key(compact::BUNDLED_FMT) {
+        if linkage != Linkage::Flat {
+            return Err("bundled imports require a native K project".into());
+        }
+        if seen.contains("std_fmt_bytes") {
+            return Err("std_fmt_bytes.lsrk conflicts with bundled std:fmt_bytes".into());
+        }
+    }
+    let mut program = crate::module_graph::elaborate_sources(
+        &sources, maps, imports, workers, linkage == Linkage::Flat,
+    );
     check_names(&mut program, linkage);
+    bundled::check(&mut program);
     Ok(program)
 }
 
-// No nominal type IDs can leak across modules or be accidentally rebound
-// by spelling. An @export_abi function need not be public to K.
-/// Provide the same public surface to an entry with script imports as to
-/// a native K caller. Never turn private ABI exports into imported names.
+/// The script bridge admits scalar and slice functions only, even for
+/// native dependencies. Visibility in the host ABI never implies K visibility.
 pub fn k_interface(module: &IrModule) -> ModuleInterface {
-    let mut iface = crate::extract_interface(module);
-    restrict_interface(&mut iface, module);
-    iface
+    interface(module, false)
 }
 
-fn restrict_interface(iface: &mut ModuleInterface, module: &IrModule) {
-    iface.records.clear();
+/// @ref LLP 0043.021#selecting-part-of-a-provider — the same eligibility
+/// rule applies to a sibling even when the root only imports its peers.
+pub fn native_k_interface(module: &IrModule) -> ModuleInterface {
+    interface(module, true)
+}
+
+// @ref LLP 0043.017#nominal-closure — validate the whole graph first.
+// @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration — the
+// slots identify types in signatures, independently of which names this
+// sibling itself defines. Do not duplicate the exporting module's scope.
+pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterface {
+    let mut iface = crate::extract_interface(module);
+    if native_records {
+        let ready = crate::shared_records::admitted(module);
+        let mut public = BTreeSet::new();
+        let mut slots = BTreeMap::new();
+        for id in ready {
+            let r = module.record(id);
+            if r.is_pub {
+                public.insert(&r.name);
+            }
+            slots.insert(id, ExportedRecord::from_def(&module.name, r));
+        }
+        iface.native_slots = Some(slots);
+        iface.records.retain(|name, _| public.contains(name));
+    } else {
+        iface.records.clear();
+    }
     iface.sums.clear();
     iface.consts.clear();
+    let public: BTreeMap<_, _> = module.functions.iter()
+        .filter(|def| def.is_pub)
+        .map(|def| (def.name.as_str(), def))
+        .collect();
+    let numeric = crate::row_loans::eligible(module);
     iface.functions.retain(|name, f| {
-        module
-            .functions
-            .iter()
-            .any(|def| def.is_pub && &def.name == name)
-            && excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
+        let Some(def) = public.get(name.as_str()) else {
+            return false;
+        };
+        excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
+            || iface.native_slots.as_ref().is_some_and(|slots| signatures::admit(f, def, slots, &numeric))
     });
+    iface
 }
 
 // @ref LLP 0041.002#import-failures — never put a nominal name or
@@ -259,8 +395,16 @@ fn excluded(ret: Ty, params: impl Iterator<Item = (Ty, bool)>) -> Option<String>
 
 // Consult source declarations only on the error path. ABI visibility
 // is independent of K visibility, even if the object is already cached.
-pub(crate) fn exclusion(module: &IrModule, name: &str) -> Option<String> {
+pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> Option<String> {
     if let Some(f) = module.functions.iter().find(|f| f.is_pub && f.name == name) {
+        if native_records {
+            let params = || f.params.iter().map(|id| &f.locals[id.0 as usize]);
+            let ready = crate::shared_records::admitted(module);
+            let shared = |ty: Ty| ty.k_record_dependency().is_some_and(|id| ready.contains(&id));
+            if shared(f.ret_ty) || params().any(|p| shared(p.ty) || matches!(p.ty, Ty::Arena(_) | Ty::ArenaScalar(_))) {
+                return Some("shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only".into());
+            }
+        }
         return excluded(f.ret_ty, f.params.iter().map(|id| {
             let p = &f.locals[id.0 as usize];
             (p.ty, p.is_project)
@@ -270,14 +414,32 @@ pub(crate) fn exclusion(module: &IrModule, name: &str) -> Option<String> {
         || module.records.iter().any(|r| r.is_pub && r.name == name)
         || module.consts.iter().any(|c| c.is_pub && c.name == name)
     {
-        return Some("only functions can be imported".into());
+        return Some("this declaration is outside the supported import surface".into());
     }
     None
 }
 
 fn check_names(program: &mut ProgramIr, linkage: Linkage) {
     let mut exports = BTreeMap::new();
+    let shared: BTreeSet<_> = program.modules.iter()
+        .flat_map(|m| m.records.iter().filter(|r| r.is_pub).map(|r| r.name.clone()))
+        .collect();
     for m in &mut program.modules {
+        for r in &m.records {
+            if shared.contains(&r.name)
+                && (m.functions.iter().any(|f| f.name == r.name)
+                    || m.consts.iter().any(|c| c.name == r.name)
+                    || m.imported_fns.iter().any(|f| f.name == r.name))
+            {
+                m.diagnostics.push(Diagnostic {
+                    code: "LSR0203",
+                    severity: Severity::Error,
+                    span: r.span,
+                    message: format!("shared record `{}` conflicts with a value name", r.name),
+                    hint: None,
+                });
+            }
+        }
         for f in &m.functions {
             let msg = if m.imported_fns.iter().any(|import| import.name == f.name) {
                 format!("local function `{}` shadows an imported function", f.name)
@@ -361,6 +523,14 @@ mod tests {
             "provider17",
             "from \"shared.lsrk\" import seed\npub fn get17(x: u32) -> u32:\n\treturn seed(x)^17\n",
         );
+        write(
+            "shared",
+            "from \"std:fmt_bytes\" import to_lower_ascii\npub fn seed(x:u32) -> u32:\n\treturn as_u32(to_lower_ascii(as_u8(x)))\n",
+        );
+        let with_bundle = compare(&root).unwrap();
+        assert_eq!(with_bundle.modules.len(), 69);
+        assert!(!with_bundle.has_errors());
+        write("shared", "pub fn seed(x: u32) -> u32:\n\treturn x^1\n");
         write("unused", "broken source\n");
         assert_eq!(compare(&root).unwrap().modules.len(), 68);
         assert!(compare(&dir).unwrap_err().contains("unused.lsrk"));

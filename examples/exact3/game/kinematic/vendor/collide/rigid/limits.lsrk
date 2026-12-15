@@ -1,0 +1,24 @@
+// A borrowed array of packed rows must fit one u32 length. Check before
+// multiplying, allocating the packed representation or passing a slice.
+@export_abi
+pub fn rg_room(rows: u64,stride: u32) -> bool:
+	if stride==0: return false
+	return rows<=4294967295/as_u64(stride)
+
+// A decoded receipt can violate the private invariants enforced by revise.
+// Report the original expectation as a value so only the Rust caller panics.
+// 6 missing sample, 7 non-finite line. Ignore the two unread ring corners.
+fn rg_field_fault(grid,h: Slice[u64],p,flags: u64) -> u32:
+	facets fuel
+	let x=as_i64(rg_x(p))
+	let z=as_i64(rg_y(p))
+	for i in 0..<16:
+		if i==3 or i==12: continue
+		let u=x+as_i64(i/4)-1
+		let v=z+as_i64(i%4)-1
+		if u<as_i64(rg_x(grid[4])) or u>as_i64(rg_x(grid[5])): continue
+		if v<as_i64(rg_y(grid[4])) or v>as_i64(rg_y(grid[5])): continue
+		if h[i]==RG_MAX: return 6
+		if not rg_finite(rg_grid_line(grid:,axis: 0,i: u,flags:)): return 7
+		if not rg_finite(rg_grid_line(grid:,axis: 1,i: v,flags:)): return 7
+	return 0

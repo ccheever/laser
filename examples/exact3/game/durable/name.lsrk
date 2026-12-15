@@ -1,16 +1,16 @@
-const GD_MAX_NAME: u64=64
-const GD_NAME: u32=1
+const GDUR_MAX_NAME: u64=64
+const GDUR_NAME: u32=1
 
 // The allowed alphabet itself excludes every non-ASCII UTF-8 sequence.
 @export_abi
-pub fn gd_valid_name(name: Slice[u8]) -> u32:
+pub fn gdur_valid_name(name: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if name.len==0 or as_u64(name.len)>GD_MAX_NAME: return GD_NAME
-	if name[0]==46: return GD_NAME
+	if name.len==0 or as_u64(name.len)>GDUR_MAX_NAME: return GDUR_NAME
+	if name[0]==46: return GDUR_NAME
 	for i in 0..<name.len:
 		let c=name[i]
 		if c>=65 and c<=90: continue
 		if c>=97 and c<=122: continue
 		if c>=48 and c<=57: continue
-		if c!=45 and c!=95 and c!=46: return GD_NAME
+		if c!=45 and c!=95 and c!=46: return GDUR_NAME
 	return 0

@@ -33,15 +33,15 @@ fn md_auto(i: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if w[MD_AUTO]<=i or w[MD_AUTO]>b:
 		var j=i+1
-		w[MD_MAIL]=0
+		let _=md_store(i: MD_MAIL, x: 0, edit w:)
 		while j<b and w[j]!=62 and not md_ws(i: j, w:):
-			if w[j]==64: w[MD_MAIL]=j
+			if w[j]==64: let _=md_store(i: MD_MAIL, x: j, edit w:)
 			j+=1
-		w[MD_AUTO]=j
+		let _=md_store(i: MD_AUTO, x: j, edit w:)
 	let end=w[MD_AUTO]
 	if end>=b or end<=i+1 or w[end]!=62: return 0
 	let c=md_colon(a: i+1, b: end, w:)
-	w[MD_AUX]=md_bit(x: c!=0 and c+1<end)
+	let _=md_store(i: MD_AUX, x: md_bit(x: c!=0 and c+1<end), edit w:)
 	if w[MD_AUX]!=0 or (w[MD_MAIL]>i and w[i+1]!=64 and w[end-1]!=64): return end
 	return 0
 
@@ -135,35 +135,35 @@ fn md_cm_step(i: u32, b: u32, recording: bool, edit w: Slice[u32]) -> u32:
 	if c==60:
 		let j=md_strict_auto(i:, b:, w:)
 		if j!=0:
-			w[MD_FLOOR]=w[MD_CMTOP]
+			let _=md_store(i: MD_FLOOR, x: w[MD_CMTOP], edit w:)
 			return j+1
 	let img=c==33 and i+1<b and w[i+1]==91
 	if c==91 or img:
-		w[w[MD_COL_STACK]+i]=w[MD_CMTOP]
-		w[MD_CMTOP]=i
+		let _=md_store(i: w[MD_COL_STACK]+i, x: w[MD_CMTOP], edit w:)
+		let _=md_store(i: MD_CMTOP, x: i, edit w:)
 		return i+1+md_bit(x: img)
 	if c==93 and w[MD_CMTOP]!=0:
 		let open=w[MD_CMTOP]
-		w[MD_CMTOP]=w[w[MD_COL_STACK]+open]
+		let _=md_store(i: MD_CMTOP, x: w[w[MD_COL_STACK]+open], edit w:)
 		let valid=w[open]==33 or w[MD_CMTOP]>=w[MD_FLOOR]
-		w[MD_FLOOR]=md_min(a: w[MD_FLOOR], b: w[MD_CMTOP])
+		let _=md_store(i: MD_FLOOR, x: md_min(a: w[MD_FLOOR], b: w[MD_CMTOP]), edit w:)
 		if valid and i+1<b and w[i+1]==40:
 			let d=md_destination(a: i+2, b:, mode: 1, edit w:)
 			if d!=0:
-				if w[open]!=33: w[MD_FLOOR]=w[MD_CMTOP]
-				if recording: w[w[MD_COL_CM]+open]=1
+				if w[open]!=33: let _=md_store(i: MD_FLOOR, x: w[MD_CMTOP], edit w:)
+				if recording: let _=md_store(i: w[MD_COL_CM]+open, x: 1, edit w:)
 				return d+1
 	return i+1
 
 fn md_cm_index(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	w[MD_CMTOP]=0
-	w[MD_FLOOR]=0
+	let _=md_store(i: MD_CMTOP, x: 0, edit w:)
+	let _=md_store(i: MD_FLOOR, x: 0, edit w:)
 	var i=a
 	while i<b:
 		i=md_cm_step(i:, b:, recording: true, edit w:)
-	w[MD_CMTOP]=0
-	w[MD_FLOOR]=0
+	let _=md_store(i: MD_CMTOP, x: 0, edit w:)
+	let _=md_store(i: MD_FLOOR, x: 0, edit w:)
 	return i
 
 fn md_bracket(i: u32, b: u32, img: bool, edit w: Slice[u32]) -> bool:
@@ -172,7 +172,7 @@ fn md_bracket(i: u32, b: u32, img: bool, edit w: Slice[u32]) -> bool:
 	if j==0 or j>=b: return false
 	if not img and (j+1==b or w[j+1]!=40) and j>i+2 and w[i+1]==94:
 		if w[w[MD_COL_NWS]+i]<j: return false
-		w[MD_FN]=1
+		let _=md_store(i: MD_FN, x: 1, edit w:)
 		return true
 	return md_link_end(j:, b:, edit w:)!=0
 
@@ -182,7 +182,7 @@ fn md_gfm(i: u32, b: u32, edit w: Slice[u32]) -> u32:
 	if h==0: return 0
 	if w[MD_CACHE]<=i:
 		var j=h
-		w[MD_FN]=0
+		let _=md_store(i: MD_FN, x: 0, edit w:)
 		while j<b:
 			let c=w[j]
 			if md_ws(i: j, w:) or c==60 or c==62: break
@@ -203,8 +203,8 @@ fn md_gfm(i: u32, b: u32, edit w: Slice[u32]) -> u32:
 				if c==91 or (c==33 and j+1<b and w[j+1]==91):
 					if md_bracket(i: j+md_bit(x: c==33), b:, img: c==33, edit w:) or w[w[MD_COL_CM]+j]!=0: break
 				j+=1
-		w[MD_CACHE]=j
-		w[MD_CFLOOR]=md_trim_url(a: h, b: j, gfm: true, all: true, w:)
+		let _=md_store(i: MD_CACHE, x: j, edit w:)
+		let _=md_store(i: MD_CFLOOR, x: md_trim_url(a: h, b: j, gfm: true, all: true, w:), edit w:)
 	let floor=w[MD_CFLOOR]
 	if floor<=h or not md_auth(a: h, end: w[MD_CACHE], floor:, w:): return 0
 	let end=md_trim_url(a: h, b: w[MD_CACHE], gfm: true, all: false, w:)
@@ -216,16 +216,16 @@ fn md_track(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	var i=md_max(a:, b: w[MD_SKIP])
 	while i<b:
 		var hit: u32=0
-		if w[i]==104 and w[MD_CMTOP]==0 and (i==w[MD_BASE] or md_ws(i: md_prev(i:, w:), w:) or md_has(c: w[i-1], pat: b"(*_~")):
+		if w[i]==104 and w[MD_CMTOP]==0 and (i==w[MD_BASE] or w[w[MD_COL_CONTENT]+i]!=0 or md_ws(i: md_prev(i:, w:), w:) or md_has(c: w[i-1], pat: b"(*_~")):
 			hit=md_gfm(i:, b: w[MD_HI], edit w:)
 		if hit>0: i=hit
 		else: i=md_cm_step(i:, b: w[MD_HI], recording: false, edit w:)
-	w[MD_SKIP]=i
+	let _=md_store(i: MD_SKIP, x: i, edit w:)
 	return i
 
 fn md_url(i: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if i==w[MD_BASE] or md_ws(i: md_prev(i:, w:), w:) or w[i-1]==40:
+	if i==w[MD_BASE] or w[w[MD_COL_CONTENT]+i]!=0 or md_ws(i: md_prev(i:, w:), w:) or w[i-1]==40:
 		let h=md_scheme(a: i, b:, w:)
 		if h==0: return 0
 		var j=h

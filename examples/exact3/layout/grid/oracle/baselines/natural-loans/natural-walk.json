@@ -1,0 +1,24 @@
+{
+  "workload": "natural-walk",
+  "pairs": 15,
+  "k_change_percent": [
+    2713.89,
+    2792.36,
+    2860.05
+  ],
+  "rust_control_change_percent": [
+    -2.68,
+    -0.86,
+    0.27
+  ],
+  "rust_rss_bytes": [
+    2850816,
+    2834432,
+    2834432
+  ],
+  "k_rss_bytes": [
+    3080192,
+    3031040,
+    3063808
+  ]
+}

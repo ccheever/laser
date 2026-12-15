@@ -2,7 +2,7 @@ pub fn test_ja_keys_and_targets() -> bool:
   facets no_gc, fuel
   var t: FixedArray[u32, 1600]=fixed_new()
   var buf: FixedArray[u8, 80]=fixed_new()
-  var cur=JaCursor(pos:0,line:1,used:0,count:0)
+  var cur=JaCursor(pos:0,line:1,used:0,count:0,templates:0,parens:0,chunk:false)
   let err=ja_tokenize(s:b"Math?.[('ra'+`n${'d'}om`)]; ({a:{window}}=x); x[i>>>0]",edit cur:,edit buf:buf.as_mut_slice(),edit t:t.as_mut_slice())
   if err!=0: return false
   let rows=t.as_slice()

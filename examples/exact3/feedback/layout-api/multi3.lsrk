@@ -1,0 +1,9 @@
+@export_abi
+pub fn product_high(a,b: u64) -> u64:
+	let lo=a&4294967295
+	let hi=a>>32
+	let x=b&4294967295
+	let y=b>>32
+	let t=(hi*%x)+%((lo*%x)>>32)
+	let u=(lo*%y)+%(t&4294967295)
+	return (hi*%y)+%(t>>32)+%(u>>32)

@@ -1,0 +1,8 @@
+file	line	change	reason
+reload/ring.lsrk	13	< to <=	At equality the assignment sets cap from 2 to 2. No other input changes.
+reload/metrics.lsrk	59	< to <=	Equality returned the existing slot on the preceding line. Only negative or positive cmp reaches the branch.
+reload/shape.lsrk	33	kind==0 to true	Valid cursors always fit the longest table (API). Each other kind overwrites this read or returns before publishing. Invalid cursors return earlier.
+surface/frames.lsrk	4	> to >=	Zero of either sign then reaches f64_to_i64_sat and converts to the same unsigned zero.
+surface/frames.lsrk	6	>= to >	At 2^64 the lower conversion saturates at i64::MAX. Setting bit 63 still yields u64::MAX.
+surface/frames.lsrk	6	n>=18446744073709551616.0 to false	Every value at or above 2^64 including positive infinity saturates at i64::MAX after subtracting 2^63. Setting the high bit yields u64::MAX.
+surface/frames.lsrk	18	>= to >	At exact prefix length the next comparison is value.len >= 0. It always rejects because the closing quote still needs a byte.

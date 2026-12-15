@@ -1,0 +1,244 @@
+@export_abi
+pub fn ct_ag_op(a: Slice[u8]) -> u32:
+	if ct_ag_eq(a:, b: b"map"): return 1
+	if ct_ag_eq(a:, b: b"filter"): return 2
+	if ct_ag_eq(a:, b: b"sortBy"): return 3
+	if ct_ag_eq(a:, b: b"join"): return 4
+	if ct_ag_eq(a:, b: b"concat"): return 5
+	if ct_ag_eq(a:, b: b"slice"): return 6
+	if ct_ag_eq(a:, b: b"includes"): return 7
+	if ct_ag_eq(a:, b: b"indexOf"): return 8
+	if ct_ag_eq(a:, b: b"range"): return 9
+	if ct_ag_eq(a:, b: b"flat"): return 10
+	if ct_ag_eq(a:, b: b"length"): return 11
+	return 0
+
+fn ct_ag_list_tag(t: u32) -> bool:
+	return t==8 or t==9
+
+// Output kinds are impossible, unknown, open, bounded and open unknown.
+// The last case keeps the original unknown item when flattening.
+@export_abi
+pub fn ct_ag_combine(mode, x, y, m, n: u32) -> u64:
+	if x==12 or (mode==0 and y==12): return 0x100000000
+	if not ct_ag_list_tag(x): return 0
+	if mode==1 and y==12: return 0x400000000
+	if not ct_ag_list_tag(y): return 0
+	if mode==2:
+		if x==8 and y==8: return 0x200000000
+		if x==8 or (y==9 and n<m): return 0x300000000|as_u64(n)
+		return 0x300000000|as_u64(m)
+	if x!=9 or y!=9: return 0x200000000
+	var sum=as_u64(m)+as_u64(n)
+	if mode==1: sum=as_u64(m)*as_u64(n)
+	if sum>0xffffffff: return 0x200000000
+	return 0x300000000|sum
+
+// The literal owner requests inference, the held check, then unification.
+// A failed candidate cannot replace the previous prefix.
+@export_abi
+pub fn ct_ag_items(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=4: return 0xfffffffe00000000
+	if p[1]>=p[2]: return 0
+	if p[0]==0: return 0x100000000
+	if p[0]==1:
+		return ct_ag_result(code: 2, n: ct_ag_put(edit dst:, pos: 0, s: b"a list"))
+	if p[0]==2: return 0x300000000
+	if p[3]!=0: return 0x400000000
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let len=ct_ag_decimal(n: p[1]+1, pos: 0, edit dst: digits.as_mut_slice())
+	return ct_ag_msg(code: 5, fmt: b"a list's items have one type: item $c is `$a`, the items before it `$b`", a:, b:, c: digits.as_slice().take(len), d:, edit dst:)
+
+// Collect only when all earlier items were literals or finite strings.
+// A literal hit or a dynamic value ends the need for a membership proof.
+@export_abi
+pub fn ct_ag_search(active, literal: bool, t: u32, value, needle: Slice[u8]) -> u32:
+	if not active: return 0
+	if literal:
+		if ct_ag_eq(a: value, b: needle): return 0
+		return 1
+	if t==0: return 2
+	return 0
+
+@export_abi
+pub fn ct_ag_observe(key: Slice[u32], field: bool, nf, nc: u32, edit fields: Slice[u32], edit counts: Slice[u32]) -> u32:
+	if field:
+		if ct_ag_mark(key:, used: nc, insert: false, edit marks: counts)!=0: return 0xfffffffd
+		return ct_ag_mark(key:, used: nf, insert: true, edit marks: fields)
+	if ct_ag_mark(key:, used: nf, insert: false, edit marks: fields)!=0: return 0xfffffffd
+	return ct_ag_mark(key:, used: nc, insert: true, edit marks: counts)
+
+@export_abi
+pub fn ct_ag_callback(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=2: return 0xfffffffe00000000
+	if p[0]==0:
+		var arg: FixedArray[u8, 256]=fixed_new()
+		let len=cs_argument(name: a, i: 1, edit dst: arg.as_mut_slice())
+		if len==CS_NONE or len>256: return 0xfffffffe00000000
+		if ct_ag_op(a)==3: return ct_ag_msg(code: 3, fmt: b"$d is an arrow function: `sortBy(list, item => key)`", a:, b:, c:, d: arg.as_slice().take(len), edit dst:)
+		return ct_ag_msg(code: 3, fmt: b"$d is an arrow function: `$a(list, (item, index) => …)`", a:, b:, c:, d: arg.as_slice().take(len), edit dst:)
+	if p[1]>2 or (p[1]==2 and ct_ag_eq(a: b, b: c)):
+		return ct_ag_msg(code: 4, fmt: b"a `$a` callback takes the item and its index, two different names at most: `(item, index) => …`", a:, b:, c:, d:, edit dst:)
+	return as_u64(p[1])<<32
+
+fn ct_ag_arity(op, n: u32, a: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if op>=9 and n==1: return 0
+	if op<9 and (n==2 or ((op==3 or op==6) and n==3)): return 0
+	if op==11: return 0x5000000000
+	if op==5: return 0x5100000000
+	if op==6: return 0x5200000000
+	if op==7 or op==8: return 0x5300000000
+	if op==10: return ct_ag_result(code: 1, n: ct_ag_put(edit dst:, pos: 0, s: b"`.flat()` takes no depth: it flattens one level, as `flat()` and `flat(1)` do; two levels are `xs.flat().flat()`"))
+	var digits: FixedArray[u8, 10]=fixed_new()
+	var given=n
+	if (op==1 or op==2 or op==4) and n>0: given=n-1
+	let len=ct_ag_decimal(n: given, pos: 0, edit dst: digits.as_mut_slice())
+	let b=digits.as_slice().take(len)
+	if op==9: return ct_ag_msg(code: 1, fmt: b"`range(n)` takes one argument, the count (`range(3)` is `[0, 1, 2]`), given $b; the numbers from `a` to `b - 1` are `range(b).slice(a)`, and a window of them `range(n).slice(a, b)`", a:, b:, c: b"", d: b"", edit dst:)
+	if op==3:
+		let plural=b"s"
+		return ct_ag_msg(code: 1, fmt: b"`sortBy` takes a list, a key and an optional direction, `sortBy(xs, x => x.name)` or `sortBy(xs, x => x.count, \"desc\")`, given $b argument$c", a:, b:, c: plural.take(as_u32(n!=1)), d: b"", edit dst:)
+	if op==4: return ct_ag_msg(code: 1, fmt: b"`.$a(…)` takes 1 argument, `xs.$a(separator)`, given $b", a:, b:, c: b"", d: b"", edit dst:)
+	return ct_ag_msg(code: 1, fmt: b"`.$a(…)` takes 1 argument, `xs.$a((item, index) => …)`, given $b", a:, b:, c: b"", d: b"", edit dst:)
+
+fn ct_ag_arg(a: Slice[u8], i: u32, want, given: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var arg: FixedArray[u8, 256]=fixed_new()
+	let n=cs_argument(name: a, i:, edit dst: arg.as_mut_slice())
+	if n>256: return 0xfffffffe00000000
+	let name=arg.as_slice().take(n)
+	if want.len==0: return ct_ag_msg(code: i+2, fmt: b"$a expects a list, given `$b`", a: name, b: given, c: b"", d: b"", edit dst:)
+	return ct_ag_msg(code: i+2, fmt: b"$a expects `$c`, given `$b`", a: name, b: given, c: want, d: b"", edit dst:)
+
+fn ct_ag_nonnegative(bits: u64) -> bool:
+	if (bits&0x7fffffffffffffff)==0: return true
+	let exp=bits>>52
+	if exp<1023 or exp>=2047: return false
+	if exp>=1075: return true
+	return (bits&((as_u64(1)<<as_u32(1075-exp))-1))==0
+
+fn ct_ag_range_check(p: Slice[u32], b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p[2]!=3: return ct_ag_msg(code: 2, fmt: b"argument 1 of `range` expects `number`, given `$b`", a: b"", b:, c: b"", d: b"", edit dst:)
+	if p[8]!=0:
+		var bits=(as_u64(p[10])<<32)|as_u64(p[9])
+		if p[8]==2: bits=bits^0x8000000000000000
+		if not ct_ag_nonnegative(bits):
+			var buf: FixedArray[u8, 384]=fixed_new()
+			let n=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+			return ct_ag_msg(code: 2, fmt: b"`range(n)` counts from 0 to n - 1, so `n` is a whole number at least 0; given `$a`", a: buf.as_slice().take(as_u32(n)), b:, c: b"", d: b"", edit dst:)
+	if (p[6]&1)!=0: return 0x1100000000
+	return 0x1200000000
+
+// p contains phase, arity, receiver tag, item tag, most recent inference,
+// unification tag, flags, argument index, literal form and two bit words.
+// Flags are track maxima, literal list, literal needle, same ID,
+// compatible separator, explicit direction literal and bound callee.
+// a is the roster name, b the receiver, c the recent display and d the
+// item/key data. Codes 1..9 refuse at a specific site. Codes 10..31
+// request a service or identify a result. 80..83 ask for an arity
+// diagnostic from the enclosing checker with the selected signature.
+fn ct_ag_first(op: u32, p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let t=p[2]
+	let item=p[3]
+	if op==11:
+		if t==10: return 0xd00000000
+		if t==4 or t==0 or ct_ag_list_tag(t): return 0xf00000000
+		let lead=ct_ag_arg(a:, i: 0, want: b"string | list", given: b, edit dst:)
+		if t!=1: return lead
+		return ct_ag_result(code: 2, n: ct_ag_put(edit dst:, pos: as_u32(lead), s: b": `Id<T>` is opaque and has no `.length`; call `formatId(...)` first if you need display text"))
+	if op==10:
+		if t==12 or (ct_ag_list_tag(t) and (ct_ag_list_tag(item) or item==12)): return 0x1000000000
+		if ct_ag_list_tag(t): return ct_ag_msg(code: 2, fmt: b"`.flat()` flattens a list of lists, given `$d[]`, whose items are not lists", a:, b:, c:, d:, edit dst:)
+		return ct_ag_msg(code: 2, fmt: b"the value before `.flat` expects a list of lists, given `$b`", a:, b:, c:, d:, edit dst:)
+	if op==9: return ct_ag_range_check(p:, b:, edit dst:)
+	if op>=5: return 0xc00000000
+	if t!=12 and not ct_ag_list_tag(t):
+		if op==3: return ct_ag_msg(code: 2, fmt: b"argument 1 of `sortBy` expects a list, given `$b`", a:, b:, c:, d:, edit dst:)
+		return ct_ag_arg(a:, i: 0, want: b"", given: b, edit dst:)
+	if op!=4: return 0x1300000000
+	if item==0 or item==3 or item==4 or item==5 or item==12: return 0xc00000000
+	return ct_ag_msg(code: 2, fmt: b"`join` prints strings, numbers and bools, given `$b`: `map` each item to a string first", a:, b:, c:, d:, edit dst:)
+
+fn ct_ag_second(op: u32, p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let x=p[2]
+	let y=p[4]
+	if op==4:
+		if (p[6]&16)!=0: return 0x1900000000
+		return ct_ag_msg(code: 3, fmt: b"argument 2 of `join` expects `string`, given `$c`", a:, b:, c:, d:, edit dst:)
+	if op==5:
+		if x==12 or y==12: return 0x1c00000000
+		if ct_ag_list_tag(x):
+			if not ct_ag_list_tag(y): return ct_ag_arg(a:, i: 1, want: b, given: c, edit dst:)
+			if p[0]==2: return 0x1500000000
+			if p[5]!=0xffffffff: return 0x1400000000
+			return ct_ag_msg(code: 3, fmt: b"`concat` joins two lists of one item type, given `$b` and `$c`", a:, b:, c:, d:, edit dst:)
+		if x==4: return ct_ag_result(code: 8, n: ct_ag_put(edit dst:, pos: 0, s: b"`concat` joins two lists; text joins with `+` or a template, `${a}${b}`"))
+		return ct_ag_arg(a:, i: 0, want: b"list", given: b, edit dst:)
+	if op==6:
+		if y!=3: return ct_ag_arg(a:, i: p[7], want: b"number", given: c, edit dst:)
+		if p[7]+1<p[1]: return 0x1600000000
+		if x==0 or x==4: return 0x1900000000
+		if x==8 and (p[6]&1)==0: return 0x1d00000000
+		if ct_ag_list_tag(x): return 0x1700000000
+		return ct_ag_arg(a:, i: 0, want: b"string | list", given: b, edit dst:)
+	var result: u64=0x1b00000000
+	if op==8: result=0x1a00000000
+	if x==0 or x==4:
+		if y==0 or y==4: return result
+		return ct_ag_arg(a:, i: 1, want: b"string", given: c, edit dst:)
+	if not ct_ag_list_tag(x): return ct_ag_arg(a:, i: 0, want: b"string | list", given: b, edit dst:)
+	if p[0]==2: return 0x2000000000
+	let u=p[5]
+	if u==0 or u==3 or u==4 or u==5:
+		if p[0]==7: return result
+		return 0x1800000000
+	if u==1 and (p[6]&8)!=0: return result
+	if u==0xffffffff: return ct_ag_arg(a:, i: 1, want: d, given: c, edit dst:)
+	return ct_ag_msg(code: 3, fmt: b"`$a` finds a string, number or bool in a list, given `$d`: test a field, `xs.filter(x => x.id == id).length > 0`", a:, b:, c:, d:, edit dst:)
+
+fn ct_ag_body(op: u32, p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p[0]==3:
+		if op!=3 and (p[6]&64)==0 and d.len!=0 and d[0]>=65 and d[0]<=90:
+			return ct_ag_msg(code: 7, fmt: b"a callback returns one value, not a view: repeat `$d` with `for x in xs key=x.id` under its parent", a:, b:, c:, d:, edit dst:)
+		return 0x1e00000000
+	let t=p[4]
+	if op==1:
+		if p[2]==12: return 0x1c00000000
+		return 0x1f00000000
+	if op==3:
+		if t==1: return ct_ag_msg(code: 6, fmt: b"`sortBy` cannot order opaque `$c`: sort by another field or explicitly format with `formatId(...)`", a:, b:, c:, d:, edit dst:)
+		if t!=3 and t!=4 and t!=0 and t!=12:
+			return ct_ag_msg(code: 5, fmt: b"a `sortBy` key is a number or a string, given `$c`: sort by one field (`x => x.name`); to break its ties by another, sort by that one first, `sortBy(sortBy(xs, x => x.date), x => x.name)`, since `sortBy` keeps equal keys in order", a:, b:, c:, d:, edit dst:)
+		if p[1]==3 and ((p[6]&32)==0 or (not ct_ag_eq(a: d, b: b"asc") and not ct_ag_eq(a: d, b: b"desc"))):
+			var pos=ct_ag_put(edit dst:, pos: 0, s: b"argument 3 of `sortBy` is the direction, written `\"asc\"` (the default) or `\"desc\"`")
+			if (p[6]&32)==0: pos=ct_ag_put(edit dst:, pos:, s: b"; a direction held in state picks one of two sorts: `dir == \"desc\" ? sortBy(xs, f, \"desc\") : sortBy(xs, f)`")
+			return ct_ag_result(code: 4, n: pos)
+		return 0x1d00000000
+	if t==5 or t==12: return 0x1d00000000
+	let pos=as_u32(ct_ag_msg(code: 0, fmt: b"a `filter` callback returns a bool, not `$c` (Contract has no truthiness); ", a:, b:, c:, d:, edit dst:))
+	if t==4 or t==0: return ct_ag_result(code: 5, n: ct_ag_put(edit dst:, pos:, s: b"compare it: `x.name != \"\"`"))
+	if t==3: return ct_ag_result(code: 5, n: ct_ag_put(edit dst:, pos:, s: b"compare it: `x.count != 0`"))
+	if t==7: return ct_ag_result(code: 5, n: ct_ag_put(edit dst:, pos:, s: b"compare it: `x.note != none`"))
+	if ct_ag_list_tag(t): return ct_ag_result(code: 5, n: ct_ag_put(edit dst:, pos:, s: b"test it: `x.tags.length > 0`"))
+	return ct_ag_result(code: 5, n: ct_ag_put(edit dst:, pos:, s: b"return a comparison"))
+
+@export_abi
+pub fn ct_ag_list(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=11: return 0xfffffffe00000000
+	let op=ct_ag_op(a)
+	if op==0: return 0xfffffffe00000000
+	if p[0]==0:
+		let error=ct_ag_arity(op:, n: p[1], a:, edit dst:)
+		if error!=0: return error
+		if (op==7 or op==8) and (p[6]&6)==6: return 0xb00000000
+		return 0xa00000000
+	if p[0]==1: return ct_ag_first(op:, p:, a:, b:, c:, d:, edit dst:)
+	if p[0]==3 or p[0]==4: return ct_ag_body(op:, p:, a:, b:, c:, d:, edit dst:)
+	if p[0]==6:
+		if p[5]!=0xffffffff: return 0xe00000000
+		return ct_ag_msg(code: 9, fmt: b"`.length` counts a list or text, and `$b` is a record: $c", a:, b:, c:, d:, edit dst:)
+	if p[0]==8: return ct_ag_result(code: 8, n: ct_ag_put(edit dst:, pos: 0, s: b"`.length` here reads a record's `length` field in one use and counts a list or text in another: declare the prop's type"))
+	return ct_ag_second(op:, p:, a:, b:, c:, d:, edit dst:)
+
+@export_abi
+pub fn ct_ag_searched(active: bool, count: u32, track: bool) -> u32:
+	return as_u32(active and count>0)+2*as_u32(track)

@@ -1,0 +1,58 @@
+// The editor stores two nearest-filtered 8 by 4 pages. A later edit
+// replaces only the actor page.
+@export_abi
+pub fn gn_atlas(sheet, red: bool, edit page: Slice[u8]) -> bool:
+	if page.len<128: return false
+	for i in 0..<32:
+		let x=i%8
+		let y=i/8
+		let at=i*4
+		var color: u32=0
+		if sheet:
+			color=0
+			if y==1 or (y==2 and x%4==1+x/4):
+				color=0xffe840a0
+				if red: color=0xff3040f0
+		else:
+			color=0xff38b060
+			if x<4: color=0xffa88820
+		for c in 0..<4: page[at+c]=as_u8(color>>(8*c))
+	return true
+
+@export_abi
+pub fn gn_animation(tick: u32) -> u32:
+	return ((tick/2)%2)*4+((tick%3)<<8)
+
+// Resize plan: 0 reuse, 1 create, 2 retire and recreate, 3 retire
+// then refuse. Persist the new index even on handle exhaustion.
+@export_abi
+pub fn gn_preview(w, h, x, y, limit: u32, edit index: Slice[u32]) -> u32:
+	if index.len==0: return 4
+	if w==x and h==y: return 0
+	if w==0 and h==0: return 1
+	if index[0]==4294967295: return 4
+	index[0]=index[0]+1
+	if index[0]>=limit: return 3
+	return 2
+
+@export_abi
+pub fn gn_verify_edit(check, resized: bool, checked, edits: u32) -> bool:
+	if not check: return false
+	if checked==0: return true
+	if checked==1: return edits==1
+	return checked==2 and resized and edits==2
+
+@export_abi
+pub fn gn_ink(pixels: Slice[u8], edits: u32) -> bool:
+	facets fuel
+	var value: u32=0xff3040f0
+	if edits%2==1: value=0xffe840a0
+	for i in 0..<pixels.len/4:
+		if pixels.read_u32_le(i*4)==value: return true
+	return false
+
+@export_abi
+pub fn gn_editor_timeout(visible, check: bool, width, height: u32) -> u32:
+	if visible and width!=0 and height!=0: return 0
+	if check: return 1
+	return 2

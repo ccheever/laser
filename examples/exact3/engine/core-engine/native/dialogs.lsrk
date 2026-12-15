@@ -1,0 +1,164 @@
+// The first node in numeric order wins even when the id is empty.
+fn ce_native_target(r: Slice[u32],pool: Slice[u8],name: u32) -> u32:
+	if name<2: return 0
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		if ce_native_same(pool:,a:r[i+24],b:name): return i
+	return 0
+
+fn ce_native_close(r: Slice[u32],pool: Slice[u8],i,mode: u32) -> u32:
+	if r[i+17]!=0 or not ce_native_ci(pool:,h:r[i+19],s:b"hide"): return 0
+	let target=ce_native_target(r:,pool:,name:r[i+18])
+	if r[target+9]==0 or (mode!=0 and r[target+7]==4): return 0
+	return target
+
+fn ce_native_command(pool: Slice[u8],h: u32) -> u32:
+	if ce_native_ci(pool:,h:,s:b"show-modal"): return 1
+	if ce_native_ci(pool:,h:,s:b"close"): return 2
+	if ce_native_ci(pool:,h:,s:b"request-close"): return 3
+	if ce_native_ci(pool:,h:,s:b"show-popover"): return 4
+	if ce_native_ci(pool:,h:,s:b"hide-popover"): return 5
+	if ce_native_ci(pool:,h:,s:b"toggle-popover"): return 6
+	return 0
+
+fn ce_native_popover_command(pool: Slice[u8],h: u32) -> bool:
+	if h<2: return false
+	let n=pool.read_u32_le(h)
+	if n<8: return false
+	return sc_ci(a:pool.tail(h+4+n-8).take(8),b:b"-popover")
+
+fn ce_native_invocation(r: Slice[u32],pool: Slice[u8],i,mode: u32,edit dst: Slice[u32]) -> u64:
+	if mode==1:
+		let status=ce_native_resolve(r:,pool:,i:,edit dst:)
+		if status!=0: return status
+		let opener=dst[i+14]
+		if opener!=0:
+			dst[i+1]=r[opener]
+			dst[i+2]=6
+			return 0
+		if dst[i+15]!=0: return 0
+	else:
+		let context=ce_native_target(r:,pool:,name:r[i+15])
+		if context!=0: dst[i]=r[context]
+	let pop=r[i+18]
+	let close=ce_native_close(r:,pool:,i:,mode:)
+	if mode!=0:
+		if pop!=0 and close==0: return CE_NATIVE_POPOVER_ERR
+		if ce_native_popover_command(pool:,h:r[i+20]): return CE_NATIVE_POPOVER_ERR
+	if close!=0:
+		dst[i+1]=r[close]
+		dst[i+2]=2
+		if mode==0 and r[close+7]==4: dst[i+2]=5
+	else if mode==0 and pop!=0:
+		if r[i+17]!=0: return 0
+		let target=ce_native_target(r:,pool:,name:pop)
+		if target==0: return 0
+		dst[i+1]=r[target]
+		dst[i+2]=6
+		if ce_native_ci(pool:,h:r[i+19],s:b"show"): dst[i+2]=4
+		if ce_native_ci(pool:,h:r[i+19],s:b"hide"): dst[i+2]=5
+	else if r[i+17]>=2:
+		let command=ce_native_command(pool:,h:r[i+20])
+		if command==0: return ce_native_error(tag:7,detail:r[i+20])
+		let target=ce_native_target(r:,pool:,name:r[i+17])
+		if target==0: return ce_native_error(tag:8,detail:r[i+17])
+		dst[i+1]=r[target]
+		dst[i+2]=command
+	return 0
+
+fn ce_native_part(pool: Slice[u8],h: u32) -> u32:
+	if h<2: return 0
+	if ce_native_word(pool:,h:,s:b"title"): return 1
+	if ce_native_word(pool:,h:,s:b"message"): return 2
+	if ce_native_word(pool:,h:,s:b"actions"): return 3
+	return 5
+
+fn ce_native_style(r: Slice[u32],pool: Slice[u8],root,i,mode: u32) -> u32:
+	if (r[i+12]&4)!=0: return 2
+	if (r[i+12]&2)!=0: return 0
+	if r[root+9]!=0: return sc_flag(on:ce_native_close(r:,pool:,i:,mode:)==root,mask:1)
+	return sc_flag(on:ce_native_word(pool:,h:r[i+20],s:b"close") and ce_native_same(pool:,a:r[i+17],b:r[root+8]),mask:1)
+
+// Store pending child ranges on the path so nested roots and buttons
+// prune a whole subtree without consuming stack space for their children.
+fn ce_native_dialog_tree(r,e: Slice[u32],pool: Slice[u8],root,mode: u32,edit stack: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets fuel
+	let err=ce_native_item(r:,i:root)
+	if err!=0: return err
+	var first: u32=0
+	var depth: u32=2
+	stack[0]=r[root+5]
+	stack[1]=r[root+5]+r[root+6]
+	var left=r.len/32
+	while depth>0:
+		let at=stack[depth-2]
+		if at==stack[depth-1]:
+			depth-=2
+			continue
+		if left==0: return 2
+		left-=1
+		stack[depth-2]=at+1
+		let i=e[at]
+		if r[i+7]!=0: continue
+		let missing=ce_native_item(r:,i:)
+		if missing!=0: return missing
+		var part=ce_native_part(pool:,h:r[i+21])
+		if part==5: return ce_native_error(tag:9,detail:r[i+21])
+		if r[i+4]==4:
+			dst[i+3]=r[root]
+			dst[i+4]=4
+			dst[i+5]=ce_native_style(r:,pool:,root:,i:,mode:)
+			continue
+		if r[i+4]==2 and ce_native_full(pool:,h:r[i+23]):
+			if part==0:
+				part=2
+				if r[root+10]==0 and first==0: part=1
+			if first==0: first=r[i+23]
+		if part!=0:
+			dst[i+3]=r[root]
+			dst[i+4]=part
+		if r[i+6]!=0:
+			if stack.len-depth<2: return 1
+			stack[depth]=r[i+5]
+			stack[depth+1]=r[i+5]+r[i+6]
+			depth+=2
+	dst[root+6]=r[root+7]
+	dst[root+7]=r[root+25]
+	dst[root+8]=r[root+26]
+	dst[root+10]=r[root+27]
+	// Only the title from schema confirmation::alert_text is published.
+	var title=first
+	if ce_native_full(pool:,h:r[root+10]): title=r[root+10]
+	if r[root+7]==2 and ce_native_full(pool:,h:r[root+11]):
+		title=r[root+11]
+		dst[root+9]=1
+	dst[root+11]=title
+	return 0
+
+@export_abi
+pub fn ce_native_dialog_publish(r,e: Slice[u32],pool: Slice[u8],mode: u32,edit stack: Slice[u32],edit dst: Slice[u32]) -> u64:
+	if mode>2 or not ce_native_validate(r:,e:): return 2
+	if dst.len<r.len or stack.len<2: return 1
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		if not ce_native_slot(r:,i:r[i+22]) or r[i+7]>4: return 2
+		for j in 8..<25:
+			if j==9 or j==12 or j==22: continue
+			if not ce_native_valid(pool:,h:r[i+j]): return 2
+	for j in 0..<r.len: dst[j]=0
+	let status=ce_menus(r:,e:,pool:,mode:,edit dst:)
+	if status!=0: return status
+	for k in 1..<count:
+		let i=k*32
+		if (r[i+12]&1)==0: continue
+		let command=ce_native_invocation(r:,pool:,i:,mode:,edit dst:)
+		if command!=0: return command
+	for k in 1..<count:
+		let i=k*32
+		if r[i+7]!=0:
+			let err=ce_native_dialog_tree(r:,e:,pool:,root:i,mode:,edit stack:,edit dst:)
+			if err!=0: return err
+		for j in 12..<17: dst[i+j]=0
+	return 0

@@ -1,0 +1,186 @@
+// Offsets remain stable when arena storage relocates. A failed runtime
+// allocation traps the unpublished call, as distinct from origin refusals.
+fn os_alloc(edit h: Arena[u32], n: u32) -> u32:
+	let p=h.len
+	for i in 0..<n:
+		if not h.push(0): return h[h.len]
+	return p
+
+fn os_mark(h:Arena[u32]) -> u32:
+	return h.len
+
+fn os_release_frame(edit h:Arena[u32], base:u32) -> unit:
+	let end=h.len
+	for i in base..<end:
+		h.pop()
+
+fn os_pack(edit h: Arena[u32], a,b,c,d: u32) -> u32:
+	let p=os_alloc(edit h:, n: 4)
+	h[p]=a
+	h[p+1]=b
+	h[p+2]=c
+	h[p+3]=d
+	return p
+
+fn os_min(a,b: u32) -> u32:
+	if a<b: return a
+	return b
+
+fn os_load(h: Arena[u32], p: u32) -> u64:
+	return as_u64(h[p])|(as_u64(h[p+1])<<32)
+
+fn os_store(edit h: Arena[u32], p: u32, x: u64) -> unit:
+	h[p]=as_u32(x)
+	h[p+1]=as_u32(x>>32)
+
+fn os_vec(edit h: Arena[u32], tag: u32) -> u32:
+	return os_pack(edit h:, a: 0,b: 0,c: 0,d: tag)
+
+fn os_at(h: Arena[u32], v,i: u32) -> u32:
+	if i>=h[v]: return 0
+	return h[h[v+1]+i]
+
+fn os_add(edit h: Arena[u32], v,x: u32) -> unit:
+	let n=h[v]
+	if n==h[v+2]:
+		let cap=n*2+4
+		let p=os_alloc(edit h:, n: cap)
+		let old=h[v+1]
+		for i in 0..<n:
+			h[p+i]=h[old+i]
+		h[v+1]=p
+		h[v+2]=cap
+	h[h[v+1]+n]=x
+	h[v]=n+1
+
+fn os_append(edit h: Arena[u32], v,src: u32) -> unit:
+	let bound=h[src]
+	for i in 0..<bound:
+		let x=h[h[src+1]+i]
+		let _=os_add(edit h:,v:,x:)
+
+fn os_copy(edit h: Arena[u32], src,n,tag: u32) -> u32:
+	let p=os_alloc(edit h:, n:)
+	let start=h[src+1]
+	for i in 0..<n:
+		h[p+i]=h[start+i]
+	return os_pack(edit h:,a:n,b:p,c:n,d:tag)
+
+fn os_rotate(edit h: Arena[u32], v,start,end: u32) -> unit:
+	let p=h[v+1]
+	let x=h[p+start]
+	if start<end:
+		for i in start..<end:
+			h[p+i]=h[p+i+1]
+	else if start>end:
+		let n=start-end
+		for i in 0..<n:
+			h[p+start-i]=h[p+start-i-1]
+	h[p+end]=x
+
+fn os_remove(edit h: Arena[u32], v,i: u32, swap: bool) -> u32:
+	let last=h[v]-1
+	let p=h[v+1]
+	let x=h[p+i]
+	if swap:
+		h[p+i]=h[p+last]
+	else:
+		let _=os_rotate(edit h:,v:,start:i,end:last)
+	h[v]=last
+	return x
+
+fn os_text(edit h: Arena[u32], s: Slice[u8]) -> u32:
+	if base_validate(s)!=as_u64(s.len): return 0
+	let p=os_alloc(edit h:,n:s.len)
+	for i in 0..<s.len:
+		h[p+i]=as_u32(s[i])
+	return os_pack(edit h:,a:s.len,b:p,c:s.len,d:3)
+
+fn os_number(edit h: Arena[u32], bits: u64) -> u32:
+	return os_pack(edit h:,a:as_u32(bits),b:as_u32(bits>>32),c:0,d:1)
+
+fn os_bool(edit h: Arena[u32], b: bool) -> u32:
+	return os_pack(edit h:,a:os_bit(b),b:0,c:0,d:2)
+
+fn os_eq(h: Arena[u32], a: u32, s: Slice[u8]) -> bool:
+	if h[a]!=s.len: return false
+	for i in 0..<s.len:
+		if h[h[a+1]+i]!=as_u32(s[i]): return false
+	return true
+
+fn os_tag(h: Arena[u32], a: u32) -> u32:
+	if a==0: return 0
+	return h[a+3]
+
+fn os_cmp(h: Arena[u32], a,b: u32) -> i32:
+	if a==b: return 0
+	let x=os_tag(h:,a:)
+	let y=os_tag(h:,a:b)
+	// RowKey orders text before numbers.
+	if x>y: return -1
+	if x<y: return 1
+	if x==1:
+		let l=f64_from_bits(os_load(h:,p:a))
+		let r=f64_from_bits(os_load(h:,p:b))
+		if l<r: return -1
+		if l>r: return 1
+		if l!=r: return 2
+		return 0
+	let bound=h[a]
+	for i in 0..<bound:
+		if i>=h[b]: return 1
+		let l=h[h[a+1]+i]
+		let r=h[h[b+1]+i]
+		if l<r: return -1
+		if l>r: return 1
+	if h[a]<h[b]: return -1
+	return 0
+
+// Iterative comparison of plan records, lists and options. Distinguish signed zeros.
+// Marshal primitive VM fields to the frozen evaluation wire tags.
+// Text is already ordered in place for row keys. Use the same byte walk
+// for text equality so long strings never require temporary storage.
+fn os_scalar_eq(h:Arena[u32],x,y:u32,tag:u32) -> bool:
+	var a:FixedArray[u8,9]=fixed_new()
+	var b:FixedArray[u8,9]=fixed_new()
+	if tag==2:
+		a[0]=1
+		b[0]=1
+		a[1]=as_u8(h[x])
+		b[1]=as_u8(h[y])
+		let u=a.as_slice()
+		let v=b.as_slice()
+		return ce_equal(a:u.take(2),b:v.take(2),bits:true)==1
+	let lhs=os_load(h:,p:x)
+	let rhs=os_load(h:,p:y)
+	for i in 0..<8:
+		a[i+1]=as_u8(lhs>>as_u64(8*i))
+		b[i+1]=as_u8(rhs>>as_u64(8*i))
+	return ce_equal(a:a.as_slice(),b:b.as_slice(),bits:true)==1
+
+fn os_equiv(h: Arena[u32], a,b: u32) -> bool:
+	facets fuel
+	var stack: FixedArray[u32, 768]=fixed_new()
+	var depth: u32=0
+	var x=a
+	var y=b
+	while depth<=768:
+		if x!=y:
+			let tag=os_tag(h:,a:x)
+			if tag!=os_tag(h:,a:y): return false
+			if tag==1 or tag==2:
+				if not os_scalar_eq(h:,x:,y:,tag:): return false
+			else if h[x]!=h[y]: return false
+			if tag==3 and os_cmp(h:,a:x,b:y)!=0: return false
+			if (tag==4 or tag==5 or tag==7) and h[x]!=0:
+				stack[depth]=h[x+1]
+				stack[depth+1]=h[y+1]
+				stack[depth+2]=h[x]
+				depth+=3
+		if depth==0: return true
+		let i=stack[depth-1]-1
+		stack[depth-1]=i
+		x=h[stack[depth-3]+i]
+		y=h[stack[depth-2]+i]
+		if i==0: depth-=3
+	return false

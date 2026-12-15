@@ -1,0 +1,231 @@
+// One exclusive frame per invocation. The first six words follow CeRequest.
+// Private suffix: job, argument, answer, held lock, lease count, next lease,
+// first failure, remaining action mask, growth attempted. No retained loans.
+const CE_WINDOWS_OP_REGISTER: u32=1
+const CE_WINDOWS_OP_UPDATE: u32=2
+const CE_WINDOWS_OP_REMOVE: u32=3
+const CE_WINDOWS_OP_FIND: u32=4
+const CE_WINDOWS_OP_COUNT: u32=5
+const CE_WINDOWS_OP_SCHEME: u32=6
+const CE_WINDOWS_OP_BROADCAST: u32=7
+const CE_WINDOWS_OP_SNAPSHOT: u32=8
+const CE_WINDOWS_OP_WAKE: u32=9
+const CE_WINDOWS_OP_WINDOWS_LOCK: u32=10
+const CE_WINDOWS_OP_WINDOWS_UNLOCK: u32=11
+const CE_WINDOWS_OP_FENCE_LOCK: u32=12
+const CE_WINDOWS_OP_FENCE_UNLOCK: u32=13
+const CE_WINDOWS_OP_PUBLISH: u32=14
+const CE_WINDOWS_OP_COLLECT: u32=15
+const CE_WINDOWS_OP_RETAIN: u32=16
+const CE_WINDOWS_OP_SAMPLE: u32=17
+const CE_WINDOWS_OP_INVOKE: u32=18
+const CE_WINDOWS_OP_RELEASE: u32=19
+const CE_WINDOWS_OP_RESERVE: u32=20
+const CE_WINDOWS_OP_EXCHANGE: u32=21
+const CE_WINDOWS_OP_CLOSE: u32=22
+const CE_WINDOWS_OP_DROP_LEASE: u32=23
+const CE_WINDOWS_OP_ATTACH: u32=30
+const CE_WINDOWS_OP_DETACH: u32=31
+const CE_WINDOWS_OP_SELECT: u32=32
+const CE_WINDOWS_OP_ADOPT: u32=33
+const CE_WINDOWS_OP_TARGET: u32=34
+const CE_WINDOWS_OP_INSTALL: u32=35
+const CE_WINDOWS_OP_SYNC: u32=40
+const CE_WINDOWS_OP_CLEAR: u32=41
+const CE_WINDOWS_OP_BACK: u32=42
+const CE_WINDOWS_OP_ROTATE: u32=43
+const CE_WINDOWS_OP_FILTER: u32=44
+const CE_WINDOWS_OP_RESET: u32=45
+const CE_WINDOWS_OP_FORCE: u32=46
+const CE_WINDOWS_OP_RESTORE: u32=50
+const CE_WINDOWS_OP_REFRESH: u32=51
+const CE_WINDOWS_OP_DECODE: u32=52
+const CE_WINDOWS_OP_DIGEST: u32=53
+const CE_WINDOWS_OP_EPOCH: u32=54
+const CE_WINDOWS_OP_VALIDATE: u32=55
+const CE_WINDOWS_OP_GUARD: u32=56
+const CE_WINDOWS_OP_APPLY: u32=57
+const CE_WINDOWS_OP_MODAL: u32=60
+const CE_WINDOWS_OP_DRAIN: u32=61
+const CE_WINDOWS_OP_COMMIT: u32=62
+const CE_WINDOWS_OP_CHANGED: u32=63
+const CE_WINDOWS_OP_TAKE: u32=70
+const CE_WINDOWS_OP_POP: u32=71
+const CE_WINDOWS_OP_TRANSFER: u32=72
+
+// Each bit authorizes one operation. The lowest outstanding bit runs first.
+fn ce_windows_next_mask(edit f: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let attach=f[6]==30
+	for i in 0..<6:
+		let bit=as_u64(1)<<as_u64(i)
+		if (f[13]&bit)!=0:
+			f[13]=f[13]-bit
+			if attach: return 31+i
+			return 41+i
+	return 0
+
+fn ce_windows_issue(edit f: Slice[u64], op: u32) -> u32:
+	if op!=0: f[0]+=1
+	f[2]=as_u64(op)
+	return op
+
+fn ce_windows_cleanup(edit f: Slice[u64], failure: u64) -> u32:
+	if f[12]==0: f[12]=failure
+	if f[9]==10: return CE_WINDOWS_OP_WINDOWS_UNLOCK
+	if f[9]==12: return CE_WINDOWS_OP_FENCE_UNLOCK
+	if f[10]!=0: return CE_WINDOWS_OP_RELEASE
+	return 0
+
+@export_abi
+pub fn ce_windows_begin(edit f: Slice[u64], owner: u64, job: u32, arg: u64) -> u32:
+	facets no_gc, fuel
+	if f.len<15 or owner==0: return 255
+	for i in 0..<15:
+		f[i]=0
+	f[1]=owner
+	f[6]=as_u64(job)
+	f[7]=arg
+	var op: u32=0
+	if job>=1 and job<=5:
+		op=CE_WINDOWS_OP_WINDOWS_LOCK
+	else if job==6:
+		op=CE_WINDOWS_OP_SCHEME
+	else if job==7 or job==8:
+		op=CE_WINDOWS_OP_FENCE_LOCK
+	else if job==9:
+		op=CE_WINDOWS_OP_SAMPLE
+	else if job==30:
+		f[13]=arg&7
+		f[4]=(arg>>3)&1
+		op=ce_windows_next_mask(edit f:)
+	else if job==40:
+		if arg!=0: op=CE_WINDOWS_OP_SYNC
+	else if job==50:
+		if (arg&1)==0: f[8]=10
+		else: op=CE_WINDOWS_OP_REFRESH
+	else if job==60:
+		if arg==1: f[8]=3
+		if arg==2 or arg==3:
+			f[4]=arg
+			op=CE_WINDOWS_OP_DRAIN
+	else if job==70 or job==71:
+		op=CE_WINDOWS_OP_REFRESH
+	else:
+		return 255
+	return ce_windows_issue(edit f:, op:)
+
+fn ce_windows_registry_step(edit f: Slice[u64], op: u32, value, limit: u64) -> u32:
+	let job=as_u32(f[6])
+	if op==10:
+		f[9]=10
+		if job==6 or job==7: return CE_WINDOWS_OP_COLLECT
+		return job
+	if op==12:
+		f[9]=12
+		return job
+	if op==13:
+		if job==7: return CE_WINDOWS_OP_WINDOWS_LOCK
+		return 0
+	if op==6: return CE_WINDOWS_OP_WINDOWS_LOCK
+	if op==7:
+		f[8]=value
+		return CE_WINDOWS_OP_PUBLISH
+	if op==8 or op==14: return CE_WINDOWS_OP_FENCE_UNLOCK
+	if op==1 or op==2:
+		let status=value>>32
+		if status==1 and f[14]==0:
+			f[14]=1
+			return CE_WINDOWS_OP_RESERVE
+		if status!=0: return ce_windows_cleanup(edit f:, failure: status)
+		if op==2: return CE_WINDOWS_OP_WINDOWS_UNLOCK
+	if op==1 or op==3:
+		if value==0: return CE_WINDOWS_OP_WINDOWS_UNLOCK
+		f[3]=value
+		return CE_WINDOWS_OP_EXCHANGE
+	if op==20: return job
+	if op==21 and value!=0: return CE_WINDOWS_OP_CLOSE
+	if op==15:
+		if value>limit or value==4294967295: return ce_windows_cleanup(edit f:, failure: 2)
+		f[5]=limit
+		f[4]=value
+		if value!=0: return CE_WINDOWS_OP_RETAIN
+	if op==16:
+		f[10]=value
+		if value!=f[4]: return ce_windows_cleanup(edit f:, failure: 2)
+	if op==11:
+		if f[10]!=0: return CE_WINDOWS_OP_SAMPLE
+		return 0
+	if op==17 or op==18:
+		if op==17 and ce_window_waker_wake(as_u8(value)): return CE_WINDOWS_OP_INVOKE
+		if job==9: return 0
+		return CE_WINDOWS_OP_DROP_LEASE
+	if op==23:
+		f[11]+=1
+		f[3]=f[11]
+		if f[11]<f[10]: return CE_WINDOWS_OP_SAMPLE
+		return CE_WINDOWS_OP_RELEASE
+	if op==19: return 0
+	if op==4 or op==5: f[8]=value
+	return CE_WINDOWS_OP_WINDOWS_UNLOCK
+
+fn ce_windows_engine_step(edit f: Slice[u64], op: u32, value, other: u64) -> u32:
+	facets no_gc, fuel
+	let job=as_u32(f[6])
+	if job==30:
+		if op==33: return CE_WINDOWS_OP_TARGET
+		if op==34: return CE_WINDOWS_OP_INSTALL
+		return ce_windows_next_mask(edit f:)
+	if job==40:
+		if op==40:
+			if value>63: return ce_windows_cleanup(edit f:, failure: 1)
+			f[13]=value
+			if value!=0: f[8]=1
+		return ce_windows_next_mask(edit f:)
+	if job==60:
+		if op==61:
+			if value!=0: return CE_WINDOWS_OP_COMMIT
+			return 0
+		if op==62:
+			f[8]=value
+			if value==1: return CE_WINDOWS_OP_CHANGED
+		return 0
+	if job==70 or job==71:
+		if op==51:
+			var n=ce_take_window_intents(count: as_u32(value), synchronized: true)
+			if job==71: n=ce_pop_window_intent(count: as_u32(value), synchronized: true)
+			f[4]=as_u64(n)
+			return CE_WINDOWS_OP_TRANSFER
+		return 0
+	// Nav restore takes one observation at a time. Never validate a stale
+	// router or evaluate guards after the validator has rejected it.
+	if op==51:
+		f[7]=value
+		return CE_WINDOWS_OP_DECODE
+	let stage=op-51
+	let verdict=ce_restore_nav_snapshot(stage:, routes: true, schema: as_u32(value), expected: other, actual: value, session: (f[7]&2)!=0, table: (f[7]&4)!=0, guard: as_u32(value), accepted: value!=0)
+	if verdict>=10 or verdict==0:
+		f[8]=as_u64(verdict)
+		return 0
+	if verdict==7:
+		f[4]=1
+		return CE_WINDOWS_OP_APPLY
+	return 51+verdict
+
+// Reject stale, duplicate or mismatched completions without consuming the
+// pending request. A matching refusal unwinds retained leases and locks.
+@export_abi
+pub fn ce_windows_complete(edit f: Slice[u64], serial, owner: u64, op, handle, status: u32, value, other: u64) -> u32:
+	facets no_gc, fuel
+	if f.len<15 or op==0: return 255
+	if f[0]!=serial or f[1]!=owner or f[2]!=as_u64(op) or f[3]!=as_u64(handle): return 255
+	if op==11 or op==13: f[9]=0
+	if op==19: f[10]=0
+	var next: u32=0
+	if status!=0 or f[12]!=0:
+		next=ce_windows_cleanup(edit f:, failure: as_u64(status))
+	else if op<30:
+		next=ce_windows_registry_step(edit f:, op:, value:, limit: other)
+	else:
+		next=ce_windows_engine_step(edit f:, op:, value:, other:)
+	return ce_windows_issue(edit f:, op: next)

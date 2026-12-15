@@ -1,0 +1,18 @@
+const CLIP_PACKAGE: Slice[u8]=b"@exact/clipboard"
+const CLIP_WRITE: Slice[u8]=b"writeText"
+const CLIP_LIMIT: u64=67108864
+const CLIP_DEPTH: u32=256
+
+@export_abi
+pub fn clip_limit(size: u64) -> bool:
+	return size<=CLIP_LIMIT
+
+@export_abi
+pub fn clip_identity(write: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if write:
+		let _=ms_put(edit dst:, edit n:, v: CLIP_WRITE)
+	else:
+		let _=ms_put(edit dst:, edit n:, v: CLIP_PACKAGE)
+	return n

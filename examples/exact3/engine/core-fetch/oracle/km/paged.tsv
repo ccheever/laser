@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+paged.lsrk	4	1	<=	<	refused	4	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+paged.lsrk	4	1	or	and	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+paged.lsrk	4	1	<=	<	refused	6	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+paged.lsrk	4	1	>=	>	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+paged.lsrk	4	1	or	and	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+paged.lsrk	4	1	>=	>	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+paged.lsrk	10	1	fetch_alnum(c) or c==45 or c==46 or c==95 or c==126	false	refused	2	if fetch_alnum(c) or c==45 or c==46 or c==95 or c==126:
+paged.lsrk	10	1	or	and	refused	3	if fetch_alnum(c) or c==45 or c==46 or c==95 or c==126:
+paged.lsrk	10	1	or	and	refused	2	if fetch_alnum(c) or c==45 or c==46 or c==95 or c==126:
+paged.lsrk	11	1	==	!=	refused	4	if n==dst.len: return FETCH_NONE
+paged.lsrk	15	1	dst.len-n<3	false	refused	4	if dst.len-n<3: return FETCH_NONE
+paged.lsrk	23	1	or	and	refused	2	if at>dst.len or s.len>dst.len-at: return FETCH_NONE
+paged.lsrk	23	1	>	>=	refused	2	if at>dst.len or s.len>dst.len-at: return FETCH_NONE
+paged.lsrk	23	1	at>dst.len or s.len>dst.len-at	false	refused	1	if at>dst.len or s.len>dst.len-at: return FETCH_NONE
+paged.lsrk	23	1	at>dst.len or s.len>dst.len-at	true	refused	2	if at>dst.len or s.len>dst.len-at: return FETCH_NONE
+paged.lsrk	30	1	==	!=	refused	5	if token.len==0 or token.len>4096: return 0
+paged.lsrk	30	1	token.len==0 or token.len>4096	true	refused	3	if token.len==0 or token.len>4096: return 0
+paged.lsrk	34	1	q==base.len	false	refused	5	if q==base.len:
+paged.lsrk	34	1	==	!=	refused	2	if q==base.len:
+paged.lsrk	38	1	q+1!=n and dst[n-1]!=38	false	refused	2	if q+1!=n and dst[n-1]!=38:
+paged.lsrk	42	1	>=	>	refused	5	if n>=dst.len: return 0
+paged.lsrk	45	1	n==FETCH_NONE	true	refused	3	if n==FETCH_NONE: return 0
+paged.lsrk	45	1	==	!=	refused	3	if n==FETCH_NONE: return 0
+paged.lsrk	45	1	n==FETCH_NONE	false	refused	1	if n==FETCH_NONE: return 0
+paged.lsrk	53	1	v==0	false	refused	2	if v==0: return 2
+paged.lsrk	53	1	==	!=	refused	2	if v==0: return 2
+paged.lsrk	54	1	not	(removed)	refused	2	if not cursor: return 3
+paged.lsrk	54	1	not cursor	false	refused	4	if not cursor: return 3
+paged.lsrk	55	1	!=	==	refused	2	if t[17]!=0: return 1
+paged.lsrk	56	1	==	!=	refused	5	if t[16]==0: return 0
+paged.lsrk	56	1	t[16]==0	false	refused	3	if t[16]==0: return 0
+paged.lsrk	63	1	==	!=	refused	2	if t[7]==3: return 1
+paged.lsrk	63	1	t[7]==3	true	refused	2	if t[7]==3: return 1
+paged.lsrk	64	1	v!=0	true	refused	2	if v!=0: return 0
+paged.lsrk	65	1	not report	true	refused	3	if not report: return 2
+paged.lsrk	65	1	not report	false	refused	2	if not report: return 2
+paged.lsrk	66	1	t[7]==4	false	refused	4	if t[7]==4: return 3
+paged.lsrk	66	1	t[7]==4	true	refused	2	if t[7]==4: return 3
+paged.lsrk	67	1	t[7]==5	false	refused	6	if t[7]==5: return 4
+paged.lsrk	67	1	t[7]==5	true	refused	5	if t[7]==5: return 4

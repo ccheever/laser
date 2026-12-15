@@ -1,0 +1,127 @@
+// Specialize Counted to one canonical key and immutable field spans.
+// A token carries the start of its fields and the changed field.
+fn gc_looks_test_counted(n: u32, seed: bool, expected: u64) -> bool:
+	facets fuel
+	var fields: FixedArray[u32, 768]=fixed_new()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	var s=gc_looks_default()
+	let key=GcLooksKey(instance: true, pair: 4294967295, span: 9, look: 1)
+	let names=b"\x05\x00\x00\x00value"
+	var copies: u64=0
+	for turn in 0..<2:
+		let start=n*turn
+		for i in 0..<n: fields[start+i]=7
+		if not gc_looks_prepare(edit s:): return false
+		let token=gc_looks_pair(a: start, b: turn)
+		let code=gc_looks_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), free_slots: holes.as_slice(), keys: names, edit edits: edits.as_mut_slice(), key:, value: token, scope: 0, remove: false, log_kept: false, slot: 0, born: 0)
+		if code!=0: return false
+		if turn!=0 and seed:
+			let prior=gc_looks_probe(s:, rows: rows.as_slice(), slot: 0)
+			let src=as_u32(prior.value>>32)
+			for i in 0..<n:
+				fields[n*2+i]=fields[src+i]
+				copies=copies+1
+			rows[7]=gc_looks_pair(a: n*2, b: as_u32(prior.value&4294967295))
+		if not gc_looks_publish(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: holes.as_mut_slice(), keys: names, edits: edits.as_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	let now=gc_looks_row(edit s:, rows: rows.as_slice(), order: order.as_slice(), keys: names, key:)
+	if not now.has_before or (now.before&4294967295)!=0 or (now.value&4294967295)!=1: return false
+	let old=as_u32(now.before>>32)
+	let current=as_u32(now.value>>32)
+	for i in 0..<n:
+		if fields[old+i]!=fields[current+i] or fields[current+i]!=7: return false
+	return copies==expected
+
+// A no-decoder shape cannot be requested until the name is present.
+pub fn test_gc_looks_absent() -> bool:
+	var names: FixedArray[u64, 9]=fixed_new()
+	var text: FixedArray[u8, 8]=fixed_new()
+	var data: FixedArray[u64, 8]=fixed_new()
+	if gc_publish_names_insert(edit s: names.as_mut_slice(), edit bytes: text.as_mut_slice(), name: b"position", value: 0)!=1: return false
+	let read=gc_looks_read_publication(edit names: names.as_mut_slice(), edit text: text.as_mut_slice(), data: data.as_slice(), name: b"absent", requested: GC_LOOKS_NONE)
+	return read.status==0 and read.published==0 and read.bytes.count==0
+
+fn gc_looks_test_error(requested, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 192]=fixed_new()
+	let n=gc_looks_shape_error(edit dst: dst.as_mut_slice(), name: b"position", published: b"Array(F32, 4)", requested:)
+	return n==expected.len and gd_match(src: dst.as_slice(), pat: expected, at: 0)
+
+fn gc_looks_fixture_edit(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edit log: Slice[u64], index: u32, value: u64, remove: bool) -> bool:
+	facets fuel
+	var edits: FixedArray[u64, 10]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	if not gc_looks_prepare(edit s:): return false
+	let key=gc_looks_entity(entity: GcEntity(index:, generation: 0), look: 1)
+	let result=gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: b"", edit edits: edits.as_mut_slice(), key:, value:, scope: 0, remove:, log_kept: false, slot: 0, born: 0)
+	if result!=0: return false
+	// ImmediateRows publishes one index change without beginning a frame.
+	if not gc_looks_apply_edit(edit s:, edit rows:, edit order:, edit free_slots: holes, keys: b"", edits: edits.as_slice(), at: 0, edit retired: retired.as_mut_slice(), cursor: 0): return false
+	if index==7 and not remove:
+		for i in 4..<10: rows[20+i]=rows[i]
+	if index>=8:
+		if not gc_looks_log(edit log:, edits: edits.as_slice(), at: 0, index: s.logged, serial: s.serial): return false
+		s.logged=s.logged+1
+	s.staged=0
+	s.ready=false
+	var claim=GcLooksClaim(token: 0)
+	while gc_looks_retire(edit s:, retired: retired.as_slice(), edit value: claim):
+		if s.cursor>2: return false
+	return true
+
+fn gc_looks_fixture_sample(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edit log: Slice[u64]) -> bool:
+	facets fuel
+	var edits: FixedArray[u64, 20]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	for turn in 0..<2:
+		if not gc_looks_prepare(edit s:): return false
+		for i in 0..<2:
+			let key=gc_looks_entity(entity: GcEntity(index: i, generation: 0), look: 1)
+			let result=gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys: b"", edit edits: edits.as_mut_slice(), key:, value: as_u64(turn), scope: 0, remove: false, log_kept: false, slot: 0, born: 0)
+			if result!=0: return false
+		if not gc_looks_publish(edit s:, edit rows:, edit order:, edit free_slots: holes, keys: b"", edits: edits.as_slice(), edit log:, edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	return true
+
+fn gc_looks_fixture_layout(repack: bool) -> bool:
+	facets fuel
+	var s=gc_looks_default()
+	var rows: FixedArray[u64, 30]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var holes: FixedArray[u32, 3]=fixed_new()
+	var log: FixedArray[u64, 32]=fixed_new()
+	if not gc_looks_fixture_sample(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice()): return false
+	if not repack:
+		if not gc_looks_fixture_edit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), index: 7, value: 1, remove: false): return false
+	if not gc_looks_fixture_edit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), index: 0, value: 0, remove: true): return false
+	if not repack:
+		if not gc_looks_fixture_edit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), index: 7, value: 0, remove: true): return false
+	if s.serial!=2 or s.logged!=4: return false
+	if not gc_looks_prepare(edit s:): return false
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var drops: FixedArray[u64, 1]=fixed_new()
+	if not gc_looks_publish(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: holes.as_mut_slice(), keys: b"", edits: empty.as_slice(), edit log: log.as_mut_slice(), edit retired: drops.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	if s.serial!=3 or s.logged!=2: return false
+	let hidden=gc_looks_probe(s:, rows: rows.as_slice(), slot: 1)
+	if hidden.has_before or not hidden.found: return false
+	var dst=gc_looks_default()
+	var values: FixedArray[u64, 30]=fixed_new()
+	var sorted: FixedArray[u32, 3]=fixed_new()
+	var spare: FixedArray[u32, 3]=fixed_new()
+	var events: FixedArray[u64, 32]=fixed_new()
+	if not gc_looks_clone(s:, rows: rows.as_slice(), log: log.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit dst:, edit values: values.as_mut_slice(), edit events: events.as_mut_slice(), edit sorted: sorted.as_mut_slice(), edit free_slots: spare.as_mut_slice()): return false
+	if repack:
+		for i in 0..<10: values[i]=values[i+10]
+		sorted[0]=0
+		return order[0]!=sorted[0] and rows[17]==values[7]
+	if order[0]!=sorted[0] or values[19]!=1 or values[18]!=0: return false
+	for j in 8..<10:
+		if not gc_looks_fixture_edit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), index: j, value: as_u64(j), remove: false): return false
+		if not gc_looks_fixture_edit(edit s: dst, edit rows: values.as_mut_slice(), edit order: sorted.as_mut_slice(), edit holes: spare.as_mut_slice(), edit log: events.as_mut_slice(), index: j, value: as_u64(j), remove: false): return false
+		if order[j-7]!=sorted[j-7]: return false
+	return order[1]==2 and order[2]==0 and dst.live==3 and dst.free_count==0 and dst.serial==3 and dst.logged==4
+
+pub fn test_gc_looks_hidden_slots() -> bool:
+	return gc_looks_fixture_layout(false) and gc_looks_fixture_layout(true)

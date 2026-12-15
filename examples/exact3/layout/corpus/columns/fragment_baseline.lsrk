@@ -1,0 +1,55 @@
+// fragment_baseline.rs, baseline. Fastest axis last.
+@export_abi
+pub fn lc_columns_baseline(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/6))*6+10
+	row[1]=as_i32((index/3)%2)
+	row[2]=as_i32(index%3)
+	return true
+
+// fragment_baseline.rs, scrollers. Fastest axis last.
+@export_abi
+pub fn lc_columns_scrollers(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)*41+9
+	row[2]=as_i32(index%2)*2
+	return true
+
+// fragment_baseline.rs, reverse. Fastest axis last.
+@export_abi
+pub fn lc_columns_reverse(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=16 or row.len<4: return false
+	row[0]=as_i32((index/8))
+	row[1]=as_i32((index/4)%2)
+	row[2]=as_i32((index/2)%2)
+	row[3]=as_i32(index%2)
+	return true
+
+fn lccol_baseline(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if not lc_columns_baseline(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 320)
+	let _=lcg_put(edit w:, id: root, key: 78, t: 0, a: p[0])
+	let _=lcg_put(edit w:, id: root, key: 79, t: 0, a: p[0]+6)
+	let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 39, t: 7, a: 0)
+	let item=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: item, key: 5, t: 1, a: 130)
+	if p[1]==1:
+		let _=lcg_put(edit w:, id: item, key: 45, t: 0, a: 2)
+	else:
+		let _=lcg_put(edit w:, id: item, key: 27, t: 1, a: 0)
+	if p[2]==1:
+		let _=lcg_put(edit w:, id: item, key: 6, t: 1, a: 8)
+	if p[2]==2:
+		let _=lcg_put(edit w:, id: item, key: 6, t: 1, a: 37)
+	let text=lcg_node(edit w:)
+	let _=lcg_text(edit w:, id: text, s: b"xx", copies: 1)
+	let _=lcg_put(edit w:, id: text, key: 15, t: 1, a: 5)
+	let _=lcg_attach(edit w:, parent: item, child: text)
+	let _=lcg_attach(edit w:, parent: root, child: item)
+	let _=lccol_leaf(edit w:, parent: root, h: 53, solid: false)
+	return root

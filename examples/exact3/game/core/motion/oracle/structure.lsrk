@@ -1,0 +1,145 @@
+// Keep each link check independent of a later walk. A broken rotation
+// can create a cycle, so first inspect its exact parent and child links.
+pub fn test_gc_motion_rotate() -> bool:
+	var s: FixedArray[u64,96]=fixed_new()
+	// Root 16, left 32 and right 48. 64 is 32's right child.
+	s[7]=16
+	s[24]=32
+	s[25]=48
+	s[39]=16
+	s[41]=64
+	s[55]=16
+	s[71]=32
+	let _=gc_motion_rotate(edit s: s.as_mut_slice(),tree: 7,child: 32)
+	if s[7]!=32 or s[39]!=0 or s[41]!=16: return false
+	if s[23]!=32 or s[24]!=64 or s[71]!=16 or s[25]!=48: return false
+	let _=gc_motion_rotate(edit s: s.as_mut_slice(),tree: 7,child: 16)
+	if s[7]!=16 or s[23]!=0 or s[24]!=32: return false
+	if s[39]!=16 or s[41]!=64 or s[71]!=32 or s[25]!=48: return false
+	let _=gc_motion_rotate(edit s: s.as_mut_slice(),tree: 7,child: 64)
+	if s[7]!=16 or s[24]!=64 or s[25]!=48 or s[71]!=16 or s[72]!=32: return false
+	if s[39]!=64 or s[41]!=0: return false
+	if not gc_motion_replace(edit s: s.as_mut_slice(),tree: 7,parent: 16,old: 48,child: 0): return false
+	return s[7]==16 and s[24]==64 and s[25]==0
+
+pub fn test_gc_motion_heap() -> bool:
+	var s: FixedArray[u64,80]=fixed_new()
+	s[17]=2
+	s[33]=1
+	s[49]=3
+	s[22]=4
+	s[38]=7
+	s[54]=5
+	let _=gc_motion_link(edit s: s.as_mut_slice(),tree: 7,row: 16)
+	let _=gc_motion_link(edit s: s.as_mut_slice(),tree: 7,row: 32)
+	if s[7]!=16 or s[24]!=32 or s[25]!=0 or s[39]!=16: return false
+	let _=gc_motion_link(edit s: s.as_mut_slice(),tree: 7,row: 48)
+	if s[7]!=16 or s[24]!=32 or s[25]!=48 or s[55]!=16: return false
+	let _=gc_motion_unlink(edit s: s.as_mut_slice(),tree: 7,row: 16)
+	if s[7]!=48 or s[55]!=0 or s[56]!=32 or s[39]!=48: return false
+	s[22]=2
+	let _=gc_motion_link(edit s: s.as_mut_slice(),tree: 7,row: 16)
+	if s[7]!=16 or s[24]!=32 or s[25]!=48: return false
+	s[38]=3
+	let _=gc_motion_unlink(edit s: s.as_mut_slice(),tree: 7,row: 16)
+	return s[7]==32 and s[39]==0 and s[41]==48 and s[55]==32
+
+pub fn test_gc_motion_relocation() -> bool:
+	var s: FixedArray[u64,80]=fixed_new()
+	// Move the last of two key blocks into an earlier hole.
+	s[0]=80
+	s[16]=1
+	s[21]=48
+	s[48]=2
+	s[49]=16
+	s[53]=64
+	s[64]=2
+	s[65]=48
+	s[72]=42
+	let _=gc_motion_close(edit s: s.as_mut_slice(),hole: 32)
+	if s[0]!=64 or s[53]!=32 or s[33]!=48 or s[40]!=42: return false
+	// A last block with a successor is also a possible relocation.
+	s[0]=80
+	s[21]=64
+	s[64]=2
+	s[65]=16
+	s[69]=32
+	s[33]=64
+	let _=gc_motion_close(edit s: s.as_mut_slice(),hole: 48)
+	if s[0]!=64 or s[21]!=48 or s[53]!=32 or s[33]!=48: return false
+	// The predecessor is now the physical tail. Erasing it follows
+	// its new offset after the successor was reclaimed.
+	s[1]=1
+	s[7]=16
+	s[10]=16
+	if not gc_motion_erase(edit s: s.as_mut_slice(),row: 16): return false
+	return s[0]==16 and s[1]==0 and s[7]==0 and s[10]==0
+
+pub fn test_gc_motion_owner_order() -> bool:
+	var s: FixedArray[u64,80]=fixed_new()
+	s[0]=64
+	s[16]=1
+	s[17]=4294967296
+	s[18]=18446744073709551615
+	s[19]=10
+	s[32]=0
+	s[33]=18446744073709551615
+	s[35]=11
+	if gc_motion_compare(a: s.as_slice(),x: 16,b: s.as_slice(),y: 32,tree: 7)!=1: return false
+	s[32]=1
+	if gc_motion_compare(a: s.as_slice(),x: 16,b: s.as_slice(),y: 32,tree: 7)!=-1: return false
+	s[33]=s[17]
+	if gc_motion_compare(a: s.as_slice(),x: 16,b: s.as_slice(),y: 32,tree: 7)!=1: return false
+	s[34]=s[18]
+	if gc_motion_compare(a: s.as_slice(),x: 16,b: s.as_slice(),y: 32,tree: 7)!=0: return false
+	if gc_motion_compare(a: s.as_slice(),x: 16,b: s.as_slice(),y: 32,tree: 10)!=1: return false
+	s[48]=2
+	s[60]=16
+	if gc_motion_next(s: s.as_slice(),row: 48)!=0: return false
+	var k: FixedArray[u8,1]=fixed_new()
+	if gc_motion_key(s: s.as_slice(),row: 16,edit dst: k.as_mut_slice()): return false
+	s[32]=0
+	s[36]=1
+	return not gc_motion_key(s: s.as_slice(),row: 32,edit dst: k.as_mut_slice())
+
+pub fn test_gc_motion_insert_offset() -> bool:
+	// Row 32 of a batch becomes row 16. The key must follow the
+	// destination row even when source and destination offsets differ.
+	var s: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u64,64]=fixed_new()
+	var k: FixedArray[u8,1]=fixed_new()
+	s[0]=16
+	s[2]=9
+	b[32]=1
+	b[36]=1
+	b[37]=48
+	b[48]=2
+	b[56]=72057594037927936
+	if not gc_motion_insert(edit s: s.as_mut_slice(),batch: b.as_slice(),row: 32,end: 5): return false
+	if s[0]!=48 or s[1]!=1 or s[2]!=9 or s[21]!=32 or s[33]!=16: return false
+	if not gc_motion_key(s: s.as_slice(),row: 16,edit dst: k.as_mut_slice()): return false
+	if k[0]!=1: return false
+	if gc_motion_key(s: s.as_slice(),row: 17,edit dst: k.as_mut_slice()): return false
+	return gc_motion_next(s: s.as_slice(),row: 48)==0
+
+pub fn test_gc_motion_end_cursor() -> bool:
+	var s: FixedArray[u64,48]=fixed_new()
+	s[0]=48
+	s[28]=32
+	s[42]=16
+	if gc_motion_next(s: s.as_slice(),row: 16)!=32: return false
+	// A stale tail is outside the root, even if it is still allocated.
+	s[0]=32
+	s[44]=16
+	s[28]=0
+	if gc_motion_next(s: s.as_slice(),row: 32)!=0: return false
+	var tiny: FixedArray[u64,1]=fixed_new()
+	var k: FixedArray[u8,1]=fixed_new()
+	if gc_motion_key(s: tiny.as_slice(),row: 16,edit dst: k.as_mut_slice()): return false
+	// No key may be read if the claimed extent exceeds the backing store.
+	s[0]=64
+	s[16]=1
+	s[20]=1
+	s[21]=32
+	if gc_motion_key(s: s.as_slice(),row: 16,edit dst: k.as_mut_slice()): return false
+	return true

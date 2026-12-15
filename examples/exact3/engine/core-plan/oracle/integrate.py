@@ -1,0 +1,551 @@
+"""Install the geometry and session adapters in a disposable copy of Exact3."""
+from collections import Counter
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import shlex
+import subprocess
+import regions
+
+
+def overlay(rust, dest, target):
+    excludes = shutil.ignore_patterns(".git", "target", "node_modules")
+
+    def ignore(root, names):
+        skip = excludes(root, names)
+        for name in names:
+            if (Path(root) / name).resolve() == target:
+                skip.add(name)
+        return skip
+
+    shutil.copytree(rust, dest, symlinks=True, ignore=ignore)
+    module = Path("engine/core-plan/src/lists/index/geometry.rs")
+    original = (rust / module).read_bytes()
+    assert original.count(b"#[test]") == 1
+    tests = original[original.index(b"#[test]"):]
+    (dest / module).write_bytes(Path("oracle/adapter/index.rs").read_bytes() + b"\n" + tests)
+    for name in ["sum_tree.rs", "work.rs"]:
+        (dest / module.parent / name).unlink()
+    from session.oracle.adapter.overlay import install
+    install(dest / "engine/core-plan")
+    regions.install(dest)
+    build = dest / "engine/core-plan/build.rs"
+    source = build.read_text()
+    assert source.count("fn main() {") == 1
+    build.write_text(source.replace("fn main() {", '''fn main() {
+    println!("cargo:rustc-link-search=native={}",env!("INDEX_ABI"));
+    println!("cargo:rustc-link-lib=static=cpindex");
+    println!("cargo:rustc-link-search=native={}",env!("SESSION_ABI"));
+    println!("cargo:rustc-link-lib=static=session");
+    std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
+    std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libcpindex.a", env!("INDEX_ABI"));'''))
+
+
+def adapted_session(work, dest, env, records):
+    """Run the same public calls against the native overlay and compare every byte."""
+    from session.oracle.inputs import harvest
+    build = work / "adapted_session"
+    build.mkdir()
+    env = dict(env, CP_FIXTURES=str(build), CP_TRACE_NUMBERS="1")
+    target = Path(env["CARGO_TARGET_DIR"])
+    expected = Path("session/oracle/vectors.tsv").read_text()
+    commands = []
+
+    def run(rung, *cmd, cwd=build, wrapper=None):
+        config = env.copy()
+        if wrapper:
+            config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
+        if cmd[0] == "rustc":
+            cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
+        proc = subprocess.run(cmd, cwd=cwd, env=config, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True)
+        label = shlex.join(list(map(str, cmd)))
+        for src, name in [(target, "$CARGO_TARGET_DIR/cp_integration"), (work, "$BUILD")]:
+            label = label.replace(str(src), name)
+        commands.append(dict(command=label, cwd="$BUILD/overlay" if cwd == dest
+                             else "$BUILD/adapted_session", exit=proc.returncode))
+        if wrapper:
+            commands[-1]["configuration"] = "exact_host_appkit"
+        with (work / "adapted-session.log").open("a") as log:
+            log.write(label + "\n" + proc.stderr)
+        if proc.returncode:
+            print(proc.stderr[-1500:], flush=True)
+            raise RuntimeError("adapted session harvest failed")
+        return proc.stdout
+
+    item = dict(command="adapted_session", steps=commands, exit=1)
+    records.append(item)
+    actual = harvest(run, dest, build)
+    (build / "actual.tsv").write_text(actual)
+    calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
+    # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
+    # Division by zero and overflow still send their intents to settlement.
+    # The live timer increments its key in one additional numeric action.
+    if len(calls) != 18 or item["numeric_stores"] != 31:
+        raise RuntimeError(f"expected eighteen numeric actions and thirty-one stores in K, got {calls}")
+    batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
+    # The refused turn and empty batch do not submit any lines.
+    if item["journal_batches"] != [[8, 4], [3, 2], [3, 2], [9, 9], [2, 1], [1, 1]]:
+        raise RuntimeError(f"unexpected K journal batches {item['journal_batches']}")
+    lookups = re.findall(r"^K geometry (\d+) missing (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    expected_flags = [line.split("\t")[-1].split(",")[-1] for line in expected.splitlines()
+                      if line.startswith("geometry\t28\t")]
+    item.update(geometry_calls=len(lookups), geometry_misses=lookups.count(("0", "1")))
+    if not expected_flags or lookups != [("0", missing) for missing in expected_flags]:
+        raise RuntimeError("geometry calls or availability differ from Rust")
+    drains = re.findall(r"^K drain (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["command_drains"] = [[int(before), int(after)] for before, after in drains]
+    queue = re.findall(r"^K queue (\d+) (\d+) selected (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["queue_drains"] = [[int(mode), int(n), int(take)] for mode, n, take in queue]
+    want_predicate, want_queue = [], []
+    for line in expected.splitlines():
+        trace, op, _, args, msg, _, values = line.split("\t")
+        if op == "29":
+            want_predicate.append([0 if args == "-" else len(args.split(",")), int(values)])
+        elif op == "48":
+            taken, *order = values.split(",")
+            if msg == "2":
+                want_predicate.append([len(order), int(taken)])
+            else:
+                want_queue.append([int(msg), len(order), int(taken)])
+        elif trace == "stateful":
+            if op == "0":
+                pending = 0
+            elif op == "11":
+                pending += 1
+            elif op == "12":
+                count = int(values)
+                if msg.startswith("0,"):
+                    want_queue.append([0, pending, count])
+                else:
+                    want_predicate.append([pending, count])
+                pending -= count
+    if not want_queue or not want_predicate or item["command_drains"] != want_predicate or item["queue_drains"] != want_queue:
+        raise RuntimeError(f"unexpected K command drains {item['command_drains']}, {item['queue_drains']}")
+    writes = re.findall(r"^K direct (\d+) at (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["direct_writes"] = [[int(slot), int(pos)] for slot, pos in writes]
+    pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
+    pending.extend([9-i,i] for i in range(10))
+    pending.append([9,0])
+    if item["direct_writes"] != pending:
+        raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
+    names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
+    wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
+    wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    resources = [line.split("\t") for line in expected.splitlines() if line.startswith("resource")]
+    resource_names = [row for row in resources if row[1] == "33"]
+    wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
+    log = (work / "adapted-session.log").read_text()
+    import json
+    chunks = [(int(start), int(end), json.loads(rows)) for start, end, rows in
+              re.findall(r"^K snapshot (\d+) (\d+) (\[[0-9, ]*\])$", log, re.M)]
+    wanted_chunks = []
+    for line in expected.splitlines():
+        if line.startswith("marked_snapshot\t94\t"):
+            args, _, values = line.split("\t")[4:]
+            end, size, *rows = map(int, values.split(","))
+            assert size == len(rows)
+            wanted_chunks.append((int(args.split(",")[0]), end, rows))
+    if len(chunks) != 5 or chunks != wanted_chunks:
+        raise RuntimeError(f"marked pending slots differ {chunks}")
+    item.update(marked_chunks=len(chunks))
+    parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
+    direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
+    expected_parent = [row.split("\t")[6] for row in expected.splitlines()
+                       if row.startswith(("parent_on\t", "parent_off\t")) and row.split("\t")[4].startswith(str(1 << 16) + ",")]
+    if "1" not in direct or "0" not in direct or direct != expected_parent:
+        raise RuntimeError(f"windowed parents {direct} != {expected_parent}")
+    item.update(window_parent_reads=len(parents), direct_parents=len(direct))
+    views = re.findall(r"^K resource (\d+) decision (\d+)$", log, re.M)
+    decisions = [("3" if row[1] == "92" else (row[4].split(",") + ["0"])[2], row[6])
+                 for row in resources if row[1] in ("51", "92")]
+    if sum(kind == "3" for kind, _ in decisions) < 2:
+        raise RuntimeError("no pair of pending aggregate reads")
+    failures = re.findall(r"^K failure ([01,]+) target (\d+)$", log, re.M)
+    targets = [(row[4], row[6]) for row in resources if row[1] == "52"]
+    if not resource_names or not decisions or views != decisions:
+        raise RuntimeError(f"resource lookups or settlement decisions differ {views}")
+    if not targets or failures != targets:
+        raise RuntimeError(f"resource failure targets differ {failures}")
+    reads = [(row[4], row[6]) for row in resources if row[1] == "65"]
+    if not reads or re.findall(r"^K observe ([0-9,]+) ([01])$", log, re.M) != reads:
+        raise RuntimeError("failure observer events differ from the stock reads")
+    item["failure_reads"] = len(reads)
+    arguments = [(row[4], row[6]) for row in resources if row[1] == "66"]
+    if not arguments or re.findall(r"^K argument (\d+) (\d+)$", log, re.M) != arguments:
+        raise RuntimeError("component argument resolution differs from the original calls")
+    item["component_arguments"] = len(arguments)
+    entries = [(row[4], row[6]) for row in resources if row[1] == "67"]
+    if not entries or re.findall(r"^K enter ([0-9,]+) (\d+)$", log, re.M) != entries:
+        raise RuntimeError("derive and component guard decisions differ from stock")
+    item["observer_entries"] = len(entries)
+    visits = [(row[4], row[6]) for row in resources if row[1] == "68"]
+    measured = [(args.replace(" ", ""), result.replace(" ", "")) for args, result in
+                re.findall(r"^K visit \[([0-9, ]+)\] \[([0-9, ]+)\]$", log, re.M)]
+    if not visits or measured != visits:
+        raise RuntimeError(f"failure path differs from stock {len(measured)} of {len(visits)}")
+    item["failure_steps"] = len(visits)
+    chains = []
+    for line in expected.splitlines():
+        row = line.split("\t")
+        if row[1] == "64":
+            chains.extend([row[6].split(",")[1:]] * (2 if row[0] in ("resource_components", "resource_arguments", "resource_condition") else 1))
+    observed = [re.findall(r"\d+", row) for row in re.findall(r"^K component (.*)$", log, re.M)]
+    if not chains or observed != chains:
+        raise RuntimeError(f"component chains differ from Rust {observed}, expected {chains}")
+    item["component_chains"] = len(chains)
+    item.update(resource_queries=len(resource_names), resource_decisions=len(decisions),
+                failure_targets=len(targets))
+    item["named_lookups"] = len(names)
+    if len(requested) != 16 or names != wanted:
+        raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
+    timers = re.findall(r"^K timers (\d+) armed (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    item["timer_views"] = [[int(n), int(active)] for n, active in timers]
+    inherited = [[1, int(line.split("\t")[-1].split(",")[0])] for line in expected.splitlines()
+                 if line.startswith("change_key\t38\t")]
+    if len(inherited) != 12 or item["timer_views"] != [[6, 5], [6, 6]] + inherited:
+        raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
+    deadlines = re.findall(r"^K reschedule (\d+) deadline (\d+)$", log, re.M)
+    due = [tuple(row[6].split(",")) for row in (line.split("\t") for line in expected.splitlines())
+           if row[1] == "53"]
+    if not due or deadlines != due:
+        raise RuntimeError(f"unexpected K completion decisions {deadlines}")
+    item.update(live_completions=len(deadlines))
+    requests = [line.split("\t") for line in expected.splitlines() if line.startswith("site_")]
+    wanted = [(r[4].split(",")[0], r[6]) for r in requests if r[1] == "54"]
+    roles = [tuple(r[6].split(",")) for r in requests if r[1] == "55"]
+    handlers = [(r[4].split(",")[3], r[6]) for r in requests if r[1] == "56"]
+    # Each scene also reads its sites once in the encoder and once while
+    # recording the input loans. Page reads reuse the same node facts.
+    scene = [row for row in (line.split("\t") for line in expected.splitlines()) if row[1] == "62"]
+    visits = [(r[4].split(",")[0], *r[6].split(",")[:3]) for r in scene if r[4].endswith(",0")]
+    if not visits or re.findall(r"^K scene (\d+) (\d+) (\d+) (\d+)$", log, re.M) != visits:
+        raise RuntimeError("canonical scene traversal differs from Rust")
+    item["scene_visits"] = len(visits)
+    preorder = [(r[4], r[6]) for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "69"]
+    if not preorder or re.findall(r"^K preorder (\d+) ([0-9,]+)$", log, re.M) != preorder:
+        raise RuntimeError("canvas or design preorder differs from stock")
+    item["preorder_steps"] = len(preorder)
+    params = []
+    for line in expected.splitlines():
+        _, op, key, _, arg, _, status = line.split("\t")
+        if op == "70":
+            ty, _, size, _ = arg.split(",")
+            name = bytes.fromhex(key)[:int(size)].decode()
+            if not name.startswith("@"):
+                params.append((name, ty, status))
+    observed = re.findall(r"^K param (\S+) (\d+) (\d+)$", log, re.M)
+    tested = {name for name, _, _ in params}
+    if not params or [entry for entry in observed if entry[0] in tested] != params:
+        raise RuntimeError("parameter errors differ from stock")
+    item.update(checked_parameters=len(observed), parameter_cases=len(params))
+    for name in dict.fromkeys(r[0] for r in scene):
+        wanted.extend([("0", r[4].split(",")[1]) for r in scene
+                       if r[0] == name and r[4].split(",")[2] == "0"] * 2)
+    for row in resources:
+        if row[1] == "54":
+            wanted.extend([("0", row[6])] * 2)
+    batches = []
+    routers = 0
+    for key, raw, status, chosen in re.findall(r"^K fold (\d+) (\[[0-9, ]*\]) (\d+) (\[[0-9, ]*\])$", log, re.M):
+        ids = json.loads(raw)
+        last = {slot: i for i, slot in enumerate(ids)}
+        keys = sorted(last)
+        position = keys.index(int(key)-1) + 1 if int(key)-1 in last else 0
+        order = [last[i] for i in keys]
+        if json.loads(chosen) != order or int(status) != (position << 32) + len(keys):
+            raise RuntimeError(f"fold order or router mismatch for {raw} key {key}")
+        batches.append((int(key), ids, [int(status)] + order))
+        routers += position != 0
+    authored = [(0, [] if r[3] == "-" else list(map(int, r[3].split(","))), list(map(int, r[6].split(","))))
+                for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "76" and r[4] == "0"]
+    if not authored or not any(batches[i:i+len(authored)] == authored for i in range(len(batches))):
+        raise RuntimeError(f"did not see the original write batches {authored}")
+    item.update(folded_batches=len(batches), folded_routers=routers)
+    scalar_writes = [(row[4].split(",")[0], list(map(int,row[6].split(",")[1:]))) for row in
+                     (line.split("\t") for line in expected.splitlines()) if row[1]=="82"]
+    scalars = [(id,json.loads(rows)) for id,rows in re.findall(r"^K scalar (\d+) stores (\[[0-9, ]*\])$", log, re.M)]
+    if not scalar_writes or not any(scalars[i:i+len(scalar_writes)] == scalar_writes for i in range(len(scalars))):
+        raise RuntimeError(f"typed store tags, payloads or sites differ from stock {scalars}")
+    item.update(scalar_actions=len(scalars), scalar_stores=sum(len(v)//3 for _,v in scalars))
+    accesses = re.findall(r"^K access ([0-3]) (\d+)$", log, re.M)
+    if {kind for kind, code in accesses if code=="0"} != set("0123"):
+        raise RuntimeError(f"missing write, send, command or demand {Counter(accesses)}")
+    demands = re.findall(r"^K demands (\[[0-9, ]+\]) (\[[0-9, ]+\]) (\[[0-9, ]+\])$", log, re.M)
+    if not demands:
+        raise RuntimeError("no demand batches in mounted calls")
+    for keys, tags, merged in demands:
+        by_key = {}
+        for resource, tag in zip(json.loads(keys), json.loads(tags), strict=True):
+            prev = by_key.get(resource, 0)
+            by_key[resource] = 4 if max(tag,prev) == 4 else (tag | prev)
+        if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
+            raise RuntimeError(f"resource demand order differs for {keys} {tags}")
+    item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
+    sources = {r[4]: r[6] for r in (line.split("\t") for line in expected.splitlines()) if r[1]=="83"}
+    slot_reads = re.findall(r"^K slot (\d+) (\d+)$", log, re.M)
+    if len(sources) != 32 or not slot_reads or any(sources[b] != v for b,v in slot_reads):
+        raise RuntimeError(f"source mismatch {Counter(slot_reads)}")
+    alias_vectors = {tuple(map(int,r[4].split(","))): r[6] for r in
+                     (line.split("\t") for line in expected.splitlines()) if r[1]=="84"}
+    alias_reads = re.findall(r"^K alias (\d+) (\d+) (\d) (\d) (\d+)$", log, re.M)
+    if not alias_reads or len(alias_vectors) != 96:
+        raise RuntimeError(f"missing mounted alias decisions {len(alias_reads)}")
+    for id, deriving, kind, linked, result in alias_reads:
+        # Only the relative order of these two indices matters.
+        i, d = int(id), int(deriving)
+        relative = 1 + (i > d) - (i < d)
+        if alias_vectors[relative, 1, int(kind), int(linked)] != result:
+            raise RuntimeError(f"alias decision mismatch {id} {deriving} {kind} {linked} {result}")
+    item.update(slot_sources=dict(Counter(v for b,v in slot_reads)),
+                alias_sources=dict(Counter(v for *_,v in alias_reads)))
+    time_stages = re.findall(r"^K time (\d) (\d) (\d)$", log, re.M)
+    requested = [v for live,tick,v in time_stages if live=="1" and tick=="0"]
+    if "00101" not in "".join(requested):
+        raise RuntimeError(f"missing countdown transitions {time_stages}")
+    item.update(time_contexts=len(requested), time_stages=requested.count("1"))
+    for stage in ("restore", "save"):
+        reference, = [line.split("\t") for line in expected.splitlines()
+                      if line.startswith(f"settings_{stage}\t86\t")]
+        matches = re.findall(rf"^K settings {stage} (\d+) (\[[0-9, ]*\])$", log, re.M)
+        selected = [slot for _, batch in matches for slot in json.loads(batch)]
+        count, *store_slots = map(int, reference[6].split(","))
+        if (len(selected) != count or selected != store_slots or
+                sum(int(n) for n,_ in matches) != len(reference[3].split(","))):
+            raise RuntimeError(f"settings {stage} differed from the stock store {matches}")
+        item[f"settings_{stage}"] = selected
+    starts = re.findall(r"^K viewport (\d) (\d) (\d+)$", log, re.M)
+    sizes = re.findall(r"^K resize (\d+) (\d+)$", log, re.M)
+    if ("1","1","71") not in starts or sizes != [("2","0"),("2","1"),("34","1"),("34","0")]:
+        raise RuntimeError(f"missing mounted viewport transitions {len(starts)} {sizes}")
+    item.update(viewport_boots=len(starts), viewport_resizes=len(sizes))
+    graphs = re.findall(r"^K graph (\[[0-9, ]+\]) (\[[0-9, ]+\])$", log, re.M)
+    stages = re.findall(r"^K init (\d) (\d) (\d) (\d+) (\d+) (\d)$", log, re.M)
+    if not graphs or not stages or {line[0] for line in stages} != {"0","1"}:
+        raise RuntimeError("no graph sizing or missing one of the mount passes")
+    for inputs, outputs in graphs:
+        slots, derives, resources, pages, readers, mutations, each, data, selection, mask = json.loads(inputs)
+        pages = pages if data and (selection & (1<<19)) else 0
+        first = slots + (4*resources + 5*pages + readers if data else 0)
+        if json.loads(outputs) != [pages, first, first + derives + 2*mutations,
+                                  bool(data and mask&1 and each > 1), bool(data and mask&2 and selection&2)]:
+            raise RuntimeError(f"graph sizes differ {inputs} {outputs}")
+    initializers = {tuple(r[4].split(",")): r[6] for r in
+                    (line.split("\t") for line in expected.splitlines()) if r[1]=="90"}
+    for second, owned, late, slot, router, phase in stages:
+        key = (second, owned, late, "0", "0" if slot == router else "7")
+        if initializers[key] != phase:
+            raise RuntimeError(f"wrong initializer phase {key} {phase}")
+    item.update(graph_sizes=len(graphs), initializers=len(stages))
+    partitions = re.findall(r"^K boot order (\d+) (\[[0-9, ]*\])$",log,re.M)
+    if ("1", "[0, 1]") not in partitions:
+        raise RuntimeError(f"guarded boot did not defer the router-dependent derive {partitions}")
+    item.update(guarded_boots=len(partitions))
+    guards = {tuple(r[4].split(",")): r[6] for r in
+              (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
+    observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)
+    if len(guards) != 64 or not {"2", "3"}.issubset({r[0] for r in observed}) or any(
+            guards[r[:5]] != r[5] for r in observed):
+        raise RuntimeError(f"guard writes differ from stock {observed}")
+    deps = re.findall(r"^K before guard (\d) (\d)$", log, re.M)
+    if not {("1", "1"), ("1", "0")}.issubset(deps):
+        raise RuntimeError(f"missing ordered derives {deps}")
+    item.update(guard_writes=len(observed), guard_dependencies=len(deps))
+    spends = {tuple(r[4].split(",")): r[6] for r in
+              (line.split("\t") for line in expected.splitlines()) if r[1] == "77"}
+    observed = re.findall(r"^K spend ([01]) ([01]) ([012]) (\d+)$", log, re.M)
+    if len(spends) != 12 or not observed or any(spends[(a,b,c)] != out for a,b,c,out in observed):
+        raise RuntimeError(f"ticket outcomes differ from stock {observed}")
+    item.update(ticket_outcomes=dict(Counter(out for _,_,_,out in observed)))
+    candidates = re.findall(r"^K candidate ([123]) (\d+) (\d+)$", log, re.M)
+    verdicts = {kind: [int(status) for k, _, status in candidates if k == kind] for kind in "123"}
+    if not {0, 1, 2}.issubset(verdicts["1"]) or not {0, 2}.issubset(verdicts["2"]) or not {0, 4}.issubset(verdicts["3"]):
+        raise RuntimeError(f"missing write, derive or reply statuses { {k: sorted(set(v)) for k, v in verdicts.items()} }")
+    item.update(candidate_checks={k: len(v) for k, v in verdicts.items()},
+                candidate_errors={k: sum(x != 0 for x in v) for k, v in verdicts.items()})
+    refresh = [(bytes.fromhex(r[2])[:int(r[4].split(",")[0])].decode(), r[6]) for r in
+               (line.split("\t") for line in expected.splitlines()) if r[1] == "74"]
+    if not refresh or re.findall(r"^K refresh (\S+) (\d+)$", log, re.M) != refresh:
+        raise RuntimeError("terminal refresh rows differ from Rust")
+    item.update(terminal_rows=len(refresh))
+    windows = [(r[4], r[6]) for r in (line.split("\t") for line in expected.splitlines()) if r[1] == "73"]
+    replies = re.findall(r"^K window (\d+) (\d+) (\d+) \[([0-9, ]+)\]$", log, re.M)
+    if not windows or [(f"{a},{b},{c}", d.replace(" ", "")) for a,b,c,d in replies] != windows:
+        raise RuntimeError("window demand set differs from stock")
+    item.update(window_pages=len(windows))
+    surfaces = []
+    literals = []
+    import itertools
+    for op, group in itertools.groupby((line.split("\t") for line in expected.splitlines()), key=lambda r: r[1] in ("71", "72") or (r[0] == "canvas_constants" and r[1] == "54")):
+        if not op:
+            continue
+        nodes = []
+        for r in group:
+            if r[1] == "54":
+                nodes.append(("0", r[6]))
+                continue
+            if r[1] == "72":
+                if r[4] != "0":
+                    continue
+                literals.append(("0", *r[6].split(",")[1:]))
+                continue
+            args = r[4].split(",")
+            if args[5] == "0":
+                nodes.append(("0", args[7]))
+            surfaces.append((args[5], *r[6].split(",")))
+        wanted.extend(nodes * 2)
+    if not surfaces or re.findall(r"^K surface (\d+) (\d+) (\d+)$", log, re.M) != surfaces:
+        raise RuntimeError("surface requests differ from stock")
+    if re.findall(r"^K surface literal (\d+) (\d+) (\d+)$", log, re.M) != literals:
+        raise RuntimeError("static canvas arguments differ from stock")
+    item.update(surface_requests=len(surfaces), surface_literals=len(literals))
+    if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
+        raise RuntimeError("site lookup calls differ from Rust")
+    if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:
+        raise RuntimeError("role calls differ from Rust")
+    if not handlers or re.findall(r"^K handler (\d+) result (\d+)$", log, re.M) != handlers:
+        raise RuntimeError("handler calls differ from Rust")
+    payloads = [(r[4].split(",")[0], r[4].split(",")[1], r[6]) for r in
+                (line.split("\t") for line in expected.splitlines()) if r[1] == "57"]
+    if not payloads or re.findall(r"^K payload (\d+) kind (\d+) count (\d+)$", log, re.M) != payloads:
+        raise RuntimeError("event argument counts differ from Rust")
+    item.update(event_payloads=len(payloads))
+    prefixes = [tuple(row[6].split(",")[:3]) for row in
+                (line.split("\t") for line in expected.splitlines())
+                if row[1] == "58" and row[4].startswith("0,")]
+    if not prefixes or re.findall(r"^K canonical (\d+) (\d+) (\d+)$", log, re.M) != prefixes:
+        raise RuntimeError("canonical prefix sizes, work or opaque markers differ from Rust")
+    tails = [row[6].split(",")[0] for row in
+             (line.split("\t") for line in expected.splitlines()) if row[1] == "59" and row[4] == "0"]
+    if not tails or re.findall(r"^K modal-timer bytes (\d+)$", log, re.M) != tails:
+        raise RuntimeError("canonical modal and timer sections differ from Rust")
+    routers = [tuple(row[6].split(",")[:2]) for row in
+               (line.split("\t") for line in expected.splitlines())
+               if row[1] == "60" and row[4] in ("0,0,0", "0,1,0")]
+    if not routers or re.findall(r"^K routes (\d+) visits (\d+)$", log, re.M) != routers:
+        raise RuntimeError("canonical route bytes or visit map sizes differ from Rust")
+    cells = [tuple(row[6].split(",")[:2]) for row in
+             (line.split("\t") for line in expected.splitlines())
+             if row[1] == "63" and row[4].startswith("0,")]
+    if not cells or re.findall(r"^K data (\d+) work (\d+)$", log, re.M) != cells:
+        raise RuntimeError("canonical data bytes or work counts differ from Rust")
+    item["canonical_cells"] = len(cells)
+    item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
+                canonical_routes=len(routers))
+    item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
+    sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
+    requested = []
+    for line in expected.splitlines():
+        _, op, _, _, args, _, values = line.split("\t")
+        if op == "23":
+            requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
+        if op == "40":
+            requested.append((args, values.split(",")[0]))
+        if op == "82":
+            words = values.split(",")
+            if len(words) != 1+3*int(words[0]):
+                raise RuntimeError("incomplete scalar store sequence")
+            requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
+    item["write_site_reads"] = len(sites)
+    if len(requested) != 116 or sites != requested:
+        raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
+    log = (work / "adapted-session.log").read_text()
+    views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)
+    widths = {int(line.split("\t")[-1]) for line in expected.splitlines()
+              if line.split("\t")[1] == "50" and "," not in line.split("\t")[-1]}
+    observed = {int(size) for _, size in views}
+    item.update(journal_views=len(views), journal_word_counts=sorted(observed))
+    if not widths or observed - {0} != widths - {0}:
+        raise RuntimeError(f"journal views {observed} differ from stock {widths}")
+    dialogs = re.findall(r"^K dialog (\w+) (\d+)$", log, re.M)
+    resets = re.findall(r"^K reset (\d+) (\d+) (\d+)$", log, re.M)
+    want_dialogs, want_resets = [], []
+    enabled = False
+    for line in expected.splitlines():
+        trace, op, name, _, args, status, result = line.split("\t")
+        if trace != "committed_effects":
+            continue
+        # The companion reads every commit while the original defers
+        # the read over a refusal or a superseding accepted action.
+        if op == "42":
+            enabled = args == "1"
+        if op == "43" and enabled:
+            want_dialogs.extend([(bytes.fromhex(name).decode(), status)] * 2)
+        if op == "44":
+            want_resets.extend([(*args.split(",")[1:], result)] * 2)
+    item.update(dialog_queries=len(dialogs), reset_checks=len(resets))
+    if not want_resets or not want_dialogs or dialogs != want_dialogs or resets != want_resets:
+        raise RuntimeError(f"unexpected K target queries or reset checks {dialogs}, {resets}")
+    item.update(operations=len(actual.splitlines()), same_vectors_as_stock=actual == expected,
+                sha256=hashlib.sha256(actual.encode()).hexdigest(), exit=int(actual != expected))
+    if actual != expected:
+        raise RuntimeError("adapted session vectors diverged")
+
+
+def integrated(work, rust, target, records):
+    dest = work / "overlay"
+    overlay(rust, dest, target)
+    outcomes = {}
+    totals = 0
+    for mode, cwd in [("stock", rust), ("overlay", dest)]:
+        env = os.environ.copy()
+        env["SESSION_ABI"] = str(work / "session_abi")
+        env["INDEX_ABI"] = str(work / "abi")
+        if mode == "overlay":
+            env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
+            regions.configure(env, work / "regions_abi")
+        census = work / (mode + ".tsv")
+        env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
+        for package in ["exact-core-plan", "exact-core-cost"]:
+            cmd = ["cargo", "test", "--offline", "--locked", "--no-fail-fast",
+                   "-p", package, "--", "--test-threads=2"]
+            if package == "exact-core-cost":
+                cmd.append("--show-output")
+            log = work / f"{mode}-{package}.log"
+            print(mode, package, flush=True)
+            with log.open("w") as stream:
+                proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
+            output = log.read_text()
+            counts = re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;", output, re.M)
+            passed, failed, ignored = (sum(int(v[i]) for v in counts) for i in range(3))
+            tests = Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)", output, re.M))
+            entry = dict(command=" ".join(cmd), cwd="$RUST_TREE" if mode == "stock" else "$BUILD/overlay",
+                         exit=proc.returncode, passed=passed, failed=failed, ignored=ignored,
+                         failures=[name for name, result in tests if result == "FAILED"])
+            held = re.search(r"HELD first revision: one row (\d+) bytes, 10,000 rows (\d+), (\d+) a row", output)
+            if held:
+                entry["first_revision_bytes"] = dict(zip(("one", "ten_thousand", "per_row"), map(int, held.groups())))
+            if proc.returncode:
+                errors = [line for line in output.splitlines() if line.startswith("error[") or "panicked at" in line]
+                if errors:
+                    entry["errors"] = errors[:8]
+            if package == "exact-core-plan" and census.is_file():
+                entry["census_sha256"] = hashlib.sha256(census.read_bytes()).hexdigest()
+                for line in output.splitlines():
+                    if line.startswith("census differs at line"):
+                        entry["diagnostic"] = line
+            if mode == "stock":
+                outcomes[package] = tests
+            else:
+                entry["same_outcomes_as_stock"] = tests == outcomes[package]
+                if package == "exact-core-plan":
+                    stock = work / "stock.tsv"
+                    entry["same_census_as_stock"] = (stock.exists() and census.exists()
+                                                       and stock.read_bytes() == census.read_bytes())
+            print(entry, flush=True)
+            records.append(entry)
+            if (proc.returncode or failed or not passed or not entry.get("same_outcomes_as_stock", True)
+                    or not entry.get("same_census_as_stock", True)):
+                totals += 1
+                print(output[-1200:], flush=True)
+    if all(r["passed"] for r in records):
+        adapted_session(work, dest, env, records)
+    if totals:
+        raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

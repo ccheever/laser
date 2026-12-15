@@ -1,0 +1,78 @@
+page	fields[1]+2	fields[1]+1
+page	fields[1]+1	fields[1]+2
+page	v: n==17	v: n==16
+page	query: op-3	query: op-2
+page	pa_flag(pa_background(bits))	pa_flag(not pa_background(bits))
+viewport	id==8 and x==7	id==8 and x==6
+viewport	pa_flag(pa_valid(s))	pa_flag(not pa_valid(s))
+viewport	rows>0	rows>1
+viewport	dx+gap	dx-gap
+viewport	b"light|dark"	b"dark|light"
+viewport	s: PA_POSTURE, key: s	s: PA_POINTER, key: s
+viewport	390.0	391.0
+viewport	pa_flag(s.read_u32_le(0)!=0)	pa_flag(s.read_u32_le(0)==0)
+viewport	as_u32(s[i])<<as_u32(PA_SHIFTS[i])	as_u32(s[i])<<0
+device	return pa_at(s:, i: pa_skip(s:, i: 0), key: b"device.")	return false
+device	other: as_u32(PA_NEEDS[id])	other: 255
+device	other: as_u32(PA_CONFLICTS[id])	other: 255
+device	other: as_u32(PA_NARROWS[id])	other: 255
+device	wanted!=PA_FULL and	wanted==PA_FULL and
+device	mask!=0 and forget	mask!=0 and not forget
+device	s: b"self"	s: b"none"
+device	android.permission.NFC	android.permission.NFA
+device	names two purposes	names ten purposes
+delivery	key: b"analysis"	key: b"publish"
+delivery	b.count!=1	b.count==0
+delivery	authority!=PA_PRODUCTION	authority==PA_PRODUCTION
+delivery	p: 30, s: b"A"	p: 30, s: b"0"
+delivery	s: b"native"	s: b"js"
+delivery	key: b"seq"	key: b"sequence"
+delivery	key: b"version"	key: b"revision"
+delivery	key: b"executors"	key: b"executor"
+delivery	if id==3: return pa_bool	if id==2: return pa_bool
+scans	if site!=PA_FULL: return 0	if site!=PA_FULL: return 1
+scans	if s[p]==41	if s[p]==42
+scans	op==33 and x==15	op==33 and x==14
+scans	op==14 and x<=1	op==14 and x<=2
+scans	if op==6: tag=0	if op==6: tag=3
+scans	if op>=56: d[8]=1	if op>=60: d[8]=1
+scans	if bit>63: bit=63	if bit>63: bit=62
+scans	if kind==1 or kind==2: depth+=1	if kind==2: depth+=1
+scans	if s.read_u32_le(r+8)!=0:	if s.read_u32_le(r+8)==0:
+values	if id==1: return 12	if id==1: return 3
+values	PA_TIMER_FIRE_LIMIT: u32=4096	PA_TIMER_FIRE_LIMIT: u32=4095
+values	if kind==0: return pa_number(edit d:, p:, v: 0.0)	if kind==0: return pa_number(edit d:, p:, v: 1.0)
+values	if s[r+28]!=0	if s[r+28]==0
+values	if depth!=0 or stack[0]!=0	if depth!=0 or stack[0]==0
+values	if c.len!=6 or s[c.offset]!=2	if c.len!=6 or s[c.offset]!=3
+values	PA_SURFACE_MAX_BYTES: u64=SEAM_MAX_HOST_WORK_BYTES	PA_SURFACE_MAX_BYTES: u64=16777217
+values	if state==len:	if state==0:
+values	expected=2	expected=1
+check	no field	missing field
+check	: missing	: absent
+check	true or false	bool
+check	k==4 and v!=3	k==4 and v!=2
+check	v: 91+32	v: 90+32
+surface	if depth>=32 and	if depth>=33 and
+surface	if top>32 or (node	if top>31 or (node
+surface	published and top==1	published and top==2
+surface	if limit>0 and n>limit	if limit>0 and n<limit
+surface	duplicate key	duplicate name
+surface	if b==116 or b==102	if b==116 or b==101
+surface	exactSurface takes	exactSurface accepts
+surface	if error==19:	if error==20:
+surface	if y<56320 or y>57343	if y<56321 or y>57343
+reads	if op==23 or op==24: return op+2	if op==23 or op==24: return op
+reads	else if op==8:	else if op==61:
+reads	if op==37:	if op==36:
+reads	if x<argc:	if x>argc:
+reads	if next==0: return 0	if next==0: return 1
+reads	if w[seen+i]!=1:	if w[seen+i]!=2:
+reads	if op==0 and n!=0:	if op==2:
+project	if op==21: return equal	if op==21: return not equal
+project	if id==9: return pa_add	if id==10: return pa_add
+project	if query and j==22:	if query and j==21:
+project	if reads[i]!=0:	if reads[i]==0:
+project	id<24 and reads[id]!=0	id<24 and reads[id]==0
+project	s: b"Unit"	s: b"UNIT"
+project	if op==2: return pa_key	if op==9: return pa_key

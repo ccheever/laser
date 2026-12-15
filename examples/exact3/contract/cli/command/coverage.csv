@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/build.rs,637,build,untouched,0,,command
+contract/cli/src/build/ts.rs,197,src,untouched,0,,command
+contract/cli/src/main.rs,951,src,untouched,0,,command
+contract/cli/src/verify.rs,119,src,untouched,0,,command
+contract/cli/tests/it/ahead.rs,195,test,untouched,0,,command
+contract/cli/tests/it/build_refusals.rs,219,test,untouched,0,,command
+contract/cli/tests/it/build_warnings.rs,130,test,untouched,0,,command
+contract/cli/tests/it/main.rs,200,test,untouched,0,,command

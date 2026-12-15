@@ -1,0 +1,61 @@
+// Stable one-based channel handles. The first two words of the
+// directory are byte and entry counts, followed by cumulative byte ends.
+// No channel is deleted. Reattachment reuses its handle.
+@export_abi
+pub fn ss_channel_find(name,keys: Slice[u8],dir: Slice[u32]) -> u32:
+	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0
+	var lo: u32=0
+	let n=dir[1]
+	for j in 0..<n:
+		let hi=dir[j+2]
+		if hi<lo or hi>dir[0]: return 0
+		if ss_http_eq(a: keys.tail(lo).take(hi-lo),b: name): return j+1
+		lo=hi
+	return 0
+
+// The high word requests allocation of a fresh channel. Failure does
+// not publish an index or consume an entry.
+@export_abi
+pub fn ss_channel_enter(name: Slice[u8],edit keys: Slice[u8],edit dir: Slice[u32]) -> u64:
+	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0
+	let old=ss_channel_find(name:,keys:,dir:)
+	if old!=0: return as_u64(old)
+	let lo=dir[0]
+	let n=dir[1]
+	if n==dir.len-2 or name.len>keys.len-lo: return 0
+	for j in 0..<name.len:
+		keys[lo+j]=name[j]
+	dir[n+2]=lo+name.len
+	dir[0]=lo+name.len
+	dir[1]=n+1
+	return 4294967297+as_u64(n)
+
+// A new subscriber is registered after catchup, under the same lock.
+// Members are host-owned sender handles in registration order.
+@export_abi
+pub fn ss_listen(edit state: Slice[u32],capacity: u32) -> u32:
+	if state.len<3 or state[1]!=0 or state[0]>=capacity: return 0
+	state[0]+=1
+	return state[0]
+
+// Start with event 0. The low word requests try_send at a one-based
+// position. Resume with 1 for sent, 2 for full, 3 for closed. Move
+// the completed handle to the high word, or release when it is zero.
+// Once the low word reaches zero truncate the handle vector to state[0].
+@export_abi
+pub fn ss_fanout(edit state: Slice[u32],event: u32) -> u64:
+	if state.len<3 or event>3: return 18446744073709551615
+	let n=state[0]
+	let pos=state[1]
+	if pos>n or (pos==0)!=(event==0): return 18446744073709551615
+	var keep: u64=0
+	if event==1:
+		state[2]+=1
+		keep=as_u64(state[2])<<32
+	if pos==n:
+		state[0]=state[2]
+		state[1]=0
+		state[2]=0
+		return keep
+	state[1]=pos+1
+	return keep|as_u64(pos+1)

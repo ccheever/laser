@@ -1,0 +1,111 @@
+// @ref LLP 0040#flex-axes — quotient and residue keep the signed
+// numerator out of i128. Evenly can use 2^32 buckets. Both residue
+// and index are below 2^32, so their product fits u64.
+fn fx_prefix(free: i64, index: u32, buckets: u64) -> i64:
+	facets no_gc
+	requires buckets>0
+	var magnitude=as_u64(free)
+	if free<0: magnitude=as_u64(0)-%magnitude
+	let part=(magnitude%buckets)*%as_u64(index)
+	var whole=(magnitude/buckets)*%as_u64(index)+%part/buckets
+	let remainder=part%buckets
+	let half=buckets-%(buckets>>1)
+	// Rust truncates after adding 1/2 even for negative free space.
+	if free<0:
+		if whole!=0 and remainder<half: whole=whole-%1
+		return as_i64(as_u64(0)-%whole)
+	if remainder>=half: whole=whole+%1
+	return as_i64(whole)
+
+@export_abi
+fn fx_share_prefix(free: i64, index, count: u32, reverse: bool) -> i64:
+	facets no_gc
+	requires count>0 and index<=count
+	certify no_alloc
+	if reverse: return free-%fx_prefix(free:, index: count-index, buckets: as_u64(count))
+	return fx_prefix(free:, index:, buckets: as_u64(count))
+
+// Bits 0..2 select the packing rule. Only rules with logical rounding
+// keep the direction bit. Inputs use La style declaration order.
+const FX_START: u32=0
+const FX_END: u32=1
+const FX_CENTER: u32=2
+const FX_BETWEEN: u32=3
+const FX_AROUND: u32=4
+const FX_EVENLY: u32=5
+const FX_REVERSE: u32=8
+
+fn fx_direction(rule: u32, reverse: bool) -> u32:
+	facets no_gc
+	if reverse: return rule|FX_REVERSE
+	return rule
+
+@export_abi
+fn fx_justify(keyword: u32, reverse: bool) -> u32:
+	facets no_gc
+	if keyword==2 or (keyword==3 and reverse) or (keyword==4 and not reverse): return FX_END
+	if keyword>=5 and keyword<=8: return fx_direction(rule: keyword-3, reverse:)
+	return FX_START
+
+@export_abi
+fn fx_lines(keyword: u32, reverse: bool) -> u32:
+	facets no_gc
+	if keyword==5 or (keyword==2 and reverse): return FX_END
+	if (keyword==3 or keyword==11) and not reverse: return FX_END
+	if keyword>=6 and keyword<=9: return fx_direction(rule: keyword-4, reverse:)
+	return FX_START
+
+@export_abi
+fn fx_cross_packing(keyword: u32, reverse: bool) -> u32:
+	facets no_gc
+	if keyword==5 or (keyword==2 and reverse): return FX_END
+	if (keyword==3 or keyword==8) and not reverse: return FX_END
+	if keyword==6: return fx_direction(rule: FX_CENTER, reverse:)
+	return FX_START
+
+@export_abi
+fn fx_static_alignment(pack: u32, flex_reverse, reverse: bool) -> u32:
+	facets no_gc
+	let rule=pack&7
+	if rule==FX_CENTER or rule==FX_AROUND or rule==FX_EVENLY: return 7
+	let end=rule==FX_END
+	if end!=flex_reverse: return 8
+	if end!=reverse: return 1
+	return 0
+
+@export_abi
+fn fx_before(pack, index, count: u32, free: i64) -> i64:
+	facets no_gc
+	requires index<count
+	certify no_alloc
+	let rule=pack&7
+	let reverse=(pack&FX_REVERSE)!=0
+	if rule==FX_START: return 0
+	if rule==FX_END: return free
+	if rule==FX_CENTER:
+		let half=free/2
+		if reverse: return free-%half
+		return half
+	if free<=0:
+		if reverse and rule!=FX_BETWEEN: return free
+		return 0
+	var buckets=as_u64(count)
+	var start: i64=0
+	if rule==FX_BETWEEN:
+		if count<=1: return 0
+		buckets=buckets-1
+	if rule==FX_AROUND: start=as_i64((as_u64(free)/buckets)>>1)
+	if rule==FX_EVENLY:
+		buckets=buckets+1
+		start=as_i64(as_u64(free)/buckets)
+	var logical=index
+	if reverse: logical=count-1-index
+	let offset=start+%fx_prefix(free:, index: logical, buckets:)
+	if reverse: return free-%offset
+	return offset
+
+@export_abi
+fn fx_cross_offset(alignment: u32, reverse: bool, free: i64) -> i64:
+	facets no_gc
+	let pack=fx_cross_packing(keyword: alignment, reverse:)
+	return fx_before(pack:, index: 0, count: 1, free:)

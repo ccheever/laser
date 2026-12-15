@@ -1,0 +1,100 @@
+// Exercise failures absent from the infallible Rust surface. No consumer
+// may observe a partially populated replacement for the previous index.
+pub fn test_lb_refused_promotion() -> bool:
+	facets no_gc, fuel
+	var small: Arena[LbBandRect]=arena_new(0)
+	var tiny: Arena[LbBandNode]=arena_new(256)
+	var retry: Arena[LbBandNode]=arena_new(0)
+	var state=LbBandState(used: 0)
+	for i in 0..<16:
+		if not lb_band_add(edit small:,edit nodes: tiny,edit state:,side: 1,x: as_i32(i),y: -5,width: 2,height: 9): return false
+	let ok=lb_band_add(edit small:,edit nodes: tiny,edit state:,side: 2,x: 90,y: 0,width: 1,height: 20)
+	if ok or small.len!=16 or tiny.len!=0 or state.used!=0: return false
+	let before=lb_band_query(small:,nodes: tiny,state:,top: 0,bottom: 1)
+	if before.left!=17 or before.right!=LU_MAX: return false
+	if lb_band_next(small:,nodes: tiny,state:,y: 4)!=LB_NO_BOTTOM: return false
+	if not lb_band_add(edit small:,edit nodes: retry,edit state:,side: 2,x: 90,y: 0,width: 1,height: 20): return false
+	if state.used==0 or small.len!=0: return false
+	let after=lb_band_query(small:,nodes: retry,state:,top: 0,bottom: 1)
+	if after.left!=17 or after.right!=90: return false
+	return lb_band_next(small:,nodes: retry,state:,y: 4)==20
+
+pub fn test_lb_refused_growth() -> bool:
+	facets no_gc, fuel
+	var small: Arena[LbBandRect]=arena_new(0)
+	var nodes: Arena[LbBandNode]=arena_new(16384)
+	var state=LbBandState(used: 0)
+	for i in 0..<17:
+		if not lb_band_add(edit small:,edit nodes:,edit state:,side: 1,x: 4,y: 0,width: 6,height: 1): return false
+	for i in 1..<128:
+		let y=as_i32(i)*15000001
+		let used=state.used
+		let old=nodes.len
+		if not lb_band_add(edit small:,edit nodes:,edit state:,side: 2,x: 9,y:,width: 1,height: 1):
+			if state.used!=used or nodes.len!=old: return false
+			let here=lb_band_query(small:,nodes:,state:,top: y,bottom: y+1)
+			if here.right!=LU_MAX: return false
+			let previous=lb_band_query(small:,nodes:,state:,top: 0,bottom: 1)
+			if previous.left!=10: return false
+			return lb_band_next(small:,nodes:,state:,y: y-1)==LB_NO_BOTTOM
+	return false
+
+pub fn test_lb_invalid_side_and_isolation() -> bool:
+	facets no_gc, fuel
+	var a: LbBands=LbBands()
+	var b: LbBands=LbBands()
+	if a.add(side: 5,x: 0,y: 0,width: 1,height: 9): return false
+	if a.next_bottom(y: 0)!=LB_NO_BOTTOM: return false
+	if not a.add(side: 1,x: 0,y: 0,width: 1,height: 9): return false
+	return b.next_bottom(y: 0)==LB_NO_BOTTOM and a.next_bottom(y: 0)==9
+
+// Find the first refused insertion for this allocator, then arrange for
+// exactly that insertion to be the *new* rectangle during promotion.
+// Padding with duplicate first rectangles creates no new nodes.
+pub fn test_lb_refused_final_insert() -> bool:
+	facets no_gc, fuel
+	var probe: Arena[LbBandNode]=arena_new(16384)
+	var prior=LbBandState(used: 0)
+	var small: Arena[LbBandRect]=arena_new(0)
+	var nodes: Arena[LbBandNode]=arena_new(16384)
+	var state=LbBandState(used: 0)
+	for i in 0..<17:
+		let y=as_i32(i)*15000001
+		let r=LbBandRect(top: y,bottom: y+1,left: 2,right: LU_MAX)
+		if not lb_band_insert(edit nodes: probe,edit state: prior,rect: r):
+			if i<2: return false
+			for j in i..<16:
+				if not lb_band_add(edit small:,edit nodes:,edit state:,side: 1,x: 1,y: 0,width: 1,height: 1): return false
+			for j in 0..<i:
+				let top=as_i32(j)*15000001
+				if not lb_band_add(edit small:,edit nodes:,edit state:,side: 1,x: 1,y: top,width: 1,height: 1): return false
+			if lb_band_add(edit small:,edit nodes:,edit state:,side: 1,x: 1,y:,width: 1,height: 1): return false
+			if nodes.len!=0 or small.len!=16 or state.used!=0: return false
+			if lb_band_next(small:,nodes:,state:,y: y-1)!=LB_NO_BOTTOM: return false
+			return lb_band_next(small:,nodes:,state:,y: -1)==1
+	return false
+
+pub fn test_lb_capacity_guard() -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[LbBandNode]=arena_new(0)
+	if lb_band_overflow(4294967166) or not lb_band_overflow(4294967167): return false
+	if lb_band_reserve(edit nodes:,used: 4294967167): return false
+	return nodes.len==0
+
+// The second interval covers the same node. Its larger right edge
+// cannot overwrite the first edge, even on a partial query.
+pub fn test_lb_tight_cover() -> bool:
+	facets no_gc, fuel
+	var small: Arena[LbBandRect]=arena_new(0)
+	var nodes: Arena[LbBandNode]=arena_new(0)
+	var state=LbBandState(used: 0)
+	let narrow=LbBandRect(top: 0,bottom: 2,left: LU_MIN,right: 3)
+	let wide=LbBandRect(top: 0,bottom: 2,left: LU_MIN,right: 4)
+	if not lb_band_insert(edit nodes:,edit state:,rect: narrow): return false
+	if not lb_band_insert(edit nodes:,edit state:,rect: wide): return false
+	let partial=lb_band_query(small:,nodes:,state:,top: 0,bottom: 1)
+	if partial.right!=3: return false
+	for i in 0..<state.used:
+		let node=nodes.at(i)
+		if node.start==0 and node.end==2: return node.cover_r==3
+	return false

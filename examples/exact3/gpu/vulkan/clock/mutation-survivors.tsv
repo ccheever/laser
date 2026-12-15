@@ -1,0 +1,2 @@
+line	was	became	source	reason
+31	>	>=	if at>q[7]: q[7]=at	At equality both sides already contain the same timestamp and no other field changes.

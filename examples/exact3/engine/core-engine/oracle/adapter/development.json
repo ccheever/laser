@@ -1,0 +1,88 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": false,
+  "rungs": {
+    "1": {
+      "combined": {
+        "commands": [
+          "laser verify combined.lsrk --lean --target=native64 --json",
+          "laser build combined.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libcombined.a",
+          "laser verify combined.lsrk --lean --target=wasm32 --json",
+          "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
+        ],
+        "native64": {
+          "approved": 6527,
+          "residual": 7278
+        },
+        "wasm32": {
+          "approved": 6527,
+          "residual": 7278
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 90,
+      "lines": 48571
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 26,
+      "lines": 12829
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "adapter_groups": [
+    "paint",
+    "engine",
+    "state",
+    "windows",
+    "fields",
+    "native",
+    "snapshot"
+  ],
+  "scope": "95-input archive at 9a723f226, before switching to cp_tabs, with the clock floor iterator fix",
+  "joined_sha256": "6b05f02214cfca3ed08a4a832e9de8e30937faf8df17dc6fa7856b827c6167d6",
+  "development": [
+    {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --lib",
+      "passed": 94,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test multi_window_1212",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-core-engine --features development --test audit_p2p3_regressions",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    }
+  ]
+}

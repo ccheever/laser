@@ -1,0 +1,14 @@
+record DoorRow:
+	tag: u32
+	x: u64
+
+fn door_go(edit rows: Arena[DoorRow], op: u32, data: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if not rows.push(DoorRow(tag: op, x: data[0])): return 0
+	return as_u64(rows.len)
+
+owner DoorStore:
+	rows: Arena[DoorRow]=arena_new(0)
+	fn step(op: u32, data: Slice[u64]) -> u64:
+		facets no_gc, fuel
+		return door_go(edit rows:,op:,data:)

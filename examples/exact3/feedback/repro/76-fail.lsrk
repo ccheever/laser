@@ -1,0 +1,3 @@
+fn append(edit a: Arena[u32]) -> u32:
+	if not a.push(1): fail 1
+	return 0

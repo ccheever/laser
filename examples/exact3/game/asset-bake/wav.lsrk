@@ -1,0 +1,92 @@
+// Samples cross the ABI as sign-extended i32. Rounding the retained
+// two bytes needs only the highest discarded bit, also for negatives.
+fn ab_sixteen(s: Slice[u8], at, width: u32, floating: bool) -> i32:
+	if width==1: return (as_i32(s[at])-128)*256
+	if floating:
+		let raw=s.read_u32_le(at)
+		if (raw&0x7fffffff)>0x7f800000: return 0
+		let x=f32_from_bits(raw)
+		if x>=1.0: return 32767
+		if x<=-1.0: return -32767
+		let y=base_roundf(f32_to_bits(x*32767.0))
+		return f64_to_i32_sat(f32_to_f64(f32_from_bits(y)))
+	let hi=at+(width-2)
+	var v=as_i32(s.read_u16_le(hi))
+	if v>=32768: v-=65536
+	if width>2 and s[hi-1]>=128 and v<32767: v+=1
+	return v
+
+// info contains rate, channels, sample count and diagnostic length.
+// Status 2 requests a larger output loan, status 1 publishes only text.
+@export_abi
+pub fn ab_wav_decode(src: Slice[u8], edit info: Slice[u32], edit pcm: Slice[i32], edit msg: Slice[u8]) -> u32:
+	facets fuel
+	if info.len<4 or msg.len<128: return 3
+	if src.len<12 or not src.eq_at(0,b"RIFF") or not src.eq_at(8,b"WAVE"):
+		info[3]=ab_text(edit dst: msg, pos: 0, s: b"is not a WAV file: it does not begin `RIFF` \xe2\x80\xa6 `WAVE`")
+		return 1
+	var wav=AbSound(format: 0, size: 0, start: 0, bytes: 0)
+	var at: u32=12
+	while src.len-at>=8:
+		let n=src.read_u32_le(at+4)
+		let body=at+8
+		if n>src.len-body:
+			let pos=ab_text(edit dst: msg, pos: 0, s: b"has a chunk (`")
+			let p=ab_chunk_name(edit dst: msg, pos:, id: src.tail(at).take(4))
+			info[3]=ab_text(edit dst: msg, pos: p, s: b"`) whose length runs past the end of the file")
+			return 1
+		if src.eq_at(at,b"fmt "):
+			if n<16:
+				info[3]=ab_text(edit dst: msg, pos: 0, s: b"has a format chunk shorter than 16 bytes")
+				return 1
+			wav.format=body
+			wav.size=n
+		if src.eq_at(at,b"data"):
+			wav.start=body
+			wav.bytes=n
+		at=body+n
+		if at==src.len: break
+		at+=n%2
+	let f=wav.format
+	if f==0 or wav.start==0:
+		info[3]=ab_text(edit dst: msg, pos: 0, s: b"has no format chunk (`fmt `) or no data chunk (`data`)")
+		return 1
+	var tag=src.read_u16_le(f)
+	let channels=src.read_u16_le(f+2)
+	let rate=src.read_u32_le(f+4)
+	let align=src.read_u16_le(f+12)
+	let bits=src.read_u16_le(f+14)
+	if tag==65534:
+		if wav.size<26:
+			info[3]=ab_text(edit dst: msg, pos: 0, s: b"has an extensible format chunk too short for its subformat")
+			return 1
+		tag=src.read_u16_le(f+24)
+	let integer=tag==1 and (bits==8 or bits==16 or bits==24 or bits==32)
+	if not integer and not (tag==3 and bits==32):
+		var p=ab_text(edit dst: msg, pos: 0, s: b"holds format ")
+		p=ab_decimal(edit dst: msg, pos: p, value: tag)
+		p=ab_text(edit dst: msg, pos: p, s: b" at ")
+		p=ab_decimal(edit dst: msg, pos: p, value: bits)
+		info[3]=ab_text(edit dst: msg, pos: p, s: b" bits; export it as integer PCM at 8, 16, 24 or 32 bits, or 32-bit float")
+		return 1
+	if channels<1 or channels>2:
+		let p=ab_text(edit dst: msg, pos: 0, s: b"has ")
+		let q=ab_decimal(edit dst: msg, pos: p, value: channels)
+		info[3]=ab_text(edit dst: msg, pos: q, s: b" channels; export it with one or two")
+		return 1
+	let width=bits/8
+	if rate==0 or align!=channels*width:
+		info[3]=ab_text(edit dst: msg, pos: 0, s: b"has a zero rate, or a block size that is not its channels' samples")
+		return 1
+	if wav.bytes==0 or wav.bytes%align!=0:
+		info[3]=ab_text(edit dst: msg, pos: 0, s: b"has a data chunk that is empty, or not whole frames")
+		return 1
+	let count=wav.bytes/width
+	info[0]=rate
+	info[1]=channels
+	info[2]=count
+	info[3]=0
+	if pcm.len<count: return 2
+	for i in 0..<count:
+		pcm[i]=ab_sixteen(s: src, at: wav.start+i*width, width:, floating: tag==3)
+	return 0

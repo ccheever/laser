@@ -1,0 +1,21 @@
+def stage(crate):
+    src=crate/"src"
+    ffi=src/"ffi"
+    choose=(ffi/"adapter.rs").read_text()
+    submit=(ffi/"submit.rs").read_text()
+    observe=(src/"ffi.rs").read_text()
+    provider=(ffi/"provider.rs").read_text()
+    tests=(ffi/"provider/tests.rs").read_text()
+    model=(ffi/"model.rs").read_text()
+    code=choose[choose.index("type Choice"):choose.index("#[derive(Default)]",choose.index("type Choice"))]
+    code+=submit[submit.index("pub(crate) fn fence_slot"):]
+    code+="impl Context {\n"+observe[observe.index("    pub fn observe"):observe.index("    fn inject")]+"}\n"
+    code+=provider[provider.index("pub unsafe trait"):provider.index("impl VulkanDevice")]
+    code+=provider[provider.index("pub(super) fn checked_version"):provider.rindex("#[cfg(test)]")].replace("pub(super) fn checked_version","fn stock_version")
+    code+="mod tests {\n"+tests[:tests.index("fn open(")]+tests[tests.rindex("#[test]"):]+"pub(super) fn runtime(v:u32)->impl VulkanProvider{Runtime{version:Some(v),..Default::default()}}}\n"
+    code+="mod model { use ash::vk; use vk::FormatFeatureFlags as F;\n"
+    code+=model[model.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]"):model.index("thread_local!")]
+    code+="impl Model {\n"+model[model.index("    fn minimum"):model.index("    /// The features the model gives")]+"}\n"
+    code+=model[model.index("fn usage_features"):model.index("const MIN_RESOURCE_SIZE")]
+    code+="pub fn truncated_fence_serials()->bool{false}\n"+Path("oracle/model.in").read_text()+"}\n"
+    return '#[path="../src/native_result.rs"] mod native_result;\n'+code+Path("oracle/check.in").read_text()

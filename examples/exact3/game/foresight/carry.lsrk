@@ -1,0 +1,85 @@
+@export_abi
+pub fn fs_carry_accept(tag,expected: u64) -> bool:
+	return tag==expected
+
+@export_abi
+pub fn fs_window_capacity(requested: u64) -> u64:
+	if requested==0: return 1
+	return requested
+
+// Tick handles are stable indices into the Checkpoint owner's lease slots.
+// Return the slot to publish or evict. Duplicate and backward ticks are valid.
+@export_abi
+pub fn fs_capture(edit ticks: MutSlice[u64],count: u32,capacity,tick: u64) -> u32:
+	if capacity==0 or count>ticks.len: return 0xffffffff
+	if as_u64(count)<capacity:
+		if count==ticks.len: return 0xffffffff
+		ticks[count]=tick
+		return count
+	if count==0: return 0xffffffff
+	for i in 1..<count: ticks[i-1]=ticks[i]
+	ticks[count-1]=tick
+	return count-1
+
+@export_abi
+pub fn fs_at_or_before(ticks: Slice[u64],target: u64) -> u32:
+	var n=ticks.len
+	for i in 0..<ticks.len:
+		n=n-1
+		if ticks[n]<=target: return n
+	return 0xffffffff
+
+// Suspension points for arbitrary Data and Sim handles. A slot only refers
+// to the current loan of the window. No checkpoint escapes through the ABI.
+// 1 encode, 2 decode, 3 open, 4 send, 5 publish, 6..9 typed refusals.
+@export_abi
+pub fn fs_carry_start(op: u32,tag,expected: u64,ticks: Slice[u64]) -> FsCarry:
+	if op==0: return FsCarry(request: 1,slot: 0)
+	if op==1:
+		if not fs_carry_accept(tag:,expected:): return FsCarry(request: 6,slot: 0)
+		return FsCarry(request: 2,slot: 0)
+	let slot=fs_at_or_before(ticks:,target: expected)
+	if slot==0xffffffff: return FsCarry(request: 8,slot:)
+	return FsCarry(request: 3,slot:)
+
+@export_abi
+pub fn fs_carry_complete(request: u32,ok: bool) -> u32:
+	if request==3: return 4
+	if request==2 and not ok: return 7
+	if request==4 and not ok: return 9
+	if request==1 or request==2 or request==4: return 5
+	return 0
+
+@export_abi
+pub fn fs_window_len(ticks: Slice[u64]) -> u32:
+	return ticks.len
+
+@export_abi
+pub fn fs_window_empty(ticks: Slice[u64]) -> bool:
+	return ticks.len==0
+
+fn fs_tag(edit dst: MutSlice[u8],at: u32,n: u64) -> u32:
+	var buf: FixedArray[u8,16]=fixed_new()
+	let end=gd_hex16(edit dst: buf.as_mut_slice(),n:)
+	var start: u32=0
+	for i in 0..<15:
+		if buf[i]==48 and i==start: start+=1
+	return gd_copy(edit dst:,at:,src: buf.as_slice().take(end).tail(start))
+
+// Values and opaque error details are loaned by the Data / Sim bridge.
+@export_abi
+pub fn fs_reason(code: u32,expected,found: u64,detail: Slice[u8],edit dst: MutSlice[u8]) -> u32:
+	if code==6:
+		let head=gd_copy(edit dst:,at: 0,src: b"carry schema mismatch: expected 0x")
+		let a=fs_tag(edit dst:,at: head,n: expected)
+		let b=gd_copy(edit dst:,at: a,src: b", found 0x")
+		return fs_tag(edit dst:,at: b,n: found)
+	if code==8:
+		var buf: FixedArray[u8,20]=fixed_new()
+		let n=gd_decimal(edit dst: buf.as_mut_slice(),n: expected)
+		let head=gd_copy(edit dst:,at: 0,src: b"no checkpoint retained at or before tick ")
+		return gd_copy(edit dst:,at: head,src: buf.as_slice().take(n))
+	var head: u32=GD_NONE
+	if code==7: head=gd_copy(edit dst:,at: 0,src: b"carry decode failed: ")
+	if code==9: head=gd_copy(edit dst:,at: 0,src: b"carry send refused: ")
+	return gd_copy(edit dst:,at: head,src: detail)

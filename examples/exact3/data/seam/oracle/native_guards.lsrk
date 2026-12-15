@@ -1,0 +1,40 @@
+fn seam_guard_socket_error() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	if seam_request_socket_error(status: 4,name: b"x",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_socket_error(status: 2,name: b"\xff",edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_request_socket_error(status: 3,name: b"x",edit dst: dst.as_mut_slice().tail_mut(70))!=SEAM_NONE: return false
+	if seam_request_socket_error(status: 3,name: b"x",edit dst: dst.as_mut_slice().tail_mut(65))!=SEAM_NONE: return false
+	return seam_request_socket_error(status: 3,name: b"x",edit dst: dst.as_mut_slice().tail_mut(64))==32
+
+fn seam_guard_graphql() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	let missing: u64=18446744073709551615
+	if seam_fetch_template_lookup(raw: b"!",path: b"",graphql: false,edit dst: dst.as_mut_slice())!=missing: return false
+	if seam_fetch_template_lookup(raw: b"{\x22errors\x22:[{}]}",path: b"",graphql: true,edit dst: dst.as_mut_slice())!=missing: return false
+	let raw=b"{\x22errors\x22:[{\x22message\x22:\x22x\x22,\x22extensions\x22:{\x22code\x22:\x22ok\x22}}]}"
+	let r=seam_fetch_template_lookup(raw:,path: b"",graphql: true,edit dst: dst.as_mut_slice())
+	return r==4294967299 and gr_eq(a: dst.as_slice(),b: b"xok")
+
+fn seam_guard_graphql_lengths() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	let raw=b"{\x22errors\x22:[{\x22message\x22:\x22abc\x22}]}"
+	let ok=seam_fetch_template_lookup(raw:,path: b"",graphql: true,edit dst: dst.as_mut_slice())
+	if ok!=12884901891 or not gr_eq(a: dst.as_slice(),b: b"abc"): return false
+	let too_long=b"{\x22errors\x22:[{\x22message\x22:\x22xx\x22,\x22extensions\x22:{\x22code\x22:\x22ok\x22}}]}"
+	return seam_fetch_template_lookup(raw: too_long,path: b"",graphql: true,edit dst: dst.as_mut_slice())==18446744073709551615
+
+fn seam_guard_fetch_body_bounds() -> bool:
+	facets no_gc, fuel
+	let spec=b"\x05\x00\x00\x00\x00"
+	let values=b"\x07\x00\x00\x00\x00"
+	var tmp: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=seam_fetches_body(spec:,values:,document: b"D",graphql: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n>64 or not gr_eq(a: dst.as_slice().take(n),b: b"\x00{\x22query\x22:\x22D\x22,\x22variables\x22:{}}"): return false
+	if seam_fetches_body(spec:,values:,document: b"D",graphql: false,edit tmp: tmp.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=SEAM_NONE: return false
+	if seam_fetches_body(spec:,values:,document: b"D",graphql: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(60))!=SEAM_NONE: return false
+	if seam_fetches_body(spec:,values:,document: b"D",graphql: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(53))!=SEAM_NONE: return false
+	return seam_fetches_body(spec:,values:,document: b"D",graphql: false,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(61))==3

@@ -1,0 +1,55 @@
+file	line	was	became	result
+key.lsrk	1	50000	49999	test_cc_key_limits
+key.lsrk	1	50000	50001	test_cc_key_limits
+key.lsrk	6	64	63	test_cc_key_limits
+key.lsrk	7	32	33	equivalent
+store.lsrk	74	<	<=	equivalent
+farkas.lsrk	41	false	true	test_cc_wide_division
+farkas.lsrk	134	rhs.bad	false	test_cc_row_overflow
+farkas.lsrk	136	terms==4294967295	false	test_cc_row_overflow
+farkas.lsrk	156	!=	==	test_cc_row_divisor
+forms.lsrk	101	==	!=	test_cc_wide_division
+forms.lsrk	124	>=	>	test_cc_negative_coefficient
+forms.lsrk	149	cv_less(l: a, r: b)	true	test_cc_negative_span
+forms.lsrk	178	or	and	test_cc_unsafe_operand
+forms.lsrk	199	h[2]!=0	false	test_cc_safe_check_refusal
+expr.lsrk	24	true	false	vector 5
+expr.lsrk	28	cc_is(h:, a: n, t: b"atan2")	false	vector 9
+expr.lsrk	35	cc_is(h:, a: n, t: b"ceil")	false	vector 16
+expr.lsrk	96	d==0	true	test_cc_unbound_domain
+expr.lsrk	97	h[d+1]==0	true	test_cc_unbound_domain
+expr.lsrk	99	tag==12 and cc_is(h:, a: x, t: b"old") and h[args]==1	true	test_cc_unbound_domain
+expr.lsrk	171	y==0	true	vector 40
+expr.lsrk	175	op==5	false	vector 45
+expr.lsrk	192	and	or	vector 50
+output.lsrk	87	weights	false	test_cc_weight_text
+output.lsrk	181	>	>=	test_cc_exact_check_space
+output.lsrk	186	ew.n>as_u64(errors.len)	true	test_cc_validator_failure
+proof.lsrk	9	!=	==	vector 95
+proof.lsrk	12	!=	==	vector 95
+proof.lsrk	12	it!=0 and h[2]==0	false	vector 95
+proof.lsrk	14	cc_eq(h:, a: h[row], b: key)	false	vector 95
+proof.lsrk	15	cc_eq(h:, a: h[row+1], b: key)	false	vector 97
+proof.lsrk	22	!=	==	test_cc_symbol_graph
+proof.lsrk	22	==	!=	test_cc_symbol_graph
+proof.lsrk	69	h[2]!=0	false	test_cc_probe_space
+exec.lsrk	139	h[2]!=0	false	equivalent
+exec.lsrk	214	cc_calls(edit h:, body:, name:, expr: false)	true	test_cc_skip_unrelated_action
+frame.lsrk	6	true	false	vector 3
+frame.lsrk	9	i!=0 and h[2]==0	false	vector 1
+frame.lsrk	19	pos>d.len or d.len-pos<25 or s.len>d.len-pos-25	false	test_cc_frame_sizes
+frame.lsrk	52	>	>=	test_cc_frame_sizes
+frame.lsrk	56	p==CA_FULL	false	test_cc_frame_sizes
+frame.lsrk	57	action!=0 or kind==2	true	vector 25
+frame.lsrk	57	==	!=	vector 25
+frame.lsrk	80	p==CA_FULL	false	test_cc_frame_close
+frame.lsrk	89	kind==1	true	test_cc_frame_kind
+frame.lsrk	99	n==CA_FULL	false	test_cc_frame_answer_space
+frame.lsrk	105	h[2]!=0	false	test_cc_frame_answer_space
+frame.lsrk	115	>	>=	equivalent
+entry.lsrk	11	cc_assume(edit h:, st:, expr: cc_item(h:, a: reqs, i: j), negated: 0)==0	false	vector 88
+entry.lsrk	29	cc_find(h:, rows: reads, name: key)!=0	false	vector 1
+entry.lsrk	34	cc_find(h:, rows: reads, name: key)!=0	false	vector 93
+entry.lsrk	36	h[2]!=0	false	test_cc_rejected_boot
+entry.lsrk	101	n>d.len	false	test_cc_cache_read_space
+entry.lsrk	193	and	or	equivalent

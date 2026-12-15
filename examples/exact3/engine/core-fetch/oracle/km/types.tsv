@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+types.lsrk	44	1	>	>=	refused	2	if r.top>cap or n>cap-r.top:
+types.lsrk	44	1	r.top>cap or n>cap-r.top	false	refused	2	if r.top>cap or n>cap-r.top:
+types.lsrk	44	1	r.top>cap or n>cap-r.top	true	refused	2	if r.top>cap or n>cap-r.top:
+types.lsrk	44	1	>	>=	refused	2	if r.top>cap or n>cap-r.top:
+types.lsrk	44	1	or	and	refused	2	if r.top>cap or n>cap-r.top:
+types.lsrk	44	2	-	+	refused	2	if r.top>cap or n>cap-r.top:
+types.lsrk	48	2	+	-	refused	3	r.top=p+n
+types.lsrk	53	1	==	!=	refused	3	if p==0: return 0
+types.lsrk	53	1	p==0	false	refused	2	if p==0: return 0
+types.lsrk	53	1	p==0	true	refused	3	if p==0: return 0
+types.lsrk	55	2	+	-	refused	1	w[p+1]=a
+types.lsrk	56	2	+	-	refused	3	w[p+2]=b
+types.lsrk	57	2	+	-	refused	2	w[p+3]=invalid
+types.lsrk	58	2	+	-	refused	2	w[p+4]=0
+types.lsrk	62	1	<	<=	refused	1	for k in 0..<n:
+types.lsrk	63	1	b[i+k]!=b[j+k]	true	refused	3	if b[i+k]!=b[j+k]: return false
+types.lsrk	63	1	false	true	refused	2	if b[i+k]!=b[j+k]: return false
+types.lsrk	63	1	!=	==	refused	2	if b[i+k]!=b[j+k]: return false
+types.lsrk	63	1	b[i+k]!=b[j+k]	false	refused	3	if b[i+k]!=b[j+k]: return false
+types.lsrk	63	2	+	-	refused	2	if b[i+k]!=b[j+k]: return false
+types.lsrk	63	2	+	-	refused	2	if b[i+k]!=b[j+k]: return false
+types.lsrk	64	1	true	false	refused	2	return true
+types.lsrk	67	1	(r.flags&16)==0	false	refused	2	if (r.flags&16)==0: return true
+types.lsrk	67	1	true	false	refused	2	if (r.flags&16)==0: return true
+types.lsrk	67	1	==	!=	refused	2	if (r.flags&16)==0: return true
+types.lsrk	67	1	(r.flags&16)==0	true	refused	2	if (r.flags&16)==0: return true
+types.lsrk	67	2	&	|	refused	3	if (r.flags&16)==0: return true
+types.lsrk	68	1	<	<=	refused	4	if r.nodes<as_u64(n) or r.bytes<as_u64(size):
+types.lsrk	68	1	r.nodes<as_u64(n) or r.bytes<as_u64(size)	false	refused	3	if r.nodes<as_u64(n) or r.bytes<as_u64(size):
+types.lsrk	68	1	or	and	refused	3	if r.nodes<as_u64(n) or r.bytes<as_u64(size):
+types.lsrk	68	1	r.nodes<as_u64(n) or r.bytes<as_u64(size)	true	refused	3	if r.nodes<as_u64(n) or r.bytes<as_u64(size):
+types.lsrk	68	1	<	<=	refused	2	if r.nodes<as_u64(n) or r.bytes<as_u64(size):
+types.lsrk	70	1	false	true	refused	2	return false
+types.lsrk	71	2	-	+	refused	5	r.nodes=r.nodes-as_u64(n)
+types.lsrk	72	2	-	+	refused	2	r.bytes=r.bytes-as_u64(size)
+types.lsrk	73	1	true	false	refused	2	return true
+types.lsrk	84	1	false	true	refused	2	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false, failed_row: false)
+types.lsrk	84	1	false	true	refused	3	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false, failed_row: false)
+types.lsrk	84	1	false	true	refused	3	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false, failed_row: false)
+types.lsrk	84	1	false	true	refused	3	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false, failed_row: false)

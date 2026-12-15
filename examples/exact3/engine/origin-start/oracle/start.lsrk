@@ -1,0 +1,81 @@
+// select = 0 uncalled, 1 rejected, 2 accepted, 3 accepted with account call.
+// catalog = 0 uncalled, 1 rejected, 2 accepted. Compare order as well as result.
+fn ost_admission_case(account, empty, absolute, partition, projected, writer, pages: bool, selection, catalog: u32, paged: bool, expect: u32) -> bool:
+	var action=ost_admit(stage: 0, account:, empty:, absolute:, partition:, projected:, writer:, source: false, pages:, ok: true)
+	if (action==20)!=(selection!=0): return false
+	if action==20:
+		action=ost_admit(stage: action, account:, empty:, absolute:, partition:, projected:, writer:, source: false, pages:, ok: selection!=1)
+		if partition and not account and selection>1 and action!=5: return false
+		if action==25:
+			action=ost_admit(stage: action, account:, empty:, absolute:, partition:, projected:, writer:, source: selection==3, pages:, ok: true)
+	if (action==21)!=(catalog!=0): return false
+	if action==21:
+		action=ost_admit(stage: action, account:, empty:, absolute:, partition:, projected:, writer:, source: false, pages:, ok: catalog==2)
+		if action==22 and paged: return false
+		if action==23:
+			action=ost_admit(stage: action, account:, empty:, absolute:, partition:, projected:, writer:, source: false, pages:, ok: paged)
+		if action==22 or action==24:
+			action=ost_admit(stage: 24, account:, empty:, absolute:, partition:, projected:, writer:, source: false, pages:, ok: true)
+	return action==expect
+
+pub fn test_ost_selection_order() -> bool:
+	if ost_install(partition: true, source: true)!=5: return false
+	if ost_install(partition: false, source: true)!=6: return false
+	if ost_install(partition: false, source: false)!=0: return false
+	if ost_reader(stage: 0, ok: true)!=1 or ost_reader(stage: 1, ok: true)!=3 or ost_reader(stage: 1, ok: false)!=2: return false
+	if ost_admit(stage: 0, account: true, empty: true, absolute: false, partition: false, projected: false, writer: true, source: false, pages: false, ok: true)!=2: return false
+	if ost_admit(stage: 24, account: false, empty: false, absolute: true, partition: false, projected: false, writer: false, source: false, pages: false, ok: false)!=7: return false
+	if ost_admit(stage: 21, account: true, empty: false, absolute: true, partition: true, projected: false, writer: false, source: true, pages: true, ok: true)!=22: return false
+	if ost_admit(stage: 20, account: true, empty: false, absolute: true, partition: true, projected: true, writer: true, source: true, pages: false, ok: true)!=21: return false
+	return ost_admit(stage: 0, account: true, empty: false, absolute: true, partition: true, projected: false, writer: false, source: false, pages: false, ok: true)==20
+
+pub fn test_ost_widths() -> bool:
+	if ost_width(4294967295)!=4294967295 or ost_width(4294967296)!=2: return false
+	if ost_capacity(name: 4294967295, detail: 0, app: 0)!=2: return false
+	if ost_capacity(name: 5, detail: 6, app: 7)!=178: return false
+	if ost_time(seconds: 5, nanos: 3, bound: 5, fraction: 4): return false
+	if ost_time(seconds: 4, nanos: 5, bound: 5, fraction: 4): return false
+	if not ost_time(seconds: 5, nanos: 4, bound: 5, fraction: 4): return false
+	if not ost_time(seconds: 5, nanos: 5, bound: 5, fraction: 4): return false
+	if not ost_time(seconds: 6, nanos: 0, bound: 5, fraction: 4): return false
+	return ost_time(seconds: 0, nanos: 0, bound: 0, fraction: 0)
+
+pub fn test_ost_writer() -> bool:
+	if ost_writer(mode: 0, event: 0)!=0: return false
+	if ost_writer(mode: 0, event: 1)!=1: return false
+	if ost_writer(mode: 1, event: 0)!=1: return false
+	if ost_writer(mode: 1, event: 3)!=0: return false
+	if ost_writer(mode: 1, event: 2)!=2: return false
+	if ost_writer(mode: 2, event: 1)!=2: return false
+	return ost_writer(mode: 2, event: 0)==2
+
+pub fn test_ost_wait_intervals() -> bool:
+	if ost_launch(stage: 0, result: 0)!=20 or ost_launch(stage: 20, result: 0)!=21: return false
+	if ost_launch(stage: 21, result: 0)!=22 or ost_launch(stage: 22, result: 0)!=30: return false
+	if ost_launch(stage: 22, result: 1)!=12 or ost_launch(stage: 21, result: 2)!=7: return false
+	if ost_launch(stage: 21, result: 1)!=23 or ost_launch(stage: 23, result: 1)!=4: return false
+	if ost_launch(stage: 23, result: 0)!=24 or ost_launch(stage: 24, result: 0)!=14: return false
+	if ost_launch(stage: 24, result: 1)!=25 or ost_launch(stage: 25, result: 1)!=7: return false
+	if ost_launch(stage: 25, result: 0)!=26 or ost_launch(stage: 26, result: 0)!=27: return false
+	if ost_launch(stage: 27, result: 0)!=28 or ost_launch(stage: 28, result: 0)!=31: return false
+	if ost_launch(stage: 28, result: 1)!=12 or ost_launch(stage: 1, result: 0)!=32: return false
+	if ost_launch(stage: 32, result: 0)!=27 or ost_launch(stage: 27, result: 3)!=29: return false
+	if ost_launch(stage: 27, result: 304)!=8 or ost_launch(stage: 27, result: 306)!=9: return false
+	if ost_launch(stage: 27, result: 301)!=17 or ost_launch(stage: 27, result: 315)!=17: return false
+	if ost_launch(stage: 27, result: 300)!=99 or ost_launch(stage: 27, result: 316)!=99: return false
+	if ost_launch(stage: 99, result: 3)!=99: return false
+	return ost_launch(stage: 21, result: 3)==99 and ost_launch(stage: 27, result: 1)==99
+
+pub fn test_ost_admission_conflicts() -> bool:
+	if ost_admit(stage: 0, account: false, empty: true, absolute: false, partition: true, projected: true, writer: false, source: true, pages: true, ok: false)!=2: return false
+	if ost_admit(stage: 0, account: false, empty: false, absolute: false, partition: true, projected: true, writer: false, source: true, pages: true, ok: false)!=10: return false
+	if ost_admit(stage: 0, account: true, empty: false, absolute: true, partition: false, projected: true, writer: false, source: true, pages: true, ok: false)!=1: return false
+	if ost_admit(stage: 20, account: false, empty: false, absolute: true, partition: true, projected: true, writer: true, source: true, pages: true, ok: false)!=305: return false
+	if ost_admit(stage: 21, account: false, empty: false, absolute: true, partition: false, projected: true, writer: true, source: false, pages: true, ok: false)!=3: return false
+	if ost_capacity(name: 4294967135, detail: 0, app: 0)!=4294967295: return false
+	return ost_capacity(name: 4294967136, detail: 0, app: 0)==2
+
+pub fn test_ost_oversize_key() -> bool:
+	if ost_path_header(absolute: false, key_bytes: 4294967296)!=10: return false
+	if ost_path_header(absolute: true, key_bytes: 4294967360)!=11: return false
+	return ost_path_header(absolute: true, key_bytes: 64)==0

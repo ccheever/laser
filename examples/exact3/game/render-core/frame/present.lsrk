@@ -1,0 +1,28 @@
+from "types.lsrk" import RcStamp
+
+@export_abi
+pub fn rc_frame_copy(data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<data.len: return false
+	for i in 0..<data.len: dst[i]=data[i]
+	return true
+
+@export_abi
+pub fn rc_frame_msaa(configured,depth,post,encoded,clear,lit,linear,attached,starts,discard: bool) -> bool:
+	return configured and not depth and not post and not encoded and clear and (not lit or linear) and (not attached or (starts and discard))
+
+@export_abi
+pub fn rc_frame_no_depth(fixed,colour,fault,multi,view: bool) -> bool:
+	return not fixed and colour and not fault and (not multi or view)
+
+@export_abi
+pub fn rc_frame_stamp(world,overlay: u64, target,phase: u32, producer,poses,camera,post: bool) -> RcStamp:
+	facets no_gc
+	var settled: u8=0
+	if not producer and (f32_from_bits(phase)>=1.0 or not (poses or camera or post)): settled=1
+	return RcStamp(world:,overlay:,settled:,target:)
+
+@export_abi
+pub fn rc_frame_wants(stamp: RcStamp, world,overlay: u64, scheduled,force,paused,deadline,rig,writing: bool) -> bool:
+	if (scheduled and force) or (not paused and deadline) or rig or writing: return true
+	return stamp.settled==0 or stamp.world!=world or stamp.overlay!=overlay

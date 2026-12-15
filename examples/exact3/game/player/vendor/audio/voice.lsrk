@@ -1,0 +1,301 @@
+// A slot owns a copy of its command followed by the route and live state.
+// 31 tag, 32..33 source and bus offsets, 34..36 onset/since/span,
+// 37..40 pan/last, 41..44 ramp, 45..48 release, 49..51 length/phase/noise,
+// 52 rebuild mark and 53..58 the two channels of pole memory.
+fn ga_track(a: Slice[u64], p: u32) -> GaTrack:
+	return GaTrack(value: ga_float(a[p]), goal: ga_float(a[p+1]), start: a[p+2], ticks: as_u32(a[p+3]), curve: as_u32(a[p+4]), phase: as_u32(a[p+5]))
+
+fn ga_at(t: GaTrack, tick: u64, phase: f32) -> f32:
+	let fraction=gc_sampling_exact_track_fraction(tick_lo: as_u32(tick), tick_hi: as_u32(tick>>32), phase:, start_lo: as_u32(t.start), start_hi: as_u32(t.start>>32), start_phase: t.phase, ticks: t.ticks, curve: t.curve, full: true)
+	return gc_sampling_exact_track_f32(value: t.value, goal: t.goal, fraction:, curve: t.curve)
+
+fn ga_constant(edit a: Slice[u64], p: u32, value: f32) -> unit:
+	a[p]=ga_bits(value)
+	a[p+1]=ga_bits(value)
+	for i in 2..<6:
+		a[p+i]=0
+
+fn ga_noise(w: Slice[u64], p: u32) -> u32:
+	let kind=w[p]
+	var a=w[p+1]
+	var b: u64=0
+	var c: u64=0
+	if kind==0:
+		b=a&4294967295
+		a=a>>32
+	if kind==2:
+		a=a^w[p+2]
+		b=w[p+4]
+		c=w[p+5]
+	let h=gd_word(v: gd_hasher(), word: kind, rounds: 1)
+	let x=gd_word(v: h, word: a, rounds: 1)
+	let y=gd_word(v: x, word: b, rounds: 1)
+	let z=gd_word(v: y, word: c, rounds: 1)
+	return as_u32(gd_finish(v: z, rounds: 1, final_rounds: 3))|1
+
+fn ga_vec(a: Slice[u64], p: u32) -> GMV3:
+	return GMV3(x: ga_float(a[p]), y: ga_float(a[p+1]), z: ga_float(a[p+2]))
+
+fn ga_quat(a: Slice[u64], p: u32) -> GMQuat:
+	return GMQuat(x: ga_float(a[p]), y: ga_float(a[p+1]), z: ga_float(a[p+2]), w: ga_float(a[p+3]))
+
+fn ga_spatial(m, bank: Slice[u64], s: u32) -> GaPair:
+	let ga_half: f32=0.5
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	if m[s+23]==0: return GaPair(l: 1.0, r: 1.0)
+	let p=as_u32(m[s+32])
+	let delta=gm_v3_sub(a: ga_vec(a: m, p: s+24), b: ga_vec(a: m, p: 20))
+	let q=gm_q_inverse(ga_quat(a: m, p: 23))
+	let local=gm_q_rotate(q:, v: delta)
+	let d=gm_v3_length(local)
+	if not gm_finite(d): return GaPair(l: 0.0, r: 0.0)
+	var pan=ga_nil
+	let eps: f32=0.000001
+	if d>eps: pan=ga_clamp(x: local.x/d, lo: -1.0, hi: 1.0)
+	var gain=ga_one
+	if m[1]!=4: gain=ga_distance_gain(model: bank[p+14], a: ga_float(bank[p+15]), b: ga_float(bank[p+16]), c: ga_float(bank[p+17]), d:, seed: as_u32(m[1]))
+	return GaPair(l: gain*f32_sqrt((ga_one+(-pan))*ga_half), r: gain*f32_sqrt((ga_one+pan)*ga_half))
+
+fn ga_samples(x: f32, rate: u64) -> u64:
+	return ga_trunc(f32_to_f64(gm_round(x*ga_as_float(rate))))
+
+fn ga_prepare(a: Slice[u64], p: u32, rate, fade, seed: u64) -> GaSource:
+	let ga_tau: f32=6.283185307179586
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	let kind=as_u32(a[p+1])
+	var attack=fade
+	var decay: u64=0
+	var sustain=ga_one
+	var release=fade
+	var length: u64=1
+	if kind!=0:
+		attack=ga_max(a: fade, b: ga_samples(x: ga_float(a[p+8]), rate:))
+		decay=ga_samples(x: ga_float(a[p+9]), rate:)
+		sustain=ga_float(a[p+10])
+		release=ga_max(a: fade, b: ga_samples(x: ga_float(a[p+11]), rate:))
+		length=ga_max(a: 1, b: ga_samples(x: ga_float(a[p+7]), rate:))
+	let low=ga_tau*ga_float(a[p+12])/ga_as_float(rate)
+	let high=ga_tau*ga_float(a[p+13])/ga_as_float(rate)
+	var l=ga_nil
+	var h=ga_nil
+	if low>ga_nil and seed!=49:
+		l=low/(ga_one+low)
+		if seed==48: l=low
+	if high>ga_nil and seed!=49: h=ga_one/(ga_one+high)
+	return GaSource(kind:, stereo: a[p+2]!=0, base: as_u32(a[p+4]), frames: ga_frames(count: a[p+5], stereo: a[p+2]), ratio: ga_double(a[p+3])/ga_double(rate), hz: ga_float(a[p+6]), attack:, decay:, sustain:, release:, length:, low: l, high: h)
+
+fn ga_step(pitch: f32, ratio: f64) -> u64:
+	return ga_trunc(f32_to_f64(pitch)*ratio*GA_FRACTION)
+
+fn ga_length(a: GaSource, pitch: f32, voice: bool) -> u64:
+	if voice: return GA_MAX
+	if a.kind!=0: return a.length
+	let d=ga_max(a: ga_step(pitch:, ratio: a.ratio), b: 1)
+	let length=ga_ceil64(hi: 0, lo: a.frames<<32, d:)
+	return length.lo
+
+fn ga_held(a: GaSource, n: u64) -> f32:
+	let ga_one: f32=1.0
+	if n<a.attack: return ga_as_float(n)/ga_as_float(a.attack)
+	if n-a.attack<a.decay:
+		let t=ga_as_float(n-a.attack)/ga_as_float(a.decay)
+		return ga_one+(a.sustain-ga_one)*t
+	return a.sustain
+
+// Negative is the end marker. A zero envelope still advances the source.
+fn ga_envelope(m: Slice[u64], s: u32, a: GaSource, n: u64) -> f32:
+	if m[s+45]!=0:
+		let t=n-m[s+46]
+		let fade=m[s+48]
+		if t>=fade: return -1.0
+		return ga_float(m[s+47])*ga_as_float(fade-t)/ga_as_float(fade)
+	let length=m[s+49]
+	if n>=length: return -1.0
+	let release=ga_max(a: 1, b: ga_min(a: a.release, b: length/2))
+	let off=length-release
+	if n<off: return ga_held(a:, n:)
+	return ga_held(a:, n: off)*ga_as_float(length-n)/ga_as_float(release)
+
+fn ga_release(edit m: Slice[u64], bank: Slice[u64], s: u32, at: u64, fade: bool) -> unit:
+	let ga_nil: f32=0.0
+	let a=ga_prepare(a: bank, p: as_u32(m[s+32]), rate: m[0], fade: m[27], seed: m[1])
+	let n=at-m[s+34]
+	var left=ga_sub(a: m[s+49], b: n)
+	if m[s+45]!=0: left=ga_sub(a: m[s+48], b: n-m[s+46])
+	var length=a.release
+	if fade: length=m[27]
+	if length<left:
+		let level=ga_envelope(m:, s:, a:, n:)
+		m[s+45]=1
+		m[s+46]=n
+		m[s+47]=ga_bits(gm_max(a: level, b: ga_nil))
+		m[s+48]=length
+
+fn ga_blep(t, dt: f32) -> f32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	if t<dt:
+		let x=t/dt
+		return x+x-x*x-ga_one
+	if t>ga_one-dt:
+		let x=(t-ga_one)/dt
+		return x*x+x+x+ga_one
+	return ga_nil
+
+fn ga_pcm(data: Slice[u8], p: u32) -> f32:
+	let word=as_u32(data[p])|(as_u32(data[p+1])<<8)
+	let signed=as_i32(word^32768)-32768
+	return f64_to_f32(i32_to_f64(signed)/32768.0)
+
+fn ga_between(data: Slice[u8], a, b: u32, fraction: f32, next: bool) -> f32:
+	let ga_nil: f32=0.0
+	let x=ga_pcm(data:, p: a)
+	var y=ga_nil
+	if next: y=ga_pcm(data:, p: b)
+	return x+(y-x)*fraction
+
+fn ga_frame(edit f: GaFrame, a: GaSource, pitch: f32, rate: u32, data: Slice[u8], voice: bool) -> bool:
+	let ga_tau: f32=6.283185307179586
+	let ga_half: f32=0.5
+	let ga_one: f32=1.0
+	if a.kind==0:
+		if (f.position>>32)>=a.frames:
+			if not voice: return false
+			f.position=f.position%(a.frames<<32)
+		let i=as_u32(f.position>>32)
+		var j=i+1
+		let next=as_u64(j)<a.frames
+		if not next: j=0
+		var stride: u32=2
+		if a.stereo: stride=4
+		let left=a.base+i*stride
+		let other=a.base+j*stride
+		let fraction=f64_to_f32(u32_to_f64(as_u32(f.position))/GA_FRACTION)
+		f.l=ga_between(data:, a: left, b: other, fraction:, next: next or voice)
+		f.r=f.l
+		if a.stereo: f.r=ga_between(data:, a: left+2, b: other+2, fraction:, next: next or voice)
+		f.position=f.position+%ga_step(pitch:, ratio: a.ratio)
+		return true
+	if a.kind==5:
+		var bits=f.noise
+		bits=bits^(bits<<13)
+		bits=bits^(bits>>17)
+		bits=bits^(bits<<5)
+		f.noise=bits
+		let divisor: f32=8388608.0
+		f.l=ga_real(bits>>8)/divisor-ga_one
+	else:
+		let hz=gm_min(a: a.hz*pitch, b: ga_real(rate)*ga_half)
+		let step=as_u32(ga_trunc(f32_to_f64(hz)/u32_to_f64(rate)*GA_FRACTION))
+		let phase=as_u32(f.position)
+		let scale: f32=4294967296.0
+		let t=ga_real(phase)/scale
+		let dt=ga_real(step)/scale
+		if a.kind==1: f.l=gm_sin(ga_tau*t)
+		if a.kind==2:
+			let fall=ga_real(phase+%2147483648)/scale
+			var x=ga_one
+			if t>=ga_half: x= -ga_one
+			f.l=x+ga_blep(t:, dt:)-ga_blep(t: fall, dt:)
+		if a.kind==3:
+			let two: f32=2.0
+			f.l=two*t-ga_one-ga_blep(t:, dt:)
+		if a.kind==4:
+			let four: f32=4.0
+			f.l=ga_one-four*gm_abs(t-ga_half)
+		f.position=as_u64(phase+%step)
+	f.r=f.l
+	return true
+
+fn ga_filter(edit state: GaPass, a: GaSource, x: f32) -> f32:
+	let ga_nil: f32=0.0
+	var y=x
+	if a.low!=ga_nil:
+		state.low=state.low+a.low*(x-state.low)
+		y=state.low
+	if a.high!=ga_nil:
+		state.high=a.high*((state.high+y)-state.prev)
+		state.prev=y
+		y=state.high
+	return y
+
+fn ga_pass(m: Slice[u64], p: u32) -> GaPass:
+	return GaPass(low: ga_float(m[p]), high: ga_float(m[p+1]), prev: ga_float(m[p+2]))
+
+fn ga_save_pass(edit m: Slice[u64], p: u32, pass: GaPass) -> unit:
+	m[p]=ga_bits(pass.low)
+	m[p+1]=ga_bits(pass.high)
+	m[p+2]=ga_bits(pass.prev)
+
+fn ga_frames_into(edit m: Slice[u64], bank: Slice[u64], s: u32, data: Slice[u8], edit bus: Slice[f32], seg: GaSegment) -> u32:
+	let ga_nil: f32=0.0
+	let ga_one: f32=1.0
+	let a=ga_prepare(a: bank, p: as_u32(m[s+32]), rate: m[0], fade: m[27], seed: m[1])
+	let voice=m[s+3]!=2
+	let gain=ga_track(a: m, p: s+11)
+	let pitch=ga_track(a: m, p: s+17)
+	let pan=GaPair(l: ga_float(m[s+37]), r: ga_float(m[s+38]))
+	var last=GaPair(l: ga_float(m[s+39]), r: ga_float(m[s+40]))
+	var ramp=GaRamp(l: ga_float(m[s+41]), r: ga_float(m[s+42]), left: as_u32(m[s+43]), length: as_u32(m[s+44]))
+	var f=GaFrame(position: m[s+50], noise: as_u32(m[s+51]), l: 0.0, r: 0.0)
+	var l=ga_pass(m:, p: s+53)
+	var r=ga_pass(m:, p: s+56)
+	let filtered=m[2]==0 and (a.low!=ga_nil or a.high!=ga_nil)
+	let base=as_u32(m[s+33])*512
+	let onset=m[s+34]
+	var reads: u64=0
+	if m[2]==0 and seg.seed!=51: reads=1
+	var n=seg.n
+	let limit=seg.n
+	for i in 0..<limit:
+		let at=seg.first+as_u64(i)
+		let phase=ga_as_float(ga_sub(a: at, b: seg.start))/ga_as_float(seg.length)
+		let envelope=ga_envelope(m:, s:, a:, n: at-onset)
+		if envelope<ga_nil:
+			n=i
+			break
+		let speed=ga_at(t: pitch, tick: seg.tick, phase:)
+		if not ga_frame(edit f:, a:, pitch: speed, rate: seg.rate, data:, voice:):
+			n=i
+			break
+		if seg.seed==51: reads+=1
+		if filtered:
+			reads+=1
+			f.l=ga_filter(edit state: l, a:, x: f.l)
+			if a.stereo and seg.seed!=56:
+				f.r=ga_filter(edit state: r, a:, x: f.r)
+			else:
+				f.r=f.l
+		var t=phase
+		if seg.seed==5: t=ga_nil
+		var g=ga_at(t: gain, tick: seg.tick, phase: t)
+		var shaped=envelope
+		if seg.seed==27:
+			g=g*envelope
+			shaped=ga_one
+		last.l=g*pan.l
+		last.r=g*pan.r
+		if ramp.left!=0:
+			let k=ga_real(ramp.left)/ga_real(ramp.length)
+			ramp.left=ramp.left-1
+			last.l=last.l+(ramp.l-last.l)*k
+			last.r=last.r+(ramp.r-last.r)*k
+		let p=base+i*2
+		bus[p]=bus[p]+f.l*last.l*shaped
+		bus[p+1]=bus[p+1]+f.r*last.r*shaped
+	m[18]=m[18]+reads
+	m[s+39]=ga_bits(last.l)
+	m[s+40]=ga_bits(last.r)
+	m[s+43]=as_u64(ramp.left)
+	m[s+50]=f.position
+	m[s+51]=as_u64(f.noise)
+	let save_l=ga_save_pass(edit m:, p: s+53, pass: l)
+	let save_r=ga_save_pass(edit m:, p: s+56, pass: r)
+	return n
+
+// Core's past predicate takes an already-started track.
+fn ga_track_past(tick_lo, tick_hi, start_lo, start_hi: u32) -> bool:
+	if not gc_sampling_exact_track_started(tick_lo:, tick_hi:, start_lo:, start_hi:): return false
+	return gc_sampling_exact_track_past(tick_lo:, tick_hi:, start_lo:, start_hi:)

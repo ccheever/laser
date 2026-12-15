@@ -1,0 +1,51 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "command": "sh oracle/run.sh",
+      "native64": {
+        "approved": 672,
+        "residual": 59
+      },
+      "wasm32": {
+        "approved": 672,
+        "residual": 59
+      }
+    },
+    "2": {
+      "replay": {
+        "command": "sh oracle/run.sh",
+        "three_arm_passed": 43,
+        "wasm_passed": 41,
+        "vectors": 111,
+        "differential": [
+          "1006351 digest comparisons passed (lengths 0..=520, block boundaries, parted, 1M generated)",
+          "1000562 stream comparisons passed (12B UTF-8 cuts, counters past 256/65536/u32::MAX, 1M generated)",
+          "1004096 UUID comparisons and short-buffer retries passed"
+        ]
+      },
+      "command": "sh oracle/mutate.sh",
+      "mutations_refused": 31
+    },
+    "3": {
+      "command": "sh oracle/integrate.sh",
+      "crate": "exact-data-crypto",
+      "crate_passed": 4,
+      "dependent": "exact-js-ibex",
+      "dependent_passed": 165,
+      "ignored": 1,
+      "public_interface": [
+        "130118 public rows compared, among them a fill of 2^32+77 bytes and digests of up to as many"
+      ]
+    }
+  },
+  "reference": {
+    "command": "sh oracle/reference.sh",
+    "passed": 10,
+    "ignored": 0
+  }
+}

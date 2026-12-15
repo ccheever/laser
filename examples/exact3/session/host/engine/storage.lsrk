@@ -1,0 +1,105 @@
+// A contiguous six-word row holds a tag, a verdict, a foreign handle or
+// clock bits, and three text spans. A header holds count, end and next
+// foreign payload slot. Rows publish only after all spans are copied.
+const SE_HEADER: u32=3
+const SE_WIDTH: u32=6
+const SE_INVALID: u32=4294967295
+
+@export_abi
+pub fn se_capacity(current: u32, required: u64) -> u32:
+	if required>4294967294: return SE_INVALID
+	if as_u64(current)>=required: return current
+	if current>=2147483647 or as_u64(current)*2<required: return as_u32(required)
+	return current*2
+
+@export_abi
+pub fn se_needs(rows: Slice[u64], a, b, c: u32) -> u64:
+	if rows.len<SE_HEADER or rows[0]>715827881 or rows[1]>4294967294: return SE_NONE
+	let r=se_capacity(current: rows.len, required: 9+rows[0]*6)
+	let bytes=as_u64(a)+as_u64(b)+as_u64(c)+rows[1]
+	if r==SE_INVALID or bytes>4294967294: return SE_NONE
+	return (as_u64(r)<<32)|bytes
+
+fn se_span(edit data: Slice[u8], p: u32, text: Slice[u8]) -> u64:
+	for j in 0..<text.len:
+		data[p+j]=text[j]
+	return (as_u64(p)<<32)|as_u64(text.len)
+
+@export_abi
+pub fn se_append(edit rows: Slice[u64], edit data: Slice[u8], tag, verdict: u32, scalar: u64, a, b, c: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let need=se_needs(rows:, a: a.len, b: b.len, c: c.len)
+	if need==SE_NONE or as_u32(need>>32)>rows.len or as_u32(need)>data.len: return SE_INVALID
+	if not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21): return SE_INVALID
+	if verdict!=99 and verdict>21: return SE_INVALID
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len) or base_validate(c)!=as_u64(c.len): return SE_INVALID
+	let offset=SE_HEADER+SE_WIDTH*as_u32(rows[0])
+	let p=as_u32(rows[1])
+	var value=scalar
+	var transfer: u32=0
+	if tag==13 or tag==7:
+		if rows[2]>=4294967294: return SE_INVALID
+		value=rows[2]
+		transfer=as_u32(value)+1
+	rows[offset]=as_u64(tag)
+	rows[offset+1]=as_u64(verdict)
+	rows[offset+2]=value
+	rows[offset+3]=se_span(edit data:, p:, text: a)
+	rows[offset+4]=se_span(edit data:, p: p+a.len, text: b)
+	rows[offset+5]=se_span(edit data:, p: p+a.len+b.len, text: c)
+	if transfer!=0: rows[2]=as_u64(transfer)
+	rows[1]=as_u64(as_u32(need))
+	rows[0]+=1
+	return transfer
+
+@export_abi
+pub fn se_row(rows: Slice[u64], index: u32, edit dst: Slice[u64]) -> bool:
+	if rows.len<SE_HEADER or dst.len<SE_WIDTH: return false
+	if as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH: return false
+	let pos=SE_HEADER+index*SE_WIDTH
+	for i in 0..<SE_WIDTH:
+		dst[i]=rows[pos+i]
+	return true
+
+@export_abi
+pub fn se_clear(edit rows: Slice[u64]) -> u32:
+	if rows.len<SE_HEADER or rows[2]>4294967294: return SE_INVALID
+	let release=as_u32(rows[2])
+	for i in 0..<SE_HEADER:
+		rows[i]=0
+	return release
+
+// High word is a journal index. Low word requests act (1), remint
+// then act (2), present (3), reject a verdict (4), or drain (5).
+// Never advance past a record until the carrier has presented it.
+@export_abi
+pub fn se_walk(rows: Slice[u64], previous: u64, actual: u32) -> u64:
+	facets no_gc, fuel
+	if rows.len<SE_HEADER or rows[0]>as_u64((rows.len-SE_HEADER)/SE_WIDTH): return SE_NONE
+	let step=as_u32(previous)
+	var item=previous>>32
+	if previous!=0:
+		if item>=rows[0]: return SE_NONE
+		if step==1 or step==2:
+			let pos=SE_HEADER+as_u32(item)*SE_WIDTH
+			if rows[pos]>26 or rows[pos+1]>99: return SE_NONE
+			let result=se_replay(tag: as_u32(rows[pos]), expected: as_u32(rows[pos+1]), actual:, after: true)
+			return (item<<32)|as_u64(result)
+		if step!=3: return SE_NONE
+		item+=1
+	while item<rows[0]:
+		let pos=SE_HEADER+as_u32(item)*SE_WIDTH
+		if rows[pos]>26 or rows[pos+1]>99: return SE_NONE
+		let request=se_replay(tag: as_u32(rows[pos]), expected: as_u32(rows[pos+1]), actual: 99, after: false)
+		if request!=0: return (item<<32)|as_u64(request)
+		item+=1
+	return 5
+
+// The host lends one opaque capability per request. Zero transfers
+// the previous match. SE_INVALID refuses the replay without a match.
+@export_abi
+pub fn se_find(count, previous: u32, matched: bool) -> u32:
+	if count==SE_INVALID or previous>count: return SE_INVALID
+	if previous!=0 and matched: return 0
+	if previous==count: return SE_INVALID
+	return previous+1

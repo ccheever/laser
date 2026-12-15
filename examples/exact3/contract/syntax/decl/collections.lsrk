@@ -1,0 +1,400 @@
+const CS_DECL_DIRECTIONS: Slice[u8]=b"\x00asc\x00desc\x01"
+const CS_DECL_OPS: Slice[u8]=b"add\x00put\x00set\x00remove\x00"
+const CS_DECL_PAGING: Slice[u8]=b"lower-collection-next|declare `next` on the `source` that serves this collection"
+const CS_DECL_AUTHORITY: Slice[u8]=b"syntax-collection-authority|this collection requires `origin` authority, or `from <source>()` for a declared source's rows"
+const CS_DECL_CONTINUE: Slice[u8]=b"syntax-write-continuation|read a named write's status with `pending(result)` or `failed(result)` after `write result = \xe2\x80\xa6`"
+
+fn cs_p_at_write(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"write") or cs_p_peek2(p:, tokens:)!=CS_T_IDENT: return false
+  var q=p
+  q.pos=q.pos+1
+  let name=cs_p_ident(edit p: q, tokens:, text:)
+  if name.status!=CS_OK: return false
+  return cs_p_at_punct(p: q, tokens:, text:, word: b".") or cs_p_at_punct(p: q, tokens:, text:, word: b"=")
+
+fn cs_p_collection_write(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  let start=p.pos
+  let check16=cs_p_expect_word(edit p:, tokens:, text:, word: b"write")
+  if check16.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `write`, found %d", x: CS_NONE, y: CS_NONE)
+  let first_result=cs_p_ident(edit p:, tokens:, text:)
+  if first_result.status!=CS_OK: return first_result
+  let first=first_result.value
+  var target=first
+  var result=CS_NONE
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+    result=first
+    let second_result=cs_p_ident(edit p:, tokens:, text:)
+    if second_result.status!=CS_OK: return second_result
+    let second=second_result.value
+    target=second
+  let check24=cs_p_expect_punct(edit p:, tokens:, text:, word: b".")
+  if check24.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `.`, found %d", x: CS_NONE, y: CS_NONE)
+  let op=cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_OPS)
+  if op==CS_NONE: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-collection-operation|use `add`, `put`, `set` or `remove`", x: CS_NONE, y: CS_NONE)
+  let operation_result=cs_p_ident(edit p:, tokens:, text:)
+  if operation_result.status!=CS_OK: return operation_result
+  let operation=operation_result.value
+  let check28=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+  if check28.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+  let args_result=cs_decl_child(edit p:, edit a:, replies:, op: 2, arg: CS_NONE)
+  if args_result.status!=CS_OK: return args_result
+  let args=args_result.value
+  if cs_p_at_ident(p:, tokens:, text:, word: b"then") or cs_p_at_ident(p:, tokens:, text:, word: b"else"): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_CONTINUE, x: CS_NONE, y: CS_NONE)
+  let res31=cs_p_newline(edit p:, tokens:)
+  if res31.status!=CS_OK: return res31
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT and (cs_decl_second(p:, tokens:, text:, word: b"then") or cs_decl_second(p:, tokens:, text:, word: b"else")):
+    let indent=cs_p_next(edit p:, tokens:)
+    return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_CONTINUE, x: CS_NONE, y: CS_NONE)
+  let root=cs_decl_row(edit a:, ty: 70, tag: 0, n: 9)
+  if root==CS_NONE: return cs_decl_full()
+  let lo=tokens[target*11+6]
+  let hi=tokens[operation*11+7]
+  a[root+3]=start
+  a[root+4]=target
+  a[root+5]=target
+  a[root+6]=op
+  a[root+7]=operation
+  a[root+8]=result
+  a[root+9]=args
+  a[root+10]=lo
+  a[root+11]=hi
+  let extent=cs_decl_row(edit a:, ty: 0, tag: 2, n: 2)
+  if extent==CS_NONE: return cs_decl_full()
+  a[extent+3]=start
+  a[extent+4]=p.pos
+  let link41=cs_decl_append(edit a:, head: 0+11, item: extent)
+  return CsResult(status: CS_OK, value: root)
+
+// Each prior row stores its name, first and optional second key tokens
+// and a served flag. An authored declaration shadows forward lookahead.
+fn cs_decl_keys(p: CsParser, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], name: u32, origin: bool) -> CsResult:
+  facets fuel
+  let count=prior.len/4
+  for j in 0..<count:
+    let off=j*4
+    if cs_decl_same(tokens:, text:, x: prior[off], y: name):
+      if origin and prior[off+3]!=0: return CsResult(status: CS_NONE, value: CS_NONE)
+      return CsResult(status: prior[off+1], value: prior[off+2])
+  var scan=p.pos
+  while p.tokens-scan>=7:
+    let i=scan
+    scan+=1
+    if tokens[i*11+2]!=1 or tokens[i*11]!=0 or not cs_decl_is(tokens:, text:, idx: i, word: b"collection"): continue
+    if tokens[(i+1)*11]!=0 or not cs_decl_same(tokens:, text:, x: i+1, y: name) or tokens[(i+2)*11]!=5 or not cs_decl_is(tokens:, text:, idx: i+2, word: b":") or tokens[(i+3)*11]!=0: continue
+    var field=i+4
+    if tokens[field*11]==5 and cs_decl_is(tokens:, text:, idx: field, word: b":") and tokens[(field+1)*11]==6 and tokens[(field+2)*11]==7:
+      field+=3
+    else if tokens[field*11]==6 and tokens[(field+1)*11]==7:
+      field+=2
+    if p.tokens-field<3: break
+    if tokens[field*11]!=0 or not cs_decl_is(tokens:, text:, idx: field, word: b"key"): continue
+    if tokens[(field+1)*11]==0:
+      if origin and field==i+4 and (tokens[(field+2)*11]!=0 or not cs_decl_is(tokens:, text:, idx: field+2, word: b"origin")): break
+      return CsResult(status: field+1, value: CS_NONE)
+    if not origin and tokens[(field+1)*11]==5 and cs_decl_is(tokens:, text:, idx: field+1, word: b"("):
+      if p.tokens-i<10: break
+      if tokens[(i+6)*11]==0 and tokens[(i+7)*11]==5 and cs_decl_is(tokens:, text:, idx: i+7, word: b",") and tokens[(i+8)*11]==0 and tokens[(i+9)*11]==5 and cs_decl_is(tokens:, text:, idx: i+9, word: b")"):
+        return CsResult(status: i+6, value: i+8)
+  return CsResult(status: CS_NONE, value: CS_NONE)
+
+fn cs_p_implicit_collection_key(p: CsParser, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], name: u32) -> CsResult:
+  if name==CS_NONE: return CsResult(status: CS_NONE, value: CS_NONE)
+  return cs_decl_keys(p:, tokens:, text:, prior:, name:, origin: false)
+
+fn cs_p_view_write_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], start: u32, element, first, method: bool) -> bool:
+  if not element or not first or not method or start>p.pos or p.pos-start!=3: return false
+  if tokens[start*11]!=0 or tokens[(start+1)*11]!=5 or not cs_decl_is(tokens:, text:, idx: start+1, word: b"."): return false
+  if cs_decl_index(tokens:, text:, id: start+2, table: CS_DECL_OPS)==CS_NONE: return false
+  let keys=cs_decl_keys(p:, tokens:, text:, prior:, name: start, origin: true)
+  return keys.status!=CS_NONE
+
+@export_abi
+pub fn cs_decl_query(tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], pos, op, start: u32, element, first, method: bool) -> CsResult:
+  var p=cs_p_init(tokens.len/11)
+  if pos>=p.tokens or tokens.len%11!=0 or prior.len%4!=0 or op>2 or (op==1 and start>=p.tokens) or cs_invalid_utf8(text)!=CS_NONE: return CsResult(status: CS_NONE, value: CS_NONE)
+  p.pos=pos
+  if op==0:
+    if cs_p_at_write(p:, tokens:, text:): return CsResult(status: CS_OK, value: 1)
+    return CsResult(status: CS_OK, value: 0)
+  if op==1:
+    return cs_p_implicit_collection_key(p:, tokens:, text:, prior:, name: start)
+  if cs_p_view_write_error(p:, tokens:, text:, prior:, start:, element:, first:, method:): return CsResult(status: CS_OK, value: 1)
+  return CsResult(status: CS_OK, value: 0)
+
+fn cs_decl_order(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], root: u32, served: bool, directions: Slice[u8]) -> CsResult:
+  facets fuel
+  let at=p.pos
+  let check103=cs_p_expect_word(edit p:, tokens:, text:, word: b"order")
+  if check103.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `order`, found %d", x: CS_NONE, y: CS_NONE)
+  let key=a[root+6]
+  let second_key=a[root+8]
+  var field=CS_NONE
+  var desc: u32=0
+  var ranked: u32=0
+  if cs_p_at_ident(p:, tokens:, text:, word: b"served"):
+    let ranked_at=p.pos
+    let token=cs_p_next(edit p:, tokens:)
+    if not served: return cs_decl_bad(edit a:, at: ranked_at, msg: b"syntax-collection-order-key|order the collection by its key: `order (%x)`", x: key, y: CS_NONE)
+    ranked=1
+  else:
+    let check115=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+    if check115.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+    let first_result=cs_p_field_name(edit p:, tokens:)
+    if first_result.status!=CS_OK: return first_result
+    let first=first_result.value
+    field=first
+    var second=CS_NONE
+    if served and cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      let more_result=cs_p_field_name(edit p:, tokens:)
+      if more_result.status!=CS_OK: return more_result
+      let more=more_result.value
+      second=more
+    var begin: u32=0
+    var direction=false
+    var explicit=false
+    for i in 0..<directions.len:
+      if directions[i]>1: continue
+      let tail=directions.tail(begin)
+      if (i==begin and cs_p_at_punct(p:, tokens:, text:, word: b")")) or (i>begin and cs_p_at_ident(p:, tokens:, text:, word: tail.take(i-begin))):
+        desc=as_u32(directions[i])
+        direction=true
+        explicit=i>begin
+        break
+      begin=i+1
+    if served and (not cs_decl_same(tokens:, text:, x: first, y: key) or not cs_decl_same(tokens:, text:, x: second, y: second_key) or cs_p_at_punct(p:, tokens:, text:, word: b",") or desc!=0 or (second_key!=CS_NONE and explicit)):
+      if second_key==CS_NONE: return cs_decl_bad(edit a:, at: first, msg: b"syntax-collection-order-key|order the collection by its key: `order (%x)`", x: key, y: CS_NONE)
+      return cs_decl_bad(edit a:, at: first, msg: b"syntax-collection-order-key|order the collection by its key: `order (%x, %y)`", x: key, y: second_key)
+    if explicit:
+      let order_word=cs_p_next(edit p:, tokens:)
+    if not served and (not direction or not cs_p_at_punct(p:, tokens:, text:, word: b")")):
+      return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-collection-order-field-count|order by one field: write %r", x: directions.len, y: CS_NONE)
+    let check141=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+    if check141.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
+  let res142=cs_p_newline(edit p:, tokens:)
+  if res142.status!=CS_OK: return res142
+  if a[root+12]!=CS_NONE:
+    return cs_decl_bad(edit a:, at: at, msg: b"syntax-duplicate-declaration|collection order `%x` is declared twice; first declared at %f", x: a[root+3], y: a[root+12])
+  a[root+9]=field
+  a[root+10]=desc
+  a[root+11]=ranked
+  a[root+12]=at
+  return CsResult(status: CS_OK, value: root)
+
+fn cs_decl_collection_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], root: u32, served: bool, directions: Slice[u8]) -> CsResult:
+  let at=p.pos
+  if cs_p_at_ident(p:, tokens:, text:, word: b"partition") and not cs_decl_second(p:, tokens:, text:, word: b"from") and not cs_decl_second(p:, tokens:, text:, word: b"at"):
+    let kw=cs_p_next(edit p:, tokens:)
+    if a[root+16]!=CS_NONE:
+      return cs_decl_bad(edit a:, at: at, msg: b"syntax-duplicate-declaration|collection partition `%x` is declared twice; first declared at %f", x: a[root+3], y: a[root+16])
+    let scope_result=cs_p_field_name(edit p:, tokens:)
+    if scope_result.status!=CS_OK: return scope_result
+    let scope=scope_result.value
+    if not cs_decl_is(tokens:, text:, idx: scope, word: b"account"): return cs_decl_bad(edit a:, at: scope, msg: b"syntax-collection-partition|partition scope `%x` is unavailable: use `partition account keep-sealed` in this slice", x: scope, y: CS_NONE)
+    let policy_result=cs_p_field_name(edit p:, tokens:)
+    if policy_result.status!=CS_OK: return policy_result
+    let policy=policy_result.value
+    if not cs_decl_is(tokens:, text:, idx: policy, word: b"keep-sealed"): return cs_decl_bad(edit a:, at: policy, msg: b"syntax-collection-partition|partition policy `%x` is unavailable: use `partition account keep-sealed` in this slice", x: policy, y: CS_NONE)
+    if served: return cs_decl_bad(edit a:, at: at, msg: b"syntax-collection-partition|only an `origin` collection declares `partition account keep-sealed` in this slice", x: CS_NONE, y: CS_NONE)
+    let res162=cs_p_newline(edit p:, tokens:)
+    if res162.status!=CS_OK: return res162
+    a[root+16]=at
+    return CsResult(status: CS_OK, value: root)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"next") and not cs_decl_second(p:, tokens:, text:, word: b"from"): return cs_decl_bad(edit a:, at: at, msg: CS_DECL_PAGING, x: CS_NONE, y: CS_NONE)
+  if not cs_decl_second(p:, tokens:, text:, word: b"from") and not cs_decl_second(p:, tokens:, text:, word: b"at"):
+    return cs_decl_order(edit p:, tokens:, text:, edit a:, replies:, root:, served:, directions:)
+  let field_result=cs_p_field_name(edit p:, tokens:)
+  if field_result.status!=CS_OK: return field_result
+  let field=field_result.value
+  if cs_p_at_ident(p:, tokens:, text:, word: b"at"): return cs_decl_bad(edit a:, at: p.pos, msg: b"lower-collection-field-path|write `%x from \x22/path\x22` to read a field from a JSON Pointer", x: field, y: CS_NONE)
+  let check170=cs_p_expect_word(edit p:, tokens:, text:, word: b"from")
+  if check170.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `from`, found %d", x: CS_NONE, y: CS_NONE)
+  if not served: return cs_decl_bad(edit a:, at: field, msg: b"lower-collection-field-path|only a served collection reads fields from a JSON Pointer", x: field, y: CS_NONE)
+  let pointer=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return cs_decl_bad(edit a:, at: pointer, msg: b"syntax-expected-string|expected a JSON Pointer in quotes in quotes, found %d", x: CS_NONE, y: CS_NONE)
+  let literal=cs_p_next(edit p:, tokens:)
+  if cs_decl_is(tokens:, text:, idx: field, word: b"next") and cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF: return cs_decl_bad(edit a:, at: field, msg: CS_DECL_PAGING, x: CS_NONE, y: CS_NONE)
+  let res176=cs_p_newline(edit p:, tokens:)
+  if res176.status!=CS_OK: return res176
+  let prev=cs_decl_find(a:, tokens:, text:, last: a[root+18], name: field)
+  if prev!=CS_NONE:
+    return cs_decl_bad(edit a:, at: field, msg: b"syntax-duplicate-declaration|collection field path `%x` is declared twice; first declared at %f", x: field, y: a[prev+3])
+  let path=cs_decl_row(edit a:, ty: 66, tag: 0, n: 4)
+  if path==CS_NONE: return cs_decl_full()
+  a[path+3]=field
+  a[path+4]=field
+  a[path+5]=pointer
+  a[path+6]=pointer
+  let link182=cs_decl_append(edit a:, head: root+18, item: path)
+  return CsResult(status: CS_OK, value: root)
+
+fn cs_p_collection(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], directions: Slice[u8]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let check188=cs_p_expect_word(edit p:, tokens:, text:, word: b"collection")
+  if check188.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `collection`, found %d", x: CS_NONE, y: CS_NONE)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link192=cs_decl_append(edit a:, head: 0+11, item: name_mark)
+  let check193=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+  if check193.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
+  let shape_result=cs_p_ident(edit p:, tokens:, text:)
+  if shape_result.status!=CS_OK: return shape_result
+  let shape=shape_result.value
+  let implicit=cs_decl_colon(edit p:, tokens:, text:) or cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE
+  if implicit:
+    let res197=cs_p_newline(edit p:, tokens:)
+    if res197.status!=CS_OK: return res197
+    if not cs_decl_indent(edit p:, tokens:):
+      return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-collection-authority|write an indented `key <field>` line", x: CS_NONE, y: CS_NONE)
+  let kw=p.pos
+  let check201=cs_p_expect_word(edit p:, tokens:, text:, word: b"key")
+  if check201.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `key`, found %d", x: CS_NONE, y: CS_NONE)
+  let tuple=cs_p_eat_punct(edit p:, tokens:, text:, word: b"(")
+  let key_result=cs_p_field_name(edit p:, tokens:)
+  if key_result.status!=CS_OK: return key_result
+  let key=key_result.value
+  var second=CS_NONE
+  if tuple:
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): return cs_decl_bad(edit a:, at: key, msg: b"syntax-collection-key|write a single key without parentheses: `key %x`", x: key, y: CS_NONE)
+    let other_result=cs_p_field_name(edit p:, tokens:)
+    if other_result.status!=CS_OK: return other_result
+    let other=other_result.value
+    if cs_p_at_punct(p:, tokens:, text:, word: b","): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-collection-key|a collection key has one field (`key a`) or two (`key (a, b)`)", x: CS_NONE, y: CS_NONE)
+    let check209=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+    if check209.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
+    if cs_decl_same(tokens:, text:, x: key, y: other): return cs_decl_bad(edit a:, at: other, msg: b"syntax-collection-key|use two distinct key fields, not `(%x, %y)`", x: key, y: other)
+    second=other
+  let root=cs_decl_row(edit a:, ty: 68, tag: 0, n: 16)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=name
+  a[root+4]=shape
+  a[root+5]=shape
+  a[root+6]=key
+  a[root+7]=kw
+  a[root+8]=second
+  a[root+9]=key
+  a[root+10]=0
+  a[root+11]=0
+  a[root+13]=start
+  a[root+14]=kw
+  a[root+17]=key
+  var served=false
+  if not implicit:
+    a[root+14]=p.pos
+    if cs_p_at_ident(p:, tokens:, text:, word: b"from"):
+      let from_kw=cs_p_next(edit p:, tokens:)
+      let source_result=cs_p_ident(edit p:, tokens:, text:)
+      if source_result.status!=CS_OK: return source_result
+      let source=source_result.value
+      let check220=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+      if check220.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+      let args_result=cs_decl_child(edit p:, edit a:, replies:, op: 2, arg: CS_NONE)
+      if args_result.status!=CS_OK: return args_result
+      let args=args_result.value
+      let authority=cs_decl_row(edit a:, ty: 65, tag: 0, n: 3)
+      if authority==CS_NONE: return cs_decl_full()
+      a[authority+3]=source
+      a[authority+4]=source
+      a[authority+5]=args
+      a[root+15]=authority
+      served=true
+    else if cs_p_at_ident(p:, tokens:, text:, word: b"origin"):
+      let origin=cs_p_next(edit p:, tokens:)
+    else:
+      return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_AUTHORITY, x: CS_NONE, y: CS_NONE)
+  else if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE:
+    return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_AUTHORITY, x: CS_NONE, y: CS_NONE)
+  if second!=CS_NONE and not served:
+    return cs_decl_bad(edit a:, at: second, msg: b"type-collection-key|an origin collection takes one string key; a two-field key is for a served collection", x: CS_NONE, y: CS_NONE)
+  let res234=cs_decl_header(edit p:, tokens:, text:)
+  if res234.status!=CS_OK: return res234
+  var empty=true
+  if implicit or cs_decl_indent(edit p:, tokens:):
+    while cs_p_block_more(edit p:, tokens:):
+      let res238=cs_decl_collection_line(edit p:, tokens:, text:, edit a:, replies:, root:, served:, directions:)
+      if res238.status!=CS_OK: return res238
+      empty=false
+  if served and empty: return cs_decl_bad(edit a:, at: start, msg: b"syntax-empty-block|`collection` needs a non-empty indented body", x: CS_NONE, y: CS_NONE)
+  if a[root+12]==CS_NONE:
+    if served: return cs_decl_bad(edit a:, at: start, msg: b"syntax-collection-order-key|add `order (\xe2\x80\xa6)` or `order served` to the collection", x: CS_NONE, y: CS_NONE)
+    a[root+12]=key
+  let extent=cs_decl_row(edit a:, ty: 0, tag: 2, n: 2)
+  if extent==CS_NONE: return cs_decl_full()
+  a[extent+3]=start
+  a[extent+4]=p.pos
+  let link246=cs_decl_append(edit a:, head: 0+11, item: extent)
+  if a[10]!=CS_NONE:
+    let count=replies[1]
+    for i in 0..<count:
+      let j=2+4*i
+      let lo=replies[j]
+      let tail=text.tail(lo)
+      if cs_decl_is(tokens:, text:, idx: name, word: tail.take(replies[j+1]-lo)):
+        a[8]=replies[j+2]
+        a[9]=replies[j+3]
+        return cs_decl_bad(edit a:, at: start, msg: b"syntax-duplicate-declaration|collection `%x` is declared twice; first declared at %p", x: name, y: CS_NONE)
+  return CsResult(status: CS_OK, value: root)
+
+fn cs_decl_order_forms(directions: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+  facets fuel
+  var pos=at
+  var begin: u32=0
+  for i in 0..<directions.len:
+    if directions[i]>1: continue
+    if begin!=0: pos=cs_bytes(edit dst:, pos:, src: b" or ")
+    pos=cs_bytes(edit dst:, pos:, src: b"`order (field")
+    if begin!=i:
+      let tail=directions.tail(begin)
+      pos=cs_bytes(edit dst:, pos:, src: b" ")
+      pos=cs_bytes(edit dst:, pos:, src: tail.take(i-begin))
+    pos=cs_bytes(edit dst:, pos:, src: b")`")
+    begin=i+1
+  return pos
+
+// Query and display requests share the same record/replay boundary.
+// A key result is an ordered tree of one member or a composite call.
+// Input expressions remain opaque handles owned by the child parser.
+fn cs_decl_lookup(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], op: u32) -> CsResult:
+  if op==303:
+    a[8]=0
+    a[9]=text.len
+    return cs_decl_bad(edit a:, at: 0, msg: b"syntax-list-type|write `%s[]`: a list type is `T[]`, as in TypeScript", x: CS_NONE, y: CS_NONE)
+  if op==300:
+    return cs_decl_query(tokens:, text:, prior: replies.take(0), pos: 0, op: 0, start: 0, element: false, first: false, method: false)
+  if replies.len<6 or replies[0]>=p.tokens or (replies.len-6)%4!=0:
+    return CsResult(status: CS_DECL_INPUT, value: 0)
+  p.pos=replies[0]
+  let start=replies[1]
+  let prior=replies.tail(6)
+  if op==301:
+    let keys=cs_decl_query(tokens:, text:, prior:, pos: p.pos, op: 1, start:, element: false, first: false, method: false)
+    if keys.status==CS_NONE: return CsResult(status: CS_OK, value: CS_NONE)
+    let first=cs_decl_row(edit a:, ty: 58, tag: 0, n: 1)
+    if first==CS_NONE: return cs_decl_full()
+    a[first+3]=keys.status
+    if keys.value==CS_NONE: return CsResult(status: CS_OK, value: first)
+    let second=cs_decl_row(edit a:, ty: 58, tag: 0, n: 1)
+    if second==CS_NONE: return cs_decl_full()
+    a[second+3]=keys.value
+    let call=cs_decl_row(edit a:, ty: 58, tag: 1, n: 2)
+    if call==CS_NONE: return cs_decl_full()
+    a[call+3]=first
+    a[call+4]=second
+    return CsResult(status: CS_OK, value: call)
+  let off=replies[3]
+  let mid=replies[4]
+  if mid>text.len or off>mid: return CsResult(status: CS_DECL_INPUT, value: start)
+  let node=text.tail(off)
+  let name=node.take(mid-off)
+  let err=text.tail(mid)
+  let element=name.len==5 and name.eq_at(0,b"write")
+  let method=err.len==18 and err.eq_at(0,b"syntax-method-call")
+  let view=cs_decl_query(tokens:, text:, prior:, pos: p.pos, op: 2, start:, element:, first: replies[2]!=0, method:)
+  if view.value==1:
+    return cs_decl_bad(edit a:, at: start, msg: b"syntax-write-outside-action|put the collection write inside an action", x: CS_NONE, y: CS_NONE)
+  return CsResult(status: CS_OK, value: 0)

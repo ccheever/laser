@@ -1,0 +1,325 @@
+// The template controls select one of three argument slots. 1..3 use
+// decimal, 4..6 fixed-width hex, 7..9 UTF-8 (including nested fragments).
+// Failure returns GD_NONE and the destination remains unpublished.
+fn gr_render(edit dst: Slice[u8], template: Slice[u8], a, b, c: u64, x, y, z: Slice[u8]) -> u32:
+	var n: u32=0
+	var digits: FixedArray[u8, 20]=fixed_new()
+	for i in 0..<template.len:
+		let ch=template[i]
+		if n>dst.len: return GD_NONE
+		if ch>=10:
+			if n==dst.len: return GD_NONE
+			dst[n]=ch
+			n+=1
+		else if ch>=7:
+			if ch==7:
+				n=gd_text(edit dst:, at: n, part: x)
+			else if ch==8:
+				n=gd_text(edit dst:, at: n, part: y)
+			else:
+				n=gd_text(edit dst:, at: n, part: z)
+		else:
+			var value=a
+			if ch==2 or ch==5: value=b
+			if ch==3 or ch==6: value=c
+			var size: u32=0
+			if ch>=4:
+				n=gd_copy(edit dst:, at: n, src: b"0x")
+				size=gd_hex16(edit dst: digits.as_mut_slice(), n: value)
+			else:
+				size=gd_decimal(edit dst: digits.as_mut_slice(), n: value)
+			let view=digits.as_slice()
+			n=gd_copy(edit dst:, at: n, src: view.take(size))
+	return n
+
+@export_abi
+pub fn gr_refusal(edit dst: Slice[u8], code: u32, a, b, c: u64, x, y, z: Slice[u8]) -> u32:
+	if code==500: return gr_render(edit dst:, template: b"cannot parse integer from empty string", a:, b:, c:, x:, y:, z:)
+	if code==501: return gr_render(edit dst:, template: b"number too large to fit in target type", a:, b:, c:, x:, y:, z:)
+	if code==502: return gr_render(edit dst:, template: b"number too small to fit in target type", a:, b:, c:, x:, y:, z:)
+	if code==503: return gr_render(edit dst:, template: b"number would be zero for non-zero type", a:, b:, c:, x:, y:, z:)
+	if code==504: return gr_render(edit dst:, template: b"invalid integer", a:, b:, c:, x:, y:, z:)
+	if code==505: return gr_render(edit dst:, template: b"capsule input shape changes input \x04; use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==506: return gr_render(edit dst:, template: b"capsule input shape has input \x04, which this build lacks; use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==507: return gr_render(edit dst:, template: b"unknown event name \x07", a:, b:, c:, x:, y:, z:)
+	if code==508: return gr_render(edit dst:, template: b"capsule input `\x07` (\x05) is not this build's input at tag \x03: it was renamed, or exchanged with another of its shape; use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==509: return gr_render(edit dst:, template: b"capsule input \x04 is not this build's input at tag \x02: it was renamed, or exchanged with another of its shape; use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==510: return gr_render(edit dst:, template: b"the capsule's inputs carry no fingerprints of their names, being written before them, and it or this build holds no names to compare; open it in a native or development build, or record it again", a:, b:, c:, x:, y:, z:)
+	if code==511: return gr_render(edit dst:, template: b"a claim records a new world from tick zero, holding and queuing no input; start the recorder before the first tick", a:, b:, c:, x:, y:, z:)
+	if code==512: return gr_render(edit dst:, template: b"a claim's inputs are a player's alone: the content edit queued at tick \x01 is refused; record the claim with the content its build ships", a:, b:, c:, x:, y:, z:)
+	if code==513: return gr_render(edit dst:, template: b"a claim's inputs are a player's alone: the arguments queued at tick \x01 change more than its pause field; record it under `history` or `rolling`", a:, b:, c:, x:, y:, z:)
+	if code==514: return gr_render(edit dst:, template: b"this recorder was detached from its world and records no more; take its capsule, and start a new recorder to record", a:, b:, c:, x:, y:, z:)
+	if code==515: return gr_render(edit dst:, template: b"the history's input archive is past \x01 bytes and it has no sink to spill to; give it a sink, or record under `rolling`", a:, b:, c:, x:, y:, z:)
+	if code==516: return gr_render(edit dst:, template: b"the history's sink failed a write at offset \x01; what the history holds replays: take its capsule, and start a new history with a sink that writes", a:, b:, c:, x:, y:, z:)
+	if code==517: return gr_render(edit dst:, template: b"the history's sink did not read back the bytes it wrote at offset \x01; give the history the sink it wrote to", a:, b:, c:, x:, y:, z:)
+	if code==518: return gr_render(edit dst:, template: b"a capsule supplies this world's inputs, so the live event for tick \x01 is refused; take the capsule's supply away to play", a:, b:, c:, x:, y:, z:)
+	if code==900: return gr_render(edit dst:, template: b"a capsule of \x01 bytes is over the limit of \x02; record or export a shorter span, or keep fewer saved checkpoints", a:, b:, c:, x:, y:, z:)
+	if code==901: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==902: return gr_render(edit dst:, template: b"unknown capsule format; use a reader for this version", a:, b:, c:, x:, y:, z:)
+	if code==903: return gr_render(edit dst:, template: b"bytes after the end record; remove the suffix", a:, b:, c:, x:, y:, z:)
+	if code==904: return gr_render(edit dst:, template: b"capsule end digest differs; repair its bytes", a:, b:, c:, x:, y:, z:)
+	if code==905: return gr_render(edit dst:, template: b"missing end record", a:, b:, c:, x:, y:, z:)
+	if code==906: return gr_render(edit dst:, template: b"duplicate or optional header fact", a:, b:, c:, x:, y:, z:)
+	if code==907: return gr_render(edit dst:, template: b"a frame needs its tick first", a:, b:, c:, x:, y:, z:)
+	if code==908: return gr_render(edit dst:, template: b"duplicate tick fact", a:, b:, c:, x:, y:, z:)
+	if code==909: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==910: return gr_render(edit dst:, template: b"duplicate saved checkpoint", a:, b:, c:, x:, y:, z:)
+	if code==911: return gr_render(edit dst:, template: b"unknown required or misplaced part \x01; use the matching reader", a:, b:, c:, x:, y:, z:)
+	if code==912: return gr_render(edit dst:, template: b"missing header part \x01", a:, b:, c:, x:, y:, z:)
+	if code==913: return gr_render(edit dst:, template: b"empty \x07 frame; omit it until it contains admitted events", a:, b:, c:, x:, y:, z:)
+	if code==914: return gr_render(edit dst:, template: b"invalid \x07 frame at tick \x02; correct its kind, player and target tick", a:, b:, c:, x:, y:, z:)
+	if code==915: return gr_render(edit dst:, template: b"invalid tick range or interval; supply confirmed ticks", a:, b:, c:, x:, y:, z:)
+	if code==916: return gr_render(edit dst:, template: b"hash interval is above the ceiling of 64 ticks; record with `hash_every` at most 64", a:, b:, c:, x:, y:, z:)
+	if code==917: return gr_render(edit dst:, template: b"tick records must be unique and ordered", a:, b:, c:, x:, y:, z:)
+	if code==918: return gr_render(edit dst:, template: b"tick frames must be unique, in range and ordered", a:, b:, c:, x:, y:, z:)
+	if code==919: return gr_render(edit dst:, template: b"frame enqueue tick differs from its record", a:, b:, c:, x:, y:, z:)
+	if code==920: return gr_render(edit dst:, template: b"missing or misplaced interval facts or empty tick record", a:, b:, c:, x:, y:, z:)
+	if code==921: return gr_render(edit dst:, template: b"missing interval boundary", a:, b:, c:, x:, y:, z:)
+	if code==922: return gr_render(edit dst:, template: b"validation fold counter stopped the check", a:, b:, c:, x:, y:, z:)
+	if code==923: return gr_render(edit dst:, template: b"boundary chain differs; repair the recorded frames and checks", a:, b:, c:, x:, y:, z:)
+	if code==924: return gr_render(edit dst:, template: b"start with Rollback::recording", a:, b:, c:, x:, y:, z:)
+	if code==925: return gr_render(edit dst:, template: b"arguments", a:, b:, c:, x:, y:, z:)
+	if code==926: return gr_render(edit dst:, template: b"messages", a:, b:, c:, x:, y:, z:)
+	if code==927: return gr_render(edit dst:, template: b"player \x01", a:, b:, c:, x:, y:, z:)
+	if code==928: return gr_render(edit dst:, template: b"confirm all ticks before finishing the capsule", a:, b:, c:, x:, y:, z:)
+	if code==929: return gr_render(edit dst:, template: b"a count of \x01 at offset \x02 is more than the \x03 bytes left can hold", a:, b:, c:, x:, y:, z:)
+	if code==930: return gr_render(edit dst:, template: b"input shape needs a record", a:, b:, c:, x:, y:, z:)
+	if code==931: return gr_render(edit dst:, template: b"missing input kind shape", a:, b:, c:, x:, y:, z:)
+	if code==932: return gr_render(edit dst:, template: b"conflicting input name", a:, b:, c:, x:, y:, z:)
+	if code==933: return gr_render(edit dst:, template: b"missing event field", a:, b:, c:, x:, y:, z:)
+	if code==934: return gr_render(edit dst:, template: b"invalid event number", a:, b:, c:, x:, y:, z:)
+	if code==935: return gr_render(edit dst:, template: b"payload needs 0x", a:, b:, c:, x:, y:, z:)
+	if code==936: return gr_render(edit dst:, template: b"invalid event count", a:, b:, c:, x:, y:, z:)
+	if code==937: return gr_render(edit dst:, template: b"option needs some or none", a:, b:, c:, x:, y:, z:)
+	if code==938: return gr_render(edit dst:, template: b"the text form needs the input's declared names, which a delivery build and the capsules it records do not hold; use a development or native build, or the binary form", a:, b:, c:, x:, y:, z:)
+	if code==939: return gr_render(edit dst:, template: b"missing event name in input shapes", a:, b:, c:, x:, y:, z:)
+	if code==940: return gr_render(edit dst:, template: b"unknown event tag", a:, b:, c:, x:, y:, z:)
+	if code==941: return gr_render(edit dst:, template: b"event needs @target:player", a:, b:, c:, x:, y:, z:)
+	if code==942: return gr_render(edit dst:, template: b"extra event fields", a:, b:, c:, x:, y:, z:)
+	if code==943: return gr_render(edit dst:, template: b"hex payload has a half byte", a:, b:, c:, x:, y:, z:)
+	if code==944: return gr_render(edit dst:, template: b"incomplete name escape", a:, b:, c:, x:, y:, z:)
+	if code==945: return gr_render(edit dst:, template: b"missing text field", a:, b:, c:, x:, y:, z:)
+	if code==946: return gr_render(edit dst:, template: b"invalid text number", a:, b:, c:, x:, y:, z:)
+	if code==947: return gr_render(edit dst:, template: b"unknown capsule text version", a:, b:, c:, x:, y:, z:)
+	if code==948: return gr_render(edit dst:, template: b"text frame needs its tick line first", a:, b:, c:, x:, y:, z:)
+	if code==949: return gr_render(edit dst:, template: b"extra identity field", a:, b:, c:, x:, y:, z:)
+	if code==950: return gr_render(edit dst:, template: b"missing optional payload", a:, b:, c:, x:, y:, z:)
+	if code==951: return gr_render(edit dst:, template: b"unknown text part", a:, b:, c:, x:, y:, z:)
+	if code==952: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==953: return gr_render(edit dst:, template: b"invalid digit found in string", a:, b:, c:, x:, y:, z:)
+	if code==954: return gr_render(edit dst:, template: b"invalid utf-8 sequence of \x01 bytes from index \x02", a:, b:, c:, x:, y:, z:)
+	if code==955: return gr_render(edit dst:, template: b"incomplete utf-8 byte sequence from index \x01", a:, b:, c:, x:, y:, z:)
+	if code==956: return gr_render(edit dst:, template: b"a count of \x01 at offset \x02 is of values that hold nothing; a list's values each hold a byte at least", a:, b:, c:, x:, y:, z:)
+	if code==957: return gr_render(edit dst:, template: b"recording tick \x01 would make the capsule \x02 bytes, over the limit of \x03; finish it at the tick before, and record the rest in another capsule", a:, b:, c:, x:, y:, z:)
+	if code==958: return gr_render(edit dst:, template: b"a capsule starting from this save is \x01 bytes, over the limit of \x02; start the recording from a smaller world", a:, b:, c:, x:, y:, z:)
+	if code==959: return gr_render(edit dst:, template: b"a capsule's text of \x01 bytes is over the text limit of \x02; read it in its binary form", a:, b:, c:, x:, y:, z:)
+	if code==960: return gr_render(edit dst:, template: b"recorder belongs to another history; start a new recorder", a:, b:, c:, x:, y:, z:)
+	if code==961: return gr_render(edit dst:, template: b"observe requires confirmation; use the rollback recorder", a:, b:, c:, x:, y:, z:)
+	if code==962: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==963: return gr_render(edit dst:, template: b"observe each confirmed tick; an enqueue tick was skipped", a:, b:, c:, x:, y:, z:)
+	if code==964: return gr_render(edit dst:, template: b"record one confirmed tick at a time", a:, b:, c:, x:, y:, z:)
+	if code==965: return gr_render(edit dst:, template: b"this build records no content edit; record with a build that has the capsule's content parts", a:, b:, c:, x:, y:, z:)
+	if code==966: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==967: return gr_render(edit dst:, template: b"capsule identity differs from the running build; use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==968: return gr_render(edit dst:, template: b"capsule schema differs; use the recorded schema", a:, b:, c:, x:, y:, z:)
+	if code==969: return gr_render(edit dst:, template: b"capsule chance id differs; use the recorded mix", a:, b:, c:, x:, y:, z:)
+	if code==970: return gr_render(edit dst:, template: b"capsule rate differs; use the recorded registration", a:, b:, c:, x:, y:, z:)
+	if code==971: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==972: return gr_render(edit dst:, template: b"saved checkpoint identity differs from the running build", a:, b:, c:, x:, y:, z:)
+	if code==973: return gr_render(edit dst:, template: b"saved checkpoint schema or rate differs", a:, b:, c:, x:, y:, z:)
+	if code==974: return gr_render(edit dst:, template: b"starting arguments differ from the header; use the matching starting save", a:, b:, c:, x:, y:, z:)
+	if code==975: return gr_render(edit dst:, template: b"saved checkpoint seed or tick differs", a:, b:, c:, x:, y:, z:)
+	if code==976: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+	if code==977: return gr_render(edit dst:, template: b"starting save tick differs", a:, b:, c:, x:, y:, z:)
+	if code==978: return gr_render(edit dst:, template: b"\x07 at tick \x02: \x09", a:, b:, c:, x:, y:, z:)
+	if code==979: return gr_render(edit dst:, template: b"tick \x01 is outside this capsule; choose a recorded boundary", a:, b:, c:, x:, y:, z:)
+	if code==980: return gr_render(edit dst:, template: b"playback callback panicked at tick \x01; seek to a validated checkpoint as a new history", a:, b:, c:, x:, y:, z:)
+	if code==981: return gr_render(edit dst:, template: b"target is before playback; use seek", a:, b:, c:, x:, y:, z:)
+	if code==982: return gr_render(edit dst:, template: b"replay hash or emitted digest differs at tick \x01; use the recorded build and inputs", a:, b:, c:, x:, y:, z:)
+	if code==983: return gr_render(edit dst:, template: b"checkpoint hash differs; seek to an earlier validated checkpoint", a:, b:, c:, x:, y:, z:)
+	if code==984: return gr_render(edit dst:, template: b"capsule input shapes do not decode (\x07); use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==985: return gr_render(edit dst:, template: b"capsule input shape changes `\x08` (input \x04); use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==986: return gr_render(edit dst:, template: b"capsule input shape has variant \x08 (input \x04) this build lacks; use the recorded build", a:, b:, c:, x:, y:, z:)
+	if code==987: return gr_render(edit dst:, template: b"probe chain needs an interval boundary", a:, b:, c:, x:, y:, z:)
+	if code==988: return gr_render(edit dst:, template: b"search needs equal tick ranges; select the same recorded span", a:, b:, c:, x:, y:, z:)
+	if code==989: return gr_render(edit dst:, template: b"chain hash interval differs; record both runs at the same interval", a:, b:, c:, x:, y:, z:)
+	if code==990: return gr_render(edit dst:, template: b"chain version differs; use comparable chain versions", a:, b:, c:, x:, y:, z:)
+	if code==991: return gr_render(edit dst:, template: b"frontier frames must name the frontier tick \x01; stamp the frame there", a:, b:, c:, x:, y:, z:)
+	if code==992: return gr_render(edit dst:, template: b"conflicting \x07 frame at tick \x02; resend the original frame", a:, b:, c:, x:, y:, z:)
+	if code==993: return gr_render(edit dst:, template: b"playback stalled at tick \x01 before end \x02; record a resume at the stalled tick or end the capsule there", a:, b:, c:, x:, y:, z:)
+	if code==994: return gr_render(edit dst:, template: b"rollback window is full; resume the stalled tick or confirm retained ticks before advancing", a:, b:, c:, x:, y:, z:)
+	if code==995: return gr_render(edit dst:, template: b"tick \x01 is confirmed; send an unconfirmed frame", a:, b:, c:, x:, y:, z:)
+	if code==996: return gr_render(edit dst:, template: b"tick \x01 is in the future at \x02; send a past or present frame", a:, b:, c:, x:, y:, z:)
+	if code==997: return gr_render(edit dst:, template: b"tick \x01 is outside the \x02-tick window at \x03; increase the window", a:, b:, c:, x:, y:, z:)
+	if code==998: return gr_render(edit dst:, template: b"cannot confirm an unrun tick; advance first", a:, b:, c:, x:, y:, z:)
+	if code==999: return gr_render(edit dst:, template: b"recording checkpoint was released; confirm within the window", a:, b:, c:, x:, y:, z:)
+	return GD_NONE
+
+// Each argument occupies one nibble, low first. 1 is unsigned, 2 static
+// text, 3 owned text, 4 a nested refusal. A zero nibble ends the list.
+// Name lookup works in deliveries too, without the development sentences.
+@export_abi
+pub fn gr_declaration(name: Slice[u8]) -> GrDeclaration:
+	if base_compare(a: name, b: b"capsule_size")==0: return GrDeclaration(code: 900, args: 17)
+	if base_compare(a: name, b: b"malformed")==0: return GrDeclaration(code: 901, args: 4)
+	if base_compare(a: name, b: b"format")==0: return GrDeclaration(code: 902, args: 0)
+	if base_compare(a: name, b: b"suffix")==0: return GrDeclaration(code: 903, args: 0)
+	if base_compare(a: name, b: b"end_digest")==0: return GrDeclaration(code: 904, args: 0)
+	if base_compare(a: name, b: b"missing_end")==0: return GrDeclaration(code: 905, args: 0)
+	if base_compare(a: name, b: b"header_fact")==0: return GrDeclaration(code: 906, args: 0)
+	if base_compare(a: name, b: b"frame_first")==0: return GrDeclaration(code: 907, args: 0)
+	if base_compare(a: name, b: b"tick_fact")==0: return GrDeclaration(code: 908, args: 0)
+	if base_compare(a: name, b: b"checkpoint")==0: return GrDeclaration(code: 909, args: 4)
+	if base_compare(a: name, b: b"duplicate_checkpoint")==0: return GrDeclaration(code: 910, args: 0)
+	if base_compare(a: name, b: b"unknown_part")==0: return GrDeclaration(code: 911, args: 1)
+	if base_compare(a: name, b: b"missing_header")==0: return GrDeclaration(code: 912, args: 1)
+	if base_compare(a: name, b: b"empty_frame")==0: return GrDeclaration(code: 913, args: 4)
+	if base_compare(a: name, b: b"invalid_frame")==0: return GrDeclaration(code: 914, args: 20)
+	if base_compare(a: name, b: b"tick_range")==0: return GrDeclaration(code: 915, args: 0)
+	if base_compare(a: name, b: b"hash_ceiling")==0: return GrDeclaration(code: 916, args: 0)
+	if base_compare(a: name, b: b"tick_order")==0: return GrDeclaration(code: 917, args: 0)
+	if base_compare(a: name, b: b"frame_order")==0: return GrDeclaration(code: 918, args: 0)
+	if base_compare(a: name, b: b"frame_tick")==0: return GrDeclaration(code: 919, args: 0)
+	if base_compare(a: name, b: b"interval_facts")==0: return GrDeclaration(code: 920, args: 0)
+	if base_compare(a: name, b: b"missing_boundary")==0: return GrDeclaration(code: 921, args: 0)
+	if base_compare(a: name, b: b"fold_stopped")==0: return GrDeclaration(code: 922, args: 0)
+	if base_compare(a: name, b: b"chain_differs")==0: return GrDeclaration(code: 923, args: 0)
+	if base_compare(a: name, b: b"frame_arguments")==0: return GrDeclaration(code: 925, args: 0)
+	if base_compare(a: name, b: b"frame_messages")==0: return GrDeclaration(code: 926, args: 0)
+	if base_compare(a: name, b: b"frame_player")==0: return GrDeclaration(code: 927, args: 1)
+	if base_compare(a: name, b: b"shape_record")==0: return GrDeclaration(code: 930, args: 0)
+	if base_compare(a: name, b: b"kind_shape")==0: return GrDeclaration(code: 931, args: 0)
+	if base_compare(a: name, b: b"name_conflict")==0: return GrDeclaration(code: 932, args: 0)
+	if base_compare(a: name, b: b"event_field")==0: return GrDeclaration(code: 933, args: 0)
+	if base_compare(a: name, b: b"event_number")==0: return GrDeclaration(code: 934, args: 0)
+	if base_compare(a: name, b: b"payload_prefix")==0: return GrDeclaration(code: 935, args: 0)
+	if base_compare(a: name, b: b"event_count")==0: return GrDeclaration(code: 936, args: 0)
+	if base_compare(a: name, b: b"option_word")==0: return GrDeclaration(code: 937, args: 0)
+	if base_compare(a: name, b: b"text_names")==0: return GrDeclaration(code: 938, args: 0)
+	if base_compare(a: name, b: b"missing_event_name")==0: return GrDeclaration(code: 939, args: 0)
+	if base_compare(a: name, b: b"event_tag")==0: return GrDeclaration(code: 940, args: 0)
+	if base_compare(a: name, b: b"event_stamp")==0: return GrDeclaration(code: 941, args: 0)
+	if base_compare(a: name, b: b"extra_fields")==0: return GrDeclaration(code: 942, args: 0)
+	if base_compare(a: name, b: b"half_byte")==0: return GrDeclaration(code: 943, args: 0)
+	if base_compare(a: name, b: b"name_escape")==0: return GrDeclaration(code: 944, args: 0)
+	if base_compare(a: name, b: b"text_field")==0: return GrDeclaration(code: 945, args: 0)
+	if base_compare(a: name, b: b"text_number")==0: return GrDeclaration(code: 946, args: 0)
+	if base_compare(a: name, b: b"text_version")==0: return GrDeclaration(code: 947, args: 0)
+	if base_compare(a: name, b: b"text_tick_first")==0: return GrDeclaration(code: 948, args: 0)
+	if base_compare(a: name, b: b"identity_field")==0: return GrDeclaration(code: 949, args: 0)
+	if base_compare(a: name, b: b"optional_payload")==0: return GrDeclaration(code: 950, args: 0)
+	if base_compare(a: name, b: b"text_part")==0: return GrDeclaration(code: 951, args: 0)
+	if base_compare(a: name, b: b"text_cause")==0: return GrDeclaration(code: 952, args: 4)
+	if base_compare(a: name, b: b"int_digit")==0: return GrDeclaration(code: 953, args: 0)
+	if base_compare(a: name, b: b"utf8_invalid")==0: return GrDeclaration(code: 954, args: 17)
+	if base_compare(a: name, b: b"utf8_incomplete")==0: return GrDeclaration(code: 955, args: 1)
+	if base_compare(a: name, b: b"recorder_history")==0: return GrDeclaration(code: 960, args: 0)
+	if base_compare(a: name, b: b"observe_unconfirmed")==0: return GrDeclaration(code: 961, args: 0)
+	if base_compare(a: name, b: b"cursor")==0: return GrDeclaration(code: 962, args: 2)
+	if base_compare(a: name, b: b"skipped_tick")==0: return GrDeclaration(code: 963, args: 0)
+	if base_compare(a: name, b: b"one_tick")==0: return GrDeclaration(code: 964, args: 0)
+	if base_compare(a: name, b: b"content_edit")==0: return GrDeclaration(code: 965, args: 0)
+	if base_compare(a: name, b: b"refused")==0: return GrDeclaration(code: 966, args: 4)
+	if base_compare(a: name, b: b"identity")==0: return GrDeclaration(code: 967, args: 0)
+	if base_compare(a: name, b: b"schema")==0: return GrDeclaration(code: 968, args: 0)
+	if base_compare(a: name, b: b"chance")==0: return GrDeclaration(code: 969, args: 0)
+	if base_compare(a: name, b: b"rate")==0: return GrDeclaration(code: 970, args: 0)
+	if base_compare(a: name, b: b"load")==0: return GrDeclaration(code: 971, args: 4)
+	if base_compare(a: name, b: b"checkpoint_identity")==0: return GrDeclaration(code: 972, args: 0)
+	if base_compare(a: name, b: b"checkpoint_schema")==0: return GrDeclaration(code: 973, args: 0)
+	if base_compare(a: name, b: b"starting_arguments")==0: return GrDeclaration(code: 974, args: 0)
+	if base_compare(a: name, b: b"checkpoint_seed")==0: return GrDeclaration(code: 975, args: 0)
+	if base_compare(a: name, b: b"registration")==0: return GrDeclaration(code: 976, args: 4)
+	if base_compare(a: name, b: b"starting_tick")==0: return GrDeclaration(code: 977, args: 0)
+	if base_compare(a: name, b: b"frame_input")==0: return GrDeclaration(code: 978, args: 1044)
+	if base_compare(a: name, b: b"outside")==0: return GrDeclaration(code: 979, args: 1)
+	if base_compare(a: name, b: b"callback_panicked")==0: return GrDeclaration(code: 980, args: 1)
+	if base_compare(a: name, b: b"before_playback")==0: return GrDeclaration(code: 981, args: 0)
+	if base_compare(a: name, b: b"hash_differs")==0: return GrDeclaration(code: 982, args: 1)
+	if base_compare(a: name, b: b"checkpoint_hash")==0: return GrDeclaration(code: 983, args: 0)
+	if base_compare(a: name, b: b"shapes_malformed")==0: return GrDeclaration(code: 984, args: 4)
+	if base_compare(a: name, b: b"shape_changed")==0: return GrDeclaration(code: 985, args: 49)
+	if base_compare(a: name, b: b"shape_variant")==0: return GrDeclaration(code: 986, args: 49)
+	if base_compare(a: name, b: b"probe_boundary")==0: return GrDeclaration(code: 987, args: 0)
+	if base_compare(a: name, b: b"search_range")==0: return GrDeclaration(code: 988, args: 0)
+	if base_compare(a: name, b: b"search_interval")==0: return GrDeclaration(code: 989, args: 0)
+	if base_compare(a: name, b: b"search_version")==0: return GrDeclaration(code: 990, args: 0)
+	if base_compare(a: name, b: b"frontier_tick")==0: return GrDeclaration(code: 991, args: 1)
+	if base_compare(a: name, b: b"frame_conflict")==0: return GrDeclaration(code: 992, args: 20)
+	if base_compare(a: name, b: b"stalled")==0: return GrDeclaration(code: 993, args: 17)
+	if base_compare(a: name, b: b"window_full")==0: return GrDeclaration(code: 994, args: 0)
+	if base_compare(a: name, b: b"confirmed")==0: return GrDeclaration(code: 995, args: 1)
+	if base_compare(a: name, b: b"future")==0: return GrDeclaration(code: 996, args: 17)
+	if base_compare(a: name, b: b"outside_window")==0: return GrDeclaration(code: 997, args: 273)
+	if base_compare(a: name, b: b"unrun")==0: return GrDeclaration(code: 998, args: 0)
+	if base_compare(a: name, b: b"released")==0: return GrDeclaration(code: 999, args: 0)
+	if base_compare(a: name, b: b"not_recording")==0: return GrDeclaration(code: 924, args: 0)
+	if base_compare(a: name, b: b"count")==0: return GrDeclaration(code: 929, args: 273)
+	if base_compare(a: name, b: b"nothing_held")==0: return GrDeclaration(code: 956, args: 17)
+	if base_compare(a: name, b: b"unconfirmed")==0: return GrDeclaration(code: 928, args: 0)
+	if base_compare(a: name, b: b"recording_full")==0: return GrDeclaration(code: 957, args: 273)
+	if base_compare(a: name, b: b"starting_save_size")==0: return GrDeclaration(code: 958, args: 17)
+	if base_compare(a: name, b: b"text_size")==0: return GrDeclaration(code: 959, args: 17)
+	if base_compare(a: name, b: b"int_empty")==0: return GrDeclaration(code: 500, args: 0)
+	if base_compare(a: name, b: b"int_over")==0: return GrDeclaration(code: 501, args: 0)
+	if base_compare(a: name, b: b"int_under")==0: return GrDeclaration(code: 502, args: 0)
+	if base_compare(a: name, b: b"int_zero")==0: return GrDeclaration(code: 503, args: 0)
+	if base_compare(a: name, b: b"int_other")==0: return GrDeclaration(code: 504, args: 0)
+	if base_compare(a: name, b: b"shape_changed_id")==0: return GrDeclaration(code: 505, args: 1)
+	if base_compare(a: name, b: b"shape_variant_id")==0: return GrDeclaration(code: 506, args: 1)
+	if base_compare(a: name, b: b"event_name")==0: return GrDeclaration(code: 507, args: 3)
+	if base_compare(a: name, b: b"input_print")==0: return GrDeclaration(code: 508, args: 275)
+	if base_compare(a: name, b: b"input_print_id")==0: return GrDeclaration(code: 509, args: 17)
+	if base_compare(a: name, b: b"unprinted")==0: return GrDeclaration(code: 510, args: 0)
+	if base_compare(a: name, b: b"claim_start")==0: return GrDeclaration(code: 511, args: 0)
+	if base_compare(a: name, b: b"claim_content")==0: return GrDeclaration(code: 512, args: 1)
+	if base_compare(a: name, b: b"claim_arguments")==0: return GrDeclaration(code: 513, args: 1)
+	if base_compare(a: name, b: b"detached")==0: return GrDeclaration(code: 514, args: 0)
+	if base_compare(a: name, b: b"spill_none")==0: return GrDeclaration(code: 515, args: 1)
+	if base_compare(a: name, b: b"spill_failed")==0: return GrDeclaration(code: 516, args: 1)
+	if base_compare(a: name, b: b"sink_read")==0: return GrDeclaration(code: 517, args: 1)
+	if base_compare(a: name, b: b"supplied")==0: return GrDeclaration(code: 518, args: 1)
+	return GrDeclaration(code: 0, args: 0)
+
+// A nested slot is the complete wire representation of a child. Its
+// leading marker becomes the nested tag. Zero size signals an invalid
+// declaration or argument. A short store receives only the required size.
+fn gr_slot_width(kind: u32, data: Slice[u8]) -> u64:
+	if kind==0: return 0
+	if kind==1: return 9
+	if kind==4:
+		if data.len<2 or data[0]!=0: return 4294967296
+		return as_u64(data.len)
+	if not gd_utf8(data): return 4294967296
+	return as_u64(data.len)+5
+
+fn gr_write_slot(edit dst: Slice[u8], pos, kind: u32, bits: u64, data: Slice[u8]) -> u32:
+	if kind==0: return pos
+	if kind==4:
+		dst[pos]=5
+		return gd_copy(edit dst:, at: pos+1, src: data.tail(1))
+	if kind==1: return gd_argument(edit dst:, pos:, tag: 1, bits:, data:)
+	return gd_argument(edit dst:, pos:, tag: 3, bits:, data:)
+
+@export_abi
+pub fn gr_receipt(edit dst: Slice[u8], name: Slice[u8], a, b, c: u64, x, y, z: Slice[u8]) -> GrReceipt:
+	let decl=gr_declaration(name)
+	var result=GrReceipt(code: decl.code, args: decl.args, size: 0, first: 6, second: 0, third: 0)
+	if decl.code==0: return result
+	let p=decl.args&15
+	let q=(decl.args>>4)&15
+	let r=decl.args>>8
+	let need=6+gr_slot_width(kind: p, data: x)+gr_slot_width(kind: q, data: y)+gr_slot_width(kind: r, data: z)
+	if need>4294967295: return result
+	result.size=as_u32(need)
+	if result.size>dst.len: return result
+	dst[0]=0
+	dst[1]=69
+	var n=decl.code
+	for i in 0..<4:
+		dst[5-i]=as_u8(48+n%10)
+		n=n/10
+	result.second=gr_write_slot(edit dst:, pos: 6, kind: p, bits: a, data: x)
+	result.third=gr_write_slot(edit dst:, pos: result.second, kind: q, bits: b, data: y)
+	result.size=gr_write_slot(edit dst:, pos: result.third, kind: r, bits: c, data: z)
+	return result

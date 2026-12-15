@@ -1,0 +1,36 @@
+// Canonical language and sorted Unicode keys come from the shared catalogue.
+// Only a bare kn keyword (including the normalized value true) enables digits.
+fn jc_key(tag: Slice[u8], option: u32, edit key: Slice[u8]) -> JcKey:
+	facets no_gc, fuel
+	var result=JcKey(size: 0, option:, numeric: option>=4, error: 0)
+	if tag.len>key.len or option>7:
+		result.error=7
+		return result
+	// Check variants before canonical sorting, including those inside
+	// transformed extensions. An earlier error takes precedence.
+	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	result.error=jp_parse(tag:, edit loc:)
+	if result.error!=0: return result
+	let parsed=intl_parse(tag:, all_unicode: true, edit key:)
+	let n=as_u32(parsed>>32)
+	if n==0:
+		result.error=as_u32(parsed)
+		return result
+	let base=as_u32(parsed)
+	var pos=base+3
+	while pos<n:
+		var end=pos
+		while end<n and key[end]!=45:
+			end+=1
+		if end-pos==2 and key[pos]==107 and key[pos+1]==110:
+			if end==n:
+				result.numeric=true
+			else:
+				var next=end+1
+				while next<n and key[next]!=45:
+					next+=1
+				if next-end==3: result.numeric=true
+			break
+		pos=end+1
+	result.size=n
+	return result

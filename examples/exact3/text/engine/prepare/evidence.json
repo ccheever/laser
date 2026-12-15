@@ -1,0 +1,121 @@
+{
+  "ok": true,
+  "group": "prepare",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 16,
+          "residual": 2
+        },
+        "wasm32": {
+          "approved": 16,
+          "residual": 2
+        }
+      },
+      "wasm": 4,
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test forced.lsrk --target=native64 --json",
+        "$LASER test emergency.lsrk --target=native64 --json",
+        "$LASER test trim_left.lsrk --target=native64 --json",
+        "$LASER test trim_right.lsrk --target=native64 --json",
+        "$LASER test place.lsrk --target=native64 --json",
+        "$LASER test last.lsrk --target=native64 --json",
+        "$LASER test lower.lsrk --target=native64 --json",
+        "$LASER test row.lsrk --target=native64 --json",
+        "$LASER test letter.lsrk --target=native64 --json",
+        "$LASER test word.lsrk --target=native64 --json",
+        "$LASER test prefix.lsrk --target=native64 --json",
+        "$LASER test removed.lsrk --target=native64 --json",
+        "$LASER test retained.lsrk --target=native64 --json"
+      ],
+      "passed_per_arm": 4,
+      "mutations_refused": {
+        "forced": 1,
+        "emergency": 1,
+        "trim_left": 3,
+        "trim_right": 3,
+        "place": 2,
+        "last": 1,
+        "lower": 1,
+        "row": 1,
+        "letter": 1,
+        "word": 1,
+        "prefix": 1,
+        "removed": 1,
+        "retained": 1
+      },
+      "vectors": {
+        "prep": 75,
+        "filters": 83
+      },
+      "sha256": {
+        "prep": "75930ce6bded47119cfe87940081afda2176a617e68ee9226c31c5aedb543bae",
+        "filters": "02fce45fed551e373214c0a2e17f5c77547387d17612d551bcda8a3b4ca1346a"
+      }
+    },
+    "3": {
+      "extra": {},
+      "native": {
+        "successful": [
+          "te_end_place",
+          "te_filter_break",
+          "te_measure_cell",
+          "te_part_end",
+          "te_retained",
+          "te_trim_first",
+          "te_trim_last"
+        ],
+        "missing_return_refused": [
+          "te_end_place",
+          "te_filter_break",
+          "te_measure_cell",
+          "te_part_end",
+          "te_retained",
+          "te_trim_first",
+          "te_trim_last"
+        ]
+      },
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate",
+        "Layout and intrinsic break filters, inline trim and trailing place scan"
+      ]
+    }
+  }
+}

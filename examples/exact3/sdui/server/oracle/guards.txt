@@ -1,0 +1,189 @@
+pub fn test_ss_diagramguard_0() -> bool:
+	var t: FixedArray[u64,13]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	let node=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
+	let short=b"\x01\x00\x00\x00a"
+	let edge=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00a"
+	if ss_layout_diagram(k: 0,n: 1,m: 0,s: short,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	if ss_layout_diagram(k: 0,n: 1,m: 1,s: edge,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	let size=ss_layout_diagram(k: 0,n: 1,m: 0,s: node,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return as_u32(size)==23 and (size>>32)>5
+
+pub fn test_ss_demoguard_0() -> bool:
+	var buf: FixedArray[u8,10]=fixed_new()
+	if ss_demo_screen_slot_updates(section: b"",revision: 1,clicks: 0,edit dst: buf.as_mut_slice())!=0: return false
+	return ss_build_pendulum_artifact_html(edit dst: buf.as_mut_slice())==0
+
+pub fn test_ss_frameguard_0() -> bool:
+	var pool: FixedArray[u8,4096]=fixed_new()
+	var keys: FixedArray[u64,9]=fixed_new()
+	var rows: FixedArray[u64,144]=fixed_new()
+	var slots: FixedArray[u64,24]=fixed_new()
+	var init: FixedArray[u8,512]=fixed_new()
+	var done: FixedArray[u8,14]=fixed_new()
+	var sk: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	if ss_compile_demo_screen(section: b"",revision: 1,clicks: 0,unknown: false,edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice().take_mut(8),edit names: keys.as_mut_slice())!=0: return false
+	if ss_demo_frames(mode: 4,section: b"",revision: 1,clicks: 0,unknown: false,present: false,client: 0,seq: 0,edit pool: pool.as_mut_slice(),edit meta: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),edit init: init.as_mut_slice(),edit skeleton: sk.as_mut_slice(),edit done: done.as_mut_slice(),edit dst: dst.as_mut_slice())!=31: return false
+	return ss_demo_frames(mode: 0,section: b"",revision: 1,clicks: 0,unknown: false,present: false,client: 0,seq: 0,edit pool: pool.as_mut_slice(),edit meta: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),edit init: init.as_mut_slice(),edit skeleton: sk.as_mut_slice().take_mut(8),edit done: done.as_mut_slice(),edit dst: dst.as_mut_slice())==5
+
+pub fn test_ss_widgetguard_0() -> bool:
+	var dst: FixedArray[u8,65536]=fixed_new()
+	let init=b"{\"op\":\"init\",\"id\":\"test\",\"title\":\"T\"}\n"
+	let bad=b"{}\n{\"op\":\"init\",\"id\":\"test\",\"title\":\"T\"}\n{\"op\":\"node\",\"id\":\"root\",\"kind\":\"text\",\"text\":\"Hello\"}\n{\"op\":\"done\"}\n"
+	if ss_demo_document(doc: init,edit dst: dst.as_mut_slice())!=0: return false
+	if ss_demo_document(doc: bad,edit dst: dst.as_mut_slice())!=0: return false
+	return ss_demo_document(doc: bad.tail(3),edit dst: dst.as_mut_slice())!=0
+
+pub fn test_ss_payloadguard_0() -> bool:
+	var t: FixedArray[u64,2]=fixed_new()
+	var buf: FixedArray[u8,2]=fixed_new()
+	var c=sw_io()
+	t[0]=1
+	t[1]=4294967296
+	return not ss_math_json(pool: b"x",t: t.as_slice(),edit dst: buf.as_mut_slice(),edit c:)
+
+pub fn test_ss_mathguard_0() -> bool:
+	var tags: FixedArray[u32,4]=fixed_new()
+	var spans: FixedArray[u64,4]=fixed_new()
+	var pool: FixedArray[u8,32]=fixed_new()
+	if ss_tex_lex(s: b"\\+",edit tok: tags.as_mut_slice(),edit spans: spans.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	if tags[0]!=3 or tags[1]!=0: return false
+	var c=sw_io()
+	for j in 0..<12:
+		pool[j]=0
+	c.p=12
+	let _=sw_put(edit b: pool.as_mut_slice(),edit c:,x: 2,n: 4)
+	let _=sw_put(edit b: pool.as_mut_slice(),edit c:,x: 0x7f800000,n: 4)
+	return ss_rule_check(pool.as_slice())==107
+
+pub fn test_ss_planguard_0() -> bool:
+	var p: FixedArray[u64,15]=fixed_new()
+	var links: FixedArray[u32,6]=fixed_new()
+	var names: FixedArray[u64,1]=fixed_new()
+	var aux: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<5:
+		p[i]=6
+	p[5]=15
+	p[6]=SS_NONE
+	p[8]=SS_NONE
+	p[14]=SS_NONE
+	var c=sw_io()
+	if ss_plan_style(s: b"",p: p.as_slice(),a: 6,edit row: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit c:): return false
+	let r=ss_compile_plan_to_screen(s: b"",p: p.as_slice(),edit links: links.as_mut_slice(),edit names: names.as_mut_slice(),edit aux: aux.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return as_u32(r)==1 and (r>>32)!=0
+
+pub fn test_ss_tx_0() -> bool:
+	var t: FixedArray[u64,5]=fixed_new()
+	let requests=b"\x03\x03\x02\x02\x03\x03\x02\x02\x04\x05\x05\x06\x08\x08\x07\x08\x08\x08\x08\x09\x0a\x0a\x0b\x0c\x08\x0d\x0d\x0d\x08\x0e\x0e\x0e\x0f\x0f\x0f\x0f"
+	for i in 0..<36:
+		if ss_push_start(op: i/4,edit tx: t.as_mut_slice())!=1 or t[4]!=32: return false
+		let r=ss_push_locked(edit tx: t.as_mut_slice(),kind: i%4,base: 19,old: 23,id: 3)
+		if r!=as_u32(requests[i]): return false
+		if r==2:
+			if t[3]!=20 or ss_push_complete(edit tx: t.as_mut_slice(),payload: 23)!=3 or t[2]!=24: return false
+		else if r==3 or i%4==0:
+			if t[2]!=19: return false
+		else if t[2]!=23: return false
+		if i<8 and t[4]!=3-as_u64(i/4): return false
+		if r==6 and ss_push_complete(edit tx: t.as_mut_slice(),payload: 1)!=16: return false
+		if ss_push_complete(edit tx: t.as_mut_slice(),payload: 0)!=0: return false
+	return true
+
+pub fn test_ss_tx_1() -> bool:
+	var t: FixedArray[u64,5]=fixed_new()
+	var ring: FixedArray[u64,132]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if ss_push_start(op: 2,edit tx: t.as_mut_slice())!=1: return false
+	if ss_push_locked(edit tx: t.as_mut_slice(),kind: 3,base: 19,old: 23,id: 3)!=6: return false
+	if ss_push_complete(edit tx: t.as_mut_slice(),payload: 0)!=8: return false
+	if ss_push_frame(s: b"abc",edit dst: dst.as_mut_slice())!=7: return false
+	if not sw_eq(b: dst.as_slice(),p: 0,text: b"\x03\x00\x00\x00abc"): return false
+	let e=ss_push_error(request: 4,channel: b"a",edit dst: dst.as_mut_slice())
+	if as_u32(e)!=35 or not sw_eq(b: dst.as_slice(),p: 0,text: b"push channel 'a' is not initializedcall PushHub::attach_session before update_session"): return false
+	if not ss_push_reset(id: 85,seq: 43,edit ring: ring.as_mut_slice()): return false
+	return ring[2]==43 and ring[3]==85
+
+pub fn test_ss_builderguard_0() -> bool:
+	var cursor: FixedArray[u64,6]=fixed_new()
+	var t: FixedArray[u64,16]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	if ss_builder_new(pool: b"",id: 1,title: 0,digest: 42,edit cursor: cursor.as_mut_slice()): return false
+	if not ss_builder_new(pool: b"",id: 0,title: 0,digest: 42,edit cursor: cursor.as_mut_slice()): return false
+	if ss_builder_append(pool: b"",parent: 65535,kind: 129,first: 0,second: 0,fallback: 65535,edit cursor: cursor.as_mut_slice(),edit t: t.as_mut_slice(),edit deferred: pair.as_mut_slice())==0: return false
+	return cursor[5]==1 and cursor[3]==1 and cursor[2]==42
+
+pub fn test_ss_urlguard_0() -> bool:
+	return not ss_loop6(b"::0::1") and not ss_loop6(b":01") and not ss_loop6(b":") and ss_loop6(b"::1")
+
+pub fn test_ss_typeguard_0() -> bool:
+	var words: FixedArray[u64,7]=fixed_new()
+	words[2]=4
+	words[3]=7
+	var dst: FixedArray[u8,16]=fixed_new()
+	var c=sw_io()
+	let v=ss_type_name(s: b"",p: words.as_slice(),ty: 0,edit pool: dst.as_mut_slice(),edit c:)
+	return sw_len(v)==6 and sw_eq(b: dst.as_slice(),p: 0,text: b"number")
+
+pub fn test_ss_planguard_1() -> bool:
+	var p: FixedArray[u64,19]=fixed_new()
+	var links: FixedArray[u32,3]=fixed_new()
+	var row: FixedArray[u64,12]=fixed_new()
+	var aux: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var c=sw_io()
+	p[0]=6
+	p[1]=7
+	p[4]=7
+	p[6]=sw_span(p: 0,n: 13)
+	p[11]=16
+	p[12]=1
+	p[15]=SS_NONE
+	p[17]=33
+	p[18]=sw_span(p: 13,n: 6)
+	let r=ss_plan_node(s: b"deferred-slot\x02\x00\x00\x00\x00\x28",p: p.as_slice(),links: links.as_slice(),index: 0,used: p.as_slice().take(0),edit aux: aux.as_mut_slice(),edit row: row.as_mut_slice(),edit dst: dst.as_mut_slice(),edit c:)
+	return r==0 and row[0]==129 and sw_eq(b: dst.as_slice(),p: as_u32(row[4]),text: b"Loading...")
+
+pub fn test_ss_presetguard_0() -> bool:
+	var ends: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if not ss_style_spec_from_preset(preset: 0x020203050201,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice()): return false
+	if not sw_eq(b: dst.as_slice(),p: 0,text: b"cardaccentmonomdsmcenter"): return false
+	let r=ss_template_error(kind: 2,detail: 0,name: b"crd",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
+	return r!=0 and sw_eq(b: dst.as_slice(),p: as_u32(r),text: b"did you mean 'card'?")
+
+pub fn test_ss_presetguard_1() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let r=ss_template_error(kind: 2,detail: 1,name: b"mutd",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
+	return r!=0 and sw_eq(b: dst.as_slice(),p: as_u32(r),text: b"did you mean 'muted'?")
+
+pub fn test_ss_lineguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	d[13]=44
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	if ss_jsonl_counter(d: d.as_slice(),field: 1)!=0 or ss_jsonl_counter(d: d.as_slice(),field: 2)!=1: return false
+	if ss_line_span(s: b"x\r\ny",start: 0)!=sw_span(p: 1,n: 3): return false
+	if ss_line_span(s: b"x\r\ny",start: 3)!=sw_span(p: 4,n: 4): return false
+	return ss_line_span(s: b"x\r\ny",start: 4)==0
+
+fn ss_line_limit(line: Slice[u8],tag,cap: u32) -> bool:
+	var counts: FixedArray[u32,7]=fixed_new()
+	var links: FixedArray[u32,64]=fixed_new()
+	var json: FixedArray[u8,256]=fixed_new()
+	var pool: FixedArray[u8,256]=fixed_new()
+	var tape: FixedArray[u64,48]=fixed_new()
+	counts[tag]=cap-1
+	let ok=ss_jsonl_line(s: line,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: tape.as_mut_slice())
+	if ok!=(as_u64(tag)<<32): return false
+	counts[tag]=cap
+	return ss_jsonl_line(s: line,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: tape.as_mut_slice())==7
+
+pub fn test_ss_lineguard_1() -> bool:
+	if not ss_line_limit(line: b"{\"op\":\"cell\"}",tag: 1,cap: 32): return false
+	if not ss_line_limit(line: b"{\"op\":\"table\"}",tag: 2,cap: 4): return false
+	if not ss_line_limit(line: b"{\"op\":\"row\"}",tag: 3,cap: 256): return false
+	if not ss_line_limit(line: b"{\"op\":\"calc\"}",tag: 4,cap: 64): return false
+	if not ss_line_limit(line: b"{\"op\":\"series\"}",tag: 5,cap: 4): return false
+	return ss_line_limit(line: b"{\"op\":\"node\"}",tag: 6,cap: 512)

@@ -1,0 +1,7 @@
+// New canvas, valid size. The next input must come from the WebGPU
+// validation scope. An error must not install the new surface.
+pub fn test_wg_repro_canvas() -> bool:
+	if wg_target(op: 0, web: true, done: 1)!=2: return false
+	if wg_config_canvas(width: 1, height: 1, limit: 1, done: 0)!=1: return false
+	if wg_config_canvas(width: 1, height: 1, limit: 1, done: 2)!=7: return false
+	return wg_target(op: 0, web: true, done: 3)==0

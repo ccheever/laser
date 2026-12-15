@@ -1,0 +1,125 @@
+from "types.lsrk" import G3ClusterWork, G3ClusterFault
+
+// Registration table. Zero is the sort class, followed by the two look
+// slots and the fragment bindings paired with their byte capacities.
+@export_abi
+pub fn g3_lamp_registration(i: u32) -> u32:
+	if i==0: return 127
+	if i==1: return 1
+	if i==2: return 2
+	if i==3: return 10
+	if i==4: return 160+G3_GRID_CELLS*16
+	if i==5: return 11
+	if i==6: return 256*64
+	return 0
+
+@export_abi
+pub fn g3_lamp_name(i: u32, edit dst: Slice[u8]) -> u32:
+	if i==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::lamps", edit dst:)
+	if i==1: return g3_values_name(name: b"Lamp", edit dst:)
+	if i==2: return g3_values_name(name: b"Spot", edit dst:)
+	return 0
+
+@export_abi
+pub fn g3_lamp_report(sort: u64, view, position: Slice[u32], tint: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if (sort>>56)!=as_u64(g3_lamp_registration(0)): return 1
+	if view.len<20 or position.len<3 or dst.len<6: return 2
+	var m: FixedArray[u32, 26]=fixed_new()
+	var query: FixedArray[u32, 9]=fixed_new()
+	var projected: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<20:
+		m[i]=view[i]
+	for i in 0..<3:
+		query[i]=position[i]
+	let status=rc_view_project(m: m.as_slice(), query: query.as_slice(), edit dst: projected.as_mut_slice())
+	if status!=0: return status
+	let one: f32=1.0
+	let x=f32_from_bits(projected[0])
+	let y=f32_from_bits(projected[1])
+	dst[0]=f32_to_bits(x-one)
+	dst[1]=f32_to_bits(y-one)
+	dst[2]=f32_to_bits(x+one)
+	dst[3]=f32_to_bits(y+one)
+	dst[4]=projected[2]
+	dst[5]=tint
+	return 0
+
+// Counted, insertion-ordered view loans. A miss when forgetting returns
+// 0xffffffff. A full or malformed loan returns 0xfffffffe, without edits.
+@export_abi
+pub fn g3_lamp_view(view: u32, forget: bool, edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if ids.len==0 or ids[0]>=ids.len: return 0xfffffffe
+	let n=ids[0]
+	for i in 0..<n:
+		if ids[1+i]==view:
+			if forget:
+				let next=i+1
+				for j in next..<n:
+					ids[j]=ids[j+1]
+				ids[0]=n-1
+			return i
+	if forget: return 0xffffffff
+	if n+1>=ids.len: return 0xfffffffe
+	ids[n+1]=view
+	ids[0]=n+1
+	return n
+
+// A disabled producer cannot accept development seeds. Tag zero
+// represents no seed and is also the refusal from this setter.
+@export_abi
+pub fn g3_lamp_seed(enabled: bool, tag: u32) -> G3ClusterFault:
+	if not enabled or tag>7: return G3ClusterFault(tag: 0)
+	return G3ClusterFault(tag:)
+
+// Bits signal a fresh pose request, endpoint override, forced device
+// refresh and the development instance walk. Release passes tag zero.
+@export_abi
+pub fn g3_lamp_plan(seed: G3ClusterFault, fresh: bool) -> u32:
+	var bits: u32=0
+	if fresh or seed.tag==1: bits=4
+	if seed.tag==2: bits=bits|1
+	if seed.tag==3: bits=bits|8
+	if seed.tag==4: bits=bits|2
+	return bits
+
+@export_abi
+pub fn g3_lamp_limit(count: u32) -> u32:
+	if count>256: return 256
+	return count
+
+@export_abi
+pub fn g3_lamp_work(total, delta: G3ClusterWork, instances: u64, reset: bool) -> G3ClusterWork:
+	if reset: return g3_grid_work()
+	return G3ClusterWork(visited: total.visited+delta.visited+instances, reached: total.reached+delta.reached, written: total.written+delta.written, bytes: total.bytes+delta.bytes, candidates: total.candidates+delta.candidates, allocations: total.allocations+delta.allocations, writes: total.writes+delta.writes)
+
+// Three stages keep input and output loans distinct. The append consumes
+// the renderer's kept local WGSL. A missing replacement is a no-op, as
+// for the game-data Replaced trait. The second edit is development-only.
+@export_abi
+pub fn g3_lamp_capacity(stage, source, local: u32) -> u32:
+	if stage==0:
+		if local>=0xffffffff-source: return 0xffffffff
+		return source+local
+	if stage>2 or source>0x3fffffff: return 0xffffffff
+	return source*4
+
+@export_abi
+pub fn g3_lamp_text(stage: u32, seed: G3ClusterFault, src, local: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if stage==0:
+		let n=g3_lamp_capacity(stage:, source: src.len, local: local.len)
+		if n==0xffffffff or n>dst.len or not gd_utf8(src) or not gd_utf8(local): return 0xffffffff
+		let i=gd_copy(edit dst:, at: 0, src:)
+		return gd_copy(edit dst:, at: i, src: local)
+	if stage==1:
+		return gd_replace(edit dst:, src:, pat: b"var c = m[1].rgb;", to: b"var c = m[1].rgb + lit_local(in, n, v, base, metallic, alpha);")
+	if stage!=2: return 0xffffffff
+	if seed.tag==5:
+		return gd_replace(edit dst:, src:, pat: b"window * window / max(d2, 0.0001)", to: b"window * window")
+	if seed.tag==6:
+		return gd_replace(edit dst:, src:, pat: b"smoothstep(l.direction.w, l.cone.x, dot(l.direction.xyz, -toward))", to: b"1.0")
+	if seed.tag==7:
+		return gd_replace(edit dst:, src:, pat: b"l.colour.rgb * l.colour.w * weight", to: b"l.colour.rgb * l.colour.w * l.colour.w * weight")
+	return gd_text(edit dst:, at: 0, part: src)

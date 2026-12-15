@@ -1,0 +1,23 @@
+// Freestanding store. The host supplies a fresh zeroed region. Word 95
+// holds the allocation cursor. Discard the region on a capacity trap.
+fn os_alloc(edit h:Slice[u32], n:u32) -> u32:
+	let p=h[95]
+	if p>h.len or n>h.len-p: return h[h.len]
+	for i in 0..<n:
+		h[p+i]=0
+	h[95]=p+n
+	return p
+
+fn os_mark(h:Slice[u32]) -> u32:
+	return h[95]
+
+fn os_release_frame(edit h:Slice[u32],base:u32) -> unit:
+	h[95]=base
+
+@export_abi
+pub fn os_command(edit h:Slice[u32], op,a,b,c,d,e:u32, x:u64) -> u32:
+	return os_call(edit h:,op:,a:,b:,c:,d:,e:,x:)
+
+@export_abi
+pub fn os_string(edit h:Slice[u32], s:Slice[u8]) -> u32:
+	return os_text(edit h:,s:)

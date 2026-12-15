@@ -1,0 +1,128 @@
+// Translate the validated 006 event tree to the step transport. Parent
+// and sibling offsets carry the traversal without a recursion limit.
+fn slice_word(edit w: SliceWriter, edit dst: Slice[u8], x: u32) -> bool:
+	if dst.len-w.at<4:
+		w.full=true
+		return false
+	dst[w.at]=as_u8(x)
+	dst[w.at+1]=as_u8(x>>8)
+	dst[w.at+2]=as_u8(x>>16)
+	dst[w.at+3]=as_u8(x>>24)
+	w.at+=4
+	return true
+
+fn slice_field(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: key, b: b"name")==0: return 1
+	if base_compare(a: key, b: b"construction")==0: return 2
+	if base_compare(a: key, b: b"awaits_engine")==0: return 3
+	if base_compare(a: key, b: b"holds")==0: return 4
+	if base_compare(a: key, b: b"awaits")==0: return 5
+	if base_compare(a: key, b: b"fails")==0: return 6
+	if base_compare(a: key, b: b"open")==0: return 7
+	if base_compare(a: key, b: b"events")==0: return 8
+	if base_compare(a: key, b: b"reply")==0: return 9
+	if base_compare(a: key, b: b"inspect")==0: return 10
+	if base_compare(a: key, b: b"set_token")==0: return 11
+	if base_compare(a: key, b: b"verdict")==0: return 12
+	if base_compare(a: key, b: b"url")==0: return 13
+	if base_compare(a: key, b: b"work")==0: return 14
+	if base_compare(a: key, b: b"cancelled")==0: return 15
+	if base_compare(a: key, b: b"shows")==0: return 16
+	if base_compare(a: key, b: b"writes")==0: return 17
+	if base_compare(a: key, b: b"reads")==0: return 18
+	if base_compare(a: key, b: b"site")==0: return 19
+	if base_compare(a: key, b: b"diff")==0: return 20
+	if base_compare(a: key, b: b"restored")==0: return 21
+	if base_compare(a: key, b: b"revision")==0: return 22
+	if base_compare(a: key, b: b"posted")==0: return 23
+	if base_compare(a: key, b: b"resize")==0: return 24
+	if base_compare(a: key, b: b"acknowledge")==0: return 25
+	if base_compare(a: key, b: b"refuse")==0: return 26
+	if base_compare(a: key, b: b"whole")==0: return 27
+	if base_compare(a: key, b: b"withhold")==0: return 28
+	if base_compare(a: key, b: b"shown")==0: return 29
+	if base_compare(a: key, b: b"root_width")==0: return 30
+	return 0
+
+fn slice_data(edit w: SliceWriter, edit dst: Slice[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not slice_word(edit w:, edit dst:, x: data.len): return false
+	return slice_append(edit w:, edit dst:, text: data)
+
+fn slice_scalar(e: Slice[u32], t: Slice[u8], at: u32, edit w: SliceWriter, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let kind=e[at]
+	if kind==14:
+		let tag=slice_byte(edit w:, edit dst:, x: 6)
+		let tail=t.tail(e[at+5])
+		let str=slice_data(edit w:, edit dst:, data: tail.take(e[at+7]))
+	else if kind==9:
+		let tag=slice_byte(edit w:, edit dst:, x: 7)
+		if e[at+8]!=0:
+			let yes=slice_byte(edit w:, edit dst:, x: 116)
+		else:
+			let no=slice_byte(edit w:, edit dst:, x: 102)
+	else if kind==7 or kind==8:
+		let bits=as_u64(e[at+8])|(as_u64(e[at+9])<<32)
+		if kind==7:
+			var digits: FixedArray[u8, 21]=fixed_new()
+			let n=base_digits(bits:, is_signed: true, edit dst: digits.as_mut_slice())
+			let tag=slice_byte(edit w:, edit dst:, x: 8)
+			let num=slice_data(edit w:, edit dst:, data: digits.as_slice().take(as_u32(n)))
+		else:
+			let tag=slice_byte(edit w:, edit dst:, x: 9)
+			let word=slice_word(edit w:, edit dst:, x: f32_to_bits(f64_to_f32(f64_from_bits(bits))))
+	else: return -2
+	if w.full: return -1
+	return 0
+
+fn slice_project(e: Slice[u32], t: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let steps=base_toml_get(events: e, text: t, parent: 0, key: b"step")
+	if steps==0 or e[10]!=steps or e[steps+11]!=0 or (e[steps]!=5 and e[steps]!=6): return -2
+	var w=SliceWriter(at: 0, full: false)
+	var step=e[steps+10]
+	while step!=0:
+		if e[step]>4: return -2
+		if not slice_byte(edit w:, edit dst:, x: 1): return -1
+		var at=e[step+10]
+		while at!=0:
+			let parent=e[at+1]
+			if e[parent]<=4:
+				let rest=t.tail(e[at+2])
+				let key=rest.take(e[at+4])
+				if parent==step:
+					let field=slice_field(key)
+					if field==0: return -2
+					let id=slice_byte(edit w:, edit dst:, x: as_u8(16+field))
+				else:
+					let name=slice_byte(edit w:, edit dst:, x: 5)
+					let word=slice_data(edit w:, edit dst:, data: key)
+			if w.full: return -1
+			if e[at]<=6:
+				var tag: u8=2
+				if e[at]<=4: tag=3
+				if not slice_byte(edit w:, edit dst:, x: tag): return -1
+				if e[at+10]!=0:
+					at=e[at+10]
+					continue
+				if not slice_byte(edit w:, edit dst:, x: 4): return -1
+			else:
+				let status=slice_scalar(e:, t:, at:, edit w:, edit dst:)
+				if status!=0: return status
+			while e[at+11]==0 and e[at+1]!=step:
+				at=e[at+1]
+				if not slice_byte(edit w:, edit dst:, x: 4): return -1
+			at=e[at+11]
+		step=e[step+11]
+	return as_i64(w.at)
+
+// -1 requests larger output, -3 more event or text storage. No partial
+// stream is published on a syntax, conversion or schema failure.
+pub fn slice_document(src: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=base_toml_sorted(s: src, edit events:, edit text:)
+	if n== -4294967297: return -3
+	if n<0: return -2
+	return slice_project(e: events.take(as_u32(n)), t: text, edit dst:)

@@ -1,0 +1,8 @@
+pub fn test_ps_hooks_3d() -> bool:
+	if ps_ground(invalid: false, moving: false)!=false or ps_persistent(false)!=true: return false
+	if ps_depth(platform: false, depth: -3.25)!=-3.25: return false
+	if ps_empty(op: 0, value: 8)!=0 or ps_empty(op: 1, value: 0xffffffffffffffff)!=18446744073709551615: return false
+	if (ps_empty(op: 2, value: 0)!=0)!=false or (ps_empty(op: 3, value: 0)!=0)!=false: return false
+	if ps_empty(op: 4, value: 0)!=0 or ps_empty(op: 5, value: 0)!=0: return false
+	if ps_empty(op: 6, value: 12884901895)!=12884901895: return false
+	return ps_empty(op: 7, value: 0)==1 and ps_empty(op: 8, value: 0)==0

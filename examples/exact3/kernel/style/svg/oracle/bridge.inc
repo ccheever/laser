@@ -1,0 +1,277 @@
+use exact_kernel_style::{
+    style::{Color, ColorValue, Dimension as D},
+    svg::{
+        filter::{FilterFn as F, FilterList},
+        length::AttributeLength,
+        DashArray, Length, MarkerRef, Paint, PaintFallback, PaintOrder, Path, Seg, TransformOrigin,
+        ViewBox,
+    },
+};
+use laser_style as k;
+pub fn render(mut write: impl FnMut(&mut [u8]) -> u64) -> String {
+    let mut dst = vec![0; 64];
+    let len = write(&mut dst) as usize;
+    if len > dst.len() {
+        dst.resize(len, 0);
+        assert_eq!(len, write(&mut dst) as usize);
+    }
+    dst.truncate(len);
+    String::from_utf8(dst).unwrap()
+}
+pub fn length(s: &str) -> Option<Length> {
+    let d = k::ks_svg_length(s.as_bytes()).unwrap();
+    let x = f32::from_bits(d as u32);
+    match d >> 32 {
+        1 => Some(Length::Units(x)),
+        2 => Some(Length::Percent(x)),
+        _ => None,
+    }
+}
+pub fn attribute(a: AttributeLength, s: &str) -> bool {
+    let mut words = Vec::new();
+    let mut ends = Vec::new();
+    for key in a.keywords {
+        words.extend_from_slice(key.as_bytes());
+        ends.push(words.len() as u32);
+    }
+    k::ks_svg_attribute(s.as_bytes(), a.list, &words, &ends).unwrap()
+}
+pub fn pack(d: &D) -> (u64, f32) {
+    match d {
+        D::Points(v) => (1 << 32 | u64::from(v.to_bits()), 0.),
+        D::Percent(v) => (2 << 32 | u64::from(v.to_bits()), 0.),
+        D::Calc(p, v) => (3 << 32 | u64::from(p.to_bits()), *v),
+        _ => (0, 0.),
+    }
+}
+pub fn resolve(d: &D, basis: f32) -> f32 {
+    let (v, e) = pack(d);
+    k::ks_svg_resolve(v, e, basis).unwrap()
+}
+pub fn origin(s: &str) -> Option<TransformOrigin> {
+    let mut pair = [0; 2];
+    if !k::ks_svg_origin(s.as_bytes(), &mut pair).unwrap() {
+        return None;
+    }
+    let one = |x: u64| {
+        let v = f32::from_bits(x as u32);
+        match x >> 32 {
+            1 => D::Points(v),
+            2 => D::Percent(v),
+            _ => unreachable!(),
+        }
+    };
+    Some(TransformOrigin {
+        x: one(pair[0]),
+        y: one(pair[1]),
+    })
+}
+pub fn order(s: &str) -> Option<PaintOrder> {
+    let v = k::ks_svg_order(s.as_bytes()).unwrap();
+    (v != u32::MAX).then(|| PaintOrder([v as u8, (v >> 8) as u8, (v >> 16) as u8]))
+}
+pub fn dash(s: &str) -> Option<DashArray> {
+    let mut data = [0; 64];
+    let n = k::ks_svg_dash(s.as_bytes(), &mut data).unwrap();
+    (n != u32::MAX).then(|| {
+        DashArray(
+            data[..n as usize]
+                .iter()
+                .copied()
+                .map(f32::from_bits)
+                .collect(),
+        )
+    })
+}
+pub fn pattern(a: &DashArray, scale: f32) -> Vec<f32> {
+    let data = a.0.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    let mut dst = vec![0; data.len() * 2];
+    let n = k::ks_svg_pattern(&data, scale, &mut dst).unwrap();
+    dst.into_iter()
+        .take(n as usize)
+        .map(f32::from_bits)
+        .collect()
+}
+pub fn marker(s: &str) -> Option<MarkerRef> {
+    let mut spans = [0; 4];
+    match k::ks_svg_paint(s.as_bytes(), true, &mut spans).unwrap() {
+        0 => None,
+        1 => Some(MarkerRef(None)),
+        4 => Some(MarkerRef(Some(
+            s[spans[0] as usize..spans[1] as usize].into(),
+        ))),
+        _ => unreachable!(),
+    }
+}
+fn color(s: &str) -> Option<ColorValue> {
+    ColorValue::parse_light_dark(s).or_else(|| Color::parse(s).map(Into::into))
+}
+pub fn paint(s: &str) -> Option<Paint> {
+    let mut spans = [0; 4];
+    let tag = k::ks_svg_paint(s.as_bytes(), false, &mut spans).unwrap();
+    let id = || s[spans[0] as usize..spans[1] as usize].into();
+    let paint = || color(&s[spans[2] as usize..spans[3] as usize]);
+    Some(match tag {
+        0 => return None,
+        1 => Paint::None,
+        2 => Paint::CurrentColor,
+        3 => Paint::Color(paint()?),
+        4 => Paint::Url(id(), PaintFallback::Default),
+        5 => Paint::Url(id(), PaintFallback::None),
+        6 => Paint::Url(id(), PaintFallback::CurrentColor),
+        7 => Paint::Url(id(), PaintFallback::Color(paint()?)),
+        _ => unreachable!(),
+    })
+}
+pub fn filters(s: &str) -> Option<FilterList> {
+    let mut data = vec![0; 24];
+    let n = loop {
+        let n = k::ks_svg_filter(s.as_bytes(), &mut data).unwrap();
+        if n == u32::MAX {
+            return None;
+        }
+        if n != u32::MAX - 1 {
+            break n as usize;
+        }
+        data.resize(data.len() * 2, 0)
+    };
+    let mut v = Vec::with_capacity(n);
+    for r in data[..n * 6].chunks_exact(6) {
+        let t = &s[r[4] as usize..r[5] as usize];
+        let x = f32::from_bits(r[1]);
+        v.push(match r[0] {
+            1 => F::Url(t.into()),
+            2 => F::Blur(x),
+            3 => F::Brightness(x),
+            4 => F::Contrast(x),
+            5 => F::DropShadow(
+                x,
+                f32::from_bits(r[2]),
+                f32::from_bits(r[3]),
+                if t.is_empty() { None } else { Some(color(t)?) },
+            ),
+            6 => F::Grayscale(x),
+            7 => F::HueRotate(x),
+            8 => F::Invert(x),
+            9 => F::Opacity(x),
+            10 => F::Saturate(x),
+            11 => F::Sepia(x),
+            _ => unreachable!(),
+        })
+    }
+    Some(FilterList(v))
+}
+pub fn shape(
+    rect: bool,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    u: Option<f32>,
+    v: Option<f32>,
+) -> Option<Path> {
+    let mut data = [0; 70];
+    let flags = u.is_some() as u32 | ((v.is_some() as u32) << 1);
+    let n = k::ks_svg_shape(
+        rect,
+        x,
+        y,
+        w,
+        h,
+        u.unwrap_or(0.),
+        v.unwrap_or(0.),
+        flags,
+        &mut data,
+    )
+    .unwrap();
+    if n == 0 {
+        return None;
+    }
+    Some(segments(&data[..n as usize * 7]))
+}
+fn segments(data: &[u32]) -> Path {
+    Path(
+        data.chunks_exact(7)
+            .map(|r| {
+                let f = |i: usize| f32::from_bits(r[i]);
+                match r[0] {
+                    1 => Seg::Move(f(5), f(6)),
+                    2 => Seg::Line(f(5), f(6)),
+                    3 => Seg::Cubic(f(1), f(2), f(3), f(4), f(5), f(6)),
+                    4 => Seg::Close,
+                    _ => unreachable!(),
+                }
+            })
+            .collect(),
+    )
+}
+pub fn motion(s: &str) -> Option<exact_motion::PathValue> {
+    let mut rows = vec![0; 112];
+    let mut cmds = vec![0; 72];
+    let n = loop {
+        let n = k::ks_svg_motion(s.as_bytes(), &mut rows, &mut cmds).unwrap();
+        if n == 0 {
+            return None;
+        }
+        if n != u32::MAX {
+            break n as usize;
+        }
+        rows.resize(rows.len() * 2, 0);
+        cmds.resize(cmds.len() * 2, 0);
+    };
+    Some(exact_motion::PathValue(
+        cmds[..9 * n]
+            .chunks_exact(9)
+            .map(|r| exact_motion::PathCommand {
+                verb: r[0] as u8,
+                args: std::array::from_fn(|j| f32::from_bits(r[j + 1]) as f64),
+            })
+            .collect(),
+    ))
+}
+pub fn view_box(s: &str) -> Option<ViewBox> {
+    let mut data = [0; 4];
+    if !k::ks_svg_view_box(s.as_bytes(), &mut data).unwrap() {
+        return None;
+    }
+    let [x, y, width, height] = data.map(f32::from_bits);
+    Some(ViewBox {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+pub fn path(s: &str, whole: bool) -> (Path, Vec<usize>) {
+    let mut rows = vec![0; 112];
+    let mut cmds = vec![0; 72];
+    let n = loop {
+        let n = k::ks_svg_read(s.as_bytes(), whole, &mut rows, &mut cmds).unwrap();
+        if n != u64::MAX {
+            break n;
+        }
+        rows.resize(rows.len() * 2, 0);
+        cmds.resize(cmds.len() * 2, 0);
+    };
+    (
+        segments(&rows[..7 * n as u32 as usize]),
+        cmds[..9 * (n >> 32) as usize]
+            .chunks_exact(9)
+            .map(|r| r[8] as usize)
+            .collect(),
+    )
+}
+pub fn points(s: &str) -> Vec<(f32, f32)> {
+    let mut data = vec![0; 16];
+    let n = loop {
+        let n = k::ks_svg_points(s.as_bytes(), &mut data).unwrap();
+        if n != u32::MAX {
+            break n as usize;
+        }
+        data.resize(data.len() * 2, 0);
+    };
+    data[..n * 2]
+        .chunks_exact(2)
+        .map(|r| (f32::from_bits(r[0]), f32::from_bits(r[1])))
+        .collect()
+}

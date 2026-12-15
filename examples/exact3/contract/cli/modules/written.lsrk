@@ -1,0 +1,89 @@
+// Alternate node and child index. Leave the parent on the stack while
+// formatting its child so postfix brackets appear in the written order.
+fn cli_module_written(edit d: Slice[u64], edit b: Slice[u8], ty: u32) -> u32:
+	facets fuel
+	let start=cli_m_mark(d:)
+	let stack=cli_m_list(edit d:)
+	cli_m_push(edit d:, id: stack, value: ty)
+	cli_m_push(edit d:, id: stack, value: 0)
+	while d[3]==0 and cli_m_len(d:, id: stack)>0:
+		let i=cli_m_pop(edit d:, id: stack)
+		let t=cli_m_pop(edit d:, id: stack)
+		let k=cli_m_tag(d:, id: t)
+		let first=cli_m_get(d:, id: t, i: 0)
+		if k==0:
+			cli_m_put(edit d:, edit b:, word: b"enum<")
+			for j in 0..<cli_m_len(d:, id: first):
+				if j>0: cli_m_put(edit d:, edit b:, word: b", ")
+				cli_m_debug(edit d:, edit b:, id: cli_m_get(d:, id: first, i: j))
+			cli_m_put(edit d:, edit b:, word: b">")
+		else if k==1:
+			cli_m_put(edit d:, edit b:, word: b"Id<")
+			cli_m_copy(edit d:, edit b:, id: first)
+			if cli_m_get(d:, id: t, i: 1)==1: cli_m_put(edit d:, edit b:, word: b", number")
+			cli_m_put(edit d:, edit b:, word: b">")
+		else if k==2: cli_m_copy(edit d:, edit b:, id: first)
+		else if k==6:
+			if i==0: cli_m_put(edit d:, edit b:, word: b"action")
+			if first==CLI_M_NONE: continue
+			if i==0: cli_m_put(edit d:, edit b:, word: b"(")
+			if i==cli_m_len(d:, id: first): cli_m_put(edit d:, edit b:, word: b")")
+			else:
+				if i>0: cli_m_put(edit d:, edit b:, word: b", ")
+				cli_m_push(edit d:, id: stack, value: t)
+				cli_m_push(edit d:, id: stack, value: i+1)
+				cli_m_push(edit d:, id: stack, value: cli_m_get(d:, id: first, i:))
+				cli_m_push(edit d:, id: stack, value: 0)
+		else if k==7: cli_m_put(edit d:, edit b:, word: b"_")
+		else if i==0:
+			if k==3: cli_m_put(edit d:, edit b:, word: b"option<")
+			cli_m_push(edit d:, id: stack, value: t)
+			cli_m_push(edit d:, id: stack, value: 1)
+			cli_m_push(edit d:, id: stack, value: first)
+			cli_m_push(edit d:, id: stack, value: 0)
+		else if k==3: cli_m_put(edit d:, edit b:, word: b">")
+		else if k==4: cli_m_put(edit d:, edit b:, word: b"[]")
+		else:
+			cli_m_put(edit d:, edit b:, word: b"[")
+			cli_m_number(edit d:, edit b:, x: cli_m_get(d:, id: t, i: 1))
+			cli_m_put(edit d:, edit b:, word: b"]")
+	return cli_m_finish(edit d:, start:)
+
+// Interpolate text IDs in a diagnostic without converting user strings
+// into format directives. Each placeholder is a dollar and one digit.
+fn cli_m_format(edit d: Slice[u64], edit b: Slice[u8], fmt: Slice[u8], a, c, e, f: u32) -> u32:
+	facets fuel
+	let start=cli_m_mark(d:)
+	var i: u32=0
+	while i<fmt.len:
+		if fmt[i]==36:
+			i+=1
+			if fmt[i]==49: cli_m_copy(edit d:, edit b:, id: a)
+			else if fmt[i]==50: cli_m_copy(edit d:, edit b:, id: c)
+			else if fmt[i]==51: cli_m_copy(edit d:, edit b:, id: e)
+			else: cli_m_copy(edit d:, edit b:, id: f)
+		else:
+			if cli_m_mark(d:)==b.len:
+				d[3]=2
+				return CLI_M_NONE
+			b[cli_m_mark(d:)]=fmt[i]
+			d[2]+=1
+		i+=1
+	return cli_m_finish(edit d:, start:)
+
+fn cli_module_error(edit d: Slice[u64], edit b: Slice[u8], code: Slice[u8], msg, span: u32) -> unit:
+	let phase=cli_m_text(edit d:, edit b:, word: b"use")
+	let key=cli_m_text(edit d:, edit b:, word: code)
+	let empty=cli_m_list(edit d:)
+	let err=cli_m_row(edit d:, kind: 54, tag: 0, n: 6)
+	cli_m_set(edit d:, id: err, i: 0, value: phase)
+	cli_m_set(edit d:, id: err, i: 1, value: key)
+	cli_m_set(edit d:, id: err, i: 2, value: msg)
+	cli_m_set(edit d:, id: err, i: 3, value: span)
+	cli_m_set(edit d:, id: err, i: 4, value: CLI_M_NONE)
+	cli_m_set(edit d:, id: err, i: 5, value: empty)
+	cli_m_push(edit d:, id: as_u32(d[4]), value: err)
+
+fn cli_m_report(edit d: Slice[u64], edit b: Slice[u8], code: Slice[u8], span: u32, fmt: Slice[u8], a, c, e, f: u32) -> unit:
+	let msg=cli_m_format(edit d:, edit b:, fmt:, a:, c:, e:, f:)
+	cli_module_error(edit d:, edit b:, code:, msg:, span:)

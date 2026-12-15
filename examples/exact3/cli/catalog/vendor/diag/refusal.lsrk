@@ -1,0 +1,52 @@
+// Inventory items are a name frame and the record and input presence flags.
+// The table order decides which missing fixture or invalid row fails first.
+fn dg_inventory(edit t: Slice[u64], b: Slice[u8], list: u32, s: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var r=dg_reader()
+	var extra: u64=0
+	while r.i<s.len:
+		let name=dg_part(s:, edit r:)
+		if r.bad or dg_len(name)==0 or s.len-r.i<2: return 1
+		let record_ok=s[r.i]
+		let input_ok=s[r.i+1]
+		r.i+=2
+		if s[as_u32(name)]==46: continue
+		var row=dg_first(t:, n: list)
+		while row!=0:
+			if dg_equal(x: b, y: s, a: t[row+7], z: name): break
+			row=dg_next(t:, n: row)
+		if row==0:
+			if extra==0: extra=name
+		else if record_ok==1 and input_ok==1:
+			t[row+13]=1
+	var n=dg_first(t:, n: list)
+	while n!=0:
+		let code=dg_row_issue(t:, b:, list:, n:)
+		if code!=0 or t[n+13]==0:
+			let sent=dg_row_message(b:, id: t[n+7], code:, edit w:, edit dst:)
+			return 3
+		n=dg_next(t:, n:)
+	if extra!=0:
+		let prefix=dg_put(edit w:, edit dst:, v: b"fixtures/")
+		let key=dg_write(edit w:, edit dst:, b: s, a: extra)
+		let suffix=dg_put(edit w:, edit dst:, v: b" has no row in tables/diagnostics.toml: add the row or delete the fixture")
+		return 3
+	return 0
+
+fn dg_row_message(b: Slice[u8], id: u64, code: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if code==1 or code==2:
+		let label=dg_put(edit w:, edit dst:, v: b"id ")
+	let quote=dg_byte(edit w:, edit dst:, x: 96)
+	let name=dg_write(edit w:, edit dst:, b:, a: id)
+	if code==1: return dg_put(edit w:, edit dst:, v: b"\x60 must be \x60<layer>.<name>\x60 (or a retained \x60<layer>-<name>\x60) in lowercase, digits, \x60-\x60 and \x60.\x60")
+	if code==2: return dg_put(edit w:, edit dst:, v: b"\x60 is declared twice")
+	if code==3: return dg_put(edit w:, edit dst:, v: b"\x60: class must be finding, usage, environment or internal")
+	if code==4: return dg_put(edit w:, edit dst:, v: b"\x60: severity must be error or warning")
+	if code==5: return dg_put(edit w:, edit dst:, v: b"\x60: only a finding may be a warning")
+	if code==6: return dg_put(edit w:, edit dst:, v: b"\x60: title, rule and layer are required")
+	let missing=dg_put(edit w:, edit dst:, v: b"\x60 has no fixture: add fixtures/")
+	let first=dg_write(edit w:, edit dst:, b:, a: id)
+	let input=dg_put(edit w:, edit dst:, v: b"/input/ (the failing input) and fixtures/")
+	let second=dg_write(edit w:, edit dst:, b:, a: id)
+	return dg_put(edit w:, edit dst:, v: b"/record.json (its record)")

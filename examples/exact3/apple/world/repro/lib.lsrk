@@ -1,0 +1,4 @@
+// The application supplies a constructor path when it expands world_table.
+macro_rules! world_table {
+	($make:path) => { pub fn exact_world_mount() -> u64 { $make() } };
+}

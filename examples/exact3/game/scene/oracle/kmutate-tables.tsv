@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+tables.lsrk	4	1	row.len<=b.len	false	refused	1	if row.len<=b.len: return GS_NONE
+tables.lsrk	5	1	<	<=	refused	0	for j in 0..<(b.len+1):
+tables.lsrk	7	1	<	<=	refused	0	for i in 0..<a.len:
+tables.lsrk	10	1	<	<=	refused	0	for j in 0..<b.len:
+tables.lsrk	12	1	!=	==	refused	1	if a[i]!=b[j]: next+=1
+tables.lsrk	12	1	a[i]!=b[j]	false	refused	1	if a[i]!=b[j]: next+=1
+tables.lsrk	12	1	a[i]!=b[j]	true	refused	1	if a[i]!=b[j]: next+=1
+tables.lsrk	13	1	row[j]<next	true	refused	1	if row[j]<next: next=row[j]+1
+tables.lsrk	13	1	<	<=	refused	1	if row[j]<next: next=row[j]+1
+tables.lsrk	15	1	diagonal<next	true	refused	1	if diagonal<next: next=diagonal+1
+tables.lsrk	22	1	data.len<12	false	refused	1	if data.len<12: return 1
+tables.lsrk	22	1	data.len<12	true	refused	1	if data.len<12: return 1
+tables.lsrk	22	1	<	<=	refused	1	if data.len<12: return 1
+tables.lsrk	25	1	<	<=	refused	0	for i in 0..<n:
+tables.lsrk	27	1	end==GS_NONE	false	refused	1	if end==GS_NONE: return 1
+tables.lsrk	27	1	==	!=	refused	1	if end==GS_NONE: return 1
+tables.lsrk	28	1	not gd_utf8(data.tail(pos+4).take(end-pos-4))	false	refused	1	if not gd_utf8(data.tail(pos+4).take(end-pos-4)): return 1
+tables.lsrk	28	1	not gd_utf8(data.tail(pos+4).take(end-pos-4))	true	refused	1	if not gd_utf8(data.tail(pos+4).take(end-pos-4)): return 1
+tables.lsrk	30	1	!=	==	refused	1	if pos!=data.len: return 1
+tables.lsrk	30	1	pos!=data.len	false	refused	1	if pos!=data.len: return 1
+tables.lsrk	30	1	pos!=data.len	true	refused	1	if pos!=data.len: return 1
+tables.lsrk	31	1	and	or	refused	1	if checked and data.read_u64_le(0)!=digest: return 2
+tables.lsrk	32	1	installed	true	refused	1	if installed: return 3
+tables.lsrk	32	1	installed	false	refused	1	if installed: return 3
+tables.lsrk	48	1	or	and	refused	1	if end<at or end>labels.len: return GS_NONE
+tables.lsrk	48	1	end<at or end>labels.len	true	refused	1	if end<at or end>labels.len: return GS_NONE
+tables.lsrk	48	1	>	>=	refused	1	if end<at or end>labels.len: return GS_NONE
+tables.lsrk	48	1	<	<=	refused	1	if end<at or end>labels.len: return GS_NONE
+tables.lsrk	50	1	not gd_utf8(name)	true	refused	1	if not gd_utf8(name): return GS_NONE
+tables.lsrk	50	1	not	(removed)	refused	1	if not gd_utf8(name): return GS_NONE
+tables.lsrk	52	1	found.index!=GS_NONE	true	refused	1	if found.index!=GS_NONE:
+tables.lsrk	52	1	!=	==	refused	1	if found.index!=GS_NONE:
+tables.lsrk	52	1	found.index!=GS_NONE	false	refused	1	if found.index!=GS_NONE:
+tables.lsrk	54	1	d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0)	false	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+tables.lsrk	54	1	<	<=	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+tables.lsrk	54	1	and	or	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+tables.lsrk	54	1	or	and	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+tables.lsrk	54	1	<	<=	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+tables.lsrk	54	1	d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0)	true	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+tables.lsrk	54	1	and	or	refused	1	if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):

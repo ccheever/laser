@@ -1,0 +1,580 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native64": {
+      "approved": 3995,
+      "total": 6858,
+      "residual": 2863
+    },
+    "wasm32": {
+      "approved": 3995,
+      "total": 6858,
+      "residual": 2863
+    },
+    "commands": [
+      "laser verify leaf.lsrk --target={native64,wasm32} --lean --json",
+      "laser build leaf.lsrk --target=native64 --release --lean --emit-abi . --static-lib libleaf.a",
+      "laser build leaf.lsrk --target=wasm32 --release --lean -o leaf.wasm"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout",
+      "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/vectors.rs -o vectors",
+      "./vectors",
+      "cargo test --offline --locked -p exact-layout --test leaf --lib -- --test-threads=1",
+      "laser test leaf_tests.lsrk --target=native64 --json",
+      "laser build private.lsrk --target=wasm32 --release --lean -o private.wasm",
+      "node oracle/wasm.mjs private.wasm cases.bin",
+      "oracle/leaf_mutations.py builds each mutated K source with --target=wasm32 --release --lean and runs the same Node replay"
+    ],
+    "observations": {
+      "command": "cargo test --offline --locked -p exact-layout --test leaf --lib -- --test-threads=1",
+      "passed": 69,
+      "fixtures": 12,
+      "calls": 1136
+    },
+    "distinct_observations": 696,
+    "stock_vectors": 316,
+    "vectors": 1012,
+    "sha256": "8c2d45f952267d7a0481f1a3ed7a95e4ffaeba6d5e78c052391530a6fa53f32c",
+    "tests": {
+      "ok": true,
+      "passed": 35,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 78147.701
+    },
+    "wasm32": 1012,
+    "mutations_refused": 71,
+    "seeds": [
+      {
+        "seed": 1,
+        "function": "la_leaf_sizing_is_replaced",
+        "replace": "==LA_LEAF_SIZING_REPLACED",
+        "by": "!=LA_LEAF_SIZING_REPLACED",
+        "output": "leaf mismatch private status 0 check 74"
+      },
+      {
+        "seed": 2,
+        "function": "la_leaf_components",
+        "replace": "return ratio==",
+        "by": "return ratio!=",
+        "output": "leaf mismatch { cases: 17, op: 1n, j: 2, expected: 537n, actual: 448n }"
+      },
+      {
+        "seed": 3,
+        "function": "la_leaf_transfer_natural",
+        "replace": "px/ratio",
+        "by": "px*ratio",
+        "output": "leaf mismatch { cases: 17, op: 1n, j: 2, expected: 537n, actual: 1098n }"
+      },
+      {
+        "seed": 4,
+        "function": "la_leaf_transfer_natural",
+        "replace": "px*ratio",
+        "by": "px/ratio",
+        "output": "leaf mismatch { cases: 18, op: 1n, j: 1, expected: 640n, actual: 313n }"
+      },
+      {
+        "seed": 5,
+        "function": "la_leaf_metrics_measure_leaf_measure",
+        "replace": "if not la_leaf_metrics_valid",
+        "by": "if false and not la_leaf_metrics_valid",
+        "output": "leaf mismatch { cases: 4, status: 0, expected: 1, count: 11 }"
+      },
+      {
+        "seed": 6,
+        "function": "la_leaf_metrics_measure_leaf_measure",
+        "replace": "answer.inline_sizes=",
+        "by": "answer.block_sizes=",
+        "output": "leaf mismatch { cases: 18, op: 1n, j: 4, expected: 640n, actual: 768n }"
+      },
+      {
+        "seed": 7,
+        "function": "la_leaf_metrics_measure_leaf_measure",
+        "replace": "answer.block_sizes=",
+        "by": "answer.inline_sizes=",
+        "output": "leaf mismatch { cases: 17, op: 1n, j: 4, expected: 768n, actual: 537n }"
+      },
+      {
+        "seed": 8,
+        "function": "la_measure_leaf_measure",
+        "replace": "if not source.posted",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 77"
+      },
+      {
+        "seed": 9,
+        "function": "la_measure_leaf_measure",
+        "replace": "if not reply.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 30"
+      },
+      {
+        "seed": 10,
+        "function": "la_measure_leaf_measure",
+        "replace": "if not la_leaf_metrics_valid",
+        "by": "if false and not la_leaf_metrics_valid",
+        "output": "leaf mismatch private status 0 check 79"
+      },
+      {
+        "seed": 11,
+        "function": "la_simple_tree_has_source",
+        "replace": "and same",
+        "by": "and true",
+        "output": "leaf mismatch private status 0 check 20"
+      },
+      {
+        "seed": 12,
+        "function": "la_leaf_post",
+        "replace": "different and stale",
+        "by": "false",
+        "output": "leaf mismatch { cases: 373, op: 11n, j: 0, expected: 1n, actual: 0n }"
+      },
+      {
+        "seed": 13,
+        "function": "la_leaf_post",
+        "replace": "changed and previous!=next",
+        "by": "changed",
+        "output": "leaf mismatch { cases: 379, op: 11n, j: 3, expected: 0n, actual: 1n }"
+      },
+      {
+        "seed": 14,
+        "function": "la_leaf_post",
+        "replace": "old_hint!=new_hint",
+        "by": "false",
+        "output": "leaf mismatch private status 0 check 20"
+      },
+      {
+        "seed": 15,
+        "function": "la_leaf_table_edit",
+        "replace": "links[slot+3]=undo[depth-1]",
+        "by": "links[slot+3]=LA_PAGE_SOME",
+        "output": "leaf mismatch private status 0 check 58"
+      },
+      {
+        "seed": 16,
+        "function": "la_leaf_table_edit",
+        "replace": "if op==LA_LEAF_AWAIT:",
+        "by": "if false:",
+        "output": "leaf mismatch private status 0 check 53"
+      },
+      {
+        "seed": 17,
+        "function": "la_leaf_table_edit",
+        "replace": "if depth>=capacity",
+        "by": "if depth>capacity",
+        "output": "leaf mismatch private status 1 check 4294967295"
+      },
+      {
+        "seed": 18,
+        "function": "la_leaf_table_edit",
+        "replace": "links[1]=as_u64(slot+1)",
+        "by": "links[1]=0",
+        "output": "leaf mismatch private status 0 check 11"
+      },
+      {
+        "seed": 19,
+        "function": "la_leaf_table_edit",
+        "replace": "op==LA_LEAF_RESTORE and depth==0",
+        "by": "false",
+        "output": "leaf mismatch private status 0 check 40"
+      },
+      {
+        "seed": 20,
+        "function": "la_leaf_table_edit",
+        "replace": "if as_u64(capacity)>keep",
+        "by": "if as_u64(capacity)>=keep",
+        "output": "leaf mismatch private status 0 check 19"
+      },
+      {
+        "seed": 21,
+        "function": "la_leaf_table_edit",
+        "replace": "result[0]=LA_PAGE_SOME|links[2]",
+        "by": "result[0]=0",
+        "output": "leaf mismatch private status 0 check 17"
+      },
+      {
+        "seed": 22,
+        "function": "la_leaf_table_edit",
+        "replace": "LA_LEAF_MORE_LINKS|as_u64(slot+4)",
+        "by": "LA_LEAF_MORE_LINKS|as_u64(slot+5)",
+        "output": "leaf mismatch private status 0 check 44"
+      },
+      {
+        "seed": 23,
+        "function": "la_leaf_memo_lookup",
+        "replace": "not direct and baseline>height",
+        "by": "false",
+        "output": "leaf mismatch private status 0 check 29"
+      },
+      {
+        "seed": 24,
+        "function": "la_leaf_baseline_safe",
+        "replace": "baseline<cap",
+        "by": "baseline<=cap",
+        "output": "leaf mismatch { cases: 422, status: 0, expected: 1, count: 17 }"
+      },
+      {
+        "seed": 25,
+        "function": "la_leaf_baseline_safe",
+        "replace": "height.raw==cap",
+        "by": "false",
+        "output": "leaf mismatch { cases: 469, status: 0, expected: 17, count: 1 }"
+      },
+      {
+        "seed": 26,
+        "function": "la_leaf_memo_lookup",
+        "replace": "epoch!=v.epoch",
+        "by": "false",
+        "output": "leaf mismatch { cases: 430, status: 0, expected: 1, count: 17 }"
+      },
+      {
+        "seed": 27,
+        "function": "la_leaf_memo_lookup",
+        "replace": "env!=v.env",
+        "by": "false",
+        "output": "leaf mismatch private status 0 check 27"
+      },
+      {
+        "seed": 28,
+        "function": "la_leaf_memo_lookup",
+        "replace": "w.raw<v.max_w",
+        "by": "w.raw<=v.max_w",
+        "output": "leaf mismatch { cases: 529, status: 0, expected: 17, count: 1 }"
+      },
+      {
+        "seed": 29,
+        "function": "la_leaf_memo_lookup",
+        "replace": "not reuse or not h.present",
+        "by": "not h.present",
+        "output": "leaf mismatch private status 0 check 26"
+      },
+      {
+        "seed": 30,
+        "function": "la_leaf_memo_record",
+        "replace": "v.last_w=known.first.raw",
+        "by": "v.last_w=0",
+        "output": "leaf mismatch { cases: 502, op: 7n, j: 13, expected: 79n, actual: 0n }"
+      },
+      {
+        "seed": 31,
+        "function": "la_leaf_memo_record",
+        "replace": "cap!=LA_NO_LEAF_UNIT",
+        "by": "false",
+        "output": "leaf mismatch private status 0 check 28"
+      },
+      {
+        "seed": 32,
+        "function": "la_leaf_cacheable",
+        "replace": "not m.has_ratio",
+        "by": "true",
+        "output": "leaf mismatch private status 0 check 61"
+      },
+      {
+        "seed": 33,
+        "function": "la_leaf_cacheable",
+        "replace": "and m.has_natural_size",
+        "by": "and true",
+        "output": "leaf mismatch { cases: 427, op: 7n, j: 0, expected: 0n, actual: 1n }"
+      },
+      {
+        "seed": 34,
+        "function": "la_leaf_cacheable",
+        "replace": "min_content==m.block_sizes.max_content",
+        "by": "min_content<=m.block_sizes.max_content",
+        "output": "leaf mismatch { cases: 438, op: 7n, j: 0, expected: 0n, actual: 1n }"
+      },
+      {
+        "seed": 35,
+        "function": "la_measure_leaf_cached",
+        "replace": "if not known.first.present and m.size.first",
+        "by": "if false and m.size.first",
+        "output": "leaf mismatch { cases: 443, op: 7n, j: 0, expected: 0n, actual: 1n }"
+      },
+      {
+        "seed": 36,
+        "function": "la_leaf_apply_block_offer",
+        "replace": "parent.id!=LA_DISPLAY_BLOCK",
+        "by": "true",
+        "output": "leaf mismatch { cases: 412, op: 6n, j: 1, expected: 4294972416n, actual: 0n }"
+      },
+      {
+        "seed": 37,
+        "function": "la_leaf_apply_block_offer",
+        "replace": "float_side!=LA_FLOAT_SIDE_NONE",
+        "by": "false",
+        "output": "leaf mismatch { cases: 399, op: 6n, j: 1, expected: 0n, actual: 4294968496n }"
+      },
+      {
+        "seed": 38,
+        "function": "la_leaf_apply_block_offer",
+        "replace": "if not length.ok",
+        "by": "if false",
+        "output": "leaf mismatch { cases: 397, op: 6n, j: 0, expected: 1n, actual: 0n }"
+      },
+      {
+        "seed": 39,
+        "function": "la_leaf_resolve",
+        "replace": "return la_leaf_content(v: v.resolved.value.raw, edge:)",
+        "by": "return fallback",
+        "output": "leaf mismatch {\n  cases: 664,\n  op: 8n,\n  j: 2,\n  expected: 4294967888n,\n  actual: 4294967296n\n}"
+      },
+      {
+        "seed": 40,
+        "function": "la_leaf_bounds",
+        "replace": "lower=0",
+        "by": "lower=10",
+        "output": "leaf mismatch { cases: 968, op: 8n, j: 2, expected: 0n, actual: 10n }"
+      },
+      {
+        "seed": 41,
+        "function": "la_leaf_plan",
+        "replace": "and insets",
+        "by": "and not insets",
+        "output": "leaf mismatch { cases: 714, op: 8n, j: 2, expected: 4294968496n, actual: 0n }"
+      },
+      {
+        "seed": 42,
+        "function": "la_leaf_plan",
+        "replace": "not f.x.ignore_size",
+        "by": "true",
+        "output": "leaf mismatch { cases: 970, op: 8n, j: 2, expected: 1920n, actual: 0n }"
+      },
+      {
+        "seed": 43,
+        "function": "la_leaf_plan",
+        "replace": "not f.x.ignore_bounds",
+        "by": "true",
+        "output": "leaf mismatch { cases: 954, op: 8n, j: 2, expected: 5120n, actual: 0n }"
+      },
+      {
+        "seed": 44,
+        "function": "la_leaf_transfer",
+        "replace": "block!=vertical",
+        "by": "block==vertical",
+        "output": "leaf mismatch { cases: 676, status: 0, expected: 32, count: 4 }"
+      },
+      {
+        "seed": 45,
+        "function": "la_leaf_transfer",
+        "replace": "if plan.border_ratio: return",
+        "by": "if false: return",
+        "output": "leaf mismatch {\n  cases: 766,\n  op: 8n,\n  j: 3,\n  expected: 4294967642n,\n  actual: 4294967920n\n}"
+      },
+      {
+        "seed": 46,
+        "function": "la_leaf_keywords",
+        "replace": "if not block: return bounds",
+        "by": "if block: return bounds",
+        "output": "leaf mismatch {\n  cases: 775,\n  op: 8n,\n  j: 2,\n  expected: 4294968496n,\n  actual: 4294967896n\n}"
+      },
+      {
+        "seed": 47,
+        "function": "la_leaf_keyword",
+        "replace": "return la_leaf_some(sizes.min_content)",
+        "by": "return la_leaf_some(sizes.max_content)",
+        "output": "leaf mismatch {\n  cases: 851,\n  op: 8n,\n  j: 2,\n  expected: 4294967336n,\n  actual: 4294968062n\n}"
+      },
+      {
+        "seed": 48,
+        "function": "la_leaf_keyword",
+        "replace": "return la_leaf_some(sizes.max_content)",
+        "by": "return la_leaf_some(sizes.min_content)",
+        "output": "leaf mismatch {\n  cases: 802,\n  op: 8n,\n  j: 2,\n  expected: 4294968316n,\n  actual: 4294968057n\n}"
+      },
+      {
+        "seed": 49,
+        "function": "la_leaf_size_for",
+        "replace": "if not x.known.present and y.known.present",
+        "by": "if false",
+        "output": "leaf mismatch {\n  cases: 802,\n  op: 8n,\n  j: 2,\n  expected: 4294968316n,\n  actual: 4294968064n\n}"
+      },
+      {
+        "seed": 50,
+        "function": "la_leaf_answer_inline",
+        "replace": "f.children or f.text",
+        "by": "f.text",
+        "output": "leaf mismatch private status 0 check 67"
+      },
+      {
+        "seed": 51,
+        "function": "la_leaf_answer_inline",
+        "replace": "f.children or f.text",
+        "by": "f.children",
+        "output": "leaf mismatch { cases: 945, status: 0, expected: 24, count: 4 }"
+      },
+      {
+        "seed": 52,
+        "function": "la_leaf_answer_inline",
+        "replace": "and f.unsupported",
+        "by": "and false",
+        "output": "leaf mismatch private status 0 check 68"
+      },
+      {
+        "seed": 53,
+        "function": "la_leaf_answer_inline",
+        "replace": "if not ratio.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 80"
+      },
+      {
+        "seed": 54,
+        "function": "la_leaf_length_error",
+        "replace": "if not f.x.size.resolved.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 70"
+      },
+      {
+        "seed": 55,
+        "function": "la_leaf_length_error",
+        "replace": "if not f.y.size.resolved.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 71"
+      },
+      {
+        "seed": 56,
+        "function": "la_leaf_length_error",
+        "replace": "if not f.x.lower.resolved.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 72"
+      },
+      {
+        "seed": 57,
+        "function": "la_leaf_length_error",
+        "replace": "if not f.y.lower.resolved.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 73"
+      },
+      {
+        "seed": 58,
+        "function": "la_leaf_length_error",
+        "replace": "if not f.x.upper.resolved.ok",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 75"
+      },
+      {
+        "seed": 59,
+        "function": "la_leaf_length_error",
+        "replace": "return f.y.upper.resolved.diagnostic",
+        "by": "return 0",
+        "output": "leaf mismatch private status 0 check 76"
+      },
+      {
+        "seed": 60,
+        "function": "la_leaf_read_em",
+        "replace": "x.diagnostic!=0 or y.diagnostic!=0",
+        "by": "false",
+        "output": "leaf mismatch { cases: 729, status: 0, expected: 24, count: 32 }"
+      },
+      {
+        "seed": 61,
+        "function": "la_leaf_length_error",
+        "replace": "if f.padding_error!=0",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 69"
+      },
+      {
+        "seed": 62,
+        "function": "la_leaf_read_em",
+        "replace": "f.sizing.em_inline",
+        "by": "f.sizing.em_block",
+        "output": "leaf mismatch { cases: 729, status: 0, expected: 24, count: 32 }"
+      },
+      {
+        "seed": 63,
+        "function": "la_leaf_read",
+        "replace": "if hit.found",
+        "by": "if false",
+        "output": "leaf mismatch private status 0 check 90"
+      },
+      {
+        "seed": 64,
+        "function": "la_leaf_layout",
+        "replace": "if inline_changed or y!=requested.second",
+        "by": "if inline_changed",
+        "output": "leaf mismatch private status 0 check 88"
+      },
+      {
+        "seed": 65,
+        "function": "la_leaf_layout",
+        "replace": "if width!=measured.size.first or height!=measured.size.second",
+        "by": "if false",
+        "output": "leaf mismatch { cases: 576, status: 0, expected: 4, count: 32 }"
+      },
+      {
+        "seed": 66,
+        "function": "la_leaf_layout",
+        "replace": "if floor_kind",
+        "by": "if false",
+        "output": "leaf mismatch { cases: 676, status: 0, expected: 32, count: 4 }"
+      },
+      {
+        "seed": 67,
+        "function": "la_leaf_install",
+        "replace": "not f.fresh",
+        "by": "f.fresh",
+        "output": "leaf mismatch { cases: 577, op: 8n, j: 5, expected: 4294967325n, actual: 0n }"
+      },
+      {
+        "seed": 68,
+        "function": "la_leaf_install",
+        "replace": "or f.y.fixed.definite",
+        "by": "or false",
+        "output": "leaf mismatch { cases: 619, op: 8n, j: 7, expected: 0n, actual: 1n }"
+      },
+      {
+        "seed": 69,
+        "function": "la_leaf_install",
+        "replace": "result.scroll=la_leaf_scroll(f)",
+        "by": "result.scroll=false",
+        "output": "leaf mismatch { cases: 691, op: 8n, j: 8, expected: 1n, actual: 0n }"
+      },
+      {
+        "seed": 70,
+        "function": "la_leaf_block_start",
+        "replace": "f.padding.right",
+        "by": "f.padding.left",
+        "output": "leaf mismatch {\n  cases: 720,\n  op: 8n,\n  j: 4,\n  expected: 4294967524n,\n  actual: 4294967652n\n}"
+      },
+      {
+        "seed": 71,
+        "function": "la_leaf_intrinsic_space",
+        "replace": "input.ignore_inline_bounds",
+        "by": "false",
+        "output": "leaf mismatch { cases: 1009, op: 9n, j: 7, expected: 1n, actual: 0n }"
+      }
+    ]
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-flex -- --include-ignored",
+        "passed": 67,
+        "ignored": 0,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout --lib leaf_boundaries::",
+        "passed": 7,
+        "ignored": 0,
+        "failed": 0
+      }
+    ],
+    "adapter": "oracle/integrate.py"
+  }
+}

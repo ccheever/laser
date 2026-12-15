@@ -1,0 +1,180 @@
+// Command stream. Rust String tokens and path handles are already typed.
+// A pending flag owns the next token, even if it starts with "--".
+// Keep all edits private until gn_command_finish accepts the combination.
+fn gn_equal(word, other: Slice[u8]) -> bool:
+	return word.len==other.len and word.eq_at(0, other)
+
+fn gn_flag(flag: Slice[u8], debug: bool) -> u32:
+	if gn_equal(word: flag, other: b"--held"): return 1
+	if gn_equal(word: flag, other: b"--hash"): return 2
+	if gn_equal(word: flag, other: b"--offscreen"): return 3
+	if gn_equal(word: flag, other: b"--window"): return 4
+	if debug and gn_equal(word: flag, other: b"--reload-stdio"): return 5
+	if gn_equal(word: flag, other: b"--input"): return 6
+	if gn_equal(word: flag, other: b"--screenshot"): return 7
+	if gn_equal(word: flag, other: b"--report"): return 8
+	if gn_equal(word: flag, other: b"--frames"): return 9
+	if gn_equal(word: flag, other: b"--save"): return 10
+	if gn_equal(word: flag, other: b"--load"): return 11
+	if gn_equal(word: flag, other: b"--ticks"): return 12
+	if gn_equal(word: flag, other: b"--scale"): return 13
+	if gn_equal(word: flag, other: b"--seconds"): return 14
+	if gn_equal(word: flag, other: b"--size"): return 15
+	if debug and gn_equal(word: flag, other: b"--seed"): return 16
+	if debug and gn_equal(word: flag, other: b"--capture-at"): return 17
+	return 0
+
+fn gn_positive(text: Slice[u8]) -> u64:
+	var bits: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: text, single: false, edit dst: bits.as_mut_slice())!=0: return 0
+	if bits[0]>=0x7ff0000000000000: return 0
+	return bits[0]
+
+fn gn_points(bits: u64) -> u64:
+	return as_u64(f32_to_bits(f64_to_f32(f64_from_bits(bits))))
+
+fn gn_targets(text: Slice[u8], edit s: Slice[u64], edit targets: Slice[u64]) -> u32:
+	facets fuel
+	var start: u32=0
+	var i: u32=0
+	var count: u32=0
+	while true:
+		if i==text.len or text[i]==44:
+			var v: FixedArray[u64, 1]=fixed_new()
+			if base_integer(s: text.tail(start).take(i-start), is_signed: false, edit dst: v.as_mut_slice())!=0: return 2
+			if count>=targets.len: return 7
+			if count!=0 and targets[count-1]>=v[0]: s[21]=1
+			targets[count]=v[0]
+			s[19]=v[0]
+			count=count+1
+			if i==text.len: break
+			start=i+1
+		i=i+1
+	s[17]=as_u64(count)
+	return 0
+
+// s[0] pending flag, [1..17] fields, [18] explicit ticks, [19] final
+// capture, [20] height, [21] unordered. Path entries use one-based indices.
+@export_abi
+pub fn gn_command_token(token: Slice[u8], index: u32, debug: bool, edit s: Slice[u64], edit targets: Slice[u64]) -> u32:
+	facets fuel
+	requires s.len>=22
+	let pending=as_u32(s[0])
+	if pending==0:
+		let flag=gn_flag(flag: token, debug:)
+		if flag==0 or (flag==17 and s[17]!=0): return 1
+		if flag<=5: s[flag]=1
+		else: s[0]=as_u64(flag)
+		return 0
+	s[0]=0
+	if pending<=11:
+		s[pending]=as_u64(index)+1
+		return 0
+	if pending==12:
+		if base_integer(s: token, is_signed: false, edit dst: s.tail_mut(12).take_mut(1))!=0: return 2
+		s[18]=s[18]|1
+		return 0
+	if pending==13 or pending==14:
+		let number=gn_positive(token)
+		if number==0: return 2
+		s[pending]=number
+		if pending==13: s[13]=gn_points(number)
+		s[18]=s[18]|(as_u64(1)<<pending)
+		return 0
+	if pending==15:
+		for i in 0..<token.len:
+			if token[i]==120:
+				let w=gn_positive(token.take(i))
+				let h=gn_positive(token.tail(i+1))
+				if w==0 or h==0: return 2
+				s[15]=gn_points(w)
+				s[20]=gn_points(h)
+				s[18]=s[18]|32768
+				return 0
+		return 2
+	if pending==16:
+		let seed=gn_seed(token)
+		if seed==0: return 2
+		s[16]=as_u64(seed)
+		return 0
+	return gn_targets(text: token, edit s:, edit targets:)
+
+@export_abi
+pub fn gn_command_finish(edit s: Slice[u64]) -> u32:
+	requires s.len>=22
+	if s[0]!=0: return 2
+	if s[17]!=0:
+		if (s[18]&1)!=0 or s[21]!=0: return 3
+		if s[1]==0 or s[2]==0 or s[7]==0 or s[4]!=0 or s[5]!=0 or s[11]!=0 or s[10]!=0 or s[9]!=0: return 4
+		s[12]=s[19]
+	if s[1]==0:
+		if s[2]!=0 or s[4]!=0: return 5
+		for i in 6..<13:
+			if s[i]!=0: return 5
+	if s[1]!=0 and (s[14]!=0 or s[3]!=0): return 6
+	return 0
+
+fn gn_seed(word: Slice[u8]) -> u32:
+	if gn_equal(word:, other: b"WallPhase"): return 1
+	if gn_equal(word:, other: b"TargetInPoints"): return 2
+	if gn_equal(word:, other: b"ScreenshotFlipped"): return 3
+	if gn_equal(word:, other: b"AlwaysDraws"): return 4
+	if gn_equal(word:, other: b"StampLate"): return 5
+	if gn_equal(word:, other: b"FocusKeepsHeld"): return 6
+	if gn_equal(word:, other: b"PointerInPixels"): return 7
+	if gn_equal(word:, other: b"ResizeIgnoresScale"): return 8
+	if gn_equal(word:, other: b"RebuildSkipped"): return 9
+	if gn_equal(word:, other: b"PanicKeepsTicking"): return 10
+	if gn_equal(word:, other: b"LoadStartsOver"): return 11
+	if gn_equal(word:, other: b"PresentAssumed"): return 12
+	if gn_equal(word:, other: b"CoveredDraws"): return 13
+	if gn_equal(word:, other: b"IdentityDropped"): return 14
+	if gn_equal(word:, other: b"LoadAnyIdentity"): return 15
+	if gn_equal(word:, other: b"CapsTheSum"): return 16
+	if gn_equal(word:, other: b"ReadsGoBack"): return 17
+	if gn_equal(word:, other: b"PausedEndsQuietly"): return 18
+	if gn_equal(word:, other: b"PointerBeforeSize"): return 19
+	if gn_equal(word:, other: b"PointerRoundsAway"): return 20
+	if gn_equal(word:, other: b"FocusKeepsButtons"): return 21
+	if gn_equal(word:, other: b"HoverDropped"): return 22
+	if gn_equal(word:, other: b"IgnoresDisconnect"): return 23
+	if gn_equal(word:, other: b"NoJoin"): return 24
+	if gn_equal(word:, other: b"RecoveryGivesUp"): return 25
+	if gn_equal(word:, other: b"PacedByTicks"): return 26
+	if gn_equal(word:, other: b"TakeBeforeCheck"): return 27
+	if gn_equal(word:, other: b"PollsAtRest"): return 28
+	if gn_equal(word:, other: b"ContactKeepsPress"): return 29
+	if gn_equal(word:, other: b"ResumeUnchecked"): return 30
+	if gn_equal(word:, other: b"StaleOutcome"): return 31
+	if gn_equal(word:, other: b"ReadbackDone"): return 32
+	if gn_equal(word:, other: b"RenewsUnasked"): return 33
+	if gn_equal(word:, other: b"RenewalFailureKept"): return 34
+	if gn_equal(word:, other: b"RetiredKept"): return 35
+	if gn_equal(word:, other: b"QueuedKept"): return 36
+	if gn_equal(word:, other: b"ConstructionDrops"): return 37
+	if gn_equal(word:, other: b"ClosesEarly"): return 38
+	if gn_equal(word:, other: b"WaitsAfterEncode"): return 39
+	if gn_equal(word:, other: b"BlitTransposed"): return 40
+	if gn_equal(word:, other: b"HoldKept"): return 41
+	if gn_equal(word:, other: b"OutcomeDropped"): return 42
+	if gn_equal(word:, other: b"TicksTwice"): return 43
+	if gn_equal(word:, other: b"TicksSkipped"): return 44
+	if gn_equal(word:, other: b"HeldSkipsReady"): return 45
+	if gn_equal(word:, other: b"InputDropped"): return 46
+	if gn_equal(word:, other: b"MailboxUnpaced"): return 47
+	if gn_equal(word:, other: b"AcquireLossStops"): return 48
+	if gn_equal(word:, other: b"StaleAcquire"): return 49
+	if gn_equal(word:, other: b"RestsOwed"): return 50
+	if gn_equal(word:, other: b"QueueAlways"): return 51
+	if gn_equal(word:, other: b"HeldMakesTwice"): return 52
+	if gn_equal(word:, other: b"UnstatedTakesInput"): return 53
+	if gn_equal(word:, other: b"PadsNotWritten"): return 54
+	if gn_equal(word:, other: b"DecodesItself"): return 55
+	if gn_equal(word:, other: b"DigestUnchecked"): return 56
+	if gn_equal(word:, other: b"ShowsArriving"): return 57
+	if gn_equal(word:, other: b"DrawsArriving"): return 58
+	if gn_equal(word:, other: b"LayersNotReplayed"): return 59
+	if gn_equal(word:, other: b"LoadsBare"): return 60
+	if gn_equal(word:, other: b"OpensAtCopy"): return 61
+	if gn_equal(word:, other: b"RebuildLeavesGateOpen"): return 62
+	return 0

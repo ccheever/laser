@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	21	1	code>=100	true	refused	12	else if code>=100:
+diagnostics.lsrk	27	1	code>=41 and code<=44	false	refused	11	if code>=41 and code<=44: tag=6

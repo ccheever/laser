@@ -1,0 +1,30 @@
+// The icon reader is the sole raw-index consumer in the Rust API.
+// Keep these test exports out of the production join.
+@export_abi
+pub fn plan_semantics_icon(index: u32) -> u32:
+	return plan_raw_for_icon(PlanIconPathId(index: index)).index
+
+@export_abi
+pub fn plan_semantics_icon_debug(edit dst: Slice[u8]) -> u32:
+	let s=PLAN_ICON_DEBUG
+	if dst.len<s.len: return PLAN_NONE
+	for i in 0..<s.len: dst[i]=s[i]
+	return s.len
+
+// String IDs 0, 1 and 2 refer to the caller's three static labels.
+// Rust may construct a diagnostic PC beyond the wire range. Keep its
+// upper word alongside the u32 PC throughout this ABI round trip.
+@export_abi
+pub fn plan_semantics_at(tag, row: u32, pc: u64, value: u32, edit dst: Slice[u64]) -> bool:
+	if tag==0 or tag>PLAN_CODE_BAD_JUMP or dst.len<8: return false
+	let code=PlanCodeError(tag:, pc: as_u32(pc), name: 2, value:)
+	let e=plan_code_error_at(code:, table: 0, row:, field: 1)
+	dst[0]=as_u64(e.tag)
+	dst[1]=as_u64(e.table)
+	dst[2]=as_u64(e.row)
+	dst[3]=as_u64(e.field)
+	dst[4]=as_u64(e.code.tag)
+	dst[5]=(pc&18446744069414584320)|as_u64(e.code.pc)
+	dst[6]=as_u64(e.code.name)
+	dst[7]=as_u64(e.code.value)
+	return true

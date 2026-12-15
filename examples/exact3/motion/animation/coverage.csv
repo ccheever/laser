@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/animation.rs,680,src,complete,3,animation/animation.lsrk types.lsrk,"Timing, lists, validation, tracks and sampling"
+motion/src/animation/parse.rs,885,src,complete,3,animation/animation_parse.lsrk transitions/parse.lsrk paint/property.lsrk paint/color.lsrk,"Rules, keyframe grammar, patches, name requests, CSS and errors. Host publishes the link bit"
+motion/src/animation/schedule.rs,96,src,complete,3,animation/animation_schedule.lsrk animation/animation.lsrk,Next step or iteration change including reversed steps
+motion/src/animation/tests.rs,506,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs,All 18 original cases including shorthand and keyframe grammar
+motion/tests/it/animation.rs,805,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,"All original cases integrated through K engine, playback and hold paths"

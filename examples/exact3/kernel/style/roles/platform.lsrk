@@ -1,0 +1,133 @@
+fn ks_role_alnum(c: u8) -> bool:
+	return (c>=48 and c<=57) or (c>=97 and c<=122) or ks_role_upper(c)
+
+@export_abi
+fn ks_native_name_ok(name: Slice[u8]) -> bool:
+	if name.len>=6 and name.eq_at(0,b"named:"):
+		for i in 6..<name.len:
+			let c=name[i]
+			if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+		return name.len>6
+	if name.len<=5 or name[0]<97 or name[0]>122 or not name.eq_at(name.len-5,b"Color"): return false
+	for i in 0..<name.len:
+		if not ks_role_alnum(name[i]): return false
+	return true
+
+const KS_PLATFORM_CALL: Slice[u8]=b"-exact-platform-color("
+
+// Return a half-open range. Unclosed calls consume the rest.
+@export_abi
+fn ks_platform_literal(text: Slice[u8],start: u32) -> u64:
+	if start>text.len or (start==0 and not num_utf8(text)): return 0
+	for i in start..<text.len:
+		if text.len-i<KS_PLATFORM_CALL.len: return 0
+		if text.eq_at(i,KS_PLATFORM_CALL):
+			var depth: u32=1
+			for j in i+KS_PLATFORM_CALL.len..<text.len:
+				if text[j]==40: depth+=1
+				if text[j]==41:
+					depth-=1
+					if depth==0: return as_u64(i)|(as_u64(j+1)<<32)
+			return 0
+	return 0
+
+fn ks_platform_part(text: Slice[u8],start,end: u32,edit fields: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let span=ks_shape_trim(text.tail(start).take(end-start))
+	let s=text.tail(start+span.first).take(span.count)
+	var j: u32=0
+	while j<s.len:
+		let c=base_scalar(s:,at: j)
+		if base_whitespace(as_u32(c)): break
+		j=as_u32(c>>32)
+	let key=s.take(j)
+	let first=ks_trim_start(text: s,at: j)
+	let name=s.tail(first)
+	if name.len==0: return false
+	var at: u32=0
+	if sc_eq(a: key,b: b"web"):
+		at=4
+		for i in 0..<name.len:
+			if name[i]==123 or name[i]==125 or name[i]==59: return false
+	else:
+		if not ks_native_name_ok(name): return false
+		if sc_eq(a: key,b: b"macos"):
+			at=2
+		else if not sc_eq(a: key,b: b"ios"): return false
+	if fields[at+1]!=0: return false
+	fields[at]=start+span.first+first
+	fields[at+1]=name.len
+	return true
+
+fn ks_role_hex(v: u32,pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=num_byte(edit dst:,pos:,c: 35)
+	let digits=b"0123456789abcdef"
+	for i in 0..<8:
+		p=num_byte(edit dst:,pos: p,c: as_u32(digits[(v>>(28-4*i))&15]))
+	return p
+
+fn ks_role_fallback(text: Slice[u8],edit fields: Slice[u32]) -> bool:
+	let t=ks_shape_trim(text)
+	let s=text.tail(t.first).take(t.count)
+	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+		let body=s.tail(11).take(s.len-12)
+		let split=svg_top_level_comma(body)
+		if split==SVG_BAD: return false
+		let a=ks_color_parse(body.take(split))
+		let b=ks_color_parse(body.tail(split+1))
+		if a==0 or b==0: return false
+		fields[6]=1
+		fields[7]=as_u32(a)
+		fields[8]=as_u32(b)
+		return true
+	let v=ks_color_parse(s)
+	if v==0: return false
+	fields[7]=as_u32(v)
+	return true
+
+fn ks_platform_css(fields: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> i64:
+	var p=num_bytes(edit dst:,pos: 0,s: KS_PLATFORM_CALL)
+	for i in 0..<3:
+		let n=fields[i*2+1]
+		if n==0: continue
+		if i==0: p=num_bytes(edit dst:,pos: p,s: b"ios ")
+		if i==1: p=num_bytes(edit dst:,pos: p,s: b"macos ")
+		if i==2: p=num_bytes(edit dst:,pos: p,s: b"web ")
+		p=num_bytes(edit dst:,pos: p,s: text.tail(fields[i*2]).take(n))
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+	if fields[6]==1: p=num_bytes(edit dst:,pos: p,s: b"light-dark(")
+	p=ks_role_hex(v: fields[7],pos: p,edit dst:)
+	if fields[6]==1:
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=ks_role_hex(v: fields[8],pos: p,edit dst:)
+		p=num_byte(edit dst:,pos: p,c: 41)
+	p=num_byte(edit dst:,pos: p,c: 41)
+	return ks_shape_size(p:,cap: dst.len)
+
+// Three optional source ranges, pair flag, then light and dark RGBA.
+// A close before an open makes depth negative in the reference.
+@export_abi
+fn ks_parse_platform(text: Slice[u8],edit fields: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if fields.len<9 or not num_utf8(text): return -1
+	let t=ks_shape_trim(text)
+	let s=text.tail(t.first).take(t.count)
+	if s.len<=KS_PLATFORM_CALL.len or not s.eq_at(0,KS_PLATFORM_CALL) or s[s.len-1]!=41: return -1
+	for i in 0..<9:
+		fields[i]=0
+	var depth: i64=0
+	var start=t.first+KS_PLATFORM_CALL.len
+	let end=t.first+t.count-1
+	for i in start..<end:
+		if text[i]==40: depth+=1
+		if text[i]==41: depth-=1
+		if text[i]==44 and depth==0:
+			if not ks_platform_part(text:,start:,end: i,edit fields:): return -1
+			start=i+1
+	if not ks_role_fallback(text: text.tail(start).take(end-start),edit fields:): return -1
+	return ks_platform_css(fields:,text:,edit dst:)
+
+@export_abi
+fn ks_platform_slot(count,found: u32) -> u32:
+	if found<count: return found
+	if count>=1024: return 0xffffffff
+	return count

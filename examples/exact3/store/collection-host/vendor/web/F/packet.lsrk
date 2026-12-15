@@ -1,0 +1,106 @@
+// Take one span from a framed packet, skipping and validating the
+// eight zero continuation bytes at each crossed unit boundary.
+fn sw_packet_take(b: Slice[u8], start, at: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>b.len or at<start: return SW_NONE
+	var pos=at
+	var written: u32=0
+	while written<dst.len:
+		if pos!=start and pos%4096==0:
+			if b.len-pos<8: return SW_NONE
+			if not sw_zero(b:, pos:, end: pos+8): return SW_NONE
+			pos+=8
+		var n=4096-pos%4096
+		if n>dst.len-written: n=dst.len-written
+		if n>b.len-pos: return SW_NONE
+		written=sa_copy(edit dst:, pos: written, src: b.tail(pos).take(n))
+		pos+=n
+	return pos
+
+fn sw_packet_tag(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if b.len<8: return 0
+	if sa_compare(a: b.take(8), b: SW_FIRST)==0: return 1
+	if sa_compare(a: b.take(8), b: SW_MORE)==0: return 2
+	if sa_compare(a: b.take(8), b: SW_FLOOR)==0: return 3
+	return 0
+
+// Position of data, tag, session, origin, logical, requested data
+// length, packet end, checksum work. No data loan until validated.
+@export_abi
+pub fn sw_packet_header(b: Slice[u8], start: u32, lo, hi, file: u64, any: bool, edit header: Slice[u8], edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if header.len!=64 or s.len!=8 or start>b.len: return false
+	if start%4096==0 and sw_packet_tag(b.tail(start))==0: return false
+	let at=sw_packet_take(b:, start:, at: start, edit dst: header)
+	if at==SW_NONE: return false
+	let tag=sw_packet_tag(header)
+	if tag==0: return false
+	if not any:
+		if sw_u64_at(b: header, pos: 8)!=lo or sw_u64_at(b: header, pos: 16)!=hi: return false
+		if sw_u64_at(b: header, pos: 24)!=file: return false
+	let n=header.read_u32_le(56)
+	if n>5242880 or n>b.len-start: return false
+	if (tag==3)!=(n==0): return false
+	s[0]=as_u64(at)
+	s[1]=as_u64(tag)
+	s[2]=sw_u64_at(b: header, pos: 32)
+	s[3]=sw_u64_at(b: header, pos: 40)
+	s[4]=sw_u64_at(b: header, pos: 48)
+	s[5]=as_u64(n)
+	s[6]=0
+	s[7]=0
+	return true
+
+@export_abi
+pub fn sw_one_record(logical: u64, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var prefix: FixedArray[u8, 8]=fixed_new()
+	var pos: u32=0
+	let offset=as_u32(logical%4096)
+	for i in 0..<8:
+		if pos!=0 and (offset+pos)%4096==0: pos+=8
+		if pos>=data.len: return false
+		prefix[i]=data[pos]
+		pos+=1
+	let n=prefix.as_slice().read_u32_le(0)
+	if prefix.as_slice().read_u32_le(4)!=~n: return false
+	return sw_framed_length(start: logical, bytes: 32+as_u64(n))==as_u64(data.len)
+
+fn sw_packet_host(data: Slice[u8], start: u32) -> bool:
+	facets no_gc, fuel
+	if start%4096!=0 or data.len!=SW_HOST: return false
+	if data[0]!=1 or data[1]>1: return false
+	if not sw_zero(b: data, pos: 2, end: 8): return false
+	if not sw_zero(b: data, pos: 28, end: 32): return false
+	return sw_zero(b: data, pos: 68, end: SW_HOST)
+
+@export_abi
+pub fn sw_packet_data(b: Slice[u8], start: u32, header: Slice[u8], edit s: Slice[u64], edit data: Slice[u8], lengths: bool) -> bool:
+	facets no_gc, fuel
+	if s.len!=8 or header.len!=64 or s[5]!=as_u64(data.len): return false
+	if s[0]>as_u64(b.len) or s[7]!=0: return false
+	let end=sw_packet_take(b:, start:, at: as_u32(s[0]), edit dst: data)
+	if end==SW_NONE: return false
+	let first=sw_crc_eight(prior: 0, bytes: header.take(60))
+	s[7]=60+s[5]
+	if sw_crc_eight(prior: first, bytes: data)!=header.read_u32_le(60): return false
+	if s[4]==SW_LIMIT:
+		if s[1]==3 or not sw_packet_host(data:, start:): return false
+		s[5]=68
+	else:
+		if lengths and s[1]!=3 and not sw_one_record(logical: s[4], data:): return false
+	s[6]=as_u64(end)
+	return true
+
+// The caller supplies one thread-local cell. Event 0 is an append,
+// 1 a host pair, 2 a floor, 3 a completed packet, 4 a log unit.
+@export_abi
+pub fn sw_group_work(edit meter: Slice[u64], event: u32, n: u64) -> bool:
+	if meter.len!=1 or event>4: return false
+	if event==0: meter[0]+=60+n
+	if event==1: meter[0]+=8184
+	if event==2: meter[0]+=60
+	if event==3: meter[0]+=n
+	if event==4 and n>=4096: meter[0]+=4092
+	return true

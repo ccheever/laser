@@ -1,0 +1,89 @@
+// A lost generation forgets its objects. A live resize retires view
+// before texture. Index zero is reserved across serial wrap.
+@export_abi
+pub fn aw_scene() -> AwScene:
+	return AwScene(width: 64, height: 64, generation: 1, serial: 0, live: false, resize: true, visible: true, active: true, initial: false, dirty: true)
+
+// Codes 1..4 match aw_absence, then loss, recovery, detach, attach,
+// resize, view, shaders and skipped presentation. Return the operations
+// the frame thread must run before it processes another event.
+@export_abi
+pub fn aw_state(edit s: AwScene, kind, width, height, generation: u32) -> u32:
+	if kind==1 or kind==3:
+		if kind==1: s.visible=false
+		if kind==3: s.active=false
+		return 3
+	if kind==2 or kind==4:
+		if kind==2: s.visible=true
+		if kind==4: s.active=true
+		s.dirty=true
+		return 2
+	if kind==5 or kind==11:
+		s.live=false
+		s.resize=true
+		if kind==11: s.generation=generation
+	if kind==6:
+		s.resize=true
+		s.dirty=true
+	if kind==7:
+		s.active=false
+		s.visible=false
+	if kind==8 or kind==9 or kind==10:
+		var x=width
+		var y=height
+		if kind!=10:
+			if x==0: x=1
+			if y==0: y=1
+			s.visible=true
+			s.dirty=true
+		if s.width!=x or s.height!=y:
+			s.width=x
+			s.height=y
+			s.resize=true
+			s.dirty=true
+	if kind==12: s.dirty=true
+	return 0
+
+@export_abi
+pub fn aw_draw(edit s: AwScene, ticks: u32) -> AwDraw:
+	let drew=not s.initial or ticks>0 or s.dirty
+	let render=drew and s.visible and s.active and aw_sized(width: s.width, height: s.height)
+	var plan=AwDraw(publish: drew, render:, retire: 0, create: false)
+	if drew:
+		s.initial=true
+		s.dirty=false
+	if render and (s.resize or not s.live):
+		if s.live: plan.retire=s.serial
+		s.serial=s.serial+%1
+		if s.serial==0: s.serial=1
+		s.live=true
+		s.resize=false
+		plan.create=true
+	return plan
+
+@export_abi
+pub fn aw_admit(scene: AwScene, device: bool) -> bool:
+	return device and (not scene.visible or not scene.active)
+
+@export_abi
+pub fn aw_accept_input(focused, step, released, pressing: bool) -> bool:
+	return step or (focused and not (released and pressing))
+
+@export_abi
+pub fn aw_contact_stays(down, pressing, had: bool) -> bool:
+	return pressing and (down or had)
+
+@export_abi
+pub fn aw_post(text: Slice[u8], prior: u32) -> GhOrigin:
+	facets fuel
+	var o=gh_origin(text)
+	if o.rank>prior: o.rank=prior
+	return o
+
+@export_abi
+pub fn aw_absent_ms(away: u64) -> u64:
+	return away/1000000
+
+@export_abi
+pub fn aw_advance(sequence: u64) -> u64:
+	return aw_add(a: sequence, b: 1)

@@ -1,0 +1,75 @@
+// Turn parser refusal values into user-facing details. A zero-length
+// result signals that a structured payload was lost by the parser.
+fn ss_bad_command(s: Slice[u8],token: u32,edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let pair=base_scalar(s:,at: i)
+		let x=as_u32(pair)
+		if x==4294967295: return 0
+		i=as_u32(pair>>32)
+		if base_whitespace(x): continue
+		n+=1
+		if x==92:
+			let start=i
+			while i<s.len:
+				let ch=as_u32(s[i])|32
+				if ch<97 or ch>122: break
+				i+=1
+			if i==start:
+				if i>=s.len: return 0
+				let esc=base_scalar(s:,at: i)
+				if as_u32(esc)==4294967295: return 0
+				i=as_u32(esc>>32)
+			else if n==token:
+				let a=ss_msg_put(edit b:,at: 0,s: b"unsupported TeX command \\")
+				return ss_msg_put(edit b:,at: a,s: s.tail(start).take(i-start))
+		else if x>=48 and x<=57:
+			while i<s.len:
+				if (s[i]<48 or s[i]>57) and s[i]!=46: break
+				i+=1
+	return 0
+
+@export_abi
+pub fn ss_tex_message(code,token: u32,s: Slice[u8],edit b: Slice[u8]) -> u32:
+	if code==1: return ss_msg_put(edit b:,at: 0,s: b"TeX input exceeds 4 KiB ceiling")
+	if code==2: return ss_msg_put(edit b:,at: 0,s: b"TeX token budget exceeded")
+	if code==3: return ss_msg_put(edit b:,at: 0,s: b"math nesting exceeds depth 12")
+	if code==4: return ss_msg_put(edit b:,at: 0,s: b"math node count exceeds 256")
+	if code==5: return ss_msg_put(edit b:,at: 0,s: b"unexpected end of TeX math")
+	if code==6: return ss_msg_put(edit b:,at: 0,s: b"unclosed `{` in TeX math")
+	if code==7: return ss_bad_command(s:,token:,edit b:)
+	if code==8: return ss_msg_put(edit b:,at: 0,s: b"unclosed `[` in \\sqrt")
+	if code==9: return ss_msg_put(edit b:,at: 0,s: b"expected delimiter after \\left/\\right")
+	if code==10: return ss_msg_put(edit b:,at: 0,s: b"missing \\right delimiter")
+	if code==11:
+		let start=ss_msg_put(edit b:,at: 0,s: b"unsupported TeX environment `")
+		let end=ss_msg_put(edit b:,at: start,s:)
+		return ss_msg_put(edit b:,at: end,s: b"`")
+	if code==12: return ss_msg_put(edit b:,at: 0,s: b"mismatched \\end environment")
+	if code==13: return ss_msg_put(edit b:,at: 0,s: b"unclosed matrix environment")
+	if code==121: return ss_msg_put(edit b:,at: 0,s: b"unexpected token in TeX math: RBrace")
+	if code==126: return ss_msg_put(edit b:,at: 0,s: b"unexpected token in TeX math: Amp")
+	if code==127: return ss_msg_put(edit b:,at: 0,s: b"unexpected token in TeX math: DoubleSlash")
+	if code==213: return ss_msg_put(edit b:,at: 0,s: b"unexpected trailing TeX token: Cmd(\"end\")")
+	if code==305: return ss_msg_put(edit b:,at: 0,s: b"math AST ceiling exceeded: BudgetExceeded")
+	if code==307: return ss_msg_put(edit b:,at: 0,s: b"math AST ceiling exceeded: DepthExceeded")
+	if code==405: return ss_msg_put(edit b:,at: 0,s: b"math AST encode refused: BudgetExceeded")
+	if code==124: return ss_msg_put(edit b:,at: 0,s: b"unexpected token in TeX math: Caret")
+	if code==125: return ss_msg_put(edit b:,at: 0,s: b"unexpected token in TeX math: Underscore")
+	if code==221: return ss_msg_put(edit b:,at: 0,s: b"unexpected trailing TeX token: RBrace")
+	if code==226: return ss_msg_put(edit b:,at: 0,s: b"unexpected trailing TeX token: Amp")
+	if code==227: return ss_msg_put(edit b:,at: 0,s: b"unexpected trailing TeX token: DoubleSlash")
+	return 0
+
+@export_abi
+pub fn ss_formula_message(code: u32,word: Slice[u8],edit b: Slice[u8]) -> u32:
+	if code==1: return ss_msg_put(edit b:,at: 0,s: b"unterminated string literal")
+	if code==3: return ss_msg_put(edit b:,at: 0,s: b"formula exceeds max depth 16")
+	if code==6:
+		var p=ss_msg_put(edit b:,at: 0,s: b"unknown identifier `")
+		p=ss_msg_put(edit b:,at: p,s: word)
+		return ss_msg_put(edit b:,at: p,s: b"`")
+	if code==12: return ss_msg_put(edit b:,at: 0,s: b"unclosed `{` in template")
+	return 0

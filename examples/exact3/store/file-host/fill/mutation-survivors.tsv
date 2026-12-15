@@ -1,0 +1,5 @@
+file	line	was	became	equivalence
+fill/fill.lsrk	13	>	>=	Falling through at equality returns power, which equals most.
+fill/fill.lsrk	21	>	>=	Assigning filled at equality preserves aligned.
+fill/fill.lsrk	22	>	>=	Assigning durable at equality preserves aligned.
+fill/fill.lsrk	30	<=	<	At equality end minus start is zero, so both arms test whether integer half-room is zero.

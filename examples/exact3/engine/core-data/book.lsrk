@@ -1,0 +1,110 @@
+// Work counts are checked before any list is made visible to a consumer.
+@export_abi
+pub fn cd_release_count(early, sends: u32, asking: bool) -> u64:
+	if asking: return as_u64(early)+1+as_u64(sends)
+	return as_u64(sends)
+
+@export_abi
+pub fn cd_state(live, retired: bool, ticket, next: u64) -> u32:
+	if live: return 1
+	if retired: return 3
+	if ticket>0 and ticket<next: return 2
+	return 4
+
+@export_abi
+pub fn cd_question_pending(tag: u32, list: bool) -> bool:
+	if tag==2 or tag==3: return list
+	return tag==6 or tag==8
+
+@export_abi
+pub fn cd_question_failed(tag: u32, list: bool) -> bool:
+	if tag==2 or tag==3: return list
+	return tag==7
+
+@export_abi
+pub fn cd_question_changed(tag: u32, changed: bool) -> bool:
+	return (tag==2 or tag==3) and changed
+
+@export_abi
+pub fn cd_current(tag: u32, list, held: bool) -> bool:
+	if tag<2: return true
+	if tag<4: return list
+	if tag<6: return false
+	return held
+
+// First reserve exact sizes for the three publication streams and both
+// cancellation streams. No visible output on failed reservation.
+fn cd_reserve_batch(edit calls: Arena[u64], edit http: Arena[u64], edit released: Arena[u64], edit cancelled: Arena[u64], edit retired: Arena[u64], nc, nh, nd: u32) -> bool:
+	if nc>4294967295-nh: return false
+	if not calls.fill(nc, 0): return false
+	if not http.fill(nh, 0): return false
+	if not released.fill(nc+nh, 0): return false
+	if not cancelled.fill(nd, 0): return false
+	return retired.fill(nd, 0)
+
+fn cd_prepare_batch(edit calls: Arena[u64], edit http: Arena[u64], edit released: Arena[u64], edit cancelled: Arena[u64], edit retired: Arena[u64], first: u64, repeats, sends: u32, newest, is_http: bool) -> bool:
+	facets fuel
+	let n=as_u64(repeats)+as_u64(sends)
+	if n>4294967295 or first>18446744073709551615-n: return false
+	var nh: u32=0
+	if is_http: nh=as_u32(n)
+	var nd: u32=0
+	if repeats>0: nd=repeats-1
+	let early=nd
+	if newest and sends>0: nd+=sends-1
+	if not cd_reserve_batch(edit calls:, edit http:, edit released:, edit cancelled:, edit retired:, nc: as_u32(n)-nh, nh:, nd:):
+		calls.clear()
+		http.clear()
+		released.clear()
+		cancelled.clear()
+		retired.clear()
+		return false
+	let total=as_u32(n)
+	for i in 0..<total:
+		let ticket=first+as_u64(i)
+		released[i]=ticket
+		if is_http:
+			http[i]=ticket
+		else:
+			calls[i]=ticket
+		if i<early or (newest and i>=repeats and i+1<total):
+			var at=i
+			if i>=repeats: at=early+(i-repeats)
+			cancelled[at]=ticket
+			retired[at]=ticket
+	return true
+
+// The registry owns contiguous ranges in the resource-index arena.
+// A replacement returns the previous snapshot ID for turn rollback.
+fn cd_link_sample(edit rows: Arena[u32], edit slot: CdSampleSlot, projector, initial: u32, resources: Slice[u32]) -> bool:
+	if slot.linked or projector==0 or initial==CD_NONE: return false
+	let first=rows.len
+	for i in 0..<resources.len:
+		if not rows.push(resources[i]):
+			while rows.len>first: rows.pop()
+			return false
+	slot=CdSampleSlot(linked: true, first:, count: resources.len, current: initial, projector:)
+	return true
+
+fn cd_replace_sample(edit slot: CdSampleSlot, next: u32) -> u32:
+	if not slot.linked or next==CD_NONE or slot.current==next: return CD_NONE
+	let previous=slot.current
+	slot.current=next
+	return previous
+
+// The host supplies the two entropy draws, as in RandomState::new.
+// AccountState retains the result instead of drawing a second seal.
+@export_abi
+pub fn cd_account_seal(a, b: u64, edit dst: Slice[u8]) -> bool:
+	if dst.len<32: return false
+	let hex=b"0123456789abcdef"
+	for i in 0..<32:
+		var word=a
+		if i>=16: word=b
+		let shift=as_u64(15-i%16)*4
+		dst[i]=hex[as_u32((word>>shift)&15)]
+	return true
+
+@export_abi
+pub fn cd_account_cache(enabled: bool, source: Slice[u8]) -> bool:
+	return enabled and cd_eq(a: source, b: b"exactAccount")

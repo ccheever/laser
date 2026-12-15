@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+storage.lsrk	33	1	not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21)	true	refused	25	if not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21): return SE_INVALID
+storage.lsrk	81	1	previous!=0	false	refused	19	if previous!=0:
+storage.lsrk	102	1	count==SE_INVALID or previous>count	false	SURVIVED	23	if count==SE_INVALID or previous>count: return SE_INVALID
+actions.lsrk	10	1	flag	true	refused	15	if flag: return 34
+actions.lsrk	53	1	directory	true	refused	15	if directory:
+actions.lsrk	68	1	and	or	SURVIVED	14	if step==2 and original:

@@ -1,0 +1,1268 @@
+{
+  "base": {
+    "snapshot": "006",
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+      "toml/reader.lsrk": "da237e78292719feff2f074816126f174a03efb14f1c4a0cdac336a51bbddfb4"
+    }
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "lean_checker_sha256": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ee_sessions/ee.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/ee_sessions/ee.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ee_sessions --static-lib $CARGO_TARGET_DIR/ee_sessions/libee.a"
+    ],
+    "audit": {
+      "declarations": 396,
+      "literal_needles": 8,
+      "max_local_arrays_bytes": 22576,
+      "wasm_stack_bytes": 4194304
+    },
+    "approved": 2186,
+    "residual": 2196,
+    "source_sha256": "d5d79cee0ea5c0005585ef5bf953712e844d1aa925bcd8d19c9a2d123aa48b2a"
+  },
+  "oracle": {
+    "commands": [
+      "cargo test --no-run --profile host-dev -p exact-explore-engine --locked --offline --message-format=json",
+      "rustc --edition=2024 $CARGO_TARGET_DIR/ee_sessions/private.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern contract_syntax=$CARGO_TARGET_DIR/host-dev/build/contract-syntax/4b080c345711326c/out/libcontract_syntax-4b080c345711326c.rlib --extern contract_lower=$CARGO_TARGET_DIR/host-dev/build/contract-lower/76f1ac0332bf2ebf/out/libcontract_lower-76f1ac0332bf2ebf.rlib --extern contract_types=$CARGO_TARGET_DIR/host-dev/build/contract-types/0759ecf32a94b9b1/out/libcontract_types-0759ecf32a94b9b1.rlib --extern contract_analyze=$CARGO_TARGET_DIR/host-dev/build/contract-analyze/3e1bce6c80a150a6/out/libcontract_analyze-3e1bce6c80a150a6.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/host-dev/build/exact-core-engine/e9a7fb910a0e0ca4/out/libexact_core_engine-e9a7fb910a0e0ca4.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/host-dev/build/exact-engine-api/fbee179483824c4a/out/libexact_engine_api-fbee179483824c4a.rlib --extern exact_scene=$CARGO_TARGET_DIR/host-dev/build/exact-scene/65d5b34663f3241b/out/libexact_scene-65d5b34663f3241b.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/host-dev/build/exact-kernel-style/a6ad53f819a844e3/out/libexact_kernel_style-a6ad53f819a844e3.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -o $CARGO_TARGET_DIR/ee_sessions/private",
+      "rustc --edition=2024 ./oracle/main.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib -o $CARGO_TARGET_DIR/ee_sessions/main",
+      "rustc --edition=2024 ./oracle/grammar.rs @$CARGO_TARGET_DIR/ee_sessions/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/host-dev/build/exact-explore-engine/4db72950e4f42f95/out/libexact_explore_engine-4db72950e4f42f95.rlib --extern exact_explore=$CARGO_TARGET_DIR/host-dev/build/exact-explore/63f36fdf2445efd0/out/libexact_explore-63f36fdf2445efd0.rlib --extern exact_model=$CARGO_TARGET_DIR/host-dev/build/exact-model/c310d5607182dd5a/out/libexact_model-c310d5607182dd5a.rlib --extern exact_plan=$CARGO_TARGET_DIR/host-dev/build/exact-plan/987a82d30a0697e5/out/libexact_plan-987a82d30a0697e5.rlib --extern toml=$CARGO_TARGET_DIR/host-dev/build/toml/c456e93f861f1543/out/libtoml-c456e93f861f1543.rlib -O -L $CARGO_TARGET_DIR/ee_sessions -lstatic=ee -o $CARGO_TARGET_DIR/ee_sessions/grammar",
+      "$CARGO_TARGET_DIR/ee_sessions/main",
+      "$CARGO_TARGET_DIR/ee_sessions/private",
+      "$CARGO_TARGET_DIR/ee_sessions/grammar"
+    ],
+    "public_cases": 93,
+    "edges": 24,
+    "private_cases": 158,
+    "misuse": 19,
+    "sha256": "3fbd459025b0d3208bcab4c0ac5225e168c70cff2414835a3598b1e98493628a",
+    "grammar": {
+      "seed": 1173233702,
+      "cases_per_entry": 1000000,
+      "accepted_schedules": 436640,
+      "images_generated": 31143,
+      "finding_fields": 428877
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_sessions/mutant.lsrk --json"
+    ],
+    "mutations": [
+      [
+        "b\"discard\"): return 0",
+        "b\"discard\"): return 1",
+        1
+      ],
+      [
+        "b\"keep\"): return 1",
+        "b\"keep\"): return 0",
+        1
+      ],
+      [
+        "b\"keep\"): return 1\\n\\treturn 2",
+        "b\"keep\"): return 1\\n\\treturn 0",
+        19
+      ],
+      [
+        "Use host discard or keep.",
+        "Use host discard.",
+        19
+      ],
+      [
+        "text: b\"keep\"",
+        "text: b\"keep \"",
+        1
+      ],
+      [
+        "if tag==0: return ee_copy(edit dst:, text: b\"discard\"",
+        "if tag==0: return ee_copy(edit dst:, text: b\"discarD\"",
+        1
+      ],
+      [
+        "app!=0 and app!=7: initial=5",
+        "app!=0 and app!=6: initial=5",
+        1
+      ],
+      [
+        "session: 100, press: 0",
+        "session: 101, press: 0",
+        1
+      ],
+      [
+        "text: b\"stream-skips-sequence\"",
+        "text: b\"stream-skip-sequence\"",
+        1
+      ],
+      [
+        "if row==i: return 4294967294",
+        "if row!=i: return 4294967294",
+        1
+      ],
+      [
+        "policy*16",
+        "policy*8",
+        1
+      ],
+      [
+        "Cannot take ",
+        "Cannot take!",
+        1
+      ],
+      [
+        "name[0]!=97",
+        "name[0]!=98",
+        1
+      ],
+      [
+        "s: EE_INPUTS",
+        "s: EE_INJECT",
+        1
+      ],
+      [
+        "128+completed",
+        "127+completed",
+        2
+      ],
+      [
+        "if app==5: flags=1",
+        "if app==5: flags=0",
+        1
+      ],
+      [
+        "if not has_root: return 1",
+        "if not has_root: return 2",
+        1
+      ],
+      [
+        "if second:",
+        "if not second:",
+        4
+      ],
+      [
+        "dst[0]=7\\n\\tdst[1]=4",
+        "dst[0]=6\\n\\tdst[1]=4",
+        4
+      ],
+      [
+        "seq=i64_to_f64(as_i64((sequence>>1)|(sequence&1)))",
+        "seq=i64_to_f64(as_i64(sequence>>1))",
+        4
+      ],
+      [
+        "if failed: payload=0.0",
+        "if failed: payload=1.0",
+        2
+      ],
+      [
+        "if refuse: dst[26]=1",
+        "if refuse: dst[26]=0",
+        2
+      ],
+      [
+        "clock[3]!=serial",
+        "clock[3]==serial",
+        1
+      ],
+      [
+        "if clock[0]!=0: return false",
+        "if clock[0]==0: return false",
+        2
+      ],
+      [
+        "and serial==id",
+        "and serial!=id",
+        1
+      ],
+      [
+        "pair[0]>65535",
+        "pair[0]>65536",
+        1
+      ],
+      [
+        "if i64_to_f64(value)!=x",
+        "if i64_to_f64(value)==x",
+        1
+      ],
+      [
+        "obs[p+5]>1: return false",
+        "obs[p+5]>3: return false",
+        2
+      ],
+      [
+        "if op==5 and obs[3]!=0",
+        "if op==5 and obs[3]==0",
+        1
+      ],
+      [
+        "and not lifecycle: return 1",
+        "and lifecycle: return 1",
+        1
+      ],
+      [
+        "if op==2 and refusal: return 10",
+        "if op==2 and refusal: return 0",
+        1
+      ],
+      [
+        "if change!=first:",
+        "if change==first:",
+        1
+      ],
+      [
+        "if op==2 and ee_stream",
+        "if op==3 and ee_stream",
+        1
+      ],
+      [
+        "if op==11: return 5\\n\\tif op==15: return 6\\n\\tif op==0 and cmd[2]",
+        "if op==11: return 0\\n\\tif op==15: return 6\\n\\tif op==0 and cmd[2]",
+        1
+      ],
+      [
+        "if op==15: return 6\\n\\tif op==0 and cmd[2]",
+        "if op==15: return 0\\n\\tif op==0 and cmd[2]",
+        1
+      ],
+      [
+        "if i==1: return 14",
+        "if i==1: return 5",
+        1
+      ],
+      [
+        "if queued==0 and refuse",
+        "if queued!=0 and refuse",
+        1
+      ],
+      [
+        "return verdict!=2 and verdict!=7",
+        "return verdict!=2 and verdict==7",
+        1
+      ],
+      [
+        "if not current: return 38",
+        "if current: return 38",
+        1
+      ],
+      [
+        "if clock: return not held",
+        "if clock: return held",
+        1
+      ],
+      [
+        "q[1]+=refusal",
+        "q[1]+=0",
+        1
+      ],
+      [
+        "q[2]=as_u64((head+1)%cap)",
+        "q[2]=as_u64(head)",
+        1
+      ],
+      [
+        "if rows[2*middle]<key:",
+        "if rows[2*middle]>key:",
+        1
+      ],
+      [
+        "if verdict==0 and writes.len",
+        "if verdict==1 and writes.len",
+        1
+      ],
+      [
+        "return previous+turns",
+        "return previous+1",
+        1
+      ],
+      [
+        "if waiting-used>held",
+        "if waiting-used<held",
+        1
+      ],
+      [
+        "missing[pos]=ticket",
+        "missing[pos]=0",
+        1
+      ],
+      [
+        "if c==0: c=10",
+        "if c==0: c=13",
+        2
+      ],
+      [
+        "if app==3 and action==0: wanted=96",
+        "if app==3 and action==0: wanted=0",
+        1
+      ],
+      [
+        "if m[2]==0: m[11]=0",
+        "if m[2]==1: m[11]=0",
+        1
+      ],
+      [
+        "if m[p+4]!=session: return 5",
+        "if m[p+4]!=session: return 6",
+        4
+      ],
+      [
+        "if app==1 and (occupied&32)!=0",
+        "if app==1 and (occupied&32)==0",
+        5
+      ],
+      [
+        "if m[1]==2 and target==EE_PRIMARY",
+        "if m[1]==3 and target==EE_PRIMARY",
+        1
+      ],
+      [
+        "m[33]+%value",
+        "m[33]-%value",
+        1
+      ],
+      [
+        "if m[1]==4:\\n\\t\\t\\tlet digit",
+        "if m[1]==3:\\n\\t\\t\\tlet digit",
+        1
+      ],
+      [
+        "if released!=0: return 16",
+        "if released!=0: return 0",
+        2
+      ],
+      [
+        "m[12]=4607182418800017408",
+        "m[12]=4607182418800017409",
+        1
+      ],
+      [
+        "if publish: return ee_set",
+        "if not publish: return ee_set",
+        1
+      ],
+      [
+        "if dropped and v==4:",
+        "if dropped and v==3:",
+        1
+      ],
+      [
+        "report[0]+=1",
+        "report[0]+=0",
+        1
+      ],
+      [
+        "if k==0 or e[k]!=14",
+        "if k==0 or e[k]==14",
+        1
+      ],
+      [
+        "dst[p+3]=scratch[at+5]",
+        "dst[p+3]=scratch[at+4]",
+        1
+      ],
+      [
+        "return config>>4",
+        "return config>>3",
+        1
+      ],
+      [
+        "EeMountPhase.Plan: return 5",
+        "EeMountPhase.Plan: return 0",
+        1
+      ],
+      [
+        "rows[row+2]=node",
+        "rows[row+2]=0",
+        1
+      ],
+      [
+        "if done==4 and verdict==1: return 5",
+        "if done==4 and verdict==1: return 6",
+        1
+      ],
+      [
+        "q[4+last]=slot",
+        "q[4+last]=0",
+        1
+      ],
+      [
+        "sessions[slot-1]=session",
+        "sessions[slot-1]=0",
+        1
+      ],
+      [
+        "if policy!=0: return false",
+        "if policy==0: return false",
+        1
+      ],
+      [
+        "if report[3]==0: mask=1",
+        "if report[3]==0: mask=2",
+        1
+      ],
+      [
+        "rows[i+2]=mid",
+        "rows[i+2]=start",
+        1
+      ],
+      [
+        "m[51]=MODEL_SEAL",
+        "m[51]=0",
+        1
+      ],
+      [
+        "app>=10 or policy>1:",
+        "app>10 or policy>1:",
+        1
+      ],
+      [
+        "base_validate(transition)!=as_u64(transition.len)",
+        "false",
+        1
+      ],
+      [
+        "base_validate(lacks)!=as_u64(lacks.len)",
+        "false",
+        1
+      ],
+      [
+        "value>65535: return false",
+        "value>65536: return false",
+        1
+      ],
+      [
+        "if base_validate(text)!=as_u64(text.len): return -1.0",
+        "if false: return -1.0",
+        1
+      ],
+      [
+        "(text[i]&192)!=128",
+        "(text[i]&192)!=64",
+        1
+      ],
+      [
+        "app>=10 or dst.len<32",
+        "app>10 or dst.len<32",
+        1
+      ],
+      [
+        "clock[2]!=due",
+        "clock[2]!=serial",
+        1
+      ],
+      [
+        "if action==0: return ee_set(edit m:, key: 0, value: m[33]+%1)",
+        "if action==0: return ee_set(edit m:, key: 0, value: m[33]+1)",
+        1
+      ],
+      [
+        "base_validate(app)!=as_u64(app.len)",
+        "false",
+        1
+      ],
+      [
+        "base_validate(detail)!=as_u64(detail.len)",
+        "false",
+        1
+      ],
+      [
+        "x>=-9223372036854775808.0",
+        "x>-9223372036854775808.0",
+        1
+      ],
+      [
+        "op==6 or cmd[2]>=3",
+        "op==6 or cmd[2]>3",
+        8
+      ],
+      [
+        "(text[i]&192)!=128",
+        "(text[i]&192)!=192",
+        1
+      ],
+      [
+        "inputs[inputs.len-1]!=0",
+        "inputs[inputs.len-1]==0",
+        1
+      ],
+      [
+        "if rows.len==0: return false\\n\\tif policy",
+        "if false: return false\\n\\tif policy",
+        1
+      ],
+      [
+        "if clock.len<4: return false\\n\\tif verdict",
+        "if false: return false\\n\\tif verdict",
+        1
+      ],
+      [
+        "if clock.len<4: return false\\n\\tif clock",
+        "if false: return false\\n\\tif clock",
+        1
+      ],
+      [
+        "scratch[at+2]=start",
+        "scratch[at+2]=0",
+        1
+      ],
+      [
+        "m[6]=m[0]-start",
+        "m[6]=0",
+        1
+      ],
+      [
+        "if op==6 or op==7:\\n\\t\\tif senders",
+        "if op!=6 or op==7:\\n\\t\\tif senders",
+        1
+      ],
+      [
+        "if name.len<2 or name[0]!=112",
+        "if name.len<2 and name[0]!=112",
+        1
+      ],
+      [
+        "if rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]",
+        "if rows[i]>bytes.len and rows[i+1]>bytes.len-rows[i]",
+        1
+      ],
+      [
+        "if events.len/13<2",
+        "if events.len/13<=2",
+        1
+      ],
+      [
+        "if code==5:\\n\\t\\tlet token",
+        "if false:\\n\\t\\tlet token",
+        1
+      ],
+      [
+        "s.len>scratch.len-64",
+        "s.len>=scratch.len-64",
+        1
+      ],
+      [
+        "if run>1:\\n\\t\\tlet ordered=ee_order",
+        "if run>2:\\n\\t\\tlet ordered=ee_order",
+        1
+      ],
+      [
+        "if run>1:\\n\\t\\tlet offset",
+        "if run>2:\\n\\t\\tlet offset",
+        1
+      ],
+      [
+        "obs.len-at<7",
+        "obs.len-at<=7",
+        1
+      ],
+      [
+        "obs.len-at<17",
+        "obs.len-at<=17",
+        1
+      ],
+      [
+        "if i+1<preview.len or op==1:",
+        "if i+1<=preview.len or op==1:",
+        1
+      ]
+    ],
+    "audit": {
+      "declarations": 697,
+      "literal_needles": 20,
+      "max_local_arrays_bytes": 694336,
+      "wasm_stack_bytes": 4194304
+    },
+    "tests": 294,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/ee_sessions/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/ee_sessions/ee.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ee_sessions/ee.wasm"
+    ],
+    "passed": 294
+  },
+  "kmutate": {
+    "command": "python3 oracle/sample.py run",
+    "seed": 1,
+    "per_file": 8,
+    "refused": 56,
+    "equivalent": 0,
+    "samples": [
+      {
+        "file": "bfs.lsrk",
+        "line": "26",
+        "was": "m.len<64 or obs.len<16",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "43",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "54",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "89",
+        "was": "app!=0 and app!=7",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "89",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "89",
+        "was": "app!=0 and app!=7",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "91",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "98",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "48",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "65",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "98",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "136",
+        "was": "action==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "235",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "243",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "259",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "321",
+        "was": "m[p]==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "5",
+        "was": "app==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "6",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "7",
+        "was": "app==3",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "9",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "13",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "26",
+        "was": "field==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "33",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "34",
+        "was": "field==3",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "10",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "13",
+        "was": "pos==name.len",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "53",
+        "was": "ee_numbered(name)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "60",
+        "was": "start!=names.len",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "110",
+        "was": "done==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "111",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "114",
+        "was": "done==5",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "114",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "6",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "86",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "99",
+        "was": "i64_to_f64(value)!=x",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "119",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "181",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "206",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "249",
+        "was": "timer",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "253",
+        "was": "done==3",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "25",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "31",
+        "was": "f==0 or (e[f]!=5 and e[f]!=6)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "46",
+        "was": "row-i==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "74",
+        "was": "code==5",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "87",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "96",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "99",
+        "was": "dst.len<2",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "129",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "64",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "92",
+        "was": "tag==2",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "104",
+        "was": "tag==15",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "139",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "186",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "342",
+        "was": "p<count",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "342",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "357",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      }
+    ]
+  },
+  "rung3": {
+    "call_guard": {
+      "returns": [
+        "ee_action",
+        "ee_activity",
+        "ee_bind",
+        "ee_call",
+        "ee_cancelled",
+        "ee_cannot_take",
+        "ee_capability",
+        "ee_catalogue",
+        "ee_config",
+        "ee_config_field",
+        "ee_configure",
+        "ee_content",
+        "ee_controls",
+        "ee_decode_schedule",
+        "ee_delivery_request",
+        "ee_dequeue",
+        "ee_display",
+        "ee_drive",
+        "ee_drop",
+        "ee_end",
+        "ee_expect",
+        "ee_expect_new",
+        "ee_expected_text",
+        "ee_finish_step",
+        "ee_gate",
+        "ee_grow_queue",
+        "ee_holds",
+        "ee_live",
+        "ee_locate",
+        "ee_measure",
+        "ee_missing",
+        "ee_mount",
+        "ee_node",
+        "ee_pending",
+        "ee_policy",
+        "ee_prepare",
+        "ee_press",
+        "ee_project",
+        "ee_queue",
+        "ee_reason",
+        "ee_reference_gate",
+        "ee_reply",
+        "ee_report",
+        "ee_revision",
+        "ee_schedules",
+        "ee_serial",
+        "ee_settle",
+        "ee_sides",
+        "ee_slot",
+        "ee_source",
+        "ee_state",
+        "ee_state_key",
+        "ee_store",
+        "ee_subject",
+        "ee_timer",
+        "ee_timer_name",
+        "ee_turn",
+        "model_session"
+      ],
+      "rust_only_rejected": true,
+      "omissions_rejected": [
+        "ee_action",
+        "ee_bind",
+        "ee_call",
+        "ee_capability",
+        "ee_catalogue",
+        "ee_config",
+        "ee_config_field",
+        "ee_content",
+        "ee_controls",
+        "ee_decode_schedule",
+        "ee_delivery_request",
+        "ee_display",
+        "ee_drive",
+        "ee_expect",
+        "ee_expect_new",
+        "ee_expected_text",
+        "ee_finish_step",
+        "ee_gate",
+        "ee_measure",
+        "ee_mount",
+        "ee_node",
+        "ee_pending",
+        "ee_policy",
+        "ee_prepare",
+        "ee_press",
+        "ee_project",
+        "ee_queue",
+        "ee_reason",
+        "ee_reference_gate",
+        "ee_reply",
+        "ee_report",
+        "ee_revision",
+        "ee_schedules",
+        "ee_sides",
+        "ee_slot",
+        "ee_source",
+        "ee_state",
+        "ee_store",
+        "ee_subject",
+        "ee_timer",
+        "ee_turn",
+        "model_session"
+      ]
+    },
+    "commands": [
+      "python3 oracle/adapter/install.py",
+      "cargo metadata --offline --locked --no-deps --format-version=1"
+    ],
+    "reference": {
+      "command": "cargo test --profile host-dev --locked --offline --no-fail-fast -p exact-explore-engine -- --test-threads=1 --show-output",
+      "exit": 101,
+      "failures": [
+        "a_durable_input_recorded_as_a_gap_is_refused",
+        "a_new_durable_input_requires_revisiting_the_gap",
+        "a_synchronous_press_receiver_requires_revisiting_the_gap",
+        "census_refuses_an_added_method_and_a_removed_mapping",
+        "durable_gaps_match_the_engine_and_explorer_input_lists",
+        "host_methods_have_exact_step_coverage"
+      ],
+      "diagnostics": [
+        "explore-engine/tests/census.rs:457:5:\nno-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception",
+        "explore-engine/tests/census.rs:468:5:\nassertion `left == right` failed\n  left: [\"no-synchronous-press-receiver: Engine::press_synchronously: missing step mapping or named exception\", \"no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:505:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:551:58:\ncalled `Result::unwrap()` on an `Err` value: Error { message: \"unexpected content, expected nothing\", input: Some(\"# Schedules and controls follow the fixture setup unless setup is false.\\n[[contract]]\\nname = \\\"posted-press-queue-capacity\\\"\\nclass = \\\"interface-coarser-than-model\\\"\\nreason = \\\"The engine accepts 16 posted inputs (QUEUE_BOUND in engine/interim/src/lib.rs) and the model accepts 8 (posted admission in model/src/engine.rs). Each runs every admitted press once in FIFO order.\\\"\\ncheck = \\\"cargo test -p exact-explore-engine --test full_queue po",
+        "explore-engine/tests/census.rs:569:5:\nassertion `left == right` failed\n  left: [\"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:592:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\", \"Event::ImportCheckpoint: new engine input\", \"StepKind::ImportCheckpoint: explorer step without a boundary mapping\"]"
+      ],
+      "suites": 10,
+      "tests_sha256": "8abbd4a8248e3601f5542dd68b6b342d9a42533d477e50181b4f8f9faa207e55",
+      "passed": 95,
+      "failed": 6,
+      "ignored": 1
+    },
+    "adapter": {
+      "command": "cargo test --profile host-dev --locked --offline --no-fail-fast -p exact-explore-engine -- --test-threads=1 --show-output",
+      "exit": 101,
+      "failures": [
+        "a_durable_input_recorded_as_a_gap_is_refused",
+        "a_new_durable_input_requires_revisiting_the_gap",
+        "a_synchronous_press_receiver_requires_revisiting_the_gap",
+        "census_refuses_an_added_method_and_a_removed_mapping",
+        "durable_gaps_match_the_engine_and_explorer_input_lists",
+        "host_methods_have_exact_step_coverage"
+      ],
+      "diagnostics": [
+        "explore-engine/tests/census.rs:457:5:\nno-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception",
+        "explore-engine/tests/census.rs:468:5:\nassertion `left == right` failed\n  left: [\"no-synchronous-press-receiver: Engine::press_synchronously: missing step mapping or named exception\", \"no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:505:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:551:58:\ncalled `Result::unwrap()` on an `Err` value: Error { message: \"unexpected content, expected nothing\", input: Some(\"# Schedules and controls follow the fixture setup unless setup is false.\\n[[contract]]\\nname = \\\"posted-press-queue-capacity\\\"\\nclass = \\\"interface-coarser-than-model\\\"\\nreason = \\\"The engine accepts 16 posted inputs (QUEUE_BOUND in engine/interim/src/lib.rs) and the model accepts 8 (posted admission in model/src/engine.rs). Each runs every admitted press once in FIFO order.\\\"\\ncheck = \\\"cargo test -p exact-explore-engine --test full_queue po",
+        "explore-engine/tests/census.rs:569:5:\nassertion `left == right` failed\n  left: [\"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:592:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\", \"Event::ImportCheckpoint: new engine input\", \"StepKind::ImportCheckpoint: explorer step without a boundary mapping\"]"
+      ],
+      "suites": 10,
+      "tests_sha256": "8abbd4a8248e3601f5542dd68b6b342d9a42533d477e50181b4f8f9faa207e55",
+      "passed": 95,
+      "failed": 6,
+      "ignored": 1
+    },
+    "same_named_outcomes": true,
+    "dependent_packages": [],
+    "attained": false
+  }
+}

@@ -1,0 +1,45 @@
+fn loader_url_example(base, ref, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let n=loader_url(base:, reference: ref, edit dst: dst.as_mut_slice())
+	return n==expected.len and loader_eq(s: dst.as_slice().take(n), pat: expected)
+
+pub fn test_loader_url_edges() -> bool:
+	facets no_gc, fuel
+	if not loader_url_example(base: b"https://", ref: b"", expected: b""): return false
+	if not loader_url_example(base: b"http://", ref: b"", expected: b""): return false
+	if not loader_url_example(base: b"HTTP://X", ref: b"", expected: b"http://x/"): return false
+	if not loader_url_example(base: b"https://X", ref: b"/", expected: b"https://x/"): return false
+	if not loader_url_example(base: b"http://X:80/a/b?q", ref: b" ../c?f#u ", expected: b"http://x/c?f"): return false
+	if not loader_url_example(base: b"http://X:1/a/b?q", ref: b"#z", expected: b"http://x:1/a/b?q"): return false
+	if not loader_url_example(base: b"https://a@b@Z:443", ref: b"//z/r", expected: b"https://z/r"): return false
+	if not loader_url_example(base: b"https://[::a]:65535", ref: b"/a", expected: b"https://[::a]:65535/a"): return false
+	if not loader_url_example(base: b"http://a:/", ref: b"./a/b/..", expected: b"http://a/a/"): return false
+	if not loader_url_example(base: b"http://a/a/", ref: b"https://a", expected: b""): return false
+	if not loader_url_example(base: b"http://a/a/", ref: b"//b", expected: b""): return false
+	if not loader_url_example(base: b"http://a", ref: b"http://a:0/", expected: b""): return false
+	if not loader_url_example(base: b"http://a", ref: b"?q", expected: b"http://a/?q"): return false
+	if not loader_url_example(base: b"http://a", ref: b"http://A", expected: b"http://a/"): return false
+	if not loader_url_example(base: b"http://a", ref: b"1:x", expected: b"http://a/1:x"): return false
+	if not loader_url_example(base: b"http://a", ref: b"f+2-.:x", expected: b""): return false
+	if not loader_url_example(base: b"http://[]", ref: b"", expected: b""): return false
+	if not loader_url_example(base: b"http://[a", ref: b"", expected: b""): return false
+	if not loader_url_example(base: b"http://[a]x", ref: b"", expected: b""): return false
+	if not loader_url_example(base: b"http://a:65536", ref: b"", expected: b""): return false
+	if not loader_url_example(base: b"http://a:0", ref: b"", expected: b"http://a:0/"): return false
+	if not loader_url_example(base: b"http://a:9999", ref: b"", expected: b"http://a:9999/"): return false
+	if not loader_url_example(base: b"http://a:10000", ref: b"", expected: b"http://a:10000/"): return false
+	if not loader_url_example(base: b"http://a/a/b", ref: b"x", expected: b"http://a/a/x"): return false
+	if not loader_url_example(base: b"http://a/a/b", ref: b"//", expected: b""): return false
+	if loader_explicit(b"f!x:"): return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if loader_url(base: b"http://a", reference: b"", edit dst: dst.as_mut_slice())!=9: return false
+	return loader_url(base: b"http://ab", reference: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_loader_url_tail_and_encoding() -> bool:
+	facets no_gc, fuel
+	if not loader_url_example(base: b"https://host/a/", ref: b"", expected: b"https://host/a/"): return false
+	if not loader_url_example(base: b"https://host/a", ref: b"", expected: b"https://host/a"): return false
+	if not loader_url_example(base: b"https://host/\xff", ref: b"/valid", expected: b""): return false
+	if not loader_url_example(base: b"https://host/", ref: b"/\xff", expected: b""): return false
+	return loader_url_example(base: b"https://host/", ref: b"/\xc3\xbf", expected: b"https://host/\xc3\xbf")

@@ -1,0 +1,177 @@
+const CS_VIEW_STYLE_ROWS: u32=130
+const CS_VIEW_STYLE_PART: u32=131
+const CS_VIEW_WHEN: u32=132
+const CS_VIEW_AMP: u32=133
+const CS_VIEW_REDUCED: u32=134
+const CS_VIEW_RENAME: u32=135
+
+fn cs_p_parse_style_vnext(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==2:
+    let unique=cs_view_unique(keys:, names:, context:, edit f:, edit dst:)
+    if unique.status!=0: return unique
+    return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 10, value: f[11], edit events:)
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let name=cs_view_header(edit p:, tokens:, text:, word: b"style", edit f:, edit dst:)
+    if name.status!=0: return name
+    f[14]=CS_NONE
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+      let base=cs_p_ident(edit p:, tokens:, text:)
+      if base.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      f[14]=base.value
+      let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"with")
+      if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"with", edit f:, edit dst:)
+      f[7]=1
+    else if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+      f[7]=1
+  if f[7]!=0 and f[14]==CS_NONE:
+    let args=cs_view_params(optional: false, edit p:, tokens:, text:, edit f:, edit rows:, edit dst:)
+    if args.status!=0: return args
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    var n=cs_bytes(edit dst:, pos: 0, src: b"braced `style Name { ... }` was retired in Contract Slate v1 (LLP 1248): write `style Name:` with indented rows")
+    if f[14]!=CS_NONE:
+      n=cs_bytes(edit dst:, pos: 0, src: b"braced `style ... { ... }` was retired in Contract Slate v1 (LLP 1248): write `style Child = Base with:` with indented rows")
+    else if f[7]!=0:
+      n=cs_bytes(edit dst:, pos: 0, src: b"braced `style ... { ... }` was retired in Contract Slate v1 (LLP 1248): write `style name(...):` with indented rows")
+    return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+  let line=cs_view_line(edit p:, tokens:, text:)
+  if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  var n=cs_bytes(edit dst:, pos: 0, src: b"style ")
+  n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[10]), text:, edit dst:, pos: n)
+  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  f[3]=n
+  f[0]=2
+  return CsResult(status: CS_VIEW_STYLE_ROWS, value: f[7])
+
+fn cs_p_parse_amp_state_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let amp=cs_p_next(edit p:, tokens:)
+  let id=p.pos
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return cs_view_expected(p:, tokens:, text:, word: b":", edit f:, edit dst:)
+  let name=cs_p_ident(edit p:, tokens:, text:)
+  if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+  let t=cs_token_at(tokens:, idx: name.value)
+  let rest=text.tail(t.text.start)
+  if cs_table_index(table: CS_STATES, word: rest.take(t.text.end-t.text.start))==CS_NONE:
+    f[4]=name.value
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`:")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b"` is not a state Contract has; expected one of `:active`, `:hover`, `:focus-visible`, `:disabled`, `:checked`")
+    return cs_view_error(edit f:, status: CS_VIEW_STATE, id: id, size: n)
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    let n=cs_bytes(edit dst:, pos: 0, src: b"braced `&:state { ... }` was retired in Contract Slate v1 (LLP 1248): write `:state:` with indented rows")
+    return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+  let line=cs_view_line(edit p:, tokens:, text:)
+  if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  var n=cs_bytes(edit dst:, pos: 0, src: context)
+  n=cs_bytes(edit dst:, pos: n, src: b" :")
+  n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
+  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  f[3]=n
+  f[12]=name.value
+  f[13]=0
+  f[0]=3
+  return CsResult(status: CS_VIEW_AMP, value: f[7])
+
+fn cs_p_parse_media_style_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  f[12]=cs_p_mark(p:, tokens:)
+  let at=cs_p_next(edit p:, tokens:)
+  let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"media")
+  if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"media", edit f:, edit dst:)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return cs_view_expected(p:, tokens:, text:, word: b"(", edit f:, edit dst:)
+  let feature=cs_p_ident(edit p:, tokens:, text:)
+  if feature.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return cs_view_expected(p:, tokens:, text:, word: b":", edit f:, edit dst:)
+  let val=cs_p_ident(edit p:, tokens:, text:)
+  if val.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+  let t=cs_token_at(tokens:, idx: feature.value)
+  if not cs_token_word(t:, text:, word: b"prefers-reduced-motion") or not cs_token_word(t: cs_token_at(tokens:, idx: val.value), text:, word: b"reduce"):
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`@media (")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: feature.value), text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b": ")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: val.value), text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b")` is not admitted in `style`; ")
+    if cs_token_word(t:, text:, word: b"prefers-color-scheme"):
+      n=cs_bytes(edit dst:, pos: n, src: b"use `light-dark(lightVal, darkVal)` for color-scheme adaptation")
+    else:
+      n=cs_bytes(edit dst:, pos: n, src: b"use `@media (prefers-reduced-motion: reduce)`")
+    return cs_view_error(edit f:, status: CS_VIEW_MEDIA, id: feature.value, size: n)
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    let n=cs_bytes(edit dst:, pos: 0, src: b"braced `@media (...) { ... }` was retired in Contract Slate v1 (LLP 1248): write `when env.reducedMotion:` with indented rows")
+    return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+  let line=cs_view_line(edit p:, tokens:, text:)
+  if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  var n=cs_bytes(edit dst:, pos: 0, src: context)
+  n=cs_bytes(edit dst:, pos: n, src: b" @media")
+  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  f[3]=n
+  f[0]=4
+  return CsResult(status: CS_VIEW_REDUCED, value: f[7])
+
+// Constant lines use the cursor's literal parser. Only dynamic lines
+// enter this routine, including a single row after a slashdash.
+fn cs_p_parse_one_style_row(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let id=p.pos
+  let head=cs_p_literal_next(edit p:, tokens:, text:)
+  if head.status==CS_P_ATTR_CSS:
+    let n=cs_p_literal_expected(p:, tokens:, text:, context:, status: head.status, edit dst:)
+    return cs_view_error(edit f:, status: CS_VIEW_ATTR, id: id, size: n)
+  if head.status!=0:
+    p.pos=id
+    var n=cs_bytes(edit dst:, pos: 0, src: b"expected `attr=value` in `")
+    n=cs_bytes(edit dst:, pos: n, src: context)
+    n=cs_bytes(edit dst:, pos: n, src: b"`, found ")
+    n=cs_p_describe(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+    return cs_view_error(edit f:, status: CS_VIEW_ATTR, id: id, size: n)
+  f[0]=2
+  return CsResult(status: CS_VIEW_VALUE, value: id)
+
+// 1 resumes after a whole line, 2 after an attr, 3 streams renamed
+// state rows and 4 publishes the completed media interval.
+fn cs_p_parse_indented_style_rows_pub(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    if not cs_view_indent(edit p:, tokens:): return CsResult(status: CS_OK, value: 0)
+    f[20]=CS_P_ITEM
+  else:
+    if f[0]==2:
+      if f[20]!=CS_P_DISCARD:
+        let semi=cs_p_eat_punct(edit p:, tokens:, text:, word: b";")
+        if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF: return cs_p_parse_one_style_row(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+      let end=cs_p_newline(edit p:, tokens:)
+      if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    if f[0]==3 and f[13]<keys.len:
+      let id=f[13]
+      let r=cs_view_key(keys:, index: id)
+      let rest=names.tail(r.start)
+      var n=cs_bytes(edit dst:, pos: 0, src: b":")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[12]), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b" ")
+      n=cs_bytes(edit dst:, pos: n, src: rest.take(r.end-r.start))
+      if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      f[3]=n
+      f[13]+=1
+      return CsResult(status: CS_VIEW_RENAME, value: id)
+    if f[0]==4:
+      if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 26, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if f[0]>=3 and f[20]!=CS_P_DISCARD and cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE:
+      let newline=cs_p_next(edit p:, tokens:)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+  if action==CS_P_DONE: return CsResult(status: CS_OK, value: 0)
+  f[0]=1
+  let part=cs_p_at_part(p:, tokens:, text:)
+  if part or cs_p_at_state(p:, tokens:, text:):
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+    n=cs_bytes(edit dst:, pos: n, src: context)
+    n=cs_bytes(edit dst:, pos: n, src: b"`")
+    if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    f[3]=n
+    if part: return CsResult(status: CS_VIEW_STYLE_PART, value: 1-f[7])
+    return CsResult(status: CS_VIEW_NEST_STATE, value: 1-f[7])
+  var q=p
+  q.pos=p.pos+1
+  if cs_p_at_punct(p:, tokens:, text:, word: b"&") and cs_p_at_punct(p: q, tokens:, text:, word: b":"): return cs_p_parse_amp_state_block(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"when"): return CsResult(status: CS_VIEW_WHEN, value: f[7])
+  if action!=CS_P_DISCARD and cs_p_at_punct(p:, tokens:, text:, word: b"@") and cs_p_at_ident(p: q, tokens:, text:, word: b"media"): return cs_p_parse_media_style_block(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if f[7]!=0: return cs_p_parse_one_style_row(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  return cs_view_literal_row(p:, tokens:, text:, action: action, edit f:, edit dst:)

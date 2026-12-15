@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+travel.lsrk	4	1	>=	>	refused	2	return x>=-bound and x<=bound and y>=-bound and y<=bound
+travel.lsrk	4	1	>=	>	refused	2	return x>=-bound and x<=bound and y>=-bound and y<=bound
+travel.lsrk	27	1	!=	==	refused	2	if p.low!=0.0:
+travel.lsrk	40	1	p.low!=0.0	false	refused	1	if p.low!=0.0: return p
+travel.lsrk	52	1	>=	>	refused	1	if p.low>=0.0 or value<=-2147483648.0 or value>=2147483647.0: return 0
+travel.lsrk	52	1	or	and	refused	1	if p.low>=0.0 or value<=-2147483648.0 or value>=2147483647.0: return 0
+travel.lsrk	71	1	or	and	refused	2	if n==0 or n>terms.len or terms.len-n<2: return 0
+travel.lsrk	84	1	p.high>distance or (p.high==distance and p.low>=0.0)	false	refused	1	if p.high>distance or (p.high==distance and p.low>=0.0): return 1
+travel.lsrk	85	1	<=	<	refused	2	if p.high< -distance or (p.high== -distance and p.low<=0.0): return -1
+travel.lsrk	93	1	or	and	refused	1	if not (distance>0.0) or rest.len<3 or terms.len>rest.len-3: return 4294967296
+travel.lsrk	98	1	<	<=	refused	0	for i in 0..<terms.len:
+travel.lsrk	106	1	side==0	false	refused	1	if side==0:
+travel.lsrk	124	1	not gs_travel_valid(x:, y:)	false	refused	2	if not gs_travel_valid(x:, y:): return a
+travel.lsrk	125	1	not	(removed)	refused	1	if not (distance>0.0) or f64_to_bits(distance)>=9218868437227405312: return a
+travel.lsrk	125	1	not (distance>0.0) or f64_to_bits(distance)>=9218868437227405312	true	refused	1	if not (distance>0.0) or f64_to_bits(distance)>=9218868437227405312: return a
+travel.lsrk	126	1	distance<f64_from_bits(4372995238176751616) or distance>9007199254740992.0	false	refused	2	if distance<f64_from_bits(4372995238176751616) or distance>9007199254740992.0:
+travel.lsrk	136	1	!=	==	refused	1	if a.unit!=1.0:
+travel.lsrk	146	1	n>keys.len/2	false	refused	1	if n>keys.len/2: return 0
+travel.lsrk	148	1	and	or	refused	1	if keys[i*2]==x and keys[i*2+1]==y: return i+1
+travel.lsrk	159	1	op<1 or op>3 or n==0 or n>dst.len	true	refused	1	if op<1 or op>3 or n==0 or n>dst.len: return 0
+travel.lsrk	159	1	==	!=	refused	1	if op<1 or op>3 or n==0 or n>dst.len: return 0
+travel.lsrk	164	1	op==1	true	refused	3	if op==1:
+travel.lsrk	164	1	==	!=	refused	2	if op==1:
+travel.lsrk	190	1	==	!=	refused	2	if flow.effect==1 or flow.effect==2: flow.at=flow.at+1
+travel.lsrk	190	1	flow.effect==1 or flow.effect==2	false	refused	2	if flow.effect==1 or flow.effect==2: flow.at=flow.at+1
+travel.lsrk	190	1	or	and	refused	1	if flow.effect==1 or flow.effect==2: flow.at=flow.at+1
+travel.lsrk	190	1	flow.effect==1 or flow.effect==2	true	refused	1	if flow.effect==1 or flow.effect==2: flow.at=flow.at+1
+travel.lsrk	197	1	<	<=	refused	2	if flow.at<flow.native: flow.effect=2
+travel.lsrk	206	1	read	false	refused	2	if read: flow.read=1
+travel.lsrk	218	1	not	(removed)	refused	1	if canvas and not bound: return 0
+travel.lsrk	219	1	not canvas and not locked	false	refused	2	if not canvas and not locked: return 0
+travel.lsrk	221	1	or	and	refused	1	if not gs_travel_valid(x: fx, y: fy) or fx<0.0 or fy<0.0: return 194
+travel.lsrk	223	1	pending or x!=0.0 or y!=0.0	true	refused	1	if pending or x!=0.0 or y!=0.0: return 2
+travel.lsrk	247	1	x!=0 or y!=0	true	refused	1	if x!=0 or y!=0: requests=1
+travel.lsrk	247	1	!=	==	refused	1	if x!=0 or y!=0: requests=1
+travel.lsrk	248	1	and	or	refused	2	if wheel and scroll:
+travel.lsrk	250	1	wants	true	refused	1	if wants: requests=requests|4
+travel.lsrk	250	1	wants	false	refused	1	if wants: requests=requests|4
+travel.lsrk	256	1	((x|y)&2147483647)!=0	false	refused	2	if ((x|y)&2147483647)!=0: requests=1
+travel.lsrk	279	1	<	<=	refused	1	if high*i32_to_f64(sign)<0.0:

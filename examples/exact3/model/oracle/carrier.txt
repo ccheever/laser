@@ -1,0 +1,11 @@
+Timer Durable 100 false UnknownCapability
+Timer Timer 100 false Accepted
+Timer Subscription 100 false UnknownCapability
+Subscription Timer 100 false UnknownCapability
+Timer Timer 200 false WrongSession
+Timer Timer 100 true StaleGeneration
+Durable Counter 100 false UnknownCapability
+Timer Counter 100 false UnknownCapability
+OwnerGone retire 3
+OwnerInactive life 3 Inactive
+OwnerPaused life 3 HiddenPaused

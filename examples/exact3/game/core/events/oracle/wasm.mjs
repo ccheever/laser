@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+
+const {instance} = await WebAssembly.instantiate(readFileSync('events.wasm'))
+const k = instance.exports
+const ret = k.__heap_base.value
+k.memory.grow(110)
+const mem = Buffer.from(k.memory.buffer)
+const base = ret + 128
+function loan(i, address, length) {
+  const descriptor = ret + 32 + i*8
+  mem.writeUInt32LE(address, descriptor)
+  mem.writeUInt32LE(length, descriptor+4)
+  return descriptor
+}
+let data = readFileSync('trace.bin')
+let count = 0
+while (data.length) {
+  const [tick, fold, fault, q, cleared, taken, n, m] =
+    Array.from({length:8}, (_,i) => Number(data.readBigUInt64LE(i*8)))
+  const input = data.subarray(64,64+n)
+  const expected = data.subarray(64+n,64+n+m)
+  data = data.subarray(64+n+m)
+  input.copy(mem,base)
+  const rows = base + Math.ceil(n/8)*8
+  const indices = rows + n*8 + 64
+  const output = indices + n + 16
+  assert.ok(output+4*n+64 < mem.length)
+  assert.equal(k.laser_gc_input_admit(loan(0,base,n),BigInt(tick),fold,fault,q,BigInt(cleared),
+    loan(1,rows,2*n+16),loan(2,indices,Math.floor(n/6)+2),loan(3,output,4*n+64),ret),0)
+  assert.equal(mem.readUInt32LE(ret),0)
+  assert.equal(mem.readUInt32LE(ret+8),m)
+  assert.equal(mem.readUInt32LE(ret+12),taken)
+  assert.ok(expected.equals(mem.subarray(output,output+m)), `admission ${count}`)
+  count++
+}
+console.log(`matched ${count} Rust admissions`)
+
+// The Rust topic, capsule and contact vectors through the same module.
+const hex = (h) => Buffer.from(h, 'hex')
+const BAD = 0xffffffff
+function put(i, bytes, at) {
+  bytes.copy(mem, at)
+  return loan(i, at, bytes.length)
+}
+const src = base, side = base + 65536, out = base + 131072
+function block(r) {
+  return [mem.readUInt32LE(ret), mem.readUInt32LE(ret+4), mem.readUInt32LE(ret+8)]
+}
+let vectors = 0
+for (const line of readFileSync('topics.log', 'utf8').split('\n')) {
+  const m = line.match(/(VECTOR|SLOT|ANCHOR|TRIM|CAP) (.*)/)
+  if (!m) continue
+  const f = m[2].split(' ')
+  if (m[1] === 'VECTOR') {
+    assert.equal(k.laser_gc_development_topic_reserved(put(0, hex(f[1]), src), ret), 0)
+    assert.equal(mem[ret], Number(f[0]), line)
+  } else if (m[1] === 'CAP') {
+    assert.equal(k.laser_gc_development_capsule_input(Number(f[1]), put(0, hex(f[0]), src), 1, ret), 0)
+    assert.equal(mem.readUInt32LE(ret), Number(f[2]), line)
+  } else if (m[1] === 'TRIM' || m[1] === 'ANCHOR') {
+    const input = hex(f[0])
+    assert.equal(k.laser_gc_events_anchors(put(0, input, src), 1, loan(1, out, 4096), ret), 0)
+    const [status, at, length] = block()
+    const want = m[1] === 'TRIM' ? hex(f[1]) : input
+    if (m[1] === 'TRIM' || f[1] === 'true') {
+      assert.equal(status, 0, line)
+      assert.ok(want.equals(mem.subarray(out, out+length)), line)
+    } else {
+      assert.equal(status, Number(f[2]), line)
+      assert.equal(length, 0, line)
+      if (Number(f[3]) !== BAD) assert.equal(at, Number(f[3]), line)
+    }
+  } else {
+    const [a, b, player, slot, owned, seen, g, view, present, x] = f
+    const want = hex(g)
+    assert.equal(k.laser_gc_events_contact_admit(put(0, hex(a), src), put(1, hex(b), side), Number(player),
+      Number(slot), owned === 'true' ? 1 : 0, loan(2, out, 4096), ret), 0)
+    const [status, at, length] = block()
+    assert.equal(status, 0, line)
+    assert.equal(at !== 0, seen === 'true', line)
+    assert.ok(want.equals(mem.subarray(out, out+length)), line)
+    assert.equal(k.laser_gc_events_slot_anchor(put(0, want, src), Number(player), Number(view), Number(slot), ret), 0)
+    const found = mem.readUInt32LE(ret)
+    assert.equal(found !== BAD, present === 'true', line)
+    if (found !== BAD) assert.equal(want.readInt32LE(found), Number(x), line)
+  }
+  vectors++
+}
+assert.ok(vectors > 0)
+console.log(`matched ${vectors} Rust topic, capsule and contact vectors`)

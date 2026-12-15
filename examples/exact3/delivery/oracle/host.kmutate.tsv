@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+host.lsrk	9	1	>	>=	refused	2	if bytes>DEL_BUNDLE_LIMIT: return 3
+host.lsrk	11	1	>	>=	refused	2	if bytes>DEL_METADATA_LIMIT: return 2
+host.lsrk	26	1	done==0	false	refused	2	if done==0:
+host.lsrk	28	1	not live	false	refused	1	if not live: return 22
+host.lsrk	33	1	action==3	true	refused	2	if action==3:
+host.lsrk	33	1	action==3	false	refused	2	if action==3:
+host.lsrk	34	1	owns	true	refused	2	if owns: return 8
+host.lsrk	40	1	action==5	false	refused	2	if action==5:
+host.lsrk	44	1	owns	false	refused	2	if owns: return 16
+host.lsrk	49	1	==	!=	refused	3	if action==8:
+host.lsrk	50	1	live	true	refused	4	if live: return 19
+host.lsrk	53	1	==	!=	refused	2	if done==4 and failed: return 5
+host.lsrk	53	1	done==4 and failed	true	refused	3	if done==4 and failed: return 5
+host.lsrk	54	1	and	or	refused	2	if done==5 and failed: return 6
+host.lsrk	55	1	or	and	refused	3	if done==5 or done==6 or failed: return 21
+host.lsrk	55	1	==	!=	refused	2	if done==5 or done==6 or failed: return 21
+host.lsrk	56	1	==	!=	refused	2	if done==1: return 2
+host.lsrk	62	1	done==9	true	refused	1	if done==9: return 10
+host.lsrk	62	1	==	!=	refused	2	if done==9: return 10
+host.lsrk	63	1	done==11	false	refused	3	if done==11: return 12
+host.lsrk	63	1	==	!=	refused	2	if done==11: return 12
+host.lsrk	64	1	done==12	true	refused	2	if done==12: return 13
+host.lsrk	65	1	done==14	false	refused	2	if done==14: return 15
+host.lsrk	77	1	staged and digest.len!=64	false	refused	2	if staged and digest.len!=64: return 0xffffffff
+host.lsrk	79	1	status	false	refused	2	if status:
+host.lsrk	85	1	healthy	true	refused	2	if healthy:
+host.lsrk	89	1	staged	false	refused	2	if staged:
+host.lsrk	105	1	done==0	true	refused	2	if done==0:
+host.lsrk	106	1	action==0	true	refused	2	if action==0: return 1
+host.lsrk	106	1	action==0	false	refused	2	if action==0: return 1
+host.lsrk	108	1	done==1 or done==2	true	refused	2	if done==1 or done==2:
+host.lsrk	109	1	status==1	true	refused	2	if status==1: return 3
+host.lsrk	109	1	==	!=	refused	2	if status==1: return 3
+host.lsrk	111	1	done==5	true	refused	2	if done==5: return 7
+host.lsrk	112	1	action==2	false	refused	2	if action==2: return 5
+host.lsrk	122	1	unix and interrupted	true	refused	2	if unix and interrupted: return 1
+host.lsrk	137	1	failed	false	refused	2	if failed: return 5
+host.lsrk	138	1	and	or	refused	2	if done==1 and not present: return 4
+host.lsrk	138	1	done==1 and not present	false	refused	2	if done==1 and not present: return 4
+host.lsrk	138	1	not	(removed)	refused	3	if done==1 and not present: return 4

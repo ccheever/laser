@@ -1,0 +1,56 @@
+// Debt-only probes are held for a fill for at most six turns.
+// An ordinary service obligation is independent of this cap.
+@export_abi
+pub fn fh_debt_held(serving: bool, fill: bool, held: u32, owed: u64) -> bool:
+	return owed>0 or (not serving and fill and held<6)
+
+// 1 held immediately, 2 query the run space bound. A refusal other
+// than Busy has already left this path at admission.
+@export_abi
+pub fn fh_bulk_held(busy: bool, owed: u64, extent: bool) -> u32:
+	if busy or owed>0 or extent: return 1
+	return 2
+
+@export_abi
+pub fn fh_near_bound(records: u64, replay: u64, present: bool, physical: u64, referenced: u64) -> bool:
+	if records*%2>replay: return true
+	return present and physical*%2>referenced*%3+%33554432
+
+@export_abi
+pub fn fh_worker_turn(held: u32, waits: bool) -> u32:
+	if waits: return held+%1
+	return held
+
+@export_abi
+pub fn fh_worker_rested(done: bool, served: bool, serving: bool) -> bool:
+	return done and served and not serving
+
+// 0 keep the slice result, 1 ask fill_due before idle, 2 rest,
+// 3 return the answer of a fresh fill_due, 4 finish with no work.
+// A failed rest returns its error without advancing to phase 2.
+@export_abi
+pub fn fh_after_slice(done: bool, waits: bool, skipped: bool, serving: bool, phase: u32, due: bool) -> u32:
+	if phase==2:
+		if skipped: return 4
+		return 3
+	if not done: return 0
+	if not waits:
+		if skipped: return 2
+		if phase==0: return 1
+		if not due: return 2
+	if not skipped and (not waits or not serving): return 3
+	return 0
+
+@export_abi
+pub fn fh_ordinary_freeze(ordinary: bool, idle: bool, owes: bool) -> bool:
+	return ordinary and idle and not owes
+
+@export_abi
+pub fn fh_worker_flush(flush: bool, admission: bool, freeze: bool) -> bool:
+	return flush or admission or freeze
+
+@export_abi
+pub fn fh_reply_room(limit: u64, records: u64, light: u64) -> u64:
+	let used=records+%light
+	if used>=limit: return 0
+	return limit-used

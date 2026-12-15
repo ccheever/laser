@@ -1,0 +1,3 @@
+// An Accepted.list callback can invoke the caller's held predicate.
+pub fn ps_held(held: fn(u32) -> bool, slot: u32) -> bool:
+	return held(slot)

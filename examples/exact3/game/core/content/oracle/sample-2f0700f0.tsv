@@ -1,0 +1,65 @@
+run	file	line	was	became	result	source
+final	command_value.lsrk	13	>=	>	refused	if x>=9223372036854775808.0: return 0x8000000000000000|as_u64(f64_to_i64_sat(x-9223372036854775808.0))
+final	command_value.lsrk	20	kind==0 or kind>10 or lo!=lo or hi!=hi	true	refused	if kind==0 or kind>10 or lo!=lo or hi!=hi: return false
+final	command_value.lsrk	28	kind<=8	false	refused	if kind<=8:
+final	command_value.lsrk	43	kind==2 or kind==6	true	refused	if kind==2 or kind==6: return 2
+final	command_value.lsrk	86	or	and	refused	if pos>bytes.len or width>bytes.len-pos:
+final	command_value.lsrk	86	pos>bytes.len or width>bytes.len-pos	true	refused	if pos>bytes.len or width>bytes.len-pos:
+final	command_value.lsrk	91	(tag==0 and a==0) or tag==4	false	refused	if (tag==0 and a==0) or tag==4:
+final	command_value.lsrk	133	r.kind==0	false	refused	if r.kind==0: return r
+final	display.lsrk	23	n>=32	false	refused	while n>=32:
+final	display.lsrk	32	n>0	false	refused	while n>0:
+final	display.lsrk	96	exponent>1077	false	refused	if exponent>1077:
+final	display.lsrk	99	not	(removed)	refused	if not gc_content_big_scale(edit a: low.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+final	display.lsrk	107	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	false	refused	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+final	display.lsrk	122	not	(removed)	refused	if not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice()): return GC_CONTENT_NONE
+final	display.lsrk	122	not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice())	false	refused	if not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice()): return GC_CONTENT_NONE
+final	display.lsrk	144	<=	<	refused	if point<=400:
+final	look_read.lsrk	15	present and not delivery and found!=expected	true	refused	if present and not delivery and found!=expected: return 752
+final	look_read.lsrk	15	and	or	refused	if present and not delivery and found!=expected: return 752
+final	look_read.lsrk	15	!=	==	refused	if present and not delivery and found!=expected: return 752
+final	look_read.lsrk	41	gc_content_same(a: keys.tail(pos).take(n), b: key)	false	refused	if gc_content_same(a: keys.tail(pos).take(n), b: key): return true
+final	look_read.lsrk	51	not	(removed)	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+final	look_read.lsrk	113	!=	==	refused	return gc_content_read_complete(code: read.code, decoded: code!=493)
+final	look_read.lsrk	125	read.code!=0	true	refused	if read.code!=0: return 0
+final	look_read.lsrk	127	provider!=1 and provider!=2	false	refused	if provider!=1 and provider!=2: return 0
+before-capacity	look_rows.lsrk	56	used>storage.len or count>rows.len/6	false	SURVIVED	if used>storage.len or count>rows.len/6: return r
+before-capacity	look_rows.lsrk	81	count>=rows.len/6	false	SURVIVED	if count>=rows.len/6: return r
+before-capacity	look_rows.lsrk	84	result.found==0	true	refused	if result.found==0:
+before-capacity	look_rows.lsrk	93	<	<=	refused	for i in 0..<count:
+before-capacity	look_rows.lsrk	111	not gd_utf8(name) or not gd_utf8(key)	true	refused	if not gd_utf8(name) or not gd_utf8(key): return GcContentInstall(code: 753, count:, used:, slot: count)
+before-capacity	look_rows.lsrk	195	bytes.len-pos<4	true	refused	if bytes.len-pos<4: return r
+before-capacity	look_rows.lsrk	291	reader>=codecs.len	false	refused	if reader>=codecs.len: return r
+before-capacity	look_rows.lsrk	296	!=	==	refused	if r.code!=0: return r
+final	look_rows.lsrk	56	used>storage.len or count>rows.len/6	false	refused	if used>storage.len or count>rows.len/6: return r
+final	look_rows.lsrk	81	count>=rows.len/6	false	refused	if count>=rows.len/6: return r
+final	look_rows.lsrk	84	result.found==0	true	refused	if result.found==0:
+final	look_rows.lsrk	93	<	<=	refused	for i in 0..<count:
+final	look_rows.lsrk	111	not gd_utf8(name) or not gd_utf8(key)	true	refused	if not gd_utf8(name) or not gd_utf8(key): return GcContentInstall(code: 753, count:, used:, slot: count)
+final	look_rows.lsrk	195	bytes.len-pos<4	true	refused	if bytes.len-pos<4: return r
+final	look_rows.lsrk	291	reader>=codecs.len	false	refused	if reader>=codecs.len: return r
+final	look_rows.lsrk	296	!=	==	refused	if r.code!=0: return r
+before-regressions	authoring.lsrk	57	or	and	SURVIVED	if a>members.len/2 or b>(members.len/2)-a: return r
+before-regressions	authoring.lsrk	124	>	>=	SURVIVED	if at>dst.len or n>dst.len-at:
+before-regressions	authoring.lsrk	164	or	and	SURVIVED	if first>names.len or count>names.len-first:
+before-regressions	authoring.lsrk	261	not	(removed)	refused	if not gc_content_string(edit w:, edit dst:, text:, span: columns[j+3], raw: false, name: false): return 0
+before-regressions	authoring.lsrk	349	step!=0	false	SURVIVED	if step!=0:
+before-regressions	authoring.lsrk	407	not	(removed)	refused	if not gc_content_node(edit w:, edit dst:, text:, names:, members:, node: nodes.tail(i*9).take(9)): return GC_CONTENT_NONE
+before-regressions	content.lsrk	152	codec==9	false	refused	if codec==9:
+before-regressions	content.lsrk	386	count>table.len/5 or events>table.len/5-count	true	refused	if count>table.len/5 or events>table.len/5-count: return r
+before-regressions	content.lsrk	407	source and session.supplied	false	SURVIVED	if source and session.supplied:
+before-regressions	content.lsrk	419	supplied	false	refused	if supplied:
+before-regressions	content.lsrk	430	r.code!=0	true	refused	if r.code!=0: return r
+before-regressions	content.lsrk	507	==	!=	refused	if stage==1:
+final	authoring.lsrk	57	or	and	refused	if a>members.len/2 or b>(members.len/2)-a: return r
+final	authoring.lsrk	124	>	>=	refused	if at>dst.len or n>dst.len-at:
+final	authoring.lsrk	164	or	and	refused	if first>names.len or count>names.len-first:
+final	authoring.lsrk	261	not	(removed)	refused	if not gc_content_string(edit w:, edit dst:, text:, span: columns[j+3], raw: false, name: false): return 0
+final	authoring.lsrk	349	step!=0	false	refused	if step!=0:
+final	authoring.lsrk	407	not	(removed)	refused	if not gc_content_node(edit w:, edit dst:, text:, names:, members:, node: nodes.tail(i*9).take(9)): return GC_CONTENT_NONE
+final	content.lsrk	152	codec==9	false	refused	if codec==9:
+final	content.lsrk	386	count>table.len/5 or events>table.len/5-count	true	refused	if count>table.len/5 or events>table.len/5-count: return r
+final	content.lsrk	407	source and session.supplied	false	refused	if source and session.supplied:
+final	content.lsrk	419	supplied	false	refused	if supplied:
+final	content.lsrk	430	r.code!=0	true	refused	if r.code!=0: return r
+final	content.lsrk	507	==	!=	refused	if stage==1:

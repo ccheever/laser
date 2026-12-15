@@ -1,0 +1,135 @@
+fn cs_p_apply_optional_suffix(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    h.mark=CS_NONE
+    var i=p.pos
+    while i>0:
+      i-=1
+      if tokens[i*11+5]!=CS_NONE:
+        h.mark=tokens[i*11+5]
+        break
+  let at=cs_ex_token_span(tokens:, i: p.pos)
+  if not cs_ex_is(tokens:, text:, i: p.pos, word: b"??"):
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"?"): return 0
+    if h.opt==0:
+      h.opt=1
+      let m=h.mark
+      let _=cs_ex_cst(edit h:, mark: m, kind: 27)
+      return cs_ex_request(edit h:, op: 17, next: 1)
+  return cs_ex_error(edit x:, edit msg:, code: 124, at:, why: b"nested optional `T??` is refused to prevent silent collapse of `none`; write `option<option<T>>` explicitly when two layers of absence are intended")
+
+fn cs_ex_signed(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8]) -> u64:
+  let neg=cs_p_eat_punct(edit p:, tokens:, text:, word: b"-")
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_NUMBER:
+    let _=cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), i: p.pos, why: b"expected a numeric bound in `where`, found ")
+    return 0
+  let t=cs_p_next(edit p:, tokens:)
+  if neg: return t.bits^(as_u64(1)<<63)
+  return t.bits
+
+fn cs_ex_bound_text(bits: u64, edit msg: Slice[u8], n: u32) -> u32:
+  if n>msg.len: return CS_NONE
+  let v=base_display(bits:, single: false, json: false, edit dst: msg.tail_mut(n))
+  if v<0: return CS_NONE
+  return n+as_u32(v)
+
+fn cs_p_parse_optional_refinement(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if not cs_ex_is(tokens:, text:, i: p.pos, word: b"where"): return 0
+  h.start=p.pos
+  let t=cs_p_next(edit p:, tokens:)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"!"):
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"isEmpty"): return 0
+    return 18
+  let low=cs_ex_signed(edit p:, tokens:, text:, edit x:, edit msg:)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b".."): return 0
+  let high=cs_ex_signed(edit p:, tokens:, text:, edit x:, edit msg:)
+  if x.status!=0: return 0
+  if f64_from_bits(low)>f64_from_bits(high):
+    let a=cs_bytes(edit dst: msg, pos: 0, src: b"range refinement `")
+    let b=cs_ex_bound_text(bits: low, edit msg:, n: a)
+    let c=cs_bytes(edit dst: msg, pos: b, src: b"..")
+    let d=cs_ex_bound_text(bits: high, edit msg:, n: c)
+    return cs_ex_fail(edit x:, code: 125, at: t.span, n: cs_bytes(edit dst: msg, pos: d, src: b"` has lower bound greater than upper bound"))
+  h.prior=as_u32(low)
+  h.dup=as_u32(low>>32)
+  h.limit=as_u32(high)
+  h.end=as_u32(high>>32)
+  return 19
+
+fn cs_p_parse_enum_vocab(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, edit q: Slice[u32]) -> u32:
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"="): return 0
+  h.key=CS_NONE
+  while true:
+    let star=cs_p_eat_punct(edit p:, tokens:, text:, word: b"*")
+    let i=p.pos
+    let t=cs_p_next(edit p:, tokens:)
+    if t.kind!=CS_T_STR: return cs_ex_error(edit x:, edit msg:, code: 126, at: t.span, why: b"shorthand `enum` members must be quoted strings (e.g. `enum Sort = *\"featured\" | \"price-asc\"`)")
+    if not cs_ex_remember(tokens:, text:, edit x:, edit msg:, edit h:, edit q:, i:, what: b"enum member", deferred: true): return 0
+    if h.dup!=0: return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 126, at: t.span, i:, prefix: b"duplicate enum member `", suffix: b"`")
+    if star:
+      if h.key!=CS_NONE: return cs_ex_error(edit x:, edit msg:, code: 126, at: t.span, why: b"a shorthand `enum` may mark at most one `*` default member")
+      h.key=i
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"|"): break
+  if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+  return 20
+
+// Separate a bare action from an explicitly empty action. An event
+// member always requires parentheses, including the zero-argument case.
+fn cs_p_parse_action_type(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, event: bool) -> u32:
+  if h.step==0:
+    if event:
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"("): return 0
+    else if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return 11
+  if h.step!=1 or cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+    if not cs_ex_is(tokens:, text:, i: p.pos, word: b")") and (not event or cs_p_peek_kind(p:, tokens:)!=CS_T_EOF):
+      if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_ex_is(tokens:, text:, i: p.pos+1, word: b":"): p.pos=p.pos+2
+      return cs_ex_request(edit h:, op: 10, next: 1)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return 0
+  return cs_ex_request(edit h:, op: 12, next: 5)
+
+fn cs_ex_prop(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":"): return 0
+    return cs_ex_request(edit h:, op: 4, next: 2)
+  if h.step==2: return cs_ex_request(edit h:, op: 13, next: 3)
+  if h.step==3 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return cs_ex_request(edit h:, op: 14, next: 4)
+  return cs_ex_request(edit h:, op: 15, next: 5)
+
+fn cs_p_parse_component_inline_params(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0 and not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return 0
+  if h.step==5:
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      let _=cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")")
+      return 0
+    h.step=0
+  if h.step==0:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b")") or cs_p_peek_kind(p:, tokens:)==CS_T_EOF:
+      let _=cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")")
+      return 0
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b"@"):
+      h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+      if x.status!=0: return 0
+      let _=cs_p_eat_punct(edit p:, tokens:, text:, word: b"?")
+      if cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+        let _=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+      return cs_ex_request(edit h:, op: 16, next: 5)
+  return cs_ex_prop(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+
+fn cs_p_parse_directional_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, arg: Slice[u8]) -> u32:
+  if h.step==0:
+    let t=cs_p_next(edit p:, tokens:)
+    if base_compare(a: arg, b: b"in-out")==0:
+      return cs_ex_error(edit x:, edit msg:, code: 127, at: t.span, why: b"`in-out` two-way bindings violate single-owner state (`P12`): declare `in` prop plus an `event` callback instead")
+    if base_compare(a: arg, b: b"out")==0:
+      return cs_ex_error(edit x:, edit msg:, code: 128, at: t.span, why: b"`out` has been retired (`LLP 1223.001` D5): use `derive` for internal computed values, or an `event` / `action(...)` callback prop to notify a parent")
+    if base_compare(a: arg, b: b"event")==0:
+      h.flag=1
+      h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+      if x.status!=0: return 0
+  if h.step==5:
+    if not cs_ex_is(tokens:, text:, i: p.pos, word: b"}") and not cs_p_eat_punct(edit p:, tokens:, text:, word: b";") and not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+    if h.flag==1: return cs_ex_request(edit h:, op: 15, next: 6)
+    return 0
+  if h.step==6: return 0
+  if h.flag==1: return cs_p_parse_action_type(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, event: true)
+  return cs_ex_prop(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)

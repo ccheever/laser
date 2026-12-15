@@ -1,0 +1,5 @@
+from "flat.lsrk" import GsSpan
+pub fn put(span: GsSpan, edit dst: Slice[u32]) -> bool:
+	if dst.len==0: return false
+	dst[0]=span.count
+	return true

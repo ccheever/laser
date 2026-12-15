@@ -1,0 +1,4 @@
+file	line	was	became	reason
+pending.lsrk	94	>	>=	At at == nr + 2 the first atomic is next. The changed branch writes the same zero as the initializer.
+pending.lsrk	173	plan[0]!=h.lines or plan[1]!=h.glyphs or plan[2]!=h.rest or plan[3]!=left	false	The planner and the stream consume min(ng-glyphs,limit) glyphs then up to the remaining allowance in rest parts. Both reset only on completing the last part. They agree for every admitted window.
+pending.lsrk	173	false	true	The return is guarded by a mismatch of those two independent counts. No accepted input with unchanged counting logic reaches it.

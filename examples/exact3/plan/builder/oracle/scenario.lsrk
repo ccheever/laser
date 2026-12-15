@@ -1,0 +1,161 @@
+// Compare the pre-validation image after the sequence of typed edits.
+pub fn test_plan_builder_scenario() -> bool:
+	facets no_gc, fuel
+	var b=plan_builder_empty()
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var header=plan_codec_empty_header()
+	if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 13, compiler_identity: 29): return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var keys: Arena[u32]=arena_new(0)
+	var labels: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var bodies: Arena[PlanText]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var values: Arena[PlanValue]=arena_new(0)
+	var args: Arena[PlanValue]=arena_new(0)
+	if not args.push(plan_value_bool(true)): return false
+	let data=b"xy"
+	let x=PlanText(offset: 0, len: 1, lent: true)
+	let y=PlanText(offset: 1, len: 1, lent: true)
+	var names: Arena[PlanText]=arena_new(0)
+	var pairs: Arena[PlanText]=arena_new(0)
+	if not names.push(x) or not pairs.push(x) or not pairs.push(y): return false
+	var one: FixedArray[u32,1]=fixed_new()
+	let ids=one.as_slice()
+	let num=plan_builder_primitive(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 0)
+	let unit=plan_builder_primitive(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 3)
+	let yes=plan_builder_constant(edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, slots:, values:, v: plan_value_bool(true))
+	let no=plan_builder_constant(edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, slots:, values:, v: plan_value_bool(false))
+	let title=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"T")
+	var faces: Arena[PlanFace]=arena_new(0)
+	if not faces.push(PlanFace(source: x, weight: 350, weight_max: 800, stretch_min: 900, stretch_max: 1100, italic: true)): return false
+	if plan_builder_font_family(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"Sans", data:, faces:)!=0: return false
+	var members: FixedArray[u64,2]=fixed_new()
+	members[1]=plan_builder_pair(first: 5, second: PLAN_NONE)
+	if plan_builder_font_stack(edit tables:, edit cells:, edit capacity:, members: members.as_slice())!=8: return false
+	if plan_builder_keyframes(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"bounce", css: b"css")!=0: return false
+	if plan_builder_sound(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, src: b"s", frames: 80, rate: 48, channels: 2, digest: b"d")!=0: return false
+	if plan_builder_color_profile(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"--p", src: b"profile", intent: b"intent")!=0: return false
+	if plan_builder_axis(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"mode", data:, values: pairs)!=0: return false
+	if plan_builder_icon(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"icon", sf: b"sf", view_box: b"box", path: b"M", svg: b"svg")!=0: return false
+	if plan_builder_locale(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"en", rtl: true, format: b"fmt", data:, pairs:)!=0: return false
+	let slot=plan_builder_slot(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"state", ty: num, init: no)
+	if not plan_builder_set_router(edit header:, slot:): return false
+	if not plan_builder_set_locale(edit header:, slot:): return false
+	if not plan_builder_set_format(edit header:, slot:): return false
+	let route=plan_builder_route(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, bytes:, name: b"home", pattern: b"/", parent: PLAN_NONE, tab: true, notfound: false)
+	if not plan_builder_set_route_presentation(tables:, edit cells:, id: route, presentation: PlanRoutePresentation(wire: 1), detents: b"1,2", edit pool:, edit spans:, edit text:, edit index:): return false
+	if plan_builder_route_param(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, route:, name: b"q", is_query: true, kind: PlanRouteParamKind(wire: 0), identity: false, required: true, default_value: b"v", enum_values: b"a,b")!=0: return false
+	if plan_builder_redirect(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, from_pattern: b"/old", to_route: route, param_map: b"p", status: 302)!=0: return false
+	if plan_builder_route_guard(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, route:, predicate: yes, redirect_to: route, slot_name: b"guard")!=0: return false
+	var resources: FixedArray[u32,3]=fixed_new()
+	resources[1]=13
+	resources[2]=PLAN_NONE
+	if plan_builder_route_guard_full(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, route:, predicate: no, redirect_to: route, slot_name: b"full", resource_indices: resources.as_slice(), pending_component: b"pending", hold_slot: slot)!=1: return false
+	if plan_builder_route_split(edit tables:, edit cells:, edit capacity:, route:, width: 3, min_width: 2)!=0: return false
+	if plan_builder_route_split_bounds(edit tables:, edit cells:, edit capacity:, route:, width: 4, min_width: 3, min_pane: 1, max_pane: 7)!=1: return false
+	if plan_builder_route_inspector(edit tables:, edit cells:, edit capacity:, route:)!=0: return false
+	if plan_builder_route_window(edit tables:, edit cells:, edit capacity:, route:, policy: 7)!=0: return false
+	if not plan_builder_set_route_pages(tables:, edit cells:, id: route, edit pool:, edit spans:, edit text:, edit index:, edit bytes:, slots:, values:, args:, source: b"source"): return false
+	if not plan_builder_set_route_policy(tables:, edit cells:, id: route, render: PlanRenderPolicy(wire: 1), activate: PlanActivatePolicy(wire: 1), paint: PlanPaintPolicy(wire: 1)): return false
+	let d=plan_builder_derive(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"d", ty: num, body: yes)
+	if not plan_builder_set_derive_body(tables:, edit cells:, id: d, body: no): return false
+	let m=plan_builder_mutation(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"m", slot:, ty: num)
+	var exprs: Arena[PlanCode]=arena_new(0)
+	let r=plan_builder_resource(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit bytes:, slots:, values:, name: b"r", source: b"source", exprs:, ty: num, has_initial: true, v: plan_value_bool(true))
+	if not exprs.push(no): return false
+	if plan_builder_resource(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit bytes:, slots:, values:, name: b"other", source: b"source", exprs:, ty: unit, has_initial: false, v: plan_value_bool(false))!=1: return false
+	let arguments=plan_builder_args(edit tables:, edit cells:, edit capacity:, exprs:)
+	if not plan_builder_set_resource_args(tables:, edit cells:, id: r, args: arguments): return false
+	if not plan_builder_set_resource_each(edit tables:, edit cells:, edit capacity:, id: r, list: yes, key: no): return false
+	if plan_builder_resource_pages(edit tables:, edit cells:, edit capacity:, resource: r, cursor_ty: num, query_key_expr: yes, next_expr: no, max_pages: 7)!=0: return false
+	if not plan_builder_set_resource_context(tables:, edit cells:, id: r, context: 33): return false
+	if not plan_builder_set_resource_placeholder_value(tables:, edit cells:, id: r, edit bytes:, slots:, values:, v: plan_value_bool(false)): return false
+	if not plan_builder_set_resource_initial(tables:, edit cells:, id: r, edit bytes:, slots:, values:, v: plan_value_bool(true)): return false
+	if not plan_builder_set_resource_initial_args(tables:, edit cells:, id: r, edit bytes:, slots:, values:, args:): return false
+	if not plan_builder_set_resource_placeholder(tables:, edit cells:, id: r, placeholder: r): return false
+	if not plan_builder_set_resource_reader(tables:, edit cells:, id: r, reader: true): return false
+	if not plan_builder_set_resource_transient(tables:, edit cells:, id: r): return false
+	if not plan_builder_set_resource_keep(tables:, edit cells:, id: r): return false
+	if not plan_builder_set_resource_gate(edit tables:, edit cells:, edit capacity:, id: r, gate: no): return false
+	if not plan_builder_set_resource_mount(edit tables:, edit cells:, edit capacity:, id: r, gate: yes, mounts: no): return false
+	let source=plan_builder_source(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"source", params: ids, ty: unit)
+	if plan_builder_module(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, source:, extension: b"ext", package: b"pkg", declared: b"declared", send: true, live: false, request: b"req", sync: b"sync", substitute: b"sub")!=0: return false
+	if plan_builder_fetch(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, source:, method: b"GET", url: b"url", origin: b"origin", data:, names:, pairs:, body: b"body", document: b"doc", pointer: b"ptr")!=0: return false
+	let action=plan_builder_action(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"go", data:, names:, types: ids, writes: ids, body: no)
+	if not plan_builder_set_action_body(tables:, edit cells:, id: action, body: yes): return false
+	if not plan_builder_set_mutation_then(tables:, edit cells:, id: m, action:): return false
+	if not plan_builder_set_mutation_mode(tables:, edit cells:, id: m, mode: PlanMutationMode(wire: 1)): return false
+	if not plan_builder_mutation_refreshes(edit tables:, edit cells:, edit capacity:, id: m, resources: ids): return false
+	if plan_builder_module_event(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, extension: b"ext", package: b"pkg", declared: b"declared", action:, raised: b"raised", hold: 9, budget: 41)!=0: return false
+	if plan_builder_tool(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"tool", consequence: b"read", additive: true, idempotent: false, closed: true, description: b"desc", action:, returns: d, fails: PLAN_NONE, available: d)!=0: return false
+	let t=plan_builder_timer(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, interval_ms: 90, action:, once: false)
+	if plan_builder_frame_timer(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, action:)!=1: return false
+	if plan_builder_change_task(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, action:)!=2: return false
+	if not plan_builder_set_timer_wait(tables:, edit cells:, id: t, wait: 2, max_ms: 7): return false
+	if not plan_builder_set_timer_tolerance(tables:, edit cells:, id: t, tolerance_ms: 9): return false
+	if not plan_builder_set_timer_name(tables:, edit cells:, id: t, name: b"tick", edit pool:, edit spans:, edit text:, edit index:): return false
+	if not plan_builder_set_timer_gate(tables:, edit cells:, id: t, gated: true, gate: no, keyed: false, key: no): return false
+	if not plan_builder_set_timer_gate(tables:, edit cells:, id: t, gated: false, gate: yes, keyed: true, key: yes): return false
+	let seq=PlanSequencesRow(name: PlanStrId(index: title), gated: true, gate: yes, keyed: false, key: no, tracks: yes, bpm: no, from: yes, count_in: no, clock: yes, clock_out: no, ended: action)
+	if plan_builder_sequence(edit tables:, edit cells:, edit capacity:, value: seq)!=0: return false
+	var arms=PlanRange(start: 0, len: 0)
+	if plan_builder_region(edit tables:, edit cells:, edit capacity:, kind: PlanRegionKind(wire: 0), parent: PLAN_NONE, arm: PLAN_NONE, order: 7, subject: yes, key: no, arm_count: 2, edit arms:)!=0: return false
+	if not plan_builder_set_slot_init(tables:, edit cells:, id: slot, init: yes): return false
+	if not plan_builder_set_slot_owner(tables:, edit cells:, id: slot, arm: arms.start+1): return false
+	if not plan_builder_set_slot_late(tables:, edit cells:, id: slot): return false
+	if not plan_builder_set_slot_persist(tables:, edit cells:, id: slot, persist: true): return false
+	if not plan_builder_set_derive_unsettled(tables:, edit cells:, id: d, owner: arms.start): return false
+	let surface=plan_builder_surface(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"app", data:, names:, exprs:)
+	names[0]=PlanText(offset: 0, len: 0, lent: true)
+	if plan_builder_surface(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"position", data:, names:, exprs:)!=1: return false
+	let first=PlanRange(start: 0, len: 1)
+	let empty=PlanRange(start: 0, len: 0)
+	var items: Arena[PlanBindingsRow]=arena_new(0)
+	var events: Arena[PlanHandlersRow]=arena_new(0)
+	if not items.push(PlanBindingsRow(kind: PlanBindingKind(wire: 0), id: 5, expr: yes, written: true)): return false
+	if not events.push(PlanHandlersRow(event: PlanEventKind(wire: 0), action:, args: first)): return false
+	let node=plan_builder_node(edit tables:, edit cells:, edit capacity:, node_type: 3, parent: PLAN_NONE, arm: arms.start+1, order: 2, items:, events:, exprs:, surface:)
+	var looks: Arena[PlanLooksRow]=arena_new(0)
+	if not items.push(PlanBindingsRow(kind: PlanBindingKind(wire: 0), id: 6, expr: yes, written: true)): return false
+	if not looks.push(PlanLooksRow(node:, state: 9, bindings: first)): return false
+	if not looks.push(PlanLooksRow(node:, state: 4, bindings: PlanRange(start: 1, len: 1))): return false
+	if not looks.push(PlanLooksRow(node:, state: 9, bindings: empty)): return false
+	if not plan_builder_set_looks(edit tables:, edit cells:, edit capacity:, id: node, looks:, items:): return false
+	let def=plan_builder_component_def(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: b"C", arm: arms.start+1, props: first)
+	let row=PlanComponentUsesRow(def:, parent: node, arm: PLAN_NONE, order: 6, args: empty)
+	let use_id=plan_builder_component_use(edit tables:, edit cells:, edit capacity:, row:, exprs:)
+	if plan_builder_component_def_frame(edit tables:, edit cells:, edit capacity:, def:, slots: first, action_props: first)!=0: return false
+	var actions: Arena[PlanComponentUseActionsRow]=arena_new(0)
+	if not actions.push(PlanComponentUseActionsRow(target: action, curried: first)): return false
+	if plan_builder_component_use_frame(edit tables:, edit cells:, edit capacity:, use_id:, actions:, exprs:, slot_arm: arms.start+1)!=0: return false
+	if plan_builder_component_slot(edit tables:, edit cells:, edit capacity:, value: PlanComponentSlotsRow(def:, parent: node, arm: PLAN_NONE, order: 4))!=0: return false
+	var children: Arena[PlanValue]=arena_new(0)
+	let some=plan_value_some(edit slots:, edit cells: values, child: plan_value_number(4607182418800017408))
+	if not children.push(some) or not children.push(plan_value_unit()): return false
+	let nested=plan_value_list(edit slots:, edit cells: values, src: children)
+	let literal=plan_builder_constant(edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, slots:, values:, v: nested)
+	if literal.offset==PLAN_NONE: return false
+	return plan_builder_scenario_image(header:, tables:, cells:, spans:, labels:, text:, bytes:, code:)
+
+fn plan_builder_scenario_image(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], labels, text, bytes, code: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var strings: FixedArray[u8,4096]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var instructions: FixedArray[u8,256]=fixed_new()
+	var loan=plan_codec_empty_header()
+	if not plan_builder_plan(header:, labels:, text:, bytes:, code:, edit loan:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice()): return false
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.as_slice(), bytes: raw.as_slice().take(bytes.len), code: instructions.as_slice().take(code.len), edit dst:): return false
+	if dst.len!=PLAN_SCENARIO.len: return false
+	for i in 0..<dst.len:
+		if dst.at(i)!=PLAN_SCENARIO[i]: return false
+	return true

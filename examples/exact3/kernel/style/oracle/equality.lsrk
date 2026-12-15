@@ -1,0 +1,23 @@
+fn ks_equality_arg(data: Slice[u8], p: u32) -> KsError:
+	return KsError(domain: data.read_u32_le(p), tag: data.read_u32_le(p+4), row: data.read_u32_le(p+8), detail: data.read_u32_le(p+12), needed: data.read_u64_le(p+16), available: data.read_u64_le(p+24))
+
+fn ks_replay_equality(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let left=ks_equality_arg(data:, p:)
+		let right=ks_equality_arg(data:, p: p+32)
+		let x=data.read_u32_le(p+64)
+		let y=data.read_u32_le(p+68)
+		let text=data.tail(p+73)
+		let after=text.tail(x)
+		let got=ks_error_equal(left:, right:, a: text.take(x), b: after.take(y))
+		if got!=(data[p+72]==1): return false
+		p+=73+x+y
+	return p!=0
+
+@export_abi
+fn test_ks_distinct_errors() -> bool:
+	let a=KsError(domain: 1, tag: 0, row: 0, detail: 0, needed: 0, available: 0)
+	let b=KsError(domain: 2, tag: 0, row: 0, detail: 0, needed: 0, available: 0)
+	return not ks_error_equal(left: a, right: b, a: b"", b: b"")

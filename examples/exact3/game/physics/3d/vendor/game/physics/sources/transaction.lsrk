@@ -1,0 +1,227 @@
+@export_abi
+pub fn ps_saved(has_previous: bool, previous, owner, receipt: u64, motion_ok, slots_ok: bool) -> bool:
+	return (not has_previous or previous<owner) and owner==receipt and motion_ok and slots_ok
+
+// At the boundary an entity is index:32 followed by generation:32.
+@export_abi
+pub fn ps_lookup(keys: Slice[u64], owner: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		if keys[i]<owner: lo=i+1
+		else: hi=i
+	if lo<keys.len and keys[lo]==owner: return lo
+	return keys.len
+
+@export_abi
+pub fn ps_order(keys: Slice[u64], edit order: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<keys.len:
+		var j=i
+		while j>0 and keys[order[j-1]]>keys[i]:
+			order[j]=order[j-1]
+			j=j-1
+		order[j]=i
+	return keys.len
+
+fn ps_within(v: GMV3, limit: f32) -> bool:
+	return gm_abs(v.x)<=limit and gm_abs(v.y)<=limit and gm_abs(v.z)<=limit
+
+@export_abi
+pub fn ps_domain(a: Slice[u32]) -> bool:
+	let limit: f32=1048576.0
+	return ps_within(v: ps_vec(a:, i: 0), limit:) and ps_within(v: ps_vec(a:, i: 3), limit:)
+
+fn ps_placement(p: GMPose, planar: bool) -> u32:
+	let limit: f32=2097152.0
+	let zero: f32=0.0
+	if not ps_within(v: p.t, limit:): return 4
+	if planar and (p.q.x!=zero or p.q.y!=zero): return 5
+	return 0
+
+// Return the first refusal before asking for the root or calling kind().
+@export_abi
+pub fn ps_check_binding(alive: bool, friction, restitution: f32, sensor: bool, offset, motion: Slice[u32]) -> u32:
+	if not alive: return 1
+	let zero: f32=0.0
+	let one: f32=1.0
+	if gm_mag(friction)>=0x7f800000 or friction<zero or not (restitution>=zero and restitution<=one): return 2
+	if sensor or not gm_v3_eq(a: ps_vec(a: offset, i: 0), b: gm_v3_zero()): return 3
+	let planar=motion[1]!=0
+	if motion[0]!=3:
+		let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: false), planar:)
+		if code!=0: return code
+	return ps_placement(p: ps_pose(a: motion, i: 12, planar: false), planar:)
+
+@export_abi
+pub fn ps_ancestor(body: bool, pose: Slice[u32], parent: bool) -> u32:
+	if body or not gm_pose_eq(a: ps_pose(a: pose, i: 0, planar: false), b: gm_pose_identity()): return 7
+	if not parent: return 8
+	return 0
+
+@export_abi
+pub fn ps_root(live, parent: bool) -> u32:
+	if not live or parent: return 6
+	return 0
+
+@export_abi
+pub fn ps_agrees(attached: bool, kind: u32, current, target, motion: Slice[u32]) -> bool:
+	let now=ps_pose(a: current, i: 0, planar: false)
+	if not attached:
+		return motion[0]==0 and (kind==0 or kind==256) and gm_pose_eq(a: now, b: gm_pose_identity()) and target.len==0
+	if kind!=1: return false
+	let next=ps_pose(a: motion, i: 12, planar: false)
+	if motion[0]==1:
+		var dest=now
+		if target.len!=0: dest=ps_pose(a: target, i: 0, planar: false)
+		return gm_pose_eq(a: now, b: ps_pose(a: motion, i: 2, planar: false)) and gm_pose_eq(a: dest, b: next)
+	return motion[0]>=2 and gm_pose_eq(a: now, b: next) and target.len==0
+
+@export_abi
+pub fn ps_continuous(previous, motion: Slice[u32]) -> bool:
+	return motion[0]!=3 and gm_pose_eq(a: ps_pose(a: previous, i: 12, planar: false), b: ps_pose(a: motion, i: 2, planar: false))
+
+// Bits 0..3 mean replace, material change, reuse snapshot, mark dirty.
+@export_abi
+pub fn ps_revision(known, prior, same_root, same_binding, same_motion: bool, before, after: u64) -> u32:
+	if not known or not prior or not same_root: return 9
+	var flags: u32=0
+	if not same_binding: flags=2
+	if before==after: flags=flags+4
+	if not same_binding or not same_motion or before!=after: flags=flags+8
+	return flags
+
+@export_abi
+pub fn ps_stale(wake: bool, key, other: Slice[u64]) -> bool:
+	facets fuel
+	if wake: return true
+	let n=other.len/2
+	for i in 0..<n:
+		if key[0]==other[i*2] and key[1]==other[i*2+1]: return false
+	return true
+
+@export_abi
+pub fn ps_commit(dirty, installed: bool) -> bool:
+	return dirty or not installed
+
+// One attempt borrows nine words: phase, cursor, length, scratch limit,
+// staged bytes, transient bytes, required bytes, dirty bit, sticky error.
+// It may be dropped at any request. Only phase 3 can enter publication.
+const PS_VALIDATE: u64=1
+const PS_READ: u64=2
+const PS_READY: u64=3
+const PS_REFUSED: u64=4
+
+fn ps_stop(edit state: Slice[u64], code: u32) -> u32:
+	state[0]=PS_REFUSED
+	state[8]=as_u64(code)
+	return code
+
+fn ps_reserve(edit state: Slice[u64], lane: u32, count, stride: u64) -> u32:
+	var total: FixedArray[u64, 1]=fixed_new()
+	let code=pc_limits_scratch_bytes(limit: as_u32(state[3]), used: state[lane], count:, stride:, edit total: total.as_mut_slice())
+	state[6]=total[0]
+	if code!=0: return ps_stop(edit state:, code:)
+	state[lane]=total[0]
+	return 0
+
+@export_abi
+pub fn ps_begin(limit, inputs, old: u32, edit state: Slice[u64]) -> u32:
+	for i in 0..<9: state[i]=0
+	state[0]=PS_VALIDATE
+	state[2]=as_u64(inputs)
+	state[3]=as_u64(limit)
+	if inputs!=old: state[7]=1
+	return ps_reserve(edit state:, lane: 4, count: as_u64(inputs), stride: 256)
+
+// Each successful request advances the cursor. Validation of the entire
+// sorted list must finish before a single provider can spend credit.
+@export_abi
+pub fn ps_revise(keys: Slice[u64], tags: Slice[u32], planar: bool, edit state: Slice[u64]) -> u32:
+	if state[0]==PS_REFUSED: return as_u32(state[8])
+	if state[0]==PS_VALIDATE and state[1]==state[2]:
+		state[0]=PS_READ
+		state[1]=0
+	if state[0]==PS_READ and state[1]==state[2]: state[0]=PS_READY
+	let i=as_u32(state[1])
+	if state[0]==PS_VALIDATE:
+		if i!=0 and keys[i-1]==keys[i]: return ps_stop(edit state:, code: 5)
+		state[1]=state[1]+1
+		return 3
+	if state[0]==PS_READ:
+		if planar and (tags[i]&1)!=0: return ps_stop(edit state:, code: 6)
+		state[5]=state[4]
+		state[1]=state[1]+1
+		return 4
+	return 0
+
+@export_abi
+pub fn ps_change(edit state: Slice[u64]) -> u32:
+	if state[0]==PS_REFUSED: return as_u32(state[8])
+	return ps_reserve(edit state:, lane: 5, count: 1, stride: 1024)
+
+@export_abi
+pub fn ps_stage(count: u32, edit state: Slice[u64]) -> u32:
+	if state[0]==PS_REFUSED: return as_u32(state[8])
+	return ps_reserve(edit state:, lane: 4, count: as_u64(count), stride: 256)
+
+@export_abi
+pub fn ps_finish(flags: u32, edit state: Slice[u64]) -> bool:
+	if (flags&8)!=0: state[7]=1
+	return state[7]!=0
+// Publication has a single forward cursor. Settle every source even when
+// the resource is clean. Only the final action gives back the budget.
+// State: next row, completed action. Actions: settle, retain, swap, credit.
+@export_abi
+pub fn ps_publish(n: u32, dirty, installed: bool, edit state: Slice[u32]) -> u32:
+	let keep=ps_commit(dirty:, installed:)
+	let done=state[1]
+	if done==4: return 0
+	if done==1 and keep:
+		state[1]=2
+		return 2
+	if done==1 or done==2: state[0]=state[0]+1
+	if state[0]<n: state[1]=1
+	else if keep and done!=3: state[1]=3
+	else: state[1]=4
+	return state[1]
+
+@export_abi
+pub fn ps_omitted(keys, previous: Slice[u64], edit indices: Slice[u32]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<previous.len:
+		if ps_lookup(keys:, owner: previous[i])==keys.len:
+			indices[count]=i
+			count=count+1
+	return count
+
+// Fixed motion queries the body's kind only without a declared root.
+// A moving source queries it only with an explicit root.
+@export_abi
+pub fn ps_needs_kind(explicit_root: bool, motion: u32) -> bool:
+	return explicit_root==(motion!=0)
+
+// Kept fields use the same order in both directions. A failed cursor
+// operation stops at the first error without touching the next field.
+@export_abi
+pub fn ps_field(completed: u32, ok: bool) -> u32:
+	if not ok: return 0
+	if completed<4: return completed+1
+	return 5
+
+// Stop validation before making another dependency call on a bad row.
+// 1 receipt.owner, 2 motion.check, 3 slots.valid, 4 accepted, 0 invalid.
+@export_abi
+pub fn ps_validate(phase: u32, has_previous: bool, previous, owner, receipt: u64, ok: bool) -> u32:
+	if phase==0:
+		if has_previous and previous>=owner: return 0
+		return 1
+	if phase==1:
+		if receipt!=owner: return 0
+		return 2
+	if not ok: return 0
+	if phase==2: return 3
+	return 4

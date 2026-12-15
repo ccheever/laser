@@ -1,0 +1,9 @@
+// Empty and populated bands contribute the same delta rule.
+@export_abi
+pub fn gs_band_commit(total, before, after, limit: u64, edit answer: Slice[u64]) -> u32:
+	if before>total: return 1
+	let other=total-before
+	if after>limit-other: return 2
+	if answer.len==0: return 3
+	answer[0]=other+after
+	return 0

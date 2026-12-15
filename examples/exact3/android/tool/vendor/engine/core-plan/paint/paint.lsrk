@@ -1,0 +1,180 @@
+// The first 32 constructor codes follow PaintOp's definition order.
+// Fourth argument is a variant (tint/vector/scope), a presence bit,
+// a corner, or the two-bit percent flag. Role takes a packed field.
+const CP_PAINT_FIELDS: Slice[u8]=b"\x07\x08\x00\x1f\x1f\x0b\x0c\x00\x04\x02\x01\x20\x20\x20\x0d\x0e\x0f\x12\x11\x0a\x09\x10\x13\x14\x15\x16\x17\x1e\x18\x19\x1a\x1b"
+const CP_PAINT_VALUES: Slice[u8]=b"\x05\x06\x02\x02\x01\x00\x00\x07\x00\x04\x04\x08\x09\x0a\x02\x02\x08\x03\x04\x08\x04\x08\x04\x00\x00\x02\x04\x04\x06\x06\x08\x02"
+
+@export_abi
+pub fn cp_paint_op(code, a, b, sub: u32, edit op: Slice[u32]) -> u32:
+	facets no_gc
+	if code>=32: return 1
+	if op.len<6: return 2
+	var field=as_u32(CP_PAINT_FIELDS[code])
+	var tag=as_u32(CP_PAINT_VALUES[code])
+	var x=a
+	var y: u32=0
+	var mask: u32=0
+	if code==0:
+		if sub>1: return 1
+		y=sub
+		if sub==0: x=0
+	if field==31 or field==32:
+		if sub>=4: return 1
+		field=field|(sub<<8)
+	if code==5 or code==6:
+		if sub>3: return 1
+		tag=sub
+		if sub==3: tag=7
+	if code==7:
+		if (sub&255)>32 or (sub>>8)>=4: return 1
+		if (sub&255)<31 and sub>255: return 1
+		field=sub
+	if code==8:
+		if sub>2: return 1
+		tag=sub+1
+		if sub==2: tag=7
+	if code==17:
+		if sub>255: return 1
+		mask=sub
+	if code==18 and a>1: return 1
+	if code==23:
+		if sub>2: return 1
+		tag=sub
+	if code==24:
+		if sub>1: return 1
+		tag=sub*2
+	if tag<=1: x=0
+	if tag==2 or tag==3: y=b
+	if tag==7 and a>255: return 1
+	op[0]=field
+	op[1]=tag
+	op[2]=x
+	op[3]=y
+	op[4]=mask
+	op[5]=code
+	return 0
+
+@export_abi
+pub fn cp_paint_inputs_symbol(kind, rendering, count: u32) -> u64:
+	if kind!=2: return 0
+	if rendering!=2: return as_u64(rendering)
+	return (as_u64(count)<<32)|as_u64(rendering)
+
+fn cp_paint_percent(extent, bits: u32) -> u32:
+	let size=f32_to_f64(f32_from_bits(extent))
+	let value=f32_to_f64(f32_from_bits(bits))
+	let cap=f32_to_f64(f32_from_bits(0x7f7fffff))
+	let point=(size*value)/100.0
+	if point<cap: return f32_to_bits(f64_to_f32(point))
+	return 0x7f7fffff
+
+fn cp_paint_pivot(extent, bits: u32, relative: bool) -> u32:
+	let size=f32_from_bits(extent)
+	let half: f32=0.5
+	let factor: f32=0.01
+	var point=f32_from_bits(bits)
+	if relative: point=(point*factor)*size
+	return f32_to_bits(point-half*size)
+
+// The result is a field update (slot, presence/tag, payloads).
+// Slots 31..34 are borders, 35..38 corners, 39..43 physical roles,
+// 44 layout transition and 45 placeholder. Tag zero is absent.
+@export_abi
+pub fn cp_paint_apply(op: Slice[u32], width,height,font: u32, edit update: Slice[u32]) -> u32:
+	if op.len<6: return 1
+	if update.len<4: return 2
+	let field=op[0]&255
+	let side=op[0]>>8
+	let tag=op[1]
+	var x=op[2]
+	var y=op[3]
+	let mask=op[4]
+	let code=op[5]
+	if code==32 and field==45 and tag==2 and side==0:
+		update[0]=45
+		update[1]=1
+		update[2]=x
+		update[3]=y
+		return 0
+	if code>=32 or field>32 or tag>10 or side>=4: return 1
+	var slot=field
+	var present: u32=1
+	if field==31: slot=31+side
+	if field==32: slot=35+side
+	if code==0: present=y
+	if code==4: present=0
+	if code==5 or code==6:
+		present=tag+1
+		if tag==7: present=4
+	if code==7:
+		slot=39
+		if field==31: slot=40+side
+		if field==32: slot=39+side
+	if code==8:
+		present=tag
+		if tag==7: present=3
+	if code==11: y=x
+	if code==12:
+		x=f32_to_bits(f32_from_bits(font)*f32_from_bits(x))
+		y=x
+	if code==13:
+		y=cp_paint_percent(extent: height, bits: x)
+		x=cp_paint_percent(extent: width, bits: x)
+	if code==17:
+		x=cp_paint_pivot(extent: width, bits: x, relative: (mask&1)!=0)
+		y=cp_paint_pivot(extent: height, bits: y, relative: (mask&2)!=0)
+	if code==18:
+		if x!=0: slot=44
+		x=1
+	if code==22 or code==27: x=x&255
+	if code==23 or code==24: present=tag+1
+	if code==26: x=x&65535
+	update[0]=slot
+	update[1]=present
+	update[2]=x
+	update[3]=y
+	return 0
+
+// A projection starts with six list slots then three words per scalar.
+fn cp_paint_set(edit dst: Slice[u32], slot, present, a, b: u32) -> bool:
+	if dst.len<144 or slot>45: return false
+	let at=6+3*slot
+	dst[at]=present
+	dst[at+1]=a
+	dst[at+2]=b
+	return true
+
+fn cp_paint_apply_scalar(edit dst: Slice[u32], op: Slice[u32], width,height,font: u32) -> bool:
+	var change: FixedArray[u32,4]=fixed_new()
+	if cp_paint_apply(op:, width:, height:, font:, edit update: change.as_mut_slice())!=0: return false
+	if op[5]==4:
+		if not cp_paint_set(edit dst:, slot: 40+(op[0]>>8), present: 0, a: 0, b: 0): return false
+	return cp_paint_set(edit dst:, slot: change[0], present: change[1], a: change[2], b: change[3])
+
+// A public constructor accepts the full usize. The low/high words at
+// 6 and 7 keep that index for equality. Only row conversion bounds it.
+@export_abi
+pub fn cp_paint_indexed(code,a,b,field: u32, side: u64, edit op: Slice[u32]) -> u32:
+	if op.len<8: return 2
+	if code==7:
+		if field!=31 and field!=32: return 1
+	else:
+		if code!=3 and code!=4 and (code<11 or code>13): return 1
+	var sub: u32=0
+	if code==7: sub=field
+	let result=cp_paint_op(code:, a:, b:, sub:, edit op:)
+	if result!=0: return result
+	op[6]=as_u32(side)
+	op[7]=as_u32(side>>32)
+	if side<4: op[0]=op[0]|(as_u32(side)<<8)
+	else: op[0]=op[0]|(4<<8)
+	return 0
+
+// Public equality ignores the selected callback. The other words are
+// field, value discriminant and payload, and the full physical index.
+@export_abi
+pub fn cp_paint_op_equal(a,b: Slice[u32]) -> bool:
+	if a.len!=8 or b.len!=8: return false
+	for i in 0..<8:
+		if i!=5 and a[i]!=b[i]: return false
+	return true

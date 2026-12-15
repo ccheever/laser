@@ -1,0 +1,221 @@
+// The rig specialization carries its immutable type identity and inline
+// motion words. A game reads and replaces these on a step or cut. A kept
+// value is independent and requires no allocations or shared references.
+record GcRig:
+	kind: u64
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+
+record GcRigTick:
+	tick: GcTick
+	size: GcSize
+	safe: GcRect
+	settings: GcSettings
+
+record GcViewsKey:
+	at: GcRigTick
+	scale: f32
+	revision: u64
+	anchor: u64
+
+record GcKeptView:
+	id: GcViewId
+	attached: bool
+	history: GcLifetime
+	generation: GcLifetime
+	configured: bool
+	configuration: u64
+	published: bool
+	publication: u64
+	rig: GcRig
+	stepped: bool
+	key: GcViewsKey
+	shot: GcShot
+	showing: bool
+	camera: GcCamera
+	predecessor: bool
+	before: GcCamera
+	moving: bool
+	cut: bool
+
+record GcView:
+	linear: bool
+	id: GcViewId
+	size: GcSize
+	scale: f32
+	insets: GcInsets
+	anchors: u32
+	bytes: u32
+	anchor: u64
+	looks: GcLooks
+	unfinished: bool
+	kept: GcKeptView
+
+record GcViewTick:
+	ordered: u32
+	hand: bool
+	camera: GcCamera
+	cut: bool
+
+record GcViewsPixels:
+	width: u32
+	height: u32
+
+record GcViewsAnchor:
+	found: bool
+	rect: GcRect
+
+fn gc_views_settings() -> GcSettings:
+	return GcSettings(reduced_motion: false, increased_contrast: false, dark: false, prove_present: false, prove_scratch: false)
+
+fn gc_views_empty_rect() -> GcRect:
+	return GcRect(x: 0.0, y: 0.0, width: 0.0, height: 0.0)
+
+fn gc_views_identity() -> GcPose:
+	return GcPose(translation: GcVec3(x: 0.0, y: 0.0, z: 0.0), rotation: GcQuat(x: 0.0, y: 0.0, z: 0.0, w: 1.0), scale: GcVec3(x: 1.0, y: 1.0, z: 1.0))
+
+fn gc_views_empty_camera() -> GcCamera:
+	return GcCamera(pose: gc_views_identity(), lens: gc_lens_orthographic(1.0))
+
+fn gc_rig_tick_new(tick: GcTick, size: GcSize, safe: GcRect, settings: GcSettings) -> GcRigTick:
+	return GcRigTick(tick:, size:, safe:, settings:)
+
+fn gc_views_empty_rig() -> GcRig:
+	return GcRig(kind: 0, a: 0, b: 0, c: 0, d: 0)
+
+fn gc_view_new(id: GcViewId, size: GcSize, scale: f32) -> GcView:
+	let empty=GcLifetime(stamp: 0)
+	let camera=gc_views_empty_camera()
+	let at=gc_rig_tick_new(tick: GcTick(value: 0), size:, safe: gc_views_empty_rect(), settings: gc_views_settings())
+	let key=GcViewsKey(at:, scale:, revision: 0, anchor: 0)
+	let shot=gc_shot_new(camera:, cut: false, moving: false)
+	let kept=GcKeptView(id:, attached: false, history: empty, generation: empty, configured: false, configuration: 0, published: false, publication: 0, rig: gc_views_empty_rig(), stepped: false, key:, shot:, showing: false, camera:, predecessor: false, before: camera, moving: false, cut: false)
+	let insets=GcInsets(top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+	return GcView(linear: false, id:, size:, scale:, insets:, anchors: 0, bytes: 0, anchor: 0, looks: gc_looks_default(), unfinished: false, kept:)
+
+fn gc_view_lit(edit view: GcView) -> bool:
+	view.linear=true
+	return true
+
+fn gc_view_linear_scene(view: GcView) -> bool:
+	return view.linear
+
+fn gc_view_check_scene(view: GcView, supported: bool) -> bool:
+	return gc_views_scene(linear: view.linear, supported:)
+
+@export_abi
+pub fn gc_views_identity_slot(id: u32) -> u32:
+	return id
+
+fn gc_view_id(view: GcView) -> GcViewId:
+	return GcViewId(value: gc_views_identity_slot(view.id.value))
+
+fn gc_view_resize(edit view: GcView, size: GcSize, scale: f32) -> bool:
+	view.size=size
+	view.scale=scale
+	return true
+
+fn gc_view_size_pixels(view: GcView) -> GcViewsPixels:
+	return GcViewsPixels(width: gc_views_pixels(points: view.size.width, scale: view.scale), height: gc_views_pixels(points: view.size.height, scale: view.scale))
+
+fn gc_view_scale(view: GcView) -> f32:
+	return view.scale
+
+fn gc_view_safe_area(view: GcView) -> GcInsets:
+	return view.insets
+
+fn gc_view_set_safe_area(edit view: GcView, area: GcInsets) -> bool:
+	view.insets=area
+	return true
+
+fn gc_view_with_safe_area(edit view: GcView, area: GcInsets) -> bool:
+	return gc_view_set_safe_area(edit view:, area:)
+
+fn gc_view_tick_size_points(view: GcView) -> GcSize:
+	return view.size
+
+fn gc_view_tick_size_pixels(view: GcView) -> GcViewsPixels:
+	return gc_view_size_pixels(view)
+
+fn gc_view_tick_scale(view: GcView) -> f32:
+	return gc_view_scale(view)
+
+fn gc_view_tick_safe_area(view: GcView) -> GcInsets:
+	return gc_view_safe_area(view)
+
+// One monotone issuer per session makes reattachment to another view
+// with the same id and the same number of anchors observable.
+record GcViewsIssuer:
+	last: u64
+
+// A table row owns the name range and the four unmodified f32 words.
+@export_abi
+pub fn gc_views_anchor_store(edit table: Slice[u32], edit names: Slice[u8], count, used: u32, name: Slice[u8], x, y, width, height: f32) -> u32:
+	facets fuel
+	if not gd_utf8(name): return 1
+	if count>=table.len/6 or used>names.len or name.len>names.len-used: return 2
+	let at=count*6
+	table[at]=used
+	table[at+1]=name.len
+	table[at+2]=f32_to_bits(x)
+	table[at+3]=f32_to_bits(y)
+	table[at+4]=f32_to_bits(width)
+	table[at+5]=f32_to_bits(height)
+	for i in 0..<name.len: names[used+i]=name[i]
+	return 0
+
+fn gc_view_with_anchor(edit view: GcView, edit issuer: GcViewsIssuer, edit table: Slice[u32], edit names: Slice[u8], name: Slice[u8], rect: GcRect) -> u32:
+	if issuer.last==18446744073709551615: return 3
+	let status=gc_views_anchor_store(edit table:, edit names:, count: view.anchors, used: view.bytes, name:, x: rect.x, y: rect.y, width: rect.width, height: rect.height)
+	if status!=0: return status
+	view.bytes=view.bytes+name.len
+	view.anchors=view.anchors+1
+	issuer.last=issuer.last+1
+	view.anchor=issuer.last
+	return 0
+
+@export_abi
+pub fn gc_views_anchor_find(table: Slice[u32], names: Slice[u8], count, used: u32, name: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(name) or count>table.len/6 or used>names.len: return 4294967295
+	for i in 0..<count:
+		let at=i*6
+		let first=table[at]
+		if first>used or name.len>used-first: continue
+		if table[at+1]==name.len and names.eq_at(first,name): return at
+	return 4294967295
+
+fn gc_view_tick_anchor(view: GcView, table: Slice[u32], names, name: Slice[u8]) -> GcViewsAnchor:
+	let at=gc_views_anchor_find(table:, names:, count: view.anchors, used: view.bytes, name:)
+	if at==4294967295: return GcViewsAnchor(found: false, rect: gc_views_empty_rect())
+	let rect=GcRect(x: f32_from_bits(table[at+2]), y: f32_from_bits(table[at+3]), width: f32_from_bits(table[at+4]), height: f32_from_bits(table[at+5]))
+	return GcViewsAnchor(found: true, rect:)
+
+fn gc_view_looks(view: GcView) -> GcLooks:
+	return view.looks
+
+fn gc_view_rig_moving(view: GcView) -> bool:
+	return view.kept.moving
+
+record GcViewsGeneration:
+	present: bool
+	value: GcLifetime
+
+fn gc_view_presentation_generation(view: GcView) -> GcViewsGeneration:
+	return GcViewsGeneration(present: view.kept.attached, value: view.kept.generation)
+
+fn gc_views_tick() -> GcViewTick:
+	return GcViewTick(ordered: 0, hand: false, camera: gc_views_empty_camera(), cut: false)
+
+fn gc_view_tick_cut_camera(edit run: GcViewTick) -> bool:
+	run.cut=true
+	return true
+
+fn gc_view_tick_camera(edit run: GcViewTick, camera: GcCamera) -> u32:
+	let reason=gc_lens_validate(camera.lens)
+	if reason!=0: return reason
+	run.hand=true
+	run.camera=camera
+	return 0

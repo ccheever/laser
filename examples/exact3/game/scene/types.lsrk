@@ -1,0 +1,51 @@
+// Positions refer to a single borrowed canonical byte buffer.
+const GS_FORMAT: u32=1
+const GS_NONE: u32=4294967295
+
+record GsBundle:
+	format: u32
+	hz: u32
+	schemas: u32
+	parts: u32
+	tables: u32
+	end: u32
+	status: u32
+
+record GsProbe:
+	index: u32
+	compared: u64
+
+// Two AVL roots share a capacity but allocate independent slots.
+record GsIndex:
+	forward: u32
+	free_forward: u32
+	used_forward: u32
+	count: u32
+	reverse: u32
+	free_reverse: u32
+	used_reverse: u32
+	mapped: u32
+	visited: u64
+	inserts: u64
+	rebuilds: u64
+	status: u32
+
+record GsEntity:
+	index: u32
+	generation: u32
+	found: bool
+
+record GsReader:
+	pos: u32
+	count: u32
+
+record GsConflict:
+	status: u32
+	key: u64
+
+record GsFill:
+	begin: u32
+	end: u32
+	hole: u32
+	next: u32
+	status: u32

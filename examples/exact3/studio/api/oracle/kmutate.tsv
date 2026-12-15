@@ -1,0 +1,81 @@
+file	line	class	was	became	first_result	followup	source
+board.lsrk	40	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""name"", child: 1)"
+board.lsrk	45	1	i==5	false	refused		"if i==5: return st_field(edit key:, name: b""reads"", child: 132)"
+board.lsrk	48	1	i==0	true	refused		"if i==0: return st_field(edit key:, name: b""method"", child: 1)"
+board.lsrk	48	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""method"", child: 1)"
+board.lsrk	49	1	i==1	false	refused		"if i==1: return st_field(edit key:, name: b""url"", child: 1)"
+board.lsrk	50	1	==	!=	refused		"if i==2: return st_field(edit key:, name: b""reply"", child: 31)"
+board.lsrk	53	1	i==1	true	refused		"if i==1: return st_field(edit key:, name: b""seen"", child: 133)"
+board.lsrk	55	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""preview"", child: 12)"
+board.lsrk	59	1	==	!=	refused		"if i==1: return st_field(edit key:, name: b""refreshes"", child: 3)"
+board.lsrk	61	1	==	!=	refused		"if i==0: return st_field(edit key:, name: b""design"", child: 1)"
+board.lsrk	64	1	t==st_card	true	refused		if t==st_card:
+board.lsrk	66	1	i==1	true	refused		"if i==1: return st_field(edit key:, name: b""host"", child: 1)"
+board.lsrk	67	1	i==2	false	refused		"if i==2: return st_field(edit key:, name: b""live"", child: 2)"
+board.lsrk	69	1	i==4	true	refused		"if i==4: return st_field(edit key:, name: b""preview"", child: 213)"
+board.lsrk	70	1	i==5	false	refused		"if i==5: return st_field(edit key:, name: b""current"", child: 2)"
+board.lsrk	71	1	i==6	true	refused		"if i==6: return st_field(edit key:, name: b""refused"", child: 201)"
+board.lsrk	78	1	==	!=	refused		"if i==1: return st_field(edit key:, name: b""text"", child: 1)"
+board.lsrk	79	1	==	!=	refused		if t==19:
+board.lsrk	86	1	==	!=	refused		"if i==0: return st_field(edit key:, name: b""test_id"", child: 1)"
+board.lsrk	89	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""test_id"", child: 1)"
+board.lsrk	93	1	i==0	true	refused		"if i==0: return st_field(edit key:, name: b""scenario"", child: 1)"
+board.lsrk	94	1	i==1	false	refused		"if i==1: return st_field(edit key:, name: b""input"", child: 30)"
+board.lsrk	95	1	t==24	true	refused		if t==24:
+board.lsrk	95	1	t==24	false	refused		if t==24:
+board.lsrk	97	1	i==1	true	refused		"if i==1: return st_field(edit key:, name: b""value"", child: 1)"
+board.lsrk	101	1	==	!=	refused		"if i==0: return st_field(edit key:, name: b""design"", child: 1)"
+board.lsrk	115	1	==	!=	refused		"if i==0: return st_field(edit key:, name: b""texts"", child: 1)"
+board.lsrk	115	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""texts"", child: 1)"
+board.lsrk	116	1	i==1	false	refused		"if i==1: return st_field(edit key:, name: b""style"", child: 20)"
+board.lsrk	118	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""texts"", child: 21)"
+board.lsrk	120	1	t==st_op	false	refused		if t==st_op:
+board.lsrk	123	1	i==2	true	refused		"if i==2: return st_field(edit key:, name: b""deselect"", child: 1)"
+board.lsrk	125	1	i==4	true	refused		"if i==4: return st_field(edit key:, name: b""edit"", child: 24)"
+board.lsrk	127	1	==	!=	refused		"if i==6: return st_field(edit key:, name: b""read"", child: 0)"
+board.lsrk	129	1	i==0	false	refused		"if i==0: return st_field(edit key:, name: b""board"", child: 15)"
+board.lsrk	129	1	i==0	true	refused		"if i==0: return st_field(edit key:, name: b""board"", child: 15)"
+board.lsrk	132	1	t==st_code	false	refused		if t==st_code:
+board.lsrk	136	1	==	!=	refused		"if i==3: return st_field(edit key:, name: b""live-bound"", child: 0)"
+board.lsrk	138	1	==	!=	refused		"if i==5: return st_field(edit key:, name: b""edit"", child: 0)"
+board.lsrk	141	1	==	!=	refused		"if i==1: return st_field(edit key:, name: b""reopen"", child: 0)"
+codec.lsrk	9	1	==	!=	refused		if c==34:
+codec.lsrk	14	1	b==34	false	refused		if b==34: break
+codec.lsrk	16	1	==	!=	refused		if depth==0: return p
+codec.lsrk	16	1	depth==0	false	refused		if depth==0: return p
+codec.lsrk	20	1	c==125 or c==93	true	refused		else if c==125 or c==93:
+codec.lsrk	24	1	==	!=	refused		else if depth==0 and (c<=32 or c==44):
+codec.lsrk	37	1	<	<=	SURVIVED	retested	while p<end:
+codec.lsrk	39	1	c==34	false	SURVIVED	retested	if c==34:
+codec.lsrk	45	1	==	!=	refused		if c==93 or c==125: depth-=1
+codec.lsrk	51	1	false	true	SURVIVED	retested	if base_validate(s)!=as_u64(s.len): return false
+codec.lsrk	59	1	>=	>	refused		if i>=s.len: return false
+codec.lsrk	77	1	!=	==	refused		if key.status!=0: return false
+codec.lsrk	79	1	==	!=	refused		if i==s.len or s[i]!=58: return false
+codec.lsrk	89	1	c==34	false	refused		if c==34:
+codec.lsrk	108	1	!=	==	refused		if as_u32(unit)!=as_u32(key[i])+1: return false
+codec.lsrk	118	1	p<s.len and s[p]!=125	false	refused		while p<s.len and s[p]!=125:
+codec.lsrk	122	1	found!=0	true	refused		if found!=0: return 1
+codec.lsrk	181	1	c!=34	true	refused		if c!=34: return -2
+codec.lsrk	194	1	t==4 and num[0]>65535	false	refused		if t==4 and num[0]>65535: return -2
+codec.lsrk	201	1	and	or	refused		if t>=30 and t<100:
+codec.lsrk	231	1	false	true	refused		var found=false
+codec.lsrk	236	1	==	!=	refused		if (pack and ordinal==j) or (not pack and st_matches(s:, start: tag, key: label)):
+codec.lsrk	236	1	and	or	refused		if (pack and ordinal==j) or (not pack and st_matches(s:, start: tag, key: label)):
+codec.lsrk	239	1	pack and next!=0	false	refused		if pack and next!=0: return -2
+codec.lsrk	239	1	pack and next!=0	true	refused		if pack and next!=0: return -2
+codec.lsrk	248	1	child==0	true	refused		if child==0:
+codec.lsrk	248	1	child==0	false	refused		if child==0:
+codec.lsrk	258	1	true	false	refused		found=true
+codec.lsrk	261	1	child==0	true	refused		if child==0:
+codec.lsrk	271	1	i==0	true	refused		if i==0:
+codec.lsrk	282	1	==	!=	refused		if s[next]==93:
+codec.lsrk	293	1	==	!=	refused		if not sequence and f==0: return -2
+codec.lsrk	294	1	f==0	true	refused		else if f==0:
+codec.lsrk	315	1	not positional	true	refused		if not positional:
+codec.lsrk	315	1	not	(removed)	refused		if not positional:
+codec.lsrk	325	1	n==0	false	SURVIVED	retested	if n==0: return -1
+codec.lsrk	329	1	>=	>	SURVIVED	equivalent	if top>=96: return -2
+codec.lsrk	346	1	==	!=	refused		if n==0: return -1
+codec.lsrk	354	1	n>=dst.len	true	refused		if n>=dst.len: return -1
+codec.lsrk	361	1	==	!=	refused		if phase==0: return st_codec(root: st_op, s: src, edit dst:)

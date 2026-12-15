@@ -1,0 +1,95 @@
+from pathlib import Path
+folder=Path(__file__).parent
+support = ["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
+probes = {"classes":"bidi.rs", "seq":"bidi/sequence.rs","css":"linebreak/css.rs"}
+bypassed = ["Bidi class predicates, controls, checkpoint equality, canonicalization, implicit levels",
+            "Isolating run sequence W1 to W7 and N0 to N2", "CSS cluster break decisions and tailoring"]
+mutations = []
+
+def stage(engine):
+    adapter=folder/"adapter"
+    path=engine/"work.rs"
+    path.write_text(path.read_text().replace("\n    steps: u8,","\n    pub(crate) steps: u8,"))
+    path=engine/"bidi.rs"
+    raw=path.read_text()
+    raw=(raw[:raw.index("fn isolate(")]+(adapter/"bidi.rs").read_text()
+         +raw[raw.index("#[derive(Clone, Debug, PartialEq, Eq)]"):])
+    raw=raw[:raw.index("        (self.base, self.strong")]+"""        let fields=|c:&Self|[c.base as u32,c.strong as u32,c.level as u32,c.resolved as u32];
+        engine_k::te_checkpoint_compatible(&fields(self),&fields(other)).unwrap()
+"""+raw[raw.index("    }\n}",raw.index("fn compatible(")):]
+    a=raw.index("            implicit[i] += match")
+    raw=raw[:a]+"            implicit[i] += engine_k::te_bidi_implicit(levels[i] as u32,c as u32).unwrap() as u8;"+raw[raw.index("\n        }\n    }",a):]
+    raw=raw[:raw.index("    match c {",raw.index("fn canonical("))]+"    char::from_u32(engine_k::te_bidi_canonical(c as u32).unwrap()).unwrap()\n"+raw[raw.index("\n}",raw.index("fn canonical("))+1:]
+    raw=raw[:raw.index("enum VisualPhase")]+(adapter/"visual.rs").read_text()+raw[raw.index("#[derive(Clone, Copy)]\nstruct Status"):]
+    raw=raw[:raw.index("    let mut stack = vec![Status")]+(adapter/"embedding.rs").read_text()+raw[raw.index("    let mut active = Vec::with_capacity(n);"):]
+    path.write_text(raw)
+    path=engine/"bidi/sequence.rs"
+    raw=path.read_text()
+    path.write_text(raw[:raw.index("fn neutral(")]+raw[raw.index("pub(super) async fn resolve("):raw.index("    let mut t =")]+(adapter/"sequence.rs").read_text())
+    path=engine/"linebreak/css.rs"
+    raw=path.read_text()
+    raw=raw[:raw.index("        let a = if before.is_ascii()")]+(adapter/"css.rs").read_text()+raw[raw.index("        let mut after_lookahead = state;"):]
+    path.write_text(raw[:raw.index("fn css_line_break_override(")])
+
+mutations = [
+    ("removed", "or c==TT_BC_BN","or c==TT_BC_B"),
+    ("isolate", "or c==TT_BC_FSI","or c==TT_BC_PDF"),
+    ("direction", "if (level&1)==0: return TT_BC_L","if (level&1)!=0: return TT_BC_L"),
+    ("canonical", "0x2329: return 0x3008","0x2329: return 0x3009"),
+    ("implicit", "cls==TT_BC_AN: return 2", "cls==TT_BC_AN: return 1"),
+    ("controls","0x2069202c202d2068","0x2069202c202e2068"),
+    ("checkpoint", "if a[i]!=b[i]", "if a[i]==b[i]"),
+    ("nsm","if c==TT_BC_NSM:", "if c==TT_BC_BN:"),
+    ("arabic", "q[6]==TT_BC_AL", "q[6]==TT_BC_R"),
+    ("comma","a==TT_BC_AN and t[i]==TT_BC_CS", "a==TT_BC_AN and t[i]==TT_BC_ES"),
+    ("currency","if t[i]==TT_BC_ET:", "if false:"),
+    ("depth","q[9]==63","q[9]==62"),
+    ("preceding","q[14]!=q[11]", "q[14]==q[11]"),
+    ("neutral","before!=te_seq_strong(after)", "before==te_seq_strong(after)"),
+    ("budget","budget==0", "budget==1"),
+    ("capacity","count>t.len/5","count>=t.len/5"),
+    ("forced","te_css_hard(a): return 1", "te_css_hard(a): return 3"),
+    ("end","after==0xffffffff: return 3","after==0xffffffff: return 1"),
+    ("wrap","row[8]==1 or row[8]==2","row[8]==1 or row[8]==3"),
+    ("emergency","row[11]!=0","row[11]==0"),
+    ("sa","return row[7]!=0","return row[7]==0"),
+    ("loose","let loose=line==1","let loose=line==2"),
+    ("digit","te_css_alnum(row[2])","not te_css_alnum(row[2])"),
+    ("uax","return row[6]!=0","return row[6]==0"),
+]
+probes["visual"]="bidi.rs"
+bypassed.append("VisualOrder L1 reset, X9 search and L2 reorder")
+mutations += [
+    ("visual_reset","cls!=TT_BC_WS or q[10]==0","cls!=TT_BC_WS or q[10]!=0"),
+    ("visual_order","q[14]<q[15]","q[14]>q[15]"),
+    ("visual_seek","source==255 and q[18]>0","source!=255 and q[18]>0"),
+    ("visual_hyphen","abs==q[5]","abs!=q[5]"),
+    ("visual_capacity","q[2]>cells.len/2","q[2]>=cells.len/2"),
+]
+
+probes["embedding"]="bidi.rs"
+bypassed.append("X1 through X8 embedding and override stack, explicit checkpoint eligibility")
+def observe(engine):
+    path=engine/"bidi.rs"
+    s=path.read_text()
+    point="    let mut active = Vec::with_capacity(n);"
+    assert s.count(point)==1
+    s=s.replace(point, """    TE_EMBED.with(|v| {
+        let mut row=vec![base as u32];
+        for i in 0..n {
+            row.extend([chars[i] as u32,fsi[i].map_or(u32::MAX,|c|c as u32),
+                levels[i] as u32|((types[i] as u32)<<8)|((checkpoints.iter().any(|&(j,_)|i==j) as u32)<<16)]);
+        }
+        v.set(row)
+    });
+"""+point)
+    path.write_text(s+'\nstd::thread_local!{static TE_EMBED:std::cell::Cell<Vec<u32>>=Default::default();}\n')
+
+mutations += [
+    ("override","if c==TT_BC_RLO: next=next|512","if c==TT_BC_RLO: next=next|256"),
+    ("embedding_limit","next<=125","next<125"),
+    ("isolates","q[3]>0","q[3]>1"),
+    ("bracket_overflow","if q[4]==63:", "if q[4]==62:"),
+    ("checkpoint_depth","if q[4]==0 and (c==TT_BC_L", "if q[4]!=0 and (c==TT_BC_L"),
+    ("base","or base>1 or","or base>=1 or"),
+]

@@ -1,0 +1,18 @@
+pub fn test_gc_pages_store_0() -> bool:
+	return gc_pages_vector_diff(a: b"\x07\x00\x00\x00", b: b"\x07\x00\x00\x00\x08\x00\x00\x00")==1
+pub fn test_gc_pages_store_1() -> bool:
+	return gc_pages_vector_diff(a: b"\x07\x00\x00\x00", b: b"\x06\x00\x00\x00\x08\x00\x00\x00")==0
+pub fn test_gc_pages_store_2() -> bool:
+	return gc_pages_vector_diff(a: b"\x07\x00\x00\x00", b: b"\x08\x00\x00\x00")==0
+pub fn test_gc_pages_store_3() -> bool:
+	return gc_pages_vector_diff(a: b"\x07\x00\x00\x00", b: b"\x07\x00\x00\x00")==4294967295
+pub fn test_gc_pages_store_4() -> bool:
+	return gc_pages_vector_diff(a: b"\x00\x00\xa0\x3f\x00\x00\x20\xc0", b: b"\x00\x00\xa0\x3f")==1
+pub fn test_gc_pages_store_5() -> bool:
+	return gc_pages_shown(src: b"\x00\x00\x20\xc0", expected: b"\x2d\x32\x2e\x35")
+pub fn test_gc_pages_store_6() -> bool:
+	return gc_pages_shown(src: b"", expected: b"\x61\x62\x73\x65\x6e\x74")
+pub fn test_gc_pages_store_7() -> bool:
+	return gc_pages_shown(src: b"\x00\x00\xa0\x3f\x00\x00\x20\xc0", expected: b"\x5b\x31\x2e\x32\x35\x2c\x20\x2d\x32\x2e\x35\x5d")
+pub fn test_gc_pages_store_8() -> bool:
+	return gc_pages_shown(src: b"", expected: b"\x61\x62\x73\x65\x6e\x74")

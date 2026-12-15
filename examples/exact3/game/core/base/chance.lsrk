@@ -10,7 +10,8 @@ fn gc_mix(h, word: u64) -> u64:
 	let z=(y^(y>>27))*%0x94d049bb133111eb
 	return z^(z>>31)
 
-fn gc_roll_key_words_u64(value: u64) -> GcRollKey:
+@export_abi
+pub fn gc_roll_key_words_u64(value: u64) -> GcRollKey:
 	facets no_gc
 	return GcRollKey(kind: 2, value:)
 
@@ -18,7 +19,7 @@ fn gc_roll_key_words_u64(value: u64) -> GcRollKey:
 fn gc_roll(seed: u64, purpose: Slice[u8], key: GcRollKey, tick: u64, index: u32) -> u64:
 	facets no_gc
 	certify no_alloc, no_trap
-	let p=gc_mix(h: seed, word: gc_fnv1a(purpose))
+	let p=gc_mix(h: seed, word: gd_fnv1a(purpose))
 	let k=gc_mix(h: p, word: key.kind)
 	let v=gc_mix(h: k, word: key.value)
 	let t=gc_mix(h: v, word: tick)
@@ -31,7 +32,7 @@ fn gc_roll_key_words_entity(entity: GcEntity) -> GcRollKey:
 
 fn gc_roll_key_words_str(text: Slice[u8]) -> GcRollKey:
 	facets no_gc
-	return GcRollKey(kind: 3, value: gc_fnv1a(text))
+	return GcRollKey(kind: 3, value: gd_fnv1a(text))
 
 // User implementations of RollKey can supply any pair of words.
 fn gc_roll_key_words(kind, value: u64) -> GcRollKey:
@@ -44,7 +45,7 @@ fn gc_roll_key_words(kind, value: u64) -> GcRollKey:
 pub fn gc_draw(seed, tick: u64, index, selector: u32, kind, value: u64, name, purpose: Slice[u8]) -> GcDraw:
 	facets no_gc
 	certify no_alloc, no_trap
-	if not gc_utf8(purpose):
+	if not gd_utf8(purpose):
 		return GcDraw(kind: 0, value: 0, draw: 0, status: 1)
 	var key=gc_roll_key_words(kind:, value:)
 	if selector==1:
@@ -53,7 +54,7 @@ pub fn gc_draw(seed, tick: u64, index, selector: u32, kind, value: u64, name, pu
 	else if selector==2:
 		key=gc_roll_key_words_u64(value)
 	else if selector==3:
-		if not gc_utf8(name):
+		if not gd_utf8(name):
 			return GcDraw(kind: 0, value: 0, draw: 0, status: 2)
 		key=gc_roll_key_words_str(name)
 	else if selector!=0:
@@ -66,3 +67,14 @@ pub fn gc_chance_id() -> u64:
 	facets no_gc
 	certify no_alloc, no_trap
 	return GC_CHANCE_ID
+
+@export_abi
+pub fn gc_entity_words(index, generation: u32) -> GcRollKey:
+	facets no_gc
+	return gc_roll_key_words_entity(GcEntity(index:, generation:))
+
+@export_abi
+pub fn gc_name_words(text: Slice[u8]) -> GcRollKey:
+	facets no_gc
+	if not gd_utf8(text): return GcRollKey(kind: 0, value: 0)
+	return gc_roll_key_words_str(text)

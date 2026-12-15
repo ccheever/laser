@@ -1,0 +1,55 @@
+// Rust records each field little-endian. Compare before advancing the cursor.
+fn gc_replay_roll(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		if data[i]!=114: return false
+		let seed=data.read_u64_le(i+1)
+		let kind=data.read_u64_le(i+9)
+		let value=data.read_u64_le(i+17)
+		let tick=data.read_u64_le(i+25)
+		let index=data.read_u32_le(i+33)
+		let n=data.read_u32_le(i+37)
+		let text=data.tail(i+41)
+		let purpose=text.take(n)
+		let expected=text.read_u64_le(n)
+		let key=gc_roll_key_words(kind:, value:)
+		if gc_roll(seed:, purpose:, key:, tick:, index:)!=expected: return false
+		i+=49+n
+	return i==data.len
+
+fn gc_replay_addresses(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		let op=data[i]
+		i+=1
+		if op==105:
+			if gc_chance_id()!=data.read_u64_le(i): return false
+			i+=8
+			continue
+		let seed=data.read_u64_le(i)
+		let tick=data.read_u64_le(i+8)
+		if op==103:
+			let at=data.read_u64_le(i+16)
+			let index=data.read_u32_le(i+24)
+			let draw=gc_growth(seed:, now: tick, at:, index:)
+			if draw!=data.read_u64_le(i+28): return false
+			i+=36
+			continue
+		if op!=97: return false
+		let index=data.read_u32_le(i+16)
+		let selector=data.read_u32_le(i+20)
+		let kind=data.read_u64_le(i+24)
+		let value=data.read_u64_le(i+32)
+		let a=data.read_u32_le(i+40)
+		let b=data.read_u32_le(i+44)
+		let suffix=data.tail(i+72)
+		let name=suffix.take(a)
+		let purpose=suffix.tail(a).take(b)
+		let result=gc_draw(seed:, tick:, index:, selector:, kind:, value:, name:, purpose:)
+		if result.status!=0: return false
+		if result.kind!=data.read_u64_le(i+48) or result.value!=data.read_u64_le(i+56): return false
+		if result.draw!=data.read_u64_le(i+64): return false
+		i+=72+a+b
+	return i==data.len

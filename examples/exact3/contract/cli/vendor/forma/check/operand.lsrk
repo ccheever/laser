@@ -1,0 +1,77 @@
+// Values with their own comma syntax go directly to the requested
+// fold. A possible inherited name is resolved before any other use.
+@export_abi
+pub fn forma_ask_operand(s: Slice[u8],tab: Slice[u32],field,kind: u32,edit dst: Slice[u8]) -> u32:
+	if tab[4]!=0:
+		let n=forma_css(op: 0,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),x: b"",edit dst:)
+		if n==FORMA_SHORT: return n
+		if n>=12 and dst.read_u64_le(0)==0 and n==12+dst.read_u32_le(8):
+			let p=forma_write(edit dst:,pos: 0,v: 9)
+			return n
+	return forma_write(edit dst:,pos: 0,v: kind)
+
+// The incoming kind is 9 for an ordinary value or miss, 10 for a
+// refused declaration. The high word returns the next fold action.
+@export_abi
+pub fn forma_inherit(s,key: Slice[u8],field,kind,actual: u32,edit dst: Slice[u8]) -> u64:
+	if actual==9: return as_u64(kind)<<32
+	if actual==10: return as_u64(10)<<32
+	if actual==kind: return as_u64(9)<<32
+	var word: FixedArray[u8,16]=fixed_new()
+	let n=forma_kind_name(kind: actual,edit dst: word.as_mut_slice())
+	let name=word.as_slice().take(n)
+	let size=forma_diag_open(edit dst:,pos: 0,line: s.read_u32_le(field+4),col: s.read_u32_le(field+8),id: b"forma-kind")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: key)
+	p=forma_add(edit dst:,pos: p,s: b"` inherits a ")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b"; use it directly in a ")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b" token")
+	return (as_u64(10)<<32)|as_u64(forma_diag_close(edit dst:,size:,pos: p))
+
+@export_abi
+pub fn forma_operand_error(s,id,message: Slice[u8],field: u32,edit dst: Slice[u8]) -> u32:
+	if id.len==0: return 0
+	return forma_diag(s:,loc: field+4,edit dst:,pos: 0,id:,a: message,b: b"",c: b"",d: b"",e: b"")
+
+fn forma_split_measure(items: Slice[u8]) -> bool:
+	if items.read_u32_le(0)!=0: return false
+	if items.len==4 or forma_scan_end(items:,at: 4)!=items.len: return true
+	let tag=items.read_u32_le(4)
+	if tag==6:
+		let f=items.tail(12).take(items.read_u32_le(8))
+		return forma_is_math(f) or forma_equal(a: f,b: b"round")
+	return tag>=2 and tag<=5
+
+@export_abi
+pub fn forma_split_check(s: Slice[u8],base,w: u32,edit dst: Slice[u8]) -> u32:
+	for j in 0..<2:
+		var field=base
+		if j!=0: field=w
+		let n=forma_css(op: 0,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),x: b"",edit dst:)
+		if n==FORMA_SHORT: return n
+		if forma_split_measure(dst.take(n)):
+			return forma_diag(s:,loc: w+12,edit dst:,pos: 0,id: b"forma-under-kind",a: FORMA_UNDER_KIND,b: b"",c: b"",d: b"",e: b"")
+	return 0
+
+fn forma_split_role(s,host: Slice[u8],w: u32,edit dst: Slice[u8]) -> u32:
+	return forma_diag(s:,loc: w+12,edit dst:,pos: 0,id: b"forma-under-role",a: b"`",b: host.tail(8).take(host.read_u32_le(4)),c: b"` has no light side to keep under an axis `under scheme=dark`, and a `light-dark()` with a role as a side is refused until LLP 1095 D10: write the light and dark colours",d: b"",e: b"")
+
+// A nonzero high word distinguishes a pair from a diagnostic.
+@export_abi
+pub fn forma_split_join(s,light,dark: Slice[u8],w: u32,edit dst: Slice[u8]) -> u64:
+	if light.read_u32_le(0)>=3: return as_u64(forma_split_role(s:,host: light,w:,edit dst:))
+	if dark.read_u32_le(0)>=3: return as_u64(forma_split_role(s:,host: dark,w:,edit dst:))
+	let keep=light.tail(4).take(56)
+	if dark.read_u32_le(0)==2 and not forma_half_same(a: dark.tail(4),b: keep):
+		var a: FixedArray[u8,256]=fixed_new()
+		var b: FixedArray[u8,256]=fixed_new()
+		let m=forma_half_css(s: dark.tail(4),clip: false,edit dst: a.as_mut_slice(),pos: 0)
+		let n=forma_half_css(s: keep,clip: false,edit dst: b.as_mut_slice(),pos: 0)
+		return as_u64(forma_diag(s:,loc: w+12,edit dst:,pos: 0,id: b"forma-under-light",a: b"the light side `",b: a.as_slice().take(m),c: b"` is not the default's `",d: b.as_slice().take(n),e: b"`: an axis `under scheme=dark` varies the dark side only"))
+	let p=forma_write(edit dst:,pos: 0,v: 2)
+	let q=forma_add(edit dst:,pos: p,s: keep)
+	let last=forma_half_side(value: dark,dark: true)
+	return (as_u64(1)<<32)|as_u64(forma_add(edit dst:,pos: q,s: dark.tail(last).take(56)))

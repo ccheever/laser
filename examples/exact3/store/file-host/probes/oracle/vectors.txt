@@ -1,0 +1,848 @@
+fh_edit_step 0 0 0 false 12
+fh_edit_step 0 0 0 true 12
+fh_edit_step 0 43 0 false 1
+fh_edit_step 0 43 0 true 1
+fh_edit_step 0 45 0 false 12
+fh_edit_step 0 45 0 true 12
+fh_edit_step 0 47 0 false 12
+fh_edit_step 0 47 0 true 12
+fh_edit_step 0 48 0 false 2
+fh_edit_step 0 48 0 true 0
+fh_edit_step 0 49 0 false 2
+fh_edit_step 0 49 0 true 1
+fh_edit_step 0 57 0 false 2
+fh_edit_step 0 57 0 true 9
+fh_edit_step 0 58 0 false 12
+fh_edit_step 0 58 0 true 12
+fh_edit_step 0 59 0 false 12
+fh_edit_step 0 59 0 true 12
+fh_edit_step 0 255 0 false 12
+fh_edit_step 0 255 0 true 12
+fh_edit_step 0 256 0 false 12
+fh_edit_step 0 256 0 true 12
+fh_edit_step 1 0 0 false 12
+fh_edit_step 1 0 0 true 12
+fh_edit_step 1 43 0 false 12
+fh_edit_step 1 43 0 true 12
+fh_edit_step 1 45 0 false 12
+fh_edit_step 1 45 0 true 12
+fh_edit_step 1 47 0 false 12
+fh_edit_step 1 47 0 true 12
+fh_edit_step 1 48 0 false 2
+fh_edit_step 1 48 0 true 0
+fh_edit_step 1 49 0 false 2
+fh_edit_step 1 49 0 true 1
+fh_edit_step 1 57 0 false 2
+fh_edit_step 1 57 0 true 9
+fh_edit_step 1 58 0 false 12
+fh_edit_step 1 58 0 true 12
+fh_edit_step 1 59 0 false 12
+fh_edit_step 1 59 0 true 12
+fh_edit_step 1 255 0 false 12
+fh_edit_step 1 255 0 true 12
+fh_edit_step 1 256 0 false 12
+fh_edit_step 1 256 0 true 12
+fh_edit_step 2 0 0 false 12
+fh_edit_step 2 0 0 true 12
+fh_edit_step 2 43 0 false 12
+fh_edit_step 2 43 0 true 12
+fh_edit_step 2 45 0 false 12
+fh_edit_step 2 45 0 true 12
+fh_edit_step 2 47 0 false 12
+fh_edit_step 2 47 0 true 12
+fh_edit_step 2 48 0 false 2
+fh_edit_step 2 48 0 true 0
+fh_edit_step 2 49 0 false 2
+fh_edit_step 2 49 0 true 1
+fh_edit_step 2 57 0 false 2
+fh_edit_step 2 57 0 true 9
+fh_edit_step 2 58 0 false 3
+fh_edit_step 2 58 0 true 3
+fh_edit_step 2 59 0 false 12
+fh_edit_step 2 59 0 true 12
+fh_edit_step 2 255 0 false 12
+fh_edit_step 2 255 0 true 12
+fh_edit_step 2 256 0 false 12
+fh_edit_step 2 256 0 true 12
+fh_edit_step 3 0 0 false 12
+fh_edit_step 3 0 0 true 12
+fh_edit_step 3 43 0 false 4
+fh_edit_step 3 43 0 true 4
+fh_edit_step 3 45 0 false 9
+fh_edit_step 3 45 0 true 9
+fh_edit_step 3 47 0 false 12
+fh_edit_step 3 47 0 true 12
+fh_edit_step 3 48 0 false 5
+fh_edit_step 3 48 0 true 0
+fh_edit_step 3 49 0 false 5
+fh_edit_step 3 49 0 true 1
+fh_edit_step 3 57 0 false 5
+fh_edit_step 3 57 0 true 9
+fh_edit_step 3 58 0 false 12
+fh_edit_step 3 58 0 true 12
+fh_edit_step 3 59 0 false 12
+fh_edit_step 3 59 0 true 12
+fh_edit_step 3 255 0 false 12
+fh_edit_step 3 255 0 true 12
+fh_edit_step 3 256 0 false 12
+fh_edit_step 3 256 0 true 12
+fh_edit_step 4 0 0 false 12
+fh_edit_step 4 0 0 true 12
+fh_edit_step 4 43 0 false 12
+fh_edit_step 4 43 0 true 12
+fh_edit_step 4 45 0 false 12
+fh_edit_step 4 45 0 true 12
+fh_edit_step 4 47 0 false 12
+fh_edit_step 4 47 0 true 12
+fh_edit_step 4 48 0 false 5
+fh_edit_step 4 48 0 true 0
+fh_edit_step 4 49 0 false 5
+fh_edit_step 4 49 0 true 1
+fh_edit_step 4 57 0 false 5
+fh_edit_step 4 57 0 true 9
+fh_edit_step 4 58 0 false 12
+fh_edit_step 4 58 0 true 12
+fh_edit_step 4 59 0 false 12
+fh_edit_step 4 59 0 true 12
+fh_edit_step 4 255 0 false 12
+fh_edit_step 4 255 0 true 12
+fh_edit_step 4 256 0 false 12
+fh_edit_step 4 256 0 true 12
+fh_edit_step 5 0 0 false 12
+fh_edit_step 5 0 0 true 12
+fh_edit_step 5 43 0 false 12
+fh_edit_step 5 43 0 true 12
+fh_edit_step 5 45 0 false 12
+fh_edit_step 5 45 0 true 12
+fh_edit_step 5 47 0 false 12
+fh_edit_step 5 47 0 true 12
+fh_edit_step 5 48 0 false 5
+fh_edit_step 5 48 0 true 0
+fh_edit_step 5 49 0 false 5
+fh_edit_step 5 49 0 true 1
+fh_edit_step 5 57 0 false 5
+fh_edit_step 5 57 0 true 9
+fh_edit_step 5 58 0 false 6
+fh_edit_step 5 58 0 true 6
+fh_edit_step 5 59 0 false 12
+fh_edit_step 5 59 0 true 12
+fh_edit_step 5 255 0 false 12
+fh_edit_step 5 255 0 true 12
+fh_edit_step 5 256 0 false 12
+fh_edit_step 5 256 0 true 12
+fh_edit_step 6 0 0 false 12
+fh_edit_step 6 0 0 true 12
+fh_edit_step 6 43 0 false 7
+fh_edit_step 6 43 0 true 7
+fh_edit_step 6 45 0 false 12
+fh_edit_step 6 45 0 true 12
+fh_edit_step 6 47 0 false 12
+fh_edit_step 6 47 0 true 12
+fh_edit_step 6 48 0 false 8
+fh_edit_step 6 48 0 true 0
+fh_edit_step 6 49 0 false 8
+fh_edit_step 6 49 0 true 1
+fh_edit_step 6 57 0 false 8
+fh_edit_step 6 57 0 true 9
+fh_edit_step 6 58 0 false 12
+fh_edit_step 6 58 0 true 12
+fh_edit_step 6 59 0 false 12
+fh_edit_step 6 59 0 true 12
+fh_edit_step 6 255 0 false 12
+fh_edit_step 6 255 0 true 12
+fh_edit_step 6 256 0 false 12
+fh_edit_step 6 256 0 true 12
+fh_edit_step 7 0 0 false 12
+fh_edit_step 7 0 0 true 12
+fh_edit_step 7 43 0 false 12
+fh_edit_step 7 43 0 true 12
+fh_edit_step 7 45 0 false 12
+fh_edit_step 7 45 0 true 12
+fh_edit_step 7 47 0 false 12
+fh_edit_step 7 47 0 true 12
+fh_edit_step 7 48 0 false 8
+fh_edit_step 7 48 0 true 0
+fh_edit_step 7 49 0 false 8
+fh_edit_step 7 49 0 true 1
+fh_edit_step 7 57 0 false 8
+fh_edit_step 7 57 0 true 9
+fh_edit_step 7 58 0 false 12
+fh_edit_step 7 58 0 true 12
+fh_edit_step 7 59 0 false 12
+fh_edit_step 7 59 0 true 12
+fh_edit_step 7 255 0 false 12
+fh_edit_step 7 255 0 true 12
+fh_edit_step 7 256 0 false 12
+fh_edit_step 7 256 0 true 12
+fh_edit_step 8 0 0 false 12
+fh_edit_step 8 0 0 true 12
+fh_edit_step 8 43 0 false 12
+fh_edit_step 8 43 0 true 12
+fh_edit_step 8 45 0 false 12
+fh_edit_step 8 45 0 true 12
+fh_edit_step 8 47 0 false 12
+fh_edit_step 8 47 0 true 12
+fh_edit_step 8 48 0 false 8
+fh_edit_step 8 48 0 true 0
+fh_edit_step 8 49 0 false 8
+fh_edit_step 8 49 0 true 1
+fh_edit_step 8 57 0 false 8
+fh_edit_step 8 57 0 true 9
+fh_edit_step 8 58 0 false 12
+fh_edit_step 8 58 0 true 12
+fh_edit_step 8 59 0 false 12
+fh_edit_step 8 59 0 true 12
+fh_edit_step 8 255 0 false 12
+fh_edit_step 8 255 0 true 12
+fh_edit_step 8 256 0 false 11
+fh_edit_step 8 256 0 true 11
+fh_edit_step 9 0 0 false 12
+fh_edit_step 9 0 0 true 12
+fh_edit_step 9 43 0 false 12
+fh_edit_step 9 43 0 true 12
+fh_edit_step 9 45 0 false 12
+fh_edit_step 9 45 0 true 12
+fh_edit_step 9 47 0 false 12
+fh_edit_step 9 47 0 true 12
+fh_edit_step 9 48 0 false 12
+fh_edit_step 9 48 0 true 12
+fh_edit_step 9 49 0 false 12
+fh_edit_step 9 49 0 true 12
+fh_edit_step 9 57 0 false 12
+fh_edit_step 9 57 0 true 12
+fh_edit_step 9 58 0 false 12
+fh_edit_step 9 58 0 true 12
+fh_edit_step 9 59 0 false 12
+fh_edit_step 9 59 0 true 12
+fh_edit_step 9 255 0 false 12
+fh_edit_step 9 255 0 true 12
+fh_edit_step 9 256 0 false 10
+fh_edit_step 9 256 0 true 10
+fh_edit_step 2 48 429496728 false 2
+fh_edit_step 2 48 429496728 true 4294967280
+fh_edit_step 2 48 429496729 false 2
+fh_edit_step 2 48 429496729 true 4294967290
+fh_edit_step 2 48 429496730 false 12
+fh_edit_step 2 48 429496730 true 12
+fh_edit_step 2 49 429496728 false 2
+fh_edit_step 2 49 429496728 true 4294967281
+fh_edit_step 2 49 429496729 false 2
+fh_edit_step 2 49 429496729 true 4294967291
+fh_edit_step 2 49 429496730 false 12
+fh_edit_step 2 49 429496730 true 12
+fh_edit_step 2 50 429496728 false 2
+fh_edit_step 2 50 429496728 true 4294967282
+fh_edit_step 2 50 429496729 false 2
+fh_edit_step 2 50 429496729 true 4294967292
+fh_edit_step 2 50 429496730 false 12
+fh_edit_step 2 50 429496730 true 12
+fh_edit_step 2 51 429496728 false 2
+fh_edit_step 2 51 429496728 true 4294967283
+fh_edit_step 2 51 429496729 false 2
+fh_edit_step 2 51 429496729 true 4294967293
+fh_edit_step 2 51 429496730 false 12
+fh_edit_step 2 51 429496730 true 12
+fh_edit_step 2 52 429496728 false 2
+fh_edit_step 2 52 429496728 true 4294967284
+fh_edit_step 2 52 429496729 false 2
+fh_edit_step 2 52 429496729 true 4294967294
+fh_edit_step 2 52 429496730 false 12
+fh_edit_step 2 52 429496730 true 12
+fh_edit_step 2 53 429496728 false 2
+fh_edit_step 2 53 429496728 true 4294967285
+fh_edit_step 2 53 429496729 false 2
+fh_edit_step 2 53 429496729 true 4294967295
+fh_edit_step 2 53 429496730 false 12
+fh_edit_step 2 53 429496730 true 12
+fh_edit_step 2 54 429496728 false 2
+fh_edit_step 2 54 429496728 true 4294967286
+fh_edit_step 2 54 429496729 false 12
+fh_edit_step 2 54 429496729 true 12
+fh_edit_step 2 54 429496730 false 12
+fh_edit_step 2 54 429496730 true 12
+fh_edit_step 2 55 429496728 false 2
+fh_edit_step 2 55 429496728 true 4294967287
+fh_edit_step 2 55 429496729 false 12
+fh_edit_step 2 55 429496729 true 12
+fh_edit_step 2 55 429496730 false 12
+fh_edit_step 2 55 429496730 true 12
+fh_edit_step 2 56 429496728 false 2
+fh_edit_step 2 56 429496728 true 4294967288
+fh_edit_step 2 56 429496729 false 12
+fh_edit_step 2 56 429496729 true 12
+fh_edit_step 2 56 429496730 false 12
+fh_edit_step 2 56 429496730 true 12
+fh_edit_step 2 57 429496728 false 2
+fh_edit_step 2 57 429496728 true 4294967289
+fh_edit_step 2 57 429496729 false 12
+fh_edit_step 2 57 429496729 true 12
+fh_edit_step 2 57 429496730 false 12
+fh_edit_step 2 57 429496730 true 12
+fh_edit_step 5 48 818 false 5
+fh_edit_step 5 48 818 true 8180
+fh_edit_step 5 48 819 false 5
+fh_edit_step 5 48 819 true 8190
+fh_edit_step 5 48 820 false 12
+fh_edit_step 5 48 820 true 12
+fh_edit_step 5 49 818 false 5
+fh_edit_step 5 49 818 true 8181
+fh_edit_step 5 49 819 false 5
+fh_edit_step 5 49 819 true 8191
+fh_edit_step 5 49 820 false 12
+fh_edit_step 5 49 820 true 12
+fh_edit_step 5 50 818 false 5
+fh_edit_step 5 50 818 true 8182
+fh_edit_step 5 50 819 false 5
+fh_edit_step 5 50 819 true 8192
+fh_edit_step 5 50 820 false 12
+fh_edit_step 5 50 820 true 12
+fh_edit_step 5 51 818 false 5
+fh_edit_step 5 51 818 true 8183
+fh_edit_step 5 51 819 false 12
+fh_edit_step 5 51 819 true 12
+fh_edit_step 5 51 820 false 12
+fh_edit_step 5 51 820 true 12
+fh_edit_step 5 52 818 false 5
+fh_edit_step 5 52 818 true 8184
+fh_edit_step 5 52 819 false 12
+fh_edit_step 5 52 819 true 12
+fh_edit_step 5 52 820 false 12
+fh_edit_step 5 52 820 true 12
+fh_edit_step 5 53 818 false 5
+fh_edit_step 5 53 818 true 8185
+fh_edit_step 5 53 819 false 12
+fh_edit_step 5 53 819 true 12
+fh_edit_step 5 53 820 false 12
+fh_edit_step 5 53 820 true 12
+fh_edit_step 5 54 818 false 5
+fh_edit_step 5 54 818 true 8186
+fh_edit_step 5 54 819 false 12
+fh_edit_step 5 54 819 true 12
+fh_edit_step 5 54 820 false 12
+fh_edit_step 5 54 820 true 12
+fh_edit_step 5 55 818 false 5
+fh_edit_step 5 55 818 true 8187
+fh_edit_step 5 55 819 false 12
+fh_edit_step 5 55 819 true 12
+fh_edit_step 5 55 820 false 12
+fh_edit_step 5 55 820 true 12
+fh_edit_step 5 56 818 false 5
+fh_edit_step 5 56 818 true 8188
+fh_edit_step 5 56 819 false 12
+fh_edit_step 5 56 819 true 12
+fh_edit_step 5 56 820 false 12
+fh_edit_step 5 56 820 true 12
+fh_edit_step 5 57 818 false 5
+fh_edit_step 5 57 818 true 8189
+fh_edit_step 5 57 819 false 12
+fh_edit_step 5 57 819 true 12
+fh_edit_step 5 57 820 false 12
+fh_edit_step 5 57 820 true 12
+fh_edit_step 8 48 1844674407370955160 false 8
+fh_edit_step 8 48 1844674407370955160 true 18446744073709551600
+fh_edit_step 8 48 1844674407370955161 false 8
+fh_edit_step 8 48 1844674407370955161 true 18446744073709551610
+fh_edit_step 8 48 1844674407370955162 false 12
+fh_edit_step 8 48 1844674407370955162 true 12
+fh_edit_step 8 49 1844674407370955160 false 8
+fh_edit_step 8 49 1844674407370955160 true 18446744073709551601
+fh_edit_step 8 49 1844674407370955161 false 8
+fh_edit_step 8 49 1844674407370955161 true 18446744073709551611
+fh_edit_step 8 49 1844674407370955162 false 12
+fh_edit_step 8 49 1844674407370955162 true 12
+fh_edit_step 8 50 1844674407370955160 false 8
+fh_edit_step 8 50 1844674407370955160 true 18446744073709551602
+fh_edit_step 8 50 1844674407370955161 false 8
+fh_edit_step 8 50 1844674407370955161 true 18446744073709551612
+fh_edit_step 8 50 1844674407370955162 false 12
+fh_edit_step 8 50 1844674407370955162 true 12
+fh_edit_step 8 51 1844674407370955160 false 8
+fh_edit_step 8 51 1844674407370955160 true 18446744073709551603
+fh_edit_step 8 51 1844674407370955161 false 8
+fh_edit_step 8 51 1844674407370955161 true 18446744073709551613
+fh_edit_step 8 51 1844674407370955162 false 12
+fh_edit_step 8 51 1844674407370955162 true 12
+fh_edit_step 8 52 1844674407370955160 false 8
+fh_edit_step 8 52 1844674407370955160 true 18446744073709551604
+fh_edit_step 8 52 1844674407370955161 false 8
+fh_edit_step 8 52 1844674407370955161 true 18446744073709551614
+fh_edit_step 8 52 1844674407370955162 false 12
+fh_edit_step 8 52 1844674407370955162 true 12
+fh_edit_step 8 53 1844674407370955160 false 8
+fh_edit_step 8 53 1844674407370955160 true 18446744073709551605
+fh_edit_step 8 53 1844674407370955161 false 8
+fh_edit_step 8 53 1844674407370955161 true 18446744073709551615
+fh_edit_step 8 53 1844674407370955162 false 12
+fh_edit_step 8 53 1844674407370955162 true 12
+fh_edit_step 8 54 1844674407370955160 false 8
+fh_edit_step 8 54 1844674407370955160 true 18446744073709551606
+fh_edit_step 8 54 1844674407370955161 false 12
+fh_edit_step 8 54 1844674407370955161 true 12
+fh_edit_step 8 54 1844674407370955162 false 12
+fh_edit_step 8 54 1844674407370955162 true 12
+fh_edit_step 8 55 1844674407370955160 false 8
+fh_edit_step 8 55 1844674407370955160 true 18446744073709551607
+fh_edit_step 8 55 1844674407370955161 false 12
+fh_edit_step 8 55 1844674407370955161 true 12
+fh_edit_step 8 55 1844674407370955162 false 12
+fh_edit_step 8 55 1844674407370955162 true 12
+fh_edit_step 8 56 1844674407370955160 false 8
+fh_edit_step 8 56 1844674407370955160 true 18446744073709551608
+fh_edit_step 8 56 1844674407370955161 false 12
+fh_edit_step 8 56 1844674407370955161 true 12
+fh_edit_step 8 56 1844674407370955162 false 12
+fh_edit_step 8 56 1844674407370955162 true 12
+fh_edit_step 8 57 1844674407370955160 false 8
+fh_edit_step 8 57 1844674407370955160 true 18446744073709551609
+fh_edit_step 8 57 1844674407370955161 false 12
+fh_edit_step 8 57 1844674407370955161 true 12
+fh_edit_step 8 57 1844674407370955162 false 12
+fh_edit_step 8 57 1844674407370955162 true 12
+fh_ledger_findings false 0 1 0 0 0 0 8
+fh_ledger_findings false 0 1 0 0 0 1 8
+fh_ledger_findings false 0 1 0 0 0 2 8
+fh_ledger_findings false 0 1 0 0 1 0 8
+fh_ledger_findings false 0 1 0 0 1 1 8
+fh_ledger_findings false 0 1 0 0 1 2 8
+fh_ledger_findings false 0 1 0 0 2 0 8
+fh_ledger_findings false 0 1 0 0 2 1 8
+fh_ledger_findings false 0 1 0 0 2 2 8
+fh_ledger_findings false 0 1 0 1 0 0 9
+fh_ledger_findings false 0 1 0 1 0 1 9
+fh_ledger_findings false 0 1 0 1 0 2 9
+fh_ledger_findings false 0 1 0 1 1 0 9
+fh_ledger_findings false 0 1 0 1 1 1 9
+fh_ledger_findings false 0 1 0 1 1 2 9
+fh_ledger_findings false 0 1 0 1 2 0 9
+fh_ledger_findings false 0 1 0 1 2 1 9
+fh_ledger_findings false 0 1 0 1 2 2 9
+fh_ledger_findings false 0 1 1 0 0 0 8
+fh_ledger_findings false 0 1 1 0 0 1 8
+fh_ledger_findings false 0 1 1 0 0 2 8
+fh_ledger_findings false 0 1 1 0 1 0 8
+fh_ledger_findings false 0 1 1 0 1 1 8
+fh_ledger_findings false 0 1 1 0 1 2 8
+fh_ledger_findings false 0 1 1 0 2 0 8
+fh_ledger_findings false 0 1 1 0 2 1 8
+fh_ledger_findings false 0 1 1 0 2 2 8
+fh_ledger_findings false 0 1 1 1 0 0 8
+fh_ledger_findings false 0 1 1 1 0 1 8
+fh_ledger_findings false 0 1 1 1 0 2 8
+fh_ledger_findings false 0 1 1 1 1 0 8
+fh_ledger_findings false 0 1 1 1 1 1 8
+fh_ledger_findings false 0 1 1 1 1 2 8
+fh_ledger_findings false 0 1 1 1 2 0 8
+fh_ledger_findings false 0 1 1 1 2 1 8
+fh_ledger_findings false 0 1 1 1 2 2 8
+fh_ledger_findings false 0 2 0 0 0 0 8
+fh_ledger_findings false 0 2 0 0 0 1 8
+fh_ledger_findings false 0 2 0 0 0 2 8
+fh_ledger_findings false 0 2 0 0 1 0 8
+fh_ledger_findings false 0 2 0 0 1 1 8
+fh_ledger_findings false 0 2 0 0 1 2 8
+fh_ledger_findings false 0 2 0 0 2 0 8
+fh_ledger_findings false 0 2 0 0 2 1 8
+fh_ledger_findings false 0 2 0 0 2 2 8
+fh_ledger_findings false 0 2 0 1 0 0 9
+fh_ledger_findings false 0 2 0 1 0 1 9
+fh_ledger_findings false 0 2 0 1 0 2 9
+fh_ledger_findings false 0 2 0 1 1 0 9
+fh_ledger_findings false 0 2 0 1 1 1 9
+fh_ledger_findings false 0 2 0 1 1 2 9
+fh_ledger_findings false 0 2 0 1 2 0 9
+fh_ledger_findings false 0 2 0 1 2 1 9
+fh_ledger_findings false 0 2 0 1 2 2 9
+fh_ledger_findings false 0 2 1 0 0 0 8
+fh_ledger_findings false 0 2 1 0 0 1 8
+fh_ledger_findings false 0 2 1 0 0 2 8
+fh_ledger_findings false 0 2 1 0 1 0 8
+fh_ledger_findings false 0 2 1 0 1 1 8
+fh_ledger_findings false 0 2 1 0 1 2 8
+fh_ledger_findings false 0 2 1 0 2 0 8
+fh_ledger_findings false 0 2 1 0 2 1 8
+fh_ledger_findings false 0 2 1 0 2 2 8
+fh_ledger_findings false 0 2 1 1 0 0 8
+fh_ledger_findings false 0 2 1 1 0 1 8
+fh_ledger_findings false 0 2 1 1 0 2 8
+fh_ledger_findings false 0 2 1 1 1 0 8
+fh_ledger_findings false 0 2 1 1 1 1 8
+fh_ledger_findings false 0 2 1 1 1 2 8
+fh_ledger_findings false 0 2 1 1 2 0 8
+fh_ledger_findings false 0 2 1 1 2 1 8
+fh_ledger_findings false 0 2 1 1 2 2 8
+fh_ledger_findings false 1 1 0 0 0 0 8
+fh_ledger_findings false 1 1 0 0 0 1 8
+fh_ledger_findings false 1 1 0 0 0 2 8
+fh_ledger_findings false 1 1 0 0 1 0 8
+fh_ledger_findings false 1 1 0 0 1 1 8
+fh_ledger_findings false 1 1 0 0 1 2 8
+fh_ledger_findings false 1 1 0 0 2 0 8
+fh_ledger_findings false 1 1 0 0 2 1 8
+fh_ledger_findings false 1 1 0 0 2 2 8
+fh_ledger_findings false 1 1 0 1 0 0 9
+fh_ledger_findings false 1 1 0 1 0 1 9
+fh_ledger_findings false 1 1 0 1 0 2 9
+fh_ledger_findings false 1 1 0 1 1 0 9
+fh_ledger_findings false 1 1 0 1 1 1 9
+fh_ledger_findings false 1 1 0 1 1 2 9
+fh_ledger_findings false 1 1 0 1 2 0 9
+fh_ledger_findings false 1 1 0 1 2 1 9
+fh_ledger_findings false 1 1 0 1 2 2 9
+fh_ledger_findings false 1 1 1 0 0 0 8
+fh_ledger_findings false 1 1 1 0 0 1 8
+fh_ledger_findings false 1 1 1 0 0 2 8
+fh_ledger_findings false 1 1 1 0 1 0 8
+fh_ledger_findings false 1 1 1 0 1 1 8
+fh_ledger_findings false 1 1 1 0 1 2 8
+fh_ledger_findings false 1 1 1 0 2 0 8
+fh_ledger_findings false 1 1 1 0 2 1 8
+fh_ledger_findings false 1 1 1 0 2 2 8
+fh_ledger_findings false 1 1 1 1 0 0 8
+fh_ledger_findings false 1 1 1 1 0 1 8
+fh_ledger_findings false 1 1 1 1 0 2 8
+fh_ledger_findings false 1 1 1 1 1 0 8
+fh_ledger_findings false 1 1 1 1 1 1 8
+fh_ledger_findings false 1 1 1 1 1 2 8
+fh_ledger_findings false 1 1 1 1 2 0 8
+fh_ledger_findings false 1 1 1 1 2 1 8
+fh_ledger_findings false 1 1 1 1 2 2 8
+fh_ledger_findings false 1 2 0 0 0 0 8
+fh_ledger_findings false 1 2 0 0 0 1 8
+fh_ledger_findings false 1 2 0 0 0 2 8
+fh_ledger_findings false 1 2 0 0 1 0 8
+fh_ledger_findings false 1 2 0 0 1 1 8
+fh_ledger_findings false 1 2 0 0 1 2 8
+fh_ledger_findings false 1 2 0 0 2 0 8
+fh_ledger_findings false 1 2 0 0 2 1 8
+fh_ledger_findings false 1 2 0 0 2 2 8
+fh_ledger_findings false 1 2 0 1 0 0 9
+fh_ledger_findings false 1 2 0 1 0 1 9
+fh_ledger_findings false 1 2 0 1 0 2 9
+fh_ledger_findings false 1 2 0 1 1 0 9
+fh_ledger_findings false 1 2 0 1 1 1 9
+fh_ledger_findings false 1 2 0 1 1 2 9
+fh_ledger_findings false 1 2 0 1 2 0 9
+fh_ledger_findings false 1 2 0 1 2 1 9
+fh_ledger_findings false 1 2 0 1 2 2 9
+fh_ledger_findings false 1 2 1 0 0 0 8
+fh_ledger_findings false 1 2 1 0 0 1 8
+fh_ledger_findings false 1 2 1 0 0 2 8
+fh_ledger_findings false 1 2 1 0 1 0 8
+fh_ledger_findings false 1 2 1 0 1 1 8
+fh_ledger_findings false 1 2 1 0 1 2 8
+fh_ledger_findings false 1 2 1 0 2 0 8
+fh_ledger_findings false 1 2 1 0 2 1 8
+fh_ledger_findings false 1 2 1 0 2 2 8
+fh_ledger_findings false 1 2 1 1 0 0 8
+fh_ledger_findings false 1 2 1 1 0 1 8
+fh_ledger_findings false 1 2 1 1 0 2 8
+fh_ledger_findings false 1 2 1 1 1 0 8
+fh_ledger_findings false 1 2 1 1 1 1 8
+fh_ledger_findings false 1 2 1 1 1 2 8
+fh_ledger_findings false 1 2 1 1 2 0 8
+fh_ledger_findings false 1 2 1 1 2 1 8
+fh_ledger_findings false 1 2 1 1 2 2 8
+fh_ledger_findings false 2 1 0 0 0 0 8
+fh_ledger_findings false 2 1 0 0 0 1 8
+fh_ledger_findings false 2 1 0 0 0 2 8
+fh_ledger_findings false 2 1 0 0 1 0 8
+fh_ledger_findings false 2 1 0 0 1 1 8
+fh_ledger_findings false 2 1 0 0 1 2 8
+fh_ledger_findings false 2 1 0 0 2 0 8
+fh_ledger_findings false 2 1 0 0 2 1 8
+fh_ledger_findings false 2 1 0 0 2 2 8
+fh_ledger_findings false 2 1 0 1 0 0 9
+fh_ledger_findings false 2 1 0 1 0 1 9
+fh_ledger_findings false 2 1 0 1 0 2 9
+fh_ledger_findings false 2 1 0 1 1 0 9
+fh_ledger_findings false 2 1 0 1 1 1 9
+fh_ledger_findings false 2 1 0 1 1 2 9
+fh_ledger_findings false 2 1 0 1 2 0 9
+fh_ledger_findings false 2 1 0 1 2 1 9
+fh_ledger_findings false 2 1 0 1 2 2 9
+fh_ledger_findings false 2 1 1 0 0 0 8
+fh_ledger_findings false 2 1 1 0 0 1 8
+fh_ledger_findings false 2 1 1 0 0 2 8
+fh_ledger_findings false 2 1 1 0 1 0 8
+fh_ledger_findings false 2 1 1 0 1 1 8
+fh_ledger_findings false 2 1 1 0 1 2 8
+fh_ledger_findings false 2 1 1 0 2 0 8
+fh_ledger_findings false 2 1 1 0 2 1 8
+fh_ledger_findings false 2 1 1 0 2 2 8
+fh_ledger_findings false 2 1 1 1 0 0 8
+fh_ledger_findings false 2 1 1 1 0 1 8
+fh_ledger_findings false 2 1 1 1 0 2 8
+fh_ledger_findings false 2 1 1 1 1 0 8
+fh_ledger_findings false 2 1 1 1 1 1 8
+fh_ledger_findings false 2 1 1 1 1 2 8
+fh_ledger_findings false 2 1 1 1 2 0 8
+fh_ledger_findings false 2 1 1 1 2 1 8
+fh_ledger_findings false 2 1 1 1 2 2 8
+fh_ledger_findings false 2 2 0 0 0 0 8
+fh_ledger_findings false 2 2 0 0 0 1 8
+fh_ledger_findings false 2 2 0 0 0 2 8
+fh_ledger_findings false 2 2 0 0 1 0 8
+fh_ledger_findings false 2 2 0 0 1 1 8
+fh_ledger_findings false 2 2 0 0 1 2 8
+fh_ledger_findings false 2 2 0 0 2 0 8
+fh_ledger_findings false 2 2 0 0 2 1 8
+fh_ledger_findings false 2 2 0 0 2 2 8
+fh_ledger_findings false 2 2 0 1 0 0 9
+fh_ledger_findings false 2 2 0 1 0 1 9
+fh_ledger_findings false 2 2 0 1 0 2 9
+fh_ledger_findings false 2 2 0 1 1 0 9
+fh_ledger_findings false 2 2 0 1 1 1 9
+fh_ledger_findings false 2 2 0 1 1 2 9
+fh_ledger_findings false 2 2 0 1 2 0 9
+fh_ledger_findings false 2 2 0 1 2 1 9
+fh_ledger_findings false 2 2 0 1 2 2 9
+fh_ledger_findings false 2 2 1 0 0 0 8
+fh_ledger_findings false 2 2 1 0 0 1 8
+fh_ledger_findings false 2 2 1 0 0 2 8
+fh_ledger_findings false 2 2 1 0 1 0 8
+fh_ledger_findings false 2 2 1 0 1 1 8
+fh_ledger_findings false 2 2 1 0 1 2 8
+fh_ledger_findings false 2 2 1 0 2 0 8
+fh_ledger_findings false 2 2 1 0 2 1 8
+fh_ledger_findings false 2 2 1 0 2 2 8
+fh_ledger_findings false 2 2 1 1 0 0 8
+fh_ledger_findings false 2 2 1 1 0 1 8
+fh_ledger_findings false 2 2 1 1 0 2 8
+fh_ledger_findings false 2 2 1 1 1 0 8
+fh_ledger_findings false 2 2 1 1 1 1 8
+fh_ledger_findings false 2 2 1 1 1 2 8
+fh_ledger_findings false 2 2 1 1 2 0 8
+fh_ledger_findings false 2 2 1 1 2 1 8
+fh_ledger_findings false 2 2 1 1 2 2 8
+fh_ledger_findings true 0 1 0 0 0 0 16
+fh_ledger_findings true 0 1 0 0 0 1 4
+fh_ledger_findings true 0 1 0 0 0 2 4
+fh_ledger_findings true 0 1 0 0 1 0 2
+fh_ledger_findings true 0 1 0 0 1 1 2
+fh_ledger_findings true 0 1 0 0 1 2 2
+fh_ledger_findings true 0 1 0 0 2 0 2
+fh_ledger_findings true 0 1 0 0 2 1 2
+fh_ledger_findings true 0 1 0 0 2 2 2
+fh_ledger_findings true 0 1 0 1 0 0 1
+fh_ledger_findings true 0 1 0 1 0 1 5
+fh_ledger_findings true 0 1 0 1 0 2 5
+fh_ledger_findings true 0 1 0 1 1 0 3
+fh_ledger_findings true 0 1 0 1 1 1 3
+fh_ledger_findings true 0 1 0 1 1 2 3
+fh_ledger_findings true 0 1 0 1 2 0 3
+fh_ledger_findings true 0 1 0 1 2 1 3
+fh_ledger_findings true 0 1 0 1 2 2 3
+fh_ledger_findings true 0 1 1 0 0 0 16
+fh_ledger_findings true 0 1 1 0 0 1 4
+fh_ledger_findings true 0 1 1 0 0 2 4
+fh_ledger_findings true 0 1 1 0 1 0 2
+fh_ledger_findings true 0 1 1 0 1 1 2
+fh_ledger_findings true 0 1 1 0 1 2 2
+fh_ledger_findings true 0 1 1 0 2 0 2
+fh_ledger_findings true 0 1 1 0 2 1 2
+fh_ledger_findings true 0 1 1 0 2 2 2
+fh_ledger_findings true 0 1 1 1 0 0 16
+fh_ledger_findings true 0 1 1 1 0 1 4
+fh_ledger_findings true 0 1 1 1 0 2 4
+fh_ledger_findings true 0 1 1 1 1 0 2
+fh_ledger_findings true 0 1 1 1 1 1 2
+fh_ledger_findings true 0 1 1 1 1 2 2
+fh_ledger_findings true 0 1 1 1 2 0 2
+fh_ledger_findings true 0 1 1 1 2 1 2
+fh_ledger_findings true 0 1 1 1 2 2 2
+fh_ledger_findings true 0 2 0 0 0 0 16
+fh_ledger_findings true 0 2 0 0 0 1 4
+fh_ledger_findings true 0 2 0 0 0 2 4
+fh_ledger_findings true 0 2 0 0 1 0 2
+fh_ledger_findings true 0 2 0 0 1 1 2
+fh_ledger_findings true 0 2 0 0 1 2 2
+fh_ledger_findings true 0 2 0 0 2 0 2
+fh_ledger_findings true 0 2 0 0 2 1 2
+fh_ledger_findings true 0 2 0 0 2 2 2
+fh_ledger_findings true 0 2 0 1 0 0 1
+fh_ledger_findings true 0 2 0 1 0 1 5
+fh_ledger_findings true 0 2 0 1 0 2 5
+fh_ledger_findings true 0 2 0 1 1 0 3
+fh_ledger_findings true 0 2 0 1 1 1 3
+fh_ledger_findings true 0 2 0 1 1 2 3
+fh_ledger_findings true 0 2 0 1 2 0 3
+fh_ledger_findings true 0 2 0 1 2 1 3
+fh_ledger_findings true 0 2 0 1 2 2 3
+fh_ledger_findings true 0 2 1 0 0 0 16
+fh_ledger_findings true 0 2 1 0 0 1 4
+fh_ledger_findings true 0 2 1 0 0 2 4
+fh_ledger_findings true 0 2 1 0 1 0 2
+fh_ledger_findings true 0 2 1 0 1 1 2
+fh_ledger_findings true 0 2 1 0 1 2 2
+fh_ledger_findings true 0 2 1 0 2 0 2
+fh_ledger_findings true 0 2 1 0 2 1 2
+fh_ledger_findings true 0 2 1 0 2 2 2
+fh_ledger_findings true 0 2 1 1 0 0 16
+fh_ledger_findings true 0 2 1 1 0 1 4
+fh_ledger_findings true 0 2 1 1 0 2 4
+fh_ledger_findings true 0 2 1 1 1 0 2
+fh_ledger_findings true 0 2 1 1 1 1 2
+fh_ledger_findings true 0 2 1 1 1 2 2
+fh_ledger_findings true 0 2 1 1 2 0 2
+fh_ledger_findings true 0 2 1 1 2 1 2
+fh_ledger_findings true 0 2 1 1 2 2 2
+fh_ledger_findings true 1 1 0 0 0 0 0
+fh_ledger_findings true 1 1 0 0 0 1 0
+fh_ledger_findings true 1 1 0 0 0 2 0
+fh_ledger_findings true 1 1 0 0 1 0 0
+fh_ledger_findings true 1 1 0 0 1 1 0
+fh_ledger_findings true 1 1 0 0 1 2 0
+fh_ledger_findings true 1 1 0 0 2 0 0
+fh_ledger_findings true 1 1 0 0 2 1 0
+fh_ledger_findings true 1 1 0 0 2 2 0
+fh_ledger_findings true 1 1 0 1 0 0 0
+fh_ledger_findings true 1 1 0 1 0 1 0
+fh_ledger_findings true 1 1 0 1 0 2 0
+fh_ledger_findings true 1 1 0 1 1 0 0
+fh_ledger_findings true 1 1 0 1 1 1 0
+fh_ledger_findings true 1 1 0 1 1 2 0
+fh_ledger_findings true 1 1 0 1 2 0 0
+fh_ledger_findings true 1 1 0 1 2 1 0
+fh_ledger_findings true 1 1 0 1 2 2 0
+fh_ledger_findings true 1 1 1 0 0 0 0
+fh_ledger_findings true 1 1 1 0 0 1 0
+fh_ledger_findings true 1 1 1 0 0 2 0
+fh_ledger_findings true 1 1 1 0 1 0 0
+fh_ledger_findings true 1 1 1 0 1 1 0
+fh_ledger_findings true 1 1 1 0 1 2 0
+fh_ledger_findings true 1 1 1 0 2 0 0
+fh_ledger_findings true 1 1 1 0 2 1 0
+fh_ledger_findings true 1 1 1 0 2 2 0
+fh_ledger_findings true 1 1 1 1 0 0 0
+fh_ledger_findings true 1 1 1 1 0 1 0
+fh_ledger_findings true 1 1 1 1 0 2 0
+fh_ledger_findings true 1 1 1 1 1 0 0
+fh_ledger_findings true 1 1 1 1 1 1 0
+fh_ledger_findings true 1 1 1 1 1 2 0
+fh_ledger_findings true 1 1 1 1 2 0 0
+fh_ledger_findings true 1 1 1 1 2 1 0
+fh_ledger_findings true 1 1 1 1 2 2 0
+fh_ledger_findings true 1 2 0 0 0 0 16
+fh_ledger_findings true 1 2 0 0 0 1 16
+fh_ledger_findings true 1 2 0 0 0 2 4
+fh_ledger_findings true 1 2 0 0 1 0 16
+fh_ledger_findings true 1 2 0 0 1 1 16
+fh_ledger_findings true 1 2 0 0 1 2 4
+fh_ledger_findings true 1 2 0 0 2 0 2
+fh_ledger_findings true 1 2 0 0 2 1 2
+fh_ledger_findings true 1 2 0 0 2 2 2
+fh_ledger_findings true 1 2 0 1 0 0 1
+fh_ledger_findings true 1 2 0 1 0 1 1
+fh_ledger_findings true 1 2 0 1 0 2 5
+fh_ledger_findings true 1 2 0 1 1 0 1
+fh_ledger_findings true 1 2 0 1 1 1 1
+fh_ledger_findings true 1 2 0 1 1 2 5
+fh_ledger_findings true 1 2 0 1 2 0 3
+fh_ledger_findings true 1 2 0 1 2 1 3
+fh_ledger_findings true 1 2 0 1 2 2 3
+fh_ledger_findings true 1 2 1 0 0 0 16
+fh_ledger_findings true 1 2 1 0 0 1 16
+fh_ledger_findings true 1 2 1 0 0 2 4
+fh_ledger_findings true 1 2 1 0 1 0 16
+fh_ledger_findings true 1 2 1 0 1 1 16
+fh_ledger_findings true 1 2 1 0 1 2 4
+fh_ledger_findings true 1 2 1 0 2 0 2
+fh_ledger_findings true 1 2 1 0 2 1 2
+fh_ledger_findings true 1 2 1 0 2 2 2
+fh_ledger_findings true 1 2 1 1 0 0 16
+fh_ledger_findings true 1 2 1 1 0 1 16
+fh_ledger_findings true 1 2 1 1 0 2 4
+fh_ledger_findings true 1 2 1 1 1 0 16
+fh_ledger_findings true 1 2 1 1 1 1 16
+fh_ledger_findings true 1 2 1 1 1 2 4
+fh_ledger_findings true 1 2 1 1 2 0 2
+fh_ledger_findings true 1 2 1 1 2 1 2
+fh_ledger_findings true 1 2 1 1 2 2 2
+fh_ledger_findings true 2 1 0 0 0 0 0
+fh_ledger_findings true 2 1 0 0 0 1 0
+fh_ledger_findings true 2 1 0 0 0 2 0
+fh_ledger_findings true 2 1 0 0 1 0 0
+fh_ledger_findings true 2 1 0 0 1 1 0
+fh_ledger_findings true 2 1 0 0 1 2 0
+fh_ledger_findings true 2 1 0 0 2 0 0
+fh_ledger_findings true 2 1 0 0 2 1 0
+fh_ledger_findings true 2 1 0 0 2 2 0
+fh_ledger_findings true 2 1 0 1 0 0 0
+fh_ledger_findings true 2 1 0 1 0 1 0
+fh_ledger_findings true 2 1 0 1 0 2 0
+fh_ledger_findings true 2 1 0 1 1 0 0
+fh_ledger_findings true 2 1 0 1 1 1 0
+fh_ledger_findings true 2 1 0 1 1 2 0
+fh_ledger_findings true 2 1 0 1 2 0 0
+fh_ledger_findings true 2 1 0 1 2 1 0
+fh_ledger_findings true 2 1 0 1 2 2 0
+fh_ledger_findings true 2 1 1 0 0 0 0
+fh_ledger_findings true 2 1 1 0 0 1 0
+fh_ledger_findings true 2 1 1 0 0 2 0
+fh_ledger_findings true 2 1 1 0 1 0 0
+fh_ledger_findings true 2 1 1 0 1 1 0
+fh_ledger_findings true 2 1 1 0 1 2 0
+fh_ledger_findings true 2 1 1 0 2 0 0
+fh_ledger_findings true 2 1 1 0 2 1 0
+fh_ledger_findings true 2 1 1 0 2 2 0
+fh_ledger_findings true 2 1 1 1 0 0 0
+fh_ledger_findings true 2 1 1 1 0 1 0
+fh_ledger_findings true 2 1 1 1 0 2 0
+fh_ledger_findings true 2 1 1 1 1 0 0
+fh_ledger_findings true 2 1 1 1 1 1 0
+fh_ledger_findings true 2 1 1 1 1 2 0
+fh_ledger_findings true 2 1 1 1 2 0 0
+fh_ledger_findings true 2 1 1 1 2 1 0
+fh_ledger_findings true 2 1 1 1 2 2 0
+fh_ledger_findings true 2 2 0 0 0 0 0
+fh_ledger_findings true 2 2 0 0 0 1 0
+fh_ledger_findings true 2 2 0 0 0 2 0
+fh_ledger_findings true 2 2 0 0 1 0 0
+fh_ledger_findings true 2 2 0 0 1 1 0
+fh_ledger_findings true 2 2 0 0 1 2 0
+fh_ledger_findings true 2 2 0 0 2 0 0
+fh_ledger_findings true 2 2 0 0 2 1 0
+fh_ledger_findings true 2 2 0 0 2 2 0
+fh_ledger_findings true 2 2 0 1 0 0 0
+fh_ledger_findings true 2 2 0 1 0 1 0
+fh_ledger_findings true 2 2 0 1 0 2 0
+fh_ledger_findings true 2 2 0 1 1 0 0
+fh_ledger_findings true 2 2 0 1 1 1 0
+fh_ledger_findings true 2 2 0 1 1 2 0
+fh_ledger_findings true 2 2 0 1 2 0 0
+fh_ledger_findings true 2 2 0 1 2 1 0
+fh_ledger_findings true 2 2 0 1 2 2 0
+fh_ledger_findings true 2 2 1 0 0 0 0
+fh_ledger_findings true 2 2 1 0 0 1 0
+fh_ledger_findings true 2 2 1 0 0 2 0
+fh_ledger_findings true 2 2 1 0 1 0 0
+fh_ledger_findings true 2 2 1 0 1 1 0
+fh_ledger_findings true 2 2 1 0 1 2 0
+fh_ledger_findings true 2 2 1 0 2 0 0
+fh_ledger_findings true 2 2 1 0 2 1 0
+fh_ledger_findings true 2 2 1 0 2 2 0
+fh_ledger_findings true 2 2 1 1 0 0 0
+fh_ledger_findings true 2 2 1 1 0 1 0
+fh_ledger_findings true 2 2 1 1 0 2 0
+fh_ledger_findings true 2 2 1 1 1 0 0
+fh_ledger_findings true 2 2 1 1 1 1 0
+fh_ledger_findings true 2 2 1 1 1 2 0
+fh_ledger_findings true 2 2 1 1 2 0 0
+fh_ledger_findings true 2 2 1 1 2 1 0
+fh_ledger_findings true 2 2 1 1 2 2 0
+fh_guest_compare false false false false 0
+fh_guest_compare false false false true 0
+fh_guest_compare false false true false 1
+fh_guest_compare false false true true 1
+fh_guest_compare false true false false 3
+fh_guest_compare false true false true 3
+fh_guest_compare false true true false 3
+fh_guest_compare false true true true 3
+fh_guest_compare true false false false 0
+fh_guest_compare true false false true 0
+fh_guest_compare true false true false 3
+fh_guest_compare true false true true 3
+fh_guest_compare true true false false 3
+fh_guest_compare true true false true 2
+fh_guest_compare true true true false 3
+fh_guest_compare true true true true 2

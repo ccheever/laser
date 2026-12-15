@@ -1,0 +1,114 @@
+file	line	was	became	reason
+selection/canvas.lsrk	27	20	21	A u64 needs at most 20 decimal digits. Only the exact written prefix is read and no part of this array escapes.
+selection/canvas.lsrk	28	false	true	Uppercase affects hexadecimal letters only. The decimal formatter never reads upper. Changing hex instead fails the numeric cases.
+selection/canvas.lsrk	28	0	1	Changing the minimum width to one has no effect because even zero needs one digit. Changing the initial offset instead fails the checked bytes.
+selection/canvas.lsrk	31	2	3	The extra word in the base_append cursor is never read or published. The cursor uses only its position and error slots.
+selection/registry.lsrk	10	6	7	The private list_seek role is tested only as at least 3 and at least 5 and unequal to 1 4 and 5. Both codes select the same calls and the ordinal never escapes.
+selection/registry.lsrk	67	3	4	An unsigned byte has at most three decimal digits. Only the formatted prefix of the clock temporary is read.
+selection/registry.lsrk	68	false	true	Uppercase changes only hexadecimal letters. Decimal clock output has none. Changing hex instead fails the clock cases.
+selection/registry.lsrk	68	0	1	Minimum width one is already satisfied by every decimal byte including zero. Changing the initial offset instead fails the clock cases.
+selection/registry.lsrk	137	1	2	The private dry run starts after the four-byte prefix. Neither the one-byte nor the two-byte scratch buffer can receive any writes.
+selection/access.lsrk	26	<	<=	Consecutive or leading whitespace can add an empty token. No scene catalogue name or alias is empty and the absent role cannot match.
+selection/access.lsrk	28	<	<=	Trailing whitespace or an empty string can add a final empty token. No accepted role or alias can match it.
+selection/grid.lsrk	24	>>	<<	The fixed header length is 45 and fits in seven bits. Either direction leaves the low byte intact at zero and zero in every other byte of this prefix.
+selection/grid.lsrk	24	8	9	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
+selection/grid.lsrk	24	8	7	The length is below 128. Every shift after the first byte produces zero for strides of seven through nine.
+selection/parents.lsrk	90	0	1	The prompt path always tests property 21 and never reads the derive loan. Only the separate header search path resolves a literal.
+selection/viewport.lsrk	91	3	4	The iterator checks for three words and only uses binding index, program counter and string ID. The extra private word cannot escape.
+selection/wake.lsrk	6	1	2	The clock passes the command walker a count-only scratch loan. The walker never emits command arguments in this mode.
+selection/wake.lsrk	24	4	5	Both copy loops cover four header words. Nothing reads or exposes the extra stack slot.
+selection/kinds.lsrk	22	5	6	The frozen refusal catalogue has five IDs. Every total is indexed by the catalogue loop and the extra counter remains private.
+selection/pin.lsrk	8	0	1	The header classifier only compares tag words against 7 and 8. Both zero and the unrelated word 1 decline both comparisons.
+selection/pin.lsrk	22	0	1	Only key 33 participates in the provider's last-tag scan. Zero and one both leave this row unselected.
+selection/drawers.lsrk	13	<	<=	Equal names returned before this branch. With zero excluded both comparisons accept exactly the negative orders.
+selection/drawers.lsrk	13	0	1	Equal names returned before this branch. With zero excluded both comparisons accept exactly the negative orders.
+selection/drawers.lsrk	117	==	!=	Swapping the resident colour and GPU passes only interleaves independent result streams. Each stream retains site order. A retry discards all unpublished rows.
+selection/drawers.lsrk	117	2	3	Swapping the resident colour and GPU passes only interleaves independent result streams. Each stream retains site order. A retry discards all unpublished rows.
+selection/drawers.lsrk	163	>=	>	An extra colour pass sees no registered names when none are selected. For a nonresident it sees only colours that already passed the admission scan.
+selection/drawers.lsrk	163	2	3	An extra colour pass sees no registered names when none are selected. For a nonresident it sees only colours that already passed the admission scan.
+selection/drawers.lsrk	167	failed	false	On worker failure no name was selected or marked missing. The following pass skips missing names and the next pass stops before checking colours.
+selection/roster_error.lsrk	5	pos==PLAN_NONE	false	The following nonempty append propagates the same unavailable offset and the next guard returns the identical short status.
+selection/roster_error.lsrk	13	next==PLAN_NONE	false	An unavailable offset cannot hold even one decimal digit. The immediately following padded writer also returns the short status.
+selection/roster_error.lsrk	14	false	true	Uppercase affects hexadecimal letters only. This is the second Boolean argument to the decimal writer.
+selection/roster_error.lsrk	14	0	1	Every decimal number including zero has at least one digit. A minimum width of one adds no padding.
+selection/roster_error.lsrk	15	<	<=	A successful padded line number has positive end offset. On failure the sentinel cast still rejects the next nonempty append.
+selection/roster_error.lsrk	15	a<0	false	A successful padded line number has positive end offset. On failure the sentinel cast still rejects the next nonempty append.
+selection/roster_error.lsrk	15	0	1	A successful padded line number has positive end offset. On failure the sentinel cast still rejects the next nonempty append.
+selection/roster_error.lsrk	17	next==PLAN_NONE	false	An unavailable offset cannot hold even one decimal digit. The immediately following padded writer also returns the short status.
+selection/roster_error.lsrk	18	false	true	Uppercase affects hexadecimal letters only. This is the second Boolean argument to the decimal writer.
+selection/roster_error.lsrk	18	0	1	Every decimal number including zero has at least one digit. A minimum width of one adds no padding.
+selection/roster_error.lsrk	19	b<0	false	Successful column digits end at a positive offset. On failure the padded writer already returns exactly minus one.
+selection/roster_error.lsrk	19	<	<=	Successful column digits end at a positive offset. On failure the padded writer already returns exactly minus one.
+selection/roster_error.lsrk	19	0	1	Successful column digits end at a positive offset. On failure the padded writer already returns exactly minus one.
+selection/roster_error.lsrk	35	1	2	The string decoder uses exactly one end offset and ignores the spare word.
+selection/roster_error.lsrk	39	a==PLAN_NONE	false	A missing string prefix cannot fit the opening quote either. The debug writer preserves this as an out-of-space result.
+selection/roster_error.lsrk	41	>	>=	The next required type phrase is nonempty. An offset at or beyond the end necessarily fails that append before publication.
+selection/roster_error.lsrk	41	end>as_u64(dst.len)	false	The next required type phrase is nonempty. An offset at or beyond the end necessarily fails that append before publication.
+selection/roster_error.lsrk	44	350	351	Both block sizes cover a twenty digit integer and a finite binary64 decimal in JSON notation. Only the written prefix is copied.
+selection/roster_error.lsrk	44	350	349	Both block sizes cover a twenty digit integer and a finite binary64 decimal in JSON notation. Only the written prefix is copied.
+selection/roster_error.lsrk	46	0	1	Both the floating and integer arms replace the initial length before its first read.
+selection/roster_error.lsrk	53	size<0	false	The private numeric buffer is ample for all payloads. Each formatted finite number or integer writes at least one byte.
+selection/roster_error.lsrk	53	<	<=	The private numeric buffer is ample for all payloads. Each formatted finite number or integer writes at least one byte.
+selection/roster_error.lsrk	53	0	1	The private numeric buffer is ample for all payloads. Each formatted finite number or integer writes at least one byte.
+selection/roster_error.lsrk	61	0	1	Every type and premature tuple end branch overwrites the initial cursor before using its value.
+selection/roster_error.lsrk	82	1	2	Diagnostic mode publishes no pairs and never inspects the placeholder loan.
+selection/roster_error.lsrk	84	0	1	The diagnostic scan returns zero on success or at least a type or syntax phrase and a position. It cannot return one.
+selection/roster.lsrk	6	135	136	The pull decoder has eight header words and room for its fixed nesting bound. It never inspects the additional word.
+selection/roster.lsrk	9	0	1	The start offset is overwritten on every decoded name before any tuple can publish it.
+selection/roster.lsrk	11	0	1	The unsigned argument token replaces the initial count before the tuple closing bracket can publish it.
+selection/roster.lsrk	26	16	15	The token reader returns data tags through 12 and errors from 16. It has no tag 15.
+selection/roster.lsrk	36	1	2	The unquote reader writes only the first end offset. The second scratch word is unused.
+selection/roster.lsrk	55	2	3	The loop never falls through. All exits inside it explicitly return a count or error.
+selection/roster.lsrk	55	2	1	The loop never falls through. All exits inside it explicitly return a count or error.
+selection/roster.lsrk	63	1	2	Diagnostic mode never writes the pair loan. Its private placeholder length does not enter the result.
+selection/transforms.lsrk	5	4	5	Layer rows have stride four. A fifth word cannot form a second row and the first four are unchanged.
+selection/transforms.lsrk	6	1	2	One layer can publish at most one animation index. No second slot is used.
+selection/transforms.lsrk	7	3	4	The literal decoder needs three words and neither it nor the consumer reads a fourth.
+selection/transforms.lsrk	21	3	4	The literal decoder needs three words and neither it nor the consumer reads a fourth.
+selection/transforms.lsrk	23	literal[1]!=1	false	Other successful literal payloads are Boolean bits or a u32 string index. Their binary64 reinterpretation cannot round to binary32 one.
+selection/transforms.lsrk	44	0	1	Only strings, records and calls consume the auxiliary word. All three explicitly assign it before use.
+selection/transforms.lsrk	77	id!=60 and id!=158 and id!=179	false	The layer provider sets mask four only for the same three translation keys. Other admitted styles never set that bit.
+selection/origin.lsrk	21	32	33	The only constructor masks are 0, 8 and 40. None sets bit zero, so adding it to the test mask changes no choice.
+selection/origin.lsrk	22	8	9	The only constructor masks are 0, 8 and 40. None sets bit zero, so adding it to the test mask changes no choice.
+selection/origin.lsrk	49	>>	<<	The four header lengths are 0, 67, 70 and 72. Shift zero preserves the low byte. Each later shift still leaves a zero low byte.
+selection/origin.lsrk	49	8	9	The four header lengths are 0, 67, 70 and 72. Shift zero preserves the low byte. Each later shift still leaves a zero low byte.
+selection/origin.lsrk	49	8	7	The four header lengths are 0, 67, 70 and 72. Shift zero preserves the low byte. Each later shift still leaves a zero low byte.
+selection/presentation.lsrk	17	0	1	The guarded-string tag consumes the text and offsets. It never reads the numeric operand.
+selection/presentation.lsrk	27	query==1	true	Only direct strings reach this branch outside query 1. Their exact six-byte expression gives the same ID through the literal reader.
+selection/presentation.lsrk	30	0	1	The number tag selects the numeric rotation. The provider never reads the end-offset list for that tag.
+selection/presentation.lsrk	34	0	1	The direct string tag never reads the numeric argument.
+selection/presentation.lsrk	34	0	1	The direct string tag never reads the guarded offset list. The work loan has at least one word.
+selection/presentation.lsrk	44	75	76	The provider requires 75 words, and a 76th word is never read.
+selection/presentation.lsrk	49	75	74	Only rotation data can be observed after a successful policy call. The last timing word is outside that data.
+selection/presentation.lsrk	49	0	1	The rotation parser writes the tag and all four components before reading them. Other styles report only acceptance, independent of previous timing contents.
+selection/glyph.lsrk	33	1	2	Promoted is scratch. The relative walk checks only whether it is nonzero.
+selection/glyph.lsrk	60	or	and	The second operator changes which invalid loans reach at_selection_vector_sites. That call checks both lengths and returns the same status 2 before use.
+selection/glyph.lsrk	74	1	2	The mark is private. An explicit promotion and a possible promotion are both tested for nonzero.
+selection/handles.lsrk	7	2	1	The height word is read only if its setter also wrote it. Resetting the preceding id word twice precedes every binding.
+selection/handles.lsrk	7	2	3	The height word requires its setter. The next initialization writes the photo word before the bindings.
+selection/handles.lsrk	8	3	2	The photo word requires its setter. Height is initialized before any bindings.
+selection/handles.lsrk	8	3	4	The photo word requires its setter. The presence flags overwrite column four before the provider runs.
+selection/handles.lsrk	42	2	1	Selection boundaries 1 and 2 pass the row validator. The handle query makes no other read of column five.
+selection/rulings.lsrk	47	2	3	The extra bit tests for a gesture. For id 83 the preceding gesture-carried branch already accepted that case.
+selection/hints.lsrk	17	id!=KH_StyleId_BackgroundImage	false	The layer reader sees one validated key. Only background image sets bit 1. The earlier continue only saves the other lookups.
+selection/hints.lsrk	19	2	3	The reader sees only id 141 here. The extra bit is set only for id 57. A valid row cannot exhaust the one-entry animation buffer.
+selection/blur.lsrk	6	6	7	ks_svg_filter checks rows.len/6. Both loans hold exactly one complete row and cl_blur reads only its tag and radius.
+selection/theme.lsrk	13	<	<=	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	13	12	11	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	13	12	13	The shortest possible stripped body must contain two seven-byte colours and a comma. A shorter prefix guard cannot admit a 12-byte value.
+selection/theme.lsrk	14	11	10	Index 10 is the opening parenthesis. A comma at index 11 would leave an empty day colour. A later comma cannot hide that earlier comma inside valid hex.
+selection/theme.lsrk	14	11	12	Index 10 is the opening parenthesis. A comma at index 11 would leave an empty day colour. A later comma cannot hide that earlier comma inside valid hex.
+selection/theme.lsrk	15	>=	>	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	middle>=s.len-1	false	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	-	+	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	1	0	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	15	1	2	A closing parenthesis cannot be the comma. An empty night colour fails hex. With no comma the day substring still ends in the closing parenthesis and fails before the night slice is read.
+selection/theme.lsrk	28	>=	>	For the whole word px, parsing either the empty prefix or the unit alone fails. Longer values keep the same unit check.
+selection/theme.lsrk	28	2	3	For the whole word px, parsing either the empty prefix or the unit alone fails. Longer values keep the same unit check.
+selection/theme.lsrk	29	>=	>	For rem alone, both the empty prefix and the r left by the em suffix fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	29	3	4	For rem alone, both the empty prefix and the r left by the em suffix fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	30	>=	>	For em alone the empty prefix and the unit both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	30	2	3	For em alone the empty prefix and the unit both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	31	>=	>	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	31	1	2	For the percent sign alone the empty prefix and the sign both fail number parsing. Longer values keep the same check.
+selection/theme.lsrk	33	0x7f800000	0x7f800001	Only the mask operand survives. Finite numbers lack at least one exponent bit. Decimal overflow has a zero significand. The low bit changes neither comparison.

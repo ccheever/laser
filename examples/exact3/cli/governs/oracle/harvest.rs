@@ -1,0 +1,259 @@
+#[cfg(not(bench))]
+mod fixtures;
+// The unmodified discover.rs with one accessor for its private lexer
+// (written beside this file by oracle/fuzz.py `private`).
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_discover;
+#[cfg(not(bench))]
+#[allow(dead_code, unused_imports)]
+mod stock_tree;
+use exact_governs::cite::scan;
+use serde_json::json;
+use std::hint::black_box;
+
+fn spans(text: &str) -> Vec<u32> {
+    scan(text)
+        .iter()
+        .flat_map(|c| {
+            [
+                c.start as u32,
+                c.end as u32,
+                (c.end + c.section.as_ref().map_or(0, |s| s.len() + 1)) as u32,
+            ]
+        })
+        .collect()
+}
+
+fn inputs() -> Vec<String> {
+    let source = include_str!(concat!(env!("RUST_TREE"), "/cli/governs/src/cite.rs"));
+    let mut cases: Vec<String> = source
+        .split("#[cfg(test)]")
+        .last()
+        .unwrap()
+        .lines()
+        .filter_map(|line| line.split('"').nth(1))
+        .filter(|s| s.contains("LLP "))
+        .map(String::from)
+        .collect();
+    assert_eq!(cases.len(), 8);
+    cases.extend(
+        [
+            "",
+            "LLP ",
+            "_LLP 0000",
+            "éLLP 9999 or 1122.1234",
+            "LLP 0000 step 2.0",
+            "LLP 0111 AB2a",
+            "LLP 0010 §3...",
+            "LLP 1999.111.222 or 0909 AA12",
+        ]
+        .map(String::from),
+    );
+    let mut seed = 0x5eed_u32;
+    for _ in 0..32 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        cases.push(format!(
+            "LLP {:04}.{:03} {}",
+            seed % 10000,
+            (seed >> 10) % 1000,
+            ["A2", "step 42.", "§7a", "and 1111", "X", "EE3", "or 6666", "ZZZ0"]
+                [(seed >> 29) as usize]
+        ));
+    }
+    cases
+}
+
+#[cfg(bench)]
+include!(concat!(env!("WORK_DIR"), "/abi/gv.rs"));
+
+fn main() {
+    #[cfg(not(bench))]
+    records();
+    #[cfg(not(bench))]
+    fixtures::harvest();
+    #[cfg(bench)]
+    {
+        let data = inputs().join("\n").repeat(8);
+        let expected = spans(&data);
+        let use_k = std::env::args().nth(1).unwrap() == "K";
+        let start = std::time::Instant::now();
+        for _ in 0..1000 {
+            let got = if use_k {
+                let mut dst = vec![0; data.len()];
+                let n = gv_scan(black_box(data.as_bytes()), &mut dst).unwrap();
+                dst.truncate(n as usize);
+                dst
+            } else {
+                spans(black_box(&data))
+            };
+            assert_eq!(got, expected);
+        }
+        println!("{}", start.elapsed().as_nanos());
+    }
+    #[cfg(not(bench))]
+    for text in [
+        "\u{2003}\"str\"#[\u{e9}\"unclosed\\",
+        "#[a = \"x\\",
+        "#![a = \"\\",
+        "#[path = \"a.rs\"] mod m;",
+        "#[a[b]] fn f() {}",
+        "#[a = \"x\\\"y]\"] fn g() {}",
+        "#[\u{e9}",
+        "/* nested /* inner */ outer */ fn r#fn() { b'a'; '\\''; 'static; c\"x\"; br##\"x\"##; }",
+        "#[unclosed",
+        "'\\u{1f600}' '\\\u{e9}' '\\",
+        // kmutate on discover.lsrk: raw strings and raw identifiers, and
+        // the punctuation the lexer drops.
+        "r\"mod x;\" r#\"fn y\"# fn z",
+        "r##abc br#def cr#ghi r#1x",
+        "r#Zed r#zed r#_u r#",
+        ": < > ( ) , ! - & * . ? @",
+        // kmutate on pool.lsrk: Unicode white space at a token start, and
+        // three-byte letters that share its first bytes.
+        "a\u{1680}b\u{2000}c\u{200a}d\u{2028}e\u{2029}f\u{202f}g\u{205f}h\u{3000}i\u{85}j\u{a0}k",
+        "\u{1681}x \u{1640}y \u{1000}z \u{200b}w \u{2027}v \u{2060}u \u{205e}t \u{3001}s",
+    ] {
+        let tokens: Vec<_> = stock_discover::oracle_lex(text)
+            .into_iter()
+            .map(|(kind, word)| json!([kind, word]))
+            .collect();
+        println!("{}", json!(["trace", {"files": {}, "ops": [[13, text]]}, tokens]));
+    }
+    // kmutate on lib.lsrk: the private `#[path]` reader (op 14).
+    for attrs in [
+        vec![],
+        vec!["path = \"a.rs\""],
+        vec!["test", "path = \"b.rs\"", "path=\"c.rs\""],
+        vec!["path", "path = x", "pathx = \"a\"", " path=\"q\" "],
+        vec!["path = \"unterminated", "path=\"\""],
+        vec!["cfg(test)"],
+    ] {
+        let attrs: Vec<String> = attrs.into_iter().map(String::from).collect();
+        let answer = stock_discover::oracle_path_attribute(&attrs);
+        println!("{}", json!(["trace", {"files": {}, "ops": [[14, attrs]]}, answer]));
+    }
+    #[cfg(not(bench))]
+    for text in inputs() {
+        println!("{}", json!(["scan", text, spans(&text)]));
+    }
+}
+
+#[cfg(not(bench))]
+fn records() {
+    use exact_governs::{copied::Copy, record::{Pattern, Record}};
+    let mut cases: Vec<Vec<(String, String)>> = vec![];
+    include!(concat!(env!("WORK_DIR"), "/record_inputs.rs"));
+    cases.push(vec![]);
+    let repeated = (
+        "llp/1177-a.rfc.md".to_string(),
+        "# LLP 1177: Abc\n**Type:** RFC\n**Status:** Draft\n".to_string(),
+    );
+    cases.push(vec![repeated.clone(), repeated]);
+    cases.push(vec![(
+        "llp/0000-a.rfc.md".into(),
+        "# LLP 0000: Á\r\n**Governs:** `a/`, `a/`\r\n**Governs:** bad\n## Properties\n".into(),
+    )]);
+    cases.push(vec![
+        (
+            "llp/1000-a.rfc.md".into(),
+            "# LLP 1000: Title\u{2002}\n**Type:** RFC\n**Status:** Draft\n**Supersedes:** LLP 2000\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n|\n| `1000/a-b` | Good | `cargo test -p x` | holds |\n| `1000/a--b` | Bad | `cargo test -p x` | holds |\n".into(),
+        ),
+        (
+            "llp/2000-b.rfc.md".into(),
+            "# LLP 2000: Other\n**Type:** RFC\n**Status:** Draft\n".into(),
+        ),
+    ]);
+    // kmutate on record.lsrk: pattern characters Governs refuses, a table
+    // header with no rule, a Related line, a last line ending in a bare
+    // carriage return, and one file listed twice with different text.
+    let head = "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n";
+    for text in [
+        "**Governs:** `a\\b`, `c*`, `d?`, `e[f]`, `g h`, `ok/`\n",
+        "**Governs:** `x*`\n",
+        "**Governs:** `x?`\n",
+        "**Governs:** `x[`\n",
+        "**Governs:** `x y`\n",
+        "**Governs:** `x\\`\n",
+        "**Related:** LLP 0002\n",
+        "## Properties\n| Id | Statement | Check | Status |\n| `1000/a` | S | `cargo test -p x` | holds |\n",
+        "## Properties\n| Id | Statement | Check | Status |\n|---|---|---|\n",
+        "**Governs:** `src/`\r",
+    ] {
+        cases.push(vec![("llp/1000-a.rfc.md".into(), format!("{head}{text}"))]);
+    }
+    cases.push(vec![("llp/1000-a.rfc.md".into(), "# LLP 1000: A\r\n**Type:** RFC\r\n**Status:** Draft\r".into())]);
+    for text in [
+        "# LLP 1000: A\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n**Bad line\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n| `1000/a` | S | `cargo test -p x` | holds |\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n## Properties\n| Id | Statement | Check | Status |\r",
+    ] {
+        cases.push(vec![("llp/1000-a.rfc.md".into(), text.into())]);
+    }
+    // The converse check reads the line from the first file of that name,
+    // even when that file's document was refused.
+    cases.push(vec![
+        ("llp/1000-a.rfc.md".into(), "bad\n\n\n\n\n**Supersedes:** LLP 2000\n".into()),
+        ("llp/1000-a.rfc.md".into(), format!("{head}**Supersedes:** LLP 2000\n")),
+    ]);
+    cases.push(vec![
+        ("llp/1000-a.rfc.md".into(), format!("{head}**Supersedes:** LLP 2000\n")),
+        ("llp/1000-a.rfc.md".into(), format!("{head}\n\n**Supersedes:** LLP 3000\n**Superseded by:** LLP 4000\n")),
+        ("llp/3000-c.rfc.md".into(), "# LLP 3000: C\n**Type:** RFC\n**Status:** Draft\n".into()),
+    ]);
+    for files in cases {
+        let rec = Record::parse(&files);
+        // kmutate on lib.lsrk: Record::get, as the index of the document.
+        for number in ["1000", "2000", "1177", "0000", "9999", "", "1000 "] {
+            let at = rec.get(number).map(|d| rec.documents.iter().position(|x| std::ptr::eq(x, d)).unwrap());
+            println!("{}", json!(["trace", {"files": {}, "ops": [[1, files], [100, number]]}, at]));
+        }
+        let docs:Vec<_>=rec.documents.iter().map(|d| {
+            let pats:Vec<_>=d.governs.iter().map(|p|json!({"text":p.text,"line":p.line})).collect();
+            let props:Vec<_>=d.properties.iter().map(|p|json!({"id":p.id,"statement":p.statement,"check":p.check,"status":p.status,"line":p.line})).collect();
+            json!({"file":d.file,"number":d.number,"title":d.title,"stated":d.stated,"stub":d.stub,"governs":pats,"properties":props,"supersedes":d.supersedes,"superseded_by":d.superseded_by})
+        }).collect();
+        let problems: Vec<_> = rec
+            .problems
+            .iter()
+            .map(|p| json!({"range":p.range,"message":p.message}))
+            .collect();
+        println!(
+            "{}",
+            json!([1,files,{"documents":docs,"problems":problems}])
+        );
+    }
+    for text in ["vendor/taffy/", "Cargo.toml"] {
+        let p = Pattern {
+            text: text.into(),
+            line: 1,
+        };
+        let c = Copy {
+            path: text.into(),
+            from: String::new(),
+            oracle: String::new(),
+            check: String::new(),
+            gate: false,
+            file: String::new(),
+        };
+        for path in [
+            "vendor/taffy",
+            "vendor/taffy/src/lib.rs",
+            "vendor/taffyx",
+            "vendor",
+            "",
+            "Cargo.toml",
+            "Cargo.toml/x",
+        ] {
+            println!(
+                "{}",
+                json!([
+                    "pattern",
+                    [text, path],
+                    [p.is_dir(), p.contains(path), p.within(path), c.touches(path)]
+                ])
+            );
+        }
+    }
+}

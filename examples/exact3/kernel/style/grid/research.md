@@ -1,0 +1,56 @@
+# Grid parser and writer
+
+[observed] The generated comparison at seed 8868759 ran a
+million iterations. Rust accepted 362,646 placements, 15,610
+flow values, 27,914 alignment values, 3,928 none keywords and
+879,876 identifiers. Author and canonical parsing each accepted
+160,813 track inputs. The comparison includes failed token
+streams, decoded names and resolved math requests. The two
+template entries share lexical transport with the Rust host.
+
+[observed] 1,432 fixed answers agreed in the stock and integrated
+Rust examples. The first focused replay passed 60 tests and then
+63 with extra probes including short output slices. A probe that
+changes the integer rejection from disjunction to conjunction can
+stall on non-digits at a positive offset. I stopped the scratch
+trial and kept the zero guard in the regular dimension mutation.
+The new mutation only removes the following identifier check.
+
+[observed] The five sweeps tried 200 edits. 189 failed, three
+timed out in the name and integer readers and eight passed.
+With probes for a trailing escape position, a numeric name,
+a duplicate span, bracket-only tracks, a tag at the upper
+boundary and a short repeat opener, six of the eight failed
+on reapplication. The other two produced equivalent values
+as explained in mutation-survivors.tsv. The 66 focused tests
+passed on native O3, ASan with UBSan, Pilot and Node Wasm.
+
+[observed] The separate short input run checked 1,889,568
+sequences. The reference accepted 359,667 placements. All
+statuses, emitted bytes and word tags matched. The build with
+the Rust source environment removed produced a 932,432-byte
+native archive and a 958,424-byte module. The repository check
+passed 22 tests, issue format and 1,840 references in 299 LLPs.
+
+[observed] An isolated cursor probe failed for each of the
+three changes that timed out in the full replay. Reading the
+escape past the end reset the cursor. Removing the number
+guard at a positive offset left the cursor in place. Inverting
+the check for a valid number rejected the first digit. The
+control passed. The full joined replay now includes this
+additional probe.
+
+[observed] The current standalone K control with the progress
+probe passed all 67 native, Pilot and Wasm tests. The clean
+assembly, native archive and Wasm matched the Rust-backed build
+byte for byte. The standalone group command had started before
+the progress probe was added and used 66 focused tests.
+
+[observed] The grid group check on 9d7587d8 compared
+18,735 fixed records and 58,000,000 generated inputs across entries.
+All 774 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 43 seeded changes
+and distinguished all 153 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,194 approved and 1,701 residual
+sites. Wasm had 4,194 approved and 1,701 residual sites.

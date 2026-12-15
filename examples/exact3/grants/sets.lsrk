@@ -1,15 +1,6 @@
 // Grant storage is private to the joined module. Bytes [a,b) name a
 // host, path or key. [b,c) holds sorted comma-separated native operations.
 // 128 denotes unrestricted, distinct from the seven-bit mask 127.
-record gr_Grant:
-	f: u32
-	kind: u32
-	scheme: u32
-	port: u32
-	a: u32
-	b: u32
-	c: u32
-	mask: u32
 
 fn gr_blank(f,a: u32) -> gr_Grant:
 	facets no_gc
@@ -35,7 +26,7 @@ fn gr_set(edit rows: Slice[u32],i: u32,g: gr_Grant) -> bool:
 
 fn gr_rank(g: gr_Grant) -> u32:
 	facets no_gc
-	if g.f>2: return g.f+6
+	if g.f>2: return g.f+7
 	if g.mask!=128: return 9
 	if g.kind==4: return 6+g.f
 	return (g.f-1)*3+g.kind
@@ -73,8 +64,7 @@ fn gr_order(a,b: gr_Grant,t: Slice[u8]) -> u32:
 	if x>y: return 2
 	if a.kind<b.kind: return 0
 	if a.kind>b.kind: return 2
-	if a.scheme<b.scheme: return 0
-	if a.scheme>b.scheme: return 2
+	if a.scheme!=b.scheme: return gr_scheme_order(a:,b:,t:)
 	var sep: u8=0
 	if gr_path_family(a.f):
 		sep=47
@@ -86,10 +76,7 @@ fn gr_order(a,b: gr_Grant,t: Slice[u8]) -> u32:
 	if ord!=1: return ord
 	if a.port<b.port: return 0
 	if a.port>b.port: return 2
-	if a.f==9:
-		if a.mask>b.mask: return 0
-		if a.mask<b.mask: return 2
-		return gr_cmp(a: t.tail(a.b).take(a.c-a.b),b: t.tail(b.b).take(b.c-b.b),sep: 44)
+	if a.f==9: return gr_ops_order(a:,b:,t:)
 	if a.mask==b.mask: return 1
 	if gr_mask_less(a: a.mask,b: b.mask): return 0
 	return 2
@@ -139,7 +126,17 @@ fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
 		p=gr_put(edit dst:,p:,s: name)
 		if g.f!=9: return p
 		if g.mask==128: return gr_put(edit dst:,p:,s: b" ops=*")
-		return gr_format(edit dst:,p:,fmt: b" ops=[$]",a: t.tail(g.b).take(g.c-g.b),b: b"")
+		p=gr_put(edit dst:,p:,s: b" ops=[")
+		var at=g.b
+		while at<g.c:
+			if at!=g.b: p=gr_put(edit dst:,p:,s: b",")
+			let item=gr_op_item(g:,t:,p: at)
+			if item==0: return gr_NONE
+			let start=as_u32(item>>32)
+			at=as_u32(item)
+			p=gr_put(edit dst:,p:,s: t.tail(start).take(at-start))
+			if g.mask!=256 and at<g.c: at+=1
+		return gr_put(edit dst:,p:,s: b"]")
 	if g.kind==4:
 		if g.port==1:
 			p=gr_put(edit dst:,p:,s: b"local-network loopback=true")
@@ -149,7 +146,10 @@ fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
 		if g.kind==1: p=gr_put(edit dst:,p:,s: b"origin=")
 		if g.kind==2: p=gr_put(edit dst:,p:,s: b"subdomains=")
 		if g.kind==3: p=gr_put(edit dst:,p:,s: b"scheme=")
-		p=gr_scheme_word(id: g.scheme,edit dst:,p:)
+		if g.scheme>=6 or g.scheme==0:
+			p=gr_put(edit dst:,p:,s: t.tail(g.b).take(g.c-g.b))
+		else:
+			p=gr_scheme_word(id: g.scheme,edit dst:,p:)
 		p=gr_put(edit dst:,p:,s: b":")
 		if g.kind!=3:
 			p=gr_put(edit dst:,p:,s: b"//")
@@ -166,3 +166,62 @@ fn gr_label(g: gr_Grant,t: Slice[u8],edit dst: Slice[u8]) -> u32:
 			p=gr_method_word(id: i+1,edit dst:,p:)
 			comma=true
 	return gr_put(edit dst:,p:,s: b"]")
+
+pub fn gr_row_text(rows: Slice[u32],t: Slice[u8],i,mode: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if i>=rows.len/8: return gr_NONE
+	let g=gr_get(rows:,i:)
+	if mode==0: return gr_label(g:,t:,edit dst:)
+	if mode==1: return gr_specifier(g:,t:,edit dst:)
+	return gr_family_word(id: g.f,edit dst:,p: 0)
+
+// Typed rows can carry an unregistered scheme and arbitrary operation
+// names. Compare their spellings, not the dictionary ID or length prefix.
+fn gr_scheme_order(a,b: gr_Grant,t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if a.scheme==b.scheme: return 1
+	var x: FixedArray[u8,5]=fixed_new()
+	var y: FixedArray[u8,5]=fixed_new()
+	let nx=gr_scheme_word(id: a.scheme,edit dst: x.as_mut_slice(),p: 0)
+	let ny=gr_scheme_word(id: b.scheme,edit dst: y.as_mut_slice(),p: 0)
+	if nx==gr_NONE:
+		let left=t.tail(a.b).take(a.c-a.b)
+		if ny==gr_NONE: return gr_cmp(a: left,b: t.tail(b.b).take(b.c-b.b),sep: 0)
+		return gr_cmp(a: left,b: y.as_slice().take(ny),sep: 0)
+	if ny==gr_NONE: return gr_cmp(a: x.as_slice().take(nx),b: t.tail(b.b).take(b.c-b.b),sep: 0)
+	return gr_cmp(a: x.as_slice().take(nx),b: y.as_slice().take(ny),sep: 0)
+
+fn gr_ops_order(a,b: gr_Grant,t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if a.mask==128 and b.mask!=128: return 0
+	if b.mask==128 and a.mask!=128: return 2
+	var x=a.b
+	var y=b.b
+	while x<a.c and y<b.c:
+		let left=gr_op_item(g: a,t:,p: x)
+		let right=gr_op_item(g: b,t:,p: y)
+		if left==0 or right==0: return gr_NONE
+		let i=as_u32(left>>32)
+		let j=as_u32(right>>32)
+		x=as_u32(left)
+		y=as_u32(right)
+		let cmp=gr_cmp(a: t.tail(i).take(x-i),b: t.tail(j).take(y-j),sep: 0)
+		if cmp!=1: return cmp
+		if a.mask!=256: x=gr_after_separator(at: x,end: a.c)
+		if b.mask!=256: y=gr_after_separator(at: y,end: b.c)
+	if x<a.c: return 2
+	if y<b.c: return 0
+	return 1
+
+// Last row is a proposed insert. The adapter only moves owned Rust
+// values to the slot returned here. A duplicate has no insertion slot.
+pub fn gr_position(rows: Slice[u32],t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<8 or rows.len%8!=0: return gr_NONE
+	let count=rows.len/8-1
+	let next=gr_get(rows:,i: count)
+	for i in 0..<count:
+		let cmp=gr_order(a: next,b: gr_get(rows:,i:),t:)
+		if cmp==1: return gr_NONE
+		if cmp==0: return i
+	return count

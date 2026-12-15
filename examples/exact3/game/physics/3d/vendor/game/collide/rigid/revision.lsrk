@@ -1,0 +1,258 @@
+// The attempt borrows an immutable header a and owns the tentative row b.
+// a: faults, owner, has prior, prior owner, since, pending, prior version,
+// prior tally, tally, chunks, visits limit/used, bytes limit/used, proof,
+// prior span. b: tentative visits/bytes, needed, available, charge,
+// known, journal offset, moved tally, span pair, refused part, keep old,
+// rescan request. Only rg_finish can publish the tentative row.
+fn rg_spend(a: Slice[u64],edit b: Slice[u64],charge: u32,n,overflow: u64) -> bool:
+	var receipt: FixedArray[u64,2]=fixed_new()
+	let ok=rg_charge(limit: a[10+charge*2],used: b[charge],needed: n,overflow:,flags: a[0],edit dst: receipt.as_mut_slice())
+	if ok==2:
+		b[4]=2
+		return false
+	b[2]=n
+	b[3]=receipt[0]
+	b[4]=as_u64(charge)
+	b[charge]=receipt[1]
+	return ok==1
+
+fn rg_grid_ok(grid: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<4:
+		if not rg_finite(grid[i]): return false
+	return rg_f(grid[3])>0.0 and rg_x(grid[4])<=rg_x(grid[5]) and rg_y(grid[4])<=rg_y(grid[5])
+
+fn rg_check_lines(grid: Slice[u64],flags: u64,edit b: Slice[u64]) -> u32:
+	facets fuel
+	if not rg_inside(grid:,p: grid[4]) or rg_fault(bits: flags,n: 7): return 0
+	for axis in 0..<2:
+		let lo=as_i64(rg_axis(p: grid[4],axis:))
+		let hi=as_i64(rg_axis(p: grid[5],axis:))
+		var i=lo
+		var last: f64=0.0
+		while i<=hi:
+			let word=rg_grid_line(grid:,axis:,i:,flags:)
+			if not rg_finite(word) or (i!=lo and last>=rg_f(word)):
+				var at=i-1
+				if at<lo: at=lo
+				b[10]=rg_pair(x: as_i32(at),y: rg_y(grid[4]))
+				if axis==1: b[10]=rg_pair(x: rg_x(grid[4]),y: as_i32(at))
+				return 4
+			last=rg_f(word)
+			i=i+1
+	return 0
+
+@export_abi
+pub fn rg_revise(a,grid,prior: Slice[u64],edit b: Slice[u64]) -> u32:
+	facets fuel
+	let flags=a[0]
+	b[0]=a[11]
+	b[1]=a[13]
+	let field=grid.len!=0
+	let unchecked=rg_fault(bits: flags,n: 12)
+	var known=a[2]!=0 and a[1]==a[3]
+	var units=a[9]
+	var base: u64=44
+	var stride: u64=200
+	var cost: u64=9
+	var full=a[9]*%64
+	var overflow: u64=0
+	b[8]=RG_MAX
+	b[9]=0
+	if field:
+		if not rg_grid_ok(grid): return 2
+		if known:
+			for i in 0..<6:
+				if grid[i]!=prior[i]: known=false
+		units=0
+		cost=15
+		base=68
+		stride=12
+		b[8]=0
+		b[9]=0
+		if rg_inside(grid:,p: grid[4]):
+			let w=rg_along(lo: rg_x(grid[4]),hi: rg_x(grid[5]))
+			let h=rg_along(lo: rg_y(grid[4]),hi: rg_y(grid[5]))
+			units=w*%h
+			if units==0: overflow=1
+			b[8]=0x7f800000
+			b[9]=0xff800000
+		full=units
+	else:
+		if a[14]==0 and not unchecked: return 5
+	if a[5]>RG_MAX-a[4]: return 10
+	if rg_fault(bits: flags,n: 37):
+		base=0
+		stride=1
+		base=a[5]
+	else:
+		if a[5]>(RG_MAX-base)/8: overflow=1
+		else: base=base+8*%a[5]
+	if units>(RG_MAX-base)/stride: overflow=1
+	var retained=RG_MAX
+	if overflow==0: retained=base+units*%stride
+	if not rg_spend(a:,edit b:,charge: 1,n: retained,overflow:): return 3
+	if not rg_room(rows: a[5],stride: 1): return 8
+	if a[2]!=0 and rg_fault(bits: flags,n: 25): known=true
+	b[5]=rg_bit(known)
+	b[13]=full
+	if not known:
+		if not rg_spend(a:,edit b:,charge: 0,n: full,overflow: 0): return 3
+		if field: return rg_check_lines(grid:,flags:,edit b:)
+		return 0
+	var offset=a[6]-%a[4]
+	if a[6]<a[4] or offset>a[5]:
+		if not unchecked: return 5
+		offset=0
+	b[6]=offset
+	b[7]=a[7]
+	b[8]=a[15]
+	b[9]=a[16]
+	b[11]=rg_bit(rg_fault(bits: flags,n: 3))
+	b[12]=rg_bit(rg_fault(bits: flags,n: 17))
+	if not rg_spend(a:,edit b:,charge: 0,n: (a[5]-offset)*%cost,overflow: 0): return 3
+	return 0
+
+fn rg_grow(edit b: Slice[u64],p: u64) -> bool:
+	var x=rg_x(b[8])
+	var y=rg_y(b[8])
+	var u=rg_x(b[9])
+	var v=rg_y(b[9])
+	if rg_x(p)<x: x=rg_x(p)
+	if rg_y(p)<y: y=rg_y(p)
+	if rg_x(p)>u: u=rg_x(p)
+	if rg_y(p)>v: v=rg_y(p)
+	b[8]=rg_pair(x:,y:)
+	b[9]=rg_pair(x: u,y: v)
+	return true
+
+@export_abi
+pub fn rg_represent(p,flags: u64,edit b: Slice[u64]) -> u32:
+	facets fuel
+	if rg_fault(bits: flags,n: 7) or (rg_apart(x: rg_x(p),flags:) and rg_apart(x: rg_y(p),flags:)): return 0
+	b[10]=p
+	return 4
+
+@export_abi
+pub fn rg_accept(grid: Slice[u64],flags,p,old,now: u64,edit b: Slice[u64]) -> u32:
+	facets fuel
+	let stale=b[5]!=0 and rg_fault(bits: flags,n: 33)
+	if grid.len==0:
+		if b[5]!=0:
+			b[7]=b[7]+%rg_tile_mark(p:,kind: rg_kind(now))-%rg_tile_mark(p:,kind: rg_kind(old))
+		else:
+			let status=rg_represent(p:,flags:,edit b:)
+			if status!=0: return status
+		if rg_kind(now)!=0 and not stale:
+			let _=rg_grow(edit b:,p:)
+		return 0
+	if now==RG_MAX or (not rg_finite(now) and not rg_fault(bits: flags,n: 31)):
+		var x=rg_x(p)
+		var y=rg_y(p)
+		if x>=rg_x(grid[5]): x=rg_x(grid[5])-1
+		if y>=rg_y(grid[5]): y=rg_y(grid[5])-1
+		if x<rg_x(grid[4]): x=rg_x(grid[4])
+		if y<rg_y(grid[4]): y=rg_y(grid[4])
+		b[10]=rg_pair(x:,y:)
+		return 4
+	if b[5]!=0 and old==RG_MAX: return 6
+	if not stale:
+		b[8]=rg_low(a: b[8],b: now)
+		b[9]=rg_high(a: b[9],b: now)
+	if b[5]!=0: b[7]=b[7]+%rg_mark(p:,value: now)-%rg_mark(p:,value: old)
+	return 0
+
+@export_abi
+pub fn rg_prove(a: Slice[u64],edit b: Slice[u64]) -> u32:
+	if b[5]!=0 and b[7]!=a[8] and not rg_fault(bits: a[0],n: 12): return 5
+	let n=b[13]
+	if b[12]!=0 and not rg_spend(a:,edit b:,charge: 0,n:,overflow: 0): return 3
+	return 0
+
+@export_abi
+pub fn rg_finish(a: Slice[u64],status: u32,edit b: Slice[u64]) -> u32:
+	if status!=0 and not rg_fault(bits: a[0],n: 19):
+		b[0]=a[11]
+		b[1]=a[13]
+	if status==3 and b[4]==2: return 9
+	return status
+
+// Sort part keys in place, then publish just the distinct prefix.
+fn rg_sift(edit a: Slice[u64],root,n: u32) -> bool:
+	facets fuel
+	var i=root
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and a[j+1]>a[j]: j=j+1
+		if a[i]>=a[j]: return true
+		let t=a[i]
+		a[i]=a[j]
+		a[j]=t
+		i=j
+	return true
+
+@export_abi
+pub fn rg_unique(edit a: Slice[u64]) -> u32:
+	facets fuel
+	let n=a.len
+	if n==0: return 0
+	var i=n/2
+	while i>0:
+		i=i-1
+		let _=rg_sift(edit a:,root: i,n:)
+	i=n
+	while i>1:
+		i=i-1
+		let v=a[0]
+		a[0]=a[i]
+		a[i]=v
+		let _=rg_sift(edit a:,root: 0,n: i)
+	var count: u32=1
+	for j in 0..<n:
+		if a[j]!=a[count-1]:
+			a[count]=a[j]
+			count=count+1
+	return count
+
+@export_abi
+pub fn rg_dirty(p,flags: u64,field: bool,edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if not field and rg_fault(bits: flags,n: 2):
+		let key=rg_pair(x: gt_chunk(rg_x(p)),y: gt_chunk(rg_y(p)))
+		for i in 0..<64: dst[i]=rg_within(key:,i:)
+		return 64
+	var lo: i64= -1
+	var hi: i64=1
+	if field:
+		lo= -2
+		if rg_fault(bits: flags,n: 23):
+			lo= -1
+			hi=0
+	var n: u32=0
+	var dx=lo
+	while dx<=hi:
+		var dy=lo
+		while dy<=hi:
+			let x=as_i64(rg_x(p))+dx
+			let y=as_i64(rg_y(p))+dy
+			var keep=x>= -2147483648 and x<=2147483647 and y>= -2147483648 and y<=2147483647
+			if field and ((dx== -2 and dy==1) or (dx==1 and dy== -2)): keep=false
+			if not field and rg_fault(bits: flags,n: 11) and dx!=0 and dy!=0: keep=false
+			if keep:
+				dst[n]=rg_pair(x: as_i32(x),y: as_i32(y))
+				n=n+1
+			dy=dy+1
+		dx=dx+1
+	return n
+
+@export_abi
+pub fn rg_changed(old,now: Slice[u64],flags: u64,field: bool) -> bool:
+	facets fuel
+	if old.len!=now.len: return true
+	if not field and now.len!=0 and rg_fault(bits: flags,n: 2): return true
+	for i in 0..<old.len:
+		if field and ((i>=8 and i<20) or i>=32):
+			if rg_f(old[i])!=rg_f(now[i]): return true
+		else:
+			if old[i]!=now[i]: return true
+	return false

@@ -1,0 +1,17 @@
+// Each row is one call reported by the core-plan command walk. All six
+// queries share the same exact name and arity rules.
+@export_abi
+pub fn cl_command(name: Slice[u8], argc: u64) -> u32:
+	facets fuel
+	if base_compare(a: name, b: b"scrollIntoView")==0 and (argc==4 or argc==7): return 1
+	if base_compare(a: name, b: b"scrollBy")==0 and argc==3: return 1
+	if base_compare(a: name, b: b"focus")==0:
+		if argc==0: return 14
+		return 10
+	if base_compare(a: name, b: b"blur")==0: return 10
+	if base_compare(a: name, b: b"hideWindow")==0: return 12
+	if base_compare(a: name, b: b"setWindowOpacity")==0: return 12
+	if base_compare(a: name, b: b"exitFullscreen")==0: return 12
+	if base_compare(a: name, b: b"setScheme")==0: return 24
+	if base_compare(a: name, b: b"openWindow")==0: return 32
+	return 0

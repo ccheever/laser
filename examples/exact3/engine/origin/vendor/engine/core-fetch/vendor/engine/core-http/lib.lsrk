@@ -1,0 +1,158 @@
+@export_abi
+pub fn http_operations(counts: Slice[u64]) -> u64:
+	var sumval: u64=0
+	for i in 0..<counts.len: sumval+=counts[i]
+	return sumval
+
+@export_abi
+pub fn http_schema(names: Slice[u8], ends, desc: Slice[u32], budget: u64, edit limits: Slice[u64]) -> bool:
+	if ends.len!=desc.len/2 or base_validate(names)!=as_u64(names.len): return false
+	var maxname: u32=0
+	var width: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let n=ends[i]-start
+		let t=names.tail(start)
+		if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
+		if n>maxname: maxname=n
+		if desc[i*2]==5 and desc[i*2+1]>width: width=desc[i*2+1]
+		start=ends[i]
+	if maxname>width: width=maxname
+	var limit=as_u64(width)*6+2
+	if limit<64: limit=64
+	if limit<budget: limit=budget
+	limits[0]=as_u64(maxname)
+	limits[1]=limit
+	return true
+
+@export_abi
+pub fn http_deliver(a,b: Slice[u64]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// Drive the record grammar via single synchronous operations. Bytes
+// below 256 are expectations. 256+b is a conditional consume.
+@export_abi
+pub fn http_rows(reply: u32, desc, staged: Slice[u32], edit seen: Slice[u32], edit state: Slice[u32], edit cost: Slice[u64]) -> u32:
+	let phase=state[0]
+	if phase==0:
+		state[0]=1
+		return 91
+	if phase==1:
+		state[0]=2
+		return 349
+	if phase==2 or phase==12:
+		if phase==2 and reply!=0:
+			state[0]=13
+			return 516
+		state[0]=3
+		for i in 0..<seen.len: seen[i]=0
+		return 123
+	if phase==3:
+		state[0]=4
+		return 381
+	if phase==4 or phase==8 or phase==9:
+		if phase!=9 and reply!=0:
+			for i in 0..<seen.len:
+				if seen[i]==0: return 518
+			state[0]=10
+			return 515
+		if phase==8:
+			state[0]=9
+			return 44
+		state[0]=5
+		return 512
+	if phase==5:
+		state[1]=reply
+		state[0]=6
+		return 58
+	if phase==6:
+		state[0]=7
+		if state[1]==0: return 514
+		return 513
+	if phase==7:
+		if state[1]!=0:
+			let i=state[1]-1
+			if reply>desc[2*i+1] or seen[i]!=0: return 518
+			seen[i]=1
+			cost[4]+=1
+		state[0]=8
+		return 381
+	if phase==10:
+		if state[2]==4294967295: return 519
+		state[2]+=1
+		state[0]=11
+		return 349
+	if phase==11:
+		if reply==0:
+			state[0]=12
+			return 44
+		state[0]=13
+		return 516
+	if phase==13:
+		if reply!=0: return 518
+		state[0]=14
+		return 517
+	if state[3]<state[4]:
+		state[5]=staged[state[3]]
+		state[3]+=1
+		return 520
+	return 521
+
+// Held inserts survive moves and deletions. Store their destination
+// here. The corresponding typed payload is an opaque handle at index i.
+@export_abi
+pub fn http_hold(edit grammar: Slice[u32], edit staged: Slice[u32]) -> u32:
+	let i=grammar[4]
+	if i>=staged.len: return 6
+	staged[i]=grammar[2]
+	grammar[4]=i+1
+	return 1
+
+// Tentative receipt [phase, count]. Ask for a slot (0), acknowledge
+// storage (1), seal on successful EOF (2) or cancel on any fault (3).
+// Never expose the prefix on cancellation or accept a late completion.
+@export_abi
+pub fn http_collect(event, capacity: u32, edit receipt: Slice[u32]) -> u32:
+	let phase=receipt[0]
+	if phase>=2: return 0
+	if phase==0 and event==0:
+		if receipt[1]>=capacity: return 6
+		receipt[0]=1
+		return 1
+	if phase==1 and event==1:
+		receipt[1]+=1
+		receipt[0]=0
+		return 1
+	if phase==0 and event==2:
+		receipt[0]=2
+		return 2
+	receipt[0]=3
+	receipt[1]=0
+	return 0
+
+// Enter only inside a capability-checked Core turn. Commands read the
+// collection, decode against its verified base, apply, then publish.
+@export_abi
+pub fn http_turn(ok: bool, expected, actual: Slice[u64], edit turn: Slice[u32]) -> u32:
+	let phase=turn[0]
+	if phase>=4: return 0
+	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
+		turn[0]=5
+		return 0
+	turn[0]=phase+1
+	return phase+1
+
+@export_abi
+pub fn http_counts(used, start, steps, prior, keys: u64, cost: Slice[u64], edit counts: Slice[u64]) -> bool:
+	if steps<start or keys<prior: return false
+	counts[0]=used
+	counts[1]=cost[4]
+	counts[2]=cost[2]
+	counts[3]=steps-start
+	counts[4]=cost[5]+(keys-prior)
+	counts[5]=cost[3]
+	counts[6]=cost[1]
+	return true

@@ -1,0 +1,110 @@
+fn core_fonts_marks(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var held=CoreHeld(link: 5, listed: 0)
+	var marks: Arena[u64]=arena_new(0)
+	var pages: Arena[u32]=arena_new(0)
+	var undo: Arena[u32]=arena_new(0)
+	var at: u32=0
+	while at<data.len:
+		let slot=data.read_u32_le(at)
+		let op=data[at+4]
+		if op==2:
+			if undo.len==0 or undo.at(undo.len-1)!=slot: return false
+			let done=core_named_toggle(edit held:, edit marks:, edit pages:, slot:)
+			let pop=undo.pop()
+		else:
+			if core_named_mark(edit held:, edit marks:, edit pages:, edit undo:, slot:, adding: op==1)!=0: return false
+			if undo.at(undo.len-1)!=slot: return false
+		if marks.len!=data.read_u32_le(at+5) or pages.len!=marks.len: return false
+		if undo.len!=data.read_u32_le(at+9) or held.listed!=as_u32(data[at+13]): return false
+		at+=14
+		let count=held.listed
+		for i in 0..<count:
+			let page=pages.at(i)
+			if page!=data.read_u32_le(at) or marks.at(page)!=data.read_u64_le(at+4): return false
+			at+=12
+	if held.listed!=0: return false
+	let end=marks.len
+	for i in 0..<end:
+		if marks.at(i)!=0: return false
+	return true
+
+// Grow from a live prefix. A rollback must stop immediately before
+// its final entry, even when the two pushes fail at different times.
+fn core_fonts_rollback() -> bool:
+	facets no_gc, fuel
+	var words: Arena[u64]=arena_new(24)
+	var indices: Arena[u32]=arena_new(8)
+	if not words.push(9) or not indices.push(0): return false
+	if core_named_cover(edit marks: words, edit pages: indices, slot: 128)!=CORE_ALLOCATION_REFUSED: return false
+	if words.len!=1 or indices.len!=1 or words.at(0)!=9 or indices.at(0)!=0: return false
+	var state=CoreHeld(link: 5, listed: 1)
+	if core_named_cover(edit marks: words, edit pages: indices, slot: 64)!=0: return false
+	let add=core_named_toggle(edit held: state, edit marks: words, edit pages: indices, slot: 64)
+	let first=core_named_toggle(edit held: state, edit marks: words, edit pages: indices, slot: 3)
+	let second=core_named_toggle(edit held: state, edit marks: words, edit pages: indices, slot: 0)
+	return state.listed==1 and indices.at(0)==1 and words.at(0)==0 and words.at(1)==1
+
+pub fn test_core_fonts_mark_budget() -> bool:
+	facets no_gc, fuel
+	if not core_fonts_rollback(): return false
+	var held=CoreHeld(link: 0, listed: 0)
+	var marks: Arena[u64]=arena_new(24)
+	var pages: Arena[u32]=arena_new(8)
+	var undo: Arena[u32]=arena_new(4)
+	if core_named_mark(edit held:, edit marks:, edit pages:, edit undo:, slot: 1, adding: true)!=CORE_INVALID_PLAN: return false
+	if marks.len!=0 or pages.len!=0 or undo.len!=0: return false
+	held.link=5
+	if core_named_cover(edit marks:, edit pages:, slot: 65536)!=CORE_OUT_OF_BOUNDS: return false
+	if core_named_mark(edit held:, edit marks:, edit pages:, edit undo:, slot: 128, adding: true)!=CORE_ALLOCATION_REFUSED: return false
+	if marks.len!=0 or pages.len!=0 or undo.len!=0: return false
+	if core_named_mark(edit held:, edit marks:, edit pages:, edit undo:, slot: 63, adding: true)!=0: return false
+	if core_named_mark(edit held:, edit marks:, edit pages:, edit undo:, slot: 127, adding: true)!=CORE_ALLOCATION_REFUSED: return false
+	if marks.len!=2 or pages.len!=2 or undo.len!=1 or held.listed!=1: return false
+	if marks.at(0)!=0x8000000000000000 or marks.at(1)!=0 or pages.at(0)!=0: return false
+	let ignored=core_named_toggle(edit held:, edit marks:, edit pages:, slot: 128)
+	let rollback=core_named_toggle(edit held:, edit marks:, edit pages:, slot: undo.at(0))
+	if not undo.pop(): return false
+	if core_named_mark(edit held:, edit marks:, edit pages:, edit undo:, slot: 127, adding: true)!=0: return false
+	return held.listed==1 and pages.at(0)==1 and marks.at(1)==0x8000000000000000 and marks.at(0)==0
+
+pub fn test_core_fonts_visit() -> bool:
+	facets no_gc, fuel
+	if not core_fonts_rollback(): return false
+	var held=CoreHeld(link: 5, listed: 0)
+	var marks: Arena[u64]=arena_new(0)
+	var pages: Arena[u32]=arena_new(0)
+	var short: Arena[u64]=arena_new(8)
+	var spare: Arena[u32]=arena_new(0)
+	if core_named_cover(edit marks: short, edit pages: spare, slot: 64)!=CORE_ALLOCATION_REFUSED: return false
+	if short.len!=0 or spare.len!=0: return false
+	if core_named_cover(edit marks:, edit pages:, slot: 65535)!=0: return false
+	var roots: FixedArray[u32, 4]=fixed_new()
+	roots[0]=63
+	roots[1]=0
+	roots[2]=63
+	roots[3]=65535
+	for i in 0..<2:
+		let add=core_named_toggle(edit held:, edit marks:, edit pages:, slot: roots[i])
+	let mid=core_named_toggle(edit held:, edit marks:, edit pages:, slot: 69)
+	let last=core_named_toggle(edit held:, edit marks:, edit pages:, slot: 65535)
+	var masks: FixedArray[u64, 1024]=fixed_new()
+	if core_named_mask(roots: roots.as_slice(), edit masks: masks.as_mut_slice().take_mut(1023))!=CORE_OUT_OF_BOUNDS: return false
+	if core_named_mask(roots: roots.as_slice(), edit masks: masks.as_mut_slice())!=0: return false
+	for i in 0..<3:
+		var visit=core_named_visit()
+		var count=i
+		if i==2: count=4
+		let rs=roots.as_slice().take(count)
+		if i!=2:
+			if core_named_next(held:, marks:, pages:, roots: rs, masks: masks.as_slice(), edit visit:)!=0: return false
+		if i==0:
+			if core_named_next(held:, marks:, pages:, roots: rs, masks: masks.as_slice(), edit visit:)!=63: return false
+		if core_named_next(held:, marks:, pages:, roots: rs, masks: masks.as_slice(), edit visit:)!=69: return false
+		if i!=2:
+			if core_named_next(held:, marks:, pages:, roots: rs, masks: masks.as_slice(), edit visit:)!=65535: return false
+		if core_named_next(held:, marks:, pages:, roots: rs, masks: masks.as_slice(), edit visit:)!=CORE_NO_SLOT: return false
+		if visit.reads!=3: return false
+		if i==0 and visit.root_checks!=0: return false
+		if i!=0 and visit.root_checks!=3: return false
+	return true

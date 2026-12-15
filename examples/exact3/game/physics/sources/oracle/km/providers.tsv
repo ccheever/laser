@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	5	2	&	|	refused	4	let kind=as_u32(1)<<(input&1)
+providers.lsrk	5	2	<<	>>	refused	5	let kind=as_u32(1)<<(input&1)
+providers.lsrk	6	1	(store&kind)==0	false	refused	3	if (store&kind)==0: return 0
+providers.lsrk	6	1	==	!=	refused	4	if (store&kind)==0: return 0
+providers.lsrk	6	1	(store&kind)==0	true	refused	4	if (store&kind)==0: return 0
+providers.lsrk	6	2	&	|	refused	4	if (store&kind)==0: return 0
+providers.lsrk	7	1	==	!=	refused	3	if prior==kind: return kind+4
+providers.lsrk	7	1	prior==kind	true	refused	4	if prior==kind: return kind+4
+providers.lsrk	7	1	prior==kind	false	refused	5	if prior==kind: return kind+4
+providers.lsrk	7	2	+	-	refused	5	if prior==kind: return kind+4
+providers.lsrk	12	1	>=	>	refused	4	return input>=2 and receipt==(as_u32(1)<<(input&1))
+providers.lsrk	12	1	and	or	refused	5	return input>=2 and receipt==(as_u32(1)<<(input&1))
+providers.lsrk	12	1	==	!=	refused	4	return input>=2 and receipt==(as_u32(1)<<(input&1))
+providers.lsrk	12	2	&	|	refused	3	return input>=2 and receipt==(as_u32(1)<<(input&1))
+providers.lsrk	12	2	<<	>>	refused	4	return input>=2 and receipt==(as_u32(1)<<(input&1))
+providers.lsrk	16	1	and	or	refused	4	return present and owner==seen
+providers.lsrk	16	1	==	!=	refused	4	return present and owner==seen
+providers.lsrk	23	1	route==0	false	refused	3	if route==0:
+providers.lsrk	23	1	route==0	true	refused	4	if route==0:
+providers.lsrk	23	1	==	!=	refused	4	if route==0:
+providers.lsrk	24	1	==	!=	refused	3	if store==1: return 5
+providers.lsrk	24	1	store==1	false	refused	4	if store==1: return 5
+providers.lsrk	24	1	store==1	true	refused	4	if store==1: return 5
+providers.lsrk	26	1	(route&4)!=0	false	refused	5	if (route&4)!=0: return input+9
+providers.lsrk	26	1	!=	==	refused	4	if (route&4)!=0: return input+9
+providers.lsrk	26	1	(route&4)!=0	true	refused	5	if (route&4)!=0: return input+9
+providers.lsrk	26	2	+	-	refused	5	if (route&4)!=0: return input+9
+providers.lsrk	26	2	&	|	refused	4	if (route&4)!=0: return input+9
+providers.lsrk	27	2	+	-	refused	4	return input+1
+providers.lsrk	33	1	not success	false	refused	4	if not success: return 8
+providers.lsrk	33	1	not	(removed)	refused	3	if not success: return 8
+providers.lsrk	33	1	not success	true	refused	3	if not success: return 8
+providers.lsrk	34	1	not	(removed)	refused	4	if not ps_provenance(owner:, seen:, present:): return 9
+providers.lsrk	34	1	not ps_provenance(owner:, seen:, present:)	true	refused	4	if not ps_provenance(owner:, seen:, present:): return 9
+providers.lsrk	34	1	not ps_provenance(owner:, seen:, present:)	false	refused	5	if not ps_provenance(owner:, seen:, present:): return 9
+providers.lsrk	35	2	-	+	refused	4	let code=as_u32(2)-(request&1)
+providers.lsrk	35	2	&	|	refused	4	let code=as_u32(2)-(request&1)
+providers.lsrk	36	1	known	true	refused	4	if known: return code+4
+providers.lsrk	36	1	known	false	refused	4	if known: return code+4
+providers.lsrk	36	2	+	-	refused	4	if known: return code+4

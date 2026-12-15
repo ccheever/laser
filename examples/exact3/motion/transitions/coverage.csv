@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/parse.rs,705,src,complete,3,transitions/parse.lsrk foundation/word.lsrk transitions/transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
+motion/src/transition.rs,529,src,complete,3,transitions/transition.lsrk types.lsrk,Matching validation shortening running samples pending clocks and frame lowering
+motion/tests/bounded_motion_1209.rs,38,test,replayed,3,oracle/transition.rs oracle/property.rs,All eight selector inputs and the wire table. Original case integrated

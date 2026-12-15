@@ -1,0 +1,261 @@
+from "types.lsrk" import G3ClusterBounds, G3ClusterWork
+
+// State layout in words. Element zero is one plus the resident light count.
+// Zero denotes an empty view. Camera and header precede 256 light rows,
+// 256 six-word bounds and 3,456 membership masks of eight words each.
+const G3_GRID_LIGHT: u32=34
+const G3_GRID_BOX: u32=4130
+const G3_GRID_MASK: u32=5666
+const G3_GRID_CELLS: u32=3456
+
+// Request 0 is retained view state, 1 is a write command buffer, and 2
+// is the source data for those writes. At most 1,728 disjoint cell runs.
+@export_abi
+pub fn g3_grid_words(request: u32) -> u32:
+	if request==0: return 33314
+	if request==1: return 5960
+	if request==2: return 17960
+	if request==3: return G3_GRID_CELLS
+	return 0
+
+fn g3_grid_work() -> G3ClusterWork:
+	return G3ClusterWork(visited: 0, reached: 0, written: 0, bytes: 0, candidates: 0, allocations: 0, writes: 0)
+
+fn g3_grid_before(edit state: Slice[u32], n: u32) -> G3ClusterBounds:
+	let i=G3_GRID_BOX+n*6
+	return G3ClusterBounds(x0: state[i], x1: state[i+1], y0: state[i+2], y1: state[i+3], z0: state[i+4], z1: state[i+5])
+
+fn g3_grid_set(edit state: Slice[u32], n: u32, b: G3ClusterBounds) -> bool:
+	let i=G3_GRID_BOX+n*6
+	state[i]=b.x0
+	state[i+1]=b.x1
+	state[i+2]=b.y0
+	state[i+3]=b.y1
+	state[i+4]=b.z0
+	state[i+5]=b.z1
+	return true
+
+fn g3_grid_members(edit state: Slice[u32], edit dirty: Slice[u32], b: G3ClusterBounds, n: u32, add: bool) -> u64:
+	facets fuel
+	let bit=as_u32(1)<<(n%32)
+	var visited: u64=0
+	for z in b.z0..<b.z1:
+		for y in b.y0..<b.y1:
+			for x in b.x0..<b.x1:
+				let cell=(z*9+y)*16+x
+				let index=G3_GRID_MASK+cell*8+n/32
+				if add: state[index]=state[index]|bit
+				else: state[index]=state[index]&(bit^0xffffffff)
+				let slot=cell/32
+				dirty[slot]=dirty[slot]|(as_u32(1)<<(cell%32))
+				visited=visited+1
+	return visited
+
+fn g3_grid_key(x: f32) -> u32:
+	let bits=f32_to_bits(x)
+	if (bits&0x80000000)!=0: return bits^0xffffffff
+	return bits^0x80000000
+
+// Visit set bits in original index order. Ranking only changes a cell
+// with more than fifteen candidates. Equal scores keep the earlier slot.
+fn g3_grid_cell(edit state: Slice[u32], p, lights, view: Slice[u32], cell, start: u32, edit data: Slice[u32]) -> u32:
+	facets fuel
+	var indices: FixedArray[u32, 256]=fixed_new()
+	var len: u32=0
+	for j in 0..<8:
+		var bits=state[G3_GRID_MASK+cell*8+j]
+		var offset=j*32
+		while bits!=0:
+			if (bits&1)!=0:
+				indices[len]=offset
+				len=len+1
+			bits=bits>>1
+			offset=offset+1
+	var count=len
+	if len>15:
+		count=15
+		var keys: FixedArray[u32, 15]=fixed_new()
+		for i in 0..<len:
+			let n=indices[i]
+			let pos=g3_cluster_vec(data: view, at: n*6)
+			let dir=g3_cluster_vec(data: view, at: n*6+3)
+			let score=g3_grid_key(g3_cluster_rank(p:, light: lights.tail(16*n), cell:, pos:, direction: dir))
+			var j=i
+			if j>15: j=15
+			while j>0:
+				if keys[j-1]>=score: break
+				if j<15:
+					keys[j]=keys[j-1]
+					indices[j]=indices[j-1]
+				j=j-1
+			if j<15:
+				keys[j]=score
+				indices[j]=n
+	data[start]=count
+	data[start+1]=0
+	data[start+2]=0
+	data[start+3]=0
+	for i in 0..<count:
+		let at=start+(i+1)/4
+		data[at]=data[at]|(indices[i]<<(((i+1)%4)*8))
+	return len
+
+fn g3_grid_write(edit runs: Slice[u32], binding, offset, words: u32) -> bool:
+	let n=runs[0]
+	let at=2+n*3
+	runs[at]=binding
+	runs[at+1]=offset
+	runs[at+2]=words
+	runs[0]=n+1
+	return true
+
+fn g3_grid_same(edit state: Slice[u32], start: u32, values: Slice[u32], count: u32) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if f32_from_bits(state[start+i])!=f32_from_bits(values[i]): return false
+	return true
+
+fn g3_grid_camera(edit state: Slice[u32], cam: Slice[u32]) -> bool:
+	facets fuel
+	if state[0]==0: return false
+	for i in 0..<17:
+		if i==0 or i==5 or i==6:
+			if state[1+i]!=cam[i]: return false
+		else:
+			if f32_from_bits(state[1+i])!=f32_from_bits(cam[i]): return false
+	return true
+
+// All capacities are checked before changing the retained view. A caller
+// initializes a zero bank, lends it exclusively, and discards it on forget.
+// runs[0] counts (binding, byte offset, word count) triples. runs[1] is
+// the number of overflowing cells. Payload words are in submission order.
+@export_abi
+pub fn g3_grid_update(cam, lights, splits: Slice[u32], force: bool, edit state: Slice[u32], edit runs: Slice[u32], edit data: Slice[u32]) -> G3ClusterWork:
+	facets no_gc, fuel
+	var work=g3_grid_work()
+	if runs.len<g3_grid_words(1): return work
+	runs[0]=0xffffffff
+	if state.len<g3_grid_words(0) or data.len<g3_grid_words(2): return work
+	if cam.len<17 or splits.len<4 or lights.len>4096 or lights.len%16!=0: return work
+	if state[0]>257 or (cam[0]!=1 and cam[0]!=2): return work
+	runs[0]=0
+	runs[1]=0
+	let count=lights.len/16
+	var old: u32=0
+	if state[0]!=0: old=state[0]-1
+	let changed=not g3_grid_camera(edit state:, cam:)
+	let all_rows=force or changed
+	if not all_rows and count==old:
+		if g3_grid_same(edit state:, start: G3_GRID_LIGHT, values: lights, count: lights.len) and g3_grid_same(edit state:, start: 30, values: splits, count: 4): return work
+	var projection: FixedArray[u32, 44]=fixed_new()
+	var header: FixedArray[u32, 16]=fixed_new()
+	if not g3_cluster_project(cam:, edit dst: projection.as_mut_slice()): return work
+	if not g3_cluster_header(p: projection.as_slice(), splits:, edit dst: header.as_mut_slice()): return work
+	var used: u32=0
+	if force or not g3_grid_same(edit state:, start: 18, values: header.as_slice(), count: 16):
+		if not g3_grid_write(edit runs:, binding: 10, offset: 0, words: 16): return work
+		for i in 0..<16:
+			state[18+i]=header[i]
+			data[i]=header[i]
+		used=16
+	if all_rows:
+		if not g3_grid_write(edit runs:, binding: 10, offset: 64, words: 24): return work
+		for i in 0..<24:
+			data[used+i]=projection[20+i]
+		used=used+24
+	var dirty: FixedArray[u32, 108]=fixed_new()
+	var view: FixedArray[u32, 1536]=fixed_new()
+	var end=old
+	if count>old: end=count
+	for n in 0..<end:
+		let at=n*16
+		var update=all_rows or n>=old or n>=count
+		if n<count:
+			if not g3_cluster_local(p: projection.as_slice(), light: lights.tail(at), edit dst: view.as_mut_slice().tail_mut(n*6)): return work
+			if not update:
+				update=not g3_grid_same(edit state:, start: G3_GRID_LIGHT+at, values: lights.tail(at), count: 16)
+		if update:
+			if n<old:
+				let before=g3_grid_before(edit state:, n:)
+				work.visited=work.visited+g3_grid_members(edit state:, edit dirty: dirty.as_mut_slice(), b: before, n:, add: false)
+			var after=g3_cluster_empty()
+			if n<count:
+				after=g3_cluster_box(p: projection.as_slice(), pos: g3_cluster_vec(data: view.as_slice(), at: n*6), r: f32_from_bits(lights[at+3]))
+				work.visited=work.visited+g3_grid_members(edit state:, edit dirty: dirty.as_mut_slice(), b: after, n:, add: true)
+				if not g3_grid_write(edit runs:, binding: 11, offset: n*64, words: 16): return work
+				for j in 0..<16:
+					data[used+j]=lights[at+j]
+				used=used+16
+			if not g3_grid_set(edit state:, n:, b: after): return work
+	state[0]=count+1
+	for i in 0..<17:
+		state[i+1]=cam[i]
+	for i in 0..<lights.len:
+		state[G3_GRID_LIGHT+i]=lights[i]
+	var last: u32=3456
+	for word in 0..<108:
+		var bits=dirty[word]
+		if force: bits=0xffffffff
+		var cell=word*32
+		while bits!=0:
+			if (bits&1)!=0:
+				let candidates=g3_grid_cell(edit state:, p: projection.as_slice(), lights:, view: view.as_slice(), cell:, start: used, edit data:)
+				work.candidates=work.candidates+as_u64(candidates)
+				if candidates>15: runs[1]=runs[1]+1
+				if last+1==cell:
+					let j=runs[0]*3+1
+					runs[j]=runs[j]+4
+				else:
+					if not g3_grid_write(edit runs:, binding: 10, offset: 160+cell*16, words: 4): return work
+					work.writes=work.writes+1
+				last=cell
+				used=used+4
+				work.written=work.written+1
+			bits=bits>>1
+			cell=cell+1
+	work.reached=work.written
+	work.bytes=as_u64(used)*4
+	return work
+
+// Before truncation the renderer needs the number of *visible* lights.
+// Lend three words per light, one each for permutation, key and merge
+// scratch. The returned prefix is stable even when distances tie.
+@export_abi
+pub fn g3_cluster_nearest(cam, lights: Slice[u32], edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=lights.len/16
+	if lights.len%16!=0 or order.len<n*3: return 0xffffffff
+	var projection: FixedArray[u32, 44]=fixed_new()
+	if not g3_cluster_project(cam:, edit dst: projection.as_mut_slice()): return 0xffffffff
+	let eye=g3_cluster_vec(data: cam, at: 7)
+	var count: u32=0
+	for i in 0..<n:
+		let light=lights.tail(16*i)
+		let b=g3_cluster_bounds(p: projection.as_slice(), light:)
+		if b.x1!=0:
+			let d=gm_v3_sub(a: g3_cluster_vec(data: light, at: 0), b: eye)
+			order[n+i]=g3_grid_key(gm_v3_length_squared(d))
+			order[count]=i
+			count=count+1
+	var width: u32=1
+	while width<count:
+		var lo: u32=0
+		while lo<count:
+			var mid=lo+width
+			if mid>count: mid=count
+			var hi=mid+width
+			if hi>count: hi=count
+			var a=lo
+			var b=mid
+			for k in lo..<hi:
+				if b==hi or (a<mid and order[n+order[a]]<=order[n+order[b]]):
+					order[n*2+k]=order[a]
+					a=a+1
+				else:
+					order[n*2+k]=order[b]
+					b=b+1
+			lo=hi
+		for j in 0..<count:
+			order[j]=order[n*2+j]
+		width=width*2
+	return count

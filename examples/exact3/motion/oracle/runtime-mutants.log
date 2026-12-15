@@ -1,0 +1,107 @@
+check runtime/clock
+gesture_runtime/clock
+check runtime/deadline
+gesture_runtime/deadline
+check runtime/feel
+gesture_runtime/feel
+check runtime/height
+gesture_runtime/height
+check runtime/handoff
+gesture_runtime/handoff
+check runtime/primary
+gesture_runtime/primary
+check runtime/photo
+gesture_runtime/photo
+check runtime/spec
+gesture_runtime/spec
+check runtime/clipped
+gesture_runtime/clipped
+check runtime/spring
+Mutation failed ['gesture_runtime', 'spring'] $LASER test $LANE_ROOT/scratch/motion/mutant_gesture_runtime_spring.lsrk --json exited 0
+{"ok":true,"passed":2,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":8481.106}
+
+FAILED $LASER test $LANE_ROOT/scratch/motion/mutant_gesture_runtime_spring.lsrk --json exited 0
+{"ok":true,"passed":2,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":8481.106}
+
+check runtime/publish
+gesture_runtime/publish
+check runtime/rollback
+gesture_runtime/rollback
+check runtime/relation
+gesture_runtime/relation
+check runtime/detach
+gesture_runtime/detach
+check runtime/input
+gesture_runtime/input
+check runtime/read
+gesture_runtime/read
+check runtime/patch
+gesture_runtime/patch
+check runtime/haptics
+gesture_runtime/haptics
+check runtime/direction
+gesture_runtime/direction
+check runtime/companion
+gesture_runtime/companion
+check runtime/mapped
+gesture_runtime/mapped
+check runtime/capture
+gesture_runtime/capture
+check runtime/change
+gesture_runtime/change
+check runtime/detent
+gesture_runtime/detent
+check runtime/threshold
+gesture_runtime/threshold
+check runtime/signed
+gesture_runtime/signed
+check runtime/velocity
+gesture_runtime/velocity
+check runtime/commit
+gesture_runtime/commit
+check runtime/target
+gesture_runtime/target
+check runtime/serial
+gesture_runtime/serial
+check runtime/pivot
+gesture_runtime/pivot
+check runtime/pan
+gesture_runtime/pan
+check runtime/pinch
+gesture_runtime/pinch
+check runtime/focal
+gesture_runtime/focal
+check runtime/rotate
+gesture_runtime/rotate
+check runtime/angle
+gesture_runtime/angle
+check runtime/paired
+gesture_runtime/paired
+check runtime/partial
+gesture_runtime/partial
+check runtime/bounds
+gesture_runtime/bounds
+check runtime/stale
+gesture_runtime/stale
+check runtime/translate
+gesture_runtime/translate
+check runtime/scale
+gesture_runtime/scale
+check runtime/seed
+gesture_runtime/seed
+check runtime/recognizer
+gesture_runtime/recognizer
+check runtime/cancel
+gesture_runtime/cancel
+check runtime/strict
+gesture_runtime/strict
+check runtime/unregister
+gesture_runtime/unregister
+check runtime/down
+gesture_runtime/down
+check runtime/step
+gesture_runtime/step
+check runtime/advance
+gesture_runtime/advance
+check runtime/cancelNode
+gesture_runtime/cancelNode

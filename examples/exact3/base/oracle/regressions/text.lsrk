@@ -14,3 +14,12 @@ pub fn test_base_text() -> bool:
 	if base_ascii(edit s: buf.as_mut_slice(), upper: false)!=5 or buf[0]!=115: return false
 	if base_validate(b"\xed\xa0\x80")!=0x100000000: return false
 	return base_scalar(s: b"\xf0\x9f\x98\x80", at: 0)==0x40001f600
+
+@export_abi
+pub fn test_base_text_edges() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 1]=fixed_new()
+	if base_compare(a: b"ab", b: b"a")!=1: return false
+	if base_split(s: b"::", sep: 58, edit ends: a.as_mut_slice())!=-1: return false
+	var b: FixedArray[u8, 1]=fixed_new()
+	return base_encode_scalar(x: 128, at: 0, edit dst: b.as_mut_slice())==-1 and b[0]==0

@@ -1,0 +1,20 @@
+// Token names and optional font fields borrow ids in caller-held tables.
+// The type argument becomes a descriptor tag, independent of Kind.
+@export_abi
+pub fn forma_tokens_token_new(name,kind: u32) -> u64:
+	if kind>=4: return 0xffffffffffffffff
+	let t=FormaTokensToken(name:, kind:)
+	return (as_u64(t.kind)<<32)|as_u64(t.name)
+
+@export_abi
+pub fn forma_tokens_font(size: u64, weight: u32, italic: bool, line_height,family: u32, edit dst: Slice[u64]) -> bool:
+	if weight>65535 or dst.len<5: return false
+	var flag: u32=0
+	if italic: flag=1
+	let f=FormaTokensFont(size:, weight:, italic: flag, line_height:, family:)
+	dst[0]=f.size
+	dst[1]=as_u64(f.weight)
+	dst[2]=as_u64(f.italic)
+	dst[3]=as_u64(f.line_height)
+	dst[4]=as_u64(f.family)
+	return true

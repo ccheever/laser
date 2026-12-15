@@ -25,13 +25,6 @@ fn sh_det(a,b,c,d: f64) -> f64:
 	if neg: return -value
 	return value
 
-record ShEdge:
-	x: f64
-	y: f64
-	dx: f64
-	dy: f64
-	winding: i32
-
 fn sh_edge(points: Slice[i32],i: u32) -> ShEdge:
 	facets no_gc
 	let at=i*2
@@ -59,18 +52,6 @@ fn sh_crossing(e,f: ShEdge) -> f64:
 	if y<=f.y or y>=f.y+f.dy: return e.y
 	return y
 
-// The slope is bounded by the largest raw coordinate difference. Split
-// its square into high and low terms before adding one to limit error.
-fn sh_norm(slope: f64) -> f64:
-	facets no_gc
-	let t=134217729.0*slope
-	let high=t-(t-slope)
-	let low=slope-high
-	let square=high*high
-	let tail=(2.0*high+low)*low
-	if square>=1.0: return f64_sqrt(square+(1.0+tail))
-	return f64_sqrt(1.0+(square+tail))
-
 fn sh_bounded(y,lo,hi: f64) -> f64:
 	facets no_gc
 	return sh_lesser(a: sh_greater(a: y,b: lo),b: hi)
@@ -79,17 +60,23 @@ fn sh_evaluate(e: ShEdge,y,top,bottom,margin,dir: f64) -> f64:
 	facets no_gc
 	return dir*sh_edge_x(e:,y:)+sh_chord(radius: margin,d: sh_distance(top:,bottom:,y:))
 
+fn sh_candidate(i: u32,hi,top,bottom,t: f64) -> f64:
+	facets no_gc
+	var y=hi
+	if i==1: y=top
+	else if i==2: y=bottom
+	else if i==3: y=top+sh_lesser(a: t,b: 0.0)
+	else if i==4: y=bottom+sh_greater(a: t,b: 0.0)
+	return y
+
 fn sh_far(e: ShEdge,lo,hi,top,bottom,margin,dir: f64) -> f64:
 	facets no_gc, fuel
 	let slope=dir*e.dx/e.dy
-	let t=margin*(slope/sh_norm(slope))
+	let norm=f64_from_bits(base_hypot(x: f64_to_bits(slope),y: 0x3ff0000000000000))
+	let t=margin*(slope/norm)
 	var best=sh_evaluate(e:,y: lo,top:,bottom:,margin:,dir:)
 	for i in 0..<5:
-		var y=hi
-		if i==1: y=top
-		else if i==2: y=bottom
-		else if i==3: y=top+sh_lesser(a: t,b: 0.0)
-		else if i==4: y=bottom+sh_greater(a: t,b: 0.0)
+		let y=sh_candidate(i:,hi:,top:,bottom:,t:)
 		let v=sh_evaluate(e:,y: sh_bounded(y:,lo:,hi:),top:,bottom:,margin:,dir:)
 		if v>best: best=v
 	return best
@@ -164,9 +151,13 @@ fn sh_order(points: Slice[i32],mid,lower,upper: f64,base: u32,edit work: Slice[u
 		end+=1
 	return end
 
+fn sh_midpoint(lo,hi: f64) -> f64:
+	facets no_gc
+	return lo+(hi-lo)/2.0
+
 fn sh_slab(points: Slice[i32],parity: bool,lo,hi,top,bottom,margin,x,width: f64,wrap,used,start,base: u32,edit work: Slice[u64]) -> u64:
 	facets no_gc, fuel
-	let mid=lo+(hi-lo)/2.0
+	let mid=sh_midpoint(lo:,hi:)
 	let end=sh_order(points:,mid:,lower: top-margin,upper: bottom+margin,base:,edit work:)
 	var winding: i32=0
 	var left=end

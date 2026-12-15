@@ -1,0 +1,115 @@
+// Source scanning follows Rust's line heuristic, including stripping // before
+// counting braces. Names are ranges in the validated input. A short result
+// reports the full count and leaves only complete triples in the loan.
+fn vfy_left(s: Slice[u8], start: u32) -> u32:
+  facets fuel
+  var p=start
+  while p<s.len:
+    let c=base_scalar(s:, at: p)
+    if not base_whitespace(as_u32(c)): break
+    p=as_u32(c>>32)
+  return p
+
+fn vfy_right(s: Slice[u8], end: u32) -> u32:
+  facets fuel
+  var p=end
+  while p>0:
+    var at=p-1
+    while at>0 and (s[at]&192)==128: at=at-1
+    if not base_whitespace(as_u32(base_scalar(s:, at:))): break
+    p=at
+  return p
+
+fn vfy_prefix(s, needle: Slice[u8]) -> bool:
+  return s.len>=needle.len and s.eq_at(0,needle)
+
+fn vfy_braces(s: Slice[u8]) -> i32:
+  facets fuel
+  var delta: i32=0
+  var quoted=false
+  var escaped=false
+  for i in 0..<s.len:
+    let b=s[i]
+    if quoted:
+      if escaped: escaped=false
+      else if b==92: escaped=true
+      else if b==34: quoted=false
+    else:
+      if b==34: quoted=true
+      else if b==123: delta=delta+%1
+      else if b==125: delta=delta-%1
+  return delta
+
+fn vfy_name(s: Slice[u8]) -> u64:
+  facets fuel
+  var at: u32=0
+  if vfy_prefix(s:, needle: b"pub(crate) "): at=11
+  else if vfy_prefix(s:, needle: b"pub(super) "): at=11
+  else if vfy_prefix(s:, needle: b"pub(self) "): at=10
+  else if vfy_prefix(s:, needle: b"pub "): at=4
+  at=vfy_left(s:, start: at)
+  if not vfy_prefix(s: s.tail(at), needle: b"static "): return 0
+  at=vfy_left(s:, start: at+7)
+  if vfy_prefix(s: s.tail(at), needle: b"mut "): at=vfy_left(s:, start: at+4)
+  if at>=s.len or s[at]<65 or s[at]>90: return 0
+  var p=at+1
+  while p<s.len:
+    let c=s[p]
+    if not ((c>=65 and c<=90) or c==95 or (c>=48 and c<=57)): break
+    p=p+1
+  let colon=vfy_left(s:, start: p)
+  if colon>=s.len or s[colon]!=58: return 0
+  return (as_u64(at)<<32)|as_u64(p)
+
+@export_abi
+pub fn vfy_scan(source: Slice[u8], edit rows: Slice[u32]) -> i64:
+  facets fuel, no_gc
+  if base_validate(source)!=as_u64(source.len): return -1
+  var pos: u32=0
+  var line: u32=0
+  var count: u32=0
+  var pending=false
+  var skipping=false
+  var depth: i32=0
+  var target: i32=0
+  while pos<source.len:
+    line=line+1
+    let start=pos
+    var end=start
+    var comment=false
+    while pos<source.len:
+      let c=source[pos]
+      pos=pos+1
+      if c==10: break
+      if c==47 and pos<source.len and source[pos]==47: comment=true
+      if not comment: end=pos
+    let raw=source.take(end)
+    let left=vfy_left(s: raw, start:)
+    if left==end: continue
+    let right=vfy_right(s: raw, end:)
+    let text=raw.take(right).tail(left)
+    let delta=vfy_braces(text)
+    let before=depth
+    depth=depth+%delta
+    if skipping:
+      if depth<=target: skipping=false
+      continue
+    if vfy_prefix(s: text, needle: b"#[cfg(test)]"):
+      pending=true
+      continue
+    if pending:
+      if text[0]==35: continue
+      pending=false
+      if delta>0:
+        target=before
+        skipping=true
+        continue
+      if text[text.len-1]==59: continue
+    let name=vfy_name(text)
+    if name!=0:
+      if count<rows.len/3:
+        rows[count*3]=line
+        rows[count*3+1]=left+as_u32(name>>32)
+        rows[count*3+2]=left+as_u32(name)
+      count=count+1
+  return as_i64(count)

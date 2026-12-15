@@ -1,0 +1,73 @@
+fn lci_align(edit w: Slice[i32], a: i32) -> i32:
+	facets fuel
+	if a<8:
+		let _=lci_prop(edit w:, key: LCI_VERTICAL, value: a)
+	else:
+		let _=lci_prop(edit w:, key: LCI_OFFSET, value: -17+40*(a-8))
+	return w[0]
+
+fn lc_controls_vertical_align_controls(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	if i<60:
+		let a=i/6
+		let r=i/2%3
+		let root_font=lci_pick(i: r, a: 20, b: 38, c: 80)
+		let child=lci_pick(i: r, a: 10, b: 52, c: 110)
+		let line=lci_pick(i: r, a: 14, b: 60, c: 94)
+		let height=lci_pick(i: r, a: 12, b: 75, c: 176)
+		let atomic=i%2==1
+		let _=lci_vertical(edit w:, a: a)
+		let _=lci_text(edit w:, s: b" ")
+		let _=lci_num(edit w:, value: root_font)
+		let _=lci_text(edit w:, s: b"px parent ")
+		let _=lci_num(edit w:, value: child)
+		let _=lci_text(edit w:, s: b"px font ")
+		let _=lci_num(edit w:, value: line)
+		let _=lci_text(edit w:, s: b"px line ")
+		let _=lci_num(edit w:, value: height)
+		let _=lci_text(edit w:, s: b"px height atomic ")
+		let _=lci_bool(edit w:, yes: atomic)
+		let _=lci_node(edit w:, depth: 0, span: 0, s: b"x")
+		let _=lci_prop(edit w:, key: LCI_FONT, value: root_font)
+		let _=lci_prop(edit w:, key: LCI_LINE, value: root_font+4)
+		let _=lci_prop(edit w:, key: LCI_WIDTH, value: 540)
+		let _=lci_node(edit w:, depth: 1, span: 1, s: b"y")
+		let _=lci_prop(edit w:, key: LCI_FONT, value: child)
+		let _=lci_prop(edit w:, key: LCI_LINE, value: line)
+		let _=lci_align(edit w:, a:)
+		if atomic:
+			let _=lci_prop(edit w:, key: LCI_DISPLAY, value: 0)
+			let _=lci_prop(edit w:, key: LCI_WIDTH, value: 193)
+			let _=lci_prop(edit w:, key: LCI_HEIGHT, value: height)
+			let _=lci_prop(edit w:, key: LCI_MT, value: -3)
+			let _=lci_prop(edit w:, key: LCI_MB, value: 5)
+		else:
+			let _=lci_prop(edit w:, key: LCI_PT, value: 8)
+		return w[0]
+	let k=(i-60)/2
+	var outer=lci_pick(i: k, a: 2, b: 5, c: 3)
+	var inner=lci_pick(i: k, a: 6, b: 8, c: 4)
+	if k==3:
+		outer=4
+		inner=3
+	let size=24+96*(i%2)
+	let _=lci_text(edit w:, s: b"nested ")
+	let _=lci_vertical(edit w:, a: outer)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_vertical(edit w:, a: inner)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: size)
+	let _=lci_text(edit w:, s: b"px")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"x")
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: 30)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 540)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"z")
+	let _=lci_prop(edit w:, key: LCI_VERTICAL, value: outer)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 40)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: 50)
+	let _=lci_node(edit w:, depth: 2, span: 1, s: b"y")
+	let _=lci_align(edit w:, a: inner)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: size)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: size+6)
+	return w[0]

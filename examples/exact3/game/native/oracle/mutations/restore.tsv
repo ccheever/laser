@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+restore.lsrk	20	1	==	!=	refused	17	if completion==1:
+restore.lsrk	21	1	<=	<	refused	16	if request>=3 and request<=6: return 7
+restore.lsrk	25	1	request==6	false	refused	17	if request==6: return 10
+restore.lsrk	26	1	request==8	true	refused	18	if request==8: return 11

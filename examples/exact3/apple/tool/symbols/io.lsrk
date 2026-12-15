@@ -1,0 +1,123 @@
+// Private staging keeps both the success and error channels atomic.
+// Little-endian string lengths allow NULs and embedded newlines.
+fn at_symbols_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn at_symbols_word(edit buf: Arena[u8], value: u64, width: u32) -> bool:
+	facets fuel
+	for i in 0..<width:
+		if not buf.push(as_u8(value>>(8*i))): return false
+	return true
+
+fn at_symbols_string(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	if not at_symbols_word(edit buf:, value: as_u64(s.len), width: 4): return false
+	return at_symbols_put(edit buf:, s:)
+
+fn at_symbols_number(edit buf: Arena[u8], n: u64, width: u32) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	let end=base_padded(x: n, hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice())
+	if end<0: return false
+	for i in as_u32(end)..<width:
+		if not buf.push(32): return false
+	return at_symbols_put(edit buf:, s: digits.as_slice().take(as_u32(end)))
+
+fn at_symbols_publish(buf: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<buf.len: return -as_i64(buf.len)
+	for i in 0..<buf.len: dst[i]=buf.at(i)
+	return as_i64(buf.len)
+
+fn at_symbols_lossy(s: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<s.len:
+		let v=base_scalar(s:, at: pos)
+		let step=as_u32(v>>32)
+		if as_u32(v)==0xffffffff:
+			if not at_symbols_put(edit buf:, s: b"\xef\xbf\xbd"): return false
+			if step==0: break
+			pos+=step
+		else:
+			for i in pos..<step:
+				if not buf.push(s[i]): return false
+			pos=step
+	return true
+
+fn at_symbols_eq(a, b: Slice[u8]) -> bool:
+	facets fuel
+	return base_compare(a:,b:)==0
+
+fn at_symbols_ends(s, word: Slice[u8]) -> bool:
+	facets fuel
+	if word.len>s.len: return false
+	return at_symbols_eq(a: s.tail(s.len-word.len),b: word)
+
+fn at_symbols_find(s: Slice[u8], start: u32, c: u8) -> u32:
+	facets fuel
+	for i in start..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn at_symbols_trim(s: Slice[u8]) -> AtSpan:
+	facets fuel
+	var p: u32=0
+	var begin=s.len
+	var end=s.len
+	while p<s.len:
+		let c=base_scalar(s:, at: p)
+		let next=as_u32(c>>32)
+		if as_u32(c)==0xffffffff: break
+		if not base_whitespace(as_u32(c)):
+			if begin==s.len: begin=p
+			end=next
+		p=next
+	return AtSpan(start: begin, length: end-begin)
+
+record AtSymbolsCursor:
+	pos: u32
+	ok: bool
+
+fn at_symbols_get(s: Slice[u8], edit cur: AtSymbolsCursor, width: u32) -> u64:
+	facets fuel
+	if not cur.ok or width>s.len-cur.pos:
+		cur.ok=false
+		return 0
+	var v: u64=0
+	for i in 0..<width: v=v|(as_u64(s[cur.pos+i])<<(8*i))
+	cur.pos+=width
+	return v
+
+fn at_symbols_take(s: Slice[u8], edit cur: AtSymbolsCursor) -> AtSpan:
+	facets fuel
+	let n=as_u32(at_symbols_get(s:, edit cur:, width: 4))
+	let start=cur.pos
+	if n>s.len-start:
+		cur.ok=false
+		return AtSpan(start: 0,length: 0)
+	cur.pos+=n
+	return AtSpan(start:,length: n)
+
+const at_symbols_refused: i64=-4294967296
+const at_symbols_none: u32=0xffffffff
+
+fn at_symbols_finish(edit buf: Arena[u8], start: u32) -> bool:
+	facets fuel
+	let n=buf.len-start-4
+	for i in 0..<4: buf[start+i]=as_u8(n>>(8*i))
+	return true
+
+fn at_symbols_error(message: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<=message.len: return -as_i64(message.len)-1
+	dst[0]=1
+	for i in 0..<message.len: dst[i+1]=message[i]
+	return as_i64(message.len)+1
+
+fn at_symbols_contains(s, word: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s:, needle: word,start: 0)>=0

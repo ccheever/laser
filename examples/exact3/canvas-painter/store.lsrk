@@ -1,0 +1,175 @@
+// An allocation either reserves the entire block or requests a larger loan.
+// The pointer bitmap is used by cp_collect after publication.
+fn cp_alloc(edit h: Slice[u64],n: u32,refs: u64) -> u32:
+	facets no_gc, fuel
+	let p=h[0]+3
+	let end=p+as_u64(n)
+	if end>as_u64(h.len):
+		h[24]=end
+		return 0
+	let at=as_u32(p)
+	h[at-3]=as_u64(n)
+	h[at-2]=refs
+	h[at-1]=0
+	h[0]=end
+	for i in 0..<n:
+		h[at+i]=0
+	return at
+
+fn cp_copy(edit h: Slice[u64],dst,src,n: u32) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n:
+		h[dst+i]=h[src+i]
+	return
+
+fn cp_charge(edit h: Slice[u64],n: u64) -> bool:
+	if h[11]<n: return false
+	h[11]=h[11]-n
+	return true
+
+fn cp_default(edit h: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	for i in 32..<68:
+		h[i]=0
+	let _=cp_set_matrix(edit h:,i: 32,m: canvas_identity())
+	h[42]=cp_bits(gp_one)
+	h[47]=cp_bits(gp_one)
+	h[48]=cp_bits(gp_one)
+	h[51]=cp_bits(gp_float(10))
+	h[52]=cp_bits(gp_one)
+	h[64]=1
+	return
+
+@export_abi
+pub fn cp_new(edit h: Slice[u64],w,y: u32,unit_present: bool) -> u32:
+	facets no_gc, fuel
+	if w==0 or y==0: return 1
+	if h.len<300: return cp_GROW
+	for i in 0..<300:
+		h[i]=0
+	h[0]=300
+	h[1]=as_u64(w)
+	h[2]=as_u64(y)
+	if unit_present: h[3]=1
+	let _=cp_default(edit h:)
+	return 0
+
+fn cp_find(h: Slice[u64],root,id: u32) -> u32:
+	facets no_gc, fuel
+	var p=as_u32(h[root])
+	while p!=0:
+		if h[p+1]==as_u64(id): return p
+		p=as_u32(h[p])
+	return 0
+
+// Saved states and clips are persistent stacks. The draw chain points
+// backwards and the consumer reads it oldest first.
+fn cp_command(edit h: Slice[u64],tag,path,rule,op: u32) -> u32:
+	facets no_gc, fuel
+	let p=cp_alloc(edit h:,n: 26,refs: 5)
+	if p==0: return 0
+	h[p]=h[22]
+	h[22]=as_u64(p)
+	h[p+1]=as_u64(tag)
+	h[p+2]=as_u64(path)
+	h[p+3]=as_u64(rule)
+	h[p+4]=as_u64(op)
+	return p
+
+fn cp_level(edit h: Slice[u64],tag: u32) -> bool:
+	facets no_gc, fuel
+	return cp_command(edit h:,tag:,path: 0,rule: 0,op: 0)!=0
+
+fn cp_clip(edit h: Slice[u64],path,rule: u32) -> u32:
+	facets no_gc, fuel
+	if not cp_charge(edit h:,n: h[path]): return 51
+	if cp_command(edit h:,tag: 3,path:,rule:,op: 0)==0: return cp_GROW
+	return 0
+
+fn cp_restore_clips(edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var order: Arena[u32]=arena_new(0)
+	var state=32
+	while state!=0:
+		if not order.push(state): return 90
+		state=as_u32(h[state+35])
+	var below=0
+	var nodes: Arena[u32]=arena_new(0)
+	while order.len>0:
+		let depth=order.len
+		let level=order.at(depth-1)
+		order.pop()
+		var p=as_u32(h[level+34])
+		while p!=below and p!=0:
+			if not nodes.push(p): return 90
+			p=as_u32(h[p])
+		while nodes.len>0:
+			let count=nodes.len
+			let node=nodes.at(count-1)
+			nodes.pop()
+			let err=cp_clip(edit h:,path: as_u32(h[node+1]),rule: as_u32(h[node+2]))
+			if err!=0: return err
+		if order.len>0 and not cp_level(edit h:,tag: 1): return cp_GROW
+		below=as_u32(h[level+34])
+	return 0
+
+fn cp_outer(edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var state=32
+	while state!=0:
+		if not cp_level(edit h:,tag: 2): return cp_GROW
+		state=as_u32(h[state+35])
+	if not cp_level(edit h:,tag: 1): return cp_GROW
+	return 0
+
+@export_abi
+pub fn cp_begin(edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let _=cp_copy(edit h:,dst: 100,src: 0,n: 84)
+	let held=h[4]+h[55]
+	h[11]=0
+	if held<cp_POINTS: h[11]=cp_POINTS-%held
+	h[12]=cp_BLUR
+	h[22]=0
+	h[23]=0
+	if not cp_level(edit h:,tag: 1): return cp_GROW
+	return cp_restore_clips(edit h:)
+
+@export_abi
+pub fn cp_abort(edit h: Slice[u64],retry: bool) -> unit:
+	facets no_gc, fuel
+	let _=cp_copy(edit h:,dst: 0,src: 100,n: 13)
+	let _=cp_copy(edit h:,dst: 32,src: 132,n: 52)
+	h[22]=0
+	if not retry:
+		for j in 0..<2:
+			let g=68+8*j
+			h[g+4]=0
+			h[g+5]=0
+			h[g+6]=0
+	return
+
+@export_abi
+pub fn cp_capacity(h: Slice[u64]) -> u32:
+	return cp_capacity_for(words: h.len,needed: h[24])
+
+fn cp_capacity_for(words: u32,needed: u64) -> u32:
+	var size=as_u64(words)*2
+	if size>4294967295: size=4294967295
+	if needed>4294967295: return 0
+	if size<needed: size=needed
+	return as_u32(size)
+
+@export_abi
+pub fn cp_with_dashes(edit h: Slice[u64]) -> unit:
+	h[3]=1
+	return
+
+@export_abi
+pub fn cp_size(h: Slice[u64]) -> u64:
+	return h[1]|(h[2]<<32)
+
+// Narrow only after the boundary has checked the full host count.
+@export_abi
+pub fn cp_fits(n: u64) -> bool:
+	return n<=4294967295

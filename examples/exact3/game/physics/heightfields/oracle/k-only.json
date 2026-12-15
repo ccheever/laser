@@ -1,0 +1,42 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "$LASER verify port.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi native",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --target=wasm32 -o port.wasm",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off -c native/port.c -o port.o",
+      "exit": 0
+    },
+    {
+      "command": "llvm-ar rcs libport.a port.o",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk",
+      "exit": 0
+    }
+  ],
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
+  "k_sha256": "d6e6a2f5f6f801d6be4da6e8504dd43774afbb49b271b8aa595d8f5cdad1cbf3",
+  "lean": {
+    "approved": 58,
+    "residual": 59
+  },
+  "vectors_sha256": "b7fdf0b21a2220ee6d893810812ac015edd533e117bb3fadb813ef566ade464a",
+  "three_arm_tests": 42
+}

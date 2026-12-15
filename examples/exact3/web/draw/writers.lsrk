@@ -1,0 +1,33 @@
+// Immutable writer templates from drawing_layout.rs and drawing-pack.js.
+const WEB_DRAW_PACK: Slice[u8]=b"class DrawingValueError extends Error {}\nconst drawingShapeError = message => Error(message + '; check the declared drawing layout');\n\nfunction packDrawing(fixed, write) {\n    const limit = 1 << 20;\n    let buffer = new ArrayBuffer(256), view = new DataView(buffer), end = 0;\n    function reserve(n) {\n        const at = end;\n        end += n;\n        if (end > limit) throw new DrawingValueError('drawer arguments exceed 1 MiB');\n        if (end > buffer.byteLength) {\n            const larger = new Uint8Array(Math.max(end, buffer.byteLength * 2));\n            larger.set(new Uint8Array(buffer));\n            buffer = larger.buffer;\n            view = new DataView(buffer);\n        }\n        return at;\n    }\n    function number(at, n) {\n        if (typeof n !== 'number') throw drawingShapeError('drawer number needs a number');\n        if (!Number.isFinite(n)) throw new DrawingValueError('drawer number needs a finite value');\n        view.setFloat64(at,n,true);\n    }\n"
+const WEB_DRAW_BOOLEAN: Slice[u8]=b"    function boolean(at, b) {\n        if (typeof b !== 'boolean') throw drawingShapeError('drawer boolean needs true or false');\n        view.setUint32(at,+b,true);\n    }\n"
+const WEB_DRAW_SPAN: Slice[u8]=b"    function span(at, start, length) {\n        view.setUint32(at,start,true);\n        view.setUint32(at+4,length,true);\n    }\n"
+const WEB_DRAW_TEXT: Slice[u8]=b"    function text(at, s) {\n        if (typeof s !== 'string') throw drawingShapeError('drawer string needs text');\n        if (s.length > limit-end) throw new DrawingValueError('drawer arguments exceed 1 MiB');\n        const bytes = drawEncoder.encode(s);\n        const start = reserve((bytes.length+7)&~7);\n        new Uint8Array(buffer,start,bytes.length).set(bytes);\n        span(at,start,bytes.length);\n    }\n"
+const WEB_DRAW_LIST: Slice[u8]=b"    function list(at, rows, size, writeRow) {\n        if (!Array.isArray(rows)) throw drawingShapeError('drawer list needs an array');\n        const start = reserve(rows.length*size);\n        span(at,start,rows.length);\n        for (let i = 0; i < rows.length; i++) writeRow(start+i*size,rows[i]);\n    }\n"
+const WEB_DRAW_RECORD: Slice[u8]=b"    function record(row, length) {\n        if (!Array.isArray(row) || row.length !== length)\n            throw drawingShapeError('drawer record differs from its declared field count');\n    }\n"
+
+fn web_draw_writers(edit buf: Arena[u8],mask: u32) -> bool:
+	if (mask&2)!=0:
+		if not web_draw_put(edit buf:, s: b"const drawEncoder = new TextEncoder();\n"): return false
+	if not web_draw_put(edit buf:, s: WEB_DRAW_PACK): return false
+	if (mask&10)!=0:
+		if not web_draw_put(edit buf:, s: WEB_DRAW_SPAN): return false
+	if (mask&2)!=0:
+		if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+	if (mask&4)!=0:
+		if not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN): return false
+	if (mask&8)!=0:
+		if not web_draw_put(edit buf:, s: WEB_DRAW_LIST): return false
+	if (mask&16)!=0:
+		if not web_draw_put(edit buf:, s: WEB_DRAW_RECORD): return false
+	if not web_draw_put(edit buf:, s: b"    reserve(fixed);\n    write("): return false
+	if not web_draw_arguments(edit buf:,mask:): return false
+	if not web_draw_put(edit buf:, s: b");\n    return buffer.slice(0,end);\n}\n"): return false
+	return true
+
+@export_abi
+pub fn web_draw_pack(mask: u32,edit dst: Slice[u8]) -> i64:
+	if mask>31: return -3
+	var buf: Arena[u8]=arena_new(0)
+	if not web_draw_writers(edit buf:,mask:): return -1
+	return web_draw_copy(s: buf.as_slice(),edit dst:)

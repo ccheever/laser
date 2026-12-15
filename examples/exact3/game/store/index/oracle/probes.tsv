@@ -1,0 +1,9 @@
+entry	binary	case
+store.gs_prepared	store_boundaries	-
+store.gs_prepared_dense	store_boundaries	-
+store.gs_band_commit	store_boundaries	-
+store.gs_index_slot	store_boundaries	-
+store.gs_sparse_live	store_boundaries	-
+store.gs_sparse_path	store_boundaries	-
+store.gs_staging_compact	store_boundaries	-
+store.gs_staging_contract	store_boundaries	-

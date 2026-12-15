@@ -1,0 +1,25 @@
+from "shared.lsrk" import GmCalibration
+from "integral.lsrk" import base_round
+
+// Each limb converts exactly. The addition performs the single rounding
+// of a full unsigned 64-bit conversion, including halfway cases above 2^63.
+fn gm_ticks_float(n: u64) -> f64:
+	return u32_to_f64(as_u32(n>>32))*4294967296.0+u32_to_f64(as_u32(n))
+
+fn gm_ticks_delta(start, end: u64, base, now: GmCalibration) -> u64:
+	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+	if end<=start: return 0
+	let scale=gm_ticks_float(now.cpu-base.cpu)/gm_ticks_float(now.gpu-base.gpu)
+	let nanos=f64_from_bits(base_round(f64_to_bits(gm_ticks_float(end-start)*scale)))
+	if nanos>=18446744073709551616.0: return 0xffffffffffffffff
+	if nanos>=9223372036854775808.0:
+		return as_u64(f64_to_i64_sat(nanos-9223372036854775808.0))|0x8000000000000000
+	return as_u64(f64_to_i64_sat(nanos))
+
+// The greatest binary64 below 2^64 is 2^64-2048, so MAX denotes None.
+@export_abi
+pub fn gm_convert_ticks(start, end, cpu0, gpu0, cpu1, gpu1: u64) -> u64:
+	let base=GmCalibration(cpu: cpu0, gpu: gpu0)
+	let now=GmCalibration(cpu: cpu1, gpu: gpu1)
+	return gm_ticks_delta(start:, end:, base:, now:)

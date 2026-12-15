@@ -1,0 +1,68 @@
+fn gc_entities_match(edit p: Slice[u64], m: GcPagedMap, expected: Slice[u8], digest: u64) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 196]=fixed_new()
+	let n=gc_paged_map_encode(p:, m:, layout: 2, edit dst: bytes.as_mut_slice())
+	if n==0 or n!=expected.len: return false
+	for i in 0..<n:
+		if bytes[i]!=expected[i]: return false
+	let sum=gc_paged_map_digest(edit p:, m:, layout: 2, cached: false)
+	return sum.kind==0 and sum.key==digest
+
+@export_abi
+pub fn gc_entities_replay(data: Slice[u8]) -> u32:
+	facets fuel
+	var store: FixedArray[u32, 278]=fixed_new()
+	var live: FixedArray[u64, 8]=fixed_new()
+	var rejected: FixedArray[u64, 16]=fixed_new()
+	var pool: FixedArray[u64, 1156]=fixed_new()
+	let p=pool.as_mut_slice()
+	let w=store.as_mut_slice()
+	var m=GcPagedMap(index: 0, rows: 0)
+	var pos: u32=0
+	while pos<data.len:
+		let err=pos+1
+		let op=data.read_u32_le(pos)
+		pos+=4
+		if op==0:
+			if m.index!=0 or not gc_world_new(edit store: w): return err
+			m=gc_pages_create(edit p:, set_only: false)
+			if m.index==0: return err
+		else if m.index==0: return err
+		else if op<=3:
+			let e=GcEntity(index: data.read_u32_le(pos), generation: data.read_u32_le(pos+4))
+			let value=data.read_u32_le(pos+8)
+			pos+=12
+			if op==1:
+				let actual=gc_world_spawn(edit store: w, bytes: b"")
+				if actual.index!=e.index or actual.generation!=e.generation: return err
+			else if op==2:
+				if not gc_world_despawn(edit store: w, entity: e): return err
+			else:
+				let key=(as_u64(e.index)<<32)|as_u64(e.generation)
+				let r=gc_paged_map_insert(edit p:, m:, key:, value:)
+				if r.status!=0: return err
+		else if op==6:
+			if not gc_world_liveness(store: w, edit live: live.as_mut_slice()): return err
+			let result=gc_prune_dead_entities(edit p:, m:, live: live.as_slice(), edit scratch: rejected.as_mut_slice())
+			if result.status!=0 or result.written!=data.read_u32_le(pos): return err
+			pos+=4
+		else if op==4 or op==5 or op==7:
+			let size=data.read_u32_le(pos)
+			let digest=data.read_u64_le(pos+4)
+			let expected=data.tail(pos+12).take(size)
+			if op==5:
+				let decoded=gc_paged_map_decode(edit p:, src: expected, layout: 2, set_only: false)
+				if decoded.status!=0 or decoded.at!=size: return err
+				let loaded=GcPagedMap(index: decoded.index, rows: decoded.rows)
+				if not gc_entities_match(edit p:, m: loaded, expected:, digest:): return err
+				if not gc_pages_drop(edit p:, m: loaded): return err
+			else:
+				if not gc_entities_match(edit p:, m:, expected:, digest:): return err
+			if op==7:
+				if not gc_pages_drop(edit p:, m:): return err
+				if p[0]!=p[2]: return err
+				m=GcPagedMap(index: 0, rows: 0)
+			pos+=12+size
+		else: return err
+	if m.index!=0: return 1
+	return 0

@@ -1,0 +1,29 @@
+{
+  "commands": [
+    "$LASER build $CARGO_TARGET_DIR/session-pair/sa.lsrk --symbol-prefix sa_ --release --lean --emit-abi $CARGO_TARGET_DIR/session-pair/sa --static-lib $CARGO_TARGET_DIR/session-pair/sa/libsa.a",
+    "$LASER build $CARGO_TARGET_DIR/session-pair/she.lsrk --symbol-prefix she_ --release --lean --emit-abi $CARGO_TARGET_DIR/session-pair/she --static-lib $CARGO_TARGET_DIR/session-pair/she/libshe.a",
+    "python3 -B oracle/adapter/prepare.py $CARGO_TARGET_DIR/session-reference/session/api",
+    "python3 -B oracle/adapter/prepare.py $CARGO_TARGET_DIR/session-reference/session/host/engine",
+    "cargo test --offline --locked -p exact-session-api",
+    "cargo test --offline --locked -p exact-session-host-engine",
+    "cargo test --offline --locked -p exact-session-host-conformance"
+  ],
+  "passed": {
+    "exact-session-api": 1,
+    "exact-session-host-engine": 14,
+    "exact-session-host-conformance": 36
+  },
+  "sources": {
+    "sa": "dd19346202aa9c32acafa1824b8088326af22df0436c6b1915a8ad4414ecbfb9",
+    "she": "a050b6bf7b6b20c852f5a361b45073c0b8809d2cb7edc3c5d06f8d9f339c3cd5"
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "base_snapshot": {
+    "api": "006",
+    "engine": "006"
+  },
+  "restored_reference": true
+}

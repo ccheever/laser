@@ -1,0 +1,190 @@
+{
+  "command": "python3 -B oracle/quick.py focused",
+  "observed": {
+    "expr::dataset::tests::generated_dataset_expressions_carry_their_helpers": {
+      "web_dataset_color": 30,
+      "web_dataset_walk": 8,
+      "web_expr_conditional": 2,
+      "web_expr_disposition": 28,
+      "web_expr_finish": 58,
+      "web_expr_literal": 96,
+      "web_expr_merge": 6,
+      "web_expr_primitive": 2,
+      "web_expr_print": 18,
+      "web_expr_schedule": 52,
+      "web_expr_script": 16,
+      "web_function_helper": 18,
+      "web_lower_definitions": 12,
+      "web_lower_has": 38,
+      "web_lower_union": 2,
+      "web_lower_with": 40,
+      "web_number_rows": 2
+    },
+    "expr_tests::an_unclosed_condition_cannot_release_a_refresh": {
+      "web_expr_finish": 1,
+      "web_expr_schedule": 1
+    },
+    "expr_tests::every_lowered_row_presents_what_the_runner_presents": {
+      "web_dataset_status": 101,
+      "web_dataset_walk": 2,
+      "web_expr_arity": 182,
+      "web_expr_conditional": 19,
+      "web_expr_disposition": 1188,
+      "web_expr_finish": 231,
+      "web_expr_frames": 5,
+      "web_expr_literal": 211,
+      "web_expr_merge": 2,
+      "web_expr_primitive": 188,
+      "web_expr_print": 136,
+      "web_expr_schedule": 228,
+      "web_expr_script": 9,
+      "web_function_helper": 134,
+      "web_lower_definitions": 5,
+      "web_lower_has": 19,
+      "web_lower_helper_source": 12,
+      "web_lower_with": 23,
+      "web_number_rows": 1
+    },
+    "expr_tests::expr_cases_for_the_browser": {
+      "web_dataset_status": 101,
+      "web_dataset_walk": 2,
+      "web_expr_arity": 182,
+      "web_expr_conditional": 19,
+      "web_expr_disposition": 836,
+      "web_expr_finish": 231,
+      "web_expr_frames": 5,
+      "web_expr_literal": 211,
+      "web_expr_merge": 2,
+      "web_expr_primitive": 188,
+      "web_expr_print": 136,
+      "web_expr_schedule": 228,
+      "web_expr_script": 9,
+      "web_function_helper": 134,
+      "web_lower_definitions": 5,
+      "web_lower_has": 19,
+      "web_lower_with": 23,
+      "web_number_rows": 1
+    },
+    "expr_tests::finite_condition_derives_stay_compact_and_refuse_eager_inlining_seed": {
+      "web_checked_concat": 8,
+      "web_dataset_walk": 1,
+      "web_expr_arity": 36754,
+      "web_expr_conditional": 1417,
+      "web_expr_finish": 1440,
+      "web_expr_frames": 1114,
+      "web_expr_literal": 2206,
+      "web_expr_page": 248,
+      "web_expr_primitive": 2414,
+      "web_expr_schedule": 1104,
+      "web_lower_with": 8
+    },
+    "expr_tests::helper_uses_include_reachable_helper_dependencies_only": {
+      "web_lower_helper_source": 36
+    },
+    "expr_tests::id_text_constant_keeps_eager_derive_unfolding": {
+      "web_expr_finish": 2,
+      "web_expr_frames": 1,
+      "web_expr_literal": 1,
+      "web_expr_schedule": 2
+    },
+    "expr_tests::interpolated_lengths_check_each_reachable_string_once": {
+      "web_dataset_walk": 5,
+      "web_expr_arity": 31,
+      "web_expr_conditional": 1707,
+      "web_expr_finish": 39,
+      "web_expr_frames": 26,
+      "web_expr_literal": 872,
+      "web_expr_schedule": 31
+    },
+    "expr_tests::interpolated_lengths_work_with_derive_cache_enabled": {
+      "web_dataset_walk": 1,
+      "web_expr_arity": 3,
+      "web_expr_conditional": 7,
+      "web_expr_finish": 5,
+      "web_expr_frames": 4,
+      "web_expr_literal": 16,
+      "web_expr_page": 10,
+      "web_expr_schedule": 5
+    },
+    "expr_tests::lexical_concat_checks_at_most_one_pass_over_the_operands": {
+      "web_lower_definitions": 2,
+      "web_lower_with": 1
+    },
+    "expr_tests::negative_literals_under_sub_and_neg_are_parenthesized": {
+      "web_expr_arity": 6,
+      "web_expr_finish": 2,
+      "web_expr_literal": 3,
+      "web_expr_primitive": 4,
+      "web_expr_schedule": 2
+    },
+    "expr_tests::only_state_access_needs_the_page_slot_numbers": {
+      "web_dataset_walk": 1,
+      "web_expr_disposition": 1,
+      "web_expr_finish": 2,
+      "web_expr_literal": 1,
+      "web_expr_print": 1,
+      "web_expr_schedule": 2,
+      "web_function_helper": 1
+    },
+    "expr_tests::page_failure_text_requires_a_scalar_field": {
+      "web_expr_disposition": 4,
+      "web_expr_finish": 2,
+      "web_expr_page": 2,
+      "web_expr_print": 2,
+      "web_expr_schedule": 4,
+      "web_function_helper": 2
+    },
+    "expr_tests::seeded_first_guard_collector_loses_the_later_guard": {
+      "web_expr_arity": 1,
+      "web_expr_disposition": 4,
+      "web_expr_finish": 1,
+      "web_expr_primitive": 1,
+      "web_expr_print": 1,
+      "web_expr_schedule": 2,
+      "web_function_helper": 1
+    },
+    "expr_tests::seeded_wrong_lowerings_and_an_unused_helper_are_refused": {
+      "web_dataset_status": 101,
+      "web_dataset_walk": 2,
+      "web_expr_arity": 182,
+      "web_expr_conditional": 19,
+      "web_expr_disposition": 836,
+      "web_expr_finish": 231,
+      "web_expr_frames": 5,
+      "web_expr_literal": 211,
+      "web_expr_merge": 2,
+      "web_expr_primitive": 188,
+      "web_expr_print": 136,
+      "web_expr_schedule": 228,
+      "web_expr_script": 9,
+      "web_function_helper": 134,
+      "web_lower_definitions": 5,
+      "web_lower_has": 19,
+      "web_lower_helper_source": 36,
+      "web_lower_with": 23,
+      "web_number_rows": 1
+    },
+    "expr_tests::slot_numbers_follow_shared_initializers_and_skip_unread_state": {
+      "web_dataset_walk": 1
+    },
+    "expr_tests::the_fixture_is_generated_from_the_table": {
+      "web_expr_disposition": 100
+    },
+    "expr_tests::transfer_html_checks_utf8_expansion_before_replacing": {
+      "web_lower_helper_source": 2
+    },
+    "expr_tests::zero_argument_refusal_never_panics": {
+      "web_expr_disposition": 1,
+      "web_expr_schedule": 1
+    },
+    "number_rows::tests::parsed_record_fields_follow_decoded_changes_without_retaining_retired_rows": {
+      "web_lower_helper_source": 1
+    },
+    "number_rows::tests::seeded_retained_decode_hooks_require_one_anchor": {
+      "web_lower_has": 6,
+      "web_lower_with": 1,
+      "web_number_rows": 10
+    }
+  },
+  "passed": 21
+}

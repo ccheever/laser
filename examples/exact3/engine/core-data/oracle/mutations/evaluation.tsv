@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+evaluation.lsrk	9	1	paged	true	refused	2	if paged: stage=3
+evaluation.lsrk	10	1	gate	false	refused	2	if gate: stage=1
+evaluation.lsrk	14	1	or	and	SURVIVED	2	if run.stage!=stage or stage<1 or stage>5 or run.at!=index: return false
+evaluation.lsrk	19	1	stage==1 or stage==2	false	refused	2	if stage==1 or stage==2:
+evaluation.lsrk	24	1	stage==2 or tag!=1 or value==0	false	refused	2	if stage==2 or tag!=1 or value==0:
+evaluation.lsrk	25	1	not	(removed)	refused	3	if stage==1 and run.mounted and not run.paged:
+evaluation.lsrk	41	1	true	false	SURVIVED	3	return true
+evaluation.lsrk	49	1	run.at==run.argc	true	refused	2	if run.at==run.argc:
+evaluation.lsrk	51	1	run.bad!=CD_NONE	false	refused	2	if run.bad!=CD_NONE:
+evaluation.lsrk	64	1	and	or	refused	1	let open=run.question!=4 and not unmount
+evaluation.lsrk	83	1	not run.paged or (run.stage!=4 and run.stage!=6) or run.at!=0	false	refused	2	if not run.paged or (run.stage!=4 and run.stage!=6) or run.at!=0: return 4
+evaluation.lsrk	86	1	action==0 or action==3	false	SURVIVED	3	if action==0 or action==3: run.stage=6

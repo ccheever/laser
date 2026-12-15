@@ -1,0 +1,291 @@
+// The scene vocabulary is in wire order, with aliases separated by '/'.
+const CP_NATIVE_CONTENT: Slice[u8]=b"on/off name honorific-prefix given-name additional-name family-name honorific-suffix nickname organization-title organization username current-password new-password one-time-code street-address address-line1 address-line2 address-level3 address-level2 address-level1 country-name postal-code cc-name cc-given-name cc-additional-name cc-family-name cc-number cc-exp cc-exp-month cc-exp-year cc-csc cc-type bday bday-day bday-month bday-year tel email url"
+
+fn cp_native_choice(s,words: Slice[u8], fold: bool) -> u32:
+	var start: u32=0
+	var ordinal: u32=0
+	let n=words.len+1
+	for i in 0..<n:
+		if i<words.len and words[i]!=32 and words[i]!=47: continue
+		let key=words.tail(start).take(i-start)
+		if fold:
+			if cp_native_ci(s:,key:): return ordinal
+		else if cp_native_eq(s:,key:): return ordinal
+		if i<words.len and words[i]==32: ordinal+=1
+		start=i+1
+	return CP_NATIVE_NONE
+
+fn cp_native_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+// 0..38 set content, 255 preserves it, bit 8 disables spelling and
+// correction. Invalid prefix and unsupported content have distinct errors.
+@export_abi
+pub fn cp_native_autocomplete(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 513
+	var offsets: FixedArray[u32,10]=fixed_new()
+	var n: u32=0
+	var i: u32=0
+	while i<s.len:
+		if cp_native_space(s[i]):
+			i+=1
+			continue
+		if n==5: return 513
+		offsets[n*2]=i
+		while i<s.len and not cp_native_space(s[i]):
+			i+=1
+		offsets[n*2+1]=i
+		n+=1
+	if n==0: return 255
+	let last=offsets[n*2-2]
+	if cp_native_ci(s:s.tail(last).take(offsets[n*2-1]-last),key:b"webauthn"): n-=1
+	if n==0: return 255
+	n-=1
+	let start=offsets[n*2]
+	let content=s.tail(start).take(offsets[n*2+1]-start)
+	let contact=cp_native_choice(s:content,words:b"tel email impp",fold:true)!=CP_NATIVE_NONE or (content.len>=4 and cp_native_ci(s:content.take(4),key:b"tel-"))
+	if n!=0 and contact:
+		let a=offsets[n*2-2]
+		if cp_native_choice(s:s.tail(a).take(offsets[n*2-1]-a),words:b"home work mobile fax pager",fold:true)!=CP_NATIVE_NONE: n-=1
+	if n!=0:
+		let a=offsets[n*2-2]
+		if cp_native_choice(s:s.tail(a).take(offsets[n*2-1]-a),words:b"shipping billing",fold:true)!=CP_NATIVE_NONE: n-=1
+	if n!=0:
+		let a=offsets[n*2-2]
+		if offsets[n*2-1]-a>8 and cp_native_ci(s:s.tail(a).take(8),key:b"section-"): n-=1
+	if n!=0: return 513
+	if cp_native_ci(s:content,key:b"on"): return 255
+	let value=cp_native_choice(s:content,words:CP_NATIVE_CONTENT,fold:true)
+	if value==CP_NATIVE_NONE: return 514
+	if value==0 and start==offsets[0] and offsets[2]==0: return 256
+	return value
+
+fn cp_native_special(ty: Slice[u8], fold: bool) -> bool:
+	return cp_native_choice(s:ty,words:b"email url password",fold:)!=CP_NATIVE_NONE
+
+fn cp_native_value(id: u32, s: Slice[u8]) -> u32:
+	if id==61: return cp_native_choice(s:,words:b"none closerequest any",fold:false)
+	if id==266: return cp_native_choice(s:,words:b"auto visible hidden",fold:false)
+	if id==279: return cp_native_choice(s:,words:b"title message actions",fold:false)
+	if id==40: return cp_native_choice(s:,words:b"auto/contain cover",fold:false)
+	if id==57: return cp_native_choice(s:,words:b"none/off sentences/on words characters",fold:true)
+	if id==39: return cp_native_choice(s:,words:b"text none numeric/number decimal tel email url search",fold:true)
+	if id==230: return cp_native_choice(s:,words:b"enter done go next search send",fold:true)
+	if id==70: return cp_native_choice(s:,words:b"show-modal close request-close show-popover hide-popover toggle-popover",fold:true)
+	return CP_NATIVE_NONE
+
+// Carried strings are absolute [start,end] pairs or [NONE,NONE].
+// Caller projects non-string values as absent. Transport errors precede reads.
+fn cp_native_properties(spans: Slice[u32], text: Slice[u8], count: u32) -> bool:
+	if spans.len!=count*2: return false
+	for i in 0..<count:
+		let a=spans[i*2]
+		let b=spans[i*2+1]
+		if a==CP_NATIVE_NONE and b==CP_NATIVE_NONE: continue
+		if a>b or b>text.len or base_validate(text.tail(a).take(b-a))!=as_u64(b-a): return false
+	return true
+
+fn cp_native_word(spans: Slice[u32], text: Slice[u8], i: u32, key: Slice[u8]) -> bool:
+	let a=spans[i*2]
+	return a!=CP_NATIVE_NONE and spans[i*2+1]-a==key.len and text.eq_at(a,key)
+
+@export_abi
+pub fn cp_native_field(ty,text: Slice[u8], spans: Slice[u32], multiple: bool, disabled: u32, edit row: Slice[u32]) -> u32:
+	if row.len<11 or disabled>7 or base_validate(ty)!=as_u64(ty.len) or not cp_native_properties(spans:,text:,count:7): return 1
+	row[8]=0
+	if cp_native_word(spans:,text:,i:0,key:b"markdown"): row[8]=1
+	row[7]=0
+	if multiple and cp_native_eq(s:ty,key:b"email"): row[7]=1
+	for i in 1..<5:
+		let a=spans[i*2]
+		if a==CP_NATIVE_NONE: continue
+		let value=text.tail(a).take(spans[i*2+1]-a)
+		if i==4:
+			let result=cp_native_autocomplete(value)
+			if result>256: return result
+			if result!=255: row[4]=result&255
+			row[6]=result>>8
+			row[5]=row[5]|row[6]
+		else:
+			if i==1 and cp_native_special(ty:,fold:false): continue
+			var id: u32=57
+			if i==2: id=39
+			if i==3: id=230
+			let result=cp_native_value(id:,s:value)
+			if result==CP_NATIVE_NONE: return id
+			row[i]=result
+	if cp_native_word(spans:,text:,i:5,key:b"off"): row[5]=row[5]|1
+	if cp_native_word(spans:,text:,i:6,key:b"false"): row[6]=row[6]|1
+	row[10]=disabled
+	return 0
+
+@export_abi
+pub fn cp_native_dialog(text: Slice[u8], spans: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if dst.len<4 or not cp_native_properties(spans:,text:,count:3): return 1
+	var closes: u32=1
+	if spans[0]!=CP_NATIVE_NONE:
+		closes=cp_native_value(id:61,s:text.tail(spans[0]).take(spans[1]-spans[0]))
+		if closes==CP_NATIVE_NONE: return 61
+	var grabber: u32=0
+	if spans[4]!=CP_NATIVE_NONE:
+		grabber=cp_native_value(id:266,s:text.tail(spans[4]).take(spans[5]-spans[4]))
+		if grabber==CP_NATIVE_NONE: return 266
+	dst[0]=closes
+	dst[1]=0
+	dst[2]=0
+	dst[3]=grabber
+	if spans[2]!=CP_NATIVE_NONE:
+		let start=spans[2]
+		let end=spans[3]
+		for i in start..<end:
+			if text[i]!=32:
+				dst[1]=start
+				dst[2]=end-start
+				break
+	return 0
+
+@export_abi
+pub fn cp_native_part(present: bool, s: Slice[u8], destructive: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<2: return 1
+	var part: u32=0
+	if present:
+		let choice=cp_native_value(id:279,s:)
+		if choice==CP_NATIVE_NONE: return 279
+		part=choice+1
+	dst[0]=part
+	dst[1]=0
+	if destructive: dst[1]=1
+	return 0
+
+@export_abi
+pub fn cp_native_reader(node: u32, title,present: bool, s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if dst.len<3 or base_validate(s)!=as_u64(s.len): return 1
+	if not present: return 0
+	var value: u32=0
+	if not title:
+		value=cp_native_value(id:40,s:)
+		if value==CP_NATIVE_NONE: return 40
+	dst[0]=node
+	dst[1]=value
+	dst[2]=0
+	if title: dst[2]=s.len
+	return 0
+
+@export_abi
+pub fn cp_native_effect(node: u32, opacity_set: bool, opacity,interactive: u32, styled: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<4 or interactive>2: return 1
+	if not opacity_set and interactive==2 and not styled: return 0
+	dst[0]=node
+	dst[1]=0x3f800000
+	if opacity_set: dst[1]=opacity
+	dst[2]=1
+	if interactive==0: dst[2]=0
+	dst[3]=0
+	if styled: dst[3]=1
+	return 0
+
+// An ordered request for a carried property. Bit 16 marks a flag.
+// Zero terminates the exchange. Flag replies encode absent, false, true.
+@export_abi
+pub fn cp_native_property(token,i: u32) -> u32:
+	if token==1:
+		if i==0: return 111
+		if i==1: return 57
+		if i==2: return 39
+		if i==3: return 230
+		if i==4: return 252
+		if i==5: return 58
+		if i==6: return 62
+		if i==7: return 65536+210
+		if i<11: return 65536+314+i-8
+	if token==16:
+		if i==0: return 61
+		if i==1: return 72
+		if i==2: return 266
+	if token==32 and i==1: return 65536+68
+	if i==0:
+		if token==32: return 279
+		if token==2: return 40
+		if token==4: return 114
+	return 0
+
+// Low 32 bits are status. Bit 32 requests publication. Borrowed ranges
+// stay valid for the duration of the request and its response only.
+@export_abi
+pub fn cp_native_mounted(token,node: u32, ty,text: Slice[u8], spans: Slice[u32], flags: Slice[u8], edit dst: Slice[u32]) -> u64:
+	for i in 0..<flags.len:
+		if flags[i]>2: return 1
+	var status: u32=0
+	if token==1:
+		if flags.len!=4: return 1
+		var disabled: u32=0
+		for i in 0..<3:
+			if flags[i+1]==1: disabled=disabled|(1<<i)
+		status=cp_native_field(ty:,text:,spans:,multiple:flags[0]==2,disabled:,edit row:dst)
+	else if token==16:
+		status=cp_native_dialog(text:,spans:,edit dst:)
+	else:
+		if not cp_native_properties(spans:,text:,count:1): return 1
+		let present=spans[0]!=CP_NATIVE_NONE
+		var a: u32=0
+		var b: u32=0
+		if present:
+			a=spans[0]
+			b=spans[1]
+		let value=text.tail(a).take(b-a)
+		if token==32:
+			if flags.len!=1: return 1
+			status=cp_native_part(present:,s:value,destructive:flags[0]==2,edit dst:)
+		else if token==2 or token==4:
+			if not present: return 0
+			status=cp_native_reader(node:,title:token==4,present:,s:value,edit dst:)
+		else: return 1
+	if status!=0: return as_u64(status)
+	return 0x100000000
+
+// Public errors are UTF-8 bytes. Report required length before writing.
+fn cp_native_format(prefix,word,suffix: Slice[u8], fold: bool, edit dst: Slice[u8]) -> u64:
+	let n=as_u64(prefix.len)+as_u64(word.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return n
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<word.len:
+		var c=word[i]
+		if fold and c>=65 and c<=90: c+=32
+		dst[prefix.len+i]=c
+	let at=prefix.len+word.len
+	for i in 0..<suffix.len: dst[at+i]=suffix[i]
+	return n
+
+fn cp_native_content_start(s: Slice[u8], stop: u32) -> u32:
+	var start=stop
+	while start>0 and not cp_native_space(s[start-1]):
+		start-=1
+	return start
+
+fn cp_native_content_stop(s: Slice[u8], limit: u32) -> u32:
+	var stop=limit
+	while stop>0 and cp_native_space(s[stop-1]):
+		stop-=1
+	return stop
+
+@export_abi
+pub fn cp_native_error(status: u32, word: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if base_validate(word)!=as_u64(word.len): return 0
+	if status==61: return cp_native_format(prefix:b"closedby \x60",word:,suffix:b"\x60 has no UIKit meaning; use none, closerequest or any",fold:false,edit dst:)
+	if status==266: return cp_native_format(prefix:b"navigationGrabber needs visible, hidden or auto",word:b"",suffix:b"",fold:false,edit dst:)
+	if status==279: return cp_native_format(prefix:b"alertPart \x60",word:,suffix:b"\x60 is unknown; use the compiler's alert parts",fold:false,edit dst:)
+	if status==40: return cp_native_format(prefix:b"viewport-fit \x60",word:,suffix:b"\x60 is unknown; use auto, contain or cover",fold:false,edit dst:)
+	if status==513: return cp_native_format(prefix:b"autocomplete \x60",word:,suffix:b"\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers",fold:false,edit dst:)
+	let suffix=b"\x60 has no UIKit meaning; use a token in scene/tables/scene.json"
+	if status==57: return cp_native_format(prefix:b"capitalization \x60",word:,suffix:,fold:true,edit dst:)
+	if status==39: return cp_native_format(prefix:b"keyboard \x60",word:,suffix:,fold:true,edit dst:)
+	if status==230: return cp_native_format(prefix:b"returnkey \x60",word:,suffix:,fold:true,edit dst:)
+	if status==514:
+		var end=cp_native_content_stop(s:word,limit:word.len)
+		var start=cp_native_content_start(s:word,stop:end)
+		if cp_native_ci(s:word.tail(start).take(end-start),key:b"webauthn"):
+			end=cp_native_content_stop(s:word,limit:start)
+			start=cp_native_content_start(s:word,stop:end)
+		return cp_native_format(prefix:b"content \x60",word:word.tail(start).take(end-start),suffix:,fold:true,edit dst:)
+	return 0

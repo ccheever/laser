@@ -1,0 +1,96 @@
+fn fx_fast_pair(d: Slice[u32], at: u32) -> u64:
+	return as_u64(d[at])|(as_u64(d[at+1])<<32)
+
+fn fx_fast_exit(v: FxExit, e: Slice[u32]) -> bool:
+	return v.node==fx_fast_pair(d: e, at: 0) and as_u64(v.property)==fx_fast_pair(d: e, at: 2)
+
+fn fx_fast_diagnostic(d,e: Slice[u32]) -> bool:
+	facets fuel
+	var container: FixedArray[u32, 33]=fixed_new()
+	var words: FixedArray[u64, 13]=fixed_new()
+	let n=d[100]
+	let status=fx_container_new(d:, calc: d.tail(101).take(n), edit dst: container.as_mut_slice())
+	if status!=0: return status==e[0] and e.len==1
+	let stride=131+n
+	let parent=d.tail(101+n).take(stride)
+	let _=fx_diagnose_start(d: parent, edit state: words.as_mut_slice())
+	var at=101+n+stride
+	while at<d.len:
+		let error=fx_diagnose_child(d: d.tail(at).take(stride), edit state: words.as_mut_slice())
+		if error!=0: return error==e[0] and e.len==1
+		at=at+stride
+	let answer=fx_diagnose_fast_path_exit(container: container.as_slice(), offered: parent[95]!=0, offer: as_i32(parent[96]), edit state: words.as_mut_slice())
+	return e[0]==0 and fx_fast_exit(v: answer, e: e.tail(1))
+
+fn fx_fast_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op==0: return fx_in_flow(d[0])==(e[0]!=0)
+	if op==8: return fx_fast_diagnostic(d:, e:)
+	if op==9:
+		var text: FixedArray[u8, 32]=fixed_new()
+		if fx_property_text(id: d[0], edit dst: text.as_mut_slice())!=e.len: return false
+		let n=e.len
+		for j in 0..<n:
+			if as_u32(text[j])!=e[j]: return false
+		if n!=0 and fx_property_text(id: d[0], edit dst: text.as_mut_slice().take_mut(n-1))!=0: return false
+		return true
+	if op==6:
+		let stack=fx_stack_start(capacity: as_i64(fx_fast_pair(d:, at: 0)), total: as_i64(fx_fast_pair(d:, at: 2)), count: d[4])
+		return stack.index==e[0] and as_u64(stack.remaining)==fx_fast_pair(d: e, at: 1)
+	if op==7:
+		var stack=FxStack(index: d[0], remaining: as_i64(fx_fast_pair(d:, at: 1)))
+		if fx_stack_index(stack)!=e[0]: return false
+		let size=fx_stack_step(edit stack:, base: as_i32(d[3]), grow: d[4], through: fx_fast_pair(d:, at: 5))
+		if as_u32(size)!=e[3] or (stack.index==0)!=(e[4]!=0): return false
+		return stack.index==e[0] and as_u64(stack.remaining)==fx_fast_pair(d: e, at: 1)
+	var state: FixedArray[u64, 6]=fixed_new()
+	var count: u32=6
+	if op>=4: count=4
+	let k=count
+	if op==1:
+		let _=fx_admit_parent(d:, edit state: state.as_mut_slice())
+	else:
+		for i in 0..<k: state[i]=fx_fast_pair(d:, at: 2*i)
+		if op==2:
+			let status=fx_admit_item(d: d.tail(12), edit state: state.as_mut_slice())
+			if status!=e[12]: return false
+		else if op==3:
+			let _=fx_admit_finish(node: fx_fast_pair(d:, at: 12), edit state: state.as_mut_slice())
+			return state[4]==fx_fast_pair(d: e, at: 0) and state[5]==fx_fast_pair(d: e, at: 2)
+		else if op==4:
+			let _=fx_bases_add(edit bases: state.as_mut_slice(), node: fx_fast_pair(d:, at: 8), base: as_i32(d[10]), grow: d[11], shrink: d[12])
+		else if op==5:
+			let v=fx_bases_exit(bases: state.as_slice(), capacity: as_i64(fx_fast_pair(d:, at: 8)), hypothetical: as_i64(fx_fast_pair(d:, at: 10)))
+			return fx_fast_exit(v:, e:)
+		else: return false
+	for i in 0..<k:
+		if state[i]!=fx_fast_pair(d: e, at: i*2): return false
+	return true
+
+@export_abi
+fn fx_replay_fast(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var words: FixedArray[u32, 9216]=fixed_new()
+	for i in 0..<count:
+		var op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>9216: return i+1
+		if op>=256:
+			op=op-256
+			let edits=data.read_u32_le(at)
+			at=at+4
+			for j in 0..<edits:
+				let index=data.read_u32_le(at)
+				if index>=total: return i+1
+				words[index]=data.read_u32_le(at+4)
+				at=at+8
+		else:
+			for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+			at=at+total*4
+		if not fx_fast_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+	if at!=data.len: return count+1
+	return 0

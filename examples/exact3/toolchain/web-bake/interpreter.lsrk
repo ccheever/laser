@@ -1,0 +1,168 @@
+// Error context is per call. The first two words carry the parameters
+// of a plan decoding error. On success word 0 is the source or reply size.
+@export_abi
+pub fn wb_request(data: Slice[u8], request: bool, edit ctx: Slice[u64]) -> u32:
+	facets fuel
+	if ctx.len<2: return 99
+	if as_u64(data.len)>WB_VALUE: return 10
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var reader=plan_reader_new()
+	let root=plan_value_from_bytes(edit slots:, edit cells:, edit r: reader, data:)
+	let err=reader.error
+	if err.tag!=PLAN_OK:
+		ctx[0]=err.x
+		ctx[1]=err.y
+		return 100+err.tag
+	if not request: return 0
+	if plan_value_tag(root)!=7: return 11
+	let span=plan_items_as_slice(slots:, v: root)
+	if span.len!=2 or plan_value_tag(cells.at(span.start+1))!=6: return 12
+	let name=cells.at(span.start)
+	if not plan_value_is_str(name): return 13
+	ctx[0]=as_u64(plan_value_text_len(slots:, v: name))
+	ctx[1]=10
+	return 0
+
+@export_abi
+pub fn wb_span(span, limit: u64) -> u32:
+	let len=span>>32
+	if len>WB_VALUE: return 14
+	if (span&0xffffffff)+len>limit: return 15
+	return 0
+
+// Export slots of WB_H_EXPORTS (module.lsrk).
+const WB_X_OPEN: u32=0
+const WB_X_ALLOC: u32=1
+const WB_X_FREE: u32=2
+const WB_X_ANSWER: u32=3
+const WB_X_MEMORY: u32=4
+
+
+// get_typed_func: the export must be a function of exactly np i32
+// parameters and nr results of type rty.
+fn wb_typed(idx: Slice[u32], slot, np, nr, rty: u32) -> u32:
+	facets fuel
+	let e=idx[WB_H_EXPORTS+slot]
+	if (e>>28)!=1: return WX_NO_FUNC
+	let f=e&0x0fffffff
+	let p=wb_type_at(idx:, t: idx[idx[WB_H_FUNCS]+f*WB_FN])
+	if idx[p]!=np: return WX_PARAM_LEN
+	for k in 0..<np:
+		if idx[p+3+k]!=WB_T_I32: return WX_PARAM_TYPE
+	if idx[p+1]!=nr: return WX_RESULT_LEN
+	if nr==1 and idx[p+3+np]!=rty: return WX_RESULT_TYPE
+	return 0
+
+// Calls an exported function with n i32 arguments; value receives its
+// result. Returns 0 or a failure kind.
+fn wb_call(s: Slice[u8], idx: Slice[u32], edit eng: Slice[u8], edit st: Slice[u64], edit mem: Slice[u8], slot, n: u32, a, b, c: u64, edit value: u64) -> u32:
+	facets fuel
+	var vals: Arena[u64]=arena_new(0)
+	if n>=1 and not vals.push(a&0xffffffff): return WT_STACK
+	if n>=2 and not vals.push(b&0xffffffff): return WT_STACK
+	if n>=3 and not vals.push(c&0xffffffff): return WT_STACK
+	let f=idx[WB_H_EXPORTS+slot]&0x0fffffff
+	let trap=wb_exec(s:, idx:, edit eng:, edit st:, edit mem:, f:, edit vals:)
+	if trap!=0: return trap
+	value=0
+	if vals.len>0: value=vals[vals.len-1]
+	return 0
+
+// Status 7 with its kind and argument.
+fn wb_failed(edit ctx: Slice[u64], st: Slice[u64], kind: u32) -> u32:
+	ctx[0]=as_u64(kind)
+	ctx[1]=0
+	if kind==WT_TRANSLATE: ctx[1]=st[WB_S_ARG]
+	if kind==WT_ELEM_FIT:
+		ctx[0]=as_u64(kind)|((st[WB_S_ARG2]>>32)<<8)
+		ctx[1]=st[WB_S_ARG]|((st[WB_S_ARG2]&0xffffffff)<<32)
+	return 7
+
+// One evaluation as Instance::open (when fresh) and Instance::evaluate
+// perform it; a retained instance gets fresh fuel instead. On success
+// ctx[0] is the reply size.
+@export_abi
+pub fn wb_evaluate(s: Slice[u8], index: Slice[u32], edit engine: Slice[u8], edit state: Slice[u64], edit mem: Slice[u8], fresh: bool, input: Slice[u8], edit reply: Slice[u8], edit ctx: Slice[u64]) -> u32:
+	facets fuel
+	if ctx.len<2 or index.len<WB_HDR2 or index[WB_H_MAGIC]!=WB_MAGIC2: return 99
+	if state.len<wb_storage(index:) or mem.len<wb_capacity(index:) or engine.len<wb_engine(index:): return 99
+	if as_u64(input.len)>WB_VALUE: return 99
+	var val: u64=0
+	if fresh:
+		let failed=wb_instantiate(s:, idx: index, edit st: state, edit mem:)
+		if failed!=0: return wb_failed(edit ctx:, st: state, kind: failed)
+		if index[WB_H_EXPORTS+WB_X_MEMORY]!=(3<<28): return wb_failed(edit ctx:, st: state, kind: WX_NO_MEMORY)
+		var bad=wb_typed(idx: index, slot: WB_X_ALLOC, np: 1, nr: 1, rty: WB_T_I32)
+		if bad==0: bad=wb_typed(idx: index, slot: WB_X_FREE, np: 2, nr: 0, rty: 0)
+		if bad==0: bad=wb_typed(idx: index, slot: WB_X_ANSWER, np: 3, nr: 1, rty: WB_T_I64)
+		if bad==0: bad=wb_typed(idx: index, slot: WB_X_OPEN, np: 0, nr: 1, rty: WB_T_I32)
+		if bad!=0: return wb_failed(edit ctx:, st: state, kind: bad)
+		let opened=wb_call(s:, idx: index, edit eng: engine, edit st: state, edit mem:, slot: WB_X_OPEN, n: 0, a: 0, b: 0, c: 0, edit value: val)
+		if opened!=0: return wb_failed(edit ctx:, st: state, kind: opened)
+		state[WB_S_DATA]=val&0xffffffff
+	else:
+		if state[WB_S_MAGIC]!=WB_ST_MAGIC: return 99
+		state[WB_S_FUEL]=WB_FUEL
+	let len=as_u64(input.len)
+	let allocated=wb_call(s:, idx: index, edit eng: engine, edit st: state, edit mem:, slot: WB_X_ALLOC, n: 1, a: len, b: 0, c: 0, edit value: val)
+	if allocated!=0: return wb_failed(edit ctx:, st: state, kind: allocated)
+	let offset=val&0xffffffff
+	if not wb_mem_ok(st: state, at: offset, n: len): return wb_failed(edit ctx:, st: state, kind: WT_MEMORY)
+	let copied=wb_put(edit dst: mem, at: as_u32(offset), s: input)
+	if copied==WB_BAD: return 99
+	let answered=wb_call(s:, idx: index, edit eng: engine, edit st: state, edit mem:, slot: WB_X_ANSWER, n: 3, a: state[WB_S_DATA], b: offset, c: len, edit value: val)
+	if answered!=0: return wb_failed(edit ctx:, st: state, kind: answered)
+	let bad=wb_span(span: val, limit: state[WB_S_PAGES]*65536)
+	if bad!=0: return bad
+	let start=as_u32(val&0xffffffff)
+	let size=as_u32(val>>32)
+	if size>reply.len: return 99
+	if true:
+		let tail=mem.tail(start)
+		let bytes=tail.take(size)
+		let rejected=wb_request(data: bytes, request: false, edit ctx:)
+		if rejected!=0: return rejected
+		let written=wb_put(edit dst: reply, at: 0, s: bytes)
+	var none: u64=0
+	let first=wb_call(s:, idx: index, edit eng: engine, edit st: state, edit mem:, slot: WB_X_FREE, n: 2, a: offset, b: len, c: 0, edit value: none)
+	if first!=0: return wb_failed(edit ctx:, st: state, kind: first)
+	let last=wb_call(s:, idx: index, edit eng: engine, edit st: state, edit mem:, slot: WB_X_FREE, n: 2, a: as_u64(start), b: as_u64(size), c: 0, edit value: none)
+	if last!=0: return wb_failed(edit ctx:, st: state, kind: last)
+	ctx[0]=as_u64(size)
+	return 0
+
+// 0 empty, 1 retained with first, 2 retained alone, 3 replay consumed
+// the previous instance before failing. Retry then installs a new first.
+@export_abi
+pub fn wb_batch() -> u32:
+	return 0
+
+// Output 1 requests a save of this pair. Output 2 replaces only the
+// instance. Outputs 3 and 4 consume the previous instance to replay
+// the current and first requests respectively. Output 5 ends the batch.
+// Completion 6 means the prior instance has been taken for replay.
+// On failure, only mode 3 still owns the first pair, without its instance.
+// Completion 7 transfers that pair out before replaying it.
+@export_abi
+pub fn wb_step(mode, completed: u32) -> u32:
+	if completed==6:
+		if mode==1: return 3
+		return 0
+	if completed==7: return 0
+	if completed==0:
+		if mode==1 or mode==2: return 3
+		return 1
+	if completed==3 and mode==1: return 4
+	return 2
+
+@export_abi
+pub fn wb_finish(mode: u32) -> u32:
+	if mode==1: return 4
+	if mode==3: return 6
+	return 5
+
+@export_abi
+pub fn wb_replay(expected, got: Slice[u8]) -> u32:
+	if expected.len!=got.len or not expected.eq_at(0,got): return 18
+	return 0

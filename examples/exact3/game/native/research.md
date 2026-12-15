@@ -1,0 +1,315 @@
+# Native host experiments
+
+## Held metrics
+
+The oracle runs the fixture from held.rs with a recording call at the
+three original sites. Additional images exercise both sides of each
+clipping predicate, odd widths, exact percentile thresholds, a trailing
+byte and a saturated dimension product. A malformed input returns a
+status to the adapter before publication. Rust panics at its public
+boundary. K uses the input ABI's u32 length, so images spanning more
+than 4 GiB need a segmented interface. The nonnegative integral
+histogram sum can be compared with the unrounded quantile threshold.
+The bin round uses the fractional remainder to avoid double rounding.
+
+The first comparison is isolated. The Rust harness compiles the exact
+function and record extracted from the pin. This avoids charging a GPU
+build to the arithmetic workload but misses crate integration. The
+histogram occupies 1,024 bytes of automatic storage in K and 2,048 in
+Rust. Each ABI call returns eight words in caller storage. Neither
+algorithm uses heap allocation. The benchmark alternates order with a
+second Rust measurement per pair, retaining warmup and noise. It cannot
+establish parity on a shared machine.
+
+## Host ownership
+
+The source adapters must keep graphics objects, OS handles, platform
+callbacks and Rust trait objects on the threads required by their APIs.
+See coverage.csv for behavior that has yet to move. No dependency
+stand-ins in the metric implementation.
+
+The [initial samples](oracle/bench_initial.csv) gave median 67.8 ms
+Rust and 492.1 ms K per 100 images. The [update 4 samples](oracle/bench.csv)
+gave 156.6 ms Rust and 1,176.0 ms K. The second Rust measurement in
+the latter run ranged from 44.7 to 281.9 ms. Each run had 11 matching
+output pairs. The K implementation is substantially slower here.
+Different shared load prevents attributing the increase between runs
+to either compiler.
+
+## Save and picture bytes
+
+K checks the save signature and both little-endian lengths before
+publishing three offsets. It accepts a suffix, matching the source.
+PNG output streams filtered scanlines directly into stored blocks,
+uses Adler-32 over the filtered bytes and base 005 checksum.lsrk for
+IEEE CRC-32. The size query precedes allocation in the Rust carrier.
+The first replay passed 93 tests across the three engines including
+short buffers. Large block transitions require a separate native test.
+
+## Deadlines and write recovery
+
+The duration pair avoids u128 conversion. The late path subtracts powers
+of two of the period and skips all expired slots. Rust's periodic clock
+uses a minimum step of one nanosecond only when a deadline already exists.
+The 62 tests include the overdue case, a period of zero, saturation, clock
+conversion and Metal restart timing. One kmutate change to the zero-period
+guard timed out. Frame metrics initially missed the exact half-bin at
+RGB (0,41,44). The oracle now includes it.
+
+The directory writer requests each callback, temporary creation, write,
+file barrier, rename, parent barrier, step record and cleanup separately.
+The oracle executes the original Writer on disk with crash points and
+quota injection. It compares step order, publication, temporary residue
+and refusal. An early harness run named the working directory after the
+executable, which made create_dir fail. Separate names fixed it.
+The callback, handles, step log and parent path are still Rust carriers.
+The opening sequence and other store operations are separate responsibilities.
+
+## Command parser
+
+K consumes typed argument tokens, retains a pending option even for a
+value beginning with dashes, requests path handles by one-based index,
+decodes sizes and numbers with vendored base 005 and publishes only after
+checking grouped inspection constraints and clock modes. A positive double
+may narrow to zero or infinity. Presence flags are separate from payloads.
+The first 86 comparisons use Command::parse and the grouped target cases
+in tests/hostless.rs. Rust still owns the argument iterator, PathBuf
+carriers and message formatting. Only the native overlay runs the games.
+
+## Pointer, displays and world
+
+The pointer oracle exercises the Cursor and Side interface without an
+actual window. It includes the four-event word test with 4,096 sequences.
+K requests locking, confinement and visibility, decides who receives
+motion, and preserves the wheel scale until the application consumes it.
+The Rust carrier holds the grab, releases it in Drop and runs winit.
+
+The world oracle compiles turn and observe over a scripted display
+and session. This permits combinations of loss, readiness, acquisition,
+debt, rest, clock and coverage independently. It cannot prove the
+lifetimes, wakeups or command fences in a live session. K now requests
+follow, readiness, simulation, service, upload, draw and rest. The
+carrier translates time and retains the Turn. Recovery returns 4 both
+on a terminal refusal and when a mutant increments 3. That boundary
+change was equivalent. An earlier stop after two retries is observable.
+The display oracle includes separate actual functions for texture
+matching, admission fallback, display need and Vulkan renewal time.
+
+## Names, assets and scripts
+
+Vendored game/durable/name.lsrk validates filenames before the base 005
+hex codec. The reload decoder allows mixed case. The directory decoder
+rejects aliases. The shelf tests use the original debug path lookup and
+pixel transform and the data writer for the argument envelope. The
+sequence tests use injected responses. A Game's typed args, the session
+and the origin callback remain Rust. Host I/O returns complete buffers.
+
+The game/input control vocabulary is copied unchanged. The parser uses
+base 005 text, fields, number and codec, retaining the previous tick
+until an entire line passes. It preserves an arbitrary key's spelling by
+span, rounds positive sizes by extracting the binary significand and
+accepts a plus before a single hex digit as from_str_radix does. Four
+script literals come from tests/hostless.rs. The recording isolates the
+original enum parser and repeats against the linked crate. The driver
+performs str::lines, reconstructs public events and formats failures.
+The first Rust isolation scaffold missed Copy on Phase (E0508). Matching
+the source derive fixed it. In an early link probe, indexing libraries by
+name dropped distinct versions of objc2 and rustc reported E0463. Passing
+all Cargo artifact directories fixed the probe.
+
+## Store, restore and examples
+
+Open walks missing ancestors, requests each creation in reverse, and
+requests the parent barriers before cleanup under lock. The directory
+trace uses a normalized count after Rust checks one barrier per parent.
+The blob oracle includes missing files, malformed names, the skipped
+flush fault and failed directory opens. K keeps the first error across
+unlock. An unsuccessful unlock after put never undoes a published blob.
+The filenames are lent as fixed 65-byte slots. K orders the index array
+by binary insertion. This costs quadratic moves on large directories.
+The actual test tree and original Rust library run in separate roots.
+
+The example fixtures supply Drift's seed and Wharf's dimensions. K
+owns initial options, the Wharf binding table, the bundle result and
+pin comparison using gpu/manifest bytes and hash, and editor image and
+resize decisions. The platform gates in three wrappers have weak
+evidence. Rust cfg still determines what a binary can link. No Linux
+Vulkan device or interactive editor has been exercised. The macOS
+admission and prepare oracle uses the original functions and a scripted
+device. The conditional executor types in screens.rs are platform
+surface. Image equality does not prove the application presentation path.
+
+The restore harness runs the actual restore body with fault-injecting
+session, settings and store operations. Its trace checks when malformed
+content gets deleted and when the session is remade. No generated game
+registration code is considered ported.
+
+## Event dispatch and reload
+
+The event oracle injects the original World::apply into a host with
+recording display and input operations. The state mask distinguishes
+coverage, minimization, suspension and close. Output flags request
+effects after the new state has been stored. The test checks ordering
+only through recorded effects and final flags. Side effects in a failed
+callback still need the complete session. K chooses the wait class and
+whether to acquire again after input has invalidated a held texture.
+
+The reload field readers are deliberately narrower than a JSON decoder.
+The pin uses the first matching quoted key, prefix booleans, a restricted
+decimal grammar and backslash fallback. For example, an exponent after a
+float does not belong to the parsed prefix. Both JSON writers use six
+bytes for escaped backspace and form feed. A standard JSON codec would
+change these answers. K validates the extracted string and charges the
+exact escaped output length. Input lines and game actions remain Rust
+strings. The typed session operations, transactional adopt and automatic
+flush still execute in Rust. The mask tests do not establish wire
+compatibility for a complete reload session.
+
+## Build observations
+
+All joins follow modules and oracle/replay.py. Vendored base/fields and
+the duration record have one declaration each. Cross-file record imports
+help share declarations but cannot provide a callable object or the
+generic game operations. One joined translation unit supplies the
+private helpers and a single generated Rust ABI. The crate needs no
+Rust source for its K build. A build of the wasm32 library proves code
+generation only. No wasm host implements the executor callbacks.
+
+## Shared updates and mutation findings
+
+The initial trials used base 005. The current code vendors fields,
+number, text, codec and checksum unchanged from 006. It also carries
+game/durable/name, game/input/control and gpu/manifest bytes and hash
+from the integrated branch at f871cbfb9. The new base_unhex accepts a
+leading plus on a two-byte pair. This matches script arguments. Reload
+still checks each nibble first, and a durable name decoded with such a
+plus necessarily contains a control byte. The source grammar rejects
+that name. No forked shared types are used.
+
+The initial sampled faults missed RebuildSkipped in command parsing,
+a final stored PNG block of exactly 65,535 bytes, the metric half-bin,
+and a false literal at the end of a reload field. The test now records
+all debug seed names, exercises the final block helper, adds an exact
+rounding case, and supplies unclosed object prefixes that end at the
+last field byte. The pacing timeout motivated a bounded deadline loop. Replaying the
+guard with step.seconds!=0 instead of step.seconds==0 on update 4
+failed test_gn_pacing_24 in all three arms (61/62 passed).
+The mutation reports keep the original misses. The default check also
+plants the corresponding faults. These are sampled faults. This is
+not an exhaustive mutation audit.
+
+The host frame inspector accumulates direct counts with two u64 limbs.
+It excludes indirect spans and counts an inverted span as empty. The
+fixture and the two altered draws in held.rs contribute records. The
+capture state machine decides whether to run another script line, serve,
+advance, wait, reacquire after loss, report, return a picture or refuse.
+A consumer forces a single tick. The driver keeps Frame and Drawn values.
+
+## Report fields and publication
+
+The publication module takes the encoded frame bytes. The length
+word preceding the bytes matters. Calling game/data's raw gd_digest
+would hash a different stream. The unit vendors the original game/data
+types, digest and text modules at 2cd2451f3. K selects the held output
+sequence and propagates the first failure. It also spells the owner
+keys, checks the visible rectangle, bounds the seen list and writes
+finite values with base_display using Rust Display rounding. The
+fallback for a nonfinite field is the literal 0.0. Instance key strings
+must have an exact little-endian length and valid UTF-8. The hex
+fallback includes every byte. A short output retains its original bytes.
+
+The 331 cases include 35 hashes, 12 numeric spellings, 16 owners,
+5 capacities, 48 rectangles and 215 publication traces. The storage
+oracle executes the original write_capture and write_with functions
+with faultable callbacks. The capture bytes are markers for operations.
+This comparison checks publication order and termination. PNG and
+envelope bytes have their own tests in the main unit. The first
+trial used a separate library and 315 cases. Testing rectangles with a
+negative origin added 16. The update 4 build joins the output module
+with the rest and installs it in the held.rs adapter. This also reuses
+one base number implementation. The outer JSON assembly and its maps
+are still Rust. The boundary pairs u32 input lengths with a u64 byte
+count so even an oversized hex key has an unambiguous size query.
+
+## What still depends on Rust
+
+The port has no local replacement for a missing upstream shared type.
+Only the helpers called by the portable implementation are copied.
+All remaining game, GPU and window APIs in the adapter are Rust
+dependencies. The private display, clock, session, renderer, writer and
+fixture models under oracle are test doubles and never ship as K.
+The production missing interfaces are typed game construction, access
+to view and renderer state, callbacks with captured values, lifetime
+and destruction of weak senders, platform event and surface handling,
+and thread transfer. Event decoding, native resource management and the
+live driver's outer scheduling still use those Rust APIs. K currently
+borrows fixed-width buffers, leaving vector growth, ownership transfer
+and typed object storage in the carrier. Native frame encoding, the
+report's ordered maps, fixed precision metrics and terminal messages
+are outstanding too. The prototype is insufficient to remove the Rust
+native crate. Some of this work is feasible with more request protocols.
+The syntax probes document narrower representation limits.
+
+The additional direct probes used unmodified test files against the
+twenty-module adapter. After building the example programs, all 123
+cases in durable, relative_store, default_store, reload_stdio (debug),
+turns, hostless, arrival, live and session passed. This was a diagnostic
+during the build. Only the Cargo runs are eligible integration evidence.
+
+## Differential and integration boundaries
+
+The joined update 4 replay exercised 2,335 recorded answers and 23
+private K checks. The second Rust pass linked the pinned native crate
+and matched 417 records. It included 24 metrics, 97 script, 148 command,
+57 store and 91 codec records. Of the codecs only 14 PNGs used the
+public API. The 77 save-envelope cases still call a private body in
+that binary. Many of the other oracles use original source spans with
+substitute receivers to reach failure cases. Those spans can miss a
+change in receiver behavior. The host test pass checks a different
+property and alone cannot give full vector coverage.
+
+The 21-module adapter passed 241 native tests and ignored 22. The
+additional native-sound run passed 33 and ignored one. Each of its four
+quiet tests failed at the unmodified 60-second watchdog. In a separate
+one-test run, both the original Rust host and the adapter failed the
+unseeded case with less than a second of CPU time each. Only the start
+of the session crossed K in that run. The scheduling explanation is
+plausible but unproven. See BLOCKERS.md for the paired timings.
+
+The native runtime trace records the first call per binding and thread.
+Repeated calls on the same thread collapse into one entry. Replaying
+a test alone lets us also attribute calls without a named thread.
+This proves a runtime crossing for that case. It does not show how
+much of the test's result depends on K, or how much of its Rust file
+is still required. Only the entries in oracle/scope.tsv are candidates
+for runtime credit. Isolated decisions stay at build credit unless
+the corresponding bodies were installed and observed.
+
+## Compiler update 5
+
+The full verification attempt under 91ed8193 rejected 17 functions,
+starting in base_scale10. The two installed checker files compared
+equal by SHA-256 even though the compiler announcement calls for
+a changed checker. The remainder-loop reproducer is in repro/rem.lsrk.
+The measurements for 9d7587d8 remain attributed to that pin.
+
+At 09:59 Pacific the installed checker digest changed. The original
+seven-line reproducer then verified. The unchanged 21-module join
+built for native and wasm32 with 1,081 approvals and 626 residual
+sites. A standalone three-arm replay passed all 2,358 tests.
+The [update 5 benchmark](oracle/bench_update5.csv) had 11 matching
+pairs. Median time in milliseconds per batch was 234.8 Rust,
+1,556.5 K and 242.6 in the second Rust timing.
+
+## Guide and native runtime calls
+
+On 9d7587d8, all 22 exact-game-guide tests passed. The guide linked
+the same overlay and reached six bindings. Its end-to-end game called
+gn_capture. The native tests entered all 60 distinct bindings required
+in oracle/scope.tsv. A second pass over 22 tests used a separate trace
+directory per test, so a child running Drift or resolving a default
+store could be matched to its parent. Only ten test files, comprising
+99 cases, have evidence of a call in every case. The 13 source and
+example rows with runtime evidence are all partial. The remaining
+17 partial rows have build credit only. The failure in native-sound
+is preserved separately.

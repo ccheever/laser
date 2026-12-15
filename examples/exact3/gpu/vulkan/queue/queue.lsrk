@@ -1,0 +1,50 @@
+// Current completed serial, legacy rendering, flight count, query count,
+// completions, retirements, legacy view releases, returned VkResult.
+// Then (serial, status) flight rows followed by (serial, view class) rows.
+// Status 0 pending, 1 complete, 2 held by trace, otherwise raw failure.
+// Stop inspecting at the first noncompletion. Reclaim against the confirmed
+// prefix whether or not the final inspection succeeded.
+@export_abi
+pub fn gv_queue_reap(edit q: Slice[u64]) -> u32:
+	if q.len<8: return 2
+	if q.len%2!=0 or q[2]>as_u64((q.len-8)/2): return 2
+	let n=as_u32(q[2])
+	for i in 3..<8:
+		q[i]=0
+	for i in 0..<n:
+		q[3]+=1
+		let code=q[9+i*2]
+		if code!=1:
+			if code!=0 and code!=2: q[7]=code
+			break
+		q[0]=q[8+i*2]
+		q[4]+=1
+	for i in n..<((q.len-8)/2):
+		if q[8+i*2]>q[0]: break
+		q[5]+=1
+		if q[1]!=0 and q[9+i*2]==2: q[6]+=1
+	if q[7]!=0: return 1
+	return 0
+
+// Completed-through, published count, then pending serials. Preserve FIFO.
+@export_abi
+pub fn gv_queue_faults(edit q: Slice[u64]) -> u32:
+	if q.len<2: return 1
+	q[1]=0
+	for i in 2..<q.len:
+		if q[i]>q[0]: break
+		q[1]+=1
+	return 0
+
+// Loss, width, height, image limit, existing surface, previous extent,
+// table-attached flag. Refused resizes leave the old target unchanged.
+@export_abi
+pub fn gv_queue_offscreen(edit q: Slice[u64]) -> u32:
+	if q.len<8: return 4
+	if q[0]!=0: return 1
+	if q[1]==0 or q[2]==0 or q[1]>q[3] or q[2]>q[3]: return 2
+	if q[4]!=0: return 3
+	q[5]=q[1]
+	q[6]=q[2]
+	q[7]=1
+	return 0

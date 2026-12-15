@@ -1,0 +1,265 @@
+# 3D port constraints
+
+## Other groups
+
+The lead owns the contract, values, sun, clusters, effects and geometry. No implementation of
+sky, visibility, atlas, models, maps,
+animation, sockets or producer was present at the last merge. Those
+8 groups have 94 paths and 25,327 Rust lines. Their assignments are
+fixed in GROUPS.tsv. The mixed test workspace still executes their
+original bodies. No whole-crate claim is made.
+
+## Development suite
+
+The stock Cargo invocation used the disposable game workspace and the
+pinned Rust toolchain with `cargo test --offline --locked -p exact-game-3d
+-p exact-game-mesh-gen`. Its suite stopped at
+`every_test_file_is_registered`. The diagnostic in scratch/stock.log is
+
+```text
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 38.55s
+```
+
+The only Bun on PATH is 1.4.2. The pinned fallback executable is absent.
+The lane forbids installs. Keep that test intact and rerun the development
+profile with the pinned runtime when available. Release and development
+are distinct results. No ignored tests were enabled.
+
+The matching adapter development command was
+`cargo test --offline --locked --no-fail-fast -p exact-game-3d -p exact-game-sky -- --test-threads=2`.
+Its only failing case has the same Bun diagnostic, with 349 3D and five
+sky passes, 44 ignores and no filters. The full scratch/dev4.log includes
+
+```text
+test every_test_file_is_registered ... FAILED
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 83.05s
+error: test failed, to rerun pass `-p exact-game-3d --test suite`
+```
+
+The values and sun overlay reproduced the same failure in
+scratch/dev-sun.log. All 39 cases in the five sun files passed. The
+unfiltered run had 354 passes, one failure and 44 ignores. It recorded
+810 camera fits and all matched the independent Rust replay.
+
+## Friction
+
+### A record and writable output cannot cross the same module edge
+
+The Rust signature `fn encode(m: &Material) -> [u8; PAYLOAD]` becomes
+`g3_encode(m: G3Material, edit dst: Slice[u8]) -> bool`. The same happens
+in the Override codec. A minimal `laser check app.lsrk` reproducer follows.
+
+
+`types.lsrk`
+
+```text
+pub record Tint:
+	red: u32
+```
+
+`write.lsrk`
+
+```text
+from "types.lsrk" import Tint
+pub fn emit(v: Tint, edit dst: Slice[u8]) -> bool:
+	if dst.len==0: return false
+	dst[0]=as_u8(v.red)
+	return true
+```
+
+`app.lsrk`
+
+```text
+from "types.lsrk" import Tint
+from "write.lsrk" import emit
+pub fn test_tint() -> bool:
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return emit(v: Tint(red: 1), edit dst: dst.as_mut_slice())
+```
+
+Compiler output from scratch/readonly/errors.log follows.
+
+```text
+check app.lsrk (3 modules): FAILED (1.86 ms, 3 diags, 1/1 checks deleted)
+app.lsrk:   [LSR0102] Error line 5:2 (129..187): unknown K function `emit`
+    hint: Declare the function or import it from its defining module.
+app.lsrk:   [LSR0203] Error line 2:1 (30..59): public symbol write.emit cannot be imported into K because shared records require a contract-free function with read-only inputs, plain integer records and no projections
+    hint: Keep the call in its defining module or expose a scalar result with scalar or slice arguments.
+app.lsrk:   [LSR0202] Error line 1:1 (0..29): unused import `Tint` from module `types` (Go/Roc hygiene rule)
+    hint: Remove `Tint` from the import of types.lsrk.
+```
+
+The cross-file check in oracle/modules.py passes a record by value from
+the material constructor to a finish and then to validation. The writable
+callers and their definitions share one generated translation unit for
+the library and differential. I want the same imported emit call above,
+including the written bytes, on native and Wasm. No Rust fallback is used.
+
+### Float records and lossless word transport
+
+`Material::new([f32; 3])` and `Sun::new(Vec3, f32)` use f32 fields.
+The shared schema uses `base_r: u32` and
+`let x=f32_from_bits(dx)` when arithmetic is required. Integer transport
+also preserves NaN payloads. The game math vector and dot product are
+staged together. Importing shared `x: f32` fields without changing their
+bit representation would simplify that last join.
+
+The minimal consumer and provider for `laser check fit.lsrk` follow.
+
+```text
+// vector.lsrk
+pub record Direction:
+	x: f32
+
+// fit.lsrk
+from "vector.lsrk" import Direction
+pub fn test_sun_direction() -> bool:
+	let v=Direction(x: 1.0)
+	return v.x>0.0
+```
+
+The diagnostic before update 4 with the scratch path elided was
+`fit.lsrk: K line 1: vector.lsrk: K line 2: public record fields require a fixed-width integer`.
+On 9d7587d8 this two-module check passed with no diagnostics and its
+test passed on all three arms. Public float fields no longer force the
+join. The vendor quaternion and vector records are private, so the library
+still stages them with the provider. The preceding writable-output
+example still reports LSR0203, LSR0102 and LSR0202 on 9d7587d8.
+
+### Native linking on macOS
+
+The first `laser test schema.lsrk --json` failed at the native link. Its
+K is an ordinary record initializer such as
+`let r=G3Span(first: 1, count: 2)` and field reads. Even an unchanged
+schema test needs a compatible SDK. The key lines in scratch/schema.log
+are
+
+```text
+Arm 1 (-O3) link error: clang multi-module link failed (exit status: 1):
+ld64.lld: warning: directory not found for option -L/usr/local/lib
+ld64.lld: error: could not load TAPI file at /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd: malformed file
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd:4:20: error: unknown target
+                   arm64e.x1-macos, arm64e.x1-maccatalyst ]
+                   ^~~~~~~~~~~~~~~
+```
+
+SDK 26 supplied with the command-line tools works for all three arms.
+The package receipt includes both a versioned directory and a symlink.
+An initial probe selected both paths and repeated the link failure.
+The driver selects the SDK 26 symlink only when SDKROOT is unset. The
+desired compiler behavior is to find a compatible SDK automatically.
+
+### Full-width text cursor and mutation replay
+
+The original Rust loop uses `at = end + 1`. K has a u32 index, so a
+final unterminated line ending at u32 maximum must stop before that
+addition. We use `if end==size: return end` and a checked increment for
+the other case. A mutant that returned end unconditionally failed to
+advance. Its first Wasm replay had to be stopped. The check now tests
+both cursor boundaries before traversing the text, with a timeout on the
+Node process. A standard checked line iterator over a byte loan would
+make the terminal index unambiguous.
+
+### Retained rows and nested replay lengths
+
+The first retained-index build reported `g3.function 156 failed Lean
+cutpoint check` for g3_lamp_sync. The smallest form is a slice-indexed
+range end such as `for i in 0..<key[6]:`. Binding the end to
+`let length=key[6]` and iterating to length passes, as described by
+workaround 11. The test-side cursor also needed a separate function
+to skip each variable-sized row list. The compiler reported
+`suite.test_g3_lamp_index ... Lean cutpoint check failed` even with
+local loop bounds. g3_lamp_trace_end keeps the same checked progression.
+A direct loop over the borrowed length would keep that logic together.
+This is resolved in K and does not require a Rust fallback.
+
+### Byte constants in generated test filenames
+
+The combined fault experiment used a temporary unit called
+`faults-0.lsrk`. Its byte constants generated C identifiers such as
+`laser_rom_faults-0_gd_repair`. Clang reported
+`<stdin>:2487:38: error: expected ';' after top level declarator`
+and stopped after twenty errors. This is the documented item 33. A
+small example for the same filename is below.
+
+```k
+const ROW: Slice[u8]=b"frame"
+
+@export_abi
+pub fn test_row() -> bool:
+	return ROW[0]==102
+```
+
+An underscore in the generated basename avoids this issue. The desired
+compiler behaviour is to escape punctuation in generated C names.
+
+### Independent glow test loops
+
+The Wasm gate reported `suite.test_g3_glow_boundaries (function 93),
+declared on K line 1579: Lean cutpoint check failed. Function not proved.
+See loops on K lines 1590, 1601, 1603, 1606.` The small form is the
+short-loan checks, six admission lanes and 17 independent sample rows
+in effects/oracle/glow.lsrk in one test with shared arrays. Separate
+tests prove with the same data. A diagnostic identifying the failed
+loop obligation would help keep the original shared setup.
+
+### Geometry replay loops
+
+The Wasm test reported `suite.test_g3_heights ... Lean cutpoint check
+failed` for the mesh loop plus the sample and digest loops. Extracting
+just the mesh body left the same failure in g3_test_height_row. The
+reproducer is a variable-length loop making completion calls on a
+writable sample slice followed by two independent digest loops in the
+same function, as in geometry/oracle/height.lsrk before splitting.
+Using a helper for sampling and another for both digest loops preserves
+the comparisons. A local diagnostic naming the proof obligation would
+make it easier to keep the three passes next to one another.
+
+### A lathe with two inner passes
+
+Lean reported `suite.g3_shape_lathe ... Lean cutpoint check failed.
+Function not proved. See loops on K lines 2442, 2450, 2455.` A
+profile loop that writes a ring of vertices and then its triangle
+indices into separate loans reproduced this. Moving the two inner
+loops into g3_profile_band and returning both counts made the same
+operations verify. The original loop would be simpler to write if
+the gate could handle two sequential nested loops with separate
+cursors or name the invariant it needs.
+
+The ribbon replay also reported `suite.g3_test_ribbon_row ... Lean
+cutpoint check failed. Function not proved. See loops on K lines 3606,
+3623.` Moving only the scratch initialization into g3_test_poison
+left the same diagnostic at the input copy loop on line 3612. The
+reproducer is a dynamic trip count copying coordinates to a fixed
+array, a series of short-loan calls and a second loop dirtying the
+frame scratch. Using g3_test_path for the first loop as well allowed
+both passes to verify. The requested form keeps those two loops in
+the one test beside the status checks.
+
+### Ordered transfer replay
+
+Lean reported `suite.g3_test_model_transfer ... Lean cutpoint check
+failed ... loops on K lines 3237, 3245, 3283`. Splitting out the batch
+and rectangle check left the same diagnostic on the outer loop at
+3290. The small triggering form is a variable trip count with a
+carried cursor and mask across a helper that borrows four arrays for
+exclusive edits. The replay now checks the number of steps against
+128, iterates to that constant and stops at the observed count. It
+refuses larger inputs. The longest reference has 79 steps. The shipping
+step protocol has no such limit. A dynamic count with those same
+short-lived loans would be preferable.
+
+## Paused owner on the pinned tree
+
+The explicitly ignored development test
+`animation_states::a_moved_paused_owner_and_its_palette_use_the_same_frame_phase`
+fails on the pinned Rust tree as well as the clock overlay. Both print
+`3d/tests/animation_states.rs:299:9: assertion failed: !r.wants_frame(&sim, &v)`.
+The isolated stock run exited 101 with zero passed and one failed.
+This happens before the test compares device pixels. The original test
+remains unedited. The joined animation check runs it separately in both
+trees and requires that same location and assertion, while counting it
+as a known failure. Any other failure or a change in stock behavior
+requires rechecking the comparison. The animation_states.rs ledger
+cannot claim every input while the second draw is unreachable.

@@ -80,6 +80,53 @@ Work in this order and commit at each step.
 7. Build `--target=wasm32` as well where the Rust crate supports it,
    and run it where the machine can.
 
+An independent audit reruns every claim, so a port must stand on its
+own:
+
+- **`check.sh` runs from any checkout.** It takes its tools and trees
+  from the environment (`LASER`, `LASER_LEAN_CHECK`, the Rust tree in
+  `RUST_TREE`, build output under `CARGO_TARGET_DIR` and
+  `LASER_CACHE_DIR`) and names no lane and no absolute path.
+- **K builds with no Rust source present.** A table or other generated
+  data that the Rust keeps in a source file is committed as K. A build
+  step that transcribes it from the Rust tree leaves that file
+  `partial`.
+- **Rung 3 calls K at run time** for every body a row claims. A value
+  the adapter computes once at build time, from K or from Rust, stands
+  in for K only where the Rust original is a constant.
+- **Every failure branch and every boundary has a vector or test that
+  refuses its mutation.** The auditor seeds mutations the lane did not,
+  and each one the check accepts is a finding. `kmutate FILE.lsrk
+  --root DIR --run 'COMMAND'` (on every lane's `PATH`) seeds one
+  small fault at a time (a flipped comparison, a swapped operator, a
+  constant one off) into a copy of the crate's K and lists the faults
+  the command accepts. Run it on each implementation file with a
+  command that tests the K and compares it with the committed vectors.
+  A survivor gets a vector or test, or a line in
+  `mutation-survivors.tsv` giving the reason the changed program is
+  the same program.
+- **A floating-point function Rust takes from the platform is ported
+  as the `libm` crate computes it.** `f64::sin`, `hypot`, `powf` and the
+  rest reach the platform's C library through `std`, and their last
+  bit differs between macOS and Linux (47 of 60 functions on macOS
+  arm64 against `libm` 0.2.16). K uses `examples/exact3/base/libm/`,
+  which is bit-identical to the `libm` crate on every build. The
+  differential compares K with Rust linked to the `libm` crate and
+  must agree on every bit; against Rust with the platform library it
+  records, per function and platform, how many inputs differ and by
+  how many units in the last place, and a difference there is not a K
+  defect. Where the Rust itself calls the `libm` crate, there is one
+  comparison and it is exact.
+- **The Rust reference is built with the toolchain it pins** (1.100.1
+  in its `rust-toolchain.toml`). The environment selects it with
+  `RUSTUP_TOOLCHAIN`, so a crate copied outside the tree builds with it
+  too. Evidence records `rustc --version` and the compiler commit from
+  the commands that ran, never as literals.
+
+In this repository `@ref LLP NNNN` names one of Laser's own LLPs and
+the repository check resolves it. Cite an Exact3 design in plain words
+(`Exact3 LLP 1248 D4`) and never with `@ref`.
+
 Timing is not part of a lane's gate. Give `check.sh bench` one named
 workload that runs equivalent optimized Rust and K on the same inputs
 and prints raw paired samples. Run it once to see it work. The

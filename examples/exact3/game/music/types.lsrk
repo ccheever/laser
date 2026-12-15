@@ -33,7 +33,7 @@ record MusicBlock:
 
 
 record MusicCommand:
-	track: u32
+	track: u64
 	offset: u32
 	bytes: u32
 	transition: u32
@@ -69,23 +69,6 @@ record MusicScheduler:
 	error: u32
 
 
-record MusicGameTurn:
-	sine: f32
-	cosine: f32
-
-
-record MusicReduced:
-	index: u32
-	x: f64
-
-
-record MusicFraction:
-	index: u32
-	negative: bool
-	a: u64
-	b: u64
-	c: u64
-	d: u64
-	e: u64
-	f: u64
-
+record MusicTick:
+	frames: u32
+	error: u32

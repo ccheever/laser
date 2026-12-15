@@ -1,0 +1,108 @@
+// The compiler supplies typed observations. The store contains names and
+// CSS as contiguous UTF-8, each referenced by an offset and byte length.
+fn ios_span_eq(store: Slice[u8], a, n, b, m: u32) -> bool:
+	if n!=m or a>store.len or b>store.len: return false
+	if n>store.len-a or n>store.len-b: return false
+	return store.eq_at(a, store.tail(b).take(n))
+
+@export_abi
+pub fn ios_change(before, after: Slice[u8], restores, line, lines, last: u32, edit extent: Slice[u32]) -> u32:
+	facets fuel
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return 3
+	if base_compare(a: before, b: after)==0: return 0
+	if restores!=1 or lines==0: return 1
+	if extent.len<4 or lines-1>4294967295-line or last==4294967295: return 3
+	extent[0]=line
+	extent[1]=1
+	extent[2]=line+(lines-1)
+	extent[3]=last+1
+	return 2
+
+// Row = name span, kind, slice count. Token = name span, fixed, color.
+// Old names are pairs. Result pairs select a token and its predecessor
+// (or UINT32_MAX). A rejected prefix never authorizes a publication.
+@export_abi
+pub fn ios_fold(tuples: u64, store: Slice[u8], rows, tokens, old: Slice[u32], edit pairs: Slice[u32]) -> u32:
+	facets fuel
+	if tuples!=1 or rows.len==0: return 0
+	if rows.len%4!=0 or tokens.len%4!=0 or old.len%2!=0: return 2
+	if pairs.len<rows.len/2 or base_validate(store)!=as_u64(store.len): return 2
+	let count=rows.len/4
+	let n=tokens.len/4
+	let m=old.len/2
+	for i in 0..<count:
+		let p=i*4
+		if rows[p+2]!=0 or rows[p+3]!=0: return 0
+		var valid=false
+		var first: u32=4294967295
+		for j in 0..<n:
+			let q=j*4
+			if ios_span_eq(store:, a: rows[p], n: rows[p+1], b: tokens[q], m: tokens[q+1]):
+				if first==4294967295: first=j
+				if tokens[q+2]==1 and tokens[q+3]==1: valid=true
+		if not valid: return 0
+		pairs[i*2]=first
+		var prior: u32=4294967295
+		for j in 0..<m:
+			let q=j*2
+			if ios_span_eq(store:, a: rows[p], n: rows[p+1], b: old[q], m: old[q+1]):
+				prior=j
+				break
+		pairs[i*2+1]=prior
+	return 1
+
+fn ios_insert_value(edit order: Slice[u32], count, index: u32) -> bool:
+	facets fuel
+	var j=count
+	while j>index:
+		order[j]=order[j-1]
+		j-=1
+	return true
+
+fn ios_value_position(entries, order: Slice[u32], n, id: u32) -> u32:
+	facets fuel
+	for i in 0..<n:
+		if entries[order[i]*4]>=id: return i
+	return n
+
+// Entries = string ID, CSS span, value changed. Insert unique string
+// edits in ID order. Shared IDs with different replacements force rebuild.
+// A negative count means invalid input or insufficient private workspace.
+@export_abi
+pub fn ios_values(store: Slice[u8], entries: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	if entries.len%4!=0 or base_validate(store)!=as_u64(store.len): return -1
+	let count=entries.len/4
+	if order.len<count: return -1
+	var n: u32=0
+	var moved=false
+	for i in 0..<count:
+		let p=i*4
+		if entries[p+3]!=0: moved=true
+		if entries[p+1]>store.len or entries[p+2]>store.len-entries[p+1]: return -1
+		let j=ios_value_position(entries:, order:, n:, id: entries[p])
+		if j<n and entries[order[j]*4]==entries[p]:
+			let q=order[j]*4
+			if not ios_span_eq(store:, a: entries[p+1], n: entries[p+2], b: entries[q+1], m: entries[q+2]): return 0
+		else:
+			let _=ios_insert_value(edit order:, count: n, index: j)
+			order[j]=i
+			n+=1
+	if not moved: return 0
+	return as_i64(n)
+
+@export_abi
+pub fn ios_prepare(path: bool, held, params_failed, compile_failed, tokens_same, structure_same: bool, phase: u32) -> u32:
+	if phase==0:
+		if not path: return 1
+		if held: return 2
+		return 3
+	if phase==1:
+		if not params_failed: return 4
+		if compile_failed: return 5
+		return 6
+	if phase==2:
+		if tokens_same: return 0
+		return 7
+	if structure_same: return 8
+	return 0

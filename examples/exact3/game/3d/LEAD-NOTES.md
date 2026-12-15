@@ -1,0 +1,100 @@
+# Game 3D group integration
+
+## Shared interface
+
+The 91 shared records and 502 fields remain frozen. All 91 import
+unchanged. The read-only material and finish graph runs with native
+optimized, sanitizers, Pilot and Wasm. See oracle/modules.py for staging
+the files as siblings. Record calls with writable slices and float
+record fields still require a join. See BLOCKERS.md for diagnostics.
+
+The root check reads GROUPS.tsv in dependency order. Put production K
+source paths relative to your directory in sources.order, one per line.
+List only your implementation, without the root schema, vendor or test
+suffix. Place helper declarations before use and prefix private symbols
+with the group name. A group can provide providers.order listing any
+additional K units it needs before its own sources. Keep a check.sh and
+coverage.csv in your directory. The root check sets G3_JOIN_CHECK=1 in a scratch copy, requires fresh
+evidence.json from each group, runs each available check
+and verifies the joined sources. Send shared layout requests under
+`## For the lead` in your NOTES.md. No requests were present at the first
+integration after the handoff.
+
+## Sun
+
+The lead owns sun. Atlas, maps and producer can borrow G3Shadows from
+types.lsrk. Call g3_cascade_room for guard texels. The sun README gives
+the input and output spans for the live fit.
+
+## Provider update at aa1a78cb3
+
+There were no group requests at this merge. The asset, game core and
+render-core copies have been refreshed without edits. The shared record
+digest is unchanged. The cross-file example in oracle/modules.py now
+passes G3Shadows from the values constructors to the sun guard for both
+standard and high quality. Use only the public names from that example
+when staging those modules separately.
+
+The CPU fit handles settings before producer validation. Pass the actual
+cascade count to g3_cascade_fit and g3_splits. They bound the number
+of outputs and preserve the requested divisor. The producer must still
+validate the count before registration. g3_sun_plan and the receiver
+writer refuse counts above three.
+
+
+## Clusters
+
+The lead claimed this open row at 7e2b6a035 after the provider merge.
+The latest fetch still had no clusters directory or request. Atlas and
+sockets can use the frozen G3Lamp, G3Spot, G3LampRow and G3Light carriers.
+The contracts in clusters/README.md include who releases view state.
+
+## Effects
+
+Commit 0cf4fd56e reserves effects for the lead. At f871cbfb9 the
+shared branch still listed effects as open and had no such directory.
+Both models and producer depend on it. The interface in effects/README.md
+uses the frozen records. No layout or path changed.
+
+## Geometry
+
+The lead reserved this row in a041078e2. The heightfield sample
+protocol, mesh capacity calls and flat word layouts are in the
+[geometry interface](geometry/README.md). Each vertex uses seven
+words and each index is local to the published shape. The caller
+retains both loans through the last upload. No type layout changed.
+
+## Visibility
+
+Commit 31294e094 reserved visibility after the 07:54 fetch at 49a000de2.
+There was no group directory on the shared ref. Five open groups need
+this row directly or transitively. The [visibility interface](visibility/README.md)
+keeps renderer-owned bound identifiers opaque.
+
+## Models
+
+Commit 97239f8d8 reserved models after checking the shared ref at 49a000de2.
+Four open groups depend on it. The [models interface](models/README.md)
+uses the existing look, arrival and asset records. No layouts changed.
+
+## Animation
+
+Commit ba7512d6b reserved animation after the coordinator fetch. The
+[animation interface](animation/README.md) uses the existing clock,
+instance and progress records. The sockets and producer groups can use
+the current table. No additional shared types were requested as of the
+09:39 merge at 0b618a2e6. The shared layout is unchanged.
+
+## Sockets
+
+Commit 5225bc28d reserved sockets after fetching the shared ref at
+513a16a27 and checking for a group directory. The [socket interface](sockets/README.md)
+uses G3AtJoint, G3Host, G3Socket and G3SocketView unchanged. The 09:58
+merge brought no new requests for shared records.
+
+## Maps
+
+Commit f286ef856 reserved maps after the 10:30 fetch at 513a16a27.
+There was no group directory or separate 3D branch for maps. The
+[maps interface](maps/README.md) uses the existing attached, pool,
+report and batch rows. No layout or path changed.

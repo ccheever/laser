@@ -1,0 +1,136 @@
+// The loan maps physical chunks to 0 free, 1 live. The caller need
+// only grow it when no existing hole is usable. high excludes the tail.
+@export_abi
+pub fn rc_chunks_take(edit used: Slice[u8], high: u32) -> u64:
+	facets no_gc, fuel
+	if high>used.len or high>8388607: return 0xffffffffffffffff
+	for i in 0..<high:
+		if used[i]==0:
+			used[i]=1
+			return (as_u64(high)<<32)|as_u64(i)
+	if high>=used.len or high==8388607: return 0xffffffffffffffff
+	used[high]=1
+	return (as_u64(high+1)<<32)|as_u64(high)
+
+@export_abi
+pub fn rc_chunks_give(edit used: Slice[u8], high, id: u32) -> u32:
+	facets no_gc, fuel
+	if high>used.len or id>=high or high>8388607: return 0xffffffff
+	if used[id]!=1: return 0xffffffff
+	used[id]=0
+	var n=high
+	for step in 0..<high:
+		if n==0 or n>used.len: break
+		if used[n-1]!=0: break
+		n-=1
+	return n
+
+// Owner::Entity uses index then generation. Owner::Instance uses its
+// two scope words followed by canonical key bytes. Addresses never tie-break.
+@export_abi
+pub fn rc_order_cmp(a_sort: u64, a_kind, a_first, a_second: u32, a_key: Slice[u8], a_part: u32, b_sort: u64, b_kind, b_first, b_second: u32, b_key: Slice[u8], b_part: u32) -> i32:
+	facets no_gc, fuel
+	if a_kind>1 or b_kind>1 or a_part>65535 or b_part>65535: return 2
+	if a_sort<b_sort: return -1
+	if a_sort>b_sort: return 1
+	if a_kind<b_kind: return -1
+	if a_kind>b_kind: return 1
+	if a_first<b_first: return -1
+	if a_first>b_first: return 1
+	if a_second<b_second: return -1
+	if a_second>b_second: return 1
+	if a_kind==1:
+		let n=a_key.len
+		for i in 0..<n:
+			if i>=b_key.len: return 1
+			if a_key[i]<b_key[i]: return -1
+			if a_key[i]>b_key[i]: return 1
+		if a_key.len<b_key.len: return -1
+	if a_part<b_part: return -1
+	if a_part>b_part: return 1
+	return 0
+
+// Seek state: action, directory index, entry index, base, remaining,
+// comparisons, exact match and stop-at-bucket flag.
+@export_abi
+pub fn rc_order_seek(edit s: Slice[u32], chunks: u32, bucket: bool) -> u32:
+	facets no_gc, fuel
+	if s.len<8 or chunks>8388607: return 7
+	for i in 0..<8:
+		s[i]=0
+	if chunks==0: return 0
+	s[0]=1
+	s[1]=chunks>>1
+	s[4]=chunks
+	if bucket: s[7]=1
+	return 1
+
+@export_abi
+pub fn rc_order_probe(edit s: Slice[u32], compare: i32, count: u32) -> u32:
+	facets no_gc
+	if s.len<8 or compare< -1 or compare>1 or count>512: return 7
+	let kind=s[0]
+	if kind==0: return 0
+	if kind==2:
+		s[2]=count>>1
+		s[3]=0
+		s[4]=count
+		if count==0:
+			s[0]=0
+			return 0
+		s[0]=3
+		return 3
+	if kind!=1 and kind!=3: return 7
+	let base=s[3]
+	let n=s[4]
+	let steps=s[5]
+	if n==0 or n>8388607 or base>8388607 or steps>64: return 7
+	s[5]=steps+1
+	if n>1:
+		let half=n>>1
+		if half>n: return 7
+		var start=base
+		if compare<=0: start=base+half
+		s[3]=start
+		let left=n-half
+		s[4]=left
+		let jump=left>>1
+		if jump>8388607 or start>16777214: return 7
+		let mid=start+jump
+		if kind==1: s[1]=mid
+		if kind==3: s[2]=mid
+		return kind
+	if kind==1:
+		s[1]=base
+		if compare>0 and base>0: s[1]=base-1
+		if s[7]==0:
+			s[0]=2
+			return 2
+	else:
+		s[2]=base
+		if compare<0: s[2]=base+1
+		if compare==0: s[6]=1
+	s[0]=0
+	return 0
+
+@export_abi
+pub fn rc_order_position(id, place: u32) -> u32:
+	facets no_gc
+	if id>=8388607 or place>=512: return 0xffffffff
+	return (id<<9)|place
+
+// Encode the slot payload once per suffix, preserving little-endian order.
+@export_abi
+pub fn rc_order_bytes(slots: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=slots.len
+	if n>512 or dst.len!=n*4: return false
+	for i in 0..<n:
+		let at=i<<2
+		if at>2044 or at+3>=dst.len: return false
+		let slot=slots[i]
+		dst[at]=as_u8(slot&255)
+		dst[at+1]=as_u8((slot>>8)&255)
+		dst[at+2]=as_u8((slot>>16)&255)
+		dst[at+3]=as_u8(slot>>24)
+	return true

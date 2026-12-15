@@ -1,0 +1,194 @@
+pub fn test_wp_wanted0() -> bool:
+	var ids: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 73]=fixed_new()
+	if wp_size(0)!=0: return false
+	if not wp_write(wanted: ids.as_slice().take(0), edit dst: dst.as_mut_slice()): return false
+	if not wp_write(wanted: ids.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(0)): return false
+	return wp_arrived(false)==0
+pub fn test_wp_wanted1() -> bool:
+	var ids: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 73]=fixed_new()
+	ids[0]=6604817358085416424
+	if wp_size(1)!=8: return false
+	if not wp_write(wanted: ids.as_slice().take(1), edit dst: dst.as_mut_slice()): return false
+	if not wp_write(wanted: ids.as_slice().take(1), edit dst: dst.as_mut_slice().take_mut(8)): return false
+	if dst[0]!=232: return false
+	if dst[1]!=229: return false
+	if dst[2]!=3: return false
+	if dst[3]!=179: return false
+	if dst[4]!=100: return false
+	if dst[5]!=6: return false
+	if dst[6]!=169: return false
+	if dst[7]!=91: return false
+	return wp_arrived(false)==0
+pub fn test_wp_wanted2() -> bool:
+	var ids: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 73]=fixed_new()
+	ids[0]=4745659105472250313
+	ids[1]=2269553289476933462
+	if wp_size(2)!=16: return false
+	if not wp_write(wanted: ids.as_slice().take(2), edit dst: dst.as_mut_slice()): return false
+	if not wp_write(wanted: ids.as_slice().take(2), edit dst: dst.as_mut_slice().take_mut(16)): return false
+	if dst[0]!=201: return false
+	if dst[1]!=129: return false
+	if dst[2]!=197: return false
+	if dst[3]!=22: return false
+	if dst[4]!=208: return false
+	if dst[5]!=247: return false
+	if dst[6]!=219: return false
+	if dst[7]!=65: return false
+	if dst[8]!=86: return false
+	if dst[9]!=135: return false
+	if dst[10]!=23: return false
+	if dst[11]!=50: return false
+	if dst[12]!=177: return false
+	if dst[13]!=18: return false
+	if dst[14]!=127: return false
+	if dst[15]!=31: return false
+	return wp_arrived(false)==0
+pub fn test_wp_wanted9() -> bool:
+	var ids: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u8, 73]=fixed_new()
+	ids[0]=12462611343772775455
+	ids[1]=15632413657436965492
+	ids[2]=9359398331681153637
+	ids[3]=6549340118738020034
+	ids[4]=846400007600016923
+	ids[5]=2312458203668930496
+	ids[6]=5465495116118136001
+	ids[7]=16216463618530403566
+	ids[8]=3927777583677853655
+	if wp_size(9)!=72: return false
+	if not wp_write(wanted: ids.as_slice().take(9), edit dst: dst.as_mut_slice()): return false
+	if not wp_write(wanted: ids.as_slice().take(9), edit dst: dst.as_mut_slice().take_mut(72)): return false
+	if dst[0]!=31: return false
+	if dst[1]!=116: return false
+	if dst[2]!=84: return false
+	if dst[3]!=199: return false
+	if dst[4]!=252: return false
+	if dst[5]!=22: return false
+	if dst[6]!=244: return false
+	if dst[7]!=172: return false
+	if dst[8]!=116: return false
+	if dst[9]!=202: return false
+	if dst[10]!=126: return false
+	if dst[11]!=185: return false
+	if dst[12]!=101: return false
+	if dst[13]!=125: return false
+	if dst[14]!=241: return false
+	if dst[15]!=216: return false
+	if dst[16]!=101: return false
+	if dst[17]!=34: return false
+	if dst[18]!=61: return false
+	if dst[19]!=199: return false
+	if dst[20]!=49: return false
+	if dst[21]!=67: return false
+	if dst[22]!=227: return false
+	if dst[23]!=129: return false
+	if dst[24]!=194: return false
+	if dst[25]!=38: return false
+	if dst[26]!=152: return false
+	if dst[27]!=90: return false
+	if dst[28]!=35: return false
+	if dst[29]!=238: return false
+	if dst[30]!=227: return false
+	if dst[31]!=90: return false
+	if dst[32]!=27: return false
+	if dst[33]!=14: return false
+	if dst[34]!=227: return false
+	if dst[35]!=142: return false
+	if dst[36]!=82: return false
+	if dst[37]!=4: return false
+	if dst[38]!=191: return false
+	if dst[39]!=11: return false
+	if dst[40]!=192: return false
+	if dst[41]!=223: return false
+	if dst[42]!=159: return false
+	if dst[43]!=251: return false
+	if dst[44]!=123: return false
+	if dst[45]!=128: return false
+	if dst[46]!=23: return false
+	if dst[47]!=32: return false
+	if dst[48]!=193: return false
+	if dst[49]!=148: return false
+	if dst[50]!=218: return false
+	if dst[51]!=197: return false
+	if dst[52]!=217: return false
+	if dst[53]!=86: return false
+	if dst[54]!=217: return false
+	if dst[55]!=75: return false
+	if dst[56]!=238: return false
+	if dst[57]!=228: return false
+	if dst[58]!=140: return false
+	if dst[59]!=23: return false
+	if dst[60]!=190: return false
+	if dst[61]!=115: return false
+	if dst[62]!=12: return false
+	if dst[63]!=225: return false
+	if dst[64]!=215: return false
+	if dst[65]!=79: return false
+	if dst[66]!=220: return false
+	if dst[67]!=239: return false
+	if dst[68]!=230: return false
+	if dst[69]!=68: return false
+	if dst[70]!=130: return false
+	if dst[71]!=54: return false
+	return wp_arrived(false)==0
+pub fn test_wp_call1() -> bool:
+	return wp_start(1)==10 and wp_next(cmd: 1, ok: false)==0
+pub fn test_wp_call2() -> bool:
+	return wp_start(2)==11 and wp_next(cmd: 2, ok: false)==0
+pub fn test_wp_call3() -> bool:
+	return wp_start(3)==3 and wp_next(cmd: 3, ok: false)==0
+pub fn test_wp_call4() -> bool:
+	return wp_start(4)==4 and wp_next(cmd: 4, ok: false)==0
+pub fn test_wp_call5() -> bool:
+	return wp_start(5)==5 and wp_next(cmd: 5, ok: false)==0
+pub fn test_wp_identity() -> bool:
+	return wp_facts(3882443041642268763)==3882443041642268763 and wp_arrived(true)==1
+pub fn test_wp_order10() -> bool:
+	return wp_next(cmd: 10, ok: true)==1 and wp_next(cmd: 10, ok: false)==0
+pub fn test_wp_order11() -> bool:
+	return wp_next(cmd: 11, ok: true)==2 and wp_next(cmd: 11, ok: false)==0
+pub fn test_wp_order1() -> bool:
+	return wp_next(cmd: 1, ok: true)==6 and wp_next(cmd: 1, ok: false)==0
+pub fn test_wp_order6() -> bool:
+	return wp_next(cmd: 6, ok: true)==7 and wp_next(cmd: 6, ok: false)==0
+pub fn test_wp_order7() -> bool:
+	return wp_next(cmd: 7, ok: true)==0 and wp_next(cmd: 7, ok: false)==0
+pub fn test_wp_order2() -> bool:
+	return wp_next(cmd: 2, ok: true)==0 and wp_next(cmd: 2, ok: false)==0
+pub fn test_wp_order3() -> bool:
+	return wp_next(cmd: 3, ok: true)==8 and wp_next(cmd: 3, ok: false)==0
+pub fn test_wp_order4() -> bool:
+	return wp_next(cmd: 4, ok: true)==9 and wp_next(cmd: 4, ok: false)==0
+pub fn test_wp_order5() -> bool:
+	return wp_next(cmd: 5, ok: true)==0 and wp_next(cmd: 5, ok: false)==0
+pub fn test_wp_order8() -> bool:
+	return wp_next(cmd: 8, ok: true)==0 and wp_next(cmd: 8, ok: false)==0
+pub fn test_wp_order9() -> bool:
+	return wp_next(cmd: 9, ok: true)==0 and wp_next(cmd: 9, ok: false)==0
+pub fn test_wp_policy() -> bool:
+	return not wp_live() and wp_seed(unchecked: true, rebuild: true)==2 and wp_seed(unchecked: true, rebuild: false)==1 and wp_seed(unchecked: false, rebuild: false)==0
+pub fn test_wp_short() -> bool:
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 7]=fixed_new()
+	dst[0]=99
+	if wp_write(wanted: ids.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==99
+pub fn test_wp_unknown() -> bool:
+	return wp_start(0)==0 and wp_start(6)==0 and wp_start(4294967295)==0
+
+pub fn test_wp_capacity() -> bool:
+	if not wp_fits(536870911) or wp_size(536870911)!=4294967288: return false
+	if wp_fits(536870912) or wp_size(536870912)!=4294967296: return false
+	if wp_fits(4294967296) or wp_fits(18446744073709551615): return false
+	return wp_size(4294967295)==34359738360
+
+pub fn test_wp_empty() -> bool:
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	dst[0]=71
+	if wp_write(wanted: ids.as_slice(), edit dst: dst.as_mut_slice().take_mut(0)): return false
+	if not wp_write(wanted: ids.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(0)): return false
+	return dst[0]==71 and wp_seed(unchecked: false, rebuild: true)==2

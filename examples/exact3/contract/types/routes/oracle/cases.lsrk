@@ -1,0 +1,250 @@
+fn ct_routes_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
+	let n=raw.len/4
+	for i in 0..<n:
+		let j=i*4
+		p[i]=as_u32(raw[j])|(as_u32(raw[j+1])<<8)|(as_u32(raw[j+2])<<16)|(as_u32(raw[j+3])<<24)
+	return n
+
+fn ct_routes_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
+	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
+	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+pub fn test_ct_routes_lexical() -> bool:
+	var p: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,196]=fixed_new()
+	if ct_routes_pages(p: p.as_slice(), a: b"\xff", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[1]=1
+	if ct_routes_pages(p: p.as_slice().take(2), a: b":p", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[1]=5
+	p[5]=1
+	p[6]=2
+	p[7]=2
+	p[8]=1
+	p[9]=1
+	if ct_routes_impure(p: p.as_slice(), route: b"r", pool: b"xx", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if (ct_routes_impure(p: p.as_slice(), route: b"r", pool: b"xy", edit dst: dst.as_mut_slice())>>32)!=4: return false
+	p[7]=0
+	p[6]=6
+	if ct_routes_impure(p: p.as_slice(), route: b"r", pool: b"xy", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[6]=3
+	if ct_routes_impure(p: p.as_slice(), route: b"r", pool: b"xy", edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[6]=2
+	p[3]=1
+	return ct_routes_impure(p: p.as_slice(), route: b"r", pool: b"xy", edit dst: dst.as_mut_slice())==0xfffffffe00000000
+
+pub fn test_ct_routes_table_loans() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var p: FixedArray[u32,11]=fixed_new()
+	var h: FixedArray[u32,1024]=fixed_new()
+	if ct_routes_word(n: 5,pos: 28,edit dst: dst.as_mut_slice())!=32: return false
+	if ct_routes_word(n: 5,pos: 29,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_routes_table(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_table(p: p.as_slice().take(10),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice().take_mut(31))!=0xffffffffffffffff: return false
+	if ct_routes_check_table(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(5))!=0xffffffffffffffff: return false
+	if ct_routes_check_table(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+	if ct_routes_check_table(p: p.as_slice().take(4),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_check_table(p: p.as_slice().take(3),a: b"x",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[1]=1
+	if ct_routes_check_table(p: p.as_slice().take(10),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[3]=2
+	if ct_routes_check_table(p: p.as_slice(),a: b"x",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[3]=0
+	p[10]=2
+	return ct_routes_check_table(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xfffffffe00000000
+
+pub fn test_ct_routes_guard_requests() -> bool:
+	var p: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,180]=fixed_new()
+	p[0]=1
+	if ct_routes_guard(p: p.as_slice().take(3), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x400000000: return false
+	p[1]=1
+	if ct_routes_guard(p: p.as_slice().take(3), a: b"", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0: return false
+	p[2]=1
+	p[3]=4
+	p[4]=1
+	p[6]=4
+	p[7]=2
+	if ct_routes_link(p: p.as_slice(), a: b"link", b: b"hrefhref", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x100000000: return false
+	if ct_routes_link(p: p.as_slice(), a: b"link", b: b"textHref", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if ct_routes_link(p: p.as_slice(), a: b"link", b: b"texthref", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0x600000000: return false
+	p[2]=0
+	if ct_routes_link(p: p.as_slice(), a: b"link", b: b"texthref", c: b"", d: b"", edit dst: dst.as_mut_slice())!=0: return false
+	p[0]=2
+	p[1]=0
+	return ct_routes_link(p: p.as_slice().take(2), a: b"/", b: b"", c: b"", d: b"", edit dst: dst.as_mut_slice())==0x200000000
+
+pub fn test_ct_routes_child_requests() -> bool:
+	var p: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	p[0]=1
+	if ct_routes_window(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x400000000: return false
+	p[1]=1
+	p[2]=5
+	if ct_routes_window(p: p.as_slice(),a: b"reuse",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x400000000: return false
+	if ct_routes_dispatch(p: p.as_slice(),a: b"push",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[0]=0
+	if ct_routes_dispatch(p: p.as_slice(),a: b"push",b: b"Router",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x200000000: return false
+	p[0]=2
+	return ct_routes_dispatch(p: p.as_slice(),a: b"go",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())==0x300000000
+
+pub fn test_ct_routes_truncated() -> bool:
+	var p: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ct_routes_guard(p: p.as_slice().take(0),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[1]=1
+	if ct_routes_guard(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_link_parts(p: p.as_slice(),pool: b"")!=0xfffffffe00000000: return false
+	if ct_routes_link(p: p.as_slice(),a: b"link",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_query_calls(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[0]=1
+	if ct_routes_query_calls(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[1]=0
+	p[2]=11
+	if ct_routes_query_calls(p: p.as_slice().take(3),a: b"searchParam",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+	return ct_routes_query_calls(p: p.as_slice().take(3),a: b"searchParam",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice().take_mut(4))==4
+
+pub fn test_ct_routes_empty_query() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	var p: FixedArray[u32,6]=fixed_new()
+	p[3]=9
+	p[4]=1
+	if ct_routes_query_calls(p: p.as_slice(),a: b"x",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0: return false
+	p[5]=1
+	if ct_routes_query_calls(p: p.as_slice(),a: b"x",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[3]=10
+	p[4]=0
+	p[5]=11
+	return ct_routes_query_calls(p: p.as_slice(),a: b"searchParam",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())==0
+
+pub fn test_ct_routes_signatures_and_targets() -> bool:
+	var p: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if ct_routes_needs_routes(p: p.as_slice().take(2),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0: return false
+	p[2]=1
+	if ct_routes_needs_routes(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_dispatch(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[0]=2
+	p[2]=2
+	if ct_routes_dispatch(p: p.as_slice(),a: b"open",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ct_routes_dispatch(p: p.as_slice(),a: b"push",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ct_routes_dispatch(p: p.as_slice(),a: b"replace",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0x300000000: return false
+	return ct_routes_dispatch(p: p.as_slice(),a: b"reset",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())==0x300000000
+
+pub fn test_ct_routes_path_space() -> bool:
+	var p: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	var h: FixedArray[u32,768]=fixed_new()
+	p[0]=1
+	p[1]=1
+	p[4]=1
+	p[6]=1
+	if ct_routes_decl_ranges(start: 5,p: p.as_slice(),c: b""): return false
+	p[6]=0
+	p[8]=1
+	if ct_routes_decl_ranges(start: 5,p: p.as_slice(),c: b""): return false
+	p[8]=0
+	p[12]=1
+	if ct_routes_decl_ranges(start: 5,p: p.as_slice(),c: b""): return false
+	p[4]=0
+	p[6]=1
+	if ct_routes_expand_path(p: p.as_slice().take(8),a: b"missing",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[6]=0
+	if ct_routes_expand_path(p: p.as_slice().take(8),a: b"missing",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+	for i in 0..<8:
+		let answer=ct_routes_expand_path(p: p.as_slice().take(8),a: b"missing",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(128+i*16),edit dst: dst.as_mut_slice())
+		if h[5]!=0 and answer!=0xffffffffffffffff: return false
+	return (ct_routes_expand_path(p: p.as_slice().take(8),a: b"missing",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())>>32)==1
+
+pub fn test_ct_routes_table_domains() -> bool:
+	var h: FixedArray[u32,512]=fixed_new()
+	var p: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if ct_routes_check_table(p: p.as_slice().take(2),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_check_table(p: p.as_slice().take(3),a: b"",b: b"\xff",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if not rtInit(edit h: h.as_mut_slice().take_mut(16)): return false
+	if ct_routes_build(p: p.as_slice().take(3),a: b"",edit h: h.as_mut_slice().take_mut(16))!=0xffffffffffffffff: return false
+	p[1]=1
+	p[3]=1
+	p[4]=3
+	p[10]=2
+	p[11]=2
+	if ct_routes_check_table(p: p.as_slice(),a: b"\xff/:xxy",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_check_table(p: p.as_slice(),a: b"a/:xx",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[0]=2
+	if ct_routes_check_table(p: p.as_slice(),a: b"a/:xxy",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(4))!=0xffffffffffffffff: return false
+	return ct_routes_check_table(p: p.as_slice(),a: b"a/:xxy",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(5))==5
+
+pub fn test_ct_routes_escape_bounds() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if ct_routes_escape(pattern: b"/%2x/%x2",name: b"x",edit dst: dst.as_mut_slice())!=0: return false
+	let result=ct_routes_escape(pattern: b"/%39/%2F",name: b"x",edit dst: dst.as_mut_slice())
+	if (result>>32)!=15: return false
+	let size=as_u32(result)
+	for i in 0..<size:
+		if ct_routes_escape(pattern: b"/%39/%2F",name: b"x",edit dst: dst.as_mut_slice().take_mut(i))!=0xffffffffffffffff: return false
+	return ct_routes_escape(pattern: b"/%39/%2F",name: b"x",edit dst: dst.as_mut_slice().take_mut(size))==result
+
+pub fn test_ct_routes_declaration_loans() -> bool:
+	var h: FixedArray[u32,14]=fixed_new()
+	var p: FixedArray[u32,37]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	if ct_routes_record(p: p.as_slice().take(0),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_declare(p: p.as_slice().take(0),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[0]=1
+	p[1]=1
+	if ct_routes_declare(p: p.as_slice().take(13),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	p[2]=1
+	if ct_routes_declare(p: p.as_slice().take(36),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffe00000000: return false
+	if ct_routes_declare(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
+	if ct_routes_declare(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=0x200000001: return false
+	p[0]=2
+	if ct_routes_declare(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(13),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_routes_declare(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(19))!=0xffffffffffffffff: return false
+	return ct_routes_declare(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==20
+
+pub fn test_ct_routes_plain_row() -> bool:
+	var p: FixedArray[u32,37]=fixed_new()
+	var h: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	p[2]=1
+	if ct_routes_split(p: p.as_slice(),pool: b"",name: b"",index: 0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return h[5]==0 and h[6]==0
+
+// Isolate the policy step from the earlier split and table refusals.
+// Invalid raw combinations must still leave the offending attribute site.
+pub fn test_ct_routes_detent_site() -> bool:
+	var p: FixedArray[u32,46]=fixed_new()
+	var h: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let loan: Slice[u8]=b"modaldetentslarge"
+	p[24]=5
+	p[26]=37
+	p[27]=1
+	p[37]=5
+	p[38]=7
+	p[39]=2
+	p[40]=12
+	p[41]=5
+	p[45]=9
+	if ct_routes_policy(p: p.as_slice(),pool: loan,name: b"x",r: 14,at: 2,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	for j in 0..<2:
+		p[20+j]=1
+		let refusal=ct_routes_policy(p: p.as_slice(),pool: loan,name: b"x",r: 14,at: 2,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if (refusal>>32)!=13 or h[0]!=9: return false
+		p[20+j]=0
+	return true
+
+pub fn test_ct_routes_exact_outputs() -> bool:
+	var h: FixedArray[u32,512]=fixed_new()
+	var p: FixedArray[u32,11]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ct_routes_table(p: p.as_slice().take(5),a: b"",b: b"",c: b"",d: b"",edit dst: dst.as_mut_slice().take_mut(16))!=16: return false
+	let error=ct_routes_check_table(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if (error>>32)!=5: return false
+	let size=as_u32(error)
+	if ct_routes_check_table(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(size))!=error: return false
+	if ct_routes_check_table(p: p.as_slice().take(3),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(size-1))!=0xffffffffffffffff: return false
+	p[0]=2
+	p[1]=1
+	p[4]=2
+	return ct_routes_check_table(p: p.as_slice(),a: b"/:",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(4))==4

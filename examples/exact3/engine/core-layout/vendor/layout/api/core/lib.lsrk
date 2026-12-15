@@ -1,0 +1,41 @@
+fn la_default_hasher_new() -> LaDefaultHasher:
+	facets no_gc
+	return LaDefaultHasher(state: 0xcbf29ce484222325)
+
+fn la_default_hasher_default() -> LaDefaultHasher:
+	facets no_gc
+	return la_default_hasher_new()
+
+fn la_default_hasher_hasher_write(edit hasher: LaDefaultHasher, bytes: Slice[u8]) -> void:
+	facets no_gc, fuel
+	var hash=hasher.state
+	for i in 0..<bytes.len:
+		hash=(hash^as_u64(bytes[i]))*%0x100000001b3
+	hasher.state=hash
+
+fn la_default_hasher_hasher_finish(hasher: LaDefaultHasher) -> u64:
+	facets no_gc
+	return hasher.state
+
+fn la_bit(flag: bool) -> u32:
+	facets no_gc
+	if flag: return 1
+	return 0
+
+@export_abi
+fn la_hash_seed(use_default: u32) -> u64:
+	facets no_gc
+	if use_default!=0: return la_default_hasher_hasher_finish(la_default_hasher_default())
+	return la_default_hasher_hasher_finish(la_default_hasher_new())
+
+@export_abi
+fn la_hash_extend(state: u64, bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hasher=LaDefaultHasher(state:)
+	let _=la_default_hasher_hasher_write(edit hasher:, bytes:)
+	return la_default_hasher_hasher_finish(hasher)
+
+@export_abi
+fn la_hash_finish(state: u64) -> u64:
+	facets no_gc
+	return la_default_hasher_hasher_finish(LaDefaultHasher(state:))

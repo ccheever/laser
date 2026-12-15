@@ -1,0 +1,61 @@
+// Decode exactly the first value, as Call.args does. The outer list is
+// the parameter vector. A non-list is one argument. Descendants follow
+// their parents in breadth-first order, in consecutive sibling spans.
+// header = tag in the high word, byte or child count in the low word.
+// data = number bits, boolean, first byte or first child. Only status 0
+// publishes these columns. Progress is [consumed, nodes, text, arity].
+// Plan errors replace nodes/text by their x/y error arguments. All ones
+// means bad progress storage, -2 wrong arity, -3 retry with larger loans.
+@export_abi
+pub fn tui_args(raw: Slice[u8], arity: u32, edit progress: Slice[u64], edit header: Slice[u64], edit data: Slice[u64], edit text: Slice[u8]) -> u32:
+	facets fuel
+	if progress.len<4: return 0xffffffff
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let root=plan_value_decode(edit slots:,edit cells:,edit r:,data: raw)
+	let err=r.error
+	progress[0]=as_u64(r.pos)
+	progress[1]=err.x
+	progress[2]=err.y
+	progress[3]=0
+	if err.tag!=PLAN_OK: return err.tag
+	let list=plan_values_wire_tag(root)==6
+	let args=plan_items_as_slice(slots:,v: root)
+	var count: u32=1
+	if list: count=args.len
+	progress[3]=as_u64(count)
+	if arity!=count: return 0xfffffffe
+	var nodes: Arena[PlanValue]=arena_new(0)
+	if list:
+		for i in 0..<count:
+			if not nodes.push(cells.at(args.start+i)): return PLAN_CAPACITY
+	else:
+		if not nodes.push(root): return PLAN_CAPACITY
+	var i: u32=0
+	var bytes: u32=0
+	while i<nodes.len:
+		let value=nodes.at(i)
+		let tag=as_u32(plan_values_wire_tag(value))
+		var size: u32=0
+		var payload=value.payload
+		if tag==2:
+			payload=as_u64(bytes)
+			size=plan_value_text_len(slots:,v: value)
+			if as_u64(bytes)+as_u64(size)<=as_u64(text.len):
+				for j in 0..<size: text[bytes+j]=plan_value_text(slots:,cells:,v: value,i: j)
+			bytes+=size
+		else if tag>=5:
+			let span=plan_items_as_slice(slots:,v: value)
+			size=span.len
+			payload=as_u64(nodes.len)
+			for j in 0..<size:
+				if not nodes.push(cells.at(span.start+j)): return PLAN_CAPACITY
+		if i<header.len and i<data.len:
+			header[i]=(as_u64(tag)<<32)|as_u64(size)
+			data[i]=payload
+		i+=1
+	progress[1]=as_u64(nodes.len)
+	progress[2]=as_u64(bytes)
+	if nodes.len>header.len or nodes.len>data.len or bytes>text.len: return 0xfffffffd
+	return 0

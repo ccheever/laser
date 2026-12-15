@@ -1,0 +1,196 @@
+fn p3_row_combine(a, b: GMV3, x, y: f32) -> GMV3:
+	return gm_v3_add(a: gm_v3_scale(a:, k: x), b: gm_v3_scale(a: b, k: y))
+
+fn p3_row_impulse(n, t, u: GMV3, p: P3RowSlot) -> GMV3:
+	let first=p3_row_combine(a: n, b: t, x: p.j, y: p.t.x)
+	return gm_v3_add(a: first, b: gm_v3_scale(a: u, k: p.t.y))
+
+fn p3_row_warm(row: P3Row, edit w: P3RowWork) -> bool:
+	facets fuel
+	for pair in 0..<2:
+		let start=2*pair
+		if start>=row.count: break
+		var impulse=gm_v3_zero()
+		var wa=gm_v3_zero()
+		var wb=gm_v3_zero()
+		for k in 0..<2:
+			if start+k>=row.count: break
+			let i=p3_row_id(order: w.order, i: start+k)
+			var p=p3_row_slot(w:, i:)
+			if not row.has_joint and p3_row_gap(p:, slop: w.slop)>0.0:
+				p.t=GMV2(x: 0.0, y: 0.0)
+				if row.swept: p.j=0.0
+				let next=p3_row_store(edit w:, i:, p:)
+			impulse=gm_v3_add(a: impulse, b: p3_row_impulse(n: w.n, t: row.basis.first, u: row.basis.second, p:))
+			wa=gm_v3_add(a: wa, b: p3_row_impulse(n: p.na, t: p.ta, u: p.ua, p:))
+			wb=gm_v3_add(a: wb, b: p3_row_impulse(n: p.nb, t: p.tb, u: p.ub, p:))
+		let ok=p3_row_push(edit w:, impulse:, wa:, wb:)
+	return true
+
+record P3RowSoft:
+	speed: f32
+	mass: f32
+	decay: f32
+	bias: f32
+
+fn p3_row_soft(row: P3Row, w: P3RowWork, p: P3RowSlot, c: P3RowLimit, s: PcSoftCoeffs, held: f32, relax: bool) -> P3RowSoft:
+	let speed=p3_row_speed(w:, p:)
+	if relax: return P3RowSoft(speed:, mass: 1.0, decay: 0.0, bias: 0.0)
+	let gap=p3_row_gap(p:, slop: w.slop)
+	if not row.has_joint and gap>0.0:
+		return P3RowSoft(speed:, mass: 1.0, decay: 0.0, bias: gap/c.h)
+	var bias: f32=0.0
+	if row.has_joint:
+		var rate=s.bias_rate
+		if not (rate>0.0): rate=1.0/c.h
+		bias=pc_clamp_ordered(x: p.gap*rate, low: -c.cap, high: c.cap)
+	else:
+		let raw=s.bias_rate*gm_min(a: p.gap+row.depth, b: 0.0)
+		bias=pc_contact_bias(raw:, cap: c.cap, held:, mass: s.mass_scale, decay: s.impulse_scale, speed:, rest: c.threshold, swept: row.swept)
+	return P3RowSoft(speed:, mass: s.mass_scale, decay: s.impulse_scale, bias:)
+
+fn p3_row_enabled(row: P3Row, p: P3RowSlot, slop: f32, relax: bool) -> bool:
+	return p.kn>0.0 and (row.has_joint or p3_row_gap(p:, slop:)<=0.0 or (not relax and not row.swept))
+
+fn p3_row_rhs(seed: f32, s: P3RowSoft) -> f32:
+	return seed-s.mass*(s.speed+s.bias)-s.decay*seed
+
+fn p3_row_single(p: P3RowSlot, s: P3RowSoft, lower: f32) -> f32:
+	let delta=(-s.mass*(s.speed+s.bias))/p.kn-s.decay*p.j
+	return gm_max(a: p.j+delta, b: lower)
+
+fn p3_row_block(p, q: P3RowSlot, first, second: bool, si, sj: P3RowSoft, x, y, cross, lower: f32) -> GMV2:
+	let aa=p.kn
+	let bb=q.kn
+	let det=aa*bb-cross*cross
+	if first and second and det>1.0e-6*aa*bb:
+		let u=(bb*x-cross*y)/det
+		let v=(aa*y-cross*x)/det
+		if u>=0.0 and v>=0.0: return GMV2(x: u, y: v)
+		let bound=gm_max(a: x/aa, b: 0.0)
+		if cross*bound>=y: return GMV2(x: bound, y: 0.0)
+		return GMV2(x: 0.0, y: gm_max(a: y/bb, b: 0.0))
+	if first and not second:
+		return GMV2(x: p3_row_single(p:, s: si, lower:), y: q.j)
+	if second and not first:
+		return GMV2(x: p.j, y: p3_row_single(p: q, s: sj, lower:))
+	var u=p.j
+	var v=q.j
+	if first: u=gm_max(a: (x-cross*q.j)/aa, b: lower)
+	if second: v=gm_max(a: (y-cross*u)/bb, b: lower)
+	return GMV2(x: u, y: v)
+
+fn p3_row_update(p: P3RowSlot, value: f32) -> P3RowSlot:
+	var slot=p
+	slot.j=value
+	var state=p.state
+	if value-p.j>0.0: state.responded=true
+	slot.state=state
+	return slot
+
+fn p3_row_normal(row: P3Row, edit w: P3RowWork, start: u32, s: PcSoftCoeffs, c: P3RowLimit, relax: bool) -> u64:
+	let i=p3_row_id(order: w.order, i: start)
+	var j=i
+	if start+1<row.count: j=p3_row_id(order: w.order, i: start+1)
+	var cross: f32=0.0
+	if i!=j:
+		cross=w.coupling.x
+		if start==2: cross=w.coupling.y
+	let p=p3_row_slot(w:, i:)
+	let q=p3_row_slot(w:, i: j)
+	let first=p3_row_enabled(row:, p:, slop: w.slop, relax:)
+	let second=i!=j and p3_row_enabled(row:, p: q, slop: w.slop, relax:)
+	var sx=p.kn*p.j
+	var sy=q.kn*q.j
+	if first and second:
+		sx=sx+cross*q.j
+		sy=sy+cross*p.j
+	let si=p3_row_soft(row:, w:, p:, c:, s:, held: sx, relax:)
+	var sj=si
+	if i!=j: sj=p3_row_soft(row:, w:, p: q, c:, s:, held: sy, relax:)
+	var lower: f32=0.0
+	if row.has_joint: lower=f32_from_bits(0xff800000)
+	let x=p3_row_rhs(seed: sx, s: si)
+	let y=p3_row_rhs(seed: sy, s: sj)
+	let result=p3_row_block(p:, q:, first:, second:, si:, sj:, x:, y:, cross:, lower:)
+	let du=result.x-p.j
+	var dv: f32=0.0
+	let low=p3_row_store(edit w:, i:, p: p3_row_update(p:, value: result.x))
+	if i!=j:
+		dv=result.y-q.j
+		let high=p3_row_store(edit w:, i: j, p: p3_row_update(p: q, value: result.y))
+	let wa=p3_row_combine(a: p.na, b: q.na, x: du, y: dv)
+	let wb=p3_row_combine(a: p.nb, b: q.nb, x: du, y: dv)
+	let impulse=gm_v3_scale(a: w.n, k: du+dv)
+	let done=p3_row_push(edit w:, impulse:, wa:, wb:)
+	var visits: u64=0
+	if first: visits=visits+1
+	if second: visits=visits+1
+	return visits
+
+fn p3_row_friction(row: P3Row, edit w: P3RowWork, i: u32) -> u64:
+	var p=p3_row_slot(w:, i:)
+	if row.has_joint or p3_row_gap(p:, slop: w.slop)>0.0 or row.mu==0.0: return 0
+	let t=row.basis.first
+	let u=row.basis.second
+	let v=p3_row_relative(a: w.a.vel, b: w.b.vel, ra: p.a, rb: p.b)
+	let k=p.kt
+	let delta=p3_solve_2x2_friction(k00: k.x, k01: k.y, k11: k.z, rhs0: -gm_v3_dot(a: v, b: t), rhs1: -gm_v3_dot(a: v, b: u))
+	let old=p.t
+	var candidate=gm_v2_add(a: old, b: delta)
+	if k.x*k.z-k.y*k.y<=1.0e-6*k.x*k.z:
+		if k.x>=k.z: candidate.y=0.0
+		else: candidate.x=0.0
+	p.t=p3_row_disk(v: candidate, limit: row.mu*p.j)
+	let d=gm_v2_sub(a: p.t, b: old)
+	let wa=p3_row_combine(a: p.ta, b: p.ua, x: d.x, y: d.y)
+	let wb=p3_row_combine(a: p.tb, b: p.ub, x: d.x, y: d.y)
+	let impulse=p3_row_combine(a: t, b: u, x: d.x, y: d.y)
+	let next=p3_row_store(edit w:, i:, p:)
+	let ok=p3_row_push(edit w:, impulse:, wa:, wb:)
+	return 2
+
+fn p3_row_solve(row: P3Row, edit w: P3RowWork, c: P3RowLimit, relax: bool) -> u64:
+	facets fuel
+	var s=row.coeff
+	if not row.has_coeff: s=PcSoftCoeffs(mass_scale: 1.0, impulse_scale: 0.0, bias_rate: 0.0)
+	if relax and row.has_joint and s.bias_rate>0.0: return 0
+	var visits: u64=0
+	for k in 0..<2:
+		if k*2>=row.count: break
+		visits=visits+p3_row_normal(row:, edit w:, start: 2*k, s:, c:, relax:)
+	for i in 0..<row.count:
+		visits=visits+p3_row_friction(row:, edit w:, i:)
+	return visits
+
+@export_abi
+pub fn p3_row_apply(row: P3Row, input: P3RowWork, c: P3RowLimit, op: u32) -> P3RowWork:
+	facets fuel
+	var w=input
+	if op==0:
+		w.order=p3_row_prepare(w:, count: row.count)
+	else if op==1:
+		let ok=p3_row_refresh(row:, edit w:, slop: c.slop)
+	else if op==2:
+		let ok=p3_row_locate(row:, edit w:, masses: row.has_joint)
+	else if op==3:
+		let ok=p3_row_capture(row:, edit w:, c:)
+	else if op==4:
+		let ok=p3_row_warm(row:, edit w:)
+	else if op==5 or op==6:
+		let visits=p3_row_solve(row:, edit w:, c:, relax: op==6)
+		w.visits=visits
+	else if op==7:
+		let ok=p3_row_bounce(row:, edit w:, threshold: c.threshold)
+	else if op==8:
+		let ok=p3_resist(edit w:, count: row.count)
+	return w
+
+// Match the two-body loan before reading either endpoint. 1 means a
+// joint pass that returns before the loan, 2 and 3 are disjoint errors.
+@export_abi
+pub fn p3_row_access(op: u32, joint: bool, rate: f32, a, b, len: u64) -> u32:
+	if joint and (op==7 or (op==6 and rate>0.0)): return 1
+	if a>=len or b>=len: return 2
+	if a==b: return 3
+	return 0

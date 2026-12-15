@@ -1,0 +1,784 @@
+pub fn test_hf_count0() -> bool:
+	return hf_count(nx: 0, nz: 1, samples: 0)==1
+pub fn test_hf_count1() -> bool:
+	return hf_count(nx: 1, nz: 0, samples: 0)==1
+pub fn test_hf_count2() -> bool:
+	return hf_count(nx: 65537, nz: 1, samples: 0)==2
+pub fn test_hf_count3() -> bool:
+	return hf_count(nx: 256, nz: 256, samples: 0)==3
+pub fn test_hf_count4() -> bool:
+	return hf_count(nx: 1, nz: 2, samples: 5)==3
+pub fn test_hf_count5() -> bool:
+	return hf_count(nx: 3, nz: 2, samples: 12)==0
+pub fn test_hf_count6() -> bool:
+	return hf_count(nx: 1, nz: 1, samples: 4)==0
+pub fn test_hf_count7() -> bool:
+	return hf_count(nx: 4294967295, nz: 4294967295, samples: 0)==2
+pub fn test_hf_registration() -> bool:
+	return hf_registration(false)==1 and hf_registration(true)==2
+pub fn test_hf_validate0() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(1233125384), oz: f32_from_bits(0), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==4
+pub fn test_hf_validate1() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(2143289344), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==4
+pub fn test_hf_validate2() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(0), sx: f32_from_bits(0), sz: f32_from_bits(1065353216), h: h.as_slice())==5
+pub fn test_hf_validate3() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(0), sx: f32_from_bits(1065353216), sz: f32_from_bits(2139095040), h: h.as_slice())==5
+pub fn test_hf_validate4() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(4286578688)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(0), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==6
+pub fn test_hf_validate5() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(3380609032)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(0), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==6
+pub fn test_hf_validate6() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(1233125376)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(0), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==0
+pub fn test_hf_validate7() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(2147483648)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(1233125360), oz: f32_from_bits(3380609024), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==0
+pub fn test_hf_validate8() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(1233125376), oz: f32_from_bits(0), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==7
+pub fn test_hf_validate9() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(1233125376), sx: f32_from_bits(1065353216), sz: f32_from_bits(1065353216), h: h.as_slice())==7
+pub fn test_hf_validate10() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(1065353216), oz: f32_from_bits(0), sx: f32_from_bits(786163455), sz: f32_from_bits(1065353216), h: h.as_slice())==8
+pub fn test_hf_validate11() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(0)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(0), oz: f32_from_bits(1065353216), sx: f32_from_bits(1065353216), sz: f32_from_bits(786163455), h: h.as_slice())==8
+pub fn test_hf_validate12() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(3363181899)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate13() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(3361046144)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate14() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(1211022429)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate15() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(3356220644)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate16() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(3361452403)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate17() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(1204500179)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate18() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(1214059631)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate19() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(1211242876)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate20() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(1212272660)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_validate21() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	h[0]=f32_from_bits(3361259984)
+	h[1]=1.0
+	h[2]=2.0
+	h[3]=3.0
+	return hf_validate(nx: 1, nz: 1, ox: f32_from_bits(2147483648), oz: f32_from_bits(3196059648), sx: f32_from_bits(1050253722), sz: f32_from_bits(1060320051), h: h.as_slice())==0
+pub fn test_hf_mesh0() -> bool:
+	var h: FixedArray[f32, 12]=fixed_new()
+	var xyz: FixedArray[f32, 36]=fixed_new()
+	var tri: FixedArray[u32, 36]=fixed_new()
+	var ids: FixedArray[u32, 12]=fixed_new()
+	var x: FixedArray[f32, 4]=fixed_new()
+	var z: FixedArray[f32, 3]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	h[0]=f32_from_bits(2147483648)
+	ids[0]=0
+	h[1]=f32_from_bits(1065353216)
+	ids[1]=1
+	h[2]=f32_from_bits(0)
+	ids[2]=2
+	h[3]=f32_from_bits(1065353216)
+	ids[3]=3
+	h[4]=f32_from_bits(1048576000)
+	ids[4]=4
+	h[5]=f32_from_bits(0)
+	ids[5]=5
+	h[6]=f32_from_bits(1048576000)
+	ids[6]=6
+	h[7]=f32_from_bits(0)
+	ids[7]=7
+	h[8]=f32_from_bits(1065353216)
+	ids[8]=8
+	h[9]=f32_from_bits(0)
+	ids[9]=9
+	h[10]=f32_from_bits(1065353216)
+	ids[10]=10
+	h[11]=f32_from_bits(0)
+	ids[11]=11
+	if hf_mesh(nx: 3, nz: 2, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if f32_to_bits(xyz[0])!=0: return false
+	if f32_to_bits(xyz[1])!=0: return false
+	if f32_to_bits(xyz[2])!=0: return false
+	if f32_to_bits(xyz[3])!=1065353216: return false
+	if f32_to_bits(xyz[4])!=1065353216: return false
+	if f32_to_bits(xyz[5])!=0: return false
+	if f32_to_bits(xyz[6])!=1073741824: return false
+	if f32_to_bits(xyz[7])!=0: return false
+	if f32_to_bits(xyz[8])!=0: return false
+	if f32_to_bits(xyz[9])!=1077936128: return false
+	if f32_to_bits(xyz[10])!=1065353216: return false
+	if f32_to_bits(xyz[11])!=0: return false
+	if f32_to_bits(xyz[12])!=0: return false
+	if f32_to_bits(xyz[13])!=1048576000: return false
+	if f32_to_bits(xyz[14])!=1065353216: return false
+	if f32_to_bits(xyz[15])!=1065353216: return false
+	if f32_to_bits(xyz[16])!=0: return false
+	if f32_to_bits(xyz[17])!=1065353216: return false
+	if f32_to_bits(xyz[18])!=1073741824: return false
+	if f32_to_bits(xyz[19])!=1048576000: return false
+	if f32_to_bits(xyz[20])!=1065353216: return false
+	if f32_to_bits(xyz[21])!=1077936128: return false
+	if f32_to_bits(xyz[22])!=0: return false
+	if f32_to_bits(xyz[23])!=1065353216: return false
+	if f32_to_bits(xyz[24])!=0: return false
+	if f32_to_bits(xyz[25])!=1065353216: return false
+	if f32_to_bits(xyz[26])!=1073741824: return false
+	if f32_to_bits(xyz[27])!=1065353216: return false
+	if f32_to_bits(xyz[28])!=0: return false
+	if f32_to_bits(xyz[29])!=1073741824: return false
+	if f32_to_bits(xyz[30])!=1073741824: return false
+	if f32_to_bits(xyz[31])!=1065353216: return false
+	if f32_to_bits(xyz[32])!=1073741824: return false
+	if f32_to_bits(xyz[33])!=1077936128: return false
+	if f32_to_bits(xyz[34])!=0: return false
+	if f32_to_bits(xyz[35])!=1073741824: return false
+	if tri[0]!=0: return false
+	if tri[1]!=4: return false
+	if tri[2]!=5: return false
+	if tri[3]!=0: return false
+	if tri[4]!=5: return false
+	if tri[5]!=1: return false
+	if tri[6]!=1: return false
+	if tri[7]!=5: return false
+	if tri[8]!=6: return false
+	if tri[9]!=1: return false
+	if tri[10]!=6: return false
+	if tri[11]!=2: return false
+	if tri[12]!=2: return false
+	if tri[13]!=6: return false
+	if tri[14]!=7: return false
+	if tri[15]!=2: return false
+	if tri[16]!=7: return false
+	if tri[17]!=3: return false
+	if tri[18]!=4: return false
+	if tri[19]!=8: return false
+	if tri[20]!=9: return false
+	if tri[21]!=4: return false
+	if tri[22]!=9: return false
+	if tri[23]!=5: return false
+	if tri[24]!=5: return false
+	if tri[25]!=9: return false
+	if tri[26]!=10: return false
+	if tri[27]!=5: return false
+	if tri[28]!=10: return false
+	if tri[29]!=6: return false
+	if tri[30]!=6: return false
+	if tri[31]!=10: return false
+	if tri[32]!=11: return false
+	if tri[33]!=6: return false
+	if tri[34]!=11: return false
+	if tri[35]!=7: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=4: return false
+	if hf_axes(xyz: xyz.as_slice(), edit x: x.as_mut_slice(), edit z: z.as_mut_slice(), ids: ids.as_slice())!=1: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.25, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=2: return false
+	if dst[3]!=3: return false
+	if dst[4]!=6: return false
+	if dst[5]!=7: return false
+	if dst[6]!=8: return false
+	if dst[7]!=9: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0000000000000002, right: 1.25, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=2: return false
+	if dst[1]!=3: return false
+	if dst[2]!=8: return false
+	if dst[3]!=9: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: 4.0, near_z: -1.0, far_z: 4.0, edit dst: dst.as_mut_slice())!=12: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=2: return false
+	if dst[3]!=3: return false
+	if dst[4]!=4: return false
+	if dst[5]!=5: return false
+	if dst[6]!=6: return false
+	if dst[7]!=7: return false
+	if dst[8]!=8: return false
+	if dst[9]!=9: return false
+	if dst[10]!=10: return false
+	if dst[11]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 1.0, near_z: 2.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: -1.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: -1.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: -1.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: -1.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: -1.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: -1.0, right: -1.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=6: return false
+	if dst[3]!=7: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=6: return false
+	if dst[1]!=7: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.25, right: 0.25, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.25, right: 0.25, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.25, right: 0.25, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.25, right: 0.25, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=6: return false
+	if dst[3]!=7: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.25, right: 0.25, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=6: return false
+	if dst[1]!=7: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.25, right: 0.25, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=2: return false
+	if dst[3]!=3: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=2: return false
+	if dst[3]!=3: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=0: return false
+	if dst[1]!=1: return false
+	if dst[2]!=2: return false
+	if dst[3]!=3: return false
+	if dst[4]!=6: return false
+	if dst[5]!=7: return false
+	if dst[6]!=8: return false
+	if dst[7]!=9: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=6: return false
+	if dst[1]!=7: return false
+	if dst[2]!=8: return false
+	if dst[3]!=9: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 1.0, right: 1.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.0, right: 2.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.0, right: 2.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=2: return false
+	if dst[1]!=3: return false
+	if dst[2]!=4: return false
+	if dst[3]!=5: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.0, right: 2.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=2: return false
+	if dst[1]!=3: return false
+	if dst[2]!=4: return false
+	if dst[3]!=5: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.0, right: 2.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=2: return false
+	if dst[1]!=3: return false
+	if dst[2]!=4: return false
+	if dst[3]!=5: return false
+	if dst[4]!=8: return false
+	if dst[5]!=9: return false
+	if dst[6]!=10: return false
+	if dst[7]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.0, right: 2.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=8: return false
+	if dst[1]!=9: return false
+	if dst[2]!=10: return false
+	if dst[3]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.0, right: 2.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.5, right: 2.5, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.5, right: 2.5, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=4: return false
+	if dst[1]!=5: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.5, right: 2.5, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=4: return false
+	if dst[1]!=5: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.5, right: 2.5, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=4: return false
+	if dst[1]!=5: return false
+	if dst[2]!=10: return false
+	if dst[3]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.5, right: 2.5, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=10: return false
+	if dst[1]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 2.5, right: 2.5, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 3.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 3.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=4: return false
+	if dst[1]!=5: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 3.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=4: return false
+	if dst[1]!=5: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 3.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=4: return false
+	if dst[1]!=5: return false
+	if dst[2]!=10: return false
+	if dst[3]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 3.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=10: return false
+	if dst[1]!=11: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 3.0, right: 3.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 4.0, right: 4.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 4.0, right: 4.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 4.0, right: 4.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 4.0, right: 4.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 4.0, right: 4.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 4.0, right: 4.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	tri[0]=0
+	tri[1]=5
+	tri[2]=1
+	tri[3]=0
+	tri[4]=4
+	tri[5]=5
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+pub fn test_hf_mesh1() -> bool:
+	var h: FixedArray[f32, 12]=fixed_new()
+	var xyz: FixedArray[f32, 36]=fixed_new()
+	var tri: FixedArray[u32, 36]=fixed_new()
+	var ids: FixedArray[u32, 12]=fixed_new()
+	var x: FixedArray[f32, 4]=fixed_new()
+	var z: FixedArray[f32, 3]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	h[0]=f32_from_bits(0)
+	ids[0]=0
+	h[1]=f32_from_bits(0)
+	ids[1]=0
+	h[2]=f32_from_bits(0)
+	ids[2]=0
+	h[3]=f32_from_bits(0)
+	ids[3]=0
+	h[4]=f32_from_bits(0)
+	ids[4]=0
+	h[5]=f32_from_bits(0)
+	ids[5]=0
+	h[6]=f32_from_bits(0)
+	ids[6]=0
+	h[7]=f32_from_bits(0)
+	ids[7]=0
+	h[8]=f32_from_bits(0)
+	ids[8]=0
+	h[9]=f32_from_bits(0)
+	ids[9]=0
+	h[10]=f32_from_bits(0)
+	ids[10]=0
+	h[11]=f32_from_bits(0)
+	ids[11]=0
+	if hf_mesh(nx: 3, nz: 2, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if f32_to_bits(xyz[0])!=0: return false
+	if f32_to_bits(xyz[1])!=0: return false
+	if f32_to_bits(xyz[2])!=0: return false
+	if f32_to_bits(xyz[3])!=1065353216: return false
+	if f32_to_bits(xyz[4])!=0: return false
+	if f32_to_bits(xyz[5])!=0: return false
+	if f32_to_bits(xyz[6])!=1073741824: return false
+	if f32_to_bits(xyz[7])!=0: return false
+	if f32_to_bits(xyz[8])!=0: return false
+	if f32_to_bits(xyz[9])!=1077936128: return false
+	if f32_to_bits(xyz[10])!=0: return false
+	if f32_to_bits(xyz[11])!=0: return false
+	if f32_to_bits(xyz[12])!=0: return false
+	if f32_to_bits(xyz[13])!=0: return false
+	if f32_to_bits(xyz[14])!=1065353216: return false
+	if f32_to_bits(xyz[15])!=1065353216: return false
+	if f32_to_bits(xyz[16])!=0: return false
+	if f32_to_bits(xyz[17])!=1065353216: return false
+	if f32_to_bits(xyz[18])!=1073741824: return false
+	if f32_to_bits(xyz[19])!=0: return false
+	if f32_to_bits(xyz[20])!=1065353216: return false
+	if f32_to_bits(xyz[21])!=1077936128: return false
+	if f32_to_bits(xyz[22])!=0: return false
+	if f32_to_bits(xyz[23])!=1065353216: return false
+	if f32_to_bits(xyz[24])!=0: return false
+	if f32_to_bits(xyz[25])!=0: return false
+	if f32_to_bits(xyz[26])!=1073741824: return false
+	if f32_to_bits(xyz[27])!=1065353216: return false
+	if f32_to_bits(xyz[28])!=0: return false
+	if f32_to_bits(xyz[29])!=1073741824: return false
+	if f32_to_bits(xyz[30])!=1073741824: return false
+	if f32_to_bits(xyz[31])!=0: return false
+	if f32_to_bits(xyz[32])!=1073741824: return false
+	if f32_to_bits(xyz[33])!=1077936128: return false
+	if f32_to_bits(xyz[34])!=0: return false
+	if f32_to_bits(xyz[35])!=1073741824: return false
+	if tri[0]!=0: return false
+	if tri[1]!=4: return false
+	if tri[2]!=5: return false
+	if tri[3]!=0: return false
+	if tri[4]!=5: return false
+	if tri[5]!=1: return false
+	if tri[6]!=1: return false
+	if tri[7]!=5: return false
+	if tri[8]!=6: return false
+	if tri[9]!=1: return false
+	if tri[10]!=6: return false
+	if tri[11]!=2: return false
+	if tri[12]!=2: return false
+	if tri[13]!=6: return false
+	if tri[14]!=7: return false
+	if tri[15]!=2: return false
+	if tri[16]!=7: return false
+	if tri[17]!=3: return false
+	if tri[18]!=4: return false
+	if tri[19]!=8: return false
+	if tri[20]!=9: return false
+	if tri[21]!=4: return false
+	if tri[22]!=9: return false
+	if tri[23]!=5: return false
+	if tri[24]!=5: return false
+	if tri[25]!=9: return false
+	if tri[26]!=10: return false
+	if tri[27]!=5: return false
+	if tri[28]!=10: return false
+	if tri[29]!=6: return false
+	if tri[30]!=6: return false
+	if tri[31]!=10: return false
+	if tri[32]!=11: return false
+	if tri[33]!=6: return false
+	if tri[34]!=11: return false
+	if tri[35]!=7: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=4: return false
+	if hf_axes(xyz: xyz.as_slice(), edit x: x.as_mut_slice(), edit z: z.as_mut_slice(), ids: ids.as_slice())!=2: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.25, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0000000000000002, right: 1.25, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: 4.0, near_z: -1.0, far_z: 4.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 1.0, near_z: 2.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: -1.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: -1.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: -1.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: -1.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: -1.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: -1.0, right: -1.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 0.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 0.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 0.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 0.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 0.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.25, right: 0.25, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.25, right: 0.25, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.25, right: 0.25, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.25, right: 0.25, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.25, right: 0.25, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.25, right: 0.25, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 1.0, right: 1.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.0, right: 2.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.0, right: 2.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.0, right: 2.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.0, right: 2.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.0, right: 2.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.0, right: 2.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.5, right: 2.5, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.5, right: 2.5, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.5, right: 2.5, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.5, right: 2.5, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.5, right: 2.5, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 2.5, right: 2.5, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 3.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 3.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 3.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 3.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 3.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 3.0, right: 3.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 4.0, right: 4.0, near_z: -1.0, far_z: -1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 4.0, right: 4.0, near_z: 0.0, far_z: 0.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 4.0, right: 4.0, near_z: 0.25, far_z: 0.25, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 4.0, right: 4.0, near_z: 1.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 4.0, right: 4.0, near_z: 2.0, far_z: 2.0, edit dst: dst.as_mut_slice())!=0: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 4.0, right: 4.0, near_z: 2.5, far_z: 2.5, edit dst: dst.as_mut_slice())!=0: return false
+	tri[0]=0
+	tri[1]=5
+	tri[2]=1
+	tri[3]=0
+	tri[4]=4
+	tri[5]=5
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+
+pub fn test_hf_big() -> bool:
+	var h: FixedArray[f32, 66049]=fixed_new()
+	return hf_validate(nx: 256, nz: 256, ox: -128.0, oz: -128.0, sx: 1.0, sz: 1.0, h: h.as_slice())==0
+
+pub fn test_hf_window_loan() -> bool:
+	var x: FixedArray[f32, 3]=fixed_new()
+	var z: FixedArray[f32, 2]=fixed_new()
+	var ids: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	x[1]=1.0
+	x[2]=2.0
+	z[1]=1.0
+	dst[0]=77
+	ids[2]=31
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice().take_mut(3))!=0x80000004: return false
+	if dst[0]!=77: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: true, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice().take_mut(0))!=0x80000001: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice().take(3), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4: return false
+	return dst[2]==31
+
+pub fn test_hf_read_guards() -> bool:
+	var xyz: FixedArray[f32, 12]=fixed_new()
+	var tri: FixedArray[u32, 6]=fixed_new()
+	var h: FixedArray[f32, 4]=fixed_new()
+	xyz[0]=4.0
+	if hf_mesh(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice().take_mut(5))!=9: return false
+	if xyz[0]!=4.0: return false
+	if hf_mesh(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice().take_mut(11), edit tri: tri.as_mut_slice())!=9: return false
+	if hf_mesh(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice().take(0), tri: tri.as_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice().take(5))!=0: return false
+	xyz[9]=2.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[9]=1.0
+	xyz[11]=2.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[8]=-1.0
+	xyz[11]=-1.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[8]=1.0
+	xyz[11]=1.0
+	xyz[9]=0.0
+	xyz[3]=0.0
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+
+pub fn test_hf_index_loans() -> bool:
+	var xyz: FixedArray[f32, 15]=fixed_new()
+	var x: FixedArray[f32, 2]=fixed_new()
+	var z: FixedArray[f32, 2]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var tri: FixedArray[u32, 6]=fixed_new()
+	x[0]=32.0
+	z[0]=46.0
+	if hf_axes(xyz: xyz.as_slice(), edit x: x.as_mut_slice(), edit z: z.as_mut_slice(), ids: ids.as_slice())!=0: return false
+	if hf_axes(xyz: xyz.as_slice().take(13), edit x: x.as_mut_slice(), edit z: z.as_mut_slice(), ids: ids.as_slice())!=0: return false
+	if hf_axes(xyz: xyz.as_slice().take(6), edit x: x.as_mut_slice().take_mut(1), edit z: z.as_mut_slice(), ids: ids.as_slice())!=0: return false
+	if hf_axes(xyz: xyz.as_slice().take(6), edit x: x.as_mut_slice(), edit z: z.as_mut_slice().take_mut(1), ids: ids.as_slice())!=0: return false
+	if x[0]!=32.0 or z[0]!=46.0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[8]=1.0
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=0: return false
+	xyz[5]=1.0
+	if hf_read(xyz: xyz.as_slice().take(12), tri: tri.as_slice())!=0: return false
+	return hf_window(x: x.as_slice().take(1), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 0.0, near_z: 0.0, far_z: 0.0, edit dst: tri.as_mut_slice())==0
+
+// A single cell across is a legal saved grid. Repeated Z after the
+// first pair is invalid even when every row is internally consistent.
+pub fn test_hf_narrow_grid() -> bool:
+	var h: FixedArray[f32, 6]=fixed_new()
+	var xyz: FixedArray[f32, 18]=fixed_new()
+	var tri: FixedArray[u32, 12]=fixed_new()
+	if hf_mesh(nx: 1, nz: 2, ox: 0.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice(), edit xyz: xyz.as_mut_slice(), edit tri: tri.as_mut_slice())!=0: return false
+	if hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())!=2: return false
+	xyz[14]=xyz[8]
+	xyz[17]=xyz[11]
+	return hf_read(xyz: xyz.as_slice(), tri: tri.as_slice())==0
+
+pub fn test_hf_refusal_order() -> bool:
+	var h: FixedArray[f32, 4]=fixed_new()
+	var v: FixedArray[f32, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	let bad=f32_from_bits(0x7fc00000)
+	h[0]=bad
+	v[0]=11.0
+	t[0]=33
+	if hf_count(nx: 0, nz: 4294967295, samples: 18446744073709551615)!=1: return false
+	if hf_count(nx: 65537, nz: 1, samples: 0)!=2: return false
+	if hf_count(nx: 1, nz: 1, samples: 4294967300)!=3: return false
+	if hf_validate(nx: 1, nz: 1, ox: bad, oz: bad, sx: bad, sz: bad, h: h.as_slice().take(3))!=3: return false
+	if hf_validate(nx: 1, nz: 1, ox: bad, oz: bad, sx: bad, sz: bad, h: h.as_slice())!=4: return false
+	if hf_validate(nx: 1, nz: 1, ox: 0.0, oz: 0.0, sx: 0.0, sz: bad, h: h.as_slice())!=5: return false
+	if hf_validate(nx: 1, nz: 1, ox: 1048576.0, oz: 0.0, sx: 1.0, sz: 1.0, h: h.as_slice())!=6: return false
+	h[0]=0.0
+	if hf_mesh(nx: 1, nz: 1, ox: 1048576.0, oz: 1.0, sx: 1.0, sz: 1.0e-10, h: h.as_slice(), edit xyz: v.as_mut_slice(), edit tri: t.as_mut_slice())!=7: return false
+	if hf_mesh(nx: 1, nz: 1, ox: 1.0, oz: 1048576.0, sx: 1.0e-10, sz: 1.0, h: h.as_slice(), edit xyz: v.as_mut_slice(), edit tri: t.as_mut_slice())!=8: return false
+	return v[0]==11.0 and t[0]==33
+
+pub fn test_hf_next_float() -> bool:
+	if not hf_local(1048576.0) or not hf_local(-1048576.0): return false
+	if hf_local(f32_from_bits(0x49800001)) or hf_local(f32_from_bits(0xc9800001)): return false
+	if hf_positive(-0.0) or not hf_positive(f32_from_bits(1)): return false
+	if not hf_positive(f32_from_bits(0x7f7fffff)) or hf_positive(f32_from_bits(0x7f800000)): return false
+	if hf_axis(n: 1, start: 1.0, step: f32_from_bits(0x33800000))!=8: return false
+	if hf_axis(n: 1, start: 1.0, step: f32_from_bits(0x33800001))!=0: return false
+	if hf_axis(n: 1, start: 1048575.0, step: 1.0)!=0: return false
+	return hf_axis(n: 1, start: 1048575.0, step: f32_from_bits(0x3f800001))==7
+
+pub fn test_hf_saved_capacity() -> bool:
+	var xyz: FixedArray[f32, 393228]=fixed_new()
+	var tri: FixedArray[u32, 393222]=fixed_new()
+	for extra in 0..<2:
+		let nx=65536+extra
+		let stride=nx+1
+		for i in 0..<stride:
+			let x=f64_to_f32(u32_to_f64(i))
+			xyz[3*i]=x
+			xyz[3*(stride+i)]=x
+			xyz[3*(stride+i)+2]=1.0
+		for j in 0..<nx:
+			tri[6*j]=j
+			tri[6*j+1]=j+stride
+			tri[6*j+2]=j+stride+1
+			tri[6*j+3]=j
+			tri[6*j+4]=j+stride+1
+			tri[6*j+5]=j+1
+		xyz[3*stride-1]=0.0
+		let got=hf_read(xyz: xyz.as_slice().take(6*stride), tri: tri.as_slice().take(6*nx))
+		if extra==0 and got!=stride: return false
+		if extra==1 and got!=0: return false
+	return true
+
+pub fn test_hf_window_capacity() -> bool:
+	var x: FixedArray[f32, 65538]=fixed_new()
+	var z: FixedArray[f32, 2]=fixed_new()
+	var ids: FixedArray[u32, 131074]=fixed_new()
+	var dst: FixedArray[u32, 8]=fixed_new()
+	for j in 0..<65538: x[j]=f64_to_f32(u32_to_f64(j))
+	z[1]=1.0
+	for i in 0..<6: ids[i]=i+1
+	if hf_window(x: x.as_slice().take(65537), z: z.as_slice(), ids: ids.as_slice().take(131072), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=6: return false
+	for k in 0..<6:
+		if dst[k]!=k+1: return false
+	for j in 0..<8: dst[j]=77
+	if hf_window(x: x.as_slice(), z: z.as_slice(), ids: ids.as_slice(), flat: false, left: 0.0, right: 2.0, near_z: 0.0, far_z: 1.0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	for i in 0..<8:
+		if dst[i]!=77: return false
+	return true

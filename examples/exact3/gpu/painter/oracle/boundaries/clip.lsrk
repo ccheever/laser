@@ -1,0 +1,51 @@
+pub fn test_gp_clip_limits() -> bool:
+	facets no_gc, fuel
+	var path: FixedArray[u32,41]=fixed_new()
+	var rect: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,18]=fixed_new()
+	path[0]=0x3f800000
+	path[3]=0x3f800000
+	path[13]=1
+	path[20]=1
+	path[27]=1
+	path[34]=5
+	path[14]=0x40000000
+	path[21]=0x40000000
+	path[22]=0x40000000
+	path[29]=0x40000000
+	if not gp_scissor(src: path.as_slice(),w: 4,h: 4,edit dst: rect.as_mut_slice()): return false
+	if gp_scissor(src: path.as_slice(),w: 4,h: 4,edit dst: dst.as_mut_slice()): return false
+	path[21]=0x3f800000
+	if gp_scissor(src: path.as_slice(),w: 4,h: 4,edit dst: rect.as_mut_slice()): return false
+	path[0]=0
+	path[3]=0
+	path[1]=0x3f800000
+	path[2]=0x3f800000
+	if gp_scissor(src: path.as_slice(),w: 4,h: 4,edit dst: rect.as_mut_slice()): return false
+	var src: FixedArray[u32,15]=fixed_new()
+	var other: FixedArray[u32,14]=fixed_new()
+	src[10]=1
+	src[12]=6
+	other[10]=3
+	other[12]=1
+	if gp_clip(src: src.as_slice().take(14),other: other.as_slice(),mode: 3,debug: true,edit dst: dst.as_mut_slice())!=18: return false
+	if dst[10]!=1 or dst[12]!=2 or dst[14]!=4 or dst[16]!=3: return false
+	rect[3]=1
+	if gp_clip(src: src.as_slice(),other: rect.as_slice(),mode: 4,debug: true,edit dst: dst.as_mut_slice())!=14: return false
+	var tiny: Arena[gp_Span]=arena_new(1)
+	var spans: Arena[gp_Span]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var alpha: Arena[u8]=arena_new(0)
+	var clip: Arena[gp_Span]=arena_new(0)
+	var pixels: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	if gp_unpack_mask(src: other.as_slice(),edit spans: tiny,edit data:): return false
+	if not gp_unpack_mask(src: other.as_slice(),edit spans: clip,edit data: alpha): return false
+	if not gp_unpack_mask(src: src.as_slice().take(14),edit spans:,edit data: pixels): return false
+	if gp_apply(shape: spans,pixels:,clip:,alpha:,mode: 2,r: gp_rect_bounds(x: 0,y: 0,right: 9,bottom: 9),edit spans: tiny,edit data:,edit stats:): return false
+	src[13]=1
+	if gp_unpack_mask(src: src.as_slice(),edit spans:,edit data:): return false
+	if gp_save(edit stack: src.as_mut_slice(),current: rect.as_slice().take(0)): return false
+	src[0]=2
+	src[2]=0
+	return gp_restore(edit stack: src.as_mut_slice(),edit dst: dst.as_mut_slice())==18446744073709551615

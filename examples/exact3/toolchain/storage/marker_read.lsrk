@@ -1,0 +1,197 @@
+from "pull.lsrk" import base_pull
+from "ignore.lsrk" import base_skip_field
+from "json.lsrk" import base_unquote
+
+// One row per occurrence of a filename. Even an empty key plus the
+// shortest sequence-form stamp takes more than twenty source bytes.
+@export_abi
+pub fn xtc_marker_slots(bytes: u32) -> u32:
+	return bytes/20+1
+
+fn xtc_marker_bits(st: Slice[u32]) -> u64:
+	return as_u64(st[5])|(as_u64(st[6])<<32)
+
+fn xtc_marker_key(s: Slice[u8], st: Slice[u32], edit scratch: Slice[u8], stamp: bool) -> u32:
+	facets no_gc, fuel
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: scratch)
+	if n<0 or next[0]!=st[4]: return 255
+	if stamp:
+		if n==5 and scratch.eq_at(0,b"bytes"): return 0
+		if n==4 and scratch.eq_at(0,b"mode"): return 1
+		if n==8 and scratch.eq_at(0,b"modified"): return 2
+		if n==7 and scratch.eq_at(0,b"changed"): return 3
+		if n==6 and scratch.eq_at(0,b"device"): return 4
+		if n==5 and scratch.eq_at(0,b"inode"): return 5
+	else:
+		if n==4 and scratch.eq_at(0,b"hash"): return 0
+		if n==13 and scratch.eq_at(0,b"archive_bytes"): return 1
+		if n==5 and scratch.eq_at(0,b"files"): return 2
+		if n==15 and scratch.eq_at(0,b"manifest_sha256"): return 3
+	return 99
+
+fn xtc_marker_pair(s: Slice[u8], edit st: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let tag=base_pull(s:, edit state: st)
+		let bits=xtc_marker_bits(st)
+		if tag==9 and bits>0x7fffffffffffffff: return false
+		if tag!=10 and tag!=9: return false
+		dst[i]=bits
+	return base_pull(s:, edit state: st)==2
+
+fn xtc_marker_entry(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8], edit row: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let start=base_pull(s:, edit state: st)
+	if start!=1 and start!=3: return false
+	var mask: u32=0
+	var seq: u32=0
+	while true:
+		var event=base_pull(s:, edit state: st)
+		if event==start+1: return mask==63
+		var field=seq
+		if start==1:
+			if seq>=6: return false
+			seq+=1
+		else:
+			if event!=5: return false
+			field=xtc_marker_key(s:, st:, edit scratch:, stamp: true)
+			if field==255: return false
+			if field==99:
+				if base_skip_field(s:, edit state: st, edit stack: scratch)<0: return false
+				continue
+			event=base_pull(s:, edit state: st)
+		let bit=as_u32(1)<<field
+		if (mask&bit)!=0: return false
+		mask=mask|bit
+		if field==2 or field==3:
+			if event!=1 or not xtc_marker_pair(s:, edit st:, edit dst: row.tail_mut(2*field)): return false
+		else:
+			if event!=9: return false
+			let value=xtc_marker_bits(st)
+			if field==1 and value>0xffffffff: return false
+			if field<2: row[field+2]=value
+			else: row[field+4]=value
+	return false
+
+fn xtc_marker_take(s: Slice[u8], st: Slice[u32], edit buf: Slice[u8], edit meta: Slice[u64], edit pair: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var next: FixedArray[u32, 1]=fixed_new()
+	let at=meta[6]
+	if at>as_u64(buf.len): return false
+	let n=base_unquote(s:, start: st[3], edit next: next.as_mut_slice(), edit dst: buf.tail_mut(as_u32(at)))
+	if n<0 or next[0]!=st[4]: return false
+	pair[0]=at
+	pair[1]=as_u64(n)
+	meta[6]=at+as_u64(n)
+	return true
+
+fn xtc_marker_files(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8], edit buf: Slice[u8], edit meta: Slice[u64], edit rows: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while true:
+		let event=base_pull(s:, edit state: st)
+		if event==4: return true
+		if event!=5 or rows.len-p<10: return false
+		if not xtc_marker_take(s:, st:, edit buf:, edit meta:, edit pair: rows.tail_mut(p)): return false
+		if not xtc_marker_entry(s:, edit st:, edit scratch:, edit row: rows.tail_mut(p)): return false
+		meta[7]+=1
+		p+=10
+	return false
+
+fn xtc_marker_compare(buf: Slice[u8], rows: Slice[u64], a, b: u32) -> i32:
+	let x=a*10
+	let y=b*10
+	let left=buf.tail(as_u32(rows[x])).take(as_u32(rows[x+1]))
+	let right=buf.tail(as_u32(rows[y])).take(as_u32(rows[y+1]))
+	return base_compare(a: left, b: right)
+
+fn xtc_marker_less(buf: Slice[u8], rows: Slice[u64], a, b: u32) -> bool:
+	let cmp=xtc_marker_compare(buf:, rows:, a:, b:)
+	return cmp<0 or (cmp==0 and a<b)
+
+fn xtc_marker_sift(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], start, count: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	let key=order[start]
+	while i<count/2:
+		var child=i*2+1
+		if child+1<count and xtc_marker_less(buf:, rows:, a: order[child], b: order[child+1]): child+=1
+		if not xtc_marker_less(buf:, rows:, a: key, b: order[child]): break
+		order[i]=order[child]
+		i=child
+	order[i]=key
+	return i
+
+// File maps take the last value of equal decoded keys. The struct fields
+// themselves reject duplicates. Sort only indices, breaking ties by input
+// position, then keep the last index from each run of equal names.
+fn xtc_marker_order(buf: Slice[u8], rows: Slice[u64], edit order: Slice[u32], count: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count: order[i]=i
+	let half=count/2
+	for i in 0..<half:
+		let done=xtc_marker_sift(buf:, rows:, edit order:, start: half-1-i, count:)
+	for i in 1..<count:
+		let end=count-i
+		let tmp=order[0]
+		order[0]=order[end]
+		order[end]=tmp
+		let done=xtc_marker_sift(buf:, rows:, edit order:, start: 0, count: end)
+	var used: u32=0
+	for i in 0..<count:
+		if i+1<count and xtc_marker_compare(buf:, rows:, a: order[i], b: order[i+1])==0: continue
+		order[used]=order[i]
+		used+=1
+	return used
+
+// Private output until the entire document including trailing whitespace
+// commits. A refusal means no marker. Callers determine the public
+// incomplete-cache diagnostic or continue with full content admission.
+@export_abi
+pub fn xtc_marker_decode(s: Slice[u8], edit scratch: Slice[u8], edit buf: Slice[u8], edit meta: Slice[u64], edit rows: Slice[u64], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if meta.len<8 or scratch.len<s.len or buf.len<s.len: return false
+	for i in 0..<8: meta[i]=0
+	var st: FixedArray[u32, 135]=fixed_new()
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let start=base_pull(s:, edit state: st.as_mut_slice())
+	if start!=1 and start!=3: return false
+	var mask: u32=0
+	var seq: u32=0
+	while true:
+		var event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==start+1: break
+		var field=seq
+		if start==1:
+			if seq>=4: return false
+			seq+=1
+		else:
+			if event!=5: return false
+			field=xtc_marker_key(s:, st: st.as_slice(), edit scratch:, stamp: false)
+			if field==255: return false
+			if field==99:
+				if base_skip_field(s:, edit state: st.as_mut_slice(), edit stack: scratch)<0: return false
+				continue
+			event=base_pull(s:, edit state: st.as_mut_slice())
+		let bit=as_u32(1)<<field
+		if (mask&bit)!=0: return false
+		mask=mask|bit
+		if field==1:
+			if event!=9: return false
+			meta[2]=xtc_marker_bits(st.as_slice())
+		else if field==2:
+			if event!=3: return false
+			if not xtc_marker_files(s:, edit st: st.as_mut_slice(), edit scratch:, edit buf:, edit meta:, edit rows:): return false
+		else:
+			if event==7 and field==3: continue
+			if event!=6: return false
+			if not xtc_marker_take(s:, st: st.as_slice(), edit buf:, edit meta:, edit pair: pair.as_mut_slice()): return false
+			meta[field]=pair[0]
+			meta[field+1]=pair[1]
+			if field==3: meta[5]=1
+	if (mask&7)!=7 or base_pull(s:, edit state: st.as_mut_slice())!=0: return false
+	if meta[7]>as_u64(order.len): return false
+	let count=xtc_marker_order(buf:, rows:, edit order:, count: as_u32(meta[7]))
+	meta[7]=as_u64(count)
+	return true

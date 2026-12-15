@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	6	1	>=	>	refused	5	if w.pos>=b.len:
+wire.lsrk	16	1	true	false	refused	9	return true
+wire.lsrk	23	1	d>0	false	refused	12	while d>0:
+wire.lsrk	26	1	true	false	refused	13	return true
+wire.lsrk	36	1	w.failed	true	refused	12	if w.failed: return false
+wire.lsrk	55	1	flag	true	refused	12	if flag: return vim_tag(edit b:, edit w:, v: 6)

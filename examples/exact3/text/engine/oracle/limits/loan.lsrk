@@ -1,0 +1,5 @@
+record TeBorrowed:
+	body: Slice[u8]
+
+fn te_length(row: TeBorrowed) -> u32:
+	return row.body.len

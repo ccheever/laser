@@ -1,0 +1,283 @@
+// A flat preorder tree. Zero denotes a missing field. Each node stores
+// kind, end offset, length, parent and auxiliary state, then bytes or children.
+// Object lengths count both keys and values. All strings hold decoded UTF-8.
+fn cv_kind(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a)
+
+fn cv_next(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a+1)
+
+fn cv_size(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a+2)
+
+fn cv_at(s: Slice[u32], a, i: u32) -> u32:
+	facets no_gc, fuel
+	if i>=s.at(a+2) or s.at(a)<6: return 0
+	var j=a+5
+	for k in 0..<i:
+		j=s.at(j+1)
+	return j
+
+fn cv_match(s: Slice[u32], a, pos: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pos>s.at(a+2) or t.len>s.at(a+2)-pos: return false
+	for i in 0..<t.len:
+		if s.at(a+5+pos+i)!=as_u32(t.at(i)): return false
+	return true
+
+fn cv_eq(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.at(a)==5 and s.at(a+2)==t.len and cv_match(s:, a:, pos: 0, t:)
+
+fn cv_find(s: Slice[u32], a: u32, t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.at(a+2)
+	for i in 0..<n:
+		if cv_match(s:, a:, pos: i, t:): return i
+	return n
+
+fn cv_has(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cv_find(s:, a: a, t: t)<s.at(a+2)
+
+// Derived struct visitors also accept tuples in declaration order.
+fn cv_positional(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.at(a+2)
+	if n==11 and cv_key(key:, name: b"obligation"): return cv_at(s:, a:, i: 0)
+	if n==11 and cv_key(key:, name: b"ir_digest"): return cv_at(s:, a:, i: 1)
+	if n==11 and cv_key(key:, name: b"claim_digest"): return cv_at(s:, a:, i: 2)
+	if n==11 and cv_key(key:, name: b"step_limit"): return cv_at(s:, a:, i: 3)
+	if n==11 and cv_key(key:, name: b"checker_version"): return cv_at(s:, a:, i: 4)
+	if n==11 and cv_key(key:, name: b"domains"): return cv_at(s:, a:, i: 5)
+	if n==11 and cv_key(key:, name: b"base_ineqs"): return cv_at(s:, a:, i: 6)
+	if n==11 and cv_key(key:, name: b"base_bools"): return cv_at(s:, a:, i: 7)
+	if n==11 and cv_key(key:, name: b"base_eqs"): return cv_at(s:, a:, i: 8)
+	if n==11 and cv_key(key:, name: b"base_neqs"): return cv_at(s:, a:, i: 9)
+	if n==11 and cv_key(key:, name: b"root"): return cv_at(s:, a:, i: 10)
+	if n==6 and cv_key(key:, name: b"op"): return cv_at(s:, a:, i: 0)
+	if n==6 and cv_key(key:, name: b"lhs_var"): return cv_at(s:, a:, i: 1)
+	if n==6 and cv_key(key:, name: b"rhs_var"): return cv_at(s:, a:, i: 2)
+	if n==6 and cv_key(key:, name: b"lhs"): return cv_at(s:, a:, i: 3)
+	if n==6 and cv_key(key:, name: b"rhs"): return cv_at(s:, a:, i: 4)
+	if n==6 and cv_key(key:, name: b"out"): return cv_at(s:, a:, i: 5)
+	if n==4 and cv_key(key:, name: b"name"): return cv_at(s:, a:, i: 0)
+	if n==4 and cv_key(key:, name: b"proven_finite"): return cv_at(s:, a:, i: 1)
+	if n==4 and cv_key(key:, name: b"proven_integral"): return cv_at(s:, a:, i: 2)
+	if n==4 and cv_key(key:, name: b"bounds"): return cv_at(s:, a:, i: 3)
+	if n==2 and cv_key(key:, name: b"terms"): return cv_at(s:, a:, i: 0)
+	if n==2 and cv_key(key:, name: b"rhs"): return cv_at(s:, a:, i: 1)
+	if n==2 and cv_key(key:, name: b"allowed"): return cv_at(s:, a:, i: 0)
+	if n==2 and cv_key(key:, name: b"writes"): return cv_at(s:, a:, i: 1)
+	return 0
+
+fn cv_key(key, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if key.len!=name.len: return false
+	for i in 0..<key.len:
+		if key.at(i)!=name.at(i): return false
+	return true
+
+fn cv_get(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.at(a)==6: return cv_positional(s:, a:, key:)
+	if s.at(a)!=7: return 0
+	var j=a+5
+	let end=s.at(a+1)
+	while j<end:
+		let v=s.at(j+1)
+		if cv_eq(s:, a: j, t: key): return v
+		j=s.at(v+1)
+	return 0
+
+fn cv_cmp(s: Slice[u32], a, b: u32) -> u32:
+	facets no_gc, fuel
+	let n=s.at(a+2)
+	let m=s.at(b+2)
+	for i in 0..<n:
+		if i>=m: return 2
+		let l=s.at(a+5+i)
+		let r=s.at(b+5+i)
+		if l<r: return 0
+		if l>r: return 2
+	if n<m: return 0
+	return 1
+
+fn cv_same(s: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=s.at(b): return false
+	let n=s.at(a+1)-a
+	if n!=s.at(b+1)-b: return false
+	var l=a
+	var r=b
+	while l<s.at(a+1):
+		if s.at(l)!=s.at(r) or s.at(l+2)!=s.at(r+2): return false
+		if s.at(l)<6:
+			if cv_cmp(s:, a: l, b: r)!=1: return false
+			l=s.at(l+1)
+			r=s.at(r+1)
+		else:
+			l+=5
+			r+=5
+	return true
+
+fn cv_yes(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	return s.at(a)==3
+
+fn cv_num(s: Slice[u32], a: u32) -> u64:
+	facets no_gc, fuel
+	var v: u64=0
+	let n=s.at(a+2)
+	for i in 0..<n:
+		v=v*%10+%as_u64(s.at(a+5+i)-48)
+	return v
+
+fn cv_unescape(edit s: Slice[u32], a: u32, t: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	var j=a+5
+	while i<t.len:
+		var b=as_u32(t.at(i))
+		i+=1
+		if b==34:
+			s[a+1]=j
+			s[a+2]=j-(a+5)
+			return i
+		if b<32: return 0
+		if j>=s.len: return 1
+		if b==92:
+			// A borrowed type tag in the request must be a contiguous
+			// source string. Leave the object-key marker (1) intact.
+			if s.at(a+4)==0: s[a+4]=2
+			let unit=base_unit(s: t, at: i-1)
+			if unit==0:
+				// IgnoredAny skips escaped lone surrogates. Mark the string
+				// unusable as a typed value but continue checking its syntax.
+				if i>=t.len or t.at(i)!=117: return 0
+				let raw=base_hex4(s: t, at: i+1)
+				if raw<55296 or raw>57343: return 0
+				if s.at(a+3)==0: return 0
+				s[a]=9
+				i+=5
+				continue
+			i=as_u32(unit>>32)
+			let v=as_u32(unit)-1
+			if s.len-j<4: return 1
+			if v>=65536:
+				s[j]=240|(v>>18)
+				j+=1
+				s[j]=128|((v>>12)&63)
+				j+=1
+			if v>=2048 and v<65536:
+				s[j]=224|(v>>12)
+				j+=1
+			if v>=2048:
+				s[j]=128|((v>>6)&63)
+				j+=1
+			if v>=128 and v<2048:
+				s[j]=192|(v>>6)
+				j+=1
+			b=v
+			if v>=128: b=128|(v&63)
+		s[j]=b
+		j+=1
+	return 0
+
+fn cv_lit(t: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if t.len-i<word.len: return false
+	for j in 0..<word.len:
+		if t.at(i+j)!=word.at(j): return false
+	return true
+
+// Return 5 on success, zero on malformed text and 1 on insufficient workspace.
+fn cv_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if base_validate(t)!=as_u64(t.len): return 0
+	if s.len<10: return 1
+	for z in 0..<5:
+		s[z]=0
+	var i: u32=0
+	var a: u32=5
+	var parent: u32=0
+	var depth: u32=0
+	var done=false
+	var comma=false
+	while i<t.len:
+		let c=t.at(i)
+		if c==32 or c==10 or c==13 or c==9:
+			i+=1
+			continue
+		let obj=s.at(parent)==7
+		let odd=(s.at(parent+2)&1)==1
+		if done and parent==0: return 0
+		if c==93 or c==125:
+			if parent==0 or comma or (obj and odd) or obj!=(c==125): return 0
+			s[parent+1]=a
+			s[parent+4]=depth
+			depth-=1
+			parent=s.at(parent+3)
+			i+=1
+			done=true
+			continue
+		if done:
+			if obj and odd:
+				if c!=58: return 0
+			else:
+				if c!=44: return 0
+			comma=true
+			done=false
+			i+=1
+			continue
+		if obj and not odd and c!=34: return 0
+		if s.len-a<5: return 1
+		if parent!=0: s[parent+2]=s.at(parent+2)+1
+		s[a+3]=parent
+		s[a+4]=0
+		if obj and not odd: s[a+4]=1
+		s[a+2]=0
+		comma=false
+		if c==123 or c==91:
+			s[a]=6
+			if c==123: s[a]=7
+			parent=a
+			depth+=1
+			a+=5
+			i+=1
+			continue
+		s[a+1]=a+5
+		if c==34:
+			s[a]=5
+			i=cv_unescape(edit s:, a:, t:, start: i+1)
+			if i<2: return i
+		if c==110:
+			if not cv_lit(t:, i:, word: b"null"): return 0
+			s[a]=1
+			i+=4
+		if c==102:
+			if not cv_lit(t:, i:, word: b"false"): return 0
+			s[a]=2
+			i+=5
+		if c==116:
+			if not cv_lit(t:, i:, word: b"true"): return 0
+			s[a]=3
+			i+=4
+		if c!=34 and c!=110 and c!=102 and c!=116:
+			let end=base_skip_number(s: t, start: i)
+			if end==0: return 0
+			s[a]=4
+			let n=end-i
+			if n>s.len-(a+5): return 1
+			s[a+2]=n
+			s[a+1]=a+5+n
+			for z in 0..<n:
+				s[a+5+z]=as_u32(t.at(i+z))
+			i=end
+		a=s.at(a+1)
+		done=true
+	if parent!=0 or not done: return 0
+	return 5

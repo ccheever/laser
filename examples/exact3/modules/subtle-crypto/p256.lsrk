@@ -1,0 +1,112 @@
+const SC_MAX_SIGN_ATTEMPTS: u32=128
+
+// RFC 6979 HMAC-DRBG state. Initial K is zero and V is all ones.
+fn sc_drbg(edit key: FixedArray[u8,32],edit v: FixedArray[u8,32],suffix: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  var tmp: FixedArray[u8,32]=fixed_new()
+  let _=sc_mac(hash: 256,key: key.as_slice(),head: v.as_slice(),data: suffix,tail: b"",edit dst: tmp.as_mut_slice())
+  v=tmp
+
+fn sc_rekey(edit key: FixedArray[u8,32],edit v: FixedArray[u8,32],tag: u8,seed: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  var tmp: FixedArray[u8,32]=fixed_new()
+  var sep: FixedArray[u8,1]=fixed_new()
+  sep[0]=tag
+  let _=sc_mac(hash: 256,key: key.as_slice(),head: v.as_slice(),data: sep.as_slice(),tail: seed,edit dst: tmp.as_mut_slice())
+  key=tmp
+  let _=sc_drbg(edit key:,edit v:,suffix: b"")
+
+fn sc_scalar(w: Slice[u32],a: u32) -> bool:
+  facets no_gc, fuel
+  return not sc_zero(w:,n: 8,a:) and not sc_ge(w:,n: 8,a:,b: 0)
+
+// Signing must retry a zero component and verification rejects it.
+// Keep this check shared so both paths use the same canonical range.
+fn sc_components(w: Slice[u32],r,s: u32) -> bool:
+  facets no_gc, fuel
+  return sc_scalar(w:,a: r) and sc_scalar(w:,a: s)
+
+fn sc_message(edit w: Slice[u32],msg: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  let _=sc_context(edit w:,n: 8,modulus: SC_N)
+  var digest: FixedArray[u8,32]=fixed_new()
+  let _=gr_sha256(s: msg,edit dst: digest.as_mut_slice())
+  let _=sc_load(edit w:,n: 8,d: 64,s: digest.as_slice())
+  let _=sc_reduce(edit w:,n: 8,d: 64,high: 0)
+
+@export_abi
+pub fn sc_p_sign(secret,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if secret.len<24 or secret.len>32: return 11
+  if dst.len<64: return 99
+  var words: FixedArray[u32,128]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_message(edit w:,msg:)
+  let _=sc_load(edit w:,n: 8,d: 72,s: secret)
+  if not sc_scalar(w:,a: 72): return 11
+  var seed: FixedArray[u8,64]=fixed_new()
+  let _=sc_store(w:,a: 72,edit dst: seed.as_mut_slice().take_mut(32))
+  let _=sc_store(w:,a: 64,edit dst: seed.as_mut_slice().tail_mut(32))
+  var key: FixedArray[u8,32]=fixed_new()
+  var v: FixedArray[u8,32]=fixed_new()
+  for i in 0..<32:
+    v[i]=1
+  let _=sc_rekey(edit key:,edit v:,tag: 0,seed: seed.as_slice())
+  let _=sc_rekey(edit key:,edit v:,tag: 1,seed: seed.as_slice())
+  var x: FixedArray[u8,32]=fixed_new()
+  for attempt in 0..<SC_MAX_SIGN_ATTEMPTS:
+    let _=sc_drbg(edit key:,edit v:,suffix: b"")
+    let _=sc_load(edit w:,n: 8,d: 80,s: v.as_slice())
+    if sc_scalar(w:,a: 80) and sc_point(s: w,u: 80,v: 0,key: b"",edit dst: x.as_mut_slice()):
+      let _=sc_load_r(edit w:,x: x.as_slice())
+      // r=x(kG) mod n, s=(z+r*d)/k mod n. Keep z,d,r in normal form.
+      let _=sc_mont(edit w:,n: 8,d: 96,a: 80,b: 32)
+      let _=sc_power(edit w:,n: 8,d: 104,a: 96,exponent: SC_NI)
+      let _=sc_mont(edit w:,n: 8,d: 96,a: 88,b: 32)
+      let _=sc_mont(edit w:,n: 8,d: 96,a: 96,b: 72)
+      let _=sc_add(edit w:,n: 8,d: 96,a: 96,b: 64)
+      let _=sc_mont(edit w:,n: 8,d: 112,a: 96,b: 104)
+      if sc_publish(w:,edit dst:): return 0
+    let _=sc_rekey(edit key:,edit v:,tag: 0,seed: b"")
+  return 12
+
+@export_abi
+pub fn sc_p_verify(key,msg,sig: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if sig.len!=64: return false
+  // Reject malformed encodings before modular inversion.
+  if key.len==33:
+    if key[0]!=2 and key[0]!=3 and key[0]!=5: return false
+  else if key.len!=65 or key[0]!=4:
+    return false
+  var words: FixedArray[u32,128]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_message(edit w:,msg:)
+  if not sc_read_signature(edit w:,sig:): return false
+  let _=sc_mont(edit w:,n: 8,d: 80,a: 80,b: 32)
+  let _=sc_power(edit w:,n: 8,d: 88,a: 80,exponent: SC_NI)
+  let _=sc_mont(edit w:,n: 8,d: 96,a: 64,b: 88)
+  let _=sc_mont(edit w:,n: 8,d: 104,a: 72,b: 88)
+  var x: FixedArray[u8,32]=fixed_new()
+  if not sc_point(s: w,u: 96,v: 104,key:,edit dst: x.as_mut_slice()): return false
+  return sc_same(a: x.as_slice(),b: sig.take(32))
+
+// The signing loop can encounter a rejected candidate, which must leave
+// both destination halves unpublished until the next nonce is available.
+fn sc_load_r(edit w: Slice[u32],x: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  let _=sc_load(edit w:,n: 8,d: 88,s: x)
+
+fn sc_publish(w: Slice[u32],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if sc_components(w:,r: 88,s: 112):
+    let _=sc_store(w:,a: 88,edit dst: dst.take_mut(32))
+    let _=sc_store(w:,a: 112,edit dst: dst.tail_mut(32).take_mut(32))
+    return true
+  return false
+
+fn sc_read_signature(edit w: Slice[u32],sig: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let _=sc_load(edit w:,n: 8,d: 72,s: sig.take(32))
+  let _=sc_load(edit w:,n: 8,d: 80,s: sig.tail(32))
+  return sc_components(w:,r: 72,s: 80)

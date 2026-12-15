@@ -1,10 +1,12 @@
-fn op_check_form(data: Slice[u8], want: u64) -> bool:
+fn op_check_form(data: Slice[u8], want: u64, edit bytes: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	certify no_alloc
-	var bytes: FixedArray[u8,24900]=fixed_new()
 	var cache: FixedArray[u32,97]=fixed_new()
-	if op_checked(data:, edit owned: bytes.as_mut_slice(), edit cache: cache.as_mut_slice())!=want: return false
-	if op_rebuild(data:, edit buf: bytes.as_mut_slice())!=want: return false
+	if op_checked(data:, edit owned: bytes, edit cache: cache.as_mut_slice())!=want: return false
+	if want==0:
+		for i in 0..<data.len:
+			if bytes[i]!=data[i]: return false
+	if op_rebuild(data:, edit buf: bytes)!=want: return false
 	if want==0:
 		for i in 0..<data.len:
 			if bytes[i]!=data[i]: return false

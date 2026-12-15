@@ -1,0 +1,167 @@
+// The first root member must be named and separate from GraphQL errors.
+@export_abi
+pub fn cl_col_graphql(path: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(path) or path.len<2 or path[0]!=47: return false
+  var end: u32=1
+  var named=false
+  while end<path.len and path[end]!=47:
+    if path[end]<48 or path[end]>57: named=true
+    end+=1
+  if end==7 and path.eq_at(1,b"errors"): return false
+  return named
+
+// A field path decodes to tokens. Represent boundaries as 0 and each
+// data byte as byte+1, so a NUL in a name is distinct from a boundary.
+fn cl_col_path(s: Slice[u8], explicit: bool, pos: u32, edit keys: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(s): return CL_NONE
+  var i: u32=0
+  if explicit:
+    if s.len==0 or s[0]!=47: return CL_NONE
+    i=1
+  var count: u32=1
+  var n=pos
+  while i<s.len:
+    let b=s[i]
+    var v=as_u32(b)+1
+    i+=1
+    if explicit and b==47:
+      count+=1
+      if count>127: return CL_NONE
+      v=0
+    if explicit and b==126:
+      if i>=s.len or (s[i]!=48 and s[i]!=49): return CL_NONE
+      v=127
+      if s[i]==49: v=48
+      i+=1
+    keys[n]=v
+    n+=1
+  keys[n]=0
+  return n+1
+
+fn cl_col_cmp(keys, idx: Slice[u32], a, b: u32) -> i32:
+  facets no_gc, fuel
+  var i=idx[a]
+  var j=idx[b]
+  while i<idx[a+1] and j<idx[b+1]:
+    if keys[i]<keys[j]: return -1
+    if keys[i]>keys[j]: return 1
+    i+=1
+    j+=1
+  if i<idx[a+1]: return 1
+  if j<idx[b+1]: return -2
+  return 0
+
+// Each range refers to a pointer or a default name. Row words are
+// start, end, explicit, scalar kind. Return the offending field + 1,
+// zero on success or CL_NONE on a bad projection or inadequate scratch.
+@export_abi
+pub fn cl_col_paths(text: Slice[u8], fields: Slice[u32], edit keys: Slice[u32], edit idx: Slice[u32], edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=fields.len/4
+  if fields.len%4!=0 or idx.len<=n or order.len<n*2: return CL_NONE
+  if keys.len<n or keys.len-n<text.len: return CL_NONE
+  var pos: u32=0
+  var end: u32=0
+  idx[0]=0
+  for i in 0..<n:
+    let p=i*4
+    let start=fields[p]
+    if start!=end or fields[p+1]<start or fields[p+1]>text.len: return CL_NONE
+    end=fields[p+1]
+    if fields[p+2]>1 or fields[p+3]>2: return CL_NONE
+    let t=text.take(end)
+    pos=cl_col_path(s: t.tail(start), explicit: fields[p+2]==1, pos:, edit keys:)
+    if pos==CL_NONE: return i+1
+    idx[i+1]=pos
+    order[i]=i
+  if end!=text.len: return CL_NONE
+  // Bottom-up stable merge. Keep schema order for equal paths and
+  // preserve the first failing pair even for a reverse-sorted schema.
+  var width: u32=1
+  while width<n:
+    var start: u32=0
+    while start<n:
+      var mid=start+width
+      if mid>n: mid=n
+      var limit=mid+width
+      if limit>n: limit=n
+      var left=start
+      var right=mid
+      for at in start..<limit:
+        var first=right==limit
+        if not first and left<mid:
+          first=cl_col_cmp(keys:, idx:, a: order[left], b: order[right])<=0
+        if first:
+          order[n+at]=order[left]
+          left+=1
+        else:
+          order[n+at]=order[right]
+          right+=1
+      start=limit
+    for i in 0..<n:
+      order[i]=order[n+i]
+    width=width*2
+  for i in 1..<n:
+    let a=order[i-1]
+    let b=order[i]
+    let relation=cl_col_cmp(keys:, idx:, a:, b:)
+    if relation== -2 or (relation==0 and fields[(a*4)+3]!=fields[(b*4)+3]):
+      if fields[(b*4)+2]==0: return a+1
+      return b+1
+  return 0
+
+// Fetch rows contain source symbol, GraphQL flag, parameter count,
+// list kind, element ID and the two ends of the pointer range.
+// Success returns a fetch ordinal in the high word. The low word selects
+// the diagnostic at the argument, source, pointer, parameters or shape.
+@export_abi
+pub fn cl_col_served(source, shape, argc: u32, rows: Slice[u32], text: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if argc!=0: return 1
+  if rows.len%7!=0: return 6
+  let count=rows.len/7
+  for i in 0..<count:
+    let p=i*7
+    if rows[p]!=source: continue
+    let start=rows[p+5]
+    let end=rows[p+6]
+    if start>end or end>text.len: return 6
+    let t=text.take(end)
+    if rows[p+1]!=0 and not cl_col_graphql(t.tail(start)): return 3
+    if rows[p+2]!=0: return 4
+    if rows[p+3]!=5 or rows[p+4]!=shape: return 5
+    return as_u64(i)<<32
+  return 2
+
+// A path request references a field symbol and a UTF-8 length. Map
+// field places to path ordinals, selecting the first authored error.
+@export_abi
+pub fn cl_col_mapping(fields, paths: Slice[u32], second: u32, edit map: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=fields.len
+  if map.len==0 or (map.len-1)/2<n or paths.len%2!=0: return CL_NONE
+  map[0]=CL_NONE
+  // A fresh schema interner uses the ordinal as its field symbol.
+  // Also accept borrowed symbol tables from older projections.
+  var dense=true
+  for i in 0..<n:
+    if fields[i]!=i: dense=false
+    if fields[i]==second: map[0]=i
+    map[i+1]=CL_NONE
+    map[n+i+1]=CL_NONE
+  let count=paths.len/2
+  for i in 0..<count:
+    var index=paths[i*2]
+    if not dense:
+      var j: u32=0
+      while j<n and fields[j]!=index:
+        j+=1
+      index=j
+    if index>=n: return (i*2)+1
+    if paths[(i*2)+1]==0: return (i*2)+2
+    // Last pointer wins, but the diagnostic refers to the first spelling.
+    if map[index+1]==CL_NONE: map[n+index+1]=i
+    map[index+1]=i
+  return 0

@@ -1,0 +1,43 @@
+// The bridge packs each calc node into seven words. The API enforces
+// the 64-node expression bound. Probe the private row loans directly.
+pub fn test_lb_calc_window() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u8,2088]=fixed_new()
+	var rows: FixedArray[u32,1792]=fixed_new()
+	input[0]=1
+	input[8]=5
+	input[32]=6
+	input[40]=7
+	input[2024]=11
+	input[2056]=13
+	let bytes=input.as_slice()
+	if lb_api_table(calc: bytes.take(7),capacity: 64).compare: return false
+	if not lb_api_table(calc: bytes.take(8),capacity: 64).compare: return false
+	let pct=LaAuthoredPercentage(coeff_lo: 0,coeff_hi: 0,exponent: 0)
+	var v=LaLengthValue(tag: LA_LENGTH_VALUE_CALC,word: 0,percent: pct)
+	if lb_api_length(value: v,calc: bytes.take(7),base: 0,edit rows: rows.as_mut_slice()).word!=256: return false
+	if lb_api_length(value: v,calc: bytes.take(8),base: 0,edit rows: rows.as_mut_slice()).word!=256: return false
+	if lb_api_length(value: v,calc: bytes.take(39),base: 0,edit rows: rows.as_mut_slice()).word!=256: return false
+	if lb_api_length(value: v,calc: bytes.take(40),base: 0,edit rows: rows.as_mut_slice()).word!=0: return false
+	if rows[0]!=5 or rows[6]!=6 or rows[7]!=0: return false
+	if lb_api_length(value: v,calc: bytes,base: 0,edit rows: rows.as_mut_slice()).word!=0: return false
+	if rows[7]!=7 or rows[441]!=11 or rows[448]!=0: return false
+	let first=v
+	v.word=1
+	let second=v
+	v.word=64
+	let last=v
+	v.word=65
+	let edges=LaLengthSides(top: first,right: second,bottom: last,left: v)
+	let mapped=lb_api_edges(s: edges,calc: bytes,edit rows: rows.as_mut_slice())
+	if mapped.top.word!=0 or mapped.right.word!=64 or mapped.bottom.word!=128 or mapped.left.word!=256: return false
+	if rows[448]!=7 or rows[889]!=13 or rows[896]!=13 or rows[1344]!=0: return false
+	if lb_length_side(s: edges,i: 0).word!=0 or lb_length_side(s: edges,i: 1).word!=1: return false
+	if lb_length_side(s: edges,i: 2).word!=64 or lb_length_side(s: edges,i: 3).word!=65: return false
+	v.tag=LA_LENGTH_VALUE_PX
+	v.word=0
+	if not lb_zero_px(v): return false
+	v.word=0x80000000
+	if not lb_zero_px(v): return false
+	v.word=1
+	return not lb_zero_px(v)

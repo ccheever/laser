@@ -1,0 +1,127 @@
+// Take one outstanding ticket, reuse its slot and keep the first
+// validation alive while the second reply arrives.
+fn la_test_shape_session(mode: u32) -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 768]=fixed_new()
+	var crossed: FixedArray[u64, 8]=fixed_new()
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var pending: FixedArray[u64, 12]=fixed_new()
+	var bindings: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u64, 24]=fixed_new()
+	var answers: FixedArray[u64, 3]=fixed_new()
+	var words: FixedArray[u32, 5125]=fixed_new()
+	var released: FixedArray[u64, 2]=fixed_new()
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let _=la_layout_job_start(edit job:)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 0x100000008): return 1
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default(), edit crossed: crossed.as_mut_slice(), local: false)
+	if not root.present: return 2
+	let node=root.node
+	let epoch=la_layout_tree_epoch(m: m.as_slice(), node:)
+	let f=LaJobFrame(node:, solver: 4, handle: 87, kind: 1, space: 0, epoch:, serial: 51, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 1, count: 2))
+	if not la_job_frame_push(edit job:, edit stack: stack.as_mut_slice(), f:): return 3
+	var s=la_session_shapes(job:, identity: m[4])
+	let a=la_job_ticket(edit job:, node:, epoch:).ticket
+	let b=la_job_ticket(edit job:, node:, epoch:).ticket
+	let valid=LaShapeResult(ok: true, run: 0, failure: 0)
+	let bad=LaShapeResult(ok: false, run: 0, failure: LA_SHAPE_FAILURE_SESSION_CLOSED)
+	let font=la_font_instance_default()
+	let r=LaRange(start: 0, end: 2)
+	let req=LaShapeRequest(paragraph: LaSpan(start: 0, count: 2), shared: la_job_none(), target: r, context: r, font:, features: 0, level: 0, script: 0, lang: 0)
+	if la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(11), ticket: a, index: 0, input: 37): return 4
+	if s.used!=0 or pending[2]!=0: return 5
+	if not la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: a, index: 0, input: 37): return 6
+	if la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: b, index: 1, input: 38) or s.used!=1: return 7
+	var other=a
+	other.generation=99
+	if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: other, result: valid, glyphs: 1025)!=0: return 8
+	if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: a, result: valid, glyphs: 1025)!=2: return 9
+	if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: a, result: valid, glyphs: 1025)!=0 or job.received!=1: return 10
+	if la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: a, index: 0, input: 37): return 11
+	if not la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: b, index: 1, input: 38): return 12
+	let first=la_session_shape_loan(s:, rows: rows.as_slice())
+	if first.input!=37 or first.stage!=0 or not first.run.present or first.run.id!=0: return 13
+	if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: a, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=0: return 14
+	if mode==4:
+		if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=2 or released[0]!=38 or released[1]!=0: return 15
+		if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: b, result: bad, glyphs: 0)!=3: return 16
+		if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=2 or released[0]!=37 or released[1]!=0x100000000: return 17
+		if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=0 or la_session_shape_front(s)!=0: return 18
+		return 0
+	if mode==5:
+		if not la_simple_tree_set_epoch(edit m: m.as_mut_slice(), key: node, epoch: epoch+1): return 45
+		if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: b, result: valid, glyphs: 0)!=1: return 46
+		if job.received!=1 or pending[2]!=0 or bindings[0]!=0: return 47
+		if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: b, input: 38, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice().take(0))!=2: return 48
+		if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: b, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=1: return 49
+		if answers[2]!=0 or s.free==0: return 50
+		let c=la_job_ticket(edit job:, node:, epoch: epoch+1).ticket
+		if not la_session_shape_post(edit s:, job:, stack: stack.as_slice(), m: m.as_slice(), edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: c, index: 1, input: 52): return 51
+		if s.used!=2 or s.free!=0 or bindings[0]!=2: return 52
+		if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=2 or released[0]!=52 or released[1]!=0: return 53
+		if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=2 or released[0]!=37: return 54
+		return 0
+	if mode==2:
+		if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: b, result: valid, glyphs: 1025)!=2 or s.first==s.last: return 19
+		if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: b, input: 38, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=0: return 20
+	else:
+		if la_session_shape_receive(edit s:, edit job:, m: m.as_slice(), validating: false, edit pending: pending.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit rows: rows.as_mut_slice(), ticket: b, result: bad, glyphs: 0)!=2: return 21
+		let now=la_session_shape_loan(s:, rows: rows.as_slice())
+		if now.input!=38 or now.stage!=2 or now.failure!=LA_SHAPE_FAILURE_SESSION_CLOSED: return 22
+		if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: b, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice().take_mut(2))!=0: return 23
+		if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: b, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=2 or answers[2]!=0x200000001: return 24
+		let frame=la_job_frame_top(job:, stack: stack.as_slice())
+		if not frame.provisional.present or frame.provisional.value!=job.serial: return 25
+		if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: b, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=0: return 26
+	if job.received!=2 or la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: a, input: 38, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=0: return 27
+	if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: a, input: 37, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice().take(5120))!=0: return 28
+	words[5119]=1
+	if mode!=2: words[5124]=1
+	if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: a, input: 37, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=1: return 29
+	if mode==3:
+		if not la_simple_tree_set_epoch(edit m: m.as_mut_slice(), key: node, epoch: epoch+1): return 30
+	if mode==2:
+		if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: a, input: 37, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=3: return 31
+		let failed=la_session_shape_loan(s:, rows: rows.as_slice())
+		if failed.stage!=2 or failed.failure!=LA_SHAPE_FAILURE_INVALID_REPLY or not failed.run.present: return 32
+		if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: a, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=2 or answers[1]!=0x200000002: return 33
+		words[5124]=1
+		if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: b, input: 38, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=1: return 34
+		if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: b, input: 38, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=2: return 35
+		if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: b, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=2 or answers[2]!=0x100000000: return 36
+	else:
+		if la_session_shape_check(s:, edit rows: rows.as_mut_slice(), ticket: a, input: 37, run: 0, req:, store: b"ab", size_bits: font.size_bits, words: words.as_slice())!=2: return 37
+		let ready=la_session_shape_loan(s:, rows: rows.as_slice())
+		if ready.stage!=1 or ready.input!=37: return 38
+		if mode==3:
+			if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: a, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=1 or answers[1]!=0: return 39
+		else:
+			stack[2]=89
+			if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: a, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=0: return 40
+			stack[2]=87
+			if la_session_shape_finish(edit s:, edit rows: rows.as_mut_slice(), ticket: a, edit job:, m: m.as_slice(), validating: false, edit stack: stack.as_mut_slice(), edit answers: answers.as_mut_slice())!=2 or answers[1]!=0x100000000: return 41
+	if la_session_shape_front(s)!=0 or s.last!=0 or pending[2]!=0 or answers[0]!=0: return 42
+	if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=1: return 43
+	if la_session_shape_retire(edit s:, rows: rows.as_slice(), edit released: released.as_mut_slice())!=1: return 44
+	return 0
+
+fn test_la_session_shape_reply() -> u32:
+	facets fuel
+	return la_test_shape_session(mode: 1)
+
+fn test_la_session_shape_queue() -> u32:
+	facets fuel
+	return la_test_shape_session(mode: 2)
+
+fn test_la_session_shape_epoch() -> u32:
+	facets fuel
+	return la_test_shape_session(mode: 3)
+
+fn test_la_session_shape_retirement() -> u32:
+	facets fuel
+	return la_test_shape_session(mode: 4)
+
+fn test_la_session_shape_late() -> u32:
+	facets fuel
+	return la_test_shape_session(mode: 5)

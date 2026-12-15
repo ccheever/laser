@@ -1,0 +1,50 @@
+// The metadata belongs to the map. During a settle, mark the spare
+// invalid before any user clone, comparison or destructor can unwind.
+// Fields are epoch, editing, rebuild and peak. A step returns an action
+// for the host's two generic maps. Both map values stay opaque to K.
+@export_abi
+pub fn gs_prepared(edit state: Slice[u64], op: u32, value: u64) -> u32:
+	if state.len!=4: return GS_NONE
+	let editing=state[1]!=0
+	let current=editing and state[0]==value
+	if op==0:
+		if current: return 1
+		return 0
+	if op==1:
+		if current: return 0
+		if editing:
+			state[1]=0
+			state[2]=1
+		return 1
+	if op==2:
+		state[0]=value
+		state[1]=1
+		return 0
+	if op==3:
+		if editing: return 0
+		let rebuild=state[2]
+		state[2]=1
+		if rebuild!=0: return 2
+		return 1
+	if op==4:
+		state[2]=0
+		return 0
+	if op==5:
+		if not current: return 0
+		state[1]=0
+		return 1
+	if op==6:
+		if value>state[3]: state[3]=value
+		return 0
+	if op==7:
+		state[2]=1
+		return 0
+	return GS_NONE
+
+@export_abi
+pub fn gs_prepared_dense(held, count: u64, locating: bool) -> bool:
+	if count<32: return false
+	var width: u64=8
+	if locating: width=20
+	if held==0: return true
+	return (held-1)/width<count

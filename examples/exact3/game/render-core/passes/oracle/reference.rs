@@ -1,0 +1,156 @@
+#![allow(unused_variables, dead_code, unexpected_cfgs)]
+include!(concat!(env!("OUT_DIR"), "/original.rs"));
+fn row(name: &str, v: Vec<u32>) {
+    print!("{} {}", name, 4 * (v.len() + 1));
+    for n in v {
+        print!(" {}", n)
+    }
+    println!()
+}
+fn main() {
+    for i in 0..64u32 {
+        let bit = |n: u32| i & (1 << n) != 0;
+        let b = CheckedBatch {
+            deferred: bit(0),
+            spans: vec![(0, 4), (i, i + 5), (9, 9)],
+        };
+        row("draws", vec![i, b.draws(bit(1)) as u32]);
+        let pipe = || Pipe {
+            role: if bit(3) { Role::DepthOnly } else { Role::Color },
+            linear: bit(4),
+        };
+        let r = producer::Registered {
+            variants: if bit(0) { vec![(0, 1)] } else { vec![] },
+            pipelines: if bit(5) {
+                vec![pipe()]
+            } else {
+                vec![pipe(), pipe()]
+            },
+        };
+        let p = ScheduledPass {
+            target: if bit(1) {
+                PassTarget::Linear(0)
+            } else {
+                PassTarget::View
+            },
+            encoded_only: bit(2),
+        };
+        row(
+            "post",
+            vec![i, matches_target(&r, 0, &p).unwrap_or(u32::MAX)],
+        );
+    }
+    for i in 0..8u32 {
+        for id in [0, 1, 31, 32, 63, 64, 65, 12345, u32::MAX] {
+            let mut r = Renderer::default();
+            let v = ViewId(id);
+            r.lit.state(v, i & 1 != 0, [i & 2 != 0, i & 4 != 0]);
+            let asked = r.lit.asked(v);
+            r.lit.state(ViewId(64), false, [false, false]);
+            r.unlight(v);
+            let error = r.unlit().unwrap_err();
+            let mut data = vec![
+                i,
+                id,
+                asked as u32,
+                r.lit.asked(v) as u32,
+                error.data.code[1..].parse().unwrap(),
+            ];
+            match error.data.arguments[0] {
+                exact_game_core::data::refusal::Argument::Unsigned(x) => data.push(x as u32),
+                _ => panic!(),
+            }
+            data.extend(error.to_string().bytes().map(u32::from));
+            assert!(r.unlit().is_ok());
+            row("lit", data)
+        }
+    }
+    for (x, y) in [(1, 1), (4, 3), (8, 8), (16, 9), (u32::MAX, 1)] {
+        for (w, h) in [
+            (0, 0),
+            (4, 2),
+            (3, 3),
+            (4, 3),
+            (8, 6),
+            (9, 8),
+            (32, 47),
+            (99, 54),
+            (u32::MAX, u32::MAX),
+        ] {
+            for integer_scale in [false, true] {
+                let p = PixelView {
+                    virtual_size: [x, y],
+                    integer_scale,
+                };
+                let mut v = vec![
+                    x,
+                    y,
+                    w,
+                    h,
+                    integer_scale as u32,
+                    p.check_extent([w, h]).is_ok() as u32,
+                ];
+                if v[5] != 0 {
+                    v.extend(p.viewport([w, h]))
+                }
+                row("grid", v);
+            }
+        }
+    }
+    for (first, count, n) in [
+        (0, 0, 0),
+        (0, 1, 1),
+        (1, 5, 6),
+        (2, 5, 6),
+        (7, 1, 6),
+        (u32::MAX, 1, u32::MAX),
+        (u32::MAX, 0, u32::MAX),
+    ] {
+        for (a, b) in [
+            (0, 0),
+            (0, 4),
+            (1, 4),
+            (3, 5),
+            (0x80000000, 0x80000004),
+            (u32::MAX, u32::MAX),
+        ] {
+            for base in [i32::MIN, -3, -1, 0, 1, 4, i32::MAX] {
+                let (inside, ok) = fits(first, count, n, a, b, base as i64, 5);
+                row(
+                    "range",
+                    vec![first, count, n, a, b, base as u32, inside as u32, ok as u32],
+                );
+            }
+        }
+    }
+    for i in 0..128u32 {
+        let z = [0.0, -0.0, -3.5, 2.0, 0.00005, 10000.0, 1.0, -1.0][(i % 8) as usize];
+        let a = Vec3::new(0.0, 0.0, z);
+        let b = if i & 8 == 0 {
+            a
+        } else {
+            Vec3::new(-1.0, 2.0, -z)
+        };
+        let mut matrix = [0.0f32; 16];
+        matrix[2] = -0.0;
+        matrix[6] = -0.0;
+        matrix[10] = 1.0;
+        matrix[14] = -0.0;
+        matrix[15] = if i & 16 != 0 { -1.0 } else { 1.0 };
+        if i & 32 != 0 {
+            matrix[2] = 1.5;
+            matrix[6] = -0.25;
+            matrix[11] = 0.5;
+        }
+        let phase = if i & 64 == 0 { 1.0 } else { 0.375 };
+        let pose = |translation| Pose {
+            translation,
+            ..Pose::IDENTITY
+        };
+        let (key, moving) = depth_key(&matrix, pose(a), pose(b), phase);
+        let mut v = vec![phase.to_bits(), key, moving as u32];
+        v.extend(matrix.map(f32::to_bits));
+        v.extend([a.x, a.y, a.z, b.x, b.y, b.z].map(f32::to_bits));
+        row("depth", v)
+    }
+}

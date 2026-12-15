@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/file.rs,127,src,complete,3,file.lsrk diff.lsrk debug.lsrk,K requests file operations and publication. Host supplies filesystem completions and callbacks.
+forma/src/history.rs,1069,src,complete,3,history.lsrk edits.lsrk versions.lsrk declarations.lsrk axis.lsrk union.lsrk revert.lsrk,Version validation and text comparison. Conflicts and ordered inverse operations.
+forma/src/session.rs,593,src,complete,3,session.lsrk retention.lsrk synthetic.lsrk shape.lsrk delta.lsrk diff.lsrk,Per-file requests through edit. Synthetic retry and retention. Class and patches.
+forma/tests/file.rs,119,test,replayed,3,file.lsrk diff.lsrk debug.lsrk,Four unmodified tests including CRLF inverse and competing writer.

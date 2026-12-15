@@ -1,0 +1,93 @@
+// Tokens point at normalized JSON, including string quotes. Copying
+// their interiors preserves embedded controls and multibyte text.
+fn at_diagnostics_inner(b: Slice[u8], t: Slice[u32], a,p: u32, edit d: Slice[u8]) -> u32:
+	if a==0 or b[t[a]]!=34: return OP_BAD
+	return op_copy(edit dst: d, p:, s: b, lo: t[a]+1, hi: t[a+1]-1)
+
+fn at_diagnostics_id(tag: u32, b: Slice[u8], t: Slice[u32], p: u32, edit d: Slice[u8]) -> u32:
+	if tag==0: return at_diagnostics_inner(b:, t:, a: op_nth(t:, a: 4, i: 2), p:, edit d:)
+	if tag==1: return op_write(edit dst: d, p:, s: b"apple.environment")
+	if tag==2: return op_write(edit dst: d, p:, s: b"apple.check-failed")
+	return op_write(edit dst: d, p:, s: b"cli.internal")
+
+fn at_diagnostics_begin(tag: u32, b: Slice[u8], t: Slice[u32], start: u32, edit d: Slice[u8]) -> u32:
+	var p=op_write(edit dst: d, p: start, s: b"{\"id\":\"")
+	p=at_diagnostics_id(tag:, b:, t:, p:, edit d:)
+	p=op_write(edit dst: d, p:, s: b"\",\"class\":")
+	if tag==0:
+		p=op_emit(edit dst: d, p:, b:, t:, a: op_nth(t:, a: 4, i: 3))
+		p=op_write(edit dst: d, p:, s: b",\"severity\":")
+		p=op_emit(edit dst: d, p:, b:, t:, a: op_nth(t:, a: 4, i: 4))
+	else:
+		if tag==1: p=op_write(edit dst: d, p:, s: b"\"environment\"")
+		else if tag==2: p=op_write(edit dst: d, p:, s: b"\"finding\"")
+		else: p=op_write(edit dst: d, p:, s: b"\"internal\"")
+		p=op_write(edit dst: d, p:, s: b",\"severity\":\"error\"")
+	return op_write(edit dst: d, p:, s: b",\"message\":\"")
+
+fn at_diagnostics_end(tag: u32, b: Slice[u8], t: Slice[u32], argv,start: u32, edit d: Slice[u8]) -> u32:
+	var p=op_write(edit dst: d, p: start, s: b"\",\"range\":null,\"lost\":\"")
+	if tag==0: p=op_write(edit dst: d, p:, s: b"Nothing ran.")
+	else if tag==1: p=op_write(edit dst: d, p:, s: b"The operation could not run on this machine.")
+	else if tag==2: p=op_write(edit dst: d, p:, s: b"This check does not qualify.")
+	else: p=op_write(edit dst: d, p:, s: b"The operation stopped on a defect in the tool or its sources.")
+	p=op_write(edit dst: d, p:, s: b"\",\"expected\":null,\"actual\":null,\"related\":[],\"host_fact\":null,\"fixes\":[{\"title\":\"")
+	if tag==0: p=op_write(edit dst: d, p:, s: b"Correct the command and run it again")
+	else if tag==1: p=op_write(edit dst: d, p:, s: b"Install what the message names and run the operation again")
+	else if tag==2: p=op_write(edit dst: d, p:, s: b"Repair what the check names and rerun it")
+	else: p=op_write(edit dst: d, p:, s: b"Report the defect with this command and its envelope")
+	p=op_write(edit dst: d, p:, s: b"\",\"applicability\":\"none\",\"action\":{\"kind\":\"command\",\"argv\":")
+	if argv==0: p=op_write(edit dst: d, p:, s: AT_DIAGNOSTICS_SUITE)
+	else: p=op_emit(edit dst: d, p:, b:, t:, a: argv)
+	p=op_write(edit dst: d, p:, s: b"}}],\"doc\":\"diag/REFERENCE.md#")
+	p=at_diagnostics_id(tag:, b:, t:, p:, edit d:)
+	return op_write(edit dst: d, p:, s: b"\",\"consequences\":[]}")
+
+fn at_check_failed(b: Slice[u8], t: Slice[u32], a,argv,start: u32, compile_error: bool, edit d: Slice[u8]) -> u32:
+	var p=at_diagnostics_begin(tag: 2, b:, t:, start:, edit d:)
+	if compile_error: p=op_write(edit dst: d, p:, s: b"app compilation refused: ")
+	p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+	return at_diagnostics_end(tag: 2, b:, t:, argv:, start: p, edit d:)
+
+fn at_compilation_refusals(b: Slice[u8], t: Slice[u32], a,argv: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=op_write(edit dst: d, p: 0, s: b"[")
+	var j=a+4
+	while j<t[a+2]:
+		if j!=a+4: p=op_write(edit dst: d, p:, s: b",")
+		p=at_check_failed(b:, t:, a: j, argv:, start: p, compile_error: true, edit d:)
+		j=t[j+2]
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_failure_outcome_of(tag: u32, b: Slice[u8], t: Slice[u32], a,argv: u32, edit d: Slice[u8]) -> u32:
+	if tag==2 or tag==3: return op_emit(edit dst: d, p: 0, b:, t:, a:)
+	var p=op_write(edit dst: d, p: 0, s: b"[")
+	p=at_diagnostics_begin(tag:, b:, t:, start: p, edit d:)
+	if tag==5: p=op_write(edit dst: d, p:, s: b"app compilation refused: ")
+	p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+	p=at_diagnostics_end(tag:, b:, t:, argv:, start: p, edit d:)
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_failure_display(tag: u32, b: Slice[u8], t: Slice[u32], a: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if tag!=2 and tag!=3 and tag!=5: return op_emit(edit dst: d, p: 0, b:, t:, a:)
+	var p=op_write(edit dst: d, p: 0, s: b"\"")
+	if tag==5:
+		p=op_write(edit dst: d, p:, s: b"app compilation refused: ")
+		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+	var j=a+4
+	while j<t[a+2]:
+		if j!=a+4:
+			if tag==3: p=op_write(edit dst: d, p:, s: b"\\n")
+			else: p=op_write(edit dst: d, p:, s: b"; ")
+		let r=op_member(b:, t:, a: j, key: b"range")
+		if r!=0 and b[t[r]]==123:
+			p=at_diagnostics_inner(b:, t:, a: op_member(b:, t:, a: r, key: b"file"), p:, edit d:)
+			p=op_write(edit dst: d, p:, s: b":")
+			p=op_emit(edit dst: d, p:, b:, t:, a: op_member(b:, t:, a: r, key: b"line"))
+			p=op_write(edit dst: d, p:, s: b":")
+			p=op_emit(edit dst: d, p:, b:, t:, a: op_member(b:, t:, a: r, key: b"column"))
+			p=op_write(edit dst: d, p:, s: b": ")
+		p=at_diagnostics_inner(b:, t:, a: op_member(b:, t:, a: j, key: b"message"), p:, edit d:)
+		j=t[j+2]
+	return op_write(edit dst: d, p:, s: b"\"")

@@ -1,0 +1,24 @@
+@export_abi
+pub fn gc_resource_replay_text(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 128]=fixed_new()
+	let text=memory.as_mut_slice()
+	var cursor: u32=0
+	while cursor<tape.len:
+		let err=cursor+1
+		let status=as_u32(tape[cursor])
+		let write=tape[cursor+1]!=0
+		let size=as_u32(tape[cursor+2])
+		let expected=as_u32(tape[cursor+3])
+		cursor+=4
+		let name=tape.tail(cursor).take(size)
+		cursor+=size
+		let issue=gc_resource_reason(status:, write:, edit text:)
+		let n=issue.written
+		let at=issue.split
+		if n==0 or n>128 or at>n or n+size!=expected: return err
+		if not tape.eq_at(cursor, text.take(at)): return err
+		if not tape.eq_at(cursor+at, name): return err
+		if not tape.eq_at(cursor+at+size, text.tail(at).take(n-at)): return err
+		cursor+=expected
+	return 0

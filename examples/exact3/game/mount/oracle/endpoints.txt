@@ -1,0 +1,12 @@
+before NotReady
+wait TimedOut { first: true }
+wait TimedOut { first: false }
+offer 0 Some(Invalid)
+offer 1 Some(Invalid)
+offer 3 Some(Invalid)
+offer 2 None
+offer 2 Some(Invalid)
+offer 3 None
+full 128
+after Closed
+done Completed

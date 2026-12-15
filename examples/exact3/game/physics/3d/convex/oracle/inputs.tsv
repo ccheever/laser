@@ -1,0 +1,4 @@
+tests/unit/face_preference.rs	cube
+tests/unit/face_preference.rs	resting_pairs
+tests/unit/face_preference.rs	turned_pairs
+tests/unit/face_preference.rs	nearly_separated

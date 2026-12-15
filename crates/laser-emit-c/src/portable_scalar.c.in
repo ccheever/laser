@@ -1,0 +1,40 @@
+#ifndef LASER_PORTABLE_SCALAR_HELPERS
+#define LASER_PORTABLE_SCALAR_HELPERS
+/* @ref LLP 0044.006#revisions — keep the generic path free of libm calls.
+ * Only use compiler builtins on targets with the required instructions. */
+static inline double lk_scalar_integral(double x, bool down) {
+#if defined(__clang__) && (defined(__aarch64__) || defined(__wasm__)) && !defined(LASER_SCALAR_FALLBACK)
+    return down ? __builtin_floor(x) : __builtin_trunc(x);
+#else
+    const uint64_t bits = laser_f64_to_bits(x);
+    const uint64_t sign = bits & (UINT64_C(1) << 63);
+    const unsigned exp = (unsigned)(bits >> 52) & 2047u;
+    if (exp >= 1075u || bits == sign) return x;
+    if (exp < 1023u) {
+        return down && sign ? -1.0 : laser_f64_from_bits(sign);
+    }
+    const uint64_t unit = UINT64_C(1) << (1075u - exp);
+    const uint64_t mask = unit - 1u;
+    const uint64_t incr = down && sign && (bits & mask) ? unit : 0;
+    return laser_f64_from_bits((bits & ~mask) + incr);
+#endif
+}
+static inline uint32_t lk_scalar_popcnt32(uint32_t x) {
+#if defined(__clang__) && (defined(__aarch64__) || defined(__wasm__) || defined(__POPCNT__)) && !defined(LASER_SCALAR_FALLBACK)
+    return (uint32_t)__builtin_popcount(x);
+#else
+    x -= (x >> 1) & UINT32_C(0x55555555);
+    x = (x & UINT32_C(0x33333333)) + ((x >> 2) & UINT32_C(0x33333333));
+    x = (x + (x >> 4)) & UINT32_C(0x0f0f0f0f);
+    x += x >> 8;
+    return (x + (x >> 16)) & 63u;
+#endif
+}
+static inline uint32_t lk_scalar_popcnt64(uint64_t x) {
+#if defined(__clang__) && (defined(__aarch64__) || defined(__wasm__) || defined(__POPCNT__)) && !defined(LASER_SCALAR_FALLBACK)
+    return (uint32_t)__builtin_popcountll(x);
+#else
+    return lk_scalar_popcnt32((uint32_t)x) + lk_scalar_popcnt32((uint32_t)(x >> 32));
+#endif
+}
+#endif

@@ -1,0 +1,32 @@
+// Kinds are Soft, Forced, Emergency and End. The fifth result skips the break.
+@export_abi
+pub fn te_filter_break(kind, filter: u32, anywhere, break_word: bool) -> u32:
+	if kind>3 or filter>2: return 4
+	if filter==0: return kind
+	if filter==1:
+		if kind==1 or kind==3: return kind
+		return 4
+	if kind!=2: return kind
+	if anywhere or break_word: return 0
+	return 4
+
+@export_abi
+pub fn te_trim_first(cp: u32, collapses, place, leading, edges: bool, i, next: u32) -> u32:
+	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+	return i
+
+@export_abi
+pub fn te_trim_last(cp, trailing: u32, forced, empty, bare, source, undecorated, edges: bool, end, previous: u32) -> u32:
+	if empty and (bare or (source and undecorated)): return previous
+	if (cp==32 or cp==9) and trailing!=2: return previous
+	if forced and not edges: return previous
+	return end
+
+// Start only on a place. Walk left across removed spaces and boxes.
+// Encountering hanging space restores even the already scanned places.
+@export_abi
+pub fn te_end_place(cp, trailing: u32, first, place, bare: bool) -> u32:
+	if first and not place: return 2
+	if place or bare or (cp==32 and trailing==0): return 0
+	if cp==32 or cp==9: return 2
+	return 1

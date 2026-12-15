@@ -1,0 +1,6 @@
+@export_abi
+pub fn test_fetch_fuel() -> bool:
+	var n: u32=0
+	for i in 0..<6000000:
+		n+=1
+	return n==6000000

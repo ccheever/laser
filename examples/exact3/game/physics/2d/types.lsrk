@@ -1,0 +1,307 @@
+record P2Velocity:
+	v: GMV2
+	spin: f32
+
+record P2Motion:
+	origin: GMV2
+	q: GMQuat
+	p: GMV2
+	rot: GMV2
+	v: GMV2
+	spin: f32
+
+record P2Sweep:
+	v: GMV2
+	radius: f32
+
+record P2Bounds:
+	lo: GMV2
+	hi: GMV2
+
+record P2Moment:
+	present: bool
+	area: f32
+	centre: GMV2
+	inertia: f32
+
+record P2Mass:
+	status: u32
+	centre: GMV2
+	inverse: f32
+	angular: f32
+
+record P2Axis:
+	a: GMV2
+	b: GMV2
+	diag: GMV2
+	off: f32
+
+record P2BodyVel:
+	v: GMV2
+	spin: f32
+	mass: f32
+	inertia: f32
+
+record P2Pair:
+	a: P2Velocity
+	b: P2Velocity
+
+record P2Capture:
+	closing: bool
+	approach: f32
+	responded: bool
+	bounce: bool
+
+record P2Bounce:
+	accepted: bool
+	pair: P2Pair
+
+record P2Roll:
+	spent: f32
+	first: f32
+	second: f32
+
+record P2Scales:
+	mass: f32
+	decay: f32
+	bias: f32
+
+record P2Config:
+	cap: f32
+	threshold: f32
+	slop: f32
+	h: f32
+	relax: bool
+
+record P2Row:
+	n: GMV2
+	normal: P2Axis
+	tangent: P2Axis
+	mu: f32
+	depth: f32
+	coeff: PcSoftCoeffs
+	gap: GMV2
+	two: bool
+	joint: bool
+	swept: bool
+
+record P2Impulses:
+	j: GMV2
+	t: GMV2
+	first: bool
+	second: bool
+
+record P2Solved:
+	impulses: P2Impulses
+	pair: P2Pair
+
+record P2Refresh:
+	n: GMV2
+	gap: GMV2
+	geom: GMV2
+	normal: P2Axis
+	tangent: P2Axis
+	touching: bool
+
+record P2History:
+	gap: GMV2
+	rate: GMV2
+	first: bool
+	second: bool
+	close0: bool
+	close1: bool
+
+record P2Response:
+	pair: P2Pair
+	rate: GMV2
+
+record P2Prediction:
+	ok: bool
+	bounds: P2Bounds
+
+record P2Point:
+	x: f64
+	y: f64
+
+record P2Vertex:
+	next: u32
+	present: bool
+	point: P2Point
+
+record P2Part:
+	start: u32
+	size: u32
+	first: bool
+	last: bool
+
+record P2CheckedVelocity:
+	ok: bool
+	v: GMV2
+	spin: f32
+
+record P2Prescription:
+	ok: bool
+	pose: GMPose
+
+record P2Charge:
+	status: u32
+	amount: u64
+
+record P2PairFlags:
+	active: bool
+	mechanical: bool
+	blocking: bool
+
+record P2Seed:
+	ok: bool
+	j: GMV2
+
+record P2Bracket:
+	stage: u32
+	left: u32
+	yes: f32
+	no: f32
+	dt: f32
+
+record P2Advance:
+	clamp: bool
+	time: f32
+	tiny: bool
+
+record P2Ends:
+	lo: u32
+	hi: u32
+	count: u32
+
+// The scheduler serializes these twelve words in this order. The bucket
+// stores i32 bits. A joint tag of zero makes the last two words inactive.
+record P2RowKey:
+	a: u32
+	b: u32
+	bucket: u32
+	low: u32
+	lowgen: u32
+	high: u32
+	highgen: u32
+	part0: u32
+	part1: u32
+	joint: u32
+	entity: u32
+	generation: u32
+
+// Endpoint values are borrowed for the duration of one operation.
+record P2Endpoint:
+	position: GMV2
+	rotation: GMV2
+	velocity: P2BodyVel
+
+record P2Constraint:
+	key: P2RowKey
+	locator: u64
+	row: P2Row
+	custom: bool
+	contacts: u32
+	x0: GMV2
+	x1: GMV2
+	y0: GMV2
+	y1: GMV2
+	radii: GMV2
+	restitution: f32
+	rest: f32
+	impulses: P2Impulses
+	geom: GMV2
+	touching: bool
+	close0: bool
+	close1: bool
+	rate: GMV2
+
+record P2Updated:
+	state: P2Constraint
+	pair: P2Pair
+
+record P2Path:
+	action: u32
+	status: u32
+	pose: GMPose
+
+// Convex part and the optional adjacency of a one-sided segment.
+record P2Hull:
+	radius: f32
+	boxed: bool
+	axis: GMV2
+	segment: bool
+	prev: GMV2
+	next: GMV2
+	first: bool
+	last: bool
+
+record P2Plane:
+	n: GMV2
+	gap: f32
+
+record P2Span:
+	i: u32
+	j: u32
+	low: f32
+	high: f32
+
+record P2Sample:
+	core: GMV2
+	reach: GMV2
+	feature: u32
+
+record P2Witness:
+	a: GMV2
+	b: GMV2
+	x: P2Sample
+	y: P2Sample
+
+record P2Patch:
+	n: GMV2
+	first: P2Witness
+	second: P2Witness
+	count: u32
+	bounded: bool
+	lower: f32
+
+// Solver row scheduling.
+record P2Plan:
+	status: u32
+	charge: u64
+	wide: bool
+	groups: u32
+	packs: u32
+	visits: u64
+
+record P2Open:
+	count: u32
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+
+// Input columns and the derived body returned on a successful read.
+record P2Columns:
+	kind: u32
+	ccd: u32
+	reserved0: u32
+	reserved1: u32
+	flags: u32
+	linear_damping: f32
+	angular_damping: f32
+	gravity: f32
+	centre: GMV2
+	inverse: f32
+	inertia: f32
+	force: GMV2
+	torque: f32
+	v: GMV2
+	spin: f32
+	active: u32
+
+record P2Read:
+	status: u32
+	motion: P2Motion
+	mass: f32
+	inertia: f32
+	prescribed: GMV2

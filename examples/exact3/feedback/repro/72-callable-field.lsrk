@@ -1,0 +1,2 @@
+record Format:
+	encode: fn(u32) -> bool

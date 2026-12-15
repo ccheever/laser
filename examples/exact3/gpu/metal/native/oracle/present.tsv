@@ -1,0 +1,28 @@
+handler 0 0 1
+handler 0 1 2
+handler 1 0 0
+handler 1 1 0
+presented 0 4 0
+presented 1 4 0
+presented 2 4 0
+presented 3 4 0
+presented 4 4 1
+presented 5 4 0
+presented 6 4 0
+presented 18446744073709551615 4 0
+session 0 0 0 0 0
+session 0 0 1 0 0
+session 0 0 2 0 0
+session 0 0 0 0 0
+session 0 1 0 0 4
+session 0 1 1 0 4
+session 0 1 2 0 4
+session 0 1 0 0 4
+session 1 0 0 1 8
+session 1 0 1 1 1
+session 1 0 2 1 3
+session 1 0 0 1 8
+session 1 1 0 1 8
+session 1 1 1 1 5
+session 1 1 2 1 7
+session 1 1 0 1 8

@@ -1,0 +1,113 @@
+// Exclusive continuation words. Phase, evaluations, granularity, removal
+// start/end, best/trial lengths, best horizon/hash, exhaustion, step, cursor.
+// 1 requests a fresh fork, 2 an input, 3 a step followed by a predicate.
+// 4 publishes a reduced schedule, 0 means no failure. Drop on host error.
+@export_abi
+pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], edit trial: Slice[u32], base,horizon,limit: u64, hit: bool, hash: u64) -> u32:
+	if st.len!=12 or times.len>best.len or times.len>trial.len: return SC_NONE
+	let phase=st[0]
+	if phase==0:
+		if not base_sort64(keys: times,edit p: trial): return SC_NONE
+		for i in 0..<12:
+			st[i]=0
+		st[0]=1
+		st[1]=1
+		st[2]=2
+		st[6]=as_u64(times.len)
+		st[7]=horizon
+		return 1
+	if phase>3 or st[6]>as_u64(times.len) or st[5]>as_u64(times.len): return SC_NONE
+	if phase==2: st[11]=st[11]+1
+	if phase==3: st[10]=st[10]+1
+	let failed=phase==3 and hit
+	if not failed and st[10]<st[7]:
+		// Rust computes base + (step + 1) before subtracting one.
+		if st[10]>=18446744073709551615-base: return 10
+		let index=as_u32(st[11])
+		if st[11]<st[6] and times[trial[index]]<=base+st[10]:
+			st[0]=2
+			return 2
+		st[0]=3
+		return 3
+	if failed:
+		if st[10]>18446744073709551615-base: return 10
+		st[7]=st[10]
+		st[8]=hash
+		st[3]=0
+		var n: u32=0
+		let len=as_u32(st[6])
+		for j in 0..<len:
+			if times[trial[j]]>=base+st[7]: break
+			best[n]=trial[j]
+			n+=1
+		st[5]=as_u64(n)
+	else:
+		if st[1]==1: return 0
+		st[3]=st[4]
+		if st[3]==st[5]:
+			if st[2]>=st[5]: return 4
+			st[2]=st[2]*2
+			if st[2]>st[5]: st[2]=st[5]
+			st[3]=0
+	if st[5]==0 or st[1]>=limit:
+		if st[3]!=0: st[9]=1
+		return 4
+	let chunk=(st[5]+st[2]-1)/st[2]
+	st[4]=st[3]+chunk
+	if st[4]>st[5]: st[4]=st[5]
+	let length=as_u32(st[5])
+	var used: u32=0
+	for i in 0..<length:
+		if as_u64(i)<st[3] or as_u64(i)>=st[4]:
+			trial[used]=best[i]
+			used+=1
+	st[6]=as_u64(used)
+	st[10]=0
+	st[11]=0
+	st[1]=st[1]+1
+	st[0]=1
+	return 1
+
+// The host lends single-owner indices and the opaque event table. Request
+// 7 releases a child before a subsequent fork, refusal or publication.
+// Request 8 reads its hash only on a positive predicate. Life words retain
+// pending effect, post-release destination and the two original lengths.
+@export_abi
+pub fn sc_minimize(edit life: Slice[u64], edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], edit trial: Slice[u32], base,horizon,limit: u64, ok,hit: bool, hash: u64) -> u32:
+	if life.len!=4 or st.len!=12: return SC_NONE
+	let prev=life[0]
+	if prev==0:
+		life[2]=horizon
+		life[3]=as_u64(times.len)
+	else if prev==7:
+		let after=life[1]
+		life[0]=after
+		if after==0: life[0]=9
+		return as_u32(after)
+	else if prev==3 and hit:
+		life[0]=8
+		return 8
+	else if prev==1 and not ok:
+		life[0]=5
+		return 5
+	else if prev==2 and not ok:
+		life[1]=6
+		life[0]=7
+		return 7
+	else if prev!=1 and prev!=2 and prev!=3 and prev!=8: return SC_NONE
+	let cmd=sc_shrink(edit st:,times:,edit best:,edit trial:,base:,horizon:,limit:,hit: prev==8,hash:)
+	if prev!=0 and (cmd==0 or cmd==1 or cmd==4 or cmd==10):
+		life[1]=as_u64(cmd)
+		life[0]=7
+		return 7
+	life[0]=as_u64(cmd)
+	return cmd
+
+@export_abi
+pub fn sc_shrink_error(code: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(detail): return SC_NONE
+	var n: u32=0
+	if code==5: n=sc_write(edit dst:,pos: 0,src: b"shrink fork refused: ")
+	else if code==6: n=sc_write(edit dst:,pos: 0,src: b"shrink input refused: ")
+	else: return SC_NONE
+	return sc_write(edit dst:,pos: n,src: detail)

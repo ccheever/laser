@@ -1,0 +1,61 @@
+@export_abi
+pub fn test_col_buf_cuts() -> bool:
+	var h: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,41]=fixed_new()
+	if col_buf_add(edit h: h.as_mut_slice().take_mut(4),edit data: d.as_mut_slice(),prefix: b"p",lo: b"a",hi: b"b")!=1: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice().take_mut(14),prefix: b"p",lo: b"a",hi: b"b")!=2: return false
+	if h[0]!=0 or h[1]!=0: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice().take_mut(15),prefix: b"p",lo: b"a",hi: b"b")!=0: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice(),prefix: b"p",lo: b"d",hi: b"e")!=0: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice(),prefix: b"q",lo: b"a",hi: b"b")!=1: return false
+	if h[0]!=30 or h[1]!=2: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice().take_mut(30),prefix: b"p",lo: b"b",hi: b"d")!=0: return false
+	if h[0]!=30 or h[1]!=1: return false
+	if col_buf_add(edit h: h.as_mut_slice(),edit data: d.as_mut_slice().take_mut(30),prefix: b"p",lo: b"a",hi: b"e")!=0: return false
+	if h[0]!=30 or h[1]!=1: return false
+	if not col_buf_query(h: h.as_slice(),data: d.as_slice(),prefix: b"p",lo: b"a",hi: b"",point: true): return false
+	return not col_buf_query(h: h.as_slice(),data: d.as_slice(),prefix: b"p",lo: b"e",hi: b"",point: true)
+
+fn col_buf_try(edit h: Slice[u32],edit d: Slice[u8],edit p: Slice[u64],op: u32,n: u64) -> u32:
+	return col_buf_command(edit h:,edit data: d,edit state: p,op:,arg: n,limited: true,key: b"k",value: b"abc")
+
+@export_abi
+pub fn test_col_buf_limits() -> bool:
+	var h: FixedArray[u32,7]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var p: FixedArray[u64,8]=fixed_new()
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice().take_mut(7),op: 0,n: 16)!=3: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 0,n: 16)!=0: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice().take_mut(7),edit p: p.as_mut_slice(),op: 2,n: 0)!=3: return false
+	if col_buf_try(edit h: h.as_mut_slice().take_mut(6),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 2,n: 0)!=3: return false
+	if h[0]!=0 or h[1]!=0 or p[0]!=4: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 6,n: 0)!=4: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 2,n: 0)!=0: return false
+	if h[0]!=8 or h[1]!=1 or p[0]!=16: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 0,n: 16)!=4: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 7,n: 16)!=0: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 7,n: 17)!=2: return false
+	if p[6]!=17 or p[7]!=16: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 8,n: 18446744073709551615)!=4: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 8,n: 19)!=0: return false
+	if p[1]-p[2]!=19: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 9,n: 16)!=2: return false
+	if p[6]!=p[1] or p[7]!=16: return false
+	if col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 10,n: 16)!=0: return false
+	return col_buf_try(edit h: h.as_mut_slice(),edit d: d.as_mut_slice(),edit p: p.as_mut_slice(),op: 11,n: 16)==4
+
+@export_abi
+pub fn test_col_buf_misses() -> bool:
+	var h: FixedArray[u32,7]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var price=col_price(limited: false,limit: 0)
+	h[1]=2
+	if col_buf_put(edit price:,edit h: h.as_mut_slice(),edit data: d.as_mut_slice(),key: b"k",value: b"",deleted: false,collapse: false)!=3: return false
+	if col_buf_forget(edit price:,edit h: h.as_mut_slice(),data: d.as_slice(),key: b"k"): return false
+	h[1]=0
+	price.submitted=SAPI_MAX_BATCH_BYTES
+	if col_buf_put(edit price:,edit h: h.as_mut_slice(),edit data: d.as_mut_slice(),key: b"k",value: b"",deleted: false,collapse: false)!=2: return false
+	if price.bound!=SAPI_MAX_BATCH_BYTES or price.actual!=SAPI_MAX_BATCH_BYTES+SAPI_ENTRY_HEADER_BYTES+1: return false
+	if col_buf_forget(edit price:,edit h: h.as_mut_slice(),data: d.as_slice(),key: b"a"): return false
+	if col_buf_forget(edit price:,edit h: h.as_mut_slice(),data: d.as_slice(),key: b"z"): return false
+	return h[1]==1

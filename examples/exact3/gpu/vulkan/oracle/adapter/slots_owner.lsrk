@@ -1,0 +1,11 @@
+owner GvSlots:
+	rows: Arena[GvSlot]=arena_new(0)
+	fn set(key: u32, a, b, c, d: u64) -> u32:
+		facets fuel
+		let item=GvSlot(key:, a:, b:, c:, d:)
+		return gv_slot_set(edit rows:, item:)
+	fn find(key: u32) -> u32:
+		facets fuel
+		return gv_slot_get(rows:, key:)
+	fn word(pos, field: u32) -> u64:
+		return gv_slot_word(rows:, pos:, field:)

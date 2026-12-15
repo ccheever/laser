@@ -1,0 +1,155 @@
+// The corresponding bits are R G B L C H a b W K. Missing alpha
+// crosses every conversion. Whiteness and blackness are COLOR_HWB-only.
+fn color_kind(space,index: u32) -> u32:
+	facets no_gc
+	if space==COLOR_LAB or space==COLOR_OKLAB:
+		if index==0: return 8
+		if index==1: return 64
+		return 128
+	if space==COLOR_LCH or space==COLOR_OKLCH:
+		if index==0: return 8
+		if index==1: return 16
+		return 32
+	if space==COLOR_HSL:
+		if index==0: return 32
+		if index==1: return 16
+		return 8
+	if space==COLOR_HWB:
+		if index==0: return 32
+		if index==1: return 256
+		return 512
+	if index==0: return 1
+	if index==1: return 2
+	return 4
+
+fn color_carried(e: ColorEndpoint,space: u32) -> u32:
+	facets no_gc
+	if e.source==space: return e.missing
+	var kinds=0
+	var missing=e.missing&8
+	for i in 0..<3:
+		if (e.missing&(1<<i))!=0: kinds=kinds|color_kind(space: e.source,index: i)
+	for j in 0..<3:
+		if (kinds&color_kind(space:,index: j))!=0: missing=missing|(1<<j)
+	if space==COLOR_HSL or space==COLOR_HWB:
+		if color_magnitude(v: e.chroma)<0.000001: missing=missing|1
+	if space==COLOR_LCH or space==COLOR_OKLCH:
+		if color_magnitude(v: e.y)<0.000001: missing=missing|4
+	return missing
+
+fn color_fill(v,other: f64,missing,prior,bit: u32) -> f64:
+	facets no_gc
+	if (missing&bit)==0: return v
+	if (prior&bit)==0: return other
+	return 0.0
+
+fn color_blend(x,y,aa,ba,alpha,t: f64,method: u32,written,hue: bool) -> f64:
+	facets no_gc
+	if hue:
+		let h=color_adjust_hue(h1: x,h2: y,method:,written:)
+		return color_wrap(v: x+(h-x)*t,period: 360.0)
+	let p=x*aa
+	let v=p+(y*ba-p)*t
+	if alpha>0.0: return v/alpha
+	return v
+
+fn color_blend_endpoints(a,b: ColorEndpoint,t: f64,space,method: u32) -> ColorMixedColor:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let m=color_carried(e: a,space:)
+	let n=color_carried(e: b,space:)
+	let aa=color_fill(v: a.alpha,other: b.alpha,missing: m,prior: n,bit: 8)
+	let ba=color_fill(v: b.alpha,other: a.alpha,missing: n,prior: m,bit: 8)
+	let alpha=aa+(ba-aa)*t
+	let written=a.source==space and b.source==space
+	let ax=color_fill(v: a.x,other: b.x,missing: m,prior: n,bit: 1)
+	let bx=color_fill(v: b.x,other: a.x,missing: n,prior: m,bit: 1)
+	let ay=color_fill(v: a.y,other: b.y,missing: m,prior: n,bit: 2)
+	let by=color_fill(v: b.y,other: a.y,missing: n,prior: m,bit: 2)
+	let az=color_fill(v: a.z,other: b.z,missing: m,prior: n,bit: 4)
+	let bz=color_fill(v: b.z,other: a.z,missing: n,prior: m,bit: 4)
+	let x=color_blend(x: ax,y: bx,aa:,ba:,alpha:,t:,method:,written:,hue: space==COLOR_HSL or space==COLOR_HWB)
+	let y=color_blend(x: ay,y: by,aa:,ba:,alpha:,t:,method:,written:,hue: false)
+	let z=color_blend(x: az,y: bz,aa:,ba:,alpha:,t:,method:,written:,hue: space==COLOR_LCH or space==COLOR_OKLCH)
+	return ColorMixedColor(x:,y:,z:,alpha:)
+
+@export_abi
+fn color_interpolation(first,space,method,last: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if not num_utf8(first) or not num_utf8(space) or not num_utf8(method) or not num_utf8(last): return 0
+	if not color_spells(s: first,lo: 0,hi: first.len,word: b"in"): return 0
+	var number=color_keyword_space(s: space,lo: 0,hi: space.len)
+	if number==COLOR_INVALID:
+		number=color_function_space(s: space,hi: space.len)
+		if number==COLOR_SRGB or number==COLOR_INVALID: return 0
+		if number==COLOR_HSL and space.len!=3: return 0
+	if number>=COLOR_PQ and number<=COLOR_HDR_LINEAR: return 0
+	let polar=number==COLOR_LCH or number==COLOR_OKLCH or number==COLOR_HSL or number==COLOR_HWB
+	if not polar or not color_spells(s: last,lo: 0,hi: last.len,word: b"hue"): return number|512
+	let n=method.len
+	if color_spells(s: method,lo: 0,hi: n,word: b"shorter"): return number|1024
+	if color_spells(s: method,lo: 0,hi: n,word: b"longer"): return number|1024|32
+	if color_spells(s: method,lo: 0,hi: n,word: b"increasing"): return number|1024|64
+	if color_spells(s: method,lo: 0,hi: n,word: b"decreasing"): return number|1024|96
+	return 0
+
+@export_abi
+fn color_oklab() -> ColorInterpolation:
+	return ColorInterpolation(space: COLOR_OKLAB,hue: COLOR_SHORTER)
+
+@export_abi
+fn color_own(space: u32) -> u32:
+	if color_is_hdr(space) or space>COLOR_HWB: return COLOR_INVALID
+	return space
+
+@export_abi
+fn color_interpolation_css(how: ColorInterpolation,edit output: Slice[u8]) -> u32:
+	if how.hue>COLOR_DECREASING: return 0
+	var buf: FixedArray[u8,32]=fixed_new()
+	let n=color_name(index: color_own(how.space),edit output: buf.as_mut_slice())
+	if n==0: return 0
+	let name=buf.as_slice().take(n)
+	return color_write_method(name:,hue: how.hue,edit output:)
+
+fn color_endpoint(w: ColorWide,space: u32) -> ColorEndpoint:
+	var t=color_components(w)
+	var chroma=0.0
+	if w.space!=space:
+		let step=color_run(t: color_linear_srgb(w),space:,encode: true)
+		t=color_result(step)
+		// HSL and HWB use encoded RGB range before conversion.
+		chroma=step.param
+	return ColorEndpoint(x: t.x,y: t.y,z: t.z,alpha: w.alpha,chroma:,source: w.space,missing: w.missing)
+
+@export_abi
+fn color_mix(a,b: ColorWide,t: f64,how: ColorInterpolation) -> ColorMixedColor:
+	certify no_alloc
+	requires a.space<=17 and b.space<=17 and a.missing<=15 and b.missing<=15
+	requires (how.space<=12 or how.space==16 or how.space==17) and how.hue<=3
+	let left=color_endpoint(w: a,space: how.space)
+	let right=color_endpoint(w: b,space: how.space)
+	let c=color_blend_endpoints(a: left,b: right,t:,space: how.space,method: how.hue)
+	let v=color_to_linear_srgb(space: how.space,v: ColorTriple(x: c.x,y: c.y,z: c.z))
+	return ColorMixedColor(x: v.x,y: v.y,z: v.z,alpha: c.alpha)
+
+// Rust MixSpace discriminants differ from Space after Rec2020.
+// This is also the forward adapter mapping for MixSpace::own.
+@export_abi
+fn color_mix_tag(index: u32) -> u32:
+	if index<=6: return index
+	if index==7: return COLOR_LAB
+	if index==8: return COLOR_OKLAB
+	if index==9: return COLOR_XYZ50
+	if index==10: return COLOR_XYZ65
+	if index==11: return COLOR_HSL
+	if index==12: return COLOR_HWB
+	if index==13: return COLOR_LCH
+	if index==14: return COLOR_OKLCH
+	return COLOR_INVALID
+
+@export_abi
+fn color_mix_index(space: u32) -> u32:
+	for i in 0..<15:
+		if color_mix_tag(i)==space: return i
+	return COLOR_INVALID

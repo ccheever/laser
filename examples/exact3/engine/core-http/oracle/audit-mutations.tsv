@@ -1,0 +1,8 @@
+file	line	was	became	result	first_failure
+json.lsrk	11	or c==9 		refused	FAIL laser_test_http_302
+json.lsrk	100	zeros-places>19	zeros-places>20	SURVIVED	-
+json.lsrk	107	x>255	x>256	refused	FAIL laser_test_http_json_boundaries
+json.lsrk	109	signed_max+st[2]	signed_max+1	refused	FAIL laser_test_http_72
+json.lsrk	110	as_u64(0)-%x	as_u64(0)-x	refused	FAIL laser_test_http_46
+matching.lsrk	42	item>best	item<best	refused	FAIL laser_test_http_match_162
+lib.lsrk	84	4294967295	4294967294	refused	FAIL laser_test_http_grammar_refusals

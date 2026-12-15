@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+settings.lsrk	10	1	n>rows.len/2	true	refused	3	if n>rows.len/2: return GS_VOLUME_FULL
+settings.lsrk	15	1	rows[2*mid]<bus	false	refused	3	if rows[2*mid]<bus: lo=mid+1
+settings.lsrk	21	1	n==rows.len/2	false	refused	1	if n==rows.len/2: return GS_VOLUME_FULL
+settings.lsrk	41	1	or	and	refused	4	if present>1 or (present==0 and text_len!=0) or dst.len<14: return 0
+settings.lsrk	41	1	<	<=	refused	3	if present>1 or (present==0 and text_len!=0) or dst.len<14: return 0
+settings.lsrk	51	1	!=	==	refused	3	if rows.len%2!=0 or 10*%as_u64(n)>as_u64(dst.len): return false
+settings.lsrk	54	1	i>0 and rows[2*i]<=rows[2*i-2]	false	refused	3	if i>0 and rows[2*i]<=rows[2*i-2]: return false
+settings.lsrk	54	1	false	true	refused	3	if i>0 and rows[2*i]<=rows[2*i-2]: return false
+settings.lsrk	55	1	<=	<	refused	3	if i==0 and has_prev and rows[0]<=prev_bus: return false
+settings.lsrk	55	1	false	true	refused	3	if i==0 and has_prev and rows[0]<=prev_bus: return false
+settings.lsrk	66	1	!=	==	refused	5	if rows.len%2!=0 or gs_settings_size(bytes: text.len, count: n)>as_u64(dst.len): return 0
+settings.lsrk	66	1	rows.len%2!=0 or gs_settings_size(bytes: text.len, count: n)>as_u64(dst.len)	true	refused	3	if rows.len%2!=0 or gs_settings_size(bytes: text.len, count: n)>as_u64(dst.len): return 0
+settings.lsrk	67	1	>	>=	refused	3	if present>1 or (present==0 and text.len!=0) or not gd_utf8(text): return 0
+settings.lsrk	67	1	or	and	refused	3	if present>1 or (present==0 and text.len!=0) or not gd_utf8(text): return 0
+settings.lsrk	70	1	<	<=	refused	0	for i in 0..<text.len: dst[start+i]=text[i]
+settings.lsrk	81	1	head[9]>1	false	refused	4	if head[9]>1:
+settings.lsrk	85	1	<	<=	refused	3	if head.len<14: return h
+settings.lsrk	87	1	total<14 or as_u64(n)>total-14	true	refused	3	if total<14 or as_u64(n)>total-14: return h
+settings.lsrk	87	1	<	<=	refused	5	if total<14 or as_u64(n)>total-14: return h
+settings.lsrk	95	1	!=	==	refused	4	if h.error!=0: return h
+settings.lsrk	95	1	h.error!=0	true	refused	3	if h.error!=0: return h
+settings.lsrk	99	1	!=	==	refused	4	if h.present==0 and text.len!=0:
+settings.lsrk	107	1	!=	==	refused	3	if h.error!=0: return h
+settings.lsrk	116	1	<	<=	refused	4	if tail.len<4 or remaining<4: return h
+settings.lsrk	116	1	<	<=	refused	3	if tail.len<4 or remaining<4: return h
+settings.lsrk	116	1	tail.len<4 or remaining<4	false	refused	4	if tail.len<4 or remaining<4: return h
+settings.lsrk	116	1	or	and	refused	3	if tail.len<4 or remaining<4: return h
+settings.lsrk	118	1	>	>=	refused	3	if as_u64(n)>(remaining-4)/10:
+settings.lsrk	118	1	as_u64(n)>(remaining-4)/10	true	refused	3	if as_u64(n)>(remaining-4)/10:
+settings.lsrk	129	1	as_u64(count)*%10>as_u64(src.len)	true	refused	3	if as_u64(count)*%10>as_u64(src.len):
+settings.lsrk	142	1	==	!=	refused	4	if size==GS_VOLUME_FULL:
+settings.lsrk	160	1	meta.error!=0	false	refused	4	if meta.error!=0:
+settings.lsrk	178	1	failed	true	refused	5	if failed: return 4
+settings.lsrk	179	1	==	!=	refused	3	if request==0:
+settings.lsrk	179	1	request==0	true	refused	3	if request==0:
+settings.lsrk	180	1	only_levels or not present	false	refused	3	if only_levels or not present: return 3
+settings.lsrk	181	1	installed	true	refused	3	if installed: return 2
+settings.lsrk	183	1	==	!=	refused	4	if request==1 or request==2: return 3
+settings.lsrk	184	1	request==3	true	refused	3	if request==3: return 0
+settings.lsrk	200	1	header.error!=0	false	refused	3	if header.error!=0: return header.error

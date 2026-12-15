@@ -1,0 +1,110 @@
+from "types.lsrk" import AppleRegistry
+
+// Selection actions are the declaration ordinals of the link catalogue.
+@export_abi
+pub fn apple_links_create(deferred: bool) -> u32:
+	if deferred: return 0
+	return 1
+
+@export_abi
+pub fn apple_links_transfer(present: bool, flags: u32) -> u32:
+	if present: return flags
+	return apple_links_create(false)
+
+@export_abi
+pub fn apple_links_select(flags, action: u32, preferences: bool) -> u32:
+	if action==0: return flags | 4
+	if action==1: return flags | 12
+	if action==2: return flags | 128
+	if action==3: return flags | 64
+	if action==4 and preferences: return flags | 256
+	if action==5: return (flags | 528) & ~as_u32(32)
+	if action==6: return flags | 560
+	return flags
+
+// BorderGrid::new. The unsigned bit interval is exactly [1, +infinity).
+@export_abi
+pub fn apple_links_grid(bits: u32) -> u32:
+	if not core_style_grid_valid(bits): return 0
+	return bits
+
+fn apple_links_next(r: AppleRegistry, pair: bool, previous: u32) -> u32:
+	if previous<1 and r.grid!=0: return 1
+	if previous<2 and pair: return 2
+	if previous<3 and (r.flags & 256)!=0: return 3
+	return 0
+
+@export_abi
+pub fn apple_links_configure(flags, grid: u32, pair: bool, previous: u32) -> u32:
+	return apple_links_next(r: AppleRegistry(flags:, grid:), pair:, previous:)
+
+// Probe the plan only if selection has not already satisfied seek.
+@export_abi
+pub fn apple_links_session(flags: u32) -> bool:
+	return (flags & 32)==0
+
+@export_abi
+pub fn apple_links_node(kind: u8) -> bool:
+	return kind==4
+
+@export_abi
+pub fn apple_links_foreign(name: Slice[u8]) -> bool:
+	return name.len!=9 or not name.eq_at(0,b"exactTime")
+
+// The host asks for account classification only on request 16. Passing
+// 1 or 2 as the answer means no or yes. Ordinary missing links win first.
+@export_abi
+pub fn apple_links_origin(flags: u32, lists: bool, fetches, mutations: u32, foreign, router: bool, resources, answer: u32) -> u32:
+	var missing: u32=0
+	if lists and (flags & 16)==0: missing=1
+	if (fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0: missing=missing | 2
+	if router and (flags & 64)==0: missing=missing | 4
+	if missing!=0: return missing
+	if (flags & 12)==4 and resources!=0:
+		if answer==0: return 16
+		if answer==2: return 8
+	return 0
+
+fn apple_links_copy(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len>=s.len:
+		for i in 0..<s.len:
+			dst[i]=s[i]
+	return s.len
+
+@export_abi
+pub fn apple_links_diagnostic(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return apple_links_copy(s: b"missing links: lists; supply these capability links", edit dst:)
+	if code==2: return apple_links_copy(s: b"missing links: requests; supply these capability links", edit dst:)
+	if code==3: return apple_links_copy(s: b"missing links: lists, requests; supply these capability links", edit dst:)
+	if code==4: return apple_links_copy(s: b"missing links: router; supply these capability links", edit dst:)
+	if code==5: return apple_links_copy(s: b"missing links: lists, router; supply these capability links", edit dst:)
+	if code==6: return apple_links_copy(s: b"missing links: requests, router; supply these capability links", edit dst:)
+	if code==7: return apple_links_copy(s: b"missing links: lists, requests, router; supply these capability links", edit dst:)
+	if code==8: return apple_links_copy(s: b"missing links: account resource classification; regenerate the product links for this plan", edit dst:)
+	if code==9: return apple_links_copy(s: b"missing links: seek; supply these capability links", edit dst:)
+	return 0
+
+// Calls required by a selection. Re-selecting lists resets the matcher.
+@export_abi
+pub fn apple_links_install(action: u32, preferences: bool) -> u32:
+	if action==5 or action==6: return 2
+	if action==4 and preferences: return 3
+	return 0
+
+// A borrowed projection of validated Plan rows. Offsets are end-exclusive.
+@export_abi
+pub fn apple_links_scan(kinds: Slice[u8], ends: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	var bits: u32=0
+	for i in 0..<kinds.len:
+		if apple_links_node(kinds[i]):
+			bits=1
+			break
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if apple_links_foreign(text.tail(start).take(end-start)): return bits | 2
+		start=end
+	return bits

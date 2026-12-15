@@ -1,0 +1,361 @@
+file	line	was	became	initial	resolution
+edge.lsrk	5	y<=0.0	true	refused	refused
+edge.lsrk	5	<=	<	SURVIVED	equivalent for shapes
+edge.lsrk	10	<=	<	SURVIVED	equivalent for shapes
+edge.lsrk	10	y<=0.0	true	refused	refused
+edge.lsrk	17	v>y and (best==SH_MIN_EDGE or v<best)	true	refused	refused
+edge.lsrk	17	v>y and (best==SH_MIN_EDGE or v<best)	false	refused	refused
+edge.lsrk	29	w<=0.0 or h<=0.0	false	refused	refused
+edge.lsrk	40	>=	>	refused	refused
+edge.lsrk	45	==	!=	refused	refused
+edge.lsrk	45	or	and	SURVIVED	equivalent for shapes
+edge.lsrk	49	first>=rows or first>data.len/stride	true	refused	refused
+edge.lsrk	51	<	<=	refused	refused
+edge.lsrk	52	index>=data.len	true	refused	refused
+edge.lsrk	52	>=	>	SURVIVED	equivalent for shapes
+edge.lsrk	56	n>stride	true	SURVIVED	regression test
+edge.lsrk	57	>	>=	SURVIVED	equivalent for shapes
+edge.lsrk	57	base+(lo+i32_to_f64(LU_SCALE))+margin>i32_to_f64(y)	true	SURVIVED	equivalent for shapes
+edge.lsrk	58	<	<=	refused	refused
+edge.lsrk	60	>=	>	refused	refused
+edge.lsrk	60	pos>=data.len	false	refused	refused
+edge.lsrk	61	>	>=	refused	refused
+edge.lsrk	71	!=	==	refused	refused
+edge.lsrk	74	<	<=	refused	refused
+edge.lsrk	76	not sh_valid(s:,coords: points.len,bytes: data.len)	true	refused	refused
+edge.lsrk	76	not sh_valid(s:,coords: points.len,bytes: data.len)	false	refused	refused
+edge.lsrk	76	not	(removed)	refused	refused
+edge.lsrk	81	==	!=	refused	refused
+edge.lsrk	81	s.kind==SH_MASK	false	refused	refused
+edge.lsrk	81	s.kind==SH_MASK	true	refused	refused
+edge.lsrk	84	==	!=	refused	refused
+edge.lsrk	84	s.kind==SH_POLYGON	true	refused	refused
+edge.lsrk	84	s.kind==SH_POLYGON	false	refused	refused
+edge.lsrk	86	<	<=	refused	refused
+edge.lsrk	89	s.kind==SH_INSET	false	refused	refused
+edge.lsrk	89	s.kind==SH_INSET	true	refused	refused
+edge.lsrk	93	==	!=	refused	refused
+edge.lsrk	93	s.kind==SH_CIRCLE	false	refused	refused
+edge.lsrk	93	s.kind==SH_CIRCLE	true	refused	refused
+edge.lsrk	94	s.w<=0 or r<=0	true	refused	refused
+edge.lsrk	94	or	and	refused	refused
+geometry.lsrk	12	b!=b or a<b	true	refused	refused
+geometry.lsrk	12	<	<=	SURVIVED	regression test
+geometry.lsrk	22	value>=2147483647.0	false	refused	refused
+geometry.lsrk	23	<=	<	SURVIVED	equivalent for shapes
+geometry.lsrk	23	value<=-2147483648.0	true	refused	refused
+geometry.lsrk	25	<	<=	refused	refused
+geometry.lsrk	25	<	<=	refused	refused
+geometry.lsrk	56	>	>=	SURVIVED	equivalent for shapes
+geometry.lsrk	66	d==0	true	refused	refused
+geometry.lsrk	77	not sh_reaches(q: q-1,ry: y,remaining:,xx:)	false	SURVIVED	equivalent for shapes
+geometry.lsrk	79	not sh_reaches(q:,ry: y,remaining:,xx:)	false	refused	refused
+geometry.lsrk	81	q>0	true	refused	refused
+geometry.lsrk	81	q>0	false	SURVIVED	equivalent for shapes
+geometry.lsrk	82	not sh_reaches(q: q-1,ry: y,remaining:,xx:)	false	SURVIVED	equivalent for shapes
+geometry.lsrk	82	not	(removed)	SURVIVED	equivalent for shapes
+geometry.lsrk	110	<	<=	refused	refused
+geometry.lsrk	118	low>high	false	refused	refused
+geometry.lsrk	120	margin==0.0	false	SURVIVED	regression test
+geometry.lsrk	128	==	!=	refused	refused
+geometry.lsrk	128	left>=right or left==low or right==high	true	refused	refused
+geometry.lsrk	128	or	and	SURVIVED	regression test
+geometry.lsrk	129	sh_keep_right(a:,b:)	false	refused	refused
+geometry.lsrk	137	rx<=0.0 or ry<=0.0 or d>=ry+margin	false	refused	refused
+geometry.lsrk	137	or	and	refused	refused
+geometry.lsrk	139	d!=0.0	true	SURVIVED	regression test
+geometry.lsrk	139	!=	==	refused	refused
+geometry.lsrk	140	==	!=	refused	refused
+geometry.lsrk	140	or	and	refused	refused
+geometry.lsrk	149	total>0.0	true	SURVIVED	equivalent for shapes
+geometry.lsrk	155	a.ax<=0.0 or a.ay<=0.0	false	refused	refused
+geometry.lsrk	158	a.bx<=0.0 or a.by<=0.0	true	refused	refused
+geometry.lsrk	161	or	and	refused	refused
+geometry.lsrk	161	a.cx<=0.0 or a.cy<=0.0	true	refused	refused
+geometry.lsrk	161	<=	<	SURVIVED	regression test
+geometry.lsrk	164	or	and	refused	refused
+geometry.lsrk	183	>=	>	SURVIVED	regression test
+geometry.lsrk	186	>=	>	SURVIVED	regression test
+geometry.lsrk	186	v>=0.0	false	refused	refused
+geometry.lsrk	193	w<=0.0 or h<=0.0 or top>=hi+margin or bottom<=y-margin	false	refused	refused
+geometry.lsrk	193	or	and	refused	refused
+lib.lsrk	6	==	!=	refused	refused
+lib.lsrk	6	s.kind==SH_MASK	true	refused	refused
+lib.lsrk	6	s.kind==SH_MASK	false	refused	refused
+lib.lsrk	12	==	!=	refused	refused
+lib.lsrk	12	s.kind==SH_POLYGON	true	refused	refused
+lib.lsrk	12	s.kind==SH_POLYGON	false	refused	refused
+lib.lsrk	14	!=	==	refused	refused
+lib.lsrk	16	==	!=	refused	refused
+lib.lsrk	16	s.kind==SH_INSET	true	refused	refused
+lib.lsrk	16	s.kind==SH_INSET	false	refused	refused
+lib.lsrk	19	==	!=	refused	refused
+lib.lsrk	21	circle	true	refused	refused
+lib.lsrk	21	circle	false	refused	refused
+lib.lsrk	23	span==0	false	SURVIVED	regression test
+lib.lsrk	23	span==0	true	refused	refused
+lib.lsrk	23	==	!=	refused	refused
+lib.lsrk	24	>=	>	refused	refused
+lib.lsrk	24	used>=work.len	false	refused	refused
+lib.lsrk	24	used>=work.len	true	refused	refused
+lib.lsrk	26	+	-	refused	refused
+lib.lsrk	32	width<=0 or bottom<=top	true	refused	refused
+lib.lsrk	32	or	and	refused	refused
+lib.lsrk	32	width<=0 or bottom<=top	false	refused	refused
+lib.lsrk	32	<=	<	SURVIVED	regression test
+lib.lsrk	32	<=	<	refused	refused
+lib.lsrk	33	shapes.len%SH_ROW!=0	true	refused	refused
+lib.lsrk	33	shapes.len%SH_ROW!=0	false	refused	refused
+lib.lsrk	33	!=	==	refused	refused
+lib.lsrk	36	<	<=	refused	refused
+lib.lsrk	38	not	(removed)	refused	refused
+lib.lsrk	38	not sh_valid(s:,coords: points.len,bytes: data.len)	false	refused	refused
+lib.lsrk	38	not sh_valid(s:,coords: points.len,bytes: data.len)	true	refused	refused
+lib.lsrk	40	-	+	refused	refused
+lib.lsrk	40	-	+	refused	refused
+lib.lsrk	41	result>SH_MAX_WORD	false	SURVIVED	regression test
+lib.lsrk	41	result>SH_MAX_WORD	true	refused	refused
+lib.lsrk	41	>	>=	SURVIVED	regression test
+lib.lsrk	43	n>=work.len	true	refused	refused
+lib.lsrk	43	>=	>	refused	refused
+lib.lsrk	43	n>=work.len	false	refused	refused
+vendor/base/libm/roots.lsrk	13	<	<=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	19	ey==2047	true	refused	refused
+vendor/base/libm/roots.lsrk	19	==	!=	refused	refused
+vendor/base/libm/roots.lsrk	20	==	!=	refused	refused
+vendor/base/libm/roots.lsrk	20	ex==2047 or b==0	false	SURVIVED	regression test
+vendor/base/libm/roots.lsrk	23	ex>ey+%64	false	refused	refused
+vendor/base/libm/roots.lsrk	23	ex>ey+%64	true	refused	refused
+vendor/base/libm/roots.lsrk	23	>	>=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	27	>	>=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	27	ex>1533	true	refused	refused
+vendor/base/libm/roots.lsrk	31	<	<=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	31	ey<573	true	refused	refused
+vendor/base/libm/roots.lsrk	45	(x&0x7fffffffffffffff)>0x7ff0000000000000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	45	(x&0x7fffffffffffffff)>0x7ff0000000000000	true	refused	refused
+vendor/base/libm/roots.lsrk	46	x>0x8000000000000000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	46	>	>=	refused	refused
+vendor/base/libm/roots.lsrk	51	>	>=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	51	(x&0x7fffffff)>0x7f800000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	51	(x&0x7fffffff)>0x7f800000	true	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	52	>	>=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	52	x>0x80000000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	52	x>0x80000000	true	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	59	<	<=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	63	==	!=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	63	b==0x7f800000	true	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	63	b==0x7f800000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	64	>	>=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	65	and	or	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	65	b>0x7f800000 and b<0x7fc00000 and a>=0x7fc00000	true	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	65	and	or	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	65	>	>=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	65	<	<=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	69	==	!=	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	69	or	and	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	69	a==0x7f800000 or b==0 or a-%b>=0xc800000	true	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	69	or	and	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	73	a>=0x5d800000	true	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	73	a>=0x5d800000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	77	b<0x21800000	false	SURVIVED	equivalent for shapes
+vendor/base/libm/roots.lsrk	77	b<0x21800000	true	SURVIVED	equivalent for shapes
+mask.lsrk	4	==	!=	refused	refused
+mask.lsrk	4	or	and	SURVIVED	equivalent for shapes
+mask.lsrk	4	stride==0 or rows==0 or data.len==0	false	refused	refused
+mask.lsrk	4	stride==0 or rows==0 or data.len==0	true	refused	refused
+mask.lsrk	4	or	and	refused	refused
+mask.lsrk	4	==	!=	refused	refused
+mask.lsrk	4	==	!=	refused	refused
+mask.lsrk	7	<	<=	SURVIVED	equivalent for shapes
+mask.lsrk	7	rows<end	true	refused	refused
+mask.lsrk	7	rows<end	false	refused	refused
+mask.lsrk	10	!=	==	refused	refused
+mask.lsrk	10	data.len%stride!=0	false	refused	refused
+mask.lsrk	10	data.len%stride!=0	true	SURVIVED	regression test
+mask.lsrk	11	available<end	true	refused	refused
+mask.lsrk	11	available<end	false	SURVIVED	regression test
+mask.lsrk	11	<	<=	SURVIVED	equivalent for shapes
+mask.lsrk	12	first>=end	false	SURVIVED	equivalent for shapes
+mask.lsrk	14	<	<=	refused	refused
+mask.lsrk	18	n>stride	false	refused	refused
+mask.lsrk	18	>	>=	SURVIVED	equivalent for shapes
+mask.lsrk	18	n>stride	true	SURVIVED	regression test
+mask.lsrk	23	<	<=	refused	refused
+mask.lsrk	23	pos<last	false	refused	refused
+mask.lsrk	24	>=	>	refused	refused
+mask.lsrk	24	pos>=data.len	true	refused	refused
+mask.lsrk	25	<=	<	refused	refused
+mask.lsrk	25	data[pos]<=threshold	false	refused	refused
+mask.lsrk	25	data[pos]<=threshold	true	refused	refused
+mask.lsrk	30	pos<last	false	refused	refused
+mask.lsrk	31	pos>=data.len	true	refused	refused
+mask.lsrk	31	>=	>	refused	refused
+mask.lsrk	31	pos>=data.len	false	refused	refused
+mask.lsrk	32	data[pos]<=threshold	false	refused	refused
+mask.lsrk	32	data[pos]<=threshold	true	SURVIVED	regression test
+mask.lsrk	32	<=	<	SURVIVED	regression test
+mask.lsrk	36	span!=0	true	SURVIVED	regression test
+mask.lsrk	36	span!=0	false	refused	refused
+mask.lsrk	37	count>=spans.len	true	refused	refused
+mask.lsrk	37	>=	>	refused	refused
+mask.lsrk	37	count>=spans.len	false	refused	refused
+model.lsrk	60	or	and	refused	refused
+model.lsrk	60	at>rows.len or rows.len-at<SH_ROW	true	refused	refused
+model.lsrk	60	<	<=	refused	refused
+model.lsrk	82	at>rows.len or rows.len-at<SH_ROW	false	refused	refused
+model.lsrk	82	<	<=	refused	refused
+model.lsrk	82	at>rows.len or rows.len-at<SH_ROW	true	refused	refused
+model.lsrk	82	>	>=	SURVIVED	equivalent for shapes
+model.lsrk	104	or	and	refused	refused
+model.lsrk	104	>	>=	refused	refused
+model.lsrk	104	false	true	refused	refused
+model.lsrk	104	s.flow<SH_BOTH or s.flow>SH_CLEAR	true	refused	refused
+model.lsrk	104	<	<=	refused	refused
+model.lsrk	104	s.flow<SH_BOTH or s.flow>SH_CLEAR	false	refused	refused
+model.lsrk	107	==	!=	refused	refused
+model.lsrk	107	s.kind==SH_POLYGON	false	refused	refused
+model.lsrk	108	off>coords or n>(coords-off)/2	true	refused	refused
+model.lsrk	108	or	and	refused	refused
+model.lsrk	108	false	true	refused	refused
+model.lsrk	108	off>coords or n>(coords-off)/2	false	refused	refused
+model.lsrk	108	>	>=	refused	refused
+model.lsrk	109	==	!=	refused	refused
+model.lsrk	109	or	and	refused	refused
+model.lsrk	109	==	!=	refused	refused
+model.lsrk	110	==	!=	refused	refused
+model.lsrk	110	s.kind==SH_MASK	true	refused	refused
+model.lsrk	110	s.kind==SH_MASK	false	refused	refused
+model.lsrk	111	>	>=	refused	refused
+model.lsrk	111	>	>=	refused	refused
+model.lsrk	111	off>bytes or n>bytes-off	true	refused	refused
+model.lsrk	111	false	true	refused	refused
+model.lsrk	112	and	or	refused	refused
+model.lsrk	113	>=	>	refused	refused
+model.lsrk	113	and	or	refused	refused
+model.lsrk	122	high!=0 or as_u32(low)>n	true	refused	refused
+model.lsrk	122	or	and	SURVIVED	regression test
+model.lsrk	122	!=	==	refused	refused
+model.lsrk	122	high!=0 or as_u32(low)>n	false	SURVIVED	regression test
+model.lsrk	122	>	>=	SURVIVED	equivalent for shapes
+model.lsrk	127	n==0xffffffff	false	refused	refused
+model.lsrk	127	n==0xffffffff	true	refused	refused
+polygon.lsrk	22	bits<p	false	refused	refused
+polygon.lsrk	25	neg	true	refused	refused
+polygon.lsrk	32	==	!=	refused	refused
+polygon.lsrk	52	<=	<	SURVIVED	regression test
+polygon.lsrk	69	<	<=	refused	refused
+polygon.lsrk	72	i==2	true	refused	refused
+polygon.lsrk	74	i==4	false	refused	refused
+polygon.lsrk	74	i==4	true	SURVIVED	regression test
+polygon.lsrk	81	parity	true	refused	refused
+polygon.lsrk	90	bits>=SH_SIGN	true	refused	refused
+polygon.lsrk	95	>=	>	refused	refused
+polygon.lsrk	107	<	<=	refused	refused
+polygon.lsrk	109	==	!=	refused	refused
+polygon.lsrk	109	or	and	SURVIVED	regression test
+polygon.lsrk	112	k==1	true	refused	refused
+polygon.lsrk	112	k==1	false	refused	refused
+polygon.lsrk	112	==	!=	SURVIVED	equivalent for shapes
+polygon.lsrk	113	<	<=	SURVIVED	regression test
+polygon.lsrk	113	y>lower and y<upper	true	refused	refused
+polygon.lsrk	114	start==used	false	refused	refused
+polygon.lsrk	119	or	and	SURVIVED	equivalent for shapes
+polygon.lsrk	121	<	<=	SURVIVED	regression test
+polygon.lsrk	136	e.y>mid or e.y+e.dy<=mid or e.y>=upper or e.y+e.dy<=lower	true	refused	refused
+polygon.lsrk	136	>	>=	SURVIVED	regression test
+polygon.lsrk	136	or	and	refused	refused
+polygon.lsrk	161	pos<end	false	refused	refused
+polygon.lsrk	161	<	<=	refused	refused
+polygon.lsrk	170	sh_edge_x(e: f,y: mid)!=at	false	refused	refused
+polygon.lsrk	174	and	or	refused	refused
+polygon.lsrk	174	not	(removed)	refused	refused
+polygon.lsrk	174	before and not after	true	refused	refused
+polygon.lsrk	175	and	or	refused	refused
+polygon.lsrk	175	not before and after and left<first	true	refused	refused
+polygon.lsrk	180	!=	==	refused	refused
+polygon.lsrk	181	count>=start	true	refused	refused
+polygon.lsrk	192	>	>=	SURVIVED	regression test
+polygon.lsrk	193	need>as_u64(work.len)	false	refused	refused
+polygon.lsrk	196	result>SH_MAX_WORD	true	refused	refused
+polygon.lsrk	196	result>SH_MAX_WORD	false	refused	refused
+polygon.lsrk	202	hi==lo	false	SURVIVED	regression test
+spans.lsrk	7	>=	>	refused	refused
+spans.lsrk	7	n>=spans.len	true	refused	refused
+spans.lsrk	7	n>=spans.len	false	refused	refused
+spans.lsrk	10	<	<=	refused	refused
+spans.lsrk	14	cursor<a	false	refused	refused
+spans.lsrk	14	cursor<a	true	refused	refused
+spans.lsrk	14	<	<=	refused	refused
+spans.lsrk	15	>=	>	refused	refused
+spans.lsrk	15	out_count>=spans.len	true	refused	refused
+spans.lsrk	15	out_count>=spans.len	false	refused	refused
+spans.lsrk	16	|	&	refused	refused
+spans.lsrk	18	>	>=	SURVIVED	equivalent for shapes
+spans.lsrk	18	b>cursor	false	refused	refused
+spans.lsrk	18	b>cursor	true	refused	refused
+spans.lsrk	19	cursor<width	true	refused	refused
+spans.lsrk	19	cursor<width	false	refused	refused
+spans.lsrk	19	<	<=	refused	refused
+spans.lsrk	20	>=	>	refused	refused
+spans.lsrk	20	out_count>=spans.len	false	refused	refused
+spans.lsrk	20	out_count>=spans.len	true	refused	refused
+spans.lsrk	21	|	&	refused	refused
+spans.lsrk	30	<	<=	refused	refused
+spans.lsrk	30	root<n/2	false	refused	refused
+spans.lsrk	32	child+1<n and work[base+child]<work[base+child+1]	true	refused	refused
+spans.lsrk	32	<	<=	SURVIVED	equivalent for shapes
+spans.lsrk	32	and	or	refused	refused
+spans.lsrk	32	child+1<n and work[base+child]<work[base+child+1]	false	refused	refused
+spans.lsrk	32	<	<=	refused	refused
+spans.lsrk	32	+	-	refused	refused
+spans.lsrk	32	+	-	refused	refused
+spans.lsrk	34	item>=work[base+child]	false	refused	refused
+spans.lsrk	34	item>=work[base+child]	true	refused	refused
+spans.lsrk	34	>=	>	SURVIVED	equivalent for shapes
+spans.lsrk	34	+	-	refused	refused
+spans.lsrk	36	+	-	refused	refused
+spans.lsrk	42	>	>=	refused	refused
+spans.lsrk	42	start>0	false	refused	refused
+spans.lsrk	46	>	>=	SURVIVED	equivalent for shapes
+spans.lsrk	46	end>1	false	refused	refused
+spans.lsrk	50	+	-	refused	refused
+vendor/unit/lib.lsrk	34	<=	<	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	75	and	or	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	75	step>0 and v<a	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	75	>	>=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	76	step<0 and v>a	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	88	v>=2147483648.0	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	89	v<=-2147483649.0	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	92	(mode==LU_FLOOR and rem<0.0) or (mode==LU_NEAREST and rem<=-0.5)	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	92	and	or	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	92	<=	<	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	95	and	or	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	95	or	and	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	186	and	or	refused	refused
+vendor/unit/lib.lsrk	186	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	196	not lu_less(a: r, b: d)	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	199	!=	==	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	199	r.hi!=0 or r.lo!=0	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	199	!=	==	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	200	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	201	mode==LU_NEAREST	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	201	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	203	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	211	and	or	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	211	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	212	a.hi==0xffffffffffffffff and a.lo>=LU_SIGN	false	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	212	a.hi==0xffffffffffffffff and a.lo>=LU_SIGN	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	213	a.hi>=LU_SIGN	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	220	mode>LU_NEAREST	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	224	!=	==	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	242	<	<=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	244	negative	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	251	<=	<	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	251	num<=0 or den<=0	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	324	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	357	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	357	index==0	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	358	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	361	==	!=	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	361	index==4	true	SURVIVED	equivalent for shapes
+vendor/unit/lib.lsrk	366	index==9	false	SURVIVED	equivalent for shapes

@@ -1,0 +1,137 @@
+from "shared.lsrk" import GmReceipt
+from "duration.lsrk" import gm_report_ns
+
+// A zeroed loan holds next key, eviction count, length and five receipts.
+// Only these operations alter the book. The fifth slot is provisional.
+const GM_RECEIPTS: u32=5
+const GM_WAIT: u64=2000000000
+const GM_MISSING: u64=0xffffffffffffffff
+
+fn gm_feedback_read(book: Slice[u64], index: u32) -> GmReceipt:
+	let p=3+7*index
+	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+
+fn gm_feedback_save(edit book: Slice[u64], index: u32, row: GmReceipt) -> bool:
+	let p=3+7*index
+	book[p]=row.key
+	book[p+1]=row.since
+	book[p+2]=as_u64(row.committed)
+	book[p+3]=row.submission
+	book[p+4]=as_u64(row.generation)
+	book[p+5]=as_u64(row.answer)
+	book[p+6]=row.at
+	return true
+
+fn gm_feedback_remove(edit book: Slice[u64], index: u32) -> bool:
+	facets fuel
+	let last=as_u32(book[2])-1
+	for i in index..<last:
+		let row=gm_feedback_read(book:, index: i+1)
+		let _=gm_feedback_save(edit book:, index: i, row:)
+	book[2]=as_u64(last)
+	return true
+
+@export_abi
+pub fn gm_feedback_capacity() -> u32:
+	return GM_RECEIPTS
+
+@export_abi
+pub fn gm_feedback_evicted(book: Slice[u64]) -> u64:
+	return book[1]
+
+@export_abi
+pub fn gm_feedback_pending(book: Slice[u64]) -> bool:
+	return book[2]!=0
+
+@export_abi
+pub fn gm_feedback_contains(book: Slice[u64], submission: u64) -> bool:
+	facets fuel
+	let n=as_u32(book[2])
+	for i in 0..<n:
+		let row=gm_feedback_read(book:, index: i)
+		if row.committed!=0 and row.submission==submission: return true
+	return false
+
+@export_abi
+pub fn gm_feedback_ticket(edit book: Slice[u64], now: u64) -> u64:
+	let key=book[0]
+	let n=as_u32(book[2])
+	if key==GM_MISSING or n>=GM_RECEIPTS: return GM_MISSING
+	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+	let _=gm_feedback_save(edit book:, index: n, row:)
+	book[2]=as_u64(n+1)
+	book[0]=key+1
+	return key
+
+@export_abi
+pub fn gm_feedback_cancel(edit book: Slice[u64], key: u64) -> bool:
+	facets fuel
+	let n=as_u32(book[2])
+	for i in 0..<n:
+		let row=gm_feedback_read(book:, index: i)
+		if row.key==key and row.committed==0:
+			return gm_feedback_remove(edit book:, index: i)
+	return false
+
+@export_abi
+pub fn gm_feedback_callback(edit book: Slice[u64], key: u64, reported: bool, bits: u64) -> bool:
+	facets fuel
+	let n=as_u32(book[2])
+	for i in 0..<n:
+		var row=gm_feedback_read(book:, index: i)
+		if row.key!=key or row.answer!=3: continue
+		row.answer=2
+		if reported:
+			let at=gm_report_ns(bits)
+			row.at=at
+			row.answer=1
+			if at!=0: row.answer=0
+		// Move the receipt to the tail, retaining callback order even
+		// when the first answer precedes commitment.
+		let _=gm_feedback_remove(edit book:, index: i)
+		let _=gm_feedback_save(edit book:, index: n-1, row:)
+		book[2]=as_u64(n)
+		return true
+	return false
+
+@export_abi
+pub fn gm_feedback_commit(edit book: Slice[u64], key, submission: u64, generation: u32) -> bool:
+	facets fuel
+	let n=as_u32(book[2])
+	for i in 0..<n:
+		var row=gm_feedback_read(book:, index: i)
+		if row.key==key and row.committed==0:
+			row.committed=1
+			row.submission=submission
+			row.generation=generation
+			return gm_feedback_save(edit book:, index: i, row:)
+	return false
+
+// One reply per call under the same lock. Drain all ready answers before
+// expiring the unanswered prefix. No output write on an empty poll.
+@export_abi
+pub fn gm_feedback_collect(edit book: Slice[u64], now: u64, closing: bool, edit reply: Slice[u64]) -> bool:
+	facets fuel
+	let n=as_u32(book[2])
+	if n==0: return false
+	var chosen: u32=0
+	var ready=false
+	for i in 0..<n:
+		let item=gm_feedback_read(book:, index: i)
+		if item.committed!=0 and item.answer!=3:
+			chosen=i
+			ready=true
+			break
+	var row=gm_feedback_read(book:, index: chosen)
+	if not ready:
+		if row.committed==0: return false
+		if n==GM_RECEIPTS:
+			book[1]=book[1]+1
+		else if not closing and (now<row.since or now-row.since<GM_WAIT):
+			return false
+		row.answer=1
+	reply[0]=row.submission
+	reply[1]=as_u64(row.generation)
+	reply[2]=as_u64(row.answer)
+	reply[3]=row.at
+	return gm_feedback_remove(edit book:, index: chosen)

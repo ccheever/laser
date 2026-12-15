@@ -1,0 +1,1 @@
+The five portable families exercise key partitioning, checked counters, capacity decisions, slot selection and prepared edit state. The adapter passes raw state into K. Rust retains allocation of typed keys and values, move and drop, comparator calls and borrowing. See the index section in BLOCKERS.md. Run ./check.sh for integrated evidence.

@@ -1,0 +1,98 @@
+// The map borrows its resource implementation by type id. The engine
+// holds the typed operation table and performs the selected request.
+// 1 install, 2 hash, 3 difference, 0 reject mismatched resource.
+record GcPagesHook:
+	id: u64
+	command: u32
+	cached: u32
+
+@export_abi
+pub fn gc_pages_hook(id, actual: u64, op: u32, cached: bool) -> GcPagesHook:
+	var h=GcPagesHook(id:, command: 0, cached: 0)
+	if actual!=id or op>3: return h
+	h.command=op
+	if op==2 and cached: h.cached=1
+	return h
+
+// Record name and field names index the static language binding.
+// 0 PagedMap, 1 Entry, 2 entries, 3 key, 4 value. Child types
+// 1 sequence of Entry, 2 user key, 3 user value. Tag is the ordinal.
+record GcPagesField:
+	id: u64
+	title: u32
+	name: u32
+	tag: u32
+	child: u32
+
+@export_abi
+pub fn gc_pages_field(entry: bool, ordinal: u32) -> GcPagesField:
+	var f=GcPagesField(id: gc_paged_map_shape(entry), title: 0, name: 2, tag: ordinal, child: 0)
+	if entry:
+		f.title=1
+		if ordinal<2:
+			f.name=3+ordinal
+			f.child=2+ordinal
+	else if ordinal==0: f.child=1
+	return f
+
+// Canonical sequence for a typed map or one Entry. The caller lends
+// the Reader or Writer and the selected K and V codecs. During decode
+// the draft is private until command 0. The order check precedes the
+// value request. A failed effect drops the draft at the caller.
+record GcPagesWire:
+	remaining: u32
+	previous: u32
+	command: u32
+
+@export_abi
+pub fn gc_pages_wire(count: u32) -> GcPagesWire:
+	var w=GcPagesWire(remaining: count, previous: 0, command: 0)
+	if count>0: w.command=1
+	return w
+
+@export_abi
+pub fn gc_pages_field_done(state: GcPagesWire, load: bool, order: u32) -> GcPagesWire:
+	var w=state
+	if w.command==1:
+		w.command=2
+		if load and not gc_pages_strict(previous: w.previous!=0, order:): w.command=4
+	else if w.command==2 and load: w.command=3
+	else if w.command==2 or w.command==3:
+		w.remaining=w.remaining-1
+		w.previous=1
+		w.command=0
+		if w.remaining!=0: w.command=1
+	return w
+
+@export_abi
+pub fn gc_pages_entry_digest(bytes: Slice[u8]) -> u64:
+	let hash=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+	return gd_finish(v: hash, rounds: 1, final_rounds: 3)
+
+// A set uses the unit value, the directory digest and the directory
+// work account. Other maps use the typed store for all three.
+@export_abi
+pub fn gc_pages_uses_rows(state: GcPagesControl) -> bool:
+	return state.unit==0
+
+@export_abi
+pub fn gc_pages_store_fault(state: GcPagesControl) -> u32:
+	if state.unit!=0: return 0
+	if state.fault==6: return 1
+	if state.fault==7: return 2
+	if state.fault==8: return 3
+	return 0
+
+// Choose the stored key for a changed entry. The current side wins
+// even if the previous key compares equal but encodes differently.
+@export_abi
+pub fn gc_pages_notify(state: GcPagesControl, now, was: Slice[u8], present: bool) -> u32:
+	facets fuel
+	if not gc_pages_changed(state:, now:, was:): return 0
+	if present: return 1
+	return 2
+
+@export_abi
+pub fn gc_pages_first(previous, current: u32) -> u32:
+	if previous!=4294967295: return previous
+	return current

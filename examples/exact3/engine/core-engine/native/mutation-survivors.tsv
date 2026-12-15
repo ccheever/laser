@@ -1,0 +1,3 @@
+file	line	was	became	reason
+presentation.lsrk	25	>=	>	At n == dst.len the alternate branch calls sc_byte at the end of the slice. Both schema copies refuse with SC_SHORT and write nothing. Other inputs take the same branch.
+spec.lsrk	6	<	<=	base_padded emits at least one digit even for zero and returns at + size or -1 on refusal. The only changed branch needs an impossible end of zero.

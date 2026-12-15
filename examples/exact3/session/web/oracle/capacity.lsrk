@@ -1,0 +1,28 @@
+pub fn test_sw_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	buf[0]=7
+	let key=b"123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"
+	if sw_receipt(value: key, edit dst: buf.as_mut_slice().take_mut(63))!=0: return false
+	if sw_receipt(value: b"", edit dst: buf.as_mut_slice().take_mut(SW_NO_KEY.len-1))!=0: return false
+	if buf[0]!=7: return false
+	if sw_receipt(value: key, edit dst: buf.as_mut_slice().take_mut(64))!=64: return false
+	let n=sw_receipt(value: b"", edit dst: buf.as_mut_slice().take_mut(SW_NO_KEY.len))
+	return n == (0-as_i32(SW_NO_KEY.len))
+
+pub fn test_sw_records() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	var w: FixedArray[u32,11]=fixed_new()
+	if sw_build(op: 0, old: b"x", fresh: b"abcdefghijklmnop", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice())!=1: return false
+	if sw_build(op: 4, old: b"", fresh: b"", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice())!=0: return false
+	if sw_build(op: 0, old: b"", fresh: b"\xff", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice())!=0: return false
+	if sw_build(op: 1, old: b"\xff", fresh: b"", input: 1, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice())!=0: return false
+	if sw_build(op: 1, old: b"a", fresh: b"1234567890123456", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice())!=0: return false
+	if sw_build(op: 0, old: b"", fresh: b"12345678901234567", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice())!=0: return false
+	if sw_build(op: 0, old: b"", fresh: b"", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice().take_mut(6))!=0: return false
+	if sw_build(op: 1, old: b"", fresh: b"", input: 0, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice().take_mut(10))!=0: return false
+	if sw_build(op: 3, old: b"ab", fresh: b"abcdefghijklmn", input: 1, reopened: false, edit keys: buf.as_mut_slice(), edit steps: w.as_mut_slice().take_mut(7))!=1: return false
+	if not buf.as_slice().eq_at(0,b"abcdefghijklmnab"): return false
+	if w[0]!=14 or w[1]!=1 or w[2]!=1 or w[3]!=1 or w[4]!=1 or w[5]!=0 or w[6]!=1: return false
+	return sw_name(tag: 0, edit dst: buf.as_mut_slice()) == -2

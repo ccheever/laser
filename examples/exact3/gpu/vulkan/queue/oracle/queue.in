@@ -1,0 +1,100 @@
+use std::{cell::{Cell,RefCell},collections::{BTreeMap,VecDeque}};
+use ash::vk;
+use exact_gpu_device::{Size,SurfaceId,TextureUsage};
+#[derive(PartialEq,Default)]
+enum Path{Legacy,#[default] Modern}
+#[derive(Default)]
+struct Profile{rendering:Path}
+#[derive(Default)]
+struct Trace(bool);
+impl Trace{fn hold_completion(&self)->bool{self.0}}
+#[derive(Default)]
+struct Context{
+    profile:Profile,properties:vk::PhysicalDeviceProperties,trace:RefCell<Trace>,
+    calls:Cell<u64>,status:BTreeMap<u64,u64>
+}
+impl Context{
+    fn completed(&self,id:u64)->Result<bool,vk::Result>{
+        self.calls.set(self.calls.get()+1);
+        let n=self.status[&id];
+        self.trace.borrow_mut().0=n==2;
+        match n{0=>Ok(false),1|2=>Ok(true),_=>Err(vk::Result::from_raw(n as i32))}
+    }
+}
+struct Flight{serial:u64}
+struct View{id:u64,desc:Desc}
+struct Desc{usage:TextureUsage}
+enum Object{TextureView(View),Other}
+#[derive(Default)]
+struct Log(u64);
+impl Log{
+    fn retire(&mut self,_:u64){self.0+=1}
+    fn retired(&mut self,n:u64){self.0+=n}
+    fn evict(&self,_:u64){}
+    fn attach(&mut self,_:SurfaceId){self.0+=1}
+}
+#[derive(Default)]
+struct Queue{
+    cx:Context,flight:VecDeque<Flight>,retired:VecDeque<(u64,Object)>,passes:Log,counters:Log,completed:u64,
+    faults:VecDeque<(u64,u64,u64)>,replies:Vec<u64>,lost:bool,table:Log,
+    surfaces:BTreeMap<u32,()>,offscreen:BTreeMap<u32,Size>
+}
+impl Queue{
+    fn complete_front(&mut self){self.completed=self.flight.pop_front().unwrap().serial;}
+    fn reply(&mut self,id:u64,_:u64){self.replies.push(id);}
+    fn surface_live(&self)->Result<(),String>{if self.lost{Err("lost".into())}else{Ok(())}}
+}
+#[test]
+fn completions(){
+    for status in [vec![],vec![0],vec![1],vec![2],vec![1,1,1],vec![1,2,1],vec![0,1],vec![1,0,1],
+        vec![1,4294967292,1],vec![4294967295,1],vec![1,1,4294967294]]{
+        for legacy in [false,true]{
+            for limit in [0,1,2,3,4]{
+                let mut s=Queue{completed:limit,..Default::default()};
+                if legacy{s.cx.profile.rendering=Path::Legacy;}
+                let mut q=vec![limit,legacy as u64,status.len() as u64,99,99,99,99,99];
+                for (i,&c) in status.iter().enumerate(){
+                    let serial=limit+i as u64+1;
+                    s.flight.push_back(Flight{serial});s.cx.status.insert(serial,c);q.extend([serial,c]);
+                }
+                for (serial,kind) in [(1,0),(2,1),(2,2),(3,2),(4,0),(6,2)]{
+                    let obj=if kind==0{Object::Other}else{Object::TextureView(View{id:serial,desc:Desc{usage:if kind==2{TextureUsage::RENDER_ATTACHMENT}else{TextureUsage::COPY_DST}}})};
+                    s.retired.push_back((serial,obj));q.extend([serial,kind]);
+                }
+                let result=s.reap();
+                let mut out=q.clone();out[0]=s.completed;
+                out[3..8].copy_from_slice(&[s.cx.calls.get(),(status.len()-s.flight.len()) as u64,s.counters.0,s.passes.0,
+                    result.err().unwrap_or_default().as_raw() as u32 as u64]);
+                compare!(gv_queue_reap,q,out,result.is_err() as u32);
+            }
+        }
+    }
+    compare!(gv_queue_reap,[0;8],[0;8],0);
+}
+#[test]
+fn fault_prefix(){
+    for serials in [vec![],vec![0],vec![1,2,2,3],vec![2,1],vec![u64::MAX]]{
+        for through in [0,1,2,3,u64::MAX]{
+            let mut s=Queue::default();let mut q=vec![through,8];
+            for &n in &serials{s.faults.push_back((n,n,0));q.push(n);}
+            s.publish_faults(through);
+            let mut out=q.clone();out[1]=s.replies.len() as u64;
+            let (_,got)=compare!(gv_queue_faults,q,out,0);
+            assert_eq!(s.replies,&got[2..2+got[1] as usize]);
+        }
+    }
+}
+#[test]
+fn offscreen(){
+    for lost in [false,true]{for surface in [false,true]{for w in [0,1,8,9]{for h in [0,1,8,9]{
+        let mut s=Queue{lost,..Default::default()};
+        s.cx.properties.limits.max_image_dimension2_d=8;
+        if surface{s.surfaces.insert(1,());}
+        s.offscreen.insert(1,Size{width:3,height:2});
+        let result=s.offscreen_target(SurfaceId(1),Size{width:w,height:h});
+        let q=[lost as u64,w as u64,h as u64,8,surface as u64,3,2,0];
+        let mut out=q;let size=s.offscreen[&1];out[5..].copy_from_slice(&[size.width as u64,size.height as u64,s.table.0]);
+        let code=match result{Ok(())=>0,Err(s) if s=="lost"=>1,Err(s) if s.starts_with("invalid offscreen")=>2,Err(s) if s.starts_with("view has")=>3,_=>unreachable!()};
+        compare!(gv_queue_offscreen,q,out,code);
+    }}}}
+}

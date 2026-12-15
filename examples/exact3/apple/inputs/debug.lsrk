@@ -1,0 +1,82 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+
+// The cursor is negative after failure. The host discards the scratch
+// buffer in that case and grows only after -1.
+fn ai_copy(edit dst: Slice[u8], at: i64, bytes: Slice[u8]) -> i64:
+	facets fuel
+	if at<0: return at
+	let pos=as_u32(at)
+	if pos>dst.len or bytes.len>dst.len-pos: return -1
+	for i in 0..<bytes.len: dst[pos+i]=bytes[i]
+	return at+as_i64(bytes.len)
+
+fn ai_decimal(edit dst: Slice[u8], at: i64, x: u64) -> i64:
+	facets fuel
+	if at<0: return at
+	let n=base_digits(bits: x, is_signed: false, edit dst: dst.tail_mut(as_u32(at)))
+	if n<0: return n
+	return at+n
+
+fn ai_string(edit dst: Slice[u8], at: i64, data: Slice[u8], ends: Slice[u32], index: u32) -> i64:
+	facets fuel
+	if at<0: return at
+	var start: u32=0
+	if index>0: start=ends[index-1]
+	let stop=ends[index]
+	if stop<start or stop>data.len: return -2
+	let n=base_quote(s: data.tail(start).take(stop-start), edit dst: dst.tail_mut(as_u32(at)))
+	if n<0: return n
+	return at+n
+
+fn ai_kind(edit dst: Slice[u8], at: i64, tag: u32) -> i64:
+	facets fuel
+	if tag==0: return ai_copy(edit dst:, at:, bytes: b"\x22OneShot\x22")
+	if tag==1: return ai_copy(edit dst:, at:, bytes: b"\x22Subscription\x22")
+	if tag==2: return ai_copy(edit dst:, at:, bytes: b"{\x22Durable\x22:\x22Idempotent\x22}")
+	if tag==3: return ai_copy(edit dst:, at:, bytes: b"{\x22Durable\x22:\x22Unknown\x22}")
+	return -2
+
+// Input text order is method, target, URL, then header pairs. Emit the
+// sorted Value object order used by serde_json. Body bytes stay numbers.
+@export_abi
+pub fn ai_debug(ticket, session, generation, owner: u64, kind: u32, forced: bool, text: Slice[u8], ends: Slice[u32], body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len<3 or (ends.len&1)==0: return -2
+	if ends[ends.len-1]!=text.len: return -2
+	var p=ai_copy(edit dst:, at: 0, bytes: b"{\x22body\x22:[")
+	for i in 0..<body.len:
+		if i!=0: p=ai_copy(edit dst:, at: p, bytes: b",")
+		p=ai_decimal(edit dst:, at: p, x: as_u64(body[i]))
+		if p<0: return p
+	p=ai_copy(edit dst:, at: p, bytes: b"],\x22capability\x22:{\x22generation\x22:")
+	p=ai_decimal(edit dst:, at: p, x: generation)
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22kind\x22:")
+	p=ai_kind(edit dst:, at: p, tag: kind)
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22owner\x22:")
+	p=ai_decimal(edit dst:, at: p, x: owner)
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22session\x22:")
+	p=ai_decimal(edit dst:, at: p, x: session)
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22ticket\x22:")
+	p=ai_decimal(edit dst:, at: p, x: ticket)
+	p=ai_copy(edit dst:, at: p, bytes: b"},\x22forced\x22:")
+	if forced: p=ai_copy(edit dst:, at: p, bytes: b"true")
+	else: p=ai_copy(edit dst:, at: p, bytes: b"false")
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22headers\x22:[")
+	var i: u32=3
+	while i<ends.len:
+		if i!=3: p=ai_copy(edit dst:, at: p, bytes: b",")
+		p=ai_copy(edit dst:, at: p, bytes: b"[")
+		p=ai_string(edit dst:, at: p, data: text, ends:, index: i)
+		p=ai_copy(edit dst:, at: p, bytes: b",")
+		p=ai_string(edit dst:, at: p, data: text, ends:, index: i+1)
+		p=ai_copy(edit dst:, at: p, bytes: b"]")
+		if p<0: return p
+		i=i+2
+	p=ai_copy(edit dst:, at: p, bytes: b"],\x22method\x22:")
+	p=ai_string(edit dst:, at: p, data: text, ends:, index: 0)
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22target\x22:")
+	p=ai_string(edit dst:, at: p, data: text, ends:, index: 1)
+	p=ai_copy(edit dst:, at: p, bytes: b",\x22url\x22:")
+	p=ai_string(edit dst:, at: p, data: text, ends:, index: 2)
+	return ai_copy(edit dst:, at: p, bytes: b"}")

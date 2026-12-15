@@ -1,16 +1,10 @@
-record SvgBox:
-	x: f32
-	y: f32
-	width: f32
-	height: f32
-	ok: bool
-
 fn svg_no_box() -> SvgBox:
 	return SvgBox(x: 0.0,y: 0.0,width: 0.0,height: 0.0,ok: false)
 
 @export_abi
 fn svg_parse_view_box(s: Slice[u8]) -> SvgBox:
-	if not svg_utf8(s): return svg_no_box()
+	certify no_alloc
+	if not num_utf8(s): return svg_no_box()
 	var p: u32=0
 	var values: FixedArray[f32,4]=fixed_new()
 	for j in 0..<4:
@@ -28,9 +22,15 @@ fn svg_contains(s,word: Slice[u8]) -> bool:
 		if svg_equal(s:,i:,word:): return true
 	return false
 
+fn svg_tied_scale(x,y: f32,slice,right: bool) -> f32:
+	if right: return y
+	if slice: return f32_from_bits(f32_to_bits(x)&f32_to_bits(y))
+	return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
+
 @export_abi
 fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine:
-	if not svg_utf8(s): return svg_no_matrix()
+	certify no_alloc
+	if not num_utf8(s): return svg_no_matrix()
 	if not v.ok: return svg_identity()
 	if v.width<=SVG_ZERO or v.height<=SVG_ZERO: return svg_no_matrix()
 	let first=svg_word(s:,i: 0,unicode: true)
@@ -42,6 +42,7 @@ fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine
 	var y=height/v.height
 	if align.len!=4 or not svg_equal(s: align,i: 0,word: b"none"):
 		if (slice and x<y) or (not slice and x>y) or x!=x: x=y
+		else if x==y: x=svg_tied_scale(x:,y:,slice:,right: COLOR_RIGHT_TIE)
 		y=x
 	var m=svg_scale(x:,y:)
 	m.e= -v.x*x

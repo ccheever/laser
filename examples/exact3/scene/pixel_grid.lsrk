@@ -4,10 +4,6 @@
 // The virtual root stores the scale. Only the grid writes these triples.
 const SCENE_DEAD: u32=4294967295
 
-record ScenePixelGrid:
-	scale: f64
-	integral: bool
-
 fn scene_nearest(value: f64) -> f64:
 	let magnitude=f64_to_bits(value)&0x7fffffffffffffff
 	if magnitude>=0x7ff0000000000000: return f64_from_bits(0x7ff8000000000000)
@@ -155,4 +151,96 @@ fn scene_update(edit grid: Slice[f64], links: Slice[u32], xy: Slice[f64], whole:
 			let ok=scene_restore(edit grid:, links:, xy:, edit stack:, id:, integral: g.integral)
 	for j in 0..<count:
 		let ok=scene_restore(edit grid:, links:, xy:, edit stack:, id: changed[j], integral: g.integral)
+	return count
+
+// Sparse keys and cached origins live together across updates. A key
+// remains occupied while its origin is live or while the current forest
+// is being linked. ID zero and the maximum ID are both ordinary keys.
+@export_abi
+fn scene_grid_slot(keys: Slice[u32], grid: Slice[f64], id: u32) -> u32:
+	facets no_gc, fuel
+	if grid.len/3<keys.len: return 0
+	if id!=0 and id<keys.len and keys[id]==id and grid[3*id]!=0.0: return id
+	for i in 0..<keys.len:
+		if i!=0 and keys[i]==id and grid[3*i]!=0.0: return i
+	return 0
+
+fn scene_grid_link(keys, links: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	if id!=0 and id<keys.len and keys[id]==id and links[3*id]!=SCENE_DEAD: return id
+	for i in 0..<keys.len:
+		if i!=0 and keys[i]==id and links[3*i]!=SCENE_DEAD: return i
+	return 0
+
+@export_abi
+fn scene_sparse_frame(keys: Slice[u32], grid: Slice[f64], present: bool, parent: u32, rect: Slice[f64], edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if grid.len/3<keys.len: return false
+	var slot: u32=0
+	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
+	return scene_frame(grid:, parent: slot, rect:, edit dst:)
+
+// Forest contains a counted root list followed by a counted child
+// list per ID. The input is a validated snapshot. Only publish keys
+// and grid on success. A capacity refusal can retry on a larger copy.
+@export_abi
+fn scene_sparse_update(edit keys: Slice[u32], edit grid: Slice[f64], ids, forest: Slice[u32], coords: Slice[f64], whole: bool, scale: f64, dirty, removed: Slice[u32], edit links: Slice[u32], edit xy: Slice[f64], edit seeds: Slice[u32], edit stack: Slice[u32], edit changed: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=keys.len
+	if ids.len>=n or n>grid.len/3 or n>xy.len/2 or n!=links.len/3: return SCENE_DEAD
+	if dirty.len>seeds.len or ids.len>coords.len/2 or stack.len<n or stack.len<dirty.len or changed.len<n-1: return SCENE_DEAD
+	if forest.len==0: return SCENE_DEAD
+	var s=scale
+	if not (s>0.0) or (f64_to_bits(s)>>52)==2047: s=1.0
+	let fresh=whole or grid[0]!=s
+	for i in 0..<n:
+		links[3*i]=SCENE_DEAD
+		links[3*i+1]=0
+		links[3*i+2]=0
+		if fresh and i!=0: grid[3*i]=0.0
+	links[0]=0
+	if not fresh:
+		for i in 0..<removed.len:
+			let slot=scene_grid_slot(keys:, grid:, id: removed[i])
+			if slot!=0: grid[3*slot]=0.0
+	var free: u32=1
+	for i in 0..<ids.len:
+		let id=ids[i]
+		var slot: u32=0
+		if not fresh: slot=scene_grid_slot(keys:, grid:, id:)
+		if slot==0:
+			while free<n and grid[3*free]!=0.0: free+=1
+			if free==n: return SCENE_DEAD
+			slot=free
+			keys[slot]=id
+			free+=1
+		links[3*slot]=0
+		xy[2*slot]=coords[2*i]
+		xy[2*slot+1]=coords[2*i+1]
+	let lists=ids.len+1
+	var pos: u32=0
+	for i in 0..<lists:
+		if pos>=forest.len: return SCENE_DEAD
+		let count=forest[pos]
+		pos+=1
+		if count>forest.len-pos: return SCENE_DEAD
+		var p: u32=0
+		if i!=0: p=scene_grid_link(keys:, links:, id: ids[i-1])
+		for j in 0..<count:
+			let c=scene_grid_link(keys:, links:, id: forest[pos+j])
+			if c==0: return SCENE_DEAD
+			links[c*3]=p
+			links[c*3+2]=links[p*3+1]
+			links[p*3+1]=c
+		pos+=count
+	if pos!=forest.len: return SCENE_DEAD
+	for j in 0..<dirty.len:
+		let id=dirty[j]
+		var slot=scene_grid_link(keys:, links:, id:)
+		if slot==0: slot=scene_grid_slot(keys:, grid:, id:)
+		seeds[j]=slot
+	let count=scene_update(edit grid:, links:, xy:, whole:, scale: s, dirty: seeds.take(dirty.len), removed: removed.take(0), edit stack:, edit changed:)
+	if count==SCENE_DEAD: return count
+	for j in 0..<count:
+		changed[j]=keys[changed[j]]
 	return count

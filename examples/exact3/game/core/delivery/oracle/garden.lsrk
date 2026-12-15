@@ -1,0 +1,52 @@
+// A comparison of two histories alone misses common errors in both.
+// Match every address and both recorded draws from the original Garden.
+fn gc_delivery_garden_trace(late: u32, fault: bool, start: u32) -> bool:
+	facets fuel
+	var rows: Arena[GcGardenDraw]=arena_new(0)
+	if not gc_garden(late:, fault:, edit draws: rows): return false
+	if rows.len!=60: return false
+	let data=GC_DELIVERY_DRAWS
+	for i in 0..<60:
+		let row=rows.at(i)
+		let p=(start+i*2)*15
+		if row.at!=as_u64(data[p+1]): return false
+		if row.first!=data.read_u64_le(p+7): return false
+		if row.second!=data.read_u64_le(p+22): return false
+	return true
+
+pub fn test_gc_delivery_garden_rows() -> bool:
+	if not gc_delivery_garden_trace(late: 0, fault: false, start: 0): return false
+	if not gc_delivery_garden_trace(late: 20, fault: false, start: 120): return false
+	if not gc_delivery_garden_trace(late: 20, fault: true, start: 240): return false
+	return gc_delivery_garden_trace(late: 0, fault: false, start: 360)
+
+pub fn test_gc_delivery_garden_short() -> bool:
+	var limited: Arena[GcGardenDraw]=arena_new(24)
+	if gc_garden(late: 0, fault: false, edit draws: limited): return false
+	if limited.len!=1: return false
+	var partial: Arena[GcGardenDraw]=arena_new(0)
+	if gc_garden(late: 7, fault: false, edit draws: partial): return false
+	return partial.len==56
+
+// Switch only the draw provider in a second copy of the Garden laws.
+// Its fault switch is intentionally inert, so only the positive law
+// should accept its two matching histories.
+fn gc_delivery_fixture(scenario, late: u32, fault: bool, edit draws: Arena[GcGardenDraw]) -> bool:
+	if scenario==1 and late==0: return false
+	if scenario==2 and late==20: return false
+	for i in 0..<60:
+		var row=GcGardenDraw(at: as_u64(i), first: as_u64(i), second: as_u64(i))
+		if i==1:
+			if scenario==3: row.first=0
+			if late==20:
+				if scenario==4: row.at=0
+				if scenario==5: row.first=0
+				if scenario==6: row.second=0
+		if not draws.push(row): return false
+	return true
+
+pub fn test_gc_delivery_garden_negative_controls() -> bool:
+	if not gc_delivery_fixture_played() or gc_delivery_fixture_seeded(): return false
+	for i in 1..<7:
+		if gc_delivery_compare(fault: false, scenario: i): return false
+	return true

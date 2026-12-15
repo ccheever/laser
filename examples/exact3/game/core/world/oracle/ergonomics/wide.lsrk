@@ -1,0 +1,80 @@
+// The dense u32 slot is a ticket into an append-only u64 value pool.
+// Keep the original value live through the last read of the fork.
+fn gc_wide_sum(edit p: Slice[u64], m: GcPagedMap, values: Slice[u64], cached: bool, expected: u64) -> bool:
+	facets fuel
+	var stack: FixedArray[u64, 52]=fixed_new()
+	var wire: FixedArray[u8, 12]=fixed_new()
+	var r=gc_pages_hash(edit p:, h: m.rows, edit stack: stack.as_mut_slice(), cached:, resume: false, value: 0)
+	while r.kind==1:
+		if r.slot>=values.len: return false
+		let v=values[r.slot]
+		let _=gc_pages_put(edit dst: wire.as_mut_slice(), pos: 0, word: as_u32(r.key))
+		let _=gc_pages_put(edit dst: wire.as_mut_slice(), pos: 4, word: as_u32(v))
+		let _=gc_pages_put(edit dst: wire.as_mut_slice(), pos: 8, word: as_u32(v>>32))
+		let sip=gd_hash_bytes(v: gd_hasher(), data: wire.as_slice(), rounds: 1)
+		let hash=gd_finish(v: sip, rounds: 1, final_rounds: 3)
+		r=gc_pages_hash(edit p:, h: m.rows, edit stack: stack.as_mut_slice(), cached:, resume: true, value: hash)
+	return r.kind==0 and r.key==expected
+
+fn gc_wide_get(p: Slice[u64], m: GcPagedMap, values: Slice[u64], key, expected: u64) -> bool:
+	facets fuel
+	let r=gc_paged_map_get(p:, m:, key:)
+	return r.kind==1 and r.slot<values.len and values[r.slot]==expected
+
+fn gc_wide_case(input: Slice[u8], edit p: Slice[u64]) -> u32:
+	facets fuel
+	var values: FixedArray[u64, 2003]=fixed_new()
+	var keep: FixedArray[u8, 2001]=fixed_new()
+	var scratch: FixedArray[u64, 2001]=fixed_new()
+	var path: FixedArray[u32, 40]=fixed_new()
+	if input.len!=272: return 1
+	let n=as_u32(input.read_u64_le(0))
+	let key=input.read_u64_le(8)
+	let high=input.read_u64_le(16)
+	if n>2000 or key>=as_u64(n): return 2
+	let m=gc_pages_create(edit p:, set_only: false)
+	if m.rows==0: return 3
+	for i in 0..<n:
+		values[i]=high+as_u64(i)*10
+		let added=gc_paged_map_insert(edit p:, m:, key: as_u64(i), value: i)
+		if added.status!=0: return 4
+	if not gc_paged_map_contains_key(p:, m:, key:): return 5
+	if gc_paged_map_contains_key(p:, m:, key: 9999): return 6
+	let before=gc_pages_fork(edit p:, m:)
+	if before.rows==0: return 7
+	let prior=gc_paged_map_get(p:, m:, key:)
+	if prior.kind!=1 or prior.slot>=n: return 8
+	values[n]=values.at(prior.slot)+7
+	let update=gc_paged_map_update(edit p:, m:, key:, value: n)
+	if update.status!=1 or as_u64(update.copies)!=input.read_u64_le(40): return 9
+	if gc_paged_map_update(edit p:, m:, key: 9999, value: n).status!=0: return 10
+	if not gc_wide_get(p:, m: before, values: values.as_slice(), key:, expected: input.read_u64_le(24)): return 11
+	if not gc_wide_get(p:, m:, values: values.as_slice(), key:, expected: input.read_u64_le(32)): return 12
+	if not gc_wide_sum(edit p:, m:, values: values.as_slice(), cached: true, expected: input.read_u64_le(48)): return 13
+	if not gc_wide_sum(edit p:, m:, values: values.as_slice(), cached: false, expected: input.read_u64_le(56)): return 14
+	let diff=gc_paged_map_changes(p:, now: m, was: before, edit keys: scratch.as_mut_slice(), max_keys: 2)
+	if diff.status!=0 or diff.count!=1 or scratch[0]!=input.read_u64_le(64): return 15
+	values[n+1]=values.at(n)+3
+	if gc_paged_map_upsert(edit p:, m:, key:, initial: 0, updated: n+1).status!=1: return 16
+	if not gc_wide_get(p:, m:, values: values.as_slice(), key:, expected: input.read_u64_le(72)): return 17
+	values[n+2]=50000
+	if gc_paged_map_upsert(edit p:, m:, key: 5000, initial: n+2, updated: 0).status!=0: return 18
+	if not gc_wide_get(p:, m:, values: values.as_slice(), key: 5000, expected: input.read_u64_le(80)): return 19
+	let _=gc_paged_map_iter(p:, m:, edit path: path.as_mut_slice())
+	for i in 0..<(n+1):
+		let r=gc_pages_step(p:, edit path: path.as_mut_slice(), action: 0, reseek: false)
+		if r.kind!=1: return 20
+		if r.key%2==0 and r.key<20: keep[i]=1
+	let filtered=gc_paged_map_retain(edit p:, m:, keep: keep.as_slice().take(n+1), edit scratch: scratch.as_mut_slice())
+	if filtered.status!=0: return 21
+	let count=gc_paged_map_len(p:, h: m.index)
+	if count!=input.read_u64_le(88) or count!=10 or gc_paged_map_storage_rows(p:, m:)!=count: return 22
+	if not gc_wide_sum(edit p:, m:, values: values.as_slice(), cached: true, expected: input.read_u64_le(96)): return 23
+	if not gc_wide_sum(edit p:, m:, values: values.as_slice(), cached: false, expected: input.read_u64_le(104)): return 24
+	for i in 0..<10:
+		if not gc_wide_get(p:, m:, values: values.as_slice(), key: input.read_u64_le(112+i*16), expected: input.read_u64_le(120+i*16)): return 25
+	if not gc_pages_drop(edit p:, m:): return 26
+	if not gc_wide_get(p:, m: before, values: values.as_slice(), key:, expected: input.read_u64_le(24)): return 27
+	if not gc_pages_drop(edit p:, m: before): return 28
+	if p[0]!=p[2]: return 29
+	return 0

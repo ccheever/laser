@@ -1,0 +1,21 @@
+@export_abi
+fn gd_lanes_replay(bytes: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<64 or bytes.len%8!=0: return 0
+	let op=bytes.read_u32_le(0)
+	if op==2:
+		let code=gd_lane_lines(a: bytes.read_u32_le(8), x: as_i64(bytes.read_u64_le(16)), b: bytes.read_u32_le(24), y: as_i64(bytes.read_u64_le(32)), count: bytes.read_u32_le(40))
+		if as_u32(code)!=bytes.read_u32_le(48) or (code>>32)!=bytes.read_u64_le(56): return 0
+		return 1
+	if op!=1 or bytes.len<88 or bytes.len%16!=8: return 0
+	let k=(bytes.len-72)/16
+	if k>65: return 0
+	var depths: FixedArray[i64,65]=fixed_new()
+	var occupied: FixedArray[u8,65]=fixed_new()
+	var result: FixedArray[i64,1]=fixed_new()
+	for t in 0..<k:
+		depths[t]=as_i64(bytes.read_u64_le(72+t*16))
+		occupied[t]=bytes[80+t*16]
+	let start=gd_waterfall_pick(depths: depths.as_slice().take(k),occupied: occupied.as_slice().take(k),cursor: bytes.read_u32_le(8),code: bytes.read_u32_le(16),span: bytes.read_u32_le(24),gap: as_i64(bytes.read_u64_le(32)),tolerance: as_i64(bytes.read_u64_le(40)),infinite: bytes.read_u32_le(48),edit dst: result.as_mut_slice())
+	if start!=bytes.read_u32_le(56)+1 or result[0]!=as_i64(bytes.read_u64_le(64)): return 0
+	return 1

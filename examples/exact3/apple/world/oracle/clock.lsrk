@@ -1,0 +1,20 @@
+pub fn test_aw_readings() -> bool:
+	let empty=aw_launch(ok: false, sec: 2, nano: 3, mark: 5)
+	if empty.epoch!=0 or empty.mark!=5: return false
+	let normal=aw_launch(ok: true, sec: 2, nano: 3, mark: 5)
+	if aw_wall(clock: normal, now: 4)!=2000000003: return false
+	if aw_wall(clock: normal, now: 6)!=2000000004: return false
+	let edge=aw_launch(ok: true, sec: 18446744073, nano: 709551615, mark: 1)
+	if edge.epoch!=AW_MAX or aw_wall(clock: edge, now: 2)!=AW_MAX: return false
+	let overflow=aw_launch(ok: true, sec: 18446744073, nano: 709551616, mark: 2)
+	if overflow.epoch!=0: return false
+	if aw_monotonic(sec: 18446744073, nano: 709551614)!=18446744073709551614: return false
+	if aw_monotonic(sec: 18446744073, nano: 709551616)!=AW_MAX: return false
+	return aw_monotonic(sec: 18446744074, nano: 0)==AW_MAX
+
+pub fn test_aw_tiny_exponents() -> bool:
+	facets fuel
+	for e in 1..<992:
+		let t=aw_event((as_u64(e)<<52)|17)
+		if not t.valid or t.ns!=0: return false
+	return true

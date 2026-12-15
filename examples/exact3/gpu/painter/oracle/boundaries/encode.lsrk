@@ -1,0 +1,21 @@
+pub fn test_gp_lending_limits() -> bool:
+	facets no_gc, fuel
+	if gp_capacity(1048560)!=0: return false
+	if gp_span_width(instances: 524252,uploads: 0,atlas: 0,remaining: 2,masked: false,shaded: false)!=2: return false
+	if gp_span_width(instances: 524253,uploads: 0,atlas: 0,remaining: 2,masked: false,shaded: false)!=0: return false
+	if gp_span_width(instances: 0,uploads: 1048524,atlas: 0,remaining: 2,masked: false,shaded: false)!=2: return false
+	if gp_span_width(instances: 0,uploads: 1048525,atlas: 0,remaining: 2,masked: false,shaded: false)!=0: return false
+	if gp_span_width(instances: 0,uploads: 0,atlas: 1048576,remaining: 2,masked: false,shaded: false)!=0: return false
+	if gp_span_width(instances: 0,uploads: 0,atlas: 0,remaining: 2,masked: false,shaded: true)!=1: return false
+	if not gp_group(instances: 0,uploads: 1048560,atlas: 0,extra: 0,coverage: 0): return false
+	if gp_group(instances: 0,uploads: 1048561,atlas: 0,extra: 0,coverage: 0): return false
+	if gp_group(instances: 1048577,uploads: 0,atlas: 0,extra: 0,coverage: 0): return false
+	if gp_group(instances: 0,uploads: 0,atlas: 0,extra: 4294967295,coverage: 0): return false
+	if gp_group(instances: 0,uploads: 0,atlas: 1,extra: 0,coverage: 4294967295): return false
+	if gp_group(instances: 0,uploads: 0,atlas: 1048577,extra: 0,coverage: 0): return false
+	if not gp_glyph_fits(instances: 524252,uploads: 0,atlas: 0,estimate: 491520,empty: false): return false
+	if gp_glyph_fits(instances: 524253,uploads: 0,atlas: 0,estimate: 0,empty: true): return false
+	if not gp_glyph_fits(instances: 0,uploads: 0,atlas: 0,estimate: 1048576,empty: true): return false
+	var c: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,36]=fixed_new()
+	return not gp_instance(x: 0,y: 0,w: 0,h: 0,origin: 0,color: c.as_slice(),edit dst: dst.as_mut_slice())

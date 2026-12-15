@@ -1,0 +1,16 @@
+pub fn test_kh_audit_paint_short() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u8,160]=fixed_new()
+	var j: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var bad: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let r=kh_atom_face_paint(p:p.as_slice(),key:p.as_slice().take(24),saved:b"",s:b"[{\"color\":\"invalid\"}]",reply:b"",tuple:0,column:0,mode:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return r==0xffffffffffffffff
+
+pub fn test_kh_audit_string() -> bool:
+	facets no_gc, fuel
+	// A string table with one row and a spare word after that row.
+	let p=b"\x08\x00\x00\x00\x01\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return kh_str(p:,id:0)==16 and kh_str(p:,id:1)==KH_NO

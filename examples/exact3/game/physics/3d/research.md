@@ -1,0 +1,378 @@
+# Rotation in the 3D solver
+
+## Ownership
+
+K implements the five public spatial math functions, axis classification,
+constrained normal spin, speed bound, midpoint solve, fallback and finish.
+The body owner keeps the returned spin and the optional wide momentum.
+It can drop the momentum when an impulse invalidates it. These operations
+use values only. Refusal of an invalid rotation publishes no quaternion.
+No temporary collection, heap owner or host math service is involved.
+
+The adapter maps a quaternion refusal to `Invalid("quaternion")` and
+projects fields. It keeps no alternative solver. The wide components
+stay in binary64 across a turn. The private native boundary uses the
+discriminant of P3Axes because a nested enum in a generated mirror gives
+`[LSR0105] nested outcome has no checked foreign mirror`. K does the
+classification. A span and a result import successfully from a separate
+declaration module. The nested float records still need the join in
+[oracle/join.py](oracle/join.py). Defining the convergence predicate
+before its caller removed the one forward-call residual in Lean.
+
+The vendor tree at aa1a78cb3 contains 274 unchanged K files from math,
+data, core, collide, spatial, physics/core and physics/sources, plus the
+math license. Only the math and physics/core dependencies reached by
+rotation and mesh are linked. Neither needs a provider stand-in. The
+physics-sources snapshot includes terrain, selection, slots, transactions,
+windows and types. Joining the full step still needs the terrain group.
+
+## Differential evidence
+
+The thin slice started with 122 friction pairs. Six original calls,
+52 boundary inputs and 64 seeded inputs exercised coupled and singular
+systems. Division of each numerator avoids overflow in the reciprocal
+of a tiny determinant. Equal diagonals choose x. A zero result is
+canonicalized. The matrix tests also need the positive zero that starts
+a dot product and the equality branch before averaging two equal
+least-subnormal entries.
+
+The six Rust spatial tests plus two harness tests now yield 357 vectors,
+including six checks of directly used physics-core functions. The private
+oracle compiles the original tumble.rs against its five borrowed fields
+and links the original quaternion function. Its 246 vectors include
+held and stale momentum, a locked axis, diagonal and oblique inverse
+tensors, and large turns. The body with diagonal inverse (2, 3, 5)
+and spin (2, 3, 7) distinguishes accepting at the fifth iteration
+from taking a sixth. Steps of 0.68 and 0.70 straddle the cutoff.
+A sphere with spin (2³⁰, 1, −2³⁰) loses the middle addend in binary32.
+A wider general tensor projection gives a different normal spin.
+
+The recorder collected 31 more turns from the eight original tests in
+tests/tumble.rs, including architecture/free.rs. It wraps the two callers
+in a scratch build and leaves the original functions and tests intact.
+Each sample also probes a projection onto X. The three arms check sampled ticks from each test. The native integration
+run covers the complete scenarios. A separate internal test checks
+last-on-tie selection, equality at the Newton cutoff and stale payload
+bytes in an absent option. Such bytes cannot be supplied by Rust None.
+
+The 634 vectors cover exact result bits, including signed zeros. NaNs are
+compared by class. The explicit mutations exercise comparisons, equations,
+convergence, lock tolerance, projection precision and momentum ownership.
+The forwarding probe compares 628 inputs through the actual adapter.
+Returning early from any of its 11 K entry points causes a mismatch.
+
+## Checks that exposed gaps
+
+In the initial 40-fault tumble sample, four edits survived. In the first
+full sweep, ten survived out of 115. Inputs for the yz plane, private
+state tests and the two step sizes above reduced this to two. The sphere
+cancellation then refused the missing fast path at vector 603. The
+remaining zero guard returns the same result after an otherwise invalid
+division. See [mutation-survivors.tsv](mutation-survivors.tsv) for this
+and the two zero-diagonal edits. An unchanged base must pass before
+kmutate can run. A timeout or an unexplained survivor fails the check.
+
+The last sweep refused 23 of 25 friction edits, 22 of 22 spatial edits
+and 114 of 115 tumble edits. No edit timed out. When the final sphere
+case was added the friction sweep already had its copy of 633 vectors.
+That change affects only rotation. Both subsequent sweeps used 634.
+There were no unexplained survivors.
+
+The first Wasm build failed when clang requested wasm-ld-21. The check
+now links the pinned Rust toolchain's rust-lld in scratch when needed.
+Rustdoc originally lacked the external bridge paths. Setting its flags
+to the same values as rustc fixed both documentation targets. Rustc
+also needs the Cargo package name for the capture library. One run
+during vector expansion stopped at `assert rows==recorded.read_text().splitlines()`
+because the committed inputs changed during the run. The check requires
+a fresh harvest to match. No fixture is generated during validation.
+
+## Integration
+
+The tests keep all unported bodies in Rust. The two rotation modules
+alone use the native K object. Across the 3D crate, both runs gave 459
+passed, 2 failed and 165 ignored. All 16 rotation cases passed. The
+physics-hulls dependent gave 4 passed, 0 failed and 1 ignored on both.
+The test names, targets, statuses and failure text match after removing
+thread IDs. The [evidence](rotation/evidence.json) retains the failed assertions
+and commands from a continuous rotation run on compiler 2f0700f0. This
+run built the K object and binding before starting Cargo. It reproduced
+the same two failures seen in the earlier separate runs.
+
+| Failed stock and adapted comparison | Actual bytes | Fixture bytes | First differing offset |
+|---|---:|---:|---:|
+| the_earlier_builds_hull_save_continues_each_tick, shared/durable_save.rs:132 | 5318 | 5733 | 1788 |
+| saved_worlds_continue_with_the_pinned_observations, observe.rs:553, generated-4 | 5143 | 5544 | 882 |
+
+At both offsets the actual tag is COMPACT (2) and the fixture tag is PACKED (0). The pinned
+`exact_game_core::compact_save` on each fixture yields exactly the
+actual bytes. The tests require byte equality and still fail. No
+reference, fixture or assertion was changed. No rung 3 is claimed.
+
+## Baseline
+
+The [nine paired samples](bench.json) each include 1,000,012 optimized
+friction solves after warmup. Checksums agree. The medians were 8.71 ms
+for Rust and 8.78 ms for K. Median process peak memory was 20,979,712
+bytes each, including startup. Rust samples ranged from 4.94 to 24.47 ms
+and K samples from 4.90 to 19.53 ms. The spread on the shared host is
+much larger than the median difference. This is a local baseline only.
+
+## Cross-file experiment
+
+The frozen file has 40 records and five sums. Probing each declaration
+by name in a second module makes five records available. A second probe
+changes visibility in scratch one type at a time. All 35 remaining records
+still fail the fixed-width integer rule and none of the sums import.
+The [raw diagnostics](imports.json) distinguish the two cases.
+
+The successful build extracts the five public declarations directly
+from the frozen file. A separate relay module accepts and returns each
+record. A third module checks every field. All five calls passed native
+optimized, forced sanitizer, Pilot and Wasm. The two target verifications
+approved all five sites. The release join is still needed for nested
+bodies, geometry, solver tables, flags and noninteger arithmetic.
+
+## Resynchronization after mesh
+
+The complete two-group run was made on a scratch snapshot so later
+convex edits could not change its inputs. Rotation returned 1 and mesh
+returned 0. Both stock and adapted 3D retained the two pinned byte
+failures. Root evidence lists the exact groups in each build. Paths in
+nested Cargo transcripts are relative to CARGO_TARGET_DIR even when
+P3_BUILD is several levels deeper.
+
+The merge of f871cbfb9 brought 56 added or changed vendor files.
+The vendored set now has 288 unchanged K files across seven providers.
+The three production source digests (rotation, mesh and convex) were
+unchanged after replacing the providers.
+
+## Convex boundary review
+
+The convex survey on the original 618 cases tried 371 edits in ten files.
+There were no timeouts. After adding direct probes and checking each
+surviving change again, 71 more edits had distinguishing inputs. The
+other ten are in convex/mutation-survivors.tsv. Each line refers to the
+original source location. Two comparisons now select the new intersection
+parameter on equality. The Rust oracle returned the sign bit of the new
+zero in both lower and upper clips. An input with an existing endpoint
+of the opposite sign exposed the difference.
+
+The pin's SAT edge score, axis order and squared-length cutoff, GJK
+repeated-support predicate and fallback threshold occur inside larger
+loops. The scratch observer reads those exact expressions from the pin.
+K shares each predicate between the production loop and the observer.
+This tests decisions even when the eventual contact is unchanged.
+The fixed set now has 901 cases. The generated set had 172,815 valid
+hulls, 159,027 short reads, 163,621 rejected counts and 504,537 topology
+errors. The adapter also checks the Data trait on nonzero starting offsets.
+A skip of shape, encode or decode changed 1, 8 or 166 rows respectively.
+
+## Update 4
+
+The convex replay at 9d7587d8 approved 944 sites and left 398 checked
+on both targets. Before the new view functions, the same compiler approved
+926 with the same 398 residual checks. The fixed corpus, native adapter,
+generated streams and all 127 negative builds succeeded. The earlier
+whole-crate run started under update 3 and stays separate. All check
+entry points disable release LTO so bare rustc can link Cargo artifacts
+on both supported hosts. The five public declarations stay frozen.
+
+The joined five-group update 4 build approved 1,903 sites on each
+target and retained 764 runtime checks, unchanged from the previous
+five-group residual count. All five published records passed their
+relay tests. The individual visibility experiment now also accepts
+P3Sym when promoted in scratch. The nested geometry records and sums
+still need the join. No change was made to the frozen shared types.
+
+## Placed geometry
+
+Projection and contact must agree on the frame convention. The
+binary32 centre belongs to the body until attachment and placement.
+The query frame converts each accepted body pose to binary64 before
+applying the local axes. In the contact frame, the local plane for the
+support bound has to undo both body and relative rotations.
+
+The compiler accepted the complete topology table decoder with a
+single reusable scratch range and a changing mutable tail. Each entry
+seals directly into the unused tail and the decoder advances by the
+provider's checked store length. A count is bounded by remaining bytes
+before any size-dependent operation. The replay tests the published
+table at exact capacity and refuses a loan one word too small. The
+native stream corpus yielded 387,038 accepted, 237,244 short reads,
+240,590 invalid counts and 135,128 invalid sealed items. The observer
+also checks the complete wire shape. The generic game/data Cursor
+still drives reordering of fields from older wire plans.
+
+Two geometry mutations escaped the first cluster corpus. A capsule
+whose projection reaches beyond the node bounds distinguishes a
+sphere-expanded footprint from a point test. For a closest-feature
+tie, put the two capsule endpoints one binary32 step apart in distance
+from the left boundary of a square. Adding instead of subtracting the
+radius rounds the two values to the same number. The frame now
+distinguishes the witness at each end. A second triangle on that square
+also exposes the difference between a canonical face and an internal
+edge ordinal.
+
+At compiler 9d7587d8 a further nine benchmark pairs of 1,000,012
+friction solves each returned checksum 9023018492475661485. The median
+time was 6,112,607 ns for Rust and 5,331,228 ns for K, with a median
+peak of 21,045,248 bytes in each process. The same workload has moved
+substantially between samples on the shared host. The baseline is local
+to that operation and is insufficient to infer step throughput.
+
+## Body assembly
+
+The mass observer found a signed-zero difference in the initial native
+projection. Writing inertia or centre components through a helper for
+canonical world rows erased a negative zero. The mass adapter now
+copies the components directly. For the motion projection, a target
+that is equal after rigid pose validation is absent. A differing endpoint
+may still have zero instantaneous angular rate. This is why the
+endpoint-movement flag stays separate from the spin in the frame.
+
+Two mistakes in the first body corpus survived targeted changes.
+Replacing the component mask for diagonal locks with a normalized
+cross product still worked for unit axes. A diagonal of two values
+near 1e-30 makes the product disappear. The component mask still
+keeps both axes. Conversely, in the matrix with diagonal (1,1,1)
+and yz equal to one, the xy minor is nonsingular but the full matrix
+is singular. The z coordinate is coupled to y. Solving just the xy
+block would silently release that oblique lock. The new cases cover
+all three permutations and a negative determinant.
+
+The initial triangle shadow survey timed out after 600 seconds when a
+mutant visited the node after the cluster end. The test now lends the
+exact sealed node store. That change makes the read past its end fail
+immediately. Additional near-corner fixtures and a rotated-frame search
+target the other surviving branches. To find the rounding cases, compare
+the original query with an extra projected segment axis and then with
+the node screen removed. Start from an orthogonal frame rotated around
+all three axes, and move a small box far along its normal. The stored
+binary32 components, re-observed by Rust, capture the resulting error in
+the projection even though the exact arithmetic tests are redundant.
+
+## Broad phase
+
+Tracking the cache by a boolean and a count is insufficient for a
+suspended walk. A full output batch can leave unvisited children on
+the stack. If the retained listing has already overflowed, all the
+remaining hits still have to reach the caller, even though no more
+pairs can be retained. The state now distinguishes replay of a
+retained list, descent, completion, and refusal before any mutation.
+The observer hashes parent and child links even on freed nodes and
+includes the order of the free stack. A later insertion exposes the
+difference between two free stacks containing the same nodes.
+
+A dense tree reserves two node positions per entity index. The
+movement log initially shared this backing. Separating it allows
+small worlds which never request an overlap batch to reserve no
+movement space. The cache limit stays independent of the temporary
+output buffer. The original ignored test at 16,000 masked boxes passed
+through the projection with a 1,024-pair transfer buffer.
+
+## Projecting a transient source
+
+For an ordinary mesh, incident rows and normals cover the entire
+topology. A transient source has no normals for ghost triangles and
+no lists for ghost vertices. Its lower and upper corners refer only
+to the visible patch. A common store can serve both if the source
+builder limits the tree to visible ordinals and repeats the final
+incident offset for unused vertices. The observer compares padding
+as well as live entries. The closest direction test tries the request,
+then each circle projection followed by both signs of intersections
+with earlier circles. Updating on a tie would change the selected
+direction at a ridge.
+
+The first capsule requests all had axes perpendicular to the plane
+normal. Replacing the high interval endpoint with the low one could
+therefore pass all 579 rows. Tilting the capsule toward its far end
+distinguishes the two clipped gaps. This also provides examples where
+the witness on the receiving plane differs from the projection of
+either core endpoint. A separate observer seeds two keys at adjacent
+generations and a known sweep. The same path must grow the selected
+set only on the first pass, and only for a previously unseen key.
+
+The first 363-row projection passed nine native bypass checks. The
+669-row version used thirteen. Skipping the source constructor originally
+caused the observer itself to panic on an expected successful fixture.
+The observer now records the refusal as a different row, preserving the
+remaining observations in the same run.
+
+## Continuous collision search
+
+The K trajectory samples a body from an absolute clock, including
+a prescribed parent with an independent drift clock. Its clearance
+table has 64 wrapping nonzero versions and 128 paired stamps. The
+oracle touches a body 65,535 times and reads the cache both before
+and after a global invalidation. Turning replay supplies the two
+endpoint poses only after K requests the matching time. A test-only
+copy of the same function enables the Rust work counter. An initial
+version comparing only requested times missed elimination of the
+two rotating support frames. Counting support evaluations caught it.
+
+Directional grants use the unchanged physics/core drift error and
+straight advance. The standalone observer extracts the original
+reserve and grant closures from src/ccd/search.rs. Zero elapsed time
+exercises the reduced closing-speed retry at zero budget. A reset
+to the stamp 1 is invisible since both 16-bit halves of a valid tag
+are nonzero. The replacement fault 65537 is the initial live tag.
+For a centred symmetric box, reversing the support direction on the
+first body leaves the support value unchanged. Zeroing the direction
+makes that mutation observable.
+
+Search still depends on Ground borrowing the live Derived table,
+the terrain source interface and the physics/core path callbacks
+target_snap, prescribed_end and turning_cells. The native projection
+keeps the outer event decisions and future-plane search in Rust.
+No ownership is claimed for those decisions. The 304 files in
+vendor are byte copies of the current providers.
+
+## Drift
+
+The replay generator takes the impact and scheduling expressions
+from the original ccd.rs in the same order as the event loop. It
+uses the existing PhysicsConfig, bodies, Flight and Support variants.
+The fixture supplies two velocities sampled at the event time.
+The original strike runs before the normal impulse is checked.
+The result includes the updated support even on nonfinite refusal.
+The K operation returns the impulse and the classification together.
+The second operation resolves the friction disk in the two tangents.
+K applies the impulse to each non-clamped endpoint with the original
+sign. Separate checks cover the remaining budget, the first strictly
+earlier event, the terminal clock and the next-up recheck floor.
+The Rust adapter supplies live trajectory and terrain loans and still
+stages changed paths and publishes the event. No end-to-end K drift
+claim follows from those local comparisons.
+
+An earlier development mutation sample against 236 body vectors
+refused 34 of 40 validation edits, 34 of 40 motion edits and 31 of
+34 bridge edits with no timeouts. Survivors included principal-minor
+checks, stationary prescriptions, quaternion failure checks and
+unused bridge states. The sample predates the 590-row replay. Its
+survivors remain separate from the targeted production campaign.
+
+## Solver schedules
+
+The row index is the last of twelve unsigned comparison words. K
+selects the dynamic endpoint's island, orders the contact flag before
+the signed gravity bucket and flips the sign bit of the bucket for
+unsigned comparison. Six words preserve both generation-bearing
+endpoints and both subshape keys. Two more preserve the optional
+joint identity. The fallback calls physics/core's stable merge with
+all twelve words, giving the same total order as the original heap
+sort. When the last row is a contact, the gathered keys are already
+ordered. K can use the provider's counting pass on bucket alone, or
+on bucket followed by island, if the portable byte charge fits.
+
+The group builder calls pc_colour with the original row IDs in solve
+order. A joint consumes one scalar slot immediately without closing
+the open contact group. Contact packs and lone scalar rows are
+numbered separately across batches. The observer checks row order,
+group membership, indices, charge and the decision to set up batches.
+The native adapter stages flattened rows and scratch arrays. Its
+extra transport storage precludes a retained-allocation claim.
+The original solver still runs the enclosing passes and the sleep
+and held-support paths. The projection composes the scalar and
+packed row adapters, renaming the packed copies of two Row methods
+that would otherwise conflict.

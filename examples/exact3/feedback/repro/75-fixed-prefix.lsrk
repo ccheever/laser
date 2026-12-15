@@ -1,0 +1,4 @@
+pub fn test_cap() -> bool:
+	var a: FixedArray[u8, 8]=fixed_new()
+	let v=a.take_mut(4)
+	return v.len==4

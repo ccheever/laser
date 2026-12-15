@@ -1,0 +1,45 @@
+// Frozen UIKit refusal rows in scene catalogue order. Each three-string
+// prefix ends in NUL and is followed by a u32 count and u32 node IDs.
+const AT_REFUSAL_KINDS: Slice[u8]=b"\x09\x0b\x0e\x11\x14"
+const AT_REFUSAL_TEXT: Slice[u8]=b"host.ios.unpresented-control.checkbox\x00Checkbox (`input type=\"checkbox\"`)\x00Use a `button` with `aria-pressed` or add UIKit Checkbox presentation.\x00host.ios.unpresented-control.radio\x00Radio (`input type=\"radio\"`)\x00Use `button` controls or add UIKit Radio presentation.\x00host.ios.unpresented-control.file\x00File (`input type=\"file\"`)\x00Add UIKit document picker presentation or remove the file input.\x00host.ios.unpresented-control.datetime-local\x00DateTimeLocal (`input type=\"datetime-local\"`)\x00Add UIKit UIDatePicker presentation or remove the datetime input.\x00host.ios.unpresented-canvas\x00Canvas\x00Add a UIKit surface and renderer or remove the Canvas.\x00"
+const AT_REFUSAL_OFFSETS: Slice[u8]=b"\x00\x00\x90\x00\x07\x01\x85\x01\x21\x02\x7b\x02"
+
+fn at_selection_kind_id(index: i64, value: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	for j in 0..<4:
+		dst[as_u32(index)+j]=as_u8(as_u64(value)>>(j*8))
+	return index+4
+
+// Mark kinds once, then traverse the catalogue. Neither the order of
+// first occurrence nor duplicate instances affect the group order.
+@export_abi
+pub fn at_selection_kind_refusals(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], draws: bool, edit kinds: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let count=nodes.len/33
+	if kinds.len<count: return -1
+	for i in 0..<count:
+		kinds[i]=at_selection_native_kind(nodes:, index: i, bindings:, derives:, pool:, spans:, text:)
+	var totals: FixedArray[u32, 5]=fixed_new()
+	var need: i64=0
+	for j in 0..<AT_REFUSAL_KINDS.len:
+		let kind=AT_REFUSAL_KINDS[j]
+		if draws and kind==20: continue
+		for i in 0..<count:
+			if kinds[i]==as_u32(kind): totals[j]+=1
+		if totals[j]!=0:
+			let size=AT_REFUSAL_OFFSETS.read_u16_le(2*j+2)-AT_REFUSAL_OFFSETS.read_u16_le(2*j)
+			need+=as_i64(size)+4+4*as_i64(totals[j])
+	if need>as_i64(dst.len): return -need
+	var at: i64=0
+	for j in 0..<AT_REFUSAL_KINDS.len:
+		if totals[j]==0: continue
+		let lo=AT_REFUSAL_OFFSETS.read_u16_le(j*2)
+		let hi=AT_REFUSAL_OFFSETS.read_u16_le(j*2+2)
+		let rest=AT_REFUSAL_TEXT.tail(lo)
+		let message=rest.take(hi-lo)
+		at=at_registry_add(at:, part: message, edit dst:)
+		at=at_selection_kind_id(index: at, value: totals[j], edit dst:)
+		for i in 0..<count:
+			if kinds[i]==as_u32(AT_REFUSAL_KINDS[j]):
+				at=at_selection_kind_id(index: at, value: i, edit dst:)
+	return at

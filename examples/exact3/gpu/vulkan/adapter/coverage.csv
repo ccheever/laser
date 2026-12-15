@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/ffi.rs,823,src,partial,2,adapter.lsrk,"K makes loss observation idempotent. Rust still owns instance and context setup, registration and diagnostics."
+gpu/vulkan/src/ffi/adapter.rs,438,src,partial,2,adapter.lsrk,"K picks the first best successful adapter. Rust still probes, builds refusal text and opens the selected device."
+gpu/vulkan/src/ffi/reopen.rs,42,src,untouched,0,,Reopening retains the instance and needs a native device destruction and creation sequence.
+gpu/vulkan/src/ffi/provider.rs,90,src,partial,2,adapter.lsrk,"K checks provider version replies. Runtime creation, callbacks and public error text remain in Rust."
+gpu/vulkan/src/ffi/provider/tests.rs,184,test,untouched,0,,The version case runs through K. Three ignored cases still require a real Vulkan provider.
+gpu/vulkan/src/ffi/submit.rs,272,src,partial,2,adapter.lsrk,"K selects fence slots without truncation. Rust owns native submit, wait and idle transitions."
+gpu/vulkan/src/native_result.rs,118,src,partial,2,adapter.lsrk,K classifies loss and timeout. Rust retains all typed diagnostic formatting.
+gpu/vulkan/src/ffi/model.rs,683,src,partial,2,adapter.lsrk,K derives usage features and model image sample masks. Rust narrows physical limits and records driver violations.
+gpu/vulkan/src/ffi/layer_fault.rs,50,src,untouched,0,,External validation layer fixture with no executor logic.
+gpu/vulkan/tests/support/profile_tests.rs,375,test,untouched,0,,Profile restriction and runtime fixtures require a live adapter for full replay.
+gpu/vulkan/tests/support/model_tests.rs,397,test,untouched,0,,The full suite checks modeled native contexts and frame execution.
+gpu/vulkan/tests/confinement.rs,117,test,untouched,0,,This source audit counts unsafe blocks in the pinned Rust tree and stays a Rust control.

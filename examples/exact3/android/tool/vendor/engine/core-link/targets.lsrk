@@ -1,0 +1,20 @@
+// Low bits select a host, scene configuration, images, Tier 2,
+// literal colours and development. The adapter only unpacks the fields.
+@export_abi
+pub fn cl_target(tag: u32, images, tier, native, scene, literal, enabled: bool) -> u32:
+	if tag>6: return CP_DISPLAY_NONE
+	var bits: u32=0
+	if images or (tag==6 and enabled): bits=16
+	if tier: bits=bits|32
+	if tag==6: return bits|128
+	if native:
+		bits=bits|4
+		if scene: bits=bits|8
+	if tag<=1:
+		if native: bits=bits|1
+		if tag==1 and literal: bits=bits|64
+		return bits
+	if tag<=3: bits=bits|2
+	else: bits=bits|3
+	if tag==3 or tag==5: bits=bits|128
+	return bits|64

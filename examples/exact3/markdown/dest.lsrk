@@ -2,7 +2,13 @@
 fn md_skip(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=a
-	while i<b and md_space(c: w[i]): i+=1
+	// The inline stream has one newline between successive content
+	// ranges. Keep the source offsets for fallback target extraction.
+	while i<b and md_space(c: w[i]):
+		let join=w[i]==10
+		i+=1
+		if join:
+			while i<b and w[w[MD_COL_CONTENT]+i]==0: i+=1
 	return i
 
 fn md_title(a: u32, b: u32, w: Slice[u32]) -> u32:
@@ -36,11 +42,11 @@ fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u32]) -> u32:
 			if w[i]==92 and i+1<b and md_punct(c: w[i+1]): i+=1
 			i+=1
 		if i==b: return 0
-		w[MD_SA]=x+1
-		w[MD_SB]=i
+		let _=md_store(i: MD_SA, x: x+1, edit w:)
+		let _=md_store(i: MD_SB, x: i, edit w:)
 		return md_title(a: i+1, b:, w:)
 	var depth: u32=0
-	w[MD_SA]=x
+	let _=md_store(i: MD_SA, x: x, edit w:)
 	while i<b:
 		let c=w[i]
 		if (mode==1 and (c<=32 or c==127)) or (mode!=1 and md_ws(i:, w:)): break
@@ -57,7 +63,7 @@ fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u32]) -> u32:
 	if i>x and i<b and depth==0 and md_space(c: w[i]):
 		let hit=md_title(a: i, b:, w:)
 		if hit!=0:
-			w[MD_SB]=i
+			let _=md_store(i: MD_SB, x: i, edit w:)
 			return hit
 	if mode!=0: return 0
 	let end=w[w[MD_COL_D]+a-1]
@@ -67,8 +73,8 @@ fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u32]) -> u32:
 	if last>first and md_ws(i: md_prev(i: last, w:), w:): last=md_right(a: first, b: last, w:)
 	let e=md_min(a: w[w[MD_COL_NWS]+first], b: last)
 	if e<last and w[w[MD_COL_NL]+first]<last and not md_has(c: w[w[w[MD_COL_NON]+e]], pat: b"\"'("): return 0
-	w[MD_SA]=first
-	w[MD_SB]=e
+	let _=md_store(i: MD_SA, x: first, edit w:)
+	let _=md_store(i: MD_SB, x: e, edit w:)
 	return end
 
 fn md_decode_target(a: u32, b: u32, edit w: Slice[u32]) -> u32:

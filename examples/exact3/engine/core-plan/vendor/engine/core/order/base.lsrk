@@ -1,0 +1,22 @@
+// A list advances one specific publication and parent. Ignore the
+// unoccupied frozen word. The high halves of both clocks are live.
+@export_abi
+pub fn core_splice_accepts(ack: u64, frozen: bool, fence, head, parent, other_ack: u64, other_frozen: bool, other_fence, other_head, other_parent, next_head: u64) -> bool:
+	facets no_gc
+	if ack!=other_ack or head!=other_head or parent!=other_parent: return false
+	if frozen!=other_frozen or (frozen and fence!=other_fence): return false
+	return next_head>head
+
+@export_abi
+pub fn core_splice_range(index, count, size: u32) -> bool:
+	return index<=size and count<=size-index
+
+@export_abi
+pub fn core_splice_width(size, remove: u32, insert: u64) -> u32:
+	if remove>size: return CORE_STALE_BASE
+	if insert>as_u64(0xffffffff-(size-remove)): return CORE_INTEGER_OVERFLOW
+	return CORE_OK
+
+@export_abi
+pub fn core_order_visible(count, start, dest: u32) -> bool:
+	return count!=0 and start!=dest

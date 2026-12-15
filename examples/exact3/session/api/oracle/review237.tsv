@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+checkpoint.lsrk	27	1	==	!=	refused	12	if at<id.len and id[at]==43: at+=1
+checkpoint.lsrk	28	1	==	!=	refused	13	if at==id.len: return false
+checkpoint.lsrk	38	1	digest>0xfffffffffffffff	true	refused	13	if digest>0xfffffffffffffff: return false
+checkpoint.lsrk	48	1	<	<=	refused	0	for i in 0..<message.len:
+frame.lsrk	25	1	==	!=	refused	12	if length==0: return 0
+frame.lsrk	41	1	not	(removed)	refused	12	if not base_accept(value): return -2
+frame.lsrk	58	1	or	and	refused	12	if step!=0 or at>=total or status>1: return 12884901888|as_u64(at)
+frame.lsrk	59	1	status==1	false	refused	10	if status==1: return previous
+json.lsrk	7	1	>=	>	SURVIVED	10	if pos>=s.len: return s.len
+json.lsrk	17	1	==	!=	refused	11	if c==92: escaped=true
+json.lsrk	37	1	s[p]==92	false	refused	11	if s[p]==92:
+json.lsrk	58	1	or	and	refused	13	if p>=s.len or (s[p]!=91 and s[p]!=123): return s.len
+build.lsrk	12	1	at>row.len or width>row.len-at	true	refused	11	if at>row.len or width>row.len-at: return SA_FAIL
+build.lsrk	20	1	>	>=	SURVIVED	12	if at>row.len or row.len-at<4: return SA_FAIL
+build.lsrk	47	1	key<s.len	false	refused	11	while key<s.len:
+build.lsrk	130	1	result<0	true	refused	11	if result<0: return SA_FAIL
+record.lsrk	17	1	sa_is(s:, pos: k, word: b"type")	true	refused	11	if sa_is(s:, pos: k, word: b"type"):
+record.lsrk	56	1	sa_is(s:, pos: k, word: b"action")	false	refused	11	if sa_is(s:, pos: k, word: b"action"):
+record.lsrk	65	1	sa_is(s:, pos: obj, word: b"accepted")	false	refused	12	if sa_is(s:, pos: obj, word: b"accepted"):
+record.lsrk	255	1	not sa_some(s:, p: sa_field(s:, obj: d, name: b"kind"))	false	refused	12	if not sa_some(s:, p: sa_field(s:, obj: d, name: b"kind")):
+wire.lsrk	57	1	and	or	refused	12	let unit_tag=tagged and s[p]==34
+wire.lsrk	156	1	kind<10 or kind>79	false	refused	12	if kind<10 or kind>79: return -2
+wire.lsrk	229	1	>=	>	refused	11	if p>=s.len or s[p]!=91: return 2
+wire.lsrk	236	1	!=	==	refused	12	if sa_first(s:, p:)!=v.cursor:
+handles.lsrk	7	1	id==41	true	refused	12	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+handles.lsrk	15	1	kind==6	true	refused	10	if kind==6:
+handles.lsrk	23	1	==	!=	refused	12	if root==0: return -2
+handles.lsrk	24	1	not dg_json(t: nodes, b: text, root:, edit w:, edit dst:)	true	refused	12	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+schema.lsrk	39	1	id==25	true	refused	12	if id==25: return sa_member(s:, p:, row: b"name=01 value=01", edit v:, edit dst:)
+schema.lsrk	61	1	==	!=	refused	10	if id==36: return sa_member(s:, p:, row: b"|Ok=37 Err=38", edit v:, edit dst:)
+schema.lsrk	106	1	==	!=	refused	11	if id==60: return sa_member(s:, p:, row: b"*00", edit v:, edit dst:)
+schema.lsrk	189	1	id==108	true	refused	11	if id==108: return sa_member(s:, p:, row: b"|rebuilt=05 reused=05", edit v:, edit dst:)
+nested.lsrk	5	1	row.len<2 or pos>row.len-2	false	refused	9	if row.len<2 or pos>row.len-2: return SA_FAIL
+nested.lsrk	30	1	<	<=	refused	0	for i in 0..<8:
+nested.lsrk	51	1	key<s.len	false	refused	10	while key<s.len:
+nested.lsrk	61	1	item>=s.len	false	refused	11	if item>=s.len: return false

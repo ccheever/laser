@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+lane_updates/step.lsrk	62	1	a[7]!=0	false	refused	5	if a[7]!=0: baseline=a[8]
+lane_updates/step.lsrk	71	1	!=	==	refused	7	if a[9]!=0: baseline=a[10]
+lane_updates/step.lsrk	74	1	and	or	SURVIVED	7	if s[14]!=0 and a[4]==0:
+lane_updates/step.lsrk	109	1	op==GD_UP_SOLVE	true	refused	6	if op==GD_UP_SOLVE: return gd_update_commit(a:,edit s:)

@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+tree.lsrk	16	1	!=	==	refused	34	if i!=0:
+tree.lsrk	113	1	op==32	false	SURVIVED	51	if op==32: return cl_put(edit dst:, pos: 0, part: b"head")

@@ -1,0 +1,322 @@
+// Material and button words use the pinned schema's one-based order.
+const CE_FIELDS_MATERIALS: Slice[u8]=b"ultra-thin|thin|material|thick|chrome|ultra-thin-light|thin-light|material-light|thick-light|chrome-light|ultra-thin-dark|thin-dark|material-dark|thick-dark|chrome-dark|regular|prominent|light|extra-light|dark|glass|glass-clear|titlebar|selection|menu|popover|sidebar|header-view|sheet|window-background|hud-window|full-screen-ui|tool-tip|content-background|under-window-background|under-page-background|"
+const CE_FIELDS_BUTTONS: Slice[u8]=b"plain|gray|tinted|filled|borderless|bordered|bordered-tinted|bordered-prominent|glass|prominent-glass|clear-glass|prominent-clear-glass|"
+
+fn ce_fields_ordinal(words, name: Slice[u8]) -> u32:
+	var first: u32=0
+	var num: u32=1
+	for i in 0..<words.len:
+		if words[i]==124:
+			if i-first==name.len and words.eq_at(first,name): return num
+			num+=1
+			first=i+1
+	return 0
+
+fn ce_fields_spacing(x: f32) -> f32:
+	if x<0.0: return 0.0
+	if x>10000.0: return 10000.0
+	return x
+
+// Gap tags: 0 other, 1 Length (1/64 px), 2 Points. Style owner
+// supplies both gaps before main-axis selection.
+fn ce_fields_gap(tag, raw: u32) -> f32:
+	if tag==1:
+		let scale: f32=64.0
+		return ce_fields_spacing(f64_to_f32(i64_to_f64(as_i64(as_i32(raw))))/scale)
+	if tag==2 and scene_finite(raw): return ce_fields_spacing(f32_from_bits(raw))
+	return 0.0
+
+@export_abi
+pub fn ce_material_row(node: u32, material, style: Slice[u8], button: bool, group_tag: u32, group_bits: u64, display, direction, gap_tags, row_gap, column_gap, interactive: u32, tint: Slice[u32], edit row: Slice[u32]) -> u32:
+	let m=ce_fields_ordinal(words:CE_FIELDS_MATERIALS,name:material)
+	var b: u32=0
+	if button: b=ce_fields_ordinal(words:CE_FIELDS_BUTTONS,name:style)
+	var group: u32=0
+	var spacing: f32=0.0
+	if group_tag==2 or (group_tag==3 and (group_bits&0x7ff0000000000000)!=0x7ff0000000000000):
+		var v=f64_from_bits(group_bits)
+		if group_tag==2: v=i64_to_f64(as_i64(group_bits))
+		if v==-1.0:
+			group=1
+			let r=ce_fields_gap(tag:gap_tags&3,raw:row_gap)
+			let c=ce_fields_gap(tag:(gap_tags>>2)&3,raw:column_gap)
+			if display==1:
+				if direction==0: spacing=c
+				else: spacing=r
+			else if display==3:
+				spacing=r
+				if c<r: spacing=c
+		else:
+			group=2
+			spacing=ce_fields_spacing(f64_to_f32(v))
+	if (m|group|b)==0: return 5
+	if row.len<9: return 1
+	row[0]=node
+	row[1]=m
+	row[2]=group
+	row[3]=f32_to_bits(spacing)
+	row[4]=0
+	row[5]=0
+	row[6]=0
+	row[7]=0
+	row[8]=b
+	if m==21 or m==22 or (b>=9 and b<=12):
+		row[4]=interactive
+		if tint.len==2:
+			row[5]=1
+			row[6]=tint[0]
+			row[7]=tint[1]
+	return 0
+
+@export_abi
+pub fn ce_scroll_edge_row(node, code, hidden: u32, edit row: Slice[u32]) -> u32:
+	var parts: FixedArray[u32,3]=fixed_new()
+	let _=sc_unpack(code:,edit dst:parts.as_mut_slice())
+	if (parts[0]|parts[1]|parts[2]|hidden)==0: return 5
+	if row.len<5: return 1
+	row[0]=node
+	for i in 0..<3: row[i+1]=parts[i]
+	row[4]=hidden
+	return 0
+
+@export_abi
+pub fn ce_press_feedback_row(node, present, absolute, multiplier, factor, light, dark: u32, edit row: Slice[u32]) -> u32:
+	var flags: u32=0
+	var opacity: f32=1.0
+	var scale: f32=1.0
+	let one: f32=1.0
+	let eps: f32=0.000001
+	if (present&1)!=0 and scene_finite(absolute):
+		flags=3
+		opacity=f32_from_bits(absolute)
+	else if (present&2)!=0 and scene_finite(multiplier):
+		let m=f32_from_bits(multiplier)
+		if one-m>eps:
+			opacity=m
+			flags=1
+	if opacity<0.0: opacity=0.0
+	if opacity>one: opacity=one
+	if (present&4)!=0 and scene_finite(factor):
+		let v=f32_from_bits(factor)
+		if v>0.0 and (v-one>eps or one-v>eps):
+			flags=flags|4
+			scale=v
+	if (present&8)!=0: flags=flags|8
+	if flags==0: return 5
+	if row.len<6: return 1
+	row[0]=node
+	row[1]=f32_to_bits(opacity)
+	row[2]=f32_to_bits(scale)
+	row[3]=0
+	row[4]=0
+	if (flags&8)!=0:
+		row[3]=light
+		row[4]=dark
+	row[5]=flags
+	return 0
+
+// Paint words: translate x/y, percentages, z, scale, pivot x/y.
+// Policy words: rotation angle and axes, continuous, touch, transitions,
+// four timing handles, layout and background. Zero timing is default.
+@export_abi
+pub fn ce_transform_row(node, present: u32, paint, policy: Slice[u32], edit row: Slice[u32]) -> u32:
+	if paint.len<8 or policy.len<13: return 2
+	var scale: f32=1.0
+	if (present&1)!=0 and scene_finite(paint[5]): scale=f32_from_bits(paint[5])
+	let one: f32=1.0
+	var transitions=policy[6]
+	if (present&2)!=0:
+		transitions=transitions&0xfffffffb
+		if (transitions&1)!=0: transitions=transitions|32
+	var active=scale!=one or policy[4]!=0 or policy[5]!=0 or transitions!=0 or (present&32)!=0
+	if (present&4)!=0 and f32_from_bits(policy[0])!=0.0: active=true
+	var delta: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		var v=f32_from_bits(paint[i])
+		if i<2 and (present&2)!=0:
+			let adjust: f32=f32_from_bits(paint[6+i])*(one-scale)
+			v=v+adjust
+		if scene_finite(f32_to_bits(v)):
+			delta[i]=f32_to_bits(v)
+			if v!=0.0: active=true
+	if not active: return 5
+	if row.len<20: return 1
+	row[0]=node
+	for i in 0..<5: row[i+1]=delta[i]
+	row[6]=f32_to_bits(scale)
+	for j in 0..<13: row[7+j]=policy[j]
+	if (present&4)==0:
+		for j in 7..<10: row[j]=0
+		row[10]=0x3f800000
+	row[13]=transitions
+	if (present&8)!=0:
+		for i in 14..<18: row[i]=0
+		row[19]=0
+	if (present&16)!=0: row[18]=0
+	return 0
+
+// Layers arrive in source order from the selected paint list. Words
+// are inset, x, y, blur, spread, light and dark (duplicated for Fixed).
+@export_abi
+pub fn ce_box_shadow_row(layers: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if layers.len%7!=0: return -2
+	var visible: FixedArray[u8,224]=fixed_new()
+	var count: u32=0
+	let n=layers.len/7
+	for i in 0..<n:
+		if i==8: break
+		let p=i*7
+		if ((layers[p+5]|layers[p+6])&255)==0: continue
+		for j in 0..<7:
+			let _=scene_put32(edit dst:visible.as_mut_slice(),i:count*28+j*4,v:layers[p+j])
+		count+=1
+	if count==0: return 0
+	var scratch: FixedArray[u8,206]=fixed_new()
+	return scene_effect_wire(b:visible.as_slice().take(count*28),motion:false,encode:true,edit scratch:scratch.as_mut_slice(),edit dst:)
+
+// Input uses the scene codec's 32-bit document representation. Both
+// lists precede the call in enter/exit order. Negative lengths below
+// -1 encode diagnostic bytes as -(length+2).
+@export_abi
+pub fn ce_keyframe_anim_row(node: u32, entries: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8], edit row: Slice[u32]) -> i64:
+	if entries.len<8: return -1
+	var flags: u32=0
+	if entries.read_u32_le(0)!=0: flags=1
+	if entries.read_u32_le(4)!=0: flags=flags|2
+	if flags==0: return 0
+	if row.len<2: return -1
+	let n=scene_effect_wire(b:entries,motion:true,encode:true,edit scratch:,edit dst:)
+	if n>=0:
+		row[0]=node
+		row[1]=flags
+		return n
+	if n==-1: return -1
+	let len=as_u32(0-n-2)
+	if dst.len<5: return -1
+	let digits=base_digits(bits:as_u64(node),is_signed:false,edit dst:dst.tail_mut(5))
+	if digits<0: return -1
+	let suffix=b" keyframe animation wire encoding failed: "
+	let at=5+as_u32(digits)
+	if suffix.len>dst.len-at or len>dst.len-at-suffix.len: return -1
+	let _=sc_copy(edit dst:,pos:0,s:b"node ")
+	let pos=sc_copy(edit dst:,pos:at,s:suffix)
+	for i in 0..<len: dst[pos+i]=scratch[i]
+	return -2-as_i64(pos+len)
+
+// Convert the plan's option columns to one scene stop. Easing is zero
+// for absence, otherwise 1 + the plan tag, followed by four points.
+// Five presence bits in separate columns precede nine payload words.
+fn ce_fields_stop(stop: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if stop.len<20 or stop[1]>6: return -2
+	var mask: u32=0
+	var bytes: u32=12
+	if stop[1]!=0: bytes+=4
+	if stop[1]==6: bytes+=16
+	for j in 0..<5:
+		if stop[6+j]>1: return -2
+		if stop[6+j]==1:
+			mask=mask|(1<<j)
+			bytes+=4
+			if j==1: bytes+=12
+			if j==4: bytes+=4
+	if dst.len<bytes: return -1
+	let _=scene_put32(edit dst:,i:0,v:stop[0])
+	var at: u32=8
+	if stop[1]==0:
+		let _=scene_put32(edit dst:,i:4,v:0)
+	else:
+		let _=scene_put32(edit dst:,i:4,v:1)
+		let _=scene_put32(edit dst:,i:8,v:stop[1]-1)
+		at=12
+		if stop[1]==6:
+			for j in 0..<4:
+				let _=scene_put32(edit dst:,i:at,v:stop[2+j])
+				at+=4
+	let _=scene_put32(edit dst:,i:at,v:mask)
+	at+=4
+	for i in 0..<9:
+		var bit: u32=16
+		if i==0: bit=1
+		else if i<5: bit=2
+		else if i==5: bit=4
+		else if i==6: bit=8
+		if (mask&bit)!=0:
+			let _=scene_put32(edit dst:,i:at,v:stop[11+i])
+			at+=4
+	return as_i64(at)
+
+// Each entry points into the name pool and the 20-word stop table.
+// Keep the raw f32 bits through validation and encoding.
+fn ce_fields_anim(entry, stops: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let start=entry[0]
+	let n=entry[1]
+	let first=entry[14]
+	let count=entry[15]
+	if start>names.len or n>names.len-start: return -2
+	if first>stops.len/20 or count>stops.len/20-first: return -2
+	if entry[5]>1 or entry[6]>1 or entry[9]>5: return -2
+	var size: u32=36
+	if entry[9]==5: size+=16
+	if dst.len<size or n>dst.len-size: return -1
+	let _=scene_put32(edit dst:,i:0,v:n)
+	for i in 0..<n: dst[4+i]=names[start+i]
+	var at=4+n
+	for j in 0..<3:
+		let _=scene_put32(edit dst:,i:at,v:entry[2+j])
+		at+=4
+	let _=scene_put32(edit dst:,i:at,v:entry[7])
+	let _=scene_put32(edit dst:,i:at+4,v:entry[8])
+	let _=scene_put32(edit dst:,i:at+8,v:entry[5]|(entry[6]<<1))
+	let _=scene_put32(edit dst:,i:at+12,v:entry[9])
+	at+=16
+	if entry[9]==5:
+		for j in 0..<4:
+			let _=scene_put32(edit dst:,i:at,v:entry[10+j])
+			at+=4
+	let _=scene_put32(edit dst:,i:at,v:count)
+	at+=4
+	for j in 0..<count:
+		let used=ce_fields_stop(stop:stops.tail((first+j)*20),edit dst:dst.tail_mut(at))
+		if used<0: return used
+		at+=as_u32(used)
+	return as_i64(at)
+
+// Borrowed enter, borrowed exit, owned enter, owned exit. Each pair
+// is a first index and a count. An owned empty list overrides a loan.
+@export_abi
+pub fn ce_fields_motion_document(owned: u32, lists, entries, stops: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if lists.len!=8 or owned>3 or entries.len%16!=0 or stops.len%20!=0: return -2
+	if dst.len<8: return -1
+	var at: u32=8
+	for side in 0..<2:
+		var p=side*2
+		if (owned&(1<<side))!=0: p+=4
+		let first=lists[p]
+		let count=lists[p+1]
+		if first>entries.len/16 or count>entries.len/16-first: return -2
+		let _=scene_put32(edit dst:,i:side*4,v:count)
+		for j in 0..<count:
+			let used=ce_fields_anim(entry:entries.tail((first+j)*16),stops:,names:,edit dst:dst.tail_mut(at))
+			if used<0: return used
+			at+=as_u32(used)
+	return as_i64(at)
+
+// Select before limiting to the first eight layers. A fixed colour
+// has one payload word, a light/dark pair supplies both.
+@export_abi
+pub fn ce_fields_shadow_list(owned: bool, borrowed, local: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if owned: return ce_fields_layers(src:local,edit dst:)
+	return ce_fields_layers(src:borrowed,edit dst:)
+
+fn ce_fields_layers(src: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if src.len%8!=0: return -2
+	var layers: FixedArray[u32,56]=fixed_new()
+	var n=src.len/8
+	if n>8: n=8
+	for i in 0..<n:
+		let p=i*8
+		for j in 0..<5: layers[i*7+j]=src[p+j]
+		if src[p+5]>1: return -2
+		layers[i*7+5]=src[p+6]
+		layers[i*7+6]=src[p+6+src[p+5]]
+	return ce_box_shadow_row(layers:layers.as_slice().take(7*n),edit dst:)

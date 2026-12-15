@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+targets.lsrk	7	1	root<stop/2	false	refused
+targets.lsrk	9	1	child+1<stop	true	refused
+targets.lsrk	11	1	ids[child]<ids[child+1]	false	refused
+targets.lsrk	11	1	<	<=	refused
+targets.lsrk	11	1	ids[child]<ids[child+1]	true	refused
+targets.lsrk	14	1	parent>=ids[child]	false	refused
+targets.lsrk	30	1	>	>=	refused
+targets.lsrk	30	1	ids[i-1]>ids[i]	true	refused
+targets.lsrk	34	1	sort	false	refused
+targets.lsrk	40	1	end>1	false	refused
+targets.lsrk	47	1	<	<=	refused
+targets.lsrk	48	1	count==0 or ids[count-1]!=ids[i]	false	refused
+targets.lsrk	48	1	==	!=	refused
+targets.lsrk	48	1	!=	==	refused
+targets.lsrk	55	1	cross or whole or member or force	false	SURVIVED
+targets.lsrk	55	1	cross or whole or member or force	true	refused
+targets.lsrk	55	1	or	and	SURVIVED
+targets.lsrk	55	1	false	true	SURVIVED
+targets.lsrk	56	1	world==0	false	refused
+targets.lsrk	56	1	world==0	true	refused
+targets.lsrk	56	1	false	true	refused
+targets.lsrk	57	1	<=	<	refused
+targets.lsrk	63	1	==	!=	refused
+targets.lsrk	63	1	ids[i]==index	true	refused
+targets.lsrk	72	1	p.status!=0	true	refused
+targets.lsrk	72	1	!=	==	refused
+targets.lsrk	72	1	p.status!=0	false	refused
+targets.lsrk	73	1	p.turn==0 or not gc_frames_bank(old:, count: s.entries) or not gc_frames_marks(marks:)	false	refused
+targets.lsrk	73	1	==	!=	refused
+targets.lsrk	82	1	==	!=	refused
+targets.lsrk	82	1	count==GC_FRAMES_WORLD	true	refused
+targets.lsrk	82	1	count==GC_FRAMES_WORLD	false	SURVIVED
+targets.lsrk	85	1	<	<=	refused
+targets.lsrk	87	1	==	!=	refused
+targets.lsrk	87	1	marks[at]==as_u64(GC_READ_ROW) and marks[at+1]==as_u64(column)	false	refused
+targets.lsrk	89	1	count==GC_FRAMES_WORLD	true	refused
+targets.lsrk	91	1	<	<=	refused
+targets.lsrk	94	1	(old[at]>>32)!=as_u64(group)	false	refused
+targets.lsrk	94	1	!=	==	refused
+targets.lsrk	96	1	and	or	refused

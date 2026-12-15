@@ -1,0 +1,107 @@
+// Four words per resource. Source ID, type kind, field start and count.
+// Field names and resource sources refer to the original string pool.
+fn at_selection_preference(name: Slice[u8]) -> bool:
+	facets no_gc
+	if sc_eq(a: name, b: b"prefersReducedMotion") or sc_eq(a: name, b: b"prefersReducedTransparency"): return true
+	return sc_eq(a: name, b: b"prefersContrast") or sc_eq(a: name, b: b"prefersColorScheme")
+
+fn at_selection_geometry(name: Slice[u8]) -> bool:
+	facets no_gc
+	if sc_eq(a: name, b: b"devicePosture") or sc_eq(a: name, b: b"horizontalViewportSegments"): return true
+	if sc_eq(a: name, b: b"verticalViewportSegments") or sc_eq(a: name, b: b"segments"): return true
+	if sc_eq(a: name, b: b"safeAreaTop") or sc_eq(a: name, b: b"safeAreaRight"): return true
+	return sc_eq(a: name, b: b"safeAreaBottom") or sc_eq(a: name, b: b"safeAreaLeft") or sc_eq(a: name, b: b"keyboardHeight")
+
+fn at_selection_viewport_fields(resources, fields: Slice[u32], spans, text: Slice[u8], geometry: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<resources.len/4:
+		let at=i*4
+		if geometry and resources[at+1]!=6: continue
+		if not at_selection_string_matches(spans:, text:, id: resources[at], word: b"exactViewport", fold: false): continue
+		let first=resources[at+2]
+		for j in 0..<resources[at+3]:
+			let id=fields[first+j]
+			let rest=text.tail(spans.read_u32_le(id*8))
+			let name=rest.take(spans.read_u32_le(id*8+4))
+			if geometry:
+				if at_selection_geometry(name:): return true
+			else:
+				if at_selection_preference(name:): return true
+	return false
+
+@export_abi
+pub fn at_selection_viewport_preferences(resources, fields: Slice[u32], spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_viewport_fields(resources:, fields:, spans:, text:, geometry: false)
+
+// The caller zeroes three words. A successful step yields the binding
+// index, the next instruction offset within it and the string ID. Every
+// Format 7 instruction contains at most one Str. An incomplete operand
+// after that string still yields it before moving to the next binding.
+@export_abi
+pub fn at_selection_style_reads(bindings, pool: Slice[u8], edit cursor: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if cursor.len<3: return false
+	let start=cursor[0]
+	var pc=cursor[1]
+	for i in 0..<bindings.len/12:
+		if i<start: continue
+		let at=i*12
+		if bindings[at]==1:
+			let rest=pool.tail(bindings.read_u32_le(at+3))
+			let body=rest.take(bindings.read_u32_le(at+7))
+			for offset in 0..<body.len:
+				if offset<pc: continue
+				let base=as_u32(body[offset])*14
+				if base>=PLAN_CODE_LAYOUT.len: break
+				pc=offset+1
+				var id=PLAN_NONE
+				for k in 0..<as_u32(PLAN_CODE_LAYOUT[base]):
+					let kind=PLAN_CODE_LAYOUT[base+2+k*4]
+					let width=plan_code_width(kind:)
+					if width>body.len-pc:
+						pc=body.len
+						break
+					if kind==5: id=body.read_u32_le(pc)
+					pc+=width
+				if id!=PLAN_NONE:
+					cursor[0]=i
+					cursor[1]=pc
+					cursor[2]=id
+					return true
+		pc=0
+	return false
+
+fn at_selection_fold_text(word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_find(s: word, needle: b"viewport-segment-", start: 0)>=0: return true
+	if base_find(s: word, needle: b"env(-exact-", start: 0)>=0: return true
+	if base_find(s: word, needle: b"-exact-safe-area-corners-inset-", start: 0)>=0: return true
+	if base_find(s: word, needle: b"-exact-layout-margins-inset-", start: 0)>=0: return true
+	if base_find(s: word, needle: b"-exact-layout-margins-corners-inset-", start: 0)>=0: return true
+	if base_find(s: word, needle: b"-exact-readable-content-inset-", start: 0)>=0: return true
+	return base_find(s: word, needle: b"-exact-readable-content-corners-inset-", start: 0)>=0
+
+@export_abi
+pub fn at_selection_fold_env(resources, fields: Slice[u32], spans, text, events, bindings, pool: Slice[u8], splits: u32) -> bool:
+	facets no_gc, fuel
+	if splits!=0 or at_selection_keyboard_geometry(events:): return true
+	if at_selection_viewport_preferences(resources:, fields:, spans:, text:): return true
+	if at_selection_viewport_fields(resources:, fields:, spans:, text:, geometry: true): return true
+	var cursor: FixedArray[u32, 3]=fixed_new()
+	while at_selection_style_reads(bindings:, pool:, edit cursor: cursor.as_mut_slice()):
+		let at=cursor[2]*8
+		let rest=text.tail(spans.read_u32_le(at))
+		if at_selection_fold_text(word: rest.take(spans.read_u32_le(at+4))): return true
+	return false
+
+@export_abi
+pub fn at_selection_sdui(headers: Slice[u32], bindings, pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<headers.len/2:
+		if not at_selection_string_matches(spans:, text:, id: headers[i*2], word: b"Accept", fold: true): continue
+		if at_selection_string_matches(spans:, text:, id: headers[i*2+1], word: b"application/vnd.exact.x3rs+bin", fold: false): return true
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]==0 and bindings.read_u16_le(at+1)==33 and at_selection_names_role(bindings:, at:, pool:, spans:, text:, query: 4): return true
+	return false

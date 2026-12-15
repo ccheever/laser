@@ -1,0 +1,130 @@
+// The shipped fixtures issue one posted call at a time. Packets survive
+// host discard so a delayed delivery can still carry a stale identity.
+record CorePacket:
+	cap: CoreCapabilityRecord
+	bound: bool
+	cancelled: bool
+
+record CoreSubject:
+	discard: bool
+	queued: bool
+	action: u32
+	refuse: bool
+	scalar: u32
+	digits: u32
+	revision: u32
+
+record CoreObservedStep:
+	verdict: u32
+	released: u32
+	owner: u32
+	read: u32
+	other: u32
+	proposed: u32
+	ordered: u32
+
+fn core_subject_bound(packets: Arena[CorePacket], index: u32) -> bool:
+	if index>=packets.len: return false
+	let p=packets.at(index)
+	return p.bound
+
+fn core_subject_effect(action, released: u32) -> bool:
+	return action==released
+
+fn core_subject_drive(edit s: CoreSubject, edit packets: Arena[CorePacket], edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], edit retired: Arena[u64], fixture, op: u32) -> CoreObservedStep:
+	facets no_gc, fuel
+	var r=CoreObservedStep(verdict: 0, released: 0, owner: 255, read: 255, other: 255, proposed: 255, ordered: 255)
+	if op==0: return r
+	if op==1 or op==2:
+		s.action=op-1
+		s.queued=true
+		r.verdict=1
+		return r
+	if op==3:
+		if not s.queued:
+			r.verdict=2
+			return r
+		s.queued=false
+		let effect=s.action
+		if not core_subject_effect(action: s.action, released: effect):
+			r.verdict=100
+			return r
+		r.owner=3
+		r.released=packets.len+1
+		var scope=core_scope_ui(d.ui)
+		if fixture<=1 and effect==0:
+			scope=core_scope_durable(session: d.session, op_id: as_u64(r.released))
+			r.owner=0
+		var class=CoreCapabilityClass.Resource
+		if fixture==2: class=CoreCapabilityClass.Timer
+		if fixture==3 or fixture==4: class=CoreCapabilityClass.Subscription
+		let t=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope:, class:)
+		if t.error!=0 or not packets.push(CorePacket(cap: t.cap, bound: true, cancelled: false)): r.verdict=100
+		return r
+	if op==4:
+		s.refuse=true
+		return r
+	if op==5:
+		d.lifecycle=CoreSessionLifecycle.Suspended
+		return r
+	if op==6:
+		d.lifecycle=CoreSessionLifecycle.Active
+		return r
+	if op==7:
+		let scope=core_scope_ui(d.ui)
+		if core_door_retire(edit d:, edit tickets:, edit pool:, edit cells:, edit retired:, scope:)!=0: r.verdict=100
+		if s.discard:
+			for i in 0..<packets.len:
+				var entry=packets.at(i)
+				if not core_door_owner(entry.cap.owner_kind): entry.bound=false
+				packets[i]=entry
+		return r
+	var index: u32=0
+	if op==11: index=1
+	if index>=packets.len:
+		r.verdict=11
+		return r
+	var packet=packets.at(index)
+	var cap=packet.cap
+	if op==8:
+		if core_door_cancel(edit d:, edit tickets:, edit pool:, edit cells:, cap:)==0:
+			packet.cancelled=true
+			if s.discard: packet.bound=false
+			packets[index]=packet
+			r.verdict=4
+			return r
+		r.verdict=12
+		if packet.cancelled: r.verdict=14
+		return r
+	var seq: u32=0
+	if op==10: seq=1
+	let stream=core_door_class(cap.class)==2
+	if stream: cap.expected_seq=CoreOptionalSequence(present: true, value: as_u64(seq))
+	let reply=CoreCompletion(class: cap.class, seq: cap.expected_seq)
+	let result=core_door_validate(edit d:, tickets:, cap:, reply:, admission: true)
+	if result!=0:
+		r.verdict=12
+		if packet.cancelled: r.verdict=14
+		if not core_door_owns(d:, scope: cap.scope_id): r.verdict=6
+		if result==CORE_DOOR_SEQUENCE: r.verdict=13
+		if result==CORE_DOOR_SUSPENDED: r.verdict=7
+		return r
+	r.read=s.scalar
+	r.proposed=s.scalar+7
+	if stream:
+		r.other=s.digits
+		r.ordered=s.digits*10+seq+1
+	var cause: u32=0
+	if s.refuse:
+		cause=CORE_DIV_BY_ZERO
+		r.verdict=15
+	else:
+		s.scalar=r.proposed
+		if stream: s.digits=r.ordered
+		s.revision+=1
+	if s.discard and (not stream or s.refuse):
+		packet.bound=false
+		packets[index]=packet
+	s.refuse=false
+	if core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap:, cause:)!=0: r.verdict=100
+	return r

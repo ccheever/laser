@@ -1,0 +1,9 @@
+// Direct K callers own a validated Format 7 handler table. Read its event
+// column in place, including when the table is still a loan of wire bytes.
+fn at_plan_table_uses_gesture_commits(t: PlanTable, cells: Arena[u64], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<t.rows:
+		let handler=plan_handlers_read(t:, cells:, data:, id: i)
+		if at_is_gesture_commit(handler.event.wire): return true
+	return false

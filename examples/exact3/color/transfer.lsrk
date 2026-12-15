@@ -14,7 +14,9 @@ fn color_rgb_cylinder(t: ColorTriple,space: u32) -> ColorTriple:
 	if space==COLOR_HWB: return ColorTriple(x: h,y: lo*100.0,z: (1.0-hi)*100.0)
 	let l=(hi+lo)/2.0
 	var s=0.0
-	if d!=0.0 and l!=0.0 and l!=1.0: s=d/(1.0-color_magnitude(v: 2.0*l-1.0))
+	if d!=0.0 and l!=0.0 and l!=1.0:
+		let abs=f64_from_bits(f64_to_bits(2.0*l-1.0)&0x7fffffffffffffff)
+		s=d/(1.0-abs)
 	if s<0.0: return ColorTriple(x: color_wrap(v: h+180.0,period: 360.0),y: -s*100.0,z: l*100.0)
 	return ColorTriple(x: h,y: s*100.0,z: l*100.0)
 
@@ -34,89 +36,82 @@ fn color_linear_p3_to_srgb(t: ColorTriple) -> ColorTriple:
 	let z=-0.01963755459033439*t.x-0.0786360455506318*t.y+1.0982736001409665*t.z
 	return ColorTriple(x:,y:,z:)
 
-fn color_xyz_to_srgb(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=3.2409699419045226*t.x-1.537383177570094*t.y-0.4986107602930034*t.z
-	let y=-0.9692436362808796*t.x+1.8759675015077202*t.y+0.04155505740717559*t.z
-	let z=0.05563007969699366*t.x-0.20397695888897652*t.y+1.0569715142428786*t.z
+// Invert the forward matrix in the same order as Rust inv3.
+fn color_inv3(m: ColorMatrix) -> ColorMatrix:
+	let det=m.a*(m.e*m.i-m.f*m.h)-m.b*(m.d*m.i-m.f*m.g)+m.c*(m.d*m.h-m.e*m.g)
+	let a=(m.e*m.i-m.f*m.h)/det
+	let b=(m.c*m.h-m.b*m.i)/det
+	let c=(m.b*m.f-m.c*m.e)/det
+	let d=(m.f*m.g-m.d*m.i)/det
+	let e=(m.a*m.i-m.c*m.g)/det
+	let f=(m.c*m.d-m.a*m.f)/det
+	let g=(m.d*m.h-m.e*m.g)/det
+	let h=(m.b*m.g-m.a*m.h)/det
+	let i=(m.a*m.e-m.b*m.d)/det
+	return ColorMatrix(a:,b:,c:,d:,e:,f:,g:,h:,i:)
+
+// The parenthesization is observable for finite results. NaN payloads
+// can differ between equivalent machine instructions.
+fn color_mul(m: ColorMatrix,t: ColorTriple) -> ColorTriple:
+	let x=m.a*t.x+m.b*t.y+m.c*t.z
+	let y=m.d*t.x+m.e*t.y+m.f*t.z
+	let z=m.g*t.x+m.h*t.y+m.i*t.z
 	return ColorTriple(x:,y:,z:)
+
+fn color_xyz_to_srgb_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 3.2409699419045226,b: -1.537383177570094,c: -0.4986107602930034,d: -0.9692436362808796,e: 1.8759675015077202,f: 0.04155505740717559,g: 0.05563007969699366,h: -0.20397695888897652,i: 1.0569715142428786)
+
+fn color_xyz_to_srgb(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_xyz_to_srgb_matrix(),t:)
 
 fn color_inverse_xyz_to_srgb(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=0.41239079926595934*t.x+0.357584339383878*t.y+0.18048078840183424*t.z
-	let y=0.21263900587151027*t.x+0.7151686787677561*t.y+0.07219231536073371*t.z
-	let z=0.01933081871559181*t.x+0.11919477979462595*t.y+0.9505321522496607*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_inv3(color_xyz_to_srgb_matrix()),t:)
 
 fn color_d50_to_d65(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=0.955473421488075*t.x-0.02309845494876471*t.y+0.06325924320057072*t.z
-	let y=-0.0283697093338637*t.x+1.0099953980813041*t.y+0.021041441191917323*t.z
-	let z=0.012314014864481998*t.x-0.020507649298898964*t.y+1.330365926242124*t.z
-	return ColorTriple(x:,y:,z:)
+	let m=ColorMatrix(a: 0.955473421488075,b: -0.02309845494876471,c: 0.06325924320057072,d: -0.0283697093338637,e: 1.0099953980813041,f: 0.021041441191917323,g: 0.012314014864481998,h: -0.020507649298898964,i: 1.330365926242124)
+	return color_mul(m:,t:)
+
+fn color_p3_to_xyz_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.4865709486482162,b: 0.26566769316909306,c: 0.1982172852343625,d: 0.2289745640697488,e: 0.6917385218365064,f: 0.079286914093745,g: 0.0,h: 0.04511338185890264,i: 1.043944368900976)
 
 fn color_p3_to_xyz(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=0.4865709486482162*t.x+0.26566769316909306*t.y+0.1982172852343625*t.z
-	let y=0.2289745640697488*t.x+0.6917385218365064*t.y+0.079286914093745*t.z
-	let z=0.0*t.x+0.04511338185890264*t.y+1.043944368900976*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_p3_to_xyz_matrix(),t:)
 
 fn color_inverse_p3_to_xyz(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=2.493496911941425*t.x-0.9313836179191237*t.y-0.4027107844507168*t.z
-	let y=-0.8294889695615747*t.x+1.7626640603183459*t.y+0.023624685841943584*t.z
-	let z=0.03584583024378436*t.x-0.07617238926804176*t.y+0.9568845240076871*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_inv3(color_p3_to_xyz_matrix()),t:)
+
+fn color_a98_to_xyz_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.5766690429101305,b: 0.1855582379065463,c: 0.1882286462349947,d: 0.29734497525053605,e: 0.6273635662554661,f: 0.0752914584939978,g: 0.02703136138641234,h: 0.07068885253582723,i: 0.9913375368376388)
 
 fn color_a98_to_xyz(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=0.5766690429101305*t.x+0.1855582379065463*t.y+0.1882286462349947*t.z
-	let y=0.29734497525053605*t.x+0.6273635662554661*t.y+0.0752914584939978*t.z
-	let z=0.02703136138641234*t.x+0.07068885253582723*t.y+0.9913375368376388*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_a98_to_xyz_matrix(),t:)
 
 fn color_inverse_a98_to_xyz(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=2.0415879038107465*t.x-0.5650069742788597*t.y-0.3447313507783296*t.z
-	let y=-0.9692436362808796*t.x+1.8759675015077202*t.y+0.04155505740717573*t.z
-	let z=0.013444280632031149*t.x-0.11836239223101837*t.y+1.0151749943912054*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_inv3(color_a98_to_xyz_matrix()),t:)
+
+fn color_prophoto_to_xyz_d50_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.7977666449006423,b: 0.13518129740053308,c: 0.0313477341283922,d: 0.2880748288194013,e: 0.711835234241873,f: 8.993693872564e-05,g: 0.0,h: 0.0,i: 0.8251046025104602)
 
 fn color_prophoto_to_xyz_d50(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=0.7977666449006423*t.x+0.13518129740053308*t.y+0.0313477341283922*t.z
-	let y=0.2880748288194013*t.x+0.711835234241873*t.y+8.993693872564e-05*t.z
-	let z=0.0*t.x+0.0*t.y+0.8251046025104602*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_prophoto_to_xyz_d50_matrix(),t:)
 
 fn color_inverse_prophoto_to_xyz_d50(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=1.3457868816471585*t.x-0.25557208737979464*t.y-0.051101864975545266*t.z
-	let y=-0.544630705124902*t.x+1.508247742845147*t.y+0.020527447436421407*t.z
-	let z=0.0*t.x+0.0*t.y+1.2119675456389454*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_inv3(color_prophoto_to_xyz_d50_matrix()),t:)
+
+fn color_rec2020_to_xyz_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.6369580483012914,b: 0.14461690358620832,c: 0.1688809751641721,d: 0.2627002120112671,e: 0.6779980715188708,f: 0.05930171646986196,g: 0.0,h: 0.028072693049087428,i: 1.060985057710791)
 
 fn color_rec2020_to_xyz(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=0.6369580483012914*t.x+0.14461690358620832*t.y+0.1688809751641721*t.z
-	let y=0.2627002120112671*t.x+0.6779980715188708*t.y+0.05930171646986196*t.z
-	let z=0.0*t.x+0.028072693049087428*t.y+1.060985057710791*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_rec2020_to_xyz_matrix(),t:)
 
 fn color_inverse_rec2020_to_xyz(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=1.7166511879712671*t.x-0.3556707837763923*t.y-0.2533662813736597*t.z
-	let y=-0.6666843518324891*t.x+1.6164812366349393*t.y+0.015768545813911145*t.z
-	let z=0.017639857445310863*t.x-0.04277061325780853*t.y+0.9421031212354736*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_inv3(color_rec2020_to_xyz_matrix()),t:)
+
+fn color_d65_to_d50_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 1.0479297925449969,b: 0.022946870601609652,c: -0.05019226628920524,d: 0.02962780877005599,e: 0.9904344267538799,f: -0.017073799063418826,g: -0.009243040646204504,h: 0.015055191490298152,i: 0.7518742814281371)
 
 fn color_d65_to_d50(t: ColorTriple) -> ColorTriple:
-	facets no_gc
-	let x=1.0479297925449969*t.x+0.022946870601609652*t.y-0.05019226628920524*t.z
-	let y=0.02962780877005599*t.x+0.9904344267538799*t.y-0.017073799063418826*t.z
-	let z=-0.009243040646204504*t.x+0.015055191490298152*t.y+0.7518742814281371*t.z
-	return ColorTriple(x:,y:,z:)
+	return color_mul(m: color_d65_to_d50_matrix(),t:)
 
 fn color_cube(v: f64) -> f64:
 	facets no_gc
@@ -163,8 +158,8 @@ fn color_to_oklab(t: ColorTriple) -> ColorTriple:
 	let z=0.0259040371*t.x+0.7827717662*t.y-0.8086757660*t.z
 	return ColorTriple(x:,y:,z:)
 
-// K applies one operation to the indicated lanes with
-// Exact3's pinned libm. Zero op is terminal. A transfer takes at most
+// K applies one local math kernel to the indicated lanes.
+// Zero op is terminal. A transfer takes at most
 // two replies (COLOR_PQ, and conversion from linear light to polar Lab).
 const COLOR_POWER: u32=1
 const COLOR_CBRT: u32=2
@@ -173,16 +168,6 @@ const COLOR_LOG: u32=4
 const COLOR_ANGLE: u32=5
 const COLOR_SINCOS: u32=6
 
-record ColorStep:
-	x: f64
-	y: f64
-	z: f64
-	param: f64
-	op: u32
-	mask: u32
-	signs: u32
-	phase: u32
-
 fn color_stage(t: ColorTriple,param: f64,op,mask,signs,phase: u32) -> ColorStep:
 	facets no_gc
 	return ColorStep(x: t.x,y: t.y,z: t.z,param:,op:,mask:,signs:,phase:)
@@ -190,10 +175,6 @@ fn color_stage(t: ColorTriple,param: f64,op,mask,signs,phase: u32) -> ColorStep:
 fn color_done(t: ColorTriple) -> ColorStep:
 	facets no_gc
 	return color_stage(t:,param: 0.0,op: 0,mask: 0,signs: 0,phase: 0)
-
-record ColorLane:
-	v: f64
-	pending: u32
 
 fn color_ready(v: f64) -> ColorLane:
 	facets no_gc
@@ -209,6 +190,9 @@ const COLOR_ENCODE: u32=32
 const COLOR_DEC_PQ_END: u32=64
 const COLOR_ENC_PQ_END: u32=65
 const COLOR_ANGLE_END: u32=66
+
+fn color_hlg_white() -> f64:
+	return (color_exp((0.75-0.55991073)/0.17883277)+0.28466892)/12.0
 
 fn color_transfer_input(c: f64,phase: u32) -> ColorLane:
 	facets no_gc
@@ -241,9 +225,8 @@ fn color_transfer_input(c: f64,phase: u32) -> ColorLane:
 	if phase==COLOR_HLG:
 		if a<=0.5: return color_ready(v: a*a/3.0)
 		return color_request(v: (a-0.55991073)/0.17883277)
-	// hlg_linear(0.75) as rounded by libm 0.2.16.
 	if phase==COLOR_HLG+COLOR_ENCODE:
-		let scene=a*0.264962559786400154
+		let scene=a*color_hlg_white()
 		if scene<=1.0/12.0: return color_ready(v: f64_sqrt(3.0*scene))
 		return color_request(v: 12.0*scene-0.28466892)
 	if phase==COLOR_LAB+COLOR_ENCODE or phase==COLOR_LCH+COLOR_ENCODE:
@@ -287,7 +270,7 @@ fn color_transfer_output(v: f64,phase,sign: u32,pending: bool) -> f64:
 		if phase==COLOR_REC2020+COLOR_ENCODE: a=1.09929682680944*v-(1.09929682680944-1.0)
 		if phase==COLOR_HLG: a=(v+0.28466892)/12.0
 		if phase==COLOR_HLG+COLOR_ENCODE: a=0.17883277*v+0.55991073
-	if phase==COLOR_HLG: a=a/0.264962559786400154
+	if phase==COLOR_HLG: a=a/color_hlg_white()
 	return color_signed_value(v: a,sign:)
 
 fn color_convert(t: ColorTriple,space: u32,encode: bool) -> ColorStep:
@@ -380,4 +363,3 @@ fn color_from_p3(t: ColorTriple) -> ColorTriple:
 	facets no_gc
 	certify no_alloc, no_trap
 	return color_linear_p3_to_srgb(t:)
-

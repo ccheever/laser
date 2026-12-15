@@ -1,0 +1,2 @@
+const TERM_COLUMN: f32=8.0
+const TERM_ROW: f32=16.0

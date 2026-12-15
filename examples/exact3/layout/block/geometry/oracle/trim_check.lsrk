@@ -1,0 +1,39 @@
+fn lb_trim_case(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<20 or data.len!=data.read_u32_le(0): return false
+	let tag=data.read_u32_le(4)
+	let count=data.read_u32_le(8)
+	let expected=data.read_u32_le(12)
+	let size=data.read_u32_le(16)
+	var state: FixedArray[u32,768]=fixed_new()
+	var edges: FixedArray[u32,768]=fixed_new()
+	var p: u32=20
+	for i in 0..<count:
+		if data.len-p<4: return false
+		let n=data.read_u32_le(p)
+		p+=4
+		if n>data.len-p: return false
+		let row=data.tail(p).take(n)
+		let status=lb_block_margin_trim_resolve(tag:,row:,edit state: state.as_mut_slice(),edit edges: edges.as_mut_slice())
+		if i+1<count:
+			if status!=1 or state[9]!=0: return false
+		else:
+			if status!=expected or state[9]!=size or state[0]!=2: return false
+		p+=n
+	if size>256 or data.len-p!=size*12: return false
+	let words=size*3
+	for j in 0..<words:
+		if edges[j]!=data.read_u32_le(p+j*4): return false
+	return count!=0
+
+@export_abi
+pub fn lb_trim_check(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<data.len:
+		if data.len-pos<4: return false
+		let n=data.read_u32_le(pos)
+		if n<20 or n>data.len-pos: return false
+		if not lb_trim_case(data.tail(pos).take(n)): return false
+		pos+=n
+	return true

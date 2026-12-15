@@ -1,0 +1,180 @@
+// Fixed code loan. The pool holds two different IDs for the same text.
+fn probe_code(code: Slice[u8], ticks, made, text, flags, limit: u32) -> u32:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 138]=fixed_new()
+	var p: FixedArray[u64, 24]=fixed_new()
+	var index: FixedArray[u32, 8]=fixed_new()
+	var t: FixedArray[u32, 2656]=fixed_new()
+	var s: FixedArray[u8, 160]=fixed_new()
+	var w: FixedArray[u32, 4120]=fixed_new()
+	h[13]=2
+	h[20]=12
+	h[24]=1
+	h[25]=2
+	h[28]=6
+	h[46]=10
+	p[0]=4
+	p[1]=10
+	p[4]=8589934592
+	p[6]=0
+	p[8]=1
+	p[12]=12884901894
+	p[13]=4294967295
+	if flags==1: p[13]=1
+	index[4]=flags
+	let start=loader_copy(edit dst: s.as_mut_slice(), at: 0, s: b"\x02\x00\x00\x00hi\x02\x00\x00\x00hi")
+	let stop=loader_copy(edit dst: s.as_mut_slice(), at: start, s: code)
+	t[0]=600
+	t[1]=ticks
+	t[2]=made
+	t[3]=text
+	t[4]=300
+	var node: u32=0
+	if limit==4119:
+		var small: FixedArray[u32, 4119]=fixed_new()
+		node=loader_expression(h: h.as_slice(), p: p.as_slice(), s: s.as_slice().take(stop), index: index.as_slice(), code: as_u64(code.len)<<32, edit t: t.as_mut_slice(), edit w: small.as_mut_slice())
+	else:
+		node=loader_expression(h: h.as_slice(), p: p.as_slice(), s: s.as_slice().take(stop), index: index.as_slice(), code: as_u64(code.len)<<32, edit t: t.as_mut_slice(), edit w: w.as_mut_slice())
+	if t[12]!=0: return 90
+	if node==0: return 0
+	if t[node]==1: return t[node+1]+100
+	if t[node]==15: return 150+t[node+4]+t[node+5]*10
+	if t[node]==20 and (t[node+3]!=2 or t[node+6]!=3 or t[node+7]!=4): return 99
+	return t[node]
+
+pub fn test_loader_expression_0() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=100: return false
+	if probe_code(code: b"\x01\x02\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x03\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=4: return false
+	if probe_code(code: b"\x03\x05\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=21: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=3: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x02\x01\x00\x00\x00\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x02\x01\x00\x00\x00\x16\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=100: return false
+	if probe_code(code: b"\x01\x00\x01\x01\x16\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x01\x00\x01\x00\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x01\x01\x1b\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=100: return false
+	if probe_code(code: b"\x01\x00\x1b\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	return true
+
+pub fn test_loader_expression_1() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=10: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x04\x00\x0c\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=11: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x02\x00\x00\x00\x00\x21\x13\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=12: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=13: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x16\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=14: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1b\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=14: return false
+	if probe_code(code: b"\x01\x01\x01\x00\x0d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=20: return false
+	if probe_code(code: b"\x01\x01\x25\x26\x00\x00\x27\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=2: return false
+	if probe_code(code: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x1d\x05\x00\x00\x00\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x1d\x06\x00\x00\x00\xff\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=100: return false
+	return true
+
+pub fn test_loader_expression_2() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x07\x00\x00\x00\x00\x28\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x00\x00\x00\x00\x00\x00\x00\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x0c\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x00\x00\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x02\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\xff", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x0c", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x1d\x0a\x00\x00\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x1e\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	return true
+
+pub fn test_loader_expression_3() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x04\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x05\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x25\x26\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x21\x13\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x01\x01\x21\x13\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x02\x00\x00\x00\x00\x21\x12\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x1b\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	return true
+
+pub fn test_loader_expression_4() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x01\x00\x06\x02\x00\x00\x00\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x01\x00\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x02\x00\x00\x00\x00\x15\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x05\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x1b\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x25\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x26\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x25\x27\x26\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x25\x26\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x0d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x0d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	return true
+
+pub fn test_loader_expression_5() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x01\x01\x01\x00\x0d\x01\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x06\x02\x00\x00\x00\x0d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x1e\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x1e\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x1d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=161: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x01\x01\x28\x02\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=155: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x1b\x00\x00\x00\x02\x00\x00\x00\x00\x28\x02\x01\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=162: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x01\x01\x28\x06\x02\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x1b\x00\x00\x00\x06\x02\x00\x00\x00\x28\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x1b\x00\x00\x00\x02\x00\x00\x00\x00\x28\xff\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x00\x1e\x0a\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=100: return false
+	return true
+
+pub fn test_loader_expression_6() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x01\x01\x1e\x0a\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4119)!=90: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=161: return false
+	if probe_code(code: b"\x07\x00\x00\x00\x00\x28\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4119)!=90: return false
+	if probe_code(code: b"\x07\x00\x00\x00\x00\x28\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x07\x00\x00\x00\x00\x28\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 1, limit: 4120)!=0: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 4, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x28", ticks: 1022, made: 0, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x01\x01\x28", ticks: 1023, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x28", ticks: 0, made: 255, text: 0, flags: 0, limit: 4120)!=101: return false
+	if probe_code(code: b"\x01\x01\x28", ticks: 0, made: 256, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 4094, flags: 0, limit: 4120)!=3: return false
+	return true
+
+pub fn test_loader_expression_7() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 4095, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x01\x01\x01\x00\x0d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 4092, flags: 0, limit: 4120)!=20: return false
+	if probe_code(code: b"\x01\x01\x01\x00\x0d\x00\x00\x00\x00\x28", ticks: 0, made: 0, text: 4093, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x25\x26\x00\x00\x26\x00\x00\x28", ticks: 0, made: 0, text: 4092, flags: 0, limit: 4120)!=3: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x25\x26\x00\x00\x26\x00\x00\x28", ticks: 0, made: 0, text: 4093, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x25\x26\x00\x00\x26\x00\x00\x28", ticks: 0, made: 253, text: 0, flags: 0, limit: 4120)!=3: return false
+	if probe_code(code: b"\x02\x00\x00\x00\x00\x25\x26\x00\x00\x26\x00\x00\x28", ticks: 0, made: 254, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x1e\x0d\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x1e\x0f\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x04\x00\x1e\x12\x00\x00\x00\x01\x01\x28\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x01\x01\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4119)!=0: return false
+	if probe_code(code: b"\x01\x01\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x28\x28", ticks: 0, made: 250, text: 0, flags: 0, limit: 4120)!=161: return false
+	return true
+
+pub fn test_loader_expression_8() -> bool:
+	facets no_gc, fuel
+	if probe_code(code: b"\x01\x01\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x02\x00\x00\x00\x00\x15\x1e\x18\x00\x00\x00\x28\x28", ticks: 0, made: 251, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x02\x00\x0c\x00\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x04\x00\x05\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=0: return false
+	if probe_code(code: b"\x06\x02\x00\x00\x00\x21\x10\x0c\x01\x00\x28", ticks: 0, made: 0, text: 0, flags: 0, limit: 4120)!=10: return false
+	return true

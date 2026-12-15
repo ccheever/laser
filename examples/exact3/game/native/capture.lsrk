@@ -1,0 +1,68 @@
+// A held draw is visible to the caller only on Done. A lost device
+// requests arrival again before checking the deadline. Wait requires
+// an event source. Requests 1 clock, 2 ready, 3 draw, 4 arrive,
+// 5 wait, results 6 publish, 7 no frame, 8 closed.
+@export_abi
+pub fn gn_held_draw(request, reply: u32, events, skip: bool) -> u32:
+	if request==0 or request==4: return 1
+	if request==1:
+		if reply==0: return 7
+		if skip: return 3
+		return 2
+	if request==2 and reply!=0: return 3
+	if request==3:
+		if reply==1: return 6
+		if reply==3: return 4
+	if request==5:
+		if reply==1: return 8
+		return 1
+	if events: return 5
+	return 7
+
+// State 0 current tick, 1 stop, 2 pending script tick, 3 previous
+// tick, 4 advance count. Caller consumes one request before reentry.
+// Do not advance past an input or step over a consumer's tick.
+@export_abi
+pub fn gn_capture(request: u32, has_line, consumer, quiet: bool, edit s: Slice[u64]) -> u32:
+	if s.len<5: return 10
+	if request==2: return 3
+	if request==3 and s[0]==s[3]:
+		if not quiet: return 8
+		if has_line: return 9
+		return 4
+	if request==4: return 5
+	if request==5: return 6
+	if request==6: return 7
+	if has_line and s[2]<s[0]: return 10
+	if has_line and s[2]==s[0]: return 1
+	if s[0]>=s[1]:
+		if has_line: return 9
+		return 4
+	s[3]=s[0]
+	var limit=s[1]
+	if has_line and s[2]<limit: limit=s[2]
+	s[4]=limit-s[0]
+	if consumer: s[4]=1
+	return 2
+
+// One seven-word counter, using two limbs for each direct span total.
+// Kind 1 begin pass, 2 draw, 3 indexed, 4 indirect.
+@export_abi
+pub fn gn_work(kind, a, b, c, d: u32, edit s: Slice[u64]) -> bool:
+	if s.len<7 or kind>4: return false
+	if kind==0: return true
+	if kind==1:
+		s[0]=s[0]+1
+		return true
+	s[1]=s[1]+1
+	if kind==4:
+		s[6]=s[6]+1
+		return true
+	if b<=a or d<=c: return true
+	var i: u32=2
+	if kind==2: i=4
+	let delta=as_u64(b-a)*as_u64(d-c)
+	let low=s[i]+%delta
+	if low<s[i]: s[i+1]=s[i+1]+1
+	s[i]=low
+	return true

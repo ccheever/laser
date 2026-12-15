@@ -1,0 +1,145 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $BUILD/unit.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libunit.a --json",
+    "rustc --version",
+    "cargo build --manifest-path $RUST_TREE/Cargo.toml --offline --locked --profile host-dev --message-format=json --target-dir $CARGO_TARGET_DIR/dt/reference -p contract-syntax",
+    "rustc --edition=2021 -Cpanic=abort -O $BUILD/main.rs -L $BUILD -l static=unit @$BUILD/args -o $BUILD/ref",
+    "$BUILD/ref operand",
+    "$BUILD/ref pair",
+    "$BUILD/ref natural",
+    "$BUILD/ref canon",
+    "$BUILD/ref applies",
+    "$BUILD/ref other_literal",
+    "$BUILD/ref default",
+    "$BUILD/ref add",
+    "$BUILD/ref hex",
+    "$BUILD/ref split",
+    "$BUILD/ref",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm"
+  ],
+  "approved": 81,
+  "residual": 31,
+  "source_sha256": "9562360b3672931d33155deca4105f6b41abfd02416399f98e8f04a3702cb786",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "comparisons": {
+    "operand": 1000000,
+    "pair": 1000000,
+    "natural": 1000000,
+    "digest": 1000000,
+    "split": 1000000,
+    "applies": 273,
+    "literals": 156
+  },
+  "bypasses": [
+    "operand",
+    "pair",
+    "natural",
+    "canon",
+    "applies",
+    "other_literal",
+    "default",
+    "add",
+    "hex",
+    "split"
+  ],
+  "vectors": 1330,
+  "vectors_sha256": "7188bdb2d3cfd09410aa3b38f3c9ff53e155dea86583ad4206266ee34898f640",
+  "wasm": 37,
+  "tests": 37,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "refused": [
+    [
+      "k<2:",
+      "k<1:"
+    ],
+    [
+      "2046-e",
+      "2045-e"
+    ],
+    [
+      "x*dt_arith_pow(e-30)",
+      "x*dt_arith_pow(e-29)"
+    ],
+    [
+      "n: 120)-%60",
+      "n: 120)-%59"
+    ],
+    [
+      "shift=53+",
+      "shift=52+"
+    ],
+    [
+      ">0x7ff0000000000000",
+      ">=0x7ff0000000000000"
+    ],
+    [
+      "role!=2",
+      "role==2"
+    ],
+    [
+      "if x>=skip",
+      "if x>skip"
+    ],
+    [
+      "if tag==4: skip=2",
+      "if tag==4: skip=1"
+    ],
+    [
+      "0x6c62272e07bb0142",
+      "0x6c62272e07bb0143"
+    ],
+    [
+      "right^255",
+      "right^254"
+    ],
+    [
+      "at: as_u32(mid)",
+      "at: as_u32(mid)-1"
+    ],
+    [
+      "end-start>=6",
+      "end-start>6"
+    ],
+    [
+      "as_u64(count)==expected",
+      "as_u64(count)!=expected"
+    ]
+  ]
+}

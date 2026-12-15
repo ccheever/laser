@@ -1,0 +1,990 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "rustc --edition 2021 --crate-name rng --crate-type rlib -O $RUST_TREE/semantics/difftest/src/rng.rs -o $BUILD/librng.rlib",
+    "rustc --edition 2021 -O oracle/rng.rs --extern rng=$BUILD/librng.rlib -o $BUILD/rng_ref",
+    "$BUILD/rng_ref",
+    "$LASER build $BUILD/dt.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libdt.a --json",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --lib -- --exact dt_harvest --nocapture",
+    "$LASER build $BUILD/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
+    "rustc --edition 2021 oracle/guard.rs -L $BUILD -l static=rng -o $BUILD/guards",
+    "$BUILD/guards",
+    "python3 -B oracle/replay.py rng $BUILD",
+    "$LASER test $BUILD/rng_test.lsrk --json",
+    "$LASER build $BUILD/rng_test.lsrk --target=wasm32 --release --lean -o $BUILD/rng_test.wasm --json",
+    "node oracle/wasm.js $BUILD/rng_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER build $BUILD/state_path.lsrk --lean --release --emit-abi $BUILD/abi_state_path --static-lib $BUILD/libstate_path.a --json",
+    "python3 -B oracle/replay.py state_path $BUILD",
+    "$LASER test $BUILD/state_path_test.lsrk --json",
+    "$LASER build $BUILD/state_path_test.lsrk --target=wasm32 --release --lean -o $BUILD/state_path_test.wasm --json",
+    "node oracle/wasm.js $BUILD/state_path_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER build $BUILD/census.lsrk --lean --release --emit-abi $BUILD/abi_census --static-lib $BUILD/libcensus.a --json",
+    "python3 -B oracle/replay.py census $BUILD",
+    "$LASER test $BUILD/census_test.lsrk --json",
+    "$LASER build $BUILD/census_test.lsrk --target=wasm32 --release --lean -o $BUILD/census_test.wasm --json",
+    "node oracle/wasm.js $BUILD/census_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER build $BUILD/mirror.lsrk --lean --release --emit-abi $BUILD/abi_mirror --static-lib $BUILD/libmirror.a --json",
+    "python3 -B oracle/replay.py mirror $BUILD",
+    "$LASER test $BUILD/mirror_test.lsrk --json",
+    "$LASER build $BUILD/mirror_test.lsrk --target=wasm32 --release --lean -o $BUILD/mirror_test.wasm --json",
+    "node oracle/wasm.js $BUILD/mirror_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
+    "cargo test --offline --locked --profile host-dev -p exact-core-difftest --no-fail-fast",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact observe_tests::state_paths_match_on_runner_and_lean_observations",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact gate::tests::hourly_refuses_edited_expectations_without_writing",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --test-threads=1",
+    "cargo run --offline --locked --profile host-dev -p contract-difftest --example dt_stream_probe",
+    "cargo run --offline --locked --profile host-dev -p contract-difftest --bin difftest -- gate --record",
+    "cargo build --offline --locked --profile host-dev -p contract-difftest --bin difftest --message-format=json",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify semantics/corpus/counter.contract --runner-only --walks 2 --steps 8 --confirm 0 --walk-seed 0x1234",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify --walks 18446744073709551616",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify file --prove",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify --unknown",
+    "$CARGO_TARGET_DIR/host-dev/difftest --help",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --test-threads=1",
+    "cargo build --offline --locked --profile host-dev -p contract-difftest --bin difftest --message-format=json",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify semantics/corpus/counter.contract --runner-only --walks 2 --steps 8 --confirm 0 --walk-seed 0x1234",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify --walks 18446744073709551616",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify file --prove",
+    "$CARGO_TARGET_DIR/host-dev/difftest verify --unknown",
+    "$CARGO_TARGET_DIR/host-dev/difftest --help"
+  ],
+  "modules": {
+    "rng": {
+      "approved": 10,
+      "residual": 9,
+      "source_sha256": "71da8bbd2edd3befef34483db5def66696c15e8f38f54839a671cc54a9e060bb",
+      "guard_cases": 4,
+      "tests": 16,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 16,
+      "refused": [
+        [
+          "0x9e3779b97f4a7c15",
+          "0x9e3779b97f4a7c16"
+        ],
+        [
+          "if n==0: return 0",
+          "if n==0: return dt_rng_next_u64(edit state:)"
+        ],
+        [
+          "+(middle>>32)",
+          "+0"
+        ],
+        [
+          "<num",
+          "<=num"
+        ],
+        [
+          "count))",
+          "count-1))"
+        ],
+        [
+          "lo)+%1",
+          "lo)+%2"
+        ],
+        [
+          "if r<weights",
+          "if r<=weights"
+        ],
+        [
+          "return weights.len-1",
+          "return 0"
+        ]
+      ]
+    },
+    "state_path": {
+      "approved": 163,
+      "residual": 117,
+      "source_sha256": "5002ef2ce73d5cf6352ee72554411628268e9da1f0d3d1ff6e9803c890025598",
+      "tests": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 12,
+      "refused": [
+        [
+          "s[p]==34",
+          "s[p]==35"
+        ],
+        [
+          "s[p]==110 and s.len-p>=17",
+          "s[p]==110 or s.len-p>=17"
+        ],
+        [
+          "while ty<types.len/7:",
+          "while ty<=types.len/7:"
+        ],
+        [
+          "s[j]==92",
+          "s[j]==93"
+        ],
+        [
+          "if depth>=PLAN_MAX_VALUE_DEPTH: return 0\n\t\t\t\tstack",
+          "if depth>=63: return 0\n\t\t\t\tstack"
+        ],
+        [
+          "part[0]==48",
+          "part[0]==49"
+        ],
+        [
+          "if kind==4:",
+          "if kind==3:"
+        ],
+        [
+          "if kind==6:",
+          "if kind==7:"
+        ],
+        [
+          "dot<line.len-n",
+          "dot>line.len-n"
+        ]
+      ]
+    },
+    "census": {
+      "approved": 190,
+      "residual": 165,
+      "source_sha256": "4e1970620fec92981bc3918ebc4c36e0753bb1ad8c2381a3b11fb31871c9f3b5",
+      "tests": 16,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 16,
+      "refused": [
+        [
+          "word: b\"Trap\")",
+          "word: b\"Trapped\")"
+        ],
+        [
+          "if cmp==0:",
+          "if cmp==1:"
+        ],
+        [
+          "c<=90",
+          "c<90"
+        ],
+        [
+          "if text.eq_at(r+2,reason):",
+          "if true:"
+        ],
+        [
+          "totals.len>=7",
+          "totals.len>7"
+        ],
+        [
+          "if base_validate(text.tail(offset).take(end-offset))!=as_u64(end-offset):",
+          "if false:"
+        ],
+        [
+          "if commits>1:",
+          "if commits>0:"
+        ],
+        [
+          "if omitted: totals[9]+=1",
+          "if omitted: totals[9]+=2"
+        ],
+        [
+          "if not ran and dt_census_attributed",
+          "if ran and dt_census_attributed"
+        ],
+        [
+          "if cls!=5 and cls!=6",
+          "if cls!=5 and cls!=4"
+        ],
+        [
+          "totals[6]==0",
+          "totals[6]!=0"
+        ]
+      ]
+    },
+    "mirror": {
+      "approved": 200,
+      "residual": 230,
+      "source_sha256": "01e2d5f42c16286dfae1fba6c1d0508a0cfbd7f5c80e9b7f838431dc94ae0383",
+      "tests": 87,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 87,
+      "refused": [
+        [
+          "n-(limit-pos)",
+          "n-(limit-pos)+1"
+        ],
+        [
+          "(raw&64)!=0",
+          "(raw&32)!=0"
+        ],
+        [
+          "if bit==2:",
+          "if bit==3:"
+        ],
+        [
+          "if (fields&1)!=0:",
+          "if true:"
+        ],
+        [
+          "while j>at:",
+          "while false:"
+        ],
+        [
+          "if size!=0:",
+          "if false:"
+        ],
+        [
+          "if nodes[a+2]>=end:",
+          "if false:"
+        ],
+        [
+          "if c.error!=0: return false\n\t\tlet value",
+          "if c.error!=0: return true\n\t\tlet value"
+        ],
+        [
+          "if stack.len<2:",
+          "if stack.len<=2:"
+        ],
+        [
+          "a==head[0]*8 or nodes[a]!=slot",
+          "a==head[0]*8 and nodes[a]!=slot"
+        ],
+        [
+          "if b.len>dst.len-pos:",
+          "if false:"
+        ],
+        [
+          "if kind==0:\n\t\t\t\tn=dt_m_read",
+          "if kind==1:\n\t\t\t\tn=dt_m_read"
+        ],
+        [
+          "let removed=tag==3",
+          "let removed=tag==2"
+        ],
+        [
+          "let update=tag==2",
+          "let update=tag==3"
+        ],
+        [
+          "generation: nodes[a+2]",
+          "generation: nodes[a+1]"
+        ],
+        [
+          "if index>n or remove>n-index",
+          "if index>=n or remove>n-index"
+        ],
+        [
+          "nodes[p+7]==0",
+          "nodes[p+7]!=0"
+        ],
+        [
+          "if edges[p]!=1:",
+          "if edges[p]!=0:"
+        ]
+      ]
+    }
+  },
+  "streams": 2004,
+  "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
+  "library": {
+    "approved": 1958,
+    "residual": 1490
+  },
+  "oracle": {
+    "mirror": 1000000,
+    "census": 1000000,
+    "refusal_class": 1000000,
+    "state_items": 1000000,
+    "state_paths": 1000000,
+    "adapter_bypasses": 15,
+    "captured": {
+      "items": 9,
+      "reasons": 38,
+      "steps": 3
+    },
+    "sidecars": {
+      "files": 16,
+      "paired": 8,
+      "checks": 32
+    },
+    "programs": {
+      "cases": 54,
+      "errors": 0,
+      "checks": 108
+    },
+    "vectors": {
+      "items": 93,
+      "paths": 41,
+      "reasons": 104,
+      "observations": 13,
+      "traces": 82,
+      "packets": 109
+    },
+    "state_path_sha256": "34d0c5ffa579dcfe28a5fa76a3e1b2fa5f34f7d0438b0e59359d6d02e749df97",
+    "census_sha256": "af7b4b67b5e5e167d3cd71e689958845b4ce18ee8c7e2666813f0a0b330a5674",
+    "mirror_sha256": "732d442f6b99ead4202044a5cd197f87d550c221acba730ccd4e5cca0c3e6003"
+  },
+  "integration": {
+    "ok": false,
+    "adapter": {
+      "contract-difftest": {
+        "exit": 101,
+        "passed": 101,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
+        ],
+        "case_count": 112,
+        "cases_sha256": "c1c37a4d3664956280bf55f14d5d5d2a0be758a0fe00a12570603d44662c3a0e",
+        "recorded_gate": true,
+        "calls": [
+          "dt_batch_label",
+          "dt_census_capacity",
+          "dt_census_observe",
+          "dt_census_passed",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_compare_suffix",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_name",
+          "dt_corpus_variant",
+          "dt_digest_add",
+          "dt_digest_hex",
+          "dt_digest_init",
+          "dt_directory",
+          "dt_exp_verdict",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_explore",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
+          "dt_gen_choice",
+          "dt_gen_names",
+          "dt_launch_key",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_message",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_omitted_at",
+          "dt_oracle_hash",
+          "dt_prepare",
+          "dt_property_action",
+          "dt_property_clock",
+          "dt_property_step",
+          "dt_quick_area",
+          "dt_quick_change",
+          "dt_refusal_class",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_next_u64",
+          "dt_rng_pick",
+          "dt_rng_range",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_script_number",
+          "dt_seed_of",
+          "dt_shrink",
+          "dt_shrink_groups",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_state_item",
+          "dt_state_value",
+          "dt_suggest_frame",
+          "dt_verify_files",
+          "dt_verify_list",
+          "dt_walk_draw",
+          "dt_walk_pick"
+        ],
+        "output": [
+          "thread '<unnamed>' panicked at semantics/difftest/dt_impl/suggest_tests.rs:211:25:\nnot suggested without existing block: caltrain: chooseScheme writes only none\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' panicked at semantics/difftest/dt_impl/suggest_tests.rs:222:43:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
+        ]
+      },
+      "exact-core-difftest": {
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "case_count": 14,
+        "cases_sha256": "2103b8d8bfbe11bc46e5cefb20ef2ef97283ca0b6f1ab53a7476d686532f82df",
+        "calls": [
+          "dt_batch_label",
+          "dt_chunks",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_name",
+          "dt_corpus_variant",
+          "dt_digest_add",
+          "dt_digest_hex",
+          "dt_digest_init",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_explore",
+          "dt_gate_order",
+          "dt_gen_choice",
+          "dt_gen_names",
+          "dt_launch_key",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_message",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_oracle_hash",
+          "dt_prepare",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_rng_range",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_seed_of",
+          "dt_sidecar_checked",
+          "dt_sidecar_directive",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_sidecar_tests",
+          "dt_state_value"
+        ]
+      },
+      "contract-difftest-lean-paths": {
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "case_count": 1,
+        "cases_sha256": "22a6d70e8d7199d720e78c583bd7b6dfe083eb0a5261620c05f53383ffd9f1ed",
+        "calls": [
+          "dt_batch_claim",
+          "dt_batch_label",
+          "dt_batch_plan",
+          "dt_batch_range",
+          "dt_batch_result",
+          "dt_batch_slots",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_digest_add",
+          "dt_digest_hex",
+          "dt_digest_init",
+          "dt_expectations_on",
+          "dt_launch_key",
+          "dt_lean_split",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_oracle_hash",
+          "dt_prepare",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_seed_of",
+          "dt_sidecar_path",
+          "dt_state_value"
+        ]
+      },
+      "contract-difftest-lean-gate": {
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "case_count": 1,
+        "cases_sha256": "f898b0214f391feb5b4fedb9cceca96fa99f5ff5e23b29def2d17814608db0ea",
+        "calls": [
+          "dt_batch_label",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_variant",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
+          "dt_launch_key",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_oracle_hash",
+          "dt_prepare",
+          "dt_record",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_seed_of",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_state_value"
+        ]
+      },
+      "contract-difftest-ignored": {
+        "exit": 101,
+        "passed": 5,
+        "failed": 5,
+        "ignored": 0,
+        "failures": [
+          "lowering::tests::executable_rows_are_checked_against_their_substituted_source",
+          "lowering::tests::landings_check_the_configuration_after_queued_continuations",
+          "lowering::tests::payload_enum_and_id_match_between_lean_and_vm",
+          "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations",
+          "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals"
+        ],
+        "case_count": 10,
+        "cases_sha256": "9168f32d2073bb357ae5940a13acf63757a227c167cdb08cd06ad823f5d97aca",
+        "cases": {
+          "gate::tests::hourly_refuses_edited_expectations_without_writing": "ok",
+          "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget": "ok",
+          "lowering::tests::executable_rows_are_checked_against_their_substituted_source": "FAILED",
+          "lowering::tests::landings_check_the_configuration_after_queued_continuations": "FAILED",
+          "lowering::tests::payload_enum_and_id_match_between_lean_and_vm": "FAILED",
+          "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations": "FAILED",
+          "observe_tests::a_held_press_counts_due_receipts_across_refusals": "ok",
+          "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals": "FAILED",
+          "observe_tests::a_removed_site_stays_dead_even_when_recreated_before_the_press": "ok",
+          "observe_tests::state_paths_match_on_runner_and_lean_observations": "ok"
+        },
+        "calls": [
+          "dt_batch_claim",
+          "dt_batch_label",
+          "dt_batch_plan",
+          "dt_batch_range",
+          "dt_batch_result",
+          "dt_batch_slots",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_variant",
+          "dt_digest_add",
+          "dt_digest_hex",
+          "dt_digest_init",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
+          "dt_launch_key",
+          "dt_lean_split",
+          "dt_lower_hex",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_oracle_hash",
+          "dt_prepare",
+          "dt_record",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_seed_of",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_state_value"
+        ],
+        "output": [
+          "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/dt_impl/lowering.rs:511:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/dt_impl/lowering.rs:547:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/dt_impl/lowering.rs:647:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/dt_impl/lowering.rs:598:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/dt_impl/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
+        ]
+      }
+    },
+    "stock": {
+      "contract-difftest": {
+        "exit": 101,
+        "passed": 101,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
+        ],
+        "case_count": 112,
+        "cases_sha256": "c1c37a4d3664956280bf55f14d5d5d2a0be758a0fe00a12570603d44662c3a0e",
+        "recorded_gate": true,
+        "output": [
+          "thread '<unnamed>' panicked at semantics/difftest/src/suggest_tests.rs:211:25:\nnot suggested without existing block: caltrain: chooseScheme writes only none\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' panicked at semantics/difftest/src/suggest_tests.rs:222:43:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
+        ]
+      },
+      "contract-difftest-ignored": {
+        "exit": 101,
+        "passed": 5,
+        "failed": 5,
+        "ignored": 0,
+        "failures": [
+          "lowering::tests::executable_rows_are_checked_against_their_substituted_source",
+          "lowering::tests::landings_check_the_configuration_after_queued_continuations",
+          "lowering::tests::payload_enum_and_id_match_between_lean_and_vm",
+          "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations",
+          "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals"
+        ],
+        "case_count": 10,
+        "cases_sha256": "9168f32d2073bb357ae5940a13acf63757a227c167cdb08cd06ad823f5d97aca",
+        "cases": {
+          "gate::tests::hourly_refuses_edited_expectations_without_writing": "ok",
+          "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget": "ok",
+          "lowering::tests::executable_rows_are_checked_against_their_substituted_source": "FAILED",
+          "lowering::tests::landings_check_the_configuration_after_queued_continuations": "FAILED",
+          "lowering::tests::payload_enum_and_id_match_between_lean_and_vm": "FAILED",
+          "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations": "FAILED",
+          "observe_tests::a_held_press_counts_due_receipts_across_refusals": "ok",
+          "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals": "FAILED",
+          "observe_tests::a_removed_site_stays_dead_even_when_recreated_before_the_press": "ok",
+          "observe_tests::state_paths_match_on_runner_and_lean_observations": "ok"
+        },
+        "output": [
+          "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/src/lowering.rs:546:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/src/lowering.rs:582:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/src/lowering.rs:682:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/src/lowering.rs:633:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/src/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
+        ]
+      }
+    },
+    "stream_api": {
+      "exit": 0,
+      "streams": 2004,
+      "calls": [
+        "dt_rng_below",
+        "dt_rng_chance",
+        "dt_rng_new",
+        "dt_rng_next_u64",
+        "dt_rng_pick",
+        "dt_rng_range",
+        "dt_rng_weighted"
+      ],
+      "sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
+      "matched": true
+    },
+    "missing_calls": [],
+    "fresh_gate": {
+      "adapter": {
+        "exit": 0,
+        "output": "difftest gate: 17 programs, 24 cases agree with fresh Lean observations",
+        "calls": [
+          "dt_batch_label",
+          "dt_chunks",
+          "dt_cli_route",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_corpus",
+          "dt_corpus_key",
+          "dt_corpus_variant",
+          "dt_directory",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_gate_checksum",
+          "dt_gate_frame",
+          "dt_gate_hash",
+          "dt_gate_input",
+          "dt_gate_mode",
+          "dt_gate_order",
+          "dt_gate_program",
+          "dt_gate_publish",
+          "dt_gate_same",
+          "dt_gate_walk",
+          "dt_launch_key",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_oracle_hash",
+          "dt_prepare",
+          "dt_record",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_seed_of",
+          "dt_sidecar_load",
+          "dt_sidecar_path",
+          "dt_state_value"
+        ]
+      }
+    },
+    "cli": {
+      "adapter": {
+        "cases": [
+          {
+            "args": [
+              "verify",
+              "semantics/corpus/counter.contract",
+              "--runner-only",
+              "--walks",
+              "2",
+              "--steps",
+              "8",
+              "--confirm",
+              "0",
+              "--walk-seed",
+              "0x1234"
+            ],
+            "exit": 0,
+            "stdout": "undeliverable parser step kinds: drag, size (after launch), epoch, time zone, at, locale, prefer, before data, answer fetch, fail fetch, fail call, pass fetch, request, fresh, seed, type key, pick, authorize, clipboard, rotate, fold, await keyboard, resize, screenshot, expect refusal, expect layout, reload, close, back, midi, perf, expect perf, expect request, expect no requests, expect no failures\ndelivered forms: tap press without modifiers; type replacement; clock +N, data, settle, until state (fields and indices included); leading size (no layout); expect (host-only reads omitted)\nWHOLE semantics/corpus/counter.contract: increments\nrunner: <elapsed>; 4 search scripts; 0 findings; 0 shrink candidates\nproperties: 0 held, 0 false, 0 counted only, 0 not exercised; 0 violations, 0 counted-only line steps\ncommit kinds the trace leaves out: a transport's or MIDI port's answer, a re-ask, a wake's delivery and expiry, a drop deadline, a transport-end action, the advance tail's presence, polls, live times, text-axis frames\nworld: settle omits host waits on motion, scrolling and hatches, seeks to re-ask due times (the oracle schedules none), and advances to animation ends\nObserved over 4 scripts and 42 steps and code-consistent, not proved; keep the ones the app means:\n\nafter clock \"the clock writes only none\"\n  writes none\n\nafter \"add\" \"add writes only count label\"\n  only writes count label\n\nafter \"inc\" \"inc writes only count\"\n  only writes count\n\nverify receipt \u2014 reproduce: contract verify semantics/corpus/counter.contract --walks 2 --steps 8 --walk-seed 0x0000000000001234 --confirm 0 --runner-only\n  app sha256:6191d76a99b8a03cfb16cbfee8c8c13ce915e1fdda55ce0e68e805884d2eb02e  tests sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  embedding sha256:91a50e9cf80868d1dfecbbca2adbcc5b15bf1eccf33875dce55911482b20bec8  exact3 unknown\n  scripts: 1 tests delivered (1 whole; 0 in part: none; 0 skipped: none), 1 explored, 2 walks\n  delivery: 0 settle bounds; 0 test-clock advances, 0 bounds\n  clock until: 0 met, 0 not met\n  steps: 42 (0 with more than one commit; 0 with a commit the trace leaves out); stores: empty, 0 seeded\n  actions: committed 2 of 2 (never reached: none); clock actions 0 of 0\n  properties: 0 held, 0 false, 0 counted only, 0 not exercised\n  suggestions: 7 observed candidates; 3 printed; 4 dropped (frame 0, set 1, stays 1, whole 2); 0 widened by code; 0 already in tests after widening; precision <elapsed>\n    dropped whole \"count is a whole number\": action `inc` at 8:5: `count` write: the value is not bounded (free input, host value or unsupported expression)\n    dropped whole \"double is a whole number\": `double`: the value is not bounded (free input, host value or unsupported expression)\n    dropped set \"label is one of 3 values\": action `add` at 12:5: `label` write: the value is not bounded (free input, host value or unsupported expression)\n    dropped stays \"label stays \\\"hi!!\\\"\": action `add` at 12:5: `label` may be reset after the latch\n  refusals: 0 of the app's own (above); 0 of class T; 4 of the world's; 0 limit; 0 cycle; 0 value; 0 unclassified\n  world: seeded oracle answering at once and never failing; tap, type, land and clock events only; no reload, no late answer, no host input; settle omits host waits on motion, scrolling and hatches, seeks to re-ask due times (the oracle schedules none), and advances to animation ends\n  semantics: did not run: --runner-only; runner <elapsed>; semantics <elapsed>; shrink candidates: 0 runner, 0 two-engine\n",
+            "stderr": ""
+          },
+          {
+            "args": [
+              "verify",
+              "--walks",
+              "18446744073709551616"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --walks needs an unsigned integer\n"
+          },
+          {
+            "args": [
+              "verify",
+              "file",
+              "--prove"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --prove needs a module name\n"
+          },
+          {
+            "args": [
+              "verify",
+              "--unknown"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: unknown argument --unknown\nusage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "--help"
+            ],
+            "exit": 0,
+            "stdout": "usage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n",
+            "stderr": ""
+          }
+        ],
+        "elapsed": [
+          "0.018s",
+          "0.018s",
+          "0.000s",
+          "0.000316s"
+        ],
+        "calls": [
+          "dt_census_capacity",
+          "dt_census_observe",
+          "dt_census_passed",
+          "dt_chunks",
+          "dt_cli_route",
+          "dt_cli_verify",
+          "dt_corpus_name",
+          "dt_expect_view",
+          "dt_expectations_on",
+          "dt_explore",
+          "dt_launch_key",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_mutation_clock",
+          "dt_observe_value",
+          "dt_prepare",
+          "dt_property_step",
+          "dt_receipt_command",
+          "dt_receipt_names",
+          "dt_rng_new",
+          "dt_rng_next_u64",
+          "dt_script_delivered",
+          "dt_script_holds",
+          "dt_script_kind",
+          "dt_script_number",
+          "dt_seed_of",
+          "dt_state_value",
+          "dt_suggest_frame",
+          "dt_verify_files",
+          "dt_verify_list",
+          "dt_walk_pick"
+        ]
+      },
+      "stock": {
+        "cases": [
+          {
+            "args": [
+              "verify",
+              "semantics/corpus/counter.contract",
+              "--runner-only",
+              "--walks",
+              "2",
+              "--steps",
+              "8",
+              "--confirm",
+              "0",
+              "--walk-seed",
+              "0x1234"
+            ],
+            "exit": 0,
+            "stdout": "undeliverable parser step kinds: drag, size (after launch), epoch, time zone, at, locale, prefer, before data, answer fetch, fail fetch, fail call, pass fetch, request, fresh, seed, type key, pick, authorize, clipboard, rotate, fold, await keyboard, resize, screenshot, expect refusal, expect layout, reload, close, back, midi, perf, expect perf, expect request, expect no requests, expect no failures\ndelivered forms: tap press without modifiers; type replacement; clock +N, data, settle, until state (fields and indices included); leading size (no layout); expect (host-only reads omitted)\nWHOLE semantics/corpus/counter.contract: increments\nrunner: <elapsed>; 4 search scripts; 0 findings; 0 shrink candidates\nproperties: 0 held, 0 false, 0 counted only, 0 not exercised; 0 violations, 0 counted-only line steps\ncommit kinds the trace leaves out: a transport's or MIDI port's answer, a re-ask, a wake's delivery and expiry, a drop deadline, a transport-end action, the advance tail's presence, polls, live times, text-axis frames\nworld: settle omits host waits on motion, scrolling and hatches, seeks to re-ask due times (the oracle schedules none), and advances to animation ends\nObserved over 4 scripts and 42 steps and code-consistent, not proved; keep the ones the app means:\n\nafter clock \"the clock writes only none\"\n  writes none\n\nafter \"add\" \"add writes only count label\"\n  only writes count label\n\nafter \"inc\" \"inc writes only count\"\n  only writes count\n\nverify receipt \u2014 reproduce: contract verify semantics/corpus/counter.contract --walks 2 --steps 8 --walk-seed 0x0000000000001234 --confirm 0 --runner-only\n  app sha256:6191d76a99b8a03cfb16cbfee8c8c13ce915e1fdda55ce0e68e805884d2eb02e  tests sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  embedding sha256:91a50e9cf80868d1dfecbbca2adbcc5b15bf1eccf33875dce55911482b20bec8  exact3 unknown\n  scripts: 1 tests delivered (1 whole; 0 in part: none; 0 skipped: none), 1 explored, 2 walks\n  delivery: 0 settle bounds; 0 test-clock advances, 0 bounds\n  clock until: 0 met, 0 not met\n  steps: 42 (0 with more than one commit; 0 with a commit the trace leaves out); stores: empty, 0 seeded\n  actions: committed 2 of 2 (never reached: none); clock actions 0 of 0\n  properties: 0 held, 0 false, 0 counted only, 0 not exercised\n  suggestions: 7 observed candidates; 3 printed; 4 dropped (frame 0, set 1, stays 1, whole 2); 0 widened by code; 0 already in tests after widening; precision <elapsed>\n    dropped whole \"count is a whole number\": action `inc` at 8:5: `count` write: the value is not bounded (free input, host value or unsupported expression)\n    dropped whole \"double is a whole number\": `double`: the value is not bounded (free input, host value or unsupported expression)\n    dropped set \"label is one of 3 values\": action `add` at 12:5: `label` write: the value is not bounded (free input, host value or unsupported expression)\n    dropped stays \"label stays \\\"hi!!\\\"\": action `add` at 12:5: `label` may be reset after the latch\n  refusals: 0 of the app's own (above); 0 of class T; 4 of the world's; 0 limit; 0 cycle; 0 value; 0 unclassified\n  world: seeded oracle answering at once and never failing; tap, type, land and clock events only; no reload, no late answer, no host input; settle omits host waits on motion, scrolling and hatches, seeks to re-ask due times (the oracle schedules none), and advances to animation ends\n  semantics: did not run: --runner-only; runner <elapsed>; semantics <elapsed>; shrink candidates: 0 runner, 0 two-engine\n",
+            "stderr": ""
+          },
+          {
+            "args": [
+              "verify",
+              "--walks",
+              "18446744073709551616"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --walks needs an unsigned integer\n"
+          },
+          {
+            "args": [
+              "verify",
+              "file",
+              "--prove"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: --prove needs a module name\n"
+          },
+          {
+            "args": [
+              "verify",
+              "--unknown"
+            ],
+            "exit": 2,
+            "stdout": "",
+            "stderr": "difftest: unknown argument --unknown\nusage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n"
+          },
+          {
+            "args": [
+              "--help"
+            ],
+            "exit": 0,
+            "stdout": "usage:\n  difftest gate [--record | --refresh]\n  difftest corpus [<dir|file>\u2026]\n  difftest explore <dir|file>\u2026\n  difftest verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n  difftest quick [--base <rev>]\n  difftest random [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest numbers [--seed <u64>] [--count <n>]\n  difftest arith [--seed <u64>] [--count <n>]\n  difftest types [--seed <u64>] [--count <n>]\n  difftest show <seed>\n  difftest lowering [--seed <u64>] [--count <n>] [--batch <n>]\n  difftest lowering-corpus [<dir|file>\u2026]\n  difftest expansion [<dir|file>\u2026] [--seed <u64>] [--count <n>] [--batch <n>]\n",
+            "stderr": ""
+          }
+        ],
+        "elapsed": [
+          "0.053s",
+          "0.053s",
+          "0.000s",
+          "0.000371s"
+        ],
+        "calls": []
+      }
+    }
+  }
+}

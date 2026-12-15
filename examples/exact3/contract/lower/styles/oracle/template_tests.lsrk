@@ -1,0 +1,25 @@
+fn cl_styles_test_template(parts: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var flat: FixedArray[u8,128]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let result=cl_styles_template_words(parts:, edit flat: flat.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if result!=code or as_u32(code)!=expected.len: return false
+  let bytes=dst.as_slice()
+  return cl_same(a: bytes.take(expected.len), b: expected)
+
+fn cl_styles_bad_template(parts: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var flat: FixedArray[u8,3]=fixed_new()
+  var dst: FixedArray[u8,7]=fixed_new()
+  return cl_styles_template_words(parts:, edit flat: flat.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_template_boundary() -> bool:
+  facets no_gc, fuel
+  if not cl_styles_bad_template(b"\x00\x01"): return false
+  if not cl_styles_bad_template(b"\x00\x01\x00\x00\x00"): return false
+  if not cl_styles_bad_template(b"\x00\x01\x00\x00\x00\xff"): return false
+  if not cl_styles_bad_template(b"\x04\x00\x00\x00\x00"): return false
+  if not cl_styles_bad_template(b"\x02\x01\x00\x00\x00a"): return false
+  if not cl_styles_bad_template(b"\x00\x04\x00\x00\x00abcd"): return false
+  if not cl_styles_bad_template(b"\x00\x01\x00\x00\x00a"): return false
+  return not cl_styles_bad_template(b"\x02\x00\x00\x00\x00")

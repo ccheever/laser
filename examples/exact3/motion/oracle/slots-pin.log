@@ -1,0 +1,11 @@
+stock {'exact-motion': 273, 'exact-web-motion': 13}
+{'velocity': 171, 'word': 132, 'easing': 317, 'math': 509, 'spring': 14049, 'uikit': 22755, 'property': 593, 'color': 609, 'path': 352, 'transition': 653, 'parse': 223, 'animation': 679, 'animation_parse': 327, 'engine_slots': 15904, 'engine_links': 1173} 205 mutations refused
+integrated {'exact-motion': 273, 'exact-web-motion': 13}
+Traceback (most recent call last):
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/check.py", line 420, in <module>
+    main()
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/check.py", line 307, in main
+    integrate()
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/check.py", line 416, in integrate
+    assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
+AssertionError: compiler changed, repeat the run

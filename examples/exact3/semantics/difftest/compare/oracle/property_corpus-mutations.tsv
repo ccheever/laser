@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/property_corpus.lsrk	9	1	end<file.len and file[end]!=47	false	refused	1	while end<file.len and file[end]!=47: end+=1
+compare/property_corpus.lsrk	9	1	and	or	refused	1	while end<file.len and file[end]!=47: end+=1
+compare/property_corpus.lsrk	13	1	false	true	refused	1	return false
+compare/property_corpus.lsrk	18	1	file[end-1]==47	false	refused	1	if file[end-1]==47:
+compare/property_corpus.lsrk	23	1	end-start==1 and file[start]==46	false	refused	1	if end-start==1 and file[start]==46:
+compare/property_corpus.lsrk	26	1	end-start==2 and file.eq_at(start,b"..")	true	refused	1	if end-start==2 and file.eq_at(start,b".."): return 0
+compare/property_corpus.lsrk	28	1	>	>=	refused	1	while i>start+1:
+compare/property_corpus.lsrk	44	1	==	!=	refused	1	if file[stem-1]==46 and (stem==1 or file[stem-2]==47) and stem<file.len:
+compare/property_corpus.lsrk	44	1	or	and	refused	1	if file[stem-1]==46 and (stem==1 or file[stem-2]==47) and stem<file.len:
+compare/property_corpus.lsrk	44	1	==	!=	refused	1	if file[stem-1]==46 and (stem==1 or file[stem-2]==47) and stem<file.len:
+compare/property_corpus.lsrk	44	1	file[stem-1]==46 and (stem==1 or file[stem-2]==47) and stem<file.len	false	refused	1	if file[stem-1]==46 and (stem==1 or file[stem-2]==47) and stem<file.len:
+compare/property_corpus.lsrk	51	1	n<=as_u64(path.len)	true	refused	1	if n<=as_u64(path.len):
+compare/property_corpus.lsrk	51	1	<=	<	SURVIVED	1	if n<=as_u64(path.len):
+compare/property_corpus.lsrk	52	1	<	<=	refused	0	for i in 0..<stem: path[i]=file[i]
+compare/property_corpus.lsrk	53	1	<	<=	refused	0	for i in 0..<suffix.len: path[stem+i]=suffix[i]
+compare/property_corpus.lsrk	61	1	request==1	false	refused	1	if request==1:
+compare/property_corpus.lsrk	64	1	base_validate(bytes)!=as_u64(bytes.len)	true	refused	0	if base_validate(bytes)!=as_u64(bytes.len): return 4
+compare/property_corpus.lsrk	68	1	==	!=	refused	1	if line.len==0 or line[line.len-1]!=34: return 0
+compare/property_corpus.lsrk	69	1	refused	true	refused	1	if refused:
+compare/property_corpus.lsrk	81	1	p<source.len	false	refused	1	while p<source.len:
+compare/property_corpus.lsrk	84	1	next>=0	true	refused	1	if next>=0:
+compare/property_corpus.lsrk	86	1	end>p and source[end-1]==13	false	refused	1	if end>p and source[end-1]==13: end-=1
+compare/property_corpus.lsrk	89	1	<	<=	SURVIVED	1	if count<values.len:
+compare/property_corpus.lsrk	89	1	count<values.len	true	SURVIVED	1	if count<values.len:
+compare/property_corpus.lsrk	92	1	<	<=	SURVIVED	1	if next<0: break
+compare/property_corpus.lsrk	98	1	<	<=	refused	0	for i in 0..<ends.len:
+compare/property_corpus.lsrk	100	1	substring	false	refused	1	if substring:
+compare/property_corpus.lsrk	101	1	base_find(s: msg, needle: name, start: 0)>=0	true	refused	1	if base_find(s: msg, needle: name, start: 0)>=0: return i
+compare/property_corpus.lsrk	111	1	refused.len==0	true	refused	1	if refused.len==0:
+compare/property_corpus.lsrk	111	1	refused.len==0	false	refused	1	if refused.len==0:
+compare/property_corpus.lsrk	112	1	success	true	refused	1	if success: return 0
+compare/property_corpus.lsrk	118	1	==	!=	refused	1	if dt_sidecar_find(name: reason, messages:, ends:, substring: true)==0xffffffff: return 3
+compare/property_corpus.lsrk	123	1	==	!=	refused	1	if count==0 and completed==0: return 1
+compare/property_corpus.lsrk	131	1	end-start==name.len and source.eq_at(start,name)	true	refused	1	if end-start==name.len and source.eq_at(start,name): return true
+compare/property_corpus.lsrk	131	1	end-start==name.len and source.eq_at(start,name)	false	refused	1	if end-start==name.len and source.eq_at(start,name): return true
+compare/property_corpus.lsrk	143	1	<	<=	refused	0	for i in 0..<expected.len:
+compare/property_corpus.lsrk	152	1	announce	false	refused	1	if announce: detail[0]=expected.len
+compare/property_corpus.lsrk	154	1	<	<=	refused	0	for i in 0..<ends.len:
+compare/property_corpus.lsrk	156	1	not dt_sidecar_expected(source:, values: expected, name:)	true	refused	1	if not dt_sidecar_expected(source:, values: expected, name:):
+compare/property_corpus.lsrk	156	1	not dt_sidecar_expected(source:, values: expected, name:)	false	refused	1	if not dt_sidecar_expected(source:, values: expected, name:):

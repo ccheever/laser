@@ -1,0 +1,15 @@
+// The public part of a Rust id fails to distinguish these two histories.
+// Stage the unchanged render-core types.lsrk beside this file.
+from "types.lsrk" import RcPayloadId, RcClipId
+
+@export_abi
+pub fn test_payload_identity() -> bool:
+	let a=RcPayloadId(index: 3, len: 1, owner: 1, renderer: 2, generation: 5)
+	let b=RcPayloadId(index: 3, len: 1, owner: 1, renderer: 2, generation: 6)
+	return a.index==b.index and a.len==b.len and a.generation!=b.generation
+
+@export_abi
+pub fn test_clip_identity() -> bool:
+	let a=RcClipId(slot: 1, owner: 3, renderer: 2, generation: 5)
+	let b=RcClipId(slot: 1, owner: 3, renderer: 7, generation: 5)
+	return a.slot==b.slot and a.renderer!=b.renderer

@@ -160,6 +160,11 @@ pub enum Ty {
     V256U8,
     /// Inline fixed-size scalar array `FixedArray[T, N]` (`LLP 0016 §1.5`, zero heap alloc).
     FixedArray { elem: ScalarTy, len: u32 },
+    /// @ref LLP 0040.002.001#revised-trial — backing local, never a parameter.
+    FixedRows {
+        row: RecordId,
+        len: u32,
+    },
     /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
     ViewBundle,
     /// Hazelnut gradual hole type (`~` consistent with every type for total elaboration).
@@ -167,6 +172,15 @@ pub enum Ty {
 }
 
 impl Ty {
+    /// @ref LLP 0043.025.002#imported-declarations — identity dependencies
+    /// of shared K signatures. Eligibility still requires a checked layout.
+    pub fn k_record_dependency(self) -> Option<RecordId> {
+        match self {
+            Self::Record(r) | Self::Arena(r) | Self::SlabView(r) | Self::RowEdit(r) => Some(r),
+            _ => None,
+        }
+    }
+
     pub const fn representation(self) -> Self {
         match self {
             Self::Scalar(s) => Self::Scalar(s.representation()),
@@ -306,6 +320,9 @@ impl FieldLayout {
 
 #[derive(Clone, Debug)]
 pub struct RecordDef {
+    /// Original sibling for a direct native K import. The local copy
+    /// stays private even when a public function mentions it.
+    pub defining_mod: Option<String>,
     pub ownership: OwnershipKind,
     pub id: RecordId,
     pub name: String,
@@ -316,6 +333,20 @@ pub struct RecordDef {
     pub size: u32,
     pub align: u32,
     pub span: Span,
+}
+
+impl RecordDef {
+    // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+    // A nonempty record awaiting layout cannot select the small-record ABI.
+    pub fn resolved(records: &[Self], id: RecordId) -> Option<&Self> {
+        records
+            .get(id.0 as usize)
+            .filter(|r| r.id == id && r.align != 0 && (r.size != 0 || r.fields.is_empty()))
+    }
+
+    pub fn origin<'a>(&'a self, module_name: &'a str) -> &'a str {
+        self.defining_mod.as_deref().unwrap_or(module_name)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -428,6 +459,10 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),
         Ty::V256U8 => (32, 16),
+        Ty::FixedRows { row, len } => {
+            let (size, align) = ty_size_align(Ty::Record(row), records);
+            (size.saturating_mul(len), align)
+        }
         Ty::FixedArray { elem, len } => {
             let (sz, al) = elem.size_align();
             (sz.saturating_mul(len.max(1)), al)

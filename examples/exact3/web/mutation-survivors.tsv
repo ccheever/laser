@@ -1,0 +1,26 @@
+file	line	class	was	became	reason
+route_embed.lsrk	28	1	<	<=	Production scopes :host and :scope are nonempty. The next offset is positive or -1.
+route_embed.lsrk	28	3	0	1	Production scopes :host and :scope are nonempty. The next offset is positive or -1.
+route_embed.lsrk	36	1	<	<=	The container prefix contains 21 bytes. A successful append cannot end at zero.
+route_embed.lsrk	36	3	0	1	The container prefix contains 21 bytes. A successful append cannot end at zero.
+route_embed.lsrk	51	1	<	<=	The shadow header contains 20 bytes. Zero is unreachable.
+route_embed.lsrk	51	3	0	1	The shadow header contains 20 bytes. Zero is unreachable.
+route_embed.lsrk	61	1	<	<=	Writing the first scope delimiter advances by 25 bytes or fails.
+route_embed.lsrk	61	3	0	1	Writing the first scope delimiter advances by 25 bytes or fails.
+route_embed.lsrk	63	1	<	<=	The initial delimiter already advanced 25 bytes even when the hash is empty.
+route_embed.lsrk	63	3	0	1	The initial delimiter already advanced 25 bytes even when the hash is empty.
+route_embed.lsrk	65	1	<	<=	The opening scope and both delimiters already occupy at least 51 bytes.
+route_embed.lsrk	65	3	0	1	The opening scope and both delimiters already occupy at least 51 bytes.
+route_embed.lsrk	82	2	<<	>>	The standalone embed options constructor always sets the optional element handle to zero. Shifting zero leaves zero.
+route_embed.lsrk	82	3	32	33	The standalone embed options constructor always sets the optional element handle to zero. Shifting zero leaves zero.
+route_embed.lsrk	82	3	32	31	The standalone embed options constructor always sets the optional element handle to zero. Shifting zero leaves zero.
+route_embed.lsrk	94	1	<	<=	Both history templates have a nonempty prefix. On success the initial offset exceeds zero.
+route_embed.lsrk	94	3	0	1	Both history templates have a nonempty prefix. On success the initial offset exceeds zero.
+route_embed.lsrk	96	1	<	<=	A quoted JSON string needs at least two quote bytes. A zero result is impossible.
+route_embed.lsrk	96	3	0	1	A quoted JSON string needs at least two quote bytes. A zero result is impossible.
+route_embed.lsrk	122	1	>	>=	Only equality at the maximum changes branch. Both branches return the maximum.
+route_embed.lsrk	122	3	4294967295	4294967294	Only equality at the maximum changes branch. Both branches return the maximum.
+windows.lsrk	5	1	>	>=	Only equality at 65536 changes branch. Either branch grants 65536.
+windows.lsrk	5	3	65536	65535	Only equality at 65536 changes branch. Either branch grants 65536.
+windows.lsrk	34	3	5	6	Phase 6 reaches the history writer and fails its mode check with the same -3 before any write. Short progress or a refused cut also returns -3.
+windows.lsrk	42	3	0	1	Each phase overwrites written before reading it.

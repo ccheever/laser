@@ -1,0 +1,52 @@
+// The directory can contain a broken fvar followed by a usable one.
+// Once a slice fits, even an empty slice ends the directory search.
+fn cl_assets_be16(s: Slice[u8], i: u32) -> u32:
+  return (as_u32(s[i])<<8)|as_u32(s[i+1])
+
+fn cl_assets_be32(s: Slice[u8], i: u32) -> u32:
+  return (cl_assets_be16(s:, i:)<<16)|cl_assets_be16(s:, i: i+2)
+
+fn cl_assets_fixed(s: Slice[u8], i: u32) -> f32:
+  let signed=as_i32(cl_assets_be32(s:, i:))
+  return f64_to_f32(i64_to_f64(as_i64(signed))/65536.0)
+
+fn cl_assets_ranges(s: Slice[u8], edit pairs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if s.len<12: return 0
+  let first=cl_assets_be16(s:, i: 4)
+  let count=cl_assets_be16(s:, i: 8)
+  let stride=cl_assets_be16(s:, i: 10)
+  var mask: u32=0
+  for i in 0..<count:
+    let at=first+i*stride
+    if at>s.len or s.len-at<16: break
+    let low=cl_assets_fixed(s:, i: at+4)
+    let high=cl_assets_fixed(s:, i: at+12)
+    if low>high: continue
+    var slot: u32=0
+    if s.eq_at(at,b"wdth"):
+      slot=2
+    else if not s.eq_at(at,b"wght"):
+      continue
+    pairs[slot]=f32_to_bits(low)
+    pairs[slot+1]=f32_to_bits(high)
+    mask=mask|(1+(slot>>1))
+  return mask
+
+// Four slots in ClAxes field order. Only pairs selected by the mask
+// (1 weight, 2 width) are published. A short buffer returns 4 unchanged.
+@export_abi
+pub fn cl_font_axes_read(s: Slice[u8], edit pairs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if pairs.len<4: return 4
+  if s.len<6: return 0
+  let count=cl_assets_be16(s:, i: 4)
+  for i in 0..<count:
+    let at=12+i*16
+    if at>s.len or s.len-at<16: break
+    if not s.eq_at(at,b"fvar"): continue
+    let start=cl_assets_be32(s:, i: at+8)
+    let size=cl_assets_be32(s:, i: at+12)
+    if start<=s.len and size<=s.len-start:
+      return cl_assets_ranges(s: s.tail(start).take(size), edit pairs:)
+  return 0

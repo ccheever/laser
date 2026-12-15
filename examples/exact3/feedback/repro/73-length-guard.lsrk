@@ -1,0 +1,4 @@
+pub fn four(name: Slice[u8]) -> bool:
+	facets no_gc
+	certify no_trap, bounds_eliminated
+	return name.len==4 and name.eq_at(0,b"word")

@@ -1,0 +1,76 @@
+// Per-frame scratch. Zero denotes an empty slot. Store each id plus one
+// in a wide word so zero and the largest FragmentId remain distinct.
+const GD_BAD_HOLD: u64=8589934592
+
+record GdHoldState:
+	active: bool
+	draining: bool
+	next_id: u32
+	first_held: u32
+	pre: GdPrebuilt
+	refs: GdChildFragments
+
+fn gd_empty_holds() -> GdHoldState:
+	let pre=GdPrebuilt(arena: 0, ids: 0, count: 0)
+	let refs=GdChildFragments(arena: 0, has_arena: 0, retained: 0, count: 0, has_root: 0, root: 0)
+	return GdHoldState(active: false, draining: false, next_id: 0, first_held: 0, pre:, refs:)
+
+fn gd_hold_action(edit s: GdHoldState, edit ids: Arena[u64], edit retained: Arena[u32], op,index,id: u32) -> u64:
+	facets fuel
+	if op==0:
+		if s.active or ids.len!=0: return GD_BAD_HOLD
+		for i in 0..<index:
+			if not ids.push(0): return GD_BAD_HOLD
+		s.active=true
+		s.pre=GdPrebuilt(arena: id, ids: 0, count: index)
+		s.refs=GdChildFragments(arena: id, has_arena: 1, retained: 0, count: 0, has_root: 0, root: 0)
+		return 0
+	if not s.active: return GD_BAD_HOLD
+	if op<=3:
+		if s.draining or index>=s.pre.count: return GD_BAD_HOLD
+		let old=ids.at(index)
+		if op==1: ids[index]=as_u64(id)+1
+		if op==2: ids[index]=0
+		return old
+	if op==4:
+		s.draining=true
+		let n=s.pre.count
+		for i in s.next_id..<n:
+			let value=ids.at(i)
+			s.next_id=i+1
+			if value!=0:
+				ids[i]=0
+				return value
+		return 0
+	var refs=s.refs
+	if op==5:
+		if s.first_held!=0 or not retained.push(id): return GD_BAD_HOLD
+		refs.count=refs.count+1
+		s.refs=refs
+		return 0
+	if op==6 or op==7:
+		if refs.count==0: return 0
+		var slot=s.first_held
+		if op==7: slot=retained.len-1
+		let result=retained.at(slot)
+		if op==7:
+			retained.pop()
+		else:
+			s.first_held=s.first_held+1
+		refs.count=refs.count-1
+		s.refs=refs
+		return as_u64(result)+1
+	if op==8:
+		if refs.has_root!=0: return GD_BAD_HOLD
+		refs.has_root=1
+		refs.root=id
+		s.refs=refs
+		return 0
+	if op==9:
+		if refs.has_root==0: return 0
+		refs.has_root=0
+		s.refs=refs
+		return as_u64(refs.root)+1
+	if op==10: return as_u64(refs.count)
+	if op==11: return as_u64(refs.has_root)
+	return GD_BAD_HOLD

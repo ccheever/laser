@@ -1,0 +1,67 @@
+// Keep owed-by and due separate: zero is a legal cause. The caller stores
+// the pair in the hook so a turn or a delivery observes the same account.
+// Actions: 1 accumulate, 2 take once, 3 replace cause and clear on answer.
+@export_abi
+pub fn eo_debt(edit pair: Slice[u64], action: u32, ticket: u64, due: bool) -> bool:
+	if pair.len<2: return false
+	if action==1:
+		if due: pair[1]=1
+		return false
+	if action==2:
+		let owed=pair[1]!=0
+		pair[1]=0
+		return owed
+	if action==3:
+		pair[0]=ticket
+		pair[1]=0
+	return false
+
+// Publication requests. The rollback must execute *inside* the core's
+// refused turn. The callback supplies phase 2 while the backup is live.
+// 1 begin, 2 apply, 3 restore, 4 conclude accepted, 5/6 success/failure log.
+@export_abi
+pub fn eo_publish(phase: u32, present, accepted: bool) -> u32:
+	if not present: return 0
+	if phase==0: return 1
+	if phase==1: return 2
+	if phase==2: return 3
+	if phase==3:
+		if accepted: return 4
+		return 6
+	if phase==4: return 5
+	return 0
+
+@export_abi
+pub fn eo_scroll(scroll, accepted, queued: bool) -> bool:
+	return scroll and (accepted or queued)
+
+// Clamp only an inadmissible sample. Preserve the sign of negative zero.
+@export_abi
+pub fn eo_launch(sample: f64) -> f64:
+	if sample>=0.0 and sample<=9007199254740991.0: return sample
+	return 0.0
+
+// Cursor log is a series of byte lengths and UTF-8 tokens. A zero-length
+// token is distinct from no cursor. Return 1 for duplicate, 2 for absent,
+// 0 for a truncated loan. A refusal never appends anything.
+@export_abi
+pub fn eo_cursor(log, token: Slice[u8]) -> u32:
+	var p: u32=0
+	while p<log.len:
+		if log.len-p<4: return 0
+		let n=log.read_u32_le(p)
+		p+=4
+		if n>log.len-p: return 0
+		if n==token.len and log.eq_at(p,token): return 1
+		p+=n
+	return 2
+
+@export_abi
+pub fn eo_store_cursor(edit buf: Slice[u8], at: u32, token: Slice[u8]) -> bool:
+	if at>buf.len or buf.len-at<4 or token.len>buf.len-at-4: return false
+	buf[at]=as_u8(token.len)
+	buf[at+1]=as_u8(token.len>>8)
+	buf[at+2]=as_u8(token.len>>16)
+	buf[at+3]=as_u8(token.len>>24)
+	for i in 0..<token.len: buf[at+4+i]=token[i]
+	return true

@@ -1,0 +1,13 @@
+// LLVM 22 recognizes the usual 32-bit carry chain as an i128
+// product and emits __multi3 for Wasm. Split x into two digits for
+// the carry only. Both terms and their sum are smaller than 2^48.
+fn lu_product(a,b: u64) -> LuWide:
+	facets no_gc
+	let lo=a&LU_MASK32
+	let hi=a>>32
+	let x=b&LU_MASK32
+	let y=b>>32
+	let carry=((lo*%(x>>16))+%((lo*%(x&65535))>>16))>>16
+	let t=(hi*%x)+%carry
+	let u=(lo*%y)+%(t&LU_MASK32)
+	return LuWide(hi: (hi*%y)+%(t>>32)+%(u>>32), lo: a*%b)

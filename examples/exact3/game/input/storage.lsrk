@@ -5,6 +5,7 @@
 const GI_HEADER: u32=288
 const GI_FULL: u32=1
 const GI_INVALID: u32=2
+const GI_OVERFLOW: u32=3
 const GI_ROW: u32=10
 const GI_FAULT: u32=12
 const GI_VISITS: u32=13
@@ -127,13 +128,13 @@ fn gi_write_name(edit d: Slice[u8], at,c: u32) -> u32:
 	return gi_put(edit d:,at:,s: GI_NAMES.tail(start).take(gi_name(c+1)-start))
 
 fn gi_uint(edit d: Slice[u8],at: u32,v: u64) -> u32:
-	var a: FixedArray[u8,20]=fixed_new()
-	var q=v
-	var start: u32=20
-	for i in 0..<20:
-		start-=1
-		a[start]=as_u8(q%10)+48
-		q=q/10
-		if q==0: break
-	return gi_put(edit d:,at:,s: a.as_slice().tail(start))
+	if at>d.len: return GI_NONE
+	let n=base_digits(bits: v,is_signed: false,edit dst: d.tail_mut(at))
+	if n<0: return GI_NONE
+	return at+as_u32(n)
 
+fn gi_float(edit d: Slice[u8],at,bits: u32) -> u32:
+	if at>d.len: return GI_NONE
+	let n=base_display(bits: as_u64(bits),single: true,json: false,edit dst: d.tail_mut(at))
+	if n<0: return GI_NONE
+	return at+as_u32(n)

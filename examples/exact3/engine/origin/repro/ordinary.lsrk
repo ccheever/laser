@@ -1,0 +1,3 @@
+// Plan::decode must reject collection magic before any origin callback.
+fn eo_plain_magic(envelope: Slice[u8]) -> u32:
+	return plan_plan_decode(envelope)

@@ -1,0 +1,8 @@
+file	line	was	became	result	first_failure
+values.lsrk	14	e>1075	e>1076	refused	FAIL laser_test_cr_num_17
+values.lsrk	111	id>=rtU	id>rtU	refused	FAIL laser_test_cr_value_bounds
+selection.lsrk	58	order>=	order>	refused	FAIL laser_test_cr_selected_records
+selection.lsrk	65	1..<n	0..<n	SURVIVED	-
+routes.lsrk	15	p[j+5]!=3	p[j+5]==0	refused	FAIL laser_test_cr_metadata_projection
+declarations.lsrk	179	policy=1	policy=2	refused	FAIL laser_test_cr_audit_23
+declarations.lsrk	103	eq<end	eq<=end	refused	FAIL laser_test_cr_mapping_ignores_bare_key

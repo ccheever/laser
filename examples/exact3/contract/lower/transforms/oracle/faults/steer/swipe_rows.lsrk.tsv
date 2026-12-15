@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+swipe_rows.lsrk	171	1	==	!=	refused	28	if kind==0 or kind==13:
+swipe_rows.lsrk	231	1	==	!=	SURVIVED	15	if warning or kind==4 or kind==3 or kind==5: return context
+swipe_rows.lsrk	243	1	not row and (context&8)!=0	true	SURVIVED	18	if not row and (context&8)!=0: step=step|256
+swipe_rows.lsrk	313	1	<	<=	SURVIVED	20	if attrs.len%4!=0 or own>count or dst.len<count: return CL_NONE

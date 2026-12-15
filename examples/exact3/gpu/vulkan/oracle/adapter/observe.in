@@ -1,0 +1,16 @@
+// Only in the test bridge. Record one completed call per entry and test thread.
+fn observed(which: u16, name: &str) {
+    use std::{cell::Cell, fs::OpenOptions, io::Write};
+    thread_local! { static SEEN: Cell<u16> = const { Cell::new(0) }; }
+    SEEN.with(|seen| {
+        let bit = 1 << which;
+        if seen.get() & bit == 0 {
+            seen.set(seen.get() | bit);
+            if let Some(path) = std::env::var_os("GV_OBSERVE") {
+                let event = format!("{}\t{name}\n", std::thread::current().name().unwrap_or("<unnamed>"));
+                OpenOptions::new().create(true).append(true).open(path).unwrap()
+                    .write_all(event.as_bytes()).unwrap();
+            }
+        }
+    });
+}

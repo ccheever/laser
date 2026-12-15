@@ -1,0 +1,29 @@
+// Expose the private pass for differential testing only.
+@export_abi
+pub fn plan_guard_probe(frame, data: Slice[u8], expected: u8, edit scratch, edit report: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if report.len!=6: return PLAN_NONE
+	var d=plan_collection_empty()
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var body=PlanBytes(offset: 0, len: 0)
+	let err=plan_collection_frame(data: frame, admission: 0, extended: true, projected: true, edit d:, edit body:, edit sites:, edit texts:, edit parts:)
+	if err.tag!=0: return PLAN_NONE
+	let need=plan_collection_body_space(d)
+	if scratch.len<need: return need
+	var at=PLAN_NONE
+	let e=plan_collection_body_check(data:, source: frame, d:, sites:, edit work:, parts:, texts:, extended: true, projected: true, expected:, edit scratch:, edit at:)
+	report[0]=as_u64(e.tag)
+	report[1]=as_u64(e.refusal.reason)
+	report[2]=as_u64(at)
+	let cause=e.refusal.error
+	report[3]=as_u64(cause.tag)
+	report[4]=cause.x
+	report[5]=cause.y
+	if cause.tag==PLAN_BAD_REFERENCE:
+		report[4]=as_u64(cause.table)
+		report[5]=as_u64(cause.row)|(as_u64(cause.field)<<32)
+	if cause.tag==PLAN_TABLE_DIGEST_MISMATCH: report[2]=as_u64(cause.table)
+	return 0

@@ -1,9 +1,4 @@
 // The writer commits whole chunks. Nested bodies have no leading zero.
-record GDFragment:
-	code: u32
-	text: u32
-	first: u32
-	count: u32
 
 fn gd_refusal(edit dst: Slice[u8], pos: u32, code: Slice[u8], nested: bool) -> u32:
 	if not gd_utf8(code): return GD_NONE
@@ -54,9 +49,6 @@ fn gd_less(x, y, sign: u64) -> bool:
 	if (x&sign)!=0: return x>y
 	return x<y
 
-record GDClamp:
-	bits: u64
-	code: u32
 
 fn gd_clamp(x, lo, hi, sign, inf: u64, code: u32) -> GDClamp:
 	if (lo&(~sign))>inf or (hi&(~sign))>inf or gd_less(x: hi, y: lo, sign:):
@@ -73,3 +65,66 @@ pub fn gd_clamp32(x, lo, hi: u32) -> GDClamp:
 @export_abi
 pub fn gd_clamp64(x, lo, hi: u64) -> GDClamp:
 	return gd_clamp(x:, lo:, hi:, sign: 0x8000000000000000, inf: 0x7ff0000000000000, code: 11)
+
+// One sink request. tag 1 borrows the supplied data, tag 2 sends the
+// inline buffer, tag 0 completes. The caller advances only after success.
+@export_abi
+pub fn gd_chunk(kind, part: u32, bits: u64, data: Slice[u8], edit word: Slice[u8]) -> GDReader:
+	var r=gd_reader()
+	if kind>7 or (kind==3 and not gd_utf8(data)):
+		r.code=2
+		return r
+	r.pos=part+%1
+	if part==0:
+		r.tag=2
+		r.written=gd_put(edit dst: word, at: 0, kind: 1, bits: as_u64(kind))
+	if part==1:
+		r.tag=2
+		if kind==0 or kind==5:
+			r.tag=1
+			r.written=data.len
+		if kind==3 or kind==6:
+			r.written=gd_put(edit dst: word, at: 0, kind: 3, bits: as_u64(data.len))
+		if kind==2:
+			r.written=gd_put(edit dst: word, at: 0, kind: 3, bits:)
+		if kind==1 or kind==4 or kind==7:
+			r.written=gd_put(edit dst: word, at: 0, kind: 4, bits:)
+	if part==2 and (kind==3 or kind==6):
+		r.tag=1
+		r.written=data.len
+	if r.written==GD_NONE and r.tag==2: r.code=8
+	return r
+
+// Requests lock (1), another chunk (2), unlock (3), then trap (4).
+// Events start, acquired, denied, chunk, finish, released. A poisoned
+// slot is left alone. Only publish the final length on unlock.
+@export_abi
+pub fn gd_last(state: GDReader, event: u32, data: Slice[u8], edit slot: Slice[u8]) -> GDReader:
+	var r=state
+	if state.tag==0 and event==0:
+		r.tag=1
+		return r
+	if state.tag==1 and event==1 and slot.len>=1024:
+		r.tag=2
+		r.pos=0
+		return r
+	if state.tag==1 and event==2:
+		r.tag=4
+		return r
+	if state.tag==2 and event==3:
+		if state.pos<=1024 and data.len<=1024-state.pos:
+			r.pos=gd_copy(edit dst: slot, at: state.pos, src: data)
+			return r
+		r.pos=gd_raised(edit dst: slot, size: GD_NONE)
+		r.written=r.pos
+		r.tag=3
+		return r
+	if state.tag==2 and event==4:
+		r.written=r.pos
+		r.tag=3
+		return r
+	if state.tag==3 and event==5:
+		r.tag=4
+		return r
+	r.code=8
+	return r

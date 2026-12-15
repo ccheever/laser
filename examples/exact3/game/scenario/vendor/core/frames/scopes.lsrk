@@ -1,0 +1,78 @@
+// Status 0 reuses the turn, 1 appends it, 750 refuses the sequence.
+@export_abi
+pub fn gc_frames_turn(exists, fixed: bool, expected, actual: u64, other_site: bool) -> u32:
+	if exists:
+		if expected!=actual or other_site: return 750
+		return 0
+	if fixed: return 750
+	return 1
+
+@export_abi
+pub fn gc_frames_due(prior, now, limit: u64) -> bool:
+	return prior<limit and limit<=now
+
+@export_abi
+pub fn gc_frames_since(stale: bool, revision: u64) -> u64:
+	if stale: return 0
+	return revision
+
+fn gc_frames_group(edit p: GcPresent, s: GcFramesScopes, old: Slice[u64], edit next: Slice[u64], component, site: u64, debug: bool) -> bool:
+	if p.status!=0: return false
+	let turn=p.turn
+	let exists=p.fixed and turn<s.turns
+	var expected: u64=0
+	var mismatch=false
+	if exists:
+		if turn>=old.len/2: return gc_frames_refuse(edit p:, code: 3)
+		expected=old[turn*2]
+		mismatch=debug and old[turn*2+1]!=site
+	if gc_frames_turn(exists:, fixed: p.fixed, expected:, actual: component, other_site: mismatch)==750:
+		return gc_frames_refuse(edit p:, code: 750)
+	if turn>=next.len/2: return gc_frames_refuse(edit p:, code: 2)
+	next[turn*2]=component
+	next[turn*2+1]=site
+	p.turn=turn+1
+	return true
+
+fn gc_frames_record(edit p: GcPresent, edit next: Slice[u64], scope: u64, tag: u32, a, b: u64) -> bool:
+	facets fuel
+	if p.status!=0: return false
+	let n=p.entries
+	if n>next.len/4: return gc_frames_refuse(edit p:, code: 3)
+	for i in 0..<n:
+		let at=i*4
+		if next[at]!=scope or next[at+1]!=as_u64(tag): continue
+		if tag==GC_READ_BEFORE:
+			if a<next[at+2]: next[at+2]=a
+			return true
+		if next[at+2]==a and next[at+3]==b: return true
+	if n==next.len/4: return gc_frames_refuse(edit p:, code: 2)
+	let at=n*4
+	next[at]=scope
+	next[at+1]=as_u64(tag)
+	next[at+2]=a
+	next[at+3]=b
+	p.entries=n+1
+	if tag==GC_FRAMES_DEADLINE and a>p.until: p.until=a
+	return true
+
+fn gc_frames_active(active: Slice[u64], count: u32, scope: u64) -> bool:
+	facets fuel
+	for i in 0..<count:
+		if active[i]==scope: return true
+	return false
+
+// Untouched scopes carry their memo and deadline forward. Outside
+// reads are replaced on every frame, including a resting frame.
+fn gc_frames_sleepers(edit p: GcPresent, s: GcFramesScopes, old, active: Slice[u64], edit next: Slice[u64]) -> bool:
+	facets fuel
+	if p.status!=0: return false
+	if p.fixed and p.turn!=s.turns: return gc_frames_refuse(edit p:, code: 750)
+	if not p.fixed: return true
+	let n=s.entries
+	for i in 0..<n:
+		let at=i*4
+		let scope=old[at]
+		if scope==GC_FRAMES_OUTSIDE or gc_frames_active(active:, count: p.active, scope:): continue
+		if not gc_frames_record(edit p:, edit next:, scope:, tag: as_u32(old[at+1]), a: old[at+2], b: old[at+3]): return false
+	return true

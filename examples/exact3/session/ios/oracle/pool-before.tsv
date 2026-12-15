@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pool.lsrk	4	1	<	<=	SURVIVED	16	if idle==0 or now<idle: return false
+pool.lsrk	11	1	not	(removed)	refused	25	if not runtime or not model or not available or disposable or ios_expired(idle:, now:): return 4
+pool.lsrk	22	1	and	or	refused	20	let reuse=not disposable and not fresh
+pool.lsrk	22	1	not	(removed)	refused	21	let reuse=not disposable and not fresh
+pool.lsrk	24	1	rows<2	false	refused	24	if rows<2: return 3
+pool.lsrk	26	1	not busy and reuse	false	refused	18	if not busy and reuse: return 5
+pool.lsrk	38	1	or	and	refused	21	return not claimed and (not live or ios_expired(idle:, now:))
+pool.lsrk	45	1	not booted	true	refused	24	if not booted: return 1
+pool.lsrk	58	1	not created and not retryable	true	refused	19	if not created and not retryable: return 0
+pool.lsrk	58	1	not created and not retryable	false	refused	22	if not created and not retryable: return 0
+pool.lsrk	58	1	not	(removed)	refused	17	if not created and not retryable: return 0
+pool.lsrk	58	1	and	or	refused	19	if not created and not retryable: return 0
+pool.lsrk	66	1	prev==0	true	refused	17	if prev==0:
+pool.lsrk	67	1	released	false	refused	21	if released: return 0
+pool.lsrk	70	1	==	!=	refused	22	if prev==2: return 3
+pool.lsrk	71	1	==	!=	refused	18	if prev==1 or prev==3: return 4
+pool.lsrk	72	1	prev==4	false	refused	22	if prev==4: return 5
+pool.lsrk	72	1	prev==4	true	refused	20	if prev==4: return 5
+pool.lsrk	72	1	==	!=	refused	22	if prev==4: return 5
+pool.lsrk	88	1	primary	true	refused	21	if primary: return 21
+pool.lsrk	92	1	step==23	true	refused	21	if step==23: return 0
+pool.lsrk	92	1	==	!=	refused	18	if step==23: return 0
+pool.lsrk	94	1	==	!=	refused	17	if action==1 and not found: step+=2
+pool.lsrk	94	1	not	(removed)	refused	20	if action==1 and not found: step+=2
+pool.lsrk	95	1	not	(removed)	refused	17	if step%10==3 and not saved: return step+3
+pool.lsrk	103	1	borrowed	true	refused	17	if borrowed:
+pool.lsrk	105	1	alternate	false	refused	20	if alternate: return 2
+pool.lsrk	107	1	known	false	refused	17	if known: return 0
+pool.lsrk	114	1	not valid_prefix or (matched and not same_name)	true	refused	18	if not valid_prefix or (matched and not same_name): return 2
+pool.lsrk	114	1	not	(removed)	refused	20	if not valid_prefix or (matched and not same_name): return 2
+pool.lsrk	115	1	matched	false	refused	23	if matched: return 1
+pool.lsrk	121	1	!=	==	refused	18	if path.len==0 or path[0]!=47: return false
+pool.lsrk	121	1	path.len==0 or path[0]!=47	true	refused	23	if path.len==0 or path[0]!=47: return false
+pool.lsrk	125	1	false	true	refused	21	var found=false
+pool.lsrk	127	1	==	!=	refused	21	if path[i]==47:
+pool.lsrk	127	1	path[i]==47	false	refused	20	if path[i]==47:
+pool.lsrk	127	1	path[i]==47	true	refused	18	if path[i]==47:
+pool.lsrk	130	1	>=	>	refused	20	if i>=id.len and path.len-i>=suffix.len and path.eq_at(i,suffix):
+pool.lsrk	130	1	>=	>	SURVIVED	26	if i>=id.len and path.len-i>=suffix.len and path.eq_at(i,suffix):
+pool.lsrk	132	1	path.len-start==2 and path.eq_at(start,b"..")	true	refused	16	if path.len-start==2 and path.eq_at(start,b".."): return false

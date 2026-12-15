@@ -1,0 +1,64 @@
+// scroll_measure.rs, measure. Fastest axis last.
+@export_abi
+pub fn lc_flex_measure(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=64 or row.len<5: return false
+	row[0]=24
+	if (index/16)==1: row[0]=73
+	if (index/16)==2: row[0]=163
+	if (index/16)==3: row[0]=317
+	row[1]=94
+	if (index/16)==1: row[1]=181
+	if (index/16)==2: row[1]=437
+	if (index/16)==3: row[1]=811
+	row[2]=90
+	if (index/16)==1: row[2]=176
+	if (index/16)==2: row[2]=429
+	if (index/16)==3: row[2]=808
+	row[3]=as_i32((index/4)%4)
+	row[4]=as_i32(index%4)
+	return true
+
+fn lcf_measure(edit w: Slice[i32], index: u32) -> u32:
+	var p: FixedArray[i32,5]=fixed_new()
+	if not lc_flex_measure(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let displays=b"\x02\x07\x07\x05"
+	let tag=as_i32(displays[as_u32(p[3])])
+	let _=lcg_put(edit w:, id: root, key: 0, t: tag, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: p[0])
+	if tag==7:
+		let cols=lcg_put(edit w:, id: root, key: 59, t: 0, a: 0)
+		let _=lcg_track(edit w:, p: cols, kind: 0, tag: 3, a: p[0], tag2: 0, b: 0)
+	let scroller=lcg_node(edit w:)
+	if tag==5:
+		let _=lcg_put(edit w:, id: scroller, key: 10, t: 1, a: p[1])
+	else:
+		let _=lcg_put(edit w:, id: scroller, key: 6, t: 1, a: p[1])
+	var overflow: i32=4
+	if p[4]==1: overflow=3
+	let _=lcg_put(edit w:, id: scroller, key: 28, t: overflow, a: 0)
+	let _=lcg_put(edit w:, id: scroller, key: 29, t: 4, a: 0)
+	var extent=p[2]
+	if p[4]==2: extent=p[1]+31
+	if p[4]==3: extent=p[1]-30
+	let child=lcg_box(edit w:, width: p[0]+73, height: extent)
+	let _=lcg_attach(edit w:, parent: scroller, child: child)
+	if p[3]==2:
+		let mid=lcg_node(edit w:)
+		let _=lcg_attach(edit w:, parent: mid, child: scroller)
+		let _=lcg_attach(edit w:, parent: root, child: mid)
+	else:
+		let _=lcg_attach(edit w:, parent: root, child: scroller)
+	return root
+
+@export_abi
+pub fn lc_flex_tree(kind, index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var arena: FixedArray[i32,256]=fixed_new()
+	arena[0]=16
+	var root: u32=0
+	if kind==0: root=lcf_projection(edit w: arena.as_mut_slice(), index:)
+	if kind==1: root=lcf_measure(edit w: arena.as_mut_slice(), index:)
+	if kind==2: root=lcf_word(edit w: arena.as_mut_slice(), index:)
+	if root==0: return -2
+	return lcg_publish(w: arena.as_slice(), root:, edit dst:)

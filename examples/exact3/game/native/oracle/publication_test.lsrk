@@ -1,0 +1,11 @@
+fn gn_trace_output(flags, refused: u32, expected: u64, status: u32) -> bool:
+	var previous: u32=0
+	var ok=true
+	var trace: u64=0
+	for i in 0..<7:
+		let next=gn_publish(previous:,ok:,flags:)
+		if next>=7 and next<=10: return next==status and trace==expected
+		ok=next!=refused
+		trace=trace*16+as_u64(next)
+		previous=next
+	return false

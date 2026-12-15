@@ -58,22 +58,16 @@ fn trust_init_point(edit f: FixedArray[u64,405], key: Slice[u8]) -> bool:
   let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
   return true
 
-@export_abi
-pub fn trust_ed25519(key,msg,sig: Slice[u8]) -> bool:
+fn trust_ed25519_prep(key,sig: Slice[u8],edit scalar: FixedArray[u8,32],edit f: FixedArray[u64,405]) -> bool:
   facets no_gc, fuel
   if key.len!=32 or sig.len!=64: return false
-  var scalar: FixedArray[u8,32]=fixed_new()
   if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
-  var f: FixedArray[u64,405]=fixed_new()
-  if not trust_init_point(edit f:,key:): return false
-  var prefix: FixedArray[u8,64]=fixed_new()
-  for i in 0..<32:
-    prefix[i]=sig[i]
-    prefix[32+i]=key[i]
-  var digest: FixedArray[u8,64]=fixed_new()
-  let _=crypto_sha512(prefix: prefix.as_slice(),data: msg,short: false,edit dst: digest.as_mut_slice())
+  return trust_init_point(edit f:,key:)
+
+fn trust_ed25519_finish(edit f: FixedArray[u64,405],sig,scalar,digest: Slice[u8]) -> bool:
+  facets no_gc, fuel
   var challenge: FixedArray[u8,32]=fixed_new()
-  let _=trust_scalar(data: digest.as_slice(),start: 0,n: 512,edit rem: challenge)
+  let _=trust_scalar(data: digest,start: 0,n: 512,edit rem: challenge)
   for i in 0..<253:
     let bit=252-i
     let _=trust_point_add(edit f:,q: 0)
@@ -87,3 +81,60 @@ pub fn trust_ed25519(key,msg,sig: Slice[u8]) -> bool:
     let want=(as_u32(sig[bit>>3])>>(bit&7))&1
     if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
   return true
+
+@export_abi
+pub fn trust_ed25519(key,msg,sig: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var scalar: FixedArray[u8,32]=fixed_new()
+  var f: FixedArray[u64,405]=fixed_new()
+  if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+  var prefix: FixedArray[u8,64]=fixed_new()
+  for i in 0..<32:
+    prefix[i]=sig[i]
+    prefix[32+i]=key[i]
+  var digest: FixedArray[u8,64]=fixed_new()
+  let _=crypto_sha512(prefix: prefix.as_slice(),data: msg,short: false,edit dst: digest.as_mut_slice())
+  return trust_ed25519_finish(edit f:,sig:,scalar: scalar.as_slice(),digest: digest.as_slice())
+
+// Hash R || A || M in parts for messages longer than a 32-bit K slice.
+// The first part (`before == 0`) prepends R || A (64 bytes), so `64 + data.len`
+// must be a multiple of 128 unless `last` is true; later non-last parts hold
+// whole 128-byte blocks.
+fn trust_ed25519_hash_run(key,sig,data: Slice[u8],edit state: Slice[u64],before: u64,last: bool) -> bool:
+  facets no_gc, fuel
+  if key.len!=32 or sig.len!=64 or state.len!=8: return false
+  var h: FixedArray[u64,8]=fixed_new()
+  if before==0:
+    if not last and ((as_u64(data.len)+64)&127)!=0: return false
+    let _=crypto_sha512_start(short: false,edit h:)
+    var prefix: FixedArray[u8,64]=fixed_new()
+    for i in 0..<32:
+      prefix[i]=sig[i]
+      prefix[32+i]=key[i]
+    let _=crypto_sha512_part(edit h:,prefix: prefix.as_slice(),data:,before: 0,last:)
+  else:
+    if ((before+64)&127)!=0: return false
+    if not last and (data.len&127)!=0: return false
+    for i in 0..<8:
+      h[i]=state[i]
+    let _=crypto_sha512_part(edit h:,prefix: b"",data:,before: before+64,last:)
+  for i in 0..<8:
+    state[i]=h[i]
+  return true
+
+@export_abi
+pub fn trust_ed25519_part(key,sig,data: Slice[u8],edit state: Slice[u64],before: u64) -> bool:
+  facets no_gc, fuel
+  return trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: false)
+
+@export_abi
+pub fn trust_ed25519_last(key,sig,data: Slice[u8],edit state: Slice[u64],before: u64) -> bool:
+  facets no_gc, fuel
+  var scalar: FixedArray[u8,32]=fixed_new()
+  var f: FixedArray[u64,405]=fixed_new()
+  if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+  if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+  var digest: FixedArray[u8,64]=fixed_new()
+  for i in 0..<64:
+    digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+  return trust_ed25519_finish(edit f:,sig:,scalar: scalar.as_slice(),digest: digest.as_slice())

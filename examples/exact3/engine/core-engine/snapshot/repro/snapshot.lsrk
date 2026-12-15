@@ -1,0 +1,4 @@
+// Join after kernel/style/types.lsrk. The command rows are handles
+// into the op pool. The snapshot needs the committed tree after apply.
+pub fn ce_snapshot_probe_apply(edit tree: KsStyleTree, commands: Slice[u32]) -> u32:
+	return ks_style_tree_apply(edit tree:, commands:)

@@ -1,0 +1,130 @@
+const PT_OPERATIONS: Slice[u8]=b"observe step run_until input checkpoint restore export_drive export_save export_capsule replay_capsule verify_held_save pick_pixel batch "
+const PT_INPUTS: Slice[u8]=b"press release release_all reset_input tap axis pointer drag flick detent_drag longpress click_owner message "
+const PT_MASKS: Slice[u8]=b"state facts facts_delta events looks audio screenshot "
+const PT_PHASES: Slice[u8]=b"down move up cancel "
+const PT_COMPARISONS: Slice[u8]=b"lt le eq ne ge gt "
+
+fn pt_word(table,key: Slice[u8]) -> u32:
+	var start: u32=0
+	var code: u32=1
+	for i in 0..<table.len:
+		if table[i]==32:
+			let rest=table.tail(start)
+			if pt_equal(a: rest.take(i-start),b: key): return code
+			start=i+1
+			code+=1
+	return 0
+
+@export_abi
+pub fn pt_dispatch(domain: u32, key: Slice[u8]) -> u32:
+	if base_validate(key)!=as_u64(key.len): return 0
+	if domain==0: return pt_word(table: PT_OPERATIONS,key:)
+	if domain==1: return pt_word(table: PT_INPUTS,key:)
+	if domain==2: return pt_word(table: PT_MASKS,key:)
+	if domain==3: return pt_word(table: PT_PHASES,key:)
+	if domain==4: return pt_word(table: PT_COMPARISONS,key:)
+	return 0
+
+// Low bit reports accumulated mutations. Only a stopping failure
+// publishes the outer step ordinal. A continued failure describes its
+// own step independently of earlier commits.
+@export_abi
+pub fn pt_batch(mutated,changed,ok,stop: bool, index: u32) -> u64:
+	var flags: u64=0
+	if mutated or changed: flags=1
+	if not ok:
+		if stop: return ((as_u64(index)+1)<<32)|flags|2
+		if changed: flags=flags|4
+	return flags
+
+@export_abi
+pub fn pt_accept_line(size: u64) -> bool:
+	return size<=PT_MAX_JSON_LINE_BYTES
+
+@export_abi
+pub fn pt_default_phase(tag: u32, applied: bool) -> u32:
+	if applied or tag==0 or tag==6: return 2
+	if tag==16 or tag==17: return 0
+	return 1
+
+@export_abi
+pub fn pt_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len%2!=0: return -2
+	let n=s.len/2
+	if n>dst.len: return -1
+	for i in 0..<n:
+		let pair=s.tail(2*i)
+		if base_validate(pair.take(2))!=2: return -3
+		let bytes=dst.tail_mut(i)
+		if base_unhex(s: pair.take(2),edit dst: bytes)!=1: return -4
+	return as_i64(n)
+
+// Each batch lives in eight words of the caller's stack. Keep tape
+// positions, the number of children, stop policy, next ordinal,
+// committed flag, inline mask and view. Preflight every child before
+// issuing the first request. No allocation proportional to nesting
+// beyond the actual frames on the stack.
+@export_abi
+pub fn pt_batch_open(t: Slice[u64], text: Slice[u8], obj: u32, edit frame: Slice[u64]) -> u32:
+	let list=pt_find(t:,text:,obj:,key: b"steps")
+	if list==0: return 65
+	if t[list]!=5: return 64
+	let stop=pt_find(t:,text:,obj:,key: b"stop_on_error")
+	frame[3]=1
+	if stop!=0:
+		if t[stop]!=1: return 63
+		frame[3]=t[stop+1]
+	let inline=pt_inline(t:,text:,obj:,edit dst: frame.tail_mut(6))
+	if inline==2: return as_u32(frame[6])
+	if inline==3: return 66
+	if inline==0: frame[6]=0xffffffff
+	var p=list+2
+	let end=as_u32(t[list+1])
+	frame[0]=as_u64(p)
+	frame[1]=as_u64(end)
+	frame[2]=0
+	frame[4]=0
+	frame[5]=0
+	for i in 0..<t.len:
+		if p==end: break
+		if t[p]!=6: return 31
+		frame[2]=frame[2]+1
+		p=pt_next(t:,p:)
+	return 0
+
+// 1 requests a child at the packed offset. 2 requests observation.
+// 3 closes the frame. 4 propagates a refusal at the packed ordinal.
+// Successful and continued results are appended as reply tags 19/20.
+@export_abi
+pub fn pt_batch_turn(t: Slice[u64], completed,ok,applied: bool, edit frame: Slice[u64]) -> u64:
+	if completed:
+		let state=pt_batch(mutated: frame[5]!=0,changed: applied,ok:,stop: frame[3]!=0,index: as_u32(frame[4]))
+		frame[5]=state&1
+		if (state&2)!=0: return (frame[4]<<32)|4
+		frame[4]=frame[4]+1
+		if ok: return 19
+		return 20|(state&4)<<8
+	if frame[0]<frame[1]:
+		let p=as_u32(frame[0])
+		frame[0]=as_u64(pt_next(t:,p:))
+		return (as_u64(p)<<32)|1
+	if frame[6]!=0xffffffff:
+		if pt_destructive(as_u32(frame[6])): frame[5]=1
+		return 2
+	return 3
+
+// Each byte is one typed reader request. A refusal terminates the
+// sequence before later fields or any effects. Read low byte first.
+// Mask, view, filter, ticks, inline, stop, max, name, capsule,
+// baseline capsule, held save, optional ticks, actions, baseline save,
+// x and y are numbered 1 to 16. Inputs use pt_input_request instead.
+@export_abi
+pub fn pt_operands(op: u32) -> u32:
+	if op==1: return 0x030201
+	if op==2: return 0x0504
+	if op==3: return 0x050706
+	if op==5 or op==6: return 8
+	if op==10: return 0x0a09
+	if op==11: return 0x0e0d0c0b
+	if op==12: return 0x02100f
+	return 0

@@ -1,0 +1,43 @@
+// Compare each original step and each repeated step independently.
+// A failed comparison identifies the logical tick, including after rewind.
+@export_abi
+pub fn gc_twin_history(input: Slice[u8], edit rows: Slice[u32], edit held: Slice[u32]) -> u32:
+	facets fuel
+	if input.len<24: return 1
+	let n=input.read_u32_le(0)
+	let ticks=input.read_u32_le(4)
+	let every=input.read_u32_le(8)
+	let steps=input.read_u32_le(12)
+	if n>1600 or ticks>600 or every==0 or every>ticks: return 2
+	if steps>ticks+every or rows.len!=n*9+240 or input.len!=24+steps*16: return 3
+	let layout=GcTwinLayout(n:, holes: input.read_u32_le(16)==1, empty: input.read_u32_le(20)==1, panic_at: 0)
+	var a=gc_twin_setup(edit rows:, layout:)
+	var digests: FixedArray[u64, 600]=fixed_new()
+	var tick: u32=0
+	var count: u32=0
+	var seen: u32=0
+	var again: u32=0
+	for step in 0..<steps:
+		let at=24+step*16
+		var action: u32=0
+		if tick==ticks*3/4 and again==0:
+			tick=gc_twin_restore(edit rows:, edit a:, tick:, held:, count:)
+			if tick==GS_NONE: return 4
+			action=2
+		else if tick%every==0:
+			if not gc_twin_hold(rows:, a:, tick:, edit held:, index: count): return 5
+			count+=1
+			action=1
+		if action!=input.read_u32_le(at) or tick!=input.read_u32_le(at+4) or tick>=ticks: return 6
+		let high=gc_twin_tick(edit rows:, edit a:, tick:, n:)
+		let hash=gc_twin_hash(rows:, layout:, high:, tick: tick+1)
+		if hash!=input.read_u64_le(at+8): return 100+tick
+		if tick<seen:
+			if digests.at(tick)!=hash: return 7
+			again+=1
+		else:
+			digests[tick]=hash
+			seen+=1
+		tick+=1
+	if again!=every or tick!=ticks or count!=ticks/every: return 8
+	return 0

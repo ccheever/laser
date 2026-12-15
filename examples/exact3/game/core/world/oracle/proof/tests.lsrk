@@ -1,0 +1,31 @@
+pub fn test_gc_proof_interruptions() -> bool:
+	facets no_gc, fuel
+	var store: FixedArray[u64, 7]=fixed_new()
+	var table: FixedArray[u64, 10]=fixed_new()
+	var output: FixedArray[u64, 1]=fixed_new()
+	let raw=store.as_mut_slice()
+	let state=raw.take_mut(6)
+	let slots=table.as_mut_slice()
+	let keys=output.as_mut_slice()
+	if gc_proof_begin(edit state: state.take_mut(5), ticks: 1)!=16: return false
+	if gc_proof_begin(edit state:, ticks: 0)!=0: return false
+	if gc_proof_finish(edit state:, action: 0, value: 0, slots:, edit keys:)!=16: return false
+	if gc_proof_begin(edit state:, ticks: 18446744073709551615)!=1: return false
+	if gc_proof_finish(edit state: state.take_mut(5), action: 1, value: 0, slots:, edit keys:)!=16: return false
+	if gc_proof_finish(edit state:, action: 2, value: 0, slots:, edit keys:)!=16: return false
+	if state[0]!=1 or state[1]!=18446744073709551615: return false
+	for i in 1..<11:
+		if gc_proof_finish(edit state:, action: i, value: as_u64(i), slots:, edit keys:)!=i+1: return false
+	if state[2]!=1 or state[3]!=9 or state[4]!=10: return false
+	if gc_proof_finish(edit state:, action: 11, value: 9, slots: slots.take(3), edit keys:)!=16: return false
+	slots[1]=1
+	slots[4]=284
+	if gc_proof_finish(edit state:, action: 11, value: 9, slots: slots.take(9), edit keys:)!=16: return false
+	if gc_proof_finish(edit state:, action: 11, value: 9, slots:, edit keys: keys.take_mut(0))!=16: return false
+	if state[0]!=11 or state[5]!=0: return false
+	if gc_proof_finish(edit state:, action: 11, value: 9, slots:, edit keys:)!=12: return false
+	if keys[0]!=284 or state[5]!=2: return false
+	for i in 12..<15:
+		if gc_proof_finish(edit state:, action: i, value: 0, slots:, edit keys:)!=i+1: return false
+	if gc_proof_finish(edit state:, action: 15, value: 0, slots:, edit keys:)!=16: return false
+	return state[0]==15 and state[1]==18446744073709551614

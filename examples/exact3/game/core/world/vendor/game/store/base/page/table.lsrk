@@ -1,0 +1,87 @@
+// A presence word is published only after the user's clone or decoder
+// returns. The enclosing owner lends fresh words for each iterator step.
+@export_abi
+pub fn gs_page_publish(word: u64, row: u32) -> u64:
+	return word|(as_u64(1)<<(row&63))
+
+@export_abi
+pub fn gs_page_has(word: u64, row: u32) -> bool:
+	return ((word>>(row&63))&1)!=0
+
+@export_abi
+pub fn gs_page_next(words: Slice[u64], rows, start: u32) -> u32:
+	if words.len!=8 or (rows!=64 and rows!=512) or start>=rows: return GS_NONE
+	let first=start>>6
+	let full: u64=18446744073709551615
+	let limit=rows>>6
+	for i in first..<limit:
+		var bits=words[i]
+		if i==first: bits=bits&(full<<(start&63))
+		if bits!=0: return (i<<6)+ctz64(bits)
+	return GS_NONE
+
+@export_abi
+pub fn gs_page_count(words: Slice[u64]) -> u32:
+	if words.len!=8: return GS_NONE
+	var live: u32=0
+	for i in 0..<8:
+		var remaining=words[i]
+		while remaining!=0:
+			remaining=remaining&(remaining-1)
+			live+=1
+	return live
+
+// Runs are checked in wire order. State is [next, total, distinct pages,
+// run count, final slot capacity]. A rejected run changes no field.
+@export_abi
+pub fn gs_table_headers(count: u32, remaining: u64) -> bool:
+	return as_u64(count)<=(remaining>>3)
+
+@export_abi
+pub fn gs_table_run(edit plan: Slice[u32], rows, len, start, count: u32) -> bool:
+	if plan.len!=5 or (rows!=64 and rows!=512): return false
+	if start<plan[0] or start>len or count==0: return false
+	if count>len-start: return false
+	let end=start+count
+	let first=start/rows
+	let last=(end-1)/rows
+	var added=last-first+1
+	if plan[4]!=0 and plan[4]-1==first: added-=1
+	let total=plan[1]+count
+	let touched=plan[2]+added
+	let n=plan[3]+1
+	plan[0]=end
+	plan[1]=total
+	plan[2]=touched
+	plan[3]=n
+	plan[4]=last+1
+	return true
+
+// LLP 1193 D3.3. Status 1 is short generation backing, 2 short row
+// backing, 3 an oversized allocation. The page layout includes the head.
+// Clipping inputs above the absolute ceiling avoids overflowing sums.
+@export_abi
+pub fn gs_table_budget(plan: Slice[u32], len: u32, each, remaining, slot_bytes, layout: u64, nonzero: bool, within_slots, within_rows: u32) -> u32:
+	if plan.len!=5: return 3
+	if each!=0 and as_u64(len)>remaining/each: return 1
+	if plan[0]==0: return 0
+	if nonzero and as_u64(plan[1])>remaining: return 2
+	if slot_bytes>16777216 or layout>16777216: return 3
+	var cap: u64=16777216
+	if remaining<262144:
+		var backing=remaining+(as_u64(plan[3])<<3)
+		if within_slots!=0:
+			// A valid backing kind has 64 or 512 rows per slot.
+			if within_rows!=64 and within_rows!=512: return 3
+			let indices=(as_u64(within_slots-1)*%as_u64(within_rows))+1
+			backing+=indices<<2
+		if backing<262144: cap=backing<<6
+	let slots=as_u64(plan[4])*%slot_bytes
+	let pages=as_u64(plan[2])*%layout
+	if slots+pages>16777216: return 3
+	if plan[2]<=1:
+		if slots>cap and slots>(slot_bytes<<2): return 3
+		if pages>cap and pages>layout: return 3
+	else:
+		if slots+pages>cap: return 3
+	return 0

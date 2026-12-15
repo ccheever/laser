@@ -1,0 +1,11 @@
+
+component OccludedBtn
+  state n = 0
+  action tap
+    n = n + 1
+  view
+    column position="relative" width=300 height=200
+      button press=tap position="absolute" left=20 top=20 width=120 height=48 testId="target"
+        text "Hidden"
+      button press=tap position="absolute" left=0 top=0 width=200 height=120 testId="cover"
+        text "Cover"

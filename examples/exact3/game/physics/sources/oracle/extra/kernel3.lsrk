@@ -1,0 +1,4 @@
+pub fn test_ps_kernel_3d() -> bool:
+	if ps_register(false)!=3: return false
+	if ps_kernel(0)!=1 or ps_kernel(1)!=0 or (ps_kernel(2)==1)!=true: return false
+	return (ps_tick(phase: 2, ok: true, terrain_error: false)==3)==true

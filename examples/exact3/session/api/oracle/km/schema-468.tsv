@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	88	1	id==52	false	refused	24	if id==52: return sa_member(s:, p:, row: b"file=01 start=02 end=02 was=01", edit v:, edit dst:)

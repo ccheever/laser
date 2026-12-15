@@ -1,0 +1,43 @@
+// cyclic_minimum.rs, minimum. Fastest axis last.
+@export_abi
+pub fn lc_replaced_minimum(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<4: return false
+	row[0]=as_i32((index/8))
+	row[1]=as_i32((index/4)%2)
+	row[2]=as_i32((index/2)%2)
+	row[3]=as_i32(index%2)
+	return true
+
+fn lcr_minimum(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_replaced_minimum(index:, edit row: p.as_mut_slice()): return 0
+	var width: i32=198
+	var h: i32=220
+	var block: i32=117
+	var size: i32=17
+	if p[0]==1:
+		width=632
+		h=356
+		block=415
+		size=103
+	if p[0]==2:
+		width=1198
+		h=405
+		block=711
+		size=607
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	for i in 0..<2:
+		let leaf=lcr_image(edit w:, width: 2*h, height: h)
+		let _=lcg_put(edit w:, id: leaf, key: 0, t: 2, a: 0)
+		let _=lcg_put(edit w:, id: leaf, key: 7, t: 1, a: size*p[2])
+		let _=lcg_put(edit w:, id: leaf, key: 8, t: 1, a: block)
+		let _=lcg_put(edit w:, id: leaf, key: 5+4*p[1], t: 3, a: 100)
+		var parent=root
+		if p[3]!=0:
+			parent=lcg_node(edit w:)
+			let _=lcg_attach(edit w:, parent: root, child: parent)
+		let _=lcg_attach(edit w:, parent: parent, child: leaf)
+	return root

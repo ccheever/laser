@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+examples.lsrk	8	1	dst.len<19	false	refused	1	if dst.len<19: return 0
+examples.lsrk	8	1	dst.len<19	true	refused	1	if dst.len<19: return 0
+examples.lsrk	13	1	<	<=	refused	0	for i in 0..<16:
+examples.lsrk	19	1	<	<=	refused	1	if n<10: return n+48
+examples.lsrk	19	1	n<10	true	refused	0	if n<10: return n+48
+examples.lsrk	27	1	needed>as_u64(dst.len)	true	refused	1	if needed>as_u64(dst.len): return GCX_NONE
+examples.lsrk	27	1	>	>=	refused	0	if needed>as_u64(dst.len): return GCX_NONE
+examples.lsrk	29	1	<	<=	refused	0	for i in 0..<bytes.len:
+examples.lsrk	33	1	i%32==31 or i+1==bytes.len	false	refused	1	if i%32==31 or i+1==bytes.len:
+examples.lsrk	33	1	==	!=	refused	0	if i%32==31 or i+1==bytes.len:
+examples.lsrk	33	1	==	!=	refused	0	if i%32==31 or i+1==bytes.len:
+examples.lsrk	44	1	>	>=	SURVIVED	1	if f>65535: f=65535
+examples.lsrk	44	1	f>65535	false	refused	1	if f>65535: f=65535
+examples.lsrk	44	1	f>65535	true	refused	1	if f>65535: f=65535
+examples.lsrk	45	1	>	>=	SURVIVED	1	if c>64: c=64
+examples.lsrk	45	1	c>64	true	refused	1	if c>64: c=64
+examples.lsrk	47	1	blended!=0	false	refused	1	if blended!=0: entries=3
+examples.lsrk	47	1	blended!=0	true	refused	1	if blended!=0: entries=3
+examples.lsrk	47	1	!=	==	refused	0	if blended!=0: entries=3
+examples.lsrk	49	1	not available	true	refused	1	if not available: digest=18446744073709551615
+examples.lsrk	49	1	not	(removed)	refused	1	if not available: digest=18446744073709551615
+examples.lsrk	49	1	not available	false	refused	0	if not available: digest=18446744073709551615
+examples.lsrk	50	1	==	!=	refused	1	return GcxLoop(frames: f, characters: c, frame: 0, character: 0, entries:, position: 0, digest:, done: not available or f==0 or c==0)
+examples.lsrk	50	1	not	(removed)	refused	1	return GcxLoop(frames: f, characters: c, frame: 0, character: 0, entries:, position: 0, digest:, done: not available or f==0 or c==0)
+examples.lsrk	50	1	==	!=	refused	1	return GcxLoop(frames: f, characters: c, frame: 0, character: 0, entries:, position: 0, digest:, done: not available or f==0 or c==0)
+examples.lsrk	50	1	or	and	refused	1	return GcxLoop(frames: f, characters: c, frame: 0, character: 0, entries:, position: 0, digest:, done: not available or f==0 or c==0)
+examples.lsrk	50	1	or	and	refused	0	return GcxLoop(frames: f, characters: c, frame: 0, character: 0, entries:, position: 0, digest:, done: not available or f==0 or c==0)
+examples.lsrk	55	1	s.done	true	refused	1	if s.done: return s
+examples.lsrk	55	1	s.done	false	refused	0	if s.done: return s
+examples.lsrk	56	1	or	and	refused	1	if not accepted or bits.len!=64:
+examples.lsrk	56	1	not	(removed)	refused	1	if not accepted or bits.len!=64:
+examples.lsrk	56	1	not accepted or bits.len!=64	false	refused	1	if not accepted or bits.len!=64:
+examples.lsrk	56	1	not accepted or bits.len!=64	true	refused	0	if not accepted or bits.len!=64:
+examples.lsrk	58	1	true	false	refused	0	s.done=true
+examples.lsrk	60	1	<	<=	refused	0	for i in 0..<64:
+examples.lsrk	63	1	s.character==s.characters	false	refused	1	if s.character==s.characters:
+examples.lsrk	63	1	s.character==s.characters	true	refused	1	if s.character==s.characters:
+examples.lsrk	67	1	s.frame==s.frames	true	refused	1	if s.frame==s.frames: s.done=true
+examples.lsrk	67	1	==	!=	refused	1	if s.frame==s.frames: s.done=true
+examples.lsrk	67	1	s.frame==s.frames	false	refused	1	if s.frame==s.frames: s.done=true

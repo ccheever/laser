@@ -1,0 +1,135 @@
+// The public pad standard reverses only vertical sticks. Flip the sign
+// bit directly, including on negative zero and NaN payloads.
+@export_abi
+pub fn gs_pad_standard_axis(vertical: bool, bits: u32) -> u32:
+	if vertical: return bits^2147483648
+	return bits
+
+// Rows are tag, device or view, axis, and raw sample. Status carries
+// the offending index above the refusal number. No state changes on error.
+@export_abi
+pub fn gs_resume_check(rows: Slice[u32]) -> u64:
+	facets fuel
+	if rows.len%4!=0: return 188
+	let n=rows.len/4
+	for i in 0..<n:
+		let at=i*4
+		let tag=rows[at]
+		let id=rows[at+1]
+		let base=as_u64(i)<<32
+		if tag==1 and i!=0: return base|188
+		if tag<2 or tag>5: continue
+		var joined=false
+		var repeat=false
+		for j in 0..<i:
+			let prev=j*4
+			if rows[prev+1]!=id: continue
+			if rows[prev]==2: joined=true
+			if tag==5 and rows[prev]==5: return base|187
+			if tag==4 and rows[prev]==4 and rows[at+2]==rows[prev+2]: repeat=true
+		if tag==2 and joined: return base|181
+		if (tag==3 or tag==4) and not joined: return base|182
+		if tag==4:
+			let absbits=rows[at+3]&2147483647
+			if absbits==0 or absbits>=2139095040: return base|186
+			if repeat: return base|185
+	return 0
+
+
+// Control tags agree with the resume rows. The opaque key, name, contact
+// and button tokens belong to the input provider. A reading names the
+// held variant and the pad index, preserving all 32 index bits.
+record GsReading:
+	tag: u32
+	index: u32
+	down: u32
+
+@export_abi
+pub fn gs_read_control(raw: u32, connection: u64, pressed: bool, bits: u32) -> GsReading:
+	var r=GsReading(tag: 0, index: 0, down: 0)
+	if raw==1: r.tag=6
+	else if raw==2: r.tag=7
+	else if raw==3 or raw==4:
+		r.tag=raw
+		if connection>=3: r.index=as_u32(connection-3)
+	else: return r
+	if raw==4:
+		let value=bits&2147483647
+		if value!=0 and value<2139095040: r.down=1
+	else if pressed: r.down=1
+	return r
+
+record GsControl:
+	connection: u64
+	event: u32
+	query: u32
+	pad: u32
+	action: u32
+
+// The hub accepts key, mouse button, pad button, axis and contact
+// operations. Event 6 changes a replayed contact to Down. Query 0 keeps
+// the payload without consulting the hub.
+@export_abi
+pub fn gs_control(tag, index: u32, as_read: bool) -> GsControl:
+	var c=GsControl(connection: 0, event: 0, query: 0, pad: 0, action: 0)
+	if tag>=2 and tag<=4: c.pad=1
+	if tag==8: c.action=1
+	if tag==6:
+		c.connection=1
+		c.event=1
+	else if tag==7:
+		c.connection=2
+		c.event=2
+	else if tag==3 or tag==4:
+		c.connection=3+as_u64(index)
+		c.event=tag
+	else if tag==5:
+		c.connection=2
+		c.event=5
+	c.query=c.event
+	if tag==5 and not as_read: c.event=6
+	return c
+
+@export_abi
+pub fn gs_same_control(left, right, pad_a, pad_b, axis_a, axis_b: u32, equal: bool) -> bool:
+	if left!=right: return false
+	if left==4: return pad_a==pad_b and axis_a==axis_b
+	return equal
+
+@export_abi
+pub fn gs_query_result(query, axis_bits: u32, down: bool) -> bool:
+	if query==0: return true
+	if query==4: return (axis_bits&2147483647)!=0
+	return down
+
+@export_abi
+pub fn gs_binding_start() -> GDSip:
+	return gd_hasher()
+
+@export_abi
+pub fn gs_binding_row(edit hash: GDSip, player: u32, target: Slice[u8], count: u64) -> unit:
+	let first=gd_word(v: hash, word: as_u64(player), rounds: 1)
+	let named=gd_hash_str(v: first, data: target, rounds: 1)
+	hash=gd_word(v: named, word: count, rounds: 1)
+
+@export_abi
+pub fn gs_binding_control(edit hash: GDSip, name: Slice[u8]) -> unit:
+	hash=gd_hash_str(v: hash, data: name, rounds: 1)
+
+@export_abi
+pub fn gs_binding_shape(edit hash: GDSip, axis: bool, dead_zone, scale: u32) -> unit:
+	var shape: u64=18446744073709551615
+	if axis:
+		var zone=dead_zone
+		if zone==2147483648: zone=0
+		shape=(as_u64(zone)<<32)|as_u64(scale)
+	hash=gd_word(v: hash, word: shape, rounds: 1)
+
+@export_abi
+pub fn gs_binding_digest(hash: GDSip) -> u64:
+	return gd_finish(v: hash, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gs_binding_visits(installed: bool, visits: u64) -> u64:
+	if installed: return visits
+	return 0

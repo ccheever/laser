@@ -1,0 +1,40 @@
+fn te_flow_layout_case(text, expected: Slice[u8], hash: u64) -> bool:
+	facets fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var edges: Arena[TeFlowEdge]=arena_new(0)
+	var job=te_flow_new(3)
+	var w=TeWork(steps: 0, scheduled: 0, releases: 0xffffffff)
+	var meta: FixedArray[u32, 8]=fixed_new()
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let early=te_flow_publish_text(rows:, j: job, edit slots: slots.as_mut_slice(), edit store: buf.as_mut_slice())
+	if early.ok: return false
+	if te_flow_collect(edit rows:, edit edges:, edit j: job, edit w:, text:, meta: meta.as_slice(), limit: text.len)!=0: return false
+	if te_phase_one(edit rows:, edit edges:, edit j: job, edit w:)!=0: return false
+	let shortfall=te_flow_publish_text(rows:, j: job, edit slots: slots.as_mut_slice(), edit store: small.as_mut_slice())
+	if shortfall.ok or slots[0]!=0: return false
+	let result=te_flow_publish_text(rows:, j: job, edit slots: slots.as_mut_slice(), edit store: buf.as_mut_slice())
+	if not result.ok: return false
+	let p=result.value
+	if p.hash!=hash or not la_shape_paragraph_partial_eq_ref_str_eq(p:, store: buf.as_slice(), text: expected): return false
+	if not la_shape_paragraph_retain(edit slots: slots.as_mut_slice(), p:): return false
+	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+	if slots[0]!=1 or not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+	return slots[0]==0
+
+pub fn test_te_layout_rollback() -> bool:
+	facets fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var job=te_flow_new(3)
+	job.phase=10
+	job.bytes=1
+	job.written=1
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var buf: FixedArray[u8, 8]=fixed_new()
+	let missing=te_flow_publish_text(rows:, j: job, edit slots: slots.as_mut_slice(), edit store: buf.as_mut_slice())
+	if missing.ok or slots[0]!=0: return false
+	let invalid=TeFlowRaw(cp: 0xd800, tag: 0, lo: 0, hi: 1, style: 0, mode: 0, item: 0, byte: 0)
+	if not rows.push(invalid): return false
+	let failed=te_flow_publish_text(rows:, j: job, edit slots: slots.as_mut_slice(), edit store: buf.as_mut_slice())
+	return not failed.ok and slots[0]==0

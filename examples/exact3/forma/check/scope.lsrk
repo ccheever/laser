@@ -1,0 +1,71 @@
+// Resolve a query at the current graph frame. Reply tags distinguish
+// misses, token ids, dial ids, bases, role spellings and fold errors.
+fn forma_base_id(s,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 44)
+	let first=s.read_u32_le(44)+4
+	for i in 0..<n:
+		let field=first+4*i
+		if forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: key): return i+1
+	return 0
+
+fn forma_scope_error(edit dst: Slice[u8],id,a,b,c: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:,pos: 0,v: 5)
+	let q=forma_string(edit dst:,pos: p,s: id)
+	let r=forma_write(edit dst:,pos: q,v: a.len+b.len+c.len)
+	let t=forma_add(edit dst:,pos: r,s: a)
+	let u=forma_add(edit dst:,pos: t,s: b)
+	return forma_add(edit dst:,pos: u,s: c)
+
+// 0 named, 1 base, 2 declared, 3 folded base, 4 length vocabulary,
+// 5 named operand result (9 ordinary, 10 refused, otherwise inherited).
+@export_abi
+pub fn forma_scope(s,key: Slice[u8],tab: Slice[u32],mode,kind: u32,edit g: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if mode==5:
+		if kind==10: return forma_scope_error(edit dst:,id: b"",a: b"",b: b"",c: b"")
+		if kind<9: return forma_scope_error(edit dst:,id: b"forma.inherit-computed",a: b"`",b: key,c: b"` inherits the platform's value, which cannot be computed from: author the dial, or use it directly")
+		return forma_write(edit dst:,pos: 0,v: 0)
+	if mode==4:
+		if forma_named_length(s:,key:,tab:): return forma_write(edit dst:,pos: 0,v: 3)
+		return forma_write(edit dst:,pos: 0,v: 0)
+	let slot=forma_binding(s:,key:,tab:,mode: 0)
+	if mode!=2:
+		let base=forma_base_id(s:,key:)
+		if base!=0 and (mode==3 or tab[slot+2]==0):
+			if not forma_note(edit g:,category: 2,item: base-1): return FORMA_SHORT
+			if mode==0:
+				let p=forma_write(edit dst:,pos: 0,v: 5)
+				let q=forma_string(edit dst:,pos: p,s: b"forma-base-expression")
+				var r=forma_write(edit dst:,pos: q,v: 0)
+				r=forma_add(edit dst:,pos: r,s: b"`")
+				r=forma_add(edit dst:,pos: r,s: key)
+				r=forma_add(edit dst:,pos: r,s: b"` is a base length, each platform's own: a length or a shadow's length names it (`card.pad = ")
+				r=forma_add(edit dst:,pos: r,s: key)
+				r=forma_add(edit dst:,pos: r,s: b"`, `calc(")
+				r=forma_add(edit dst:,pos: r,s: key)
+				r=forma_add(edit dst:,pos: r,s: b" * 2)`, `0 ")
+				r=forma_add(edit dst:,pos: r,s: key)
+				r=forma_add(edit dst:,pos: r,s: b" 4px black`), but no other value can, unless the design sets it")
+				return forma_diag_close(edit dst:,size: q,pos: r)
+			return forma_write(edit dst:,pos: 0,v: 3)
+		if mode!=0: return forma_write(edit dst:,pos: 0,v: 0)
+	let token=forma_target(s:,key:,tab:)
+	let d=tab[slot+3]
+	if token!=0:
+		if not forma_note(edit g:,category: 0,item: token-1): return FORMA_SHORT
+		let p=forma_write(edit dst:,pos: 0,v: 1)
+		return forma_write(edit dst:,pos: p,v: token-1)
+	if d!=0:
+		if not forma_note(edit g:,category: 1,item: d-1): return FORMA_SHORT
+		let p=forma_write(edit dst:,pos: 0,v: 2)
+		return forma_write(edit dst:,pos: p,v: d-1)
+	if mode==2: return forma_write(edit dst:,pos: 0,v: 0)
+	if tab[slot+4]!=0 or tab[forma_binding(s:,key:,tab:,mode: 1)+4]!=0:
+		return forma_scope_error(edit dst:,id: b"",a: b"",b: b"",c: b"")
+	if tab[slot+5]!=0:
+		return forma_scope_error(edit dst:,id: b"forma-kind",a: b"`",b: key,c: b"` is an icon: a `symbol:` source names it, not a value")
+	let r=forma_role_id(s:,key:,bare: false)
+	if r!=0:
+		let p=forma_write(edit dst:,pos: 0,v: 4)
+		return forma_named_row(s:,row: r,r:,edit dst:,pos: p)
+	return forma_write(edit dst:,pos: 0,v: 0)

@@ -13,3 +13,274 @@ fn canvas_draws_text(bytes: Slice[u8]) -> bool:
 		if n>(bytes.len-pos)/8: return false
 		pos+=8*n
 	return false
+
+const canvas_MAGIC: u32=0x44324345
+const canvas_VERSION: u32=1
+const canvas_HEADER: u32=8
+const canvas_SEAL_BYTES: u64=1048576
+
+fn canvas_arity(code: u32) -> u32:
+	if code>=canvas_arity_table.len: return 255
+	return as_u32(canvas_arity_table[code])
+
+fn canvas_le(edit dst: Slice[u8],at,v: u32) -> unit:
+	for i in 0..<4:
+		dst[at+i]=as_u8(v>>(8*i))
+	return
+
+fn canvas_bits(s: Slice[u8],at: u32) -> u64:
+	return as_u64(s.read_u32_le(at))|(as_u64(s.read_u32_le(at+4))<<32)
+
+fn canvas_at(s: Slice[u8],at: u32) -> f64:
+	return f64_from_bits(canvas_bits(s:,at:))
+
+fn canvas_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7fffffffffffffff)<0x7ff0000000000000
+
+fn canvas_id(x: f64) -> u32:
+	if x!=x or x<=0.0: return 0
+	if x>=4294967295.0: return 4294967295
+	return as_u32(f64_to_i64_sat(x))
+
+fn canvas_enum(x: f64,limit: u32) -> bool:
+	return x>=0.0 and x<u32_to_f64(limit) and u32_to_f64(canvas_id(x))==x
+
+@export_abi
+fn canvas_writer_new(edit dst: Slice[u8]) -> u32:
+	if dst.len<8: return 0
+	let _=canvas_le(edit dst:,at: 0,v: canvas_MAGIC)
+	let _=canvas_le(edit dst:,at: 4,v: canvas_VERSION)
+	return 8
+
+// A failed append leaves every byte and the publication cursor intact.
+@export_abi
+fn canvas_writer_op(edit dst: Slice[u8],pos,code: u32,values: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let arity=canvas_arity(code)
+	if arity==255 or (arity!=254 and arity!=values.len): return 0
+	if pos<8 or pos>dst.len or dst.len-pos<8 or values.len>(dst.len-pos-8)/8: return 0
+	let _=canvas_le(edit dst:,at: pos,v: code)
+	let _=canvas_le(edit dst:,at: pos+4,v: values.len)
+	for i in 0..<values.len:
+		let p=pos+8+i*8
+		let _=canvas_le(edit dst:,at: p,v: as_u32(values[i]))
+		let _=canvas_le(edit dst:,at: p+4,v: as_u32(values[i]>>32))
+	return pos+8+8*values.len
+
+fn canvas_known(ids: Slice[u32],n,id: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if ids[i]==id: return true
+	return false
+
+fn canvas_operands(s: Slice[u8],code: u32,edit ids: Slice[u32],edit used: u32) -> u32:
+	facets no_gc, fuel
+	let n=s.len/8
+	var x=0.0
+	var y=0.0
+	if n>0: x=canvas_at(s:,at: 0)
+	if n>1: y=canvas_at(s:,at: 8)
+	if code==34:
+		if not canvas_known(ids:,n: used,id: canvas_id(y)): return 9
+		if not canvas_enum(x: canvas_at(s:,at: 16),limit: 4): return 12
+	if code==30 or code==31 or code==33 or code==70 or code==34:
+		if n==0: return 8
+		if used==ids.len: return 13
+		ids[used]=canvas_id(x)
+		used+=1
+	if code==11 or code==13 or code==32 or code==35 or code==36 or code==37 or code==71:
+		if not canvas_known(ids:,n: used,id: canvas_id(x)): return 9
+	if code==25 and (not canvas_enum(x:,limit: 2) or not canvas_enum(x: y,limit: 3)): return 12
+	if code==60 and n<9: return 11
+	if (code==61 or code==62) and n<4: return 11
+	if code==72:
+		if n<4: return 11
+		var w=canvas_at(s:,at: 16)
+		var h=canvas_at(s:,at: 24)
+		if not (w>0.0): w=0.0
+		if not (h>0.0): h=0.0
+		if canvas_id(w*h)!=n-4: return 11
+	if code==21 and not canvas_enum(x:,limit: 26): return 12
+	if (code==15 or code==16) and not canvas_enum(x:,limit: 3): return 12
+	if (code==50 or code==52 or code==85 or code==87) and not canvas_enum(x:,limit: 2): return 12
+	if code==23 and x<0.0: return 12
+	for i in 0..<n:
+		if not canvas_finite(canvas_at(s:,at: i*8)): return 10
+	return 0
+
+// The high word reports the new ID count even when validation fails.
+fn canvas_walk(s: Slice[u8],check_ids: bool,edit ids: Slice[u32],initial: u32,capture: bool,edit offsets: Slice[u32],edit bad: u32) -> u64:
+	facets no_gc, fuel
+	var used=initial
+	var base=(as_u64(used)<<32)|0x80000000
+	if initial>ids.len: return base|13
+	if s.len<8: return base|1
+	if s.read_u32_le(0)!=canvas_MAGIC: return base|2
+	if s.read_u32_le(4)!=canvas_VERSION: return base|3
+	var count=0
+	var pos=8
+	while pos<s.len:
+		bad=pos
+		if s.len-pos<8: return base|4
+		let op=s.read_u32_le(pos)
+		let n=s.read_u32_le(pos+4)
+		let arity=canvas_arity(op)
+		if arity==255: return base|5
+		if arity!=254 and n!=arity: return base|6
+		pos+=8
+		if n>(s.len-pos)/8: return base|7
+		if check_ids:
+			let status=canvas_operands(s: s.tail(pos).take(n*8),code: op,edit ids:,edit used:)
+			base=(as_u64(used)<<32)|0x80000000
+			if status!=0: return base|as_u64(status)
+		if capture:
+			if count>=offsets.len: return base|13
+			offsets[count]=bad
+		pos+=n*8
+		count+=1
+	return (as_u64(used)<<32)|as_u64(count)
+
+@export_abi
+fn canvas_check(s: Slice[u8],check_ids: bool,edit ids: Slice[u32],initial: u32) -> u64:
+	facets no_gc, fuel
+	var bad=0
+	var unused: FixedArray[u32,1]=fixed_new()
+	return canvas_walk(s:,check_ids:,edit ids:,initial:,capture: false,edit offsets: unused.as_mut_slice(),edit bad:)
+
+fn canvas_list_value(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u64) -> u64:
+	facets no_gc, fuel
+	return num_float(edit dst:,pos:,bits: canvas_bits(s:,at:),mode: 0,frac: 0)
+
+// The cursor for the first bad record is supplied by canvas_walk. Only
+// read fields which were already accepted before the indicated failure.
+fn canvas_list_error(s: Slice[u8],at,status: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if status==1: return num_bytes(edit dst:,pos: 0,s: b"shorter than its header")
+	if status==2: return num_bytes(edit dst:,pos: 0,s: b"not a canvas list")
+	if status==13: return 0
+	var pos: u64=0
+	if status==3:
+		pos=num_bytes(edit dst:,pos:,s: b"version ")
+		pos=num_unsigned(edit dst:,pos:,v: as_u64(s.read_u32_le(4)))
+		return num_bytes(edit dst:,pos:,s: b", this host reads 1")
+	if status==4:
+		pos=num_bytes(edit dst:,pos:,s: b"record at byte ")
+		pos=num_unsigned(edit dst:,pos:,v: as_u64(at))
+		return num_bytes(edit dst:,pos:,s: b" is truncated")
+	let op=s.read_u32_le(at)
+	let n=s.read_u32_le(at+4)
+	if status==5:
+		pos=num_bytes(edit dst:,pos:,s: b"unknown opcode ")
+		pos=num_unsigned(edit dst:,pos:,v: as_u64(op))
+		pos=num_bytes(edit dst:,pos:,s: b" at byte ")
+		return num_unsigned(edit dst:,pos:,v: as_u64(at))
+	var name: FixedArray[u8,32]=fixed_new()
+	let size=canvas_word(table: canvas_OP_NAMES,index: op,edit dst: name.as_mut_slice())
+	pos=num_bytes(edit dst:,pos:,s: name.as_slice().take(size))
+	if status==6 or status==11:
+		pos=num_bytes(edit dst:,pos:,s: b" with ")
+		pos=num_unsigned(edit dst:,pos:,v: as_u64(n))
+		pos=num_bytes(edit dst:,pos:,s: b" operands")
+		if status==11: return pos
+		pos=num_bytes(edit dst:,pos:,s: b" at byte ")
+		return num_unsigned(edit dst:,pos:,v: as_u64(at))
+	if status==7:
+		pos=num_bytes(edit dst:,pos:,s: b" at byte ")
+		pos=num_unsigned(edit dst:,pos:,v: as_u64(at))
+		return num_bytes(edit dst:,pos:,s: b" is truncated")
+	if status==8: return num_bytes(edit dst:,pos:,s: b" with no id")
+	if status==9:
+		var p=at+8
+		if op==34: p+=8
+		pos=num_bytes(edit dst:,pos:,s: b" names object ")
+		pos=canvas_list_value(s:,at: p,edit dst:,pos:)
+		return num_bytes(edit dst:,pos:,s: b" before it was created")
+	if status==10: return num_bytes(edit dst:,pos:,s: b" with a non-finite operand")
+	if op==34:
+		pos=num_bytes(edit dst:,pos:,s: b" repetition ")
+		return canvas_list_value(s:,at: at+24,edit dst:,pos:)
+	if op==21: pos=num_bytes(edit dst:,pos: 0,s: b"composite")
+	pos=num_byte(edit dst:,pos:,c: 32)
+	pos=canvas_list_value(s:,at: at+8,edit dst:,pos:)
+	if op==25:
+		pos=num_byte(edit dst:,pos:,c: 32)
+		pos=canvas_list_value(s:,at: at+16,edit dst:,pos:)
+	return pos
+
+// Same publication rule as canvas_check. Request offsets for structural
+// reads. For a failed check, meta holds byte position and message length.
+@export_abi
+fn canvas_index(s: Slice[u8],check_ids: bool,edit ids: Slice[u32],initial: u32,edit offsets: Slice[u32],edit message: Slice[u8],edit meta: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if meta.len<2: return (as_u64(initial)<<32)|0x8000000d
+	var bad=0
+	let result=canvas_walk(s:,check_ids:,edit ids:,initial:,capture: not check_ids,edit offsets:,edit bad:)
+	let status=as_u32(result)
+	meta[0]=bad
+	meta[1]=0
+	if (status&0x80000000)!=0:
+		let needed=canvas_list_error(s:,at: bad,status: status&0x7fffffff,edit dst: message)
+		meta[1]=as_u32(needed)
+		if needed>as_u64(message.len): return (result&0xffffffff00000000)|0x8000000d
+	return result
+
+// Return an arity followed by the static operation name, or zero
+// for a code outside this version.
+@export_abi
+fn canvas_opcode(code: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=canvas_arity(code)
+	if a==255 or dst.len==0: return 0
+	let n=canvas_word(table: canvas_OP_NAMES,index: code,edit dst: dst.tail_mut(1))
+	if n==0: return 0
+	dst[0]=as_u8(a)
+	return n+1
+
+@export_abi
+fn canvas_malformed(message: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not canvas_utf8(message): return 0
+	let p=canvas_copy(edit dst:,at: 0,s: b"malformed canvas list: ")
+	if p==0: return 0
+	return canvas_copy(edit dst:,at: p,s: message)
+
+@export_abi
+fn canvas_writer_capacity(requested: u64) -> u32:
+	if requested<8: return 8
+	if requested>canvas_SEAL_BYTES: return as_u32(canvas_SEAL_BYTES)
+	return as_u32(requested)
+
+// The low word is the published byte length, the high word is the
+// number of records. Failure publishes no new state.
+@export_abi
+fn canvas_writer_push(edit dst: Slice[u8],state: u64,code: u32,values: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let count=state>>32
+	if count>as_u64(as_u32(state)/8): return 0
+	let end=canvas_writer_op(edit dst:,pos: as_u32(state),code:,values:)
+	if end==0: return 0
+	return ((count+1)<<32)|as_u64(end)
+
+@export_abi
+fn canvas_record_word(raw: Slice[u8],index: u32) -> u64:
+	if index>=raw.len/8: return 0
+	return canvas_bits(s: raw,at: 8*index)
+
+// Writer and record views borrow the storage of the caller. Passing the
+// iterator position as a word lets the same record be read twice.
+@export_abi
+fn canvas_writer_info(state: u64,field: u32) -> u32:
+	if field==0: return as_u32(state)
+	if field==1: return as_u32(state>>32)
+	if (state>>32)==0: return 1
+	return 0
+
+@export_abi
+fn canvas_record_len(raw: Slice[u8]) -> u32:
+	return raw.len/8
+
+@export_abi
+fn canvas_operand_next(raw: Slice[u8],index: u32,edit dst: Slice[u64]) -> u32:
+	if index>=canvas_record_len(raw) or dst.len==0: return 0
+	dst[0]=canvas_record_word(raw:,index:)
+	return index+1

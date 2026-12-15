@@ -1,0 +1,46 @@
+// A borrowed array of packed rows must fit one u32 length. Check before
+// multiplying, allocating the packed representation or passing a slice.
+@export_abi
+pub fn rg_room(rows: u64,stride: u32) -> bool:
+	if stride==0: return false
+	return rows<=4294967295/as_u64(stride)
+
+// A decoded receipt can violate the private invariants enforced by revise.
+// Report the original expectation as a value so only the Rust caller panics.
+// 6 missing sample, 7 non-finite line. The diagonal reads the four
+// central samples first. Each non-rim edge then reads the facing sample,
+// its run, ghost point, and the other sample of the adjacent plane.
+fn rg_field_fault(rim: u64,h,xy,lines: Slice[u64]) -> u32:
+	facets fuel
+	if h[5]==RG_MAX or h[9]==RG_MAX or h[6]==RG_MAX or h[10]==RG_MAX: return 6
+	for i in 0..<4:
+		if rg_fault(bits: rim,n: i): continue
+		var ghost: u32=1
+		var other: u32=2
+		var base: u32=0
+		if i==1:
+			ghost=11
+			other=7
+			base=5
+		if i==2:
+			ghost=14
+			other=13
+			base=1
+		if i==3:
+			ghost=4
+			other=8
+			base=4
+		if h[ghost]==RG_MAX: return 6
+		for j in 0..<3:
+			if not rg_finite(lines[base+j]): return 7
+		if not rg_finite(xy[ghost/4]) or not rg_finite(xy[4+ghost%4]): return 7
+		if h[other]==RG_MAX: return 6
+		for j in 0..<2:
+			if not rg_finite(lines[1+j+4*(1-i%2)]): return 7
+	// At the low corner the first north fold can short-circuit the
+	// second. The high corner's first north fold reads sample 15.
+	if (rim&9)==0 and h[0]==RG_MAX and not rg_fold(h:,lines:,k: 4,axis: 1): return 6
+	if (rim&6)==0 and h[15]==RG_MAX: return 6
+	for j in 0..<2:
+		if not rg_finite(xy[1+j]) or not rg_finite(xy[5+j]): return 7
+	return 0

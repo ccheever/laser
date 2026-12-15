@@ -1,0 +1,203 @@
+// Each branch reserves a head and its shared extent. Slots 7 and 8 are
+// the enclosing and additional depths. Keep the extra depth only while
+// requesting children. Fold the completed rows inside out.
+fn cs_p_node_if(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==1:
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `if ... { ... }` was retired in Contract Slate v1 (LLP 1248): write `if cond:` with an indented body")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let line=cs_view_line(edit p:, tokens:, text:)
+    if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[0]=2
+    return CsResult(status: CS_VIEW_CHILDREN, value: f[11])
+  if (f[0]==2 or f[0]==3) and f[5]==0:
+    let id=f[11]
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`if` needs a non-empty indented body")
+    if f[0]==3: n=cs_bytes(edit dst:, pos: 0, src: b"`else` needs a non-empty indented body")
+    return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: id, size: n)
+  if f[0]==0 or (f[0]==2 and cs_p_at_ident(p:, tokens:, text:, word: b"elif")):
+    if f[0]==2:
+      if f[7]+f[8]>=256:
+        let n=cs_bytes(edit dst:, pos: 0, src: b"views nest more than 256 sites deep")
+        return cs_view_error(edit f:, status: CS_VIEW_DEPTH, id: p.pos, size: n)
+      f[8]+=1
+    let i=f[8]
+    if i>=rows.len/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    rows[i*2]=p.pos
+    f[11]=p.pos
+    let branch=cs_p_next(edit p:, tokens:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_EXPR, value: p.pos)
+  if f[0]==2 and cs_p_at_ident(p:, tokens:, text:, word: b"else"):
+    let other=p.pos
+    let tail=cs_p_next(edit p:, tokens:)
+    if cs_p_at_ident(p:, tokens:, text:, word: b"if"): return cs_view_else_if(edit f:, id: p.pos, edit dst:)
+    if cs_p_at_ident(p:, tokens:, text:, word: b"when"):
+      f[0]=4
+      f[12]=other
+      f[13]=p.pos
+      let n=cs_bytes(edit dst:, pos: 0, src: b"elif")
+      if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      f[3]=n
+      return CsResult(status: CS_VIEW_OTHERWISE, value: other)
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `else { ... }` was retired in Contract Slate v1 (LLP 1248): write `else:` with an indented body")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let line=cs_view_line(edit p:, tokens:, text:)
+    if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[0]=3
+    return CsResult(status: CS_VIEW_CHILDREN, value: other)
+  let end=cs_p_record_extent(p:, tokens:)
+  let count=f[8]+1
+  for i in 0..<count: rows[2*i+1]=end
+  f[8]=0
+  return CsResult(status: CS_OK, value: count)
+
+fn cs_view_indented_ahead(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  var probe=p
+  let colon=cs_p_eat_punct(edit p: probe, tokens:, text:, word: b":")
+  return cs_p_peek_kind(p: probe, tokens:)==CS_T_NEWLINE and cs_p_peek2(p: probe, tokens:)==CS_T_INDENT
+
+fn cs_p_node_for(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let start=f[1]
+  if f[0]==0:
+    let head=cs_p_next(edit p:, tokens:)
+    let binder=cs_p_ident(edit p:, tokens:, text:)
+    if binder.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    f[10]=binder.value
+    f[11]=binder.value
+    f[12]=CS_NONE
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      let index=cs_p_ident(edit p:, tokens:, text:)
+      if index.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      f[12]=index.value
+      f[10]=index.value
+    let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"in")
+    if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"in", edit f:, edit dst:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_EXPR, value: 0)
+  if f[0]==1:
+    f[0]=2
+    if cs_p_at_ident(p:, tokens:, text:, word: b"key"):
+      let key=cs_p_next(edit p:, tokens:)
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return cs_view_expected(p:, tokens:, text:, word: b"=", edit f:, edit dst:)
+      return CsResult(status: CS_VIEW_EXPR, value: 1)
+    f[0]=3
+    return CsResult(status: CS_VIEW_IMPLICIT, value: f[11])
+  if f[0]==3 and f[5]==0:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"add `key=")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[11]), text:, edit dst:, pos: n)
+    n=cs_bytes(edit dst:, pos: n, src: b".<its id field>`, a field no two items share: a `for` keeps each row's state by its key")
+    return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+  if f[0]<=3:
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `for ... { ... }` was retired in Contract Slate v1 (LLP 1248): write `for ...:` with an indented body")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let line=cs_view_line(edit p:, tokens:, text:)
+    if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[0]=4
+    return CsResult(status: CS_VIEW_CHILDREN, value: 0)
+  if f[0]==4 and cs_p_at_ident(p:, tokens:, text:, word: b"empty"):
+    var probe=p
+    probe.pos=p.pos+1
+    if cs_view_indented_ahead(p: probe, tokens:, text:):
+      let clause=cs_p_next(edit p:, tokens:)
+      let line=cs_view_line(edit p:, tokens:, text:)
+      if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+      f[0]=5
+      return CsResult(status: CS_VIEW_CHILDREN, value: 1)
+  f[13]=cs_p_record_extent(p:, tokens:)
+  return CsResult(status: CS_OK, value: f[0]-4)
+
+fn cs_view_arm_end(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], binder: u32, edit f: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let colon=cs_view_colon(edit p:, tokens:, text:)
+  if binder==CS_NONE:
+    return cs_p_case_end(edit p:, tokens:, text:, edit f:, edit rows:, keys: tokens, names: b"", context: b"elements", edit dst:, edit events:)
+  let t=cs_token_at(tokens:, idx: binder)
+  let tail=text.tail(t.text.start)
+  return cs_p_case_end(edit p:, tokens:, text:, edit f:, edit rows:, keys: tokens, names: tail.take(t.text.end-t.text.start), context: b"elements", edit dst:, edit events:)
+
+// Option arms and typed patterns use separate block rules. A slashdash
+// arm is checked inside the enum block but never enters its result list.
+fn cs_p_node_match(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let start=f[1]
+  if f[0]==0:
+    let head=cs_p_next(edit p:, tokens:)
+    f[0]=1
+    return CsResult(status: CS_VIEW_EXPR, value: 0)
+  if f[0]==1:
+    f[11]=CS_NONE
+    if f[5]!=0:
+      let open=cs_view_open(edit p:, tokens:, text:, edit f:, edit dst:)
+      if open.status!=0: return open
+      f[0]=3
+    else:
+      if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+        let n=cs_bytes(edit dst:, pos: 0, src: b"braced `match ... { ... }` view blocks were retired in Contract Slate v1 (LLP 1248): write `match expr:` with indented arms")
+        return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+      let end=cs_view_line(edit p:, tokens:, text:)
+      if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+      f[0]=2
+      if cs_view_indent(edit p:, tokens:): f[14]=1
+  if f[0]==2:
+    if f[14]==1 and cs_p_block_more(edit p:, tokens:):
+      let at=p.pos
+      if cs_p_at_ident(p:, tokens:, text:, word: b"case"):
+        let intro=cs_p_next(edit p:, tokens:)
+      var binder=CS_NONE
+      if cs_p_at_ident(p:, tokens:, text:, word: b"some"):
+        let some=cs_p_next(edit p:, tokens:)
+        if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return cs_view_expected(p:, tokens:, text:, word: b"(", edit f:, edit dst:)
+        let name=cs_p_ident(edit p:, tokens:, text:)
+        if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+        binder=name.value
+        f[10]=binder
+        if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+      else:
+        let none=cs_p_case_word(edit p:, tokens:, text:, word: b"none")
+        if none.status!=0:
+          let n=cs_p_expected_message(tokens:, text:, word: b"none", id: p.pos, option_case: true, edit dst:)
+          return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+      let end=cs_view_arm_end(edit p:, tokens:, text:, binder:, edit f:, edit rows:, edit dst:, edit events:)
+      if end.status!=0: return end
+      let first=cs_token_at(tokens:, idx: start)
+      if binder!=CS_NONE:
+        if f[11]!=CS_NONE:
+          let n=cs_p_duplicate(what: b"match arm", name: b"some", first: first.span, edit dst:)
+          return cs_view_error(edit f:, status: CS_VIEW_DUP, id: at, size: n)
+        f[11]=binder
+        return CsResult(status: CS_VIEW_CHILDREN, value: 0)
+      if f[12]!=0:
+        let n=cs_p_duplicate(what: b"match arm", name: b"none", first: first.span, edit dst:)
+        return cs_view_error(edit f:, status: CS_VIEW_DUP, id: at, size: n)
+      f[12]=1
+      return CsResult(status: CS_VIEW_CHILDREN, value: 1)
+    if f[11]==CS_NONE:
+      let n=cs_bytes(edit dst:, pos: 0, src: b"`match` needs `case some(x)`")
+      return cs_view_error(edit f:, status: CS_VIEW_MATCH, id: start, size: n)
+    f[13]=cs_p_record_extent(p:, tokens:)
+    return CsResult(status: CS_OK, value: 5)
+  if f[0]==4:
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `{ ... }` match arms were retired in Contract Slate v1 (LLP 1248): write `Pattern:` with an indented body")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let end=cs_view_arm_end(edit p:, tokens:, text:, binder: CS_NONE, edit f:, edit rows:, edit dst:, edit events:)
+    if end.status!=0: return end
+    f[0]=5
+    return CsResult(status: CS_VIEW_CHILDREN, value: 2)
+  if f[0]==5:
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+  if action!=0:
+    f[0]=4
+    f[15]=p.pos
+    if cs_p_at_ident(p:, tokens:, text:, word: b"case"):
+      let intro=cs_p_next(edit p:, tokens:)
+    return CsResult(status: CS_VIEW_PATTERN, value: f[15])
+  let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
+  if closed.status!=0: return closed
+  if closed.value==0:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"`match` must have at least one arm")
+    return cs_view_error(edit f:, status: CS_VIEW_ENUM, id: start, size: n)
+  f[13]=cs_p_record_extent(p:, tokens:)
+  return CsResult(status: CS_OK, value: 6)

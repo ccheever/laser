@@ -1,0 +1,10 @@
+// Rust's Debug representation for worker font weight lists.
+fn mac_weights(weights: Slice[u32], edit dst: Slice[u8], n: u64) -> u64:
+	facets no_gc, fuel
+	var pos=mac_append(edit dst:, n:, value: b"[")
+	var digits: FixedArray[u8, 10]=fixed_new()
+	for i in 0..<weights.len:
+		if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
+		let used=base_digits(bits: as_u64(weights[i]), is_signed: false, edit dst: digits.as_mut_slice())
+		pos=mac_append(edit dst:, n: pos, value: digits.as_slice().take(as_u32(used)))
+	return mac_append(edit dst:, n: pos, value: b"]")

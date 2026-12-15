@@ -1,0 +1,35 @@
+// Registration completions. 0 acquire failed, 1 register, 2 release
+// manager and context, 3 retain both until unregister confirms removal.
+@export_abi
+pub fn ash_manager(present, registered: bool, code: i32) -> u32:
+	if not present: return 0
+	if not registered: return 1
+	if code!=0: return 2
+	return 3
+
+// Receiver status 0 ready, 1 disconnected, 2 empty. Request 1 runs
+// the frame, 2 checks for a terminal crossing or releases ended owners,
+// 3 parks. A disconnected channel drops the unstarted frame immediately.
+@export_abi
+pub fn ash_park(status: u32, checked, canceled: bool) -> u32:
+	if status==0: return 1
+	if status==1: return 0
+	if not checked: return 2
+	if canceled: return 0
+	return 3
+
+// Preserve the checks before registration reporting and on both sides
+// of the initial thermal read. A losing claim drops the start closure.
+// 0 stop, 1 report failure, 2 read, 3 claim, 4 start, 5 wait for stop.
+@export_abi
+pub fn ash_worker(phase: u32, stopped, live, success: bool) -> u32:
+	if phase==3:
+		if success: return 5
+		return 1
+	if stopped: return 0
+	if phase==0 and not success: return 1
+	if not live: return 0
+	if phase==0: return 2
+	if not success: return 1
+	if phase==1: return 3
+	return 4

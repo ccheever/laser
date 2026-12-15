@@ -1,0 +1,168 @@
+
+,
+-Exact-Continuous
+-exact-continuous
+NONE
+a number
+accepted {css}
+auto
+bevel
+border-box
+circle
+circle (1)
+circle()
+circle() border-box
+circle(-1)
+circle(.2e2 at center)
+circle(1 2)
+circle(1 at 1 2 3)
+circle(1 at center center)
+circle(1%px)
+circle(1) junk
+circle(1))
+circle(1e40)
+circle(1em)
+circle(2)
+circle(20%)
+circle(2px)
+circle(8px)
+circle(NaN)
+circle(at 1)
+circle(at center)
+circle(at left top)
+circle(at left)
+circle(calc(1px))
+circle(closest-side)
+circle(farthest-side at 30% -5px)
+circle(inf)
+ellipse()
+ellipse(1 -2)
+ellipse(1 2 3)
+ellipse(1)
+ellipse(10px 20%)
+ellipse(45% 30% at 50% 50%)
+ellipse(at center)
+ellipse(closest-side farthest-side at 10 30%)
+inset()
+inset(-2% round 3px)
+inset(1 / 2)
+inset(1 2 3 4 5)
+inset(1 2 3 4 round 5%)
+inset(1 2 3)
+inset(1 2)
+inset(1 round -2)
+inset(1 round 2 / 3)
+inset(1 round 2 3)
+inset(1 round)
+inset(1)
+inset(10px 20px 30px 40px 50px)
+inset(2px 5% 10px round 3px)
+inset(50% round -1px)
+inset(50%)
+its )
+none
+none none
+none()
+notch
+one to four
+path("M 0 0 C 0 10 5 18 20 18 C 16 16 14 10 14 0 Z")
+path('')
+path('L 0 0')
+path('M 0 0 C 1 2 3 4 5 6 Z')
+path('M 0 0 C 1 2')
+path('M 0 0 L 1 1,')
+path('M 0 0')
+path('M 0 0');color:red
+path('M 0 NaN')
+path('M0 0 Z 1')
+path('M0 0 z 1')
+path('M0,0 C0,10 5,18 20,18 Q14,15 14,0 Z')
+path('M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20Z')
+path('m2 2h20v20h-20z')
+path(evenodd, "M 10 10 L 30 10 L 30 30 L 10 30 Z M 0 0 L 5 5")
+path(evenodd, 'm10 10 h20 v20 h-20 z M0 0 l5 5')
+path(winding, 'M 0 0 L 1 1')
+polygon()
+polygon(0 0 1 1)
+polygon(0 0)
+polygon(0 0, 1 1)
+polygon(0 0, 100% 0, 50% 100%)
+polygon(0 0,)
+polygon(0% 0%, 100% 50%, 0% 100%)
+polygon(0, 1)
+polygon(evenodd)
+polygon(evenodd, 0 0, 100% 0, 0 100%)
+polygon(evenodd, 0 0, 100% 0, 50% 100%)
+polygon(evenodd, 0px 0px, 10px 0px, 5px 8px)
+polygon(nonzero, 0 0, 1px 0, 0 1px)
+polygon(winding, 0 0)
+polygon({points})
+polygon({points}, 65 65)
+round
+round -exact-continuous
+round -exact-continuous round -exact-continuous
+round round round round round
+scoop
+square
+squircle
+superellipse(0.5)
+superellipse(2
+superellipse(3)  bevel superellipse(-infinity)
+superellipse(3) bevel notch bevel
+superellipse(nan)
+url(#crop)
+url(x)
+{:?}
+{bad}
+{crossing:?}
+{css}
+{i} {i}
+{round}
+{text:?}: {e}
+{word}
+{word}: ({x}, {y})
+superellipse(infinity)
+SuperEllipse( INFINITY )
+superellipse(-0)
+superellipse(0.0)
+superellipse(1) round round round
+superellipse(3) superellipse(4) superellipse(5) superellipse(6)
+superellipse(3) superellipse(4) superellipse(5) superellipse(3)
+superellipse()
+superellipse( )
+superellipse( 5.25 )
+superellipse(+1e38)
+superellipse(+1e39)
+superellipse(infinity
+superellipse(+nan)
+SUPERELLIPSE(-INFINITY)
+inset(1 round 0%)
+inset(1 0px 3% round -0)
+inset(1 2 3 4 round 1%)
+inset(1 2 3 4 5 round 2)
+circle(at 0 0)
+ellipse(0px 0% at -1px 0)
+ellipse(0 0 at center)
+ellipse(at 0 1)
+ellipse(0 1 at)
+polygon(1 0, 2 3)
+polygon(1 2,3 4,5 6)
+polygon(evenodd,1 2)
+polygon(NONZERO,1% 2%)
+path("M0 0")
+path('M1 1')
+path("M0 0Z")
+path(evenodd,'M1 1Z')
+path('M1 1Z' )
+path(  'M1 1Z' )
+path(  nonzero, 'M1 1Z' )
+path(  evenodd, 'M1 1Z' )
+path( 'M1 1Z' ,)
+url("")
+url(#x)
+url('#x')
+url("##")
+url(#ab)
+url( "#ü" )
+url( #id)
+url(#x) junk

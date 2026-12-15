@@ -1,0 +1,10 @@
+file	line	was	became	reason
+reads.lsrk	26	>	>=	The doubled u32 capacity is even and can never equal 4294967295.
+reads.lsrk	26	<	<=	At equality the assignment writes the same required size.
+registry.lsrk	77	<	<=	Every caller resolves an existing live lease. Its directory matches before the end and cannot be destroyed while leased.
+storage.lsrk	17	<	<=	At equality stage is already 32.
+writes.lsrk	39	true	true	The replacement leaves the source unchanged.
+protocol.lsrk	48	!=	==	sm_range computes identical offsets and count either way. The cursor direction field is discarded here and ADVANCE reads the unchanged words[4].
+protocol.lsrk	87	space.limited	false	sm_space always returns unlimited space.
+protocol.lsrk	88	sm_maintain()	false	sm_maintain always returns false and has no side effects.
+oracle/adapter/abi.lsrk	7	>	>=	FULL on reads or cursor advancement always requests strictly more bytes than the supplied output. An exact fit succeeds.

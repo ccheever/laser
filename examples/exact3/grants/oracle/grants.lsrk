@@ -1,0 +1,35 @@
+fn gr_read_rows(s: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=s.read_u32_le(0)
+	let len=count*8
+	for i in 0..<len:
+		rows[i]=s.read_u32_le(4+i*4)
+	return count
+
+fn gr_request(rows: Slice[u32],count: u32,t: Slice[u8],f: u32,target,op: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	if f<=2:
+		var scratch: FixedArray[u8,2048]=fixed_new()
+		let v=gr_origin_of(s: target,edit dst: tmp.as_mut_slice(),edit scratch: scratch.as_mut_slice())
+		if v==0: return false
+		return gr_permits(rows:,count:,t:,f:,scheme: as_u32(v>>48),port: as_u32(v>>32)&65535,method: gr_method(op),name: tmp.as_slice().take(as_u32(v)),op:)
+	if gr_path_family(f):
+		let n=gr_path(s: target,edit dst: tmp.as_mut_slice())
+		if n==gr_NONE: return false
+		return gr_permits(rows:,count:,t:,f:,scheme: 0,port: 0,method: 0,name: tmp.as_slice().take(n),op:)
+	return gr_permits(rows:,count:,t:,f:,scheme: 0,port: 0,method: 0,name: target,op:)
+
+fn gr_algebra(id: u32,a,b: Slice[u8],num: u32) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,256]=fixed_new()
+	var n: FixedArray[u32,256]=fixed_new()
+	let wc=gr_read_rows(s: a,edit rows: w.as_mut_slice())
+	let wt=a.tail(4+wc*32)
+	if id==23:
+		let i=gr_find(s: b,c: 0)
+		return gr_request(rows: w.as_slice(),count: wc,t: wt,f: num,target: b.take(i),op: b.tail(i+1))
+	let nc=gr_read_rows(s: b,edit rows: n.as_mut_slice())
+	let nt=b.tail(4+nc*32)
+	if id==21: return gr_grant_covers(w: gr_get(rows: w.as_slice(),i: 0),n: gr_get(rows: n.as_slice(),i: 0),wt:,nt:)
+	return gr_set_covers(wr: w.as_slice(),nr: n.as_slice(),wc:,nc:,wt:,nt:)

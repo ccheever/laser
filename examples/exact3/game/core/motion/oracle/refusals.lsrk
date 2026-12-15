@@ -1,0 +1,18 @@
+fn gc_motion_refusals(rows: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<672:
+		let r=rows.tail(i*40)
+		let tick_lo=r.read_u32_le(0)
+		let tick_hi=r.read_u32_le(4)
+		let phase=f32_from_bits(r.read_u32_le(8))
+		let start_lo=r.read_u32_le(12)
+		let start_hi=r.read_u32_le(16)
+		let start_phase=r.read_u32_le(20)
+		let ticks=r.read_u32_le(24)
+		if gc_sampling_accept_past(tick_hi:,start_hi:)!=(r.read_u32_le(28)!=0): return false
+		let ok=gc_sampling_accept_fraction(tick_lo:,tick_hi:,phase:,start_lo:,start_hi:,start_phase:,ticks:)
+		if ok!=(r.read_u32_le(32)!=0): return false
+		if ok:
+			let value=gc_sampling_exact_track_fraction(tick_lo:,tick_hi:,phase:,start_lo:,start_hi:,start_phase:,ticks:,curve: 0,full: false)
+			if f32_to_bits(value)!=r.read_u32_le(36): return false
+	return rows.len==26880

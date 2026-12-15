@@ -1,0 +1,30 @@
+owner GsSlots:
+	cells: Arena[u32]=arena_new(0)
+
+	fn gs_len() -> u32:
+		facets no_gc
+		return cells.len
+
+	fn gs_resize(size: u32) -> bool:
+		facets no_gc
+		return gs_slots_resize(edit cells:, size:, limit: GS_TABLE_LIMIT)
+
+	fn gs_at(page: u32) -> u32:
+		facets no_gc
+		return gs_slots_at(cells:, page:)
+
+	fn gs_put(page, id: u32) -> bool:
+		facets no_gc
+		return gs_slots_put(edit cells:, page:, id:)
+
+	fn gs_present() -> u32:
+		facets no_gc
+		return gs_slots_present(cells:)
+
+	fn gs_export(edit dst: Slice[u32]) -> bool:
+		facets no_gc
+		return gs_slots_copy(cells:, edit dst:)
+
+	fn gs_install(ids: Slice[u32]) -> bool:
+		facets no_gc
+		return gs_slots_install(edit cells:, ids:)

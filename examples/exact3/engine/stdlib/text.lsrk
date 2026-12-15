@@ -2,11 +2,6 @@
 fn stdlib_space(cp: u32) -> bool:
 	return (cp>=9 and cp<=13) or cp==32 or cp==160 or cp==5760 or (cp>=8192 and cp<=8202) or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288 or cp==65279
 
-record StdlibTrim:
-	start: u32
-	end: u32
-	status: u32
-
 @export_abi
 fn stdlib_trim(s: Slice[u8]) -> StdlibTrim:
 	var start=s.len
@@ -14,17 +9,17 @@ fn stdlib_trim(s: Slice[u8]) -> StdlibTrim:
 	var at: u32=0
 	for i in 0..<s.len:
 		if i<at: continue
-		let c=stdlib_point(s:, i:)
-		if c.width==0: return StdlibTrim(start: 0, end: 0, status: 1)
-		at=i+c.width
-		if not stdlib_space(c.cp):
+		let c=base_scalar(s:, at: i)
+		if as_u32(c)==0xffffffff: return StdlibTrim(start: 0, end: 0, status: 1)
+		at=as_u32(c>>32)
+		if not stdlib_space(as_u32(c)):
 			if start==s.len: start=i
 			end=at
 	return StdlibTrim(start:, end:, status: 0)
 
 @export_abi
 fn stdlib_length(s: Slice[u8]) -> StdlibCount:
-	if not stdlib_valid(s:, start: 0, n: s.len): return StdlibCount(value: 0, status: 1)
+	if base_validate(s)!=as_u64(s.len): return StdlibCount(value: 0, status: 1)
 	var units: u64=0
 	for i in 0..<s.len:
 		let b=s[i]
@@ -32,67 +27,33 @@ fn stdlib_length(s: Slice[u8]) -> StdlibCount:
 		if b>=240: units+=1
 	return StdlibCount(value: units, status: 0)
 
-// Return the first row whose key exceeds the requested code point.
-fn stdlib_upper_bound(table: Slice[u8], stride,key: u32) -> u32:
-	var lo: u32=0
-	var hi=table.len/stride
-	for step in 0..<32:
-		if lo==hi: break
-		let mid=lo+(hi-lo)/2
-		let p=mid*stride
-		let x=as_u32(table[p])|(as_u32(table[p+1])<<8)|(as_u32(table[p+2])<<16)|(as_u32(table[p+3])<<24)
-		if x<=key: lo=mid+1
-		else: hi=mid
-	return lo*stride
-
-fn stdlib_class(cp: u32) -> u8:
-	let end=stdlib_upper_bound(table: STDLIB_classes, stride: 5, key: cp)
-	if end==0: return 0
-	return STDLIB_classes[end-1]
-
-fn stdlib_final(s: Slice[u8], start: u32) -> bool:
-	var next=start
-	for i in start..<s.len:
-		if i<next: continue
-		let c=stdlib_point(s:, i:)
-		let kind=stdlib_class(c.cp)
-		if kind!=2: return kind==0
-		next=i+c.width
-	return true
-
+// A contextual final sigma always has the same encoded width as sigma.
 @export_abi
 fn stdlib_case(s: Slice[u8], upper: bool, max_bytes: u64, edit dst: Slice[u8]) -> StdlibCount:
 	let none=StdlibCount(value: 0, status: 1)
-	if not stdlib_valid(s:, start: 0, n: s.len): return none
-	for pass in 0..<2:
-		var n: u64=0
-		var at: u32=0
-		var before=false
-		for i in 0..<s.len:
-			if i<at: continue
-			let c=stdlib_point(s:, i:)
-			at=i+c.width
-			let key=c.cp*2+as_u32(upper)
-			let offset=stdlib_upper_bound(table: STDLIB_map, stride: 13, key:)
-			var size=c.width
-			var mapped=false
-			if offset!=0:
-				let p=offset-13
-				let row=as_u32(STDLIB_map[p])|(as_u32(STDLIB_map[p+1])<<8)|(as_u32(STDLIB_map[p+2])<<16)
-				if row==key:
-					mapped=true
-					size=as_u32(STDLIB_map[p+4])
-			if n+as_u64(size)>max_bytes: return none
-			if pass==1:
-				let pos=as_u32(n)
-				for j in 0..<size:
-					if mapped: dst[pos+j]=STDLIB_map[offset-8+j]
-					else: dst[pos+j]=s[i+j]
-				if not upper:
-					if c.cp==931 and before and stdlib_final(s:, start: at): dst[pos+1]=130
-					let kind=stdlib_class(c.cp)
-					if kind!=2: before=kind==1
-			n+=as_u64(size)
-		if n>as_u64(dst.len): return StdlibCount(value: n, status: 2)
-		if pass==1: return StdlibCount(value: n, status: 0)
-	return none
+	var n: u64=0
+	var at: u32=0
+	for i in 0..<s.len:
+		if i<at: continue
+		let next=base_scalar(s:, at: i)
+		let c=as_u32(next)
+		if c==0xffffffff: return none
+		at=as_u32(next>>32)
+		var row=base_row(data: BASE_PAIRS, stride: 21, x: c)
+		if base_word24(data: BASE_PAIRS, i: row)!=c:
+			n+=as_u64(at-i)
+		else:
+			row+=3
+			if upper: row+=9
+			for j in 0..<3:
+				let x=base_word24(data: BASE_PAIRS, i: row+j*3)
+				if x==0: break
+				n+=1
+				if x>=128: n+=1
+				if x>=2048: n+=1
+				if x>=65536: n+=1
+		if n>max_bytes: return none
+	if n>as_u64(dst.len): return StdlibCount(value: n, status: 2)
+	let count=base_case(s:, upper:, edit dst:)
+	if count!=as_i64(n): return none
+	return StdlibCount(value: n, status: 0)

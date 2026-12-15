@@ -1,0 +1,57 @@
+// Caller holds the view lock. A bad size must leave the last usable
+// pixels, scale and insets intact even when the notice is refused.
+@export_abi
+pub fn aw_observe_view(edit s: AwView, facts: GhView) -> bool:
+	let pix=gh_pixels(v: facts)
+	if pix.width==0: return false
+	s.width=pix.width
+	s.height=pix.height
+	s.scale=facts.scale
+	s.top=aw_safe(facts.top)
+	s.right=aw_safe(facts.right)
+	s.bottom=aw_safe(facts.bottom)
+	s.left=aw_safe(facts.left)
+	return true
+
+@export_abi
+pub fn aw_resize(edit s: AwView, width, height: u32, scale: f32) -> GhView:
+	let v=aw_view(width:, height:, scale:, top: s.top, right: s.right, bottom: s.bottom, left: s.left)
+	let valid=aw_observe_view(edit s:, facts: v)
+	return v
+
+@export_abi
+pub fn aw_insets(edit s: AwView, top, right, bottom, left: f32) -> GhView:
+	let v=aw_view(width: s.width, height: s.height, scale: s.scale, top:, right:, bottom:, left:)
+	s.top=v.top
+	s.right=v.right
+	s.bottom=v.bottom
+	s.left=v.left
+	return v
+
+// Bit 0 replaces the outstanding record, bit 1 transfers it to the
+// consumer. A failed fit keeps the newest payload for a later retry.
+@export_abi
+pub fn aw_inbox(edit s: AwInbox, fresh: bool, size: u64, bounded: bool, capacity: u64) -> u32:
+	var flags: u32=0
+	if fresh:
+		s.waiting=true
+		s.size=size
+		flags=1
+	if s.waiting and (not bounded or aw_fits(size: s.size, capacity:)):
+		s.waiting=false
+		s.size=0
+		flags=flags|2
+	return flags
+
+// A replaced key moves to the tail, preserving the release order of
+// all other keys. A key-up only removes the old entry.
+@export_abi
+pub fn aw_keep_key(held, incoming: Slice[u8]) -> bool:
+	facets fuel
+	return not gh_eq(a: held, b: incoming)
+
+@export_abi
+pub fn aw_restore(kept, accepted: bool) -> u32:
+	if not kept: return 0
+	if accepted: return 1
+	return 2

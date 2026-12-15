@@ -1,0 +1,100 @@
+const FH_LIGHT_ENTRIES: u64=32
+
+@export_abi
+pub fn fh_light(bytes, entries: u64) -> bool:
+	let request=FhRequest(bytes:, entries:)
+	return request.bytes<=as_u64(SW_COPY_LIMIT) and request.entries<=FH_LIGHT_ENTRIES
+
+const FH_OVERHEAD: u64=32
+const FH_COUNT: u64=4
+const FH_HEADER: u64=8
+const FH_SAVED: u64=FH_HEADER-SAPI_ENTRY_HEADER_BYTES
+const FH_MAX_RECORD: u64=SAPI_MAX_BATCH_BYTES+FH_OVERHEAD
+const FH_REPLAY_BYTES: u64=4194304
+const FH_MAX: u64=18446744073709551615
+
+fn fh_ceil(n, d: u64) -> u64:
+	requires d>0
+	let whole=n/d
+	if n%d==0: return whole
+	return whole+1
+
+fn fh_sat(a, b: u64) -> u64:
+	if a>FH_MAX-b: return FH_MAX
+	return a+b
+
+@export_abi
+pub fn fh_native_options(replay: u64) -> u64:
+	if replay<FH_MAX_RECORD: return FH_MAX_RECORD
+	return replay
+
+@export_abi
+pub fn fh_begin() -> FhRequest:
+	return FhRequest(bytes: FH_COUNT, entries: 0)
+
+// Accept a window of (key length, value length) pairs from Batch::entries.
+// A deletion has no value bytes. Never publish a partial window.
+@export_abi
+pub fn fh_measure(edit request: FhRequest, lengths: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if lengths.len%2!=0: return false
+	var bytes=request.bytes
+	var entries=request.entries
+	let count=lengths.len/2
+	for i in 0..<count:
+		let n=FH_HEADER+as_u64(lengths[i*2])+as_u64(lengths[i*2+1])
+		if bytes>FH_MAX-n or entries==FH_MAX: return false
+		bytes+=n
+		entries+=1
+	request=FhRequest(bytes:, entries:)
+	return true
+
+@export_abi
+pub fn fh_record(bytes, entries: u64) -> u64:
+	if bytes<=FH_COUNT: return FH_OVERHEAD
+	let payload=bytes-FH_COUNT
+	let saved=entries*%FH_SAVED
+	if payload<=saved: return FH_OVERHEAD
+	return (payload-saved)+%FH_OVERHEAD
+
+fn fh_light_record() -> u64:
+	return as_u64(SW_COPY_LIMIT)-FH_COUNT-FH_SAVED+FH_OVERHEAD
+
+fn fh_extent(record_bytes: u64, strict: bool) -> u64:
+	let unit=as_u64(fh_unit())
+	let continuations=fh_ceil(n: record_bytes, d: unit-8)
+	let framed=record_bytes+8*continuations
+	if strict: return framed+unit-1
+	return framed
+
+// Check the request in isolation first. A bulk append must also leave
+// room for a strict light edit, even when the append itself is relaxed.
+@export_abi
+pub fn fh_admit(request: FhRequest, bounds: FhBounds, mode: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if request.bytes<FH_COUNT: return SAPI_BATCH
+	let payload=request.bytes-FH_COUNT
+	if payload/(FH_HEADER+1)<request.entries: return SAPI_BATCH
+	let encoded=payload-request.entries*FH_SAVED
+	if encoded>SAPI_MAX_BATCH_BYTES: return SAPI_BATCH
+	let light=fh_light(bytes: request.bytes, entries: request.entries)
+	var records=encoded+FH_OVERHEAD
+	var entries=request.entries
+	var extent=fh_extent(record_bytes: records, strict: not light or mode==SAPI_STRICT)
+	if not light:
+		let reserved=fh_light_record()
+		records+=reserved
+		entries+=FH_LIGHT_ENTRIES
+		extent+=fh_extent(record_bytes: reserved, strict: true)
+	if records>FH_MAX_RECORD or entries>bounds.max_entries or extent>bounds.pressure: return SAPI_BATCH
+	var replay=bounds.replay
+	if light: replay=fh_native_options(replay)
+	if not light and records>replay:
+		if bounds.records!=0: return SAPI_BUSY
+	else:
+		if fh_sat(a: bounds.records, b: records)>replay: return SAPI_BUSY
+	if fh_sat(a: bounds.entries, b: entries)>bounds.max_entries: return SAPI_BUSY
+	if fh_sat(a: bounds.extent, b: extent)>bounds.pressure: return SAPI_BUSY
+	return 0

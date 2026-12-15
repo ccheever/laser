@@ -1,0 +1,29 @@
+@export_abi
+pub fn lc_observe_disagreements(label: Slice[u8], index, row: u32, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row>=72: return -2
+	if lc_computed_agree(a:, b:): return 0
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 32]=fixed_new()
+	let _=base_append(s: label, edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b" box ", edit dst:, edit state: pos.as_mut_slice())
+	let n=base_digits(bits: as_u64(index), is_signed: false, edit dst: buf.as_mut_slice())
+	let _=base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b" ", edit dst:, edit state: pos.as_mut_slice())
+	let m=lc_computed_names(index: row, edit dst: buf.as_mut_slice())
+	let _=base_append(s: buf.as_slice().take(as_u32(m)), edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b": engine ", edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: a, edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b", browser ", edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b, edit dst:, edit state: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_observe_threshold(excess: i32, cross: bool) -> u32:
+	var width: i32=3200
+	var height=3840+%excess
+	if cross:
+		width=5568+%excess
+		height=4160
+	return (as_u32(width)&65535)|(as_u32(height)<<16)

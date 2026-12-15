@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/engine/src/lines/walk.rs,752,src,partial,3,walk/walk.lsrk,"K owns candidate summaries, prefix rounding guard and exact width search. Rust drives metric probes, callbacks and shaping."
+text/engine/tests/walk_and_tight.rs,645,test,replayed,3,walk/walk.lsrk,Four ordinary tests and one release-only benchmark use K scan summaries or the tight-width solver.

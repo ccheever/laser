@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/documents-parity/src/lib.rs,397,src,partial,3,lib.lsrk stream.lsrk strings.lsrk manifest.lsrk store.lsrk syntax.lsrk schema.lsrk,Rust retains FileProtectionClass FileStoragePolicy KeptDocumentIdentity KeptDocumentEntry Serde derives. K manifest diagnostics verified on sampled errors. Host performs K-sequenced I/O
+modules/documents-parity/src/tests.rs,148,test,replayed,3,lib.lsrk stream.lsrk store.lsrk,2 crate and 10 registry tests

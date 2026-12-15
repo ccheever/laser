@@ -1,0 +1,23 @@
+// Test-only view of the decoded fields, independent of the re-encoder.
+@export_abi
+fn lc_codec(data: Slice[u8], edit fields: Slice[u32], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var opened: Arena[LcOpen]=arena_new(0)
+	var at=lc_default()
+	if not lc_decode(bytes: data,edit opened:,edit value: at): return 0
+	if at.length!=opened.len or at.open!=0 or fields.len!=7+3*at.length: return 2
+	fields[0]=at.column
+	fields[1]=as_u32(at.start)
+	fields[2]=lc_bit(at.after.valid)
+	fields[3]=at.after.node.index
+	fields[4]=at.after.node.generation
+	fields[5]=at.after.ordinal
+	fields[6]=lc_bit(at.after.forced)
+	let n=at.length
+	for i in 0..<n:
+		let item=opened.at(i)
+		fields[7+i*3]=item.node.index
+		fields[8+i*3]=item.node.generation
+		fields[9+i*3]=item.index
+	if not lc_encode(at:,opened:,edit bytes: output): return 3
+	return 1

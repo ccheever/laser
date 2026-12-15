@@ -1,0 +1,133 @@
+fn hw_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+fn hw_travel(x: f64) -> bool:
+	return x>=-9007199254740992.0 and x<=9007199254740992.0
+
+// Admission tags: other device, axis, device focus, pointer, motion,
+// stamped post, stamped focus. Refuse before charging the queue.
+@export_abi
+pub fn hw_admit(kind, view, bits: u32, x, y, ox, oy, ratio: f64, used, length: u64) -> u32:
+	if kind==1 and not hw_finite(x): return 1
+	if kind==2: return 2
+	if kind==3:
+		if view!=HW_VIEW or not (ratio>0.0 and hw_finite(ratio)): return 3
+		if not (hw_finite(x) and hw_finite(y) and hw_finite(ox) and hw_finite(oy)): return 3
+	if kind==4 and not (hw_travel(x) and hw_travel(y)): return 4
+	if kind==5:
+		if length>65536-used: return 5
+		return 6
+	if kind!=6 and (bits&12)!=0: return 7
+	return 0
+
+@export_abi
+pub fn hw_command(w: Slice[u64], text: Slice[u8]) -> u64:
+	if not hw_enabled(w:, hook: 0): return HW_MAX
+	let origin=gh_origin(text)
+	return (as_u64(origin.rank)<<32)|as_u64(origin.body)
+
+// 0 begin tick, 1 device, 2 pad, 3 join/leave, 4 focus, 5 post.
+// Only tick completion installs the staged origin and focus.
+@export_abi
+pub fn hw_delivery(edit w: Slice[u64], kind: u32, flag: bool, origin: u32) -> u32:
+	if kind==0:
+		w[HW_STAGED_ORIGIN]=w[HW_ORIGIN]
+		w[HW_STAGED_FOCUS]=w[HW_FOCUS]
+		return 0
+	if kind==5:
+		if as_u64(origin)<w[HW_STAGED_ORIGIN]: w[HW_STAGED_ORIGIN]=as_u64(origin)
+		return 4
+	if kind==4:
+		w[HW_STAGED_FOCUS]=0
+		if flag: w[HW_STAGED_FOCUS]=1
+		return 3
+	if kind==3: return 2
+	if flag or w[HW_STAGED_FOCUS]==0: return 0
+	if kind==2: return 2
+	return 1
+
+@export_abi
+pub fn hw_frame(edit w: Slice[u64], life: Slice[u32], period, target: u64, arrived, paused: bool) -> u32:
+	if life[0]!=1: return 0
+	if w[HW_BOUND]==0 or w[HW_GENERATION]!=as_u64(life[4]): return 1
+	if period==0: return 2
+	if not arrived: return 3
+	w[HW_EXECUTED]=0
+	if paused:
+		let _=hw_stop(edit w:)
+		w[HW_TICKS]=0
+		w[HW_PHASE]=0
+	else:
+		var clock=gs_clock_rated(as_u32(w[HW_HZ]))
+		clock.last=w[HW_TIME]
+		clock.owed=w[HW_CREDIT]
+		clock.sampled=as_u8(w[HW_SAMPLE])
+		w[HW_TICKS]=gs_clock_due(edit c: clock, now: target)
+		w[HW_TIME]=clock.last
+		w[HW_CREDIT]=clock.owed
+		w[HW_SAMPLE]=as_u64(clock.sampled)
+		w[HW_PHASE]=as_u64(gs_clock_phase(clock))
+	var reading=gs_clock_rated(as_u32(w[HW_HZ]))
+	reading.owed=w[HW_CREDIT]
+	w[HW_WAIT]=gs_clock_until_next(reading)
+	return 4
+
+// 1 canonical absence, 2 custom absence, 3 normal advance,
+// 4 timed advance, 5 discard, 6 report, 0 end.
+@export_abi
+pub fn hw_tick(edit w: Slice[u64], done: u32, advanced, reading: bool) -> u32:
+	if done==0 and w[HW_RETURN]!=0:
+		if hw_enabled(w:, hook: 1): return 2
+		return 1
+	if done<3:
+		if hw_enabled(w:, hook: 11): return 4
+		return 3
+	if done<=4:
+		w[HW_FOCUS]=w[HW_STAGED_FOCUS]
+		w[HW_ORIGIN]=w[HW_STAGED_ORIGIN]
+		if not advanced: return 0
+		if w[HW_RETURN]!=0:
+			w[HW_LAST]=w[HW_DURATION]
+			w[HW_HAS_LAST]=1
+			w[HW_RETURN]=0
+			w[HW_DURATION]=0
+		if not reading: return 5
+	if done<=5:
+		w[HW_EXECUTED]+=1
+		if hw_enabled(w:, hook: 11): return 6
+	return 0
+
+// Draw requests for scale, overlay demand, session demand, encode,
+// surface-picture check, overlay and publication.
+@export_abi
+pub fn hw_draw(edit w: Slice[u64], done: u32, overlay, wants, picture, live: bool) -> u32:
+	if done==0 and w[HW_FACTS]!=0 and w[HW_SCALE]!=w[HW_APPLIED]: return 1
+	if done<2 and hw_enabled(w:, hook: 7): return 2
+	if done<3 and not overlay: return 3
+	if done<4:
+		if overlay or wants or w[HW_OWED]!=0: return 4
+		return 0
+	if done==4:
+		if not picture: return 5
+		if live and w[HW_FACTS]!=0 and hw_enabled(w:, hook: 7): return 6
+	w[HW_OWED]=0
+	return 7
+
+@export_abi
+pub fn hw_schedule(edit w: Slice[u64], target, period: u64, paused, overlay, rest, wants: bool, done: u32) -> u32:
+	if not paused and not overlay and done==0: return 1
+	if paused or (not overlay and rest):
+		let _=hw_stop(edit w:)
+		return 3
+	if not overlay and w[HW_WAIT]>period:
+		if done<2: return 2
+		if not wants:
+			w[HW_WAKE]=hw_sat(a: target, b: w[HW_WAIT])
+			return 4
+	return 5
+
+@export_abi
+pub fn hw_sample(edit w: Slice[u64]) -> bool:
+	let skipped=w[HW_SKIPPED]!=0
+	w[HW_SKIPPED]=0
+	return skipped

@@ -53,7 +53,9 @@ pub fn c_param_passing(ty: Ty, mode: ParamMode, records: &[RecordDef]) -> ParamP
         },
         Ty::Record(rid) => match mode {
             ParamMode::In => {
-                let sz = records.get(rid.0 as usize).map(|r| r.size).unwrap_or(0);
+                let sz = RecordDef::resolved(records, rid)
+                    .expect("record layout must be resolved before ABI selection")
+                    .size;
                 if sz > 16 {
                     ParamPassing::ConstPtr
                 } else {

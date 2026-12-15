@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+choices.lsrk	15	1	>	>=	refused	6	if tag>5: return 5
+choices.lsrk	25	1	mode==0	false	refused	6	if mode==0:
+choices.lsrk	37	1	depth!=1	false	refused	6	if depth!=1: return 5
+choices.lsrk	37	1	depth!=1	true	refused	6	if depth!=1: return 5
+choices.lsrk	52	1	==	!=	refused	6	if candidates.len==0: return 2
+choices.lsrk	68	1	or	and	refused	6	if left.len>=inputs.len or right.len>=inputs.len-left.len: return 2
+choices.lsrk	89	1	or	and	refused	6	if not mapped or pending==0: return 0
+choices.lsrk	97	1	phase==4	true	refused	6	if phase==4: return 6
+choices.lsrk	105	1	cursor<=candidates	false	refused	6	if cursor<=candidates: return 8589934592+as_u64(cursor-1)
+choices.lsrk	135	1	same	false	refused	6	if same: return slot
+choices.lsrk	157	1	key.len!=4	true	refused	6	if key.len!=4: return CL_NONE
+choices.lsrk	159	1	==	!=	refused	6	if slot==CL_NONE: return CL_NONE

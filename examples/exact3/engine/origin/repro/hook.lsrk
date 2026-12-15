@@ -1,0 +1,3 @@
+// The live marked frame must be reborrowed by argument evaluation.
+fn eo_mark(resume: fn(u32) -> u32, frame: u32) -> u32:
+	return resume(frame)

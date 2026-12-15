@@ -1,0 +1,72 @@
+// The K owner publishes a new used length or requests storage and retries.
+// Rust lends word buffers and turns returned ranges into borrows.
+use crate::{shape::point, Aabb, Grid};
+use exact_game_core::{math::Vec3, Entity, World};
+use game_k::shape as k;
+use std::marker::PhantomData;
+
+pub struct OverlapGrid<G> {
+    rows: Vec<u32>,
+    edges: Vec<u32>,
+    cells: Vec<u32>,
+    hits: Vec<u64>,
+    used: u32,
+    grid: PhantomData<G>,
+}
+
+impl<G: Grid> Default for OverlapGrid<G> {
+    fn default() -> Self {
+        let mut cells=vec![0;168];
+        assert!(k::game_space_graph_init(&mut cells, G::CELL, G::COARSE).unwrap());
+        Self { cells, hits:Vec::new(), rows: Vec::new(), edges: Vec::new(), used: 0, grid: PhantomData }
+    }
+}
+impl<G> Clone for OverlapGrid<G> {
+    fn clone(&self) -> Self {
+        fn copy(src: &[u32]) -> Vec<u32> {
+            let mut dst=vec![0;src.len()];
+            assert!(k::game_space_graph_copy(src,&mut dst).unwrap());
+            dst
+        }
+        Self {cells:copy(&self.cells),hits:Vec::new(),rows:copy(&self.rows),edges:copy(&self.edges),used:self.used,grid:PhantomData}
+    }
+}
+fn bounds(b:Aabb)->k::SpaceBox3 { k::SpaceBox3{lo:point(b.min),hi:point(b.max)} }
+impl<G: Grid> OverlapGrid<G> {
+    pub fn neighbors(&self,id:u32)->&[u32] {
+        let s=k::game_space_graph_span(&self.rows,id).unwrap();
+        &self.edges[s.at as usize..][..s.count as usize]
+    }
+    pub fn query(&self,_:&World,b:Aabb,mut visit:impl FnMut(Entity)) {
+        let mut scratch = [0u64; 32];
+        let mut more;
+        let mut result=k::game_space_graph_query(&self.rows,&self.cells,&mut scratch,&bounds(b)).unwrap();
+        let hits:&[u64]=if result.status==7 {
+            more=vec![0;result.required as usize];
+            result=k::game_space_graph_query(&self.rows,&self.cells,&mut more,&bounds(b)).unwrap();
+            &more
+        } else { &scratch };
+        assert_eq!(result.status,0,"invalid spatial query box");
+        for &pair in &hits[..result.required as usize] {
+            visit(Entity{index:(pair>>32) as u32,generation:pair as u32});
+        }
+    }
+    pub fn remove(&mut self,id:u32) {
+        k::game_space_graph_erase(&mut self.cells,&mut self.rows,&mut self.edges,id).unwrap();
+    }
+    pub fn update(&mut self,_:&World,e:Entity,b:Aabb,margin:Vec3) {
+        loop {
+            let r=k::game_space_graph_update(&mut self.cells,&mut self.hits,&mut self.rows,&mut self.edges,self.used,e.index,e.generation,&bounds(b),point(margin)).unwrap();
+            match r.status {
+                0=>{self.used=r.used;return;}
+                1=>self.rows.resize(r.required as usize,0),
+                2=>self.edges.resize(r.required as usize,0),
+                6=>self.cells.resize((r.required as usize).max(self.cells.len().saturating_mul(2).min(u32::MAX as usize)),0),
+                7=>self.hits.resize(r.required as usize,0),
+                3=>panic!("invalid spatial envelope"),
+                4=>panic!("nonfinite spatial envelope"),
+                _=>panic!("spatial storage exceeds a portable slice"),
+            }
+        }
+    }
+}

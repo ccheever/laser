@@ -1,0 +1,7 @@
+file	line	was	became	reason
+tags.lsrk	78	<	<=	At the end an extra search for two bytes in an empty suffix returns -1. Both paths return s.len without touching data.
+spill.lsrk	60	false	true	Only upper changes. Decimal sequence digits have no case. Sequence 255 rejects the distinct hex mutation on the same line.
+spill.lsrk	69	false	true	Only upper changes. The decimal process ID uses digits only. Process ID 255 tests the distinct hex choice.
+spill.lsrk	70	<	<=	The decimal formatter returns -1 or advances by at least one digit. Its end cannot be zero.
+spill.lsrk	74	<	<=	The hexadecimal formatter returns -1 or advances by sixteen digits. Its end cannot be zero.
+spill.lsrk	70	a<0	false	Failure requires fewer than 20 bytes. Casting -1 gives u32::MAX, so ms_put refuses before writing the separator and both paths return zero.

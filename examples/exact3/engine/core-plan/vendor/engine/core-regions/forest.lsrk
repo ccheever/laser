@@ -1,0 +1,135 @@
+// The parent projection uses one entry per arm and a pair of caller
+// arms per use. The second arm is the selected fill, or CR_NONE.
+@export_abi
+pub fn cr_fill_callers(parents, uses: Slice[u32], edit marked: Slice[u8]) -> u32:
+	if uses.len%2!=0 or marked.len<parents.len: return CR_NONE
+	for i in 0..<parents.len:
+		marked[i]=0
+	let count=uses.len/2
+	var size: u32=0
+	for i in 0..<count:
+		var arm=uses[i*2]
+		if arm==CR_NONE or uses[i*2+1]==CR_NONE: continue
+		size=parents.len
+		for j in 0..<parents.len:
+			if arm==CR_NONE: break
+			if arm>=parents.len: return CR_NONE
+			if marked[arm]!=0: break
+			marked[arm]=1
+			arm=parents[arm]
+	return size
+
+@export_abi
+pub fn cr_held(code, unsettled: Slice[u8]) -> bool:
+	if code.len!=6 or code[5]!=40: return false
+	if code[0]==6: return true
+	if code[0]!=7: return false
+	let id=code.read_u32_le(1)
+	return id<unsettled.len and unsettled[id]==0
+
+// Kinds 0 When, 1 Match, 2 Each. Component carriers are synthetic.
+@export_abi
+pub fn cr_shape(carrier: bool, kind, count: u32) -> bool:
+	if carrier: return true
+	if kind==0: return count==1 or count==2
+	if kind==1: return count==2
+	return kind==2 and count==1
+
+@export_abi
+pub fn cr_sole(children, branch: u32, keyed: bool) -> u32:
+	if children!=1 or not keyed: return CR_NONE
+	return branch
+
+// 0 ineligible, 1 complete, 2 search nested arms.
+@export_abi
+pub fn cr_leaf_step(stateful, children: bool, count, kind, id, target: u32, when_arm, external: bool) -> u32:
+	if stateful or children or count!=1: return 0
+	if kind==0 and id==target: return 1
+	if kind==1 and when_arm and not external: return 2
+	return 0
+
+// Frames are triples [group, next site, pending arm]. Visit the
+// descendants of Branch sites only. Each edge is (kind, id, first arm,
+// arm count). A node's children belong to another declaration.
+@export_abi
+pub fn cr_contains(offsets, edges: Slice[u32], root, target: u32, edit work: Slice[u32]) -> bool:
+	facets fuel
+	if work.len<3 or offsets.len<2 or edges.len%4!=0: return false
+	var depth: u32=1
+	work[0]=root
+	work[1]=0
+	work[2]=0
+	var remaining=as_u64(edges.len)+2*as_u64(offsets.len) // one push and pop per arm, even empty arms
+	while depth!=0 and remaining!=0:
+		remaining-=1
+		let at=3*(depth-1)
+		let arm=work[at]
+		if arm>=offsets.len-1: return false
+		let begin=offsets[arm]
+		let end=offsets[arm+1]
+		if end<begin or end>edges.len/4: return false
+		if work[at+1]>=end-begin:
+			depth-=1
+			continue
+		let e=4*(begin+work[at+1])
+		if edges[e]==0 and edges[e+1]==target: return true
+		let index=work[at+2]
+		if edges[e]==1 and index<edges[e+3]:
+			if depth>=work.len/3 or edges[e+2]>CR_NONE-index: return false
+			work[at+2]=index+1
+			work[at+3]=edges[e+2]+index
+			work[at+4]=0
+			work[at+5]=0
+			depth+=1
+		else:
+			work[at+1]=work[at+1]+1
+			work[at+2]=0
+	return false
+
+// Static bindings are skipped. Dynamic bindings must be host styles.
+@export_abi
+pub fn cr_leaf_field(literal, style: bool) -> u32:
+	if literal: return 1
+	if style: return 2
+	return 0
+
+// Cache hit, text evaluation or normal evaluation. A refused text
+// field never reads or changes the last normal expression.
+@export_abi
+pub fn cr_binding(text, cached: bool, prior, size, offset, len: u32) -> u32:
+	if text: return 2
+	if cached and prior==offset and size==len: return 1
+	return 3
+
+// Call links arrive nearest first. A matching frame without a fill
+// shadows all earlier callers, including those of the same definition.
+@export_abi
+pub fn cr_fill(links: Slice[u32], def: u32) -> u32:
+	if links.len%2!=0: return CR_NONE
+	let count=links.len/2
+	for i in 0..<count:
+		if links[2*i]!=def: continue
+		if links[2*i+1]==CR_NONE: return CR_NONE
+		return i
+	return CR_NONE
+
+// The host holds borrowed context handles in chain order. Project a
+// replay table of (index, frame kind) in outermost-first order. Kind 1
+// requests an item and kind 2 requests a lazy component.
+@export_abi
+pub fn cr_enclosing(lazy: Slice[u8], edit frames: Slice[u32]) -> bool:
+	if frames.len/2<lazy.len: return false
+	for i in 0..<lazy.len:
+		let row=lazy.len-1-i
+		frames[2*i]=row
+		frames[2*i+1]=1+as_u32(lazy[row])
+	return true
+
+// A row style can be reused only after the same cells were read.
+// Request Value equivalence last, after restoring the suspended reads.
+@export_abi
+pub fn cr_check_style(was, now: Slice[u64], succeeded: bool) -> bool:
+	if not succeeded or was.len!=now.len: return false
+	for i in 0..<was.len:
+		if was[i]!=now[i]: return false
+	return true

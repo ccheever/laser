@@ -1,0 +1,43 @@
+comment	s[i+1]!=42: break	s[i+1]==42: break
+hex	return lower-87	return lower-86
+leading	c==95 or (c>=65	c==94 or (c>=65
+escape	c!=10 and c!=12 and c!=13	c!=10 or c!=12 or c!=13
+unicode	i-start<6	i-start<5
+replacement	cp=65533	cp=65532
+null	if c==0: p=num_char(edit dst:,pos: p,c: 65533)	if c==0: p=num_char(edit dst:,pos: p,c: 65532)
+ident	ks_grid_eq(s: name,word: b"revert-layer")	ks_grid_eq(s: name,word: b"revert-layers")
+digit	leading and ks_grid_digit(c)	not leading and ks_grid_digit(c)
+singleDash	c!=45 or name.len==1	c!=45 or name.len==2
+bound	(value&0x7fffffff)>10000	(value&0x7fffffff)>=10000
+zero	return (value&0x7fffffff)!=0	return (value&0x7fffffff)==0
+lineSign	if s[i]==45: sign=0x80000000	if s[i]==43: sign=0x80000000
+ceiling	if n>10000: return 0	if n>=10000: return 0
+dimension	n==0 or ks_grid_starts(s:,at: i)	n==0
+duplicate	if auto: return 0	if not auto: return 0
+span	if (n>>31)!=0: return 0	if (n>>31)==0: return 0
+second	i+1,offset: as_u32(a)	i+1,offset: 0
+copy	pair[0]==2 and pair[1]==0	pair[0]==2 and pair[1]!=0
+slash	pos: p,s: b" / "	pos: p,s: b" /-"
+omit	first.eq_at(0,last)	not first.eq_at(0,last)
+dense	b"dense"): return 3	b"dense"): return 2
+baseline	b"first baseline"	b"first baselinE"
+safe	add=9	add=8
+unsafe	add=18	add=19
+flow	return b+3	return b+2
+none	word: b"none"): return 1	word: b"none"): return 0
+autoFit	b"auto-fit"): return 6	b"auto-fit"): return 7
+calc	b"clamp"): return 12	b"clamp"): return 0
+flex	b"fr"): return 14	b"fr"): return 13
+percent	let v=f32_from_bits(bits)*100.0	let v=f32_from_bits(bits)*99.0
+fit	if context==2: return 0	if context==1: return 0
+negativeFr	context==0 and (bits>>31)==0	context==0 and (bits>>31)!=0
+rem	tag==12 or tag==15	tag==12 and tag==15
+minmax	at: i+1,context: 1	at: i+1,context: 0
+adjacent	if named: return 0	if not named: return 0
+trackName	tag>7 or tag==2	tag>7 or tag==1
+nested	if inside or tokens.len-i<3	if not inside or tokens.len-i<3
+finite	(bits&0x7fffffff)<0x7f800000	(bits&0x7fffffff)<=0x7f800000
+automatic	if automatic: return false	if not automatic: return false
+fixed	return tag==1 or tag==2 or tag==7	return tag==3 or tag==2 or tag==7
+expanded	if count>10000: return false	if count>=10000: return false
+scalar	mode: 1,frac: 0)	mode: 6,frac: 0)

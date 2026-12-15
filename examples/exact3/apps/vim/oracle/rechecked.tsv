@@ -1,0 +1,12 @@
+file	line	was	became	outcome
+buffer.lsrk	93	newline	false	refused
+buffer.lsrk	134	n==0	false	refused
+buffer.lsrk	149	>	>=	matched
+buffer.lsrk	149	old>fresh	true	matched
+buffer.lsrk	178	or	and	refused
+buffer.lsrk	258	==	!=	refused
+buffer.lsrk	352	>	>=	refused
+buffer.lsrk	365	and	or	refused
+buffer.lsrk	368	endrow!=r	true	refused
+buffer.lsrk	395	or	and	refused
+buffer.lsrk	400	false	true	refused

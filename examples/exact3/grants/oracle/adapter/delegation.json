@@ -1,0 +1,109 @@
+{
+  "lib": {
+    "calls": [
+      "gr_covers",
+      "gr_display",
+      "gr_method",
+      "gr_method_word",
+      "gr_namespace_error",
+      "gr_next",
+      "gr_origin_text",
+      "gr_parse",
+      "gr_path",
+      "gr_permit_rows",
+      "gr_position",
+      "gr_realized",
+      "gr_row_text",
+      "gr_scheme_source",
+      "gr_valid_name"
+    ],
+    "sha256": "4a4568e486f87330d5ef6d960476b3fa68bbfb6ddcea5c781f64839d088a057c"
+  },
+  "local": {
+    "calls": [
+      "gr_is_cloud_metadata",
+      "gr_is_local_network",
+      "gr_is_service_type"
+    ],
+    "sha256": "17a8ebbabc0f2fa10ca6c9e6df19d4d53c2ad1416563a2ba23b029fc0eb60035"
+  },
+  "policy": {
+    "calls": [
+      "gr_allowed_imports",
+      "gr_approval",
+      "gr_binding",
+      "gr_budget",
+      "gr_ceiling",
+      "gr_diff",
+      "gr_diff_has",
+      "gr_field",
+      "gr_ota",
+      "gr_principal",
+      "gr_typed",
+      "gr_verify_load"
+    ],
+    "sha256": "bfdc42b7b7ef9c93c084cec8b42afe4ca5bf8e6856ae7950d77155b76aaa6531"
+  },
+  "policy_parse": {
+    "calls": [
+      "gr_document",
+      "gr_ent_next",
+      "gr_field",
+      "gr_integer",
+      "gr_limit",
+      "gr_presence_value"
+    ],
+    "sha256": "de8d64b3a7b2ed9b9d4e2871f26be86d99bad0acff71772f647cdaa2774f6612"
+  },
+  "presence": {
+    "calls": [
+      "gr_line_presence",
+      "gr_may_use_biometry",
+      "gr_policy",
+      "gr_policy_word",
+      "gr_presence_name",
+      "gr_presence_public",
+      "gr_presence_push"
+    ],
+    "sha256": "17ac7ea4e525fa6b16b67f65658f9d74061da5afb3f4a6132ad351305aab9253"
+  },
+  "process": {
+    "calls": [
+      "gr_process",
+      "gr_process_line",
+      "gr_process_message",
+      "gr_spawn",
+      "gr_target_admits",
+      "gr_validate"
+    ],
+    "sha256": "7a81e8a23d1d34fe968bed85429e0e11a54a5f60d7a27e755c50ba77b9bee33f"
+  },
+  "sha256": {
+    "calls": [
+      "gr_hex_digest",
+      "gr_sha256",
+      "gr_sha_final",
+      "gr_sha_init",
+      "gr_sha_str",
+      "gr_sha_u64",
+      "gr_sha_update"
+    ],
+    "sha256": "6369842ff1e7db9a7561c97097d9051c9b65a93f8e429a9a7d1687b745a10588"
+  },
+  "subsumes": {
+    "calls": [
+      "gr_compare",
+      "gr_empty_label",
+      "gr_under"
+    ],
+    "sha256": "65f242b59144e9bb35ae15f84fee63cd2d82203f5372e03fb4e9fba2b0731299"
+  },
+  "windows_path": {
+    "calls": [
+      "gr_public_prefix",
+      "gr_windows_component",
+      "gr_windows_path"
+    ],
+    "sha256": "46bb47dd6ab7933819dc4a788cc3c6dea3c4f3cdfb703026a679972b9abc653b"
+  }
+}

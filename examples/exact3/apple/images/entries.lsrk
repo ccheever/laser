@@ -1,0 +1,70 @@
+// An absent registry opens immediately. A real registry supplies the
+// opening policy and transfers its callbacks during engine construction.
+@export_abi
+pub fn aim_open(registry, requested: bool) -> bool:
+	return not registry or requested
+
+@export_abi
+pub fn aim_release(live: bool) -> bool:
+	return apple_revision_release(live)==2
+
+@export_abi
+pub fn aim_ack(verdict: u32) -> bool:
+	return verdict==EA_ACCEPTED
+
+@export_abi
+pub fn aim_ignore(verdict: u32) -> bool:
+	return ai_turn(verdict:,draining: false)==AI_IGNORE
+
+// Probe Submit before checking the field bit. No receiver is a real
+// refusal. A stale field silently discards the event without reservation.
+@export_abi
+pub fn aim_submit(verdict: u32, accepts: bool) -> u32:
+	if verdict!=EA_WRONG_SESSION: return 0
+	if not accepts: return 1
+	return 2
+
+@export_abi
+pub fn aim_capture(live: bool, previous: bool) -> u32:
+	if live: return 2
+	if previous: return 1
+	return 0
+
+@export_abi
+pub fn aim_reorder(role, first: u32, present: bool, y, height: u32) -> u64:
+	if role!=1: return as_u64(first)
+	if not present: return 0
+	return (as_u64(height)<<32)|as_u64(y)
+
+const AIM_VERDICTS: Slice[u8]=b"Accepted|Queued|Idle|Delayed|Dropped|WrongSession|StaleGeneration|Suspended|OwnerGone|OwnerPaused|OwnerInactive|UnknownCapability|Consumed|OutOfOrder|Cancelled|CommitRefused|AppRefused|Ended|NotEnded|InvalidOwner|QueueFull|ReplyRefused|"
+
+fn aim_explain(edit dst: Slice[u8], verdict: u32, head, tail: Slice[u8]) -> u32:
+	facets fuel
+	var at: u32=0
+	var code: u32=0
+	for i in 0..<AIM_VERDICTS.len:
+		if AIM_VERDICTS[i]!=124: continue
+		if code==verdict:
+			let before=aim_emit(edit dst:,pos: 0,bytes: head)
+			let after=aim_emit(edit dst:,pos: before,bytes: AIM_VERDICTS.tail(at).take(i-at))
+			return as_u32(aim_emit(edit dst:,pos: after,bytes: tail))
+		code+=1
+		at=i+1
+	return 0
+
+@export_abi
+pub fn aim_message(edit dst: Slice[u8], kind, verdict: u32) -> u32:
+	facets fuel
+	if kind==1: return aim_explain(edit dst:,verdict:,head: b"post ",tail: b"; retry input when the queue has room")
+	if kind==2: return aim_explain(edit dst:,verdict:,head: b"turn ",tail: b"; inspect the image input and queue")
+	if kind==3: return aim_explain(edit dst:,verdict:,head: b"image size ",tail: b"; report positive finite dimensions for the shown source, or zero for a cleared one")
+	if kind==4: return aim_explain(edit dst:,verdict:,head: b"scroll ",tail: b"; inspect the engine record")
+	if kind==5: return aim_explain(edit dst:,verdict:,head: b"image acknowledgement ",tail: b"; acknowledge the revision presented")
+	if kind==6: return aim_explain(edit dst:,verdict:,head: b"image refusal ",tail: b"; refuse the revision in flight")
+	if kind==7: return aim_explain(edit dst:,verdict:,head: b"dialog acknowledgement ",tail: b"; acknowledge the applied image revision")
+	if kind==8: return aim_explain(edit dst:,verdict:,head: b"post shown ",tail: b"; install the selected field Submit receiver")
+	if kind==9: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"image size records and source arena must be present; report the shown source"))
+	if kind==10: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"image size source is outside its UTF-8 arena; report the shown source"))
+	if kind==11: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"invalid image scroll; report a finite offset and valid range from the current session"))
+	if kind==12: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"native queue requires a native input"))
+	return 0

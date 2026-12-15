@@ -1,0 +1,38 @@
+// The hot session owns this ABI projection of TuiStatus. The diagnostic
+// vector lives in a separate loan, slot 0 if present. Refuse bad descriptors
+// before replacing any field. Explicit enabled is the API install argument,
+// independent of the enabled field of future status deliveries.
+@export_abi
+pub fn tui_status(edit words: Slice[u64], op: u32, arg: u64, packet: Slice[u64]) -> bool:
+	facets fuel
+	if words.len!=10: return false
+	if op==0:
+		if arg>1: return false
+		for i in 0..<10: words[i]=0
+		words[0]=arg
+		words[2]=1
+		words[9]=0xffffffff
+		return true
+	if op==1:
+		words[1]=arg
+		return true
+	if op==2:
+		if packet.len!=10: return false
+		if packet[0]>1 or packet[2]>1: return false
+		if packet[3]>2 or packet[4]>5: return false
+		if packet[5]>1 or packet[6]>1 or packet[7]>1: return false
+		if packet[9]!=0 and packet[9]!=0xffffffff: return false
+		for i in 0..<10: words[i]=packet[i]
+		return true
+	if op==3:
+		// VM tags are undefined, null, false, true and everything else.
+		// Zero and the empty string belong to the last group.
+		if arg>4: return false
+		words[2]=0
+		if arg>=3: words[2]=1
+		return true
+	if op==4:
+		if arg>2: return false
+		words[3]=arg
+		return true
+	return false

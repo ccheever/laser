@@ -1,0 +1,50 @@
+// Each source offset refers to the first byte of a tag attribute row.
+// An error follows the tags diagnostic convention (offset, byte count).
+@export_abi
+pub fn cl_styles_atoms_check_field(tag, attrs: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_tags_valid(attrs): return CL_TAGS_BAD
+  var first=CL_NONE
+  var markdown=false
+  var p: u32=0
+  while p<attrs.len:
+    if first==CL_NONE:
+      if cl_tags_named(a: attrs, p:, name: b"atoms") or cl_tags_named(a: attrs, p:, name: b"atomFaces"):
+        first=p
+    if attrs[p]==1 and cl_tags_named(a: attrs, p:, name: b"markup") and cl_tags_is(a: attrs, p:, word: b"markdown"):
+      markdown=true
+    p=cl_tags_after(a: attrs, p:)
+  if first==CL_NONE: return 0
+  if markdown and (cl_same(a: tag, b: b"text") or cl_same(a: tag, b: b"textarea")): return 0
+  let key=attrs.tail(first+9)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-atom-field\x00`")
+  n=cl_put(edit dst:, pos: n, part: key.take(attrs.read_u32_le(first+1)))
+  n=cl_put(edit dst:, pos: n, part: b"` belongs on a `text` or `textarea` with `markup=\x22markdown\x22`: an atom is a span of Markdown source (LLP 1045.000)")
+  return cl_tags_failure(p: first, size: n)
+
+@export_abi
+pub fn cl_styles_decorations_check_field(tag, attrs: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_tags_valid(attrs): return CL_TAGS_BAD
+  let first=cl_tags_get(a: attrs, name: b"decorations", last: false)
+  if first==CL_NONE: return 0
+  var plain=cl_same(a: tag, b: b"textarea")
+  var p: u32=0
+  while p<attrs.len:
+    if cl_tags_named(a: attrs, p:, name: b"markup"):
+      if attrs[p]!=1 or not cl_tags_is(a: attrs, p:, word: b"none"): plain=false
+    p=cl_tags_after(a: attrs, p:)
+  if plain: return 0
+  let n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-field\x00`decorations` paints a plain `textarea`; an `input` takes none, and a `markup=\x22markdown\x22` field's paint is its Markdown editor's (LLP 1045)")
+  return cl_tags_failure(p: first, size: n)
+
+@export_abi
+pub fn cl_styles_scheme(text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if text.len<2 or text[text.len-1]!=58: return false
+  for i in 0..<text.len-1:
+    let c=text[i]
+    if (c>=65 and c<=90) or (c>=97 and c<=122): continue
+    if i==0: return false
+    if c!=43 and c!=45 and c!=46 and (c<48 or c>57): return false
+  return true

@@ -1,0 +1,149 @@
+// op zero starts an epoch advance or user batch. 1/2 change the sync
+// setting, 3/4 acquire an immediate transaction, 5 reads its epoch,
+// 6 applies entries, 7 stamps, 8 commits. 9 rolls back by dropping.
+@export_abi
+pub fn sq_transaction(op: u32, advance, layout, strict, previous, sticky: bool, requested, recorded: u64, failure: u32) -> u32:
+	if failure!=0:
+		if op>=5 and op<=7: return 9
+		if failure==SA_HOST and not advance: return 13
+		return 11
+	if op==0:
+		if sticky: return 10
+		if strict!=previous:
+			if strict: return 1
+			return 2
+	if op<=2:
+		if strict and layout: return 4
+		return 3
+	if op==3 or op==4: return 5
+	if op==5:
+		if advance:
+			if requested==recorded: return 8
+			if requested>recorded:
+				if layout: return 6
+				return 7
+		if requested!=recorded: return 12
+		return 6
+	if op==6 and strict: return 7
+	if op==6 or op==7: return 8
+	if op==8: return 0
+	return 11
+
+@export_abi
+pub fn sq_budget(wal, edit: u64, advance, layout: bool) -> u64:
+	if advance and not layout and edit>wal: return edit
+	return wal
+
+// Each edit feeds one key length and value length. A 33rd entry is a
+// refusal, including a delete. The caller never fetches a later entry.
+@export_abi
+pub fn sq_credit(edit state: Slice[u64], wal, limit, reserve: u64, entry, end: bool, bytes: u64) -> u32:
+	if state.len!=2: return 2
+	if limit>=wal: return 0
+	if wal>reserve: return 2
+	if entry:
+		if state[0]>=32 or bytes>65536: return 2
+		state[0]=state[0]+1
+		state[1]=state[1]+bytes
+	if not sq_admit(wal:, limit:, reserve:, count: as_u32(state[0]), bytes: state[1]): return 2
+	if end: return 0
+	return 1
+
+// A read callback can reenter a cursor that already holds a snapshot.
+// Never open a second transaction on that path.
+@export_abi
+pub fn sq_gather(op: u32, nested, failed: bool, index, length: u64) -> u32:
+	if failed: return 6
+	if op==0 or op==1:
+		if index<length: return 1
+		return 2
+	if op==2:
+		if not nested: return 3
+		return 4
+	if op==3: return 4
+	if op==4 or op==5:
+		if index<length: return 5
+		if not nested: return 7
+		return 0
+	if op==7: return 0
+	return 6
+
+// 1 step key cursor, 2 visit inline, 3 fetch body, 4 visit body,
+// 5 missing body, 6 bad type, 7 invalid blob.
+@export_abi
+pub fn sq_visit(op, reply: u32) -> u32:
+	if op==0: return 1
+	if op==1:
+		if 0==reply: return 0
+		if reply==1: return 2
+		if reply==2: return 3
+		if reply==4: return 7
+		return 6
+	if op==3:
+		if reply==0: return 5
+		if reply!=1: return 7
+		return 4
+	if reply==0: return 0
+	return 1
+
+@export_abi
+pub fn sq_bounds(tag: u32, upper: bool) -> u32:
+	if tag==1: return 1
+	if tag==2: return 2
+	if upper: return 3
+	return 0
+
+@export_abi
+pub fn sq_io(kind: u32) -> u32:
+	if kind==1 or kind==2: return SA_FULL
+	if kind==3: return SA_BUSY
+	if kind==4: return SA_DENIED
+	return SA_HOST
+
+@export_abi
+pub fn sq_first(first, second: u32) -> u32:
+	if first!=0: return 1
+	if second!=0: return 2
+	return 0
+
+// The connection request table keeps admission read-only. Requests
+// 1 and 2 open with a VFS or with ordinary flags, 3 clears the busy
+// timeout, 4 and 5 install the admission or writer settings.
+@export_abi
+pub fn sq_connect(op: u32, admission, failed: bool) -> u32:
+	if failed: return 6
+	if op==0:
+		if admission: return 1
+		return 2
+	if op==1: return 4
+	if op==2: return 3
+	if op==3: return 5
+	return 0
+
+// kind 0 header, 1 unlink, 2 required size, 3 optional size.
+// 0 absent, 1 use host answer, 2 propagate, 3 foreign, 100 read bytes.
+@export_abi
+pub fn sq_file(kind: u32, missing, failed, regular: bool) -> u32:
+	if missing and kind!=2: return 0
+	if failed: return 2
+	if kind!=0: return 1
+	if not regular: return 3
+	return 100
+
+// Keep the first error on close. Release once even if close fails.
+@export_abi
+pub fn sq_close(op, first, second: u32) -> u32:
+	if op==0: return 3
+	if op==3: return 4
+	return sq_first(first:, second:)
+
+@export_abi
+pub fn sq_journal(wal: bool, mode: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if wal: return sa_compare(a: mode, b: b"wal")==0
+	return sa_compare(a: mode, b: b"delete")==0
+
+@export_abi
+pub fn sq_lease(held, acquired, released: bool) -> bool:
+	if released: return false
+	return held or acquired

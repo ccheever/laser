@@ -1,0 +1,89 @@
+// Plan projection starts with string count, node count, then n+1 pool
+// boundaries. Nodes carry type, skip, count and (kind, id, pc, end) rows.
+// The bytecode follows the strings. Positions address the combined loan.
+fn cp_display_string(rows: Slice[u32], pool: Slice[u8], id: u32, word: Slice[u8]) -> bool:
+	if id>=rows[0]: return false
+	return cp_display_equal(s: pool, lo: rows[id+2], hi: rows[id+3], word:)
+
+fn cp_display_pushes(rows: Slice[u32], pool, expr, word: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<expr.len:
+		let base=as_u32(expr[pos])*14
+		if base>=PLAN_CODE_LAYOUT.len: return false
+		pos+=1
+		let count=as_u32(PLAN_CODE_LAYOUT[base])
+		for i in 0..<count:
+			let kind=PLAN_CODE_LAYOUT[base+2+i*4]
+			var width: u32=4
+			if kind==1 or kind==6: width=1
+			if kind==2: width=2
+			if kind==4: width=8
+			if width>expr.len-pos: return false
+			if kind==5 and cp_display_string(rows:, pool:, id: expr.read_u32_le(pos), word:): return true
+			pos+=width
+	return false
+
+fn cp_display_reason(rows: Slice[u32], pool, expr: Slice[u8], node_type, id: u32, inline_box: bool) -> u32:
+	facets fuel
+	let literal=cp_display_direct(expr:, op: 2)
+	if id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b"anywhere"): return 343
+	if id==204 and not cp_display_string(rows:, pool:, id: literal, word: b"auto"): return 460
+	if id>=92 and id<=94: return 256+id
+	if id==68 and cp_display_pushes(rows:, pool:, expr:, word: b"justify"): return 324
+	if inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46)): return 256
+	return 0
+
+fn cp_display_promote(rows: Slice[u32], pool: Slice[u8], needs: bool, edit sites: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len<3 or rows[0]>rows.len-3 or rows[2]!=0: return CP_DISPLAY_NONE
+	let strings=rows[0]
+	let nodes=rows[1]
+	for i in 0..<strings:
+		if not cp_display_text(s: pool, lo: rows[2+i], hi: rows[3+i]): return CP_DISPLAY_NONE
+	var pos=strings+3
+	var used: u32=0
+	for node in 0..<nodes:
+		if rows.len-pos<3: return CP_DISPLAY_NONE
+		let typ=rows[pos]
+		let skip=rows[pos+1]
+		let n=rows[pos+2]
+		pos+=3
+		if typ>255 or skip>1 or n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+		let start=pos
+		pos+=n*4
+		if not needs and skip==1: continue
+		var inline_box=false
+		for j in 0..<n:
+			let at=start+j*4
+			let lo=rows[at+2]
+			let hi=rows[at+3]
+			if rows[at]>1 or rows[at+1]>65535 or lo<rows[strings+2] or hi<lo or hi>pool.len: return CP_DISPLAY_NONE
+			if rows[at]==1 and rows[at+1]==31 and not inline_box:
+				inline_box=cp_display_pushes(rows:, pool:, expr: pool.tail(lo).take(hi-lo), word: b"inline")
+		for j in 0..<n:
+			let at=start+j*4
+			if rows[at]!=1: continue
+			let id=rows[at+1]
+			let lo=rows[at+2]
+			let expr=pool.tail(lo).take(rows[at+3]-lo)
+			let reason=cp_display_reason(rows:, pool:, expr:, node_type: typ, id:, inline_box:)
+			if reason==0: continue
+			if needs: return 1
+			if sites.len-used<3: return CP_DISPLAY_NONE
+			let entry=CpTier2Promotion(node:, property: id, reason:)
+			sites[used]=entry.node
+			sites[used+1]=entry.property
+			sites[used+2]=entry.reason
+			used+=3
+	if pos!=rows.len: return CP_DISPLAY_NONE
+	return used
+
+pub fn cp_tier2_text_promotions(rows: Slice[u32], pool: Slice[u8], edit sites: Slice[u32]) -> u32:
+	facets fuel
+	return cp_display_promote(rows:, pool:, needs: false, edit sites:)
+
+pub fn cp_needs_tier2_text(rows: Slice[u32], pool: Slice[u8]) -> bool:
+	facets fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return cp_display_promote(rows:, pool:, needs: true, edit sites: empty.as_mut_slice())==1

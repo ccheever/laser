@@ -1,0 +1,121 @@
+// Fixed-width value builders. Single fields are direct projections.
+// Multi-field edits keep the matching tag, presence bit and run length.
+@export_abi
+pub fn fx_shape(edit e: Slice[u32], kind: u32, x: u32, y: u32, z: u32) -> bool:
+	e[2]=kind
+	e[3]=x
+	e[4]=y
+	e[5]=z
+	if kind==1: e[4]=x
+	if kind==1 or kind==2: e[5]=x
+	return true
+
+@export_abi
+pub fn fx_picture(edit e: Slice[u32], first: u32, count: u32) -> bool:
+	e[23]=1
+	e[24]=first
+	e[25]=count
+	return true
+
+@export_abi
+pub fn fx_emit(id: u32, burst: bool, edit g: Slice[u32]) -> bool:
+	if g.len<19: return false
+	for i in 0..<19:
+		g[i]=0
+	g[0]=id
+	if burst: g[1]=1
+	g[9]=0x3f800000
+	g[10]=0x3f800000
+	g[11]=0x3f800000
+	g[12]=0xffffffff
+	return true
+
+@export_abi
+pub fn fx_earlier(previous: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if previous.len<19 or dst.len<19: return false
+	for i in 0..<19:
+		dst[i]=previous[i]
+	return true
+
+// Generation edits. Tick halves and option tags are a single edit.
+@export_abi
+pub fn fx_generation_edit(edit g: Slice[u32], op: u32, x: u32, y: u32) -> bool:
+	if g.len<19 or op==0 or op>11: return false
+	if op==1:
+		g[2]=x
+		g[3]=y
+	if op==2:
+		g[5]=x
+		g[6]=y
+		g[7]=1
+	if op==3:
+		g[8]=x
+		g[18]=1
+	if op==4: g[4]=x
+	if op==5: g[9]=x
+	if op==6: g[10]=x
+	if op==7: g[11]=x
+	if op==8: g[12]=x
+	if op==9: g[13]=x
+	if op==10: g[14]=x
+	if op==11: g[15]=1
+	return true
+
+@export_abi
+pub fn fx_trail_of(effect: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	dst[0]=effect
+	dst[1]=0
+	dst[2]=0
+	return true
+
+// Component registration in declaration order. Zero ends the list.
+@export_abi
+pub fn fx_component(index: u32) -> u32:
+	if index==0: return 1
+	if index==1: return 2
+	return 0
+
+// Edits use raw field words so signed zero and NaN payloads survive.
+@export_abi
+pub fn fx_style_edit(edit e: Slice[u32], op: u32, x: u32, y: u32, z: u32) -> bool:
+	if e.len<32 or op==0 or op>18: return false
+	if op==1: e[6]=x
+	if op==2: e[7]=x
+	if op==3: e[10]=x
+	if op==4:
+		e[11]=x
+		e[12]=y
+		e[13]=z
+	if op==5: e[14]=x
+	if op==6: e[21]=x
+	if op==7: e[22]=x
+	if op==8: e[17]=x
+	if op==9: e[20]=x
+	if op==10: e[6]=f32_to_bits(gm_f32(x))
+	if op==11:
+		e[8]=x
+		e[9]=y
+	if op==12:
+		e[15]=x
+		e[16]=y
+	if op==13:
+		e[18]=x
+		e[19]=y
+	if op==14: e[26]=1
+	if op==15: e[27]=1
+	if op==16:
+		e[17]=x
+		e[20]=x
+	if op==17:
+		let _=fx_picture(edit e:, first: x, count: 1)
+		e[31]=y
+	if op==18: e[30]=x
+	return true
+
+@export_abi
+pub fn fx_materialize(edit e: Slice[u32]) -> bool:
+	if e[28]==2:
+		let count=e[25]
+		return fx_picture(edit e:, first: 0, count:)
+	return true

@@ -1,0 +1,239 @@
+// Stage source lines before lowering. A later url changes earlier paths.
+// Four words per row: kind (0 shared, 1 endpoint, 2 local, 3 verb),
+// key, first word, exclusive end. Endpoint rows instead store the source
+// token, name token and exclusive row end. Slot 11 counts used words.
+const CS_VIEW_ENDPOINT: u32=140
+const CS_VIEW_SHAPE: u32=141
+const CS_VIEW_LOWER: u32=142
+const CS_VIEW_COPY: u32=143
+const CS_VIEW_QUOTED: u32=144
+const CS_VIEW_PUBLISH: u32=145
+
+fn cs_view_api_line(local: bool, edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  let at=f[11]
+  if at+4>rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  let name=cs_p_ident(edit p:, tokens:, text:)
+  if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+  let key=cs_token_at(tokens:, idx: name.value)
+  let rest=text.tail(key.text.start)
+  let word=rest.take(key.text.end-key.text.start)
+  let first=p.pos
+  var kind: u32=0
+  if local: kind=2
+  if local and cs_table_index(table: b"get\x00post\x00patch\x00put\x00delete\x00", word:)!=CS_NONE:
+    kind=3
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"expected a quoted path after `")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"`")
+      return cs_view_error(edit f:, status: CS_VIEW_SOURCE, id: p.pos, size: n)
+    let path=cs_p_next(edit p:, tokens:)
+  else:
+    while true:
+      let k=cs_p_peek_kind(p:, tokens:)
+      if k==CS_T_NEWLINE or k==CS_T_EOF or k==CS_T_DEDENT or cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_at_punct(p:, tokens:, text:, word: b";"): break
+      if k!=CS_T_IDENT and k!=CS_T_NUMBER and k!=CS_T_STR:
+        var n=cs_bytes(edit dst:, pos: 0, src: b"unexpected ")
+        n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+        if local:
+          n=cs_bytes(edit dst:, pos: n, src: b" in `api` source")
+        else:
+          n=cs_bytes(edit dst:, pos: n, src: b" in `api` header")
+        return cs_view_error(edit f:, status: CS_VIEW_SOURCE, id: p.pos, size: n)
+      let item=cs_p_next(edit p:, tokens:)
+  let end=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT:
+    let done=cs_p_item_end(edit p:, tokens:, text:)
+    if done.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  if not local and cs_token_word(t: key, text:, word: b"url"):
+    if end>first:
+      let value=cs_token_at(tokens:, idx: first)
+      if value.kind==CS_T_STR:
+        f[13]=value.text.start
+        var hi=value.text.end
+        while hi>value.text.start and text[hi-1]==47: hi-=1
+        f[14]=hi
+    return CsResult(status: CS_OK, value: 0)
+  rows[at]=kind
+  rows[at+1]=name.value
+  rows[at+2]=first
+  rows[at+3]=end
+  f[11]=at+4
+  return CsResult(status: CS_OK, value: 0)
+
+fn cs_view_local_lines(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_view_open(edit p:, tokens:, text:, edit f:, edit dst:)
+  let colon=cs_view_colon(edit p:, tokens:, text:)
+  let end=cs_p_item_end(edit p:, tokens:, text:)
+  if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  if cs_view_indent(edit p:, tokens:):
+    while cs_p_block_more(edit p:, tokens:):
+      let line=cs_view_api_line(local: true, edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+      if line.status!=0: return line
+  else if f[13]==f[14]:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"`source` needs a body (or inherit `url` from enclosing `api`)")
+    let id=rows[f[15]+1]
+    return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: id, size: n)
+  rows[f[15]+3]=f[11]
+  return CsResult(status: CS_OK, value: 0)
+
+// Emit one key and quoted word. The split in slot 25 preserves any
+// embedded zero bytes in a URL. An absent path means inheritance.
+fn cs_view_api_url(span, path: u32, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"url")
+  f[25]=n
+  var absolute=false
+  var slash=false
+  if path!=CS_NONE:
+    let t=cs_token_at(tokens:, idx: path)
+    let tail=text.tail(t.text.start)
+    let word=tail.take(t.text.end-t.text.start)
+    absolute=cs_matches(data: word, pos: 0, word: b"http://") or cs_matches(data: word, pos: 0, word: b"https://")
+    slash=word.len!=0 and word[0]==47
+  if not absolute and f[14]!=f[13]:
+    let base=text.tail(f[13])
+    n=cs_bytes(edit dst:, pos: n, src: base.take(f[14]-f[13]))
+    if path!=CS_NONE and not slash: n=cs_bytes(edit dst:, pos: n, src: b"/")
+  if path!=CS_NONE: n=cs_p_print_atom(t: cs_token_at(tokens:, idx: path), text:, edit dst:, pos: n)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+  f[3]=n
+  return CsResult(status: CS_VIEW_QUOTED, value: span)
+
+fn cs_view_shadowed(tokens: Slice[u32], text: Slice[u8], rows, f: Slice[u32], index: u32) -> bool:
+  facets fuel
+  let key=rows[index+1]
+  let t=cs_token_at(tokens:, idx: key)
+  if cs_token_word(t:, text:, word: b"header"): return false
+  let method=cs_token_word(t:, text:, word: b"method")
+  var i: u32=0
+  while i<index:
+    if rows[i]==0 and cs_view_same(tokens:, text:, i: key, j: rows[i+1]): return true
+    i+=4
+  i=f[15]+4
+  while i<rows[f[15]+3]:
+    let other=rows[i+1]
+    if rows[i]==3:
+      if method and not cs_token_word(t: cs_token_at(tokens:, idx: other), text:, word: b"get"): return true
+    else if cs_view_same(tokens:, text:, i: key, j: other): return true
+    i+=4
+  return false
+
+// Phases 4..9 select an endpoint, insert inherited URL, stream its local
+// lines (including a possible verb expansion), then merge shared lines.
+fn cs_view_lower_api(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  if f[0]==4:
+    var i=f[15]
+    while i<f[11] and rows[i]!=1: i+=4
+    if i==f[11]: return CsResult(status: CS_OK, value: 0)
+    f[15]=i
+    f[16]=i+4
+    var n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[10]), text:, edit dst:, pos: 0)
+    n=cs_bytes(edit dst:, pos: n, src: b"__")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: rows[i+2]), text:, edit dst:, pos: n)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    f[3]=n
+    f[0]=5
+    return CsResult(status: CS_VIEW_LOWER, value: rows[i+2])
+  let end=rows[f[15]+3]
+  if f[0]==5:
+    f[0]=6
+    var i=f[16]
+    while i<end:
+      if rows[i]==3 or cs_token_word(t: cs_token_at(tokens:, idx: rows[i+1]), text:, word: b"url"): break
+      i+=4
+    if i==end and f[14]!=f[13]:
+      let at=rows[f[15]+1]
+      return cs_view_api_url(span: at, path: CS_NONE, tokens:, text:, edit f:, edit dst:)
+  if f[0]==7:
+    let key=rows[f[16]-3]
+    let t=cs_token_at(tokens:, idx: key)
+    let rest=text.tail(t.text.start)
+    let verb=cs_table_index(table: b"post\x00patch\x00put\x00delete\x00", word: rest.take(t.text.end-t.text.start))
+    var n=cs_bytes(edit dst:, pos: 0, src: b"method")
+    f[25]=n
+    if verb==0: n=cs_bytes(edit dst:, pos: n, src: b"POST")
+    if verb==1: n=cs_bytes(edit dst:, pos: n, src: b"PATCH")
+    if verb==2: n=cs_bytes(edit dst:, pos: n, src: b"PUT")
+    if verb==3: n=cs_bytes(edit dst:, pos: n, src: b"DELETE")
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    f[3]=n
+    f[0]=6
+    return CsResult(status: CS_VIEW_QUOTED, value: key)
+  if f[0]==6:
+    let i=f[16]
+    if i<end:
+      f[16]=i+4
+      if rows[i]!=3: return CsResult(status: CS_VIEW_COPY, value: i)
+      let key=rows[i+1]
+      if not cs_token_word(t: cs_token_at(tokens:, idx: key), text:, word: b"get"): f[0]=7
+      return cs_view_api_url(span: key, path: rows[i+2], tokens:, text:, edit f:, edit dst:)
+    f[0]=8
+    f[16]=0
+  while f[16]<f[11]:
+    let i=f[16]
+    f[16]+=4
+    if rows[i]==0 and not cs_view_shadowed(tokens:, text:, rows:, f:, index: i): return CsResult(status: CS_VIEW_COPY, value: i)
+  let span=rows[f[15]+1]
+  f[15]=end
+  f[0]=4
+  return CsResult(status: CS_VIEW_PUBLISH, value: span)
+
+fn cs_p_parse_api_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  if f[0]>=4: return cs_view_lower_api(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let name=cs_view_header(edit p:, tokens:, text:, word: b"api", edit f:, edit dst:)
+    if name.status!=0: return name
+    let open=cs_view_open(edit p:, tokens:, text:, edit f:, edit dst:)
+    if open.status!=0: return open
+  if f[0]==1 or f[0]==2:
+    if f[0]==1 and not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): return cs_view_expected(p:, tokens:, text:, word: b"(", edit f:, edit dst:)
+    if (f[0]==1 or cs_p_eat_punct(edit p:, tokens:, text:, word: b",")) and not cs_p_at_punct(p:, tokens:, text:, word: b")") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      let param=cs_p_ident(edit p:, tokens:, text:)
+      if param.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return cs_view_expected(p:, tokens:, text:, word: b":", edit f:, edit dst:)
+      f[0]=2
+      return CsResult(status: CS_VIEW_TYPE, value: param.value)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"->"):
+      let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"as")
+      if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"as", edit f:, edit dst:)
+      let shape=cs_p_expect_word(edit p:, tokens:, text:, word: b"shape")
+      if shape.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"shape", edit f:, edit dst:)
+    f[0]=3
+    return CsResult(status: CS_VIEW_SHAPE, value: f[15])
+  if f[0]==3:
+    let lines=cs_view_local_lines(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+    if lines.status!=0: return lines
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+  while true:
+    let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+    if action==0: break
+    if cs_p_at_ident(p:, tokens:, text:, word: b"source"):
+      let at=f[11]
+      if at+4>rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      let start=p.pos
+      let kw=cs_p_next(edit p:, tokens:)
+      let name=cs_p_ident(edit p:, tokens:, text:)
+      if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      rows[at]=1
+      rows[at+1]=start
+      rows[at+2]=name.value
+      f[11]=at+4
+      f[15]=at
+      f[0]=1
+      if action==CS_P_DISCARD: return CsResult(status: CS_VIEW_ENDPOINT, value: CS_NONE)
+      return CsResult(status: CS_VIEW_ENDPOINT, value: name.value)
+    let line=cs_view_api_line(local: false, edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+    if line.status!=0: return line
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+  let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
+  if closed.status!=0: return closed
+  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 11, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+  f[0]=4
+  f[15]=0
+  return cs_view_lower_api(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)

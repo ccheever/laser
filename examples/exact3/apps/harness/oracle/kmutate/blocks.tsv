@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+blocks.lsrk	32	1	end<s.len	true	SURVIVED	31	if end<s.len: next+=1
+blocks.lsrk	96	1	>=	>	refused	19	if col>=cols:
+blocks.lsrk	105	1	!=	==	refused	22	if row!=0:
+blocks.lsrk	108	1	>=	>	refused	14	if i>=s.len: return false
+blocks.lsrk	110	1	!=	==	refused	11	if j!=0:
+blocks.lsrk	166	1	tag==65	false	refused	22	if tag==65:

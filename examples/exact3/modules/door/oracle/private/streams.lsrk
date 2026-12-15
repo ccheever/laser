@@ -1,0 +1,35 @@
+@export_abi
+pub fn test_stream_loans() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	x[1]=2
+	let ring=door_step(edit r: rows,op: 30,x: x.as_slice())
+	x[1]=0
+	for i in 0..<2:
+		if door_step(edit r: rows,op: 31,x: x.as_slice())!=0: return false
+		let offer=rows.at(0)
+		if offer.c!=as_u64(i)+1: return false
+	let state=rows.at(1)
+	if state.c!=1: return false
+	x[0]=1
+	x[1]=1
+	if door_step(edit r: rows,op: 33,x: x.as_slice())!=0: return false
+	x[0]=2
+	if door_step(edit r: rows,op: 37,x: x.as_slice())!=0: return false
+	x[0]=1
+	if door_step(edit r: rows,op: 37,x: x.as_slice())!=2: return false
+	x[1]=1
+	if door_step(edit r: rows,op: 34,x: x.as_slice())!=0: return false
+	x[0]=0
+	if door_step(edit r: rows,op: 38,x: x.as_slice())!=0: return false
+	x[0]=1
+	x[1]=2
+	if door_step(edit r: rows,op: 34,x: x.as_slice())!=1: return false
+	let drops=rows.at(0)
+	if drops.a!=1 or drops.b!=1: return false
+	x[0]=0
+	if door_step(edit r: rows,op: 38,x: x.as_slice())!=1: return false
+	let end=door_step(edit r: rows,op: 35,x: x.as_slice())
+	let status=rows.at(1)
+	return status.g==3

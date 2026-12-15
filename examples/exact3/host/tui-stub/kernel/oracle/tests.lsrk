@@ -1,0 +1,26 @@
+fn tui_kernel_n(op: u32,x,y,z: u64,rc: u32,want: u64,nan: bool) -> bool:
+	var dst: FixedArray[f64, 1]=fixed_new()
+	let got=tui_kernel_numeric(op:,x: f64_from_bits(x),y: f64_from_bits(y),z: f64_from_bits(z),edit dst: dst.as_mut_slice())
+	if got!=rc: return false
+	if nan: return dst[0]!=dst[0]
+	return f64_to_bits(dst[0])==want
+
+fn tui_kernel_size(need,cap: u64,live: bool,rc: u32,want: u64) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 1]=fixed_new()
+	let got=tui_kernel_buffer(needed: need,capacity: cap,live:,edit dst: dst.as_mut_slice())
+	return got==rc and dst[0]==want
+
+fn tui_kernel_frame(edit s: Slice[u64],op: u32,t: u64,rc: u32,streak,tripped,pending,wakes: u64) -> bool:
+	let got=tui_kernel_finish(edit s:,op:,elapsed: t)
+	return got==rc and s[0]==streak and s[1]==tripped and s[2]==pending and s[3]==wakes
+
+pub fn test_tui_kernel_limits() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 4]=fixed_new()
+	var f: FixedArray[f64, 1]=fixed_new()
+	if tui_kernel_numeric(op: 1,x: 1.0,y: 2.0,z: 3.0,edit dst: f.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if tui_kernel_buffer(needed: 1,capacity: 1,live: true,edit dst: s.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if tui_kernel_buffer(needed: 0x8000000000000001,capacity: 0,live: false,edit dst: s.as_mut_slice())!=2: return false
+	if tui_kernel_finish(edit s: s.as_mut_slice().take_mut(3),op: 2,elapsed: 0)!=0xffffffff: return false
+	return tui_kernel_finish(edit s: s.as_mut_slice(),op: 3,elapsed: 0)==0xffffffff

@@ -52,12 +52,69 @@ pub(super) fn named_type(t: &[&str]) -> bool {
     }
 }
 
+// @ref LLP 0043.013#per-instance — check declarations even without
+// a local binding. Ordinary local arrays can also use named lengths.
+pub(super) fn fixed_field_bytes(ty: &[&str]) -> Option<u32> {
+    let ["FixedArray", "[", elem, ",", len, "]"] = ty else {
+        return None;
+    };
+    let width = match *elem {
+        "u8" => 1,
+        "i32" | "u32" | "f32" => 4,
+        "i64" | "u64" | "f64" => 8,
+        _ => return None,
+    };
+    if !len.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    len.parse::<u32>()
+        .ok()?
+        .checked_mul(width)
+        .filter(|n| *n > 0)
+}
+
 // Never fuse two identifiers into a reserved lowering symbol.
 fn signature_type(t: &[&str]) -> Result<String> {
     if t.windows(2).any(|pair| name(pair[0]) && name(pair[1])) {
         return Err("unexpected identifier in type".into());
     }
     Ok(t.concat())
+}
+
+// @ref LLP 0043.025.006#static-selection — encode the declaration only.
+// The K elaborator accepts this reserved marker only as a direct parameter.
+fn operation_type(t: &[&str]) -> Result<String> {
+    let end = 1 + close(&t[1..])?;
+    let ["->", result] = &t[end + 1..] else {
+        return Err("expected fn(inputs) -> scalar".into());
+    };
+    let scalar = |s: &str| matches!(s, "bool" | "u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64");
+    if !scalar(result) {
+        return Err("an operation must return a fixed-width scalar".into());
+    }
+    let mut fields = vec![result.to_string()];
+    let inputs = &t[2..end];
+    if !inputs.is_empty() {
+        for input in parts(inputs, ",") {
+            let (label, ty, edit) = match input {
+                ["edit", key, ":", ty @ ..] if name(key) => (Some(key), ty, true),
+                [key, ":", ty @ ..] if name(key) => (Some(key), ty, false),
+                _ => (None, input, false),
+            };
+            match ty {
+                [s] if !edit && scalar(s) => {}
+                ["Slice", "[", s, "]"] if scalar(s) => {}
+                _ => return Err("use a scalar, Slice[T] or edit name: Slice[T] in fn inputs".into()),
+            }
+            let value = ty.concat();
+            fields.push(match label {
+                None => value,
+                Some(key) if edit => format!("__kEdit[{key},{value}]"),
+                Some(key) => format!("__kIn[{key},{value}]"),
+            });
+        }
+    }
+    Ok(format!("__kFn[{}]", fields.join(",")))
 }
 
 pub(super) struct Parameter<'a> {
@@ -122,7 +179,14 @@ pub(super) fn signature(t: &[&str]) -> Result<String> {
         } else {
             ""
         };
-        let ty = signature_type(p.ty)?;
+        let ty = if p.ty.starts_with(&["fn", "("]) {
+            if p.edit {
+                return Err("pass a function without edit".into());
+            }
+            operation_type(p.ty)?
+        } else {
+            signature_type(p.ty)?
+        };
         params.push(format!("{mode} {}: {mutable}{ty}", p.name));
     }
     Ok(format!(
@@ -183,8 +247,15 @@ pub(super) fn prepare_calls(rows: &mut [super::Line<'_>]) -> Result<()> {
             edits.insert(*id, params);
         }
     }
-    for row in rows.iter().filter(|r| !signature(&r.tokens)) {
+    let mut in_sum = false;
+    for row in rows.iter() {
         let t = &row.tokens;
+        if row.depth == 0 {
+            in_sum = matches!(t.as_slice(), ["sum", ..] | ["pub", "sum", ..]);
+        }
+        if in_sum || signature(t) {
+            continue;
+        }
         for (i, pair) in t.windows(2).enumerate() {
             if pair[1] != "(" || (i > 0 && t[i - 1] == ".") {
                 continue;

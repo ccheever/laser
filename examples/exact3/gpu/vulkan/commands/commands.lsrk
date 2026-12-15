@@ -1,0 +1,55 @@
+// Work kind, native tail, records after failed acquire, borrowed refusal.
+// Then (device command tag, usage/byte length/target tag, native flag).
+// A native present stops classification but its tail still matters.
+@export_abi
+pub fn gv_commands_classify(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 1
+	if (q.len-4)%3!=0: return 1
+	var work: u64=0
+	var tail: u64=0
+	var records: u64=0
+	var borrowed: u64=0
+	for i in 0..<((q.len-4)/3):
+		let at=4+i*3
+		let tag=q[at]
+		let value=q[at+1]
+		if tag==25:
+			if value==1 and borrowed==0: borrowed=1
+			else: borrowed=2
+		if tag==25 and value==0:
+			if work<2:
+				if q[at+2]!=0:
+					work=2
+					tail=as_u64(i)+1
+				else: work=1
+		else:
+			var record=tag==0 or tag==11 or tag==12 or tag==24 or tag==25 or tag==27 or tag==30 or tag==32 or tag==38
+			if tag==10: record=value!=0
+			if tag==1 or tag==26: record=(value&16)==0
+			if record:
+				records=1
+				if work<2: work=3
+	q[0]=work
+	q[1]=tail
+	q[2]=records
+	q[3]=1
+	if borrowed==1: q[3]=0
+	return 0
+
+// Little-endian halves of the 16-byte transparent-black block.
+@export_abi
+pub fn gv_commands_zero(edit q: Slice[u64]) -> u32:
+	if q.len<3: return 1
+	q[1]=0xfffffffffffffdfc
+	if q[0]==14 or q[0]==15: q[1]=192
+	q[2]=0
+	return 0
+
+@export_abi
+pub fn gv_commands_viewport(edit q: Slice[u64]) -> u32:
+	if q.len<6: return 1
+	let y=f32_from_bits(as_u32(q[1]))
+	let height=f32_from_bits(as_u32(q[3]))
+	q[1]=as_u64(f32_to_bits(y+height))
+	q[3]=as_u64(f32_to_bits(-height))
+	return 0

@@ -1,0 +1,21 @@
+from "gm_queue.lsrk" import gm_queue_serial, gm_queue_deadline, gm_queue_scan
+fn gm_test_serial(lost: bool, depth, prev: u64, code: u32, n: u64) -> bool:
+	var s: FixedArray[u64, 1]=fixed_new()
+	let a=gm_queue_serial(lost:, depth:, previous: prev, edit serial: s.as_mut_slice())
+	return a==code and s[0]==n
+
+fn gm_test_deadline(f, t, r, b, armed: bool, now: u64, read, valid: bool, due: u64) -> bool:
+	var s: FixedArray[u64, 1]=fixed_new()
+	if armed: s[0]=77
+	var q=gm_queue_deadline(flights: f, retired: t, replies: r, feedback: b, armed:, sampled: false, now: 0, edit due: s.as_mut_slice())
+	if (q==2)!=read: return false
+	if q==2: q=gm_queue_deadline(flights: f, retired: t, replies: r, feedback: b, armed:, sampled: true, now:, edit due: s.as_mut_slice())
+	if q==0: return not valid
+	return valid and s[0]==due and q==1
+
+fn gm_test_scan(op: u32, a, b, c: u64, flag: bool, reason: u32, summary, last, pass: u64) -> bool:
+	var s: FixedArray[u64, 6]=fixed_new()
+	s[5]=1
+	let code=gm_queue_scan(edit s: s.as_mut_slice(), op:, i: 1, a:, b:, c:, maxbuf: 256, dim: 32, flag:)
+	if code!=reason: return false
+	return reason!=0 or ((s[0]+s[1]*2+s[2]*4+s[3]*8)==summary and s[4]==last and s[5]==pass)

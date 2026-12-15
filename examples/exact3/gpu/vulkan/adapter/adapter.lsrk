@@ -1,0 +1,64 @@
+// First successful device at the best rank wins. Carry the current winner
+// across calls so there is no limit on the number of physical devices.
+// Winner rank (5 for none), ordinal, next kind, success, next ordinal.
+@export_abi
+pub fn gv_adapter_choose(edit q: Slice[u64]) -> u32:
+	if q.len<5: return 2
+	var rank: u64=4
+	if q[2]==2: rank=0
+	else if q[2]==1: rank=1
+	else if q[2]==3: rank=2
+	else if q[2]==4: rank=3
+	if q[3]!=0 and rank<q[0]:
+		q[0]=rank
+		q[1]=q[4]
+	if q[0]==5: return 1
+	return 0
+
+// Provider reply status, version, negotiated ceiling. Preserve refusal
+// from a provider before checking either Vulkan version bound.
+@export_abi
+pub fn gv_adapter_version(edit q: Slice[u64]) -> u32:
+	if q.len<3: return 3
+	if q[0]!=0: return 2
+	if q[1]<4198400 or q[1]>q[2]: return 1
+	return 0
+
+@export_abi
+pub fn gv_adapter_slot(edit q: Slice[u64]) -> u32:
+	if q.len<2: return 1
+	q[1]=q[0]%3
+	return 0
+
+// Vulkan result in the low 32 bits, error variant 0 = Vulkan.
+// A wait timeout loses the executor but is not a native loss event.
+@export_abi
+pub fn gv_adapter_lost(edit q: Slice[u64]) -> u32:
+	if q.len<2: return 2
+	if q[1]==0 and (q[0]==4294967292 or q[0]==2): return 1
+	return 0
+
+@export_abi
+pub fn gv_adapter_observe(edit q: Slice[u64]) -> u32:
+	if q.len<3: return 2
+	if q[0]==4294967292 and q[1]==0:
+		q[1]=1
+		q[2]+=1
+		return 1
+	return 0
+
+// Driver model and image usage -> required features and sample flags.
+@export_abi
+pub fn gv_adapter_model(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 1
+	let u=q[1]
+	var features: u64=0
+	if (u&1)!=0: features=features|16384
+	if (u&2)!=0: features=features|32768
+	if (u&4)!=0: features=features|1
+	if (u&16)!=0: features=features|128
+	if (u&32)!=0: features=features|512
+	q[2]=features
+	q[3]=4294967295
+	if q[0]<2 and (u&52)!=0: q[3]=5
+	return 0

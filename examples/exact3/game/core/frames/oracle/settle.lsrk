@@ -1,0 +1,53 @@
+// A direct index for the fixed, single-reader key domain of this test.
+// The held and published banks are independent. Compare the entire
+// ordered key stream before checking the replay into the spare.
+fn gc_frames_settle_test(n, initial, replayed, depart, arrive, equal, edits: u32, keys: Slice[u8]) -> bool:
+	facets fuel
+	var held: FixedArray[u8, 508]=fixed_new()
+	var whole: FixedArray[u8, 508]=fixed_new()
+	var seeded: FixedArray[u8, 508]=fixed_new()
+	var first: u32=0
+	for i in 0..<n:
+		held[i]=1
+		first+=1
+	held[505]=1
+	if first+1!=initial: return false
+	var d=gc_frames_delta(action: 0, first: 0, left: n+1, right: n+1, i: 0, j: 0, same: false, trim: false)
+	var arrivals: u32=0
+	for i in 0..<held.len: whole[i]=held[i]
+	while d.action!=7:
+		if d.action==5:
+			var id=d.i
+			if id==n: id=505
+			if whole[id]==0: return false
+			whole[id]=0
+		else:
+			if d.action!=6: return false
+			var id=d.j
+			if id==n: id=507
+			whole[id]=1
+			arrivals+=1
+		d=gc_frames_delta(action: d.action, first: d.first, left: d.left, right: d.right, i: d.i, j: d.j, same: false, trim: false)
+	// Every arrival in a dense replacement is copied once on settlement.
+	if arrivals<32 or arrivals!=replayed: return false
+	for i in 0..<held.len: seeded[i]=held[i]
+	if depart!=0: seeded[505]=0
+	if arrive!=0: seeded[500+arrive]=1
+	var same: u32=1
+	var at: u32=0
+	for i in 0..<held.len:
+		if whole[i]!=seeded[i]: same=0
+		if seeded[i]!=0:
+			if at>=keys.len or as_u32(keys.read_u16_le(at))!=i: return false
+			at+=2
+	if at!=keys.len or same!=equal: return false
+	var work: u32=0
+	if depart!=0:
+		held[505]=0
+		work+=1
+	if arrive!=0:
+		held[500+arrive]=1
+		work+=1
+	for i in 0..<held.len:
+		if held[i]!=seeded[i]: return false
+	return work==edits

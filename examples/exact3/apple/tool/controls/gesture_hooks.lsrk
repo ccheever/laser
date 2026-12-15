@@ -1,0 +1,35 @@
+// Ordinals are Exact3 Format 7 EventKind wire bytes. Only these handlers
+// need the commit bridge even in a product with no native controls.
+@export_abi
+pub fn at_is_gesture_commit(event: u8) -> bool:
+	certify no_alloc
+	if event==10 or event==11 or event==82: return true
+	if event==14 or event==15 or event==16 or event==17: return true
+	if event==34 or event==39 or event==91: return true
+	return event==85 or event==86
+
+@export_abi
+pub fn at_plan_uses_gesture_commits(events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<events.len:
+		if at_is_gesture_commit(events[i]): return true
+	return false
+
+// ld declarations and the two branches of makePolicyPan.
+const AT_GESTURE_BRIDGE_C_HEADER: Slice[u8]=b"typedef void (*ExactGestureCommitEmit)(void *, uint64_t, uint32_t, const uint8_t *, size_t);\ntypedef void (*ExactReorderOffsetEmit)(void *, uint64_t, double);\ntypedef void (*ExactReorderTargetEmit)(void *, uint64_t, const uint8_t *, size_t);\ntypedef bool (*ExactReorderListQuery)(void *, uint32_t, double *);\ntypedef void (*ExactReorderHandleEmit)(void *, uint32_t, bool);\ntypedef void (*ExactReorderVisit)(const void *, void *, ExactReorderRowEmit);\nvoid *exact_gesture_session_create(void);\nvoid exact_gesture_session_free(void *);\nuint32_t exact_gesture_register_dsl(void *, uint64_t, const uint8_t *, size_t);\nuint32_t exact_gesture_scroll_arbitration(void *, uint32_t, uint32_t);\nuint32_t exact_gesture_step_pointer(void *, uint32_t, uint32_t, double, double, double, double, double, const uint64_t *, size_t);\nuint32_t exact_gesture_advance(void *, double);\ndouble exact_gesture_next_deadline(void *);\nvoid exact_gesture_detach_node(void *, uint64_t);\nsize_t exact_gesture_take_haptics(void *, uint32_t *, size_t);\nsize_t exact_gesture_take_commits(void *, void *, ExactGestureCommitEmit);\nbool exact_gesture_observe_style(void *, uint64_t, uint32_t, double, double, double);\nbool exact_gesture_sample_transform(void *, uint64_t, double, double *);\nbool exact_gesture_handoff_bounds(void *, uint64_t, double *, double *);\nbool exact_gesture_reorder_sync_snapshot(void *, const void *, ExactReorderVisit, double, void *, ExactReorderListQuery, ExactReorderHandleEmit);\nuint32_t exact_gesture_reorder_step_pointer(void *, uint32_t, uint32_t, double, double, double, const uint64_t *, size_t, void *, ExactReorderListQuery);\nbool exact_gesture_reorder_refresh(void *, double, uint64_t, void *, ExactReorderListQuery);\nvoid exact_gesture_reorder_reject_hold(void *, double);\nvoid exact_gesture_reorder_cancel(void *, double);\nbool exact_gesture_reorder_autoscroll(void *, uint64_t *, uint32_t *, double *);\nbool exact_gesture_reorder_lifted(void *, double, uint64_t *, double *);\nbool exact_gesture_reorder_sibling_offsets(void *, double, void *, ExactReorderOffsetEmit);\nuint32_t exact_gesture_reorder_available_actions(void *, uint64_t, void *, ExactReorderTargetEmit);\nbool exact_gesture_reorder_step_action(void *, uint64_t, uint32_t, uint64_t, double);\n"
+const AT_PAN_OPEN: Slice[u8]=b"@MainActor func makePolicyPan(_ policy: UInt32, in host: SessionView, node: UInt32) -> ScrollPolicyPan {\n"
+const AT_PAN_LAYOUT: Slice[u8]=b"  if policy & 4 != 0, let generation = host.snapshot?.node(node)?.generation {\n    return LayoutPan { [weak host] sample in\n      guard let host, let target = host.snapshot?.nativeTarget(node),\n            target.target.generation == generation else { return }\n      switch sample {\n      case .move(let point):\n        host.nativeInput(target, .pan, value: \"\\(point.x),\\(point.y)\", reportError: false)\n      case .release(let velocity):\n        host.nativeInput(target, .panrelease, value: \"\\(velocity.x),\\(velocity.y)\", reportError: false)\n      case .cancel:\n        host.nativeInput(target, .pancancel, value: \"\", reportError: false)\n      }\n    }\n  }\n"
+const AT_PAN_CLOSE: Slice[u8]=b"  return ScrollPolicyPan(target: nil, action: nil)\n}\n"
+
+@export_abi
+pub fn at_gesture_bridge_c_header(start: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_controls_write(a: AT_GESTURE_BRIDGE_C_HEADER, b: b"", c: b"", d: b"", start:, edit dst:)
+
+@export_abi
+pub fn at_emit_pan(layout_pan: bool, start: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if layout_pan:
+		return at_controls_write(a: AT_PAN_OPEN, b: AT_PAN_LAYOUT, c: AT_PAN_CLOSE, d: b"", start:, edit dst:)
+	return at_controls_write(a: AT_PAN_OPEN, b: AT_PAN_CLOSE, c: b"", d: b"", start:, edit dst:)

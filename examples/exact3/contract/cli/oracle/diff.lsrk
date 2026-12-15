@@ -1,0 +1,37 @@
+from "diff.lsrk" import cli_unified, cli_diff_size
+
+fn cli_diff_replay(path, a, b, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 5500]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var need: FixedArray[u64, 2]=fixed_new()
+	let n=cli_unified(path:, a:, b:, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())
+	if n!=as_i64(expected.len) or need[1]!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
+
+pub fn test_cli_diff_retry() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var need: FixedArray[u64, 2]=fixed_new()
+	if cli_unified(path: b"x", a: b"a\n", b: b"b\n", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice().take_mut(1))!=-1: return false
+	if cli_unified(path: b"x", a: b"a\n", b: b"b\n", edit words: words.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-1: return false
+	if need[0]!=10 or need[1]!=0: return false
+	if cli_unified(path: b"x", a: b"a\n", b: b"b\n", edit words: words.as_mut_slice().take_mut(10), edit dst: dst.as_mut_slice().take_mut(1), edit need: need.as_mut_slice())!=-1: return false
+	let bytes=as_u32(need[1])
+	if bytes==0 or bytes>64: return false
+	let size=cli_unified(path: b"x", a: b"a\n", b: b"b\n", edit words: words.as_mut_slice().take_mut(10), edit dst: dst.as_mut_slice().take_mut(bytes), edit need: need.as_mut_slice())
+	if size!=as_i64(bytes): return false
+	// Deleting three lines needs no extra change row for a common anchor.
+	if cli_unified(path: b"x", a: b"x\ny\nz\n", b: b"", edit words: words.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())<=0: return false
+	if need[0]!=9: return false
+	if cli_unified(path: b"\xff", a: b"", b: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-2: return false
+	if cli_unified(path: b"", a: b"\x80", b: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-2: return false
+	return cli_unified(path: b"", a: b"", b: b"\xc3", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())==-2
+
+pub fn test_cli_diff_limit() -> bool:
+	if cli_diff_size(n: 4294967295, capacity: 4294967295)!=4294967295: return false
+	if cli_diff_size(n: 4294967295, capacity: 4294967294)!=-1: return false
+	return cli_diff_size(n: 4294967296, capacity: 4294967295)==-3

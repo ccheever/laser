@@ -1,0 +1,51 @@
+// Display over a private row so a short destination stays unchanged.
+fn gc_tree_handle(edit buf: Slice[u8], pos: u32, id: u64) -> u32:
+	var at=pos
+	if true:
+		let dst=buf.tail_mut(at)
+		at+=gd_decimal(edit dst:, n: id&0xffffffff)
+	buf[at]=118
+	at+=1
+	let dst=buf.tail_mut(at)
+	return at+gd_decimal(edit dst:, n: id>>32)
+
+@export_abi
+pub fn gc_tree_message(code: u32, child, parent: u64, edit dst: Slice[u8]) -> u32:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let row=buf.as_mut_slice()
+	var at: u32=0
+	if code==1 or code==2:
+		at=gd_copy(edit dst: row, at:, src: b"entity ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: child)
+		if code==1: at=gd_copy(edit dst: row, at:, src: b" is not alive; use a handle a spawn gave")
+		else: at=gd_copy(edit dst: row, at:, src: b" cannot parent itself; `None` is a root")
+	else if code==3:
+		at=gd_copy(edit dst: row, at:, src: b"entity ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: parent)
+		at=gd_copy(edit dst: row, at:, src: b" is under ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: child)
+		at=gd_copy(edit dst: row, at:, src: b", so it cannot be its parent; move ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: parent)
+		at=gd_copy(edit dst: row, at:, src: b" out of ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: child)
+		at=gd_copy(edit dst: row, at:, src: b"'s subtree first")
+	else if code==4:
+		at=gd_copy(edit dst: row, at:, src: b"the world of ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: parent)
+		at=gd_copy(edit dst: row, at:, src: b" has no inverse, so no transform keeps a child's world pose under it; give ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: parent)
+		at=gd_copy(edit dst: row, at:, src: b" a non-zero scale on every axis, or use `set_parent`")
+	else if code==5:
+		at=gd_copy(edit dst: row, at:, src: b"no finite transform keeps the world pose of ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: child)
+		at=gd_copy(edit dst: row, at:, src: b" there; use `set_parent`, which keeps its transform")
+	else if code==6:
+		at=gd_copy(edit dst: row, at:, src: b"it names ")
+		at=gc_tree_handle(edit buf: row, pos: at, id: child)
+		at=gd_copy(edit dst: row, at:, src: b", which is not alive")
+	else if code==7: at=gd_copy(edit dst: row, at:, src: b"it and a sibling do not name each other")
+	else if code==8: at=gd_copy(edit dst: row, at:, src: b"its first or its last child is not an end of its list")
+	else if code==9: at=gd_copy(edit dst: row, at:, src: b"it is not in its parent's list of children")
+	else if code==10: at=gd_copy(edit dst: row, at:, src: b"it is under itself")
+	else: return GD_NONE
+	return gd_copy(edit dst:, at: 0, src: row.take(at))

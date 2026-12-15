@@ -1,0 +1,122 @@
+// Resumable declaration and view productions. The first 32 words
+// carry one frame. Subsequent words hold token IDs in source order.
+record CsExFlow:
+  pos: u32
+  step: u32
+  start: u32
+  name: u32
+  key: u32
+  count: u32
+  prior: u32
+  dup: u32
+  disabled: u32
+  mark: u32
+  indent: u32
+  variant: u32
+  base: u32
+  flag: u32
+  limit: u32
+  end: u32
+  info: u32
+  depth: u32
+  first: u32
+  opt: u32
+  run: u32
+  kind: u32
+  raw: u32
+  line: u32
+  col: u32
+  end_col: u32
+  origin: u32
+  size: u32
+  event: u32
+  left: u32
+  right: u32
+  value: u32
+
+fn cs_ex_load(q: Slice[u32]) -> CsExFlow:
+  return CsExFlow(pos: q[0], step: q[1], start: q[2], name: q[3], key: q[4], count: q[5], prior: q[6], dup: q[7], disabled: q[8], mark: q[9], indent: q[10], variant: q[11], base: q[12], flag: q[13], limit: q[14], end: q[15], info: q[16], depth: q[17], first: q[18], opt: q[19], run: q[20], kind: q[21], raw: q[22], line: q[23], col: q[24], end_col: q[25], origin: q[26], size: q[27], event: q[28], left: q[29], right: q[30], value: q[31])
+
+fn cs_ex_save(edit q: Slice[u32], h: CsExFlow) -> bool:
+  q[0]=h.pos
+  q[1]=h.step
+  q[2]=h.start
+  q[3]=h.name
+  q[4]=h.key
+  q[5]=h.count
+  q[6]=h.prior
+  q[7]=h.dup
+  q[8]=h.disabled
+  q[9]=h.mark
+  q[10]=h.indent
+  q[11]=h.variant
+  q[12]=h.base
+  q[13]=h.flag
+  q[14]=h.limit
+  q[15]=h.end
+  q[16]=h.info
+  q[17]=h.depth
+  q[18]=h.first
+  q[19]=h.opt
+  q[20]=h.run
+  q[21]=h.kind
+  q[22]=h.raw
+  q[23]=h.line
+  q[24]=h.col
+  q[25]=h.end_col
+  q[26]=h.origin
+  q[27]=h.size
+  q[28]=h.event
+  q[29]=h.left
+  q[30]=h.right
+  q[31]=h.value
+  return true
+
+fn cs_ex_request(edit h: CsExFlow, op, next: u32) -> u32:
+  h.step=next
+  return op
+
+fn cs_ex_equal(tokens: Slice[u32], text: Slice[u8], a, b: u32) -> bool:
+  let s=cs_token_at(tokens:, idx: a)
+  let t=cs_token_at(tokens:, idx: b)
+  let n=s.text.end-s.text.start
+  if t.text.end-t.text.start!=n: return false
+  let tail=text.tail(s.text.start)
+  return text.eq_at(t.text.start, tail.take(n))
+
+// For fields in a variant the first duplicate fails immediately.
+// Shapes and enum declarations defer that error until after the newline.
+fn cs_ex_remember(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, edit q: Slice[u32], i: u32, what: Slice[u8], deferred: bool) -> bool:
+  if h.count>=q.len-32:
+    let _=cs_ex_full(edit x:)
+    return false
+  let top=h.count
+  for j in h.base..<top:
+    let a=q[32+j]
+    if cs_ex_equal(tokens:, text:, a:, b: i):
+      if not deferred:
+        let _=cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i:, first: cs_ex_token_span(tokens:, i: a), what:)
+        return false
+      if h.dup==0:
+        h.prior=a
+        h.dup=i
+      break
+  q[32+top]=i
+  h.count=top+1
+  return true
+
+fn cs_ex_cst(edit h: CsExFlow, mark, kind: u32) -> bool:
+  h.raw=mark
+  h.kind=kind
+  return true
+
+fn cs_ex_disabled(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit h: CsExFlow) -> bool:
+  h.disabled=0
+  if not cs_ex_is(tokens:, text:, i: p.pos, word: b"/-"): return false
+  h.disabled=p.pos+1
+  let _=cs_p_next(edit p:, tokens:)
+  return true
+
+fn cs_ex_end_disabled(edit h: CsExFlow, tokens: Slice[u32]) -> bool:
+  let m=tokens[(h.disabled-1)*11+5]
+  return cs_ex_cst(edit h:, mark: m, kind: 8)

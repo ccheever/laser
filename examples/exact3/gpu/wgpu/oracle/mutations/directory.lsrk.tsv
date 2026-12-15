@@ -1,0 +1,41 @@
+file	line	class	was	became	result	source
+directory.lsrk	6	1	<	<=	refused	for j in 0..<key.len:
+directory.lsrk	8	1	<	<=	refused	if a<key[j]: return -1
+directory.lsrk	8	1	a<key[j]	true	refused	if a<key[j]: return -1
+directory.lsrk	8	1	a<key[j]	false	refused	if a<key[j]: return -1
+directory.lsrk	9	1	a>key[j]	false	refused	if a>key[j]: return 1
+directory.lsrk	9	1	>	>=	refused	if a>key[j]: return 1
+directory.lsrk	9	1	a>key[j]	true	refused	if a>key[j]: return 1
+directory.lsrk	18	1	<	<=	refused	for depth in 0..<32:
+directory.lsrk	19	1	lo>=hi	true	refused	if lo>=hi: break
+directory.lsrk	19	1	>=	>	refused	if lo>=hi: break
+directory.lsrk	19	1	lo>=hi	false	refused	if lo>=hi: break
+directory.lsrk	20	2	+	-	refused	let mid=lo+(hi-lo)/2
+directory.lsrk	22	1	cmp==0	true	refused	if cmp==0: return (as_u64(mid)<<32)|1
+directory.lsrk	22	1	==	!=	refused	if cmp==0: return (as_u64(mid)<<32)|1
+directory.lsrk	22	1	cmp==0	false	refused	if cmp==0: return (as_u64(mid)<<32)|1
+directory.lsrk	22	2	|	&	refused	if cmp==0: return (as_u64(mid)<<32)|1
+directory.lsrk	23	1	<	<=	SURVIVED	if cmp<0: lo=mid+1
+directory.lsrk	23	1	cmp<0	true	refused	if cmp<0: lo=mid+1
+directory.lsrk	23	1	cmp<0	false	refused	if cmp<0: lo=mid+1
+directory.lsrk	23	2	+	-	refused	if cmp<0: lo=mid+1
+directory.lsrk	25	2	<<	>>	refused	return as_u64(lo)<<32
+directory.lsrk	34	1	remove	true	refused	if remove:
+directory.lsrk	34	1	remove	false	refused	if remove:
+directory.lsrk	35	1	as_u32(found)==0	false	refused	if as_u32(found)==0: return found
+directory.lsrk	35	1	==	!=	refused	if as_u32(found)==0: return found
+directory.lsrk	35	1	as_u32(found)==0	true	refused	if as_u32(found)==0: return found
+directory.lsrk	36	1	<	<=	refused	for i in first..<end-key.len: keys[i]=keys[i+key.len]
+directory.lsrk	37	2	<<	>>	refused	return (as_u64(slot)<<32)|3
+directory.lsrk	38	1	as_u32(found)==1	false	refused	if as_u32(found)==1: return found
+directory.lsrk	38	1	==	!=	refused	if as_u32(found)==1: return found
+directory.lsrk	38	1	as_u32(found)==1	true	refused	if as_u32(found)==1: return found
+directory.lsrk	39	1	keys.len-end<key.len	false	refused	if keys.len-end<key.len: return (as_u64(slot)<<32)|4
+directory.lsrk	39	1	<	<=	refused	if keys.len-end<key.len: return (as_u64(slot)<<32)|4
+directory.lsrk	39	1	keys.len-end<key.len	true	refused	if keys.len-end<key.len: return (as_u64(slot)<<32)|4
+directory.lsrk	39	2	<<	>>	refused	if keys.len-end<key.len: return (as_u64(slot)<<32)|4
+directory.lsrk	39	2	-	+	refused	if keys.len-end<key.len: return (as_u64(slot)<<32)|4
+directory.lsrk	40	1	<	<=	refused	for j in 0..<end-first:
+directory.lsrk	42	2	+	-	refused	keys[i+key.len]=keys[i]
+directory.lsrk	43	1	<	<=	refused	for j in 0..<key.len: keys[first+j]=key[j]
+directory.lsrk	43	2	+	-	refused	for j in 0..<key.len: keys[first+j]=key[j]

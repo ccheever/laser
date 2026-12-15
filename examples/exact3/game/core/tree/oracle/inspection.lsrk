@@ -1,0 +1,30 @@
+// Inputs are the allowlist and the sorted public names and signatures
+// found by the unmodified Rust extractor. A list mismatch precedes a
+// key error even if the first function already lacks a key.
+fn gc_tree_inspect(bytes: Slice[u8], count, found: u32) -> u32:
+	if count!=found: return 1
+	var cursor: u32=0
+	for i in 0..<count*2:
+		cursor+=4+as_u32(bytes.read_u32_le(cursor))
+	var at: u32=0
+	var refused=false
+	for i in 0..<count:
+		let size=as_u32(bytes.read_u32_le(at))
+		if size!=as_u32(bytes.read_u32_le(cursor)): return 1
+		at+=4
+		cursor+=4
+		for j in 0..<size:
+			if bytes[at+j]!=bytes[cursor+j]: return 1
+		at+=size
+		cursor+=size
+		let world=bytes[at+4]==49
+		at+=5
+		let n=as_u32(bytes.read_u32_le(cursor))
+		cursor+=4
+		let rest=bytes.tail(cursor)
+		let sig=rest.take(n)
+		if (gd_find(src: sig, pat: b"World")!=GD_NONE)!=world: return 1
+		if world and gd_find(src: sig, pat: b"EngineKey")==GD_NONE: refused=true
+		cursor+=n
+	if refused: return 2
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process.lsrk	7	1	state==3	true	refused	6	if state==3: return 8
+process.lsrk	15	1	state==1	true	SURVIVED	8	if state==1: return 2
+process.lsrk	16	1	state==2	false	SURVIVED	7	if state==2: return 3
+process.lsrk	24	1	or	and	refused	9	if line.len<14 or not line.eq_at(0,b"exact-carrier "): return 0
+process.lsrk	32	1	==	!=	refused	9	if stage==4: return 1
+process.lsrk	39	1	completion==0	true	SURVIVED	6	if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+process.lsrk	39	1	==	!=	SURVIVED	6	if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+process.lsrk	40	1	==	!=	SURVIVED	9	if completion==5: p=style_write(edit dst:, p:, s: b"the function panicked: ")
+process.lsrk	74	1	false	true	SURVIVED	7	p=ec_quote(s: data, edit dst:, pos: p, plan: false)
+process.lsrk	79	1	a==0 or a==STYLE_BAD	false	SURVIVED	9	if a==0 or a==STYLE_BAD: return 0
+process.lsrk	79	1	==	!=	refused	6	if a==0 or a==STYLE_BAD: return 0
+process.lsrk	81	1	r==STYLE_BAD	false	refused	7	if r==STYLE_BAD: return 0
+process.lsrk	81	1	r==STYLE_BAD	true	refused	6	if r==STYLE_BAD: return 0
+process.lsrk	81	1	==	!=	refused	6	if r==STYLE_BAD: return 0
+process.lsrk	86	1	!=	==	refused	6	if a==0 or b[t[a]]!=34: return STYLE_BAD
+process.lsrk	117	1	not ec_natural(b:, t:, a: key, edit n: meta)	true	refused	8	if not ec_natural(b:, t:, a: key, edit n: meta): return 0
+process.lsrk	120	1	reply	true	refused	6	if reply:
+process.lsrk	122	1	r==0	true	refused	6	if r==0: return 0
+process.lsrk	125	1	or	and	SURVIVED	6	if called!=r+8 or t[r+2]!=t[called+2]: return 0
+process.lsrk	127	1	data==0	true	refused	9	if data==0:
+process.lsrk	127	1	data==0	false	refused	9	if data==0:
+process.lsrk	129	1	err==0 or err!=called+8 or t[called+2]!=t[err+2]	false	SURVIVED	9	if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0
+process.lsrk	129	1	==	!=	refused	6	if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0
+process.lsrk	136	1	style_is(b:, t:, a: kind, key: b"\"BadArguments\"")	false	refused	8	if style_is(b:, t:, a: kind, key: b"\"BadArguments\""): return 4
+process.lsrk	144	1	len==STYLE_BAD	false	SURVIVED	9	if len==STYLE_BAD: return 0
+process.lsrk	147	1	data==0 or b[t[data]]!=91	false	SURVIVED	9	if data==0 or b[t[data]]!=91: return 0
+process.lsrk	147	1	data==0 or b[t[data]]!=91	true	refused	9	if data==0 or b[t[data]]!=91: return 0
+process.lsrk	152	1	<	<=	refused	0	for step in data..<end:
+process.lsrk	153	1	j>=end	true	refused	7	if j>=end: break
+process.lsrk	178	1	==	!=	refused	9	if event==1:
+process.lsrk	178	1	event==1	true	refused	7	if event==1:
+process.lsrk	179	1	not	(removed)	refused	9	if not success: return 2
+process.lsrk	181	1	==	!=	refused	8	if event==2:
+process.lsrk	182	1	not success	false	refused	6	if not success: return 4
+process.lsrk	182	1	not	(removed)	refused	6	if not success: return 4
+process.lsrk	190	1	==	!=	refused	9	if tag==9: return style_write(edit dst:, p:, s: b"the carrier's writer has stopped")
+process.lsrk	191	1	==	!=	refused	8	if tag==2: p=style_write(edit dst:, p:, s: b"the carrier does not read: ")
+process.lsrk	193	1	==	!=	refused	9	if tag==4: p=style_write(edit dst:, p:, s: b"it wrote an answer that does not decode: ")
+process.lsrk	194	1	tag==10	false	SURVIVED	8	if tag==10: p=style_write(edit dst:, p:, s: b"the carrier did not start: ")
+process.lsrk	195	1	tag==11	true	refused	7	if tag==11: p=style_write(edit dst:, p:, s: b"the carrier read a line that is not a call: ")

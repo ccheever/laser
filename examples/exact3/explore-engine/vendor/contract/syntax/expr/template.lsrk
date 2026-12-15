@@ -1,0 +1,163 @@
+// The input stream stays immutable during parsing. Before the first
+// parse, append one run per template after the file EOF. Each run has
+// decoded text, bounded child streams, and an end or deferred error.
+// Expansion scans the growing suffix too, so no native recursion is used.
+record CsExTail:
+  count: u32
+  bytes: u32
+
+fn cs_ex_marker(edit tail: CsExTail, edit tokens: Slice[u32], kind: u32, at: CsSpan, begin, code: u32) -> bool:
+  if tail.count>=tokens.len/11: return false
+  let i=tail.count*11
+  tokens[i]=kind
+  tokens[i+1]=at.line
+  tokens[i+2]=at.col
+  tokens[i+3]=at.end_col
+  tokens[i+4]=at.source_id
+  tokens[i+5]=CS_NONE
+  tokens[i+6]=begin
+  tokens[i+7]=tail.bytes
+  tokens[i+8]=code
+  tokens[i+9]=0
+  tokens[i+10]=CS_NONE
+  tail.count=tail.count+1
+  return true
+
+fn cs_ex_expand_one(src: Slice[u8], at: CsSpan, edit tail: CsExTail, edit tokens: Slice[u32], edit text: Slice[u8], edit raw: Slice[u32], edit stack: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var i: u32=0
+  var begin=tail.bytes
+  while i<src.len:
+    if src[i]==92:
+      let esc=cs_escape(src:, start: i+1, end: src.len)
+      if esc.refusal!=0:
+        let start=tail.bytes
+        tail.bytes=cs_escape_message(edit dst: text, start:, src:, esc:)
+        let col=at.col+1+i
+        let bad=cs_span_at(line: at.line, col:, end_col: col, source_id: at.source_id)
+        if tail.bytes==CS_NONE: return false
+        return cs_ex_marker(edit tail:, edit tokens:, kind: 13, at: bad, begin: start, code: 206)
+      let end=base_encode_scalar(x: esc.code, at: tail.bytes, edit dst: text)
+      if end<0: return false
+      tail.bytes=as_u32(end)
+      i=esc.next
+      continue
+    if src[i]!=36 or i+1>=src.len or src[i+1]!=123:
+      if tail.bytes>=text.len: return false
+      text[tail.bytes]=src[i]
+      tail.bytes=tail.bytes+1
+      i+=1
+      continue
+    if tail.bytes>begin and not cs_ex_marker(edit tail:, edit tokens:, kind: 10, at:, begin:, code: 0): return false
+    i+=2
+    let end=cs_template_end(src:, start: i, end: src.len, expr: true, edit stack:)
+    if end.status!=0: return false
+    if end.value==src.len: return cs_ex_marker(edit tail:, edit tokens:, kind: 13, at:, begin:, code: 117)
+    while i<end.value and src[i]==32: i+=1
+    let col=at.col+1+i
+    let origin=cs_span_at(line: at.line, col:, end_col: col, source_id: at.source_id)
+    let rest=src.tail(i)
+    let inner=rest.take(end.value-i)
+    let offset=tail.bytes
+    let header=tail.count
+    if not cs_ex_marker(edit tail:, edit tokens:, kind: 11, at:, begin:, code: 0): return false
+    let first=tail.count
+    let r=cs_tokenize_at(src: inner, origin:, edit raw:, edit tokens: tokens.tail_mut(first*11), edit errors: errors.as_mut_slice(), edit text: text.tail_mut(offset), edit stack:)
+    if r.status!=0: return false
+    tail.bytes=offset+r.bytes
+    if r.errors!=0:
+      let e=cs_error_at(errors: errors.as_slice(), idx: 0)
+      tail.count=header
+      return cs_ex_marker(edit tail:, edit tokens:, kind: 13, at: e.span, begin: offset, code: 200+e.id)
+    let limit=first+r.count
+    for j in first..<limit:
+      tokens[j*11+6]=tokens[j*11+6]+offset
+      tokens[j*11+7]=tokens[j*11+7]+offset
+    let eof=(limit-1)*11
+    tokens[eof+1]=at.line
+    tokens[eof+2]=col+inner.len
+    tokens[eof+3]=col+inner.len
+    tokens[header*11+8]=limit
+    tail.count=limit
+    begin=tail.bytes
+    i=end.value+1
+  if tail.bytes>begin and not cs_ex_marker(edit tail:, edit tokens:, kind: 10, at:, begin:, code: 0): return false
+  return cs_ex_marker(edit tail:, edit tokens:, kind: 12, at:, begin:, code: 0)
+
+@export_abi
+pub fn cs_ex_expand(count, bytes: u32, edit tokens: Slice[u32], edit text: Slice[u8], edit tmp: Slice[u8], edit raw: Slice[u32], edit stack: Slice[u32]) -> CsExTail:
+  facets no_gc, fuel
+  let full=CsExTail(count: 0, bytes: 0)
+  if count==0 or count>tokens.len/11 or bytes>text.len: return full
+  var tail=CsExTail(count:, bytes:)
+  var i: u32=0
+  while i<tail.count:
+    if tokens[i*11]==CS_T_TEMPLATE:
+      let t=cs_token_at(tokens:, idx: i)
+      let n=t.text.end-t.text.start
+      if n>tmp.len or t.text.end>tail.bytes: return full
+      for j in 0..<n: tmp[j]=text[t.text.start+j]
+      tokens[i*11+8]=tail.count
+      if not cs_ex_expand_one(src: tmp.take(n), at: t.span, edit tail:, edit tokens:, edit text:, edit raw:, edit stack:): return full
+    i+=1
+  return tail
+
+fn cs_ex_end_fragment(edit p: CsParser, edit f: CsExFrame) -> bool:
+  p.pos=f.resume
+  p.last=f.last
+  p.tokens=f.bound
+  p.cst=f.cst
+  p.opt_seq=f.seq
+  p.stop_before_strict_eq=f.strict==1
+  return true
+
+fn cs_p_template(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame, child: u32) -> u32:
+  facets no_gc, fuel
+  if f.state==CS_EX_PART:
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      return cs_ex_error(edit x:, edit msg:, code: 118, at: cs_ex_token_span(tokens:, i: p.pos), why: b"unexpected token in `${\xe2\x80\xa6}`")
+    f.below=cs_ex_max(a: f.below, b: p.last)
+    let _=cs_ex_end_fragment(edit p:, edit f:)
+    let part=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 59, tag: 1, n: 1, a: child, b: 0, c: 0, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk:, id: part): return CS_NONE
+    f.state=CS_EX_TEMPLATE
+  while f.index<tokens.len/11:
+    let t=cs_token_at(tokens:, idx: f.index)
+    if t.kind==10:
+      let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f.index)
+      let part=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 59, tag: 0, n: 1, a: name, b: 0, c: 0, d: 0, e: 0, g: 0)
+      if not cs_ex_push(edit x:, edit stk:, id: part): return CS_NONE
+      f.index=f.index+1
+    else if t.kind==11:
+      f.resume=p.pos
+      f.logs=x.logs
+      f.names=p.names
+      f.last=p.last
+      p.last=0
+      f.bound=p.tokens
+      f.occ=p.expression_ranges
+      f.seq=p.opt_seq
+      f.cst=p.cst
+      f.strict=0
+      if p.stop_before_strict_eq: f.strict=1
+      f.state=CS_EX_PART
+      p.pos=f.index+1
+      p.tokens=as_u32(t.bits)
+      f.index=p.tokens
+      p.opt_seq=0
+      p.stop_before_strict_eq=false
+      p.cst=CS_NONE
+      return 0
+    else if t.kind==12:
+      let list=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: f.mark)
+      let at=cs_ex_token_span(tokens:, i: f.start)
+      if not cs_p_built(edit p:, edit x:, edit msg:, below: f.below, at:): return CS_NONE
+      f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 2, a: list, b: 0, c: 0, d: 0, at:)
+      return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_POST)
+    else if t.kind==13:
+      if t.bits==117: return cs_ex_error(edit x:, edit msg:, code: 117, at: t.span, why: b"`${` never closes`}`")
+      let rest=text.tail(t.text.start)
+      return cs_ex_error(edit x:, edit msg:, code: as_u32(t.bits), at: t.span, why: rest.take(t.text.end-t.text.start))
+    else: break
+  return cs_ex_full(edit x:)

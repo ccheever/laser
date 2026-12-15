@@ -1,0 +1,276 @@
+"""Check the recorded solver claims against this checkout, without compiling."""
+import csv
+import gzip
+import hashlib
+import json
+import re
+import struct
+from collections import Counter
+from pathlib import Path
+
+import groups
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def rows(name, delimiter='\t'):
+    with open(name) as f:
+        return list(csv.DictReader(f, delimiter=delimiter))
+
+
+def sample(names):
+    faults = rows('oracle/mutation-sample.tsv') + rows('oracle/provider-mutation-sample.tsv')
+    reasons = rows('mutation-survivors.tsv')
+    faults += rows('tracks/oracle/kmutate.tsv')
+    reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
+    files = [str(p) for name in names for p in Path(name).glob('*.lsrk')]
+    assert set(files) == {r['file'] for r in faults}
+    def key(row):
+        return tuple(row[k] for k in ('file','line','was','became'))
+    # Two comparisons on one line can have identical edits. Require a
+    # separate explanation for every occurrence, including duplicates.
+    assert Counter(map(key,reasons)) == Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    assert all(row['reason'] for row in reasons)
+    for r in faults:
+        line = Path(r['file']).read_text().splitlines()[int(r['line']) - 1]
+        assert line.strip() == r['source'].strip(), r
+        if r['result'] != 'refused':
+            assert r['result'] == 'SURVIVED', r
+    return len(files), Counter(r['result'] for r in faults)
+
+
+def replay_checks(group, result):
+    assert set(result['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'}, group
+    lines=(group/'oracle/mutations.tsv').read_text().splitlines()
+    faults=[line.split('\t') for line in lines]
+    rejected=result['rejected']
+    assert len(rejected)==len(lines)>0, group
+    if group.name=='tracks':
+        assert [row[0] for row in faults]==rejected
+        assert result['sha256']==digest((group/'oracle/vectors.tsv').read_text())
+    elif group.name=='sizing':
+        expected=[dict(refused_by=row[0],mutation=row[1]) for row in faults]
+        assert expected==rejected
+        for key in ('traces','fractional'):
+            assert result['vectors_sha256'][key]==digest((group/'oracle'/(key+'.tsv')).read_text())
+    elif group.name=='place':
+        expected=[[s.replace(r'\t','\t') for s in row[1:]] for row in faults]
+        assert expected==[item[:2] for item in rejected]
+        assert all(item[2]>0 for item in rejected)
+    else:
+        assert lines==rejected, group
+    return len(rejected)
+
+
+def geometry_checks(group, run):
+    oracle = group/'oracle'
+    folder = oracle/'full'
+    base = groups.production([group], groups.schema.read_text(), distribution=False)
+    codec = ''.join('\n'+(folder/f).read_text() for f in ('codec.lsrk','entry.lsrk'))
+    probe = base+'\n'+(oracle/'boundary.lsrk').read_text()+codec
+    assert digest(probe) == run['rung1']['source_sha256']
+    vectors = (oracle/'vectors.tsv').read_text()
+    assert digest(vectors) == run['rung2']['vector_sha256']
+    assert len(vectors.splitlines()) == run['adapter_rows']
+    full = run['full']
+    assert full['passed'] and full['reference'] == full['rung3']['grid']
+    for key in ('rust','compiler','rustc'):
+        assert full[key] == run[key]
+    assert digest(base+codec+'\n'+(folder/'guards.lsrk').read_text()) == full['rung1']['sha256']
+    result = full['rung2']
+    assert set(result['arms']) == set(run['rung2']['arms'])
+    raw = gzip.decompress((folder/'vectors.bin.gz').read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == result['sha256']
+    pos, counts = 0, Counter()
+    while pos < len(raw):
+        n, m, tag = struct.unpack_from('<III',raw,pos)
+        assert 1 <= n <= 4096 and m <= 48
+        counts[str(tag)] += 1
+        pos += 8+4*(n+m)
+    assert pos == len(raw) and counts == result['by_operation']
+    assert sum(counts.values()) == result['vectors'] == result['wasm']
+    assert result['tests'] == sum((n+19)//20 for n in counts.values()) + result['guard_tests']
+    assert sorted(map(int,counts)) == full['skipped_calls_refused'] == list(range(1,28))
+    seeds = (folder/'mutations.tsv').read_text().splitlines()
+    assert [r['seed'] for r in result['refused']] == seeds and seeds
+    return result['tests'], len(seeds)
+
+
+def placement_checks(group, run):
+    oracle = group/'oracle'
+    stock = oracle/'stock'
+    fixtures, retired = run['fixtures'], run['retirement']
+    integrated = json.loads((stock/'retirement.json').read_text())
+    for key in ('rust','compiler','rustc'):
+        assert fixtures[key] == retired[key] == integrated[key] == run[key]
+    source = json.loads((group/'evidence.json').read_text())
+    assert source['vectors_sha256'] == hashlib.sha256((oracle/'vectors.txt').read_bytes()).hexdigest()
+    raw = gzip.decompress((stock/'vectors.txt.gz').read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == fixtures['sha256']
+    assert len(raw.splitlines()) == fixtures['harvest']['unique']
+    assert fixtures['repeat_boundaries'] == len((stock/'boundaries.txt').read_text().splitlines())
+    extra = fixtures['stock']
+    assert extra['ok'] and not extra['failed'] and set(extra['arms']) == set(run['rung2']['arms'])
+    assert fixtures['wasm'] == extra['passed'] + run['rung2']['tests']
+    assert run['adapter']['cases'] == 59
+    assert len(set(run['adapter']['skipped_calls_refused'])) == 24
+    assert integrated['rung3'] == run['rung3']
+    assert retired['owner_sha256'] == integrated['owner_sha256'] == hashlib.sha256((group/'owner.lsrk').read_bytes()).hexdigest()
+    assert retired['prefixes'] == integrated['prefixes'] == [
+        'dense=false, prefixes=225, mismatches=0, max=90',
+        'dense=true, prefixes=215, mismatches=0, max=90']
+    seeds = (stock/'mutations.tsv').read_text().splitlines()
+    assert retired['rejected'] == seeds and len(seeds) == 5
+    assert all(row.endswith('\trefused') for row in seeds)
+    return extra['passed'], len(seeds)
+
+
+def placement_snapshot(result):
+    # A clean run stages the placement group outside its source tree.
+    # Keep all command arguments and outcomes, allowing only the scratch
+    # directory identifier and the elapsed time to change across reruns.
+    encoded = json.dumps(result)
+    normalized = re.sub(r'\$CARGO_TARGET_DIR/grid-place-[a-z0-9_]{8}/',
+                        '$CARGO_TARGET_DIR/grid-place-$ID/', encoded)
+    snapshot = json.loads(normalized)
+    assert snapshot['fixtures']['stock'].pop('elapsed_ms') > 0
+    return snapshot
+
+
+def validate(rust, names, base):
+    landed = groups.inventory(rust)
+    data = json.loads(Path('evidence.json').read_text())
+    assert data['base'] == base
+    assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
+    assert data['groups'] == {p.name: 0 for p in landed}
+    assert data['joined']['sources'] == list(map(str, groups.sources(landed)))
+    assert data['joined']['sha256'] == digest(groups.production(landed, names))
+    assert data['rung1']['source_sha256'] == digest(names + Path('names/owner.lsrk').read_text())
+    assert data['rung2']['vector_sha256'] == digest(Path('oracle/vectors.tsv').read_text())
+    sources=groups.provider_sources()
+    for key,(unit,_) in sources.items():
+        assert digest(unit)==data['providers'][key]['sha256'],key
+    tests=data['rung2']['tests']
+    total=replay_checks(Path('.'),data['rung2'])
+    for group in landed:
+        run = data['group_evidence'][group.name]
+        tests+=run['rung2']['tests']
+        total+=replay_checks(group,run['rung2'])
+        for key in ('rust', 'compiler', 'rustc'):
+            assert run[key] == data[key], (group, key, run[key], data[key])
+        if group.name == 'place':
+            recorded = groups.summary(group,group/'evidence.json',False)
+            assert placement_snapshot(run) == placement_snapshot(recorded)
+        elif group.name in ('geometry','lanes','support','lane_updates','patch','position','simple','frame'):
+            assert run == groups.summary(group,group/'evidence.json',False)
+        if group.name=='frame':
+            code=groups.production([Path('geometry')],groups.schema.read_text(),distribution=False)
+            code=code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in groups.sources([group]))
+            assert digest(code)==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['rung2']['vectors']==run['rung2']['wasm']
+        if group.name in ('geometry','place'):
+            check = geometry_checks if group.name=='geometry' else placement_checks
+            added, mutations = check(group,run)
+            tests += added
+            total += mutations
+        if group.name=='lanes':
+            code=groups.module_source(group)
+            owner=code.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+(group/'owner.lsrk').read_text()
+            assert digest(code)==run['rung1']['source_sha256']
+            assert digest(owner)==run['rung1']['waterfall']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']==run['rung2']['wasm']
+            assert run['harvest']['cases']==data['rung3']['lanes_cases']
+            assert len(run['harvest']['cases'])==8
+            from runpy import run_path
+            traces=run_path('lanes/oracle/scenarios.py')['traces']
+            assert (group/'oracle/phases.tsv').read_text().splitlines()==list(traces())
+            assert run['owner_cycles']==len(list(traces()))
+        if group.name=='simple':
+            deps='\n'.join(Path(f).read_text() for f in ['vendor/layout/api/shared.lsrk','vendor/layout/unit/types.lsrk','vendor/layout/unit/lib.lsrk'])
+            code=deps.replace('@export_abi\n','')+'\n'+'\n'.join(f.read_text() for f in groups.sources([group]))
+            assert digest(code)==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            traces=(group/'oracle/traces.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert digest(traces)==run['trace_coverage']['sha256']
+            assert len(traces.splitlines())==run['trace_coverage']['traces']
+            assert len(vectors.splitlines())==run['harvest']['distinct']
+            assert run['rung2']['wasm']==len(vectors.splitlines())+len(traces.splitlines())
+            assert run['adapter_rows']==dict(decisions={'1':92,'0':62},snapshots=110)
+            assert run['harvest']['cases']==data['rung3']['patch_cases']
+        if group.name=='position':
+            assert run['adapter_rows']==216
+            assert digest(groups.position_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']==run['rung2']['wasm']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
+        if group.name=='patch':
+            assert digest(groups.patch_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
+            assert run['harvest']['cases']==data['rung3']['patch_cases']
+            traces=(group/'oracle/traces.tsv').read_text()
+            assert digest(traces)==run['trace_coverage']['sha256']
+            assert len(traces.splitlines())==run['trace_coverage']['traces']
+            assert run['rung2']['wasm']==run['harvest']['distinct']+run['trace_coverage']['traces']
+        if group.name=='lane_updates':
+            assert digest(groups.update_source())==run['rung1']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            assert len(vectors.splitlines())==run['harvest']['distinct']==run['rung2']['wasm']
+            assert Counter(row.split('\t')[0] for row in vectors.splitlines())==run['harvest']['kinds']
+            assert run['harvest']['cases']==data['rung3']['lanes_cases']
+            from runpy import run_path
+            traces=run_path('lane_updates/oracle/scenarios.py')['traces']
+            assert (group/'oracle/traces.tsv').read_text().splitlines()==list(traces())
+            assert run['owner_traces']==len(list(traces()))
+        if group.name=='support':
+            code=groups.module_source(group)
+            owner=groups.schema.read_text()+'\n'+(group/'guards.lsrk').read_text()+'\n'+(group/'owner.lsrk').read_text()
+            assert digest(code)==run['rung1']['source_sha256']
+            assert digest(owner)==run['rung1']['holds']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            kinds=Counter(r.split('\t')[0] for r in vectors.splitlines())
+            assert kinds['7']==run['owner_cycles']
+            extra=json.loads(Path('oracle/handoffs.json').read_text())
+            for key in ('rust','compiler','rustc','rung3'):
+                assert extra[key]==data[key],key
+            assert extra['support_handoffs']==dict(pool=kinds['6'],release=kinds['7'])
+            tree=Path('tracks/oracle/uncached-seed-1.txt')
+            assert extra['ignored_block']['identical_tree_output']==hashlib.sha256(tree.read_bytes()).hexdigest()
+            assert sum(kinds[str(i)] for i in range(1,6))==data['rung3']['support_adapter_rows']
+        if group.name=='place':
+            files=groups.sources([group])
+            base=groups.schema.read_text()+''.join(f.read_text() for f in files[:2])
+            assert digest(base)==run['rung1']['source_sha256']
+            machine=base+''.join(f.read_text() for f in files[2:])
+            machine=machine.replace('@export_abi\n','').replace('pub fn ','fn ')
+            assert digest(machine+(group/'owner.lsrk').read_text())==run['rung1']['cells']['source_sha256']
+            stress=json.loads((group/'oracle/stress.json').read_text())
+            assert stress['rung1']==run['rung1']
+    integration = data['rung3']
+    coverage = groups.coverage_rows()
+    complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}
+    assert complete == set(integration['bypassed'])
+    partial = {r['rust_path'] for r in coverage if r['kind']=='src' and r['status']=='partial'}
+    assert partial == set(integration['partial'])
+    for path, methods in integration['partial'].items():
+        assert methods and len(methods)==len(set(methods)),path
+    for crate in ('exact-layout-grid','exact-layout-block'):
+        suite = integration[crate]
+        assert suite['passed'] > 0 and not suite['failed']
+    print('Group paths, source manifests, compiler pins and coverage agree')
+    print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
+    print('Replay tests per native, sanitized and Pilot build',tests)
+    print('Fixed mutations rejected',total)
+    print('Sampled K files and outcomes', *sample(['names', *landed]))

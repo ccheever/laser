@@ -1,0 +1,20 @@
+// The caller re-enters with the completed request count. Stop before any
+// next side effect on failed read, generation, cancellation or write.
+@export_abi
+pub fn aim_build_step(done: u32, ok: bool, edit path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ok or done>9: return 255
+	if done==9: return 0
+	let phase=done%3
+	var pos: u64=0
+	if phase==0: pos=aim_emit(edit dst: path,pos:,bytes: b"cargo:rerun-if-changed=")
+	if phase!=2: pos=aim_emit(edit dst: path,pos:,bytes: b"../src/")
+	let file=done/3
+	if file==0:
+		pos=aim_emit(edit dst: path,pos:,bytes: b"snapshot.rs")
+	else if file==1:
+		pos=aim_emit(edit dst: path,pos:,bytes: b"revision.rs")
+	else:
+		pos=aim_emit(edit dst: path,pos:,bytes: b"observation.rs")
+	if pos>as_u64(path.len): return 254
+	return (as_u32(pos)<<8)|(phase+1)

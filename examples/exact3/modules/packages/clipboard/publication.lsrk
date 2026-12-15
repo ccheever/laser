@@ -1,0 +1,46 @@
+// Grow only on an explicit short-loan completion. A zero request on overflow
+// cannot be represented in a portable slice. Never resume at a partial cursor.
+@export_abi
+pub fn clip_grow(capacity: u64) -> u32:
+	if capacity==0: return 2
+	if capacity>0x7fffffff: return 0
+	return as_u32(capacity*2)
+
+@export_abi
+pub fn clip_reserve(op: u32, bytes, elements: u64) -> u32:
+	if op==3 and clip_limit(bytes): return as_u32(bytes)
+	if op==4 and elements<=0xffffffff: return as_u32(elements)
+	return 0
+
+// Session slots refer to incoming text (1), projected text (2) and
+// sanitized HTML (3). Zero means null. Reply slots select null, a record
+// reading the old item, the clean HTML, a size refusal or a PNG refusal.
+@export_abi
+pub fn clip_publish(action: u32, request: u64, edit fields: Slice[u64]) -> bool:
+	if fields.len<5 or action==0 or action>6: return false
+	fields[0]=request
+	fields[1]=0
+	fields[2]=0
+	fields[3]=0
+	fields[4]=0
+	if action==1: fields[4]=1
+	if action>=2 and action<=4: fields[1]=1
+	if action==2: fields[2]=1
+	if action==3:
+		fields[2]=2
+		fields[3]=3
+		fields[4]=2
+	if action==5: fields[4]=3
+	if action==6: fields[4]=4
+	return true
+
+// A read or a take is an explicit transfer. The host holds typed
+// DoorError and LeaseId values at the slots K has published.
+@export_abi
+pub fn clip_transfer(edit counts: Slice[u64], foreign: bool, added: u64, take: bool) -> u64:
+	var i: u32=0
+	if foreign: i=1
+	counts[i]+=added
+	let n=counts[i]
+	if take: counts[i]=0
+	return n

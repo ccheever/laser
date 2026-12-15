@@ -1,0 +1,136 @@
+// Native part rows may carry a 20-byte external value descriptor.
+// The all-ones value length continues to mean deletion.
+@export_abi
+pub fn sw_part_flagged(b: Slice[u8], level: u32) -> bool:
+	if level<64 or b.len<6: return false
+	let n=b.read_u32_le(2)
+	return n!=SW_NONE and (n&2147483648)!=0
+
+@export_abi
+pub fn sw_part_entry(b: Slice[u8], level: u32, edit f: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not sw_part_flagged(b:, level:): return sw_decode_entry(b:, edit fields: f)
+	if f.len!=2 or b.len<26 or b.read_u32_le(2)!=2147483668: return 0
+	let n=b.read_u16_le(0)
+	if n>b.len-26: return 0
+	let valid=sa_validate_key(b.tail(6).take(n))
+	if valid.status!=0: return 0
+	f[0]=n
+	f[1]=20
+	return 26+n
+
+@export_abi
+pub fn sw_part_put(edit dst: Slice[u8], key, pointer: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=sw_encode_entry(key:, value: pointer, deleted: false, edit dst:)
+	if n==0: return 0
+	dst[5]=dst[5]|128
+	return n
+
+@export_abi
+pub fn sw_part_bound(level, sum: u32, b: Slice[u8], observe: bool) -> bool:
+	if level<64 or (observe and level>=128 and level<192): return true
+	return b.len>=4 and b.read_u32_le(b.len-4)==sum
+
+// A checked layout has a nonzero common key length. No offset
+// array is needed to seek within this immutable block.
+@export_abi
+pub fn sw_pointer_check(b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if b.len<10: return 0
+	let k=b.read_u16_le(0)
+	if k==0 or b.read_u32_le(2)!=2147483668: return 0
+	let width=26+k
+	let end=b.len-4
+	if end%width!=0: return 0
+	var pos: u32=0
+	while pos<end:
+		if end-pos<width: return 0
+		if b.read_u16_le(pos)!=k or b.read_u32_le(pos+2)!=2147483668: return 0
+		pos+=width
+	return k
+
+@export_abi
+pub fn sw_pointer_matches(b, filter, saved, first, next: Slice[u8], k, max_key, level, sum: u32, has_next, observe: bool) -> bool:
+	facets no_gc, fuel
+	if k==0 or k>65535 or k>max_key or b.len<30+k: return false
+	if sa_compare(a: filter, b: saved)!=0: return false
+	if not sw_part_bound(level:, sum:, b:, observe:): return false
+	if sa_compare(a: first, b: b.tail(6).take(k))!=0: return false
+	let last=b.len-24-k
+	if has_next and sa_compare(a: b.tail(last).take(k), b: next)>=0: return false
+	return true
+
+@export_abi
+pub fn sw_pointer_start(k, n, row: u32) -> u32:
+	if k==0 or k>65535 or n<4: return SW_NONE
+	let width=26+k
+	if row>=(n-4)/width: return SW_NONE
+	return row*width+6
+
+@export_abi
+pub fn sw_pointer_answer(b, key: Slice[u8], k: u32) -> u32:
+	facets no_gc, fuel
+	if k==0 or k>65535 or b.len<4: return SW_NONE
+	let width=26+k
+	var lo: u32=0
+	var hi=(b.len-4)/width
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*width+6
+		if at>b.len or k>b.len-at: return SW_NONE
+		let cmp=sa_compare(a: b.tail(at).take(k), b: key)
+		if cmp==0: return at+k
+		if cmp<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return SW_NONE
+
+@export_abi
+pub fn sw_pointer_mark(position, pointed: u64) -> u64:
+	return pointed-position
+
+@export_abi
+pub fn sw_index_read_bound(level: u32, opening: bool) -> u64:
+	if opening: return 4152
+	if (level&63)==0: return 0
+	return as_u64((level&63)-1)*4096
+
+// Cursor over ordered rows. Modes 0, 1, 2 denote unbounded, included,
+// excluded. Request one key at a time until both cuts are known.
+// State is phase, lo, hi, probe, first, end, position and done.
+@export_abi
+pub fn sw_run_interval(edit c: Slice[u32], count, lower, upper: u32, lo, hi, key: Slice[u8], reverse, done: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=8: return SW_NONE
+	if c[0]==0:
+		c[1]=0
+		c[2]=count
+		if lower==0: c[2]=0
+		c[0]=1
+	else:
+		var cmp=sa_compare(a: lo, b: key)
+		var equal=lower==2
+		if c[0]==2:
+			cmp=sa_compare(a: hi, b: key)
+			equal=upper==1
+		if cmp>0 or (cmp==0 and equal):
+			c[1]=c[3]+1
+		else:
+			c[2]=c[3]
+	if c[0]==1 and c[1]==c[2]:
+		c[4]=c[1]
+		c[0]=2
+		c[2]=count
+		if upper==0: c[1]=count
+	if c[1]<c[2]:
+		c[3]=c[1]+(c[2]-c[1])/2
+		return 1
+	c[5]=c[1]
+	c[6]=SW_NONE
+	if c[4]<c[5]:
+		c[6]=c[4]
+		if reverse: c[6]=c[5]-1
+	if done or (reverse and c[4]!=0) or (not reverse and c[5]!=count): c[7]=1
+	return 0

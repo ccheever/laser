@@ -1,0 +1,233 @@
+fn painted_put(edit dst: Slice[u8], edit w: PaintedWriter, v: u32) -> bool:
+	if dst.len-w.pos<4:
+		w.full=true
+		return false
+	dst[w.pos]=as_u8(v)
+	dst[w.pos+1]=as_u8(v>>8)
+	dst[w.pos+2]=as_u8(v>>16)
+	dst[w.pos+3]=as_u8(v>>24)
+	w.pos+=4
+	return true
+
+fn painted_bytes(edit dst: Slice[u8], edit w: PaintedWriter, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>dst.len-w.pos:
+		w.full=true
+		return false
+	for j in 0..<s.len:
+		dst[w.pos+j]=s[j]
+	w.pos+=s.len
+	return true
+
+fn painted_box(edit dst: Slice[u8], edit w: PaintedWriter, r: PaintedRect) -> bool:
+	let a=painted_put(edit dst:, edit w:, v: f32_to_bits(r.x))
+	let b=painted_put(edit dst:, edit w:, v: f32_to_bits(r.y))
+	let c=painted_put(edit dst:, edit w:, v: f32_to_bits(r.w))
+	return painted_put(edit dst:, edit w:, v: f32_to_bits(r.h))
+
+fn painted_clip(rows: Slice[u8], i: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
+	facets no_gc, fuel
+	var parent=painted_word(rows:, i:, field: 1)
+	var have=false
+	var r=PaintedRect(x: 0.0, y: 0.0, w: 0.0, h: 0.0)
+	while parent!=0:
+		let slot=parent-1
+		if (painted_word(rows:, i: slot, field: 4)&256)!=0:
+			let frame=painted_frame(rows:, i: slot)
+			var c=painted_rect(rows:, i: slot, field: 18)
+			c.x=frame.x+c.x
+			c.y=frame.y+c.y
+			if have:
+				r=painted_intersect(a: r, b: c)
+			else:
+				r=c
+				have=true
+		parent=painted_word(rows:, i: slot, field: 1)
+	if not have: return painted_put(edit dst:, edit w:, v: 1)
+	let tag=painted_put(edit dst:, edit w:, v: 2)
+	return painted_box(edit dst:, edit w:, r:)
+
+pub fn painted_clips(tags: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<tags.len:
+		if tags[i]==0 or tags[i]>2: return false
+	return true
+
+// Modes 0, 1 and 2 select content name, control face and literal text.
+// A missing text and a present but empty text have distinct encodings.
+fn painted_string(rows, pool: Slice[u8], i, mode: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> u32:
+	facets no_gc, fuel
+	let mark=w.pos
+	if not painted_put(edit dst:, edit w:, v: 0): return 0
+	var field: u32=10
+	var subtree=mode!=2
+	if mode==0:
+		if painted_word(rows:, i:, field: 13)!=PAINTED_NONE:
+			field=12
+			subtree=false
+		else:
+			if (painted_word(rows:, i:, field: 4)&8)==0: return 0
+	var seen=false
+	let total=rows.len/PAINTED_ROW
+	for j in i..<total:
+		if j!=i:
+			if not subtree: break
+			if not painted_inside(rows:, i: j, root: i): break
+		let n=painted_word(rows:, i: j, field: field+1)
+		if n!=PAINTED_NONE:
+			let start=painted_word(rows:, i: j, field:)
+			let tail=pool.tail(start)
+			let piece=tail.take(n)
+			if seen:
+				let space=painted_bytes(edit dst:, edit w:, s: b" ")
+			let added=painted_bytes(edit dst:, edit w:, s: piece)
+			seen=true
+	let end=w.pos
+	let length=end-mark-4
+	var value=length
+	if mode==1 and length==0: value=PAINTED_NONE
+	if mode==2 and not seen: value=PAINTED_NONE
+	w.pos=mark
+	let wrote=painted_put(edit dst:, edit w:, v: value)
+	w.pos=end
+	return length
+
+fn painted_access(rows, pool: Slice[u8], i: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
+	facets no_gc, fuel
+	let flags=painted_word(rows:, i:, field: 4)
+	let role=painted_word(rows:, i:, field: 2)
+	let parent=painted_word(rows:, i:, field: 1)
+	var pid=PAINTED_NONE
+	if parent!=0: pid=painted_word(rows:, i: parent-1, field: 0)
+	var level=PAINTED_NONE
+	if (flags&64)!=0: level=painted_word(rows:, i:, field: 15)
+	let a=painted_put(edit dst:, edit w:, v: painted_word(rows:, i:, field: 0))
+	let b=painted_put(edit dst:, edit w:, v: pid)
+	let c=painted_put(edit dst:, edit w:, v: role)
+	let d=painted_put(edit dst:, edit w:, v: level)
+	let mark=w.pos
+	let e=painted_put(edit dst:, edit w:, v: 0)
+	let bits=painted_word(rows:, i:, field: 5)
+	var input: u32=0
+	var reachable: u32=0
+	if not painted_blocked(rows:, i:, authored: true):
+		reachable=1
+		if (bits&3)!=0 and (bits&16)==0: input=1
+	let f=painted_put(edit dst:, edit w:, v: input)
+	let g=painted_put(edit dst:, edit w:, v: reachable)
+	let h=painted_box(edit dst:, edit w:, r: painted_frame(rows:, i:))
+	let length=painted_string(rows:, pool:, i:, mode: 0, edit dst:, edit w:)
+	if role==3 and length==0 and e: dst[mark]=1
+	return not w.full
+
+fn painted_draw(rows, pool: Slice[u8], i: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
+	facets no_gc, fuel
+	let bits=painted_word(rows:, i:, field: 4)
+	let r=painted_frame(rows:, i:)
+	let a=painted_put(edit dst:, edit w:, v: painted_word(rows:, i:, field: 0))
+	let b=painted_box(edit dst:, edit w:, r:)
+	let c=painted_put(edit dst:, edit w:, v: (bits>>4)&1)
+	let d=painted_put(edit dst:, edit w:, v: (bits>>6)&1)
+	let e=painted_put(edit dst:, edit w:, v: (bits>>7)&1)
+	var size=PAINTED_NONE
+	if (bits&64)!=0: size=painted_word(rows:, i:, field: 17)
+	if (bits&32)!=0: size=painted_word(rows:, i:, field: 16)
+	let f=painted_put(edit dst:, edit w:, v: size)
+	var role=PAINTED_NONE
+	var flags: u32=0
+	var mode: u32=2
+	if (bits&512)!=0:
+		role=painted_word(rows:, i:, field: 3)
+		flags=painted_word(rows:, i:, field: 5)
+		mode=1
+	let g=painted_put(edit dst:, edit w:, v: role)
+	let h=painted_put(edit dst:, edit w:, v: flags)
+	let clip=painted_clip(rows:, i:, edit dst:, edit w:)
+	let n=painted_string(rows:, pool:, i:, mode:, edit dst:, edit w:)
+	let zero: f32=0.0
+	if mode==2 and n!=0 and (r.w<=zero or r.h<=zero): return false
+	return true
+
+fn painted_error(edit dst: Slice[u8], first: Slice[u8], id: u32, last: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=PaintedWriter(pos: 0, full: false)
+	let a=painted_bytes(edit dst:, edit w:, s: first)
+	if last.len!=0:
+		var div: u32=1000000000
+		while div>id and div>1:
+			div=div/10
+		while div!=0:
+			if w.pos==dst.len: return -1
+			dst[w.pos]=as_u8(48+((id/div)%10))
+			w.pos+=1
+			div=div/10
+	let b=painted_bytes(edit dst:, edit w:, s: last)
+	if w.full: return -1
+	return -as_i64(w.pos)-2
+
+// Return length, -1 for insufficient storage, or -2-length for an error.
+// Preorder parents must precede children, so ancestry always terminates.
+pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if full and colour.len!=0:
+		let refusal=painted_colours(colour:, edit dst:)
+		if refusal!=0: return refusal
+	if revision==0:
+		return painted_error(edit dst:, first: b"no scene revision applied; apply a whole snapshot before reading it", id: 0, last: b"")
+	let n=rows.len/PAINTED_ROW
+	if rows.len%PAINTED_ROW!=0: return -2
+	for i in 0..<n:
+		if painted_word(rows:, i:, field: 1)>i: return -2
+		for j in 0..<2:
+			let field=10+j*2
+			let len=painted_word(rows:, i:, field: field+1)
+			if len!=PAINTED_NONE:
+				let p=painted_word(rows:, i:, field:)
+				if p>pool.len or len>pool.len-p: return -2
+				let tail=pool.tail(p)
+				let word=tail.take(len)
+				if base_validate(word)!=as_u64(len): return -2
+	var w=PaintedWriter(pos: 0, full: false)
+	for i in 0..<n:
+		if painted_word(rows:, i:, field: 2)==PAINTED_NONE:
+			return painted_error(edit dst:, first: b"node ", id: painted_word(rows:, i:, field: 0), last: b" lacks its role, name or frame; publish the missing scene fact")
+		if not painted_access(rows:, pool:, i:, edit dst:, edit w:): return -1
+	if not full: return as_i64(w.pos)
+	for pass in 0..<3:
+		let mark=w.pos
+		var count: u32=0
+		if pass!=2:
+			if not painted_put(edit dst:, edit w:, v: 0): return -1
+		var slot: u32=0
+		for j in 0..<n:
+			if slot>=n: return -2
+			let i=slot
+			slot=painted_next(rows:, i:)
+			let id=painted_word(rows:, i:, field: 0)
+			let covered=painted_blocked(rows:, i:, authored: false)
+			if covered:
+				if pass==0:
+					let added=painted_put(edit dst:, edit w:, v: id)
+					count+=1
+				continue
+			if pass==0: continue
+			let control=painted_owner(rows:, i:)
+			if control!=0:
+				if pass==1:
+					let child=painted_put(edit dst:, edit w:, v: id)
+					let owner_id=painted_put(edit dst:, edit w:, v: painted_word(rows:, i: control-1, field: 0))
+					count+=1
+				continue
+			if pass==2:
+				if painted_word(rows:, i:, field: 3)==PAINTED_NONE:
+					return painted_error(edit dst:, first: b"missing kind; publish its scene kind", id: 0, last: b"")
+				if not painted_draw(rows:, pool:, i:, edit dst:, edit w:):
+					if w.full: return -1
+					return painted_error(edit dst:, first: b"text node ", id:, last: b" has an empty frame; publish text placement before drawing it")
+		if w.full: return -1
+		if pass!=2:
+			let end=w.pos
+			w.pos=mark
+			let wrote=painted_put(edit dst:, edit w:, v: count)
+			w.pos=end
+	return as_i64(w.pos)

@@ -1,0 +1,266 @@
+// One stack frame per local record. A foreign record is an opaque JSON
+// value. The cursor is a schema byte offset or a position in an array.
+record SaVisit:
+	cursor: u32
+	child: u32
+	kind: u32
+	written: u32
+
+fn sa_id(row: Slice[u8], i: u32) -> u32:
+	if row[i]>=65: return (as_u32(row[i])-55)*10+(as_u32(row[i+1])-48)
+	return (as_u32(row[i])-48)*10+(as_u32(row[i+1])-48)
+
+fn sa_key(row: Slice[u8], i, end: u32, edit dst: Slice[u8], at: u32) -> u32:
+	let a=sa_byte(edit dst:, at:, c: 34)
+	let b=sa_put(edit dst:, at: a, text: row.tail(i).take(end-i))
+	return sa_byte(edit dst:, at: b, c: 34)
+
+// 0 closes a value, 1 descends, 2 rejects the shape. The caller checks
+// capacity independently so a full buffer cannot publish a valid prefix.
+fn sa_position(s: Slice[u8], p: u32, row: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var field=sa_first(s:, p:)
+	for j in 0..<start:
+		if row[j]==32: field=sa_next_item(s:, p: field)
+	return field
+
+fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>=s.len: return 2
+	// Schema lookup for the strict reader. No output is emitted.
+	if v.cursor==SA_FAIL:
+		if row[0]==42 or row[0]==124: return 2
+		var start: u32=0
+		while start<row.len:
+			var stop=start
+			while stop<row.len and row[stop]!=32:
+				stop+=1
+			if sa_is(s:, pos: p, word: row.tail(start).take(stop-start-3)): return 1
+			start=stop+1
+		return 0
+	let first=v.cursor==0
+	if row[0]==42:
+		if s[p]!=91: return 2
+		if first:
+			v.written=sa_byte(edit dst:, at: v.written, c: 91)
+			v.child=sa_first(s:, p:)
+		else:
+			v.child=sa_next_item(s:, p: v.cursor)
+		if v.child==s.len:
+			v.written=sa_byte(edit dst:, at: v.written, c: 93)
+			return 0
+		if not first: v.written=sa_byte(edit dst:, at: v.written, c: 44)
+		v.kind=sa_id(row:, i: 1)
+		v.cursor=v.child
+		return 1
+	let tagged=row[0]==124
+	let unit_tag=tagged and s[p]==34
+	let positional=not tagged and s[p]==91
+	if not positional and not unit_tag and s[p]!=123: return 2
+	var i=v.cursor
+	var tag=p
+	if first:
+		if not unit_tag: v.written=sa_byte(edit dst:, at: v.written, c: 123)
+		if tagged:
+			i=1
+			if not unit_tag: tag=sa_first(s:, p:)
+	else:
+		if tagged:
+			v.written=sa_byte(edit dst:, at: v.written, c: 125)
+			return 0
+	while i<row.len:
+		let start=i
+		while i<row.len and row[i]!=32:
+			i+=1
+		let end=i-3
+		let mode=row[end]
+		let id=sa_id(row:, i: end+1)
+		let name=row.tail(start).take(end-start)
+		i+=1
+		var field=s.len
+		if tagged:
+			if not sa_is(s:, pos: tag, word: name): continue
+			if unit_tag:
+				if id!=5: return 2
+				v.written=sa_key(row:, i: start, end:, edit dst:, at: v.written)
+				return 0
+			field=sa_value(s:, key: tag)
+			if field>=s.len or sa_next_item(s:, p: field)!=s.len: return 2
+			if id==5:
+				if not sa_unit(s:, p: field): return 2
+				// Replace the opening brace with the canonical unit tag.
+				v.written=sa_key(row:, i: start, end:, edit dst:, at: v.written-1)
+				return 0
+		else:
+			if positional:
+				field=sa_position(s:, p:, row:, start:)
+				if field==s.len and (mode==61 or mode==63): return 2
+				if i>=row.len and field!=s.len and sa_next_item(s:, p: field)!=s.len: return 2
+			else:
+				field=sa_field(s:, obj: p, name:)
+				if field==SA_FAIL: return 2
+			if mode==45 and not sa_some(s:, p: field): continue
+			if mode==33:
+				if field==s.len: continue
+				if id==3 and s[field]==102: continue
+				if id==2 and s[field]==48 and sa_end(s:, pos: field)==field+1: continue
+			if mode==61 and field==s.len: return 2
+		if not first: v.written=sa_byte(edit dst:, at: v.written, c: 44)
+		let at=sa_key(row:, i: start, end:, edit dst:, at: v.written)
+		v.written=sa_byte(edit dst:, at:, c: 58)
+		v.kind=id
+		if mode==43 and field==s.len: v.kind=114
+		if (mode==63 or mode==126) and not sa_some(s:, p: field): v.kind=5
+		v.child=field
+		v.cursor=i
+		return 1
+	if tagged: return 2
+	v.written=sa_byte(edit dst:, at: v.written, c: 125)
+	return 0
+
+fn sa_unit(s: Slice[u8], p: u32) -> bool:
+	if p<s.len and s[p]!=110: return false
+	return true
+
+fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
+	facets no_gc, fuel
+	if kind==114: return as_i64(sa_put(edit dst:, at:, text: b"false"))
+	if kind==5:
+		if not sa_unit(s:, p:): return -2
+		return as_i64(sa_put(edit dst:, at:, text: b"null"))
+	if p>=s.len: return -2
+	if kind==9 and s[p]==110: return as_i64(sa_put(edit dst:, at:, text: b"null"))
+	if kind==1 or kind==9:
+		if s[p]!=34: return -2
+		let word=base_string(s:, start: p, edit dst:, at:)
+		if word.status!=0: return word.status
+		return as_i64(word.written)
+	if kind==3 and s[p]!=116 and s[p]!=102: return -2
+	if kind==2 or kind==4 or kind==7 or kind==104:
+		let end=sa_end(s:, pos: p)
+		var value: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: s.tail(p).take(end-p), is_signed: false, edit dst: value.as_mut_slice())!=0: return -2
+		if kind==104 and value[0]>65535: return -2
+		if (kind==4 and value[0]>4294967295) or (kind==7 and value[0]>255): return -2
+		let n=base_digits(bits: value[0], is_signed: false, edit dst: dst.tail_mut(at))
+		if n<0: return -1
+		return as_i64(at)+n
+	return as_i64(sa_raw(s:, p:, edit dst:, at:))
+
+// One triple holds the enclosing object, schema and resume point.
+// Only aligned depths from the visitor reach this helper.
+fn sa_save(edit stack: Slice[u32], depth, obj, id, cursor: u32) -> bool:
+	if depth>=384 or depth>=stack.len or stack.len-depth<3: return false
+	stack[depth]=obj
+	stack[depth+1]=id
+	stack[depth+2]=cursor
+	return true
+
+fn sa_bad_event(event: u32) -> bool:
+	return event>=16
+
+// A Value and a struct treat unknown fields differently. On a failed
+// Value parse, consult the existing record schema for each root key.
+// Keys belonging to the schema stay on the strict reader. Only unknown
+// fields get IgnoredAny semantics and a growable one-byte depth stack.
+fn sa_validate_record(kind: u32, s: Slice[u8], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind<10 or kind>79: return -2
+	var state: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: state.as_mut_slice())!=3: return -2
+	while true:
+		let previous=state[0]
+		let event=base_pull(s:, edit state: state.as_mut_slice())
+		if event==0: return 0
+		if sa_bad_event(event) or state[0]<=previous: return -2
+		if event!=5 or state[1]!=1: continue
+		var lookup=SaVisit(cursor: SA_FAIL, child: 0, kind: 0, written: 0)
+		let member=sa_schema(s:, p: state[3], id: kind, edit v: lookup, edit dst:)
+		if member==2: return -2
+		if member==1: continue
+		let end=base_skip_field(s:, edit state: state.as_mut_slice(), edit stack: text)
+		if end == -1: return -3
+		if end<0: return -2
+	return -2
+
+// The high bit marks bytes supplied by a serializer. Never relax the
+// input reader's recursion budget or reparse a deep output as a Value.
+const SA_OUTBOUND: u32=2147483648
+
+@export_abi
+pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not base_accept(s):
+		if kind>=SA_OUTBOUND:
+			if dst.len<s.len: return -1
+			if not sa_output_json(s:, edit scratch: dst): return -2
+			return as_i64(sa_put(edit dst:, at: 0, text: s))
+		let status=sa_validate_record(kind:, s:, edit text:, edit dst:)
+		if status!=0: return status
+	var stack: FixedArray[u32, 384]=fixed_new()
+	var depth: u32=0
+	var obj=base_space(s:, start: 0)
+	var id=kind&2147483647
+	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
+	while true:
+		if v.written>dst.len: return -1
+		if id==103:
+			if obj>=s.len: return -2
+			let stop=sa_end(s:, pos: obj)
+			let arrival=ea_decode_arrival(s.take(stop).tail(obj))
+			let used=ea_encode_arrival(a: arrival, edit dst: dst.tail_mut(v.written))
+			if used<0: return used
+			v.written+=as_u32(used)
+		else if id<10 or id==104 or id==113 or id==114:
+			if id==113:
+				if not sa_selection(s:, p: obj): return -2
+				id=6
+			if id==6 or id==8:
+				if obj>=s.len: return -2
+				let end=sa_end(s:, pos: obj)
+				let n=sa_payload(kind: id, value: s.tail(obj).take(end-obj), edit tape:, edit nodes:, edit text:, edit dst: dst.tail_mut(v.written))
+				if n<0: return n
+				v.written+=as_u32(n)
+			else:
+				let n=sa_leaf(s:, p: obj, kind: id, edit dst:, at: v.written)
+				if n<0: return n
+				v.written=as_u32(n)
+		else:
+			let step=sa_schema(s:, p: obj, id:, edit v:, edit dst:)
+			if step==2: return -2
+			if step==1:
+				if not sa_save(edit stack: stack.as_mut_slice(), depth:, obj:, id:, cursor: v.cursor): return -2
+				depth+=3
+				obj=v.child
+				id=v.kind
+				v.cursor=0
+				continue
+		if v.written>dst.len: return -1
+		if depth==0: return as_i64(v.written)
+		depth-=3
+		obj=stack[depth]
+		id=stack[depth+1]
+		v.cursor=stack[depth+2]
+	return -2
+
+
+// Stated.written is a tuple of different types, with no trailing items.
+fn sa_pair(s: Slice[u8], p: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>=s.len or s[p]!=91: return 2
+	if v.cursor==0:
+		v.child=sa_first(s:, p:)
+		v.kind=70
+		v.written=sa_byte(edit dst:, at: v.written, c: 91)
+	else:
+		let next=sa_next_item(s:, p: v.cursor)
+		if sa_first(s:, p:)!=v.cursor:
+			if next!=s.len: return 2
+			v.written=sa_byte(edit dst:, at: v.written, c: 93)
+			return 0
+		v.child=next
+		v.kind=59
+		v.written=sa_byte(edit dst:, at: v.written, c: 44)
+	if v.child>=s.len: return 2
+	v.cursor=v.child
+	return 1

@@ -1,0 +1,7 @@
+file	line	was	became	equivalence
+replies.lsrk	20	4096	4095	The fixed reply tree fits both word arrays. Only used cells are encoded.
+replies.lsrk	21	8192	8193	The fixed binary corpus uses 2628 bytes. The extra byte cannot reach the hex input.
+replies.lsrk	28	true	false	gd_encode receives only variants and widths already selected by the web generator. Relaxing the second validation leaves the bytes unchanged.
+replies.lsrk	23	129	130	The fixed arena has spare words. Moving the allocation cursor one word forward leaves an unused cell. The wire encoder follows the stored references and emits no arena offsets.
+replies.lsrk	20	4096	4097	One extra unused word in the fixed reply arena does not affect its used cells or encoded bytes.
+replies.lsrk	27	0	1	The sampled change to start or end cannot change the example tree. Operation 2 reads no input and uses no input extent. The subsequent encoder resets its byte cursor.

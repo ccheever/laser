@@ -1,0 +1,24 @@
+pub fn test_gc_missing_seal_and_wrong_callback() -> bool:
+	facets no_gc
+	let absent=gc_resource_hash_plan(content: true, rehash: false, cached: true, known: false, paged: true, memo: 7)
+	if absent.action!=0 or absent.digest!=0: return false
+	let refused=gc_resource_hash_finish(source: absent.action, digest: 9, bytes: 0)
+	if refused.valid or refused.publish or refused.charged!=0 or refused.digest!=0: return false
+	for i in 1..<4:
+		let extra=gc_resource_hash_finish(source: i, digest: 9, bytes: 1)
+		if extra.valid or extra.publish or extra.charged!=0 or extra.digest!=0: return false
+	let bad=gc_resource_hash_finish(source: 5, digest: 8, bytes: 0)
+	if bad.valid or bad.publish: return false
+	let large=gc_resource_hash_finish(source: 4, digest: 7, bytes: 4294967297)
+	return large.valid and large.publish and large.charged==4294967297 and large.digest==7
+
+pub fn test_gc_hash_plan_completion() -> bool:
+	facets no_gc
+	let warm=gc_resource_hash_plan(content: true, rehash: false, cached: false, known: true, paged: true, memo: 13)
+	if warm.action!=1 or warm.digest!=13: return false
+	let force=gc_resource_hash_plan(content: true, rehash: true, cached: true, known: true, paged: false, memo: 13)
+	if force.action!=4 or force.digest!=0: return false
+	let probe=gc_resource_hash_plan(content: false, rehash: false, cached: false, known: true, paged: true, memo: 9)
+	if probe.action!=3 or probe.digest!=0: return false
+	let page=gc_resource_hash_finish(source: probe.action, digest: 0, bytes: 0)
+	return page.valid and page.publish and page.digest==0 and page.charged==0

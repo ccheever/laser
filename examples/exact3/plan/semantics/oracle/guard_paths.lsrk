@@ -1,0 +1,3 @@
+// UTF-8 refusal is specific to the borrowed byte ABI.
+pub fn test_plan_path_encoding() -> bool:
+	return not plan_is_portable_asset_path(b"\xff") and not plan_is_portable_asset_path(b"\xc3") and plan_is_portable_asset_path(b"\xc3\xa9")

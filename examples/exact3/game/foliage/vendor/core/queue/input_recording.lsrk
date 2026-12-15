@@ -1,0 +1,68 @@
+// Lease state and root transfer are separate. A no-op never moves a pin.
+const GC_QUEUE_STAY: u32=0
+const GC_QUEUE_PARK: u32=1
+const GC_QUEUE_RESUME: u32=2
+const GC_QUEUE_RELEASE: u32=3
+const GC_QUEUE_BUSY: u32=4
+const GC_QUEUE_EXHAUSTED: u32=5
+
+record GcInputRecording:
+	action: u32
+	generation: u64
+	capsule: bool
+
+@export_abi
+pub fn gc_sim_record_inputs(active: bool, spent: u64) -> GcInputRecording:
+	if active: return GcInputRecording(action: GC_QUEUE_BUSY, generation: spent, capsule: false)
+	if spent==18446744073709551615: return GcInputRecording(action: GC_QUEUE_EXHAUSTED, generation: spent, capsule: false)
+	return GcInputRecording(action: GC_QUEUE_RESUME, generation: spent+1, capsule: false)
+
+@export_abi
+pub fn gc_input_recording_is_attached(detached: bool) -> bool:
+	return not detached
+
+@export_abi
+pub fn gc_input_recording_detach(detached: bool, generation: u64, capsule: bool) -> GcInputRecording:
+	var action=GC_QUEUE_STAY
+	if gc_input_recording_is_attached(detached): action=GC_QUEUE_PARK
+	return GcInputRecording(action:, generation:, capsule:)
+
+@export_abi
+pub fn gc_input_recording_attach(detached, active: bool, generation: u64, capsule: bool) -> GcInputRecording:
+	var action=GC_QUEUE_STAY
+	if detached:
+		action=GC_QUEUE_RESUME
+		if active: action=GC_QUEUE_BUSY
+	return GcInputRecording(action:, generation:, capsule:)
+
+@export_abi
+pub fn gc_input_recording_drop(detached: bool) -> u32:
+	if detached: return GC_QUEUE_STAY
+	return GC_QUEUE_RELEASE
+
+@export_abi
+pub fn gc_queue_may_restore(active: bool, current, saved: u64) -> bool:
+	return not active or current==saved
+
+@export_abi
+pub fn gc_sim_check_capsule_inputs(pending: Slice[u8]) -> u32:
+	let state=gc_events_pending_reserved(pending)
+	if state==1:
+		// Events can stop at the first reserved message. A byte loan
+		// must still end exactly after the last complete event.
+		var r=gc_events_start()
+		let count=gc_events_count(src: pending, edit r:)
+		for i in 0..<count:
+			if not gc_events_event(src: pending, edit r:, slots: true): return GC_QUEUE_INVALID
+		if r.pos!=pending.len: return GC_QUEUE_INVALID
+		return 761
+	if state!=0: return GC_QUEUE_INVALID
+	return 0
+
+@export_abi
+pub fn gc_sim_record_capsule_inputs(pending: Slice[u8], active: bool, spent: u64) -> GcInputRecording:
+	let code=gc_sim_check_capsule_inputs(pending)
+	if code!=0: return GcInputRecording(action: code, generation: spent, capsule: false)
+	var lease=gc_sim_record_inputs(active:, spent:)
+	if lease.action==GC_QUEUE_RESUME: lease.capsule=true
+	return lease

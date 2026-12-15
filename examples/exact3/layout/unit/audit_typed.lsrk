@@ -1,14 +1,5 @@
 // The release THIR dump stores expressions by index. Delay classifying a
 // body until each referenced operand has a type, including forward edges.
-record LuExpr:
-	kind: LuText
-	op: LuText
-	floating: bool
-	start: u32
-	stop: u32
-	file: LuText
-	line: u32
-
 fn lu_mentions(s: Slice[u8],t: LuText) -> bool:
 	facets no_gc, fuel
 	var p=t.lo

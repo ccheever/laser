@@ -1,0 +1,360 @@
+// Seeded text comparisons using the same private functions as capture.rs.
+#![allow(dead_code)]
+use contract_lower::tags;
+use contract_syntax::Span;
+use exact_kernel_style::{StyleId, style::theme::typeface};
+use exact_plan::StacksId;
+use std::collections::BTreeMap;
+
+mod error;
+use error::{LowerError, err};
+mod k {
+    include!("abi/catalog.rs");
+}
+include!("face_types.rs");
+include!("face_body.rs");
+include!("face_data.rs");
+include!("type_rows.rs");
+include!("lengths.rs");
+include!("words.rs");
+mod shorthand {
+    include!("short_words.rs");
+    pub(super) fn split(text: &str) -> Vec<&str> {
+        words(text)
+    }
+}
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as usize
+    }
+    fn pick<T: Copy>(&mut self, values: &[T]) -> T {
+        values[self.next() % values.len()]
+    }
+}
+
+mod absolute {
+    use super::{Rng, k};
+    include!("absolute_ref.rs");
+
+    pub fn compare(rng: &mut Rng, stream: &str) {
+        let span = Span::default();
+        let tag = rng.pick(&["text", "scroll", "canvas", "image", stream]);
+        let name = rng.pick(&[
+            "position",
+            "position",
+            "-exact-exit-animation",
+            "-exact-layout-transition",
+            "height",
+            stream,
+        ]);
+        let text = rng.pick(&["sticky", "static", "relative", "absolute", stream]);
+        let value = if rng.next() % 4 == 0 {
+            Expr::Ident(text.into(), span)
+        } else {
+            Expr::Str(text.into(), span)
+        };
+        let row = Attr {
+            name: name.into(),
+            value,
+            written: true,
+            span,
+        };
+        let (attrs, class) = if rng.next() % 2 == 0 {
+            (vec![row], vec![])
+        } else {
+            (vec![], vec![row])
+        };
+        let nodes = [Node::Element {
+            tag: tag.into(),
+            attrs,
+            children: vec![],
+            span,
+            positional: vec![],
+            instance: 0,
+        }];
+        let cx = Lowerer {
+            class: Ok(&class),
+            components: Components { defs: vec![] },
+        };
+        let events = input::view(&nodes, |_| class.clone());
+        assert_eq!(
+            k::cl_styles_absolute(&events, &[], &mut []).unwrap(),
+            cx.may_hold_absolute(&nodes) as u32,
+            "{tag:?} {name:?} {text:?}"
+        );
+    }
+}
+// Exercise index movement separately from expression projection. Use the
+// ordinary Rust maps as the reference for publication and first access.
+fn compare_indices(rng: &mut Rng, value: &str) {
+    use std::collections::HashMap;
+    let first = rng.pick(&["", "x", "é", "a\0b", "天", value]);
+    let second = rng.pick(&[first, "X", "é", "x", "🦊", value]);
+    let keys = [first, second, value, first];
+    let mut classes = BTreeMap::new();
+    let mut omissions = BTreeMap::new();
+    let mut index = [0; 12];
+    let mut arena = vec![0; first.len() + second.len() + value.len() + 12];
+    for (i, &name) in keys.iter().enumerate() {
+        let id = (classes.len() + 1) as u32;
+        let handle = *classes.entry(name).or_insert(id);
+        let hidden = rng.next() & 1 == 1;
+        if hidden {
+            omissions.insert(name, handle);
+        } else {
+            omissions.remove(name);
+        }
+        let stored = k::cl_styles_class_store(
+            name.as_bytes(),
+            1 + u32::from(hidden),
+            &mut index,
+            &mut arena,
+        )
+        .unwrap();
+        assert_eq!(stored, handle, "{i} {keys:?}");
+        assert_eq!(index[0] as usize, classes.len());
+        assert_eq!(index[2] as usize, omissions.len());
+        let query = rng.pick(&[first, second, value, name, "absent"]);
+        for (omitted, table) in [(false, &classes), (true, &omissions)] {
+            let actual =
+                k::cl_styles_class_read(query.as_bytes(), omitted, &index, &arena).unwrap();
+            assert_eq!(
+                actual,
+                table.get(query).copied().unwrap_or_default(),
+                "{keys:?} {query:?}"
+            );
+        }
+    }
+
+    let mut roots = HashMap::new();
+    let mut names = Vec::new();
+    let mut graph = Vec::new();
+    let mut computed = Vec::new();
+    let mut other = vec![0u64; 9];
+    let mut slots = vec![0u64; 9];
+    for (i, &name) in keys.iter().enumerate() {
+        let start = names.len() as u32;
+        names.extend(name.as_bytes());
+        graph.push(6);
+        computed.push(7);
+        let call = graph.len() as u32;
+        graph.extend(u32::MAX.to_le_bytes());
+        computed.extend(u32::MAX.to_le_bytes());
+        if i == 2 {
+            let mut next = vec![u64::MAX; 17];
+            assert!(k::cl_styles_fold_grow(&names, &slots, &mut next).unwrap());
+            slots = next;
+            let mut next = vec![u64::MAX; 17];
+            assert!(k::cl_styles_fold_grow(&names, &other, &mut next).unwrap());
+            other = next;
+        }
+        let expected = roots
+            .get(name)
+            .copied()
+            .map_or(0, |id: u32| 1u64 << 32 | u64::from(id));
+        let code = k::cl_styles_fold_link(&graph, &names, start, call, &mut slots).unwrap();
+        assert_eq!(code, expected, "{keys:?} {name:?}");
+        let code = k::cl_styles_computed_link(&computed, &names, start, call, &mut other).unwrap();
+        assert_eq!(code, expected, "{keys:?} {name:?}");
+        assert_eq!(slots, other);
+        let target = *roots
+            .entry(name)
+            .or_insert_with(|| rng.pick(&[0, u32::MAX, rng.0 as u32]));
+        graph[call as usize..].copy_from_slice(&target.to_le_bytes());
+        computed[call as usize..].copy_from_slice(&target.to_le_bytes());
+        assert_eq!(slots[0] as usize, roots.len());
+    }
+}
+
+fn main() {
+    let mut index_rng = Rng(0x1121_2026);
+    let mut position_rng = Rng(0x1074_0001);
+    let mut rng = Rng(0x1121_1045_1081);
+    let mut count = 0;
+    let mut invalid = 0;
+    let mut bytes = vec![0; 1024];
+    let mut ranges = vec![0; 1024];
+    let mut stream = String::new();
+    let mut font = [FontUse {
+        font: DeclaredFont {
+            stack: StacksId(0),
+            faces: vec![(400, false)],
+        },
+        italic: None,
+    }];
+    let mut declared: BTreeMap<String, DeclaredFont> = BTreeMap::new();
+    for family in ["serif", "Alpha", "ALPHA", "天", "A,B", ""] {
+        declared.insert(
+            family.into(),
+            DeclaredFont {
+                stack: StacksId(1),
+                faces: vec![(599, true), (600, false)],
+            },
+        );
+    }
+    for i in 0..1_000_000 {
+        let digit = (rng.next() % 100000).to_string();
+        let start = rng.pick(&["+", "-", "", " ", "−", "\u{85}", ""]);
+        let mantissa = rng.pick(&[
+            &*digit,
+            ".5",
+            "00",
+            "1.",
+            "-0",
+            "0",
+            "NaN",
+            "inf",
+            "1.7976931348623157",
+        ]);
+        let power = rng.pick(&["e+308", "e-324", "e", "", "", "E23", ".0"]);
+        let unit = rng.pick(&["px", "em", "rem", "PX", "", "px ", "em\n"]);
+        let length = format!("{start}{mantissa}{power}{unit}");
+        let measure = if i % 19 == 0 {
+            rng.pick(&["0", "thin", "medium", "thick", "", "0\0"])
+        } else {
+            &length
+        };
+        let raw = measure.as_bytes();
+        let want = |v: Option<f64>| v.map(f64::to_bits).unwrap_or(u64::MAX);
+        assert_eq!(
+            k::cl_styles_px(raw).unwrap(),
+            want(px(measure)),
+            "{i} {measure:?}"
+        );
+        assert_eq!(
+            k::cl_styles_line_width(raw).unwrap(),
+            want(line_width(measure)),
+            "{i} {measure:?}"
+        );
+        let n = k::cl_styles_px_or_em(raw, &mut bytes).unwrap() as usize;
+        assert_eq!(
+            bytes.get(..n),
+            Some(px_or_em(measure).unwrap_or_default().as_bytes()),
+            "{i} {measure:?}"
+        );
+
+        stream.clear();
+        let parts = [
+            " ", "(", ")", "a", "\t", "\n", "\u{85}", "\u{b}", "\u{c}", "\u{2003}", "\0", "rgb(",
+            "🦊", ",", measure,
+        ];
+        for _ in 0..rng.next() % 20 {
+            stream.push_str(rng.pick(&parts));
+        }
+        if i % 65536 == 0 {
+            stream.push_str(&"(".repeat(65535));
+        }
+        absolute::compare(&mut position_rng, &stream);
+        ranges.resize(stream.len() + 2, 0);
+        for atom in [false, true] {
+            let expected = if atom {
+                words(&stream)
+            } else {
+                shorthand::split(&stream)
+            };
+            let n = k::cl_styles_words(stream.as_bytes(), atom, &mut ranges).unwrap() as usize;
+            assert_eq!(n, expected.len(), "{i} {atom} {stream:?}");
+            for (p, s) in ranges.chunks_exact(2).zip(expected) {
+                let start = s.as_ptr() as usize - stream.as_ptr() as usize;
+                assert_eq!(
+                    p,
+                    [start as u32, (start + s.len()) as u32],
+                    "{i} {atom} {stream:?}"
+                );
+            }
+        }
+
+        let style = rng.pick(&["", "italic ", "italic\titalic ", "normal ", ""]);
+        let weight = rng.pick(&["", "400 ", "599 ", "+600 ", "65535 ", "65536 ", ""]);
+        let size = rng.pick(&["12px", "-ExACT-title", "4em/", "1REM/14", "bad", measure]);
+        let family = rng.pick(&[
+            "",
+            "ALpha",
+            "serif",
+            "'serif'",
+            "'A,B'",
+            "天",
+            " 'A,B',alpha",
+            "A,,B",
+            &stream,
+        ]);
+        let value = format!("{style}{weight}{size} {family}");
+        let rows = longhands(&value)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|r| r as u8)
+            .collect::<Vec<_>>();
+        let n = k::cl_styles_type_longhands(value.as_bytes(), &mut bytes).unwrap() as usize;
+        assert_eq!(bytes.get(..n), Some(&rows[..]), "{i} {value:?}");
+        font[0].italic = rng.pick(&[None, Some(true), Some(false)]);
+        font[0].font.faces[0] = (rng.pick(&[400, 599, 600, 700]), rng.next() & 1 == 1);
+        let uses = &font[..rng.next() % 2];
+        let data = face_data(uses, &declared);
+        let expected = bundled_faces("body", &value, uses, &declared, Span::default())
+            .err()
+            .map(|e| format!("{}\0{}", e.id, e.message))
+            .unwrap_or_default();
+        bytes.resize(512 + value.len() + data.len(), 0);
+        let n = k::cl_styles_bundled_faces(b"body", value.as_bytes(), &data, &mut bytes).unwrap()
+            as usize;
+        assert_eq!(
+            bytes.get(..n),
+            Some(expected.as_bytes()),
+            "{i} {value:?} {data:?}"
+        );
+        compare_indices(&mut index_rng, &value);
+        let mut bad = value.into_bytes();
+        bad.push(i as u8);
+        if std::str::from_utf8(&bad).is_err() {
+            assert_eq!(
+                k::cl_styles_words(&bad, true, &mut ranges).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            assert_eq!(
+                k::cl_styles_type_longhands(&bad, &mut bytes).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            assert_eq!(
+                k::cl_styles_bundled_faces(b"body", &bad, &data, &mut bytes).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            let mut events = vec![1];
+            events.extend(u32::try_from(bad.len()).unwrap().to_le_bytes());
+            events.extend(&bad);
+            assert_eq!(
+                k::cl_styles_absolute(&events, &[], &mut []).unwrap(),
+                u32::MAX,
+                "{i} {bad:?}"
+            );
+            assert_eq!(
+                k::cl_styles_class_store(&bad, 1, &mut [0; 6], &mut bytes).unwrap(),
+                u32::MAX
+            );
+            assert_eq!(
+                k::cl_styles_class_read(&bad, false, &[0; 3], &[]).unwrap(),
+                u32::MAX
+            );
+            assert_eq!(
+                k::cl_styles_fold_link(&[6, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
+                3 << 32
+            );
+            assert_eq!(
+                k::cl_styles_computed_link(&[7, 0, 0, 0, 0], &bad, 0, 1, &mut [0; 5]).unwrap(),
+                3 << 32
+            );
+            invalid += 1;
+        }
+        count += 1;
+    }
+    println!(
+        "{count} generated cases per entry, {invalid} invalid byte cases, seed 0x112110451081"
+    );
+}

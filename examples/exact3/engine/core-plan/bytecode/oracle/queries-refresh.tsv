@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+queries.lsrk	6	1	and	or	refused	11	if kind==2: return (name.len==9 and name.eq_at(0,b"showModal")) or (argc!=0 and name.len==5 and name.eq_at(0,b"close"))
+queries.lsrk	7	1	==	!=	refused	11	if kind==3: return name.len==6 and name.eq_at(0,b"haptic")
+queries.lsrk	7	1	and	or	refused	9	if kind==3: return name.len==6 and name.eq_at(0,b"haptic")
+queries.lsrk	7	1	kind==3	false	refused	9	if kind==3: return name.len==6 and name.eq_at(0,b"haptic")
+queries.lsrk	9	1	==	!=	refused	11	return (name.len==8 and name.eq_at(0,b"sendMIDI")) or (name.len==17 and name.eq_at(0,b"requestMIDIAccess"))
+queries.lsrk	13	1	false	true	refused	9	if cursor>(p[27]-p[26])/2: return false
+queries.lsrk	25	1	ins.op!=35	true	refused	10	if ins.op!=35: continue
+queries.lsrk	27	1	not	(removed)	refused	10	if dst[0]==0 and not cp_bytecode_append(edit dst:, value: as_u64((at-p[26])/2)): return false
+queries.lsrk	34	1	false	true	refused	11	return false
+queries.lsrk	42	1	p[b]!=0	true	refused	10	if p[b]!=0: continue
+queries.lsrk	44	1	==	!=	refused	10	if id==69 or id==45 or id==46 or id==238: return true
+queries.lsrk	45	1	!=	==	refused	10	if id!=21 and id!=33: continue
+queries.lsrk	45	1	id!=21 and id!=33	true	refused	10	if id!=21 and id!=33: continue
+queries.lsrk	50	1	true	false	refused	11	if id==21 and cp_bytecode_word(p:, text:, id: word, word: b"alertdialog"): return true
+queries.lsrk	51	1	id==33 and cp_bytecode_word(p:, text:, id: word, word: b"dialog")	false	refused	10	if id==33 and cp_bytecode_word(p:, text:, id: word, word: b"dialog"): return true
+queries.lsrk	56	1	false	true	refused	10	if p[32]==CP_BC_NONE: return false
+queries.lsrk	58	1	b<p[6]	false	refused	12	while b<p[6]:
+queries.lsrk	62	1	id==CP_BC_NONE or p[p[0]+2*id+1]!=0	false	refused	11	if id==CP_BC_NONE or p[p[0]+2*id+1]!=0: return true
+queries.lsrk	62	1	true	false	refused	11	if id==CP_BC_NONE or p[p[0]+2*id+1]!=0: return true
+queries.lsrk	73	1	true	false	refused	10	if cp_bytecode_source(p:, text:, id:, modules: true)!=CP_BC_NONE: continue
+queries.lsrk	82	1	cp_bytecode_source(p:, text:, id:, modules: false)!=CP_BC_NONE	true	refused	10	if cp_bytecode_source(p:, text:, id:, modules: false)!=CP_BC_NONE: return true
+queries.lsrk	87	1	and	or	refused	9	let activity=(name.len==13 and name.eq_at(0,b"startActivity")) or (name.len==11 and name.eq_at(0,b"endActivity"))
+queries.lsrk	89	1	==	!=	refused	10	if kind==2: return active
+queries.lsrk	97	1	or	and	refused	10	if p[at+1]!=CP_BC_NONE or p[at+2]==1: return false
+queries.lsrk	106	1	false	true	refused	11	if cp_bytecode_word(p:, text:, id: p[at+1], word: b"exactMIDI"): return false
+queries.lsrk	122	1	false	true	refused	11	if p[at]==0 and (id==77 or id==272 or id==274 or id==275): return false
+queries.lsrk	122	1	==	!=	refused	10	if p[at]==0 and (id==77 or id==272 or id==274 or id==275): return false
+queries.lsrk	122	1	==	!=	refused	10	if p[at]==0 and (id==77 or id==272 or id==274 or id==275): return false
+queries.lsrk	123	1	p[at]==1 and (id==76 or id==111)	true	refused	10	if p[at]==1 and (id==76 or id==111): return false
+queries.lsrk	129	1	p[p[13]+2*(p[at+3]+i)+1]==67	false	refused	12	if p[p[13]+2*(p[at+3]+i)+1]==67: return false
+queries.lsrk	150	1	cmp==0	false	refused	12	if cmp==0: return true
+queries.lsrk	154	1	not cp_bytecode_append(edit dst:, value: as_u64(id))	true	refused	10	if not cp_bytecode_append(edit dst:, value: as_u64(id)): return false
+queries.lsrk	174	1	>	>=	refused	10	if top>base:
+queries.lsrk	193	1	ins.op==8	true	SURVIVED	11	if ins.op==8: w[d+id]=w[d+id]|1
+queries.lsrk	194	1	==	!=	refused	10	if ins.op==43 or ins.op==53: w[d+id]=2
+queries.lsrk	195	1	<	<=	refused	1	for i in 0..<r:
+queries.lsrk	197	1	and	or	refused	10	if w[d+i]==1 and p[at+4]<2:
+queries.lsrk	198	1	not cp_bytecode_sorted(p:, text:, id: p[at], edit dst:)	false	refused	11	if not cp_bytecode_sorted(p:, text:, id: p[at], edit dst:): return false
+queries.lsrk	207	1	<	<=	refused	1	for i in 0..<replies.len:
+queries.lsrk	209	1	replies[i]==1	true	refused	11	if replies[i]==1: hit=1

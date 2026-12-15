@@ -1,0 +1,249 @@
+// The store checks the run order, row liveness and schema first. Keep
+// run expansion independent of row decoding so evolving fields still
+// pass through the same Data reader as the store.
+record GcTreeRuns:
+	count: u32
+	offset: u32
+	checked: u64
+	status: u32
+
+@export_abi
+pub fn gc_tree_relation(bytes: Slice[u8], edit indices: Slice[u32]) -> GcTreeRuns:
+	facets fuel
+	var r=GcTreeRuns(count: 0, offset: 0, checked: 0, status: 1)
+	if bytes.len<4: return r
+	let n=bytes.read_u32_le(0)
+	r.offset=4
+	if n>(bytes.len-4)/8: return r
+	var cap: u64=0
+	for i in 0..<n:
+		let at=r.offset
+		let first=bytes.read_u32_le(at)
+		let size=bytes.read_u32_le(at+4)
+		if size>0xffffffff-first or size>0xffffffff-r.count: return r
+		r.offset+=8
+		r.count+=size
+		if cap==as_u64(i):
+			if cap==0: cap=4
+			else: cap+=cap
+	r.checked=cap+as_u64(n)+2*as_u64(r.count)
+	if r.count>indices.len:
+		r.status=2
+		return r
+	var used: u32=0
+	for i in 0..<n:
+		let first=bytes.read_u32_le(4+i*8)
+		let size=bytes.read_u32_le(8+i*8)
+		for j in 0..<size:
+			indices[used]=first+j
+			used+=1
+	r.status=0
+	return r
+
+// Each dense row is [entity, parent, prev, next, first, last, dead mask].
+// The mask is the five corresponding store liveness observations. Lookup
+// uses the sorted row list. It never allocates by high water index.
+record GcLinkRule:
+	entity: u64
+	dead: u64
+	checked: u64
+	rule: u32
+
+fn gc_tree_near(rows: Slice[u64], id: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/7
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let v=rows[mid*7]
+		if v==id: return mid*7
+		if as_u32(v)<as_u32(id): lo=mid+1
+		else: hi=mid
+	return rows.len
+
+fn gc_tree_neighbor(rows: Slice[u64], id: u64, index: u32) -> u64:
+	let pos=gc_tree_near(rows:, id:)
+	if pos==rows.len: return GC_TREE_NONE
+	return rows[pos+index]
+
+fn gc_tree_validate_row(rows: Slice[u64], p: u32, cost: u64) -> GcLinkRule:
+	let none=GC_TREE_NONE
+	let e=rows[p]
+	let parent=rows[p+1]
+	let prev=rows[p+2]
+	let next=rows[p+3]
+	let first=rows[p+4]
+	let last=rows[p+5]
+	var r=GcLinkRule(entity: e, dead: none, checked: cost+1, rule: 0)
+	for j in 0..<5:
+		let id=rows[p+1+j]
+		let dead=((rows[p+6]>>j)&1)!=0
+		if id!=none or dead: r.checked+=2
+		if dead:
+			r.dead=id
+			r.rule=1
+			return r
+	if parent==none:
+		if prev!=none or next!=none:
+			r.rule=4
+			return r
+	else:
+		r.checked+=1
+		if gc_tree_neighbor(rows:, id: parent, index: 4)==none:
+			r.rule=4
+			return r
+	for j in 0..<2:
+		let id=rows[p+3-j]
+		if id!=none:
+			r.checked+=1
+			let base=gc_tree_near(rows:, id:)
+			if base==rows.len or rows[base+2+j]!=e or rows[base+1]!=parent:
+				r.rule=2
+				return r
+	if (first==none)!=(last==none):
+		r.rule=3
+		return r
+	if first!=none:
+		for j in 0..<2:
+			let id=rows[p+4+j]
+			let base=gc_tree_near(rows:, id:)
+			r.checked+=1
+			if base==rows.len or rows[base+1]!=e:
+				r.entity=id
+				r.rule=4
+				return r
+			if rows[base+2+j]!=none:
+				r.rule=3
+				return r
+	return r
+
+// Pass one checks that each list terminates at the declared last child.
+// Pass two follows only trees with roots. A disconnected parent cycle
+// can pass every local check and every sibling list check.
+fn gc_tree_reach(rows: Slice[u64], edit seen: Slice[u32], children: u32, trees, mark: bool, cost: u64) -> GcLinkRule:
+	facets fuel
+	let none=GC_TREE_NONE
+	var r=GcLinkRule(entity: none, dead: none, checked: cost, rule: 0)
+	let n=rows.len/7
+	var total: u32=0
+	if mark:
+		r.checked+=2*as_u64(n)
+		for i in 0..<n: seen[i]=0
+	for i in 0..<n:
+		let p=i*7
+		if trees and rows[p+1]!=none: continue
+		let top=rows[p]
+		var x=rows[p+4]
+		var end=none
+		if trees: r.checked+=1
+		while x!=none and total<=children:
+			if trees and total==children: break
+			let at=gc_tree_near(rows:, id: x)
+			if mark: seen[at/7]=1
+			total+=1
+			end=x
+			r.checked+=1
+			if not trees:
+				x=rows[at+3]
+			else if rows[at+4]!=none:
+				x=rows[at+4]
+			else:
+				while x!=top and x!=none:
+					let b=gc_tree_near(rows:, id: x)
+					r.checked+=1
+					if rows[b+3]!=none:
+						x=rows[b+3]
+						break
+					x=rows[b+1]
+				if x==top: x=none
+		if not trees and (end!=rows[p+5] or total>children):
+			r.entity=top
+			r.rule=3
+			return r
+	if total<children:
+		r.rule=4
+		if trees: r.rule=5
+		if mark:
+			r.entity=rows[0]
+			for i in 0..<n:
+				if rows[i*7+1]!=none and seen[i]==0:
+					r.entity=rows[i*7]
+					break
+	return r
+
+@export_abi
+pub fn gc_tree_check(rows: Slice[u64], edit seen: Slice[u32], faults, pages: u64) -> GcLinkRule:
+	facets fuel
+	let none=GC_TREE_NONE
+	let n=rows.len/7
+	var r=GcLinkRule(entity: none, dead: none, checked: 0, rule: 0)
+	if rows.len%7!=0 or seen.len<n:
+		r.rule=6
+		return r
+	if (faults&256)!=0: return r
+	r.checked=4*as_u64(n)
+	if (faults&0x4000000)!=0:
+		r.checked=pages+2*as_u64(n)
+		if n>0 and n<4: r.checked+=4-as_u64(n)
+	var children: u32=0
+	for i in 0..<n:
+		let p=i*7
+		r=gc_tree_validate_row(rows:, p:, cost: r.checked)
+		if r.rule!=0: return r
+		if rows[p+1]!=none: children+=1
+	if (faults&0x2000000)!=0 and n!=0:
+		r.checked+=2*(as_u64(as_u32(rows[(n-1)*7]))+1)
+	for pass in 0..<2:
+		if pass==1 and (faults&512)!=0:
+			for i in 0..<n:
+				var up=rows[i*7+1]
+				var count: u32=0
+				while up!=none and count<=n:
+					r.checked+=1
+					count+=1
+					up=gc_tree_neighbor(rows:, id: up, index: 1)
+				if count>n:
+					r.entity=rows[i*7]
+					r.rule=5
+					return r
+			return r
+		r=gc_tree_reach(rows:, edit seen:, children:, trees: pass==1, mark: false, cost: r.checked)
+		if r.rule==3: return r
+		if r.rule!=0:
+			return gc_tree_reach(rows:, edit seen:, children:, trees: pass==1, mark: true, cost: r.checked)
+	return r
+
+// Links has exactly five required Option<Entity> fields and no retired
+// tags. The schema owner supplies the tag sequence. Keep presence separate
+// while decoding since even an all-ones forged handle must be reported.
+@export_abi
+pub fn gc_tree_decode(bytes: Slice[u8], tags: Slice[u32], edit fields: Slice[u64]) -> GDReader:
+	var r=gd_reader()
+	if fields.len<6:
+		r.code=8
+		return r
+	var seen: u32=0
+	var present: u64=0
+	var row: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<tags.len:
+		let j=tags[i]
+		if j>=5:
+			r.code=3
+			r.tag=j
+			return r
+		seen=seen|(1<<j)
+		let some=gd_read(edit r:, src: bytes, kind: 0)
+		if r.code!=0: return r
+		row[j]=GC_TREE_NONE
+		if some!=0:
+			present=present|(as_u64(1)<<j)
+			row[j]=gd_read(edit r:, src: bytes, kind: 4)
+			if r.code!=0: return r
+	for i in 0..<5:
+		if ((seen>>i)&1)==0:
+			r.code=4
+			r.tag=i
+			return r
+	for i in 0..<5: fields[i]=row[i]
+	fields[5]=present
+	return r

@@ -1,0 +1,15 @@
+file	line	was	became	reason
+lib.lsrk	4	<	<=	No 21-byte URI can hold the prefix, authority suffix, separating slash and tree/ or document/ path.
+lib.lsrk	10	first or	and	With no slash the remaining path length is zero. An early slash cannot have .documents before it because the suffix would overlap the slash ending content://.
+manifest.lsrk	113	>=	>	An empty interval cannot match either the four-byte true or five-byte false.
+manifest.lsrk	132	id>=s.len or s[id]!=123	false	doc_field refuses missing and scalar identities. A positional array cannot satisfy the final closing-brace and exact identity-end check.
+manifest.lsrk	159	obj>=s.len	false	Each branch already decoded a required field of obj. A missing or out-of-range obj cannot reach this check.
+manifest.lsrk	161	<	<=	The enclosing doc_field succeeded only after consuming the identity value and finding its delimiter. Its inner object ends before the enclosing brace.
+store.lsrk	77	<	<=	doc_scan validated the complete entries array. Its closing bracket always terminates the loop before EOF.
+store.lsrk	80	s[i]!=44	false	The syntax pass has already checked every separator in entries. The closing bracket exits the loop before this test.
+stream.lsrk	51	>	>=	At equality the assignment stores the value already in count.
+strings.lsrk	168	<	<=	doc_quote returns at least two bytes for success and a negative code for failure. Zero is unreachable.
+store.lsrk	93	>=	>	The syntax pass validated a complete entries array before iteration. Its closing bracket stops the loop with i strictly inside the input.
+manifest.lsrk	220	>48	>49	doc_unquote has a 48-byte loan. It returns at most 48 or DOC_BAD, greater than both bounds.
+schema.lsrk	134	kind==2	true	Inside kind<4 the following kind==3 and kind<2 branches each overwrite ok before its first use. Only kind 2 keeps the string predicate.
+vendor/base/number.lsrk	324	<=	<	At k = min_k the magnitude is below 1e-324 for binary64 or 1e-46 for binary32. Both are below half the least subnormal. The slow path rounds to the same signed zero.

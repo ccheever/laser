@@ -1,0 +1,264 @@
+"""Read stock results, replay observed operation transcripts and test K-only state."""
+import os,sys,json,hashlib,shutil,re,struct,subprocess,shlex,platform,tempfile
+from pathlib import Path
+
+root=Path.cwd()
+src=root/'storage'
+oracle=src/'oracle'
+sys.path.insert(0,str(root/'oracle'))
+from source import assemble
+from sdk import sdk
+target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+work=target/'xtc/storage'
+mode=sys.argv[1] if len(sys.argv)>1 else 'full'
+assert mode in ('build','harvest','full','mutate','replay','resolve','marker','walk')
+if mode=='mutate':
+    temp=tempfile.TemporaryDirectory(dir=work/'tmp')
+    work=Path(temp.name)
+laser=os.environ['LASER']
+if sys.platform=='darwin':
+    s=os.getenv('XTC_SDK') or sdk()
+    if s:os.environ['SDKROOT']=str(s)
+    print('storage SDK',Path(s).name if s else 'default',flush=True)
+source=assemble(root,work,{'storage'})
+sha=lambda b:hashlib.sha256(b).hexdigest()
+report={'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
+        'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
+def run(rung,args,refuse=False):
+    args=list(map(str,args))
+    result=subprocess.run(args,cwd=work,capture_output=True,text=True)
+    entry={'command':shlex.join(args),'exit':result.returncode}
+    report['rungs'][str(rung)]['commands'].append(entry)
+    log=result.stdout+result.stderr
+    if refuse and result.returncode and re.search(r'Error: storage assertion [1-9][0-9]*', log):
+        entry['expected']='storage assertion'
+    elif result.returncode or refuse:
+        raise RuntimeError(entry['command']+'\n'+log[-2100:])
+    return log
+
+def harvest():
+    tree=Path(os.environ['RUST_TREE'])
+    cache=(tree/'toolchain/src/cache.rs').read_text()
+    lib=(tree/'toolchain/src/lib.rs').read_text()
+    win=(tree/'toolchain/src/cache_windows.rs').read_text()
+    def body(code,prefix):
+        i=code.index(prefix)
+        return code[i:code.index('\n}',i)+2]+'\n'
+    local=(tree/'toolchain/src/local.rs').read_text()
+    reference=body(local,'fn record(')+body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'fn names<A, B>')+body(win,'fn timestamp(')
+    reference+=''.join(line+'\n' for line in local.splitlines() if line.startswith(('const RECORD:', 'const NO_LINKS:')))
+    reference+=body(local,'pub(crate) fn keep(')
+    reference+=body(lib,'fn io(')
+    reference+=next(line for line in cache.splitlines() if line.startswith('const STAGE:'))+'\n'
+    for prefix in ('fn private_dir(', 'pub(crate) fn create_private_dir(', 'pub(crate) fn write_private(', 'fn write_files(', 'pub fn stage(', 'pub fn publish('):
+        reference+=body(cache,prefix)
+    reference+=next(line for line in local.splitlines() if line.startswith('const UNWALKED:'))+'\n'
+    for prefix in ('pub(crate) fn resolve_cache(', 'fn identity(', 'fn entered('):
+        reference+=body(local,prefix)
+    (work/'marker_reference.rs').write_text(cache[cache.index('#[derive(Debug, Serialize'):cache.index('impl Complete {')])
+    stock=body(lib,'fn refuse(')+body(lib,'fn io(')
+    stock+=''.join(line+'\n' for line in cache.splitlines() if line.startswith(('const ENTRY:', 'const STAGE:')))
+    for prefix in ('pub fn differs(', 'pub fn unread(', 'fn stamps(', 'fn read_marker(', 'pub fn sweep(', 'fn names<A, B>', 'fn listed(', 'pub fn fast(', 'pub(crate) fn without_archive(', 'impl Complete {'):
+        stock+=body(cache,prefix)
+    for prefix in ('fn private_dir(', 'pub(crate) fn write_private(', 'fn write_files(', 'pub fn write_tree('):
+        stock+=body(cache,prefix)
+    (work/'cache_reference.rs').write_text(stock)
+    validate=body(lib,'fn refuse(')+body(lib,'fn hex(')
+    validate+=next(line for line in lib.splitlines() if line.startswith('const LIMIT:'))+'\n'
+    validate+=lib[lib.index('pub(crate) const ALLOWED_PARTS'):lib.index('pub fn manifest(root:')]
+    (work/'validation_reference.rs').write_text(validate)
+    nt=(tree/'toolchain/src/local_windows.rs').read_text()
+    windows=body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'pub fn unread(')
+    windows+=body(nt,'fn open_error(')+body(win,'fn timestamp(')+body(win,'fn visit(')
+    windows+=cache[cache.index('#[derive(Debug, Serialize'):cache.index('#[derive(Serialize, Deserialize)]')]
+    (work/'win_reference.rs').write_text(windows)
+    (work/'winwrite_reference.rs').write_text(body(lib,'fn refuse(')+body(lib,'fn io(')+body(win,'pub(super) fn write_files('))
+    (work/'reference.rs').write_text(reference)
+    for name in ['winwrite.rs','tree.rs','tree_cases.rs','admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+        shutil.copyfile(oracle/name,work/name)
+    manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
+    (work/'Cargo.toml').write_text(manifest)
+    report['rustc']=run(2,['rustc','--version']).strip()
+    run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=storage'])
+    exe=target/'release/xtc-storage-oracle'
+    report['rungs']['2']['walk_pairs']=int(run(2,[exe,'walk']))
+    print(report['rungs']['2']['walk_pairs'],'cache walk comparisons',flush=True)
+    report['rungs']['2']['admit_pairs']=int(run(2,[exe,'admit']))
+    print(report['rungs']['2']['admit_pairs'],'cache admission comparisons',flush=True)
+    report['rungs']['2']['tree_pairs']=int(run(2,[exe,'tree']))
+    print(report['rungs']['2']['tree_pairs'],'cache tree comparisons',flush=True)
+    if mode=='walk':return
+    if mode=='marker':
+        run(2,[exe])
+        print(run(2,[exe,'marker']),flush=True)
+        return
+    report['rungs']['2']['resolve_pairs']=int(run(2,[exe,'resolve']))
+    print(report['rungs']['2']['resolve_pairs'],'live path resolution comparisons',flush=True)
+    if mode=='resolve':return
+    report['rungs']['2']['keep_pairs']=int(run(2,[exe,'keep']))
+    report['rungs']['2']['install_pairs']=int(run(2,[exe,'install']))
+    results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
+    assert len(results)==6 and all(r['ok']+r['refused']>=1_000_000 for r in results)
+    results.append(json.loads(run(2,[exe,'marker'])))
+    assert results[-1]['ok']+results[-1]['refused']>=1_000_000
+    report['rungs']['2']['generated']=results
+    print(sum(r['ok']+r['refused'] for r in results),'generated storage comparisons',flush=True)
+    return run(2,[exe]).encode()
+
+def lit(b):return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
+def check_case(row):
+    k,*args=row
+    if k=='located':return f'return xtc_local_located({lit(args[0].encode())})=={str(args[1]).lower()}'
+    if k=='listed':
+        present,mode,target,a,b,actual,wanted,tag,reason=args
+        def values(name,row):
+            return f'var {name}: FixedArray[u64, {len(row)+1}]=fixed_new()\n\t'+''.join(f'{name}[{i}]={v}\n\t' for i,v in enumerate(row))
+        return values('a',actual)+values('b',wanted)+f'''let tag=xtc_cache_listed(present: {str(present).lower()}, mode: {mode}, is_unix: true, target: {lit(target.encode())}, held: {lit(a)}, pinned: {lit(b)}, actual: a.as_slice().take({len(actual)}), wanted: b.as_slice().take({len(wanted)}))
+	if tag!={tag}: return false
+	return xtc_listed_reason(tag:, a: {lit(a)}, b: {lit(b)}, expected: {lit((reason or '').encode())})'''
+    if k=='difference':
+        name,what,tag,reason=args
+        return f'return xtc_difference_trial(name: {lit(name.encode())}, extra: {lit(what.encode())}, tag: {tag}, expected: {lit(reason.encode())})'
+    if k=='winwrite':
+        count,inputs,tape,status=args
+        return f'return xtc_winwrite_trial(count: {count}, inputs: {lit(inputs)}, tape: {lit(tape)}, status: {status})'
+    if k=='win_error':
+        raw,bad,code,_=args
+        return f'return xtc_win_open_invalid(raw: {str(raw).lower()}, not_directory: {str(bad).lower()})=={str(code=="invalid").lower()}'
+    if k=='win_stamp':
+        leaf,write,change,row=args
+        def signed(data):
+            x=int.from_bytes(bytes(data),'little',signed=True)
+            return '0-9223372036854775807-1' if x==-(1<<63) else str(x)
+        checks=' and '.join(f'dst[{i}]=={x}' for i,x in enumerate(row))
+        return f'''var dst: FixedArray[u64, 8]=fixed_new()
+	if not xtc_win_stamp(leaf: {lit(leaf.encode())}, size: 19, device: 9, inode: 13, written: {signed(write)}, changed: {signed(change)}, edit dst: dst.as_mut_slice()): return false
+	return {checks}'''
+    if k=='marker':
+        raw,answer,digest=args
+        return f'return xtc_marker_trial(input: {lit(raw)}, expected: {lit(answer or [])}, digest: {lit(digest.encode())}, accepted: {str(answer is not None).lower()})'
+    if k=='components':
+        path,stack=args
+        return f'''var buf: FixedArray[u8, {len(stack)+1}]=fixed_new()
+	buf[{len(stack)}]=251
+	let n=xtc_enter_parts(edit stack: buf.as_mut_slice(), at: 0, path: {lit(path)})
+	return n=={len(stack)} and buf[{len(stack)}]==251 and buf.as_slice().eq_at(0,{lit(stack)})'''
+    if k=='record':
+        origin,cache,result=args
+        size=0 if result is None else len(result)
+        head=f'''var dst: FixedArray[u8, {size+1}]=fixed_new()
+	dst[{size}]=172
+	let a={lit(origin)}
+	let b={lit(cache)}
+	let n=xtc_local_record(origin: a, cache: b, edit dst: dst.as_mut_slice().take_mut({size}))
+	if dst[{size}]!=172: return false
+	'''
+        if result is None:return head+'return n==0-2'
+        return head+f'''if n!={size} or not dst.as_slice().eq_at(0,{lit(result)}): return false
+	if xtc_local_record(origin: a, cache: b, edit dst: dst.as_mut_slice().take_mut({size-1}))!=0-1: return false
+	return xtc_local_checked(origin: a, cache: b, read: {lit(result)}, edit scratch: dst.as_mut_slice())'''
+    if k=='timestamp':
+        t,sec,ns=args
+        return f'''var buf: FixedArray[i64, 2]=fixed_new()
+	if not xtc_cache_timestamp(ticks: {t}, edit dst: buf.as_mut_slice()): return false
+	return buf[0]=={sec} and buf[1]=={ns}'''
+    if k=='names':
+        a,b,code,error=args
+        return f'return xtc_cache_names(held: {lit(a)}, pinned: {lit(b)})=={code}'
+    assert k=='read'
+    path,kind,limit,result,tag,ops=args
+    data=bytes([kind])+struct.pack('<Q',limit)+path.encode()
+    tape=b''.join(struct.pack('<13I',*op) for op in ops)
+    published=int(result.get('Ok') is not None)
+    size=len(result.get('Ok') or [])
+    expr=f'xtc_storage_trial(input: {lit(data)}, tape: {lit(tape)}, tag: {tag}, count: {size}, published: {published})'
+    if 'Err' not in result:return 'return '+expr
+    code,message,fix=result['Err']
+    assert fix is None and code==({3:'unavailable',9:'invalid',10:'unavailable' if kind else 'toolchain.io',11:'toolchain.io'}.get(tag,'invalid'))
+    reason=message.encode()
+    osmsg=reason if tag in (9,10,11) else b''
+    shown=path.encode() if tag!=5 else path.rstrip('/').split('/')[-1].encode()
+    return f'''if not {expr}: return false
+	var dst: FixedArray[u8, {len(reason)+1}]=fixed_new()
+	dst[{len(reason)}]=171
+	let n=xtc_local_reason(tag: {tag}, path: {lit(shown)}, os: {lit(osmsg)}, limit: {limit}, edit dst: dst.as_mut_slice().take_mut({len(reason)}))
+	return n=={len(reason)} and dst[{len(reason)}]==171 and dst.as_slice().eq_at(0,{lit(reason)})'''
+
+def trial(rows):
+    tests=['test_xtc_storage_private']
+    body='\n'+(oracle/'replay.lsrk').read_text()
+    for i,row in enumerate(rows):
+        name=f'test_storage_{i}'
+        body+=f'\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n\t{check_case(row)}\n'
+        tests.append(name)
+    body+='\n@export_abi\npub fn xtc_storage_tests() -> u32:\n\tfacets no_gc, fuel\n'
+    for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
+    return body+'\treturn 0\n'
+
+def wasm(code,refuse=False):
+    (work/'cases.lsrk').write_text(code)
+    (work/'run.js').write_text("""const {exports:m}=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('cases.wasm')))
+m.memory.grow(1)
+const p=m.__heap_base.value
+const st=m.laser_xtc_storage_tests(p)
+if(st)throw Error('trap '+st)
+const failed=new DataView(m.memory.buffer).getUint32(p,true)
+if(failed)throw Error('storage assertion '+failed)
+""")
+    run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'])
+    run(2,['node','run.js'],refuse)
+
+def check():
+    if mode not in ('mutate','replay'):
+        run(1,[laser,'verify','xtc.lsrk','--lean'])
+        log=run(1,[laser,'build','xtc.lsrk','--release','--lean','--static-lib','libstorage.a','--emit-abi','.'])
+        a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+        report['rungs']['1'].update(approved=a,residual=n-a)
+        print('storage Lean',a,n-a,'residual',flush=True)
+        if mode=='build':return
+        data=harvest()
+        if mode in ('resolve','marker','walk'):return
+        if mode=='harvest':
+            (oracle/'vectors.jsonl').write_bytes(data)
+            return
+        assert data==(oracle/'vectors.jsonl').read_bytes(),'storage transcript changed'
+    raw=(oracle/'vectors.jsonl').read_bytes()
+    rows=[json.loads(line) for line in raw.splitlines()]
+    body=trial(rows)
+    if mode=='mutate':
+        wasm(source+body)
+        return
+    counts=report['rungs']['2']
+    counts.update(vectors=len(rows),private_tests=1,sha256=sha(raw))
+    (work/'cases.lsrk').write_text(source+body)
+    log=run(2,[laser,'test','cases.lsrk'])
+    assert f'{len(rows)+1}/{len(rows)+1} passed' in log,log[-500:]
+    counts['three_arm']=len(rows)
+    print('storage three arms',len(rows),'and one private protocol test',flush=True)
+    if shutil.which('node') and shutil.which('wasm-ld'):
+        wasm(source+body)
+        counts['wasm32']=len(rows)
+    else:
+        counts['wasm_skip']='missing node or wasm-ld'
+        if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
+    if mode=='replay':return
+    seeds=json.loads((oracle/'seeds.json').read_text())
+    counts['refused']=0
+    for old,new in seeds:
+        assert source.count(old)==1,old
+        wasm(source.replace(old,new)+body,True)
+        counts['refused']+=1
+    print('storage refused',counts['refused'],'mutations',flush=True)
+    report['rungs']['3']['status']='see the combined overlay'
+try:
+    check()
+    report['passed']=True
+except BaseException as exc:
+    report.update(passed=False,error=str(exc)[-1500:])
+    raise
+finally:
+    if mode=='full':
+        data=json.dumps(report,indent=2)
+        for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
+            data=data.replace(val,key)
+        (src/'evidence.json').write_text(data+'\n')

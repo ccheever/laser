@@ -1,0 +1,187 @@
+// Raw fields, in declaration order. The picture presence bit is independent
+// of cell, since a supplied 0xffffffff is an error. Tags 0/1/2 select
+// particle, trail or an explicit frame run. Only success publishes metadata.
+@export_abi
+pub fn fx_effect(count: u32, rate: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<32: return false
+	for i in 0..<32:
+		dst[i]=0
+	dst[0]=count
+	dst[1]=rate
+	dst[6]=0x42700000
+	dst[15]=0x3f800000
+	dst[16]=0x3f800000
+	dst[18]=0xffffffff
+	dst[19]=0xffffffff
+	return true
+
+@export_abi
+pub fn fx_trail_effect(points: u32, edit dst: Slice[u32]) -> bool:
+	if not fx_effect(count: 1, rate: 0, edit dst: dst): return false
+	dst[28]=1
+	dst[29]=points
+	dst[30]=0x3dcccccd
+	return true
+
+fn fx_f(e: Slice[u32], i: u32) -> f32:
+	return f32_from_bits(e[i])
+
+fn fx_negative(x: f32) -> bool:
+	let zero: f32=0.0
+	return x<zero
+
+@export_abi
+pub fn fx_reach(e: Slice[u32], hz: u32, extent: f32, axis: u32) -> f32:
+	let t=(fx_f(e: e, i: 6)+fx_f(e: e, i: 7))/gm_f32(hz)
+	let speed=gm_max(a: gm_abs(fx_f(e: e, i: 8)), b: gm_abs(fx_f(e: e, i: 9)))
+	let gravity=gm_abs(fx_f(e: e, i: 11+axis))
+	let size=gm_max(a: fx_f(e: e, i: 15), b: fx_f(e: e, i: 16))
+	let half: f32=0.5
+	let one: f32=1.0
+	return fx_f(e: e, i: 3+axis)*gm_abs(extent)+speed*t+gravity*(t*t*half)+size*(one+fx_f(e: e, i: 22)*(speed+gravity*t))
+
+fn fx_finite(e: Slice[u32]) -> u32:
+	if not gm_finite(fx_f(e: e, i: 1)): return 20
+	if not gm_finite(fx_f(e: e, i: 6)): return 21
+	if not gm_finite(fx_f(e: e, i: 7)): return 22
+	if not gm_finite(fx_f(e: e, i: 8)) or not gm_finite(fx_f(e: e, i: 9)): return 23
+	if not gm_finite(fx_f(e: e, i: 10)): return 24
+	if not gm_finite(fx_f(e: e, i: 14)): return 25
+	if not gm_finite(fx_f(e: e, i: 15)) or not gm_finite(fx_f(e: e, i: 16)): return 26
+	if not gm_finite(fx_f(e: e, i: 21)): return 27
+	if not gm_finite(fx_f(e: e, i: 22)): return 28
+	for i in 3..<6:
+		if not gm_finite(fx_f(e: e, i: i)): return 29
+	for i in 11..<14:
+		if not gm_finite(fx_f(e: e, i: i)): return 30
+	return 0
+
+@export_abi
+pub fn fx_install(e: Slice[u32], declared: u32, hz: u32, cells: u32, valid: bool) -> u32:
+	if declared!=hz: return 14
+	if e[28]==2:
+		if e[25]==0: return 12
+		if not valid: return 8
+	else:
+		if e[23]!=0:
+			if e[25]==0 or e[24]>=cells: return 8
+			if e[25]>cells-e[24]: return 8
+	return 0
+
+@export_abi
+pub fn fx_compile(e: Slice[u32], hz: u32, cells: u32, valid: bool, edit dst: Slice[u32]) -> u32:
+	if e.len<32 or dst.len<7: return 99
+	if hz==0: return 11
+	let bad=fx_finite(e)
+	if bad!=0: return bad
+	let zero: f32=0.0
+	let one: f32=1.0
+	let maxlife: f32=3600.0
+	let pi: f32=3.1415927
+	let life=fx_f(e: e, i: 6)
+	let jitter=fx_f(e: e, i: 7)
+	if life<one: return 2
+	if jitter<zero: return 3
+	if life+jitter>maxlife: return 4
+	let spread=fx_f(e: e, i: 10)
+	if spread<zero or spread>pi or e[2]>3: return 9
+	if fx_f(e: e, i: 8)>fx_f(e: e, i: 9): return 9
+	if fx_negative(fx_f(e: e, i: 22)): return 9
+	for i in 3..<6:
+		if fx_negative(fx_f(e: e, i: i)): return 9
+	for i in 14..<17:
+		if fx_negative(fx_f(e: e, i: i)): return 9
+	let atlas=fx_install(e: e, declared: hz, hz: hz, cells: cells, valid: valid)
+	if atlas!=0: return atlas
+	if e[28]==1:
+		let spacing=fx_f(e: e, i: 30)
+		if e[29]<2 or e[29]>256 or not gm_finite(spacing) or spacing<=zero: return 10
+	let unit_step: f32=256.0
+	let longest=gm_u32(gm_ceil(life+jitter))
+	let steps=gm_u32(gm_ceil((life+jitter)*unit_step))
+	var q: u32=1
+	var m: u32=1
+	var slots=e[0]
+	var period=steps
+	var drawn: f32=0.0
+	if slots==0:
+		let rate=fx_f(e: e, i: 1)
+		if rate<=zero: return 1
+		let clock=unit_step*gm_f32(hz)
+		let interval=clock/rate
+		if gm_round(interval)<one: return 1
+		let limit: f32=16777216.0
+		if interval>=limit: return 6
+		var error: f32=3.4028234663852886e38
+		let epsilon: f32=0.00001
+		for births in 1..<257:
+			let candidate=gm_u32(gm_round(interval*gm_f32(births)))
+			if candidate>=16777216: break
+			let difference=gm_abs(clock*gm_f32(births)/gm_f32(candidate)/rate-one)
+			if difference<error:
+				q=candidate
+				m=births
+				error=difference
+			if error<epsilon: break
+		let groups=(steps+q-1)/q
+		slots=groups*m
+		period=groups*q
+		drawn=clock*gm_f32(m)/gm_f32(q)
+	if slots==0 or slots>16384: return 5
+	if period>=16777216: return 13
+	for axis in 0..<3:
+		if not gm_finite(fx_reach(e: e, hz: hz, extent: one, axis: axis)): return 31
+	dst[0]=q
+	dst[1]=m
+	dst[2]=slots
+	dst[3]=period
+	dst[4]=hz
+	dst[5]=longest
+	dst[6]=f32_to_bits(drawn)
+	return 0
+
+@export_abi
+pub fn fx_payload(e: Slice[u32], meta: Slice[u32], edit dst: Slice[u8]) -> bool:
+	if dst.len<192 or meta.len<7 or e.len<32: return false
+	for i in 0..<48:
+		var w: u32=0
+		if i<6: w=meta[i]
+		if i==6: w=e[0]
+		if i>=7 and i<=27: w=e[i-5]
+		if i==28:
+			w=0xffffffff
+			if e[23]!=0: w=e[24]
+			if e[28]==2: w=0
+		if i==29:
+			w=1
+			if e[23]!=0 or e[28]==2: w=e[25]
+		if i==30: w=e[26]
+		if i==31: w=e[27]
+		if i==32: w=meta[6]
+		for b in 0..<4:
+			dst[i*4+b]=as_u8(w>>(b*8))
+	return true
+
+@export_abi
+pub fn fx_lookup(id: u32, count: u32, kind: u32, trail: bool) -> bool:
+	return id<count and (kind==1)==trail
+
+@export_abi
+pub fn fx_depth() -> u32:
+	return 16
+
+// The cursor names the first unpublished row and whether any accepted
+// row uses regions. Fresh content compiles and packs. Installation of
+// an immutable cache checks only the rate and per-installation limits.
+@export_abi
+pub fn fx_stage(e: Slice[u32], hz: u32, cells: u32, valid: bool, cached: bool, declared: u32, edit cursor: Slice[u32], edit meta: Slice[u32], edit packed: Slice[u8]) -> u32:
+	if cached:
+		let code=fx_install(e:, declared:, hz:, cells:, valid:)
+		if code!=0: return code
+	else:
+		let code=fx_compile(e:, hz:, cells:, valid:, edit dst: meta)
+		if code!=0: return code
+		if not fx_payload(e:, meta:, edit dst: packed): return 99
+	if e[28]==2: cursor[1]=1
+	cursor[0]=cursor[0]+1
+	return 0

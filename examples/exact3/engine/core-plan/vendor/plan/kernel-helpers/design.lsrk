@@ -1,0 +1,340 @@
+// Tokens travel as a count, then name, value, count and slices.
+// All lengths and counts are little-endian u32.
+fn kh_after(p: Slice[u8], a: u32) -> u32:
+	return a+4+p.read_u32_le(a)
+
+fn kh_token_end(p: Slice[u8], a: u32) -> u32:
+	facets no_gc, fuel
+	let at=kh_after(p:,a:kh_after(p:,a:))
+	let n=p.read_u32_le(at)
+	var pos=at+4
+	for i in 0..<n:
+		pos=kh_after(p:,a:pos)
+	return pos
+
+fn kh_append_str(p: Slice[u8], id: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let a=kh_str(p:,id:)
+	return kh_copy(edit dst:,pos:,s:p.tail(a+4).take(p.read_u32_le(a)))
+
+@export_abi
+pub fn kh_tokens(p: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let rows=kh_count(p:,t:15)
+	var pos=kh_le(edit dst:,pos:0,v:rows)
+	for i in 0..<rows:
+		let at=i*6
+		pos=kh_append_str(p:,id:kh_get(p:,t:15,i:at),edit dst:,pos:)
+		pos=kh_append_str(p:,id:kh_get(p:,t:15,i:at+2),edit dst:,pos:)
+		let start=kh_get(p:,t:15,i:at+4)
+		let n=kh_get(p:,t:15,i:at+5)
+		pos=kh_le(edit dst:,pos:,v:n)
+		for j in 0..<n:
+			pos=kh_append_str(p:,id:kh_get(p:,t:16,i:start+j),edit dst:,pos:)
+	return pos
+
+@export_abi
+pub fn kh_sha(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:,edit dst:hash.as_mut_slice())!=32 or dst.len<64: return KH_NO
+	return as_u32(base_hex(s:hash.as_slice(),edit dst:))
+
+@export_abi
+pub fn kh_digest(p: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=p.read_u32_le(0)
+	var pos: u32=0
+	var a: u32=4
+	for i in 0..<n:
+		let at=kh_after(p:,a:kh_after(p:,a:))
+		let end=kh_token_end(p:,a:)
+		pos=gr_put(edit dst:tmp,p:pos,s:p.tail(a).take(at-a))
+		pos=gr_put(edit dst:tmp,p:pos,s:p.tail(at+4).take(end-at-4))
+		pos=kh_le(edit dst:tmp,pos:,v:p.read_u32_le(at))
+		if pos==KH_NO: return pos
+		a=end
+	return kh_sha(s:tmp.take(pos),edit dst:)
+
+fn kh_num_text(edit dst: Slice[u8], pos, v: u32) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let n=gr_number(edit dst:digits.as_mut_slice(),p:0,v:as_u64(v),radix:10)
+	return kh_copy(edit dst:,pos:,s:digits.as_slice().take(n))
+
+fn kh_size_word(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=s.take(gr_find(s:,c:47))
+	if size.len>=7 and gr_ci(a:size.take(7),b:b"-exact-"): return true
+	if size.len>=14 and gr_ci(a:size.take(14),b:b"-apple-system-"): return true
+	if size.len<3: return false
+	var end=size.len-2
+	if size.len>=4 and gr_ci(a:size.tail(size.len-3),b:b"rem"):
+		end-=1
+	else:
+		if not gr_ci(a:size.tail(end),b:b"px") and not gr_ci(a:size.tail(end),b:b"em"): return false
+	let x=base_read_decimal(s:size.take(end),single:false)
+	return x.status==0
+
+fn kh_bool(edit dst: Slice[u8], pos: u32, b: bool) -> u32:
+	facets no_gc, fuel
+	if b: return gr_put(edit dst:,p:pos,s:b"true ")
+	return gr_put(edit dst:,p:pos,s:b"false ")
+
+// Shape includes the optional longhands and Rust's Debug family spelling.
+fn kh_type_shape(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var italic=false
+	var weight=false
+	var a=gr_skip(s:,i:0)
+	while a<s.len:
+		let end=gr_end(s:,i:a)
+		let word=s.tail(a).take(end-a)
+		a=gr_skip(s:,i:end)
+		if kh_size_word(word):
+			if pos>dst.len or dst.len-pos<4: return KH_NO
+			var n=kh_bool(edit dst:,pos:pos+4,b:italic)
+			n=kh_bool(edit dst:,pos:n,b:weight)
+			n=kh_bool(edit dst:,pos:n,b:gr_find(s:word,c:47)!=word.len)
+			if a==s.len:
+				n=gr_put(edit dst:,p:n,s:b"None")
+			else:
+				n=gr_put(edit dst:,p:n,s:b"Some(")
+				n=kh_debug(s:s.tail(a).take(gr_trim(s)-a),edit dst:,pos:n)
+				n=gr_put(edit dst:,p:n,s:b")")
+			if n==KH_NO: return n
+			let saved=kh_le(edit dst:,pos:,v:n-pos-4)
+			return n
+		if not italic and gr_eq(a:word,b:b"italic"):
+			italic=true
+		else:
+			var num: FixedArray[u64,1]=fixed_new()
+			if weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: break
+			weight=true
+	return kh_le(edit dst:,pos:,v:0)
+
+@export_abi
+pub fn kh_shape(p: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	let axes=kh_count(p:,t:14)
+	for i in 0..<axes:
+		pos=kh_append_str(p:,id:kh_get(p:,t:14,i:i*2),edit dst:tmp,pos:)
+		pos=kh_append_str(p:,id:kh_get(p:,t:14,i:i*2+1),edit dst:tmp,pos:)
+	pos=kh_le(edit dst:tmp,pos:,v:0)
+	let rows=kh_count(p:,t:15)
+	for i in 0..<rows:
+		let at=i*6
+		pos=kh_append_str(p:,id:kh_get(p:,t:15,i:at),edit dst:tmp,pos:)
+		pos=kh_append_str(p:,id:kh_get(p:,t:15,i:at+1),edit dst:tmp,pos:)
+		let count=kh_get(p:,t:15,i:at+5)
+		let kind=kh_get(p:,t:15,i:at+3)
+		pos=kh_num_text(edit dst:tmp,pos:,v:count)
+		pos=kh_num_text(edit dst:tmp,pos:,v:kind)
+		if kind==5 or kind==6:
+			let start=kh_get(p:,t:15,i:at+4)
+			let n=count+1
+			for j in 0..<n:
+				var id=kh_get(p:,t:15,i:at+2)
+				if j>0: id=kh_get(p:,t:16,i:start+j-1)
+				let a=kh_str(p:,id:)
+				let s=p.tail(a+4).take(p.read_u32_le(a))
+				if kind==5:
+					pos=kh_type_shape(s:,edit dst:tmp,pos:)
+				else:
+					let t=sc_trim(s)
+					pos=kh_copy(edit dst:tmp,pos:,s:s.tail(t.a).take(t.b-t.a))
+	pos=kh_le(edit dst:tmp,pos:,v:0)
+	let rules=kh_count(p:,t:17)
+	for i in 0..<rules:
+		pos=kh_append_str(p:,id:kh_get(p:,t:17,i:i*2),edit dst:tmp,pos:)
+		pos=kh_append_str(p:,id:kh_get(p:,t:17,i:i*2+1),edit dst:tmp,pos:)
+	if pos==KH_NO: return pos
+	return kh_sha(s:tmp.take(pos),edit dst:)
+
+fn kh_same_blob(p: Slice[u8], a: u32, q: Slice[u8], b: u32) -> bool:
+	facets no_gc, fuel
+	return kh_is(p:,a:,text:q.tail(b+4).take(q.read_u32_le(b)))
+
+@export_abi
+pub fn kh_older(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// Two revisions followed by id, last id, optional run and last run.
+	let a=kh_after(p:,a:16)
+	let run=kh_after(p:,a:)
+	if p.read_u32_le(run)==KH_NO:
+		return p.read_u32_le(run+4)==KH_NO and kh_same_blob(p:,a:16,q:p,b:a) and p.read_u64_le(0)<=p.read_u64_le(8)
+	let last=kh_after(p:,a:run)
+	var at=last+4
+	if p.read_u32_le(last)!=KH_NO:
+		if kh_same_blob(p:,a:run,q:p,b:last) and p.read_u64_le(0)<=p.read_u64_le(8): return true
+		at=kh_after(p:,a:last)
+	while at<p.len:
+		if kh_same_blob(p:,a:run,q:p,b:at): return true
+		at=kh_after(p:,a:at)
+	return false
+
+// Edit wire is structure, optional base, design, tokens, optional scrub.
+// Mode 0 builds a batch, 1 a snapshot and 2 a notice. A zero result
+// refuses incompatible names. KH_NO requests more backing storage.
+@export_abi
+pub fn kh_batch(mode: u32, shape, old, fresh: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=kh_copy(edit dst:,pos:0,s:shape)
+	if mode == 2:
+		n=kh_copy(edit dst:,pos:n,s:fresh)
+		n=kh_copy(edit dst:,pos:n,s:fresh)
+		n=kh_le(edit dst:,pos:n,v:0)
+		return kh_le(edit dst:,pos:n,v:KH_NO)
+	let rows=fresh.read_u32_le(0)
+	if mode==0:
+		if old.read_u32_le(0)!=rows: return 0
+		n=kh_le(edit dst:,pos:n,v:64)
+		if n==KH_NO or kh_digest(p:old,edit tmp:,edit dst:dst.tail_mut(n))!=64: return KH_NO
+		n+=64
+	else:
+		n=kh_le(edit dst:,pos:n,v:KH_NO)
+	n=kh_le(edit dst:,pos:n,v:64)
+	if n==KH_NO or kh_digest(p:fresh,edit tmp:,edit dst:dst.tail_mut(n))!=64: return KH_NO
+	n+=64
+	let count_at=n
+	n=kh_le(edit dst:,pos:n,v:0)
+	var count: u32=0
+	var a: u32=4
+	var b: u32=4
+	for i in 0..<rows:
+		let end=kh_token_end(p:fresh,a:b)
+		let next=fresh.tail(b).take(end-b)
+		var changed=true
+		if mode==0:
+			if not kh_same_blob(p:old,a:,q:fresh,b:): return 0
+			let prev=kh_token_end(p:old,a:)
+			changed=not gr_eq(a:old.tail(a).take(prev-a),b:next)
+			a=prev
+		if changed:
+			n=gr_put(edit dst:,p:n,s:next)
+			count+=1
+		b=end
+	let written=kh_le(edit dst:,pos:count_at,v:count)
+	return kh_le(edit dst:,pos:n,v:KH_NO)
+
+fn kh_token_json(p: Slice[u8], a: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let value=kh_after(p:,a:)
+	let at=kh_after(p:,a:value)
+	var n=gr_put(edit dst:,p:pos,s:b"{\"name\":")
+	n=kh_quoted(p:,a:,edit dst:,pos:n)
+	n=gr_put(edit dst:,p:n,s:b",\"slices\":[")
+	var b=at+4
+	let count=p.read_u32_le(at)
+	for i in 0..<count:
+		if i!=0: n=gr_put(edit dst:,p:n,s:b",")
+		n=kh_quoted(p:,a:b,edit dst:,pos:n)
+		b=kh_after(p:,a:b)
+	n=gr_put(edit dst:,p:n,s:b"],\"value\":")
+	n=kh_quoted(p:,a:value,edit dst:,pos:n)
+	return gr_put(edit dst:,p:n,s:b"}")
+
+@export_abi
+pub fn kh_edit_json(p: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let base=kh_after(p:,a:0)
+	var design=base+4
+	let batch=p.read_u32_le(base)!=KH_NO
+	var n=gr_put(edit dst:,p:0,s:b"{\"base\":")
+	if batch:
+		n=kh_quoted(p:,a:base,edit dst:,pos:n)
+		design=kh_after(p:,a:base)
+	else:
+		n=gr_put(edit dst:,p:n,s:b"null")
+	n=gr_put(edit dst:,p:n,s:b",\"design\":")
+	n=kh_quoted(p:,a:design,edit dst:,pos:n)
+	if batch:
+		n=gr_put(edit dst:,p:n,s:b",\"kind\":\"forma-batch\"")
+	else:
+		n=gr_put(edit dst:,p:n,s:b",\"kind\":\"forma-snapshot\"")
+	let at=kh_after(p:,a:design)
+	let count=p.read_u32_le(at)
+	var scrub=at+4
+	for i in 0..<count:
+		scrub=kh_token_end(p:,a:scrub)
+	if p.read_u32_le(scrub)!=KH_NO:
+		let rev=kh_after(p:,a:scrub)
+		n=gr_put(edit dst:,p:n,s:b",\"scrub\":{\"id\":")
+		n=kh_quoted(p:,a:scrub,edit dst:,pos:n)
+		n=gr_put(edit dst:,p:n,s:b",\"rev\":")
+		n=gr_number(edit dst:,p:n,v:p.read_u64_le(rev),radix:10)
+		if p.read_u32_le(rev+8)!=KH_NO:
+			n=gr_put(edit dst:,p:n,s:b",\"run\":")
+			n=kh_quoted(p:,a:rev+8,edit dst:,pos:n)
+		n=gr_put(edit dst:,p:n,s:b"}")
+	n=gr_put(edit dst:,p:n,s:b",\"structure\":")
+	n=kh_quoted(p:,a:0,edit dst:,pos:n)
+	n=gr_put(edit dst:,p:n,s:b",\"tokens\":[")
+	var row=at+4
+	for i in 0..<count:
+		if i!=0: n=gr_put(edit dst:,p:n,s:b",")
+		n=kh_token_json(p:,a:row,edit dst:,pos:n)
+		row=kh_token_end(p:,a:row)
+	return gr_put(edit dst:,p:n,s:b"]}")
+
+fn kh_js_blob(j: Slice[u32], d: Slice[u8], i: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	return kh_copy(edit dst:,pos:,s:d.tail(j[i+6]).take(j[i+7]))
+
+fn kh_items(j: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	var i=j[a+2]
+	var count: u32=0
+	while i!=0:
+		count+=1
+		i=j[i+3]
+	return count
+
+@export_abi
+pub fn kh_edit_parse(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if d.len<s.len or j.len/12<s.len+2: return KH_NO
+	if not base_accept(s): return 0
+	var doc=gr_doc()
+	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	if root==0 or j[root]!=1: return 0
+	let kind=gr_field(j:,d:,i:root,key:b"kind")
+	let batch=gr_value_eq(j:,d:,i:kind,s:b"forma-batch")
+	if not batch and not gr_value_eq(j:,d:,i:kind,s:b"forma-snapshot"): return 0
+	let shape=gr_field(j:,d:,i:root,key:b"structure")
+	let base=gr_field(j:,d:,i:root,key:b"base")
+	let design=gr_field(j:,d:,i:root,key:b"design")
+	let tokens=gr_field(j:,d:,i:root,key:b"tokens")
+	if j[shape]!=3 or j[design]!=3 or j[tokens]!=2 or (batch and j[base]!=3): return 0
+	var n=kh_js_blob(j:,d:,i:shape,edit dst:,pos:0)
+	if batch: n=kh_js_blob(j:,d:,i:base,edit dst:,pos:n)
+	else: n=kh_le(edit dst:,pos:n,v:KH_NO)
+	n=kh_js_blob(j:,d:,i:design,edit dst:,pos:n)
+	n=kh_le(edit dst:,pos:n,v:kh_items(j:,a:tokens))
+	var i=j[tokens+2]
+	while i!=0:
+		let name=gr_field(j:,d:,i:,key:b"name")
+		let val=gr_field(j:,d:,i:,key:b"value")
+		let slices=gr_field(j:,d:,i:,key:b"slices")
+		if j[name]!=3 or j[val]!=3 or j[slices]!=2: return 0
+		n=kh_js_blob(j:,d:,i:name,edit dst:,pos:n)
+		n=kh_js_blob(j:,d:,i:val,edit dst:,pos:n)
+		n=kh_le(edit dst:,pos:n,v:kh_items(j:,a:slices))
+		var el=j[slices+2]
+		while el!=0:
+			if j[el]!=3: return 0
+			n=kh_js_blob(j:,d:,i:el,edit dst:,pos:n)
+			el=j[el+3]
+		i=j[i+3]
+	let scrub=gr_field(j:,d:,i:root,key:b"scrub")
+	let id=gr_field(j:,d:,i:scrub,key:b"id")
+	let rev=gr_field(j:,d:,i:scrub,key:b"rev")
+	let run=gr_field(j:,d:,i:scrub,key:b"run")
+	var revision: u64=0
+	if j[id]==3 and gr_unsigned(j:,d:,i:rev,edit v:revision):
+		n=kh_js_blob(j:,d:,i:id,edit dst:,pos:n)
+		n=kh_le(edit dst:,pos:n,v:as_u32(revision))
+		n=kh_le(edit dst:,pos:n,v:as_u32(revision>>32))
+		if j[run]==3: return kh_js_blob(j:,d:,i:run,edit dst:,pos:n)
+	return kh_le(edit dst:,pos:n,v:KH_NO)

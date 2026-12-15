@@ -1,0 +1,43 @@
+fn cl_styles_test_computed(name, graph: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var stack: FixedArray[u64,96]=fixed_new()
+  var flat: FixedArray[u8,160]=fixed_new()
+  var words: FixedArray[u8,256]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let status=cl_styles_computed_list(name:, graph:, edit stack: stack.as_mut_slice(), edit flat: flat.as_mut_slice(), edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if status!=code or as_u32(status)!=expected.len: return false
+  let bytes=dst.as_slice()
+  return cl_same(a: bytes.take(expected.len), b: expected)
+
+fn cl_styles_bad_graph(graph: Slice[u8], capacity: u32) -> bool:
+  facets no_gc, fuel
+  var stack: FixedArray[u64,12]=fixed_new()
+  var flat: FixedArray[u8,128]=fixed_new()
+  var words: FixedArray[u8,64]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  return cl_styles_computed_list(name: b"gap", graph:, edit stack: stack.as_mut_slice().take_mut(capacity), edit flat: flat.as_mut_slice(), edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_graph_boundaries() -> bool:
+  facets no_gc, fuel
+  if not cl_styles_bad_graph(graph: b"", capacity: 1): return false
+  if not cl_styles_bad_graph(graph: b"\x00\x00\x00\x00", capacity: 1): return false
+  var packet: FixedArray[u8,22]=fixed_new()
+  packet[0]=1
+  if not cl_styles_bad_graph(graph: packet.as_slice().take(20), capacity: 1): return false
+  if not cl_styles_bad_graph(graph: packet.as_slice(), capacity: 0): return false
+  if cl_styles_bad_graph(graph: packet.as_slice(), capacity: 1): return false
+  for i in 0..<4:
+    packet[4]=as_u8(2+i)
+    if i==0: packet[9]=1
+    if not cl_styles_bad_graph(graph: packet.as_slice(), capacity: 1): return false
+  packet[4]=8
+  if not cl_styles_bad_graph(graph: packet.as_slice(), capacity: 1): return false
+  packet[4]=7
+  packet[5]=1
+  if not cl_styles_bad_graph(graph: packet.as_slice(), capacity: 1): return false
+  packet[4]=1
+  packet[17]=2
+  if not cl_styles_bad_graph(graph: packet.as_slice(), capacity: 1): return false
+  packet[17]=1
+  packet[21]=255
+  return cl_styles_bad_graph(graph: packet.as_slice(), capacity: 1)

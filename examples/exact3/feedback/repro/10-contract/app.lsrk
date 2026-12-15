@@ -1,0 +1,5 @@
+from "flat.lsrk" import GsSpan
+from "span.lsrk" import gs_head
+pub fn gs_start(n: u32) -> u32:
+	let s=gs_head(n:)
+	return s.count

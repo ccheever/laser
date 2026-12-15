@@ -1,0 +1,115 @@
+// Rows [id, left, right] in solve order, absent endpoint = u32::MAX.
+// Scratch holds next per body (later fill per batch) then level per row.
+// Publish [count, work_lo, work_hi, order..., starts...] after success.
+@export_abi
+pub fn pc_batch_scratch(bodies, count: u32) -> u64:
+	if bodies>count: return as_u64(bodies)+%as_u64(count)
+	return as_u64(count)<<1
+
+@export_abi
+pub fn pc_batch_storage(count: u32) -> u64:
+	return (as_u64(count)<<1)+%4
+
+fn pc_fill(count, n, levels: u32, visits: u64, rows: Slice[u32], edit tmp: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let first=count+%3
+	var work=visits
+	let end=n+%1
+	for j in 0..<end: dst[first+%j]=0
+	for j in 0..<count:
+		work=work+%1
+		let index=first+%tmp[levels+%j]+%1
+		dst[index]=dst[index]+%1
+	for j in 0..<n:
+		work=work+%1
+		let at=first+%j
+		dst[at+%1]=dst[at+%1]+%dst[at]
+	for j in 0..<n:
+		work=work+%1
+		tmp[j]=dst[first+%j]
+	for j in 0..<count:
+		work=work+%1
+		let row=rows[j*%3]
+		let k=tmp[levels+%row]
+		dst[3+%tmp[k]]=row
+		tmp[k]=tmp[k]+%1
+	dst[0]=n
+	dst[1]=as_u32(work)
+	dst[2]=as_u32(work>>32)
+	return 0
+
+@export_abi
+pub fn pc_batch_held(words, slots, width: u64) -> u64:
+	return (words<<2)+%slots*%width
+
+@export_abi
+pub fn pc_colour(seed: bool, bodies, count: u32, rows: Slice[u32], edit tmp: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if count>rows.len/3: return 1
+	if pc_batch_scratch(bodies:, count:)>as_u64(tmp.len): return 2
+	if pc_batch_storage(count)>as_u64(dst.len): return 2
+	let levels=tmp.len-count
+	var work: u64=0
+	for j in 0..<bodies:
+		work=work+%1
+		tmp[j]=0
+	if seed:
+		for j in 0..<count:
+			let id=rows[j*%3]
+			if id>=count: return 1
+			tmp[levels+%id]=0
+			work=work+%1
+	var batches: u32=0
+	for j in 0..<count:
+		work=work+%1
+		let base=j*%3
+		let row=rows[base]
+		let a=rows[base+%1]
+		let b=rows[base+%2]
+		if row>=count: return 1
+		var level: u32=0
+		if a!=0xffffffff:
+			if a>=bodies: return 1
+			level=tmp[a]
+		if b!=0xffffffff:
+			if b>=bodies: return 1
+			if tmp[b]>level: level=tmp[b]
+		let next=level+%1
+		if a!=0xffffffff: tmp[a]=next
+		if b!=0xffffffff: tmp[b]=next
+		tmp[levels+%row]=level
+		if next>batches: batches=next
+	return pc_fill(count:, n: batches, levels:, visits: work, rows:, edit tmp:, edit dst:)
+
+// The four logical arrays grow independently. Packing them in the
+// transport buffer does not change the retained-byte reading.
+fn pc_reserve_slots(prior: u64, wanted: u32) -> u64:
+	let n=as_u64(wanted)
+	if n<=prior: return prior
+	var grown=prior<<1
+	if grown<4: grown=4
+	if grown<n: grown=n
+	return grown
+
+pub fn pc_batch_publish(prior: PcBatches, bodies, rows: u32, words: Slice[u32]) -> PcBatches:
+	let count=words[0]
+	let next=pc_reserve_slots(prior: prior.next_slots, wanted: bodies)
+	return PcBatches(next_slots: pc_reserve_slots(prior: next, wanted: count), level_slots: pc_reserve_slots(prior: prior.level_slots, wanted: rows), order_slots: pc_reserve_slots(prior: prior.order_slots, wanted: rows), start_slots: pc_reserve_slots(prior: prior.start_slots, wanted: count+1), rows:, count:, work: as_u64(words[1])|(as_u64(words[2])<<32))
+
+pub fn pc_batch_bytes(b: PcBatches, width: u64) -> u64:
+	return pc_batch_held(words: b.next_slots+b.level_slots, slots: b.order_slots+b.start_slots, width:)
+
+pub fn pc_batch_range(b: PcBatches, words: Slice[u32], index: u32) -> u64:
+	if index>=b.count: return 0xffffffffffffffff
+	let at=3+b.rows+index
+	return (as_u64(words[at])<<32)|as_u64(words[at+1])
+
+pub fn pc_batch_empty(b: PcBatches) -> bool:
+	return b.count==0
+
+@export_abi
+pub fn pc_batch_input(count: u32) -> u32:
+	return count*3
+
+pub fn pc_batches_new() -> PcBatches:
+	return PcBatches(next_slots: 0, level_slots: 0, order_slots: 0, start_slots: 0, rows: 0, count: 0, work: 0)

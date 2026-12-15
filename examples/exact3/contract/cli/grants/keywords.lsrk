@@ -1,0 +1,88 @@
+from "tokens.lsrk" import cli_lit_ident, cli_lit_ascii, cli_lit_is, cli_lit_tail
+
+const CLI_NO_WORD: u32=4294967295
+
+fn cli_after(s: Slice[u32], start: u32, word: Slice[u8]) -> u32:
+	if start>s.len or s.len-start<word.len: return CLI_NO_WORD
+	for j in 0..<word.len:
+		if s[start+j]!=as_u32(word[j]): return CLI_NO_WORD
+	let end=start+word.len
+	if end<s.len and cli_lit_ident(s[end]): return CLI_NO_WORD
+	return as_u32(cli_lit_tail(s:, start: end, ts: true, attr: false))
+
+pub fn cli_ts_value(s: Slice[u32], start: u32) -> u32:
+	let a=cli_after(s:, start:, word: b"export")
+	let b=cli_after(s:, start: a, word: b"const")
+	var p=cli_after(s:, start: b, word: b"grants")
+	if p<s.len and s[p]==58:
+		let t=as_u32(cli_lit_tail(s:, start: p+1, ts: true, attr: false))
+		p=cli_after(s:, start: t, word: b"string")
+	if p>=s.len or s[p]!=61: return CLI_NO_WORD
+	return as_u32(cli_lit_tail(s:, start: p+1, ts: true, attr: false))
+
+pub fn cli_lit_joins(s: Slice[u32], tail: u64, ts: bool) -> bool:
+	let at=as_u32(tail)
+	if at==CLI_NO_WORD: return true
+	if at==s.len: return false
+	let c=s[at]
+	if c==43: return true
+	if ts and (tail>>32)!=0: return false
+	return c==34 or (ts and (c==39 or c==96))
+
+pub fn cli_regex_opener(last: u32) -> bool:
+	if last==CLI_NO_WORD: return true
+	let chars=b"(,=:[!&|?{};+-*%<>~^"
+	for i in 0..<chars.len:
+		if last==as_u32(chars[i]): return true
+	return false
+
+pub fn cli_control(word: Slice[u8]) -> bool:
+	if cli_lit_is(word:, expected: b"if"): return true
+	if cli_lit_is(word:, expected: b"for"): return true
+	if cli_lit_is(word:, expected: b"with"): return true
+	if cli_lit_is(word:, expected: b"while"): return true
+	return false
+
+pub fn cli_pre_regex(word: Slice[u8]) -> bool:
+	if cli_lit_is(word:, expected: b"return"): return true
+	if cli_lit_is(word:, expected: b"typeof"): return true
+	if cli_lit_is(word:, expected: b"case"): return true
+	if cli_lit_is(word:, expected: b"do"): return true
+	if cli_lit_is(word:, expected: b"else"): return true
+	if cli_lit_is(word:, expected: b"in"): return true
+	if cli_lit_is(word:, expected: b"of"): return true
+	if cli_lit_is(word:, expected: b"new"): return true
+	if cli_lit_is(word:, expected: b"delete"): return true
+	if cli_lit_is(word:, expected: b"void"): return true
+	if cli_lit_is(word:, expected: b"throw"): return true
+	if cli_lit_is(word:, expected: b"yield"): return true
+	if cli_lit_is(word:, expected: b"await"): return true
+	return false
+
+pub fn cli_declaration(word: Slice[u8]) -> bool:
+	if cli_lit_is(word:, expected: b"const"): return true
+	if cli_lit_is(word:, expected: b"let"): return true
+	if cli_lit_is(word:, expected: b"var"): return true
+	if cli_lit_is(word:, expected: b"function"): return true
+	if cli_lit_is(word:, expected: b"class"): return true
+	if cli_lit_is(word:, expected: b"export"): return true
+	if cli_lit_is(word:, expected: b"import"): return true
+	if cli_lit_is(word:, expected: b"interface"): return true
+	if cli_lit_is(word:, expected: b"type"): return true
+	return false
+
+pub fn cli_ends_grant(s: Slice[u32], tail: u64, ts: bool) -> bool:
+	facets no_gc, fuel
+	var i=as_u32(tail)
+	if i==CLI_NO_WORD: return false
+	if not ts: return i<s.len and s[i]==125
+	if i==s.len or s[i]==59: return true
+	if (tail>>32)==0: return false
+	var word: FixedArray[u8, 9]=fixed_new()
+	var n: u32=0
+	while i<s.len and cli_lit_ident(s[i]):
+		if n==9: return false
+		word[n]=cli_lit_ascii(s[i])
+		i+=1
+		n+=1
+	return cli_declaration(word.as_mut_slice().take(n))

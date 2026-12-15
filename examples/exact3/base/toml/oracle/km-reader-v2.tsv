@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	90	1	m==h+1	false	refused	10	if m==h+1: return 73
+reader.lsrk	110	1	oh==end+1	false	refused	9	if oh==end+1: return 63
+reader.lsrk	111	1	or	and	refused	9	if oh==s.len or s[oh]!=58: return 59
+reader.lsrk	126	1	tag>=10 and tag<=13	false	refused	9	if tag>=10 and tag<=13: return 124
+reader.lsrk	150	1	q==39	true	refused	9	if q==39:
+reader.lsrk	182	1	and	or	refused	6	return c!=44 and c!=61 and c!=91 and c!=93 and c!=123 and c!=125 and c!=46
+reader.lsrk	191	1	x<128	true	refused	9	if x<128:
+reader.lsrk	195	1	x>=65536	false	refused	9	if x>=65536:
+reader.lsrk	259	1	esc==85	false	refused	9	if esc==85: count=8
+reader.lsrk	290	1	and	or	refused	8	if key and multi:
+reader.lsrk	312	1	and	or	refused	9	if multi and i-first>=3 and s[i-1]==q and s[i-2]==q and s[i-3]==q:
+reader.lsrk	338	1	!=	==	refused	10	if low%4==0 and (low!=0 or high%4==0): days=29
+reader.lsrk	350	1	==	!=	refused	9	if i<s.len and s[i]==46:
+reader.lsrk	378	1	==	!=	refused	9	if n==0 or (not leading and n>1 and s[start]==48): return bt_error(start)
+reader.lsrk	427	1	true	false	refused	9	if s[j]==32: space=true
+reader.lsrk	429	1	and	or	refused	10	if space and bt_digit(s[0])>=10: return bt_unquoted(s:, edit p:, at:)
+reader.lsrk	435	1	bt_digit(c)>=10 and c!=95 and c!=46	true	refused	6	if bt_digit(c)>=10 and c!=95 and c!=46: return bt_unquoted(s:, edit p:, at:)
+reader.lsrk	448	1	==	!=	refused	9	if b==111: radix=8
+reader.lsrk	472	1	real	false	refused	9	if real:
+reader.lsrk	478	1	i<s.len and s[i]!=95	true	refused	7	if i<s.len and s[i]!=95: return bt_unquoted(s:, edit p:, at:)
+reader.lsrk	515	1	i<s.len	false	refused	6	while i<s.len:
+reader.lsrk	608	1	<	<=	refused	9	if n>e.len or e.len-n<bt_stride: return 0
+reader.lsrk	641	1	and	or	refused	11	if b==45 or b==95 or (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122): break
+reader.lsrk	684	1	e[parent]>=1 and e[parent]<=4	true	refused	9	if e[parent]>=1 and e[parent]<=4:
+reader.lsrk	693	1	!=	==	refused	9	else if old!=1 or header==0:
+reader.lsrk	707	1	==	!=	refused	9	if header==2:
+reader.lsrk	726	1	==	!=	refused	9	if depth==80 and p.err==0: p.err=-4294967298
+reader.lsrk	727	1	header!=0	false	refused	8	if header!=0:
+reader.lsrk	728	1	>=	>	refused	10	if next>=s.len or s[next]!=93:
+reader.lsrk	748	1	p.pos>=s.len or s[p.pos]!=93	false	refused	10	if p.pos>=s.len or s[p.pos]!=93: return bt_report(edit p:, at: next+1, code: 114, width: 0)
+reader.lsrk	773	1	==	!=	refused	5	else if c==10 or bt_ws(c): i+=1
+reader.lsrk	853	1	==	!=	refused	5	if start<s.len and (s[start]==91 or s[start]==123):
+reader.lsrk	902	1	array	false	refused	10	if array:
+reader.lsrk	933	1	s[p.pos]==125	true	refused	10	if s[p.pos]==125:
+reader.lsrk	958	1	node!=0	false	refused	8	while node!=0:
+reader.lsrk	964	1	tail==0	true	refused	7	if tail==0: e[parent+10]=node
+reader.lsrk	1020	1	and	or	refused	6	if s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf"): p.pos=3
+reader.lsrk	1022	1	<	<=	SURVIVED	9	while p.pos<s.len:
+reader.lsrk	1047	1	c==93	false	refused	9	if c==93: return bt_report(edit p:, at: a, code: 102, width: 0)
+reader.lsrk	1057	1	result<0	true	refused	5	if result<0: return result

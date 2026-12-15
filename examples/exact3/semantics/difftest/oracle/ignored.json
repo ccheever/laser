@@ -1,0 +1,59 @@
+{
+  "binary_arguments": [
+    "--ignored",
+    "--test-threads=1"
+  ],
+  "stock": {
+    "cases": {
+      "gate::tests::hourly_refuses_edited_expectations_without_writing": "ok",
+      "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget": "ok",
+      "lowering::tests::executable_rows_are_checked_against_their_substituted_source": "FAILED",
+      "lowering::tests::landings_check_the_configuration_after_queued_continuations": "FAILED",
+      "lowering::tests::payload_enum_and_id_match_between_lean_and_vm": "FAILED",
+      "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations": "FAILED",
+      "observe_tests::a_held_press_counts_due_receipts_across_refusals": "ok",
+      "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals": "FAILED",
+      "observe_tests::a_removed_site_stays_dead_even_when_recreated_before_the_press": "ok",
+      "observe_tests::state_paths_match_on_runner_and_lean_observations": "ok"
+    },
+    "failures": {
+      "lowering.rs:546:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+      "lowering.rs:582:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]",
+      "lowering.rs:682:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]",
+      "lowering.rs:633:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]",
+      "observe_tests.rs:722:5": "assertion `left == right` failed\n  left: 2\n right: 0"
+    }
+  },
+  "adapter": {
+    "cases": {
+      "gate::tests::hourly_refuses_edited_expectations_without_writing": "ok",
+      "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget": "ok",
+      "lowering::tests::executable_rows_are_checked_against_their_substituted_source": "FAILED",
+      "lowering::tests::landings_check_the_configuration_after_queued_continuations": "FAILED",
+      "lowering::tests::payload_enum_and_id_match_between_lean_and_vm": "FAILED",
+      "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations": "FAILED",
+      "observe_tests::a_held_press_counts_due_receipts_across_refusals": "ok",
+      "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals": "FAILED",
+      "observe_tests::a_removed_site_stays_dead_even_when_recreated_before_the_press": "ok",
+      "observe_tests::state_paths_match_on_runner_and_lean_observations": "ok"
+    },
+    "failures": {
+      "lowering.rs:546:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+      "lowering.rs:582:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]",
+      "lowering.rs:682:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]",
+      "lowering.rs:633:9": "[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]",
+      "observe_tests.rs:722:5": "assertion `left == right` failed\n  left: 2\n right: 0"
+    },
+    "calls": [
+      "dt_mirror_apply",
+      "dt_mirror_capacity",
+      "dt_mirror_preorder",
+      "dt_mirror_test_id",
+      "dt_rng_below",
+      "dt_rng_chance",
+      "dt_rng_new",
+      "dt_rng_pick",
+      "dt_state_value"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	5	1	s[i]!=32 and s[i]!=9 and s[i]!=13	false	refused	6	if s[i]!=32 and s[i]!=9 and s[i]!=13: return i
+manifest.lsrk	11	1	i<s.len	false	refused	6	while i<s.len:
+manifest.lsrk	11	1	<	<=	SURVIVED	6	while i<s.len:
+manifest.lsrk	12	1	s[i]==s[start]	true	refused	6	if s[i]==s[start]: return i+1
+manifest.lsrk	27	1	s[lo]==34 or s[lo]==39	true	refused	6	if s[lo]==34 or s[lo]==39: return style_eq(s:, lo: lo+1, hi: hi-1, key: word)
+manifest.lsrk	27	1	or	and	SURVIVED	6	if s[lo]==34 or s[lo]==39: return style_eq(s:, lo: lo+1, hi: hi-1, key: word)
+manifest.lsrk	41	1	<=	<	SURVIVED	6	if end<=i: return 99
+manifest.lsrk	41	1	end<=i	false	SURVIVED	6	if end<=i: return 99
+manifest.lsrk	42	1	depth==0	false	refused	5	if depth==0:
+manifest.lsrk	48	1	==	!=	refused	6	else if depth==0 or (target and depth==2):
+manifest.lsrk	53	1	>=	>	SURVIVED	6	else if kind>=2 and kind<=6:
+manifest.lsrk	73	1	==	!=	refused	5	if s[i]==35: break
+manifest.lsrk	73	1	s[i]==35	false	SURVIVED	6	if s[i]==35: break
+manifest.lsrk	74	1	==	!=	refused	6	if s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122):
+manifest.lsrk	74	1	==	!=	refused	6	if s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122):
+manifest.lsrk	74	1	s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122)	false	refused	6	if s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122):
+manifest.lsrk	77	1	ec_is(s:, lo: i, hi: end, word: key)	true	refused	6	if ec_is(s:, lo: i, hi: end, word: key):
+manifest.lsrk	79	1	==	!=	refused	6	if eq<s.len and s[eq]==61: return ec_space(s:, at: eq+1)
+manifest.lsrk	89	1	end==0	false	SURVIVED	6	if end==0: return STYLE_BAD
+manifest.lsrk	89	1	end==0	true	refused	6	if end==0: return STYLE_BAD
+manifest.lsrk	89	1	==	!=	refused	6	if end==0: return STYLE_BAD
+manifest.lsrk	90	1	s[at]==39	false	SURVIVED	6	if s[at]==39: return style_copy(edit dst:, p: pos, s:, lo: at+1, hi: end-1)
+manifest.lsrk	93	1	i<end-1	false	refused	6	while i<end-1:
+manifest.lsrk	106	1	base_validate(s)!=as_u64(s.len) or base_validate(root)!=as_u64(root.len)	true	refused	6	if base_validate(s)!=as_u64(s.len) or base_validate(root)!=as_u64(root.len): return STYLE_BAD
+manifest.lsrk	118	1	<	<=	SURVIVED	6	if start<s.len: start+=1
+manifest.lsrk	118	1	start<s.len	true	SURVIVED	6	if start<s.len: start+=1
+manifest.lsrk	122	1	end-i>=2 and s[i+1]==91	true	refused	6	if end-i>=2 and s[i+1]==91: continue
+manifest.lsrk	124	1	section==99	true	refused	6	if section==99: return STYLE_BAD
+manifest.lsrk	127	1	true	false	refused	6	patches=true
+manifest.lsrk	133	1	section!=1	false	SURVIVED	6	if section!=1: continue
+manifest.lsrk	141	1	mode==2 and section!=6 and section!=22	false	SURVIVED	6	if mode==2 and section!=6 and section!=22: continue
+manifest.lsrk	141	1	!=	==	refused	6	if mode==2 and section!=6 and section!=22: continue
+manifest.lsrk	141	1	and	or	refused	6	if mode==2 and section!=6 and section!=22: continue
+manifest.lsrk	149	1	mode==2	false	refused	6	if mode==2:
+manifest.lsrk	151	1	==	!=	refused	6	if p==STYLE_BAD: return STYLE_BAD
+manifest.lsrk	153	1	mode==1	true	refused	6	if mode==1:
+manifest.lsrk	154	1	at>=end or (s[at]!=34 and s[at]!=39)	false	SURVIVED	6	if at>=end or (s[at]!=34 and s[at]!=39): continue
+manifest.lsrk	158	1	>=	>	SURVIVED	6	if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
+manifest.lsrk	158	1	and	or	refused	6	if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
+manifest.lsrk	165	1	and	or	SURVIVED	6	if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")

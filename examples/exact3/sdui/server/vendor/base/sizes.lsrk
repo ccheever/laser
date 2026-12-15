@@ -1,0 +1,12 @@
+// Standalone K only. Supply an explicit target for the pointer width.
+const BASE_USIZE_MAX: usize=~0
+
+@export_abi
+pub fn base_usize_u32(n: usize) -> i64:
+	let wide=as_u64(n)
+	if wide>0xffffffff: return -1
+	return as_i64(wide)
+
+@export_abi
+pub fn base_fits_usize(n: u64) -> bool:
+	return n<=as_u64(BASE_USIZE_MAX)

@@ -1,0 +1,3 @@
+// Sources::call_arms needs the overlaid session's resolved function edges.
+fn need_edges(session, entry: u32, edit dst: Slice[u8]) -> i64:
+	return cli_compile_session_symbols_json(session:, entry:, edit dst:)

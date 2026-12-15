@@ -1,0 +1,108 @@
+// Numeric specialization. The key is its unsigned sort word. Entity
+// keys place the index before the generation. A zero rows handle
+// denotes a set. No slot or path survives a structural edit.
+record GcPagedMap:
+	index: u64
+	rows: u64
+
+fn gc_pages_none() -> GcPagedMap:
+	return GcPagedMap(index: 0, rows: 0)
+
+@export_abi
+pub fn gc_pages_create(edit p: Slice[u64], set_only: bool) -> GcPagedMap:
+	let h=gc_paged_map_new(edit p:)
+	if h==0: return gc_pages_none()
+	if set_only: return GcPagedMap(index: h, rows: 0)
+	let rows=gc_paged_map_new(edit p:)
+	if rows==0:
+		let _=gc_pages_release(edit p:, h:)
+		return gc_pages_none()
+	return GcPagedMap(index: h, rows:)
+
+@export_abi
+pub fn gc_pages_fork(edit p: Slice[u64], m: GcPagedMap) -> GcPagedMap:
+	let h=gc_paged_map_clone(edit p:, h: m.index)
+	if h==0: return gc_pages_none()
+	if m.rows==0: return GcPagedMap(index: h, rows: 0)
+	let rows=gc_paged_map_clone(edit p:, h: m.rows)
+	if rows==0:
+		let _=gc_pages_release(edit p:, h:)
+		return gc_pages_none()
+	return GcPagedMap(index: h, rows:)
+
+@export_abi
+pub fn gc_pages_drop(edit p: Slice[u64], m: GcPagedMap) -> bool:
+	if m.rows!=0:
+		if not gc_pages_release(edit p:, h: m.rows): return false
+	return gc_pages_release(edit p:, h: m.index)
+
+fn gc_paged_map_is_empty(p: Slice[u64], m: GcPagedMap) -> bool:
+	return gc_paged_map_len(p:, h: m.index)==0
+
+fn gc_paged_map_storage_rows(p: Slice[u64], m: GcPagedMap) -> u64:
+	if m.rows==0: return gc_paged_map_len(p:, h: m.index)
+	return gc_paged_map_len(p:, h: m.rows)
+
+fn gc_pages_at(p: Slice[u64], m: GcPagedMap, r: GcPagesRead) -> GcPagesRead:
+	if r.kind!=1 or m.rows==0: return r
+	return gc_pages_row(p:, rows: m.rows, slot: r.slot)
+
+@export_abi
+pub fn gc_paged_map_get(p: Slice[u64], m: GcPagedMap, key: u64) -> GcPagesRead:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	let r=gc_pages_find(p:, h: m.index, key:, edit path: path.as_mut_slice(), mode: 0)
+	return gc_pages_at(p:, m:, r:)
+
+fn gc_paged_map_contains_key(p: Slice[u64], m: GcPagedMap, key: u64) -> bool:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	let r=gc_pages_find(p:, h: m.index, key:, edit path: path.as_mut_slice(), mode: 0)
+	return r.kind==1
+
+// Reserve a bound for two dense writes and an optional redirect.
+// A capacity refusal leaves both roots intact. Callers may grow the
+// loan and retry. Ordinary misses and edits to sets need no row pages.
+@export_abi
+pub fn gc_pages_write(edit p: Slice[u64], m: GcPagedMap, key: u64, value, op: u32) -> GcPagesEdit:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	let r=gc_pages_find(p:, h: m.index, key:, edit path: path.as_mut_slice(), mode: 1)
+	if r.kind==3 or op>2: return gc_pages_change(status: 3, need: 0)
+	if r.kind==0 and op!=0: return gc_pages_change(status: 0, need: 0)
+	let removing=op==1
+	let n=as_u32(gc_paged_map_len(p:, h: m.index))
+	var next: u32=0
+	var old=gc_pages_at(p:, m:, r:)
+	if m.rows!=0:
+		if gc_paged_map_len(p:, h: m.rows)!=as_u64(n): return gc_pages_change(status: 3, need: 0)
+		let depth=path[0]
+		let row_depth=gc_paged_map_depth(p:, h: m.rows)
+		var need=depth*2+row_depth+3
+		if removing: need=depth*2+row_depth*2
+		if gc_pages_room(p)<need: return gc_pages_change(status: 2, need:)
+		next=n
+	if r.kind==1 and not removing:
+		if m.rows!=0:
+			let _=gc_pages_store(edit p:, rows: m.rows, slot: r.slot, key: old.key, value:, pop: false)
+		return GcPagesEdit(key: old.key, slot: old.slot, status: 1, copies: 0, written: 1, need: 0)
+	var result=gc_pages_commit(edit p:, h: m.index, path: path.as_slice(), op:, key:, slot: next)
+	if result.status>=2 or m.rows==0: return result
+	if removing:
+		let tail=gc_pages_row(p:, rows: m.rows, slot: n-1)
+		let _=gc_pages_store(edit p:, rows: m.rows, slot: n-1, key: 0, value: 0, pop: true)
+		if r.slot!=n-1:
+			let moved=gc_pages_edit(edit p:, h: m.index, op: 2, key: tail.key, slot: r.slot)
+			result.copies=result.copies+moved.copies
+			let _=gc_pages_store(edit p:, rows: m.rows, slot: r.slot, key: tail.key, value: tail.slot, pop: false)
+		result.slot=old.slot
+	else:
+		let _=gc_pages_store(edit p:, rows: m.rows, slot: n, key:, value:, pop: false)
+	return result
+
+fn gc_paged_map_insert(edit p: Slice[u64], m: GcPagedMap, key: u64, value: u32) -> GcPagesEdit:
+	return gc_pages_write(edit p:, m:, key:, value:, op: 0)
+fn gc_paged_map_remove(edit p: Slice[u64], m: GcPagedMap, key: u64) -> GcPagesEdit:
+	return gc_pages_write(edit p:, m:, key:, value: 0, op: 1)
+fn gc_paged_map_update(edit p: Slice[u64], m: GcPagedMap, key: u64, value: u32) -> GcPagesEdit:
+	return gc_pages_write(edit p:, m:, key:, value:, op: 2)

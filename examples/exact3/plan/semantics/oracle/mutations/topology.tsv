@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+semantics/topology.lsrk	33	1	!=	==	refused	1	if parent!=PLAN_NONE:
+semantics/topology.lsrk	35	1	!=	==	refused	1	if n.arm!=arm:
+semantics/topology.lsrk	35	1	n.arm!=arm	false	refused	2	if n.arm!=arm:
+semantics/topology.lsrk	41	1	or	and	refused	1	if not up.push(parent) or not depth.push(0): return plan_semantics_full()
+semantics/topology.lsrk	55	1	below==PLAN_NONE	false	refused	2	if below==PLAN_NONE: return plan_semantics_site_error(site:, first:)
+semantics/topology.lsrk	56	1	top!=0	false	refused	1	while top!=0:
+semantics/topology.lsrk	60	1	below>PLAN_MAX_SITE_DEPTH	true	refused	2	if below>PLAN_MAX_SITE_DEPTH: return plan_semantics_site_error(site: current, first:)
+semantics/topology.lsrk	60	1	>	>=	refused	2	if below>PLAN_MAX_SITE_DEPTH: return plan_semantics_site_error(site: current, first:)
+semantics/topology.lsrk	76	1	!=	==	refused	2	if colors.at(start)!=0: continue
+semantics/topology.lsrk	86	1	!=	==	refused	2	if next==PLAN_NONE or step.edge!=0:
+semantics/topology.lsrk	101	1	not stack.push(PlanSemanticsTypeStep(id: next, edge: 0))	false	refused	2	if not stack.push(PlanSemanticsTypeStep(id: next, edge: 0)): return plan_semantics_full()
+semantics/topology.lsrk	105	1	ty>=tables.at(PLAN_TABLE_LIST_MAXIMA).rows	false	SURVIVED	1	if ty>=tables.at(PLAN_TABLE_LIST_MAXIMA).rows: return 0
+semantics/topology.lsrk	111	1	length>as_u64(limit)	false	refused	2	if length>as_u64(limit): return limit
+semantics/topology.lsrk	121	1	<=	<	refused	1	if p.resource<=resource: lo=mid+1
+semantics/topology.lsrk	125	1	row.resource!=resource	true	refused	1	if row.resource!=resource: return PLAN_NONE
+semantics/topology.lsrk	125	1	row.resource!=resource	false	refused	2	if row.resource!=resource: return PLAN_NONE
+semantics/topology.lsrk	130	1	t.kind.wire<=2	false	refused	1	if t.kind.wire<=2: return true
+semantics/topology.lsrk	139	1	owner>=regions.len	false	refused	2	if owner>=regions.len: return 8589934592
+semantics/topology.lsrk	147	1	slot.owner!=PLAN_NONE	false	refused	2	if slot.owner!=PLAN_NONE: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_OWNED, row: mutation, x: as_u64(m.slot), y: 0)
+semantics/topology.lsrk	148	1	slot.ty>=tables.at(PLAN_TABLE_TYPES).rows	false	refused	2	if slot.ty>=tables.at(PLAN_TABLE_TYPES).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
+semantics/topology.lsrk	148	1	slot.ty>=tables.at(PLAN_TABLE_TYPES).rows	true	refused	2	if slot.ty>=tables.at(PLAN_TABLE_TYPES).rows: return plan_semantics_issue(tag: PLAN_INVALID, row: mutation, x: 0, y: 0)
+semantics/topology.lsrk	150	1	or	and	refused	2	if t.kind.wire!=4 or t.elem!=m.ty: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_TYPE, row: mutation, x: as_u64(m.slot), y: 0)
+semantics/topology.lsrk	150	1	t.kind.wire!=4 or t.elem!=m.ty	true	refused	2	if t.kind.wire!=4 or t.elem!=m.ty: return plan_semantics_issue(tag: PLAN_MUTATION_SLOT_TYPE, row: mutation, x: as_u64(m.slot), y: 0)
+semantics/topology.lsrk	160	1	<	<=	refused	0	for i in 0..<n:
+semantics/topology.lsrk	165	1	not	(removed)	refused	2	if not any: return plan_semantics_bad(table: PLAN_TABLE_LIST_MAXIMA, row: 0, field: 1)
+semantics/topology.lsrk	165	1	not any	true	refused	2	if not any: return plan_semantics_bad(table: PLAN_TABLE_LIST_MAXIMA, row: 0, field: 1)
+semantics/topology.lsrk	169	1	or	and	refused	2	if t.change and (not t.keyed or not t.once or t.frame or t.interval_ms!=0 or t.wait!=0 or t.max_ms!=0 or t.tolerance_ms!=0): return PLAN_TIMER_WAIT
+semantics/topology.lsrk	169	1	!=	==	refused	2	if t.change and (not t.keyed or not t.once or t.frame or t.interval_ms!=0 or t.wait!=0 or t.max_ms!=0 or t.tolerance_ms!=0): return PLAN_TIMER_WAIT
+semantics/topology.lsrk	170	1	!=	==	refused	2	if t.tolerance_ms!=0 and (t.wait!=0 or t.frame): return PLAN_TIMER_WAIT
+semantics/topology.lsrk	171	1	!=	==	refused	2	if t.wait>4 or (t.wait!=0 and t.frame) or (t.max_ms!=0 and t.wait<3): return PLAN_TIMER_WAIT
+semantics/topology.lsrk	171	1	!=	==	refused	2	if t.wait>4 or (t.wait!=0 and t.frame) or (t.max_ms!=0 and t.wait<3): return PLAN_TIMER_WAIT
+semantics/topology.lsrk	171	1	t.wait>4 or (t.wait!=0 and t.frame) or (t.max_ms!=0 and t.wait<3)	false	refused	2	if t.wait>4 or (t.wait!=0 and t.frame) or (t.max_ms!=0 and t.wait<3): return PLAN_TIMER_WAIT
+semantics/topology.lsrk	172	1	!=	==	refused	2	if t.frame and (t.interval_ms!=0 or t.once): return PLAN_FRAME_TIMER
+semantics/topology.lsrk	173	1	and	or	refused	1	if not t.frame and not t.change and t.interval_ms==0: return PLAN_ZERO_INTERVAL
+semantics/topology.lsrk	173	1	not	(removed)	refused	2	if not t.frame and not t.change and t.interval_ms==0: return PLAN_ZERO_INTERVAL
+semantics/topology.lsrk	182	1	==	!=	refused	2	if r.kind.wire==2: want=1
+semantics/topology.lsrk	185	1	<	<=	refused	0	for j in 0..<count:
+semantics/topology.lsrk	188	1	!=	==	refused	2	if a.region!=i: return plan_semantics_issue(tag: PLAN_ARM_OWNER, row: id, x: 0, y: 0)
+semantics/topology.lsrk	193	1	tag!=0	false	refused	2	if tag!=0: return plan_semantics_issue(tag:, row: i, x: 0, y: 0)
+semantics/topology.lsrk	197	1	e.tag!=0	true	refused	2	if e.tag!=0: return e

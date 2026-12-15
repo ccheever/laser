@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pointer.lsrk	5	1	state.len!=10	false	refused	2	if state.len!=10: return false
+pointer.lsrk	10	1	true	false	refused	2	return true
+pointer.lsrk	24	1	lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b)	false	refused	3	if lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b): return 4294967296+as_u64(as_u32(controls[i]))
+pointer.lsrk	38	1	lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b)	true	refused	2	if lx_contains(l: r.x,t: r.y,w: r.w,h: r.h,x: a,y: b):
+pointer.lsrk	40	1	ports[i+5]!=0	false	refused	2	if ports[i+5]!=0: return node
+pointer.lsrk	41	1	first==0 and fallback	true	refused	2	if first==0 and fallback: first=node
+pointer.lsrk	41	1	first==0 and fallback	false	refused	2	if first==0 and fallback: first=node
+pointer.lsrk	41	1	and	or	refused	2	if first==0 and fallback: first=node
+pointer.lsrk	48	1	<	<=	refused	2	if state.len<10 or reply.len<2: return 0
+pointer.lsrk	50	1	hit==0	false	refused	2	if hit==0: return 1
+pointer.lsrk	54	1	event==0	true	refused	2	if event==0:
+pointer.lsrk	58	1	==	!=	refused	2	if event==1 or event==2:
+pointer.lsrk	58	1	or	and	refused	2	if event==1 or event==2:
+pointer.lsrk	58	1	event==1 or event==2	true	refused	2	if event==1 or event==2:
+pointer.lsrk	58	1	==	!=	refused	2	if event==1 or event==2:
+pointer.lsrk	61	1	and	or	refused	2	if event==1 and hit!=0 and hit==pressed:
+pointer.lsrk	65	1	event==3	false	refused	2	if event==3:
+pointer.lsrk	66	1	!=	==	refused	2	if state[1]!=0: return 0
+pointer.lsrk	66	1	state[1]!=0	false	refused	3	if state[1]!=0: return 0
+pointer.lsrk	74	1	==	!=	refused	2	if event==6:
+pointer.lsrk	74	1	event==6	false	refused	3	if event==6:
+pointer.lsrk	77	1	==	!=	refused	2	if event==7:
+pointer.lsrk	80	1	state[1]==0 or state[2]!=as_u64(as_u32(id))	false	refused	2	if state[1]==0 or state[2]!=as_u64(as_u32(id)): return 0
+pointer.lsrk	80	1	or	and	refused	3	if state[1]==0 or state[2]!=as_u64(as_u32(id)): return 0
+pointer.lsrk	81	1	event==5	false	refused	2	if event==5:
+pointer.lsrk	83	1	!=	==	refused	3	if state[6]!=0: return 0
+pointer.lsrk	85	1	state[5]==0	true	refused	2	if state[5]==0: return 2
+pointer.lsrk	87	1	event==8	false	refused	3	if event==8:
+pointer.lsrk	92	1	!=	==	refused	1	if event!=4: return 0
+pointer.lsrk	92	1	event!=4	false	refused	2	if event!=4: return 0
+pointer.lsrk	93	1	state[6]==0	false	refused	2	if state[6]==0:
+pointer.lsrk	97	1	distance<=f32_from_bits(as_u32(state[9]))	true	refused	2	if distance<=f32_from_bits(as_u32(state[9])): return 0
+pointer.lsrk	97	1	<=	<	refused	3	if distance<=f32_from_bits(as_u32(state[9])): return 0
+pointer.lsrk	105	1	==	!=	refused	2	if state[7]==0: return 1
+pointer.lsrk	110	1	!=	==	refused	2	if target!=0 and disabled: return 8589934592
+pointer.lsrk	111	1	takes	false	refused	2	if takes: return target
+pointer.lsrk	116	1	not	(removed)	refused	1	if not enabled: return 0
+pointer.lsrk	118	1	keypad	true	refused	2	if keypad: return 1
+pointer.lsrk	118	1	keypad	false	refused	2	if keypad: return 1
+pointer.lsrk	120	1	pressable	false	refused	3	if pressable: return 2

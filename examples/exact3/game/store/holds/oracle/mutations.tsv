@@ -1,0 +1,4 @@
+guardops	guard_detach	if operation==1: return 2	if operation==1: return 1
+guardops	guard_reuse	if written: return 0	if written: return 1
+guardops	guard_query	if hold==4294967295: return 4	if hold==4294967295: return 3
+guardops	guard_release	if operation==2:	if operation==3:

@@ -1,0 +1,138 @@
+fn motion_reorder_check_text(t,extra: Slice[u8],x,y: u64) -> bool:
+	if x<2 or y<2: return x==y
+	if (x>>32)!=(y>>32): return false
+	let n=as_u32(x>>32)
+	return base_compare(a: t.tail(motion_reorder_off(x)).take(n),b: extra.tail(motion_reorder_off(y)).take(n))==0
+
+fn motion_reorder_replay_sync(edit a: Slice[u64],edit t: Slice[u8],edit q: Slice[u64],v: Slice[u64],input: Slice[u8]) -> bool:
+	var old: FixedArray[u64,360]=fixed_new()
+	var prev: FixedArray[u8,128]=fixed_new()
+	let size=as_u32(a[0])
+	let bytes=as_u32(a[55])
+	for i in 0..<size:
+		old[i]=a[i]
+	for i in 0..<bytes:
+		prev[i]=t[i]
+	for i in 0..<v.len:
+		a[i]=v[i]
+	for i in 0..<input.len:
+		t[i]=input[i]
+	return motion_reorder_session_sync_lists(old: old.as_slice(),prev: prev.as_slice(),edit a:,edit t:,edit q:)
+
+fn motion_reorder_check_commands(t,extra: Slice[u8],cmd: Slice[u64],row: Slice[u8],eng,ev: u32) -> u32:
+	let n=cmd.len/8
+	var c=0
+	var e=eng
+	for i in 0..<n:
+		let j=i*8
+		let event=cmd[j]==8 or cmd[j]==9
+		var at=c
+		if event: at=e
+		let cond=cmd[j]==5 or cmd[j]==10
+		if cond:
+			let present=row.read_u64_le(at+40)==1
+			let next=motion_reorder_seed(op: cmd[j],present:)
+			if present and next!=0: return 111
+			if not present and cmd[j]==10 and next!=0x0604: return 112
+			if not present and cmd[j]==5 and next!=4: return 113
+		for k in 0..<8:
+			let expected=row.read_u64_le(at+8*k)
+			if cmd[j]==9 and k>=2 and k<=5:
+				if not motion_reorder_check_text(t:,extra:,x: cmd[j+k],y: expected): return 200+j+k
+			else if not (cond and row.read_u64_le(at+40)==1 and k>=3):
+				if cmd[j+k]!=expected: return 300+j+k
+		if event: e=e+64
+		else: c=c+64
+	if c!=eng or e!=eng+ev: return 110
+	return 0
+
+fn motion_reorder_line(row: Slice[u8],edit a: Slice[u64],edit t: Slice[u8],edit q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if row.len==0:
+		let _=motion_reorder_session_new(edit a:)
+		return 0
+	var r: FixedArray[u64,256]=fixed_new()
+	let op=row.read_u32_le(0)
+	let nv=row.read_u32_le(8)
+	let text=row.read_u32_le(16)
+	let eng=8*row.read_u32_le(24)
+	let ev=8*row.read_u32_le(32)
+	let nc=row.read_u32_le(40)
+	let nz=row.read_u32_le(48)
+	let expected=row.read_u64_le(64)
+	let words=72+nv
+	var i=0
+	while i<words:
+		r[i]=row.read_u64_le(8*i)
+		i+=1
+	let v=r.as_slice().tail(72).take(nv)
+	let env=r.as_slice().tail(9).take(21)
+	let mid=r.as_slice().tail(30).take(21)
+	let after=r.as_slice().tail(51).take(21)
+	let data=row.tail(8*words)
+	let calls=data.tail(eng+ev)
+	let view=calls.tail(8*nc)
+	let raw=view.tail(8*nz)
+	let extra=raw.tail(text)
+	var count=0
+	var answer: u64=0
+	if op==0:
+		if not motion_reorder_replay_sync(edit a:,edit t:,edit q:,v:,input: raw.take(text)): return 1
+		count=as_u32(a[6])
+	else if op!=15 and op!=17 and op!=18:
+		if not motion_reorder_session_apply(edit a:,t: t.tail(0),op:,v:,env:,edit q:): return 2
+		if op==4 or op==6:
+			if a[6]!=as_u64(nc*8): return 3
+			var h=0
+			while h<nc:
+				if q[h*8]!=11 or q[h*8+1]!=calls.read_u64_le(h*8): return 4
+				h+=1
+			if not motion_reorder_session_apply(edit a:,t: t.tail(0),op: op+1,v:,env:,edit q:): return 5
+		count=as_u32(a[6])
+		if op==2:
+			if not motion_reorder_session_apply(edit a:,t: t.tail(0),op: 3,v:,env: mid,edit q: q.tail_mut(count)): return 6
+			count=count+as_u32(a[6])
+		answer=a[7]
+	let code=motion_reorder_check_commands(t: t.tail(0),extra:,cmd: q.tail(0).take(count),row: data,eng:,ev:)
+	if code!=0: return code
+	var z: FixedArray[u64,80]=fixed_new()
+	let size=motion_reorder_session_view(a: a.tail(0),t: t.tail(0),env: after,edit z: z.as_mut_slice())
+	var n=size
+	if op==15:
+		n=n+motion_reorder_session_available_actions(a: a.tail(0),t: t.tail(0),handle: v[1],edit z: z.as_mut_slice().tail_mut(size))
+	if op==17: answer=f64_to_bits(motion_reorder_session_sibling_offset(a: a.tail(0),id: v[1],value: f64_from_bits(v[2])))
+	if op==18: answer=motion_reorder_flag(motion_reorder_session_is_row_hidden(z: z.as_slice(),id: v[1]))
+	if answer!=expected: return 7
+	if n!=nz: return 8
+	let limit=n
+	var j=0
+	while j<limit:
+		let w=view.read_u64_le(8*j)
+		if j==10 or j==23 or (j>=size+3 and (j-size)%2==1):
+			if not motion_reorder_check_text(t: t.tail(0),extra:,x: z[j],y: w): return 10+j
+		else if z[j]!=w: return 10+j
+		j+=1
+	return 0
+
+@export_abi
+fn motion_reorder_diff() -> u32:
+	facets no_gc, fuel
+	var a: FixedArray[u64,360]=fixed_new()
+	var t: FixedArray[u8,128]=fixed_new()
+	var q: FixedArray[u64,960]=fixed_new()
+	let data=MOTION_GESTURE_REORDER_MOD_VECTORS
+	var line=0
+	var pos=0
+	while pos<data.len:
+		let n=data.read_u32_le(pos)
+		let row=data.tail(pos+4).take(n)
+		line+=1
+		let result=motion_reorder_line(row:,edit a: a.as_mut_slice(),edit t: t.as_mut_slice(),edit q: q.as_mut_slice())
+		if result!=0: return line*10000+result
+		pos+=n+4
+	return 0
+
+@export_abi
+pub fn test_motion_reorder() -> bool:
+	facets no_gc, fuel
+	return motion_reorder_diff()==0

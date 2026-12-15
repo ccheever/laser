@@ -1,0 +1,25 @@
+@export_abi
+pub fn test_base_toml_edges() -> bool:
+	facets no_gc, fuel
+	// A prefix cut between UTF-8 bytes uses the byte column.
+	if base_toml_position(s: b"x\xe2\x82\xac", index: 2)!=2: return false
+	var e: FixedArray[u32, 64]=fixed_new()
+	var text: FixedArray[u8, 32]=fixed_new()
+	if base_toml(s: b" ", edit events: e.as_mut_slice().take_mut(13), edit text: text.as_mut_slice().take_mut(1))!=13: return false
+	if base_toml(s: b"a=1#comment", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=26: return false
+	if base_toml(s: b"a=1\r\nb=2", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=39: return false
+	if base_toml(s: b"a = 1\n", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=26: return false
+	if base_toml(s: b"a=1\tb=2", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-6: return false
+	if base_toml(s: b"x=\"\\uDFFF\"", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-6: return false
+	if base_toml(s: b"x=\"\\uE000\"", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=26: return false
+	if base_toml(s: b"x==", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-3: return false
+	if base_toml(s: b"x=]", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-3: return false
+	if base_toml(s: b"x=}", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-3: return false
+	if base_toml(s: b"x={a=,b=1}", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-6: return false
+	if base_toml(s: b"x={a=\r!}", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-7: return false
+	if base_toml(s: b"x={a= #\x01\n0}", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-8: return false
+	if base_toml(s: b"x={a= #foo\n 1}", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=39: return false
+	if base_toml(s: b"x=\n", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=-3: return false
+	if base_toml(s: b"a=1\nb=2\nc=3", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=52: return false
+	if base_toml(s: b"a=1\n# c\n", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())!=26: return false
+	return true

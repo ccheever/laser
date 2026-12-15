@@ -1,0 +1,60 @@
+// Names are a sequence of u32 byte counts and UTF-8 bytes. The one-based
+// position distinguishes a first occurrence from an absent key.
+@export_abi
+pub fn cl_styles_class_find(names, key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(key): return CL_NONE
+  var p: u32=0
+  var index: u32=0
+  while p<names.len:
+    if names.len-p<4: return CL_NONE
+    let size=names.read_u32_le(p)
+    p+=4
+    if size>names.len-p: return CL_NONE
+    let candidate=names.tail(p).take(size)
+    if not cl_text(candidate): return CL_NONE
+    index+=1
+    if cl_same(a: candidate, b: key): return index
+    p+=size
+  return 0
+
+fn cl_class_missing(name: Slice[u8], location: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-unknown-class\x00`class=")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`: no `style ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` in this file")
+  return cl_tags_failure(p: location, size: n)
+
+// Kinds 0 other, 1 identifier, 2 ternary. Requests 1 and 2 look up
+// the respective names, before proceeding to a label or diagnostic.
+// The caller retains the rows corresponding to each successful lookup.
+@export_abi
+pub fn cl_styles_class_select(kinds, left, right: Slice[u8], reply: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if kinds.len!=3 or not cl_text(left) or not cl_text(right): return CL_TAGS_BAD
+  if kinds[0]>2 or kinds[1]>2 or kinds[2]>2: return CL_TAGS_BAD
+  let pair=kinds[0]==2
+  if not pair and kinds[0]!=1:
+    if reply!=0: return CL_TAGS_BAD
+    let n=cl_put(edit dst:, pos: 0, part: b"lower-class-name\x00`class=` names a style declared with `style Name`, or chooses between two: `class=(cond ? A : B)`")
+    return cl_tags_failure(p: 5, size: n)
+  if pair and (kinds[1]!=1 or kinds[2]!=1):
+    if reply!=0: return CL_TAGS_BAD
+    let n=cl_put(edit dst:, pos: 0, part: b"lower-class-name\x00`class=(cond ? A : B)` chooses between two styles by name")
+    return cl_tags_failure(p: 5, size: n)
+  if reply==0: return cl_tags_failure(p: 1, size: 0)
+  if reply==1:
+    if pair: return cl_class_missing(name: left, location: 6, edit dst:)
+    return cl_class_missing(name: left, location: 5, edit dst:)
+  if not pair:
+    if reply!=2: return CL_TAGS_BAD
+    return cl_tags_failure(p: 3, size: cl_put(edit dst:, pos: 0, part: left))
+  if reply==2: return cl_tags_failure(p: 2, size: 0)
+  if reply==3: return cl_class_missing(name: right, location: 7, edit dst:)
+  if reply!=4: return CL_TAGS_BAD
+  var n=cl_put(edit dst:, pos: 0, part: left)
+  n=cl_put(edit dst:, pos: n, part: b"/")
+  n=cl_put(edit dst:, pos: n, part: right)
+  return cl_tags_failure(p: 4, size: n)

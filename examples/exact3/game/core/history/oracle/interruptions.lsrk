@@ -1,0 +1,85 @@
+// Inputs are the interrupted provider calls in poison.rs. The game and
+// store bodies in the Rust fixture supply the failure at each boundary.
+fn gc_history_interrupt_trace(which: u32, start, now, next: u64, cause: u32) -> bool:
+	facets fuel
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var words: FixedArray[u64, 2]=fixed_new()
+	let pins=words.as_mut_slice()
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	if not cp.live or gc_checkpoint_tick(cp).value!=start: return false
+	var job=gc_history_idle()
+	if which==1:
+		if gc_history_begin_tick(edit s:)!=0: return false
+	else if which==2 or which>=5:
+		if not gc_sim_edit(edit s:): return false
+		var fault: u32=0
+		if which>=5: fault=which
+		if gc_history_boundary(edit s:, ok: false, fault:): return false
+	else:
+		let progress=gc_sim_step(edit s:, n: 1)
+		if progress.completed!=1: return false
+		var fault: u32=0
+		if which==4:
+			if not gc_sim_edit(edit s:): return false
+			var state=s.state
+			state.store=gc_history_allocate(edit pins:)
+			s.state=state
+			if not gc_history_boundary(edit s:, ok: true, fault: 0): return false
+			fault=which
+		if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)!=0: return false
+		if which==4:
+			var old=job.old
+			let h=gc_history_next_release(edit pins:, edit job: old)
+			if h.generation==0 or gc_history_released(edit pins:, edit job: old, h:, ok: false): return false
+			job.old=old
+		if gc_history_restore_done(edit s:, edit job:, ok: false, fault:): return false
+	let why=gc_history_whole(store: s.store_fault!=0, changing: s.poison!=0)
+	if why==0 or gc_history_valid(s) or s.state.clock.tick!=now: return false
+	if why==2:
+		if cause!=4 or s.store_fault!=which: return false
+	else if cause!=s.poison: return false
+	if gc_history_begin_tick(edit s:)!=GC_HISTORY_POISON: return false
+	var opened=gc_history_vacant()
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child: opened)!=0: return false
+	let progress=gc_sim_step(edit s: opened, n: 2)
+	return progress.completed==2 and opened.state.clock.tick==next
+
+fn gc_history_retire_trace(level: u32, start, now: u64, count, order: u32) -> bool:
+	facets fuel
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var words: FixedArray[u64, 3]=fixed_new()
+	let pins=words.as_mut_slice()
+	var saved=s.state
+	saved.args=gc_history_allocate(edit pins:)
+	s.state=saved
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	if not cp.live or gc_checkpoint_tick(cp).value!=start: return false
+	let progress=gc_sim_step(edit s:, n: 1)
+	if progress.completed!=1: return false
+	var prior=gc_history_retire(saved)
+	if gc_history_next_release(edit pins:, edit job: prior).generation!=0: return false
+	var outgoing=s.state
+	outgoing.args=gc_history_allocate(edit pins:)
+	outgoing.queued=gc_history_allocate(edit pins:)
+	s.state=outgoing
+	var job=gc_history_idle()
+	if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)!=0: return false
+	var old=job.old
+	var n: u32=0
+	var seen: u32=0
+	for i in 0..<3:
+		let h=gc_history_next_release(edit pins:, edit job: old)
+		if h.generation==0: break
+		if s.state.clock.tick!=now or s.state.args.slot!=saved.args.slot: return false
+		var dial: u32=2
+		if h.slot==outgoing.queued.slot: dial=9
+		else if h.slot!=outgoing.args.slot: return false
+		n+=1
+		seen=seen*10+dial
+		let ok=dial!=level
+		if gc_history_released(edit pins:, edit job: old, h:, ok:)!=ok: return false
+	job.old=old
+	if gc_history_restore_done(edit s:, edit job:, ok: true, fault: 0): return false
+	return n==count and seen==order and old.quarantined and s.quarantined and s.poison==3

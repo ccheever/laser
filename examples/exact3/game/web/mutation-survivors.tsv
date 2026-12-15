@@ -1,0 +1,13 @@
+file	line	was	became	reason
+canvas.lsrk	12	>	>=	Writing x over an equal score leaves score unchanged.
+names.lsrk	41	<	<=	Equality returned the existing handle on the preceding line.
+oracle/format.lsrk	23	<	<=	A nonzero digit cannot be the decimal point. Equal end sentinels select the zero path regardless of k.
+oracle/format.lsrk	31	text[j]==46	false	Scientific output below 1e-4 starts after the decimal point. All f32 and f64 values at or above 1e16 in magnitude are integral. Neither mantissa range includes a point.
+oracle/format.lsrk	39	<	<=	Only exponents less than -4 or at least 16 reach this branch.
+oracle/format.lsrk	43	false	true	The converted magnitude of the exponent is at most 324 and has the same signed and unsigned decimal spelling.
+panic.lsrk	21	<	<=	At state == limit one branch copies an empty slice and the other skips trimming. Both write the suffix at limit.
+panic.lsrk	23	>	>=	The entered branch has a nonempty validated UTF-8 chunk. Its first byte cannot be a continuation byte.
+panic.lsrk	27	>	>=	The stored prefix comes from valid UTF-8 writes. Byte zero cannot be a continuation byte. Even if the scan reached zero it would stop there.
+reload.lsrk	87	0..<src.len	1..<src.len	Reviewer M03. Each accepted line needs a digit and a tab. For n bytes, n iterations can be needed only for single-byte lines, none of which adds a triple. Fewer iterations produce the same count and writes.
+reload.lsrk	106	i==src.len	false	At EOF the bounded outer loop terminates or sees i>=src.len before another read. The triples loan needs src.len+3 slots representable by u32.
+session.lsrk	84	ns>=18446744073709551616.0	false	For ns at or above 2^64 including positive infinity the following branch subtracts 2^63 and saturates to i64::MAX. Adding 2^63 yields u64::MAX again. Smaller values never take the removed branch.

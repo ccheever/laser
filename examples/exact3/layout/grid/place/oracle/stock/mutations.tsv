@@ -1,0 +1,5 @@
+sizes[0]=heap.len	sizes[0]=0	refused
+sizes[1]=store.wide	sizes[1]=0	refused
+sizes[2]=s.cursors	sizes[2]=0	refused
+sizes[3]=inline_keys	sizes[3]=0	refused
+sizes[4]=block_keys	sizes[4]=0	refused

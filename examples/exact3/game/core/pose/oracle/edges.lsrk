@@ -1,0 +1,131 @@
+// The private projection includes shared reader paths that the ten f32
+// adapter normally prevalidates. Exercise limit, cursor and error state.
+fn gc_pose_reader_edges() -> bool:
+	facets fuel
+	let widths=b"\x01\x01\x02\x04\x08\x01\x02\x04\x08\x04\x08\x00"
+	for i in 0..<12:
+		if gc_pose_data_width(i)!=as_u32(widths[i]): return false
+	var r=gc_pose_data_reader()
+	r.pos=3
+	if gc_pose_data_take(edit r:, limit: 2, size: 0): return false
+	if r.code!=1 or r.at!=2 or r.pos!=3: return false
+	r=gc_pose_data_reader()
+	if not gc_pose_data_take(edit r:, limit: 0, size: 0): return false
+	if gc_pose_data_take(edit r:, limit: 4294967295, size: 4294967296): return false
+	if r.code!=1 or r.at!=4294967295 or r.pos!=0: return false
+	r=gc_pose_data_reader()
+	if gc_pose_data_read(edit r:, src: b"\x02", kind: 0)!=0: return false
+	if r.code!=2 or r.why!=1 or r.pos!=1 or r.at!=0: return false
+	r=gc_pose_data_reader()
+	if gc_pose_data_read(edit r:, src: b"\x01", kind: 0)!=1: return false
+	if r.code!=0 or r.pos!=1: return false
+	if gc_pose_data_read(edit r:, src: b"\x01", kind: 9)!=0: return false
+	if r.code!=1 or r.pos!=1 or r.at!=1: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	let stop: u32=4294967295
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 9, kind: 9, bits: 1)!=stop: return false
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 5, kind: 9, bits: 1)!=stop: return false
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 0, kind: 11, bits: 1)!=stop: return false
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 0, kind: 0, bits: 2)!=stop: return false
+	if buf.read_u64_le(0)!=0: return false
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 7, kind: 0, bits: 1)!=8: return false
+	if buf[7]!=1: return false
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 0, kind: 10, bits: 0xfff0000000000001)!=8: return false
+	if buf.read_u64_le(0)!=0x7ff8000000000000: return false
+	if gc_pose_data_put(edit dst: buf.as_mut_slice(), at: 0, kind: 4, bits: 0xfff0000000000001)!=8: return false
+	if buf.read_u64_le(0)!=0xfff0000000000001: return false
+	if gc_pose_data_canonical64(0xfff0000000000000)!=0xfff0000000000000: return false
+	if gc_pose_data_canonical32(0xff800000)!=0xff800000: return false
+	return true
+
+fn gc_pose_math_edges() -> bool:
+	facets fuel
+	// The table caches the rounded f32 reciprocal of a rounded square root.
+	let one: f32=1.0
+	for i in 0..<16:
+		let square=f32_from_bits(0x3f7ffff8+i)
+		if gc_pose_math_near_scale(square)!=one/gc_pose_math_sqrt(square): return false
+	if f32_to_bits(gc_pose_math_near_scale(f32_from_bits(0x3f800008)))!=0: return false
+	let tiny=GcPoseMathQuat(x: f32_from_bits(0x1f800000), y: 0.0, z: 0.0, w: 0.0)
+	if f32_to_bits(gc_pose_math_q_unit(tiny).w)!=0x3f800000: return false
+	let normal=GcPoseMathQuat(x: f32_from_bits(0x20000000), y: 0.0, z: 0.0, w: 0.0)
+	if f32_to_bits(gc_pose_math_q_unit(normal).x)!=0x3f800000: return false
+	for i in 0..<12:
+		let supported=i==2 or i==3 or i==4 or i==10
+		if gc_pose_math_kind(i)!=supported: return false
+	let plain=gc_pose_math_pose_identity()
+	if not gc_pose_math_keeps_root(plain): return false
+	var p=plain
+	var q=p.q
+	q.x=f32_from_bits(0x80000000)
+	p.q=q
+	if gc_pose_math_keeps_root(p): return false
+	p=plain
+	var s=p.s
+	s.z=f32_from_bits(0x7f800000)
+	p.s=s
+	if gc_pose_math_keeps_root(p): return false
+	var words: FixedArray[u32, 10]=fixed_new()
+	var src: FixedArray[u8, 40]=fixed_new()
+	let short=gc_pose_math_decode(kind: 10, src: src.as_slice(), edit words: words.as_mut_slice().take_mut(9))
+	if short.status!=2 or short.at!=0 or short.end!=40: return false
+	let bad=gc_pose_math_decode(kind: 5, src: src.as_slice().take(0), edit words: words.as_mut_slice())
+	if bad.status!=2 or bad.at!=0 or bad.end!=0: return false
+	if gc_data_encode_transform(words: words.as_slice().take(9), edit dst: src.as_mut_slice())!=0: return false
+	return true
+
+// Isolate each branch of the three-pair shear predicate. With the
+// remaining axis perpendicular, only the indicated pair can reject.
+fn gc_pose_shear_pairs() -> bool:
+	let x=gc_pose_math_v3_x()
+	let y=gc_pose_math_v3_y()
+	let z=gc_pose_math_v3_z()
+	let t=gc_pose_math_v3_zero()
+	let nan=f32_from_bits(0x7fc00000)
+	if not gc_pose_no_axis(nan) or not gc_pose_no_axis(t.x) or gc_pose_no_axis(x.x): return false
+	var m=GcPoseAffine(x:, y:, z:, t:)
+	if not gc_pose_polar_done(p: m, x:, y:, z:): return false
+	m.t=GcPoseMathV3(x: nan, y: 0.0, z: 0.0)
+	if gc_pose_polar_done(p: m, x:, y:, z:): return false
+	let xy=gc_pose_math_v3_add(a: x, b: y)
+	let yz=gc_pose_math_v3_add(a: y, b: z)
+	let zx=gc_pose_math_v3_add(a: z, b: x)
+	if gc_pose_affine_shears(m: GcPoseAffine(x:, y:, z:, t:), faults: 0): return false
+	if not gc_pose_affine_shears(m: GcPoseAffine(x:, y: xy, z:, t:), faults: 0): return false
+	if not gc_pose_affine_shears(m: GcPoseAffine(x:, y:, z: yz, t:), faults: 0): return false
+	return gc_pose_affine_shears(m: GcPoseAffine(x: zx, y:, z:, t:), faults: 0)
+
+// A caller can lend any initialized bits in an absent slot. The tree
+// must ignore these and must not ask the store to read an absent entity.
+fn gc_pose_absent_edges() -> bool:
+	facets fuel
+	if gc_pose_stored_request(entity: false, parented: false)!=0: return false
+	if gc_pose_stored_request(entity: false, parented: true)!=0: return false
+	if gc_pose_stored_request(entity: true, parented: false)!=1: return false
+	if gc_pose_stored_request(entity: true, parented: true)!=2: return false
+	var words: FixedArray[f32, 26]=fixed_new()
+	words[10]=f32_from_bits(0x3f800000)
+	let unloaded=gc_pose_load_frame(src: words.as_slice(), has_matrix: false)
+	if unloaded.has_matrix or f32_to_bits(unloaded.matrix.x.x)!=0: return false
+	let loaded=gc_pose_load_frame(src: words.as_slice(), has_matrix: true)
+	if not loaded.has_matrix or f32_to_bits(loaded.matrix.x.x)!=0x3f800000: return false
+	let root=gc_pose_frame_identity()
+	var other=gc_pose_math_pose_identity()
+	other.t=gc_pose_math_v3_one()
+	let local=gc_pose_value(other)
+	let inherited=gc_pose_frame_child(parent: root, local:, present: false, root: true, faults: 0)
+	if inherited.has_matrix or not gc_pose_words_equal(a: inherited.pose, b: root.pose): return false
+	let stored=gc_pose_plain(local)
+	for i in 0..<2:
+		let absent=gc_pose_frame_stored(request: i, local:, present: false, stored:, faults: 0)
+		if absent.has_matrix or not gc_pose_words_equal(a: absent.pose, b: root.pose): return false
+	return true
+
+@export_abi
+pub fn test_gc_pose_edges() -> u32:
+	facets fuel
+	if not gc_pose_reader_edges(): return 1
+	if not gc_pose_math_edges(): return 2
+	if not gc_pose_shear_pairs(): return 3
+	if not gc_pose_absent_edges(): return 4
+	return 0

@@ -1,0 +1,11 @@
+file	line	was	became	reason
+farkas.lsrk	48	index>=n	false	The second traversal counts down only on IntOrder premises, so it can return a premise only for indices n-1 through 0. Otherwise it returns 0.
+farkas.lsrk	48	>=	>	Index n is never matched after the count is decremented before comparison. Both paths return 0.
+farkas.lsrk	100	<=	<	A u32 cell slice cannot hold 2^32 premises. Index 4294967295 already fails lookup with the same error.
+schema.lsrk	162	f5==1	false	The following out tuple check rejects the duplicate marker at index 1 because its kind is zero.
+schema.lsrk	237	f7==1	false	The following base_bools sequence check rejects the duplicate marker at index 1 because its kind is zero.
+wide.lsrk	32	<	<=	Equal high limbs already returned. XOR with the same sign bit preserves inequality, so equality cannot affect this comparison.
+wide.lsrk	64	product.bad	false	After overflow cv_plus propagates bad through all later adds and cv_signed preserves failure. Consumers discard the limbs on error.
+wide.lsrk	65	false	true	The shifted multiplier is only read by limb tests and shifts. No consumer reads its bad bit.
+wide.lsrk	137	false	true	The decimal quotient is only tested for zero and divided by limbs. Neither operation reads its bad bit.
+base004.lsrk	70	b==98	true	The preceding guard permits only b, t, n, f and r here. The later assignments overwrite 8 for each of t, n, f and r.

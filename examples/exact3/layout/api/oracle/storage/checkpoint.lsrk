@@ -1,0 +1,27 @@
+// These byte arrays are complete images of the two K loans. Each
+// expected output is the next test's input, including unused words.
+fn la_pg_from_bytes(edit dst: Slice[u64], src: Slice[u8], base: u32) -> void:
+	facets no_gc, fuel
+	for i in 0..<dst.len:
+		let at=base+i*8
+		dst[i]=as_u64(src.read_u32_le(at))|(as_u64(src.read_u32_le(at+4))<<32)
+
+fn la_pg_matches_bytes(src: Slice[u64], dst: Slice[u8], base: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		let at=base+i*8
+		let word=as_u64(dst.read_u32_le(at))|(as_u64(dst.read_u32_le(at+4))<<32)
+		if word!=src[i]: return false
+	return true
+
+fn la_pg_part(edit meta: Slice[u64], edit pool: Slice[u64], before, data, after: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let offset=meta.len*8
+	if before.len!=offset+pool.len*8 or after.len!=before.len: return 1
+	let _=la_pg_from_bytes(edit dst: meta, src: before, base: 0)
+	let _=la_pg_from_bytes(edit dst: pool, src: before, base: offset)
+	let result=la_pages_continue(edit meta:, edit pool:, data:)
+	if result!=0: return result+3
+	if not la_pg_matches_bytes(src: meta, dst: after, base: 0): return 2
+	if not la_pg_matches_bytes(src: pool, dst: after, base: offset): return 3
+	return 0

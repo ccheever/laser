@@ -1,0 +1,7 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+length.lsrk	40	36	0	4	2	2
+origin.lsrk	40	39	0	1	1	0
+paint.lsrk	40	39	0	1	1	0
+filter.lsrk	40	37	0	3	2	1
+shape.lsrk	40	37	0	3	1	2
+path.lsrk	31	30	0	1	0	1

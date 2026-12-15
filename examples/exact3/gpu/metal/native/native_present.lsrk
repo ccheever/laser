@@ -1,0 +1,24 @@
+// Only first-picture signalling admits completion as a fallback. A
+// timestamp request needs the actual drawable and its presentation time.
+@export_abi
+pub fn gm_native_handler(selector, record: bool) -> u32:
+	if selector: return 0
+	if record: return 2
+	return 1
+
+@export_abi
+pub fn gm_native_presented(status, completed: u64) -> bool:
+	return status==completed
+
+// 0..7 are the three published Session flags, 8 a malformed entry,
+// 9 a request to observe the console key. Console 0 is absent or ill
+// typed, 1 false, 2 true, 3 not read yet. No session needs no key.
+@export_abi
+pub fn gm_native_session(present, asleep: bool, console: u32) -> u32:
+	var bits: u32=0
+	if asleep: bits=4
+	if not present: return bits
+	if console==3: return 9
+	if console==1: return bits|1
+	if console==2: return bits|3
+	return 8

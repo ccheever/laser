@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	15	1	file.len<5 or not file.eq_at(0,b"blob-")	true	refused	19	if file.len<5 or not file.eq_at(0,b"blob-"): return 0
+names.lsrk	42	1	s.len%2!=0	false	refused	21	if s.len%2!=0: return 1
+names.lsrk	56	1	or	and	refused	18	if error.len<5 or error[0]!=69: return false
+names.lsrk	57	1	<	<=	refused	2	for i in 1..<5:

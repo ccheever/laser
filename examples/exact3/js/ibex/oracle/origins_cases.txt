@@ -1,0 +1,180 @@
+@export_abi
+pub fn test_ibx_origin_0() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x65\xcc\x81\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=30 or not gr_eq(a: key.as_slice().take(n),b: b"https://xn--xample-9ua.com:443"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1
+@export_abi
+pub fn test_ibx_origin_1() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x78\x6e\x2d\x2d\x65\x78\x61\x6d\x70\x6c\x65\x2d\x74\x67\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=0 or not gr_eq(a: key.as_slice().take(n),b: b""): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==3
+@export_abi
+pub fn test_ibx_origin_2() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\xc3\xa9\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=30 or not gr_eq(a: key.as_slice().take(n),b: b"https://xn--xample-9ua.com:443"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1
+@export_abi
+pub fn test_ibx_origin_3() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x41\x50\x49\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d\x3a\x34\x34\x33\x2f\x70\x61\x74\x68", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=27 or not gr_eq(a: key.as_slice().take(n),b: b"https://api.example.com:443"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==0
+@export_abi
+pub fn test_ibx_origin_4() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x77\x73\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x3a\x38\x30\x38\x30\x2f\x73\x74\x72\x65\x61\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=15 or not gr_eq(a: key.as_slice().take(n),b: b"ws://[::1]:8080"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==0
+@export_abi
+pub fn test_ibx_origin_5() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x61\x70\x69\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=27 or not gr_eq(a: key.as_slice().take(n),b: b"https://api.example.com:443"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==0
+@export_abi
+pub fn test_ibx_origin_6() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x61\x70\x69\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d\x3a\x34\x34\x34", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=27 or not gr_eq(a: key.as_slice().take(n),b: b"https://api.example.com:444"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1
+@export_abi
+pub fn test_ibx_origin_7() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x61\x70\x69\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d\x2f", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=25 or not gr_eq(a: key.as_slice().take(n),b: b"http://api.example.com:80"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1
+@export_abi
+pub fn test_ibx_origin_8() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x77\x73\x73\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=21 or not gr_eq(a: key.as_slice().take(n),b: b"wss://example.com:443"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1
+@export_abi
+pub fn test_ibx_origin_9() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x66\x74\x70\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=0 or not gr_eq(a: key.as_slice().take(n),b: b""): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==3
+@export_abi
+pub fn test_ibx_origin_10() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x62\x61\x64", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=0 or not gr_eq(a: key.as_slice().take(n),b: b""): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==3
+@export_abi
+pub fn test_ibx_origin_11() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x3a\x2f\x2f\x31\x32\x37\x2e\x30\x2e\x30\x2e\x31\x3a\x38\x30\x2f", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=19 or not gr_eq(a: key.as_slice().take(n),b: b"http://127.0.0.1:80"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1
+@export_abi
+pub fn test_ibx_origin_12() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f\x25\x36\x31\x70\x69\x2e\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=27 or not gr_eq(a: key.as_slice().take(n),b: b"https://api.example.com:443"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==0
+@export_abi
+pub fn test_ibx_origin_13() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x68\x74\x74\x70\x73\x3a\x2f\x2f", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=0 or not gr_eq(a: key.as_slice().take(n),b: b""): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==3
+@export_abi
+pub fn test_ibx_origin_14() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u8, 256]=fixed_new()
+	var key: FixedArray[u8, 270]=fixed_new()
+	var keys: FixedArray[u8, 200]=fixed_new()
+	let a=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: 0, key: b"https://api.example.com:443")
+	let b=ibx_insert_origin(edit keys: keys.as_mut_slice(), used: a, key: b"ws://[::1]:8080")
+	if b==0 or ibx_insert_origin(edit keys: keys.as_mut_slice(), used: b, key: b"ws://[::1]:8080")!=b: return false
+	let n=ibx_origin(raw: b"\x77\x73\x3a\x2f\x2f\x5b\x3a\x3a\x31\x5d\x3a\x38\x30\x38\x31", edit host: host.as_mut_slice(), edit key: key.as_mut_slice())
+	if n!=15 or not gr_eq(a: key.as_slice().take(n),b: b"ws://[::1]:8081"): return false
+	return ibx_grant(mode: 0, keys: keys.as_slice().take(b),key: key.as_slice().take(n))==1

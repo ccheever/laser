@@ -1,8 +1,6 @@
 //! Statement-level total `TypedIR -> CheckIr` lowering and cutpoint witness synthesis
 //! (`LLP 0019.000 §1.1`). Split out of `witness.rs` to stay cleanly under the 1,500-LOC cap.
 
-use std::collections::BTreeMap;
-
 use laser_ir::*;
 use laser_syntax::ParamMode;
 
@@ -194,9 +192,9 @@ impl<'a> FnWitnessBuilder<'a> {
                     let sid = *site_id;
                     let is = self.ser_cexpr(index, hyps);
                     let (lv, tracked) = self.resolve_len_var(*slice);
-                    let w = needle.len().max(1) as i128;
+                    let w = needle.len() as i128;
                     if tracked {
-                        self.prove_range(sid, "bounds_check", *span, hyps, index, w, lv, false);
+                        self.prove_range(sid, "bounds_check", *span, hyps, index, w, lv, w == 0);
                     } else {
                         self.record_site_diag(
                             sid, "bounds_check", *span, false, Some(LeanRejectReason::ConservativeOp),
@@ -204,7 +202,8 @@ impl<'a> FnWitnessBuilder<'a> {
                             "Reduce the number of live tracked locals/containers in this function or split into helper functions.".into(),
                         );
                     }
-                    out.push(format!("(chk {sid} {is} {w} {lv} false)"));
+                    out.push(format!("(chk {sid} {is} {w} {lv} {})", w == 0));
+                    if !tracked { continue; }
                     if let Some(ie) = self.linearize_exact(index) {
                         hyps.push(LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: 0 }, &ie, 0));
                         hyps.push(LinExprLocal::mk_le(
@@ -360,10 +359,37 @@ impl<'a> FnWitnessBuilder<'a> {
                         }
                     }
                 }
-                IrStmt::FixedAsSlice { dst, array, .. } => {
-                    if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
-                        (self.f.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
-                    {
+                // @ref LLP 0041.007#trial-revision — reacquire from the
+                // current length, never keep an earlier iteration's facts.
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            out.push(format!("(assign {dlv} u32 (var {slv} u32))"));
+                            let p = PureExpr::ContainerLen {
+                                container: *arena,
+                                span: *span,
+                            };
+                            *hyps = self.apply_assign_hyps(hyps, dlv, ScalarTy::U32, &p, tag);
+                            oct.forget(dlv);
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            self.emit_havoc_vars(
+                                &[(dlv, 0, u32::MAX as i128)],
+                                hyps,
+                                oct,
+                                &mut out,
+                            );
+                        }
+                    }
+                }
+                IrStmt::FixedAsSlice { dst, .. } => {
+                    if let (Some(len), Some(&dlv)) = (
+                        s.fixed_view_len(&self.f.locals, self.records),
+                        self.vmap.len_var.get(dst),
+                    ) {
                         out.push(format!("(flen {dlv} {len})"));
                         *hyps = drop_var(dlv, hyps);
                         hyps.push(LinIneq::from_terms([(dlv, 1)], len as i128));
@@ -657,7 +683,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     for (_, a) in args {
                         self.emit_eval_if_needed(a, hyps, &mut out);
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     if !self.ens_goals.is_empty() {
                         self.ens_certs.push(vec![None; self.ens_goals.len()]);
@@ -680,7 +706,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         self.ens_certs.push(self.ens_goals.iter()
                             .map(|goal| extract_proof_cert(&ret_hyps, goal)).collect());
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     out.push(format!("(ret {vs})"));
                 }
@@ -688,7 +714,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     if break_cut.is_some() {
                         break_hyps_out.push(hyps.clone());
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     out.push("brk".into());
                 }
@@ -704,7 +730,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         };
                         cont_hyps_out.push(c_hyps);
                     }
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     out.push("cont".into());
                 }
@@ -726,14 +752,29 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::Match { scrutinee, arms, .. } => {
                     self.emit_eval_if_needed(scrutinee, hyps, &mut out);
                     let mut arm_parts: Vec<(Vec<String>, u32)> = Vec::with_capacity(arms.len());
-                    let mut joined_oct = ClosedOctagon::bottom(self.vmap.n());
+                    // @ref LLP 0043.012#second-revision — include the empty opaque
+                    // alternative. No proof relies on the last arm always firing.
+                    let mut joined_oct = if arms.iter().any(|arm| !arm.bindings.is_empty()) {
+                        oct.clone()
+                    } else {
+                        ClosedOctagon::bottom(self.vmap.n())
+                    };
                     for arm in arms {
                         let jcut = self.alloc_cut();
                         let (mut ah, mut ao) = (hyps.clone(), oct.clone());
-                        let ab = self.ser_stmts_with_exits(
+                        let mut ab = Vec::new();
+                        for id in &arm.bindings {
+                            if let Some(&v) = self.vmap.local_var.get(id)
+                                && let Ty::Scalar(sc) = self.f.locals[id.0 as usize].ty
+                                && let Some((lo, hi)) = sc.bounds()
+                            {
+                                self.emit_havoc_vars(&[(v, lo, hi)], &mut ah, &mut ao, &mut ab);
+                            }
+                        }
+                        ab.extend(self.ser_stmts_with_exits(
                             &arm.body, &mut ah, &mut ao, break_cut, cont_cut, cont_shift,
                             jcut * 100_000 + 10_000, break_hyps_out, cont_hyps_out,
-                        );
+                        ));
                         self.cutpoints.push((jcut, vec![]));
                         self.cut_certs.push(((jcut, 0), vec![]));
                         self.cut_certs.push(((jcut, 1), vec![]));
@@ -823,7 +864,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
                 IrStmt::Fail { value, .. } => {
                     self.emit_eval_if_needed(value, hyps, &mut out);
-                    *hyps = vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+                    *hyps = vec![LinIneq::from_terms([], -1)];
                     *oct = ClosedOctagon::bottom(self.vmap.n());
                     if !self.ens_goals.is_empty() {
                         self.ens_certs.push(vec![None; self.ens_goals.len()]);
@@ -848,10 +889,14 @@ impl<'a> FnWitnessBuilder<'a> {
         if let Some((v, c)) = eval_var_plus_const(value, &self.vmap) {
             if v == dst_v {
                 oct.assign_increment(dst_v, c);
-                return;
+            } else {
+                oct.forget(dst_v);
+                oct.add_eq_offset(dst_v, v, c);
             }
-            oct.forget(dst_v);
-            oct.add_eq_offset(dst_v, v, c);
+            // @ref LLP 0041#counted-loop-expressions — a successful
+            // assignment still fits its declared type. Keep the check on
+            // the RHS independent from every fact about the result.
+            reseed_var_type_bounds(oct, dst_v, &self.f.locals, &self.vmap);
             return;
         }
         let iv = eval_interval(value, oct, &self.vmap);

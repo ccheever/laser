@@ -1,0 +1,2 @@
+pub fn add(edit items: Arena[u32]) -> bool:
+	return items.push(7)

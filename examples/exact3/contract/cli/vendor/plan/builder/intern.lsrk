@@ -1,0 +1,116 @@
+// BodyHasher writes whole little-endian words, then one length-tagged
+// word even when the last whole word lands on the end of the body.
+fn plan_builder_hash(span: PlanText, owned: Arena[u8], data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hash: u64=0
+	var word: u64=0
+	for i in 0..<span.len:
+		let byte=plan_text_byte(text: span, owned:, data:, i:)
+		word=word|(as_u64(byte)<<((i&7)*8))
+		if (i&7)==7:
+			hash=plan_values_mix(h: hash, x: word)
+			word=0
+	return plan_values_mix(h: hash, x: word^(as_u64(span.len)<<56))
+
+fn plan_builder_bucket(index: Arena[u32], hash: u64) -> u32:
+	facets no_gc
+	return (as_u32(hash^(hash>>32))&((index.len>>1)-1))<<1
+
+fn plan_builder_link(edit index: Arena[u32], hash: u64, id: u32) -> bool:
+	facets no_gc
+	if id>=(index.len>>1): return false
+	let at=plan_builder_bucket(index:, hash:)
+	let older=index.at(at)
+	index[id*2+1]=older
+	index[at]=id+1
+	return true
+
+fn plan_builder_buckets(edit index: Arena[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	var n: u32=16
+	while count>=(n>>1):
+		if n>(PLAN_NONE>>1): return false
+		n=n<<1
+	while index.len<n:
+		if not index.push(0): return false
+	for i in 0..<n:
+		index[i]=0
+	return true
+
+// The caller discards the candidate on allocation failure. No rows move
+// during rehash and no input slices survive a call.
+fn plan_builder_reserve(edit index: Arena[u32], spans: Arena[PlanText], owned: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if spans.len<(index.len>>1): return true
+	if not plan_builder_buckets(edit index:, count: spans.len): return false
+	for id in 0..<spans.len:
+		let span=spans.at(id)
+		if span.lent or span.offset>owned.len or span.len>owned.len-span.offset: return false
+		let hash=plan_builder_hash(span:, owned:, data: b"")
+		if not plan_builder_link(edit index:, hash:, id:): return false
+	return true
+
+fn plan_builder_lookup(index: Arena[u32], spans: Arena[PlanText], owned: Arena[u8], hash: u64, arg: PlanText, src: Arena[u8], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=plan_builder_bucket(index:, hash:)
+	var link=index.at(at)
+	while link!=0:
+		let id=link-1
+		let span=spans.at(id)
+		if span.len==arg.len:
+			var same=true
+			for i in 0..<span.len:
+				if owned.at(span.offset+i)!=plan_text_byte(text: arg, owned: src, data:, i:):
+					same=false
+					break
+			if same: return id
+		link=index.at(id*2+1)
+	return PLAN_NONE
+
+fn plan_builder_str(edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pool.id==0 or pool.count!=spans.len: return PLAN_NONE
+	if not plan_builder_reserve(edit index:, spans:, owned: text): return PLAN_NONE
+	let arg=PlanText(offset: 0, len: s.len, lent: true)
+	let hash=plan_builder_hash(span: arg, owned: text, data: s)
+	let found=plan_builder_lookup(index:, spans:, owned: text, hash:, arg:, src: text, data: s)
+	if found!=PLAN_NONE: return found
+	let id=pool.count
+	if not plan_strings_push(edit pool:, edit spans:, edit owned: text, s:): return PLAN_NONE
+	if not plan_builder_link(edit index:, hash:, id:): return PLAN_NONE
+	return id
+
+// A completed assembler body includes the terminating Return. Resume
+// keeps the old code pool but starts both bodies and links empty.
+fn plan_builder_code(edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], body: Arena[u8]) -> PlanCode:
+	facets no_gc, fuel
+	let refused=PlanCode(offset: PLAN_NONE, len: 0)
+	if body.len==0 or body.at(body.len-1)!=40: return refused
+	if not plan_builder_reserve(edit index: links, spans: bodies, owned: code): return refused
+	let arg=PlanText(offset: 0, len: body.len, lent: false)
+	let hash=plan_builder_hash(span: arg, owned: body, data: b"")
+	let id=plan_builder_lookup(index: links, spans: bodies, owned: code, hash:, arg:, src: body, data: b"")
+	if id!=PLAN_NONE: return PlanCode(offset: bodies.at(id).offset, len: body.len)
+	let start=code.len
+	if body.len>PLAN_NONE-start: return refused
+	for i in 0..<body.len:
+		if not code.push(body.at(i)):
+			let _=plan_writer_rollback(edit dst: code, mark: start)
+			return refused
+	let row=bodies.len
+	if not bodies.push(PlanText(offset: start, len: body.len, lent: false)):
+		let _=plan_writer_rollback(edit dst: code, mark: start)
+		return refused
+	if not plan_builder_link(edit index: links, hash:, id: row): return refused
+	return PlanCode(offset: start, len: body.len)
+
+fn plan_builder_no_data(bytes: Arena[u8]) -> PlanBytes:
+	facets no_gc
+	return PlanBytes(offset: bytes.len, len: 0)
+
+fn plan_builder_data(edit bytes: Arena[u8], slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue) -> PlanBytes:
+	facets no_gc, fuel
+	let offset=bytes.len
+	if not plan_value_encode(slots:, cells:, v:, edit dst: bytes):
+		return PlanBytes(offset: PLAN_NONE, len: 0)
+	return PlanBytes(offset:, len: bytes.len-offset)

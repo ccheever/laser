@@ -1,0 +1,2 @@
+fn top(x,y: u32) -> bool:
+	return x>>2==y

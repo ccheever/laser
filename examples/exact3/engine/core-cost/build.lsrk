@@ -1,0 +1,42 @@
+// One cursor per build. 0 asks for OUT_DIR, 1..4 register dependencies,
+// 5..19 prepare all plans, 20..43 publish each plan then its links.
+// No writes are requested before the last compiler completion.
+// The low four bytes are effect, index, rewrite and path length.
+fn cc_input_path(i: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if i==0: return ec_put(edit dst:, pos: 0, s: b"../../apps/hello/app.contract")
+	if i==1: return ec_put(edit dst:, pos: 0, s: b"../cost/src/rows.contract")
+	if i==2: return ec_put(edit dst:, pos: 0, s: b"../../apps/notes/app.contract")
+	return ec_put(edit dst:, pos: 0, s: b"src/sources.rs")
+
+@export_abi
+pub fn cc_build(cursor: u32, success: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not success or cursor>44: return EC_SHORT
+	if cursor==44: return 0
+	if cursor==0: return 1
+	if cursor<=4:
+		let n=cc_input_path(i: cursor-1, edit dst:)
+		if n==EC_SHORT: return EC_SHORT
+		return 2|(n<<24)
+	if cursor<20:
+		let i=(cursor-5)/2
+		var tmp: FixedArray[u8, 8]=fixed_new()
+		let spec=cc_product(i:, edit dst: tmp.as_mut_slice())
+		if cursor%2==0: return 4|(i<<8)|((spec&0xff00)<<8)
+		let n=cc_input_path(i: spec>>16, edit dst:)
+		if n==EC_SHORT: return EC_SHORT
+		if i==7: return 5|(i<<8)|(n<<24)
+		return 3|(i<<8)|(n<<24)
+	let j=(cursor-20)/3
+	let sub=(cursor-20)%3
+	if sub==1: return 7|(j<<8)
+	let name=cc_product(i: j, edit dst:)
+	if name==EC_SHORT: return EC_SHORT
+	var n=name&255
+	if sub==0:
+		n=ec_put(edit dst:, pos: n, s: b".plan")
+	else:
+		n=ec_put(edit dst:, pos: n, s: b".links.rs")
+	if n==EC_SHORT: return EC_SHORT
+	return (6+sub)|(j<<8)|(n<<24)

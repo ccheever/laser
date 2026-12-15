@@ -1,0 +1,7 @@
+pub fn test_short_gv_windows_config() -> bool:
+	var q: FixedArray[u64, 23]=fixed_new()
+	return gv_windows_config(edit q: q.as_mut_slice())==6
+
+pub fn test_short_gv_windows_answer() -> bool:
+	var q: FixedArray[u64, 3]=fixed_new()
+	return gv_windows_answer(edit q: q.as_mut_slice())==2

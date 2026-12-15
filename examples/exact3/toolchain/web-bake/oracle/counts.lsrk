@@ -1,0 +1,26 @@
+pub fn test_wb_limits() -> bool:
+	return wb_limit(0)==16777216 and wb_limit(1)==67108864
+pub fn test_wb_work_0() -> bool:
+	return wb_replay_work(n: 1, builds: 1, modules: 1, opens: 1)
+pub fn test_wb_work_1() -> bool:
+	return wb_replay_work(n: 8, builds: 1, modules: 1, opens: 8)
+pub fn test_wb_work_2() -> bool:
+	return wb_replay_work(n: 64, builds: 1, modules: 1, opens: 64)
+pub fn test_wb_work_3() -> bool:
+	return wb_replay_work(n: 0, builds: 1, modules: 1, opens: 0)
+pub fn test_wb_work_4() -> bool:
+	return wb_replay_work(n: 19, builds: 1, modules: 1, opens: 19)
+pub fn test_wb_work_5() -> bool:
+	return wb_replay_work(n: 12, builds: 1, modules: 1, opens: 12)
+pub fn test_wb_work_6() -> bool:
+	return wb_replay_work(n: 0, builds: 1, modules: 1, opens: 0)
+pub fn test_wb_work_7() -> bool:
+	return wb_replay_work(n: 4, builds: 1, modules: 1, opens: 4)
+pub fn test_wb_work_8() -> bool:
+	return wb_replay_work(n: 22, builds: 1, modules: 1, opens: 22)
+pub fn test_wb_work_9() -> bool:
+	return wb_replay_work(n: 19, builds: 1, modules: 1, opens: 19)
+pub fn test_wb_work_10() -> bool:
+	return wb_replay_work(n: 22, builds: 1, modules: 1, opens: 22)
+pub fn test_wb_work_11() -> bool:
+	return wb_replay_work(n: 3, builds: 1, modules: 1, opens: 3)

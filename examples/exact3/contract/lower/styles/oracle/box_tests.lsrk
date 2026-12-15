@@ -1,0 +1,37 @@
+fn cl_styles_test_box(name, text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,64]=fixed_new()
+  var lower: FixedArray[u8,96]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let got=cl_styles_text_box(name:, text:, edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_box_limits() -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,2]=fixed_new()
+  var lower: FixedArray[u8,5]=fixed_new()
+  var dst: FixedArray[u8,9]=fixed_new()
+  if cl_styles_text_box(name: b"\xff", text: b"x", edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_text_box(name: b"text-box", text: b"\xff", edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_text_box(name: b"text-box", text: b"normal", edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_text_box(name: b"text-box", text: b"a b", edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_text_box(name: b"text-box", text: b" none", edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(8))!=CL_TAGS_BAD: return false
+  return cl_styles_text_box(name: b"text-box", text: b" none", edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())==9
+
+fn cl_styles_test_timeline(name, text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let got=cl_styles_timeline(name:, text:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+fn cl_styles_test_policy(tag, parent, attrs: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,64]=fixed_new()
+  var lower: FixedArray[u8,96]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let got=cl_styles_check_text_box(tag:, parent:, attrs:, edit offsets: offsets.as_mut_slice(), edit lower: lower.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)

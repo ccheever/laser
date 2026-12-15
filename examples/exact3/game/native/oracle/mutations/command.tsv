@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+command.lsrk	13	1	gn_equal(word: flag, other: b"--input")	true	refused	44	if gn_equal(word: flag, other: b"--input"): return 6
+command.lsrk	111	1	s[2]!=0 or s[4]!=0	true	refused	46	if s[2]!=0 or s[4]!=0: return 5
+command.lsrk	126	1	gn_equal(word:, other: b"RebuildSkipped")	false	SURVIVED	85	if gn_equal(word:, other: b"RebuildSkipped"): return 9
+command.lsrk	136	1	gn_equal(word:, other: b"PointerBeforeSize")	true	refused	51	if gn_equal(word:, other: b"PointerBeforeSize"): return 19

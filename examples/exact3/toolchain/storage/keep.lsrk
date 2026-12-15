@@ -1,0 +1,116 @@
+// Names are relative to the app, never to an independently resolved
+// .exact directory. Time is supplied as the two raw Duration fields.
+@export_abi
+pub fn xtc_keep_name(which: u32, pid, seconds, nanos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at: u64=0
+	if which==0: return xtc_storage_put(edit dst:, at:, text: b".exact")
+	if which<=2:
+		at=xtc_storage_put(edit dst:, at:, text: b".exact/.gitignore")
+	else:
+		at=xtc_storage_put(edit dst:, at:, text: b".exact/toolchain-checked.json")
+	if which==2 or which==4: return at
+	at=xtc_storage_put(edit dst:, at:, text: b".")
+	at=xtc_storage_decimal(edit dst:, at:, n: pid)
+	at=xtc_storage_put(edit dst:, at:, text: b".")
+	if seconds==0: return xtc_storage_decimal(edit dst:, at:, n: nanos)
+	at=xtc_storage_decimal(edit dst:, at:, n: seconds)
+	var fraction: FixedArray[u8, 9]=fixed_new()
+	let n=base_padded(x: nanos, hex: false, upper: false, width: 9, at: 0, edit dst: fraction.as_mut_slice())
+	return xtc_storage_put(edit dst:, at:, text: fraction.as_slice().take(as_u32(n)))
+
+fn xtc_keep_issue(edit j: Slice[u64], op, which: u64) -> u32:
+	j[0]=op
+	j[1]+=1
+	j[2]=which
+	return as_u32(op)
+
+fn xtc_keep_record(edit j: Slice[u64]) -> u32:
+	return xtc_keep_issue(edit j:, op: 3, which: 3)
+
+fn xtc_keep_end(edit j: Slice[u64]) -> u32:
+	let handle=j[8]
+	if handle!=0: return xtc_keep_issue(edit j:, op: 6, which: handle)
+	for i in 1..<4:
+		if j[8+i]!=0: return xtc_keep_issue(edit j:, op: 8, which: as_u64(i))
+	j[0]=0
+	return 0
+
+fn xtc_keep_write(edit j: Slice[u64], which: u64) -> u32:
+	j[8]=which
+	j[3]=0
+	j[4]=2
+	if which==3: j[4]=j[15]
+	return xtc_keep_issue(edit j:, op: 5, which:)
+
+// One open handle at a time. Ops 1..9 are mkdir-all, lstat, create-new,
+// append-open, write, close, link, unlink and rename. j[9..11] are owned
+// names, j[12] reports a published record, j[13] records cancellation.
+// Action 2 cancels an unissued op and still requires cleanup completions.
+@export_abi
+pub fn xtc_keep_step(action: u32, length: u64, links: bool, edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<16: return 255
+	if action==0:
+		if j[14]!=0: return 255
+		j[14]=1
+		if length==0: return 0
+		j[15]=length
+		if links: j[7]=1
+		return xtc_keep_issue(edit j:, op: 1, which: 0)
+	let op=j[0]
+	let which=j[2]
+	if op==0 or action>2: return 255
+	if action==2:
+		j[13]=1
+		return xtc_keep_end(edit j:)
+	if reply.len!=5 or reply[0]!=j[1]: return 255
+	let err=reply[1]
+	if op==6: j[8]=0
+	if op==8: j[8+as_u32(which)]=0
+	if j[13]!=0: return xtc_keep_end(edit j:)
+	if op==1: return xtc_keep_issue(edit j:, op: 2, which: 0)
+	if op==2:
+		if which==0:
+			if err==0 and (reply[2]&0xf000)==0x4000: j[6]=1
+			return xtc_keep_issue(edit j:, op: 2, which: 2)
+		if j[6]==0: return xtc_keep_record(edit j:)
+		if err!=0: return xtc_keep_issue(edit j:, op: 3, which: 1)
+		if (reply[2]&0xf000)==0x8000 and reply[3]==0: return xtc_keep_issue(edit j:, op: 4, which: 2)
+		return xtc_keep_record(edit j:)
+	if op==3 or op==4:
+		if err!=0:
+			if which==3: return xtc_keep_end(edit j:)
+			return xtc_keep_record(edit j:)
+		if op==3: j[8+as_u32(which)]=1
+		return xtc_keep_write(edit j:, which:)
+	if op==5:
+		if err==4: return xtc_keep_issue(edit j:, op: 5, which:)
+		if err==0 and reply[4]>j[4]: return 255
+		if err==0 and reply[4]!=0:
+			j[3]+=reply[4]
+			j[4]-=reply[4]
+			if j[4]!=0: return xtc_keep_issue(edit j:, op: 5, which:)
+			if which==2: j[10]=0
+		return xtc_keep_issue(edit j:, op: 6, which:)
+	if op==6:
+		if which==1:
+			if j[4]==0 and j[7]!=0: return xtc_keep_issue(edit j:, op: 7, which: 1)
+			return xtc_keep_issue(edit j:, op: 8, which: 1)
+		if which==2:
+			if j[10]!=0: return xtc_keep_issue(edit j:, op: 8, which: 2)
+			return xtc_keep_record(edit j:)
+		if j[4]==0: return xtc_keep_issue(edit j:, op: 9, which: 3)
+		return xtc_keep_end(edit j:)
+	if op==7:
+		if err==0: j[5]=1
+		return xtc_keep_issue(edit j:, op: 8, which: 1)
+	if op==8:
+		if which==3: return xtc_keep_end(edit j:)
+		if which==1 and j[5]==0: return xtc_keep_issue(edit j:, op: 3, which: 2)
+		return xtc_keep_record(edit j:)
+	if op!=9: return 255
+	if err==0:
+		j[12]=1
+		j[11]=0
+	return xtc_keep_end(edit j:)

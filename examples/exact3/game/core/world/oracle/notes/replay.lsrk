@@ -1,0 +1,88 @@
+// Consume the proved image again with fresh row and map owners. Alive
+// and Tag have the same unit width but come from independent columns.
+fn gc_notes_loaded(frame: Slice[u8], digest: u64) -> u32:
+	var directory: FixedArray[u32, 12]=fixed_new()
+	var shapes: FixedArray[u64, 256]=fixed_new()
+	var rows: FixedArray[u32, 18]=fixed_new()
+	var tags: FixedArray[u32, 18]=fixed_new()
+	var pool: FixedArray[u64, 1156]=fixed_new()
+	var unpack: FixedArray[u8, 64]=fixed_new()
+	var copy: FixedArray[u8, 64]=fixed_new()
+	let owner=pool.as_mut_slice()
+	let slots=directory.as_mut_slice()
+	let p=gc_saves_parse(src: frame, scan: true, edit rows: slots, edit nodes: shapes.as_mut_slice())
+	if p.code!=0 or p.columns!=3 or p.resources!=1: return 40
+	let at=p.allocator
+	if frame.read_u32_le(at)!=36 or frame.read_u32_le(at+4)!=2: return 41
+	let allocator=frame.tail(at+8).take(32)
+	let gen=gc_twin_take_column(src: allocator, high: 2, column: 6, edit rows: rows.as_mut_slice())
+	if gen>32: return 42
+	if gc_twin_take_column(src: allocator.tail(gen), high: 2, column: 7, edit rows: rows.as_mut_slice())!=32-gen: return 43
+	if frame.read_u64_le(slots[3])!=gd_fnv1a(b"llp1183_020.Tag"): return 44
+	let column=slots[5]
+	let length=frame.read_u32_le(column)
+	let tag_bytes=frame.tail(column+4).take(length)
+	if not gc_twin_supply(src: tag_bytes, high: 2, column: 7, compressed: frame[slots[3]+8]==2, edit rows: tags.as_mut_slice(), edit buf: unpack.as_mut_slice()): return 45
+	for i in 0..<2:
+		if tags.at(9*i+1)!=rows.at(9*i+1): return 46
+	if frame.read_u64_le(slots[9])!=gd_fnv1a(b"llp1183_020.Notes"): return 47
+	let pos=slots[11]
+	let n=frame.read_u32_le(pos)
+	let entry=frame.tail(pos+4).take(n)
+	let buf=unpack.as_mut_slice()
+	var size=n
+	if frame[slots[9]+8]==2:
+		let block=gc_lz_decompress(src: entry, edit dst: buf)
+		if block.status!=0: return 48
+		size=block.length
+	else:
+		if gd_copy(edit dst: buf, at: 0, src: entry)!=n: return 49
+	if size==0 or buf[0]!=1: return 50
+	let decoded=gc_paged_map_decode(edit p: owner, src: buf.take(size).tail(1), layout: 2, set_only: false)
+	if decoded.status!=0 or decoded.at!=size-1: return 51
+	let m=GcPagedMap(index: decoded.index, rows: decoded.rows)
+	copy[0]=1
+	let written=gc_paged_map_encode(p: owner, m:, layout: 2, edit dst: copy.as_mut_slice().tail_mut(1))
+	if not gc_pages_drop(edit p: owner, m:) or owner[0]!=owner[2]: return 52
+	if written+1!=size: return 53
+	if gc_notes_digest(rows: rows.as_slice(), notes: copy.as_slice().take(size), tick: p.tick, seed: p.seed)!=digest: return 54
+	return 0
+
+@export_abi
+pub fn gc_notes_replay(expected: Slice[u8]) -> u32:
+	var store: FixedArray[u32, 74]=fixed_new()
+	var rows: FixedArray[u32, 18]=fixed_new()
+	var pool: FixedArray[u64, 1156]=fixed_new()
+	var data: FixedArray[u8, 64]=fixed_new()
+	var frame: FixedArray[u8, 1024]=fixed_new()
+	let w=store.as_mut_slice()
+	let owner=pool.as_mut_slice()
+	if not gc_world_new(edit store: w): return 1
+	let m=gc_pages_create(edit p: owner, set_only: false)
+	if m.index==0: return 2
+	let a=gc_world_spawn(edit store: w, bytes: b"")
+	let b=gc_world_spawn(edit store: w, bytes: b"")
+	if a.index!=0 or b.index!=1: return 3
+	let first=(as_u64(a.index)<<32)|as_u64(a.generation)
+	let next=(as_u64(b.index)<<32)|as_u64(b.generation)
+	if gc_paged_map_insert(edit p: owner, m:, key: first, value: 100).status!=0: return 4
+	if gc_paged_map_insert(edit p: owner, m:, key: next, value: 200).status!=0: return 5
+	if not gc_world_despawn(edit store: w, entity: a): return 6
+	let reused=gc_world_spawn(edit store: w, bytes: b"")
+	if reused.index!=a.index or reused.generation==a.generation: return 7
+	for i in 0..<2:
+		let at=gc_world_slot(i)
+		rows[9*i]=w[at]
+		rows[9*i+1]=w[at+1]
+	data[0]=1
+	let length=gc_paged_map_encode(p: owner, m:, layout: 2, edit dst: data.as_mut_slice().tail_mut(1))
+	if length==0: return 8
+	if not gc_pages_drop(edit p: owner, m:) or owner[0]!=owner[2]: return 9
+	let notes=data.as_slice().take(length+1)
+	let result=gc_notes_frame(rows: rows.as_slice(), notes:, edit dst: frame.as_mut_slice())
+	if result.status!=0 or result.length+16!=expected.len: return 10
+	let n=result.length
+	for i in 0..<n:
+		if frame.at(i)!=expected[i]: return 1000+i
+	if gc_notes_digest(rows: rows.as_slice(), notes:, tick: 0, seed: 1)!=expected.read_u64_le(n): return 11
+	return gc_notes_loaded(frame: frame.as_slice().take(n), digest: expected.read_u64_le(n+8))

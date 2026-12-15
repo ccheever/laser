@@ -1,0 +1,52 @@
+// The caller projects the first two declarations. Each row has a served
+// flag and five span words. Zero rows represent an ordinary program.
+@export_abi
+pub fn cl_origin_new(decls: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if decls.len==0: return 0
+  if decls.len!=6 and decls.len!=12: return 5
+  if decls[0]>1: return 5
+  if decls.len==6: return 1
+  if decls[6]>1: return 5
+  if decls[0]!=0 or decls[6]!=0: return 3
+  return 2
+
+@export_abi
+pub fn cl_check_collection_port(decls: Slice[u32], first, second: Slice[u8], edit data: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let kind=cl_origin_new(decls)
+  if kind==0 or kind==5: return kind
+  if not cl_text(first) or not cl_text(second): return 5
+  if row.len<9: return 2
+  var n: u32=0
+  var start: u32=0
+  var at: u32=1
+  if kind==1:
+    start=cl_put(edit dst: data, pos: 0, part: b"lower-collection-port")
+    n=cl_put(edit dst: data, pos: start, part: b"this target cannot open the origin collection `")
+    n=cl_put(edit dst: data, pos: n, part: first)
+  else:
+    at=7
+    if kind==3:
+      start=cl_put(edit dst: data, pos: 0, part: b"lower-collection-source")
+    else:
+      start=cl_put(edit dst: data, pos: 0, part: b"type-collection-count")
+    n=cl_put(edit dst: data, pos: start, part: b"the first collection is `")
+    n=cl_put(edit dst: data, pos: n, part: first)
+    n=cl_put(edit dst: data, pos: n, part: b"` at ")
+    if n==CL_NONE: return 2
+    n=cl_decimal(edit dst: data, pos: n, value: decls[2])
+    n=cl_put(edit dst: data, pos: n, part: b":")
+    if n==CL_NONE: return 2
+    n=cl_decimal(edit dst: data, pos: n, value: decls[3])
+    n=cl_put(edit dst: data, pos: n, part: b"; keep it and remove `")
+    n=cl_put(edit dst: data, pos: n, part: second)
+  n=cl_put(edit dst: data, pos: n, part: b"`")
+  if n==CL_NONE: return 2
+  row[0]=0
+  row[1]=start
+  row[2]=start
+  row[3]=n
+  for i in 0..<5:
+    row[4+i]=decls[at+i]
+  return 1

@@ -1,0 +1,79 @@
+fn wm_arena(s: Slice[u64]) -> u32:
+	return wm_program(s:,i: as_u32(s[58]))
+
+fn wm_attach(edit s: Slice[u64],g: u32,spec: Slice[f64]) -> u64:
+	var arg: FixedArray[u64,12]=fixed_new()
+	var events: FixedArray[u64,12]=fixed_new()
+	arg[0]=s[g+63]
+	arg[1]=s[g+62]-1
+	arg[2]=wm_flag(s[g+1]==4)
+	for i in 0..<9:
+		arg[3+i]=f64_to_bits(spec[i])
+	let at=wm_arena(s)
+	let photo=s[g+123]>1
+	let code=motion_gesture_arena_register(edit a: s.tail_mut(at),arg: arg.as_slice(),photo:,edit events: events.as_mut_slice())
+	if code!=0:
+		s[76]=as_u64(code)
+		return 0
+	s[g+122]=s[at+9]&0xffffffff
+	s[77]=s[at]
+	return s[g]
+
+fn wm_recognizer(edit s: Slice[u64],node: u32,r: Slice[f64]) -> u64:
+	let g=wm_allocate(edit s:,node:,kind: 5+wm_index(r[0]))
+	if g==0: return 0
+	s[g+62]=1+wm_index(r[9])
+	return wm_attach(edit s:,g:,spec: r)
+
+// Reserve one parser result per possible recognizer. These scratch rows
+// live only during registration. The Wasm build gives the stack 1 MiB.
+fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64],edit edges: Slice[f64]) -> u32:
+	var rows: FixedArray[f64,30976]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	let code=motion_gesture_dsl_parse_gesture_dsl(s: text,edit clauses: rows.as_mut_slice(),edit relations: edges,edit meta: meta.as_mut_slice())
+	if code!=0:
+		s[76]=as_u64(code)
+		return 0
+	let base=as_u32(s[58])
+	// Validate the full recognizer cost before mutating the arena.
+	var read=0
+	var cost=s[59]
+	while read<meta[0]:
+		cost+=1
+		if rows[read]==0.0:
+			if rows[read+1]==1.0: cost+=2
+			read+=41+as_u32(wm_index(rows[read+39]))+as_u32(wm_index(rows[read+40]))
+		else: read+=11
+	if cost>256 or s[56]+cost>4294967295: return 0
+	var count=0
+	var pos=0
+	while pos<meta[0]:
+		var id: u64=0
+		if rows[pos]==0.0:
+			let d=as_u32(wm_index(rows[pos+39]))
+			let h=as_u32(wm_index(rows[pos+40]))
+			let _=motion_gesture_program_with_node(edit a: rows.as_mut_slice().tail_mut(pos+1),node: s[node])
+			let r=rows.as_slice().tail(pos)
+			id=wm_bind(edit s:,node:,a: r.tail(1).take(38),d: r.tail(41).take(d),h: r.tail(41+d).take(h),c: r.take(0),handle: false)
+			pos+=41+d+h
+		else:
+			id=wm_recognizer(edit s:,node:,r: rows.as_slice().tail(pos+1))
+			pos+=11
+		if id==0: return 0
+		count+=1
+		b[count]=id
+	return wm_link_clauses(edit s:,base:,count:,edges: edges.take(meta[1]))
+
+fn wm_link_clauses(edit s: Slice[u64],base,count: u32,edges: Slice[f64]) -> u32:
+	let n=edges.len/5
+	let at=wm_arena(s)
+	for k in 0..<n:
+		// Set relations coalesce in the arena. Ordered dependencies retain duplicates.
+		if edges[k*5]<2.0 and motion_relation_check(n: count,edges: edges.take(5*k+5))==304: continue
+		let i=as_u32(wm_index(edges[k*5+1]))
+		let j=as_u32(wm_index(edges[k*5+2]))
+		let x=s[wm_program(s:,i: base+i)+122]
+		let y=s[wm_program(s:,i: base+j)+122]
+		let _=motion_arena_edge(edit a: s.tail_mut(at),kind: wm_index(edges[k*5]),x:,y:,mode: wm_index(edges[k*5+3]),gap: f64_to_bits(edges[k*5+4]))
+	s[77]=s[at]
+	return count

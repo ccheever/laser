@@ -1,0 +1,62 @@
+file	line	column	was	became	retest
+cells.lsrk	66	12	<	<=	refused
+cells.lsrk	75	22	<	<=	equivalent
+digest.lsrk	100	47	false	true	refused
+digest.lsrk	100	5	field and not rg_inside(grid:,p:)	false	refused
+digest.lsrk	102	6	not field and i>=9	false	equivalent
+digest.lsrk	155	7	rg_script_tile(p:,data:,after: false)!=0 or (after and rg_script_tile(p:,data:,after:)!=0)	true	refused
+errors.lsrk	9	51	false	true	equivalent
+errors.lsrk	13	6	>=	>	refused
+errors.lsrk	20	5	dst.len<256 or code==0 or code>7	false	refused
+errors.lsrk	20	17	or	and	refused
+errors.lsrk	20	28	or	and	refused
+exact.lsrk	64	16	or	and	refused
+exact.lsrk	146	33	>=	>	refused
+heights.lsrk	66	6	rg_fault(bits: flags,n: 32)	false	refused
+journal.lsrk	4	18	>	>=	equivalent
+journal.lsrk	4	5	through-since>pending	true	refused
+journal.lsrk	73	6	not	(removed)	refused
+journal.lsrk	74	6	rg_fault(bits: flags,n: 21)	false	refused
+journal.lsrk	74	6	rg_fault(bits: flags,n: 21)	true	refused
+journal.lsrk	77	6	not followed	true	refused
+journal.lsrk	83	5	warm	true	refused
+journal.lsrk	87	10	>	>=	refused
+journal.lsrk	90	10	>	>=	refused
+journal.lsrk	104	24	>	>=	refused
+journal.lsrk	104	58	>	>=	refused
+lib.lsrk	50	5	dst[1]<used	false	refused
+lib.lsrk	80	6	paid==2	false	refused
+lib.lsrk	81	6	paid==0	true	refused
+lib.lsrk	94	5	late	true	refused
+lib.lsrk	94	5	late	false	refused
+limits.lsrk	21	7	==	!=	refused
+limits.lsrk	35	7	not rg_finite(lines[base+j])	false	refused
+limits.lsrk	36	33	or	and	refused
+limits.lsrk	39	7	not rg_finite(lines[1+j+4*(1-i%2)])	false	refused
+part.lsrk	32	5	rg_fault(bits: g[2],n: 35)	false	refused
+part.lsrk	61	7	n>=8	false	refused
+part.lsrk	163	38	<	<=	refused
+part.lsrk	172	5	a[0]!=b[0]	true	refused
+part.lsrk	175	7	a[8+j]!=b[8+j]	true	refused
+patch.lsrk	24	9	1	0	refused
+patch.lsrk	24	9	1	2	refused
+revision.lsrk	127	9	true	false	refused
+revision.lsrk	145	7	status!=0	true	refused
+revision.lsrk	145	7	status!=0	false	refused
+revision.lsrk	146	6	rg_kind(now)!=0 and not stale	false	refused
+revision.lsrk	161	15	>	>=	refused
+revision.lsrk	177	15	and	or	refused
+round.lsrk	4	5	rg_fault(bits: faults,n: 6) and rg_abs(rg_f(r))>rg_abs(v)	false	refused
+round.lsrk	4	52	>	>=	refused
+round.lsrk	4	67	-	+	refused
+round.lsrk	4	68	1	2	refused
+round.lsrk	4	30	6	5	refused
+round.lsrk	5	8	0x7fffffff	0x7ffffffe	refused
+round.lsrk	10	6	<	<=	equivalent
+round.lsrk	10	7	0x80000000	0x80000001	equivalent
+round.lsrk	10	7	0x80000000	0x7fffffff	refused
+tiles.lsrk	26	46	<	<=	equivalent
+tiles.lsrk	54	7	<	<=	refused
+tiles.lsrk	71	5	rg_fault(bits: flags,n: 0)	false	refused
+tiles.lsrk	80	5	rg_fault(bits: flags,n: 1)	true	refused
+window.lsrk	48	6	rg_x(a)>rg_x(b)	false	refused

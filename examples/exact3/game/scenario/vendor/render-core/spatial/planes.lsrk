@@ -1,0 +1,60 @@
+fn rc_abs64(x: f64) -> f64:
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn rc_tiny(bits: u32) -> bool:
+	let m=bits&0x7fffffff
+	return m!=0 and m<0x00800000
+
+// Plane rows hold flush flag, four inward coefficients and the four
+// magnitudes before cancellation, all as raw u64.
+@export_abi
+pub fn rc_planes(m: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if m.len<16 or dst.len<54: return false
+	for n in 0..<6:
+		let p=n*9
+		dst[p]=0
+		for c in 0..<4:
+			let u=m[4*c+n/2]
+			var v=f32_to_f64(f32_from_bits(u))
+			var h: u32=0
+			if n!=5: h=m[4*c+3]
+			if rc_tiny(u) or rc_tiny(h): dst[p]=1
+			if n==1 or n==3 or n==4: v=-v
+			let w=f32_to_f64(f32_from_bits(h))
+			dst[p+1+c]=f64_to_bits(w+v)
+			dst[p+5+c]=f64_to_bits(rc_abs64(w)+rc_abs64(v))
+	return true
+
+@export_abi
+pub fn rc_outside(planes: Slice[u64], b: RcBox3) -> bool:
+	facets no_gc, fuel
+	if planes.len<54: return false
+	var lo: FixedArray[u32,4]=fixed_new()
+	var hi: FixedArray[u32,4]=fixed_new()
+	lo[0]=b.lo_x
+	lo[1]=b.lo_y
+	lo[2]=b.lo_z
+	lo[3]=0x3f800000
+	hi[0]=b.hi_x
+	hi[1]=b.hi_y
+	hi[2]=b.hi_z
+	hi[3]=0x3f800000
+	for n in 0..<6:
+		let p=n*9
+		if planes[p]!=0: continue
+		var best: f64=0.0
+		var mag: f64=0.0
+		for c in 0..<4:
+			let x=f32_to_f64(f32_from_bits(lo[c]))
+			let y=f32_to_f64(f32_from_bits(hi[c]))
+			let normal=f64_from_bits(planes[p+1+c])
+			var value=x
+			if normal>=0.0: value=y
+			best=best+normal*value
+			var scale=rc_abs64(x)
+			if rc_abs64(y)>scale: scale=rc_abs64(y)
+			mag=mag+f64_from_bits(planes[p+5+c])*scale
+		let error=8.0*(f32_to_f64(f32_from_bits(0x34000000))*mag+f32_to_f64(f32_from_bits(0x00800000)))
+		if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true
+	return false

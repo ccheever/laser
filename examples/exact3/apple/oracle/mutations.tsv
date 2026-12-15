@@ -1,0 +1,217 @@
+file	line	class	was	became	result	seconds	source	disposition
+accessibility.lsrk	4	2	|	&	refused	2	return flags | 2	refused
+accessibility.lsrk	4	3	2	1	refused	2	return flags | 2	refused
+accessibility.lsrk	4	3	2	3	refused	1	return flags | 2	refused
+revision.lsrk	5	1	live	false	refused	3	if live: return 1	refused
+revision.lsrk	5	1	live	true	refused	3	if live: return 1	refused
+revision.lsrk	5	3	1	2	refused	2	if live: return 1	refused
+revision.lsrk	5	3	1	0	refused	2	if live: return 1	refused
+revision.lsrk	6	3	0	1	refused	3	return 0	refused
+revision.lsrk	10	1	array>last	true	refused	2	if array>last: return 0	refused
+revision.lsrk	10	1	>	>=	refused	4	if array>last: return 0	refused
+revision.lsrk	10	1	array>last	false	refused	3	if array>last: return 0	refused
+revision.lsrk	10	3	0	1	refused	2	if array>last: return 0	refused
+revision.lsrk	11	2	+	-	refused	3	return array+3	refused
+revision.lsrk	11	3	3	4	refused	2	return array+3	refused
+revision.lsrk	11	3	3	2	refused	3	return array+3	refused
+revision.lsrk	15	1	live	false	refused	2	if live: return 2	refused
+revision.lsrk	15	1	live	true	refused	3	if live: return 2	refused
+revision.lsrk	15	3	2	3	refused	3	if live: return 2	refused
+revision.lsrk	15	3	2	1	refused	2	if live: return 2	refused
+revision.lsrk	16	3	0	1	refused	3	return 0	refused
+link_table.lsrk	6	1	index==0	false	refused	3	"if index==0: return apple_links_copy(s: b""requests"", edit dst:)"	refused
+link_table.lsrk	6	1	==	!=	refused	2	"if index==0: return apple_links_copy(s: b""requests"", edit dst:)"	refused
+link_table.lsrk	6	1	index==0	true	refused	2	"if index==0: return apple_links_copy(s: b""requests"", edit dst:)"	refused
+link_table.lsrk	7	1	==	!=	refused	3	"if index==1: return apple_links_copy(s: b""requests_account"", edit dst:)"	refused
+link_table.lsrk	7	1	index==1	true	refused	2	"if index==1: return apple_links_copy(s: b""requests_account"", edit dst:)"	refused
+link_table.lsrk	7	1	index==1	false	refused	3	"if index==1: return apple_links_copy(s: b""requests_account"", edit dst:)"	refused
+link_table.lsrk	8	1	==	!=	refused	2	"if index==2: return apple_links_copy(s: b""transport"", edit dst:)"	refused
+link_table.lsrk	8	1	index==2	true	refused	2	"if index==2: return apple_links_copy(s: b""transport"", edit dst:)"	refused
+link_table.lsrk	8	1	index==2	false	refused	2	"if index==2: return apple_links_copy(s: b""transport"", edit dst:)"	refused
+link_table.lsrk	9	1	index==3	false	refused	3	"if index==3: return apple_links_copy(s: b""router"", edit dst:)"	refused
+link_table.lsrk	9	1	==	!=	refused	2	"if index==3: return apple_links_copy(s: b""router"", edit dst:)"	refused
+link_table.lsrk	9	1	index==3	true	refused	2	"if index==3: return apple_links_copy(s: b""router"", edit dst:)"	refused
+link_table.lsrk	10	1	index==4	false	refused	2	"if index==4: return apple_links_copy(s: b""settings"", edit dst:)"	refused
+link_table.lsrk	10	1	index==4	true	refused	3	"if index==4: return apple_links_copy(s: b""settings"", edit dst:)"	refused
+link_table.lsrk	10	1	==	!=	refused	2	"if index==4: return apple_links_copy(s: b""settings"", edit dst:)"	refused
+link_table.lsrk	11	1	index==5	false	refused	2	"if index==5: return apple_links_copy(s: b""lists"", edit dst:)"	refused
+link_table.lsrk	11	1	==	!=	refused	3	"if index==5: return apple_links_copy(s: b""lists"", edit dst:)"	refused
+link_table.lsrk	11	1	index==5	true	refused	2	"if index==5: return apple_links_copy(s: b""lists"", edit dst:)"	refused
+link_table.lsrk	12	1	index==6	false	refused	2	"if index==6: return apple_links_copy(s: b""list_seek"", edit dst:)"	refused
+link_table.lsrk	12	1	==	!=	refused	2	"if index==6: return apple_links_copy(s: b""list_seek"", edit dst:)"	refused
+link_table.lsrk	12	1	index==6	true	refused	2	"if index==6: return apple_links_copy(s: b""list_seek"", edit dst:)"	refused
+link_table.lsrk	13	1	index==7	true	refused	2	"if index==7: return apple_links_copy(s: b""canvas"", edit dst:)"	refused
+link_table.lsrk	13	1	index==7	false	refused	2	"if index==7: return apple_links_copy(s: b""canvas"", edit dst:)"	refused
+link_table.lsrk	13	1	==	!=	refused	2	"if index==7: return apple_links_copy(s: b""canvas"", edit dst:)"	refused
+link_table.lsrk	14	1	index==8	false	refused	2	"if index==8: return apple_links_copy(s: b""format"", edit dst:)"	refused
+link_table.lsrk	14	1	index==8	true	refused	3	"if index==8: return apple_links_copy(s: b""format"", edit dst:)"	refused
+link_table.lsrk	15	1	==	!=	refused	3	"if index==9: return apple_links_copy(s: b""geometry"", edit dst:)"	refused
+link_table.lsrk	15	1	index==9	true	refused	3	"if index==9: return apple_links_copy(s: b""geometry"", edit dst:)"	refused
+link_table.lsrk	15	1	index==9	false	refused	2	"if index==9: return apple_links_copy(s: b""geometry"", edit dst:)"	refused
+link_table.lsrk	16	1	==	!=	refused	2	"if index==10: return apple_links_copy(s: b""surface"", edit dst:)"	refused
+link_table.lsrk	16	1	index==10	false	refused	2	"if index==10: return apple_links_copy(s: b""surface"", edit dst:)"	refused
+link_table.lsrk	17	1	==	!=	refused	3	"if index==11: return apple_links_copy(s: b""keyframes"", edit dst:)"	refused
+link_table.lsrk	17	1	index==11	false	refused	2	"if index==11: return apple_links_copy(s: b""keyframes"", edit dst:)"	refused
+link_table.lsrk	17	1	index==11	true	refused	3	"if index==11: return apple_links_copy(s: b""keyframes"", edit dst:)"	refused
+link_table.lsrk	18	1	index==12	true	refused	3	"if index==12: return apple_links_copy(s: b""components"", edit dst:)"	refused
+link_table.lsrk	18	1	index==12	false	refused	3	"if index==12: return apple_links_copy(s: b""components"", edit dst:)"	refused
+link_table.lsrk	18	1	==	!=	refused	3	"if index==12: return apple_links_copy(s: b""components"", edit dst:)"	refused
+link_table.lsrk	23	1	<	<=	refused	2	return index>=3 and index<13	refused
+link_table.lsrk	23	1	and	or	refused	2	return index>=3 and index<13	refused
+link_table.lsrk	23	1	>=	>	refused	3	return index>=3 and index<13	refused
+links.lsrk	16	1	action==0	true	refused	8	if action==0: return flags | 4	refused
+links.lsrk	20	1	and	or	refused	6	if action==4 and preferences: return flags | 256	refused
+links.lsrk	20	1	==	!=	refused	7	if action==4 and preferences: return flags | 256	refused
+links.lsrk	21	1	==	!=	refused	6	if action==5: return (flags | 528) & ~as_u32(32)	refused
+links.lsrk	22	1	action==6	false	refused	8	if action==6: return flags | 560	refused
+links.lsrk	22	1	==	!=	refused	8	if action==6: return flags | 560	refused
+links.lsrk	22	1	action==6	true	refused	8	if action==6: return flags | 560	refused
+links.lsrk	32	1	previous<1 and r.grid!=0	false	refused	8	if previous<1 and r.grid!=0: return 1	refused
+links.lsrk	33	1	and	or	refused	7	if previous<2 and pair: return 2	refused
+links.lsrk	33	1	<	<=	refused	7	if previous<2 and pair: return 2	refused
+links.lsrk	33	1	previous<2 and pair	true	refused	7	if previous<2 and pair: return 2	refused
+links.lsrk	34	1	previous<3 and (r.flags & 256)!=0	false	refused	8	if previous<3 and (r.flags & 256)!=0: return 3	refused
+links.lsrk	44	1	==	!=	refused	8	return (flags & 32)==0	refused
+links.lsrk	52	1	or	and	refused	5	"return name.len!=9 or not name.eq_at(0,b""exactTime"")"	refused
+links.lsrk	59	1	lists and (flags & 16)==0	false	refused	6	if lists and (flags & 16)==0: missing=1	refused
+links.lsrk	59	1	and	or	refused	6	if lists and (flags & 16)==0: missing=1	refused
+links.lsrk	59	1	==	!=	refused	6	if lists and (flags & 16)==0: missing=1	refused
+links.lsrk	60	1	(fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0	false	refused	6	if (fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0: missing=missing | 2	refused
+links.lsrk	60	1	(fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0	true	refused	6	if (fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0: missing=missing | 2	refused
+links.lsrk	60	1	or	and	refused	7	if (fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0: missing=missing | 2	refused
+links.lsrk	60	1	and	or	refused	7	if (fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0: missing=missing | 2	refused
+links.lsrk	60	1	==	!=	refused	6	if (fetches!=0 or mutations!=0 or foreign) and (flags & 4)==0: missing=missing | 2	refused
+links.lsrk	63	1	!=	==	refused	8	if (flags & 12)==4 and resources!=0:	refused
+links.lsrk	64	1	answer==0	true	refused	6	if answer==0: return 16	refused
+links.lsrk	65	1	==	!=	refused	8	if answer==2: return 8	refused
+links.lsrk	65	1	answer==2	false	refused	8	if answer==2: return 8	refused
+links.lsrk	71	1	<	<=	refused	0	for i in 0..<s.len:	refused
+links.lsrk	79	1	==	!=	refused	6	"if code==2: return apple_links_copy(s: b""missing links: requests; supply these capability links"", edit dst:)"	refused
+links.lsrk	79	1	code==2	true	refused	5	"if code==2: return apple_links_copy(s: b""missing links: requests; supply these capability links"", edit dst:)"	refused
+links.lsrk	81	1	code==4	true	refused	6	"if code==4: return apple_links_copy(s: b""missing links: router; supply these capability links"", edit dst:)"	refused
+links.lsrk	83	1	==	!=	refused	7	"if code==6: return apple_links_copy(s: b""missing links: requests, router; supply these capability links"", edit dst:)"	refused
+links.lsrk	83	1	code==6	false	refused	7	"if code==6: return apple_links_copy(s: b""missing links: requests, router; supply these capability links"", edit dst:)"	refused
+links.lsrk	84	1	==	!=	refused	8	"if code==7: return apple_links_copy(s: b""missing links: lists, requests, router; supply these capability links"", edit dst:)"	refused
+links.lsrk	85	1	code==8	true	refused	8	"if code==8: return apple_links_copy(s: b""missing links: account resource classification; regenerate the product links for this plan"", edit dst:)"	refused
+links.lsrk	85	1	==	!=	refused	7	"if code==8: return apple_links_copy(s: b""missing links: account resource classification; regenerate the product links for this plan"", edit dst:)"	refused
+links.lsrk	92	1	==	!=	refused	7	if action==5 or action==6: return 2	refused
+links.lsrk	93	1	action==4 and preferences	true	refused	9	if action==4 and preferences: return 3	refused
+links.lsrk	101	1	<	<=	refused	0	for i in 0..<kinds.len:	refused
+links.lsrk	102	1	apple_links_node(kinds[i])	true	refused	7	if apple_links_node(kinds[i]):	refused
+links.lsrk	108	1	apple_links_foreign(text.tail(start).take(end-start))	false	refused	7	if apple_links_foreign(text.tail(start).take(end-start)): return bits | 2	refused
+seek.lsrk	6	3	1	2	SURVIVED	2	var unused: FixedArray[u64, 1]=fixed_new()	equivalent
+seek.lsrk	6	3	1	0	refused	0	var unused: FixedArray[u64, 1]=fixed_new()	refused
+seek.lsrk	7	1	cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice())	false	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	7	1	cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice())	true	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	7	3	9	10	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	7	3	9	8	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	7	3	0	1	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	7	3	4	3	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	7	3	4	5	refused	2	if cp_any_command(p:, text:, pool:, kind: 4, cursor: 0, edit dst: unused.as_mut_slice()): return 9	refused
+seek.lsrk	8	3	0	1	refused	2	return 0	refused
+identifiers.lsrk	7	1	lo<hi	false	refused	5	while lo<hi:	refused
+identifiers.lsrk	10	1	<	<=	refused	4	if item.slot<slot: lo=mid+1	refused
+identifiers.lsrk	10	1	item.slot<slot	false	refused	5	if item.slot<slot: lo=mid+1	refused
+identifiers.lsrk	16	1	!=	==	refused	4	if row.len!=name.len: return false	refused
+identifiers.lsrk	16	1	row.len!=name.len	true	refused	3	if row.len!=name.len: return false	refused
+identifiers.lsrk	16	1	false	true	refused	4	if row.len!=name.len: return false	refused
+identifiers.lsrk	17	1	<	<=	refused	0	for i in 0..<row.len:	refused
+identifiers.lsrk	18	1	false	true	refused	4	if data.at(row.start+i)!=name[i]: return false	refused
+identifiers.lsrk	18	1	!=	==	refused	5	if data.at(row.start+i)!=name[i]: return false	refused
+identifiers.lsrk	27	1	>	>=	SURVIVED	3	if name.len>old:	equivalent
+identifiers.lsrk	27	1	name.len>old	false	refused	5	if name.len>old:	refused
+identifiers.lsrk	29	1	<	<=	refused	0	for i in 0..<extra:	refused
+identifiers.lsrk	30	1	not data.push(0)	true	refused	4	if not data.push(0):	refused
+identifiers.lsrk	30	1	not	(removed)	refused	4	if not data.push(0):	refused
+identifiers.lsrk	30	1	not data.push(0)	false	refused	5	if not data.push(0):	refused
+identifiers.lsrk	33	1	false	true	refused	4	return false	refused
+identifiers.lsrk	35	1	pos>tail	false	refused	4	while pos>tail:	refused
+identifiers.lsrk	35	1	>	>=	refused	4	while pos>tail:	refused
+identifiers.lsrk	41	1	delta!=0	false	refused	4	if delta!=0:	refused
+identifiers.lsrk	41	1	!=	==	refused	4	if delta!=0:	refused
+identifiers.lsrk	67	1	<	<=	refused	0	for i in index+1..<n:	refused
+identifiers.lsrk	72	1	true	false	SURVIVED	3	return true	equivalent
+identifiers.lsrk	86	1	true	false	refused	4	present=true	refused
+identifiers.lsrk	88	1	not excess and item.node==node and apple_identifier_same(data:, row: item, name:)	true	refused	4	if not excess and item.node==node and apple_identifier_same(data:, row: item, name:):	refused
+identifiers.lsrk	88	1	and	or	refused	4	if not excess and item.node==node and apple_identifier_same(data:, row: item, name:):	refused
+identifiers.lsrk	92	1	==	!=	refused	4	if name.len==0:	refused
+identifiers.lsrk	92	1	name.len==0	false	refused	4	if name.len==0:	refused
+identifiers.lsrk	97	1	not present	false	refused	4	if not present:	refused
+identifiers.lsrk	98	1	not rows.push(fresh)	false	refused	3	if not rows.push(fresh): return 3	refused
+identifiers.lsrk	98	1	not rows.push(fresh)	true	refused	5	if not rows.push(fresh): return 3	refused
+identifiers.lsrk	99	1	not	(removed)	refused	5	if not apple_identifier_resize(edit data:, start:, old:, name:):	refused
+identifiers.lsrk	100	1	not present	false	refused	4	if not present: rows.pop()	refused
+identifiers.lsrk	100	1	not present	true	refused	5	if not present: rows.pop()	refused
+identifiers.lsrk	116	1	next<rows.len	false	refused	4	while next<rows.len:	refused
+identifiers.lsrk	116	1	<	<=	refused	5	while next<rows.len:	refused
+identifiers.lsrk	118	1	row.seen==0	false	refused	3	if row.seen==0:	refused
+identifiers.lsrk	118	1	row.seen==0	true	refused	4	if row.seen==0:	refused
+identifiers.lsrk	127	1	incarnation==0	false	refused	4	if incarnation==0: since.epoch=0	refused
+identifiers.lsrk	127	1	==	!=	refused	3	if incarnation==0: since.epoch=0	refused
+identifiers.lsrk	127	1	incarnation==0	true	refused	3	if incarnation==0: since.epoch=0	refused
+cursor.lsrk	3	3	0	1	refused	2	rows: Arena[AppleIdentifier]=arena_new(0)	refused
+cursor.lsrk	4	3	0	1	refused	2	data: Arena[u8]=arena_new(0)	refused
+cursor.lsrk	5	3	0	1	refused	2	since: AppleCursor=AppleCursor(incarnation: 0, epoch: 0)	refused
+cursor.lsrk	5	3	0	1	refused	3	since: AppleCursor=AppleCursor(incarnation: 0, epoch: 0)	refused
+cursor.lsrk	6	3	0	1	refused	2	next: u32=0	refused
+cursor.lsrk	23	1	==	!=	refused	2	return rows.len==0	refused
+cursor.lsrk	23	3	0	1	refused	3	return rows.len==0	refused
+identifier_io.lsrk	6	1	release	false	refused	2	if release:	refused
+identifier_io.lsrk	6	1	release	true	refused	2	if release:	refused
+identifier_io.lsrk	7	1	live	false	refused	2	if live: return 3	refused
+identifier_io.lsrk	7	1	live	true	refused	3	if live: return 3	refused
+identifier_io.lsrk	7	3	3	4	refused	3	if live: return 3	refused
+identifier_io.lsrk	7	3	3	2	refused	3	if live: return 3	refused
+identifier_io.lsrk	8	3	0	1	refused	3	return 0	refused
+identifier_io.lsrk	9	1	not ready	true	refused	2	if not ready: return 0	refused
+identifier_io.lsrk	9	1	not ready	false	refused	2	if not ready: return 0	refused
+identifier_io.lsrk	9	1	not	(removed)	refused	3	if not ready: return 0	refused
+identifier_io.lsrk	9	3	0	1	refused	3	if not ready: return 0	refused
+identifier_io.lsrk	10	1	live	true	refused	2	if live: return 2	refused
+identifier_io.lsrk	10	1	live	false	refused	3	if live: return 2	refused
+identifier_io.lsrk	10	3	2	1	refused	2	if live: return 2	refused
+identifier_io.lsrk	10	3	2	3	refused	3	if live: return 2	refused
+identifier_io.lsrk	11	3	1	0	refused	2	return 1	refused
+identifier_io.lsrk	11	3	1	2	refused	3	return 1	refused
+identifier_io.lsrk	15	1	!=	==	refused	2	return incarnation!=0	refused
+identifier_io.lsrk	15	3	0	1	refused	3	return incarnation!=0	refused
+admission.lsrk	7	1	==	!=	refused	23	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
+admission.lsrk	7	1	alias==PLAN_NONE	true	SURVIVED	27	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused by oracle/recheck.py
+admission.lsrk	7	1	alias==PLAN_NONE	false	refused	24	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
+admission.lsrk	10	2	+	-	SURVIVED	23	let len=derives[at+1]	refused by oracle/recheck.py
+admission.lsrk	17	1	pc<body.len	false	refused	15	while pc<body.len:	refused
+admission.lsrk	17	1	<	<=	SURVIVED	23	while pc<body.len:	equivalent
+admission.lsrk	19	1	pc==CE_BAD	true	refused	20	if pc==CE_BAD: return false	refused
+admission.lsrk	19	1	==	!=	refused	21	if pc==CE_BAD: return false	refused
+admission.lsrk	19	1	pc==CE_BAD	false	SURVIVED	23	if pc==CE_BAD: return false	equivalent
+admission.lsrk	19	1	false	true	SURVIVED	21	if pc==CE_BAD: return false	refused by oracle/recheck.py
+admission.lsrk	20	1	==	!=	refused	20	if ins.op==35:	refused
+admission.lsrk	20	1	ins.op==35	false	refused	15	if ins.op==35:	refused
+admission.lsrk	20	1	ins.op==35	true	refused	21	if ins.op==35:	refused
+admission.lsrk	22	1	cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)	false	refused	19	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
+admission.lsrk	22	1	cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)	true	SURVIVED	23	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused by oracle/recheck.py
+admission.lsrk	22	1	true	false	refused	19	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
+admission.lsrk	23	1	false	true	refused	20	return false	refused
+admission.lsrk	30	1	<	<=	refused	18	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
+admission.lsrk	30	1	result.len<10	false	SURVIVED	18	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused by oracle/recheck.py
+admission.lsrk	30	1	result.len<10	true	refused	26	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
+admission.lsrk	30	2	<<	>>	SURVIVED	23	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused by oracle/recheck.py
+admission.lsrk	35	1	false	true	SURVIVED	25	"let fault=plan_decode_admitted(data:, admitted: PlanMask(low:, high:), mode: 0, entry: b"""", lent: false, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)"	equivalent
+admission.lsrk	36	1	!=	==	refused	21	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	36	1	fault.tag!=0	false	refused	18	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	36	1	fault.tag!=0	true	refused	22	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	36	2	<<	>>	refused	22	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	42	1	<	<=	refused	1	for id in 0..<PLAN_TABLE_COUNT:	refused
+admission.lsrk	44	1	t.rows==0	true	refused	19	if t.rows==0: continue	refused
+admission.lsrk	44	1	t.rows==0	false	SURVIVED	26	if t.rows==0: continue	equivalent
+admission.lsrk	44	1	==	!=	refused	25	if t.rows==0: continue	refused
+admission.lsrk	47	1	<	<=	refused	0	for field in 0..<fields.len:	refused
+admission.lsrk	48	2	+	-	refused	25	let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])	refused
+admission.lsrk	50	1	tag==10	false	refused	17	if tag==10:	refused
+admission.lsrk	50	1	tag==10	true	refused	22	if tag==10:	refused
+admission.lsrk	50	1	==	!=	refused	26	if tag==10:	refused
+admission.lsrk	50	3	10	11	refused	21	if tag==10:	refused
+admission.lsrk	51	1	<	<=	refused	0	for row in 0..<t.rows:	refused
+admission.lsrk	53	2	>>	<<	refused	23	let body=code.tail(as_u32(bits)).take(as_u32(bits>>32))	refused
+admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	true	refused	19	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
+admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	false	refused	19	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused

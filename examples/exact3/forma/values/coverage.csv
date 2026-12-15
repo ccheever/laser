@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/css.rs,411,src,complete,3,css.lsrk,"K owns the entire reader, errors, byte and depth limits. The Rust adapter reconstructs the typed tree."
+forma/src/measure.rs,666,src,complete,3,measure.lsrk quantity.lsrk value.lsrk,"Kind spelling, typed projections, inference and quantity evaluation with K frames. Rust forwards the requested resolver and reference guard calls."
+forma/src/motion.rs,101,src,complete,3,motion.lsrk,"K owns duration and easing folds, keyword and inference. Rust forwards token callbacks."
+forma/src/residual.rs,369,src,complete,3,residual.lsrk,"K owns all algebra, evaluation, rendering and base-name ordering."
+forma/src/shadow.rs,437,src,complete,3,shadow.lsrk shadow_fold.lsrk shadow_view.lsrk,"K splits and folds rows, validates sizes, resolves base order and renders the columns. Colour requests go to the fold provider."
+forma/src/tokens.rs,56,src,complete,2,tokens.lsrk,Rust const Token::new cannot call runtime K. See E0015 in the report.
+forma/src/typeface.rs,501,src,complete,3,family.lsrk typeface.lsrk,"Type and family folds, inference, spelling, longhands and requested vocabulary and name lookups."
+forma/tests/it/parity.rs,155,test,replayed,3,css.lsrk motion.lsrk value.lsrk oracle/replay.lsrk,"All four unchanged tests passed through the adapter. Includes 24 literal inputs, mixed case easings and corpus declarations. Scheme naming and colour operations still use downstream Rust."

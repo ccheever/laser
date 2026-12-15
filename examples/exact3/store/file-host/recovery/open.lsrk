@@ -1,0 +1,38 @@
+// A separate frozen log was synced before publication. The live file
+// is clamped by the newer head, or by the floor of a newly introduced
+// file. Neither named frame may be lost by this clamp.
+@export_abi
+pub fn fh_certified_end(apart: bool, chain: u64, known: bool, head: u64, introduced: bool, has_floor: bool, floor: u64, frame: u64, shared: bool, live: u64) -> u64:
+	var end: u64=4096
+	if apart:
+		end=chain
+	else:
+		if known:
+			end=chain
+			if head<chain: end=head
+		else:
+			if introduced and has_floor: end=floor
+	if end<frame: end=frame
+	if shared and end<live: end=live
+	return end
+
+@export_abi
+pub fn fh_chain_named(file: u32, file_id: u64, live: u32, target_id: u64, end: u64, actual: u64, zero: bool, cut: bool) -> bool:
+	return file==live and file_id==target_id and end==actual and zero and not cut
+
+@export_abi
+pub fn fh_recover_before_resume(owed: bool, end: u64, allocated: u64) -> bool:
+	return owed or end+%8192>allocated
+
+// 0 recover, 1 a clean read, 2 resume the copy named before
+// certification, 3 resume the currently covered group.
+@export_abi
+pub fn fh_settle_open(present: bool, fresh: bool, unrecorded: bool, rested: bool, certified: bool, previous: bool, copied: bool) -> u32:
+	if not present: return 0
+	if fresh: return 1
+	if unrecorded or rested: return 0
+	if certified:
+		if previous: return 2
+		return 0
+	if copied: return 3
+	return 0

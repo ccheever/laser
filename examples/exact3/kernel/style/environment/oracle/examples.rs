@@ -1,0 +1,462 @@
+use exact_kernel_style::{
+    error::StyleValueError,
+    style::{cells, env},
+    Dimension, Env, Rect, SegmentVar, StyleId, StyleValue,
+};
+fn emit(tag: u32, args: &[u32], s: &str, answer: &str) {
+    let mut bytes = vec![];
+    for v in [tag, s.len() as u32, answer.len() as u32]
+        .iter()
+        .chain(args)
+    {
+        bytes.extend(v.to_le_bytes());
+    }
+    bytes.resize(52, 0);
+    bytes.extend(s.as_bytes());
+    bytes.extend(answer.as_bytes());
+    print!("environment ");
+    for b in bytes {
+        print!("{b:02x}")
+    }
+    println!();
+}
+fn rule(s: &str) {
+    let n = match env::parse(s) {
+        Err(e) => e as u32 + 1,
+        Ok(None) => 0,
+        Ok(Some(Dimension::Env(e, _))) => 0x05000000 | ((e as u32) << 8),
+        Ok(Some(Dimension::Region(r, e, _))) => 0x06000000 | ((r as u32) << 16) | ((e as u32) << 8),
+        Ok(Some(Dimension::Segment(v, x, y, _))) => {
+            0x07000000 | ((v as u32) << 16) | ((y as u32) << 8) | x as u32
+        }
+        Ok(Some(Dimension::Compare(_))) => {
+            0x09000000
+                | ((env::TitleBarVar::from_name(
+                    s.trim()
+                        .strip_prefix("env(")
+                        .unwrap()
+                        .strip_suffix(')')
+                        .unwrap()
+                        .trim(),
+                )
+                .unwrap() as u32)
+                    << 16)
+        }
+        other => panic!("{other:?}"),
+    };
+    emit(
+        0,
+        &[env::linked() as u32, n, env::reads_local_region(s) as u32],
+        s,
+        "",
+    )
+}
+fn row(i: StyleId, s: &str, text: bool) {
+    let value = if text {
+        StyleValue::Text(s.to_owned().into())
+    } else {
+        StyleValue::Number(12.)
+    };
+    let (op, bits, result) = match cells::of(i, &value) {
+        Ok(None) => (0, 0, String::new()),
+        Ok(Some(StyleValue::Number(n))) => (1, (n as f32).to_bits(), String::new()),
+        Ok(Some(StyleValue::Text(v))) => (2, v.len() as u32, v.to_string()),
+        Err(StyleValueError::WrongKind { style, expected }) => {
+            assert_eq!(style, i);
+            (
+                match expected {
+                    "no length: `ch` and `lh` are lengths" => 3,
+                    "px: `ch` and `lh` are not built on this row" => 4,
+                    "a nonnegative length" => 5,
+                    _ => panic!("{expected}"),
+                },
+                0,
+                String::new(),
+            )
+        }
+        other => panic!("{other:?}"),
+    };
+    emit(
+        1,
+        &[
+            i as u32,
+            text as u32,
+            cells::parse(s).map_or(u32::MAX, f32::to_bits),
+            op,
+            bits,
+        ],
+        s,
+        &result,
+    );
+}
+fn main() {
+    spaces();
+    rule("env(safe-area-inset-xx)");
+    names();
+    for linked in [false, true] {
+        if linked {
+            env::link()
+        }
+        for s in [
+            "",
+            "ENV(",
+            "env(",
+            "env()",
+            "env(  )",
+            "env(x)",
+            "env(safe-area-inset-right o)",
+            "env(safe-area-inset-top) x",
+            "env(titlebar-area-x 0)",
+            "var(--exact-readable-content-inset-x)",
+            "--exact---exact-safe-area-corners-inset-",
+            "--exact-",
+            "env(viewport-segment-unknown 1 2)",
+            "env(viewport-segment-width)",
+            "env(viewport-segment-right 2)",
+            "env(viewport-segment-bottom 2 3 4)",
+            "env(\tviewport-segment-height\u{3000}0 0)\n",
+            "env(viewport-segment-width 0 15)",
+        ] {
+            rule(s)
+        }
+        for v in SegmentVar::ALL {
+            for x in [
+                "0",
+                "1",
+                "9",
+                "15",
+                "16",
+                "000000001",
+                "+14",
+                "-1",
+                "+",
+                "00015",
+                "16x",
+                "4294967296",
+                "9999999999999999999999",
+                "/",
+                "0:",
+                "ç",
+            ] {
+                rule(&format!(" env(viewport-segment-{} {x} +1) ", v.name()));
+                rule(&format!("env(viewport-segment-{} 0 {x})", v.name()));
+            }
+            for plus in [
+                0.,
+                -0.,
+                0.1,
+                -100.,
+                f32::MAX,
+                f32::from_bits(1),
+                f32::INFINITY,
+                f32::NAN,
+            ] {
+                let mut css = String::new();
+                env::css(v, 10, 255, plus, &mut css);
+                emit(
+                    2,
+                    &[linked as u32, v as u32, 10, 255, plus.to_bits()],
+                    "",
+                    &css,
+                )
+            }
+        }
+        for v in env::TitleBarVar::ALL {
+            rule(&format!("env(titlebar-area-{})", v.name()))
+        }
+        for e in env::Edge::ALL {
+            rule(&format!("env(safe-area-inset-{})", e.name()));
+            for r in env::Region::ALL {
+                rule(&format!("env({}{})", r.prefix(), e.name()));
+                rule(&format!("var(-{}{})", r.prefix(), e.name()));
+            }
+        }
+    }
+    names();
+    let mut css = String::new();
+    env::css(SegmentVar::Right, 255, 255, 0., &mut css);
+    emit(2, &[1, 5, 255, 255, 0], "", &css);
+    for id in StyleId::ALL {
+        for s in ["1ch", "-0.5Lh"] {
+            row(id, s, true)
+        }
+    }
+    for s in [
+        "2ch",
+        " 1.5lh ",
+        "\t+.5Ch\n",
+        "1e1LH",
+        "ch",
+        "2em",
+        "",
+        "界ch",
+        "é",
+        "light-dark(#000, #fff)",
+        "#ababab",
+        "2 ch",
+        "0ch",
+        ".ch",
+        "1.CH",
+        "\r\n1LH\x0c",
+        "\x0b0ch",
+        "1e38ch",
+        "-0ch",
+        "1e-38ch",
+        "0.1lh",
+    ] {
+        row(StyleId::LineHeight, s, true)
+    }
+    row(StyleId::Width, "2ch", false);
+    for px in [
+        0.0,
+        4.,
+        8.,
+        9.,
+        10.,
+        12.,
+        14.,
+        16.,
+        24.,
+        25.,
+        -8.,
+        -24.,
+        134_217_744.,
+        -134_217_744.,
+        -0.,
+        f32::INFINITY,
+        f32::NAN,
+        f32::from_bits(1),
+        f32::MAX,
+    ] {
+        for c in [8., 16., 0., 3., -8., f32::INFINITY, f32::NAN] {
+            let b = cells::border([px; 4]);
+            let n = cells::space(px, c);
+            let lib = libm::ceil((f64::from(px) / f64::from(c)).abs() - 0.5).max(0.);
+            let value = if lib == 0. {
+                0.
+            } else {
+                ((lib * f64::from(c)) as f32).copysign(px)
+            };
+            assert!(n.to_bits() == value.to_bits() || n.is_nan() && value.is_nan());
+            let mut words = vec![
+                px.to_bits(),
+                c.to_bits(),
+                value.to_bits(),
+                b[0].to_bits(),
+                b[1].to_bits(),
+            ];
+            for enabled in [false, true] {
+                let env = Env::default().with_cell_spaces(enabled);
+                words.push(cells::gap(&env, px, c).to_bits());
+                if let Dimension::Points(v) = Dimension::Points(px).spaced(&env, c) {
+                    words.push(v.to_bits())
+                }
+            }
+            emit(3, &words, "", "")
+        }
+    }
+    for (cols, rows, len) in [
+        (0, 0, 0),
+        (0, 1, 0),
+        (1, 0, 0),
+        (1, 1, 0),
+        (1, 1, 1),
+        (1, 2, 2),
+        (2, 2, 3),
+        (3, 2, 6),
+        (255, 255, 1),
+    ] {
+        let segments = (0..len).map(|i| Rect::new(i as f32, 2., 3., 4.)).collect();
+        let e = Env::default().with_segments(cols, rows, segments);
+        for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (3, 2), (255, 255)] {
+            emit(
+                4,
+                &[
+                    cols.into(),
+                    rows.into(),
+                    len,
+                    x.into(),
+                    y.into(),
+                    e.segments_consistent() as u32,
+                    e.segment(x, y).map_or(u32::MAX, |v| v.x as u32),
+                ],
+                "",
+                "",
+            )
+        }
+    }
+    for r in [
+        Rect::new(-0., -0., -0., -0.),
+        Rect::new(1., -2., 3., 7.),
+        Rect::new(33554432., 2., 1., 4.),
+        Rect::new(65536., 65537., -65536., -65537.),
+        Rect::new(33554430., 33554432., -33554430., -33554432.),
+        Rect::new(f32::INFINITY, 0., 0., 1.),
+        Rect::new(0., f32::NEG_INFINITY, 0., 1.),
+        Rect::new(0., 0., f32::INFINITY, 1.),
+        Rect::new(0., 0., 1., f32::INFINITY),
+    ] {
+        let e = Env::default().with_segments(2, 1, vec![r, r]);
+        for v in SegmentVar::ALL {
+            for plus in [-0., 0., -33554432., 1., f32::MAX] {
+                let Dimension::Points(result) = Dimension::Segment(v, 1, 0, plus).resolve(&e)
+                else {
+                    panic!()
+                };
+                emit(
+                    5,
+                    &[
+                        r.x.to_bits(),
+                        r.y.to_bits(),
+                        r.width.to_bits(),
+                        r.height.to_bits(),
+                        r.is_finite() as u32,
+                        v as u32,
+                        v.of(&r).to_bits(),
+                        plus.to_bits(),
+                        result.to_bits(),
+                    ],
+                    "",
+                    "",
+                )
+            }
+        }
+        for v in env::TitleBarVar::ALL {
+            emit(
+                6,
+                &[
+                    r.x.to_bits(),
+                    r.y.to_bits(),
+                    r.width.to_bits(),
+                    r.height.to_bits(),
+                    v as u32,
+                    v.of(&r).to_bits(),
+                ],
+                "",
+                "",
+            )
+        }
+    }
+}
+
+fn names() {
+    for s in [
+        "",
+        "top",
+        "right",
+        "bottom",
+        "left",
+        "width",
+        "height",
+        "titlebar-area-x",
+        "titlebar-area-y",
+        "titlebar-area-width",
+        "titlebar-area-height",
+        "-exact-layout-margins-inset-top",
+        "-exact-safe-area-corners-inset-bottom",
+        "-exact-readable-content-inset-top",
+        "-exact-readable-content-corners-inset-right",
+        "-exact-layout-margins-corners-inset-left",
+        "-exact-safe-area-corners-inset-x",
+    ] {
+        let tag = |n: Option<u32>| n.unwrap_or(u32::MAX);
+        emit(
+            7,
+            &[
+                tag(env::Edge::from_name(s).map(|e| e as u32)),
+                tag(env::Region::from_name(s).map(|(r, e)| ((r as u32) << 8) | e as u32)),
+                tag(SegmentVar::from_name(s).map(|v| v as u32)),
+                tag(env::TitleBarVar::from_name(s).map(|t| t as u32)),
+            ],
+            s,
+            "",
+        );
+    }
+    for kind in 0..=255u8 {
+        for (x, y) in [(0, 0), (15, 15), (16, 15), (15, 16)] {
+            let v = match exact_kernel_style::style::probe_decode(kind, 1., x, y) {
+                Some(Dimension::Segment(v, a, b, 1.)) if (a, b) == (x, y) => v as u32,
+                None => u32::MAX,
+                other => panic!("{other:?}"),
+            };
+            emit(
+                8,
+                &[env::linked() as u32, kind.into(), x.into(), y.into(), v],
+                "",
+                "",
+            )
+        }
+    }
+    for v in SegmentVar::ALL {
+        let name = format!("viewport-segment-{}", v.name());
+        for (x, y) in [("1", "+0"), ("1", "-1"), ("1", "16")] {
+            let n = match exact_kernel_style::style::probe_named(&name, &[x, y]) {
+                Ok(Dimension::Segment(v, x, y, _)) => {
+                    0x07000000 | ((v as u32) << 16) | ((y as u32) << 8) | x as u32
+                }
+                Err(e) => e as u32 + 1,
+                other => panic!("{other:?}"),
+            };
+            emit(9, &[env::linked() as u32, n], &name, y)
+        }
+    }
+}
+
+fn spaces() {
+    let dims = [
+        Dimension::Calc(0., 14.),
+        Dimension::Calc(-0., 14.),
+        Dimension::Calc(10., 8.),
+        Dimension::Percent(10.),
+        Dimension::Auto,
+        Dimension::Points(8.0),
+        Dimension::parse_calc("calc(0% + 14px + 0vw)").unwrap(),
+        Dimension::parse_calc("calc(50% + 8px + 0vw)").unwrap(),
+        Dimension::parse_calc("min(12%, 32px)").unwrap(),
+    ];
+    for enabled in [true, false] {
+        let env = Env::default().with_cell_spaces(enabled);
+        for d in &dims {
+            let (tag, a, b, mask) = match d.resolve(&env) {
+                Dimension::Points(v) => (2, v, 0., 0),
+                Dimension::Calc(p, v) => (4, p, v, 0),
+                Dimension::Compare(c) => {
+                    let a = c.value(&env, Some(0.));
+                    let b = c.value(&env, Some(1e4));
+                    (
+                        9,
+                        a.unwrap_or_default(),
+                        b.unwrap_or_default(),
+                        u32::from(a.is_some()) + 2 * u32::from(b.is_some()),
+                    )
+                }
+                _ => (0, 0., 0., 0),
+            };
+            for cell in [8f32, 16f32] {
+                let got = d.spaced(&env, cell);
+                let (op, bits) = match got {
+                    Dimension::Points(n) if enabled => (1, n.to_bits()),
+                    other => {
+                        assert_eq!(d, &other);
+                        (0, 0)
+                    }
+                };
+                emit(
+                    10,
+                    &[
+                        enabled as u32,
+                        cell.to_bits(),
+                        tag,
+                        a.to_bits(),
+                        b.to_bits(),
+                        mask,
+                        op,
+                        bits,
+                    ],
+                    "",
+                    "",
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+#!/bin/bash
+if [[ -n ${K_SHELL_ENV:-} ]]; then source "$K_SHELL_ENV"; fi
+args=()
+for arg in "$@"; do
+    if [[ "$arg" != -fuse-ld=lld ]]; then args+=("$arg"); fi
+done
+exec "$HOST_CLANG" -ffp-contract=off "${args[@]}"

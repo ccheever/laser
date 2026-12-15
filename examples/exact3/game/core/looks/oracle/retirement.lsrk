@@ -1,0 +1,98 @@
+// Specialize Retired to a unique allocation token per (generation,key).
+// Tokens below n denote the original field, and [n,2*n) the replacement
+// or interrupted declaration. A failed destructor consumes its token.
+fn gc_looks_retired_present(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], edit log: Slice[u64], edit retired: Slice[u64], keys: Slice[u8], n, value: u32) -> bool:
+	facets fuel
+	var edits: FixedArray[u64, 160]=fixed_new()
+	if not gc_looks_prepare(edit s:): return false
+	for i in 0..<n:
+		let key=GcLooksKey(instance: true, pair: 0, span: gc_looks_pair(a: i*4, b: 4), look: 1)
+		var token=i
+		if value!=0: token=token+n
+		let status=gc_looks_stage(edit s:, rows:, order:, free_slots: holes, keys:, edit edits: edits.as_mut_slice(), key:, value: as_u64(token), scope: 0, remove: value==2, log_kept: false, slot: 0, born: 0)
+		if status!=0: return false
+	if value==3: return gc_looks_abort(edit s:, edits: edits.as_slice(), edit retired:)
+	return gc_looks_publish(edit s:, edit rows:, edit order:, edit free_slots: holes, keys:, edits: edits.as_slice(), edit log:, edit retired:, breaks: GcSpan(first: 0, count: 0))
+
+// The dead run remains in frame staging while its prior rows depart.
+// Keep its cursor and its detached release loan separate from the store.
+fn gc_looks_test_cleanup(n, expected: u32, dead, bulk: bool) -> bool:
+	facets fuel
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var rows: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 256]=fixed_new()
+	var order: FixedArray[u32, 16]=fixed_new()
+	var holes: FixedArray[u32, 16]=fixed_new()
+	var retired: FixedArray[u64, 32]=fixed_new()
+	var abandoned: FixedArray[u64, 16]=fixed_new()
+	var refs: FixedArray[u32, 32]=fixed_new()
+	var dropped: FixedArray[u32, 32]=fixed_new()
+	var s=gc_looks_default()
+	var pending=gc_looks_default()
+	if not gc_looks_make_claims(edit keys: keys.as_mut_slice(), edit refs: refs.as_mut_slice(), n:): return false
+	if not gc_looks_retired_present(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), keys: keys.as_slice(), n:, value: 0): return false
+	if dead:
+		if not gc_looks_retired_present(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: abandoned.as_mut_slice(), keys: keys.as_slice(), n:, value: 3): return false
+		if s.live!=n or s.serial!=1 or s.releases!=n: return false
+		pending.releases=s.releases
+		s.releases=0
+	else:
+		if not gc_looks_retired_present(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), keys: keys.as_slice(), n:, value: 1): return false
+		if s.live!=n or s.serial!=2 or s.releases!=0: return false
+	if not gc_looks_retired_present(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), keys: keys.as_slice(), n:, value: 2): return false
+	if not gc_looks_cleanup_retry(edit s:, edit pending:, retired: retired.as_slice(), abandoned: abandoned.as_slice(), edit refs: refs.as_mut_slice(), edit dropped: dropped.as_mut_slice(), n:, expected:, dead:, bulk:): return false
+	return gc_looks_released(refs: refs.as_slice(), dropped: dropped.as_slice(), n:)
+
+fn gc_looks_make_claims(edit keys: Slice[u8], edit refs: Slice[u32], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		keys[4*i]=as_u8(i)
+		refs[i]=1
+		refs[n+i]=1
+	return true
+
+fn gc_looks_released(refs, dropped: Slice[u32], n: u32) -> bool:
+	facets fuel
+	let total=n*2
+	for i in 0..<total:
+		if refs[i]!=0 or dropped[i]!=1: return false
+	return true
+
+fn gc_looks_cleanup_retry(edit s: GcLooks, edit pending: GcLooks, retired, abandoned: Slice[u64], edit refs: Slice[u32], edit dropped: Slice[u32], n, expected: u32, dead, bulk: bool) -> bool:
+	facets fuel
+	var failures: u32=0
+	let attempts=expected+1
+	for attempt in 0..<attempts:
+		if not gc_looks_is_empty(s): return false
+		let status=gc_looks_cleanup_attempt(edit s:, edit pending:, retired:, abandoned:, edit refs:, edit dropped:, n:, dead:, bulk:)
+		if attempt<expected:
+			if status!=1: return false
+			failures=failures+1
+		else:
+			if status!=0: return false
+	return failures==expected
+
+// 0 finished, 1 failed destructor with cleanup pending, 2 violated claim.
+fn gc_looks_cleanup_attempt(edit s: GcLooks, edit pending: GcLooks, retired, abandoned: Slice[u64], edit refs: Slice[u32], edit dropped: Slice[u32], n: u32, dead, bulk: bool) -> u32:
+	facets fuel
+	var claim=GcLooksClaim(token: 0)
+	while true:
+		var staging=false
+		if not gc_looks_retire(edit s:, retired:, edit value: claim):
+			staging=true
+			if not gc_looks_retire(edit s: pending, retired: abandoned, edit value: claim): return 0
+		if claim.token>=as_u64(n*2): return 2
+		let id=as_u32(claim.token)
+		if refs[id]!=1: return 2
+		refs[id]=refs[id]-1
+		dropped[id]=dropped[id]+1
+		if not dead or staging:
+			if dead and id<n: return 2
+			// A broken bulk clear loses the tail on its first failure.
+			if bulk:
+				if staging:
+					pending.cursor=pending.releases
+				else:
+					s.cursor=s.releases
+			return 1
+	return 2

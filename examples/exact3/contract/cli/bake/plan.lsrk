@@ -1,0 +1,66 @@
+// exact-plan-analysis directory slots 1..4. Resource names follow
+// the projected tables at the extent in word 22.
+fn cli_bake_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<96: return false
+	for t in 1..<5:
+		let off=s.read_u32_le(t*4)
+		if off>s.len-4: return false
+		let count=pa_count(s:, t:)
+		var pos=off+4
+		if t==1:
+			for i in 0..<count:
+				if s.len-pos<4: return false
+				let n=s.read_u32_le(pos)
+				pos+=4
+				if n>s.len-pos: return false
+				if base_validate(s.tail(pos).take(n))!=as_u64(n): return false
+				pos+=n
+		else:
+			if count>(s.len-pos)/as_u32(PA_WIDTH[t]): return false
+	let names=s.read_u32_le(88)
+	let resources=pa_count(s:, t: 4)
+	if names>s.len or resources>(s.len-names)/4: return false
+	let strings=pa_count(s:, t: 1)
+	let types=pa_count(s:, t: 2)
+	let fields=pa_count(s:, t: 3)
+	for i in 0..<resources:
+		let r=pa_row(s:, t: 4, i:)
+		if s.read_u32_le(r)>=strings or s.read_u32_le(names+i*4)>=strings: return false
+		if s.read_u32_le(r+4)>=types: return false
+	for i in 0..<types:
+		let r=pa_row(s:, t: 2, i:)
+		let elem=s.read_u32_le(r+4)
+		if elem!=PA_FULL and elem>=types: return false
+		let first=s.read_u32_le(r+8)
+		if first>fields or s.read_u32_le(r+12)>fields-first: return false
+		if s.read_u32_le(r+16)>=strings: return false
+	for i in 0..<fields:
+		let r=pa_row(s:, t: 3, i:)
+		if s.read_u32_le(r)>=strings or s.read_u32_le(r+4)>=types: return false
+	return true
+
+fn cli_bake_is(s: Slice[u8], id: u32, key: Slice[u8]) -> bool:
+	let a=pa_str(s:, i: id)
+	return a.len==key.len and s.eq_at(a.offset,key)
+
+fn cli_bake_add(edit d: Slice[u8], p: u64, text: Slice[u8]) -> u64:
+	let end=p+as_u64(text.len)
+	if end<=as_u64(d.len):
+		for i in 0..<text.len: d[as_u32(p)+i]=text[i]
+	return end
+
+fn cli_bake_name(s: Slice[u8], id: u32, edit d: Slice[u8], p: u64) -> u64:
+	let a=pa_str(s:, i: id)
+	return cli_bake_add(edit d:, p:, text: s.tail(a.offset).take(a.len))
+
+fn cli_bake_finish(p: u64, size: u32) -> i64:
+	if p>4294967295: return -3
+	if p>as_u64(size): return -1
+	return as_i64(p)
+
+fn cli_bake_elem(s: Slice[u8], ty, kind: u32) -> u32:
+	if s.read_u32_le(ty)!=kind: return PA_FULL
+	let id=s.read_u32_le(ty+4)
+	if id==PA_FULL: return PA_FULL
+	return pa_row(s:, t: 2, i: id)

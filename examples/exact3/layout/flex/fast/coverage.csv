@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/flex/src/fast_path.rs,353,src,complete,3,admission.lsrk stack.lsrk,K owns admission and diagnosis including BoxChildren progression and property names. K owns bases and reverse share distribution.
+layout/flex/tests/fast_path_equal.rs,1028,test,replayed,3,admission.lsrk stack.lsrk,All ten test inputs contribute Rust observations including inline successes. The unchanged assertions run over the linked library.

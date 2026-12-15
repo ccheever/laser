@@ -1,0 +1,133 @@
+@export_abi
+pub fn pt_budget(request,limit: u64) -> bool:
+	return request>0 and request<=limit
+
+@export_abi
+pub fn pt_limit(value: u64) -> bool:
+	return value!=0
+
+@export_abi
+pub fn pt_checkpoint(exists: bool, count,limit: u64) -> bool:
+	return exists or count<limit
+
+// The simulator supplies completion of each requested event. A refused
+// batch must restore the in-place checkpoint to preserve delivery.
+// 0 no work, 1 capture, 2 send, 3 restore, 4 extend, 5 fork prefix.
+@export_abi
+pub fn pt_admit(n,done: u64, captured,failed,unique: bool) -> u32:
+	if n==0: return 0
+	if not captured: return 1
+	if failed: return 3
+	if done<n: return 2
+	if unique: return 4
+	return 5
+
+@export_abi
+pub fn pt_drive(paused: bool, count,tick: u64, edit pin: Slice[u64]) -> bool:
+	if paused or pin.len<2: return false
+	pin[0]=tick
+	pin[1]=count
+	return true
+
+// Preorder predicate row: tag, depth, comparison, value type, u64
+// operand, then length-prefixed key. Disjunctions preserve leaf order.
+// Success uses bit 8 for the fact callback request. Refusals include
+// the offset of the offending predicate in the high word.
+@export_abi
+pub fn pt_validate(nodes: Slice[u8], limit: u64) -> u64:
+	var p: u32=0
+	var facts: u64=0
+	for i in 0..<nodes.len:
+		if p==nodes.len: break
+		let at=as_u64(p)<<32
+		if nodes.len-p<16: return at|6
+		if as_u32(nodes[p+1])>PT_MAX_STOP_DEPTH: return at|1
+		let kind=nodes[p]
+		let value=nodes.read_u64_le(p+4)
+		if kind==0:
+			if value==0: return at|2
+			if value>limit: return at|3
+		if kind==4 and nodes[p+3]!=1 and nodes[p+3]!=2: return at|4
+		if kind==5 and value==0: return at|5
+		if kind==3 or kind==4: facts=256
+		let n=nodes.read_u32_le(p+12)
+		if n>nodes.len-p-16: return at|6
+		p=p+16+n
+	return facts
+
+fn pt_cmp(cmp: u8, a,b: i64) -> bool:
+	if cmp==0: return a<b
+	if cmp==1: return a<=b
+	if cmp==2: return a==b
+	if cmp==3: return a!=b
+	if cmp==4: return a>=b
+	return a>b
+
+// Each fact/event is two length-prefixed strings. Fact payload starts
+// with its type, preserving the difference between Milli and Int.
+fn pt_after(s: Slice[u8], p: u32) -> u32:
+	return p+4+s.read_u32_le(p)
+
+fn pt_lookup(s,key: Slice[u8]) -> u32:
+	var p: u32=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		let next=pt_after(s:,p:)
+		let tail=s.tail(p+4)
+		if pt_equal(a: tail.take(next-p-4),b: key): return next
+		p=pt_after(s:,p: next)
+	return 0
+
+fn pt_changed(a,b: Slice[u8], x,y: u32) -> bool:
+	if x==0 or y==0: return x!=y
+	let left=a.tail(x+4)
+	let right=b.tail(y+4)
+	return not pt_equal(a: left.take(a.read_u32_le(x)),b: right.take(b.read_u32_le(y)))
+
+fn pt_stop(nodes,baseline,now,events: Slice[u8], p: u32, stepped: u64, paused: bool) -> bool:
+	let kind=nodes[p]
+	let value=nodes.read_u64_le(p+4)
+	if kind==0: return stepped!=0 and stepped>=value
+	if kind==2: return paused==(value!=0)
+	if kind==5: return false
+	let tail=nodes.tail(p+16)
+	let key=tail.take(nodes.read_u32_le(p+12))
+	if kind==1: return stepped!=0 and pt_lookup(s: events,key:)!=0
+	let pos=pt_lookup(s: now,key:)
+	if kind==3:
+		if stepped==0: return false
+		let old=pt_lookup(s: baseline,key:)
+		return pt_changed(a: baseline,b: now,x: old,y: pos)
+	if pos==0 or now[pos+4]!=nodes[p+3]: return false
+	let actual=as_i64(now.read_u64_le(pos+5))
+	return pt_cmp(cmp: nodes[p+2],a: actual,b: as_i64(value))
+
+// The host supplies fresh observations after each single step. A level
+// match at tick zero or a post-tick match wins over pause and timeout.
+@export_abi
+pub fn pt_advance(nodes,baseline,now,events: Slice[u8], stepped,limit: u64, paused: bool) -> u32:
+	var p: u32=0
+	for i in 0..<nodes.len:
+		if p==nodes.len: break
+		if pt_stop(nodes:,baseline:,now:,events:,p:,stepped:,paused:): return 4+i
+		p=p+16+nodes.read_u32_le(p+12)
+	if stepped>=limit:
+		if nodes.len==0: return 1
+		return 3
+	if paused: return 2
+	return 0
+
+@export_abi
+pub fn pt_elapsed(start,end: u64) -> u64:
+	if end<start: return 0
+	return end-start
+
+// 0 starts a world or attaches a provider, 1 invalidates a snapshot.
+// A reset dominates later changes until the callback has completed.
+// 2 polls for work and 3 acknowledges a successful reset or sync.
+@export_abi
+pub fn pt_sync(state,op: u32) -> u32:
+	if op==0: return 3
+	if op==1: return state|2
+	if op==2: return pt_look_request(reset: (state&1)!=0,dirty: (state&2)!=0)
+	return 0

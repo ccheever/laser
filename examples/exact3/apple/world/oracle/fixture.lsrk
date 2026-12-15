@@ -1,0 +1,29 @@
+pub fn test_aw_fixture_counter() -> bool:
+	facets fuel
+	if not aw_fixture_message(b"world.say") or aw_fixture_message(b"world.sat") or aw_fixture_message(b""): return false
+	if aw_fixture_sum(prior: 4294967294, count: 1)!=4294967295 or aw_fixture_sum(prior: 4294967294, count: 2)!=4294967295: return false
+	if aw_fixture_sum(prior: 3, count: 2)!=5: return false
+	var state=AwFixture(known: false, taps: 0, messages: 0, haptic: 0)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var short: FixedArray[u8, 63]=fixed_new()
+	if aw_fixture_record(edit state:, taps: 0, messages: 0, edit dst: short.as_mut_slice())!=0 or state.known: return false
+	if aw_fixture_record(edit state:, taps: 0, messages: 0, edit dst: dst.as_mut_slice())!=40: return false
+	if not dst.as_slice().eq_at(0,b"{\"presented\":true,\"taps\":0,\"messages\":0}"): return false
+	if aw_fixture_record(edit state:, taps: 0, messages: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if aw_fixture_record(edit state:, taps: 1, messages: 0, edit dst: dst.as_mut_slice())!=40: return false
+	if aw_fixture_record(edit state:, taps: 1, messages: 10, edit dst: dst.as_mut_slice())!=41: return false
+	if aw_fixture_record(edit state:, taps: 4294967295, messages: 4294967295, edit dst: dst.as_mut_slice())!=58: return false
+	if not dst.as_slice().eq_at(0,b"{\"presented\":true,\"taps\":4294967295,\"messages\":4294967295}"): return false
+	if aw_fixture_haptics(edit state:, taps: 3)!=3 or aw_fixture_haptics(edit state:, taps: 3)!=0: return false
+	if aw_fixture_haptics(edit state:, taps: 1)!=0 or aw_fixture_haptics(edit state:, taps: 2)!=1: return false
+	let a=aw_fixture_anchor(x: 320.0, y: 640.0, taps: 2)
+	return a.id==1 and a.screen_x==168.0 and a.screen_y==320.0 and a.depth==2.0 and a.visible
+
+pub fn test_aw_held_dispatch() -> bool:
+	if aw_release(previous: 0, paired: true, held: true)!=1 or aw_release(previous: 1, paired: true, held: true)!=2: return false
+	if aw_release(previous: 1, paired: false, held: true)!=3 or aw_release(previous: 1, paired: false, held: false)!=0: return false
+	if aw_release(previous: 2, paired: true, held: true)!=3 or aw_release(previous: 3, paired: true, held: true)!=0: return false
+	if aw_release(previous: 2, paired: true, held: false)!=0: return false
+	if aw_batch_end(steps: 3, extra: 5)!=8 or aw_batch_end(steps: AW_MAX, extra: 4)!=AW_MAX: return false
+	if aw_next(owes: false, dirty: false) or not aw_next(owes: true, dirty: false) or not aw_next(owes: false, dirty: true): return false
+	return aw_identity(allow_any: true, accepted: false) and aw_identity(allow_any: false, accepted: true) and not aw_identity(allow_any: false, accepted: false)

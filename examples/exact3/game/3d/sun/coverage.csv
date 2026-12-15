@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/cascade.rs,412,src,complete,3,cascade.lsrk plan.lsrk shader.lsrk templates.lsrk,Fits and splits plus registration commands and receiver WGSL. Root overlay runs rigid and moving paths
+game/3d/src/shadow_quality.rs,161,src,complete,3,shadow_quality.lsrk cascade.lsrk shader.lsrk templates.lsrk,Guard and room invariant plus high quality core and development edits
+game/3d/tests/cascades.rs,149,test,replayed,3,cascade.lsrk plan.lsrk,Five development cases including both seeded cache regressions
+game/3d/tests/cover.rs,68,test,replayed,3,cascade.lsrk shadow_quality.lsrk,Both edge coverage and the seeded fixed padding case
+game/3d/tests/seams.rs,126,test,replayed,3,cascade.lsrk shader.lsrk,Original stepped seam scene
+game/3d/tests/shadow.rs,555,test,replayed,3,cascade.lsrk shader.lsrk ../values/lib.lsrk ../values/encode.lsrk,All 24 development cases called K. Seven exercise the values layer without calling the sun group
+game/3d/tests/shadow_quality.rs,672,test,replayed,3,cascade.lsrk shader.lsrk shadow_quality.lsrk ../values/lib.lsrk,All seven debug cases including a radius rejection that uses only K settings before Rust producer validation

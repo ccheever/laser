@@ -1,0 +1,90 @@
+// Packed items use five u64 cells so handles retain all bits. Stable merge
+// order is group, sampling class, descending height and width, then handle.
+fn ab_item_before(items: Slice[u64], i,j: u32) -> bool:
+	let a=i*5
+	let b=j*5
+	if items[a]!=items[b]: return items[a]<items[b]
+	if items[a+1]!=items[b+1]: return items[a+1]<items[b+1]
+	if items[a+3]!=items[b+3]: return items[a+3]>items[b+3]
+	if items[a+2]!=items[b+2]: return items[a+2]>items[b+2]
+	return items[a+4]<items[b+4]
+
+fn ab_merge_items(items: Slice[u64], edit order: Slice[u32], edit work: Slice[u32], start,mid,end: u32) -> bool:
+	var a=start
+	var b=mid
+	for i in start..<end:
+		if b==end or (a<mid and not ab_item_before(items:, i: order[b], j: order[a])):
+			work[i]=order[a]
+			a+=1
+		else:
+			work[i]=order[b]
+			b+=1
+	for i in start..<end:
+		order[i]=work[i]
+	return true
+
+fn ab_sort_items(items: Slice[u64], edit order: Slice[u32], edit work: Slice[u32]) -> bool:
+	facets fuel
+	let n=items.len/5
+	for i in 0..<n:
+		order[i]=i
+	var width: u32=1
+	while width<n:
+		var i: u32=0
+		while i+width<n:
+			var end=i+width*2
+			if end>n: end=n
+			let _=ab_merge_items(items:, edit order:, edit work:, start: i, mid: i+width, end:)
+			i=end
+		width=width*2
+	return true
+
+// One cursor per sampling class. Slots are previous group, layers opened,
+// horizontal position, vertical position and current shelf height.
+@export_abi
+pub fn ab_place(items: Slice[u64], layer: u32, share: bool, edit order: Slice[u32], edit work: Slice[u32], edit places: Slice[u32], edit used: Slice[u32]) -> bool:
+	let n=items.len/5
+	if items.len%5!=0 or used.len%2!=0: return false
+	if order.len<n or work.len<n or places.len/3<n: return false
+	for i in 0..<n:
+		let p=i*5
+		if items[p]>=as_u64(used.len/2) or items[p+1]>1: return false
+		if items[p+2]>4294967295 or items[p+3]>4294967295: return false
+	let _=ab_sort_items(items:, edit order:, edit work:)
+	var cursor: FixedArray[u32,10]=fixed_new()
+	for i in 0..<used.len:
+		used[i]=0
+	for i in 0..<n:
+		let idx=order[i]
+		let p=idx*5
+		let group=as_u32(items[p])
+		let kind=as_u32(items[p+1])
+		let width=as_u32(items[p+2])
+		let height=as_u32(items[p+3])
+		let c=kind*5
+		var next=cursor[c+1]
+		var x=cursor[c+2]
+		var y=cursor[c+3]
+		var shelf=cursor[c+4]
+		if not share and cursor[c]!=group: next=0
+		if next!=0 and x>0 and as_u64(x)+as_u64(width)>as_u64(layer):
+			x=0
+			y+=shelf
+			shelf=0
+		if next==0 or as_u64(y)+as_u64(height)>as_u64(layer):
+			next+=1
+			x=0
+			y=0
+			shelf=0
+			let g=group*2+kind
+			used[g]=used[g]+1
+		places[idx*3]=next-1
+		places[idx*3+1]=x
+		places[idx*3+2]=y
+		cursor[c]=group
+		cursor[c+1]=next
+		cursor[c+2]=x+width
+		cursor[c+3]=y
+		if height>shelf: shelf=height
+		cursor[c+4]=shelf
+	return true

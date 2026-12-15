@@ -1,0 +1,65 @@
+file	line	class	was	became	result	seconds	source
+navigation/entries.lsrk	10	1	!=	==	refused	4	if cols[at]==column and cols[at+3]!=0:
+navigation/entries.lsrk	19	1	n>order.len or raw.len>dst.len	false	refused	4	if n>order.len or raw.len>dst.len: return -1
+navigation/entries.lsrk	22	1	<	<=	refused	0	for i in 0..<n:
+navigation/entries.lsrk	23	1	true	false	refused	4	if raw[5*i+4]!=0: tabbed=true
+navigation/entries.lsrk	23	1	!=	==	refused	4	if raw[5*i+4]!=0: tabbed=true
+navigation/entries.lsrk	24	1	<	<=	refused	0	for i in 0..<n:
+navigation/entries.lsrk	32	1	>	>=	refused	4	if col>255: col=0
+navigation/entries.lsrk	32	1	col>255	false	refused	4	if col>255: col=0
+navigation/entries.lsrk	33	1	present>255	false	refused	4	if present>255: present=0
+navigation/entries.lsrk	35	1	and	or	refused	4	if cols.len>4 and modal==0: xy=ah_nav_geometry(cols:, column: col)
+navigation/entries.lsrk	35	1	cols.len>4 and modal==0	false	refused	4	if cols.len>4 and modal==0: xy=ah_nav_geometry(cols:, column: col)
+navigation/entries.lsrk	35	1	==	!=	refused	3	if cols.len>4 and modal==0: xy=ah_nav_geometry(cols:, column: col)
+navigation/entries.lsrk	36	1	!=	==	refused	4	var selected=as_u32(id)!=0
+navigation/entries.lsrk	38	1	!=	==	refused	4	selected=not tabbed or raw[at+4]!=0
+navigation/entries.lsrk	40	1	ranged	true	refused	4	if ranged: selected=first<=position and position<end
+navigation/entries.lsrk	42	1	selected	true	refused	4	if selected: flags=flags|0x10000
+navigation/entries.lsrk	43	1	scene_back_guarded(stack)	true	refused	4	if scene_back_guarded(stack): flags=flags|0x20000
+navigation/entries.lsrk	44	1	has_top and top==raw[at]	false	refused	4	if has_top and top==raw[at]: flags=flags|0x80000
+navigation/entries.lsrk	54	1	<	<=	refused	0	for i in 0..<popped.len:
+navigation/entries.lsrk	55	1	true	false	refused	4	if popped[i]==visit: return true
+navigation/entries.lsrk	56	1	false	true	refused	3	return false
+navigation/entries.lsrk	62	1	r.outlet!=outlet or r.selected==0 or r.modal_group!=0	true	refused	4	if r.outlet!=outlet or r.selected==0 or r.modal_group!=0: continue
+navigation/entries.lsrk	62	1	or	and	refused	4	if r.outlet!=outlet or r.selected==0 or r.modal_group!=0: continue
+navigation/entries.lsrk	63	1	ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit)	false	refused	4	if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+navigation/entries.lsrk	64	1	f32_from_bits(r.col_w)>0.0	true	refused	4	if f32_from_bits(r.col_w)>0.0: return true
+navigation/entries.lsrk	65	1	false	true	refused	3	return false
+navigation/entries.lsrk	69	1	row.modal_group!=0	true	refused	3	if row.modal_group!=0: return false
+navigation/entries.lsrk	70	1	row.column<8	true	refused	4	if row.column<8:
+navigation/entries.lsrk	70	1	row.column<8	false	refused	4	if row.column<8:
+navigation/entries.lsrk	72	1	cols[4*i]==as_u32(row.column) and cols[4*i+3]==0	false	refused	4	if cols[4*i]==as_u32(row.column) and cols[4*i+3]==0: return true
+navigation/entries.lsrk	82	1	<	<=	refused	0	for i in 0..<parts.len:
+navigation/entries.lsrk	94	1	<	<=	refused	0	for i in 0..<rows.len/5:
+navigation/entries.lsrk	95	1	order[i]!=i+1	false	refused	4	if order[i]!=i+1: continue
+navigation/entries.lsrk	97	1	ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit)	true	refused	3	if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+navigation/entries.lsrk	97	1	or	and	refused	4	if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+navigation/entries.lsrk	97	1	ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit)	false	refused	3	if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+navigation/entries.lsrk	108	1	effects[i]==1	true	refused	4	if effects[i]==1:
+navigation/entries.lsrk	115	1	<	<=	refused	0	for i in 0..<nodes.len:
+navigation/entries.lsrk	116	1	nodes[i]==id	false	refused	4	if nodes[i]==id: return true
+navigation/entries.lsrk	116	1	==	!=	refused	4	if nodes[i]==id: return true
+navigation/entries.lsrk	116	1	true	false	refused	4	if nodes[i]==id: return true
+navigation/entries.lsrk	124	1	or	and	refused	4	if rows.len%5!=0 or cols.len%4!=0: return -2
+navigation/entries.lsrk	124	1	rows.len%5!=0 or cols.len%4!=0	true	refused	3	if rows.len%5!=0 or cols.len%4!=0: return -2
+navigation/entries.lsrk	124	1	!=	==	refused	4	if rows.len%5!=0 or cols.len%4!=0: return -2
+navigation/entries.lsrk	126	1	or	and	refused	4	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	126	1	<	<=	refused	4	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	126	1	or	and	refused	3	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	126	1	<	<=	refused	3	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	126	1	<	<=	refused	4	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	126	1	scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n	true	refused	3	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	126	1	or	and	refused	4	if scene.len<rows.len or before.len<n or after.len<n or parts.len<n or effects.len<n: return -1
+navigation/entries.lsrk	131	1	!=	==	refused	4	if at!=rows.len and popped.len!=0:
+navigation/entries.lsrk	133	1	==	!=	refused	4	if top.back_guarded==0 and ah_nav_popped(popped:, visit: top.visit):
+navigation/entries.lsrk	133	1	top.back_guarded==0 and ah_nav_popped(popped:, visit: top.visit)	true	refused	3	if top.back_guarded==0 and ah_nav_popped(popped:, visit: top.visit):
+navigation/entries.lsrk	137	1	<	<=	refused	0	for i in 0..<n:
+navigation/entries.lsrk	140	1	old==0	true	refused	3	if old==0: continue
+navigation/entries.lsrk	140	1	==	!=	refused	3	if old==0: continue
+navigation/entries.lsrk	142	1	or	and	refused	4	if r.selected==0 or r.node_id==0 or r.node_id==top_node: continue
+navigation/entries.lsrk	142	1	or	and	refused	4	if r.selected==0 or r.node_id==0 or r.node_id==top_node: continue
+navigation/entries.lsrk	143	1	ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit)	false	refused	4	if ah_entries_delta_is_placeholder(r.visit) or ah_nav_popped(popped:, visit: r.visit): continue
+navigation/entries.lsrk	144	1	not ah_nav_has_node(nodes: before.take(old), id: r.node_id)	false	refused	4	if not ah_nav_has_node(nodes: before.take(old), id: r.node_id): continue
+navigation/entries.lsrk	145	1	ah_nav_has_node(nodes: after.take(new_count), id: r.node_id)	false	refused	4	if ah_nav_has_node(nodes: after.take(new_count), id: r.node_id): continue
+navigation/entries.lsrk	146	1	ah_nav_hidden(rows:, popped:, cols:, row: r)	true	refused	4	if ah_nav_hidden(rows:, popped:, cols:, row: r): continue
+navigation/entries.lsrk	146	1	ah_nav_hidden(rows:, popped:, cols:, row: r)	false	refused	4	if ah_nav_hidden(rows:, popped:, cols:, row: r): continue

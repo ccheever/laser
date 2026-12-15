@@ -1,0 +1,80 @@
+// Session stream uses the "typescript" domain. A turn seed deliberately
+// uses the empty domain. Only a successful reply publishes a draw.
+@export_abi
+pub fn ibx_seed(seed: u64, turn: bool, edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if turn: return crypto_new(seed:, label: b"", edit state:)
+	return crypto_new(seed:, label: b"typescript", edit state:)
+
+@export_abi
+pub fn ibx_fill(edit state: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len>65536: return false
+	return crypto_fill(edit state:, edit dst:)
+
+// The caller performs read_exact only on request zero. It can retry
+// after a failed refill with the exhausted offset unchanged.
+@export_abi
+pub fn ibx_entropy(bytes: Slice[u8], offset: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if offset>=bytes.len: return 0
+	var n=bytes.len-offset
+	if dst.len<n: n=dst.len
+	for i in 0..<n:
+		dst[i]=bytes[offset+i]
+	return n
+
+@export_abi
+pub fn ibx_console(left, level, msg: u64) -> u64:
+	facets no_gc
+	var size=level
+	if size<3: size=3
+	let line=ibx_add(a: ibx_add(a: size, b: msg), b: 3)
+	if line>left: return 18446744073709551615
+	return left-line
+
+@export_abi
+pub fn ibx_digest(kind: u32, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==256: return base_sha256(s: data, edit dst:)
+	if kind==384 or kind==512: return crypto_sha512(prefix: b"", data:, short: kind==384, edit dst:)
+	return 0
+
+// Issue the only allowed action for the remaining destination. Each
+// successful copy advances the offset. A failed refill leaves it at EOF.
+@export_abi
+pub fn ibx_draw(left: u64, agent, open: bool, offset: u32) -> u32:
+	if left>65536: return 5
+	if agent: return 1
+	if left==0: return 0
+	if not open: return 2
+	if offset==4096: return 3
+	if offset>4096: return 6
+	return 4
+
+@export_abi
+pub fn ibx_refilled(offset: u32, success: bool) -> u32:
+	if offset==4096 and success: return 0
+	return offset
+
+@export_abi
+pub fn ibx_view(offset, length, buffer, external: u64, live: bool) -> bool:
+	if not live or offset>buffer or offset>external: return false
+	return length<=buffer-offset and length<=external-offset
+
+@export_abi
+pub fn ibx_algorithm(name: Slice[u8]) -> u32:
+	if name.len!=7: return 0
+	if (name[0]|32)!=115 or (name[1]|32)!=104 or (name[2]|32)!=97: return 0
+	if name.eq_at(3,b"-256"): return 256
+	if name.eq_at(3,b"-384"): return 384
+	if name.eq_at(3,b"-512"): return 512
+	return 0
+
+// Both template rebind and fresh install use the same slot order.
+@export_abi
+pub fn ibx_prelude(index: u32, probe: bool) -> u32:
+	if index>=7: return 0
+	if probe: return 8
+	return index+1

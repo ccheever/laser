@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+select.lsrk	14	1	==	!=	refused	3	if r.at==s.len or s[r.at]!=34:
+select.lsrk	44	1	!=	==	refused	2	if (w[q+5]&2)!=0:
+select.lsrk	44	1	(w[q+5]&2)!=0	false	refused	2	if (w[q+5]&2)!=0:
+select.lsrk	56	1	!=	==	refused	2	if (r.flags&16)!=0 and w[ty+4]!=0 and i>=w[ty+4]:
+select.lsrk	64	1	slot==FETCH_NONE	true	refused	2	if slot==FETCH_NONE: return skip
+select.lsrk	89	1	false	true	refused	3	if slot==0: return false
+select.lsrk	94	1	!=	==	refused	2	if a.held!=0 and w[a.held]==FETCH_OPT:
+select.lsrk	122	1	<	<=	refused	1	for i in 0..<n:
+select.lsrk	144	1	a.mode==6	false	refused	2	if a.mode==6:
+select.lsrk	152	1	a.held!=0 and w[a.held+2]==hi and fetch_equal(b:, i: w[a.held+1], j: lo, n: hi)	false	refused	2	if a.held!=0 and w[a.held+2]==hi and fetch_equal(b:, i: w[a.held+1], j: lo, n: hi): return a.held
+select.lsrk	157	1	kind==FETCH_BOOL	true	refused	2	if kind==FETCH_BOOL:
+select.lsrk	160	1	not fetch_word(s:, word: b"true", edit r:)	false	refused	4	if not fetch_word(s:, word: b"true", edit r:): r.err=1
+select.lsrk	187	1	!=	==	refused	3	if mapped and v!=0:
+select.lsrk	209	1	w[p+10]!=0	false	refused	4	if w[p+10]!=0: return 0
+select.lsrk	213	1	==	!=	refused	2	if slots==0: return 0
+select.lsrk	245	1	or	and	refused	2	if (a.mode==2 and kind!=w[a.ty]) or (a.mode==3 and kind!=FETCH_LIST) or a.mode==6: w[q+8]=0
+select.lsrk	247	1	==	!=	refused	3	if a.mode==4 or (a.mode==2 and w[a.ty]==FETCH_REC and kind==FETCH_REC):
+select.lsrk	293	1	edge==0	true	refused	3	if edge==0: return false
+select.lsrk	306	1	==	!=	refused	3	if h!=0 and w[h]==FETCH_OPT and fetch_identical(w:, b:, a: v, z: w[h+1], edit r:):
+select.lsrk	306	1	and	or	refused	2	if h!=0 and w[h]==FETCH_OPT and fetch_identical(w:, b:, a: v, z: w[h+1], edit r:):
+select.lsrk	319	1	true	false	refused	2	while true:
+select.lsrk	331	1	s[r.at]!=end	true	refused	3	if s[r.at]!=end:
+select.lsrk	333	1	s[r.at]!=44	false	refused	2	if s[r.at]!=44: return false
+select.lsrk	337	1	r.err!=0	false	refused	3	if r.err!=0: return false
+select.lsrk	345	1	==	!=	refused	3	projected=mode==2
+select.lsrk	346	1	mode==4 or (projected and kind==FETCH_REC)	true	refused	3	if mode==4 or (projected and kind==FETCH_REC):
+select.lsrk	350	1	==	!=	refused	2	if mode==0 or mode==7: r.top=p
+select.lsrk	350	1	mode==0 or mode==7	false	refused	3	if mode==0 or mode==7: r.top=p
+select.lsrk	354	1	kind==FETCH_LIST or kind==FETCH_REC	true	refused	2	if kind==FETCH_LIST or kind==FETCH_REC:
+select.lsrk	359	1	==	!=	refused	3	if p==0: return false
+select.lsrk	365	1	!=	==	refused	2	if r.err!=0: return false
+select.lsrk	368	1	==	!=	refused	2	if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
+select.lsrk	368	1	and	or	refused	2	if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
+select.lsrk	368	1	!=	==	refused	4	if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
+select.lsrk	368	1	==	!=	refused	4	if (p==0 and root==w[11]) or (p!=0 and w[p+8]==1 and w[p+9]==w[11]): w[10]=value
+select.lsrk	376	1	<	<=	refused	1	for i in 0..<24:
+select.lsrk	383	1	false	true	refused	2	let c=fetch_path(edit w:, edit b:, edit r:, root:, at: w[7], size: w[8], role: 2, literal: false)
+select.lsrk	384	1	c==0 or w[8]==0	false	refused	2	if c==0 or w[8]==0:
+select.lsrk	393	1	>=	>	refused	2	let twice=gql and (w[5]==0 or (w[5]>=7 and b.eq_at(w[4], b"/errors") and (w[5]==7 or b[w[4]+7]==47)))
+select.lsrk	429	1	<	<=	refused	2	if w.len<16 or t.len<24 or w[0]<16 or w[0]>w.len or w[1]>b.len: return 0

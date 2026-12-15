@@ -1,0 +1,1107 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "tools": {
+    "LASER": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "LASER_LEAN_CHECK": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5"
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build native.lsrk --release --lean --emit-abi native --static-lib native/libnative.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "source_sha256": "67b0f57dad890f3570e313c1fca8dda6a698762cf44be7a574dba96a53d2046c",
+        "approved": 920,
+        "residual": 729
+      },
+      {
+        "command": "$LASER verify native_suite.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "approved": 1960,
+        "residual": 779
+      },
+      {
+        "command": "$LASER build native_suite.lsrk --target=wasm32 --release --lean -o native.wasm --wasm-ld-arg -zstack-size=1048576",
+        "cwd": "$BUILD",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --no-run --message-format=json -p exact-core-plan -p exact-core-cost",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 @paths.args --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/56af1a04e1b18a83/out/libexact_core_plan-56af1a04e1b18a83.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib $PORT/oracle/words.rs -o scan_words",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./scan_words",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 113,
+        "sha256": "b6ee1dd255a18feb806847d495fbb5461463f6099d3c9732181529259585a2fe"
+      },
+      {
+        "command": "rustc --edition=2024 @paths.args --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/56af1a04e1b18a83/out/libexact_core_plan-56af1a04e1b18a83.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib $PORT/oracle/policies.rs -o scan_policies",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./scan_policies",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 314,
+        "sha256": "af66163cea9afa35813308bece8b1095f7edf88049bc203c362678dddf091b3c"
+      },
+      {
+        "command": "rustc --edition=2024 @paths.args --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/56af1a04e1b18a83/out/libexact_core_plan-56af1a04e1b18a83.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/e363447dfc847c1f/out/libcontract-e363447dfc847c1f.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/4b18977f559dca76/out/libexact_core_link-4b18977f559dca76.rlib $PORT/oracle/fixtures.rs -o scan_fixtures",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./scan_fixtures",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 61,
+        "sha256": "1f4db1a933f34f5fd02cb7ed0ffc15cf281f2ba506c651985b1668210fd40dcc"
+      },
+      {
+        "command": "rustc --edition=2024 @paths.args --cfg exact_native isolated.rs -o scan_readers",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./scan_readers",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 34,
+        "sha256": "90a90db7c39f48423d73020bee5675e34242c8ebef33a5a1c7d89cc89b944080"
+      },
+      {
+        "command": "rustc --edition=2021 -Lnative=native -lstatic=native config.rs",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./config",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "descriptors": 256
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name probe @paths.args --extern=exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/14b2521375f745f3/out/libexact_core-14b2521375f745f3.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/debug/build/exact-core-data/2a92e3cce6ae8ff9/out/libexact_core_data-2a92e3cce6ae8ff9.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/db5f68d4bd3c7058/out/libexact_core_eval-db5f68d4bd3c7058.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/c8a6d33023ee051f/out/libexact_core_regions-c8a6d33023ee051f.rlib --extern=exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib --extern=exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out/libexact_num-9653395620231365.rlib --extern=exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern=exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/da29f42f98146c4c/out/libexact_scene-da29f42f98146c4c.rlib --extern=exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib --extern=libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib $BUILD/engine/core-plan/src/lib.rs -o reference",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./reference",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name probe @paths.args --extern=exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/14b2521375f745f3/out/libexact_core-14b2521375f745f3.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/debug/build/exact-core-data/2a92e3cce6ae8ff9/out/libexact_core_data-2a92e3cce6ae8ff9.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/db5f68d4bd3c7058/out/libexact_core_eval-db5f68d4bd3c7058.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/c8a6d33023ee051f/out/libexact_core_regions-c8a6d33023ee051f.rlib --extern=exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib --extern=exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out/libexact_num-9653395620231365.rlib --extern=exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern=exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/da29f42f98146c4c/out/libexact_scene-da29f42f98146c4c.rlib --extern=exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib --extern=libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib $BUILD/engine/core-plan/src/lib.rs --cfg probe_adapter -Lnative=native -lstatic=native -o adapter_probe",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./adapter_probe",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "configuration": "default",
+        "passed": 31,
+        "tests": 31
+      },
+      {
+        "command": "./adapter_probe shortcut",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_shortcut",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe window",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_window",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe role",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_role",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe popover",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_popover",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe hide",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_hide",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe root",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_root",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe close",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_close",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe viewport",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_viewport",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe scene",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_scene",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe handlers",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_handlers",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe host",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_host",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe native",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_native",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe descriptors",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_descriptors",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe sheet",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_sheet",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe scroll",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_scroll",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe owner",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_owner",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe refreshing",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_refreshing",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe binding",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_binding",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe angle",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_angle",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe styled",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_styled",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe pan",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_pan",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe selects",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_selects",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe carries",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_carries",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe layout",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_layout",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe android",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_android",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe appkit",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_appkit",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe planar",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_planar",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe handles",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_handles",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe resolve",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_resolve",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe origin",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_origin",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe gesture",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "default_bypass_gesture",
+        "refused": true
+      },
+      {
+        "command": "rustc --edition=2024 --cfg exact_native -O @paths.args --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/56af1a04e1b18a83/out/libexact_core_plan-56af1a04e1b18a83.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/500f478970f85ad6/out/libexact_plan-500f478970f85ad6.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/cceda321ee8286c9/out/libexact_schema-cceda321ee8286c9.rlib -Lnative=native -lstatic=native generate.rs",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./generate",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "seed": "607a8d44",
+        "passed": 1000000,
+        "tests": 1000000,
+        "unicode": 1112064,
+        "generated": 1000000,
+        "invalid_utf8": 734,
+        "autocomplete_refused": 920292
+      },
+      {
+        "command": "cargo build --offline --locked --message-format=json -p exact-core-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "rustflags": "--cfg exact_native --cfg exact_scene_admission"
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name probe @paths.args --cfg exact_native --cfg exact_scene_admission --extern=exact_core=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core/60f8b02d2bafe793/out/libexact_core-60f8b02d2bafe793.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core-data/2e5581c63be915e2/out/libexact_core_data-2e5581c63be915e2.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core-eval/92435e944199e967/out/libexact_core_eval-92435e944199e967.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core-regions/3fbe94d9926675eb/out/libexact_core_regions-3fbe94d9926675eb.rlib --extern=exact_motion=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-motion/f0b292eceb5800bc/out/libexact_motion-f0b292eceb5800bc.rlib --extern=exact_num=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-num/1d5e86459508ea62/out/libexact_num-1d5e86459508ea62.rlib --extern=exact_plan=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-plan/40e4affa1bdab038/out/libexact_plan-40e4affa1bdab038.rlib --extern=exact_scene=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-scene/2f505958550a3107/out/libexact_scene-2f505958550a3107.rlib --extern=exact_schema=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-schema/284339dffa45b704/out/libexact_schema-284339dffa45b704.rlib --extern=libm=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/libm/1c75829e443b1f59/out/liblibm-1c75829e443b1f59.rlib $BUILD/cfg/engine/core-plan/src/lib.rs -o reference",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./reference",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name probe @paths.args --cfg exact_native --cfg exact_scene_admission --extern=exact_core=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core/60f8b02d2bafe793/out/libexact_core-60f8b02d2bafe793.rlib --extern=exact_core_data=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core-data/2e5581c63be915e2/out/libexact_core_data-2e5581c63be915e2.rlib --extern=exact_core_eval=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core-eval/92435e944199e967/out/libexact_core_eval-92435e944199e967.rlib --extern=exact_core_regions=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-core-regions/3fbe94d9926675eb/out/libexact_core_regions-3fbe94d9926675eb.rlib --extern=exact_motion=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-motion/f0b292eceb5800bc/out/libexact_motion-f0b292eceb5800bc.rlib --extern=exact_num=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-num/1d5e86459508ea62/out/libexact_num-1d5e86459508ea62.rlib --extern=exact_plan=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-plan/40e4affa1bdab038/out/libexact_plan-40e4affa1bdab038.rlib --extern=exact_scene=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-scene/2f505958550a3107/out/libexact_scene-2f505958550a3107.rlib --extern=exact_schema=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/exact-schema/284339dffa45b704/out/libexact_schema-284339dffa45b704.rlib --extern=libm=$CARGO_TARGET_DIR/cp_native_cfg/debug/build/libm/1c75829e443b1f59/out/liblibm-1c75829e443b1f59.rlib $BUILD/cfg/engine/core-plan/src/lib.rs --cfg probe_adapter -Lnative=native -lstatic=native -o adapter_probe",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./adapter_probe",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "configuration": "mounted",
+        "passed": 44,
+        "tests": 44
+      },
+      {
+        "command": "./adapter_probe shortcut",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_shortcut",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe window",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_window",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe role",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_role",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe popover",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_popover",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe hide",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_hide",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe root",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_root",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe close",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_close",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe viewport",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_viewport",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe scene",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_scene",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe handlers",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_handlers",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe host",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_host",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe native",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_native",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe descriptors",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_descriptors",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe sheet",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_sheet",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe scroll",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_scroll",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe owner",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_owner",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe refreshing",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_refreshing",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe binding",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_binding",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe angle",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_angle",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe styled",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_styled",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe pan",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_pan",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe selects",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_selects",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe carries",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_carries",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe layout",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_layout",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe android",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_android",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe appkit",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_appkit",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe planar",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_planar",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe handles",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_handles",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe resolve",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_resolve",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe origin",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_origin",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe gesture",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_gesture",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe native_binding",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_native_binding",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe admission",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_admission",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe empty",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_empty",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe record",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_record",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe lookup",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_lookup",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe field",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_field",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe dialog",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_dialog",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe part",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_part",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe viewport_reader",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_viewport_reader",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe title_reader",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_title_reader",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe effect",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_effect",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe snap",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_snap",
+        "refused": true
+      },
+      {
+        "command": "./adapter_probe table_presentation",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "mutation": "mounted_bypass_table_presentation",
+        "refused": true
+      },
+      {
+        "command": "$LASER test native_suite.lsrk",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 522,
+        "passed": 87,
+        "tests": 87
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js native.wasm 87",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "vectors": 522,
+        "tests": 87
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "separator",
+        "passed": 5,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "window",
+        "passed": 2,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "role",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "popover",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "action",
+        "passed": 15,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "root",
+        "passed": 14,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "close",
+        "passed": 14,
+        "tests": 16,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "minimum",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "reserve",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "snap",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "clamp",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "dispatch",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "bad_kind",
+        "passed": 2,
+        "tests": 3,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "content",
+        "passed": 10,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "dialog",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "absent_reader",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "publish",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "syntax",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "field",
+        "passed": 10,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "admit",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "command",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "effect",
+        "passed": 11,
+        "tests": 12,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "selection",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "sheet",
+        "passed": 50,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "timing",
+        "passed": 53,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "rotation",
+        "passed": 35,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "drag",
+        "passed": 42,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "dataset",
+        "passed": 54,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "parent",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "pop",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "flags",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "terminal",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "request",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "next",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "reset",
+        "passed": 55,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "pan",
+        "passed": 40,
+        "tests": 56,
+        "refused": true
+      },
+      {
+        "command": "cargo test --offline --locked --no-run --message-format=json -p exact-core-plan -p exact-core-cost",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 @abi.args --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/14b2521375f745f3/out/libexact_core-14b2521375f745f3.rlib -Lnative=native -lstatic=native abi.rs",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./abi",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "keywords": 60,
+        "passed": 70352,
+        "tests": 70352
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
+        "mode": "stock",
+        "exit": 101,
+        "counts": {
+          "exact-core-cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "exact-core-plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "header": [
+          "apps\t83",
+          "plans\t103"
+        ],
+        "diagnostic": "thread '<unnamed>' (2049071) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2049048) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
+        "mode": "adapter",
+        "exit": 101,
+        "counts": {
+          "exact-core-cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "exact-core-plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "header": [
+          "apps\t83",
+          "plans\t103"
+        ],
+        "diagnostic": "thread '<unnamed>' (2304682) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2304681) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "same_outcomes": true
+      }
+    ]
+  },
+  "failure": "Integration failed ['stock', 'adapter']"
+}

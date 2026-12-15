@@ -1,0 +1,249 @@
+// Header words: input width and height, grid columns and rows, flags,
+// layer, output dimensions, border and failing input index. A named
+// cell has a two-word name hash, file rectangle, pivot and slot.
+// The host only supplies the string spans in place of the name hash.
+fn ab_cell_after(a,b: Slice[u32]) -> bool:
+	if a[1]!=b[1]: return a[1]>b[1]
+	if a[0]!=b[0]: return a[0]>b[0]
+	for j in 2..<6:
+		if a[j]!=b[j]: return a[j]>b[j]
+	for j in 6..<8:
+		if a[j]!=b[j]: return as_i32(a[j])>as_i32(b[j])
+	return false
+
+fn ab_sift_cells(edit cells: Slice[u32], root, n: u32) -> bool:
+	var i=root
+	for step in 0..<32:
+		var c=2*i+1
+		if c>=n: break
+		if c+1<n and ab_cell_after(a:cells.tail(10*c+10), b:cells.tail(10*c)): c+=1
+		if not ab_cell_after(a:cells.tail(10*c), b:cells.tail(10*i)): break
+		for j in 0..<8:
+			let tmp=cells[10*i+j]
+			cells[10*i+j]=cells[10*c+j]
+			cells[10*c+j]=tmp
+		i=c
+	return true
+
+fn ab_sort_cells(edit cells: Slice[u32], n: u32) -> bool:
+	for i in 0..<n/2:
+		let _=ab_sift_cells(edit cells:, root:n/2-1-i, n:)
+	for i in 1..<n:
+		let k=10*(n-i)
+		for j in 0..<8:
+			let tmp=cells[j]
+			cells[j]=cells[k+j]
+			cells[k+j]=tmp
+		let _=ab_sift_cells(edit cells:, root:0, n:n-i)
+	return true
+
+fn ab_cut_cells(edit h: Slice[u32], names: Slice[u8], edit cells: Slice[u32], n: u32) -> u32:
+	if n==0:
+		if h[2]==0 or h[3]==0 or h[0]%h[2]!=0 or h[1]%h[3]!=0: return 3
+		return 0
+	if (h[4]&3)!=0: return 1
+	for i in 0..<n:
+		let k=i*10
+		for j in 0..<2:
+			let size=cells[k+j+4]
+			let pos=cells[k+j+2]
+			if size==0 or pos>h[j] or size>h[j]-pos:
+				h[9]=i
+				return 2
+		let start=cells[k]
+		let end=cells[k+1]
+		if end<start or end>names.len: return 255
+		let id=gd_fnv1a(names.tail(start).take(end-start))
+		cells[k]=as_u32(id)
+		cells[k+1]=as_u32(id>>32)
+		cells[k+8]=0
+		cells[k+9]=0
+	let _=ab_sort_cells(edit cells:, n:)
+	return 0
+
+fn ab_shelves(edit cells: Slice[u32], n: u32, layer: u64, edit extent: Slice[u64]) -> bool:
+	var x: u64=0
+	var y: u64=0
+	var shelf: u64=0
+	var widest: u64=0
+	for i in 0..<n:
+		let k=10*i
+		let w=as_u64(cells[k+4])+2
+		let h=as_u64(cells[k+5])+2
+		if x>0 and x+w>layer:
+			x=0
+			y+=shelf
+			shelf=0
+		cells[k+8]=as_u32(x)
+		cells[k+9]=as_u32(y)
+		x+=w
+		if h>shelf: shelf=h
+		if x>widest: widest=x
+	extent[0]=widest
+	extent[1]=y+shelf
+	return true
+
+@export_abi
+pub fn ab_plan(edit h: Slice[u32], names: Slice[u8], edit cells: Slice[u32], edit extent: Slice[u64]) -> u32:
+	if h.len<10 or cells.len%10!=0 or extent.len<3: return 255
+	let n=cells.len/10
+	let code=ab_cut_cells(edit h:, names:, edit cells:, n:)
+	if code!=0: return code
+	let flags=h[4]
+	let layer=as_u64(h[5])
+	extent[0]=as_u64(h[0])
+	extent[1]=as_u64(h[1])
+	h[8]=0
+	if (flags&14)==4:
+		h[8]=1
+		if n==0:
+			extent[0]=extent[0]+as_u64(h[2])*2
+			extent[1]=extent[1]+as_u64(h[3])*2
+		else if (flags&16)!=0:
+			extent[0]=extent[0]+2
+			extent[1]=extent[1]+2
+			for i in 0..<n:
+				cells[i*10+8]=cells[i*10+2]
+				cells[i*10+9]=cells[i*10+3]
+		else:
+			let _=ab_shelves(edit cells:, n:, layer:, edit extent:)
+	let w=extent[0]
+	let height=extent[1]
+	extent[2]=0
+	if (flags&64)!=0 and w!=0:
+		extent[2]=18446744073709551615
+		if height<=4611686018427387903/w: extent[2]=height*w*4
+	if (flags&34)==0 and (w>layer or height>layer): return 4
+	if w>4294967295 or height>4294967295: return 5
+	h[6]=as_u32(w)
+	h[7]=as_u32(height)
+	return 0
+
+// Each operation derives a six-word rectangle from the private plan.
+// Grid cuts need no allocation proportional to the number of cells.
+fn ab_cell(h,cells: Slice[u32], i: u32, edit r: Slice[u32]) -> bool:
+	if cells.len!=0:
+		for j in 0..<4: r[j]=cells[10*i+2+j]
+		r[4]=cells[10*i+8]+h[8]
+		r[5]=cells[10*i+9]+h[8]
+	else:
+		let w=h[0]/h[2]
+		let height=h[1]/h[3]
+		let col=i%h[2]
+		let row=i/h[2]
+		r[0]=col*w
+		r[1]=row*height
+		r[2]=w
+		r[3]=height
+		r[4]=col*(w+2*h[8])+h[8]
+		r[5]=row*(height+2*h[8])+h[8]
+	return true
+
+fn ab_bleed_one(edit px: Slice[u8], pitch: u32, r: Slice[u32], x,y: u32, colours: Slice[u32], count: u32) -> bool:
+	let p=4*(y*pitch+x)
+	if px[p+3]!=0: return false
+	var a: u32=0
+	var b: u32=0
+	var c: u32=0
+	var n: u32=0
+	for i in 0..<9:
+		let tx=x+i%3
+		let ty=y+i/3
+		if tx<=r[0] or ty<=r[1] or tx>r[0]+r[2] or ty>r[1]+r[3]: continue
+		let q=4*((ty-1)*pitch+tx-1)
+		if px[q+3]!=0:
+			n+=1
+			a+=as_u32(px[q])
+			b+=as_u32(px[q+1])
+			c+=as_u32(px[q+2])
+	if n==0: return false
+	let v=(a/n)|((b/n)<<8)|((c/n)<<16)
+	if count<=256:
+		var found=false
+		for j in 0..<count:
+			if colours[j]==v: found=true
+		if not found: return false
+	let _=ga_put(edit b:px, p:, v:)
+	return true
+
+fn ab_bleed_cells(edit px: Slice[u8], h,cells: Slice[u32], n,pitch: u32, placed: bool) -> bool:
+	var colours: FixedArray[u32,256]=fixed_new()
+	var count: u32=257
+	if (h[4]&512)!=0: count=ga_palette(src:px, edit colours:colours.as_mut_slice())
+	var r: FixedArray[u32,6]=fixed_new()
+	for i in 0..<n:
+		let _=ab_cell(h:, cells:, i:, edit r:r.as_mut_slice())
+		if placed:
+			r[0]=r[4]
+			r[1]=r[5]
+		let w=r[2]
+		let height=r[3]
+		for y in 0..<height:
+			for x in 0..<w:
+				let _=ab_bleed_one(edit px:, pitch:, r:r.as_slice(), x:x+r[0], y:y+r[1], colours:colours.as_slice(), count:)
+	return true
+
+fn ab_ring(edit dst: Slice[u8], pitch,x,y,w,height: u32) -> bool:
+	for j in 0..<height+2:
+		var sy=y+j
+		if j==0: sy=y
+		else if j==height+1: sy=y+height-1
+		else: sy-=1
+		for i in 0..<w+2:
+			if j!=0 and j!=height+1 and i!=0 and i!=w+1: continue
+			var sx=x+i
+			if i==0: sx=x
+			else if i==w+1: sx=x+w-1
+			else: sx-=1
+			let value=dst.read_u32_le(4*(sy*pitch+sx))
+			let _=ga_put(edit b:dst, p:4*((y+j-1)*pitch+x+i-1), v:value)
+	return true
+
+fn ab_rings(h,cells: Slice[u32], n: u32, edit dst: Slice[u8]) -> bool:
+	if cells.len!=0 and (h[4]&16)!=0:
+		return ab_ring(edit dst:, pitch:h[6], x:1, y:1, w:h[0], height:h[1])
+	var r: FixedArray[u32,6]=fixed_new()
+	for i in 0..<n:
+		let _=ab_cell(h:, cells:, i:, edit r:r.as_mut_slice())
+		let _=ab_ring(edit dst:, pitch:h[6], x:r[4], y:r[5], w:r[2], height:r[3])
+	return true
+
+fn ab_sheet_copy(h,cells: Slice[u32], src: Slice[u8], n: u32, edit dst: Slice[u8]) -> bool:
+	var r: FixedArray[u32,6]=fixed_new()
+	let _=ab_cell(h:, cells:, i:0, edit r:r.as_mut_slice())
+	let fill=src.read_u32_le(4*(r[1]*h[0]+r[0]))
+	let total=h[6]*h[7]
+	for j in 0..<total:
+		let _=ga_put(edit b:dst, p:j*4, v:fill)
+	for i in 0..<n:
+		let _=ab_cell(h:, cells:, i:, edit r:r.as_mut_slice())
+		let height=r[3]
+		for j in 0..<height:
+			let start=4*((r[1]+j)*h[0]+r[0])
+			let pos=4*((r[5]+j)*h[6]+r[4])
+			let _=ga_copy(edit dst:, p:pos, src:src.tail(start).take(r[2]*4))
+	return true
+
+@export_abi
+pub fn ab_lay(h: Slice[u32], edit cells: Slice[u32], edit src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if h.len<10 or cells.len%10!=0: return 0
+	if as_u64(h[0])*as_u64(h[1])!=as_u64(src.len/4) or src.len%4!=0: return 0
+	let pixels=as_u64(h[6])*as_u64(h[7])
+	if pixels>1073741823: return 18446744073709551615
+	if h[8]!=0 and pixels*4>as_u64(dst.len): return pixels*4
+	var n=cells.len/10
+	if n==0: n=h[2]*h[3]
+	let bleed=(h[4]&132)==4
+	let original=h[8]==0 or (h[4]&256)!=0
+	if original and bleed:
+		let _=ab_bleed_cells(edit px:src, h:, cells:, n:, pitch:h[0], placed:false)
+	if h[8]==0: return as_u64(src.len)
+	let _=ab_sheet_copy(h:, cells:, src:, n:, edit dst:)
+	if bleed and not original:
+		let _=ab_bleed_cells(edit px:dst, h:, cells:, n:, pitch:h[6], placed:true)
+	let _=ab_rings(h:, cells:, n:, edit dst:)
+	let named=cells.len/10
+	for i in 0..<named:
+		cells[10*i+2]=cells[10*i+8]+1
+		cells[10*i+3]=cells[10*i+9]+1
+	return pixels*4

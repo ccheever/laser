@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	8	1	status==0	true	refused	6	if status==0: balance[0]=total[0]
+selection.lsrk	14	1	i!=0	true	refused	4	if i!=0: j=i+tri
+selection.lsrk	14	1	i!=0	false	refused	3	if i!=0: j=i+tri
+selection.lsrk	29	1	<	<=	refused	0	for axis in 0..<3:
+selection.lsrk	32	1	(a^b)==bit	false	refused	3	if (a^b)==bit:
+selection.lsrk	43	1	first	true	refused	4	if first: return edge
+selection.lsrk	49	1	not present	false	refused	3	if not present: return 0
+selection.lsrk	49	1	not	(removed)	refused	3	if not present: return 0
+selection.lsrk	50	1	and	or	refused	3	if same_part and same_piece: return 1
+selection.lsrk	50	1	same_part and same_piece	true	refused	4	if same_part and same_piece: return 1
+selection.lsrk	61	1	<	<=	refused	5	if keys[k]<key[0] or (keys[k]==key[0] and keys[k+1]<key[1]): lo=j+1
+selection.lsrk	61	1	and	or	refused	5	if keys[k]<key[0] or (keys[k]==key[0] and keys[k+1]<key[1]): lo=j+1
+selection.lsrk	69	1	and	or	refused	5	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+selection.lsrk	69	1	and	or	refused	3	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+selection.lsrk	69	1	<=	<	refused	3	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+selection.lsrk	69	1	and	or	refused	3	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+selection.lsrk	69	1	<=	<	refused	6	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+selection.lsrk	69	1	<=	<	refused	3	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+selection.lsrk	74	1	motion[0]!=0	true	SURVIVED	4	if motion[0]!=0:
+selection.lsrk	74	1	!=	==	refused	4	if motion[0]!=0:
+selection.lsrk	76	1	motion[0]!=3	true	refused	3	if motion[0]!=3: at=gm_max(a: at, b: ps_extent(ps_vec(a: motion, i: 2)))
+selection.lsrk	80	1	not	(removed)	refused	3	if extent.len==0 or not ps_intersects(a: w, b: ps_read(a: extent, i: 0)): return false
+selection.lsrk	88	1	==	!=	refused	3	if sided==1:
+selection.lsrk	88	1	sided==1	true	refused	4	if sided==1:
+selection.lsrk	88	1	sided==1	false	refused	3	if sided==1:
+selection.lsrk	89	1	heights	false	refused	4	if heights: return 4
+selection.lsrk	91	1	not	(removed)	refused	5	if not tiles: return 0
+selection.lsrk	92	1	==	!=	refused	3	if sided==0:
+selection.lsrk	92	1	sided==0	true	refused	4	if sided==0:
+selection.lsrk	93	1	jump or exposed	false	refused	5	if jump or exposed: return 1
+selection.lsrk	93	1	jump or exposed	true	refused	4	if jump or exposed: return 1
+selection.lsrk	103	1	tiles and (volumes or jump) and solid	false	refused	6	if tiles and (volumes or jump) and solid:
+selection.lsrk	106	1	patched	true	refused	5	if patched: action=action+2
+selection.lsrk	111	1	tiles and planar	false	refused	4	if tiles and planar: return 1
+selection.lsrk	112	1	and	or	refused	3	if heights and (not tiles or front): return 2
+selection.lsrk	112	1	heights and (not tiles or front)	false	refused	4	if heights and (not tiles or front): return 2
+selection.lsrk	112	1	not	(removed)	refused	3	if heights and (not tiles or front): return 2
+selection.lsrk	112	1	heights and (not tiles or front)	true	refused	5	if heights and (not tiles or front): return 2
+selection.lsrk	113	1	tiles	false	refused	4	if tiles: return 3
+selection.lsrk	113	1	tiles	true	SURVIVED	4	if tiles: return 3

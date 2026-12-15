@@ -1,0 +1,90 @@
+from "types.lsrk" import AhFieldReconcileState
+from "text.lsrk" import base_validate, base_compare
+
+// Each editable loan has one committed prefix and a separate capacity.
+// The preflight covers every write in the transition, including retries.
+fn ah_fields_copy(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return s.len
+
+fn ah_fields_valid(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn ah_fields_blocked(st: AhFieldReconcileState) -> bool:
+	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+
+fn ah_fields_cancel(edit st: AhFieldReconcileState) -> unit:
+	st.has_pending=0
+	st.pending_engine_text=0
+
+fn ah_fields_apply(edit st: AhFieldReconcileState, value: Slice[u8], edit live: Slice[u8], edit sent: Slice[u8], edit applied: Slice[u8]) -> i32:
+	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+	st.live_text=ah_fields_copy(s: value, edit dst: live)
+	st.last_dispatched_text=ah_fields_copy(s: value, edit dst: sent)
+	st.last_applied_engine_text=ah_fields_copy(s: value, edit dst: applied)
+	let _=ah_fields_cancel(edit st:)
+	return 1
+
+fn ah_fields_step(edit st: AhFieldReconcileState, op: u32, text: Slice[u8], queued: bool, edit live: Slice[u8], edit sent: Slice[u8], edit applied: Slice[u8], edit held: Slice[u8]) -> i32:
+	if op==1:
+		let changed=base_compare(a: text, b: sent.take(st.last_dispatched_text))!=0
+		if text.len>live.len or (changed and text.len>sent.len): return -1
+		if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+		st.live_text=ah_fields_copy(s: text, edit dst: live)
+		if not changed: return 0
+		st.last_dispatched_text=ah_fields_copy(s: text, edit dst: sent)
+		st.pending_text_posts=st.pending_text_posts+1
+		return 1
+	if op==2:
+		if base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0:
+			let _=ah_fields_cancel(edit st:)
+			return 0
+		if not ah_fields_blocked(st):
+			return ah_fields_apply(edit st:, value: text, edit live:, edit sent:, edit applied:)
+		if text.len>held.len: return -1
+		st.pending_engine_text=ah_fields_copy(s: text, edit dst: held)
+		st.has_pending=1
+		return 0
+	if op==3:
+		if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+		st.engine_edit_queued=0
+		if queued: st.engine_edit_queued=1
+	else:
+		if op!=4: return -2
+		st.composing=0
+	if ah_fields_blocked(st) or st.has_pending==0: return 0
+	let value=held.take(st.pending_engine_text)
+	if base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0:
+		let _=ah_fields_cancel(edit st:)
+		return 0
+	return ah_fields_apply(edit st:, value:, edit live:, edit sent:, edit applied:)
+
+// Exact3 LLP 1246.000 D4. op 1 type, 2 engine, 3 completion, 4 end.
+// Result is the Rust boolean, or -1 short storage, -2 malformed, -3
+// post counter overflow. Negative results preserve every published byte.
+@export_abi
+pub fn ah_fields_reconcile(edit state: Slice[u64], op: u32, text: Slice[u8], queued: bool, edit live: Slice[u8], edit sent: Slice[u8], edit applied: Slice[u8], edit held: Slice[u8]) -> i32:
+	if state.len!=8: return -2
+	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+	if state[4]==0 and state[3]!=0: return -2
+	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+	if not ah_fields_valid(text): return -2
+	if not ah_fields_valid(live.take(st.live_text)): return -2
+	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+	let result_code=ah_fields_step(edit st:, op:, text:, queued:, edit live:, edit sent:, edit applied:, edit held:)
+	if result_code<0: return result_code
+	state[0]=as_u64(st.live_text)
+	state[1]=as_u64(st.last_dispatched_text)
+	state[2]=as_u64(st.last_applied_engine_text)
+	state[3]=as_u64(st.pending_engine_text)
+	state[4]=as_u64(st.has_pending)
+	state[5]=st.pending_text_posts
+	state[6]=as_u64(st.composing)
+	state[7]=as_u64(st.engine_edit_queued)
+	return result_code

@@ -1,0 +1,705 @@
+// Game 3D shared wire layouts. See PLAN.md for lifetimes and discriminants.
+// @ref LLP 0040.001.000#schema-only-revision — native consumers import integer records.
+// A u32 colour, coordinate, distance or other float stores raw binary32 bits.
+// A first/count pair indexes a separate loan. Never retain a pointer here.
+
+// Loans, typed row indices, resumable progress and host I/O.
+pub record G3Span:
+	first: u32
+	count: u32
+
+pub record G3Handle:
+	slot: u32
+	generation: u32
+
+pub record G3Key:
+	overlay: u8
+	view: u32
+	owner: u32
+	part: u32
+
+pub record G3Progress:
+	status: u32
+	detail: u32
+	completed: u64
+	remaining: u64
+
+pub record G3Request:
+	serial: u64
+	generation: u32
+	op: u32
+	target: u32
+	offset: u64
+	first: u32
+	count: u32
+
+pub record G3Completion:
+	serial: u64
+	generation: u32
+	status: u32
+	first: u32
+	count: u32
+
+pub record G3Look:
+	kind: u32
+	row: u32
+	owner: u32
+	view: u32
+	overlay: u8
+
+pub record G3Delta:
+	kind: u32
+	key: u32
+	before: u32
+	after: u32
+	present: u8
+	tick: u64
+
+pub record G3Write:
+	kind: u32
+	target: u32
+	offset: u64
+	first: u32
+	count: u32
+
+pub record G3Vec3:
+	x: u32
+	y: u32
+	z: u32
+
+pub record G3Bounds:
+	low_x: u32
+	low_y: u32
+	low_z: u32
+	high_x: u32
+	high_y: u32
+	high_z: u32
+
+
+// Surface values. Alpha tags 0 opaque, 1 cutout, 2 blended. Override mask in Rust field order.
+pub record G3ShapeId:
+	index: u32
+
+pub record G3MaterialId:
+	index: u32
+
+pub record G3AlphaMode:
+	tag: u32
+	cutoff: u32
+
+pub record G3Material:
+	base_r: u32
+	base_g: u32
+	base_b: u32
+	base_a: u32
+	metallic: u32
+	roughness: u32
+	emissive_r: u32
+	emissive_g: u32
+	emissive_b: u32
+	alpha: u32
+	cutoff: u32
+	double_sided: u32
+	casts: u32
+	receives: u32
+	grid_cell: u32
+	grid_width: u32
+	grid_darken: u32
+	clearcoat: u32
+	rim: u32
+	sway: u32
+	opacity: u32
+	surface_fx: u32
+	pattern: u32
+	pattern_scale: u32
+	pattern_strength: u32
+	translucency: u32
+
+pub record G3Override:
+	mask: u32
+	base_r: u32
+	base_g: u32
+	base_b: u32
+	base_a: u32
+	metallic: u32
+	roughness: u32
+	clearcoat: u32
+	translucency: u32
+	pattern_scale: u32
+	pattern_strength: u32
+	emissive_r: u32
+	emissive_g: u32
+	emissive_b: u32
+
+pub record G3Solid:
+	shape: u32
+	material: u32
+	mask: u32
+	base_r: u32
+	base_g: u32
+	base_b: u32
+	base_a: u32
+	metallic: u32
+	roughness: u32
+	clearcoat: u32
+	translucency: u32
+	pattern_scale: u32
+	pattern_strength: u32
+	emissive_r: u32
+	emissive_g: u32
+	emissive_b: u32
+
+pub record G3Finish:
+	name_first: u32
+	name_count: u32
+	override_row: u32
+
+pub record G3Sun:
+	dx: u32
+	dy: u32
+	dz: u32
+	red: u32
+	green: u32
+	blue: u32
+	illuminance: u32
+	shadows: u32
+
+pub record G3Fill:
+	dx: u32
+	dy: u32
+	dz: u32
+	red: u32
+	green: u32
+	blue: u32
+	illuminance: u32
+
+pub record G3Fog:
+	density: u32
+	falloff: u32
+	base: u32
+
+pub record G3Environment:
+	zenith_r: u32
+	zenith_g: u32
+	zenith_b: u32
+	horizon_r: u32
+	horizon_g: u32
+	horizon_b: u32
+	ground_r: u32
+	ground_g: u32
+	ground_b: u32
+	sun_disc: u32
+	ambient: u32
+	density: u32
+	falloff: u32
+	base: u32
+
+pub record G3ShadowQuality:
+	tag: u32
+
+pub record G3Shadows:
+	cascades: u32
+	size: u32
+	distance: u32
+	quality: u32
+	filter_radius: u32
+
+
+// Packed colour is little-endian RGBA8. Shape indices are local to its vertex span.
+pub record G3Vertex:
+	x: u32
+	y: u32
+	z: u32
+	nx: u32
+	ny: u32
+	nz: u32
+	rgba: u32
+
+pub record G3Shape:
+	vertex_first: u32
+	vertex_count: u32
+	index_first: u32
+	index_count: u32
+
+pub record G3Held:
+	first_index: u32
+	reversed: u32
+	count: u32
+	base_vertex: i32
+	bounds: u32
+
+pub record G3HeightfieldError:
+	tag: u32
+	requested: u64
+
+pub record G3ShapeOrder:
+	cell: u32
+	sockets: u8
+	bound_first: u32
+	bound_count: u32
+
+
+// Effect, atmosphere, bounce, glow and environment map inputs.
+pub record G3SurfacePattern:
+	tag: u32
+
+pub record G3SurfaceEffect:
+	tag: u32
+
+pub record G3GrowTrack:
+	start_tick: u64
+	duration_ticks: u32
+	from_scale: u32
+	to_scale: u32
+
+pub record G3Atmosphere:
+	wind_x: u32
+	wind_y: u32
+	wind_z: u32
+	wind_w: u32
+	dusk_r: u32
+	dusk_g: u32
+	dusk_b: u32
+	dusk_strength: u32
+	fog_x: u32
+	fog_y: u32
+	fog_z: u32
+	tick_hz: u32
+	rim_r: u32
+	rim_g: u32
+	rim_b: u32
+	rim_strength: u32
+	clouds_x: u32
+	clouds_y: u32
+	clouds_z: u32
+	clouds_w: u32
+
+pub record G3CloudShadow:
+	origin_x: u32
+	origin_z: u32
+	axis_x: u32
+	axis_z: u32
+	coverage: u32
+	scale: u32
+	speed: u32
+	min_transmittance: u32
+	storm_split: u32
+	cloud_base_m: u32
+	tick_hz: u32
+
+pub record G3Lighting:
+	sun: u32
+	fill: u32
+	environment: u32
+	atmosphere: u32
+	exposure: u32
+
+pub record G3SceneLighting:
+	sun: u32
+	fill: u32
+	environment: u32
+	atmosphere: u32
+	cloud_shadow: u32
+
+pub record G3BouncePatch:
+	x: u32
+	y: u32
+	z: u32
+	half_x: u32
+	half_z: u32
+	red: u32
+	green: u32
+	blue: u32
+
+pub record G3DiffuseBounce:
+	patch_first: u32
+
+pub record G3Glow:
+	track: u32
+
+pub record G3EnvironmentMap:
+	irradiance_first: u32
+	max_range: u32
+	width: u32
+	height: u32
+	yaw: u32
+	rgba_first: u32
+	rgba_count: u32
+
+pub record G3EffectRow:
+	key: u32
+	payload: u32
+	kind: u32
+	value: u32
+	deadline: u64
+	active: u8
+
+
+// Particle spawn tags 0 point, 1 box, 2 sphere, 3 cone.
+pub record G3ParticleShape:
+	tag: u32
+
+pub record G3ParticleBlend:
+	tag: u32
+
+pub record G3SpawnShape:
+	tag: u32
+	x: u32
+	y: u32
+	z: u32
+
+pub record G3Emitter3D:
+	count: u32
+	start_tick: u64
+	seed: u32
+	tick_hz: u32
+	life_min: u32
+	life_max: u32
+	spawn: u32
+	vx: u32
+	vy: u32
+	vz: u32
+	velocity_spread: u32
+	ax: u32
+	ay: u32
+	az: u32
+	drag: u32
+	turbulence: u32
+	start_r: u32
+	start_g: u32
+	start_b: u32
+	start_a: u32
+	end_r: u32
+	end_g: u32
+	end_b: u32
+	end_a: u32
+	size_start: u32
+	size_end: u32
+	stretch: u32
+	shape: u32
+	blend: u32
+	looping: u8
+	world_space: u8
+	fade_in: u8
+
+pub record G3LiveEmitter:
+	key: u32
+	payload: u32
+	blend: u32
+	looping: u8
+	end_tick: u64
+	has_end: u8
+
+pub record G3Particles3D:
+	session: u32
+	generation: u32
+
+
+// Light admission, view grids, cascades and local depth atlas.
+pub record G3Lamp:
+	red: u32
+	green: u32
+	blue: u32
+	intensity: u32
+	range: u32
+
+pub record G3Spot:
+	lamp: u32
+	inner: u32
+	outer: u32
+
+pub record G3LampRow:
+	key: u32
+	lamp: u32
+	inner: u32
+	outer: u32
+	pose_pair: u32
+
+pub record G3Light:
+	data_first: u32
+
+pub record G3ClusterBounds:
+	x0: u32
+	x1: u32
+	y0: u32
+	y1: u32
+	z0: u32
+	z1: u32
+
+pub record G3ClusterCell:
+	mask0: u64
+	mask1: u64
+	mask2: u64
+	mask3: u64
+
+pub record G3ClusterWork:
+	visited: u64
+	reached: u64
+	written: u64
+	bytes: u64
+	candidates: u64
+	allocations: u64
+	writes: u64
+
+pub record G3ClusterFault:
+	tag: u32
+
+pub record G3Fit:
+	view: u32
+	camera: u32
+	width: u32
+	height: u32
+	direction: u32
+	matrices_first: u32
+	matrices_count: u32
+
+pub record G3ShadowQualityFault:
+	tag: u32
+
+pub record G3LampShadow:
+	present: u8
+
+pub record G3LocalShadows:
+	atlas_size: u32
+	tile_size: u32
+	max_tiles: u32
+	bias: u32
+	normal_bias: u32
+
+pub record G3LocalShadowWork:
+	tiles_allocated: u32
+	dropped_shadowed_lights: u32
+
+pub record G3LocalShadowFault:
+	tag: u32
+
+pub record G3TrackedLight:
+	key: u32
+	is_spot: u8
+	range: u32
+	outer: u32
+	before: u32
+	now: u32
+
+pub record G3ShadowTile:
+	key: u32
+	tile: u32
+	face: u32
+	matrix_first: u32
+	rect_first: u32
+	params_first: u32
+
+
+// Model, group arrival and material overrides. Asset handles and digests are u64.
+pub record G3ModelFx:
+	flags: u32
+	fx_mode: u8
+	opacity_u8: u8
+	clearcoat_u8: u8
+	rim_u8: u8
+	fx_strength_u8: u8
+	translucency_u8: u8
+	sway_u16: u32
+	dist_min_u16: u32
+	dist_max_u16: u32
+	grow_from_u16: u32
+	grow_to_u16: u32
+	grow_dur: u32
+	grow_start: u64
+
+pub record G3ModelLook:
+	model: u64
+	material: u32
+	override_row: u32
+	has_stand: u8
+	stand_in: u32
+	fx: u32
+
+pub record G3ModelAssets:
+	session: u32
+	generation: u32
+	mode: u32
+
+pub record G3HeldModel:
+	entry: u32
+	first: u32
+	geometry: u32
+	has_geometry: u8
+	payloads: u32
+	parts: u32
+	kinds: u32
+	nodes: u32
+	ready: u8
+	drawn: u32
+	stands: u32
+
+pub record G3Pool:
+	encoding: u32
+	layers: u32
+	resident_first: u32
+	unwritten: u8
+
+pub record G3Attached:
+	assets: u32
+	pixels: u32
+	pipelines: u32
+	lookup: u32
+	placeholder: u32
+	missing: u32
+	faults: u64
+	motion: u32
+
+pub record G3ModelArrival:
+	session: u32
+	generation: u32
+	assets: u32
+	group_id: u64
+	stage: u32
+	at: u32
+	bound: u64
+	written: u64
+	done: u8
+
+pub record G3ArrivalFault:
+	tag: u32
+
+pub record G3Waiting:
+	key: u32
+	look: u32
+	payload: u32
+
+pub record G3Animated:
+	session: u32
+	generation: u32
+
+
+// Matrices live in packed word banks. Pose and clip ids name immutable rows.
+pub record G3Animate:
+	clips: u32
+
+pub record G3ClockPair:
+	current: u32
+	previous: u32
+	has_previous: u8
+	tick: u64
+
+pub record G3AnimationState:
+	session: u32
+	generation: u32
+	assets: u32
+
+pub record G3AnimationWork:
+	composed: u64
+	nodes: u64
+	written: u64
+	bytes: u64
+	socket_composed: u64
+	socket_candidates: u64
+	socket_pending: u64
+	socket_visited: u64
+	socket_resolved: u64
+	socket_written: u64
+
+pub record G3AnimationModel:
+	handle: u64
+	record_id: u32
+	arrived: u8
+	rest: u32
+	nodes: u32
+	weights: u32
+
+pub record G3Instance:
+	key: u32
+	model: u32
+	clocks: u32
+	paired: u32
+	errors: u32
+	rows: u32
+	revision: u64
+	sampled: u8
+	sample_revision: u64
+	phase: u32
+
+pub record G3AnimationView:
+	view: u32
+	dirty: u32
+	marked: u32
+	weights: u64
+	drawn: u32
+
+pub record G3Upload:
+	offset: u64
+	bytes: u64
+
+pub record G3AtJoint:
+	host: u64
+	name_first: u32
+	name_count: u32
+	overlay: u8
+	view: u32
+	offset_pose: u32
+
+pub record G3Host:
+	key: u32
+	before: u32
+	now: u32
+	tick: u64
+	revision: u64
+	children: u32
+	model: u64
+	has_model: u8
+
+pub record G3Socket:
+	key: u32
+	look: u32
+	stand_blended: u8
+	node: u32
+	node_status: u32
+	sampled: u32
+	matrix: u32
+	error: u32
+
+pub record G3SocketView:
+	view: u32
+	dirty: u32
+	reset: u32
+
+
+// Producer session capability, registration, per-view and report rows.
+pub record G3Solids:
+	session: u32
+	generation: u32
+	mode: u32
+
+pub record G3SolidsFault:
+	tag: u32
+
+pub record G3Drawn:
+	pipelines: u32
+	lookup: u32
+	sky: u32
+	solids: u32
+	triangle: u32
+	rule: u32
+
+pub record G3Draw:
+	key: u32
+	class_bits: u64
+	sort_key: u64
+	geometry: u32
+	payload: u32
+	bound: u32
+	pose: u32
+
+pub record G3Batch:
+	role: u32
+	pipeline: u32
+	geometry: u32
+	first: u32
+	count: u32
+
+pub record G3Reported:
+	key: u32
+	pose: u32
+	kind: u32
+	detail: u32

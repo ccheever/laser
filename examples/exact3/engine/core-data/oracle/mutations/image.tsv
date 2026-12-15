@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+image.lsrk	29	1	not fields_out.push(PlanFieldsRow(name: PlanStrId(index: n+j), ty: fields[j*2+1]))	false	refused	6	if not fields_out.push(PlanFieldsRow(name: PlanStrId(index: n+j), ty: fields[j*2+1])): return false
+image.lsrk	35	1	r>=resources.len/4	true	refused	4	if r>=resources.len/4: return false
+image.lsrk	87	1	task.node!=0	true	refused	5	if task.node!=0:
+image.lsrk	95	1	false	true	SURVIVED	4	if not stack.push(CdDecode(ty: task.ty, node: task.node+1, depth: 0)): return false
+image.lsrk	100	1	not	(removed)	refused	4	if not cd_number(edit dst:, edit w:, kind: 0, value: 0.0-cd_unsigned(as_u64(place))): return false
+image.lsrk	112	1	not	(removed)	refused	5	if not stack.push(CdDecode(ty: elem, node: 0, depth: 0)): return false
+image.lsrk	124	1	not	(removed)	refused	6	if not ce_byte(edit dst:, edit w:, b: 6): return 0
+image.lsrk	143	1	not ce_word(edit dst:, edit w:, u: pairs.len)	true	refused	6	if not ce_word(edit dst:, edit w:, u: pairs.len): return false
+image.lsrk	150	1	!=	==	refused	4	if declaration.len!=7 or headers.len%2!=0 or roots.len==0: return false
+image.lsrk	159	1	n==0	true	refused	5	if n==0: return false
+image.lsrk	171	1	not	(removed)	refused	4	if not ce_put(edit dst: wire, edit w:, s: printed.take(n)): return false
+image.lsrk	175	1	==	!=	refused	4	return base_sha256(s: wire.take(w.pos), edit dst: key)==32

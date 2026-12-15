@@ -1,0 +1,20 @@
+fn cli_check_message(a, b: Slice[u8], diff: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=cli_format_snapshot(before: a,after: b,diff:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<expected.len:
+		if cli_format_snapshot(before: a,after: b,diff:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+pub fn test_cli_slot_encoding() -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if cli_format_snapshot(before: b"x",after: b"",diff: true,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_format_snapshot(before: b"",after: b"bad",diff: false,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_slot_list_ok(s: b"\x00\x00\x00\x00"): return false
+	if cli_slot_list_ok(s: b"\x06\x00\x00\x00a\x04"): return false
+	if cli_slot_list_ok(s: b"\x01\x00\x00\x00\xff\x04"): return false
+	return cli_format_snapshot(before: b"",after: b"\x00\x00\x00\x00\x05\x04",diff: false,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())==-1

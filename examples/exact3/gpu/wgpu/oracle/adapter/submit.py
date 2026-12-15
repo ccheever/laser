@@ -1,0 +1,56 @@
+from .install import body,replace,here,copy
+
+def submit(src):
+    copy(here/'tag.rs',src)
+    with (src/'lib.rs').open('a') as stream: stream.write('\nmod tag;\n')
+    p=src/'submit.rs'
+    s=p.read_text()
+    s=body(s,'resolve(','''
+    let mut cx=Context::from_waker(Waker::noop());
+    scopes.retain_mut(|(index,future)|{
+        let answer=future.as_mut().poll(&mut cx);
+        let done=match answer{Poll::Pending=>0,Poll::Ready(None)=>1,Poll::Ready(Some(_))=>2};
+        match k::wg_scope(done,refusal.is_some(),refusal.as_ref().map_or(0,|r|r.command_index),*index).unwrap(){
+            1=>true,0=>false,
+            2=>{
+                let Poll::Ready(Some(e))=answer else{unreachable!()};
+                *refusal=Some(Refusal{command_index:*index,reason:explain(*index,&e).unwrap_or_else(||
+                    format!("wgpu validation: {e}; fix: repair this command's descriptor"))});
+                false
+            }
+            _=>unreachable!()
+        }
+    });
+    scopes.is_empty()''')
+    for size in ['d.size','*size']:
+        s=replace(s,size+' <= limits.max_buffer_size','k::wg_limit('+size+',limits.max_buffer_size).unwrap()')
+    s=replace(s,'if d.layers > limit {','let decision=k::wg_dimensions(d.size.width,d.size.height,d.layers,limits.max_texture_dimension_2d,limit).unwrap();if decision==2 {')
+    s=replace(s,'''d.size.width <= limits.max_texture_dimension_2d
+                        && d.size.height <= limits.max_texture_dimension_2d''','decision==0')
+    a=s.index('(u64::from(d.size.width)',s.index('Command::ReadTexture'))
+    b=s.index('\n                }',a)
+    s=s[:a]+'''k::wg_read_limit(d.size.width,d.size.height,d.format as u32,limits.max_buffer_size).unwrap()'''+s[b:]
+    a=s.index('self.surfaces\n')
+    b=s.index('\n                }',a)
+    s=s[:a]+'''let size=self.surfaces.get(surface).map(|(_,s)|s);
+                    k::wg_canvas_copy(size.is_some(),size.map_or(0,|s|s.width),size.map_or(0,|s|s.height),d.size.width,d.size.height,d.format as u32,d.usage.0).unwrap()'''+s[b:]
+    s=replace(s,'if !d.usage.contains(TextureUsage::TEXTURE_BINDING) {','if !k::wg_present_limit(true,d.usage.0).unwrap(){')
+    s=replace(s,'if create_key(command).is_some() {','if k::wg_create(crate::tag::tag(command)).unwrap(){')
+    s=replace(s,'if pending_pipelines.len() == 1 || serial {','''let total=pending_pipelines.len() as u32;
+            let workers=k::wg_workers(total,std::thread::available_parallelism().map_or(4,|n|n.get() as u32),serial).unwrap() as usize;
+            if workers==1 {''')
+    a=s.index('                let workers = std::thread::available_parallelism()')
+    b=s.index('                let built:',a)
+    s=s[:a]+'''                let chunk_size=k::wg_chunk(total,workers as u32).unwrap() as usize;
+'''+s[b:]
+    s=s[:s.index('    fn open_pass_encoder(')]+s[s.index('    fn finish('):]
+    s=body(s,'finish(', (here/'finish.rs').read_text())
+    p.write_text(s)
+    p=src/'execute.rs'
+    s=p.read_text()
+    s=replace(s,'if !deferred_pass_time {','if crate::k::wg_fallback_time(false,false,deferred_pass_time).unwrap(){')
+    s=s[:s.index('    pub(crate) fn alloc(')]+s[s.index('    pub(crate) fn encode_resolve('):]
+    s=s.replace('    capacity: u32,','').replace('            capacity: count,','')
+    s=replace(s,'    passes: Vec<u32>,','    pub(crate) passes: Vec<u32>,')
+    s=replace(s,'    overflow: Vec<u32>,','    pub(crate) overflow: Vec<u32>,')
+    p.write_text(s)

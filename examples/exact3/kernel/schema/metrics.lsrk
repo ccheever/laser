@@ -5,7 +5,7 @@ const SC_INSET_DEFAULT_SHADOWED_RGBA: u32=0x9a9a9aff
 
 fn sc_num(p: u32) -> f64:
 	if p==0: return f64_from_bits(0x7ff8000000000000)
-	let d=sc_read_decimal(s:SC_ROM.tail(p+5).take(sc_len(p)),single:false)
+	let d=base_read_decimal(s:SC_ROM.tail(p+5).take(sc_len(p)),single:false)
 	if d.status!=0: return f64_from_bits(0x7ff8000000000000)
 	return f64_from_bits(d.bits)
 
@@ -34,10 +34,6 @@ fn sc_cell(p,column: u32) -> u32:
 	if column==4 and sc_len(p)==7: return sc_child(p:,i:6)
 	return sc_child(p:,i:4)
 
-record ScMetric:
-	tag: u32
-	number: f64
-	text: u32
 
 fn sc_value(p,column: u32) -> ScMetric:
 	let v=sc_cell(p:,column:)
@@ -46,7 +42,7 @@ fn sc_value(p,column: u32) -> ScMetric:
 	if sc_metric_kind(p)!=5 or sc_is(p:v,s:b"unset"): return ScMetric(tag:1,number:0.0,text:v)
 	let s=SC_ROM.tail(v+5).take(sc_len(v))
 	let tag=2+sc_flag(on:sc_suffix(s:,end:b"rem"),mask:1)
-	let d=sc_read_decimal(s:s.take(s.len-tag),single:false)
+	let d=base_read_decimal(s:s.take(s.len-tag),single:false)
 	return ScMetric(tag:,number:f64_from_bits(d.bits),text:0)
 
 // Low byte is the value tag, next the kind with length at bit 2.
@@ -60,7 +56,7 @@ fn sc_metric(id,column: u32, edit number: Slice[f64], edit dst: Slice[u8]) -> u3
 	if m.tag==1:
 		if m.text==0: size=sc_copy(edit dst:,pos:0,s:b"unset")
 		else: size=sc_output(p:m.text,edit dst:)
-	if size>=65536: return SC_NONE
+	if size>=65536: return SC_SHORT
 	number[0]=m.number
 	return m.tag|(sc_metric_kind(p)<<8)|(size<<16)
 

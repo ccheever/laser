@@ -1,0 +1,333 @@
+--- a/geometry/natural.lsrk
++++ b/geometry/natural.lsrk
+@@ -34 +34 @@
+-fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
++fn gd_natural_scan(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint, live: bool) -> u32:
+@@ -53,0 +54 @@
++		if live and nodes[base]==4294967295: return 0x80000000|id
+@@ -102,0 +104 @@
++			if live and nodes[base+35]==4294967295: return 0x20000000|id
+@@ -113,0 +116 @@
++		if live and first==4294967295: return 0x40000000|id
+@@ -126,0 +130,4 @@
++fn gd_natural_walk(nodes, rows: Slice[u32], root, depth, budget: u32, check_hint: bool) -> u32:
++	facets fuel
++	return gd_natural_scan(nodes:,rows:,root:,depth:,budget:,check_hint:,live: false)
++
+@@ -129,0 +137,10 @@
++
++// In a live loan each unpublished slot contains 0xffffffff. The result
++// either holds the decision and credit, or requests node facts (bit 31),
++// direct children (30) or row tags (29). Only reserve a sibling list
++// after confirming the whole list fits in the remaining child budget.
++// The caller refreshes one slot per request and retries on this prefix.
++@export_abi
++fn gd_natural_request(nodes, rows: Slice[u32], depth,budget,item: u32) -> u32:
++	facets fuel
++	return gd_natural_scan(nodes:,rows:,root: 0,depth:,budget:,check_hint: item!=0,live: true)
+--- /dev/null
++++ b/geometry/oracle/adapter/natural.rs
+@@ -0,0 +1,160 @@
++// Lend one node, child list or row sequence at the index requested by K.
++// Keep each direct sibling list contiguous and preserve source order.
++fn tree_row_tag(t: &GridTrackSize, calc: &CalcTable, out: &mut Vec<u32>) {
++    use GridTrackSize::*;
++    let tag = match t {
++        Auto => 0,
++        MinContent => 1,
++        MaxContent => 2,
++        Length(v) => 3 | ((v.reads_basis(calc) as u32) << 8),
++        Fr(_) => 4,
++        FitContent(v) => 6 | ((v.reads_basis(calc) as u32) << 8),
++        MinLength([a, b]) => {
++            7 | ((a.reads_basis(calc) as u32) << 8) | ((b.reads_basis(calc) as u32) << 9)
++        }
++        MinMax(pair) => {
++            out.push(5);
++            tree_row_tag(&pair.0, calc, out);
++            tree_row_tag(&pair.1, calc, out);
++            return;
++        }
++    };
++    out.push(tag);
++}
++
++fn length_tag(v: LengthValue) -> u32 {
++    use LengthValue::*;
++    match v {
++        Auto => 0,
++        Px(_) => 1,
++        Percent(_) => 2,
++        AuthoredPercent(_) => 3,
++        Calc(_) => 4,
++        Keyword(_) => 5,
++    }
++}
++
++fn gd_request_walk(
++    tree: &dyn LayoutTree,
++    root: NodeKey,
++    style: &BoxStyle,
++    depth: u8,
++    budget: u16,
++    check_item: bool,
++) -> u32 {
++    let mut queue = vec![root];
++    let mut nodes = vec![u32::MAX; 38];
++    let mut rows = Vec::new();
++    // At most 65 facts and one secondary request (rows or children) per node.
++    let mut requests = 0;
++    loop {
++        let next = ffi::gd_natural_request(
++            &nodes,
++            &rows,
++            depth.into(),
++            budget.into(),
++            check_item.into(),
++        )
++        .unwrap();
++        if next < 256 {
++            return next;
++        }
++        requests += 1;
++        assert!(requests <= 130 && queue.len() <= 65);
++        let idx = (next & 0xffff) as usize;
++        let node = queue[idx];
++        let s = if idx == 0 { style } else { tree.style(node) };
++        let calc = tree.calc_table();
++        let base = 38 * idx;
++        match next >> 28 {
++            4 => {
++                nodes[base + 33] = queue.len() as u32;
++                let children = tree.children(node);
++                assert!(children.len() + queue.len() <= 65);
++                queue.extend_from_slice(children);
++                nodes.resize(queue.len() * 38, u32::MAX);
++            }
++            2 => {
++                let tracks = rows.len();
++                for t in s.grid.rows.iter().chain(&s.grid_container.auto_tracks[1]) {
++                    tree_row_tag(t, calc, &mut rows);
++                }
++                nodes[base + 35] = tracks as u32;
++                nodes[base + 36] = (rows.len() - tracks) as u32;
++            }
++            8 => {
++                let resolve = |value| match resolve_length(value, None, calc) {
++                    Ok(None) => (0, 0),
++                    Ok(Some(x)) => (1, x.raw() as u32),
++                    Err(_) => (2, 0),
++                };
++                let (size, raw) = resolve(s.size[1]);
++                let (minimum, min_raw) = resolve(s.min_size[1]);
++                let g = s.scrollbar_gutter;
++                let d = tree.deps(node);
++                let source = tree
++                    .leaf_source(node)
++                    .flatten()
++                    .is_some_and(|x| x.natural_block_is_final());
++                let words: [u32; 38] = [
++                    s.display as u32,
++                    s.position as u32,
++                    s.float as u32,
++                    s.writing.mode as u32,
++                    s.aspect_ratio.is_some() as u32,
++                    length_tag(s.size[0]),
++                    length_tag(s.size[1]),
++                    size,
++                    raw,
++                    minimum,
++                    min_raw,
++                    length_tag(s.max_size[1]),
++                    s.overflow[0] as u32,
++                    s.overflow[1] as u32,
++                    g.top.raw() as u32,
++                    g.right.raw() as u32,
++                    g.bottom.raw() as u32,
++                    g.left.raw() as u32,
++                    s.columns.is_some() as u32,
++                    s.grid_container.auto_repeat[1].is_some() as u32,
++                    s.gap[1].reads_basis(calc) as u32,
++                    (!tree.text(node).is_empty()) as u32,
++                    tree.text_style(node).properties.is_some() as u32,
++                    (d.percentage[1] != 0) as u32,
++                    (d.calc[1] != 0) as u32,
++                    (d.available_block != 0) as u32,
++                    s.flex_wrap as u32,
++                    s.flex_direction as u32,
++                    length_tag(s.flex_basis),
++                    tree.has_measured_leaf(node) as u32,
++                    source as u32,
++                    s.min_size[1].reads_basis(calc) as u32,
++                    s.max_size[1].reads_basis(calc) as u32,
++                    u32::MAX,
++                    tree.children(node).len().try_into().unwrap_or(u32::MAX),
++                    u32::MAX,
++                    0,
++                    (tree.hints(node).unproven_natural_height != 0) as u32,
++                ];
++
++                nodes[base..base + 38].copy_from_slice(&words);
++            }
++            _ => panic!("bad request {next}"),
++        }
++    }
++}
++
++pub(crate) fn natural_grid_item(tree: &dyn LayoutTree, node: NodeKey, s: &BoxStyle) -> bool {
++    gd_request_walk(tree, node, s, 12, 64, true) & 1 != 0
++}
++fn natural_box(
++    tree: &dyn LayoutTree,
++    node: NodeKey,
++    s: &BoxStyle,
++    depth: u8,
++    left: &mut u16,
++) -> bool {
++    let value = gd_request_walk(tree, node, s, depth, *left, false);
++    *left = (value >> 1) as u16;
++    value & 1 != 0
++}
+--- a/geometry/oracle/install.py
++++ b/geometry/oracle/install.py
+@@ -16,0 +17,3 @@
++    probe=src[src.index('pub(crate) fn probe_box('):] if 'pub(crate) fn probe_box(' in src else ''
++    assert src.count('fn min_h_unbounded(')==1
++    src=src[:src.index('fn min_h_unbounded(')]+(adapters/'natural.rs').read_text()+'\n'+probe
+--- a/geometry/oracle/boundary.lsrk
++++ b/geometry/oracle/boundary.lsrk
+@@ -215,0 +216,29 @@
++// Replay a fully materialized Rust tree as a sequence of small loans.
++// The trace retains the original slot numbers to check the source order.
++fn gd_loan_walk(nodes,rows: Slice[u32], depth,budget,item: u32) -> u32:
++	facets fuel
++	var staged: FixedArray[u32,2508]=fixed_new()
++	for i in 0..<nodes.len/38:
++		staged[38*i]=0xffffffff
++	for round in 0..<131:
++		let reply=gd_natural_request(nodes: staged.as_slice().take(nodes.len),rows:,depth:,budget:,item:)
++		if reply<256: return reply
++		let id=reply&65535
++		if id>=nodes.len/38: return 0xffffffff
++		let base=38*id
++		let tag=reply>>28
++		if tag==8:
++			if staged[base]!=0xffffffff: return 0xffffffff
++			for j in 0..<38:
++				staged[base+j]=nodes[base+j]
++			staged[base+33]=0xffffffff
++			staged[base+35]=0xffffffff
++		else:
++			if tag==4:
++				if staged[base+33]!=0xffffffff: return 0xffffffff
++				staged[base+33]=nodes[base+33]
++			else:
++				if tag!=2 or staged[base+35]!=0xffffffff: return 0xffffffff
++				staged[base+35]=nodes[base+35]
++	return 0xffffffff
++
+@@ -227 +256,6 @@
+-	if gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0): return result|65536
++	if gd_loan_walk(nodes: nodes.as_slice().take(words),rows: rows.as_slice().take(n),depth:,budget:,item: 0)!=result: return 0xffffffff
++	let live=gd_loan_walk(nodes: nodes.as_slice().take(words),rows: rows.as_slice().take(n),depth: 12,budget: 64,item: 1)
++	if live>129: return 0xffffffff
++	let item=gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0)
++	if ((live&1)!=0)!=item: return 0xffffffff
++	if item: return result|65536
+--- a/geometry/oracle/mutations.tsv
++++ b/geometry/oracle/mutations.tsv
+@@ -45,0 +46,3 @@
++natural	return 0x80000000|id	return 0x40000000|id
++natural	return 0x40000000|id	return 0x20000000|id
++natural	return 0x20000000|id	return 0x80000000|id
+--- a/geometry/oracle/measure.py
++++ b/geometry/oracle/measure.py
+@@ -33,0 +34,23 @@
++
++def walk_benchmark():
++    flags=harness()+native_flags()
++    src=work/'src'
++    shutil.copytree(rust/'layout/grid/src',src)
++    oracle=Path('geometry/oracle')
++    hook="""
++pub(crate) fn walk(t:&dyn LayoutTree,n:NodeKey,left:&mut u16,hint:bool)->bool{
++    if hint { natural_grid_item(t,n,t.style(n)) }
++    else { natural_box(t,n,t.style(n),12,left) }
++}
++"""
++    with (src/'geometry.rs').open('a') as f:
++        f.write(hook)
++    with (src/'lib.rs').open('a') as f:
++        f.write('\nmod projected {use exact_layout::*; use gd_native::geo::ffi;\n')
++        f.write((oracle/'adapter/natural.rs').read_text()+hook+'\n}\n')
++        f.write((oracle/'walk_bench.rs').read_text())
++    exe=work/'walk'
++    run('rustc',src/'lib.rs',*flags,'-o',exe,cwd=rust)
++    os.chdir(root/'geometry')
++    for mode in ['natural-item','natural-walk']:
++        measure(run,exe,mode)
+--- /dev/null
++++ b/geometry/oracle/walk_bench.rs
+@@ -0,0 +1,51 @@
++fn exercise(trees: &[(SimpleTree, NodeKey)], candidate: bool, hinted: bool) -> (u128, u64) {
++    let clock = std::time::Instant::now();
++    let mut checksum = 0u64;
++    for i in 0..2048 {
++        let (tree, node) = std::hint::black_box(&trees[i % trees.len()]);
++        let mut left = 64;
++        let answer = if candidate {
++            projected::walk(tree, *node, &mut left, hinted)
++        } else {
++            geometry::walk(tree, *node, &mut left, hinted)
++        };
++        checksum = checksum
++            .wrapping_mul(37)
++            .wrapping_add((u64::from(left) << 1) | u64::from(answer));
++    }
++    (clock.elapsed().as_nanos(), checksum)
++}
++
++fn main() {
++    let mut trees = Vec::new();
++    for n in [0, 1, 2, 7, 31, 32, 64, 65] {
++        let mut t = SimpleTree::default();
++        let block = || BoxStyle {
++            display: Display::Block,
++            ..Default::default()
++        };
++        let node = t.insert(None, block());
++        for _ in 0..n {
++            t.insert(Some(node), block());
++        }
++        trees.push((t, node));
++    }
++    let hinted = std::env::args().nth(1).unwrap() == "natural-item";
++    let run = |candidate| exercise(&trees, candidate, hinted);
++    if let Some(arm) = std::env::args().nth(2) {
++        println!("{}", run(arm == "k").1);
++        return;
++    }
++    assert_eq!(run(false).1, run(true).1);
++    println!("pair,first,iterations,rust_ns,k_ns,rust_control_ns,checksum");
++    for pair in 1..=15 {
++        let first = pair % 2 == 0;
++        let a = run(first);
++        let b = run(!first);
++        let control = run(false);
++        assert_eq!(a.1, b.1);
++        assert_eq!(a.1, control.1);
++        let (r, k, name) = if first { (b, a, "k") } else { (a, b, "rust") };
++        println!("{pair},{name},2048,{},{},{},{}", r.0, k.0, control.0, r.1);
++    }
++}
+--- a/geometry/oracle/suite.py
++++ b/geometry/oracle/suite.py
+@@ -113,0 +114,3 @@
++    if sys.argv[1:]==['walk-bench']:
++        from measure import walk_benchmark
++        return walk_benchmark()
+--- a/oracle/check.py
++++ b/oracle/check.py
+@@ -160 +160 @@
+-        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords","cyclic_baseline","resolve_fit_inline_width","clamp_stretch"]}
++        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords","cyclic_baseline","resolve_fit_inline_width","clamp_stretch","min_h_unbounded","row_track_independent","natural_grid_item","natural_box"]}

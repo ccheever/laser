@@ -1,0 +1,5 @@
+const CL_TERMINATION_LIST_STEP_LIMIT: u64=65536
+
+@export_abi
+pub fn cl_termination_site_bound_holds_for_all_admitted_values(tag: u32, steps: u64) -> bool:
+  return tag==0 and steps<=CL_TERMINATION_LIST_STEP_LIMIT

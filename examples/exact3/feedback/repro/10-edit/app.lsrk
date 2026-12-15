@@ -1,0 +1,5 @@
+from "flat.lsrk" import GsSpan
+from "span.lsrk" import put
+pub fn test_put() -> bool:
+	var dst: FixedArray[u32, 1]=fixed_new()
+	return put(span: GsSpan(first: 0, count: 1), edit dst: dst.as_mut_slice())

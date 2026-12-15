@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+types.lsrk	1	3	65536	65537	refused	1	const GCX_ONE: u32=65536
+types.lsrk	1	3	65536	65535	refused	1	const GCX_ONE: u32=65536
+types.lsrk	2	3	65535	65536	refused	1	const GCX_MAX_LENGTH: u32=65535
+types.lsrk	2	3	65535	65534	refused	1	const GCX_MAX_LENGTH: u32=65535
+types.lsrk	3	3	4294967295	4294967294	refused	1	const GCX_NONE: u32=4294967295
+types.lsrk	3	3	4294967295	4294967296	refused	0	const GCX_NONE: u32=4294967295

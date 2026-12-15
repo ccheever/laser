@@ -1,0 +1,270 @@
+// Regression inputs from kmutate. These focus on private state and on
+// refused calls that Rust's fixed array types make impossible to express.
+pub fn test_gm_guard_rows() -> bool:
+	var a: FixedArray[u8, 2]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	a[0]=42
+	if gm_array_u8(edit a: a.as_mut_slice(), b: b.as_slice(), t: 0.5): return false
+	if a[0]!=42: return false
+	var q: FixedArray[f32, 4]=fixed_new()
+	var h: FixedArray[f32, 4]=fixed_new()
+	q[3]=1.0
+	h[2]=1.0
+	if not gm_array_q(edit a: q.as_mut_slice(), b: h.as_slice(), t: 1.0): return false
+	return q[0]==0.0 and q[1]==0.0 and q[2]==1.0 and q[3]==0.0
+
+pub fn test_gm_guard_angle_digits() -> bool:
+	// The low base-2^24 digits may not affect a given rounded f32.
+	if gm_limb(0)!=0xa2f983 or gm_limb(1)!=0x6e4e44 or gm_limb(2)!=0x1529fc: return false
+	if gm_limb(3)!=0x2757d1 or gm_limb(4)!=0xf534dd or gm_limb(5)!=0xc0db62: return false
+	if gm_limb(6)!=0x95993c or gm_limb(7)!=0x439041 or gm_limb(8)!=0xfe5163: return false
+	return gm_limb(9)==0xabdebb and gm_limb(10)==0xc561b7
+
+pub fn test_gm_guard_record_bounds() -> bool:
+	var words: FixedArray[u32, 10]=fixed_new()
+	var raw: FixedArray[u8, 40]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	for kind in 0..<12:
+		let valid=kind==2 or kind==3 or kind==4 or kind==10
+		let shape=gm_shape(kind)
+		if shape.valid!=valid or gm_kind(kind)!=valid: return false
+		let w=gm_encode(kind:, words: words.as_slice(), edit dst: raw.as_mut_slice())
+		let r=gm_decode(kind:, src: raw.as_slice(), edit words: words.as_mut_slice())
+		if w.end!=40 or r.end!=40: return false
+		if not valid:
+			if w.status!=2 or r.status!=2 or w.at!=0 or r.at!=0: return false
+			continue
+		if w.status!=0 or r.status!=0 or w.at!=kind*%4 or r.at!=w.at: return false
+		let field=gm_field(kind:, tag: shape.fields)
+		if field.length!=0: return false
+		let about=gm_about(kind:, tag: 0)
+		if kind==10:
+			if shape.name!=12 or shape.fields!=3 or not about.named or about.told!=3: return false
+		else:
+			if shape.name!=(kind-%2)*%4 or shape.fields!=kind or about.named or about.told!=0: return false
+			for i in 0..<kind:
+				let item=gm_field(kind:, tag: i)
+				if item.name!=16+%i or item.length!=1 or item.tag!=i or item.child!=0: return false
+	let invalid=gm_default_bytes(tag: 0, edit dst: raw.as_mut_slice())
+	if invalid.status!=2: return false
+	raw[0]=38
+	short[0]=91
+	let a=gm_encode(kind: 2, words: short.as_slice(), edit dst: raw.as_mut_slice())
+	let b=gm_decode(kind: 2, src: raw.as_slice(), edit words: short.as_mut_slice())
+	if a.status!=2 or b.status!=2 or raw[0]!=38 or short[0]!=91: return false
+	var pair: FixedArray[u32, 2]=fixed_new()
+	var eight: FixedArray[u8, 8]=fixed_new()
+	pair[0]=0x80000000
+	pair[1]=0x3f800000
+	let full=gm_encode(kind: 2, words: pair.as_slice(), edit dst: eight.as_mut_slice())
+	if full.status!=0 or full.at!=8 or eight[3]!=128 or eight[7]!=63: return false
+	pair[0]=77
+	pair[1]=88
+	let complete=gm_decode(kind: 2, src: eight.as_slice(), edit words: pair.as_mut_slice())
+	if complete.status!=0 or complete.at!=8 or pair[0]!=0x80000000 or pair[1]!=0x3f800000: return false
+	for n in 0..<8:
+		let src=eight.as_slice()
+		let refusal=gm_decode(kind: 2, src: src.take(n), edit words: pair.as_mut_slice())
+		if refusal.status!=1 or refusal.at!=n/4*%4 or refusal.end!=n: return false
+	return true
+
+pub fn test_gm_guard_fields() -> bool:
+	if not GM_INLINE: return false
+	let t=gm_field(kind: 10, tag: 0)
+	let q=gm_field(kind: 10, tag: 1)
+	let s=gm_field(kind: 10, tag: 2)
+	if t.name!=20 or t.child!=3 or t.length!=11: return false
+	if q.name!=31 or q.child!=4 or q.length!=8: return false
+	if s.name!=39 or s.child!=3 or s.length!=5: return false
+	var words: FixedArray[u32, 10]=fixed_new()
+	for j in 0..<10:
+		words[j]=0x3f800000
+	let src=words.as_slice()
+	let a=gm_v2_value(src.take(2))
+	let b=gm_v3_value(src.take(3))
+	let c=gm_q_value(src.take(4))
+	let d=gm_pose_value(src.take(10))
+	if a.x!=1.0 or b.z!=1.0 or c.w!=1.0 or d.s.z!=1.0: return false
+	let short2=gm_v2_value(src.take(1))
+	let short3=gm_v3_value(src.take(2))
+	let short4=gm_q_value(src.take(3))
+	let short10=gm_pose_value(src.take(9))
+	return short2.x==0.0 and short3.x==0.0 and short4.x==0.0 and short10.t.x==0.0
+
+pub fn test_gm_guard_shader_tokens() -> bool:
+	if gm_digit(47) or not gm_digit(48) or not gm_digit(57) or gm_digit(58): return false
+	if not gm_word(95) or not gm_word(65) or not gm_word(122) or gm_word(96) or gm_word(123): return false
+	if gm_starts(text: b"x4", i: 1) or not gm_starts(text: b" 4", i: 1): return false
+	let exp=gm_typed_length(b"x -1.0e-4f32")
+	let decimal=gm_typed_length(b" 9u32")
+	let hex=gm_typed_length(b"0XABi32")
+	if exp.status!=0 or exp.size!=10 or decimal.size!=3 or hex.status!=0 or hex.size!=5: return false
+	let suffix=gm_typed_length(b"x 120u31")
+	let width=gm_typed_length(b"x 120i42")
+	let kind=gm_typed_length(b"x 123x32")
+	let sep=gm_typed_length(b"x 10_0i32")
+	if suffix.status!=3 or width.status!=3 or kind.status!=3 or sep.status!=2 or sep.at!=4: return false
+	let invalid=gm_typed_length(b"1u32")
+	if invalid.status!=6 or invalid.at!=0: return false
+	var exact: FixedArray[u8, 3]=fixed_new()
+	let ok=gm_typed(text: b" 9u32", edit dst: exact.as_mut_slice())
+	if ok.status!=0 or exact[0]!=32 or exact[1]!=57 or exact[2]!=117: return false
+	if gm_u32(-1.0)!=0 or gm_u32(0.0)!=0 or gm_u32(gm_nan())!=0: return false
+	if gm_u32(2147483648.0)!=0x80000000 or gm_u32(4294967040.0)!=0xffffff00: return false
+	return gm_u32(1.5)==1 and gm_u32(4294967296.0)==0xffffffff
+
+pub fn test_gm_guard_shader_spans() -> bool:
+	var pair: FixedArray[u32, 2]=fixed_new()
+	var odd: FixedArray[u32, 1]=fixed_new()
+	let a=gm_length(pool: b"abc", spans: odd.as_slice())
+	if a.status!=5 or a.at!=1: return false
+	pair[0]=3
+	pair[1]=3
+	let b=gm_length(pool: b"abc", spans: pair.as_slice())
+	if b.status!=0 or b.at!=1 or b.size!=0: return false
+	pair[0]=1
+	pair[1]=2
+	let c=gm_length(pool: b"\xc3\xa9", spans: pair.as_slice())
+	if c.status!=1 or c.at!=0: return false
+	pair[0]=0
+	let d=gm_length(pool: b"\xc3\xa9", spans: pair.as_slice())
+	return d.status==0 and d.size==2 and d.at==1
+
+pub fn test_gm_guard_expansion() -> bool:
+	if not gm_matches(s: b"ab", at: 2, token: b""): return false
+	if not gm_matches(s: b"ab", at: 1, token: b"b"): return false
+	if gm_matches(s: b"ab", at: 3, token: b"") or gm_matches(s: b"ab", at: 1, token: b"ab"): return false
+	if gm_space_end(s: b" \t!", at: 0)!=2 or gm_word_end(s: b"A2.", at: 0)!=2: return false
+	if gm_parameters(s: b"x", start: 0, end: 1, defs: b"fn xx()")!=0: return false
+	if gm_parameters(s: b"x", start: 0, end: 1, defs: b"fn x()")!=5: return false
+	if gm_next_parameter(defs: b")a,b", at: 0)!=0 or gm_next_parameter(defs: b"a,b", at: 0)!=2: return false
+	if gm_comparison(s: b"x; ==", at: 0) or gm_comparison(s: b"x{ ==", at: 0): return false
+	if not gm_comparison(s: b"x!=y", at: 0) or not gm_comparison(s: b"x==y", at: 0): return false
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 3, s: b"")!=0xffffffff: return false
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 2, s: b"")!=2: return false
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 1, s: b"xy")!=0xffffffff: return false
+	if gm_copy(edit dst: buf.as_mut_slice(), pos: 1, s: b"x")!=2: return false
+	return buf[0]==0 and buf[1]==120
+
+pub fn test_gm_guard_lexer() -> bool:
+	let short=gm_typed_length(b" 1")
+	if short.status!=3 or short.at!=1: return false
+	// A digit following a dot must not restart classification as a hex
+	// literal. This probes token rewriting alone, before WGSL validation.
+	var buf: FixedArray[u8, 10]=fixed_new()
+	let r=gm_typed(text: b" 1.0x1f32", edit dst: buf.as_mut_slice())
+	return r.status==0 and r.size==7 and buf[6]==102 and buf[7]==0
+
+pub fn test_gm_guard_calls() -> bool:
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 16]=fixed_new()
+	let unknown=gm_shader_fns(s: b"x()", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if unknown!=0: return false
+	let trailing=gm_shader_fns(s: b"x", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if trailing!=1 or buf[0]!=120: return false
+	let call=gm_shader_fns(s: b"x()", defs: b"fn x()", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if call!=6: return false
+	let result=buf.as_slice()
+	return result.eq_at(0,b"gm_x()")
+
+pub fn test_gm_guard_pow_reduction() -> bool:
+	// At total=128, the low part can still put the answer below overflow.
+	let near=GMSplit(hi: 127.9375, lo: f32_from_bits(0x3d7ffff4))
+	if f32_to_bits(gm_pow_exp(logarithm: near, y: 1.0))!=0x7f7fffff: return false
+	let half=GMSplit(hi: 0.5, lo: f32_from_bits(0x32400000))
+	if f32_to_bits(gm_pow_exp(logarithm: half, y: 1.0))!=0x3fb504f3: return false
+	if f32_to_bits(gm_exp(f32_from_bits(0x42b17218)))!=0x7f800000: return false
+	if f32_to_bits(gm_exp(f32_from_bits(0x3f851592)))!=0x403504f3: return false
+	if f32_to_bits(gm_exp(f32_from_bits(0xbf851592)))!=0x3eb504f3: return false
+	if f32_to_bits(gm_ln(1.0))!=0 or f32_to_bits(gm_log2(1.0))!=0: return false
+	return gm_powf(x: -1.0, y: f32_from_bits(0xff800000))==1.0
+
+pub fn test_gm_guard_powers() -> bool:
+	// Pinned Rust powf. Reciprocal and square each have a single rounding.
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f8019ef), y: -1.0))!=0x3f7fcc2d: return false
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f801c4c), y: -1.0))!=0x3f7fc775: return false
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f800ddb), y: 2.0))!=0x3f801bb7: return false
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f8022df), y: 2.0))!=0x3f8045c7: return false
+	let value=gm_powf(x: f32_from_bits(0x3f7ffff7), y: f32_from_bits(0x4d000000))
+	return f32_to_bits(value)==0x0b8bacc8
+
+pub fn test_gm_guard_scalar_limits() -> bool:
+	for i in 0..<2:
+		let sign=i<<31
+		let z=f32_from_bits(sign)
+		if f32_to_bits(gm_floor(z))!=sign or f32_to_bits(gm_ceil(z))!=sign: return false
+		let edge=sign|0x4b000000
+		if f32_to_bits(gm_round(f32_from_bits(edge)))!=edge: return false
+		if f32_to_bits(gm_round(f32_from_bits(edge-%1)))!=edge: return false
+		if f32_to_bits(gm_round(f32_from_bits(edge+%1)))!=edge+%1: return false
+		let bad=gm_asin(f32_from_bits(sign|0x3f800001))
+		if bad==bad: return false
+		let tiny=f32_from_bits(sign|0x327fffff)
+		if f32_to_bits(gm_atan2(y: tiny, x: -1.0))!=(sign|0x40490fdb): return false
+	return true
+
+// Multiply a 24-bit mantissa by a prefix of the 2/pi digits as one
+// integer. Round the quotient once and split the absolute remainder.
+pub fn test_gm_guard_fraction() -> bool:
+	let r0=gm_fraction(m: 0xc90fdb, start: 0, shift: 2, extra: 0)
+	if r0.index!=3 or r0.negative!=false: return false
+	if r0.a!=0x3c259 or r0.b!=0x678f72 or r0.c!=0x8b94f6: return false
+	if r0.d!=0xe65ecb or r0.e!=0x0 or r0.f!=0x0: return false
+	let r1=gm_fraction(m: 0xabcdef, start: 2, shift: 22, extra: 1)
+	if r1.index!=3 or r1.negative!=true: return false
+	if r1.a!=0x0 or r1.b!=0x331750 or r1.c!=0x9e3efe: return false
+	if r1.d!=0x6b4fcf or r1.e!=0x8ce4fc or r1.f!=0x0: return false
+	let r2=gm_fraction(m: 0xfedcba, start: 3, shift: 23, extra: 2)
+	if r2.index!=2 or r2.negative!=false: return false
+	if r2.a!=0x0 or r2.b!=0x1c5486 or r2.c!=0x788c3a: return false
+	if r2.d!=0x2c28fa or r2.e!=0x89db40 or r2.f!=0xf235ee: return false
+	let r3=gm_fraction(m: 0x800000, start: 0, shift: 0, extra: 0)
+	if r3.index!=2 or r3.negative!=true: return false
+	if r3.a!=0x8d8dd or r3.b!=0xf56b01 or r3.c!=0xec5417: return false
+	if r3.d!=0x800000 or r3.e!=0x0 or r3.f!=0x0: return false
+	let r4=gm_fraction(m: 0xffffff, start: 4, shift: 16, extra: 2)
+	if r4.index!=0 or r4.negative!=false: return false
+	if r4.a!=0x4 or r4.b!=0xd4bdd9 or r4.c!=0xadf705: return false
+	if r4.d!=0xbac121 or r4.e!=0xad8d57 or r4.f!=0x542145: return false
+	return true
+
+pub fn test_gm_guard_angle_rounding() -> bool:
+	// One unit below the half threshold of the high fraction.
+	let below=gm_fraction(m: 0xb44240, start: 0, shift: 23, extra: 0)
+	if below.negative or below.index!=2 or below.b!=0x1fffff: return false
+	// One versus two extra limbs. Check the f64 residual before rounding
+	// either trigonometric function to f32.
+	let first=gm_large_angle(bits: 0x58001d47)
+	if first.index!=2 or first.x!=f64_from_bits(0x3efb5f467b6d7269): return false
+	let second=gm_large_angle(bits: 0x58382989)
+	if second.index!=2 or second.x!=f64_from_bits(0x3e7cb7dcb9c8a533): return false
+	let boundary=gm_reduce_angle(bits: 0x40e231d5)
+	if boundary.index!=0 or boundary.x!=f64_from_bits(0x3fe921fa5dde9740): return false
+	let tiny=gm_sin_cos(f32_from_bits(0xb97fffff))
+	return f32_to_bits(tiny.sine)==0xb97fffff and tiny.cosine==1.0
+
+pub fn test_gm_guard_diagonal_ties() -> bool:
+	// Right-handed half-turns with two equal largest diagonal entries.
+	// Rust Quat::from_columns selects the later axis in either tie.
+	let a=GMV3(x: -1.0, y: 0.0, z: 0.0)
+	let b=GMV3(x: 0.0, y: -1.0, z: 0.0)
+	let c=GMV3(x: 0.0, y: 0.0, z: -1.0)
+	let xy=gm_columns(x: b, y: a, z: c)
+	let xz=gm_columns(x: c, y: b, z: a)
+	if f32_to_bits(xy.x)!=0xbf3504f4 or f32_to_bits(xy.y)!=0x3f3504f4: return false
+	if f32_to_bits(xy.z)!=0 or f32_to_bits(xy.w)!=0: return false
+	if f32_to_bits(xz.x)!=0xbf3504f4 or f32_to_bits(xz.z)!=0x3f3504f4: return false
+	return f32_to_bits(xz.y)==0 and f32_to_bits(xz.w)==0
+
+pub fn test_gm_guard_equal_fields() -> bool:
+	let invalid=GMV3(x: 1.0, y: gm_nan(), z: 1.0)
+	if gm_finite3(a: invalid) or not gm_finite3(a: gm_v3_one()): return false
+	if gm_v2_eq(a: gm_v2_zero(), b: gm_v2_x()) or gm_v2_eq(a: gm_v2_zero(), b: gm_v2_y()): return false
+	let p=gm_pose_identity()
+	let q=gm_q_default()
+	if gm_q_eq(a: p.q, b: q) or not gm_q_eq(a: p.q, b: p.q): return false
+	if gm_pose_eq(a: p, b: GMPose(t: gm_v3_x(), q: p.q, s: p.s)): return false
+	if gm_pose_eq(a: p, b: GMPose(t: p.t, q:, s: p.s)): return false
+	if gm_pose_eq(a: p, b: GMPose(t: p.t, q: p.q, s: gm_v3_zero())): return false
+	return gm_pose_eq(a: p, b: p)

@@ -1,0 +1,226 @@
+@export_abi
+pub fn la_display_is_grid_lanes(display: u32) -> bool:
+	return display==LA_DISPLAY_GRID_LANES or display==LA_DISPLAY_INLINE_GRID_LANES
+
+@export_abi
+pub fn la_display_is_grid_like(display: u32) -> bool:
+	return display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID or la_display_is_grid_lanes(display)
+
+fn la_length_value_is_percentage(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_PERCENT or v.tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
+
+fn la_length_value_is_zero_px(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_PX and (v.word&0x7fffffff)==0
+
+fn la_length_value_is_nonneg_finite_px(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_PX and (v.word<0x7f800000 or v.word==0x80000000)
+
+fn la_length_value_is_non_basis(v: LaLengthValue) -> bool:
+	return v.tag<=1 or v.tag==LA_LENGTH_VALUE_KEYWORD
+
+fn la_length_value_is_intrinsic_keyword(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_KEYWORD and v.word<=LA_SIZE_KEYWORD_FIT_CONTENT
+
+fn la_length_value_intrinsic_keyword(v: LaLengthValue) -> LaOptionalId:
+	return LaOptionalId(present: la_length_value_is_intrinsic_keyword(v), id: v.word)
+
+fn la_length_value_is_stretch(v: LaLengthValue) -> bool:
+	return v.tag==LA_LENGTH_VALUE_KEYWORD and v.word==LA_SIZE_KEYWORD_STRETCH
+
+fn la_length_value_is_auto_or_intrinsic(v: LaLengthValue) -> bool:
+	return v.tag==0 or la_length_value_is_intrinsic_keyword(v)
+
+fn la_calc_expression_reads_basis(e: LaCalcExpression) -> bool:
+	return la_lengths_reads(expr: e)
+
+// The lengths owner supplies the authored term in raw units.
+fn la_calc_expression_at(e: LaCalcExpression, basis: i32) -> f64:
+	facets fuel
+	return la_lengths_linear_at(expr: e, basis:)
+
+fn la_tree_expression(h: Slice[u64], table: LaSpan, id: u32) -> LaCalcExpression:
+	if id>=table.count:
+		var invalid=la_tree_init_calc_expression()
+		invalid.px=f64_from_bits(0x7ff8000000000000)
+		return invalid
+	return la_tree_read_calc_expression(m: h, at: table.start+id*LA_TREE_CALC_EXPRESSION_WORDS)
+
+fn la_length_value_reads_basis(v: LaLengthValue, h: Slice[u64], table: LaSpan) -> bool:
+	if v.tag==4: return la_calc_expression_reads_basis(la_tree_expression(h:, table:, id: v.word))
+	return la_length_value_is_percentage(v)
+
+fn la_length_value_is_percentage_in(v: LaLengthValue, h: Slice[u64], table: LaSpan) -> bool:
+	if v.tag!=4: return la_length_value_is_percentage(v)
+	let e=la_tree_expression(h:, table:, id: v.word)
+	return e.px==0.0 and la_calc_expression_reads_basis(e)
+
+fn la_tree_nan(v: LaLengthValue, h: Slice[u64], table: LaSpan) -> bool:
+	if v.tag==1 or v.tag==2: return (v.word&0x7fffffff)>0x7f800000
+	if v.tag!=4: return false
+	let e=la_tree_expression(h:, table:, id: v.word)
+	return e.px!=e.px or e.fraction!=e.fraction
+
+fn la_flex_item_keywords_preferred(v: LaFlexItemKeywords, axis: u32) -> u32:
+	return (as_u32(v.bits)>>(axis*2))&3
+
+fn la_flex_item_keywords_set_preferred(edit v: LaFlexItemKeywords, axis, keyword: u32) -> bool:
+	if axis>1 or keyword>3: return false
+	let shift=axis*2
+	v.bits=as_u8((as_u32(v.bits)&(~(as_u32(3)<<shift)))|(keyword<<shift))
+	return true
+
+fn la_flex_item_keywords_basis(v: LaFlexItemKeywords) -> u32:
+	return (as_u32(v.bits)>>4)&3
+
+fn la_flex_item_keywords_set_basis(edit v: LaFlexItemKeywords, keyword: u32) -> bool:
+	if keyword>3: return false
+	v.bits=as_u8((as_u32(v.bits)&207)|(keyword<<4))
+	return true
+
+fn la_box_style_default() -> LaBoxStyle:
+	return la_tree_init_box_style()
+
+fn la_font_style_default() -> LaFontStyle:
+	return la_tree_init_font_style()
+
+fn la_column_style_default() -> LaColumnStyle:
+	return la_tree_init_column_style()
+
+fn la_grid_alignment_default() -> LaGridAlignment:
+	return la_tree_init_grid_alignment()
+
+fn la_line_count_default() -> u8:
+	return 2
+
+fn la_box_style_column_style(s: LaBoxStyle, h: Slice[u64]) -> LaColumnStyle:
+	if not s.columns.present: return la_column_style_default()
+	return la_tree_read_column_style(m: h, at: s.columns.id)
+
+fn la_box_style_column_style_mut(edit s: LaBoxStyle, edit h: Slice[u64]) -> LaOptionalId:
+	facets fuel
+	if not s.columns.present:
+		let at=la_tree_alloc(edit h:, words: LA_TREE_COLUMN_STYLE_WORDS)
+		if at==0: return s.columns
+		let _=la_tree_write_column_style(edit m: h, at:, v: la_column_style_default())
+		s.columns=LaOptionalId(present: true, id: at)
+	return s.columns
+
+fn la_box_style_establishes_columns(s: LaBoxStyle, h: Slice[u64]) -> bool:
+	if s.display<2 or s.display>4 or s.leaf_sizing.tag==3: return false
+	let c=la_box_style_column_style(s:, h:)
+	return c.count!=0 or c.width.present
+
+fn la_box_style_ratio_box_sizing(s: LaBoxStyle) -> u32:
+	if s.aspect_ratio_content_box: return 0
+	return s.host.box_sizing
+
+fn la_tree_read_length(edit d: LaSubtreeDeps, h: Slice[u64], table: LaSpan, axis: u32, v: LaLengthValue) -> void:
+	if la_tree_nan(v:, h:, table:): d.nan_lengths=d.nan_lengths+1
+	if la_length_value_is_percentage(v) or la_length_value_is_stretch(v):
+		var p=d.percentage
+		if axis==0: p.first=p.first+1
+		else: p.second=p.second+1
+		d.percentage=p
+	if v.tag==4 and la_length_value_reads_basis(v:, h:, table:):
+		var c=d.calc
+		if axis==0: c.first=c.first+1
+		else: c.second=c.second+1
+		d.calc=c
+
+fn la_tree_read_pair(edit d: LaSubtreeDeps, h: Slice[u64], table: LaSpan, pair: LaLengthPair) -> void:
+	let _=la_tree_read_length(edit d:, h:, table:, axis: 0, v: pair.first)
+	let _=la_tree_read_length(edit d:, h:, table:, axis: 1, v: pair.second)
+
+fn la_tree_read_sides(edit d: LaSubtreeDeps, h: Slice[u64], table: LaSpan, x, y: u32, sides: LaLengthSides) -> void:
+	let _=la_tree_read_length(edit d:, h:, table:, axis: y, v: sides.top)
+	let _=la_tree_read_length(edit d:, h:, table:, axis: x, v: sides.right)
+	let _=la_tree_read_length(edit d:, h:, table:, axis: y, v: sides.bottom)
+	let _=la_tree_read_length(edit d:, h:, table:, axis: x, v: sides.left)
+
+// Track spans contain every term of a preorder forest once, including
+// both descendants of each MinMax. Links are retained for grid readers.
+fn la_tree_tracks(edit d: LaSubtreeDeps, h: Slice[u64], table: LaSpan, axis: u32, span: LaSpan) -> void:
+	facets fuel
+	let n=span.count
+	for j in 0..<n:
+		let t=la_tree_read_grid_track_size(m: h, at: span.start+j*LA_TREE_GRID_TRACK_SIZE_WORDS)
+		if t.tag==3 or t.tag==6 or t.tag==7:
+			let _=la_tree_read_length(edit d:, h:, table:, axis:, v: t.lengths.first)
+			if t.tag==7:
+				let _=la_tree_read_length(edit d:, h:, table:, axis:, v: t.lengths.second)
+
+fn la_box_style_dependencies(s: LaBoxStyle, h: Slice[u64], table: LaSpan) -> LaSubtreeDeps:
+	facets fuel
+	var d=s.resolved_deps
+	let _=la_tree_read_pair(edit d:, h:, table:, pair: s.host.size)
+	let _=la_tree_read_pair(edit d:, h:, table:, pair: s.min_size)
+	let _=la_tree_read_pair(edit d:, h:, table:, pair: s.host.max_size)
+	let _=la_tree_read_pair(edit d:, h:, table:, pair: s.gap)
+	let x=as_u32(la_tree_bit(s.writing.mode!=0))
+	let _=la_tree_read_sides(edit d:, h:, table:, x:, y: 1-x, sides: s.host.inset)
+	let _=la_tree_read_sides(edit d:, h:, table:, x: 0, y: 0, sides: s.host.margin)
+	let _=la_tree_read_sides(edit d:, h:, table:, x: 0, y: 0, sides: s.host.padding)
+	let _=la_tree_read_length(edit d:, h:, table:, axis: as_u32(la_tree_bit(s.flex_direction>=2)), v: s.flex_basis)
+	let g=s.grid_container
+	let _=la_tree_tracks(edit d:, h:, table:, axis: 0, span: s.grid.columns)
+	let _=la_tree_tracks(edit d:, h:, table:, axis: 1, span: s.grid.rows)
+	let _=la_tree_tracks(edit d:, h:, table:, axis: 0, span: g.auto_columns)
+	let _=la_tree_tracks(edit d:, h:, table:, axis: 1, span: g.auto_rows)
+	if g.column_repeat.present:
+		let cr=la_tree_read_grid_auto_repeat(m: h, at: g.column_repeat.id)
+		let _=la_tree_tracks(edit d:, h:, table:, axis: 0, span: cr.tracks)
+	if g.row_repeat.present:
+		let rr=la_tree_read_grid_auto_repeat(m: h, at: g.row_repeat.id)
+		let _=la_tree_tracks(edit d:, h:, table:, axis: 1, span: rr.tracks)
+	if g.flow_tolerance.tag==1:
+		let rows=s.grid.columns.count==0 and not g.column_repeat.present and (s.grid.rows.count!=0 or g.row_repeat.present)
+		let _=la_tree_read_length(edit d:, h:, table:, axis: as_u32(la_tree_bit(not rows)), v: g.flow_tolerance.length)
+	if d.percentage.second!=0 or d.calc.second!=0: d.available_block=d.available_block+1
+	if s.clear!=0: d.clearance=d.clearance+1
+	return d
+
+fn la_tree_text_deps(t: LaTextStyle, h: Slice[u64], table: LaSpan) -> LaSubtreeDeps:
+	var d=la_tree_init_subtree_deps()
+	if t.vertical_align.tag==8 and la_tree_nan(v: t.vertical_align.length, h:, table:): d.nan_lengths=1
+	if t.properties.present:
+		let p=la_tree_read_text_properties(m: h, at: t.properties.id)
+		if not la_length_value_is_stretch(p.indent.amount):
+			let _=la_tree_read_length(edit d:, h:, table:, axis: 0, v: p.indent.amount)
+	return d
+
+// Freeze the lengths group's seven-word rows for dependency reads. Tree
+// never needs to interpret a comparison's argument list just to read it.
+fn la_tree_import_calc(edit m: Slice[u64], edit h: Slice[u64], data: Slice[u32], table: LaCalcTable) -> bool:
+	facets fuel
+	let count=table.count
+	if count>data.len/7 or m[1]!=0 or m[16]!=0: return false
+	let id=la_tree_alloc(edit h:, words: count*LA_TREE_CALC_EXPRESSION_WORDS)
+	if count!=0 and id==0: return false
+	for i in 0..<count:
+		let e=la_lengths_read_expr(data:, at: i*7)
+		let _=la_tree_write_calc_expression(edit m: h, at: id+i*LA_TREE_CALC_EXPRESSION_WORDS, v: e)
+	let _=la_tree_drop(edit h:, id: as_u32(m[15]))
+	m[14]=as_u64(count)
+	m[15]=as_u64(id)
+	m[17]=la_tree_bit(table.compare)
+	return true
+
+fn la_calc_table_insert(edit table: LaCalcTable, edit rows: Slice[u32], expression: LaCalcExpression) -> LaOptionalId:
+	let n=table.count
+	if n>=rows.len/7: return LaOptionalId(present: false, id: 0)
+	var e=expression
+	if la_lengths_infinite(e.fraction): e.px=f64_from_bits(0x7ff8000000000000)
+	let _=la_lengths_write_expr(edit data: rows, at: n*7, expr: e)
+	table.count=n+1
+	return LaOptionalId(present: true, id: n)
+
+fn la_calc_table_get(table: LaCalcTable, rows: Slice[u32], id: u32) -> LaCalcExpression:
+	if id>=table.count or id>=rows.len/7: return la_lengths_px(f64_from_bits(0x7ff8000000000000))
+	return la_lengths_read_expr(data: rows, at: id*7)
+
+fn la_calc_table_resolve(table: LaCalcTable, rows: Slice[u32], id: u32, basis: i32, round: u32) -> LuResult:
+	facets fuel
+	let e=la_calc_table_get(table:, rows:, id:)
+	if table.compare and la_lengths_infinite(e.fraction):
+		return lu_saturating(px: la_resolve_comparison(rows:, id:, basis:), mode: round)
+	return lu_saturating(px: la_calc_expression_at(e:, basis:), mode: round)

@@ -1,0 +1,287 @@
+const HU_SIDES: u32=24
+
+@export_abi
+pub fn hu_dimensions(radius,height: f32) -> u32:
+	if not (gm_finite(radius) and radius>0.0 and gm_finite(height) and height>0.0): return 1
+	return 0
+
+// Packed output starts with vertex and face counts, then 64 xyz triples,
+// then 64 rows of (size, up to 64 vertex ordinals).
+const HU_TOP: u32=194
+const HU_WORDS: u32=4354
+const HU_EPS: f64=1.0e-12
+record HuPoint:
+	x: f64
+	y: f64
+	z: f64
+record HuPlane:
+	mask: u64
+	axis: u32
+	rev: bool
+
+@export_abi
+pub fn hu_prism(radius,height: f32, edit dst: Slice[u32]) -> u32:
+	if hu_dimensions(radius:, height:)!=0: return 1
+	if dst.len<HU_WORDS: return 7
+	let step: f32=0.2617993950843811
+	for i in 0..<24:
+		let angle=gm_sin_cos(f64_to_f32(u32_to_f64(i))*step)
+		for layer in 0..<2:
+			let at=2+(layer*HU_SIDES+i)*3
+			var y=height
+			if layer==0: y=-height
+			dst[at]=f32_to_bits(radius*angle.cosine)
+			dst[at+1]=f32_to_bits(y)
+			dst[at+2]=f32_to_bits(radius*angle.sine)
+		dst[HU_TOP+1+i]=i
+		dst[HU_TOP+66+i]=47-i
+		let at=HU_TOP+(i+2)*65
+		let j=(i+1)%HU_SIDES
+		dst[at]=4
+		dst[at+1]=i
+		dst[at+2]=i+HU_SIDES
+		dst[at+3]=j+HU_SIDES
+		dst[at+4]=j
+	dst[HU_TOP]=HU_SIDES
+	dst[HU_TOP+65]=HU_SIDES
+	dst[0]=48
+	dst[1]=26
+	return 0
+
+@export_abi
+pub fn hu_sealed(prism,ok: bool) -> u32:
+	if ok: return 0
+	if prism: return 8
+	return 6
+
+fn hu_bit(i: u32) -> u64:
+	return as_u64(1)<<i
+
+fn hu_sub(p: Slice[f64], i,j: u32) -> HuPoint:
+	let a=i*3
+	let b=j*3
+	return HuPoint(x: p[a]-p[b], y: p[a+1]-p[b+1], z: p[a+2]-p[b+2])
+
+@export_abi
+pub fn hu_abs(v: f64) -> f64:
+	return f64_from_bits(base_fabs(f64_to_bits(v)))
+
+@export_abi
+pub fn hu_sqrt(v: f64) -> f64:
+	return f64_from_bits(base_sqrt(f64_to_bits(v)))
+
+fn hu_plane(p: Slice[f64], n,i,j,k: u32, edit work: Slice[u64]) -> HuPlane:
+	let none=HuPlane(mask: 0, axis: 0, rev: false)
+	let a=hu_sub(p:, i: j, j: i)
+	let b=hu_sub(p:, i: k, j: i)
+	let x=a.y*b.z-a.z*b.y
+	let y=a.z*b.x-a.x*b.z
+	let z=a.x*b.y-a.y*b.x
+	let len=hu_sqrt(x*x+y*y+z*z)
+	if len<=HU_EPS: return none
+	let nx=x/len
+	let ny=y/len
+	let nz=z/len
+	var pos=false
+	var neg=false
+	var mask: u64=0
+	let s=i*3
+	for t in 0..<n:
+		work[1]=work[1]+1
+		let q=t*3
+		let d=nx*(p[q]-p[s])+ny*(p[q+1]-p[s+1])+nz*(p[q+2]-p[s+2])
+		if d>HU_EPS: pos=true
+		if d< -HU_EPS: neg=true
+		if pos and neg: return none
+		if hu_abs(d)<=HU_EPS: mask=mask|hu_bit(t)
+	if not (pos or neg): return none
+	var axis: u32=0
+	var v=nx
+	if hu_abs(ny)>=hu_abs(v):
+		axis=1
+		v=ny
+	if hu_abs(nz)>=hu_abs(v):
+		axis=2
+		v=nz
+	if pos: v=-v
+	return HuPlane(mask:, axis:, rev: v<0.0)
+
+fn hu_outline(p: Slice[f64], n: u32, face: HuPlane, edit dst: Slice[u32], start: u32, edit work: Slice[u64]) -> u32:
+	facets fuel
+	let x=(face.axis+1)%3
+	let y=(face.axis+2)%3
+	var ids: FixedArray[u32,64]=fixed_new()
+	var m: u32=0
+	for i in 0..<n:
+		if (face.mask&hu_bit(i))==0: continue
+		var j=m
+		while j>0:
+			let a=ids[j-1]*3
+			let b=i*3
+			if p[a+x]<p[b+x] or (p[a+x]==p[b+x] and p[a+y]<=p[b+y]): break
+			ids[j]=ids[j-1]
+			j-=1
+		ids[j]=i
+		m+=1
+	var ring: FixedArray[u32,128]=fixed_new()
+	var size: u32=0
+	let end=m
+	for side in 0..<2:
+		let first=size
+		for i in 0..<end:
+			var id=ids[i]
+			if side==1: id=ids[end-1-i]
+			let c=id*3
+			while size>=first+2:
+				work[3]=work[3]+1
+				let a=ring[size-2]*3
+				let b=ring[size-1]*3
+				let turn=(p[b+x]-p[a+x])*(p[c+y]-p[a+y])-(p[b+y]-p[a+y])*(p[c+x]-p[a+x])
+				if turn>HU_EPS: break
+				size-=1
+			ring[size]=id
+			size+=1
+		if size>first: size-=1
+	if size<3 or size>64: return 6
+	let count=size
+	var least: u32=0
+	for i in 0..<count:
+		if ring[i]<ring[least]: least=i
+	dst[start]=count
+	for i in 0..<count:
+		var at=(least+i)%count
+		if face.rev: at=(least+count-i)%count
+		dst[start+i+1]=ring[at]
+	return 0
+
+// Normalize signed zeros before numeric comparisons, just like check_vec3.
+fn hu_prepare(src: Slice[u32], edit dst: Slice[u32], edit p: Slice[f64]) -> u32:
+	facets fuel
+	let n=src.len/3
+	if not pc_capacity(required: as_u64(n), limit: 64): return 2
+	var count: u32=0
+	for i in 0..<n:
+		var v: FixedArray[f32,3]=fixed_new()
+		for a in 0..<3:
+			let f=f32_from_bits(src[3*i+a])
+			if not gm_finite(f): return 3
+			v[a]=pc_norm_zero(f)
+		var j=count
+		var same=false
+		while j>0:
+			var order: u32=0
+			for a in 0..<3:
+				let b=f32_from_bits(dst[2+(j-1)*3+a])
+				if b<v[a]: order=1
+				if b>v[a]: order=2
+				if order!=0: break
+			if order==0: same=true
+			if order!=2: break
+			j-=1
+		if same: continue
+		var t=count
+		while t>j:
+			for a in 0..<3: dst[2+3*t+a]=dst[2+3*(t-1)+a]
+			t-=1
+		for a in 0..<3: dst[2+3*j+a]=f32_to_bits(v[a])
+		count+=1
+	if count<4: return 4
+	let total=count
+	var scale: f64=0.0
+	for a in 0..<3:
+		var lo=f32_to_f64(f32_from_bits(dst[2+a]))
+		var hi=lo
+		for i in 0..<total:
+			let v=f32_to_f64(f32_from_bits(dst[2+i*3+a]))
+			if v<lo: lo=v
+			if v>hi: hi=v
+		if hi-lo>scale: scale=hi-lo
+		for i in 0..<total: p[3*i+a]=f32_to_f64(f32_from_bits(dst[2+3*i+a]))-lo
+	let len=total*3
+	for i in 0..<len: p[i]=p[i]/scale
+	dst[0]=total
+	return 0
+
+// Sort face rows lexicographically, then compact the sorted vertex prefix.
+fn hu_compact(edit dst: Slice[u32], n,f: u32) -> u32:
+	facets fuel
+	if f<4: return 6
+	var used: u64=0
+	for i in 0..<f:
+		let start=HU_TOP+i*65
+		let size=dst[start]
+		for k in 0..<size: used=used|hu_bit(dst[start+k+1])
+		var b=start
+		while b>HU_TOP:
+			let a=b-65
+			var swap=dst[a]>dst[b]
+			let len=dst[a]
+			for k in 0..<len:
+				if k>=dst[b]: break
+				let l=dst[a+1+k]
+				let r=dst[b+1+k]
+				if l!=r:
+					swap=l>r
+					break
+			if not swap: break
+			for k in 0..<65:
+				let tmp=dst[a+k]
+				dst[a+k]=dst[b+k]
+				dst[b+k]=tmp
+			b=a
+	var ids: FixedArray[u32,64]=fixed_new()
+	var count: u32=0
+	for i in 0..<n:
+		if (used&hu_bit(i))==0: continue
+		ids[i]=count
+		for k in 0..<3: dst[2+count*3+k]=dst[2+i*3+k]
+		count+=1
+	for i in 0..<f:
+		let start=HU_TOP+i*65
+		let size=dst[start]
+		for k in 0..<size:
+			let at=start+k+1
+			dst[at]=ids[dst[at]]
+	dst[0]=count
+	dst[1]=f
+	return 0
+
+@export_abi
+pub fn hu_build(src: Slice[u32], edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<HU_WORDS or work.len<4 or src.len%3!=0: return 7
+	var points: FixedArray[f64,192]=fixed_new()
+	let err=hu_prepare(src:, edit dst:, edit p: points.as_mut_slice())
+	if err!=0: return err
+	let p=points.as_slice()
+	let n=dst[0]
+	var held: FixedArray[u64,64]=fixed_new()
+	var f: u32=0
+	var i: u32=0
+	var j: u32=1
+	var k: u32=2
+	while k<n:
+		work[0]=work[0]+1
+		let face=hu_plane(p:, n:, i:, j:, k:, edit work:)
+		k+=1
+		if k==n:
+			j+=1
+			if j+1==n:
+				i+=1
+				j=i+1
+			k=j+1
+		if face.mask==0: continue
+		var seen=false
+		let count=f
+		for t in 0..<count:
+			work[2]=work[2]+1
+			if held[t]==face.mask:
+				seen=true
+				break
+		if seen: continue
+		if f>=64: return 5
+		let status=hu_outline(p:, n:, face:, edit dst:, start: HU_TOP+f*65, edit work:)
+		if status!=0: return status
+		held[f]=face.mask
+		f+=1
+	return hu_compact(edit dst:, n:, f:)

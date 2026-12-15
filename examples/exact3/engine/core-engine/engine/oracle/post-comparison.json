@@ -1,0 +1,48 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "source_sha256": "21baf5f6775cfd3d70dbeb03672e6da48d2cab24d682bcc6f9aaa9e93533754f",
+  "build": {
+    "commands": [
+      "laser verify lifecycle.lsrk --lean --target=native64 --json",
+      "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+      "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+      "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+    ],
+    "native64": {
+      "approved": 232,
+      "residual": 190
+    },
+    "wasm32": {
+      "approved": 232,
+      "residual": 190
+    }
+  },
+  "replay": {
+    "commands": [
+      "laser test lifecycle_test.lsrk",
+      "repeat for each source mutation",
+      "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+      "node oracle/wasm_test.js lifecycle_test.wasm",
+      "rustc pinned and adapted post in engine/oracle/post.rs for native on and off and no_std on and off"
+    ],
+    "tests": 24,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "auth fence",
+      "clock inquiry",
+      "clock refusal",
+      "general refusal",
+      "post enqueue",
+      "captured",
+      "nested submit"
+    ],
+    "wasm_tests": 24,
+    "post_requests": 640
+  }
+}

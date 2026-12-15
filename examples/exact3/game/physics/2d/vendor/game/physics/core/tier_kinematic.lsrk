@@ -1,0 +1,66 @@
+pub fn pc_kinematic_root(has_row: bool, motion: u32, parent: bool) -> bool:
+	return has_row and motion==PC_KINEMATIC and not parent
+
+pub fn pc_target_write(present: bool, active: u32, old, next: GMPose) -> bool:
+	return not present or active!=1 or not gm_pose_eq(a: old, b: next)
+
+pub fn pc_kinematic_mover(active: u32, current, next: GMPose, planar: bool) -> bool:
+	if active!=1: return false
+	if not gm_q_eq(a: current.q, b: next.q): return true
+	if current.t.x!=next.t.x or current.t.y!=next.t.y: return true
+	return not planar and current.t.z!=next.t.z
+
+pub fn pc_kinematic_dt(present: bool, dt: f32) -> u32:
+	if not present: return 1
+	let zero: f32=0.0
+	if not gm_finite(dt) or dt<=zero: return 2
+	return 0
+
+pub fn pc_movers(keys: Slice[u64], edit perm: Slice[u32], edit movers: Slice[u64]) -> u32:
+	facets fuel, no_gc
+	if movers.len<keys.len or not base_sort64(keys:, edit p: perm): return 0xffffffff
+	var len: u32=0
+	for i in 0..<keys.len:
+		let k=keys[perm[i]]
+		if len==0 or movers[len-%1]!=k:
+			movers[len]=k
+			len=len+%1
+	return len
+
+// Each input is [first root, second root, dynamic flags]. Store the
+// mover first even if its entity id sorts after its partner.
+pub fn pc_pushes(movers, pairs: Slice[u64], edit dst: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	facets fuel, no_gc
+	let n=pairs.len/3
+	if n>dst.len/8 or n>tmp.len/8: return 0xffffffff
+	var count: u32=0
+	for i in 0..<n:
+		for side in 0..<2:
+			let k=i*%3
+			let a=pairs[k+%side]
+			let b=pairs[k+%1-%side]
+			if (pairs[k+%2]&(as_u64(2)>>side))!=0:
+				var lo: u32=0
+				var hi=movers.len
+				while lo<hi:
+					let mid=lo+%((hi-%lo)>>1)
+					if movers[mid]<a:
+						lo=mid+%1
+					else:
+						hi=mid
+				if lo<movers.len and movers[lo]==a:
+					let j=count*%4
+					dst[j]=as_u32(a>>32)
+					dst[j+%1]=as_u32(a&0xffffffff)
+					dst[j+%2]=as_u32(b>>32)
+					dst[j+%3]=as_u32(b&0xffffffff)
+					count=count+%1
+	return pc_sort_unique_pairs(edit data: dst, edit tmp:, n: count)
+
+// Capture must be cleared even when the step refused.
+pub fn pc_push_request(watching: bool, cursor: u32) -> u32:
+	if not watching:
+		if cursor==0: return 2
+		return 0
+	if cursor<3: return cursor+%1
+	return 0

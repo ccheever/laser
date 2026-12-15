@@ -1,0 +1,110 @@
+@export_abi
+pub fn idp_scene_dimensions(width, height: u32) -> IdpError:
+	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+	return idp_result(code: 0, producer_size: 0)
+
+@export_abi
+pub fn idp_scene_credit(items: u32) -> u32:
+	if items>306783376: return 0
+	return 18+14*items
+
+@export_abi
+pub fn idp_upload_credit(prepared: u32) -> u32:
+	if prepared>=357913941: return 0
+	return 12*(prepared+1)
+
+@export_abi
+pub fn idp_wire_credit(s: IdpFrame) -> u32:
+	// The largest fixed command is the 197-byte render pipeline.
+	// Each mask adds one eight-byte texture handle to the pass.
+	let n=32+as_u64(s.commands)*197+as_u64(s.prepared)*8+as_u64(s.offset)
+	if n>4294967295: return 0
+	return as_u32(n)
+
+@export_abi
+pub fn idp_stage(edit rows: Slice[u32], edit payload: Slice[u8], slot, at: u32, d: IdpDraw, matrix, vertices, indices: Slice[u32], id: u32, mask: IdpMask, alpha: Slice[u8]) -> u32:
+	let i=slot*12
+	rows[i]=d.uniform
+	rows[i+1]=d.vertex
+	rows[i+2]=d.index
+	rows[i+3]=d.mask
+	rows[i+4]=d.view
+	rows[i+5]=d.group
+	rows[i+6]=d.vbytes
+	rows[i+7]=d.ibytes
+	rows[i+8]=at
+	rows[i+9]=mask.w
+	rows[i+10]=mask.h
+	rows[i+11]=alpha.len
+	var words: FixedArray[u32, 24]=fixed_new()
+	let written=idp_uniform(matrix:, id:, cutoff: mask.cutoff, edit dst: words.as_mut_slice())
+	let v=idp_bytes(src: words.as_slice(), edit dst: payload, start: at)
+	let j=idp_bytes(src: vertices, edit dst: payload, start: v)
+	let m=idp_bytes(src: indices, edit dst: payload, start: j)
+	return idp_copy(src: alpha, edit dst: payload, start: m)
+
+fn idp_upload(rows: Slice[u32], slot, base: u32) -> IdpUpload:
+	let i=slot*12
+	var view=rows.at(i+4)
+	if rows.at(i+11)==0: view=base+%5
+	return IdpUpload(uniform: rows.at(i), vertex: rows.at(i+1), index: rows.at(i+2), mask: rows.at(i+3), view:, group: rows.at(i+5), vbytes: rows.at(i+6), ibytes: rows.at(i+7), at: rows.at(i+8), mw: rows.at(i+9), mh: rows.at(i+10), length: rows.at(i+11))
+
+fn idp_pass(c: IdpScene, rows: Slice[u32], prepared, p: u32, edit dst: Slice[u8]) -> u32:
+	// Transparent clear, depth clear 1, store both. The fallback is
+	// always read. Mask textures follow in successful upload order.
+	dst[p]=12
+	dst[p+4]=1
+	let color=gd_put(edit dst:, p: p+12, n: 8, x: idp_handle(index: c.base+%1, generation: c.generation))
+	dst[p+21]=1
+	dst[p+45]=1
+	let depth=gd_put(edit dst:, p: p+46, n: 8, x: idp_handle(index: c.base+%3, generation: c.generation))
+	dst[p+54]=1
+	dst[p+62]=1
+	let fallback=gd_put(edit dst:, p: p+74, n: 8, x: idp_handle(index: c.base+%4, generation: c.generation))
+	var reads: u32=1
+	for i in 0..<prepared:
+		if rows.at(12*i+11)==0: continue
+		let tex=gd_put(edit dst:, p: p+74+8*reads, n: 8, x: idp_handle(index: rows.at(12*i+3), generation: c.generation))
+		reads+=1
+	let count=gd_put(edit dst:, p: p+66, n: 8, x: as_u64(reads))
+	return p+78+8*reads
+
+@export_abi
+pub fn idp_scene_wire(c: IdpScene, s: IdpFrame, ops, shader, payload: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let credit=idp_wire_credit(s)
+	if s.status!=0 or credit==0 or dst.len<credit or payload.len!=s.offset: return 0
+	if shader.len!=0 and shader.len!=32: return 0
+	let cleared=idp_zero_frame(edit dst:, used: dst.len)
+	let start=idp_copy(src: b"EGPU\x05\x00\x00\x00", edit dst:, start: 0)
+	let count=gd_put(edit dst:, p: start, n: 8, x: as_u64(s.commands))
+	var slot: u32=0
+	var pos: u32=16
+	let n=s.commands
+	for j in 0..<n:
+		let op=as_u32(ops.at(j))
+		if op==23:
+			slot=0
+			pos=idp_pass(c:, rows:, prepared: s.prepared, p: pos, edit dst:)
+		else:
+			let d=idp_upload(rows:, slot:, base: c.base)
+			pos=idp_descriptor(op:, p: pos, c:, d:, shader:, edit dst:)
+			if op==22 or op==30: slot+=1
+	let length=gd_put(edit dst:, p: pos, n: 8, x: as_u64(payload.len))
+	let end=idp_copy(src: payload, edit dst:, start: pos+8)
+	let hash=gd_checksum(src: dst, n: end)
+	let checksum=gd_put(edit dst:, p: end, n: 8, x: hash)
+	return end+8
+
+// Select registered target meshes in draw order. Slots refer to the
+// caller's immutable scene. No borrowed entity survives the call.
+@export_abi
+pub fn idp_target(ids, rows: Slice[u32], keys: Slice[u8], kind, a, b: u32, key: Slice[u8], edit slots: Slice[u32]) -> u32:
+	var n: u32=0
+	for i in 0..<ids.len:
+		let slot=idp_get(rows:, id: ids.at(i))
+		if slot==4294967295: continue
+		if idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:):
+			slots[n]=i
+			n+=1
+	return n

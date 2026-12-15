@@ -1,0 +1,21 @@
+// Read results for the two SQLite names have different signatures.
+// A staged header needs the application id as well as SQLite's magic.
+@export_abi
+pub fn fh_database(bytes: Slice[u8]) -> bool:
+	return bytes.eq_at(0,b"SQLite format 3\x00")
+
+@export_abi
+pub fn fh_staged_database(bytes: Slice[u8]) -> bool:
+	return fh_database(bytes) and bytes.eq_at(68,b"EXST")
+
+@export_abi
+pub fn fh_native_version(version: u32) -> bool:
+	return version>=2 and version<=4
+
+// A numbered writer cannot claim a native stage or incarnation leaf.
+@export_abi
+pub fn fh_numbered_reserved(enabled: bool, leaf: Slice[u8]) -> bool:
+	facets fuel
+	if not enabled: return false
+	if leaf.len>=6 and leaf.eq_at(leaf.len-6,b".stage"): return true
+	return fh_core_incarnation(leaf)

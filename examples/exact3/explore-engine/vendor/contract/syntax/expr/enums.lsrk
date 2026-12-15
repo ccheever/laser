@@ -1,0 +1,101 @@
+// Return the entity range and carrier separately until the operand is built.
+fn cs_ex_id_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit msg: Slice[u8]) -> CsResult:
+  let bad=CsResult(status: CS_NONE, value: CS_NONE)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"<"): return bad
+  let i=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+  if x.status!=0: return bad
+  let entity=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+  var carrier: u32=0
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+    let j=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    if x.status!=0: return bad
+    if cs_ex_is(tokens:, text:, i: j, word: b"number"): carrier=1
+    else if not cs_ex_is(tokens:, text:, i: j, word: b"string"):
+      let _=cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 103, at: cs_ex_token_span(tokens:, i: j), i: j, prefix: b"`Id` carrier must be `string` or `number`, found `", suffix: b"`")
+      return bad
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b">"): return bad
+  return CsResult(status: carrier, value: entity)
+
+fn cs_p_id_type(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit msg: Slice[u8], at: CsSpan) -> CsResult:
+  let pair=cs_ex_id_args(edit p:, tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: at)
+  let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 38, tag: 1, n: 3, a: pair.value, b: pair.status, c: span, d: 0, e: 0, g: 0)
+  return CsResult(status: x.status, value: id)
+
+fn cs_p_parse_id_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit msg: Slice[u8], entity, carrier, child: u32, at: CsSpan) -> u32:
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return CS_NONE
+  let below=p.last
+  if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at:): return CS_NONE
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 16, a: entity, b: carrier, c: child, d: 0, at:)
+
+fn cs_ex_seen(stk, ranges: Slice[u32], buf: Slice[u8], mark, top, value: u32) -> bool:
+  for i in mark..<top:
+    if cs_ex_same(ranges:, buf:, a: stk[i], b: value): return true
+  return false
+
+fn cs_ex_pattern(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit msg: Slice[u8], arm: CsSpan) -> u32:
+  facets no_gc, fuel
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"_"):
+    let _=cs_p_next(edit p:, tokens:)
+    return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 80, tag: 2, n: 0, a: 0, b: 0, c: 0, d: 0, e: 0, g: 0)
+  let mark=x.top
+  if cs_p_peek_kind(p:, tokens:)==CS_T_STR:
+    while true:
+      let i=p.pos
+      let t=cs_p_next(edit p:, tokens:)
+      if t.kind!=CS_T_STR:
+        return cs_ex_described(tokens:, text:, edit x:, edit msg:, code: 104, at: cs_ex_token_span(tokens:, i: p.pos), i:, why: b"expected a string literal pattern, found ")
+      let id=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+      if x.status!=0: return CS_NONE
+      if cs_ex_seen(stk:, ranges:, buf:, mark:, top: x.top, value: id):
+        return cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i:, first: arm, what: b"match pattern")
+      if not cs_ex_push(edit x:, edit stk:, id: id): return CS_NONE
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"|"): break
+    let lits=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: mark)
+    return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 80, tag: 1, n: 1, a: lits, b: 0, c: 0, d: 0, e: 0, g: 0)
+  let first=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+  if x.status!=0: return CS_NONE
+  var j=first
+  var qualifier=CS_NONE
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"."):
+    qualifier=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: first)
+    j=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    if x.status!=0: return CS_NONE
+  if not cs_ex_upper(tokens:, text:, i: j):
+    return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 104, at: cs_ex_token_span(tokens:, i: first), i: j, prefix: b"expected an enum/outcome variant name, string literal, or `_`, found `", suffix: b"`")
+  let variant=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: j)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+    while not cs_ex_is(tokens:, text:, i: p.pos, word: b")"):
+      let i=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+      let id=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: i)
+      if x.status!=0: return CS_NONE
+      if not cs_ex_is(tokens:, text:, i:, word: b"_") and cs_ex_seen(stk:, ranges:, buf:, mark:, top: x.top, value: id):
+        return cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i:, first: arm, what: b"match binding")
+      if not cs_ex_push(edit x:, edit stk:, id: id): return CS_NONE
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return CS_NONE
+  let bindings=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: mark)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 80, tag: 0, n: 3, a: qualifier, b: variant, c: bindings, d: 0, e: 0, g: 0)
+
+fn cs_p_parse_match_pattern(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit msg: Slice[u8], arm: CsSpan) -> CsResult:
+  let id=cs_ex_pattern(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, arm:)
+  return CsResult(status: x.status, value: id)
+
+fn cs_ex_braced_match_pattern(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit msg: Slice[u8], arm: CsSpan) -> u32:
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"else"):
+    let i=p.pos
+    let _=cs_p_next(edit p:, tokens:)
+    if not cs_ex_log(edit x:, edit side:, kind: 3, a: i, b: 0, c: 0): return CS_NONE
+    p.retired=p.retired+1
+    p.edits=p.edits+1
+    return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 80, tag: 2, n: 0, a: 0, b: 0, c: 0, d: 0, e: 0, g: 0)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"case"): return CS_NONE
+  return cs_ex_pattern(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, arm:)
+
+fn cs_p_enum_match_expr(edit p: CsParser, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stk: Slice[u32], edit msg: Slice[u8], subject, below, mark: u32, at: CsSpan, slate: bool) -> u32:
+  if x.top==mark:
+    if slate: return cs_ex_error(edit x:, edit msg:, code: 104, at:, why: b"`match` must have at least one arm")
+    return cs_ex_error(edit x:, edit msg:, code: 104, at:, why: b"`match` must have at least one `case` arm")
+  let arms=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: mark)
+  if not cs_p_built(edit p:, edit x:, edit msg:, below: below, at:): return CS_NONE
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 18, a: subject, b: CS_NONE, c: arms, d: 0, at:)

@@ -1,0 +1,33 @@
+fn lct_intrinsic(axis, keyword: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if axis<0 or axis>2: return false
+	if axis==0 and not base_append(s: b"width:", edit dst:, edit state: pos): return false
+	if axis==1 and not base_append(s: b"height:", edit dst:, edit state: pos): return false
+	if axis==2 and not base_append(s: b"flex-basis:", edit dst:, edit state: pos): return false
+	if keyword==1: return base_append(s: b"min-content", edit dst:, edit state: pos)
+	if keyword==2: return base_append(s: b"max-content", edit dst:, edit state: pos)
+	if keyword==3: return base_append(s: b"fit-content", edit dst:, edit state: pos)
+	return false
+
+// axis (-1 nested), dimension, keyword, width, text index, factor,
+// alignment or definite size.
+@export_abi
+pub fn lc_controls_flex_keywords(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=288 or row.len<7: return false
+	let sizes=b"\x27\x53\x1f\x01\x31\x99"
+	row[2]=as_i32(index/12%3)+1
+	if index<216:
+		row[0]=as_i32(index/108)
+		row[1]=as_i32(index/36%3)
+		row[3]=as_i32(sizes[index/4%3])
+		row[4]=as_i32(index/4%3)
+		row[5]=as_i32(index/2%2)*4
+		row[6]=as_i32(index%2)
+	else:
+		row[0]= -1
+		row[1]=as_i32((index-216)/36)*2
+		row[3]=as_i32(sizes[3+index/4%3])
+		row[4]=3
+		row[5]=as_i32(index%2)*4
+		row[6]=as_i32(index/2%2)
+	return true

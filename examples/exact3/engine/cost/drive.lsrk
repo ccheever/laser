@@ -1,0 +1,186 @@
+// The driver publishes a list of synchronous requests. Capitals open a
+// measured phase, '.' closes it. Only the drive owns a pending ticket.
+// o open, g GET list, d GET detail, m PATCH note, h PATCH refresh
+// l list, x changed, y all changed, i detail, j edited detail
+// r/t/s/f find row/title/save/refresh, p press, e edit, b back
+// z drain setup, v publish, a mark journal, n finish Notes, w finish Rows.
+const EC_BLOCKED: Slice[u8]=b"blocked-publication"
+@export_abi
+pub fn ec_run(turn: u32, edit ops: Slice[u8]) -> u32:
+	facets fuel
+	if turn<1 or turn>7: return EC_SHORT
+	var pos: u32=0
+	if turn!=1: pos=ec_put(edit dst: ops, pos:, s: b"oglz")
+	if turn>=5 or turn==2 or turn==3: pos=ec_put(edit dst: ops, pos:, s: b"rpdiz")
+	if turn==2 or turn==3: pos=ec_put(edit dst: ops, pos:, s: b"spmigbz")
+	if turn==6 or turn==7: pos=ec_put(edit dst: ops, pos:, s: b"tez")
+	if turn==4: pos=ec_put(edit dst: ops, pos:, s: b"r")
+	if turn==5: pos=ec_put(edit dst: ops, pos:, s: b"t")
+	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"s")
+	pos=ec_put(edit dst: ops, pos:, s: b"a")
+	if turn==1: pos=ec_put(edit dst: ops, pos:, s: b"Oogl.")
+	if turn==2: pos=ec_put(edit dst: ops, pos:, s: b"Lx.")
+	if turn==3: pos=ec_put(edit dst: ops, pos:, s: b"Ll.")
+	if turn==4: pos=ec_put(edit dst: ops, pos:, s: b"Ppd.vDi.")
+	if turn==5: pos=ec_put(edit dst: ops, pos:, s: b"Te.")
+	if turn==6: pos=ec_put(edit dst: ops, pos:, s: b"Bb.")
+	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"Spm.vMjg.vRx.")
+	return ec_put(edit dst: ops, pos:, s: b"vn")
+
+@export_abi
+pub fn ec_phase(op: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==79: return ec_put(edit dst:, pos: 0, s: b"open+list-reply")
+	if op==76: return ec_put(edit dst:, pos: 0, s: b"list-reply")
+	if op==80: return ec_put(edit dst:, pos: 0, s: b"press")
+	if op==68: return ec_put(edit dst:, pos: 0, s: b"detail-reply")
+	if op==84: return ec_put(edit dst:, pos: 0, s: b"type")
+	if op==66: return ec_put(edit dst:, pos: 0, s: b"back")
+	if op==83: return ec_put(edit dst:, pos: 0, s: b"send")
+	if op==77: return ec_put(edit dst:, pos: 0, s: b"mutation-reply")
+	if op==82: return ec_put(edit dst:, pos: 0, s: b"refresh-reply")
+	if op==86: return ec_put(edit dst:, pos: 0, s: b"layout+scene")
+	if op==65: return ec_put(edit dst:, pos: 0, s: b"acknowledge")
+	if op==75: return ec_put(edit dst:, pos: 0, s: EC_BLOCKED)
+	return EC_SHORT
+
+@export_abi
+pub fn ec_work(count: u32, method, url, expected, suffix: Slice[u8]) -> bool:
+	facets fuel
+	if count!=1 or base_compare(a: method, b: expected)!=0 or url.len<suffix.len: return false
+	return base_compare(a: url.tail(url.len-suffix.len), b: suffix)==0
+
+@export_abi
+pub fn ec_verdict(stage, code: u32) -> bool:
+	if stage==1: return code==EA_QUEUED
+	if stage==2: return code==EA_IDLE
+	return code==EA_ACCEPTED
+
+// The base map owns probing. A bucket consumes two scratch words.
+// ABI rows are packed (tag,key), with 0 for Node, 1 for by-node side,
+// 2 for another side, and 3+table for removals. Scene Table::Node is 0.
+@export_abi
+pub fn ec_changed(rows: Slice[u64], edit slots: Slice[u64]) -> u32:
+	facets fuel
+	if slots.len/2<rows.len: return EC_SHORT
+	for i in 0..<slots.len: slots[i]=0
+	var count: u32=0
+	for i in 0..<rows.len:
+		let tag=as_u32(rows[i]>>32)
+		if tag==2 or tag>3: continue
+		let key=rows[i]&0xffffffff
+		let status=base_map64(edit slots:, key:, op: 1, value: 0)>>32
+		if status==2: count+=1
+		if status>2: return EC_SHORT
+	return count
+
+// A result of zero ends a drain. One requests apply and acknowledge,
+// two inserts a blocked take, three refuses an unexpected second take.
+@export_abi
+pub fn ec_batch(found, blocked, probe: bool, bytes: u64, changed: u32, edit totals: Slice[u64]) -> u32:
+	requires totals.len>=3
+	if not found: return 0
+	if probe: return 3
+	totals[0]+=bytes
+	totals[1]+=as_u64(changed)
+	totals[2]+=1
+	if blocked: return 2
+	return 1
+
+@export_abi
+pub fn ec_present(completed: u32) -> bool:
+	return completed<64
+
+@export_abi
+pub fn ec_finish(reads, writes: u32, edit totals: Slice[u64]) -> bool:
+	if totals.len<2: return false
+	totals[0]+=as_u64(reads)
+	totals[1]+=as_u64(writes)
+	return true
+
+@export_abi
+pub fn ec_argument(op: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==114: return ec_put(edit dst:, pos: 0, s: b"row-1")
+	if op==115: return ec_put(edit dst:, pos: 0, s: b"save")
+	if op==116: return ec_put(edit dst:, pos: 0, s: b"title")
+	if op==102: return ec_put(edit dst:, pos: 0, s: b"refresh")
+	if op==103: return ec_put(edit dst:, pos: 0, s: b"/notes")
+	if op==100 or op==109: return ec_put(edit dst:, pos: 0, s: b"/notes/1")
+	if op==104: return ec_put(edit dst:, pos: 0, s: b"/refresh")
+	if op==101: return ec_put(edit dst:, pos: 0, s: b"Note 1x")
+	if op==105: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}")
+	if op==106: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}")
+	return ec_put(edit dst:, pos: 0, s: b"/")
+
+// Post once and drain twice. Each stage names the verdict to accept.
+@export_abi
+pub fn ec_event(step: u32) -> u32:
+	if step==0: return 1
+	if step==1: return 0
+	if step==2: return 2
+	return EC_SHORT
+
+// Translate the batch result to a strict sequence of effects. The host
+// retains one revision until the frame is captured. A failed effect ends
+// the drive before the cursor advances. No publication follows a refusal.
+@export_abi
+pub fn ec_publication(batch: u32, edit ops: Slice[u8]) -> u32:
+	facets fuel
+	if batch==0: return ec_put(edit dst: ops, pos: 0, s: b"0")
+	if batch==1: return ec_put(edit dst: ops, pos: 0, s: b"apcf")
+	if batch==2: return ec_put(edit dst: ops, pos: 0, s: b"apk0cf")
+	return EC_SHORT
+
+// K advances the program cursor only by a complete measured phase or
+// one standalone effect. [start,end) indexes the instruction table.
+// 0 ends the program, 1 issues a loan, 2 refuses a bad bracket.
+@export_abi
+pub fn ec_next(ops: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets fuel
+	if cursor.len!=4 or cursor[0]>ops.len: return 2
+	let i=cursor[0]
+	if i==ops.len: return 0
+	var start=i
+	var limit=i+1
+	var label: u32=0
+	if ops[i]==46: return 2
+	if ops[i]>=65 and ops[i]<=90:
+		label=as_u32(ops[i])
+		start=i+1
+		while limit<ops.len and ops[limit]!=46:
+			if ops[limit]>=65 and ops[limit]<=90: return 2
+			limit+=1
+		if limit==ops.len or limit==start: return 2
+	cursor[1]=start
+	cursor[2]=limit
+	cursor[3]=label
+	cursor[0]=limit
+	if label!=0: cursor[0]+=1
+	return 1
+
+// Method and body choice are independent of the opaque host ticket.
+@export_abi
+pub fn ec_reply_kind(op: u8) -> u32:
+	if op==108: return 1
+	if op==120: return 2
+	if op==121: return 3
+	if op==105 or op==106: return 4
+	return 0
+
+@export_abi
+pub fn ec_method(op: u8, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if op==103 or op==100: return ec_put(edit dst:, pos: 0, s: b"GET")
+	if op==109 or op==104: return ec_put(edit dst:, pos: 0, s: b"PATCH")
+	return EC_SHORT
+
+// Equality of Tables is supplied by Scene. A comparison stops at the
+// first failed table or URL. The host never compares whole frame lists.
+@export_abi
+pub fn ec_frame(left, right, index: u32, equal: bool, a, b: Slice[u8]) -> u32:
+	facets fuel
+	if left!=right or index>left: return 2
+	if index!=0 and (not equal or base_compare(a:, b:)!=0): return 2
+	if index==left: return 0
+	return 1

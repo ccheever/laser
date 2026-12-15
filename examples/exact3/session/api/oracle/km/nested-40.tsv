@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+nested.lsrk	42	1	at==0 or at>320	false	refused	28	if at==0 or at>320: return 2

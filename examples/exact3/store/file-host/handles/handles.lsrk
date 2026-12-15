@@ -1,0 +1,28 @@
+// The lease and slots file are always held outside the run-file cap.
+@export_abi
+pub fn fh_descriptor_count(files: u64) -> u64:
+	return 2+%files
+
+@export_abi
+pub fn fh_descriptor_same(device: u64, inode: u64, saved_device: u64, saved_inode: u64) -> bool:
+	return device==saved_device and inode==saved_inode
+
+// Close candidates come in ascending order of last use. Finish the
+// cold pass before visiting this call's files. Stop at the requested
+// size. The caller can only close a synced file after obtaining fstat.
+@export_abi
+pub fn fh_descriptor(held: u64, keep: u64, used: u64, start: u64, hot: bool) -> u32:
+	if held<=keep: return 0
+	if (used>start)!=hot: return 1
+	return 2
+
+@export_abi
+pub fn fh_first_use(used: u64, start: u64) -> bool:
+	return used<=start
+
+// Finish a buffer of a preadv loan, carrying any bytes already read
+// in later buffers. The sentinel cannot be a byte count in one slice.
+@export_abi
+pub fn fh_gather_remaining(done: u64, size: u64) -> u64:
+	if done<size: return 18446744073709551615
+	return done-size

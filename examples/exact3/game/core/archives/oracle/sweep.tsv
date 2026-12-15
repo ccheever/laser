@@ -1,0 +1,441 @@
+file	line	class	was	became	result	source
+assemble.lsrk	16	1	end==GD_NONE	false	refused	if end==GD_NONE: return gc_archives_stop(GC_AR_FULL)
+assemble.lsrk	21	1	pos>tape.len or tape.len-pos<4	false	refused	if pos>tape.len or tape.len-pos<4: return gc_archives_stop(1)
+assemble.lsrk	21	1	<	<=	SURVIVED	if pos>tape.len or tape.len-pos<4: return gc_archives_stop(1)
+assemble.lsrk	24	1	>	>=	refused	if size<4 or size>tape.len-pos: return gc_archives_stop(1)
+assemble.lsrk	24	1	or	and	refused	if size<4 or size>tape.len-pos: return gc_archives_stop(1)
+assemble.lsrk	24	1	<	<=	refused	if size<4 or size>tape.len-pos: return gc_archives_stop(1)
+assemble.lsrk	24	1	size<4 or size>tape.len-pos	false	refused	if size<4 or size>tape.len-pos: return gc_archives_stop(1)
+assemble.lsrk	24	1	size<4 or size>tape.len-pos	true	refused	if size<4 or size>tape.len-pos: return gc_archives_stop(1)
+assemble.lsrk	26	1	n>(size-4)/8	true	refused	if n>(size-4)/8: return gc_archives_stop(2)
+assemble.lsrk	27	1	<	<=	refused	for j in 0..<n:
+assemble.lsrk	31	1	len>4294967295-start	false	refused	if len>4294967295-start: return gc_archives_stop(3)
+assemble.lsrk	32	1	runs!=0 and last+length==start	false	refused	if runs!=0 and last+length==start:
+assemble.lsrk	32	1	runs!=0 and last+length==start	true	refused	if runs!=0 and last+length==start:
+assemble.lsrk	39	1	end==GD_NONE	true	refused	if end==GD_NONE: return gc_archives_stop(GC_AR_FULL)
+assemble.lsrk	66	1	<	<=	refused	if tags.len<total: return gc_lz_full()
+assemble.lsrk	66	1	tags.len<total	false	refused	if tags.len<total: return gc_lz_full()
+assemble.lsrk	72	1	<	<=	refused	for i in 0..<total:
+assemble.lsrk	73	1	i==cols	true	refused	if i==cols: at=gd_len(edit dst:, at:, size: as_u64(index[2]))
+assemble.lsrk	73	1	==	!=	refused	if i==cols: at=gd_len(edit dst:, at:, size: as_u64(index[2]))
+assemble.lsrk	77	1	>=	>	refused	if at>=dst.len: return gc_lz_full()
+assemble.lsrk	82	1	==	!=	refused	if src[shape]==0: dst[at]=1
+assemble.lsrk	82	1	src[shape]==0	true	refused	if src[shape]==0: dst[at]=1
+assemble.lsrk	95	1	<	<=	refused	for i in 0..<2:
+assemble.lsrk	97	1	merged.error==GC_AR_FULL	true	refused	if merged.error==GC_AR_FULL: return gc_lz_full()
+assemble.lsrk	101	1	not gd_close(edit dst:, marker:, end: at)	false	refused	if not gd_close(edit dst:, marker:, end: at): return gc_lz_full()
+assemble.lsrk	101	1	not	(removed)	refused	if not gd_close(edit dst:, marker:, end: at): return gc_lz_full()
+assemble.lsrk	105	1	i<cols	false	refused	if i<cols:
+assemble.lsrk	107	1	merged.error==GC_AR_FULL	true	refused	if merged.error==GC_AR_FULL: return gc_lz_full()
+assemble.lsrk	108	1	merged.error!=0	false	refused	if merged.error!=0: return gc_lz_invalid(merged.error)
+assemble.lsrk	111	1	false	true	refused	at=gc_archives_pack(raw: data, edit dst:, pos: at, tag:, delta: false)
+assemble.lsrk	114	1	==	!=	refused	if kind==0: at=gd_open(edit dst:, at:)
+assemble.lsrk	114	1	kind==0	true	refused	if kind==0: at=gd_open(edit dst:, at:)
+assemble.lsrk	115	1	==	!=	refused	else if kind==1: at=gd_bytes(edit dst:, at:, src: b"\x00", text: false)
+assemble.lsrk	115	1	false	true	SURVIVED	else if kind==1: at=gd_bytes(edit dst:, at:, src: b"\x00", text: false)
+assemble.lsrk	120	1	n>tape.len-pos	true	refused	if n>tape.len-pos: return gc_lz_invalid(1)
+assemble.lsrk	120	1	n>tape.len-pos	false	refused	if n>tape.len-pos: return gc_lz_invalid(1)
+assemble.lsrk	124	1	at==GD_NONE	false	refused	if at==GD_NONE: return gc_lz_full()
+assemble.lsrk	124	1	at==GD_NONE	true	refused	if at==GD_NONE: return gc_lz_full()
+assemble.lsrk	126	1	at==GD_NONE	false	refused	if at==GD_NONE: return gc_lz_full()
+assemble.lsrk	126	1	at==GD_NONE	true	refused	if at==GD_NONE: return gc_lz_full()
+capture.lsrk	20	1	columns!=0	false	refused	if columns!=0: row=2
+capture.lsrk	22	1	content	false	refused	if content: supplied=1
+capture.lsrk	25	1	as_u64(columns)+as_u64(resources)>536870909	true	refused	if as_u64(columns)+as_u64(resources)>536870909: return op
+capture.lsrk	26	1	caps>2147483644	true	refused	if caps>2147483644: return op
+capture.lsrk	39	1	and	or	refused	if s.row>=2 and r.row==2+s.columns: r.row=0
+capture.lsrk	39	1	s.row>=2 and r.row==2+s.columns	false	refused	if s.row>=2 and r.row==2+s.columns: r.row=0
+capture.lsrk	39	1	>=	>	refused	if s.row>=2 and r.row==2+s.columns: r.row=0
+capture.lsrk	41	1	r.row>=2+s.columns	true	refused	if r.row>=2+s.columns: r.request=3
+capture.lsrk	41	1	r.row>=2+s.columns	false	refused	if r.row>=2+s.columns: r.request=3
+capture.lsrk	47	1	<	<=	refused	for i in 0..<slots.len:
+capture.lsrk	55	1	==	!=	refused	if s.row>=2 and start==end:
+capture.lsrk	55	1	>=	>	refused	if s.row>=2 and start==end:
+capture.lsrk	55	1	s.row>=2 and start==end	true	refused	if s.row>=2 and start==end:
+capture.lsrk	65	1	==	!=	refused	if count==0: return gc_archives_advance(s)
+capture.lsrk	65	1	count==0	true	refused	if count==0: return gc_archives_advance(s)
+capture.lsrk	76	1	at>pages.len or pages.len-at<4	true	refused	if at>pages.len or pages.len-at<4:
+capture.lsrk	76	1	at>pages.len or pages.len-at<4	false	refused	if at>pages.len or pages.len-at<4:
+capture.lsrk	76	1	<	<=	refused	if at>pages.len or pages.len-at<4:
+capture.lsrk	83	1	present	false	refused	if present: pages[at+3]=1
+capture.lsrk	88	1	==	!=	refused	if r.index==s.count: return gc_archives_advance(r)
+capture.lsrk	98	1	kind==0	true	refused	if kind==0: entries[p+6]=digest
+capture.lsrk	99	1	kind==2	false	refused	if kind==2:
+capture.lsrk	99	1	kind==2	true	refused	if kind==2:
+capture.lsrk	99	1	==	!=	refused	if kind==2:
+capture.lsrk	112	1	==	!=	refused	if r.index==1 and s.content==0:
+capture.lsrk	112	1	==	!=	refused	if r.index==1 and s.content==0:
+capture.lsrk	115	1	r.index+1==s.parts	false	refused	if r.index+1==s.parts: r.request=0
+capture.lsrk	120	1	or	and	refused	if s.request!=0 or s.index+1!=s.parts: return false
+capture.lsrk	120	1	!=	==	refused	if s.request!=0 or s.index+1!=s.parts: return false
+capture.lsrk	131	1	true	false	refused	return true
+capture.lsrk	138	1	!=	==	refused	if live[2*i]!=current: return i
+capture.lsrk	138	1	live[2*i]!=current	true	refused	if live[2*i]!=current: return i
+capture.lsrk	144	1	not success	false	refused	if not success: return 4
+capture.lsrk	144	1	not	(removed)	refused	if not success: return 4
+capture.lsrk	145	1	request==5 and puts==2	false	refused	if request==5 and puts==2: return 2
+capture.lsrk	145	1	request==5 and puts==2	true	refused	if request==5 and puts==2: return 2
+capture.lsrk	146	1	request==2 or request==5	false	refused	if request==2 or request==5: return target
+capture.lsrk	146	1	or	and	refused	if request==2 or request==5: return target
+capture.lsrk	146	1	request==2 or request==5	true	refused	if request==2 or request==5: return target
+capture.lsrk	146	1	==	!=	refused	if request==2 or request==5: return target
+compaction.lsrk	6	1	size>17	true	refused	if size>17: total=size-16
+compaction.lsrk	6	1	size>17	false	refused	if size>17: total=size-16
+compaction.lsrk	6	1	>	>=	SURVIVED	if size>17: total=size-16
+compaction.lsrk	6	2	-	+	refused	if size>17: total=size-16
+compaction.lsrk	7	1	<=	<	refused	return live<=(total-1)/4
+compaction.lsrk	15	1	<	<=	refused	for i in 0..<n:
+compaction.lsrk	16	1	chosen[i]!=0 or live[2*i]==current	false	refused	if chosen[i]!=0 or live[2*i]==current: continue
+compaction.lsrk	16	1	==	!=	refused	if chosen[i]!=0 or live[2*i]==current: continue
+compaction.lsrk	16	1	chosen[i]!=0 or live[2*i]==current	true	refused	if chosen[i]!=0 or live[2*i]==current: continue
+compaction.lsrk	16	1	or	and	refused	if chosen[i]!=0 or live[2*i]==current: continue
+compaction.lsrk	16	1	!=	==	refused	if chosen[i]!=0 or live[2*i]==current: continue
+compaction.lsrk	18	1	<	<=	refused	if best==GD_NONE or live[2*i+1]<size:
+compaction.lsrk	18	1	best==GD_NONE or live[2*i+1]<size	false	refused	if best==GD_NONE or live[2*i+1]<size:
+compaction.lsrk	18	1	==	!=	refused	if best==GD_NONE or live[2*i+1]<size:
+compaction.lsrk	18	1	best==GD_NONE or live[2*i+1]<size	true	refused	if best==GD_NONE or live[2*i+1]<size:
+compaction.lsrk	18	1	or	and	refused	if best==GD_NONE or live[2*i+1]<size:
+compaction.lsrk	19	2	+	-	refused	size=live[2*i+1]
+compaction.lsrk	21	1	<	<=	refused	if count<16: return GD_NONE
+compaction.lsrk	21	1	count<16	false	refused	if count<16: return GD_NONE
+compaction.lsrk	21	1	count<16	true	refused	if count<16: return GD_NONE
+compaction.lsrk	31	2	+	-	refused	let hash=root.read_u64_le(at+16)
+compaction.lsrk	32	2	+	-	refused	let off=root.read_u32_le(at+8)
+compaction.lsrk	35	1	!=	==	refused	if r.status!=0: return r
+compaction.lsrk	35	1	r.status!=0	false	refused	if r.status!=0: return r
+compaction.lsrk	35	1	r.status!=0	true	refused	if r.status!=0: return r
+compaction.lsrk	37	1	==	!=	refused	if end==GD_NONE: return gc_lz_full()
+compaction.lsrk	37	1	end==GD_NONE	true	refused	if end==GD_NONE: return gc_lz_full()
+compaction.lsrk	37	1	end==GD_NONE	false	refused	if end==GD_NONE: return gc_lz_full()
+compaction.lsrk	46	1	<	<=	refused	for i in 0..<refs.len:
+compaction.lsrk	49	1	<	<=	refused	for j in 0..<n:
+compaction.lsrk	50	1	chosen[j]==0 or live[j*2]!=key	false	refused	if chosen[j]==0 or live[j*2]!=key: continue
+compaction.lsrk	50	1	or	and	refused	if chosen[j]==0 or live[j*2]!=key: continue
+compaction.lsrk	50	1	chosen[j]==0 or live[j*2]!=key	true	refused	if chosen[j]==0 or live[j*2]!=key: continue
+compaction.lsrk	50	1	!=	==	refused	if chosen[j]==0 or live[j*2]!=key: continue
+compaction.lsrk	50	1	==	!=	refused	if chosen[j]==0 or live[j*2]!=key: continue
+compaction.lsrk	51	2	-	+	refused	let lo=chosen[j]-1
+compaction.lsrk	53	2	-	+	refused	let blob=rest.take(ends[j]-lo)
+compaction.lsrk	55	1	r.status!=0	true	refused	if r.status!=0: return GcArchivesRewrite(status: r.status, offset: r.at, end: start, count: 0)
+compaction.lsrk	55	1	!=	==	refused	if r.status!=0: return GcArchivesRewrite(status: r.status, offset: r.at, end: start, count: 0)
+compaction.lsrk	55	1	r.status!=0	false	refused	if r.status!=0: return GcArchivesRewrite(status: r.status, offset: r.at, end: start, count: 0)
+effects.lsrk	13	1	explicit	true	refused	if explicit: return GcArchivesSnapshotOp(request: 2, index: 0, limit: count, error: 0)
+effects.lsrk	13	1	explicit	false	refused	if explicit: return GcArchivesSnapshotOp(request: 2, index: 0, limit: count, error: 0)
+effects.lsrk	19	1	s.request!=1	true	refused	if s.request!=1: return r
+effects.lsrk	19	1	!=	==	refused	if s.request!=1: return r
+effects.lsrk	19	1	s.request!=1	false	refused	if s.request!=1: return r
+effects.lsrk	21	1	n==GD_NONE	true	refused	if n==GD_NONE:
+effects.lsrk	21	1	==	!=	refused	if n==GD_NONE:
+effects.lsrk	32	1	==	!=	refused	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+effects.lsrk	32	1	and	or	refused	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+effects.lsrk	32	1	s.error==0 and (s.request==1 or s.request==2)	false	refused	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+effects.lsrk	32	1	==	!=	refused	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+effects.lsrk	32	1	s.error==0 and (s.request==1 or s.request==2)	true	refused	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+effects.lsrk	32	1	==	!=	refused	if s.error==0 and (s.request==1 or s.request==2): r.request=3
+effects.lsrk	41	1	custom	true	refused	if custom: request=7
+effects.lsrk	42	1	gc_frozen_snapshot_open(s)	true	refused	else if gc_frozen_snapshot_open(s): request=5
+effects.lsrk	49	1	not success	false	refused	if not success:
+effects.lsrk	49	1	not	(removed)	refused	if not success:
+effects.lsrk	52	1	s.request==7	false	refused	if s.request==7: r.request=8
+effects.lsrk	52	1	s.request==7	true	refused	if s.request==7: r.request=8
+effects.lsrk	53	1	==	!=	refused	if s.request==5 or s.request==6:
+effects.lsrk	53	1	s.request==5 or s.request==6	true	refused	if s.request==5 or s.request==6:
+effects.lsrk	53	1	or	and	refused	if s.request==5 or s.request==6:
+effects.lsrk	53	1	==	!=	refused	if s.request==5 or s.request==6:
+effects.lsrk	54	1	s.request==6	false	refused	if s.request==6: r.index+=1
+effects.lsrk	54	1	s.request==6	true	refused	if s.request==6: r.index+=1
+effects.lsrk	56	1	<	<=	refused	if r.index<s.limit: r.request=6
+effects.lsrk	56	1	r.index<s.limit	true	refused	if r.index<s.limit: r.request=6
+effects.lsrk	56	1	r.index<s.limit	false	refused	if r.index<s.limit: r.request=6
+effects.lsrk	70	1	error!=0	false	refused	if error!=0:
+effects.lsrk	70	1	!=	==	refused	if error!=0:
+effects.lsrk	71	1	request==1	true	refused	if request==1:
+effects.lsrk	71	1	request==1	false	refused	if request==1:
+effects.lsrk	75	1	==	!=	refused	if request==1: r.request=2
+effects.lsrk	75	1	request==1	false	refused	if request==1: r.request=2
+effects.lsrk	75	1	request==1	true	refused	if request==1: r.request=2
+effects.lsrk	76	1	request==3	true	refused	if request==3: r.request=5
+effects.lsrk	76	1	==	!=	refused	if request==3: r.request=5
+effects.lsrk	77	1	request==5	true	refused	if request==5: r.request=gc_archives_transformed(present)
+effects.lsrk	77	1	==	!=	refused	if request==5: r.request=gc_archives_transformed(present)
+effects.lsrk	77	1	request==5	false	refused	if request==5: r.request=gc_archives_transformed(present)
+format.lsrk	15	1	!=	==	refused	if r.code!=0: return false
+format.lsrk	15	1	r.code!=0	true	refused	if r.code!=0: return false
+format.lsrk	15	1	false	true	refused	if r.code!=0: return false
+format.lsrk	15	1	r.code!=0	false	refused	if r.code!=0: return false
+format.lsrk	18	1	!=	==	refused	if s.code!=0:
+format.lsrk	18	1	s.code!=0	false	refused	if s.code!=0:
+format.lsrk	22	1	true	false	refused	return true
+format.lsrk	35	1	false	true	refused	if r.code!=0: return false
+format.lsrk	44	1	r.code!=0	true	refused	if r.code!=0: return false
+format.lsrk	51	1	and	or	refused	if n==name and src.eq_at(prior+4, key):
+format.lsrk	66	1	at<count and live[at]==key	true	refused	if at<count and live[at]==key:
+format.lsrk	71	1	>	>=	refused	while i>at:
+format.lsrk	83	1	src.read_u64_le(8)!=gc_archives_hash(src.tail(16))	true	refused	if src.read_u64_le(8)!=gc_archives_hash(src.tail(16)): return GC_AR_BAD
+format.lsrk	87	1	r.code==8	true	refused	if r.code==8: return GC_AR_FULL
+format.lsrk	104	1	r.code!=0	true	refused	if r.code!=0: return GC_AR_BAD
+format.lsrk	111	1	not	(removed)	refused	if not gd_take(edit r:, limit: src.len, size: 8): return GC_AR_BAD
+format.lsrk	112	1	group==2	false	refused	if group==2:
+format.lsrk	119	1	r.code==8	false	refused	if r.code==8: return GC_AR_FULL
+format.lsrk	124	1	group<2	false	refused	if group<2:
+format.lsrk	126	1	r.code!=0	false	SURVIVED	if r.code!=0: return GC_AR_BAD
+format.lsrk	127	1	tag==2	false	refused	else if tag==2:
+format.lsrk	130	1	count>refs.len-used	false	refused	if count>refs.len-used: return GC_AR_FULL
+format.lsrk	133	1	<	<=	refused	if group<2: r.pos+=8
+format.lsrk	133	1	group<2	true	refused	if group<2: r.pos+=8
+format.lsrk	137	1	words==GD_NONE	true	refused	if words==GD_NONE: return GC_AR_FULL
+format.lsrk	141	1	false	true	refused	let args=gd_blob(edit r:, src:, text: false)
+format.lsrk	144	1	r.code!=0	true	refused	if r.code!=0: return GC_AR_BAD
+format.lsrk	147	1	!=	==	refused	if r.code!=0: return GC_AR_BAD
+format.lsrk	147	1	r.code!=0	false	SURVIVED	if r.code!=0: return GC_AR_BAD
+format.lsrk	149	1	not gc_archives_tail(edit r:, src:, unique: false)	true	refused	if not gc_archives_tail(edit r:, src:, unique: false): return GC_AR_BAD
+format.lsrk	156	1	false	true	refused	if blob.len<16: return false
+format.lsrk	156	1	blob.len<16	true	refused	if blob.len<16: return false
+format.lsrk	163	1	blob.read_u32_le(offset+1)!=size-5	true	refused	if blob.read_u32_le(offset+1)!=size-5: return gc_lz_invalid(3)
+format.lsrk	190	1	<	<=	refused	if pos>dst.len or dst.len-pos<4 or tag>=dst.len: return GD_NONE
+format.lsrk	194	1	==	!=	refused	if packed.status==GC_BLOCK_FULL: return GD_NONE
+format.lsrk	224	1	lo<hi	false	refused	while lo<hi:
+format.lsrk	228	1	!=	==	refused	if lo>=ends.len or live[lo*2]!=key: return gc_lz_invalid(6)
+format.lsrk	230	1	lo!=0	false	refused	if lo!=0: start=ends[lo-1]
+format.lsrk	231	1	or	and	refused	if ends[lo]<start or ends[lo]>blobs.len: return gc_lz_invalid(6)
+format.lsrk	235	1	==	!=	refused	if pos==GD_NONE: return gc_lz_full()
+frozen.lsrk	8	1	false	true	refused	if r.code!=0: return false
+frozen.lsrk	9	1	n>tags.len-used	true	refused	if n>tags.len-used: return gd_error(edit r:, code: 8, at: 0, why: 0)
+frozen.lsrk	13	1	false	true	refused	if r.code!=0: return false
+frozen.lsrk	17	1	!=	==	refused	if r.code!=0: return false
+frozen.lsrk	18	1	and	or	refused	if group==1 and storage==1:
+frozen.lsrk	19	1	not	(removed)	refused	if not gd_take(edit r:, limit: src.len, size: 8): return false
+frozen.lsrk	22	1	not gc_archives_shape(edit r:, src:, edit nodes:)	false	refused	if not gc_archives_shape(edit r:, src:, edit nodes:): return false
+frozen.lsrk	22	1	not gc_archives_shape(edit r:, src:, edit nodes:)	true	refused	if not gc_archives_shape(edit r:, src:, edit nodes:): return false
+frozen.lsrk	27	1	and	or	refused	if group==1 and i>0 and id<=prev:
+frozen.lsrk	27	1	==	!=	refused	if group==1 and i>0 and id<=prev:
+frozen.lsrk	29	1	id==prev	false	refused	if id==prev: return gd_error(edit r:, code: 11, at: 0, why: 0)
+frozen.lsrk	29	1	==	!=	refused	if id==prev: return gd_error(edit r:, code: 11, at: 0, why: 0)
+frozen.lsrk	38	1	!=	==	refused	if unpacked.status!=0: return unpacked
+frozen.lsrk	38	1	unpacked.status!=0	true	refused	if unpacked.status!=0: return unpacked
+frozen.lsrk	41	1	end==GD_NONE	false	refused	if end==GD_NONE: return gc_lz_full()
+frozen.lsrk	41	1	==	!=	refused	if end==GD_NONE: return gc_lz_full()
+frozen.lsrk	48	1	head.code==1	false	refused	if head.code==1:
+frozen.lsrk	48	1	==	!=	refused	if head.code==1:
+frozen.lsrk	51	1	head.code==2	false	refused	if head.code==2:
+frozen.lsrk	51	1	head.code==2	true	refused	if head.code==2:
+frozen.lsrk	55	1	==	!=	refused	if head.code==3:
+frozen.lsrk	60	1	not	(removed)	refused	if not gd_take(edit r:, limit: src.len, size: 4): return r
+frozen.lsrk	62	1	!=	==	refused	if r.code!=0: return r
+frozen.lsrk	63	1	chance!=GC_CHANCE_ID	true	refused	if chance!=GC_CHANCE_ID:
+frozen.lsrk	67	1	not gc_archives_shape(edit r:, src:, edit nodes:)	false	refused	if not gc_archives_shape(edit r:, src:, edit nodes:): return r
+frozen.lsrk	68	1	not	(removed)	refused	if not gc_archives_save_entries(edit r:, src:, edit nodes:, edit tags:): return r
+frozen.lsrk	69	1	not	(removed)	refused	if not gd_take(edit r:, limit: src.len, size: 16): return r
+frozen.lsrk	73	1	!=	==	refused	if r.code!=0: return r
+frozen.lsrk	73	1	r.code!=0	true	refused	if r.code!=0: return r
+frozen.lsrk	75	1	==	!=	refused	if at==GD_NONE:
+frozen.lsrk	81	1	<	<=	refused	for i in 0..<total:
+frozen.lsrk	84	1	r.code!=0	true	refused	if r.code!=0: return r
+frozen.lsrk	88	1	and	or	refused	if n!=0 and content_error==0: content_error=tag
+frozen.lsrk	88	1	n!=0 and content_error==0	false	refused	if n!=0 and content_error==0: content_error=tag
+frozen.lsrk	92	1	==	!=	refused	if packed.status==GC_BLOCK_INVALID:
+frozen.lsrk	92	1	packed.status==GC_BLOCK_INVALID	true	refused	if packed.status==GC_BLOCK_INVALID:
+frozen.lsrk	101	1	==	!=	refused	if at==GD_NONE:
+frozen.lsrk	104	1	content_error!=0	true	refused	if content_error!=0:
+frozen.lsrk	109	1	not gc_archives_tail(edit r:, src:, unique: true)	true	refused	if not gc_archives_tail(edit r:, src:, unique: true): return r
+frozen.lsrk	111	1	at==GD_NONE	false	refused	if at==GD_NONE:
+names.lsrk	10	1	prefix.len==0 or prefix.len>32	true	refused	if prefix.len==0 or prefix.len>32: return GC_AR_BAD_PREFIX
+names.lsrk	10	1	prefix.len==0 or prefix.len>32	false	refused	if prefix.len==0 or prefix.len>32: return GC_AR_BAD_PREFIX
+names.lsrk	10	1	or	and	refused	if prefix.len==0 or prefix.len>32: return GC_AR_BAD_PREFIX
+names.lsrk	11	1	<	<=	refused	for i in 0..<prefix.len:
+names.lsrk	13	1	<=	<	refused	if c>=65 and c<=90: continue
+names.lsrk	13	1	c>=65 and c<=90	false	refused	if c>=65 and c<=90: continue
+names.lsrk	14	1	>=	>	refused	if c>=97 and c<=122: continue
+names.lsrk	14	1	<=	<	refused	if c>=97 and c<=122: continue
+names.lsrk	15	1	c>=48 and c<=57	true	refused	if c>=48 and c<=57: continue
+names.lsrk	15	1	and	or	refused	if c>=48 and c<=57: continue
+names.lsrk	16	1	and	or	refused	if c!=45 and c!=95: return GC_AR_BAD_PREFIX
+names.lsrk	16	1	c!=45 and c!=95	true	refused	if c!=45 and c!=95: return GC_AR_BAD_PREFIX
+names.lsrk	16	1	!=	==	refused	if c!=45 and c!=95: return GC_AR_BAD_PREFIX
+names.lsrk	23	1	valid==0	false	refused	if valid==0: return GC_AR_NO_ROOT
+names.lsrk	24	1	==	!=	refused	if valid==1: return 0
+names.lsrk	24	1	valid==1	true	refused	if valid==1: return 0
+names.lsrk	25	1	valid==2 or b>=a	false	refused	if valid==2 or b>=a: return 1
+names.lsrk	25	1	>=	>	refused	if valid==2 or b>=a: return 1
+names.lsrk	25	1	==	!=	refused	if valid==2 or b>=a: return 1
+names.lsrk	30	1	gc_archives_prefix(prefix)!=0	false	refused	if gc_archives_prefix(prefix)!=0: return 0
+names.lsrk	30	1	gc_archives_prefix(prefix)!=0	true	refused	if gc_archives_prefix(prefix)!=0: return 0
+names.lsrk	32	1	>	>=	refused	if slot>1: extra=19
+names.lsrk	32	1	slot>1	false	refused	if slot>1: extra=19
+names.lsrk	33	1	<	<=	refused	if dst.len<prefix.len+extra: return 0
+names.lsrk	33	1	dst.len<prefix.len+extra	true	refused	if dst.len<prefix.len+extra: return 0
+names.lsrk	35	1	==	!=	refused	if slot==0: return gd_copy(edit dst:, at: n, src: b"-r-a")
+names.lsrk	35	1	slot==0	false	refused	if slot==0: return gd_copy(edit dst:, at: n, src: b"-r-a")
+names.lsrk	36	1	slot==1	false	refused	if slot==1: return gd_copy(edit dst:, at: n, src: b"-r-b")
+names.lsrk	36	1	==	!=	refused	if slot==1: return gd_copy(edit dst:, at: n, src: b"-r-b")
+names.lsrk	48	1	or	and	refused	if prefix.len>name.len or name.len-prefix.len!=19: return none
+names.lsrk	48	1	!=	==	refused	if prefix.len>name.len or name.len-prefix.len!=19: return none
+names.lsrk	48	1	prefix.len>name.len or name.len-prefix.len!=19	false	refused	if prefix.len>name.len or name.len-prefix.len!=19: return none
+names.lsrk	49	1	not name.eq_at(0, prefix) or not name.eq_at(prefix.len, b"-d-")	false	refused	if not name.eq_at(0, prefix) or not name.eq_at(prefix.len, b"-d-"): return none
+names.lsrk	49	1	or	and	refused	if not name.eq_at(0, prefix) or not name.eq_at(prefix.len, b"-d-"): return none
+names.lsrk	52	1	<	<=	refused	for i in start..<name.len:
+names.lsrk	55	1	c>=48 and c<=57	true	refused	if c>=48 and c<=57: digit=c-48
+names.lsrk	55	1	>=	>	refused	if c>=48 and c<=57: digit=c-48
+names.lsrk	55	1	c>=48 and c<=57	false	refused	if c>=48 and c<=57: digit=c-48
+names.lsrk	55	1	<=	<	refused	if c>=48 and c<=57: digit=c-48
+names.lsrk	56	1	c>=97 and c<=102	true	refused	else if c>=97 and c<=102: digit=c-87
+saver.lsrk	24	1	<	<=	refused	if q.len<GC_AR_QUEUE: return GC_AR_QUEUE
+saver.lsrk	25	1	<	<=	refused	for i in 0..<GC_AR_QUEUE: q[i]=0
+saver.lsrk	34	1	q[6]!=0	false	refused	if q[6]!=0: return GD_NONE
+saver.lsrk	34	1	!=	==	refused	if q[6]!=0: return GD_NONE
+saver.lsrk	36	1	!=	==	refused	if replace and tail!=0 and q[tail+1]==GC_AR_KEEP:
+saver.lsrk	36	1	replace and tail!=0 and q[tail+1]==GC_AR_KEEP	false	refused	if replace and tail!=0 and q[tail+1]==GC_AR_KEEP:
+saver.lsrk	36	1	and	or	refused	if replace and tail!=0 and q[tail+1]==GC_AR_KEEP:
+saver.lsrk	36	1	and	or	refused	if replace and tail!=0 and q[tail+1]==GC_AR_KEEP:
+saver.lsrk	36	1	replace and tail!=0 and q[tail+1]==GC_AR_KEEP	true	refused	if replace and tail!=0 and q[tail+1]==GC_AR_KEEP:
+saver.lsrk	40	1	slot==0	true	refused	if slot==0:
+saver.lsrk	42	1	q.len-slot<4	false	refused	if q.len-slot<4: return 0
+saver.lsrk	49	1	tail==0	true	refused	if tail==0: q[0]=as_u64(slot)
+saver.lsrk	49	1	==	!=	refused	if tail==0: q[0]=as_u64(slot)
+saver.lsrk	57	1	and	or	refused	let same=name.len==prior.len and name.eq_at(0, prior)
+saver.lsrk	57	1	==	!=	refused	let same=name.len==prior.len and name.eq_at(0, prior)
+saver.lsrk	61	1	false	true	refused	return gc_archives_enqueue(edit q:, kind: GC_AR_PUT, has: 0, tick: 0, replace: false)
+saver.lsrk	65	1	has	false	refused	if has: present=1
+saver.lsrk	65	1	has	true	refused	if has: present=1
+saver.lsrk	74	1	==	!=	refused	return q[4]==0
+saver.lsrk	79	1	q[5]!=0	false	refused	if q[5]!=0: return GcBackgroundSaver(slot: 0, request: 0)
+saver.lsrk	80	1	==	!=	refused	if slot==0:
+saver.lsrk	80	1	slot==0	true	refused	if slot==0:
+saver.lsrk	80	1	slot==0	false	refused	if slot==0:
+saver.lsrk	81	1	q[6]!=0	false	refused	if q[6]!=0: return GcBackgroundSaver(slot: 0, request: 5)
+saver.lsrk	84	1	q[0]==0	false	refused	if q[0]==0: q[1]=0
+saver.lsrk	90	1	present	true	refused	if present: return 2
+saver.lsrk	95	1	false	true	refused	if slot==0 or as_u64(slot)!=q[5]: return false
+saver.lsrk	95	1	!=	==	refused	if slot==0 or as_u64(slot)!=q[5]: return false
+saver.lsrk	95	1	slot==0 or as_u64(slot)!=q[5]	true	refused	if slot==0 or as_u64(slot)!=q[5]: return false
+saver.lsrk	95	1	slot==0 or as_u64(slot)!=q[5]	false	refused	if slot==0 or as_u64(slot)!=q[5]: return false
+saver.lsrk	96	1	error==0	false	refused	if error==0:
+saver.lsrk	97	1	q[slot+2]!=0	true	refused	if q[slot+2]!=0:
+saver.lsrk	97	1	!=	==	refused	if q[slot+2]!=0:
+saver.lsrk	103	1	==	!=	refused	if q[11]==0:
+saver.lsrk	103	1	q[11]==0	true	refused	if q[11]==0:
+saver.lsrk	110	1	true	false	refused	return true
+saver.lsrk	115	1	q[11]!=0	false	refused	if q[11]!=0: at=11
+saver.lsrk	115	1	q[11]!=0	true	refused	if q[11]!=0: at=11
+saver.lsrk	123	1	pending==0	true	refused	if pending==0:
+saver.lsrk	123	1	==	!=	refused	if pending==0:
+session.lsrk	21	1	s.slot==GC_AR_NO_ROOT	false	refused	if s.slot==GC_AR_NO_ROOT: s.request=GC_AR_NO_ROOT
+session.lsrk	21	1	s.slot==GC_AR_NO_ROOT	true	refused	if s.slot==GC_AR_NO_ROOT: s.request=GC_AR_NO_ROOT
+session.lsrk	21	1	==	!=	refused	if s.slot==GC_AR_NO_ROOT: s.request=GC_AR_NO_ROOT
+session.lsrk	27	1	s.request!=1	false	refused	if s.request!=1: return s
+session.lsrk	27	1	!=	==	refused	if s.request!=1: return s
+session.lsrk	28	1	root.len>=32	true	refused	if root.len>=32:
+session.lsrk	28	1	root.len>=32	false	refused	if root.len>=32:
+session.lsrk	28	1	>=	>	refused	if root.len>=32:
+session.lsrk	30	1	attempt>s.seen	true	refused	if attempt>s.seen: s.seen=attempt
+session.lsrk	30	1	attempt>s.seen	false	refused	if attempt>s.seen: s.seen=attempt
+session.lsrk	30	1	>	>=	SURVIVED	if attempt>s.seen: s.seen=attempt
+session.lsrk	31	1	verified	false	refused	if verified:
+session.lsrk	31	1	verified	true	refused	if verified:
+session.lsrk	33	1	s.slot==0	false	refused	if s.slot==0:
+session.lsrk	33	1	==	!=	refused	if s.slot==0:
+session.lsrk	33	1	s.slot==0	true	refused	if s.slot==0:
+session.lsrk	39	1	==	!=	refused	if s.slot==1: return gc_archives_choose(s)
+session.lsrk	39	1	s.slot==1	false	refused	if s.slot==1: return gc_archives_choose(s)
+session.lsrk	39	1	s.slot==1	true	refused	if s.slot==1: return gc_archives_choose(s)
+session.lsrk	47	1	s.request!=2	false	refused	if s.request!=2: return s
+session.lsrk	47	1	!=	==	refused	if s.request!=2: return s
+session.lsrk	47	1	s.request!=2	true	refused	if s.request!=2: return s
+session.lsrk	48	1	==	!=	refused	if s.slot==0: s.valid-=1
+session.lsrk	48	1	s.slot==0	true	refused	if s.slot==0: s.valid-=1
+session.lsrk	48	1	s.slot==0	false	refused	if s.slot==0: s.valid-=1
+session.lsrk	62	1	err.status==GC_AR_NO_ROOT	true	refused	if err.status==GC_AR_NO_ROOT:
+session.lsrk	62	1	err.status==GC_AR_NO_ROOT	false	refused	if err.status==GC_AR_NO_ROOT:
+session.lsrk	64	1	==	!=	refused	if err.status==GC_AR_BAD_PREFIX:
+session.lsrk	64	1	err.status==GC_AR_BAD_PREFIX	false	refused	if err.status==GC_AR_BAD_PREFIX:
+session.lsrk	64	1	err.status==GC_AR_BAD_PREFIX	true	refused	if err.status==GC_AR_BAD_PREFIX:
+session.lsrk	66	1	err.status==GC_AR_STALE	false	refused	if err.status==GC_AR_STALE:
+session.lsrk	66	1	==	!=	refused	if err.status==GC_AR_STALE:
+session.lsrk	69	1	err.status==1	false	refused	if err.status==1: at=gd_copy(edit dst:, at: 0, src: b"durable store error: ")
+session.lsrk	69	1	err.status==1	true	refused	if err.status==1: at=gd_copy(edit dst:, at: 0, src: b"durable store error: ")
+session.lsrk	69	1	==	!=	refused	if err.status==1: at=gd_copy(edit dst:, at: 0, src: b"durable store error: ")
+session.lsrk	70	1	err.status==2	false	refused	if err.status==2: at=gd_copy(edit dst:, at: 0, src: b"autosave decode error: ")
+session.lsrk	70	1	err.status==2	true	refused	if err.status==2: at=gd_copy(edit dst:, at: 0, src: b"autosave decode error: ")
+session.lsrk	71	1	err.status==3	true	refused	if err.status==3: at=gd_copy(edit dst:, at: 0, src: b"corrupt autosave image: ")
+session.lsrk	71	1	==	!=	refused	if err.status==3: at=gd_copy(edit dst:, at: 0, src: b"corrupt autosave image: ")
+session.lsrk	71	1	err.status==3	false	refused	if err.status==3: at=gd_copy(edit dst:, at: 0, src: b"corrupt autosave image: ")
+tracker.lsrk	48	1	key>=s.next	true	refused	if key>=s.next: s.next=gd_sat_add(a: key, b: 1)
+tracker.lsrk	48	1	>=	>	refused	if key>=s.next: s.next=gd_sat_add(a: key, b: 1)
+tracker.lsrk	69	1	or	and	refused	if t.valid==0 or rows!=t.rows: return false
+tracker.lsrk	70	1	or	and	refused	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
+tracker.lsrk	70	1	!=	==	refused	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
+tracker.lsrk	70	1	!=	==	refused	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
+tracker.lsrk	70	1	or	and	refused	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
+tracker.lsrk	70	1	root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz	false	refused	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
+tracker.lsrk	72	1	root.read_u64_le(at)!=tick or root.read_u64_le(at+8)!=seed or root.read_u64_le(at+24)!=hash	false	refused	if root.read_u64_le(at)!=tick or root.read_u64_le(at+8)!=seed or root.read_u64_le(at+24)!=hash: return false
+tracker.lsrk	78	1	size>columns.len-pos	true	refused	if size>columns.len-pos: return false
+tracker.lsrk	78	1	>	>=	refused	if size>columns.len-pos: return false
+tracker.lsrk	103	1	!=	==	refused	return t.owed!=0
+tracker.lsrk	108	1	or	and	refused	if t.adopted==0 or t.valid==0 or page_rows!=t.rows: full=1
+tracker.lsrk	125	1	>=	>	SURVIVED	if column and raw.len>=4:
+tracker.lsrk	127	1	<=	<	refused	if n<=raw.len-4:
+tracker.lsrk	127	1	n<=raw.len-4	false	refused	if n<=raw.len-4:
+tracker.lsrk	129	1	i>=(raw.len-4)/8	true	refused	if i>=(raw.len-4)/8: break
+tracker.lsrk	135	1	content and not bytes	false	refused	if content and not bytes: return 0
+tracker.lsrk	135	1	and	or	refused	if content and not bytes: return 0
+tracker.lsrk	135	1	not	(removed)	refused	if content and not bytes: return 0
+tracker.lsrk	136	1	not full and not marked	true	refused	if not full and not marked: return 3
+tracker.lsrk	136	1	not full and not marked	false	refused	if not full and not marked: return 3
+tracker.lsrk	137	1	present	true	refused	if present: return 2
+tracker.lsrk	137	1	present	false	refused	if present: return 2
+tracker.lsrk	143	1	d.history!=t.history	false	refused	if d.history!=t.history: return GC_AR_STALE
+tracker.lsrk	145	1	!=	==	refused	if d.full==0 and (t.valid==0 or d.attempt!=t.attempt or d.generation!=t.generation): return GC_AR_STALE
+tracker.lsrk	145	1	==	!=	refused	if d.full==0 and (t.valid==0 or d.attempt!=t.attempt or d.generation!=t.generation): return GC_AR_STALE
+tracker.lsrk	145	1	d.full==0 and (t.valid==0 or d.attempt!=t.attempt or d.generation!=t.generation)	false	refused	if d.full==0 and (t.valid==0 or d.attempt!=t.attempt or d.generation!=t.generation): return GC_AR_STALE
+tracker.lsrk	145	1	==	!=	refused	if d.full==0 and (t.valid==0 or d.attempt!=t.attempt or d.generation!=t.generation): return GC_AR_STALE
+tracker.lsrk	151	1	!=	==	refused	if gc_autosave_tracker_commit(t:, d:)!=0: s.adopted=0
+tracker.lsrk	151	1	gc_autosave_tracker_commit(t:, d:)!=0	true	refused	if gc_autosave_tracker_commit(t:, d:)!=0: s.adopted=0
+tracker.lsrk	165	1	<	<=	refused	for i in 0..<n:
+tracker.lsrk	166	1	live[i*2]==attempt	false	refused	if live[i*2]==attempt: return true
+tracker.lsrk	167	1	false	true	refused	return false
+tracker.lsrk	175	1	gc_archives_contains(live:, attempt: stats.attempt)	false	refused	if gc_archives_contains(live:, attempt: stats.attempt):
+tracker.lsrk	183	1	not	(removed)	refused	if not success:
+tracker.lsrk	197	1	key.found==0	false	refused	if key.found==0: return false
+tracker.lsrk	198	1	not	(removed)	refused	return not gc_archives_contains(live: a, attempt: key.value) and not gc_archives_contains(live: b, attempt: key.value)
+tracker.lsrk	198	1	and	or	refused	return not gc_archives_contains(live: a, attempt: key.value) and not gc_archives_contains(live: b, attempt: key.value)
+tracker.lsrk	198	1	not	(removed)	refused	return not gc_archives_contains(live: a, attempt: key.value) and not gc_archives_contains(live: b, attempt: key.value)
+writer.lsrk	16	1	root.read_u64_le(index[at])==id	true	refused	if root.read_u64_le(index[at])==id: return at
+writer.lsrk	20	1	>	>=	SURVIVED	if count>4294967295-first: return GD_NONE
+writer.lsrk	20	1	count>4294967295-first	false	refused	if count>4294967295-first: return GD_NONE
+writer.lsrk	45	1	offset==end	true	refused	if offset==end: return pos
+writer.lsrk	46	1	<	<=	refused	if dst.len-pos<32: return GD_NONE
+writer.lsrk	46	1	dst.len-pos<32	false	refused	if dst.len-pos<32: return GD_NONE
+writer.lsrk	66	1	==	!=	refused	if start==GD_NONE: return gc_archives_short()
+writer.lsrk	68	1	!=	==	refused	if old!=GD_NONE:
+writer.lsrk	71	1	used==GD_NONE	true	refused	if used==GD_NONE: return gc_archives_short()
+writer.lsrk	71	1	==	!=	refused	if used==GD_NONE: return gc_archives_short()
+writer.lsrk	74	1	<	<=	refused	for i in 0..<count:
+writer.lsrk	81	1	pages[q+3]!=0	false	refused	if pages[q+3]!=0:
+writer.lsrk	85	1	pos==GD_NONE	true	refused	if pos==GD_NONE: return gc_archives_short()
+writer.lsrk	85	1	==	!=	refused	if pos==GD_NONE: return gc_archives_short()
+writer.lsrk	100	1	tag==3 and old!=GD_NONE	false	refused	if tag==3 and old!=GD_NONE:
+writer.lsrk	100	1	!=	==	refused	if tag==3 and old!=GD_NONE:
+writer.lsrk	105	1	==	!=	refused	if tag==3: tag=1
+writer.lsrk	107	1	==	!=	refused	if tag==0:
+writer.lsrk	107	1	tag==0	false	refused	if tag==0:
+writer.lsrk	111	1	tag==2	false	refused	if tag==2:
+writer.lsrk	111	1	==	!=	refused	if tag==2:
+writer.lsrk	116	1	pos==GD_NONE	false	refused	if pos==GD_NONE: return gc_archives_short()
+writer.lsrk	122	1	false	true	refused	if end<16 or end>dst.len: return false
+writer.lsrk	122	1	<	<=	refused	if end<16 or end>dst.len: return false
+writer.lsrk	136	1	==	!=	refused	if header==0 or dst.len<60: return gc_archives_short()
+writer.lsrk	136	1	header==0 or dst.len<60	true	refused	if header==0 or dst.len<60: return gc_archives_short()
+writer.lsrk	151	1	at==GD_NONE	true	refused	if at==GD_NONE: return gc_archives_short()
+writer.lsrk	156	1	<	<=	refused	for i in 0..<cols:
+writer.lsrk	163	1	cur.root==GD_NONE	false	refused	if cur.root==GD_NONE: return cur
+writer.lsrk	163	1	==	!=	refused	if cur.root==GD_NONE: return cur
+writer.lsrk	163	1	cur.root==GD_NONE	true	refused	if cur.root==GD_NONE: return cur
+writer.lsrk	166	1	<	<=	refused	for i in 0..<2:
+writer.lsrk	180	1	cur.root==GD_NONE	true	refused	if cur.root==GD_NONE: return cur
+writer.lsrk	191	1	<	<=	refused	for i in 0..<5:
+writer.lsrk	194	1	content	true	refused	if content: flag=1
+writer.lsrk	196	1	not	(removed)	refused	if not content: continue
+writer.lsrk	206	1	parts[p+1]==parts[p+2]	false	refused	if parts[p+1]==parts[p+2]: continue
+writer.lsrk	206	1	==	!=	refused	if parts[p+1]==parts[p+2]: continue
+writer.lsrk	206	1	parts[p+1]==parts[p+2]	true	refused	if parts[p+1]==parts[p+2]: continue
+writer.lsrk	208	1	true	false	refused	at=gd_bytes(edit dst:, at:, src: name.take(parts[p+1]-parts[p]), text: true)

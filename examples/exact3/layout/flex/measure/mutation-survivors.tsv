@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+measure/contribution.lsrk	46	>	>=	The extra assignment stores exactly the current i64 value when outer equals value.

@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/typeset/src/lib.rs,438,src,untouched,0,,Interface only
-text/typeset/tests/boundary.rs,570,test,untouched,0,,Oracle pending
+text/typeset/src/lib.rs,437,src,partial,2,types.lsrk paragraph.lsrk flow.lsrk law.lsrk diagnostic.lsrk printable.lsrk,K owns law and diagnostics and sequences requests. Rust owns next_line and rest loops plus object lifetimes and traits and refusal names and indent dispatch and authored percentages and flow projection.
+text/typeset/tests/boundary.rs,569,test,replayed,3,oracle/replay.lsrk,12 recorded cases and the original suite over the adapter.

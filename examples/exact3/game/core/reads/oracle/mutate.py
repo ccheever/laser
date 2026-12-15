@@ -1,0 +1,122 @@
+"""A mutation counts only when it compiles and a named K test rejects it."""
+from pathlib import Path
+import re
+import sys
+import os
+import subprocess
+
+# Each run keeps the private tests and one indicated full recorder batch.
+edits = {
+    'tree_filter': ('if (gc_tree_dependency(op)&', 'if (as_u32(127)&'),
+    'tree_row': ('row: bit==0', 'row: false'),
+    'tree_epoch': ('tag: GC_READ_EPOCH, a: index', 'tag: GC_READ_LIFE, a: index'),
+    'tree_reset': ('bit==4: dep=', 'bit==40: dep='),
+    'tree_pose': ('bit==5: dep=gc_read_pages(pose)', 'bit==5: dep=gc_read_pages(links)'),
+    'tree_lives': ('bit==6: dep=gc_read_len()', 'bit==6: dep=gc_read_alive(entity.index)'),
+    'tree_unknown': ('if op>5 or bit>=7', 'if op>6 or bit>=7'),
+    'width': ('if x==0: return z<=last', 'if x==0: return z<last'),
+    'required_live': ('if alive: return 1\n\treturn 2', 'if alive: return 2\n\treturn 2'),
+    'required_absent': ('if present: return 0\n\tif alive:', 'if present: return 1\n\tif alive:'),
+    'step_limit': ('if step>=gc_read_steps(op)', 'if step>gc_read_steps(op)'),
+    'invalid_target': ('if effect.target>3: return false','if effect.target>3: return true'),
+    'strict': ('now<threshold','now<=threshold'),
+    'owner_generation': ('owner.generation==generation','true'),
+    'owner_index': ('owner.index==as_u32(dep.b)','true'),
+    'owner_required': ('row and context.owned','row and true'),
+    'outside': ('target=3','target=2'),
+    'inactive': ('if context.active:', 'if true:'),
+    'unobserved': ('context.recording and','true and'),
+    'observer': ('==GC_READ_BIND', '!=GC_READ_BIND'),
+    'access_plain': ('if not recording: return GC_READ_PLAIN','if recording: return GC_READ_PLAIN'),
+    'access_prior': ('return GC_READ_PRIOR','return GC_READ_ON_SUCCESS'),
+    'access_post': ('if op==4: return GC_READ_ON_SUCCESS','if op==4: return GC_READ_PRIOR'),
+    'access_bind': ('if op==3: return GC_READ_BIND','if op==3: return GC_READ_PLAIN'),
+    'access_unknown': ('if op>17: return GC_READ_FULL','if op>18: return GC_READ_FULL'),
+    'schema': ('ids[i]==id','ids[i]!=id'),
+    'schema_missing': ('return i\n\treturn GC_READ_FULL','return i\n\treturn 0'),
+    'inline': ('first: first|bit','first: bit',8),
+    'spill': ('spill[at]=spill[at]|bit','spill[at]=bit',8),
+    'slot_boundary': ('if slot<64:', 'if slot<=64:',8),
+    'mask_length': ('if slot/64>used: return slot/64','if slot/64>used: return used',8),
+    'mask_capacity': ('if words>spill.len:', 'if words>=spill.len:',8),
+    'slot_test': ('return ((word>>(slot%64))&1)!=0','return true'),
+    'clear': ('first: 0, words: 0, count: 0','first: 1, words: 0, count: 0'),
+    'old_words': ('spill: spill.take(bank.words)','spill: spill'),
+    'missing_word': ('index>spill.len: return 0','index>spill.len: return 1'),
+    'shrink': ('as_u64(capacity)>','as_u64(capacity)>='),
+    'shrink_empty': ('if limit==0: limit=1','if limit==0: limit=0'),
+    'short_bank': ('if count>capacity or', 'if count>=capacity or'),
+    'full_bank': ('if count==capacity: return GC_READ_FULL','if count==capacity: return count'),
+    'invalid_tag': ('tag>=GC_READ_NONE: return GC_READ_FULL','tag>GC_READ_NONE: return GC_READ_FULL'),
+    'tag_distinct': ('entries[at]!=as_u64(tag)', 'false'),
+    'key_distinct': ('entries[at+1]==a and','true and'),
+    'index_distinct': ('and entries[at+2]==b','and true'),
+    'entry_order': ('entries[at+1]=a\n\tentries[at+2]=b','entries[at+1]=b\n\tentries[at+2]=a'),
+    'earliest': ('if a<entries[at+1]:','if a>entries[at+1]:'),
+    'explicit_before': ('if earliest and tag==','if tag=='),
+    'wake': ('return op==6 and target!=0','return false'),
+    'missed_wake': ('return op==6 and target!=0','return op==6',5),
+    'time_hi': ('if high: return as_u32(tick>>32)','if high: return as_u32(tick)'),
+    'time_lo': ('return as_u32(tick)\n','return as_u32(tick>>32)\n'),
+    'duration': ('return one/rate','return rate'),
+    'hz': ('return hz\n','return 0\n'),
+    'lifetime': ('return a.stamp==b.stamp','return true'),
+    'lazy': ('return not initialized','return initialized'),
+    'debug': ('let name=b"WorldInstance"', 'let name=b"WorldInstancE"'),
+    'diagnostic': ('name: b"Revision"', 'name: b"Resource"'),
+    'group': ('if tag==GC_READ_BEFORE: return 6','if tag==GC_READ_BEFORE: return 7'),
+    'slot': ('return tag==GC_READ_ROW or tag==GC_READ_COLUMN','return tag==GC_READ_ROW'),
+    'order_tag': ('if tag<other: return -1','if tag<other: return 1'),
+    'order_key': ('if a<x: return -1','if a<x: return 1'),
+    'order_index': ('if b<y: return -1','if b<y: return 1'),
+    'abort': ('if aborted or panicking:', 'if aborted:'),
+    'latched': ('if aborted or panicking:', 'if panicking:'),
+    'cancelled': ('if recorder.aborted:', 'if false:'),
+    'cursor': ('if cursor>steps or','if false or'),
+    'retry': ('remaining: as_u64(steps-i)', 'remaining: 0'),
+    'invalid_op': ('if x>=11: return false','if x>11: return false'),
+    'subtree_order': ('step==1: return gc_read_pages(membership)','step==1: return gc_read_pages(links)'),
+    'subtree_life': ('if op==15: return 4','if op==15: return 3'),
+    'reuse': ('if not gc_world_has(store:, entity:):', 'if false:'),
+    'alive': ('op==7 and gc_world_alive', 'op==7 and not gc_world_alive'),
+}
+for op, name in enumerate(['get','require','has','filter','resource','tick','before','life','lives',
+                           'empty','revision','changed','marked','changed_pages','pages','subtrees']):
+    # Exact line anchor avoids matching the op tests in the replay driver.
+    pattern = f'\n\tif op=={op}' + (' and gc_read_before' if op==6 else ': return gc_read_')
+    edits['route_'+name] = (pattern, pattern.replace(f'=={op}', '==90'))
+for batch, bit in enumerate([10,11,12,13,14,15,16], 1):
+    if bit==10:
+        edits['fault_row']=('var bit: u32=10','var bit: u32=11',batch)
+    else:
+        edits['fault_'+str(bit)]=(f': bit={bit}\n', ': bit=10\n', batch)
+
+
+def mutations():
+    text = Path('tests.lsrk').read_text()
+    prefix, batches = text.split('const GC_READ_BATCH_0:', 1)
+    batches = re.split(r'(?=const GC_READ_BATCH_\d+:)', 'const GC_READ_BATCH_0:'+batches)[1:]
+    batches[-1]=batches[-1].split('pub fn test_gc_read_clock_')[0]
+    assert len(batches)==11
+    failures = []
+    for name, (old, new, *batch) in edits.items():
+        src = prefix + batches[batch[0] if batch else 0]
+        if src.count(old)!=1:
+            failures.append((name,'mutation anchor matches '+str(src.count(old))))
+            continue
+        path = Path('mut_'+name+'.lsrk')
+        path.write_text(src.replace(old,new))
+        p = subprocess.run([os.environ['LASER'],'test',path,'--target=native64'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        path.with_suffix('.log').write_text(p.stdout)
+        if p.returncode and 'FAIL test_gc_read_' in p.stdout:
+            print('rejected',name,flush=True)
+            path.unlink()
+        else:
+            failures.append((name,p.stdout[:400]))
+    if failures:
+        sys.exit(f'Invalid or surviving mutations {failures}')
+
+
+if __name__=='__main__':
+    mutations()

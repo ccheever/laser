@@ -1,0 +1,5 @@
+no_leaf 1 40 10
+seeded_leaf_storage 1 40 10
+seeded_leaf_storage 8 40 10
+seeded_leaf_storage 9 40 10 0 0
+with_leaf 1 12 7

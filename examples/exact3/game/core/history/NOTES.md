@@ -1,0 +1,83 @@
+# History integration
+
+Use the shared capture, lifetime, fork, identity and refusal declarations.
+All history-specific records are private to the ordered join.
+
+## For the lead
+
+No shared declaration changes requested. History supplies wire once
+before Saves. The six group rows are unique after the lead cleanup.
+
+With compiler 9d7587d8, oracle/ledger.py --groups --newlines stops at
+Delivery's 2f0700f0 receipt. Please allow the previous pin in individual
+mode while groups regenerate. The same command accepted all 166 rows
+under the archived Update 3 compiler before the receipt refresh.
+
+### Saves
+
+Use gc_history_load_idle once per staging slot. The decoder owns the
+store loan and keeps it disjoint from the live World until retirement.
+gc_history_load_world initializes the World header and returns a fresh
+handle, or a zero generation without modifying the loan. Populate
+the detached store and supply a sealed capture without a history,
+recording or queued log. Each handle needs its own reference, even
+when args and content_args name the same slot. Release the queue loan
+after copying sorted tick and pause pairs and before any callback.
+
+gc_history_load_prepare pins every root before gc_sim_new_with. On
+failure the decoder still owns the original capture. On success it
+is consumed. Run the game's rebuild against job.candidate and pass
+the resulting revision and completion to gc_history_load_rebuilt.
+Drive gc_history_load_next_hook with a stable hook table until GD_NONE,
+acknowledging each pending slot with gc_history_load_hook_result.
+A failed rebuild or hook enters retirement. gc_history_load_discard
+cancels a staged candidate. Only gc_history_load_commit can replace
+a live simulation, or fill a vacant one.
+
+After discard, failure or commit, drain gc_history_load_next_release.
+Acknowledge every nonzero generation with gc_history_load_released.
+The job returns to phase zero only after a final poll with no roots
+left. A failed acknowledgement quarantines the remainder. The caller
+must keep the store and providers alive while releases are pending.
+Typed save decoding and the rebuild itself still need closed games.
+
+### Content
+
+oracle/loaded.rs records the NoContentSetup open case from
+tests/content.rs and two variants, each with a separate save/load.
+oracle/loaded.lsrk checks the changed argument, original setup value,
+three distinct lifetimes, ticks, confirmation and the subsequent step.
+This is a History observation only. Content owns the test file.
+
+## Joining History
+
+Read join after the base and dependency manifests. The group driver
+selects unchanged declarations from base, World, Delivery, Events and Queue
+for isolated builds. No local declaration of a shared record is needed.
+Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
+Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
+
+A session owns the exclusive serial and the slot table. Transfer one
+reference per populated field at construction, including each alias.
+Use gc_sim_checkpoint to retain them. Open and fork take vacant outputs.
+Restore installs a pinned capture. Apply the provider changes, complete
+the boundary and drain job.old with gc_history_next_release and
+gc_history_released before gc_history_restore_done. Pass a failed
+completion immediately on interruption. Never release a quarantined
+suffix. Only the provider that owns a root touches its payload.
+
+The native overlay drives gc_history_apply_next for capture installation
+and retirement and gc_history_effect for setup, tick, edit and rebuild.
+A normal return advances the phase. Unwinding ends the sequence. K also
+issues and compares stamps and formats typed errors. It cannot bind an arbitrary Rust Game to the private
+specialized owner. A complete join still needs closed games that wire
+the world, input and frame calls to the same roots and service the
+release and advance protocols.
+
+The assigned six files contain 3,004 newline-terminated lines,
+matching BRIEF and wc -l. PLAN and the aggregate ledger count the
+terminal empty line in each file too, giving 3,010. Preserve the
+aggregate convention when importing the group statuses.
+
+History now uses game/data/wire.lsrk unchanged for typed diagnostic
+details. Its reader, codec and shape inputs come from base/data.join.

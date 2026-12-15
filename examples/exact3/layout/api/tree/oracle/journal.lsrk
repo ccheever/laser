@@ -1,0 +1,46 @@
+// Suspend in the actual K text store and let the transaction journal
+// preserve the old allocation. One unit must restore the source.
+fn la_tree_fixture_journal(edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], edit bytes: Slice[u8], edit checkpoint: Slice[u64]) -> u32:
+	facets fuel
+	if not la_simple_tree_new(edit m:, edit h:, identity: 1): return 1
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed:, local: false)
+	if not root.present: return 2
+	let k=root.node
+	for i in 0..<bytes.len:
+		bytes[i]=32
+	if not la_simple_tree_set_text(edit m:, edit h:, key: k, text: bytes, edit crossed:, local: false): return 3
+	let old=la_layout_tree_text_source(m:, node: k)
+	let first=la_text_scan_step(edit checkpoint:, text: bytes, identity: old.identity, index: k.index, generation: k.generation, address: as_u64(old.bytes.start), version: old.version.value, rule: 0, versioned: old.version.present)
+	if first!=2 or checkpoint[0]!=16384: return 4
+	var table=la_layout_tree_calc_table(m)
+	var t=la_layout_job_begin_txn(m:, calculations: table.count)
+	if not la_layout_job_txn_set_text(edit t:, edit m:, edit h:, edit log:, edit dirty:, edit crossed:, key: k, text: b"new"): return 5
+	let changed=la_layout_tree_text_source(m:, node: k)
+	if changed.version.value==old.version.value or changed.bytes.count!=3: return 6
+	if la_tree_copy_text(h:, span: changed.bytes, start: 0, edit dst: bytes)!=3: return 7
+	if bytes[0]!=110 or bytes[1]!=101 or bytes[2]!=119: return 8
+	var budget=la_budget_new(0)
+	if la_txn_poll_tree(edit t:, edit m:, edit h:, edit log:, edit table:, commit: false, edit budget:)!=LA_TXN_YIELD: return 9
+	if la_layout_tree_text_source(m:, node: k).version.value!=changed.version.value: return 10
+	budget=la_budget_new(1)
+	if la_txn_poll_tree(edit t:, edit m:, edit h:, edit log:, edit table:, commit: false, edit budget:)!=LA_TXN_DONE: return 11
+	if budget.spent!=1 or t.end.replayed!=1 or t.active: return 12
+	let back=la_layout_tree_text_source(m:, node: k)
+	if back.version.value!=old.version.value or back.bytes.start!=old.bytes.start: return 13
+	if la_tree_copy_text(h:, span: back.bytes, start: 0, edit dst: bytes)!=bytes.len: return 14
+	for j in 0..<bytes.len:
+		if bytes[j]!=32: return 15
+	let last=la_text_scan_step(edit checkpoint:, text: bytes, identity: back.identity, index: k.index, generation: k.generation, address: as_u64(back.bytes.start), version: back.version.value, rule: 0, versioned: back.version.present)
+	if last!=0 or checkpoint[0]!=0: return 16
+	return 0
+
+pub fn test_la_tree_suspended_journal() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 3072]=fixed_new()
+	var log: FixedArray[u64, 64]=fixed_new()
+	var dirty: FixedArray[u64, 8]=fixed_new()
+	var crossed: FixedArray[u64, 8]=fixed_new()
+	var bytes: FixedArray[u8, 16385]=fixed_new()
+	var checkpoint: FixedArray[u64, 9]=fixed_new()
+	return la_tree_fixture_journal(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit checkpoint: checkpoint.as_mut_slice())

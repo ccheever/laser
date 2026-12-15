@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+queue.lsrk	9	1	row.armed!=next	false	refused	2	if row.armed!=next:
+queue.lsrk	12	1	not	(removed)	refused	2	if not (f64_from_bits(now)>=0.0): row.at=0
+queue.lsrk	21	1	true	false	refused	2	if follow and failure==0: row.follow=true
+queue.lsrk	44	1	ticket==0	true	refused	2	if ticket==0: return false
+queue.lsrk	44	1	false	true	refused	2	if ticket==0: return false
+queue.lsrk	60	1	not	(removed)	refused	2	if not journal.push(entry): return 0
+queue.lsrk	63	1	==	!=	refused	2	if action==3:
+queue.lsrk	64	1	not cd_remove_active(edit row:, edit journal:, index:, edit tickets:)	true	refused	1	if not cd_remove_active(edit row:, edit journal:, index:, edit tickets:): return 0
+queue.lsrk	76	1	false	true	SURVIVED	2	if not cd_start(edit row:, edit entry:, edit tickets:, target:, record_id:): return false
+queue.lsrk	80	1	false	true	refused	2	return false
+queue.lsrk	87	1	entry.ticket!=ticket or entry.record_id!=record_id	false	refused	2	if entry.ticket!=ticket or entry.record_id!=record_id: continue
+queue.lsrk	97	1	row.mode!=3	false	refused	2	if row.mode!=3: return true

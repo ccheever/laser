@@ -1,0 +1,29 @@
+owner ChQueue:
+	nodes: Arena[ChNode]=arena_new(0)
+	words: Arena[ChWord]=arena_new(0)
+	s: ChState=ChState(free: 0, spare: 0, phase: 0, lane: 0, ticket: 0, packet: 0, held: 0, holds: false, paid: 0, sized: false, settling: false, stopped: false, closing: false, run: 0, barrier: 0, debt: 0)
+
+	fn push(lane, ticket: u32, data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return ch_push(edit nodes:, edit words:, edit s:, lane:, ticket:, length: data.len, data:)
+
+	fn control(op: u32) -> bool:
+		facets no_gc, fuel
+		return ch_control(edit nodes:, edit words:, edit s:, op:)
+
+	fn drive(value: u32, packet: u64) -> u32:
+		facets no_gc, fuel
+		return ch_drive(edit nodes:, edit words:, edit s:, value:, packet:)
+
+	fn ticket() -> u32:
+		return s.ticket
+
+	fn packet() -> u64:
+		return s.packet
+
+	fn copy(edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return ch_copy(nodes:, words:, s:, edit dst:)
+
+	fn held() -> u64:
+		return ch_held(s)

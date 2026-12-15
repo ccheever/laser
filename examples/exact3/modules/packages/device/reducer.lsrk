@@ -1,0 +1,33 @@
+@export_abi
+pub fn dev_initial(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return dev_put(edit dst:, at: 0, v: b"{\"session\":{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},\"durable\":{}}")
+
+// Tags 1, 2 and 3 carry a call, stimulus and tick. Other inputs are inert.
+// Durable state is passed through unchanged. Results are [session,effects].
+@export_abi
+pub fn dev_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durable, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return 4294967294
+	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+	var n=dev_put(edit dst:, at: 0, v: b"[")
+	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+		n=dev_put(edit dst:, at: n, v: payload)
+		n=dev_put(edit dst:, at: n, v: b",[{\"EmitStream\":{\"stream_name\":\"networkChanges\",\"item\":")
+		n=dev_put(edit dst:, at: n, v: payload)
+		return dev_put(edit dst:, at: n, v: b"}}]]")
+	n=dev_put(edit dst:, at: n, v: session)
+	n=dev_put(edit dst:, at: n, v: b",[")
+	if tag==1:
+		if base_compare(a: name, b: b"getNetwork")==0:
+			n=dev_reply(edit dst:, at: n, id:, err: false)
+			n=dev_put(edit dst:, at: n, v: session)
+			return dev_done(edit dst:, at: n)
+		if base_compare(a: name, b: b"getInfo")==0:
+			n=dev_reply(edit dst:, at: n, id:, err: false)
+			n=dev_put(edit dst:, at: n, v: b"{\"arch\":\"arm64\",\"logicalCpus\":4,\"os\":\"")
+			n=dev_put(edit dst:, at: n, v: target)
+			n=dev_put(edit dst:, at: n, v: b"\"}")
+			return dev_done(edit dst:, at: n)
+	return dev_put(edit dst:, at: n, v: b"]]")

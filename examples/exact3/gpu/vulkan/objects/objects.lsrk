@@ -1,0 +1,44 @@
+// Completed serial followed by last-use serials in key order. Return the
+// one-based ordinal to remove, or zero to stop. Reissue after each removal.
+@export_abi
+pub fn gv_objects_evict(edit q: Slice[u64]) -> u32:
+	if q.len<34: return 0
+	var pick: u32=0
+	for i in 1..<q.len:
+		if q[i]<=q[0] and (pick==0 or q[i]<q[pick]): pick=i
+	return pick
+
+// Vulkan's 32 memory types, with the count and compatible mask first.
+// 32 means no lazy heap. Keep the earliest fallback until a local one.
+@export_abi
+pub fn gv_objects_lazy(edit q: Slice[u64]) -> u32:
+	if q.len<34: return 33
+	var fallback: u32=32
+	for i in 0..<32:
+		if as_u64(i)<q[0] and ((q[1]>>i)&1)!=0 and (q[2+i]&16)!=0:
+			if (q[2+i]&1)!=0: return i
+			if fallback==32: fallback=i
+	return fallback
+
+// Whole flags, packed report, then the stage flags. A valid report need
+// not be a hit. Every stage must be both valid and served.
+@export_abi
+pub fn gv_objects_feedback(edit q: Slice[u64]) -> u32:
+	if q.len<2: return 1
+	var flags=q[0]&1
+	if (q[0]&3)==3: flags=flags|2
+	var served=q.len>2
+	for i in 2..<q.len:
+		if (q[i]&3)!=3: served=false
+	if served: flags=flags|4
+	q[1]=flags
+	return 0
+
+@export_abi
+pub fn gv_objects_mip(edit q: Slice[u64]) -> u32:
+	if q.len<5: return 1
+	for i in 0..<2:
+		let size=as_u32(q[i])>>(as_u32(q[2])&31)
+		q[3+i]=as_u64(size)
+		if size==0: q[3+i]=1
+	return 0

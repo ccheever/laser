@@ -1,0 +1,6 @@
+corpus.rs	count_ci	0
+corpus.rs	parse_llp_number	(String::new(),vec![])
+corpus.rs	scan_corpus	vec![]
+lib.rs	call	Err("early".into())
+corpus.rs	discover_default_root	PathBuf::new()
+lib.rs	starting_at	Self{start:String::new(),cache:vec![],roots:vec![]}

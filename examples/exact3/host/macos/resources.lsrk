@@ -1,0 +1,113 @@
+// Component spelling is checked before the host's ICU NFD case-fold.
+// Interior ordinary spaces are legal. Empty components are not.
+@export_abi
+pub fn mac_component(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0 or name[0]==126 or name[name.len-1]==46: return false
+	var at: u32=0
+	while at<name.len:
+		let unit=base_scalar(s:name,at:)
+		let c=as_u32(unit)
+		let next=as_u32(unit>>32)
+		if c==0xffffffff or c==92 or c==58 or base_control(c): return false
+		if (at==0 or next==name.len) and base_whitespace(c): return false
+		at=next
+	return true
+
+fn mac_suffix(s, tail: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>=tail.len and s.eq_at(s.len-tail.len,tail)
+
+@export_abi
+pub fn mac_private(key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len): return true
+	if base_compare(a:key,b:b".exact")==0: return true
+	if base_compare(a:key,b:b".git")==0: return true
+	if base_compare(a:key,b:b".git-credentials")==0: return true
+	if base_compare(a:key,b:b".ssh")==0: return true
+	if base_compare(a:key,b:b".aws")==0: return true
+	if base_compare(a:key,b:b".netrc")==0: return true
+	if base_compare(a:key,b:b".npmrc")==0: return true
+	if base_compare(a:key,b:b".env")==0: return true
+	if base_compare(a:key,b:b".secrets")==0: return true
+	if base_compare(a:key,b:b"secrets")==0: return true
+	if base_compare(a:key,b:b"secrets.json")==0: return true
+	if base_compare(a:key,b:b"secrets.slot0.json")==0: return true
+	if base_compare(a:key,b:b"secrets.slot1.json")==0: return true
+	if base_compare(a:key,b:b"credentials.json")==0: return true
+	if base_compare(a:key,b:b"app.json")==0: return true
+	if (key.len>=5 and key.eq_at(0,b".env.")) or (key.len>=9 and key.eq_at(0,b".secrets.")): return true
+	if mac_suffix(s:key,tail:b".key"): return true
+	if mac_suffix(s:key,tail:b".pem"): return true
+	if mac_suffix(s:key,tail:b".p8"): return true
+	if mac_suffix(s:key,tail:b".p12"): return true
+	if mac_suffix(s:key,tail:b".pfx"): return true
+	return false
+
+@export_abi
+pub fn mac_reserved(key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len): return true
+	if base_compare(a:key,b:b"plan.bin")==0: return true
+	if base_compare(a:key,b:b"origin.plan")==0: return true
+	if base_compare(a:key,b:b"app.ibc")==0: return true
+	if base_compare(a:key,b:b"vectors.bin")==0: return true
+	if base_compare(a:key,b:b"font-stacks.json")==0: return true
+	if base_compare(a:key,b:b"assets")==0: return true
+	if base_compare(a:key,b:b"webviews")==0: return true
+	if base_compare(a:key,b:b"delivery.json")==0: return true
+	if base_compare(a:key,b:b"delivery-assets.json")==0: return true
+	if base_compare(a:key,b:b"info.plist")==0: return true
+	if base_compare(a:key,b:b"infoplist.strings")==0: return true
+	if base_compare(a:key,b:b"coderesources")==0: return true
+	if base_compare(a:key,b:b"_codesignature")==0: return true
+	return mac_suffix(s:key,tail:b".lproj")
+
+// One record per distinct prefix. Each record has little-endian lengths
+// for the normalized and original byte sequences, then a leaf flag.
+// Equal folded directory prefixes can be shared only with equal spelling.
+@export_abi
+pub fn mac_reserve(key, path: Slice[u8], leaf: bool, used: u32, edit records: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if used>records.len: return -2
+	var at: u32=0
+	while at<used:
+		if used-at<9: return -2
+		let a=records.read_u32_le(at)
+		let b=records.read_u32_le(at+4)
+		let file=records[at+8]!=0
+		at+=9
+		if a>used-at or b>used-at-a: return -2
+		if a==key.len and records.eq_at(at,key):
+			if leaf or file or b!=path.len or not records.eq_at(at+a,path): return -1
+			return as_i64(used)
+		at+=a+b
+	let needed=as_i64(used)+9+as_i64(key.len)+as_i64(path.len)
+	if needed>as_i64(records.len): return needed
+	for i in 0..<4:
+		records[used+i]=as_u8(key.len>>(i*8))
+		records[used+4+i]=as_u8(path.len>>(i*8))
+	records[used+8]=0
+	if leaf: records[used+8]=1
+	for i in 0..<key.len: records[used+9+i]=key[i]
+	for i in 0..<path.len: records[used+9+key.len+i]=path[i]
+	return needed
+
+@export_abi
+pub fn mac_dest(to: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if to.len<10 or not to.eq_at(0,b"Resources/"): return -1
+	for i in 10..<to.len:
+		if to[i]==47: return as_i64(i)
+	return as_i64(to.len)
+
+@export_abi
+pub fn mac_dest_components(tail: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<tail.len:
+		if tail[i]==47:
+			if not mac_component(tail.tail(start).take(i-start)): return false
+			start=i+1
+	return mac_component(tail.tail(start))

@@ -1,0 +1,521 @@
+# Loop port study
+
+## Probe requests
+
+The first slice asks how many callbacks Rust's next_counted would issue
+when granted every visit. The two production callers either count visits
+or consume replay credit. A quiet or checkout holder prevents any probe.
+The debug excess fixture charges another 100 probes per job per candidate.
+The K request is allocation free. It borrows the caller's job projections,
+retains no bytes and cannot itself start work. Rust still chooses a row.
+
+At this checkpoint the three arms matched 435 distinct snapshots across
+37 tests. The 100 to 99 mutation failed four tests on the fixed set.
+The 601 stored observations include repeated calls. A fresh 600 calls
+produced a different set because real workers complete in different orders.
+The oracle compares answers for each snapshot, never the number of races.
+The added generator initially failed to compile with E0308 on two usize
+lengths passed to a u64 draw. Explicit widening fixed both calls.
+
+Compiler update 3 lets the scheduler import LoJob from types.lsrk unchanged.
+The private projection helper stays in the scheduler. No borrowed text is
+stored and no K declaration is copied into Rust. No dependency stand-in is
+needed. The external scheduler entry is on typed job rows and string spans.
+No allocator, tree index or code from directory or layout_graph was needed.
+
+## Measurement rule
+
+Measure the full scan once candidate selection is present. Use the same
+fixed set of prepared job arrays, credit and active IDs for optimized Rust
+and native K. Compare the selected index and charge. Alternate order, keep
+paired elapsed times and a repeat of Rust as a noise control. Report heap
+allocation calls and requested bytes separately for marshalling and scans.
+Report results as a baseline only. A shared-host sample does not establish
+parity or adoption.
+
+## Whole scheduler
+
+K owns the defaults, slots, named limits, reservations, full scan and
+publisher resolution. Admission checks both directions of reader conflicts.
+A holder with duplicate names contributes once per candidate resource.
+The candidate supplies the limit. The priority comparison uses the raw
+binary64 payload so it reproduces total_cmp on negative zero and NaNs
+without performing float conversions. Overflow of the slot sum becomes
+an explicit status on the checked path. The optimized path wraps as the
+64-bit Rust release does. The assumed workload has u32-addressable arrays
+and a u64-representable visit count.
+
+A reverse search resolves the last publisher for each prerequisite in
+unit order. It retains no map or references between calls. This exchanges
+Rust's BTreeMap allocation for worst-case quadratic search when the rows
+are dense in dependencies. Repeated lookups may justify an index later.
+Missing publishers panic in Rust. K returns status 1 and a scratch prefix.
+The adapter raises the corresponding failure without publishing any edges.
+A short output gives status 2. A larger loan and the same inputs can retry.
+
+The Rust adapter retains typed caller values and lends their projection.
+It converts actual index vectors and calls visit for the attempted prefix,
+including the denied visit. On refusal it asks K again with the accepted
+credit. Evaluation against borrowed immutable data is unobservable before
+publication. Only the two count-based callers have been checked. The
+projection is private. The Rust boundary takes String and str, so the
+names are already valid UTF-8. A future raw table reader must validate
+before publishing the ranges. A malformed span is a caller invariant
+violation and aborts unpublished work.
+
+### Misses retained
+
+* A seeded swap of requested simulator slots for the pool limit survived
+  the first comparison. Both values had been equal in the direct fixture.
+  The new inputs give the two fields different values.
+* The first sweep of 308 faults refused 296 and left 12 for investigation.
+  The added cases include an eight-job debug scan, zero-cost holders,
+  missing edges at different offsets and short private output loans.
+  A direct bound on the publisher byte range also avoids comparing a
+  missing name as a full-length needle on a very large input.
+* In the first combined run Cargo reused the capture binary for the stock
+  command. It looked for a trace file where stock has none. Separate
+  target directories now isolate the three test programs and the release
+  comparison. The following lines are from that failed run.
+
+```
+called `Option::unwrap()` on a `None` value
+failures:
+    hourly::pool_tests::a_panicking_worker_or_compilation_fails_its_rows_and_frees_its_slot
+    hourly::pool_tests::many_early_cargo_rows_build_in_a_bounded_target_pool
+    hourly::schedule::checks::platform_tests::real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner
+    hourly::schedule::checks::resource_tests::a_prebuilt_cache_is_published_once_and_failure_refuses_its_readers
+    hourly::schedule::checks::resource_tests::a_ready_publisher_precedes_a_reader_of_its_write_resource
+    hourly::schedule::checks::resource_tests::an_independent_resource_starts_beside_real_compilation
+    hourly::schedule::checks::resource_tests::simulator_capacity_and_shared_readers_use_named_resources
+    hourly::schedule::checks::tests::quiet_rows_exclude_every_other_job
+    hourly::schedule::checks::warm_tests::warm_builds_precede_checks_and_a_failed_warm_build_does_not_stop_them
+
+test result: FAILED. 4 passed; 9 failed; 0 ignored; 0 measured; 497 filtered out; finished in 5.55s
+
+error: test failed, to rerun pass `-p exact-loop --lib`
+```
+
+* An early Wasm probe used --emit-abi and then an unprefixed export.
+  The diagnostics were `wasm32 builds produce a Wasm module, not native artifacts`
+  and `symbol exported via --export not found: lo_schedule_probes`.
+  Building with -o uses the normal laser_ prefixed exports.
+* The first mixed-resource benchmark selected no candidate and exited
+  with `assertion left != right failed`, both values 4294967295. Four
+  active rows covered every eligible resource. Three additional distinct
+  names give a feasible case with a nonempty answer. The timed check
+  still requires a winner and exact agreement.
+
+## Mutation follow-up
+
+With the extra probes and explicit range check, the second run reported
+`308 seeded, 303 refused, 0 timed out, 5 SURVIVED`. One deletion replaced
+the final publisher byte comparison with true. The corpus distinguished
+different-length names and repeated identical names but missed two
+different names of the same length. The new Rust case gives publishers
+blue, blue2 and lime, with a reader requesting all three in that order.
+There is a separate explicit mutation for the equality check.
+
+The [survivor register](mutation-survivors.tsv) distinguishes changes to
+private capacity and redundant strictness from changes to the chosen
+row, resource decisions, output bytes or refusal. The short-loan checks
+call the Wasm ABI directly. The public precondition must fail before any
+write on a too-small fixed result. The variable-length edge list instead
+has a recoverable capacity status, verified on a one-short loan.
+
+The [final sweep](oracle/kmutate.tsv) exited 1 with the following output.
+The four listed changes are equivalent for the reasons in the register.
+None of the original name comparison faults remains.
+
+```
+kmutate: schedule/admission.lsrk: 308 seeded, 304 refused, 0 timed out, 4 SURVIVED
+  SURVIVED schedule/admission.lsrk:115  `1` -> `2`   var limit: FixedArray[u64, 1]=fixed_new()
+  SURVIVED schedule/admission.lsrk:144  `>` -> `>=`   if left.publishes!=right.publishes: return left.publishes>right.publishes
+  SURVIVED schedule/admission.lsrk:145  `>` -> `>=`   if left.seconds_bits!=right.seconds_bits: return lo_schedule_rank(left.seconds_bits)>lo_schedule_rank(right.se
+  SURVIVED schedule/admission.lsrk:146  `<` -> `<=`   return a<b
+```
+
+## Baseline for a mixed-resource admission scan
+
+[Raw samples](oracle/bench.csv) come from `bash check.sh bench`. One
+optimized executable runs [the driver](oracle/bench.rs) with the pinned
+schedule.rs unchanged and calls the Lean-checked native release through
+the generated ABI. The input is 32 jobs, 4 active, 28 pending, 10 resource
+names and 28 visits. This tests selection and charge with no rejected
+probes. Winner and progress must agree before timing and each arm must
+produce the same checksum. There is one warm-up and 11 measured pairs of
+4,000 scans. Each pair brackets prepared and repacked K with two Rust
+runs and alternates their order.
+
+| Path | Median ns per scan | Median paired time / Rust | Range of paired ratios | Heap requests per scan | Bytes requested per scan |
+|---|---:|---:|---:|---:|---:|
+| Rust | 1,116 | 1.00 | 1.00–1.00 | 0 | 0 |
+| Rust repeat | 1,115 | 1.00 | 0.60–2.08 | unrecorded | unrecorded |
+| K with prepared input | 2,832 | 2.57 | 2.44–3.18 | 0 | 0 |
+| Rust projection and K | 4,449 | 3.99 | 3.94–6.17 | 20 | 7,050 |
+
+Ratios use each sample's own Rust denominator. Ranges show observed
+variation on a shared machine. All 11 K measurements took longer than
+their Rust controls. The prepared K time includes the ABI and a scan of
+nine-word job projections with name spans. The last row also copies
+the strings, packs rows and narrows indices. It excludes adapter logging,
+external callbacks, worker threads and the rest of the hourly run.
+The counting allocator records Rust heap requests and K certifies no
+allocation in the scan. Stack, peak RSS and retained capacity were not
+measured. There is no parity claim. Retain the Rust implementation.
+
+The record import worked on both targets. Storing Slice[u8] directly in
+a record gave LSR1001 and the callback probe gave LSR0101 and LSR0102.
+The operation only needs a count and a possible first denial. A credit
+parameter and temporary projections suffice. Reusing the prepared packet
+in dispatch is worth testing before any language change. The measurement
+does not isolate a compiler cost or support a language change on its own.
+
+A narrower follow-up to WORKAROUNDS 18 tested the bindings directly.
+A read-only `Slice[LoEntry]` failed with LSR0102. The diagnostic suggested
+`SlabView[LoEntry]` or an editable slice and both compiled. An indexed
+read from `SlabView[LoJob]` with the actual frozen import produced a Rust
+`&[LoJob]` binding and one Lean approval. This offers an alternative to
+the word array. It still needs separate storage for variable-length names.
+The tested port retains the agreed word format for all three runners.
+
+## Differential and integration results
+
+The [group evidence](evidence.json) covers the pinned code on Linux-6.8.0-149-generic-x86_64-with-glibc2.39.
+Both release targets passed Lean with 77 approved and 40 residual sites
+each. The test filters selected 13 original cases and all passed before
+instrumentation. The capture workspace passed 15 tests, including the
+boundary generator and independent re-evaluation of every saved answer.
+
+The combined 978 stored and 978 fresh observations reduced to 775
+distinct cases. There were 724 scans, 36 resource projections,
+14 publisher lists and one defaults projection. The optimized,
+sanitized and Pilot arms each passed 78 batches. Wasm matched all
+1956 observations with repetitions intact. Counts vary with worker
+interleavings. The seeded native comparison passed 1,000,000 iterations
+across six entry points. All 25 named Wasm faults compiled and then
+failed a comparison. The check validates the separately saved sweep
+against the source lines and reasons. Run kmutate to repeat that sweep.
+
+The adapter passed all 13 assigned tests with unchanged test files, the
+two adjacent replay cases and the contract test. All six early returns
+failed the contract. The original cases and their workers made 503
+selection and 44 publication calls. Only 10 of the original case
+names appear with calls. The panicking worker fixture uses an unnamed
+thread and the trace cannot associate each worker with its parent.
+The missing processor query and old browser record exercise dispatch
+without entering the scheduler. Both test rows stay at zero.
+
+The other 15 groups own 104 paths. Cargo metadata lists no dependent of
+exact-loop at this pin. The checks cover the lead group and give no
+crate-wide rung 3 evidence. Independent review remains with the coordinator.
+
+## Joining landed groups
+
+All 89 frozen rows with 503 fields passed a cross-file identity test.
+The generator gives each field a different value within its row. The
+consumer constructs the row, the provider accepts and returns it, and
+the consumer compares each field. Both use the same declaration-only
+sibling. The same test ran on native O3, sanitizers, Pilot and compiled
+Wasm. The first combined build had 78 approvals and 40 residual sites
+per target including the scheduler, and its Wasm exports replayed 978
+stored observations. A test import without a call failed with LSR0202.
+The combined harness now passes a LoSpan through each real module and
+checks the return. The result verifies module linkage and record layout.
+Each group still needs its own behavior checks and full integration.
+
+Public functions can import plain records directly. Private functions
+and constants cannot be imported into a separate module. The minimal
+probes gave LSR0203 plus LSR0102 at the use. Keep a group's private
+fragments together. No frozen declaration was moved, renamed or changed.
+
+## Catalog queries in the joined graph
+
+The lead claimed units in 504c96560 before implementation. This adds
+nine portable queries, three partial files and no complete file. See
+[unit findings](units/research.md) for differential results and baseline
+failures. The group has two stock failures in the indexed workspace.
+Only the named passing inputs are used for the query adapter claim. The
+first joined build of schedule and units had 122 approvals and 53 residual
+sites on each target. Its Wasm replay covered both groups' frozen inputs.
+The root coverage file remains specific to schedule. The other ten
+lead-owned rows are in [units/coverage.csv](units/coverage.csv).
+
+## Integration on compiler update 4
+
+The merge at 2cd2451f3 brought in the first published Loop group rows
+and a newer piece-table. The comparison correctly stopped at
+`AssertionError: vendor/piece_table/api.lsrk`. The two differing files
+were api.lsrk and parse.lsrk. I copied the published K files unchanged
+and retained the byte check. Base 006 was already current. No other
+group directory or type change request had arrived. The check now
+compares replay field counts explicitly for Python 3.9 and turns off
+release Cargo LTO for the portable integration build.
+
+The complete check on the new compiler passed both group drivers,
+including 779 distinct scheduler cases in 78 batches, 1,952 Wasm
+observations, 4,899 unit cases and both release comparisons. The joined
+native and Wasm targets each retained 122 approvals and 53 residual
+sites. No approval was lost. Standalone scheduler and query builds also
+kept their previous counts. The joined binary replayed 978 scheduler
+observations and 4,897 unit observations. The per-group timings and
+original broad mutation sweeps above predate update 4. Both groups ran
+their named faults again with the new compiler.
+
+The old workaround for typed row slices changed. The previously rejected
+local Slice[LoEntry] now builds. Imported LoJob fails as either a Slice
+or SlabView with LSR1003. A one-field imported row reproduces it. All 89
+record parameters and results still succeed. Keep the existing projections.
+
+## Stock fixture volume
+
+After merging 3b5476346, the unmodified scheduler suite stopped at
+hourly/schedule_tests.rs:127 in the case
+real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner.
+Its second run dispatches through the normal free-space check.
+This occurred before the adapter or replay. The relevant output was
+
+```
+called `Result::unwrap()` on an `Err` value: "hourly-disk-space: 29463003136 bytes available on the volume for target/hourly. To dispatch, free disk space until 34359738368 bytes are available and retry scripts/hourly."
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 495 filtered out; finished in 21.23s
+```
+
+LOOP_FIXTURE_DIR allows the temporary test repositories to use the
+larger local volume. The disk test and the fixture are unchanged.
+
+The rerun with the alternate fixture directory passed all 13 stock cases,
+15 capture cases and the adapter checks. It exercised 771 distinct
+scheduler observations in 78 batches per arm and 1,956 calls in Wasm.
+The units replay passed 228 batches per arm. See units/research.md for
+its scope. The joined builds now include Active and report 164 approvals
+and 161 remaining sites on each target. The same Wasm module replayed
+978 scheduler calls, 4,897 unit queries and 828 price events, plus all
+503 fields across 89 records. No other group directories or requests had
+landed as of 3b5476346.
+
+## Joined ranking and package queries
+
+The 14:55 UTC fetch returned 3b5476346 again. No additional group
+directories or notes appeared. The complete check at ecb4da07f passed
+with 204 approvals and 220 residual sites per joined target. Its Wasm
+module replayed 978 scheduler observations, 4,897 unit queries, 836 price
+events, 71 ranking calls and 185 dependency queries alongside all 503
+field checks. Schedule had 776 distinct answers in 78 batches and the
+units suite passed 466 batches in each arm. The coverage snapshot in
+this run preceded the final budget mutation sweep at 30bc1f244.
+
+## Joined trigger paths
+
+The 15:14 UTC merge again reported 3b5476346. The full check at
+999c7dd05 passed 77 scheduler batches and 756 unit batches per arm,
+then 89 records with 503 fields in the joined graph. Both joined
+targets reported 317 approvals and 323 residual sites. Wasm replayed
+the 20 frozen trigger runs alongside scheduler calls, unit queries,
+price events, ranking calls and package queries. The combined evidence
+now includes both refusals of the exact trigger case with one K call
+bypassed at a time. Six rows cover 2,113 Rust lines at rung 2. Seven
+rows remain at zero. The other writers have no coverage table here yet.
+
+## One native adapter run
+
+The joined compiler emits a separate binding module for each member.
+Use abi/schedule.rs and abi/units.rs from that build. The scheduler
+installer links the single combined archive under its expected name.
+The units installer adds no second link. A cold trial passed all 16
+original tests and two contracts in a single process. The trace counted
+508 next calls and 45 dependency lookups including the contract.
+Turning off next_counted failed the scheduler contract. Turning off
+trigger_step failed the original dead-trigger test. The complete root
+command now repeats this after both group checks and the Wasm replay.
+It still covers a subset of the crate. There is no dependent claim.
+
+## Process policy in the joined library
+
+The merge of 49a000de2 brought in the first process slice. On compiler
+9d7587d8 the three-group probe built both targets with 429 Lean approvals
+and 393 residual sites apiece. All three K modes passed the record probe
+for 89 types and 503 fields. Each group returned the loaned LoSpan.
+The joined Wasm module matched the 265 original process vectors for
+environment keys, stop classes and UTF-8 suffix boundaries. The same
+build passed 978 scheduler calls, 4,897 unit queries, 836 budget events,
+71 ranking calls, 185 dependency traversals, 20 trigger runs, 274
+resource checks and 1,065 argument lists. The standalone probe skips
+the Rust overlays. The root check also builds and runs those overlays.
+
+## Joined replay of package ownership and registry selection
+
+The 15:54 UTC merge on December 15 retained 49a000de2. For overlapping
+runs use an isolated copy of the input tree for the new check. The copy
+here included the lookup and registry changes through efceb2ede. All
+163 input files matched the committed tree before collecting evidence.
+The three-group graph had 444 approvals and 412 residual sites on each
+target. Its Wasm replay added 486 directory and file queries. The process
+check reproduced all 265 answers on Linux and detected all three named
+changes. Its 12 replay batches passed in each mode. The scheduler ran
+78 batches per arm on 776 distinct inputs, with 1,955 Wasm observations
+including repetitions. Interleavings vary between runs.
+
+The native graph passed 16 original cases plus two contracts, with 506
+admission and 45 dependency calls. Both bypasses failed their intended
+tests. The group run passed 1,127 batches per mode and the separate
+registry selection test. Disabling price events failed the latter case.
+No dependent exists at the pin. The two stock failures recorded in
+units/oracle/stock-failures.log still prevent any clean suite claim.
+
+## Workspace pricing in the joined graph
+
+The 16:13 UTC merge retained 49a000de2. The complete run for
+883302ab8 matched all 172 input files before evidence collection.
+The three-group builds had 451 approvals and 449 residual sites on
+each target. The joined Wasm graph added 99 workspace pricing calls.
+The scheduler passed 78 batches per mode on 776 distinct calls and
+1,954 Wasm observations. Units passed 1,227 batches per mode, the
+million generated catalogs, seven original cases, one contract and
+the separate registry test. All 24 contract bypasses failed.
+
+The joined native library ran 16 original cases and two contracts,
+recording 505 selections and 45 dependency calls. Both joined
+bypasses failed the intended tests. These are overlapping suites.
+Process replay still runs independently and in the joined Wasm graph.
+
+## Process service integration
+
+The 16:33 UTC merge of 74a884c05 brought in command execution,
+configuration, cleanup and lease support. The first combined build
+exited 2 with this diagnostic.
+
+```
+process.lsrk: K line 3: shared type `base_Decimal` conflicts with a declaration in fields.lsrk
+```
+
+Staging a single copy of fields, number and text fixed the conflict.
+Both groups now import the same records. The standalone nested_
+library joins its own dependencies in the process group's order.
+The main archive and Wasm build each reported 1,604 approvals and
+1,403 residual sites on the command and margin sources. The nested
+reader reported 1,578 and 1,224. Digest reported 142 and 17. The
+process group's native fixture linked all three archives. It changed
+and restored an included file and verified the digest followed both
+changes. It also checked the four Rust channel vectors.
+
+The follow-up build probe included the game step, ordered refusals
+and a candidate row selector. It matched 278 process policy and PID
+answers and 17 additional text calls through Wasm. The latter cover
+malformed UTF-8 conversion, shell arguments, capture results and
+I/O messages. These probes exclude the full group adapters. The
+group's own Darwin run still reports a wide ps assertion in both
+the stock and adapted suites. Keep that evidence separate from Linux.
+
+## Linux joined run at a6d45619e
+
+The full check passed with the process services, unit commands and
+margins. The capture matched 248 input files at that revision. All
+89 records and 503 fields passed, as did the three include traversals
+and the 278 process policy and 17 process text calls in Wasm. Linux
+passed 13 process originals in each of stock and adapted form, 38
+replay batches per mode and the 14 mutation controls.
+
+Scheduling passed 78 batches per mode with 774 distinct observations
+and 1,956 Wasm calls. Units passed 1,293 batches per mode. The joined
+native overlay passed 16 original cases and two contracts. It recorded
+507 scheduler selections and 45 dependency lookups. Both bypasses
+failed their intended cases. These counts overlap the standalone
+checks. The later game step, ordered refusal and route changes have
+separate unit evidence.
+
+## Linux joined run at 5fe8d5e08
+
+All 266 source and test inputs matched the staged revision. Game step
+and ordered refusal replay passed through both the separate group and
+the combined Wasm module. The latter compared another 237 steps and
+222 lists. The native and Wasm builds each reported 1,655 approvals
+and 1,426 residual sites. Scheduling passed 78 batches per mode with
+778 distinct inputs and 1,956 Wasm calls. Units passed 1,332 batches
+per mode. The joined adapter passed 16 original cases and two contracts,
+including 506 scheduler calls and 45 dependency lookups. Both bypasses
+failed the intended tests. This run predates the 17:11 UTC integration
+of the larger process buffers and the new typed piece-table source.
+
+## Process growth and the typed reader
+
+The 17:11 UTC merge of 0b618a2e6 added the typed piece-table source
+and updated api, parse and tests. The lead copied all twelve top-level
+K files unchanged and checked their set against the original. The
+piece-table TOML reader matches the vendored base 006 copy.
+
+The joined build probe on the sources of 9f6d1a963 passed all five
+include traversals, including 1,100 aliases that force growth. Native
+and Wasm each reported 1,827 approvals and 1,632 residual sites. Wasm
+also matched 71 covered paths, 300 chains and 425 workspace inputs.
+This probe builds the common graph without running the group suites.
+The unit group independently exercised its own overlays. Its evidence
+and mutation history are in units/research.md.
+
+## Change to compiler 91ed8193
+
+The running check at f9f156fc9 straddled the compiler update. Its
+Linux process step reported 13 originals passing in both stock and
+adapter, 49 replay batches per mode, 17 mutation refusals and 22
+bypass refusals. Discard its build totals for pin-specific evidence.
+
+Two new unit checks and the previous unit source all failed during
+the transition with the following leading diagnostic.
+
+```
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check
+```
+
+On the new compiler and checker a clean cache built the extended unit
+graph unchanged in both native and Wasm form. The new whole check uses
+the updated pin. No vendored code has changed for this issue.
+
+## Full Linux run with compiler 91ed8193
+
+The combined check at 0b75b3ad1 passed. All 322 inputs matched the
+staged revision. Scheduling passed 78 batches per mode with 775
+distinct observations and 1,954 Wasm calls. Units passed 1,391 batches
+per mode and a million native comparisons per operation. Process passed
+49 batches per mode, 17 targeted mutations, 22 bypasses and the 13
+stock and adapter cases on Linux. The recorded Darwin failure stands.
+
+The joint archive passed 17 originals and two contracts. It recorded
+506 scheduler selections and 45 dependency lookups. Each of the two
+bypasses failed its selected case. All 89 shared records and 503 fields
+still worked across modules. The service link passed the five include
+traversals and four channel fixtures.
+
+On this graph the compiler moved seven sites from residual to approved
+on each target compared with the earlier build probe. Both now show
+1,834 approved and 1,625 residual. The unit library alone reports 773
+and 750. The scheduler alone reports 77 and 40. These figures overlap.
+The numeric checks left at run time are still enabled.
+
+## Repeat on 0a045889d
+
+The next Linux run passed on 91ed8193. The 322 inputs matched the
+revision before the path index landed. The scheduler captured 773
+distinct observations and matched 1,955 Wasm calls. The number of
+live calls can vary with worker scheduling. The 78 scheduler, 49
+process and 1,391 unit replay batches passed in each mode. The joined
+adapter passed the same 17 originals and two contracts, with 506
+selection and 45 dependency calls. Both bypasses failed as expected.
+The build totals were unchanged. The five includes and four channel
+probes passed again. The 17:57 UTC merge of 513a16a27 now includes
+the compiler pin and brought no additional Loop or vendor changes.
+
+## Joining catalog workspace discovery to process
+
+The workspace fragment now imports lo_process_reason from the
+production process module. No shared layout changed. With the new
+copy pricing, diagnostic ordering and timing file scanner, the
+combined library built on 91ed8193 for both targets. Each reported
+2,094 approved and 1,998 residual sites. All 89 records and 503
+fields passed. The nested service link passed five include traversals
+and four channel cases. The new Wasm entries agreed on 574 timing
+checks, 324 workspace transcripts, 132 sorts and 216 copy walks.
+
+That probe skipped the separate group checks and the combined Rust
+adapter. The larger unit run is in progress. Both evidence files
+retain the previous run's input digests. Reader and census coverage
+await the live replay. See units/research.md for the standalone
+comparisons, the missed cases and the four separate timeout retries.

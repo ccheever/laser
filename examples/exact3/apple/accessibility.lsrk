@@ -1,0 +1,4 @@
+// All three publishers opt into the same session-local accessibility bit.
+@export_abi
+pub fn apple_accessibility(flags: u32) -> u32:
+	return flags | 2

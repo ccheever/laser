@@ -1,0 +1,97 @@
+pub fn test_aw_pacer() -> bool:
+	if aw_period(0)!=0 or aw_period(1)!=1000000000 or aw_period(60)!=16666667 or aw_period(1000)!=1000000: return false
+	let d=aw_wait(start: 10, now: 20, minimum: 0, bound: 5, deadline: 20, timed: true, asking: true, interrupted: false)
+	if d.action!=2: return false
+	let wake=aw_wait(start: 10, now: 20, minimum: 0, bound: 5, deadline: 20, timed: true, asking: true, interrupted: true)
+	if wake.action!=1: return false
+	let rest=aw_wait(start: 10, now: 15, minimum: 0, bound: 5, deadline: 0, timed: false, asking: true, interrupted: false)
+	if rest.action!=4 or rest.target!=15 or rest.period!=1000000: return false
+	let update=aw_wait(start: 0, now: 1000001, minimum: 1000001, bound: 1000001, deadline: 0, timed: false, asking: true, interrupted: false)
+	if update.action!=3 or update.period!=1000001 or update.target!=1000001: return false
+	let parked=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 0, timed: false, asking: false, interrupted: false)
+	if parked.action!=0: return false
+	let due=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 3, timed: true, asking: true, interrupted: false)
+	if due.action!=5 or due.delay!=1: return false
+	let later=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 2000000, timed: true, asking: false, interrupted: false)
+	if later.action!=5 or later.delay!=1999998: return false
+	let early=aw_wait(start: 1, now: 2, minimum: 1, bound: 1000001, deadline: 2000000, timed: true, asking: true, interrupted: false)
+	return early.action==5 and early.delay==999999
+
+pub fn test_aw_host_outputs() -> bool:
+	for tag in 0..<5:
+		let o=aw_output(tag:, skipped: false)
+		if o.wake!=(tag==1 or tag==3) or o.frame!=(tag==2) or o.picture!=o.frame or o.refuse!=(tag==3): return false
+	let skipped=aw_output(tag: 2, skipped: true)
+	if not skipped.picture or skipped.frame or skipped.wake: return false
+	if aw_submit(true)!=2 or not aw_sized(width: 1, height: 1) or aw_sized(width: 0, height: 1) or aw_sized(width: 1, height: 0): return false
+	if aw_caps(simulator: true, optional: true, base: 1, astc: 2, indirect: 4)!=2: return false
+	if aw_caps(simulator: true, optional: false, base: 1, astc: 2, indirect: 4)!=0: return false
+	if aw_caps(simulator: false, optional: false, base: 1, astc: 2, indirect: 4)!=1: return false
+	return aw_caps(simulator: false, optional: true, base: 1, astc: 2, indirect: 4)==6
+
+pub fn test_aw_refusals() -> bool:
+	facets fuel
+	var q=AwFifo(head: 0, count: 0)
+	for i in 0..<24:
+		let slot=aw_fifo(edit q:, push: true)
+		if slot!=1+i%8: return false
+		if i>=7:
+			if aw_fifo(edit q:, push: true)!=0 or q.count!=8: return false
+			if aw_fifo(edit q:, push: false)!=1+(i-7)%8: return false
+	for i in 0..<7:
+		if aw_fifo(edit q:, push: false)!=i+2: return false
+	if aw_fifo(edit q:, push: false)!=0 or q.count!=0 or q.head!=0: return false
+	q.head=8
+	if aw_fifo(edit q:, push: false)!=0 or aw_fifo(edit q:, push: true)!=0: return false
+	q.head=0
+	q.count=9
+	return aw_fifo(edit q:, push: false)==0 and aw_fifo(edit q:, push: true)==0
+
+pub fn test_aw_layer_order() -> bool:
+	if aw_attach(previous: 0, window: 0, snapshot: true, failed: false)!=6: return false
+	for win in 1..<3:
+		if aw_attach(previous: 0, window: win, snapshot: true, failed: false)!=win: return false
+		if aw_attach(previous: win, window: win, snapshot: true, failed: false)!=3: return false
+		if aw_attach(previous: 3, window: win, snapshot: true, failed: false)!=4: return false
+		if aw_attach(previous: 3, window: win, snapshot: false, failed: false)!=5: return false
+		if aw_attach(previous: 4, window: win, snapshot: true, failed: false)!=5: return false
+		for i in 1..<5:
+			if aw_attach(previous: i, window: win, snapshot: true, failed: true)!=7: return false
+	if aw_unbind(previous: 0, closing: true, lost: false)!=1 or aw_unbind(previous: 1, closing: true, lost: false)!=2: return false
+	if aw_unbind(previous: 2, closing: true, lost: false)!=6 or aw_unbind(previous: 2, closing: false, lost: false)!=3: return false
+	return aw_unbind(previous: 3, closing: false, lost: false)==4 and aw_unbind(previous: 3, closing: false, lost: true)==5
+
+pub fn test_aw_host_requests() -> bool:
+	facets fuel
+	if aw_fault(prior: 0, value: false)!=1 or aw_fault(prior: 1, value: true)!=0: return false
+	if aw_fault(prior: 1, value: false)!=2 or aw_fault(prior: 2, value: true)!=3: return false
+	if aw_fault(prior: 2, value: false)!=0 or aw_fault(prior: 3, value: true)!=0: return false
+	if aw_keep_aside(true) or not aw_keep_aside(false): return false
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var short: FixedArray[u8, 95]=fixed_new()
+	if aw_host_message(metal: false, edit buf: short.as_mut_slice())!=0: return false
+	if aw_host_message(metal: true, edit buf: buf.as_mut_slice())!=41 or not buf.as_slice().eq_at(0,b"Metal host requires a CAMetalLayer window"): return false
+	return aw_host_message(metal: false, edit buf: buf.as_mut_slice())==74 and buf.as_slice().eq_at(0,b"the headless host registers no shader bundle; fix: mount on a CAMetalLayer")
+
+pub fn test_aw_pacing_queue() -> bool:
+	var p=AwPace(minimum: 5, asking: false)
+	if not aw_pacing(edit p:, rate: false, hz: 0, asking: true) or not p.asking or p.minimum!=5: return false
+	if aw_pacing(edit p:, rate: true, hz: 0, asking: false) or p.minimum!=5: return false
+	if not aw_pacing(edit p:, rate: true, hz: 60, asking: false) or p.minimum!=16666667 or not p.asking: return false
+	var d=aw_null(17)
+	var t: FixedArray[u8, 2]=fixed_new()
+	var one: FixedArray[u8, 1]=fixed_new()
+	if d.generation!=17 or d.pending!=0: return false
+	if aw_enqueue(edit device: d, picture: true, edit tags: one.as_mut_slice())!=0 or d.pending!=0: return false
+	if aw_enqueue(edit device: d, picture: false, edit tags: one.as_mut_slice())!=1 or one[0]!=1 or d.pending!=1: return false
+	if aw_enqueue(edit device: d, picture: true, edit tags: t.as_mut_slice())!=2 or t[0]!=1 or t[1]!=2: return false
+	return aw_poll(edit device: d)==3 and aw_poll(edit device: d)==0
+
+pub fn test_aw_executor_order() -> bool:
+	if aw_executor(prior: 0, hosted: false, snapshot: false)!=0: return false
+	if aw_executor(prior: 0, hosted: true, snapshot: false)!=1: return false
+	if aw_executor(prior: 1, hosted: true, snapshot: false)!=0: return false
+	if aw_executor(prior: 0, hosted: true, snapshot: true)!=1: return false
+	if aw_executor(prior: 1, hosted: true, snapshot: true)!=2: return false
+	if aw_executor(prior: 0, hosted: false, snapshot: true)!=2: return false
+	return aw_executor(prior: 2, hosted: true, snapshot: true)==0

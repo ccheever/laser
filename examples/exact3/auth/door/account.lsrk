@@ -1,0 +1,76 @@
+// AccountState tags follow the order in the adapter, independent of enum layout.
+fn ad_copy(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if text.len>dst.len: return 0
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn ad_state_name(state: u32, edit dst: Slice[u8]) -> u32:
+	if state==0: return ad_copy(text: b"signed-out", edit dst:)
+	if state==1: return ad_copy(text: b"signed-in", edit dst:)
+	if state==2: return ad_copy(text: b"locked", edit dst:)
+	if state==3: return ad_copy(text: b"unavailable", edit dst:)
+	return 0
+
+const AD_ACCOUNT: Slice[u8]=b"state\x00subject\x00error\x00"
+const AD_OUTCOME: Slice[u8]=b"ok\x00code\x00message\x00retryable\x00"
+
+const AD_UNKNOWN_FIELD: Slice[u8]=b"the account link answers no field `"
+
+// A name loan is at most ten bytes. The longest valid field is nine
+// bytes, so even a truncated longer name always selects the error path.
+// Requests 2 and 3 borrow an entire native string by slot, never by size.
+// 4 emits a K literal, 5/6 emit false/true and 7 starts the diagnostic.
+fn ad_selection(name: Slice[u8], outcome: bool, state: u32, ok, retryable: bool) -> u32:
+	if name.len>9: return 7
+	if outcome:
+		let tag=plan_values_field_index(words: AD_OUTCOME, name:)
+		if tag==0:
+			if ok: return 6
+			return 5
+		if tag==1: return 2
+		if tag==2: return 3
+		if tag==3:
+			if retryable: return 6
+			return 5
+		return 7
+	let tag=plan_values_field_index(words: AD_ACCOUNT, name:)
+	if tag==0: return 4
+	if tag==1:
+		if state==1: return 2
+		return 12
+	if tag==2: return 3
+	return 7
+
+// [last request, next field, literal byte count]. 1 borrows a name,
+// 7/8/9 append prefix, complete name and suffix. 10 publishes the error,
+// 0 publishes the record. 11 rejects an invalid continuation or loan.
+@export_abi
+pub fn ad_project(edit job: Slice[u32], count: u32, name: Slice[u8], outcome: bool, state: u32, ok, retryable: bool, edit text: Slice[u8]) -> u32:
+	if job.len!=3 or job[1]>count or text.len<AD_UNKNOWN_FIELD.len: return 11
+	let phase=job[0]
+	if phase==1:
+		if job[1]==count: return 11
+		let op=ad_selection(name:, outcome:, state:, ok:, retryable:)
+		if op==4:
+			let n=ad_state_name(state:, edit dst: text)
+			if n==0: return 11
+			job[2]=n
+		if op==7: job[2]=ad_copy(text: AD_UNKNOWN_FIELD, edit dst: text)
+		job[0]=op
+		return op
+	if phase>=7 and phase<=9:
+		if phase==8:
+			text[0]=96
+			job[2]=1
+		job[0]=phase+1
+		return phase+1
+	if phase!=0:
+		if (phase>6 and phase!=12) or job[1]==count: return 11
+		job[1]+=1
+	if job[1]==count:
+		job[0]=11
+		return 0
+	job[0]=1
+	return 1

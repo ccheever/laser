@@ -1,0 +1,139 @@
+const KS_CSS_ENUMS: Slice[u8]=b"GridAutoFlow JustifyItems TextDecorationLine ScrollSnapType ScrollSnapAlign"
+const KS_UNKNOWN_ENUM: Slice[u8]=b"(value.text(id)?).ok_or(StyleValueError::UnknownEnumValue { style: id })?"
+
+fn ks_keyword_color(detail: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	if sc_eq(a: detail, b: b"auto-color"): return ks_append(edit dst:, pos:, word: b"\x22auto\x22")
+	return ks_append(edit dst:, pos:, word: b"\x22currentcolor\x22")
+
+fn ks_conversion(field, detail, keywords: Slice[u8], code, flags: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=pos
+	if code==0:
+		if (flags&16)!=0: return ks_append(edit dst:, pos:, word: b"value.dimension(id, true)?")
+		return ks_append(edit dst:, pos:, word: b"value.dimension(id, false)?")
+	if code==1: return ks_append(edit dst:, pos:, word: b"value.line_height(id)?")
+	if code==2: return ks_append(edit dst:, pos:, word: b"value.f32(id)?")
+	if code==3:
+		n=ks_append(edit dst:, pos:, word: keywords)
+		n=ks_append(edit dst:, pos: n, word: b"::bits")
+		return ks_append(edit dst:, pos: n, word: KS_UNKNOWN_ENUM)
+	if code==4:
+		if sc_eq(a: field, b: b"scroll_edge_effect"):
+			n=ks_append(edit dst:, pos:, word: b"ScrollEdgeEffect::parse_style")
+			return ks_append(edit dst:, pos: n, word: KS_UNKNOWN_ENUM)
+		return ks_append(edit dst:, pos:, word: b"value.int(id, 0.0, u16::MAX as f64)? as u16")
+	if code==5: return ks_append(edit dst:, pos:, word: b"value.int(id, 0.0, u32::MAX as f64)? as u32")
+	if code==6: return ks_append(edit dst:, pos:, word: b"value.int(id, i32::MIN as f64, i32::MAX as f64)? as i32")
+	if code==7: return ks_append(edit dst:, pos:, word: b"value.auto_i32(id)?")
+	if code==8: return ks_append(edit dst:, pos:, word: b"value.color_value(id)?")
+	if code==9:
+		n=ks_append(edit dst:, pos:, word: b"value.keyword_color(id, ")
+		n=ks_keyword_color(detail:, pos: n, edit dst:)
+		return ks_append(edit dst:, pos: n, word: b")?")
+	if code==10: return ks_append(edit dst:, pos:, word: b"value.vec2(id)?")
+	if code==11: return ks_append(edit dst:, pos:, word: b"GridTracks::parse(&value.css_text(id)?).ok_or(StyleValueError::BadGridTracks { style: id })?")
+	if code==12: return ks_append(edit dst:, pos:, word: b"GridPlacement::parse(&value.css_text(id)?).ok_or(StyleValueError::BadGridPlacement { style: id })?")
+	if code==13: return ks_append(edit dst:, pos:, word: b"Transitions::parse(value.text(id)?).map_err(|_| StyleValueError::BadTransition { style: id })?")
+	if code==14:
+		if (flags&64)!=0: return ks_append(edit dst:, pos:, word: b"Animations::parse(value.text(id)?).ok().filter(|a| a.validate_ending().is_ok()).ok_or(StyleValueError::BadAnimation { style: id })?")
+		return ks_append(edit dst:, pos:, word: b"Animations::parse(value.text(id)?).map_err(|_| StyleValueError::BadAnimation { style: id })?")
+	if code==42:
+		let name=detail.tail(5)
+		n=ks_append(edit dst:, pos:, word: name)
+		if sc_word_index(list: KS_CSS_ENUMS, s: name)!=SC_NONE: n=ks_append(edit dst:, pos: n, word: b"::from_css")
+		else: n=ks_append(edit dst:, pos: n, word: b"::from_name")
+		return ks_append(edit dst:, pos: n, word: KS_UNKNOWN_ENUM)
+	n=ks_codec_type(edit dst:, pos:, code:, detail:)
+	if code==26:
+		return ks_append(edit dst:, pos: n, word: b"::check(&value.css_text(id)?).map_err(|reason| StyleValueError::BadBackdropFilter { style: id, reason })?")
+	n=ks_append(edit dst:, pos: n, word: b"::parse(&value.css_text(id)?).ok_or(StyleValueError::")
+	n=ks_codec_word(edit dst:, pos: n, words: SC_CODEC_ERROR, index: code-15)
+	return ks_append(edit dst:, pos: n, word: b" { style: id })?")
+
+fn ks_get_row(field, detail: Slice[u8], code, flags: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let rare=(flags&1)!=0
+	var n=ks_schema_line(edit dst:, pos:, pattern: b"            StyleId::@ => ", field:, rare:)
+	if code==0: return ks_schema_line(edit dst:, pos: n, pattern: b"RowValue::Dimension(self.$.clone()),\x0a", field:, rare:)
+	if code>=2 and code<=6: return ks_schema_line(edit dst:, pos: n, pattern: b"RowValue::Number(self.$ as f64),\x0a", field:, rare:)
+	if code==7: return ks_schema_line(edit dst:, pos: n, pattern: b"self.$.map(|n| RowValue::Number(f64::from(n))).unwrap_or(RowValue::Enum(\x22auto\x22)),\x0a", field:, rare:)
+	if code==9:
+		n=ks_schema_line(edit dst:, pos: n, pattern: b"self.$.map(RowValue::ColorValue).unwrap_or(RowValue::Enum(", field:, rare:)
+		n=ks_keyword_color(detail:, pos: n, edit dst:)
+		return ks_append(edit dst:, pos: n, word: b")),\x0a")
+	if code==42: return ks_schema_line(edit dst:, pos: n, pattern: b"RowValue::Enum(self.$.name()),\x0a", field:, rare:)
+	n=ks_append(edit dst:, pos: n, word: b"RowValue::")
+	n=ks_codec_word(edit dst:, pos: n, words: SC_CODEC_VARIANT, index: code)
+	if code>=11: return ks_schema_line(edit dst:, pos: n, pattern: b"(&self.$),\x0a", field:, rare:)
+	return ks_schema_line(edit dst:, pos: n, pattern: b"(self.$),\x0a", field:, rare:)
+
+// Scratch owns an ordered list of (source byte offset, conversion size,
+// conversion bytes). Revisit that list to emit each distinct arm once.
+fn ks_group_index(pos: u64, x: u32, edit dst: Slice[u8]) -> u64:
+	var n=num_byte(edit dst:, pos:, c: x&255)
+	n=num_byte(edit dst:, pos: n, c: (x>>8)&255)
+	n=num_byte(edit dst:, pos: n, c: (x>>16)&255)
+	return num_byte(edit dst:, pos: n, c: x>>24)
+
+fn ks_group_save(row: u32, field, detail, keywords: Slice[u8], code, flags: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let offset=ks_group_index(pos:, x: row, edit dst:)
+	var n=offset+4
+	if (flags&8)!=0: n=ks_append(edit dst:, pos: n, word: b"(")
+	n=ks_conversion(field:, detail:, keywords:, code:, flags:, pos: n, edit dst:)
+	if (flags&8)!=0: n=ks_append(edit dst:, pos: n, word: b").into()")
+	if n<=4294967295:
+		let end=ks_group_index(pos: offset, x: as_u32(n-offset-4), edit dst:)
+	return n
+
+fn ks_group_find(entries, value: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	while p<entries.len:
+		let width=entries.read_u32_le(p+4)
+		let tail=entries.tail(p+8)
+		if sc_eq(a: tail.take(width), b: value): return p
+		p+=width+8
+	return entries.len
+
+fn ks_group_line(rows: Slice[u8], row: u32, part: u32, pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let tail=rows.tail(row+18)
+	let field=tail.take(rows.read_u32_le(row))
+	let rare=(rows[row+16]&1)!=0
+	if part==0: return ks_schema_line(edit dst:, pos:, pattern: b"            StyleId::@", field:, rare:)
+	if part==1: return ks_schema_line(edit dst:, pos:, pattern: b" | StyleId::@", field:, rare:)
+	if part==2: return ks_schema_line(edit dst:, pos:, pattern: b" => { self.$ = ", field:, rare:)
+	return ks_schema_line(edit dst:, pos:, pattern: b"                    StyleId::@ => self.$ = v,\x0a", field:, rare:)
+
+fn ks_group_emit(rows, entries: Slice[u8], pos: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=pos
+	var p: u32=0
+	while p<entries.len:
+		let header=p
+		let row=entries.read_u32_le(p)
+		let size=entries.read_u32_le(p+4)
+		let tail=entries.tail(p+8)
+		let value=tail.take(size)
+		p+=size+8
+		if ks_group_find(entries:, value:, start: 0)!=header: continue
+		n=ks_group_line(rows:, row:, part: 0, pos: n, edit dst:)
+		var next=ks_group_find(entries:, value:, start: p)
+		if next==entries.len:
+			n=ks_group_line(rows:, row:, part: 2, pos: n, edit dst:)
+			n=ks_append(edit dst:, pos: n, word: value)
+			n=ks_append(edit dst:, pos: n, word: b"; }\x0a")
+			continue
+		while next<entries.len:
+			n=ks_group_line(rows:, row: entries.read_u32_le(next), part: 1, pos: n, edit dst:)
+			next=ks_group_find(entries:, value:, start: next+8+size)
+		n=ks_append(edit dst:, pos: n, word: b" => {\x0a                let v = ")
+		n=ks_append(edit dst:, pos: n, word: value)
+		n=ks_append(edit dst:, pos: n, word: b";\x0a                match id {\x0a")
+		next=header
+		while next<entries.len:
+			n=ks_group_line(rows:, row: entries.read_u32_le(next), part: 3, pos: n, edit dst:)
+			next=ks_group_find(entries:, value:, start: next+8+size)
+		n=ks_append(edit dst:, pos: n, word: b"                    _ => {}\x0a                }\x0a            }\x0a")
+	return n

@@ -1,0 +1,116 @@
+record CoreOrderPosition:
+	status: u32
+	leaf: u64
+	index: u32
+	logical: u32
+	rendered: u32
+	width: u32
+	handle: u64
+
+fn core_order_missing(status: u32) -> CoreOrderPosition:
+	return CoreOrderPosition(status:, leaf: 0, index: 0, logical: 0, rendered: 0, width: 0, handle: 0)
+
+fn core_order_slot_key(handle: u64) -> u64:
+	return CORE_ORDER_FLAG|as_u64(as_u32(handle))
+
+fn core_order_find(rows: Arena[CoreOrderEntry], offset: u32, target: u64) -> u32:
+	facets no_gc, fuel
+	let n=rows.at(offset).logical
+	for i in 0..<n:
+		if rows.at(offset+1+i).target==target: return i
+	return CORE_NO_SLOT
+
+fn core_order_child(rows: Arena[CoreOrderEntry], offset: u32, id: u64) -> CoreOrderEntry:
+	facets no_gc, fuel
+	let n=rows.at(offset).logical
+	var e=CoreOrderEntry(target: id, logical: 0, rendered: 0)
+	for i in 0..<n:
+		let row=rows.at(offset+1+i)
+		e.logical+=row.logical
+		e.rendered+=row.rendered
+	return e
+
+// Locate by slot, then check the generation in the leaf. The upward
+// walk visits each parent once and counts only preceding siblings.
+fn core_order_locate(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], rows: Arena[CoreOrderEntry], handle: u64) -> CoreOrderPosition:
+	facets no_gc, fuel
+	let leaf=core_order_lookup(t:, nodes:, links:, key: core_order_slot_key(handle))
+	if leaf==0: return core_order_missing(CORE_STALE_BASE)
+	var result=core_order_missing(CORE_OK)
+	result.leaf=leaf
+	result.handle=handle
+	var id=leaf
+	var target=handle
+	while id!=0:
+		let at=core_order_block(t:, nodes:, links:, id:)
+		let pos=core_order_find(rows:, offset: at, target:)
+		if pos==CORE_NO_SLOT: return core_order_missing(CORE_STALE_BASE)
+		if id==leaf:
+			result.index=pos
+			result.width=rows.at(at+1+pos).rendered
+		for i in 0..<pos:
+			let e=rows.at(at+1+i)
+			result.logical+=e.logical
+			result.rendered+=e.rendered
+		target=id
+		id=rows.at(at).target
+	return result
+
+// Selection counts down by one coordinate while accumulating both
+// prefixes. A zero-width row can be selected only by logical rank.
+fn core_order_select(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], rows: Arena[CoreOrderEntry], rank: u32, rendered: bool) -> CoreOrderPosition:
+	facets no_gc, fuel
+	if (rendered and rank>=t.rendered) or (not rendered and rank>=t.count): return core_order_missing(CORE_OUT_OF_BOUNDS)
+	var id=t.root
+	var rest=rank
+	var p=core_order_missing(CORE_OK)
+	while id!=0:
+		let at=core_order_block(t:, nodes:, links:, id:)
+		let head=rows.at(at)
+		let n=head.logical
+		var next: u64=0
+		for i in 0..<n:
+			let e=rows.at(at+1+i)
+			var width=e.logical
+			if rendered: width=e.rendered
+			if rest<width:
+				if head.rendered!=0:
+					p.leaf=id
+					p.index=i
+					p.width=e.rendered
+					p.handle=e.target
+					return p
+				next=e.target
+				break
+			rest-=width
+			p.logical+=e.logical
+			p.rendered+=e.rendered
+		id=next
+	return core_order_missing(CORE_OUT_OF_BOUNDS)
+
+fn core_order_entry_insert(edit rows: Arena[CoreOrderEntry], at, index: u32, value: CoreOrderEntry) -> unit:
+	facets no_gc, fuel
+	var header=rows.at(at)
+	var pos=header.logical
+	while pos>index:
+		rows[at+1+pos]=rows.at(at+pos)
+		pos-=1
+	rows[at+1+index]=value
+	header.logical+=1
+	rows[at]=header
+
+fn core_order_entry_remove(edit rows: Arena[CoreOrderEntry], at, index: u32) -> unit:
+	facets no_gc, fuel
+	var header=rows.at(at)
+	header.logical-=1
+	let n=header.logical
+	for i in index..<n:
+		rows[at+1+i]=rows.at(at+2+i)
+	rows[at]=header
+
+@export_abi
+pub fn core_order_admit(placed: bool, logical, rendered, index, width: u32) -> u32:
+	if placed: return CORE_STALE_BASE
+	if logical==0xffffffff or width>0xffffffff-rendered: return CORE_INTEGER_OVERFLOW
+	if index>logical: return CORE_OUT_OF_BOUNDS
+	return CORE_OK

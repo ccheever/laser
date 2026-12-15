@@ -1,0 +1,3 @@
+// kernel/style/README.md lists this producer for per-mode measurements.
+pub fn cl_col_repro_theme(table: u32) -> u32:
+  return ks_style_theme_bind(table)

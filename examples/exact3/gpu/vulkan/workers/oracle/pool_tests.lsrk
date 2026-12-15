@@ -1,0 +1,113 @@
+fn gv_workers_close(edit q: Slice[u64]) -> bool:
+	facets fuel
+	if gv_workers_step(edit q:, op: 9, n: 0)!=0: return false
+	for i in 0..<8:
+		let count=gv_workers_step(edit q:, op: 10, n: 0)
+		if count==0: return true
+		if gv_workers_step(edit q:, op: 6, n: 0)!=0: return false
+		if gv_workers_step(edit q:, op: 11, n: 0)!=count-1: return false
+	return false
+
+fn gv_workers_trace(b: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 14]=fixed_new()
+	var p: u32=0
+	while p<b.len:
+		let op=b.read_u32_le(p)
+		let n=as_u64(b.read_u32_le(p+4))
+		let refusal=b.read_u32_le(p+8)
+		var asked: u32=0
+		var ran: u64=0
+		if op==1:
+			for i in 0..<8:
+				let choice=gv_workers_step(edit q: q.as_mut_slice(), op: 1, n:)
+				if choice==0: break
+				if choice!=1: return false
+				asked+=1
+				if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 0)!=1: return false
+				if asked==refusal:
+					if gv_workers_step(edit q: q.as_mut_slice(), op: 4, n: 0)!=0: return false
+					break
+				if gv_workers_step(edit q: q.as_mut_slice(), op: 3, n: 0)!=1: return false
+		if op==2 and gv_workers_step(edit q: q.as_mut_slice(), op: 17, n:)!=0:
+			ran=1
+			let ticket=gv_workers_step(edit q: q.as_mut_slice(), op: 5, n: n-1)
+			if ticket==1:
+				if not gv_workers_close(edit q: q.as_mut_slice()): return false
+			if ticket<2: ran=n
+			else:
+				if ticket!=2: return false
+				for i in 0..<as_u32(n-1):
+					let next=gv_workers_step(edit q: q.as_mut_slice(), op: 8, n: 0)
+					if next!=as_u64(i)+2: return false
+					ran+=1
+				if gv_workers_step(edit q: q.as_mut_slice(), op: 8, n: 0)!=0: return false
+		if op==4 or (op==3 and gv_workers_step(edit q: q.as_mut_slice(), op: 12, n: 0)!=0):
+			if not gv_workers_close(edit q: q.as_mut_slice()): return false
+		if asked!=b.read_u32_le(p+12) or ran!=as_u64(b.read_u32_le(p+16)): return false
+		if gv_workers_step(edit q: q.as_mut_slice(), op: 15, n: 0)!=as_u64(b.read_u32_le(p+20)): return false
+		for i in 0..<5:
+			if q[8+i]!=as_u64(b.read_u32_le(p+24+i*4)): return false
+		p+=44
+	return p==b.len
+
+pub fn test_gv_workers_interleaving() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 14]=fixed_new()
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 1, n: 0)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 5, n: 1)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 6, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 1)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 14, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 3, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 13, n: 0)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 14, n: 0)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 5, n: 3)!=2: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 6, n: 0)!=2: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 5, n: 2)!=5: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 8, n: 0)!=3: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 9, n: 0)!=3: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 16, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 8, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 5, n: 2)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 1, n: 7)!=2: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 7, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 8, n: 0)!=0: return false
+	if not gv_workers_close(edit q: q.as_mut_slice()): return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 1)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 4, n: 0)!=0: return false
+	return gv_workers_step(edit q: q.as_mut_slice(), op: 14, n: 0)==0
+
+pub fn test_gv_workers_guards() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 14]=fixed_new()
+	var short: FixedArray[u64, 13]=fixed_new()
+	if gv_workers_step(edit q: short.as_mut_slice(), op: 1, n: 1)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 18, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 1, n: 1)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 3, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 5, n: 18446744073709551614)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 10, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 11, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 9, n: 0)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 11, n: 0)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 11, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 10, n: 0)!=0: return false
+	for i in 0..<7:
+		if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 1)!=1: return false
+		if gv_workers_step(edit q: q.as_mut_slice(), op: 3, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 1)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 1, n: 8)!=0: return false
+	for i in 0..<7:
+		if gv_workers_step(edit q: q.as_mut_slice(), op: 13, n: 0)!=0: return false
+	if not gv_workers_close(edit q: q.as_mut_slice()): return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 0)!=1: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 4, n: 0)!=0: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 2, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 3, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 4, n: 0)!=GV_WORKERS_BAD: return false
+	if gv_workers_step(edit q: q.as_mut_slice(), op: 7, n: 0)!=GV_WORKERS_BAD: return false
+	return gv_workers_step(edit q: q.as_mut_slice(), op: 13, n: 0)==GV_WORKERS_BAD

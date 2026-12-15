@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+slots.lsrk	11	1	n<0	true	refused	2	if n<0: return (n-8191)/8192
+slots.lsrk	29	1	and	or	refused	2	return a[i]==b[j] and a[i+1]==b[j+1] and a[i+2]==b[j+2]
+slots.lsrk	61	1	!=	==	refused	2	if old!=PS_NONE: return old
+slots.lsrk	63	1	prior!=PS_NONE	true	refused	2	if prior!=PS_NONE: return prior
+slots.lsrk	66	1	false	true	refused	2	var busy=false
+slots.lsrk	69	1	rows[i]==next	false	refused	3	if rows[i]==next:
+slots.lsrk	76	1	next>last	false	refused	2	if next>last: return PS_NONE
+slots.lsrk	94	1	false	true	refused	2	var seen=false
+slots.lsrk	98	1	words[i*2]==words[old] and words[i*2+1]==words[old+1]	true	refused	2	if words[i*2]==words[old] and words[i*2+1]==words[old+1]: seen=true
+slots.lsrk	98	1	words[i*2]==words[old] and words[i*2+1]==words[old+1]	false	refused	2	if words[i*2]==words[old] and words[i*2+1]==words[old+1]: seen=true
+slots.lsrk	98	1	true	false	refused	2	if words[i*2]==words[old] and words[i*2+1]==words[old+1]: seen=true
+slots.lsrk	99	1	not seen	false	refused	2	if not seen:
+slots.lsrk	113	1	<=	<	refused	2	if as_u64(id)<=PS_FACE: continue
+slots.lsrk	114	1	false	true	refused	2	var seen=false
+slots.lsrk	116	1	<	<=	refused	0	for j in 0..<used:
+slots.lsrk	117	1	==	!=	refused	2	if named[picks[j]]==id: seen=true
+slots.lsrk	118	1	seen	false	refused	2	if seen: continue
+slots.lsrk	120	1	<	<=	refused	2	while at<named.len and named[at]!=id: at=at+1
+slots.lsrk	121	1	at==named.len or n==4	false	refused	2	if at==named.len or n==4: return 5
+slots.lsrk	121	1	==	!=	refused	2	if at==named.len or n==4: return 5
+slots.lsrk	121	1	at==named.len or n==4	true	refused	3	if at==named.len or n==4: return 5
+slots.lsrk	133	1	far	false	refused	2	if far:
+slots.lsrk	134	1	id<=PS_FACE or id>=PS_NONE or rows[i+2]>=PS_FACE	false	refused	2	if id<=PS_FACE or id>=PS_NONE or rows[i+2]>=PS_FACE: return false
+slots.lsrk	135	1	rows[i]==0 and rows[i+1]==0	true	refused	2	if rows[i]==0 and rows[i+1]==0: return false
+slots.lsrk	139	1	<	<=	refused	2	while prev<i:
+slots.lsrk	140	1	rows[prev+3]==id	true	SURVIVED	2	if rows[prev+3]==id: return false
+slots.lsrk	144	1	<	<=	refused	2	while pos<parts.len:
+slots.lsrk	145	1	far	true	refused	2	if far:
+slots.lsrk	145	1	far	false	refused	2	if far:
+slots.lsrk	146	1	<	<=	refused	0	for f in 0..<4:
+slots.lsrk	151	1	false	true	refused	2	if count==0 or count!=rows[i+4]: return false
+slots.lsrk	162	1	false	true	refused	2	if a>=b or (owner!=a and owner!=b): return false
+slots.lsrk	169	1	parts[k+2]==PS_NONE	false	refused	2	if parts[k+2]==PS_NONE:
+slots.lsrk	170	1	true	false	refused	2	gap=true
+slots.lsrk	172	1	==	!=	refused	2	if gap or ps_find(rows: far, key: parts, pos: k)==PS_NONE: return false
+slots.lsrk	172	1	gap or ps_find(rows: far, key: parts, pos: k)==PS_NONE	false	refused	3	if gap or ps_find(rows: far, key: parts, pos: k)==PS_NONE: return false
+slots.lsrk	173	1	<	<=	refused	0	for j in 0..<f:
+slots.lsrk	174	1	ps_same(a: parts, i: k, b: parts, j: pos+7+j*3)	true	SURVIVED	3	if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3): return false
+slots.lsrk	176	1	true	false	refused	3	return ps_counts(rows: patches, parts:, far: false) and ps_counts(rows: far, parts:, far: true)
+slots.lsrk	176	1	false	true	refused	2	return ps_counts(rows: patches, parts:, far: false) and ps_counts(rows: far, parts:, far: true)

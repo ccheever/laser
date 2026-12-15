@@ -1,0 +1,59 @@
+// Native paged storage for one word pool. Tokens contain pool id and
+// slot, with zero reserved for a failed put. Issue a fresh id per owner.
+fn core_pool_token_handle(token: u64) -> CoreHandle:
+	facets no_gc
+	return CoreHandle(pool: as_u32(token>>32), slot: as_u32(token))
+
+owner CoreWordPool:
+	pool: CorePool=CorePool(id: 0, issued: 0, free: 65536, live: 0, reclaims: 0, refuse_page: false)
+	cells: Arena[CorePoolCell]=arena_new(0)
+
+	fn open(id: u32) -> bool:
+		facets no_gc
+		if pool.id!=0 or id==0: return false
+		pool.id=id
+		return true
+
+	fn put(value: u64) -> u64:
+		facets no_gc, fuel
+		if pool.id==0: return 0
+		let h=core_pool_put(edit pool:, edit cells:, value:)
+		if h.slot==CORE_NO_SLOT: return 0
+		return (as_u64(h.pool)<<32)|as_u64(h.slot)
+
+	fn retain(token: u64) -> bool:
+		facets no_gc
+		return core_handle_retain(pool:, edit cells:, h: core_pool_token_handle(token))
+
+	fn sole(token: u64) -> bool:
+		facets no_gc
+		return core_handle_sole(pool:, cells:, h: core_pool_token_handle(token))
+
+	fn write(token, value: u64) -> bool:
+		facets no_gc
+		return core_handle_write(pool:, edit cells:, h: core_pool_token_handle(token), value:)
+
+	fn read(token: u64, edit dst: Slice[u64]) -> bool:
+		facets no_gc
+		if dst.len==0: return false
+		let result=core_handle_read(pool:, cells:, h: core_pool_token_handle(token))
+		if result.present: dst[0]=result.value
+		return result.present
+
+	// Only the final release delivers a word. A missing output slot
+	// refuses before consuming the handle.
+	fn take_sole(token: u64, edit dst: Slice[u64]) -> bool:
+		facets no_gc
+		if dst.len==0: return false
+		let result=core_handle_take_sole(edit pool:, edit cells:, h: core_pool_token_handle(token))
+		if result.present: dst[0]=result.value
+		return result.present
+
+	fn reclaims() -> u64:
+		facets no_gc
+		return pool.reclaims
+
+	fn give_back() -> u32:
+		facets no_gc, fuel
+		let done=core_pool_give_back(edit pool:, edit cells:)
+		return pool.issued

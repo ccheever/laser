@@ -1,0 +1,335 @@
+// A leaf has a code, four inline payload words, at most one UTF-8
+// argument and (for Command only) a nested leaf. Receipts never allocate.
+const GA_RECEIPT: u32=256
+
+@export_abi
+pub fn ga_offset(known: bool, at: u64) -> u64:
+	if known: return at
+	return GA_MAX
+
+@export_abi
+pub fn ga_argument(code, i: u32) -> u32:
+	if i>=ga_arity(code): return 0
+	if code==457 and i==2: return 5
+	if code==475 and i==1: return 3
+	if code==478:
+		if i==0: return 3
+		return 2
+	if code==479 and i==0: return 3
+	return 1
+
+@export_abi
+pub fn ga_label(code: u32, edit label: Slice[u8]) -> u32:
+	if label.len<5 or code>999: return 0
+	label[0]=69
+	label[1]=48
+	label[2]=as_u8(48+code/100)
+	label[3]=as_u8(48+(code/10)%10)
+	label[4]=as_u8(48+code%10)
+	return 5
+
+fn ga_leaf(edit dst: Slice[u8], pos, code: u32, args: Slice[u64], text: Slice[u8]) -> u32:
+	var label: FixedArray[u8,5]=fixed_new()
+	let width=ga_label(code:, edit label: label.as_mut_slice())
+	if width!=5: return GD_NONE
+	var p=gd_refusal(edit dst:, pos:, code: label.as_slice(), nested: pos!=0)
+	let n=ga_arity(code)
+	for i in 0..<n:
+		let tag=ga_argument(code:, i:)
+		if tag!=5: p=gd_argument(edit dst:, pos: p, tag:, bits: args[i], data: text)
+	return p
+
+@export_abi
+pub fn ga_receipt(code: u32, args: Slice[u64], why: u32, nested: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=ga_leaf(edit dst:, pos: 0, code:, args:, text:)
+	if p<=GA_RECEIPT and code==457:
+		p=ga_leaf(edit dst:, pos: p, code: why, args: nested, text:)
+	if p>GA_RECEIPT: return gd_copy(edit dst:, at: 0, src: b"\x00E0002")
+	return p
+
+fn ga_number(edit dst: Slice[u8], pos: u32, value: u64, mode: u32) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	var n: u32=0
+	var p=pos
+	if mode==0: n=gd_decimal(edit dst: buf.as_mut_slice(), n: value)
+	if mode==1:
+		p=gd_copy(edit dst:, at: p, src: b"0x")
+		n=gd_hex16(edit dst: buf.as_mut_slice(), n: value)
+	if mode==2: n=as_u32(base_display(bits: value, single: true, json: false, edit dst: buf.as_mut_slice()))
+	return gd_copy(edit dst:, at: p, src: buf.as_slice().take(n))
+
+@export_abi
+pub fn ga_display(code: u32, args: Slice[u64], why: u32, nested: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==457:
+		var buf: FixedArray[u8,512]=fixed_new()
+		let n=ga_sentence(code: why, a: nested, text:, edit dst: buf.as_mut_slice())
+		return ga_sentence(code:, a: args, text: buf.as_slice().take(n), edit dst:)
+	return ga_sentence(code:, a: args, text:, edit dst:)
+
+@export_abi
+pub fn ga_arity(code: u32) -> u32:
+	if code==450: return 1
+	if code==451: return 2
+	if code==452: return 1
+	if code==453: return 1
+	if code==454: return 2
+	if code==455: return 3
+	if code==456: return 2
+	if code==457: return 3
+	if code==458: return 2
+	if code==459: return 0
+	if code==483: return 0
+	if code==484: return 2
+	if code==462: return 1
+	if code==463: return 1
+	if code==464: return 1
+	if code==465: return 0
+	if code==466: return 0
+	if code==467: return 2
+	if code==468: return 3
+	if code==469: return 3
+	if code==470: return 1
+	if code==471: return 0
+	if code==472: return 1
+	if code==473: return 1
+	if code==474: return 1
+	if code==475: return 2
+	if code==476: return 1
+	if code==477: return 1
+	if code==478: return 2
+	if code==479: return 2
+	if code==480: return 0
+	if code==481: return 4
+	if code==482: return 0
+	if code==486: return 1
+	return 0
+
+fn ga_sentence(code: u32, a: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	if code==450:
+		p=gd_copy(edit dst:, at: p, src: b"the bytes are not a batch of audio commands: they end, or hold what no command is, at offset ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		return p
+	if code==451:
+		p=gd_copy(edit dst:, at: p, src: b"the batch is at ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" Hz, the mixer at ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b": make the stream at its rate")
+		return p
+	if code==452:
+		p=gd_copy(edit dst:, at: p, src: b"a tick rate is from 1 to the sample rate, not ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		return p
+	if code==453:
+		p=gd_copy(edit dst:, at: p, src: b"history ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" is not the one that plays: a history's first batch begins `History`")
+		return p
+	if code==454:
+		p=gd_copy(edit dst:, at: p, src: b"history ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" is older than ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b": a new history's number is greater")
+		return p
+	if code==455:
+		p=gd_copy(edit dst:, at: p, src: b"history ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" ticks at ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b", not ")
+		p=ga_number(edit dst:, pos: p, value: a[2], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b": a new rate is a new history")
+		return p
+	if code==456:
+		p=gd_copy(edit dst:, at: p, src: b"the batch begins at sequence ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b", past ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b": a batch is missing")
+		return p
+	if code==457:
+		p=gd_copy(edit dst:, at: p, src: b"the command at sequence ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b", for tick ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b", is refused: ")
+		p=gd_copy(edit dst:, at: p, src: text)
+		return p
+	if code==458:
+		p=gd_copy(edit dst:, at: p, src: b"an offset is under its tick's ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" samples, not ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b": stamp a later tick")
+		return p
+	if code==459:
+		p=gd_copy(edit dst:, at: p, src: b"a `History` is the first command of its history's first batch")
+		return p
+	if code==483:
+		p=gd_copy(edit dst:, at: p, src: b"a listener's position and rotation are finite: place it where a pose is")
+		return p
+	if code==484:
+		p=gd_copy(edit dst:, at: p, src: b"the one-shot of sound ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" at pitch ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b"/65536 never moves: raise its pitch")
+		return p
+	if code==462:
+		p=gd_copy(edit dst:, at: p, src: b"a voice's gain and pitch are from 0 up to 256, at both ends of their tracks: the voice of sound ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" is not")
+		return p
+	if code==463:
+		p=gd_copy(edit dst:, at: p, src: b"the bus ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" is not registered: add it with `Audio::bus`")
+		return p
+	if code==464:
+		p=gd_copy(edit dst:, at: p, src: b"the sound ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" is not registered: add it with `Audio::sound`")
+		return p
+	if code==465:
+		p=gd_copy(edit dst:, at: p, src: b"a place is finite: place a sound at a pose")
+		return p
+	if code==466:
+		p=gd_copy(edit dst:, at: p, src: b"the mixer plays no history: push a batch that begins with `History`")
+		return p
+	if code==467:
+		p=gd_copy(edit dst:, at: p, src: b"the history ticks at ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b", not ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b": a new tick rate begins a new history")
+		return p
+	if code==468:
+		p=gd_copy(edit dst:, at: p, src: b"a render continues from tick ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b", not ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b"..")
+		p=ga_number(edit dst:, pos: p, value: a[2], mode: 0)
+		return p
+	if code==469:
+		p=gd_copy(edit dst:, at: p, src: b"a render of ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" frames needs ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" bytes in one buffer, past the ")
+		p=ga_number(edit dst:, pos: p, value: a[2], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" one holds on every architecture: render fewer ticks at a time")
+		return p
+	if code==470:
+		p=gd_copy(edit dst:, at: p, src: b"a render of ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" frames cannot be allocated: render fewer ticks at a time")
+		return p
+	if code==471:
+		p=gd_copy(edit dst:, at: p, src: b"a shift leaves the next tick a frame at least: shift by less")
+		return p
+	if code==472:
+		p=gd_copy(edit dst:, at: p, src: b"the sounds' bytes are refused: they end, or hold what no sound is, at offset ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		return p
+	if code==473:
+		p=gd_copy(edit dst:, at: p, src: b"the bus ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" is registered twice")
+		return p
+	if code==474:
+		p=gd_copy(edit dst:, at: p, src: b"the sound ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" is twice")
+		return p
+	if code==475:
+		p=gd_copy(edit dst:, at: p, src: b"the sound ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" is refused: ")
+		p=gd_copy(edit dst:, at: p, src: text)
+		return p
+	if code==476:
+		p=gd_copy(edit dst:, at: p, src: b"a bus has the id ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" of another bus: give it another name")
+		return p
+	if code==477:
+		p=gd_copy(edit dst:, at: p, src: b"a sound has the id ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" of another sound: give it another name")
+		return p
+	if code==478:
+		p=gd_copy(edit dst:, at: p, src: b"a ")
+		p=gd_copy(edit dst:, at: p, src: text)
+		p=gd_copy(edit dst:, at: p, src: b" is a finite ratio from 0 up to 256, not ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 2)
+		return p
+	if code==479:
+		p=gd_copy(edit dst:, at: p, src: b"a `")
+		p=gd_copy(edit dst:, at: p, src: text)
+		p=gd_copy(edit dst:, at: p, src: b"` cue holds a `Play`: its payload ends, or holds what no `Play` is, at offset ")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		return p
+	if code==480:
+		p=gd_copy(edit dst:, at: p, src: b"a `Listener` is declared on an instance, which has no pose: declare it on the entity that hears")
+		return p
+	if code==481:
+		p=gd_copy(edit dst:, at: p, src: b"two entities declare a `Listener` (")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b"v")
+		p=ga_number(edit dst:, pos: p, value: a[1], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b" and ")
+		p=ga_number(edit dst:, pos: p, value: a[2], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b"v")
+		p=ga_number(edit dst:, pos: p, value: a[3], mode: 0)
+		p=gd_copy(edit dst:, at: p, src: b"): a world has one listener, so declare it on one entity")
+		return p
+	if code==482:
+		p=gd_copy(edit dst:, at: p, src: b"a mixer renders above zero frames a second")
+		return p
+	if code==486:
+		p=gd_copy(edit dst:, at: p, src: b"the sound ")
+		p=ga_number(edit dst:, pos: p, value: a[0], mode: 1)
+		p=gd_copy(edit dst:, at: p, src: b" sets a filter or a distance model, and this mixer plays neither: make it with `Mixer::new`, or build the page again")
+		return p
+	return GD_NONE
+
+// Two adjacent five-word leaves. Keep text as a separate borrowed span.
+// Admission sends the inner payload first, then its code, sequence and tick.
+@export_abi
+pub fn ga_refused(code: u32, args: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if dst.len<10 or code<450 or code>486 or code==460 or code==461 or code==485: return GD_NONE
+	var leaf=code
+	var p: u32=0
+	if code==457:
+		if args.len<6: return GD_NONE
+		leaf=as_u32(args[3])
+		if leaf==457: return GD_NONE
+		p=5
+	let n=ga_arity(leaf)
+	if args.len<n: return GD_NONE
+	for i in 0..<10:
+		dst[i]=0
+	if p!=0:
+		dst[0]=as_u64(code)
+		dst[1]=args[4]
+		dst[2]=args[5]
+	dst[p]=as_u64(leaf)
+	for i in 0..<n:
+		if ga_argument(code: leaf, i:)!=3: dst[p+1+i]=args[i]
+	if leaf==475: return as_u32(args[1])
+	return 0
+
+@export_abi
+pub fn ga_refused_same(a, b: Slice[u64], x, y: Slice[u8]) -> bool:
+	if a.len!=10 or b.len!=10 or x.len!=y.len: return false
+	for i in 0..<10:
+		if a[i]!=b[i]: return false
+	for i in 0..<x.len:
+		if x[i]!=y[i]: return false
+	return true

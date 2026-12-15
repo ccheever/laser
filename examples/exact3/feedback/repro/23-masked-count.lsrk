@@ -1,0 +1,3 @@
+pub fn mask(finish: u32) -> u64:
+	let full: u64=18446744073709551615
+	return full>>(63-(finish&63))

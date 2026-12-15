@@ -1,0 +1,13 @@
+// The two indeterminate forms resolve to zero. Clamp infinities in
+// CSS pixels before conversion to 1/64 px. The percentage basis is 140.
+@export_abi
+pub fn lc_blocks_displacement(name: Slice[u8]) -> i32:
+	facets fuel
+	if name.len==14 and name.eq_at(0,b"zero-over-zero"): return 0
+	if name.len==24 and name.eq_at(0,b"percentage-indeterminate"): return 0
+	var sign: i32=0
+	if name.len==18 and name.eq_at(0,b"positive-over-zero"): sign=1
+	if name.len==18 and name.eq_at(0,b"negative-over-zero"): sign=-1
+	if name.len==21 and name.eq_at(0,b"negative-zero-divisor"): sign=-1
+	if sign==0: return as_i32(2147483648)
+	return 100*sign*64

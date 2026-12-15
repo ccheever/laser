@@ -1,0 +1,205 @@
+// A rope can have many more nodes than the number of live slots.
+const CORE_ROPE_REFUSED: u32=0xffffffff
+
+// Append-only AVL paths. Zero denotes the empty tree. A refused
+// allocation propagates as CORE_ROPE_REFUSED until the turn rewinds.
+// A leaf spans children, old positions or an inserted run.
+const CORE_ROPE_BASE: u32=0
+const CORE_ROPE_NEW: u32=1
+const CORE_ROPE_IDS: u32=2
+const CORE_ROPE_PAIR: u32=3
+
+record CoreRopeNode:
+	kind: u32
+	offset: u32
+	size: u32
+	left: u32
+	right: u32
+	height: u32
+	retains: u32
+	inserted: u32
+	first: u32
+	after: u32
+	head: bool
+	tail: bool
+	monotone: bool
+
+record CoreRopeSplit:
+	left: u32
+	right: u32
+
+fn core_rope_size(nodes: Arena[CoreRopeNode], id: u32) -> u32:
+	if id==0: return 0
+	return nodes.at(id-1).size
+
+fn core_rope_height(nodes: Arena[CoreRopeNode], id: u32) -> u32:
+	if id==0: return 0
+	return nodes.at(id-1).height
+
+fn core_rope_leaf(edit nodes: Arena[CoreRopeNode], kind, offset, size: u32) -> u32:
+	if size==0: return 0
+	let base=kind==CORE_ROPE_BASE
+	var kept: u32=0
+	var inserted: u32=0
+	var first: u32=0
+	var after: u32=0
+	if base:
+		kept=1
+		first=offset
+		after=offset+size
+	if kind==CORE_ROPE_NEW: inserted=size
+	let row=CoreRopeNode(kind:, offset:, size:, left: 0, right: 0, height: 1, retains: kept, inserted:, first:, after:, head: base, tail: base, monotone: true)
+	if nodes.len==CORE_ROPE_REFUSED-1 or not nodes.push(row): return CORE_ROPE_REFUSED
+	return nodes.len
+
+// Count adjacent retained spans as a single record even when the
+// physical leaves straddle a path copied by an earlier edit.
+fn core_rope_fork(edit nodes: Arena[CoreRopeNode], a, b: u32) -> u32:
+	if a==CORE_ROPE_REFUSED or b==CORE_ROPE_REFUSED: return CORE_ROPE_REFUSED
+	if a==0: return b
+	if b==0: return a
+	let x=nodes.at(a-1)
+	let y=nodes.at(b-1)
+	var height=x.height
+	if y.height>height: height=y.height
+	var kept=x.retains+y.retains
+	if x.tail and y.head and x.after==y.first: kept-=1
+	var first=x.first
+	if x.retains==0: first=y.first
+	var after=y.after
+	if y.retains==0: after=x.after
+	let monotone=x.monotone and y.monotone and (x.retains==0 or y.retains==0 or x.after<=y.first)
+	let row=CoreRopeNode(kind: CORE_ROPE_PAIR, offset: 0, size: x.size+y.size, left: a, right: b, height: height+1, retains: kept, inserted: x.inserted+y.inserted, first:, after:, head: x.head, tail: y.tail, monotone:)
+	if nodes.len==CORE_ROPE_REFUSED-1 or not nodes.push(row): return CORE_ROPE_REFUSED
+	return nodes.len
+
+fn core_rope_balance(edit nodes: Arena[CoreRopeNode], a, b: u32) -> u32:
+	if a==CORE_ROPE_REFUSED or b==CORE_ROPE_REFUSED: return CORE_ROPE_REFUSED
+	let ha=core_rope_height(nodes:, id: a)
+	let hb=core_rope_height(nodes:, id: b)
+	if ha>hb+1:
+		let t=nodes.at(a-1)
+		let r=nodes.at(t.right-1)
+		if r.height>nodes.at(t.left-1).height:
+			let lo=core_rope_fork(edit nodes:, a: t.left, b: r.left)
+			let hi=core_rope_fork(edit nodes:, a: r.right, b:)
+			return core_rope_fork(edit nodes:, a: lo, b: hi)
+		let hi=core_rope_fork(edit nodes:, a: t.right, b:)
+		return core_rope_fork(edit nodes:, a: t.left, b: hi)
+	if hb>ha+1:
+		let t=nodes.at(b-1)
+		let l=nodes.at(t.left-1)
+		if l.height>nodes.at(t.right-1).height:
+			let lo=core_rope_fork(edit nodes:, a:, b: l.left)
+			let hi=core_rope_fork(edit nodes:, a: l.right, b: t.right)
+			return core_rope_fork(edit nodes:, a: lo, b: hi)
+		let lo=core_rope_fork(edit nodes:, a:, b: t.left)
+		return core_rope_fork(edit nodes:, a: lo, b: t.right)
+	return core_rope_fork(edit nodes:, a:, b:)
+
+// At height 64 even the sparsest AVL has more than 2^32 leaves.
+fn core_rope_join(edit nodes: Arena[CoreRopeNode], a, b: u32) -> u32:
+	facets no_gc, fuel
+	if a==CORE_ROPE_REFUSED or b==CORE_ROPE_REFUSED: return CORE_ROPE_REFUSED
+	if a==0: return b
+	if b==0: return a
+	var path: FixedArray[u32, 64]=fixed_new()
+	var depth: u32=0
+	let longer=nodes.at(a-1).height>nodes.at(b-1).height
+	var x=a
+	var y=b
+	while depth<64:
+		let l=nodes.at(x-1)
+		let r=nodes.at(y-1)
+		if longer:
+			if l.height<=r.height+1: break
+			path[depth]=l.left
+			x=l.right
+		else:
+			if r.height<=l.height+1: break
+			path[depth]=r.right
+			y=r.left
+		depth+=1
+	var root=core_rope_fork(edit nodes:, a: x, b: y)
+	while depth>0:
+		depth-=1
+		if longer:
+			root=core_rope_balance(edit nodes:, a: path[depth], b: root)
+		else:
+			root=core_rope_balance(edit nodes:, a: root, b: path[depth])
+	return root
+
+fn core_rope_split(edit nodes: Arena[CoreRopeNode], root, at: u32) -> CoreRopeSplit:
+	facets no_gc, fuel
+	if at==0: return CoreRopeSplit(left: 0, right: root)
+	if at==core_rope_size(nodes:, id: root): return CoreRopeSplit(left: root, right: 0)
+	var path: FixedArray[u32, 64]=fixed_new()
+	var sides: FixedArray[u8, 64]=fixed_new()
+	var depth: u32=0
+	var id=root
+	var pos=at
+	var a: u32=0
+	var b: u32=0
+	while depth<64:
+		let t=nodes.at(id-1)
+		if t.kind!=CORE_ROPE_PAIR:
+			var start=t.offset
+			if t.kind!=CORE_ROPE_NEW: start+=pos
+			a=core_rope_leaf(edit nodes:, kind: t.kind, offset: t.offset, size: pos)
+			b=core_rope_leaf(edit nodes:, kind: t.kind, offset: start, size: t.size-pos)
+			break
+		let n=nodes.at(t.left-1).size
+		if pos==n:
+			a=t.left
+			b=t.right
+			break
+		if pos<n:
+			path[depth]=t.right
+			id=t.left
+		else:
+			sides[depth]=1
+			path[depth]=t.left
+			pos-=n
+			id=t.right
+		depth+=1
+	while depth>0:
+		depth-=1
+		if sides[depth]==1:
+			a=core_rope_join(edit nodes:, a: path[depth], b: a)
+		else:
+			b=core_rope_join(edit nodes:, a: b, b: path[depth])
+	return CoreRopeSplit(left: a, right: b)
+
+// Return the new root and the removed rope. No old node is changed.
+fn core_rope_replace(edit nodes: Arena[CoreRopeNode], root, index, count, replacement: u32) -> CoreRopeSplit:
+	facets no_gc, fuel
+	let failed=CoreRopeSplit(left: CORE_ROPE_REFUSED, right: CORE_ROPE_REFUSED)
+	if root==CORE_ROPE_REFUSED or replacement==CORE_ROPE_REFUSED: return failed
+	let cut=core_rope_split(edit nodes:, root:, at: index)
+	if cut.left==CORE_ROPE_REFUSED or cut.right==CORE_ROPE_REFUSED: return failed
+	let rest=core_rope_split(edit nodes:, root: cut.right, at: count)
+	if rest.left==CORE_ROPE_REFUSED or rest.right==CORE_ROPE_REFUSED: return failed
+	let start=core_rope_join(edit nodes:, a: cut.left, b: replacement)
+	let next_root=core_rope_join(edit nodes:, a: start, b: rest.right)
+	return CoreRopeSplit(left: next_root, right: rest.left)
+
+fn core_rope_remainder(size, pos: u32) -> u32:
+	facets no_gc
+	requires pos<size
+	return size-pos
+
+// Return the remaining portion of the leaf at a valid position.
+fn core_rope_chunk(nodes: Arena[CoreRopeNode], root, index: u32) -> CoreRopeNode:
+	facets no_gc, fuel
+	var t=nodes.at(root-1)
+	var pos=index
+	while t.kind==CORE_ROPE_PAIR:
+		let l=nodes.at(t.left-1)
+		if pos<l.size:
+			t=l
+		else:
+			pos-=l.size
+			t=nodes.at(t.right-1)
+	t.size=core_rope_remainder(size: t.size, pos:)
+	if t.kind!=CORE_ROPE_NEW: t.offset+=pos
+	return t

@@ -1,0 +1,153 @@
+// Graph arena. Each vertex owns its forward, reverse and ordered read
+// lists. A cell belongs to (token, tuple). Value ids address typed
+// loans in the caller. Zero means not visited and one means refused.
+// The second memo word preserves baseline ownership during probing.
+const FORMA_GRAPH_HEADER: u32=32
+const FORMA_VERTEX: u32=12
+const FORMA_CELL: u32=6
+const FORMA_FRAME: u32=4
+
+fn forma_vertex(i: u32) -> u32:
+	return FORMA_GRAPH_HEADER+FORMA_VERTEX*i
+
+fn forma_cell(g: Slice[u32],i,tuple: u32) -> u32:
+	return g[7]+FORMA_CELL*(g[2]*i+tuple)
+
+fn forma_frame(g: Slice[u32],level: u32) -> u32:
+	return g[6]+FORMA_FRAME*level
+
+fn forma_dial_graph(g: Slice[u32],i: u32) -> u32:
+	return g[8]+i*2
+
+@export_abi
+pub fn forma_graph_start(n,d,tuples,traced: u32,edit g: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let frames=forma_vertex(n)
+	let cells=frames+(n+1)*FORMA_FRAME
+	let dial=cells+FORMA_CELL*n*tuples
+	let end=dial+2*d
+	if g.len<end: return end
+	for i in 0..<end:
+		g[i]=0
+	g[0]=n
+	g[1]=d
+	g[2]=tuples
+	g[3]=traced
+	g[5]=end
+	g[6]=frames
+	g[7]=cells
+	g[8]=dial
+	return end
+
+// Insert once, in sorted order for sets and input order for traces.
+// No pointer is published on a short loan. Retrying an existing edge
+// after a partial insertion is idempotent.
+fn forma_connect(edit g: Slice[u32],head,item: u32,sorted: bool) -> bool:
+	facets no_gc, fuel
+	var link=head
+	while g[link]!=0:
+		let p=g[link]
+		if g[p]==item: return true
+		if sorted and g[p]>item: break
+		link=p+1
+	let n=g[5]
+	if g.len-n<2: return false
+	g[5]=n+2
+	g[n]=item
+	g[n+1]=g[link]
+	g[link]=n
+	return true
+
+// Category 0 records a token dependency, 1 a dial, 2 a base.
+fn forma_note(edit g: Slice[u32],category,item: u32) -> bool:
+	if g[4]==0: return true
+	let top=forma_frame(g:,level: g[4]-1)
+	let i=g[top]
+	let tuple=g[top+1]
+	let v=forma_vertex(i)
+	if not forma_connect(edit g:,head: v+category,item:,sorted: category!=2): return false
+	// Build reverse edges in one pass after the baseline fold. A probe
+	// must not add later readers to the dial reachability graph.
+	if category==1: return true
+	if g[3]==0 or g[top+2]!=0: return true
+	let c=forma_cell(g:,i:,tuple:)
+	if category==0: return forma_connect(edit g:,head: c+1,item:,sorted: false)
+	return forma_connect(edit g:,head: c+2,item:,sorted: false)
+
+fn forma_note_selection(edit g: Slice[u32],v,chosen: u32) -> u32:
+	if chosen==0: g[v+6]=1
+	else:
+		let index=v+7+(chosen-1)/32
+		g[index]=g[index]|(1<<((chosen-1)%32))
+	return chosen
+
+fn forma_was_selected(g: Slice[u32],v,chosen: u32) -> bool:
+	if chosen==0: return g[v+6]!=0
+	let index=v+7+(chosen-1)/32
+	return (g[index]&(1<<((chosen-1)%32)))!=0
+
+fn forma_same_read(g: Slice[u32],a,b: u32) -> bool:
+	facets no_gc, fuel
+	var i=g[a]
+	var j=g[b]
+	while i!=0 and j!=0:
+		if g[i]!=g[j]: return false
+		i=g[i+1]
+		j=g[j+1]
+	return i==j
+
+fn forma_send_list(g: Slice[u32],head: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	var p=forma_write(edit dst:,pos:,v: 0)
+	var link=g[head]
+	while link!=0:
+		p=forma_write(edit dst:,pos: p,v: g[link])
+		count+=1
+		link=g[link+1]
+	let done=forma_write(edit dst:,pos:,v: count)
+	return p
+
+fn forma_read_trace(g: Slice[u32],i: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let tuples=g[2]
+	let v=forma_vertex(i)
+	var p=pos
+	if g[3]==0: return forma_write(edit dst:,pos:,v: 0)
+	p=forma_write(edit dst:,pos: p,v: tuples)
+	for j in 0..<tuples:
+		let c=forma_cell(g:,i:,tuple: j)
+		p=forma_write(edit dst:,pos: p,v: g[c+3])
+		p=forma_write(edit dst:,pos: p,v: g[c+4])
+	if g[v]==0 and g[v+2]==0: return forma_write(edit dst:,pos: p,v: 0)
+	var distinct: FixedArray[u32,64]=fixed_new()
+	var ids: FixedArray[u8,64]=fixed_new()
+	var count: u32=0
+	var j: u32=0
+	while j<tuples:
+		let cell=forma_cell(g:,i:,tuple: j)
+		var k: u32=0
+		while k<count:
+			let earlier=distinct[k]
+			if forma_same_read(g:,a: cell+1,b: earlier+1) and forma_same_read(g:,a: cell+2,b: earlier+2): break
+			k+=1
+		if k==count:
+			distinct[k]=cell
+			count+=1
+		ids[j]=as_u8(k)
+		j+=1
+	p=forma_write(edit dst:,pos: p,v: count)
+	for k in 0..<count:
+		p=forma_send_list(g:,head: distinct[k]+1,edit dst:,pos: p)
+		p=forma_send_list(g:,head: distinct[k]+2,edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: ids.as_slice().take(tuples))
+
+// Publish ordered token references, direct dial reads, base ids,
+// moving dials and the optional tuple trace.
+@export_abi
+pub fn forma_graph_view(g: Slice[u32],i: u32,edit dst: Slice[u8]) -> u32:
+	let v=forma_vertex(i)
+	var p: u32=0
+	for j in 0..<4:
+		p=forma_send_list(g:,head: v+j,edit dst:,pos: p)
+	return forma_read_trace(g:,i:,edit dst:,pos: p)

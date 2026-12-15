@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bound.lsrk	5	1	neg	false	refused	4	if neg: r.at=r.at+1
+bound.lsrk	8	1	false	true	refused	5	var full=false
+bound.lsrk	10	1	part==1	true	refused	4	if part==1:
+bound.lsrk	17	1	c<48 or c>57	true	refused	4	if c<48 or c>57: break
+bound.lsrk	17	1	c<48 or c>57	false	refused	5	if c<48 or c>57: break
+bound.lsrk	31	1	==	!=	refused	4	if r.at<s.len and (s[r.at]==69 or s[r.at]==101):
+bound.lsrk	31	1	r.at<s.len and (s[r.at]==69 or s[r.at]==101)	false	refused	3	if r.at<s.len and (s[r.at]==69 or s[r.at]==101):
+bound.lsrk	31	1	==	!=	refused	3	if r.at<s.len and (s[r.at]==69 or s[r.at]==101):
+bound.lsrk	31	1	<	<=	refused	3	if r.at<s.len and (s[r.at]==69 or s[r.at]==101):
+bound.lsrk	31	1	or	and	refused	3	if r.at<s.len and (s[r.at]==69 or s[r.at]==101):
+bound.lsrk	33	1	<	<=	refused	6	let minus=r.at<s.len and s[r.at]==45
+bound.lsrk	37	1	<	<=	refused	4	while r.at<s.len and s[r.at]>=48 and s[r.at]<=57:
+bound.lsrk	38	1	power<=2147483647	false	refused	3	if power<=2147483647: power=power*10+(as_i64(s[r.at])-48)
+bound.lsrk	43	1	minus	false	refused	5	if minus: power=0-power
+bound.lsrk	46	1	not	(removed)	refused	5	if not convert: return 0
+bound.lsrk	48	1	value!=0 and scale>308	true	refused	3	if value!=0 and scale>308:
+bound.lsrk	48	1	value!=0 and scale>308	false	refused	4	if value!=0 and scale>308:
+bound.lsrk	52	1	value!=0 and scale>= -632	false	refused	3	if value!=0 and scale>= -632:
+bound.lsrk	57	1	<	<=	SURVIVED	6	while scale< -308:
+bound.lsrk	60	1	<	<=	SURVIVED	4	if scale<0: f=f/base_jpower(as_u32(0-scale))
+bound.lsrk	61	1	scale>0	true	refused	4	if scale>0: f=f*base_jpower(as_u32(scale))
+bound.lsrk	61	1	>	>=	SURVIVED	7	if scale>0: f=f*base_jpower(as_u32(scale))
+bound.lsrk	63	1	bits>=0x7ff0000000000000	false	refused	4	if bits>=0x7ff0000000000000: r.err=1
+bound.lsrk	63	1	bits>=0x7ff0000000000000	true	refused	6	if bits>=0x7ff0000000000000: r.err=1
+bound.lsrk	68	1	c==110	true	refused	2	if c==110: return FETCH_UNIT
+bound.lsrk	69	1	c==116 or c==102	false	refused	2	if c==116 or c==102: return FETCH_BOOL
+bound.lsrk	69	1	c==116 or c==102	true	refused	2	if c==116 or c==102: return FETCH_BOOL
+bound.lsrk	70	1	==	!=	refused	4	if c==34: return FETCH_STR
+bound.lsrk	71	1	c==91	false	refused	3	if c==91: return FETCH_LIST
+bound.lsrk	71	1	==	!=	refused	3	if c==91: return FETCH_LIST
+bound.lsrk	73	1	c==45 or (c>=48 and c<=57)	true	refused	4	if c==45 or (c>=48 and c<=57): return FETCH_NUM
+bound.lsrk	73	1	c==45 or (c>=48 and c<=57)	false	refused	4	if c==45 or (c>=48 and c<=57): return FETCH_NUM
+bound.lsrk	73	1	or	and	refused	4	if c==45 or (c>=48 and c<=57): return FETCH_NUM
+bound.lsrk	78	1	r.at==s.len	false	refused	3	if r.at==s.len: return false
+bound.lsrk	80	1	!=	==	refused	4	if s[r.at-1]!=word[i]: return false
+bound.lsrk	81	1	true	false	refused	2	return true
+bound.lsrk	95	1	true	false	refused	4	while true:
+bound.lsrk	105	1	n>b.len-start	false	refused	4	if n>b.len-start:
+bound.lsrk	108	1	<	<=	refused	1	for i in 0..<width:
+bound.lsrk	110	1	status==HTTP_END	false	refused	4	if status==HTTP_END: return n

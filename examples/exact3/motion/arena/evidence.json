@@ -1,0 +1,145 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "arena",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/gesture/arena/mod.rs",
+    "motion/src/gesture/arena/step.rs",
+    "motion/src/gesture/script.rs",
+    "motion/tests/it/gesture/mod.rs"
+  ],
+  "needs": [
+    "foundation",
+    "paint",
+    "playback",
+    "programs"
+  ],
+  "rust_lines": 3812,
+  "rung1": {
+    "sources": {
+      "arena/gesture_arena_mod.lsrk": "d16e7b8fc75ca0cd538aedff7d34f8a0af1481b37fc4a2b42301b6bbc8f3797a",
+      "arena/gesture_arena_step.lsrk": "0e24342999f1927cefb3d4ba648196375f62b7dcbd91566b24cf719f00356e40",
+      "arena/gesture_script.lsrk": "4ed0ed8b5acc355ff53c6cb7c6964a6fc9adf6ff4b111bdc0e9efaedaf664f4f"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "gesture_arena_mod": 1903,
+      "gesture_script": 814,
+      "platform": 5272
+    },
+    "refused": [
+      "gesture_script/empty",
+      "gesture_script/single",
+      "gesture_script/capacity",
+      "gesture_script/push",
+      "gesture_script/chain",
+      "gesture_script/edge",
+      "gesture_script/release",
+      "gesture_script/move",
+      "gesture_script/drag",
+      "gesture_script/rotation",
+      "gesture_script/pair",
+      "gesture_script/order",
+      "gesture_script/read",
+      "gesture_script/refuse",
+      "gesture_script/arena",
+      "gesture_script/cancel",
+      "gesture_script/enable",
+      "gesture_script/interrupt",
+      "gesture_arena_mod/capacity",
+      "gesture_arena_mod/registration",
+      "gesture_arena_mod/rollback",
+      "gesture_arena_mod/photo",
+      "gesture_arena_mod/self",
+      "gesture_arena_mod/relation",
+      "gesture_arena_mod/unregister",
+      "gesture_arena_mod/active",
+      "gesture_arena_mod/contact",
+      "gesture_arena_mod/now",
+      "gesture_arena_mod/deadline",
+      "gesture_arena_mod/axes",
+      "gesture_arena_mod/mask",
+      "gesture_arena_mod/simultaneous",
+      "gesture_arena_mod/disable",
+      "gesture_arena_mod/detach",
+      "gesture_arena_mod/interrupt",
+      "gesture_arena_mod/time",
+      "gesture_arena_mod/invalid",
+      "gesture_arena_mod/advance",
+      "gesture_arena_mod/centroid",
+      "gesture_arena_mod/history",
+      "gesture_arena_mod/span",
+      "gesture_arena_mod/angle",
+      "gesture_arena_mod/payload",
+      "gesture_arena_mod/events",
+      "gesture_arena_mod/allow",
+      "gesture_arena_mod/dependency",
+      "gesture_arena_step/phase",
+      "gesture_arena_step/generation",
+      "gesture_arena_step/limit",
+      "gesture_arena_step/chain",
+      "gesture_arena_step/recycle",
+      "gesture_arena_step/drift",
+      "gesture_arena_step/tap",
+      "gesture_arena_step/cone",
+      "gesture_arena_step/pan",
+      "gesture_arena_step/pair",
+      "gesture_arena_step/rotate",
+      "gesture_arena_step/release",
+      "gesture_arena_step/changed",
+      "gesture_arena_step/finish",
+      "gesture_arena_step/cancel",
+      "gesture_arena_step/priority",
+      "gesture_arena_step/compete",
+      "gesture_arena_step/pending",
+      "gesture_arena_step/unlock",
+      "gesture_arena_step/reset",
+      "gesture_arena_step/tangent",
+      "gesture_arena_mod/hypot",
+      "gesture_arena_step/distant_tap",
+      "gesture_arena_step/minimum_pinch"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/gesture/arena/mod.rs",
+      "motion/src/gesture/arena/step.rs",
+      "motion/src/gesture/script.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "gesture_arena_mod",
+      "gesture_script"
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+fn cp_sites_description(w: u32) -> bool:
+	return w==43 or w==44
+
+pub fn cp_needs_conditional_descriptions(p: Slice[u32]) -> bool:
+	facets fuel
+	let nn=p[0]
+	for i in 0..<nn:
+		let n=cp_sites_node(p:,id:i)
+		if p[n+2]!=0 or p[n+7]==0: continue
+		let nb=p[n+4]
+		for j in 0..<nb:
+			let v=cp_sites_binding(p:,id:p[n+3]+j)
+			if p[v]==CP_SITES_TAG and cp_sites_description(p[v+3]): return true
+	return false
+
+fn cp_sites_known_margin(p: Slice[u32], v: u32) -> bool:
+	if p[v]<65546 or p[v]>65549: return true
+	if p[v+5]>=2: return p[v+4]==0
+	return p[v+13]==0 and p[v+12]==1
+
+fn cp_sites_inline_start(p: Slice[u32], start: u32, regional: bool) -> u32:
+	facets fuel
+	let nn=p[0]
+	var n=start
+	for i in 0..<nn:
+		let v=cp_sites_last(p:,n:,key:CP_SITES_DIR,written:false)
+		if v!=CP_SITES_NONE:
+			if regional and (p[v+4]!=0 or cp_sites_unique(p:,n:,key:CP_SITES_DIR)==CP_SITES_NONE): return 0
+			if p[v+3]==32: return 52
+			if p[v+3]==33: return 50
+			return 0
+		var parent=p[n]
+		if regional: parent=cp_sites_enclosing_row(p:,n:)
+		if parent==CP_SITES_NONE: return 52
+		n=cp_sites_node(p:,id:parent)
+	return 0
+
+fn cp_sites_conditional_scope(p: Slice[u32], n,w: u32) -> bool:
+	facets fuel
+	if w==44 and cp_sites_inline_start(p:,start:n,regional:true)==0: return false
+	var seen=false
+	let nb=p[n+4]
+	for j in 0..<nb:
+		let v=cp_sites_binding(p:,id:p[n+3]+j)
+		if p[v]==CP_SITES_TAG:
+			if seen: return false
+			seen=true
+		if not cp_sites_known_margin(p:,v:): return false
+	var arm=p[n+1]
+	let na=p[4]
+	for i in 0..<na:
+		if arm==CP_SITES_NONE: break
+		let r=cp_sites_region(p:,arm:)
+		if i==0 and p[r+2]!=0: return false
+		if cp_sites_component(p:,r:): return false
+		arm=p[r+1]
+	if arm!=CP_SITES_NONE: return false
+	let nn=p[0]
+	var at=n
+	for i in 0..<nn:
+		let parent=cp_sites_enclosing_row(p:,n:at)
+		if parent==CP_SITES_NONE: return true
+		at=cp_sites_node(p:,id:parent)
+		if p[at+2]==4: return false
+	return false
+
+// Return the next tag's absolute binding id. Caller feeds each closed
+// alternative to inspect in evaluator order, including a final open reply.
+fn cp_sites_next_tag(p: Slice[u32], n,start: u32) -> u32:
+	facets fuel
+	let nb=p[n+4]
+	for j in 0..<nb:
+		let id=p[n+3]+j
+		if id>=start and p[cp_sites_binding(p:,id:)]==CP_SITES_TAG: return id
+	return CP_SITES_NONE
+
+// 1 requests in_region, 2 requests acceptance. 4 records a regional
+// description, 8 reports the word and 16 the unqualified refusal.
+fn cp_sites_inspect(p: Slice[u32], n,w,flags: u32) -> u32:
+	if w==CP_SITES_NONE: return 16
+	if p[n+2]==5 and w==9:
+		let _=cp_sites_has(p:,n:,key:227)
+	if p[n+2]!=0: return 0
+	let fixed=(flags&1)!=0
+	if w>=14 and w<=21 and not fixed: return 8
+	if not cp_sites_description(w): return 0
+	if (flags&2)==0: return 1
+	if (flags&4)!=0:
+		if not fixed: return 12
+		if (flags&8)==0: return 2
+		if (flags&16)==0: return 12
+		return 4
+	if not fixed or (w==44 and cp_sites_inline_start(p:,start:n,regional:false)==0): return 8
+	return 0
+
+// Each default has a property, unit, payload and order. The empty
+// selector and implied specificity are common to the entire output.
+fn cp_sites_defaults(p: Slice[u32], n,order: u32, regional: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<9: return 2
+	dst[0]=0
+	if p[n+2]!=0: return 0
+	let w=cp_sites_literal(p:,n:,key:CP_SITES_TAG)
+	if w==43:
+		if order==CP_SITES_NONE: return 1
+		dst[0]=2
+		dst[1]=49
+		dst[2]=1
+		dst[3]=1065353216
+		dst[4]=order
+		dst[5]=51
+		dst[6]=1
+		dst[7]=1065353216
+		dst[8]=order+1
+	if w==44:
+		let side=cp_sites_inline_start(p:,start:n,regional:)
+		if side!=0:
+			dst[0]=1
+			dst[1]=side
+			dst[2]=2
+			dst[3]=2560
+			dst[4]=order
+	return 0
+
+// Mount requests a declaration only for a description. A missing
+// declaration is InvalidPlan. The core owns compilation and publication.
+@export_abi
+pub fn cp_sites_mount(w,id,ty: u32) -> u32:
+	if not cp_sites_description(w): return 0
+	if id==CP_SITES_NONE: return 1
+	if ty==0: return 2
+	return 0

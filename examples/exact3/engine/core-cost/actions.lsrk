@@ -1,0 +1,48 @@
+// The schedule is a sequence of byte opcodes. Each decoded action has
+// one borrowed UTF-8 argument and, for text or replies, a payload.
+// Low bytes are tag and target length. Next two bytes are status.
+// The high word publishes the payload length.
+fn cc_command(kind: u32, arg, data: Slice[u8], status: u32, edit target: Slice[u8], edit body: Slice[u8]) -> u64:
+	facets fuel
+	let n=ec_put(edit dst: target, pos: 0, s: arg)
+	let m=ec_put(edit dst: body, pos: 0, s: data)
+	if n==EC_SHORT or m==EC_SHORT: return 0xffffffffffffffff
+	return (as_u64(m)<<32)|as_u64(kind|(n<<8)|(status<<16))
+
+@export_abi
+pub fn cc_action(op: u8, edit target: Slice[u8], edit body: Slice[u8]) -> u64:
+	facets fuel
+	if op==111: return cc_command(kind: 1, arg: b"/", data: b"", status: 0, edit target:, edit body:)
+	if op==100: return cc_command(kind: 1, arg: b"/notes/1", data: b"", status: 0, edit target:, edit body:)
+	if op==109: return cc_command(kind: 1, arg: b"/nowhere", data: b"", status: 0, edit target:, edit body:)
+	if op==49: return cc_command(kind: 2, arg: b"row-1", data: b"", status: 0, edit target:, edit body:)
+	if op==50: return cc_command(kind: 2, arg: b"row-2", data: b"", status: 0, edit target:, edit body:)
+	if op==104: return cc_command(kind: 2, arg: b"not-found-home", data: b"", status: 0, edit target:, edit body:)
+	if op==115: return cc_command(kind: 2, arg: b"save", data: b"", status: 0, edit target:, edit body:)
+	if op==98: return 3
+	if op==116: return cc_command(kind: 4, arg: b"title", data: b"Note 1x", status: 0, edit target:, edit body:)
+	if op==84: return cc_command(kind: 4, arg: b"title", data: b"Typed", status: 0, edit target:, edit body:)
+	if op==108 or op==120 or op==68:
+		var kind: u32=5
+		if op==120: kind=6
+		if op==68: kind=7
+		return cc_command(kind:, arg: b"/notes", data: b"", status: 200, edit target:, edit body:)
+	if op==63: return cc_command(kind: 8, arg: b"/notes", data: b"[{\x22id\x22:1,\x22title\x22:7}]", status: 200, edit target:, edit body:)
+	if op==97: return cc_command(kind: 8, arg: b"/notes/1", data: b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}", status: 200, edit target:, edit body:)
+	if op==65: return cc_command(kind: 8, arg: b"/notes/1", data: b"{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}", status: 200, edit target:, edit body:)
+	if op==99: return cc_command(kind: 8, arg: b"/notes/2", data: b"{\x22id\x22:2,\x22title\x22:\x22Note 2\x22}", status: 200, edit target:, edit body:)
+	if op==102: return cc_command(kind: 9, arg: b"/notes/1", data: b"", status: 503, edit target:, edit body:)
+	if op==70: return cc_command(kind: 9, arg: b"/notes/1", data: b"", status: 500, edit target:, edit body:)
+	if op==69: return cc_command(kind: 10, arg: b"/notes/1", data: b"schedule failure", status: 0, edit target:, edit body:)
+	return 0xffffffffffffffff
+
+// Resolve a control for press and text, then post, run, check idle,
+// record the three verdicts and drain. Back has no node lookup.
+@export_abi
+pub fn cc_event(kind, step: u32, found: bool) -> u32:
+	if step==0:
+		if kind==3: return 2
+		return 1
+	if step==1 and not found: return 7
+	if step>=6: return 0
+	return step+1

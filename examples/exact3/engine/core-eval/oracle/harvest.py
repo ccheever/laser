@@ -4,7 +4,8 @@ import os,re
 R=Path(os.environ['R'])
 D=Path(os.environ['S'])/'ref'
 D.mkdir(exist_ok=True)
-for f in ['Cargo.toml','Cargo.lock','harvest.rs']:
+(D/"abi.rs").write_bytes(Path("oracle/adapter/abi.rs").read_bytes())
+for f in ['Cargo.toml','Cargo.lock','harvest.rs','route.rs']:
  (D/f).write_bytes((Path('oracle')/f).read_bytes())
 for name in ('strings','lists','expressions','record','format_locales','untrusted'):
  if name in ('strings','lists','expressions'):
@@ -16,6 +17,7 @@ for name in ('strings','lists','expressions','record','format_locales','untruste
   text=text.replace('use exact_core_eval::format::formatting;', 'use super::formatting;')
   text=text.replace('use exact_core_eval::{native_props, untyped};','use super::{native_props,untyped};')
   if name=='untrusted':
+   text=text.replace("fn plan() -> Plan", "pub fn plan() -> Plan")
    text=text.replace('let case = format!', 'super::observe_wire(&p,&wire,0); let case = format!')
    text=text.replace('run(&lower(bytes).unwrap(), &p, &mut Snapshot)', '{ super::observe_wire(&p,bytes,0); run(&lower(bytes).unwrap(), &p, &mut Snapshot) }')
    text=text.replace('run(&lower(&bytes).unwrap(), &p, &mut Snapshot)', 'super::observe_wire(&p,&bytes,0); run(&lower(&bytes).unwrap(), &p, &mut Snapshot)')

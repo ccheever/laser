@@ -1,0 +1,40 @@
+pub fn test_dt_census_short_retry() -> u32:
+	var totals: FixedArray[u64,12]=fixed_new()
+	var data: FixedArray[u8,18]=fixed_new()
+	var keys: FixedArray[u32,9]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var f: FixedArray[u32,10]=fixed_new()
+	ends[0]=4
+	ends[1]=17
+	let text=b"== xran task a ok"
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice())!=0: return 1
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice().take_mut(17), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice())!=-1: return 2
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice().take_mut(8), edit findings: f.as_mut_slice())!=-1: return 3
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice().take_mut(9))!=-1: return 4
+	if totals[7]!=1 or totals[10]!=1: return 5
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice())!=0: return 6
+	if totals[7]!=2 or totals[10]!=1 or totals[11]!=1 or keys[2]!=7: return 7
+	ends[1]=3
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice())!=-2: return 8
+	ends[1]=18
+	if dt_census_observe(text:, ends: ends.as_slice(), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice())!=-2: return 9
+	if dt_refusal_class(b"\xff")!=7: return 10
+	if totals[7]!=2: return 11
+	if not dt_census_passed(totals.as_slice().take(7)): return 12
+	if dt_census_passed(totals.as_slice().take(6)): return 13
+	ends[0]=1
+	if dt_census_observe(text: b"\xff", ends: ends.as_slice().take(1), edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice(), edit findings: f.as_mut_slice())!=-2: return 14
+	if dt_census_capacity(totals: totals.as_slice(), bytes: 17, lines: 2, kind: 0)!=18: return 15
+	if dt_census_capacity(totals: totals.as_slice(), bytes: 17, lines: 2, kind: 1)!=9: return 16
+	if dt_census_capacity(totals: totals.as_slice(), bytes: 17, lines: 2, kind: 2)!=10: return 17
+	return 0
+
+pub fn test_dt_census_partial_line() -> u32:
+	var totals: FixedArray[u64,12]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var keys: FixedArray[u32,3]=fixed_new()
+	if not dt_census_refused(b" refused"): return 1
+	if dt_census_refused(b"refused"): return 2
+	let n=dt_census_words(line: b"ran task launch ", edit totals: totals.as_mut_slice(), edit data: data.as_mut_slice(), edit keys: keys.as_mut_slice())
+	if n!=0 or totals[10]!=0: return 3
+	return 0

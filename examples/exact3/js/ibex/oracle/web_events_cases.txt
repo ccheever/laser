@@ -1,0 +1,45 @@
+@export_abi
+pub fn test_ibx_poll_0() -> bool:
+	return ibx_poll(0)==64
+@export_abi
+pub fn test_ibx_poll_1() -> bool:
+	return ibx_poll(1)==0
+@export_abi
+pub fn test_ibx_poll_63() -> bool:
+	return ibx_poll(63)==0
+@export_abi
+pub fn test_ibx_poll_64() -> bool:
+	return ibx_poll(64)==64
+@export_abi
+pub fn test_ibx_poll_65() -> bool:
+	return ibx_poll(65)==0
+@export_abi
+pub fn test_ibx_poll_127() -> bool:
+	return ibx_poll(127)==0
+@export_abi
+pub fn test_ibx_poll_128() -> bool:
+	return ibx_poll(128)==64
+@export_abi
+pub fn test_ibx_fault_0() -> bool:
+	return ibx_propagate(budget: false, memory: false)==false
+@export_abi
+pub fn test_ibx_fault_1() -> bool:
+	return ibx_propagate(budget: true, memory: false)==true
+@export_abi
+pub fn test_ibx_listener_0() -> bool:
+	return ibx_listener(live: true, once: true)==2
+@export_abi
+pub fn test_ibx_listener_1() -> bool:
+	return ibx_listener(live: true, once: false)==1
+@export_abi
+pub fn test_ibx_listener_2() -> bool:
+	return ibx_listener(live: false, once: true)==0
+@export_abi
+pub fn test_ibx_storage() -> bool:
+	return ibx_stored(length: 1, backing: 1)==1
+@export_abi
+pub fn test_ibx_signal_0() -> bool:
+	return (ibx_abort(done: 1, aborted: false, supplied: true)==2)==true
+@export_abi
+pub fn test_ibx_signal_1() -> bool:
+	return (ibx_abort(done: 1, aborted: true, supplied: true)==2)==false

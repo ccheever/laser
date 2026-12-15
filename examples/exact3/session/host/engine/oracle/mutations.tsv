@@ -1,0 +1,51 @@
+moved and host_admits	true and host_admits
+tag>=3	tag>3
+state[1]=state[0]	state[1]=state[0]+1
+state[3]=revision	state[3]=0
+disposition!=2: return 1	disposition==2: return 1
+not ok: return 0	not ok: return 1
+expected!=actual	expected==actual
+ticket==other_ticket	true
+session==other_session	true
+owner==other_owner	true
+and same_kind	and true
+if step==4: return 5	if step==4: return 7
+if missing: return 5	if missing: return 6
+if exact: return 0	if exact: return 1
+not fresh: return 12	not fresh: return 11
+code==8	code==7
+result==1: return 41	result==1: return 40
+return 46	return 47
+if step>=5	if step>5
+rows[offset+1]=as_u64(verdict)	rows[offset+1]=99
+rows[0]+=1	rows[0]+=0
+return current*2	return current
+rows[i]=0	rows[i]=1
+base_compare(a: held.take(16), b: wanted)==0	base_compare(a: held.take(16), b: wanted)!=0
+the replayed reply answered	the replayed reply ignored
+if step==2 and exists	if step==2 and not exists
+if held: return 20	if held: return 35
+p: p+path.len	p: p
+if request!=0: return (item<<32)	if request==0: return (item<<32)
+previous!=0 and matched	previous!=0 and not matched
+if previous==count: return SE_INVALID	if previous==count: return 0
+name.len>6 and name.eq_at	name.len>=6 and name.eq_at
+if done: return 4	if done: return 3
+return not missing and original	return not missing or original
+step: 4, revision: 0, ok: true	step: 3, revision: 0, ok: true
+if state.len!=5: return 90	if false: return 90
+r==SE_INVALID or bytes>4294967294	false
+rows[2]>4294967294: return SE_INVALID	false: return SE_INVALID
+return tag==21	return tag==20
+count==SE_INVALID or previous>count	false
+if step==2 and original:	if step==2 or original:
+state[0]>=4294967295	state[0]>4294967295
+if tag>26: return 79	if tag>27: return 79
+if original and changed: return 6	if original or changed: return 6
+if step>=11: return 0	if step>11: return 0
+verdict!=99 and verdict>21	verdict!=99 and verdict>22
+disposition==2 and state[1]==SE_NONE	disposition==2
+expected!=99 and expected!=actual	expected!=actual
+rows[2]>=4294967294	rows[2]>4294967294
+previous!=0 and matched	matched
+if rows[pos]>26 or rows[pos+1]>99	if rows[pos]>27 or rows[pos+1]>99

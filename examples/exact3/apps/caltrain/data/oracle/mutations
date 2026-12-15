@@ -1,0 +1,12 @@
+1.0-delta|1.0+delta
+#2980e6|#2980e7
+23.0*k|24.0*k
+row in 0..<20|row in 0..<19
+if at<now: continue|if at>now: continue
+tier*120|tier*119
+12742000.0|12000000.0
+limit=as_u32(f64_to_i32_sat(count))|limit=1
+count>9.0|count>8.0
+"location"|"locations"
+b"station "|b"bad station "
+if at==now: return 1.0|if at==now: return 0.0

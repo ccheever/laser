@@ -1,0 +1,110 @@
+// Component projection. Each header is (name, identity). The presence
+// bit is separate because an explicitly empty identity is significant.
+// Return byte ranges in the component table, one pair per component.
+@export_abi
+pub fn cl_params_identities(components: Slice[u8], present: Slice[u32], edit ids: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(components): return 5
+  if ids.len/2<present.len: return 2
+  var pos: u32=0
+  for i in 0..<present.len:
+    if pos==components.len or present[i]>1: return 5
+    let p=cl_params_pair(data: components, pos:)
+    pos=p.end
+    if present[i]==1:
+      ids[i*2]=p.value
+      ids[i*2+1]=p.end
+    else:
+      ids[i*2]=p.key
+      ids[i*2+1]=p.value
+  if pos!=components.len: return 5
+  return 0
+
+// Pair table of (identity, local name) in declaration order. Five words
+// per declaration point to identity, local, token and full-name bytes.
+// The input ordinals are the provenance for spans, root and package.
+@export_abi
+pub fn cl_params_tokens(data: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(data): return CL_NONE
+  var pos: u32=0
+  var n: u32=0
+  var at: u32=0
+  while pos<data.len:
+    if rows.len-n<5: return CL_NONE
+    let p=cl_params_pair(data:, pos:)
+    let identity=data.tail(p.key).take(p.value-p.key)
+    let param=data.tail(p.value).take(p.end-p.value)
+    let token=cl_params_token_name(identity:, param:, edit dst: dst.tail_mut(at))
+    if token==CL_NONE: return CL_NONE
+    rows[n]=p.key
+    rows[n+1]=p.value
+    rows[n+2]=at
+    at=at+token
+    let full=cl_params_full_name(identity:, param:, edit dst: dst.tail_mut(at))
+    if full==CL_NONE: return CL_NONE
+    rows[n+3]=at
+    at=at+full
+    rows[n+4]=at
+    pos=p.end
+    n=n+5
+  return n/5
+
+// Fold selection is read from the checked Forma generation. A missing
+// first tuple is distinct from an empty string. Keep source order and
+// original ordinals so the caller can borrow both spelling ranges.
+@export_abi
+pub fn cl_motion_tokens(kinds: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(kinds): return CL_NONE
+  var at: u32=0
+  var n: u32=0
+  var index: u32=0
+  while at<kinds.len:
+    let p=cl_params_pair(data: kinds, pos: at)
+    let kind=kinds.tail(p.key).take(p.value-p.key)
+    if p.end!=p.value:
+      if cl_same(a: kind, b: b"duration") or cl_same(a: kind, b: b"easing"):
+        if n==rows.len: return CL_NONE
+        rows[n]=index
+        n=n+1
+    index=index+1
+    at=p.end
+  return n
+
+// Fold flags. Bit zero asks for a motion fold and bit one allows reuse
+// for var declarations if the fold succeeds. Bit two means designed.
+@export_abi
+pub fn cl_motion_tokens_and_var_tokens(design, parsed, packages, merged, params, theme: bool) -> u32:
+  var flags: u32=0
+  if design or packages or theme: flags=4
+  if design and not parsed: return flags
+  if merged or params: flags=flags|1
+  if merged and not params and (design or not theme): flags=flags|2
+  return flags
+
+// Paired declaration name and kind. A failed fold leaves all names
+// accessible. When reusing a fold, zip to the shorter list. In the
+// ordinary path, a count mismatch invalidates every kind.
+@export_abi
+pub fn cl_var_tokens_tokens_from_parsed(declarations: Slice[u8], checked: u32, reused: bool, edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(declarations): return CL_NONE
+  var pos: u32=0
+  var n: u32=0
+  var i: u32=0
+  while pos<declarations.len:
+    let p=cl_params_pair(data: declarations, pos:)
+    pos=p.end
+    if reused and i>=checked: break
+    let hidden=p.value-p.key>=6 and declarations.eq_at(p.key, CL_PARAMS_PREFIX)
+    if not hidden:
+      if rows.len-n<2: return CL_NONE
+      rows[n]=i
+      rows[n+1]=i
+      n=n+2
+    i=i+1
+  if not reused and i!=checked:
+    let count=n/2
+    for j in 0..<count: rows[j*2+1]=CL_NONE
+  return n/2

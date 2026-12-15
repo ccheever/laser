@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	16	1	request==stop	false	refused	15	if request==stop: return 103
+writer.lsrk	20	1	or	and	refused	12	if request==4 and (seed==3 or seed==4): return gn_write_error(step: 4, error: 1, seed:)
+writer.lsrk	39	1	request==13 and seed==2	true	refused	14	if request==13 and seed==2: return 100
+writer.lsrk	39	1	==	!=	refused	11	if request==13 and seed==2: return 100

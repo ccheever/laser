@@ -1,0 +1,33 @@
+// Only the declared spans are exposed. As in held::kept_parts, a later
+// suffix may follow them. Validate by subtraction before narrowing.
+const GN_KEPT: Slice[u8]=b"EXACT3KP\x02"
+
+fn gn_le64(bytes: Slice[u8]) -> u64:
+	return as_u64(bytes.read_u32_le(0))|(as_u64(bytes.read_u32_le(4))<<32)
+
+@export_abi
+pub fn gn_parts(bytes: Slice[u8], edit ends: Slice[u32]) -> u32:
+	if bytes.len<9 or not bytes.eq_at(0, GN_KEPT): return 1
+	if bytes.len<25: return 2
+	let save=gn_le64(bytes.tail(9))
+	let prefs=gn_le64(bytes.tail(17))
+	let room=as_u64(bytes.len-25)
+	if save>room or prefs>room-save: return 2
+	if ends.len<3: return 3
+	ends[0]=25
+	ends[1]=25+as_u32(save)
+	ends[2]=25+as_u32(save+prefs)
+	return 0
+
+@export_abi
+pub fn gn_envelope(save, prefs: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let need=25+as_u64(save.len)+as_u64(prefs.len)
+	if need>as_u64(dst.len): return need
+	for i in 0..<9: dst[i]=GN_KEPT[i]
+	for i in 0..<8:
+		dst[9+i]=as_u8(as_u64(save.len)>>(i*8))
+		dst[17+i]=as_u8(as_u64(prefs.len)>>(i*8))
+	for i in 0..<save.len: dst[25+i]=save[i]
+	let next=25+save.len
+	for i in 0..<prefs.len: dst[next+i]=prefs[i]
+	return need

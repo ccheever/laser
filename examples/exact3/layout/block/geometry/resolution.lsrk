@@ -1,0 +1,89 @@
+// Keep the public byte loan stable. Each CalcId refers to at most 64
+// consecutive prefix terms. Rebase just those terms into API seven-word
+// rows, regardless of the size of the containing session's table.
+fn lb_absent() -> LaOptionalUnit:
+	return LaOptionalUnit(present: false,raw: 0)
+
+fn lb_some(raw: i32) -> LaOptionalUnit:
+	return LaOptionalUnit(present: true,raw:)
+
+fn lb_value(value: LaOptionalUnit) -> LaResolvedLength:
+	return LaResolvedLength(ok: true,diagnostic: 0,value:)
+
+fn lb_intrinsic(l: LaLengthValue) -> bool:
+	return l.tag==LA_LENGTH_VALUE_KEYWORD and l.word<=LA_SIZE_KEYWORD_FIT_CONTENT
+
+fn lb_stretch(l: LaLengthValue) -> bool:
+	return l.tag==LA_LENGTH_VALUE_KEYWORD and l.word==LA_SIZE_KEYWORD_STRETCH
+
+fn lb_zero_px(l: LaLengthValue) -> bool:
+	return l.tag==LA_LENGTH_VALUE_PX and (l.word&0x7fffffff)==0
+
+record LbResolvedSides:
+	sides: LaLayoutSides
+	diagnostic: u32
+
+fn lb_zero_sides() -> LaLayoutSides:
+	return LaLayoutSides(top: 0,right: 0,bottom: 0,left: 0)
+
+fn lb_length_side(s: LaLengthSides, i: u32) -> LaLengthValue:
+	if i==0: return s.top
+	if i==1: return s.right
+	if i==2: return s.bottom
+	return s.left
+
+fn lb_api_table(calc: Slice[u8], capacity: u32) -> LaCalcTable:
+	return LaCalcTable(count: capacity,compare: calc.len>=8 and calc.read_u64_le(0)!=0)
+
+fn lb_api_length(value: LaLengthValue, calc: Slice[u8], base: u32, edit rows: Slice[u32]) -> LaLengthValue:
+	facets no_gc, fuel
+	if value.tag!=LA_LENGTH_VALUE_CALC: return value
+	var v=value
+	v.word=rows.len/7
+	if calc.len<8: return v
+	let count=(calc.len-8)/32
+	if value.word>=count: return v
+	var n=count-value.word
+	if n>LA_CALC_NODES: n=LA_CALC_NODES
+	for i in 0..<n:
+		let pos=8+(value.word+i)*32
+		let at=(base+i)*7
+		for j in 0..<7:
+			rows[at+j]=calc.read_u32_le(pos+4*j)
+	v.word=base
+	return v
+
+fn lb_api_edges(s: LaLengthSides, calc: Slice[u8], edit rows: Slice[u32]) -> LaLengthSides:
+	facets no_gc, fuel
+	let top=lb_api_length(value: s.top,calc:,base: 0,edit rows:)
+	let right=lb_api_length(value: s.right,calc:,base: 64,edit rows:)
+	let bottom=lb_api_length(value: s.bottom,calc:,base: 128,edit rows:)
+	let left=lb_api_length(value: s.left,calc:,base: 192,edit rows:)
+	return LaLengthSides(top:,right:,bottom:,left:)
+
+fn lb_resolve(l: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u8]) -> LaResolvedLength:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,448]=fixed_new()
+	let value=lb_api_length(value: l,calc:,base: 0,edit rows: rows.as_mut_slice())
+	return la_resolve_length(value:,basis:,table: lb_api_table(calc:,capacity: 64),rows: rows.as_slice())
+
+fn lb_sides(values: LaLengthSides, basis: LaOptionalUnit, calc: Slice[u8]) -> LbResolvedSides:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let edges=lb_api_edges(s: values,calc:,edit rows: rows.as_mut_slice())
+	let r=la_resolve_signed_edges(values: edges,basis:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())
+	return LbResolvedSides(sides: r.values,diagnostic: r.diagnostic)
+
+fn lb_block_margins(values: LaLengthSides, trimmed: u8, basis: LaOptionalUnit, calc: Slice[u8]) -> LbResolvedSides:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let edges=lb_api_edges(s: values,calc:,edit rows: rows.as_mut_slice())
+	let r=la_resolve_margins(margin: edges,trimmed:,basis:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())
+	return LbResolvedSides(sides: r.values,diagnostic: r.diagnostic)
+
+fn lb_api_stretch(margin: LaLengthSides, trimmed: u8, mode,axis: u32, basis,inline_basis: LaOptionalUnit, edges: i32, calc: Slice[u8]) -> LaResolvedLength:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,1792]=fixed_new()
+	let values=lb_api_edges(s: margin,calc:,edit rows: rows.as_mut_slice())
+	let writing=LaWriting(mode:,direction: LA_DIRECTION_LTR)
+	return la_resolve_stretch(margin: values,trimmed:,writing:,axis:,basis:,inline_basis:,edges:,table: lb_api_table(calc:,capacity: 256),rows: rows.as_slice())

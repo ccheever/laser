@@ -1,0 +1,77 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+libm::hypot,72,function,complete,3,roots.lsrk,src/math/hypot.rs | NaN class and other words exact
+libm::hypotf,41,function,complete,3,roots.lsrk,src/math/hypotf.rs | NaN class and other words exact
+libm::sqrt,51,function,complete,3,roots.lsrk,src/math/sqrt.rs | NaN class and other words exact
+libm::sqrtf,51,function,complete,3,roots.lsrk,src/math/sqrt.rs | NaN class and other words exact
+libm::cbrt,219,function,complete,3,cube.lsrk fused.lsrk,src/math/cbrt.rs | NaN class and other words exact
+libm::cbrtf,73,function,complete,3,cube.lsrk,src/math/cbrtf.rs | NaN class and other words exact
+libm::fma,171,function,complete,3,fused.lsrk,src/math/fma.rs | NaN class and other words exact
+libm::fmaf,171,function,complete,3,fused.lsrk,src/math/fma.rs | NaN class and other words exact
+libm::fabs,116,function,complete,3,integral.lsrk,src/math/fabs.rs | NaN class and other words exact
+libm::fabsf,116,function,complete,3,integral.lsrk,src/math/fabs.rs | NaN class and other words exact
+libm::copysign,96,function,complete,3,integral.lsrk,src/math/copysign.rs | NaN class and other words exact
+libm::copysignf,96,function,complete,3,integral.lsrk,src/math/copysign.rs | NaN class and other words exact
+libm::trunc,53,function,complete,3,integral.lsrk,src/math/trunc.rs | NaN class and other words exact
+libm::truncf,53,function,complete,3,integral.lsrk,src/math/trunc.rs | NaN class and other words exact
+libm::floor,46,function,complete,3,integral.lsrk,src/math/floor.rs | NaN class and other words exact
+libm::floorf,46,function,complete,3,integral.lsrk,src/math/floor.rs | NaN class and other words exact
+libm::ceil,46,function,complete,3,integral.lsrk,src/math/ceil.rs | NaN class and other words exact
+libm::ceilf,46,function,complete,3,integral.lsrk,src/math/ceil.rs | NaN class and other words exact
+libm::round,25,function,complete,3,integral.lsrk,src/math/round.rs | NaN class and other words exact
+libm::roundf,25,function,complete,3,integral.lsrk,src/math/round.rs | NaN class and other words exact
+libm::roundeven,36,function,complete,3,integral.lsrk,src/math/roundeven.rs | NaN class and other words exact
+libm::roundevenf,36,function,complete,3,integral.lsrk,src/math/roundeven.rs | NaN class and other words exact
+libm::fmod,25,function,complete,3,remainder.lsrk,src/math/fmod.rs | NaN class and other words exact
+libm::fmodf,25,function,complete,3,remainder.lsrk,src/math/fmod.rs | NaN class and other words exact
+libm::exp,156,function,complete,3,elementary.lsrk cube.lsrk power.lsrk,src/math/exp.rs | NaN class and other words exact
+libm::expf,103,function,complete,3,elementary.lsrk single.lsrk,src/math/expf.rs | NaN class and other words exact
+libm::expm1,142,function,complete,3,elementary.lsrk cube.lsrk power.lsrk,src/math/expm1.rs | NaN class and other words exact
+libm::expm1f,134,function,complete,3,elementary.lsrk single.lsrk,src/math/expm1f.rs | NaN class and other words exact
+libm::exp2,400,function,complete,3,binary.lsrk power.lsrk,src/math/exp2.rs | NaN class and other words exact
+libm::exp2f,141,function,complete,3,binary.lsrk,src/math/exp2f.rs | NaN class and other words exact
+libm::log,118,function,complete,3,elementary.lsrk logarithm.lsrk power.lsrk,src/math/log.rs | NaN class and other words exact
+libm::logf,66,function,complete,3,elementary.lsrk logarithm.lsrk single.lsrk,src/math/logf.rs | NaN class and other words exact
+libm::log1p,142,function,complete,3,elementary.lsrk logarithm.lsrk power.lsrk,src/math/log1p.rs | NaN class and other words exact
+libm::log1pf,97,function,complete,3,elementary.lsrk logarithm.lsrk single.lsrk,src/math/log1pf.rs | NaN class and other words exact
+libm::log2,105,function,complete,3,elementary.lsrk logarithm.lsrk power.lsrk,src/math/log2.rs | NaN class and other words exact
+libm::log2f,86,function,complete,3,elementary.lsrk logarithm.lsrk single.lsrk,src/math/log2f.rs | NaN class and other words exact
+libm::log10,116,function,complete,3,elementary.lsrk logarithm.lsrk power.lsrk,src/math/log10.rs | NaN class and other words exact
+libm::log10f,90,function,complete,3,elementary.lsrk logarithm.lsrk single.lsrk,src/math/log10f.rs | NaN class and other words exact
+libm::pow,624,function,complete,3,elementary.lsrk cube.lsrk integral.lsrk power.lsrk remainder.lsrk,src/math/pow.rs | NaN class and other words exact
+libm::powf,343,function,complete,3,elementary.lsrk remainder.lsrk single.lsrk,src/math/powf.rs | NaN class and other words exact | libm large-exponent shortcut
+libm::sin,95,function,complete,3,elementary.lsrk cube.lsrk power.lsrk trig.lsrk,src/math/sin.rs | NaN class and other words exact
+libm::sinf,96,function,complete,3,elementary.lsrk single.lsrk,src/math/sinf.rs | NaN class and other words exact
+libm::cos,77,function,complete,3,elementary.lsrk cube.lsrk power.lsrk trig.lsrk,src/math/cos.rs | NaN class and other words exact
+libm::cosf,86,function,complete,3,elementary.lsrk single.lsrk,src/math/cosf.rs | NaN class and other words exact
+libm::sincos,137,function,complete,3,elementary.lsrk cube.lsrk power.lsrk trig.lsrk,src/math/sincos.rs | NaN class and other words exact
+libm::sincosf,176,function,complete,3,elementary.lsrk single.lsrk,src/math/sincosf.rs | NaN class and other words exact
+libm::tan,74,function,complete,3,elementary.lsrk cube.lsrk power.lsrk trig.lsrk,src/math/tan.rs | NaN class and other words exact
+libm::tanf,81,function,complete,3,elementary.lsrk single.lsrk,src/math/tanf.rs | NaN class and other words exact
+libm::asin,115,function,complete,3,elementary.lsrk cube.lsrk power.lsrk trig.lsrk,src/math/asin.rs | NaN class and other words exact
+libm::asinf,68,function,complete,3,elementary.lsrk single.lsrk,src/math/asinf.rs | NaN class and other words exact
+libm::acos,112,function,complete,3,elementary.lsrk cube.lsrk power.lsrk trig.lsrk,src/math/acos.rs | NaN class and other words exact
+libm::acosf,79,function,complete,3,elementary.lsrk single.lsrk,src/math/acosf.rs | NaN class and other words exact
+libm::atan,180,function,complete,3,elementary.lsrk trig.lsrk,src/math/atan.rs | NaN class and other words exact
+libm::atanf,108,function,complete,3,elementary.lsrk single.lsrk,src/math/atanf.rs | NaN class and other words exact
+libm::atan2,131,function,complete,3,elementary.lsrk cube.lsrk remainder.lsrk trig.lsrk,src/math/atan2.rs | NaN class and other words exact
+libm::atan2f,90,function,complete,3,elementary.lsrk remainder.lsrk single.lsrk,src/math/atan2f.rs | NaN class and other words exact
+std::f64::rem_euclid,0,function,complete,2,remainder.lsrk,std method | NaN class and other words exact
+std::f32::rem_euclid,0,function,complete,2,remainder.lsrk,std method | NaN class and other words exact
+std::f64::fract,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f32::fract,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f64::signum,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f32::signum,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f64::powi,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f32::powi,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f64::to_degrees,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f32::to_degrees,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f64::to_radians,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+std::f32::to_radians,0,function,complete,2,integral.lsrk,std method | NaN class and other words exact
+libm::fmin,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs | NaN class and other words exact
+libm::fminf,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs | NaN class and other words exact
+libm::fmax,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs | NaN class and other words exact
+libm::fmaxf,277,function,complete,3,selection.lsrk,src/math/fmin_fmax.rs | NaN class and other words exact
+std::f64::next_up,0,function,complete,2,selection.lsrk,std method | NaN class and other words exact
+std::f32::next_up,0,function,complete,2,selection.lsrk,std method | NaN class and other words exact
+std::f64::next_down,0,function,complete,2,selection.lsrk,std method | NaN class and other words exact
+std::f32::next_down,0,function,complete,2,selection.lsrk,std method | NaN class and other words exact

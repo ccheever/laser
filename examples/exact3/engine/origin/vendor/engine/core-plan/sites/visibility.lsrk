@@ -1,0 +1,48 @@
+@export_abi
+pub fn cp_visibility_selected(keys: Slice[u8], sizes: Slice[u32]) -> bool:
+	facets fuel
+	if base_validate(keys)!=as_u64(keys.len): return false
+	var start: u32=0
+	var seen=false
+	for i in 0..<sizes.len:
+		if sizes[i]>keys.len-start: return false
+		if sizes[i]==16 and keys.eq_at(start,b"style.visibility"): seen=true
+		start+=sizes[i]
+	return seen and start==keys.len
+
+@export_abi
+pub fn cp_visibility_declaration(key: u32) -> bool:
+	return key==65656
+
+pub fn cp_visibility_at(p: Slice[u32], n: u32) -> bool:
+	return cp_sites_has(p:,n:,key:65656)
+
+pub fn cp_hidden_label(p: Slice[u32], n: u32) -> bool:
+	facets fuel
+	if p[n+2]!=1 or p[n+6]!=0: return false
+	var parent=p[n]
+	var arm=p[n+1]
+	let limit=p[4]
+	for i in 0..<limit:
+		if parent!=CP_SITES_NONE or arm==CP_SITES_NONE: break
+		let r=cp_sites_region(p:,arm:)
+		if cp_sites_component(p:,r:): return false
+		parent=p[r]
+		arm=p[r+1]
+	if parent!=CP_SITES_NONE and p[cp_sites_node(p:,id:parent)+2]!=0: return false
+	var hidden=false
+	var text=false
+	let count=p[n+4]
+	for i in 0..<count:
+		let b=cp_sites_binding(p:,id:p[n+3]+i)
+		let key=p[b]
+		if cp_visibility_declaration(key):
+			if hidden or p[b+3]!=1: return false
+			hidden=true
+		else:
+			if key==0: text=true
+			if key<CP_SITES_STYLE and key!=0 and key!=3 and key!=11: return false
+	return hidden and text
+
+pub fn cp_visibility_carried(p: Slice[u32], n,key: u32) -> bool:
+	return cp_visibility_declaration(key) and cp_hidden_label(p:,n:)

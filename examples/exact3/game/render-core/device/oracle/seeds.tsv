@@ -1,0 +1,29 @@
+handle	next[0]=id+1	next[0]=id
+fits	length<=0xffffffff-offset	length<0xffffffff-offset
+named_users	if named: at=1	if named: at=0
+shared	if shared: return 1	if shared: return 2
+target	if same: return 0	if same: return 1
+binding	if binding==0	if binding==9
+limit	v<=8 and f<=8	v<=7 and f<=8
+duplicate	rows[3*i]==as_u64(binding)	rows[3*i]!=as_u64(binding)
+alignment	offset%4!=0	offset%4==0
+bounds	length>n-offset	length>=n-offset
+groups	if state[0]==0: mask=1	if state[0]==0: mask=0
+keep	state[2]!=geometry	state[2]==geometry
+base	if not indexed: delta=as_u64(base)	if indexed: delta=as_u64(base)
+reset	if start==0 and state[3]!=0	if start==1 and state[3]!=0
+empty	if clip!=0 and not visible	if clip!=0 and visible
+span	if a!=0 and a<b	if a!=0 and a<=b
+dedup	if not found:	if found:
+offset	(n+255)&0xffffffffffffff00	(n+256)&0xffffffffffffff00
+capacity	var room: u64=256	var room: u64=128
+reuse	fmt==f	fmt!=f
+allocation	depth and not (reuse and attachment)	depth and not reuse
+sampling	depth==want_depth	depth!=want_depth
+retire	attached and depth	attached or depth
+msaa	target and presented	target or presented
+acquire	return as_u64(views)+1	return as_u64(views)
+release	w==width and h==height	w==width or h==height
+samples	not disabled and lit	not disabled or lit
+blend	if alpha: return 3	if alpha: return 2
+lazy	not eager and left!=0	not eager or left!=0

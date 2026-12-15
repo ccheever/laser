@@ -1,0 +1,52 @@
+@export_abi
+pub fn ao_sheet(ending: i32) -> u32:
+	if ending==0: return 0
+	if ending==1: return 1
+	return 2
+
+// A failed transfer carries an error string even with malformed headers.
+// A 3xx response reaches the door with its original status.
+@export_abi
+pub fn ao_response(status: i32, valid: bool) -> u32:
+	if status>=0 and status<=65535:
+		if valid: return 0
+		return 1
+	if status== -2: return 2
+	if status== -3: return 3
+	return 4
+
+// Copy valid runs exactly. On an incomplete final sequence Rust emits
+// one replacement for the entire suffix, not one per byte.
+@export_abi
+pub fn ao_lossy(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	for turn in 0..<s.len:
+		if i>=s.len: break
+		let unit_info=base_scalar(s:,at: i)
+		let next=as_u32(unit_info>>32)
+		if as_u32(unit_info)==0xffffffff:
+			n=gr_put(edit dst:,p: n,s: b"\xef\xbf\xbd")
+			if next==0: break
+			i+=next
+		else:
+			n=gr_put(edit dst:,p: n,s: s.tail(i).take(next-i))
+			i=next
+		if n==gr_NONE: return gr_NONE
+	return n
+
+// Prepare in order, preserving the first failure. Step 4 publishes
+// the three opaque handles, step 0 transfers the refusal to the pump.
+@export_abi
+pub fn ao_prepare(previous: u32,ok: bool,edit suffix: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if ok: return as_u64(previous)+1
+	if previous==2: return as_u64(gr_put(edit dst: suffix,p: 0,s: b"; embed origin.plan and rebuild"))<<32
+	if previous==3: return as_u64(gr_put(edit dst: suffix,p: 0,s: b"; reinstall the app"))<<32
+	return 0
+
+@export_abi
+pub fn ao_header_error(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gr_put(edit dst:,p: 0,s: b"the carrier's headers do not decode; answer them as encode_headers writes them")

@@ -1,0 +1,33 @@
+pub fn test_loader_ascii_bounds() -> bool:
+	facets no_gc, fuel
+	for i in 0..<256:
+		let c=as_u8(i)
+		let upper=i>=65 and i<=90
+		if loader_alpha(c)!=(upper or (i>=97 and i<=122)): return false
+		if loader_digit(c)!=(i>=48 and i<=57): return false
+		if upper:
+			if as_u32(loader_lower(c))!=i+32: return false
+		else:
+			if loader_lower(c)!=c: return false
+	if not loader_ci(s: b"Az!", pat: b"aZ!") or loader_ci(s: b"x", pat: b"xx") or loader_ci(s: b"x", pat: b"y"): return false
+	if loader_eq(s: b"X", pat: b"x") or not loader_eq(s: b"", pat: b""): return false
+	if not loader_in(c: 99, set: b"abc") or loader_in(c: 0, set: b"") or loader_in(c: 100, set: b"abc"): return false
+	if loader_find(s: b"aba", pos: 1, c: 97)!=2 or loader_find(s: b"abc", pos: 0, c: 0)!=3: return false
+	if loader_port(b"")!=65536 or loader_port(b"123x")!=65536 or loader_port(b"65535")!=65535 or loader_port(b"65537")!=65536: return false
+	return loader_port(b"00")==0
+
+pub fn test_loader_write_bounds() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 20]=fixed_new()
+	if loader_copy(edit dst: d.as_mut_slice(), at: 21, s: b"")!=4294967295: return false
+	if loader_copy(edit dst: d.as_mut_slice(), at: 20, s: b"")!=20: return false
+	if loader_copy(edit dst: d.as_mut_slice(), at: 19, s: b"ab")!=4294967295: return false
+	if loader_copy(edit dst: d.as_mut_slice(), at: 18, s: b"ab")!=20 or d[18]!=97 or d[19]!=98: return false
+	if loader_put(edit dst: d.as_mut_slice(), at: 21, value: 0, width: 0)!=4294967295: return false
+	if loader_put(edit dst: d.as_mut_slice(), at: 20, value: 0, width: 0)!=20: return false
+	if loader_put(edit dst: d.as_mut_slice(), at: 17, value: 1, width: 4)!=4294967295: return false
+	if loader_put(edit dst: d.as_mut_slice(), at: 16, value: 16909060, width: 4)!=20 or d[16]!=4 or d[17]!=3 or d[18]!=2 or d[19]!=1: return false
+	if loader_decimal(edit dst: d.as_mut_slice(), at: 19, n: 10)!=4294967295: return false
+	if loader_decimal(edit dst: d.as_mut_slice(), at: 19, n: 0)!=20 or d[19]!=48: return false
+	if loader_decimal(edit dst: d.as_mut_slice(), at: 0, n: 18446744073709551615)!=20: return false
+	return loader_eq(s: d.as_slice(), pat: b"18446744073709551615")

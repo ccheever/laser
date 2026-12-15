@@ -1,0 +1,6 @@
+file	sample_index_zero_based	line	was	became	replay
+owner.lsrk	21	60	f.columns	true	equivalent
+record.lsrk	29	60	k==0	true	equivalent
+tracks.lsrk	36	40	>=	>	equivalent
+tracks.lsrk	35	56	>=	>	equivalent
+tracks.lsrk	18	68	<	<=	equivalent

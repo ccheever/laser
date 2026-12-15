@@ -1,0 +1,287 @@
+use exact_kernel_style::style::{
+    calc::{self, ks_observe as q, ContainerUnit, Node, Unit},
+    intern::Table,
+    Dimension, Env,
+};
+use std::sync::{Arc, LazyLock, Mutex};
+fn emit(mode: u32, s: &[u8], t: &[u8], words: &[u64]) {
+    let mut payload = [0u64; 8];
+    payload[..words.len()].copy_from_slice(words);
+    print!("calc ");
+    for b in [mode, s.len() as u32, t.len() as u32]
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .chain(payload.into_iter().flat_map(u64::to_le_bytes))
+        .chain(s.iter().chain(t).copied())
+    {
+        print!("{b:02x}")
+    }
+    println!()
+}
+fn text(s: &str) {
+    let (n, p) = q::number(s).unwrap_or_default();
+    let unit = ContainerUnit::parse(s).map_or(0, |u| u as u64 + 13);
+    let (math, trigger, matched) = q::owner(s);
+    let (found, want) = q::substitution(s);
+    emit(
+        0,
+        s.as_bytes(),
+        &[],
+        &[
+            n.to_bits(),
+            p as u64,
+            unit,
+            math as u64,
+            trigger as u64,
+            matched as u64,
+            found.map_or(2, u64::from),
+            want.map_or(2, u64::from),
+        ],
+    );
+}
+fn wire(s: &[u8], basis: Option<f64>) {
+    let (pos, tree) = q::scan(s);
+    let mut env = Env::new(0., 0., 0., 0.);
+    env.viewport_width = 320.;
+    env.viewport_height = 160.;
+    env.screen = Some((960., 540.));
+    env.root_font_size = 18.;
+    let mut bytes = vec![];
+    let mut ok = false;
+    let mut answer = None;
+    if let Some(ref n) = tree {
+        bytes = q::wire(n);
+        ok = q::authored(n);
+        answer = n.value(&env, basis)
+    }
+    emit(
+        2,
+        s,
+        &bytes,
+        &[
+            pos as u64,
+            tree.is_some() as u64,
+            ok as u64,
+            basis.is_some() as u64,
+            basis.unwrap_or_default().to_bits(),
+            answer.is_some() as u64,
+            answer.unwrap_or_default().to_bits(),
+        ],
+    );
+}
+fn val(x: f64, u: u8) -> Vec<u8> {
+    let mut b = vec![0];
+    b.extend(x.to_le_bytes());
+    b.push(u);
+    b
+}
+fn main() {
+    for s in [
+        "",
+        "+",
+        "-",
+        ".",
+        "-0",
+        "-0.0px",
+        "+2.",
+        "-.5",
+        "-.5e+",
+        ".e0",
+        "2E-2rem",
+        "0E3",
+        "1e-999",
+        "-2e999",
+        "4.9406564584124654e-324",
+        "12px",
+        "2e+2",
+        "1e",
+        "4E",
+        "23em",
+        "1.5e2%",
+        "cqw",
+        "CqW",
+        "cqh",
+        "cqi",
+        "CQB",
+        "cqMin",
+        "cqMAX",
+        "cqmaxx",
+        "calc(1px)",
+        "env(safe-area-inset-top,1px)",
+        "env(viewport-segment-left 0 1,10px)",
+        "calc(var(--exact-keyboard-inset-bottom) + 1px)",
+        "var(--exact-safe-area-inset-left, 1px)",
+        "var(--exact-safe-area-inset-left)",
+        "var(--exact-layout-margins-inset-top)",
+        "var(--exact-readable-content-corners-inset-left)",
+        "var(--exact-layout-margins-corners-inset-top)",
+        "--exact-keyboard-inset-bottom",
+        "var(--EXACT-keyboard-inset-bottom)",
+        "min(1px,2px)",
+        "!",
+    ] {
+        text(s)
+    }
+    for d in [31, 32, 33, 66, 67] {
+        text(&format!(
+            "{}var(--exact-keyboard-inset-bottom){}",
+            "calc(".repeat(d),
+            ")".repeat(d)
+        ))
+    }
+    for v in [
+        0.0,
+        -0.,
+        1.25,
+        -2.5,
+        1e-20,
+        1e23,
+        f64::from_bits(1),
+        f64::MIN_POSITIVE,
+        f64::MAX,
+        33554432.,
+        -33554432.,
+        33554436.,
+        -33554436.,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ] {
+        for (u, s) in [
+            (Unit::Number, ""),
+            (Unit::Px, "px"),
+            (Unit::Percent, "%"),
+            (Unit::Rem, "rem"),
+        ] {
+            emit(
+                1,
+                s.as_bytes(),
+                q::literal(v, u).as_bytes(),
+                &[v.to_bits(), calc::narrow(v).to_bits() as u64],
+            );
+        }
+    }
+    wire(&[], None);
+    for tag in 0..=255 {
+        wire(&[tag], None);
+        wire(&[1, tag, 0, 0], None);
+        wire(&val(-12.5, tag), Some(-400.));
+    }
+    for i in 0..=10 {
+        wire(&val(1., 2)[..i], None)
+    }
+    for s in [
+        &[1, 8, 0][..],
+        &[1, 13, 255, 255],
+        &[8, 2],
+        &[8, 1],
+        &[8, 0, 0],
+        &[8, 0, 0, 0],
+        &[2, 0],
+        &[3, 0],
+        &[6, 0],
+        &[7, 0],
+        &[2, 2, 1, 0, 1, 1, 255],
+    ] {
+        wire(s, None)
+    }
+    for tag in [2, 3, 6, 7] {
+        let mut b = vec![tag, 3];
+        for (v, u) in [(3., 2), (22., 1), (-3., 2)] {
+            b.extend(val(v, u))
+        }
+        wire(&b, Some(33.));
+        wire(&b, None)
+    }
+    for mask in 0..8 {
+        let mut b = vec![8];
+        for (j, x) in [11., 4., 3.].into_iter().enumerate() {
+            b.push((mask >> j) & 1);
+            if mask & (1 << j) != 0 {
+                b.extend(val(x, 2))
+            }
+        }
+        wire(&b, None)
+    }
+    for d in [1, 31, 32, 33, 65, 66, 67] {
+        for tag in [4, 5, 6, 7] {
+            let mut b = if tag > 5 {
+                vec![tag, 1].repeat(d)
+            } else {
+                vec![tag; d]
+            };
+            b.extend(val(-0., 2));
+            wire(&b, None)
+        }
+    }
+    for n in [31, 32, 33, 255] {
+        let mut b = vec![6, n];
+        for i in 0..n {
+            b.extend(val(i as f64, 1))
+        }
+        wire(&b, Some(-1.))
+    }
+    for tag in [2, 6, 7] {
+        for (x, y) in [
+            (2., 1.),
+            (-0., 0.),
+            (0., -0.),
+            (f64::NAN, 1.),
+            (2., f64::NAN),
+        ] {
+            for u in [1, 2, 3, 18] {
+                let mut b = vec![tag, 3];
+                b.extend(val(x, u));
+                b.extend(val(4., 128));
+                b.extend(val(y, u));
+                wire(&b, Some(200.));
+                let n = q::scan(&b).1.unwrap();
+                emit(3, &b, &q::wire(&q::folded(n)), &[]);
+            }
+        }
+    }
+    for tag in [2, 6, 7] {
+        let mut b = vec![tag, 20];
+        for u in (0..=18).rev().chain([128]) {
+            b.extend(val(u as f64, u))
+        }
+        let n = q::scan(&b).1.unwrap();
+        emit(3, &b, &q::wire(&q::folded(n)), &[]);
+    }
+    for s in ["", "x", "env(safe-area-inset-top, 1px)", "😀\0\r\n"] {
+        emit(4, s.as_bytes(), &q::fallback(s), &[])
+    }
+    for b in [None, Some(123.25), Some(-0.)] {
+        for (i, n) in [
+            Dimension::Points(-0.),
+            Dimension::Percent(75.),
+            Dimension::Calc(75., -3.),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let v = q::sub(n, &Env::new(0., 0., 0., 0.), b);
+            emit(
+                5,
+                &[],
+                &[],
+                &[
+                    i as u64,
+                    b.is_some() as u64,
+                    b.unwrap_or_default().to_bits(),
+                    v.is_some() as u64,
+                    v.unwrap_or_default().to_bits(),
+                ],
+            )
+        }
+    }
+    static TABLE: LazyLock<Mutex<Table<Arc<[u8]>, ()>>> =
+        LazyLock::new(|| Mutex::new(Table::new()));
+    let key: Arc<[u8]> = Arc::from(&b"abc"[..]);
+    let a = Table::intern(&TABLE, key.clone(), ());
+    let id = a.id;
+    drop(a);
+    let count = Arc::strong_count(&key);
+    let b = Table::intern(&TABLE, key.clone(), ());
+    emit(6, &[], &[], &[id as u64, b.id as u64, count as u64]);
+}

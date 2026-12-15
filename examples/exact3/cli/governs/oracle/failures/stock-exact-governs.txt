@@ -1,0 +1,343 @@
+---- a_check_that_names_nothing_is_refused stdout ----
+thread 'a_check_that_names_nothing_is_refused' panicked at cli/governs/tests/record.rs:172:9:
+assertion `left == right` failed: `cargo test -p exact-kernel --test it layout_equality`
+  left: Err("`exact-kernel` is not a package of the workspace")
+ right: Ok(())
+
+---- every_header_parses stdout ----
+1016.000  2 properties
+1060  4 properties
+1172.004  3 properties
+1172.005  28 properties
+1172.007  2 properties
+1172.007.000  3 properties
+1172.008  9 properties
+1172.008.000  6 properties
+1172.008.002  6 properties
+1172.008.003  6 properties
+1172.011.000  3 properties
+1172.023.000  33 properties
+1172.025  15 properties
+1177  6 properties
+1177.006  12 properties
+1177.010  3 properties
+1177.011  1 properties
+1177.012  3 properties
+1177.014  3 properties
+1177.015  10 properties
+1183.017  4 properties
+1183.018  5 properties
+1183.019  4 properties
+1183.020  3 properties
+1183.021  4 properties
+1183.022  3 properties
+1183.023  3 properties
+1183.024  3 properties
+1183.025  3 properties
+1183.026  3 properties
+1183.027  4 properties
+1183.028  3 properties
+1183.029  3 properties
+1186  23 properties
+1186.000  5 properties
+1186.001  6 properties
+1186.003  4 properties
+1186.004  4 properties
+1186.005  3 properties
+1187  41 properties
+1187.002  3 properties
+1188  35 properties
+1189  42 properties
+1190  25 properties
+1191  6 properties
+1192  5 properties
+1193  5 properties
+1194  6 properties
+1196  9 properties
+1199  6 properties
+1200  7 properties
+1201  5 properties
+1203  12 properties
+1203.000  14 properties
+1208  6 properties
+1209  6 properties
+1209.000  4 properties
+1209.001  4 properties
+1209.002  4 properties
+1209.003  4 properties
+1209.004  3 properties
+1209.005  3 properties
+1209.006  3 properties
+1209.007  4 properties
+1209.008  4 properties
+1209.009  4 properties
+1209.010  4 properties
+1210.000  9 properties
+1211  7 properties
+1211.001  2 properties
+1211.002  4 properties
+1211.003  6 properties
+1211.004  5 properties
+1212  7 properties
+1212.000  6 properties
+1212.001  4 properties
+1212.002  5 properties
+1212.003  5 properties
+1213.000  4 properties
+1213.001  3 properties
+1213.002  4 properties
+1214.000  4 properties
+1214.001  3 properties
+1214.002  5 properties
+1215.000  4 properties
+1215.001  4 properties
+1215.002  4 properties
+1215.003  4 properties
+1216.000  4 properties
+1216.001  4 properties
+1216.002  2 properties
+1217.000  6 properties
+1218.000  6 properties
+1219.000  4 properties
+1219.001  3 properties
+1219.002  3 properties
+1220.000  5 properties
+1221.000  5 properties
+1222.000  4 properties
+1222.001  4 properties
+1222.002  5 properties
+1223.000  5 properties
+1223.001  5 properties
+1223.002  4 properties
+1223.003  4 properties
+1224.000  5 properties
+1225.000  4 properties
+1225.001  4 properties
+1225.002  3 properties
+1225.003  3 properties
+1225.004  4 properties
+1226.000  3 properties
+1226.001  3 properties
+1226.002  5 properties
+1226.003  3 properties
+1226.004  4 properties
+1227  4 properties
+1228  3 properties
+1228.000  3 properties
+1228.001  2 properties
+1228.002  2 properties
+1228.003  2 properties
+1228.004  2 properties
+1229  4 properties
+1230  6 properties
+1231  13 properties
+1232.000  5 properties
+1232.001  5 properties
+1232.002  4 properties
+1232.003  4 properties
+1232.004  4 properties
+1232.005  5 properties
+1232.006  4 properties
+1232.007  4 properties
+1233.000  7 properties
+1234  3 properties
+1235  4 properties
+1236.000  4 properties
+1236.001  4 properties
+1237.000  4 properties
+1237.001  4 properties
+1238.000  5 properties
+1238.001  4 properties
+1239  3 properties
+1240.001  4 properties
+1240.002  4 properties
+1240.003  4 properties
+1240.004  1 properties
+1240.005  2 properties
+1241  5 properties
+1242  6 properties
+1243.000  4 properties
+1243.001  4 properties
+1243.002  1 properties
+1243.003  1 properties
+1244  2 properties
+1245  3 properties
+1245.000  11 properties
+1246.000  4 properties
+1247.000  4 properties
+1247.001  3 properties
+1247.002  2 properties
+1247.003  2 properties
+1248  5 properties
+1249  3 properties
+1250.000  5 properties
+1250.001  3 properties
+1250.002  3 properties
+1250.003  3 properties
+1251.000  5 properties
+1252  28 properties
+1253.000  3 properties
+1254.000  2 properties
+1254.001  2 properties
+1258.002  6 properties
+1258.003  3 properties
+1259.000  2 properties
+1259.001  1 properties
+1259.002  2 properties
+1259.003  2 properties
+1259.004  1 properties
+1259.005  1 properties
+1260.000  2 properties
+1261.000  3 properties
+1261.001  1 properties
+1262  8 properties
+1263.000  14 properties
+1264.000  2 properties
+1264.001  2 properties
+1264.002  3 properties
+749 documents, 1035 properties
+
+thread 'every_header_parses' panicked at cli/governs/tests/record.rs:84:5:
+
+llp/1240.004-graphql-post-cache-and-kept-conditional-revalidation.rfc.md:13: `1240.004/graphql-post-coalesce-and-cache`: the check must be one backticked command, or `—`
+llp/1240.004-graphql-post-cache-and-kept-conditional-revalidation.rfc.md:15: `1240.004/no-cross-account-or-hello-leak`: the check must be one backticked command, or `—`
+llp/1240.005-apple-off-main-image-lookup-scroll-priority-and-transport-tuning.rfc.md:13: `1240.005/apple-off-main-disk-lookup`: the check must be one backticked command, or `—`
+llp/1240.006-web-immutable-assets-hero-hints-and-kept-hydration.rfc.md:13: `1240.006/content-hashed-immutable-web-assets`: the check must be one backticked command, or `—`
+llp/1240.006-web-immutable-assets-hero-hints-and-kept-hydration.rfc.md:14: `1240.006/above-fold-hero-image-hints`: the check must be one backticked command, or `—`
+llp/1240.006-web-immutable-assets-hero-hints-and-kept-hydration.rfc.md:15: `1240.006/web-kept-first-paint`: the check must be one backticked command, or `—`
+llp/1243.002-compiled-once-components-core-and-web.rfc.md:13: `1243.002/hello-zero-cost`: the check must be one backticked command, or `—`
+llp/1243.002-compiled-once-components-core-and-web.rfc.md:14: `1243.002/core-native-components`: status `holds (Slices A1 + B)` is not holds, fails or unmeasured
+llp/1243.002-compiled-once-components-core-and-web.rfc.md:15: `1243.002/web-component-factories`: status `holds (Slices A2 + B)` is not holds, fails or unmeasured
+llp/1243.002-compiled-once-components-core-and-web.rfc.md:16: `1243.002/shop-real-reuse`: status `holds (Slices A + B)` is not holds, fails or unmeasured
+llp/1243.003-p12-session-state-and-incremental-compilation.rfc.md:13: `1243.003/zero-compiler-thread-locals`: the check must be one backticked command, or `—`
+llp/1243.003-p12-session-state-and-incremental-compilation.rfc.md:15: `1243.003/warm-dev-and-preflight`: the check must be one backticked command, or `—`
+llp/1245.000-content-owners-local-safe-areas-and-duo-posture.rfc.md:14: `1245.000/scroll-padding`: the check must be one backticked command, or `—`
+llp/1245.000-content-owners-local-safe-areas-and-duo-posture.rfc.md:15: `1245.000/first-section`: the check must be one backticked command, or `—`
+llp/1245.000-content-owners-local-safe-areas-and-duo-posture.rfc.md:16: `1245.000/controller-margins`: the check must be one backticked command, or `—`
+llp/1245.000-content-owners-local-safe-areas-and-duo-posture.rfc.md:18: `1245.000/grouped-sides`: the check must be one backticked command, or `—`
+llp/1245.000-content-owners-local-safe-areas-and-duo-posture.rfc.md:19: `1245.000/scroll-padding-math`: the check must be one backticked command, or `—`
+llp/1245.000-content-owners-local-safe-areas-and-duo-posture.rfc.md:21: `1245.000/owner-report-turn`: the check must be one backticked command, or `—`
+llp/1251-list-row-pairs-and-page-facts.research.md:9: `**Implementation note, 2026-12-12.** Fieldbook consumes `exactPage().hasFocus` on macOS (LLP 1253.000 D3). The plan crate owns `Page` and the analysis crate re-exports it. The audit below describes the state on the publication date. Other page fields retain their bake defaults.` is not a header line `**Label:** value`: the colon closes the label, inside the bold
+llp/1254.000-contract-slate-expr-if-line-continuations-and-const.rfc.md:15: a row has 4 cells, not 6; a cell holds no `|`
+llp/1258.000-macos-metal-pacing-and-snapshot-readback.rfc.md:14: `1258.000/macos-occlusion-and-focus-lifecycle`: status `verified (hostless + `exact_world_set_focus` FFI unit tests green; onscreen unlocked display verification pending interactive console)` is not holds, fails or unmeasured
+llp/1258.000-macos-metal-pacing-and-snapshot-readback.rfc.md:15: `1258.000/executor-wait-resume-and-rest-preserved`: status `verified (22/22 `frame_executor` + 13/13 `m3_m4` passing, including `wait_resumes_in_loop_auto_paused_source_instead_of_resting`)` is not holds, fails or unmeasured
+llp/1258.000-macos-metal-pacing-and-snapshot-readback.rfc.md:16: `1258.000/cfg-gated-present-time-snapshot`: status `verified (`apps/vector-swarm` 4,266 colors & `apps/plant-life` 71,025 colors upright under `MTL_DEBUG_LAYER=1`; `--release` probe `world_snapshot_captured: false`, 0 snapshot symbols, +0 B snapshot cost)` is not holds, fails or unmeasured
+llp/1258.001-macos-controls-desktop-wiring-and-host-commands.rfc.md:14: `1258.001/product-gated-host-appkit`: status `verified (`exact-scene` + `cfg_matrix` green; `exact check ios` refuses unpresented `checkbox` while `exact check macos` passes `apps/plant-life` and showcase app)` is not holds, fails or unmeasured
+llp/1258.001-macos-controls-desktop-wiring-and-host-commands.rfc.md:15: `1258.001/native-macos-form-controls-and-typed-dispatch`: status `verified (live macOS probe: `select:ctrl-select:de`, `toggle:ctrl-check`, `toggle:ctrl-switch`, `range:ctrl-range:75` all mutated state cleanly; `apps/hello --release` links 0 form-control symbols)` is not holds, fails or unmeasured
+llp/1258.001-macos-controls-desktop-wiring-and-host-commands.rfc.md:16: `1258.001/host-gated-popover-contextmenu-shortcuts-windows`: status `verified (live macOS probe: `shortcut:Meta+K` -> `shortcut:cmd-k`; `contextmenu:ctx-trigger` -> `["Duplicate Item", "-", "Pinned", "Delete Item"]`; repeated `openWindow("/settings", reuse=true)` -> `window_count: 2`)` is not holds, fails or unmeasured
+llp/1258.001-macos-controls-desktop-wiring-and-host-commands.rfc.md:17: `1258.001/gated-app-scheme-ordered-focus-and-focus-events`: status `verified (live macOS probe: `autofocus` focused `note-input` at boot; `blur()`/`focus()` round-tripped; `setScheme("dark")` matched `--exact-appearance dark` with 0 differing pixels; `apps/hello` links 0 `HostCommand` symbols)` is not holds, fails or unmeasured
+llp/1258.003-button-sizing-layered-shadows-and-admission-parity.rfc.md:14: `1258.003/native-button-caption-sizing-policy`: status `verified` is not holds, fails or unmeasured
+llp/1258.003-button-sizing-layered-shadows-and-admission-parity.rfc.md:16: `1258.003/generated-layered-inset-box-shadow`: status `verified (`ShadowWire` round-trip + W1 seeds green; PIL + visual inspection confirm unclipped multi-layer purple/dark outer shadows and crisp inset shadows under `overflow="hidden"`; `apps/hello` links 0 shadow symbols)` is not holds, fails or unmeasured
+llp/1258.003-button-sizing-layered-shadows-and-admission-parity.rfc.md:17: `1258.003/core-admissions-and-lean-frame-timer`: status `verified (14/14 `exact-core-difftest` tests pass with 28/28 admitted `corpus/timers`, 5/5 `every(frame)`, and 4/4 `corpus/trace` `equal` against Lean; real macOS `every(frame)` + `after(250, stop)` app built and verified running 14 frames and stopping cleanly)` is not holds, fails or unmeasured
+llp/1258.003-button-sizing-layered-shadows-and-admission-parity.rfc.md:19: `1258.003/inset-grouped-and-shared-target-check`: status `verified (`exact check macos` passes `apps/plant-life`, `apps/shop`, `apps/caltrain`, and `listStyle="inset-grouped"`, while refusing `style.backdrop_filter` and `list.window-insets` with actionable fixes in 33 ms; `exact check ios` refuses unpresented controls)` is not holds, fails or unmeasured
+llp/1259.000-option-and-string-match-ergonomics.rfc.md:16: a row has 4 cells, not 5; a cell holds no `|`
+llp/1001-kernel-v1.spec.md:5: `**Governs:**` pattern `textflow/` matches no tracked file
+llp/1001-kernel-v1.spec.md:5: `**Governs:**` pattern `svg-filter/` matches no tracked file
+llp/1172.004-layout-and-text-at-full-speed.rfc.md:13: `1172.004/chrome-parity`: `cargo test -p exact-kernel`: `exact-kernel` is not a package of the workspace
+llp/1172.004-layout-and-text-at-full-speed.rfc.md:14: `1172.004/incremental-equals-fresh`: `cargo test -p exact-kernel --test it layout_equality`: `exact-kernel` is not a package of the workspace
+llp/1172.004-layout-and-text-at-full-speed.rfc.md:15: `1172.004/line-breaks`: `cargo test -p exact-textflow`: `exact-textflow` is not a package of the workspace
+llp/1172.004-layout-and-text-at-full-speed.rfc.md:6: `**Governs:**` pattern `textflow/` matches no tracked file
+llp/1172.004-layout-and-text-at-full-speed.rfc.md:6: `**Governs:**` pattern `svg-filter/` matches no tracked file
+llp/1172.023.000-the-scene.spec.md:14: `1172.023.000/change-is-a-fresh-walk`: `cargo test -p exact-scene --test changes changes_equal_a_fresh_walk`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:15: `1172.023.000/order-and-identity`: `cargo test -p exact-scene --test changes seeded_a_revision_that_names_the_wrong_base`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:16: `1172.023.000/node-generation`: `cargo test -p exact-scene --test changes seeded_a_node_published_with_a_stale_generation`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:18: `1172.023.000/hit-regions`: `cargo test -p exact-scene --test changes hit`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:19: `1172.023.000/total-vocabulary`: `cargo test -p exact-scene --test vocabulary`: exact-scene has no test target `vocabulary`
+llp/1172.023.000-the-scene.spec.md:22: `1172.023.000/entries`: `cargo test -p exact-scene --test changes seeded_a_navigation_entry_missing_after_a_push`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:26: `1172.023.000/derived-not-carried`: `cargo test -p exact-scene --test changes the_notes_slice_publishes_entries_names_and_roles`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:27: `1172.023.000/unwritten-metrics-absent`: `cargo test -p exact-scene --test changes a_font_size_is_published_only_where_an_author_wrote_one`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:28: `1172.023.000/tables-left-out-refuse`: `cargo test -p exact-scene --test changes a_whole_snapshot_of_the_core_tables_refuses_a_fact_it_leaves_out`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:29: `1172.023.000/top-entry-takes-input`: `cargo test -p exact-scene --test changes top_entry`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:30: `1172.023.000/catch-up`: `cargo test -p exact-scene --test changes order::`: exact-scene has no test target `changes`
+llp/1172.023.000-the-scene.spec.md:35: `1172.023.000/row-pairs`: `cargo test -p exact-scene --test row_pairs`: exact-scene has no test target `row_pairs`
+llp/1172.023.000-the-scene.spec.md:45: `1172.023.000/colour-roles`: `cargo test -p exact-scene --test colour_roles`: exact-scene has no test target `colour_roles`
+llp/1177.019-vector-drawing-on-uikit.research.md:6: `**Governs:**` pattern `scene/src/vector.rs` matches no tracked file
+llp/1196-verifiable-programs-by-construction.rfc.md:6: `**Governs:**` pattern `engine/host/` matches no tracked file
+llp/1210.000-reactive-documents-and-streamed-widgets.rfc.md:13: `1210.000/zero-cost-unused`: `cargo test -p exact-static-web --lib sdui::tests::seeded_sdui_web_chunks_fit_brotli_ceilings_and_stay_zero_bytes_on_hello && cargo test -p exact-scene --test colour_roles && cargo test -p exact-apple-session --test source_contract`: exact-scene has no test target `colour_roles`
+llp/1212-declarative-typed-routing.rfc.md:20: `1212/zero-unrouted-cost`: `cargo test -p exact-static-web --test declarative_routing_1209 unrouted_hello_and_interactive_apps_emit_zero_router_or_codec_bytes && cargo test -p exact-engine-host --test queries unused_query_table_costs_hello_no_plan_bytes && cargo test -p exact-apple-tool --lib selection::tests::hello`: `exact-engine-host` is not a package of the workspace
+llp/1237.000-decouple-core-apple-products-from-kernel-and-taffy.rfc.md:15: `1237.000/helper-parity`: `cargo test -p exact-apple-tool --test core_decoupling schema_text_and_helpers_match_exact_kernel_parity`: no `#[test]` function the command builds is selected by `schema_text_and_helpers_match_exact_kernel_parity`
+
+---- every_tracked_path_is_governed stdout ----
+.github/  LLP 1172.025 (Path)
+agent/  LLP 1213.002 (Within)
+android/  LLP 1172.001 (Path)
+apple/  LLP 1172.001 (Path)
+apps/  LLP 1172.013 (Path)
+auth/  LLP 1146 (Path)
+canvas/  LLP 1177 (Path)
+canvas-painter/  LLP 1187 (Path)
+cli/  LLP 1172.025 (Path)
+color/  LLP 1172.004 (Path)
+contract/  LLP 1172.013 (Path)
+copied/  LLP 1177 (Path)
+data/  LLP 1172.005 (Path)
+defects/  LLP 1172.025 (Path)
+delivery/  LLP 1172.014 (Path)
+diag/  LLP 1172.025 (Path)
+engine/  LLP 1172.005 (Path)
+explore/  LLP 1172.005 (Path)
+explore-engine/  LLP 1172.005 (Path)
+filesystem/  LLP 1177 (Path)
+forma/  LLP 1172.020 (Path)
+fs/  LLP 1198 (Path)
+game/  LLP 1183 (Path)
+gpu/  LLP 1183 (Path)
+grants/  LLP 1177 (Path)
+host/  LLP 1172.002.001 (Within)
+issues/  LLP 1177 (Path)
+js/  LLP 1172.005 (Path)
+kernel/  LLP 1172.004 (Path)
+layout/  LLP 1186 (Path)
+llp/  LLP 1177 (Path)
+loader/  LLP 1172.000 (Path)
+location/  LLP 1172.007 (Path)
+logic/  LLP 1172.008 (Path)
+loop/  LLP 1172.025 (Path)
+markdown/  LLP 1177 (Path)
+model/  LLP 1172.005 (Path)
+modules/  LLP 1172.008 (Path)
+motion/  LLP 1172.004 (Path)
+num/  LLP 1172.004 (Path)
+painted/  LLP 1172.023.000 (Path)
+piece-table/  LLP 1177.010 (Path)
+plan/  LLP 1162.000 (Path)
+route/  LLP 1172.007 (Path)
+rules/  LLP 1177 (Path)
+scene/  LLP 1172.001 (Path)
+scripts/  LLP 1172.025 (Path)
+sdui/  LLP 1210.000 (Path)
+secrets/  LLP 1198 (Path)
+semantics/  LLP 1172.024 (Path)
+session/  LLP 1172.025 (Path)
+store/  LLP 1172.026.004 (Path)
+studio/  LLP 1172.020 (Path)
+svg-parse/  LLP 1221.000 (Path)
+text/  LLP 1186 (Path)
+toolchain/  LLP 1172.025 (Path)
+tools/  LLP 1172.011 (Within)
+trust/  LLP 1193 (Path)
+vector/  LLP 1177.019 (Path)
+web/  LLP 1172.011 (Path)
+
+thread 'every_tracked_path_is_governed' panicked at cli/governs/tests/record.rs:111:5:
+
+trials/: no LLP governs it
+host/trials/watchos/Conformance.swift: no `**Governs:**` line covers it
+host/trials/watchos/Counter.contract: no `**Governs:**` line covers it
+host/trials/watchos/Info.plist: no `**Governs:**` line covers it
+host/trials/watchos/Makefile: no `**Governs:**` line covers it
+host/trials/watchos/Styled.contract: no `**Governs:**` line covers it
+host/trials/watchos/WatchApp.swift: no `**Governs:**` line covers it
+host/trials/watchos/WatchDriver.swift: no `**Governs:**` line covers it
+host/windows/Cargo.toml: no `**Governs:**` line covers it
+host/windows/src/lib.rs: no `**Governs:**` line covers it
+host/windows/src/main.rs: no `**Governs:**` line covers it
+host/windows/src/win32.rs: no `**Governs:**` line covers it
+host/windows/tests/tally.contract: no `**Governs:**` line covers it
+host/windows/tests/window.rs: no `**Governs:**` line covers it
+trials/tvos/Info.plist: no `**Governs:**` line covers it
+trials/tvos/README.md: no `**Governs:**` line covers it
+trials/tvos/Remote.swift: no `**Governs:**` line covers it
+trials/tvos/Television.swift: no `**Governs:**` line covers it
+trials/tvos/app.contract: no `**Governs:**` line covers it
+trials/tvos/tests/Play.swift: no `**Governs:**` line covers it

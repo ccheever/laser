@@ -1,0 +1,35 @@
+// Local ScopeTable provider for the private address-stability test.
+// Insertion order selects a slab page. Growing the directory leaves
+// each live row's offset unchanged. Slot 0xffffffff signals exhaustion.
+fn gc_frames_page_slot(edit pages: Slice[u32], count, index: u32) -> u32:
+	facets fuel
+	let page=index/512
+	let offset=index%512
+	if count>pages.len or count>8388608: return 4294967295
+	for i in 0..<count:
+		if pages[i]==page: return i*512+offset
+	if count>=pages.len or count>=8388608: return 4294967295
+	if count==8388607 and offset==511: return 4294967295
+	pages[count]=page
+	return count*512+offset
+
+fn gc_frames_test_pages(high, first, second, present, reads: u32) -> bool:
+	facets fuel
+	var pages: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u32, 1024]=fixed_new()
+	let pinned=gc_frames_page_slot(edit pages: pages.as_mut_slice(), count: 0, index: high)
+	if pinned>=512: return false
+	rows[pinned]=1
+	var count: u32=1
+	for i in 0..<512:
+		let at=gc_frames_page_slot(edit pages: pages.as_mut_slice(), count:, index: i)
+		if at>=rows.len or rows[at]!=0: return false
+		rows[at]=1
+		count=2
+	if pages[0]!=first or pages[1]!=second: return false
+	let at=gc_frames_page_slot(edit pages: pages.as_mut_slice(), count:, index: high)
+	if at!=pinned or rows[at]!=present: return false
+	rows[at]+=1
+	let again=gc_frames_page_slot(edit pages: pages.as_mut_slice(), count:, index: high)
+	if again!=pinned or rows[again]!=present+reads: return false
+	return gc_frames_page_slot(edit pages: pages.as_mut_slice(), count:, index: 512)==4294967295

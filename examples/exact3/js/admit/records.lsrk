@@ -1,0 +1,57 @@
+record JaCursor:
+  pos: u32
+  line: u32
+  used: u32
+  count: u32
+  templates: u32
+  parens: u32
+  chunk: bool
+
+record JaToken:
+  k: u32
+  line: u32
+  start: u32
+  end: u32
+  lo: u32
+  hi: u32
+
+record JaKey:
+  state: u32
+  close: u32
+  lo: u32
+  hi: u32
+  word: u32
+
+record JaSite:
+  code: u32
+  tag: u32
+  line: u32
+  start: u32
+  end: u32
+  inside: bool
+  shorthand: bool
+  lo: u32
+  hi: u32
+  member: bool
+  left: u32
+  right: u32
+  next: u32
+
+record JaReport:
+  refused: u32
+  traps: u32
+  bridges: u32
+  probes: u32
+  used: u32
+
+record JaContext:
+  braces: u32
+  classes: u32
+  parens: u32
+  functions: u32
+  pending: u32
+  pending_expr: bool
+  pending_async: bool
+  last_expr: bool
+  frame: u32
+  lhs: bool

@@ -1,0 +1,98 @@
+fn gs_replay_backing(data: Slice[u8]) -> bool:
+	var primary: FixedArray[u64, 8]=fixed_new()
+	var fallback: FixedArray[u64, 8]=fixed_new()
+	primary[0]=9223372036854775808
+	primary[1]=1
+	fallback[1]=3
+	primary[7]=9223372036854775808
+	if gs_backed_run(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 62, past: 67)!=(as_u64(1)<<32|as_u64(65)<<16|63): return false
+	if gs_backed_run(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 65, past: 67)!=(as_u64(2)<<32|as_u64(66)<<16|65): return false
+	if gs_backed_run(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 510, past: 512)!=(as_u64(1)<<32|as_u64(512)<<16|511): return false
+	let n=data.len/540
+	for i in 0..<n:
+		let p=i*540
+		primary[0]=data.read_u64_le(p)
+		fallback[0]=data.read_u64_le(p+8)
+		var start=data.read_u32_le(p+16)
+		let past=data.read_u32_le(p+20)
+		var count: u32=0
+		for k in 0..<64:
+			let action=gs_page_origin(primary: primary[0], fallback: fallback[0], bit: k)
+			if action!=data.read_u32_le(p+284+k*4): return false
+			let run=gs_backed_run(primary: primary.as_slice(), fallback: fallback.as_slice(), start:, past:)
+			if run==0: continue
+			let row=as_u32(run&65535)
+			let end=as_u32((run>>16)&65535)
+			let source=as_u32(run>>32)
+			if (row|(end<<8)|(source<<16))!=data.read_u32_le(p+28+k*4): return false
+			start=end
+			count+=1
+		if count!=data.read_u32_le(p+24): return false
+	return true
+
+fn gs_replay_deriveops(data: Slice[u8]) -> bool:
+	var present: FixedArray[u64, 8]=fixed_new()
+	var picked: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<8:
+		present[i]=18446744073709551615
+		picked[i]=18446744073709551615
+	for i in 0..<9:
+		let ok=gs_derive_whole(present: present.as_slice().take(i), picked: picked.as_slice().take(i), watched: false)
+		if ok!=(i==1 or i==8): return false
+	if gs_derive_whole(present: present.as_slice(), picked: picked.as_slice(), watched: true): return false
+	if gs_derive_whole(present: present.as_slice(), picked: picked.as_slice().take(1), watched: false): return false
+	picked[7]=18446744073709551614
+	if gs_derive_whole(present: present.as_slice(), picked: picked.as_slice(), watched: false): return false
+	let n=data.len/44
+	for i in 0..<n:
+		let p=i*44
+		present[0]=data.read_u64_le(p)
+		picked[0]=data.read_u64_le(p+8)
+		let old=data.read_u64_le(p+16)
+		let force=data.read_u32_le(p+24)!=0
+		let whole=gs_derive_whole(present: present.as_slice().take(1), picked: picked.as_slice().take(1), watched: false)
+		if whole!=(data.read_u32_le(p+28)!=0): return false
+		let selected=gs_derive_rows(present: present[0], picked: data.read_u64_le(p+8))
+		if selected!=data.read_u64_le(p+32): return false
+		var writes: u32=0
+		if gs_derive_insert(selected:, existing: old, force:):
+			for j in 0..<64:
+				if ((selected>>j)&1)!=0: writes+=1
+			if whole: writes=1
+		if writes!=data.read_u32_le(p+40): return false
+	return true
+
+fn gs_replay_watchops(data: Slice[u8]) -> bool:
+	if gs_watch_close(closing: false, poisoned: false, ignore_poison: false, pending: false)!=1: return false
+	if gs_watch_close(closing: true, poisoned: true, ignore_poison: false, pending: true)!=0: return false
+	if gs_watch_close(closing: true, poisoned: true, ignore_poison: true, pending: true)!=2: return false
+	if gs_watch_close(closing: true, poisoned: false, ignore_poison: false, pending: false)!=0: return false
+	if gs_watch_close(closing: true, poisoned: false, ignore_poison: false, pending: true)!=2: return false
+	var keys: FixedArray[u32, 64]=fixed_new()
+	let n=data.len/32
+	for i in 0..<n:
+		let p=i*32
+		let copies=data.read_u32_le(p)
+		let length=7*copies
+		var found: u32=0
+		for page in 0..<2:
+			var previous: u64=18446744073709551615
+			let chunks=(length+63)/64
+			for j in 0..<chunks:
+				var used: u32=0
+				for k in 0..<64:
+					let at=j*64+k
+					if at>=length: break
+					let group=at/copies
+					// The watch fixture takes the first two and last
+					// row of each page plus the first out-of-range row.
+					keys[k]=(group/3)*64+group%3
+					if group%3==2: keys[k]+=61
+					used+=1
+				let kept=gs_watch_batch(edit keys: keys.as_mut_slice(), used:, first: page*64, past: page*64+64, previous:)
+				for k in 0..<kept:
+					if found>=6 or keys[k]!=data.read_u32_le(p+8+found*4): return false
+					previous=as_u64(keys[k])
+					found+=1
+		if found!=data.read_u32_le(p+4): return false
+	return true

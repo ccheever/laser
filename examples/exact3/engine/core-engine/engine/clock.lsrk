@@ -1,0 +1,21 @@
+// Cursor 0 starts one drive. A tracked run borrows the turn suffix only
+// after calling the publisher. Tokens 5 and up identify individual turns.
+// A Rust slice of Turn cannot approach the top five u64 offsets.
+@export_abi
+fn ce_clock_next(prior, count: u64, selected: bool) -> u64:
+	if prior==0:
+		if selected: return 1
+		return 3
+	if prior==1: return 2
+	if prior==2: return 4
+	if prior==3: return 0
+	if prior-4>=count or prior==18446744073709551615: return 0
+	return prior+1
+
+// Only ClockFired carries a candidate owner. Missing steps and unscheduled
+// steps are different inputs. Neither consumes a wake.
+@export_abi
+fn ce_clock_turn(edit wakes: Slice[u64], owner: u64, fired, step, scheduled, accepted, commit_refused: bool) -> u32:
+	facets no_gc, fuel
+	if not fired or not step: return 0
+	return ce_lifecycle_spend(edit wakes:,owner:,scheduled:,accepted:,commit_refused:)

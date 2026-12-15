@@ -1,0 +1,92 @@
+// One dense ten-word Copy column. The owner holds two banks and a
+// per-page directory. A pinned bank remains immutable until release.
+// Directory bits 0 and 1 choose the live and captured banks. Bit 2
+// marks a copy in this counter epoch. Bits 3..10 mark 64-row pieces.
+record GcCopyColumn:
+	n: u32
+	rows: u32
+	pages: u32
+	stride: u32
+	held: bool
+	copies: u64
+	writes: u64
+	pieces: u64
+
+fn gc_column_new(edit memory: Slice[u32], n, rows: u32) -> GcCopyColumn:
+	var c=GcCopyColumn(n: 0, rows: 0, pages: 0, stride: 0, held: false, copies: 0, writes: 0, pieces: 0)
+	if rows!=64 and rows!=512: return c
+	if n>memory.len/20: return c
+	let pages=(n+rows-1)/rows
+	if memory.len-n*20<pages: return c
+	c.n=n
+	c.rows=rows
+	c.pages=pages
+	c.stride=n*10
+	for i in 0..<pages:
+		memory[i]=0
+	return c
+
+fn gc_column_checkpoint(edit c: GcCopyColumn, edit memory: Slice[u32]) -> bool:
+	if c.held or c.rows==0: return false
+	let pages=c.pages
+	for i in 0..<pages:
+		memory[i]=(memory[i]&0xfffffffd)|((memory[i]&1)<<1)
+	c.held=true
+	return true
+
+fn gc_column_restore(edit c: GcCopyColumn, edit memory: Slice[u32]) -> bool:
+	if not c.held: return false
+	let pages=c.pages
+	for i in 0..<pages:
+		memory[i]=(memory[i]&0xfffffffe)|((memory[i]>>1)&1)
+	return true
+
+fn gc_column_release(edit c: GcCopyColumn) -> bool:
+	if not c.held: return false
+	c.held=false
+	return true
+
+fn gc_column_reset(edit c: GcCopyColumn, edit memory: Slice[u32]) -> bool:
+	if c.rows==0: return false
+	c.copies=0
+	c.writes=0
+	c.pieces=0
+	let pages=c.pages
+	for i in 0..<pages:
+		memory[i]=memory[i]&3
+	return true
+
+fn gc_column_word(c: GcCopyColumn, memory: Slice[u32], row: u32, captured: bool) -> u32:
+	if row>=c.n or (captured and not c.held): return GS_NONE
+	let directory=memory[row/c.rows]
+	var bank=directory&1
+	if captured: bank=(directory>>1)&1
+	return c.pages+bank*c.stride+row*10
+
+// Mutate only after the row is checked. Copy a shared page once, then
+// write other rows in that page directly until another checkpoint.
+fn gc_column_write(edit c: GcCopyColumn, edit memory: Slice[u32], row, lane, word: u32) -> bool:
+	if row>=c.n or lane>=10: return false
+	let page=row/c.rows
+	var flags=memory[page]
+	var bank=flags&1
+	if c.held and bank==((flags>>1)&1):
+		let first=page*c.rows
+		var length=c.n-first
+		if length>c.rows: length=c.rows
+		let src=c.pages+bank*c.stride+first*10
+		bank=bank^1
+		let dst=c.pages+bank*c.stride+first*10
+		let count=length*10
+		for i in 0..<count:
+			memory[dst+i]=memory[src+i]
+		c.copies+=1
+		flags=(flags&2)|bank|4
+	let mask=as_u32(8)<<((row%c.rows)/64)
+	if (flags&4)!=0 and (flags&mask)==0:
+		c.pieces+=1
+		flags=flags|mask
+	memory[page]=flags
+	memory[c.pages+bank*c.stride+row*10+lane]=word
+	c.writes+=1
+	return true

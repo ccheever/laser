@@ -1,0 +1,8 @@
+record Cell:
+	next: u32
+record Cursor:
+	slot: u32
+fn set(edit rows: Slice[Cell], c: Cursor) -> u32:
+	let slot=c.slot
+	rows[slot].next=c.slot+1
+	return 1

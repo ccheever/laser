@@ -1,0 +1,39 @@
+file	line	was	became	reason
+digest.lsrk	17	off <= 60	true	off is four times an index in 0 through 15. The largest offset is 60.
+digest.lsrk	24	<	<=	The extra iteration at 64 skips the inner i < 64 block. The counter is dead after this loop.
+digest.lsrk	51	koff <= 252	true	The 64 rounds use koff = 4*r for r in 0 through 63. The upper bound is 252.
+ignore.lsrk	61	start>s.len	false	For start >= length the whitespace loop is empty and returns length. The following EOF check returns the same -2 before a read.
+ignore.lsrk	61	>	>=	For start >= length the whitespace loop is empty and returns length. The following EOF check returns the same -2 before a read.
+merge.lsrk	25	<	<=	Only a singleton can enter with width == n. The inner loop has no pair, then base_merge_step returns zero. No storage changes.
+number.lsrk	121	n!=1 or a[0]!=0	true	An extra one-bit shift of the single zero limb preserves the zero remainder, used count and rounding decision.
+number.lsrk	324	<=	<	At k == min_k the magnitude is below 1e-324 or 1e-46 respectively, less than half the minimum subnormal. The exact path rounds to the same signed zero.
+number.lsrk	327	<=	<	At the positive exact-power cutoff the product is an exactly representable input times an exact power of ten. The medium path rounds that same integer product once to nearest even.
+order.lsrk	16	true	false	The private sift result is assigned to an unused local in both loops. Only its writes to the permutation are observable.
+pull.lsrk	167	<	<=	The preceding low-surrogate rejection includes 56320 and returns before this second comparison.
+radix.lsrk	18	>	>=	At at == s.len the remaining length is zero and the second guard rejects before any read.
+radix.lsrk	51	<	<=	When size equals width this only assigns size its current value.
+radix.lsrk	52	>	>=	At at == dst.len the second disjunct already rejects. Formatting even zero needs at least one digit.
+text.lsrk	101	lo==0	false	base_row now runs only for mapped scalars and nonzero context classes. A mapped scalar has an exact row and the first context row starts at zero, so lo cannot stay zero.
+vector.lsrk	24	>	>=	The branch requires a positive count n. When at == count the second comparison already rejects because no source items remain.
+vector.lsrk	67	>	>=	The record extension has n > 0 on this path. At the end of the source the second comparison already rejects.
+libm/integral.lsrk	83	<	<=	The n == 0 power case returned one at entry.
+libm/integral.lsrk	91	<	<=	The n == 0 power case returned one at entry, before reciprocal selection.
+libm/logarithm.lsrk	17	<	<=	x == -1 already returned negative infinity on the previous line.
+libm/logarithm.lsrk	24	<	<=	Both signs of zero already returned negative infinity on the previous line.
+libm/logarithm.lsrk	79	<	<=	At positive zero the first bits comparison is already true. Negative zero already took the small absolute value return.
+libm/power.lsrk	146	<	<=	Zero magnitude has high word zero. It returned from the first magnitude check before this branch.
+libm/power.lsrk	149	<	<=	The half-unit adjustment occurs only after the nonzero magnitude thresholds. Both signed zeros returned earlier.
+libm/power.lsrk	170	<	<=	This sign check requires absolute high bits at least 0x4043687a, excluding zero.
+libm/remainder.lsrk	21	>	>=	When shift equals ey the extra assignment writes back the same value.
+libm/roots.lsrk	13	<	<=	Swapping equal unsigned magnitudes changes neither operand.
+libm/roots.lsrk	59	<	<=	Swapping equal f32 magnitude bits changes neither operand.
+libm/roots.lsrk	65	>	>=	The b == positive infinity case already returned b before NaN selection.
+libm/selection.lsrk	57	>=	>	The zero magnitude return covers 0x80000000 before the comparison.
+libm/single.lsrk	219	<	<=	The up flag changes only at signed zero. base_m_f_integral returns the unchanged bits when the magnitude is zero, before consulting up.
+libm/single.lsrk	590	<	<=	This sign check requires magnitude at least 0x4195b844. Zero cannot reach it.
+libm/trig.lsrk	88	false	true	neg is overwritten from the top chunk before its first read on every path.
+libm/trig.lsrk	173	>	>=	At e0 == 3 the extra assignment computes (3 - 3) / 24 = 0, the initial base.
+toml/reader.lsrk	688	or	and	Only ] at value start or a top-level } changes route. The scalar token is empty and consumes nothing. The enclosing inline table or document immediately rejects the same delimiter at that offset. Arrays handle their own ] before starting an element.
+toml/reader.lsrk	743	padding<0	false	Failed trivia leaves p.pos unchanged. It begins with space, newline, comment or bad CR. The empty scalar consumes none of these bytes. The next trivia scan returns the identical syntax error before publication.
+toml/reader.lsrk	788	true	false	The private document-order function returns an unused flag. Both versions write the same links.
+toml/reader.lsrk	826	<	<=	A successful header path always returns a non-root node of at least 13 words offset. Zero allocation results return bt_full and all other errors are negative.

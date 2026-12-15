@@ -1,0 +1,51 @@
+file	line	class	was	became	result	seconds	source
+actions.lsrk	8	1	or	and	refused	18	if tag==4 or tag==7 or tag==14 or tag==22: return 30
+actions.lsrk	23	1	tag==9	false	refused	40	if tag==9: return 44
+actions.lsrk	28	1	step==31	false	refused	26	if step==31: return 32
+actions.lsrk	32	1	==	!=	refused	33	if step==7: return 76
+actions.lsrk	46	1	code==0	false	refused	22	if code==0: return 1
+actions.lsrk	56	1	forma	false	refused	34	if forma: return 2
+actions.lsrk	84	1	not ok	false	refused	42	if not ok: return 6
+actions.lsrk	92	1	and	or	refused	41	if step==6 and not staged: return 8
+capture.lsrk	17	1	==	!=	refused	7	if need==SE_NONE or as_u32(need)>data.len or as_u32(need>>32)>index.len: return false
+capture.lsrk	18	1	==	!=	refused	16	if (index[0]==0)!=(path.len==0): return false
+capture.lsrk	25	1	true	false	refused	25	return true
+capture.lsrk	39	1	index.len<4 or index[0]==0	false	refused	19	if index.len<4 or index[0]==0: return SE_NONE
+capture.lsrk	43	1	and	or	refused	20	if step==2 and exists: return (item<<32)|3
+capture.lsrk	44	1	>=	>	refused	11	if step>=1 and step<=3:
+capture.lsrk	58	1	result==1	false	refused	23	if result==1:
+capture.lsrk	59	1	held	true	refused	5	if held: return 1
+diagnostic.lsrk	27	1	base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len)	false	refused	26	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+diagnostic.lsrk	27	1	base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len)	true	refused	36	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+diagnostic.lsrk	29	1	==	!=	refused	30	if code==1: return se_render(fmt: b"Read the rule for \x01", a:, b:, edit dst:)
+diagnostic.lsrk	37	1	code==10	true	refused	36	if code==10: return se_render(fmt: b"stale source preimage. The host built \x01, and the edit expects \x02. Close and open the host on the current source, then retry.", a:, b:, edit dst:)
+diagnostic.lsrk	38	1	code==11	false	refused	25	if code==11: return se_render(fmt: b"the token edit: the engine answered \x01", a:, b:, edit dst:)
+diagnostic.lsrk	43	1	code==74	true	refused	40	if code==74: return se_render(fmt: b"captured app.json is missing; restore it or close and reopen the engine host", a:, b:, edit dst:)
+diagnostic.lsrk	44	1	==	!=	refused	19	if code==75: return se_render(fmt: b"no node has test id \x60\x01\x60", a:, b:, edit dst:)
+diagnostic.lsrk	53	1	not host_revision(design: b"", source:, edit dst: held)	true	refused	27	if not host_revision(design: b"", source:, edit dst: held): return false
+effects.lsrk	6	1	depth==0	false	refused	28	if depth==0: return 0
+effects.lsrk	6	1	==	!=	refused	29	if depth==0: return 0
+effects.lsrk	7	1	!=	==	refused	35	if step!=2: return 2
+effects.lsrk	9	1	==	!=	refused	29	let exact=name.len==6 and name.eq_at(0, b".exact")
+effects.lsrk	10	1	>	>=	refused	26	let forma=name.len>6 and name.eq_at(name.len-6, b".forma")
+effects.lsrk	41	1	not ok or state.len!=5	true	refused	24	if not ok or state.len!=5: return 4
+effects.lsrk	42	1	==	!=	refused	19	if step==0: return 1
+effects.lsrk	43	1	step==1	false	refused	21	if step==1:
+journal.lsrk	7	1	<=	<	refused	20	return (tag>=3 and tag<=8) or tag==20 or tag==21
+journal.lsrk	16	1	state.len!=5 or tag>26 or disposition>2	true	refused	17	if state.len!=5 or tag>26 or disposition>2: return 8
+journal.lsrk	16	1	or	and	refused	19	if state.len!=5 or tag>26 or disposition>2: return 8
+journal.lsrk	18	1	==	!=	refused	18	if tag==25:
+journal.lsrk	24	1	state[0]>=4294967295	true	refused	19	if state[0]>=4294967295: return 8
+journal.lsrk	30	1	!=	==	refused	21	if tag==5 and failed and disposition!=2: return 1
+journal.lsrk	37	1	or	and	refused	23	if state.len!=5 or not ok: return 0
+journal.lsrk	38	1	==	!=	refused	15	if step==0: return 1
+journal.lsrk	39	1	step==1	true	refused	27	if step==1: return 2
+journal.lsrk	57	1	tag==13	true	refused	12	if tag==13: return 2
+storage.lsrk	12	1	or	and	refused	24	if current>=2147483647 or as_u64(current)*2<required: return as_u32(required)
+storage.lsrk	32	1	>	>=	refused	27	if need==SE_NONE or as_u32(need>>32)>rows.len or as_u32(need)>data.len: return SE_INVALID
+storage.lsrk	33	1	<=	<	refused	22	if not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21): return SE_INVALID
+storage.lsrk	33	1	==	!=	refused	19	if not ((tag>=3 and tag<=8) or tag==13 or tag==20 or tag==21): return SE_INVALID
+storage.lsrk	40	1	or	and	refused	24	if tag==13 or tag==7:
+storage.lsrk	78	1	rows.len<SE_HEADER or rows[0]>as_u64((rows.len-SE_HEADER)/SE_WIDTH)	false	refused	27	if rows.len<SE_HEADER or rows[0]>as_u64((rows.len-SE_HEADER)/SE_WIDTH): return SE_NONE
+storage.lsrk	83	1	step==1 or step==2	false	refused	18	if step==1 or step==2:
+storage.lsrk	102	1	previous==count	false	refused	17	if previous==count: return SE_INVALID

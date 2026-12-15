@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+keys.lsrk	4	2	+	-	refused
+keys.lsrk	4	2	+	-	refused
+keys.lsrk	4	3	4	3	refused
+keys.lsrk	4	3	4	5	refused
+keys.lsrk	5	1	ordered	true	refused
+keys.lsrk	5	1	ordered	false	refused
+keys.lsrk	5	3	4	5	refused
+keys.lsrk	5	3	4	3	refused
+keys.lsrk	6	1	end>=4294967295 or end>as_u64(capacity)	true	refused
+keys.lsrk	6	1	or	and	refused
+keys.lsrk	6	1	end>=4294967295 or end>as_u64(capacity)	false	refused
+keys.lsrk	6	1	>=	>	refused
+keys.lsrk	6	1	>	>=	refused
+keys.lsrk	6	3	4294967295	4294967294	refused
+keys.lsrk	6	3	4294967295	4294967296	refused
+keys.lsrk	11	1	false	true	refused
+keys.lsrk	12	1	true	false	refused
+keys.lsrk	16	1	true	false	refused
+keys.lsrk	17	1	true	false	refused
+keys.lsrk	18	1	start==GD_NONE	false	SURVIVED
+keys.lsrk	18	1	==	!=	refused
+keys.lsrk	18	1	start==GD_NONE	true	refused
+keys.lsrk	19	3	3	2	refused
+keys.lsrk	19	3	3	4	refused

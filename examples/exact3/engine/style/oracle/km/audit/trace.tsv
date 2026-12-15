@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+trace.lsrk	6	1	not known or not mapped	true	refused	6	if not known or not mapped:
+trace.lsrk	6	1	not known or not mapped	false	refused	6	if not known or not mapped:
+trace.lsrk	9	1	(sites&1)!=0	false	refused	7	if (sites&1)!=0: return 4
+trace.lsrk	9	1	(sites&1)!=0	true	refused	6	if (sites&1)!=0: return 4
+trace.lsrk	10	1	(sites&2)!=0	false	refused	8	if (sites&2)!=0:
+trace.lsrk	10	1	!=	==	refused	7	if (sites&2)!=0:
+trace.lsrk	22	1	or	and	refused	6	if points or row==28 or row==29:
+trace.lsrk	22	1	points or row==28 or row==29	true	refused	6	if points or row==28 or row==29:
+trace.lsrk	25	1	row==75 and value.len==7 and value[0]==35	true	refused	7	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	25	1	==	!=	refused	7	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	25	1	row==75 and value.len==7 and value[0]==35	false	refused	6	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	25	1	==	!=	refused	6	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	30	1	origin>=7 or not winner	false	refused	6	if origin>=7 or not winner: return origin
+trace.lsrk	31	1	not	(removed)	refused	7	if not condition: return 9
+trace.lsrk	32	1	applying	true	refused	7	if applying: return 10
+trace.lsrk	32	1	applying	false	refused	7	if applying: return 10
+trace.lsrk	39	1	not modes	false	refused	6	if not modes: return 2
+trace.lsrk	40	1	not	(removed)	refused	6	if not links: return 3
+trace.lsrk	40	1	not links	false	refused	6	if not links: return 3
+trace.lsrk	45	1	not ok	true	refused	6	if not ok:
+trace.lsrk	45	1	not	(removed)	refused	7	if not ok:
+trace.lsrk	48	1	==	!=	refused	7	if stage==0 and supplied: return 2
+trace.lsrk	48	1	and	or	refused	7	if stage==0 and supplied: return 2
+trace.lsrk	54	1	raw.len>0 and raw[0]==34	false	refused	7	if raw.len>0 and raw[0]==34:
+trace.lsrk	54	1	==	!=	refused	6	if raw.len>0 and raw[0]==34:
+trace.lsrk	63	1	suffix==1	true	refused	6	if suffix==1: return style_write(edit dst:, p: n, s: b"px")
+trace.lsrk	64	1	suffix==2	false	refused	7	if suffix==2: return style_write(edit dst:, p: n, s: b"ff")
+trace.lsrk	72	1	not	(removed)	refused	6	if not known:
+trace.lsrk	75	1	source!=node	false	refused	6	if source!=node:
+trace.lsrk	85	1	<	<=	refused	0	for i in 0..<ends.len:
+trace.lsrk	86	1	style_eq(s: names, lo: start, hi: ends[i], key: name)	false	refused	6	if style_eq(s: names, lo: start, hi: ends[i], key: name): return i
+trace.lsrk	98	1	left==0 or right==0 or as_u32(left)!=as_u32(right)	true	refused	8	if left==0 or right==0 or as_u32(left)!=as_u32(right): return false
+trace.lsrk	101	1	==	!=	refused	6	return i==t[a+1]-1 and j==t[c+1]-1
+trace.lsrk	110	1	winner>4294967295	false	refused	8	if winner>4294967295: return 6
+trace.lsrk	110	1	winner>4294967295	true	refused	6	if winner>4294967295: return 6
+trace.lsrk	114	1	==	!=	refused	7	var equal=left==right
+trace.lsrk	119	1	not es_project(b:, t:, a: right, edit cells: c.as_mut_slice())	true	refused	7	if not es_project(b:, t:, a: right, edit cells: c.as_mut_slice()): return 6
+trace.lsrk	122	1	a[i]!=c[i]	true	refused	6	if a[i]!=c[i]: equal=false
+trace.lsrk	124	1	equal	false	refused	6	if equal: match_id=1
+trace.lsrk	125	1	true	false	refused	6	let failure=es_binding(chosen: match_id, first: 1, modes:, selected: true, links: right!=0)

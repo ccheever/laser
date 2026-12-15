@@ -1,0 +1,6 @@
+file	line	fault	equivalence
+svg_notes.lsrk	92	n==CL_NONE to false	The next call is cl_decimal at CL_NONE. base_padded rejects at > dst.len or size > dst.len-at. Its positive digit count fails even for a maximum-length slice. This returns the same CL_NONE without writing and cl_put keeps this sentinel.
+roles.lsrk	10	> to >=	Only a 64-byte key changes path. Every spelling is at most 34 bytes and punctuation substitution is length preserving. Both paths return CL_NONE with no external writes.
+font_axes.lsrk	15	< to <=	Only a 12-byte fvar table differs. Even a first axis at offset zero needs 16 bytes. No axis can publish and both return mask zero.
+font_axes.lsrk	22	> to >=	At equality s.len-at is zero. Both branches break before reading the axis or changing the mask.
+svg_property.lsrk	59	last==t.len to false	The mutated cursor advances once past the end, fails j<t.len and is never read again. The decoded style ends at or before m[1], which must leave room for the five appended bytes "black" before cl_assets_events runs. The increment therefore fits u32.

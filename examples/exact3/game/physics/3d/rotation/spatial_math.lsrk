@@ -1,0 +1,56 @@
+// Integrate world spin on the left. Normalize by component division before
+// choosing the first nonzero sign in w,x,y,z order.
+pub fn p3_integrate_quat(q: GMQuat, omega: GMV3, dt: f32) -> P3Rotation:
+	let half: f32=0.5
+	let zero: f32=0.0
+	let spin=gm_v3_scale(a: omega, k: half*dt)
+	let d=gm_q_mul(a: GMQuat(x: spin.x, y: spin.y, z: spin.z, w: zero), b: q)
+	let next=GMQuat(x: q.x+d.x, y: q.y+d.y, z: q.z+d.z, w: q.w+d.w)
+	let length=gm_q_length(next)
+	if not gm_valid_length(length): return P3Rotation(status: 2, q: gm_identity())
+	let unit=GMQuat(x: next.x/length, y: next.y/length, z: next.z/length, w: next.w/length)
+	return P3Rotation(status: 0, q: pc_canonical_quat(unit))
+
+fn p3_canonical_vec(v: GMV3) -> GMV3:
+	return GMV3(x: pc_norm_zero(v.x), y: pc_norm_zero(v.y), z: pc_norm_zero(v.z))
+
+pub fn p3_tangent_basis_3d(n: GMV3) -> P3Basis:
+	let x=gm_abs(n.x)
+	let y=gm_abs(n.y)
+	let z=gm_abs(n.z)
+	var axis=gm_v3_z()
+	if x<=y and x<=z:
+		axis=gm_v3_x()
+	else:
+		if y<=z: axis=gm_v3_y()
+	let first=p3_canonical_vec(gm_v3_unit(gm_cross(a: axis, b: n)))
+	return P3Basis(first:, second: p3_canonical_vec(gm_cross(a: n, b: first)))
+
+pub fn p3_mul_vec(m: P3Sym, v: GMV3) -> GMV3:
+	let x=gm_v3_dot(a: GMV3(x: m.xx, y: m.xy, z: m.xz), b: v)
+	let y=gm_v3_dot(a: GMV3(x: m.xy, y: m.yy, z: m.yz), b: v)
+	let z=gm_v3_dot(a: GMV3(x: m.xz, y: m.yz, z: m.zz), b: v)
+	return p3_canonical_vec(GMV3(x:, y:, z:))
+
+fn p3_symmetric(a, b: f32) -> f32:
+	let half: f32=0.5
+	if a==b: return pc_norm_zero(a)
+	return pc_norm_zero(half*a+half*b)
+
+pub fn p3_world_inv_inertia(q: GMQuat, local: P3Sym) -> P3Sym:
+	let x=gm_q_rotate(q:, v: gm_v3_x())
+	let y=gm_q_rotate(q:, v: gm_v3_y())
+	let z=gm_q_rotate(q:, v: gm_v3_z())
+	let a=GMV3(x: x.x, y: y.x, z: z.x)
+	let b=GMV3(x: x.y, y: y.y, z: z.y)
+	let c=GMV3(x: x.z, y: y.z, z: z.z)
+	let u=p3_mul_vec(m: local, v: a)
+	let v=p3_mul_vec(m: local, v: b)
+	let w=p3_mul_vec(m: local, v: c)
+	let xx=pc_norm_zero(gm_v3_dot(a: u, b: a))
+	let yy=pc_norm_zero(gm_v3_dot(a: v, b: b))
+	let zz=pc_norm_zero(gm_v3_dot(a: w, b: c))
+	let xy=p3_symmetric(a: gm_v3_dot(a: u, b: b), b: gm_v3_dot(a: v, b: a))
+	let xz=p3_symmetric(a: gm_v3_dot(a: u, b: c), b: gm_v3_dot(a: w, b: a))
+	let yz=p3_symmetric(a: gm_v3_dot(a: v, b: c), b: gm_v3_dot(a: w, b: b))
+	return P3Sym(xx:, yy:, zz:, xy:, xz:, yz:)

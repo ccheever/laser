@@ -1,0 +1,97 @@
+// Flags in slot zero, then one or two sequences of five words.
+// Keep channel bits even when the 8-bit fallback loses information.
+fn ks_wide_store(c: ColorParsed,at: u32,edit v: Slice[u64]) -> u32:
+	v[at]=f64_to_bits(c.x)
+	v[at+1]=f64_to_bits(c.y)
+	v[at+2]=f64_to_bits(c.z)
+	v[at+3]=f64_to_bits(c.alpha)
+	v[at+4]=as_u64(c.space|(c.missing<<8))
+	return at+5
+
+fn ks_wide_unrounded(c: ColorParsed) -> bool:
+	if c.tag!=1: return false
+	let t=color_unpack(c.rgb)
+	return c.space!=COLOR_SRGB or c.missing!=0 or c.x!=t.x or c.y!=t.y or c.z!=t.z
+
+fn ks_wide_css(c: ColorParsed,text: Slice[u8],pos: u64,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if c.tag==2:
+		// The longest name is 17 bytes and there are at most four
+		// ECMAScript numbers, each of length at most 25.
+		var css: FixedArray[u8,160]=fixed_new()
+		let count=color_css(v: color_written(c),edit output: css.as_mut_slice())
+		return num_bytes(edit dst:,pos:,s: css.as_slice().take(count))
+	var p=pos
+	if ks_wide_unrounded(c):
+		for i in 0..<text.len:
+			p=num_byte(edit dst:,pos: p,c: color_lower(as_u32(text[i])))
+		return p
+	p=num_byte(edit dst:,pos: p,c: 35)
+	let rgba=(c.rgb<<8)|color_byte(c.alpha*255.0)
+	for i in 0..<8:
+		let d=(rgba>>(28-4*i))&15
+		var value=d+48
+		if d>9: value=d+87
+		p=num_byte(edit dst:,pos: p,c: value)
+	return p
+
+fn ks_wide_pair(body: Slice[u8],legacy: bool,edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let split=svg_top_level_comma(body)
+	if split==SVG_BAD: return -1
+	let left=ks_shape_trim(body.take(split))
+	let right=ks_shape_trim(body.tail(split+1))
+	let a=body.tail(left.first).take(left.count)
+	let b=body.tail(split+1+right.first).take(right.count)
+	let light=color_parse(a)
+	let dark=color_parse(b)
+	if light.tag<1 or light.tag>2 or dark.tag<1 or dark.tag>2: return -1
+	if legacy:
+		if light.tag==2 or dark.tag==2: return -1
+		if not ks_wide_unrounded(light) and not ks_wide_unrounded(dark): return -1
+	else if light.tag!=2 and dark.tag!=2: return -1
+	v[0]=1
+	if light.tag==2: v[0]=v[0]|2
+	if dark.tag==2: v[0]=v[0]|4
+	let next=ks_wide_store(c: light,at: 1,edit v:)
+	let end=ks_wide_store(c: dark,at: next,edit v:)
+	var p=num_bytes(edit dst:,pos: 0,s: b"light-dark(")
+	p=ks_wide_css(c: light,text: a,pos: p,edit dst:)
+	p=num_bytes(edit dst:,pos: p,s: b", ")
+	p=ks_wide_css(c: dark,text: b,pos: p,edit dst:)
+	p=num_byte(edit dst:,pos: p,c: 41)
+	return ks_shape_size(p:,cap: dst.len)
+
+@export_abi
+fn ks_wide_parse(text: Slice[u8],legacy: bool,edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if v.len<11: return -1
+	let span=ks_shape_trim(text)
+	let s=text.tail(span.first).take(span.count)
+	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+		return ks_wide_pair(body: s.tail(11).take(s.len-12),legacy:,edit v:,edit dst:)
+	let c=color_parse(s)
+	if legacy:
+		if not ks_wide_unrounded(c): return -1
+	else if c.tag!=2: return -1
+	v[0]=0
+	if c.tag==2: v[0]=6
+	let next=ks_wide_store(c:,at: 1,edit v:)
+	for i in next..<11:
+		v[i]=0
+	let n=ks_wide_css(c:,text: s,pos: 0,edit dst:)
+	return ks_shape_size(p: n,cap: dst.len)
+
+@export_abi
+fn ks_wide_half(dark,hasDark: bool) -> bool:
+	return dark and hasDark
+
+@export_abi
+fn ks_wide_clip(v: Slice[u64]) -> u32:
+	if v.len<5: return 0
+	let space=as_u32(v[4]&255)
+	let missing=as_u32(v[4]>>8)
+	if space>17 or missing>15: return 0
+	let half=ColorWide(x: f64_from_bits(v[0]),y: f64_from_bits(v[1]),z: f64_from_bits(v[2]),alpha: f64_from_bits(v[3]),space:,missing:)
+	let pixel=color_srgb8(half)
+	return (pixel.rgb<<8)|color_byte(pixel.alpha*255.0)

@@ -1,0 +1,113 @@
+// Offsets name validated JSON tokens, zero is None. They borrow the same
+// immutable text/tape pair until it is reused. Tags are STYLE_SCHEMA rows.
+record StyleRange:
+	file: u32
+	start: u32
+	end: u32
+	line: u32
+	col: u32
+	end_line: u32
+	end_col: u32
+
+record StyleOrigin:
+	tag: u32
+	range: u32
+	declaration: u32
+	applying: u32
+	name: u32
+	binding: u32
+	links: u32
+	omitted: u32
+	fallback: u32
+	node: u32
+	property: u32
+	owner: u32
+
+sum StyleDefaultOwner:
+	Platform
+	Css
+
+record StyleValue:
+	node: u32
+	property: u32
+	value: u32
+	origin: u32
+	selection: u32
+
+record StyleTrace:
+	array: u32
+
+record StyleSelectedDeclaration:
+	candidates: u32
+	winner: u32
+	inputs: u32
+
+record StyleSelectionInput:
+	tag: u32
+	name: u32
+	axis: u32
+	value: u32
+	reads: u32
+
+record StyleOmittedReader:
+	token: u32
+	applying: u32
+	alias: u32
+	dial: u32
+	declaration: u32
+	kind: u32
+	value: u32
+
+// Read a canonical result after style_parse. Validated decimal tokens
+// for node and position fields always fit u32.
+fn style_u32(b: Slice[u8], t: Slice[u32], a: u32) -> u32:
+	var x: u32=0
+	let lo=t[a]
+	let hi=t[a+1]
+	for i in lo..<hi:
+		x=x*10+(as_u32(b[i])-48)
+	return x
+
+fn style_read_Range(b: Slice[u8], t: Slice[u32], a: u32) -> StyleRange:
+	return StyleRange(file: style_get(b:, t:, a:, key: b"file"), start: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"start")), end: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"end")), line: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"line")), col: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"col")), end_line: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"end_line")), end_col: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"end_col")))
+
+fn style_read_Origin(b: Slice[u8], t: Slice[u32], a: u32) -> StyleOrigin:
+	return StyleOrigin(tag: style_schema(k: 2, b:, t:, a:), range: style_get(b:, t:, a:, key: b"range"), declaration: style_get(b:, t:, a:, key: b"declaration"), applying: style_get(b:, t:, a:, key: b"applying"), name: style_get(b:, t:, a:, key: b"name"), binding: style_get(b:, t:, a:, key: b"binding"), links: style_get(b:, t:, a:, key: b"links"), omitted: style_get(b:, t:, a:, key: b"record"), fallback: style_get(b:, t:, a:, key: b"default"), node: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"node")), property: style_get(b:, t:, a:, key: b"property"), owner: style_get(b:, t:, a:, key: b"owner"))
+
+fn style_read_Value(b: Slice[u8], t: Slice[u32], a: u32) -> StyleValue:
+	return StyleValue(node: style_u32(b:, t:, a: style_get(b:, t:, a:, key: b"node")), property: style_get(b:, t:, a:, key: b"property"), value: style_get(b:, t:, a:, key: b"value"), origin: style_get(b:, t:, a:, key: b"origin"), selection: style_get(b:, t:, a:, key: b"selection"))
+
+fn style_read_SelectedDeclaration(b: Slice[u8], t: Slice[u32], a: u32) -> StyleSelectedDeclaration:
+	return StyleSelectedDeclaration(candidates: style_get(b:, t:, a:, key: b"candidates"), winner: style_get(b:, t:, a:, key: b"winner"), inputs: style_get(b:, t:, a:, key: b"inputs"))
+
+fn style_read_SelectionInput(b: Slice[u8], t: Slice[u32], a: u32) -> StyleSelectionInput:
+	return StyleSelectionInput(tag: style_schema(k: 6, b:, t:, a:), name: style_get(b:, t:, a:, key: b"name"), axis: style_get(b:, t:, a:, key: b"axis"), value: style_get(b:, t:, a:, key: b"value"), reads: style_get(b:, t:, a:, key: b"reads"))
+
+fn style_read_OmittedReader(b: Slice[u8], t: Slice[u32], a: u32) -> StyleOmittedReader:
+	return StyleOmittedReader(token: style_get(b:, t:, a:, key: b"token"), applying: style_get(b:, t:, a:, key: b"applying"), alias: style_get(b:, t:, a:, key: b"alias"), dial: style_get(b:, t:, a:, key: b"dial"), declaration: style_get(b:, t:, a:, key: b"declaration"), kind: style_get(b:, t:, a:, key: b"kind"), value: style_get(b:, t:, a:, key: b"value"))
+
+fn style_read_owner(b: Slice[u8], t: Slice[u32], a: u32) -> StyleDefaultOwner:
+	if style_is(b:, t:, a:, key: b"\"css\""): return StyleDefaultOwner.Css
+	return StyleDefaultOwner.Platform
+
+// Build a row from a numeric node, unquoted UTF-8 strings and canonical
+// nested tokens. A caller can compose new traces without hand escaping.
+fn style_value_new(node: u32, property,value,origin,selection: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var tmp: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: as_u64(node), is_signed: false, edit dst: tmp.as_mut_slice())
+	var p=style_write(edit dst:, p: 0, s: b"{\"node\":")
+	p=style_copy(edit dst:, p:, s: tmp.as_slice(), lo: 0, hi: as_u32(n))
+	p=style_write(edit dst:, p:, s: b",\"property\":")
+	if p>dst.len: return STYLE_BAD
+	let q=base_quote(s: property, edit dst: dst.tail_mut(p))
+	if q<0: return STYLE_BAD
+	p=style_write(edit dst:, p: p+as_u32(q), s: b",\"value\":")
+	if p>dst.len: return STYLE_BAD
+	let r=base_quote(s: value, edit dst: dst.tail_mut(p))
+	if r<0: return STYLE_BAD
+	p=style_write(edit dst:, p: p+as_u32(r), s: b",\"origin\":")
+	p=style_write(edit dst:, p:, s: origin)
+	if selection.len!=0:
+		p=style_write(edit dst:, p:, s: b",\"selection\":")
+		p=style_write(edit dst:, p:, s: selection)
+	return style_write(edit dst:, p:, s: b"}")

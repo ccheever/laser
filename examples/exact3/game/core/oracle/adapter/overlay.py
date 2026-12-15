@@ -1,0 +1,187 @@
+"""Swap only the covered bodies in a scratch copy. No changes to tests."""
+from pathlib import Path
+import os
+import re
+import shutil
+import sys
+import subprocess
+
+out = Path(sys.argv[1])
+# The standalone Delivery adapter reuses chance and LZ from libgc.a.
+# Only the root check supplies World and Resources in libjoined.a.
+assert sys.argv[2:] in ([], ['--joined'])
+joined = sys.argv[2:] == ['--joined']
+root = out / 'integrated'
+here = Path(__file__).resolve().parent
+reference = Path(os.environ["RUST_TREE"])
+# The Schema overlay owns the initial scratch copy when the full
+# manifest includes it. Reuse its registration and engine changes.
+schema = joined and (out/'checks').exists() and 'schema' in (out/'checks').read_text().splitlines()
+if schema:
+    entry = Path(os.environ['GC_ROOT'])/'schema/oracle/adapter/overlay.py'
+    subprocess.run([sys.executable, entry], cwd=out, check=True)
+else:
+    shutil.copytree(reference, root, symlinks=True)
+src = root / 'game/core/src'
+shutil.copyfile(here / 'chance.rs', src / 'chance.rs')
+shutil.copyfile(here / 'lz.rs', src / 'save/lz.rs')
+mix, = re.findall(r'const GC_CHANCE_ID: u64=(\w+)', (out / 'gc.lsrk').read_text())
+with (src / 'chance.rs').open('a') as f:
+    f.write(f'\npub const CHANCE_ID: u64 = {mix};\n')
+if schema:
+    lib = src / 'lib.rs'
+    code = lib.read_text()
+    for before, after in [('name = "schema", kind = "static"', 'name = "joined", kind = "static"'),
+                          ('env!("SCHEMA_ABI")', 'env!("GC_ABI")')]:
+        assert code.count(before) == 1, before
+        code = code.replace(before, after)
+    lib.write_text(code)
+else:
+    with (src / 'lib.rs').open('a') as f:
+        f.write('''
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod gc {
+    #[link(name = "ARCHIVE", kind = "static")]
+    extern "C" {}
+    include!(env!("GC_ABI"));
+}
+'''.replace('ARCHIVE', 'joined' if joined else 'gc'))
+p = src / 'world.rs'
+s = p.read_text()
+for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
+    pos = s.index('{', s.index('pub fn ' + method + '(')) + 1
+    end = s.index('\n    }', pos)
+    explicit, numbered = method.endswith('_at'), '_n' in method
+    at, index = ('at.0' if explicit else '0'), ('i' if numbered else '0')
+    fault = 'self.store.work().fault(Fault::RollAtWorldTick)' if explicit else 'false'
+    s = (s[:pos] + f'\n        chance::draw(self.seed, self.tick, {at}, key.words(), {index}, '
+         f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
+p.write_text(s)
+if joined:
+    # World supplies the queue that Tree drains. Leave hierarchy
+    # traversal, generation filtering and publication in their owner.
+    s += '\n' + (here/'breaks.rs').read_text()
+    hier = src/'hier.rs'
+    code = hier.read_text()
+    old = 'pub breaks: RefCell<Vec<Entity>>,'
+    assert code.count(old) == 1
+    hier.write_text(code.replace(old, 'pub breaks: RefCell<crate::world::PendingBreaks>,'))
+    start = s.index('        crate::pose::bind_fallback(&mut store);')
+    end = s.index('            outbox: RefCell::default()', start)
+    s = s[:start] + (here / 'construct.rs').read_text() + s[end:]
+    assert s.count('            posed: Revision(0),') == 1
+    s = s.replace('            posed: Revision(0),', '            posed: Revision(plan.posed),')
+    for method, body in {
+        'tick': 'Tick(crate::gc::gc_world_tick(self.tick).unwrap().value)',
+        'hz': 'crate::gc::gc_world_hz(self.schema.registration.hz).unwrap()',
+        'dt': 'crate::gc::gc_world_dt(self.schema.registration.hz).unwrap()',
+    }.items():
+        pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
+        end = s.index('\n    }', pos)
+        s = s[:pos] + '\n        ' + body + s[end:]
+    # Resolve typed holds in Store. Only a missing row asks K to write
+    # a reason. Keep the release Wasm refusal channel of the original.
+    start = s.index('    /// As [`World::get`], failing')
+    s = s[:start] + (here/'missing.rs').read_text() + '\n' + s[start:]
+    for need, get in [('require', 'get'), ('require_mut', 'get_mut')]:
+        old = f'        self.store.{need}(entity)'
+        assert s.count(old) == 1
+        s = s.replace(old, f'''        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+        {{ self.store.{need}(entity) }}
+        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+        {{ self.store.{get}(entity).unwrap_or_else(|| self.missing_component::<C>(entity)) }}''')
+    start = s.index('    fn leaving(&self, what: &str)')
+    end = s.index('    /// Appends a message', start)
+    s = s[:start] + (here / 'emission.rs').read_text() + '\n' + s[end:]
+    start = s.index('        self.leaving("a message")')
+    end = s.index('        let message = Message', start)
+    s = s[:start] + '        self.leaving(0, None);\n' + s[end:]
+    start = s.index('        self.leaving("a cue")')
+    end = s.index('        let (work, mut steps)', start)
+    s = s[:start] + '        self.leaving(1, Some(kind));\n' + s[end:]
+    for old, new in [('        work.add(Count::Cues, 1);\n', ''),
+                     ('self.leaving("a break")', 'self.leaving(2, None)')]:
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    start = s.index("        struct Taken<'w> {", s.index('pub(crate) fn boundaries('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'boundary.rs').read_text().rstrip() + s[end:]
+    start = s.index('        let found = self.capabilities.iter().position(')
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'capability.rs').read_text().rstrip() + s[end:]
+    assert s.count('self.capability_at::<T>()') == 2
+    s = s.replace('fn capability_at<T: Capability>(&self)', 'fn capability_at<T: Capability>(&self, write: bool)')
+    for mode in ('false', 'true'):
+        s = s.replace('self.capability_at::<T>()', f'self.capability_at::<T>({mode})', 1)
+    p.write_text(s)
+    # K chooses the digest source and publication. Rust retains the
+    # opaque paged callback, canonical serializer and cell backing.
+    p = src / 'resources.rs'
+    s = p.read_text()
+    start = s.index('        if content && !rehash {')
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'hash.rs').read_text().rstrip() + s[end:]
+    # The pinned Rust references supply opaque identities. K returns
+    # the ordered writes and the marks and digest options to install.
+    old = '.map(|slot| slot.hash.get().filter(|_| slot.content))'
+    assert s.count(old) == 1
+    s = s.replace(old, """.map(|slot| {
+                    let memo = slot.hash.get();
+                    let saved = crate::gc::gc_resource_capture_digest(
+                        slot.content, memo.is_some(), memo.unwrap_or_default(),
+                    ).unwrap();
+                    saved.known.then_some(saved.digest)
+                })""")
+    start = s.index('        let mut replaced = Vec::new();', s.index('pub fn restore('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'restore.rs').read_text().rstrip() + s[end:]
+    start = s.index('        match (a.as_ref(), b.as_ref()) {', s.index('pub fn retained_difference('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here / 'difference.rs').read_text().rstrip() + s[end:]
+    from writes import write_bridge
+    s = write_bridge(s)
+    p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
+    # Pack the immutable schema once. K selects the physical slot
+    # and handles column refusals before the typed store sees the row.
+    p = src / 'registry.rs'
+    s = p.read_text()
+    for before, after in [
+        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
+        ('Ok(Schema {', '            stage_directory: Default::default(),\n            boundary_hooks: Default::default(),'),
+    ]:
+        assert s.count(before) == 1
+        s = s.replace(before, before + '\n' + after)
+    p.write_text(s)
+    p = src / 'staged.rs'
+    s = p.read_text()
+    for before, after in [
+        ('    staged: Staged,', '    staged: Staged,\n    count: u32,'),
+        ('            staged,', '            staged,\n            count: n,'),
+        ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
+    ]:
+        assert s.count(before) == 1
+        s = s.replace(before, after)
+    s += (here / 'ordinals.rs').read_text()
+    start = s.index('        let found = schema')
+    end = s.index('        let store = &self.world.store;', start)
+    p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])
+    # The host runs operations on its real histories. K schedules their
+    # captures, steps, hashes, diagnostic and release, including early exit.
+    p = src / 'scratch.rs'
+    s = p.read_text()
+    start = s.index('struct Slot {')
+    end = s.index('#[cfg(debug_assertions)]\nmod proof {')
+    s = s[:start] + (here / 'scratch.rs').read_text() + '\n' + s[end:]
+    start = s.index('            write!(f, "scratch ')
+    end = s.index('\n        }', start)
+    s = s[:start] + (here / 'scratch_text.rs').read_text().rstrip() + s[end:]
+    start = s.index('            for _ in 0..ticks {')
+    end = s.index('\n        }', start)
+    s = s[:start] + (here / 'proof.rs').read_text().rstrip() + s[end:]
+    # The release Wasm expansion still passes E0460 to the host.
+    assert s.count('panic!($message);') == 1
+    s = s.replace('panic!($message);', 'scratch_busy($arg);')
+    p.write_text(s)
+for file in (root / 'game').rglob('*.rs'):
+    if 'tests' in file.parts or file.name.endswith('_tests.rs'):
+        assert file.read_bytes() == (reference / file.relative_to(root)).read_bytes()

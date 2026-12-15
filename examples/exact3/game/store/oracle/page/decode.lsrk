@@ -1,0 +1,108 @@
+fn gs_replay_address(data: Slice[u8]) -> bool:
+	let denied: u64=18446744073709551615
+	if gs_page_address(row: 64, rows: 64, offset: 64, stride: 1, size: 128)!=denied: return false
+	if gs_page_address(row: 0, rows: 1, offset: 64, stride: 1, size: 128)!=denied: return false
+	if gs_page_address(row: 0, rows: 64, offset: 63, stride: 1, size: 128)!=denied: return false
+	if gs_page_address(row: 0, rows: 64, offset: 128, stride: 0, size: 64)!=denied: return false
+	if gs_page_address(row: 0, rows: 64, offset: 64, stride: 1, size: 127)!=denied: return false
+	if gs_page_address(row: 0, rows: 512, offset: 64, stride: 1, size: 575)!=denied: return false
+	let n=data.len/48
+	for i in 0..<n:
+		let p=i*48
+		let offset=data.read_u64_le(p+16)
+		let stride=data.read_u64_le(p+24)
+		let size=data.read_u64_le(p+32)
+		let result=gs_page_address(row: data.read_u32_le(p), rows: data.read_u32_le(p+8), offset:, stride:, size:)
+		if result!=data.read_u64_le(p+40): return false
+	return n>0
+
+fn gs_window_check(header: Slice[u8], rows: u32, backing: Slice[u64]) -> bool:
+	var consumed: u32=0
+	while consumed<header.read_u32_le(4):
+		let span=gs_table_segment(header:, rows:, consumed:)
+		if span.count==0: return false
+		let at=gs_table_position(index: span.first, rows:)
+		let words=rows>>6
+		let mask=backing.tail(at.page*words).take(words)
+		if not gs_table_covered(words: mask, row: at.row, count: span.count): return false
+		consumed+=span.count
+	return true
+
+fn gs_window_publish(header: Slice[u8], rows: u32, edit bits: Slice[u64]) -> bool:
+	var consumed: u32=0
+	for turn in 0..<17:
+		let span=gs_table_segment(header:, rows:, consumed:)
+		if span.count==0: return consumed==header.read_u32_le(4)
+		let at=gs_table_position(index: span.first, rows:)
+		if at.row+span.count>rows: return false
+		for j in 0..<span.count:
+			let located=gs_table_position(index: span.first+j, rows:)
+			let slot=located.page*(rows>>6)+located.word
+			if located.page!=at.page or (bits[slot]&located.bits)!=0: return false
+			bits[slot]=bits[slot]|located.bits
+		consumed+=span.count
+	return false
+
+fn gs_window_limits() -> bool:
+	let last=b"\xfe\xff\xff\xff\x01\x00\x00\x00"
+	let edge=gs_table_segment(header: last, rows: 512, consumed: 0)
+	if edge.first!=4294967294 or edge.count!=1: return false
+	if gs_table_segment(header: last, rows: 512, consumed: 2).count!=0: return false
+	let overflow=b"\xff\xff\xff\xff\x01\x00\x00\x00"
+	if gs_table_segment(header: overflow, rows: 64, consumed: 0).count!=0: return false
+	return true
+
+fn gs_replay_windows(data: Slice[u8]) -> bool:
+	if not gs_window_limits(): return false
+	var short: FixedArray[u32, 5]=fixed_new()
+	if gs_table_read(edit plan: short.as_mut_slice(), header: data.take(7), rows: 64, len: 1024): return false
+	if gs_table_segment(header: data.take(7), rows: 64, consumed: 0).count!=0: return false
+	if gs_table_segment(header: data.take(8), rows: 0, consumed: 0).count!=0: return false
+	if gs_table_position(index: 1, rows: 128).page!=GS_NONE: return false
+	var full: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<8: full[i]=18446744073709551615
+	if gs_table_covered(words: full.as_slice().take(2), row: 0, count: 1): return false
+	if gs_table_covered(words: full.as_slice(), row: 0, count: 0): return false
+	if gs_table_covered(words: full.as_slice(), row: 512, count: 1): return false
+	if gs_table_covered(words: full.as_slice(), row: 511, count: 2): return false
+	if not gs_table_covered(words: full.as_slice(), row: 0, count: 512): return false
+	let n=data.len/304
+	for i in 0..<n:
+		let p=i*304
+		let rows=data.read_u32_le(p)
+		let width=data.read_u32_le(p+4)
+		var backing: FixedArray[u64, 16]=fixed_new()
+		var bits: FixedArray[u64, 16]=fixed_new()
+		for j in 0..<16: backing[j]=data.read_u64_le(p+48+j*8)
+		var plan: FixedArray[u32, 5]=fixed_new()
+		var code: u32=0
+		var error: u32=0
+		var pos: u32=4
+		for k in 0..<2:
+			let header=data.tail(p+8+8*k).take(8)
+			let start=pos
+			pos+=8
+			if not gs_table_read(edit plan: plan.as_mut_slice(), header:, rows:, len: 1024):
+				code=5
+				error=start
+				break
+			if not gs_window_check(header:, rows: width, backing: backing.as_slice()):
+				code=6
+				error=start
+				break
+		if code!=data.read_u32_le(p+24) or error!=data.read_u32_le(p+28): return false
+		if pos!=data.read_u32_le(p+32): return false
+		var slots: u32=0
+		var live: u32=0
+		var pages: u32=0
+		if code==0:
+			slots=plan.at(4)
+			live=plan.at(1)
+			pages=plan.at(2)
+			for k in 0..<2:
+				if not gs_window_publish(header: data.tail(p+8+8*k).take(8), rows:, edit bits: bits.as_mut_slice()): return false
+		if slots!=data.read_u32_le(p+36) or live!=data.read_u32_le(p+40): return false
+		if pages!=data.read_u32_le(p+44): return false
+		for j in 0..<16:
+			if bits.at(j)!=data.read_u64_le(p+176+j*8): return false
+	return n>0

@@ -1,0 +1,139 @@
+// Public arena operations. A session image contains offsets, never host
+// pointers. The typed caller can resume it or discard it after a refusal.
+// The wire carries each public NodeId as low and high words.
+fn vl_refs(edit h: Slice[u32],ids: u32) -> u32:
+	facets no_gc, fuel
+	let count=h[ids]
+	let xs=vl_alloc(edit h:, n: count+1)
+	if h[2]!=0: return 0
+	h[xs]=count
+	for i in 0..<count:
+		let lo=ids+1+2*i
+		let child=vl_ref(edit h:, lo: h[lo], hi: h[lo+1])
+		if h[2]!=0: return 0
+		h[xs+1+i]=child
+	return xs
+
+fn vl_put(h: Slice[u32],edit d: Slice[u8],pos,node: u32) -> u32:
+	facets no_gc, fuel
+	let n=vl_word(edit d:, pos:, x: h[node+4])
+	return vl_word(edit d:, pos: n, x: vl_hi(h:, p: node))
+
+fn vl_map(edit h: Slice[u32],pairs: u32) -> u32:
+	facets no_gc, fuel
+	var rows: u32=0
+	let limit11=h[pairs]
+	for i in 0..<limit11:
+		let p=vl_item(h:, a: pairs, i: h[pairs]-1-i)
+		let a=vl_alloc(edit h:, n: 3)
+		if h[2]!=0: return 0
+		h[a]=h[p]
+		h[a+1]=vl_ref(edit h:, lo: h[p+1], hi: h[p+2])
+		h[a+2]=rows
+		rows=a
+	return rows
+
+fn vl_observe(edit h: Slice[u32],rows: u32) -> u32:
+	facets no_gc, fuel
+	h[9]=0
+	let limit23=h[rows]
+	for i in 0..<limit23:
+		let a=vl_item(h:, a: rows, i:)
+		let pc=vl_ref(edit h:, lo: h[a], hi: h[a+1])
+		let args=vl_refs(edit h:, ids: h[a+5])
+		if h[2]!=0: return 0
+		let done25=vl_effect(edit h:, pc:, tag: h[a+2], id: h[a+3], name: h[a+4], args:)
+	return h[9]
+
+fn vl_export(h: Slice[u32],edit d: Slice[u8],pos,a: u32) -> u32:
+	facets no_gc, fuel
+	var n=vl_word(edit d:, pos:, x: h[a])
+	if h[a]==1: n=vl_text(h:, edit d:, pos: n, a: h[a+1])
+	else: n=vl_word(edit d:, pos: n, x: h[a+1])
+	n=vl_word(edit d:, pos: n, x: h[a+2])
+	let args=h[a+3]
+	n=vl_word(edit d:, pos: n, x: h[args])
+	let limit35=h[args]
+	for i in 0..<limit35:
+		n=vl_put(h:, edit d:, pos: n, node: vl_item(h:, a: args, i:))
+	return n
+
+fn vl_tail(h: Slice[u32],edit d: Slice[u8],pos,old: u32) -> u32:
+	facets no_gc, fuel
+	var n=vl_word(edit d:, pos:, x: h[5])
+	n=vl_word(edit d:, pos: n, x: h[18])
+	n=vl_word(edit d:, pos: n, x: h[7]-old)
+	let end=h[7]
+	for i in old..<end:
+		n=vl_export(h:, edit d:, pos: n, a: vl_node(h:, id: i))
+	return n
+
+fn vl_arena(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h[8]==0:
+		let done42=vl_new(edit h:, sharing: h[65])
+	h[4]=h[65]
+	h[5]=h[67]
+	h[18]=h[68]
+	h[19]=0
+	let cmds=h[66]
+	var n: u32=0
+	let limit47=h[cmds]
+	for j in 0..<limit47:
+		let cmd=vl_item(h:, a: cmds, i: j)
+		let op=h[cmd]
+		let old=h[7]
+		var v: u32=0
+		// Status 0, or 4294967295 with Rust's panic text replacing the output.
+		n=vl_word(edit d:, pos: n, x: 0)
+		// Operands in the order Rust evaluates them. IDs are word pairs.
+		if op==0:
+			let x=h[cmd+1]
+			let args=vl_refs(edit h:, ids: h[x+3])
+			if h[2]!=0: return 4294967295
+			v=vl_mk(edit h:, tag: h[x], x: h[x+1], y: h[x+2], args:)
+		if op>=1 and op<=5:
+			let c=vl_ref(edit h:, lo: h[cmd+1], hi: h[cmd+2])
+			if op==1:
+				let a=vl_ref(edit h:, lo: h[cmd+3], hi: h[cmd+4])
+				let b=vl_ref(edit h:, lo: h[cmd+5], hi: h[cmd+6])
+				if h[2]!=0: return 4294967295
+				v=vl_ternary(edit h:, c:, a:, b:)
+			if op==2:
+				let b=vl_ref(edit h:, lo: h[cmd+3], hi: h[cmd+4])
+				if h[2]!=0: return 4294967295
+				v=vl_and(edit h:, a: c, b:)
+			if op==3: v=vl_not(edit h:, a: c)
+			if op==4: v=vl_live(edit h:, p: c)
+			if op==5:
+				let base=vl_map(edit h:, pairs: h[cmd+3])
+				let yes=vl_map(edit h:, pairs: h[cmd+4])
+				let no=vl_map(edit h:, pairs: h[cmd+5])
+				if h[2]!=0: return 4294967295
+				var a=vl_merge(edit h:, cond: c, base:, yes:, no:)
+				while a!=0 and h[2]==0 and h[19]==0:
+					n=vl_word(edit d:, pos: n, x: 1)
+					n=vl_word(edit d:, pos: n, x: h[a])
+					n=vl_put(h:, edit d:, pos: n, node: h[a+1])
+					a=h[a+2]
+				n=vl_word(edit d:, pos: n, x: 0)
+		if op==6:
+			let x=h[cmd+1]
+			let y=h[cmd+2]
+			h[13]=h[cmd+3]
+			h[15]=h[y+4]
+			let ast=vl_ref(edit h:, lo: h[x], hi: h[x+1])
+			let vm=vl_ref(edit h:, lo: h[y], hi: h[y+1])
+			let writes=vl_map(edit h:, pairs: h[x+2])
+			h[10]=vl_map(edit h:, pairs: h[y+2])
+			let effects=vl_observe(edit h:, rows: h[x+3])
+			let done79=vl_observe(edit h:, rows: h[y+3])
+			if h[2]!=0: return 4294967295
+			let detail=vl_compare(edit h:, ast:, vm:, writes:, effects:)
+			if h[19]==0: n=vl_text(h:, edit d:, pos: n, a: detail)
+		if h[2]!=0: return 4294967295
+		// A Rust panic leaves the nodes pushed before it. Publish them too.
+		if h[19]!=0: return vl_tail(h:, edit d:, pos: vl_panic(h:, edit d:), old:)
+		if op<=4: n=vl_put(h:, edit d:, pos: n, node: v)
+		n=vl_tail(h:, edit d:, pos: n, old:)
+	return n

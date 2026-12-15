@@ -1,0 +1,57 @@
+fn ks_replay_diff(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u64,32]=fixed_new()
+	var changed: FixedArray[u64,4]=fixed_new()
+	var pending: FixedArray[u64,4]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		for i in 0..<32:
+			raw[i]=data.read_u64_le(p)
+			p+=8
+		let src=raw.as_slice()
+		let written=src.tail(4)
+		let patch=src.tail(8)
+		let authored=src.tail(12)
+		let present=src.tail(16)
+		let relative=src.tail(20)
+		let values=src.tail(24)
+		if not ks_style_props_changed_mask(mask: src.take(4), written: written.take(4), patch: patch.take(4), authored: authored.take(4), edit changed: changed.as_mut_slice(), edit pending: pending.as_mut_slice()): return false
+		for j in 0..<4:
+			if (pending[j]&(~patch[j]))!=0 or (changed[j]&pending[j])!=0: return false
+		if not ks_style_props_changed_relative(present: present.take(4), different: relative.take(4), edit changed: changed.as_mut_slice(), edit pending: pending.as_mut_slice()): return false
+		for j in 0..<4:
+			if (pending[j]&(present[j]|relative[j]|changed[j]))!=0: return false
+		if not ks_style_props_changed_values(pending: pending.as_slice(), different: values.take(4), edit changed: changed.as_mut_slice()): return false
+		for j in 0..<4:
+			if changed[j]!=raw[28+j]: return false
+	return p!=0
+
+@export_abi
+fn test_ks_diff_width() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u64,5]=fixed_new()
+	var changed: FixedArray[u64,5]=fixed_new()
+	var pending: FixedArray[u64,5]=fixed_new()
+	changed[0]=1
+	pending[0]=2
+	for width in 0..<6:
+		if width==4: continue
+		for i in 0..<6:
+			var mask: u32=4
+			var written: u32=4
+			var patch: u32=4
+			var authored: u32=4
+			var dst: u32=4
+			var need: u32=4
+			if i==0: mask=width
+			if i==1: written=width
+			if i==2: patch=width
+			if i==3: authored=width
+			if i==4: dst=width
+			if i==5: need=width
+			if ks_style_props_changed_mask(mask: raw.as_slice().take(mask), written: raw.as_slice().take(written), patch: raw.as_slice().take(patch), authored: raw.as_slice().take(authored), edit changed: changed.as_mut_slice().take_mut(dst), edit pending: pending.as_mut_slice().take_mut(need)): return false
+			if i==2 or i==3: continue
+			if ks_style_props_changed_relative(present: raw.as_slice().take(mask), different: raw.as_slice().take(written), edit changed: changed.as_mut_slice().take_mut(dst), edit pending: pending.as_mut_slice().take_mut(need)): return false
+			if i==5: continue
+			if ks_style_props_changed_values(pending: raw.as_slice().take(mask), different: raw.as_slice().take(written), edit changed: changed.as_mut_slice().take_mut(dst)): return false
+	return changed[0]==1 and pending[0]==2

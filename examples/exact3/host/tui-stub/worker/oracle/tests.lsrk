@@ -1,0 +1,15 @@
+fn tui_worker_compare(count,d,t: u64,op: u32,all,valid: bool,n,dirty,trailing: u64,effect: u32) -> bool:
+	var a: FixedArray[u64, 3]=fixed_new()
+	a[0]=count
+	a[1]=d
+	a[2]=t
+	let r=tui_worker_step(edit cell: a.as_mut_slice(),op:,all:,valid:)
+	return r==effect and a[0]==n and a[1]==dirty and a[2]==trailing
+
+pub fn test_tui_worker_invalid() -> bool:
+	var a: FixedArray[u64, 3]=fixed_new()
+	if tui_worker_step(edit cell: a.as_mut_slice().take_mut(2),op: 0,all: false,valid: false)!=0xffffffff: return false
+	if tui_worker_step(edit cell: a.as_mut_slice(),op: 3,all: false,valid: true)!=0xffffffff: return false
+	if not tui_worker_compare(count: 0,d: 2,t: 1,op: 0,all: false,valid: false,n: 0,dirty: 2,trailing: 1,effect: 0xffffffff): return false
+	if not tui_worker_compare(count: 0,d: 1,t: 2,op: 1,all: false,valid: false,n: 0,dirty: 1,trailing: 2,effect: 0xffffffff): return false
+	return tui_worker_compare(count: 0xffffffffffffffff,d: 0,t: 0,op: 2,all: false,valid: false,n: 0xffffffffffffffff,dirty: 0,trailing: 0,effect: 0xffffffff)

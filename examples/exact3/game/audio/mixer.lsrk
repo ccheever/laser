@@ -1,0 +1,397 @@
+// Report rows keep three independent prefixes. A span uses words 0..11,
+// a dropped key 12..17, and a late sequence and distance 18..19.
+fn ga_span(edit m: Slice[u64], s: u32, edit report: Slice[u64]) -> unit:
+	let p=as_u32(m[29])*20
+	m[s+36]=as_u64(p)
+	m[29]=m[29]+1
+	for j in 0..<6:
+		report[p+j]=m[s+3+j]
+	report[p+6]=m[s+9]
+	report[p+7]=m[s+10]
+	report[p+8]=m[s+34]
+	report[p+9]=m[s+35]
+	report[p+10]=0
+	report[p+11]=0
+
+fn ga_close(m: Slice[u64], s: u32, at: u64, edit report: Slice[u64]) -> unit:
+	let p=as_u32(m[s+36])
+	report[p+10]=1
+	report[p+11]=at
+
+fn ga_end(edit m: Slice[u64], s: u32, at: u64, edit report: Slice[u64]) -> unit:
+	let closed=ga_close(m:, s:, at:, edit report:)
+	m[14]=m[14]-1
+	let limit=ga_slot(as_u32(m[14]))
+	for j in s..<limit:
+		m[j]=m[j+64]
+
+fn ga_ramp(edit m: Slice[u64], s: u32) -> unit:
+	m[s+41]=m[s+39]
+	m[s+42]=m[s+40]
+	m[s+43]=m[0]/m[5]
+	m[s+44]=m[s+43]
+
+fn ga_position(edit m: Slice[u64], bank: Slice[u64], s: u32, at: u64) -> unit:
+	let pan=ga_spatial(m:, bank:, s:)
+	if m[s+34]<at and (ga_float(m[s+37])!=pan.l or ga_float(m[s+38])!=pan.r):
+		let ramp=ga_ramp(edit m:, s:)
+	m[s+37]=ga_bits(pan.l)
+	m[s+38]=ga_bits(pan.r)
+
+fn ga_match(m, q: Slice[u64], s, p: u32) -> bool:
+	for j in 3..<9:
+		if m[s+j]!=q[p+j]: return false
+	return true
+
+fn ga_find(m, q: Slice[u64], p: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=as_u32(m[14])
+	while lo<hi:
+		let mid=(lo+hi)/2
+		if ga_before(a: m, i: ga_slot(mid)+3, b: q, j: p+3, width: 6):
+			lo=mid+1
+		else:
+			hi=mid
+	return ga_slot(lo)
+
+fn ga_activate(edit m: Slice[u64], bank, q: Slice[u64], p: u32, at: u64, edit report: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let n=as_u32(m[14])
+	let s=ga_find(m:, q:, p:)
+	let same=s<ga_slot(n) and ga_match(m:, q:, s:, p:)
+	if same and m[s+31]==0:
+		m[33]=m[33]+1
+		return
+	if n==GA_SLOTS:
+		if m[1]!=18:
+			let dest=as_u32(m[30])*20+12
+			for i in 0..<6:
+				report[dest+i]=q[p+3+i]
+			m[30]=m[30]+1
+		return
+	var end=ga_slot(n)
+	while end>s:
+		end-=1
+		m[end+64]=m[end]
+	for j in 0..<31:
+		m[s+j]=q[p+j]
+	for j in 31..<64:
+		m[s+j]=0
+	let voice=q[p+2]!=0
+	if not voice:
+		let g=ga_constant(edit a: m, p: s+11, value: ga_ratio(as_u32(q[p+11])))
+		let t=ga_constant(edit a: m, p: s+17, value: ga_ratio(as_u32(q[p+17])))
+	let src=ga_lookup(a: bank, id: q[p+9])
+	m[s+32]=as_u64(src)
+	let bus=ga_bus_index(m:, id: q[p+10])
+	m[s+33]=as_u64(bus)
+	m[s+34]=at
+	m[s+35]=at
+	let position=ga_position(edit m:, bank:, s:, at:)
+	let a=ga_prepare(a: bank, p: src, rate: m[0], fade: m[27], seed: m[1])
+	m[s+49]=ga_length(a:, pitch: ga_float(m[s+17]), voice:)
+	m[s+51]=as_u64(ga_noise(w: q, p: p+3))
+	m[s+52]=1
+	if same:
+		if m[1]==53:
+			for j in 53..<59:
+				m[s+j]=m[s+64+j]
+		if m[1]==54: m[s+50]=m[s+64+50]
+		if m[1]==55: m[s+51]=m[s+64+51]
+	m[14]=as_u64(n+1)
+	let span=ga_span(edit m:, s:, edit report:)
+
+fn ga_set(edit m: Slice[u64], bank, q: Slice[u64], p: u32, at: u64, edit report: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let s=ga_find(m:, q:, p:)
+	let found=s<ga_slot(as_u32(m[14])) and m[s+31]==0 and ga_match(m:, q:, s:, p:)
+	if q[p+2]==3:
+		if found:
+			let stop=ga_release(edit m:, bank:, s:, at:, fade: false)
+		return
+	if not found or m[s+9]!=q[p+9] or m[s+45]!=0:
+		if found:
+			if m[s+45]==0:
+				let fade=ga_release(edit m:, bank:, s:, at:, fade: true)
+			m[13]=m[13]+1
+			m[s+31]=m[13]
+			let detach=ga_sort_active(edit m:)
+		let started=ga_activate(edit m:, bank:, q:, p:, at:, edit report:)
+		return
+	m[s+52]=1
+	let moved=m[s+10]!=q[p+10]
+	var changed=moved
+	for j in 11..<23:
+		if (j-11)%6<2:
+			if ga_float(m[s+j])!=ga_float(q[p+j]): changed=true
+		else:
+			if m[s+j]!=q[p+j]: changed=true
+		m[s+j]=q[p+j]
+	if changed and m[s+34]<at:
+		let ramp=ga_ramp(edit m:, s:)
+	if moved:
+		m[s+10]=q[p+10]
+		let bus=ga_bus_index(m:, id: q[p+10])
+		m[s+33]=as_u64(bus)
+		if m[1]!=22:
+			if m[s+35]==at:
+				report[as_u32(m[s+36])+7]=q[p+10]
+			else:
+				let close=ga_close(m:, s:, at:, edit report:)
+				m[s+35]=at
+				let span=ga_span(edit m:, s:, edit report:)
+	for j in 23..<27:
+		m[s+j]=q[p+j]
+	let place=ga_position(edit m:, bank:, s:, at:)
+
+fn ga_rebuild(edit m: Slice[u64], tick, at: u64, edit report: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let after=ga_start(m:, tick:, after: true)
+	m[19]=1
+	var i: u32=0
+	while i<as_u32(m[14]):
+		let s=ga_slot(i)
+		let voice=m[s+3]!=2
+		if voice and m[s+34]>=after and m[1]!=14:
+			let ended=ga_end(edit m:, s:, at:, edit report:)
+			continue
+		m[s+52]=1
+		if voice and m[s+31]==0: m[s+52]=0
+		if m[1]==52:
+			for j in 53..<59:
+				m[s+j]=0
+		i+=1
+
+fn ga_execute(edit m: Slice[u64], bank, q: Slice[u64], p: u32, at: u64, edit report: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let tag=q[p+2]
+	if tag==0:
+		let play=ga_activate(edit m:, bank:, q:, p:, at:, edit report:)
+	if tag>=1 and tag<=3:
+		let voice=ga_set(edit m:, bank:, q:, p:, at:, edit report:)
+	if tag==4:
+		let restart=ga_rebuild(edit m:, tick: q[p], at:, edit report:)
+	if tag==5:
+		let b=ga_bus(ga_bus_index(m:, id: q[p+10]))
+		m[b+3]=m[b+2]
+		m[b+4]=m[0]/m[5]
+		m[b+5]=m[b+4]
+		m[b+1]=ga_bits(ga_ratio(as_u32(q[p+11])))
+	if tag==6:
+		for j in 0..<7:
+			m[20+j]=q[p+24+j]
+		let n=as_u32(m[14])
+		for i in 0..<n:
+			let place=ga_position(edit m:, bank:, s: ga_slot(i), at:)
+	if tag==7:
+		let faded=ga_fade_all(edit m:, bank:, at:)
+		m[19]=0
+
+fn ga_apply(edit m: Slice[u64], bank, q: Slice[u64], at: u64, edit report: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	while m[16]<m[15]:
+		let p=as_u32(m[16])*GA_CMD
+		let instant=ga_instant(m:, q:, p:)
+		if instant>at: break
+		m[16]=m[16]+1
+		let rendered=q[p]<m[8]
+		let shifted=m[1]==35
+		if (rendered and (instant<at or not shifted)) or (instant<at and m[1]==33):
+			if m[1]==25: continue
+			var by=at-instant
+			if rendered and not shifted: by=ga_add(a: ga_behind(m:, q:, p:), b: by)
+			let dest=as_u32(m[31])*20+18
+			report[dest]=q[p+31]
+			report[dest+1]=by
+			m[31]=m[31]+1
+		let executed=ga_execute(edit m:, bank:, q:, p:, at:, edit report:)
+	if m[19]!=0:
+		m[19]=0
+		let n=as_u32(m[14])
+		for i in 0..<n:
+			let s=ga_slot(i)
+			if m[s+52]==0:
+				let gone=ga_release(edit m:, bank:, s:, at:, fade: false)
+
+// Bus row holds ID, target, last, ramp from/remaining/length and the
+// peak, f64 sum of squares, clipping count and channel sample count.
+fn ga_bus_next(edit m: Slice[u64], b: u32) -> f32:
+	var gain=ga_float(m[b+1])
+	if m[b+4]!=0:
+		let k=ga_as_float(m[b+4])/ga_as_float(m[b+5])
+		m[b+4]=m[b+4]-1
+		gain=gain+(ga_float(m[b+3])-gain)*k
+	m[b+2]=ga_bits(gain)
+	return gain
+
+fn ga_meter(edit m: Slice[u64], b: u32, x: f32) -> unit:
+	let ga_one: f32=1.0
+	let a=gm_abs(x)
+	if a>ga_float(m[b+6]): m[b+6]=ga_bits(a)
+	let v=f32_to_f64(x)
+	m[b+7]=f64_to_bits(f64_from_bits(m[b+7])+v*v)
+	if a>ga_one: m[b+8]=m[b+8]+1
+	m[b+9]=m[b+9]+1
+
+fn ga_levels(edit m: Slice[u64], edit levels: Slice[u64], tick: u32) -> unit:
+	let ga_silent: f32=0.00000095367431640625
+	let buses=as_u32(m[28])
+	for i in 0..<buses:
+		let b=ga_bus(i)
+		let p=(tick*buses+i)*4
+		let mean=f64_from_bits(m[b+7])/ga_double(ga_max(a: m[b+9], b: 1))
+		levels[p]=m[b+6]
+		levels[p+1]=ga_bits(f32_sqrt(f64_to_f32(mean)))
+		levels[p+2]=m[b+8]
+		levels[p+3]=0
+		if ga_float(m[b+6])<ga_silent: levels[p+3]=1
+		for j in 6..<10:
+			m[b+j]=0
+
+fn ga_sum(edit m: Slice[u64], edit bus: Slice[f32], edit dst: Slice[f32], offset, n: u32) -> unit:
+	let ga_one: f32=1.0
+	let buses=as_u32(m[28])
+	for i in 1..<buses:
+		let b=ga_bus(i)
+		for j in 0..<n:
+			var gain=ga_one
+			if m[1]!=3: gain=ga_bus_next(edit m:, b:)
+			for c in 0..<2:
+				let p=j*2+c
+				let x=bus[i*512+p]*gain
+				let add=ga_meter(edit m:, b:, x:)
+				bus[p]=bus[p]+x
+	for j in 0..<n:
+		let gain=ga_bus_next(edit m:, b: GA_BUS)
+		for c in 0..<2:
+			let p=j*2+c
+			var x=bus[p]*gain
+			let add=ga_meter(edit m:, b: GA_BUS, x:)
+			if m[32]!=0: x=ga_clamp(x:, lo: -1.0, hi: 1.0)
+			dst[offset+p]=x
+
+fn ga_mix(edit m: Slice[u64], bank: Slice[u64], data: Slice[u8], edit report: Slice[u64], edit bus: Slice[f32], edit dst: Slice[f32], at, tick: u64, n: u32) -> unit:
+	let ga_nil: f32=0.0
+	let buses=as_u32(m[28])
+	let count=n*2
+	for i in 0..<buses:
+		for j in 0..<count:
+			bus[i*512+j]=ga_nil
+	let start=ga_start(m:, tick:, after: false)
+	let end=ga_start(m:, tick:, after: true)
+	let length=ga_max(a: 1, b: ga_sub(a: end, b: start))
+	let seg=GaSegment(first: at, tick:, start:, length:, n:, rate: as_u32(m[0]), seed: as_u32(m[1]))
+	let active=as_u32(m[14])
+	var visits=active
+	if m[1]==9: visits=GA_SLOTS
+	if m[34]==0: m[17]=m[17]+as_u64(visits)*%as_u64(n)
+	var finished=false
+	for i in 0..<active:
+		var s=ga_slot(i)
+		if m[1]==6: s=ga_slot(active-1-i)
+		let frames=ga_frames_into(edit m:, bank:, s:, data:, edit bus:, seg:)
+		if frames<n:
+			m[s+59]=as_u64(frames)+1
+			finished=true
+	if finished:
+		for i in 0..<active:
+			let s=ga_slot(active-1-i)
+			let done=m[s+59]
+			if done!=0:
+				let ended=ga_end(edit m:, s:, at: at+(done-1), edit report:)
+	let offset=as_u32(at-m[11])*2
+	let sum=ga_sum(edit m:, edit bus:, edit dst:, offset:, n:)
+
+fn ga_segments(edit m: Slice[u64], bank, q: Slice[u64], data: Slice[u8], edit report: Slice[u64], edit bus: Slice[f32], edit dst: Slice[f32], first, end, tick: u64) -> u64:
+	facets no_gc, fuel
+	var at=first
+	while at<end:
+		let apply=ga_apply(edit m:, bank:, q:, at:, edit report:)
+		var stop=ga_min(a: end, b: ga_add(a: at, b: 256))
+		if m[16]<m[15]:
+			let instant=ga_instant(m:, q:, p: as_u32(m[16])*GA_CMD)
+			stop=ga_min(a: stop, b: instant)
+		let block=ga_mix(edit m:, bank:, data:, edit report:, edit bus:, edit dst:, at:, tick:, n: as_u32(stop-at))
+		at=stop
+	return at
+
+@export_abi
+pub fn ga_render(edit m: Slice[u64], bank, q: Slice[u64], data: Slice[u8], edit report: Slice[u64], edit bus: Slice[f32], edit dst: Slice[f32], edit levels: Slice[u64], to: u64, clamp: bool) -> u32:
+	facets no_gc, fuel
+	let first=m[11]
+	let from_tick=m[8]
+	let end=ga_max(a: first, b: ga_start(m:, tick: to, after: false))
+	let ticks=to-from_tick
+	if end-first>as_u64(dst.len)/2 or ticks>as_u64(levels.len)/4/m[28]: return 8
+	if as_u64(report.len)/20<256+(m[15]-m[16]) or as_u64(bus.len)/512<m[28]: return 8
+	m[29]=0
+	m[30]=0
+	m[31]=0
+	m[32]=0
+	if clamp: m[32]=1
+	m[33]=m[12]
+	m[12]=0
+	let active=as_u32(m[14])
+	for i in 0..<active:
+		let s=ga_slot(i)
+		let span=ga_span(edit m:, s:, edit report:)
+		if m[1]==50:
+			for j in 53..<59:
+				m[s+j]=0
+	let held=ga_min(a: end, b: ga_start(m:, tick: from_tick, after: false))
+	var at=ga_segments(edit m:, bank:, q:, data:, edit report:, edit bus:, edit dst:, first:, end: held, tick: from_tick)
+	let n=as_u32(ticks)
+	for i in 0..<n:
+		let tick=from_tick+as_u64(i)
+		let next=ga_start(m:, tick:, after: true)
+		at=ga_segments(edit m:, bank:, q:, data:, edit report:, edit bus:, edit dst:, first: at, end: next, tick:)
+		let take=ga_levels(edit m:, edit levels:, tick: i)
+	m[11]=end
+	m[8]=to
+	return 0
+
+@export_abi
+pub fn ga_count(m: Slice[u64], field: u32) -> u64:
+	if field==0: return m[15]-m[16]
+	if field==1: return m[17]
+	return m[18]
+
+@export_abi
+pub fn ga_bus_match(id, target: u64) -> bool:
+	return id==target
+
+@export_abi
+pub fn ga_queue_room(m: Slice[u64], count: u32) -> u64:
+	let n=ga_count(m:, field: 0)+as_u64(count)
+	if n>as_u64(GD_NONE/GA_CMD): return GA_MAX
+	return n*as_u64(GA_CMD)
+
+// Complete the reservation and publish the header only after a full render.
+// A failed loan follows the seeded allocation path without touching output.
+@export_abi
+pub fn ga_render_finish(edit m: Slice[u64], bank, q: Slice[u64], data: Slice[u8], edit report: Slice[u64], edit bus: Slice[f32], edit dst: Slice[f32], edit levels: Slice[u64], to: u64, clamp, ready: bool, edit header: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not ready: return ga_alloc_failure(edit m:, to:)
+	if header.len<9 or m[28]==0 or m[8]>to: return 8
+	let first=m[11]
+	let tick=m[8]
+	let code=ga_render(edit m:, bank:, q:, data:, edit report:, edit bus:, edit dst:, edit levels:, to:, clamp:)
+	if code!=0: return code
+	header[0]=m[0]
+	header[1]=tick
+	header[2]=to
+	header[3]=first
+	header[4]=m[33]
+	header[5]=m[28]
+	for i in 0..<3:
+		header[6+i]=m[29+i]
+	return 0
+
+// Each completion supplies one borrowed bus id. At end of input the
+// adapter turns the missing-bus refusal into the public API panic.
+@export_abi
+pub fn ga_bus_query(id, target, index, count: u64) -> u32:
+	if index>=count: return 463
+	if ga_bus_match(id:, target:): return 1
+	return 0

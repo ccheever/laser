@@ -1,0 +1,28 @@
+// Fixture-only scratch. The production entry takes caller-sized loans.
+fn slice_parse(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var events: FixedArray[u32, 2048]=fixed_new()
+	var text: FixedArray[u8, 2048]=fixed_new()
+	return slice_document(src:, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst:)
+
+fn slice_parse_case(text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let n=slice_parse(src: text, edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(expected.len), b: expected)==0
+
+fn slice_check(holds: bool, fails, pairs: Slice[u8], status: u32, wrong, report: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if slice_wrong(holds:, fails:, pairs:)!=status: return false
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=slice_message(holds:, name: b"step", awaits: b"a.rs:1", fails:, pairs:, index: 0, edit dst: dst.as_mut_slice())
+	if n!=as_i64(wrong.len): return false
+	for i in 0..<wrong.len:
+		if dst[i]!=wrong[i]: return false
+	let m=slice_message(holds:, name: b"step", awaits: b"a.rs:1", fails:, pairs:, index: 1, edit dst: dst.as_mut_slice())
+	if m!=as_i64(report.len): return false
+	for i in 0..<report.len:
+		if dst[i]!=report[i]: return false
+	return true

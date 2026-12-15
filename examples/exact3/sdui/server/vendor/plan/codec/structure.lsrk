@@ -1,0 +1,132 @@
+// Phase one marks design values. Every ordinary string use, including a
+// reference from the code pool, cancels the mark regardless of row order.
+fn plan_codec_mark_design(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text: Slice[u8], edit marks: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		if not marks.push(0): return false
+	for i in 0..<2:
+		var id=PLAN_TABLE_THEME
+		var field: u32=2
+		if i!=0:
+			id=PLAN_TABLE_THEME_SLICES
+			field=0
+		let t=tables.at(id)
+		for j in 0..<t.rows:
+			let index=as_u32(plan_schema_cell(t:, cells:, data:, id: j, field:, offset: field*4, width: 4))
+			if index>=spans.len: return false
+			if not plan_codec_variable(text:, s: spans.at(index)): marks[index]=1
+	return true
+
+// Return 1 for a complete scan, 0 to keep all strings in original order,
+// or 2 for a storage refusal. Never interpret a partial remapping.
+fn plan_codec_scan_code(code: Slice[u8], edit marks, edit starts: Arena[u8], edit patches: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<code.len:
+		if not starts.push(0): return 2
+	var p: u32=0
+	while p<code.len:
+		starts[p]=1
+		let base=as_u32(code[p])*14
+		if base>=PLAN_CODE_LAYOUT.len: return 0
+		p+=1
+		let n=as_u32(PLAN_CODE_LAYOUT[base])
+		for j in 0..<n:
+			let tag=PLAN_CODE_LAYOUT[base+2+j*4]
+			let width=plan_code_width(tag)
+			if width>code.len-p: return 0
+			if tag==5:
+				let index=code.read_u32_le(p)
+				if index>=marks.len: return 0
+				marks[index]=0
+				if not patches.push(p): return 2
+			p+=width
+	return 1
+
+fn plan_codec_uses(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], starts: Arena[u8], edit marks: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for id in 0..<PLAN_TABLE_COUNT:
+		let t=tables.at(id)
+		if t.rows==0: continue
+		let fields=plan_codec_fields(id)
+		var offset: u32=0
+		for field in 0..<fields.len:
+			let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])
+			let width=plan_schema_width(tag)
+			if (tag==5 and not plan_codec_design(id:, field:)) or (tag==10 and starts.len!=0):
+				for row in 0..<t.rows:
+					let value=plan_schema_cell(t:, cells:, data:, id: row, field:, offset:, width:)
+					let index=as_u32(value)
+					if tag==5:
+						if index>=marks.len: return false
+						marks[index]=0
+					else if (value>>32)!=0:
+						if index>=starts.len or starts.at(index)==0: return false
+			offset+=width
+	return true
+
+fn plan_codec_before(a, b: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let left=spans.at(a)
+	let right=spans.at(b)
+	let cmp=base_compare(a: text.tail(left.offset).take(left.len), b: text.tail(right.offset).take(right.len))
+	if cmp==0: return a<b
+	return cmp<0
+
+// Max-heap in the index vector. Leave all text bytes and IDs untouched.
+fn plan_codec_sift(edit order: Arena[u32], start, stop: u32, spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=start
+	while i<stop/2:
+		var child=i*2+1
+		if child+1<stop and plan_codec_before(a: order.at(child), b: order.at(child+1), spans:, text:): child+=1
+		let parent=order.at(i)
+		let high=order.at(child)
+		if not plan_codec_before(a: parent, b: high, spans:, text:): break
+		order[i]=high
+		order[child]=parent
+		i=child
+	return true
+
+fn plan_codec_sort(edit order: Arena[u32], spans: Arena[PlanText], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let total=order.len
+	var n=order.len/2
+	while n>0:
+		n-=1
+		let _=plan_codec_sift(edit order:, start: n, stop: total, spans:, text:)
+	n=order.len
+	while n>1:
+		n-=1
+		let top=order.at(0)
+		order[0]=order.at(n)
+		order[n]=top
+		let _=plan_codec_sift(edit order:, start: 0, stop: n, spans:, text:)
+	return true
+
+fn plan_structure(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], edit dst: Arena[u8], edit values: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if values.len<spans.len or tables.len!=PLAN_TABLE_COUNT: return false
+	var marks: Arena[u8]=arena_new(0)
+	var starts: Arena[u8]=arena_new(0)
+	var patches: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var ranks: Arena[u32]=arena_new(0)
+	if not plan_codec_mark_design(tables:, cells:, data:, spans:, text:, edit marks:): return false
+	let scan=plan_codec_scan_code(code:, edit marks:, edit starts:, edit patches:)
+	if scan==2: return false
+	let whole=scan==1 and plan_codec_uses(tables:, cells:, data:, starts:, edit marks:)
+	if not whole: patches.clear()
+	for i in 0..<spans.len:
+		if not whole: marks[i]=0
+		if marks.at(i)==0 and not order.push(i): return false
+		if not ranks.push(0): return false
+	if whole:
+		let _=plan_codec_sort(edit order:, spans:, text:)
+	for i in 0..<order.len:
+		ranks[order.at(i)]=i
+	let mark=dst.len
+	if not plan_codec_write(h: header, tables:, cells:, data:, spans:, text:, bytes:, code:, structure: true, order:, ranks:, patches:, edit dst:):
+		return plan_writer_rollback(edit dst:, mark:)
+	for i in 0..<marks.len:
+		values[i]=marks.at(i)
+	return true

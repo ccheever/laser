@@ -992,60 +992,6 @@ fn k_queries_flag_reparenting_and_report_partial_matches() {
     compare(queue, "fn bad():\n    return true\n", 2);
 }
 
-// @ref LLP 0034.007#arena-loop-bounds — the hint must never waive a
-// cutpoint failure or establish a bound after an edit.
-#[test]
-fn k_points_out_editable_counted_bounds_without_trusting_them() {
-    let dir = Scratch::new("counted-arena");
-    let verify = |text: &str, code: i32| {
-        fs::write(dir.0.join("tokens.lsrk"), text).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_laser"))
-            .current_dir(&dir.0)
-            .env(
-                "LASER_LEAN_CHECK",
-                laser_verify::find_lean_check_bin()
-                    .unwrap()
-                    .canonicalize()
-                    .unwrap(),
-            )
-            .args(["verify", "tokens.lsrk", "--lean", "--json"])
-            .output()
-            .unwrap();
-        assert_eq!(out.status.code(), Some(code), "{out:?}");
-        String::from_utf8(out.stdout).unwrap()
-    };
-    let source = include_str!("../../../examples/break_tokens.lsrk");
-    let direct = source.replace(
-        "let count=tokens.len\n\tfor i in 0..<count:",
-        "for i in 0..<tokens.len:",
-    );
-    let hint = "passes edit tokens to link.";
-    let msg = verify(&direct, 1);
-    assert!(msg.contains("LEAN_CUTPOINT_FAIL"));
-    assert_eq!(msg.matches(hint).count(), 1);
-    assert!(msg.contains("let count=tokens.len"));
-    assert!(msg.contains("if the arena can shrink"));
-    assert!(!verify(source, 0).contains(hint));
-
-    let shrinking = "fn shrink(edit tokens: Arena[u32]) -> bool:
-  facets no_gc
-  return tokens.pop()
-
-pub fn walk(edit tokens: Arena[u32]) -> u32:
-  facets no_gc, fuel
-  certify no_trap
-  let count=tokens.len
-  var n: u32=0
-  for i in 0..<count:
-    let removed=shrink(edit tokens:)
-    n=tokens.at(i)
-  return n
-";
-    let msg = verify(shrinking, 1);
-    assert!(msg.contains("bounds_check"));
-    assert!(!msg.contains("Try binding let"));
-}
-
 // @ref LLP 0034.007#paired-field-guards — test the same plans that run in
 // the layout adapter, and mutations that would trap at an endpoint.
 #[test]

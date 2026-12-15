@@ -1,0 +1,76 @@
+{
+  "command": "oracle/mutate.sh",
+  "seed": 1,
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "files": {
+    "bound.lsrk": {
+      "sha256": "f4fae0752d2051d7c67a20dc560ac2b3f3746001f75ec930ff2a2119987e86c1",
+      "sampled": 40,
+      "refused": 37,
+      "equivalent": 3
+    },
+    "failure.lsrk": {
+      "sha256": "8c7159bbc1a5bc994a8e3ad5ab98c7dc908ef3a6f666912956eb590e9c080351",
+      "sampled": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "fields.lsrk": {
+      "sha256": "a224bac56c173cf2b1a3b6ac32c70b6c2154d92115776ecb24fa32bc30f175b8",
+      "sampled": 40,
+      "refused": 38,
+      "equivalent": 2
+    },
+    "library.lsrk": {
+      "sha256": "bc53a6e9ce482689b569b852864d7867f1b7890cd64c9e497f1eac145e600eed",
+      "sampled": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "link.lsrk": {
+      "sha256": "95df114b117113f0f5c773b18b6b6e1ceb2ae05c97f4d4ac2c9e24e32e63f573",
+      "sampled": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "listed.lsrk": {
+      "sha256": "755421977ebea3b9aa9c2fa5555e3140ee188ec8e2a1a962394058622a63e972",
+      "sampled": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "paged.lsrk": {
+      "sha256": "089b55222f8ac5bb0022035262ab9d27615b37211464efe503f7d9a1d2196e5f",
+      "sampled": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "request.lsrk": {
+      "sha256": "659f8757ac8a3ee77898fbe3355be53af6dcfd3ecf112a71d8c5368993db7730",
+      "sampled": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "select.lsrk": {
+      "sha256": "48ecaf826f474ba5df0bcdd85ae0bef60b807f00dcaec6fa6387716dd90e0c5a",
+      "sampled": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "types.lsrk": {
+      "sha256": "2ac9182bc94b46e89f4f459eaa18c4ee22cf303042b287c1a237337d478c44c5",
+      "sampled": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "url.lsrk": {
+      "sha256": "c42b6e84ffa601c3205efc8eda51985308db5cac7896975c1164a8f58b87b4cf",
+      "sampled": 40,
+      "refused": 40,
+      "equivalent": 0
+    }
+  },
+  "sampled": 440,
+  "refused": 432,
+  "equivalent": 8
+}

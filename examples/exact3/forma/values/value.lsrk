@@ -1,0 +1,21 @@
+// Tags 0..8 follow Value. 9 is a direct Length request. Complex children
+// contribute their own CSS. The inherited case has no child.
+@export_abi
+pub fn forma_value(op,tag,aux: u32, bits: u64, child: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if op==38:
+		if tag==0: return forma_write(edit dst:, pos: 0, v: aux)
+		if tag<=3: return forma_write(edit dst:, pos: 0, v: tag-1)
+		if tag==4: return forma_write(edit dst:, pos: 0, v: 3+aux)
+		return forma_write(edit dst:, pos: 0, v: tag)
+	if op==39:
+		if tag==1: return forma_write(edit dst:, pos: 0, v: 1)
+		return forma_write(edit dst:, pos: 0, v: 0)
+	if tag==0: return forma_add(edit dst:, pos: 0, s: b"inherit")
+	if (tag==2 or tag==9) and aux<=4:
+		return forma_face_put_number(edit dst:, pos: 0, bits:, kind: aux)
+	if tag==3: return forma_number(bits:, edit dst:)
+	if tag==5:
+		let n=forma_number(bits:, edit dst:)
+		return forma_add(edit dst:, pos: n, s: b"ms")
+	if base_validate(child)!=as_u64(child.len): return FORMA_SHORT
+	return forma_add(edit dst:, pos: 0, s: child)

@@ -1,0 +1,33 @@
+
+pub fn test_gm_refusals() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u8, 37]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if gm_pair(s: empty.as_slice(), limits: true, edit dst: dst.as_mut_slice())!=0: return false
+	if gm_convert(mode: 32, root: 7, s: b"\x02", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	if gm_convert(mode: 32, root: 29, s: b"\x07", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	if gm_convert(mode: 32, root: 29, s: b"\x06", edit dst: dst.as_mut_slice())!=8: return false
+	if gm_convert(mode: 32, root: 6, s: b"\x01\x00\x00\x00\x00\x00\x00\x00\xff", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	if gm_location(stage: 0, location: 1, attrs: b"\x02\x00\x00\x00"): return false
+	if gm_call(op: 11, cfg: 0, s: b"x", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if gm_call(op: 12, cfg: 0, s: b"x", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if gm_call(op: 0, cfg: 0, s: b"x", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if gm_call(op: 34, cfg: 0, s: b"", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if not gm_eq(s: dst.as_slice(), p: 0, text: b"invalid manifest operation"): return false
+	if gm_call(op: 1, cfg: 0, s: b"", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if gm_call(op: 4, cfg: 0, s: b"", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if gm_call(op: 16, cfg: 0, s: b"", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	if gm_call(op: 20, cfg: 0, s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00abcdefgh", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	// Single reflected vertex named a and one corresponding stage.
+	var data: FixedArray[u8, 135]=fixed_new()
+	data[32]=1
+	data[40]=1
+	data[48]=97
+	data[66]=1
+	data[74]=1
+	data[82]=97
+	let v=GMRecord(base: 0, layouts: 0, abi: 0, reflection: 0, stages: 66, payload: 134, end: 134)
+	data[134]=97
+	if gm_stage(s: data.as_slice(), v:, stage: 0, edit dst: dst.as_mut_slice())!=8: return false
+	data[134]=98
+	return gm_stage(s: data.as_slice(), v:, stage: 0, edit dst: dst.as_mut_slice())==0

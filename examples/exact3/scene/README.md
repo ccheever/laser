@@ -1,7 +1,9 @@
 # Scene in Laser K
 
 This is the interface plan for the pinned exact-scene package, including
-the image catalogue. Check [coverage.csv](coverage.csv) for implemented
+the image catalogue. Of 46 reference files, 15 have complete counterparts,
+five test files are replayed, eight are partial and 18 are untouched.
+No file has passed integration. Check [coverage.csv](coverage.csv) for implemented
 parts. Rust remains the shipping owner for all 33 dependants. The Rust
 oracle under oracle/ is test scaffolding only.
 
@@ -51,21 +53,106 @@ A trap discards the unpublished call and leaves its charge unknown.
 | ADMISSION_HEADERS, VECTORS_HEADERS, VECTORS_ADMISSION_HEADERS, TIER2_HEADERS, TIER2_IMAGES_HEADERS, TIER2_VECTORS_HEADERS, EXGL_SWIFT, SHADOW_SWIFT, MOTION_SWIFT, EXGL_KOTLIN, SHADOW_KOTLIN, Android reader exports | SCENE_ + constant | Build owns variant selection and emitted readers |
 | native_build::generate, vector_build::{select,headers}, codegen_layout::{Field,Layout,Layout::rust,records,rust_catalogue}, codegen_{exgl,kotlin,motion,shadow}::generate | scene_ + module + function, SceneField, SceneLayout | Build owns table parsing and output staging, host provides files |
 
+## What runs today
+
+The table above names the intended interface, including the items awaiting
+a portable owner or generated catalogue. The following are the actual
+entry points where the prototype uses a different representation.
+
+| Operation | Implemented interface and ownership |
+|---|---|
+| Apply a core change | `scene_apply` consumes a packet, an immutable held node array and a text arena. K checks and stages the next arrays. Publish both on status zero, discard both otherwise. A short loan returns 25. An unsupported side removal returns 26. |
+| Read a target | `scene_item` and `scene_resolve` read published slots. `scene_resolve_entries` additionally consumes navigation coverage and modal effects. Refusals identify cause, without Rust message formatting. |
+| Tier and affected nodes | `scene_tier` reads kind, flags, host and paint, clip and order facts. `scene_raising` emits IDs in table order, upserts before removals. |
+| Pair list rows | `scene_collect_from_revision` and `scene_collect_pairs` handle core and image catalogues. Indexed lookup suspends with -2 and a requested node. Resume with the ordered completion prefix or discard it to cancel. A mismatched response returns -3. One match owns each slot. K checks preorder and the 512-node limit before comparing parent and leaf sequences. |
+| Authored roles | `scene_authored` distinguishes absence, unknown role and invalid UTF-8. `scene_role_error` emits the diagnostic for an unknown role. |
+| EXGL | `scene_encode_exgl`, `scene_decode_exgl`, `scene_decode_exgl64` and vendored `base_encode64` handle versions 1 to 3. A zero document version carries diagnostic text. |
+| Shadow and motion | `scene_encode_shadow`, `scene_decode_shadow`, `scene_motion` and `scene_effect_wire` convert between flat documents, binary and Base64. A negative length of -1 means short storage. Other negative values encode an error string length as `-2 - result`. |
+| Text measurement | `scene_measure_request` owns the no_std request ticket. Hosted requests use `scene_measure_rich` and the vendored ScMeasure records. The two paths share cancellation and completion. The platform borrows the ordered UTF-8 and font-size packet. `scene_measure_complete` releases the ticket on cancellation or publishes width, height and baseline on success. |
+| Schema projection | `scene_layout` computes field placement, extent, stride and padding. `scene_layout_record` and `scene_layout_field` check spans. `scene_vector_select` selects row handles, versions and typography suffixes. `scene_native_trait` reads the pinned command and field vocabularies. |
+
+The K generators take typed projections of parsed schema values. The
+general build script, JSON ingestion, complete side catalogue and Android
+reader generation still depend on Rust. The following functions write
+a caller-owned byte buffer. Retry with more space on -1 and discard the
+output on other negative status codes.
+
+| Source function | K entry point and output |
+|---|---|
+| codegen_layout.rs records, Layout::rust, rust_catalogue | `scene_emit_layout` places one declaration against prior extents. Metadata includes the boundary between the declaration and its catalogue entry. On -3 the last metadata word gives the byte length of the field diagnostic. |
+| codegen_exgl.rs generate | `scene_generate_exgl` validates the typed spec and emits Rust, Swift or Kotlin. |
+| codegen_motion.rs generate | `scene_generate_motion` emits Rust and Swift, including the computed field masks. |
+| codegen_shadow.rs generate | `scene_generate_shadow` emits Rust, Swift or Kotlin. |
+| native_build.rs generate | `scene_generate_native` orders events, validates wire uniqueness, splits aliases and emits Rust and Swift for the schema's identifier vocabulary. |
+| vector_build.rs select and headers | `scene_vector_select` returns the projection described below. `scene_feature_tables` handles the table-index fixtures. |
+
+The snapshot input has a 56-byte header followed by 20-byte node updates,
+12-byte removals, child IDs, 12-byte Text rows and UTF-8. Header order is
+session, revision, base (u64), then schema, generation, whole, roots,
+nodes, removals, children and Text counts (u32). A node update holds ID,
+generation, flags, child offset and count. The output has eight header
+words and eight words per node as listed in read.lsrk. The caller supplies
+disjoint storage and must keep the published arrays together. Only the
+core projection is supported. Geometry, kinds, rich sides and sparse
+identity maps still require the full Rust snapshot.
+
+All wire document scalars use little-endian u32 slots, including float
+bits. Text has a byte count and raw bytes. The field orders in
+oracle/exgl.rs and oracle/wire.rs document the flat formats. K validates
+input and owns the output prefix. The caller retains capacity, discards
+unpublished work after a trap and releases buffers after their last loan.
+The producer protocol uses nonzero table identities. It tracks transfers of
+the acknowledged base, projected retries, acknowledgements and effects.
+The Rust producer still owns real table diffs and projected installation.
+A caller of the protocol cannot infer that the walked snapshot was applied.
+
 ## Replay
 
-From the lane root in Bash, with the supplied environment and pinned checkouts, run
+Run from this directory with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE set. RUST_TREE points to the pinned workspace
+containing scene/. Export K_PIN or LASER_PIN and EXACT3_PIN from the environment
+used to build the tools. The driver records the compiler hash and the Rust
+version from the pinned workspace. Use a build directory outside the Rust source tree.
 
 ```bash
-source ./lane-env.sh
-cd laser/examples/exact3/scene
-bash oracle/check.sh
-(cd ../../.. && npm run check)
+./check.sh build   # K only, also works without RUST_TREE
+./check.sh
 ```
 
-The check joins K files in the order in oracle/check.sh under scratch,
-tests the joined program, verifies both targets with Lean and runs the
-Rust and Node drivers. oracle/main.rs links generated bindings to the
-unmodified release rlib. oracle/mutate.py only edits scratch copies.
+The check regenerates fixtures under `$CARGO_TARGET_DIR/scene-check`, builds the
+stock Rust rlibs offline, joins the K sources in oracle/join.py order,
+runs the three-arm replay, verifies both targets with Lean and runs the
+native comparison, Wasm and mutations. Finally it installs forwarding
+bodies in a scratch copy of the Rust tree and runs exact-scene, exact-scene-images and
+exact-painted tests. A failing integration target makes the command exit
+nonzero. The evidence file is updated before that exit. Logs are named
+in [evidence.json](evidence.json) and live in scratch. The separate
+`./check.sh bench` path prints one table-mask workload and leaves check
+evidence alone.
+
+The adapter redirects the reorder parser, image styles, roles, Node key,
+runtime table masks, core tier reads, sparse pixel grid, native stack
+selection, retained navigation, native inert queries and all three row-pair paths. In the scratch build both scene
+packages use K layout, vector, native and wire generators. The adapter
+retains generated Rust type declarations, replaces generated codec
+implementations with ABI calls and converts results back to Rust types.
+It maps K diagnostics to static strings from the same K literals.
+The host still supplies parsed JSON, platform measurements and storage.
+The remaining applied snapshot, producer, generated trait methods and
+full reader have no complete integrated bypass. The original test bodies stay
+in place. The join avoids hash collisions by comparing shapes directly.
+The indexed path replays earlier decisions on each completion and can
+cost more than Rust. It never issues the same request twice on resume.
+The harness checks visit counts for the two sorted-window fixtures.
+The const mask entry point remains Rust.
+
+The scaffold is excluded from coverage. There are 3,721 lines directly
+under oracle/ including the recorders, K replay driver and check scripts,
+765 under oracle/adapter/ and 14 in check.sh. The vendored base files
+are unchanged from snapshot 003, recorded in vendor/base/SNAPSHOT. The exact-schema
+payload declarations are pinned in vendor/schema/SNAPSHOT.
+The original pixel tests remain as additional checks. All three original
+Rust fixtures now feed the three-arm replay via oracle/placements.rs.
 
 ## Pixel slots
 
@@ -75,5 +162,88 @@ first slot of the grid holds scale, 0, 0 and later slots hold presence,
 x, y. K alone mutates that state. The caller supplies three f64 words
 per slot, stack space for max(slot count, dirty count) u32 values and
 one changed cell per non-root slot. A short loan returns u32::MAX
-before writes. Keep slots stable until removal. A snapshot integration
-must map arbitrary node IDs to these slots. The oracle uses identity slots.
+before writes. The higher-level scene_sparse_update maps arbitrary IDs
+to slots in K using the roots and child lists of a validated scene.
+Supply one key and three link words per slot, two coordinates per slot
+and one extra seed word per dirty ID. Keep keys and grid together.
+Publish the staging copy only on success. A capacity refusal can retry
+from the held state. scene_sparse_frame resolves the optional parent
+using the same keys. Sparse lookup currently has a linear fallback.
+
+For native router selection, retain the visits and roots while the index
+is live. Pass zeroed or reusable caller storage to scene_positions. Its
+return value is the number of visits read or u64::MAX on a short loan or
+order overflow. The caller passes the resulting immutable slots with
+the same visits to scene_present. Its low word is order and its high
+word is the presented route. Missing selections preserve both words.
+
+The vector catalogue is a projection over the caller's immutable schema.
+Its input carries mode, flavor, nine version triples (presence, low, high),
+then the five counted row groups described in vector_build.lsrk. The
+result replaces the first five triples and supplies a counted sequence of
+(row slot, field suffix) pairs for each group. Unmentioned fields and
+groups still resolve against the input. The image feature override is
+u32::MAX. An ordinary positive suffix appends the row's typography fields.
+Retain the schema with this index, including any nested values.
+
+## Retained navigation
+
+The ordered triples in entry_index.lsrk hold references, outlet membership,
+tops, effects, covered and modal roots, bound or selected entries, unbound
+entries and modal groups. Use one word containing 1 for an empty index.
+Word zero always names the next free word. Each six-word change contains
+a presence flag and a five-word entry. Issue the removal before the
+replacement. Use scene_index_prepare on a staging copy. It emits sorted
+unique visit requests. Return one entry per request to scene_index_finish,
+using a zero node for a deleted visit. Consume erase then insert for each
+pair of nonzero ID edits. An odd value selects the modal set. Shift right
+one bit to obtain the node. Publish the new index with the updated sets
+only after both calls succeed. Discard the staging copy on short storage.
+
+The host forwards only the requested rows. K maintains the relations,
+derives ID edits and supplies reference ranges to referring and refs.
+The sorted buffer needs linear moves on insertion and deletion. It
+preserves the original entry read counts without reproducing the cost
+of a tree insertion. The recorder compares every key, request, covered
+and modal set and the references to outlet 7 after 44 changes in the
+portable and native configurations.
+
+## Independent checks
+
+The recorder resolves Rust libraries from the current Cargo JSON messages.
+Each of the 28 packets in oracle/vectors/ is compared byte for byte with a
+fresh Rust recording. The K-only build uses the committed K declarations
+and needs neither a Rust tree nor the oracle packets. The joined source
+audit rejects duplicate names, unresolved calls and the known unsafe
+forms. The portable build reserves a MiB for the stack.
+
+The seeded native comparison covers at least a million samples per raw
+and base64 EXGL, motion and shadow decoder. It includes truncation,
+insertion, arbitrary tag bytes, control characters, UTF-8 damage and
+padding changes. The role tests cover both catalogues and every Unicode
+scalar's whitespace classification. Computed NaNs compare by class in
+the frame comparison. Other frame values, including signed zeros, and
+wire payloads compare bit for bit. The codecs preserve transmitted bits.
+The generated Rust binding probes return early from each of the 19 calls
+in the direct comparison, one at a time. The comparison must fail after
+the skipped call. This probes the direct ABI. The Cargo tests exercise
+the separate integration adapter.
+
+To repeat a sampled mutation run from this directory, set TMPDIR to a
+writable build directory and use a module name from oracle/fault.py.
+
+```bash
+module=entry_index
+kmutate "$module.lsrk" --root . --max 4 --jobs 1 --seed 1 \
+    --run "python3 oracle/fault.py $module"
+```
+
+This replays the selected committed packets and tests, including their
+transitive K declarations. The sample is separate from the fixed mutants
+in check.sh. The sample does not exhaust the possible mutations.
+See mutation-survivors.tsv for equivalent changes.
+
+The combined sample in mutation-sample.tsv records the former and
+replacement tokens and the source at the sampled revision. It covers
+28 authored implementation modules. The record-only declarations,
+test modules and unmodified vendor snapshots are outside this sample.

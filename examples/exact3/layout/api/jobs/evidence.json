@@ -1,0 +1,348 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_binary_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
+  "joined": {
+    "sha256": "d52693731c1ed435bc43096021f2fc307a03e47c7e895ecd93af60d46a607325",
+    "targets": {
+      "native64": {
+        "approved": 6498,
+        "residual": 4861,
+        "total": 11359
+      },
+      "wasm32": {
+        "approved": 6498,
+        "residual": 4861,
+        "total": 11359
+      }
+    },
+    "commands": [
+      "laser verify $OUT/jobs_combined.lsrk --target=native64 --lean --json",
+      "laser build $OUT/jobs_combined.lsrk --target=native64 --release --lean --static-lib libjobs_combined.a --json",
+      "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
+      "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json"
+    ],
+    "symbols": 2402,
+    "owned_rows": 7,
+    "functions_reachable_from_tests": 152,
+    "tests": {
+      "passed": 8,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "wasm": 8
+  },
+  "adapter_sha256": "a14cba153272a9682807d712cbc2d0ae0d5077e2e47f4df17d9731a1d701ebd9",
+  "rung1": {
+    "native64": {
+      "approved": 930,
+      "residual": 766,
+      "total": 1696
+    },
+    "wasm32": {
+      "approved": 930,
+      "residual": 766,
+      "total": 1696
+    }
+  },
+  "rung2": {
+    "tests": {
+      "passed": 288,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "wasm": 288,
+    "vectors": 216,
+    "harvest": {
+      "command": "cargo test --offline --locked --release -p exact-layout --test jobs --test frame_stack -- --test-threads=1",
+      "passed": 19,
+      "ignored": 0,
+      "failed": 0
+    },
+    "unique_calls": 71,
+    "calls": 5835,
+    "mutations_refused": 9,
+    "mutations": [
+      [
+        "visible.remaining=1",
+        "visible.remaining=0"
+      ],
+      [
+        "LA_JOB_RELEASE_RECORDS: u32=32",
+        "LA_JOB_RELEASE_RECORDS: u32=31"
+      ],
+      [
+        "cancellations>=2",
+        "cancellations>2"
+      ],
+      [
+        "if next==0: return 1",
+        "if next==0: return 0"
+      ],
+      [
+        "return c.window.remaining>0",
+        "return c.window.remaining>=0"
+      ],
+      [
+        "and a.epoch==b.epoch",
+        "and a.epoch==a.epoch"
+      ],
+      [
+        "if n==LA_JOB_METRICS:",
+        "if n>LA_JOB_METRICS:"
+      ],
+      [
+        "LA_JOB_GLYPHS: u32=1024",
+        "LA_JOB_GLYPHS: u32=1025"
+      ],
+      [
+        "if not reserved or not la_graph_room(fifo:, count: 1):",
+        "if not reserved and not la_graph_room(fifo:, count: 1):"
+      ]
+    ]
+  },
+  "rung3": {
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
+        "passed": 112,
+        "ignored": 0,
+        "failed": 0,
+        "runtime_calls": [
+          "la_jobs_access",
+          "la_jobs_action",
+          "la_jobs_admit",
+          "la_jobs_answer_route",
+          "la_jobs_await",
+          "la_jobs_builtin",
+          "la_jobs_cache",
+          "la_jobs_can_pool",
+          "la_jobs_cancelled",
+          "la_jobs_capacity",
+          "la_jobs_close",
+          "la_jobs_compare",
+          "la_jobs_count",
+          "la_jobs_current",
+          "la_jobs_enter",
+          "la_jobs_factory",
+          "la_jobs_finish",
+          "la_jobs_frame_charge",
+          "la_jobs_glyph_end",
+          "la_jobs_grow",
+          "la_jobs_hold",
+          "la_jobs_inline_allowed",
+          "la_jobs_limit",
+          "la_jobs_metric",
+          "la_jobs_mutability",
+          "la_jobs_open",
+          "la_jobs_owners",
+          "la_jobs_pending",
+          "la_jobs_poll_release",
+          "la_jobs_pool",
+          "la_jobs_pop",
+          "la_jobs_post",
+          "la_jobs_probe",
+          "la_jobs_push",
+          "la_jobs_queue",
+          "la_jobs_queue_grow",
+          "la_jobs_rehash",
+          "la_jobs_release_limit",
+          "la_jobs_reply",
+          "la_jobs_request_valid",
+          "la_jobs_retire_work",
+          "la_jobs_revision",
+          "la_jobs_root_answer",
+          "la_jobs_root_mode",
+          "la_jobs_root_ready",
+          "la_jobs_route",
+          "la_jobs_shape_release",
+          "la_jobs_shape_stage",
+          "la_jobs_stack_room",
+          "la_jobs_standing",
+          "la_jobs_start_post",
+          "la_jobs_ticket_batch",
+          "la_jobs_top",
+          "la_jobs_turn",
+          "la_jobs_tx_inline",
+          "la_jobs_tx_root",
+          "la_jobs_validate"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout-columns -- --include-ignored",
+        "passed": 22,
+        "ignored": 0,
+        "failed": 0,
+        "runtime_calls": [
+          "la_jobs_access",
+          "la_jobs_action",
+          "la_jobs_admit",
+          "la_jobs_answer_route",
+          "la_jobs_await",
+          "la_jobs_builtin",
+          "la_jobs_builtin_leaf",
+          "la_jobs_cache",
+          "la_jobs_can_memo",
+          "la_jobs_can_pool",
+          "la_jobs_cancelled",
+          "la_jobs_capacity",
+          "la_jobs_close",
+          "la_jobs_count",
+          "la_jobs_current",
+          "la_jobs_dirty",
+          "la_jobs_enter",
+          "la_jobs_factory",
+          "la_jobs_finish",
+          "la_jobs_frame_charge",
+          "la_jobs_grow",
+          "la_jobs_hold",
+          "la_jobs_inline_allowed",
+          "la_jobs_limit",
+          "la_jobs_metric",
+          "la_jobs_mutability",
+          "la_jobs_open",
+          "la_jobs_owners",
+          "la_jobs_patched",
+          "la_jobs_pending",
+          "la_jobs_poll_release",
+          "la_jobs_pool",
+          "la_jobs_pop",
+          "la_jobs_post",
+          "la_jobs_probe",
+          "la_jobs_push",
+          "la_jobs_queue",
+          "la_jobs_queue_grow",
+          "la_jobs_rehash",
+          "la_jobs_release_limit",
+          "la_jobs_reply",
+          "la_jobs_request_valid",
+          "la_jobs_retire_work",
+          "la_jobs_revision",
+          "la_jobs_root_answer",
+          "la_jobs_root_mode",
+          "la_jobs_root_prev",
+          "la_jobs_root_ready",
+          "la_jobs_route",
+          "la_jobs_shape_release",
+          "la_jobs_stack_room",
+          "la_jobs_standing",
+          "la_jobs_start_post",
+          "la_jobs_ticket_batch",
+          "la_jobs_top",
+          "la_jobs_turn",
+          "la_jobs_tx_inline",
+          "la_jobs_tx_root",
+          "la_jobs_validate",
+          "la_jobs_warm"
+        ]
+      }
+    ],
+    "probes": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
+        "passed": 5,
+        "ignored": 0,
+        "failed": 0,
+        "role": "control",
+        "runtime_calls": []
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
+        "passed": 5,
+        "ignored": 0,
+        "failed": 0,
+        "role": "adapter",
+        "runtime_calls": [
+          "la_jobs_action",
+          "la_jobs_admit",
+          "la_jobs_attempt",
+          "la_jobs_batch_result",
+          "la_jobs_bookmark",
+          "la_jobs_builtin",
+          "la_jobs_can_memo",
+          "la_jobs_can_pool",
+          "la_jobs_complete",
+          "la_jobs_count",
+          "la_jobs_credit",
+          "la_jobs_dirty",
+          "la_jobs_drain",
+          "la_jobs_enter",
+          "la_jobs_factory",
+          "la_jobs_finish",
+          "la_jobs_glyph_end",
+          "la_jobs_grow",
+          "la_jobs_limit",
+          "la_jobs_lines",
+          "la_jobs_metric",
+          "la_jobs_mutability",
+          "la_jobs_next_serial",
+          "la_jobs_offer",
+          "la_jobs_pending",
+          "la_jobs_pool",
+          "la_jobs_post",
+          "la_jobs_probe",
+          "la_jobs_push",
+          "la_jobs_queue",
+          "la_jobs_queue_grow",
+          "la_jobs_rehash",
+          "la_jobs_request_valid",
+          "la_jobs_resume",
+          "la_jobs_route",
+          "la_jobs_seed_solver",
+          "la_jobs_service",
+          "la_jobs_set_shaper",
+          "la_jobs_shape_stage",
+          "la_jobs_stack_room",
+          "la_jobs_standing",
+          "la_jobs_start_post",
+          "la_jobs_ticket_batch",
+          "la_jobs_top",
+          "la_jobs_truncate",
+          "la_jobs_turn",
+          "la_jobs_tx_root",
+          "la_jobs_validate"
+        ]
+      }
+    ],
+    "exports_called": 77
+  },
+  "commands": [
+    "cargo build --release --offline --locked -p exact-layout --message-format=json",
+    "rustc --edition=2024 -O -Clto -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out ./oracle/main.rs -o make_vectors",
+    "./make_vectors",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser verify $OUT/jobs.lsrk --target=native64 --lean --json",
+    "laser build $OUT/jobs.lsrk --target=native64 --release --lean --emit-abi $OUT --static-lib libjobs.a --json",
+    "laser verify $OUT/jobs.lsrk --target=wasm32 --lean --json",
+    "laser build $OUT/jobs.lsrk --target=wasm32 --release --lean -o jobs.wasm --json",
+    "laser build jobs_test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o tests.wasm --json",
+    "node ./oracle/wasm.mjs tests.wasm 288",
+    "laser verify $OUT/jobs_combined.lsrk --target=native64 --lean --json",
+    "laser build $OUT/jobs_combined.lsrk --target=native64 --release --lean --static-lib libjobs_combined.a --json",
+    "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
+    "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser build jobs_test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o linked.wasm --json",
+    "node ./oracle/wasm.mjs linked.wasm 8",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "rustc --version"
+  ]
+}

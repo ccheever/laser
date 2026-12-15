@@ -1,0 +1,114 @@
+pub fn test_vim_message_credit() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	if vim_message(code: 1,s: b"\xff",i: 0,n: 0,edit b: b.as_mut_slice())!=0xffffffff: return false
+	if vim_message(code: 13,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())!=0: return false
+	if vim_message(code: 14,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())==0: return false
+	if vim_message(code: 12,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())==6: return false
+	if vim_message(code: 15,s: b"",i: 1,n: 1,edit b: b.as_mut_slice())!=13: return false
+	if vim_message(code: 15,s: b"",i: 1,n: 2,edit b: b.as_mut_slice())!=14: return false
+	if vim_message(code: 15,s: b"",i: 0,n: 2,edit b: b.as_mut_slice())!=6: return false
+	return vim_file(write: true,target: false,current: false)==0
+
+pub fn test_vim_wire() -> bool:
+	var b: FixedArray[u8,8]=fixed_new()
+	var w=VimWriter(pos: 0,failed: false)
+	if not vim_boolean(edit b: b.as_mut_slice(),edit w:,flag: false) or b[0]!=5: return false
+	if not vim_boolean(edit b: b.as_mut_slice(),edit w:,flag: true) or b[1]!=6: return false
+	if not vim_dec(edit b: b.as_mut_slice(),edit w:,n: 10) or w.pos!=4: return false
+	if not vim_raw(edit b: b.as_mut_slice(),edit w:,s: b"abcd"): return false
+	if vim_raw(edit b: b.as_mut_slice(),edit w:,s: b"e"): return false
+	if vim_tag(edit b: b.as_mut_slice(),edit w:,v: 0): return false
+	return w.failed and w.pos==8
+
+pub fn test_vim_publication() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=VimWriter(pos: 0,failed: false)
+	if not vim_num(edit b: b.as_mut_slice(),edit w:,n: 1.0): return false
+	if not vim_str(edit b: b.as_mut_slice(),edit w:,s: b"xyz"): return false
+	w.failed=true
+	if vim_end(edit b: b.as_mut_slice(),w:,p: 10): return false
+	w.failed=false
+	// Test the four-byte backpatch without allocating a 16 MiB Pilot frame.
+	w.pos=0x1000005
+	if not vim_end(edit b: b.as_mut_slice(),w:,p: 1): return false
+	if b[4]!=1: return false
+	w.pos=0
+	return true
+
+pub fn test_vim_style_and_intent() -> bool:
+	var v: FixedArray[u32,5]=fixed_new()
+	var hits: FixedArray[u32,3]=fixed_new()
+	v[4]=1
+	hits[2]=1
+	if vim_style(v: v.as_slice(),hits: hits.as_slice(),row: 0,col: 0,visual: 0,empty: true)!=0: return false
+	if vim_style(v: v.as_slice(),hits: hits.as_slice(),row: 0,col: 0,visual: 0,empty: false)!=3: return false
+	if vim_step(kind: b"paste")!=10 or vim_step(kind: b"redo")!=12: return false
+	if vim_step(kind: b"bogus")!=0: return false
+	return vim_ex(s: b"edit",lines: 1,dirty: false,edit result: v.as_mut_slice())==6
+
+pub fn test_vim_camera_limits() -> bool:
+	var v: FixedArray[u32,10]=fixed_new()
+	v[6]=10
+	v[7]=4
+	v[8]=1
+	if vim_cursor(v: v.as_slice(),mode: b"normal",cmd: b"")!=0x400000000: return false
+	if vim_cursor(v: v.as_slice(),mode: b"search",cmd: b"ab")!=0x300000003: return false
+	v[4]=1
+	if vim_cursor(v: v.as_slice(),mode: b"normal",cmd: b"")!=0xffffffffffffffff: return false
+	if vim_size(width: 0.0,height: 0.0)!=0xa00000004: return false
+	if vim_size(width: 88.0,height: 80.0)!=0xb00000005: return false
+	if vim_top(top: 1,row: 0,rows: 4)!=0 or vim_top(top: 1,row: 2,rows: 4)!=1: return false
+	if vim_top(top: 1,row: 3,rows: 4)!=2: return false
+	if vim_key(seq: 1,last: 1,chord: b"x") or vim_key(seq: 2,last: 1,chord: b""): return false
+	v[7]=3
+	if vim_retained(m: v.as_slice(),h: b"a\xffb")!=2: return false
+	return vim_key(seq: 2,last: 1,chord: b"x")
+
+pub fn test_vim_no_rows() -> bool:
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	if vim_clamp(row: 1,col: 2,lines: 0,len: 0,insert: true)!=0: return false
+	if vim_clamp(row: 0xffffffff,col: 0xffffffff,lines: 2,len: 4,insert: false)!=0x100000003: return false
+	for op in 1..<13:
+		if op==7: continue
+		let ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b"")
+		if ok!=((op>=3 and op<=5) or op>=10): return false
+		if m[0]!=0 or m[1]!=0 or m[6]!=0: return false
+	for i in 0..<3:
+		var op: u32=7
+		if i==1: op=11
+		if i==2: op=12
+		if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+		if i==1:
+			if m[1]!=0: return false
+		else if m[1]!=1 or d[0]!=255: return false
+	return true
+
+pub fn test_vim_history_ranges() -> bool:
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var exact: FixedArray[u8,3]=fixed_new()
+	var short: FixedArray[u32,2575]=fixed_new()
+	if vim_edit(edit m: short.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 4,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if vim_next(hits: m.as_slice().take(0),row: 0,col: 0,forward: true)!=0xffffffff: return false
+	if vim_save(d: b"ab\xff",n: 3,newline: true,edit b: exact.as_mut_slice())!=3 or exact[2]!=10: return false
+	if vim_save(d: b"ab\xff",n: 3,newline: false,edit b: exact.as_mut_slice())!=2: return false
+	m[1]=1
+	if vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 4,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if not vim_load(s: b"abc\ndef",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	m[7]=17
+	if vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 8,row: 0,col: 0,er: 0,ec: 1,flags: 0,text: b""): return false
+	m[7]=0
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: exact.as_mut_slice(),op: 9,row: 0,col: 0,er: 0,ec: 1,flags: 1,text: b""): return false
+	if m[0]!=4 or m[1]!=1 or m[7]!=4 or m[11]!=3 or d[0]!=100: return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if m[25]!=1 or m[1]!=2: return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 9,row: 0,col: 1,er: 0,ec: 2,flags: 0,text: b""): return false
+	if m[7]!=1 or m[24]!=0 or h[0]!=98: return false
+	if not vim_load(s: b"abc\ndef",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 9,row: 0,col: 1,er: 1,ec: 1,flags: 0,text: b""): return false
+	return m[7]==8 and m[24]==3 and m[25]==1

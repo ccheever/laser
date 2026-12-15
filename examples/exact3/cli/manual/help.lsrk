@@ -1,0 +1,147 @@
+// Rust measures the column in bytes and applies the padding in chars.
+// Names in custom typed rows need both counts.
+fn xcli_lines(data: Slice[u8], list: u32, flags: bool, edit dst: Slice[u8], at: u64) -> u64:
+	let n=data.read_u32_le(list)
+	var width: u32=0
+	for i in 0..<n:
+		let row=xcli_elem(data:, list:, i:)
+		let size=data.read_u32_le(data.read_u32_le(row))
+		if size>width: width=size
+	var p=at
+	for i in 0..<n:
+		let row=xcli_elem(data:, list:, i:)
+		let name=data.read_u32_le(row)
+		let size=data.read_u32_le(name)
+		var chars: u32=0
+		for j in 0..<size:
+			if (data[name+4+j]&192)!=128: chars+=1
+		p=xcli_copy(edit dst:, at: p, text: b"  ")
+		if flags: p=xcli_copy(edit dst:, at: p, text: b"--")
+		p=xcli_text(data:, ref: name, edit dst:, at: p)
+		for j in chars..<width:
+			p=xcli_copy(edit dst:, at: p, text: b" ")
+		p=xcli_copy(edit dst:, at: p, text: b"  ")
+		p=xcli_text(data:, ref: data.read_u32_le(row+4), edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b"\n")
+	return p
+
+fn xcli_names(data: Slice[u8], list: u32, edit dst: Slice[u8], at: u64) -> u64:
+	let n=data.read_u32_le(list)
+	var p=at
+	for i in 0..<n:
+		if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+		p=xcli_text(data:, ref: xcli_elem(data:, list:, i:), edit dst:, at: p)
+	return p
+
+fn xcli_top_at(data: Slice[u8], edit dst: Slice[u8], at: u64) -> u64:
+	var p=xcli_copy(edit dst:, at:, text: b"exact: Exact's one command.\n\nUsage: exact <verb> [host] [target] [--flag]...\n\nVerbs:\n")
+	p=xcli_lines(data:, list: data.read_u32_le(4), flags: false, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b"\nHosts: ")
+	p=xcli_names(data:, list: data.read_u32_le(8), edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b". Each verb's help names the hosts it runs on.\n\nFlags, for every verb:\n")
+	p=xcli_lines(data:, list: data.read_u32_le(12), flags: true, edit dst:, at: p)
+	return xcli_copy(edit dst:, at: p, text: b"\nExit codes: 0 pass, 1 findings, 2 usage, 3 environment, 4 internal error.\n`exact help <verb>` describes a verb; `exact ops` prints the table with its schemas.\n")
+
+fn xcli_hosts(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) -> u64:
+	if data.read_u32_le(op.hosts)==0:
+		if op.engine!=0: return xcli_copy(edit dst:, at:, text: b"Hosts: the session's engine.\n")
+		return xcli_copy(edit dst:, at:, text: b"Hosts: none; it takes no host.\n")
+	var p=xcli_copy(edit dst:, at:, text: b"Hosts: ")
+	p=xcli_names(data:, list: op.hosts, edit dst:, at: p)
+	if op.engine!=0: return xcli_copy(edit dst:, at: p, text: b"; or none, for the session's engine.\n")
+	if op.host_optional!=0: return xcli_copy(edit dst:, at: p, text: b"; optional (with none, serves the app interactively).\n")
+	return xcli_copy(edit dst:, at: p, text: b"; it needs one.\n")
+
+fn xcli_need(data: Slice[u8], required, help: u32, edit dst: Slice[u8], at: u64) -> u64:
+	var p=at
+	if required!=0: p=xcli_copy(edit dst:, at: p, text: b"required. ")
+	else: p=xcli_copy(edit dst:, at: p, text: b"optional. ")
+	p=xcli_text(data:, ref: help, edit dst:, at: p)
+	return xcli_copy(edit dst:, at: p, text: b"\n")
+
+fn xcli_parameters(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) -> u64:
+	var p=at
+	if op.target==0:
+		p=xcli_copy(edit dst:, at: p, text: b"Target: none.\n")
+	else:
+		let target=xcli_target(data:, row: op.target)
+		p=xcli_copy(edit dst:, at: p, text: b"Target: <")
+		p=xcli_text(data:, ref: target.name, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b">, ")
+		p=xcli_need(data:, required: target.required, help: target.help, edit dst:, at: p)
+	let n=data.read_u32_le(op.args)
+	if n!=0: p=xcli_copy(edit dst:, at: p, text: b"Arguments:\n")
+	for i in 0..<n:
+		let arg=xcli_arg(data:, row: xcli_elem(data:, list: op.args, i:))
+		p=xcli_copy(edit dst:, at: p, text: b"  ")
+		p=xcli_arg_name(data:, arg:, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b"  ")
+		p=xcli_need(data:, required: arg.required, help: arg.help, edit dst:, at: p)
+	if data.read_u32_le(op.flags)!=0:
+		p=xcli_copy(edit dst:, at: p, text: b"Flags:\n")
+		p=xcli_lines(data:, list: op.flags, flags: true, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b"Global flags: ")
+	let globals=XCLI_GRAMMAR.read_u32_le(12)
+	let count=XCLI_GRAMMAR.read_u32_le(globals)
+	for i in 0..<count:
+		if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+		p=xcli_copy(edit dst:, at: p, text: b"--")
+		let flag=xcli_elem(data: XCLI_GRAMMAR, list: globals, i:)
+		p=xcli_text(data: XCLI_GRAMMAR, ref: XCLI_GRAMMAR.read_u32_le(flag), edit dst:, at: p)
+	return p
+
+fn xcli_verb_at(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) -> u64:
+	var p=xcli_copy(edit dst:, at:, text: b"exact ")
+	p=xcli_text(data:, ref: op.verb, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b": ")
+	p=xcli_text(data:, ref: op.summary, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b"\n\nUsage: ")
+	p=xcli_usage_at(data:, op:, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b"\n\n")
+	p=xcli_text(data:, ref: op.description, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b"\n\n")
+	p=xcli_hosts(data:, op:, edit dst:, at: p)
+	p=xcli_parameters(data:, op:, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b".\nSide effects: ")
+	let count=data.read_u32_le(op.effects)
+	if count==0: p=xcli_copy(edit dst:, at: p, text: b"none")
+	for i in 0..<count:
+		if i!=0: p=xcli_copy(edit dst:, at: p, text: b", ")
+		p=xcli_spell(family: 1, tag: xcli_elem(data:, list: op.effects, i:), edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b".\nProgress: ")
+	p=xcli_spell(family: 2, tag: op.progress, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b". Cancellation: ")
+	p=xcli_spell(family: 3, tag: op.cancellation, edit dst:, at: p)
+	p=xcli_copy(edit dst:, at: p, text: b".\nRefusals: ")
+	if data.read_u32_le(op.refusals)!=0:
+		p=xcli_names(data:, list: op.refusals, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b", and ")
+	return xcli_copy(edit dst:, at: p, text: b"the parser's.\n`exact explain <id>` explains a refusal.\n")
+
+@export_abi
+pub fn xcli_verb(data: Slice[u8], row: u32, edit dst: Slice[u8]) -> u64:
+	return xcli_verb_at(data:, op: xcli_op(data:, row:), edit dst:, at: 0)
+
+@export_abi
+pub fn xcli_top(data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	return xcli_top_at(data:, edit dst:, at: 0)
+
+@export_abi
+pub fn xcli_parser_refusals(data: Slice[u8], edit offsets: Slice[u32]) -> u32:
+	let list=data.read_u32_le(16)
+	let n=data.read_u32_le(list)
+	if n<=offsets.len:
+		for i in 0..<n:
+			offsets[i]=xcli_elem(data:, list:, i:)
+	return n
+
+@export_abi
+pub fn xcli_total_bytes(data: Slice[u8]) -> u64:
+	var empty: FixedArray[u8, 1]=fixed_new()
+	var total=xcli_top(data:, edit dst: empty.as_mut_slice().take_mut(0))
+	let list=data.read_u32_le(4)
+	let n=data.read_u32_le(list)
+	for i in 0..<n:
+		let row=xcli_elem(data:, list:, i:)
+		total+=xcli_verb(data:, row:, edit dst: empty.as_mut_slice().take_mut(0))
+	return total

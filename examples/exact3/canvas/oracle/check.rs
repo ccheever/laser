@@ -1,7 +1,14 @@
 include!(env!("BINDINGS"));
 use exact_canvas::list::*;
+include!("grammar.rs");
+use exact_canvas as subject;
+include!("probe.rs");
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "probe" {
+            print!("{}", audit_probe());
+            return;
+        }
         return bench(&mode);
     }
     let mut seed = 0x12345u32;
@@ -33,6 +40,7 @@ fn main() {
         count += 1;
     }
     println!("{count} text scans");
+    grammar();
 }
 fn workload() -> Vec<u8> {
     let mut w = Writer::new();

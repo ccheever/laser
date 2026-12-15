@@ -1,0 +1,121 @@
+// Preserve the earlier delivery-specific policy probes alongside the
+// integrated trust_dispatch comparison. These helpers are test-only.
+// exact-trust at the pin has a caller-supplied verifier. Select the next
+// unique pair in key-major rounds. Only a completed check counts toward
+// the cap, and successful keys are skipped on subsequent rounds.
+// keys = 64 ASCII hex per id. entries = 64 ASCII hex + 64 signature bytes.
+// cursor = round, key, confirmed mask, votes, checks, key index, sig index.
+fn del_threshold(keys,entries: Slice[u8], required,limit: u32,edit cursor: Slice[u32],valid: bool) -> u32:
+  facets no_gc, fuel
+  if cursor.len!=7 or keys.len>512 or entries.len>2048: return 4
+  let count=keys.len/64
+  let signatures=entries.len/128
+  if valid:
+    cursor[2]=cursor[2]|(1<<cursor[5])
+    cursor[3]+=1
+    if cursor[3]>=required: return 0
+  let start=cursor[0]
+  for depth in start..<signatures:
+    let first=cursor[1]
+    cursor[1]=0
+    for k in first..<count:
+      if ((cursor[2]>>k)&1)!=0: continue
+      var round: u32=0
+      for i in 0..<signatures:
+        if not trust_equal(a: keys,x: k*64,b: entries,y: i*128,n: 64): continue
+        var dup=false
+        for j in 0..<i:
+          if trust_equal(a: entries,x: j*128,b: entries,y: i*128,n: 128):
+            dup=true
+            break
+        if dup: continue
+        if round==depth:
+          if cursor[4]>=limit or cursor[4]>=16: return 3
+          cursor[0]=depth
+          cursor[1]=k+1
+          cursor[4]+=1
+          cursor[5]=k
+          cursor[6]=i
+          return 1
+        round+=1
+  return 2
+
+fn del_trust_clock(present: bool,now,floor,steps: u64) -> u32:
+  facets no_gc
+  if not present: return 1
+  if floor>now and floor-now>300: return 2
+  if steps>16: return 3
+  return 0
+
+fn del_trust_advance(floor,now,issued: u64) -> u64:
+  facets no_gc
+  var next=issued
+  if next>now: next=now
+  if floor>next: return floor
+  return next
+
+fn del_trust_role(role: u32,issued,expires,now,max_age,max_validity: u64,automated,after: bool) -> u32:
+  facets no_gc
+  if not after and issued>now and issued-now>300: return 1
+  if role==3 and not after and expires>issued and expires-issued>max_age: return 2
+  if role==2 and after and expires>issued:
+    let span=expires-issued
+    if span>max_validity or (not automated and span>max_age): return 2
+  if after and now>=expires: return 3
+  return 0
+
+// 1 version jump, 2 overflow. The caller publishes an authenticated
+// prefix on later error even if the new root is expired now.
+fn del_trust_version(current,next: u64,rotating: bool) -> u32:
+  facets no_gc
+  var expected=current
+  if rotating:
+    if current==18446744073709551615: return 2
+    expected+=1
+  if expected!=next: return 1
+  return 0
+
+fn del_trust_pin(timestamp,disjoint,has_pin,empty,equal: bool,seq,floor: u64) -> u32:
+  facets no_gc
+  if timestamp and disjoint: return 0
+  if seq<floor: return 1
+  if seq>floor: return 0
+  if timestamp:
+    if has_pin and not equal: return 2
+  else if (floor!=0 or not empty) and (empty or not equal):
+    return 2
+  return 0
+
+// Request selection for a root chain. The adapter holds the immutable
+// parsed payload and forwards each external verifier call. j stores the
+// accepted prefix length, its time floor and the count of root checks.
+
+fn del_expect_root(s: Slice[u8],now: u64,code: u32) -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,32]=fixed_new()
+  var b: FixedArray[u8,3168]=fixed_new()
+  if trust_parse_root(s:,edit m:,edit bin: b)!=0: return false
+  let before=del_trust_role(role: 1,issued: m[8],expires: m[9],now:,max_age: 0,max_validity: 0,automated: false,after: false)
+  if before!=0: return before==code
+  return del_trust_role(role: 1,issued: m[8],expires: m[9],now:,max_age: 0,max_validity: 0,automated: false,after: true)==code
+
+@export_abi
+pub fn test_del_threshold_cap() -> bool:
+  facets no_gc, fuel
+  var entries: FixedArray[u8,384]=fixed_new()
+  var keys: FixedArray[u8,128]=fixed_new()
+  var c: FixedArray[u32,7]=fixed_new()
+  keys[64]=1
+  entries[256]=1
+  if del_threshold(keys: keys.as_slice(),entries: entries.as_slice(),required: 2,limit: 2,edit cursor: c.as_mut_slice(),valid: false)!=1: return false
+  if c[5]!=0 or c[6]!=0: return false
+  if del_threshold(keys: keys.as_slice(),entries: entries.as_slice(),required: 2,limit: 2,edit cursor: c.as_mut_slice(),valid: false)!=1: return false
+  if c[5]!=1 or c[6]!=2: return false
+  return del_threshold(keys: keys.as_slice(),entries: entries.as_slice(),required: 2,limit: 2,edit cursor: c.as_mut_slice(),valid: true)==2
+
+fn del_dispatch(data,answers: Slice[u8],expected: u32) -> bool:
+  facets no_gc, fuel
+  var reply: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  let got=trust_dispatch(data:,answers:,edit reply: reply.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return got==expected and reply[0]==as_u64(got)

@@ -1,0 +1,67 @@
+exact: Exact's one command.
+
+Usage: exact <verb> [host] [target] [--flag]...
+
+Verbs:
+  help             Print help for exact or for one verb.
+  version          Print exact's version.
+  ops              Print the operation table and each operation's schemas.
+  explain          Explain a diagnostic id, with a failing and a repaired example.
+  fix              Apply the machine-applicable fixes in a file of records.
+  governs          Print the LLPs, properties, decisions and checks that govern a path.
+  open             Open a URL in the app's session, starting the session if none runs.
+  press            Press the node with a test id, as one turn.
+  type             Set a field's text, as one turn.
+  back             Go Back, as the platform's Back does.
+  show             Read screen or node text.
+  select           Select a mounted node in the development session.
+  deselect         Clear the development session's selection.
+  requests         List the work the app released that is not yet answered.
+  answer           Answer one outstanding request with a response file or a failure.
+  wait             Wait for a condition or handle.
+  provenance       Look up the compiler nodes at a source place or test id.
+  lookup           List the nodes on screen a source place's declaration made.
+  inspect          Print where a node was declared and the tokens its style read.
+  set-token        Set a Forma token or dial.
+  set-style        Set or remove an authored style literal on an element.
+  undo             Undo the session's last accepted source edit.
+  reopen           Reopen a checkpoint: a fresh engine replayed to it.
+  style            Print the value a style property has on a node.
+  close            End the session, or close one of its hosts.
+  record           Print what turns did, from the session's record.
+  why              Explain a request, state, node, style or build target from its record.
+  scroll           Scroll a container to an edge or by pixels.
+  clock            Advance the session clock.
+  studio declare   Declare scenarios from a JSON file without launching them.
+  studio select    Make a declared scenario live.
+  studio deselect  Close a live scenario and keep its preview.
+  studio input     Send an input to a live scenario, selecting it first.
+  studio edit      Check one token edit and send it to every live copy.
+  studio tick      Finish and start stale previews within the refresh bound.
+  studio show      Read the board as the Studio interface JSON.
+  checkpoint       Read the session checkpoint.
+  leases           List machine leases across sessions and worktrees.
+  handles          List this session's long work and its verdicts.
+  test             Run authored Contract tests in fresh hostless sessions.
+  verify           Check hostless app facts and print a receipt.
+  update           Move the app's toolchain pin to the qualified release.
+  dev              Serve the app locally with live reload and interactive platform launch keys.
+  fmt              Format a Contract source file without changing literal spelling.
+  check            Check Contract files and host admission or emit editor grammars.
+  setup            Check host triple and Web, iOS, and Android build readiness.
+  build            Build a target app or stamp an iOS development host.
+  push             Check OTA policy locally. Publishing is unavailable.
+  symbolicate      Resolve a release fault record offline against a sidecar symbol archive.
+  migrate          Emit the exact2-to-exact3 migration checklist or 1.0 stability inventory.
+  feedback         Capture, audit, stage, and submit Authoring Diaries v2 feedback.
+  module           Create or inspect app-owned native modules.
+
+Hosts: web, ios, macos, android, linux, windows, watchos, tvos. Each verb's help names the hosts it runs on.
+
+Flags, for every verb:
+  --json    Print the result envelope as JSON.
+  --strict  Count warnings: one makes the verdict `findings`.
+  --help    Print the verb's help; the same as `exact help <verb>`.
+
+Exit codes: 0 pass, 1 findings, 2 usage, 3 environment, 4 internal error.
+`exact help <verb>` describes a verb; `exact ops` prints the table with its schemas.

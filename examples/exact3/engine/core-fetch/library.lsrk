@@ -1,0 +1,68 @@
+// Plan projection, policy dispatch and request assembly over arena handles.
+@export_abi
+pub fn fetch_graphql(mode: Slice[u8]) -> bool:
+	return fetch_same(x: mode, y: b"graphql")
+
+@export_abi
+pub fn fetch_paths(edit w: Slice[u32], root, at, n: u32) -> bool:
+	if w[root]!=FETCH_LIST: return false
+	let record_id=w[root+1]
+	if w[record_id]!=FETCH_REC or w[record_id+2]!=n: return false
+	for i in 0..<n:
+		let field=w[record_id+3]+6*i
+		w[field+3]=w[at+2*i]
+		w[field+4]=w[at+2*i+1]
+	return true
+
+// Join names, arguments and type rows in declaration order. The first
+// absent argument ends the zip, even when the signature has more rows.
+@export_abi
+pub fn fetch_variables(edit w: Slice[u32], shapes, arity, start: u32) -> u32:
+	let names=w[16]
+	let values=start+5
+	let fields=start+10
+	let slots=fields+6*w[15]
+	var n: u32=0
+	while n<arity and n<w[15]:
+		let field=names+3*n
+		let v=w[field+2]
+		if v==0: break
+		w[fields+6*n]=w[field]
+		w[fields+6*n+1]=w[field+1]
+		w[fields+6*n+2]=w[shapes+n]
+		w[slots+2*n]=v
+		n+=1
+	w[19]=start
+	w[20]=values
+	w[start]=FETCH_REC
+	w[start+2]=n
+	w[start+3]=fields
+	w[values]=FETCH_REC
+	w[values+1]=slots
+	w[values+2]=n
+	return n
+
+// Converted, Spelled, Checked and the three fault policies supplied by
+// the pinned tests. Bits select the scanner on each reader path.
+@export_abi
+pub fn fetch_policy(tag: u32) -> u32:
+	if tag==0: return 0
+	if tag==1: return 1
+	if tag==2: return 64
+	if tag==3: return 32
+	if tag==4: return 65
+	if tag==5: return 129
+	return FETCH_NONE
+
+// Callback slots for the two declared links. Columns are reply, failure
+// and page. Tags 1..5 mean ordinary reply, listed reply, failure record,
+// bare page and reporting page. A zero slot is absent.
+const FETCH_HOOKS: Slice[u8]=b"\x01\x00\x04\x01\x03\x05\x02\x00\x04\x02\x03\x05"
+
+@export_abi
+pub fn fetch_hook(failure, listed, pages: bool, slot: u32) -> u32:
+	if slot>2 or (slot==2 and not pages): return 0
+	var at=slot
+	if failure: at+=3
+	if listed: at+=6
+	return as_u32(FETCH_HOOKS[at])

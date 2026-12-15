@@ -1,0 +1,40 @@
+file	line	was	became	witness
+app.lsrk	40	w==0	false	guards allocation_limits rejects a failed write that touches the header
+app.lsrk	51	e==0	false	guards allocation_limits rejects a failed intent that touches the header
+checkpoint.lsrk	86	m[1]!=0	false	guards ignored_limits refuses a single intent with trailing fields
+checkpoint.lsrk	87	m[pair]!=0 or model_count(m:, head: pair+1)!=1	false	codec empty held proposal must have exactly one effect
+lib.lsrk	16	m[1]==0	true	guards status_order gives malformed UTF-8 priority over bad press mode
+lib.lsrk	35	!=	==	guards status_order checks unknown mode 22 and diagnostic mode 29
+observe.lsrk	74	key!=0	false	vectors durable_initial_key includes keys 0 and 2
+observe.lsrk	74	!=	==	vectors durable_initial_key includes keys 0 and 2
+protocol.lsrk	75	p==0	false	guards allocation_limits stops on the first unavailable proposal row
+record.lsrk	34	a==0	false	guards allocation_limits exhausts space before the landed completion
+recovery.lsrk	109	d==0	false	guards failed_adoption rejects an invalid counter before replacing live state
+serde.lsrk	21	b!=c	false	json missing comma in the three-field array
+serde.lsrk	42	or	and	json high surrogate followed by a backslash and xDC00
+serde.lsrk	48	<	<=	json escaped U+0080 at the two-byte boundary
+serde.lsrk	49	v<2048	false	json escaped U+0080 and U+07FF
+serde.lsrk	70	and	or	guards ignored_limits ends a span just before a closing quote
+serde.lsrk	76	m[2]==m[3]	false	guards ignored_limits ends a span after a backslash
+serde.lsrk	86	ignored	false	guards ignored_limits requires zero space for a discarded escaped newline
+serde.lsrk	153	<	<=	guards scan_limits consumes true at exact end
+serde.lsrk	182	<	<=	guards scan_limits stops before the following exponent
+serde.lsrk	277	<	<=	guards scan_limits stops before the following digit
+session.lsrk	67	m[MODEL_DEAD]==0	true	guards consume_once keeps the original snapshot after End
+session.lsrk	75	mode==12	true	harvest law_query restores an extra key without asking to check app laws
+session.lsrk	77	>	>=	guards consume_once looks up a missing ticket in mode 4
+session.lsrk	81	and	or	guards consume_once keeps staged End out of the invalidated live loan
+session.lsrk	85	mode==8	false	loans session_rollback rejects queries after consumption
+step.lsrk	110	false	true	vectors audit_durable_wrap_3_1_final preserves nonzero issue turns
+storage.lsrk	16	>	>=	guards allocation_limits fills the remaining eleven words
+text.lsrk	32	c==225 and b==154 and d==128	false	codec U+1680 separates an owner and a command
+text.lsrk	33	==	!=	codec U+2001 and U+2028 plus guard.js checks all equalities and U+200B
+text.lsrk	53	<	<=	guards scan_limits leaves the next newline untouched
+verdict.lsrk	3	==	!=	Operator 1 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	or	and	Operator 1 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	or	and	Operator 2 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	==	!=	Operator 2 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	==	!=	Operator 3 of this kind. wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	0	1	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	15	14	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust
+verdict.lsrk	3	15	16	wasm.js checks all 22 verdicts against the spending set and slice.sh checks Rust

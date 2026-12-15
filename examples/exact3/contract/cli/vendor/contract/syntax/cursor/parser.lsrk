@@ -1,0 +1,404 @@
+// CsParser holds publication cursors and document-local IDs. Borrow only
+// the initialized token prefix, ending in exactly one synthetic EOF.
+const CS_P_EXPECTED: u32=8
+const CS_P_RESERVED: u32=9
+const CS_P_EXPECTED_NAME: u32=10
+const CS_P_NEWLINE: u32=11
+
+fn cs_p_init(count: u32) -> CsParser:
+  return CsParser(source: 0, lines: 0, tokens: count, pos: 0, names: 0, margin_ranges: 0, expression_ranges: 0, depth: 0, type_depth: 0, stmt_depth: 0, view_depth: 0, last: 0, free: 0, retired: 0, edits: 0, canonical_option_edits: CS_NONE, methods: 0, in_block: false, recover: false, recovered: 0, hidden: 0, first_refused: false, opt_seq: 0, cst: CS_NONE, stop_before_strict_eq: false)
+
+// Distinguish the token selected at a saturated cursor from the
+// position left after next. A caller already beyond EOF stays there.
+@export_abi
+pub fn cs_p_position(start, count: u32) -> CsResult:
+  if count==0: return CsResult(status: CS_NONE, value: start)
+  let last=count-1
+  if start>=last: return CsResult(status: last, value: start)
+  return CsResult(status: start, value: start+1)
+
+@export_abi
+pub fn cs_p_lookahead(start, count: u32) -> u32:
+  if count==0: return CS_NONE
+  if start>=count-1: return count-1
+  return start+1
+
+fn cs_p_peek(p: CsParser, tokens: Slice[u32]) -> CsToken:
+  let current=cs_p_position(start: p.pos, count: p.tokens)
+  return cs_token_at(tokens:, idx: current.status)
+
+fn cs_p_peek_kind(p: CsParser, tokens: Slice[u32]) -> u32:
+  let t=cs_p_peek(p:, tokens:)
+  return t.kind
+
+fn cs_p_peek2(p: CsParser, tokens: Slice[u32]) -> u32:
+  let pos=cs_p_lookahead(start: p.pos, count: p.tokens)
+  return tokens[pos*11]
+
+fn cs_p_next(edit p: CsParser, tokens: Slice[u32]) -> CsToken:
+  let current=cs_p_position(start: p.pos, count: p.tokens)
+  let t=cs_token_at(tokens:, idx: current.status)
+  p.pos=current.value
+  return t
+
+fn cs_p_at_ident(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  let t=cs_p_peek(p:, tokens:)
+  return t.kind==CS_T_IDENT and cs_token_word(t:, text:, word:)
+
+fn cs_p_at_punct(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  let t=cs_p_peek(p:, tokens:)
+  return t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word:)
+
+fn cs_p_eat_punct(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  if not cs_p_at_punct(p:, tokens:, text:, word:): return false
+  let t=cs_p_next(edit p:, tokens:)
+  return true
+
+fn cs_p_expect_punct(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let pos=p.pos
+  if cs_p_eat_punct(edit p:, tokens:, text:, word:): return CsResult(status: CS_OK, value: pos)
+  return CsResult(status: CS_P_EXPECTED, value: pos)
+
+fn cs_p_expect_word(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let pos=p.pos
+  if not cs_p_at_ident(p:, tokens:, text:, word:): return CsResult(status: CS_P_EXPECTED, value: pos)
+  let t=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: pos)
+
+fn cs_p_newline(edit p: CsParser, tokens: Slice[u32]) -> CsResult:
+  let pos=p.pos
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k==CS_T_NEWLINE:
+    let t=cs_p_next(edit p:, tokens:)
+  else if k!=CS_T_EOF:
+    return CsResult(status: CS_P_NEWLINE, value: pos)
+  return CsResult(status: CS_OK, value: pos)
+
+fn cs_p_skip_to_declaration(edit p: CsParser, tokens: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  while p.pos<p.tokens-1:
+    let t=cs_p_peek(p:, tokens:)
+    if t.kind==CS_T_EOF: break
+    if p.pos!=0 and t.span.col==1 and t.kind==CS_T_IDENT:
+      let prev=tokens[(p.pos-1)*11]
+      if prev==CS_T_NEWLINE or prev==CS_T_DEDENT: break
+    p.pos=p.pos+1
+  return p.pos
+
+// Hidden names from an uncommitted declaration are stored as pairs of
+// token IDs (declaration keyword, name) in a separate append-only loan.
+fn cs_p_refused(edit p: CsParser, start: u32, no_components: bool, tokens: Slice[u32], text: Slice[u8], edit hidden: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if start>=p.tokens or start==p.tokens-1: return true
+  let first=cs_token_at(tokens:, idx: start)
+  if first.kind!=CS_T_IDENT: return true
+  let uses=cs_token_word(t: first, text:, word: b"use")
+  var count=p.hidden
+  var i=start+1
+  while i<p.tokens:
+    let t=cs_token_at(tokens:, idx: i)
+    if t.kind==CS_T_NEWLINE or t.kind==CS_T_INDENT or t.kind==CS_T_EOF: break
+    if t.kind==CS_T_IDENT:
+      if uses and cs_token_word(t:, text:, word: b"from"): break
+      if not uses or not cs_token_word(t:, text:, word: b"as"):
+        if count>=hidden.len/2: return false
+        hidden[count*2]=start
+        hidden[count*2+1]=i
+        count+=1
+    if not uses:
+      if no_components and cs_token_word(t: first, text:, word: b"component"): p.first_refused=true
+      break
+    i+=1
+  p.hidden=count
+  return true
+
+const CS_P_PATH: u32=14
+const CS_P_NO_IMPORTS: u32=15
+const CS_P_GROUPED: u32=16
+
+fn cs_p_suffix(path, ext: Slice[u8]) -> bool:
+  return path.len>=ext.len and cs_matches(data: path, pos: path.len-ext.len, word: ext)
+
+fn cs_p_use_allowed(path: Slice[u8]) -> bool:
+  if cs_matches(data: path, pos: 0, word: b"./") or cs_matches(data: path, pos: 0, word: b"../"):
+    return cs_p_suffix(path:, ext: b".contract")
+  if cs_p_suffix(path:, ext: b".ts") or cs_p_suffix(path:, ext: b".tsx"): return false
+  if cs_p_suffix(path:, ext: b".js") or cs_p_suffix(path:, ext: b".mjs"): return false
+  if cs_p_suffix(path:, ext: b".cjs") or cs_p_suffix(path:, ext: b".json"): return false
+  return true
+
+// A completed declaration has three header words followed by pairs.
+// The header contains token IDs for the keyword and path, then the
+// number of name/alias token pairs. CS_NONE denotes an absent alias.
+fn cs_p_use_tail(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], start, count: u32, edit decl: Slice[u32]) -> CsResult:
+  if decl.len<3 or count>(decl.len-3)/2: return CsResult(status: CS_TOKEN_FULL, value: start)
+  let from_word=cs_p_expect_word(edit p:, tokens:, text:, word: b"from")
+  if from_word.status!=0: return from_word
+  let path_id=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return CsResult(status: CS_P_PATH, value: p.pos)
+  let token=cs_p_next(edit p:, tokens:)
+  let rest=text.tail(token.text.start)
+  if not cs_p_use_allowed(rest.take(token.text.end-token.text.start)):
+    return CsResult(status: CS_P_NO_IMPORTS, value: start)
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=0: return line
+  decl[0]=start
+  decl[1]=path_id
+  decl[2]=count
+  return CsResult(status: CS_OK, value: count)
+
+fn cs_p_use_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit decl: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let head=cs_p_expect_word(edit p:, tokens:, text:, word: b"use")
+  if head.status!=0: return head
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    return CsResult(status: CS_P_GROUPED, value: head.value)
+  var count: u32=0
+  while p.pos<p.tokens:
+    let name=cs_p_ident(edit p:, tokens:, text:)
+    if name.status!=0: return name
+    var alias=CS_NONE
+    if cs_p_at_ident(p:, tokens:, text:, word: b"as"):
+      let alias_word=cs_p_next(edit p:, tokens:)
+      let local=cs_p_ident(edit p:, tokens:, text:)
+      if local.status!=0: return local
+      alias=local.value
+    if decl.len<3 or count>=(decl.len-3)/2:
+      p.pos=head.value
+      return CsResult(status: CS_TOKEN_FULL, value: head.value)
+    decl[3+2*count]=name.value
+    decl[4+2*count]=alias
+    count+=1
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  return cs_p_use_tail(edit p:, tokens:, text:, start: head.value, count:, edit decl:)
+
+fn cs_p_unit_text(id: u32, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var idx: u32=0
+  for i in 0..<CS_KNOWN_UNITS.len:
+    if CS_KNOWN_UNITS[i]!=0: continue
+    if idx==id:
+      let rest=CS_KNOWN_UNITS.tail(start)
+      return cs_bytes(edit dst:, pos:, src: rest.take(i-start))
+    idx+=1
+    start=i+1
+  return CS_NONE
+
+fn cs_p_describe(t: CsToken, text: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  if t.kind==CS_T_IDENT or t.kind==CS_T_PUNCT:
+    var n=cs_bytes(edit dst:, pos:, src: b"\x60")
+    n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+    return cs_bytes(edit dst:, pos: n, src: b"\x60")
+  if t.kind==CS_T_NUMBER:
+    let at=cs_bytes(edit dst:, pos:, src: b"number ")
+    return cs_p_print_atom(t:, text:, edit dst:, pos: at)
+  if t.kind==CS_T_UNIT:
+    var at=cs_bytes(edit dst:, pos:, src: b"unit \x60")
+    if at==CS_NONE: return CS_NONE
+    let size=base_display(bits: t.bits, single: false, json: false, edit dst: dst.tail_mut(at))
+    if size<0: return CS_NONE
+    at=cs_p_unit_text(id: t.unit_id, edit dst:, pos: at+as_u32(size))
+    return cs_bytes(edit dst:, pos: at, src: b"\x60")
+  if t.kind==CS_T_STR: return cs_bytes(edit dst:, pos:, src: b"a string")
+  if t.kind==CS_T_TEMPLATE: return cs_bytes(edit dst:, pos:, src: b"a template string")
+  if t.kind==CS_T_NEWLINE: return cs_bytes(edit dst:, pos:, src: b"end of line")
+  if t.kind==CS_T_INDENT: return cs_bytes(edit dst:, pos:, src: b"an indented block")
+  if t.kind==CS_T_DEDENT: return cs_bytes(edit dst:, pos:, src: b"the end of a block")
+  return cs_bytes(edit dst:, pos:, src: b"end of file")
+
+fn cs_p_case_value(t: CsToken, text: Slice[u8]) -> bool:
+  var value=t.kind==CS_T_STR or t.kind==CS_T_NUMBER or t.kind==CS_T_TEMPLATE
+  if t.kind==CS_T_IDENT:
+    value=not cs_token_word(t:, text:, word: b"some") and not cs_token_word(t:, text:, word: b"none")
+  return value
+
+fn cs_p_case_word(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let t=cs_p_peek(p:, tokens:)
+  if cs_p_case_value(t:, text:): return CsResult(status: CS_P_EXPECTED, value: p.pos)
+  return cs_p_expect_word(edit p:, tokens:, text:, word:)
+
+// Given the offending token ID from expect, render an error without
+// moving the parser or borrowing an already-published error buffer.
+fn cs_p_expected_message(tokens: Slice[u32], text, word: Slice[u8], id: u32, option_case: bool, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: id)
+  if option_case and cs_p_case_value(t:, text:):
+    var at=cs_bytes(edit dst:, pos: 0, src: b"a \x60match\x60 case is \x60some(x)\x60 or \x60none\x60, found ")
+    at=cs_p_describe(t:, text:, edit dst:, pos: at)
+    return cs_bytes(edit dst:, pos: at, src: b": \x60match\x60 takes an option; to choose by a value, compare it: \x60if x == \x22a\x22\x60 in a view or an action, \x60x == \x22a\x22 ? a : b\x60 in an expression")
+  var n=cs_bytes(edit dst:, pos: 0, src: b"expected \x60")
+  n=cs_bytes(edit dst:, pos: n, src: word)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60, found ")
+  return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+fn cs_p_newline_message(tokens: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: id)
+  var n=cs_bytes(edit dst:, pos: 0, src: b"expected end of line, found ")
+  n=cs_p_describe(t:, text:, edit dst:, pos: n)
+  if t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word: b"="):
+    return cs_bytes(edit dst:, pos: n, src: b"; \x60==\x60 compares, and only a statement assigns")
+  if t.kind==CS_T_IDENT and cs_token_word(t:, text:, word: b"if"):
+    return cs_bytes(edit dst:, pos: n, src: b"; a value chosen by a condition is \x60cond ? a : b\x60")
+  if id!=0 and t.kind==CS_T_PUNCT and cs_token_word(t:, text:, word: b"("):
+    let prev=cs_token_at(tokens:, idx: id-1)
+    if prev.kind==CS_T_IDENT and cs_token_word(t: prev, text:, word: b"action"):
+      return cs_bytes(edit dst:, pos: n, src: b"; an action prop is declared \x60action\x60, and what it is called with is inferred")
+  return n
+
+fn cs_p_name_message(tokens: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: id)
+  if t.kind==CS_T_IDENT:
+    let rest=text.tail(t.text.start)
+    return cs_reserved_message(w: rest.take(t.text.end-t.text.start), edit dst:)
+  let n=cs_bytes(edit dst:, pos: 0, src: b"expected a name, found ")
+  return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+fn cs_p_duplicate(what, name: Slice[u8], first: CsSpan, edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: what)
+  n=cs_bytes(edit dst:, pos: n, src: b" \x60")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60 is declared twice; first declared at ")
+  if n==CS_NONE: return CS_NONE
+  let size=cs_span_fmt(span: first, edit dst: dst.tail_mut(n))
+  if size==CS_NONE: return CS_NONE
+  return n+size
+
+const CS_P_ARG_COLON: u32=25
+const CS_P_ARGS_DONE: u32=26
+
+// A zero length requests an unnamed expression or arrow. Only the
+// expression grammar knows whether the child is an arrow.
+fn cs_p_call_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], deepest: u32, edit dst: Slice[u8]) -> CsResult:
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+    p.last=deepest
+    return CsResult(status: CS_P_ARGS_DONE, value: p.pos-1)
+  let words=cs_p_dotted_name_ahead(p:, tokens:, text:)
+  if words!=CS_NONE: return cs_p_arg_key(edit p:, tokens:, text:, words:, edit dst:)
+  if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_p_peek2(p:, tokens:)==CS_T_PUNCT:
+    var probe=p
+    probe.pos=p.pos+1
+    if cs_p_at_punct(p: probe, tokens:, text:, word: b":"):
+      p.pos=probe.pos
+      return CsResult(status: CS_P_ARG_COLON, value: p.pos)
+    if cs_p_at_punct(p: probe, tokens:, text:, word: b"="):
+      return cs_p_arg_key(edit p:, tokens:, text:, words: 1, edit dst:)
+  return CsResult(status: CS_OK, value: 0)
+
+fn cs_p_arg_colon_message(t: CsToken, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"named arguments use \x60")
+  n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+  n=cs_bytes(edit dst:, pos: n, src: b"=value\x60, not \x60")
+  n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+  return cs_bytes(edit dst:, pos: n, src: b": value\x60")
+
+// Two words survive child calls, the argument count and deepest child.
+// Supply frame[1] to the next request, including after a trailing comma.
+fn cs_p_call_resume(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], arg: u32, edit frame: Slice[u32], edit items: Slice[u32]) -> CsResult:
+  if frame.len<2: return CsResult(status: CS_STACK_FULL, value: p.pos)
+  if frame[0]>=items.len: return CsResult(status: CS_TOKEN_FULL, value: p.pos)
+  items[frame[0]]=arg
+  frame[0]=frame[0]+1
+  if p.last>frame[1]: frame[1]=p.last
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+    return CsResult(status: CS_OK, value: p.pos)
+  let end=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+  if end.status!=0: return end
+  p.last=frame[1]
+  return CsResult(status: CS_P_ARGS_DONE, value: end.value)
+
+// Trusted lexer rows. Return the next position after a match, or the
+// diagnostic length on refusal. A failed loan never advances the caller.
+@export_abi
+pub fn cs_p_consume(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or mode>4: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var token=invalid
+  if mode==0: token=cs_p_expect_punct(edit p:, tokens:, text:, word:)
+  else if mode==1: token=cs_p_expect_word(edit p:, tokens:, text:, word:)
+  else if mode==2: token=cs_p_case_word(edit p:, tokens:, text:, word:)
+  else if mode==3: token=cs_p_ident(edit p:, tokens:, text:)
+  else: token=cs_p_field_name(edit p:, tokens:)
+  if token.status==CS_OK: return CsResult(status: CS_OK, value: p.pos)
+  var size: u32=0
+  if mode<3:
+    size=cs_p_expected_message(tokens:, text:, word:, id: start, option_case: mode==2, edit dst:)
+  else:
+    size=cs_p_name_message(tokens:, text:, id: start, edit dst:)
+  if size==CS_NONE: return invalid
+  return CsResult(status: token.status, value: size)
+
+// Test an identifier (0) or punctuation (1), or consume punctuation
+// on a match (2). The caller lends the same token prefix on retries.
+@export_abi
+pub fn cs_p_word(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let count=tokens.len/11
+  let invalid=CsResult(status: CS_NONE, value: start)
+  if tokens.len%11!=0 or count==0 or mode>2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var hit=false
+  if mode==0: hit=cs_p_at_ident(p:, tokens:, text:, word:)
+  else if mode==1: hit=cs_p_at_punct(p:, tokens:, text:, word:)
+  else: hit=cs_p_eat_punct(edit p:, tokens:, text:, word:)
+  if hit: return CsResult(status: 1, value: p.pos)
+  return CsResult(status: 0, value: p.pos)
+
+// A missing child requests the next argument. A returned child first
+// records its handle, then consumes a separator or the closing token.
+// Only the published count makes a provisional item visible on retry.
+@export_abi
+pub fn cs_p_call_step(start, last, child: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit items: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<5: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  p.last=last
+  var frame: FixedArray[u32, 2]=fixed_new()
+  frame[0]=state[0]
+  frame[1]=state[1]
+  var r=invalid
+  var size: u32=0
+  var key=CS_NONE
+  if child==CS_NONE:
+    r=cs_p_call_next(edit p:, tokens:, text:, deepest: frame[1], edit dst:)
+    if r.status==CS_TEXT_FULL: return invalid
+    if r.status==CS_OK:
+      size=r.value
+      if size!=0: key=start
+    else if r.status==CS_P_ARG_COLON:
+      let name=cs_token_at(tokens:, idx: start)
+      size=cs_p_arg_colon_message(t: name, text:, edit dst:)
+  else:
+    r=cs_p_call_resume(edit p:, tokens:, text:, arg: child, edit frame: frame.as_mut_slice(), edit items:)
+    if r.status==CS_TOKEN_FULL: return invalid
+    if r.status==CS_P_EXPECTED:
+      size=cs_p_expected_message(tokens:, text:, word: b")", id: r.value, option_case: false, edit dst:)
+  if size==CS_NONE: return invalid
+  state[0]=frame[0]
+  state[1]=frame[1]
+  state[2]=p.pos
+  state[3]=p.last
+  state[4]=key
+  return CsResult(status: r.status, value: size)
+
+// Standalone token projections share the exact spelling used inside
+// syntax diagnostics. A short destination does not publish a prefix.
+@export_abi
+pub fn cs_p_spelling(row: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if row.len!=11 or row[0]>CS_T_EOF: return CS_NONE
+  if row[6]>row[7] or row[7]>text.len: return CS_NONE
+  let t=cs_token_at(tokens: row, idx: 0)
+  return cs_p_describe(t:, text:, edit dst:, pos: 0)
+
+@export_abi
+pub fn cs_p_repeated(line, col: u32, what, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let first=CsSpan(line:, col:, end_col: col, source_id: 0, expression: 0)
+  return cs_p_duplicate(what:, name:, first:, edit dst:)

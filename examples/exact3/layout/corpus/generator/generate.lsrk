@@ -1,0 +1,30 @@
+@export_abi
+pub fn lc_generate_generate(seed: u64, edit w: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if seed>=19000: return -2
+	if w.len<16: return -1
+	w[0]=16
+	w[1]=0
+	var r: FixedArray[u64, 1]=fixed_new()
+	r[0]=lcg_mix(seed^0x2bc18f6d349faec3)
+	let f=lc_generate_family(seed)
+	let scenario=lc_generate_scenario(seed)
+	var root: u32=0
+	if f==0: root=lcg_block(edit w:, edit r: r.as_mut_slice())
+	if f==1: root=lcg_flex(edit w:, edit r: r.as_mut_slice())
+	if f==2: root=lcg_grid(edit w:, edit r: r.as_mut_slice())
+	if f==3: root=lcg_positioned(edit w:, edit r: r.as_mut_slice())
+	if f==4: root=lcg_mixed(edit w:, edit r: r.as_mut_slice())
+	if f==5: root=lcg_legacy_text(edit w:, edit r: r.as_mut_slice())
+	if f==6: root=lcg_wrapping(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==7: root=lcg_inline(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==8: root=lcg_floats(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==9: root=lcg_scroll(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==10: root=lcg_margins(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==11: root=lcg_sizing(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==12: root=lcg_replaced(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==13: root=lcg_deep(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f==14: root=lcg_columns(edit w:, edit r: r.as_mut_slice(), scenario:)
+	if f>=15: root=lcg_styles(edit w:, edit r: r.as_mut_slice(), f:, scenario:)
+	if root==0: return -3
+	return lcg_publish(w:, root:, edit dst:)

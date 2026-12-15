@@ -1,0 +1,39 @@
+@export_abi
+fn test_ce_turn_effects() -> bool:
+	facets fuel
+	let data=TURN_VECTORS
+	for i in 0..<256:
+		let at=i*12
+		let config=data[at]
+		let flags=data[at+1]
+		let code=data[at+2]
+		let hosted=(config&1)!=0
+		let dev=(config&2)!=0
+		let sealed=(config&4)!=0
+		var stage: u32=0
+		var trace: u32=0
+		for j in 0..<8:
+			stage=ce_turn_next(stage:,std:hosted,development:dev,product:sealed,accepted:code==0,commit_refused:code==1)
+			if stage==0: break
+			if stage>=8: return false
+			// Counting writes only reads a local Vec length. The following
+			// developer detail call checks this count in the host probe.
+			if stage!=3: trace=trace*8+stage
+		if stage!=0 or trace!=data.read_u32_le(at+4): return false
+		trace=0
+		for j in 0..<4:
+			stage=ce_forget_next(stage:,std:hosted,development:dev,product:sealed,session:(flags&2)!=0)
+			if stage==0: break
+			if stage>=4: return false
+			trace=trace*8+stage
+		if stage!=0 or trace!=data.read_u32_le(at+8): return false
+		if ce_install_clock(retired:(flags&1)!=0,std:hosted)!=as_u32(data[at+3]): return false
+	return true
+
+@export_abi
+fn test_ce_turn_steps() -> bool:
+	if ce_turn_next(stage:2,std:true,development:true,product:false,accepted:false,commit_refused:false)!=3: return false
+	if ce_turn_next(stage:2,std:true,development:true,product:true,accepted:false,commit_refused:false)!=4: return false
+	if ce_turn_next(stage:2,std:false,development:true,product:false,accepted:false,commit_refused:false)!=4: return false
+	if ce_turn_next(stage:8,std:true,development:true,product:false,accepted:true,commit_refused:true)!=8: return false
+	return ce_forget_next(stage:4,std:true,development:true,product:false,session:true)==4

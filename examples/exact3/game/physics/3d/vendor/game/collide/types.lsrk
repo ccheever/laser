@@ -1,0 +1,57 @@
+record CoW:
+	x: f64
+	y: f64
+	z: f64
+
+// p is the first point or box centre, q and r are the other vertices.
+// For a box, x,y,z are orthonormal axes and half holds the three radii.
+record CoCore:
+	kind: u32
+	p: CoW
+	q: CoW
+	r: CoW
+	x: CoW
+	y: CoW
+	z: CoW
+	half: CoW
+
+record CoNear:
+	a: CoW
+	b: CoW
+	d: f64
+
+record CoSpan:
+	lo: f64
+	hi: f64
+
+record CoPair:
+	a: CoW
+	b: CoW
+
+record CoDepth:
+	d: f64
+	n: CoW
+
+record CoHit:
+	state: u32
+	t: f64
+	point: CoW
+	normal: CoW
+	deep: f64
+
+record CoPlaced:
+	core: CoCore
+	radius: f64
+
+record CoWindow:
+	code: u32
+	start: u64
+	last: u64
+	width: u64
+	slot: u64
+	next: u64
+
+record CoCell:
+	code: u32
+	x: i32
+	z: i32

@@ -1,0 +1,68 @@
+// The high byte is reserved by the provider for numeric ordering. Each
+// segment uses one compact primary or a series of base-100 pairs.
+fn jc_primary(p: u32) -> u64:
+	return (as_u64(p)<<32)|0x05000500
+
+fn jc_implicit(cp: u32) -> u64:
+	let n=cp+1
+	let b=4+(n/4572)%251
+	let c=2+(n/18)%254
+	let last=2+(n%18)*14
+	return jc_primary(0xfe000000|(b<<16)|(c<<8)|last)
+
+fn jc_small_number(value: u32) -> u32:
+	if value<74: return (2+value)<<16
+	if value<10234:
+		let v=value-74
+		return ((76+v/254)<<16)|((2+v%254)<<8)
+	if value<1042490:
+		let v=value-10234
+		return ((116+v/64516)<<16)|((2+(v/254)%254)<<8)|(2+v%254)
+	return 0
+
+fn jc_numbers(b: Slice[u8], d: JcData, chars: Slice[u32], start, stop, at: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var i=start
+	var n=at
+	while i<stop:
+		while i<stop-1 and jc_digit(b:, t: d.root, cp: chars[i])==0:
+			i+=1
+		var end=stop
+		if end-i>254: end=i+254
+		if n>=dst.len: return 4294967295
+		if end-i<=7:
+			var value: u32=0
+			for j in i..<end:
+				value=value*10+jc_digit(b:, t: d.root, cp: chars[j])
+			let compact=jc_small_number(value)
+			if compact!=0:
+				dst[n]=jc_primary(d.numeric|compact)
+				n+=1
+				i=end
+				continue
+		var p=d.numeric|((128+(end-i+1)/2)<<16)
+		var limit=end
+		while limit-i>2:
+			if jc_digit(b:, t: d.root, cp: chars[limit-1])!=0: break
+			if jc_digit(b:, t: d.root, cp: chars[limit-2])!=0: break
+			limit-=2
+		var shift: u32=8
+		while i<limit:
+			var pair=jc_digit(b:, t: d.root, cp: chars[i])
+			if (limit-i)%2==0:
+				i+=1
+				pair=pair*10+jc_digit(b:, t: d.root, cp: chars[i])
+			i+=1
+			var code=11+pair*2
+			if i==limit: code-=1
+			p=p|(code<<shift)
+			if shift==0 or i==limit:
+				if n>=dst.len: return 4294967295
+				dst[n]=jc_primary(p)
+				n+=1
+				p=d.numeric
+				shift=16
+			else:
+				shift-=8
+		i=end
+	return n

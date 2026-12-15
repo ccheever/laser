@@ -1,0 +1,13 @@
+[package]
+name = "painter-math-reference"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+libm = "=0.2.16"
+
+[lib]
+path = "reference.rs"

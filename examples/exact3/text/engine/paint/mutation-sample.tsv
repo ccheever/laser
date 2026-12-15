@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds
+paint/alignment.lsrk	9	1	or	and	refused	1
+paint/alignment.lsrk	10	1	or	and	refused	1
+paint/alignment.lsrk	10	1	below>row[1] or row[1]!=row[1]	false	refused	1
+paint/alignment.lsrk	13	1	required>row[0]+row[1]	true	refused	1
+paint/alignment.lsrk	14	1	op==1	true	refused	1
+paint/ends.lsrk	7	1	q[0]==0	true	refused	1
+paint/ends.lsrk	14	1	<	<=	SURVIVED	1
+paint/ends.lsrk	25	1	==	!=	refused	1
+paint/ends.lsrk	42	1	and	or	refused	2
+paint/ends.lsrk	43	1	fit==0	false	refused	2
+paint/fast.lsrk	8	1	rtl	false	refused	1
+paint/fast.lsrk	12	1	==	!=	refused	1
+paint/fast.lsrk	12	1	>	>=	refused	1
+paint/fast.lsrk	16	1	<	<=	refused	1
+paint/fast.lsrk	23	1	i<end	false	refused	1
+paint/paint.lsrk	3	1	extent.len<2	true	refused	1
+paint/paint.lsrk	6	1	specified	false	refused	1
+paint/paint.lsrk	6	1	specified	true	refused	1
+paint/paint.lsrk	16	1	==	!=	refused	1
+paint/paint.lsrk	16	1	and	or	refused	1
+paint/pieces.lsrk	6	1	first	false	refused	2
+paint/pieces.lsrk	20	1	not after	false	refused	1
+paint/pieces.lsrk	24	1	first	true	refused	1
+paint/pieces.lsrk	24	1	first	false	refused	1
+paint/pieces.lsrk	26	1	last	false	refused	1

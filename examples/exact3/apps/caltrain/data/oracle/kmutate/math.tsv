@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+math.lsrk	7	1	cosine	true	refused	13	if cosine: return pair.x
+math.lsrk	7	1	cosine	false	refused	13	if cosine: return pair.x
+math.lsrk	11	1	false	true	refused	12	return base_m_arc(x:,cosine: false)

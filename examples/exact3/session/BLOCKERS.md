@@ -1,0 +1,225 @@
+# Session lead blockers
+
+## Rust integration
+
+The first adapter run hit the Linux socket path length bound. See
+checks/oracle/first-run.json. Using a short private TMPDIR under the
+parent of CARGO_TARGET_DIR and prebuilding exact-cli with Cargo offline
+eliminated those errors. That rerun is in checks/oracle/short-path-run.json.
+The Rust fixture corpus still fails without the adapter. Keep the tests,
+fixture bytes, dependency versions and expected values unchanged. The
+brief excludes installing the missing playwright-core module. The waits
+writer identified a cached 1.65.2 copy. Subsequent scratch runs link it
+when the cached manifest matches the pinned development dependency.
+
+Archive initially inherited a second, longer temporary path from the
+group runner. The stock run reported 215 session failures and 14 host
+engine failures. Both included `path must be shorter than SUN_LEN`.
+The group target now sits directly below the resolved Cargo root.
+The original diagnostic came from close_tests.rs at 82 and the
+host-engine reader_sequences_tests.rs at 29. No test was filtered.
+
+### Session and verifier failures at the pin
+
+The K run has exactly the same top-level failures as the control.
+The case names and captured output are in checks/evidence.json.
+
+* Five secure-journal and reader tests could not start the web host
+  in the original run without the cached package. All five now pass.
+* Two compiled-argument selection cases cannot select the expected
+  badge or rebind the shared selection.
+* The Notes driver sees four tests where its assertion expects three.
+  The CLI walk cannot locate the target at app.contract line 80, the
+  named-host walk fails, and four record cases stop at the whole-record
+  comparison. The filtered named-host child appears in its parent's log.
+* The diagnostic fixture for verify.incomplete differs, and the module
+  launcher does not see module-failed within its bound.
+* Two verifier CLI seeds fail on lost-clear and Notes-save expectations.
+  A statics inventory omits ACCOUNT_SOURCES. A property still uses the
+  retired boolean operator. A Notes guard is missing at the expected
+  line and another case gets nine held and one unknown instead of
+  eight held and two unknown.
+
+### Remaining owners
+
+The 15 open rows in GROUPS.tsv are reserved for the coordinator's
+writers. At 513a16a27 archive retains public projections, file operations
+and buffer loans in Rust. Waits needs the contract frontend and a dedicated
+iOS simulator. The carriers writer reports an answer timeout on both
+control and linked runs. See carriers/oracle/pipe-initial.txt. The other
+12 group directories are absent. The lead retains checks, sources and editing.
+Projecting typed values and publishing errors, hits and carrier counts
+still involves the Rust driver and resident. The mutex and callback
+live on that side. The current portable ABI cannot represent more than
+u32 elements per individual tape or packet. A segmented interface
+would be needed for larger documents. See research.md for details.
+
+The source reader still uses the contract compiler for graph discovery,
+parser spans and publication labels. K now parses the package manifest
+and owns the sorted names and text. Rust retains OS paths, I/O, public
+identity assembly and compiler diagnostic conversion.
+The engine owns development tables and scene objects. Two style fixtures
+exercise the engine and style crates directly. They do not enter session
+code. One needs a macOS retired-instructions counter and is ignored on
+its target. Neither receives session replay credit.
+
+The writer still depends on host lease operations, path projection,
+permission handles and Rust allocations. The contract parser, style
+vocabulary, compile proof, component targets and selection still run
+in Rust. The edit test module does not have complete input replay.
+
+## Friction
+
+* In session/src/request_json.rs the decimal scanner has three runs
+  of digits and then traverses the coefficient. I wanted to keep the
+  range from the first digit to the exponent across the other loops.
+  The loop.lsrk reproducer fails on 2f0700f0c, 9d7587d8 and 91ed8193.
+
+```text
+pub fn scan(s: Slice[u8], pos: u32) -> u32:
+	var i=pos
+	let end=s.len
+	while i<s.len and s[i]>=48: i+=1
+	var n: u32=0
+	for j in pos..<end:
+		n+=i
+	return n
+```
+
+Running `$LASER build loop.lsrk --lean --release --static-lib loop.a`
+produces the following output.
+
+```text
+Lean certify gate failed on `loop` (3 residual site(s)): loop.scan (function 0), declared on K line 1: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 6.
+```
+
+Changing only `pos..<end` to `pos..<s.len` builds. In the actual
+session reader I used a digit-run helper and iterated over
+`s.tail(first).take(end-first)`. I would like an unproved bound to
+retain its dynamic check. The original graph reported the following
+failure before that change.
+
+```text
+Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (function 23) failed Lean cutpoint check, ses_read (function 26) failed Lean cutpoint check, ses_body_parse (function 32) failed Lean cutpoint check, ses_parse_expected (function 33) failed Lean cutpoint check, ses_matches_request (function 35) failed Lean cutpoint check
+```
+
+* The table-law replay for session/src/test_faults_tests.rs wanted a
+  direct literal receiver. This is the shape the compiler rejected.
+
+      pub fn prefix(n: u32) -> u32:
+          let name=b"source/0/item".take(n)
+          return name.len
+
+  The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
+  Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
+  Update 5 still reports LSR0107 on the direct literal.
+
+### Module boundaries on updates 4 and 5
+
+The earlier scalar-only assumption at the Rust boundary was too
+conservative. The pinned compiler emitted Rust bindings for all 49
+shared records. The record experiment in oracle/records.py uses the
+generated signatures to decide which arguments to borrow.
+
+A declaration file may only publish flat numeric records. With
+`compound.lsrk` and `testnested.lsrk` as follows, a nested descriptor
+still requires either a private join or an index into a separate table.
+
+```text
+pub record Inner:
+	pos: u32
+pub record Outer:
+	part: Inner
+```
+
+```text
+from "compound.lsrk" import Outer
+pub fn read(row: Outer) -> u32:
+	return row.part.pos
+```
+
+Building testnested gives `compound.lsrk: K line 4: public record fields require a fixed-width integer, f32 or f64`.
+The same error at line 2 occurs for this boolean in boolrow.lsrk,
+imported as Ready from testbool.lsrk.
+
+```text
+pub record Ready:
+	ok: bool
+```
+
+```text
+from "boolrow.lsrk" import Ready
+pub fn read(row: Ready) -> bool:
+	return row.ok
+```
+
+SesMounts and SesWaiting represent booleans with u8. Leave private
+parser cursors private. A private implementation helper in
+internals.lsrk cannot be imported from privatecall.lsrk.
+
+```text
+fn private_helper() -> u32:
+	return 5
+```
+
+```text
+from "internals.lsrk" import private_helper
+pub fn read() -> u32:
+	return private_helper()
+```
+
+The build gives `[LSR0102] unknown K function \`private_helper\`` and
+`[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
+The checks formatter uses a scratch join for private syntax helpers.
+Public functions and the fixed descriptors need no such join.
+
+### Certification through a public import
+
+Plan's plan_utf8 calls base_validate and certifies no_alloc. The
+session join with the imported validator failed on both plan_utf8
+and plan_reader_str. This reproduces the failure at 9d7587d8 and 91ed8193.
+
+In provider.lsrk
+
+```text
+pub fn valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>0
+```
+
+In reader.lsrk
+
+```text
+from "provider.lsrk" import valid
+pub fn probe(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return valid(s)
+```
+
+`laser verify reader.lsrk --lean --json` reported
+`reader.probe failed certify no_alloc`. I wanted to keep this import
+and certify the transitive call. With the import removed and the
+provider prepended unchanged, both ok and lean_certify_ok were true.
+The real join retains the Plan claims and includes the matched base
+files once. It also brings base_unit, base_emit and BASE_JSON_HEX
+into scope for the observation reader.
+
+## Update 5 build environment
+
+During the first update 5 check, the Cargo step for ses_reference
+stopped while linking zerovec-derive. The build volume had recently
+reported less than 2 GiB free. The exact cause is unconfirmed.
+
+```text
+collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped
+error: could not compile `zerovec-derive` (lib) due to 1 previous error
+RuntimeError: cargo run --offline --locked --quiet -p exact-session --example ses_reference
+checks no new group evidence
+```
+
+The same complete group command succeeded through linking after
+removing the failed Cargo build. It used the same joined archive.
+The comparison still failed on the stock cases above. The lead now runs
+the mutation cases before the Cargo comparisons to avoid overlapping
+their workers.

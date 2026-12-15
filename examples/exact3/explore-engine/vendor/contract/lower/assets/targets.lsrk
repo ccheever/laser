@@ -1,0 +1,177 @@
+// Sorted unique names with a bit for each origin in declaration order.
+// Zero masks are tombstones for a JSON object superseded by a later key.
+fn cl_assets_target(data: Slice[u8], edit rows: Slice[u32], n,a,b,bit: u32) -> u32:
+  facets no_gc, fuel
+  let key=data.take(b).tail(a)
+  var at=n
+  for i in 0..<n:
+    let j=3*i
+    let cmp=base_compare(a: key,b: data.take(rows[j+1]).tail(rows[j]))
+    if cmp==0:
+      rows[j+2]=rows[j+2]|bit
+      return n
+    if cmp<0:
+      at=i
+      break
+  if n>=rows.len/3: return CL_NONE
+  var k=n*3
+  while k>at*3:
+    k-=1
+    rows[k+3]=rows[k]
+  rows[at*3]=a
+  rows[at*3+1]=b
+  rows[at*3+2]=bit
+  return n+1
+
+const CL_ASSETS_DIRS: Slice[u8]=b"android linux web windows"
+
+@export_abi
+pub fn cl_assets_dir(i: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var a: u32=0
+  for j in 0..<4:
+    let b=svg_find(s: CL_ASSETS_DIRS,i: a,c: 32)
+    if i==j: return cl_put(edit dst:,pos: 0,part: CL_ASSETS_DIRS.take(b).tail(a))
+    a=b+1
+  return 0
+
+// Returns NONE for capacity, NONE-1 for malformed JSON (try the next
+// manifest). Only an admitted null suppresses directory targets.
+@export_abi
+pub fn cl_icons_targets(s: Slice[u8], admitted: bool, dirs: u32, edit data: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(s): return CL_NONE-1
+  var pos=cl_put(edit dst: data,pos: 0,part: CL_ASSETS_DIRS)
+  if pos==CL_NONE: return CL_NONE
+  var n: u32=0
+  var a: u32=0
+  for i in 0..<4:
+    let b=svg_find(s: CL_ASSETS_DIRS,i: a,c: 32)
+    if (dirs&(as_u32(1)<<i))!=0:
+      n=cl_assets_target(data: data.take(pos),edit rows:,n:,a:,b:,bit: 1)
+      if n==CL_NONE: return n
+    a=b+1
+  var st: FixedArray[u32,135]=fixed_new()
+  var next: FixedArray[u32,1]=fixed_new()
+  var section: FixedArray[u32,4]=fixed_new()
+  var pending: u32=0
+  var null_app=false
+  while true:
+    let event=base_pull(s:,edit state: st.as_mut_slice())
+    if event==0: break
+    if event>=16: return CL_NONE-1
+    let depth=st[1]
+    if event==7 and depth==0: null_app=true
+    if depth>3: continue
+    if event==5:
+      let size=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: data.tail_mut(pos))
+      if size<0 or as_u64(size)>as_u64(data.len-pos): return CL_NONE
+      let start=pos
+      pos+=as_u32(size)
+      pending=0
+      if true:
+        let key=data.take(pos).tail(start)
+        if depth==1:
+          if svg_eq(s: key,t: b"host"): pending=2
+          if svg_eq(s: key,t: b"deploy"): pending=12
+        else if depth==2 and section[2]==12:
+          if svg_eq(s: key,t: b"store"): pending=4
+          if svg_eq(s: key,t: b"binaries"): pending=8
+      if pending!=0:
+        let limit=n
+        for i in 0..<limit: rows[i*3+2]=rows[i*3+2]&(~pending)
+      let bit=section[depth]
+      if bit!=0 and bit!=12:
+        n=cl_assets_target(data: data.take(pos),edit rows:,n:,a: start,b: pos,bit:)
+        if n==CL_NONE: return n
+    else:
+      if event==1: section[depth]=0
+      if event==3: section[depth]=pending
+      pending=0
+  if admitted and null_app: return 0
+  var count: u32=0
+  let limit=n
+  for i in 0..<limit:
+    if rows[3*i+2]==0: continue
+    for j in 0..<3: rows[3*count+j]=rows[3*i+j]
+    count+=1
+  return count
+
+@export_abi
+pub fn cl_icons_shipped_targets(s: Slice[u8], dirs: u32, edit data: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_icons_targets(s:,admitted: false,dirs:,edit data:,edit rows:)
+
+@export_abi
+pub fn cl_assets_origin(name: Slice[u8], bit: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  if bit==1:
+    var a=cl_put(edit dst:,pos: 0,part: b"the `")
+    a=cl_put(edit dst:,pos: a,part: name)
+    return cl_put(edit dst:,pos: a,part: b"/` crate")
+  var n=cl_put(edit dst:,pos: 0,part: b"app.json `")
+  if bit==2: n=cl_put(edit dst:,pos: n,part: b"host.")
+  else if bit==4: n=cl_put(edit dst:,pos: n,part: b"deploy.store.")
+  else if bit==8: n=cl_put(edit dst:,pos: n,part: b"deploy.binaries.")
+  else: return CL_NONE
+  n=cl_put(edit dst:,pos: n,part: name)
+  return cl_put(edit dst:,pos: n,part: b"`")
+
+@export_abi
+pub fn cl_icons_described(name,text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  var n=cl_put(edit dst:,pos: 0,part: name)
+  n=cl_put(edit dst:,pos: n,part: b" (")
+  var at: u32=0
+  for i in 0..<ends.len:
+    if ends[i]<at or ends[i]>text.len: return CL_NONE
+    let item=text.take(ends[i]).tail(at)
+    if not cl_text(item): return CL_NONE
+    if i!=0: n=cl_put(edit dst:,pos: n,part: b", ")
+    n=cl_put(edit dst:,pos: n,part: item)
+    at=ends[i]
+  return cl_put(edit dst:,pos: n,part: b")")
+
+fn cl_assets_apple(name: Slice[u8]) -> bool:
+  return svg_eq(s: name,t: b"ios") or svg_eq(s: name,t: b"macos") or svg_eq(s: name,t: b"tvos") or svg_eq(s: name,t: b"watchos")
+
+@export_abi
+pub fn cl_icons_draws(name: Slice[u8], sf: bool, svg: u32) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or svg>2: return CL_NONE
+  if cl_assets_apple(name):
+    if sf: return 1
+    if svg!=0 and not svg_eq(s: name,t: b"watchos"): return 2
+  else if svg==1 or (svg==2 and (svg_eq(s: name,t: b"web") or svg_eq(s: name,t: b"linux"))): return 2
+  return 0
+
+@export_abi
+pub fn cl_icons_without(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not svg_eq(s: name,t: b"linux") and not svg_eq(s: name,t: b"android"): return 0
+  var n=cl_put(edit dst:,pos: 0,part: b"removing `")
+  n=cl_put(edit dst:,pos: n,part: name)
+  return cl_put(edit dst:,pos: n,part: b"` from `app.json`")
+
+@export_abi
+pub fn cl_icons_shipped(text: Slice[u8], ends: Slice[u32], others: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var at: u32=0
+  var n: u32=0
+  for i in 0..<ends.len:
+    if ends[i]<at or ends[i]>text.len: return CL_NONE
+    let name=text.take(ends[i]).tail(at)
+    if not cl_text(name): return CL_NONE
+    if not others or not cl_assets_apple(name):
+      if n>=dst.len: return CL_NONE
+      dst[n]=i
+      n+=1
+    at=ends[i]
+  return n
+
+@export_abi
+pub fn cl_icons_non_apple_targets(text: Slice[u8], ends: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_icons_shipped(text:,ends:,others: true,edit dst:)

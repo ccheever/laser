@@ -1,0 +1,54 @@
+@export_abi
+pub fn dt_rng_new(seed: u64) -> u64:
+	return seed
+
+@export_abi
+pub fn dt_rng_next_u64(edit state: u64) -> u64:
+	state=state+%0x9e3779b97f4a7c15
+	let x=(state^(state>>30))*%0xbf58476d1ce4e5b9
+	let y=(x^(x>>27))*%0x94d049bb133111eb
+	return y^(y>>31)
+
+// Each middle product plus its carry fits one word. Split before
+// adding the next cross term to retain bit 64 of their sum.
+fn dt_rng_high(a, b: u64) -> u64:
+	let mask: u64=0xffffffff
+	let al=a&mask
+	let bl=b&mask
+	let ah=a>>32
+	let bh=b>>32
+	let middle=ah*bl+((al*bl)>>32)
+	let carry=(al*bh+(middle&mask))>>32
+	return ah*bh+(middle>>32)+carry
+
+@export_abi
+pub fn dt_rng_below(edit state: u64, n: u64) -> u64:
+	if n==0: return 0
+	return dt_rng_high(a: dt_rng_next_u64(edit state:), b: n)
+
+@export_abi
+pub fn dt_rng_chance(edit state: u64, num, den: u64) -> bool:
+	return dt_rng_below(edit state:, n: den)<num
+
+@export_abi
+pub fn dt_rng_pick(edit state: u64, count: u32) -> u32:
+	requires count>0
+	return as_u32(dt_rng_below(edit state:, n: as_u64(count)))
+
+// Range arithmetic stays wide even when both endpoints fit u32.
+@export_abi
+pub fn dt_rng_range(edit state: u64, lo, hi: u64) -> u64:
+	return lo+%dt_rng_below(edit state:, n: (hi-%lo)+%1)
+
+@export_abi
+pub fn dt_rng_weighted(edit state: u64, weights: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires weights.len>0
+	var total: u64=0
+	for i in 0..<weights.len:
+		total=total+%weights[i]
+	var r=dt_rng_below(edit state:, n: total)
+	for j in 0..<weights.len:
+		if r<weights[j]: return j
+		r-=weights[j]
+	return weights.len-1

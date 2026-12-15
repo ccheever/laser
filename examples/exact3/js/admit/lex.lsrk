@@ -105,21 +105,21 @@ fn ja_comment(s: Slice[u8], edit cur: JaCursor, block: bool) -> bool:
     else: cur.pos=i+1
   return not block
 
-// Each input byte accounts for at most two tokens (including empty
-// chunks). Stack cells use separate columns in the same reservation.
+// Reserve by actual token count once the initial loan fills. Lexical
+// stacks use the spare columns of rows already reserved for their openers.
+// JA_BAD asks the caller for more rows without publishing a lexical error.
 fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
   facets no_gc, fuel
-  var templates: u32=0
-  var parens: u32=0
-  var chunk=false
-  while cur.pos<s.len or chunk:
-    if chunk:
-      chunk=false
+  let capacity=t.len/JA_STRIDE
+  while cur.pos<s.len or cur.chunk:
+    if cur.chunk:
+      if cur.count+2>capacity: return JA_BAD
+      cur.chunk=false
       let err=ja_literal(s:,edit cur:,edit buf:,edit t:,quote:96)
       if err!=0: return err
       if ja_prev(t:,i:cur.count,back:1)==JA_OPEN:
-        t[templates*JA_STRIDE+6]=0
-        templates+=1
+        t[cur.templates*JA_STRIDE+6]=0
+        cur.templates+=1
       continue
     let i=cur.pos
     let line=cur.line
@@ -137,6 +137,7 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
       if not ja_comment(s:,edit cur:,block:d==42):
         return ja_error(edit t:,code:6,line:,start:i,end:s.len)
       continue
+    if cur.count>=capacity: return JA_BAD
     // Pilot clones a whole slice at a call. Keep the unbounded
     // punctuation walk local even for the 20,000-level matrix case.
     var prev=JA_EOF
@@ -152,7 +153,7 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
     else if c==96:
       cur.pos=i+1
       k=JA_TEMPLATE
-      chunk=true
+      cur.chunk=true
     else if c==34 or c==39:
       let err=ja_literal(s:,edit cur:,edit buf:,edit t:,quote:c)
       if err!=0: return err
@@ -174,19 +175,19 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
       else if c==40:
         var control: u32=0
         if not dotted and (prev==JA_if or prev==JA_while or prev==JA_for or prev==JA_with): control=1
-        t[parens*JA_STRIDE+7]=control
-        parens+=1
-      else if c==41 and parens!=0:
-        parens-=1
-        if t[parens*JA_STRIDE+7]!=0: k=JA_CTRL
-      else if (c==123 or c==125) and templates!=0:
-        let slot=(templates-1)*JA_STRIDE+6
+        t[cur.parens*JA_STRIDE+7]=control
+        cur.parens+=1
+      else if c==41 and cur.parens!=0:
+        cur.parens-=1
+        if t[cur.parens*JA_STRIDE+7]!=0: k=JA_CTRL
+      else if (c==123 or c==125) and cur.templates!=0:
+        let slot=(cur.templates-1)*JA_STRIDE+6
         let depth=t[slot]
         if c==123: t[slot]=depth+1
         else if depth==0:
-          templates-=1
+          cur.templates-=1
           k=JA_CLOSE
-          chunk=true
+          cur.chunk=true
         else: t[slot]=depth-1
       else if c==63 and d==46 and ja_digit(ja_byte(s:,i:i+2))>=10:
         cur.pos=i+2
@@ -201,8 +202,9 @@ fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Sl
     t[row+4]=cur.used
     t[row+5]=cur.used
     cur.count=cur.count+1
-  if templates!=0: return ja_error(edit t:,code:26,line:cur.line,start:s.len,end:s.len)
+  if cur.templates!=0: return ja_error(edit t:,code:26,line:cur.line,start:s.len,end:s.len)
   let n=cur.count
+  if n+4>capacity: return JA_BAD
   for pad in 0..<4:
     let snapshot=cur
     let stop=ja_token(edit t:,k:JA_EOF,line:snapshot.line,start:s.len,lo:snapshot.used,edit cur:)

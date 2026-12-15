@@ -1,0 +1,52 @@
+fn core_geometry_intern(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u64, 16]=fixed_new()
+	var small: FixedArray[u32, 8]=fixed_new()
+	var table: FixedArray[u32, 32]=fixed_new()
+	var pos: u32=0
+	var used: u32=0
+	for i in 0..<151:
+		let size=as_u32(data[pos])
+		let expected=as_u32(data[pos+1])
+		pos+=2
+		let pool=data.take(pos+size)
+		var id: u32=0
+		if i<4:
+			id=core_vm_intern(pool:, at: pos, used:, edit spans: spans.as_mut_slice(), edit table: small.as_mut_slice())
+		else:
+			if i==4 and not core_vm_reindex(pool:, spans: spans.as_slice().take(used), edit table: table.as_mut_slice()): return false
+			id=core_vm_intern(pool:, at: pos, used:, edit spans: spans.as_mut_slice(), edit table: table.as_mut_slice())
+		if id!=expected: return false
+		if id==used: used+=1
+		pos+=size
+	if not core_vm_reindex(pool: data, spans: spans.as_slice().take(4), edit table: small.as_mut_slice()): return false
+	if core_vm_reindex(pool: data, spans: spans.as_slice().take(5), edit table: small.as_mut_slice()): return false
+	if core_vm_reindex(pool: data, spans: spans.as_slice().take(used), edit table: small.as_mut_slice()): return false
+	return used==14 and pos==data.len
+
+@export_abi
+pub fn test_core_geometry_bucket_edges() -> bool:
+	facets no_gc, fuel
+	let pool=b"hpabz"
+	var table: FixedArray[u32, 8]=fixed_new()
+	var spans: FixedArray[u64, 5]=fixed_new()
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	// h and p both probe the last bucket. The second probe wraps.
+	for i in 0..<4:
+		if core_vm_intern(pool: pool.take(i+1), at: i, used: i, edit spans: spans.as_mut_slice(), edit table: table.as_mut_slice())!=i: return false
+	if table[7]!=1 or table[0]!=2: return false
+	if core_vm_intern(pool:, at: 4, used: 4, edit spans: spans.as_mut_slice(), edit table: table.as_mut_slice())!=CORE_NO_PARENT: return false
+	if core_vm_intern(pool: b"h", at: 0, used: 1, edit spans: tiny.as_mut_slice(), edit table: table.as_mut_slice())!=CORE_NO_PARENT: return false
+	table[7]=3
+	if core_vm_bucket(pool:, spans: spans.as_slice(), used: 2, table: table.as_slice(), text: b"h")!=CORE_NO_PARENT: return false
+	table[7]=1
+	spans[0]=6
+	if core_vm_bucket(pool:, spans: spans.as_slice(), used: 2, table: table.as_slice(), text: b"h")!=CORE_NO_PARENT: return false
+	if core_vm_reindex(pool:, spans: spans.as_slice().take(1), edit table: table.as_mut_slice()): return false
+	spans[0]=4294967301
+	if core_vm_reindex(pool:, spans: spans.as_slice().take(1), edit table: table.as_mut_slice()): return false
+	spans[0]=5
+	spans[1]=4294967300
+	if not core_vm_reindex(pool:, spans: spans.as_slice().take(2), edit table: table.as_mut_slice()): return false
+	spans[0]=spans[1]
+	return not core_vm_reindex(pool:, spans: spans.as_slice().take(2), edit table: table.as_mut_slice())

@@ -1,0 +1,30 @@
+pub fn test_http_header_guards() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var desc: FixedArray[u32,2]=fixed_new()
+	var limits: FixedArray[u64,2]=fixed_new()
+	ends[0]=11
+	desc[0]=2
+	if http_schema(names: b"elevenbytes", ends: ends.as_slice(), desc: desc.as_slice().take(0), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if not http_schema(names: b"elevenbytes", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if limits[1]!=68: return false
+	if http_deliver(a: limits.as_slice(), b: limits.as_slice().take(1)): return false
+	var cost: FixedArray[u64,7]=fixed_new()
+	var counts: FixedArray[u64,7]=fixed_new()
+	return http_counts(used: 0, start: 7, steps: 7, prior: 8, keys: 8, cost: cost.as_slice(), edit counts: counts.as_mut_slice())
+
+pub fn test_http_grammar_refusals() -> bool:
+	var grammar: FixedArray[u32,6]=fixed_new()
+	var desc: FixedArray[u32,2]=fixed_new()
+	var seen: FixedArray[u32,1]=fixed_new()
+	var cost: FixedArray[u64,7]=fixed_new()
+	grammar[0]=7
+	grammar[1]=1
+	if http_rows(reply: 1, desc: desc.as_slice(), staged: desc.as_slice(), edit seen: seen.as_mut_slice(), edit state: grammar.as_mut_slice(), edit cost: cost.as_mut_slice())!=518: return false
+	grammar[0]=13
+	if http_rows(reply: 1, desc: desc.as_slice(), staged: desc.as_slice(), edit seen: seen.as_mut_slice(), edit state: grammar.as_mut_slice(), edit cost: cost.as_mut_slice())!=518: return false
+	grammar[0]=10
+	grammar[2]=4294967295
+	if http_rows(reply: 0, desc: desc.as_slice(), staged: desc.as_slice(), edit seen: seen.as_mut_slice(), edit state: grammar.as_mut_slice(), edit cost: cost.as_mut_slice())!=519: return false
+	grammar[0]=2
+	let refused=http_collect(event: 3, capacity: 1, edit receipt: grammar.as_mut_slice())
+	return refused==0 and grammar[0]==2 and grammar[1]==1

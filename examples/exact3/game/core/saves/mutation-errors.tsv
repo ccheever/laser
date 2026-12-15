@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+errors.lsrk	5	1	>	>=	SURVIVED	11	if at>dst.len: return GD_NONE
+errors.lsrk	6	1	!=	==	refused	10	if gd_hex16(edit dst: dst.tail_mut(at), n: x)!=16: return GD_NONE
+errors.lsrk	11	1	not	(removed)	refused	11	if not gd_utf8(name): return GD_NONE
+errors.lsrk	13	1	code==2	false	refused	11	if code==2:
+errors.lsrk	17	1	==	!=	refused	10	if code==3 or code==4 or code==17:
+errors.lsrk	17	1	code==3 or code==4 or code==17	true	refused	11	if code==3 or code==4 or code==17:
+errors.lsrk	17	1	==	!=	refused	9	if code==3 or code==4 or code==17:
+errors.lsrk	31	1	==	!=	refused	9	if code==6:
+errors.lsrk	48	1	==	!=	refused	7	if code==10:
+errors.lsrk	48	1	code==10	true	refused	11	if code==10:
+errors.lsrk	73	1	code==15	false	refused	12	if code==15:
+errors.lsrk	98	1	==	!=	refused	10	if ids.len==4: n=gd_copy(edit dst:, at: 0, src: b"chained migration from ")
+errors.lsrk	98	1	ids.len==4	false	refused	11	if ids.len==4: n=gd_copy(edit dst:, at: 0, src: b"chained migration from ")
+errors.lsrk	101	1	==	!=	refused	10	if ids.len==4: n=gd_copy(edit dst:, at: n, src: b" toward ")
+errors.lsrk	101	1	ids.len==4	false	refused	10	if ids.len==4: n=gd_copy(edit dst:, at: n, src: b" toward ")
+errors.lsrk	104	1	ids.len==4	true	refused	11	if ids.len==4:

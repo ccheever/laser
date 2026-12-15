@@ -1,0 +1,42 @@
+fn cli_activity_item(s: Slice[u8], item: u32) -> bool:
+	if item==PA_FULL or s.read_u32_le(item)!=6: return false
+	let n=s.read_u32_le(item+12)
+	for i in 0..<n:
+		let f=pa_row(s:, t: 3, i: s.read_u32_le(item+8)+i)
+		let ty=pa_row(s:, t: 2, i: s.read_u32_le(f+4))
+		let a=pa_str(s:, i: s.read_u32_le(f))
+		let key=s.tail(a.offset).take(a.len)
+		if pa_find(s: b"id|kind|state|activityState", key:)!=PA_FULL:
+			if s.read_u32_le(ty)!=2: return false
+		else:
+			if not pa_eq(a: key, b: b"token"): return false
+			let elem=cli_bake_elem(s:, ty:, kind: 4)
+			if elem==PA_FULL or s.read_u32_le(elem)!=2: return false
+	return true
+
+@export_abi
+pub fn cli_activities_shape(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_bake_valid(s): return -2
+	let n=pa_count(s:, t: 4)
+	for i in 0..<n:
+		let r=pa_row(s:, t: 4, i:)
+		if not cli_bake_is(s:, id: s.read_u32_le(r), key: b"exactActivities"): continue
+		let ty=pa_row(s:, t: 2, i: s.read_u32_le(r+4))
+		let count=s.read_u32_le(ty+12)
+		for j in 0..<count:
+			let f=pa_row(s:, t: 3, i: s.read_u32_le(ty+8)+j)
+			let id=s.read_u32_le(f)
+			let field=pa_row(s:, t: 2, i: s.read_u32_le(f+4))
+			if cli_bake_is(s:, id:, key: b"activities"):
+				if cli_activity_item(s:, item: cli_bake_elem(s:, ty: field, kind: 5)): continue
+			else:
+				if s.read_u32_le(field)==1: continue
+			let resource=s.read_u32_le(s.read_u32_le(88)+i*4)
+			var p=cli_bake_add(edit d:, p: 0, text: b"bake-activities-field\x00`")
+			p=cli_bake_name(s:, id: resource, edit d:, p:)
+			p=cli_bake_add(edit d:, p:, text: b"`: exactActivities.")
+			p=cli_bake_name(s:, id:, edit d:, p:)
+			p=cli_bake_add(edit d:, p:, text: b" needs activities: Activity[] or a bool fact; Activity fields are id, kind, state, activityState (string), token (option<string>)")
+			return cli_bake_finish(p:, size: d.len)
+	return 0

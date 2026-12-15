@@ -1,0 +1,57 @@
+opening 0 0 true 100 1 false true
+opening 0 0 false 100 1 false true
+opening 0 1 false 100 1 false true
+opening 0 2 false 100 1 false true
+opening 1 0 true 100 1 false true
+opening 1 0 false 100 1 false true
+opening 1 1 false 100 1 false true
+opening 1 2 false 100 1 false true
+opening 2 0 true 100 1 false true
+opening 2 0 false 100 1 false true
+opening 2 1 false 103 0 false true
+opening 2 2 false 103 0 false true
+opening 4 0 true 100 0 false true
+opening 4 0 false 100 0 false true
+opening 4 1 false 100 0 false true
+opening 4 2 false 100 0 false true
+opening 6 0 true 101 0 true true
+opening 6 0 false 101 0 false true
+opening 6 1 false 101 0 false true
+opening 6 2 false 101 0 false true
+blob 1 0 true .bad 104 false
+blob 1 0 true saved 100 false
+blob 1 0 false .bad 104 false
+blob 1 0 false saved 100 false
+blob 1 5 true .bad 104 false
+blob 1 5 true saved 100 false
+blob 1 5 false .bad 104 false
+blob 1 5 false saved 100 false
+blob 1 6 true .bad 104 false
+blob 1 6 true saved 100 false
+blob 1 6 false .bad 104 false
+blob 1 6 false saved 100 false
+blob 2 0 true .bad 104 false
+blob 2 0 true saved 100 false
+blob 2 0 false .bad 104 false
+blob 2 0 false saved 105 false
+blob 2 5 true .bad 104 false
+blob 2 5 true saved 100 false
+blob 2 5 false .bad 104 false
+blob 2 5 false saved 105 false
+blob 2 6 true .bad 104 false
+blob 2 6 true saved 100 false
+blob 2 6 false .bad 104 false
+blob 2 6 false saved 105 false
+blob 3 0 true .bad 104 false
+blob 3 0 true saved 100 true
+blob 3 0 false .bad 104 false
+blob 3 0 false saved 100 true
+blob 3 5 true .bad 104 false
+blob 3 5 true saved 100 true
+blob 3 5 false .bad 104 false
+blob 3 5 false saved 100 false
+blob 3 6 true .bad 104 false
+blob 3 6 true saved 101 false
+blob 3 6 false .bad 104 false
+blob 3 6 false saved 101 false
+order 9 10 7 1 3 2 6 4 5 11 8 0

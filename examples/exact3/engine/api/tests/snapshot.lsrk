@@ -1,0 +1,75 @@
+// Boundary probes for helpers brought in with the shared snapshot.
+pub fn test_ea_radix_guards() -> bool:
+	facets no_gc, fuel
+	if base_nibble(97)!=10 or base_nibble(104)!=16: return false
+	if base_hex_digit(n: 15, upper: true)!=70 or base_hex_digit(n: 16, upper: true)!=0: return false
+	if base_hex_digit(n: 10, upper: false)!=97 or base_hex_digit(n: 9, upper: true)!=57: return false
+	if base_hex4(s: b"1abc", at: 0)!=6844 or base_hex4(s: b"+abc", at: 0)!=2748: return false
+	if base_hex4_strict(s: b"+abc", at: 0)!=65536 or base_hex4_strict(s: b"", at: 0)!=65536: return false
+	if base_hex4(s: b"abcd", at: 1)!=65536 or base_hex4(s: b"abcd", at: 5)!=65536: return false
+	if base_hex4(s: b"gabc", at: 0)!=65536: return false
+	var d: FixedArray[u8,4]=fixed_new()
+	if base_padded(x: 171, hex: true, upper: false, width: 4, at: 0, edit dst: d.as_mut_slice())!=4: return false
+	if base_compare(a: d.as_slice(), b: b"00ab")!=0: return false
+	if base_padded(x: 19, hex: false, upper: false, width: 1, at: 2, edit dst: d.as_mut_slice())!=4: return false
+	if base_compare(a: d.as_slice(), b: b"0019")!=0: return false
+	if base_padded(x: 1, hex: true, upper: true, width: 5, at: 0, edit dst: d.as_mut_slice())!=-1: return false
+	return base_padded(x: 1, hex: true, upper: true, width: 1, at: 5, edit dst: d.as_mut_slice())== -1
+
+pub fn test_ea_text_guards() -> bool:
+	facets no_gc, fuel
+	var u: FixedArray[u32,2]=fixed_new()
+	if base_split(s: b"a,b", sep: 44, edit ends: u.as_mut_slice())!=2 or u[0]!=1: return false
+	if base_split(s: b",", sep: 44, edit ends: u.as_mut_slice().take_mut(0))!=-1: return false
+	if base_scalar(s: b"\xf0\x8f\x80\x80", at: 0)!=0x1ffffffff: return false
+	var d: FixedArray[u8,2]=fixed_new()
+	if base_encode_scalar(x: 128, at: 0, edit dst: d.as_mut_slice())!=2: return false
+	if base_encode_scalar(x: 0xdfff, at: 0, edit dst: d.as_mut_slice())!=-2: return false
+	if not base_uppercase(65) or not base_lowercase(97): return false
+	if base_char_case(x: 0x10ffff, upper: true, edit dst: u.as_mut_slice())!=1 or u[0]!=0x10ffff: return false
+	if base_char_case(x: 0xdfff, upper: false, edit dst: u.as_mut_slice())!=-2: return false
+	return base_char_case(x: 97, upper: true, edit dst: u.as_mut_slice())==1 and u[0]==65
+
+pub fn test_ea_pull_guards() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,135]=fixed_new()
+	if base_jscale(2147483647)!=2147483647: return false
+	if base_read_number(s: b"-a", start: 0, edit state: w.as_mut_slice())!=26: return false
+	if base_read_number(s: b"1.", start: 0, edit state: w.as_mut_slice())!=19: return false
+	if base_read_number(s: b"9223372036854775808e0", start: 0, edit state: w.as_mut_slice())!=11 or w[6]!=0x43e00000: return false
+	if base_jstring(s: b"\x22\x5cq\x22", start: 0, tag: 6, edit state: w.as_mut_slice())!=25: return false
+	if base_jstring(s: b"\x22\x5cuD800\x5cuDC00\x22", start: 0, tag: 6, edit state: w.as_mut_slice())!=6: return false
+	if base_jstring(s: b"\x22\xff\x5cu0080\x22", start: 0, tag: 6, edit state: w.as_mut_slice())!=28 or w[0]!=6: return false
+	if base_pull(s: b"", edit state: w.as_mut_slice())!=28: return false
+	w[7]=0
+	w[0]=0
+	if base_pull(s: b"true", edit state: w.as_mut_slice())!=8: return false
+	w[0]=1
+	w[1]=1
+	w[2]=3
+	return base_pull(s: b"{", edit state: w.as_mut_slice())==17
+
+pub fn test_ea_ignore_guards() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,135]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	if base_skip_string(s: b"\x22", start: 0)!=0 or base_skip_string(s: b"\x22\x01\x22", start: 0)!=0: return false
+	if base_skip_string(s: b"\x22\x5cq\x22", start: 0)!=0 or base_skip_string(s: b"\x22\x5cn\x22", start: 0)!=4: return false
+	if base_ignore(s: b" \x0anull", start: 0, edit stack: d.as_mut_slice())!=6: return false
+	if base_ignore(s: b"", start: 1, edit stack: d.as_mut_slice())!=-2: return false
+	if base_skip_field(s: b":1", edit state: w.as_mut_slice(), edit stack: d.as_mut_slice())!=-2: return false
+	w[2]=3
+	if base_skip_field(s: b":1", edit state: w.as_mut_slice().take_mut(134), edit stack: d.as_mut_slice())!=-2: return false
+	if base_skip_field(s: b":?", edit state: w.as_mut_slice(), edit stack: d.as_mut_slice())!=-2 or w[2]!=3: return false
+	return base_skip_field(s: b":1", edit state: w.as_mut_slice(), edit stack: d.as_mut_slice())==2
+
+pub fn test_ea_json_guards() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,32]=fixed_new()
+	var tape: FixedArray[u32,8]=fixed_new()
+	if base_unit(s: b"\x5cuDC00", at: 0)!=0 or base_unit(s: b"\x5cuD800\x5cuE000", at: 0)!=0: return false
+	if base_unquote(s: b"\x22\x5cq\x22", start: 0, edit next: tape.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	if base_quote(s: b"a", edit dst: d.as_mut_slice().take_mut(2))!=-1: return false
+	if base_json(s: b"[0,true]", edit tape: tape.as_mut_slice().take_mut(7), edit dst: d.as_mut_slice())!=-1: return false
+	let n=base_json_pretty(s: b"[0,true]", edit tape: tape.as_mut_slice(), edit dst: d.as_mut_slice())
+	return n==15 and base_compare(a: d.as_slice().take(15), b: b"[\x0a  0,\x0a  true\x0a]")==0

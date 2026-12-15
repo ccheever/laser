@@ -1,0 +1,144 @@
+fn pa_device_line(s: Slice[u8]) -> bool:
+	return pa_at(s:, i: pa_skip(s:, i: 0), key: b"device.")
+
+fn pa_end_word(s: Slice[u8], i: u32) -> u32:
+	for p in i..<s.len:
+		if pa_space(s:, i: p)!=p: return p
+	return s.len
+
+// Templates use # for the name, @ for the line or first purpose,
+// $ for the other word. Each error has its own byte count.
+fn pa_message(edit d: Slice[u8], pos: u32, pattern, name, line, other: Slice[u8]) -> u32:
+	var p=pa_word(edit d:, p: pos, v: 0)
+	for i in 0..<pattern.len:
+		let c=pattern[i]
+		if c==35:
+			p=pa_add(edit d:, p:, s: name)
+			continue
+		if c==64:
+			p=pa_add(edit d:, p:, s: line)
+			continue
+		if c==36:
+			p=pa_add(edit d:, p:, s: other)
+			continue
+		if c==42:
+			for j in 0..<PA_NAMES.len:
+				if PA_NAMES[j]==124:
+					p=pa_add(edit d:, p:, s: b", ")
+				else:
+					p=pa_byte(edit d:, p:, v: as_u32(PA_NAMES[j]))
+			continue
+		p=pa_byte(edit d:, p:, v: as_u32(c))
+	if p==PA_FULL: return p
+	let saved=pa_word(edit d:, p: pos, v: p-pos-4)
+	return p
+
+fn pa_relation(edit d: Slice[u8], pos, id, other, rule: u32, mask: u64) -> u32:
+	if other==255: return pos
+	if ((mask&(as_u64(1)<<other))!=0)==(rule==0): return pos
+	let a=pa_cut(s: PA_NAMES, id:, sep: 124)
+	let b=pa_cut(s: PA_NAMES, id: other, sep: 124)
+	let name=PA_NAMES.tail(a.offset).take(a.len)
+	let word=PA_NAMES.tail(b.offset).take(b.len)
+	if rule==0: return pa_message(edit d:, pos:, pattern: b"`device.#` needs `device.$ <purposeKey>` beside it (grant-needs)", name:, line: b"", other: word)
+	if rule==1: return pa_message(edit d:, pos:, pattern: b"`device.#` and `device.$` both: no platform gives the first beside the second (grant-conflict)", name:, line: b"", other: word)
+	return pa_message(edit d:, pos:, pattern: b"`device.#` and `device.$` both: write the one the app needs (grant-twice)", name:, line: b"", other: word)
+
+fn pa_policy(edit d: Slice[u8], mask: u64) -> u32:
+	var p: u32=0
+	let n=PA_POLICY.len/8
+	for i in 0..<n:
+		if i!=0: p=pa_add(edit d:, p:, s: b", ")
+		let span=pa_cut(s: PA_FEATURES, id: i, sep: 124)
+		p=pa_add(edit d:, p:, s: PA_FEATURES.tail(span.offset).take(span.len))
+		p=pa_add(edit d:, p:, s: b"=(")
+		if (mask&PA_POLICY.read_u64_le(i*8))!=0: p=pa_add(edit d:, p:, s: b"self")
+		p=pa_byte(edit d:, p:, v: 41)
+	return p
+
+fn pa_grant(s: Slice[u8], start, end: u32, edit g: PaGrants, edit d: Slice[u8], edit w: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let raw=s.tail(start).take(end-start)
+	let begin=pa_skip(s: raw, i: 0)
+	if not pa_at(s: raw, i: begin, key: b"device."): return false
+	let line=raw.tail(begin).take(pa_trim(raw)-begin)
+	var a: u32=7
+	while pa_at(s: line, i: a, key: b"device."): a+=7
+	let b=pa_end_word(s: line, i: a)
+	let name=line.tail(a).take(b-a)
+	let id=pa_find(s: PA_NAMES, key: name)
+	if id==PA_FULL:
+		g.pos=pa_message(edit d:, pos: g.pos, pattern: b"`device.#` is not a device grant; the table has *", name:, line:, other: b"")
+		return false
+	if pa_until(s: line, i: 0, c: 34)<line.len or pa_until(s: line, i: 0, c: 39)<line.len:
+		g.pos=pa_message(edit d:, pos: g.pos, pattern: b"`@`: the purpose is a strings key (LLP 1060), not a literal: `device.# purpose.#`, with `\"purpose.#\": \"\xe2\x80\xa6\"` in strings/en.json", name:, line:, other: b"")
+		return false
+	let first=pa_skip(s: line, i: b)
+	let last=pa_end_word(s: line, i: first)
+	let key=line.tail(first).take(last-first)
+	if PA_PURPOSE[id]==0 and key.len!=0:
+		g.pos=pa_message(edit d:, pos: g.pos, pattern: b"`@`: nothing asks the person for `device.#`, so its line names no purpose: write `device.#` (not `$`)", name:, line:, other: key)
+		return false
+	if PA_PURPOSE[id]!=0 and (key.len==0 or last!=line.len):
+		g.pos=pa_message(edit d:, pos: g.pos, pattern: b"`@`: a device grant names one strings key, as in `device.# purpose.#`, whose text in strings/en.json (`\"purpose.#\": \"\xe2\x80\xa6\"`) is the purpose the person is shown", name:, line:, other: b"")
+		return false
+	let bit=as_u64(1)<<id
+	let slot=PA_DEVICE_COUNT+id*2
+	if (g.mask&bit)!=0:
+		let prior=s.tail(w[slot]).take(w[slot+1])
+		if not pa_eq(a: key, b: prior):
+			g.pos=pa_message(edit d:, pos: g.pos, pattern: b"`device.#` names two purposes, `@` and `$`", name:, line: prior, other: key)
+		return false
+	g.mask=g.mask|bit
+	w[g.count]=id
+	g.count+=1
+	w[slot]=start+begin+first
+	w[slot+1]=key.len
+	if PA_KEEPS_NO_ANSWERS[id]!=0: g.forget=true
+	return true
+
+@export_abi
+pub fn pa_device(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==5:
+		let span=pa_cut(s: PA_DEVICES, id: as_u32(s[0]), sep: 126)
+		return pa_add(edit d:, p: 0, s: PA_DEVICES.tail(span.offset).take(span.len))
+	if op==1: return pa_byte(edit d:, p: 0, v: pa_flag(pa_device_line(s)))
+	if w.len<PA_DEVICE_COUNT*3: return PA_FULL
+	var at: u32=0
+	var wanted=PA_FULL
+	if op==2:
+		let n=s.read_u32_le(0)
+		wanted=pa_find(s: PA_NAMES, key: s.tail(4).take(n))
+		at=4+n
+	var g=PaGrants(count: 0, mask: 0, forget: false, pos: 1)
+	while at<s.len:
+		let end=pa_until(s:, i: at, c: 10)
+		let added=pa_grant(s:, start: at, end:, edit g:, edit d:, edit w:)
+		if end==s.len: break
+		at=end+1
+	var mask=g.mask
+	var pos=g.pos
+	let forget=g.forget
+	let total=g.count
+	for i in 0..<total:
+		let id=w[i]
+		pos=pa_relation(edit d:, pos:, id:, other: as_u32(PA_NEEDS[id]), rule: 0, mask:)
+		pos=pa_relation(edit d:, pos:, id:, other: as_u32(PA_CONFLICTS[id]), rule: 1, mask:)
+		pos=pa_relation(edit d:, pos:, id:, other: as_u32(PA_NARROWS[id]), rule: 2, mask:)
+	if pos!=1: mask=0
+	if op==2: return pa_byte(edit d:, p: 0, v: pa_flag(wanted!=PA_FULL and (mask&(as_u64(1)<<wanted))!=0))
+	if op==3: return pa_byte(edit d:, p: 0, v: pa_flag(mask!=0 and forget))
+	if op==4: return pa_policy(edit d:, mask:)
+	if d.len==0: return PA_FULL
+	if pos!=1:
+		d[0]=1
+		return pos
+	d[0]=0
+	for i in 0..<total:
+		let id=w[i]
+		let slot=PA_DEVICE_COUNT+id*2
+		pos=pa_byte(edit d:, p: pos, v: id)
+		pos=pa_word(edit d:, p: pos, v: w[slot])
+		pos=pa_word(edit d:, p: pos, v: w[slot+1])
+	return pos

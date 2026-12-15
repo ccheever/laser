@@ -1,0 +1,107 @@
+fn g3_test_manager_work(trace: Slice[u8]) -> bool:
+	facets fuel
+	var total=g3_grid_work()
+	if g3_lamp_seed(enabled: true, tag: 8).tag!=0: return false
+	for i in 0..<8:
+		var want: u32=0
+		if i==1: want=4
+		if i==2: want=1
+		if i==3: want=8
+		if i==4: want=2
+		let f=g3_lamp_seed(enabled: true, tag: i)
+		if f.tag!=i or g3_lamp_seed(enabled: false, tag: i).tag!=0: return false
+		if g3_lamp_plan(seed: f, fresh: false)!=want or g3_lamp_plan(seed: f, fresh: true)!=(want|4): return false
+		let delta=G3ClusterWork(visited: as_u64(i+1), reached: 2, written: 3, bytes: 4, candidates: 5, allocations: 6, writes: 7)
+		var extra: u64=0
+		if (want&8)!=0: extra=17
+		total=g3_lamp_work(total:, delta:, instances: extra, reset: false)
+		let at=i*56
+		if total.visited!=trace.read_u64_le(at) or total.reached!=trace.read_u64_le(at+8): return false
+		if total.written!=trace.read_u64_le(at+16) or total.bytes!=trace.read_u64_le(at+24): return false
+		if total.candidates!=trace.read_u64_le(at+32) or total.allocations!=trace.read_u64_le(at+40) or total.writes!=trace.read_u64_le(at+48): return false
+	let reset=g3_lamp_work(total:, delta: total, instances: 17, reset: true)
+	return reset.visited==0 and reset.reached==0 and reset.written==0 and reset.bytes==0 and reset.candidates==0 and reset.allocations==0 and reset.writes==0
+
+@export_abi
+pub fn test_g3_manager() -> bool:
+	facets fuel
+	let trace=G3_MANAGEMENT
+	for i in 0..<7:
+		if g3_lamp_registration(i)!=trace.read_u32_le(i*4): return false
+	if g3_lamp_registration(7)!=0: return false
+	var name: FixedArray[u8, 64]=fixed_new()
+	var cursor: u32=28
+	for i in 0..<3:
+		let n=trace.read_u32_le(cursor)
+		if g3_lamp_name(i:, edit dst: name.as_mut_slice().take_mut(n))!=n: return false
+		for j in 0..<n:
+			if name[j]!=trace[cursor+4+j]: return false
+		cursor=cursor+4+n
+	if g3_lamp_name(i: 3, edit dst: name.as_mut_slice())!=0: return false
+	var ids: FixedArray[u32, 4]=fixed_new()
+	if g3_lamp_view(view: 0, forget: false, edit ids: ids.as_mut_slice().take_mut(0))!=0xfffffffe: return false
+	if g3_lamp_view(view: 0, forget: false, edit ids: ids.as_mut_slice().take_mut(1))!=0xfffffffe: return false
+	for i in 0..<11:
+		let r=g3_lamp_view(view: trace.read_u32_le(cursor), forget: trace.read_u32_le(cursor+4)!=0, edit ids: ids.as_mut_slice())
+		if r!=trace.read_u32_le(cursor+8) or ids[0]!=trace.read_u32_le(cursor+12): return false
+		cursor=cursor+16
+		let n=ids[0]
+		for j in 0..<n:
+			if ids[j+1]!=trace.read_u32_le(cursor+j*4): return false
+		cursor=cursor+4*n
+	if g3_lamp_limit(0)!=0 or g3_lamp_limit(255)!=255 or g3_lamp_limit(256)!=256 or g3_lamp_limit(257)!=256: return false
+	return g3_test_manager_work(trace.tail(cursor))
+
+@export_abi
+pub fn test_g3_projected_lights() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<64:
+		for j in 0..<32:
+			r[j]=G3_PLACED.read_u32_le(128*i+4*j)
+		let sort=(as_u64(r[23])<<56)|as_u64(i)
+		let view=r.as_slice().take(20)
+		let position=r.as_slice().tail(20).take(3)
+		for j in 0..<6:
+			dst[j]=0
+		if g3_lamp_report(sort:, view:, position:, tint: r[24], edit dst: dst.as_mut_slice())!=r[25]: return false
+		for j in 0..<6:
+			if dst[j]!=r[26+j]: return false
+	if g3_lamp_report(sort: 0x7f00000000000000, view: r.as_slice().take(19), position: r.as_slice(), tint: 0, edit dst: dst.as_mut_slice())!=2: return false
+	if g3_lamp_report(sort: 0x7f00000000000000, view: r.as_slice(), position: r.as_slice().take(2), tint: 0, edit dst: dst.as_mut_slice())!=2: return false
+	return g3_lamp_report(sort: 0x7f00000000000000, view: r.as_slice(), position: r.as_slice(), tint: 0, edit dst: dst.as_mut_slice().take_mut(5))==2
+
+@export_abi
+pub fn test_g3_local_shader() -> bool:
+	facets fuel
+	let trace=G3_LOCAL_SHADER
+	let n=trace.read_u32_le(0)
+	let local=trace.tail(4).take(n)
+	var cursor=n+4
+	var a: FixedArray[u8, 4096]=fixed_new()
+	var b: FixedArray[u8, 4096]=fixed_new()
+	if g3_lamp_capacity(stage: 0, source: 0xfffffffe, local: 1)!=0xffffffff: return false
+	if g3_lamp_capacity(stage: 2, source: 0x3fffffff, local: 0)!=0xfffffffc: return false
+	if g3_lamp_capacity(stage: 2, source: 0x40000000, local: 0)!=0xffffffff: return false
+	if g3_lamp_capacity(stage: 3, source: 0, local: 0)!=0xffffffff: return false
+	for i in 0..<8:
+		var tag: u32=0
+		if i>=2: tag=i/2+4
+		let seed=G3ClusterFault(tag:)
+		let len=trace.read_u32_le(cursor)
+		let src=trace.tail(cursor+4).take(len)
+		cursor=cursor+4+len
+		let want=trace.read_u32_le(cursor)
+		cursor=cursor+4
+		let cap=g3_lamp_capacity(stage: 0, source: len, local: n)
+		if cap!=len+n: return false
+		if g3_lamp_text(stage: 0, seed:, src:, local:, edit dst: a.as_mut_slice().take_mut(cap-1))!=0xffffffff: return false
+		if g3_lamp_text(stage: 0, seed:, src:, local:, edit dst: a.as_mut_slice().take_mut(cap))!=cap: return false
+		let m=g3_lamp_text(stage: 1, seed:, src: a.as_slice().take(cap), local:, edit dst: b.as_mut_slice())
+		if m>4096 or m>g3_lamp_capacity(stage: 1, source: cap, local: 0): return false
+		if g3_lamp_text(stage: 2, seed:, src: b.as_slice().take(m), local:, edit dst: a.as_mut_slice().take_mut(want))!=want: return false
+		for j in 0..<want:
+			if a[j]!=trace[cursor+j]: return false
+		cursor=cursor+want
+	return cursor==trace.len

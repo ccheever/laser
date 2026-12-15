@@ -1,0 +1,56 @@
+// Slot zero identifies the live generation. Each immutable error is
+// retained until the final instance loan returns. A new generation
+// reserves all bytes and its identity before releasing the old one.
+// op 0 init, 1 instance, 2 clone, 3 retire, 4 drop, 5 failure, 6 count.
+@export_abi
+pub fn seam_retirement_step(edit slots: Slice[u32],edit data: Slice[u8],op,id: u32,message: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let capacity=slots.len/3
+	if capacity<2: return SEAM_NONE
+	if op==0:
+		slots[0]=1
+		slots[1]=0
+		slots[3]=1
+		return 1
+	let live=slots[0]
+	if live==0 or live>=capacity: return SEAM_NONE
+	var key=id
+	if op==1 or op==3: key=live
+	if key==0 or key>live: return SEAM_NONE
+	let p=key*3
+	let refs=slots[p]
+	if refs==0: return SEAM_NONE
+	if op==1 or op==2:
+		if refs==SEAM_NONE: return SEAM_NONE
+		slots[p]=refs+1
+		return key
+	if op==3:
+		let start=slots[1]
+		if live+1>=capacity or start>data.len or message.len>data.len-start or not gr_utf8(message): return SEAM_NONE
+		let end=gr_put(edit dst: data,p: start,s: message)
+		slots[p+1]=start
+		slots[p+2]=message.len
+		slots[p+3]=1
+		slots[1]=end
+		slots[0]=live+1
+		slots[p]=refs-1
+		return live+1
+	// Op 7 releases the owner itself, which can be the last live loan.
+	if op==4 or op==7:
+		if op==4 and key==live and refs==1: return SEAM_NONE
+		slots[p]=refs-1
+		return refs-1
+	if op==5:
+		if key==live: return SEAM_NONE
+		return gr_put(edit dst:,p: 0,s: data.tail(slots[p+1]).take(slots[p+2]))
+	if op==6: return refs
+	// An immutable projection exposes the published prefix, including empty.
+	if op==8:
+		if key==live: return SEAM_NONE
+		return slots[p+2]
+	return SEAM_NONE
+
+
+@export_abi
+pub fn seam_retirement_same(left,right: u64) -> bool:
+	return left==right

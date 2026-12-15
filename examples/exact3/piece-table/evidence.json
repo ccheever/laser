@@ -1,0 +1,187 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "bash check.sh",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json",
+        "laser verify port.lsrk --lean --target={native64,wasm32} --json",
+        "laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm"
+      ],
+      "targets_verified": 2,
+      "verified_port": {
+        "native64": {
+          "approved": 877,
+          "total": 1707,
+          "residual": 830
+        },
+        "wasm32": {
+          "approved": 877,
+          "total": 1707,
+          "residual": 830
+        }
+      },
+      "native_port": {
+        "approved": 877,
+        "total": 1707,
+        "residual": 830
+      },
+      "wasm_replay": {
+        "approved": 1296,
+        "total": 2128,
+        "residual": 832
+      }
+    },
+    "2": {
+      "commands": [
+        "(cd oracle && bash rust.sh)",
+        "bash oracle/harvest.sh",
+        "python3 oracle/join.py \"$s\"",
+        "laser test replay.lsrk --target=native64 --json",
+        "python3 oracle/mutate.py \"$s\"",
+        "bash oracle/run.sh",
+        "node oracle/wasm.js port.wasm"
+      ],
+      "reference": {
+        "suites": [
+          {
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          }
+        ],
+        "passed": 6,
+        "failed": 0,
+        "failures": []
+      },
+      "vectors": 232,
+      "passed": 255,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_passed": 255,
+      "additional_native": [
+        "piece-table adapter calls matched the reference and crossed the K ABI",
+        "piece-table adapter propagated substituted K results for every runtime entry",
+        "1112064 Unicode scalar blank tests matched",
+        "1000000 typed ceiling comparisons matched",
+        "1000000 generated is_counted comparisons matched",
+        "1000000 generated source_lines comparisons matched",
+        "1000000 generated ceiling comparisons matched",
+        "1000000 generated validate comparisons matched",
+        "1000000 generated ceilings comparisons matched",
+        "1000000 generated transition comparisons matched",
+        "1000000 generated revision_transition comparisons matched",
+        "1000000 generated revision_transition_retiring comparisons matched",
+        "1000000 generated source_owner comparisons matched",
+        "5000 source counts matched",
+        "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",
+        "602 revisions matched failures, checked limits and 4816 owners",
+        "1000 classifications matched"
+      ],
+      "refused": 23,
+      "mutations": [
+        "extension",
+        "lexical",
+        "growth",
+        "sum",
+        "retention",
+        "fold",
+        "ownership",
+        "checked",
+        "absorb",
+        "reason",
+        "retire",
+        "datetime",
+        "float",
+        "overflow",
+        "dotted",
+        "framing",
+        "scale",
+        "rounding",
+        "array",
+        "fold_base_gt",
+        "blank_cr",
+        "blank_hair",
+        "empty_radix"
+      ]
+    },
+    "3": {
+      "suites": [
+        {
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "passed": 20,
+          "failed": 0
+        },
+        {
+          "passed": 1,
+          "failed": 3
+        },
+        {
+          "passed": 18,
+          "failed": 0
+        }
+      ],
+      "passed": 45,
+      "failed": 3,
+      "failures": [
+        "a_check_that_names_nothing_is_refused",
+        "every_header_parses",
+        "every_tracked_path_is_governed"
+      ],
+      "command": "bash oracle/adapter/governs.sh",
+      "dependent": "exact-governs",
+      "exit_code": 1,
+      "stock": {
+        "suites": [
+          {
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "passed": 5,
+            "failed": 0
+          },
+          {
+            "passed": 20,
+            "failed": 0
+          },
+          {
+            "passed": 1,
+            "failed": 3
+          },
+          {
+            "passed": 18,
+            "failed": 0
+          }
+        ],
+        "passed": 45,
+        "failed": 3,
+        "failures": [
+          "a_check_that_names_nothing_is_refused",
+          "every_header_parses",
+          "every_tracked_path_is_governed"
+        ],
+        "exit_code": 1
+      },
+      "control": "bash oracle/adapter/governs.sh stock",
+      "control_match": true,
+      "check_exit": 2
+    }
+  }
+}

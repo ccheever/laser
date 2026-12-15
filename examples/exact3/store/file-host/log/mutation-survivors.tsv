@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+log/log.lsrk	20	<	<=	At equality the physical length and the previous allocation are the same result.

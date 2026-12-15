@@ -1,0 +1,37 @@
+// Reader counters are development-only. Core comparison and shift counts
+// restart independently, and a replacement lifetime can be larger than its
+// predecessor on the very first observation.
+fn gs_delta(now, previous: u64) -> u64:
+	if now<previous: return now
+	return now-previous
+
+@export_abi
+pub fn gs_work(edit w: GsWork, op: u32, comparisons, shifts: u64) -> bool:
+	if op==0:
+		w.visits=w.visits+1
+		w.lookups=w.lookups+1
+	else if op==1: w.lookups=w.lookups+1
+	else if op==2: w.callbacks=w.callbacks+1
+	else if op==3:
+		w.seen_cmp=0
+		w.seen_shift=0
+	else if op==4:
+		w.comparisons=w.comparisons+gs_delta(now: comparisons, previous: w.seen_cmp)
+		w.shifts=w.shifts+gs_delta(now: shifts, previous: w.seen_shift)
+		w.seen_cmp=comparisons
+		w.seen_shift=shifts
+	else if op==5: w.visits=w.visits+1
+	else: return false
+	return true
+
+@export_abi
+pub fn gs_publication_reader_work(w: GsWork, comparisons, shifts: u64, edit dst: Slice[u64]) -> bool:
+	if dst.len<7: return false
+	dst[0]=w.visits
+	dst[1]=w.lookups
+	dst[2]=w.callbacks
+	dst[3]=w.comparisons
+	dst[4]=w.shifts
+	dst[5]=comparisons
+	dst[6]=shifts
+	return true

@@ -1,0 +1,300 @@
+# host/tui-stub
+
+## Rung 3
+
+The pin has no reverse Cargo dependency on exact-tui-stub. A test of its
+own binaries cannot establish the dependent half of the integration gate.
+
+## Friction
+
+The ABI library path must immediately follow `--static-lib`. Passing
+`--static-lib --emit-abi dir -o path` sent the next flag to ar and
+produced `ar: error: unknown option -`. Using `--emit-abi dir --static-lib path`
+works. A missing path diagnostic before running the archiver would help.
+
+### Crate facade
+
+The only operations in host/tui-stub/src/lib.rs are module declarations,
+feature gates and public reexports such as pub use reload::ReloadStatus.
+From a scratch directory with types.lsrk, laser check lib.lsrk on
+
+```
+pub from "types.lsrk" import TuiStatus
+```
+
+printed `lib.lsrk: K line 1: expected fn or pub fn`. With just
+`from "types.lsrk" import TuiStatus` the diagnostic ends in
+`lib.lsrk: K: expected a declaration or function`. A public import
+in a declarations-only module would express the reexport. Use direct
+sibling imports today. The Rust feature facade stays in place. The
+worker and driver exports still require Rust host types.
+
+### VM and lifetime boundary
+
+From host/tui-stub/src/reload.rs, vm.unpin_host_root(root) and
+vm.call_value on a pinned closure need a live VM, GC handles and a
+reentrant callback. The following entire file under laser check vm.lsrk
+
+```
+extern fn vm_unpin(token: u32) -> bool
+```
+
+printed `vm.lsrk: K line 1: expected fn or pub fn`. laser check args.lsrk on
+
+```
+pub record Callback:
+    root: u32
+    args: Slice[u64]
+```
+
+with one tab for each indent printed
+`args.lsrk: K line 3: public record fields require a fixed-width integer`.
+A VM provider with checked, generational root slots and synchronous
+request completions is needed. No K Ibex VM or heap is present in the
+checkout. K can detach indices and issue decisions. Rust still holds
+the actual callback roots, invokes the VM and builds its heap objects.
+Borrow arguments only until the next effect. Keep reload.rs partial.
+
+### Nonterminating mutant
+
+In reload/metrics.lsrk, `while lo<hi:` was changed to `while lo<=hi:`
+by kmutate. Its optimized process stopped making progress. I stopped
+that probe. The runner had no resulting metrics.tsv. The K now uses
+`for turn in 0..<32:` with an early exit. A half-open u32 binary search
+needs at most 32 comparisons. A per-arm runtime fuel budget for seeded
+runs would keep the original spelling practical. The rerun refused 39
+of 40. Equality was already returned before the surviving comparison.
+
+### Private functions in published helper modules
+
+The Rust overlay and diagnostics in reload.rs use helpers corresponding
+to private gr_number, gr_put and kh_debug in the dependency ports.
+Two scratch files reproduce the inability to import these helpers.
+
+`hidden.lsrk`
+
+```
+fn tui_private(x: u32) -> u32:
+	return x
+```
+
+`consume.lsrk`
+
+```
+from "hidden.lsrk" import tui_private
+pub fn tui_read(x: u32) -> u32:
+	return tui_private(x)
+```
+
+`laser check consume.lsrk` reports
+
+    consume.lsrk:   [LSR0102] Error line 3:2 (71..92): unknown K function `tui_private`
+    consume.lsrk:   [LSR0203] Error line 1:1 (0..37): module `hidden` does not export public symbol `tui_private`
+
+The portable API would benefit from public helper exports in the
+provider. The consumer currently joins unchanged private helper files.
+
+### One Rust binding for a multi-module archive
+
+The Rust integration uses one ffi module for all TUI operations.
+Two files reproduce the difference between archive and binding exports.
+
+`export.lsrk`
+
+```
+@export_abi
+pub fn tui_exported(x: u32) -> u32:
+	return x
+```
+
+`app.lsrk`
+
+```
+from "export.lsrk" import tui_exported
+@export_abi
+pub fn tui_read(x: u32) -> u32:
+	return tui_exported(x)
+```
+
+`laser build app.lsrk --release --lean --emit-abi . --static-lib app.a`
+succeeds. The archive defines both laser_tui_exported and laser_tui_read.
+`grep 'pub fn tui_' app.rs` prints only
+
+    pub fn tui_read(x: u32) -> Result<u32, LaserError> {
+
+Separate module bindings are possible. A combined binding would let the
+existing single-module adapter call all exports. The driver joins the
+implementation bodies for that binding. It imports the shared records
+without joining their definitions. All 20 passed on all four targets.
+
+### Mutable slice parameters
+
+In the surface listener trace corresponding to surface_js.rs, grouping
+parameters after one edit leaves the second loan read-only. Running
+laser check mut-slice.lsrk on
+
+```
+fn surface_edit(edit a,b: Slice[u64]) -> u64:
+	a[0]=1
+	let dst=b.take_mut(1)
+	return dst[0]
+```
+
+printed the following error.
+
+    [LSR1003] Error line 3:2 (55..76): cannot `.take_mut(...)` on read-only `Slice`
+
+The trace now spells `edit a: Slice[u64], edit b: Slice[u64]` to mark
+both loans. A diagnostic pointing to the second parameter and showing
+where to repeat edit would have helped.
+
+### Wasm cutpoint for the argument replay
+
+In the wire.rs argument oracle, I wanted the decode, the loop comparing
+its published columns and the short-output retries together. The
+three-arm replay passed. The Lean build failed in that loop. A reduced
+scratch file with the same diagnostic is shown here. The argument
+decoder itself has been reduced to a return and the column reads removed.
+
+```
+fn tui_args(raw: Slice[u8], arity: u32, edit progress: Slice[u64], edit header: Slice[u64], edit data: Slice[u64], edit text: Slice[u8]) -> u32:
+	return arity
+@export_abi
+pub fn tui_args_case(raw: Slice[u8],arity,code: u32,pos,x,y,n: u64,nodes,text: Slice[u8]) -> bool:
+	var progress: FixedArray[u64, 4]=fixed_new()
+	var heads: FixedArray[u64, 65]=fixed_new()
+	var data: FixedArray[u64, 65]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let status=tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice())
+	let count=as_u32(x)
+	for i in 0..<count:
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice().take_mut(count-1),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice())!=0xfffffffd: return false
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice().take_mut(count-1),edit text: dst.as_mut_slice())!=0xfffffffd: return false
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice().take_mut(text.len-1))!=0xfffffffd: return false
+	return tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice().take_mut(count),edit data: data.as_mut_slice().take_mut(count),edit text: dst.as_mut_slice().take_mut(text.len))==0
+```
+
+Running `laser build cut7.lsrk --release --lean --target=wasm32 -o cut7.wasm` printed
+
+    error: wasm32 Lean certify gate failed (0/14 sites Lean-certified)
+    cut7.tui_args_case (function 1), declared on K line 4: Lean cutpoint check failed. Function not proved. See the loop on K line 11.
+
+The test now passes the count to a separate column comparison function.
+No change to the decoder or its depth limit was needed for Lean.
+
+## Remaining integration
+
+The adapted package still depends on Rust implementations of Ibex VM,
+heap, value and platform APIs. There is no K owner in this checkout
+that can pin, trace and retire Ibex heap objects across reentrant calls.
+A request controller can order detachment, admission, timer disposition
+and publication but cannot implement the GC, native binding, promise
+machinery, exception handling and host channels. The adapter still owns
+some dispatch decisions, allocation and resource tables. Source-level
+replacement of the whole module needs that VM boundary and the live
+worker thread. No K stand-in for those effects is credited.
+
+
+The same boundary applies to surface_js.rs and wire.rs. The scratch
+adapter still invokes VM coercions, dispatches methods, extracts typed
+arrays and retains rooted JS objects during recursive conversions. The
+terminal store and VM object construction are Rust. K owns terminal
+frame validation, Plan argument decoding, admission at each conversion
+and reply byte encoding. Neither partial file earns a full replacement claim.
+
+## Serve group
+
+The two tests in tests/serve_integration.rs are under
+`#![cfg(feature = "net")]`. The first real exchange starts with
+`TcpStream::connect(("127.0.0.1", port)).expect("connect loopback")`.
+Running `cargo test --locked --offline -p exact-tui-stub --features net --test serve_integration`
+would therefore use the network. The lane prohibits that operation.
+No TCP exchange was attempted. The private oracle exercises admission
+and budget behavior without transport. None of the Tokio, Hyper or VM
+lifetimes can be replaced by an integer slot alone.
+
+For the minimal binding probe run `laser check listener.lsrk` on
+
+```
+extern fn tui_listener_poll(slot: u32) -> u32
+```
+
+The parser reports `listener.lsrk: K line 1: expected fn or pub fn`.
+A listener provider and a reentrant JS owner would have to implement
+the outstanding completions. The restricted tests and those host
+effects keep the three sources partial and the test file untouched.
+
+## Kernel group
+
+The original kernel actor calls vm.pin_host_root and resolves external
+ArrayBuffer cells under a deadline. An integer handle does not establish
+a live GC root. Reproduce the missing K binding by checking actor.lsrk.
+
+```
+extern fn tui_actor_raster(vm: u32, deadline: u64) -> u32
+```
+
+The result is `actor.lsrk: K line 1: expected fn or pub fn`.
+The VM owner must supply execution, reentrant exceptions, pinning and
+a transferable actor mailbox. The parent adapter replaces numeric,
+capacity and streak decisions. The original host still renders images.
+The test cases cannot be credited as fully replayed by those decisions.
+
+## Build group
+
+The original build binary invokes ibex_compile and the supervisor
+recompiles and spawns the development executable. No K provider in
+the joined tree supplies its bytecode or child lifetime. Reproduce the
+binding gap with laser check compiler.lsrk containing this line.
+
+```
+extern fn tui_compile(entry: u32) -> u32
+```
+
+It prints `compiler.lsrk: K line 1: expected fn or pub fn`.
+The original IPC decoder uses serde_json::from_slice into WireHeader
+before dispatching the compiled plan and bytecode. To see the remaining
+Rust work, feed decode_frame the four bytes 00 00 00 00. Framing succeeds
+in K, then the original JSON decoder rejects the empty document. There
+is no K WireHeader codec on this path. Frame validation alone cannot
+replace that protocol, the compiler, or process supervision.
+
+## Worker group
+
+The concrete worker dependency is dispatch_promise_hook in worker.rs.
+A pending Promise owns capability, source and VM root state. Invoking a
+settlement hook must reenter that VM and deliver the exact same ticket.
+Running laser check promise.lsrk on the following file gives
+`promise.lsrk: K line 1: expected fn or pub fn`.
+
+```
+extern fn tui_dispatch_promise(root: u32) -> u32
+```
+
+The two tests in tui_integration.rs instantiate the JS worker. For
+example the post-burst settle path needs the live Promise bridge. The
+host still supplies its root registry and thread transport. Replacing
+the refresh decisions does not replace that worker.
+
+## Driver and executable group
+
+Run laser check stage.lsrk with the following declaration.
+
+```
+extern fn tui_stage_swap(plan: u32, generation: u64) -> u32
+```
+
+The compiler prints `stage.lsrk: K line 1: expected fn or pub fn`.
+dev_driver.rs commit_swap consumes a staged plan and transfers live
+host and VM state. A scalar command cannot supply that ownership
+transfer without the terminal and worker providers. The executable's
+run_tui also needs the Ibex standalone payload and terminal host.
+The default reload integration tests still execute those Rust paths.
+The adapter can select rollback without replacing those paths.
+
+## Reproducing the dependent gate
+
+Run cargo metadata --locked --offline --no-deps --format-version 1 at
+the Rust pin. Select every package whose dependencies contain a name
+equal to exact-tui-stub. The result is empty. The root check stores
+that list in evidence.json under rung3.dependents.

@@ -1,0 +1,162 @@
+// The first three words are the open, write and read slots.
+// 3 opened, 4 served, 5 read passed, 6 remaining edit credit plus one,
+// 7 replace posted after open, 8 attached, 9 epoch. The served extension
+// uses 10..17. Word 18 names the payload held across a dependency request.
+@export_abi
+pub fn pw_launch(edit s: Slice[u64], epoch: u64, served: bool) -> u32:
+	for i in 0..<24: s[i]=0
+	s[9]=epoch
+	s[8]=1
+	if served: s[4]=1
+	s[10]=1
+	return 0
+
+@export_abi
+pub fn pw_post(edit s: Slice[u64], tag: u32, limit: u64) -> u32:
+	let kind=pw_admit(tag:,limit:,paged: false)
+	if kind>=6: return kind
+	let rc=pw_place(edit slots: s,tag:)
+	if rc==2: return rc
+	s[15+kind]=0
+	if tag==3:
+		s[7]=0
+		if s[0]!=0 or s[3]!=0: s[7]=1
+	if tag==1:
+		s[5]=0
+		s[6]=0
+	return rc
+
+@export_abi
+pub fn pw_step(edit s: Slice[u64]) -> u32:
+	let passed=s[5]!=0
+	let tag=pw_take(edit slots: s,passed:)
+	s[18]=as_u64(tag)
+	if tag==2 and s[1]==2: s[5]=1
+	if tag==1: s[5]=0
+	if tag==5:
+		if s[8]==0: return 4
+		return 5
+	if s[4]!=0 and tag!=1: return pw_served(edit s:,event: 0,why: 0,seq: 0)
+	if tag==3: return 28
+	if s[8]==0: return 9
+	if tag==0: return 6
+	if tag==2: return 7
+	if s[6]>1: return 10
+	return 8
+
+// The origin only fences on a failed host or an indeterminate edit.
+// Slice failure codes use the collection domain, not the origin domain.
+@export_abi
+pub fn pw_origin(edit s: Slice[u64], event, why: u32, more: bool) -> u32:
+	if event==10:
+		if more: return 11
+		return 8
+	if event==5 or event==11:
+		if why==2 or why==3:
+			s[8]=0
+			if event==11: return 9
+			return 4
+		if event==5: return pw_idle(why==0 and more)
+		s[6]=s[6]-1
+		s[1]=2
+		return 1
+	if event==8 and why==1 and s[6]==0:
+		s[6]=PW_SLICES+1
+		s[1]=2
+		return 1
+	if why==2 or why==10: s[8]=0
+	if event==6 and why==0: s[3]=1
+	return 0
+
+@export_abi
+pub fn pw_fenced(s: Slice[u64]) -> bool:
+	return s[8]==0
+
+@export_abi
+pub fn pw_reopen(edit s: Slice[u64], event: u32) -> u32:
+	if event==0:
+		s[8]=0
+		return 1
+	if event==1 and s[3]!=0 and s[4]==0: return 2
+	s[8]=1
+	return 0
+
+@export_abi
+pub fn pw_close(edit s: Slice[u64]) -> bool:
+	let active=s[8]!=0
+	s[8]=0
+	return active
+
+// Reconciliation never confirms a successor belonging to a different
+// operation. A second lost confirmation ends the attempt fenced.
+@export_abi
+pub fn pw_settle(edit s: Slice[u64], event: u32, before, head: u64, same, ours: bool) -> u32:
+	if event==0: s[21]=0
+	if event==2:
+		if same: return 2
+		if ours and before!=18446744073709551615 and before+1==head: return 3
+	else if event==3:
+		return 4
+	else if event==0 or event==4:
+		if s[21]<2:
+			s[21]+=1
+			return 1
+	s[8]=0
+	return 0
+
+// Launch handshake. Only a matching admission may transfer a store.
+@export_abi
+pub fn pw_select(paged: bool, result: u32) -> u32:
+	if result==1: return 1
+	if result!=0: return 2
+	if paged: return 3
+	return 0
+
+@export_abi
+pub fn pw_prepare(served, paged, nonempty: bool) -> u32:
+	if paged: return 3
+	if served: return 2
+	if nonempty: return 1
+	return 0
+
+@export_abi
+pub fn pw_admission(opened: bool, decision: u32) -> u32:
+	if opened and decision==1: return 1
+	if not opened and decision==2: return 2
+	return 0
+
+@export_abi
+pub fn pw_message(code: u32, arg: u64, edit dst: Slice[u8]) -> u32:
+	if dst.len<160: return 0
+	if code==1:
+		let p=sapi_copy(edit dst:,pos: 0,src: b"a read asks for ")
+		let q=sapi_decimal(edit dst:,pos: p,n: arg)
+		return sapi_copy(edit dst:,pos: q,src: b" rows; ask for 256 at most")
+	if code==2: return sapi_copy(edit dst:,pos: 0,src: b"one of this kind is unanswered; post after its answer")
+	if code==3: return sapi_copy(edit dst:,pos: 0,src: b"the writer is not running; post after its launch")
+	if code==4: return sapi_copy(edit dst:,pos: 0,src: b"migrate the collection before changing its declaration or switching between flat and paged writes")
+	if code==5:
+		let start=sapi_copy(edit dst:,pos: 0,src: b"migrate source ")
+		let end=sapi_decimal(edit dst:,pos: start,n: arg)
+		return sapi_copy(edit dst:,pos: end,src: b" before changing its paged ownership")
+	if code==6: return sapi_copy(edit dst:,pos: 0,src: b"select a collection served by a source")
+	if code==7: return sapi_copy(edit dst:,pos: 0,src: b"retry with the committed page rows")
+	return sapi_copy(edit dst:,pos: 0,src: b"use a store directory that honors the launch admission result")
+
+@export_abi
+pub fn pw_writer_epoch(s: Slice[u64]) -> u64:
+	return s[9]
+
+@export_abi
+pub fn pw_is_served(s: Slice[u64]) -> bool:
+	return s[4]!=0
+
+@export_abi
+pub fn pw_confirm(delivery: u32, same: bool) -> bool:
+	return delivery==10 and same
+
+@export_abi
+pub fn pw_dispatch(edit s: Slice[u64], event, why: u32, value: u64) -> u32:
+	if s[4]!=0 and s[18]!=1 and event!=5:
+		return pw_served(edit s:,event:,why:,seq: value)
+	return pw_origin(edit s:,event:,why:,more: value!=0)

@@ -1,0 +1,2 @@
+kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 3 s
+kmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED

@@ -1,0 +1,226 @@
+pub fn test_hw_strict_pin() -> bool:
+	var pin: FixedArray[u8, 32]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<64: text[i]=48
+	if hw_unhex(text: text.as_slice(), edit pin: pin.as_mut_slice())!=0: return false
+	for i in 0..<64:
+		text[i]=43
+		if hw_unhex(text: text.as_slice(), edit pin: pin.as_mut_slice())!=2: return false
+		text[i]=48
+	return hw_unhex(text: text.as_slice(), edit pin: pin.as_mut_slice())==0 and pin[31]==0
+
+// M02. The staged restore clears old requests only after header validation.
+pub fn test_hw_restore_haptics() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u8, 43]=fixed_new()
+	let _=gh_copy(edit b: data.as_mut_slice(), pos: 0, src: b"EXACT3HW\x02")
+	w[33]=3
+	data[26]=2
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: data.as_slice(), now: 0, edit span: span.as_mut_slice(), step: 0, reading: false)!=12 or w[33]!=3: return false
+	data[26]=1
+	var step: u32=0
+	for i in 0..<12:
+		step=hw_read_test(edit w: w.as_mut_slice(), bytes: data.as_slice(), now: 0, edit span: span.as_mut_slice(), step:, reading: false)
+		if step==11: break
+		if step==12: return false
+	return step==11 and span[1]==43 and w[33]==0 and w[6]==1
+
+// M10. 10,922 escaped controls plus quotes leave exactly two bytes.
+fn hw_control_test(extra: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var src: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	s[0]=11
+	s[1]=6
+	for i in 0..<4:
+		if not src.push(as_u8((10922+extra)>>(8*i))): return false
+	for i in 0..<10922:
+		if not src.push(31): return false
+	for i in 0..<extra:
+		if not src.push(as_u8(97+i)): return false
+	for i in 0..<65536:
+		if not dst.push(0): return false
+	let n=hw_plain(schema: s.as_slice(), names: b"", data: src.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	if extra==3: return n==HW_BAD and bytes[0]==0
+	return n==65536 and bytes.eq_at(0, b"\"\\u001f") and bytes.eq_at(65527, b"\\u001fab\"")
+
+pub fn test_hw_control_limit() -> bool:
+	if hw_quote_len(s: b"\x1f", start: 0, end: 1)!=8: return false
+	if hw_quote_len(s: b" ", start: 0, end: 1)!=3: return false
+	return hw_control_test(2) and hw_control_test(3)
+
+// M12. Another copy of 1 is a no-op, but 2 starts a fresh sequence.
+pub fn test_hw_equal_size_update() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var e: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	for j in 0..<3:
+		if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: j, length: 1)!=0: return false
+		if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"112", edit refused: e.as_mut_slice(), arrived: true)!=0 or s[0]!=6: return false
+		if j==1:
+			if s[2]!=1 or r[4]!=0 or hw_publish(edit state: s.as_mut_slice(), whole: false)!=0: return false
+		else:
+			if s[2]!=0 or r[4]!=j or hw_publish(edit state: s.as_mut_slice(), whole: false)!=1: return false
+	if hw_object(rows: r.as_slice(), keys: b"a", data: b"112", edit dst: dst.as_mut_slice())!=7: return false
+	return s[1]==2 and hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":2}")
+
+// Sort a reverse list containing duplicate names, a prefix, an empty key
+// and both orders of the formed/formless collision.
+pub fn test_hw_field_index() -> bool:
+	var r: FixedArray[u32, 96]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let z=empty.as_mut_slice()
+	if hw_index(edit rows: z.take_mut(0), keys: b"")!=0: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 97, keys: b"x", start: 0, id: 0, formed: false)!=HW_BAD: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"x", start: 2, id: 0, formed: false)!=HW_BAD: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"z", start: 0, id: 0, formed: false)!=12: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 12, keys: b"zxy", start: 1, id: 1, formed: true)!=24: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 24, keys: b"zxyx", start: 3, id: 2, formed: true)!=36: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 36, keys: b"zxyxx", start: 4, id: 3, formed: false)!=48: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 48, keys: b"zxyxxz", start: 5, id: 4, formed: true)!=60: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 60, keys: b"zxyxxzxy", start: 6, id: 5, formed: true)!=72: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 72, keys: b"zxyxxzxyb", start: 8, id: 6, formed: true)!=84: return false
+	let keys=b"zxyxxzxyb"
+	if hw_declare(edit rows: r.as_mut_slice(), used: 84, keys:, start: 9, id: 7, formed: true)!=96: return false
+	if hw_index(edit rows: r.as_mut_slice(), keys:)!=60: return false
+	let all=r.as_slice()
+	let rows=all.take(60)
+	if hw_find(rows:, keys:, key: b"")!=0 or hw_find(rows:, keys:, key: b"b")!=12: return false
+	if hw_find(rows:, keys:, key: b"x")!=24 or hw_find(rows:, keys:, key: b"xy")!=36 or hw_find(rows:, keys:, key: b"z")!=48: return false
+	if hw_find(rows:, keys:, key: b"xx")!=HW_BAD or hw_find(rows:, keys:, key: b"zz")!=HW_BAD: return false
+	if rows[2]!=7 or rows[14]!=6 or rows[26]!=2 or rows[38]!=5 or rows[50]!=4: return false
+	return rows[27]==3 and rows[39]==1 and rows[51]==3 and rows[11]==4 and rows[47]==6
+
+// A fault requests redraw but only a skipped presentation sets telemetry.
+pub fn test_hw_reply_sample() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	if hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: true, fault: true): return false
+	w[16]=1
+	w[23]=3
+	if hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: false): return false
+	if w[4]!=0 or hw_sample(edit w: w.as_mut_slice()): return false
+	if not hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: true): return false
+	if w[4]!=1 or hw_sample(edit w: w.as_mut_slice()): return false
+	if not hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: true, fault: false): return false
+	if hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: false): return false
+	if not hw_sample(edit w: w.as_mut_slice()): return false
+	return not hw_sample(edit w: w.as_mut_slice()) and w[23]==3 and w[24]==0
+
+pub fn test_hw_duplicate_field_order() -> bool:
+	var rows: FixedArray[u32, 72]=fixed_new()
+	let keys=b"aaaaaa"
+	for n in 2..<7:
+		for i in 0..<n:
+			if hw_declare(edit rows: rows.as_mut_slice(), used: i*12, keys: keys.take(i+1), start: i, id: i, formed: true)!=(i+1)*12: return false
+		let buf=rows.as_mut_slice()
+		if hw_index(edit rows: buf.take_mut(n*12), keys:)!=12 or buf[2]!=n-1 or buf[3]!=1: return false
+		if hw_less(rows: buf, keys:, a: 0, b: 0): return false
+	return true
+
+// The wire limit still applies when the destination has extra room.
+pub fn test_hw_full_object() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 12]=fixed_new()
+	var src: Arena[u8]=arena_new(0)
+	var output: Arena[u8]=arena_new(0)
+	for i in 0..<65531:
+		if not src.push(49): return false
+	for i in 0..<65537:
+		if not output.push(0): return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	r[5]=65530
+	if hw_object(rows: r.as_slice(), keys: b"a", data: src.as_slice(), edit dst: output.as_mut_slice())!=65536: return false
+	r[5]=65531
+	return hw_object(rows: r.as_slice(), keys: b"a", data: src.as_slice(), edit dst: output.as_mut_slice())==HW_BAD
+
+// A four-byte destination holds the opening brace and quoted key,
+// but the colon needs a fifth byte and the whole record requires seven.
+pub fn test_hw_plain_key_capacity() -> bool:
+	var schema: FixedArray[u32, 12]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 7]=fixed_new()
+	schema[0]=15
+	schema[1]=12
+	schema[2]=1
+	schema[6]=1
+	schema[7]=12
+	schema[10]=1
+	for i in 0..<7:
+		let buf=dst.as_mut_slice()
+		if hw_plain(schema: schema.as_slice(), names: b"a", data: b"\x01", edit stack: stack.as_mut_slice(), edit dst: buf.take_mut(i))!=HW_BAD: return false
+	if hw_plain(schema: schema.as_slice(), names: b"a", data: b"\x01", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false
+	return hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":1}")
+
+// Quoted member cost includes both quotes, the colon and one separator.
+pub fn test_hw_member_cost() -> bool:
+	facets fuel
+	var keys: Arena[u8]=arena_new(0)
+	var r: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<10921:
+		if not keys.push(31): return false
+	for i in 0..<7:
+		if not keys.push(97): return false
+	let bytes=keys.as_slice()
+	for i in 0..<3:
+		if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: bytes.take(10926+i), start: 0, id: 0, formed: true)!=12: return false
+		if i==0 and r[11]!=65535: return false
+		if i!=0 and r[11]!=65536: return false
+	return true
+
+pub fn test_hw_absent_withdrawal() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var errors: FixedArray[u32, 1]=fixed_new()
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	if hw_publish(edit state: s.as_mut_slice(), whole: false)!=1: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 0, start: 0, length: 0)!=0: return false
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"", edit refused: errors.as_mut_slice(), arrived: true)!=0: return false
+	return s[0]==0 and s[2]==1 and hw_publish(edit state: s.as_mut_slice(), whole: false)==0 and s[1]==1
+
+pub fn test_hw_publication_events() -> bool:
+	var r: FixedArray[u32, 24]=fixed_new()
+	var s: FixedArray[u64, 4]=fixed_new()
+	var errors: FixedArray[u32, 2]=fixed_new()
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: false)!=12: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 0, start: 0, length: 0)!=0 or r[10]!=0: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 1, start: 0, length: 0)!=1: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 12, keys: b"ab", start: 1, id: 1, formed: true)!=24: return false
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 65530)
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 12, event: 3, start: 0, length: 1)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"1", edit refused: errors.as_mut_slice(), arrived: false)!=1 or r[19]!=1: return false
+	// Reconciliation can free space before this poll starts. Retry is
+	// measured against the byte count on entry to the poll itself.
+	if hw_retain(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), i: 0, exists: false) or s[0]!=0: return false
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"1", edit refused: errors.as_mut_slice(), arrived: true)!=0: return false
+	return s[0]==0 and r[19]==1 and r[17]==0
+
+pub fn test_hw_snapshot_open() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var key: FixedArray[u8, 8]=fixed_new()
+	var stack: FixedArray[u8, 8]=fixed_new()
+	let _=hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)
+	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" \t", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" [}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	return hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" {}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice())
+
+// Empty names are valid JSON. A negative decoded length alone is an error.
+pub fn test_hw_empty_member_name() -> bool:
+	var state: FixedArray[u64, 4]=fixed_new()
+	var rows: FixedArray[u32, 12]=fixed_new()
+	var key: FixedArray[u8, 8]=fixed_new()
+	var stack: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if hw_declare(edit rows: rows.as_mut_slice(), used: 0, keys: b"", start: 0, id: 0, formed: true)!=12: return false
+	if hw_snapshot(edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: b"", src: b"{\"\\q\":1}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	let src=b"{\"\":1}"
+	if not hw_snapshot(edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: b"", src:, edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if hw_object(rows: rows.as_slice(), keys: b"", data: src, edit dst: dst.as_mut_slice())!=6: return false
+	return gh_eq(a: dst.as_slice(), b: src)

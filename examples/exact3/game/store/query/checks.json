@@ -1,0 +1,10 @@
+{
+  "portable": [
+    "query",
+    "dense",
+    "permute",
+    "lendops",
+    "planops"
+  ],
+  "owners": []
+}

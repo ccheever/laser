@@ -1,0 +1,320 @@
+record CoreKeyedIndex:
+	seed: u64
+	buckets: CoreDirectory
+	work: u64
+	debug: bool
+	forced: bool
+	forced_hash: u64
+
+record CoreIndexStore:
+	dirs: CoreDirectoryStore
+	free: u32
+
+// Each directory value is a one-based bucket head. The head's reference
+// count tracks the number of retained indices sharing this chain.
+record CoreIndexEntry:
+	value: u64
+	refs: u64
+	offset: u32
+	size: u32
+	capacity: u32
+	next: u32
+
+// A successful value edit can lend its one-based entry until the next
+// operation on the same root. An erase never lends an entry.
+record CoreIndexResult:
+	entry: u32
+	value: u64
+	status: u32
+	present: bool
+
+fn core_keyed_index_new(seed: u64, debug: bool) -> CoreKeyedIndex:
+	facets no_gc
+	return CoreKeyedIndex(seed:, buckets: core_directory_default(), work: 0, debug:, forced: false, forced_hash: 0)
+
+fn core_index_store() -> CoreIndexStore:
+	facets no_gc
+	return CoreIndexStore(dirs: CoreDirectoryStore(free: 0, available: 0), free: 0)
+
+fn core_keyed_index_operations(index: CoreKeyedIndex) -> u64:
+	facets no_gc
+	if index.debug: return index.work
+	return 0
+
+fn core_index_mix(x: u64) -> u64:
+	facets no_gc
+	let a=(x^(x>>30))*%0xbf58476d1ce4e5b9
+	let b=(a^(a>>27))*%0x94d049bb133111eb
+	return b^(b>>31)
+
+fn core_index_hash(edit index: CoreKeyedIndex, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if index.forced: return index.forced_hash
+	if index.debug: index.work+=1+as_u64(key.len)
+	var hash=core_index_mix(index.seed^as_u64(key.len))
+	var i: u32=0
+	while i<key.len:
+		var word: u64=0
+		for j in 0..<8:
+			if i==key.len: break
+			word=word|(as_u64(key[i])<<(j*8))
+			i+=1
+		hash=core_index_mix(hash^word)
+	return hash
+
+fn core_index_equal(entry: CoreIndexEntry, keys: Arena[u8], key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if entry.size!=key.len: return false
+	for i in 0..<key.len:
+		if keys.at(entry.offset+i)!=key[i]: return false
+	return true
+
+fn core_index_find(edit index: CoreKeyedIndex, entries: Arena[CoreIndexEntry], keys: Arena[u8], head: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var id=head
+	while id!=0:
+		let entry=entries.at(id-1)
+		if index.debug: index.work+=1
+		if core_index_equal(entry:, keys:, key:): return id
+		id=entry.next
+	return 0
+
+fn core_keyed_index_lookup(edit index: CoreKeyedIndex, nodes: Arena[CoreDirNode], links: Arena[u32], entries: Arena[CoreIndexEntry], keys: Arena[u8], key: Slice[u8]) -> CoreColumnRead:
+	facets no_gc, fuel
+	let hash=core_index_hash(edit index:, key:)
+	let bucket=core_directory_get(tree: index.buckets, nodes:, links:, key: hash)
+	let id=core_index_find(edit index:, entries:, keys:, head: as_u32(bucket.value), key:)
+	if id==0: return CoreColumnRead(value: 0, present: false)
+	let entry=entries.at(id-1)
+	return CoreColumnRead(value: entry.value, present: true)
+
+fn core_storage_fits(mark, size: u32) -> bool:
+	facets no_gc
+	return size<=4294967295-mark
+
+fn core_index_alloc(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], size: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var prev: u32=0
+	var id=store.free
+	while id!=0:
+		let old=entries.at(id-1)
+		if old.capacity>=size:
+			if prev==0:
+				store.free=old.next
+			else:
+				var prior=entries.at(prev-1)
+				prior.next=old.next
+				entries[prev-1]=prior
+			entries[id-1]=CoreIndexEntry(value:, refs: 1, offset: old.offset, size:, capacity: old.capacity, next: 0)
+			return id
+		prev=id
+		id=old.next
+	let mark=keys.len
+	if not core_storage_fits(mark:, size:): return 0
+	let fresh=CoreIndexEntry(value:, refs: 1, offset: mark, size:, capacity: size, next: 0)
+	if not entries.push(fresh): return 0
+	for i in 0..<size:
+		if not keys.push(0):
+			while keys.len>mark:
+				keys.pop()
+			entries.pop()
+			return 0
+	return entries.len
+
+fn core_index_recycle(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEntry], id: u32) -> unit:
+	facets no_gc
+	var entry=entries.at(id-1)
+	entry.next=store.free
+	entry.refs=0
+	entries[id-1]=entry
+	store.free=id
+
+fn core_index_release(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEntry], head: u32) -> unit:
+	facets no_gc, fuel
+	var id=head
+	while id!=0:
+		var entry=entries.at(id-1)
+		if entry.refs>1:
+			entry.refs-=1
+			entries[id-1]=entry
+			break
+		let gone=core_index_recycle(edit store:, edit entries:, id:)
+		id=entry.next
+
+fn core_index_chain(edit entries: Arena[CoreIndexEntry], tail, next: u32) -> unit:
+	facets no_gc
+	var entry=entries.at(tail-1)
+	entry.next=next
+	entries[tail-1]=entry
+
+fn core_index_copy_chain(edit store: CoreIndexStore, edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], head: u32) -> u32:
+	facets no_gc, fuel
+	var first: u32=0
+	var last: u32=0
+	var id=head
+	while id!=0:
+		let old=entries.at(id-1)
+		let fresh=core_index_alloc(edit store:, edit entries:, edit keys:, size: old.size, value: old.value)
+		if fresh==0:
+			let rollback=core_index_release(edit store:, edit entries:, head: first)
+			return 0
+		let entry=entries.at(fresh-1)
+		let size=old.size
+		for i in 0..<size:
+			let byte=keys.at(old.offset+i)
+			keys[entry.offset+i]=byte
+		if last==0:
+			first=fresh
+		else:
+			let linked=core_index_chain(edit entries:, tail: last, next: fresh)
+		last=fresh
+		id=old.next
+	return first
+
+fn core_keyed_index_clone(index: CoreKeyedIndex, edit nodes: Arena[CoreDirNode], links: Arena[u32], edit entries: Arena[CoreIndexEntry]) -> CoreKeyedIndex:
+	facets no_gc, fuel
+	var copy=index
+	copy.buckets=core_directory_clone(tree: index.buckets, edit nodes:)
+	var stack: FixedArray[u32,241]=fixed_new()
+	var walk=core_directory_iter(tree: copy.buckets, edit stack: stack.as_mut_slice())
+	while walk.top!=0:
+		let id=core_directory_next(nodes:, links:, edit stack: stack.as_mut_slice(), edit walk:)
+		let node=nodes.at(id-1)
+		let head=as_u32(node.value)
+		var entry=entries.at(head-1)
+		entry.refs+=1
+		entries[head-1]=entry
+	return copy
+
+fn core_keyed_index_drop(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], links: Arena[u32], edit entries: Arena[CoreIndexEntry]) -> unit:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,241]=fixed_new()
+	var walk=core_directory_iter(tree: index.buckets, edit stack: stack.as_mut_slice())
+	while walk.top!=0:
+		let id=core_directory_next(nodes:, links:, edit stack: stack.as_mut_slice(), edit walk:)
+		let node=nodes.at(id-1)
+		let gone=core_index_release(edit store:, edit entries:, head: as_u32(node.value))
+	var tree=index.buckets
+	var dirs=store.dirs
+	var release=core_directory_drop_start(edit tree:, edit stack: stack.as_mut_slice())
+	while release.top!=0:
+		let step=core_directory_drop_next(edit store: dirs, edit nodes:, links:, edit stack: stack.as_mut_slice(), edit walk: release)
+	index.buckets=tree
+	store.dirs=dirs
+
+fn core_index_link(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], hash: u64, head: u32) -> bool:
+	facets no_gc, fuel
+	var tree=index.buckets
+	var dirs=store.dirs
+	var ok=false
+	if head==0:
+		ok=core_directory_remove(edit tree:, edit store: dirs, edit nodes:, edit links:, key: hash)
+	else:
+		ok=core_directory_put(edit tree:, edit store: dirs, edit nodes:, edit links:, key: hash, value: as_u64(head))
+	index.buckets=tree
+	store.dirs=dirs
+	return ok
+
+// Edits on a shared bucket first copy it. Only a successful directory
+// edit releases the old chain. No additional key probes are charged.
+fn core_index_own(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], hash: u64, head: u32) -> u32:
+	facets no_gc, fuel
+	let first=entries.at(head-1)
+	if first.refs==1: return head
+	let copy=core_index_copy_chain(edit store:, edit entries:, edit keys:, head:)
+	if copy==0: return 0
+	if not core_index_link(edit index:, edit store:, edit nodes:, edit links:, hash:, head: copy):
+		let rollback=core_index_release(edit store:, edit entries:, head: copy)
+		return 0
+	let released=core_index_release(edit store:, edit entries:, head:)
+	return copy
+
+fn core_keyed_index_insert(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], key: Slice[u8], value: u64) -> u32:
+	facets no_gc, fuel
+	let hash=core_index_hash(edit index:, key:)
+	let bucket=core_directory_get(tree: index.buckets, nodes:, links:, key: hash)
+	let head=as_u32(bucket.value)
+	if core_index_find(edit index:, entries:, keys:, head:, key:)!=0: return CORE_MALFORMED_RECORD
+	let id=core_index_alloc(edit store:, edit entries:, edit keys:, size: key.len, value:)
+	if id==0: return CORE_ALLOCATION_REFUSED
+	let entry=entries.at(id-1)
+	for i in 0..<key.len:
+		keys[entry.offset+i]=key[i]
+	if head==0:
+		if not core_index_link(edit index:, edit store:, edit nodes:, edit links:, hash:, head: id):
+			let gone=core_index_recycle(edit store:, edit entries:, id:)
+			return CORE_ALLOCATION_REFUSED
+	else:
+		var last=core_index_own(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, hash:, head:)
+		if last==0:
+			let gone=core_index_recycle(edit store:, edit entries:, id:)
+			return CORE_ALLOCATION_REFUSED
+		while last!=0:
+			let tail=entries.at(last-1)
+			if tail.next==0: break
+			last=tail.next
+		let linked=core_index_chain(edit entries:, tail: last, next: id)
+	return 0
+
+// Value replacement and swap removal share the same search. Retain the
+// ordinal of the match across a copy of a shared collision chain.
+fn core_index_update(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], key: Slice[u8], erase: bool, value: u64) -> CoreIndexResult:
+	facets no_gc, fuel
+	let absent=CoreIndexResult(entry: 0, value: 0, status: 0, present: false)
+	let refused=CoreIndexResult(entry: 0, value: 0, status: CORE_ALLOCATION_REFUSED, present: false)
+	let hash=core_index_hash(edit index:, key:)
+	let bucket=core_directory_get(tree: index.buckets, nodes:, links:, key: hash)
+	let head=as_u32(bucket.value)
+	if head==0: return absent
+	var ordinal: u32=0
+	var id=head
+	while id!=0:
+		let entry=entries.at(id-1)
+		if index.debug: index.work+=1
+		if core_index_equal(entry:, keys:, key:): break
+		ordinal+=1
+		id=entry.next
+	if id==0: return absent
+	let old=entries.at(id-1)
+	var result=CoreIndexResult(entry: 0, value: old.value, status: 0, present: true)
+	if erase and head==id and old.next==0:
+		if not core_index_link(edit index:, edit store:, edit nodes:, edit links:, hash:, head: 0): return refused
+		let released=core_index_release(edit store:, edit entries:, head:)
+		return result
+	let first=core_index_own(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, hash:, head:)
+	if first==0: return refused
+	id=first
+	var prev: u32=0
+	while ordinal!=0:
+		let step=entries.at(id-1)
+		prev=id
+		id=step.next
+		ordinal-=1
+	var matched=entries.at(id-1)
+	if not erase:
+		result.entry=id
+		matched.value=value
+		entries[id-1]=matched
+		return result
+	var last=id
+	while last!=0:
+		let step=entries.at(last-1)
+		if step.next==0: break
+		prev=last
+		last=step.next
+	if last!=id:
+		var tail=entries.at(last-1)
+		tail.next=matched.next
+		entries[id-1]=tail
+		entries[last-1]=matched
+	let detached=core_index_chain(edit entries:, tail: prev, next: 0)
+	let gone=core_index_recycle(edit store:, edit entries:, id: last)
+	return result
+
+fn core_keyed_index_erase(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], key: Slice[u8]) -> CoreIndexResult:
+	facets no_gc, fuel
+	return core_index_update(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key:, erase: true, value: 0)
+
+fn core_keyed_index_value_mut(edit index: CoreKeyedIndex, edit store: CoreIndexStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit entries: Arena[CoreIndexEntry], edit keys: Arena[u8], key: Slice[u8], value: u64) -> CoreIndexResult:
+	facets no_gc, fuel
+	return core_index_update(edit index:, edit store:, edit nodes:, edit links:, edit entries:, edit keys:, key:, erase: false, value:)

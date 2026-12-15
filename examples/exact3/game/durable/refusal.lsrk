@@ -1,40 +1,40 @@
-const GD_UNAVAILABLE: u32=2
-const GD_QUOTA: u32=3
-const GD_FAULT: u32=4
+const GDUR_UNAVAILABLE: u32=2
+const GDUR_QUOTA: u32=3
+const GDUR_FAULT: u32=4
 
 // The table and the formatted error share the quota sentence.
-fn gd_code(edit dst: Slice[u8], status: u32) -> u32:
+fn gdur_code(edit dst: Slice[u8], status: u32) -> u32:
 	facets no_gc, fuel
 	if dst.len<5 or status<1 or status>4: return 0
-	if status==GD_NAME: return gd_copy(edit dst:, pos: 0, src: b"E0740")
-	if status==GD_UNAVAILABLE: return gd_copy(edit dst:, pos: 0, src: b"E0741")
-	if status==GD_QUOTA: return gd_copy(edit dst:, pos: 0, src: b"E0742")
-	return gd_copy(edit dst:, pos: 0, src: b"E0743")
+	if status==GDUR_NAME: return gdur_copy(edit dst:, pos: 0, src: b"E0740")
+	if status==GDUR_UNAVAILABLE: return gdur_copy(edit dst:, pos: 0, src: b"E0741")
+	if status==GDUR_QUOTA: return gdur_copy(edit dst:, pos: 0, src: b"E0742")
+	return gdur_copy(edit dst:, pos: 0, src: b"E0743")
 
-fn gd_message(edit dst: Slice[u8], status: u32, size: u64, template: bool) -> u32:
+fn gdur_message(edit dst: Slice[u8], status: u32, size: u64, template: bool) -> u32:
 	facets no_gc, fuel
 	if dst.len<128: return 0
-	let end=gd_code(edit dst:, status:)
+	let end=gdur_code(edit dst:, status:)
 	if end==0: return 0
-	let start=gd_copy(edit dst:, pos: end, src: b": ")
-	if status==GD_NAME:
-		return gd_copy(edit dst:, pos: start, src: b"blob name is not allowed; fix: use 1 to 64 ASCII letters, digits, \x60-\x60, \x60_\x60 or \x60.\x60, without a leading \x60.\x60")
-	if status==GD_UNAVAILABLE:
-		return gd_copy(edit dst:, pos: start, src: b"storage is unavailable; fix: enable storage or choose another store")
-	if status==GD_FAULT:
-		return gd_copy(edit dst:, pos: start, src: b"stored data or a storage operation failed; fix: reset bad data or reopen the store")
-	let a=gd_copy(edit dst:, pos: start, src: b"storage quota refused a ")
+	let start=gdur_copy(edit dst:, pos: end, src: b": ")
+	if status==GDUR_NAME:
+		return gdur_copy(edit dst:, pos: start, src: b"blob name is not allowed; fix: use 1 to 64 ASCII letters, digits, \x60-\x60, \x60_\x60 or \x60.\x60, without a leading \x60.\x60")
+	if status==GDUR_UNAVAILABLE:
+		return gdur_copy(edit dst:, pos: start, src: b"storage is unavailable; fix: enable storage or choose another store")
+	if status==GDUR_FAULT:
+		return gdur_copy(edit dst:, pos: start, src: b"stored data or a storage operation failed; fix: reset bad data or reopen the store")
+	let a=gdur_copy(edit dst:, pos: start, src: b"storage quota refused a ")
 	var b=a
 	if template:
-		b=gd_copy(edit dst:, pos: a, src: b"{size}")
+		b=gdur_copy(edit dst:, pos: a, src: b"{size}")
 	else:
-		b=gd_decimal(edit dst:, pos: a, n: size)
-	return gd_copy(edit dst:, pos: b, src: b"-byte blob; fix: free storage or write a smaller blob")
+		b=gdur_decimal(edit dst:, pos: a, n: size)
+	return gdur_copy(edit dst:, pos: b, src: b"-byte blob; fix: free storage or write a smaller blob")
 
-fn gd_display(edit dst: Slice[u8], status: u32, size: u64) -> u32:
+fn gdur_display(edit dst: Slice[u8], status: u32, size: u64) -> u32:
 	facets no_gc, fuel
-	return gd_message(edit dst:, status:, size:, template: false)
+	return gdur_message(edit dst:, status:, size:, template: false)
 
-fn gd_table(edit dst: Slice[u8], status: u32) -> u32:
+fn gdur_table(edit dst: Slice[u8], status: u32) -> u32:
 	facets no_gc, fuel
-	return gd_message(edit dst:, status:, size: 0, template: true)
+	return gdur_message(edit dst:, status:, size: 0, template: true)

@@ -1,0 +1,1347 @@
+pub fn test_preimage0() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 2808820584", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"440d82854abfc601"): return false
+	return se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice())
+
+pub fn test_preimage1() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 2021916583", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"cf0aa20115203bab"): return false
+	return se_preimage(source: b"app 2021916583", wanted: b"cf0aa20115203bab", edit held: digest.as_mut_slice())
+
+pub fn test_preimage2() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 3931011290", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"a4358bb4abd49cbb"): return false
+	return se_preimage(source: b"app 3931011290", wanted: b"a4358bb4abd49cbb", edit held: digest.as_mut_slice())
+
+pub fn test_preimage3() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 870052465", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"45a7167a25c181af"): return false
+	return se_preimage(source: b"app 870052465", wanted: b"45a7167a25c181af", edit held: digest.as_mut_slice())
+
+pub fn test_preimage4() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 775702812", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"ae214e154c41c08f"): return false
+	return se_preimage(source: b"app 775702812", wanted: b"ae214e154c41c08f", edit held: digest.as_mut_slice())
+
+pub fn test_preimage5() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 3193688523", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"9aef45a13b0a6006"): return false
+	return se_preimage(source: b"app 3193688523", wanted: b"9aef45a13b0a6006", edit held: digest.as_mut_slice())
+
+pub fn test_preimage6() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 4186078382", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"1124ba035e9a34dd"): return false
+	return se_preimage(source: b"app 4186078382", wanted: b"1124ba035e9a34dd", edit held: digest.as_mut_slice())
+
+pub fn test_preimage7() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 314219573", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"af969e14942957b1"): return false
+	return se_preimage(source: b"app 314219573", wanted: b"af969e14942957b1", edit held: digest.as_mut_slice())
+
+pub fn test_preimage8() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 3411214352", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"b83be3da62d2fc32"): return false
+	return se_preimage(source: b"app 3411214352", wanted: b"b83be3da62d2fc32", edit held: digest.as_mut_slice())
+
+pub fn test_preimage9() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 2738639919", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"c2ad7fd4043ec655"): return false
+	return se_preimage(source: b"app 2738639919", wanted: b"c2ad7fd4043ec655", edit held: digest.as_mut_slice())
+
+pub fn test_preimage10() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 3365991362", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"6fd6f41cd36de2fb"): return false
+	return se_preimage(source: b"app 3365991362", wanted: b"6fd6f41cd36de2fb", edit held: digest.as_mut_slice())
+
+pub fn test_preimage11() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 1538039865", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"4adb765e204a2a9c"): return false
+	return se_preimage(source: b"app 1538039865", wanted: b"4adb765e204a2a9c", edit held: digest.as_mut_slice())
+
+pub fn test_preimage12() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 1369099332", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"976fd94d2397d7cd"): return false
+	return se_preimage(source: b"app 1369099332", wanted: b"976fd94d2397d7cd", edit held: digest.as_mut_slice())
+
+pub fn test_preimage13() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 22178515", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"7d58a83d8da825ef"): return false
+	return se_preimage(source: b"app 22178515", wanted: b"7d58a83d8da825ef", edit held: digest.as_mut_slice())
+
+pub fn test_preimage14() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 2462675478", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"661959f14ee52349"): return false
+	return se_preimage(source: b"app 2462675478", wanted: b"661959f14ee52349", edit held: digest.as_mut_slice())
+
+pub fn test_preimage15() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	if se_preimage(source: b"app 407143037", wanted: b"", edit held: digest.as_mut_slice()): return false
+	if true:
+		if not digest.as_slice().eq_at(0, b"c0aad494c972cfb1"): return false
+	return se_preimage(source: b"app 407143037", wanted: b"c0aad494c972cfb1", edit held: digest.as_mut_slice())
+
+pub fn test_reply0_true() -> bool:
+	return se_journal(tag: 13, verdict: 0, moved: true, admitted: true, keep: true)==true
+
+pub fn test_reply0_false() -> bool:
+	return se_journal(tag: 13, verdict: 0, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply1_true() -> bool:
+	return se_journal(tag: 13, verdict: 1, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply1_false() -> bool:
+	return se_journal(tag: 13, verdict: 1, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply2_true() -> bool:
+	return se_journal(tag: 13, verdict: 2, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply2_false() -> bool:
+	return se_journal(tag: 13, verdict: 2, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply3_true() -> bool:
+	return se_journal(tag: 13, verdict: 3, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply3_false() -> bool:
+	return se_journal(tag: 13, verdict: 3, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply4_true() -> bool:
+	return se_journal(tag: 13, verdict: 4, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply4_false() -> bool:
+	return se_journal(tag: 13, verdict: 4, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply5_true() -> bool:
+	return se_journal(tag: 13, verdict: 5, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply5_false() -> bool:
+	return se_journal(tag: 13, verdict: 5, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply6_true() -> bool:
+	return se_journal(tag: 13, verdict: 6, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply6_false() -> bool:
+	return se_journal(tag: 13, verdict: 6, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply7_true() -> bool:
+	return se_journal(tag: 13, verdict: 7, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply7_false() -> bool:
+	return se_journal(tag: 13, verdict: 7, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply8_true() -> bool:
+	return se_journal(tag: 13, verdict: 8, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply8_false() -> bool:
+	return se_journal(tag: 13, verdict: 8, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply9_true() -> bool:
+	return se_journal(tag: 13, verdict: 9, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply9_false() -> bool:
+	return se_journal(tag: 13, verdict: 9, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply10_true() -> bool:
+	return se_journal(tag: 13, verdict: 10, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply10_false() -> bool:
+	return se_journal(tag: 13, verdict: 10, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply11_true() -> bool:
+	return se_journal(tag: 13, verdict: 11, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply11_false() -> bool:
+	return se_journal(tag: 13, verdict: 11, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply12_true() -> bool:
+	return se_journal(tag: 13, verdict: 12, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply12_false() -> bool:
+	return se_journal(tag: 13, verdict: 12, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply13_true() -> bool:
+	return se_journal(tag: 13, verdict: 13, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply13_false() -> bool:
+	return se_journal(tag: 13, verdict: 13, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply14_true() -> bool:
+	return se_journal(tag: 13, verdict: 14, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply14_false() -> bool:
+	return se_journal(tag: 13, verdict: 14, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply15_true() -> bool:
+	return se_journal(tag: 13, verdict: 15, moved: true, admitted: true, keep: true)==true
+
+pub fn test_reply15_false() -> bool:
+	return se_journal(tag: 13, verdict: 15, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply16_true() -> bool:
+	return se_journal(tag: 13, verdict: 16, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply16_false() -> bool:
+	return se_journal(tag: 13, verdict: 16, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply17_true() -> bool:
+	return se_journal(tag: 13, verdict: 17, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply17_false() -> bool:
+	return se_journal(tag: 13, verdict: 17, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply18_true() -> bool:
+	return se_journal(tag: 13, verdict: 18, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply18_false() -> bool:
+	return se_journal(tag: 13, verdict: 18, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply19_true() -> bool:
+	return se_journal(tag: 13, verdict: 19, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply19_false() -> bool:
+	return se_journal(tag: 13, verdict: 19, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply20_true() -> bool:
+	return se_journal(tag: 13, verdict: 20, moved: true, admitted: true, keep: true)==false
+
+pub fn test_reply20_false() -> bool:
+	return se_journal(tag: 13, verdict: 20, moved: false, admitted: true, keep: true)==false
+
+pub fn test_reply21_true() -> bool:
+	return se_journal(tag: 13, verdict: 21, moved: true, admitted: true, keep: true)==true
+
+pub fn test_reply21_false() -> bool:
+	return se_journal(tag: 13, verdict: 21, moved: false, admitted: true, keep: true)==false
+
+pub fn test_trace_0() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_1() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_2() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=1
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_3() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_4() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_5() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=1
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_6() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_7() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_8() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=1
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_9() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_10() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_11() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 21, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_12() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_13() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_14() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_15() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 21, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_16() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_17() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_18() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_19() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_20() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_21() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_22() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_23() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_24() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_25() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: false, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_26() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_27() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=1
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 21, verdict: 99, disposition: 0, moved: false, opened: true, ok: false)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_28() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=1
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_29() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_30() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_31() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=1
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=1: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_32() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_33() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_34() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 10, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_35() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 5, verdict: 99, disposition: 2, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=2: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 3, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 3, ok: true)!=1: return false
+		if state[2]!=3 or state[3]!=3: return false
+	return true
+
+pub fn test_trace_36() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=2
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=2: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 3, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 3, ok: true)!=1: return false
+		if state[2]!=3 or state[3]!=3: return false
+	return true
+
+pub fn test_trace_37() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_38() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_39() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_40() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 25, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=0 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 0, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 0, ok: true)!=1: return false
+		if state[2]!=0 or state[3]!=0: return false
+	return true
+
+pub fn test_trace_41() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_42() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_43() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_44() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 6, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_45() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_46() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 0, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_47() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_48() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_49() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_50() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_51() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_52() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_53() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_54() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_55() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 0, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_56() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_57() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_58() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_59() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_60() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_61() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 0, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_62() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_63() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_64() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_65() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 21, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=5 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_66() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=5
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=5 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_67() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=5
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=5 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_68() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=5
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 6, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=5 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_69() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=5
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 22, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=5 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_70() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=5
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 0, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=6 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 3, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 3, ok: true)!=1: return false
+		if state[2]!=3 or state[3]!=3: return false
+	return true
+
+pub fn test_trace_71() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=6
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=6 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 3, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 3, ok: true)!=1: return false
+		if state[2]!=3 or state[3]!=3: return false
+	return true
+
+pub fn test_trace_72() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=6
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=6 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 3, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 3, ok: true)!=1: return false
+		if state[2]!=3 or state[3]!=3: return false
+	return true
+
+pub fn test_trace_73() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_74() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_75() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 21, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_76() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 12, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_77() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_78() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_79() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 4, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_80() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_81() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 0, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_82() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=3
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 23, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=3 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_83() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 21, verdict: 99, disposition: 0, moved: false, opened: true, ok: false)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_84() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 23, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_85() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 9, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_86() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=4
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=4 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 2, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 2, ok: true)!=1: return false
+		if state[2]!=2 or state[3]!=2: return false
+	return true
+
+pub fn test_trace_87() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=0
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 3, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_88() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 11, verdict: 99, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=1 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_89() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=1
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 15, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_90() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 13, verdict: 12, disposition: 0, moved: true, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true
+
+pub fn test_trace_91() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=2
+	state[1]=18446744073709551615
+	let action=se_finish(edit state: state.as_mut_slice(), tag: 26, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)
+	if action==8 or state[0]!=2 or state[1]!=18446744073709551615: return false
+	if (action&4)!=0:
+		if se_present(edit state: state.as_mut_slice(), step: 2, revision: 1, ok: true)!=3: return false
+		if se_present(edit state: state.as_mut_slice(), step: 3, revision: 1, ok: true)!=1: return false
+		if state[2]!=1 or state[3]!=1: return false
+	return true

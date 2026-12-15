@@ -1,0 +1,102 @@
+Probe,Dropper Probe 1 1 rProbe wProbe
+Probe,Dropper Probe 1 1 rProbe wProbe
+- Dropper 0 0
+- Dropper 1 0
+- Extra 0 0
+- Extra 1 0
+- Probe 0 0
+- Probe 1 0
+- Missing 0 0
+- Missing 1 0
+- Extra 0 0
+- Missing 1 0
+- Missing 1 0
+- Extra 1 0
+- Missing 0 0
+- Missing 0 0
+- Missing 1 0
+- Extra 1 0
+- Dropper 0 0
+- Extra 1 0
+- Extra 1 0
+- Probe 0 0
+- Extra 1 0
+- Probe 1 0
+- Dropper 0 0
+- Extra 0 0
+Dropper Dropper 0 1 rDropper rDropper
+Dropper Dropper 1 1 rDropper wDropper
+Dropper Extra 0 0 rDropper
+Dropper Extra 1 0 rDropper
+Dropper Probe 0 0 rDropper
+Dropper Probe 1 0 rDropper
+Dropper Missing 0 0 rDropper
+Dropper Missing 1 0 rDropper
+Dropper Extra 0 0 rDropper
+Dropper Missing 1 0 rDropper
+Dropper Missing 1 0 rDropper
+Dropper Extra 1 0 rDropper
+Dropper Missing 0 0 rDropper
+Dropper Missing 0 0 rDropper
+Dropper Missing 1 0 rDropper
+Dropper Extra 1 0 rDropper
+Dropper Dropper 0 1 rDropper rDropper
+Dropper Extra 1 0 rDropper
+Dropper Extra 1 0 rDropper
+Dropper Probe 0 0 rDropper
+Dropper Extra 1 0 rDropper
+Dropper Probe 1 0 rDropper
+Dropper Dropper 0 1 rDropper rDropper
+Dropper Extra 0 0 rDropper
+Dropper,Extra Dropper 0 1 rDropper rDropper
+Dropper,Extra Dropper 1 1 rDropper wDropper
+Dropper,Extra Extra 0 1 rDropper rExtra rExtra
+Dropper,Extra Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra Probe 0 0 rDropper rExtra
+Dropper,Extra Probe 1 0 rDropper rExtra
+Dropper,Extra Missing 0 0 rDropper rExtra
+Dropper,Extra Missing 1 0 rDropper rExtra
+Dropper,Extra Extra 0 1 rDropper rExtra rExtra
+Dropper,Extra Missing 1 0 rDropper rExtra
+Dropper,Extra Missing 1 0 rDropper rExtra
+Dropper,Extra Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra Missing 0 0 rDropper rExtra
+Dropper,Extra Missing 0 0 rDropper rExtra
+Dropper,Extra Missing 1 0 rDropper rExtra
+Dropper,Extra Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra Dropper 0 1 rDropper rDropper
+Dropper,Extra Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra Probe 0 0 rDropper rExtra
+Dropper,Extra Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra Probe 1 0 rDropper rExtra
+Dropper,Extra Dropper 0 1 rDropper rDropper
+Dropper,Extra Extra 0 1 rDropper rExtra rExtra
+Dropper,Extra,Probe Dropper 0 1 rDropper rDropper
+Dropper,Extra,Probe Dropper 1 1 rDropper wDropper
+Dropper,Extra,Probe Extra 0 1 rDropper rExtra rExtra
+Dropper,Extra,Probe Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra,Probe Probe 0 1 rDropper rExtra rProbe rProbe
+Dropper,Extra,Probe Probe 1 1 rDropper rExtra rProbe wProbe
+Dropper,Extra,Probe Missing 0 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Missing 1 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Extra 0 1 rDropper rExtra rExtra
+Dropper,Extra,Probe Missing 1 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Missing 1 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra,Probe Missing 0 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Missing 0 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Missing 1 0 rDropper rExtra rProbe
+Dropper,Extra,Probe Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra,Probe Dropper 0 1 rDropper rDropper
+Dropper,Extra,Probe Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra,Probe Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra,Probe Probe 0 1 rDropper rExtra rProbe rProbe
+Dropper,Extra,Probe Extra 1 1 rDropper rExtra wExtra
+Dropper,Extra,Probe Probe 1 1 rDropper rExtra rProbe wProbe
+Dropper,Extra,Probe Dropper 0 1 rDropper rDropper
+Dropper,Extra,Probe Extra 0 1 rDropper rExtra rExtra
+Probe,Dropper Probe 0 1 rProbe rProbe
+Probe,Dropper Probe 0 1 rProbe rProbe
+Probe,Dropper Probe 0 1 rProbe rProbe
+Probe,Dropper Probe 0 1 rProbe rProbe

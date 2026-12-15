@@ -1,0 +1,159 @@
+const CS_DECL_ROUTE_TYPES: Slice[u8]=b"string\x00uint\x00int\x00bool\x00"
+
+// Return byte offsets in the original UTF-8 loan, including for enum
+// names. Rust str::trim follows the pinned Unicode White_Space table.
+fn cs_decl_trim(text: Slice[u8], start, end: u32) -> CsRange:
+  facets fuel
+  var lo=end
+  var hi=end
+  var i=start
+  while i<end:
+    let ch=cs_decode(text:, i:)
+    if not base_whitespace(ch.code):
+      if lo==end: lo=i
+      hi=i+ch.size
+    i+=ch.size
+  return CsRange(start: lo, end: hi)
+
+fn cs_decl_kind(text: Slice[u8], lo, hi: u32) -> u32:
+  let tail=text.tail(lo)
+  let tag=cs_table_index(table: CS_DECL_ROUTE_TYPES, word: tail.take(hi-lo))
+  if tag==CS_NONE: return 4
+  return tag
+
+fn cs_decl_pattern(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], span: u32) -> CsResult:
+  facets fuel
+  let token=cs_p_next(edit p:, tokens:)
+  let start=token.text.start
+  let end=token.text.end
+  let pattern=cs_decl_row(edit a:, ty: 0, tag: 0, n: 3)
+  if pattern==CS_NONE: return cs_decl_full()
+  let offset=a[0]
+  if end-start>a.len-offset: return cs_decl_full()
+  a[0]=offset+(end-start)
+  var pos=offset
+  var i=start
+  while i<end:
+    let first=i
+    while i<end and text[i]!=47: i+=1
+    var until=i
+    if first<i and text[first]==58:
+      var colon=first+1
+      while colon<i and text[colon]!=58: colon+=1
+      if colon<i:
+        let name=cs_decl_trim(text:, start: first+1, end: colon)
+        let ty=cs_decl_trim(text:, start: colon+1, end: i)
+        if name.start==name.end or ty.start==ty.end:
+          a[8]=first
+          a[9]=i
+          return cs_decl_bad(edit a:, at: span, msg: b"syntax-route-param|malformed typed route parameter `%s`: expected `:name: type`", x: CS_NONE, y: CS_NONE)
+        let tag=cs_decl_kind(text:, lo: ty.start, hi: ty.end)
+        let param=cs_decl_row(edit a:, ty: 101, tag: tag, n: 5)
+        if param==CS_NONE: return cs_decl_full()
+        a[param+3]=name.start
+        a[param+4]=name.end
+        a[param+5]=ty.start
+        a[param+6]=ty.end
+        a[param+7]=span
+        let link51=cs_decl_append(edit a:, head: pattern+5, item: param)
+        a[pos]=58
+        pos+=1
+        var j=name.start
+        while j<name.end:
+          a[pos]=as_u32(text[j])
+          pos+=1
+          j+=1
+        until=first
+    var k=first
+    while k<until:
+      a[pos]=as_u32(text[k])
+      k+=1
+      pos+=1
+    if i<end:
+      a[pos]=47
+      pos+=1
+      i+=1
+  a[pattern+3]=offset
+  a[pattern+4]=pos
+  return CsResult(status: CS_OK, value: pattern)
+
+// Decimal integer defaults use Rust's saturating f64 -> i64 cast.
+fn cs_decl_default(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], at: u32) -> CsResult:
+  facets fuel
+  let neg=cs_p_eat_punct(edit p:, tokens:, text:, word: b"-")
+  let token=cs_p_peek(p:, tokens:)
+  if neg and token.kind!=CS_T_NUMBER: return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-query|expected a numeric default after `-`", x: CS_NONE, y: CS_NONE)
+  if token.kind!=CS_T_NUMBER and token.kind!=CS_T_STR and token.kind!=CS_T_IDENT:
+    return cs_decl_bad(edit a:, at: at, msg: b"syntax-route-query|expected a literal default value (`\x22...\x22`, number, `true`, `false`, or enum variant)", x: CS_NONE, y: CS_NONE)
+  let id=p.pos
+  let value=cs_p_next(edit p:, tokens:)
+  let result=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if result==CS_NONE: return cs_decl_full()
+  if token.kind!=CS_T_NUMBER:
+    a[result+3]=id
+    return CsResult(status: CS_OK, value: result)
+  var bytes: FixedArray[u8, 384]=fixed_new()
+  let n=f64_from_bits(token.bits)
+  let integer=f64_to_i64_sat(n)
+  var size: i64=0
+  if n==i64_to_f64(integer) or n>=9223372036854775808.0:
+    size=base_digits(bits: as_u64(integer), is_signed: true, edit dst: bytes.as_mut_slice())
+  else:
+    size=base_display(bits: token.bits, single: false, json: false, edit dst: bytes.as_mut_slice())
+  if size<0: return cs_decl_full()
+  let count=as_u32(size)
+  let start=a[0]
+  if start==a.len or count>=a.len-start: return cs_decl_full()
+  var pos=start
+  if neg:
+    a[pos]=45
+    pos+=1
+  for i in 0..<count: a[pos+i]=as_u32(bytes[i])
+  a[0]=pos+count
+  a[result+3]=start
+  a[result+4]=a[0]
+  return CsResult(status: CS_OK, value: result)
+
+fn cs_decl_query_params(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], root: u32) -> CsResult:
+  facets fuel
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"?"): return CsResult(status: CS_OK, value: root)
+  while true:
+    let name_result=cs_p_ident(edit p:, tokens:, text:)
+    if name_result.status!=CS_OK: return name_result
+    let name=name_result.value
+    let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+    if name_mark==CS_NONE: return cs_decl_full()
+    a[name_mark+3]=name
+    a[name_mark+4]=name
+    if a[10]==CS_NONE:
+      let link115=cs_decl_append(edit a:, head: 0+11, item: name_mark)
+    var tag: u32=0
+    var ty=CS_NONE
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+      let word_result=cs_p_ident(edit p:, tokens:, text:)
+      if word_result.status!=CS_OK: return word_result
+      let word=word_result.value
+      ty=word
+      a[name_mark+4]=word
+      let t=cs_token_at(tokens:, idx: word)
+      tag=cs_decl_kind(text:, lo: t.text.start, hi: t.text.end)
+    let param=cs_decl_row(edit a:, ty: 102, tag: tag, n: 5)
+    if param==CS_NONE: return cs_decl_full()
+    a[param+3]=name
+    a[param+4]=ty
+    a[param+6]=0
+    a[param+7]=name
+    if cs_p_at_ident(p:, tokens:, text:, word: b"identity"):
+      let before=cs_p_next(edit p:, tokens:)
+      a[param+6]=1
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+      let val_result=cs_decl_default(edit p:, tokens:, text:, edit a:, replies:, at: name)
+      if val_result.status!=CS_OK: return val_result
+      let val=val_result.value
+      a[param+5]=val
+    if a[param+6]==0 and cs_p_at_ident(p:, tokens:, text:, word: b"identity"):
+      let after=cs_p_next(edit p:, tokens:)
+      a[param+6]=1
+    let link135=cs_decl_append(edit a:, head: root+12, item: param)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"&"): break
+  return CsResult(status: CS_OK, value: root)

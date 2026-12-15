@@ -1,0 +1,4 @@
+// src/lib.rs:359 needs live loans for this operation in jobs/retirement.lsrk.
+fn cl_probe_lib(edit links: Slice[u32], owner: u32, edit live: LaLiveJob, retire: bool) -> u32:
+	facets fuel
+	return la_live_job_close(edit links:, owner:, edit live:, retire:)

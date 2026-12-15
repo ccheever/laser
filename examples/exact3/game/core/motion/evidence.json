@@ -1,0 +1,144 @@
+{
+  "crate": "exact-game-core",
+  "group": "motion",
+  "entry": "./check.sh",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "library_sha256": "75af3b2de3533bff25ebf67652a36334c724eabe7ea5102f9b3ea58912dd8769",
+  "host": {
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "node": "v24.13.1",
+    "bun": "1.4.5"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser build expand.lsrk --lean --release --target=wasm32 -o expand.wasm",
+        "node oracle/expand.mjs and cmp generated sampling.lsrk",
+        "laser verify motion.lsrk --lean --json --target={native64,wasm32}",
+        "laser build motion.lsrk --lean --release --emit-abi abi --static-lib libmotion.a",
+        "laser build motion.lsrk --lean --release --target=wasm32 -o motion.wasm"
+      ],
+      "native64": {
+        "approved": 236,
+        "total": 522,
+        "residual": 286
+      },
+      "wasm32": {
+        "approved": 236,
+        "total": 522,
+        "residual": 286
+      },
+      "wasm_bytes": 19269
+    },
+    "2": {
+      "commands": [
+        "source oracle/record.sh (cargo build --offline --locked -p exact-game-core and rustc harnesses)",
+        "python3 oracle/audit.py compare",
+        "python3 oracle/replay.py",
+        "python3 oracle/phase.py",
+        "python3 oracle/bells.py",
+        "node oracle/wasm.mjs",
+        "python3 oracle/mutate.py",
+        "python3 oracle/audit.py structure",
+        "python3 oracle/edges.py (shader, projections, node oracle/wakes.mjs, keeper mutations)",
+        "laser test for each listed replay program"
+      ],
+      "arms": [
+        "native-O3",
+        "ASan/UBSan with forced checks",
+        "Pilot"
+      ],
+      "tests": {
+        "tests.lsrk": 23,
+        "phases.lsrk": 503,
+        "bells.lsrk": 9,
+        "rotation.lsrk": 1,
+        "structure.lsrk": 5,
+        "shader.lsrk": 2,
+        "projection_cases.lsrk": 3,
+        "edges.lsrk": 10
+      },
+      "total_tests": 556,
+      "vectors": {
+        "refusals": 672,
+        "words": 225,
+        "ease": 504,
+        "mix": 1025,
+        "channel": 65536,
+        "sample": 28404,
+        "phase": 90599,
+        "boundaries": 6291426,
+        "frames": 65,
+        "staged": 6926,
+        "running": 5696
+      },
+      "vector_sha256": {
+        "bell_0_100_0.bin": "99aae92e98d8a680687392a2b6e4277489d4c71d720fef8ef41b683d6197cf9a",
+        "bell_0_100_1.bin": "fac013d06740f9537edceaa2110f282b282573f28f5a856ade1b09508a8cc31b",
+        "bell_0_800_0.bin": "eb0667a34ce7c0a5a5b2c3eb5362ec9da5a861875470b9002af29328e8700b0f",
+        "bell_0_800_1.bin": "2c1dc9b5b3749a49a9048abda3b5e018be1f8789a4dc0f0d6cdbbbf707ad8a75",
+        "bell_0_8_0.bin": "889d9ddaa07a9b9c171c675d772a8ed90774301e61a497612790a999c73bcb1a",
+        "bell_0_8_1.bin": "4935a895408a250ad853812d4e41818823d8ca6f8ebda0e5d4376e59cde59a03",
+        "bell_1_100_0.bin": "32ea5071a4cc780ff68009044071130680034b60b434ba81932e400449de6f31",
+        "bell_2_100_0.bin": "65bb5a21caa5078b827b767fbe7189960cd08eff08a963b80ddfebd333908c96",
+        "bell_3_100_1.bin": "2cf8f4b9e64e82fc9ff176518f9cf102d2032d74ec64bd6786aebc80958457c8",
+        "channel.bin": "1f5b1b346c4faa15de2115c1f2c9864c851b2f49ea13e851cc1b6cc76220af8d",
+        "ease.bin": "ce63dba2a91861c4397cefc700684bd0aaace2395dff92c411b698a9c5961ad9",
+        "mix.bin": "e92666bf77abc331458d2050e178a8d6fcb49f768ebf849e87f97112691c2cbc",
+        "phase.bin": "f2a8dce6f25a34c2930cd5f186023b23434f30563bbc4c15c52ff0874e8d233e",
+        "ranges.txt": "e758e308a4d489edc10c2a4138c11ea9893504fd5bad79069ba87d4c94adc7fa",
+        "refusals.bin": "3239fe8d735c494fe171b417daaf9357fc8b4989fbd60e365bbb45ea931a94f7",
+        "sample.bin": "ced6bb96af97487dc3aed1847a134275db14365d16253dffa92133edf172251b",
+        "sampling.wgsl": "3703d428f27199eb624214ea492ccb11ca134313b4725d77b29f3a838b341895",
+        "words.bin": "c706d5575e4d35965f1f82cfcbe4e55594c865ff388066e9f4d10a78d3e5c176"
+      },
+      "wasm": {
+        "samples": 28404,
+        "frames": 65,
+        "binary_keys": 6411,
+        "binary_edits": 4096
+      },
+      "rejected_mutations": {
+        "sampling": 22,
+        "deadlines": 33
+      }
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/test.sh",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-clips"
+      ],
+      "core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      },
+      "dependent": "exact-game-clips",
+      "adapter_refusal_cases": 672,
+      "dependent_tests": {
+        "passed": 99,
+        "ignored": 4,
+        "failed": 0
+      },
+      "assigned_tests": {
+        "sampling": 14,
+        "track_deadline": 2,
+        "deadlines": 5,
+        "track_phase": 15
+      },
+      "scope": [
+        "game/core/src/deadlines.rs",
+        "game/core/src/sampling.rs",
+        "game/core/tests/deadlines.rs",
+        "game/core/tests/sampling.rs",
+        "game/core/tests/track_deadline.rs",
+        "game/core/tests/track_phase.rs"
+      ]
+    }
+  }
+}

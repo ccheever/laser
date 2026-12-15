@@ -1,0 +1,58 @@
+{
+  "command": "./check.sh survey",
+  "seed": 1,
+  "max_per_file": 40,
+  "build": "native --dev --lean",
+  "files": {
+    "artifact_jail.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0
+    },
+    "native.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1
+    },
+    "navigation.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0
+    },
+    "reducer.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0
+    },
+    "schema.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0
+    },
+    "session.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1
+    },
+    "store.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1
+    },
+    "text.lsrk": {
+      "seeded": 40,
+      "refused": 37,
+      "survived": 3
+    },
+    "types.lsrk": {
+      "seeded": 0,
+      "refused": 0,
+      "survived": 0
+    },
+    "values.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0
+    }
+  }
+}

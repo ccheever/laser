@@ -1,0 +1,5 @@
+fn read(edit buf: Slice[u8]) -> u32:
+	let w=buf.take(1)
+	let n=w.len
+	buf[0]=1
+	return n

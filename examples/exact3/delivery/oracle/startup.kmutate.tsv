@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+startup.lsrk	8	1	done==2	false	refused	2	if done==2:
+startup.lsrk	9	1	not valid	false	refused	3	if not valid: return 8
+startup.lsrk	10	1	online	true	refused	2	if online: return 4
+startup.lsrk	18	1	!=	==	refused	2	if name.len<pattern.len or (exact and name.len!=pattern.len): return false
+startup.lsrk	18	1	name.len<pattern.len or (exact and name.len!=pattern.len)	false	refused	2	if name.len<pattern.len or (exact and name.len!=pattern.len): return false
+startup.lsrk	18	1	or	and	refused	2	if name.len<pattern.len or (exact and name.len!=pattern.len): return false
+startup.lsrk	22	1	ch!=pattern[i]	true	refused	3	if ch!=pattern[i]: return false
+startup.lsrk	22	1	!=	==	refused	3	if ch!=pattern[i]: return false
+startup.lsrk	30	1	true	false	refused	3	if del_file_prefix(name:,pattern: b"trust.json",exact: true,fold:): return true
+startup.lsrk	30	1	del_file_prefix(name:,pattern: b"trust.json",exact: true,fold:)	true	refused	2	if del_file_prefix(name:,pattern: b"trust.json",exact: true,fold:): return true
+startup.lsrk	31	1	del_file_prefix(name:,pattern: b".tmp",exact: false,fold:)	false	refused	3	if del_file_prefix(name:,pattern: b".tmp",exact: false,fold:): return true
+startup.lsrk	31	1	del_file_prefix(name:,pattern: b".tmp",exact: false,fold:)	true	refused	2	if del_file_prefix(name:,pattern: b".tmp",exact: false,fold:): return true
+startup.lsrk	35	1	del_file_prefix(name:,pattern: b"record.json",exact: true,fold:)	true	refused	3	if del_file_prefix(name:,pattern: b"record.json",exact: true,fold:): return true
+startup.lsrk	37	1	del_file_prefix(name:,pattern: b"releases",exact: true,fold:)	false	refused	1	if del_file_prefix(name:,pattern: b"releases",exact: true,fold:): return true
+startup.lsrk	37	1	true	false	refused	3	if del_file_prefix(name:,pattern: b"releases",exact: true,fold:): return true
+startup.lsrk	38	1	true	false	refused	2	if del_file_prefix(name:,pattern: b"blobs",exact: true,fold:): return true
+startup.lsrk	39	1	true	false	refused	2	if del_file_prefix(name:,pattern: b"tmp",exact: true,fold:): return true
+startup.lsrk	56	1	done==8	false	refused	2	if done==8:
+startup.lsrk	65	1	==	!=	refused	2	if done==9 and x==0: op=11
+startup.lsrk	67	1	done==11	true	refused	2	if done==11: op=18
+startup.lsrk	68	1	done==13 and x==0	false	refused	2	if done==13 and x==0: op=18
+startup.lsrk	69	1	done==14 and x!=0	true	refused	2	if done==14 and x!=0:
+startup.lsrk	82	1	j.len!=3 or j[0]!=done or done>10	true	refused	2	if j.len!=3 or j[0]!=done or done>10: return 17
+startup.lsrk	86	1	and	or	refused	3	if not current and not active and not healthy: op=12
+startup.lsrk	86	1	not current and not active and not healthy	false	refused	2	if not current and not active and not healthy: op=12
+startup.lsrk	88	1	done==2 and abi>binary_abi	false	refused	2	if done==2 and abi>binary_abi:
+startup.lsrk	92	1	==	!=	refused	5	if done==3 and compatible:
+startup.lsrk	96	1	done==5	false	refused	3	if done==5:
+startup.lsrk	105	1	j[1]==1	false	refused	2	if j[1]==1: op=13
+startup.lsrk	115	1	or	and	refused	3	if j.len!=2 or j[0]!=as_u64(done) or done>3: return 9
+startup.lsrk	123	1	j[1]>time	false	refused	2	if j[1]>time: op=3
+startup.lsrk	124	1	<	<=	refused	2	if root<boot_root and embedded<boot_root: op=5
+startup.lsrk	127	1	not owner	false	refused	2	if not owner: op=6
+startup.lsrk	140	1	y>0	true	refused	3	if y>0: b=ends[y-1]
+startup.lsrk	145	1	data[a+i]<data[b+i]	false	refused	2	if data[a+i]<data[b+i]: return 1
+startup.lsrk	146	1	data[a+i]>data[b+i]	false	refused	3	if data[a+i]>data[b+i]: return 2
+startup.lsrk	157	1	ends[i]<at or ends[i]>data.len	false	refused	3	if ends[i]<at or ends[i]>data.len: return 33
+startup.lsrk	161	1	<	<=	refused	1	for j in 0..<n:
+startup.lsrk	163	1	==	!=	refused	3	if cmp==0:
+startup.lsrk	166	1	cmp==1	false	refused	2	if cmp==1:

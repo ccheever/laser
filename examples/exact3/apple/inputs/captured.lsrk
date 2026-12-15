@@ -1,0 +1,104 @@
+// Verdict tags use exact-model's Verdict::ALL order. Steps return the
+// next engine request or the publication the caller must perform.
+const AI_ACCEPTED: u32=0
+const AI_QUEUED: u32=1
+const AI_IDLE: u32=2
+const AI_DROPPED: u32=4
+const AI_FOREIGN: u32=5
+const AI_STALE: u32=6
+const AI_GONE: u32=8
+const AI_FULL: u32=20
+
+const AI_ERROR: u32=0
+const AI_RECORD: u32=1
+const AI_IGNORE: u32=2
+const AI_RUN: u32=3
+const AI_DONE: u32=4
+
+@export_abi
+pub fn ai_plan(pointer: bool, size: u64, measure: bool) -> u32:
+	if not pointer or size==0: return 1
+	if not measure: return 2
+	return 0
+
+@export_abi
+pub fn ai_open(initial, default_open: bool) -> u32:
+	if initial: return 2
+	if default_open: return 1
+	return 0
+
+@export_abi
+pub fn ai_recorded(before, after: u64) -> bool:
+	return before!=after
+
+@export_abi
+pub fn ai_post_shown(verdict: u32) -> u32:
+	if verdict==AI_QUEUED: return AI_RECORD
+	if verdict==AI_FOREIGN or verdict==AI_STALE: return AI_IGNORE
+	return AI_ERROR
+
+@export_abi
+pub fn ai_turn(verdict: u32, draining: bool) -> u32:
+	if draining:
+		if verdict==AI_IDLE: return AI_DONE
+		if verdict==AI_ACCEPTED or verdict==AI_DROPPED or verdict==AI_FOREIGN or verdict==AI_STALE or verdict==AI_GONE: return AI_RUN
+	else:
+		if verdict==AI_ACCEPTED or verdict==AI_IDLE: return AI_RECORD
+		if verdict==AI_DROPPED or verdict==AI_FOREIGN or verdict==AI_STALE: return AI_IGNORE
+	return AI_ERROR
+
+@export_abi
+pub fn ai_wake(verdict: u32, posting: bool) -> u32:
+	if posting and verdict==AI_QUEUED: return AI_RUN
+	if verdict==AI_ACCEPTED: return AI_RECORD
+	if verdict==AI_FOREIGN or verdict==AI_STALE or verdict==AI_GONE: return AI_IGNORE
+	return AI_ERROR
+
+@export_abi
+pub fn ai_same_arm(same_construction: bool, first, second: u64) -> bool:
+	return same_construction and first==second
+
+@export_abi
+pub fn ai_dialog(actions: Slice[u32], edit modal: Slice[u8]) -> bool:
+	facets fuel
+	if actions.len>modal.len: return false
+	for i in 0..<actions.len:
+		if actions[i]!=3 and actions[i]!=4: return false
+	for i in 0..<actions.len:
+		if actions[i]==3: modal[i]=1
+		else: modal[i]=0
+	return true
+
+// Session errors outrank stale construction, UTF-8 and offset refusals.
+// A nonnegative result is the settled byte count.
+@export_abi
+pub fn ai_field(current, issuing: u64, same: bool, text: Slice[u8], offset: u32) -> i64:
+	facets fuel
+	if current!=issuing: return -1
+	if not same: return -2
+	if base_validate(text)!=as_u64(text.len): return -3
+	if offset>text.len: return -4
+	if offset<text.len and (text[offset]&192)==128: return -4
+	return as_i64(text.len-offset)
+
+@export_abi
+pub fn ai_head(observed: bool, interaction, wanted: u32, value, completed: bool, verdict: u32) -> u32:
+	if not observed or interaction!=wanted or not value or not completed: return 0
+	if verdict==AI_ACCEPTED: return 2
+	return 1
+
+@export_abi
+pub fn ai_image(bytes: Slice[u8], start, count: u32) -> bool:
+	facets fuel
+	if start>bytes.len: return false
+	let rest=bytes.tail(start)
+	if count>rest.len: return false
+	return base_validate(rest.take(count))==as_u64(count)
+
+// Optional borrowed engine lookup. A box is issued only for a live
+// engine. Release accepts null only for the optional deadline token.
+@export_abi
+pub fn ai_token(releasing, present: bool) -> u32:
+	if not present: return 0
+	if releasing: return 2
+	return 1

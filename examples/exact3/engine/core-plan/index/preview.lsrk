@@ -1,0 +1,167 @@
+// A private preview is an initially empty arena and a read loan on
+// the tree for its lifetime. Each materialized node has the same span
+// as its source. Absent children read the unchanged tree directly.
+record CpIndexPreview:
+	left: u32
+	right: u32
+	bits: u64
+
+fn cp_preview_bits(nodes: Arena[CpIndexNode], view: Arena[CpIndexPreview], src, pos: u32) -> u64:
+	facets no_gc
+	if pos==CP_MISS: return nodes.at(src).bits
+	return view.at(pos).bits
+
+fn cp_preview_total(edit s: CpIndexState, nodes: Arena[CpIndexNode], view: Arena[CpIndexPreview]) -> u64:
+	facets no_gc
+	// Rust's unwrap_or eagerly reads the original root.
+	s.entries+=1
+	if view.len==0: return nodes.at(s.start+1).bits
+	return view.at(0).bits
+
+// Native loans share a sparse pool. A handle consists of a generation
+// and a slot number. The root field is scratch for one path update.
+const CP_PREVIEW_HANDLE: u32=0xfffffffe
+
+record CpPreviewPool:
+	free: u32
+	live: u32
+	generation: u32
+	root: u32
+
+fn cp_preview_empty() -> CpPreviewPool:
+	facets no_gc
+	return CpPreviewPool(free: CP_MISS, live: 0, generation: 0, root: CP_MISS)
+
+// Leave free links intact until the caller has the whole path.
+fn cp_preview_reserve(edit pool: CpPreviewPool, edit view: Arena[CpIndexPreview]) -> u32:
+	facets no_gc
+	let slot=pool.free
+	if slot!=CP_MISS:
+		pool.free=view.at(slot).left
+		return slot
+	let at=view.len
+	if at>=CP_PREVIEW_HANDLE: return CP_MISS
+	if not view.push(CpIndexPreview(left: CP_MISS, right: CP_MISS, bits: 0)): return CP_MISS
+	return at
+
+fn cp_preview_set(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit view: Arena[CpIndexPreview], row: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var pool=cp_preview_empty()
+	if view.len!=0: pool.root=0
+	return cp_preview_edit(edit s:, nodes:, edit view:, edit pool:, row:, value:)
+
+fn cp_preview_edit(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit view: Arena[CpIndexPreview], edit pool: CpPreviewPool, row: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	if row>=s.length: return 8
+	let raw=s.head+row
+	var pos=pool.root
+	// At most 30 edges from the root to a leaf.
+	var path: FixedArray[u32,31]=fixed_new()
+	var bit=s.base
+	var depth: u32=0
+	while bit>1:
+		bit=bit/2
+		path[depth]=pos
+		depth+=1
+		if pos!=CP_MISS:
+			let branch=view.at(pos)
+			if (raw&bit)==0: pos=branch.left
+			else: pos=branch.right
+	path[depth]=pos
+	var node=s.base+raw
+	let old=cp_preview_bits(nodes:, view:, src: s.start+node, pos:)
+	s.entries+=1
+	if f64_from_bits(value)==f64_from_bits(old): return 0
+	// Reserve the entire missing suffix before publishing a link.
+	let mark=view.len
+	let free=pool.free
+	let count=depth+1
+	var first=count
+	for i in 0..<count:
+		if path[i]!=CP_MISS: continue
+		if first==count: first=i
+		path[i]=cp_preview_reserve(edit pool:, edit view:)
+		if path[i]==CP_MISS:
+			pool.free=free
+			while view.len>mark: view.pop()
+			return 6
+	for i in first..<count:
+		view[path[i]]=CpIndexPreview(left: CP_MISS, right: CP_MISS, bits: 0)
+	pool.root=path[0]
+	let leaf=path[depth]
+	view[leaf].bits=value
+	while depth>0:
+		let child=path[depth]
+		depth-=1
+		let parent=path[depth]
+		var branch=view.at(parent)
+		if (node&1)==0: branch.left=child
+		else: branch.right=child
+		node=node/2
+		let src=s.start+node*2
+		let a=cp_preview_bits(nodes:, view:, src:, pos: branch.left)
+		let b=cp_preview_bits(nodes:, view:, src: src+1, pos: branch.right)
+		s.entries+=2
+		branch.bits=f64_to_bits(f64_from_bits(a)+f64_from_bits(b))
+		view[parent]=branch
+	return 0
+
+fn cp_height_preview_total_height(edit s: CpIndexState, nodes: Arena[CpIndexNode], positions: Slice[u32], heights: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if as_u64(positions.len)*8!=as_u64(heights.len): return 8
+	var view: Arena[CpIndexPreview]=arena_new(0)
+	for i in 0..<positions.len:
+		let status=cp_preview_set(edit s:, nodes:, edit view:, row: positions[i], value: heights.read_u64_le(i*8))
+		if status!=0: return status
+	msg[0]=cp_preview_total(edit s:, nodes:, view:)
+	return 0
+
+// A depth-first walk needs at most one pending sibling per level.
+fn cp_preview_release(edit pool: CpPreviewPool, edit view: Arena[CpIndexPreview], handle: u32) -> unit:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,31]=fixed_new()
+	stack[0]=handle
+	var top: u32=1
+	while top!=0:
+		top-=1
+		let at=stack[top]
+		let node=view.at(at)
+		if node.left!=CP_MISS:
+			stack[top]=node.left
+			top+=1
+		if at!=handle and node.right!=CP_MISS:
+			stack[top]=node.right
+			top+=1
+		view[at]=CpIndexPreview(left: pool.free, right: CP_MISS, bits: 0)
+		pool.free=at
+	pool.live-=1
+
+fn cp_preview_request(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit pool: CpPreviewPool, edit view: Arena[CpIndexPreview], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s.base==0: return 8
+	if op==43:
+		if pool.generation==CP_MISS: return 7
+		let at=cp_preview_reserve(edit pool:, edit view:)
+		if at==CP_MISS: return 6
+		pool.generation+=1
+		pool.live+=1
+		let token=(as_u64(pool.generation)<<32)|as_u64(at)
+		view[at]=CpIndexPreview(left: CP_MISS, right: CP_PREVIEW_HANDLE, bits: token)
+		msg[0]=token
+		return 0
+	let handle=as_u32(msg[0])
+	if handle>=view.len: return 8
+	let header=view.at(handle)
+	if header.right!=CP_PREVIEW_HANDLE or header.bits!=msg[0]: return 8
+	if op==44:
+		pool.root=header.left
+		let status=cp_preview_edit(edit s:, nodes:, edit view:, edit pool:, row: as_u32(msg[1]), value: msg[2])
+		if status==0: view[handle].left=pool.root
+		return status
+	if op==45:
+		s.entries+=1
+		msg[0]=cp_preview_bits(nodes:, view:, src: s.start+1, pos: header.left)
+		return 0
+	if op!=46: return 8
+	let _=cp_preview_release(edit pool:, edit view:, handle:)
+	return 0

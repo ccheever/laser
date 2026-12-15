@@ -1,0 +1,108 @@
+// Owning rows in the 64-row Loose and Fragile fixture. Three pairs of
+// one-based page ids serve the parent, fork and checkpoint. A page
+// has 64 independent 16-byte slots. The tag is zero for absent and
+// length plus one for present. Storage after the tag owns the bytes.
+// meta[6..9] counts creations, manual releases and automatic releases.
+fn gc_owned_new(edit meta: Slice[u32], bytes: u32) -> bool:
+	facets no_gc
+	if meta.len!=9 or bytes<1024: return false
+	for i in 0..<9:
+		meta[i]=0
+	return true
+
+fn gc_owned_refs(meta: Slice[u32], page: u32) -> u32:
+	facets no_gc
+	var refs: u32=0
+	for i in 0..<6:
+		if meta[i]==page: refs+=1
+	return refs
+
+fn gc_owned_at(page, row: u32) -> u32:
+	facets no_gc
+	return (page-1)*1024+row*16
+
+fn gc_owned_size(data: Slice[u8], page: u32) -> u32:
+	facets no_gc
+	if page==0: return 0
+	var n: u32=0
+	for i in 0..<64:
+		if data[gc_owned_at(page:, row: i)]!=0: n+=1
+	return n
+
+// Publish only after the new page is complete. No allocation on a
+// second write to a unique page. No changes on an exhausted pool.
+fn gc_owned_detach(edit meta: Slice[u32], edit data: Slice[u8], col: u32) -> u32:
+	facets no_gc
+	let old=meta[col]
+	if old!=0 and gc_owned_refs(meta:, page: old)==1: return old
+	let pages=data.len/1024
+	for i in 0..<pages:
+		let page=i+1
+		if gc_owned_refs(meta:, page:)!=0: continue
+		for row in 0..<64:
+			let dst=gc_owned_at(page:, row:)
+			data[dst]=0
+			if old!=0:
+				let src=gc_owned_at(page: old, row:)
+				let size=as_u32(data[src])
+				if size!=0:
+					for j in 0..<size:
+						data[dst+j]=data[src+j]
+					meta[6]+=1
+		meta[col]=page
+		return page
+	return 0
+
+// 0 inserts a fresh row, 1 appends UTF-8 bytes and 2 removes.
+// Caller lends canonical bytes. Reject bad requests before detaching.
+fn gc_owned_edit(edit meta: Slice[u32], edit data: Slice[u8], col, row, op: u32, value: Slice[u8]) -> bool:
+	facets no_gc
+	if col>=6 or row>=64 or op>2: return false
+	let old=meta[col]
+	var size: u32=0
+	if old!=0: size=as_u32(data[gc_owned_at(page: old, row:)])
+	if op==0:
+		if size!=0: return false
+		size=1
+	else if size==0: return false
+	if value.len>16-size: return false
+	if op==2 and value.len!=0: return false
+	let page=gc_owned_detach(edit meta:, edit data:, col:)
+	if page==0: return false
+	let dst=gc_owned_at(page:, row:)
+	if op==2:
+		data[dst]=0
+		meta[7+col%2]+=1
+		return true
+	for i in 0..<value.len:
+		data[dst+size+i]=value[i]
+	data[dst]=as_u8(size+value.len)
+	if op==0: meta[6]+=1
+	return true
+
+// Sharing replaces a pair atomically. Source 3 releases an owner.
+// A final reference to live Loose rows must be freed manually.
+fn gc_owned_share(edit meta: Slice[u32], data: Slice[u8], src, dst: u32) -> bool:
+	facets no_gc
+	if src>3 or dst>=3: return false
+	if src==dst: return true
+	let loose=meta[dst*2]
+	if loose!=0 and gc_owned_refs(meta:, page: loose)==1:
+		if gc_owned_size(data:, page: loose)!=0: return false
+	let fragile=meta[dst*2+1]
+	if fragile!=0 and gc_owned_refs(meta:, page: fragile)==1:
+		meta[8]+=gc_owned_size(data:, page: fragile)
+	for j in 0..<2:
+		var next: u32=0
+		if src!=3: next=meta[src*2+j]
+		meta[dst*2+j]=next
+	return true
+
+fn gc_owned_equal(meta: Slice[u32], data: Slice[u8], col, row: u32, value: Slice[u8]) -> bool:
+	facets no_gc
+	if col>=6 or row>=64 or meta[col]==0: return false
+	let at=gc_owned_at(page: meta[col], row:)
+	if value.len>15 or as_u32(data[at])!=value.len+1: return false
+	for i in 0..<value.len:
+		if data[at+1+i]!=value[i]: return false
+	return true

@@ -1,0 +1,125 @@
+// Ranges into the decoded XML buffer. The all-ones sentinel is absent.
+// End points are exclusive. A present empty attribute still overrides.
+const CL_ASSETS_ABSENT: u64=18446744073709551615
+
+fn cl_assets_span(a,b: u32) -> u64:
+  return (as_u64(a)<<32)|as_u64(b)
+
+fn cl_assets_trim(s: Slice[u8], a,b: u32) -> u64:
+  facets no_gc, fuel
+  var start=b
+  var end=b
+  var i=a
+  while i<b:
+    let scalar=base_scalar(s: s.take(b),at: i)
+    if as_u32(scalar)==CL_NONE: return cl_assets_span(a: b,b:)
+    if not base_whitespace(as_u32(scalar)):
+      if start==b: start=i
+      end=as_u32(scalar>>32)
+    i=as_u32(scalar>>32)
+  return cl_assets_span(a: start,b: end)
+
+fn cl_assets_matches(v: Slice[u8], r: u64, key: Slice[u8]) -> bool:
+  if r==CL_ASSETS_ABSENT: return false
+  return ks_word(text: v,first: as_u32(r>>32),end: as_u32(r),pattern: key)
+
+fn cl_assets_attr(s: Slice[u8], rows: Slice[u32], i,end: u32, key: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var j=i
+  while j<end:
+    if rows[j+3]-rows[j+2]==key.len and s.eq_at(rows[j+2],key):
+      return cl_assets_span(a: rows[j+4],b: rows[j+5])
+    j+=6
+  return CL_ASSETS_ABSENT
+
+// CSS priority only applies to declarations in the first style attribute.
+fn cl_assets_property(s,v: Slice[u8], rows: Slice[u32], i,end: u32, style: u64, key: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var winner=CL_ASSETS_ABSENT
+  var important=false
+  if style!=CL_ASSETS_ABSENT:
+    let t=v.take(as_u32(style))
+    var j=as_u32(style>>32)
+    while j<t.len:
+      let last=svg_find(s: t,i: j,c: 59)
+      let colon=svg_find(s: t.take(last),i: j,c: 58)
+      if colon<last and cl_assets_matches(v:,r: cl_assets_trim(s: t,a: j,b: colon),key:):
+        let value=cl_assets_trim(s: t,a: colon+1,b: last)
+        let a=as_u32(value>>32)
+        var b=as_u32(value)
+        var priority=false
+        if b-a>=9 and ks_word(text: t,first: b-9,end: b,pattern: b"important"):
+          let bang=as_u32(cl_assets_trim(s: t,a:,b: b-9))
+          if bang>a and t[bang-1]==33:
+            priority=true
+            b=as_u32(cl_assets_trim(s: t,a:,b: bang-1))
+        if priority or not important:
+          winner=cl_assets_span(a:,b:)
+          important=priority
+      if last==t.len: break
+      j=last+1
+  if winner!=CL_ASSETS_ABSENT: return winner
+  let raw=cl_assets_attr(s:,rows:,i:,end:,key:)
+  if raw==CL_ASSETS_ABSENT: return raw
+  return cl_assets_trim(s: v,a: as_u32(raw>>32),b: as_u32(raw))
+
+fn cl_assets_paint_value(raw: Slice[u8], rule: bool) -> bool:
+  facets no_gc, fuel
+  let first=svg_skip(s: raw,i: 0)
+  var end=raw.len
+  while end>first and svg_ascii_space(raw[end-1]): end-=1
+  let s=raw.take(end).tail(first)
+  if rule: return svg_ci(s:,t: b"nonzero") or svg_ci(s:,t: b"evenodd")
+  if svg_ci(s:,t: b"none") or svg_ci(s:,t: b"currentcolor"): return true
+  if (s.len!=4 and s.len!=7) or s[0]!=35: return false
+  for i in 1..<s.len:
+    if svg_hex(s[i])>15: return false
+  return true
+
+fn cl_assets_lost(v: Slice[u8], r: u64, index: u32) -> bool:
+  if r==CL_ASSETS_ABSENT: return false
+  if index==1:
+    return not (cl_assets_matches(v:,r:,key: b"nonzero") or cl_assets_matches(v:,r:,key: b"evenodd") or cl_assets_matches(v:,r:,key: b"inherit"))
+  if index==2 or index==3:
+    let value=num_parse_f64(v.take(as_u32(r)).tail(as_u32(r>>32)))
+    return value.status!=0 or f64_from_bits(value.bits)<1.0
+  if index==8: return not cl_assets_matches(v:,r:,key: b"visible")
+  return cl_assets_matches(v:,r:,key: b"none")==(index==7)
+
+fn cl_assets_path_data(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let allowed=b"MmZzLlHhVvCcSsQqTtAaEe.,+-"
+  for i in 0..<s.len:
+    let c=s[i]
+    if (c<48 or c>57) and not svg_ascii_space(c) and svg_find(s: allowed,i: 0,c:)==allowed.len: return false
+  return true
+
+fn cl_assets_px(v: Slice[u8], r: u64) -> u32:
+  facets no_gc, fuel
+  var n=as_u32(r)
+  while n-as_u32(r>>32)>=2 and v.eq_at(n-2,b"px"): n-=2
+  return n
+
+// Parse the entire list before deciding whether the count and size fit.
+fn cl_assets_box(s: Slice[u8], edit view: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var count: u32=0
+  var pos: u32=0
+  var bad=false
+  var n: u64=0
+  while pos<s.len:
+    if s[pos]==32 or s[pos]==44:
+      pos+=1
+      continue
+    let first=pos
+    while pos<s.len and s[pos]!=32 and s[pos]!=44: pos+=1
+    let value=num_parse_f64(s.take(pos).tail(first))
+    if value.status!=0: return CL_NONE
+    if count>=2 and f64_from_bits(value.bits)<=0.0: bad=true
+    if count<4:
+      if count!=0: n=num_byte(edit dst: view,pos: n,c: 32)
+      n=num_float(edit dst: view,pos: n,bits: value.bits,mode: 0,frac: 0)
+    count+=1
+  if count!=4 or bad: return CL_NONE-1
+  if n>as_u64(view.len): return CL_NONE-2
+  return as_u32(n)

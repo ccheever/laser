@@ -1,0 +1,70 @@
+@export_abi
+pub fn sw_clean_used(end, physical: u64) -> u64:
+	var length=end
+	if physical>length: length=physical
+	if length<=4096: return 0
+	return length-4096
+
+// Compare a/b and c/d by their continued fractions. Reciprocation
+// reverses order. Consecutive Fibonacci numbers are the worst case
+// and the 94th Fibonacci number already exceeds u64.
+fn sw_clean_less(a, b, c, d: u64) -> i32:
+	facets no_gc, fuel
+	var x=a
+	var y=b
+	var u=c
+	var v=d
+	var sign: i32=1
+	for step in 0..<96:
+		if y==0 or v==0: return 0
+		let first=x/y
+		let second=u/v
+		if first<second: return 0-sign
+		if first>second: return sign
+		let r=x%y
+		let s=u%v
+		if r==0 and s==0: return 0
+		if r==0: return 0-sign
+		if s==0: return sign
+		x=y
+		y=r
+		u=v
+		v=s
+		sign=0-sign
+	return 0
+
+// The accumulator holds two totals, one-based candidate number,
+// used and live bytes, open flag and whether cleaning is underway.
+@export_abi
+pub fn sw_clean_visit(edit s: Slice[u64], file: u32, used, live: u64, values, active, opened, dense: bool) -> bool:
+	facets no_gc, fuel
+	if s.len!=7: return false
+	if not values:
+		s[0]+=used
+		s[1]+=live
+	if active:
+		s[2]=as_u64(file)+1
+		s[6]=1
+		return true
+	if s[6]!=0 or values or live>=used: return true
+	let dead=used-live
+	if not dense and dead<1+(used-1)/4: return true
+	if s[2]!=0:
+		if opened and s[5]==0: return true
+		if opened==(s[5]!=0):
+			let order=sw_clean_less(a: live, b: used, c: s[4], d: s[3])
+			if order==0 and as_u64(file)+1>=s[2]: return true
+			if order!=0 and (order<0)==dense: return true
+	s[2]=as_u64(file)+1
+	s[3]=used
+	s[4]=live
+	s[5]=0
+	if opened: s[5]=1
+	return true
+
+@export_abi
+pub fn sw_clean_due(s: Slice[u64], seal: u64, stalled, merging, relocating, disabled: bool) -> bool:
+	if s.len!=7 or s[2]==0 or stalled or merging or relocating or disabled: return false
+	if s[0]<=s[1]: return false
+	let dead=s[0]-s[1]
+	return dead>seal or (dead>s[1]/2 and dead>seal/4)

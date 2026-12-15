@@ -1,0 +1,2 @@
+pub fn seam_wake(callback: Fn[u64,u32],ticket: u64) -> u32:
+	return callback(ticket)

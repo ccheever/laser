@@ -1,0 +1,12 @@
+@export_abi
+pub fn test_ks_tactic() -> bool:
+	facets no_gc, fuel
+	let data=KS_TACTIC
+	if data.len<8 or data.len%8!=0: return false
+	if ks_block_tactic_default()!=data.read_u32_le(0): return false
+	let count=data.len/8
+	for i in 0..<count:
+		let got=ks_block_tactic_from_sides(data.read_u32_le(i*8))
+		if got!=data.read_u32_le(i*8+4): return false
+		if ks_block_tactic_sides(data.read_u32_le(i*8))!=got: return false
+	return true

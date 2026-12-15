@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+charges.lsrk	4	1	<	<=	refused	1	while lo<hi:
+charges.lsrk	7	1	entry.region<region	true	refused	3	if entry.region<region:
+charges.lsrk	16	1	at<keys.len	true	refused	1	if at<keys.len:
+charges.lsrk	16	1	at<keys.len	false	refused	2	if at<keys.len:
+charges.lsrk	16	1	<	<=	refused	1	if at<keys.len:
+charges.lsrk	22	1	not	(removed)	refused	1	if not keys.push(value): return false
+charges.lsrk	22	1	false	true	refused	1	if not keys.push(value): return false
+charges.lsrk	22	1	not keys.push(value)	false	refused	1	if not keys.push(value): return false
+charges.lsrk	22	1	not keys.push(value)	true	refused	1	if not keys.push(value): return false
+charges.lsrk	23	1	end>at	false	refused	1	while end>at:
+charges.lsrk	33	1	==	!=	refused	1	if found.region==region: return at
+charges.lsrk	33	1	found.region==region	true	refused	1	if found.region==region: return at

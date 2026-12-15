@@ -1,0 +1,11 @@
+pub fn test_ps_kept_cursor() -> bool:
+	for i in 0..<5:
+		if ps_field(completed: i, ok: false)!=0 or ps_field(completed: i, ok: true)!=i+1: return false
+	if ps_validate(phase: 0, has_previous: true, previous: 7, owner: 7, receipt: 0, ok: true)!=0: return false
+	if ps_validate(phase: 0, has_previous: false, previous: 7, owner: 7, receipt: 0, ok: true)!=1: return false
+	if ps_validate(phase: 1, has_previous: true, previous: 6, owner: 7, receipt: 8, ok: true)!=0: return false
+	if ps_validate(phase: 1, has_previous: true, previous: 6, owner: 7, receipt: 7, ok: true)!=2: return false
+	for i in 2..<4:
+		if ps_validate(phase: i, has_previous: true, previous: 6, owner: 7, receipt: 7, ok: false)!=0: return false
+		if ps_validate(phase: i, has_previous: true, previous: 6, owner: 7, receipt: 7, ok: true)!=i+1: return false
+	return true

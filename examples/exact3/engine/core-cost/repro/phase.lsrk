@@ -1,0 +1,2 @@
+fn cc_phase(f: fn() -> u64) -> u64:
+	return f()

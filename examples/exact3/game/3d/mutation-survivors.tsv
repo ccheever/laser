@@ -1,0 +1,2 @@
+file	line	was	became	reason
+values/text.lsrk	48	<	<=	Equality enters a half-open loop from dst.len to dst.len. It performs zero writes and the count is unchanged.

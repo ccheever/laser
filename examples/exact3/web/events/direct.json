@@ -1,0 +1,38 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rung1": {},
+  "rung2": {
+    "direct": {
+      "routes": 1000000,
+      "rejected": [
+        "press_rows.press_rows",
+        "press_haptic.install",
+        "press_haptic.marker",
+        "press_haptic.publish",
+        "shortcuts.read",
+        "shortcuts.publish",
+        "tooltip.from_manifest",
+        "tooltip.publish"
+      ]
+    }
+  },
+  "rung3": {},
+  "commands": [
+    "rustc --version",
+    "cargo test --offline --locked -p exact-static-web --lib --no-run --jobs 1 --message-format=json-render-diagnostics",
+    "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=press_rows.press_rows $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=press_haptic.install $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=press_haptic.marker $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=press_haptic.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=shortcuts.read $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=shortcuts.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=tooltip.from_manifest $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=tooltip.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture"
+  ],
+  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

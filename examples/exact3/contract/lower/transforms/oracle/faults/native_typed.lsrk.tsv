@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+native_typed.lsrk	193	1	==	!=	refused	23	if field[top]==0:
+native_typed.lsrk	195	1	==	!=	refused	63	if found==CL_NONE: return 0

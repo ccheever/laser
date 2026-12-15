@@ -1,0 +1,2 @@
+fn get() -> Slice[u8]:
+	return b"yes"

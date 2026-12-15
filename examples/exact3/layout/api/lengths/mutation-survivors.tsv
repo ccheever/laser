@@ -1,0 +1,11 @@
+file	line	was	became	reason
+lengths/percentage.lsrk	123	<	<=	For z < x the extra equality requires y = 0 in z = x + y modulo 2^64. Its guard requires y > 0.
+lengths/percentage.lsrk	123	>	>=	For y > 0 or z > x the extra equality forces y = 0 and z = x. The other strict comparison in that conjunction is then false.
+lengths/percentage.lsrk	123	<	<=	For y < 0 the extra case y = 0 gives z = x. The guard z > x remains false.
+lengths/percentage.lsrk	156	<	<=	The sign changes only for a zero factor. Zero magnitude returns a zero quotient and remainder with negative false.
+lengths/percentage.lsrk	163	>=	>	Exponent zero gives denominator 1. Dividing by 1 gives the same quotient, zero remainder and sign as multiplying by 1.
+lengths/resolve.lsrk	71	<	<=	The only new write assigns zero to raw when it already equals zero.
+lengths/percentage.lsrk	123	>	>=	For z > x the additional equality implies y = 0 modulo 2^64. The guard y < 0 is false.
+lengths/resolve.lsrk	116	<	<=	At the stretch floor the new write assigns edges to an identical raw value.
+lengths/style_forms.lsrk	21	<	<=	At the fit-content minimum the new write assigns min_content to the same integer already in raw.
+lengths/resolve.lsrk	128	0..<8	0..<7	Audit M17. Requests 5 and 6 require a definite second axis, which excludes request 8. At most seven replies precede the final root call outside the loop.

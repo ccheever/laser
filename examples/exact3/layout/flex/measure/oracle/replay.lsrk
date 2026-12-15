@@ -1,0 +1,47 @@
+fn fx_measure_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 117]=fixed_new()
+	var q: FixedArray[u32, 21]=fixed_new()
+	var at: u32=1
+	if op==0:
+		let error=fx_intrinsic_new(d:, edit s: s.as_mut_slice())
+		if error!=e[0]: return false
+		if error!=0: return e.len==1
+	else:
+		for i in 0..<117: s[i]=d[i]
+		let outcome=fx_intrinsic_step(event: d.tail(117), edit s: s.as_mut_slice(), edit q: q.as_mut_slice())
+		if outcome!=e[0]: return false
+		for i in 0..<21:
+			if q[i]!=e[1+i]: return false
+		at=22
+	for i in 0..<117:
+		if s[i]!=e[at+i]: return false
+	return true
+
+@export_abi
+fn fx_replay_measure(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var words: FixedArray[u32, 2048]=fixed_new()
+	for i in 0..<count:
+		var op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>2048: return i+1
+		if op>=256:
+			op=op-256
+			let edits=data.read_u32_le(at)
+			at=at+4
+			for j in 0..<edits:
+				let index=data.read_u32_le(at)
+				if index>=total: return i+1
+				words[index]=data.read_u32_le(at+4)
+				at=at+8
+		else:
+			for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+			at=at+total*4
+		if not fx_measure_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+	if at!=data.len: return count+1
+	return 0

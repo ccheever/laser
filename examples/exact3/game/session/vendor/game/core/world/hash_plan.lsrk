@@ -1,0 +1,34 @@
+// Opaque registered resources. The plan chooses a memoized answer or
+// requests a typed payload. A page request can return an absent value.
+record GcResourcePlan:
+	action: u32
+	digest: u64
+
+// 0 missing sealed digest, 1 sealed, 2 cached, 3 probe page, 4 encode.
+// Never ask the typed store for a borrow on a memo hit.
+@export_abi
+pub fn gc_resource_hash_plan(content, rehash, cached, known, paged: bool, memo: u64) -> GcResourcePlan:
+	facets no_gc
+	if content and not rehash:
+		if not known: return GcResourcePlan(action: 0, digest: 0)
+		return GcResourcePlan(action: 1, digest: memo)
+	if known and cached and not rehash:
+		return GcResourcePlan(action: 2, digest: memo)
+	if paged: return GcResourcePlan(action: 3, digest: 0)
+	return GcResourcePlan(action: 4, digest: 0)
+
+// Only the canonical byte path charges BytesHashed. Validate completion
+// before publishing. Refused and probe-only plans publish no digest.
+record GcResourceHash:
+	valid: bool
+	publish: bool
+	digest: u64
+	charged: u64
+
+@export_abi
+pub fn gc_resource_hash_finish(source: u32, digest, bytes: u64) -> GcResourceHash:
+	facets no_gc
+	if source==4: return GcResourceHash(valid: true, publish: true, digest:, charged: bytes)
+	if source>=1 and source<=3 and bytes==0:
+		return GcResourceHash(valid: true, publish: source==3, digest:, charged: 0)
+	return GcResourceHash(valid: false, publish: false, digest: 0, charged: 0)

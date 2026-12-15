@@ -1,0 +1,46 @@
+// All refusal messages fit a 256-byte loan, including maximal u64 fields.
+fn rg_text(edit dst: Slice[u8],at: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+fn rg_decimal(edit dst: Slice[u8],at: u32,n: u64) -> u32:
+	facets fuel
+	return as_u32(base_padded(x: n,hex: false,upper: false,width: 0,at:,edit dst:))
+
+fn rg_coord(edit dst: Slice[u8],at: u32,n: i32) -> u32:
+	facets fuel
+	if n>=0: return rg_decimal(edit dst:,at:,n: as_u64(n))
+	dst[at]=45
+	return rg_decimal(edit dst:,at: at+1,n: as_u64(-as_i64(n)))
+
+@export_abi
+pub fn rg_error(code: u32,owner,detail,limit,needed,available: u64,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<256 or code==0 or code>7: return 0
+	var n=rg_text(edit dst:,at: 0,s: b"source ")
+	n=rg_decimal(edit dst:,at: n,n: owner>>32)
+	n=rg_text(edit dst:,at: n,s: b"v")
+	n=rg_decimal(edit dst:,at: n,n: owner&0xffffffff)
+	n=rg_text(edit dst:,at: n,s: b": ")
+	if code==1: return rg_text(edit dst:,at: n,s: b"the window is not a finite ordered box")
+	if code==2: return rg_text(edit dst:,at: n,s: b"the grid is not finite, positive and ordered")
+	if code==3:
+		if detail==0: n=rg_text(edit dst:,at: n,s: b"Visits")
+		else: n=rg_text(edit dst:,at: n,s: b"Retained")
+		n=rg_text(edit dst:,at: n,s: b" needs ")
+		n=rg_decimal(edit dst:,at: n,n: needed)
+		n=rg_text(edit dst:,at: n,s: b" of a limit of ")
+		n=rg_decimal(edit dst:,at: n,n: limit)
+		n=rg_text(edit dst:,at: n,s: b" with ")
+		n=rg_decimal(edit dst:,at: n,n: available)
+		return rg_text(edit dst:,at: n,s: b" left; halve the range or raise the limit")
+	if code==4:
+		n=rg_text(edit dst:,at: n,s: b"cell [")
+		n=rg_coord(edit dst:,at: n,n: rg_x(detail))
+		n=rg_text(edit dst:,at: n,s: b", ")
+		n=rg_coord(edit dst:,at: n,n: rg_y(detail))
+		return rg_text(edit dst:,at: n,s: b"] has no binary32 form; rebase or repartition the grid")
+	if code==5: return rg_text(edit dst:,at: n,s: b"the record does not lead from the receipt to the source; observe the write, or drop the receipt")
+	if code==6: return rg_text(edit dst:,at: n,s: b"the motion is no unit-scale rigid path")
+	return rg_text(edit dst:,at: n,s: b"no section in the plane; bind it to a spatial tier")

@@ -1,0 +1,94 @@
+fn gd_sz_word(v: Slice[u8], i: u32) -> i64:
+	return as_i64(v.read_u64_le(i*8))
+
+fn gd_sz_read_input(v: Slice[u8], i: u32) -> GdSzInput:
+	let m=as_u32(gd_sz_word(v:, i:))
+	let n=as_u32(gd_sz_word(v:, i: i+2))
+	let max=gd_sz_word(v:, i: i+3)
+	var weight: u64=0
+	if n==5: weight=as_u64(max)
+	let t=GdTrack(min_tag: m, min_raw: as_i32(gd_sz_word(v:, i: i+1)), min_weight_lo: 0, min_weight_hi: 0, max_tag: n, max_raw: as_i32(max), max_weight_lo: weight, max_weight_hi: 0, base: as_i32(gd_sz_word(v:, i: i+4)), has_limit: as_u8(gd_sz_word(v:, i: i+5)), limit: as_i32(gd_sz_word(v:, i: i+6)), start: 0, collapsed: 0, fr_frozen: 0, growing_limit_group: 0)
+	return GdSzInput(track: t, cyclic: gd_sz_word(v:, i: i+7)!=0, delta: gd_sz_word(v:, i: i+8), refused: gd_sz_word(v:, i: i+9)!=0, refusal: 0)
+
+fn gd_sz_read_c(v: Slice[u8], i: u32) -> GdContribution:
+	return GdContribution(has_baseline: as_u8(gd_sz_word(v:, i:)), last: as_u8(gd_sz_word(v:, i: i+1)), baseline_min: as_i32(gd_sz_word(v:, i: i+2)), baseline_max: as_i32(gd_sz_word(v:, i: i+3)), specified_size: as_u8(gd_sz_word(v:, i: i+4)), cap_automatic_minimum: as_u8(gd_sz_word(v:, i: i+5)), minimum: as_i32(gd_sz_word(v:, i: i+6)), authored_minimum: as_i32(gd_sz_word(v:, i: i+7)), explicit_minimum: as_i32(gd_sz_word(v:, i: i+8)), min_content: as_i32(gd_sz_word(v:, i: i+9)), max_content: as_i32(gd_sz_word(v:, i: i+10)), has_fixed_max: 0, fixed_max: 0)
+
+fn gd_sz_replay(v: Slice[u8], steps: u32) -> u32:
+	facets no_gc, fuel
+	let count=as_u32(gd_sz_word(v:, i: 0))
+	let gap=as_i32(gd_sz_word(v:, i: 1))
+	let definite=gd_sz_word(v:, i: 2)!=0
+	let basis=as_i32(gd_sz_word(v:, i: 3))
+	let lower=as_i32(gd_sz_word(v:, i: 4))
+	let upper=as_i32(gd_sz_word(v:, i: 5))
+	let min_content=gd_sz_word(v:, i: 6)!=0
+	let align=as_u32(gd_sz_word(v:, i: 7))
+	let item_count=as_u32(gd_sz_word(v:, i: 10))
+	var s=gd_axis_sizing_new(first: 0, count:, gap:, definite:, basis:, lower:, upper:, min_content:, align:)
+	var a=s.axis
+	a.ratio_minimum=as_u8(gd_sz_word(v:, i: 8))
+	a.has_fit=as_u8(gd_sz_word(v:, i: 9))
+	a.fit_end=as_i64(count)
+	s.axis=a
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var simple: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var baselines: Arena[GdSzNode]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	var pos: u32=11+count*10
+	let blank=GdSzInput(track: gd_track_collapsed(), cyclic: false, delta: 0, refused: false, refusal: 0)
+	for j in 0..<steps:
+		var input=blank
+		if j<count:
+			input=gd_sz_read_input(v:, i: 11+j*10)
+			if not simple.push(input.track): return 1
+		let r=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count:, input:)
+		let code=r.tag+s.limit_steps*4+r.payload*%8
+		if as_i64(code)!=gd_sz_word(v:, i: pos): return pos
+		pos=pos+1
+		if r.tag==0:
+			if not input.refused or pos*8!=v.len or tracks.len!=j: return 2
+			return 0
+		if r.tag==2:
+			let span=GdRange(start: as_u32(gd_sz_word(v:, i: pos)), end: as_u32(gd_sz_word(v:, i: pos+1)))
+			let need=gd_axis_sizing_contribution_need(slots:, span:)
+			if as_i64(need)!=gd_sz_word(v:, i: pos+2): return 3
+			if gd_axis_sizing_intrinsic_or_flexible(slots:, span:)!=(gd_sz_word(v:, i: pos+3)!=0): return 4
+			if need!=0:
+				let c=gd_sz_read_c(v:, i: pos+4)
+				if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: c): return 5
+			pos=pos+15
+	if s.phase!=GD_SZ_DONE or tracks.len!=count: return 6
+	let result=s.axis
+	if as_i64(result.inner)!=gd_sz_word(v:, i: pos) or as_i64(result.cyclic_percentages)!=gd_sz_word(v:, i: pos+1): return 7
+	if gd_axis_sizing_needs_definite_pass(s)!=(gd_sz_word(v:, i: pos+2)!=0): return 8
+	let edges=gd_axis_sizing_track_span(tracks)
+	if edges.present!=(gd_sz_word(v:, i: pos+3)!=0) or edges.first!=gd_sz_word(v:, i: pos+4) or edges.last!=gd_sz_word(v:, i: pos+5): return 9
+	pos=pos+6
+	for i in 0..<count:
+		let t=tracks[i]
+		if as_i64(t.base)!=gd_sz_word(v:, i: pos) or t.start!=gd_sz_word(v:, i: pos+1): return pos
+		if as_i64(t.fr_frozen)!=gd_sz_word(v:, i: pos+2) or as_i64(t.has_limit)!=gd_sz_word(v:, i: pos+3): return pos+2
+		if as_i64(t.limit)!=gd_sz_word(v:, i: pos+4) or as_i64(t.collapsed)!=gd_sz_word(v:, i: pos+5): return pos+4
+		let area=gd_axis_sizing_area(tracks:, span: GdRange(start: i, end: count))
+		if area.start!=gd_sz_word(v:, i: pos+6) or as_i64(area.size)!=gd_sz_word(v:, i: pos+7): return pos+6
+		pos=pos+8
+	let lines=count+3
+	for i in 0..<lines:
+		let line=as_i64(i)-1
+		if gd_axis_sizing_positioned_edge(s:, tracks:, line:, start: false)!=gd_sz_word(v:, i: pos): return pos
+		if gd_axis_sizing_positioned_edge(s:, tracks:, line:, start: true)!=gd_sz_word(v:, i: pos+1): return pos+1
+		pos=pos+2
+	let inner=gd_finalize_simple_tracks(edit tracks: simple, gap:, definite:, basis:, lower:, upper:, align:)
+	if inner!=gd_sz_word(v:, i: pos): return pos
+	pos=pos+1
+	for j in 0..<count:
+		let t=simple[j]
+		if as_i64(t.base)!=gd_sz_word(v:, i: pos) or t.start!=gd_sz_word(v:, i: pos+1) or as_i64(t.fr_frozen)!=gd_sz_word(v:, i: pos+2): return pos
+		pos=pos+3
+	if pos*8!=v.len: return 10
+	return 0

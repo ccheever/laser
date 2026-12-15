@@ -1,0 +1,8 @@
+// An empty argument list reaches JaDispatcher's engine request 3.
+@export_abi
+pub fn test_ibx_runtime_gap() -> bool:
+	facets no_gc, fuel
+	var d=ja_init()
+	let args=b"\x06\x00\x00\x00\x00"
+	if ja_step(edit s: d,event: 0,args:,fault: 0,dead: false,draws: 0,crossings: 0)!=1: return false
+	return ja_step(edit s: d,event: 1,args:,fault: 0,dead: false,draws: 0,crossings: 0)==3

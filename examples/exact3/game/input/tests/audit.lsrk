@@ -1,0 +1,57 @@
+// Only the attempted tick, device preference and one binding visit
+// change on overflow. Preserve the queue and reject the lower tick.
+pub fn test_gi_atomic_pulse() -> bool:
+	var owner: FixedArray[u32,640]=fixed_new()
+	var copy: FixedArray[u32,640]=fixed_new()
+	let h=owner.as_mut_slice()
+	if gi_parse(edit h:,s: b"p0 axis look PointerMotion",fault: 0)!=0: return false
+	if gi_index(edit h:)!=0: return false
+	if gi_join(edit h:,id: 1,at: 1,p: 0,kind: 2,s: b"m")!=0: return false
+	if gi_raw(edit h:,id: 1,at: 2,tag: 5,a: 64,b: 64,s: b"",ptr: copy.as_slice())!=0: return false
+	if gi_join(edit h:,id: 2,at: 3,p: 0,kind: 0,s: b"k")!=0: return false
+	if gi_join(edit h:,id: 2,at: 4,p: 0,kind: 0,s: b"k")!=410: return false
+	let _=gi_fault(edit h:,fault: 9)
+	for i in 0..<640:
+		copy[i]=h[i]
+	if gi_raw(edit h:,id: 1,at: 0xffffffffffffffff,tag: 5,a: 64,b: 64,s: b"",ptr: copy.as_slice())!=GI_OVERFLOW: return false
+	copy[GI_CLOCK]=0xffffffff
+	copy[GI_CLOCK+1]=0xffffffff
+	copy[32]=3
+	copy[GI_VISITS]+=1
+	for i in 0..<640:
+		if copy[i]!=h[i]: return false
+	if gi_raw(edit h:,id: 1,at: 0xfffffffffffffffe,tag: 5,a: 64,b: 64,s: b"",ptr: copy.as_slice())!=400: return false
+	return h[GI_EVENTS]==2
+
+// At exactly the dead zone, the private shape helper returns positive
+// zero before scaling. A negative input exposes a signed-zero change.
+pub fn test_gi_shape_boundary() -> bool:
+	let value=gi_shape(v: gi_Vector(x: -0.5,y: 0.0),dz: 0.5,scale: 1.0)
+	return f32_to_bits(value.x)==0 and f32_to_bits(value.y)==0
+
+pub fn test_gi_delivery_seed() -> bool:
+	var words: FixedArray[u32,512]=fixed_new()
+	let h=words.as_mut_slice()
+	if gi_refuse(edit h:,code: 402,x: 0,y: 0,a: b"KeySpace",b: b"",c: b"",d: b"")!=402: return false
+	if gi_delivery_args(h:,seed: true)!=0 or gi_delivery_args(h:,seed: false)!=10: return false
+	return gi_fragment(h:,fault: 0)==10
+
+pub fn test_gi_abi_handles() -> bool:
+	var words: FixedArray[u32,512]=fixed_new()
+	var name: FixedArray[u8,5]=fixed_new()
+	let h=words.as_mut_slice()
+	if gi_device(kind: 2,s: b"mouse",edit name: name.as_mut_slice())!=2: return false
+	if base_compare(a: name.as_slice(),b: b"mouse")!=0: return false
+	if gi_device(kind: 3,s: b"x",edit name: name.as_mut_slice())!=GI_NONE: return false
+	if gi_device(kind: 1,s: b"\xff",edit name: name.as_mut_slice())!=GI_NONE: return false
+	if gi_device(kind: 0,s: b"longer",edit name: name.as_mut_slice())!=GI_NONE: return false
+	if gi_control_info(group: 0,ordinal: 17)!=0xffffffffffffffff: return false
+	if gi_control_info(group: 6,ordinal: 0)!=0xffffffff: return false
+	if gi_control_info(group: 0,ordinal: 0)!=0x100000071: return false
+	if gi_default_bits()!=0x3f80000000000000: return false
+	if gi_wasd(0)!=22 or gi_wasd(1)!=18 or gi_wasd(2)!=0 or gi_wasd(3)!=3: return false
+	if gi_parse(edit h:,s: b"p0 action go Space",fault: 0)!=0: return false
+	if gi_each(h:,i: 0)!=GI_HEADER or gi_each(h:,i: 1)!=GI_NONE: return false
+	if gi_label(h:,r: GI_NONE,edit d: name.as_mut_slice())!=GI_NONE: return false
+	if gi_label(h:,r: GI_HEADER+1,edit d: name.as_mut_slice())!=GI_NONE: return false
+	return gi_label(h:,r: GI_HEADER,edit d: name.as_mut_slice())==5

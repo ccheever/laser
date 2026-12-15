@@ -1,0 +1,39 @@
+@export_abi
+fn gd_simple_replay(bytes: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<24: return 0
+	let op=bytes.read_u32_le(0)
+	let n=bytes.read_u32_le(8)
+	let m=bytes.read_u32_le(16)
+	if n>128 or m>64 or bytes.len!=24+8*(n+m): return 0
+	var input: FixedArray[i64,128]=fixed_new()
+	var result: FixedArray[i64,64]=fixed_new()
+	for i in 0..<n: input[i]=as_i64(bytes.read_u64_le(24+8*i))
+	let a=input.as_slice().take(n)
+	if op==1:
+		if n!=6 or m!=5: return 0
+		var cursor: FixedArray[i64,5]=fixed_new()
+		cursor[0]=a[0]
+		cursor[1]=a[1]
+		if gd_simple_place(n: as_u32(a[2]),tag: as_u32(a[3]),start: as_u32(a[4]),span: as_u32(a[5]),edit cursor: cursor.as_mut_slice())!=1: return 0
+		for i in 0..<5: result[i]=cursor[i]
+	else if op==2:
+		if n!=3 or m!=1: return 0
+		result[0]=as_i64(gd_simple_begin(provisional: as_u32(a[0]),builtin: as_u32(a[1]),declined: as_u32(a[2])))
+	else: return 0
+	for i in 0..<m:
+		if result[i]!=as_i64(bytes.read_u64_le(24+8*(n+i))): return 0
+	return 1
+
+pub fn test_gd_simple_guard() -> bool:
+	facets fuel
+	if gd_simple_begin(provisional: 1,builtin: 1,declined: 0)!=0: return false
+	if gd_simple_begin(provisional: 0,builtin: 0,declined: 0)!=0: return false
+	if gd_simple_begin(provisional: 0,builtin: 1,declined: 1)!=0: return false
+	var a: FixedArray[i64,5]=fixed_new()
+	if gd_simple_place(n: 32,tag: 1,start: 31,span: 2,edit cursor: a.as_mut_slice())!=0: return false
+	if gd_simple_place(n: 33,tag: 0,start: 0,span: 1,edit cursor: a.as_mut_slice())!=0: return false
+	if gd_simple_place(n: 1,tag: 0,start: 0,span: 0,edit cursor: a.as_mut_slice())!=0: return false
+	a[0]=4095
+	if gd_simple_place(n: 1,tag: 1,start: 0,span: 1,edit cursor: a.as_mut_slice())!=1 or a[0]!=4096: return false
+	return gd_simple_place(n: 1,tag: 1,start: 0,span: 1,edit cursor: a.as_mut_slice())==0

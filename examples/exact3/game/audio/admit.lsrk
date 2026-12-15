@@ -1,0 +1,207 @@
+fn ga_bus_index(m: Slice[u64], id: u64) -> u32:
+	let n=as_u32(m[28])
+	for i in 0..<n:
+		if m[ga_bus(i)]==id: return i
+	return GD_NONE
+
+fn ga_finite(w: Slice[u64], p, n: u32) -> bool:
+	for i in 0..<n:
+		if not gm_finite(ga_float(w[p+i])): return false
+	return true
+
+fn ga_check_command(m, bank, w: Slice[u64], p: u32, hz: u64, opens: bool, edit err: Slice[u64]) -> u32:
+	let ga_nil: f32=0.0
+	let length=ga_tick_length(tick: w[p], rate: m[0], hz:)
+	let seed=m[1]
+	let tag=w[p+2]
+	if w[p+1]>=length and seed!=17:
+		err[0]=length
+		err[1]=w[p+1]
+		return 458
+	if tag==8 and not opens: return 459
+	if tag==6:
+		if not ga_finite(w:, p: p+24, n: 3) or (seed!=16 and not ga_finite(w:, p: p+27, n: 4)): return 483
+	if tag>2 and tag!=5: return 0
+	let sound=w[p+9]
+	let src=ga_lookup(a: bank, id: sound)
+	err[0]=sound
+	if tag!=5 and src==GD_NONE: return 464
+	if ga_bus_index(m:, id: w[p+10])==GD_NONE:
+		err[0]=w[p+10]
+		return 463
+	if tag==5: return 0
+	if tag==0:
+		let pitch=as_u32(w[p+17])
+		if bank[src+1]==0 and seed!=15:
+			let ratio=ga_double(bank[src+3])/ga_double(m[0])
+			if ga_step(pitch: ga_ratio(pitch), ratio:)==0:
+				err[1]=as_u64(pitch)
+				return 484
+	else:
+		if seed!=16:
+			let limit: f32=256.0
+			for j in 0..<4:
+				let x=ga_float(w[p+11+(j/2)*6+(j%2)])
+				if not (x>=ga_nil and x<limit): return 462
+	if w[p+23]!=0 and not ga_finite(w:, p: p+24, n: 3): return 465
+	return 0
+
+fn ga_swap(edit a: Slice[u64], x, y, n: u32) -> unit:
+	for j in 0..<n:
+		let prev=a[x+j]
+		a[x+j]=a[y+j]
+		a[y+j]=prev
+
+fn ga_key_order(m: Slice[u64], x, y: u32) -> bool:
+	if ga_before(a: m, i: x+3, b: m, j: y+3, width: 6): return true
+	if ga_before(a: m, i: y+3, b: m, j: x+3, width: 6): return false
+	return m[x+31]<m[y+31]
+
+fn ga_sort_active(edit m: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let n=as_u32(m[14])
+	for i in 1..<n:
+		var j=i
+		while j>0:
+			let s=ga_slot(j)
+			if not ga_key_order(m:, x: s, y: s-64): break
+			let moved=ga_swap(edit a: m, x: s, y: s-64, n: 64)
+			j-=1
+
+fn ga_fade_all(edit m: Slice[u64], bank: Slice[u64], at: u64) -> unit:
+	facets no_gc, fuel
+	let n=as_u32(m[14])
+	for i in 0..<n:
+		let s=ga_slot(i)
+		let released=ga_release(edit m:, bank:, s:, at:, fade: true)
+		if m[s+31]==0:
+			m[13]=m[13]+1
+			m[s+31]=m[13]
+	let ordered=ga_sort_active(edit m:)
+
+fn ga_hold(edit m: Slice[u64]) -> unit:
+	let tick=m[8]
+	let start=ga_start(m:, tick:, after: false)
+	let end=ga_start(m:, tick: ga_add(a: tick, b: 1), after: false)
+	let phase=ga_as_float(ga_sub(a: m[11], b: start))/ga_as_float(ga_max(a: 1, b: end-start))
+	let n=as_u32(m[14])
+	for i in 0..<n:
+		for j in 0..<2:
+			let p=ga_slot(i)+11+j*6
+			let t=ga_track(a: m, p:)
+			var value=ga_at(t:, tick:, phase:)
+			if m[1]==47: value=t.goal
+			let held=ga_constant(edit a: m, p:, value:)
+
+fn ga_begin(edit m: Slice[u64], bank: Slice[u64], origin, history, hz: u64) -> unit:
+	facets no_gc, fuel
+	let cursor=m[11]
+	let fade=ga_fade_all(edit m:, bank:, at: cursor)
+	if m[3]!=0 and m[1]!=46:
+		let held=ga_hold(edit m:)
+	let reset=ga_reset_listener(edit m:)
+	m[3]=1
+	m[4]=history
+	m[5]=hz
+	m[6]=origin
+	m[7]=cursor
+	m[8]=origin
+	m[9]=1
+	m[10]=0
+	m[19]=0
+	if m[1]==26:
+		let n=as_u32(m[28])
+		for i in 0..<n:
+			m[ga_bus(i)+5]=m[0]/hz
+
+fn ga_trim(edit q: Slice[u64], count: u32, tick: u64) -> u32:
+	var n: u32=0
+	for i in 0..<count:
+		let p=i*GA_CMD
+		let tag=q[p+2]
+		let look=(tag>=1 and tag<=4) or tag==6
+		if look and q[p]>tick: continue
+		if i!=n:
+			for j in 0..<GA_CMD:
+				q[n*GA_CMD+j]=q[p+j]
+		n+=1
+	return n
+
+fn ga_earlier(q: Slice[u64], a, b: u32) -> bool:
+	if q[a]!=q[b]: return q[a]<q[b]
+	if q[a+1]!=q[b+1]: return q[a+1]<q[b+1]
+	return q[a+31]<q[b+31]
+
+@export_abi
+pub fn ga_push(edit m: Slice[u64], bank, w: Slice[u64], edit q: Slice[u64], history, first, rate, hz: u64, edit err: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let begins=m[3]==0 or m[4]!=history
+	let n=w.len/GA_CMD
+	if rate!=m[0]:
+		err[0]=rate
+		err[1]=m[0]
+		return 451
+	if hz==0 or hz>rate:
+		err[0]=hz
+		return 452
+	err[0]=history
+	if begins:
+		if first!=0 or n==0 or w[2]!=8: return 453
+		err[1]=m[4]
+		if m[3]!=0 and history<m[4]: return 454
+	else:
+		if hz!=m[5]:
+			err[1]=m[5]
+			err[2]=hz
+			return 455
+		if first>m[9]:
+			err[0]=first
+			err[1]=m[9]
+			return 456
+	if as_u64(n)>GA_MAX-first or w.len%GA_CMD!=0: return 8
+	var skip: u32=0
+	if not begins and not (m[1]==12 and ga_add(a: first, b: 64)<m[9]):
+		skip=as_u32(ga_min(a: m[9]-first, b: as_u64(n)))
+	for i in skip..<n:
+		let why=ga_check_command(m:, bank:, w:, p: i*GA_CMD, hz:, opens: begins and i==0, edit err:)
+		if why!=0:
+			if m[1]==38: return why
+			err[3]=as_u64(why)
+			err[4]=first+as_u64(i)
+			err[5]=w[i*GA_CMD]
+			return 457
+	var count=as_u32(m[15]-m[16])
+	if begins: count=0
+	if as_u64(count)+as_u64(n-skip)>as_u64(q.len/GA_CMD): return 8
+	let consumed=as_u32(m[16])*GA_CMD
+	if consumed>0:
+		let words=count*GA_CMD
+		for j in 0..<words:
+			q[j]=q[consumed+j]
+	m[16]=0
+	m[12]=m[12]+as_u64(skip)
+	if begins:
+		let begun=ga_begin(edit m:, bank:, origin: w[0], history:, hz:)
+		skip=1
+	for i in skip..<n:
+		let p=i*GA_CMD
+		if w[p+2]==4 and m[1]!=13: count=ga_trim(edit q:, count:, tick: w[p])
+		let dest=count*GA_CMD
+		for j in 0..<GA_CMD:
+			q[dest+j]=w[p+j]
+		q[dest+31]=first+as_u64(i)
+		if w[p+2]==6:
+			let rot=gm_q_normalize(ga_quat(a: w, p: p+27))
+			q[dest+27]=ga_bits(rot.x)
+			q[dest+28]=ga_bits(rot.y)
+			q[dest+29]=ga_bits(rot.z)
+			q[dest+30]=ga_bits(rot.w)
+		var k=dest
+		while k>=GA_CMD:
+			if not ga_earlier(q:, a: k, b: k-GA_CMD): break
+			let swap=ga_swap(edit a: q, x: k, y: k-GA_CMD, n: GA_CMD)
+			k-=GA_CMD
+		count+=1
+	m[9]=ga_max(a: m[9], b: first+as_u64(n))
+	m[15]=as_u64(count)
+	return 0

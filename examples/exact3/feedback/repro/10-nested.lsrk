@@ -1,0 +1,4 @@
+pub record Inner:
+	id: u32
+pub record Outer:
+	row: Inner

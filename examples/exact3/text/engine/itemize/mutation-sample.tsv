@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds
+itemize/scripts.lsrk	47	1	top!=q[5]	false	refused	3
+itemize/scripts.lsrk	52	1	te_specific(raw)	false	refused	2
+itemize/scripts.lsrk	74	1	joint>0	true	refused	3
+itemize/scripts.lsrk	93	1	q[7]>0	false	refused	3
+itemize/scripts.lsrk	116	1	stop>at	false	refused	2
+itemize/shaping.lsrk	3	1	or	and	refused	3
+itemize/shaping.lsrk	3	1	==	!=	refused	3
+itemize/shaping.lsrk	3	1	==	!=	refused	2
+itemize/shaping.lsrk	13	1	n>flags.len or n>clusters or (n>0 and (n-1)/64>=words.len)	false	refused	3
+itemize/shaping.lsrk	27	1	false	true	refused	3

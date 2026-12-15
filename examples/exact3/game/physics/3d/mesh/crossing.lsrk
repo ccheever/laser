@@ -1,0 +1,187 @@
+// Private one-sweep state. Only a live crossing has a projected path.
+record P3MeshCrossing:
+	live: bool
+	start: PcPoint
+	travel: PcPoint
+	a: PcPoint
+	b: PcPoint
+	near: f64
+	far: f64
+	entry: f64
+	concave: bool
+	covered: bool
+	arrived: bool
+	arrival: f64
+
+fn p3_mesh_component(v: PcPoint, i: u32) -> f64:
+	if i==0: return v.x
+	if i==1: return v.y
+	return v.z
+
+fn p3_mesh_insert(edit parts: Slice[f64], used: u32, term: f64) -> u32:
+	facets fuel
+	var total=term
+	var keep: u32=0
+	for i in 0..<used:
+		let part=parts[i]
+		let next=part+total
+		let round=next-part
+		let tail=(part-(next-round))+(total-round)
+		if tail!=0.0:
+			parts[keep]=tail
+			keep=keep+1
+		total=next
+	parts[keep]=total
+	return keep+1
+
+// A binary32 times binary32 product has at most 48 significant bits.
+// Split it before multiplying by the final binary32 component.
+fn p3_mesh_split(edit parts: Slice[f64], used: u32, product, normal: f64) -> u32:
+	facets fuel
+	let c=134217729.0*product
+	let hi=c-(c-product)
+	let next=p3_mesh_insert(edit parts:, used:, term: hi*normal)
+	return p3_mesh_insert(edit parts:, used: next, term: (product-hi)*normal)
+
+fn p3_mesh_determinant(edit parts: Slice[f64], used: u32, u, v, n: PcPoint) -> u32:
+	facets fuel
+	var count=used
+	for i in 0..<3:
+		let j=(i+1)%3
+		let k=(i+2)%3
+		let normal=p3_mesh_component(v: n, i:)
+		let a=p3_mesh_component(v: u, i: j)*p3_mesh_component(v:, i: k)
+		let b= -p3_mesh_component(v: u, i: k)*p3_mesh_component(v:, i: j)
+		count=p3_mesh_split(edit parts:, used: count, product: a, normal:)
+		count=p3_mesh_split(edit parts:, used: count, product: b, normal:)
+	return count
+
+fn p3_mesh_edge_area(a, b, n, p, d: PcPoint) -> f64:
+	facets fuel
+	let q=pc_point_add(a: p, b: d)
+	let cross=pc_point_cross(a: pc_point_sub(a:, b: q), b: pc_point_sub(a: b, b: q))
+	let area=pc_point_dot(a: n, b: cross)
+	let scale=pc_point_length_squared(a)+pc_point_length_squared(b)+pc_point_length_squared(p)+pc_point_length_squared(d)
+	if pc_abs64(area)>1.4210854715202004e-14*scale: return area
+	var parts: FixedArray[f64, 60]=fixed_new()
+	let ab=p3_mesh_determinant(edit parts: parts.as_mut_slice(), used: 0, u: a, v: b, n:)
+	let bp=p3_mesh_determinant(edit parts: parts.as_mut_slice(), used: ab, u: b, v: p, n:)
+	let pa=p3_mesh_determinant(edit parts: parts.as_mut_slice(), used: bp, u: p, v: a, n:)
+	let bd=p3_mesh_determinant(edit parts: parts.as_mut_slice(), used: pa, u: b, v: d, n:)
+	let size=p3_mesh_determinant(edit parts: parts.as_mut_slice(), used: bd, u: d, v: a, n:)
+	var sum_value: f64=0.0
+	for j in 0..<size: sum_value=sum_value+parts[j]
+	return sum_value
+
+fn p3_mesh_crossing(p, delta, origin, n: GMV3, r, slop: f32) -> P3MeshCrossing:
+	let start=pc_point_from(p)
+	let travel=pc_point_from(delta)
+	let axis=pc_point_from(n)
+	let norm2=pc_point_length_squared(axis)
+	let len=f64_sqrt(norm2)
+	let height=pc_point_dot(a: pc_point_sub(a: start, b: pc_point_from(origin)), b: axis)
+	let gap=height-f32_to_f64(r)*len
+	let closing= -pc_point_dot(a: travel, b: axis)
+	let pad=f32_to_f64(slop)*len
+	let zero=pc_point_zero()
+	var state=P3MeshCrossing(live: false, start:, travel:, a: zero, b: zero, near: 0.0, far: 0.0, entry: 0.0, concave: false, covered: false, arrived: false, arrival: 0.0)
+	if gap< -pad or closing<=0.0 or gap-closing>pad: return state
+	state.live=true
+	state.near=pc_max64(a: (gap-pad)/closing, b: 0.0)
+	state.far=pc_min64(a: (gap+pad)/closing, b: 1.0)
+	state.a=pc_point_sub(a: start, b: pc_point_mul(a: axis, k: height/norm2))
+	let tangent=pc_point_add(a: travel, b: pc_point_mul(a: axis, k: closing/norm2))
+	state.b=pc_point_add(a: state.a, b: tangent)
+	return state
+
+fn p3_mesh_meets(state: P3MeshCrossing, low, high: GMV3, pad: f64) -> bool:
+	facets fuel
+	var enter: f64=0.0
+	var leave=state.far
+	for j in 0..<3:
+		let a=p3_mesh_component(v: state.a, i: j)
+		let b=p3_mesh_component(v: state.b, i: j)
+		let lo=p3_mesh_component(v: pc_point_from(low), i: j)-pad
+		let hi=p3_mesh_component(v: pc_point_from(high), i: j)+pad
+		if a==b:
+			if not (lo<=a and a<=hi): return false
+		else:
+			let u=(lo-a)/(b-a)
+			let v=(hi-a)/(b-a)
+			enter=pc_max64(a: enter, b: pc_min64(a: u, b: v))
+			leave=pc_min64(a: leave, b: pc_max64(a: u, b: v))
+			if not (enter<=leave): return false
+	return true
+
+fn p3_mesh_through(s: Slice[u32], m: P3Mesh, tri, vertex, offset: u32, n, travel: PcPoint) -> bool:
+	facets fuel
+	var face=tri
+	let count=s[m.incident.start+vertex+1]-s[m.incident.start+vertex]
+	for step in 0..<count:
+		var j: u32=0
+		let at=m.triangles.start+3*face
+		if s[at+1]==vertex: j=1
+		if s[at+2]==vertex: j=2
+		j=(j+offset)%3
+		if (s[m.interior.start+face]&(8<<j))==0:
+			let a=pc_point_from(p3_mesh_corner(s:, m:, tri: face, j:))
+			let b=pc_point_from(p3_mesh_corner(s:, m:, tri: face, j: (j+1)%3))
+			return p3_mesh_edge_area(a:, b:, n:, p: a, d: travel)>0.0 and p3_mesh_concave(s:, m:, tri: face, edge: j)
+		face=s[m.neighbors.start+3*face+j]
+	return false
+
+fn p3_mesh_visit(s: Slice[u32], m: P3Mesh, tri: u32, normal: GMV3, state: P3MeshCrossing) -> P3MeshCrossing:
+	facets fuel
+	let n=pc_point_from(normal)
+	var enter: f64=0.0
+	var leave: f64=1.0
+	var edge: u32=0
+	for j in 0..<3:
+		let a=pc_point_from(p3_mesh_corner(s:, m:, tri:, j:))
+		let b=pc_point_from(p3_mesh_corner(s:, m:, tri:, j: (j+1)%3))
+		let before=p3_mesh_edge_area(a:, b:, n:, p: state.start, d: pc_point_zero())
+		let after=p3_mesh_edge_area(a:, b:, n:, p: state.start, d: state.travel)
+		if before<0.0 and after<0.0: return state
+		if before<0.0:
+			let t=before/(before-after)
+			if t>enter:
+				enter=t
+				edge=j
+		else if after<0.0:
+			leave=pc_min64(a: leave, b: before/(before-after))
+		if enter>=leave: return state
+	var local=3+edge
+	for k in 0..<2:
+		let j=(edge+k)%3
+		let corner=pc_point_from(p3_mesh_corner(s:, m:, tri:, j:))
+		if p3_mesh_edge_area(a: state.start, b: corner, n:, p: state.start, d: state.travel)==0.0:
+			local=j
+			break
+	let internal=(s[m.interior.start+tri]&(1<<local))!=0
+	var hit=state
+	if (enter<state.near or (internal and enter==state.near)) and state.near<leave: hit.covered=true
+	if enter<=0.0 or enter>=state.far or internal: return hit
+	var concave=false
+	if local<3:
+		let vertex=s[m.triangles.start+3*tri+local]
+		concave=p3_mesh_through(s:, m:, tri:, vertex:, offset: 0, n:, travel: state.travel) and p3_mesh_through(s:, m:, tri:, vertex:, offset: 2, n:, travel: state.travel)
+	else:
+		concave=p3_mesh_concave(s:, m:, tri:, edge:)
+	if enter<state.near:
+		if enter>state.entry:
+			hit.entry=enter
+			hit.concave=concave
+	else if concave:
+		let t=0.5*(enter+pc_min64(a: leave, b: state.far))
+		if not hit.arrived or t<hit.arrival: hit.arrival=t
+		hit.arrived=true
+	return hit
+
+fn p3_mesh_has_point(state: P3MeshCrossing) -> bool:
+	return (state.covered and state.concave) or state.arrived
+
+fn p3_mesh_crossed_point(state: P3MeshCrossing) -> GMV3:
+	var t=state.arrival
+	if state.covered and state.concave: t=state.near
+	let d=pc_point_sub(a: state.b, b: state.a)
+	return pc_point_to_vec(pc_point_add(a: state.a, b: pc_point_mul(a: d, k: t)))

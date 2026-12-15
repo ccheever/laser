@@ -1,0 +1,62 @@
+// Typed keys and rows are opaque loans. A candidate is a ticket in a
+// temporary K directory, even if both versions have the same slot.
+// Stream 1 asks the store for differing slots, 2 merges directories
+// skipping shared subtrees, 3 merges without skipping. Zero refuses.
+@export_abi
+pub fn gc_pages_diff_stream(state, before: GcPagesControl, depth, previous: u32) -> u32:
+	if not gc_pages_allowed(state) or not gc_pages_allowed(before): return 0
+	if state.unit!=before.unit: return 0
+	if state.unit==0: return 1
+	if gc_pages_skip(state:, depth:, previous:): return 2
+	return 3
+
+// For each differing slot ask for both stored keys, even if the first
+// was absent. Commands 1, 2 borrow current and old respectively. 3, 4
+// offer the borrowed key to the candidate directory. Zero ends a slot.
+@export_abi
+pub fn gc_pages_borrow_key(command: u32, present: bool) -> u32:
+	if command==1 and present: return 3
+	if command==2 and present: return 4
+	if command==1 or command==3: return 2
+	return 0
+
+// The first differing pair retains both spellings of the stored key.
+// A missing side borrows the other key. Only the present side supplies
+// a value. A caller looking for the first change still finishes the
+// walk, including work charges and effects of later game codecs.
+record GcPagesObservation:
+	visit: u32
+	left: u32
+	right: u32
+
+@export_abi
+pub fn gc_pages_observe(state: GcPagesControl, now, was: Slice[u8], current, previous, held: bool) -> GcPagesObservation:
+	facets fuel
+	var result=GcPagesObservation(visit: 0, left: 0, right: 0)
+	if not current and not previous: return result
+	let side=gc_pages_notify(state:, now:, was:, present: current)
+	result.visit=side
+	if side==0 or held: return result
+	result.left=side
+	result.right=side
+	if previous: result.right=2
+	return result
+
+// A normal range starts at the supplied key. The two independent
+// injected modes force the first leaf or a fresh search on each step.
+record GcPagesRangePlan:
+	bound: u32
+	reseek: u32
+
+@export_abi
+pub fn gc_pages_range_plan(state: GcPagesControl, bounded: bool) -> GcPagesRangePlan:
+	var plan=GcPagesRangePlan(bound: 0, reseek: 0)
+	if bounded and not gc_pages_fault(state:, tag: 8): plan.bound=1
+	if gc_pages_fault(state:, tag: 9): plan.reseek=1
+	return plan
+
+// Constants required in the static type binding. Runtime descriptor
+// requests use gc_pages_field for the same ids and child selection.
+@export_abi
+pub fn gc_pages_inline() -> bool:
+	return GC_PAGES_INLINE

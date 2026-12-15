@@ -1,0 +1,78 @@
+@export_abi
+pub fn test_g2_picture_sets() -> bool:
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[1]=42
+	let bad: u64=0xffffffffffffffff
+	if g2_picture_past(w: 77, slot: 2, id: 42, computed: false, ids: ids.as_slice())!=bad: return false
+	if g2_picture_past(w: 77, slot: 2, id: 9, computed: true, ids: ids.as_slice())!=bad: return false
+	if g2_picture_past(w: 77, slot: 2, id: 9, computed: false, ids: ids.as_slice())!=16462: return false
+	let empty=ids.as_slice().take(0)
+	if g2_picture_rows(w: 8192, h: 8192, line: 0x3f800000, base: 0, glyphs: empty, pairs: empty)!=0: return false
+	if g2_picture_rows(w: 8193, h: 1, line: 0, base: 0, glyphs: empty, pairs: empty)!=297: return false
+	if g2_picture_rows(w: 1, h: 8193, line: 0, base: 0, glyphs: empty, pairs: empty)!=297: return false
+	return g2_picture_rows(w: 1, h: 1, line: 0, base: 0, glyphs: empty, pairs: empty)==285
+
+@export_abi
+pub fn test_g2_shelf_requests() -> bool:
+	if g2_kept_grid(found: false, own: true, grid: false, cols: 2, rows: 3)!=0: return false
+	if g2_kept_grid(found: true, own: false, grid: false, cols: 2, rows: 3)!=0: return false
+	if g2_kept_grid(found: true, own: true, grid: false, cols: 2, rows: 3)!=0x100000001: return false
+	if g2_kept_grid(found: true, own: true, grid: true, cols: 2, rows: 3)!=0x300000002: return false
+	if g2_shelf_plan(nearest: 0, linear: 0, wait: false, kept: false)!=4: return false
+	if g2_shelf_plan(nearest: 1, linear: 0, wait: true, kept: false)!=13: return false
+	if g2_shelf_plan(nearest: 0, linear: 1, wait: true, kept: false)!=14: return false
+	if g2_shelf_plan(nearest: 1, linear: 1, wait: false, kept: true)!=20: return false
+	for i in 0..<4:
+		if g2_region_source(tag: i, layers: false)!=1: return false
+		if (g2_region_source(tag: i, layers: true)==2)!=(i>=2): return false
+	var uv: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 48]=fixed_new()
+	for i in 0..<4: uv[i]=4+i
+	if g2_picture_payload(px: 2, py: 3, sample: 10, kind: 11, uv: uv.as_slice().take(3), edit dst: dst.as_mut_slice()): return false
+	if not g2_picture_payload(px: 2, py: 3, sample: 10, kind: 11, uv: uv.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for j in 0..<12:
+		var expect=j
+		if j<2: expect=0x3f800000
+		if j==8 or j==9: expect=0
+		if dst.as_slice().read_u32_le(j*4)!=expect: return false
+	return true
+
+@export_abi
+pub fn test_g2_layer_plans() -> bool:
+	if g2_picture_word(wait: false, unready: true, kept: true, place: 1, layer: 0)!=0x100000000: return false
+	if g2_picture_word(wait: true, unready: true, kept: true, place: 1, layer: 0)!=0: return false
+	if g2_picture_word(wait: false, unready: false, kept: false, place: 1, layer: 0)!=13: return false
+	if g2_picture_word(wait: false, unready: false, kept: false, place: 2, layer: 255)!=0xff0b: return false
+	if g2_picture_word(wait: false, unready: false, kept: false, place: 3, layer: 7)!=0x70c: return false
+	if g2_picture_pivot(frame: 0, seed: false, px: 2, py: 1, w: 4, h: 4, flip: 3, previous: 17)!=17: return false
+	if g2_picture_pivot(frame: 0x80000000, seed: false, px: 2, py: 1, w: 4, h: 4, flip: 0, previous: 17)!=0x3f4000003f000000: return false
+	if g2_picture_pivot(frame: 0, seed: true, px: 0xfffffffe, py: 1, w: 4, h: 4, flip: 3, previous: 17)!=0x3e8000003fc00000: return false
+	let bindings=b"\x00\x01\x02\x00\x03\x04\x05\x06\x07\x00"
+	for i in 0..<10:
+		if g2_binding(binding: i+5)!=as_u32(bindings[i]): return false
+	if g2_layer_write(own: true, linear: true, layer: 7)!=2: return false
+	if g2_layer_write(own: false, linear: false, layer: 7)!=0x700000000: return false
+	return g2_layer_write(own: false, linear: true, layer: 9)==0x900000001
+
+@export_abi
+pub fn test_g2_layer_windows() -> bool:
+	var keys: FixedArray[u64, 4]=fixed_new()
+	keys[3]=0x100000000
+	if g2_glyph_slot(handle: 0x100000000, keys: keys.as_slice())!=3: return false
+	if g2_glyph_slot(handle: 1, keys: keys.as_slice())!=0xffffffff: return false
+	if g2_glyph_slot(handle: 1, keys: keys.as_slice().take(3))!=259: return false
+	if g2_layer_window(layer: 2, count: 2, w: 4, h: 7, edit span: keys.as_mut_slice().take_mut(2)): return false
+	if g2_layer_window(layer: 1, count: 2, w: 4, h: 7, edit span: keys.as_mut_slice()): return false
+	if g2_layer_window(layer: 1, count: 2, w: 0, h: 7, edit span: keys.as_mut_slice().take_mut(2)): return false
+	if not g2_layer_window(layer: 1, count: 2, w: 4, h: 7, edit span: keys.as_mut_slice().take_mut(2)): return false
+	if keys[0]!=112 or keys[1]!=224: return false
+	var b: FixedArray[u8, 48]=fixed_new()
+	for i in 0..<16:
+		let result=g2_layer_visibility(meta: i, colour: 0xcd010203, debug: true, bytes: b.as_slice())
+		if i==0 or (i>10 and i<14):
+			if result!=0xcdff00ff00000002: return false
+		else:
+			if result!=1: return false
+	if g2_layer_visibility(meta: 12, colour: 0, debug: false, bytes: b.as_slice())!=0: return false
+	b[16]=1
+	return g2_layer_visibility(meta: 12, colour: 0, debug: false, bytes: b.as_slice())==1

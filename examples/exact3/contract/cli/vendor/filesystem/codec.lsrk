@@ -1,0 +1,57 @@
+const FS_HEX: Slice[u8]=b"0123456789abcdef"
+
+// The input lives in the same store as the final result. Lend a
+// separate K arena to the base codec so the slices cannot overlap.
+fn fs_base64(edit io: FsIo, edit b: Slice[u8], p: u32, decode: bool) -> u32:
+	facets no_gc, fuel
+	if io.err!=0: return 0
+	let n=fs_len(b:, p:)
+	var cap=n/4*3
+	if not decode:
+		if n>3221225466: return fs_fail(edit io:, code: FS_FULL)
+		cap=(n+2)/3*4
+	let r=fs_space(edit io:, cap: b.len, n: cap)
+	if r==0: return 0
+	var dst: Arena[u8]=arena_new(cap)
+	for i in 0..<cap:
+		if not dst.push(0): return fs_fail(edit io:, code: FS_FULL)
+	let size=fs_convert(b:, p:, n:, decode:, edit dst: dst.as_mut_slice())
+	if size<0: return fs_fail(edit io:, code: 10003)
+	let count=as_u32(size)
+	for i in 0..<count: b[r+4+i]=dst.at(i)
+	return fs_finish(edit b:, p: r, n: count)
+
+fn fs_decode(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	return fs_base64(edit io:, edit b:, p:, decode: true)
+
+fn fs_encode(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	return fs_base64(edit io:, edit b:, p:, decode: false)
+
+fn fs_sha(edit io: FsIo, edit b: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	let r=fs_space(edit io:, cap: b.len, n: 64)
+	if r==0: return 0
+	let digest=fs_hash_span(b:, p:)
+	for i in 0..<32:
+		b[r+4+2*i]=FS_HEX[as_u32(digest[i])>>4]
+		b[r+5+2*i]=FS_HEX[as_u32(digest[i])&15]
+	return fs_finish(edit b:, p: r, n: 64)
+
+fn fs_convert(b: Slice[u8], p, n: u32, decode: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var size: i64=0
+	let rest=b.tail(p+4)
+	let s=rest.take(n)
+	if decode:
+		size=base_decode64(s:, edit dst:)
+	else:
+		size=base_encode64(s:, edit dst:)
+	return size
+
+fn fs_hash_span(b: Slice[u8], p: u32) -> FixedArray[u8, 32]:
+	facets no_gc, fuel
+	let t=b.tail(p+4)
+	let s=t.take(fs_len(b:, p:))
+	return sha256_digest(s)

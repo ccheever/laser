@@ -1,0 +1,258 @@
+// The result prefix is followed by visited marks and a LIFO stack of
+// (node,arm) pairs. A short stack is retryable with a larger loan.
+fn cp_sites_push(p: Slice[u32], at,top: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len-top<2: return CP_SITES_NONE
+	dst[top]=p[at]
+	dst[top+1]=p[at+1]
+	return top+2
+
+fn cp_sites_expand(p: Slice[u32], r,pos: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var top=pos
+	let nd=p[8]
+	let nu=p[10]
+	let nf=p[12]
+	let ns=p[14]
+	for i in 0..<nd:
+		if cp_sites_region(p:,arm:p[p[9]+i])!=r: continue
+		for j in 0..<nu:
+			let u=p[11]+3*j
+			if p[u+2]==i:
+				top=cp_sites_push(p:,at:u,top:,edit dst:)
+				if top==CP_SITES_NONE: return CP_SITES_NONE
+	for i in 0..<nf:
+		let f=p[13]+2*i
+		if p[f]==CP_SITES_NONE or cp_sites_region(p:,arm:p[f])!=r: continue
+		let u=p[11]+3*p[f+1]
+		for j in 0..<ns:
+			let sl=p[15]+3*j
+			if p[sl+2]==p[u+2]:
+				top=cp_sites_push(p:,at:sl,top:,edit dst:)
+				if top==CP_SITES_NONE: return CP_SITES_NONE
+		top=cp_sites_push(p:,at:u,top:,edit dst:)
+		if top==CP_SITES_NONE: return CP_SITES_NONE
+	return top
+
+pub fn cp_ancestor_nodes(p: Slice[u32], start,first: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let nn=p[0]
+	let na=p[4]
+	if not cp_sites_opt(id:start,count:nn) or not cp_sites_opt(id:first,count:na): return 1
+	let marks=nn+1
+	let base=marks+nn+na
+	if dst.len<base+2: return 2
+	for i in 0..<base: dst[i]=0
+	var count: u32=0
+	var top=base+2
+	dst[base]=start
+	dst[base+1]=first
+	while true:
+		if top<=base: break
+		top-=2
+		let id=dst[top]
+		let arm=dst[top+1]
+		if id!=CP_SITES_NONE:
+			if dst[marks+id]!=0: continue
+			dst[marks+id]=1
+			count+=1
+			dst[count]=id
+			top=cp_sites_push(p:,at:cp_sites_node(p:,id:),top:,edit dst:)
+			continue
+		if arm==CP_SITES_NONE or dst[marks+nn+arm]!=0: continue
+		dst[marks+nn+arm]=1
+		let r=cp_sites_region(p:,arm:)
+		if p[r]!=CP_SITES_NONE or p[r+1]!=CP_SITES_NONE:
+			top=cp_sites_push(p:,at:r,top:,edit dst:)
+			continue
+		top=cp_sites_expand(p:,r:,pos:top,edit dst:)
+		if top==CP_SITES_NONE: return 2
+	dst[0]=count
+	return 0
+
+fn cp_sites_native_paragraph(p: Slice[u32], id: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let rc=cp_ancestor_nodes(p:,start:id,first:CP_SITES_NONE,edit dst:)
+	if rc!=0: return rc
+	let count=dst[0]
+	dst[0]=0
+	let nn=p[0]
+	var any=false
+	for i in 0..<nn:
+		if p[cp_sites_node(p:,id:i)+9]==1: any=true
+	for i in 0..<count:
+		let at=dst[i+1]
+		let n=cp_sites_node(p:,id:at)
+		let ty=p[n+2]
+		if p[n+9]==1 or (at!=id and (ty==8 or ty==6 or ty==1 or ty==5)): return 0
+		let nb=p[n+4]
+		for j in 0..<nb:
+			let v=cp_sites_binding(p:,id:p[n+3]+j)
+			if any and (p[v]==65623 or p[v]==65604) and p[v+2]==CP_SITES_NONE: return 0
+	dst[0]=1
+	return 0
+
+fn cp_sites_ink_style(s: u32) -> bool:
+	return s<=5 or (s>=10 and s<=13) or s==18 or s==48 or (s>=60 and s<=62) or (s>=64 and s<=70) or s==75 or s==76 or s==117 or s==133 or s==143 or s==157 or s==158 or s==179
+
+fn cp_sites_foreground_text(p: Slice[u32], n: u32) -> bool:
+	facets fuel
+	if p[n+2]!=1 or p[n+6]!=0: return false
+	let nb=p[n+4]
+	for j in 0..<nb:
+		let b=cp_sites_binding(p:,id:p[n+3]+j)
+		let k=p[b]
+		if k==14: return false
+		if k>=CP_SITES_STYLE and p[b+14]==0 and p[b+1]==1 and not cp_sites_ink_style(k-CP_SITES_STYLE): return false
+	var at=n
+	let nn=p[0]
+	for i in 0..<nn:
+		let id=cp_sites_enclosing_row(p:,n:at)
+		if id==CP_SITES_NONE: return true
+		at=cp_sites_node(p:,id:)
+		let ty=p[at+2]
+		if ty==8 or ty==5 or ty==1: return false
+	return false
+
+pub fn cp_site_section_header(p: Slice[u32], n: u32) -> bool:
+	if cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=7: return false
+	let section=cp_sites_enclosing_row(p:,n:)
+	if section==CP_SITES_NONE: return false
+	let s=cp_sites_node(p:,id:section)
+	if cp_sites_literal(p:,n:s,key:CP_SITES_TAG)!=8: return false
+	let list=cp_sites_enclosing_row(p:,n:s)
+	return list!=CP_SITES_NONE and p[cp_sites_node(p:,id:list)+2]==4
+
+fn cp_sites_placeholder(p: Slice[u32], n: u32) -> u32:
+	let b=cp_sites_last(p:,n:,key:65741,written:false)
+	if b==CP_SITES_NONE or p[b+2]==CP_SITES_NONE: return CP_SITES_NONE
+	return (b-p[3])/15
+
+fn cp_site_control(site: CpSite) -> u32:
+	return site.control
+
+@export_abi
+pub fn cp_sites_axes(linked: bool, axes: u32) -> u32:
+	if linked: return axes
+	return 0
+
+fn cp_site_with_styles(p: Slice[u32], id,axes,colour: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if dst.len<8: return 2
+	if axes>3 or not cp_sites_opt(id:colour,count:1): return 1
+	let n=cp_sites_node(p:,id:)
+	var content=false
+	let nb=p[n+4]
+	for i in 0..<nb:
+		let b=cp_sites_binding(p:,id:p[n+3]+i)
+		if p[n+2]==5 and p[b]==65616 and p[b+3]==11: content=true
+	let site=CpSite(declaration:id,node_type:as_u8(p[n+2]),control:cp_sites_literal_prop(p:,n:,key:CP_SITES_TYPE),root:as_u8(cp_sites_bit(p[n]==CP_SITES_NONE and p[n+1]==CP_SITES_NONE)),clips:as_u8(cp_sites_bit(axes==3)),placeholder_colour:colour,press:as_u8(cp_sites_bit(cp_sites_event(p:,n:,kind:0))),content_sizing:as_u8(cp_sites_bit(content)))
+	dst[0]=site.declaration
+	dst[1]=as_u32(site.node_type)
+	dst[2]=cp_site_control(site)
+	dst[3]=as_u32(site.root)
+	dst[4]=as_u32(site.clips)
+	dst[5]=site.placeholder_colour
+	dst[6]=as_u32(site.press)
+	dst[7]=as_u32(site.content_sizing)
+	return 0
+
+fn cp_sites_editor_sizing(p: Slice[u32], n,word: u32) -> bool:
+	if p[n+2]!=5 or cp_sites_literal(p:,n:,key:CP_SITES_TAG)!=9: return false
+	return word==10 or (word==11 and cp_sites_has(p:,n:,key:17) and cp_sites_event(p:,n:,kind:37))
+
+pub fn cp_button_box(p: Slice[u32], n: u32) -> bool:
+	return p[n+2]==6 and cp_sites_literal_prop(p:,n:,key:14)==CP_SITES_NONE
+
+fn cp_sites_dialog_block(p: Slice[u32], n: u32) -> bool:
+	return p[n+2]==0 and cp_sites_literal(p:,n:,key:CP_SITES_TAG)==12
+
+fn cp_sites_popover_block(p: Slice[u32], n: u32) -> bool:
+	if p[n+2]!=0 or cp_sites_literal_prop(p:,n:,key:45)==CP_SITES_NONE: return false
+	let last=cp_sites_last(p:,n:,key:CP_SITES_POSITION,written:true)
+	return last==CP_SITES_NONE or p[last+3]!=13
+
+fn cp_sites_table_part(p: Slice[u32], n: u32) -> u32:
+	let tag=cp_sites_literal(p:,n:,key:CP_SITES_TAG)
+	if p[n+2]!=0 or tag<14 or tag>21: return CP_SITES_NONE
+	if tag==21: return 21
+	return tag+1
+
+fn cp_sites_form_control(p: Slice[u32], n: u32) -> u32:
+	if p[n+2]!=8: return CP_SITES_NONE
+	let ty=cp_sites_literal(p:,n:,key:CP_SITES_TYPE)
+	if ty==22 or ty==23: return CP_SITES_NONE
+	if ty==24: return 31
+	if ty==25: return 29
+	if ty==26: return 30
+	if ty>=27 and ty<=29: return ty+5
+	if ty!=30 and cp_sites_literal(p:,n:,key:CP_SITES_ROLE)==31: return 28
+	return 27
+
+fn cp_sites_button(p: Slice[u32], n: u32) -> bool:
+	return p[n+2]==8 and cp_sites_literal(p:,n:,key:CP_SITES_TYPE)==22
+
+@export_abi
+pub fn cp_sites_may_emit_none(code: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<code.len:
+		let op=as_u32(code[i])
+		if op>=CE_WIDTH.len or op==3: return true
+		i+=1
+		let width=as_u32(CE_WIDTH[op])
+		if width>code.len-i: return true
+		i+=width
+	return false
+
+fn cp_sites_progress(p: Slice[u32], code: Slice[u8], n: u32) -> u32:
+	facets fuel
+	if p[n+2]!=8 or cp_sites_literal(p:,n:,key:CP_SITES_TYPE)!=23: return CP_SITES_NONE
+	var kind: u32=8
+	let nb=p[n+4]
+	for i in 0..<nb:
+		let v=cp_sites_binding(p:,id:p[n+3]+i)
+		if p[v]==17 or p[v]==274:
+			if cp_sites_may_emit_none(code.tail(p[v+8]).take(p[v+9])): return CP_SITES_NONE
+			kind=9
+	return kind
+
+fn cp_sites_timed_progress(p: Slice[u32], n: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	dst[0]=0
+	if p[n+2]!=8 or cp_sites_literal(p:,n:,key:CP_SITES_TYPE)!=23: return 0
+	let nb=p[n+4]
+	for i in 0..<nb:
+		let key=p[cp_sites_binding(p:,id:p[n+3]+i)]
+		if key==274 or key==275:
+			if dst[0]>=dst.len-1: return 2
+			dst[0]+=1
+			dst[dst[0]]=key
+	return 0
+
+// The catalogue supplies ordinary and list-specific Lower::Node replies.
+fn cp_sites_selected_layout_kind(p: Slice[u32], code: Slice[u8], n,flags,rows: u32) -> u32:
+	if cp_sites_button(p:,n:): return 3
+	let progress=cp_sites_progress(p:,code:,n:)
+	if progress!=CP_SITES_NONE: return progress
+	let form=cp_sites_form_control(p:,n:)
+	if form!=CP_SITES_NONE: return form
+	if cp_button_box(p:,n:): return 7
+	if cp_sites_dialog_block(p:,n:): return 13
+	if cp_sites_popover_block(p:,n:): return 22
+	let part=cp_sites_table_part(p:,n:)
+	if part!=CP_SITES_NONE: return part
+	let usual=flags&255
+	if usual<35: return usual
+	if usual==255:
+		if p[n+2]==2:
+			if p[22]==1: return 0
+			if p[25]==1 or (rows&131072)!=0: return 12
+		let list=(flags>>8)&255
+		if (flags&65536)!=0 and list<35: return list
+	if (rows&2097152)!=0: return 0
+	return CP_SITES_NONE
+
+@export_abi
+pub fn cp_sites_control_id(id,count: u32) -> u32:
+	if id>=count: return CP_SITES_NONE
+	return id

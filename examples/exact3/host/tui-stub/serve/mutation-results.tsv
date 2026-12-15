@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+serve.lsrk	4	1	kind==1	true	refused
+serve.lsrk	4	1	kind==1	false	refused
+serve.lsrk	5	1	len!=0 and tail[len-1]==47	false	refused
+serve.lsrk	15	1	>	>=	refused
+serve.lsrk	15	1	or	and	refused
+serve.lsrk	18	1	==	!=	refused
+serve.lsrk	19	1	"gr_starts(s: raw,p: b""https://"")"	false	refused
+serve.lsrk	20	1	"gr_starts(s: raw,p: b""http://"")"	false	refused
+serve.lsrk	27	1	>	>=	refused
+serve.lsrk	38	1	s.len<4 or op>4	false	refused
+serve.lsrk	38	1	>	>=	refused
+serve.lsrk	38	1	s.len<4 or op>4	true	refused
+serve.lsrk	38	1	<	<=	refused
+serve.lsrk	39	1	s[1]>s[0] or s[3]>s[0]-s[1] or s[2]>1	true	refused
+serve.lsrk	39	1	s[1]>s[0] or s[3]>s[0]-s[1] or s[2]>1	false	refused
+serve.lsrk	39	1	>	>=	refused
+serve.lsrk	40	1	op==0 and s[3]!=0	true	refused
+serve.lsrk	41	1	==	!=	refused
+serve.lsrk	45	1	op>=3	false	refused
+serve.lsrk	45	1	op>=3	true	refused
+serve.lsrk	45	1	>=	>	refused
+serve.lsrk	52	1	==	!=	refused
+serve.lsrk	54	1	>	>=	refused
+serve.lsrk	57	1	op==0	false	refused
+serve.lsrk	57	1	==	!=	refused
+serve.lsrk	61	1	==	!=	refused
+serve.lsrk	63	1	notify	false	refused
+serve.lsrk	72	1	not upgrade	false	refused
+serve.lsrk	72	1	not upgrade	true	refused
+serve.lsrk	72	1	not	(removed)	refused
+serve.lsrk	73	1	(flags&1)!=0	false	refused
+serve.lsrk	74	1	(flags&2)==0	true	refused
+serve.lsrk	76	1	==	!=	refused
+serve.lsrk	77	1	==	!=	refused
+serve.lsrk	77	1	(flags&2)==0	true	refused
+serve.lsrk	77	1	(flags&2)==0	false	refused
+serve.lsrk	78	1	(flags&4)!=0	true	refused
+serve.lsrk	78	1	(flags&4)!=0	false	refused
+serve.lsrk	79	1	(flags&8)==0	false	refused
+serve.lsrk	79	1	==	!=	refused

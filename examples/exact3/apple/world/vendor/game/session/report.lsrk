@@ -1,0 +1,36 @@
+fn gs_abs_f32(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)&2147483647)
+
+fn gs_edge(x: f32, limit: u32) -> u32:
+	let half: f32=0.5
+	let v=x-half
+	if not (v>0.0): return 0
+	let wide=f32_to_f64(v)
+	let bound=i64_to_f64(as_i64(limit))
+	if wide>=bound: return limit
+	let base=f64_to_i64_sat(wide)
+	if i64_to_f64(base)<wide: return as_u32(base)+1
+	return as_u32(base)
+
+@export_abi
+pub fn gs_perimeter(left, top, right, bottom: f32) -> f32:
+	let two: f32=2.0
+	return two*(gs_abs_f32(right-left)+gs_abs_f32(bottom-top))
+
+// Pack the pixel's RGBA below its depth. Last writer wins equal depth.
+// The caller lends a zeroed plane for a whole report.
+@export_abi
+pub fn gs_paint(edit plane: Slice[u64], width, height: u32, left, top, right, bottom, depth: f32, tint: u32) -> bool:
+	facets fuel
+	if width!=0 and height>plane.len/width: return false
+	let x0=gs_edge(x: left, limit: width)
+	let x1=gs_edge(x: right, limit: width)
+	let y0=gs_edge(x: top, limit: height)
+	let y1=gs_edge(x: bottom, limit: height)
+	let value=(as_u64(f32_to_bits(depth))<<32)|as_u64(tint)
+	if x1<=x0 or y1<=y0: return true
+	for y in y0..<y1:
+		for x in x0..<x1:
+			let i=y*width+x
+			if depth>=f32_from_bits(as_u32(plane[i]>>32)): plane[i]=value
+	return true

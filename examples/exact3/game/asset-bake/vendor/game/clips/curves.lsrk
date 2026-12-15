@@ -1,0 +1,185 @@
+@export_abi
+pub fn gcx_first(n: u64) -> GcxWindow:
+	if n==0: return GcxWindow(low: 0, high: 0, index: 0, action: 5)
+	return GcxWindow(low: 0, high: n, index: n/2, action: 0)
+
+@export_abi
+pub fn gcx_next(window: GcxWindow, n, pos: u64, tick, interp: u32) -> GcxWindow:
+	let at=as_u64(tick)<<16
+	var w=window
+	if w.action==0:
+		if at<=pos:
+			w.low=w.index+1
+		else:
+			w.high=w.index
+		if w.low<w.high:
+			w.index=w.low+(w.high-w.low)/2
+			return w
+		w.action=1
+		w.index=0
+		if w.low>0: w.index=w.low-1
+		return w
+	if w.action==1:
+		w.action=3
+		if w.low>0 and w.low<n and at!=pos and interp!=0:
+			w.index=w.low
+			w.action=2
+		return w
+	if w.action==2: w.action=4
+	return w
+
+// A completed key loan is held or interpolated at K's request.
+// The host only returns the requested fields in declaration order.
+@export_abi
+pub fn gcx_hold(v: Slice[f32], interp: u32) -> GcxValue:
+	if v.len<4: return gcx_empty()
+	return gcx_value(q: gcx_quat(v:, i: 0), steps: interp==0)
+
+// The ABI supports a packed loan or an indexed supplier using first/next.
+// Each packed key has tick, interpolation tag and three four-lane vectors.
+@export_abi
+pub fn gcx_curve_sample(kind: u32, keys: Slice[u32], pos: u64) -> GcxValue:
+	facets fuel
+	let n=keys.len/14
+	if n==0 or keys.len%14!=0: return gcx_empty()
+	var w=gcx_first(as_u64(n))
+	var v: FixedArray[f32, 16]=fixed_new()
+	var start: u32=0
+	var interp: u32=0
+	// At most 32 halvings and two value reads for a u32 key count.
+	for request in 0..<34:
+		if w.action>=3: break
+		let offset=as_u32(w.index)*14
+		let tick=keys[offset]
+		let tag=keys[offset+1]
+		if w.action==1:
+			start=tick
+			interp=tag
+			for i in 0..<4:
+				v[i]=f32_from_bits(keys[offset+2+i])
+				v[8+i]=f32_from_bits(keys[offset+6+i])
+				v[12+i]=f32_from_bits(keys[offset+10+i])
+		if w.action==2:
+			for i in 0..<4:
+				v[4+i]=f32_from_bits(keys[offset+2+i])
+			return gcx_interpolate(kind:, interp:, start:, end: tick, pos:, v: v.as_slice(), ignore_tangents: false)
+		w=gcx_next(window: w, n: as_u64(n), pos:, tick:, interp: tag)
+	if w.action!=3: return gcx_empty()
+	return gcx_hold(v: v.as_slice(), interp:)
+
+fn gcx_positive(q: GMQuat) -> GMQuat:
+	var big=q.x
+	if gm_mag(q.y)>gm_mag(big): big=q.y
+	if gm_mag(q.z)>gm_mag(big): big=q.z
+	if gm_mag(q.w)>gm_mag(big): big=q.w
+	let zero: f32=0.0
+	if big<zero: return GMQuat(x: -q.x, y: -q.y, z: -q.z, w: -q.w)
+	return q
+
+// One Jacobi rotation of a symmetric 3x3 Gram matrix and the
+// accumulated eigenvector basis. Read a pair before writing either side.
+fn gcx_rotate(edit b: Slice[f64], edit v: Slice[f64], p, r: u32, trace: f64) -> bool:
+	let cross=b[p*3+r]
+	if gcx_abs(cross)<=1.0e-12*trace: return false
+	let theta=(b[r*4]-b[p*4])/(2.0*cross)
+	var sign: f64=1.0
+	if (f64_to_bits(theta)>>63)!=0: sign= -1.0
+	let t=sign/(gcx_abs(theta)+f64_sqrt(theta*theta+1.0))
+	let c=1.0/f64_sqrt(t*t+1.0)
+	let s=t*c
+	for k in 0..<3:
+		let i=k*3+p
+		let j=k*3+r
+		let x=b[i]
+		let y=b[j]
+		b[i]=c*x-s*y
+		b[j]=s*x+c*y
+		let a=v[i]
+		let d=v[j]
+		v[i]=c*a-s*d
+		v[j]=s*a+c*d
+	for k in 0..<3:
+		let i=p*3+k
+		let j=r*3+k
+		let x=b[i]
+		let y=b[j]
+		b[i]=c*x-s*y
+		b[j]=s*x+c*y
+	b[p*3+r]=0.0
+	b[r*3+p]=0.0
+	return true
+
+fn gcx_mean(values, weights: Slice[f32], winner, seed: u32) -> GMQuat:
+	let n=weights.len
+	var roots: FixedArray[f64, 3]=fixed_new()
+	var b: FixedArray[f64, 9]=fixed_new()
+	var v: FixedArray[f64, 9]=fixed_new()
+	for i in 0..<n:
+		roots[i]=f64_sqrt(f32_to_f64(weights[i]))
+		v[i*4]=1.0
+	for i in 0..<n:
+		for j in 0..<n:
+			var dot: f64=0.0
+			for k in 0..<4:
+				dot+=f32_to_f64(values[4*i+k])*f32_to_f64(values[4*j+k])
+			b[i*3+j]=roots.at(i)*roots.at(j)*dot
+	let trace=b.at(0)+b.at(4)+b.at(8)
+	for sweep in 0..<6:
+		let ab=gcx_rotate(edit b: b.as_mut_slice(), edit v: v.as_mut_slice(), p: 0, r: 1, trace:)
+		if n==3:
+			let ac=gcx_rotate(edit b: b.as_mut_slice(), edit v: v.as_mut_slice(), p: 0, r: 2, trace:)
+			let bc=gcx_rotate(edit b: b.as_mut_slice(), edit v: v.as_mut_slice(), p: 1, r: 2, trace:)
+		if seed==15: break
+	var first: u32=0
+	for i in 1..<n:
+		if b.at(i*4)>b.at(first*4): first=i
+	var second: f64=0.0
+	for i in 0..<n:
+		if i!=first and b.at(i*4)>second: second=b.at(i*4)
+	let top=b.at(first*4)
+	if top-second<=0.001*top and seed!=16:
+		return gcx_positive(gcx_quat(v: values, i: winner*4))
+	var mean: FixedArray[f32, 4]=fixed_new()
+	for k in 0..<4:
+		var sum64: f64=0.0
+		for i in 0..<n:
+			let u=roots.at(i)*v.at(i*3+first)
+			sum64+=u*f32_to_f64(values[i*4+k])
+		mean[k]=f64_to_f32(sum64)
+	return gcx_positive(gm_q_normalize(gcx_quat(v: mean.as_slice(), i: 0)))
+
+@export_abi
+pub fn gcx_curve_blend(kind: u32, values, weights: Slice[f32], steps: Slice[u8], seed: u32) -> GcxValue:
+	let n=weights.len
+	if n==0 or n>3: return gcx_empty()
+	if steps.len!=n or values.len!=n*4: return gcx_empty()
+	var winner: u32=0
+	var stepping=true
+	var total: f64=0.0
+	let zero: f32=0.0
+	for i in 0..<n:
+		if not gm_finite(weights[i]) or weights[i]<=zero: return gcx_empty()
+		if weights[i]>weights[winner]: winner=i
+		if steps[i]==0: stepping=false
+		total+=f32_to_f64(weights[i])
+	if n==1 or (stepping and (kind==5 or seed!=12)):
+		return gcx_value(q: gcx_quat(v: values, i: 4*winner), steps: stepping)
+	if kind==3 and seed!=9:
+		return gcx_value(q: gcx_mean(values:, weights:, winner:, seed:), steps: false)
+	return gcx_average(kind:, values:, weights:, total:)
+
+fn gcx_average(kind: u32, values, weights: Slice[f32], total: f64) -> GcxValue:
+	let n=weights.len
+	let zero: f32=0.0
+	var result: FixedArray[f32, 4]=fixed_new()
+	let first=gcx_quat(v: values, i: 0)
+	for k in 0..<4:
+		var acc: f64=0.0
+		for i in 0..<n:
+			var side=f32_to_f64(weights[i])
+			if kind==3 and gm_q_dot(a: first, b: gcx_quat(v: values, i: i*4))<zero: side= -side
+			acc+=f32_to_f64(values[4*i+k])*side
+		result[k]=f64_to_f32(acc/total)
+	var q=gcx_quat(v: result.as_slice(), i: 0)
+	if kind==3: q=gm_q_normalize(q)
+	return gcx_value(q:, steps: false)

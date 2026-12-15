@@ -1,0 +1,201 @@
+# Secrets port study
+
+## Scope
+
+[observed] The pinned Rust crate exposes memory and file backends,
+credential leases and flights, a lexical Android backup verifier, desktop
+storage and a Windows backend. The experiment substitutes the K library
+for selected production bodies in a scratch tree. Storage tests use
+synthetic values and temporary directories. Shipping Rust and upstream
+tests are unchanged. The Linux run exercises one real dependent,
+exact-pkg-local-auth. The unmodified test name sets must agree.
+
+Coverage follows the 12 paths in the assignment. Its line counts include
+the terminal empty field after the last newline. A check based on physical
+lines first reported desktop.rs as 752 versus 753. Splitting on newline
+matches the full inventory of 7,542. A partial source row's rung describes
+the substituted operations only. Test rows record integrated inputs. The
+K differential functions do not reconstruct every OS observation.
+
+## Compiler and dependencies
+
+[observed] The current compiler and Rust versions are captured by
+check.sh in evidence.json. No secrets hit appeared in SILENT-FINDINGS.md
+or STALE-BASE.tsv. The implementation joins contain no eq_at calls, f32
+calculations, i64 slices or duplicate declarations. Joined K is checked
+with Lean on native64 and wasm32. The new compiler also rejects unresolved
+names. The largest fixed array in the replay is 4,096 bytes and the
+largest implementation arrays are smaller. Wasm tests run in Node.
+
+The arena budget disagreement at byte nine was real on the original
+compiler. The same regression now requires refusal on every arm and on
+Wasm. A second regression checks rollback after a 1,024-byte spill.
+The memory suite can now build on Wasm with its local arenas, while the
+cross-call native owner still requires a separate build. The private
+SecSpot, SecRow and owner methods share declarations in a fixed join.
+
+The three vendored grants files supply validation, integer emission,
+quoted strings and SHA-256. Each matched its original at Laser
+286e1814e by byte comparison. The newer grants checkout changed helper
+dependencies, parse offsets on refusals and visibility. The port keeps
+its original grants revision. It uses the incremental hash interface. The earlier directory and line_hash examples
+served as patterns. No missing Exact3 crate was reimplemented locally.
+Base 006 radix and ignore are copied unchanged. The check compares them
+against the newest published snapshot. Fields, slot and journal are
+local schema code. The Android verifier is also local.
+
+## Ownership and error paths
+
+[observed] The session owns sorted rows and packed bytes. It reserves
+both tails before moving live data and rolls back the unpublished row
+when byte reservation fails. Lookups use binary search. Updates can move
+a linear suffix. A test-only vector holds instrumented fixture keys for
+the original linear control walk. K returns the positions probed on
+each lookup, including output sizing. The adapter charges those actual
+comparisons to the upstream counters. Its unsafe Send implementation
+depends on exclusive ownership and no borrowed pointer surviving a call.
+
+Memory writes request the lock before permitting access, release it
+before a reentrant callback, and request it again after permission.
+A refused predicate wins even when the callback changes lock state.
+Lease attempts precede deadline checks. K selects success, propagation,
+busy or sleep from the host completions. The host supplies the clock,
+performs mutex and descriptor operations and releases Rust guards.
+
+Ordinary staging and OAuth use explicit request loops. A refused write
+remains refused on discard failure. A failed directory sync after
+installation reports unknown durability. The directory protocol retains
+the first observation through the locked inspection. It refuses an
+exposed pinned directory, only removes an empty unpinned one and checks
+the replacement before publication. Host code still walks links and
+checks platform metadata. The private request numbers in the file
+fixtures come from inspected Rust ordering. Public outcomes, visible
+staging, predicates, file modes, inode changes and post-write reads come
+from the Rust harness. These are weaker evidence than a full syscall
+trace. A mode 0400 open produced Permission denied before metadata
+inspection. Its direct mode decision is exercised privately.
+
+The desktop fallback checks the scoped target and probe before routing.
+A locked store never authorizes fallback. The K slot reader validates
+the checksum over ordered entries. It now heapsorts row offsets with the
+input position as a tie breaker and collapses duplicate keys, retaining
+the last value. A single edit may shift a suffix. Unknown fields use
+base_ignore and a local arena for deeply nested containers. This removes
+the prior 128-level rejection. The generator includes 512 nested pairs
+and invalid UTF-8 in ignored strings. K validates known string fields.
+
+A directory lock covers publication. K drives temporary collisions, mode
+setting, writing, sync, rename, audit append and directory sync. A failed
+second symlink check leaves the temporary behind as in the reference.
+The independent publication probe fills all 64 temporary names and
+checks their original contents. It then forces an audit failure with
+a directory at the journal path and checks that the installed value
+remains readable. The next successful change records sequence two.
+
+## Strength of the comparison
+
+[observed] Fixed vectors include the test name literals, seeded names,
+all nine raw Android XML fixtures, sequence and checksum examples,
+corruption, lease and cleanup decisions. The release generator adds
+one million seeded iterations. For names, Android backup and scoped
+targets it calls the original Rust public functions. It compares the
+terminal path component to Rust Path and the revision rule to Rust u64
+parsing and prefix matching. For the journal it decodes public events
+with serde in the oracle. For slots the harness compiles the unmodified
+private definition and hash methods extracted from desktop.rs. The
+production K build does not need that Rust definition. Each iteration
+compares acceptance and returned data, including checksummed bytes on
+successful edits. The input seed and iteration count come from the run.
+Generated comparisons exercise the native release ABI. Only the fixed
+suite is run under all three K execution modes and Wasm.
+
+[limit] The generator cannot establish full diagnostics. In particular
+the corrupt journal reason still differs from serde. The malformed
+journal test compares refusal, not the detailed public text. SecretScope
+and FallbackJournalEvent retain public serde traits. See BLOCKERS.md for
+the file-by-file boundaries. Workspace slices use u32 lengths. Encoding
+reserves six times the input plus 128 bytes and another tape of u32
+indexes. Large allocations and exact capacity behavior are unverified.
+The host may parse the selected slot twice. No concurrency proof or
+resource erasure guarantee follows from Lean or the tests.
+
+[observed] The runner logs each adapter binding call in the scratch test
+build. It reruns a test using the binding with the actual call replaced
+by an early error. A skipped binding needs an observed failing test.
+Unmodified differential tests also run unchanged in the mutation builds.
+The mutation harness clones only the affected functions and callers
+and requires a failure name for every fault. This avoids compiling
+the entire crate separately for each seeded mutation under heavy disk
+load. These controls are independent of the kmutate command.
+
+## Reproduction notes
+
+[observed] An earlier direct rustc harness failed with E0514 and E0463.
+The isolated Cargo manifest now links a path dependency. The runner
+places generated bindings under the supplied target directory. It
+selects rust-lld from the active rustc host triple when available.
+A first benchmark invocation shadowed the target directory with a
+target name and raised TypeError. The loop now has a separate arch
+variable. The mutation batch initially matched the literal in both
+code and an expected string. Replacement is now restricted to one
+implementation function. No expected byte or test assertion is changed.
+
+The original baseline in oracle/baseline.txt ranged from 3.025 to
+3.064 ms for Rust and 0.911 to 0.956 ms for K with 2,356 KiB of
+combined peak RSS. The checksum compares the acceptance bits of both
+predicates. Rust constructs and drops diagnostic strings while K returns
+codes. The workload says little about file operations or error formatting.
+Peak RSS is combined for the measured process. Timing on this shared
+machine does not establish a shipping advantage.
+
+## Reverification after the compiler updates
+
+The first overlay smoke run stopped after 45 cases to run the complete
+gate. Two earlier checks were interrupted when the harness and compiler
+changed. Their counts are excluded. The previous Linux run with the
+earlier compiler also encountered an npm updater lookup, recorded in
+REPORT.md. Subsequent npm runs use offline mode and disable the updater.
+
+The active check runs Cargo with --show-output so a runtime binding
+trace can be associated with a particular test. The adapter is prepared
+in the scratch tree. The ordinary case inventory is collected before
+adding a publication and a public contract probe. The skip runs may
+use either inventory. A rejected skip requires the specific marker,
+a failed test and the test executable's failure status.
+
+Additional sampled mutations uncovered a missing check of the Android
+error projections, an unobserved comparison index, an incomplete XML
+attribute list and the second inspection of a pinned, missing directory.
+The new tests inspect the reason bytes, comparison index and untouched
+tail, missing attributes and second inspection error respectively.
+
+The final sampled mutation of fields.lsrk initially accepted a malformed
+ignored value without advancing the parse position. The slot tests now
+exercise cursor preservation on two refusals and advancement on success.
+After adding these regressions, kmutate rejected both sampled faults
+in each of twelve modules. The owner check compiles the native session
+and runs the operations extracted from memory_vectors.lsrk. types.lsrk
+contains declarations only. lib.lsrk rejected 39 of 40. The remaining
+comparison is equivalent at exactly 10 ms, as documented in
+mutation-survivors.tsv. Sampling does not prove boundary coverage.
+
+Run kmutate from this directory after sourcing the environment. Use
+`kmutate lib.lsrk --root . --run 'python3 oracle/mutate.py lib'` for the
+40-fault run. For a two-fault sample use --max 2 with the appropriate
+file and group. The files group covers file, directory, oauth and host.
+The slot group covers slot, journal and fields. Other group names are
+the file stems. Use `python3 oracle/mutate_owner.py` for owner.lsrk.
+Raw results are in oracle/kmutate-lib.tsv and oracle/kmutate-sample.tsv.
+
+## Paired run on 91ed8193
+
+Eight alternating release samples of 80,000 names each returned
+checksum 130000 in both implementations. The check.sh bench samples
+ranged from 4.348 to 7.802 ms in Rust and 1.662 to 4.875 ms in K.
+The paired executable reported 23,884 KiB peak RSS when launched from
+the Python runner. Running that same executable directly from the shell
+reported 2,288 KiB and the same checksums. The observed high-water
+mark depends on the launcher. Neither number measures an isolated K
+allocation. The raw samples are oracle/final-bench.txt and
+oracle/direct-bench.txt. The original measurements are retained in
+oracle/baseline.txt.

@@ -1,0 +1,41 @@
+// Transition to recording is legal only before the renderer exists.
+// Prepare and install require a renderer.
+@export_abi
+pub fn gs_keys(made, record: bool) -> bool:
+	return made!=record
+
+// Requests 0..3 are origin, record, prepare and commit. Successful
+// dispatches carry the same tag plus one. Zero is an absent origin.
+// 5 and 6 refuse late record and early prepare. 7 is a broken precondition.
+// The recording bit survives every outcome except a successful enable.
+@export_abi
+pub fn gs_key_request(op: u32, made, recording: bool) -> u32:
+	var keep: u32=0
+	if recording: keep=256
+	if op==0:
+		if made: return keep+1
+		return keep
+	if op==1:
+		if gs_keys(made:, record: true): return 258
+		return keep+5
+	if op==2:
+		if gs_keys(made:, record: false): return keep+3
+		return keep+6
+	if op==3:
+		if made: return keep+4
+		return keep+7
+	return keep+8
+
+fn gs_key_text(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<src.len: return 0
+	for i in 0..<src.len: dst[i]=src[i]
+	return src.len
+
+@export_abi
+pub fn gs_key_message(action: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if action==5: return gs_key_text(src: b"shader selections are recorded from before make; fix: ask for them before the world is made", edit dst:)
+	if action==6: return gs_key_text(src: b"shader keys are installed before the world is made; fix: install them after make", edit dst:)
+	if action==7: return gs_key_text(src: b"prepared on this session's renderer", edit dst:)
+	return 0

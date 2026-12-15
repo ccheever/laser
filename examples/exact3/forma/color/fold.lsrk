@@ -1,0 +1,252 @@
+// A node returns a result, diagnostic or request. The outer interpreter
+// handles child nodes itself and suspends only at a Names or bound call.
+fn forma_cerr(edit dst: Slice[u8],tag: u32,msg: Slice[u8]) -> u32:
+	return forma_vfail(edit dst:,id: tag,a: msg,b: b"",c: b"")
+
+fn forma_cword(edit dst: Slice[u8],tag: u32,word,reason: Slice[u8]) -> u32:
+	return forma_vfail(edit dst:,id: tag,a: b"`",b: word,c: reason)
+
+fn forma_not_color(edit dst: Slice[u8]) -> u32:
+	return forma_cerr(edit dst:,tag: 1,msg: b"not a colour: a type token is CSS `font` syntax with a size (`-exact-body/1.35 Inter`), a family a stack (`\"Inter\", system-ui`); write its kind (`: type`, `: family`) where it is not inferred")
+
+fn forma_color_literal(text: Slice[u8],hash: bool,edit dst: Slice[u8]) -> u32:
+	var input: FixedArray[u8,9]=fixed_new()
+	var parsed=color_empty(0)
+	if hash:
+		if text.len<=8:
+			input[0]=35
+			for i in 0..<text.len:
+				input[1+i]=text[i]
+			parsed=color_parse(input.as_slice().take(text.len+1))
+	else:
+		parsed=color_parse(text)
+	if parsed.tag==1:
+		let p=forma_qreturn(edit dst:,tag: 1,data: b"")
+		return forma_half_legacy(rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos: p)
+	if hash: return forma_vfail(edit dst:,id: 1,a: b"`#",b: text,c: b"` is not a colour")
+	if parsed.tag==3: return forma_cerr(edit dst:,tag: 1,msg: b"`currentcolor` is the element's own colour, which no token can hold")
+	return forma_cword(edit dst:,tag: 3,word: text,reason: b"` is no token, dial, role or CSS colour")
+
+fn forma_color_ident(name,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if x.len==0: return forma_cerr(edit dst:,tag: 10,msg: name)
+	let t=x.read_u32_le(0)
+	if t==0: return forma_color_literal(text: name,hash: false,edit dst:)
+	if t==1: return forma_cerr(edit dst:,tag: 0,msg: x.tail(8))
+	if t==8: return forma_qreturn(edit dst:,tag: 3,data: x.tail(4))
+	if t==2: return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is a number, not a colour")
+	if t==3: return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is a length, not a colour")
+	if t==4: return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is a motion token, not a colour")
+	if t==5: return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is a shadow token, not a colour")
+	if t==6: return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is a type token, not a colour")
+	return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is a family token, not a colour")
+
+fn forma_carg_end(s: Slice[u8],start: u32) -> u32:
+	facets no_gc, fuel
+	var at=start
+	while s.read_u32_le(at)<9:
+		at=s.read_u32_le(at+4)
+	return at
+
+fn forma_child(at: u32,edit dst: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:,pos: 0,v: 12)
+	return forma_write(edit dst:,pos: p,v: at)
+
+fn forma_color_host(value,text: Slice[u8],pair: bool,edit dst: Slice[u8]) -> u32:
+	let name=value.tail(8).take(value.read_u32_le(4))
+	if pair: return forma_vfail(edit dst:,id: 5,a: b"`light-dark()` with the host value `",b: name,c: b"` as a side has no form in the kernel until LLP 1095 D10")
+	return forma_qerror(edit dst:,id: 5,a: b"`",b: text,c: b"` over the host value `",d: name,e: b"` does not fold at build, and a device evaluates none until LLP 1095 D10's mixes are built")
+
+fn forma_contrast(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let c=color_linear_srgb(forma_read_wide(s.tail(16)))
+	let l=0.2126*color_clamp(v: c.x,lo: 0.0,hi: 1.0)+0.7152*color_clamp(v: c.y,lo: 0.0,hi: 1.0)+0.0722*color_clamp(v: c.z,lo: 0.0,hi: 1.0)
+	var rgb: u32=0
+	if 1.05/(l+0.05)>=(l+0.05)/0.05: rgb=0xffffff
+	return forma_half_legacy(rgb:,alpha: 1.0,edit dst:,pos:)
+
+fn forma_color_pair(s,text,x: Slice[u8],start,stop: u32,pair: bool,edit dst: Slice[u8]) -> u32:
+	let end=forma_carg_end(s:,start:)
+	let second=end+24
+	if pair:
+		if end==stop or forma_carg_end(s:,start: second)!=stop:
+			return forma_cerr(edit dst:,tag: 2,msg: b"`light-dark()` takes two colours")
+	else if end!=stop or start==stop:
+		return forma_cerr(edit dst:,tag: 2,msg: b"`contrast-color()` takes one colour")
+	if start==end or s.read_u32_le(start+4)!=end: return forma_cword(edit dst:,tag: 2,word: text,reason: b"` takes a colour here")
+	if x.len==0: return forma_child(at: start,edit dst:)
+	let size=x.read_u32_le(4)
+	let first=x.tail(8).take(size)
+	if not pair:
+		let tag=first.read_u32_le(0)
+		if tag>2: return forma_color_host(value: first,text:,pair: false,edit dst:)
+		let header=forma_qreturn(edit dst:,tag:,data: b"")
+		let pos=forma_contrast(s: first.tail(4),edit dst:,pos: header)
+		if tag==1: return pos
+		return forma_contrast(s: first.tail(60),edit dst:,pos:)
+	if second==stop or s.read_u32_le(second+4)!=stop: return forma_cword(edit dst:,tag: 2,word: text,reason: b"` takes a colour here")
+	if x.len==size+8: return forma_child(at: second,edit dst:)
+	let last=x.tail(size+16)
+	if first.read_u32_le(0)>2: return forma_color_host(value: first,text:,pair: true,edit dst:)
+	let dark=forma_half_side(value: last,dark: true)
+	if dark==0: return forma_color_host(value: last,text:,pair: true,edit dst:)
+	let p=forma_qreturn(edit dst:,tag: 2,data: first.tail(4).take(56))
+	return forma_add(edit dst:,pos: p,s: last.tail(dark).take(56))
+
+fn forma_native_name(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len>=6 and name.eq_at(0,b"named:"):
+		if name.len==6: return false
+		for i in 6..<name.len:
+			let c=name[i]
+			if not forma_valpha(c) and not forma_vdigit(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+		return true
+	if name.len<=5 or not name.eq_at(name.len-5,b"Color") or name[0]<97 or name[0]>122: return false
+	for i in 0..<name.len:
+		if not forma_valpha(name[i]) and not forma_vdigit(name[i]): return false
+	return true
+
+fn forma_web_name(name: Slice[u8]) -> bool:
+	for i in 0..<name.len:
+		if name[i]==123 or name[i]==125 or name[i]==59: return false
+	return name.len!=0
+
+fn forma_platform(s,text,x: Slice[u8],start,stop: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let shape=b"`-exact-platform-color(ios <name>, macos <name>, web <name>, <fallback>)`"
+	let first=forma_carg_end(s:,start:)
+	if first==stop: return forma_qerror(edit dst:,id: 2,a: b"`",b: text,c: b"`: ",d: shape,e: b"")
+	let inner=text.take(text.len-1)
+	var at=forma_find(s: inner,start: 0,byte: 40)+1
+	var seen: u32=0
+	var arg=start
+	var p=forma_qreturn(edit dst:,tag: 4,data: b"\x00\x00\x00\x00-exact-platform-color(")
+	while arg<stop:
+		let end=forma_carg_end(s:,start: arg)
+		if end==stop: break
+		let sep=forma_cut(s: inner,start: at,stop: inner.len,mode: 2,sep: 44)
+		let a=forma_skip(s: inner,start: at,stop: sep)
+		let b=forma_trim(s: inner,start: a,end: sep)
+		let h=forma_word_end(s: inner,start: a,end: b)
+		let k=forma_skip(s: inner,start: h,stop: b)
+		let key=inner.tail(a).take(h-a)
+		let name=inner.tail(k).take(b-k)
+		var flag: u32=0
+		if forma_equal(a: key,b: b"ios") and forma_native_name(name): flag=1
+		if forma_equal(a: key,b: b"macos") and forma_native_name(name): flag=2
+		if forma_equal(a: key,b: b"web") and forma_web_name(name): flag=4
+		if flag==0 or (seen&flag)!=0:
+			return forma_qerror(edit dst:,id: 2,a: b"`",b: text,c: b"`: ",d: shape,e: b", each platform once; an iOS or macOS name is a documented UIColor/NSColor class colour (`systemTealColor`) or `named:<asset>`")
+		seen=seen|flag
+		p=forma_add(edit dst:,pos: p,s: key)
+		p=forma_add(edit dst:,pos: p,s: b" ")
+		p=forma_add(edit dst:,pos: p,s: name)
+		p=forma_add(edit dst:,pos: p,s: b", ")
+		at=sep+1
+		arg=end+24
+	if arg==stop or s.read_u32_le(arg+4)!=stop: return forma_cword(edit dst:,tag: 2,word: text,reason: b"` takes a colour here")
+	if x.len==0: return forma_child(at: arg,edit dst:)
+	let fallback=x.tail(8)
+	let dark=forma_half_side(value: fallback,dark: true)
+	if dark==0 or fallback.read_u32_le(4)!=1 or fallback.read_u32_le(dark)!=1:
+		return forma_cword(edit dst:,tag: 1,word: text,reason: b"`: a platform colour's fallback is a legacy colour or a `light-dark()` of two")
+	p=forma_folded_css(value: fallback,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b")")
+	if p==FORMA_SHORT: return p
+	let length=forma_write(edit dst:,pos: 8,v: p-12)
+	p=forma_write(edit dst:,pos: p,v: 9)
+	p=forma_half_css(s: fallback.tail(4),clip: true,edit dst:,pos: p)
+	p=forma_write(edit dst:,pos: p,v: 9)
+	return forma_half_css(s: fallback.tail(dark),clip: true,edit dst:,pos: p)
+
+fn forma_color_node(s,x: Slice[u8],at: u32,edit work: Slice[u64],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let kind=s.read_u32_le(at)
+	let name=s.tail(at+24).take(s.read_u32_le(at+16))
+	if kind==0: return forma_color_ident(name:,x:,edit dst:)
+	if kind==1: return forma_color_literal(text: name,hash: true,edit dst:)
+	if kind<6: return forma_not_color(edit dst:)
+	if kind!=6: return forma_cerr(edit dst:,tag: 1,msg: b"not a colour")
+	let start=forma_qnext(s:,at:)
+	let stop=s.read_u32_le(at+4)-24
+	let text=s.tail(forma_qname(s:,at:)).take(s.read_u32_le(at+20))
+	if forma_equal(a: name,b: b"light-dark"): return forma_color_pair(s:,text:,x:,start:,stop:,pair: true,edit dst:)
+	if forma_equal(a: name,b: b"contrast-color"): return forma_color_pair(s:,text:,x:,start:,stop:,pair: false,edit dst:)
+	if forma_equal(a: name,b: b"-exact-platform-color"): return forma_platform(s:,text:,x:,start:,stop:,edit dst:)
+	if forma_equal(a: name,b: b"var"): return forma_cerr(edit dst:,tag: 4,msg: b"a token is named bare (`surface.card`), not through `var()` (LLP 1121 D3)")
+	if forma_equal(a: name,b: b"color-mix"): return forma_color_mix(s:,text:,x:,start:,stop:,edit w: work,edit dst:)
+	let code=plan_semantics_words(s: name,words: b"rgb rgba hsl hsla hwb lab lch oklab oklch color",fold: false)
+	if code<10: return forma_color_function(s:,text:,x:,name:,start:,stop:,code:,edit w: work,edit tmp:,edit dst:)
+	if plan_semantics_words(s: name,words: b"calc min max clamp round",fold: false)<5: return forma_not_color(edit dst:)
+	return forma_cword(edit dst:,tag: 1,word: name,reason: b"()` is not a colour function")
+
+fn forma_color_shape(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let tag=s.read_u32_le(i)
+		if tag==2 or tag==4 or tag==5 or tag==7: return forma_not_color(edit dst:)
+		i=s.read_u32_le(i+4)
+	return forma_cerr(edit dst:,tag: 1,msg: b"a colour is one value")
+
+// A frame owns the item offset, its reply-list start and the reference
+// guard state. Child results replace their private replies in the pool.
+// Requests for external names and depth guards are yielded in Rust order.
+@export_abi
+pub fn forma_color(s,x: Slice[u8],edit frames: Slice[u32],edit pool: Slice[u8],edit work: Slice[u64],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or s.read_u32_le(4)!=s.len: return forma_color_shape(s:,edit dst:)
+	if frames.len<3: return FORMA_SHORT
+	var frame: u32=0
+	var used: u32=0
+	var reply: u32=0
+	var guards: u32=0
+	frames[0]=0
+	frames[1]=0
+	frames[2]=0
+	while true:
+		let at=frames[frame]
+		let base=frames[frame+1]
+		if frames[frame+2]==0 and s.read_u32_le(at)==6:
+			if reply==x.len: return forma_write(edit dst:,pos: 0,v: 11)
+			let ok=x.read_u32_le(reply)
+			reply+=8
+			if ok==0:
+				while guards>0:
+					if reply==x.len: return forma_write(edit dst:,pos: 0,v: 13)
+					reply+=8
+					guards-=1
+				return forma_cerr(edit dst:,tag: 6,msg: b"a chain of tokens naming one another, with the functions their values nest, is at most 512 deep")
+			guards+=1
+			frames[frame+2]=1
+		let n=forma_color_node(s:,x: pool.take(used).tail(base),at:,edit work:,edit tmp:,edit dst:)
+		if n==FORMA_SHORT: return n
+		let op=dst.read_u32_le(0)
+		if op==10:
+			if reply==x.len: return n
+			let k=x.read_u32_le(reply+4)+8
+			used=forma_add(edit dst: pool,pos: used,s: x.tail(reply).take(k))
+			if used==FORMA_SHORT: return used
+			reply+=k
+			continue
+		if op==12:
+			frame+=3
+			if frames.len-frame<3: return FORMA_SHORT
+			frames[frame]=dst.read_u32_le(4)
+			frames[frame+1]=used
+			frames[frame+2]=0
+			continue
+		if op!=0:
+			while guards>0:
+				if reply==x.len: return forma_write(edit dst:,pos: 0,v: 13)
+				reply+=8
+				guards-=1
+			return n
+		if frames[frame+2]!=0:
+			if reply==x.len: return forma_write(edit dst:,pos: 0,v: 13)
+			reply+=8
+			guards-=1
+		if frame==0: return n
+		used=forma_write(edit dst: pool,pos: base,v: 1)
+		used=forma_write(edit dst: pool,pos: used,v: n-4)
+		used=forma_add(edit dst: pool,pos: used,s: dst.take(n).tail(4))
+		if used==FORMA_SHORT: return used
+		frame-=3
+	return FORMA_SHORT

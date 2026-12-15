@@ -1,0 +1,49 @@
+fn g2_check_validate(s: Slice[u8]) -> bool:
+	facets fuel
+	var glyphs: FixedArray[u32, 32]=fixed_new()
+	var pairs: FixedArray[u32, 6]=fixed_new()
+	let n=g2_w(s:, i: 6)*8
+	let m=g2_w(s:, i: 7)*3
+	for i in 0..<n: glyphs[i]=g2_w(s:, i: 8+i)
+	for i in 0..<m: pairs[i]=g2_w(s:, i: 8+n+i)
+	let status=g2_validate_set(w: g2_w(s:, i: 0), h: g2_w(s:, i: 1), bytes: as_u64(g2_w(s:, i: 2)), line: g2_w(s:, i: 3), base: g2_w(s:, i: 4), glyphs: glyphs.as_slice().take(n), pairs: pairs.as_slice().take(m))
+	let at=8+n+m
+	let code=g2_w(s:, i: at)
+	if status!=0: return status==g2_wide(s:, i: at)
+	let replacement=g2_w(s:, i: 5)
+	let index=g2_prepare_rows(x: 3, y: 2, replacement:, edit glyphs: glyphs.as_mut_slice().take_mut(n))
+	if code==291: return index==0xffffffff and replacement==g2_w(s:, i: at+1)
+	if code!=0 or index!=g2_w(s:, i: at+1): return false
+	for i in 0..<n:
+		var value=g2_w(s:, i: at+2+i)
+		if i%8==1: value=value+3
+		if i%8==2: value=value+2
+		if glyphs[i]!=value: return false
+	return true
+
+fn g2_check_setpack(s: Slice[u8]) -> bool:
+	facets fuel
+	var input: FixedArray[u32, 9]=fixed_new()
+	var places: FixedArray[u32, 8]=fixed_new()
+	let count=g2_w(s:, i: 0)
+	let n=count*3
+	for i in 0..<n: input[i]=g2_w(s:, i: 1+i)
+	let status=g2_pack_sets(sets: input.as_slice().take(n), edit places: places.as_mut_slice())
+	if as_u32(status&0xffffffff)!=g2_w(s:, i: 1+n): return false
+	if status!=0: return true
+	let size=count*2+2
+	for i in 0..<size:
+		if places[i]!=g2_w(s:, i: 2+n+i): return false
+	let bytes=places[0]*places[1]*4
+	if bytes>128: return true
+	var atlas: FixedArray[u8, 128]=fixed_new()
+	var image: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<count:
+		let w=input[3*i+1]
+		let h=input[3*i+2]
+		let k=w*h*4
+		for j in 0..<k: image[j]=as_u8(input[3*i])
+		if not g2_blit_set(x: places[2+i*2], y: places[3+i*2], width: places[0], w:, h:, image: image.as_slice().take(k), edit atlas: atlas.as_mut_slice().take_mut(bytes)): return false
+	for i in 0..<bytes:
+		if atlas[i]!=s[(2+n+size)*4+i]: return false
+	return true

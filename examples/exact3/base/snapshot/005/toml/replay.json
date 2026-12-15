@@ -1,0 +1,42 @@
+{
+  "imports": {
+    "ok": true,
+    "passed": 2,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 5404.225
+  },
+  "source_sha256": "d0bb87aac01a82e26e9993cedadf46b080a3a93772d5d0136e2413727924a2c3",
+  "replay": {
+    "ok": true,
+    "passed": 189,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "elapsed_ms": 6200.552
+  },
+  "native64": [
+    817,
+    411
+  ],
+  "wasm32": [
+    817,
+    411
+  ],
+  "wasm_tests": 189,
+  "command": "python3 -B oracle/toml_snapshot.py $TOML_WORK",
+  "dependencies": {
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "number.lsrk": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "toml/reader.lsrk": "533e89b662c8fc75953a3f01047ef223a86f55cb9bf6021d76ea62870ec74702"
+  }
+}

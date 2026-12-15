@@ -1,0 +1,103 @@
+// Exercise a suspended callback, failed read and retry on the same buffers.
+// The snapshot interface in Rust cannot expose intermediate requests.
+pub fn test_op_request_retry() -> bool:
+	facets no_gc, fuel
+	var ev: FixedArray[u64,452]=fixed_new()
+	var receipt: FixedArray[u8,32]=fixed_new()
+	var cache: FixedArray[u32,97]=fixed_new()
+	var view: FixedArray[u64,586]=fixed_new()
+	var policy: FixedArray[u64,7]=fixed_new()
+	var replies: FixedArray[u64,4]=fixed_new()
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x00\x01\x04\x00\x03\x01\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x01\x00\x00\x03\x02\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x01\x03\x00\x00\x00"
+	if op_describe(data:, edit cache: cache.as_mut_slice(), edit view: view.as_mut_slice())!=0: return false
+	if cache[0]!=4 or view[28]!=12 or view[32]!=45: return false
+	policy[0]=1
+	let rules=policy.as_slice()
+	var small_ev: FixedArray[u64,451]=fixed_new()
+	var small_hash: FixedArray[u8,31]=fixed_new()
+	let offsets=cache.as_slice()
+	if op_call(data:, size: data.len+1, count: 4, cache: cache.as_slice(), args: rules.take(0), replies: rules.take(0), policy: rules, expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=19: return false
+	if op_call(data:, size: data.len, count: 4, cache: cache.as_slice(), args: rules.take(0), replies: rules.take(0), policy: rules, expected: b"", edit ev: small_ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=19: return false
+	if op_call(data:, size: data.len, count: 4, cache: cache.as_slice(), args: rules.take(0), replies: rules.take(0), policy: rules, expected: b"", edit ev: ev.as_mut_slice(), edit receipt: small_hash.as_mut_slice())!=19: return false
+	if op_call(data:, size: data.len, count: 4, cache: offsets.take(96), args: rules.take(0), replies: rules.take(0), policy: rules, expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=19: return false
+	if op_call(data:, size: data.len, count: 3, cache: cache.as_slice(), args: rules.take(0), replies: rules.take(0), policy: rules, expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())!=0 or ev[0]!=6: return false
+	for i in 0..<9:
+		var n: u32=2
+		if i==0: n=0
+		if i==1: replies[0]=3
+		if i==2: replies[0]=2
+		if i>=3:
+			n=4
+			replies[2]=3
+			replies[3]=2
+			if i==4:
+				replies[2]=1
+				replies[3]=as_u64(data.len)+4294967296
+			if i==5: replies[2]=4
+			if i==6: replies[3]=1
+			if i==7:
+				replies[2]=1
+				replies[3]=as_u64(data.len)
+			if i==8:
+				replies[2]=2
+				replies[3]=0
+		let words=replies.as_slice()
+		let status=op_call(data:, size: data.len, count: 4, cache: cache.as_slice(), args: rules.take(0), replies: words.take(n), policy: rules, expected: b"", edit ev: ev.as_mut_slice(), edit receipt: receipt.as_mut_slice())
+		if i==0 and (status!=22 or ev[37]!=1): return false
+		if i==1 and status!=21: return false
+		if i==2 and (status!=23 or ev[17]!=3): return false
+		if i<3:
+			if ev[0]!=7 or ev[3]!=0 or ev[4]!=0 or ev[5]!=0: return false
+			for j in 0..<32:
+				if receipt[j]!=0: return false
+		if i>=3 and i<=5 and status!=20: return false
+		if i>=6 and status!=0: return false
+	return ev[0]==0 and ev[3]==1 and ev[5]==1 and ev[7]==1 and ev[8]==1 and ev[139]==2
+
+pub fn test_op_bridge_sha() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,26]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	var expected: FixedArray[u8,32]=fixed_new()
+	if op_sha_feed(edit s: s.as_mut_slice(), action: 3, data: b"", edit digest: digest.as_mut_slice()): return false
+	for i in 0..<3:
+		if not op_sha_feed(edit s: s.as_mut_slice(), action: i, data: b"abc", edit digest: digest.as_mut_slice()): return false
+		if i<2 and digest[0]!=0: return false
+	if not op_from_hex(src: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", edit dst: expected.as_mut_slice()): return false
+	for i in 0..<32:
+		if digest[i]!=expected[i]: return false
+	return true
+
+pub fn test_op_builder_guards() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8,16]=fixed_new()
+	var buf: FixedArray[u8,40]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var large: FixedArray[u8,257]=fixed_new()
+	if op_begin(params: b"\x01", codes: 0, edit buf: short.as_mut_slice())!=19: return false
+	if op_begin(params: b"", codes: 0, edit buf: buf.as_mut_slice())!=0: return false
+	if op_append(edit buf: buf.as_mut_slice(), cursor: 16, tag: 2, a: 0, b: 0, c: 0, d: 0, bits: 0, text: large.as_slice(), fields: fields.as_slice(), edit next: next.as_mut_slice())!=(256|op_limit(what: 8, found: 257, bound: 256)): return false
+	if next[0]!=0 or buf[14]!=0: return false
+	buf[17]=111
+	if op_append(edit buf: buf.as_mut_slice(), cursor: 16, tag: 5, a: 0, b: 0, c: 0, d: 0, bits: 0, text: b"\xff", fields: fields.as_slice(), edit next: next.as_mut_slice())!=0: return false
+	return next[0]==17 and buf[17]==111 and buf[14]==1
+
+pub fn test_op_bridge_view() -> bool:
+	facets no_gc, fuel
+	var cache: FixedArray[u32,97]=fixed_new()
+	var view: FixedArray[u64,586]=fixed_new()
+	var small: FixedArray[u64,585]=fixed_new()
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x00\x01\x06\x00\x02\x01\x00x\x0a\x02\x00\x01\x00\x00\x01\x00\x07\x00\x00\x00\x02\x03\x09\x00\x00\x00\x00\x00\x00\x00\x06\x01\x0b\x00"
+	if op_describe(data:, edit cache: cache.as_mut_slice(), edit view: small.as_mut_slice())!=19: return false
+	if op_describe(data: b"", edit cache: cache.as_mut_slice(), edit view: view.as_mut_slice())==0: return false
+	if op_describe(data:, edit cache: cache.as_mut_slice(), edit view: view.as_mut_slice())!=0: return false
+	var copy: FixedArray[u8,64]=fixed_new()
+	if op_rebuild(data:, edit buf: copy.as_mut_slice())!=0: return false
+	for i in 0..<data.len:
+		if copy[i]!=data[i]: return false
+	if view[11]!=19 or view[12]!=1 or view[17]!=2 or view[18]!=1: return false
+	if view[23]!=0 or view[24]!=7 or view[25]!=2: return false
+	if view[29]!=9 or view[30]!=0 or view[35]!=1: return false
+	var width: u32=0
+	return op_instruction(data: b"\x01\x00\x00\x00\x00\x00\x04", p: 0, edit width:)==4

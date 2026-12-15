@@ -1,0 +1,15 @@
+@export_abi
+pub fn lc_controls_write_frames(rows: Slice[i32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%7!=0: return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<rows.len/7:
+		if i!=0 and not base_append(s: b";", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if rows[i*7]==0:
+			if not base_append(s: b"-", edit dst:, edit state: pos.as_mut_slice()): return -1
+		else:
+			if rows[i*7]!=1: return -2
+			for j in 0..<6:
+				if j!=0 and not base_append(s: b",", edit dst:, edit state: pos.as_mut_slice()): return -1
+				if not lcs_number(n: rows[7*i+1+j], den: 1, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

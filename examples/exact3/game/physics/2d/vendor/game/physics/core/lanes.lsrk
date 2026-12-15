@@ -1,0 +1,62 @@
+// K reads the original bits for choices and logic, including NaN payloads.
+const PC_L: u32=4
+const PC_F_ONE: u32=0x3f800000
+const PC_F_ZERO: u32=0
+
+fn pc_mask(x: bool) -> u32:
+	if x: return 0xffffffff
+	return 0
+
+fn pc_select(m, a, b: u32) -> u32:
+	return (m&a)|((~m)&b)
+
+fn pc_lane(op, x, y, m: u32) -> u32:
+	let a=f32_from_bits(x)
+	let b=f32_from_bits(y)
+	if op==30: return f32_to_bits(a+b)
+	if op==31: return f32_to_bits(a-b)
+	if op==32: return f32_to_bits(a*b)
+	if op==33: return f32_to_bits(a/b)
+	if op==34: return x^0x80000000
+	if op==35: return pc_mask(a>b)
+	if op==36: return pc_mask(a>=b)
+	if op==37: return pc_mask(a<=b)
+	if op==38: return pc_mask(a<b)
+	if op==39: return pc_mask(a==b)
+	if op==40: return x&y
+	if op==41: return x|y
+	if op==42: return ~x
+	if op==43: return pc_select(m:, a: x, b: y)
+	if op==44: return pc_select(m: pc_mask(a>=b), a: x, b: y)
+	if op==45: return pc_select(m: pc_mask(a<=b), a: x, b: y)
+	if op==46: return f32_to_bits(a/f32_from_bits(pc_select(m:, a: y, b: PC_F_ONE)))
+	if op==47: return pc_mask(x!=0)
+	return x
+
+@export_abi
+pub fn pc_below(bound, threshold: f32) -> bool:
+	let scale: f32=1.0000152587890625
+	return bound*scale+f32_from_bits(0x00800000)<threshold
+
+@export_abi
+pub fn pc_lanes(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==51:
+		dst[0]=pc_mask(pc_below(bound: pc_f(src:, i: 0), threshold: pc_f(src:, i: 1)))
+		return 0
+	for i in 0..<PC_L:
+		if op==49:
+			dst[i]=src[0]
+		else:
+			if op==50:
+				dst[i]=f32_to_bits(pc_contact_bias(raw: pc_f(src:, i:), cap: pc_f(src:, i: i+4), held: pc_f(src:, i: i+8), mass: pc_f(src:, i: i+12), decay: pc_f(src:, i: i+16), speed: pc_f(src:, i: i+20), rest: pc_f(src:, i: i+24), swept: src[i+28]!=0))
+			else:
+				dst[i]=pc_lane(op:, x: src[i], y: src[i+4], m: src[i+8])
+	return 0
+
+// Request the next index from the user-supplied each/mask function.
+// The cursor is the number of completed calls. MAX terminates the walk.
+@export_abi
+pub fn pc_lane_request(done: u32) -> u32:
+	if done>=PC_L: return 0xffffffff
+	return done

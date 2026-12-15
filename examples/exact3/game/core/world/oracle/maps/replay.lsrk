@@ -1,0 +1,68 @@
+// One pool, up to four simultaneous roots. Check every returned
+// option, every length, the entire iteration and every retired digest.
+@export_abi
+pub fn gc_world_maps_replay(input: Slice[u8]) -> u32:
+	facets fuel
+	var pool: FixedArray[u64, 4100]=fixed_new()
+	var roots: FixedArray[u64, 8]=fixed_new()
+	var path: FixedArray[u32, 40]=fixed_new()
+	if input.len%24!=0: return 1
+	let events=input.len/24
+	for i in 0..<events:
+		let at=i*24
+		let id=as_u32(input[at])*2
+		if id>=8: return at+1
+		let op=input[at+1]
+		let present=as_u32(input[at+2])
+		let count=as_u64(input[at+3])
+		let key=as_u64(input.read_u32_le(at+4))
+		let value=input.read_u32_le(at+8)
+		let expected=input.read_u32_le(at+12)
+		let digest=input.read_u64_le(at+16)
+		if op==0:
+			if roots[id]!=0: return at+1
+			let fresh=gc_pages_create(edit p: pool.as_mut_slice(), set_only: false)
+			roots[id]=fresh.index
+			roots[id+1]=fresh.rows
+		let m=GcPagedMap(index: roots[id], rows: roots[id+1])
+		if m.index==0 or m.rows==0: return at+1
+		if op==1 or op==2:
+			let result=gc_pages_write(edit p: pool.as_mut_slice(), m:, key:, value:, op: as_u32(op)-1)
+			if result.status!=present or (present==1 and result.slot!=expected): return at+1
+		else if op==3:
+			let result=gc_paged_map_get(p: pool.as_slice(), m:, key:)
+			if result.kind!=present or (present==1 and result.slot!=expected): return at+1
+		else if op==4:
+			if gc_paged_map_is_empty(p: pool.as_slice(), m:)!=(expected!=0): return at+1
+		else if op==5:
+			let init=gc_paged_map_iter(p: pool.as_slice(), m:, edit path: path.as_mut_slice())
+			if init.kind==3: return at+1
+		else if op==6:
+			if path[0]==0: return at+1
+			let r=gc_pages_step(p: pool.as_slice(), edit path: path.as_mut_slice(), action: 0, reseek: false)
+			let item=gc_pages_at(p: pool.as_slice(), m:, r:)
+			if item.kind!=1 or item.key!=key or item.slot!=value: return at+1
+			if i+1==events or input[at+25]!=6:
+				if path[0]!=0: return at+1
+		else if op==7 or op==8:
+			let hash=gc_paged_map_digest(edit p: pool.as_mut_slice(), m:, layout: 0, cached: false)
+			if hash.kind!=0 or hash.key!=digest: return at+1
+		else if op!=0: return at+1
+		if gc_paged_map_len(p: pool.as_slice(), h: m.index)!=count: return at+1
+		if gc_paged_map_storage_rows(p: pool.as_slice(), m:)!=count: return at+1
+		if op==7:
+			if key>=4: return at+1
+			let dst=as_u32(key)*2
+			if roots[dst]!=0: return at+1
+			let copy=gc_pages_fork(edit p: pool.as_mut_slice(), m:)
+			if copy.index==0 or copy.rows==0: return at+1
+			roots[dst]=copy.index
+			roots[dst+1]=copy.rows
+		if op==8:
+			if not gc_pages_drop(edit p: pool.as_mut_slice(), m:): return at+1
+			roots[id]=0
+			roots[id+1]=0
+	for j in 0..<8:
+		if roots[j]!=0: return 1
+	if pool[0]!=pool[2]: return 1
+	return 0

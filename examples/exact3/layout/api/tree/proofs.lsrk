@@ -1,0 +1,136 @@
+fn la_tree_intrinsic(p: LaLengthPair) -> bool:
+	return la_length_value_is_intrinsic_keyword(p.first) or la_length_value_is_intrinsic_keyword(p.second)
+
+fn la_tree_leaf_natural(s: LaBoxStyle) -> bool:
+	return s.leaf_sizing.tag==0 or s.leaf_sizing.tag==2
+
+fn la_tree_flags(s: LaBoxStyle, h: Slice[u64], box: LaSubtreeDeps, text: LaSubtreeDeps) -> u8:
+	if s.display!=2 and s.display!=5 and s.display!=7: return 0
+	if s.host.position==4 or s.writing.mode!=0 or la_box_style_establishes_columns(s:, h:) or not la_tree_leaf_natural(s): return 0
+	if box.percentage.first!=0 or box.calc.first!=0 or text.percentage.first!=0 or text.calc.first!=0: return 0
+	if la_length_value_is_nonneg_finite_px(s.host.size.first) and s.min_size.first.tag!=5 and s.host.max_size.first.tag!=5 and s.flex_item_keywords.bits==0 and not s.has_aspect_ratio: return 3
+	return 1
+
+fn la_tree_style_hints(s: LaBoxStyle, box: LaSubtreeDeps) -> LaSubtreeHints:
+	let flex_column=(s.display==5 or s.display==6) and s.flex_direction>=2 and s.flex_wrap!=0
+	let blocked=s.has_aspect_ratio or s.writing.mode!=0 or s.columns.present or flex_column
+	var ok=not blocked and (s.display==2 or s.display==5) and s.host.position<=1 and s.float_side==0 and la_tree_leaf_natural(s)
+	if la_tree_intrinsic(s.host.size) or la_tree_intrinsic(s.min_size) or la_tree_intrinsic(s.host.max_size): ok=false
+	if s.host.size.second.tag!=0 and not la_length_value_is_nonneg_finite_px(s.host.size.second): ok=false
+	if s.min_size.second.tag!=0 and not la_length_value_is_zero_px(s.min_size.second): ok=false
+	if s.host.max_size.second.tag!=0 or s.flex_basis.tag!=0 or s.flex_item_keywords.bits!=0: ok=false
+	if la_forward_scrollable(s.overflow.first) or la_forward_scrollable(s.overflow.second): ok=false
+	if box.percentage.second!=0 or box.calc.second!=0: ok=false
+	return LaSubtreeHints(unproven_natural_height: la_tree_bit(not ok), intrinsic_depends_on_block: la_tree_bit(blocked), node_flags: 0)
+
+record LaTreeProof:
+	deps: LaSubtreeDeps
+	hints: LaSubtreeHints
+
+fn la_tree_empty_proof() -> LaTreeProof:
+	return LaTreeProof(deps: la_tree_init_subtree_deps(), hints: la_tree_init_subtree_hints())
+
+fn la_tree_proof(m: Slice[u64], at: u32) -> LaTreeProof:
+	return LaTreeProof(deps: la_tree_read_subtree_deps(m:, at:), hints: la_tree_read_subtree_hints(m:, at: at+8))
+
+fn la_tree_store_proof(edit m: Slice[u64], at: u32, p: LaTreeProof) -> void:
+	let _=la_tree_write_subtree_deps(edit m:, at:, v: p.deps)
+	let _=la_tree_write_subtree_hints(edit m:, at: at+8, v: p.hints)
+
+fn la_tree_own(m, h: Slice[u64], r: u32, s: LaBoxStyle, t: LaTextStyle) -> LaTreeProof:
+	facets fuel
+	let table=la_tree_calc_span(m)
+	var d=la_tree_read_subtree_deps(m: h, at: as_u32(m[r+5])+LA_TREE_BOX_STYLE_WORDS)
+	let td=la_tree_text_deps(t:, h:, table:)
+	var hints=la_tree_style_hints(s:, box: d)
+	if m[r+12]==0:
+		hints.node_flags=la_tree_flags(s:, h:, box: d, text: td)
+	else:
+		d.available_block=d.available_block+1
+		if m[r+14]==0: hints.unproven_natural_height=hints.unproven_natural_height+1
+	let _=la_subtree_deps_replace(edit total: d, old: la_tree_init_subtree_deps(), fresh: td)
+	if t.properties.present: hints.unproven_natural_height=hints.unproven_natural_height+1
+	if m[r+8]!=0: hints.unproven_natural_height=hints.unproven_natural_height+1
+	return LaTreeProof(deps: d, hints:)
+
+fn la_tree_equal_proof(a, b: LaTreeProof) -> bool:
+	let x=a.deps
+	let y=b.deps
+	return x.percentage.first==y.percentage.first and x.percentage.second==y.percentage.second and x.calc.first==y.calc.first and x.calc.second==y.calc.second and x.available_block==y.available_block and x.viewport==y.viewport and x.clearance==y.clearance and x.nan_lengths==y.nan_lengths and la_subtree_hints_counts_equal(a: a.hints, b: b.hints)
+
+fn la_tree_crosses(a, b: LaTreeProof) -> bool:
+	let x=a.deps
+	let y=b.deps
+	if (x.percentage.first==0)!=(y.percentage.first==0) or (x.percentage.second==0)!=(y.percentage.second==0): return true
+	if (x.calc.first==0)!=(y.calc.first==0) or (x.calc.second==0)!=(y.calc.second==0): return true
+	if (x.available_block==0)!=(y.available_block==0) or (x.clearance==0)!=(y.clearance==0) or (x.nan_lengths==0)!=(y.nan_lengths==0): return true
+	return (a.hints.unproven_natural_height==0)!=(b.hints.unproven_natural_height==0) or (a.hints.intrinsic_depends_on_block==0)!=(b.hints.intrinsic_depends_on_block==0)
+
+record LaAncestorUndo:
+	bitmap: LaTreeBitmapEdit
+	refusal: LaTreeRefusalWalk
+	deps: u32
+	old: LaTreeProof
+	fresh: LaTreeProof
+	keywords: u32
+	prior: LaIndexPair
+	after: LaIndexPair
+
+fn la_tree_walk(bitmap: LaTreeBitmapEdit, refusal: LaTreeRefusalWalk, deps: u32, old, fresh: LaTreeProof, keywords: u32, prior, after: LaIndexPair) -> LaAncestorUndo:
+	var d=deps
+	var k=keywords
+	if la_tree_equal_proof(a: old, b: fresh): d=0
+	if prior.first==after.first and prior.second==after.second: k=0
+	return LaAncestorUndo(bitmap:, refusal:, deps: d, old:, fresh:, keywords: k, prior:, after:)
+
+fn la_ancestor_undo_pending(w: LaAncestorUndo) -> bool:
+	return w.bitmap.row!=0 or w.refusal.parent!=0 or w.deps!=0 or w.keywords!=0
+
+// Charge bitmap words before ancestor refusal updates, then dependency
+// replacements and finally keyword propagation. A zero budget is a poll.
+fn la_ancestor_undo_advance(edit m: Slice[u64], edit h: Slice[u64], edit w: LaAncestorUndo, edit left: u32, edit crossed: Slice[u64], local: bool) -> bool:
+	facets fuel
+	var b=w.bitmap
+	let done=la_tree_advance_bitmap(edit m:, edit h:, edit b:, edit left:)
+	w.bitmap=b
+	if not done: return false
+	var f=w.refusal
+	let ready=la_tree_advance_refusal(edit m:, edit h:, edit w: f, edit left:)
+	w.refusal=f
+	if not ready: return false
+	while w.deps!=0:
+		if left==0: return false
+		left=left-1
+		let r=la_tree_row(w.deps-1)
+		let old=la_tree_proof(m:, at: r+30)
+		var d=old.deps
+		var hints=old.hints
+		let _=la_subtree_deps_replace(edit total: d, old: w.old.deps, fresh: w.fresh.deps)
+		let _=la_subtree_hints_replace(edit total: hints, old: w.old.hints, fresh: w.fresh.hints)
+		let fresh=LaTreeProof(deps: d, hints:)
+		if local and la_tree_crosses(a: old, b: fresh):
+			crossed[as_u32(m[11])]=la_tree_pack(la_tree_key(m:, i: w.deps-1))
+			m[11]=m[11]+1
+		let _=la_tree_store_proof(edit m:, at: r+30, p: fresh)
+		w.deps=as_u32(m[r+2])
+	while w.keywords!=0:
+		if left==0: return false
+		left=left-1
+		let r=la_tree_row(w.keywords-1)
+		let before=la_tree_uses(m:, r:)
+		m[r+25]=m[r+25]-as_u64(w.prior.first)+as_u64(w.after.first)
+		m[r+26]=m[r+26]-as_u64(w.prior.second)+as_u64(w.after.second)
+		w.prior=before
+		w.after=la_tree_uses(m:, r:)
+		w.keywords=as_u32(m[r+2])
+		if before.first==w.after.first and before.second==w.after.second: w.keywords=0
+	return true
+
+fn la_tree_child_walk(m: Slice[u64], r, parent: u32, b: LaTreeBitmapEdit, attach: bool) -> LaAncestorUndo:
+	let empty=la_tree_empty_proof()
+	let p=la_tree_proof(m:, at: r+30)
+	let visible=la_tree_visible(m:, r:)
+	let uses=la_tree_uses(m:, r:)
+	let zero=LaIndexPair(first: 0, second: 0)
+	if attach: return la_tree_walk(bitmap: b, refusal: la_tree_refusal_walk(parent:, old: 0, fresh: visible, child: 0), deps: parent, old: empty, fresh: p, keywords: parent, prior: zero, after: uses)
+	return la_tree_walk(bitmap: b, refusal: la_tree_refusal_walk(parent:, old: visible, fresh: 0, child: 0), deps: parent, old: p, fresh: empty, keywords: parent, prior: uses, after: zero)

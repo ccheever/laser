@@ -1,0 +1,6 @@
+pub fn test_gn_invalid_durations() -> bool:
+	var a: FixedArray[u64, 2]=fixed_new()
+	if gn_world_deadline(have: false, ls: 0, ln: 0, ns: 0, nn: 0, ps: 0, pn: 0, edit dst: a.as_mut_slice().take_mut(1)): return false
+	if gn_world_deadline(have: true, ls: 0, ln: 1000000000, ns: 0, nn: 0, ps: 0, pn: 0, edit dst: a.as_mut_slice()): return false
+	if gn_world_deadline(have: true, ls: 0, ln: 0, ns: 0, nn: 1000000000, ps: 0, pn: 0, edit dst: a.as_mut_slice()): return false
+	return not gn_world_deadline(have: true, ls: 0, ln: 0, ns: 0, nn: 0, ps: 0, pn: 1000000000, edit dst: a.as_mut_slice())

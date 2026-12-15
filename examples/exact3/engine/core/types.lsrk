@@ -885,3 +885,52 @@ record CoreTimeWrite:
 	present: bool
 	text: CoreSpan
 	bits: u64
+
+// Operand tags are the portable style wire codes. Zero represents
+// absence. Three words accommodate MathPx's id and raw f64 payload.
+record CoreStyleValue:
+	tag: u32
+	a: u32
+	b: u32
+	c: u32
+
+record CoreStyleEntry:
+	id: u32
+	value: CoreStyleValue
+
+record CoreHeld:
+	link: u32
+	listed: u32
+
+record CoreNamedVisit:
+	next_page: u32
+	page: u32
+	remaining: u64
+	reads: u32
+	root_checks: u32
+
+// SIR1 encodes the selector bits in their test order. When bit 3
+// is set, attribute packs the u16 key below the u16 value. Form is
+// zero for a direct operand, 10 for var and 11 for an implied value.
+record CoreStyleRule:
+	specificity: u32
+	order: u32
+	property: u32
+	flags: u32
+	attribute: u32
+	form: u32
+	token: u32
+	value: CoreStyleValue
+
+record CoreStyleSubscription:
+	code: u32
+	rule: u32
+
+record CoreStyleIr:
+	rules: CoreSpan
+	subscriptions: CoreSpan
+
+record CoreCascadeState:
+	font: CoreStyleValue
+	reads: u32
+	shorthand: bool

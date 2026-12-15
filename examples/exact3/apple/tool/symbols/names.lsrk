@@ -1,0 +1,52 @@
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_compare, base_find
+from "radix.lsrk" import base_padded, base_nibble, base_hex_digit
+from "types.lsrk" import AtSpan, AtLedgerEntry
+
+fn at_symbols_starts(s, word: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<word.len: return false
+	return base_compare(a: s.take(word.len),b: word)==0
+
+fn at_symbols_alpha(c: u8) -> bool:
+	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn at_symbols_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+// The legacy scanner needs a positive ASCII identifier. The v0 grammar
+// below also accepts empty identifiers and encoded names.
+fn at_symbols_identifier(s: Slice[u8], start: u32) -> u64:
+	facets fuel
+	var pos=start
+	var n: u64=0
+	while pos<s.len and at_symbols_digit(s[pos]):
+		n=n*10+as_u64(s[pos]-48)
+		if n>as_u64(s.len): return 0
+		pos+=1
+	if n==0 or n>as_u64(s.len-pos): return 0
+	if not at_symbols_alpha(s[pos]): return 0
+	for i in 1..<as_u32(n):
+		let c=s[pos+i]
+		if not at_symbols_alpha(c) and not at_symbols_digit(c): return 0
+	return (as_u64(pos)<<32)|n
+
+fn at_symbols_root(s: Slice[u8]) -> u64:
+	facets fuel
+	if at_symbols_starts(s:, word: b"__ZN"): return at_symbols_identifier(s:, start: 4)
+	if not at_symbols_starts(s:, word: b"__R"): return 0
+	for i in 3..<s.len:
+		if s[i]!=67: continue
+		var pos=i+1
+		if pos<s.len and s[pos]==115:
+			while pos<s.len and s[pos]!=95: pos+=1
+			if pos==s.len: continue
+			pos+=1
+		let span=at_symbols_identifier(s:, start: pos)
+		if span!=0: return span
+	return 0
+
+@export_abi
+pub fn at_ledger_rust_crate(s: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	return at_symbols_root(s)

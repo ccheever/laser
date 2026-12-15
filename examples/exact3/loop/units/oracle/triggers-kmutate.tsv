@@ -1,0 +1,216 @@
+file	line	class	was	became	result	seconds	source
+triggers.lsrk	6	3	0	1	refused	1	state[0]=0
+triggers.lsrk	6	3	0	1	refused	1	state[0]=0
+triggers.lsrk	7	3	11	12	refused	1	state[11]=status
+triggers.lsrk	7	3	11	10	refused	0	state[11]=status
+triggers.lsrk	8	3	15	16	refused	0	state[15]=error
+triggers.lsrk	8	3	15	14	refused	0	state[15]=error
+triggers.lsrk	9	3	0	1	refused	0	return 0
+triggers.lsrk	13	3	0	1	refused	0	state[0]=as_u64(op)
+triggers.lsrk	14	3	1	2	refused	0	state[1]+=1
+triggers.lsrk	14	3	1	0	refused	0	state[1]+=1
+triggers.lsrk	14	3	1	0	refused	0	state[1]+=1
+triggers.lsrk	14	3	1	2	refused	0	state[1]+=1
+triggers.lsrk	15	3	1	2	refused	0	state[3]=1
+triggers.lsrk	15	3	3	4	refused	0	state[3]=1
+triggers.lsrk	15	3	3	2	refused	0	state[3]=1
+triggers.lsrk	15	3	1	0	refused	0	state[3]=1
+triggers.lsrk	16	3	6	5	refused	0	state[6]=as_u64(size)
+triggers.lsrk	16	3	6	7	refused	0	state[6]=as_u64(size)
+triggers.lsrk	17	3	7	6	refused	0	state[7]=as_u64(at)
+triggers.lsrk	17	3	7	8	refused	0	state[7]=as_u64(at)
+triggers.lsrk	18	3	8	9	refused	0	state[8]=as_u64(size)
+triggers.lsrk	18	3	8	7	refused	0	state[8]=as_u64(size)
+triggers.lsrk	19	3	4	5	refused	0	state[11]=4
+triggers.lsrk	19	3	11	10	refused	0	state[11]=4
+triggers.lsrk	19	3	4	3	refused	0	state[11]=4
+triggers.lsrk	19	3	11	12	refused	0	state[11]=4
+triggers.lsrk	20	1	==	!=	refused	0	if op==1:
+triggers.lsrk	20	1	op==1	true	refused	0	if op==1:
+triggers.lsrk	20	1	op==1	false	refused	0	if op==1:
+triggers.lsrk	20	3	1	2	refused	0	if op==1:
+triggers.lsrk	20	3	1	0	refused	0	if op==1:
+triggers.lsrk	21	3	0	1	refused	1	state[8]=0
+triggers.lsrk	21	3	8	9	refused	0	state[8]=0
+triggers.lsrk	21	3	8	7	refused	0	state[8]=0
+triggers.lsrk	22	3	11	12	refused	0	state[11]=3
+triggers.lsrk	22	3	3	4	refused	0	state[11]=3
+triggers.lsrk	22	3	11	10	refused	0	state[11]=3
+triggers.lsrk	22	3	3	2	refused	0	state[11]=3
+triggers.lsrk	29	1	state.len<18	true	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	29	1	<	<=	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	29	1	state.len<18	false	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	29	3	0xffffffff	0x100000000	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	29	3	18	19	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	29	3	18	17	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	29	3	0xffffffff	0xfffffffe	refused	0	if state.len<18: return 0xffffffff
+triggers.lsrk	30	1	!=	==	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	1	operation!=2	false	refused	1	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	1	operation!=2	true	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	3	2	1	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	3	1	2	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	3	1	0	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	3	2	3	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	3	1	2	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	30	3	1	0	refused	0	if operation!=2: return lo_units_trigger_done(status: 1, error: 1, edit state:)
+triggers.lsrk	31	1	action==2	false	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	1	action==2	true	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	1	==	!=	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	3	2	3	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	3	2	1	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	3	2	1	refused	1	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	3	0	1	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	31	3	2	3	refused	0	if action==2: return lo_units_trigger_done(status: 2, error: 0, edit state:)
+triggers.lsrk	32	1	==	!=	refused	0	if action==0:
+triggers.lsrk	32	1	action==0	true	refused	0	if action==0:
+triggers.lsrk	32	1	action==0	false	refused	0	if action==0:
+triggers.lsrk	32	3	0	1	refused	0	if action==0:
+triggers.lsrk	33	1	<	<=	refused	0	for i in 0..<18:
+triggers.lsrk	33	3	18	17	refused	0	for i in 0..<18:
+triggers.lsrk	33	3	18	19	refused	0	for i in 0..<18:
+triggers.lsrk	34	3	0	1	refused	0	state[i]=0
+triggers.lsrk	35	3	14	13	refused	0	state[14]=as_u64(input.len)
+triggers.lsrk	35	3	14	15	refused	0	state[14]=as_u64(input.len)
+triggers.lsrk	37	3	0	1	refused	1	let op=as_u32(state[0])
+triggers.lsrk	38	1	==	!=	refused	0	if op==0: return 0
+triggers.lsrk	38	1	op==0	true	refused	0	if op==0: return 0
+triggers.lsrk	38	1	op==0	false	refused	0	if op==0: return 0
+triggers.lsrk	38	3	0	1	refused	1	if op==0: return 0
+triggers.lsrk	38	3	0	1	refused	0	if op==0: return 0
+triggers.lsrk	39	1	or	and	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	1	action!=1 or reply.len<6	false	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	1	action!=1 or reply.len<6	true	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	1	<	<=	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	1	!=	==	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	3	1	2	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	3	6	7	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	3	1	0	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	39	3	6	5	refused	0	if action!=1 or reply.len<6: return op
+triggers.lsrk	40	1	!=	==	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	1	or	and	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	1	state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]	false	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	1	or	and	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	1	state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]	true	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	1	!=	==	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	1	!=	==	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	1	2	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	2	1	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	3	4	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	4	5	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	3	2	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	2	3	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	4	3	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	0	1	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	3	4	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	3	2	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	40	3	1	0	refused	0	if state[1]!=reply[0] or state[2]!=reply[3] or state[3]!=reply[4]: return op
+triggers.lsrk	41	1	op==1	true	refused	0	if op==1:
+triggers.lsrk	41	1	op==1	false	refused	0	if op==1:
+triggers.lsrk	41	1	==	!=	refused	0	if op==1:
+triggers.lsrk	41	3	1	2	refused	0	if op==1:
+triggers.lsrk	41	3	1	0	refused	1	if op==1:
+triggers.lsrk	42	1	!=	==	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	1	reply[2]!=0	true	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	1	reply[2]!=0	false	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	1	2	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	1	0	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	2	3	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	2	3	refused	1	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	2	1	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	2	1	refused	0	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	42	3	0	1	refused	1	if reply[2]!=0: return lo_units_trigger_done(status: 1, error: 2, edit state:)
+triggers.lsrk	44	3	1	2	refused	0	state[13]+=1
+triggers.lsrk	44	3	13	14	refused	0	state[13]+=1
+triggers.lsrk	44	3	1	0	refused	0	state[13]+=1
+triggers.lsrk	44	3	13	12	refused	0	state[13]+=1
+triggers.lsrk	45	1	reply[2]!=0	true	refused	0	if reply[2]!=0:
+triggers.lsrk	45	1	!=	==	refused	0	if reply[2]!=0:
+triggers.lsrk	45	1	reply[2]!=0	false	refused	1	if reply[2]!=0:
+triggers.lsrk	45	3	2	1	refused	0	if reply[2]!=0:
+triggers.lsrk	45	3	0	1	refused	0	if reply[2]!=0:
+triggers.lsrk	45	3	2	3	refused	1	if reply[2]!=0:
+triggers.lsrk	46	2	-	+	refused	0	let index=as_u32(state[17])-1
+triggers.lsrk	46	3	1	2	refused	0	let index=as_u32(state[17])-1
+triggers.lsrk	46	3	17	16	refused	0	let index=as_u32(state[17])-1
+triggers.lsrk	46	3	17	18	refused	0	let index=as_u32(state[17])-1
+triggers.lsrk	46	3	1	0	refused	0	let index=as_u32(state[17])-1
+triggers.lsrk	47	3	12	13	refused	0	let first=as_u32(state[12])
+triggers.lsrk	47	3	12	11	refused	0	let first=as_u32(state[12])
+triggers.lsrk	48	1	<	<=	refused	0	for j in 0..<4:
+triggers.lsrk	48	3	4	5	refused	0	for j in 0..<4:
+triggers.lsrk	48	3	4	3	refused	0	for j in 0..<4:
+triggers.lsrk	49	2	+	-	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	49	2	>>	<<	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	49	2	&	|	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	49	3	8	7	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	49	3	255	254	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	49	3	8	9	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	49	3	255	256	refused	0	bytes[first+j]=as_u8((index>>(8*j))&255)
+triggers.lsrk	50	3	4	5	refused	0	state[12]+=4
+triggers.lsrk	50	3	12	13	refused	0	state[12]+=4
+triggers.lsrk	50	3	4	3	refused	0	state[12]+=4
+triggers.lsrk	50	3	12	11	refused	0	state[12]+=4
+triggers.lsrk	51	1	<	<=	refused	0	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+triggers.lsrk	51	1	bytes.len<input.len	false	refused	0	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+triggers.lsrk	51	1	bytes.len<input.len	true	refused	0	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+triggers.lsrk	51	3	1	0	refused	0	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+triggers.lsrk	51	3	0	1	refused	0	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+triggers.lsrk	51	3	1	2	refused	1	if bytes.len<input.len: return lo_units_trigger_request(op: 1, at: 0, size: input.len, edit state:)
+triggers.lsrk	52	3	16	17	refused	0	var cursor=as_u32(state[16])
+triggers.lsrk	52	3	16	15	refused	0	var cursor=as_u32(state[16])
+triggers.lsrk	53	1	<	<=	refused	0	while cursor<input.len:
+triggers.lsrk	53	1	cursor<input.len	false	refused	0	while cursor<input.len:
+triggers.lsrk	54	1	input.len-cursor<4	true	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	1	input.len-cursor<4	false	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	1	<	<=	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	2	-	+	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	3	3	4	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	3	1	0	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	3	4	5	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	3	1	2	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	3	3	2	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	54	3	4	3	refused	0	if input.len-cursor<4: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	56	2	+	-	refused	0	let start=cursor+4
+triggers.lsrk	56	3	4	3	refused	0	let start=cursor+4
+triggers.lsrk	56	3	4	5	refused	1	let start=cursor+4
+triggers.lsrk	57	1	>	>=	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	1	size>input.len-start	false	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	1	size>input.len-start	true	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	2	-	+	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	3	3	4	refused	1	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	3	1	2	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	3	1	0	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	57	3	3	2	refused	0	if size>input.len-start: return lo_units_trigger_done(status: 1, error: 3, edit state:)
+triggers.lsrk	58	2	+	-	refused	0	cursor=start+size
+triggers.lsrk	59	3	16	17	refused	0	state[16]=as_u64(cursor)
+triggers.lsrk	59	3	16	15	refused	0	state[16]=as_u64(cursor)
+triggers.lsrk	60	3	17	16	refused	0	state[17]+=1
+triggers.lsrk	60	3	1	0	refused	0	state[17]+=1
+triggers.lsrk	60	3	1	2	refused	0	state[17]+=1
+triggers.lsrk	60	3	17	18	refused	0	state[17]+=1
+triggers.lsrk	61	2	-	+	refused	0	state[14]=as_u64(input.len-cursor)
+triggers.lsrk	61	3	14	13	refused	0	state[14]=as_u64(input.len-cursor)
+triggers.lsrk	61	3	14	15	refused	0	state[14]=as_u64(input.len-cursor)
+triggers.lsrk	62	1	or	and	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	1	size!=1 or input[start]!=46	false	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	1	!=	==	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	1	size!=1 or input[start]!=46	true	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	1	!=	==	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	3	46	47	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	3	1	0	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	3	1	2	refused	0	if size!=1 or input[start]!=46:
+triggers.lsrk	62	3	46	45	refused	1	if size!=1 or input[start]!=46:
+triggers.lsrk	63	3	6	7	refused	0	return lo_units_trigger_request(op: 6, at: start, size:, edit state:)
+triggers.lsrk	63	3	6	5	refused	0	return lo_units_trigger_request(op: 6, at: start, size:, edit state:)
+triggers.lsrk	64	1	state[12]!=0	false	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	1	state[12]!=0	true	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	1	!=	==	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	4	3	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	1	2	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	0	1	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	1	0	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	12	13	refused	1	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	4	5	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	64	3	12	11	refused	0	if state[12]!=0: return lo_units_trigger_done(status: 1, error: 4, edit state:)
+triggers.lsrk	65	3	0	1	refused	0	return lo_units_trigger_done(status: 0, error: 0, edit state:)
+triggers.lsrk	65	3	0	1	refused	0	return lo_units_trigger_done(status: 0, error: 0, edit state:)

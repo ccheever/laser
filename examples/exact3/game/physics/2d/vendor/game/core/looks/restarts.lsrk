@@ -1,0 +1,85 @@
+// The session lends 16 zeroed words. Activation, two presents, floor,
+// previous summary, three (serial, tag, tick) slots, then the query result.
+// Tag 0 is absent, 1 restore, 2 another history. No sentinel tick.
+record GcRestart:
+	tag: u32
+	tick: u64
+
+fn gc_looks_restart_begin(edit s: Slice[u64], serial: u64) -> u32:
+	s[3]=s[1]
+	s[1]=s[2]
+	s[2]=serial
+	for i in 0..<3:
+		let at=6+3*i
+		if s[at]<=s[3]: s[at+1]=0
+	return 0
+
+fn gc_looks_restart_clear(edit s: Slice[u64], serial: u64, separate: bool) -> u32:
+	var slot: u32=15
+	for i in 0..<3:
+		let at=6+3*i
+		if s[at+1]==0:
+			if slot==15: slot=at
+		else:
+			if not separate and s[at]>s[2]:
+				slot=at
+				break
+	if slot==15:
+		s[4]=0
+		s[5]=0
+		return 3
+	s[4]=s[slot+1]
+	s[5]=s[slot+2]
+	s[slot]=serial
+	s[slot+1]=2
+	s[slot+2]=0
+	return 0
+
+fn gc_looks_restored(edit s: Slice[u64], tick: u64) -> u32:
+	var last: u32=15
+	for i in 0..<3:
+		let at=6+3*i
+		if s[at+1]!=0:
+			if last==15 or s[at]>=s[last]: last=at
+	if last==15: return 3
+	// A descending clear may coalesce into a different slot from
+	// the maximum serial. Always write the selected event.
+	if s[4]==2:
+		s[last+1]=2
+		s[last+2]=0
+		return 0
+	s[last+1]=1
+	s[last+2]=tick
+	if s[4]==1 and s[5]<tick: s[last+2]=s[5]
+	return 0
+
+// Begin, clear, restored and observe respectively. Observation alone
+// activates retention. Status 3 denotes misuse or missing storage.
+@export_abi
+pub fn gc_looks_restart_step(edit s: Slice[u64], op: u32, arg, serial: u64, present, separate: bool) -> u32:
+	if s.len<16 or op>3: return 3
+	if s[0]==0:
+		if op!=3: return 0
+		s[0]=1
+		s[1]=serial
+		s[2]=serial
+		s[3]=serial
+	if op==0: return gc_looks_restart_begin(edit s:, serial: arg)
+	if op==1: return gc_looks_restart_clear(edit s:, serial: arg, separate:)
+	if op==2: return gc_looks_restored(edit s:, tick: arg)
+	s[15]=0
+	if not present or arg<s[3]: return 2
+	var tag: u32=0
+	for i in 0..<3:
+		let at=6+3*i
+		if s[at]<=arg: continue
+		if s[at+1]==2: return 2
+		if s[at+1]==1:
+			if tag==0 or s[at+2]<s[15]: s[15]=s[at+2]
+			tag=1
+	return tag
+
+pub fn gc_looks_restart(edit s: Slice[u64], since, serial: u64, present: bool) -> GcRestart:
+	let tag=gc_looks_restart_step(edit s:, op: 3, arg: since, serial:, present:, separate: false)
+	if tag==1: return GcRestart(tag:, tick: s[15])
+	return GcRestart(tag:, tick: 0)

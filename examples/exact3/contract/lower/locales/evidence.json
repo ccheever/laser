@@ -1,0 +1,204 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+  },
+  "base": {
+    "ascii.lsrk": "006",
+    "checksum.lsrk": "006",
+    "codec.lsrk": "006",
+    "cursor.lsrk": "006",
+    "digest.lsrk": "006",
+    "fields.lsrk": "006",
+    "ignore.lsrk": "006",
+    "json.lsrk": "006",
+    "libm/remainder.lsrk": "006",
+    "merge.lsrk": "006",
+    "narrow.lsrk": "006",
+    "number.lsrk": "006",
+    "order.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
+    "sizes.lsrk": "006",
+    "table.lsrk": "006",
+    "text.lsrk": "006",
+    "vector.lsrk": "006"
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "source_sha256": "c01464f42709b137a2b41faf212db2c3aaa0835a36d7c74862375516c0f03568",
+  "vectors_sha256": "c3b1eac0a31bad21ee61208ee793d7d07b452af61f68f099cb927ab363adc2d8",
+  "rung1": {
+    "commands": [
+      "laser verify locales.lsrk --lean",
+      "laser build locales.lsrk --release --lean --static-lib liblocales.a --emit-abi abi",
+      "rustc --edition=2024 --crate-type=rlib --crate-name cl_ffi abi/locales.rs -O -L . -l static=locales -o libcl_ffi.rlib"
+    ],
+    "approved": 750,
+    "residual": 493
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release --message-format=json -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-plan -p contract-types",
+      "rustc -O vectors.rs (dependencies in check.py)",
+      "./vectors",
+      "rustc -O --cfg adapter probe/lib.rs (dependencies in check.py)",
+      "./probe-driver",
+      "./probe-driver (CL_SKIP per entry)",
+      "rustc --edition=2024 -O oracle/debug.rs -o debug",
+      "./debug",
+      "./vectors GROUP COUNT SEED | ./probe-driver GROUP COUNT SEED (locale, policy, formats)",
+      "./all --projection",
+      "rustc -O all.rs (dependencies in check.py)",
+      "./all --rtl",
+      "./all < CLDR locale list",
+      "laser test parity.lsrk",
+      "laser test faultN.lsrk",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_*",
+      "node oracle/wasm.js 147"
+    ],
+    "adapter_replay": {
+      "vectors": 819,
+      "modules": [
+        "formats",
+        "frames",
+        "intersect",
+        "live_time",
+        "media",
+        "strings"
+      ],
+      "omissions_refused": [
+        "cl_declare_strings",
+        "cl_formats_record",
+        "cl_formats_records",
+        "cl_frames_check",
+        "cl_frames_check_command",
+        "cl_frames_is_frame_command",
+        "cl_frames_web_page",
+        "cl_intersect_css_number",
+        "cl_intersect_margin",
+        "cl_live_time_check",
+        "cl_media_audio_rows",
+        "cl_media_check",
+        "cl_media_check_session",
+        "cl_media_literal",
+        "cl_media_metadata",
+        "cl_strings_push_format_locale",
+        "cl_strings_rtl",
+        "cl_strings_text_call",
+        "cl_strings_texts"
+      ]
+    },
+    "unicode_scalars": 1112064,
+    "projection_cases": 1000000,
+    "generated": {
+      "seed": 11400714819323198485,
+      "entries": {
+        "cl_declare_strings": 1000000,
+        "cl_strings_push_format_locale": 1000000,
+        "cl_strings_rtl": 1000000,
+        "cl_strings_text_call": 1000000,
+        "cl_strings_texts": 1000000,
+        "cl_frames_check": 1000000,
+        "cl_frames_check_command": 1000000,
+        "cl_frames_is_frame_command": 1000000,
+        "cl_frames_web_page": 1000000,
+        "cl_intersect_css_number": 1000000,
+        "cl_intersect_margin": 1000000,
+        "cl_live_time_check": 1000000,
+        "cl_media_audio_rows": 1000000,
+        "cl_media_check": 1000000,
+        "cl_media_check_session": 1000000,
+        "cl_media_literal": 1000000,
+        "cl_media_metadata": 1000000,
+        "cl_formats_record": 1000000,
+        "cl_formats_records": 1000000
+      }
+    },
+    "tests": 147,
+    "wasm_tests": 147,
+    "icu_native": 30168,
+    "all_cldr_native": 1110,
+    "cldr_short_buffers": 1110,
+    "vectors": {
+      "time": 51,
+      "text": 20,
+      "push": 21,
+      "bake": 35,
+      "texts": 32,
+      "record": 29,
+      "records": 6,
+      "rtl": 102,
+      "audio": 23,
+      "literal": 154,
+      "session": 81,
+      "metadata": 24,
+      "web": 19,
+      "frame": 29,
+      "cmd": 77,
+      "css": 89,
+      "margin": 27
+    },
+    "mutations_refused": 23
+  },
+  "rung3": {
+    "commands": [
+      "python3 -B oracle/adapter/run.py"
+    ],
+    "ORIGIN_MODEL_SEED": 1245,
+    "suites": {
+      "lower": {
+        "command": "cargo test --offline --locked -p contract-lower",
+        "passed": 205,
+        "failed": 0,
+        "ignored": 3,
+        "modules": [
+          "formats",
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin",
+        "passed": 177,
+        "failed": 0,
+        "ignored": 2,
+        "modules": [
+          "frames",
+          "intersect",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "width": {
+        "command": "cargo test --offline --locked -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "modules": [
+          "frames",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      },
+      "sessions": {
+        "command": "cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored --test-threads=1",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "modules": [
+          "frames",
+          "intersect",
+          "live_time",
+          "media",
+          "strings"
+        ]
+      }
+    }
+  }
+}

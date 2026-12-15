@@ -1,0 +1,934 @@
+// Reachable dependency declarations from vendor, selected by oracle/join.py.
+// Two private names are qualified to coexist with paint and the engine.
+fn ea_reading(bits: u64) -> bool:
+	facets no_gc
+	return bits<0x7ff0000000000000 or bits==0x8000000000000000
+
+
+const EA_ACCEPTED: u32=0
+
+const EA_QUEUED: u32=1
+
+const EA_DELAYED: u32=3
+
+const EA_DROPPED: u32=4
+
+const EA_WRONG_SESSION: u32=5
+
+const EA_STALE_GENERATION: u32=6
+
+const EA_OWNER_GONE: u32=8
+
+const EA_OUT_OF_ORDER: u32=13
+
+const EA_COMMIT_REFUSED: u32=15
+
+const EA_APP_REFUSED: u32=16
+
+const EA_ENDED: u32=17
+
+const EA_QUEUE_FULL: u32=20
+
+const EA_REPLY_REFUSED: u32=21
+
+
+const EA_COMPARE_SESSION: u32=1
+
+const EA_COMPARE_GENERATION: u32=2
+
+const EA_COMPARE_STAMP: u32=4
+
+fn ea_check_construction(epoch: EaReplyEpoch, session: u64, c: EaConstruction, mask: u32) -> u32:
+	facets no_gc
+	if (mask&EA_COMPARE_SESSION)!=0 and c.session!=session: return EA_WRONG_SESSION
+	if epoch.stamp==0: return EA_STALE_GENERATION
+	if (mask&EA_COMPARE_GENERATION)!=0 and c.generation!=epoch.generation: return EA_STALE_GENERATION
+	if (mask&EA_COMPARE_STAMP)!=0 and c.stamp!=epoch.stamp: return EA_STALE_GENERATION
+	return EA_ACCEPTED
+
+record EaReplyEpoch:
+	stamp: u64
+	generation: u64
+
+
+record EaConstruction:
+	session: u64
+	generation: u64
+	stamp: u64
+
+
+fn base_m_integral(x: u64,p,bias,mode: u32,sign: u64) -> u64:
+	let a=x&(sign-%1)
+	let neg=x&sign
+	let e=as_u32(a>>p)
+	let one=as_u64(bias)<<p
+	if e>=bias+%p or a==0: return x
+	let up=(mode==1 and neg!=0) or (mode==2 and neg==0)
+	if e<bias:
+		let half=as_u64(bias-%1)<<p
+		if up or (mode==3 and a>=half) or (mode==4 and a>half): return neg|one
+		return neg
+	let step=as_u64(1)<<(bias+%p-%e)
+	let mask=step-%1
+	let tail=x&mask
+	let whole=x&(~mask)
+	if tail==0: return x
+	if up or (mode==3 and tail>=(step>>1)): return whole+%step
+	if mode==4:
+		if tail>(step>>1) or (tail==(step>>1) and (whole&step)!=0): return whole+%step
+	return whole
+
+pub fn base_ceilf(x: u32) -> u32:
+	return as_u32(base_m_integral(x: as_u64(x),p: 23,bias: 127,mode: 2,sign: 0x80000000))
+
+fn ce_dec_format_width(single: bool) -> ce_dec_Width:
+	if single:
+		return ce_dec_Width(p: 23, min_e: -149, max_e: 104, min_k: -46, max_k: 39, sign: 0x80000000, inf: 0x7f800000, nan: 0x7fc00000, limit: 16777216, power: 10)
+	return ce_dec_Width(p: 52, min_e: -1074, max_e: 971, min_k: -324, max_k: 309, sign: 0x8000000000000000, inf: 0x7ff0000000000000, nan: 0x7ff8000000000000, limit: 9007199254740992, power: 22)
+
+// 800 retained digits and a decimal point exponent above -324 bound
+// 10^1123. Even shifting that denominator by 53 takes fewer than
+// 3840 bits. The numerator needs at most 2658+1074 bits.
+
+fn ce_dec_multiply(edit a: FixedArray[u32, 120], used: u32, factor, digit: u32) -> u32:
+	var carry=as_u64(digit)
+	for i in 0..<used:
+		let v=as_u64(a[i])*as_u64(factor)+carry
+		a[i]=as_u32(v)
+		carry=v>>32
+	if carry==0: return used
+	a[used]=as_u32(carry)
+	return used+1
+
+
+fn ce_dec_scale10(edit a: FixedArray[u32, 120], used, exponent: u32) -> u32:
+	var size=used
+	let groups=exponent/9
+	for i in 0..<groups:
+		size=ce_dec_multiply(edit a:, used: size, factor: 1000000000, digit: 0)
+	var power: u32=1
+	let rem=exponent%9
+	for i in 0..<rem:
+		power=power*10
+	if power==1: return size
+	return ce_dec_multiply(edit a:, used: size, factor: power, digit: 0)
+
+
+fn ce_dec_shift(edit a: FixedArray[u32, 120], used, bits: u32) -> u32:
+	let words=bits>>5
+	let part=bits&31
+	var size=used+words
+	if part!=0:
+		let top=a[used-1]>>(32-part)
+		if top!=0:
+			a[size]=top
+			size=size+1
+	for j in 0..<used:
+		let i=used-1-j
+		var v=a[i]<<part
+		if part!=0 and i>0:
+			v=v|(a[i-1]>>(32-part))
+		a[i+words]=v
+	for j in 0..<words:
+		a[j]=0
+	return size
+
+
+fn ce_dec_compare(a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> i32:
+	if n<m: return -1
+	if n>m: return 1
+	for j in 0..<n:
+		let i=n-1-j
+		if a[i]!=b[i]:
+			if a[i]<b[i]: return -1
+			return 1
+	return 0
+
+
+fn ce_dec_subtract(edit a: FixedArray[u32, 120], n: u32, b: FixedArray[u32, 120], m: u32) -> u32:
+	var borrow: u64=0
+	for i in 0..<n:
+		var v=as_u64(a[i])-%borrow
+		if i<m: v=v-%as_u64(b[i])
+		a[i]=as_u32(v)
+		borrow=v>>63
+	for j in 0..<n:
+		let i=n-1-j
+		if a[i]!=0: return i+1
+	return 1
+
+
+fn ce_dec_halve(edit a: FixedArray[u32, 120], used: u32) -> u32:
+	var carry: u32=0
+	for j in 0..<used:
+		let i=used-1-j
+		let v=a[i]
+		a[i]=(v>>1)|carry
+		carry=v<<31
+	if used>1 and a[used-1]==0: return used-1
+	return used
+
+
+fn ce_dec_exact(edit a: FixedArray[u32, 120], used: u32, scale: i64, tail: bool, f: ce_dec_Width) -> u64:
+	var b: FixedArray[u32, 120]=fixed_new()
+	b[0]=1
+	var n=used
+	var m: u32=1
+	if scale>=0:
+		n=ce_dec_scale10(edit a:, used: n, exponent: as_u32(scale))
+	else:
+		m=ce_dec_scale10(edit a: b, used: m, exponent: as_u32(0-scale))
+	let nb=n*32-clz32(a[n-1])
+	let mb=m*32-clz32(b[m-1])
+	let width=f.p+1
+	var e=as_i64(nb)-as_i64(mb)-as_i64(width)
+	if e<f.min_e: e=f.min_e
+	if e<0:
+		n=ce_dec_shift(edit a:, used: n, bits: as_u32(0-e))
+	else:
+		m=ce_dec_shift(edit a: b, used: m, bits: as_u32(e))
+	m=ce_dec_shift(edit a: b, used: m, bits: width)
+	var q: u64=0
+	let count=width+1
+	for i in 0..<count:
+		q=q<<1
+		if ce_dec_compare(a:, n:, b:, m:)>=0:
+			n=ce_dec_subtract(edit a:, n:, b:, m:)
+			q=q|1
+		if i<width:
+			m=ce_dec_halve(edit a: b, used: m)
+	// Keep the low bit of a two-bit-wide leading quotient as the
+	// guard. Everything after it, including any decimal tail, is sticky.
+	var up=false
+	if (q>>width)!=0:
+		up=(q&1)!=0 and ((q&2)!=0 or tail or n!=1 or a[0]!=0)
+		q=q>>1
+		e=e+1
+	else:
+		if n!=1 or a[0]!=0:
+			n=ce_dec_shift(edit a:, used: n, bits: 1)
+		let half=ce_dec_compare(a:, n:, b:, m:)
+		up=half>0 or (half==0 and (tail or (q&1)!=0))
+	if up:
+		q=q+1
+		if (q>>width)!=0:
+			q=q>>1
+			e=e+1
+	if e>f.max_e: return f.inf
+	return (as_u64(e-f.min_e)<<f.p)+q
+
+
+fn ce_dec_inverse(j: u32) -> u64:
+	if j==1: return 0xcccccccccccccccc
+	if j==2: return 0xa3d70a3d70a3d70a
+	if j==3: return 0x83126e978d4fdf3b
+	if j==4: return 0xd1b71758e219652b
+	if j==5: return 0xa7c5ac471b478423
+	if j==6: return 0x8637bd05af6c69b5
+	if j==7: return 0xd6bf94d5e57a42bc
+	if j==8: return 0xabcc77118461cefc
+	if j==9: return 0x89705f4136b4a597
+	if j==10: return 0xdbe6fecebdedd5be
+	if j==11: return 0xafebff0bcb24aafe
+	if j==12: return 0x8cbccc096f5088cb
+	if j==13: return 0xe12e13424bb40e13
+	if j==14: return 0xb424dc35095cd80f
+	if j==15: return 0x901d7cf73ab0acd9
+	if j==16: return 0xe69594bec44de15b
+	if j==17: return 0xb877aa3236a4b449
+	if j==18: return 0x9392ee8e921d5d07
+	if j==19: return 0xec1e4a7db69561a5
+	if j==20: return 0xbce5086492111aea
+	if j==21: return 0x971da05074da7bee
+	if j==22: return 0xf1c90080baf72cb1
+	if j==23: return 0xc16d9a0095928a27
+	if j==24: return 0x9abe14cd44753b52
+	if j==25: return 0xf79687aed3eec551
+	if j==26: return 0xc612062576589dda
+	if j==27: return 0x9e74d1b791e07e48
+
+	return 0
+
+// @ref LLP 0040#decimal-input — zero means that the lower and upper
+// bounds straddle a possible midpoint. Use long division in that case.
+
+fn ce_dec_medium(d: u64, scale: i64, single: bool) -> u64:
+	var p: u32=52
+	var bias: i64=1023
+	if single:
+		p=23
+		bias=127
+	var j=scale
+	if j<0: j=0-j
+	// This integer multiplier gives floor(j*log2(10)) on 0..27.
+	var e=(j*217706)/65536
+	var factor: u64=1
+	if scale<0:
+		factor=ce_dec_inverse(j: as_u32(j))
+		e=0-e-1
+	else:
+		let k=as_u32(j)
+		for i in 0..<k:
+			factor=factor*%5
+		factor=factor<<as_u64(clz64(factor))
+	let ce_dec_shift=clz64(d)
+	let a=d<<as_u64(ce_dec_shift)
+	let mask: u64=0xffffffff
+	let high=a>>32
+	let low=a&mask
+	let x=factor&mask
+	let y=factor>>32
+	let t=(high*%x)+%((low*%x)>>32)
+	let u=(low*%y)+%(t&mask)
+	let head=(high*%y)+%(t>>32)+%(u>>32)
+	// The leading bit of the full product is 126 or 127. Divide
+	// the top word into the retained significand and discarded bits.
+	let top=63-clz64(head)
+	let discard=as_u64(top-p)
+	var q=head>>discard
+	let half=as_u64(1)<<(discard-1)
+	let rest=head&((half<<1)-1)
+	if scale<0:
+		// The truncated factor can underestimate the high word by
+		// less than two units including its omitted low half.
+		if rest>=half-1 and rest<=half: return 0
+		if rest>half: q=q+1
+	else:
+		if rest>half or (rest==half and ((q&1)!=0 or (a*%factor)!=0)): q=q+1
+	let exponent=e+as_i64(top)+1-as_i64(ce_dec_shift)
+	if single and exponent>127: return 0x7f800000
+	return (as_u64(exponent+bias-1)<<as_u64(p))+q
+
+
+const CE_TRAPS: Slice[u8]=b"\x00Malformed\x00StackUnderflow\x00UnwrapNone\x00TypeMismatch\x00WriteNotDeclared\x00BadParam\x00BadScope\x00BadField\x00BadJump\x00StringTooLong\x00CallDepth\x00ValueTooLarge\x00ValueTooDeep\x00IterationLimit\x00RangeCount\x00PathParameter\x00Arity\x00CallLimit\x00NonFiniteKey\x00NoResult\x00"
+
+
+fn ce_debug_trap(edit dst: Slice[u8], edit w: CeWriter, code, pc, op, detail: u32) -> bool:
+	if code==0 or code>20: return false
+	if not ce_named(edit dst:, edit w:, names: CE_TRAPS, id: code): return false
+	if code==20: return true
+	if not ce_put(edit dst:, edit w:, s: b" { pc: "): return false
+	if not ce_uint(edit dst:, edit w:, value: as_u64(pc), width: 1): return false
+	if code==4:
+		if not ce_put(edit dst:, edit w:, s: b", op: "): return false
+		if not ce_named(edit dst:, edit w:, names: CE_OP_NAMES, id: op): return false
+	if (code>=5 and code<=9) or code==17:
+		if code==5 and not ce_put(edit dst:, edit w:, s: b", slot: "): return false
+		if (code==6 or code==8) and not ce_put(edit dst:, edit w:, s: b", index: "): return false
+		if code==7 and not ce_put(edit dst:, edit w:, s: b", depth: "): return false
+		if code==9 and not ce_put(edit dst:, edit w:, s: b", target: "): return false
+		if code==17 and not ce_put(edit dst:, edit w:, s: b", expected: "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(detail), width: 1): return false
+	if code==15:
+		if detail==0 and not ce_put(edit dst:, edit w:, s: b", non_finite: false"): return false
+		if detail!=0 and not ce_put(edit dst:, edit w:, s: b", non_finite: true"): return false
+	return ce_put(edit dst:, edit w:, s: b" }")
+
+// Scope supplies a region cut (CE_BAD means missing). The child uses a
+// fresh private stack but inherits both counters, which return on success.
+
+fn ce_part(s: Slice[u8], span: CeEvalSpan, sep, n: u32) -> CeEvalSpan:
+	var a=span.a
+	var j: u32=0
+	let begin=span.a
+	let stop=span.z
+	for i in begin..<stop:
+		if as_u32(s[i])==sep:
+			if j==n: return CeEvalSpan(a:, z: i)
+			a=i+1
+			j+=1
+	if j==n: return CeEvalSpan(a:, z: span.z)
+	return CeEvalSpan(a: span.z, z: span.z)
+
+
+fn ce_piece(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], span: CeEvalSpan) -> bool:
+	return ce_copy(edit dst:, edit w:, s:, a: span.a, z: span.z)
+
+
+const CE_INF: u64=0x7ff0000000000000
+
+const CE_ABS: u64=0x7fffffffffffffff
+
+
+fn ce_uint(edit dst: Slice[u8], edit w: CeWriter, value: u64, width: u32) -> bool:
+	var rev: FixedArray[u8, 20]=fixed_new()
+	var x=value
+	var n: u32=0
+	for i in 0..<20:
+		rev[i]=as_u8(x%10)
+		x=x/10
+		n+=1
+		if x==0: break
+	if width>n:
+		for j in n..<width:
+			if not ce_byte(edit dst:, edit w:, b: 48): return false
+	for j in 0..<n:
+		if not ce_byte(edit dst:, edit w:, b: 48+as_u32(rev[n-1-j])): return false
+	return true
+
+
+// Scale m*2^e to an exact integer divided by a power of ten.
+// At worst 53 + ceil(1074 log2(5)) bits, at most 768 digits.
+
+fn ce_exact_digits(bits: u64, edit ds: FixedArray[u8, 800]) -> CeDigits:
+	facets fuel
+	let exp=as_i64(bits>>52)
+	var m=bits&0xfffffffffffff
+	var e=exp-1075
+	if exp!=0: m=m|0x10000000000000
+	if exp==0: e=-1074
+	if m==0: return CeDigits(point: 1, n: 1)
+	var a: FixedArray[u32, 120]=fixed_new()
+	a[0]=as_u32(m)
+	a[1]=as_u32(m>>32)
+	var used: u32=1
+	if a[1]!=0: used=2
+	var scale: i64=0
+	if e>=0:
+		used=ce_dec_shift(edit a:, used:, bits: as_u32(e))
+	else:
+		scale=0-e
+		let groups=as_u32(scale)/13
+		for i in 0..<groups:
+			used=ce_dec_multiply(edit a:, used:, factor: 1220703125, digit: 0)
+		let rest=as_u32(scale)%13
+		for i in 0..<rest:
+			used=ce_dec_multiply(edit a:, used:, factor: 5, digit: 0)
+	var n: u32=0
+	while used>0:
+		var r: u64=0
+		let count=used
+		for j in 0..<count:
+			let i=count-1-j
+			let u=(r<<32)|as_u64(a[i])
+			a[i]=as_u32(u/1000000000)
+			r=u%1000000000
+		while used>0 and a[used-1]==0:
+			used-=1
+		for j in 0..<9:
+			ds[n]=as_u8(r%10)
+			n+=1
+			r=r/10
+			if used==0 and r==0: break
+	let half=n/2
+	for j in 0..<half:
+		let b=ds[j]
+		ds[j]=ds[n-1-j]
+		ds[n-1-j]=b
+	let point=as_i64(n)-scale
+	while n>1 and ds[n-1]==0:
+		n-=1
+	return CeDigits(point:, n:)
+
+
+fn ce_roundtrip(m: u64, scale: i64, bits: u64) -> bool:
+	if scale>=-27 and scale<=27:
+		let candidate=ce_dec_medium(d: m, scale:, single: false)
+		if candidate!=0: return candidate==bits
+	var a: FixedArray[u32, 120]=fixed_new()
+	a[0]=as_u32(m)
+	a[1]=as_u32(m>>32)
+	var used: u32=1
+	if a[1]!=0: used=2
+	return ce_dec_exact(edit a:, used:, scale:, tail: false, f: ce_dec_format_width(false))==bits
+
+
+fn ce_round_digits(edit ds: FixedArray[u8, 800], d: CeDigits, cut: i64, up: bool) -> CeDigits:
+	if cut>=as_i64(d.n): return d
+	if cut<0 or (cut==0 and not up):
+		ds[0]=0
+		return CeDigits(point: 1, n: 1)
+	let n=as_u32(cut)
+	if not up: return CeDigits(point: d.point, n:)
+	for j in 0..<n:
+		let i=n-1-j
+		if ds[i]<9:
+			ds[i]+=1
+			return CeDigits(point: d.point, n: i+1)
+	ds[0]=1
+	return CeDigits(point: d.point+1, n: 1)
+
+// At each decimal position only the two neighbors of x can be
+// shortest. An asymmetric binary interval can admit just the farther one.
+
+fn ce_shortest(bits: u64, even: bool, edit ds: FixedArray[u8, 800]) -> CeDigits:
+	let d=ce_exact_digits(bits:, edit ds:)
+	var m: u64=0
+	for i in 0..<17:
+		let n=i+1
+		if n>=d.n: return d
+		m=m*10+as_u64(ds[i])
+		let scale=d.point-as_i64(n)
+		let up=ce_roundtrip(m: m+1, scale:, bits:)
+		let down=ce_roundtrip(m:, scale:, bits:)
+		if up or down:
+			let tie_up=not even or n+1<d.n or (m&1)!=0
+			let nearer=ds[n]>5 or (ds[n]==5 and tie_up)
+			return ce_round_digits(edit ds:, d:, cut: as_i64(n), up: up and (not down or nearer))
+	return d
+
+
+fn ce_digit(ds: FixedArray[u8, 800], d: CeDigits, i: i64) -> u32:
+	if i<0 or i>=as_i64(d.n): return 48
+	return as_u32(ds[as_u32(i)])+48
+
+
+fn ce_places(edit dst: Slice[u8], edit w: CeWriter, ds: FixedArray[u8, 800], d: CeDigits, places: u32) -> bool:
+	var n: u32=1
+	if d.point>0: n=as_u32(d.point)
+	for i in 0..<n:
+		if not ce_byte(edit dst:, edit w:, b: ce_digit(ds:, d:, i: d.point-as_i64(n-i))): return false
+	if places>0 and not ce_byte(edit dst:, edit w:, b: 46): return false
+	for j in 0..<places:
+		if not ce_byte(edit dst:, edit w:, b: ce_digit(ds:, d:, i: d.point+as_i64(j))): return false
+	return true
+
+
+fn ce_number(edit dst: Slice[u8], edit w: CeWriter, raw: u64, js: bool) -> bool:
+	let bits=raw&CE_ABS
+	if bits>CE_INF: return ce_put(edit dst:, edit w:, s: b"NaN")
+	if bits==0: return ce_byte(edit dst:, edit w:, b: 48)
+	if raw!=bits and not ce_byte(edit dst:, edit w:, b: 45): return false
+	if bits==CE_INF: return ce_put(edit dst:, edit w:, s: b"Infinity")
+	var ds: FixedArray[u8, 800]=fixed_new()
+	var d=ce_shortest(bits:, even: js, edit ds:)
+	let exp=d.point-1
+	let sci=js and (exp< -6 or exp>=21)
+	if sci: d.point=1
+	var places: u32=0
+	if d.point<as_i64(d.n): places=as_u32(as_i64(d.n)-d.point)
+	if not ce_places(edit dst:, edit w:, ds:, d:, places:): return false
+	if not sci: return true
+	if not ce_byte(edit dst:, edit w:, b: 101): return false
+	if exp<0:
+		if not ce_byte(edit dst:, edit w:, b: 45): return false
+		return ce_uint(edit dst:, edit w:, value: as_u64(0-exp), width: 1)
+	if not ce_byte(edit dst:, edit w:, b: 43): return false
+	return ce_uint(edit dst:, edit w:, value: as_u64(exp), width: 1)
+
+// 0 JS, 1 shortest plain, 2 toFixed, 3 integer minor units.
+
+fn ce_hex(x: u32) -> u32:
+	if x<10: return x+48
+	return x+87
+
+
+fn ce_quote(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], a, z: u32) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 34): return false
+	var start=a
+	for i in a..<z:
+		let c=as_u32(s[i])
+		if c>=32 and c!=34 and c!=92: continue
+		if not ce_copy(edit dst:, edit w:, s:, a: start, z: i): return false
+		start=i+1
+		if not ce_byte(edit dst:, edit w:, b: 92): return false
+		var b=c
+		if c==9: b=116
+		if c==10: b=110
+		if c==13: b=114
+		if b<32:
+			if not ce_put(edit dst:, edit w:, s: b"u00"): return false
+			if not ce_byte(edit dst:, edit w:, b: ce_hex(b>>4)): return false
+			b=ce_hex(b&15)
+		if not ce_byte(edit dst:, edit w:, b: b): return false
+	if not ce_copy(edit dst:, edit w:, s:, a: start, z:): return false
+	return ce_byte(edit dst:, edit w:, b: 34)
+
+
+fn ce_atom(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], p: u32, js: bool) -> bool:
+	let t=as_u32(s[p])
+	if t==0:
+		let raw=s.read_u64_le(p+1)
+		if (raw&CE_ABS)<CE_INF: return ce_number(edit dst:, edit w:, raw:, js:)
+	if t==1: return ce_bool(edit dst:, edit w:, bit: s[p+1]!=0)
+	if t==2: return ce_quote(edit dst:, edit w:, s:, a: p+5, z: p+5+s.read_u32_le(p+1))
+	return ce_put(edit dst:, edit w:, s: b"null")
+
+
+pub fn ce_untyped(s, prefix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not ce_valid_value(s) or not ce_state_utf8(prefix): return CE_BAD
+	var w=ce_writer(4294967295)
+	if not ce_put(edit dst:, edit w:, s: prefix): return w.err
+	var left: FixedArray[u32, 65]=fixed_new()
+	var depth: u32=0
+	var p: u32=0
+	left[0]=1
+	while left[0]!=0 or depth!=0:
+		if left[depth]==0:
+			if not ce_byte(edit dst:, edit w:, b: 93): return w.err
+			depth-=1
+			continue
+		if depth!=0 and dst[w.pos-1]!=91:
+			if not ce_byte(edit dst:, edit w:, b: 44): return w.err
+		left[depth]-=1
+		while s[p]==5:
+			p+=1
+		if s[p]==13 or s[p]==14:
+			if depth==64: return CE_BAD
+			if not ce_byte(edit dst:, edit w:, b: 91): return w.err
+			depth+=1
+			left[depth]=s.read_u32_le(p+1)
+			p+=5
+		else:
+			if not ce_atom(edit dst:, edit w:, s:, p:, js: false): return w.err
+			p=ce_end(s:, at: p)
+	return w.pos
+
+const CE_BAD: u32=4294967295
+
+
+fn ce_width(c: u32) -> u32:
+	if c<128: return 1
+	if c<2048: return 2
+	if c<65536: return 3
+	return 4
+
+
+fn ce_scalar(s: Slice[u8], i: u32) -> u32:
+	let b=as_u32(s[i])
+	if b<128: return b
+	if b<194 or b>244: return CE_BAD
+	var n: u32=2
+	if b>=224: n=3
+	if b>=240: n=4
+	if n>s.len-i: return CE_BAD
+	var c=b&(127>>n)
+	for j in 1..<n:
+		let x=as_u32(s[i+j])
+		if x<128 or x>191: return CE_BAD
+		c=(c<<6)|(x&63)
+	if ce_width(c)!=n or c>1114111 or (c>=55296 and c<=57343): return CE_BAD
+	return c
+
+
+fn ce_state_utf8(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		let c=ce_scalar(s:, i:)
+		if c==CE_BAD: return false
+		i+=ce_width(c)
+	return true
+
+// A pair sorts after D7FF and before E000. Within a run of pairs
+// the UTF-8 byte order already agrees with surrogate order.
+
+const CE_LONG: u32=4294967294
+
+const CE_SPACE: u32=4294967293
+
+const CE_UNCHANGED: u32=4294967292
+
+
+fn ce_writer(limit: u64) -> CeWriter:
+	return CeWriter(pos: 0, pending: 0, limit:, err: 0)
+
+
+fn ce_byte(edit dst: Slice[u8], edit w: CeWriter, b: u32) -> bool:
+	if w.err!=0: return false
+	if as_u64(w.pos)>=w.limit:
+		w.err=CE_LONG
+		return false
+	if w.pos>=dst.len or w.pos>=CE_UNCHANGED-1:
+		w.err=CE_SPACE
+		return false
+	dst[w.pos]=as_u8(b)
+	w.pos+=1
+	return true
+
+
+fn ce_copy(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], a, z: u32) -> bool:
+	if w.err!=0: return false
+	let n=z-a
+	if as_u64(w.pos)+as_u64(n)>w.limit:
+		w.err=CE_LONG
+		return false
+	if n>dst.len-w.pos or n>=CE_UNCHANGED-w.pos:
+		w.err=CE_SPACE
+		return false
+	let base=w.pos
+	for i in 0..<n:
+		dst[base+i]=s[a+i]
+	w.pos+=n
+	return true
+
+
+fn ce_put(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8]) -> bool:
+	return ce_copy(edit dst:, edit w:, s:, a: 0, z: s.len)
+
+
+fn ce_match(s, t: Slice[u8], i: u32) -> bool:
+	if i>s.len or t.len>s.len-i: return false
+	for j in 0..<t.len:
+		if s[i+j]!=t[j]: return false
+	return true
+
+
+pub fn ce_constraint(code: u32, text: Slice[u8]) -> u32:
+	if code!=22 or not ce_state_utf8(text): return CE_BAD
+	for i in 0..<text.len:
+		if ce_match(s: text, t: b". ", i:): return i
+	return text.len
+
+
+fn ce_bound(code: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if code==10: return ce_put(edit dst:, edit w:, s: b": past the 64 MiB a string may hold")
+	if code==11: return ce_put(edit dst:, edit w:, s: b": past 64 derive call levels")
+	if code==12: return ce_put(edit dst:, edit w:, s: b": past the 16,777,216 nodes or 64 MiB a value may hold")
+	if code==13: return ce_put(edit dst:, edit w:, s: b": past 64 levels")
+	if code==14: return ce_put(edit dst:, edit w:, s: b": past the 65,536 list steps one evaluation may take")
+	if code==18: return ce_put(edit dst:, edit w:, s: b": past the 65,536 derive calls one evaluation may take")
+	return true
+
+
+fn ce_site(err: Slice[u32], name: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let site=err[4]
+	if site==1 or site==3:
+		if site==1 and not ce_put(edit dst:, edit w:, s: b"derive \x60"): return false
+		if site==3 and not ce_put(edit dst:, edit w:, s: b"resource \x60"): return false
+		if not ce_put(edit dst:, edit w:, s: name): return false
+		if not ce_byte(edit dst:, edit w:, b: 96): return false
+	else:
+		if site==2 and not ce_put(edit dst:, edit w:, s: b"binding "): return false
+		if site==4 and not ce_put(edit dst:, edit w:, s: b"region "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(err[5]), width: 1): return false
+	return ce_put(edit dst:, edit w:, s: b" refused because ")
+
+
+fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let code=err[0]
+	if code==22: return ce_put(edit dst:, edit w:, s: text)
+	if code==23:
+		if not ce_put(edit dst:, edit w:, s: b"slot \x60"): return false
+		if not ce_put(edit dst:, edit w:, s: text): return false
+		if not ce_put(edit dst:, edit w:, s: b"\x60 initialized with "): return false
+		if err[3]!=0: return ce_put(edit dst:, edit w:, s: b"a number that is not finite")
+		return ce_put(edit dst:, edit w:, s: b"a value of the wrong type")
+	if code==21:
+		if not ce_put(edit dst:, edit w:, s: b"source argument "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(err[3])+1, width: 1): return false
+		if not ce_put(edit dst:, edit w:, s: b" contains a non-finite number"): return false
+		if err[1]==CE_BAD: return true
+	if code==24 and not ce_put(edit dst:, edit w:, s: text): return false
+	if code==15 and not ce_put(edit dst:, edit w:, s: b"range requires a finite, nonnegative whole count"): return false
+	if code==16 and not ce_put(edit dst:, edit w:, s: b"the path parameter is empty or a dot segment"): return false
+	if code==19 and not ce_put(edit dst:, edit w:, s: b"the row key contains a non-finite number"): return false
+	if code!=15 and code!=16 and code!=19 and code!=21 and code!=24:
+		return ce_debug_trap(edit dst:, edit w:, code:, pc: err[1], op: err[2], detail: err[3])
+	if not ce_put(edit dst:, edit w:, s: b" at byte "): return false
+	return ce_uint(edit dst:, edit w:, value: as_u64(err[1]), width: 1)
+
+
+const CE_QUESTIONS: Slice[u8]=b"\x00gate\x00argument \x00each subject\x00each key\x00query identity\x00next cursor\x00"
+
+
+const CE_QDEBUG: Slice[u8]=b"\x00Gate\x00Argument\x00List\x00Key\x00PageKey\x00Continuation\x00"
+
+const CE_RDEBUG: Slice[u8]=b"\x00Derive(DerivesId(\x00Binding(BindingsId(\x00Resource(\x00Region(\x00"
+
+
+fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let code=e[0]
+	if code<=20: return ce_debug_trap(edit dst:, edit w:, code:, pc: e[1], op: e[2], detail: e[3])
+	if code==22:
+		if not ce_put(edit dst:, edit w:, s: b"Constraint("): return false
+		if not ce_state_debug(s: text, edit dst:, edit w:): return false
+		return ce_byte(edit dst:, edit w:, b: 41)
+	if code==21:
+		if not ce_put(edit dst:, edit w:, s: b"NonFiniteSourceArgument { pc: "): return false
+		if e[1]==CE_BAD:
+			if not ce_put(edit dst:, edit w:, s: b"None"): return false
+		else:
+			if not ce_put(edit dst:, edit w:, s: b"Some("): return false
+			if not ce_uint(edit dst:, edit w:, value: as_u64(e[1]), width: 1): return false
+			if not ce_byte(edit dst:, edit w:, b: 41): return false
+		if not ce_put(edit dst:, edit w:, s: b", argument: "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(e[3]), width: 1): return false
+	if code==23:
+		if not ce_put(edit dst:, edit w:, s: b"SlotValue { slot: "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(e[1]), width: 1): return false
+		if e[3]!=0 and not ce_put(edit dst:, edit w:, s: b", typed: true"): return false
+		if e[3]==0 and not ce_put(edit dst:, edit w:, s: b", typed: false"): return false
+	if code==24:
+		if not ce_put(edit dst:, edit w:, s: b"MissingCapability { pc: "): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(e[1]), width: 1): return false
+		if not ce_put(edit dst:, edit w:, s: b", capability: "): return false
+		if not ce_state_debug(s: text, edit dst:, edit w:): return false
+	return ce_put(edit dst:, edit w:, s: b" }")
+
+
+fn ce_debug_cause(e: Slice[u32], start: u32, text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets fuel
+	var i=start
+	while i<e.len:
+		let t=e[i]
+		if t<=4:
+			if not ce_put(edit dst:, edit w:, s: b"Reader { site: "): return false
+			if not ce_named(edit dst:, edit w:, names: CE_RDEBUG, id: t): return false
+		else:
+			if not ce_put(edit dst:, edit w:, s: b"Question { site: "): return false
+			if not ce_named(edit dst:, edit w:, names: CE_QDEBUG, id: t-4): return false
+			if t==6 and not ce_byte(edit dst:, edit w:, b: 40): return false
+		if t<=4 or t==6:
+			if not ce_uint(edit dst:, edit w:, value: as_u64(e[i+1]), width: 1): return false
+			if t<=2 and not ce_byte(edit dst:, edit w:, b: 41): return false
+			if not ce_byte(edit dst:, edit w:, b: 41): return false
+		if not ce_put(edit dst:, edit w:, s: b", cause: "): return false
+		i+=4
+	if not ce_debug_leaf(e:, text:, edit dst:, edit w:): return false
+	while i>start:
+		if not ce_put(edit dst:, edit w:, s: b" }"): return false
+		i-=4
+	return true
+
+
+fn ce_request_message(e: Slice[u32], name, text: Slice[u8], question: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if e[4]==4:
+		if not ce_put(edit dst:, edit w:, s: b"Instance(KeyKind { region: RegionsId("): return false
+		if not ce_uint(edit dst:, edit w:, value: as_u64(e[5]), width: 1): return false
+		return ce_put(edit dst:, edit w:, s: b") })")
+	if e[4]==3 and question==0:
+		if not ce_put(edit dst:, edit w:, s: b"ResourceKey { resource: "): return false
+		if not ce_state_debug(s: name, edit dst:, edit w:): return false
+		return ce_put(edit dst:, edit w:, s: b" }")
+	if not ce_put(edit dst:, edit w:, s: b"Trap("): return false
+	var start: u32=8
+	if question!=0: start=12
+	if not ce_debug_cause(e:, start:, text:, edit dst:, edit w:): return false
+	if e[4]==1 and not ce_put(edit dst:, edit w:, s: b") in derive "): return false
+	if e[4]==3 and not ce_put(edit dst:, edit w:, s: b") in resource "): return false
+	if not ce_state_debug(s: name, edit dst:, edit w:): return false
+	if question!=0:
+		if not ce_byte(edit dst:, edit w:, b: 32): return false
+		if not ce_named(edit dst:, edit w:, names: CE_QUESTIONS, id: question): return false
+		if question==2 and not ce_uint(edit dst:, edit w:, value: as_u64(e[9])+1, width: 1): return false
+	if start!=e.len: return true
+	return ce_bound(code: e[0], edit dst:, edit w:)
+
+// Leaf [code, pc, op, detail] followed by any number of outermost-first
+// [reader 1..4 or question 5..10, id, borrowed name offset, byte count].
+
+pub fn ce_chain(e: Slice[u32], names, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if e.len<4 or e.len%4!=0 or e[0]==0 or e[0]>24 or not ce_state_utf8(text): return CE_BAD
+	var w=ce_writer(4294967295)
+	var i: u32=4
+	while i<e.len:
+		let site=e[i]
+		if site==0 or site>10: return CE_BAD
+		if site<=4:
+			let a=e[i+2]
+			let n=e[i+3]
+			if a>names.len or n>names.len-a: return CE_BAD
+			let rest=names.tail(a)
+			let name=rest.take(n)
+			if not ce_state_utf8(name): return CE_BAD
+			var question: u32=0
+			if i==4 and site==3 and e.len>=12 and e[8]>4: question=e[8]-4
+			let key=e.len==8 and e[0]==19 and (site==3 or site==4)
+			if request and i==4 and (site==1 or question!=0 or key):
+				if not ce_request_message(e:, name:, text:, question:, edit dst:, edit w:):
+					if w.err==0: return CE_BAD
+					return w.err
+				return w.pos
+			if not ce_site(err: e.tail(i-4), name:, edit dst:, edit w:): return w.err
+		i+=4
+	if not ce_leaf(err: e, text:, edit dst:, edit w:): return w.err
+	return w.pos
+
+
+record CeWriter:
+	pos: u32
+	pending: u32
+	limit: u64
+	err: u32
+
+
+record CeDigits:
+	point: i64
+	n: u32
+
+
+record ce_dec_Width:
+	p: u32
+	min_e: i64
+	max_e: i64
+	min_k: i64
+	max_k: i64
+	sign: u64
+	inf: u64
+	nan: u64
+	limit: u64
+	power: i64
+
+
+record CeEvalSpan:
+	a: u32
+	z: u32
+
+
+fn ce_end(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var p=at
+	var left: u64=1
+	while left!=0:
+		if p>=s.len: return CE_BAD
+		let t=as_u32(s[p])
+		p+=1
+		left-=1
+		if t==0:
+			if s.len-p<8: return CE_BAD
+			p+=8
+			continue
+		if t==1:
+			if p>=s.len or s[p]>1: return CE_BAD
+			p+=1
+			continue
+		if t==3 or t==4: continue
+		if t==5:
+			left+=1
+			continue
+		if t!=2 and t!=13 and t!=14: return CE_BAD
+		if s.len-p<4: return CE_BAD
+		let n=s.read_u32_le(p)
+		p+=4
+		if n>s.len-p: return CE_BAD
+		if t==2:
+			let tail=s.tail(p)
+			let str=tail.take(n)
+			if not ce_state_utf8(str): return CE_BAD
+			p+=n
+		else:
+			left+=as_u64(n)
+	return p
+
+
+fn ce_valid_value(s: Slice[u8]) -> bool:
+	return s.len<CE_BAD and ce_end(s:, at: 0)==s.len
+
+
+fn ce_bool(edit dst: Slice[u8], edit w: CeWriter, bit: bool) -> bool:
+	if bit: return ce_put(edit dst:, edit w:, s: b"true")
+	return ce_put(edit dst:, edit w:, s: b"false")
+
+// Projected type rows contain tag, element, first field, field count and
+// maximum length. Fields carry type and name offset into counted strings.
+// Status 1 type mismatch, 2 nonfinite, 3 excess string length.
+
+const CE_OP_NAMES: Slice[u8]=b"Number\x00Bool\x00Str\x00None\x00Unit\x00Some\x00LoadSlot\x00LoadDerive\x00LoadResource\x00LoadParam\x00LoadItem\x00LoadBound\x00Field\x00Record\x00List\x00Add\x00Sub\x00Mul\x00Div\x00Rem\x00Neg\x00Eq\x00Ne\x00Lt\x00Le\x00Gt\x00Ge\x00Not\x00Concat\x00Jump\x00JumpIfFalse\x00JumpIfNone\x00Unwrap\x00Call\x00StoreSlot\x00Command\x00Pop\x00BindLocal\x00LoadLocal\x00DropLocal\x00Return\x00Send\x00Refresh\x00PendingResource\x00PendingMutation\x00FailedResource\x00NativeProps\x00LoadIndex\x00Map\x00Filter\x00FailureResource\x00FailedMutation\x00FailureMutation\x00CurrentResource\x00MoreResource\x00RetryResource\x00HasMoreResource\x00CappedResource\x00PendingMoreResource\x00FailedMoreResource\x00FailureMoreResource\x00"
+
+fn ce_name(s: Slice[u8], id: u32) -> CeEvalSpan:
+	return ce_part(s:, span: CeEvalSpan(a: 0, z: s.len), sep: 0, n: id)
+
+
+fn ce_named(edit dst: Slice[u8], edit w: CeWriter, names: Slice[u8], id: u32) -> bool:
+	return ce_piece(edit dst:, edit w:, s: names, span: ce_name(s: names, id:))
+
+
+pub fn route_hinge(width, dual, separating, x, w: u32) -> u32:
+	facets no_gc
+	if dual==0 or x==0 or x>=width: return 0
+	if w==0 and separating==0: return 0
+	if w>=width-x: return 0
+	return x

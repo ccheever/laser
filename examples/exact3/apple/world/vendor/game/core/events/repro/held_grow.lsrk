@@ -1,0 +1,2 @@
+pub fn gc_events_grow(edit rows: Slice[u8]) -> bool:
+	return rows.push(1)

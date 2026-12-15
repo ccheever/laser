@@ -1,0 +1,145 @@
+// Builder words are open leaf position, index start, base of the
+// completed level, consumed bytes of its descriptors, completed pages,
+// start of this level, pages made and depth including the native lift.
+@export_abi
+pub fn sw_index_bound(blocks, key: u64) -> u64:
+	facets no_gc, fuel
+	if key>SA_MAX_KEY_BYTES: return 18446744073709551615
+	var entries=blocks
+	var width=30+key
+	var bytes: u64=0
+	for i in 0..<64:
+		let fit=4092/width
+		var pages=entries/fit
+		if entries%fit!=0 or pages==0: pages+=1
+		bytes+=entries*width+pages*4
+		if pages==1: return bytes
+		entries=pages
+		width=18+key
+	return 18446744073709551615
+
+@export_abi
+pub fn sw_build_fits(used, key, value: u32) -> bool:
+	return used==0 or as_u64(used)+as_u64(key)+as_u64(value)+10<=4096
+
+// A leaf contains a filter and, on native parts, the data block sum.
+// Report zero to seal and try again. Otherwise return the new length.
+@export_abi
+pub fn sw_build_room(s: Slice[u64], used, key, named: u32) -> u32:
+	if s.len!=8 or s[0]>as_u64(used): return SW_NONE
+	let end=as_u64(used)+14+as_u64(named)+as_u64(key)
+	if end-s[0]+4>4096: return 0
+	if end>=4294967295: return SW_NONE
+	return as_u32(end)
+
+@export_abi
+pub fn sw_build_put(edit dst: Slice[u8], first, named: Slice[u8], offset: u64, size: u32) -> u32:
+	facets no_gc, fuel
+	if first.len>65535 or as_u64(dst.len)<14+as_u64(named.len)+as_u64(first.len): return 0
+	dst[0]=as_u8(first.len)
+	dst[1]=as_u8(first.len>>8)
+	let p=sw_put64(edit dst:, pos: 2, n: offset)
+	let q=sa_word(edit dst:, pos: p, n: size)
+	let r=sa_copy(edit dst:, pos: q, src: named)
+	return sa_copy(edit dst:, pos: r, src: first)
+
+// Seal a page. The caller supplies its measured sum using the job's
+// table loan. Encode the descriptor for the following level into dst.
+@export_abi
+pub fn sw_build_seal(edit s: Slice[u64], page: Slice[u8], sum: u32, leaf: bool, offset: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len!=8 or page.len>4092: return 0
+	var level: u32=2
+	var relative: u64=0
+	if leaf:
+		level=as_u32(s[7])+1
+		relative=s[0]
+	else:
+		if offset<s[5] or page.len==0: return 0
+		relative=offset-s[5]
+	var f: FixedArray[u64,7]=fixed_new()
+	if page.len!=0:
+		if not sw_run_entry(page:, at: 0, level:, edit f: f.as_mut_slice()): return 0
+	let a=as_u32(f[5])
+	let b=as_u32(f[6])
+	if a>b or b>page.len: return 0
+	var named: FixedArray[u8,4]=fixed_new()
+	let wrote=sa_word(edit dst: named.as_mut_slice(), pos: 0, n: sum)
+	let n=sw_build_put(edit dst:, first: page.tail(a).take(b-a), named: named.as_slice(), offset: relative, size: page.len+4)
+	if n==0: return 0
+	if leaf: s[0]+=as_u64(page.len)+4
+	s[6]+=1
+	return n
+
+// 1 asks to seal the open leaf, 2 transfers the descriptors and
+// emits leaves, 3 transfers descriptors for a higher level, 4 builds
+// another upper page. 0 ends after the root.
+@export_abi
+pub fn sw_build_level(edit s: Slice[u64], offset: u64, leaves, below: u32, sealed: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=8: return SW_NONE
+	let initial=(s[7]&63)==0
+	if initial and not sealed: return 1
+	if initial:
+		s[1]=offset
+		s[5]=offset
+	if initial or s[3]==as_u64(below):
+		s[3]=0
+		s[4]=s[6]
+		s[6]=0
+		s[2]=s[5]
+		s[5]=offset
+		s[7]+=1
+		if initial:
+			s[5]+=as_u64(leaves)
+			return 2
+		return 3
+	if s[4]==1: return 0
+	return 4
+
+// Copy a prefix of child entries and rebase their offsets.
+@export_abi
+pub fn sw_build_page(edit s: Slice[u64], below: Slice[u8], edit page: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len!=8 or page.len<4096 or s[3]>as_u64(below.len): return 0
+	var pos=as_u32(s[3])
+	var used: u32=0
+	var f: FixedArray[u64,7]=fixed_new()
+	while pos<below.len:
+		if not sw_run_entry(page: below, at: pos, level: 2, edit f: f.as_mut_slice()): return 0
+		let end=as_u32(f[6])
+		if end<=pos or end>below.len: return 0
+		if end-pos>4092-used: break
+		let next=sa_copy(edit dst: page, pos: used, src: below.tail(pos).take(end-pos))
+		let p=sw_put64(edit dst: page, pos: used+2, n: s[2]+f[0])
+		used=next
+		pos=end
+	s[3]=as_u64(pos)
+	return used
+
+@export_abi
+pub fn sw_build_footer(s: Slice[u64], below: Slice[u8], end, rows, deletes, max_key, last: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=8 or dst.len!=40 or s[1]>end or end-s[1]>4294967295: return false
+	let depth=as_u32(s[7]&63)
+	if depth>32: return false
+	var f: FixedArray[u64,7]=fixed_new()
+	if not sw_run_entry(page: below, at: 0, level: 2, edit f: f.as_mut_slice()): return false
+	let a=sa_word(edit dst:, pos: 0, n: as_u32(end-s[1]))
+	let b=sa_word(edit dst:, pos: a, n: (as_u32(f[1])&65535)|(depth<<16))
+	let c=sa_word(edit dst:, pos: b, n: as_u32(f[2]))
+	let d=sw_put64(edit dst:, pos: c, n: rows|(max_key<<48))
+	let e=sw_put64(edit dst:, pos: d, n: deletes)
+	let g=sw_put64(edit dst:, pos: e, n: last)
+	let sum=sw_checksum(prior: 0, bytes: dst.take(36))
+	return sa_word(edit dst:, pos: g, n: sum)==40
+
+@export_abi
+pub fn sw_build_sum(edit dst: Slice[u8], sum: u32) -> bool:
+	facets no_gc, fuel
+	if dst.len<4: return false
+	return sa_word(edit dst:, pos: dst.len-4, n: sum)==dst.len
+
+@export_abi
+pub fn sw_build_root(length: u64, payload: u32) -> u64:
+	return length-as_u64(payload)-44

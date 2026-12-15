@@ -1,0 +1,154 @@
+"""Rebuild the session group and compare it with real Exact3 sessions."""
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from inputs import generated, harvest
+from mutations import EDITS
+from source import implementation, tests, portable, unit_declarations
+sys.path.insert(0, str(Path("../oracle").resolve()))
+from pins import pins
+
+ROOT = Path.cwd()
+RUST = Path(os.environ["RUST_TREE"]).resolve()
+TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+TARGET.mkdir(parents=True, exist_ok=True)
+WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_session_"))
+os.environ.update(TMPDIR=str(WORK), CP_FIXTURES=str(WORK))
+LASER = os.environ["LASER"]
+evidence = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
+
+
+def run(rung, *cmd, cwd=WORK, seed=None, wrapper=None, **details):
+    env = os.environ.copy()
+    if wrapper:
+        env.update(CP_INNER_WRAPPER=env.get("RUSTC_WORKSPACE_WRAPPER", ""), RUSTC_WORKSPACE_WRAPPER=str(wrapper))
+        details["configuration"] = "exact_host_appkit"
+    proc = subprocess.run(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    description = shlex.join(list(map(str, cmd))).replace(os.environ["CARGO_TARGET_DIR"], str(TARGET))
+    for src, name in [(LASER, "LASER"), (WORK, "BUILD"), (TARGET, "CARGO_TARGET_DIR"), (RUST, "RUST_TREE")]:
+        description = description.replace(str(src), "$" + name)
+    entry = dict(command=description, cwd="$BUILD" if cwd == WORK else "$RUST_TREE",
+                 exit=proc.returncode, **details)
+    evidence["rungs"][str(rung)].append(entry)
+    output = proc.stdout
+    lean = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
+    if lean:
+        good, total = [int(x) for x in lean.groups() if x]
+        entry.update(lean_approved=good, lean_residual=total-good)
+    result = re.search(r"(\d+)/(\d+) passed", output)
+    if result:
+        entry.update(passed=int(result[1]), tests=int(result[2]))
+        print(output.strip().splitlines()[-1], flush=True)
+    if seed:
+        entry.update(seed=seed, mutation_refused=bool(proc.returncode and result and int(result[1])<int(result[2])))
+    if not (entry["mutation_refused"] if seed else proc.returncode == 0):
+        (WORK / "failed-command.log").write_text(output)
+        print(output[:1600], output[-800:] if len(output) > 1600 else "")
+        raise RuntimeError(description)
+    return output
+
+
+def main():
+    data = harvest(run, RUST, WORK)
+    if data != Path("oracle/vectors.tsv").read_text():
+        raise ValueError("pinned session vectors changed")
+    source = implementation()
+    suite, count = tests(data)
+    for name in ["types.lsrk", "clock.lsrk"]:
+        shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
+    (WORK / "turns.lsrk").write_text("\n".join(unit_declarations()) + "\n" + Path("turns.lsrk").read_text())
+    run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
+    (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
+    run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
+        "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
+    (parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+     literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if parents != 1_000_000 or not 0 < windowed < parents:
+        raise ValueError("incomplete window parent comparison")
+    evidence["rungs"]["2"][-1].update(parent_cases=parents, windowed=windowed, parent_seed="da7a55c014f7")
+    if pairs != 1_000_000 or not 0 < equal_pairs < pairs:
+        raise ValueError("incomplete structural comparison")
+    evidence["rungs"]["2"][-1].update(pairs=pairs, equal_pairs=equal_pairs, pair_seed="da7a55c014f6")
+    if page_cases != 1_000_000 or not 0 < mixed_pages < multi_page:
+        raise ValueError("incomplete list window comparison")
+    evidence["rungs"]["2"][-1].update(number_lists=page_cases, multiple_pages=multi_page, mixed_pages=mixed_pages, page_seed="da7a55c014f5")
+    if dimensions != 1_000_000 or not 0 < rejected < dimensions:
+        raise ValueError("incomplete dimension comparison")
+    evidence["rungs"]["2"][-1].update(dimensions=dimensions, rejected_dimensions=rejected, dimension_seed="da7a55c014f4")
+    if partitions != 1_000_000 or min(mixed, held) == 0:
+        raise ValueError("incomplete guarded boot comparison")
+    evidence["rungs"]["2"][-1].update(boot_partitions=partitions, mixed=mixed, deferred=held, boot_seed="da7a55c014f3")
+    if resized + retained != 1_000_000 or min(resized, retained) == 0:
+        raise ValueError("incomplete viewport comparison")
+    evidence["rungs"]["2"][-1].update(viewport_changes=resized, viewport_unchanged=retained, viewport_seed="da7a55c014f2")
+    if callbacks != 1_000_000 or combined == 0:
+        raise ValueError("incomplete callback or demand comparison")
+    evidence["rungs"]["2"][-1].update(callbacks=callbacks, demands_combined=combined, callback_seed="da7a55c014f1")
+    if batches != 1_000_004 or not 0 < routed < batches:
+        raise ValueError("incomplete fold comparison")
+    evidence["rungs"]["2"][-1].update(batches=batches, routed=routed, fold_seed="da7a55c014f0")
+    if min(writes, derives, replies) < 1_000_000 or inspected == 0:
+        raise ValueError("incomplete settlement comparison")
+    evidence["rungs"]["2"][-1].update(writes=writes, derives=derives, replies=replies, inspected=inspected)
+    if refresh + keep < 1_000_000 or min(refresh, keep) <= 0:
+        raise ValueError("incomplete terminal comparison")
+    evidence["rungs"]["2"][-1].update(terminal_refresh=refresh, terminal_skip=keep)
+    if reads + ignored < 1_000_000 or min(reads, ignored) <= 0:
+        raise ValueError("incomplete window comparison")
+    evidence["rungs"]["2"][-1].update(window_refresh=reads, window_skip=ignored)
+    if min(selected, skipped, literals, expressions) <= 0 or min(selected + skipped, literals + expressions) < 1_000_000:
+        raise ValueError("incomplete canvas comparison")
+    evidence["rungs"]["2"][-1].update(selected_drawers=selected, skipped_drawers=skipped,
+                                      literals=literals, expressions=expressions)
+    if total < 1_000_000 or valid + mismatch + nonfinite != total or min(valid, mismatch, nonfinite, invalid) <= 0:
+        raise ValueError("incomplete parameter comparison")
+    evidence["rungs"]["2"][-1].update(generated=total, accepted=valid, type_errors=mismatch,
+                                      nonfinite=nonfinite, malformed=invalid, seed="a6c017aa7018")
+    (WORK / "trace.lsrk").write_text(source + suite)
+    if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
+        raise ValueError("session verification missing")
+    private = len(re.findall(r"^pub fn test_", Path("oracle/private.lsrk").read_text(), re.M))
+    run(2, LASER, "test", "trace.lsrk", traces=count, operations=len(data.splitlines()), private=private)
+    result = evidence["rungs"]["2"][-1]
+    if result.get("passed") != count + private or result.get("tests") != count + private:
+        raise ValueError("missing session replay results")
+    wasm, vectors = portable(data)
+    (WORK / "portable.lsrk").write_text(wasm)
+    shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
+    run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
+    run(1, LASER, "build", "trace.lsrk", "--release", "--lean", "--target=wasm32", "-o", "trace.wasm")
+    run(2, "node", "wasm.js", "trace.wasm", "--suite", "trace.lsrk", str(count + private),
+        target="wasm32", operations=len(data.splitlines()), traces=count, private=private)
+    run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)
+    if sys.argv[1:] == ["replay"]:
+        return
+    for seed, (original, mutated) in EDITS.items():
+        if source.count(original) != 1:
+            raise ValueError(seed)
+        path = WORK / f"mut_{seed}.lsrk"
+        path.write_text(source.replace(original, mutated) + suite)
+        run(2, LASER, "test", path.name, seed=seed)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("Build retained at", WORK)
+        evidence["failure"] = str(exc)
+        raise
+    else:
+        shutil.rmtree(WORK)
+    finally:
+        path = Path("evidence.json")
+        if sys.argv[1:] == ["replay"]:
+            path = Path("replay-evidence.json")
+            evidence["scope"] = "session replay only, excludes mutations and integration"
+        path.write_text(json.dumps(evidence, indent=2) + "\n")

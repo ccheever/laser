@@ -1,0 +1,48 @@
+fn la_txn_snap_case(existed,commit: bool) -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var log: FixedArray[u64, 32]=fixed_new()
+	var saved: FixedArray[u64, 74]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	m[1]=1
+	let key=LaNodeKey(index: 0, generation: 1)
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	var used: u32=0
+	var full: FixedArray[u64, 15]=fixed_new()
+	if la_txn_save_observation(edit t:, edit log: full.as_mut_slice(), key:, present: false, row: row.as_slice(), edit saved: saved.as_mut_slice(), edit used:, edit ops: ops.as_mut_slice())!=2: return false
+	if t.undo!=0 or used!=0: return false
+	row[2]=23
+	row[3]=41
+	row[5]=22
+	row[7]=1
+	row[10]=1
+	row[13]=LA_OBS_SOME
+	row[16]=7
+	row[23]=9
+	if la_txn_save_observation(edit t:, edit log: log.as_mut_slice(), key:, present: existed, row: row.as_slice(), edit saved: saved.as_mut_slice(), edit used:, edit ops: ops.as_mut_slice())!=1: return false
+	if existed:
+		if used!=1 or ops[2]!=3 or ops[3]!=4294967303 or ops[4]!=8589934601 or ops[5]!=8589934592: return false
+		if saved[5]!=0 or saved[7]!=0 or row[7]!=1: return false
+	else:
+		if used!=0 or ops[2]!=0: return false
+	if la_txn_save_observation(edit t:, edit log: log.as_mut_slice(), key:, present: true, row: row.as_slice(), edit saved: saved.as_mut_slice(), edit used:, edit ops: ops.as_mut_slice())!=0 or ops[2]!=0: return false
+	var live=true
+	row[13]=LA_OBS_SOME|5
+	if not la_txn_save_header(edit t:, edit log: log.as_mut_slice(), key:, epoch: 1, run: 3): return false
+	if not la_txn_finish_observation(edit t:, log: log.as_slice(), edit present: live, edit row: row.as_mut_slice(), saved: saved.as_slice(), edit used:, edit ops: ops.as_mut_slice(), commit:): return false
+	if not commit and (row[2]!=1 or row[3]!=3 or row[7]!=0): return false
+	if commit and (row[2]!=23 or row[3]!=41 or row[7]!=1): return false
+	if not la_txn_finish_observation(edit t:, log: log.as_slice(), edit present: live, edit row: row.as_mut_slice(), saved: saved.as_slice(), edit used:, edit ops: ops.as_mut_slice(), commit:): return false
+	if t.undo!=0 or used!=0 or live!=(commit or existed): return false
+	if commit:
+		if row[13]!=LA_OBS_SOME+5: return false
+		if existed: return ops[2]==3 and ops[5]==17179869184
+		return ops[2]==0
+	if ops[2]!=3 or ops[5]!=17179869189: return false
+	if existed: return row[13]==LA_OBS_SOME and row[2]==23 and row[3]==41 and row[7]==0
+	return row[13]==0 and row[10]==0
+
+pub fn test_la_txn_snapshot() -> bool:
+	facets fuel
+	return la_txn_snap_case(existed: false, commit: false) and la_txn_snap_case(existed: false, commit: true) and la_txn_snap_case(existed: true, commit: false) and la_txn_snap_case(existed: true, commit: true)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+typing.lsrk	4	1	<	<=	refused	0	for i in 0..<codes.len:
+typing.lsrk	12	1	not down	true	refused	1	if not down: return bits&(~modifier)
+typing.lsrk	14	1	!=	==	refused	1	if (repeated and modifier!=0) or lx_key(code:, column: 0)==0: return next
+typing.lsrk	14	1	(repeated and modifier!=0) or lx_key(code:, column: 0)==0	true	refused	1	if (repeated and modifier!=0) or lx_key(code:, column: 0)==0: return next
+typing.lsrk	19	1	!=	==	refused	1	return not field or lx_eq(s: name,word: b"Escape") or (mask&10)!=0
+typing.lsrk	19	1	or	and	refused	1	return not field or lx_eq(s: name,word: b"Escape") or (mask&10)!=0
+typing.lsrk	25	1	or	and	refused	2	if heard or lx_eq(s: name,word: b"Shift") or lx_eq(s: name,word: b"Control") or lx_eq(s: name,word: b"Alt") or lx_eq(s: name,word: b"Meta"): return 0
+typing.lsrk	25	1	or	and	refused	2	if heard or lx_eq(s: name,word: b"Shift") or lx_eq(s: name,word: b"Control") or lx_eq(s: name,word: b"Alt") or lx_eq(s: name,word: b"Meta"): return 0
+typing.lsrk	30	1	not repeated and (back or modal)	true	refused	1	if not repeated and (back or modal): return 3
+typing.lsrk	30	1	and	or	refused	1	if not repeated and (back or modal): return 3
+typing.lsrk	33	1	field	false	refused	1	if field: return 4
+typing.lsrk	39	1	lx_eq(s: name,word: b"ArrowUp")	false	refused	1	if lx_eq(s: name,word: b"ArrowUp"): return 7
+typing.lsrk	39	1	lx_eq(s: name,word: b"ArrowUp")	true	refused	1	if lx_eq(s: name,word: b"ArrowUp"): return 7
+typing.lsrk	40	1	lx_eq(s: name,word: b"PageDown")	false	refused	1	if lx_eq(s: name,word: b"PageDown"): return 8
+typing.lsrk	41	1	lx_eq(s: name,word: b"PageUp")	false	refused	1	if lx_eq(s: name,word: b"PageUp"): return 9
+typing.lsrk	42	1	lx_eq(s: name,word: b"End")	true	refused	1	if lx_eq(s: name,word: b"End"): return 10
+typing.lsrk	50	1	>=	>	refused	2	if op>=8 and port-line>line: delta=port-line
+typing.lsrk	50	1	and	or	refused	2	if op>=8 and port-line>line: delta=port-line
+typing.lsrk	51	1	op>=10	false	refused	1	if op>=10: delta=f32_from_bits(0x7f800000)
+typing.lsrk	51	1	>=	>	refused	1	if op>=10: delta=f32_from_bits(0x7f800000)
+typing.lsrk	63	1	<	<=	refused	0	for i in 0..<order.len:
+typing.lsrk	69	1	lx_keypad(codes: stops,code: id)==stops.len	true	refused	1	if lx_keypad(codes: stops,code: id)==stops.len: continue
+typing.lsrk	69	1	==	!=	refused	1	if lx_keypad(codes: stops,code: id)==stops.len: continue
+typing.lsrk	70	1	first==0	false	refused	1	if first==0: first=hit
+typing.lsrk	71	1	passed and hit!=focus and not back	true	refused	1	if passed and hit!=focus and not back: return hit
+typing.lsrk	73	1	not	(removed)	refused	1	if not back: return first
+typing.lsrk	74	1	prev!=0	true	refused	1	if prev!=0: return prev
+typing.lsrk	74	1	prev!=0	false	refused	1	if prev!=0: return prev
+typing.lsrk	81	1	!=	==	refused	1	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return 0xffffffff
+typing.lsrk	84	1	name.len!=0 and as_u32(base_scalar(s: name,at: 0)>>32)==name.len	true	refused	1	if name.len!=0 and as_u32(base_scalar(s: name,at: 0)>>32)==name.len:
+typing.lsrk	88	1	==	!=	refused	1	while n>0 and (text[n]&192)==128:
+typing.lsrk	91	1	or	and	refused	1	if n>dst.len or added>dst.len-n: return 0xffffffff
+typing.lsrk	92	1	<	<=	refused	0	for i in 0..<n:
+typing.lsrk	115	1	pad	false	refused	1	if pad: state[LX_MODIFIERS]=state[LX_MODIFIERS]|256
+typing.lsrk	115	1	pad	true	refused	2	if pad: state[LX_MODIFIERS]=state[LX_MODIFIERS]|256
+typing.lsrk	120	1	!=	==	refused	1	return (state[LX_MODIFIERS]&256)!=0
+typing.lsrk	125	1	not matched	false	refused	1	if not matched: return 0
+typing.lsrk	126	1	and	or	refused	1	if enabled and not repeated: return 2
+typing.lsrk	126	1	not	(removed)	refused	1	if enabled and not repeated: return 2
+typing.lsrk	126	1	enabled and not repeated	true	refused	1	if enabled and not repeated: return 2

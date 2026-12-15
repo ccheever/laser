@@ -1,0 +1,6 @@
+# Audit response: `data/crypto`
+
+- Finding 3 (4 GiB+ inputs trap where Rust answers): FIXED (`84dd0611`, `5814fc7d`) — added parted `crypto_sha256_part/last` and `crypto_sha512_part/last`, 1 GiB adapter chunking for `digest` and `AgentStream::fill`, UTF-8 char-boundary truncation for long labels, and `2^32+77` byte public-interface comparisons against Rust.
+- Finding 4 (`check.sh` does not rerun from a clean checkout elsewhere): FIXED (`400a61fb`, `8e964e19`, `84dd0611`) — removed all hard-coded lane paths, moved scripts to POSIX `sh` via `oracle/env.sh`, recreated `overlay` fresh each run, and verified unedited `sh check.sh` from a clean copy with only `$KPORT/env.sh`.
+- Finding 5 (K-only edges C1 counter wrap, C2 `dst.len<32`, C4 `dst.len<size`, C5 `state[32]>64` unguarded): FIXED (`84dd0611`, `5814fc7d`) — added replay tests and mutation entries for all four edges (31/31 refused in `oracle/mutate.sh`, 150/150 refused in `kmutate`) plus 3,011,009 generated differential comparisons across digests, streams, and UUIDs.
+- Finding 6 (`AgentStream` `Debug` prints a 33-word tuple instead of named fields): FIXED (`84dd0611`) — implemented `fmt::Debug` on `AgentStream` matching Rust's `state`, `block`, and `cursor` fields and compared `{:?}` output in `oracle/public.rs`.

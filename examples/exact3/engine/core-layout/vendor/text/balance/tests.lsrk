@@ -1,0 +1,133 @@
+// Private seed state is invisible to an external measurement callback.
+@export_abi
+fn test_balance_seed() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 200]=fixed_new()
+	var b: FixedArray[f64, 198]=fixed_new()
+	var g: FixedArray[u32, 2]=fixed_new()
+	g[0]=50
+	g[1]=100
+	let words: MutSlice[u32]=a.as_mut_slice()
+	let costs: MutSlice[f64]=b.as_mut_slice()
+	let job=balance_new(count: 101, greedy: g.as_slice(), raw: 3200, limit: 2, edit words:, edit costs:)
+	return job.previous==1 and job.current==0 and costs[0]==0.0 and job.chunk==0 and not job.measuring
+
+@export_abi
+fn test_balance_capacity() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 8]=fixed_new()
+	var c: FixedArray[f64, 6]=fixed_new()
+	var e: FixedArray[u32, 2]=fixed_new()
+	var x: FixedArray[u32, 1]=fixed_new()
+	var y: FixedArray[f64, 5]=fixed_new()
+	var g: FixedArray[u32, 2]=fixed_new()
+	g[0]=3
+	g[1]=4
+	let greedy: Slice[u32]=g.as_slice()
+	let words: MutSlice[u32]=w.as_mut_slice()
+	let costs: MutSlice[f64]=c.as_mut_slice()
+	let ends: MutSlice[u32]=e.as_mut_slice()
+	let one: MutSlice[u32]=x.as_mut_slice()
+	let five: MutSlice[f64]=y.as_mut_slice()
+	ends[0]=99
+	ends[1]=99
+	let short=balance_new(count: 5, greedy:, raw: 192, limit: 2, edit words: one, edit costs:)
+	if short.status!=5: return false
+	let stale=balance_step(job: short, remaining: 1, spent: 0, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if stale.status!=5 or ends[0]!=99 or ends[1]!=99: return false
+	let few=balance_new(count: 5, greedy:, raw: 192, limit: 2, edit words:, edit costs: five)
+	if few.status!=5: return false
+	let bad=balance_new(count: 4, greedy:, raw: 192, limit: 2, edit words:, edit costs:)
+	let invalid=balance_step(job: bad, remaining: 1, spent: 0, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if invalid.status!=3: return false
+	let job=balance_new(count: 5, greedy:, raw: 192, limit: 2, edit words:, edit costs:)
+	let a=balance_step(job:, remaining: 1, spent: 0, answered: false, used: 0.0, edit words:, edit costs:, edit ends: one)
+	let b=balance_step(job:, remaining: 1, spent: 0, answered: false, used: 0.0, edit words:, edit costs: five, edit ends:)
+	let d=balance_step(job:, remaining: 1, spent: 0, answered: false, used: 0.0, edit words: one, edit costs:, edit ends:)
+	return a.status==4 and b.status==4 and d.status==4 and ends[0]==99 and ends[1]==99
+
+@export_abi
+fn test_balance_widths() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 8]=fixed_new()
+	var c: FixedArray[f64, 6]=fixed_new()
+	var e: FixedArray[u32, 2]=fixed_new()
+	var g: FixedArray[u32, 2]=fixed_new()
+	var t: FixedArray[f64, 25]=fixed_new()
+	g[0]=3
+	g[1]=4
+	t[2]=3.0
+	t[14]=3.0
+	let greedy: Slice[u32]=g.as_slice()
+	let widths: Slice[f64]=t.as_slice()
+	let words: MutSlice[u32]=w.as_mut_slice()
+	let costs: MutSlice[f64]=c.as_mut_slice()
+	let ends: MutSlice[u32]=e.as_mut_slice()
+	for mode in 0..<2:
+		let fresh=balance_new(count: 5, greedy:, raw: 192, limit: 2, edit words:, edit costs:)
+		let s=balance_poll(job: fresh, remaining: 1, spent: 0, widths: widths.take(1), table: mode==1, edit words:, edit costs:, edit ends:)
+		if s.status!=4 or not s.measuring or s.start!=0 or s.end!=1: return false
+	let result=balance_select(count: 5, greedy:, raw: 192, limit: 2, widths:, table: true, edit words:, edit costs:, edit ends:)
+	return result==0 and ends[0]==2 and ends[1]==4
+
+@export_abi
+fn test_balance_wide() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 2]=fixed_new()
+	var output: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	let ends: MutSlice[u64]=output.as_mut_slice()
+	let one: MutSlice[u64]=short.as_mut_slice()
+	let high: u64=as_u64(1)<<32
+	g[0]=high
+	g[1]=high
+	ends[0]=99
+	if balance_wide(count: high+1, greedy: g.as_slice(), limit: 0, edit ends:)!=3 or ends[0]!=99: return false
+	g[0]=high+1
+	if balance_wide(count: high+1, greedy: g.as_slice(), limit: 0, edit ends:)!=3: return false
+	g[0]=high-1
+	if balance_wide(count: high+2, greedy: g.as_slice(), limit: 0, edit ends:)!=3: return false
+	if balance_wide(count: high+1, greedy: g.as_slice(), limit: 2, edit ends:)!=6: return false
+	if balance_wide(count: high+1, greedy: g.as_slice(), limit: 1, edit ends: one)!=5: return false
+	let ok=balance_wide(count: high+1, greedy: g.as_slice(), limit: 1, edit ends:)
+	return ok==0 and ends[0]==high-1 and ends[1]==high
+
+@export_abi
+fn test_balance_finite() -> bool:
+	return balance_finite(x: f64_from_bits(0x7fefffffffffffff)) and not balance_finite(x: f64_from_bits(0x7ff0000000000000))
+
+@export_abi
+fn test_balance_boundaries() -> bool:
+	facets no_gc, fuel
+	var g: FixedArray[u32, 2]=fixed_new()
+	var p: FixedArray[f64, 5]=fixed_new()
+	var w: FixedArray[u32, 8]=fixed_new()
+	var c: FixedArray[f64, 6]=fixed_new()
+	var e: FixedArray[u32, 2]=fixed_new()
+	var x: FixedArray[u32, 2]=fixed_new()
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u64, 1]=fixed_new()
+	a[0]=as_u64(BALANCE_MAX)-1
+	let wide: MutSlice[u64]=b.as_mut_slice()
+	if balance_wide(count: as_u64(BALANCE_MAX), greedy: a.as_slice(), limit: 0, edit ends: wide)!=3: return false
+	g[0]=3
+	g[1]=4
+	let greedy: Slice[u32]=g.as_slice()
+	let words: MutSlice[u32]=w.as_mut_slice()
+	let costs: MutSlice[f64]=c.as_mut_slice()
+	let ends: MutSlice[u32]=e.as_mut_slice()
+	let copy: MutSlice[u32]=x.as_mut_slice()
+	let empty=balance_new(count: 1, greedy: greedy.take(0), raw: 192, limit: 0, edit words:, edit costs:)
+	if empty.status!=1 or empty.columns!=0 or empty.previous!=0: return false
+	let skip=balance_new(count: 5, greedy:, raw: 192, limit: 1, edit words:, edit costs:)
+	let done=balance_step(job: skip, remaining: 1, spent: 0, answered: false, used: 0.0, edit words:, edit costs:, edit ends:)
+	if done.status!=0 or done.line!=1 or ends[0]!=3 or ends[1]!=4: return false
+	let job=balance_new(count: 5, greedy:, raw: 192, limit: 2, edit words: copy, edit costs:)
+	let short=balance_step(job:, remaining: 1, spent: 0, answered: false, used: 0.0, edit words: copy, edit costs:, edit ends:)
+	if short.status!=4 or short.spent!=0 or short.current!=0: return false
+	p[1]=1.0
+	p[2]=3.0
+	p[3]=4.0
+	p[4]=6.0
+	let ok=balance_select(count: 5, greedy:, raw: 192, limit: 2, widths: p.as_slice(), table: false, edit words:, edit costs:, edit ends:)
+	return ok==0 and ends[0]==2 and ends[1]==4

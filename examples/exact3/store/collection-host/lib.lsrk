@@ -1,0 +1,51 @@
+// The publication selects one link root. Use the same exact module
+// name comparison as PROJECTED, including the length check.
+pub fn ch_projected(root: Slice[u8]) -> bool:
+	return root.len==20 and root.eq_at(0, b"projected_collection")
+
+// Both link roots use the same provider table. Every request names its
+// operation, the raw handle, and one argument (grant, amount or epoch).
+// External effects are resumed through ch_turn or ch_store_done.
+sum ChProvider:
+	Engine
+	Store
+	Debt
+	Pool
+	Files
+	Invalid
+
+fn ch_provider(effect: u32) -> ChProvider:
+	if effect==20 or effect==22 or effect==23 or effect==26 or effect==CH_ENGINE_OPEN: return ChProvider.Engine
+	if effect==24 or effect==CH_CHARGE_EFFECT or effect==CH_REFUSE_SHARE: return ChProvider.Debt
+	if effect==CH_RAW_OPEN or effect==CH_SERVE: return ChProvider.Pool
+	if effect==CH_RAW_NEW or effect==CH_RAW_DROP: return ChProvider.Files
+	if effect==21 or effect==25 or (effect>=CH_DURABLE and effect<=CH_SPACE_QUERY): return ChProvider.Store
+	return ChProvider.Invalid
+
+pub fn ch_host(effect: u32, raw, state, q: Slice[u64], edit args: Slice[u64]) -> u32:
+	if raw.len!=5 or state.len!=24 or q.len!=17 or args.len<3: return 0
+	if effect>=32 and raw[2]!=as_u64(effect): return 0
+	if effect<32 and q[16]+16!=as_u64(effect): return 0
+	args[0]=raw[0]
+	args[1]=as_u64(effect)
+	args[2]=0
+	let provider=ch_provider(effect)
+	match provider:
+		ChProvider.Engine:
+			args[2]=state[CH_GRANT]
+			return 1
+		ChProvider.Store:
+			if effect==CH_WRITE: args[2]=raw[4]
+			return 2
+		ChProvider.Debt:
+			if effect==24: args[2]=q[5]
+			else: args[2]=raw[4]
+			return 3
+		ChProvider.Pool:
+			if effect==CH_RAW_OPEN: args[2]=raw[3]
+			return 4
+		ChProvider.Files: return 5
+		ChProvider.Invalid: return 0
+
+pub fn ch_invalid(edit dst: Slice[u8]) -> u32:
+	return ch_template(edit dst:, text: b"invalid byte store request")

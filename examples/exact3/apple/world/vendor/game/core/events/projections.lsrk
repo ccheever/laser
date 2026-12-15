@@ -1,0 +1,89 @@
+// The caller resolves the language-specific source location to an ordinal
+// for this tick. Zero denotes a pressed read. Emit first held-only sites.
+@export_abi
+pub fn gc_events_tapped(pressed, released, held: bool) -> bool:
+	return pressed and released and not held
+
+@export_abi
+pub fn gc_events_held_only(src: Slice[u8], edit indices: Slice[u32]) -> u32:
+	var r=gc_events_start()
+	let n=gc_events_count(src:, edit r:)
+	var count: u32=0
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
+		if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
+		let site=src.read_u64_le(at+1)
+		if site==0: continue
+		var other=gc_events_start()
+		other.pos=4
+		var skip=false
+		for j in 0..<n:
+			let p=other.pos
+			if not gc_events_take(src:, edit r: other, n: 9): return GC_EVENTS_BAD
+			if not gc_events_blob(src:, edit r: other, text: true): return GC_EVENTS_BAD
+			let loc=src.read_u64_le(p+1)
+			if loc!=0 and (loc!=site or j>=i): continue
+			if src[at]==src[p] and gc_events_names(src:, a: at+9, b: p+9)==1:
+				skip=true
+				break
+		if skip: continue
+		if count>=indices.len: return GC_EVENTS_BAD
+		indices[count]=i
+		count+=1
+	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
+	return count
+
+record GcEventsMigration:
+	keep: u32
+	resource: u64
+
+// Step triplets contain source, destination and operation. 0 drops,
+// 1 renames and 2 delegates a typed rewrite to the resource owner.
+@export_abi
+pub fn gc_events_migrate_content(resource: u64, steps: Slice[u64]) -> GcEventsMigration:
+	var id=resource
+	if steps.len%3!=0: return GcEventsMigration(keep: 2, resource:)
+	let n=steps.len/3
+	for i in 0..<n:
+		let p=i*3
+		if steps[p]!=id or steps[p+2]==2: continue
+		if steps[p+2]==0: return GcEventsMigration(keep: 0, resource: id)
+		id=steps[p+1]
+	return GcEventsMigration(keep: 1, resource: id)
+
+// A checked cursor for queued content and arguments. Only the matching
+// payload range is lent. 'at' advances over skipped rows too.
+@export_abi
+pub fn gc_events_next(src: Slice[u8], after, kind: u32) -> GcBlockResult:
+	var r=gc_events_start()
+	let n=gc_events_count(src:, edit r:)
+	for i in 0..<n:
+		let p=r.pos
+		if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
+		if i>=after and src.read_u32_le(p+9)==kind:
+			return GcBlockResult(status: 0, at: i+1, length: r.pos-p)
+	if r.pos!=src.len or r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+	return GcBlockResult(status: 0, at: n, length: 0)
+
+// The shape table is the checked result of gd_shape_decode. Application
+// values have a type-specific consumer. Check the whole payload first.
+@export_abi
+pub fn gc_events_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+	let parsed=gd_shape_decode(src: shape, edit nodes:)
+	if parsed.code!=0: return parsed
+	if parsed.pos!=shape.len:
+		var bad=parsed
+		let _=gd_end(edit r: bad, limit: shape.len)
+		return bad
+	var r=gd_reader()
+	if nodes.len<8:
+		let _=gd_error(edit r:, code: 8, at: 0, why: 0)
+		return r
+	let _=gd_skip(edit r:, src: payload, nodes:, root: 0)
+	let end=gd_end(edit r:, limit: payload.len)
+	return r
+
+@export_abi
+pub fn gc_events_tap_site(left_file, right_file: Slice[u8], left_line, right_line, left_column, right_column: u32) -> bool:
+	return left_line==right_line and left_column==right_column and left_file.len==right_file.len and gd_match(src: left_file, pat: right_file, at: 0)

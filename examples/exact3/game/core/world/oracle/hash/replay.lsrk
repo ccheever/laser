@@ -1,0 +1,29 @@
+// Replay observed cache states and the result of the original typed
+// callback. The byte digest has its own independent Counter replay.
+@export_abi
+pub fn gc_resource_plan_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var offset: u32=0
+	while offset<input.len:
+		if input.len-offset<32: return offset+1
+		let content=input[offset]!=0
+		let cached=input[offset+1]!=0
+		let rehash=input[offset+2]!=0
+		let paged=input[offset+3]!=0
+		let known=input[offset+4]!=0
+		let present=input[offset+5]!=0
+		let expected=as_u32(input[offset+6])
+		let memo=input.read_u64_le(offset+8)
+		let digest=input.read_u64_le(offset+16)
+		let bytes=input.read_u64_le(offset+24)
+		var p=gc_resource_hash_plan(content:, rehash:, cached:, known:, paged:, memo:)
+		if p.action==3 and not present:
+			p=gc_resource_hash_plan(content:, rehash:, cached:, known:, paged: false, memo:)
+		if p.action!=expected: return offset+1
+		var answer=p.digest
+		if p.action==3 or p.action==4: answer=digest
+		let result=gc_resource_hash_finish(source: p.action, digest: answer, bytes:)
+		if not result.valid or result.publish!=(expected>=3): return offset+1
+		if result.digest!=digest or result.charged!=bytes: return offset+1
+		offset+=32
+	return 0

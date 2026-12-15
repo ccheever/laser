@@ -1,0 +1,2 @@
+pub fn lx_search(search: fn(u32) -> u32, node: u32) -> u32:
+  return search(node)

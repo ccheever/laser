@@ -1,0 +1,66 @@
+pub fn gr_method(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_ci(a: s,b: b"GET"): return 1
+	if gr_ci(a: s,b: b"HEAD"): return 2
+	if gr_ci(a: s,b: b"POST"): return 3
+	if gr_ci(a: s,b: b"PUT"): return 4
+	if gr_ci(a: s,b: b"PATCH"): return 5
+	if gr_ci(a: s,b: b"DELETE"): return 6
+	if gr_ci(a: s,b: b"OPTIONS"): return 7
+	return 0
+
+pub fn gr_method_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p:,s: b"GET")
+	if id==2: return gr_put(edit dst:,p:,s: b"HEAD")
+	if id==3: return gr_put(edit dst:,p:,s: b"POST")
+	if id==4: return gr_put(edit dst:,p:,s: b"PUT")
+	if id==5: return gr_put(edit dst:,p:,s: b"PATCH")
+	if id==6: return gr_put(edit dst:,p:,s: b"DELETE")
+	if id==7: return gr_put(edit dst:,p:,s: b"OPTIONS")
+	return gr_NONE
+
+fn gr_family(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"net.fetch"): return 1
+	if gr_eq(a: s,b: b"net.websocket"): return 2
+	if gr_eq(a: s,b: b"fs.read"): return 3
+	if gr_eq(a: s,b: b"fs.write"): return 4
+	if gr_eq(a: s,b: b"env.read"): return 5
+	if gr_eq(a: s,b: b"sqlite.open"): return 6
+	if gr_eq(a: s,b: b"secret.keep"): return 7
+	if gr_eq(a: s,b: b"storage.kv"): return 8
+	if gr_eq(a: s,b: b"native.module"): return 9
+	return 0
+
+fn gr_family_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p:,s: b"net.fetch")
+	if id==2: return gr_put(edit dst:,p:,s: b"net.websocket")
+	if id==3: return gr_put(edit dst:,p:,s: b"fs.read")
+	if id==4: return gr_put(edit dst:,p:,s: b"fs.write")
+	if id==5: return gr_put(edit dst:,p:,s: b"env.read")
+	if id==6: return gr_put(edit dst:,p:,s: b"sqlite.open")
+	if id==7: return gr_put(edit dst:,p:,s: b"secret.keep")
+	if id==8: return gr_put(edit dst:,p:,s: b"storage.kv")
+	if id==9: return gr_put(edit dst:,p:,s: b"native.module")
+	return gr_NONE
+
+fn gr_scheme(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_ci(a: s,b: b"http"): return 1
+	if gr_ci(a: s,b: b"https"): return 2
+	if gr_ci(a: s,b: b"ws"): return 3
+	if gr_ci(a: s,b: b"wss"): return 4
+	if gr_ci(a: s,b: b"ftp"): return 5
+	return 0
+
+fn gr_scheme_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p:,s: b"http")
+	if id==2: return gr_put(edit dst:,p:,s: b"https")
+	if id==3: return gr_put(edit dst:,p:,s: b"ws")
+	if id==4: return gr_put(edit dst:,p:,s: b"wss")
+	if id==5: return gr_put(edit dst:,p:,s: b"ftp")
+	return gr_NONE
+

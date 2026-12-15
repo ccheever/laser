@@ -1,0 +1,87 @@
+const CLIP_TAGS: Slice[u8]=b"a b blockquote br code div em h1 h2 h3 h4 h5 h6 hr i li ol p pre span strong table tbody td th thead tr u ul "
+const CLIP_DROP: Slice[u8]=b"script style iframe object svg math template noscript textarea title xmp noembed noframes "
+const CLIP_BLOCK: Slice[u8]=b"blockquote div h1 h2 h3 h4 h5 h6 li ol p pre table tr ul "
+
+fn clip_space(c: u8) -> bool:
+	return c==9 or c==10 or c==12 or c==13 or c==32
+
+fn clip_void(s: Slice[u8]) -> bool:
+	return s.len==2 and (s.eq_at(0, b"br") or s.eq_at(0, b"hr"))
+
+// A nonzero result packs the offset and length of a canonical spelling.
+fn clip_tag_id(table, name: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	for i in 0..<table.len:
+		if table[i]!=32: continue
+		if i-p==name.len:
+			let t=table.tail(p)
+			if base_ascii_eq(a: t.take(name.len), b: name): return (p<<8)|name.len
+		p=i+1
+	return 0
+
+fn clip_parse(s: Slice[u8], at: u32) -> ClipTag:
+	facets fuel
+	var p=at+1
+	let endtag=p<s.len and s[p]==47
+	if endtag: p+=1
+	var tag=ClipTag(after: 0, start: p, stop: p, endtag:, href: 0, until: 0)
+	if p==s.len or not clip_alpha(s[p]):
+		tag.after=at+1
+		return tag
+	while p<s.len and not clip_space(s[p]) and s[p]!=47 and s[p]!=62: p+=1
+	tag.stop=p
+	while p<s.len:
+		if clip_space(s[p]) or s[p]==47:
+			p+=1
+			continue
+		if s[p]==62:
+			tag.after=p+1
+			return tag
+		let a=p
+		p+=1
+		while p<s.len and not clip_space(s[p]) and s[p]!=47 and s[p]!=62 and s[p]!=61: p+=1
+		let attr=s.tail(a)
+		let href=tag.href==0 and base_ascii_eq(a: attr.take(p-a), b: b"href")
+		while p<s.len and clip_space(s[p]): p+=1
+		var start=p
+		var stop=p
+		if p<s.len and s[p]==61:
+			p+=1
+			while p<s.len and clip_space(s[p]): p+=1
+			if p<s.len and (s[p]==34 or s[p]==39):
+				let quote=s[p]
+				p+=1
+				start=p
+				while p<s.len and s[p]!=quote: p+=1
+				if p==s.len: return tag
+				stop=p
+				p+=1
+			else:
+				start=p
+				while p<s.len and not clip_space(s[p]) and s[p]!=62: p+=1
+				stop=p
+		if href:
+			tag.href=start
+			tag.until=stop
+	return tag
+
+fn clip_past(s: Slice[u8], at: u32, needle: Slice[u8]) -> u32:
+	facets fuel
+	let pos=base_find(s:, needle:, start: at)
+	if pos<0: return s.len
+	return as_u32(pos)+needle.len
+
+fn clip_skip(s: Slice[u8], at: u32, name: Slice[u8]) -> u32:
+	facets fuel
+	var p=at
+	while p<s.len:
+		let found=base_find(s:, needle: b"</", start: p)
+		if found<0: return s.len
+		p=as_u32(found)+2
+		let t=s.tail(p)
+		if t.len<=name.len: return s.len
+		let c=t[name.len]
+		if (clip_space(c) or c==47 or c==62) and base_ascii_eq(a: t.take(name.len), b: name):
+			return clip_past(s:, at: p+name.len, needle: b">")
+	return s.len

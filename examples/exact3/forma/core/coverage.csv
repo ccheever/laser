@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/budget.rs,158,src,complete,3,types.lsrk core/budget.lsrk vendor/base/number.lsrk,"Nested work, measurement, refusal and JSON charges. Rust lends TLS cells and projects borrowed serde trees."
+forma/src/component.rs,126,src,complete,3,core/grammar.lsrk,"K checks component names, layout, params, duplicates and restrictions. The Rust component module retains only public type declarations."
+forma/src/fmt.rs,277,src,complete,3,core/fmt.lsrk core/grammar.lsrk,"K writes canonical text, retains comments, replaces dial and token values and revalidates the candidate."
+forma/src/lex.rs,285,src,complete,3,types.lsrk core/name.lsrk core/lex.lsrk vendor/base/text.lsrk,"All lex functions. Rust lends output buffers, calls the requested name callback and converts rows to Rust values."
+forma/src/selectors.rs,57,src,complete,3,core/selectors.lsrk,Lazy cursor and limit. Five original calls plus 76 more vector traces.
+forma/src/syntax.rs,636,src,complete,3,core/grammar.lsrk core/conditions.lsrk core/lex.lsrk,K parses the design and publishes ordered rows or bounded diagnostics. Rust converts to the typed public structures.
+forma/tests/it/fmt.rs,143,test,replayed,3,core/fmt.lsrk core/grammar.lsrk oracle/fmt.lsrk,All nine unchanged tests ran through K. Every fixture and literal was harvested. Checker and IR comparisons still use the Rust pipeline.

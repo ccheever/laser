@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/generate.rs,870,src,partial,2,arena.lsrk generate.lsrk labels.lsrk legacy.lsrk variety.lsrk,All 19000 seeded trees and strata. K counts distinct byte keys. Rust still obtains shape strings from ledger and coordinates the three variety passes.
+layout/corpus/src/scenarios.rs,1007,src,complete,2,arena.lsrk scenarios.lsrk,K draws the eight added families and constructs nested shuffled children including the entire deep family.
+layout/corpus/src/style_families.rs,353,src,complete,2,style_families.lsrk probe.lsrk,K draws all four families and classifies refusals in tree order with local and descendant precedence.
+layout/corpus/src/columns.rs,188,src,complete,2,columns.lsrk,K draws widths counts breaks spans positions and the five fragmentation scenarios.

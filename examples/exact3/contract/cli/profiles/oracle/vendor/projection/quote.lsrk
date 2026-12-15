@@ -1,0 +1,40 @@
+from "text.lsrk" import base_validate
+const CLI_JSON_HEX: Slice[u8]=b"0123456789abcdef"
+
+// The driver has two escape conventions. Only the HTTP response object
+// uses the short serde spellings for backspace, form feed and CR.
+@export_abi
+pub fn cli_projection_quote(text: Slice[u8], response: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var at: u32=1
+	for i in 0..<text.len:
+		let c=text[i]
+		if at>=dst.len: return -1
+		if c>=32 and c!=34 and c!=92:
+			dst[at]=c
+			at+=1
+			continue
+		if dst.len-at<2: return -1
+		dst[at]=92
+		at+=1
+		if c==10: dst[at]=110
+		else if c==9: dst[at]=116
+		else if c==34 or c==92: dst[at]=c
+		else if response and c==8: dst[at]=98
+		else if response and c==12: dst[at]=102
+		else if response and c==13: dst[at]=114
+		else:
+			if dst.len-at<5: return -1
+			dst[at]=117
+			dst[at+1]=48
+			dst[at+2]=48
+			dst[at+3]=CLI_JSON_HEX[as_u32(c)/16]
+			dst[at+4]=CLI_JSON_HEX[as_u32(c)%16]
+			at+=4
+		at+=1
+	if at>=dst.len: return -1
+	dst[at]=34
+	return as_i64(at+1)

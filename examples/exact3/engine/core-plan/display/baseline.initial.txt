@@ -1,0 +1,14 @@
+{'command': '$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a', 'exit': 0, 'lean_approved': 0, 'lean_residual': 0}
+carried_65536 rust_ns k_ns count
+1 94212 227762 6
+2 77346 233100 6
+3 117426 227562 6
+4 76626 227822 6
+5 2127065 227722 6
+6 77296 227201 6
+7 2002839 227241 6
+8 77305 238247 6
+9 78357 250226 6
+10 73130 225078 6
+11 114062 227411 6
+VmHWM:	    2224 kB

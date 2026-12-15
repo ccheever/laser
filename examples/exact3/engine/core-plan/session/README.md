@@ -1,0 +1,739 @@
+# Session group
+
+CpSession is the exclusive native writer. The K helper receives the
+same stores synchronously in the test build. Drop the generated session
+to release all of its arenas. Use `./check.sh` here for this group's
+differential checks. The unmodified linked Rust plan, core, linker
+and contract compiler produce fresh answers each time. See coverage.csv
+for which bodies the group has reached.
+
+The owner sends ten u64 message words, UTF-8 bytes and a payload of u64
+words. All fields are borrowed only during send. Word 0 on launch is
+raw f64 clock bits. The remaining inputs are the presence of a host
+column, the admission decision needs_session and the product selection.
+After launch, op 1 reads the clock, op 2 advances by the delta in
+word 0, and ops 3, 4 and 5 attach, look up and remove a sub-arena.
+A slot identity includes generation in the top half. Results use
+explicit presence to support any child u32. Status 1 rejects launch
+time, 2 rejects a missing column, 3 rejects nonfinite delta and 4
+rejects overflow. Status 6 signals capacity and 8 malformed input.
+
+Ops 6 and 7 open and close a UTF-8 modal id. Closing returns whether
+the id was present. Opening moves an existing id to the end. Op 9
+appends a UTF-8 journal line even in a stateless session. Op 11 restores
+one command at the front. Pass its name and one opaque word per argument.
+The oracle uses raw number bits. Op 12 drains all commands (mode 0),
+the supplied name (1), or name and arity (2). Word 0 supplies mode and
+word 1 arity. The count comes back in word 0. A failed drain preserves
+both sequences. Op 15 tests whether frame, measure or an active hook
+requires geometry. Word 2 reports hook presence for this call.
+
+Ops 8, 10, 13 and 14 read modals, journal, commands and the last drain.
+Pass a row index and word offset in words 0 and 1. K returns the row
+count, the requested row's width (zero if absent) and up to eight words
+from that offset. The row starts with the UTF-8 length in the high
+half and argument count in the low half. Packed little-endian bytes,
+zero padded to eight, precede the argument words. Drop the owner to
+release all sequences. Copy drained data before another successful drain.
+
+A sampled turn begins with op 16. Supply presence and the sampled f64
+bits. K returns a tentative time without changing the public clock.
+End it with op 17 and an acceptance flag in word 1. Word 0 receives
+the resulting public time. Nested samples and concurrent advances are
+invalid. The integrated adapter keeps the Rust graph's clock copies
+in step with the result of each K call.
+
+## Root numbers and bounds
+
+For op 18 pass the modal group, router presence, bounds presence, width
+and height as f32 bits, outcome credit and the previous packed extent.
+Zero represents an absent extent. The high and low halves hold width
+and height in 1/64 points. The result is a change flag and, on change,
+the proposed pair. The style writer keeps the current pair and handles
+projection and publication. Status 5 refuses invalid dimensions. Status
+7 means the operation would consume unavailable outcome credit.
+
+Ops 20–24 require a mounted graph. This slice handles a dense numeric
+root table. It does not support row locals, string or compound values.
+
+| Op | Input | Result |
+|---|---|---|
+| 20 | Initial finite f64 bit patterns in args | Create the root table once |
+| 21 | Alternating slot ids and f64 bits in args | Direct writes become visible immediately and survive a refusal |
+| 22 | Same pairs and outcome credit in msg[0] | Fold pending then explicit writes and commit together. Return count and up to nine changed ids in ascending order |
+| 23 | Slot id | Current bits and last action write site. All ones means absent |
+| 24 | Raw action code in key. Action id, action count, expected and actual arity in msg. Number arguments followed by declared write ids in args | Evaluate against one snapshot and publish at Return. The write site packs action id and byte offset |
+
+A charge is possible when credit is positive. The caller owns the core
+turn and supplies the credit available before attempting it. A larger
+write report returns 6 without publishing. Other errors are 9 for
+unknown action, 10 for a nonfinite input, 11 for wrong arity, 12 for
+unsupported code and 13 for an undeclared write. Use validated
+Format 7 plan data. The caller supplies the matching action metadata.
+The action slice supports numeric literals, root slots and parameters,
+arithmetic, boolean expressions, comparisons, forward branches, locals
+and numeric stores. It uses the core-eval provider for lowering and
+expression execution. A program over 256 instructions returns 6.
+Each instruction can allocate at most one nine-byte value. The six
+initial heap bytes and the instruction limit bound temporary storage
+at 2,310 bytes. Every executed instruction advances the cursor.
+
+For integration with an external graph, cp_session_intents takes
+code, a dense initial number snapshot, the same arguments, four input
+message words and a mutable output word slice. Each store writes three
+words in program order, slot id, raw number and packed action id and
+byte offset. On success msg[0] is the count. Ignore the output on
+refusal. The graph validates and settles all intents together, including
+nonfinite results. The independent owner keeps that responsibility in
+K. A failed settlement preserves the previous values and records the
+sites reached by the attempted action.
+
+Run `./check.sh bench` here for paired open and close measurements.
+
+## Shared storage
+
+The session packs geometry, journal lines, open modals and queued
+commands into one word arena, in that order. Three exclusive ends live in
+CpSessionMeta. Insertion reserves all words before moving a suffix.
+Only inserts before a later partition move that partition. A modal
+close changes only the third boundary. Drain compacts the command
+suffix and the caller can still read the previous result on refusal.
+The result and root slot arenas are independent. The document walk
+arena stores parent and child pairs below the stack. Attachment edits
+move any suspended walk with the end of that prefix. Restarting a walk
+preserves the prefix. The parent comparison includes the generation.
+
+## A numeric derive in the same turn
+
+Op 25 uses the same action metadata and payload as op 24. Append a
+single admitted numeric derive's bytecode to the action in the key
+slice. Word 4 holds the action's byte count and word 5 the derive id.
+The action reads the previous snapshot. The derive reads the proposed
+root values. On success K publishes and returns the derived number's
+bits in word 0. A nonfinite derive returns status 14 and the id in
+word 0. A rejected turn preserves the slots. A derive cannot store or
+read action parameters. No graph dependency discovery or node text
+publication is included. See the division trace in oracle/turns.rs.
+
+## Committed journal lines
+
+Op 26 takes the concatenated UTF-8 bytes of one turn's journal in
+key, one exclusive byte end per line in args and outcome credit
+in word 0. A mounted session with credit publishes the first copy
+of each distinct line in input order. Word 0 receives the number
+added. No credit returns 7 and leaves the zero count unchanged.
+A malformed span or a split scalar returns 8. Op 9 is a direct log
+append, so duplicates survive it.
+
+The mounted graph can call cp_session_once directly before reserving
+publication space. It takes the same bytes and ends and a mutable
+slice of u32 source indices. A zero high word means success, with
+the output count in the low word. A short loan returns 6 in the
+high word. Rejected calls do not modify the loan. K owns the set
+for one call and drops it before the caller releases the input.
+
+The adapter passes the selected line lengths to op 49 in args. K
+reserves room for the headers and all packed bytes, returns the total
+word count and leaves the published sequence untouched. A capacity
+failure returns 6. Serialize other row changes with the interval from
+reservation through installation. A successful install calls op 9
+for each surviving line. A refused turn never publishes the batch.
+
+Op 50 reads the journal starting at the word offset supplied in word
+0. The output loan must have at least one word. On success word 0
+holds the total number of journal words. The remaining space receives
+as many consecutive words as fit. The offset may equal the total.
+An offset beyond the end returns 8. Each line starts with its UTF-8
+byte length in the high 32 bits of a header and zero in the low bits.
+Data words are little endian with zero padding in the last word.
+For a complete read, use a one-word sizing call, then a loan of the
+reported size plus one, with offset zero. The Rust adapter caches
+the decoded strings for the lifetime of the borrowed slice.
+
+## Host geometry
+
+Op 27 replaces the complete geometry table. The key slice is the
+concatenation of strictly increasing UTF-8 element ids. Each entry
+in args has five words, the exclusive byte end and four raw f64
+coordinates in x, y, width, height order. Empty ids are valid. An
+empty table clears all frames. A stateless session ignores the update.
+Status 8 rejects malformed input. Status 6 leaves the old table and
+all other queues in place on capacity refusal.
+
+Op 28 reads the frame for the id in key. Input words 0 and 1 are the
+operation (0 for frame, 1 for measure) and a flag indicating that
+the first argument is text. On success the six words contain the
+four coordinates, a zero provisional flag and an unavailable flag.
+Missing ids have positive zero coordinates. Status 15 reports a
+type mismatch and 16 a missing capability. The adapter supplies the
+original instruction offset to the trap.
+
+The geometry table precedes the journal in the shared arena. A prefix
+of offsets supports binary search. The owner validates every key and
+reserves any growth before moving the queue suffix. A lookup borrows
+the table for the duration of a call. No view of packed storage escapes.
+
+## Host command predicates
+
+Pass one boolean decision word for each pending command to op 29,
+in queue order. The caller evaluates its predicate exactly once per
+name and arity. K builds two sequences of row indices, reserves the
+new drain result, then compacts the retained rows in place. Op 29
+returns the number removed in word 0. Read either sequence with ops
+13 and 14. A missing, extra or non-boolean answer returns 8. A failed
+allocation returns 6. Neither refusal changes the previous result.
+
+For mounted commands whose arguments are still owned by Rust, call
+cp_session_command_order with the same decision words and an output
+loan of u32 ids. On success the low result word gives the number
+selected and the high word is zero. Copy the selected prefix and then
+the retained suffix from the original command table. Both preserve
+source order. Ignore the output when the high word reports an error.
+
+## Pending values on mounted graphs
+
+The root arena accepts either a dense numeric table or sparse pending
+facts from a mounted graph. Ops 30–32 use the latter form. Mixing the
+two forms while either table is present returns 8.
+
+* On op 30 pass a u32 slot in word 0 and a u64 host value token in
+  word 1. The result in word 0 is the position in the host loan table.
+  A repeated id replaces the token at its original position.
+* Op 31 accepts the slot and an optional fallback token. Word 0 reports
+  presence. For a hit words 1 and 2 give the token and its position.
+  A miss preserves word 1. Unmounted sessions ignore writes and miss
+  reads.
+* No action is needed on refusal. On accepted graph publication send
+  op 32 and release the loans. The next batch starts at position zero.
+
+A full arena refuses a new slot with 6. Replacing an existing one
+requires no allocation. The adapter holds borrowed graph values at
+these K-selected indices until successful settlement.
+
+## Root declarations
+
+Op 33 looks up a root slot or derive in a borrowed declaration table.
+Pass the query followed by all names in declaration order as the key.
+Word 0 holds the query byte length. Each argument contains an exclusive
+byte end in the low 32 bits and the component ownership flag in the
+high 32 bits. Use 0 for root and 1 for component scope.
+
+On success word 0 gives the first matching root index or 0xffffffff
+on a miss. Unmounted sessions always miss. K validates every UTF-8
+span, flag and end before returning a result. The host can then use
+the index to borrow a graph value. Replacing the plan requires no
+name-cache invalidation. The current native adapter marshals the
+whole table per lookup.
+
+## Timer inspection
+
+Op 34 previews the initial deadlines of unkeyed timers at launch.
+Each argument packs interval_ms in the high word. The low bits are
+frame, once, change and gated in clocks order, with the supplied gate
+answer in bit 8. The caller must supply the actual gate answer. Op 38 extends this format to
+numeric keys. The standalone build reads the
+clocks provider from ../clocks/timers.lsrk and the combined graph
+supplies that provider once.
+
+Op 35 inspects an immutable snapshot. The arguments are alternating
+armed flags and raw next_ms bits. On both operations word 0 gives the
+number of eligible timers to skip on input and the total armed finite
+count on output. Words 1–8 return up to four index and deadline pairs
+in declaration order. Ignore unused words. An unmounted session has
+no active timers. A malformed input returns 8.
+
+The mounted graph can call cp_session_armed with the same snapshot
+and an output buffer of one plus twice the timer count, skipping zero.
+The result then fits in one call. Rust retains the live slots, borrowed
+code and keys. The native overlay uses the clocks group's timer adapter with
+the same CpSession change key. K performs initialization, gate and
+key comparison, publication, due selection, stepping and completion.
+Rust supplies evaluator answers and runs the selected actions.
+
+Op 36 stores the optional change time on a mounted session. Word 0
+is presence (0 or 1) and word 1 holds the raw f64 bits. Op 37 reads
+the same pair. Ignore the second word if absent. The native adapter
+uses this store during data delivery and timer turns, including when
+restoring the previous key.
+
+Op 38 alternates op 34 descriptors with numeric key bits. Bit 4 of
+the descriptor marks a keyed timer. When an enabled zero-delay change
+timer opens, it inherits the change time if present. Otherwise it uses
+the session clock. The timer key and inherited time are distinct.
+The key must be finite when evaluated. An infinite inherited time
+makes the deadline ineligible for the armed view.
+
+## Last action writes
+
+Clear the previous action's write sites with op 41 when starting an
+action after argument checks. Record each accepted store with op 39.
+Words 0–2 are the slot id, action id and instruction byte offset. Each
+must fit u32. Op 40 takes a slot in word 0. Presence and the packed
+action and offset are returned in words 0 and 1. The action occupies
+the high half. Later writes to the same slot replace the earlier site.
+A settlement refusal leaves these sites available for inspection.
+
+Ops 39 and 40 use the sparse mounted table. The pending value and
+write site may occupy one row. Op 32 drops only the pending values.
+Op 41 drops only the sites. Both compact unused rows while preserving
+the positions of outstanding host loans. For dense numeric roots the
+action evaluator records sites directly and op 23 reads them. Op 41
+also clears that table's sites.
+
+## Dialog validation and router resets
+
+* Op 42 sets dialog validation on mounted sessions from word 0.
+* Op 43 checks one command. Pass its UTF-8 name, arity in word 0 and
+  target answer in word 1. Start with an unknown answer (0). A result
+  of 1 in word 0 requests a lookup in the staged scene. Resubmit the
+  same command with 1 for invalid or 2 for valid. A zero result with
+  status 0 accepts the command. Status 17 refuses the turn as an
+  invalid plan. A zero-argument close needs no lookup.
+* Op 44 checks a proposed router after a reset action. Pass the old
+  and proposed next counters in words 1 and 2, and all proposed visit
+  ids across every retained tab as arguments. Word 0 reports whether
+  the new counter grew and every visit reached the old counter.
+* Op 45 publishes the final reset bit in word 0 on acceptance. This
+  includes any later reset from route guards. Omit it on refusal.
+  Op 46 returns the bit in word 0 and clears it.
+
+The session never keeps the scene or router loans. The adapter still
+decodes router values, runs route guards and answers scene lookups.
+
+## Command batches and borrowed arguments
+
+Op 47 prepends a restored batch when word 0 is zero or appends committed
+commands when it is one. The key contains the concatenated UTF-8 names.
+Each payload header has the byte length of one name in its high word and
+the argument count in its low word. The argument tokens immediately
+follow their header. Every name boundary must be valid. The owner
+reserves space once for all rows, preserving order within each batch.
+
+Op 48 accepts an output loan of at least one plus the current command
+count. This is the exception to the usual ten-word message size. Word
+0 selects all commands (0), an exact UTF-8 name (1) or the supplied
+predicate answers (2). The result is a count in word 0 followed by the
+original indices in selected order and then retained order. Both lists
+are stable. Read the resulting rows through ops 14 and 13 respectively.
+The host can use those indices to move arbitrary argument values. The
+adapter keeps the Rust slice for the borrowed public view, with local
+argument indices as K tokens. It calls op 47 at restore and commit and
+op 48 for every mounted drain. The independent cp_session_command_order
+helper is still available to callers without a session.
+
+## Named resource views
+
+Op 33 also takes the resource declaration table in plan order. Asked
+parameters, value, snapshot and settled value all use the first match.
+Op 51 takes the pending and failed bits and a comparison tag. It returns
+0 to hide the value and 1 to expose it. With tag 0 it returns 2 if the
+caller must supply the stand-in for a pending value. A failed request
+always hides the value. For tag 1, words 3 and 4 carry f64 bits. For
+tag 2, the text loan concatenates two UTF-8 strings and word 3 gives
+the first byte length. Tag 4 takes two booleans. For any other Value
+pair use the direct cp_session_other entry, trace op 92. Lend two
+independent mutable canonical byte buffers. K converts the tags and
+calls ce_equal with IEEE comparison. A malformed loan returns 8.
+Tag 3 of op 51 is now invalid.
+Only a pending value equal to its stand-in is hidden on this second
+call. The Rust graph still holds the cells and the borrowed results.
+
+## Pages, mutations and failure views
+
+Op 33 also searches the mutation table and the page table. For a page
+the caller supplies the name of the referenced resource. The result
+indexes that table, even when its row order differs from resource order.
+
+Op 52 takes five bits in words 0 through 4. They mark a failed head,
+a build with paging enabled, a declared paginated resource, a failed
+tail and a head-only snapshot. Word 0 returns 0 for no visible failure,
+1 for the head and 2 for the tail. Head failure takes precedence. A
+failed next page is visible to the failure list and read-target
+queries only when paging is enabled for that resource. The host still
+reads the graph cells and lends the selected message.
+
+## Live completion
+
+Op 53 takes ten input words. Word 0 selects ignored work (0), timer
+(1) or poll (2). Word 1 is its index. Word 2 is the number of timers
+or a bit indicating that the data book is present for polling.
+For timers, pack the five clock flags and the interval in word 3,
+interval in the upper half. Words 4 and 5 are armed and rearmed
+bits. Word 6 is the previous deadline. The final three words carry
+the nominal, done and cutoff timestamps. Use binary64 bits for times.
+
+Result 0 leaves state alone. Result 1 publishes the timer deadline
+from word 1. Result 2 forwards the completion to the mounted data
+book, which owns the polling schedule. The operation reads the
+currently committed timer slot after the action, including a change
+of key. The clocks group supplies cp_reschedule_live and the exact
+beat calculation.
+
+## Mounted site and role views
+
+Op 54 takes a mode and three optional node ids in words 0–3.
+The inputs after the mode are occurrence, static site and compact
+row declaration. Zero denotes absence. For present nodes send one
+plus the u32 id. Mode 0 resolves node_site in that order. Mode 1
+resolves site_of without the declaration. Mode 2 returns a boolean
+live flag for the same two sources. Mode 3 selects the handler
+target in occurrence, declaration, static order.
+
+Op 55 takes a static role, repeated role and live-text flag.
+Each role is absent (0), hidden (1) or shown (2). The returned
+source is absent (0), static (1), repeated (2) or live text only (3).
+Word 1 is visibility. Borrow the selected name only for 1 and 2.
+
+Op 56 takes the mode 3 result, node count, first handler index and
+event kind. Supply the handler span as raw event bytes in the key
+argument. The unchanged cr_handler from core-regions selects the
+first matching entry. Zero denotes a miss, including a layout wrapper
+outside the plan table. Success gives one plus the handler index.
+The adapter borrows that handler from the original plan. The native integration uses the regions K trie for static sites,
+control ids and invocation. Rust still provides the backing vector,
+occurrence contexts, repeated row data and expression evaluation.
+
+## Event arguments
+
+Op 57 selects how many of the host's additional arguments to append
+after a handler's bound arguments. Pass the delivery mode, event tag,
+bound count, declared count and offered count in words 0–4. The answer
+in word 0 is a prefix length. Mode 0 passes the supplied batch, with
+an empty prefix for pointer events whose action already has enough
+arguments. Mode 1 supplies a control payload and optional input record.
+Mode 2 always supplies item and before, with an optional reorder record.
+Action arity and argument type validation still run after selection.
+
+The session harness builds the reference twice. The portable configuration
+covers press, change, input and reorderdrop. A separate workspace build
+sets exact_host_appkit for pointerdown, pointerup and pointermove. This
+uses AppKit admission on the Linux host and exercises event delivery
+without a platform UI. The adapter runs both configurations in the
+same order. The pointer harness does not change general admission.
+
+## Canonical session bytes
+
+Op 58 writes the EXC1 header, clock, state presence, settlement time,
+slot count and the ordered slot records. Supply raw value bytes in the
+key loan and cumulative byte ends in the argument loan, one per slot.
+The message starts with a byte offset, settlement time bits, options
+and one plus the router slot or zero for none. Bits 0–2 request the
+opaque marker, omit slot zero and charge the quadratic rescan. Op 59
+uses the resident modal frames and pairs of timer arm bits and raw
+deadlines. It takes only the byte offset in the message.
+
+Both operations return the full byte length, work increment and opaque
+marker in words 0–2. The remaining words hold the requested page packed
+little-endian, with zeros past the end. A native caller can request
+the entire output in one loan. The adapter supplies the slot value
+encoding from the plan and graph. The upstream data book still runs in Rust. The
+scene traversal borrows rows from the core reader.
+
+Op 60 serializes a validated router. Supply consecutive bytes for
+the active tab, each tab name and each entry's URL and fragment.
+The argument words hold the next epoch, active name length and tab
+count, then each tab's name length and stack count, followed by
+its triples of visit id and the two string lengths. Empty loans
+represent the missing router. The message holds offset, raw epoch
+flag and output mode. Mode 0 returns bytes. Mode 1 returns the raw
+visit ids ordered by dense index, with the offset measured in ids.
+Words 0 and 1 return byte length and distinct id count in both modes.
+Rust projects the latter page into the public BTreeMap.
+
+Ops 61 and 62 traverse scene roots in preorder. Op 61 installs
+the ordered root ids in a separate K stack. Op 62 takes the selected
+slot bits, node index plus one or zero, byte offset and a peek flag.
+Lend the reader's text and ordered child ids. K emits the record and
+replaces that slot with its children on the final page. A peek leaves
+the stack unchanged. Bit 0 of word 0 means another slot is ready and
+bit 1 charges the completed visit. Word 1 holds the selected slot
+and word 2 holds the record length. Bytes start at word 3. Slot
+generations survive the entire walk. Repeated roots are intentional.
+Calling op 61 again discards any unfinished walk.
+
+Op 63 serializes the data graph. Supply a byte offset and the
+omit-cached flag. Empty input denotes an absent book. Otherwise
+pass the resource and mutation counts, followed by five words per
+resource and two per mutation. Each resource has a page flag and
+four cumulative ends in the value byte loan for its value, pending,
+failed and current cells. Each mutation has ends for pending and
+failure. K suppresses the cached value for a page, checks boolean
+and optional value tags and returns the byte length and work count
+in the first two words. Byte output begins at word 3. Rust appends
+the data book's own encoding and forwards its returned ticket map.
+
+## Component contexts
+
+Op 64 accepts an occurrence address and a declaration loan. The
+first word is the number of component uses. It is followed by their
+definition ids and then the definitions of the component slots.
+The K reader uses cr_next from core-regions to skip position spans
+and read identities. A use enters its context. A slot pops through
+the nearest use of its own definition. Pass an offset in word 0.
+The answer begins with the number of uses still active, followed
+by their ids in outermost to innermost order starting at the offset.
+
+## Failure reads
+
+Op 65 folds an evaluation event into a failure observer. Supply
+the target kind (1 head, 2 later page, 3 mutation), target index,
+event code, read index and previous hit bit. K returns the updated
+bit in word 0. Events 0 through 8 are the pinned ResourcePart
+discriminants. Event 9 is a resource failure record. Events 10,
+11 and 12 are the mutation pending bit, failed bit and failure
+record. The observer retains a match across later reads. Rust
+passes through the evaluator's values and traps.
+
+Op 66 resolves a component prop in the active use chain. Word 0
+holds a derive id. For each caller, from outermost to innermost,
+lend four words giving the first prop, prop count, first argument
+and argument count. K searches from inside out, skipping missing
+arguments. Zero returns control to the enclosing scope. Otherwise
+word 0 holds the use position plus one in the high half and the
+argument id in the low half. Evaluate the argument in the prefix
+before that use.
+
+Op 67 enters a derive or component argument evaluation. Supply
+depth, remaining steps and declaration presence. Replies 1, 2 and
+3 mean call depth, malformed reference and iteration limit, in
+that order of precedence. Otherwise the high half gives the nested
+depth and the low half gives the remaining steps. Restore only
+the depth on return. A derive charges its step before lowering.
+A component argument charges its step on successful lowering.
+
+Op 68 advances the visible-read cursor. The first six words are
+the kind of row supplied, its id, the active caller count, remaining
+binding count, parent plus one and arm plus one. Start with kind 0
+and the node's binding range. For a binding (1), give its kind and
+id, then the constants Prop and TestId in the last four words. For
+an ancestor node (2) or a component use (4), lend its parent and
+arm. For an arm (3), lend the region links and the component flag
+in word 6. The answer gives the next kind and id, new caller count,
+remaining bindings, links and an evaluate flag. Evaluate the current
+row before following the next request. Kind 0 in the reply ends
+the walk. A component selects an index into the enclosing use chain.
+
+## Canvas and design traversal
+
+To traverse without serializing, start with op 61 and use op 69
+for each returned slot. Supply its generation and id packed in
+word 0 and lend its children in document order. Word 0 indicates
+another visit, word 1 holds the next slot and word 2 holds the
+depth of the slot just visited. The current slot must match the
+stack top. Empty and repeated roots are valid. Canvas evaluation
+and design replacement consume the resulting order. Rust retains
+the surface expressions, geometry and style patch publication.
+
+## Action arguments
+
+Trace op 70 calls the typed cp_session_param ABI after the id and
+arity checks. Lend the parameter name, type id, type rows, field
+pairs and counted UTF-8 field names. A type row contains the
+evaluator tag, element id, first field, field count and list maximum.
+A field pair gives its type and the byte offset of its name.
+
+The value argument is a private mutable copy of Value::to_bytes().
+K translates the four differing tags in place, then passes the
+whole value and an explicit stack to core-eval's ce_check_value.
+The stack needs three u32 words per open level. On CE_WORDS, retry
+with a larger stack and a fresh copy. The final statuses are 0 for
+success, 1 for a type error, 2 for a nonfinite number and 3 for a
+string above the public limit. A leading @ selects capture semantics.
+Only a typed value loan enters the production check. This entry does
+not implement the plan file reader.
+
+## Canvas selection
+
+Op 71 receives the surface name followed by the drawer names and
+their exclusive byte ends. The first seven words give the surface
+name length, node type, surface presence, argument count, state
+presence, evaluation reply and current argument index. Start with
+reply and index zero. K skips an ineligible node with 0, requests
+a literal with 1 or a stateful argument with 2, and publishes with
+3. The next index is word 1. Reply 1 advances and reply 2 discards
+the incomplete surface. Both take empty name and drawer loans.
+
+Trace op 72 calls the bytecode group's cp_literal on an argument
+body. Successful answers include the instruction count, tag and
+payload. The adapter calls the same ABI for a stateless surface.
+Stateful expression lowering and arbitrary evaluation still use Rust.
+
+## Refreshes
+
+Op 73 receives previous and proposed page bits and the first row
+to inspect. The host lends its subscription list in book order.
+Each row appends a source name and a core-data field table. The
+offset word packs the end of the source name above the end of the
+table. K uses cd_host_reads_window and returns the resume position
+or zero, a count and that many matching positions. Unrelated changes
+never replace the current page. Rust still owns the book, the
+settlement turn and rollback of its page on refusal.
+
+Op 74 receives a resource source followed by an optional list of
+source names and their exclusive ends. Words 0 and 1 supply the
+length of the source and whether data is linked. Word 0 returns
+membership in the refresh set. An empty list selects all eligible
+sources. The runner exclusion comes from plan_runner_owned_source.
+
+## Settlement values
+
+The adapter projects the schema at most once per turn. For number
+lists it loans up to 256 raw words at a time to cp_session_number_page.
+The three cursor words hold the count consumed, first refusal and
+number of reply visits. K checks the declared length against the
+whole list. An incompatible outer type refuses before the first
+item. For other values, including a nonnumber found partway through
+a list, the adapter supplies a fresh canonical loan. Trace op 75 enters the same
+cp_session_candidate ABI directly. Use 1 for an authored write, 2
+for a derive and 3 for a delivered value. A write distinguishes a
+type mismatch, a nonfinite number and excessive text. A derive
+distinguishes the first two. A reply collapses these to the door's
+wrong-class verdict. A short stack returns CE_WORDS. The adapter
+retries with a larger stack and a fresh copy of the value bytes.
+
+On a delivered list the first stack word returns the number of row
+checks, including a rejected item. A length refusal inspects no rows.
+A valid list returns its length in constant time after the evaluator
+has checked its contents. A failed list walks only as far as the
+first refused child to recover the original diagnostic counter.
+
+## Last write per slot
+
+The adapter validates every submitted value in order, even a value
+overwritten later in the batch. It then lends the slot ids to
+cp_session_fold. K orders indices by slot id and submission position
+with base_sort32, keeps the final position per slot and returns those
+indices in ascending slot order. No value moves until this succeeds.
+The router input is zero for absent or the slot id plus one. The
+result's high word gives its one-based position among survivors or
+zero for no router write. Its low word is the number of survivors.
+The all-ones result indicates a short buffer or bad router input.
+
+Replay op 76 uses a small message for inspection. The mounted ABI
+takes two slices sized by the original batch. The adapter passes the
+selected value directly to router admission and reset detection.
+A redirect already supplies the single candidate router value.
+
+## Ticket outcomes and guard staging
+
+Op 77 calls cp_session_spend with answer failure, decoder landing
+and core verdict. A successful turn spends the ticket as success
+or reports the supplied message. A landed body counts as success
+even when the decoder uses a failure placeholder for staging. A
+refused turn spends the ticket and drops the answer's message.
+Other core errors leave the ticket live. The data book still owns
+the ticket and its cause.
+
+Op 78 selects derives that can run before the route guard decision.
+Each read index is compared with the router and hold slots. The
+absent sentinel is 2^32. Op 79 consumes a refusal, hold, allow or
+redirect from the guard provider and the result of router admission.
+K chooses refusal or staged writes. Router replacement precedes
+any write to the hold slot. A reset redirect also clears the
+settled resources. The adapter passes the selected writes to
+the candidate graph. Guard evaluation belongs to the data group.
+
+## Action callbacks and mixed scalar stores
+
+Op 80 checks the evaluator's store, send, command and demand calls.
+The host supplies the state of the data link, book and owner scope,
+plus the slots in the action's write range. A missing declaration
+takes precedence over bad scope. Op 81 sorts the recorded demand
+rows by resource and uses the evaluator's ce_merge to combine each
+run. The Rust graph still expects a BTreeMap. It receives one row
+per resource from K.
+
+Op 82 executes actions against typed scalar loans. The byte tags
+are 0 for number, 1 for Boolean and 2 for an unsupported value.
+The root tags precede the parameter tags. An unused non-scalar
+slot can remain in the snapshot. If execution reaches an unsupported
+operation or runs out of space the host discards every provisional
+write and evaluates the body in Rust. On success each triple contains
+a slot id with the tag in the high word, a value and a write position.
+The mounted adapter has room for 256 roots, 512 parameters and
+declarations combined, and 256 stores. The graph settles the batch.
+
+## Evaluator read sources
+
+Op 83 checks where an evaluator slot read should land. A component
+slot needs its owning context. Other slots must be readable from the
+graph even if there is a direct write. A pending direct value takes
+precedence only in the absence of a staged change. The three success
+values refer to the owner, graph and pending loan respectively.
+The host supplies the borrowed values and records the graph read.
+
+Op 84 returns a two-bit request for an existing derive. Bit 0 waits
+on the reserved forward source for an alias to a later derive. Bit 1
+requests a projection from linked data. If the projection is missing,
+the callback reads the original slot. An absent derive returns 8.
+
+## Time context
+
+Op 85 stages a presentation turn for a live time when the context
+changes or a tick is due. It compares the epoch and offset as f64 and
+the locale and zone as separate UTF-8 loans. The adapter supplies the
+clocks group's K formatter and live-time logic through the same ABI.
+The host still commits the core turn and publishes the name table.
+
+## Persistent settings
+
+Op 86 compacts a mutable slice of slot declarations in place. The
+low word holds the slot index, bit 32 marks a persistent slot and
+bit 33 marks component ownership. With a store attached, K selects
+persistent roots in declaration order for boot and in commit order
+for saves. The host calls RootSettings. The candidate checker applies
+the declared type before the next initializer can see the value.
+
+## Viewport projection and resize
+
+Op 87 projects six signed layout units, an optional point pair and
+an optional layout environment. The first 34 result words use
+core-data's viewport layout. The last two preserve the separate
+viewport used for font calculations. A full environment supplies
+the data sample even when the host supplies explicit dimensions.
+The router receives the nonnegative whole-pixel width.
+
+Op 88 takes either two point words or a complete sample. On change
+it returns 1, fills the rollback loan and replaces the current sample.
+A return of zero preserves both loans. Status 8 rejects an incorrect
+length. Rust applies the sample to layout and restores the old value
+when the surrounding settlement fails.
+
+## Source graph and initialization
+
+Op 89 takes the slot, derive, resource, page, failure reader,
+mutation and each counts, followed by the data switch, executable
+selection and member/schedule link bits. It returns the page count,
+first mutation cell, total graph size and the join and schedule
+decisions. Use u64 for the combined sizes. The mounted adapter
+allocates Rust Bindings for that exact count.
+
+Op 90 selects an initializer. The first pass yields an owned
+placeholder, a late source, the router or the regular setting and
+evaluator path. The second pass visits late rows after guard
+enforcement. The mounted checker rejects invalid types and nonfinite
+values before installing initializers, carries or computed derives.
+
+Op 91 partitions the topological order at boot. Supply the code pool,
+derive spans, sorted guard resource ids, optional router and hold ids
+and the ordered vertices. Scratch needs one word per derive and one
+per vertex. K returns the number of vertices to evaluate before guard
+enforcement. The returned order preserves both subsequences. An
+invalid span, resource namespace or scratch size returns u64::MAX
+without changing the order.
+
+
+Op 93 probes a windowed parent. First pass the selection and
+u32::MAX in place of a node type. Only status 2 permits reading the
+node. An unselected window returns 0 even for a missing parent.
+On the second call pass the node type, pool and pairs of binding
+keys and code spans. A span packs the offset above the length.
+K uses the bytecode group's literal decoder and the lists group's
+local binding predicate. It returns 1 for a virtualized list.
+
+Op 94 enumerates snapshot overrides. Start at cursor zero and pass
+the number of graph slots and a strict flag. The result holds the
+next cursor or u64::MAX, the number of records and up to eight
+pairs of slot id and loan position packed high and low. Pending
+values live in the host until settlement. The marked hook skips
+out-of-range slots. The scalar projection refuses the same input.

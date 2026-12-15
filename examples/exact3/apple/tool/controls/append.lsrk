@@ -1,0 +1,17 @@
+from "types.lsrk" import AtEmission
+from "cursor.lsrk" import base_append
+
+// One publication for the entire fragment. The four immutable parts are
+// compiler literals. Compute the end in wide arithmetic before any store.
+fn at_controls_write(a, b, c, d: Slice[u8], start: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let span=AtEmission(start:, length: a.len+b.len+c.len+d.len)
+	let end=as_i64(span.start)+as_i64(span.length)
+	if end>as_i64(dst.len): return -end
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	cursor[0]=span.start
+	let _=base_append(s: a, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: b, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: c, edit dst:, edit state: cursor.as_mut_slice())
+	let _=base_append(s: d, edit dst:, edit state: cursor.as_mut_slice())
+	return as_i64(cursor[0])

@@ -1,0 +1,27 @@
+fn game_space_invalid(data: Slice[u8]) -> u32:
+	facets no_gc
+	let commands: Slice[u8]=data.take(13*52)
+	var output: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<13:
+		let q: Slice[u8]=commands.tail(i*52).take(52)
+		let bad=game_space_batch(data: b"", requests: q, size: 2.0, coarse: 8, edit dst: output.as_mut_slice())
+		if bad.error<3 or bad.error>7 or bad.done!=0 or bad.written!=0 or bad.remaining!=1: return i+1
+	let zero=game_space_zero()
+	let one=SpacePoint3(x: 1.0, y: 1.0, z: 1.0)
+	let columns=SpaceColumns(x: zero, y: zero, z: zero)
+	for i in 0..<4:
+		let at=13*52+i*28
+		let c=SpaceComponents(t: game_space_read_point(data:, at:), xyz: zero, scalar: 1.0, scale: one, half: game_space_read_point(data:, at: at+12), offset: zero, columns:, position: zero, matrix: false, layers: false)
+		let value=game_space_project(id: i, generation: 1, mask: 0, offsets: false, c:)
+		if value.error!=data.read_u32_le(at+24) or value.id!=i: return 20+i
+	return 0
+
+fn game_space_narrow(rows, requests, expected: Slice[u8], size: f32) -> u32:
+	facets no_gc
+	if expected.read_u32_le(0)!=0xffffffff:
+		return game_space_script_at(rows:, requests:, expected:, size:, coarse: 8)
+	var sink: FixedArray[u32, 16]=fixed_new()
+	let r=game_space_batch(data: rows, requests:, size:, coarse: 8, edit dst: sink.as_mut_slice())
+	if r.error!=8: return 100+r.error
+	if r.done!=0 or r.written!=0 or r.remaining!=16: return 1
+	return 0

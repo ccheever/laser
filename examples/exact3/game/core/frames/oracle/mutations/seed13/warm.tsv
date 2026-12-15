@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+warm.lsrk	18	1	slots>rows.len/GC_LOOKS_ROW or hints.len%3!=0	true	refused
+warm.lsrk	18	1	or	and	refused
+warm.lsrk	18	1	>	>=	refused
+warm.lsrk	18	1	!=	==	refused
+warm.lsrk	18	1	slots>rows.len/GC_LOOKS_ROW or hints.len%3!=0	false	refused
+warm.lsrk	20	1	<	<=	refused
+warm.lsrk	25	1	token==0	true	refused
+warm.lsrk	25	1	==	!=	refused
+warm.lsrk	25	1	token==0	false	refused
+warm.lsrk	26	1	slot>=as_u64(slots) or (i!=0 and slot<=prev)	true	refused
+warm.lsrk	26	1	<=	<	refused
+warm.lsrk	26	1	slot>=as_u64(slots) or (i!=0 and slot<=prev)	false	refused
+warm.lsrk	26	1	!=	==	refused
+warm.lsrk	26	1	>=	>	refused
+warm.lsrk	26	1	and	or	refused
+warm.lsrk	26	1	or	and	refused
+warm.lsrk	32	1	==	!=	refused
+warm.lsrk	32	1	born==0 or rows[at+4]!=born	true	refused
+warm.lsrk	32	1	!=	==	refused
+warm.lsrk	32	1	born==0 or rows[at+4]!=born	false	refused
+warm.lsrk	32	1	or	and	refused
+warm.lsrk	35	1	rows[at+7]==token	true	refused
+warm.lsrk	35	1	==	!=	refused
+warm.lsrk	35	1	rows[at+7]==token	false	refused
+warm.lsrk	39	1	drops>1	true	refused
+warm.lsrk	39	1	drops>1	false	refused
+warm.lsrk	39	1	>	>=	refused
+warm.lsrk	40	1	result.changed>=edits.len/GC_LOOKS_EDIT	false	refused
+warm.lsrk	40	1	result.changed>=edits.len/GC_LOOKS_EDIT	true	refused
+warm.lsrk	40	1	>=	>	refused
+warm.lsrk	44	1	<	<=	refused
+warm.lsrk	60	1	plan.status!=0	true	refused
+warm.lsrk	60	1	plan.status!=0	false	refused
+warm.lsrk	60	1	!=	==	refused
+warm.lsrk	62	1	not gc_looks_prepare(edit s: candidate)	false	refused
+warm.lsrk	62	1	not gc_looks_prepare(edit s: candidate)	true	refused
+warm.lsrk	62	1	not	(removed)	refused
+warm.lsrk	68	1	not gc_looks_publish(edit s: candidate, edit rows:, edit order:, edit free_slots:, keys: b"", edits:, edit log:, edit retired:, breaks:)	false	refused
+warm.lsrk	68	1	not gc_looks_publish(edit s: candidate, edit rows:, edit order:, edit free_slots:, keys: b"", edits:, edit log:, edit retired:, breaks:)	true	refused
+warm.lsrk	68	1	not	(removed)	refused

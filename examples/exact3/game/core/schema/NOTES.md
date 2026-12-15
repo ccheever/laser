@@ -1,0 +1,72 @@
+# Schema join
+
+Use the lead's base/join once. Schema uses fixed-width ids and offsets.
+The schema freezes a first tracked list, ordered saved, resource, content
+and capability slots, list bases and list owners. Descriptor storage
+and workspace must remain separate until publication.
+
+The production join consumes GDReader, gd_schema_node and codec operations
+from delivery, which precedes schema. Do not add a second copy.
+
+## Joining schema
+
+The [storage contract](README.md#storage-contract) describes the
+descriptor transport. Give gc_schema_new eight u32 words per descriptor,
+including maker responses, and keep the parsed name bytes with the
+published table. In a describe-only call omit maker rows and pass zero
+for makers. gc_schema_check_layouts uses a separate workspace of at most
+three u64 words per input byte for the ordered shape stream.
+
+For a registered column call gc_registration_plan_rows with count,
+remaining byte length (u64), 64-row Kind page_bytes(), aligned payload
+offset and 12 writable header bytes. A refusal publishes nothing.
+Zero written on success means an empty run. Otherwise pass the
+returned prefix and the original bytes to the store's typed reader.
+The store uses 16-byte slots on the 64-bit reference hosts. The Wasm
+replay models that producer.
+
+For structural inputs only, gc_registration_read_rows needs eight u64
+words per preorder node including enum alternatives, one u32 capacity
+per node (all ones for uncapped), and scratch equal to the input length.
+Only GDReader.code zero publishes written. Set store_run=true to model
+a standard saved run with the two layout values above. Plain structural
+data uses false and two zeroes. A game-defined reader must process its
+original bytes, even if a structural reader would refuse them.
+The production group needs no additional frozen declarations.
+
+## For the lead
+
+The combined build at 74a884c05 stops before compilation. World
+declares gc_twin_present in dense/ordinary.lsrk at line 59 and
+dense/readers.lsrk at line 21. Please coordinate a rename in World
+and its callers. The previous joined build at 49a000de2 passed.
+
+The typed gameplay surface remains open. K hooks are indices, so a
+closed game needs a generated dispatch owner for maker, boundary, kind,
+decode and rebuild calls. Current integration still invokes the real
+Rust callbacks through the scratch adapter. For engine marks, supply
+merged store rows including restore and fallback marks. The K filter
+takes effective presence and live identity separately.
+
+## Activity and typed access
+
+Provide a separate twelve-word u64 state for each activity walk.
+Request 1 consumes column marks, including removals. Report dead
+indices with event 1 and live ones with event 2, then end with event
+3. Request 2 takes a resource answer (3 absent, 4 marked). Request 3
+publishes the row count and up to eight live entities, then takes
+event 5. Zero completes the walk. Changed pages use a separate
+three-word u32 pending run, sorted effective indices and one final
+drain. A full page range ends at row 64 or 512, exclusive.
+
+The reads recorder currently stores the resource slot for op 4.
+The ignored declarations warning needs the original authored file
+and line to travel with an outside observation. Preserve that site
+alongside the first observation through presentation and warning
+selection. The existing dependency key may still be deduplicated.
+
+### Coverage ownership after the independent audit
+
+The lead removed the generated duplicate rows in 9caac8d8e. Keep the
+six authoritative claims here. Generate the aggregate in scratch with
+`python3 oracle/ledger.py --groups` from core.

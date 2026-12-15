@@ -1,0 +1,4 @@
+// Required integration surface for an admitted fetch row and arguments.
+// The published seam_fetches_* operations only handle substeps.
+fn eo_request(plan, fetch: u32) -> u32:
+	return seam_fetches_request_of(plan,fetch)

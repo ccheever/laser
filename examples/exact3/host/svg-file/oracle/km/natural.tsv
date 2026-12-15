@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+natural.lsrk	4	1	x.status!=0	false	SURVIVED	3	if x.status!=0: return f32_from_bits(0x7fc00000)
+natural.lsrk	13	1	!=	==	refused	3	while i!=0:
+natural.lsrk	19	1	or	and	refused	4	if not svg_finite(n) or n<0.0: return -1.0
+natural.lsrk	21	1	u.len==0 or svg_ci(s: u,t: b"px")	false	refused	3	if u.len==0 or svg_ci(s: u,t: b"px"): return n
+natural.lsrk	21	1	or	and	refused	4	if u.len==0 or svg_ci(s: u,t: b"px"): return n
+natural.lsrk	30	1	svg_ci(s: u,t: b"pc")	true	refused	4	if svg_ci(s: u,t: b"pc"): factor=16.0
+natural.lsrk	30	1	svg_ci(s: u,t: b"pc")	false	refused	6	if svg_ci(s: u,t: b"pc"): factor=16.0
+natural.lsrk	35	1	and	or	refused	4	if initial and (svg_ci(s: u,t: b"em") or svg_ci(s: u,t: b"rem")): factor=16.0
+natural.lsrk	37	1	factor==0.0 or not svg_finite(x)	false	SURVIVED	4	if factor==0.0 or not svg_finite(x): return -1.0
+natural.lsrk	49	1	or	and	refused	5	if x==44 or svg_white(x):
+natural.lsrk	50	1	a<p	false	refused	4	if a<p:
+natural.lsrk	54	1	and	or	refused	6	if n>=4 or not svg_finite(f) or (n>=2 and f<=0.0): return false
+natural.lsrk	54	1	>=	>	SURVIVED	4	if n>=4 or not svg_finite(f) or (n>=2 and f<=0.0): return false
+natural.lsrk	59	1	a<p	true	SURVIVED	3	if a<p:
+natural.lsrk	61	1	val.status==0	false	refused	2	if val.status==0:
+natural.lsrk	72	1	dst.len<9	false	SURVIVED	2	if dst.len<9: return false
+natural.lsrk	77	1	!=	==	refused	5	if (flags&2)!=0: h=f32_from_bits(dst[2])
+natural.lsrk	78	1	(flags&4)!=0	false	refused	3	if (flags&4)!=0:
+natural.lsrk	78	1	!=	==	refused	2	if (flags&4)!=0:
+natural.lsrk	81	1	(flags&3)==0	true	refused	3	if (flags&3)==0:
+natural.lsrk	84	1	(flags&3)==1	false	refused	4	if (flags&3)==1: h=w/(x/y)
+natural.lsrk	93	1	dst.len<9 or rows.len%6!=0	true	refused	4	if dst.len<9 or rows.len%6!=0: return false
+natural.lsrk	93	1	or	and	SURVIVED	4	if dst.len<9 or rows.len%6!=0: return false
+natural.lsrk	94	1	false	true	SURVIVED	8	if as_u32(base_validate(s))!=s.len or as_u32(base_validate(data))!=data.len: return false
+natural.lsrk	104	1	>	>=	SURVIVED	3	if b<a or b>s.len or d<c or d>data.len: return false
+natural.lsrk	104	1	>	>=	refused	2	if b<a or b>s.len or d<c or d>data.len: return false
+natural.lsrk	104	1	b<a or b>s.len or d<c or d>data.len	false	SURVIVED	3	if b<a or b>s.len or d<c or d>data.len: return false
+natural.lsrk	107	1	as_u32(base_validate(raw))!=raw.len	true	refused	4	if as_u32(base_validate(raw))!=raw.len: return false
+natural.lsrk	108	1	==	!=	refused	5	if svg_eq(s: name,t: b"viewBox") and (seen&4)==0:
+natural.lsrk	110	1	svg_view_box(s: raw,edit dst:)	true	refused	3	if svg_view_box(s: raw,edit dst:): dst[0]=dst[0]|4
+natural.lsrk	110	1	svg_view_box(s: raw,edit dst:)	false	refused	5	if svg_view_box(s: raw,edit dst:): dst[0]=dst[0]|4
+natural.lsrk	112	1	svg_eq(s: name,t: b"width")	true	refused	4	if svg_eq(s: name,t: b"width"): bit=1
+natural.lsrk	114	1	==	!=	refused	5	if bit==0 or (seen&bit)!=0: continue
+natural.lsrk	131	1	rc==1	true	refused	4	if rc==1: return 1
+natural.lsrk	131	1	rc==1	false	SURVIVED	5	if rc==1: return 1
+natural.lsrk	132	1	>	>=	refused	3	if rc!=0 or meta[0]==0 or rows[0]>2: return 2
+natural.lsrk	134	1	not svg_eq(s: tag,t: b"svg") and not svg_eq(s: tag,t: b"svg:svg")	false	refused	4	if not svg_eq(s: tag,t: b"svg") and not svg_eq(s: tag,t: b"svg:svg"): return 2
+natural.lsrk	135	1	not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:)	true	refused	1	if not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:): return 1
+natural.lsrk	135	1	not	(removed)	refused	3	if not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:): return 1
+natural.lsrk	135	1	not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:)	false	refused	2	if not svg_read(s: text,data: data.take(meta[1]),rows: rows.tail(6).take(meta[0]-6),edit dst:): return 1

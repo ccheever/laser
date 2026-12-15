@@ -1,0 +1,959 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "e901a43708d40f899e6e955cca060350909b8dbbf65eb864543729b06f11bdf9",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "base": {
+      "vendor/base/digest.lsrk": {
+        "snapshot": "006",
+        "sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa"
+      },
+      "vendor/base/text.lsrk": {
+        "snapshot": "006",
+        "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      }
+    },
+    "commands": [
+      "laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
+      "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
+      "laser build provider.lsrk --symbol-prefix provider_ --release --lean --target=native64 --emit-abi TMPDIR --json",
+      "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json (loader, launch, provider)",
+      "node oracle/wasm_plan.mjs TMPDIR",
+      "CC -std=c11 -O3 -ffp-contract=off -fstack-usage -c NAME.c -o NAME.o",
+      "AR rcs libNAME.a NAME.o"
+    ],
+    "loader": {
+      "native64": {
+        "approved": 1262,
+        "residual": 1384,
+        "source_sha256": "82912ee9600b4f8b5321ac56f6b0ae5f85804c143617e3bf43e87654c3d7ef89"
+      },
+      "wasm32": {
+        "approved": 1262,
+        "residual": 1384,
+        "source_sha256": "82912ee9600b4f8b5321ac56f6b0ae5f85804c143617e3bf43e87654c3d7ef89"
+      }
+    },
+    "launch": {
+      "native64": {
+        "approved": 3950,
+        "residual": 823,
+        "source_sha256": "d42837f789b2cfb8ac8ab92b3349fbd75914429e59fa1e9a4e8970d0685c96c6"
+      },
+      "wasm32": {
+        "approved": 3950,
+        "residual": 823,
+        "source_sha256": "d42837f789b2cfb8ac8ab92b3349fbd75914429e59fa1e9a4e8970d0685c96c6"
+      }
+    },
+    "plan_decoder": {
+      "native64": {
+        "approved": 1164,
+        "residual": 538,
+        "source_sha256": "9f07644afeb3cae28bc1124ed8120083ed556c55b1f95878998d8558080f3c33"
+      },
+      "wasm32": {
+        "approved": 1164,
+        "residual": 538,
+        "source_sha256": "9f07644afeb3cae28bc1124ed8120083ed556c55b1f95878998d8558080f3c33"
+      }
+    },
+    "plan_wasm32": {
+      "decoded": 1,
+      "truncated": 1,
+      "capacity": 1,
+      "rows": 1,
+      "lookups": 2
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release --lib -p exact-loader --message-format=json -j 1",
+      "oracle/rust.py differential (rustc oracle/unicode.rs and oracle/parsers.rs with Cargo artifacts and libloader.a)",
+      "python3 oracle/witness.py",
+      "rustc --edition=2021 -O -Cpanic=abort -Clto=thin -Ccodegen-units=1 oracle/vectors.rs (linked to exact_loader)",
+      "python3 oracle/stock.py (cargo run --offline --locked -j 1 -p exact-loader --example scenarios)",
+      "laser test NAME_tests.lsrk --target=native64 --json",
+      "laser build NAME_tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=524288 -o NAME_tests.wasm",
+      "node oracle/wasm.mjs NAME_tests.wasm",
+      "laser test mutation.lsrk --target=native64 --json"
+    ],
+    "parser_differential": {
+      "seed": 1315051169700319489,
+      "unicode_scalars": 1112064,
+      "entries": [
+        "is_allowed_url",
+        "resolve_uri_reference",
+        "headers",
+        "encode",
+        "decode"
+      ],
+      "cases": [
+        1000000,
+        1000000,
+        1000000,
+        1000000,
+        1000000
+      ],
+      "accepted": [
+        145777,
+        611979,
+        1000000,
+        742539,
+        164179
+      ]
+    },
+    "loader": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot",
+        "wasm32"
+      ],
+      "tests": 294,
+      "generated": 294,
+      "vectors_sha256": "ee1ea09650b830a1be3a41417ea859b07e00d9cf7e12ab201b9ea171453b976c",
+      "refused": [
+        [
+          "pat: b\"mutation\"",
+          "pat: b\"mutAtion\""
+        ],
+        [
+          "if op==38:",
+          "if op==88:"
+        ],
+        [
+          "if index[placeholders+i]!=0",
+          "if index[placeholders+i]==0"
+        ],
+        [
+          "now-at<book[p+6]",
+          "now-at<=book[p+6]"
+        ],
+        [
+          "if g[p+3]!=0: return EA_CONSUMED",
+          "if g[p+3]!=0: return EA_QUEUED"
+        ],
+        [
+          "if settle or h[0]<now",
+          "if true"
+        ],
+        [
+          "if index>=cutoff",
+          "if index>cutoff"
+        ],
+        [
+          "if due<=now",
+          "if due<now"
+        ],
+        [
+          "rows[chosen+8]+=1",
+          "rows[chosen+8]+=2"
+        ],
+        [
+          "if clear or loader_ci",
+          "if true or loader_ci"
+        ],
+        [
+          "dst[16]=as_u8(count)",
+          "dst[16]=0"
+        ],
+        [
+          "read_u64_le(0)",
+          "read_u64_le(1)"
+        ],
+        [
+          "base_sha256(s: data",
+          "base_sha256(s: b\"\""
+        ],
+        [
+          "if g[p+10]!=0 or g[p+7]!=0: return 1",
+          "if g[p+10]>1 or g[p+7]!=0: return 1"
+        ],
+        [
+          "value: payload, width: 4",
+          "value: payload-1, width: 4"
+        ],
+        [
+          "if stage<=1 or stage==7",
+          "if stage<=1"
+        ],
+        [
+          "records[dst+3]=records[src+3]-bytes",
+          "records[dst+3]=records[src+3]"
+        ],
+        [
+          "if c[2]==c[1]: c[4]=6",
+          "if c[2]>c[1]: c[4]=6"
+        ]
+      ]
+    },
+    "launch": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot",
+        "wasm32"
+      ],
+      "tests": 15,
+      "generated": 13,
+      "vectors_sha256": "b80a7d15e23cb8779d25f65af2a4722db75dae6ea50d5ad086edf55369b12708",
+      "refused": [
+        [
+          "(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126",
+          "(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==47"
+        ],
+        [
+          "if nodes[gate]!=1 or nodes[gate+1]!=1",
+          "if true"
+        ]
+      ]
+    },
+    "audit_mutations": {
+      "A": [
+        "cache",
+        "if d[1]==0 and not validator:",
+        "if d[1]==0:",
+        "zero_age_validator"
+      ],
+      "B": [
+        "cache",
+        "loader_add(a: at, b: stale)",
+        "at+stale",
+        "stale_deadline"
+      ],
+      "F": [
+        "headers",
+        "which!=0 and (seen&which)==0",
+        "which!=0",
+        "first_validator"
+      ],
+      "G": [
+        "headers",
+        "for i in 0..<9:",
+        "for i in 0..<8:",
+        "first_validator"
+      ],
+      "M4": [
+        "core",
+        "if closed: return loader_copy",
+        "if false: return loader_copy",
+        "failure_text"
+      ],
+      "M6": [
+        "faults",
+        "for j in p..<end:",
+        "for j in p+1..<end:",
+        "transfer_mixed_kinds"
+      ],
+      "M8": [
+        "cache",
+        "loader_add(a: d[1], b: d[2])",
+        "d[1]+d[2]",
+        "swr_addition"
+      ],
+      "M10": [
+        "exls",
+        "if size>65536: return 2",
+        "if size>65537: return 2",
+        "encoded_size"
+      ]
+    },
+    "focused_wasm": {
+      "command": "python3 oracle/audit.py bounds --record",
+      "per_file": {
+        "cache.lsrk": 9,
+        "common.lsrk": 2,
+        "core.lsrk": 17,
+        "debug.lsrk": 3,
+        "derive.lsrk": 9,
+        "digest.lsrk": 1,
+        "exls.lsrk": 207,
+        "faults.lsrk": 7,
+        "headers.lsrk": 7,
+        "launch.lsrk": 16,
+        "loaded.lsrk": 9,
+        "payload.lsrk": 4,
+        "plan.lsrk": 3,
+        "query.lsrk": 1,
+        "terms.lsrk": 9,
+        "top.lsrk": 4,
+        "types.lsrk": 2,
+        "url.lsrk": 2
+      },
+      "invocations": 312
+    },
+    "plan_inputs": {
+      "command": "python3 oracle/plan_inputs.py",
+      "cases": 1000000,
+      "admitted_prefixes": 890550,
+      "accepted": 132342,
+      "seed": 8246481150081240245
+    },
+    "launch_inputs": {
+      "command": "python3 oracle/plan_inputs.py",
+      "seed": 1320868851729100825,
+      "documents": 1000000,
+      "readonly": 30947,
+      "programs": 1000000,
+      "accepted": 685194,
+      "guards": 1000000,
+      "nonempty": 805170,
+      "pages": 1000000,
+      "valid": 443036
+    }
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/harvest.py stock",
+      "python3 oracle/workspace.py",
+      "python3 oracle/harvest.py integrated"
+    ],
+    "stock": {
+      "exact-loader": {
+        "command": "cargo test --offline --locked -j 1 -p exact-loader -- --test-threads=2 --include-ignored",
+        "passed": 89,
+        "cases": [
+          "a_duplicate_reply_after_forgetting_uses_the_absolute_index",
+          "a_refusal_that_clones_history_exceeds_the_budget",
+          "a_refused_completion_does_not_materialize_history",
+          "an_outer_loader_holds_a_reply_for_a_wrapped_lifecycle",
+          "cancellation_and_the_retired_owners_verdict_end_a_held_reply",
+          "cases_tests::cases_agree_with_the_copied_fault_table",
+          "each_suspended_drive_offers_each_held_reply_once_at_both_sizes",
+          "exls::tests::exls_encodes_apps_shop_and_notes_and_omits_hello",
+          "exls::tests::exls_url_admission_parses_authority_and_refuses_loopback_prefix_bypasses",
+          "exls::tests::seeded_exls_refuses_tampered_digest_crlf_headers_http_scheme_and_trailing_bytes",
+          "exls::tests::sha256_matches_nist_abc_vector",
+          "held_replies_keep_their_ready_order_ahead_of_new_answers",
+          "launch::tests::apps_shop_derives_readonly_graphql_home_post_matching_core_open",
+          "launch::tests::graphql_mutation_and_multi_op_post_refused_in_launch_set",
+          "launch::tests::requests_derives_unconditional_get_from_encoded_plan",
+          "launch_equality_admits_the_pairs_the_machine_compares",
+          "launch_rows_equal_what_open_asks_on_every_app",
+          "launch_rows_equal_what_open_asks_on_the_fixtures",
+          "launch_seed_a_doubled_open_is_refused",
+          "loaded_forget_turns_prunes_refused_and_preserves_indices",
+          "ordinary_delivery_moves_the_transport_buffer_at_both_sizes",
+          "replay_of_a_loader_journal_across_suspension_reproduces_the_resumed_turn",
+          "rfc1240_tests::age_exhausting_stale_while_revalidate_never_grants_fresh_stale_window",
+          "rfc1240_tests::bounded_lru_evicts_cold_entries_retains_hot_and_w1_seed",
+          "rfc1240_tests::cancelling_last_coalesced_waiter_aborts_wire_once",
+          "rfc1240_tests::forced_get_never_joins_older_flight_and_w1_seed",
+          "rfc1240_tests::graphql_post_coalesces_caches_revalidates_and_isolates_bodies_1240_004",
+          "rfc1240_tests::inflight_get_coalescing_with_independent_leases_and_w1_seed",
+          "rfc1240_tests::late_get_with_no_store_does_not_evict_newer_forced_refresh",
+          "rfc1240_tests::loaded_live_clock_expires_max_age_and_monotonic_guard_holds",
+          "rfc1240_tests::lru_eviction_of_many_small_entries_by_large_entry_is_proportional_and_exact",
+          "rfc1240_tests::oversized_mutation_preserves_related_location_and_content_location_invalidations",
+          "rfc1240_tests::relative_and_normalized_location_headers_invalidate_same_origin_entries_only",
+          "rfc1240_tests::rfc9111_age_subtraction_and_304_revalidation_with_w1_seeds",
+          "rfc1240_tests::rfc9111_no_cache_with_etag_revalidates_via_304",
+          "rfc1240_tests::rfc9111_refuses_non_cacheable_and_206_statuses_with_w1_seed",
+          "rfc1240_tests::rfc9111_stale_while_revalidate_and_must_revalidate_with_w1_seed",
+          "rfc1240_tests::rfc9111_vary_star_never_reused_with_w1_seed",
+          "rfc1240_tests::seeded_1240_001_all_loader_mutations_refused",
+          "rfc1240_tests::unsafe_methods_with_cacheable_true_refused_and_caller_conditional_safe_1240_004",
+          "seeded_body_copy_fails_the_delivery_allocation_check",
+          "settling_new_transport_answers_offers_older_held_replies_once",
+          "sim_tests::deterministic_fault_simulation_holds_paired_invariants",
+          "sim_tests::seeded_duplicate_ready_id_trips_paired_invariants",
+          "sim_tests::seeded_stale_wire_index_trips_paired_invariants",
+          "sim_tests::seeded_unpruned_refused_history_exceeds_o1_bound",
+          "suspended_reply_commits_once_on_the_first_resumed_drive",
+          "tests::a_get_released_beside_a_newer_answer_reads_the_newer_one",
+          "tests::a_get_served_during_suspension_reads_the_held_response",
+          "tests::a_later_transport_pass_reports_only_newly_held_replies",
+          "tests::batched_completions_keep_arrival_order_and_duplicates_are_consumed",
+          "tests::body_ceiling_names_bound_and_measured_size",
+          "tests::cache_reuses_expires_and_forces",
+          "tests::cancellation_aborts_once_and_refuses_late_completion",
+          "tests::cancellation_before_pump_discards_delivery_but_keeps_the_server_answer",
+          "tests::cancellation_survives_a_removed_ready_flight",
+          "tests::fault_kinds_reach_the_app_as_the_copied_runner_classifies_them",
+          "tests::foreign_tokens_are_refused_and_teardown_settles_parked_as_failure",
+          "tests::header_partitions_and_bad_freshness_never_reuse",
+          "tests::held_responses_update_storage_once_even_when_an_exchange_is_cancelled",
+          "tests::invalid_fault_rows_are_refused_with_the_fix",
+          "tests::loaded_settle_delivers_due_fault_answers_through_the_loader",
+          "tests::no_store_replaces_a_stored_answer_and_body_at_bound_is_allowed",
+          "tests::notes_slice",
+          "tests::oversized_successful_mutation_invalidates_and_delivers_failure",
+          "tests::parked_answers_reorder_forced_is_distinct_and_drop_fails_all",
+          "tests::patch_is_not_stored_and_invalidates_get",
+          "tests::seeded_body_ceiling_checks_nothing",
+          "tests::seeded_cancellation_does_not_abort",
+          "tests::seeded_cancellation_is_lost_before_released_work",
+          "tests::seeded_fault_kinds_are_flattened",
+          "tests::seeded_fault_loses_its_answer",
+          "tests::seeded_interrupted_notes_edit_preserves_the_repository",
+          "tests::seeded_late_completion_is_delivered",
+          "tests::seeded_oversized_mutation_loses_invalidation",
+          "tests::seeded_patch_is_stored",
+          "tests::seeded_settle_releases_parked",
+          "tests::seeded_slice_comparison_accepts_shared_failure",
+          "tests::seeded_storage_waits_for_delivery",
+          "tests::seeded_store_ignores_forced",
+          "tests::seeded_store_serves_stale",
+          "tests::seeded_stored_delivery_reinstalls_an_old_answer",
+          "tests::settle_uses_caller_clock_and_reports_parked",
+          "tests::slice_comparison_refuses_unexpected_failures_on_either_side",
+          "tests::status_unreachable_and_dropped",
+          "tests::storage_follows_server_answers_despite_door_refusal",
+          "tests::stored_delivery_never_repopulates_an_invalidated_entry",
+          "tests::terminal_verdicts_end_held_exchanges",
+          "tests::unannounced_suspension_ends_the_exchange"
+        ],
+        "ignored": []
+      },
+      "exact-apple-inputs": {
+        "command": "cargo test --offline --locked -j 1 -p exact-apple-inputs -- --test-threads=2",
+        "passed": 34,
+        "cases": [
+          "tests::a_press_aborted_in_the_wake_drain_leaves_no_queued_wake",
+          "tests::a_retired_wake_does_not_acquire_the_later_timer",
+          "tests::suspension_carrier::captured_carrier_keeps_a_suspended_reply_until_resume",
+          "tests::suspension_carrier::captured_carrier_refuses_a_foreign_ticket_without_spending_the_owners_ticket",
+          "tests::suspension_carrier::transport_keeps_a_suspended_reply_until_resume",
+          "tests::suspension_wake::captured_receiver_keeps_the_arm_and_uses_the_resume_reading",
+          "tests::the_captured_press_runs_earlier_due_work_without_a_wake",
+          "tests::the_captured_wake_orders_timers_around_the_posted_press",
+          "tests::the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance",
+          "tests::the_wake_exports_refuse_early_and_ask_once",
+          "tests::turn_retention::captured_session_forgets_finished_turns",
+          "tests::turn_retention::captured_session_forgets_through_inspection_and_fixtures",
+          "tests::turn_retention::captured_session_keeps_turns_when_requested",
+          "tests::turn_retention::command_only_editor_press_requests_a_take_without_a_scene_change",
+          "tests::turn_retention::forgetting_with_a_reader_loses_captured_session_history",
+          "tests::turn_retention::keeping_without_a_reader_exceeds_the_captured_session_bound",
+          "tests::turn_retention::mounted_editor_focus_waits_for_the_matching_acknowledgement",
+          "tests::turn_retention::refused_editor_revision_discards_focus",
+          "worker::worker_tests::a_full_scroll_queue_is_not_a_session_error",
+          "worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme",
+          "worker::worker_tests::mac_fonts_release_on_rejection_and_after_worker_measurement",
+          "worker::worker_tests::malformed_range_cannot_replace_pending_worker_scroll",
+          "worker::worker_tests::published_identifiers_come_from_the_taken_worker_revision",
+          "worker::worker_tests::published_identifiers_follow_names_across_display_updates",
+          "worker::worker_tests::quiet_key_completion_only_wakes_a_registered_waiter",
+          "worker::worker_tests::refused_worker_signal_leaves_no_payload_for_the_next_turn",
+          "worker::worker_tests::refusing_a_whole_frame_waits_for_new_input_and_recovers",
+          "worker::worker_tests::worker_carrier_polls_delivers_and_persists_kept_answers",
+          "worker::worker_tests::worker_delivers_press_and_text_inputs_with_shown_identity",
+          "worker::worker_tests::worker_scroll_nodes_follow_replacements_and_flag_changes",
+          "worker::worker_tests::worker_session_drop_joins_thread_synchronizes_wake_and_avoids_busy_spin",
+          "worker::worker_tests::worker_timer_wake_survives_epoch_alignment_and_concurrent_events",
+          "worker::worker_tests::worker_wakes_for_committed_haptics_without_a_revision",
+          "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics"
+        ],
+        "ignored": [
+          "tests::suspension_wake::legacy_wake_refusal_does_not_leave_a_stale_interval"
+        ]
+      },
+      "ignored_probe": {
+        "command": "cargo test --offline --locked -j 1 -p exact-apple-inputs --lib -- --ignored --test-threads=2",
+        "failed": [
+          "tests::suspension_wake::legacy_wake_refusal_does_not_leave_a_stale_interval"
+        ],
+        "passed": [],
+        "output": [
+          "apple/inputs/suspension_wake_tests.rs:120:5:\nassertion `left == right` failed\n  left: (6.0, Accepted)\n right: (17.0, Idle)"
+        ]
+      }
+    },
+    "integrated": {
+      "exact-loader": {
+        "command": "cargo test --offline --locked -j 1 -p exact-loader -- --test-threads=2 --include-ignored",
+        "passed": 89,
+        "cases": [
+          "a_duplicate_reply_after_forgetting_uses_the_absolute_index",
+          "a_refusal_that_clones_history_exceeds_the_budget",
+          "a_refused_completion_does_not_materialize_history",
+          "an_outer_loader_holds_a_reply_for_a_wrapped_lifecycle",
+          "cancellation_and_the_retired_owners_verdict_end_a_held_reply",
+          "cases_tests::cases_agree_with_the_copied_fault_table",
+          "each_suspended_drive_offers_each_held_reply_once_at_both_sizes",
+          "exls::tests::exls_encodes_apps_shop_and_notes_and_omits_hello",
+          "exls::tests::exls_url_admission_parses_authority_and_refuses_loopback_prefix_bypasses",
+          "exls::tests::seeded_exls_refuses_tampered_digest_crlf_headers_http_scheme_and_trailing_bytes",
+          "exls::tests::sha256_matches_nist_abc_vector",
+          "held_replies_keep_their_ready_order_ahead_of_new_answers",
+          "launch::tests::apps_shop_derives_readonly_graphql_home_post_matching_core_open",
+          "launch::tests::graphql_mutation_and_multi_op_post_refused_in_launch_set",
+          "launch::tests::requests_derives_unconditional_get_from_encoded_plan",
+          "launch_equality_admits_the_pairs_the_machine_compares",
+          "launch_rows_equal_what_open_asks_on_every_app",
+          "launch_rows_equal_what_open_asks_on_the_fixtures",
+          "launch_seed_a_doubled_open_is_refused",
+          "loaded_forget_turns_prunes_refused_and_preserves_indices",
+          "ordinary_delivery_moves_the_transport_buffer_at_both_sizes",
+          "replay_of_a_loader_journal_across_suspension_reproduces_the_resumed_turn",
+          "rfc1240_tests::age_exhausting_stale_while_revalidate_never_grants_fresh_stale_window",
+          "rfc1240_tests::bounded_lru_evicts_cold_entries_retains_hot_and_w1_seed",
+          "rfc1240_tests::cancelling_last_coalesced_waiter_aborts_wire_once",
+          "rfc1240_tests::forced_get_never_joins_older_flight_and_w1_seed",
+          "rfc1240_tests::graphql_post_coalesces_caches_revalidates_and_isolates_bodies_1240_004",
+          "rfc1240_tests::inflight_get_coalescing_with_independent_leases_and_w1_seed",
+          "rfc1240_tests::late_get_with_no_store_does_not_evict_newer_forced_refresh",
+          "rfc1240_tests::loaded_live_clock_expires_max_age_and_monotonic_guard_holds",
+          "rfc1240_tests::lru_eviction_of_many_small_entries_by_large_entry_is_proportional_and_exact",
+          "rfc1240_tests::oversized_mutation_preserves_related_location_and_content_location_invalidations",
+          "rfc1240_tests::relative_and_normalized_location_headers_invalidate_same_origin_entries_only",
+          "rfc1240_tests::rfc9111_age_subtraction_and_304_revalidation_with_w1_seeds",
+          "rfc1240_tests::rfc9111_no_cache_with_etag_revalidates_via_304",
+          "rfc1240_tests::rfc9111_refuses_non_cacheable_and_206_statuses_with_w1_seed",
+          "rfc1240_tests::rfc9111_stale_while_revalidate_and_must_revalidate_with_w1_seed",
+          "rfc1240_tests::rfc9111_vary_star_never_reused_with_w1_seed",
+          "rfc1240_tests::seeded_1240_001_all_loader_mutations_refused",
+          "rfc1240_tests::unsafe_methods_with_cacheable_true_refused_and_caller_conditional_safe_1240_004",
+          "seeded_body_copy_fails_the_delivery_allocation_check",
+          "settling_new_transport_answers_offers_older_held_replies_once",
+          "sim_tests::deterministic_fault_simulation_holds_paired_invariants",
+          "sim_tests::seeded_duplicate_ready_id_trips_paired_invariants",
+          "sim_tests::seeded_stale_wire_index_trips_paired_invariants",
+          "sim_tests::seeded_unpruned_refused_history_exceeds_o1_bound",
+          "suspended_reply_commits_once_on_the_first_resumed_drive",
+          "tests::a_get_released_beside_a_newer_answer_reads_the_newer_one",
+          "tests::a_get_served_during_suspension_reads_the_held_response",
+          "tests::a_later_transport_pass_reports_only_newly_held_replies",
+          "tests::batched_completions_keep_arrival_order_and_duplicates_are_consumed",
+          "tests::body_ceiling_names_bound_and_measured_size",
+          "tests::cache_reuses_expires_and_forces",
+          "tests::cancellation_aborts_once_and_refuses_late_completion",
+          "tests::cancellation_before_pump_discards_delivery_but_keeps_the_server_answer",
+          "tests::cancellation_survives_a_removed_ready_flight",
+          "tests::fault_kinds_reach_the_app_as_the_copied_runner_classifies_them",
+          "tests::foreign_tokens_are_refused_and_teardown_settles_parked_as_failure",
+          "tests::header_partitions_and_bad_freshness_never_reuse",
+          "tests::held_responses_update_storage_once_even_when_an_exchange_is_cancelled",
+          "tests::invalid_fault_rows_are_refused_with_the_fix",
+          "tests::loaded_settle_delivers_due_fault_answers_through_the_loader",
+          "tests::no_store_replaces_a_stored_answer_and_body_at_bound_is_allowed",
+          "tests::notes_slice",
+          "tests::oversized_successful_mutation_invalidates_and_delivers_failure",
+          "tests::parked_answers_reorder_forced_is_distinct_and_drop_fails_all",
+          "tests::patch_is_not_stored_and_invalidates_get",
+          "tests::seeded_body_ceiling_checks_nothing",
+          "tests::seeded_cancellation_does_not_abort",
+          "tests::seeded_cancellation_is_lost_before_released_work",
+          "tests::seeded_fault_kinds_are_flattened",
+          "tests::seeded_fault_loses_its_answer",
+          "tests::seeded_interrupted_notes_edit_preserves_the_repository",
+          "tests::seeded_late_completion_is_delivered",
+          "tests::seeded_oversized_mutation_loses_invalidation",
+          "tests::seeded_patch_is_stored",
+          "tests::seeded_settle_releases_parked",
+          "tests::seeded_slice_comparison_accepts_shared_failure",
+          "tests::seeded_storage_waits_for_delivery",
+          "tests::seeded_store_ignores_forced",
+          "tests::seeded_store_serves_stale",
+          "tests::seeded_stored_delivery_reinstalls_an_old_answer",
+          "tests::settle_uses_caller_clock_and_reports_parked",
+          "tests::slice_comparison_refuses_unexpected_failures_on_either_side",
+          "tests::status_unreachable_and_dropped",
+          "tests::storage_follows_server_answers_despite_door_refusal",
+          "tests::stored_delivery_never_repopulates_an_invalidated_entry",
+          "tests::terminal_verdicts_end_held_exchanges",
+          "tests::unannounced_suspension_ends_the_exchange"
+        ],
+        "ignored": []
+      },
+      "exact-apple-inputs": {
+        "command": "cargo test --offline --locked -j 1 -p exact-apple-inputs -- --test-threads=2",
+        "passed": 34,
+        "cases": [
+          "tests::a_press_aborted_in_the_wake_drain_leaves_no_queued_wake",
+          "tests::a_retired_wake_does_not_acquire_the_later_timer",
+          "tests::suspension_carrier::captured_carrier_keeps_a_suspended_reply_until_resume",
+          "tests::suspension_carrier::captured_carrier_refuses_a_foreign_ticket_without_spending_the_owners_ticket",
+          "tests::suspension_carrier::transport_keeps_a_suspended_reply_until_resume",
+          "tests::suspension_wake::captured_receiver_keeps_the_arm_and_uses_the_resume_reading",
+          "tests::the_captured_press_runs_earlier_due_work_without_a_wake",
+          "tests::the_captured_wake_orders_timers_around_the_posted_press",
+          "tests::the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance",
+          "tests::the_wake_exports_refuse_early_and_ask_once",
+          "tests::turn_retention::captured_session_forgets_finished_turns",
+          "tests::turn_retention::captured_session_forgets_through_inspection_and_fixtures",
+          "tests::turn_retention::captured_session_keeps_turns_when_requested",
+          "tests::turn_retention::command_only_editor_press_requests_a_take_without_a_scene_change",
+          "tests::turn_retention::forgetting_with_a_reader_loses_captured_session_history",
+          "tests::turn_retention::keeping_without_a_reader_exceeds_the_captured_session_bound",
+          "tests::turn_retention::mounted_editor_focus_waits_for_the_matching_acknowledgement",
+          "tests::turn_retention::refused_editor_revision_discards_focus",
+          "worker::worker_tests::a_full_scroll_queue_is_not_a_session_error",
+          "worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme",
+          "worker::worker_tests::mac_fonts_release_on_rejection_and_after_worker_measurement",
+          "worker::worker_tests::malformed_range_cannot_replace_pending_worker_scroll",
+          "worker::worker_tests::published_identifiers_come_from_the_taken_worker_revision",
+          "worker::worker_tests::published_identifiers_follow_names_across_display_updates",
+          "worker::worker_tests::quiet_key_completion_only_wakes_a_registered_waiter",
+          "worker::worker_tests::refused_worker_signal_leaves_no_payload_for_the_next_turn",
+          "worker::worker_tests::refusing_a_whole_frame_waits_for_new_input_and_recovers",
+          "worker::worker_tests::worker_carrier_polls_delivers_and_persists_kept_answers",
+          "worker::worker_tests::worker_delivers_press_and_text_inputs_with_shown_identity",
+          "worker::worker_tests::worker_scroll_nodes_follow_replacements_and_flag_changes",
+          "worker::worker_tests::worker_session_drop_joins_thread_synchronizes_wake_and_avoids_busy_spin",
+          "worker::worker_tests::worker_timer_wake_survives_epoch_alignment_and_concurrent_events",
+          "worker::worker_tests::worker_wakes_for_committed_haptics_without_a_revision",
+          "worker::worker_tests::worker_wakes_once_for_a_revision_with_haptics"
+        ],
+        "ignored": [
+          "tests::suspension_wake::legacy_wake_refusal_does_not_leave_a_stale_interval"
+        ]
+      },
+      "ignored_probe": {
+        "command": "cargo test --offline --locked -j 1 -p exact-apple-inputs --lib -- --ignored --test-threads=2",
+        "failed": [
+          "tests::suspension_wake::legacy_wake_refusal_does_not_leave_a_stale_interval"
+        ],
+        "passed": [],
+        "output": [
+          "apple/inputs/suspension_wake_tests.rs:120:5:\nassertion `left == right` failed\n  left: (6.0, Accepted)\n right: (17.0, Idle)"
+        ]
+      }
+    },
+    "matching_trace_files": 89,
+    "observations": 19751,
+    "only_test_marker": [
+      "launch::tests::graphql_mutation_and_multi_op_post_refused_in_launch_set",
+      "launch_seed_a_doubled_open_is_refused",
+      "tests::seeded_slice_comparison_accepts_shared_failure",
+      "tests::slice_comparison_refuses_unexpected_failures_on_either_side"
+    ],
+    "functions": {
+      "cache.lsrk": {
+        "called": [
+          "loader_cache_check",
+          "loader_cache_ok",
+          "loader_intern",
+          "loader_invalidate",
+          "loader_link",
+          "loader_lookup",
+          "loader_remove",
+          "loader_status",
+          "loader_store",
+          "loader_unlink"
+        ],
+        "missed": []
+      },
+      "common.lsrk": {
+        "called": [
+          "loader_alpha",
+          "loader_ci",
+          "loader_copy",
+          "loader_decimal",
+          "loader_digit",
+          "loader_eq",
+          "loader_find",
+          "loader_in",
+          "loader_lower",
+          "loader_port",
+          "loader_put"
+        ],
+        "missed": []
+      },
+      "core.lsrk": {
+        "called": [
+          "loader_announced",
+          "loader_ask",
+          "loader_begin",
+          "loader_cancel",
+          "loader_close",
+          "loader_complete",
+          "loader_dispatch",
+          "loader_failure",
+          "loader_final",
+          "loader_group",
+          "loader_init",
+          "loader_life",
+          "loader_primary",
+          "loader_pump",
+          "loader_push",
+          "loader_ready",
+          "loader_release_key",
+          "loader_remember",
+          "loader_retire",
+          "loader_session",
+          "loader_shift",
+          "loader_slot",
+          "loader_start",
+          "loader_token",
+          "loader_unindex",
+          "loader_valid",
+          "loader_view",
+          "loader_view_row",
+          "loader_waiter"
+        ],
+        "missed": []
+      },
+      "debug.lsrk": {
+        "called": [
+          "loader_debug",
+          "loader_debug_headers",
+          "loader_escape",
+          "loader_escape_code"
+        ],
+        "missed": []
+      },
+      "derive.lsrk": {
+        "called": [
+          "loader_by_name",
+          "loader_derive",
+          "loader_launch_candidate",
+          "loader_launch_headers"
+        ],
+        "missed": []
+      },
+      "digest.lsrk": {
+        "called": [
+          "loader_sha256_bytes",
+          "loader_sha256_prefix_8"
+        ],
+        "missed": []
+      },
+      "exls.lsrk": {
+        "called": [
+          "loader_allowed_url",
+          "loader_check_row",
+          "loader_decode",
+          "loader_encode",
+          "loader_exls_limit",
+          "loader_exls_message",
+          "loader_exls_number",
+          "loader_flag",
+          "loader_forbidden",
+          "loader_plan_flags",
+          "loader_plan_row"
+        ],
+        "missed": []
+      },
+      "faults.lsrk": {
+        "called": [
+          "loader_add",
+          "loader_enqueue",
+          "loader_fault_action",
+          "loader_fault_clock",
+          "loader_fault_message",
+          "loader_fault_settle",
+          "loader_fault_slot",
+          "loader_fault_start",
+          "loader_faults",
+          "loader_pass",
+          "loader_queue",
+          "loader_same_row",
+          "loader_sub",
+          "loader_transfer"
+        ],
+        "missed": []
+      },
+      "headers.lsrk": {
+        "called": [
+          "loader_compare_name",
+          "loader_conditional",
+          "loader_delta",
+          "loader_directive",
+          "loader_headers",
+          "loader_keep_header",
+          "loader_key",
+          "loader_related",
+          "loader_trim"
+        ],
+        "missed": []
+      },
+      "launch.lsrk": {
+        "called": [
+          "loader_expand",
+          "loader_guard",
+          "loader_guard_safe",
+          "loader_number",
+          "loader_object",
+          "loader_quote",
+          "loader_resolve",
+          "loader_resource",
+          "loader_template",
+          "loader_term"
+        ],
+        "missed": []
+      },
+      "loaded.lsrk": {
+        "called": [
+          "loader_clock",
+          "loader_discard",
+          "loader_drive",
+          "loader_engine_from",
+          "loader_next",
+          "loader_outcome",
+          "loader_partition",
+          "loader_prune",
+          "loader_record",
+          "loader_refuse",
+          "loader_shrink",
+          "loader_turn_index",
+          "loader_turns"
+        ],
+        "missed": []
+      },
+      "payload.lsrk": {
+        "called": [
+          "loader_merge",
+          "loader_pack",
+          "loader_targets",
+          "loader_unpack"
+        ],
+        "missed": []
+      },
+      "plan.lsrk": {
+        "called": [
+          "loader_plan_begin",
+          "loader_plan_step"
+        ],
+        "missed": []
+      },
+      "query.lsrk": {
+        "called": [
+          "loader_readonly"
+        ],
+        "missed": []
+      },
+      "terms.lsrk": {
+        "called": [
+          "loader_expression",
+          "loader_fork",
+          "loader_instruction",
+          "loader_make",
+          "loader_pool",
+          "loader_return"
+        ],
+        "missed": []
+      },
+      "top.lsrk": {
+        "called": [
+          "loader_loc_text",
+          "loader_path_offset",
+          "loader_rt_text",
+          "loader_table",
+          "loader_top"
+        ],
+        "missed": []
+      },
+      "types.lsrk": {
+        "called": [],
+        "missed": []
+      },
+      "url.lsrk": {
+        "called": [
+          "loader_authority",
+          "loader_explicit",
+          "loader_origin",
+          "loader_path",
+          "loader_url"
+        ],
+        "missed": []
+      },
+      "vendor/plan/codec/oracle/adapter/decode.lsrk": {
+        "called": [
+          "plan_adapter_decode"
+        ],
+        "missed": []
+      },
+      "vendor/plan/semantics/oracle/adapter/edits.lsrk": {
+        "called": [
+          "plan_semantics_lookup"
+        ],
+        "missed": []
+      }
+    },
+    "refusals": {
+      "count": 44,
+      "sha256": "7a895c30dbef856335b5809211c2c635df0bd2617381bfbed0403c2a928e5132"
+    },
+    "rejected_bypasses": [
+      "cache.borrow.loader_unpack.1",
+      "cache.borrow.loader_unpack.2",
+      "cache.conditional.loader_headers.1",
+      "cache.invalidate.loader_invalidate.1",
+      "cache.invalidate.loader_targets.1",
+      "cache.key.loader_intern.1",
+      "cache.key.loader_intern.2",
+      "cache.key.loader_key.1",
+      "cache.merge.loader_merge.1",
+      "cache.release_key.loader_release_key.1",
+      "cache.store.loader_headers.1",
+      "cache.store.loader_pack.1",
+      "cache.store.loader_pack.2",
+      "cache.store.loader_store.1",
+      "core.ask.loader_ask.1",
+      "core.assert_invariants.loader_cache_check.1",
+      "core.assert_invariants.loader_valid.1",
+      "core.assert_invariants.loader_view.1",
+      "core.cancel.loader_cancel.1",
+      "core.close.loader_close.1",
+      "core.complete.loader_complete.1",
+      "core.complete.loader_session.1",
+      "core.deliver.loader_announced.1",
+      "core.deliver.loader_final.1",
+      "core.deliver.loader_primary.1",
+      "core.deliver.loader_waiter.1",
+      "core.deliver.loader_waiter.2",
+      "core.deliver.model_delivered.1",
+      "core.failure.loader_failure.1",
+      "core.failure.loader_life.1",
+      "core.init.loader_init.1",
+      "core.live.loader_life.1",
+      "core.pump_ready.loader_dispatch.1",
+      "core.remember.loader_remember.1",
+      "core.retire.loader_retire.1",
+      "core.token.loader_token.1",
+      "core.transition.loader_token.1",
+      "exls.checked.loader_exls_limit.1",
+      "exls.decode.loader_decode.1",
+      "exls.diagnostic.loader_exls_message.1",
+      "exls.encode.loader_encode.1",
+      "exls.has_route_dependent.loader_flag.1",
+      "exls.has_route_guards.loader_flag.1",
+      "exls.is_allowed_url.loader_allowed_url.1",
+      "exls.refusal.loader_debug.1",
+      "exls.sha256_bytes.loader_sha256_bytes.1",
+      "exls.sha256_prefix_8.loader_sha256_prefix_8.1",
+      "faults.clock.loader_fault_clock.1",
+      "faults.drain.loader_queue.1",
+      "faults.drain.loader_transfer.1",
+      "faults.enqueue.loader_enqueue.1",
+      "faults.enqueue.loader_enqueue.2",
+      "faults.enqueue.loader_fault_slot.1",
+      "faults.message.loader_fault_message.1",
+      "faults.new.loader_debug_headers.1",
+      "faults.new.loader_faults.1",
+      "faults.pass.loader_pass.1",
+      "faults.start.loader_fault_action.1",
+      "faults.start.loader_fault_start.1",
+      "launch.collect.loader_path_offset.1",
+      "launch.collect.loader_plan_begin.1",
+      "launch.collect.loader_plan_step.1",
+      "launch.decoded_plan.plan_adapter_decode.1",
+      "launch.guard_safe_pre_url.loader_guard_safe.1",
+      "launch.guard_safe_pre_url.loader_resource.1",
+      "launch.resolve.loader_resolve.1",
+      "launch.resolve.loader_resource.1",
+      "launch.resolve.loader_top.1",
+      "loaded.deliver.loader_drive.1",
+      "loaded.deliver.loader_outcome.1",
+      "loaded.deliver.loader_record.1",
+      "loaded.forget_turns.loader_discard.1",
+      "loaded.forget_turns.loader_engine_from.1",
+      "loaded.forget_turns.loader_prune.1",
+      "loaded.forget_turns.loader_shrink.1",
+      "loaded.next_turn_index.loader_next.1",
+      "loaded.set_now.loader_clock.1",
+      "loaded.settle.loader_clock.1",
+      "loaded.settle.loader_drive.1",
+      "loaded.settle.loader_drive.2",
+      "loaded.turns.loader_engine_from.1",
+      "loaded.turns.loader_turns.1",
+      "projection.pages.plan_semantics_lookup.1",
+      "projection.resources.plan_semantics_lookup.1",
+      "rows.rows.loader_derive.1"
+    ]
+  }
+}

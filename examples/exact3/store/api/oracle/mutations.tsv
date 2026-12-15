@@ -1,0 +1,21 @@
+key	SAPI_MAX_KEY_BYTES: u64=1024	SAPI_MAX_KEY_BYTES: u64=1023
+reserved	key.len>=13	key.len>13
+charge	SAPI_ENTRY_HEADER_BYTES: u64=6	SAPI_ENTRY_HEADER_BYTES: u64=5
+duplicate	if deleted: len=4294967295	if not deleted: len=4294967295
+order	if order>0: break	if order<0: break
+bounds	order==0 and (r.lo!=1	order==0 and (r.lo!=2
+limit	if r.limit==0:	if r.limit==1:
+empty	pos: i*4, n: 4294967295	pos: i*4, n: 0
+kind	src: b"a SQLite store"	src: b"SQLite"
+display	b"epoch "	b"Epoch "
+capacity	batch.status=SAPI_FULL	batch.status=SAPI_BUSY
+utf8-surrogate	if c==237: high=159	if c==237: high=191
+utf8-max	if c==244: high=143	if c==244: high=191
+utf8-overlong3	if c==224: low=160	if c==224: low=128
+utf8-overlong4	if c==240: low=144	if c==240: low=128
+projection	req.op>=SAPI_GET	req.op>SAPI_GET
+admission	decision>SAPI_COMMIT	decision>=SAPI_COMMIT
+owner-cap	cap=SAPI_MAX_BATCH_BYTES	cap=SAPI_MAX_BATCH_BYTES-1
+owner-value	y>4294967295: return SAPI_BATCH	y>4294967296: return SAPI_BATCH
+large-copy	pos: v, src: bytes)	pos: v, src: bytes.take(bytes.len%65536))
+empty-hidden-error	meta[0]=r.detail\n\treturn r.status\n\n@export_abi\nfn sapi_format	meta[0]=r.detail\n\tif r.detail>1: return 0\n\treturn r.status\n\n@export_abi\nfn sapi_format

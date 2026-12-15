@@ -1,0 +1,90 @@
+// Values and shapes share tags. Zero is the absent handle.
+// Value words are tag, payload (or first slot), length (or high bits),
+// conformance violation and host loan ID. A slot holds a handle and kind.
+// Shapes store tag, element, field count, field offset and list maximum.
+// A field stores name range, shape and mapping range.
+const FETCH_NUM: u32=1
+const FETCH_BOOL: u32=2
+const FETCH_STR: u32=3
+const FETCH_UNIT: u32=4
+const FETCH_OPT: u32=5
+const FETCH_LIST: u32=6
+const FETCH_REC: u32=7
+const FETCH_NONE: u32=4294967295
+
+record FetchWork:
+	at: u32
+	top: u32
+	end: u32
+	flags: u32
+	err: u32
+	nodes: u64
+	bytes: u64
+	numbers: u64
+	converted: u64
+	built: u64
+	copied: u64
+	values: u64
+	inspections: u64
+	compared: u64
+	row: u32
+	slot: u32
+	want: u32
+	got: u32
+	maximum: u32
+	token: u32
+	length: u32
+	cursor: u32
+	found: bool
+	errors: bool
+	shifted: bool
+	failed_row: bool
+
+fn fetch_alloc(edit r: FetchWork, cap, n: u32) -> u32:
+	if r.top>cap or n>cap-r.top:
+		r.err=2
+		return 0
+	let p=r.top
+	r.top=p+n
+	return p
+
+fn fetch_node(edit r: FetchWork, edit w: Slice[u32], tag, a, b, invalid: u32) -> u32:
+	let p=fetch_alloc(edit r:, cap: w.len, n: 5)
+	if p==0: return 0
+	w[p]=tag
+	w[p+1]=a
+	w[p+2]=b
+	w[p+3]=invalid
+	w[p+4]=0
+	return p
+
+fn fetch_equal(b: Slice[u8], i, j, n: u32) -> bool:
+	for k in 0..<n:
+		if b[i+k]!=b[j+k]: return false
+	return true
+
+fn fetch_charge(edit r: FetchWork, n, size: u32) -> bool:
+	if (r.flags&16)==0: return true
+	if r.nodes<as_u64(n) or r.bytes<as_u64(size):
+		r.err=3
+		return false
+	r.nodes=r.nodes-as_u64(n)
+	r.bytes=r.bytes-as_u64(size)
+	return true
+
+record FetchNext:
+	mode: u32
+	ty: u32
+	held: u32
+	path: u32
+	row: u32
+	wrap: u32
+
+fn fetch_work(top, end, flags: u32, nodes, bytes: u64) -> FetchWork:
+	return FetchWork(at: 0, top: top, end: end, flags: flags, err: 0, nodes:, bytes:, numbers: 0, converted: 0, built: 0, copied: 0, values: 0, inspections: 0, compared: 0, row: 0, slot: 0, want: 0, got: 0, maximum: 0, token: 0, length: 0, cursor: 0, found: false, errors: false, shifted: false, failed_row: false)
+
+record FetchHeader:
+	at: u32
+	first: u32
+	last: u32
+	found: bool

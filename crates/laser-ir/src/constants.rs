@@ -7,14 +7,14 @@ use laser_syntax::{BinOp, Expr, Span, UnaryOp};
 pub(crate) struct Failure {
     pub code: &'static str,
     pub span: Span,
-    pub reason: &'static str,
+    pub reason: String,
 }
 
-fn invalid(span: Span, reason: &'static str) -> Failure {
+fn invalid(span: Span, reason: impl Into<String>) -> Failure {
     Failure {
         code: "LSR0114",
         span,
-        reason,
+        reason: reason.into(),
     }
 }
 
@@ -67,7 +67,7 @@ fn binary(op: BinOp, a: i128, b: i128, ty: ScalarTy, span: Span) -> Result<Const
             return Err(Failure {
                 code: "LSR0117",
                 span,
-                reason: "logical right shift requires an unsigned integer",
+                reason: "logical right shift requires an unsigned integer".into(),
             });
         }
         Shl | Shr => {
@@ -88,11 +88,10 @@ fn binary(op: BinOp, a: i128, b: i128, ty: ScalarTy, span: Span) -> Result<Const
 
 // @ref LLP 0041.001#trial-rules — the AST stores binary64. Recover the
 // decimal token for an independent binary32 parse before admitting it.
-fn float_literal(source: &str, v: f64, ty: Ty, span: Span) -> Result<ConstVal, Failure> {
+pub(crate) fn float_literal(source: &str, v: f64, ty: Ty, span: Span) -> Result<ConstVal, Failure> {
     let text = source
         .get(span.start as usize..span.end as usize)
-        .ok_or_else(|| invalid(span, "missing floating literal"))?
-        .replace('_', "");
+        .ok_or_else(|| invalid(span, "missing floating literal"))?;
     let nonzero = text
         .bytes()
         .take_while(|b| !matches!(b, b'e' | b'E'))
@@ -106,7 +105,14 @@ fn float_literal(source: &str, v: f64, ty: Ty, span: Span) -> Result<ConstVal, F
     match ty {
         Ty::Scalar(ScalarTy::F64) => Ok(ConstVal::F64(v.to_bits())),
         Ty::Scalar(ScalarTy::F32) => {
-            let direct = text
+            let normalized;
+            let digits = if text.contains('_') {
+                normalized = text.replace('_', "");
+                &normalized
+            } else {
+                text
+            };
+            let direct = digits
                 .parse::<f32>()
                 .map_err(|_| invalid(span, "invalid f32 literal"))?;
             if v.abs() > f64::from(f32::MAX) || (direct == 0.0 && nonzero) {
@@ -115,10 +121,19 @@ fn float_literal(source: &str, v: f64, ty: Ty, span: Span) -> Result<ConstVal, F
                     "floating literal overflows or underflows f32",
                 ));
             }
-            if direct.to_bits() != (v as f32).to_bits() {
+            let previous = v as f32;
+            if direct.to_bits() != previous.to_bits() {
+                // @ref LLP 0043.010#decision-for-this-trial — spell the
+                // magnitudes in the accepted grammar. Keep any outer sign.
                 return Err(invalid(
                     span,
-                    "ambiguous f32 rounding through f64. Spell the intended f32 value exactly",
+                    format!(
+                        "f32 rounding differs through f64. Use {:.17e} for the previous result (0x{:08x}) or {:.17e} for direct rounding (0x{:08x}). Keep any leading sign.",
+                        f64::from(previous),
+                        previous.to_bits(),
+                        f64::from(direct),
+                        direct.to_bits()
+                    ),
                 ));
             }
             Ok(ConstVal::F32(direct.to_bits()))

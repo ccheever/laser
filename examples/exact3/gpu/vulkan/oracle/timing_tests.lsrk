@@ -1,0 +1,54 @@
+fn gv_test_long(b: Slice[u8], p: u32) -> u64:
+	return as_u64(b.read_u32_le(p))|(as_u64(b.read_u32_le(p+4))<<32)
+
+fn gv_test_time(b: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 32]=fixed_new()
+	var reply: FixedArray[u64, 11]=fixed_new()
+	var cursor: u32=0
+	while cursor<b.len:
+		let op=b.read_u32_le(cursor)
+		let present=b.read_u32_le(cursor+4)
+		let id=gv_test_long(b:, p: cursor+8)
+		let at=gv_test_long(b:, p: cursor+16)
+		let status=gv_timing_step(edit q: q.as_mut_slice(), op:, present:, submission: id, at:, edit reply: reply.as_mut_slice())
+		let m=b.read_u32_le(cursor+28)
+		let n=b.read_u32_le(cursor+32)
+		if status!=b.read_u32_le(cursor+24) or reply[0]!=as_u64(m) or q[1]!=as_u64(n): return false
+		var pos=cursor+48
+		for i in 0..<m:
+			if reply[i+1]!=gv_test_long(b:, p: pos): return false
+			pos+=8
+		for i in 0..<n:
+			if q[3+i*3]!=gv_test_long(b:, p: pos): return false
+			pos+=8
+		let first=gv_timing_step(edit q: q.as_mut_slice(), op: 6, present: 0, submission: 0, at: 0, edit reply: reply.as_mut_slice())
+		if first!=b.read_u32_le(cursor+36): return false
+		if first==1 and reply[1]!=gv_test_long(b:, p: cursor+40): return false
+		cursor=pos
+	return cursor==b.len
+
+fn gv_test_tag(edit q: Slice[u64], op: u32, edit ans: Slice[u64]) -> u32:
+	return gv_timing_step(edit q:, op:, present: 0, submission: 0, at: 0, edit reply: ans)
+
+pub fn test_gv_timing_guards() -> bool:
+	var q: FixedArray[u64, 32]=fixed_new()
+	var a: FixedArray[u64, 11]=fixed_new()
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 2, edit ans: a.as_mut_slice())!=4: return false
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 4, edit ans: a.as_mut_slice())!=4: return false
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 12, edit ans: a.as_mut_slice())!=4: return false
+	q[0]=4294967294
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 1, edit ans: a.as_mut_slice())!=1 or a[1]!=4294967295: return false
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 3, edit ans: a.as_mut_slice())!=1 or a[1]!=1: return false
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 1, edit ans: a.as_mut_slice())!=4 or q[0]!=4294967295: return false
+	q[0]=4294967296
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 10, edit ans: a.as_mut_slice())!=4: return false
+	q[0]=0
+	q[1]=11
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 10, edit ans: a.as_mut_slice())!=4: return false
+	q[1]=0
+	var shortq: FixedArray[u64, 31]=fixed_new()
+	var shorta: FixedArray[u64, 10]=fixed_new()
+	if gv_test_tag(edit q: shortq.as_mut_slice(), op: 1, edit ans: a.as_mut_slice())!=3: return false
+	if gv_test_tag(edit q: q.as_mut_slice(), op: 1, edit ans: shorta.as_mut_slice())!=3: return false
+	return q[0]==0 and shortq[0]==0

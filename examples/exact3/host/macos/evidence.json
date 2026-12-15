@@ -1,0 +1,600 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "$LASER build mac.lsrk --release --lean --emit-abi abi --static-lib libmac.a --json",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O bench.rs -Lnative=. -lstatic=mac",
+      "status": 0
+    },
+    {
+      "command": "./bench $RUST_TREE/host/macos verify",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-macos --message-format=json-render-diagnostics",
+      "status": 0
+    },
+    {
+      "command": "rustc -O --edition=2021 oracle/probe.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o probe --test",
+      "status": 0
+    },
+    {
+      "command": "./probe --exact answers",
+      "status": 0
+    },
+    {
+      "command": "rustc -O --edition=2021 oracle/harvest.rs --extern exact_macos=<cargo artifact> -L <cargo dependencies> -o harvest",
+      "status": 0
+    },
+    {
+      "command": "./harvest $RUST_TREE/host/macos generated",
+      "status": 0
+    },
+    {
+      "command": "./harvest $RUST_TREE/host/macos",
+      "status": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 0
+    },
+    {
+      "command": "$LASER build portable.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=8388608 -o portable.wasm --json",
+      "status": 0
+    },
+    {
+      "command": "node portable.cjs",
+      "status": 0
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --json",
+      "status": 1
+    },
+    {
+      "command": "rustc --version",
+      "status": 0
+    }
+  ],
+  "rung1": {
+    "approved": 3313,
+    "residual": 1938,
+    "ir_hash": "8e89d8ea171a171443bebf31713d7326d4daaeb80b8213f53b23d8d925ba6ec9"
+  },
+  "source_scan": {
+    "declarations": 678,
+    "duplicates": [],
+    "i64_slices": 0,
+    "arenas": 5,
+    "largest_fixed_elements": 350
+  },
+  "wasm": {
+    "passed": 1191,
+    "approved": 7488,
+    "residual": 1946,
+    "bytes": 1796506,
+    "sha256": "d9d2239abf7a594fc4f1e0898cd75bbb1caa2c566f33c8071a39aa020371bf52"
+  },
+  "rung2": {
+    "pack_cases": 23,
+    "publication_cases": 18,
+    "web_cases": 55,
+    "worker_plans": 7,
+    "native_links": 257,
+    "generated": 1000000,
+    "parsers": {
+      "seed": "0x12520041",
+      "per_entry": 1000000,
+      "pack_refusals": 706149,
+      "manifest_refusals": 487097,
+      "invalid_utf8": 499968
+    },
+    "vectors": {
+      "config": 139,
+      "extra": 148,
+      "permissions": 16,
+      "emit": 92,
+      "links": 514,
+      "names": 94
+    },
+    "replay": {
+      "ok": true,
+      "passed": 1191,
+      "failed": 0,
+      "pilot_fuel": 30000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 35693.079
+    },
+    "refused": {
+      "c==95": 9,
+      "b\"ExactApp\"": 6,
+      "leaf.len>4": 1,
+      "(status_items and dialogs)": 1
+    },
+    "sweep_commands": [
+      "./check.sh sweeps"
+    ],
+    "recorded_sweeps": {
+      "admit": {
+        "refused": 8
+      },
+      "build": {
+        "refused": 8
+      },
+      "bytes": {
+        "refused": 30,
+        "SURVIVED": 2
+      },
+      "calls": {
+        "refused": 37
+      },
+      "captured": {
+        "refused": 35,
+        "SURVIVED": 5
+      },
+      "config": {
+        "refused": 40
+      },
+      "documents": {
+        "refused": 38,
+        "SURVIVED": 2
+      },
+      "features": {
+        "refused": 8
+      },
+      "launch": {
+        "refused": 40
+      },
+      "links": {
+        "refused": 40
+      },
+      "links_desktop": {
+        "refused": 40
+      },
+      "links_optional": {
+        "refused": 40
+      },
+      "manifest": {
+        "refused": 7,
+        "SURVIVED": 1
+      },
+      "native_views": {
+        "refused": 18
+      },
+      "options": {
+        "refused": 7,
+        "SURVIVED": 1
+      },
+      "package": {
+        "refused": 7,
+        "SURVIVED": 1
+      },
+      "plist": {
+        "refused": 40
+      },
+      "prebuilt": {
+        "refused": 41,
+        "SURVIVED": 1
+      },
+      "providers": {
+        "refused": 8
+      },
+      "publish": {
+        "refused": 40
+      },
+      "reader": {
+        "refused": 33,
+        "SURVIVED": 5
+      },
+      "resources": {
+        "refused": 8
+      },
+      "select": {
+        "refused": 8
+      },
+      "updates": {
+        "refused": 11
+      },
+      "validate": {
+        "refused": 39,
+        "SURVIVED": 1
+      },
+      "weights": {
+        "SURVIVED": 2,
+        "refused": 6
+      },
+      "workspace": {
+        "refused": 8
+      }
+    }
+  },
+  "rung3": {
+    "exact-macos": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
+      "status": 0,
+      "suites": 14,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "trace": {
+        "cases": 200,
+        "observed": 89,
+        "all_observed": [
+          "host/macos/src/admit_tests.rs",
+          "host/macos/src/resources_tests.rs",
+          "host/macos/tests/app_modules.rs",
+          "host/macos/tests/motion_admission.rs",
+          "host/macos/tests/tabs/selection.rs",
+          "host/macos/tests/worker.rs"
+        ]
+      },
+      "bypass": {
+        "entries": {
+          "at_selection_literal_string": {
+            "case": "seeded_workspace_requires_mounted_control_kinds",
+            "caught_by": "libtest"
+          },
+          "cp_bytecode": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_accepted": {
+            "case": "package::tests::only_an_accepted_submission_with_an_id_can_be_stapled",
+            "caught_by": "libtest"
+          },
+          "mac_admit": {
+            "case": "macos_plays_opacity_keyframes_only_when_selected",
+            "caught_by": "libtest"
+          },
+          "mac_bundle_id": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_cache_part": {
+            "case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold",
+            "caught_by": "libtest"
+          },
+          "mac_cache_swift": {
+            "case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold",
+            "caught_by": "libtest"
+          },
+          "mac_clipboard": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "bundled_reader_admission_and_selected_hooks_agree"
+          },
+          "mac_component": {
+            "case": "resources::tests::refuses_links_secrets_special_files_and_recursive_output",
+            "caught_by": "libtest"
+          },
+          "mac_dest": {
+            "case": "resources::tests::refuses_links_secrets_special_files_and_recursive_output",
+            "caught_by": "libtest"
+          },
+          "mac_dest_components": {
+            "case": "resources::tests::refuses_links_secrets_special_files_and_recursive_output",
+            "caught_by": "libtest"
+          },
+          "mac_digest_step": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_disk_job": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "package::tests::stalled_image_process_is_reaped"
+          },
+          "mac_editor_excluded": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "fieldbook_app_declares_the_workspace_and_receives_storage_calls"
+          },
+          "mac_executable": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "accessory_launch_is_explicit_and_excludes_document_windows"
+          },
+          "mac_field": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_font_weights": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_has_prop": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_identity": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "seeded_popup_is_linked_only_for_a_plan_with_choices"
+          },
+          "mac_image_job": {
+            "case": "package::seeded_bundle_damage_preserves_the_previous_release",
+            "caught_by": "libtest"
+          },
+          "mac_image_pixels": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold"
+          },
+          "mac_input_piece": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_launch_dir": {
+            "case": "seeded_launch_requires_declared_local_sources_and_preserves_order",
+            "caught_by": "libtest"
+          },
+          "mac_launch_error": {
+            "case": "seeded_launch_requires_declared_local_sources_and_preserves_order",
+            "caught_by": "libtest"
+          },
+          "mac_launch_order": {
+            "case": "seeded_launch_requires_declared_local_sources_and_preserves_order",
+            "caught_by": "libtest"
+          },
+          "mac_launch_session": {
+            "case": "macos_plays_opacity_keyframes_only_when_selected",
+            "caught_by": "libtest"
+          },
+          "mac_launch_valid": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_links": {
+            "case": "local_drop_loads_without_a_field",
+            "caught_by": "libtest"
+          },
+          "mac_manifest": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_menu_placement": {
+            "case": "menus::dock_callback_follows_the_placement_token",
+            "caught_by": "libtest"
+          },
+          "mac_opacity": {
+            "case": "macos_plays_opacity_keyframes_only_when_selected",
+            "caught_by": "libtest"
+          },
+          "mac_options": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_pack_decode": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_matches": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_record": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_pack_step": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_plist": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_preflight": {
+            "case": "build::publish::tests::exchange_replaces_nonempty_previous_app",
+            "caught_by": "libtest"
+          },
+          "mac_present": {
+            "case": "macos_plays_opacity_keyframes_only_when_selected",
+            "caught_by": "libtest"
+          },
+          "mac_private": {
+            "case": "resources::tests::refuses_links_secrets_special_files_and_recursive_output",
+            "caught_by": "libtest"
+          },
+          "mac_providers": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "sharing_requires_an_appkit_picker_only_when_used"
+          },
+          "mac_publish": {
+            "case": "build::publish::tests::exchange_replaces_nonempty_previous_app",
+            "caught_by": "libtest"
+          },
+          "mac_recipe": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_reserve": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits"
+          },
+          "mac_reserved": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits"
+          },
+          "mac_segment_role": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "worker_mail_links_have_one_owner_and_no_direct_session_borrows"
+          },
+          "mac_sha256": {
+            "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
+            "caught_by": "libtest"
+          },
+          "mac_store": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_string_list": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_swift_job": {
+            "case": "build::tests::seeded_mac_swift_job_requires_all_cache_options",
+            "caught_by": "libtest"
+          },
+          "mac_target": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "seeded_mac_uses_one_carrier_only_for_app_sources"
+          },
+          "mac_web_bindings": {
+            "case": "bundled_reader_admission_and_selected_hooks_agree",
+            "caught_by": "libtest"
+          },
+          "mac_web_find": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_web_source": {
+            "case": "seeded_unsupported_frames_are_refused_before_build",
+            "caught_by": "libtest"
+          },
+          "mac_web_step": {
+            "case": "bundled_reader_admission_and_selected_hooks_agree",
+            "caught_by": "libtest"
+          },
+          "mac_window": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "seeded_popup_is_linked_only_for_a_plan_with_choices"
+          },
+          "mac_window_link": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_worker": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "mac_mounts_select_their_own_transition_gate"
+          },
+          "mac_workspace": {
+            "case": "seeded_workspace_requires_one_unique_binding_per_divider",
+            "caught_by": "libtest"
+          },
+          "mac_workspace_json": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          },
+          "mac_workspace_kind": {
+            "case": "seeded_workspace_requires_mounted_control_kinds",
+            "caught_by": "libtest"
+          },
+          "mac_workspace_nodes": {
+            "case": "seeded_workspace_requires_mounted_control_kinds",
+            "caught_by": "libtest"
+          },
+          "mac_workspace_prop": {
+            "case": "seeded_workspace_requires_mounted_control_kinds",
+            "caught_by": "libtest"
+          },
+          "mac_workspace_slots": {
+            "case": "only_workspace_apps_declare_the_document_class",
+            "caught_by": "libtest"
+          }
+        },
+        "missing": [],
+        "supplemental_assertions": [
+          "cp_bytecode",
+          "mac_bundle_id",
+          "mac_clipboard",
+          "mac_disk_job",
+          "mac_editor_excluded",
+          "mac_executable",
+          "mac_font_weights",
+          "mac_has_prop",
+          "mac_identity",
+          "mac_image_pixels",
+          "mac_input_piece",
+          "mac_launch_order",
+          "mac_providers",
+          "mac_reserve",
+          "mac_reserved",
+          "mac_segment_role",
+          "mac_target",
+          "mac_web_find",
+          "mac_window",
+          "mac_window_link",
+          "mac_worker"
+        ]
+      }
+    },
+    "exact-cli": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+      "status": 101,
+      "suites": 21,
+      "passed": 166,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ],
+      "diagnostics": [
+        "push.evolution-refused: the CLI produces",
+        "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+        "error: 1 target failed:"
+      ]
+    }
+  },
+  "reference_failures": {
+    "exact-macos": {
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "status": 0,
+      "failed": false,
+      "diagnostics": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.70s"
+      ]
+    },
+    "exact-cli": {
+      "command": "cargo test --offline --locked -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture",
+      "status": 101,
+      "failed": true,
+      "diagnostics": [
+        "push.evolution-refused: the CLI produces",
+        "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.72s"
+      ]
+    }
+  },
+  "rung3_passed": false
+}

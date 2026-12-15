@@ -1,0 +1,445 @@
+// The immutable view uses graph payloads indexed by FragmentId. A directory
+// addresses triples (child, packed offset, shared chunk identity or zero).
+// A published record occupies 22 words. Tag, key, placement, then geometry.
+const LA_SCENE_ROW: u32=22
+const LA_SCENE_NONE: u32=4294967295
+const LA_SCENE_INSERT: u64=0
+const LA_SCENE_UPDATE: u64=1
+const LA_SCENE_REPLACE: u64=2
+const LA_SCENE_REMOVE: u64=3
+const LA_SCENE_REORDER: u64=4
+
+fn la_geometry_from_ref_fragment(f: LaFragment) -> LaGeometry:
+	return LaGeometry(size: f.size, overflow: f.overflow, has_scroll: f.has_scroll, scroll: f.scroll, padding: f.padding, border: f.border, lines: f.lines, baselines: f.baselines)
+
+fn la_scene_key(rows: Slice[u64], id: u32) -> LaSceneKey:
+	let node=rows[id*LA_GRAPH_WORDS]
+	return LaSceneKey(node: LaNodeKey(index: as_u32(node), generation: as_u32(node>>32)), index: as_u32(rows[id*LA_GRAPH_WORDS+1]>>32))
+
+fn la_scene_same(rows: Slice[u64], a, b: u32) -> bool:
+	let x=a*LA_GRAPH_WORDS
+	let y=b*LA_GRAPH_WORDS
+	return rows[x]==rows[y] and (rows[x+1]>>32)==(rows[y+1]>>32)
+
+fn la_scene_geometry_equal(rows: Slice[u64], a, b: u32) -> bool:
+	facets fuel
+	let x=a*LA_GRAPH_WORDS
+	let y=b*LA_GRAPH_WORDS
+	if rows[x+3]!=rows[y+3]: return false
+	for i in 5..<19:
+		if rows[x+i]!=rows[y+i]: return false
+	return true
+
+fn la_scene_count(rows: Slice[u64], id: u32) -> u32:
+	if id==LA_SCENE_NONE: return 0
+	return as_u32(rows[id*LA_GRAPH_WORDS+4])
+
+fn la_scene_edge(rows: Slice[u64], id, idx: u32) -> u32:
+	return as_u32(rows[id*LA_GRAPH_WORDS+4]>>32)+idx*3
+
+// A patch row contains node, optional live ID, and above membership.
+// The producer lends a hash table to the current step, never a saved view.
+fn la_scene_patch(patches: Slice[u64], node: u64) -> u32:
+	facets fuel
+	let cap=patches.len/4
+	if cap==0: return LA_SCENE_NONE
+	var i=as_u32(node)%cap
+	for n in 0..<cap:
+		let p=i*4
+		if patches[p]==0: break
+		if patches[p+1]==node: return p
+		i=(i+1)%cap
+	return LA_SCENE_NONE
+
+@export_abi
+fn la_layout_job_published_child(patches: Slice[u64], node: u64, index, child: u32) -> u32:
+	facets fuel
+	if index!=0: return child
+	let p=la_scene_patch(patches:, node:)
+	if p!=LA_SCENE_NONE and patches[p+2]!=0: return as_u32(patches[p+2])
+	return child
+
+fn la_scene_above(rows, patches: Slice[u64], id: u32) -> bool:
+	facets fuel
+	if patches.len==0 or id==LA_SCENE_NONE: return false
+	let p=la_scene_patch(patches:, node: rows[id*LA_GRAPH_WORDS])
+	if p==LA_SCENE_NONE: return false
+	return patches[p+3]!=0
+
+record LaSceneVisit:
+	id: u32
+	parent: u32
+	xy: u64
+	ordinal: u32
+
+fn la_scene_top(id: u32) -> LaSceneVisit:
+	return LaSceneVisit(id:, parent: LA_SCENE_NONE, xy: 0, ordinal: 0)
+
+fn la_scene_child(rows, edges: Slice[u64], parent, idx: u32) -> LaSceneVisit:
+	if idx>=la_scene_count(rows:, id: parent): return la_scene_top(LA_SCENE_NONE)
+	let p=la_scene_edge(rows:, id: parent, idx:)
+	return LaSceneVisit(id: as_u32(edges[p]), parent:, xy: edges[p+1], ordinal: idx)
+
+fn la_scene_store(rows: Slice[u64], edit ops: Slice[u64], at: u32, tag: u64, v: LaSceneVisit) -> void:
+	facets fuel
+	let x=v.id*LA_GRAPH_WORDS
+	ops[at]=tag
+	ops[at+1]=rows[x]
+	ops[at+2]=rows[x+1]>>32
+	ops[at+3]=0
+	ops[at+4]=0
+	if v.parent!=LA_SCENE_NONE:
+		let p=v.parent*LA_GRAPH_WORDS
+		ops[at+3]=rows[p]
+		ops[at+4]=(rows[p+1]>>32)|4294967296
+	ops[at+5]=v.xy
+	ops[at+6]=as_u64(v.ordinal)
+	ops[at+7]=rows[x+3]
+	for i in 5..<19:
+		ops[at+3+i]=rows[x+i]
+
+record LaReceiptDiffJob:
+	base: u32
+	root: u32
+	initial: bool
+	finished: bool
+	depth: u32
+	live: u32
+	heap: u32
+	count: u32
+	tail: u32
+	chunks: u32
+	collected: u32
+	consumed: u32
+	used: u32
+	refused: bool
+	direct: bool
+
+fn la_receipt_diff_job_new(base, root: u32) -> LaReceiptDiffJob:
+	return LaReceiptDiffJob(base:, root:, initial: true, finished: false, depth: 0, live: 0, heap: 0, count: 0, tail: 0, chunks: 0, collected: 0, consumed: 0, used: 0, refused: false, direct: false)
+
+fn la_scene_emit(edit j: LaReceiptDiffJob, rows: Slice[u64], edit ops: Slice[u64], tag: u64, v: LaSceneVisit) -> void:
+	facets fuel
+	if not j.direct and j.tail==128:
+		j.tail=0
+		j.chunks=j.chunks+1
+	let _=la_scene_store(rows:, edit ops:, at: j.count*LA_SCENE_ROW, tag:, v:)
+	j.count=j.count+1
+	j.tail=j.tail+1
+
+fn la_scene_compare(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit stack: Slice[u64], edit ops: Slice[u64], a, b: LaSceneVisit) -> void:
+	facets fuel
+	if a.id==LA_SCENE_NONE:
+		let _=la_scene_emit(edit j:, rows:, edit ops:, tag: LA_SCENE_INSERT, v: b)
+	else:
+		if b.id==LA_SCENE_NONE:
+			let _=la_scene_emit(edit j:, rows:, edit ops:, tag: LA_SCENE_REMOVE, v: a)
+		else:
+			var changed=a.parent!=b.parent
+			if changed and a.parent!=LA_SCENE_NONE and b.parent!=LA_SCENE_NONE:
+				changed=not la_scene_same(rows:, a: a.parent, b: b.parent)
+			if changed or a.xy!=b.xy:
+				let _=la_scene_emit(edit j:, rows:, edit ops:, tag: LA_SCENE_REPLACE, v: b)
+			if a.ordinal!=b.ordinal:
+				let _=la_scene_emit(edit j:, rows:, edit ops:, tag: LA_SCENE_REORDER, v: b)
+			if a.id==b.id:
+				if not la_scene_above(rows:, patches:, id: a.id): return
+			else:
+				if not la_scene_geometry_equal(rows:, a: a.id, b: b.id):
+					let _=la_scene_emit(edit j:, rows:, edit ops:, tag: LA_SCENE_UPDATE, v: b)
+	if la_scene_count(rows:, id: a.id)!=0 or la_scene_count(rows:, id: b.id)!=0:
+		let p=j.depth*2
+		stack[p]=la_graph_pair(hi: a.id, lo: b.id)
+		stack[p+1]=0
+		j.depth=j.depth+1
+
+// Priority is descending allocation ID. A single ID has one immutable key.
+// The heap retains stale IDs until a charged pop or final retirement.
+fn la_scene_push(edit heap: Slice[u64], size, id: u32) -> void:
+	facets fuel
+	var p=size
+	while p>0:
+		let parent=(p-1)/2
+		if heap[parent]>=as_u64(id): break
+		heap[p]=heap[parent]
+		p=parent
+	heap[p]=as_u64(id)
+
+fn la_scene_pop(edit heap: Slice[u64], size: u32) -> u32:
+	facets fuel
+	let id=as_u32(heap[0])
+	let last=size-1
+	let item=heap[last]
+	var p: u32=0
+	while p<last/2:
+		var child=p*2+1
+		if child+1<last and heap[child+1]>heap[child]: child+=1
+		if item>=heap[child]: break
+		heap[p]=heap[child]
+		p=child
+	heap[p]=item
+	return id
+
+fn la_scene_hash(node, index: u64, cap: u32) -> u32:
+	let h=(((node>>32)^node)*%11400714819323198485)^index
+	return as_u32(h^(h>>32))%cap
+
+// A page slot names a visit in this job's loan. The live directory and
+// its dense and sparse retirement counts belong to the core Pages owner.
+fn la_scene_slot(rows, meta, pool: Slice[u64], id: u32) -> u32:
+	facets fuel
+	let key=la_scene_key_page_key_slot(la_scene_key(rows:, id:))
+	let slot=la_pages_get(meta:, pool:, key:)
+	if slot==0: return LA_SCENE_NONE
+	return as_u32(slot)
+
+fn la_scene_take(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit ops: Slice[u64], p: u32, other: LaSceneVisit, old: bool) -> void:
+	facets fuel
+	var a=la_scene_top(LA_SCENE_NONE)
+	var b=a
+	let v=LaSceneVisit(id: as_u32(pending[p+1]), parent: as_u32(pending[p+1]>>32), xy: pending[p+2], ordinal: as_u32(pending[p+3]))
+	if pending[p]==1: a=v
+	else: b=v
+	if other.id!=LA_SCENE_NONE:
+		if old: a=other
+		else: b=other
+	let key=la_scene_key_page_key_slot(la_scene_key(rows:, id: v.id))
+	let _=la_pages_remove(edit meta:, edit pool:, key:)
+	j.live=j.live-1
+	let _=la_scene_compare(edit j:, rows:, patches:, edit stack:, edit ops:, a:, b:)
+
+fn la_scene_unmatched(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], v: LaSceneVisit, old: bool) -> void:
+	facets fuel
+	if v.id==LA_SCENE_NONE: return
+	var p=la_scene_slot(rows:, meta:, pool:, id: v.id)
+	if p!=LA_SCENE_NONE:
+		let _=la_scene_take(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit ops:, p:, other: v, old:)
+		return
+	p=j.used*4
+	let key=la_scene_key_page_key_slot(la_scene_key(rows:, id: v.id))
+	let reply=la_pages_insert(edit meta:, edit pool:, key:, value: p)
+	if reply!=0 or p+4>pending.len:
+		j.refused=true
+		return
+	j.used=j.used+1
+	pending[p]=2
+	if old: pending[p]=1
+	pending[p+1]=la_graph_pair(hi: v.parent, lo: v.id)
+	pending[p+2]=v.xy
+	pending[p+3]=as_u64(v.ordinal)
+	let _=la_scene_push(edit heap:, size: j.heap, id: v.id)
+	j.heap=j.heap+1
+	j.live=j.live+1
+
+fn la_scene_match(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], a, b: LaSceneVisit) -> void:
+	facets fuel
+	if j.base==LA_SCENE_NONE or (a.id!=LA_SCENE_NONE and b.id!=LA_SCENE_NONE and la_scene_same(rows:, a: a.id, b: b.id)):
+		let _=la_scene_compare(edit j:, rows:, patches:, edit stack:, edit ops:, a:, b:)
+		return
+	let _=la_scene_unmatched(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, v: a, old: true)
+	let _=la_scene_unmatched(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, v: b, old: false)
+
+fn la_scene_advance(edit j: LaReceiptDiffJob, rows, edges, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], edit consumed: Slice[u64]) -> void:
+	facets fuel
+	if j.depth==0:
+		let id=la_scene_pop(edit heap:, size: j.heap)
+		j.heap=j.heap-1
+		let slot=la_scene_slot(rows:, meta:, pool:, id:)
+		if slot!=LA_SCENE_NONE and as_u32(pending[slot+1])==id:
+			let _=la_scene_take(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit ops:, p: slot, other: la_scene_top(LA_SCENE_NONE), old: false)
+		return
+	let p=(j.depth-1)*2
+	let old=as_u32(stack[p]>>32)
+	let fresh=as_u32(stack[p])
+	let idx=as_u32(stack[p+1])
+	let left=la_scene_count(rows:, id: old)
+	let right=la_scene_count(rows:, id: fresh)
+	var len=left
+	if right>len: len=right
+	if idx%32==0 and idx<left and idx<right and not la_scene_above(rows:, patches:, id: old):
+		let x=la_scene_edge(rows:, id: old, idx:)
+		let y=la_scene_edge(rows:, id: fresh, idx:)
+		if edges[x+2]!=0 and edges[x+2]==edges[y+2]:
+			stack[p+1]=as_u64(idx)+32
+			if len-idx<=32: j.depth=j.depth-1
+			return
+	var a=la_scene_child(rows:, edges:, parent: old, idx:)
+	let b=la_scene_child(rows:, edges:, parent: fresh, idx:)
+	if a.id!=LA_SCENE_NONE and patches.len!=0:
+		let k=la_scene_key(rows:, id: a.id)
+		let node=la_graph_node(k.node)
+		let slot=la_scene_patch(patches:, node:)
+		if k.index==0 and slot!=LA_SCENE_NONE and patches[slot+2]!=0:
+			a.id=as_u32(patches[slot+2])
+			consumed[j.consumed]=node
+			j.consumed=j.consumed+1
+	stack[p+1]=as_u64(idx)+1
+	if idx+1==len: j.depth=j.depth-1
+	let _=la_scene_match(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, a:, b:)
+
+// Operations are already contiguous. Publish one logical 128-entry chunk
+// per remaining charge, including a final tail even when it is full.
+fn la_receipt_diff_job_step(edit j: LaReceiptDiffJob, edit budget: LaBudget, rows, edges, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], edit consumed: Slice[u64]) -> bool:
+	facets fuel
+	if j.finished or j.refused: return false
+	j.direct=j.base==LA_SCENE_NONE and patches.len==0 and j.chunks==0 and budget.remaining>=64
+	while la_budget_charge(edit budget:, units: 1):
+		if j.initial:
+			j.initial=false
+			let a=la_scene_top(j.base)
+			let b=la_scene_top(j.root)
+			let _=la_scene_match(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, a:, b:)
+		for n in 0..<256:
+			if j.refused: return false
+			if j.depth==0 and j.live==0: break
+			// A repeated immutable edge at the same ordinal is complete.
+			// Keep the chunk shortcut first and spend one visit either way.
+			if j.depth!=0 and patches.len==0:
+				let top=(j.depth-1)*2
+				let cursor=stack[top]
+				let left=as_u32(cursor>>32)
+				let right=as_u32(cursor)
+				if left!=LA_SCENE_NONE and right!=LA_SCENE_NONE:
+					let la=left*LA_GRAPH_WORDS
+					let rb=right*LA_GRAPH_WORDS
+					let arow=rows[la+4]
+					let brow=rows[rb+4]
+					let i=as_u32(stack[top+1])
+					if i<as_u32(arow) and i<as_u32(brow) and rows[la]==rows[rb] and (rows[la+1]>>32)==(rows[rb+1]>>32):
+						let pa=as_u32(arow>>32)+i*3
+						let pb=as_u32(brow>>32)+i*3
+						var skip: u32=0
+						if edges[pa]==edges[pb] and edges[pa+1]==edges[pb+1]: skip=1
+						if i%32==0 and edges[pa+2]!=0 and edges[pa+2]==edges[pb+2]: skip=32
+						if skip!=0:
+							let next=i+skip
+							stack[top+1]=as_u64(next)
+							if next>=as_u32(arow) and next>=as_u32(brow): j.depth=j.depth-1
+							continue
+			let _=la_scene_advance(edit j:, rows:, edges:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, edit consumed:)
+		if j.refused: return false
+		if j.depth==0 and j.live==0:
+			if j.collected==j.chunks:
+				j.finished=true
+				return true
+			j.collected=j.collected+1
+	return false
+
+fn la_receipt_diff_job_keep(edit j: LaReceiptDiffJob, count: u32) -> u32:
+	let retire=j.chunks
+	j.count=count
+	j.tail=count
+	j.chunks=0
+	j.collected=0
+	j.finished=false
+	return retire
+
+fn la_receipt_diff_job_kept(edit j: LaReceiptDiffJob) -> LaLayoutReceipt:
+	var count=j.tail
+	if j.finished: count=0
+	j.count=0
+	j.tail=0
+	j.finished=true
+	return LaLayoutReceipt(base_root: LaOptionalId(present: j.base!=LA_SCENE_NONE, id: j.base), new_root: j.root, ops: LaSpan(start: 0, count:))
+
+// Return unfinished list and chunk runs separately from the directory.
+fn la_receipt_diff_job_drop(j: LaReceiptDiffJob, edit s: Slice[u64]) -> u32:
+	s[17]=0
+	if j.finished: return 0
+	s[17]=as_u64(j.depth)
+	return j.chunks
+
+fn la_scene_job_read(s: Slice[u64]) -> LaReceiptDiffJob:
+	return LaReceiptDiffJob(base: as_u32(s[0]), root: as_u32(s[1]), initial: s[2]!=0, finished: s[3]!=0, depth: as_u32(s[4]), live: as_u32(s[5]), heap: as_u32(s[6]), count: as_u32(s[7]), tail: as_u32(s[8]), chunks: as_u32(s[9]), collected: as_u32(s[10]), consumed: as_u32(s[11]), used: as_u32(s[15]), refused: s[16]!=0, direct: false)
+
+fn la_scene_job_write(edit s: Slice[u64], j: LaReceiptDiffJob) -> void:
+	s[0]=as_u64(j.base)
+	s[1]=as_u64(j.root)
+	s[2]=la_graph_bit(j.initial)
+	s[3]=la_graph_bit(j.finished)
+	s[4]=as_u64(j.depth)
+	s[5]=as_u64(j.live)
+	s[6]=as_u64(j.heap)
+	s[7]=as_u64(j.count)
+	s[8]=as_u64(j.tail)
+	s[9]=as_u64(j.chunks)
+	s[10]=as_u64(j.collected)
+	s[11]=as_u64(j.consumed)
+	s[15]=as_u64(j.used)
+	s[16]=la_graph_bit(j.refused)
+
+// Lifecycle requests also identify the holds for the arena bridge.
+// Commands 0..3 select new, keep, kept and drop.
+@export_abi
+fn la_scene_job(edit s: Slice[u64], cmd, base, root: u32) -> u32:
+	var j=la_scene_job_read(s)
+	var retire: u32=0
+	if cmd==0: j=la_receipt_diff_job_new(base:, root:)
+	if cmd==1: retire=la_receipt_diff_job_keep(edit j:, count: base)
+	if cmd==2:
+		let receipt=la_receipt_diff_job_kept(edit j:)
+		s[14]=as_u64(receipt.ops.count)
+	if cmd==3: retire=la_receipt_diff_job_drop(j:, edit s:)
+	let _=la_scene_job_write(edit s:, j:)
+	return retire
+
+@export_abi
+fn la_scene_poll(edit s: Slice[u64], rows, edges, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], edit consumed: Slice[u64]) -> bool:
+	facets fuel
+	var j=la_scene_job_read(s)
+	var budget=LaBudget(remaining: as_u32(s[12]), spent: as_u32(s[13]))
+	let done=la_receipt_diff_job_step(edit j:, edit budget:, rows:, edges:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, edit consumed:)
+	let _=la_scene_job_write(edit s:, j:)
+	s[12]=as_u64(budget.remaining)
+	s[13]=as_u64(budget.spent)
+	return done
+
+@export_abi
+fn la_scene_patch_table(input: Slice[u64], edit patches: Slice[u64]) -> bool:
+	facets fuel
+	let n=input.len/3
+	let cap=patches.len/4
+	if n>cap or input.len%3!=0 or patches.len%4!=0: return false
+	for i in 0..<n:
+		let node=input[i*3]
+		var j=as_u32(node)%cap
+		var inserted=false
+		for probe in 0..<cap:
+			if patches[j*4]==0 or patches[j*4+1]==node:
+				patches[j*4]=1
+				patches[j*4+1]=node
+				if input[i*3+1]!=0: patches[j*4+2]=input[i*3+1]
+				if input[i*3+2]!=0: patches[j*4+3]=input[i*3+2]
+				inserted=true
+				break
+			j=(j+1)%cap
+		if not inserted: return false
+	return true
+
+@export_abi
+fn la_scene_directory_blocks(meta: Slice[u64]) -> u32:
+	return as_u32(la_pg_dense_count(meta)+la_pg_sparse_count(meta))
+
+// Pairs own no child holds. Transfer the directory loans to the release
+// queue first, then consume the page cursor with la_pages_release.
+@export_abi
+fn la_scene_retire(meta: Slice[u64], edit s: Slice[u64]) -> void:
+	var reply: FixedArray[u64, 4]=fixed_new()
+	let _=la_pages_retire(meta:, needs_drop: 0, edit reply: reply.as_mut_slice())
+	s[18]=reply[0]
+	s[19]=reply[1]
+	s[20]=reply[3]
+	s[21]=reply[2]
+
+// Bound the sum of geometric slot growth by twice the largest block
+// each row could require. Dense directory chunks use the same pool.
+@export_abi
+fn la_scene_page_words(rows: Slice[u64]) -> u32:
+	facets fuel
+	let n=rows.len/LA_GRAPH_WORDS
+	var words: u64=257
+	for i in 0..<n:
+		let at=as_u32(rows[i*LA_GRAPH_WORDS])&255
+		words=words+as_u64(2*la_pg_capacity(la_pg_order(at)))+1
+	if words>4294967295: return 0
+	return as_u32(words)

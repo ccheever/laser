@@ -1,0 +1,185 @@
+// Per batch, retain offsets into immutable events. A row holds a tag,
+// source length offset and payload offset. Tombstones keep subscription
+// and broken-image order independent of the order of pending requests.
+fn canvas_name(s: Slice[u8],p,q: u32) -> bool:
+	facets no_gc, fuel
+	let len=s.read_u32_le(p)
+	if len!=s.read_u32_le(q): return false
+	return base_compare(a: s.tail(p+4).take(len),b: s.tail(q+4).take(len))==0
+
+fn canvas_subscribed(s: Slice[u8],rows: Slice[u32],src,id: u32) -> bool:
+	facets no_gc, fuel
+	let target=canvas_bits(s:,at: id)
+	let count=rows.len/3
+	for i in 0..<count:
+		let p=3*i
+		if rows[p]==1 and canvas_bits(s:,at: rows[p+2])==target and canvas_name(s:,p: rows[p+1],q: src): return true
+	return false
+
+fn canvas_remember(edit rows: Slice[u32],at,tag,src,payload: u32) -> u32:
+	if at>rows.len or rows.len-at<3: return 0
+	rows[at]=tag
+	rows[at+1]=src
+	rows[at+2]=payload
+	return at+3
+
+fn canvas_broken(s: Slice[u8],src,why,tag: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=s.read_u32_le(src)
+	if dst.len-pos<6 or n>dst.len-pos-6: return 0
+	let at=canvas_copy(edit dst:,at: pos+4,s: s.tail(src+4).take(n))
+	dst[at]=58
+	dst[at+1]=32
+	var end=0
+	if tag==6: end=canvas_copy(edit dst:,at: at+2,s: b"the image is zero-sized")
+	else: end=canvas_copy(edit dst:,at: at+2,s: s.tail(why+4).take(s.read_u32_le(why)))
+	if end!=0:
+		let _=canvas_le(edit dst:,at: pos,v: end-pos-4)
+	return end
+
+// Hosts send size, take, pending, success, failure, broken or release
+// events. Responses are length-prefixed with the same event order.
+@export_abi
+fn canvas_images(s: Slice[u8],edit rows: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return as_u32(canvas_image_events(s:,start: 0,initial: 0,edit rows:,edit dst:))
+
+fn canvas_image_events(s: Slice[u8],start,initial: u32,edit rows: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at=start
+	var used=initial
+	var pos=0
+	while at<s.len:
+		if s.len-at<9 or dst.len-pos<4: return 0
+		let size=s.read_u32_le(at)
+		if size<5 or size>s.len-at-4: return 0
+		let end=at+4+size
+		let op=as_u32(s[at+4])
+		let src=at+5
+		let n=s.read_u32_le(src)
+		if op>6 or n>size-5 or not canvas_utf8(s.tail(src+4).take(n)): return 0
+		let data=src+4+n
+		let len=end-data
+		if (op==0 or op==5) and len!=8: return 0
+		if (op==1 or op==2 or op==6) and len!=0: return 0
+		let mark=pos
+		pos+=4
+		var state=0
+		var args=data
+		if op==3:
+			if len<8: return 0
+			args+=8
+		if op==4:
+			if len<4: return 0
+			let count=s.read_u32_le(data)
+			if count>len-4 or not canvas_utf8(s.tail(data+4).take(count)): return 0
+			args+=4+count
+		if (op==3 or op==4) and (end-args)%8!=0: return 0
+		let prev=used/3
+		for i in 0..<prev:
+			let p=i*3
+			let tag=rows[p]
+			let name=rows[p+1]
+			let payload=rows[p+2]
+			if op==1:
+				if tag==5:
+					pos=canvas_copy(edit dst:,at: pos,s: s.tail(name).take(4+s.read_u32_le(name)))
+					if pos==0: return 0
+					rows[p]=0
+			else if op==2:
+				if tag==3: state=1
+			else if op==5:
+				if (tag==4 or tag==6) and canvas_subscribed(s:,rows: rows.take(used),src: name,id: data):
+					pos=canvas_broken(s:,src: name,why: payload,tag:,edit dst:,pos:)
+					if pos==0: return 0
+			else if tag!=0 and canvas_name(s:,p: name,q: src):
+				if tag==1 and (op==3 or op==4):
+					pos=canvas_copy(edit dst:,at: pos,s: s.tail(payload).take(8))
+					if pos==0: return 0
+				if tag==2 or tag==3 or tag==4 or tag==6:
+					state=tag
+					if op==3 or op==4 or (op==6 and tag==2): rows[p]=0
+					if op==0 and tag==2:
+						pos=canvas_copy(edit dst:,at: pos,s: s.tail(payload).take(8))
+						if pos==0: return 0
+		if op==0:
+			if not canvas_subscribed(s:,rows: rows.take(used),src:,id: data):
+				used=canvas_remember(edit rows:,at: used,tag: 1,src:,payload: data)
+				if used==0: return 0
+			if state==0:
+				used=canvas_remember(edit rows:,at: used,tag: 3,src:,payload: data)
+				if used==0: return 0
+				used=canvas_remember(edit rows:,at: used,tag: 5,src:,payload: data)
+				if used==0: return 0
+		else if op==2:
+			if pos==dst.len: return 0
+			dst[pos]=as_u8(state)
+			pos+=1
+		else if op==3 or op==4:
+			var tag=4
+			if op==3:
+				tag=2
+				if s.read_u32_le(data)==0 or s.read_u32_le(data+4)==0: tag=6
+			used=canvas_remember(edit rows:,at: used,tag:,src:,payload: data)
+			if used==0: return 0
+			while args<end:
+				if not canvas_subscribed(s:,rows: rows.take(used),src:,id: args):
+					used=canvas_remember(edit rows:,at: used,tag: 1,src:,payload: args)
+					if used==0: return 0
+					pos=canvas_copy(edit dst:,at: pos,s: s.tail(args).take(8))
+					if pos==0: return 0
+				args+=8
+		let _=canvas_le(edit dst:,at: mark,v: pos-mark-4)
+		at=end
+	return (as_u64(used)<<32)|as_u64(pos)
+
+// A continuation owns only live rows and their byte spans. The host
+// appends a completed event to the old pool, then swaps buffers when
+// both the response and the compacted continuation have been written.
+// A zero result discards all three output buffers and permits a retry.
+fn canvas_image_payload(s: Slice[u8],at,tag: u32) -> u32:
+	if tag==1 or tag==2: return 8
+	if tag!=4: return 0
+	if at>s.len or s.len-at<4: return 0xffffffff
+	let len=s.read_u32_le(at)
+	if len>s.len-at-4: return 0xffffffff
+	return 4+len
+
+@export_abi
+fn canvas_image_resume(s: Slice[u8],start: u32,previous: Slice[u32],edit rows: Slice[u32],edit pool: Slice[u8],edit dst: Slice[u8],edit next: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if start>=s.len or previous.len%3!=0 or previous.len>rows.len or next.len<2: return 0
+	let count=previous.len/3
+	for j in 0..<count:
+		let i=3*j
+		let tag=previous[i]
+		let src=previous[i+1]
+		let data=previous[i+2]
+		if tag==0 or tag>6 or src>start or start-src<4 or data>start: return 0
+		if s.read_u32_le(src)>start-src-4 or canvas_image_payload(s:,at: data,tag:)>start-data: return 0
+		rows[i]=tag
+		rows[i+1]=src
+		rows[i+2]=data
+	let result=canvas_image_events(s:,start:,initial: previous.len,edit rows:,edit dst:)
+	if result==0: return 0
+	let size=as_u32(result>>32)/3
+	var used=0
+	var at=0
+	for j in 0..<size:
+		let i=j*3
+		let tag=rows[i]
+		if tag==0: continue
+		let src=rows[i+1]
+		let data=rows[i+2]
+		let len=s.read_u32_le(src)+4
+		let n=canvas_image_payload(s:,at: data,tag:)
+		let mid=canvas_copy(edit dst: pool,at:,s: s.tail(src).take(len))
+		if mid==0: return 0
+		let end=canvas_copy(edit dst: pool,at: mid,s: s.tail(data).take(n))
+		if end==0: return 0
+		used=canvas_remember(edit rows:,at: used,tag:,src: at,payload: mid)
+		if used==0: return 0
+		at=end
+	next[0]=used
+	next[1]=at
+	return as_u32(result)

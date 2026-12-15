@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/hourly/schedule.rs,183,src,complete,2,schedule/admission.lsrk,Admission and publication edges match Rust in three K modes and Wasm. No dependent exists at the pin.
+loop/src/hourly/schedule_tests.rs,453,test,untouched,0,,8 Rust cases. Processor query failure has no scheduler call and awaits dispatch.
+loop/src/hourly/pool_tests.rs,268,test,untouched,0,,5 Rust cases. Old browser record decode has no scheduler call and awaits dispatch.

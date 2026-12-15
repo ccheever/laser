@@ -1,0 +1,81 @@
+// contract-types payload descriptions for the event's two diagnostic forms.
+fn ca_payload(x: Slice[u8], i: u32, declaration: bool, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let node=ca_parent(x:, i:)
+	let kind=ca_input_kind(x:, node:)
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==1:
+		if declaration: return ca_text(edit d:, p: pos, s: b"checked: bool")
+		return ca_text(edit d:, p: pos, s: b"the checkbox's new `checked` (bool)")
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==2:
+		if declaration: return ca_text(edit d:, p: pos, s: b"value: string")
+		return ca_text(edit d:, p: pos, s: b"the radio's `value` (string)")
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==3:
+		if declaration: return ca_text(edit d:, p: pos, s: b"value: number")
+		return ca_text(edit d:, p: pos, s: b"the range's new `value` (number)")
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"input") and kind==4:
+		if declaration: return ca_text(edit d:, p: pos, s: b"files: Picked[]")
+		return ca_text(edit d:, p: pos, s: b"the picked `files` (Picked[])")
+	if ca_in(x:, i:, names: b"change|input") and ca_is(x:, a: node, s: b"select"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"value: string")
+		return ca_text(edit d:, p: pos, s: b"the select's new `value` (string)")
+	if ca_in(x:, i:, names: b"change|input"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"value: string")
+		return ca_text(edit d:, p: pos, s: b"the field's new `value` (string)")
+	if ca_in(x:, i:, names: b"keydown|key|keycapture|keyup"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"key: string")
+		return ca_text(edit d:, p: pos, s: b"the key's name, `key` (string)")
+	if ca_in(x:, i:, names: b"message"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"data: string")
+		return ca_text(edit d:, p: pos, s: b"the message's `data` (string)")
+	if ca_in(x:, i:, names: b"error"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"message: string")
+		return ca_text(edit d:, p: pos, s: b"the error's `message` (string)")
+	if ca_in(x:, i:, names: b"pictureinpictureerror"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"message: string")
+		return ca_text(edit d:, p: pos, s: b"why the platform's window did not open or ended (string)")
+	if ca_in(x:, i:, names: b"hover"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"hovered: bool")
+		return ca_text(edit d:, p: pos, s: b"whether the pointer is over, `hovered` (bool)")
+	if ca_in(x:, i:, names: b"timeupdate"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"currentTime: number")
+		return ca_text(edit d:, p: pos, s: b"the media's `currentTime` (number)")
+	if ca_in(x:, i:, names: b"durationchange"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"duration: number")
+		return ca_text(edit d:, p: pos, s: b"the media's `duration` (number)")
+	if ca_in(x:, i:, names: b"select") and ca_control(x:, node:)==2:
+		if declaration: return ca_text(edit d:, p: pos, s: b"event: InputEvent")
+		return ca_text(edit d:, p: pos, s: b"the field's `InputEvent` (InputEvent)")
+	if ca_in(x:, i:, names: b"fullscreenchange"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"fullscreen: bool")
+		return ca_text(edit d:, p: pos, s: b"whether the media is now full screen (bool)")
+	if ca_in(x:, i:, names: b"select"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"selection: MarkdownSelection")
+		return ca_text(edit d:, p: pos, s: b"the editor's `selection` (MarkdownSelection)")
+	if ca_in(x:, i:, names: b"reorderdrop"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"item: string, before: option<string>")
+		return ca_text(edit d:, p: pos, s: b"`item` (string), `before` (option<string>)")
+	if ca_in(x:, i:, names: b"scroll"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"scrollLeft: number, scrollTop: number")
+		return ca_text(edit d:, p: pos, s: b"`scrollLeft` (number), `scrollTop` (number)")
+	if ca_in(x:, i:, names: b"resize"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"width: number, height: number")
+		return ca_text(edit d:, p: pos, s: b"`width` (number), `height` (number)")
+	if ca_in(x:, i:, names: b"pan"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"dx: number, dy: number")
+		return ca_text(edit d:, p: pos, s: b"`dx` (number), `dy` (number)")
+	if ca_in(x:, i:, names: b"panrelease"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"vx: number, vy: number")
+		return ca_text(edit d:, p: pos, s: b"`vx` (number), `vy` (number)")
+	if ca_in(x:, i:, names: b"detentrelease"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"target: number, velocity: number")
+		return ca_text(edit d:, p: pos, s: b"`target` (number), `velocity` (number)")
+	if ca_in(x:, i:, names: b"heightrelease"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"height: number, velocity: number")
+		return ca_text(edit d:, p: pos, s: b"`height` (number), `velocity` (number)")
+	if ca_in(x:, i:, names: b"transformgeometry"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"bw: number, bh: number, pw: number, ph: number")
+		return ca_text(edit d:, p: pos, s: b"`bw` (number), `bh` (number), `pw` (number), `ph` (number)")
+	if ca_in(x:, i:, names: b"transformrelease"):
+		if declaration: return ca_text(edit d:, p: pos, s: b"x: number, y: number, scale: number, vx: number, vy: number, vscale: number")
+		return ca_text(edit d:, p: pos, s: b"`x` (number), `y` (number), `scale` (number), `vx` (number), `vy` (number), `vscale` (number)")
+	return pos

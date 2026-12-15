@@ -1,0 +1,97 @@
+@export_abi
+pub fn game_space_run_trace(data: Slice[u8], linear, grouped: bool) -> u32:
+	facets no_gc
+	var runs: Arena[SpaceRun]=arena_new(0)
+	var spare: Arena[SpaceRun]=arena_new(0)
+	var items: Arena[SpaceItem]=arena_new(0)
+	var i: u32=0
+	var budget=SpaceRunBudget(active: 0, spares: 0)
+	let count=data.len/72
+	for j in 0..<count:
+		let a=j*72
+		let bad=game_space_run_group(edit runs:, edit spare:, edit items:, edit budget:, data:, a:, linear:, grouped:)
+		if bad!=0: return i+bad
+		i+=data.read_u32_le(a)
+	return 0
+
+fn game_space_run_group(edit runs: Arena[SpaceRun], edit spare: Arena[SpaceRun], edit items: Arena[SpaceItem], edit budget: SpaceRunBudget, data: Slice[u8], a: u32, linear, grouped: bool) -> u32:
+	facets no_gc
+	var i: u32=0
+	let n=data.read_u32_le(a)
+	let kind=data.read_u32_le(a+4)
+	let mask=data.read_u32_le(a+8)
+	let at=data.read_u32_le(a+12)
+	let id=data.read_u32_le(a+16)
+	let sides=as_u8(data.read_u32_le(a+20))
+	let lo=game_space_read_point(data:, at: a+24)
+	let hi=game_space_read_point(data:, at: a+36)
+	if grouped and n>1:
+		let found=game_space_run(runs:, mask:)
+		let pos=found.at
+		if not game_space_present(runs:, mask:, pos:): return 1
+		var run=runs.at(pos)
+		if found.compared!=data.read_u32_le(a+48) or data.read_u32_le(a+56)!=0 or data.read_u32_le(a+60)!=0: return 1
+		if data.read_u32_le(a+68)!=0 or game_space_layers(runs:)!=data.read_u32_le(a+64): return 1
+		if kind==0:
+			let first=SpaceItem(lo:, hi:, id:, sides:)
+			if at!=run.used or data.read_u32_le(a+52)!=0: return 1
+			if not game_space_append_range(edit items:, edit run:, first:, n:): return 1
+		else:
+			var moved: Arena[u32]=arena_new(0)
+			if kind!=1 or data.read_u32_le(a+52)!=1: return 1
+			if not game_space_take_range(edit items:, edit run:, at:, n:, edit moved:): return 1
+			for j in 0..<n:
+				if moved.at(j)!=id-j: return j+1
+		runs[pos]=run
+		return 0
+	for k in 0..<n:
+		i+=1
+		var c=game_space_run(runs:, mask:)
+		let f=game_space_find_mask(runs:, mask:)
+		var run=SpaceRun(mask:, base: 0, used: 0, room: 0)
+		if f.found: run=runs.at(f.at)
+		else if spare.len!=0: run=spare.at(spare.len-1)
+		if kind==0:
+			let item=SpaceItem(lo:, hi:, id: id+k, sides:)
+			let plan=game_space_reserve_item(find: f, count: runs.len, room: budget.active, spare_len: spare.len, spare_room: budget.spares, used: run.used, capacity: run.room, total: run.used, linear:)
+			if plan.cost.allocations!=data.read_u32_le(a+68) or plan.cost.growth!=as_u64(data.read_u32_le(a+56)): return i
+			if plan.cost.at!=at+k or plan.cost.masks!=(data.read_u32_le(a+60)!=0): return i
+			c=game_space_add_item(edit runs:, edit spare:, edit items:, edit budget:, mask:, item:, linear:)
+			if c.at!=at+k: return i
+		else:
+			if kind==1:
+				let drop=game_space_removal(find: f, used: run.used, at:, total: run.used, shifting: false, keep: false)
+				if drop.cost.error!=0 or drop.cost.moved!=data.read_u32_le(a+52) or drop.retire!=(data.read_u32_le(a+60)!=0): return i
+			c=game_space_edit_item(edit runs:, edit spare:, edit items:, mask:, at:, take: kind==1, lo:, hi:)
+			if c.moved>0 and c.at!=id-k: return i
+		if c.error!=0 or c.compared!=data.read_u32_le(a+48) or c.moved!=data.read_u32_le(a+52): return i
+		if c.growth!=as_u64(data.read_u32_le(a+56)) or c.masks!=(data.read_u32_le(a+60)!=0): return i
+		let layers=game_space_layers(runs:)
+		if c.allocations!=data.read_u32_le(a+68) or layers!=data.read_u32_le(a+64): return i
+	return 0
+
+pub fn test_space_member_callbacks() -> u32:
+	facets no_gc
+	let f=game_space_find_next(find: game_space_find_start(count: 1), mask: 7, observed: 7)
+	let before=game_space_find_next(find: game_space_find_start(count: 1), mask: 6, observed: 7)
+	let after=game_space_find_next(find: game_space_find_start(count: 1), mask: 8, observed: 7)
+	if before.at!=0 or after.at!=1 or before.found or after.found: return 10
+	let shifted=game_space_removal(find: f, used: 5, at: 1, total: 8, shifting: true, keep: false)
+	if shifted.first!=1 or shifted.source!=2 or shifted.cost.moved!=3 or shifted.total!=7: return 1
+	let keep=game_space_removal(find: f, used: 1, at: 0, total: 1, shifting: false, keep: true)
+	if keep.retire or not keep.cost.masks or keep.total!=0: return 2
+	let err=game_space_removal(find: f, used: 1, at: 1, total: 1, shifting: false, keep: false)
+	if err.cost.error!=11 or err.total!=1: return 3
+	if game_space_spread(0) or not game_space_spread(32): return 4
+	var ids: FixedArray[u32, 6]=fixed_new()
+	var order: FixedArray[u32, 6]=fixed_new()
+	let lo=SpacePoint3(x: f32_from_bits(9), y: f32_from_bits(2), z: f32_from_bits(7))
+	let hi=SpacePoint3(x: f32_from_bits(3), y: f32_from_bits(1), z: f32_from_bits(5))
+	let blank=game_space_blank()
+	let item=game_space_reshape_item(find: f, used: 1, at: 0, item: blank, lo:, hi:)
+	if game_space_item_bits(lo: item.lo, hi: item.hi, edit dst: ids.as_mut_slice().take_mut(5)): return 5
+	if not game_space_item_bits(lo: item.lo, hi: item.hi, edit dst: ids.as_mut_slice()): return 6
+	if game_space_listed(ids: ids.as_slice(), edit order: order.as_mut_slice().take_mut(5)): return 7
+	if not game_space_listed(ids: ids.as_slice(), edit order: order.as_mut_slice()): return 8
+	if order[0]!=4 or order[1]!=1 or order[2]!=3 or order[3]!=5 or order[4]!=2 or order[5]!=0: return 9
+	return 0

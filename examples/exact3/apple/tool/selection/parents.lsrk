@@ -1,0 +1,96 @@
+// The stamp iterator visits each nonempty parent edge in node, region,
+// component use and slot order. A leaf's own state is handled elsewhere.
+fn at_selection_has_parent(sites: Slice[u32], nodes, bindings: Slice[u8], table, stride: u32, hidden: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<sites[table]:
+		let parent=sites[sites[table+1]+i*stride]
+		if parent==PLAN_NONE: continue
+		let pos=parent*33
+		if not hidden:
+			if nodes[pos]==1: return true
+			continue
+		let first=nodes.read_u32_le(pos+13)
+		let n=nodes.read_u32_le(pos+17)
+		let rest=bindings.tail(first*12)
+		if at_selection_has_prop(bindings: rest.take(n*12), id: 31): return true
+	return false
+
+fn at_selection_containers(sites: Slice[u32], nodes, bindings: Slice[u8], hidden: bool) -> bool:
+	facets no_gc, fuel
+	if at_selection_has_parent(sites:, nodes:, bindings:, table: 0, stride: 10, hidden:): return true
+	if at_selection_has_parent(sites:, nodes:, bindings:, table: 6, stride: 3, hidden:): return true
+	if at_selection_has_parent(sites:, nodes:, bindings:, table: 10, stride: 3, hidden:): return true
+	return at_selection_has_parent(sites:, nodes:, bindings:, table: 14, stride: 3, hidden:)
+
+@export_abi
+pub fn at_selection_inline_paragraphs(sites: Slice[u32], nodes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_containers(sites:, nodes:, bindings: b"", hidden: false)
+
+@export_abi
+pub fn at_selection_accessibility_hidden(sites: Slice[u32], nodes, bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_containers(sites:, nodes:, bindings:, hidden: true)
+
+@export_abi
+pub fn at_selection_alerts(bindings, pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]!=0: continue
+		let id=bindings.read_u16_le(at+1)
+		if id==69 or id==46 or id==45: return true
+		if id==33 and at_selection_names_role(bindings:, at:, pool:, spans:, text:, query: 24): return true
+		if id==21 and at_selection_names_role(bindings:, at:, pool:, spans:, text:, query: 8): return true
+	return false
+
+// A dynamic type might be search. A dynamic tag cannot establish a
+// header. Prompt adoption uses the raw authored role and includes self.
+fn at_selection_matches_node(nodes, bindings: Slice[u8], pos, prop: u32, derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=nodes.read_u32_le(pos+13)
+	let n=nodes.read_u32_le(pos+17)
+	for j in 0..<n:
+		let at=(first+j)*12
+		if bindings[at]!=0 or bindings.read_u16_le(at+1)!=prop: continue
+		if prop==21:
+			if at_selection_names_role(bindings:, at:, pool:, spans:, text:, query: 8): return true
+			continue
+		let id=at_selection_binding_literal(bindings:, p: at, derives:, pool:)
+		if prop==15:
+			if id==PLAN_NONE or at_selection_string_matches(spans:, text:, id:, word: b"search", fold: false): return true
+		else:
+			if id!=PLAN_NONE and at_selection_string_matches(spans:, text:, id:, word: b"header", fold: false): return true
+	return false
+
+fn at_selection_field_ancestor(sites: Slice[u32], nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], search: bool, edit scratch: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<sites[0]:
+		let pos=i*33
+		if nodes[pos]!=5: continue
+		var start=i
+		var first=PLAN_NONE
+		var prop: u32=21
+		if search:
+			if not at_selection_matches_node(nodes:, bindings:, pos:, prop: 15, derives:, pool:, spans:, text:): continue
+			let off=cp_sites_node(p: sites, id: i)
+			start=sites[off]
+			first=sites[off+1]
+			prop=33
+		let status=cp_ancestor_nodes(p: sites, start:, first:, edit dst: scratch)
+		if status==2: return 2
+		if status!=0: return 3
+		for j in 0..<scratch[0]:
+			if at_selection_matches_node(nodes:, bindings:, pos: scratch[j+1]*33, prop:, derives:, pool:, spans:, text:): return 1
+	return 0
+
+@export_abi
+pub fn at_selection_prompt_fields(sites: Slice[u32], nodes, bindings: Slice[u8], pool, spans, text: Slice[u8], edit scratch: Slice[u32]) -> u32:
+	facets fuel
+	return at_selection_field_ancestor(sites:, nodes:, bindings:, derives: sites.take(0), pool:, spans:, text:, search: false, edit scratch:)
+
+@export_abi
+pub fn at_selection_header_search(sites: Slice[u32], nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], router: bool, edit scratch: Slice[u32]) -> u32:
+	facets fuel
+	if not router: return 0
+	return at_selection_field_ancestor(sites:, nodes:, bindings:, derives:, pool:, spans:, text:, search: true, edit scratch:)

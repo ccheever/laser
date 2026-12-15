@@ -1,0 +1,178 @@
+// Fields of checked rows are described by tree/schema.lsrk. These two
+// records have an explicit visitor order different from storage order.
+fn cs_walk_field(kind, i: u32) -> u32:
+  if kind==39:
+    if i>=11 and i<=13: return i+2
+    if i==14 or i==15: return i-3
+  if kind==98:
+    if i==1: return 2
+    if i==2: return 1
+  return i
+
+@export_abi
+pub fn cs_step_span(root: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let end=rows[root*4+3]
+  return as_u32(cells[end-1])
+
+// Work backwards over each row to put its first field on top. The map
+// log records only maps whose keys can change. One spare word holds its
+// length. Empty expression tables issue a synthetic request on the pair.
+@export_abi
+pub fn cs_visit_spans(root: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit stack: Slice[u32], edit requests: Slice[u32], edit maps: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if stack.len==0 or maps.len==0: return CS_NONE
+  stack[0]=root
+  var top: u32=1
+  var n: u32=0
+  var m: u32=0
+  let fields=CS_TREE_FIELDS
+  while top!=0:
+    top=top-1
+    let id=stack[top]
+    let kind=rows[id*4]
+    let s=cs_walk_start(id:, rows:)
+    if kind==2 or (kind==175 and cs_walk_len(id: as_u32(cells[s+1]), ranges:)==0):
+      if n>=requests.len: return CS_NONE
+      requests[n]=id
+      n+=1
+      continue
+    let shape=cs_tree_shape(kind:, tag: cs_walk_tag(id:, rows:))
+    let count=shape.end-shape.start
+    for j in 0..<count:
+      let i=cs_walk_field(kind:, i: count-1-j)
+      let pos=(shape.start+i)*2
+      let ty=fields[pos]
+      if ty!=2 and (ty<13 or ty>201): continue
+      let child=as_u32(cells[s+i])
+      if child==CS_NONE: continue
+      if fields[pos+1]<2:
+        if top>=stack.len: return CS_NONE
+        stack[top]=child
+        top+=1
+      else:
+        if ty==173 or ty==174 or ty==175 or ty==186:
+          // Expression ranges also contain lists of pairs (173), but
+          // only NameSpans owns maps of such pairs.
+          if ty!=173 or kind==16:
+            if m+1>=maps.len: return CS_NONE
+            m+=1
+            maps[m]=child
+        let len=cs_walk_len(id: child, ranges:)
+        if len>stack.len-top: return CS_NONE
+        for k in 0..<len:
+          stack[top]=edges[ranges[child*2+1]-1-k]
+          top+=1
+  maps[0]=m
+  return n
+
+@export_abi
+pub fn cs_span_request(id: u32, rows: Slice[u32], cells: Slice[u64]) -> CsSpan:
+  let s=cs_walk_start(id:, rows:)
+  if rows[id*4]==175:
+    return CsSpan(line: 1, col: 1, end_col: 1, source_id: as_u32(cells[s]), expression: 0)
+  return CsSpan(line: as_u32(cells[s]), col: as_u32(cells[s+1]), end_col: as_u32(cells[s+2]), source_id: as_u32(cells[s+3]), expression: as_u32(cells[s+4]))
+
+fn cs_walk_compare(a, b: u32, rows: Slice[u32], cells: Slice[u64]) -> i32:
+  facets fuel
+  let x=cs_walk_start(id: a, rows:)
+  let y=cs_walk_start(id: b, rows:)
+  if rows[a*4]==175:
+    if cells[x]<cells[y]: return -1
+    if cells[x]>cells[y]: return 1
+    return 0
+  let u=cs_walk_start(id: as_u32(cells[x]), rows:)
+  let v=cs_walk_start(id: as_u32(cells[y]), rows:)
+  for i in 0..<4:
+    if cells[u+i]<cells[v+i]: return -1
+    if cells[u+i]>cells[v+i]: return 1
+  return 0
+
+// Insert in place, retaining the last entry on a key collision. The
+// usual source-only edit leaves sorted keys and takes one comparison.
+fn cs_walk_rekey(list: u32, rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32]) -> bool:
+  facets fuel
+  let lo=ranges[list*2]
+  let hi=ranges[list*2+1]
+  var end=lo
+  for i in lo..<hi:
+    let entry=edges[i]
+    if rows[entry*4]==175:
+      let slot=cs_walk_start(id: entry, rows:)
+      let pairs=as_u32(cells[slot+1])
+      if ranges[pairs*2]<ranges[pairs*2+1]:
+        let first=edges[ranges[pairs*2]]
+        let key=as_u32(cells[cs_walk_start(id: first, rows:)])
+        cells[slot]=cells[cs_walk_start(id: key, rows:)+3]
+    var pos=end
+    var same=false
+    while pos>lo:
+      let cmp=cs_walk_compare(a: entry, b: edges[pos-1], rows:, cells:)
+      if cmp>0: break
+      pos=pos-1
+      if cmp==0:
+        same=true
+        break
+    if not same:
+      var j=end
+      while j>pos:
+        edges[j]=edges[j-1]
+        j=j-1
+      end+=1
+    edges[pos]=entry
+  ranges[list*2+1]=end
+  return true
+
+@export_abi
+pub fn cs_spans_commit(rows, requests, replies, maps: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit edges: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if maps.len==0 or maps[0]>=maps.len: return false
+  if replies.len%5!=0 or replies.len/5!=requests.len: return false
+  for i in 0..<requests.len:
+    let id=requests[i]
+    let start=cs_walk_start(id:, rows:)
+    if rows[id*4]==175:
+      cells[start]=as_u64(replies[i*5+3])
+    else:
+      for j in 0..<5:
+        cells[start+j]=as_u64(replies[i*5+j])
+  let n=maps[0]
+  for i in 0..<n:
+    let _=cs_walk_rekey(list: maps[i+1], rows:, edit cells:, edit ranges:, edit edges:)
+  return true
+
+// An open VisitSpans implementation is an opaque host effect. Request
+// members in order, or no members for a leaf or an absent option.
+@export_abi
+pub fn cs_walk_dispatch(count, at: u32) -> u32:
+  if at>=count: return CS_NONE
+  return at
+
+// For a caller-defined key the host supplies Ord. K selects the pair to
+// compare, shifts the sorted prefix and keeps the last equal entry.
+// Start with a zeroed cursor and reply 0. For a comparison reply -1,
+// 0 or 1. On completion status is CS_NONE and value is the live count.
+record CsWalkMap:
+  next: u32
+  end: u32
+  pos: u32
+
+@export_abi
+pub fn cs_walk_map_step(edit cursor: CsWalkMap, edit order: Slice[u32], reply: i32) -> CsResult:
+  facets fuel
+  if cursor.next==order.len: return CsResult(status: CS_NONE, value: cursor.end)
+  if cursor.pos!=0 and reply<0:
+    cursor.pos=cursor.pos-1
+    if cursor.pos!=0: return CsResult(status: cursor.next, value: order[cursor.pos-1])
+  if cursor.pos!=0 and reply==0:
+    order[cursor.pos-1]=cursor.next
+  else:
+    var j=cursor.end
+    while j>cursor.pos:
+      order[j]=order[j-1]
+      j=j-1
+    order[cursor.pos]=cursor.next
+    cursor.end+=1
+  cursor.next+=1
+  cursor.pos=cursor.end
+  if cursor.next==order.len: return CsResult(status: CS_NONE, value: cursor.end)
+  return CsResult(status: cursor.next, value: order[cursor.pos-1])

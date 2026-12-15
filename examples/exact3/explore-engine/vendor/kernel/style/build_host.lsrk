@@ -1,0 +1,21 @@
+// A request holds an operation and a key into the build path table.
+// 1 register input, 2 read, 3 generate, 4 environment, 5 publish,
+// 6 done, 7 failure, 8 canceled. No request outlives the build.
+@export_abi
+fn ks_build_action(previous: KsRequest, completion: u32) -> KsRequest:
+	let canceled=KsRequest(op: 8, key: 0, first: 0, count: 0)
+	let op=previous.op
+	if op>=6 and op<=8: return previous
+	if completion>1: return canceled
+	if completion==1:
+		if op>=2 and op<=5: return KsRequest(op: 7, key: as_u64(op)+4, first: 0, count: 0)
+		return canceled
+	if op==0: return KsRequest(op: 1, key: 0, first: 0, count: 0)
+	if op==1:
+		if previous.key<3: return KsRequest(op: 1, key: previous.key+1, first: 0, count: 0)
+		if previous.key==3: return KsRequest(op: 2, key: 2, first: 0, count: 0)
+	if op==2: return KsRequest(op: 3, key: 0, first: 0, count: 0)
+	if op==3: return KsRequest(op: 4, key: 4, first: 0, count: 0)
+	if op==4: return KsRequest(op: 5, key: 5, first: 0, count: 0)
+	if op==5: return KsRequest(op: 6, key: 0, first: 0, count: 0)
+	return canceled

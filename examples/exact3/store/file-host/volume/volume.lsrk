@@ -1,0 +1,60 @@
+@export_abi
+pub fn fh_own_name(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0: return false
+	if name[0]!=108 and name[0]!=114: return false
+	return fh_core_decimal(s: name.tail(1), canonical: true)
+
+@export_abi
+pub fn fh_volume_has(number: u32, run: bool, segment: bool, pending: bool) -> bool:
+	return number<2 or run or segment or pending
+
+@export_abi
+pub fn fh_volume_known(run: bool, besides: bool, measured: bool) -> bool:
+	return not run or (not besides and measured)
+
+fn fh_volume_round(number: u64, step: u64) -> u64:
+	if step==0: return number
+	let tail=number%step
+	if tail==0: return number
+	return number+%(step-%tail)
+
+@export_abi
+pub fn fh_needed_extent(physical: u64, delta: u64, kept: u64) -> u64:
+	let end=fh_volume_round(number: physical, step: 4096)+%delta
+	if kept>18446744073709551615-end: return 18446744073709551615
+	return end+kept
+
+// 1 Busy, 2 Full, 3 already allocated. All other answers are
+// multiples of STEP and request a resize. Wait takes precedence.
+@export_abi
+pub fn fh_volume_admit(need: u64, wait: u64, allocated: u64, available: u64) -> u64:
+	if need>wait: return 1
+	if need<=allocated: return 3
+	let extent=fh_volume_round(number: need, step: 1048576)
+	if extent-%allocated>available: return 2
+	return extent
+
+@export_abi
+pub fn fh_run_from(written: u64, reserved: u64) -> u64:
+	let aligned=fh_volume_round(number: written, step: 4096)
+	if aligned<reserved: return reserved
+	return aligned
+
+// The latch can replace an absorbed failure but cannot replace a
+// refusal which the engine has already returned.
+@export_abi
+pub fn fh_volume_latched(success: bool, failed: bool) -> bool:
+	return success and failed
+
+// An armed failure is made visible to the stop record first. Then
+// 0 returns the result, 1 returns the stop, 2 unwinds created files.
+@export_abi
+pub fn fh_volume_settle(stopped: bool, refused: bool) -> u32:
+	if stopped: return 1
+	if refused: return 2
+	return 0
+
+@export_abi
+pub fn fh_sweep_once(swept: bool, disabled: bool) -> bool:
+	return not swept and not disabled

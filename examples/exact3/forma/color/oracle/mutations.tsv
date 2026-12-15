@@ -1,0 +1,96 @@
+icon	source_start	not s.eq_at(begin,b"icon(")	false
+icon	component_end	s[end-1]!=41	s[end-1]==41
+icon	whitespace	if forma_skip(s:, start:, stop:)==stop:	if false:
+icon	quote	if s[i]==34:	if s[i]==39:
+icon	svg_dot	or forma_equal(a: piece,b: b".")	or false
+icon	svg_parent	or forma_equal(a: piece,b: b"..")	or false
+icon	windows	if c==92 or c==58:	if c==92:
+icon	symbol	slot==0 and c==46	slot==0 and c==47
+icon	material	slot==1 and c==95	slot==1 and c==94
+icon	duplicate_source	if fields[2*slot]!=0:	if false:
+icon	requires_source	fields[0]==0 and fields[4]==0	fields[0]==0 or fields[4]==0
+icon	misplaced	text.len-start>=5	text.len-start>5
+icon	icon_alias	if result==0xfffffffe: result=i+1	if result==0xfffffffe: result=1
+icon	first_valid	work[prior-1]==0 and work[i]!=0	work[prior-1]==0 and work[i]==0
+icon	name_check	byte: 46)==name.len	byte: 46)!=name.len
+icon	duplicates	if prior!=0: work[i]=1	if prior==0: work[i]=1
+icon	reject_whens	if s.read_u32_le(row+12)!=0:	if s.read_u32_le(row+12)==0:
+icon	asset_location	pos: a,v: s.read_u32_le(row+24)	pos: a,v: s.read_u32_le(row+16)
+icon	diagnostic_at_value	if code==5: field+=8	if code==5: field+=0
+index	collision	if j==count: j=0	if j==count: j=1
+index	utf8_key_space	if forma_white(as_u32(forma_next(s:,at: i)))	if false
+params	short_name	let h=forma_last(s:,byte: 35)	let h=forma_last(s:,byte: 46)
+params	icons_empty	and icons==0	and icons!=0
+params	identity	if end==name.len: continue	if end!=name.len: continue
+params	full_match	return tab[full+2]-1	return tab[full+2]
+params	ambiguous	if tab[p+2]!=1:	if tab[p+2]==1:
+params	unknown	if tab[k+2]==0: return FORMA_SHORT	if tab[k+2]==0: return 0
+params	called_sort	d: tab[b]+tab[b+1])==2	d: tab[b]+tab[b+1])==0
+params	dedup	if tab[p+2]!=i: continue	if false: continue
+placement	scoped	word.len>6	word.len>16
+placement	icon_kind	b"icon"	b"icOn"
+placement	own_join	if tab[slot+2]==0:	if tab[slot+2]!=0:
+placement	override_line	row=edit_row+8	row=edit_row+12
+placement	compiled_default	else if s.read_u32_le(q+16)!=0:	else if false:
+placement	scope_default	v=tab[p+2]+12	v=tab[p+2]+8
+placement	prefix	v: 7+key.len+second.len	v: 8+key.len+second.len
+params	param_line	536870912	536870913
+view	red_channel	rgb<<8	rgb<<7
+view	byte_alpha	alpha*255.0	alpha*254.0
+view	clip_parse	if parsed.tag==2:	if false:
+view	wide_tag	if s.read_u32_le(0)==1:	if false:
+view	pair_side	if tag==2 and dark:	if tag==2 and not dark:
+view	pair_css	b"light-dark("	b"light-Dark("
+view	both_sides	if op==14 or op==15:	if op==14:
+view	view_host	value.tail(8).take(value.read_u32_le(4))	value.tail(8).take(0)
+arithmetic	hue_units	n*0.9	n*0.8
+arithmetic	radians	n*57.29577951308232	n*57.0
+arithmetic	turns	n*360.0	n*359.0
+arithmetic	channel_none	word: b"none"	word: b"nope"
+arithmetic	unknown_component	x.read_u32_le(p)!=2	x.read_u32_le(p)!=1
+arithmetic	missing_hue	if (ch.missing&(1<<k))!=0:	if false:
+arithmetic	add_terms	f64_from_bits(w[f+3])+term	f64_from_bits(w[f+3])-term
+arithmetic	factor_product	f64_to_bits(b*a)	f64_to_bits(b+a)
+arithmetic	quotient	scale=1.0/b	scale=b
+arithmetic	pct_scale	v=v/100.0*slot	v=v/101.0*slot
+arithmetic	clamp_count	kind==3 and i!=2	kind==3 and i!=1
+arithmetic	same_units	if w[f+2]!=w[f+5]:	if false:
+arithmetic	nonfinite	if (f64_to_bits(v)&0x7ff0000000000000)==0x7ff0000000000000:	if false:
+arithmetic	reduce_min	if kind==1: w[f+10]	if kind==2: w[f+10]
+channels	absolute_space	word: b"rec2100-pq"	word: b"rec2100-px"
+channels	srgb_range	if bytes: return 255.0	if bytes: return 254.0
+channels	legacy_commas	mask!=0 and mask!=7	mask!=0 or mask!=7
+channels	alpha_count	next==stop or s.read_u32_le(next+4)!=stop	next!=stop or s.read_u32_le(next+4)!=stop
+channels	three_channels	if count!=3:	if count!=4:
+channels	gray_threshold	threshold=0.0015	threshold=0.0
+channels	relative_byte	rgb.x/255.0	rgb.x/256.0
+channels	unclamped	v: c.z,period: 360.0	v: c.z,period: 359.0
+channels	relative_keyword	word: b"from"	word: b"frob"
+fold	bad_literal	if parsed.tag==3:	if parsed.tag==2:
+fold	named_role	if t==8:	if t==7:
+fold	type_kind	b"not a colour: a type	b"not a colour: a Type
+fold	missing_name	tag: 3,word: text	tag: 1,word: text
+fold	child_first	if start==end or	if start!=end or
+fold	two_sides	if dark==0:	if dark!=0:
+fold	contrast_threshold	if 1.05/(l+0.05)>=	if 1.05/(l+0.05)<
+fold	native_asset	b"named:"	b"asset:"
+fold	web_braces	name[i]==123 or name[i]==125	name[i]==123 or name[i]==124
+fold	platform_order	(seen&flag)!=0	(seen&flag)==0
+fold	platform_fallback	fallback.read_u32_le(4)!=1	fallback.read_u32_le(4)==1
+fold	var_message	b"a token is named bare	b"a token is named Bare
+fold	depth_limit	b"a chain of tokens naming	b"A chain of tokens naming
+fold	release_guard	if frames[frame+2]!=0:	if false:
+mix	hue_carry	a.missing&b.missing	a.missing|b.missing
+mix	weighted_alpha	a.alpha+(b.alpha-a.alpha)*t	a.alpha+(b.alpha-a.alpha)*(1.0-t)
+mix	named_method	(packed>>8)!=n	(packed>>8)==n
+mix	mix_zero	var t=0.5	var t=0.0
+mix	share_remaining	100.0-specified	99.0-specified
+mix	over_total	sum/100.0	sum/101.0
+mix	weight_range	weight>100.0	weight>101.0
+mix	infer_space	var how: u32=11	var how: u32=0
+mix	reject_two_weights	if pct!=FORMA_SHORT:	if pct==FORMA_SHORT:
+mix	weight_type	slot: -1.0	slot: 1.0
+mix	step_ratio	t=weight/total	t=total/weight
+mix	both_gray	and (prior&bit)==0	and (prior&bit)==0 or missing!=0 and prior!=0 and v!=0.0
+mix	empty_last	while at<=stop:	while at<stop:
+mix	empty_after_method	if at>stop or (at==start and start==stop):	if at>=stop:

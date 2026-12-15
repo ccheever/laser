@@ -1,0 +1,35 @@
+@export_abi
+pub fn te_joining(s: u32) -> bool:
+	return s==TT_SC_Arabic or s==TT_SC_Syriac or s==TT_SC_Mongolian or s==TT_SC_Nko or s==TT_SC_Mandaic or s==TT_SC_PhagsPa or s==TT_SC_Manichaean or s==TT_SC_PsalterPahlavi or s==TT_SC_Adlam or s==TT_SC_HanifiRohingya or s==TT_SC_Sogdian or s==TT_SC_OldUyghur
+
+@export_abi
+pub fn te_hidden(c: u32) -> bool:
+	return c==0xad or c==0x200b or c==0x2060 or c==0xfeff or c==0x61c or c==0x200e or c==0x200f or (c>=0x202a and c<=0x202e) or (c>=0x2066 and c<=0x2069)
+
+// A flag byte carries both unsafe-to-break and unsafe-to-concat.
+@export_abi
+pub fn te_pack_safe(flags: Slice[u8], n, clusters: u32, edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if n>flags.len or n>clusters or (n>0 and (n-1)/64>=words.len): return 4
+	var safe: u32=0
+	for i in 0..<n:
+		if (i&63)==0: words[i/64]=0
+		if flags[i]==0:
+			safe+=1
+			words[i/64]=words[i/64]|(as_u64(1)<<(i&63))
+	if safe==0: return 0
+	if safe==clusters: return 1
+	if n<=64: return 2
+	return 3
+
+@export_abi
+pub fn te_bit_safe(words: Slice[u64], idx: u32) -> bool:
+	if idx/64>=words.len: return false
+	return ((words[idx/64]>>(idx&63))&1)!=0
+
+@export_abi
+pub fn te_line_source(whole_run, join_start, join_end, hyphen, left_safe, right_safe: bool) -> u32:
+	let whole=whole_run and (join_start or join_end)
+	if not hyphen and (left_safe or (whole and join_start)) and (right_safe or (whole and join_end)) and (whole or (not join_start and not join_end)): return 0
+	if whole: return 1
+	return 2

@@ -1,0 +1,85 @@
+fn te_replay_graphemes(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 8192]=fixed_new()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	var p: u32=0
+	for j in 0..<count:
+		let n=data.read_u32_le(p)
+		let expected=data.read_u32_le(p+4)
+		p+=8
+		let tail=data.tail(p)
+		let text=tail.take(n)
+		p+=n
+		let written=te_grapheme_boundaries(text:, edit dst:)
+		if written!=as_i64(expected): return false
+		for i in 0..<expected:
+			if dst[i]!=data.read_u32_le(p): return false
+			p+=4
+		var state=te_grapheme_new()
+		var at: u32=0
+		while at<n:
+			let decoded=base_scalar(s: text, at:)
+			let split=te_grapheme_advance(edit state:, cp: as_u32(decoded))
+			if te_flag(split)!=data[p]: return false
+			p+=1
+			at=as_u32(decoded>>32)
+	return p==data.len
+
+@export_abi
+fn test_te_grapheme_refusal() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32, 2]=fixed_new()
+	let dst: MutSlice[u32]=buf.as_mut_slice()
+	dst[0]=77
+	if te_grapheme_boundaries(text: b"\x80", edit dst:)!=-1: return false
+	if te_grapheme_boundaries(text: b"x\xf4\x90\x80\x80", edit dst:)!=-1: return false
+	if dst[0]!=77: return false
+	if te_grapheme_boundaries(text: b"ab", edit dst:)!=-2: return false
+	if te_grapheme_boundaries(text: b"abc", edit dst:)!=-2: return false
+	if te_grapheme_boundaries(text: b"a", edit dst:)!=2: return false
+	return dst[0]==0 and dst[1]==1
+
+fn te_replay_schedule(data: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 1024]=fixed_new()
+	let dst: MutSlice[u32]=slots.as_mut_slice()
+	var p: u32=0
+	for i in 0..<count:
+		var work=TeWork(steps: as_u8(data.read_u32_le(p)), scheduled: 1, releases: 7)
+		let polls=data.read_u32_le(p+4)
+		let steps=data.read_u32_le(p+8)
+		let bytes=data.read_u32_le(p+12)
+		let n=data.read_u32_le(p+16)
+		p+=20
+		let extra=data.tail(p)
+		let text=extra.take(bytes)
+		p+=bytes
+		var state=te_grapheme_new()
+		var cursor=te_grapheme_start(text)
+		for j in 0..<polls:
+			let r=te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst:)
+			if j+1<polls:
+				if r!=0 or cursor.pending!=1 or cursor.done!=0: return false
+			else:
+				if r!=as_i64(n) or cursor.done!=1: return false
+		if as_u32(work.steps)!=steps or work.releases!=7: return false
+		for j in 0..<n:
+			if dst[j]!=data.read_u32_le(p): return false
+			p+=4
+	return p==data.len
+
+@export_abi
+fn test_te_grapheme_resume_after_refusal() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u32, 1]=fixed_new()
+	var big: FixedArray[u32, 4]=fixed_new()
+	let text=b"abc"
+	var cursor=te_grapheme_start(text)
+	var state=te_grapheme_new()
+	var work=TeWork(steps: 254, scheduled: 1, releases: 7)
+	if te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst: small.as_mut_slice())!=0: return false
+	if te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst: small.as_mut_slice())!=-2: return false
+	if cursor.written!=0 or cursor.byte!=0 or work.steps!=1: return false
+	if te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst: big.as_mut_slice())!=4: return false
+	if te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst: big.as_mut_slice())!=4: return false
+	return work.steps==1 and big[3]==3 and cursor.done==1

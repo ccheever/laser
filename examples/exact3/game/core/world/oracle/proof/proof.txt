@@ -1,0 +1,509 @@
+start 4
+tick 0
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 7898760784425594191
+loaded 7898760784425594191
+opened 7898760784425594191
+drop_loaded
+drop_opened
+tick 1
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9057896009163841572
+loaded 9057896009163841572
+opened 9987484457157743715
+mismatch
+drop_loaded
+drop_opened
+start 4
+tick 0
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 15796620425142368463
+loaded 15796620425142368463
+opened 15796620425142368463
+drop_loaded
+drop_opened
+tick 1
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 15532299711965349633
+loaded 15532299711965349633
+opened 15532299711965349633
+drop_loaded
+drop_opened
+tick 2
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9707524782987586520
+loaded 2207411643644065558
+opened 9707524782987586520
+mismatch
+drop_loaded
+drop_opened
+start 8
+tick 0
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 6465062079200653842
+loaded 6465062079200653842
+opened 6465062079200653842
+drop_loaded
+drop_opened
+tick 1
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 2447051049901626171
+loaded 2447051049901626171
+opened 2447051049901626171
+drop_loaded
+drop_opened
+tick 2
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9812709902654136615
+loaded 9812709902654136615
+opened 9812709902654136615
+drop_loaded
+drop_opened
+tick 3
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 5922831500994527424
+loaded 5922831500994527424
+opened 5922831500994527424
+drop_loaded
+drop_opened
+tick 4
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 11897515458338014624
+loaded 11897515458338014624
+opened 11897515458338014624
+drop_loaded
+drop_opened
+tick 5
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 13383259667817939641
+loaded 13383259667817939641
+opened 13383259667817939641
+drop_loaded
+drop_opened
+tick 6
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 10262584743733834184
+loaded 10262584743733834184
+opened 10262584743733834184
+drop_loaded
+drop_opened
+tick 7
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9035814740652428939
+loaded 9035814740652428939
+opened 9035814740652428939
+drop_loaded
+drop_opened
+done
+start 8
+tick 0
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 13359519642388182335
+loaded 13359519642388182335
+opened 13359519642388182335
+drop_loaded
+drop_opened
+tick 1
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 13792842296651962959
+loaded 7426085696879256754
+opened 7426085696879256754
+mismatch
+drop_loaded
+drop_opened
+start 0
+done
+start 5
+tick 0
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 13359519642388182335
+loaded 13359519642388182335
+opened 13359519642388182335
+drop_loaded
+drop_opened
+tick 1
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 13792842296651962959
+loaded 7426085696879256754
+opened 7426085696879256754
+mismatch
+drop_loaded
+drop_opened
+start 2
+tick 2
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 7809458247737595670
+loaded 13524522357669397617
+opened 13524522357669397617
+mismatch
+drop_loaded
+drop_opened
+start 5
+tick 3
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 4053235253309244069
+loaded 2919753522772590231
+opened 2919753522772590231
+mismatch
+drop_loaded
+drop_opened
+start 2
+tick 4
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 11131385590954805602
+loaded 8799398512035322734
+opened 8799398512035322734
+mismatch
+drop_loaded
+drop_opened
+start 0
+done
+start 5
+tick 0
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 6465062079200653842
+loaded 6465062079200653842
+opened 6465062079200653842
+drop_loaded
+drop_opened
+tick 1
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 2447051049901626171
+loaded 2447051049901626171
+opened 2447051049901626171
+drop_loaded
+drop_opened
+tick 2
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9812709902654136615
+loaded 9812709902654136615
+opened 9812709902654136615
+drop_loaded
+drop_opened
+tick 3
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 5922831500994527424
+loaded 5922831500994527424
+opened 5922831500994527424
+drop_loaded
+drop_opened
+tick 4
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 11897515458338014624
+loaded 11897515458338014624
+opened 11897515458338014624
+drop_loaded
+drop_opened
+done
+start 5
+tick 5
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 13383259667817939641
+loaded 13383259667817939641
+opened 13383259667817939641
+drop_loaded
+drop_opened
+tick 6
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 10262584743733834184
+loaded 10262584743733834184
+opened 10262584743733834184
+drop_loaded
+drop_opened
+tick 7
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9035814740652428939
+loaded 9035814740652428939
+opened 9035814740652428939
+drop_loaded
+drop_opened
+tick 8
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 14428367209263909183
+loaded 14428367209263909183
+opened 14428367209263909183
+drop_loaded
+drop_opened
+tick 9
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 12788494557193444710
+loaded 12788494557193444710
+opened 12788494557193444710
+drop_loaded
+drop_opened
+done
+start 5
+tick 10
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 3576610089690748755
+loaded 3576610089690748755
+opened 3576610089690748755
+drop_loaded
+drop_opened
+tick 11
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 9555555978224408720
+loaded 9555555978224408720
+opened 9555555978224408720
+drop_loaded
+drop_opened
+tick 12
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 11548428350854583551
+loaded 11548428350854583551
+opened 11548428350854583551
+drop_loaded
+drop_opened
+tick 13
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 11389100325104763927
+loaded 11389100325104763927
+opened 11389100325104763927
+drop_loaded
+drop_opened
+tick 14
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 3602615558066375382
+loaded 3602615558066375382
+opened 3602615558066375382
+drop_loaded
+drop_opened
+done
+start 2
+tick 15
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 1843876723823080283
+loaded 1843876723823080283
+opened 1843876723823080283
+drop_loaded
+drop_opened
+tick 16
+open
+clear_opened
+load
+clear_loaded
+step_loaded
+step_opened
+step_kept
+kept 6796131187918676285
+loaded 6796131187918676285
+opened 6796131187918676285
+drop_loaded
+drop_opened
+done

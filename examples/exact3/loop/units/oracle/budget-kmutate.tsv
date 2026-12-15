@@ -1,0 +1,353 @@
+file	line	class	was	became	result	seconds	source
+budget.lsrk	5	1	a==b	false	refused	6	if a==b: return 1
+budget.lsrk	5	1	a==b	true	refused	6	if a==b: return 1
+budget.lsrk	5	1	==	!=	refused	5	if a==b: return 1
+budget.lsrk	5	3	1	2	refused	4	if a==b: return 1
+budget.lsrk	5	3	1	0	refused	4	if a==b: return 1
+budget.lsrk	6	1	a==0xffffffffffffffff	true	refused	5	if a==0xffffffffffffffff: return 0
+budget.lsrk	6	1	a==0xffffffffffffffff	false	refused	5	if a==0xffffffffffffffff: return 0
+budget.lsrk	6	1	==	!=	refused	5	if a==0xffffffffffffffff: return 0
+budget.lsrk	6	3	0xffffffffffffffff	0xfffffffffffffffe	refused	5	if a==0xffffffffffffffff: return 0
+budget.lsrk	6	3	0xffffffffffffffff	0x10000000000000000	refused	0	if a==0xffffffffffffffff: return 0
+budget.lsrk	6	3	0	1	refused	4	if a==0xffffffffffffffff: return 0
+budget.lsrk	7	1	b==0xffffffffffffffff	true	refused	6	if b==0xffffffffffffffff: return 2
+budget.lsrk	7	1	==	!=	refused	6	if b==0xffffffffffffffff: return 2
+budget.lsrk	7	1	b==0xffffffffffffffff	false	refused	4	if b==0xffffffffffffffff: return 2
+budget.lsrk	7	3	2	1	refused	4	if b==0xffffffffffffffff: return 2
+budget.lsrk	7	3	2	3	refused	5	if b==0xffffffffffffffff: return 2
+budget.lsrk	7	3	0xffffffffffffffff	0x10000000000000000	refused	0	if b==0xffffffffffffffff: return 2
+budget.lsrk	7	3	0xffffffffffffffff	0xfffffffffffffffe	refused	4	if b==0xffffffffffffffff: return 2
+budget.lsrk	8	2	>>	<<	refused	5	let left=text.tail(as_u32(a>>32)).take(as_u32(a))
+budget.lsrk	8	3	32	31	refused	4	let left=text.tail(as_u32(a>>32)).take(as_u32(a))
+budget.lsrk	8	3	32	33	refused	5	let left=text.tail(as_u32(a>>32)).take(as_u32(a))
+budget.lsrk	9	2	>>	<<	refused	5	let right=text.tail(as_u32(b>>32)).take(as_u32(b))
+budget.lsrk	9	3	32	33	refused	5	let right=text.tail(as_u32(b>>32)).take(as_u32(b))
+budget.lsrk	9	3	32	31	refused	4	let right=text.tail(as_u32(b>>32)).take(as_u32(b))
+budget.lsrk	10	1	<	<=	refused	0	for i in 0..<left.len:
+budget.lsrk	11	1	i==right.len	false	refused	6	if i==right.len: return 2
+budget.lsrk	11	1	i==right.len	true	refused	5	if i==right.len: return 2
+budget.lsrk	11	1	==	!=	refused	5	if i==right.len: return 2
+budget.lsrk	11	3	2	1	refused	5	if i==right.len: return 2
+budget.lsrk	11	3	2	3	refused	5	if i==right.len: return 2
+budget.lsrk	12	1	left[i]<right[i]	true	refused	6	if left[i]<right[i]: return 0
+budget.lsrk	12	1	left[i]<right[i]	false	refused	7	if left[i]<right[i]: return 0
+budget.lsrk	12	1	<	<=	refused	5	if left[i]<right[i]: return 0
+budget.lsrk	12	3	0	1	refused	4	if left[i]<right[i]: return 0
+budget.lsrk	13	1	left[i]>right[i]	true	refused	5	if left[i]>right[i]: return 2
+budget.lsrk	13	1	>	>=	refused	7	if left[i]>right[i]: return 2
+budget.lsrk	13	1	left[i]>right[i]	false	refused	5	if left[i]>right[i]: return 2
+budget.lsrk	13	3	2	3	refused	4	if left[i]>right[i]: return 2
+budget.lsrk	13	3	2	1	refused	5	if left[i]>right[i]: return 2
+budget.lsrk	14	1	==	!=	refused	5	if left.len==right.len: return 1
+budget.lsrk	14	1	left.len==right.len	false	refused	5	if left.len==right.len: return 1
+budget.lsrk	14	1	left.len==right.len	true	refused	5	if left.len==right.len: return 1
+budget.lsrk	14	3	1	0	refused	5	if left.len==right.len: return 1
+budget.lsrk	14	3	1	2	refused	4	if left.len==right.len: return 1
+budget.lsrk	15	3	0	1	refused	4	return 0
+budget.lsrk	19	3	5	4	refused	5	let prep=lo_units_span_cmp(text:, a: rows[a*5], b: rows[b*5])
+budget.lsrk	19	3	5	6	refused	4	let prep=lo_units_span_cmp(text:, a: rows[a*5], b: rows[b*5])
+budget.lsrk	19	3	5	4	refused	4	let prep=lo_units_span_cmp(text:, a: rows[a*5], b: rows[b*5])
+budget.lsrk	19	3	5	6	refused	4	let prep=lo_units_span_cmp(text:, a: rows[a*5], b: rows[b*5])
+budget.lsrk	20	1	prep!=1	false	refused	6	if prep!=1: return prep
+budget.lsrk	20	1	prep!=1	true	refused	5	if prep!=1: return prep
+budget.lsrk	20	1	!=	==	refused	5	if prep!=1: return prep
+budget.lsrk	20	3	1	0	refused	4	if prep!=1: return prep
+budget.lsrk	20	3	1	2	refused	5	if prep!=1: return prep
+budget.lsrk	21	2	+	-	refused	5	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	2	+	-	refused	5	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	1	2	refused	4	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	1	0	refused	4	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	5	6	refused	5	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	1	0	refused	4	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	5	4	refused	4	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	5	6	refused	4	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	1	2	refused	4	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	21	3	5	4	refused	5	return lo_units_span_cmp(text:, a: rows[a*5+1], b: rows[b*5+1])
+budget.lsrk	26	3	5	6	refused	5	let n=rows.len/5
+budget.lsrk	26	3	5	4	refused	4	let n=rows.len/5
+budget.lsrk	27	2	+	-	refused	6	var read=1+6*n
+budget.lsrk	27	3	1	0	SURVIVED	4	var read=1+6*n
+budget.lsrk	27	3	6	7	refused	4	var read=1+6*n
+budget.lsrk	27	3	1	2	refused	4	var read=1+6*n
+budget.lsrk	27	3	6	5	refused	5	var read=1+6*n
+budget.lsrk	28	2	+	-	refused	5	var write=read+n
+budget.lsrk	29	1	<	<=	refused	0	for i in 0..<n:
+budget.lsrk	30	2	+	-	refused	5	cells[read+i]=as_u64(i)
+budget.lsrk	31	3	1	2	refused	4	var width: u32=1
+budget.lsrk	31	3	1	0	refused	6	var width: u32=1
+budget.lsrk	32	1	<	<=	SURVIVED	4	while width<n:
+budget.lsrk	32	1	width<n	false	refused	1	while width<n:
+budget.lsrk	33	3	0	1	refused	5	var low: u32=0
+budget.lsrk	34	1	<	<=	refused	11	while low<n:
+budget.lsrk	34	1	low<n	false	refused	1	while low<n:
+budget.lsrk	35	2	+	-	refused	1	var mid=low+width
+budget.lsrk	36	2	+	-	refused	6	var high=mid+width
+budget.lsrk	37	1	>	>=	SURVIVED	5	if mid>n: mid=n
+budget.lsrk	37	1	mid>n	true	refused	6	if mid>n: mid=n
+budget.lsrk	37	1	mid>n	false	refused	4	if mid>n: mid=n
+budget.lsrk	38	1	high>n	false	refused	7	if high>n: high=n
+budget.lsrk	38	1	high>n	true	refused	4	if high>n: high=n
+budget.lsrk	38	1	>	>=	SURVIVED	5	if high>n: high=n
+budget.lsrk	41	1	<	<=	refused	0	for i in low..<high:
+budget.lsrk	42	1	b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2)	true	refused	2	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	1	and	or	refused	5	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	1	!=	==	refused	6	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	1	b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2)	false	refused	3	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	1	==	!=	refused	6	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	1	<	<=	refused	5	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	1	or	and	refused	5	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	2	+	-	refused	4	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	2	+	-	refused	5	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	3	2	1	refused	4	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	42	3	2	3	refused	5	if b==high or (a<mid and lo_units_command_cmp(rows:, text:, a: as_u32(cells[read+a]), b: as_u32(cells[read+b]))!=2):
+budget.lsrk	43	2	+	-	refused	6	cells[write+i]=cells[read+a]
+budget.lsrk	43	2	+	-	refused	5	cells[write+i]=cells[read+a]
+budget.lsrk	44	3	1	2	refused	5	a+=1
+budget.lsrk	44	3	1	0	refused	5	a+=1
+budget.lsrk	46	2	+	-	refused	5	cells[write+i]=cells[read+b]
+budget.lsrk	46	2	+	-	refused	5	cells[write+i]=cells[read+b]
+budget.lsrk	47	3	1	0	refused	4	b+=1
+budget.lsrk	47	3	1	2	refused	4	b+=1
+budget.lsrk	52	3	2	3	refused	4	width=width*2
+budget.lsrk	52	3	2	1	refused	9	width=width*2
+budget.lsrk	62	3	5	6	refused	5	let n=rows.len/5
+budget.lsrk	62	3	5	4	refused	4	let n=rows.len/5
+budget.lsrk	63	2	+	-	refused	4	let need=1+8*as_u64(n)
+budget.lsrk	63	3	1	0	refused	4	let need=1+8*as_u64(n)
+budget.lsrk	63	3	1	2	refused	4	let need=1+8*as_u64(n)
+budget.lsrk	63	3	8	9	refused	4	let need=1+8*as_u64(n)
+budget.lsrk	63	3	8	7	refused	4	let need=1+8*as_u64(n)
+budget.lsrk	64	1	>	>=	refused	7	if need>as_u64(cells.len): return need
+budget.lsrk	64	1	need>as_u64(cells.len)	false	refused	5	if need>as_u64(cells.len): return need
+budget.lsrk	64	1	need>as_u64(cells.len)	true	refused	5	if need>as_u64(cells.len): return need
+budget.lsrk	66	3	0	1	refused	4	cells[0]=0
+budget.lsrk	66	3	0	1	refused	4	cells[0]=0
+budget.lsrk	67	3	0	1	refused	5	var first: u32=0
+budget.lsrk	68	1	<	<=	refused	6	while first<n:
+budget.lsrk	68	1	first<n	false	refused	4	while first<n:
+budget.lsrk	69	2	+	-	refused	5	let row=as_u32(cells[sorted+first])
+budget.lsrk	70	2	+	-	refused	6	var end=first+1
+budget.lsrk	70	3	1	2	refused	4	var end=first+1
+budget.lsrk	70	3	1	0	SURVIVED	4	var end=first+1
+budget.lsrk	71	1	<	<=	refused	6	while end<n:
+budget.lsrk	71	1	end<n	false	refused	5	while end<n:
+budget.lsrk	72	1	!=	==	refused	6	if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+budget.lsrk	72	1	lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1	true	refused	6	if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+budget.lsrk	72	1	lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1	false	refused	5	if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+budget.lsrk	72	2	+	-	refused	5	if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+budget.lsrk	72	3	1	2	refused	4	if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+budget.lsrk	72	3	1	0	refused	5	if lo_units_command_cmp(rows:, text:, a: row, b: as_u32(cells[sorted+end]))!=1: break
+budget.lsrk	73	3	1	0	refused	9	end+=1
+budget.lsrk	73	3	1	2	refused	5	end+=1
+budget.lsrk	74	1	<	<=	refused	0	for i in first..<end:
+budget.lsrk	75	2	+	-	refused	4	let at=1+6*as_u32(cells[sorted+i])
+budget.lsrk	75	2	+	-	refused	5	let at=1+6*as_u32(cells[sorted+i])
+budget.lsrk	75	3	6	5	refused	5	let at=1+6*as_u32(cells[sorted+i])
+budget.lsrk	75	3	1	2	refused	4	let at=1+6*as_u32(cells[sorted+i])
+budget.lsrk	75	3	6	7	refused	5	let at=1+6*as_u32(cells[sorted+i])
+budget.lsrk	75	3	1	0	refused	4	let at=1+6*as_u32(cells[sorted+i])
+budget.lsrk	76	3	0	1	refused	4	cells[at]=0
+budget.lsrk	77	2	+	-	refused	4	cells[at+1]=0
+budget.lsrk	77	3	1	0	refused	4	cells[at+1]=0
+budget.lsrk	77	3	1	2	refused	4	cells[at+1]=0
+budget.lsrk	77	3	0	1	refused	5	cells[at+1]=0
+budget.lsrk	78	2	+	-	refused	5	cells[at+2]=0
+budget.lsrk	78	3	0	1	refused	4	cells[at+2]=0
+budget.lsrk	78	3	2	1	refused	4	cells[at+2]=0
+budget.lsrk	78	3	2	3	refused	5	cells[at+2]=0
+budget.lsrk	79	2	+	-	refused	5	cells[at+3]=as_u64(first)
+budget.lsrk	79	3	3	4	refused	4	cells[at+3]=as_u64(first)
+budget.lsrk	79	3	3	2	refused	4	cells[at+3]=as_u64(first)
+budget.lsrk	80	2	+	-	refused	6	cells[at+4]=as_u64(end)
+budget.lsrk	80	3	4	5	refused	5	cells[at+4]=as_u64(end)
+budget.lsrk	80	3	4	3	refused	5	cells[at+4]=as_u64(end)
+budget.lsrk	81	2	+	-	refused	5	cells[at+5]=as_u64(i)
+budget.lsrk	81	3	5	4	refused	5	cells[at+5]=as_u64(i)
+budget.lsrk	81	3	5	6	refused	4	cells[at+5]=as_u64(i)
+budget.lsrk	83	2	+	-	refused	5	let tree=1+6*n
+budget.lsrk	83	3	1	2	refused	5	let tree=1+6*n
+budget.lsrk	83	3	1	0	refused	4	let tree=1+6*n
+budget.lsrk	83	3	6	7	refused	5	let tree=1+6*n
+budget.lsrk	83	3	6	5	refused	4	let tree=1+6*n
+budget.lsrk	85	1	<	<=	refused	0	for i in tree..<capacity:
+budget.lsrk	86	3	0	1	refused	6	cells[i]=0
+budget.lsrk	90	1	a>b	true	refused	6	if a>b: return a
+budget.lsrk	90	1	a>b	false	refused	4	if a>b: return a
+budget.lsrk	90	1	>	>=	SURVIVED	6	if a>b: return a
+budget.lsrk	95	2	+	-	refused	5	let tree=1+6*n
+budget.lsrk	95	3	1	2	refused	5	let tree=1+6*n
+budget.lsrk	95	3	6	7	refused	4	let tree=1+6*n
+budget.lsrk	95	3	6	5	refused	5	let tree=1+6*n
+budget.lsrk	95	3	1	0	refused	4	let tree=1+6*n
+budget.lsrk	96	2	+	-	refused	5	var a=n+start
+budget.lsrk	97	2	+	-	refused	5	var b=n+end
+budget.lsrk	98	3	0	1	refused	6	var winner: u64=0
+budget.lsrk	99	1	<	<=	refused	5	while a<b:
+budget.lsrk	99	1	a<b	false	refused	5	while a<b:
+budget.lsrk	100	1	(a&1)!=0	true	SURVIVED	7	if (a&1)!=0:
+budget.lsrk	100	1	!=	==	refused	5	if (a&1)!=0:
+budget.lsrk	100	1	(a&1)!=0	false	refused	4	if (a&1)!=0:
+budget.lsrk	100	2	&	|	SURVIVED	5	if (a&1)!=0:
+budget.lsrk	100	3	1	2	refused	5	if (a&1)!=0:
+budget.lsrk	100	3	0	1	refused	4	if (a&1)!=0:
+budget.lsrk	100	3	1	0	refused	4	if (a&1)!=0:
+budget.lsrk	101	2	+	-	refused	4	winner=lo_units_higher(a: winner, b: cells[tree+a])
+budget.lsrk	102	3	1	2	SURVIVED	4	a+=1
+budget.lsrk	102	3	1	0	refused	4	a+=1
+budget.lsrk	103	1	(b&1)!=0	false	refused	7	if (b&1)!=0:
+budget.lsrk	103	1	(b&1)!=0	true	refused	6	if (b&1)!=0:
+budget.lsrk	103	1	!=	==	refused	4	if (b&1)!=0:
+budget.lsrk	103	2	&	|	refused	5	if (b&1)!=0:
+budget.lsrk	103	3	1	0	refused	5	if (b&1)!=0:
+budget.lsrk	103	3	1	2	refused	4	if (b&1)!=0:
+budget.lsrk	103	3	0	1	refused	4	if (b&1)!=0:
+budget.lsrk	104	3	1	2	refused	6	b-=1
+budget.lsrk	104	3	1	0	refused	5	b-=1
+budget.lsrk	105	2	+	-	refused	5	winner=lo_units_higher(a: winner, b: cells[tree+b])
+budget.lsrk	106	2	>>	<<	refused	4	a=a>>1
+budget.lsrk	106	3	1	0	refused	5	a=a>>1
+budget.lsrk	106	3	1	2	refused	4	a=a>>1
+budget.lsrk	107	2	>>	<<	refused	6	b=b>>1
+budget.lsrk	107	3	1	2	refused	4	b=b>>1
+budget.lsrk	107	3	1	0	refused	9	b=b>>1
+budget.lsrk	112	1	entry==0	false	refused	6	if entry==0: return 0
+budget.lsrk	112	1	entry==0	true	refused	6	if entry==0: return 0
+budget.lsrk	112	1	==	!=	refused	5	if entry==0: return 0
+budget.lsrk	112	3	0	1	refused	4	if entry==0: return 0
+budget.lsrk	112	3	0	1	refused	4	if entry==0: return 0
+budget.lsrk	113	2	-	+	refused	5	let at=(as_u32(entry)-1)*5
+budget.lsrk	113	3	1	0	refused	4	let at=(as_u32(entry)-1)*5
+budget.lsrk	113	3	5	4	refused	5	let at=(as_u32(entry)-1)*5
+budget.lsrk	113	3	5	6	refused	4	let at=(as_u32(entry)-1)*5
+budget.lsrk	113	3	1	2	refused	5	let at=(as_u32(entry)-1)*5
+budget.lsrk	114	1	!=	==	refused	4	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	2	+	-	refused	5	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	2	+	-	refused	5	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	2	+	-	refused	6	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	3	2	refused	5	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	4	5	refused	4	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	4	3	refused	4	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	3	4	refused	4	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	2	1	refused	4	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	2	3	refused	4	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	114	3	0	1	refused	5	return lo_units_price_value(measured: rows[at+2]!=0, value: rows[at+3], budget: rows[at+4])
+budget.lsrk	123	3	5	4	refused	4	let n=rows.len/5
+budget.lsrk	123	3	5	6	refused	4	let n=rows.len/5
+budget.lsrk	124	1	index>=n or 1+8*as_u64(n)>as_u64(cells.len)	true	refused	5	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	1	or	and	refused	5	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	1	>	>=	refused	5	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	1	index>=n or 1+8*as_u64(n)>as_u64(cells.len)	false	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	1	>=	>	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	2	+	-	refused	5	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	3	1	0	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	3	8	9	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	3	1	0	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	3	8	7	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	3	1	2	refused	4	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	124	3	1	2	refused	5	if index>=n or 1+8*as_u64(n)>as_u64(cells.len): return 1
+budget.lsrk	125	2	+	-	refused	6	let at=1+6*index
+budget.lsrk	125	3	6	7	refused	4	let at=1+6*index
+budget.lsrk	125	3	6	5	refused	4	let at=1+6*index
+budget.lsrk	125	3	1	2	refused	4	let at=1+6*index
+budget.lsrk	125	3	1	0	refused	4	let at=1+6*index
+budget.lsrk	126	2	+	-	refused	5	let depth=cells[at+1]
+budget.lsrk	126	3	1	2	refused	4	let depth=cells[at+1]
+budget.lsrk	126	3	1	0	refused	5	let depth=cells[at+1]
+budget.lsrk	127	1	entering	true	refused	6	if entering:
+budget.lsrk	127	1	entering	false	refused	5	if entering:
+budget.lsrk	128	1	depth!=0	false	refused	4	if depth!=0:
+budget.lsrk	128	1	depth!=0	true	refused	5	if depth!=0:
+budget.lsrk	128	1	!=	==	refused	6	if depth!=0:
+budget.lsrk	128	3	0	1	refused	5	if depth!=0:
+budget.lsrk	129	2	+	-	refused	5	cells[at+1]=depth+1
+budget.lsrk	129	2	+	-	refused	5	cells[at+1]=depth+1
+budget.lsrk	129	3	1	2	refused	5	cells[at+1]=depth+1
+budget.lsrk	129	3	1	0	refused	4	cells[at+1]=depth+1
+budget.lsrk	129	3	1	2	refused	4	cells[at+1]=depth+1
+budget.lsrk	129	3	1	0	refused	4	cells[at+1]=depth+1
+budget.lsrk	130	3	0	1	refused	4	return 0
+budget.lsrk	132	1	or	and	refused	5	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	1	==	!=	refused	6	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	1	depth==0 or as_u64(position)<cells[at]	true	refused	5	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	1	<	<=	refused	7	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	1	depth==0 or as_u64(position)<cells[at]	false	refused	5	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	3	2	3	refused	4	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	3	2	1	refused	5	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	132	3	0	1	refused	4	if depth==0 or as_u64(position)<cells[at]: return 2
+budget.lsrk	133	1	>	>=	refused	6	if depth>1:
+budget.lsrk	133	1	depth>1	true	refused	6	if depth>1:
+budget.lsrk	133	1	depth>1	false	refused	7	if depth>1:
+budget.lsrk	133	3	1	0	refused	5	if depth>1:
+budget.lsrk	133	3	1	2	refused	4	if depth>1:
+budget.lsrk	134	2	+	-	refused	5	cells[at+1]=depth-1
+budget.lsrk	134	2	-	+	refused	6	cells[at+1]=depth-1
+budget.lsrk	134	3	1	2	refused	4	cells[at+1]=depth-1
+budget.lsrk	134	3	1	0	refused	4	cells[at+1]=depth-1
+budget.lsrk	134	3	1	0	refused	5	cells[at+1]=depth-1
+budget.lsrk	134	3	1	2	refused	4	cells[at+1]=depth-1
+budget.lsrk	135	3	0	1	refused	4	return 0
+budget.lsrk	136	2	+	-	refused	5	let start=as_u32(cells[at+3])
+budget.lsrk	136	3	3	4	refused	4	let start=as_u32(cells[at+3])
+budget.lsrk	136	3	3	2	refused	4	let start=as_u32(cells[at+3])
+budget.lsrk	137	2	+	-	refused	6	let end=as_u32(cells[at+4])
+budget.lsrk	137	3	4	5	refused	6	let end=as_u32(cells[at+4])
+budget.lsrk	137	3	4	3	refused	4	let end=as_u32(cells[at+4])
+budget.lsrk	138	2	+	-	refused	5	let rank=as_u32(cells[at+5])
+budget.lsrk	138	3	5	4	refused	4	let rank=as_u32(cells[at+5])
+budget.lsrk	138	3	5	6	refused	5	let rank=as_u32(cells[at+5])
+budget.lsrk	140	3	0	1	refused	4	var leaf: u64=0
+budget.lsrk	141	1	entering	false	refused	6	if entering: leaf=as_u64(index)+1
+budget.lsrk	141	1	entering	true	refused	4	if entering: leaf=as_u64(index)+1
+budget.lsrk	141	2	+	-	refused	5	if entering: leaf=as_u64(index)+1
+budget.lsrk	141	3	1	2	refused	4	if entering: leaf=as_u64(index)+1
+budget.lsrk	141	3	1	0	refused	5	if entering: leaf=as_u64(index)+1
+budget.lsrk	143	2	+	-	refused	5	let right=lo_units_member(cells:, n:, start: rank+1, end:)
+budget.lsrk	143	3	1	2	refused	5	let right=lo_units_member(cells:, n:, start: rank+1, end:)
+budget.lsrk	143	3	1	0	refused	4	let right=lo_units_member(cells:, n:, start: rank+1, end:)
+budget.lsrk	145	2	-%	+%	refused	5	let cost=cells[0]-%lo_units_member_price(rows:, entry: before)
+budget.lsrk	145	3	0	1	refused	4	let cost=cells[0]-%lo_units_member_price(rows:, entry: before)
+budget.lsrk	146	2	+%	-%	refused	5	let total=cost+%lo_units_member_price(rows:, entry: after)
+budget.lsrk	147	1	and	or	refused	7	if checked and total<cost: return 3
+budget.lsrk	147	1	checked and total<cost	true	refused	6	if checked and total<cost: return 3
+budget.lsrk	147	1	checked and total<cost	false	refused	5	if checked and total<cost: return 3
+budget.lsrk	147	1	<	<=	refused	5	if checked and total<cost: return 3
+budget.lsrk	147	3	3	4	refused	4	if checked and total<cost: return 3
+budget.lsrk	147	3	3	2	refused	5	if checked and total<cost: return 3
+budget.lsrk	148	3	0	1	refused	5	cells[0]=total
+budget.lsrk	149	1	entering	true	refused	6	if entering:
+budget.lsrk	149	1	entering	false	refused	5	if entering:
+budget.lsrk	151	2	+	-	refused	6	cells[at+1]=1
+budget.lsrk	151	3	1	0	refused	4	cells[at+1]=1
+budget.lsrk	151	3	1	2	refused	5	cells[at+1]=1
+budget.lsrk	151	3	1	0	refused	4	cells[at+1]=1
+budget.lsrk	151	3	1	2	refused	4	cells[at+1]=1
+budget.lsrk	153	2	+	-	refused	5	cells[at+1]=0
+budget.lsrk	153	3	1	0	refused	5	cells[at+1]=0
+budget.lsrk	153	3	0	1	refused	4	cells[at+1]=0
+budget.lsrk	153	3	1	2	refused	4	cells[at+1]=0
+budget.lsrk	154	2	-	+	refused	5	cells[at+2]+=as_u64(position)-cells[at]
+budget.lsrk	154	2	+	-	refused	5	cells[at+2]+=as_u64(position)-cells[at]
+budget.lsrk	154	3	2	1	refused	4	cells[at+2]+=as_u64(position)-cells[at]
+budget.lsrk	154	3	2	3	refused	4	cells[at+2]+=as_u64(position)-cells[at]
+budget.lsrk	155	2	+	-	refused	5	let tree=1+6*n
+budget.lsrk	155	3	6	7	refused	5	let tree=1+6*n
+budget.lsrk	155	3	1	2	refused	4	let tree=1+6*n
+budget.lsrk	155	3	1	0	refused	4	let tree=1+6*n
+budget.lsrk	155	3	6	5	refused	4	let tree=1+6*n
+budget.lsrk	156	2	+	-	refused	5	var node=n+rank
+budget.lsrk	157	2	+	-	refused	5	cells[tree+node]=leaf
+budget.lsrk	158	1	>	>=	refused	6	while node>1:
+budget.lsrk	158	1	node>1	false	refused	6	while node>1:
+budget.lsrk	158	3	1	0	refused	4	while node>1:
+budget.lsrk	158	3	1	2	refused	4	while node>1:
+budget.lsrk	159	2	>>	<<	refused	5	node=node>>1
+budget.lsrk	159	3	1	0	refused	5	node=node>>1
+budget.lsrk	159	3	1	2	refused	4	node=node>>1
+budget.lsrk	160	2	+	-	refused	6	let child=tree+node*2
+budget.lsrk	160	3	2	1	refused	5	let child=tree+node*2
+budget.lsrk	160	3	2	3	refused	5	let child=tree+node*2
+budget.lsrk	161	2	+	-	refused	6	cells[tree+node]=lo_units_higher(a: cells[child], b: cells[child+1])
+budget.lsrk	161	2	+	-	refused	6	cells[tree+node]=lo_units_higher(a: cells[child], b: cells[child+1])
+budget.lsrk	161	3	1	0	refused	4	cells[tree+node]=lo_units_higher(a: cells[child], b: cells[child+1])
+budget.lsrk	161	3	1	2	refused	4	cells[tree+node]=lo_units_higher(a: cells[child], b: cells[child+1])
+budget.lsrk	162	3	0	1	refused	5	return 0

@@ -1,0 +1,79 @@
+// The same in-place order works for (request, row) pairs, marked row
+// indices and dense traversal keys. The caller truncates to the count.
+fn game_space_word_sift(edit data: Slice[u64], start, end: u32) -> unit:
+	facets no_gc
+	var i=start
+	while i<end/2:
+		var j=2*i+1
+		if j+1<end and data[j+1]>data[j]: j+=1
+		if data[i]>=data[j]: break
+		let tmp=data[i]
+		data[i]=data[j]
+		data[j]=tmp
+		i=j
+
+@export_abi
+pub fn game_space_word_order(edit data: Slice[u64], unique: bool) -> u32:
+	facets no_gc
+	let n=data.len
+	if n<2: return n
+	var sorted=true
+	for i in 1..<n:
+		if data[i]<data[i-1]:
+			sorted=false
+			break
+	if not sorted:
+		let h=n/2
+		for i in 0..<h:
+			let make=game_space_word_sift(edit data:, start: h-i-1, end: n)
+		for i in 1..<n:
+			let end=n-i
+			let tmp=data[end]
+			data[end]=data[0]
+			data[0]=tmp
+			let shifted=game_space_word_sift(edit data:, start: 0, end:)
+	if not unique: return n
+	var used: u32=1
+	for i in 1..<n:
+		if data[i]!=data[used-1]:
+			data[used]=data[i]
+			used+=1
+	return used
+
+@export_abi
+pub fn game_space_names(layers, mask: u32, every, by_mask, ignored, late: bool) -> bool:
+	facets no_gc
+	return (every and not by_mask) or (layers&mask)!=0 or ignored or late
+
+@export_abi
+pub fn game_space_kept(late, present: bool, layers, mask: u32, every, excluded: bool) -> bool:
+	facets no_gc
+	return (not late or (present and (every or (layers&mask)!=0))) and not excluded
+
+// 0 clean, 1 rebuild, 2 marked rows including removals, 3 changed only.
+@export_abi
+pub fn game_space_refresh_plan(has_revision, same, rebuild, changed_only: bool) -> u32:
+	facets no_gc
+	if not has_revision or rebuild: return 1
+	if same: return 0
+	if changed_only: return 3
+	return 2
+
+// 0 unchanged, 1 reshape, 2 take, 3 add, 4 take then add.
+@export_abi
+pub fn game_space_edit_plan(old, new, handle, bounds, layers, span, stale: bool) -> u32:
+	facets no_gc
+	if not old:
+		if new: return 3
+		return 0
+	if not new: return 2
+	if layers and bounds and (stale or (span and handle)): return 0
+	if layers and span: return 1
+	return 4
+
+@export_abi
+pub fn game_space_fuller(held, n: u64, a, b: SpaceGridKey, last: bool) -> bool:
+	facets no_gc
+	if n!=held: return n>held
+	if last: return game_space_earlier(a:, b:)
+	return game_space_earlier(a: b, b: a)

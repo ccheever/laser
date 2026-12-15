@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/native/account_tests.rs,1343,test,untouched,0,,"Ran the Rust suite. Some cases exit before any identity call or exercise a sibling module, so full-file replay is unproven."
+store/file-host/src/native/kind.rs,210,src,partial,3,kind.lsrk ../core/names.lsrk,"K recognizes SQLite and staged application signatures, supported slot versions and reserved numbered leaves. Rust owns traversal, header and selector decoding, I/O, classification order and error payloads."
+store/file-host/src/native/next_tests.rs,1274,test,untouched,0,,"Ran the Rust suite. Some cases exit before any identity call or exercise a sibling module, so full-file replay is unproven."
+store/file-host/src/native/publication.rs,341,src,partial,3,ancestor.lsrk publication.lsrk,"K drives ancestor publication and rollback, checks markers, foreign entries, short staging names and parent eligibility. Rust owns leases, path sets and aliases, host operations, inner marker installation, long name hashing and payloads."

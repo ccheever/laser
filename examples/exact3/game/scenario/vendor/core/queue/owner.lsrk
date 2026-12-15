@@ -1,0 +1,50 @@
+// The generation is also the live lease on the history's log. A move
+// transfers that pin without copying entries or acquiring another pin.
+// History supplies the physical root and owns checkpoint references.
+record GcQueueOwner:
+	generation: u64
+	next_generation: u64
+	serial: u64
+	active: bool
+	capsule: bool
+
+record GcQueueGuard:
+	generation: u64
+	capsule: bool
+	detached: bool
+
+@export_abi
+pub fn gc_queue_begin(edit live: GcQueueOwner, capsule: bool, pending: Slice[u8], reuse: bool) -> u32:
+	var lease=gc_sim_record_inputs(active: live.active, spent: live.next_generation)
+	if capsule: lease=gc_sim_record_capsule_inputs(pending:, active: live.active, spent: live.next_generation)
+	if lease.action!=GC_QUEUE_RESUME: return lease.action
+	live.next_generation=lease.generation
+	live.generation=lease.generation
+	if reuse: live.generation=1
+	live.capsule=lease.capsule
+	live.active=true
+	return GC_QUEUE_RESUME
+
+@export_abi
+pub fn gc_queue_park(edit live: GcQueueOwner, edit guard: GcQueueGuard) -> u32:
+	let lease=gc_input_recording_detach(detached: guard.detached, generation: live.generation, capsule: live.capsule)
+	if lease.action==GC_QUEUE_PARK:
+		guard=GcQueueGuard(generation: lease.generation, capsule: lease.capsule, detached: true)
+		live.active=false
+	return lease.action
+
+@export_abi
+pub fn gc_queue_resume(edit live: GcQueueOwner, edit guard: GcQueueGuard) -> u32:
+	let lease=gc_input_recording_attach(detached: guard.detached, active: live.active, generation: guard.generation, capsule: guard.capsule)
+	if lease.action==GC_QUEUE_RESUME:
+		live.generation=lease.generation
+		live.capsule=lease.capsule
+		live.active=true
+		guard.detached=false
+	return lease.action
+
+@export_abi
+pub fn gc_queue_stop(edit live: GcQueueOwner, detached: bool) -> u32:
+	let action=gc_input_recording_drop(detached)
+	if action==GC_QUEUE_RELEASE: live.active=false
+	return action

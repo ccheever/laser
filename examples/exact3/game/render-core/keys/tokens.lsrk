@@ -1,0 +1,57 @@
+// Byte offsets stay in UTF-8. Comments may nest and line separators
+// include NEL, line separator and paragraph separator.
+fn rc_line_break(x: u32) -> bool:
+	return (x>=10 and x<=13) or x==133 or x==8232 or x==8233
+
+fn rc_wgsl_space(x: u32) -> bool:
+	return rc_line_break(x) or x==32 or x==9 or x==8206 or x==8207
+
+fn rc_wgsl_word(x: u32) -> bool:
+	if x>=128: return not rc_wgsl_space(x)
+	return x==95 or (x>=48 and x<=57) or (x>=65 and x<=90) or (x>=97 and x<=122)
+
+// Word start in the upper half, exclusive end in the lower half, zero at EOF.
+@export_abi
+pub fn rc_next_token(src: Slice[u8], pos: u32) -> u64:
+	facets no_gc, fuel
+	var at=pos
+	while at<src.len:
+		if src.len-at>=2 and src.eq_at(at,b"//"):
+			at+=2
+			while at<src.len:
+				let ch=base_scalar(s: src,at:)
+				if as_u32(ch)==0xffffffff: return 0
+				if rc_line_break(as_u32(ch)): break
+				at=as_u32(ch>>32)
+			continue
+		if src.len-at>=2 and src.eq_at(at,b"/*"):
+			at+=2
+			var level: u32=1
+			while level!=0:
+				if at==src.len: return 0
+				if src.len-at>=2 and src.eq_at(at,b"/*"):
+					level+=1
+					at+=2
+				else:
+					if src.len-at>=2 and src.eq_at(at,b"*/"):
+						level-=1
+						at+=2
+					else:
+						at+=1
+			continue
+		let start=at
+		let ch=base_scalar(s: src,at:)
+		let first=as_u32(ch)
+		if first==0xffffffff: return 0
+		at=as_u32(ch>>32)
+		if rc_wgsl_space(first): continue
+		if rc_wgsl_word(first):
+			let number=first>=48 and first<=57
+			while at<src.len:
+				let next=base_scalar(s: src,at:)
+				let x=as_u32(next)
+				if x==0xffffffff: return 0
+				if not rc_wgsl_word(x) and not (number and x==46): break
+				at=as_u32(next>>32)
+		return (as_u64(start)<<32)|as_u64(at)
+	return 0

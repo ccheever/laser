@@ -1,0 +1,14 @@
+// Inputs are the six public collection facts in oracle/product.rs.
+// A served window keeps reply order even when it has a composite key.
+@export_abi
+pub fn cl_emit_collection(f: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if f.len!=6: return CP_DISPLAY_NONE
+	if f[0]!=0: return cp_display_append(edit dst:,pos: 0,s: b"exact_engine_origin::CollectionLinks::NOTEBOOK")
+	var pos=cp_display_append(edit dst:,pos: 0,s: b"exact_engine_origin::CollectionLinks::FLAT")
+	if f[1]!=0: pos=cp_display_append(edit dst:,pos:,s: b".with_mapped_fields()")
+	if f[2]!=0: pos=cp_display_append(edit dst:,pos:,s: b".with_served_order()")
+	else if f[3]!=0: pos=cp_display_append(edit dst:,pos:,s: b".with_composite_window()")
+	if f[4]!=0: pos=cp_display_append(edit dst:,pos:,s: b".with_projected_order()")
+	if f[5]!=0: pos=cp_display_append(edit dst:,pos:,s: b".with_paging()")
+	return pos

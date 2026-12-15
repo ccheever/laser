@@ -1,0 +1,101 @@
+// The private log stores serial, enqueue tick, event size and event bytes.
+// Only the writer can create a row. Checkpoints retain the published prefix.
+// Cursor zero always means the beginning, even after a prefix was retired.
+const GC_QUEUE_INVALID: u32=4294967295
+
+record GcQueueWrite:
+	status: u32
+	used: u32
+	serial: u64
+
+record GcQueueView:
+	status: u32
+	first: u32
+	count: u32
+	cursor: u64
+	bytes: u64
+
+@export_abi
+pub fn gc_queue_reserve(active: bool, serial: u64, used, size: u32) -> GcQueueWrite:
+	var result=GcQueueWrite(status: 0, used:, serial:)
+	if not active: return result
+	if serial==18446744073709551615:
+		result.status=GC_QUEUE_EXHAUSTED
+		return result
+	let required=as_u64(used)+20+as_u64(size)
+	if required>4294967295:
+		result.status=9
+		return result
+	result.used=as_u32(required)
+	result.serial=serial+1
+	return result
+
+@export_abi
+pub fn gc_queue_trace(edit log: Slice[u8], used: u32, active: bool, serial, now: u64, event: Slice[u8]) -> GcQueueWrite:
+	let next=gc_queue_reserve(active:, serial:, used:, size: event.len)
+	if next.status!=0: return next
+	if next.used>log.len: return GcQueueWrite(status: 9, used:, serial:)
+	if not active: return next
+	let at=gc_events_tick(edit dst: log, at: used, tick: next.serial)
+	let p=gc_events_tick(edit dst: log, at:, tick: now)
+	let _=gd_bytes(edit dst: log, at: p, src: event, text: false)
+	return next
+
+// Validated rows come only from gc_queue_trace. A torn loan must not
+// publish a partial view. A stale cursor cannot be rounded to its successor.
+@export_abi
+pub fn gc_sim_inputs_queued(log: Slice[u8], since: u64) -> GcQueueView:
+	facets fuel
+	var v=GcQueueView(status: 0, first: 0, count: 0, cursor: 0, bytes: 0)
+	var found=since==0
+	var p: u32=0
+	while p<log.len:
+		if log.len-p<20: return gc_queue_bad_log()
+		let size=log.read_u32_le(p+16)
+		let id=log.read_u64_le(p)
+		p+=20
+		if size>log.len-p: return gc_queue_bad_log()
+		p+=size
+		v.cursor=id
+		if found:
+			v.count+=1
+			v.bytes+=8+as_u64(size)
+		else:
+			if id==since:
+				v.first=p
+				found=true
+	if not found: v.status=7
+	return v
+
+fn gc_queue_bad_log() -> GcQueueView:
+	return GcQueueView(status: GC_QUEUE_INVALID, first: 0, count: 0, cursor: 0, bytes: 0)
+
+@export_abi
+pub fn gc_sim_input_cursor(log: Slice[u8]) -> u64:
+	let v=gc_sim_inputs_queued(log:, since: 0)
+	return v.cursor
+
+@export_abi
+pub fn gc_sim_input_log_usage(log: Slice[u8]) -> GcQueueView:
+	return gc_sim_inputs_queued(log:, since: 0)
+
+// Enqueue ticks never decrease on a single history. A restore replaces
+// the whole log and filters it at the committed tick before resuming.
+@export_abi
+pub fn gc_sim_release_inputs(log: Slice[u8], through, confirmed: u64, skip: bool) -> GcBlockResult:
+	facets fuel
+	if skip: return GcBlockResult(status: 0, at: 0, length: log.len)
+	if through>=confirmed: return GcBlockResult(status: 8, at: 0, length: log.len)
+	return gc_queue_retain(log:, from_tick: through+1)
+
+@export_abi
+pub fn gc_queue_retain(log: Slice[u8], from_tick: u64) -> GcBlockResult:
+	facets fuel
+	var p: u32=0
+	while p<log.len:
+		if log.len-p<20: return GcBlockResult(status: GC_QUEUE_INVALID, at: p, length: log.len)
+		let size=log.read_u32_le(p+16)
+		if size>log.len-p-20: return GcBlockResult(status: GC_QUEUE_INVALID, at: p, length: log.len)
+		if log.read_u64_le(p+8)>=from_tick: break
+		p+=20+size
+	return GcBlockResult(status: 0, at: p, length: log.len-p)

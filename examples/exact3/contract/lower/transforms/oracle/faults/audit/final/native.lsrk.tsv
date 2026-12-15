@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+native.lsrk	108	1	<=	<	SURVIVED	9	if (r>=200 and r<=202) or r==204 or (r>=216 and r<=218) or r==220 or r==221 or r==224 or r==233: what=2
+native.lsrk	203	1	token==5	true	refused	10	if token==5:
+native.lsrk	232	1	or	and	refused	10	if scratch.len<json.len or tag.len<json.len or fields.len%2!=0 or nodes.len%3!=0 or attrs.len%2!=0: return CL_NONE
+native.lsrk	240	1	and	or	refused	7	if value!=CL_NONE and cl_tx_match(data:, id: fields[i*2], name: b"target") and cl_tx_size(data:, id: value)!=0:

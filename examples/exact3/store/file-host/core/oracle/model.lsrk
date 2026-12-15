@@ -1,0 +1,67 @@
+fn fh_probe_model(data: Slice[u8], words, size: u32) -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u64, 120]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<words:
+		let lo=as_u64(data.read_u32_le(i*8))
+		let hi=as_u64(data.read_u32_le(i*8+4))
+		log[i]=lo|(hi<<32)
+	let payload=data.tail(words*8)
+	let expected=payload.tail(size)
+	let used=fh_fault_model(calls: log.as_slice().take(words), data: payload.take(size), edit reply: dst.as_mut_slice())
+	if used!=expected.len or used>32: return false
+	let result=dst.as_slice()
+	return result.eq_at(0,expected)
+
+@export_abi
+pub fn test_fh_model_reject() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=41
+	if fh_fault_model(calls: h.as_slice(), data: b"", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[0]=10
+	if fh_fault_model(calls: h.as_slice(), data: b"", edit reply: dst.as_mut_slice())!=5: return false
+	if dst[0]!=41: return false
+	if fh_fault_model(calls: h.as_slice().take(5), data: b"", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[0]=11
+	if fh_fault_model(calls: h.as_slice(), data: b"", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[0]=3
+	h[3]=2
+	if fh_fault_model(calls: h.as_slice(), data: b"x", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[4]=4
+	if fh_fault_model(calls: h.as_slice(), data: b"x", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[0]=6
+	h[4]=0
+	h[5]=1
+	if fh_fault_model(calls: h.as_slice(), data: b"", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[5]=0
+	h[1]=4294967296
+	if fh_fault_model(calls: h.as_slice(), data: b"", edit reply: dst.as_mut_slice())!=SF_NONE: return false
+	h[1]=0
+	h[3]=4294967296
+	return fh_fault_model(calls: h.as_slice(), data: b"", edit reply: dst.as_mut_slice())==SF_NONE and dst[0]==41
+
+@export_abi
+pub fn test_fh_model_exact_window() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 12]=fixed_new()
+	var one: FixedArray[u8, 1]=fixed_new()
+	one[0]=73
+	h[0]=3
+	h[1]=4294967295
+	if fh_fault_model(calls: h.as_slice().take(6), data: b"", edit reply: one.as_mut_slice())!=1: return false
+	if one[0]!=1: return false
+	h[0]=2
+	h[3]=4294967295
+	if fh_fault_model(calls: h.as_slice().take(6), data: b"", edit reply: one.as_mut_slice())!=1: return false
+	// A provider-capacity response cannot be published as a file refusal.
+	h[0]=8
+	h[2]=1
+	h[3]=254
+	h[6]=1
+	if fh_fault_model(calls: h.as_slice(), data: b"", edit reply: one.as_mut_slice())!=SF_NONE: return false
+	if one[0]!=1: return false
+	if fh_model_reply_size(4294967293)!=4294967294: return false
+	if fh_model_reply_size(4294967294)!=SF_NONE: return false
+	return fh_model_reply_size(4294967295)==SF_NONE

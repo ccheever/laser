@@ -1,0 +1,93 @@
+// The caller lends a 36-word report, including target identity at 0..1.
+// Presence bits precede sample (2), keyboard (10), margins (12) and
+// regions (15). A successful draft carries signed units at the same offsets.
+fn ce_viewport_bounded(bits,bound:u32) -> bool:
+	return core_env_dimension(bits) and f32_from_bits(bits)<=f32_from_bits(bound)
+
+@export_abi
+pub fn ce_update_owner(s:Slice[u32],edit dst:Slice[u32]) -> u32:
+	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+	if s[2]!=0:
+		if s[9]>1: return 16
+		if not core_owner_from_points(width:s[3],height:s[4],edges:s.tail(5).take(4),edit dst:dst.tail_mut(3).take_mut(6)): return 16
+	dst[0]=s[0]
+	dst[1]=s[1]
+	dst[2]=s[2]
+	dst[9]=s[9]
+	dst[10]=0
+	dst[12]=0
+	dst[15]=0
+	return CE_VIEWPORT_STAGE
+
+@export_abi
+pub fn ce_update_owner_with_keyboard(s:Slice[u32],edit dst:Slice[u32]) -> u32:
+	let status=ce_update_owner(s:,edit dst:)
+	if status!=CE_VIEWPORT_STAGE: return status
+	if s[2]!=0 and s[10]!=0:
+		if not ce_viewport_bounded(bits:s[11],bound:s[4]): return 16
+		dst[10]=1
+		dst[11]=core_env_units(s[11])
+	return CE_VIEWPORT_STAGE
+
+@export_abi
+pub fn ce_update_controller(s:Slice[u32],edit dst:Slice[u32]) -> u32:
+	let status=ce_update_owner_with_keyboard(s:,edit dst:)
+	if status!=CE_VIEWPORT_STAGE: return status
+	if s[2]!=0 and s[12]!=0:
+		for i in 13..<15:
+			if not ce_viewport_bounded(bits:s[i],bound:s[3]): return 16
+			dst[i]=core_env_units(s[i])
+		dst[12]=1
+	return CE_VIEWPORT_STAGE
+
+@export_abi
+pub fn ce_update_controller_regions(s:Slice[u32],edit dst:Slice[u32]) -> u32:
+	if s.len<36 or dst.len<36: return CE_VIEWPORT_SHORT
+	if s[15]!=0:
+		if not core_env_report(present:true,bands:s.tail(16).take(20),edit dst:dst.tail_mut(16).take_mut(20)): return 16
+	let status=ce_update_controller(s:,edit dst:)
+	if status==CE_VIEWPORT_STAGE: dst[15]=s[15]
+	return status
+
+@export_abi
+pub fn ce_viewport_resize_content(keyboard:bool,policy:u32) -> bool:
+	return keyboard and (policy==0 or policy==3)
+
+// shown_target resolves (node,generation) in the current publication.
+// Check native ownership after the drain, including withdrawals.
+@export_abi
+pub fn ce_viewport_mounted(node:u32,report,parent,navigation,native,held:bool,results:Slice[u32]) -> bool:
+	let request=ce_viewport_mount_request(node:,report:,parent:,navigation:,native:,held:)
+	if request!=33: return request==CE_VIEWPORT_STAGE
+	for i in 0..<results.len:
+		if results[i]==node: return true
+	return false
+
+@export_abi
+pub fn ce_viewport_modal(node:u32,entries:Slice[u32]) -> u32:
+	for i in 0..<entries.len/2:
+		if entries[2*i]==node and entries[2*i+1]!=0: return i+1
+	return 0
+
+@export_abi
+pub fn ce_viewport_owner_finish(success,changed:bool,before,after:u64) -> u32:
+	if not success: return 15
+	if changed and before!=after: return 0
+	return 2
+
+// A report without an open session is idle. After the drain, a stale
+// generation or a missing reader row is an application refusal.
+@export_abi
+pub fn ce_viewport_target(opened,shown,row:bool) -> u32:
+	if not opened: return 2
+	if not shown or not row: return 16
+	return CE_VIEWPORT_STAGE
+
+// A one-word lookup is sufficient to check a native result. The host can
+// loan each row in place instead of allocating a copy of the scene table.
+@export_abi
+pub fn ce_viewport_mount_request(node:u32,report,parent,navigation,native,held:bool) -> u32:
+	if not parent: return 16
+	if navigation or (native and not report and held): return CE_VIEWPORT_STAGE
+	if native and node!=0: return 33
+	return 16

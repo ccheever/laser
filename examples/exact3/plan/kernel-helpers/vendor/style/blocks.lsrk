@@ -1,0 +1,68 @@
+from "types.lsrk" import KsRows
+
+// One table owns a fixed-width row group. A slot holds raw scalar words
+// or stable references into a caller's payload table. Initialize owners
+// to KS_NO_BLOCK and counts to zero. Slots are private to the table.
+// Callers keep the defaults, width and backing buffers fixed for its life.
+const KS_NO_BLOCK: u32=0xffffffff
+
+// Binding to KS_NO_BLOCK drops an owner's hold. Validate both sides and
+// acquire the replacement before releasing the displaced block.
+@export_abi
+pub fn ks_rows_bind(owner, source: u32, edit ids: Slice[u32], edit counts: Slice[u32]) -> u32:
+	if owner>=ids.len: return 2
+	let old=ids[owner]
+	if old!=KS_NO_BLOCK:
+		if old>=counts.len or counts[old]==0: return 3
+	var target=KS_NO_BLOCK
+	if source!=KS_NO_BLOCK:
+		if source>=ids.len: return 2
+		target=ids[source]
+		if target!=KS_NO_BLOCK:
+			if target>=counts.len or counts[target]==0: return 3
+	if old==target: return 0
+	if target!=KS_NO_BLOCK:
+		if counts[target]==0xffffffff: return 1
+		counts[target]+=1
+	ids[owner]=target
+	if old!=KS_NO_BLOCK: counts[old]=counts[old]-1
+	return 0
+
+// A private mutation can proceed even when the table is full. A shared
+// block must detach. Populate its replacement before publishing the ID.
+@export_abi
+pub fn ks_rows_set(owner, column, value: u32, initial: Slice[u32], edit ids: Slice[u32], edit counts: Slice[u32], edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if owner>=ids.len or column>=initial.len: return 2
+	let width=initial.len
+	if counts.len>words.len/width: return 1
+	let old=ids[owner]
+	if old!=KS_NO_BLOCK:
+		if old>=counts.len or counts[old]==0: return 3
+		if counts[old]==1:
+			words[old*width+column]=value
+			return 0
+	for slot in 0..<counts.len:
+		if counts[slot]!=0: continue
+		let first=slot*width
+		for i in 0..<width:
+			if old==KS_NO_BLOCK: words[first+i]=initial[i]
+			else: words[first+i]=words[old*width+i]
+		words[first+column]=value
+		counts[slot]=1
+		ids[owner]=slot
+		if old!=KS_NO_BLOCK: counts[old]=counts[old]-1
+		return 0
+	return 1
+
+// Values occupy the low 32 bits. A nonzero high word is a refusal.
+@export_abi
+pub fn ks_rows_at(owner, column: u32, initial, ids, counts, words: Slice[u32]) -> u64:
+	if owner>=ids.len or column>=initial.len: return 8589934592
+	if counts.len>words.len/initial.len: return 4294967296
+	let slot=ids[owner]
+	if slot==KS_NO_BLOCK: return as_u64(initial[column])
+	if slot>=counts.len: return 12884901888
+	let rows=KsRows(first: slot*initial.len, count: initial.len, refs: counts[slot])
+	if rows.refs==0: return 12884901888
+	return as_u64(words[rows.first+column])

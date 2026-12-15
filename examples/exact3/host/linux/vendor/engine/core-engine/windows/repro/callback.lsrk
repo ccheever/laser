@@ -1,0 +1,4 @@
+// Negative compiler probe only. For the working open callback protocol
+// see effects.lsrk and the effect_open and effect_closed replay cases.
+fn ce_windows_probe(wake: fn() -> bool) -> bool:
+	return wake()

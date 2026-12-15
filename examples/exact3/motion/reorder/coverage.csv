@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/gesture/reorder/a11y.rs,313,src,complete,3,reorder/gesture_reorder_a11y.lsrk,"Keyboard moves, gap and action eligibility, feedback and commits"
+motion/src/gesture/reorder/helpers.rs,603,src,complete,3,reorder/gesture_reorder_helpers.lsrk,"K list lookup, gap hysteresis, mounted windows, displacement and settling"
+motion/src/gesture/reorder/mod.rs,1121,src,complete,3,reorder/gesture_reorder_mod.lsrk,"Layout publication, lifecycle, drag and viewport updates. Host supplies callback values"
+motion/tests/it/gesture/reorder.rs,1461,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
+motion/tests/it/gesture/reorder/clipping.rs,147,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K

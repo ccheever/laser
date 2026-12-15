@@ -1,0 +1,270 @@
+// Open, turn and draw. 1..19 construct, 20..39 take a frame,
+// 40..59 publish it, 60..69 schedule, 70..89 retire on failure.
+// Next tags 0 frame, 1 rest, 2 absolute sleep.
+fn gm_mount(edit s: Slice[u64], edit runs: Slice[u64], pc: u64) -> u32:
+	facets no_gc, fuel
+	if pc==1:
+		s[GM_ACTIVE_F]=1
+		s[GM_SHOWN_F]=1
+		s[GM_DEVICE_F]=1
+		return gm_request(edit s:, op: GM_BIND_OP, resume: 2)
+	if pc==2:
+		if s[GM_ENDED_F]!=0: return GM_CANCEL_OP
+		return gm_request(edit s:, op: GM_FORMAT_OP, resume: 3)
+	if pc==3: return gm_request(edit s:, op: GM_MAKE_OP, resume: 4)
+	if pc==4:
+		if s[GM_V_F]!=0:
+			if s[GM_X_F]==0: return gm_fail(edit s:, code: 2)
+			return gm_request(edit s:, op: GM_ASIDE_OP, resume: 5)
+		s[GM_PC_F]=5
+		return 0
+	if pc==5:
+		if s[GM_ENTRIES_F]>65 or s[GM_BYTES_F]>65536: return gm_fail(edit s:, code: 3)
+		s[GM_V_F]=s[GM_GEN_F]
+		return gm_request(edit s:, op: GM_SHADERS_OP, resume: 6)
+	if pc==6:
+		s[GM_LIVE_F]=1
+		return gm_request(edit s:, op: GM_ENDED_OP, resume: 7)
+	if pc==7:
+		if s[GM_ENDED_F]!=0:
+			s[GM_PC_F]=15
+			return 0
+		s[GM_THROUGH_F]=0
+		return gm_call(edit s:, entry: 150, resume: 8)
+	if pc==8: return gm_request(edit s:, op: GM_ENDED_OP, resume: 9)
+	if pc==9:
+		if s[GM_ENDED_F]!=0 or s[GM_ERROR_F]!=0:
+			s[GM_PC_F]=15
+			return 0
+		return gm_request(edit s:, op: GM_INIT_OP, resume: 10)
+	if pc==10:
+		if s[GM_ENDED_F]!=0:
+			s[GM_PC_F]=15
+			return 0
+		return gm_request(edit s:, op: GM_FRESH_OP, resume: 11)
+	if pc==11: return GM_READY_OP
+	if pc==12: return gm_request(edit s:, op: GM_ENDED_OP, resume: 13)
+	if pc==13:
+		if s[GM_LIVE_F]!=0:
+			s[GM_PC_F]=15
+			return 0
+		if s[GM_ENDED_F]!=0: return GM_CANCEL_OP
+		return GM_ERROR_OP
+	if pc==15:
+		if s[GM_ENDED_F]!=0: s[GM_DISCARD_F]=1
+		s[GM_SAVE_F]=0
+		return gm_call(edit s:, entry: 200, resume: 16)
+	if pc==16:
+		if s[GM_DISCARD_F]!=0: return GM_CANCEL_OP
+		return GM_ERROR_OP
+
+	if pc==20:
+		if s[GM_LIVE_F]==0: return GM_END_OP
+		return gm_request(edit s:, op: GM_ARM_OP, resume: 21)
+	if pc==21: return gm_call(edit s:, entry: 100, resume: 22)
+	if pc==22:
+		if s[GM_LIVE_F]==0:
+			if s[GM_ERROR_F]!=0:
+				s[GM_PC_F]=70
+				return 0
+			return GM_END_OP
+		return gm_request(edit s:, op: GM_FEEDBACK_OP, resume: 23)
+	if pc==23:
+		if s[GM_LOST_F]!=0:
+			s[GM_PC_F]=28
+			return 0
+		return gm_request(edit s:, op: GM_NOW_OP, resume: 24)
+	if pc==24:
+		let due=gm_expiry(s:)
+		if s[GM_FEEDBACK_F]!=0 or (due!=0 and s[due]<=s[GM_NOW_F]):
+			return gm_call(edit s:, entry: 270, resume: 26)
+		return gm_request(edit s:, op: GM_POLL_BY_OP, resume: 25)
+	if pc==25:
+		if s[GM_V_F]!=0 and s[GM_X_F]<=s[GM_NOW_F]: return gm_call(edit s:, entry: 270, resume: 26)
+		s[GM_PC_F]=28
+		return 0
+	if pc==26:
+		if s[GM_LOST_F]!=0:
+			s[GM_PC_F]=28
+			return 0
+		let due=gm_expiry(s:)
+		if due!=0 and s[due]<=s[GM_NOW_F]: return gm_fail(edit s:, code: 4)
+		return gm_request(edit s:, op: GM_POLL_BY_OP, resume: 27)
+	if pc==27:
+		if s[GM_V_F]!=0 and s[GM_X_F]<=s[GM_NOW_F]: return gm_fail(edit s:, code: 5)
+		s[GM_PC_F]=28
+		return 0
+	if pc==28:
+		if s[GM_HIDDEN_F]==0 and s[GM_ACTIVE_F]!=0 and s[GM_ATTACHED_F]!=0 and s[GM_LOST_F]!=0 and s[GM_FEEDBACK_F]==0:
+			return gm_call(edit s:, entry: 250, resume: 29)
+		s[GM_PC_F]=29
+		return 0
+	if pc==29: return gm_call(edit s:, entry: 60, resume: 30)
+	if pc==30:
+		var on: u64=0
+		if s[GM_IDLE_F]==0 and s[GM_LOST_F]==0: on=1
+		return gm_updates(edit s:, enabled: on, resume: 31)
+	if pc==31:
+		if s[GM_FEEDBACK_F]!=0 or (s[GM_IDLE_F]!=0 and s[GM_MODE_F]!=3): return GM_WAIT_OP
+		return gm_request(edit s:, op: GM_PARK_OP, resume: 32)
+	if pc==32: return gm_request(edit s:, op: GM_NOW_OP, resume: 33)
+	if pc==33:
+		s[GM_BEGAN_F]=s[GM_NOW_F]
+		if s[GM_WAIT_F]==3 and s[GM_IDLE_F]==0:
+			s[GM_NEXT_F]=1
+			return gm_updates(edit s:, enabled: 0, resume: 34)
+		s[GM_PC_F]=34
+		return 0
+	if pc==34: return gm_request(edit s:, op: GM_INTERRUPT_OP, resume: 35)
+	if pc==35:
+		if s[GM_V_F]!=0 or s[GM_X_F]!=0 or s[GM_Y_F]!=0: return gm_request(edit s:, op: GM_RELEASE_OP, resume: 36)
+		if s[GM_IDLE_F]!=0: return GM_WAIT_OP
+		if s[GM_WAIT_F]!=0: return gm_call(edit s:, entry: 60, resume: 38)
+		return gm_request(edit s:, op: GM_FITS_OP, resume: 40)
+	if pc==36: return gm_call(edit s:, entry: 100, resume: 37)
+	if pc==37:
+		if s[GM_ERROR_F]!=0:
+			s[GM_PC_F]=70
+			return 0
+		if s[GM_LIVE_F]==0: return GM_END_OP
+		return gm_call(edit s:, entry: 60, resume: 38)
+	if pc==38: return GM_WAIT_OP
+
+	if pc==40: return gm_request(edit s:, op: GM_DRAW_OP, resume: 41)
+	if pc==41:
+		s[GM_COMMAND_F]=0
+		if s[GM_PICTURE_F]!=0 and s[GM_FITS_F]!=0:
+			if s[GM_V_F]>4294967295: return gm_fail(edit s:, code: 9)
+			s[GM_COMMAND_F]=s[GM_V_F]+1
+			return gm_request(edit s:, op: GM_PRESENT_OP, resume: 42)
+		s[GM_PC_F]=42
+		return 0
+	if pc==42:
+		if s[GM_REMAIN_F]>s[GM_ENTRIES_F] or s[GM_COSTS_F]>s[GM_BYTES_F] or s[GM_X_F]>s[GM_ADMITTED_F]: return gm_fail(edit s:, code: 6)
+		var consumed: u64=0
+		if s[GM_ACCEPT]>s[GM_REMAIN_F]: consumed=s[GM_ACCEPT]-s[GM_REMAIN_F]
+		if s[GM_ADMITTED_F]!=consumed: return gm_fail(edit s:, code: 6)
+		if s[GM_V_F]!=0 or s[GM_PICTURE_F]!=0:
+			let count=s[GM_RUNS]
+			if not gm_runs_fit(pairs: count, extend: false): return gm_fail(edit s:, code: 9)
+			let offset=as_u32(count)*2
+			let extend=offset==0 or runs[offset-1]!=s[GM_SURFACE_F]
+			if not gm_runs_fit(pairs: count, extend:): return gm_fail(edit s:, code: 9)
+			if s[GM_SERIAL_F]==18446744073709551615: return GM_SERIAL_PANIC_OP
+			s[GM_SERIAL_F]+=1
+			return gm_request(edit s:, op: GM_SUBMIT_OP, resume: 43)
+		s[GM_PC_F]=44
+		return 0
+	if pc==43:
+		let n=as_u32(s[GM_RUNS])*2
+		if n==0 or runs[n-1]!=s[GM_SURFACE_F]:
+			if runs.len<n+2:
+				s[GM_V_F]=as_u64(n+2)
+				return gm_request(edit s:, op: GM_GROW_OP, resume: 43)
+			runs[n]=s[GM_SERIAL_F]
+			runs[n+1]=s[GM_SURFACE_F]
+			s[GM_RUNS]+=1
+		s[GM_PC_F]=44
+		return 0
+	if pc==44: return gm_request(edit s:, op: GM_RELEASE_OP, resume: 45)
+	if pc==45:
+		s[GM_V_F]=s[GM_ENTRIES_F]-s[GM_REMAIN_F]
+		s[GM_X_F]=s[GM_BYTES_F]-s[GM_COSTS_F]
+		return gm_request(edit s:, op: GM_CONSUME_OP, resume: 46)
+	if pc==46:
+		s[GM_ENTRIES_F]=s[GM_REMAIN_F]
+		s[GM_BYTES_F]=s[GM_COSTS_F]
+		s[GM_NEXT_F]=s[GM_REQUESTED_F]
+		s[GM_SLEEP_F]=s[GM_FUTURE_F]
+		let admitted=s[GM_ADMITTED_F]
+		let a=gm_admit(edit s:, n: admitted)
+		if a!=0: return GM_PANIC_OP
+		if s[GM_PICTURE_F]!=0:
+			let id=s[GM_SERIAL_F]
+			let start=s[GM_BEGAN_F]
+			let target=s[GM_TARGET_F]
+			let period=s[GM_PERIOD_F]
+			let kind=s[GM_KIND_F]
+			let command=s[GM_COMMAND_F]
+			let surface=s[GM_SURFACE_F]
+			let p=gm_picture(edit s:, id:, began: start, target:, period:, kind:, command:, surface:)
+			if p!=0: return GM_PANIC_OP
+		return gm_call(edit s:, entry: 270, resume: 47)
+	if pc==47:
+		if s[GM_LOST_F]==0 and s[GM_HZ_F]!=s[GM_RATE_F]: return gm_request(edit s:, op: GM_RATE_OP, resume: 48)
+		s[GM_PC_F]=49
+		return 0
+	if pc==48:
+		s[GM_HZ_F]=s[GM_RATE_F]
+		s[GM_PC_F]=49
+		return 0
+	if pc==49: return gm_request(edit s:, op: GM_RECORD_OP, resume: 50)
+	if pc==50:
+		if s[GM_X_F]<s[GM_V_F]: return gm_request(edit s:, op: GM_RECORD_ERROR_OP, resume: 51)
+		if s[GM_Y_F]!=0: return gm_request(edit s:, op: GM_REPORT_OP, resume: 52)
+		s[GM_PC_F]=53
+		return 0
+	if pc==51:
+		s[GM_X_F]+=1
+		s[GM_PC_F]=50
+		return 0
+	if pc==52:
+		if s[GM_Z_F]!=0: return gm_request(edit s:, op: GM_RECORD_READY_OP, resume: 53)
+		s[GM_PC_F]=53
+		return 0
+	if pc==53:
+		if s[GM_NEXT_F]!=0 or s[GM_PICS]==10: return gm_updates(edit s:, enabled: 0, resume: 54)
+		return GM_FRAME_OP
+	if pc==54: return GM_FRAME_OP
+
+	if pc==60: return gm_request(edit s:, op: GM_NOW_OP, resume: 61)
+	if pc==61:
+		s[GM_TIMED_F]=0
+		s[GM_IDLE_F]=s[GM_NEXT_F]
+		if s[GM_HIDDEN_F]!=0 or s[GM_ACTIVE_F]==0 or s[GM_ATTACHED_F]==0 or s[GM_PICS]==10: s[GM_IDLE_F]=1
+		if s[GM_IDLE_F]==2:
+			if s[GM_SLEEP_F]<=s[GM_NOW_F]:
+				s[GM_IDLE_F]=0
+			else:
+				s[GM_TIMED_F]=1
+				s[GM_DEADLINE_F]=s[GM_SLEEP_F]
+		if s[GM_LOST_F]==0 and s[GM_DEVICE_F]!=0: return gm_request(edit s:, op: GM_POLL_BY_OP, resume: 62)
+		s[GM_PC_F]=63
+		return 0
+	if pc==62:
+		if s[GM_V_F]!=0 and (s[GM_TIMED_F]==0 or s[GM_X_F]<s[GM_DEADLINE_F]):
+			s[GM_TIMED_F]=1
+			s[GM_DEADLINE_F]=s[GM_X_F]
+		let j=gm_expiry(s:)
+		if j!=0 and (s[GM_TIMED_F]==0 or s[j]<s[GM_DEADLINE_F]):
+			s[GM_TIMED_F]=1
+			s[GM_DEADLINE_F]=s[j]
+		s[GM_PC_F]=63
+		return 0
+	if pc==63:
+		if s[GM_IDLE_F]!=0 and s[GM_TIMED_F]!=0: s[GM_IDLE_F]=2
+		return gm_return(edit s:)
+
+	if pc==70: return gm_request(edit s:, op: GM_ABORT_OP, resume: 71)
+	if pc==71: return gm_request(edit s:, op: GM_REFUSE_OP, resume: 72)
+	if pc==72: return gm_request(edit s:, op: GM_WALL_OP, resume: 73)
+	if pc==73:
+		if s[GM_LIVE_F]==0: return GM_ERROR_OP
+		s[GM_SAVE_F]=0
+		return gm_call(edit s:, entry: 200, resume: 74)
+	if pc==74: return GM_ERROR_OP
+	if pc==80:
+		if s[GM_LIVE_F]==0: return GM_END_OP
+		return gm_request(edit s:, op: GM_WALL_OP, resume: 81)
+	if pc==81:
+		s[GM_SAVE_F]=0
+		return gm_call(edit s:, entry: 200, resume: 82)
+	if pc==82:
+		if s[GM_ERROR_F]!=0: return gm_request(edit s:, op: GM_REFUSE_OP, resume: 83)
+		return GM_END_OP
+	if pc==83: return GM_END_OP
+	if pc==87: return gm_request(edit s:, op: GM_UPDATES_OP, resume: 88)
+	if pc==88:
+		s[GM_ASKING_F]=s[GM_ENABLE_F]
+		return gm_return(edit s:)
+	return gm_fail(edit s:, code: 99)

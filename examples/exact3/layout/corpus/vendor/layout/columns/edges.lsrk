@@ -1,0 +1,103 @@
+// Display projections 1 block, 2 flex, 3 grid. Position 0 static,
+// 1 relative, 2 absolute, 3 fixed. Inset bits 0..3 auto, 4..7 px.
+fn lc_beside(f: LcBox) -> bool:
+	facets no_gc
+	return f.floating or f.position>=2
+
+fn lc_inner(f: LcBox) -> bool:
+	facets no_gc
+	return f.columns and (f.kids!=0 or f.text)
+
+fn lc_monolithic(f: LcBox) -> bool:
+	facets no_gc
+	return f.button or f.scroll or f.replaced or f.measured or f.display<1 or f.display>3 or lc_inner(f)
+
+fn lc_stacked(boxes: Arena[LcBox], f: LcBox) -> bool:
+	facets no_gc, fuel
+	var top: i32=0
+	var end: i32=0
+	let children=f.n
+	for i in 0..<children:
+		let child=boxes.at(f.first+i)
+		if i!=0 and (child.y<end or (child.y<=top and end<=top)): return false
+		top=child.y
+		end=lu_add(a: top,b: child.h)
+	return true
+
+fn lc_first(boxes: Arena[LcBox], f: LcBox, top,y: i32) -> u32:
+	facets no_gc, fuel
+	let children=f.n
+	for i in 0..<children:
+		let c=boxes.at(f.first+i)
+		if lu_add(a: lu_add(a: top,b: c.y),b: c.h)>=y: return i
+	return f.n
+
+fn lc_edge(boxes: Arena[LcBox], f: LcBox, last: bool) -> u32:
+	facets no_gc, fuel
+	let children=f.n
+	for i in 0..<children:
+		var j=f.first+i
+		if last: j=f.first+(f.n-i-1)
+		if not lc_beside(boxes.at(j)): return j
+	return LC_NONE
+
+fn lc_edge_break(boxes: Arena[LcBox], id: u32,last: bool) -> u32:
+	facets no_gc, fuel
+	var p=id
+	var rule: u32=0
+	for depth in 0..<LC_DEPTH:
+		let f=boxes.at(p)
+		var own=f.before
+		if last: own=f.after
+		if own>rule: rule=own
+		if rule==2 or f.lines or lc_monolithic(f): break
+		p=lc_edge(boxes:,f:,last:)
+		if p==LC_NONE: break
+		if f.parent==0 and (f.display==2 or f.display==3):
+			let one=f.display==2 and f.direction<2 and not f.wrap
+			let edge=boxes.at(p)
+			let siblings=f.n
+			for i in 0..<siblings:
+				let c=boxes.at(f.first+i)
+				if lc_beside(c) or (not one and c.y!=edge.y): continue
+				if (last and c.after==2) or (not last and c.before==2): return 2
+	return rule
+
+fn lc_following_margin(boxes: Arena[LcBox], id: u32) -> i32:
+	facets no_gc, fuel
+	var f=boxes.at(id)
+	var pos=lc_max(x: f.margin,y: 0)
+	var neg=lc_min(x: f.margin,y: 0)
+	for i in 0..<LC_DEPTH:
+		if f.display!=1 or lc_monolithic(f) or f.aligned or f.pt!=0 or f.bt!=0 or f.lines: break
+		let p=lc_edge(boxes:,f:,last: false)
+		if p==LC_NONE: break
+		f=boxes.at(p)
+		if f.y!=0: break
+		if not f.collapse_ok: return -1
+		pos=lc_max(x: pos,y: f.collapsed)
+		neg=lc_min(x: neg,y: f.collapsed)
+	return lc_max(x: lu_add(a: pos,b: neg),y: 0)
+
+fn lc_leaf(boxes: Arena[LcBox]) -> bool:
+	facets no_gc
+	let root=boxes.at(0)
+	if root.n!=1: return false
+	let f=boxes.at(root.first)
+	if f.y<=0 or f.display!=1 or lc_beside(f) or lc_monolithic(f) or f.columns or f.n!=0 or f.lines: return false
+	return f.bt==0 and f.bb==0 and f.pt==0 and f.pb==0 and f.before==0 and f.after==0 and not f.avoid
+
+fn lc_plain(f: LcBox) -> bool:
+	facets no_gc
+	return f.display==1 and not f.columns and not f.scroll and not f.avoid and not f.clone_edges and f.before==0 and f.after==0 and not f.lines and not f.decorated
+
+fn lc_aligned_leaf(boxes: Arena[LcBox], f: LcBox) -> bool:
+	facets no_gc
+	if f.n!=1 or not lc_plain(f): return false
+	let c=boxes.at(f.first)
+	return c.y==0 and c.h<=f.h and lc_plain(c) and c.n==0 and not lc_monolithic(c) and c.position==0 and not c.floating
+
+fn lc_can_place(f,root: LcBox) -> bool:
+	facets no_gc
+	let item=(f.display==2 or f.display==3) and not root.scroll and root.auto_fill and root.height==1
+	return f.position==1 and (f.display==1 or item) and not f.scroll and not f.columns and not f.floating

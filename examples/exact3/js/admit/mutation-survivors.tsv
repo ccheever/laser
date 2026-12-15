@@ -1,0 +1,12 @@
+file	line	was	became	reason
+lib.lsrk	52	i<state[4]	i<=state[4]	One extra EOF step has no finding or context transition used later. Four padded EOF rows cover the reads and the next index exits.
+lib.lsrk	53	not stepped	true	A pending emission is on a finding token. None is a stack or pending-function transition in ja_step. Recomputing lhs from the same stack leaves that context unchanged.
+number.lsrk	35	cur.pos==a+1	false	The leading-dot path is entered only if the next byte is a decimal digit. At least that digit is consumed or ja_digits returns an earlier error.
+tokens.lsrk	21	n>4096	n>=4096	At the sole changed input 4096, twice the length plus four is 8196 in both branches.
+vendor/base/text.lsrk	76	at<s.len	at<=s.len	At EOF base_scalar returns 0xffffffff with high word zero. The error branch then returns at, equal to the original length. Earlier errors are unchanged.
+words.lsrk	247	n==7	true	Every candidate in this block has length seven. ja_equal independently rejects a different length.
+words.lsrk	264	n==10	true	Every candidate in this block has length ten. ja_equal independently rejects a different length.
+words.lsrk	270	n==11	true	Every candidate in this block has length eleven. ja_equal independently rejects a different length.
+words.lsrk	283	n==15	true	Every candidate in this block has length fifteen. ja_equal independently rejects a different length.
+text.lsrk	92	cp*16+d	cp*%16+%d	Audit m06. At most six hex digits can reach the accumulator, so the value cannot exceed 0xffffff or wrap u32.
+analysis.lsrk	173	or following==41	removed	Audit m14. A closing parenthesis at zero depth breaks on the next iteration with the same false result.

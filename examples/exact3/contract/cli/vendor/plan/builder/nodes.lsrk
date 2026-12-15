@@ -1,0 +1,80 @@
+fn plan_builder_region(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], kind: PlanRegionKind, parent, arm, order: u32, subject, key: PlanCode, arm_count: u32, edit arms: PlanRange) -> u32:
+	facets no_gc, fuel
+	let region=tables.at(PLAN_TABLE_REGIONS).rows
+	arms=PlanRange(start: tables.at(PLAN_TABLE_ARMS).rows, len: arm_count)
+	for i in 0..<arm_count:
+		if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ARMS, value: as_u64(region))==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_regions_pack(PlanRegionsRow(kind:, parent:, arm:, order:, subject:, key:, arms:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_REGIONS, row: row.as_slice())
+
+// Handler argument ranges and look binding ranges address the caller's
+// private input arrays. Appending rebases them to their plan tables.
+fn plan_builder_bindings(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], items: Arena[PlanBindingsRow], part: PlanRange) -> PlanRange:
+	facets no_gc, fuel
+	let bad=PlanRange(start: PLAN_NONE, len: 0)
+	if part.start>items.len or part.len>items.len-part.start: return bad
+	let start=tables.at(PLAN_TABLE_BINDINGS).rows
+	for i in 0..<part.len:
+		let row=plan_schema_bindings_pack(items.at(part.start+i))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_BINDINGS, row: row.as_slice())==PLAN_NONE: return bad
+	return PlanRange(start:, len: part.len)
+
+fn plan_builder_node(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], node_type: u8, parent, arm, order: u32, items: Arena[PlanBindingsRow], events: Arena[PlanHandlersRow], exprs: Arena[PlanCode], surface: u32) -> u32:
+	facets no_gc, fuel
+	let bindings=plan_builder_bindings(edit tables:, edit cells:, edit capacity:, items:, part: PlanRange(start: 0, len: items.len))
+	if bindings.start==PLAN_NONE: return PLAN_NONE
+	let handlers=PlanRange(start: tables.at(PLAN_TABLE_HANDLERS).rows, len: events.len)
+	for i in 0..<events.len:
+		var event=events.at(i)
+		event.args=plan_builder_arg_range(edit tables:, edit cells:, edit capacity:, exprs:, part: event.args)
+		if event.args.start==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_handlers_pack(event)
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_HANDLERS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_nodes_pack(PlanNodesRow(node_type:, parent:, arm:, order:, bindings:, handlers:, surface:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_NODES, row: row.as_slice())
+
+// Stable counting sort on the one-byte state. Preserve binding order and
+// duplicate states even if a look contains no bindings.
+fn plan_builder_set_looks(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], id: u32, looks: Arena[PlanLooksRow], items: Arena[PlanBindingsRow]) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,256]=fixed_new()
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<looks.len:
+		let state=as_u32(looks.at(i).state)
+		ends[state]=ends[state]+1
+		if not order.push(0): return false
+	for i in 1..<256:
+		ends[i]=ends[i]+ends[i-1]
+	for i in 0..<looks.len:
+		let at=looks.len-1-i
+		let state=as_u32(looks.at(at).state)
+		let pos=ends[state]-1
+		order[pos]=at
+		ends[state]=pos
+	for i in 0..<order.len:
+		let item=looks.at(order.at(i))
+		let bindings=plan_builder_bindings(edit tables:, edit cells:, edit capacity:, items:, part: item.bindings)
+		if bindings.start==PLAN_NONE: return false
+		let row=plan_schema_looks_pack(PlanLooksRow(node: id, state: item.state, bindings:))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_LOOKS, row: row.as_slice())==PLAN_NONE: return false
+	return true
+
+fn plan_builder_component_use(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], row: PlanComponentUsesRow, exprs: Arena[PlanCode]) -> u32:
+	facets no_gc, fuel
+	var instance=row
+	instance.args=plan_builder_args(edit tables:, edit cells:, edit capacity:, exprs:)
+	if instance.args.start==PLAN_NONE: return PLAN_NONE
+	let r=plan_schema_component_uses_pack(instance)
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_COMPONENT_USES, row: r.as_slice())
+
+fn plan_builder_component_use_frame(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], use_id: u32, actions: Arena[PlanComponentUseActionsRow], exprs: Arena[PlanCode], slot_arm: u32) -> u32:
+	facets no_gc, fuel
+	let action_args=PlanRange(start: tables.at(PLAN_TABLE_COMPONENT_USE_ACTIONS).rows, len: actions.len)
+	for i in 0..<actions.len:
+		var action=actions.at(i)
+		action.curried=plan_builder_arg_range(edit tables:, edit cells:, edit capacity:, exprs:, part: action.curried)
+		if action.curried.start==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_component_use_actions_pack(action)
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_COMPONENT_USE_ACTIONS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_component_use_frames_pack(PlanComponentUseFramesRow(use_id:, action_args:, slot_arm:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_COMPONENT_USE_FRAMES, row: row.as_slice())

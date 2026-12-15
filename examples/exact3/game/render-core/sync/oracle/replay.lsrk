@@ -1,0 +1,88 @@
+fn rc_case_seat(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let a=(i&1)!=0
+	let b=(i&2)!=0
+	let c=(i&4)!=0
+	let d=(i&8)!=0
+	if rc_seat_finish(unwind: true,read: a,had: b,known: c,schedule: d,serial: (i&16)!=0)!=v.read_u32_le(4): return false
+	if rc_seat_finish(unwind: false,read: a,had: b,known: c,schedule: d,serial: false)!=1: return false
+	if rc_sync_read(same: a,current: as_u64((i/8)%5),prior: 2,restored: b,replay: c)!=v.read_u32_le(8): return false
+	let target=rc_target_change(same: a,supported: b,fixed: c,used: d)
+	if a and target!=0: return false
+	if not a and not b and target!=1: return false
+	if not a and b and (c or d) and target!=2: return false
+	if (i&15)==2 and target!=3: return false
+	let step=rc_sample_change(same: a,used: b)
+	if (step==0)!=a or (step==1)!=((i&3)==2) or (step==2)!=((i&3)==0): return false
+	let admit=rc_admit_producer(named: a,pipeline: b,payload: as_u64(i/4))
+	if (admit==1)!= (not a) or (admit==2)!=((i&3)==1): return false
+	if (admit==0)!=((i&15)==3) or admit>3: return false
+	let id=rc_view_key(view: i,shared: b)
+	if b and id!=0: return false
+	if not b and id!=i: return false
+	let reset=rc_advance_reset(over: a,skip: b,live: c,reset: d)
+	if (reset!=0)!=((i&3)==1) or (reset==2)!=((i&15)==13): return false
+	if rc_sync_slot(rows: a,moved: b,overlay: c,post: d)!=((i&3)!=0 or (i&12)==12): return false
+	let route=rc_read_overlay(same: a,whole: b,moved: c,reset: d)
+	if (route==0)!=((i&15)==1) or (route==2)!=((i&10)!=0): return false
+	return rc_seat_changed(counters: a,changed: b,moved: c,camera: d)==(d or (a and (i&6)!=0))
+
+fn rc_case_subscription(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var row: FixedArray[u32,3]=fixed_new()
+	row[0]=1
+	row[1]=2
+	row[2]=(i/16)%3
+	let extra=(i&8)!=0
+	let add=(i&1)!=0
+	let hit=(i&2)!=0
+	let same=(i&4)!=0
+	if rc_subscription_used(slot: 0,inline_count: row[2],extra:)!=(v.read_u32_le(4)!=0): return false
+	if rc_subscription_used(slot: 0x80000000,inline_count: row[2],extra: false): return false
+	if not rc_subscription_used(slot: 0x7fffffff,inline_count: 1,extra: false): return false
+	if rc_subscription(edit row: row.as_mut_slice().take_mut(2),producer: 1,record: 1,add:,extra:)!=4: return false
+	let old=row[2]
+	let code=rc_subscription(edit row: row.as_mut_slice(),producer: (i/2)%2,record: 1+((i/4)%2),add:,extra:)
+	if (code!=0)!=(v.read_u32_le(8)!=0): return false
+	if row[0]!=v.read_u32_le(12) or row[1]!=v.read_u32_le(16) or row[2]!=v.read_u32_le(20): return false
+	var count: u32=0
+	if old!=0: count=1
+	if code==2: count+=1
+	if code==3: count-=1
+	if count!=v.read_u32_le(24): return false
+	row[2]=0xffffffff
+	let p=row[0]
+	let r=row[1]
+	if rc_subscription(edit row: row.as_mut_slice(),producer: p,record: r,add: true,extra: false)!=4: return false
+	var y: u32=0x80000000
+	if same: y=0x3f800000
+	if rc_notify_order(equal: add,y_only: hit,old_y: 0,new_y: y,always: extra)!=(not add and (not hit or same or extra)): return false
+	return rc_notify_extra(syncing: add,breaking: hit,equal: same,wants: extra)==((i&5)!=5 and (i&14)!=10)
+
+fn rc_case_page(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,9]=fixed_new()
+	var runs: FixedArray[u32,256]=fixed_new()
+	for i in 0..<8: words[i]=v.read_u64_le(8+i*8)
+	let page=words.as_slice().take(8)
+	if rc_dense_page(words: page,whole: false,single: false)!=(v.read_u32_le(0)!=0): return false
+	if not rc_dense_page(words: page,whole: true,single: false): return false
+	if rc_dense_page(words: page,whole: true,single: true): return false
+	if rc_page_runs(words: words.as_slice(),edit dst: runs.as_mut_slice())!=0xffffffff: return false
+	if rc_page_runs(words: page,edit dst: runs.as_mut_slice().take_mut(255))!=0xffffffff: return false
+	let n=rc_page_runs(words: page,edit dst: runs.as_mut_slice())
+	if n!=v.read_u32_le(4): return false
+	for j in 0..<n:
+		if runs[j]!=v.read_u32_le(104+j*4): return false
+	var indexes: FixedArray[u32,8]=fixed_new()
+	indexes[1]=63
+	indexes[2]=64
+	indexes[3]=65
+	indexes[4]=127
+	indexes[5]=128
+	indexes[6]=575
+	indexes[7]=576
+	for j in 0..<8:
+		if rc_break_row(index: indexes[j],start: 64,per: 512,words: page)!=v.read_u32_le(72+j*4): return false
+	return rc_break_row(index: 64,start: 0,per: 512,words: page.take(1))==3

@@ -1,0 +1,92 @@
+// The first unconfirmed tick can equal u64::MAX. No valid *last*
+// confirmed tick can have that value, so use it as the Option sentinel.
+const GC_HISTORY_NONE: u64=18446744073709551615
+const GC_HISTORY_OK: u32=0
+const GC_HISTORY_FOREIGN: u32=1
+const GC_HISTORY_RECORDING: u32=2
+const GC_HISTORY_PAST: u32=3
+const GC_HISTORY_AHEAD: u32=4
+const GC_HISTORY_CREDIT: u32=5
+const GC_HISTORY_FULL: u32=6
+const GC_HISTORY_POISON: u32=7
+const GC_HISTORY_PAUSED: u32=8
+const GC_HISTORY_DELIVERY: u32=9
+const GC_HISTORY_RETAIN: u32=10
+
+record GcHistoryDecision:
+	status: u32
+	value: u64
+
+@export_abi
+pub fn gc_sim_confirmed_through(confirmed: u64) -> u64:
+	if confirmed==0: return GC_HISTORY_NONE
+	return confirmed-1
+
+@export_abi
+pub fn gc_sim_confirm(now, confirmed, through: u64) -> GcHistoryDecision:
+	if through>=now: return GcHistoryDecision(status: GC_HISTORY_AHEAD, value: now)
+	if through<confirmed: return GcHistoryDecision(status: GC_HISTORY_OK, value: confirmed)
+	return GcHistoryDecision(status: GC_HISTORY_OK, value: through+1)
+
+@export_abi
+pub fn gc_history_restore_check(same, active: bool, generation, recorded, tick, confirmed: u64) -> GcHistoryDecision:
+	if not same: return GcHistoryDecision(status: GC_HISTORY_FOREIGN, value: 0)
+	if not gc_queue_may_restore(active:, current: generation, saved: recorded):
+		return GcHistoryDecision(status: GC_HISTORY_RECORDING, value: 0)
+	if tick<confirmed: return GcHistoryDecision(status: GC_HISTORY_PAST, value: confirmed-1)
+	return GcHistoryDecision(status: GC_HISTORY_OK, value: tick)
+
+@export_abi
+pub fn gc_history_same_view(current, origin: bool, prior, captured, now, edits, saved: u64) -> bool:
+	return (current or (origin and prior==captured)) and captured==now and saved==edits
+
+@export_abi
+pub fn gc_history_charge(bytes, cost, budget: u64) -> GcHistoryDecision:
+	if cost>GC_HISTORY_NONE-bytes: return GcHistoryDecision(status: GC_HISTORY_FULL, value: bytes)
+	let total=bytes+cost
+	if total>budget: return GcHistoryDecision(status: GC_HISTORY_CREDIT, value: total)
+	return GcHistoryDecision(status: GC_HISTORY_OK, value: total)
+
+@export_abi
+pub fn gc_history_admit(paused, fork: bool, left: u64) -> GcHistoryDecision:
+	if paused: return GcHistoryDecision(status: GC_HISTORY_PAUSED, value: left)
+	if not fork: return GcHistoryDecision(status: GC_HISTORY_OK, value: left)
+	if left==0: return GcHistoryDecision(status: GC_HISTORY_CREDIT, value: left)
+	return GcHistoryDecision(status: GC_HISTORY_OK, value: left-1)
+
+@export_abi
+pub fn gc_history_after_tick(holding: bool, confirmed, next: u64) -> u64:
+	if holding: return confirmed
+	return next
+
+@export_abi
+pub fn gc_history_delivery_gate(same, sealed, staged: bool) -> u32:
+	if not same: return GC_HISTORY_DELIVERY
+	if staged or sealed: return GC_HISTORY_RETAIN
+	return GC_HISTORY_OK
+
+record GcHistoryFrame:
+	last: bool
+	present: bool
+	rig: bool
+
+// left counts the current iteration too. The idle path has zero left.
+@export_abi
+pub fn gc_history_frame(left: u64, go, ticked, paused, reported: bool) -> GcHistoryFrame:
+	let last=not go or paused or left<=1
+	let present=(ticked and (left<=2 or last)) or (last and not reported)
+	return GcHistoryFrame(last:, present:, rig: present or ticked)
+
+@export_abi
+pub fn gc_history_whole(store, changing: bool) -> u32:
+	if store: return 2
+	if changing: return 1
+	return 0
+
+@export_abi
+pub fn gc_history_keep_input(enqueued, through: u64) -> bool:
+	return enqueued>through
+
+@export_abi
+pub fn gc_history_restore_input(enqueued, confirmed: u64) -> bool:
+	return enqueued>=confirmed

@@ -1,0 +1,49 @@
+// The only Pair consumer constructs immutable two-node chains with
+// default styles. Compare the public tree projections for every source
+// and its edited twin, including anonymous and stale-generation keys.
+record LaJobsPair:
+	root: u32
+	child: u32
+	epoch: u64
+	reads: u32
+	styles: u32
+
+fn la_jobs_pair_contains(p: LaJobsPair, key: LaNodeKey) -> bool:
+	let owner=la_node_key_owner(key)
+	if owner.index==0: return owner.generation==p.root
+	return owner.index==1 and owner.generation==p.child
+
+fn la_jobs_pair_drop(edit p: LaJobsPair) -> bool:
+	if p.styles==0: return false
+	p.styles=p.styles-1
+	return true
+
+fn la_jobs_pair_check(edit p: LaJobsPair, key: LaNodeKey, hidden, own, below: bool) -> bool:
+	p.reads=p.reads+1
+	if la_node_key_is_anonymous_text(key): return true
+	return hidden or (not own and not below)
+
+fn la_jobs_pair_child(edit p: LaJobsPair, key: LaNodeKey) -> u32:
+	p.reads=p.reads+1
+	if la_node_key_is_anonymous_text(key) or key.index!=0: return 0
+	return 2
+
+fn la_jobs_pair_parent(key: LaNodeKey) -> u32:
+	if la_node_key_is_anonymous_text(key): return key.index+1
+	return key.index
+
+fn la_jobs_pair_text(p: LaJobsPair, key: LaNodeKey, text: Slice[u8]) -> u32:
+	if key.index==1 and la_jobs_pair_contains(p:, key:): return text.len
+	return 0
+
+pub fn test_la_jobs_pair_refusal() -> bool:
+	var p=LaJobsPair(root: 1, child: 7, epoch: 5, reads: 0, styles: 2)
+	let key=LaNodeKey(index: 0, generation: 2)
+	if la_jobs_pair_contains(p:, key:): return false
+	if la_jobs_pair_check(edit p:, key:, hidden: false, own: false, below: true): return false
+	if la_jobs_pair_check(edit p:, key:, hidden: false, own: true, below: false): return false
+	return la_jobs_pair_check(edit p:, key:, hidden: true, own: true, below: true)
+
+fn la_jobs_pair_display(key: LaNodeKey) -> u32:
+	if la_node_key_is_anonymous_text(key): return LA_DISPLAY_BLOCK
+	return LA_DISPLAY_INLINE

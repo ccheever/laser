@@ -1,0 +1,32 @@
+# Comparing computed values
+
+The ABI keeps 72 comparison rows and four border styles in reference order.
+A name can occur twice and both indices matter. K compares words using the
+reference numeric prefix grammar and scaled tolerance. It expands counted
+grid tracks by scanning balanced parentheses and distinguishes the two
+panic messages. A short destination requests a retry. The Rust adapter
+allocates that storage and passes bytes and raw f32 or layout-unit bits.
+The generator for malformed inputs bounds multiplicities to avoid host
+exhaustion. No claim covers an allocation failure on an enormous repeat.
+
+Run `./computed/check.sh` from corpus. A Rust fixture supplies browser
+responses to the original disagreement loop in the recording harness.
+The integrated workspace leaves all test bodies intact. The fixture
+does not validate Chrome. The differential run includes one million
+agreement pairs, repetitions, normalized rows, borders, binary percentages
+and UTF-8 suffix probes each. The bypass arm disables the agreement call.
+See evidence.json for the exact split and the faults refused.
+
+The typed engine readers (including authored rational decimal selection)
+and the document arrangements and browser interactions remain Rust.
+The shared layout writer and browser prerequisites are recorded in the
+lane blocker log. The four base modules are unchanged snapshot 006 files.
+
+The first fault run let an early return on count one through. The only
+single repetition in that replay had an empty body. The limits test now
+requires a single nonempty track to survive expansion exactly.
+
+The joined native and Wasm builds linked 58 distinct sources with 28
+shared record imports. A separate smoke run of the three original
+computed test bodies against the overlay passed. The root gate runs
+these same cases in their original crate together with the consumer.

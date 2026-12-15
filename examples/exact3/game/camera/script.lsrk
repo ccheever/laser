@@ -1,0 +1,244 @@
+// Fixed Stage fixture from tests/common/script.rs. Its saved components
+// are numerical functions of the tick. No world or game object is required.
+fn cam_script(t: u32, edit points: Slice[u32]) -> CamScript:
+	facets fuel
+	let time=gm_f32(t)
+	let phase=time*0.05
+	var hero=GMV3(x: gm_sin(phase)*18.0+gm_cos(phase*0.3)*5.0, y: gm_cos(phase*0.7)*9.0, z: gm_sin(phase*0.4)*6.0)
+	if t<30:
+		hero=GMV3(x: gm_sin(time*0.2)*1.2, y: gm_cos(time*0.2)*0.8, z: 0.0)
+	let aim=GMV2(x: gm_sin(phase*0.6)*2.5, y: gm_cos(phase*0.8)*1.4)
+	let cycle=t%120
+	var trauma: f32=0.0
+	if cycle>=10 and cycle<=30: trauma=gm_f32(30-cycle)/20.0
+	if cycle>=70 and cycle<=85: trauma=0.8
+	var fraction: f32=1.0
+	if (t>=150 and t<210) or (t>=420 and t<460): fraction=0.4
+	points[0]=f32_to_bits(hero.x)
+	points[1]=f32_to_bits(hero.y)
+	points[2]=f32_to_bits(hero.z)
+	for i in 1..<5:
+		let k=gm_f32(i)
+		points[i*3]=f32_to_bits(gm_cos(phase*0.5*k+k)*(8.0+k*2.0))
+		points[i*3+1]=f32_to_bits(gm_sin(phase*0.4*k)*(5.0+k))
+		points[i*3+2]=f32_to_bits(gm_sin(phase*0.3+k)*4.0)
+	return CamScript(hero:, aim:, trauma:, mode: (t/150)%2, fraction:)
+
+fn cam_script_at(t: u32) -> CamTick:
+	var size=GcSize(width: 800.0, height: 600.0)
+	if t>=300: size=GcSize(width: 1024.0, height: 576.0)
+	let r=cam_safe_rect(s: size, i: GcInsets(top: 40.0, right: 24.0, bottom: 64.0, left: 96.0))
+	return CamTick(size:, safe: r.rect, tick: as_u64(t), reduced: t>=250 and t<310, revision: as_u64(t), world_tick: as_u64(t), same: true)
+
+fn cam_script_rig(kind: u32, ortho: bool, hl: f32) -> CamState:
+	var zero: FixedArray[u32, 200]=fixed_new()
+	var s=cam_load(zero.as_slice())
+	var params: FixedArray[u32, 6]=fixed_new()
+	params[0]=kind
+	params[1]=1
+	params[2]=f32_to_bits(f64_to_f32(1.0))
+	params[3]=f32_to_bits(f64_to_f32(0.1))
+	if ortho:
+		params[1]=0
+		params[2]=f32_to_bits(f64_to_f32(20.0))
+		params[3]=0
+	if kind==4:
+		params[1]=0x5eedcafe
+		params[2]=0
+		params[3]=0
+	if kind==5 or kind==6:
+		params[1]=0
+		params[2]=0
+		params[3]=0
+		if kind==6: params[1]=2
+	let _=cam_new(edit s:, a: params.as_slice())
+	s.half_life=hl
+	if kind==2: s.requested=10.0
+	if kind==3:
+		s.lo=4.0
+		s.hi=200.0
+		s.margin=0.08
+	return s
+
+fn cam_script_look(edit s: CamState, d: GMV3) -> bool:
+	let _=cam_look(edit s:, d:, up: gm_v3_y())
+	let q=s.rot
+	return cam_rotation(edit s:, q:)==0
+
+fn cam_script_follow(y, z, hl: f32) -> CamState:
+	var s=cam_script_rig(kind: 1, ortho: false, hl:)
+	let pos=GMV3(x: 0.0, y:, z:)
+	s.offset=pos
+	let _=cam_script_look(edit s:, d: gm_v3_neg(pos))
+	return s
+
+fn cam_script_leaf(edit s: CamState, t: CamTick, scene: CamScript, points: Slice[u32]) -> CamShot:
+	facets fuel
+	var a: FixedArray[u32, 50]=fixed_new()
+	a[15]=1
+	s.phase=0
+	for i in 0..<5:
+		var request: u32=0
+		if s.kind==1: request=cam_follow(edit s:, op: 1, a: a.as_slice(), t:)
+		else if s.kind==2: request=cam_orbit(edit s:, op: 1, a: a.as_slice(), t:)
+		else: request=cam_frame(edit s:, op: 1, a: a.as_slice(), t:, points:)
+		if request==0: return s.reply
+		if request==10:
+			a[16]=f32_to_bits(scene.hero.x)
+			a[17]=f32_to_bits(scene.hero.y)
+			a[18]=f32_to_bits(scene.hero.z)
+		if request==11:
+			a[16]=f32_to_bits(scene.aim.x)
+			a[17]=f32_to_bits(scene.aim.y)
+		if request==12: a[16]=f32_to_bits(scene.fraction)
+	return s.reply
+
+fn cam_script_put(edit a: Slice[u32], c: CamShot) -> bool:
+	a[15]=1
+	a[16]=f32_to_bits(c.pose.t.x)
+	a[17]=f32_to_bits(c.pose.t.y)
+	a[18]=f32_to_bits(c.pose.t.z)
+	a[19]=f32_to_bits(c.pose.q.x)
+	a[20]=f32_to_bits(c.pose.q.y)
+	a[21]=f32_to_bits(c.pose.q.z)
+	a[22]=f32_to_bits(c.pose.q.w)
+	a[23]=f32_to_bits(c.pose.s.x)
+	a[24]=f32_to_bits(c.pose.s.y)
+	a[25]=f32_to_bits(c.pose.s.z)
+	a[26]=c.lens.mode
+	a[27]=f32_to_bits(c.lens.size)
+	a[28]=f32_to_bits(c.lens.near)
+	a[29]=f32_to_bits(c.lens.shift.x)
+	a[30]=f32_to_bits(c.lens.shift.y)
+	a[31]=cam_bit(c.cut)
+	a[32]=cam_bit(c.moving)
+	return true
+
+fn cam_script_parent(edit s: CamState, t: CamTick, scene: CamScript, left, right: CamShot) -> CamShot:
+	facets fuel
+	var a: FixedArray[u32, 50]=fixed_new()
+	s.phase=0
+	for i in 0..<5:
+		var req: u32=0
+		if s.kind==4: req=cam_shake(edit s:, op: 1, a: a.as_slice(), t:, values: a.as_slice())
+		else if s.kind==5: req=cam_blend(edit s:, op: 1, a: a.as_slice())
+		else: req=cam_director(edit s:, op: 1, a: a.as_slice(), t:)
+		if req==0 or req==19: return s.reply
+		if req==14: a[16]=f32_to_bits(scene.trauma)
+		if req==15: a[16]=scene.mode
+		if req==16:
+			var child=left
+			if s.slot==1: child=right
+			let _=cam_script_put(edit a: a.as_mut_slice(), c: child)
+	return s.reply
+
+fn cam_script_hash(h: GDSip, c: CamShot) -> GDSip:
+	facets fuel
+	var words: FixedArray[u32, 50]=fixed_new()
+	let _=cam_script_put(edit a: words.as_mut_slice(), c:)
+	var bytes: FixedArray[u8, 59]=fixed_new()
+	var pos: u32=0
+	for i in 16..<33:
+		if i==28 and c.lens.mode==0: continue
+		let word=words[i]
+		if i==26 or i>=31:
+			bytes[pos]=as_u8(word)
+			pos=pos+1
+		else:
+			for j in 0..<4:
+				bytes[pos]=as_u8(word>>(j*8))
+				pos=pos+1
+	return gd_hash_raw(v: h, data: bytes.as_slice().take(pos), rounds: 1)
+
+// Specialize the fixed child graph. Both Director children advance on each
+// tick. The interrupted source of Blend stops at the completion boundary.
+@export_abi
+pub fn cam_digest(ticks: u32) -> u64:
+	facets fuel
+	var follow=cam_script_rig(kind: 1, ortho: true, hl: 5.0)
+	follow.offset=GMV3(x: 0.0, y: 0.0, z: 10.0)
+	follow.zone=GMV2(x: 0.25, y: 0.25)
+	follow.lead=6.0
+	follow.lead_hl=4.0
+	follow.bounded=true
+	follow.bounds=CamBounds(lo: GMV2(x: -25.0, y: -15.0), hi: GMV2(x: 25.0, y: 15.0))
+	var chase=cam_script_follow(y: 8.0, z: 14.0, hl: 6.0)
+	chase.zone=GMV2(x: 0.15, y: 0.15)
+	chase.lead=4.0
+	chase.lead_hl=3.0
+	var orbit=cam_script_rig(kind: 2, ortho: false, hl: 5.0)
+	orbit.offset=GMV3(x: 0.0, y: 1.5, z: 0.0)
+	orbit.requested=12.0
+	orbit.lo=-1.0
+	orbit.hi=0.7
+	orbit.clearance=true
+	orbit.shorten=1.0
+	orbit.recover=10.0
+	var planar=cam_script_rig(kind: 3, ortho: true, hl: 4.0)
+	var perspective=cam_script_rig(kind: 3, ortho: false, hl: 4.0)
+	let _=cam_script_look(edit s: perspective, d: GMV3(x: 0.15, y: -0.45, z: -1.0))
+	var shake=cam_script_rig(kind: 4, ortho: false, hl: 0.0)
+	shake.mt=GMV3(x: 0.4, y: 0.3, z: 0.1)
+	shake.mr=GMV3(x: 0.02, y: 0.02, z: 0.04)
+	var blend=cam_script_rig(kind: 5, ortho: false, hl: 0.0)
+	var dest=cam_script_follow(y: 6.0, z: 12.0, hl: 4.0)
+	var src=dest
+	var director=cam_script_rig(kind: 6, ortho: false, hl: 0.0)
+	director.duration=20
+	director.curve=3
+	var first=cam_script_follow(y: 5.0, z: 12.0, hl: 4.0)
+	var second=cam_script_rig(kind: 2, ortho: false, hl: 5.0)
+	var h=gd_hasher()
+	var points: FixedArray[u32, 15]=fixed_new()
+	var zeros: FixedArray[u32, 50]=fixed_new()
+	for i in 0..<ticks:
+		let scene=cam_script(t: i, edit points: points.as_mut_slice())
+		let t=cam_script_at(i)
+		if i==180:
+			src=dest
+			dest=cam_script_rig(kind: 2, ortho: false, hl: 4.0)
+			blend.span=30
+			blend.easing=3
+			blend.mixing=true
+		if i==360:
+			dest=cam_script_rig(kind: 3, ortho: false, hl: 3.0)
+			dest.margin=0.1
+			let _=cam_cut(edit s: dest)
+			let _=cam_config(edit s: blend, op: 28, a: zeros.as_slice())
+		let f=cam_script_leaf(edit s: follow, t:, scene:, points: points.as_slice())
+		h=cam_script_hash(h:, c: f)
+		let o=cam_script_leaf(edit s: orbit, t:, scene:, points: points.as_slice())
+		h=cam_script_hash(h:, c: o)
+		let flat=cam_script_leaf(edit s: planar, t:, scene:, points: points.as_slice())
+		h=cam_script_hash(h:, c: flat)
+		let depth=cam_script_leaf(edit s: perspective, t:, scene:, points: points.as_slice())
+		h=cam_script_hash(h:, c: depth)
+		let base=cam_script_leaf(edit s: chase, t:, scene:, points: points.as_slice())
+		let shaken=cam_script_parent(edit s: shake, t:, scene:, left: base, right: base)
+		h=cam_script_hash(h:, c: shaken)
+		let to=cam_script_leaf(edit s: dest, t:, scene:, points: points.as_slice())
+		var prior=to
+		if blend.mixing: prior=cam_script_leaf(edit s: src, t:, scene:, points: points.as_slice())
+		let mixed=cam_script_parent(edit s: blend, t:, scene:, left: to, right: prior)
+		h=cam_script_hash(h:, c: mixed)
+		let a=cam_script_leaf(edit s: first, t:, scene:, points: points.as_slice())
+		let b=cam_script_leaf(edit s: second, t:, scene:, points: points.as_slice())
+		let switched=cam_script_parent(edit s: director, t:, scene:, left: a, right: b)
+		h=cam_script_hash(h:, c: switched)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn cam_camera_digest() -> u64:
+	return cam_digest(600)
+
+// Native example. The host writes these bytes to stdout.
+@export_abi
+pub fn cam_print(edit dst: Slice[u8]) -> u32:
+	if dst.len<19: return 0
+	dst[0]=48
+	dst[1]=120
+	var digits: FixedArray[u8, 16]=fixed_new()
+	let _=gd_hex16(edit dst: digits.as_mut_slice(), n: cam_camera_digest())
+	for i in 0..<16: dst[i+2]=digits[i]
+	dst[18]=10
+	return 19

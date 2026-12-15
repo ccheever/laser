@@ -1,0 +1,46 @@
+// Decode the fixed epoch and first-record fields of the engine unit.
+// The caller lends its first 32 bytes. A short unit is a caller error.
+@export_abi
+pub fn fh_log_field(header: Slice[u8], epoch: bool) -> u64:
+	if epoch: return header.read_u64_le(16)
+	return header.read_u64_le(24)
+
+// A resumed, possibly uncopied group reserves two units for its floor.
+// On append the logical end and the physical write end are independent.
+@export_abi
+pub fn fh_log_resume(end: u64) -> u64:
+	return end+%8192
+
+@export_abi
+pub fn fh_log_end(start: u64, size: u64) -> u64:
+	return start+%size
+
+@export_abi
+pub fn fh_log_allocated(allocated: u64, physical: u64) -> u64:
+	if allocated<physical: return physical
+	return allocated
+
+@export_abi
+pub fn fh_log_keep(at: u64, size: u64, logical: u64) -> bool:
+	return at+%size<=logical
+
+// Close is two separate barriers. A failure at either one must leave
+// the associated stream state unpublished. 1 asks for the open bit,
+// 2 arms and covers, 3 syncs, 4 settles. Then 5 asks for the floor,
+// 6 arms and writes, 7 syncs and 8 publishes its end. Reply 2 is an
+// error, with the payload retained by the host. 0 succeeds, 9 fails.
+@export_abi
+pub fn fh_log_close(replies: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var op: u32=1
+	for i in 0..<replies.len:
+		let v=replies[i]
+		if v==2: return 9
+		if op==8: return 0
+		if op==5 and v==0: return 0
+		if op==1 and v==0:
+			op=5
+		else:
+			op+=1
+	return op

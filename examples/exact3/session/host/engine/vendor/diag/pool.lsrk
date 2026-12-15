@@ -1,0 +1,223 @@
+// Byte spans are (length << 32) | offset. Nodes use indices so a
+// second document can share the same string pool without pointer fixups.
+
+
+fn dg_state() -> DgState:
+	facets no_gc, fuel
+	return DgState(i: 0, used: 0, free: 16, err: 0, at: 0, width: 1)
+
+fn dg_writer() -> DgWriter:
+	facets no_gc, fuel
+	return DgWriter(pos: 0, full: false)
+
+fn dg_span(lo, hi: u32) -> u64:
+	facets no_gc, fuel
+	return (as_u64(hi-lo)<<32) | as_u64(lo)
+
+fn dg_len(a: u64) -> u32:
+	facets no_gc, fuel
+	return as_u32(a>>32)
+
+fn dg_eq(b: Slice[u8], a: u64, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dg_len(a)!=v.len: return false
+	return dg_at(s: b, i: as_u32(a), v:)
+
+fn dg_cmp(b: Slice[u8], a, z: u64) -> u32:
+	facets no_gc, fuel
+	let n=dg_len(z)
+	let size=dg_len(a)
+	for i in 0..<size:
+		if i==n: return 2
+		let x=b[as_u32(a)+i]
+		let y=b[as_u32(z)+i]
+		if x<y: return 0
+		if x>y: return 2
+	if dg_len(a)<n: return 0
+	return 1
+
+fn dg_byte(edit w: DgWriter, edit dst: Slice[u8], x: u8) -> bool:
+	facets no_gc, fuel
+	if w.pos>=dst.len:
+		w.full=true
+		return false
+	dst[w.pos]=x
+	w.pos+=1
+	return true
+
+fn dg_put(edit w: DgWriter, edit dst: Slice[u8], v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<v.len:
+		if not dg_byte(edit w:, edit dst:, x: v[i]): return false
+	return true
+
+fn dg_write(edit w: DgWriter, edit dst: Slice[u8], b: Slice[u8], a: u64) -> bool:
+	facets no_gc, fuel
+	let size=dg_len(a)
+	for i in 0..<size:
+		if not dg_byte(edit w:, edit dst:, x: b[as_u32(a)+i]): return false
+	return true
+
+// Decimal conversion of a two-word unsigned sum, by long division.
+fn dg_number(edit w: DgWriter, edit dst: Slice[u8], high, low: u64) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,40]=fixed_new()
+	var n: u32=0
+	var h=high
+	var l=low
+	while n<40:
+		let mid=((h%10)<<32)+(l>>32)
+		let end=((mid%10)<<32)+(l&4294967295)
+		digits[n]=as_u8(48+(end%10))
+		n+=1
+		l=((mid/10)<<32)+(end/10)
+		h=h/10
+		if h==0 and l==0: break
+	while n>0:
+		n=n-1
+		if not dg_byte(edit w:, edit dst:, x: digits[n]): return false
+	return true
+
+fn dg_fail(edit p: DgState, code: u32) -> bool:
+	facets no_gc, fuel
+	if p.err==0:
+		p.err=code
+		p.at=p.i
+	return false
+
+fn dg_save(edit p: DgState, edit b: Slice[u8], x: u8) -> bool:
+	facets no_gc, fuel
+	if p.used>=b.len: return dg_fail(edit p:, code: 1)
+	b[p.used]=x
+	p.used+=1
+	return true
+
+fn dg_copy(edit p: DgState, edit b: Slice[u8], v: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	for i in 0..<v.len:
+		if not dg_save(edit p:, edit b:, x: v[i]): return 0
+	return dg_span(lo: start, hi: p.used)
+
+fn dg_digit(x: u8) -> u32:
+	facets no_gc, fuel
+	return base_nibble(as_u32(x))
+
+fn dg_hex(edit p: DgState, s: Slice[u8], count: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for j in 0..<count:
+		if p.i>=s.len: return ~0
+		let d=dg_digit(s[p.i])
+		if d>=16: return ~0
+		n=(n<<4)+d
+		p.i+=1
+	return n
+
+fn dg_scalar(edit p: DgState, edit b: Slice[u8], u: u32) -> bool:
+	facets no_gc, fuel
+	let end=base_encode_scalar(x: u, at: p.used, edit dst: b)
+	if end== -2: return dg_fail(edit p:, code: 2)
+	if end<0: return dg_fail(edit p:, code: 1)
+	p.used=as_u32(end)
+	return true
+
+fn dg_escape(edit p: DgState, s: Slice[u8], edit b: Slice[u8], json: bool) -> bool:
+	facets no_gc, fuel
+	if p.i>=s.len: return dg_fail(edit p:, code: 2)
+	let a=s[p.i]
+	p.i+=1
+	var x: u32=as_u32(a)
+	if a==110: x=10
+	else if a==114: x=13
+	else if a==98: x=8
+	else if a==116: x=9
+	else if a==102: x=12
+	else if a==101 and not json: x=27
+	else if a==120 and not json: x=dg_hex(edit p:, s:, count: 2)
+	else if a==85 and not json: x=dg_hex(edit p:, s:, count: 8)
+	else if a==117:
+		x=dg_hex(edit p:, s:, count: 4)
+		if json and x>=55296 and x<=56319 and dg_at(s:, i: p.i, v: b"\x5cu"):
+			p.i+=2
+			let y=dg_hex(edit p:, s:, count: 4)
+			if y<56320 or y>57343: return dg_fail(edit p:, code: 2)
+			x=65536+((x-55296)<<10)+(y-56320)
+	else if a!=34 and a!=92 and not (json and a==47): return dg_fail(edit p:, code: 2)
+	return dg_scalar(edit p:, edit b:, u: x)
+
+fn dg_string(edit p: DgState, s: Slice[u8], edit b: Slice[u8], json: bool) -> u64:
+	facets no_gc, fuel
+	let start=p.used
+	let q=s[p.i]
+	p.i+=1
+	let multi=not json and s.len-p.i>=2 and s[p.i]==q and s[p.i+1]==q
+	if multi:
+		p.i+=2
+		if dg_at(s:, i: p.i, v: b"\r\n"): p.i+=2
+		else if p.i<s.len and s[p.i]==10: p.i+=1
+	while p.i<s.len:
+		let a=s[p.i]
+		p.i+=1
+		if a==q:
+			if not multi: return dg_span(lo: start, hi: p.used)
+			if s.len-p.i>=2 and s[p.i]==q and s[p.i+1]==q:
+				p.i+=2
+				for j in 0..<2:
+					if p.i>=s.len or s[p.i]!=q: break
+					if not dg_save(edit p:, edit b:, x: q): return 0
+					p.i+=1
+				return dg_span(lo: start, hi: p.used)
+		if a==92 and q==34:
+			if not dg_escape(edit p:, s:, edit b:, json:): return 0
+		else:
+			if multi and a==13 and p.i<s.len and s[p.i]==10: continue
+			if a<32 and (json or (a!=9 and not (multi and a==10))): break
+			if not dg_save(edit p:, edit b:, x: a): return 0
+	let invalid=dg_fail(edit p:, code: 2)
+	return 0
+
+// 1 string, 2 integer, 3 array, 4 object, 5 null, 6 boolean.
+// Sibling order always follows input until the owner explicitly sorts it.
+fn dg_add(edit p: DgState, edit t: Slice[u64], parent: u32, key, kind, val: u64) -> u32:
+	facets no_gc, fuel
+	let i=p.free
+	if i>t.len or t.len-i<16:
+		let full=dg_fail(edit p:, code: 1)
+		return 0
+	p.free+=16
+	for j in 0..<16:
+		t[i+j]=0
+	t[i]=kind
+	t[i+1]=key
+	t[i+2]=val
+	t[i+6]=as_u64(parent)
+	if parent!=0:
+		let last=as_u32(t[parent+4])
+		if last==0: t[parent+3]=as_u64(i)
+		else: t[last+5]=as_u64(i)
+		t[parent+4]=as_u64(i)
+	return i
+
+fn dg_first(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	return as_u32(t[n+3])
+
+fn dg_next(t: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	return as_u32(t[n+5])
+
+fn dg_get(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var j=dg_first(t:, n:)
+	while j!=0:
+		if dg_eq(b:, a: t[j+1], v: key): return j
+		j=dg_next(t:, n: j)
+	return 0
+
+fn dg_init(edit t: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if t.len<16: return false
+	for j in 0..<16:
+		t[j]=0
+	return true

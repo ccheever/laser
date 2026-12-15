@@ -1,0 +1,105 @@
+fn p3_round_distance(p, origin, n: GMV3) -> f32:
+	return gm_v3_dot(a: gm_v3_sub(a: p, b: origin), b: n)
+
+@export_abi
+fn p3_round_better(separation, best: f32, q, extreme, n: GMV3) -> bool:
+	return separation>best and gm_abs(p3_round_distance(p: q, origin: extreme, n:))<1.0e-5
+
+fn p3_round_span_point(seg: P3ConvexPair, g: P3Geometry, s: Slice[u32], face: u32, normal, origin: GMV3, radius, t: f32, end: u32) -> P3Witness:
+	facets fuel
+	let p=p3_convex_along(a: seg.a, d: gm_v3_sub(a: seg.b, b: seg.a), t:)
+	let height=p3_round_distance(p:, origin:, n: normal)
+	let q=gm_v3_sub(a: p, b: gm_v3_scale(a: normal, k: height))
+	let a=gm_v3_sub(a: p, b: gm_v3_scale(a: normal, k: radius))
+	return P3Witness(a:, b: q, i: 0x40000000|end, j: p3_clip_feature(g:, s:, face:, p: q))
+
+fn p3_round_face_span(seg: P3ConvexPair, radius: f32, g: P3Geometry, s: Slice[u32], base: P3Patch) -> P3Patch:
+	facets fuel
+	let axis=gm_v3_sub(a: seg.b, b: seg.a)
+	if gm_v3_eq(a: axis, b: gm_v3_zero()): return base
+	let face=p3_convex_incident(g:, s:, n: base.n)
+	let normal=p3_convex_normal_at(g:, s:, face:)
+	if gm_v3_dot(a: normal, b: base.n)> -0.9999 or not p3_convex_spans_face(axis:, normal:): return base
+	let len=p3_convex_face_len(g:, s:, face:)
+	let origin=p3_clip_corner(g:, s:, face:, j: 0)
+	var span=P3ConvexInterval(lo: 0.0, hi: 1.0)
+	for i in 0..<len:
+		let p=p3_clip_corner(g:, s:, face:, j: i)
+		let q=p3_clip_corner(g:, s:, face:, j: (i+1)%len)
+		let inward=gm_cross(a: normal, b: gm_v3_sub(a: q, b: p))
+		let a=gm_v3_dot(a: inward, b: gm_v3_sub(a: seg.a, b: p))
+		let b=gm_v3_dot(a: inward, b: gm_v3_sub(a: seg.b, b: p))
+		span=p3_convex_clip_interval(lo: span.lo, hi: span.hi, a:, b:)
+	if (span.hi-span.lo)*gm_v3_length(axis)<=1.0e-5: return base
+	var result=p3_convex_empty(gm_v3_neg(normal))
+	result.count=2
+	result.p0=p3_round_span_point(seg:, g:, s:, face:, normal:, origin:, radius:, t: span.lo, end: 0)
+	result.p1=p3_round_span_point(seg:, g:, s:, face:, normal:, origin:, radius:, t: span.hi, end: 1)
+	result.degraded=base.degraded
+	result.has_lower=true
+	let a=p3_round_distance(p: seg.a, origin:, n: normal)
+	let b=p3_round_distance(p: seg.b, origin:, n: normal)
+	result.lower=gm_min(a:, b:)-radius
+	return result
+
+fn p3_round_limit(x, h: f32) -> f32:
+	return pc_det_min(a: pc_det_max(a: x, b: -h), b: h)
+
+fn p3_round_box(p: GMV3, r: f32, b: P3Geometry, s: Slice[u32]) -> P3Patch:
+	facets fuel
+	let v=p3_convex_inverse(g: b, v: gm_v3_sub(a: p, b: b.centre))
+	let h=b.half
+	let near=GMV3(x: p3_round_limit(x: v.x, h: h.x), y: p3_round_limit(x: v.y, h: h.y), z: p3_round_limit(x: v.z, h: h.z))
+	if gm_v3_eq(a: near, b: v): return p3_convex_empty(gm_v3_zero())
+	let q=p3_convex_vertex(g: b, v: near)
+	let n=gm_v3_unit(gm_v3_sub(a: q, b: p))
+	let j=p3_convex_support(g: b, s:, n: gm_v3_neg(n))
+	return p3_convex_single(n:, a: p3_convex_along(a: p, d: n, t: r), b: q, i: 0, j:)
+
+fn p3_convex_against(a, b: P3Geometry, s: Slice[u32], cap: u32) -> P3Patch:
+	facets fuel
+	let r=a.radius
+	let seg=p3_convex_core(centre: a.centre, axis: a.y, half: a.half.y)
+	let hull=not p3_convex_box(b)
+	if hull:
+		let patch=p3_gjk(seg:, g: b, s:, r:, cap:)
+		if patch.count!=0: return p3_round_face_span(seg:, radius: r, g: b, s:, base: patch)
+	else if gm_v3_eq(a: seg.a, b: seg.b):
+		let patch=p3_round_box(p: seg.a, r:, b:, s:)
+		if patch.count!=0: return patch
+	var best=f32_from_bits(0xff800000)
+	var result=p3_convex_empty(gm_v3_zero())
+	let count=p3_convex_face_count(g: b, s:)
+	let axis=gm_v3_sub(a: seg.b, b: seg.a)
+	for i in 0..<count:
+		let normal=p3_convex_normal_at(g: b, s:, face: i)
+		let origin=p3_clip_corner(g: b, s:, face: i, j: 0)
+		var j: u32=0
+		var p=seg.a
+		if gm_v3_dot(a: axis, b: normal)<0.0:
+			j=1
+			p=seg.b
+		let d=p3_round_distance(p:, origin:, n: normal)
+		if d>best:
+			best=d
+			let pa=gm_v3_sub(a: p, b: gm_v3_scale(a: normal, k: r))
+			let pb=gm_v3_sub(a: p, b: gm_v3_scale(a: normal, k: d))
+			result=p3_convex_single(n: gm_v3_neg(normal), a: pa, b: pb, i: j, j: 0x80000000|i)
+	let edges=p3_convex_edges(g: b, s:)
+	for i in 0..<edges:
+		let edge=p3_sat_segment(g: b, s:, e: p3_convex_edge(g: b, s:, i:))
+		let pair=p3_convex_segments(a: seg.a, b: seg.b, c: edge.a, d: edge.b)
+		let p=pair.a
+		let q=pair.b
+		let n=gm_v3_unit(gm_v3_sub(a: q, b: p))
+		if gm_v3_eq(a: n, b: gm_v3_zero()): continue
+		let id=p3_convex_support(g: b, s:, n: gm_v3_neg(n))
+		let extreme=p3_convex_point(g: b, s:, id:)
+		let d1=p3_round_distance(p: seg.b, origin: p, n:)
+		let d0=p3_round_distance(p: seg.a, origin: p, n:)
+		let separation=p3_round_distance(p: extreme, origin: p, n:)-gm_max(a: d1, b: d0)
+		if p3_round_better(separation:, best:, q:, extreme:, n:):
+			best=separation
+			result=p3_convex_single(n:, a: p3_convex_along(a: p, d: n, t: r), b: q, i: 0, j: 0x40000000|i)
+	result.degraded=hull
+	return p3_round_face_span(seg:, radius: r, g: b, s:, base: result)

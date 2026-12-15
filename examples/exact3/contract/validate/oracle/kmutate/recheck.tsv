@@ -1,0 +1,75 @@
+file	line	was	became	result
+store.lsrk	18	<	<=	test_vl_store_limits
+store.lsrk	20	>	>=	test_vl_store_limits
+store.lsrk	59	true	false	test_vl_order_and_equality
+store.lsrk	60	h[a]!=h[b]	false	test_vl_order_and_equality
+store.lsrk	70	i>=h[b]	false	test_vl_order_and_equality
+store.lsrk	70	>=	>	test_vl_order_and_equality
+store.lsrk	70	false	true	test_vl_order_and_equality
+store.lsrk	73	x!=y	true	test_vl_order_and_equality
+store.lsrk	73	x!=y	false	test_vl_order_and_equality
+store.lsrk	96	h[2]!=0	false	test_vl_store_limits
+store.lsrk	160	or	and	test_vl_output_limits
+store.lsrk	168	<	<=	test_vl_output_limits
+store.lsrk	168	i>d.len or d.len-i<h[a]	false	test_vl_output_limits
+store.lsrk	168	or	and	test_vl_output_limits
+dag.lsrk	27	false	true	vector 74
+dag.lsrk	46	<	<=	equivalent
+dag.lsrk	52	and	or	vector 74
+dag.lsrk	52	h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x))	true	vector 74
+dag.lsrk	52	==	!=	vector 74
+dag.lsrk	55	>	>=	equivalent
+dag.lsrk	57	h[2]!=0	false	test_vl_node_full
+dag.lsrk	65	h[4]!=0	true	test_vl_switch_sharing
+dag.lsrk	129	tail!=0	false	vector 74
+dag.lsrk	145	b!=0	false	vector 74
+roster.lsrk	8	vl_is(h:, a: name, t: b"toString")	false	vector 5
+roster.lsrk	10	vl_is(h:, a: name, t: b"max")	false	vector 7
+roster.lsrk	13	vl_is(h:, a: name, t: b"push")	false	vector 10
+roster.lsrk	30	vl_is(h:, a: name, t: b"map")	false	vector 27
+roster.lsrk	44	vl_is(h:, a: name, t: b"indexOf")	false	vector 41
+roster.lsrk	50	vl_is(h:, a: name, t: b"ceil")	false	vector 47
+roster.lsrk	58	vl_is(h:, a: name, t: b"sum")	false	vector 55
+roster.lsrk	62	vl_is(h:, a: name, t: b"flat")	false	vector 59
+roster.lsrk	85	op==47	false	vector 125
+roster.lsrk	89	op==51	false	vector 129
+roster.lsrk	92	op==54	false	vector 132
+roster.lsrk	93	op==55	false	vector 133
+ast.lsrk	23	false	true	vector 65
+ast.lsrk	25	false	true	vector 66
+ast.lsrk	50	tag==4	false	vector 64
+ast.lsrk	60	or	and	vector 68
+ast.lsrk	122	h[h[f]]!=15	true	vector 69
+ast.lsrk	128	h[2]!=0	false	test_vl_values_refusal
+ast.lsrk	133	!=	==	vector 70
+ast.lsrk	155	h[f+7]!=0	false	vector 73
+ast.lsrk	193	or	and	vector 71
+ast.lsrk	195	mid==4294967295	true	vector 70
+ast.lsrk	199	false	true	vector 64
+vm.lsrk	8	h[2]!=0	false	test_vl_instruction_space
+vm.lsrk	28	<=	<	vector 81
+vm.lsrk	58	vl_item(h:, a: decl, i:)==slot	true	test_vl_vm_guards
+vm.lsrk	70	n>vl_len(h:, x: h[14])	false	test_vl_vm_guards
+vm.lsrk	124	not vl_allowed(h:, slot: x)	true	test_vl_vm_guards
+vm.lsrk	153	!=	==	vector 84
+vm.lsrk	153	==	!=	vector 84
+vm.lsrk	195	op==40	false	vector 83
+vm.lsrk	209	<=	<	vector 82
+compare.lsrk	56	tag==3	false	vector 64
+compare.lsrk	61	tag==7	false	vector 66
+compare.lsrk	108	and	or	equivalent
+compare.lsrk	121	or	and	vector 74
+compare.lsrk	122	false	true	vector 74
+compare.lsrk	122	not vl_eq(h:, a: h[x+3], b: h[y+3]) or not vl_eq(h:, a: h[x+4], b: h[y+4])	false	vector 74
+arena.lsrk	6	h[2]!=0	false	test_vl_ref_refusal
+arena.lsrk	12	h[4]==0	false	test_vl_unshared_bad_child
+arena.lsrk	14	h[2]!=0	false	test_vl_ref_refusal
+arena.lsrk	58	h[8]==0	true	test_vl_resume_and_read
+arena.lsrk	76	args==0	false	test_vl_unshared_bad_child
+arena.lsrk	81	op==4	false	test_vl_resume_and_read
+entry.lsrk	14	h[2]!=0	false	test_vl_body_stages
+entry.lsrk	27	h[2]!=0	false	test_vl_body_stages
+entry.lsrk	32	detail==0	true	test_vl_prior_ast_error
+entry.lsrk	36	h[2]!=0	false	test_vl_body_stages
+entry.lsrk	79	idx!=4294967295	true	test_vl_missing_entries
+entry.lsrk	92	and	or	equivalent

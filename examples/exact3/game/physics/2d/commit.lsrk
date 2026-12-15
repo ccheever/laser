@@ -1,0 +1,16 @@
+// Validate cardinality before allowing the caller to release validation roots.
+pub fn p2_cardinality(current, remove, insert, limit: u64) -> P2Charge:
+	if remove>current: return P2Charge(status: 1, amount: 0)
+	let kept=current-remove
+	if insert>(~as_u64(0))-kept: return P2Charge(status: 1, amount: 0)
+	let next=kept+insert
+	if next>limit: return P2Charge(status: 2, amount: next)
+	return P2Charge(status: 0, amount: next)
+
+// 0 unchanged, 1 began, 2 ended, 3 ended then began. A renewed contact
+// retains its incidence and does not participate in cardinality changes.
+pub fn p2_observation(was, present, discontinuous: bool) -> u32:
+	if was and present and discontinuous: return 3
+	if was==present: return 0
+	if present: return 1
+	return 2

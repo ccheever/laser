@@ -1,0 +1,37 @@
+file	line	column	was	became	result
+book.lsrk	38	7	>	>=	failed-test
+book.lsrk	99	5	dst.len<32	false	failed-test
+due.lsrk	8	9	<	<=	survived
+evaluation.lsrk	14	22	or	and	failed-test
+evaluation.lsrk	14	33	or	and	failed-test
+evaluation.lsrk	14	44	or	and	failed-test
+evaluation.lsrk	41	11	true	false	failed-test
+evaluation.lsrk	86	5	action==0 or action==3	false	failed-test
+fields.lsrk	16	6	<=	<	survived
+fields.lsrk	53	29	false	true	failed-test
+fields.lsrk	69	5	w.err==CE_SPACE	false	failed-test
+image.lsrk	95	82	false	true	survived
+kept.lsrk	167	10	<	<=	failed-test
+modules.lsrk	38	9	<	<=	survived
+modules.lsrk	113	103	false	true	failed-test
+modules.lsrk	200	5	row.has_marker	false	failed-test
+plan.lsrk	49	7	sub.depth==0	false	survived
+plan.lsrk	89	70	false	true	failed-test
+polls.lsrk	22	6	not cd_is_finite(ratio)	false	survived
+polls.lsrk	28	30	>	>=	survived
+polls.lsrk	28	45	>	>=	survived
+polls.lsrk	33	7	bumped<=k	false	survived
+polls.lsrk	33	13	<=	<	survived
+queue.lsrk	76	87	false	true	failed-test
+store.lsrk	96	14	and	or	failed-test
+store.lsrk	96	63	and	or	failed-test
+store.lsrk	96	111	and	or	failed-test
+surface.lsrk	273	7	not ce_byte(edit dst:, edit w:, b: 3)	false	failed-test
+sweeps.lsrk	25	8	>	>=	survived
+sweeps.lsrk	62	8	>=	>	failed-test
+sweeps.lsrk	88	62	<=	<	survived
+tickets.lsrk	37	16	false	true	failed-test
+viewport.lsrk	117	6	ios	false	failed-test
+views.lsrk	20	7	n>CD_NONE-old	false	failed-test
+views.lsrk	77	5	r.pos!=pages.len or plan_value_tag(source)!=6	false	survived
+views.lsrk	83	14	>	>=	failed-test

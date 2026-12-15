@@ -1,0 +1,3 @@
+cargo:rerun-if-changed=../src/snapshot.rs
+cargo:rerun-if-changed=../src/revision.rs
+cargo:rerun-if-changed=../src/observation.rs

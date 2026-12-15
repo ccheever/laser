@@ -1,0 +1,108 @@
+// Each resource lends three adjacent ranges, followed by route ranges.
+// Visit resource fields in schema order, then each route. Build a
+// complete replacement in private scratch so a failed copy is invisible.
+fn plan_semantics_repack(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[u8], n: u32, all: bool, edit dst: Arena[u8], edit changed: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	if n>ranges.len/3 or dst.len!=0 or changed.len!=0: return PLAN_INVALID
+	if not all:
+		if sources.len==0: return 1
+		if sources.len!=n: return PLAN_INVALID
+		var found=false
+		for i in 0..<n:
+			if sources[i]>=2 and ((ranges[i*3]>>32)!=0 or (ranges[i*3+1]>>32)!=0): found=true
+		if not found: return 1
+	var seen: Arena[u64]=arena_new(0)
+	var offsets: Arena[u32]=arena_new(0)
+	for i in 0..<ranges.len:
+		if not changed.push(0): return PLAN_CAPACITY
+	for i in 0..<ranges.len:
+		var slot=i
+		if i<n*3: slot=(i%n)*3+i/n
+		let range=ranges[slot]
+		let len=as_u32(range>>32)
+		if len==0 or (i<n*2 and (all or sources[i%n]>=2)):
+			continue
+		let start=as_u32(range)
+		if start>bytes.len or len>bytes.len-start: return PLAN_INVALID
+		var at=PLAN_NONE
+		for j in 0..<seen.len:
+			if seen.at(j)==range:
+				at=offsets.at(j)
+				break
+		if at==PLAN_NONE:
+			at=dst.len
+			if not seen.push(range) or not offsets.push(at): return PLAN_CAPACITY
+			if not plan_writer_bytes(edit dst:, b: bytes.tail(start).take(len)): return PLAN_CAPACITY
+		changed[slot]=as_u64(at)|(as_u64(len)<<32)
+	return PLAN_OK
+
+fn plan_without_compiled_values(bytes: Slice[u8], ranges: Slice[u64], n: u32, edit dst: Arena[u8], edit changed: Arena[u64]) -> u32:
+	return plan_semantics_repack(bytes:, ranges:, sources: b"", n:, all: true, edit dst:, edit changed:)
+
+fn plan_clear_account_initials(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[u8], n: u32, edit dst: Arena[u8], edit changed: Arena[u64]) -> u32:
+	return plan_semantics_repack(bytes:, ranges:, sources:, n:, all: false, edit dst:, edit changed:)
+
+// Edits run only on private session candidates. The session drops the
+// entire candidate on any refusal, including a row append after interning.
+fn plan_semantics_intern(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		let t=spans.at(i)
+		if t.len!=s.len: continue
+		var same=true
+		for j in 0..<s.len:
+			if plan_text_byte(text: t, owned:, data:, i: j)!=s[j]:
+				same=false
+				break
+		if same: return i
+	let id=spans.len
+	if not plan_strings_push(edit pool:, edit spans:, edit owned:, s:): return PLAN_NONE
+	return id
+
+fn plan_add_hatch(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data, word: Slice[u8], platforms: u32) -> bool:
+	if platforms>65535: return false
+	let id=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: word)
+	if id==PLAN_NONE: return false
+	let value=PlanHatchesRow(word: PlanStrId(index: id), platforms:)
+	return plan_hatches_append(edit t:, edit cells:, data:, value:, limit: PLAN_NONE)
+
+fn plan_set_module_substitute(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u64, json: Slice[u8]) -> bool:
+	let id=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: json)
+	if id==PLAN_NONE or i>=as_u64(t.rows): return false
+	var value=plan_modules_read(t:, cells:, data:, id: as_u32(i))
+	value.substitute=PlanStrId(index: id)
+	return plan_modules_replace(edit t:, edit cells:, data:, id: as_u32(i), value:, limit: PLAN_NONE)
+
+fn plan_set_tool_face(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u64, json: Slice[u8]) -> bool:
+	let id=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: json)
+	if id==PLAN_NONE or i>=as_u64(t.rows): return false
+	var value=plan_tools_read(t:, cells:, data:, id: as_u32(i))
+	value.face=PlanStrId(index: id)
+	return plan_tools_replace(edit t:, edit cells:, data:, id: as_u32(i), value:, limit: PLAN_NONE)
+
+// The caller lends consecutive UTF-8 bindings with cumulative end offsets.
+fn plan_add_view(edit t: PlanTable, edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data, tag, extension, package: Slice[u8], displayed: bool, binds: Slice[u8], ends: Slice[u32], agent: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>binds.len: return false
+		if i>0:
+			if pos>=scratch.len: return false
+			scratch[pos]=32
+			pos+=1
+		for j in start..<end:
+			if pos>=scratch.len: return false
+			scratch[pos]=binds[j]
+			pos+=1
+		start=end
+	if start!=binds.len: return false
+	let a=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: tag)
+	let b=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: extension)
+	let c=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: package)
+	let d=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: scratch.take(pos))
+	let e=plan_semantics_intern(edit pool:, edit spans:, edit owned:, data:, s: agent)
+	if a==PLAN_NONE or b==PLAN_NONE or c==PLAN_NONE or d==PLAN_NONE or e==PLAN_NONE: return false
+	let value=PlanViewsRow(tag: PlanStrId(index: a), extension: PlanStrId(index: b), package: PlanStrId(index: c), displayed:, binds: PlanStrId(index: d), agent: PlanStrId(index: e))
+	return plan_views_append(edit t:, edit cells:, data:, value:, limit: PLAN_NONE)

@@ -1,0 +1,108 @@
+// Each frame starts with selector and attribute counts, the line token,
+// then triples (original selector token, low bits, high bits), then
+// attribute name tokens. The child IDs run in encounter order.
+fn cs_view_offset(t: CsToken, text: Slice[u8]) -> u32:
+  if t.kind!=CS_T_IDENT: return CS_NONE
+  let rest=text.tail(t.text.start)
+  let w=rest.take(t.text.end-t.text.start)
+  if cs_tree_case_eq(a: w, b: b"from"): return 0
+  if cs_tree_case_eq(a: w, b: b"to"): return 100
+  return CS_NONE
+
+fn cs_view_selectors(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets fuel
+  let at=f[12]
+  if at>rows.len or rows.len-at<3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  rows[at]=0
+  rows[at+1]=0
+  rows[at+2]=p.pos
+  var end=at+3
+  while true:
+    let id=p.pos
+    let t=cs_p_next(edit p:, tokens:)
+    let kw=cs_view_offset(t:, text:)
+    var bits=t.bits
+    if kw!=CS_NONE:
+      bits=f64_to_bits(u32_to_f64(kw))
+    else if t.kind!=CS_T_NUMBER or not cs_p_eat_punct(edit p:, tokens:, text:, word: b"%"):
+      if t.kind==CS_T_INDENT:
+        let n=cs_bytes(edit dst:, pos: 0, src: b"a keyframe is one line, its selector then its values: `50% opacity=0.5 rotate=\x22-2deg\x22`")
+        return cs_view_error(edit f:, status: CS_VIEW_SELECTOR, id: id, size: n)
+      var n=cs_bytes(edit dst:, pos: 0, src: b"a keyframe starts with `from`, `to` or a percentage (`50%`), found ")
+      n=cs_p_describe(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+      return cs_view_error(edit f:, status: CS_VIEW_SELECTOR, id: id, size: n)
+    let offset=f64_from_bits(bits)
+    if not (offset>=0.0 and offset<=100.0):
+      var n=cs_bytes(edit dst:, pos: 0, src: b"a keyframe selector is between 0% and 100%, not ")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"%")
+      return cs_view_error(edit f:, status: CS_VIEW_SELECTOR, id: id, size: n)
+    if rows.len-end<3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    rows[at]+=1
+    rows[end]=id
+    rows[end+1]=as_u32(bits)
+    rows[end+2]=as_u32(bits>>32)
+    end+=3
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  f[13]=end
+  return CsResult(status: CS_OK, value: end)
+
+fn cs_p_keyframes_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=f[1]
+  if f[0]==0:
+    let name=cs_view_header(edit p:, tokens:, text:, word: b"keyframes", edit f:, edit dst:)
+    if name.status!=0: return name
+    let line=cs_view_line(edit p:, tokens:, text:)
+    if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[11]=0
+    f[12]=0
+    f[0]=1
+    if not cs_view_indent(edit p:, tokens:): f[0]=3
+  else if f[0]==2:
+    let at=f[12]
+    let id=f[14]
+    if f[5]!=0 and f[5]!=1 and f[5]!=10:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"` in `keyframes ")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[10]), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"` must be a literal or a function of literals: keyframes are constant")
+      return cs_view_error(edit f:, status: CS_VIEW_CONSTANT, id: id, size: n)
+    let end=f[13]
+    let first=at+3+3*rows[at]
+    for j in first..<end:
+      if cs_view_same(tokens:, text:, i: id, j: rows[j]):
+        var n=cs_bytes(edit dst:, pos: 0, src: b"attribute `")
+        n=cs_p_print_atom(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+        n=cs_bytes(edit dst:, pos: n, src: b"` appears twice in one keyframe")
+        return cs_view_error(edit f:, status: CS_VIEW_REPEAT, id: id, size: n)
+    if end>=rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    rows[at+1]+=1
+    rows[end]=id
+    f[13]=end+1
+  while f[0]!=3:
+    if f[0]==1:
+      if not cs_p_block_more(edit p:, tokens:): break
+      let selectors=cs_view_selectors(edit p:, tokens:, text:, edit f:, edit rows:, edit dst:)
+      if selectors.status!=0: return selectors
+    let k=cs_p_peek_kind(p:, tokens:)
+    if k==CS_T_NEWLINE or k==CS_T_EOF or k==CS_T_DEDENT:
+      let end=cs_p_newline(edit p:, tokens:)
+      if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+      f[11]+=1
+      f[12]=f[13]
+      f[0]=1
+      continue
+    if not cs_view_assignment(p:, tokens:, text:):
+      var n=cs_bytes(edit dst:, pos: 0, src: b"expected `property=literal` in a keyframe, found ")
+      n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+      return cs_view_error(edit f:, status: CS_VIEW_ATTR, id: p.pos, size: n)
+    f[0]=2
+    f[14]=p.pos
+    p.pos=p.pos+2
+    return CsResult(status: CS_VIEW_VALUE, value: f[14])
+  if f[11]==0:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"`keyframes` needs a non-empty indented body")
+    return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: start, size: n)
+  return CsResult(status: CS_OK, value: f[11])

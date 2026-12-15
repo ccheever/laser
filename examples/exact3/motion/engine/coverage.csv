@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/engine.rs,1084,src,complete,3,engine/engine.lsrk engine/engine_index.lsrk engine/engine_slots.lsrk,"Observation transactions, timing, ordered edits and frame queries. Rust projects typed payloads for borrows"
+motion/src/engine/links.rs,278,src,complete,3,engine/engine_links.lsrk,"Full and settling routes, time checks, observation and publication"
+motion/src/engine/slots.rs,168,src,complete,3,engine/engine_slots.lsrk,"Sparse lookup, compaction, growth and release. Host supplies backing buffers"
+motion/tests/it/culling_and_cause.rs,366,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
+motion/tests/it/height.rs,198,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
+motion/tests/it/presence.rs,239,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine

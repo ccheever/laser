@@ -1,0 +1,114 @@
+// Input rows are start, end, style, kind. Kinds are text, opening,
+// closing, and other marker. Output retains a one-based marker handle
+// into the immutable input, so no clone occurs before a successful splice.
+fn te_marker(tag: u64) -> bool:
+	return tag==1 or tag==2
+
+// A pass emits the retained left or right portion. The third word
+// accumulates the insertion style during the left pass.
+fn te_piece_part(a,b,tag,style,start,stop,finish: u64, side,split: u32, edit state: Slice[u64]) -> bool:
+	state[0]=a
+	state[1]=b
+	if split==1: return side==0
+	if split==2:
+		state[0]=finish
+		state[1]=finish
+		return side==1
+	if b<=start and not (a==b and a==start and tag==2):
+		if side!=0: return false
+		state[2]=style
+		return true
+	if a>=stop:
+		if side==0:
+			if a==start and tag==0: state[2]=style
+			return false
+		state[0]=finish+(a-stop)
+		state[1]=finish+(b-stop)
+		return true
+	if tag==0:
+		if side==0:
+			if a<=start: state[2]=style
+			state[1]=start
+			return a<start
+		if b<=stop: return false
+		state[0]=finish
+		state[1]=finish+(b-stop)
+		return true
+	if side==0 or not te_marker(tag): return false
+	state[0]=finish
+	state[1]=finish
+	return true
+
+@export_abi
+pub fn te_splice(rows: Slice[u64], edit dst: Slice[u64], start, stop, length: u64) -> i64:
+	facets no_gc, fuel
+	if start>stop or length>0xffffffffffffffff-start or rows.len%4!=0: return -1
+	let n=rows.len/4
+	if dst.len/4<2*n+1: return -1
+	let finish=start+length
+	var first=n
+	var cut=n
+	var end=n
+	var depth: i64=0
+	var best: i64=0
+	for i in 0..<n:
+		let a=rows[i*4]
+		let b=rows[i*4+1]
+		let tag=rows[i*4+3]
+		if a>b or tag>3: return -1
+		if b>stop and b-stop>0xffffffffffffffff-finish: return -1
+		if start==stop and a==start and b==start and te_marker(tag) and (first==n or i==end):
+			if first==n:
+				first=i
+				cut=i
+			end=i+1
+			if tag==1: depth+=1
+			else: depth-=1
+			if depth>best:
+				best=depth
+				cut=i+1
+	var count: u32=0
+	var state: FixedArray[u64,3]=fixed_new()
+	for side in 0..<2:
+		for i in 0..<n:
+			let tag=rows[i*4+3]
+			let style=rows[i*4+2]
+			var split: u32=0
+			if first<=i and i<end:
+				if i<cut: split=1
+				else: split=2
+			if te_piece_part(a: rows[i*4], b: rows[i*4+1], tag:, style:, start:, stop:, finish:, side:, split:, edit state: state.as_mut_slice()):
+				dst[count*4]=state[0]
+				dst[count*4+1]=state[1]
+				dst[count*4+2]=style
+				dst[count*4+3]=0
+				if tag!=0: dst[count*4+3]=as_u64(i)+1
+				count+=1
+		if side==0 and length!=0:
+			if first<n:
+				var parent=first
+				if cut>first: parent=cut-1
+				state[2]=rows[parent*4+2]
+			dst[count*4]=start
+			dst[count*4+1]=finish
+			dst[count*4+2]=state[2]
+			dst[count*4+3]=0
+			count+=1
+	return as_i64(count)
+
+@export_abi
+pub fn te_clip_piece(a, b, tag, start, end, size: u64, edit pair: Slice[u64]) -> i32:
+	if pair.len<2 or start>end or end>size or a>b or b>size or tag>3: return -1
+	var lo=a
+	var hi=b
+	if hi>end: hi=end
+	if tag!=0:
+		if a<start or a>end: return 0
+		if a==start and start>0 and tag==2: return 0
+		if a==end and end<size and tag!=2: return 0
+	else:
+		if lo<start: lo=start
+		if lo>=hi: return 0
+	pair[0]=lo-start
+	pair[1]=hi-start
+	return 1

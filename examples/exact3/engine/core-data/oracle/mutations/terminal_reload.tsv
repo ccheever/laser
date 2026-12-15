@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+terminal_reload.lsrk	5	1	not	(removed)	refused	1	if not terminal: return 0
+terminal_reload.lsrk	6	1	!=	==	refused	1	if rows.len%3!=0: return CD_NONE
+terminal_reload.lsrk	21	1	not	(removed)	refused	1	if not terminal: return 0
+terminal_reload.lsrk	23	1	<	<=	refused	0	for i in 0..<live.len: dst[i]=live[i]
+terminal_reload.lsrk	28	1	not	(removed)	refused	1	if not terminal: return 0
+terminal_reload.lsrk	35	1	closed	true	refused	1	if closed: flags=flags|2
+terminal_reload.lsrk	36	1	active	true	refused	1	if active: flags=flags|4
+terminal_reload.lsrk	36	1	active	false	refused	1	if active: flags=flags|4
+terminal_reload.lsrk	37	1	cd_eq(a: source, b: b"exactViewport")	false	refused	1	if cd_eq(a: source, b: b"exactViewport"): flags=flags|8
+terminal_reload.lsrk	39	1	asked	false	refused	1	if asked: flags=flags|32
+terminal_reload.lsrk	39	1	asked	true	refused	1	if asked: flags=flags|32
+terminal_reload.lsrk	46	1	source.len>dst.len or args.len>dst.len-source.len	false	refused	1	if source.len>dst.len or args.len>dst.len-source.len: return false

@@ -1,0 +1,111 @@
+// Byte 0 of a lowered word is CpLower.tag. Property holds the packed
+// Field. Column adds the kind above the id. No match uses the sentinel.
+fn cp_catalogue_lower(rule: u32) -> CpLower:
+	let tag=as_u8(rule&255)
+	if tag==2: return CpLower(tag:, field: rule>>8, payload: 0)
+	if tag==8: return CpLower(tag:, field: (rule>>8)&65535, payload: rule>>24)
+	return CpLower(tag:, field: 0, payload: rule>>8)
+
+@export_abi
+pub fn cp_catalogue_lower_style(rule: u32) -> u32:
+	let r=cp_catalogue_lower(rule)
+	if r.tag==7 and r.payload<=65535: return r.payload
+	return CP_CATALOGUE_NONE
+
+@export_abi
+pub fn cp_catalogue_lower_column(rule: u32) -> bool:
+	let r=cp_catalogue_lower(rule)
+	return r.tag==8 and r.payload<=3
+
+// A caller-created Lower::Property can contain any Field, including a
+// border with all 24 payload bits set. Pass the entire Field separately.
+@export_abi
+pub fn cp_catalogue_lower_property(field: u32) -> u32:
+	let tag=field&255
+	if tag==0 and (field>>24)==0: return field
+	if tag==1 or field==2 or field==3 or field==4: return field
+	if tag==5 and (field>>24)<2: return field
+	if tag==6 and (field>>8)<13: return field
+	if tag==7 and (field>>24)<4: return field
+	return CP_CATALOGUE_NONE
+
+@export_abi
+pub fn cp_catalogue_lower_field(rule: u32, written: bool) -> u32:
+	let r=cp_catalogue_lower(rule)
+	if r.tag==7 and r.payload<=65535:
+		let style=5|(r.payload<<8)
+		if written: return style|(1<<24)
+		return style
+	if r.tag==5 and r.payload<=65535: return r.payload<<8
+	if rule==4: return 205<<8
+	if r.tag==2: return cp_catalogue_lower_property(r.field)
+	if cp_catalogue_lower_column(rule): return 7|(r.field<<8)|(r.payload<<24)
+	return CP_CATALOGUE_NONE
+
+@export_abi
+pub fn cp_catalogue_named(field, flags: u32) -> u32:
+	let n=cp_catalogue_count(CP_SUPPORT)
+	for i in 0..<n:
+		let r=cp_catalogue_lower(cp_catalogue_row(group: CP_SUPPORT,i:,flags:))
+		if r.tag==2 and r.field==field: return i
+	return CP_CATALOGUE_NONE
+
+fn cp_catalogue_rotation(key: Slice[u8]) -> bool:
+	return cp_catalogue_eq(key:,word: b"style.rotate") or cp_catalogue_eq(key:,word: b"style.rotate_axis")
+
+fn cp_catalogue_stdlib(name: Slice[u8]) -> bool:
+	var start: u32=0
+	var id: u32=0
+	for i in 0..<CP_CATALOGUE_STDLIB.len:
+		if CP_CATALOGUE_STDLIB[i]==0:
+			if i-start==name.len and CP_CATALOGUE_STDLIB.eq_at(start,name): return ce_roster(id)!=CE_BAD
+			id+=1
+			start=i+1
+	return false
+
+@export_abi
+pub fn cp_catalogue_lookup(key: Slice[u8], flags: u32) -> u32:
+	if flags>=128: return CP_CATALOGUE_NONE
+	if cp_catalogue_prefix(key:,word: b"stdlib."):
+		if cp_catalogue_stdlib(key.tail(7)): return 1
+		return CP_CATALOGUE_NONE
+	if cp_catalogue_rotation(key) or cp_catalogue_eq(key:,word: b"slots.init"): return 0
+	if cp_catalogue_prefix(key:,word: b"types.kind."):
+		let n=cp_catalogue_count(CP_TYPE_KINDS)
+		for i in 0..<n:
+			if cp_catalogue_matches(group: CP_TYPE_KINDS,i:,key:): return 0
+		return CP_CATALOGUE_NONE
+	// FNV-1a, followed by linear probing. Always check the full key.
+	var hash: u32=2166136261
+	for j in 0..<key.len: hash=(hash^as_u32(key[j]))*%16777619
+	var slot=hash&1023
+	for probe in 0..<1024:
+		let i=CP_CATALOGUE_INDEX.read_u16_le(slot*2)
+		if i==65535: return CP_CATALOGUE_NONE
+		if cp_catalogue_matches(group: CP_SUPPORT,i:,key:): return cp_catalogue_row(group: CP_SUPPORT,i:,flags:)
+		slot=(slot+1)&1023
+	return CP_CATALOGUE_NONE
+
+@export_abi
+pub fn cp_lookup_for(key: Slice[u8], uikit: bool, host, flags: u32) -> u32:
+	if host>3 or flags>=128: return CP_CATALOGUE_NONE
+	if host==0 and cp_catalogue_rotation(key): return CP_CATALOGUE_NONE
+	if host!=1 and cp_catalogue_eq(key:,word: b"style.press_haptic"): return 0
+	if not uikit:
+		if cp_catalogue_eq(key:,word: b"style.field_sizing"): return CP_CATALOGUE_NONE
+		if host!=2:
+			if cp_catalogue_eq(key:,word: b"style.transition"): return 0
+			if host!=3 and cp_catalogue_eq(key:,word: b"style.layout_transition"): return CP_CATALOGUE_NONE
+			if cp_catalogue_eq(key:,word: b"style.background_image"): return CP_CATALOGUE_NONE
+	return cp_catalogue_lookup(key:,flags:)
+
+// Cursor is the first raw index to examine. UNREAD follows SUPPORT.
+@export_abi
+pub fn cp_catalogue_key(cursor, flags: u32) -> u32:
+	let n=cp_catalogue_count(CP_SUPPORT)
+	if flags>=128 or cursor>=n+cp_catalogue_count(CP_UNREAD): return CP_CATALOGUE_NONE
+	var i=cursor
+	while i<n:
+		if cp_catalogue_row(group: CP_SUPPORT,i:,flags:)!=CP_CATALOGUE_NONE: return i
+		i+=1
+	return i

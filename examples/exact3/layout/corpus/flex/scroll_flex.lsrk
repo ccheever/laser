@@ -1,0 +1,20 @@
+// scroll_flex.rs, scroll. Fastest axis last.
+@export_abi
+pub fn lc_flex_scroll(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// scroll_flex.rs, sizing. Fastest axis last.
+@export_abi
+pub fn lc_flex_sizing(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<2: return false
+	row[0]=as_i32((index/6))
+	row[1]=0
+	if index%6==1: row[1]=1
+	if index%6==2: row[1]=127
+	if index%6==3: row[1]=425
+	if index%6==4: row[1]=832
+	if index%6==5: row[1]=4801
+	return true

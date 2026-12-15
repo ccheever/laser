@@ -1,0 +1,64 @@
+pub fn test_aw_scene() -> bool:
+	facets fuel
+	var s=aw_scene()
+	if s.width!=64 or s.height!=64 or s.generation!=1 or s.live or not s.resize or s.initial or not s.dirty: return false
+	let first=aw_draw(edit s:, ticks: 0)
+	if not first.publish or not first.render or first.retire!=0 or not first.create or s.serial!=1: return false
+	let idle=aw_draw(edit s:, ticks: 0)
+	if idle.publish or idle.render or idle.create or idle.retire!=0: return false
+	let tick=aw_draw(edit s:, ticks: 1)
+	if not tick.publish or not tick.render or tick.create: return false
+	let skip=aw_state(edit s:, kind: 12, width: 0, height: 0, generation: 0)
+	let retry=aw_draw(edit s:, ticks: 0)
+	if skip!=0 or not retry.render or retry.create: return false
+	if aw_state(edit s:, kind: 10, width: 64, height: 64, generation: 0)!=0 or s.dirty or s.resize: return false
+	if aw_state(edit s:, kind: 10, width: 64, height: 65, generation: 0)!=0 or not s.dirty or not s.resize: return false
+	let resized=aw_draw(edit s:, ticks: 0)
+	if resized.retire!=1 or not resized.create or s.serial!=2: return false
+	let lose=aw_state(edit s:, kind: 5, width: 0, height: 0, generation: 0)
+	if lose!=0 or s.live or not s.resize or s.dirty: return false
+	let restore=aw_state(edit s:, kind: 6, width: 0, height: 0, generation: 0)
+	let recovered=aw_draw(edit s:, ticks: 0)
+	if restore!=0 or not recovered.create or recovered.retire!=0: return false
+	let shader=aw_state(edit s:, kind: 11, width: 0, height: 0, generation: 9)
+	if shader!=0 or s.live or not s.resize or s.generation!=9: return false
+	s.serial=4294967295
+	let wrap=aw_draw(edit s:, ticks: 1)
+	if not wrap.create or s.serial!=1: return false
+	if aw_state(edit s:, kind: 1, width: 0, height: 0, generation: 0)!=3 or s.visible or not s.active: return false
+	if not aw_admit(scene: s, device: true) or aw_admit(scene: s, device: false): return false
+	let hidden=aw_draw(edit s:, ticks: 1)
+	if not hidden.publish or hidden.render: return false
+	if aw_state(edit s:, kind: 3, width: 0, height: 0, generation: 0)!=3 or s.active: return false
+	if aw_state(edit s:, kind: 2, width: 0, height: 0, generation: 0)!=2 or not s.visible or not s.dirty: return false
+	if not aw_admit(scene: s, device: true): return false
+	if aw_state(edit s:, kind: 4, width: 0, height: 0, generation: 0)!=2 or not s.active: return false
+	if aw_admit(scene: s, device: true): return false
+	if aw_state(edit s:, kind: 7, width: 0, height: 0, generation: 0)!=0 or s.visible or s.active: return false
+	for i in 8..<10:
+		if aw_state(edit s:, kind: i, width: 0, height: 0, generation: 0)!=0 or not s.visible or s.active or s.width!=1 or s.height!=1: return false
+		if aw_state(edit s:, kind: i, width: 32, height: 48, generation: 0)!=0 or s.width!=32 or s.height!=48: return false
+	return true
+
+pub fn test_aw_input() -> bool:
+	facets fuel
+	for i in 0..<16:
+		let focused=(i&1)!=0
+		let step=(i&2)!=0
+		let released=(i&4)!=0
+		let pressing=(i&8)!=0
+		let allow=aw_accept_input(focused:, step:, released:, pressing:)
+		if allow!=(step or (focused and (not released or not pressing))): return false
+		if aw_contact_stays(down: focused, pressing:, had: released)!=(pressing and (focused or released)): return false
+	let tool=aw_post(text: b"\x01origin:tool\x01inc", prior: 3)
+	let previous=aw_post(text: b"unmarked", prior: 1)
+	if tool.rank!=2 or tool.body!=13 or previous.rank!=1 or previous.body!=0: return false
+	return aw_absent_ms(999999)==0 and aw_absent_ms(1000000)==1 and aw_advance(AW_MAX)==AW_MAX
+
+pub fn test_aw_recovery() -> bool:
+	var s=aw_scene()
+	let first=aw_draw(edit s:, ticks: 1)
+	if not first.create or s.resize: return false
+	if aw_state(edit s:, kind: 6, width: 0, height: 0, generation: 0)!=0 or not s.resize or not s.dirty: return false
+	if aw_state(edit s:, kind: 7, width: 0, height: 0, generation: 0)!=0: return false
+	return aw_state(edit s:, kind: 4, width: 0, height: 0, generation: 0)==2 and s.active and not s.visible

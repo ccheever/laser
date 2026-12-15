@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hooks.lsrk	5	1	or	and	refused	4	return invalid or moving
+hooks.lsrk	9	1	platform	false	refused	3	if platform: return 0.0
+hooks.lsrk	9	1	platform	true	refused	4	if platform: return 0.0
+hooks.lsrk	14	1	not	(removed)	refused	3	return not prescribed
+hooks.lsrk	22	1	or	and	refused	4	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	1	==	!=	refused	4	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	1	==	!=	refused	4	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	1	op==1 or op==6 or op==9	true	refused	4	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	1	op==1 or op==6 or op==9	false	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	1	or	and	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	1	==	!=	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	3	6	7	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	3	9	10	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	3	1	0	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	22	3	9	8	refused	3	if op==1 or op==6 or op==9: return value
+hooks.lsrk	23	1	op==7 or op==10	true	refused	5	if op==7 or op==10: return 1
+hooks.lsrk	23	1	op==7 or op==10	false	refused	4	if op==7 or op==10: return 1
+hooks.lsrk	23	1	or	and	refused	4	if op==7 or op==10: return 1
+hooks.lsrk	23	1	==	!=	refused	3	if op==7 or op==10: return 1
+hooks.lsrk	23	1	==	!=	refused	3	if op==7 or op==10: return 1
+hooks.lsrk	23	3	10	9	refused	3	if op==7 or op==10: return 1
+hooks.lsrk	23	3	7	6	refused	3	if op==7 or op==10: return 1
+hooks.lsrk	23	3	1	0	refused	0	if op==7 or op==10: return 1
+hooks.lsrk	23	3	10	11	refused	0	if op==7 or op==10: return 1
+hooks.lsrk	23	3	7	8	refused	0	if op==7 or op==10: return 1
+hooks.lsrk	24	3	0	1	refused	3	return 0
+hooks.lsrk	30	1	completed==0	false	refused	3	if completed==0: return 1
+hooks.lsrk	30	1	==	!=	refused	4	if completed==0: return 1
+hooks.lsrk	30	1	completed==0	true	refused	3	if completed==0: return 1
+hooks.lsrk	30	3	1	0	refused	0	if completed==0: return 1
+hooks.lsrk	30	3	0	1	refused	0	if completed==0: return 1
+hooks.lsrk	30	3	1	2	refused	0	if completed==0: return 1
+hooks.lsrk	31	1	completed==1	true	refused	4	if completed==1: return 2
+hooks.lsrk	31	1	completed==1	false	refused	4	if completed==1: return 2
+hooks.lsrk	31	1	==	!=	refused	4	if completed==1: return 2
+hooks.lsrk	31	3	2	1	refused	0	if completed==1: return 2
+hooks.lsrk	31	3	1	2	refused	0	if completed==1: return 2
+hooks.lsrk	31	3	1	0	refused	0	if completed==1: return 2
+hooks.lsrk	32	3	3	4	refused	0	return 3
+hooks.lsrk	32	3	3	2	refused	0	return 3

@@ -1,0 +1,140 @@
+{
+  "ok": true,
+  "group": "selection",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 103,
+          "residual": 5
+        },
+        "wasm32": {
+          "approved": 103,
+          "residual": 5
+        }
+      },
+      "wasm": 37,
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test plain.lsrk --target=native64 --json",
+        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test tab.lsrk --target=native64 --json",
+        "$LASER test stop.lsrk --target=native64 --json",
+        "$LASER test hang.lsrk --target=native64 --json",
+        "$LASER test force.lsrk --target=native64 --json",
+        "$LASER test settled.lsrk --target=native64 --json",
+        "$LASER test soft.lsrk --target=native64 --json",
+        "$LASER test extend.lsrk --target=native64 --json",
+        "$LASER test length.lsrk --target=native64 --json",
+        "$LASER test order.lsrk --target=native64 --json",
+        "$LASER test final.lsrk --target=native64 --json",
+        "$LASER test greedy.lsrk --target=native64 --json",
+        "$LASER test prefix.lsrk --target=native64 --json",
+        "$LASER test trailing.lsrk --target=native64 --json",
+        "$LASER test hanging.lsrk --target=native64 --json",
+        "$LASER test visibility.lsrk --target=native64 --json",
+        "$LASER test displace.lsrk --target=native64 --json"
+      ],
+      "passed_per_arm": 37,
+      "mutations_refused": {
+        "tab": 3,
+        "stop": 1,
+        "hang": 1,
+        "force": 1,
+        "settled": 1,
+        "soft": 1,
+        "extend": 2,
+        "length": 7,
+        "order": 6,
+        "final": 3,
+        "greedy": 1,
+        "prefix": 1,
+        "trailing": 1,
+        "hanging": 1,
+        "visibility": 1,
+        "displace": 1
+      },
+      "vectors": {
+        "offers": 448,
+        "choices": 6836,
+        "hyphens": 100
+      },
+      "sha256": {
+        "offers": "46bf241b808bc2be582c71879e3fa28fc5a0e6c4fa9acab30342de4207f28a88",
+        "choices": "de1e4f8ca6a405629cd33a69244c7483acc6481c76d9fc7191d694dbe75301a6",
+        "hyphens": "b3c5547fd117b74e062af8b98fded02ef1a002c057a56c9b810d5efbde7676b6"
+      },
+      "platform": {
+        "operation": "tab rem_euclid",
+        "libm": "0.2.16",
+        "inputs": 336,
+        "different": 0,
+        "max_output_ulp": 0
+      }
+    },
+    "3": {
+      "extra": {},
+      "native": {
+        "successful": [
+          "te_balance_kind",
+          "te_balanced",
+          "te_candidate",
+          "te_displace",
+          "te_following",
+          "te_offer",
+          "te_shows",
+          "te_tab_advance"
+        ],
+        "missing_return_refused": [
+          "te_balance_kind",
+          "te_balanced",
+          "te_candidate",
+          "te_displace",
+          "te_following",
+          "te_offer",
+          "te_shows",
+          "te_tab_advance"
+        ]
+      },
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Tab advance, candidate action, settled width with edge and discretionary contributions",
+        "Balance admission, forced prefixes and choice validation",
+        "Soft hyphen following class, visibility and displacement"
+      ]
+    }
+  }
+}

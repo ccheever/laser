@@ -1,0 +1,14 @@
+// Append after the production join. Two session-local slot zeroes, same
+// question and revision. Solver state is not encoded by either stack.
+// A host must still select the ActiveFrame by job and slot to step it.
+pub fn test_la_txn_live_session() -> bool:
+	var left=la_layout_job_new(session: 1, generation: 1, tree: 1, arena: 1)
+	var right=la_layout_job_new(session: 2, generation: 1, tree: 2, arena: 2)
+	var a: FixedArray[u64, 10]=fixed_new()
+	var b: FixedArray[u64, 10]=fixed_new()
+	let f=LaJobFrame(node: LaNodeKey(index: 0, generation: 1), solver: LA_SOLVER_BLOCK, handle: 0, kind: 0, space: 0, epoch: 1, serial: 1, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 0, count: 0))
+	if not la_job_frame_push(edit job: left, edit stack: a.as_mut_slice(), f:): return false
+	if not la_job_frame_push(edit job: right, edit stack: b.as_mut_slice(), f:): return false
+	let x=la_job_frame_top(job: left, stack: a.as_slice())
+	let y=la_job_frame_top(job: right, stack: b.as_slice())
+	return x.handle==y.handle and left.session!=right.session

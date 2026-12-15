@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/origin-state/src/answers.rs,704,src,partial,2,answers.lsrk window.lsrk messages.lsrk,Nested equivalence and successor edge and guard coverage
+engine/origin-state/src/capture.rs,491,src,partial,2,capture.lsrk turn.lsrk messages.lsrk,Stamp guards and adapter bypass
+engine/origin-state/src/fold.rs,481,src,partial,2,fold.lsrk heap.lsrk,Nested equivalence and adapter bypass
+engine/origin-state/src/fold_tests.rs,778,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk oracle/adapter/fold.rs,All fixture tests through K with Rust layout assertions
+engine/origin-state/src/lib.rs,1247,src,partial,2,lib.lsrk turn.lsrk types.lsrk owner.lsrk bridge.lsrk,Reclamation and adapter bypass
+engine/origin-state/src/paged.rs,384,src,partial,2,paged.lsrk window.lsrk,Nested equivalence and adapter bypass
+engine/origin-state/src/time.rs,380,src,partial,2,time.lsrk bridge.lsrk heap.lsrk,Refusal escaping in Rust and grammar and bypass evidence

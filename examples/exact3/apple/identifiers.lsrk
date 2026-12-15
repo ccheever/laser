@@ -1,0 +1,128 @@
+// The row and byte arenas are both ordered by slot. Erasing a name also
+// returns its bytes. No pointer into the arenas survives an edit.
+fn apple_identifier_find(rows: Arena[AppleIdentifier], slot: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=rows.at(mid)
+		if item.slot<slot: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn apple_identifier_same(data: Arena[u8], row: AppleIdentifier, name: Slice[u8]) -> bool:
+	facets fuel
+	if row.len!=name.len: return false
+	for i in 0..<row.len:
+		if data.at(row.start+i)!=name[i]: return false
+	return true
+
+// Reserve the entire new suffix before changing a published row. On
+// refusal roll back any bytes appended during this attempt.
+fn apple_identifier_resize(edit data: Arena[u8], start, old: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	let before=data.len
+	let tail=start+old
+	if name.len>old:
+		let extra=name.len-old
+		for i in 0..<extra:
+			if not data.push(0):
+				while data.len>before:
+					data.pop()
+				return false
+		var pos=before
+		while pos>tail:
+			pos-=1
+			let v=data.at(pos)
+			data[pos+extra]=v
+	else:
+		let delta=old-name.len
+		if delta!=0:
+			for pos in tail..<before:
+				let v=data.at(pos)
+				data[pos-delta]=v
+			for i in 0..<delta:
+				data.pop()
+	for i in 0..<name.len:
+		data[start+i]=name[i]
+	return true
+
+fn apple_identifier_rebase(edit rows: Arena[AppleIdentifier], index, start: u32) -> bool:
+	facets fuel
+	var pos=start
+	let n=rows.len
+	for i in index..<n:
+		var item=rows.at(i)
+		item.start=pos
+		rows[i]=item
+		pos+=item.len
+	return true
+
+fn apple_identifier_erase(edit rows: Arena[AppleIdentifier], edit data: Arena[u8], index: u32) -> bool:
+	facets fuel
+	let item=rows.at(index)
+	let _=apple_identifier_resize(edit data:, start: item.start, old: item.len, name: b"")
+	let n=rows.len
+	for i in index+1..<n:
+		var next=rows.at(i)
+		next.start-=item.len
+		rows[i-1]=next
+	rows.pop()
+	return true
+
+// Result 0 suppress, 1 publish the input, 2 publish absence, 3 no room.
+fn apple_identifier_visit(edit rows: Arena[AppleIdentifier], edit data: Arena[u8], slot, node: u32, name: Slice[u8], excess: bool) -> u32:
+	facets fuel
+	let index=apple_identifier_find(rows:, slot:)
+	let n=rows.len
+	var start=data.len
+	var old: u32=0
+	var present=false
+	if index<n:
+		var item=rows.at(index)
+		start=item.start
+		if item.slot==slot:
+			present=true
+			old=item.len
+			if not excess and item.node==node and apple_identifier_same(data:, row: item, name:):
+				item.seen=1
+				rows[index]=item
+				return 0
+	if name.len==0:
+		if not present: return 0
+		let _=apple_identifier_erase(edit rows:, edit data:, index:)
+		return 2
+	let fresh=AppleIdentifier(slot:, node:, start:, len: name.len, seen: 1)
+	if not present:
+		if not rows.push(fresh): return 3
+	if not apple_identifier_resize(edit data:, start:, old:, name:):
+		if not present: rows.pop()
+		return 3
+	if not present:
+		var pos=n
+		while pos>index:
+			let previous=rows.at(pos-1)
+			rows[pos]=previous
+			pos-=1
+	rows[index]=fresh
+	let _=apple_identifier_rebase(edit rows:, index: index+1, start: start+name.len)
+	return 1
+
+// One removed slot per callback, in increasing order. Slot zero and
+// u32::MAX both fit. Commit the new epoch only after the last removal.
+fn apple_identifier_finish(edit rows: Arena[AppleIdentifier], edit data: Arena[u8], edit since: AppleCursor, edit next: u32, incarnation, epoch: u64) -> u64:
+	facets fuel
+	while next<rows.len:
+		var row=rows.at(next)
+		if row.seen==0:
+			let _=apple_identifier_erase(edit rows:, edit data:, index: next)
+			return as_u64(row.slot)+1
+		row.seen=0
+		rows[next]=row
+		next+=1
+	next=0
+	since.incarnation=incarnation
+	since.epoch=epoch
+	if incarnation==0: since.epoch=0
+	return 0

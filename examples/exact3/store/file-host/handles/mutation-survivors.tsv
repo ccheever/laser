@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+handles/retire.lsrk	18	>	>=	At equality both returns give the same log length.

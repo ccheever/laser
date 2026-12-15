@@ -1,0 +1,100 @@
+// Only the current request can complete. Failure records the exact
+// request site. A non-finite argument is checked after all expressions.
+fn cd_arguments_stage(argc: u32) -> u32:
+	if argc==0: return 6
+	return 4
+
+fn cd_begin_eval(gate, mounted, paged: bool, argc: u32) -> CdEvaluation:
+	var stage=cd_arguments_stage(argc)
+	if paged: stage=3
+	if gate: stage=1
+	return CdEvaluation(stage:, mounted:, paged:, argc:, at: 0, key: 0, bad: CD_NONE, error: 0, question: CD_NONE)
+
+fn cd_complete_eval(edit run: CdEvaluation, edit args: Arena[u64], stage, index, tag, error: u32, value: u64, finite: bool) -> bool:
+	if run.stage!=stage or stage<1 or stage>5 or run.at!=index: return false
+	if error!=0:
+		run.stage=7
+		run.error=error
+		return true
+	if stage==1 or stage==2:
+		if run.paged and tag!=1:
+			run.stage=7
+			run.error=2
+			return true
+		if stage==2 or tag!=1 or value==0:
+			if stage==1 and run.mounted and not run.paged:
+				run.stage=2
+				return true
+			run.stage=6
+			run.question=4
+			if stage==2 and (tag!=1 or value==0): run.question=5
+			return true
+		if run.paged:
+			run.stage=3
+			return true
+		run.stage=cd_arguments_stage(run.argc)
+		return true
+	if stage==3:
+		if tag!=6:
+			run.stage=7
+			run.error=3
+			return true
+		run.key=value
+		run.stage=cd_arguments_stage(run.argc)
+		return true
+	if stage==4:
+		if args.len!=index or not args.push(value): return false
+		if not finite and run.bad==CD_NONE: run.bad=index
+		run.at+=1
+		if run.at==run.argc:
+			run.stage=6
+			if run.bad!=CD_NONE:
+				run.stage=7
+				run.error=4
+		return true
+	run.stage=6
+	run.question=8
+	if tag==0: run.question=7
+	if tag==1: run.question=6
+	return true
+
+fn cd_finish_eval(edit run: CdEvaluation, unmounted, closed, force, sample, asked, same, baked, http: bool) -> bool:
+	if run.stage!=6: return false
+	let unmount=run.question==5
+	let open=run.question!=4 and not unmount
+	run.question=cd_ask_one(open:, unmount:, was_unmounted: unmounted, closed:, force:, sample:, asked:, same:, baked:)
+	if run.question==8 and http: run.stage=5
+	return true
+
+@export_abi
+pub fn cd_first_invalid(bounds: Slice[u32], pool: Slice[u8]) -> u32:
+	var p: u32=0
+	for i in 0..<bounds.len:
+		let end=bounds[i]
+		if end<p or end>pool.len: return i
+		let rest=pool.tail(p)
+		if not cd_finite(rest.take(end-p)): return i
+		p=end
+	return CD_NONE
+
+// Resolve the query before requesting any arguments. A closed gate
+// never evaluates the key. Rejected requests retain the old prefix.
+fn cd_page_resume(edit run: CdEvaluation, edit state: CdPage, prior: u64, demand: u32) -> u32:
+	if not run.paged or (run.stage!=4 and run.stage!=6) or run.at!=0: return 4
+	let open=run.question!=4
+	let action=cd_page_ask(edit state:, changed: run.key!=prior, open:, demand:)
+	if action==0 or action==3: run.stage=6
+	if action==4:
+		run.stage=7
+		run.error=5
+	return action
+
+fn cd_page_complete_request(edit state: CdPage, generation: u64, index: u32, failure: u32) -> bool:
+	if not state.pending or state.request!=generation or state.index!=index: return false
+	if failure!=0:
+		state.pending=false
+		if index==0:
+			state.head_error=failure
+		else:
+			state.tail_error=failure
+	return true

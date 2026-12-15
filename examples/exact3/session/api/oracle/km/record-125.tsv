@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	91	1	or	and	refused	35	let edited=sa_is(s:, pos: k, word: b"edit") or sa_is(s:, pos: k, word: b"style") or sa_is(s:, pos: k, word: b"studio")

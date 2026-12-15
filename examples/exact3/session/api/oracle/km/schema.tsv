@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	17	1	==	!=	refused	18	if id==15: return sa_member(s:, p:, row: b"op=N4 bounds?L4", edit v:, edit dst:)
+schema.lsrk	45	1	==	!=	refused	25	if id==29: return sa_member(s:, p:, row: b"host=01 checkpoint=01", edit v:, edit dst:)
+schema.lsrk	59	1	id==36	false	refused	39	if id==36: return sa_member(s:, p:, row: b"|Ok=37 Err=38", edit v:, edit dst:)
+schema.lsrk	72	1	id==44	false	SURVIVED	32	if id==44: return sa_member(s:, p:, row: b"|Ok=63 Err=50", edit v:, edit dst:)
+schema.lsrk	190	1	id==111	false	refused	27	if id==111: return sa_member(s:, p:, row: b"file=01 range?B2", edit v:, edit dst:)
+schema.lsrk	194	1	>=	>	SURVIVED	21	if id>=200: return sa_studio(s:, p:, t: id-200, edit v:, edit dst:)

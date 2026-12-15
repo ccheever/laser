@@ -1,0 +1,93 @@
+fn motion_arena_check_error(code: u32,tag: u8,s: Slice[u8]) -> bool:
+	if code==0: return tag==0
+	if code==306: return tag==3
+	if code==303: return tag==4
+	if code==305: return tag==5
+	if code==301: return tag==7
+	if code==302: return tag==8
+	var dst: FixedArray[u8,160]=fixed_new()
+	var n=0
+	if code>=401:
+		if tag!=1: return false
+		n=motion_arena_reason(code:,edit dst: dst.as_mut_slice()).end
+	else if code>=201:
+		if tag!=2: return false
+		n=motion_gesture_spec_reason(code: code-200,edit dst: dst.as_mut_slice()).end
+	else:
+		if code==45:
+			if tag!=2: return false
+		else if tag!=6: return false
+		n=motion_dsl_reason(code:,edit dst: dst.as_mut_slice()).end
+	return s.len==n and base_compare(a: dst.as_slice().take(n),b: s)==0
+
+fn motion_arena_line(row: Slice[u8],edit a: Slice[u64],edit graph: Slice[f64],edit events: Slice[u64]) -> u32:
+	if row.len==0: return motion_gesture_arena_new(edit a:)
+	var r: FixedArray[u64,64]=fixed_new()
+	let n=as_u32(row.read_u16_le(2))
+	let count=row.read_u32_le(4)
+	for i in 0..<n:
+		r[i]=row.read_u64_le(56+i*8)
+	let op=as_u32(row[0])
+	let code=motion_arena_apply(edit a:,op:,arg: r.as_slice().take(n),edit graph:,edit events:)
+	let at=56+8*n
+	if not motion_arena_check_error(code:,tag: row[1],s: row.tail(at+96*count)): return 500+code
+	if a[9]!=row.read_u64_le(8): return 1
+	if a[1]!=row.read_u64_le(16): return 2
+	if a[2]!=row.read_u64_le(24): return 3
+	if f64_to_bits(motion_gesture_arena_now(a.tail(0)))!=row.read_u64_le(32): return 4
+	if as_u64(motion_gesture_arena_active_contact_count(a.tail(0)))!=row.read_u64_le(40): return 5
+	if motion_gesture_arena_next_deadline(a.tail(0))!=row.read_u64_le(48): return 6
+	if a[8]!=12*as_u64(count): return 7
+	let size=count*12
+	for i in 0..<size:
+		let expected=row.read_u64_le(at+i*8)
+		if events[i]!=expected:
+			if i%12>=5 and i%12<=10 and f64_from_bits(expected)!=f64_from_bits(expected) and f64_from_bits(events[i])!=f64_from_bits(events[i]): continue
+			return 10+i
+	return 0
+
+fn motion_arena_replay(wide: bool,edit a: Slice[u64],edit graph: Slice[f64],edit events: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let data=MOTION_GESTURE_ARENA_MOD_VECTORS
+	var line=0
+	var pos=0
+	var enabled=false
+	while pos<data.len:
+		let n=data.read_u32_le(pos)
+		let row=data.tail(pos+4).take(n)
+		line+=1
+		if n<=1:
+			enabled=wide==(n==1)
+			if enabled:
+				let _=motion_gesture_arena_new(edit a:)
+		else if enabled:
+			let result=motion_arena_line(row:,edit a:,edit graph:,edit events:)
+			if result!=0: return line*10000+result
+		pos+=n+4
+	return 0
+
+@export_abi
+fn motion_arena_diff() -> u32:
+	facets no_gc, fuel
+	var a: FixedArray[u64,1500]=fixed_new()
+	var graph: FixedArray[f64,128]=fixed_new()
+	var events: FixedArray[u64,2048]=fixed_new()
+	let small=motion_arena_replay(wide: false,edit a: a.as_mut_slice(),edit graph: graph.as_mut_slice(),edit events: events.as_mut_slice())
+	if small!=0: return small
+	var large: FixedArray[u64,25200]=fixed_new()
+	return motion_arena_replay(wide: true,edit a: large.as_mut_slice(),edit graph: graph.as_mut_slice(),edit events: events.as_mut_slice())
+
+@export_abi
+pub fn test_motion_arena() -> bool:
+	facets no_gc, fuel
+	return motion_arena_diff()==0
+
+@export_abi
+pub fn test_motion_arena_reservation() -> bool:
+	var a: FixedArray[u64,144]=fixed_new()
+	var arg: FixedArray[u64,12]=fixed_new()
+	var e: FixedArray[u64,12]=fixed_new()
+	var g: FixedArray[f64,5]=fixed_new()
+	let _=motion_gesture_arena_new(edit a: a.as_mut_slice())
+	let v=motion_arena_apply(edit a: a.as_mut_slice(),op: 1,arg: arg.as_slice(),edit graph: g.as_mut_slice(),edit events: e.as_mut_slice())
+	return v==410 and a[0]==144 and a[1]==0 and a[4]==0

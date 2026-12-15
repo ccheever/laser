@@ -1,0 +1,105 @@
+// Stable opcodes from dispatch_ibx_prelude. Report the first failing
+// argument by adding 16 for a failure in the right operand.
+fn tui_kernel_integer(kind: u32,x: f64) -> u32:
+	if (f64_to_bits(x)&0x7ff0000000000000)==0x7ff0000000000000: return 1
+	let t=f64_to_i64_sat(x)
+	if kind==1:
+		if t< -2147483648 or t>2147483647: return 2
+	else if kind==2:
+		if t<0 or t>4294967295: return 3
+	else:
+		if t< -9007199254740991 or t>9007199254740991: return 4
+	return 0
+
+fn tui_kernel_order(bits: u64) -> u64:
+	if (bits>>63)!=0: return bits^0xffffffffffffffff
+	return bits^0x8000000000000000
+
+@export_abi
+pub fn tui_kernel_numeric(op: u32,x,y,z: f64,edit dst: Slice[f64]) -> u32:
+	if dst.len==0: return 0xffffffff
+	if op==0 or op>21: return 8
+	if op==4: dst[0]=x
+	else if op==5: dst[0]=f32_to_f64(f64_to_f32(x))
+	else if op==10 or op==11:
+		var w: u32=0
+		if (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000: w=as_u32(f64_to_i64_sat(x))
+		if op==10: dst[0]=i32_to_f64(as_i32(w))
+		else: dst[0]=u32_to_f64(w)
+	else if op==18 or op==19:
+		if y==0.0: return 6
+		if op==18: dst[0]=x/y
+		else: dst[0]=f64_fmod(x,y)
+	else if op==20:
+		if x<y: dst[0]=y
+		else if x>z: dst[0]=z
+		else: dst[0]=x
+	else if op==21:
+		let a=tui_kernel_order(f64_to_bits(x))
+		let b=tui_kernel_order(f64_to_bits(y))
+		if a<b: dst[0]= -1.0
+		else if a>b: dst[0]=1.0
+		else: dst[0]=0.0
+	else:
+		var kind: u32=1
+		if op==2 or op==7 or op==9 or op==14 or op==15: kind=2
+		if op==3 or op==16 or op==17: kind=3
+		let status=tui_kernel_integer(kind:,x:)
+		if status!=0: return status
+		let a=f64_to_i64_sat(x)
+		if op>=12:
+			let right=tui_kernel_integer(kind:,x: y)
+			if right!=0: return right+16
+			let b=f64_to_i64_sat(y)
+			if b==0: return 6
+			if kind==1 and a== -2147483648 and b== -1: return 6
+			if (op%2)==0: dst[0]=i64_to_f64(a/b)
+			else: dst[0]=i64_to_f64(a%b)
+		else:
+			if op==6 and (a< -128 or a>127): return 5
+			if op==7 and a>255: return 5
+			if op==8 and (a< -32768 or a>32767): return 5
+			if op==9 and a>65535: return 5
+			dst[0]=i64_to_f64(a)
+	return 0
+
+// Validate output before allocation. A reusable live buffer wins over
+// detaching the old root. Otherwise request a power of two, at least 256.
+@export_abi
+pub fn tui_kernel_buffer(needed,capacity: u64,live: bool,edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len==0: return 0xffffffff
+	var size=needed
+	if size<64: size=64
+	if live and capacity>=size:
+		dst[0]=capacity
+		return 1
+	var next: u64=256
+	while next<size:
+		if next==0x8000000000000000: return 2
+		next=next*2
+	dst[0]=next
+	return 0
+
+// State is streak, tripped, pending fault and number of notifications.
+// Op 0 completes a raster, 1 reports an error, 2 consumes the fault.
+// Reject new work after tripping. The host retains the formatted error.
+@export_abi
+pub fn tui_kernel_finish(edit s: Slice[u64],op: u32,elapsed: u64) -> u32:
+	if s.len<4 or op>2: return 0xffffffff
+	if op==2:
+		let pending=s[2]
+		s[2]=0
+		return as_u32(pending)
+	if s[1]!=0: return 3
+	if op==0:
+		if elapsed<=80000:
+			s[0]=0
+			return 0
+		s[0]+=1
+		if s[0]<5: return 0
+	s[1]=1
+	s[2]=1
+	s[3]+=1
+	if op==1: return 1
+	return 2

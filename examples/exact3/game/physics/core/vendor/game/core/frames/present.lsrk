@@ -1,0 +1,128 @@
+// After draining, an index can still point into the recycled queue.
+@export_abi
+pub fn gc_frames_break_slot(slot, count, previous, index: u32) -> u32:
+	if slot<count and previous==index: return slot
+	return count
+
+@export_abi
+pub fn gc_frames_full(always, all, initialized: bool) -> bool:
+	return always or all or not initialized
+
+@export_abi
+pub fn gc_frames_fault(bits: u64, bit: u32) -> bool:
+	return bit<64 and ((bits>>bit)&1)!=0
+
+@export_abi
+pub fn gc_sim_seed_present(bits: u64, bit: u32) -> u64:
+	if bit>=64: return bits
+	return bits|(as_u64(1)<<bit)
+
+@export_abi
+pub fn gc_frames_retains(same: bool, used, declared: u64) -> bool:
+	return same and used==declared
+
+record GcGlobalOut:
+	scope: u64
+
+record GcOut:
+	scope: u64
+	entity: GcEntity
+
+record GcInstance:
+	scope: u64
+	pair: u64
+	span: u64
+
+fn gc_frames_push(edit breaks: Slice[u64], count: u32, e: GcEntity) -> u32:
+	facets fuel
+	if count>breaks.len: return GC_FRAMES_WORLD
+	let word=gc_looks_pair(a: e.index, b: e.generation)
+	for i in 0..<count:
+		if as_u32(breaks[i]>>32)==e.index:
+			breaks[i]=word
+			return count
+	if count==breaks.len: return GC_FRAMES_WORLD
+	breaks[count]=word
+	return count+1
+
+fn gc_frames_prepare(edit p: GcPresent, edit active: Slice[u64], edit next: Slice[u64], index: u32, live, always: bool) -> u64:
+	if p.status!=0: return GC_FRAMES_OUTSIDE
+	if p.turn==0 or p.active>=active.len:
+		let _=gc_frames_refuse(edit p:, code: 2)
+		return GC_FRAMES_OUTSIDE
+	let scope=gc_looks_pair(a: p.turn-1, b: index)
+	if gc_frames_active(active:, count: p.active, scope:):
+		let _=gc_frames_refuse(edit p:, code: 3)
+		return GC_FRAMES_OUTSIDE
+	active[p.active]=scope
+	p.active+=1
+	if live:
+		if not gc_frames_record(edit p:, edit next:, scope:, tag: GC_FRAMES_MEMBER, a: 0, b: 0): return GC_FRAMES_OUTSIDE
+		var report=p.report
+		if always: report.scopes_always+=1
+		else: report.scopes_rerun+=1
+		p.report=report
+	return scope
+
+fn gc_present_each(edit p: GcPresent, edit active, edit next: Slice[u64], entity: GcEntity, live: bool) -> GcOut:
+	let scope=gc_frames_prepare(edit p:, edit active:, edit next:, index: entity.index, live:, always: false)
+	return GcOut(scope:, entity:)
+
+fn gc_present_each_always(edit p: GcPresent, edit active, edit next: Slice[u64], entity: GcEntity, live: bool) -> GcOut:
+	let scope=gc_frames_prepare(edit p:, edit active:, edit next:, index: entity.index, live:, always: true)
+	return GcOut(scope:, entity:)
+
+fn gc_present_global(edit p: GcPresent, edit active, edit next: Slice[u64]) -> GcGlobalOut:
+	let scope=gc_frames_prepare(edit p:, edit active:, edit next:, index: GC_FRAMES_WORLD, live: true, always: false)
+	return GcGlobalOut(scope:)
+
+fn gc_global_out_resource(edit p: GcPresent, edit next: Slice[u64], writer: GcGlobalOut, slot: u32) -> bool:
+	return gc_frames_record(edit p:, edit next:, scope: writer.scope, tag: GC_READ_RESOURCE, a: as_u64(slot), b: 0)
+
+fn gc_out_resource(edit p: GcPresent, edit next: Slice[u64], writer: GcOut, slot: u32) -> bool:
+	return gc_global_out_resource(edit p:, edit next:, writer: GcGlobalOut(scope: writer.scope), slot:)
+
+fn gc_global_out_instance(writer: GcGlobalOut, key: GcSpan) -> GcInstance:
+	return GcInstance(scope: writer.scope, pair: writer.scope&4294967295, span: gc_looks_pair(a: key.first, b: key.count))
+
+fn gc_out_instance(writer: GcOut, key: GcSpan) -> GcInstance:
+	return gc_global_out_instance(writer: GcGlobalOut(scope: writer.scope), key:)
+
+// A candidate holds inline immutable values. No claim has been taken
+// at this point. Redeclaration replaces the value and deadline together.
+fn gc_frames_stage(edit p: GcPresent, edit runs: Slice[u64], keys: Slice[u8], scope: u64, key: GcLooksKey, value, deadline: u64) -> bool:
+	facets fuel
+	if p.status!=0: return false
+	if scope==GC_FRAMES_OUTSIDE or not gc_span_fits(span: gc_looks_span(key.span), limit: keys.len): return gc_frames_refuse(edit p:, code: 3)
+	let n=p.used
+	for i in 0..<n:
+		let at=i*7
+		let prev=gc_looks_read_key(data: runs, at:)
+		var owner=prev
+		owner.look=key.look
+		let same=gc_looks_cmp(a: owner, b: key, keys:)==0
+		if gc_frames_conflict(different_scope: runs[at+4]!=scope, same_owner: same, instance: key.instance, same_look: key.look==prev.look): return gc_frames_refuse(edit p:, code: 4)
+		if same and prev.look==key.look:
+			runs[at+5]=value
+			runs[at+6]=deadline
+			return true
+	if n>=runs.len/7: return gc_frames_refuse(edit p:, code: 2)
+	let at=n*7
+	let _=gc_looks_write_key(edit data: runs, at:, key:)
+	runs[at+4]=scope
+	runs[at+5]=value
+	runs[at+6]=deadline
+	p.used=n+1
+	return true
+
+fn gc_instance_look(edit p: GcPresent, edit runs: Slice[u64], keys: Slice[u8], instance: GcInstance, look, value, deadline: u64) -> bool:
+	let key=GcLooksKey(instance: true, pair: instance.pair, span: instance.span, look:)
+	return gc_frames_stage(edit p:, edit runs:, keys:, scope: instance.scope, key:, value:, deadline:)
+
+fn gc_global_out_look(edit p: GcPresent, edit runs: Slice[u64], keys: Slice[u8], writer: GcGlobalOut, name: GcSpan, look, value: u64) -> bool:
+	let instance=GcInstance(scope: writer.scope, pair: GC_FRAMES_OUTSIDE, span: gc_looks_pair(a: name.first, b: name.count))
+	return gc_instance_look(edit p:, edit runs:, keys:, instance:, look:, value:, deadline: 0)
+
+fn gc_out_look(edit p: GcPresent, edit runs: Slice[u64], keys: Slice[u8], writer: GcOut, look, value, deadline: u64) -> bool:
+	let key=gc_looks_entity(entity: writer.entity, look:)
+	return gc_frames_stage(edit p:, edit runs:, keys:, scope: writer.scope, key:, value:, deadline:)

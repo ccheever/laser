@@ -1,0 +1,78 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "source_sha256": "82e7e01b7139d631aa22234742db675669f533c2cabcef1a6fc105246358415c",
+  "build": {
+    "commands": [
+      "laser verify sides.lsrk --lean --target=native64 --json",
+      "laser build sides.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsides.a",
+      "laser verify sides.lsrk --lean --target=wasm32 --json",
+      "laser build sides.lsrk --lean --target=wasm32 --release -o sides.wasm"
+    ],
+    "native64": {
+      "approved": 595,
+      "residual": 369
+    },
+    "wasm32": {
+      "approved": 595,
+      "residual": 369
+    }
+  },
+  "replay": {
+    "commands": [
+      "laser test sides_test.lsrk",
+      "repeat for each source mutation",
+      "laser build sides_test.lsrk --lean --target=wasm32 --release -o sides_test.wasm",
+      "node oracle/wasm_test.js sides_test.wasm",
+      "rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py",
+      "rustc -O catalogue.rs with stock visitor then compare_catalogues"
+    ],
+    "tests": 65,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "failure offset",
+      "line numbering",
+      "panic payload",
+      "error feature",
+      "directory failure",
+      "failure length",
+      "unfinished array",
+      "array close",
+      "terminal status",
+      "collection bytes",
+      "string bytes",
+      "failure latch",
+      "environment flags",
+      "skip dialogs",
+      "output path",
+      "field length",
+      "watch catalogue",
+      "nodes",
+      "fence",
+      "sparse",
+      "feature",
+      "unknown",
+      "short cfg",
+      "short buffer",
+      "cancel"
+    ],
+    "wasm_tests": 65,
+    "failure_messages": 26,
+    "synthetic_catalogues": 25,
+    "full_catalogue_flag_combinations": 8,
+    "host_failures": 4,
+    "full_catalogue_output_bytes": 7683,
+    "generated": {
+      "seed": "55cf090b",
+      "accepted": 585410,
+      "refused": 414590
+    }
+  }
+}

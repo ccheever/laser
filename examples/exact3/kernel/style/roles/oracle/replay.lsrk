@@ -1,0 +1,138 @@
+fn ks_replay_role_fields(v,s,t,dst: Slice[u8],fields: Slice[u32],len: u32) -> bool:
+	var p: u32=0
+	for j in 0..<3:
+		let size=fields[2*j+1]
+		if size!=v.read_u32_le(16*j+8): return false
+		if not t.eq_at(p,s.tail(fields[2*j]).take(size)): return false
+		p+=size
+	for j in 6..<9:
+		if fields[j]!=v.read_u32_le(8*j): return false
+	return t.len==p+len and t.eq_at(p,dst.take(len))
+
+fn ks_replay_literal(s,t: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<(t.len/8):
+		let result=ks_platform_literal(text: s,start:)
+		if result!=t.read_u64_le(i*8): return false
+		start=as_u32(result>>32)
+	return ks_platform_literal(text: s,start:)==0
+
+fn ks_replay_session(v,s,t: Slice[u8]) -> bool:
+	var entries: FixedArray[u32,32]=fixed_new()
+	var indices: FixedArray[u32,32]=fixed_new()
+	if s.len>128: return false
+	for j in 0..<(s.len/4):
+		entries[j]=s.read_u32_le(j*4)
+	let count=ks_roles_table(entries: entries.as_slice().take(s.len/4),initial: v.read_u32_le(0),edit indices: indices.as_mut_slice().take_mut(s.len/4))
+	if count!=t.len/4: return false
+	for j in 0..<count:
+		if indices[j]>=s.len/4 or entries[indices[j]]!=t.read_u32_le(j*4): return false
+	for j in 0..<count:
+		entries[j]=t.read_u32_le(j*4)
+	let ix=ks_roles_override(entries: entries.as_slice().take(count),id: v.read_u32_le(8))
+	if ix>count: return false
+	if ix==count:
+		if v.read_u64_le(16)!=0xffffffffffffffff: return false
+	else if v.read_u64_le(16)!=as_u64(entries[ix]>>8): return false
+	return ks_roles_generation(reports: v.read_u64_le(24),session: v.read_u64_le(32))==v.read_u64_le(40)
+
+fn ks_replay_role(mode: u32,v,s,t: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let id=v.read_u32_le(0)
+	if mode==0:
+		return ks_role(s)==id and ks_native_name_ok(s)==(v.read_u32_le(8)!=0)
+	if mode==1:
+		let row=sc_child(p: sc_group(b"colors"),i: id)
+		let ios=sc_child(p: row,i: 2)
+		let mac=sc_child(p: row,i: 3)
+		let flags=ks_role_flags(name: s,ios: SC_ROM.tail(ios+5).take(sc_len(ios)),macos: SC_ROM.tail(mac+5).take(sc_len(mac)))
+		if flags!=v.read_u32_le(8): return false
+		if ks_role_pair(id:,neutral: false)!=v.read_u64_le(16) or ks_role_pair(id:,neutral: true)!=v.read_u64_le(24): return false
+		if ks_theme_property(name: s,edit dst: dst.as_mut_slice().take_mut(t.len-1))!=as_u64(t.len): return false
+		return ks_theme_property(name: s,edit dst: dst.as_mut_slice().take_mut(t.len))==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if mode==2:
+		var fields: FixedArray[u32,9]=fixed_new()
+		let n=ks_parse_platform(text: s,edit fields: fields.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if t.len==0: return n== -1
+		if n<=0 or n>512: return false
+		let len=as_u32(n)
+		let short=ks_parse_platform(text: s,edit fields: fields.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(len-1))
+		if short!= -2-n: return false
+		let exact=ks_parse_platform(text: s,edit fields: fields.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(len))
+		if exact!=n: return false
+		return ks_replay_role_fields(v:,s:,t:,dst: dst.as_slice(),fields: fields.as_slice(),len:)
+	if mode==3: return ks_replay_session(v:,s:,t:)
+	if mode==4: return ks_role_pair(id:,neutral: false)==v.read_u64_le(8) and ks_role_pair(id:,neutral: true)==v.read_u64_le(16)
+	if mode==5:
+		return ks_replay_literal(s:,t:)
+	if mode==7: return ks_replay_reports(v:,s:,t:)
+	if mode==8:
+		let flags=ks_role_flags(name: s,ios: b"",macos: b"")
+		if flags!=(id|(v.read_u32_le(8)<<1)): return false
+		let size=ks_theme_property(name: s,edit dst: dst.as_mut_slice())
+		return size==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if mode==6: return ks_platform_slot(count: id,found: v.read_u32_le(8))==v.read_u32_le(16)
+	return false
+
+fn ks_replay_roles(data: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<data.len:
+		let a=data.read_u32_le(p+4)
+		let b=data.read_u32_le(p+8)
+		if not ks_replay_role(mode: data.read_u32_le(p),v: data.tail(p+12).take(72),s: data.tail(p+84).take(a),t: data.tail(p+84+a).take(b)): return false
+		p+=84+a+b
+	return p==data.len
+
+fn ks_replay_reports(v,s,t: Slice[u8]) -> bool:
+	var before: FixedArray[u64,32]=fixed_new()
+	var changes: FixedArray[u64,32]=fixed_new()
+	var result: FixedArray[u64,32]=fixed_new()
+	let n=v.read_u32_le(0)
+	let total=s.len/8
+	if total>32 or n>total: return false
+	for i in 0..<n:
+		before[i]=s.read_u64_le(i*8)
+	for i in n..<total:
+		changes[i-n]=s.read_u64_le(i*8)
+	let count=ks_reports(old: before.as_slice().take(n),changes: changes.as_slice().take(total-n),edit dst: result.as_mut_slice())
+	if as_u32(count)!=t.len/8 or (count>>32)!=v.read_u64_le(8): return false
+	for i in 0..<as_u32(count):
+		if result[i]!=t.read_u64_le(i*8): return false
+	return true
+
+@export_abi
+fn test_ks_roles_buffers() -> bool:
+	facets fuel
+	var a: FixedArray[u32,9]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	let bad=b"\xff"
+	if ks_role(bad)!=KS_ROLE_NONE or ks_native_name_ok(bad) or ks_platform_literal(text: bad,start: 0)!=0: return false
+	if ks_parse_platform(text: bad,edit fields: a.as_mut_slice(),edit dst: b.as_mut_slice())!= -1: return false
+	if ks_parse_platform(text: b"-exact-platform-color(red)",edit fields: a.as_mut_slice().take_mut(8),edit dst: b.as_mut_slice())!= -1: return false
+	if ks_theme_property(name: bad,edit dst: b.as_mut_slice())!=0: return false
+	if ks_role_flags(name: bad,ios: b"@tint",macos: b"")!=0: return false
+	if ks_role_flags(name: b"A",ios: bad,macos: b"")!=0: return false
+	if ks_role_flags(name: b"A",ios: b"",macos: bad)!=0: return false
+	var ixbuf: FixedArray[u32,1]=fixed_new()
+	if ks_roles_table(entries: a.as_slice(),initial: 0,edit indices: ixbuf.as_mut_slice())!=0xffffffff: return false
+	if ks_roles_table(entries: a.as_slice().take(1),initial: 2,edit indices: ixbuf.as_mut_slice())!=0xffffffff: return false
+	return true
+
+@export_abi
+fn test_ks_literal_rejects_invalid_prefix() -> bool:
+	return ks_platform_literal(text: b"\xff-exact-platform-color(red)",start: 0)==0
+
+@export_abi
+fn test_ks_report_short_output() -> bool:
+	var old: FixedArray[u64,1]=fixed_new()
+	var entry: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	old[0]=0xffffffffffffffff
+	entry[0]=123
+	dst[0]=456
+	let short=ks_reports(old: old.as_slice(),changes: entry.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))
+	if short!=0x100000001 or dst[0]!=456: return false
+	let exact=ks_reports(old: old.as_slice(),changes: entry.as_slice(),edit dst: dst.as_mut_slice())
+	return exact==short and dst[0]==entry[0]

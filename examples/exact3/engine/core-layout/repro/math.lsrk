@@ -1,0 +1,4 @@
+// src/math.rs:736 needs live loans for this operation in txn/incremental.lsrk.
+fn cl_probe_math(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
+	facets fuel
+	return la_layout_job_intern_calc_value(edit table:, edit rows:, program:)

@@ -1,0 +1,34 @@
+fn ce_test_detail(tag: u32, url, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	dst[0]=255
+	if expected.len>0:
+		let short=ce_engine_detail(tag:,url:,edit dst:dst.as_mut_slice().take_mut(expected.len-1))
+		if short!=expected.len or dst[0]!=255: return false
+	let n=ce_engine_detail(tag:,url:,edit dst:dst.as_mut_slice().take_mut(expected.len))
+	return n==expected.len and sc_eq(a:dst.as_slice().take(n),b:expected)
+
+@export_abi
+fn test_ce_other_details() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if ce_engine_detail(tag:0,url:b"",edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if ce_engine_detail(tag:4,url:b"\xff",edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	if not ce_test_detail(tag:5,url:b"",expected:b"session is already open"): return false
+	return ce_test_detail(tag:7,url:b"",expected:b"Suspended")
+
+fn ce_test_columns(data: Slice[u8]) -> bool:
+	facets fuel
+	if data.len!=1176: return false
+	for i in 0..<168:
+		let at=i*7
+		let host=as_u32(data[at+1])
+		let custom=as_u32(data[at+2])
+		let actions=ce_product_selection(host:,custom:custom!=6,routes:data[at]!=0,linked:data[at+3]!=0)
+		var style=custom
+		if (actions&1)!=0: style=host
+		if style!=as_u32(data[at+4]): return false
+		if ((actions&2)!=0)!=(data[at+5]==19): return false
+		if (actions>>2)!=as_u32(data[at+6]): return false
+	if ce_product_selection(host:6,custom:false,routes:true,linked:true)!=SC_NONE: return false
+	return ce_product_selection(host:SC_NONE,custom:true,routes:false,linked:false)==SC_NONE

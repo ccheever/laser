@@ -1,0 +1,19 @@
+// Schema has already validated registrations. A sealed declaration
+// names a physical slot. A paged declaration names a stable type id.
+// Keep the registration ordinal so the caller can invoke the typed
+// operation without handing a function pointer across the ABI.
+record GcResourceBinding:
+	sealed: bool
+	callback: u32
+
+@export_abi
+pub fn gc_resource_binding(slot, id: u64, content, paged: Slice[u64]) -> GcResourceBinding:
+	facets no_gc
+	var sealed=false
+	for i in 0..<content.len:
+		if content[i]==slot:
+			sealed=true
+			break
+	for i in 0..<paged.len:
+		if paged[i]==id: return GcResourceBinding(sealed:, callback: i)
+	return GcResourceBinding(sealed:, callback: 4294967295)

@@ -1,0 +1,197 @@
+// Two intrusive treaps share a dense array. Index 0 is the null link.
+// Offsets are in u64 words. The first 16 words are reserved for the root.
+// For each row: owner tag, index/generation or scope, look, end, key length,
+// first key block, priority, two (parent,left,right) triples, has-end flag.
+// Key blocks have tag 2, previous at 1, next at 5 and 64 bytes at 8..15.
+// @ref LLP 0041.004#one-decision-before-verification — fixed width indices.
+const GC_MOTION_ROW: u32=7
+const GC_MOTION_END: u32=10
+const GC_MOTION_STRIDE: u32=16
+
+fn gc_motion_blocks(n: u32) -> u64:
+	return 1+((as_u64(n)+63)>>6)
+
+fn gc_motion_less(a, b: u64) -> i32:
+	if a==b: return 0
+	if a<b: return -1
+	return 1
+
+// Compare instance keys lexically. Big-endian words are zero padded.
+// Equal prefixes break ties by byte length, then unsigned look id.
+fn gc_motion_compare(a: Slice[u64], x: u32, b: Slice[u64], y, tree: u32) -> i32:
+	facets fuel
+	if tree==GC_MOTION_END and a[x+3]!=b[y+3]:
+		return gc_motion_less(a: b[y+3], b: a[x+3])
+	if a[x]!=b[y]: return gc_motion_less(a: a[x], b: b[y])
+	if a[x+1]!=b[y+1]: return gc_motion_less(a: a[x+1], b: b[y+1])
+	var left=as_u32(a[x+5])
+	var right=as_u32(b[y+5])
+	while left!=0 and right!=0:
+		for j in 8..<16:
+			if a[left+j]!=b[right+j]: return gc_motion_less(a: a[left+j], b: b[right+j])
+		left=as_u32(a[left+5])
+		right=as_u32(b[right+5])
+	if a[x+4]!=b[y+4]: return gc_motion_less(a: a[x+4], b: b[y+4])
+	return gc_motion_less(a: a[x+2], b: b[y+2])
+
+fn gc_motion_find(s, batch: Slice[u64], row: u32) -> u32:
+	facets fuel
+	var p=as_u32(s[GC_MOTION_ROW])
+	while p!=0:
+		let cmp=gc_motion_compare(a: batch,x: row,b: s,y: p,tree: GC_MOTION_ROW)
+		if cmp==0: return p
+		if cmp<0: p=as_u32(s[p+8])
+		else: p=as_u32(s[p+9])
+	return 0
+
+fn gc_motion_replace(edit s: Slice[u64], tree, parent, old, child: u32) -> bool:
+	var link=tree
+	if parent!=0:
+		link=parent+tree+1
+		if s[link]!=as_u64(old): link=link+1
+	s[link]=as_u64(child)
+	if child!=0: s[child+tree]=as_u64(parent)
+	return true
+
+fn gc_motion_rotate(edit s: Slice[u64], tree, child: u32) -> bool:
+	let parent=as_u32(s[child+tree])
+	let grand=as_u32(s[parent+tree])
+	var side: u32=1
+	if s[parent+tree+2]==as_u64(child): side=2
+	let other=3-side
+	let middle=as_u32(s[child+tree+other])
+	let _=gc_motion_replace(edit s:,tree:,parent: grand,old: parent,child:)
+	s[child+tree+other]=as_u64(parent)
+	s[parent+tree]=as_u64(child)
+	s[parent+tree+side]=as_u64(middle)
+	if middle!=0: s[middle+tree]=as_u64(parent)
+	return true
+
+fn gc_motion_link(edit s: Slice[u64], tree, row: u32) -> bool:
+	facets fuel
+	var parent: u32=0
+	var link=tree
+	while s[link]!=0:
+		parent=as_u32(s[link])
+		let cmp=gc_motion_compare(a: s,x: row,b: s,y: parent,tree:)
+		link=parent+tree+1
+		if cmp>0: link=link+1
+	s[link]=as_u64(row)
+	s[row+tree]=as_u64(parent)
+	s[row+tree+1]=0
+	s[row+tree+2]=0
+	while parent!=0:
+		if s[parent+6]<=s[row+6]: break
+		let _=gc_motion_rotate(edit s:,tree:,child: row)
+		parent=as_u32(s[row+tree])
+	return true
+
+fn gc_motion_unlink(edit s: Slice[u64], tree, row: u32) -> bool:
+	facets fuel
+	var left=as_u32(s[row+tree+1])
+	var right=as_u32(s[row+tree+2])
+	while left!=0 and right!=0:
+		var promote=left
+		if s[right+6]<s[left+6]: promote=right
+		let _=gc_motion_rotate(edit s:,tree:,child: promote)
+		left=as_u32(s[row+tree+1])
+		right=as_u32(s[row+tree+2])
+	let parent=as_u32(s[row+tree])
+	return gc_motion_replace(edit s:,tree:,parent:,old: row,child: left|right)
+
+// Moving the tail repairs all incoming references. The removed chain is
+// shortened from the end so a moved predecessor remains reachable.
+fn gc_motion_close(edit s: Slice[u64], hole: u32) -> u32:
+	facets fuel
+	let last=as_u32(s[0])-GC_MOTION_STRIDE
+	s[0]=as_u64(last)
+	if hole==last: return last
+	for j in 0..<16: s[hole+j]=s[last+j]
+	let next=as_u32(s[hole+5])
+	if next!=0: s[next+1]=as_u64(hole)
+	if s[hole]==2:
+		let prev=as_u32(s[hole+1])
+		s[prev+5]=as_u64(hole)
+	else:
+		for i in 0..<2:
+			let tree=GC_MOTION_ROW+i*3
+			let parent=as_u32(s[hole+tree])
+			let _=gc_motion_replace(edit s:,tree:,parent:,old: last,child: hole)
+			for j in 1..<3:
+				let child=as_u32(s[hole+tree+j])
+				if child!=0: s[child+tree]=as_u64(hole)
+	return last
+
+fn gc_motion_erase(edit s: Slice[u64], row: u32) -> bool:
+	facets fuel
+	var p=row
+	while s[p+5]!=0: p=as_u32(s[p+5])
+	while s[p]==2:
+		var prev=as_u32(s[p+1])
+		s[prev+5]=0
+		let last=gc_motion_close(edit s:,hole: p)
+		if prev==last: prev=p
+		p=prev
+	let _=gc_motion_unlink(edit s:,tree: GC_MOTION_ROW,row: p)
+	let _=gc_motion_unlink(edit s:,tree: GC_MOTION_END,row: p)
+	let _=gc_motion_close(edit s:,hole: p)
+	s[1]=s[1]-1
+	return true
+
+fn gc_motion_insert(edit s: Slice[u64], batch: Slice[u64], row: u32, end: u64) -> bool:
+	facets fuel
+	let dest=as_u32(s[0])
+	let count=as_u32(gc_motion_blocks(as_u32(batch[row+4])))
+	for i in 0..<count:
+		let p=dest+i*16
+		for j in 0..<16: s[p+j]=batch[row+i*16+j]
+		if i!=0: s[p+1]=as_u64(p-16)
+		if i+1<count: s[p+5]=as_u64(p+16)
+	s[0]=as_u64(dest+count*16)
+	s[1]=s[1]+1
+	if s[1]>s[2]: s[2]=s[1]
+	// SplitMix64 priority depends on insertion order, never on a host address.
+	let seed=s[15]+%0x9e3779b97f4a7c15
+	s[15]=seed
+	let h=(seed^(seed>>30))*%0xbf58476d1ce4e5b9
+	let k=(h^(h>>27))*%0x94d049bb133111eb
+	s[dest+6]=k^(k>>31)
+	s[dest+3]=end
+	let _=gc_motion_link(edit s:,tree: GC_MOTION_ROW,row: dest)
+	return gc_motion_link(edit s:,tree: GC_MOTION_END,row: dest)
+
+fn gc_motion_first(s: Slice[u64], root: u32) -> u32:
+	facets fuel
+	var p=root
+	while p!=0:
+		let next=as_u32(s[p+11])
+		if next==0: break
+		p=next
+	return p
+
+@export_abi
+pub fn gc_motion_next(s: Slice[u64], row: u32) -> u32:
+	facets fuel
+	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0: return 0
+	if s[row]==2: return 0
+	let right=as_u32(s[row+12])
+	if right!=0: return gc_motion_first(s:,root: right)
+	var p=row
+	var parent=as_u32(s[p+10])
+	while parent!=0:
+		if s[parent+11]==as_u64(p): return parent
+		p=parent
+		parent=as_u32(s[p+10])
+	return 0
+
+@export_abi
+pub fn gc_motion_key(s: Slice[u64], row: u32, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0: return false
+	if s[row]!=1 or s[row+4]!=as_u64(dst.len): return false
+	var p=row
+	for i in 0..<dst.len:
+		if i%64==0: p=as_u32(s[p+5])
+		let shift: u32=56-((i%8)*8)
+		dst[i]=as_u8(s[p+8+(i%64)/8]>>shift)
+	return true

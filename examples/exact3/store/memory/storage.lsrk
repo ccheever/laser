@@ -1,0 +1,23 @@
+// Capacities for the native owner. Keep the high water mark in each
+// arena. Only a new directory needs a header. Reads grow on demand.
+@export_abi
+fn sm_plan(meta: Slice[u64], op: u32, x, y: u64, edit sizes: Slice[u32]) -> u32:
+	if x>4294967295 or y>4294967295: return SAPI_FULL
+	var db=meta[0]
+	var leases: u64=0
+	var stage: u64=0
+	if (op>=1 and op<=3) or op==6:
+		db+=24+x
+		leases=meta[3]
+		if leases==0: leases=5
+		stage=32
+	if op==6 or op==7:
+		db+=y
+		stage=db
+		if stage<32: stage=32
+	if op==8 or op==9 or op==11: stage=meta[4]
+	if db>4294967295 or leases>4294967295 or stage>4294967295: return SAPI_FULL
+	sizes[0]=as_u32(db)
+	sizes[1]=as_u32(leases)
+	sizes[2]=as_u32(stage)
+	return 0

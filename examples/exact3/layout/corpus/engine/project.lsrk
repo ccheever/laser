@@ -1,0 +1,177 @@
+// Each row is 32 words. See oracle/pack.rs. A node has four metadata
+// words and three scratch words (count, head, tail). Links are one-based.
+// Return the number of published words, -1 for capacity, -2 for a bad tape,
+// or -3..-6 with the original error arguments in the first two words.
+fn lce_axis(e: Slice[i32], p, d: u32) -> i32:
+	var a: u32=9
+	if d==1: a=6
+	return lc_engine_axis_extent(reversed: e[p+23+d]!=0, size: e[p+4+d], left: e[p+a], right: e[p+7+d], low: e[p+14+d], high: e[p+14+d]+%e[p+16+d], present: e[p+18]!=0, first: e[p+19+d], last: e[p+21+d])
+
+fn lce_ordinary(e: Slice[i32], p: u32, edit dst: Slice[i32], f: u32) -> bool:
+	dst[f+1]=e[p+2]
+	dst[f+2]=e[p+3]
+	dst[f+3]=e[p+4]
+	dst[f+4]=e[p+5]
+	if e[p+25]!=0:
+		dst[f]=3
+		dst[f+5]=lc_engine_browser_pixels(e[p+26])
+		dst[f+6]=lc_engine_browser_pixels(e[p+27])
+		dst[f+7]=e[p+28]
+		dst[f+8]=e[p+29]
+		dst[f+9]=e[p+30]
+		dst[f+10]=e[p+31]
+	else:
+		dst[f+5]=lc_engine_browser_pixels(lce_axis(e:, p:, d: 0))
+		dst[f+6]=lc_engine_browser_pixels(lce_axis(e:, p:, d: 1))
+	return true
+
+fn lce_content(e: Slice[i32], p: u32, edit dst: Slice[i32], q: u32) -> bool:
+	dst[q]=e[p+2]+%e[p+9]+%e[p+13]
+	dst[q+1]=e[p+3]+%e[p+6]+%e[p+10]
+	dst[q+2]=0
+	dst[q+3]=e[p+5]-%e[p+6]-%e[p+10]-%e[p+8]-%e[p+12]
+	return true
+
+fn lce_pieces(e: Slice[i32], edit slots: Slice[u64], node, n, f, used: u32, inl: bool, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if n>(dst.len-used)/4: return -1
+	var k: u32=15
+	if inl:
+		k=13
+		dst[f]+=8
+	else:
+		dst[f]+=16
+	dst[f+k]=as_i32(used)
+	dst[f+k+1]=as_i32(n)
+	var seen=false
+	var left: i32=0
+	var top: i32=0
+	var right: i32=0
+	var bottom: i32=0
+	var width: i32=0
+	var height: i32=0
+	for i in 0..<n:
+		let key=(as_u64(node)<<32)|as_u64(i)
+		let v=base_map64(edit slots:, key:, op: 0, value: 0)
+		if v==0:
+			dst[0]=as_i32(node)
+			dst[1]=as_i32(i)
+			return -6
+		let p=as_u32(v)
+		let q=used+4*i
+		let x=e[p+2]
+		let y=e[p+3]
+		let w=e[p+4]
+		let h=e[p+5]
+		dst[q]=x
+		dst[q+1]=y
+		dst[q+2]=w
+		dst[q+3]=h
+		if inl:
+			if i==0:
+				dst[f+1]=x
+				dst[f+2]=y
+				dst[f+3]=w
+				dst[f+4]=h
+			continue
+		let extent=lce_axis(e:, p:, d: 0)
+		if extent>width: width=extent
+		height=height+%h-%e[p+6]-%e[p+8]
+		if (w<=0 or h<=0) and (seen or i+1<n): continue
+		if not seen or x<left: left=x
+		if not seen or y<top: top=y
+		if not seen or x+%w>right: right=x+%w
+		if not seen or y+%h>bottom: bottom=y+%h
+		seen=true
+	if not inl:
+		dst[f+1]=left
+		dst[f+2]=top
+		dst[f+3]=right-%left
+		dst[f+4]=bottom-%top
+		dst[f+5]=lc_engine_browser_pixels(width)
+		dst[f+6]=lc_engine_browser_pixels(height)
+	return as_i64(used+4*n)
+
+fn lce_index(e, meta: Slice[i32], columns: bool, edit slots: Slice[u64], edit work: Slice[u32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	let count=meta.len/4
+	for j in 0..<e.len/32:
+		let p=j*32
+		let node=as_u32(e[p])
+		if node>=count:
+			dst[0]=e[p]
+			dst[1]=as_i32(count)
+			return -3
+		let b=3*node
+		if work[b]==0: work[b+1]=j+1
+		else: work[3*count+work[b+2]-1]=j+1
+		work[b]+=1
+		work[b+2]=j+1
+		if columns or meta[4*node]!=0:
+			let key=(as_u64(node)<<32)|as_u64(as_u32(e[p+1]))
+			let v=base_map64(edit slots:, key:, op: 1, value: p)>>32
+			if v==1:
+				dst[0]=e[p]
+				dst[1]=e[p+1]
+				return -4
+			if v!=2: return -1
+	if not columns:
+		for i in 0..<count:
+			if work[3*i]>1 and meta[4*i]==0:
+				dst[0]=as_i32(i)
+				dst[1]=as_i32(work[3*i])
+				return -5
+	return 0
+
+fn lce_text(e, meta, text: Slice[i32], work: Slice[u32], i, f, used: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	let b=i*4
+	let m=meta[b+3]
+	if m== -1: return as_i64(used)
+	let first=as_u32(meta[b+2])
+	if first>text.len or as_u32(m)>(text.len-first)/4: return -2
+	dst[f]+=4
+	dst[f+11]=as_i32(used)
+	if m==0 and meta[b]!=0 and meta[b+1]!=0:
+		let n=work[i*3]
+		if n>(dst.len-used)/4: return -1
+		dst[f+12]=as_i32(n)
+		var link=work[i*3+1]
+		for j in 0..<n:
+			let _=lce_content(e:, p: (link-1)*32, edit dst:, q: used+4*j)
+			link=work[3*(meta.len/4)+link-1]
+		return as_i64(used+4*n)
+	if as_u32(m)>(dst.len-used)/4: return -1
+	dst[f+12]=m
+	for j in 0..<as_u32(m)*4: dst[used+j]=text[first+j]
+	return as_i64(used+as_u32(m)*4)
+
+@export_abi
+pub fn lc_engine_project(e, meta, text: Slice[i32], columns: bool, edit slots: Slice[u64], edit work: Slice[u32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if e.len%32!=0 or meta.len%4!=0: return -2
+	let count=meta.len/4
+	if dst.len<2 or count>(dst.len-1)/17 or work.len<3*count+e.len/32: return -1
+	var used=1+17*count
+	for j in 0..<slots.len: slots[j]=0
+	for j in 0..<work.len: work[j]=0
+	for j in 0..<used: dst[j]=0
+	dst[0]=as_i32(count)
+	let error=lce_index(e:, meta:, columns:, edit slots:, edit work:, edit dst:)
+	if error<0: return error
+	for i in 0..<count:
+		let inl=meta[i*4]!=0
+		let f=1+i*17
+		let n=work[i*3]
+		if n==0 and not inl: continue
+		dst[f]=1
+		if not inl:
+			let _=lce_ordinary(e:, p: (work[i*3+2]-1)*32, edit dst:, f:)
+		let after=lce_text(e:, meta:, text:, work:, i:, f:, used:, edit dst:)
+		if after<0: return after
+		used=as_u32(after)
+		if inl or n>1:
+			let end=lce_pieces(e:, edit slots:, node: i, n:, f:, used:, inl:, edit dst:)
+			if end<0: return end
+			used=as_u32(end)
+	return as_i64(used)

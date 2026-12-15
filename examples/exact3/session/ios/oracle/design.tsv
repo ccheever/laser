@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+design.lsrk	14	1	>	>=	refused	45	if extent.len<4 or lines-1>4294967295-line or last==4294967295: return 3
+design.lsrk	14	1	extent.len<4 or lines-1>4294967295-line or last==4294967295	true	refused	46	if extent.len<4 or lines-1>4294967295-line or last==4294967295: return 3
+design.lsrk	27	1	or	and	refused	42	if tuples!=1 or rows.len==0: return 0
+design.lsrk	48	1	ios_span_eq(store:, a: rows[p], n: rows[p+1], b: old[q], m: old[q+1])	false	refused	30	if ios_span_eq(store:, a: rows[p], n: rows[p+1], b: old[q], m: old[q+1]):
+design.lsrk	82	1	>	>=	refused	48	if entries[p+1]>store.len or entries[p+2]>store.len-entries[p+1]: return -1
+design.lsrk	105	1	tokens_same	false	refused	42	if tokens_same: return 0

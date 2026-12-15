@@ -1,0 +1,6 @@
+pub fn plan_probe(n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		var dst: Arena[u8]=arena_new(0)
+		if not dst.push(1): return false
+	return true

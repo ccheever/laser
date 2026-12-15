@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/error.rs,128,src,complete,3,foundation/operand.lsrk foundation/error.lsrk foundation/bytes.lsrk,Diagnostics and unsigned operand checks
+contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
+contract/lower/src/style_names.rs,489,src,complete,3,foundation/style_names.lsrk foundation/style_table.lsrk foundation/bytes.lsrk,292 style targets and 19 renames plus press checks
+contract/lower/src/warning_rank.rs,171,src,complete,3,foundation/warning_rank.lsrk foundation/error.lsrk foundation/bytes.lsrk,Stable rank and one-scheme formatting

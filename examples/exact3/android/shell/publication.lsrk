@@ -1,0 +1,38 @@
+// Single-writer handoff. An awake frame can help through the waking
+// slot before the offer becomes visible. Retire the offer only after
+// copying its receipt. Atomic loads and Arc pins are host operations.
+@export_abi
+pub fn ash_pending_source(waking, helping: bool) -> u32:
+	if waking and helping: return 1
+	return 2
+
+@export_abi
+pub fn ash_needs_help(pending, received: bool) -> bool:
+	return pending and not received
+
+// A refusal in an optimistic attempt must recheck the base. A helper
+// publishes a receipt even on refusal, using the unmodified base.
+@export_abi
+pub fn ash_candidate(helper, changed: bool) -> u32:
+	if helper:
+		if changed: return 4
+		return 3
+	if changed: return 2
+	return 1
+
+@export_abi
+pub fn ash_attempt(tried, budget: u64) -> bool:
+	return tried<budget
+
+// Store waking, signal, offer, notify caller, clear waking, help,
+// retire, return. No operation can be retried after a receipt.
+@export_abi
+pub fn ash_offer(step: u32) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2: return 3
+	if step==3: return 4
+	if step==4: return 5
+	if step==5: return 6
+	if step==6: return 7
+	return 0

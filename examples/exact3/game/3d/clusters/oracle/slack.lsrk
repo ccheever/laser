@@ -1,0 +1,68 @@
+fn g3_test_size(row: Slice[u8]) -> f32:
+	let x=f32_from_bits(row.read_u32_le(0)&0x7fffffff)
+	let y=f32_from_bits(row.read_u32_le(4)&0x7fffffff)
+	let z=f32_from_bits(row.read_u32_le(8)&0x7fffffff)
+	return x+y+z
+
+fn g3_test_lost(row: Slice[u8], direction, gap: u32, short: bool) -> f32:
+	let one: f32=1.0
+	let zero: f32=0.0
+	let three: f32=3.0
+	let half: f32=0.5
+	let floor2: f32=0.0001
+	let under: f32=0.99
+	let d=one/gm_sqrt(three)
+	let x=f32_from_bits(row.read_u32_le(12))
+	let y=f32_from_bits(row.read_u32_le(16))
+	let z=f32_from_bits(row.read_u32_le(20))
+	let r=f32_from_bits(row.read_u32_le(24))
+	let e=f32_from_bits(row.read_u32_le(28))
+	var s=r
+	if gap==0: s=r-e
+	if gap==1: s=r-e*half
+	var a=zero
+	var b=zero
+	var c=zero
+	if direction==0: a=one
+	if direction==1: a=-one
+	if direction==2: b=one
+	if direction==3: c=one
+	if direction==4: c=-one
+	if direction>=5:
+		a=d
+		b=d
+		c=d
+		if direction==6:
+			a=-d
+			c=-d
+	let dx=x-(x+a*s)
+	let dy=y-(y+b*s)
+	let dz=z-(z+c*s)
+	let d2=dx*dx+dy*dy+dz*dz
+	let ratio=d2/(r*r)
+	var window=g3_cluster_window(ratio)
+	if short: window=g3_cluster_max(a: one-under*ratio*ratio, b: zero)
+	return window*window/g3_cluster_max(a: d2, b: floor2)*floor2
+
+fn g3_test_slack_row(row: Slice[u8], short: bool) -> bool:
+	facets fuel
+	let scale: f32=65536.0
+	let r=f32_from_bits(row.read_u32_le(24))
+	let e=(g3_test_size(row)+g3_test_size(row.tail(12))+r)/scale
+	if f32_to_bits(e)!=row.read_u32_le(28): return false
+	let n=row.read_u32_le(32)
+	if e>=r: return n==0
+	if n==0 or n>21: return false
+	for i in 0..<n:
+		let loss=g3_test_lost(row:, direction: i/3, gap: i%3, short:)
+		if f32_to_bits(loss)!=row.read_u32_le(36+4*i): return false
+		if short and loss<=f32_from_bits(row.read_u32_le(124)): return false
+	if short: return n==1 and row.read_u32_le(120)==1
+	return n==21 and row.read_u32_le(120)==0
+
+@export_abi
+pub fn test_g3_cluster_loss() -> bool:
+	facets fuel
+	for i in 0..<185:
+		if not g3_test_slack_row(row: G3_LOSS.tail(i*128), short: i==184): return false
+	return true

@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+columns/column_context.lsrk	57	1	<	<=	refused	8	if index>=2 or row.len<1: return false
+columns/column_context.lsrk	93	1	index>=4 or row.len<2	false	refused	6	if index>=4 or row.len<2: return false
+columns/column_intrinsic.lsrk	4	1	<	<=	refused	6	if index>=72 or row.len<4: return false
+columns/column_intrinsic.lsrk	14	1	<	<=	refused	5	if index>=6 or row.len<1: return false
+columns/column_nested.lsrk	96	1	index%3==2	false	refused	5	if index%3==2: row[1]=53
+columns/column_nested.lsrk	146	1	index>=40 or row.len<4	false	refused	5	if index>=40 or row.len<4: return false
+columns/column_overflow.lsrk	12	1	true	false	refused	5	return true
+columns/column_overflow.lsrk	17	1	<	<=	refused	4	if index>=16 or row.len<4: return false
+columns/column_row_height.lsrk	99	1	false	true	refused	5	if index>=24 or row.len<4: return false
+columns/column_row_height.lsrk	127	1	p[3]==1	true	refused	5	if p[3]==1:
+columns/column_short.lsrk	4	1	>=	>	refused	4	if index>=56 or row.len<4: return false
+columns/column_short.lsrk	15	1	true	false	refused	4	return true
+columns/columns.lsrk	7	1	==	!=	refused	5	if (index/12)%3==1: row[1]=13009
+columns/columns.lsrk	166	1	==	!=	refused	4	if kind==9: root=lccol_baseline(edit w: arena.as_mut_slice(), index:)
+columns/fragment_baseline.lsrk	45	1	p[2]==1	true	refused	5	if p[2]==1:
+columns/fragment_baseline.lsrk	47	1	==	!=	refused	6	if p[2]==2:

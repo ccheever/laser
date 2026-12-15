@@ -1,0 +1,17 @@
+file	line	offset	was	became	failures
+flow	10	15	and	or	1
+flow	10	27	and	or	1
+flow	10	7	m[6]==0 and m[7]==0 and m[54]==0	true	1
+flow	12	5	op==11	false	1
+flow	39	7	m[10]!=m[15]	true	81
+flow	39	12	!=	==	81
+flow	49	5	op==10	false	1
+flow	58	7	error!=0	true	82
+flow	96	7	error!=0	true	81
+flow	104	7	pc==75	true	75
+flow	119	5	expired!=0	true	74
+flow	142	5	pc<30	false	1
+flow	146	5	pc<80	true	71
+flow	146	7	<	<=	71
+flow	147	5	pc<100	false	71
+flow	148	5	pc>=300	true	1

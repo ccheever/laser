@@ -1,0 +1,194 @@
+# Process group study
+
+[observed] The first slice exercised 265 Rust answers including all 28 override names.
+A scratch test beside the original private bodies extracts those names, adds deterministic
+near misses and records stop conversion and character boundaries. The reference stays intact.
+The suffix view keeps validated bytes with their caller. It avoids the allocation until
+a Rust String is requested. No claims here cover malformed logs.
+
+[observed] In oracle/bench.csv seven alternating pairs on 4.1 million name checks per
+sample produced identical counts. The baseline includes the generated ABI call and
+one process for each arm. Peak process RSS includes startup. No allocation per name.
+The filter was slower through K. There is no integrated speed or parity claim.
+The initial laser test link reported "could not load TAPI file ... libSystem.tbd:
+malformed file" on SDK 27. The system linker passed all arms.
+
+## Lease
+
+[observed] The job makes lock ownership independent of descriptor contents.
+Cancellation consumes the outstanding effect before dropping an unpublished
+temp or unlinking a published holder. Unlock precedes close. Simulated fault
+tests cover each stage. The real adapter uses a private file slot and a named
+temporary file. It retains the service's error text for system failures.
+The differential compares busy diagnostics, a saturated expiry, and the
+corrupt-holder refusal class. For an oversized busy read, the driver retains the
+completed bytes and extends the slab on request without a second read.
+A K arena supplies space for the ignored-field stack. Base 006 provides the ordered reader and skip operation.
+The host owns the test byte slab. No borrowed view survives a call.
+
+## Command progress
+
+[observed] Real shell output and callback results supply the replay.
+The replay schedules a synthetic fast exit to avoid wall-clock races. It checks
+signal-before-wait, observation, CPU ceiling, split logs and UTF-8. K now
+requests initialized growth and closing each resource. Signal registration,
+watch setup, Rust command handles, the panic guard, OS errors and the conversion
+of output fields into the Rust Output remain in the host. Cancellation is
+cooperative between replies. There is no claim for a host crash.
+
+## Reaper
+
+[observed] The same unmodified test now passes via operation 3 in a private
+temporary directory. Test-only completions check both kinds of mismatch,
+no leader, group disappearance and timeout text. A stale leader never reaches
+a nonzero signal. Directory listings,
+records, wide ps output and timeout text grow by request. The witness
+also runs the reaper with a 70 KiB record. Missing leader behavior
+relies on trusted records as in the original. Failure in the wide ps test
+still reproduces through the K identity predicate.
+
+## Cargo configuration
+
+[observed] The real adapter runs the three pinned configuration tests with
+the original bodies replaced. Fixed digest vectors compare K framing, iteration,
+cycle handling and SHA-256 with Rust tree::digest. The reader is base 006
+with its own event layout. A traversal that copied a path prefix with a
+mutable end failed Lean. Passing the length as a helper parameter succeeded.
+The ABI for SHA-256 remains separate so the original vendored module keeps
+its indentation. This costs one extra call per digest. Error text for TOML
+syntax and unusual path encodings, relative roots, normalized components
+and inputs over storage bounds are weaker than Rust. The harness does not
+establish parity for arbitrary Cargo configurations.
+
+## Watchers, commands and fixtures
+
+[observed] The first watcher driver borrowed the state across a closure that
+mutated other driver fields. Copying the request cured Rust E0500. In the
+host the pipe and spawn mutex loan ends immediately after spawn. K supplies
+the command, gate retries, identity record and five second cleanup policy.
+The original panic guard in Group and the actual signal-hook storage remain Rust.
+The Rust adapter selects the environment source for the toolchain file and
+performs filesystem checks. K parses the channel, resolves path components,
+formats capture results, constructs shell arguments and chooses the environment
+scrub. Config syntax diagnostics differ.
+
+[observed] The first fixture replay disagreed at row 339 in all three arms.
+The Rust generator reused a previous mode's rustup directory for a new
+inherited environment. The generator now uses one root per inheritance mask.
+K chooses the variable source IDs and visit count. Filesystem discovery and
+the final loop applying the declared variables remain host operations.
+
+## Update 4 evidence
+
+[observed] Exact-loop at fa6a2bcc, K 9d7587d8, base 006, Rust 1.100.1.
+No assigned file calls the piece-table API. Base supplies numeric,
+text, JSON, TOML and SHA-256 code. Local K implements Unix path handling,
+formatting, replacement decoding, duration saturation, the Holder visitor
+and the state machines. The driver still lends initialized storage, owns
+OS handles and supplies Unix effects. Four host-provided regions grow
+together for traversal. K requests growth before emitting a frame or
+record. These are u32 offsets. A region cannot exceed 1,073,741,823 bytes.
+
+[observed] The earlier digest fixture made the same wrong assumption as
+the K implementation. Calling the pinned configuration_file on real files,
+normalizing the private directory prefix and then calling tree::digest
+exposed mismatches at rows 309 and 313 on every arm. K now hashes the
+tag, logical path and contents on first visit. On a repeat the third
+field is the canonical path. It preserves file bytes and uses lossy text
+for displayed paths. The include reader follows links in the consumed
+event tape. This removed the separate fixed list of child IDs.
+
+[observed] The group check rebuilt 365 fixed answers and passed 49 tests
+on native O3, ASan/UBSan and Pilot. It compared 278 projections on Wasm
+and refused 17 seeded edits. Native and Wasm each have 1,651 Lean approvals
+and 1,339 residual sites. The standalone digest has 142 and 17, the
+fixture 24 and 21. All residual checks remain enabled. For the silent
+result audit the join rejects duplicate definitions and the compiler
+rejects missing declarations. The variable-needle test covers a sliced
+needle, mismatch, overrun and both empty-needle positions. The group uses
+no Slice[i64] or f32 arithmetic. Large tapes are caller loans.
+
+[observed] The generated native differential compares one million Holder
+documents with the original derived type. It tests a changing PID and
+expiry, sequence and map forms, ignored nested values, escapes, overflows,
+duplicates, invalid bytes, truncation and trailing input. Earlier passes
+found 214,037 and then 5,216 message differences. The final sample matches
+384,780 accepted values and 615,220 refusals including diagnostic text.
+A separate malformed ignored field in repro/ remains outside that corpus.
+
+[observed] One million evaluations apiece of 13 process projections matched
+the pinned Rust operations and reference expressions. The comparisons cover include
+frames and channel values, the plain channel, pid, lossy text, identity,
+tail, scrub, reason, argv, path resolution, capture and IO errors.
+The generator reuses templates and some inputs repeat. It does not run
+13 million processes. The TOML projection compares the refusal category.
+The first shell comparison found 13,273 embedded-NUL cases that needed
+both Rust's visible placeholder and a spawn refusal. The revised word
+carries a rejection bit. The witness also checks a real failed spawn.
+Each of 22 skipped entries failed the witness that passed with K enabled.
+Two of those controls use direct ABI probes. See oracle/bypass.py.
+
+[observed] Linking with units exposed duplicate text exports. Importing
+text separately broke the TOML proof of no allocation. A nested K callback
+now keeps the proof local. The combined native probe calls the joined
+driver with a separately prefixed reader and digest library. It includes
+a large file and 1,100 aliases. These probes do not exercise the full
+business logic of the other groups.
+
+[observed] The stock and adapter tests each use the same 13 cases.
+The wide ps assertion at process_tests.rs:314 expects a trailing nonce
+after sh executes sleep. Both report Some(false) on this Darwin host.
+The underlying ps output was sampled in a private group. The failure is
+retained. No dependent crate appears in Cargo metadata. A rung 3 claim
+also needs the rest of the crate. See evidence.json and NOTES.md.
+
+## Mutation samples
+
+[observed] The older oracle/*.tsv logs retain 140 sampled trials across
+11 files. 134 were refused and six equivalent edits are documented in
+mutation-survivors.tsv. These samples span checkpoints. The policy log
+predates the initial import line and the commands log predates the reader
+split. For a current sample from this directory run
+`kmutate FILE.lsrk --root . --run 'bash check.sh fault' --max 10`.
+The samples do not exhaust any of the files.
+
+[observed] The 70 new trials under oracle/steer span seven files, ten
+edits each. The 42-test checkpoint refused 46. Seven new boundary tests
+cover the survivors. The 49-test control passed all three arms and the
+rerun refused 23 of the remaining 24 edits. One lease change writes zero
+only when the word is already zero. The TSV records this equivalence.
+The first malformed-path capacity case put a valid byte last, leaving an
+equality mutation alive. Moving the final replacement to the end caught
+it. Run `python3 -B oracle/recheck.py` for the new survivor rerun. Its
+report includes two trials for the two occurrences of or on reap.lsrk:171
+because the original log identifies only the line. The 24 refused trials
+therefore represent 23 original survivor records. These are sampled
+checkpoints, not 210 distinct mutations of a single tree.
+
+## Reproductions and benchmark
+
+[observed] `bash check.sh repro` captures two differences from the pinned
+parsers. See repro/observed.txt. An invalid identifier after a discarded
+surrogate reports the wrong error and cursor. An empty TOML value loses
+its reason and caret. The first version reused the original capture's
+Cargo target, so the next stock link tried to load libprocess and failed
+with "ld: library 'process' not found". The harness now gives the
+diagnostic overlay its own target directory. The reference capture
+contains no K bindings.
+
+[observed] The updated seven pairs in oracle/bench.csv have medians of
+20.591 ms in Rust and 40.281 ms in K. Both reported peak RSS 2,113,536
+bytes and 1,480,000 positive decisions in each sample. These measurements
+use the same workload on a shared machine. They include call overhead.
+
+## Lead run
+
+[observed] The full lead check at integration revision 49a000de2 ran in
+a disposable copy. It used the 42-test process checkpoint with the same
+production source and vector hashes as the final 49-test run. The previous
+duplicate base_compare failure is resolved. The combined native and Wasm
+builds each reported 1,444 approved and 1,301 residual sites. The record
+test passed on all three arms. The Wasm comparison covered 89 records,
+503 fields, 978 scheduler and 4,897 unit observations. Units exited 0.
+The process check exited 1 on the same stock and adapter assertion.
+The lead ended with `Group checks incomplete: ['process']`.

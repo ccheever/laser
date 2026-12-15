@@ -1,0 +1,28 @@
+// Field payloads are framed by the Rust recorder. The same comparator runs
+// from generated tests and external drivers, including all refusal fields.
+@export_abi
+pub fn loc_compare(edit a: Slice[u32], op: u32, status: u32, code: u32, raw: Slice[u8], key: Slice[u8], config: Slice[u8], want: Slice[u8], fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if a.len<32: return 1
+  var p: u32=0
+  if op==56 or op==72:
+    p=loc_call(edit a: a, op: op, raw: raw, replies: key, config: config)
+    if a[1]==0 and a[2]==0:
+      if op==56:
+        p=loc_rname(a: a, row: loc_route_of(a: a, v: p))
+      else:
+        p=loc_get(a: a, p: p, i: 0)
+  else:
+    p=loc_run(edit a: a, op: op, raw: raw, key: key, config: config)
+  if a[1]!=0: return 1
+  if code==12:
+    if a[2]==0 and p==0: return 0
+    return 2
+  if a[2]!=code: return 3
+  if code!=0:
+    if not loc_is(a: a, s: a[3], b: want): return 4
+    if not loc_is(a: a, s: a[4], b: fix): return 5
+    return 0
+  if (op==23 or op==24) and a[8]!=status: return 6
+  if p==0 or not loc_is(a: a, s: p, b: want): return 7
+  return 0

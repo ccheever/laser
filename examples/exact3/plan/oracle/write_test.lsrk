@@ -1,0 +1,116 @@
+fn plan_check_written(dst: Arena[u8], expected: Slice[u8]) -> bool:
+	facets no_gc
+	if plan_writer_len(dst)!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst.at(i)!=expected[i]: return false
+	return true
+
+fn plan_check_write(bits: u64, text, raw, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_writer_is_empty(dst): return false
+	if not plan_writer_u8(edit dst:, v: as_u8(bits)): return false
+	if not plan_writer_u16(edit dst:, v: as_u32(bits)&65535): return false
+	if not plan_writer_u32(edit dst:, v: as_u32(bits)): return false
+	if not plan_writer_i32(edit dst:, v: as_i32(as_u32(bits))): return false
+	if not plan_writer_u64(edit dst:, v: bits): return false
+	if not plan_writer_f64(edit dst:, v: bits): return false
+	if not plan_writer_string(edit dst:, s: text): return false
+	if not plan_writer_bytes(edit dst:, b: raw): return false
+	if not plan_check_written(dst:, expected:): return false
+	var second: Arena[u8]=arena_new(0)
+	if not plan_writer_clone(src: dst, edit dst: second): return false
+	if not plan_check_written(dst: second, expected:): return false
+	var r=plan_reader_new()
+	var owned: Arena[u8]=arena_new(0)
+	let result=plan_reader_string(edit r:, data: expected.tail(27), edit dst: owned)
+	if plan_sticky_failed(r) or r.pos!=4+text.len: return false
+	if result.offset!=0 or result.len!=text.len: return false
+	return plan_check_written(dst: owned, expected: text)
+
+fn plan_replay_write(blob: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<blob.len:
+		let end=i+4+blob.read_u32_le(i)
+		let bits=blob.read_u64_le(i+4)
+		i+=12
+		let t=blob.tail(i+4)
+		let text=t.take(blob.read_u32_le(i))
+		i+=4+text.len
+		let b=blob.tail(i+4)
+		let raw=b.take(blob.read_u32_le(i))
+		i+=4+raw.len
+		let w=blob.tail(i+4)
+		let expected=w.take(blob.read_u32_le(i))
+		i+=4+expected.len
+		if i!=end: return false
+		if not plan_check_write(bits:, text:, raw:, expected:): return false
+	return i==blob.len
+
+pub fn test_plan_writer_refusal() -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(1024)
+	if plan_writer_u16(edit dst:, v: 65536): return false
+	if plan_writer_string(edit dst:, s: b"\xff"): return false
+	for i in 0..<1019:
+		if not dst.push(77): return false
+	if plan_writer_u64(edit dst:, v: 11): return false
+	if plan_writer_string(edit dst:, s: b"ab"): return false
+	var r=plan_reader_new()
+	let data=b"\x06\x00\x00\x00abcdef"
+	let span=plan_reader_string(edit r:, data:, edit dst:)
+	let error=r.error
+	if span.len!=0 or error.tag!=PLAN_CAPACITY or r.pos!=0: return false
+	if dst.len!=1019 or dst.at(1018)!=77: return false
+	if not plan_writer_string(edit dst:, s: b"a"): return false
+	if dst.len!=1024 or dst.at(1023)!=97: return false
+	dst.clear()
+	let retry=plan_reader_string(edit r:, data:, edit dst:)
+	if retry.len!=6 or r.pos!=10 or plan_sticky_failed(r): return false
+	var small: FixedArray[u8, 3]=fixed_new()
+	small[0]=42
+	if plan_writer_into_vec(edit dst:, edit result: small.as_mut_slice()): return false
+	if small[0]!=42 or dst.len!=6: return false
+	var enough: FixedArray[u8, 7]=fixed_new()
+	enough[6]=43
+	if not plan_writer_into_vec(edit dst:, edit result: enough.as_mut_slice()): return false
+	return dst.len==0 and enough[5]==102 and enough[6]==43
+
+pub fn test_plan_writer_limits() -> bool:
+	facets no_gc, fuel
+	if not plan_writer_fits(mark: 4294967287, width: 8, limit: PLAN_NONE): return false
+	if plan_writer_fits(mark: 4294967288, width: 8, limit: PLAN_NONE): return false
+	var dst: Arena[u8]=arena_new(5)
+	if not dst.push(88): return false
+	if plan_writer_word_within(edit dst:, v: 99, width: 2, limit: 2): return false
+	if not plan_writer_word_within(edit dst:, v: 123, width: 2, limit: 3): return false
+	if dst.len!=3 or dst.at(1)!=123 or dst.at(2)!=0: return false
+	dst.pop()
+	dst.pop()
+	if plan_writer_word(edit dst:, v: 99, width: PLAN_NONE): return false
+	if dst.len!=1: return false
+	if plan_writer_bytes_within(edit dst:, b: b"", limit: 0): return false
+	if not plan_writer_bytes_within(edit dst:, b: b"", limit: 1): return false
+	if plan_writer_bytes_within(edit dst:, b: b"ab", limit: 2): return false
+	if dst.len!=1 or dst.at(0)!=88: return false
+	if not plan_writer_bytes_within(edit dst:, b: b"ab", limit: 3): return false
+	if plan_writer_string(edit dst:, s: b""): return false
+	if dst.len!=3 or dst.at(2)!=98: return false
+	var dst2: Arena[u8]=arena_new(2)
+	if plan_writer_clone(src: dst, edit dst: dst2): return false
+	if dst2.len!=0: return false
+	if not dst2.push(1): return false
+	if plan_writer_clone(src: dst, edit dst: dst2): return false
+	if dst2.len!=1 or dst2.at(0)!=1: return false
+	var exact: FixedArray[u8, 3]=fixed_new()
+	if not plan_writer_into_vec(edit dst:, edit result: exact.as_mut_slice()): return false
+	if dst.len!=0 or exact[0]!=88 or exact[1]!=97 or exact[2]!=98: return false
+	var r=plan_reader_new()
+	r.pos=2
+	let past=plan_reader_string(edit r:, data: b"x", edit dst: dst2)
+	if past.offset!=1 or past.len!=0 or r.pos!=2 or not plan_sticky_failed(r): return false
+	r=plan_reader_new()
+	let bad=plan_reader_string(edit r:, data: b"\x03\x00\x00\x00a", edit dst: dst2)
+	let err=r.error
+	return bad.len==0 and bad.offset==1 and r.pos==4 and err.tag==PLAN_BAD_COUNT and dst2.len==1

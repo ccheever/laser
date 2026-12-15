@@ -1,0 +1,130 @@
+from "shared.lsrk" import CliSpan
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
+from "number.lsrk" import base_digits
+
+// Rust counts byte offsets in the middle of a scalar as raw columns.
+fn cli_column(s: Slice[u8], col: u32) -> u32:
+	facets no_gc, fuel
+	if col<=1: return 0
+	var at: u32=0
+	var count: u32=0
+	while at<s.len and at<col-1:
+		at=as_u32(base_scalar(s:, at:)>>32)
+		count+=1
+	if at>col-1: return col-1
+	return count
+
+fn cli_trim_count(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var count: u32=0
+	var kept: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		at=as_u32(scalar>>32)
+		count+=1
+		if not base_whitespace(as_u32(scalar)): kept=count
+	return kept
+
+fn cli_put(edit dst: Slice[u8], at: u32, part: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or part.len>dst.len-at: return 4294967295
+	for i in 0..<part.len:
+		dst[at+i]=part[i]
+	return at+part.len
+
+fn cli_quote_line(s: Slice[u8], span: CliSpan, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=cli_trim_count(s)
+	var first=cli_column(s:, col: span.col)
+	if first>count: first=count
+	var last=cli_column(s:, col: span.end_col)
+	if last<=first and first<count: last=first+1
+	var start: u32=0
+	if count>140 and first>46: start=first-46
+	var stop=count
+	if count-start>140: stop=start+140
+	var num: FixedArray[u8, 10]=fixed_new()
+	let digits=as_u32(base_digits(bits: as_u64(span.line), is_signed: false, edit dst: num.as_mut_slice()))
+	// The visible window has at most 140 scalars. Keep the underline
+	// separately so a tab can stay a tab and a BOM contributes no cell.
+	var pad: FixedArray[u8, 141]=fixed_new()
+	var spaces: u32=0
+	var marks: u32=0
+	var at: u32=0
+	var lo: u32=0
+	if start>0:
+		pad[0]=32
+		spaces=1
+	let limit=stop
+	for i in 0..<limit:
+		let scalar=base_scalar(s:, at:)
+		let x=as_u32(scalar)
+		at=as_u32(scalar>>32)
+		if i<start:
+			lo=at
+			continue
+		if x==65279: continue
+		if i<first:
+			pad[spaces]=32
+			if x==9: pad[spaces]=9
+			spaces+=1
+		else:
+			if i<last: marks+=1
+	if marks==0: marks=1
+	var size=10+digits*2+(at-lo)+spaces+marks
+	if start>0: size+=3
+	if stop<count: size+=3
+	if size>dst.len: return -1
+	let dots=b"\xe2\x80\xa6"
+	var pos=cli_put(edit dst:, at: 0, part: b"\n ")
+	pos=cli_put(edit dst:, at: pos, part: num.as_slice().take(digits))
+	pos=cli_put(edit dst:, at: pos, part: b" | ")
+	if start>0: pos=cli_put(edit dst:, at: pos, part: dots)
+	pos=cli_put(edit dst:, at: pos, part: s.tail(lo).take(at-lo))
+	if stop<count: pos=cli_put(edit dst:, at: pos, part: dots)
+	pos=cli_put(edit dst:, at: pos, part: b"\n ")
+	for i in 0..<digits:
+		dst[pos]=32
+		pos+=1
+	pos=cli_put(edit dst:, at: pos, part: b" | ")
+	pos=cli_put(edit dst:, at: pos, part: pad.as_slice().take(spaces))
+	let carets=marks
+	for i in 0..<carets:
+		dst[pos]=94
+		pos+=1
+	return as_i64(pos)
+
+// Direct entry for the inline unit tests and preselected source lines.
+@export_abi
+pub fn cli_quoted(s: Slice[u8], line, col, end_col: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	let span=CliSpan(line:, col:, end_col:, source_id: 0, expression: 0)
+	return cli_quote_line(s:, span:, edit dst:)
+
+// -4 requests the one-shot overlay. -5 requests a disk read after a miss.
+// Invalid disk text, I/O errors and absent coordinates have an empty result.
+@export_abi
+pub fn cli_excerpt(has_file: bool, line, col, end_col, phase: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not has_file or line==0: return 0
+	if phase==0: return -4
+	if phase==1: return -5
+	if phase==4: return 0
+	if phase!=2 and phase!=3: return -2
+	if base_validate(text)!=as_u64(text.len):
+		if phase==3: return 0
+		return -2
+	var start: u32=0
+	var here: u32=1
+	for i in 0..<text.len:
+		if text[i]!=10: continue
+		if here==line:
+			var end=i
+			if end>start and text[end-1]==13: end-=1
+			return cli_quoted(s: text.tail(start).take(end-start), line:, col:, end_col:, edit dst:)
+		start=i+1
+		here+=1
+	if here!=line or start==text.len: return 0
+	return cli_quoted(s: text.tail(start), line:, col:, end_col:, edit dst:)

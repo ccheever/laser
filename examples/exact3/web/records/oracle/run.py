@@ -1,0 +1,147 @@
+import hashlib, os, json, shutil, platform, subprocess, sys
+from pathlib import Path
+
+here = Path.cwd()
+work = Path(os.environ["TMPDIR"]).resolve()
+rust = Path(os.environ["RUST_TREE"]).resolve() if "RUST_TREE" in os.environ else None
+laser = os.environ["LASER"]
+commands = []
+
+def run(args, cwd=here, capture=False, ok=True, **opts):
+    print(*args, flush=True)
+    commands.append(' '.join(map(str, args)).replace(str(work), '$TMPDIR').replace(laser,'$LASER').replace(str(here),'$GROUP'))
+    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE if capture else opts.pop('stdout_file',None), **opts)
+    if ok and result.returncode:
+        print(result.stdout or '')
+        result.check_returncode()
+    return result
+
+def harvest():
+    if not rust: raise ValueError("Set RUST_TREE to the pinned Rust checkout")
+    tree = work/'reference'
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
+    src = tree/'web/src'
+    shutil.copy('oracle/harvest.rs', src/'web_records_harvest.rs')
+    shutil.copy("oracle/fields.rs", src/"web_records_fields.rs")
+    with (src/'provenance.rs').open('a') as f:
+        f.write('\n#[cfg(test)] #[path="web_records_harvest.rs"] mod web_records_harvest;\n')
+    shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')
+    with (src/'build_record.rs').open('a') as f:
+        f.write('\n#[cfg(test)] #[path="web_records_receipt.rs"] pub(crate) mod web_records_receipt;\n')
+    from adapter.live import stage
+    stage(src)
+    vec = work/'vectors.json'
+    run(['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_records_harvest'], tree,
+        env=dict(os.environ, WEB_VECTORS=str(vec),WEB_STAGE_TRACE=str(work/'stage.json')))
+    assert json.loads(vec.read_bytes()) == json.loads(Path('oracle/vectors.json').read_bytes())
+
+from replay import tests
+
+def join():
+    from join import join as assemble
+    return assemble(sorted(here.glob('*.lsrk')))
+
+def negative_controls(evidence,output=Path("evidence.json")):
+    from bypass import controls
+    assert (work/'librecords.a').read_bytes()==(work/'reference/web/records-k/librecords.a').read_bytes()
+    previous=len(commands)
+    evidence['negative_controls']=controls(run,work)
+    if evidence['commands'] is not commands:
+        evidence['commands'].extend(commands[previous:])
+    output.write_text(json.dumps(evidence,indent=2)+'\n')
+
+def main():
+    run(['python3','../../base/refresh.py','vendor/base'])
+    from join import integrated
+    integrated()
+    if 'seeds' in sys.argv:
+        run(['python3','-B','oracle/seeds.py'])
+        return
+    if 'controls' in sys.argv:
+        data=json.loads(Path('evidence.json').read_text())
+        assert data['compiler']==os.environ['LASER_PIN']
+        assert (work/'records.lsrk').read_text()==join()
+        negative_controls(data)
+        return
+    if 'bench' in sys.argv:
+        from bench import bench
+        src = work/'records.lsrk'
+        src.write_text(join())
+        run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a'])
+        bench(run,rust,work)
+        return
+    rung2='rung2' in sys.argv
+    output=work/'rung2.json' if rung2 else Path('evidence.json')
+    replay_only='replay' in sys.argv
+    if replay_only:
+        assert json.loads((work/'vectors.json').read_bytes())==json.loads(Path('oracle/vectors.json').read_bytes())
+        assert (work/'records.lsrk').read_text()==join()
+    else:
+        harvest()
+    rows = json.loads(Path('oracle/vectors.json').read_text())
+    src = work/'records.lsrk'
+    src.write_text(join()+'\n'+tests(rows))
+    arm = json.loads(run([laser,'test',src,'--json'],capture=True).stdout)
+    print(arm)
+    wasm = json.loads(run([laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'records.wasm','--json'],capture=True).stdout)
+    wasm.pop('out')
+    wasm['passed'] = int(run(['node','oracle/wasm.js',work/'records.wasm'],capture=True).stdout)
+    assert wasm['passed'] == arm['passed']
+    bad = work/'broken.lsrk'
+    from faults import faults
+    broken=src.read_text()
+    for before,after,_ in faults:
+        assert before in broken,before
+        broken=broken.replace(before,after,1)
+    bad.write_text(broken)
+    reject = run([laser,'test',bad,'--json'],capture=True,ok=False)
+    assert reject.returncode and json.loads(reject.stdout)['failed']>0
+    failures=json.loads(reject.stdout)['failures']
+    print(str(failures)[:350])
+    for _,_,tag in faults: assert 'test_web_records_'+tag in str(failures),tag
+    audit=json.loads(run(['python3','-B','oracle/seeds.py','audit'],capture=True).stdout.splitlines()[-1])
+    src.write_text(join())
+    native = json.loads(run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a','--json'], capture=True).stdout)
+    native = {k:native[k] for k in ['ir_hash','verification_mode','lean_approved','lean_total','ok']}
+    native['residual']=native['lean_total']-native['lean_approved']
+    other=work/'rebuild'
+    other.mkdir(exist_ok=True)
+    again=other/src.name
+    again.write_text(join())
+    assert again.read_bytes()==src.read_bytes()
+    repeat=json.loads(run([laser,'build',again,'--release','--lean','--emit-abi',other/'abi','--static-lib',other/'librecords.a','--json'],capture=True).stdout)
+    native['joined_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
+    native['types_sha256']=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest()
+    native['rebuilt_ir_hash']=repeat['ir_hash']
+    assert native['ir_hash']==repeat['ir_hash'] and repeat['ok'],repeat
+    print(native,flush=True)
+    evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
+                    rustc=run(['rustc','--version'],capture=True).stdout.strip(),
+                    host=platform.platform(), commands=commands, native=native, audit_faults=audit, wasm=wasm, replay=arm, faults=[x[0] for x in faults], rejected_tests=len(failures), vectors=len(rows))
+    if replay_only:
+        # Keep integration from the same binary when adding test-only cases.
+        original=json.loads(Path('evidence.json').read_text())
+        for field in ('compiler','exact3','rustc','host','native','vectors'):
+            assert evidence[field]==original[field],field
+        original.update(audit_faults=audit,replay=arm,wasm=wasm,faults=evidence['faults'],rejected_tests=len(failures))
+        original['commands'].extend(commands)
+        negative_controls(original)
+        return
+    def record():
+        output.write_text(json.dumps(evidence, indent=2)+"\n")
+    record()
+    from adapter.run import integration
+    result=integration(work,rust,run,full=not rung2)
+    evidence['integration']=result
+    observed=result['provenance']['observed']
+    traced=len(observed)>0 and len(observed)==result['provenance'].get('passed')
+    evidence['integration']['provenance']['all_cases_reached_k']=traced
+    record()
+    negative_controls(evidence,output)
+    if not (traced and all(item['exit']==0 for item in result.values())):
+        raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
+
+if __name__ == '__main__':
+    main()

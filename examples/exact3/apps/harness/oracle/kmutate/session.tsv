@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	11	1	id==1	false	refused	16	if id==1:
+session.lsrk	132	1	needle.len>s.len	false	refused	20	if needle.len>s.len: return false
+session.lsrk	257	1	s[0]!=47	true	refused	17	if s[0]!=47:
+session.lsrk	284	1	m[6]==0	true	refused	11	if m[6]==0: return true
+session.lsrk	293	1	>	>=	SURVIVED	24	if m[18]>0:
+session.lsrk	323	1	ha_eq(s: kind, t: b"setKey")	false	refused	22	if ha_eq(s: kind, t: b"setKey"):

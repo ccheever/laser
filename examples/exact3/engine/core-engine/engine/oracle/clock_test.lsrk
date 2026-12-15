@@ -1,0 +1,46 @@
+
+fn ce_clock_trace(selected: bool, first, second, mask, expected: u32) -> bool:
+	facets fuel
+	var rows: FixedArray[u64,5]=fixed_new()
+	var calls: u32=1
+	var token: u64=0
+	var count: u64=0
+	for i in 0..<6:
+		token=ce_clock_next(prior:token,count:,selected:)
+		if token==0:
+			if calls!=expected: return false
+			if ce_lifecycle_consumed(wakes:rows.as_slice(),owner:18446744073709551615,present:true,owner_gone:true)!=((mask&1)!=0): return false
+			return ce_lifecycle_consumed(wakes:rows.as_slice(),owner:0,present:true,owner_gone:true)==((mask&2)!=0)
+		if token==1:
+			calls=calls*8+2
+			continue
+		if token==2 or token==3:
+			calls=calls*8+3
+			continue
+		if token==4:
+			calls=calls*8+4
+			if first<12: count+=1
+			if second<12: count+=1
+			continue
+		if token-5>=count: return false
+		var mode=second
+		var owner: u64=0
+		if token==5 and first<12:
+			mode=first
+			owner=18446744073709551615
+		if ce_clock_turn(edit wakes:rows.as_mut_slice(),owner:,fired:mode%4!=0,step:mode%4>=2,scheduled:mode%4==3,accepted:mode<4,commit_refused:mode>=4 and mode<8)!=0: return false
+	return false
+
+@export_abi
+fn test_ce_clock_requests() -> bool:
+	facets fuel
+	let rows=CLOCK_VECTORS
+	if ce_clock_next(prior:18446744073709551615,count:18446744073709551615,selected:true)!=0: return false
+	var dst: FixedArray[u64,3]=fixed_new()
+	if ce_clock_turn(edit wakes:dst.as_mut_slice(),owner:2,fired:false,step:true,scheduled:true,accepted:true,commit_refused:false)!=0: return false
+	if ce_clock_turn(edit wakes:dst.as_mut_slice(),owner:2,fired:true,step:false,scheduled:true,accepted:true,commit_refused:false)!=0: return false
+	if dst[0]!=0: return false
+	for i in 0..<338:
+		let at=i*8
+		if not ce_clock_trace(selected:rows[at]!=0,first:as_u32(rows[at+1]),second:as_u32(rows[at+2]),mask:as_u32(rows[at+3]),expected:rows.read_u32_le(at+4)): return false
+	return true

@@ -116,7 +116,7 @@ fn initialized_rows_keep_stride_and_writes() {
         } else {
             ""
         };
-        let path = std::env::temp_dir().join(format!("laser-rows-{}-{force}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("laser-editable-rows-{}-{force}", std::process::id()));
         compile_c_to_executable(
             &format!("{check}{c}{driver}"),
             &path,

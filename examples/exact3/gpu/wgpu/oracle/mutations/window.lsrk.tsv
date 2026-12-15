@@ -1,0 +1,41 @@
+file	line	class	was	became	result	source
+window.lsrk	4	1	hdr and extended	true	refused	if hdr and extended: return 3
+window.lsrk	4	1	and	or	refused	if hdr and extended: return 3
+window.lsrk	4	1	hdr and extended	false	refused	if hdr and extended: return 3
+window.lsrk	5	1	bgra	true	refused	if bgra: return 1
+window.lsrk	5	1	bgra	false	refused	if bgra: return 1
+window.lsrk	6	1	rgba	true	refused	if rgba: return 2
+window.lsrk	11	1	and	or	refused	return fp16 and extended
+window.lsrk	15	1	bgra	false	refused	if bgra: return 2
+window.lsrk	15	1	bgra	true	refused	if bgra: return 2
+window.lsrk	21	1	mailbox	true	refused	if mailbox: return 1
+window.lsrk	32	1	completion==0	false	refused	if completion==0: return 3
+window.lsrk	33	1	completion==1	true	refused	if completion==1: return 4
+window.lsrk	33	1	completion==1	false	refused	if completion==1: return 4
+window.lsrk	38	1	<	<=	refused	if latency<1 or latency>3: return 8
+window.lsrk	38	1	latency<1 or latency>3	false	refused	if latency<1 or latency>3: return 8
+window.lsrk	38	1	>	>=	refused	if latency<1 or latency>3: return 8
+window.lsrk	38	1	or	and	refused	if latency<1 or latency>3: return 8
+window.lsrk	38	1	latency<1 or latency>3	true	refused	if latency<1 or latency>3: return 8
+window.lsrk	39	1	==	!=	refused	if latency==current: return 0
+window.lsrk	44	1	copy	false	refused	if copy: return 4
+window.lsrk	44	1	copy	true	refused	if copy: return 4
+window.lsrk	51	1	got<2	false	refused	if got<2: return 0
+window.lsrk	52	1	==	!=	refused	if got==2: return 1
+window.lsrk	52	1	got==2	true	refused	if got==2: return 1
+window.lsrk	53	1	got<5	true	refused	if got<5: return 2
+window.lsrk	53	1	got<5	false	refused	if got<5: return 2
+window.lsrk	54	1	==	!=	refused	if got==5: return 3
+window.lsrk	54	1	got==5	true	refused	if got==5: return 3
+window.lsrk	55	1	lost	true	refused	if lost: return 4
+window.lsrk	62	1	wait and lost	true	refused	if wait and lost: return 1
+window.lsrk	63	1	not attached	true	refused	if not attached: return 0
+window.lsrk	63	1	not attached	false	refused	if not attached: return 0
+window.lsrk	64	1	not held	false	refused	if not held: return 2
+window.lsrk	65	1	wait	true	refused	if wait: return 0
+window.lsrk	73	1	failed	true	refused	if failed: return 3
+window.lsrk	74	1	cursor[0]<count	true	refused	if cursor[0]<count:
+window.lsrk	74	1	cursor[0]<count	false	refused	if cursor[0]<count:
+window.lsrk	78	1	cursor[1]<count	true	refused	if cursor[1]<count:
+window.lsrk	78	1	<	<=	refused	if cursor[1]<count:
+window.lsrk	86	1	not	(removed)	refused	return not installed

@@ -1,0 +1,241 @@
+file	line	was	became	result
+core/alignment.lsrk	6	>	>=	SURVIVED
+core/alignment.lsrk	8	<	<=	SURVIVED
+core/alignment.lsrk	8	free<0	false	refused
+core/alignment.lsrk	14	<	<=	SURVIVED
+core/alignment.lsrk	15	!=	==	refused
+core/alignment.lsrk	15	and	or	refused
+core/alignment.lsrk	25	reverse	true	refused
+core/alignment.lsrk	40	reverse	false	refused
+core/alignment.lsrk	46	and	or	refused
+core/alignment.lsrk	46	or	and	refused
+core/alignment.lsrk	47	>=	>	refused
+core/alignment.lsrk	53	==	!=	refused
+core/alignment.lsrk	53	keyword==5 or (keyword==2 and reverse)	true	refused
+core/alignment.lsrk	54	not	(removed)	refused
+core/alignment.lsrk	54	==	!=	refused
+core/alignment.lsrk	54	==	!=	refused
+core/alignment.lsrk	55	keyword>=6 and keyword<=9	false	refused
+core/alignment.lsrk	61	keyword==5 or (keyword==2 and reverse)	true	refused
+core/alignment.lsrk	62	and	or	refused
+core/alignment.lsrk	62	==	!=	refused
+core/alignment.lsrk	62	==	!=	refused
+core/alignment.lsrk	63	keyword==6	false	refused
+core/alignment.lsrk	63	==	!=	refused
+core/alignment.lsrk	70	==	!=	refused
+core/alignment.lsrk	72	end!=flex_reverse	false	refused
+core/alignment.lsrk	73	end!=reverse	false	refused
+core/alignment.lsrk	73	!=	==	refused
+core/alignment.lsrk	79	<	<=	refused
+core/alignment.lsrk	83	rule==FX_START	false	refused
+core/alignment.lsrk	83	==	!=	refused
+core/alignment.lsrk	85	rule==FX_CENTER	true	refused
+core/alignment.lsrk	87	reverse	true	refused
+core/alignment.lsrk	89	free<=0	false	refused
+core/alignment.lsrk	89	free<=0	true	refused
+core/alignment.lsrk	90	and	or	refused
+core/alignment.lsrk	94	rule==FX_BETWEEN	true	refused
+core/alignment.lsrk	97	==	!=	refused
+core/alignment.lsrk	98	rule==FX_EVENLY	true	refused
+core/alignment.lsrk	104	reverse	false	refused
+core/alignment.lsrk	104	reverse	true	refused
+core/distribution.lsrk	17	not (n>0.0)	true	refused
+core/distribution.lsrk	27	n<as_i64(low)	false	refused
+core/distribution.lsrk	28	n<0	false	refused
+core/distribution.lsrk	36	weight==0.0	false	SURVIVED
+core/distribution.lsrk	66	growing	false	refused
+core/distribution.lsrk	72	<=	<	SURVIVED
+core/distribution.lsrk	72	t.base<=0	false	refused
+core/distribution.lsrk	72	t.base<=0	true	refused
+core/distribution.lsrk	80	n>=0	true	refused
+core/distribution.lsrk	101	s.phase==FX_SHARES	false	refused
+core/distribution.lsrk	121	<	<=	SURVIVED
+core/distribution.lsrk	121	<	<=	refused
+core/distribution.lsrk	121	!=	==	refused
+core/distribution.lsrk	121	and	or	refused
+core/distribution.lsrk	126	<	<=	refused
+core/distribution.lsrk	126	<	<=	refused
+core/distribution.lsrk	126	!=	==	refused
+core/distribution.lsrk	134	s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count	false	refused
+core/distribution.lsrk	134	>	>=	refused
+core/distribution.lsrk	134	or	and	refused
+core/distribution.lsrk	134	or	and	refused
+core/distribution.lsrk	134	s.index>=count or s.phase>FX_FREEZE or s.growing>1 or s.active>count	true	refused
+core/distribution.lsrk	160	==	!=	refused
+core/distribution.lsrk	160	s.phase==FX_FREEZE	false	refused
+core/distribution.lsrk	162	(v>0 and s.violations>0) or (v<0 and s.violations<0)	false	refused
+core/distribution.lsrk	162	and	or	refused
+core/distribution.lsrk	166	s.growing!=0	false	refused
+core/distribution.lsrk	168	==	!=	refused
+core/distribution.lsrk	168	s.phase==FX_INITIAL	false	refused
+core/distribution.lsrk	168	s.phase==FX_INITIAL	true	refused
+core/distribution.lsrk	172	and	or	refused
+core/distribution.lsrk	172	or	and	refused
+core/distribution.lsrk	176	fx_bad_sub(left: s.initial, right: as_i64(size), result: next_free)	false	refused
+core/distribution.lsrk	182	t.frozen!=0	true	refused
+core/distribution.lsrk	187	s.active>=count	false	refused
+core/distribution.lsrk	211	==	!=	refused
+core/distribution.lsrk	211	and	or	refused
+core/distribution.lsrk	213	<	<=	refused
+core/distribution.lsrk	220	next>=count	false	SURVIVED
+core/distribution.lsrk	223	status!=1	false	refused
+core/geometry.lsrk	14	!=	==	refused
+core/geometry.lsrk	19	<	<=	refused
+core/geometry.lsrk	26	fx_vertical(mode:)	true	refused
+core/geometry.lsrk	37	<	<=	SURVIVED
+core/geometry.lsrk	38	fx_physical(axis:, mode:)==0	true	refused
+core/geometry.lsrk	46	((reverse>>axis)&1)!=0	false	refused
+core/geometry.lsrk	46	((reverse>>axis)&1)!=0	true	refused
+core/geometry.lsrk	52	fx_vertical(mode:)	false	refused
+core/geometry.lsrk	58	reverse	true	refused
+core/geometry.lsrk	66	!=	==	refused
+core/geometry.lsrk	80	<	<=	refused
+core/geometry.lsrk	83	alignment<=1 and size_tag==0 and preferred==0	true	refused
+core/geometry.lsrk	86	==	!=	refused
+core/geometry.lsrk	87	==	!=	refused
+core/geometry.lsrk	93	display==5 or display==6	true	refused
+core/geometry.lsrk	93	or	and	refused
+core/geometry.lsrk	94	display>=7 and display<=10	false	refused
+core/geometry.lsrk	94	<=	<	refused
+core/geometry.lsrk	94	>=	>	refused
+core/geometry.lsrk	95	display>=11 and display<=13	true	refused
+core/geometry.lsrk	118	==	!=	refused
+core/geometry.lsrk	122	n>=0x7fffffff	true	refused
+core/geometry.lsrk	122	n>=0x7fffffff	false	refused
+core/geometry.lsrk	123	==	!=	refused
+core/geometry.lsrk	123	live==n	false	refused
+core/geometry.lsrk	123	live==n	true	refused
+core/geometry.lsrk	125	and	or	refused
+core/geometry.lsrk	125	<=	<	refused
+core/geometry.lsrk	125	live<n and live<=n/2	false	refused
+core/geometry.lsrk	128	>	>=	SURVIVED
+core/geometry.lsrk	128	<=	<	refused
+core/geometry.lsrk	136	s.head>n or s.length>n-s.head	true	refused
+core/geometry.lsrk	136	>	>=	refused
+core/geometry.lsrk	140	required!=0	true	refused
+core/geometry.lsrk	153	dst.len<=rows.len or s.head>rows.len or s.length>rows.len-s.head	true	refused
+core/geometry.lsrk	153	false	true	refused
+core/geometry.lsrk	153	<=	<	refused
+core/geometry.lsrk	154	<	<=	refused
+core/geometry.lsrk	162	>	>=	refused
+core/geometry.lsrk	163	s.length==0	false	refused
+core/lengths.lsrk	4	false	true	refused
+core/lengths.lsrk	4	dst.len<4	true	refused
+core/lengths.lsrk	4	<	<=	refused
+core/lengths.lsrk	4	dst.len<4	false	refused
+core/lengths.lsrk	5	0	1	refused
+core/lengths.lsrk	6	1	0	refused
+core/lengths.lsrk	7	2	3	refused
+core/lengths.lsrk	8	3	2	refused
+core/lengths.lsrk	8	3	4	refused
+core/lengths.lsrk	9	true	false	refused
+core/lengths.lsrk	12	>=	>	refused
+core/lengths.lsrk	12	4	3	refused
+core/lengths.lsrk	13	1	2	refused
+core/lengths.lsrk	13	0	1	refused
+core/lengths.lsrk	13	2	1	refused
+core/lengths.lsrk	13	3	4	refused
+core/lengths.lsrk	16	+	-	refused
+core/lengths.lsrk	16	+	-	refused
+core/lengths.lsrk	16	+	-	refused
+core/lengths.lsrk	16	1	2	refused
+core/lengths.lsrk	16	1	0	refused
+core/lengths.lsrk	16	2	1	refused
+core/lengths.lsrk	16	3	2	refused
+core/lengths.lsrk	17	+	-	refused
+core/lengths.lsrk	17	1	0	refused
+core/lengths.lsrk	20	+	-	refused
+core/lengths.lsrk	20	+	-	refused
+core/lengths.lsrk	20	+	-	refused
+core/lengths.lsrk	20	8	7	refused
+core/lengths.lsrk	20	4	5	refused
+core/lengths.lsrk	20	12	13	refused
+core/lengths.lsrk	23	!=	==	refused
+core/lengths.lsrk	23	0	1	refused
+core/lengths.lsrk	31	!=	==	refused
+core/lengths.lsrk	31	&	|	refused
+core/lengths.lsrk	31	90	89	refused
+core/lengths.lsrk	31	4	5	refused
+core/lengths.lsrk	31	4	3	refused
+core/lengths.lsrk	35	!=	==	refused
+core/lengths.lsrk	35	2	1	refused
+core/metrics.lsrk	5	a>b	true	refused
+core/metrics.lsrk	9	a<b	false	refused
+core/metrics.lsrk	22	not	(removed)	refused
+core/metrics.lsrk	32	pad.diagnostic!=0	false	refused
+core/metrics.lsrk	37	not fx_side_array(s: inset, edit dst: dst.tail_mut(4))	true	refused
+core/metrics.lsrk	46	!=	==	refused
+core/metrics.lsrk	61	not maximum.ok	false	refused
+core/metrics.lsrk	65	or	and	refused
+core/metrics.lsrk	65	and	or	refused
+core/metrics.lsrk	66	!=	==	refused
+core/metrics.lsrk	69	r.present	false	refused
+core/metrics.lsrk	77	>=	>	refused
+core/metrics.lsrk	79	fx_has(mask: m[17], axis:)	true	refused
+core/metrics.lsrk	85	>=	>	refused
+core/metrics.lsrk	101	(m[17]&2)!=0	true	refused
+core/metrics.lsrk	101	!=	==	refused
+core/metrics.lsrk	115	and	or	refused
+core/metrics.lsrk	115	==	!=	refused
+core/metrics.lsrk	116	==	!=	refused
+core/metrics.lsrk	116	or	and	refused
+core/metrics.lsrk	123	!=	==	refused
+core/metrics.lsrk	126	fixed	false	refused
+core/metrics.lsrk	129	!=	==	refused
+core/metrics.lsrk	129	==	!=	refused
+core/metrics.lsrk	134	!=	==	refused
+core/metrics.lsrk	134	not fixed or (d[97]&bit)!=0	false	refused
+core/metrics.lsrk	134	not fixed or (d[97]&bit)!=0	true	refused
+core/metrics.lsrk	138	a==0 and (kw or bounds)	false	refused
+core/metrics.lsrk	140	!=	==	refused
+core/metrics.lsrk	145	==	!=	refused
+core/metrics.lsrk	147	(d[92]&2)==0	true	refused
+core/metrics.lsrk	147	(d[92]&2)==0	false	refused
+core/metrics.lsrk	156	==	!=	refused
+core/metrics.lsrk	158	==	!=	refused
+core/metrics.lsrk	162	not gap.ok	false	refused
+core/metrics.lsrk	168	>=	>	refused
+core/metrics.lsrk	169	fx_has(mask: m[23], axis:)	true	refused
+core/metrics.lsrk	179	==	!=	refused
+core/metrics.lsrk	179	transfer and (dst[23]&2)==0	true	refused
+core/metrics.lsrk	179	and	or	refused
+core/style.lsrk	4	<	<=	SURVIVED
+core/style.lsrk	8	margins.right.tag==LA_LENGTH_VALUE_AUTO	true	refused
+core/style.lsrk	12	==	!=	refused
+core/style.lsrk	12	cross==1	true	refused
+core/style.lsrk	17	at>dst.len or dst.len-at<4	true	refused
+core/style.lsrk	17	<	<=	refused
+core/style.lsrk	19	==	!=	refused
+core/style.lsrk	27	true	false	refused
+core/style.lsrk	32	b	false	refused
+core/style.lsrk	36	d.len<100	true	refused
+core/style.lsrk	36	false	true	refused
+core/style.lsrk	36	<	<=	refused
+core/style.lsrk	43	false	true	refused
+core/style.lsrk	50	false	true	refused
+core/style.lsrk	53	not	(removed)	refused
+core/style.lsrk	53	false	true	SURVIVED
+core/style.lsrk	53	not fx_side_array(s: s.host.border, edit dst: d.tail_mut(16))	false	refused
+core/style.lsrk	54	not fx_side_array(s: s.scrollbar_gutter, edit dst: d.tail_mut(20))	false	refused
+core/style.lsrk	55	not	(removed)	refused
+core/style.lsrk	56	not fx_write_length(v: s.host.padding.right, at: 28, edit dst: d)	false	refused
+core/style.lsrk	57	not fx_write_length(v: s.host.padding.bottom, at: 32, edit dst: d)	true	refused
+core/style.lsrk	58	not fx_write_length(v: s.host.padding.left, at: 36, edit dst: d)	false	refused
+core/style.lsrk	59	not fx_write_length(v: s.host.margin.top, at: 40, edit dst: d)	true	refused
+core/style.lsrk	59	not	(removed)	refused
+core/style.lsrk	60	false	true	SURVIVED
+core/style.lsrk	61	not	(removed)	refused
+core/style.lsrk	61	false	true	SURVIVED
+core/style.lsrk	61	not fx_write_length(v: s.host.margin.bottom, at: 48, edit dst: d)	true	refused
+core/style.lsrk	62	not fx_write_length(v: s.host.margin.left, at: 52, edit dst: d)	true	refused
+core/style.lsrk	62	false	true	SURVIVED
+core/style.lsrk	63	not	(removed)	refused
+core/style.lsrk	64	not fx_write_length(v: s.min_size.second, at: 60, edit dst: d)	true	refused
+core/style.lsrk	70	not fx_write_length(v: s.gap.second, at: 84, edit dst: d)	true	refused
+core/style.lsrk	79	not fx_style_words(s:, basis: space.percent_basis, inline_basis: space.percent_basis.first, include_gutter: true, comparisons:, edit d:)	false	refused
+core/style.lsrk	79	false	true	refused
+core/style.lsrk	79	not fx_style_words(s:, basis: space.percent_basis, inline_basis: space.percent_basis.first, include_gutter: true, comparisons:, edit d:)	true	refused
+core/style.lsrk	79	true	false	refused
+core/style.lsrk	86	==	!=	refused
+core/style.lsrk	88	true	false	refused
+core/style.lsrk	91	>=	>	refused

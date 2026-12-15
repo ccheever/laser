@@ -1,0 +1,9 @@
+group	paths	needs	ready	state
+base	game/store/src/column_stats.rs,game/store/src/component.rs,game/store/src/present_work.rs,game/store/src/reduce.rs,game/store/src/work.rs,game/store/src/page.rs,game/store/tests/tools.rs	-	yes	lead
+index	game/store/src/indexed.rs,game/store/src/indexed/bands.rs,game/store/src/indexed/bands_test.rs,game/store/src/prepared.rs,game/store/src/prepared_arrival_tests.rs,game/store/src/sparse.rs,game/store/src/staging.rs	base	yes	lead
+holds	game/store/src/guard.rs,game/store/src/holds.rs,game/store/src/refusal.rs,game/store/tests/fallback.rs,game/store/tests/lent.rs,game/store/tests/shapes/judge.rs,game/store/tests/shapes/main.rs,game/store/tests/shapes/table.rs,game/store/tests/shapes/world.rs	base	yes	lead
+store	game/store/src/column.rs,game/store/src/lib.rs,game/store/tests/fallback_contract.rs,game/store/tests/lifecycle.rs,game/store/tests/poison.rs,game/store/tests/sound.rs,game/store/tests/store.rs	base,holds	yes	lead
+save	game/store/examples/limits.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/tests/common/limits.rs,game/store/tests/common/public_limits.rs,game/store/tests/hash.rs,game/store/tests/limits.rs,game/store/tests/span_encode.rs,game/store/tests/staged.rs	store	yes	lead
+marks	game/store/src/column/derive.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/pages.rs,game/store/src/watch.rs,game/store/tests/alloc.rs,game/store/tests/derive.rs	store	yes	lead
+query	game/store/src/dense.rs,game/store/src/lending.rs,game/store/src/query.rs,game/store/tests/common/padded.rs,game/store/tests/dense.rs,game/store/tests/shells.rs	store,marks,base	yes	lead
+paged	game/store/examples/paged_bars.rs,game/store/src/paged.rs,game/store/src/paged_cursor.rs,game/store/src/paged_difference.rs,game/store/tests/paged.rs,game/store/tests/paged_comparison.rs,game/store/tests/paged_cursor.rs,game/store/tests/paged_sound.rs	base	yes	lead

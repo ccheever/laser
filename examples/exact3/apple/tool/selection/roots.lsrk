@@ -1,0 +1,29 @@
+// Output indexes intern the seven Rust static names. Always walk the
+// catalogue in declaration order, irrespective of symbol order or count.
+@export_abi
+pub fn at_selection_image_roots(symbols: Slice[u8], edit dest: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dest.len<7: return PLAN_NONE
+	var n: u32=0
+	if base_find(s: symbols, needle: b"SceneImageView", start: 0)>=0:
+		dest[n]=0
+		n+=1
+	if base_find(s: symbols, needle: b"ImageLoader", start: 0)>=0:
+		dest[n]=1
+		n+=1
+	if base_find(s: symbols, needle: b"ImageDecodeScheduler", start: 0)>=0:
+		dest[n]=2
+		n+=1
+	if base_find(s: symbols, needle: b"ImageDiskCache", start: 0)>=0:
+		dest[n]=3
+		n+=1
+	if base_find(s: symbols, needle: b"ImagePixels", start: 0)>=0:
+		dest[n]=4
+		n+=1
+	if base_find(s: symbols, needle: b"exact_images_clock_shown_create", start: 0)>=0:
+		dest[n]=5
+		n+=1
+	if base_find(s: symbols, needle: b"exact_images_snapshot_source", start: 0)>=0:
+		dest[n]=6
+		n+=1
+	return n

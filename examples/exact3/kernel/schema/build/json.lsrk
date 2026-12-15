@@ -167,3 +167,14 @@ fn test_sc_compile() -> bool:
 	if sc_compile(s:b"[1,]",edit dst:b.as_mut_slice(),edit refs:r.as_mut_slice())!=0: return false
 	if sc_compile(s:b"{\"a\":[1,true,\"\\u00a7\"]}",edit dst:b.as_mut_slice(),edit refs:r.as_mut_slice())==0: return false
 	return b[1]==123 and b[2]==2
+
+@export_abi
+fn test_sc_json_edges() -> bool:
+	facets fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var r: FixedArray[u32,4]=fixed_new()
+	if sc_json_atom(b".25") or sc_json_atom(b"-") or sc_json_atom(b"01"): return false
+	if sc_compile(s:b"\"\\u000g\"",edit dst:b.as_mut_slice(),edit refs:r.as_mut_slice())!=0: return false
+	if sc_compile(s:b"\"\\u0000",edit dst:b.as_mut_slice(),edit refs:r.as_mut_slice())!=0: return false
+	if sc_compile(s:b"\"\\r\"",edit dst:b.as_mut_slice(),edit refs:r.as_mut_slice())!=7: return false
+	return b[6]==13

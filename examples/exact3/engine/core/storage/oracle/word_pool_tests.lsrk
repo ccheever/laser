@@ -1,0 +1,55 @@
+	// Only the replay join exposes the Rust test's next-page refusal.
+	fn refuse_next_page() -> unit:
+		facets no_gc
+		pool.refuse_page=true
+
+@export_abi
+pub fn core_replay_word_pool(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pool: CoreWordPool=CoreWordPool()
+	if pool.put(value: 9)!=0 or pool.open(id: 0) or not pool.open(id: 7) or pool.open(id: 7): return false
+	let boundary=as_u32(data.read_u64_le(0))
+	let n=as_u32(data.read_u64_le(8))
+	let first: u64=30064771072
+	if pool.put(value: 0)!=first: return false
+	let arm=pool.refuse_next_page()
+	for i in 1..<n:
+		if i==boundary and pool.put(value: as_u64(i))!=0: return false
+		if pool.put(value: as_u64(i))!=first+as_u64(i): return false
+	if n==65536 and pool.put(value: 0)!=0: return false
+	var dst: FixedArray[u64,1]=fixed_new()
+	var p: u32=16
+	for i in 1..<n:
+		if not pool.read(token: first+as_u64(i), edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=data.read_u64_le(p): return false
+		p+=8
+	if not pool.retain(token: first) or pool.sole(token: first): return false
+	if pool.write(token: first, value: 3): return false
+	dst[0]=29
+	if pool.take_sole(token: first, edit dst: dst.as_mut_slice()) or dst[0]!=29: return false
+	if not pool.sole(token: first): return false
+	if not pool.take_sole(token: first, edit dst: dst.as_mut_slice()) or dst[0]!=data.read_u64_le(p): return false
+	if pool.put(value: 7)!=first: return false
+	if n==65536 and pool.put(value: 8)!=0: return false
+	if not pool.take_sole(token: first, edit dst: dst.as_mut_slice()) or dst[0]!=data.read_u64_le(p+8): return false
+	for i in 1..<n:
+		if not pool.take_sole(token: first+as_u64(i), edit dst: dst.as_mut_slice()) or dst[0]!=as_u64(i): return false
+	if pool.reclaims()!=data.read_u64_le(p+16): return false
+	return as_u64(pool.give_back())==data.read_u64_le(p+24) and p+32==data.len
+
+pub fn test_core_word_pool_misuse() -> bool:
+	facets no_gc, fuel
+	var a: CoreWordPool=CoreWordPool()
+	var b: CoreWordPool=CoreWordPool()
+	if not a.open(id: 4294967295) or not b.open(id: 1): return false
+	let first=a.put(value: 1)
+	let other=b.put(value: 2)
+	var dst: FixedArray[u64,1]=fixed_new()
+	dst[0]=9
+	if a.read(token: other, edit dst: dst.as_mut_slice()) or dst[0]!=9: return false
+	if a.write(token: other, value: 1) or a.sole(token: other) or a.retain(token: other): return false
+	if a.take_sole(token: other, edit dst: dst.as_mut_slice()) or dst[0]!=9: return false
+	if not a.write(token: first, value: 18446744073709551615): return false
+	if not a.read(token: first, edit dst: dst.as_mut_slice()) or dst[0]!=18446744073709551615: return false
+	if not b.take_sole(token: other, edit dst: dst.as_mut_slice()) or dst[0]!=2: return false
+	return b.reclaims()==1 and a.reclaims()==0 and a.sole(token: first)

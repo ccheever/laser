@@ -1,0 +1,353 @@
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_validate
+from "frame.lsrk" import ct_frame_new
+from "frame.lsrk" import ct_frame_prepare
+from "frame.lsrk" import ct_frame_find
+
+const CT_COMPILER_RECORDS: Slice[u8]=b"MediaMetadata TextDecorations TextDecorationSpan AtomFace DOMRect "
+
+fn ct_rec_put(edit dst: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	if p>dst.len or s.len>dst.len-p: return 0xffffffff
+	for i in 0..<s.len:
+		dst[p+i]=s[i]
+	return p+s.len
+
+fn ct_rec_three(edit dst: Slice[u8], p: u32, a, b, c: Slice[u8]) -> u32:
+	let x=ct_rec_put(edit dst:, p:, s: a)
+	let y=ct_rec_put(edit dst:, p: x, s: b)
+	return ct_rec_put(edit dst:, p: y, s: c)
+
+@export_abi
+pub fn ct_compiler_records(edit dst: Slice[u8]) -> u32:
+	return ct_rec_put(edit dst:, p: 0, s: CT_COMPILER_RECORDS)
+
+@export_abi
+pub fn ct_records_base(arity, form: u32) -> bool:
+	return arity>0 and form==0
+
+// The driver supplies Shapes.declared and Shapes.fns membership.
+@export_abi
+pub fn ct_records_is_record_call(name: Slice[u8], declared, function: u32) -> bool:
+	if function!=0: return false
+	if declared==1: return true
+	let roster=CT_COMPILER_RECORDS
+	var p: u32=0
+	for i in 0..<roster.len:
+		if roster[i]!=32: continue
+		if base_compare(a: roster.tail(p).take(i-p), b: name)==0: return true
+		p=i+1
+	return false
+
+// Each cache entry names the loan containing its frame. The upper
+// word selects reuse (0), build or replace (1), or malformed state (2).
+@export_abi
+pub fn ct_records_cache(shape: Slice[u8], count: u32, data: Slice[u8], rows: Slice[u32]) -> u64:
+	if rows.len%3!=0: return 0x200000000
+	let n=rows.len/3
+	for i in 0..<n:
+		let p=3*i
+		let off=rows[p]
+		let len=rows[p+1]
+		if off>data.len or len>data.len-off: return 0x200000000
+		if base_compare(a: data.tail(off).take(len), b: shape)==0:
+			if count>=16 and count==rows[p+2]: return as_u64(i)
+			return 0x100000000|as_u64(i)
+	return 0x100000000|as_u64(n)
+
+@export_abi
+pub fn ct_records_index(edit w: Slice[u32], text: Slice[u8], entries: Slice[u32]) -> u64:
+	let status=ct_frame_new(edit w:, region: 0, text:, entries:)
+	if status!=0: return as_u64(status)<<32
+	let ready=ct_frame_prepare(edit w:, text:)
+	if ready!=0: return as_u64(ready)<<32
+	if w[4]==0: return 0
+	return as_u64(w[1])
+
+// Count one logical probe per indexed lookup, or each linear comparison.
+@export_abi
+pub fn ct_records_field(w: Slice[u32], text, name: Slice[u8]) -> u64:
+	let id=ct_frame_find(w:, text:, name: 0, query: name)
+	if id==0xfffffffe: return 0xfffffffe
+	var work: u32=1
+	if w[4]==0:
+		work=w[1]
+		if id!=0xffffffff: work=id+1
+	return (as_u64(work)<<32)|as_u64(id)
+
+// Span rows store four coordinates followed by the selected name range.
+@export_abi
+pub fn ct_shapes_record_update_shape(rows, span: Slice[u32]) -> u32:
+	if span.len!=4 or rows.len%6!=0: return 0xfffffffe
+	let n=rows.len/6
+	for i in 0..<n:
+		let j=6*i
+		if rows[j]==span[0] and rows[j+1]==span[1] and rows[j+2]==span[2] and rows[j+3]==span[3]: return i
+	return 0xffffffff
+
+// 0 proceeds, 1 propagates Unknown, 2..4 carry a refusal at base/base/call,
+// 5 asks the caller to publish the new row. No publication on a conflict.
+@export_abi
+pub fn ct_records_update(tag, declared, function: u32, shape, display, data: Slice[u8], rows, span: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if tag==12: return 0x100000000
+	if tag!=10:
+		let n=ct_rec_three(edit dst:, p: 0, a: b"`with { \xe2\x80\xa6 }` updates a record value, given `", b: display, c: b"`")
+		return 0x200000000|as_u64(n)
+	if not ct_records_is_record_call(name: shape, declared:, function:):
+		let n=ct_rec_three(edit dst:, p: 0, a: b"`", b: shape, c: b"` is a compiler-owned record and cannot be updated with `with { \xe2\x80\xa6 }`")
+		return 0x300000000|as_u64(n)
+	let i=ct_shapes_record_update_shape(rows:, span:)
+	if i==0xfffffffe: return 0x600000000
+	if i==0xffffffff: return 0x500000000
+	let off=rows[6*i+4]
+	let len=rows[6*i+5]
+	if off>data.len or len>data.len-off: return 0x600000000
+	let prev=data.tail(off).take(len)
+	if base_compare(a: prev, b: shape)==0: return 0
+	let p=ct_rec_three(edit dst:, p: 0, a: b"`with { \xe2\x80\xa6 }` updates `", b: prev, c: b"` in one use and `")
+	let n=ct_rec_three(edit dst:, p:, a: shape, b: b"` in another: declare the prop's type", c: b"")
+	return 0x400000000|as_u64(n)
+
+// Field-check state: next argument, pending field+1, phase, legacy
+// flag, followed by one seen bit per declaration. Result: code, span,
+// diagnostic length or requested field and this step's logical work.
+fn ct_rec_answer(edit result: Slice[u32], code, at, n: u32) -> u32:
+	if n==0xffffffff: return 15
+	result[0]=at
+	result[1]=n
+	return code
+
+fn ct_rec_missing(mode: u32, shape, key, text: Slice[u8], w, state: Slice[u32], edit dst: Slice[u8]) -> u32:
+	let count=w[1]
+	var p: u32=0
+	var missing: u32=0
+	for i in 0..<count:
+		if state[4+i]!=0: continue
+		let at=w[5+4*i]
+		let name=text.tail(at+4).take(text.read_u32_le(at))
+		if mode==2 and base_compare(a: name, b: key)==0: continue
+		if missing==0:
+			if mode==0: p=ct_rec_three(edit dst:, p:, a: b"`", b: shape, c: b"(\xe2\x80\xa6)` names every field, and ")
+			else: p=ct_rec_put(edit dst:, p:, s: b"supply ")
+		else:
+			p=ct_rec_put(edit dst:, p:, s: b", ")
+		p=ct_rec_three(edit dst:, p:, a: b"`", b: name, c: b"`")
+		missing+=1
+	if missing==0: return 0
+	if mode!=0: return ct_rec_three(edit dst:, p:, a: b" in the `", b: shape, c: b"(\xe2\x80\xa6)` constructor")
+	if missing==1: p=ct_rec_put(edit dst:, p:, s: b" is ")
+	else: p=ct_rec_put(edit dst:, p:, s: b" are ")
+	return ct_rec_put(edit dst:, p:, s: b"missing: a field is never defaulted; `base with { field: value }` copies the rest from `base`")
+
+fn ct_rec_unknown(shape, name, text: Slice[u8], w: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var p=ct_rec_three(edit dst:, p: 0, a: b"`", b: shape, c: b"` has no field `")
+	p=ct_rec_three(edit dst:, p:, a: name, b: b"`; its fields are ", c: b"")
+	let count=w[1]
+	for i in 0..<count:
+		if i!=0: p=ct_rec_put(edit dst:, p:, s: b", ")
+		let at=w[5+4*i]
+		p=ct_rec_put(edit dst:, p:, s: text.tail(at+4).take(text.read_u32_le(at)))
+	return p
+
+fn ct_rec_duplicate(mode: u32, shape, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let p=ct_rec_three(edit dst:, p: 0, a: b"`", b: name, c: b"` is given twice in `")
+	if mode==4: return ct_rec_put(edit dst:, p:, s: b"set(\xe2\x80\xa6)`")
+	if mode==1 or mode==5: return ct_rec_put(edit dst:, p:, s: b"with { \xe2\x80\xa6 }`")
+	return ct_rec_three(edit dst:, p:, a: shape, b: b"(\xe2\x80\xa6)`", c: b"")
+
+// Mode 0 constructor, 1 update, 2 add, 3 put, 4 set, 5 postfix update
+// after the base decision. Replies are 0 initial, 1 copy type, 2 value
+// accepted or 3 rejected. Each child is requested exactly once.
+@export_abi
+pub fn ct_records_step(mode, reply, tag: u32, shape, key, text, data, actual, want, display: Slice[u8], w, args: Slice[u32], edit state: Slice[u32], edit result: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if mode>5 or args.len%3!=0 or w.len<5 or result.len<3: return 14
+	if state.len<4 or w[1]>state.len-4: return 15
+	let count=args.len/3
+	result[2]=0
+	if reply==0:
+		if state[2]!=0 or base_validate(shape)!=as_u64(shape.len): return 14
+		let fields=w[1]
+		if fields>(w.len-5)/4: return 14
+		for i in 0..<fields:
+			let off=w[5+4*i]
+			if off>text.len or text.len-off<4: return 14
+			if text.read_u32_le(off)>text.len-off-4: return 14
+			state[4+i]=0
+		state[0]=0
+		state[1]=0
+		state[2]=1
+		state[3]=0
+		for i in 0..<count:
+			let off=args[i*3+1]
+			let len=args[i*3+2]
+			if args[i*3]>1 or off>data.len or len>data.len-off or base_validate(data.tail(off).take(len))!=as_u64(len): return 14
+			if i>0 and mode!=5 and args[i*3]==0:
+				let n=ct_rec_three(edit dst:, p: 0, a: b"`", b: shape, c: b"(\xe2\x80\xa6)` takes only `field=value` arguments")
+				return ct_rec_answer(edit result:, code: 3, at: 2*i+2, n:)
+		if count!=0 and ct_records_base(arity: count, form: args[0]):
+			state[3]=1
+			if mode==0:
+				state[0]=1
+				state[2]=2
+				return ct_rec_answer(edit result:, code: 1, at: 2, n: 0)
+	else if reply==1:
+		if state[2]!=2: return 14
+		if tag!=10 or base_compare(a: shape, b: actual)!=0:
+			var p=ct_rec_three(edit dst:, p: 0, a: b"copying `", b: shape, c: b"` requires a base of type `")
+			p=ct_rec_three(edit dst:, p:, a: shape, b: b"`, given `", c: display)
+			let n=ct_rec_put(edit dst:, p:, s: b"`")
+			return ct_rec_answer(edit result:, code: 3, at: 2, n:)
+		state[2]=1
+	else:
+		if state[2]!=3 or state[0]==0 or state[0]>count or reply>3: return 14
+		if reply==3:
+			let i=state[0]-1
+			let name=data.tail(args[3*i+1]).take(args[3*i+2])
+			var p=ct_rec_three(edit dst:, p: 0, a: b"field `", b: name, c: b"` of `")
+			p=ct_rec_three(edit dst:, p:, a: shape, b: b"` is `", c: want)
+			let n=ct_rec_three(edit dst:, p:, a: b"`, given `", b: display, c: b"`")
+			return ct_rec_answer(edit result:, code: 8, at: 2*i+3, n:)
+		state[2]=1
+	let start=state[0]
+	for i in start..<count:
+		if args[3*i]==0: continue
+		let name=data.tail(args[3*i+1]).take(args[3*i+2])
+		let at=2*i+2
+		if mode==2 and base_compare(a: name, b: key)==0:
+			let p=ct_rec_three(edit dst:, p: 0, a: b"`add` generates `", b: name, c: b"`; omit it from `")
+			let n=ct_rec_three(edit dst:, p:, a: shape, b: b"(\xe2\x80\xa6)` or use `put` with the key", c: b"")
+			return ct_rec_answer(edit result:, code: 4, at:, n:)
+		if mode==4 and base_compare(a: name, b: key)==0:
+			let n=ct_rec_three(edit dst:, p: 0, a: b"`set` cannot change the key `", b: name, c: b"`; `remove` the row and write it again with `add` or `put`")
+			return ct_rec_answer(edit result:, code: 5, at:, n:)
+		let word=ct_records_field(w:, text:, name:)
+		let pos=as_u32(word)
+		result[2]=as_u32(word>>32)
+		if pos==0xfffffffe: return 14
+		if pos==0xffffffff:
+			let n=ct_rec_unknown(shape:, name:, text:, w:, edit dst:)
+			return ct_rec_answer(edit result:, code: 6, at:, n:)
+		if state[4+pos]!=0:
+			var call=mode
+			if mode==0 and state[3]==1: call=1
+			let n=ct_rec_duplicate(mode: call, shape:, name:, edit dst:)
+			return ct_rec_answer(edit result:, code: 7, at:, n:)
+		state[4+pos]=1
+		state[0]=i+1
+		state[1]=pos+1
+		state[2]=3
+		return ct_rec_answer(edit result:, code: 2, at: at+1, n: pos)
+	state[2]=4
+	if mode==0 and state[3]==1:
+		let n=ct_rec_three(edit dst:, p: 0, a: b"`", b: shape, c: b"(base, \xe2\x80\xa6)` was retired in Contract Slate (LLP 1249): write `base with { field: value, \xe2\x80\xa6 }` (or `base` directly when updating no fields)")
+		return ct_rec_answer(edit result:, code: 9, at: 0, n:)
+	if state[3]==0 and (mode==0 or mode==2 or mode==3):
+		let n=ct_rec_missing(mode:, shape:, key:, text:, w:, state:, edit dst:)
+		if n!=0: return ct_rec_answer(edit result:, code: 10, at: 0, n:)
+	return ct_rec_answer(edit result:, code: 0, at: 0, n: 0)
+
+// Nominal diagnostics use declarations in caller order. Field rows are
+// (name range, canonical type range), definition rows (name range,
+// first field, field count), and syntax rows (name range, source id).
+fn ct_rec_same(data: Slice[u8], a: Slice[u32], i: u32, b: Slice[u32], j: u32) -> bool:
+	return base_compare(a: data.tail(a[i]).take(a[i+1]), b: data.tail(b[j]).take(b[j+1]))==0
+
+fn ct_rec_same_fields(data: Slice[u8], names, fields: Slice[u32], left, right: u32) -> bool:
+	let n=names[left+3]
+	if n!=names[right+3]: return false
+	let a=names[left+2]
+	let b=names[right+2]
+	for i in 0..<n:
+		let x=a+4*i
+		var occurrence: u32=0
+		for k in 0..<i:
+			if ct_rec_same(data:, a: fields, i: x, b: fields, j: a+4*k): occurrence+=1
+		var found=false
+		for j in 0..<n:
+			let y=b+4*j
+			if not ct_rec_same(data:, a: fields, i: x, b: fields, j: y): continue
+			if occurrence!=0:
+				occurrence-=1
+				continue
+			if not ct_rec_same(data:, a: fields, i: x+2, b: fields, j: y+2): return false
+			found=true
+			break
+		if not found: return false
+	return true
+
+fn ct_rec_here(data: Slice[u8], names, defs: Slice[u32], at, source: u32) -> u32:
+	let n=defs.len/3
+	for i in 0..<n:
+		if ct_rec_same(data:, a: names, i: at, b: defs, j: 3*i):
+			if defs[3*i+2]==source: return 1
+			return 2
+	return 0
+
+fn ct_rec_edit(a, b: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	var p=ct_rec_three(edit dst:, p: pos, a: b"write `", b: a, c: b"` for `")
+	p=ct_rec_three(edit dst:, p:, a: b, b: b"`, naming `", c: a)
+	return ct_rec_three(edit dst:, p:, a: b"` in the `use` of the file that declares it, and delete `shape ", b:, c: b"`")
+
+fn ct_rec_ranges(data: Slice[u8], rows: Slice[u32], width: u32) -> bool:
+	if rows.len%width!=0: return false
+	let n=rows.len/width
+	for i in 0..<n:
+		let p=i*width
+		if rows[p]>data.len or rows[p+1]>data.len-rows[p]: return false
+	return true
+
+@export_abi
+pub fn ct_records_nominal(message: Slice[u8], source: u32, data: Slice[u8], names, fields, defs: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if not ct_rec_ranges(data:, rows: names, width: 4) or not ct_rec_ranges(data:, rows: fields, width: 2) or not ct_rec_ranges(data:, rows: defs, width: 3): return 0xfffffffe
+	let count=names.len/4
+	if order.len<count: return 0xffffffff
+	for i in 0..<count:
+		let first=names[4*i+2]
+		if first>fields.len or names[4*i+3]>(fields.len-first)/4: return 0xfffffffe
+	var used: u32=0
+	var quoted=false
+	var p: u32=0
+	while p<message.len:
+		if message[p]==96:
+			quoted=not quoted
+			p+=1
+			continue
+		if not quoted:
+			p+=1
+			continue
+		let start=p
+		while p<message.len:
+			let c=message[p]
+			if c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): break
+			p+=1
+		if p==start:
+			p+=1
+			continue
+		let word=message.tail(start).take(p-start)
+		for i in 0..<count:
+			let j=4*i
+			if base_compare(a: data.tail(names[j]).take(names[j+1]), b: word)!=0: continue
+			var found=false
+			let before=used
+			for k in 0..<before:
+				if order[k]==j: found=true
+			if not found:
+				order[used]=j
+				used+=1
+			break
+	let total=used
+	for i in 0..<total:
+		let left=order[i]
+		let start=i+1
+		for j in start..<total:
+			let right=order[j]
+			if not ct_rec_same_fields(data:, names:, fields:, left:, right:): continue
+			let a=data.tail(names[left]).take(names[left+1])
+			let b=data.tail(names[right]).take(names[right+1])
+			let x=ct_rec_here(data:, names:, defs:, at: left, source:)
+			let y=ct_rec_here(data:, names:, defs:, at: right, source:)
+			let u=ct_rec_three(edit dst:, p: 0, a: b"; `", b: a, c: b"` and `")
+			let v=ct_rec_three(edit dst:, p: u, a: b, b: b"` have the same fields, but a shape matches only itself, by name: ", c: b"")
+			if x==2 and y==1: return ct_rec_edit(a:, b:, pos: v, edit dst:)
+			if x==1 and y==2: return ct_rec_edit(a: b, b: a, pos: v, edit dst:)
+			return ct_rec_put(edit dst:, p: v, s: b"declare it once, in a file both use, and `use` it in the other")
+	return 0

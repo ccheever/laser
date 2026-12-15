@@ -1,0 +1,7 @@
+@export_abi
+pub fn test_column_map() -> bool:
+	facets no_gc, fuel
+	let row=DoorRow(t: 9,a: 1,b: 2,c: 3,d: 4,e: 5,f: 6,g: 7,h: 8)
+	for i in 0..<9:
+		if door_field(v: row,col: as_u64(i))!=as_u64(i)+1: return false
+	return true

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+kept.lsrk	29	1	>=	>	refused	7	if a>=z or as_u64(z-a)>CD_KEPT_VALIDATOR_BYTES: return 0
+kept.lsrk	39	1	false	true	refused	5	if c!=word[j]: return false
+kept.lsrk	53	1	not control and not vary	true	refused	6	if not control and not vary: return 0
+kept.lsrk	70	1	or	and	refused	6	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	70	1	not	(removed)	refused	6	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	70	1	>	>=	refused	5	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	100	1	not ce_put(edit dst: scratch, edit w:, s: declaration)	true	refused	5	if not ce_put(edit dst: scratch, edit w:, s: declaration): return false
+kept.lsrk	120	1	==	!=	refused	6	if account.len==0:
+kept.lsrk	137	1	size>dst.len-pos	true	refused	6	if size>dst.len-pos: return 0
+kept.lsrk	141	1	not	(removed)	refused	5	if not ce_put(edit dst:, edit w:, s: key): return 0
+kept.lsrk	167	1	<	<=	SURVIVED	5	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
+kept.lsrk	182	1	>	>=	refused	6	if count>rows.len/5: return CD_NONE

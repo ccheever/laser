@@ -1,0 +1,28 @@
+// A physical graph row, a placement loan and a saved stock summary.
+fn la_check_projection(data: Slice[u64], size: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	let id=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let n=la_session_summary(slots: slots.as_slice(), rows: data.take(26), flows: data.tail(26).take(17), id:, edit dst:)
+	if n!=as_u64(size): return false
+	for i in 0..<size:
+		if dst[i]!=data[43+i]: return false
+	return true
+
+fn la_replay_summary(data: Slice[u8]) -> u32:
+	facets fuel
+	var row: FixedArray[u64, 179]=fixed_new()
+	var a: FixedArray[u64, 43]=fixed_new()
+	var b: FixedArray[u64, 43]=fixed_new()
+	let count=data.len/1432
+	for i in 0..<count:
+		for j in 0..<179:
+			let p=(i*1432)+(j*8)
+			row[j]=as_u64(data.read_u32_le(p))|(as_u64(data.read_u32_le(p+4))<<32)
+		let x=as_u32(row[5])
+		let y=as_u32(row[6])
+		if not la_check_projection(data: row.as_slice().tail(7), size: x, edit dst: a.as_mut_slice()): return i+1
+		if not la_check_projection(data: row.as_slice().tail(93), size: y, edit dst: b.as_mut_slice()): return i+1
+		let same=la_parent_summary_eq(style: row.as_slice().take(4), a: a.as_slice().take(x), b: b.as_slice().take(y))
+		if same!=(row[4]!=0): return i+1
+	return 0

@@ -1,0 +1,93 @@
+// Open-addressed index over immutable declaration bytes. Five words per
+// bucket: domain, key bounds, declaration ordinal (identity offset for
+// owners), and the sharing flag. Empty buckets have domain zero.
+// Full, short, owner and token are separate key domains. Keep the first
+// row with a given token even if several names produce that token.
+fn cl_params_bucket(data, key: Slice[u8], domain: u32, slots: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=slots.len/5
+  if count==0: return CL_NONE
+  var h=(cl_params_file_hash(key)^domain)%count
+  for trial in 0..<count:
+    let at=h*5
+    if slots[at]==0: return at
+    if slots[at]==domain:
+      let start=slots[at+1]
+      let end=slots[at+2]
+      if start>end or end>data.len: return CL_NONE
+      if end-start==key.len and data.eq_at(start, key): return at
+    h=h+1
+    if h==count: h=0
+  return CL_NONE
+
+fn cl_params_insert(data: Slice[u8], start, end, domain, id: u32, edit slots: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let key=data.tail(start).take(end-start)
+  let at=cl_params_bucket(data:, key:, domain:, slots:)
+  if at==CL_NONE: return at
+  if slots[at]==0:
+    slots[at]=domain
+    slots[at+1]=start
+    slots[at+2]=end
+    slots[at+3]=id
+  else if domain==3:
+    let first=slots[at+3]
+    let last=slots[at+2]
+    if not cl_same(a: data.tail(first).take(last-first), b: data.tail(id).take(end-id)):
+      slots[at+4]=1
+  return slots[at+3]
+
+@export_abi
+pub fn cl_params_resolver_new(data: Slice[u8], edit slots: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(data): return 5
+  for i in 0..<slots.len: slots[i]=0
+  var pos: u32=0
+  var id: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    pos=p.end
+    let end=cl_params_identity_end(data:, p:)
+    let owner=p.key+cl_params_after(s: data.tail(p.key).take(end-p.key), sep: 35)
+    if cl_params_insert(data:, start: owner, end:, domain: 3, id: p.key, edit slots:)==CL_NONE: return 2
+    if p.value!=p.end:
+      let first=cl_params_insert(data:, start: p.value, end: p.end, domain: 4, id:, edit slots:)
+      if first==CL_NONE: return 2
+      if cl_params_insert(data:, start: p.key, end: p.value, domain: 1, id: first, edit slots:)==CL_NONE: return 2
+      let short=p.key+cl_params_after(s: data.tail(p.key).take(p.value-p.key), sep: 35)
+      if cl_params_insert(data:, start: short, end: p.value, domain: 2, id: first, edit slots:)==CL_NONE: return 2
+    id=id+1
+  return 0
+
+// Lend slots and their backing bytes together after successful admission.
+// A miss or an ambiguity uses the ordered diagnostics of the scalar pass.
+@export_abi
+pub fn cl_params_resolver_resolve(data: Slice[u8], slots: Slice[u32], name: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if meta.len<3: return 2
+  if not cl_text(name): return 5
+  var at=cl_params_bucket(data:, key: name, domain: 1, slots:)
+  if at==CL_NONE or slots[at]==0:
+    at=cl_params_bucket(data:, key: name, domain: 2, slots:)
+    if at==CL_NONE or slots[at]==0:
+      return cl_params_resolve(data:, name:, edit meta:, edit dst:)
+    let dot=cl_params_after(s: name, sep: 46)
+    var end: u32=0
+    if dot>0: end=dot-1
+    let owner=cl_params_bucket(data:, key: name.take(end), domain: 3, slots:)
+    if owner==CL_NONE or slots[owner]==0 or slots[owner+4]!=0:
+      return cl_params_resolve(data:, name:, edit meta:, edit dst:)
+  meta[0]=slots[at+3]
+  meta[1]=0
+  meta[2]=1
+  return 0
+
+@export_abi
+pub fn cl_params_resolver_names_a_param(data: Slice[u8], slots: Slice[u32], name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(name): return false
+  for domain in 1..<5:
+    if domain==3: continue
+    let at=cl_params_bucket(data:, key: name, domain:, slots:)
+    if at!=CL_NONE and slots[at]!=0: return true
+  return false

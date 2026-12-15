@@ -1,0 +1,50 @@
+// The examples register a single Block factory. The optional measurement
+// path stays outside the fixed product's call graph.
+fn la_txn_registry() -> LaSolverRegistry:
+	return la_solver_registry_new(1)
+
+fn la_txn_fixed(node: LaNodeKey, space: u32, epoch: u64) -> LaFragment:
+	var f=la_graph_blank()
+	f.node=node
+	f.key=LaFragmentKey(space:, epoch:)
+	f.size=LaLayoutSize(width: 40*64, height: 10*64)
+	return f
+
+// A driver request stores the action in the low word and its argument
+// (solver or fresh budget) in the high word. The job, tree and registry
+// belong to the producer across polls. No view survives a completion.
+// A failed start or unexpected poll is terminal and never publishes.
+const LA_TXN_CREATE: u32=1
+const LA_TXN_START: u32=2
+const LA_TXN_POLL: u32=3
+const LA_TXN_PRINT: u32=4
+const LA_TXN_DROP: u32=5
+const LA_TXN_DRAIN_JOB: u32=6
+const LA_TXN_STOP: u32=7
+const LA_TXN_ERROR: u32=8
+
+@export_abi
+pub fn la_txn_run_request(previous,reply: u32) -> u64:
+	if previous==0 and reply==0: return as_u64(LA_TXN_CREATE)
+	if previous==LA_TXN_CREATE and reply==0: return la_graph_pair(hi: LA_SOLVER_BLOCK, lo: LA_TXN_START)
+	if (previous==LA_TXN_START or previous==LA_TXN_POLL) and reply==0: return la_graph_pair(hi: 64, lo: LA_TXN_POLL)
+	if previous==LA_TXN_POLL and reply==1: return as_u64(LA_TXN_PRINT)
+	if previous==LA_TXN_PRINT and reply==0: return as_u64(LA_TXN_DROP)
+	if (previous==LA_TXN_DROP or previous==LA_TXN_DRAIN_JOB) and reply==0: return la_graph_pair(hi: 64, lo: LA_TXN_DRAIN_JOB)
+	if previous==LA_TXN_DRAIN_JOB and reply==1: return as_u64(LA_TXN_STOP)
+	return as_u64(LA_TXN_ERROR)
+
+@export_abi
+pub fn la_txn_factory() -> u32:
+	return la_solver_registry_factory(r: la_txn_registry(), solver: LA_SOLVER_BLOCK).id
+
+// Fragment insertion belongs to the arena. Pass its key through unchanged.
+@export_abi
+pub fn la_txn_fixed_frame(index,generation,space: u32, epoch: u64, edit fields: Slice[u64]) -> bool:
+	if fields.len<4: return false
+	let f=la_txn_fixed(node: LaNodeKey(index:, generation:), space:, epoch:)
+	fields[0]=la_graph_pair(hi: f.node.index, lo: f.node.generation)
+	fields[1]=as_u64(f.key.space)
+	fields[2]=f.key.epoch
+	fields[3]=la_graph_xy(x: f.size.width, y: f.size.height)
+	return true

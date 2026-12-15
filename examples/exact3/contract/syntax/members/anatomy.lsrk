@@ -1,0 +1,98 @@
+const CS_PART: Slice[u8]=b"part"
+const CS_SECTION: Slice[u8]=b"parts"
+
+@export_abi
+pub fn cs_anatomy_is_empty(parts, marks: u32) -> bool:
+  return parts==0 and marks==0
+
+@export_abi
+pub fn cs_anatomy_written(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if cs_invalid_utf8(name)!=CS_NONE: return CS_NONE
+  let p=cs_bytes(edit dst:, pos: 0, src: CS_PART)
+  let q=cs_bytes(edit dst:, pos: p, src: b"=\x22")
+  let r=cs_bytes(edit dst:, pos: q, src: name)
+  return cs_bytes(edit dst:, pos: r, src: b"\x22")
+
+@export_abi
+pub fn cs_anatomy_declared(name, text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cs_invalid_utf8(name)!=CS_NONE: return CS_NONE
+  var pos=cs_bytes(edit dst:, pos: 0, src: name)
+  pos=cs_bytes(edit dst:, pos:, src: b": ")
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if start>end or end>text.len: return CS_NONE
+    let tail=text.tail(start)
+    let group=tail.take(end-start)
+    if cs_invalid_utf8(group)!=CS_NONE: return CS_NONE
+    if i>0: pos=cs_bytes(edit dst:, pos:, src: b" ")
+    pos=cs_bytes(edit dst:, pos:, src: group)
+    start=end
+  if start!=text.len: return CS_NONE
+  return pos
+
+// Breadth-first input gives each parent a contiguous range of children.
+// Validate both partitions so traversal visits each attribute exactly once.
+fn cs_mem_partition(roots: u32, nodes, attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=nodes.len/5
+  if nodes.len%5!=0 or attrs.len%3!=0 or roots>count: return false
+  var child=roots
+  var attr: u32=0
+  for i in 0..<count:
+    let at=i*5
+    if i>=child or nodes[at]>2 or nodes[at+1]!=child or nodes[at+3]!=attr: return false
+    if nodes[at+2]<child or nodes[at+4]<attr: return false
+    if nodes[at]!=0 and nodes[at+4]!=attr: return false
+    child=nodes[at+2]
+    attr=nodes[at+4]
+  return child==count and attr==attrs.len/3
+
+// Each stack word holds a pending node and its inherited ownership bit.
+// The node index is below 2^31 because each input node takes five words.
+// A mark holds the literal (CS_NONE for nonliteral), attr, node and own.
+// Only publish the retained attribute mask and marks on a non-CS_NONE count.
+@export_abi
+pub fn cs_take_marks(roots: u32, nodes, attrs: Slice[u32], text: Slice[u8], edit stack: Slice[u32], edit keep: Slice[u32], edit marks: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cs_mem_partition(roots:, nodes:, attrs:): return CS_NONE
+  if stack.len<roots or keep.len<attrs.len/3: return CS_NONE
+  var depth=roots
+  for i in 0..<roots:
+    stack[i]=roots-1-i
+  var count: u32=0
+  while depth>0:
+    depth-=1
+    let key=stack[depth]
+    let node=key&0x7fffffff
+    let base=node*5
+    var slot=key&0x80000000
+    let first=nodes[base+3]
+    let last=nodes[base+4]
+    for i in first..<last:
+      let a=attrs[i*3]
+      let b=attrs[i*3+1]
+      if a>b or b>text.len: return CS_NONE
+      let rest=text.tail(a)
+      let name=rest.take(b-a)
+      if cs_invalid_utf8(name)!=CS_NONE: return CS_NONE
+      if base_compare(a: name, b: CS_PART)!=0:
+        keep[i]=1
+        continue
+      if count>=marks.len/4: return CS_NONE
+      keep[i]=0
+      let row=count*4
+      marks[row]=attrs[i*3+2]
+      marks[row+1]=i
+      marks[row+2]=node
+      marks[row+3]=1-(slot>>31)
+      count+=1
+    if nodes[base]==1: slot=0x80000000
+    var past=nodes[base+2]
+    while past>nodes[base+1]:
+      if depth>=stack.len: return CS_NONE
+      past-=1
+      stack[depth]=past|slot
+      depth+=1
+  return count

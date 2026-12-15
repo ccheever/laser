@@ -1,0 +1,176 @@
+// Canonical Format 7 input. Preserve the header and table directory.
+// Scratch holds original string offsets, role flags, sort order, new
+// IDs and instruction start flags. Only a successful hash is published.
+fn kh_header(p: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=kh_after(p:,a:24)
+	let flags=as_u32(p[at])
+	at+=1
+	for i in 0..<6:
+		if (flags&(1<<i))!=0:
+			if i==3 or i==4: at=kh_after(p:,a:at)
+			else: at+=4
+	if (flags&64)!=0: at+=17+9*as_u32(p[at+16])
+	if (flags&128)!=0: at+=8
+	return at
+
+fn kh_layout(id: u32) -> u32:
+	return as_u32(KH_ROW_OFFSETS[id*2])+256*as_u32(KH_ROW_OFFSETS[id*2+1])
+
+fn kh_contains_profile(p: Slice[u8], a: u32) -> bool:
+	facets no_gc, fuel
+	return base_find(s:p.tail(a+4).take(p.read_u32_le(a)),needle:b"(--",start:0)>=0
+
+fn kh_mark_tables(p: Slice[u8], at,n,code: u32, edit q: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let tables=as_u32(p[at])
+	var row=at+1+tables*4
+	var whole=true
+	for i in 0..<tables:
+		let item=p.read_u32_le(at+1+4*i)
+		let count=item&16777215
+		let k=kh_layout(item>>24)
+		let width=as_u32(KH_ROW_LAYOUT[k])
+		let fields=as_u32(KH_ROW_LAYOUT[k+1])
+		for j in 0..<count:
+			for f in 0..<fields:
+				let a=row+as_u32(KH_ROW_LAYOUT[k+2+2*f])
+				let tag=KH_ROW_LAYOUT[k+3+2*f]
+				let id=p.read_u32_le(a)
+				if tag==3:
+					if code!=0 and p.read_u32_le(a+4)!=0 and (id>=code or q[4*n+id]==0): whole=false
+				else if tag==1 or kh_contains_profile(p:,a:q[id]):
+					q[n+id]=2
+				else:
+					if q[n+id]==0: q[n+id]=1
+			row+=width
+	return whole
+
+fn kh_string_less(p: Slice[u8], a,b: u32) -> bool:
+	facets no_gc, fuel
+	return gr_cmp(a:p.tail(a+4).take(p.read_u32_le(a)),b:p.tail(b+4).take(p.read_u32_le(b)),sep:0)==0
+
+fn kh_write_tables(p: Slice[u8], at,n: u32, q: Slice[u32], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let tables=as_u32(p[at])
+	var row=at+1+tables*4
+	var used=gr_put(edit dst:,p:pos,s:p.tail(at).take(row-at))
+	for i in 0..<tables:
+		let item=p.read_u32_le(at+1+4*i)
+		let count=item&16777215
+		let k=kh_layout(item>>24)
+		let width=as_u32(KH_ROW_LAYOUT[k])
+		let fields=as_u32(KH_ROW_LAYOUT[k+1])
+		for j in 0..<count:
+			var start=row
+			for f in 0..<fields:
+				let tag=KH_ROW_LAYOUT[k+3+2*f]
+				if tag==3: continue
+				let a=row+as_u32(KH_ROW_LAYOUT[k+2+2*f])
+				used=gr_put(edit dst:,p:used,s:p.tail(start).take(a-start))
+				let id=p.read_u32_le(a)
+				if tag==1:
+					used=kh_le(edit dst:,pos:used,v:q[3*n+id])
+				else:
+					let b=q[id]
+					if kh_contains_profile(p:,a:b): used=gr_put(edit dst:,p:used,s:p.tail(b).take(4+p.read_u32_le(b)))
+				start=a+4
+			row+=width
+			used=gr_put(edit dst:,p:used,s:p.tail(start).take(row-start))
+	return used
+
+fn kh_struct_order(p: Slice[u8], n: u32, whole: bool, edit q: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var live: u32=0
+	for i in 0..<n:
+		if whole and q[n+i]==1: continue
+		var j=live
+		while whole and j>0 and kh_string_less(p:,a:q[i],b:q[q[2*n+j-1]]):
+			q[2*n+j]=q[2*n+j-1]
+			j-=1
+		q[2*n+j]=i
+		live+=1
+	return live
+
+fn kh_struct_code(p: Slice[u8], n, pool, code: u32, edit q: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var at=pool
+	var whole=true
+	let limit=code
+	for i in 0..<limit: q[4*n+i]=0
+	at+=4
+	let end=at+code
+	while at<end:
+		q[4*n+at-pool-4]=1
+		let op=as_u32(p[at])
+		let width=kh_size(op)
+		if width==0 or width>end-at:
+			whole=false
+			break
+		if op==2 or op==35 or op==41:
+			var arg=at+1
+			if op==41: arg+=4
+			let id=p.read_u32_le(arg)
+			if id>=n:
+				whole=false
+				break
+			q[n+id]=2
+		at+=width
+	return whole
+
+@export_abi
+pub fn kh_structure(p: Slice[u8], edit q: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let head=kh_header(p)
+	let mask=as_u32(p[head])
+	var at=head+1
+	var size: u32=0
+	if (mask&1)!=0:
+		size=p.read_u32_le(at)
+		at+=4
+	let n=size
+	if q.len/4<n: return KH_NO
+	for i in 0..<n:
+		q[i]=at
+		q[n+i]=0
+		at=kh_after(p:,a:at)
+	let pool=at
+	var code: u32=0
+	var whole=true
+	if (mask&2)!=0:
+		code=p.read_u32_le(at)
+		if code>q.len-4*n: return KH_NO
+		whole=kh_struct_code(p:,n:,pool:,code:,edit q:)
+		at+=4+code
+	if (mask&4)!=0: at=kh_after(p:,a:at)
+	if not kh_mark_tables(p:,at:,n:,code:,edit q:): whole=false
+	let live=kh_struct_order(p:,n:,whole:,edit q:)
+	if tmp.len<=head: return KH_NO
+	var pos=gr_put(edit dst:tmp,p:0,s:p.take(head))
+	tmp[pos]=as_u8(mask&6)
+	pos+=1
+	if live>0:
+		tmp[head]=as_u8(mask|1)
+		pos=kh_le(edit dst:tmp,pos:,v:live)
+		let total=live
+		for i in 0..<total:
+			let id=q[2*n+i]
+			q[3*n+id]=i
+			let a=q[id]
+			pos=gr_put(edit dst:tmp,p:pos,s:p.tail(a).take(4+p.read_u32_le(a)))
+	let start=pos
+	pos=gr_put(edit dst:tmp,p:pos,s:p.tail(pool).take(at-pool))
+	if pos==KH_NO: return KH_NO
+	if whole and code!=0:
+		var pc: u32=0
+		while pc<code:
+			let op=as_u32(p[pool+4+pc])
+			if op==2 or op==35 or op==41:
+				var arg=5+pc
+				if op==41: arg+=4
+				let id=p.read_u32_le(pool+arg)
+				let written=kh_le(edit dst:tmp,pos:start+arg,v:q[3*n+id])
+			pc+=kh_size(op)
+	let used=kh_write_tables(p:,at:,n:,q:,edit dst:tmp,pos:)
+	if used==KH_NO: return KH_NO
+	return kh_sha(s:tmp.take(used),edit dst:)

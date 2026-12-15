@@ -1,0 +1,152 @@
+fn sm_emit_error(edit dst: Slice[u8], p: u32, r: SapiResult) -> u32:
+	facets no_gc, fuel
+	let n=sapi_word(edit dst:, pos: p, n: r.status)
+	if r.status==SAPI_KEY: return sapi_word(edit dst:, pos: n, n: as_u32(r.detail))
+	if r.status==SAPI_SUPERSEDED:
+		let end=sm_write64(edit db: dst, offset: n, value: r.detail)
+		return sm_write64(edit db: dst, offset: end, value: r.recorded)
+	if r.status==SAPI_RECOVERY: return sapi_copy(edit dst:, pos: n, src: SM_EPOCH_ERROR)
+	return n
+
+fn sm_observe(reg: SmRegistry, db: Slice[u8], leases: Slice[u64], token: u64, key: Slice[u8], edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	if token==0:
+		let empty=sapi_empty_read(key)
+		if empty.status!=0: return 0
+		return sapi_word(edit dst:, pos: p, n: 4294967295)
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let r=sm_get(reg:, db:, leases:, token:, key:, edit dst: bytes.as_mut_slice())
+	if r.status!=0: return 0
+	return sapi_copy(edit dst:, pos: p, src: bytes.as_slice().take(as_u32(r.detail)))
+
+fn sm_decide(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8], pending: SmHandle, decision: u32, bytes: Slice[u8]) -> SmHandle:
+	facets no_gc, fuel
+	var batch=sapi_batch()
+	var change: FixedArray[u8, 128]=fixed_new()
+	var stage: FixedArray[u8, 256]=fixed_new()
+	if decision==SAPI_COMMIT:
+		let status=sapi_submit(edit batch:, edit data: change.as_mut_slice(), key: b"k", value: bytes, deleted: false)
+	return sm_finish(edit reg:, edit db:, edit leases:, path:, pending:, decision:, batch:, changes: change.as_slice(), edit stage: stage.as_mut_slice())
+
+fn sm_nested(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path, other, bytes: Slice[u8], mode: u32, edit dst: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	let outer=sm_begin(edit reg:, edit db:, edit leases:, path:)
+	var p=sm_observe(reg:, db:, leases:, token: outer.token, key: b"k", edit dst:, p: start)
+	var decision=SAPI_REJECT
+	var inner=sm_error(0)
+	if mode!=2:
+		let pending=sm_begin(edit reg:, edit db:, edit leases:, path: other)
+		inner=sm_decide(edit reg:, edit db:, edit leases:, path: other, pending:, decision: SAPI_COMMIT, bytes:)
+		p=sm_write64(edit db: dst, offset: p, value: inner.epoch)
+		if mode==0: decision=SAPI_COMMIT
+		if mode==1:
+			let closed=sm_close(edit leases:, token: inner.token)
+	var h=sm_decide(edit reg:, edit db:, edit leases:, path:, pending: outer, decision:, bytes: path)
+	if h.phase==2:
+		p=sm_observe(reg:, db:, leases:, token: h.token, key: b"k", edit dst:, p:)
+		h=sm_decide(edit reg:, edit db:, edit leases:, path:, pending: h, decision: SAPI_ACCEPT, bytes: b"")
+	p=sm_write64(edit db: dst, offset: p, value: h.epoch)
+	if h.token!=0:
+		p=sm_observe(reg:, db:, leases:, token: h.token, key: b"k", edit dst:, p:)
+		let closed=sm_close(edit leases:, token: h.token)
+	if mode==2 and sm_find(reg:, db:, path:)!=reg.used: return 0
+	if mode==0:
+		p=sm_observe(reg:, db:, leases:, token: inner.token, key: b"k", edit dst:, p:)
+		let closed=sm_close(edit leases:, token: inner.token)
+	let first=sm_destroy(edit reg:, edit db:, leases:, path:)
+	let second=sm_destroy(edit reg:, edit db:, leases:, path: other)
+	if first!=0 or second!=0: return 0
+	return p
+
+@export_abi
+pub fn sm_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var leases: FixedArray[u64, 20]=fixed_new()
+	var tokens: FixedArray[u64, 3]=fixed_new()
+	var changes: FixedArray[u8, 512]=fixed_new()
+	var stage: FixedArray[u8, 512]=fixed_new()
+	var reg=sm_registry(edit leases: leases.as_mut_slice())
+	reg=sm_with_opened_durable(reg:, durable: true)
+	var batch=sapi_batch()
+	var i: u32=0
+	var p: u32=0
+	while i<input.len:
+		let op=input.read_u32_le(i)
+		let a=input.read_u32_le(i+4)
+		let b=input.read_u32_le(i+8)
+		let m=input.read_u32_le(i+12)
+		let n=input.read_u32_le(i+16)
+		let first=input.tail(i+20)
+		let x=first.take(m)
+		let second=first.tail(m)
+		let y=second.take(n)
+		i+=20+m+n
+		let token=tokens.at(a)
+		if op==20:
+			if a==1:
+				p=sm_nested(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x, other: x, bytes: y, mode: a, edit dst:, start: p)
+			else:
+				p=sm_nested(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x, other: b"b", bytes: y, mode: a, edit dst:, start: p)
+			if p==0: return 0
+		if op==1 or op==2 or op==5:
+			var h=sm_error(0)
+			if op==1: h=sm_open(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x, epoch: y.read_u64_le(0))
+			if op==2: h=sm_open_next(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x)
+			if op==5:
+				h=sm_begin(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x)
+				if h.status==0:
+					p=sm_observe(reg:, db: work, leases: leases.as_slice(), token: h.token, key: b"k", edit dst:, p:)
+					h=sm_decide(edit reg:, edit db: work, edit leases: leases.as_mut_slice(), path: x, pending: h, decision: b, bytes: y)
+			if h.status!=0:
+				p=sm_emit_error(edit dst:, p:, r: SapiResult(status: h.status, detail: h.epoch, recorded: h.recorded))
+			else:
+				if h.token==0:
+					p=sapi_word(edit dst:, pos: p, n: 99)
+				else:
+					tokens[a]=h.token
+					p=sapi_word(edit dst:, pos: p, n: 0)
+					p=sm_write64(edit db: dst, offset: p, value: h.epoch)
+					dst[p]=0
+					if sm_opened_durable(leases: leases.as_slice(), token: h.token): dst[p]=1
+					let space=sm_space()
+					if space.disk!=0 or space.reclaimable!=0 or space.limited: return 0
+					p+=1
+		if op==3:
+			dst[p]=0
+			if sm_maintain(): dst[p]=1
+			p+=1
+			if sm_close(edit leases: leases.as_mut_slice(), token:)!=0: return 0
+			tokens[a]=0
+		if op==4:
+			let status=sm_destroy(edit reg:, edit db: work, leases: leases.as_slice(), path: x)
+			p=sapi_word(edit dst:, pos: p, n: status)
+		if op==6 or op==7:
+			let added=sapi_submit(edit batch:, edit data: changes.as_mut_slice(), key: x, value: y, deleted: op==7)
+		if op==10:
+			let res=sm_commit(edit reg:, edit db: work, leases: leases.as_slice(), token:, batch:, changes: changes.as_slice(), durability: b, edit stage: stage.as_mut_slice())
+			p=sm_emit_error(edit dst:, p:, r: res)
+			batch=sapi_batch()
+		if op==8:
+			let r=SapiRange(lo: b%3, hi: (b/3)%3, limit: b/36, reverse: (b/9)%2==1)
+			var c=sm_range(reg:, db: work, edit leases: leases.as_mut_slice(), token:, r:, lo: x, hi: y)
+			while c.left>0:
+				let at=sm_next(reg:, db: work, leases: leases.as_slice(), edit c:)
+				if at==reg.used: break
+				let row=sapi_entry(data: work, pos: at)
+				let tail=work.tail(row.key)
+				let key=tail.take(row.value-row.key)
+				p=sapi_word(edit dst:, pos: p, n: key.len)
+				p=sapi_copy(edit dst:, pos: p, src: key)
+				let value=work.tail(row.value)
+				p=sapi_word(edit dst:, pos: p, n: row.next-row.value)
+				p=sapi_copy(edit dst:, pos: p, src: value.take(row.next-row.value))
+				p=sm_observe(reg:, db: work, leases: leases.as_slice(), token:, key:, edit dst:, p:)
+				if (b/18)%2==1: break
+			if not sm_end(edit leases: leases.as_mut_slice(), edit c:): return 0
+			p=sapi_word(edit dst:, pos: p, n: 0)
+			p=sm_emit_error(edit dst:, p:, r: SapiResult(status: c.status, detail: c.detail, recorded: 0))
+		if op==9 or op==11:
+			let res=sm_read(reg:, db: work, leases: leases.as_slice(), token:, keys: x, single: op==11, edit dst: stage.as_mut_slice())
+			p=sm_emit_error(edit dst:, p:, r: res)
+			if res.status==0: p=sapi_copy(edit dst:, pos: p, src: stage.as_slice().take(as_u32(res.detail)))
+	return p

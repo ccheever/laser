@@ -1,0 +1,63 @@
+// K publishes one request at a time. Changing buffers never advances
+// an outstanding request. The host returns 1 on success, 2 on error
+// and 3 for a completed child with a nonzero status.
+fn at_draw_request(op: u32, word: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<word.len: return -2-as_i64(word.len)
+	for i in 0..<word.len:
+		dst[i]=word[i]
+	state[0]=op
+	state[1]=word.len
+	return as_i64(op)
+
+// 1 probe the relative path, 2 obtain the drawing worker, 3 run it at
+// the app root with this argument, 4 decode stdout. Terminal 0 publishes
+// the decoded list. Terminal 6 gives the missing manifest diagnostic,
+// 7 forwards a host error, 8 gives lossy stderr and 9 gives a prefix
+// for the parser diagnostic. Keep the payload until the call returns.
+@export_abi
+pub fn at_selection_canvas_fetch(event: u32, payload: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<2: return -1
+	let phase=state[0]
+	if phase==0:
+		if event!=0: return -2
+		return at_draw_request(op: 1, word: b"data/Cargo.toml", edit state:, edit dst:)
+	if event!=1 and event!=2 and not (phase==3 and event==3): return -2
+	if phase==1:
+		if event==2: return at_draw_request(op: 6, word: b"no data/Cargo.toml crate in app directory", edit state:, edit dst:)
+		return at_draw_request(op: 2, word: b"", edit state:, edit dst:)
+	if phase==2 or phase==3:
+		if event==2: return at_draw_request(op: 7, word: payload, edit state:, edit dst:)
+		if phase==2: return at_draw_request(op: 3, word: b"--drawers", edit state:, edit dst:)
+		if event==3:
+			let need=as_i64(payload.len)*3
+			if need>as_i64(dst.len): return -2-need
+			state[1]=ls_lossy(raw: payload, edit dst:)
+			state[0]=8
+			return 8
+		return at_draw_request(op: 4, word: b"", edit state:, edit dst:)
+	if phase!=4: return -2
+	if event==2: return at_draw_request(op: 9, word: b"the data module supplied an invalid drawer roster: ", edit state:, edit dst:)
+	state[0]=5
+	state[1]=0
+	return 0
+
+// Counted error text. A zero result publishes the drawer list. Otherwise
+// the caller takes result-1 bytes, including a possible empty error.
+@export_abi
+pub fn at_selection_canvas(refs: Slice[u8], ends: Slice[u32], single: Slice[u8], present: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len==0: return 0
+	if ends.len==1 and present:
+		return 1+as_i64(num_bytes(edit dst:, pos: 0, s: single))
+	var p: u64=0
+	var lo: u32=0
+	for j in 0..<ends.len:
+		let hi=ends[j]
+		if hi<lo or hi>refs.len: return -1
+		if j!=0: p=num_byte(edit dst:, pos: p, c: 10)
+		let rest=refs.tail(lo)
+		p=num_bytes(edit dst:, pos: p, s: rest.take(hi-lo))
+		lo=hi
+	return 1+as_i64(p)

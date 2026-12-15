@@ -1,0 +1,137 @@
+// Loaned plan tables use pairs of byte offsets and lengths. Derive rows
+// carry (name, body), resources carry the initial value and region rows
+// carry (is_when, subject). The plan owns the ranges for this call.
+const WEB_FACTS_FALSE: Slice[u8]=b"#app-data-guard-false"
+const WEB_FACTS_TRUE: Slice[u8]=b"#app-data-guard-true"
+
+fn web_facts_fits(data: Slice[u8], pos, n: u32) -> bool:
+	facets no_gc
+	return pos<=data.len and n<=data.len-pos
+
+// map_while(Result::ok) ends at the first unreadable instruction.
+fn web_facts_end(edit r: PlanReader, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let last=plan_bytecode_instructions(edit r:, data:)
+	return last.op==255 or plan_sticky_failed(r)
+
+fn web_facts_operand(data: Slice[u8], opcode: u8) -> i64:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	let first=plan_bytecode_instructions(edit r:, data:)
+	if plan_sticky_failed(r) or first.op!=opcode: return -1
+	let second=plan_bytecode_instructions(edit r:, data:)
+	if plan_sticky_failed(r) or second.op!=40: return -1
+	if not web_facts_end(edit r:, data:): return -1
+	return as_i64(first.arg0)
+
+// Branch zero is the true arm. Both reserved names are allowed for
+// either literal, since the decision is in the derive body.
+@export_abi
+pub fn web_baked_branch(subject, data: Slice[u8], derives: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let id=web_facts_operand(data: subject, opcode: 7)
+	if id<0 or as_u32(id)>=derives.len/4: return -1
+	let at=as_u32(id)*4
+	let pos=derives[at]
+	let size=derives[at+1]
+	if not web_facts_fits(data:, pos:, n: size): return -1
+	let name=data.tail(pos).take(size)
+	if base_compare(a: name, b: WEB_FACTS_TRUE)!=0 and base_compare(a: name, b: WEB_FACTS_FALSE)!=0: return -1
+	let start=derives[at+2]
+	let n=derives[at+3]
+	if not web_facts_fits(data:, pos: start, n:): return -1
+	let value=web_facts_operand(data: data.tail(start).take(n), opcode: 1)
+	if value<0: return -1
+	if value==0: return 1
+	return 0
+
+fn web_facts_field(data: Slice[u8], field: u32) -> i64:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let row=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_value_tag(row)!=7: return -1
+	let span=plan_items_as_slice(slots:, v: row)
+	if field>=span.len: return -1
+	let value=cells.at(span.start+field)
+	if plan_value_tag(value)!=1: return -1
+	if plan_value_as_bool(value): return 1
+	return 0
+
+fn web_facts_answer(data: Slice[u8], derives, resources: Slice[u32], selected: Slice[u8], pos, n: u32) -> i64:
+	facets no_gc, fuel
+	var offset=pos
+	var size=n
+	let count=derives.len/4
+	let limit=count+1
+	for step in 0..<limit:
+		if not web_facts_fits(data:, pos: offset, n: size): return -1
+		let code=data.tail(offset).take(size)
+		var r=plan_reader_new()
+		let first=plan_bytecode_instructions(edit r:, data: code)
+		let second=plan_bytecode_instructions(edit r:, data: code)
+		if plan_sticky_failed(r): return -1
+		let id=as_u32(first.arg0)
+		if first.op==7 and second.op==40:
+			if id>=count or not web_facts_end(edit r:, data: code): return -1
+			offset=derives[id*4+2]
+			size=derives[id*4+3]
+		else:
+			if first.op!=8 or second.op!=12: return -1
+			if id>=resources.len/2 or id>=selected.len or selected[id]==0: return -1
+			let last=plan_bytecode_instructions(edit r:, data: code)
+			if plan_sticky_failed(r) or last.op!=40 or not web_facts_end(edit r:, data: code): return -1
+			let start=resources[id*2]
+			let len=resources[id*2+1]
+			if not web_facts_fits(data:, pos: start, n: len): return -1
+			return web_facts_field(data: data.tail(start).take(len), field: as_u32(second.arg0))
+	return -1
+
+// One triple per edit (region ID, Boolean, derive ID). Publish only a
+// nonnegative count. The first occurrence of a derive allocates the
+// guard, subsequent occurrences reuse it, even across intervening rows.
+@export_abi
+pub fn web_baked_mark(data: Slice[u8], derives, resources, regions: Slice[u32], selected: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if derives.len%4!=0 or resources.len%2!=0 or regions.len%3!=0 or selected.len!=resources.len/2: return -1
+	var guards: FixedArray[u32,2]=fixed_new()
+	var next=derives.len/4
+	var used: u32=0
+	let count=regions.len/3
+	for i in 0..<count:
+		if regions[i*3]!=1: continue
+		let result=web_facts_answer(data:, derives:, resources:, selected:, pos: regions[i*3+1], n: regions[i*3+2])
+		if result<0: continue
+		if dst.len-used<3: return -1
+		let test=as_u32(result)
+		if guards[test]==0:
+			next+=1
+			guards[test]=next
+		dst[used]=i
+		dst[used+1]=test
+		dst[used+2]=guards[test]-1
+		used+=3
+	return as_i64(used/3)
+
+// Edit payload is the name, Bool + Return, then LoadDerive + Return.
+@export_abi
+pub fn web_baked_guard(value, id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc
+	if value>1: return -1
+	var n=WEB_FACTS_FALSE.len
+	if value!=0: n=WEB_FACTS_TRUE.len
+	if dst.len<n+9: return -1
+	for i in 0..<n:
+		if value==0:
+			dst[i]=WEB_FACTS_FALSE[i]
+		else:
+			dst[i]=WEB_FACTS_TRUE[i]
+	dst[n]=1
+	dst[n+1]=as_u8(value)
+	dst[n+2]=40
+	dst[n+3]=7
+	for j in 0..<4:
+		dst[n+4+j]=as_u8(id>>(j*8))
+	dst[n+8]=40
+	return as_i64(n+9)

@@ -1,0 +1,8 @@
+// The Rust key is https://xn--xample-9ua.com:443.
+@export_abi
+pub fn test_ibx_actor_gap() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u8,64]=fixed_new()
+	var k: FixedArray[u8,80]=fixed_new()
+	let n=ibx_origin(raw: b"https://e\xcc\x81xample.com",edit host: h.as_mut_slice(),edit key: k.as_mut_slice())
+	return gr_eq(a: k.as_slice().take(n),b: b"https://xn--example-tge.com:443")

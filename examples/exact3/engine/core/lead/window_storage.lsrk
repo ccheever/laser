@@ -1,8 +1,33 @@
 fn core_window_reserve(edit words: Arena[u64], count: u32) -> bool:
 	facets no_gc, fuel
-	while words.len<count:
+	let start=words.len
+	for i in start..<count:
 		if not words.push(0): return false
 	return true
+
+// A caller keeping a batch past the next step owns a separate arena.
+// Snapshot the counts with core_view_delta. Entries precede departures,
+// with (coord, id) at consecutive words. Spare capacity stays private.
+fn core_window_copy_delta(w: CoreViewport, stage: Arena[u64], edit saved: Arena[u64], capacity: u32) -> u32:
+	facets no_gc, fuel
+	let words=2*(w.entered+w.left)
+	if words>capacity: return CORE_ALLOCATION_REFUSED
+	if not core_window_reserve(edit words: saved, count: words): return CORE_ALLOCATION_REFUSED
+	for i in 0..<words:
+		saved[i]=stage.at(w.count+i)
+	return CORE_OK
+
+// A clone has its own dense cells and produces its own next delta.
+fn core_window_copy(w: CoreViewport, live: Arena[u64], edit dest: CoreViewport, edit cells: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	let n=core_view_words(w)
+	if not core_window_reserve(edit words: cells, count: n): return CORE_ALLOCATION_REFUSED
+	for i in 0..<n:
+		cells[i]=live.at(i)
+	dest=w
+	dest.entered=0
+	dest.left=0
+	return CORE_OK
 
 owner CoreWindow2D:
 	state: CoreViewport=CoreViewport(ready: false, total_rows: 0, total_cols: 0, sticky_rows: 0, sticky_cols: 0, r0: 0, r1: 0, c0: 0, c1: 0, height: 0, width: 0, count: 0, version: 0, next_id: 1, entered: 0, left: 0)
@@ -30,7 +55,7 @@ owner CoreWindow2D:
 		return state.count
 
 	fn cell_id(row, col: u32) -> u64:
-		facets no_gc
+		facets no_gc, fuel
 		return core_view_cell(w: state, live: cells, row:, col:)
 
 	fn scroll_step(r0, r1, c0, c1: u32) -> u32:

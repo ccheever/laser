@@ -1,0 +1,7 @@
+file	line	was	became	reason
+checkpoint.lsrk	12	>	>=	Only remaining=1 changes path. It assigns withheld=0 and visible.remaining=1, identical to both entry values.
+checkpoint.lsrk	12	1	0	For unsigned remaining, >0 equals >=1. The extra path sets withheld=1-1 and visible.remaining=1.
+dispatch.lsrk	16	solver!=LA_SOLVER_BLOCK	false	Valid non-block requests read an immutable style and return the same solver because la_job_route only redirects Block.
+dispatch.lsrk	64	false	true	Builtin affects only Measure misses. Cold lookup always requests Layout.
+scheduler.lsrk	248	>=	>	At equality the alternative returns limit minus retired which is also zero.
+shaping.lsrk	123	>	>=	Only equality changes the branch. When end minus start equals limit, start plus limit is exactly end and cannot overflow.

@@ -1,0 +1,241 @@
+sweep	file	line	was	became	initial	after_tests	witness
+extra-scans	json.lsrk	26	pos>s.at(a+2) or t.len>s.at(a+2)-pos	false	refused	refused	-
+extra-scans	json.lsrk	28	s.at(a+5+pos+i)!=as_u32(t.at(i))	true	refused	refused	-
+extra-scans	json.lsrk	39	cv_match(s:, a:, pos: i, t:)	true	SURVIVED	refused	failed test_cv_tokens
+extra-scans	json.lsrk	50	n==11 and cv_key(key:, name: b"obligation")	true	refused	refused	-
+extra-scans	json.lsrk	56	n==11 and cv_key(key:, name: b"base_ineqs")	true	refused	refused	-
+extra-scans	json.lsrk	56	and	or	refused	refused	-
+extra-scans	json.lsrk	64	==	!=	refused	refused	-
+extra-scans	json.lsrk	67	n==4 and cv_key(key:, name: b"name")	true	refused	refused	-
+extra-scans	json.lsrk	67	n==4 and cv_key(key:, name: b"name")	false	refused	refused	-
+extra-scans	json.lsrk	68	n==4 and cv_key(key:, name: b"proven_finite")	true	refused	refused	-
+extra-scans	json.lsrk	70	n==4 and cv_key(key:, name: b"bounds")	false	refused	refused	-
+extra-scans	json.lsrk	70	n==4 and cv_key(key:, name: b"bounds")	true	refused	refused	-
+extra-scans	json.lsrk	72	n==2 and cv_key(key:, name: b"rhs")	false	refused	refused	-
+extra-scans	json.lsrk	74	n==2 and cv_key(key:, name: b"writes")	false	refused	refused	-
+extra-scans	json.lsrk	74	==	!=	refused	refused	-
+extra-scans	json.lsrk	113	false	true	refused	refused	-
+extra-scans	json.lsrk	143	i<t.len	false	refused	refused	-
+extra-scans	json.lsrk	151	j>=s.len	false	SURVIVED	refused	failed test_cv_tokens
+extra-scans	json.lsrk	151	j>=s.len	true	refused	refused	-
+extra-scans	json.lsrk	154	==	!=	refused	refused	-
+extra-scans	json.lsrk	157	i>=t.len or t.at(i)!=117	false	SURVIVED	refused	failed test_cv_syntax
+extra-scans	json.lsrk	157	>=	>	refused	refused	-
+extra-scans	json.lsrk	166	<	<=	refused	refused	-
+extra-scans	json.lsrk	172	and	or	refused	refused	-
+extra-scans	json.lsrk	178	>=	>	SURVIVED	refused	failed test_cv_tokens
+extra-scans	json.lsrk	178	v>=128 and v<2048	false	refused	refused	-
+extra-scans	json.lsrk	209	c==32 or c==10 or c==13 or c==9	true	refused	refused	-
+extra-scans	json.lsrk	213	==	!=	refused	refused	-
+extra-scans	json.lsrk	216	parent==0 or comma or (obj and odd) or obj!=(c==125)	true	refused	refused	-
+extra-scans	json.lsrk	216	or	and	refused	refused	-
+extra-scans	json.lsrk	216	or	and	refused	refused	-
+extra-scans	json.lsrk	224	done	false	refused	refused	-
+extra-scans	json.lsrk	225	and	or	refused	refused	-
+extra-scans	json.lsrk	228	c!=44	true	refused	refused	-
+extra-scans	json.lsrk	233	obj and not odd and c!=34	true	refused	refused	-
+extra-scans	json.lsrk	253	<	<=	refused	refused	-
+extra-scans	json.lsrk	255	not cv_lit(t:, i:, word: b"null")	true	refused	refused	-
+extra-scans	json.lsrk	259	not cv_lit(t:, i:, word: b"false")	false	refused	refused	-
+extra-scans	json.lsrk	266	c!=34 and c!=110 and c!=102 and c!=116	true	refused	refused	-
+extra-scans	json.lsrk	268	end==0	false	SURVIVED	refused	failed test_cv_syntax
+extra-scans	validate.lsrk	6	branches	false	refused	refused	-
+extra-scans	validate.lsrk	16	cv_eq(s:, a: key, t: b"EnumTag")	false	refused	refused	-
+extra-scans	validate.lsrk	28	not	(removed)	refused	refused	-
+extra-scans	validate.lsrk	28	false	true	refused	refused	-
+extra-scans	validate.lsrk	28	or	and	refused	refused	-
+extra-scans	validate.lsrk	29	s.at(branches+2)!=2	false	refused	refused	-
+extra-scans	validate.lsrk	34	and	or	refused	refused	-
+extra-scans	validate.lsrk	34	and	or	refused	refused	-
+extra-scans	validate.lsrk	35	and	or	refused	refused	-
+extra-scans	validate.lsrk	55	cv_eq(s:, a: key, t: b"Bool") and cv_same(s:, a: value, b: name)	true	refused	refused	-
+extra-scans	validate.lsrk	57	true	false	refused	refused	-
+extra-scans	validate.lsrk	64	cv_same(s:, a: current, b: l)	false	refused	refused	-
+extra-scans	validate.lsrk	111	false	true	refused	refused	-
+extra-scans	validate.lsrk	112	<	<=	refused	refused	-
+extra-scans	validate.lsrk	115	(cv_same(s:, a: x, b: l) and cv_same(s:, a: y, b: r)) or (cv_same(s:, a: x, b: r) and cv_same(s:, a: y, b: l))	true	SURVIVED	refused	difference 277
+extra-scans	validate.lsrk	117	not found or not cv_finite(s:, name: l) or not cv_finite(s:, name: r)	true	refused	refused	-
+extra-scans	validate.lsrk	120	not	(removed)	refused	refused	-
+extra-scans	validate.lsrk	123	true	false	refused	refused	-
+extra-scans	validate.lsrk	127	cv_eq(s:, a: key, t: b"Farkas")	false	refused	refused	-
+extra-scans	validate.lsrk	130	true	false	refused	refused	-
+extra-scans	validate.lsrk	132	false	true	refused	refused	-
+extra-scans	validate.lsrk	136	j<s.at(writes+1)	false	refused	refused	-
+extra-scans	validate.lsrk	137	not cv_contains(s:, a: allowed, key: j, branches: false)	false	refused	refused	-
+extra-scans	validate.lsrk	170	false	true	SURVIVED	refused	failed test_cv_refusal_status
+extra-scans	validate.lsrk	186	true	false	refused	refused	-
+extra-scans	validate.lsrk	188	>	>=	refused	refused	-
+extra-scans	validate.lsrk	207	false	true	SURVIVED	refused	failed test_cv_refusal_status
+extra-scans	validate.lsrk	214	not	(removed)	refused	refused	-
+extra-scans	validate.lsrk	228	not more	false	refused	refused	-
+extra-scans	validate.lsrk	234	true	false	refused	refused	-
+extra-scans	validate.lsrk	243	s.at(i+4)>=limit	false	refused	refused	-
+extra-scans	validate.lsrk	252	root==0	false	refused	refused	-
+extra-scans	validate.lsrk	253	root==1	true	refused	refused	-
+extra-scans	validate.lsrk	256	==	!=	refused	refused	-
+extra-scans	validate.lsrk	264	cv_eq(s:, a: ty, t: b"CertNode")	true	refused	refused	-
+extra-scans	validate.lsrk	266	cv_eq(s:, a: ty, t: b"LinearIneq")	true	refused	refused	-
+extra-scans	validate.lsrk	267	cv_eq(s:, a: ty, t: b"SafeArithCheck")	false	refused	refused	-
+extra-scans	validate.lsrk	270	cv_eq(s:, a: ty, t: b"SplitRule") and cv_rule(s:, a:)	false	refused	refused	-
+extra-scans	validate.lsrk	278	false	true	refused	refused	-
+extra-scans	validate.lsrk	293	==	!=	refused	refused	-
+extra-scans	base004.lsrk	2	at>=s.len	true	refused	refused	-
+extra-scans	base004.lsrk	13	<	<=	refused	refused	-
+extra-scans	base004.lsrk	15	and	or	refused	refused	-
+extra-scans	base004.lsrk	30	<=	<	refused	refused	-
+extra-scans	base004.lsrk	30	and	or	refused	refused	-
+extra-scans	base004.lsrk	30	c>=48 and c<=57	true	refused	refused	-
+extra-scans	base004.lsrk	31	and	or	refused	refused	-
+extra-scans	base004.lsrk	31	<=	<	refused	refused	-
+extra-scans	base004.lsrk	32	<=	<	refused	refused	-
+extra-scans	base004.lsrk	40	d==16	false	refused	refused	-
+extra-scans	base004.lsrk	45	at>=s.len	false	refused	refused	-
+extra-scans	base004.lsrk	51	as_u32(part)==0xffffffff	false	refused	refused	-
+extra-scans	base004.lsrk	53	s.len-at<2	false	refused	refused	-
+extra-scans	base004.lsrk	53	s.len-at<2	true	refused	refused	-
+extra-scans	base004.lsrk	57	==	!=	refused	refused	-
+extra-scans	base004.lsrk	57	b==117	true	refused	refused	-
+extra-scans	base004.lsrk	59	x>65535 or (x>=56320 and x<=57343)	true	timeout	timeout	test_cv_codec
+extra-scans	base004.lsrk	64	>	>=	refused	refused	-
+extra-scans	base004.lsrk	64	<	<=	refused	refused	-
+extra-scans	base004.lsrk	64	y<56320 or y>57343	false	refused	refused	-
+extra-scans	base004.lsrk	68	and	or	refused	refused	-
+extra-scans	base004.lsrk	69	b!=98 and b!=116 and b!=110 and b!=102 and b!=114	true	refused	refused	-
+extra-scans	base004.lsrk	69	!=	==	refused	refused	-
+extra-scans	base004.lsrk	69	!=	==	refused	refused	-
+extra-scans	base004.lsrk	69	and	or	refused	refused	-
+extra-scans	base004.lsrk	69	!=	==	refused	refused	-
+extra-scans	base004.lsrk	70	b==98	true	SURVIVED	equivalent	-
+extra-scans	base004.lsrk	70	==	!=	refused	refused	-
+extra-scans	base004.lsrk	72	==	!=	refused	refused	-
+extra-scans	base004.lsrk	73	==	!=	refused	refused	-
+extra-scans	base004.lsrk	74	==	!=	refused	refused	-
+extra-scans	base004.lsrk	74	b==114	true	refused	refused	-
+extra-scans	base004.lsrk	79	>	>=	refused	refused	-
+extra-scans	base004.lsrk	79	or	and	refused	refused	-
+extra-scans	base004.lsrk	84	s[i]==45	false	refused	refused	-
+extra-scans	base004.lsrk	85	or	and	SURVIVED	refused	failed test_cv_tokens
+extra-scans	base004.lsrk	86	s[i]==48	true	refused	refused	-
+extra-scans	base004.lsrk	88	<=	<	refused	refused	-
+extra-scans	base004.lsrk	93	==	!=	refused	refused	-
+extra-scans	base004.lsrk	95	==	!=	refused	refused	-
+current-scans	json.lsrk	26	pos>s.at(a+2) or t.len>s.at(a+2)-pos	false	refused	refused	-
+current-scans	json.lsrk	39	cv_match(s:, a:, pos: i, t:)	false	SURVIVED	refused	failed test_cv_parser_sentinel
+current-scans	json.lsrk	64	==	!=	refused	refused	-
+current-scans	json.lsrk	65	and	or	refused	refused	-
+current-scans	json.lsrk	67	n==4 and cv_key(key:, name: b"name")	false	refused	refused	-
+current-scans	json.lsrk	70	n==4 and cv_key(key:, name: b"bounds")	false	refused	refused	-
+current-scans	json.lsrk	70	n==4 and cv_key(key:, name: b"bounds")	true	refused	refused	-
+current-scans	json.lsrk	79	key.len!=name.len	false	refused	refused	-
+current-scans	json.lsrk	105	l>r	false	refused	refused	-
+current-scans	json.lsrk	117	s.at(l)!=s.at(r) or s.at(l+2)!=s.at(r+2)	false	refused	refused	-
+current-scans	json.lsrk	119	false	true	refused	refused	-
+current-scans	json.lsrk	150	b<32	false	refused	refused	-
+current-scans	json.lsrk	151	j>=s.len	false	refused	refused	-
+current-scans	json.lsrk	151	j>=s.len	true	refused	refused	-
+current-scans	json.lsrk	151	>=	>	refused	refused	-
+current-scans	json.lsrk	155	==	!=	refused	refused	-
+current-scans	json.lsrk	157	unit==0	false	refused	refused	-
+current-scans	json.lsrk	160	i>=t.len or t.at(i)!=117	false	refused	refused	-
+current-scans	json.lsrk	162	<	<=	refused	refused	-
+current-scans	json.lsrk	170	v>=65536	false	refused	refused	-
+current-scans	json.lsrk	175	and	or	refused	refused	-
+current-scans	json.lsrk	175	v>=2048 and v<65536	true	refused	refused	-
+current-scans	json.lsrk	178	>=	>	SURVIVED	refused	failed test_cv_parser_sentinel
+current-scans	json.lsrk	201	s.len<10	false	refused	refused	-
+current-scans	json.lsrk	212	or	and	refused	refused	-
+current-scans	json.lsrk	215	==	!=	refused	refused	-
+current-scans	json.lsrk	218	c==93 or c==125	false	refused	refused	-
+current-scans	json.lsrk	219	or	and	refused	refused	-
+current-scans	json.lsrk	227	done	true	refused	refused	-
+current-scans	json.lsrk	231	c!=44	false	SURVIVED	refused	failed test_cv_parser_sentinel
+current-scans	json.lsrk	237	<	<=	refused	refused	-
+current-scans	json.lsrk	238	parent!=0	true	SURVIVED	refused	failed test_cv_parser_sentinel
+current-scans	json.lsrk	241	and	or	refused	refused	-
+current-scans	json.lsrk	241	not	(removed)	refused	refused	-
+current-scans	json.lsrk	257	c==110	true	refused	refused	-
+current-scans	json.lsrk	258	not cv_lit(t:, i:, word: b"null")	true	refused	refused	-
+current-scans	json.lsrk	261	c==102	true	refused	refused	-
+current-scans	json.lsrk	261	c==102	false	refused	refused	-
+current-scans	json.lsrk	269	c!=34 and c!=110 and c!=102 and c!=116	true	refused	refused	-
+current-scans	json.lsrk	271	end==0	false	refused	refused	-
+current-scans	validate.lsrk	4	j<s.at(a+1)	false	refused	refused	-
+current-scans	validate.lsrk	22	not cv_contains(s:, a: branches, key: j, branches: true)	false	refused	refused	-
+current-scans	validate.lsrk	25	not	(removed)	refused	refused	-
+current-scans	validate.lsrk	29	!=	==	refused	refused	-
+current-scans	validate.lsrk	29	false	true	refused	refused	-
+current-scans	validate.lsrk	46	cv_same(s:, a: key, b: name)	false	refused	refused	-
+current-scans	validate.lsrk	51	!=	==	timeout	timeout	test_cv_work_regions
+current-scans	validate.lsrk	64	cv_same(s:, a: current, b: l)	false	refused	refused	-
+current-scans	validate.lsrk	66	candidate==0	false	SURVIVED	refused	failed test_cv_queue_and_depth
+current-scans	validate.lsrk	111	false	true	refused	refused	-
+current-scans	validate.lsrk	115	(cv_same(s:, a: x, b: l) and cv_same(s:, a: y, b: r)) or (cv_same(s:, a: x, b: r) and cv_same(s:, a: y, b: l))	false	refused	refused	-
+current-scans	validate.lsrk	120	not	(removed)	refused	refused	-
+current-scans	validate.lsrk	122	false	true	refused	refused	-
+current-scans	validate.lsrk	137	not cv_contains(s:, a: allowed, key: j, branches: false)	false	refused	refused	-
+current-scans	validate.lsrk	141	true	false	refused	refused	-
+current-scans	validate.lsrk	168	or	and	refused	refused	-
+current-scans	validate.lsrk	168	cv_num(s:, a: limit)==0 or s.at(ir+2)==0 or s.at(claim+2)==0	true	refused	refused	-
+current-scans	validate.lsrk	186	true	false	refused	refused	-
+current-scans	validate.lsrk	188	steps>cv_num(s:, a: limit)	true	refused	refused	-
+current-scans	validate.lsrk	188	>	>=	refused	refused	-
+current-scans	validate.lsrk	190	false	true	refused	refused	-
+current-scans	validate.lsrk	196	<	<=	refused	refused	-
+current-scans	validate.lsrk	197	not cv_arith(edit d:, edit w:, s:, a: c)	false	refused	refused	-
+current-scans	validate.lsrk	201	cv_eq(s:, a: key, t: b"CaseSplit")	true	refused	refused	-
+current-scans	validate.lsrk	214	false	true	SURVIVED	refused	failed test_cv_work_regions
+current-scans	validate.lsrk	228	not more	true	refused	refused	-
+current-scans	validate.lsrk	228	not more	false	refused	refused	-
+current-scans	validate.lsrk	247	true	false	SURVIVED	refused	failed test_cv_queue_and_depth
+current-scans	validate.lsrk	253	root==1	true	refused	refused	-
+current-scans	validate.lsrk	254	false	true	refused	refused	-
+current-scans	validate.lsrk	271	envelope	true	refused	refused	-
+current-scans	validate.lsrk	272	==	!=	refused	refused	-
+current-scans	validate.lsrk	274	false	true	refused	refused	-
+current-scans	validate.lsrk	275	cv_eq(s:, a: ty, t: b"Certificate")	true	refused	refused	-
+current-scans	validate.lsrk	276	cv_eq(s:, a: ty, t: b"CertNode")	true	refused	refused	-
+current-scans	validate.lsrk	280	cv_eq(s:, a: ty, t: b"ArithOp") and cv_op(s:, a:)	false	refused	refused	-
+current-scans	validate.lsrk	282	cv_eq(s:, a: ty, t: b"SplitRule") and cv_rule(s:, a:)	false	refused	refused	-
+current-scans	validate.lsrk	291	not	(removed)	refused	refused	-
+current-scans	validate.lsrk	294	as_u64(s.at(root+1))*3>as_u64(s.len)	false	SURVIVED	refused	failed test_cv_work_regions
+current-scans	validate.lsrk	305	==	!=	refused	refused	-
+current-scans	base004.lsrk	2	at>=s.len	true	refused	refused	-
+current-scans	base004.lsrk	13	<	<=	refused	refused	-
+current-scans	base004.lsrk	15	and	or	refused	refused	-
+current-scans	base004.lsrk	30	<=	<	refused	refused	-
+current-scans	base004.lsrk	30	and	or	refused	refused	-
+current-scans	base004.lsrk	30	c>=48 and c<=57	true	refused	refused	-
+current-scans	base004.lsrk	31	and	or	refused	refused	-
+current-scans	base004.lsrk	31	<=	<	refused	refused	-
+current-scans	base004.lsrk	32	<=	<	refused	refused	-
+current-scans	base004.lsrk	40	d==16	false	refused	refused	-
+current-scans	base004.lsrk	45	at>=s.len	false	refused	refused	-
+current-scans	base004.lsrk	51	as_u32(part)==0xffffffff	false	refused	refused	-
+current-scans	base004.lsrk	53	s.len-at<2	false	refused	refused	-
+current-scans	base004.lsrk	53	s.len-at<2	true	refused	refused	-
+current-scans	base004.lsrk	57	==	!=	refused	refused	-
+current-scans	base004.lsrk	57	b==117	true	refused	refused	-
+current-scans	base004.lsrk	59	x>65535 or (x>=56320 and x<=57343)	true	timeout	timeout	test_cv_codec
+current-scans	base004.lsrk	64	>	>=	refused	refused	-
+current-scans	base004.lsrk	64	<	<=	refused	refused	-
+current-scans	base004.lsrk	64	y<56320 or y>57343	false	refused	refused	-
+current-scans	base004.lsrk	68	and	or	refused	refused	-
+current-scans	base004.lsrk	69	b!=98 and b!=116 and b!=110 and b!=102 and b!=114	true	refused	refused	-
+current-scans	base004.lsrk	69	!=	==	refused	refused	-
+current-scans	base004.lsrk	69	!=	==	refused	refused	-
+current-scans	base004.lsrk	69	and	or	refused	refused	-
+current-scans	base004.lsrk	69	!=	==	refused	refused	-
+current-scans	base004.lsrk	70	b==98	true	SURVIVED	equivalent	-
+current-scans	base004.lsrk	70	==	!=	refused	refused	-
+current-scans	base004.lsrk	72	==	!=	refused	refused	-
+current-scans	base004.lsrk	73	==	!=	refused	refused	-
+current-scans	base004.lsrk	74	==	!=	refused	refused	-
+current-scans	base004.lsrk	74	b==114	true	refused	refused	-
+current-scans	base004.lsrk	79	>	>=	refused	refused	-
+current-scans	base004.lsrk	79	or	and	refused	refused	-
+current-scans	base004.lsrk	84	s[i]==45	false	refused	refused	-
+current-scans	base004.lsrk	85	or	and	refused	refused	-
+current-scans	base004.lsrk	86	s[i]==48	true	refused	refused	-
+current-scans	base004.lsrk	88	<=	<	refused	refused	-
+current-scans	base004.lsrk	93	==	!=	refused	refused	-
+current-scans	base004.lsrk	95	==	!=	refused	refused	-

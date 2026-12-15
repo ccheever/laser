@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+due.lsrk	2	1	==	!=	refused	2	if a.tag==0: return b
+due.lsrk	2	1	a.tag==0	false	refused	1	if a.tag==0: return b
+due.lsrk	3	1	b.tag==0	true	refused	1	if b.tag==0: return a
+due.lsrk	6	1	a.tag<b.tag	false	refused	2	if a.tag<b.tag: return a
+due.lsrk	8	1	<	<=	SURVIVED	1	if a.id<b.id: return a
+due.lsrk	8	1	a.id<b.id	true	refused	1	if a.id<b.id: return a
+due.lsrk	15	1	!=	==	refused	1	if tree.len!=0 or not cd_rows_fit(rows): return false
+due.lsrk	16	1	not tree.fill(rows*2, CdDue(at: 0, tag: 0, id: 0))	false	refused	1	if not tree.fill(rows*2, CdDue(at: 0, tag: 0, id: 0)):
+due.lsrk	22	1	tree.len<2	false	refused	2	if tree.len<2: return CdDue(at: 0, tag: 0, id: 0)
+due.lsrk	29	1	>	>=	refused	2	if index>=n or key.tag>5: return false
+due.lsrk	29	1	index>=n or key.tag>5	true	refused	2	if index>=n or key.tag>5: return false
+due.lsrk	32	1	p>1	false	refused	2	while p>1:

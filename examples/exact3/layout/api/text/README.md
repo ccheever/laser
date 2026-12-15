@@ -1,0 +1,217 @@
+# Layout text
+
+This group owns the shaping boundary and immutable lines in exact-layout.
+The shared declarations in ../shared.lsrk and the layout unit and core
+sources precede SOURCES. Use ./check.sh with LASER, LASER_LEAN_CHECK,
+RUST_TREE, CARGO_TARGET_DIR, EXACT3_PIN and LASER_CACHE_DIR. Select
+Rust 1.100.1 with RUSTUP_TOOLCHAIN. Use ./check.sh bench
+for paired optimized samples of paragraph hashing over mixed UTF-8.
+Alternate order and check each answer. Report elapsed ns and backing bytes.
+
+## Ownership contract
+
+* The session lends capacity. Paragraph clients hold references to immutable
+  text by allocation identity. K validates UTF-8, allocates a fresh identity
+  on detachment, maintains the rolling hash and publishes a new span on success.
+  Readers borrow spans for one call. Glyph advances and offsets travel as bits.
+* The shaper takes a borrowed request. K owns validation, fallback and the
+  deterministic result, including cluster order and both safety maps. Jobs
+  hold submitted inputs and tickets. External providers answer requests.
+* Producers own lines until a successful insertion. A lookup owns its
+  offer and remembers its first arena even at zero credit. A poll charges
+  one unit before up to 256 parts. Equality gives a new hold on the existing
+  ID and returns the unused offer for retirement. Cancellation returns it
+  to the original arena. IDs increase even when storage is recycled.
+  Readers can outlive the last ID reference. Graph drains returned lines.
+* The cache slot owns a typed handle until close. Its client supplies
+  construction, payload operations and close through explicit actions.
+  No table loan crosses a callback. The Rust adapter supplies ABI storage,
+  Rust type identities, trait dispatch and the representations required
+  by stock callers. A trap discards unpublished state and exact charge.
+
+## Public interface
+
+The index below follows the lead's names. Rust spelling for a field in a
+record denotes the corresponding shared field. Numeric IDs are values.
+### src/shaper.rs · text
+
+| Rust item and public members | K interface |
+|---|---|
+| `BidiLevel { 0 }` | `u8` |
+| `FeatureSetId { 0 }` | `u32` |
+| `Lang { 0 }` | `u32` |
+| `Script { 0 }` | `u32` |
+| `FontInstance { 0 }` | `LaFontInstance` |
+| `FontId` | `LaFontInstance` |
+| `FontId` | `la_font_id` |
+| `FontInstance<Default>::default` | `la_font_instance_default` |
+| `FontInstance::CUSTOM_STACK_BASE` | `LA_FONT_INSTANCE_CUSTOM_STACK_BASE` |
+| `FontInstance::GENERIC_BASE` | `LA_FONT_INSTANCE_GENERIC_BASE` |
+| `FontInstance::generic` | `la_font_instance_generic` |
+| `FontInstance::custom_stack` | `la_font_instance_custom_stack` |
+| `FontInstance::generic_spec` | `la_font_instance_generic_spec` |
+| `FontInstance::custom_stack_spec` | `la_font_instance_custom_stack_spec` |
+| `FontInstance::at_size` | `la_font_instance_at_size` |
+| `FontInstance::size` | `la_font_instance_size` |
+| `Glyph { id, advance, x_offset, y_offset, cluster }` | `LaGlyph` |
+| `FontMetrics { ascent, descent, line_gap, x_height, alphabetic_baseline, ideographic_baseline, hanging_baseline }` | `LaFontMetrics` |
+| `ShapeParagraph` | `LaShapeParagraph` |
+| `ShapeParagraph::with_capacity` | `la_shape_paragraph_with_capacity` |
+| `ShapeParagraph::push` | `la_shape_paragraph_push` |
+| `ShapeParagraph::ptr_eq` | `la_shape_paragraph_ptr_eq` |
+| `ShapeParagraph::hash` | `la_shape_paragraph_hash` |
+| `ShapeParagraph::as_str` | `la_shape_paragraph_as_str` |
+| `ShapeParagraph<Default>::default` | `la_shape_paragraph_default` |
+| `ShapeParagraph<From ref_str>::from` | `la_shape_paragraph_from_ref_str` |
+| `ShapeParagraph<From String>::from` | `la_shape_paragraph_from_string` |
+| `ShapeParagraph<Debug>::fmt` | `la_shape_paragraph_debug_fmt` |
+| `ShapeParagraph<AsRef>::as_ref` | `la_shape_paragraph_as_ref` |
+| `ShapeParagraph<Deref>::Target` | `LaSpan into validated UTF-8` |
+| `ShapeParagraph<Deref>::deref` | `la_shape_paragraph_deref` |
+| `ShapeParagraph<PartialEq>::eq` | `la_shape_paragraph_partial_eq` |
+| `ShapeParagraph<PartialEq ref_str>::eq` | `la_shape_paragraph_partial_eq_ref_str_eq` |
+| `ShapeParagraph<Hash>::hash` | `la_shape_paragraph_write_hash` |
+| `ShapeRequest { paragraph, shared, target, context, font, features, level, script, lang }` | `LaShapeRequest` |
+| `BitSet` | `LaSpan of bits` |
+| `ShapedRun { glyphs, font, unsafe_to_break, unsafe_to_concat }` | `LaShapedRun` |
+| `ShaperCapabilities { range_in_context, unsafe_to_break, unsafe_to_concat }` | `LaShaperCapabilities` |
+| `Segmentation { boundaries, provider, version }` | `LaSegmentation` |
+| `ShapeTicket { session, generation, job_id, node, epoch, run_index }` | `LaShapeTicket` |
+| `ShapeInput { paragraph, target, context, font, features, level, script, lang, metric_revision }` | `LaShapeInput` |
+| `ShapeInput<Ord>::cmp` | `la_shape_input_ord_cmp` |
+| `ShapeInput<PartialOrd>::partial_cmp` | `la_shape_input_partial_ord_partial_cmp` |
+| `ShapeInput::request` | `la_shape_input_request` |
+| `ShapeRequest::is_valid` | `la_shape_request_is_valid` |
+| `ShapeRequest::accepts` | `la_shape_request_accepts` |
+| `ShapeRequest::accepts_glyph` | `la_shape_request_accepts_glyph` |
+| `ShapeBatch { requests }` | `LaShapeBatch` |
+| `CollectShapes` | `LaCollectShapes dispatch` |
+| `CollectShapes::reserve` | `la_collect_shapes_reserve` |
+| `CollectShapes::collect` | `la_collect_shapes_collect` |
+| `CollectShapes::poll_batch` | `la_collect_shapes_poll_batch` |
+| `FALLBACK_BYTES_PER_POLL` | `LA_FALLBACK_BYTES_PER_POLL` |
+| `Shaper` | `LaShaper dispatch` |
+| `Shaper::collector` | `la_shaper_collector` |
+| `Shaper::shape` | `la_shaper_shape` |
+| `Shaper::poll_shape` | `la_shaper_poll_shape` |
+| `Shaper::poll_text` | `la_shaper_poll_text` |
+| `Shaper::metrics` | `la_shaper_metrics` |
+| `Shaper::fallback` | `la_shaper_fallback` |
+| `Shaper::fallback_window_limit` | `la_shaper_fallback_window_limit` |
+| `Shaper::fallback_is_edit_local` | `la_shaper_fallback_is_edit_local` |
+| `Shaper::fallback_window` | `la_shaper_fallback_window` |
+| `Shaper::word_boundaries` | `la_shaper_word_boundaries` |
+| `Shaper::capabilities` | `la_shaper_capabilities` |
+| `DeterministicShaper { em }` | `LaDeterministicShaper` |
+| `DeterministicShaper<Default>::default` | `la_deterministic_shaper_default` |
+| `DeterministicShaper<Shaper>::fallback_is_edit_local` | `la_deterministic_shaper_shaper_fallback_is_edit_local` |
+| `DeterministicShaper<Shaper>::shape` | `la_deterministic_shaper_shaper_shape` |
+| `DeterministicShaper<Shaper>::metrics` | `la_deterministic_shaper_shaper_metrics` |
+| `DeterministicShaper<Shaper>::fallback` | `la_deterministic_shaper_shaper_fallback` |
+| `DeterministicShaper<Shaper>::word_boundaries` | `la_deterministic_shaper_shaper_word_boundaries` |
+| `DeterministicShaper<Shaper>::capabilities` | `la_deterministic_shaper_shaper_capabilities` |
+
+### src/lines.rs · text
+
+| Rust item and public members | K interface |
+|---|---|
+| `LineRecord { bytes, source, origin, height, baseline, used, forced, glyphs, text_ranges, selection_extension, inline_extent, atomics }` | `LaLineRecord` |
+| `LineRecord::bounds` | `la_line_record_bounds` |
+| `LineSelectionExtension { source, advance }` | `LaLineSelectionExtension` |
+| `LineTextRange { character, source, position, width }` | `LaLineTextRange` |
+| `LineGlyph { glyph, face, source, position }` | `LaLineGlyph` |
+| `LineGlyph<PartialEq>::eq` | `la_line_glyph_partial_eq` |
+| `LineGlyph<Hash>::hash` | `la_line_glyph_hash` |
+| `LineAtomic { node, source, bounds }` | `LaLineAtomic` |
+| `LinesHash` | `LaLinesHash` |
+| `LinesHash::of` | `la_lines_hash_of` |
+| `LinesHash::add_glyphs` | `la_lines_hash_add_glyphs` |
+| `LinesHash::add_part` | `la_lines_hash_add_part` |
+| `LinesHash::lines` | `la_lines_hash_lines` |
+| `LinesHash::is_empty` | `la_lines_hash_is_empty` |
+| `LinesHash::finish` | `la_lines_hash_finish` |
+| `LineIntern` | `LaLineIntern` |
+| `LineIntern::new` | `la_line_intern_new` |
+| `LineIntern::of` | `la_line_intern_of` |
+| `LineIntern::into_records` | `la_line_intern_into_records` |
+| `LineIntern<Drop>::drop` | `la_line_intern_drop` |
+| `LinesId<PageKey>::slot` | `la_lines_id_page_key_slot` |
+| `InlineCacheTable` | `LaInlineCacheTable dispatch` |
+| `InlineCacheTable::as_any_mut` | `la_inline_cache_table_as_any_mut` |
+| `InlineCacheTable::close` | `la_inline_cache_table_close` |
+| `InlineCacheSlot` | `LaInlineCacheSlot` |
+| `InlineCacheSlot::with_if_present` | `la_inline_cache_slot_with_if_present` |
+| `InlineCacheSlot::with_or_init` | `la_inline_cache_slot_with_or_init` |
+
+## Checks and boundaries
+
+Run `./check.sh build` without a Rust tree for Lean verification and
+release libraries on native64 and wasm32. The default `./check.sh` also
+rebuilds the reference vectors, rejects changes against the checked-in
+answers, runs Pilot, optimized native, sanitizer and Node Wasm checks,
+tests the joined graph and runs the original Rust suites in a scratch
+workspace. See [evidence.json](evidence.json) and [research.md](research.md).
+The [consumer notes](NOTES.md) explain the slot and storage protocols.
+
+The gate writes its report to `$CARGO_TARGET_DIR/text/evidence.json`.
+It leaves the checked-in snapshot intact. When the lead deletes the
+snapshot in a temporary group, the gate supplies a fresh report there
+too. The compiler commit comes from the checkout containing `LASER`, or
+the environment's compiler-pin file when the executable is installed.
+For the ignored paid-by-use test on macOS, the gate exposes llvm-nm as
+nm on a scratch PATH so the Rust test can use GNU-style options.
+
+To repeat the mutation search, run the following from the group directory.
+Each invocation works in a copy of the API, uses the committed vectors
+and tests private state. Inspect each TSV even when kmutate exits 1.
+
+```bash
+cd ..
+for file in index debug paragraph shaper lines intern
+do
+  kmutate "text/$file.lsrk" --root . --run 'cd text && python3 -B oracle/fault.py' \
+    --out "$CARGO_TARGET_DIR/text/$file.tsv"
+done
+```
+
+The normal gate replays the changed call paths in
+[oracle/witnesses.tsv](oracle/witnesses.tsv). Each original test must
+pass before the changed one can count as refused. Equivalent mutations
+are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+The unchanged UTF-8 snapshot and shared core are dependencies. The
+search covers the six local implementations listed in SOURCES.
+
+K accepts UTF-8 through paragraph construction. Requests borrow validated
+bytes. Line glyph storage and equality preserve raw u32 float payloads.
+Indices and slice lengths must fit u32. The bridge checks wide inputs
+before converting. Rust's usize part budget can exceed u32. The bridge
+lends up to one packed record's word count and returns all unused credit.
+A byte range is relative to the paragraph, while line storage uses offsets
+in u32 words. Exact3's native hash has 64-bit length and discriminant
+fields. K uses that same stream on both targets. A hash hit is only a
+candidate. The table compares all fields before retaining an ID.
+
+The Rust overlay is for tests only. It passes Rust values to generated
+bindings and reconstructs Rust views for callers. It keeps graph-owned
+release callbacks, Rust-specific Rc and Weak identities, trait objects,
+formatter output, external providers and the existing scene encoder.
+It converts the const font constructors to runtime functions in scratch.
+K supplies the public font constants and constructors. This experiment
+does not support using the overlay in a Rust const expression.
+No other group's Rust bodies are substituted.
+
+### Scaffolding line counts
+
+| Scope | Lines |
+|---|---:|
+| Rust reference, refusal probes, fixture capture, packer, Debug table reproducer and benchmark | 728 |
+| Rust adapter bodies | 469 |
+| Adapter installer and suite runner | 166 |
+| Python gate, replay generator and mutations | 394 |
+| K ABI bridges | 373 |
+| K differential helpers and graph tests | 734 |
+| Node Wasm replay and mutation checks and mutation checks and mutation checks and mutation checks | 98 |
+
+The counts exclude generated bindings, vectors, the shell entry point,
+and the unchanged snapshot 002 base text helper. Scaffolding earns
+no source credit. The six local production K files total 1,073 lines.

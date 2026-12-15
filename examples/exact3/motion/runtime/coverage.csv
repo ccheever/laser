@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/gesture/runtime.rs,1465,src,complete,3,runtime/gesture_runtime.lsrk programs/gesture_program.lsrk programs/gesture_commit.lsrk,"K binding table, staged registration, capture, holds, thresholds and ordered engine requests"
+motion/src/lib.rs,76,src,complete,3,join types.lsrk,76-source join with 14 modules and 48 checked re-exports
+motion/tests/it/main.rs,47,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs join,Original integration harness and shared keyframe fixture through K parsing and resolution

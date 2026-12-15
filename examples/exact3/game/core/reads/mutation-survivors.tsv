@@ -1,0 +1,3 @@
+file	line	was	became	reason
+read.lsrk	197	>=	>	Only bit 7 reaches the next guard. For op 0 through 5 gc_tree_dependency returns 1, 2, 2, 12, 16 or 96. Each mask AND 128 is zero, so both versions return the same empty effect.
+session.lsrk	56	false	true	Both arms of the effect.target branch unconditionally assign ok from gc_read_apply before the first read. The initializer cannot affect a result or write.

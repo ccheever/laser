@@ -1,0 +1,3 @@
+@export_abi
+pub fn clip_bytes(edit payload: Arena[u8], byte: u8) -> bool:
+	return payload.push(byte)

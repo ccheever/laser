@@ -1,0 +1,205 @@
+// Bounds refer to the original UTF-8. A non-space separator preserves
+// empty arguments, including one after a trailing comma.
+fn ks_grad_span(s: Slice[u8],start,end: u32) -> u64:
+	let span=ks_shape_trim(s.tail(start).take(end-start))
+	return as_u64(start+span.first)|(as_u64(span.count)<<32)
+
+fn ks_grad_parts(s: Slice[u8],sep: u32,edit parts: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var p: u32=0
+	var depth: i64=0
+	var n: u32=0
+	while p<s.len:
+		let step=base_scalar(s:,at: p)
+		let c=as_u32(step)
+		let end=as_u32(step>>32)
+		if c==40: depth+=1
+		else if c==41: depth-=1
+		else if depth==0 and (c==sep or (sep==32 and c<128 and ks_space(as_u8(c)))):
+			let span=ks_grad_span(s:,start:,end: p)
+			if sep!=32 or (span>>32)!=0:
+				if n<parts.len: parts[n]=span
+				n+=1
+			start=end
+		p=end
+	let tail=ks_grad_span(s:,start:,end: s.len)
+	if sep!=32 or (tail>>32)!=0:
+		if n<parts.len: parts[n]=tail
+		n+=1
+	return n
+
+@export_abi
+fn ks_grad_split(s: Slice[u8],sep: u32,edit parts: Slice[u64]) -> u32:
+	if not num_utf8(s): return 0xffffffff
+	return ks_grad_parts(s:,sep:,edit parts:)
+
+@export_abi
+fn ks_grad_layers(s: Slice[u8],edit parts: Slice[u64]) -> u32:
+	if not num_utf8(s): return 5
+	let t=ks_shape_trim(s)
+	if ks_word(text: s,first: t.first,end: t.first+t.count,pattern: b"none"): return 0
+	// A split can occur only at depth zero. A still-open call
+	// necessarily occupies the final part.
+	let n=ks_grad_parts(s:,sep: 44,edit parts:)
+	if n>4: return 5
+	return n
+
+@export_abi
+fn ks_grad_mask(layers: u32) -> bool:
+	return layers<=1
+
+fn ks_grad_head(s,prefix: Slice[u8],only: bool) -> bool:
+	if s.len<prefix.len: return false
+	for i in 0..<s.len-prefix.len+1:
+		if only and i>0: return false
+		if i>0 and (s[i-1]==45 or ks_role_alnum(s[i-1])): continue
+		if ks_word(text: s,first: i,end: i+prefix.len,pattern: prefix): return true
+	return false
+
+@export_abi
+fn ks_grad_refused(s: Slice[u8],only: bool) -> u32:
+	if not num_utf8(s): return 0
+	if ks_grad_head(s:,prefix: b"repeating-radial-gradient(",only:): return 1
+	if ks_grad_head(s:,prefix: b"repeating-conic-gradient(",only:): return 2
+	if ks_grad_head(s:,prefix: b"url(",only:): return 3
+	if ks_grad_head(s:,prefix: b"image-set(",only:): return 4
+	if ks_grad_head(s:,prefix: b"cross-fade(",only:): return 5
+	return 0
+
+fn ks_grad_angle(s: Slice[u8]) -> u64:
+	var end=s.len
+	var scale: f32=0.0
+	if end>=3 and ks_word(text: s,first: end-3,end:,pattern: b"deg"):
+		end-=3
+		scale=1.0
+	else if end>=4 and ks_word(text: s,first: end-4,end:,pattern: b"grad"):
+		end-=4
+		scale=0.9
+	else if end>=3 and ks_word(text: s,first: end-3,end:,pattern: b"rad"):
+		end-=3
+		scale=180.0/f32_from_bits(0x40490fdb)
+	else if end>=4 and ks_word(text: s,first: end-4,end:,pattern: b"turn"):
+		end-=4
+		scale=360.0
+	let number=num_parse_f32(s.take(end))
+	if number.status!=0: return 0
+	let x=f32_from_bits(as_u32(number.bits))
+	if scale==0.0:
+		if x==0.0: return 0x100000000
+		return 0
+	let bits=f32_to_bits(x*scale)
+	if (bits&0x7fffffff)>=0x7f800000: return 0
+	return as_u64(bits)|0x100000000
+
+fn ks_grad_unit(s: Slice[u8]) -> u32:
+	if s.len>0 and s[s.len-1]==37: return 1
+	if s.len>=2 and ks_word(text: s,first: s.len-2,end: s.len,pattern: b"px"): return 2
+	return 0
+
+fn ks_grad_position_word(s: Slice[u8],conic: bool) -> bool:
+	let n=num_parse_f32(s.take(s.len-ks_grad_unit(s)))
+	return n.status==0 or (conic and ks_grad_angle(s)!=0)
+
+fn ks_grad_percent(value: f32) -> u64:
+	if not (value>=0.0 and value<=100.0): return 0x1800000000
+	return as_u64(f32_to_bits(value))
+
+fn ks_grad_stop_length(s: Slice[u8],conic: bool) -> u64:
+	let unit=ks_grad_unit(s)
+	let number=num_parse_f32(s.take(s.len-unit))
+	let bits=as_u32(number.bits)
+	let x=f32_from_bits(bits)
+	if unit==1 and number.status==0: return ks_grad_percent(x)
+	if conic:
+		let a=ks_grad_angle(s)
+		if a==0: return 0x1a00000000
+		return ks_grad_percent(f32_from_bits(as_u32(a))/3.6)
+	if number.status!=0 or (bits&0x7fffffff)>=0x7f800000 or (unit==0 and x!=0.0): return 0x1900000000
+	return 0x100000000|as_u64(bits)
+
+// A color is resolved by the color owner before validating its positions.
+// request[0] is the joined name length. request[1] counts stops.
+// request[2..4] hold position/unit words. Preserve error order.
+@export_abi
+fn ks_grad_stop(s: Slice[u8],conic: bool,edit words: Slice[u64],edit text: Slice[u8],edit request: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not num_utf8(s) or request.len<4: return 21
+	let n=ks_grad_parts(s:,sep: 32,edit parts: words)
+	if n>words.len or text.len<s.len: return 0xffffffff
+	var split=n
+	while split>0 and n-split<2:
+		let span=words[split-1]
+		if not ks_grad_position_word(s: s.tail(as_u32(span)).take(as_u32(span>>32)),conic:): break
+		split-=1
+	if split==0: return 21
+	var size: u64=0
+	for i in 0..<split:
+		let span=words[i]
+		if i>0: size=num_byte(edit dst: text,pos: size,c: 32)
+		size=num_bytes(edit dst: text,pos: size,s: s.tail(as_u32(span)).take(as_u32(span>>32)))
+	request[0]=size
+	request[1]=1
+	request[2]=0x200000000
+	request[3]=0
+	for i in split..<n:
+		let span=words[i]
+		let pos=ks_grad_stop_length(s: s.tail(as_u32(span)).take(as_u32(span>>32)),conic:)
+		if (pos>>32)>2: return as_u32(pos>>32)
+		request[2+(i-split)]=pos
+		request[1]=as_u64(i-split+1)
+	return 0
+
+@export_abi
+fn ks_grad_finish(radial: bool,edit stops: Slice[u64]) -> u32:
+	if stops.len<2: return 27
+	if stops.len>64: return 28
+	var px=false
+	for i in 0..<stops.len:
+		if (stops[i]>>32)==1:
+			px=true
+			if radial and ks_grad_at(stops[i])<0.0: return 29
+	if not px and not ks_grad_fix(edit stops:): return 27
+	return 0
+
+@export_abi
+fn ks_grad_result(position,color: u32) -> u32:
+	if position==21: return 21
+	if color==0: return 22
+	if color==2: return 23
+	return position
+
+@export_abi
+fn ks_grad_diagnostic(code: u32,edit dst: Slice[u8]) -> u64:
+	if code==1: return num_bytes(edit dst:,pos: 0,s: b"repeating-radial-gradient() is not implemented; a gradient paints once")
+	if code==2: return num_bytes(edit dst:,pos: 0,s: b"repeating-conic-gradient() is not implemented; a gradient paints once")
+	if code==3: return num_bytes(edit dst:,pos: 0,s: b"an image as a background is not implemented; `background-image` takes a gradient")
+	if code==4: return num_bytes(edit dst:,pos: 0,s: b"image-set() is not implemented; `background-image` takes a gradient")
+	if code==5: return num_bytes(edit dst:,pos: 0,s: b"cross-fade() is not implemented; `background-image` takes a gradient")
+	if code==6: return num_bytes(edit dst:,pos: 0,s: b"expected none, or linear-gradient(\xe2\x80\xa6), radial-gradient(\xe2\x80\xa6) or conic-gradient(\xe2\x80\xa6) with at least two colour stops")
+	if code==7: return num_bytes(edit dst:,pos: 0,s: b"at most four background layers")
+	if code==8: return num_bytes(edit dst:,pos: 0,s: b"one gradient as a mask: several mask layers are not implemented")
+	if code==9: return num_bytes(edit dst:,pos: 0,s: b"`in` names a color space to interpolate in, as `in oklch` or `in oklch longer hue`")
+	if code==10: return num_bytes(edit dst:,pos: 0,s: b"`in` goes with the gradient's shape, before the first color stop")
+	if code==11: return num_bytes(edit dst:,pos: 0,s: b"a direction is `to` and a side or corner, as `to top` or `to bottom right`")
+	if code==12: return num_bytes(edit dst:,pos: 0,s: b"`from` takes an angle, as `from 90deg`")
+	if code==13: return num_bytes(edit dst:,pos: 0,s: b"a conic gradient starts with `from <angle>` and `at <position>`")
+	if code==14: return num_bytes(edit dst:,pos: 0,s: b"a radial gradient starts with circle or ellipse, an extent keyword or radii, and `at` a position")
+	if code==15: return num_bytes(edit dst:,pos: 0,s: b"a radial gradient's radius is not negative")
+	if code==16: return num_bytes(edit dst:,pos: 0,s: b"a radial gradient's radius is px or % (or unitless zero); other lengths are not implemented")
+	if code==17: return num_bytes(edit dst:,pos: 0,s: b"a radial gradient's size is an extent keyword or radii, not both")
+	if code==18: return num_bytes(edit dst:,pos: 0,s: b"a circle's radius is a px length, not a percentage")
+	if code==19: return num_bytes(edit dst:,pos: 0,s: b"an ellipse's size is two radii, horizontal then vertical, as `ellipse 120% 90%`")
+	if code==20: return num_bytes(edit dst:,pos: 0,s: b"a circle's size is one radius, as `circle 40px`")
+	if code==21: return num_bytes(edit dst:,pos: 0,s: b"colour hints (a lone position between stops) are not implemented")
+	if code==22: return num_bytes(edit dst:,pos: 0,s: b"a stop's colour is a CSS colour (hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`) or `light-dark(a, b)`")
+	if code==23: return num_bytes(edit dst:,pos: 0,s: b"a color in a profile's space (`color(--name \xe2\x80\xa6)`) is drawn by the platform and never mixed: not in a gradient")
+	if code==24: return num_bytes(edit dst:,pos: 0,s: b"a stop's position is from 0% to 100%; positions past the ends are not implemented")
+	if code==25: return num_bytes(edit dst:,pos: 0,s: b"a stop's position is a percentage or a px length (or unitless zero); other lengths are not implemented")
+	if code==26: return num_bytes(edit dst:,pos: 0,s: b"a conic stop's position is a percentage or an angle")
+	if code==27: return num_bytes(edit dst:,pos: 0,s: b"a gradient needs at least two colour stops")
+	if code==28: return num_bytes(edit dst:,pos: 0,s: b"a gradient takes at most 64 colour stops")
+	if code==29: return num_bytes(edit dst:,pos: 0,s: b"negative radial length stops are not implemented")
+	if code==30: return num_bytes(edit dst:,pos: 0,s: b"a position is one or two of left/center/right, top/center/bottom, px or %")
+	if code==31: return num_bytes(edit dst:,pos: 0,s: b"a position of three or four values is not implemented; give one or two")
+	return 0

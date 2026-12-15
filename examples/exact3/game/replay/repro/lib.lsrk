@@ -1,0 +1,3 @@
+// Provider required by game/replay/src/lib.rs. Only resolution is tested.
+pub fn gr_need_lib(handle: u32) -> u32:
+	return gc_sim_load(handle)

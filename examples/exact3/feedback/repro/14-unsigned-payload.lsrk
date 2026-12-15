@@ -1,0 +1,3 @@
+sum Width:
+	Definite(raw: u32)
+	Auto

@@ -1,0 +1,422 @@
+@export_abi
+pub fn test_sc_seal_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,16]=fixed_new()
+  if sc_same(a: b"abc",b: b"abcx"): return false
+  if sc_gcm(opening: false,key: b"0123456789abcdef",iv: b"0123456789ab",aad: b"",data: b"x",edit dst: dst.as_mut_slice())!=99: return false
+  if sc_gcm(opening: true,key: b"",iv: b"",aad: b"",data: b"123456789012345",edit dst: dst.as_mut_slice())!=1: return false
+  if sc_gcm(opening: true,key: b"",iv: b"",aad: b"",data: b"1234567890123456",edit dst: dst.as_mut_slice())!=2: return false
+  if sc_gcm(opening: true,key: b"0123456789abcdef",iv: b"",aad: b"",data: b"1234567890123456",edit dst: dst.as_mut_slice())!=3: return false
+  let tag: Slice[u8]=b"\x58\xe2\xfc\xce\xfa\x7e\x30\x61\x36\x7f\x1d\x57\xa4\xe7\x45\x5a"
+  var zero: FixedArray[u8,16]=fixed_new()
+  return sc_gcm(opening: true,key: zero.as_slice(),iv: zero.as_slice().take(12),aad: b"",data: tag,edit dst: dst.as_mut_slice().take_mut(0))==0
+
+@export_abi
+pub fn test_sc_seed_limits() -> bool:
+  facets no_gc, fuel
+  var seed: FixedArray[u8,32]=fixed_new()
+  var key: FixedArray[u8,32]=fixed_new()
+  var sig: FixedArray[u8,64]=fixed_new()
+  if sc_seed(ok: false,seed: b"",edit dst: key.as_mut_slice().take_mut(0))!=9: return false
+  if sc_seed(ok: true,seed: b"",edit dst: key.as_mut_slice().take_mut(0))!=10: return false
+  if sc_seed(ok: true,seed: seed.as_slice(),edit dst: key.as_mut_slice().take_mut(31))!=99: return false
+  if sc_seed(ok: true,seed: seed.as_slice(),edit dst: key.as_mut_slice())!=0: return false
+  if sc_ed_sign(seed: b"",key: key.as_slice(),msg: b"",edit dst: sig.as_mut_slice())!=10: return false
+  if sc_ed_sign(seed: seed.as_slice(),key: b"",msg: b"",edit dst: sig.as_mut_slice().take_mut(0))!=10: return false
+  if sc_ed_sign(seed: seed.as_slice(),key: key.as_slice(),msg: b"",edit dst: sig.as_mut_slice().take_mut(63))!=99: return false
+  return true
+
+@export_abi
+pub fn test_sc_display_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  if sc_text(edit dst: dst.as_mut_slice(),at: 32,s: b"")!=32: return false
+  if sc_text(edit dst: dst.as_mut_slice(),at: 33,s: b"")!=4294967295: return false
+  if sc_error(code: 1,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())!=4294967295: return false
+  if sc_error(code: 20,got: 0,expected: 0,detail: b"x",edit dst: dst.as_mut_slice())!=4294967295: return false
+  return sc_error(code: 22,got: 0,expected: 0,detail: b"\xff",edit dst: dst.as_mut_slice())==4294967295
+
+@export_abi
+pub fn test_sc_hkdf_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  if sc_hmac(hash: 0,key: b"",data: b"",edit dst: dst.as_mut_slice())!=5: return false
+  if sc_hmac(hash: 0,key: b"x",data: b"",edit dst: dst.as_mut_slice())!=99: return false
+  if sc_hmac(hash: 256,key: b"x",data: b"",edit dst: dst.as_mut_slice().take_mut(31))!=99: return false
+  if sc_hmac(hash: 256,key: b"x",data: b"",edit dst: dst.as_mut_slice())!=0: return false
+  if sc_verify(hash: 256,key: b"",data: b"",tag: b"")!=5: return false
+  if sc_derive(pbkdf: false,hash: 0,key: b"",salt: b"",info: b"",iterations: 0,amount: 0,edit dst: dst.as_mut_slice())!=99: return false
+  if sc_derive(pbkdf: false,hash: 256,key: b"",salt: b"",info: b"",iterations: 0,amount: 8160,edit dst: dst.as_mut_slice())!=99: return false
+  if sc_derive(pbkdf: false,hash: 256,key: b"",salt: b"",info: b"",iterations: 0,amount: 0x100000001,edit dst: dst.as_mut_slice())!=8: return false
+  if sc_derive(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 0,amount: 0,edit dst: dst.as_mut_slice())!=6: return false
+  if sc_derive(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 0x100000001,edit dst: dst.as_mut_slice())!=99: return false
+  return sc_derive(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 32,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_sc_scalar_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var z: FixedArray[u8,32]=fixed_new()
+  if sc_p_sign(secret: b"",msg: b"",edit dst: dst.as_mut_slice().take_mut(0))!=11: return false
+  if sc_p_sign(secret: SC_N,msg: b"",edit dst: dst.as_mut_slice())!=11: return false
+  if sc_p_sign(secret: z.as_slice(),msg: b"",edit dst: dst.as_mut_slice())!=11: return false
+  if sc_p_sign(secret: SC_GX,msg: b"",edit dst: dst.as_mut_slice().take_mut(63))!=99: return false
+  if sc_p_verify(key: b"",msg: b"",sig: b""): return false
+  return sc_p_sign(secret: SC_GX,msg: b"",edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_sc_display_reason1() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,42]=fixed_new()
+  let n=sc_error(code: 1,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==42 and dst.as_slice().eq_at(0,b"ciphertext shorter than authentication tag")
+
+@export_abi
+pub fn test_sc_display_reason4() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,29]=fixed_new()
+  let n=sc_error(code: 4,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==29 and dst.as_slice().eq_at(0,b"AES-GCM authentication failed")
+
+@export_abi
+pub fn test_sc_display_reason6() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,30]=fixed_new()
+  let n=sc_error(code: 6,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==30 and dst.as_slice().eq_at(0,b"PBKDF2 iterations must be >= 1")
+
+@export_abi
+pub fn test_sc_display_reason7() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  let n=sc_error(code: 7,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==32 and dst.as_slice().eq_at(0,b"PBKDF2 output_bytes must be >= 1")
+
+@export_abi
+pub fn test_sc_display_reason9() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,39]=fixed_new()
+  let n=sc_error(code: 9,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==39 and dst.as_slice().eq_at(0,b"OS CSPRNG failed for Ed25519 generation")
+
+@export_abi
+pub fn test_sc_display_reason10() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,20]=fixed_new()
+  let n=sc_error(code: 10,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==20 and dst.as_slice().eq_at(0,b"invalid Ed25519 seed")
+
+@export_abi
+pub fn test_sc_display_reason12() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,33]=fixed_new()
+  let n=sc_error(code: 12,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==33 and dst.as_slice().eq_at(0,b"unexpected P-256 signature length")
+
+@export_abi
+pub fn test_sc_display_reason99() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,27]=fixed_new()
+  let n=sc_error(code: 99,got: 0,expected: 0,detail: b"",edit dst: dst.as_mut_slice())
+  return n==27 and dst.as_slice().eq_at(0,b"insufficient output storage")
+
+@export_abi
+pub fn test_vendor_text() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,4]=fixed_new()
+  if base_find(s: b"abb",needle: b"bb",start: 0)!=1: return false
+  if base_case(s: b"A\xce\xa3Z",upper: false,edit dst: dst.as_mut_slice())!=4: return false
+  if not dst.as_slice().eq_at(0,b"a\xcf\x83z"): return false
+  return base_case(s: b"ab",upper: true,edit dst: dst.as_mut_slice().take_mut(1))==-1
+
+@export_abi
+pub fn test_vendor_sha() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32,25]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  var hex: FixedArray[u8,64]=fixed_new()
+  if gr_sha_init(edit h: h.as_mut_slice()): return false
+  if not gr_sha256(s: b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",edit dst: dst.as_mut_slice()): return false
+  if gr_hex_digest(s: dst.as_slice().take(31),edit dst: hex.as_mut_slice()): return false
+  if gr_hex_digest(s: dst.as_slice(),edit dst: hex.as_mut_slice().take_mut(63)): return false
+  if not gr_hex_digest(s: dst.as_slice(),edit dst: hex.as_mut_slice()): return false
+  return hex.as_slice().eq_at(0,b"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+
+@export_abi
+pub fn test_sc_hkdf_short() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,63]=fixed_new()
+  return sc_wide(prefix: b"",head: b"",data: b"",tail: b"",short: false,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_sc_scalar_pair() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,128]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_N)
+  w[72]=1
+  if sc_components(w:,r: 72,s: 80) or sc_components(w:,r: 80,s: 72): return false
+  let _=sc_load(edit w:,n: 8,d: 80,s: SC_N)
+  if sc_components(w:,r: 72,s: 80) or sc_components(w:,r: 80,s: 72): return false
+  var sig: FixedArray[u8,64]=fixed_new()
+  sig[31]=1
+  if sc_p_verify(key: b"",msg: b"",sig: sig.as_slice()): return false
+  sig[63]=1
+  return not sc_p_verify(key: b"",msg: b"",sig: sig.as_slice())
+
+@export_abi
+pub fn test_sc_pverify_points() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,160]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_P)
+  if sc_field(edit w:,a: 104,bytes: SC_P): return false
+  if sc_public(edit w:,key: b""): return false
+  var key: FixedArray[u8,33]=fixed_new()
+  key[0]=2
+  for i in 0..<32:
+    key[i+1]=SC_P[i]
+  if sc_public(edit w:,key: key.as_slice()): return false
+  key[0]=6
+  for i in 0..<32:
+    key[i+1]=SC_GX[i]
+  if sc_public(edit w:,key: key.as_slice()): return false
+  var dst: FixedArray[u8,32]=fixed_new()
+  var s: FixedArray[u32,16]=fixed_new()
+  if sc_point(s: s.as_slice(),u: 0,v: 0,key: b"",edit dst: dst.as_mut_slice()): return false
+  s[0]=1
+  s[8]=1
+  if sc_point(s: s.as_slice(),u: 0,v: 8,key: key.as_slice(),edit dst: dst.as_mut_slice()): return false
+  key[0]=2
+  if sc_point(s: s.as_slice(),u: 0,v: 8,key: key.as_slice(),edit dst: dst.as_mut_slice()): return false
+  key[0]=3
+  if not sc_point(s: s.as_slice(),u: 0,v: 8,key: key.as_slice(),edit dst: dst.as_mut_slice()): return false
+  // Doubling the identity preserves its representation.
+  w[64]=1
+  let _=sc_double(edit w:)
+  return w[64]==1 and w[80]==0
+
+@export_abi
+pub fn test_sc_edverify_range() -> bool:
+  facets no_gc, fuel
+  var f: FixedArray[u64,405]=fixed_new()
+  f[0]=131053
+  for i in 1..<15:
+    f[i]=131071
+  let _=trust_reduce(edit f:,at: 0)
+  if f[0]!=0 or f[14]!=0: return false
+  var key: FixedArray[u8,32]=fixed_new()
+  key[0]=2
+  if trust_init_point(edit f:,key: key.as_slice()): return false
+  var rem: FixedArray[u8,32]=fixed_new()
+  let order: Slice[u8]=b"\xed\xd3\xf5\x5c\x1a\x63\x12\x58\xd6\x9c\xf7\xa2\xde\xf9\xde\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10"
+  if trust_scalar(data: order,start: 0,n: 256,edit rem: rem): return false
+  return not sc_ed_verify(key: b"",msg: b"",sig: b"")
+
+@export_abi
+pub fn test_sc_hash_length() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32,26]=fixed_new()
+  let _=gr_sha_init(edit h: h.as_mut_slice())
+  if not gr_sha_u64(edit h: h.as_mut_slice(),v: 0x1020304050607080): return false
+  return h[8]==8 and h[10]==0x80706050 and h[11]==0x40302010
+
+@export_abi
+pub fn test_sc_rsa_der() -> bool:
+  facets no_gc, fuel
+  var long: FixedArray[u8,131]=fixed_new()
+  long[0]=48
+  long[1]=129
+  long[2]=128
+  if sc_der(s: long.as_slice(),at: 0,tag: 48)!=0x300000083: return false
+  if sc_der(s: b"\x30\x00",at: 0,tag: 48)!=0 or sc_der(s: b"\x30\x01",at: 0,tag: 48)!=0: return false
+  if sc_der(s: b"",at: 0,tag: 2)!=0 or sc_der(s: b"",at: 1,tag: 2)!=0: return false
+  if sc_der(s: b"\x02",at: 0,tag: 2)!=0 or sc_der(s: b"\x03\x01\x01",at: 0,tag: 2)!=0: return false
+  if sc_der(s: b"\x02\x81",at: 0,tag: 2)!=0 or sc_der(s: b"\x02\x81\x01\x01",at: 0,tag: 2)!=0: return false
+  if sc_der(s: b"\x02\x82\x00\x01\x01",at: 0,tag: 2)!=0 or sc_der(s: b"\x02\x80",at: 0,tag: 2)!=0: return false
+  if sc_der(s: b"\x02\x01\x80",at: 0,tag: 2)!=0 or sc_der(s: b"\x02\x01\x00",at: 0,tag: 2)!=0: return false
+  if sc_der(s: b"\x02\x02\x00\x7f",at: 0,tag: 2)!=0 or sc_der(s: b"\x02\x02\x00\x80",at: 0,tag: 2)!=0x300000004: return false
+  return not sc_rsa(pss: false,key: b"\x30\x03\x02\x01\xff",msg: b"",sig: b"")
+
+@export_abi
+pub fn test_sc_rsa_bounds() -> bool:
+  facets no_gc, fuel
+  var modulus: FixedArray[u8,1025]=fixed_new()
+  for i in 0..<1025:
+    modulus[i]=255
+  modulus[255]=254
+  if sc_rsa_key(modulus: modulus.as_slice().take(256),exp: b"\x03",sig: modulus.as_slice().take(256)): return false
+  modulus[255]=255
+  let m=modulus.as_slice()
+  if sc_rsa_key(modulus: m,exp: b"\x03",sig: m): return false
+  if sc_rsa_key(modulus: m.take(255),exp: b"\x03",sig: m.take(255)): return false
+  if not sc_rsa_key(modulus: m.take(1024),exp: b"\x01\xff\xff\xff\xff",sig: m.take(1024)): return false
+  let small=m.take(256)
+  if sc_rsa_key(modulus: small,exp: b"\x03",sig: m.take(255)): return false
+  if sc_rsa_key(modulus: small,exp: b"\x02",sig: small) or sc_rsa_key(modulus: small,exp: b"\x04",sig: small): return false
+  if sc_rsa_key(modulus: small,exp: b"\x01",sig: small) or sc_rsa_key(modulus: small,exp: b"\x02\x00\x00\x00\x01",sig: small): return false
+  if sc_rsa_key(modulus: small,exp: b"\x00\x00\x00\x00\x00\x03",sig: small): return false
+  if not sc_rsa_key(modulus: small,exp: b"\x03",sig: small): return false
+  var w: FixedArray[u32,9]=fixed_new()
+  w[0]=17
+  if sc_rsa_range(w: w.as_slice(),n: 1): return false
+  w[8]=17
+  if sc_rsa_range(w: w.as_slice(),n: 1): return false
+  w[8]=16
+  return sc_rsa_range(w: w.as_slice(),n: 1)
+
+@export_abi
+pub fn test_sc_rsa_pkcs_padding() -> bool:
+  facets no_gc, fuel
+  var em: FixedArray[u8,256]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  em[1]=1
+  if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  for i in 2..<204:
+    em[i]=255
+  if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  let prefix: Slice[u8]=b"\x00\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00\x04\x20"
+  for i in 0..<20:
+    em[204+i]=prefix[i]
+  if not sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  em[1]=0
+  if sc_v15(em: em.as_slice(),digest: digest.as_slice()): return false
+  em[1]=1
+  em[3]=0
+  return not sc_v15(em: em.as_slice(),digest: digest.as_slice())
+
+// Construct an encoded message directly. RSA exponentiation would mask
+// malformed internal padding behind an unrelated signature failure.
+@export_abi
+pub fn test_sc_rsa_pss_padding() -> bool:
+  facets no_gc, fuel
+  var em: FixedArray[u8,257]=fixed_new()
+  var zero: FixedArray[u8,72]=fixed_new()
+  var h: FixedArray[u8,32]=fixed_new()
+  let _=gr_sha256(s: zero.as_slice(),edit dst: h.as_mut_slice())
+  var block: FixedArray[u8,36]=fixed_new()
+  var mask: FixedArray[u8,32]=fixed_new()
+  for i in 0..<32:
+    block[i]=h[i]
+    em[224+i]=h[i]
+  for j in 0..<7:
+    block[35]=as_u8(j)
+    let _=gr_sha256(s: block.as_slice(),edit dst: mask.as_mut_slice())
+    for i in 0..<32:
+      if j*32+i<223: em[1+j*32+i]=mask[i]
+  em[191]=em[191]^1
+  em[256]=188
+  let d=zero.as_slice().take(32)
+  if not sc_pss(em: em.as_slice(),digest: d,first: 1): return false
+  em[0]=1
+  if sc_pss(em: em.as_slice(),digest: d,first: 1): return false
+  em[1]=em[1]&127
+  if not sc_pss(em: em.as_slice().tail(1),digest: d,first: 128): return false
+  em[1]=em[1]|128
+  if sc_pss(em: em.as_slice().tail(1),digest: d,first: 128): return false
+  em[1]=em[1]&127
+  em[256]=0
+  if sc_pss(em: em.as_slice().tail(1),digest: d,first: 128): return false
+  em[256]=188
+  em[191]=em[191]^1
+  return not sc_pss(em: em.as_slice().tail(1),digest: d,first: 128)
+
+@export_abi
+pub fn test_sc_seed_pair() -> bool:
+  facets no_gc, fuel
+  var pair: FixedArray[u8,64]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  if sc_pair_new(ok: false,seed: b"",edit pair: pair.as_mut_slice().take_mut(0))!=9: return false
+  if sc_pair_new(ok: true,seed: b"",edit pair: pair.as_mut_slice().take_mut(0))!=10: return false
+  if sc_pair_new(ok: true,seed: SC_GX,edit pair: pair.as_mut_slice().take_mut(63))!=99: return false
+  var oversize: FixedArray[u8,65]=fixed_new()
+  if sc_pair_new(ok: true,seed: SC_GX,edit pair: oversize.as_mut_slice())!=99: return false
+  if sc_pair_sign(pair: oversize.as_slice(),msg: b"",edit dst: dst.as_mut_slice())!=10: return false
+  if sc_pair_public(pair.as_slice().take(63))!=0 or sc_pair_sign(pair: b"",msg: b"",edit dst: dst.as_mut_slice())!=10: return false
+  if sc_pair_debug(pair: b"",pretty: false,edit dst: dst.as_mut_slice())!=4294967295: return false
+  if sc_pair_new(ok: true,seed: SC_GX,edit pair: pair.as_mut_slice())!=0: return false
+  if not sc_same(a: pair.as_slice().take(32),b: SC_GX) or sc_pair_public(pair.as_slice())!=0x2000000020: return false
+  let a=sc_pair_debug(pair: pair.as_slice(),pretty: true,edit dst: dst.as_mut_slice())
+  if not sc_same(a: dst.as_slice().take(a),b: b"Ed25519SeedKeyPair {\n    public_len: 32,\n}"): return false
+  let b=sc_pair_debug(pair: pair.as_slice(),pretty: false,edit dst: dst.as_mut_slice())
+  return sc_same(a: dst.as_slice().take(b),b: b"Ed25519SeedKeyPair { public_len: 32 }")
+
+@export_abi
+pub fn test_sc_scalar_retry() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,128]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_N)
+  if SC_MAX_SIGN_ATTEMPTS!=128: return false
+  w[80]=1
+  if sc_scalar(w:,a: 72): return false
+  w[72]=1
+  w[80]=0xffffffff
+  if not sc_scalar(w:,a: 72): return false
+  w[95]=0xffffffff
+  let _=sc_load_r(edit w:,x: SC_GX)
+  if w[95]!=0x6b17d1f2: return false
+  dst[31]=1
+  if sc_read_signature(edit w:,sig: dst.as_slice()): return false
+  if sc_publish(w:,edit dst: dst.as_mut_slice()) or dst[0]!=0 or dst[31]!=1: return false
+  w[112]=1
+  if not sc_publish(w:,edit dst: dst.as_mut_slice()): return false
+  return sc_read_signature(edit w:,sig: dst.as_slice()) and dst[63]==1
+
+@export_abi
+pub fn test_sc_high_counters() -> bool:
+  facets no_gc, fuel
+  // Independent OpenSSL AES-128-ECB of 96 zero bits followed by the
+  // counter 10000001, 10000002 or ffffffff (hex), under a zero key.
+  var zero: FixedArray[u8,16]=fixed_new()
+  let key=zero.as_slice()
+  let iv=key.take(12)
+  var state: FixedArray[u64,3]=fixed_new()
+  var storage: FixedArray[u8,32]=fixed_new()
+  let dst=storage.as_mut_slice()
+  let w=state.as_mut_slice()
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w.take_mut(2),edit dst:)!=99: return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: b"",last: false,edit state: w,edit dst:)!=99: return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: iv,last: false,edit state: w,edit dst:)!=99: return false
+  w[2]=1
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=99: return false
+  w[2]=4294967280
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=0: return false
+  if w[2]!=4294967296 or not dst.eq_at(0,b"\x6a\xf5\x7a\x8e\x5e\xfe\x6e\xb5\xfa\xb4\xcf\x19\x2a\x28\x5a\x43"): return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=0: return false
+  if not dst.eq_at(0,b"\x22\x20\x08\xfb\x0d\x6a\xcd\x60\x95\x76\x13\x86\xf6\x04\x75\x68"): return false
+  w[2]=68719476688
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: key,last: true,edit state: w,edit dst:)!=0: return false
+  if not dst.eq_at(0,b"\x28\xc1\x63\x80\xc4\x91\x08\x8c\xa0\x19\xf8\xa7\x68\x53\xb1\xe8"): return false
+  if sc_gcm_part(opening: false,key:,iv:,aad: b"",data: b"x",last: true,edit state: w,edit dst:)!=13: return false
+  if sc_gcm_part(opening: true,key:,iv:,aad: b"",data: key,last: false,edit state: w,edit dst:)!=4: return false
+  return sc_error(code: 13,got: 0,expected: 0,detail: b"",edit dst:)==19 and dst.eq_at(0,b"AES-GCM seal failed")
+
+@export_abi
+pub fn test_sc_window_bounds() -> bool:
+  facets no_gc, fuel
+  var storage: FixedArray[u8,64]=fixed_new()
+  let dst=storage.as_mut_slice()
+  if sc_pb_limit(256)!=137438953440 or sc_pb_limit(384)!=206158430160 or sc_pb_limit(512)!=274877906880: return false
+  if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 1,edit dst:)!=99: return false
+  if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 137438953472,edit dst:)!=99: return false
+  if sc_derive_at(pbkdf: true,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 33,offset: 137438953408,edit dst:)!=99: return false
+  return sc_derive_at(pbkdf: false,hash: 256,key: b"",salt: b"",info: b"",iterations: 1,amount: 1,offset: 32,edit dst:)==99
+
+@export_abi
+pub fn test_sc_compact_even() -> bool:
+  facets no_gc, fuel
+  // At X=0, the smaller square root of B is even. An odd-parity
+  // interpretation of tag 05 would select the opposite valid point.
+  var words: FixedArray[u32,160]=fixed_new()
+  let w=words.as_mut_slice()
+  let _=sc_context(edit w:,n: 8,modulus: SC_P)
+  var key: FixedArray[u8,33]=fixed_new()
+  key[0]=5
+  if not sc_public(edit w:,key: key.as_slice()): return false
+  let _=sc_mont(edit w:,n: 8,d: 128,a: 112,b: 16)
+  var y: FixedArray[u8,32]=fixed_new()
+  let _=sc_store(w:,a: 128,edit dst: y.as_mut_slice())
+  return y.as_slice().eq_at(0,b"\x66\x48\x5c\x78\x0e\x2f\x83\xd7\x24\x33\xbd\x5d\x84\xa0\x6b\xb6\x54\x1c\x2a\xf3\x1d\xae\x87\x17\x28\xbf\x85\x6a\x17\x4f\x93\xf4")

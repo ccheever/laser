@@ -1,0 +1,188 @@
+// Input 123 is the transport body. Keep the receipt clock independent
+// from the exchange start and recheck before each publication boundary.
+fn oa_answer(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8],refresh: bool) -> u32:
+  facets no_gc, fuel
+  let x=m[OA_REPLY]
+  var t: FixedArray[u64,7]=fixed_new()
+  if not oa_token(s: d.tail(oa_at(x)).take(oa_len(x)),edit t: t.as_mut_slice(),edit dst: w): return OA_InvalidTokenResponse
+  for i in 0..<4:
+    let y=t[i]
+    m[OA_ACCESS+i]=0
+    if y!=0:
+      if not oa_save(edit m:,edit d:,k: OA_ACCESS+i,s: w.tail(oa_at(y)).take(oa_len(y))): return OA_Storage
+  m[12]=0
+  m[13]=0
+  if t[5]!=0:
+    if t[4]==0 and not refresh: return OA_ExpiredToken
+    var start=m[28]
+    var bad=m[29]
+    if m[32]!=0:
+      start=m[33]
+      bad=m[34]
+    if bad!=0 or t[4]>(OA_MAX-start)/1000000000: return OA_InvalidTokenResponse
+    m[12]=2
+    m[13]=start+t[4]*1000000000
+  if refresh:
+    if not oa_eq(d:,x: m[OA_PROVIDER],y: m[56]) or not oa_eq(d:,x: m[OA_SUBJECT],y: m[57]): return OA_InvalidTokenResponse
+  else:
+    if oa_within(d:,issuer: m[OA_PROVIDER],subject: m[OA_SUBJECT],a: m[OA_CODE],b: m[OA_VERIFIER]): return OA_InvalidTokenResponse
+    if not oa_eq(d:,x: m[OA_PROVIDER],y: m[OA_ISSUER]): return OA_IssuerMismatch
+  return 0
+
+fn oa_new_login(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8],refresh: bool) -> u32:
+  facets no_gc, fuel
+  m[84]=1
+  m[86]=0
+  if m[48]==1: m[86]=1-m[50]
+  m[87]=0
+  if refresh:
+    if m[51]==OA_MAX: return OA_GenerationExhausted
+    m[87]=m[51]+1
+    m[85]=m[49]
+  m[88]=m[12]
+  m[89]=m[13]
+  m[90]=0
+  m[91]=m[OA_SECRET]
+  m[92]=m[OA_PROVIDER]
+  m[93]=m[OA_SUBJECT]
+  m[94]=m[OA_CLIENT]
+  m[95]=0
+  let token=m[OA_REFRESH]
+  if token!=0:
+    if not oa_digest(s: d.tail(oa_at(token)).take(oa_len(token)),edit dst: w): return OA_Storage
+    let _=oa_save(edit m:,edit d:,k: 95,s: w.take(64))
+  let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_NEXT,k: OA_RAW)
+  let raw=m[OA_RAW]
+  let a=m[OA_ACCESS]
+  if not oa_hash(a: d.tail(oa_at(raw)).take(oa_len(raw)),b: d.tail(oa_at(a)).take(oa_len(a)),identity: false,edit dst: w): return OA_Storage
+  w[64]=10
+  let n=gr_put(edit dst: w,p: 65,s: d.tail(oa_at(a)).take(oa_len(a)))
+  let _=oa_save(edit m:,edit d:,k: OA_TAGGED,s: w.take(n))
+  return 0
+
+fn oa_prewrite(edit m: Slice[u64],e: u32) -> u32:
+  if oa_retry_storage(e):
+    let expiry=oa_expired(m)
+    if expiry!=0: return oa_done(edit m:,e: expiry)
+    m[9]=2
+  return oa_done(edit m:,e:)
+
+fn oa_install(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pc=m[1]
+  let e=as_u32(m[2])
+  if pc==90: return oa_done(edit m:,e: 0)
+  if pc==91:
+    if e!=0: return oa_done(edit m:,e:)
+    if m[35]!=0:
+      let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_OLD,k: OA_VALUE)
+      return oa_issue(edit m:,pc: 92,action: 15)
+    let reason=as_u32(m[36])
+    return oa_done(edit m:,e: reason)
+  if pc==92:
+    if e==OA_StorageIndeterminate: m[7]=1
+    if e!=0: return oa_done(edit m:,e:)
+    let _=oa_copy(edit m:,dst: OA_LIVE,src: OA_OLD)
+    let reason=as_u32(m[36])
+    return oa_done(edit m:,e: reason)
+  if e!=0:
+    if pc<86: return oa_prewrite(edit m:,e:)
+    if pc==86:
+      if e==OA_StorageIndeterminate:
+        m[7]=1
+        return oa_done(edit m:,e:)
+      return oa_prewrite(edit m:,e:)
+    if m[35]!=0 or (pc==89 and e==OA_StorageIndeterminate): m[7]=1
+    if pc==87 and m[35]==0 and e!=OA_StorageIndeterminate: return oa_prewrite(edit m:,e:)
+    return oa_done(edit m:,e:)
+  if pc==80: return oa_issue(edit m:,pc: 81,action: 14)
+  if pc==81:
+    let error=oa_current(edit m:,edit d:,edit w:)
+    if error!=0: return oa_prewrite(edit m:,e: error)
+    if m[11]!=m[49]: return oa_done(edit m:,e: OA_StaleGeneration)
+    let expiry=oa_expired(m)
+    if expiry!=0: return oa_done(edit m:,e: expiry)
+    var rev=m[4]
+    if m[49]>rev: rev=m[49]
+    if rev==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+    m[85]=rev+1
+    m[35]=1
+    m[86]=0
+    if m[48]==1:
+      m[35]=0
+      m[86]=1-m[50]
+      let binding=m[55]
+      let slot=m[50]
+      let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
+      return oa_issue(edit m:,pc: 82,action: 5)
+  if pc==82:
+    m[OA_PREV]=oa_access(r: m.tail(OA_LIVE),d:,x: m[OA_REPLY],edit w:)
+    if m[OA_PREV]==0: return oa_done(edit m:,e: OA_CredentialRecovery)
+    m[OA_PREV_REFRESH]=0
+    if m[59]!=0:
+      let binding=m[55]
+      let slot=m[50]
+      let _=oa_slot(edit m:,edit d:,binding:,kind: 1,slot:)
+      return oa_issue(edit m:,pc: 83,action: 5)
+  if pc==83:
+    if not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59]): return oa_done(edit m:,e: OA_CredentialRecovery)
+    m[OA_PREV_REFRESH]=m[OA_REPLY]
+  if pc==82 or pc==83:
+    if oa_within(d:,issuer: m[OA_PROVIDER],subject: m[OA_SUBJECT],a: m[OA_PREV],b: m[OA_PREV_REFRESH]): return oa_done(edit m:,e: OA_InvalidTokenResponse)
+  if pc<=83:
+    let binding=m[OA_SECRET]
+    let slot=m[86]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
+    return oa_issue(edit m:,pc: 84,action: 5)
+  if pc==84:
+    let x=m[OA_REPLY]
+    m[OA_PREV]=x
+    let n=gr_find(s: d.tail(oa_at(x)).take(oa_len(x)),c: 10)
+    if n<oa_len(x): m[OA_PREV]=oa_span(p: oa_at(x)+n+1,n: oa_len(x)-n-1)
+    let binding=m[OA_SECRET]
+    let slot=m[86]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 1,slot:)
+    return oa_issue(edit m:,pc: 85,action: 5)
+  if pc==85:
+    if oa_within(d:,issuer: m[OA_PROVIDER],subject: m[OA_SUBJECT],a: m[OA_PREV],b: m[OA_REPLY]): return oa_done(edit m:,e: OA_InvalidTokenResponse)
+    let error=oa_new_login(edit m:,edit d:,edit w:,refresh: false)
+    if error!=0: return oa_prewrite(edit m:,e: error)
+    if m[35]!=0:
+      let _=oa_copy(edit m:,dst: OA_OLD,src: OA_LIVE)
+      let _=oa_zero(edit m:,at: OA_READ)
+      m[72]=2
+      m[73]=m[85]
+      m[78]=1
+      m[79]=m[OA_SECRET]
+      let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_READ,k: OA_VALUE)
+      return oa_issue(edit m:,pc: 86,action: 15)
+  if pc==86:
+    let _=oa_copy(edit m:,dst: OA_LIVE,src: OA_READ)
+  if pc==85 or pc==86:
+    let binding=m[91]
+    let slot=m[86]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
+    m[OA_VALUE]=m[OA_TAGGED]
+    return oa_issue(edit m:,pc: 87,action: 6)
+  if pc==87:
+    let binding=m[91]
+    let slot=m[86]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 1,slot:)
+    m[OA_VALUE]=m[OA_REFRESH]
+    return oa_issue(edit m:,pc: 88,action: 6)
+  if pc==88:
+    m[OA_VALUE]=m[OA_RAW]
+    return oa_issue(edit m:,pc: 89,action: 7)
+  if m[3]==0:
+    let binding=m[91]
+    let slot=m[86]
+    if m[36]==0: m[36]=4
+    return oa_clear(edit m:,edit d:,binding:,slot:,after: 91)
+  let _=oa_copy(edit m:,dst: OA_LIVE,src: OA_NEXT)
+  m[4]=m[49]
+  let _=oa_project(edit m:,edit d:)
+  if m[35]==0:
+    let binding=m[55]
+    let slot=as_u64(1)-m[50]
+    return oa_clear(edit m:,edit d:,binding:,slot:,after: 90)
+  return oa_done(edit m:,e: 0)

@@ -1,0 +1,9 @@
+pub fn la_jobs_bench(n, initial: u32) -> u64:
+	facets fuel
+	var b=la_budget_new(initial)
+	var count: u32=0
+	for i in 0..<n:
+		var c=la_layout_checkpoints_poll(b)
+		if la_layout_checkpoints_charge(edit c:): count=count+1
+		b=la_layout_checkpoints_restore(c)
+	return (as_u64(b.remaining)<<32)|as_u64(count)

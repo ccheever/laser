@@ -1,3 +1,6 @@
+mod typed;
+mod bench;
+mod native;
 mod ports;
 mod source;
 include!(concat!(env!("S"), "/native/collection.rs"));
@@ -12,7 +15,11 @@ fn rng(seed: &mut u64) -> u32 {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench::run();
+    }
     let mut seed = 0x7d529acab78c87c3;
+    let mut count = 0;
     for i in 0..10000 {
         let mut pick = || match rng(&mut seed) % 8 {
             0 => u32::MAX,
@@ -20,6 +27,9 @@ fn main() {
             x => x - 2,
         };
         let [a, b, c, d] = [pick(), pick(), pick(), pick()];
+        let range = R::new(a,b);
+        assert_eq!(ffi::ca_format_query(a,b,c,false).unwrap(), range.is_valid());
+        assert_eq!(ffi::ca_format_query(a,b,c,true).unwrap(), range.reads(c));
         let expected = match R::check_rollback_compatible(R::new(a, b), R::new(c, d)) {
             Ok(()) => 0,
             Err(InvalidRange) => 1,
@@ -33,16 +43,30 @@ fn main() {
             e => panic!("{e:?}"),
         };
         assert_eq!(ffi::ca_rollback(a, b, c, d).unwrap(), expected, "case {i}");
+        count += 1;
     }
-    println!("10000 rollback pairs");
+    println!("{count} rollback pairs");
+    let mut scalars = 0;
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let mut utf8 = [0; 4];
+        let s = c.encode_utf8(&mut utf8);
+        let mut dst = [0; 32];
+        let n = ffi::ca_debug_scalar(s.as_bytes(), &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], format!("{s:?}").as_bytes(), "U+{:04X}", c as u32);
+        scalars += 1;
+    }
+    println!("{scalars} Unicode scalars");
     shapes(&mut seed);
     digests(&mut seed);
     source::numeric(&mut seed);
+    typed::run();
     ports::run();
+    native::run();
 }
 
 fn shapes(seed: &mut u64) {
     use api::*;
+    let mut count = 0;
     for _ in 0..1000 {
         let id = rng(seed);
         let mut fields = Vec::new();
@@ -86,11 +110,13 @@ fn shapes(seed: &mut u64) {
             }
             _ => unreachable!(),
         }
+        count += 1;
     }
-    println!("1000 field digests");
+    println!("{count} field digests");
 }
 
 fn digests(seed: &mut u64) {
+    let mut count = 0;
     for n in 0..1024 {
         let input: Vec<_> = (0..n % 7)
             .map(|_| {
@@ -101,13 +127,19 @@ fn digests(seed: &mut u64) {
             .collect();
         let k = ffi::ca_digest_id(
             input.concat().as_bytes(),
-            &input.iter().map(|s| s.len() as u32).collect::<Vec<_>>(),
+            &input.iter().map(|s| u32::try_from(s.len()).unwrap()).collect::<Vec<_>>(),
         )
         .unwrap();
+        let mut state = [0; 25];
+        for part in &input {
+            assert_eq!(ffi::ca_digest_part(false, part.len() as u64, part.as_bytes(), &mut state).unwrap(), 0);
+        }
+        assert_eq!(ffi::ca_digest_part(true, 0, &[], &mut state).unwrap(), k);
         assert_eq!(
             k,
             api::digest_id(input.iter().map(String::as_str)).unwrap() as u64
         );
+        count += 1;
     }
-    println!("1024 SHA-256 IDs");
+    println!("{count} SHA-256 IDs");
 }

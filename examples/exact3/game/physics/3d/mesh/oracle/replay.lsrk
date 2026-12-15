@@ -1,0 +1,44 @@
+// The first three words give the status and lengths. Each following word
+// is little endian. Include unused store slots to check deterministic reuse.
+fn p3_mt_case(data: Slice[u8]) -> bool:
+	facets fuel
+	let want=data.read_u32_le(0)
+	let nv=data.read_u32_le(4)
+	let nt=data.read_u32_le(8)
+	let count=2+3*(nv+nt)
+	var src: FixedArray[u32, 128]=fixed_new()
+	var store: FixedArray[u32, 640]=fixed_new()
+	var tmp: FixedArray[u32, 96]=fixed_new()
+	for i in 0..<count: src[i]=data.read_u32_le(4+4*i)
+	let status=p3_mesh_seal(src: src.as_slice().take(count), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if status!=want: return false
+	if status!=0: return true
+	let words=as_u32(p3_mesh_words(n: nv, t: nt))
+	for j in 0..<words:
+		if store[j]!=data.read_u32_le(4*(1+count+j)): return false
+	if p3_mesh_clusters(s: store.as_slice(), edit dst: tmp.as_mut_slice())!=0: return false
+	for k in 0..<nt:
+		if tmp[k]!=data.read_u32_le(4*(1+count+words+k)): return false
+	return p3_check_feature(s: store.as_slice(), ids: tmp.as_slice(), data: data.tail(4*(1+count+words+nt)))==0
+
+pub fn test_p3_mt_unpublished() -> bool:
+	facets fuel
+	var src: FixedArray[u32, 14]=fixed_new()
+	var small: FixedArray[u32, 56]=fixed_new()
+	var exact: FixedArray[u32, 57]=fixed_new()
+	var tmp: FixedArray[u32, 6]=fixed_new()
+	var short: FixedArray[u32, 5]=fixed_new()
+	src[0]=3
+	src[1]=1
+	src[5]=0x3f800000
+	src[9]=0x3f800000
+	src[12]=1
+	src[13]=2
+	small[0]=99
+	if p3_mesh_seal(src: src.as_slice(), edit s: small.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=8: return false
+	if small[0]!=99: return false
+	if p3_mesh_seal(src: src.as_slice(), edit s: exact.as_mut_slice(), edit tmp: short.as_mut_slice())!=8: return false
+	if p3_mesh_seal(src: src.as_slice(), edit s: exact.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return false
+	if p3_mesh_seal(src: src.as_slice().take(1), edit s: exact.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=7: return false
+	src[0]=0xffffffff
+	return p3_mesh_seal(src: src.as_slice(), edit s: exact.as_mut_slice(), edit tmp: tmp.as_mut_slice())==7

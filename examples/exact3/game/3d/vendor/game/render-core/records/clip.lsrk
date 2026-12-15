@@ -1,0 +1,85 @@
+// Exactly 64 slots per producer. A row has live, generation, x, y, w, h.
+// One more word holds the number of active references across all scopes.
+fn rc_clip_rect(r: RcTile) -> bool:
+	let width=f32_from_bits(r.width)
+	let height=f32_from_bits(r.height)
+	return gm_finite(f32_from_bits(r.x)) and gm_finite(f32_from_bits(r.y)) and gm_finite(width) and gm_finite(height) and width>=0.0 and height>=0.0
+
+fn rc_clip_store(edit table: Slice[u32], p: u32, rect: RcTile) -> bool:
+	if p>378 or table.len<385: return false
+	table[p]=1
+	table[p+2]=rect.x
+	table[p+3]=rect.y
+	table[p+4]=rect.width
+	table[p+5]=rect.height
+	return true
+
+// Slot zero is invalid. The limit refusal has slot 65. A generation
+// occupies the upper word, even after the first available slot is reused.
+@export_abi
+pub fn rc_clip_alloc(edit table: Slice[u32], rect: RcTile) -> u64:
+	facets no_gc, fuel
+	if table.len<385 or not rc_clip_rect(rect): return 0
+	for i in 0..<64:
+		let p=i*6
+		if table[p]==0:
+			if not rc_clip_store(edit table:,p:,rect:): return 0
+			return (as_u64(table[p+1])<<32)|as_u64(i+1)
+	return 65
+
+@export_abi
+pub fn rc_clip_valid(table: Slice[u32], id: RcClipId, owner: u32, renderer: u64) -> bool:
+	if table.len<385 or id.slot==0 or id.slot>64 or id.owner!=owner or id.renderer!=renderer: return false
+	let p=(id.slot-1)*6
+	return table[p]!=0 and table[p+1]==id.generation
+
+@export_abi
+pub fn rc_clip_change(edit table: Slice[u32], id: RcClipId, owner: u32, renderer: u64, drop_slot,referenced: bool, rect: RcTile) -> bool:
+	if not rc_clip_valid(table:,id:,owner:,renderer:): return false
+	let p=(id.slot-1)*6
+	if not drop_slot:
+		if not rc_clip_rect(rect): return false
+		return rc_clip_store(edit table:,p:,rect:)
+	if referenced or id.generation==0xffffffff: return false
+	table[p+1]=id.generation+1
+	table[p]=0
+	return true
+
+// Return both scope counts. An absent old use is not a decrement.
+@export_abi
+pub fn rc_clip_refs(edit table: Slice[u32], old,next,before,after: u32) -> u64:
+	if table.len<385 or old==next: return (as_u64(before)<<32)|as_u64(after)
+	var a=before
+	var b=after
+	if old!=0 and a!=0:
+		a-=1
+		table[384]=table[384]-1
+	if next!=0:
+		b+=1
+		table[384]=table[384]+1
+	return (as_u64(a)<<32)|as_u64(b)
+
+fn rc_edge(point,scale: f32, start,n: u32) -> u32:
+	let px=gm_round(point*scale)
+	let lo=f64_to_f32(u32_to_f64(start))
+	let hi=f64_to_f32(u32_to_f64(start+n))
+	let x=gm_min(a: gm_max(a: px,b: lo),b: hi)
+	if x>=4294967296.0: return 0xffffffff
+	if x>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(x-2147483648.0)))
+	return as_u32(f64_to_i32_sat(f32_to_f64(x)))
+
+@export_abi
+pub fn rc_scissor(table: Slice[u32], slot: u32, bounds: RcTile, scale: u32) -> RcTile:
+	let empty=RcTile(x: 0,y: 0,width: 0,height: 0)
+	if table.len<385 or slot==0 or slot>64: return empty
+	let p=(slot-1)*6
+	if table[p]==0: return empty
+	let x=f32_from_bits(table[p+2])
+	let y=f32_from_bits(table[p+3])
+	let s=f32_from_bits(scale)
+	let x0=rc_edge(point: x,scale: s,start: bounds.x,n: bounds.width)
+	let y0=rc_edge(point: y,scale: s,start: bounds.y,n: bounds.height)
+	let x1=rc_edge(point: x+f32_from_bits(table[p+4]),scale: s,start: bounds.x,n: bounds.width)
+	let y1=rc_edge(point: y+f32_from_bits(table[p+5]),scale: s,start: bounds.y,n: bounds.height)
+	if x1<=x0 or y1<=y0: return empty
+	return RcTile(x: x0,y: y0,width: x1-x0,height: y1-y0)

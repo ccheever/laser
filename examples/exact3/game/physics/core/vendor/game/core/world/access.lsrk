@@ -1,0 +1,28 @@
+// A typed resource keeps one word per slot. Zero is free, the top
+// value is a writer and all other values count readers. The caller
+// keeps each successful guard alive until its matching release.
+const GC_RESOURCE_WRITER: u64=18446744073709551615
+record GcResourceAccess:
+	holds: u64
+	status: u32
+
+// A host encoder may borrow outside the game API. Its refusal is
+// independent of any public guard. Report policy failures first.
+@export_abi
+pub fn gc_resource_open(holds: u64, write, frozen, content, available, present: bool) -> GcResourceAccess:
+	facets no_gc
+	if write and frozen: return GcResourceAccess(holds:, status: 3)
+	if write and content: return GcResourceAccess(holds:, status: 4)
+	if holds==GC_RESOURCE_WRITER or (write and holds!=0) or not available:
+		return GcResourceAccess(holds:, status: 2)
+	if not present: return GcResourceAccess(holds:, status: 1)
+	if write: return GcResourceAccess(holds: GC_RESOURCE_WRITER, status: 0)
+	if holds==GC_RESOURCE_WRITER-1: return GcResourceAccess(holds:, status: 5)
+	return GcResourceAccess(holds: holds+1, status: 0)
+
+@export_abi
+pub fn gc_resource_close(holds: u64, write: bool) -> GcResourceAccess:
+	facets no_gc
+	if holds==0 or (holds==GC_RESOURCE_WRITER)!=write: return GcResourceAccess(holds:, status: 2)
+	if write: return GcResourceAccess(holds: 0, status: 0)
+	return GcResourceAccess(holds: holds-1, status: 0)

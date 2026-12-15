@@ -1,0 +1,86 @@
+fn web_records_zero_based(x: u32) -> u32:
+	if x==0: return 0
+	return x-1
+
+fn web_records_offset(text: Slice[u8], line, col: u32) -> u64:
+	facets no_gc, fuel
+	var skip=web_records_zero_based(line)
+	var p: u32=0
+	while skip!=0 and p<text.len:
+		if text[p]==10: skip-=1
+		p+=1
+	return as_u64(p)+as_u64(web_records_zero_based(col))
+
+fn web_records_store(r: DgRange, base, extra: u32, edit dst: Slice[u64]) -> bool:
+	if dst.len<4: return false
+	dst[0]=as_u64(base)+as_u64(r.start)
+	dst[1]=as_u64(base)+as_u64(r.end)
+	dst[2]=as_u64(extra)+r.line
+	dst[3]=r.column
+	return true
+
+@export_abi
+pub fn web_records_location(text: Slice[u8], line, col, last, stop: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not dg_utf(text): return false
+	let start=web_records_offset(text:, line:, col:)
+	let end=web_records_offset(text:, line: last, col: stop)
+	let r=dg_range(s: text, start:, end:)
+	return web_records_store(r:, base: 0, extra: 0, edit dst:)
+
+@export_abi
+pub fn web_records_lines(text: Slice[u8], edit starts: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(text): return -2
+	if starts.len==0: return -1
+	starts[0]=0
+	var n: u32=1
+	for i in 0..<text.len:
+		if text[i]==10:
+			if n==starts.len: return -1
+			starts[n]=i+1
+			n+=1
+	return as_i64(n)
+
+fn web_records_relative(starts: Slice[u32], length, base, line, col: u32) -> u64:
+	let i=web_records_zero_based(line)
+	var offset=length
+	if i<starts.len: offset=starts[i]
+	let value=as_u64(offset)+as_u64(web_records_zero_based(col))
+	if value<as_u64(base): return 0
+	return value-as_u64(base)
+
+// Only the immutable pair returned by web_records_lines is a valid index.
+@export_abi
+pub fn web_records_indexed(text: Slice[u8], starts: Slice[u32], line, col, last, stop: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if starts.len==0 or starts[0]!=0: return false
+	var row=web_records_zero_based(line)
+	if row>=starts.len: row=starts.len-1
+	let base=starts[row]
+	if base>text.len or (base!=0 and text[base-1]!=10): return false
+	let start=web_records_relative(starts:, length: text.len, base:, line:, col:)
+	let end=web_records_relative(starts:, length: text.len, base:, line: last, col: stop)
+	let r=dg_range(s: text.tail(base), start:, end:)
+	return web_records_store(r:, base:, extra: row, edit dst:)
+
+@export_abi
+pub fn web_records_binding(text: Slice[u8], line, col, stop: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if line==0 or not dg_utf(text): return false
+	var left: u32=0
+	var cur: u32=1
+	while cur<line:
+		if left==text.len: return false
+		if text[left]==10: cur+=1
+		left+=1
+	var right=left
+	while right<text.len and text[right]!=10: right+=1
+	let start=as_u64(left)+as_u64(web_records_zero_based(col))
+	let end=as_u64(left)+as_u64(web_records_zero_based(stop))
+	let r=dg_range(s: text.take(right), start:, end:)
+	return web_records_store(r:, base: 0, extra: 0, edit dst:)
+
+@export_abi
+pub fn web_records_write_key(action, pc: u32) -> u64:
+	return (as_u64(action)<<32)|as_u64(pc)

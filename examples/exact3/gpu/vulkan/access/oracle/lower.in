@@ -1,0 +1,26 @@
+#[test]
+fn legacy_masks() {
+    for empty in [vk::PipelineStageFlags::TOP_OF_PIPE,vk::PipelineStageFlags::BOTTOM_OF_PIPE] {
+        for bit in 0..64 {
+            for (s,a) in [(1u64<<bit,0),(0,1u64<<bit)] {
+                let input=[s,a,empty.as_raw() as u64,0,0];
+                let mut out=input;
+                let status=match std::panic::catch_unwind(||stages(Stage::from_raw(s),empty)){
+                    Err(_)=>1,
+                    Ok(st)=>match std::panic::catch_unwind(||access(Access::from_raw(a))) {
+                        Err(_)=>2,
+                        Ok(ac)=>{out[3]=st.as_raw() as u64;out[4]=ac.as_raw() as u64;0}
+                    }
+                };
+                compare!(gv_access_lower,input,out,status);
+            }
+        }
+        for (s,a) in [(0,0),(0x30ffffffff,0x7ffffffff),(0x1000000001,0x200000001),(0x2000000008,0x500000008)] {
+            let input=[s,a,empty.as_raw() as u64,0,0];
+            let mut out=input;
+            out[3]=stages(Stage::from_raw(s),empty).as_raw() as u64;
+            out[4]=access(Access::from_raw(a)).as_raw() as u64;
+            compare!(gv_access_lower,input,out,0);
+        }
+    }
+}

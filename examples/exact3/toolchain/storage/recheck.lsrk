@@ -1,0 +1,24 @@
+// Retain the input identities until all corresponding directory reads
+// complete. A saved absence skips a path read but never proves ownership
+// of an open handle. Each input row is presence, device, inode.
+@export_abi
+pub fn xtc_recheck_step(action: u32, held: bool, seen: Slice[u64], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<5 or seen.len%3!=0 or (held and seen.len!=3): return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[4]=as_u64(seen.len/3)
+	else:
+		if j[0]==0 or j[3]>=j[4] or j[4]!=as_u64(seen.len/3): return 255
+		if action==2: return xtc_resolve_finish(edit j:, status: 99)
+		if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
+		if (j[0]==2)!=held: return 255
+		let p=as_u32(j[3])*3
+		if not xtc_local_confirm(expected: seen[p]!=0, dev: seen[p+1], ino: seen[p+2], present: reply[1]!=0, volume: reply[2], number: reply[3], held:):
+			return xtc_resolve_finish(edit j:, status: 9)
+		j[3]+=1
+	while j[3]<j[4]:
+		if held: return xtc_resolve_request(edit j:, op: 2)
+		if seen[as_u32(j[3])*3]!=0: return xtc_resolve_request(edit j:, op: 1)
+		j[3]+=1
+	return xtc_resolve_finish(edit j:, status: 0)

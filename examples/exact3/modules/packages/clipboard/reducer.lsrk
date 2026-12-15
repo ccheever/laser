@@ -1,0 +1,67 @@
+// Tags select the typed argument loan. A missing string becomes empty.
+// All other inputs are no-ops. The caller retains durable state verbatim.
+@export_abi
+pub fn clip_op(name: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: name, b: b"readText")==0: return 1
+	if base_compare(a: name, b: CLIP_WRITE)==0: return 2
+	if base_compare(a: name, b: b"writeHtml")==0: return 3
+	if base_compare(a: name, b: b"writePng")==0: return 4
+	return 0
+
+fn clip_png_result(result: u64) -> u32:
+	if result==CLIP_SHORT: return 7
+	if (result>>32)==1: return 5
+	if (result>>32)!=0: return 6
+	return 4
+
+@export_abi
+pub fn clip_text_action(size: u64, op: u32) -> u32:
+	if op<=1: return op
+	if not clip_limit(size): return 5
+	return op
+
+// The Rust reducer converts every JSON number before checking the PNG
+// payload cap. A malformed value in any window outranks a size refusal.
+@export_abi
+pub fn clip_check_numbers(total: u64, numbers: Slice[u64]) -> u32:
+	facets fuel
+	for i in 0..<numbers.len:
+		if numbers[i]>255: return 6
+	if not clip_limit(total): return 5
+	return 4
+
+// 0 unchanged/no reply, 1 read, 2 text, 3 HTML, 4 clear, 5 size,
+// 6 malformed PNG, 7 retry scratch. Nothing is published before success.
+@export_abi
+pub fn clip_reduce(op: u32, text: Slice[u8], array: bool, numbers: Slice[u64], edit scratch: Slice[u8], edit clean: Slice[u8], edit plain: Slice[u8], edit lengths: Slice[u32]) -> u32:
+	facets fuel
+	if op==4:
+		if not array: return 6
+		if scratch.len<numbers.len: return 7
+		let checked=clip_check_numbers(total: as_u64(numbers.len), numbers:)
+		if checked!=4: return checked
+		for i in 0..<numbers.len:
+			scratch[i]=as_u8(numbers[i])
+		let result=clip_png(s: scratch.take(numbers.len), edit dst: clean)
+		return clip_png_result(result)
+	let action=clip_text_action(size: as_u64(text.len), op:)
+	if action==2 and base_validate(text)!=as_u64(text.len): return 8
+	if action!=3: return action
+	let markup=clip_html(s: text, edit dst: clean, edit link: scratch)
+	if markup==CLIP_SHORT or lengths.len<2: return 7
+	if (markup>>32)!=0: return 8
+	let projected=clip_plain(s: clean.take(as_u32(markup)), edit dst: plain)
+	if projected==CLIP_SHORT: return 7
+	lengths[0]=as_u32(markup)
+	lengths[1]=as_u32(projected)
+	return 3
+
+const CLIP_INITIAL: Slice[u8]=b"{\x22session\x22:{\x22html\x22:null,\x22text\x22:null},\x22durable\x22:{}}"
+
+@export_abi
+pub fn clip_initial(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	let _=ms_put(edit dst:, edit n:, v: CLIP_INITIAL)
+	return n

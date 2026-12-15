@@ -1,0 +1,115 @@
+{
+  "group": "worker",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $TMPDIR/probe.rs -o $TMPDIR/stock",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/stock",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/tui.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libtui.a --json",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/cases.lsrk --release --lean --target=wasm32 -o $TMPDIR/cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.js $TMPDIR/cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/changed.lsrk",
+      "exit": 1,
+      "before": "cell[0]-=1",
+      "after": "cell[0]-=0"
+    },
+    {
+      "command": "laser test $TMPDIR/changed.lsrk",
+      "exit": 1,
+      "before": "selected=valid",
+      "after": "selected=not valid"
+    },
+    {
+      "command": "laser test $TMPDIR/changed.lsrk",
+      "exit": 1,
+      "before": "cell[2]=1",
+      "after": "cell[2]=0"
+    },
+    {
+      "command": "laser test $TMPDIR/changed.lsrk",
+      "exit": 1,
+      "before": "pending or dirty",
+      "after": "pending and dirty"
+    },
+    {
+      "command": "laser test $TMPDIR/changed.lsrk",
+      "exit": 1,
+      "before": "not busy or quit",
+      "after": "not busy and quit"
+    },
+    {
+      "command": "rustc --edition=2024 -O --cfg linked $TMPDIR/probe.rs -L $TMPDIR -lstatic=tui -o $TMPDIR/linked",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/linked",
+      "exit": 0
+    },
+    {
+      "command": "TUI_BYPASS=tui_worker_query $TMPDIR/linked",
+      "exit": 101,
+      "refused": "process"
+    },
+    {
+      "command": "TUI_BYPASS=tui_worker_settle $TMPDIR/linked",
+      "exit": 101,
+      "refused": "process"
+    },
+    {
+      "command": "TUI_BYPASS=tui_worker_step $TMPDIR/linked",
+      "exit": 101,
+      "refused": "process"
+    }
+  ],
+  "rung3": {
+    "claimed": false
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "approved": 17,
+    "residual": 2
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "per_arm": 6,
+    "wasm": 6,
+    "vectors": 144,
+    "generated": {},
+    "faults": 5,
+    "calls": [
+      "tui_worker_query",
+      "tui_worker_settle",
+      "tui_worker_step"
+    ],
+    "bypasses_refused": 3
+  }
+}

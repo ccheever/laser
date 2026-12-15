@@ -1,0 +1,60 @@
+fn te_check_scripts(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if row.read_u32_le(0)==1:
+		var bounds: FixedArray[u32,8]=fixed_new()
+		let m=(row.len-28)/4
+		for i in 0..<m:
+			bounds[i]=row.read_u32_le(28+4*i)
+		return te_window(bounds: bounds.as_slice().take(m), origin: 13, at: row.read_u32_le(4), size: row.read_u32_le(8), limit: row.read_u32_le(12), width: row.read_u32_le(16))==row.read_u64_le(20)
+	var q: FixedArray[u32,520]=fixed_new()
+	var t: FixedArray[u32,1100]=fixed_new()
+	let n=(row.len-12)/12
+	var steps=(n+255)/256
+	while q[0]<n:
+		let at=12+q[0]*12
+		let state=te_script_step(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), cp: row.read_u32_le(at), end_byte: row.read_u32_le(at+4))
+		if state<0: return false
+		steps+=1
+	if not te_script_finish(q: q.as_slice(), edit t: t.as_mut_slice()): return false
+	if q[2]!=row.read_u32_le(4) or ((steps+q[6])&255)!=row.read_u32_le(8): return false
+	for i in 0..<n:
+		if t[4*i]!=row.read_u32_le(20+12*i): return false
+	return true
+
+fn te_check_safe(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	let a=row.read_u32_le(4)
+	let b=row.read_u32_le(8)
+	if op==0: return te_joining(a)==(b==1)
+	if op==1: return te_hidden(a)==(b==1)
+	if op==3: return te_line_source(whole_run: (a&1)!=0, join_start: (a&2)!=0, join_end: (a&4)!=0, hyphen: (a&8)!=0, left_safe: (a&16)!=0, right_safe: (a&32)!=0)==b
+	var flags: FixedArray[u8,130]=fixed_new()
+	var words: FixedArray[u64,3]=fixed_new()
+	for i in 0..<b:
+		flags[i]=as_u8(row.read_u32_le(20+i*4))
+	let kind=te_pack_safe(flags: flags.as_slice(), n: b*row.read_u32_le(12), clusters: a, edit words: words.as_mut_slice())
+	if kind!=row.read_u32_le(16): return false
+	let count=b+3
+	for i in 0..<count:
+		let safe=kind==1 or (kind>=2 and te_bit_safe(words: words.as_slice(), idx: i))
+		if safe!=(row.read_u32_le(20+(b+i)*4)==1): return false
+	return true
+
+@export_abi
+fn test_te_script_limits() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,520]=fixed_new()
+	var t: FixedArray[u32,4]=fixed_new()
+	if te_script_finish(q: q.as_slice().take(519), edit t: t.as_mut_slice()): return false
+	if te_script_step(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), cp: 0xd800, end_byte: 1)!=-1: return false
+	if te_script_step(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), cp: 0x10ffff, end_byte: 4)!=1: return false
+	if te_script_step(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), cp: 65, end_byte: 5)!=-1: return false
+	if not te_script_finish(q: q.as_slice(), edit t: t.as_mut_slice()): return false
+	if te_window(bounds: t.as_slice(), origin: 1, at: 0, size: 2, limit: 1, width: 1)!=0: return false
+	var flags: FixedArray[u8,65]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	if te_pack_safe(flags: flags.as_slice(), n: 65, clusters: 65, edit words: words.as_mut_slice())!=4: return false
+	if te_pack_safe(flags: flags.as_slice(), n: 64, clusters: 63, edit words: words.as_mut_slice())!=4: return false
+	if te_pack_safe(flags: flags.as_slice(), n: 64, clusters: 64, edit words: words.as_mut_slice())!=1: return false
+	return te_bit_safe(words: words.as_slice(), idx: 63) and not te_bit_safe(words: words.as_slice(), idx: 64)

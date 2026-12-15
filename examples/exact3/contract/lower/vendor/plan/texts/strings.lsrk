@@ -1,0 +1,141 @@
+// One scan serves validation, interpolation and both placeholder APIs.
+// A literal's raw span omits its escape byte. Names keep their full raw form.
+record PlanTextsPiece:
+	raw: PlanText
+	name: PlanText
+	error: u32
+
+fn plan_texts_bad(error: u32, token: PlanText) -> PlanTextsPiece:
+	return PlanTextsPiece(raw: token, name: plan_texts_empty(), error:)
+
+fn plan_texts_error(edit dst: Arena[u8], data: Slice[u8], piece: PlanTextsPiece) -> bool:
+	let e=piece.error
+	if e==1: return plan_texts_diagnostic(edit dst:, data:, before: b"MF2 `", x: piece.raw, after: b"` declarations/matching are not implemented")
+	if e==2: return plan_writer_bytes(edit dst:, b: b"invalid MF2 escape; escape only braces and backslashes")
+	if e==3: return plan_writer_bytes(edit dst:, b: b"unescaped closing brace or NUL in MF2 text")
+	if e==4: return plan_writer_bytes(edit dst:, b: b"MF2 quoted pattern is not implemented")
+	if e==5: return plan_writer_bytes(edit dst:, b: b"unclosed MF2 brace")
+	if e==6: return plan_writer_bytes(edit dst:, b: b"MF2 markup is not implemented")
+	if e==7: return plan_texts_diagnostic(edit dst:, data:, before: b"MF2 function `", x: piece.raw, after: b"` is not implemented")
+	if e==8: return plan_writer_bytes(edit dst:, b: b"plural/select syntax is not implemented; tables use MF2")
+	if e==9: return plan_writer_bytes(edit dst:, b: b"MF2 attributes are not implemented")
+	return plan_writer_bytes(edit dst:, b: b"MF2 literal or expression is not implemented; use {$name} or {name}")
+
+fn plan_texts_expression(data: Slice[u8], at, p: u32) -> PlanTextsPiece:
+	let empty=plan_texts_empty()
+	let expr=plan_texts_trim(data:, x: plan_texts_span(a: at+1, b: p))
+	var a=expr.offset
+	let b=a+expr.len
+	if a<b and (data[a]==35 or data[a]==47): return plan_texts_bad(error: 6, token: empty)
+	var issue: u32=0
+	for j in a..<b:
+		if data[j]==58:
+			let q=plan_texts_skip(data:, start: j, end: b, spaces: false)
+			return plan_texts_bad(error: 7, token: plan_texts_span(a: j, b: q))
+		if data[j]==44: issue=8
+		if data[j]==64 and issue==0: issue=9
+	if issue!=0: return plan_texts_bad(error: issue, token: empty)
+	if a<b and data[a]==36: a+=1
+	if a==b: return plan_texts_bad(error: 10, token: empty)
+	for i in a..<b:
+		let v=plan_texts_lower(data[i])
+		if v==95 or (v>=97 and v<=122): continue
+		if i>a and (v==45 or (v>=48 and v<=57)): continue
+		return plan_texts_bad(error: 10, token: empty)
+	return PlanTextsPiece(raw: plan_texts_span(a: at, b: p+1), name: plan_texts_span(a:, b:), error: 0)
+
+fn plan_texts_piece(data: Slice[u8], text: PlanText, at: u32) -> PlanTextsPiece:
+	let end=text.offset+text.len
+	let empty=plan_texts_empty()
+	if at==text.offset:
+		let first=plan_texts_skip(data:, start: at, end:, spaces: true)
+		if first<end and data[first]==46:
+			let stop=plan_texts_skip(data:, start: first, end:, spaces: false)
+			return plan_texts_bad(error: 1, token: plan_texts_span(a: first, b: stop))
+	var p=at
+	while p<end:
+		let c=data[p]
+		if c==123 or c==125 or c==92 or c==0: break
+		p+=1
+	if p>at: return PlanTextsPiece(raw: plan_texts_span(a: at, b: p), name: empty, error: 0)
+	if data[at]==92:
+		if at+1==end: return plan_texts_bad(error: 2, token: empty)
+		let esc=data[at+1]
+		if esc!=123 and esc!=125 and esc!=92: return plan_texts_bad(error: 2, token: empty)
+		return PlanTextsPiece(raw: plan_texts_span(a: at+1, b: at+2), name: empty, error: 0)
+	if data[at]!=123: return plan_texts_bad(error: 3, token: empty)
+	if at+1<end and data[at+1]==123: return plan_texts_bad(error: 4, token: empty)
+	while p<end and data[p]!=125:
+		p+=1
+	if p==end: return plan_texts_bad(error: 5, token: empty)
+	return plan_texts_expression(data:, at:, p:)
+
+// Returns false on refusal. An empty diagnostic then means no capacity.
+fn plan_texts_validate_bounded(data: Slice[u8], text: PlanText, limit: u32, edit error: Arena[u8]) -> bool:
+	var at=text.offset
+	while at<text.offset+text.len:
+		let piece=plan_texts_piece(data:, text:, at:)
+		if piece.error!=0:
+			let mark=error.len
+			if not plan_texts_error(edit dst: error, data:, piece:) or error.len>limit: return plan_writer_rollback(edit dst: error, mark:)
+			return false
+		let raw=piece.raw
+		at=raw.offset+raw.len
+	return true
+
+fn plan_validate_message(data: Slice[u8], text: PlanText, edit error: Arena[u8]) -> bool:
+	return plan_texts_validate_bounded(data:, text:, limit: PLAN_NONE, edit error:)
+
+fn plan_placeholders(data: Slice[u8], text: PlanText, edit names: Arena[PlanText]) -> bool:
+	var at=text.offset
+	while at<text.offset+text.len:
+		let piece=plan_texts_piece(data:, text:, at:)
+		if piece.error!=0: break
+		let name=piece.name
+		if name.len!=0 and not names.push(name): return false
+		let raw=piece.raw
+		at=raw.offset+raw.len
+	return true
+
+// A missing reply asks for exactly one callback. Keep earlier replies on
+// resumption so a Rust Fn with interior mutability observes each name once.
+fn plan_texts_ask(edit dst: Arena[u8], data: Slice[u8], name: PlanText) -> bool:
+	if not dst.push(2): return false
+	return plan_texts_put(edit dst:, data:, x: name)
+
+fn plan_fill(data: Slice[u8], text: PlanText, limit: u64, edit r: PlanReader, edit dst: Arena[u8]) -> bool:
+	var pieces: Arena[PlanText]=arena_new(0)
+	var remaining=limit
+	var at=text.offset
+	while at<text.offset+text.len:
+		let piece=plan_texts_piece(data:, text:, at:)
+		if piece.error!=0: return dst.push(0)
+		var x=piece.raw
+		at=x.offset+x.len
+		let name=piece.name
+		if name.len!=0:
+			if r.pos==data.len: return plan_texts_ask(edit dst:, data:, name:)
+			if plan_reader_u8(edit r:, data:)!=0: x=plan_texts_input_string(edit r:, data:)
+			if plan_sticky_failed(r): return false
+		if as_u64(x.len)>remaining: return dst.push(0)
+		remaining-=as_u64(x.len)
+		if not pieces.push(x): return false
+	if not dst.push(1): return false
+	for i in 0..<pieces.len:
+		if not plan_texts_put(edit dst:, data:, x: pieces.at(i)): return false
+	return true
+
+fn plan_texts_cycle(data: Slice[u8], tag: PlanText) -> u32:
+	let t=data.tail(tag.offset)
+	let s=t.take(tag.len)
+	let i=base_find(s:, needle: b"-u-", start: 0)
+	if i<0: return 0
+	return plan_hour_cycle(s.tail(as_u32(i)+3))
+
+fn plan_format_tag(data: Slice[u8], table, locale: PlanText, edit dst: Arena[u8]) -> bool:
+	if not plan_texts_put(edit dst:, data:, x: table): return false
+	if plan_texts_cycle(data:, tag: table)!=0: return true
+	let c=plan_texts_cycle(data:, tag: locale)
+	if c==12: return plan_writer_bytes(edit dst:, b: b" h12")
+	if c==23: return plan_writer_bytes(edit dst:, b: b" h23")
+	return true

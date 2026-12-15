@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+surface.lsrk	5	1	s[i]!=32 and s[i]!=9 and s[i]!=13 and s[i]!=10	true	refused	3	if s[i]!=32 and s[i]!=9 and s[i]!=13 and s[i]!=10: return i
+surface.lsrk	52	1	!=	==	refused	3	if start>=s.len or s[start]!=34: return CD_NONE
+surface.lsrk	52	1	or	and	refused	3	if start>=s.len or s[start]!=34: return CD_NONE
+surface.lsrk	63	1	s[x]!=34 and s[y]!=34	false	refused	3	while s[x]!=34 and s[y]!=34:
+surface.lsrk	146	1	==	!=	refused	3	if c==123 or c==91:
+surface.lsrk	226	1	not tasks.push(CdDecode(ty: root, node: start, depth: 0))	true	refused	3	if not tasks.push(CdDecode(ty: root, node: start, depth: 0)): return 0
+surface.lsrk	233	1	task.ty>=types.len/6	true	refused	2	if task.ty>=types.len/6: return 0
+surface.lsrk	271	1	not	(removed)	refused	3	if not allowed or not cd_emit_text(s:, at: row.start, edit dst:, edit w:): return cd_write_failure(w)
+surface.lsrk	273	1	not ce_byte(edit dst:, edit w:, b: 3)	false	SURVIVED	3	if not ce_byte(edit dst:, edit w:, b: 3): return cd_write_failure(w)
+surface.lsrk	302	1	task.node==0 and overlay!=CD_NONE	false	refused	3	if task.node==0 and overlay!=CD_NONE:
+surface.lsrk	341	1	not	(removed)	refused	3	if names.read_u32_le(source)!=12 or not names.eq_at(source+4, b"exactSurface"): return false
+surface.lsrk	380	1	==	!=	refused	3	return cd_validate_surface_status(selectors:, strings:, types:, fields:, names:, code:, name:, text:, edit scratch:)==1

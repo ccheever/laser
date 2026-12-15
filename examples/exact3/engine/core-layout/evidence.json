@@ -1,0 +1,842 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": {
+    "environment": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "k_sha256": "8f34f4fc7f0c2337ad22bad7f266065d0d3776ea401ef2808973d81de8d07560",
+  "rungs": {
+    "1": {
+      "commands": [
+        "python3 ../../base/refresh.py vendor/base",
+        "python3 ../../base/refresh.py vendor/layout/api/lengths/vendor/base",
+        "python3 ../../base/refresh.py vendor/layout/api/text/vendor/base",
+        "python3 ../../base/refresh.py vendor/layout/api/vendor/base",
+        "laser check undeclared.lsrk (expect LSR0102)",
+        "rustc --version",
+        "python3 repro/check.py",
+        "laser verify cl.lsrk --target=native64 --lean",
+        "laser verify cl.lsrk --target=wasm32 --lean",
+        "laser build cl.lsrk --target=native64 --release --lean --emit-abi abi --static-lib abi/libcl.a",
+        "rustc --edition 2021 -O --crate-type rlib --crate-name cl_abi abi/cl.rs -Lnative=abi -lstatic=cl --out-dir abi"
+      ],
+      "lean": {
+        "native64": {
+          "approved": 408,
+          "residual": 418
+        },
+        "wasm32": {
+          "approved": 408,
+          "residual": 418
+        }
+      },
+      "base": {
+        "vendor/base/text.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/binary.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/cube.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/elementary.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/fused.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/integral.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/libm-LICENSE.txt": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/logarithm.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/power.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/remainder.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/roots.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/selection.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/single.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/lengths/vendor/base/libm/trig.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/text/vendor/base/text.lsrk": [
+          "005",
+          "006"
+        ],
+        "vendor/layout/api/vendor/base/table.lsrk": [
+          "003",
+          "004",
+          "005",
+          "006"
+        ]
+      },
+      "dependencies": [
+        "check jobs.lsrk: OK (14599.80 ms, 0 diags, 1709/8790 checks deleted)",
+        "11 typed job calls check with the published layout join",
+        "check terminal.lsrk: FAILED (2.01 ms, 1 diags, 0/0 checks deleted)",
+        "  [LSR0102] Error line 941:2 (20071..20147): unknown K function `core_layout_driver_flush_sync`",
+        "    hint: Declare the function or import it from its defining module."
+      ]
+    },
+    "2": {
+      "commands": {
+        "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib": 1,
+        "$CARGO_TARGET_DIR/release/record generated": 1,
+        "$CARGO_TARGET_DIR/release/record": 1,
+        "python3 oracle/integrate.py bridge": 1,
+        "laser test replay.lsrk --target=native64 --json": 1,
+        "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm": 1,
+        "node ./oracle/wasm.cjs replay.wasm": 1,
+        "laser test f11.lsrk --target=native64 --json": 1,
+        "laser test bad.lsrk --target=native64 --json": 250
+      },
+      "vectors": {
+        "1": 34,
+        "2": 19,
+        "3": 7,
+        "26": 140,
+        "4": 35,
+        "5": 24,
+        "6": 10,
+        "7": 37,
+        "8": 132,
+        "9": 11,
+        "10": 5,
+        "11": 18,
+        "12": 8,
+        "13": 4,
+        "14": 1,
+        "15": 72,
+        "16": 6,
+        "17": 16,
+        "18": 20,
+        "19": 8,
+        "20": 48,
+        "21": 160,
+        "22": 6,
+        "25": 6,
+        "23": 8,
+        "24": 60
+      },
+      "native_rows": 883,
+      "tests": {
+        "ok": true,
+        "passed": 924,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": []
+      },
+      "wasm": 924,
+      "generated": {
+        "seed": "d05f134c27a89eb1",
+        "per_entry": 1000000,
+        "extra_invalid": 716928,
+        "index_operations": 1000000,
+        "index_bytes": 1572864,
+        "tables": 4096,
+        "deep_keys": 65,
+        "entries": [
+          "cl_compare_edit",
+          "cl_edit_poll",
+          "cl_copy_edit",
+          "cl_option_labels",
+          "cl_copy_window",
+          "cl_edit_window",
+          "cl_window_slots",
+          "cl_reservation_at",
+          "cl_reservation_write",
+          "cl_res_change"
+        ]
+      },
+      "adapter": {
+        "compared": 883,
+        "entries": [
+          "cl_columns_install",
+          "cl_columns_query",
+          "cl_copy_edit",
+          "cl_copy_window",
+          "cl_delta_frame",
+          "cl_drain_undo",
+          "cl_edit_poll",
+          "cl_edit_window",
+          "cl_eval_font_ops",
+          "cl_face_font_id",
+          "cl_form_group",
+          "cl_hist_words",
+          "cl_interior",
+          "cl_keyboard_depth",
+          "cl_leaf_sizing",
+          "cl_measured",
+          "cl_natural_final",
+          "cl_option_labels",
+          "cl_orphans",
+          "cl_overflow",
+          "cl_place",
+          "cl_quantize_terminal_style",
+          "cl_res_change",
+          "cl_res_find",
+          "cl_res_index",
+          "cl_root_meta",
+          "cl_scroll_bounds",
+          "cl_select_measure",
+          "cl_select_refresh",
+          "cl_shift",
+          "cl_summary",
+          "cl_terminal_kind",
+          "cl_text_work",
+          "cl_undo_cursor",
+          "cl_undo_settle",
+          "cl_undo_transfer",
+          "cl_window_slots"
+        ],
+        "skipped": {
+          "cl_columns_install": -6,
+          "cl_columns_query": -6,
+          "cl_copy_edit": -6,
+          "cl_copy_window": -6,
+          "cl_delta_frame": -6,
+          "cl_drain_undo": -6,
+          "cl_edit_poll": -6,
+          "cl_edit_window": -6,
+          "cl_eval_font_ops": -6,
+          "cl_face_font_id": -6,
+          "cl_form_group": -6,
+          "cl_hist_words": -6,
+          "cl_interior": -6,
+          "cl_keyboard_depth": -6,
+          "cl_leaf_sizing": -6,
+          "cl_measured": -6,
+          "cl_natural_final": -6,
+          "cl_option_labels": -6,
+          "cl_orphans": -6,
+          "cl_overflow": -6,
+          "cl_place": -6,
+          "cl_quantize_terminal_style": -6,
+          "cl_res_change": -6,
+          "cl_res_find": -6,
+          "cl_res_index": -6,
+          "cl_resolve_tracks": -6,
+          "cl_root_meta": -6,
+          "cl_scroll_bounds": -6,
+          "cl_select_measure": -6,
+          "cl_select_refresh": -6,
+          "cl_shift": -6,
+          "cl_summary": -6,
+          "cl_terminal_kind": -6,
+          "cl_text_work": -6,
+          "cl_undo_cursor": -6,
+          "cl_undo_settle": -6,
+          "cl_undo_transfer": -6,
+          "cl_window_slots": -6
+        },
+        "changed": {
+          "cl_columns_install": {
+            "exit": -6
+          },
+          "cl_columns_query": {
+            "exit": -6
+          },
+          "cl_copy_edit": {
+            "exit": -6
+          },
+          "cl_copy_window": {
+            "exit": -6
+          },
+          "cl_delta_frame": {
+            "different_rows": 6
+          },
+          "cl_drain_undo": {
+            "different_rows": 18
+          },
+          "cl_edit_poll": {
+            "exit": -6
+          },
+          "cl_edit_window": {
+            "exit": -6
+          },
+          "cl_eval_font_ops": {
+            "different_rows": 105
+          },
+          "cl_face_font_id": {
+            "different_rows": 24
+          },
+          "cl_form_group": {
+            "different_rows": 18
+          },
+          "cl_hist_words": {
+            "exit": -6
+          },
+          "cl_interior": {
+            "exit": -6
+          },
+          "cl_keyboard_depth": {
+            "different_rows": 16
+          },
+          "cl_leaf_sizing": {
+            "exit": -6
+          },
+          "cl_measured": {
+            "different_rows": 40
+          },
+          "cl_natural_final": {
+            "different_rows": 35
+          },
+          "cl_option_labels": {
+            "different_rows": 36
+          },
+          "cl_orphans": {
+            "different_rows": 5
+          },
+          "cl_overflow": {
+            "exit": -6
+          },
+          "cl_place": {
+            "different_rows": 7
+          },
+          "cl_quantize_terminal_style": {
+            "different_rows": 37
+          },
+          "cl_res_change": {
+            "exit": -6
+          },
+          "cl_res_find": {
+            "different_rows": 48
+          },
+          "cl_res_index": {
+            "exit": -6
+          },
+          "cl_resolve_tracks": {
+            "exit": -6
+          },
+          "cl_root_meta": {
+            "exit": -6
+          },
+          "cl_scroll_bounds": {
+            "different_rows": 10
+          },
+          "cl_select_measure": {
+            "exit": -6
+          },
+          "cl_select_refresh": {
+            "exit": -6
+          },
+          "cl_shift": {
+            "different_rows": 16
+          },
+          "cl_summary": {
+            "exit": -6
+          },
+          "cl_terminal_kind": {
+            "exit": -6
+          },
+          "cl_text_work": {
+            "different_rows": 23
+          },
+          "cl_undo_cursor": {
+            "exit": -6
+          },
+          "cl_undo_settle": {
+            "exit": -6
+          },
+          "cl_undo_transfer": {
+            "exit": -6
+          },
+          "cl_window_slots": {
+            "exit": -6
+          }
+        }
+      },
+      "replay_sha256": "07bee4c42ac9d0422d37e68310f98c15429595e1c0e0ce34e90c181487d444a2",
+      "equivalent_F11": 89,
+      "rejected_mutations": [
+        "rem",
+        "fit",
+        "percent",
+        "fraction",
+        "minmax",
+        "first repeat",
+        "position",
+        "fixed order",
+        "repeat order",
+        "short record",
+        "short header",
+        "short output",
+        "bad form",
+        "low tag",
+        "high tag",
+        "size",
+        "missing max",
+        "overflow",
+        "skip",
+        "expiry",
+        "whole group",
+        "height",
+        "downward",
+        "width cap",
+        "group shape",
+        "group output",
+        "link capacity",
+        "row bound",
+        "row order",
+        "line",
+        "hide",
+        "end line",
+        "start cap",
+        "span cap",
+        "placement capacity",
+        "controls",
+        "measured",
+        "natural height",
+        "custom",
+        "generic",
+        "custom font",
+        "italic stack",
+        "italic generic",
+        "scroll saturation",
+        "scroll negative",
+        "padding order",
+        "scroll shape",
+        "scroll destination",
+        "point ties",
+        "zero sign",
+        "nonfinite",
+        "length ties",
+        "length clamp",
+        "side",
+        "box",
+        "uniform",
+        "paint",
+        "clear border",
+        "border code",
+        "style shape",
+        "font root",
+        "font parent percent",
+        "font calc",
+        "font maximum",
+        "font nan",
+        "font negative",
+        "font viewport",
+        "font axis",
+        "font auto",
+        "font inset",
+        "font region",
+        "font local",
+        "font env plus",
+        "font sum",
+        "font times",
+        "font invert",
+        "font negate",
+        "font min max",
+        "font floor",
+        "font ceiling",
+        "font empty",
+        "font range",
+        "font output",
+        "font stack",
+        "compare width",
+        "different",
+        "equal",
+        "comparison position",
+        "comparison shape",
+        "character boundary",
+        "utf8",
+        "summary size",
+        "copy capacity",
+        "copy bytes",
+        "line end",
+        "sorted counts",
+        "count",
+        "line length",
+        "line scalar",
+        "word gaps",
+        "spaces",
+        "last line",
+        "compaction",
+        "drain credit",
+        "drain partial",
+        "drain spent",
+        "drain count",
+        "drain output",
+        "wait for solver",
+        "promotion batch",
+        "space",
+        "viewport",
+        "both options",
+        "root output",
+        "chunk growth",
+        "chunk recovery",
+        "chunk length",
+        "chunk underflow",
+        "chunk bounds",
+        "cursor saturation",
+        "cursor operation",
+        "absolute native",
+        "block text",
+        "editor size",
+        "intrinsic ratio",
+        "auto scroll",
+        "overflow x",
+        "overflow y",
+        "withdrawal",
+        "low clamp",
+        "high clamp",
+        "invalid frame",
+        "shift",
+        "keyboard gap",
+        "keyboard clamp",
+        "unmeasured",
+        "unchanged",
+        "no key",
+        "select dirt",
+        "editor reservation",
+        "refresh",
+        "select padding",
+        "select minimum",
+        "select saturation",
+        "template admission",
+        "directory sort",
+        "directory shape",
+        "directory length",
+        "directory offset",
+        "directory lower bound",
+        "unknown key",
+        "directory position",
+        "directory output",
+        "directory bounds",
+        "directory end",
+        "select availability",
+        "select role",
+        "select mode",
+        "select matched",
+        "select alternative",
+        "select value",
+        "select newline",
+        "select label",
+        "select append",
+        "select bytes",
+        "select loans",
+        "select stale",
+        "select refresh",
+        "select parent",
+        "select hit",
+        "select fault",
+        "select miss",
+        "select cache",
+        "reservation stale generation",
+        "reservation length",
+        "reservation invalid length",
+        "reservation first snapshot",
+        "reservation conditional",
+        "reservation equality",
+        "reservation copy prefix",
+        "reservation copy text",
+        "reservation suffix",
+        "reservation capacity",
+        "reservation UTF8",
+        "reservation cleared",
+        "reservation upper bound",
+        "reservation entry bound",
+        "undo invalid insert",
+        "undo invalid removal",
+        "undo invalid solver",
+        "undo invalid variant",
+        "undo chunk size",
+        "undo full chunk",
+        "undo empty chunk",
+        "undo retire limit",
+        "undo ordinal",
+        "undo pop index",
+        "undo store",
+        "undo load",
+        "undo poisoned slot",
+        "undo hold",
+        "undo settlement",
+        "undo settlement refusal",
+        "edit short bound",
+        "edit short equal",
+        "edit short empty",
+        "edit short absent",
+        "edit resumed",
+        "edit call identity",
+        "edit allocate and yield",
+        "edit invalid cursor",
+        "edit retirement",
+        "edit measurement",
+        "edit owned",
+        "edit summary",
+        "edit charge",
+        "edit caption",
+        "edit final copy",
+        "edit stale",
+        "edit loop",
+        "audit M2 signed zero",
+        "audit M11 font cap",
+        "basis right tie",
+        "basis IEEE",
+        "audit M9 triangular",
+        "empty grid",
+        "audit M12 width",
+        "audit M14 absent",
+        "audit M13 huge",
+        "indexed bit",
+        "indexed leaf",
+        "indexed compare",
+        "indexed snapshot",
+        "indexed capacity",
+        "indexed free",
+        "indexed sibling",
+        "indexed generation",
+        "unknown font tag",
+        "oversized unary operand",
+        "F8 deepest index",
+        "window capacity",
+        "window finished",
+        "window batch",
+        "window poll bounds",
+        "interior edge",
+        "interior overflow",
+        "interior underflow",
+        "interior kind",
+        "interior precedence",
+        "interior omitted"
+      ],
+      "kmutate": {
+        "commands": [
+          "MAX_FAULTS=40 ./oracle/audit.sh convert.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh flush.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh inline.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh leaf.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh math.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh modal.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh observations.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh state.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh table.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh templates.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh terminal.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh text_edit.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh undo.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh unmount.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh windows.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh leaf/reservation.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh leaf/select.lsrk"
+        ],
+        "counts": {
+          "convert.lsrk": {
+            "refused": 40
+          },
+          "flush.lsrk": {
+            "refused": 35,
+            "SURVIVED": 3
+          },
+          "inline.lsrk": {
+            "refused": 40
+          },
+          "leaf.lsrk": {
+            "refused": 40
+          },
+          "lib.lsrk": {
+            "refused": 30,
+            "SURVIVED": 1
+          },
+          "math.lsrk": {
+            "refused": 38,
+            "SURVIVED": 2
+          },
+          "modal.lsrk": {
+            "refused": 37,
+            "SURVIVED": 3
+          },
+          "observations.lsrk": {
+            "refused": 19,
+            "SURVIVED": 3
+          },
+          "state.lsrk": {
+            "refused": 29,
+            "SURVIVED": 1
+          },
+          "table.lsrk": {
+            "refused": 37,
+            "SURVIVED": 3
+          },
+          "templates.lsrk": {
+            "refused": 40
+          },
+          "terminal.lsrk": {
+            "refused": 36,
+            "SURVIVED": 4
+          },
+          "text_edit.lsrk": {
+            "refused": 39,
+            "SURVIVED": 1
+          },
+          "undo.lsrk": {
+            "refused": 40
+          },
+          "unmount.lsrk": {
+            "refused": 9,
+            "SURVIVED": 2
+          },
+          "windows.lsrk": {
+            "refused": 40
+          },
+          "leaf/reservation.lsrk": {
+            "refused": 40
+          },
+          "leaf/select.lsrk": {
+            "refused": 40
+          }
+        },
+        "equivalent": 23
+      }
+    },
+    "3": {
+      "command": "python3 oracle/integrate.py",
+      "stock": {
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "macOS-27.2.1-arm64-arm-64bit",
+        "results": {
+          "exact-core-layout": {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout",
+            "exit": 101,
+            "passed": 146,
+            "failed": 3,
+            "ignored": 34,
+            "failures": [
+              "a_long_ascii_run_keeps_one_grapheme_table",
+              "census::every_public_call_has_a_place",
+              "table::every_site_names_a_call"
+            ],
+            "targets": 13
+          },
+          "exact-core-http": {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http",
+            "exit": 101,
+            "passed": 6,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "extra_linear_row_work"
+            ],
+            "targets": 4
+          },
+          "exact-core-plan": {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+            "exit": 101,
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0,
+            "failures": [
+              "app_and_declared_fixture_plans"
+            ],
+            "targets": 14
+          },
+          "exact-core-cost": {
+            "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost",
+            "exit": 0,
+            "passed": 35,
+            "failed": 0,
+            "ignored": 17,
+            "failures": [],
+            "targets": 14
+          }
+        }
+      },
+      "matched": {
+        "exact-core-layout": true,
+        "exact-core-http": true,
+        "exact-core-plan": true,
+        "exact-core-cost": true
+      },
+      "packages": {
+        "select_build": {
+          "command": "cargo rustc --offline --locked -p exact-core-layout --lib -- --cfg exact_select_control",
+          "exit": 0
+        },
+        "exact-core-layout": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-layout",
+          "exit": 101,
+          "passed": 146,
+          "failed": 3,
+          "ignored": 34,
+          "failures": [
+            "a_long_ascii_run_keeps_one_grapheme_table",
+            "census::every_public_call_has_a_place",
+            "table::every_site_names_a_call"
+          ],
+          "targets": 13
+        },
+        "exact-core-http": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-http",
+          "exit": 101,
+          "passed": 6,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "extra_linear_row_work"
+          ],
+          "targets": 4
+        },
+        "exact-core-plan": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan",
+          "exit": 101,
+          "passed": 457,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "app_and_declared_fixture_plans"
+          ],
+          "targets": 14
+        },
+        "exact-core-cost": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost",
+          "exit": 0,
+          "passed": 35,
+          "failed": 0,
+          "ignored": 17,
+          "failures": [],
+          "targets": 14
+        }
+      },
+      "complete": false
+    }
+  }
+}

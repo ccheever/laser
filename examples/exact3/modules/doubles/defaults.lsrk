@@ -1,0 +1,193 @@
+// Schema loan: a root (type, argument) pair followed by declarations.
+// E enum member, S shape header, F field. Each declaration has five
+// fields (kind, owner, key, type, argument). Optional fields use Unit.
+// Enum lookup precedes shape lookup. The explicit stack holds cursors
+// into the input so nested shapes don't need recursive calls.
+fn db_decl(s: Slice[u8], at, name: u32, kind: Slice[u8]) -> u32:
+  facets fuel
+  var i=at
+  while i<s.len:
+    if db_is(s:, at: i, word: kind) and db_same(s:, a: i+5, b: name): return i
+    i=db_skip(s:, at: i, count: 5)
+  return s.len
+
+fn db_quoted(s: Slice[u8], at: u32, edit dst: Slice[u8], p: u32) -> u32:
+  facets fuel
+  if p>dst.len or at>=s.len: return DB_FULL
+  let n=base_quote(s: s.tail(at+4).take(s.read_u32_le(at)), edit dst: dst.tail_mut(p))
+  if n<0: return DB_FULL
+  return p+as_u32(n)
+
+fn db_leaf(s: Slice[u8], tag, arg: u32, edit dst: Slice[u8], p: u32) -> u32:
+  facets fuel
+  if db_is(s:, at: tag, word: b"Bool"): return db_append(edit dst:, p:, value: b"false")
+  if db_is(s:, at: tag, word: b"String"): return db_append(edit dst:, p:, value: b"\x22\x22")
+  if db_is(s:, at: tag, word: b"List") or db_is(s:, at: tag, word: b"Bytes"):
+    return db_append(edit dst:, p:, value: b"[]")
+  if db_is(s:, at: tag, word: b"Handle"): return db_append(edit dst:, p:, value: b"0")
+  let float_type=db_is(s:, at: tag, word: b"Float")
+  if float_type or db_is(s:, at: tag, word: b"Int"):
+    if s.read_u32_le(arg)!=0: return db_copy(edit dst:, p:, s:, at: arg)
+    if float_type: return db_append(edit dst:, p:, value: b"0.0")
+    return db_append(edit dst:, p:, value: b"0")
+  return db_append(edit dst:, p:, value: b"null")
+
+// The typed ABI uses an iterative stream of tagged fields. It preserves
+// the float token without a serde_json parse and has no parser depth limit.
+fn db_emit(edit dst: Slice[u8], p: u32, tag, data: Slice[u8]) -> u32:
+  facets fuel
+  let n=db_append(edit dst:, p: db_begin(p), value: tag)
+  let end=db_append(edit dst:, p: n, value: data)
+  return db_end(edit dst:, mark: p, p: end)
+
+fn db_scalar(s: Slice[u8], tag, arg: u32, edit dst: Slice[u8], p: u32) -> u32:
+  facets fuel
+  if db_is(s:, at: tag, word: b"Bool"): return db_put(edit dst:, p:, value: b"B")
+  if db_is(s:, at: tag, word: b"String"): return db_put(edit dst:, p:, value: b"S")
+  if db_is(s:, at: tag, word: b"List") or db_is(s:, at: tag, word: b"Bytes"):
+    return db_put(edit dst:, p:, value: b"A")
+  if db_is(s:, at: tag, word: b"Handle"): return db_put(edit dst:, p:, value: b"I0")
+  let data=s.tail(arg+4).take(s.read_u32_le(arg))
+  if db_is(s:, at: tag, word: b"Float"):
+    if data.len==0: return db_put(edit dst:, p:, value: b"F0")
+    if base_compare(a: data, b: b"null")==0: return db_put(edit dst:, p:, value: b"N")
+    return db_emit(edit dst:, p:, tag: b"F", data:)
+  if db_is(s:, at: tag, word: b"Int"):
+    if data.len==0: return db_put(edit dst:, p:, value: b"I0")
+    return db_emit(edit dst:, p:, tag: b"I", data:)
+  return db_put(edit dst:, p:, value: b"N")
+
+@export_abi
+pub fn db_default_value_for_type(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return db_walk(s:, typed: false, edit stack:, edit dst:)
+
+@export_abi
+pub fn db_values(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return db_walk(s:, typed: true, edit stack:, edit dst:)
+
+fn db_walk(s: Slice[u8], typed: bool, edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if not db_valid(s): return -2
+  let start=db_skip(s:, at: 0, count: 2)
+  var tag: u32=0
+  var top: u32=0
+  var p: u32=0
+  var descend=true
+  while true:
+    if p==DB_FULL: return -1
+    if descend:
+      let arg=db_skip(s:, at: tag, count: 1)
+      if arg>=s.len: return -2
+      descend=false
+      if db_is(s:, at: tag, word: b"Named"):
+        let e=db_decl(s:, at: start, name: arg, kind: b"E")
+        if e<s.len:
+          let member=db_skip(s:, at: e, count: 2)
+          if member>=s.len: return -2
+          if typed: p=db_emit(edit dst:, p:, tag: b"S", data: s.tail(member+4).take(s.read_u32_le(member)))
+          else: p=db_quoted(s:, at: member, edit dst:, p:)
+        else:
+          let shape=db_decl(s:, at: start, name: arg, kind: b"S")
+          if shape==s.len:
+            if typed: p=db_put(edit dst:, p:, value: b"N")
+            else: p=db_append(edit dst:, p:, value: b"null")
+          else:
+            if top>=stack.len: return -4
+            for i in 0..<top:
+              if stack[i]==shape: return -4
+            stack[top]=shape
+            top=top+1
+            if typed: p=db_put(edit dst:, p:, value: b"O")
+            else: p=db_append(edit dst:, p:, value: b"{")
+      else:
+        if typed: p=db_scalar(s:, tag:, arg:, edit dst:, p:)
+        else: p=db_leaf(s:, tag:, arg:, edit dst:, p:)
+    if top==0: return db_size(p)
+    let last=stack[top-1]
+    let field=db_skip(s:, at: last, count: 5)
+    if not db_is(s:, at: field, word: b"F"):
+      top=top-1
+      if typed: p=db_put(edit dst:, p:, value: b"C")
+      else: p=db_append(edit dst:, p:, value: b"}")
+    else:
+      let key=db_skip(s:, at: field, count: 2)
+      if key>=s.len: return -2
+      if typed:
+        p=db_emit(edit dst:, p:, tag: b"K", data: s.tail(key+4).take(s.read_u32_le(key)))
+      else:
+        if db_is(s:, at: last, word: b"F"): p=db_append(edit dst:, p:, value: b",")
+        p=db_quoted(s:, at: key, edit dst:, p:)
+        p=db_append(edit dst:, p:, value: b":")
+      stack[top-1]=field
+      tag=db_skip(s:, at: key, count: 1)
+      descend=true
+  return -2
+
+fn db_indent(edit dst: Slice[u8], p, depth: u32) -> u32:
+  facets fuel
+  var n=db_append(edit dst:, p:, value: b"\x0a")
+  for i in 0..<depth:
+    n=db_append(edit dst:, p: n, value: b"  ")
+  return n
+
+// Input is a compact JSON object with keys in canonical map order.
+@export_abi
+pub fn db_web(package, payload: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(package)!=as_u64(package.len) or base_validate(payload)!=as_u64(payload.len): return -2
+  var p=db_append(edit dst:, p: 0, value: b"// Generated L0 schema double for ")
+  p=db_append(edit dst:, p:, value: package)
+  p=db_append(edit dst:, p:, value: b" (LLP 1172.008 E12).\x0aexport const defaults = ")
+  var depth: u32=0
+  var quoted=false
+  var escaped=false
+  for i in 0..<payload.len:
+    let c=payload[i]
+    if not quoted and (c==93 or c==125):
+      if depth==0: return -2
+      depth=depth-1
+      if i!=0 and payload[i-1]!=91 and payload[i-1]!=123:
+        p=db_indent(edit dst:, p:, depth:)
+    if p>=dst.len: return -1
+    dst[p]=c
+    p=p+1
+    if quoted:
+      if escaped: escaped=false
+      else:
+        if c==92: escaped=true
+        if c==34: quoted=false
+    else:
+      if c==34: quoted=true
+      if c==58: p=db_append(edit dst:, p:, value: b" ")
+      if c==44: p=db_indent(edit dst:, p:, depth:)
+      if c==91 or c==123:
+        depth=depth+1
+        if i+1<payload.len and payload[i+1]!=93 and payload[i+1]!=125:
+          p=db_indent(edit dst:, p:, depth:)
+  return db_size(db_append(edit dst:, p:, value: b";\x0aexport function answer(op) { if (!(op in defaults)) throw new Error('unknown op: ' + op); return structuredClone(defaults[op]); }\x0a"))
+
+// Keys are packed in insertion order. The signed one-based handle denotes
+// an existing payload (+) or the next free payload slot (-).
+@export_abi
+pub fn db_slot(keys, key: Slice[u8]) -> i64:
+  facets fuel
+  var at: u32=0
+  var slot: i64=1
+  while at<keys.len:
+    if db_is(s: keys, at:, word: key): return slot
+    at=db_skip(s: keys, at:, count: 1)
+    slot=slot+1
+  return -slot
+
+// Direct calls preserve error, timeout and cancellation overrides. The web
+// printer only uses value overrides and defaults each declaration separately.
+@export_abi
+pub fn db_operation(names, key: Slice[u8], outcome, declaration: u32) -> i64:
+  facets fuel
+  if outcome==1 or (outcome!=0 and declaration==0): return -1
+  if declaration!=0: return as_i64(declaration)
+  let index=db_slot(keys: names, key:)
+  if index<0: return 0
+  return index

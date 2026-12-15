@@ -1,0 +1,33 @@
+fn gv_test_slots(b: Slice[u8]) -> bool:
+	facets fuel
+	var rows: Arena[GvSlot]=arena_new(4096)
+	var p: u32=0
+	while p<b.len:
+		let key=b.read_u32_le(p)
+		let change=b.read_u32_le(p+4)
+		let found=b.read_u32_le(p+8)
+		if change!=2:
+			let item=GvSlot(key:, a: gv_test_long(b:, p: p+12), b: gv_test_long(b:, p: p+20), c: gv_test_long(b:, p: p+28), d: gv_test_long(b:, p: p+36))
+			if gv_slot_set(edit rows:, item:)!=change: return false
+		let pos=gv_slot_get(rows:, key:)
+		if found==0:
+			if pos!=4294967295: return false
+		else:
+			if pos==4294967295: return false
+			for field in 0..<4:
+				if gv_slot_word(rows:, pos:, field:)!=gv_test_long(b:, p: p+44+field*8): return false
+		p+=76
+	return p==b.len
+
+pub fn test_gv_slot_refusal() -> bool:
+	facets fuel
+	var rows: Arena[GvSlot]=arena_new(80)
+	let low=GvSlot(key: 0, a: 1, b: 2, c: 3, d: 4)
+	let high=GvSlot(key: 7, a: 9, b: 8, c: 7, d: 6)
+	let edge=GvSlot(key: 2, a: 2, b: 2, c: 2, d: 2)
+	if gv_slot_set(edit rows:, item: low)!=1: return false
+	if gv_slot_set(edit rows:, item: high)!=3 or rows.len!=1: return false
+	if gv_slot_set(edit rows:, item: edge)!=3 or rows.len!=1: return false
+	if gv_slot_get(rows:, key: 0)!=0 or gv_slot_get(rows:, key: 7)!=4294967295: return false
+	let got=rows.at(0)
+	return got.a==1 and got.b==2 and got.c==3 and got.d==4

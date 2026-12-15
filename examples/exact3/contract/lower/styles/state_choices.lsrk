@@ -1,0 +1,34 @@
+// Bit 0 marks any style metric in a result. Bit 1 marks a missing
+// arm outside a let. A let hides its entire body only for unset_in.
+@export_abi
+pub fn cl_styles_state_choices(kinds, strings: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var pending: u32=1
+  var hidden: u32=0
+  var pos: u32=0
+  var flags: u32=0
+  for i in 0..<kinds.len:
+    if pending==0: return CL_NONE
+    let kind=kinds[i]
+    if kind>4: return CL_NONE
+    if kind==4:
+      if hidden==0: hidden=pending
+      continue
+    if kind==3:
+      if pending==CL_NONE: return CL_NONE
+      pending+=1
+      continue
+    if kind==1:
+      if strings.len-pos<4: return CL_NONE
+      let length=strings.read_u32_le(pos)
+      pos+=4
+      if length>strings.len-pos: return CL_NONE
+      let text=strings.tail(pos).take(length)
+      if not cl_text(text): return CL_NONE
+      if sc_named(text)!=SC_NONE: flags=flags|1
+      pos+=length
+    if kind==2 and hidden==0: flags=flags|2
+    pending-=1
+    if pending<hidden: hidden=0
+  if pending!=0 or pos!=strings.len: return CL_NONE
+  return flags

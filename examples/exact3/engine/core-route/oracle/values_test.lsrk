@@ -1,0 +1,29 @@
+pub fn test_cr_value_bounds() -> bool:
+  var plan: FixedArray[u32,320]=fixed_new()
+  var h: FixedArray[u32,8192]=fixed_new()
+  let _=cr_sample(edit p: plan.as_mut_slice())
+  if cr_new(p: plan.as_slice(), edit h: h.as_mut_slice())!=0: return false
+  let v=cr_launch(raw: b"/", fallback: b"/", rooted: 0, boot: 0, edit h: h.as_mut_slice())
+  let stack=cr_selected(v:, declared: true, edit h: h.as_mut_slice())
+  let entry=rtAt(a: stack, i: 0, h: h.as_slice())
+  let id=cr_id(v: entry, h: h.as_slice())
+  let max=rtNum(n: RT_LIMIT, edit h: h.as_mut_slice())
+  let _=rtSet(a: v, i: 2, v: max, edit h: h.as_mut_slice())
+  if cr_router(v:, rooted: false, edit h: h.as_mut_slice())==0: return false
+  let _=rtSet(a: v, i: 2, v: id, edit h: h.as_mut_slice())
+  if cr_router(v:, rooted: false, edit h: h.as_mut_slice())!=0: return false
+  let named=cr_run(op: 2, v: entry, arg: 0, id: 0, edit h: h.as_mut_slice())
+  if named==0: return false
+  let params=rtParams(e: named, h: h.as_slice())
+  let _=rtCut(a: params, n: 0, edit h: h.as_mut_slice())
+  let written=cr_entry_value(e: named, edit h: h.as_mut_slice())
+  let fields=cr_get(v: written, i: 4, h: h.as_slice())
+  let empty=cr_get(v: fields, i: 0, h: h.as_slice())
+  if h[empty]!=RT_TEXT or rtLen(a: empty, h: h.as_slice())!=0: return false
+  for i in 0..<6:
+    let saved=cr_get(v: entry, i:, h: h.as_slice())
+    let _=rtSet(a: entry, i:, v: 0, edit h: h.as_mut_slice())
+    if cr_entry(v: entry, edit h: h.as_mut_slice())!=0: return false
+    let _=rtSet(a: entry, i:, v: saved, edit h: h.as_mut_slice())
+  let _=rtAdd(a: fields, v: empty, edit h: h.as_mut_slice())
+  return cr_entry(v: written, edit h: h.as_mut_slice())==0 and h[5]==0

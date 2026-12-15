@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/origin-start/src/account.rs,103,src,complete,3,account.lsrk path.lsrk,K orders account admission. Rust holds paths and invokes the selected catalog and worker
+engine/origin-start/src/lib.rs,866,src,complete,3,path.lsrk account.lsrk launch.lsrk run.lsrk,K owns startup and close state. Rust supplies clocks channels worker threads file operations and plan and engine callbacks
+engine/origin-start/src/refused.rs,230,src,complete,3,refused.lsrk,K owns presentation and retry. Rust supplies nested dependency diagnostics
+engine/origin-start/tests/flat_link.rs,63,test,replayed,3,account.lsrk refused.lsrk,1 executable symbol and reader case
+engine/origin-start/tests/start/accounts.rs,788,test,replayed,3,account.lsrk path.lsrk run.lsrk,9 macOS cases plus parser and four hourly inputs. Linux strace counts not measured
+engine/origin-start/tests/start/calls.rs,179,test,replayed,3,launch.lsrk run.lsrk,2 cases including 4 and 32 rows and extra open
+engine/origin-start/tests/start/late.rs,211,test,replayed,3,run.lsrk,1 held commit and reopen case
+engine/origin-start/tests/start/main.rs,10,test,replayed,3,account.lsrk launch.lsrk run.lsrk,Test registration for the host start suite
+engine/origin-start/tests/start/paged.rs,348,test,replayed,3,account.lsrk run.lsrk,3 cases including unavailable worker and held page refusal
+engine/origin-start/tests/start/promises.rs,442,test,replayed,3,launch.lsrk run.lsrk,12 cases. Linux proc thread counts unavailable on macOS
+engine/origin-start/tests/start/refusals.rs,851,test,replayed,3,refused.lsrk account.lsrk launch.lsrk,13 cases including 71 original refusal variants
+engine/origin-start/tests/start/support.rs,482,test,replayed,3,launch.lsrk run.lsrk,Shared engine and native directory callbacks used across suites

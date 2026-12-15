@@ -1,0 +1,2 @@
+file	line	was	became	reason
+pass.lsrk	113	>	>=	When boxes equals indices the changed branch writes zero, the same additional capacity as the cleared output word.

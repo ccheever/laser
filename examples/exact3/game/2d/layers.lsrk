@@ -1,0 +1,116 @@
+const G2_MAX_LAYERS: u32=256
+@export_abi
+pub fn g2_layer_bytes(count, w, h: u32) -> u64:
+	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+	let pixels=as_u64(w)*%as_u64(h)
+	if pixels>0x3fffffffffffffff/as_u64(count): return 0
+	return (pixels*%as_u64(count))<<2
+
+@export_abi
+pub fn g2_layer_region(layer, count, aw, ah, x, y, w, h, linear, flip: u32, edit words: Slice[u32]) -> u32:
+	if words.len!=6: return 1
+	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+	if not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words): return 279
+	words[4]=x|(y<<16)
+	words[5]=(11+linear)|(layer<<8)
+	return 0
+
+@export_abi
+pub fn g2_layer_sample(meta, sample, w, h: u32, pixels: Slice[u8]) -> u32:
+	let kind=meta&15
+	if kind!=11 and kind!=12: return sample
+	let layer=(meta>>8)&255
+	let x=sample&65535
+	let y=sample>>16
+	let offset=((layer*h+y)*w+x)*4
+	return pixels.read_u32_le(offset)
+
+// A particle installation may narrow the predicate only if the
+// particle vertex entry actually appears in this assembled shader.
+@export_abi
+pub fn g2_layer_shader(src: Slice[u8], hook: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var particle_only=false
+	if hook:
+		for i in 0..<src.len:
+			if src[i]==102 and g2_matches(src:, start: i, pattern: b"fn particle_vertex("):
+				particle_only=true
+				break
+	var end: u32=0
+	var at: u32=0
+	for i in 0..<src.len:
+		if i<end: continue
+		if src[i]==105 and g2_matches(src:, start: i, pattern: b"if (kind <= 1u"):
+			if particle_only:
+				at=g2_emit(at:, part: b"if (kind <= 1u || kind == 11u || kind == 12u", edit dst:)
+			else:
+				at=g2_emit(at:, part: b"if (kind <= 1u || kind >= 11u", edit dst:)
+			end=i+14
+		else:
+			if at==0xffffffff: return at
+			if at<dst.len: dst[at]=src[i]
+			at=at+1
+	return at
+
+// The catalogue is queried only after checking the wait policy.
+// A 32-bit result names the drawing word. The high bit in the next
+// word requests E0217 without conflating it with a legal layer index.
+@export_abi
+pub fn g2_picture_word(wait, unready, kept: bool, place, layer: u32) -> u64:
+	if not wait and unready: return 0x100000000
+	if place==1 and kept: return 0
+	if place==2: return as_u64((layer<<8)|11)
+	if place==3: return as_u64((layer<<8)|12)
+	return 13
+
+@export_abi
+pub fn g2_picture_pivot(frame: u32, seed: bool, px, py, w, h, flip: u32, previous: u64) -> u64:
+	if (frame&0x80000000)==0 and not seed: return previous
+	let one: f32=1.0
+	var x=f64_to_f32(i32_to_f64(as_i32(px)))/g2_float(w)
+	var y=one-f64_to_f32(i32_to_f64(as_i32(py)))/g2_float(h)
+	if (flip&1)!=0: x=one-x
+	if (flip&2)!=0: y=one-y
+	return as_u64(f32_to_bits(x))|(as_u64(f32_to_bits(y))<<32)
+
+@export_abi
+pub fn g2_glyph_slot(handle: u64, keys: Slice[u64]) -> u32:
+	for i in 0..<keys.len:
+		if keys[i]==handle: return i
+	if keys.len>=4: return 0xffffffff
+	return keys.len|256
+
+@export_abi
+pub fn g2_binding(binding: u32) -> u32:
+	if binding==6: return 1
+	if binding==7: return 2
+	if binding==9: return 3
+	if binding>=10 and binding<14: return binding-6
+	return 0
+
+@export_abi
+pub fn g2_layer_window(layer, count, w, h: u32, edit span: Slice[u64]) -> bool:
+	if layer>=count or span.len!=2: return false
+	let total=g2_layer_bytes(count:, w:, h:)
+	if total==0: return false
+	let size=total/as_u64(count)
+	span[0]=as_u64(layer)*%size
+	span[1]=span[0]+size
+	return true
+
+@export_abi
+pub fn g2_layer_visibility(meta, colour: u32, debug: bool, bytes: Slice[u8]) -> u64:
+	if bytes.len!=48: return 0
+	let kind=meta&15
+	if kind==0 or kind==11 or kind==12 or kind==13:
+		if bytes.read_u32_le(16)==bytes.read_u32_le(24):
+			if not debug: return 0
+			return (as_u64(colour&0xff000000)|0xff00ff)<<32|2
+	return 1
+
+@export_abi
+pub fn g2_layer_write(own, linear: bool, layer: u32) -> u64:
+	if own: return 2
+	let high=as_u64(layer)<<32
+	if linear: return high|1
+	return high

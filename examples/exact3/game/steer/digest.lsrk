@@ -1,0 +1,30 @@
+// One tick hashes the preceding digest and each velocity/quaternion in
+// publication order. Feed the seven raw binary32 words without NaN folding.
+@export_abi
+pub fn st_digest_tick(previous: u64,words: Slice[u32]) -> u64:
+	if words.len%7!=0: return 0
+	var h=gd_word(v: gd_hasher(),word: previous,rounds: 1)
+	var bytes: FixedArray[u8,4]=fixed_new()
+	for i in 0..<words.len:
+		let v=words[i]
+		for j in 0..<4: bytes[j]=as_u8(v>>(j*8))
+		h=gd_hash_raw(v: h,data: bytes.as_slice(),rounds: 1)
+	return gd_finish(v: h,rounds: 1,final_rounds: 3)
+
+// Request a typed SteerDemo from the host with this seed and step count.
+@export_abi
+pub fn st_demo() -> StDemo:
+	return StDemo(seed: 0x57ee0600,ticks: 600)
+
+@export_abi
+pub fn st_print_digest(value: u64,edit dst: MutSlice[u8]) -> u32:
+	if dst.len<19: return 19
+	dst[0]=48
+	dst[1]=120
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		let d=as_u8((value>>shift)&15)
+		if d<10: dst[i+2]=48+d
+		else: dst[i+2]=87+%d
+	dst[18]=10
+	return 19

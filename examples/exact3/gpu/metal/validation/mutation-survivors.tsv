@@ -1,0 +1,3 @@
+line	mutation	reason
+51	offset>room to offset>=room	All formats have positive width. When offset equals room the remaining size is zero and the second condition refuses.
+31	4 to 3	A layout consumes at least four words. The early return at the end of the loan bounds the number of visits independently.

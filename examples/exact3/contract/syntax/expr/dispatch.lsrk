@@ -1,0 +1,93 @@
+// Inputs are a frame issued by this parser (or a zeroed initial frame),
+// the immutable stream and the parent's argument. A child updates pos
+// and its reply fields, then resumes the same production. The editor
+// can drop an unpublished frame and its token list to cancel.
+@export_abi
+pub fn cs_ex_next(mode: u32, tokens: Slice[u32], text: Slice[u8], arg: Slice[u8], edit q: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  if q.len<32 or q[0]>=tokens.len/11 or q[5]>q.len-32: return CsResult(status: CS_EX_FULL, value: 0)
+  var p=cs_p_init(tokens.len/11)
+  var h=cs_ex_load(q:)
+  p.pos=h.pos
+  if h.run!=0: p.cst=0
+  var x=cs_ex_new()
+  var op: u32=0
+  h.kind=0
+  h.event=0
+  if mode==1: op=cs_p_slate_type_decl(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, edit q:)
+  else if mode==2: op=cs_p_slate_enum_eq_decl(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, edit q:)
+  else if mode==3: op=cs_p_eat_tag_hash_id(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==4: op=cs_p_parse_slate_style_when(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==5:
+    let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+    if end.status!=0:
+      let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
+      let _=cs_ex_fail(edit x:, code: 11, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+  else if mode==6: op=cs_p_apply_optional_suffix(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==7: op=cs_p_parse_optional_refinement(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==8: op=cs_p_parse_enum_vocab(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, edit q:)
+  else if mode==9: op=cs_p_parse_action_type(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, event: false)
+  else if mode==10: op=cs_p_parse_component_inline_params(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==11: op=cs_p_parse_directional_member(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, arg:)
+  else if mode==12: op=cs_p_parse_paren_element_args(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, arg:)
+  else if mode==13: op=cs_p_parse_component_call_args(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==14: op=cs_p_skip_slashdash_node(edit p:, tokens:, text:, edit h:)
+  else if mode==15: op=cs_p_node_hole(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==16: op=cs_p_node_empty(edit p:, tokens:, text:, edit x:, edit msg:)
+  else if mode==17: op=cs_p_view_rest_let(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==18: op=cs_p_parse_view_let_header(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==19: op=cs_p_node_section(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==20: op=cs_p_node_with_style(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+  else if mode==21: op=cs_p_finalize_element(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, arg:)
+  else: return CsResult(status: CS_EX_FULL, value: 0)
+  if h.kind!=0:
+    var events: FixedArray[u32, 4]=fixed_new()
+    let _=cs_p_finish(edit p:, tokens:, mark: h.raw, kind: h.kind, edit events: events.as_mut_slice())
+    if p.cst==1:
+      h.event=h.kind
+      h.left=events[0]
+      h.right=events[1]
+  h.size=cs_ex_descriptor(mode:, op:)
+  if x.status!=0:
+    let at=x.error
+    h.line=at.line
+    h.col=at.col
+    h.end_col=at.end_col
+    h.origin=at.source_id
+    h.size=x.size
+  h.pos=p.pos
+  let _=cs_ex_save(edit q:, h:)
+  return CsResult(status: x.status, value: op)
+
+// A zero descriptor asks the parent for a child or an effect only.
+// Other commands deliver the shared kind and variant in the high and
+// low bytes. The parent supplies resolved child IDs in schema order.
+fn cs_ex_descriptor(mode, op: u32) -> u32:
+  if op==0:
+    if mode==1: return 33*256
+    if mode==2: return 34*256
+    return 0
+  if op==6: return 37*256
+  if op==7: return 35*256
+  if op==8 or op==25 or op==26: return 55*256
+  if op==11 or op==12: return 38*256+6
+  if op==15: return 48*256
+  if op==17: return 38*256+3
+  if op==18: return 91*256+1
+  if op==19: return 91*256
+  if op==20: return 88*256
+  if op==27: return 58*256+7
+  if op==31: return 54*256+8
+  if op==32: return 54*256+7
+  if op==35: return 54*256+9
+  if op==42: return 54*256+12
+  if op==43: return 54*256+11
+  if op==45: return 54*256+10
+  if op==47 or op==49: return 54*256
+  return 0
+
+fn cs_ex_commit(edit tree: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8], reply: CsResult, q: Slice[u32], fields: Slice[u64]) -> CsResult:
+  if reply.status!=0: return reply
+  if q.len<32 or q[27]==0: return CsResult(status: CS_EX_FULL, value: CS_NONE)
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: q[27]>>8, tag: q[27]&255, payload: fields)
+  if id==CS_NONE: return CsResult(status: CS_EX_FULL, value: CS_NONE)
+  return CsResult(status: 0, value: id)

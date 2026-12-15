@@ -1,0 +1,13 @@
+file	line	offset	was	became	failures
+session	33	5	m[24]!=0 and m[2]!=3	true	8
+session	44	5	pc==50	false	27
+session	49	11	==	!=	23
+session	55	9	i>=2	false	27
+session	70	16	==	!=	4
+session	99	5	pc==12	false	1
+session	112	12	>	>=	0
+session	123	7	pc==14	true	1
+session	135	7	oa_within(d:,issuer: m[80],subject: m[81],a: m[OA_PREV],b: m[OA_PREV_REFRESH])	true	1
+session	140	14	and	or	1
+session	165	5	e!=0	false	7
+session	173	5	pc==32	true	27

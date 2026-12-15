@@ -1,0 +1,4 @@
+from "gm_queue.lsrk" import gm_queue_serial
+pub fn gm_queue_link() -> bool:
+	var s: FixedArray[u64, 1]=fixed_new()
+	return gm_queue_serial(lost: false, depth: 0, previous: 0, edit serial: s.as_mut_slice())==0 and s[0]==1

@@ -1,0 +1,27 @@
+// The caller supplies raw path bytes, including non-UTF-8 Unix names.
+// base_scalar reports the size of the ill-formed subsequence in its high word.
+@export_abi
+pub fn web_records_key(path: Slice[u8], windows: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<path.len:
+		let unit_info=base_scalar(s: path, at: i)
+		let next=as_u32(unit_info>>32)
+		if as_u32(unit_info)==4294967295:
+			if dst.len-n<3: return -1
+			dst[n]=239
+			dst[n+1]=191
+			dst[n+2]=189
+			n+=3
+			if next==0: break
+			i+=next
+		else:
+			while i<next:
+				if n==dst.len: return -1
+				var c=path[i]
+				if windows and c==92: c=47
+				dst[n]=c
+				n+=1
+				i+=1
+	return as_i64(n)

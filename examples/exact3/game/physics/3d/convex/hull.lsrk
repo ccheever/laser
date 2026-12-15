@@ -1,0 +1,155 @@
+// Input counts, vertex triples, face offsets and index lists. The sealed
+// store adds a bounds header, face normals and four-word paired edges.
+pub fn p3_hull_words(n, f, corners: u32) -> u64:
+	return 12+3*as_u64(n)+4*as_u64(f)+3*as_u64(corners)
+
+pub fn p3_hull_scratch(corners: u32) -> u64:
+	return 4*as_u64(corners)
+
+fn p3_hull_view(s: Slice[u32]) -> P3Hull:
+	let n=s[0]
+	let f=s[1]
+	let first=11+3*n
+	let normals=first+f+1+s[2]
+	let bounds=P3Box(lo: p3_convex_vec(s:, at: 4), hi: p3_convex_vec(s:, at: 7))
+	return P3Hull(vertices: P3Span(start: 11, count: n), faces: P3Span(start: first, count: f), normals: P3Span(start: normals, count: f), edges: P3Span(start: normals+3*f, count: s[3]), bounds:, inner_radius: f32_from_bits(s[10]))
+
+fn p3_hull_point(s: Slice[u32], id: u32) -> GMV3:
+	return p3_convex_vec(s:, at: 11+3*id)
+
+fn p3_hull_at(s: Slice[u32], first, j: u32) -> GMV3:
+	return p3_hull_point(s:, id: s[first+j])
+
+// Lexicographic order of low vertex, high vertex, forward flag and face.
+// Heapify in the directed-edge buffer so there is no recursion or allocation.
+fn p3_hull_less(s: Slice[u32], a, b: u32) -> bool:
+	facets fuel
+	for j in 0..<4:
+		let x=s[4*a+j]
+		let y=s[4*b+j]
+		if x!=y: return x<y
+	return false
+
+fn p3_hull_swap(edit s: Slice[u32], a, b: u32) -> u32:
+	facets fuel
+	for j in 0..<4:
+		let x=s[4*a+j]
+		s[4*a+j]=s[4*b+j]
+		s[4*b+j]=x
+	return b
+
+fn p3_hull_sift(edit s: Slice[u32], root, count: u32) -> u32:
+	facets fuel
+	var i=root
+	while i<count/2:
+		var child=2*i+1
+		if child+1<count and p3_hull_less(s:, a: child, b: child+1): child=child+1
+		if not p3_hull_less(s:, a: i, b: child): break
+		i=p3_hull_swap(edit s:, a: i, b: child)
+	return i
+
+fn p3_hull_edges(edit s: Slice[u32], edit tmp: Slice[u32], at, count: u32) -> u32:
+	facets fuel
+	if count%2!=0: return 6
+	let half=count/2
+	for i in 0..<half:
+		let h=p3_hull_sift(edit s: tmp, root: half-1-i, count:)
+	for j in 1..<count:
+		let end=p3_hull_swap(edit s: tmp, a: 0, b: count-j)
+		let moved=p3_hull_sift(edit s: tmp, root: 0, count: end)
+	for k in 0..<half:
+		let i=k*8
+		if tmp[i]!=tmp[i+4] or tmp[i+1]!=tmp[i+5] or tmp[i+2]==tmp[i+6]: return 6
+		let pos=at+k*4
+		s[pos]=tmp[i]
+		s[pos+1]=tmp[i+1]
+		s[pos+2]=tmp[i+3]
+		s[pos+3]=tmp[i+7]
+	s[3]=half
+	return 0
+
+fn p3_hull_face(edit s: Slice[u32], edit tmp: Slice[u32], h: P3Hull, face: u32, eps: f32) -> u32:
+	facets fuel
+	let lo=s[h.faces.start+face]
+	let hi=s[h.faces.start+face+1]
+	if hi<lo or hi>s[2]: return 7
+	let size=hi-lo
+	if size<3: return 3
+	let first=h.faces.start+h.faces.count+1+lo
+	for i in 0..<size:
+		if s[first+i]>=h.vertices.count: return 3
+	let origin=p3_hull_at(s:, first:, j: 0)
+	let u=gm_v3_sub(a: p3_hull_at(s:, first:, j: 1), b: origin)
+	let v=gm_v3_sub(a: p3_hull_at(s:, first:, j: 2), b: origin)
+	let n=gm_v3_unit(gm_cross(a: u, b: v))
+	if gm_v3_eq(a: n, b: gm_v3_zero()): return 4
+	for j in 0..<h.vertices.count:
+		let d=gm_v3_sub(a: p3_hull_point(s:, id: j), b: origin)
+		if not (gm_v3_dot(a: n, b: d)<=eps): return 4
+	for j in 0..<size:
+		let next=(j+1)%size
+		let a=s[first+j]
+		let b=s[first+next]
+		let p=p3_hull_point(s:, id: a)
+		let q=p3_hull_point(s:, id: b)
+		let r=p3_hull_at(s:, first:, j: (j+2)%size)
+		if not (gm_abs(gm_v3_dot(a: n, b: gm_v3_sub(a: p, b: origin)))<=eps): return 5
+		let turn=gm_cross(a: gm_v3_sub(a: q, b: p), b: gm_v3_sub(a: r, b: q))
+		if not (gm_v3_dot(a: turn, b: n)>0.0): return 5
+		let at=4*(lo+j)
+		if a<b:
+			tmp[at]=a
+			tmp[at+1]=b
+			tmp[at+2]=1
+		else:
+			tmp[at]=b
+			tmp[at+1]=a
+			tmp[at+2]=0
+		tmp[at+3]=face
+	let after=p3_convex_store(edit dst: s, at: h.normals.start+3*face, v: n)
+	return 0
+
+@export_abi
+pub fn p3_hull_seal(src: Slice[u32], edit s: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	facets fuel
+	if src.len<3: return 7
+	let n=src[0]
+	let f=src[1]
+	let corners=src[2]
+	if n<4 or f<4: return 1
+	if as_u64(src.len)!=4+3*as_u64(n)+as_u64(f)+as_u64(corners): return 7
+	if p3_hull_words(n:, f:, corners:)>as_u64(s.len) or p3_hull_scratch(corners)>as_u64(tmp.len): return 8
+	let start=3+3*n
+	if src[start]!=0 or src[start+f]!=corners: return 7
+	for k in 0..<3: s[k]=src[k]
+	s[3]=0
+	s[10]=0
+	for j in 3..<src.len: s[j+8]=src[j]
+	var lo=gm_v3_splat(f32_from_bits(0x7f800000))
+	var hi=gm_v3_splat(f32_from_bits(0xff800000))
+	var sum_v=gm_v3_zero()
+	for i in 0..<n:
+		let p=p3_hull_point(s:, id: i)
+		if not gm_finite3(p): return 2
+		lo=GMV3(x: pc_det_min(a: lo.x, b: p.x), y: pc_det_min(a: lo.y, b: p.y), z: pc_det_min(a: lo.z, b: p.z))
+		hi=GMV3(x: pc_det_max(a: hi.x, b: p.x), y: pc_det_max(a: hi.y, b: p.y), z: pc_det_max(a: hi.z, b: p.z))
+		sum_v=gm_v3_add(a: sum_v, b: p)
+	let middle=p3_convex_store(edit dst: s, at: 4, v: lo)
+	let end=p3_convex_store(edit dst: s, at: middle, v: hi)
+	let h=p3_hull_view(s)
+	let eps=1.0e-6*gm_max(a: gm_v3_length(gm_v3_sub(a: hi, b: lo)), b: 1.0)
+	for j in 0..<f:
+		let status=p3_hull_face(edit s:, edit tmp:, h:, face: j, eps:)
+		if status!=0: return status
+	let edges=p3_hull_edges(edit s:, edit tmp:, at: h.edges.start, count: corners)
+	if edges!=0: return edges
+	let centre=gm_v3_div(a: sum_v, k: f64_to_f32(u32_to_f64(n)))
+	var radius=f32_from_bits(0x7f800000)
+	for i in 0..<f:
+		let first=h.faces.start+f+1+s[h.faces.start+i]
+		let v=p3_hull_at(s:, first:, j: 0)
+		let normal=p3_convex_vec(s:, at: h.normals.start+3*i)
+		let distance=gm_v3_dot(a: gm_v3_sub(a: v, b: centre), b: normal)
+		if distance<radius: radius=distance
+	s[10]=f32_to_bits(radius)
+	return 0

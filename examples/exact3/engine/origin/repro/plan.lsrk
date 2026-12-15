@@ -1,0 +1,3 @@
+// The collection admission entry in the plan crate's public table.
+fn eo_admit_declaration(plan, declaration: u32) -> u32:
+	return plan_collection_plan_encode(plan,declaration)

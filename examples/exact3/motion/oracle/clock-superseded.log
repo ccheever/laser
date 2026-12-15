@@ -1,0 +1,3 @@
+Clock boundary failed in the signed-zero probe. Stopped this earlier suite during verification to include the correction and 128 additional records. Exit 143.
+stock {'exact-motion': 273, 'exact-web-motion': 13}
+89256 oracle rows matched

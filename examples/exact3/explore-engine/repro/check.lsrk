@@ -1,0 +1,3 @@
+// Collect the actual engine effect stream for comparison.
+pub fn ee_need_turns(engine: u32, cursor: u64) -> u32:
+	return ce_turns(engine:, cursor:)

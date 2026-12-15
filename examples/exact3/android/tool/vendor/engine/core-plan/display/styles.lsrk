@@ -1,0 +1,129 @@
+// Catalogue replies distinguish a missing key from a non-style lowering.
+// A present non-style key shadows the terminal fallback.
+fn cp_style_operand(found, primary, fallback: u32) -> u32:
+	if found==1: return primary
+	return fallback
+
+fn cp_display_unread(id: u32) -> u32:
+	if id==252: return 512
+	if id==253: return 1024
+	if id==174: return 67108864
+	if id==203: return 134217728
+	return 0
+
+fn cp_unread_style(id, metadata: u32) -> bool:
+	return cp_display_unread(id)!=0 or metadata==1
+
+fn cp_typography_style(kind, id: u32) -> bool:
+	if kind!=1: return false
+	return id==70 or id==73 or id==77 or id==74 or id==87 or id==178 or id==204 or id==201 or id==202
+
+fn cp_stacking_style(kind, id: u32) -> bool:
+	if kind==0: return id==54 or id==217
+	return kind==1 and (id==35 or id==48 or id==60 or id==61)
+
+pub fn cp_display_properties(op: u32, a: Slice[u32]) -> u32:
+	facets fuel
+	if op==30 and a.len==3 and a[0]<=1: return cp_style_operand(found: a[0], primary: a[1], fallback: a[2])
+	if op==31 and a.len==2 and a[1]<=1: return cp_display_flag(cp_unread_style(id: a[0], metadata: a[1]))
+	if op<32 or op>34 or a.len%2!=0: return CP_DISPLAY_NONE
+	var mask: u32=0
+	let n=a.len/2
+	for i in 0..<n:
+		let kind=a[i*2]
+		let id=a[i*2+1]
+		if kind>1 or id>65535: return CP_DISPLAY_NONE
+		if op==32 and kind==1: mask=mask|cp_display_unread(id)
+		if op==33 and cp_typography_style(kind:, id:): return 1
+		if op==34 and cp_stacking_style(kind:, id:): return 1
+	return mask
+
+const CP_DISPLAY_OFFSET_KEY: Slice[u8]=b"layout.computed-offset-basis"
+const CP_POSITIONED_VIEWPORT_GEOMETRY: Slice[u8]=b"layout.positioned-viewport-geometry"
+
+fn cp_display_paint_key(s: Slice[u8]) -> bool:
+	facets fuel
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"layout.positioned-paint-order"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"layout.image-paint-order"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"node.Canvas"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.z_index"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.opacity"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.translate"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"style.scale"): return true
+	if cp_display_equal(s: s, lo: 0, hi: s.len, word: b"prop.backgroundMaterial"): return true
+	return cp_display_equal(s: s, lo: 0, hi: s.len, word: b"prop.buttonStyle")
+
+pub fn cp_display_counts(op: u32, ends: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if not cp_display_text(s: text, lo: start, hi: end): return CP_DISPLAY_NONE
+		let key=text.tail(start).take(end-start)
+		if op==35 and cp_display_paint_key(key): return 1
+		if op==36 and cp_display_equal(s: key, lo: 0, hi: key.len, word: CP_DISPLAY_OFFSET_KEY): return 1
+		start=end
+	return 0
+
+fn cp_paint_order_key(select, mask: u32) -> u32:
+	if (select&mask&4096)!=0: return 1
+	return 2
+
+pub fn cp_display_key(id: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if id==0: return cp_display_append(edit dst:, pos: 0, s: CP_POSITIONED_VIEWPORT_GEOMETRY)
+	if id==1: return cp_display_append(edit dst:, pos: 0, s: b"layout.positioned-paint-order")
+	if id==2: return cp_display_append(edit dst:, pos: 0, s: b"layout.positioned-paint-order-unlinked")
+	if id==3: return cp_display_append(edit dst:, pos: 0, s: CP_DISPLAY_OFFSET_KEY)
+	return CP_DISPLAY_NONE
+
+pub fn cp_display_ordinal(a: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if a.len!=3 or a[0]>65535 or a[1]>1 or a[2]>text.len: return CP_DISPLAY_NONE
+	let mid=a[2]
+	if not cp_display_text(s: text, lo: 0, hi: mid) or not cp_display_text(s: text, lo: mid, hi: text.len): return CP_DISPLAY_NONE
+	var pos=cp_display_append(edit dst:, pos: 0, s: text.take(mid))
+	pos=cp_display_append(edit dst:, pos:, s: b".")
+	if a[1]==1: return cp_display_append(edit dst:, pos:, s: text.tail(mid))
+	pos=cp_display_append(edit dst:, pos:, s: b"unknown-")
+	return cp_display_number(edit dst:, pos:, x: a[0])
+
+// Last written alignment wins, including an unwritten final declaration.
+fn cp_display_centered_caption(a: Slice[u32]) -> u32:
+	facets fuel
+	if a.len<4 or (a.len-4)%5!=0 or a[3]>1: return CP_DISPLAY_NONE
+	if a[3]==0 or a[0]!=a[1] or a[2]!=1: return 0
+	var aligned=false
+	var i: u32=4
+	while i<a.len:
+		if a[i]==1 and a[i+1]==68:
+			aligned=a[i+2]==1 and a[i+3]==15 and a[i+4]==2
+		i+=5
+	return cp_display_flag(aligned)
+
+// Issue callback requests only for the declarations the linked provider
+// should inspect. Foreign functions can observe both order and multiplicity.
+fn cp_display_caption_request(a: Slice[u32]) -> u32:
+	if a.len!=7 or a[3]>1: return CP_DISPLAY_NONE
+	return cp_display_flag(a[3]==1 and a[0]==a[1] and a[2]==1 and a[4]==1 and a[5]==68 and a[6]==1)
+
+fn cp_display_request_percent(a: Slice[u32]) -> u32:
+	if a.len!=2: return CP_DISPLAY_NONE
+	return cp_display_flag(a[0]==1 and (a[1]==24 or a[1]==26))
+
+// Resolve the ordinal against the selected catalogue. The two replies
+// may differ even for the same wire id.
+fn cp_display_binding_name(a: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if a.len!=5 or a[0]>1 or a[1]>65535 or a[2]>1 or a[3]>1 or a[4]>text.len: return CP_DISPLAY_NONE
+	let mid=a[4]
+	if not cp_display_text(s: text, lo: 0, hi: mid) or not cp_display_text(s: text, lo: mid, hi: text.len): return CP_DISPLAY_NONE
+	var pos: u32=0
+	if a[0]==0:
+		pos=cp_display_append(edit dst:, pos: 0, s: b"prop.")
+		if a[2]==1: return cp_display_append(edit dst:, pos:, s: text.take(mid))
+	else:
+		pos=cp_display_append(edit dst:, pos: 0, s: b"style.")
+		if a[3]==1: return cp_display_append(edit dst:, pos:, s: text.tail(mid))
+	pos=cp_display_append(edit dst:, pos:, s: b"unknown-")
+	return cp_display_number(edit dst:, pos:, x: a[1])

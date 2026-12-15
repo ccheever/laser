@@ -1,0 +1,64 @@
+fn forma_read_layout(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var lines: FixedArray[u32,1536]=fixed_new()
+	var words: FixedArray[u32,8000]=fixed_new()
+	var tmp: FixedArray[u8,8000]=fixed_new()
+	var tape: FixedArray[u8,8192]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let mode=data.read_u32_le(at)
+		let len=data.read_u32_le(at+4)
+		let t=data.tail(at+8)
+		let s=t.take(len)
+		at+=8+len
+		let size=data.read_u32_le(at)
+		let rest=data.tail(at+4)
+		let value=rest.take(size)
+		at+=4+size
+		let status=data.read_u32_le(at)
+		let count=data.read_u32_le(at+4)
+		var result: u64=0
+		if mode==0:
+			result=forma_format(src: s, edit lines: lines.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())
+		else:
+			result=forma_value_with(s:, replacement: value, dial: mode==2, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if as_u32(result>>32)!=status or as_u32(result)!=count: return false
+		at+=8
+		for i in 0..<count:
+			if dst[i]!=data[at+i]: return false
+		at+=count
+	return at>0
+
+@export_abi
+pub fn test_forma_format_loans() -> bool:
+	var lines: FixedArray[u32,6]=fixed_new()
+	var words: FixedArray[u32,16]=fixed_new()
+	var tmp: FixedArray[u8,48]=fixed_new()
+	var tape: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let source=b"theme"
+	let parsed=forma_parse(src: source, edit lines: lines.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: tape.as_mut_slice())
+	if (parsed>>32)==1:
+		let rows=tape.as_slice().take(as_u32(parsed))
+		if forma_fmt_errors(rows:, wrapped: false, edit dst: dst.as_mut_slice().take_mut(15))!=0x200000000: return false
+		if forma_fmt_errors(rows:, wrapped: true, edit dst: dst.as_mut_slice().take_mut(15))!=0x200000000: return false
+		if dst[4]!=0: return false
+		let result=forma_fmt_errors(rows:, wrapped: true, edit dst: dst.as_mut_slice())
+		if (result>>32)!=1 or as_u32(result)<=as_u32(parsed): return false
+		if dst[4]!=105 or dst[8]!=1 or dst[12]!=1: return false
+	else: return false
+	if forma_format(src: b"forma f", edit lines: lines.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(6))!=0x200000000: return false
+	return forma_value_with(s: b"x=1", replacement: b"y", dial: false, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))==0x200000000
+
+@export_abi
+pub fn test_forma_format_invalid_rows() -> bool:
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var words: FixedArray[u32,8]=fixed_new()
+	if forma_fmt_axis(s: b"bare", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), pos: 0)!=4: return false
+	if dst[0]!=98 or dst[3]!=101: return false
+	if forma_fmt_when(s: b"when a=b", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), pos: 0)!=8: return false
+	if dst[0]!=119 or dst[7]!=98: return false
+	if forma_value_with(s: b"\xff", replacement: b"y", dial: false, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x300000000: return false
+	return forma_value_with(s: b"a=b", replacement: b"\xff", dial: true, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==0x300000000

@@ -1,0 +1,17 @@
+file	line	was	became	reason
+placement.lsrk	7	stamp>=began	false	gh_age still returns zero for equal or future stamps, and gh_offset(k,0) returns k for each validated rate and k.
+placement.lsrk	7	>=	>	At equality the fallback has zero age and returns k.
+placement.lsrk	11	-	+	The only extra products evaluated are k*billion or k*billion+1. Both fit u64 and gh_offset clamps both to 257.
+placement.lsrk	11	1	0	The only extra product evaluated is k*billion, which fits u64 and yields elapsed k. gh_offset still clamps to 257.
+placement.lsrk	17	>=	>	Subtracting equal stamps gives the same zero as the early return.
+record.lsrk	22	<	<=	At equality the extra assignment sets cap to its existing value needed.
+record.lsrk	23	>	>=	At equality the u32 capacity already equals the limit, so converting the limit back to u32 is exact.
+scale.lsrk	13	>	>=	At ceiling 15 both the early return and the eventual ceiling are 15.
+scale.lsrk	14	>	>=	At ceiling 30 the fallback is 30. The earlier critical-pressure case is unchanged.
+scale.lsrk	66	<	<=	Equal positive finite dimensions have identical bits. The extra assignment leaves dim unchanged.
+scale.lsrk	71	<	<=	At equality scaled.scale is already the positive reciprocal assigned by the branch.
+scale.lsrk	75	or	and	Both components are bounded by the surface. The scale is capped at the original and pixel conversion is monotone for valid positive dimensions.
+scale.lsrk	78	>	>=	The extra assignment at equality replaces a positive scale by the identical original scale.
+scale.lsrk	80	or	and	The raised scale is capped at the original. Neither rounded side can exceed its surface side and the invalid sentinel is zero.
+scale.lsrk	80	size.width>surface.width or size.height>surface.height	false	Each raised side is monotone in the capped positive scale, so both comparisons are always false, including for the zero invalid sentinel.
+view.lsrk	3	0x7f800000 (mask)	0x7f800001	An extra low mask bit cannot make a finite exponent all ones. Infinity and the canonical NaN from f32_to_bits both have low bit zero.

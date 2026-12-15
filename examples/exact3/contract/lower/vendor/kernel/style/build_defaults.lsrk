@@ -1,0 +1,178 @@
+// Format one schema default from a typed input. Bit 32 distinguishes
+// Rust generation errors from generated code. Malformed transport is -1.
+fn ks_build_finish(size: u64, cap: u32, problem: bool) -> i64:
+	if size>as_u64(cap): return -2-as_i64(size)
+	if problem: return 4294967296+as_i64(size)
+	return as_i64(size)
+
+fn ks_build_expected(text, expected: Slice[u8], present: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=ks_append(edit dst:, pos: 0, word: b"assertion `left == right` failed\x0a  left: ")
+	if present:
+		n=ks_append(edit dst:, pos: n, word: b"Some(")
+		n=ks_debug_str(edit dst:, pos: n, value: text)
+		n=ks_append(edit dst:, pos: n, word: b")")
+	else:
+		n=ks_append(edit dst:, pos: n, word: b"None")
+	n=ks_append(edit dst:, pos: n, word: b"\x0a right: Some(")
+	n=ks_debug_str(edit dst:, pos: n, value: expected)
+	n=ks_append(edit dst:, pos: n, word: b")")
+	return ks_build_finish(size: n, cap: dst.len, problem: true)
+
+fn ks_build_problem(before, field, after: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let first=ks_append(edit dst:, pos: 0, word: before)
+	let next=ks_append(edit dst:, pos: first, word: field)
+	let n=ks_append(edit dst:, pos: next, word: after)
+	return ks_build_finish(size: n, cap: dst.len, problem: true)
+
+fn ks_role_default(optional: bool, colors, text, field: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: u32=0
+	var id: u32=0
+	while p<colors.len:
+		if colors.len-p<4: return -1
+		let width=colors.read_u32_le(p)
+		p+=4
+		if width>colors.len-p: return -1
+		let tail=colors.tail(p)
+		let role=tail.take(width)
+		if not num_utf8(role): return -1
+		if sc_eq(a: text, b: role):
+			var n: u64=0
+			if optional: n=ks_append(edit dst:, pos: n, word: b"Some(")
+			n=ks_append(edit dst:, pos: n, word: b"ColorValue::Role(")
+			n=num_unsigned(edit dst:, pos: n, v: as_u64(id))
+			n=ks_append(edit dst:, pos: n, word: b"u8)")
+			if optional: n=ks_append(edit dst:, pos: n, word: b")")
+			return ks_build_finish(size: n, cap: dst.len, problem: false)
+		p+=width
+		id+=1
+	var n=ks_append(edit dst:, pos: 0, word: b"schema: style `")
+	n=ks_append(edit dst:, pos: n, word: field)
+	n=ks_append(edit dst:, pos: n, word: b"` default `")
+	n=ks_append(edit dst:, pos: n, word: text)
+	n=ks_append(edit dst:, pos: n, word: b"` is no role")
+	return ks_build_finish(size: n, cap: dst.len, problem: true)
+
+fn ks_invalid_number(field: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return ks_build_problem(before: b"schema: style `", field:, after: b"` default must be a number", edit dst:)
+
+fn ks_default_integer(code: u32, bits: u64, field: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let x=f64_from_bits(bits)
+	let integer=f64_to_i64_sat(x)
+	var lo: i64=0
+	var hi: i64=4294967295
+	if code==3: hi=255
+	if code==4: hi=65535
+	if code==6:
+		lo= -2147483648
+		hi=2147483647
+	var n: u64=0
+	if integer<lo or integer>hi or i64_to_f64(integer)!=x:
+		n=ks_append(edit dst:, pos: 0, word: b"schema: style `")
+		n=ks_append(edit dst:, pos: n, word: field)
+		n=ks_append(edit dst:, pos: n, word: b"` default ")
+		n=num_float(edit dst:, pos: n, bits:, mode: 0, frac: 0)
+		n=ks_append(edit dst:, pos: n, word: b" is not an integer in range")
+		return ks_build_finish(size: n, cap: dst.len, problem: true)
+	if code==9: n=ks_append(edit dst:, pos: n, word: b"Some(")
+	if code==8 or code==9: n=ks_append(edit dst:, pos: n, word: b"ColorValue::Fixed(Color(")
+	if integer<0:
+		n=num_byte(edit dst:, pos: n, c: 45)
+		n=num_unsigned(edit dst:, pos: n, v: as_u64(0-integer))
+	else:
+		n=num_unsigned(edit dst:, pos: n, v: as_u64(integer))
+	if code==8 or code==9: n=ks_append(edit dst:, pos: n, word: b"u32))")
+	else: n=ks_codec_word(edit dst:, pos: n, words: KS_RUST_TYPES, index: code)
+	if code==9: n=ks_append(edit dst:, pos: n, word: b")")
+	return ks_build_finish(size: n, cap: dst.len, problem: false)
+
+// A numeric payload is a binary64 word. Arrays lend alternating
+// element-type and numeric words so K decides length and type errors.
+fn ks_default_vec(field: Slice[u8], ty: u32, data: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ty!=3: return ks_build_problem(before: b"schema: vec2 default on `", field:, after: b"` must be [x, y]", edit dst:)
+	if data.len==0: return ks_build_problem(before: b"index out of bounds: the len is 0 but the index is 0", field: b"", after: b"", edit dst:)
+	if data[0]!=1: return ks_invalid_number(field:, edit dst:)
+	if data.len==2: return ks_build_problem(before: b"index out of bounds: the len is 1 but the index is 1", field: b"", after: b"", edit dst:)
+	if data[2]!=1: return ks_invalid_number(field:, edit dst:)
+	var n=ks_append(edit dst:, pos: 0, word: b"Vec2 { x: ")
+	n=num_float(edit dst:, pos: n, bits: data[1], mode: 0, frac: 0)
+	n=ks_append(edit dst:, pos: n, word: b"f32, y: ")
+	n=num_float(edit dst:, pos: n, bits: data[3], mode: 0, frac: 0)
+	n=ks_append(edit dst:, pos: n, word: b"f32 }")
+	return ks_build_finish(size: n, cap: dst.len, problem: false)
+
+fn ks_default_paint(field, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	if sc_eq(a: text, b: b"currentcolor"): n=ks_append(edit dst:, pos: 0, word: b"crate::svg::Paint::CurrentColor")
+	else if sc_eq(a: text, b: b"black"): n=ks_append(edit dst:, pos: 0, word: b"crate::svg::Paint::BLACK")
+	else if sc_eq(a: text, b: b"white"): n=ks_append(edit dst:, pos: 0, word: b"crate::svg::Paint::WHITE")
+	else if sc_eq(a: text, b: b"none"): n=ks_append(edit dst:, pos: 0, word: b"crate::svg::Paint::None")
+	else: return ks_build_problem(before: b"schema: paint default on `", field:, after: b"` must be currentcolor, black, white or none", edit dst:)
+	return ks_build_finish(size: n, cap: dst.len, problem: false)
+
+@export_abi
+fn ks_schema_default(mode, kind, ty: u32, detail, field, text: Slice[u8], data: Slice[u64], colors: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or kind>16 or ty>4: return -1
+	if not num_utf8(detail) or not num_utf8(field) or not num_utf8(text): return -1
+	if ty==1:
+		if data.len!=1: return -1
+	else if ty==3:
+		if data.len%2!=0: return -1
+	else if data.len!=0: return -1
+	if ty!=2 and text.len!=0: return -1
+	if mode==2:
+		if ty!=2: return -1
+		return ks_role_default(optional: false, colors:, text:, field:, edit dst:)
+	if mode==1 and ty==2 and (kind==8 or (kind==9 and not sc_eq(a: detail, b: text))):
+		return ks_role_default(optional: kind==9, colors:, text:, field:, edit dst:)
+	var n: u64=0
+	if kind==0:
+		if ty==1:
+			n=ks_append(edit dst:, pos: 0, word: b"Dimension::Points(")
+			n=num_float(edit dst:, pos: n, bits: data[0], mode: 0, frac: 0)
+			n=ks_append(edit dst:, pos: n, word: b"f32)")
+		else if ty==0: return ks_build_problem(before: b"schema: dimension style `", field:, after: b"` needs a default", edit dst:)
+		else if sc_eq(a: text, b: b"auto"): n=ks_append(edit dst:, pos: 0, word: b"Dimension::Auto")
+		else: return ks_build_problem(before: b"schema: bad dimension default on `", field:, after: b"`", edit dst:)
+	else if kind==1:
+		if not sc_eq(a: text, b: b"normal"): return ks_build_expected(text:, expected: b"normal", present: ty==2, edit dst:)
+		n=ks_append(edit dst:, pos: 0, word: b"LineHeight::Normal")
+	else if kind==7:
+		if not sc_eq(a: text, b: b"auto"): return ks_build_expected(text:, expected: b"auto", present: ty==2, edit dst:)
+		n=ks_append(edit dst:, pos: 0, word: b"None")
+	else if kind==9 and ty!=1:
+		if ty!=2 or not sc_eq(a: text, b: detail): return ks_build_expected(text:, expected: detail, present: ty==2, edit dst:)
+		n=ks_append(edit dst:, pos: 0, word: b"None")
+	else if kind<=9:
+		if ty!=1: return ks_invalid_number(field:, edit dst:)
+		if kind!=2: return ks_default_integer(code: kind, bits: data[0], field:, edit dst:)
+		n=num_float(edit dst:, pos: 0, bits: data[0], mode: 0, frac: 0)
+		n=ks_append(edit dst:, pos: n, word: b"f32")
+	else if kind==10:
+		return ks_default_vec(field:, ty:, data:, edit dst:)
+	else if kind==16:
+		n=ks_append(edit dst:, pos: n, word: detail)
+		n=ks_append(edit dst:, pos: n, word: b"::")
+		if ty==2: n=ks_schema_pascal(edit dst:, pos: n, s: text)
+		else if ty==0: n=ks_append(edit dst:, pos: n, word: b"default()")
+		else: return ks_build_problem(before: b"schema: enum default on `", field:, after: b"` must be a string", edit dst:)
+	else:
+		var code=kind
+		if kind==15:
+			code=sc_word_index(list: SC_CODEC_VARIANT, s: detail)
+			if code<15 or code>=42: return -1
+			if code==18: return ks_default_paint(field:, text:, edit dst:)
+		else if ty!=0:
+			n=ks_append(edit dst:, pos: 0, word: b"schema: `")
+			n=ks_append(edit dst:, pos: n, word: field)
+			n=ks_append(edit dst:, pos: n, word: b"` (")
+			n=ks_codec_word(edit dst:, pos: n, words: KS_WRITERS, index: code)
+			n=ks_append(edit dst:, pos: n, word: b") cannot declare a default")
+			return ks_build_finish(size: n, cap: dst.len, problem: true)
+		n=ks_codec_type(edit dst:, pos: 0, code:, detail:)
+		n=ks_append(edit dst:, pos: n, word: b"::default()")
+	return ks_build_finish(size: n, cap: dst.len, problem: false)

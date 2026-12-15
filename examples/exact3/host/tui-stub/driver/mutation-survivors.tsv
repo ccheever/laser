@@ -1,0 +1,2 @@
+line	change	reason
+24	not gr_utf8(raw) to false	Only exact Unicode whitespace scalars and the ASCII case variants of inline can match. Every accepted byte string is valid UTF-8 even without the explicit check.

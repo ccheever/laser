@@ -1,0 +1,55 @@
+// Closed Signed hook. Only the sign and resulting message are observed.
+// The shared data writer owns canonicalization of every NaN payload.
+fn gc_history_signed(bits: u32, tick: u64, live, twin: bool, digest, saved: u64) -> bool:
+	facets fuel
+	var serial: u64=0
+	var state=gc_history_vacant()
+	if not gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s: state): return false
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	if gd_put(edit dst: bytes.as_mut_slice(), at: 0, kind: 9, bits: as_u64(bits))!=4: return false
+	var reader=gd_reader()
+	let canonical=gd_read(edit r: reader, src: bytes.as_slice(), kind: 9)
+	if reader.code!=0 or reader.pos!=4: return false
+	var messages: FixedArray[u8, 25]=fixed_new()
+	var cues: FixedArray[u8, 4]=fixed_new()
+	var mr: FixedArray[u32, 1]=fixed_new()
+	var cr: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u64, 1]=fixed_new()
+	var mout: FixedArray[u8, 29]=fixed_new()
+	var cout: FixedArray[u8, 4]=fixed_new()
+	var payload: FixedArray[u8, 1]=fixed_new()
+	var box=gc_outbox_new()
+	var queue: FixedArray[u64, 1]=fixed_new()
+	if gc_history_begin_tick(edit s: state)!=0: return false
+	var phase: u32=0
+	for i in 0..<12:
+		phase=gc_history_effect(call: 1, phase:, content: false, ok: true)
+		if phase==7:
+			payload[0]=as_u8(canonical>>31)
+			box=gc_outbox_message(state: box, edit stream: messages.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: state.state.clock.tick, topic: b"negative", payload: payload.as_slice())
+		if phase==10 and not gc_history_tick_clock(edit s: state, queue: queue.as_slice().take(0)): return false
+		if phase==11 and not gc_history_boundary(edit s: state, ok: true, fault: 0): return false
+		if phase==15: break
+	if phase!=15 or state.state.clock.tick!=tick: return false
+	var cursor=gc_delivery_new(gc_sim_lifetime(state))
+	let result=gc_sim_deliver(s: state, edit delivery: cursor, mode: 0, edit box:, edit messages: messages.as_mut_slice(), edit cues: cues.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), edit order: order.as_mut_slice(), edit mout: mout.as_mut_slice(), edit cout: cout.as_mut_slice())
+	if result.status!=0 or result.value!=1 or not mout.as_slice().eq_at(16, b"negative"): return false
+	if (mout[28]!=0)!=live or (mout[28]!=0)!=twin: return false
+	let got=gc_sim_emitted_digest(s: state, box:)
+	return got.status==0 and got.value==digest and got.value==saved
+
+fn gc_history_uneven(byte: u8, refused, unchanged: bool, tick: u64) -> bool:
+	var src: FixedArray[u8, 1]=fixed_new()
+	src[0]=byte
+	var reader=gd_reader()
+	let value=gd_read(edit r: reader, src: src.as_slice(), kind: 0)
+	let result=gc_queue_finish(request: GC_QUEUE_ARGS, decoded: reader.code==0, accept_any: false, content_code: 0)
+	if (result==GC_QUEUE_DECODE)!=refused: return false
+	var serial: u64=0
+	var s=gc_history_vacant()
+	if not gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s: s): return false
+	var staged: FixedArray[u8, 18]=fixed_new()
+	var used: u32=0
+	if result==0: used=gc_sim_set_args(edit dst: staged.as_mut_slice(), now: s.state.clock.tick, same_type: true, encoded: src.as_slice())
+	if used!=0 and (used!=18 or staged[17]!=byte): return false
+	return (used==0)==unchanged and s.state.clock.tick==tick

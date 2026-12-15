@@ -1,0 +1,27 @@
+{
+  "source_sha256": "047f5278a8d03dea4a2c77a559e5a75740fdf50b65ee5ab73d9adcde42e19564",
+  "command": "$LASER test $WORK/guards.lsrk",
+  "mutations": {
+    "sparse": "test_gs_sparse",
+    "missing-move": "test_gs_sparse",
+    "missing-reader": "test_gs_sparse",
+    "bad-op": "test_gs_reader_capacity",
+    "short-work": "test_gs_reader_capacity",
+    "lost-window": "test_gs_lost_window",
+    "add-width": "test_gs_no_sum_space",
+    "product-width": "test_gs_no_sum_space",
+    "step-width": "test_gs_no_sum_space",
+    "plane-width": "test_gs_paint_space",
+    "text-width": "test_gs_message_space",
+    "split-width": "test_gs_staging_space",
+    "disabled": "test_gs_disabled_faults",
+    "unknown-seed": "test_gs_disabled_faults",
+    "unknown-request": "test_gs_invalid_request",
+    "dormant": "test_gs_dormant_clock",
+    "refusal-code": "test_gs_error_utf",
+    "refusal-sentence": "test_gs_error_utf",
+    "colour-capacity": "test_gs_colour_guards",
+    "binary-fit": "test_gs_colour_guards"
+  },
+  "three_arm": 31
+}

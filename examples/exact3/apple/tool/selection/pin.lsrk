@@ -1,0 +1,39 @@
+// Extend the ancestor projection with core-plan's binding rows. Only
+// SemanticTag participates in the site's last-property lookup. Resolve
+// tags directly, while PositionType may instead read a derive.
+fn at_selection_tag_word(bindings: Slice[u8], at: u32, pool, spans, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let rest=pool.tail(bindings.read_u32_le(at+3))
+	let id=at_selection_direct_literal(body: rest.take(bindings.read_u32_le(at+7)))
+	if id==PLAN_NONE: return 0
+	let part=text.tail(spans.read_u32_le(id*8))
+	return cp_sites_word(s: part.take(spans.read_u32_le(id*8+4)))
+
+@export_abi
+pub fn at_selection_pinned_headers(sites: Slice[u32], nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], edit scratch: Slice[u32]) -> u32:
+	facets fuel
+	let count=bindings.len/12
+	if scratch.len<sites.len or (scratch.len-sites.len)/15<count: return 2
+	for i in 0..<sites.len: scratch[i]=sites[i]
+	scratch[3]=sites.len
+	for i in 0..<count:
+		let at=i*12
+		let b=cp_sites_binding(p: scratch, id: i)
+		scratch[b]=0
+		if bindings[at]==0 and bindings.read_u16_le(at+1)==CP_SITES_TAG:
+			scratch[b]=CP_SITES_TAG
+			scratch[b+3]=at_selection_tag_word(bindings:, at:, pool:, spans:, text:)
+	for i in 0..<sites[0]:
+		let n=cp_sites_node(p: sites, id: i)
+		scratch[n+3]=nodes.read_u32_le(i*33+13)
+		scratch[n+4]=nodes.read_u32_le(i*33+17)
+	for i in 0..<sites[0]:
+		let n=cp_sites_node(p: sites, id: i)
+		if not cp_site_section_header(p: scratch, n:): continue
+		let start=scratch[n+3]
+		for j in 0..<scratch[n+4]:
+			let at=12*(start+j)
+			if bindings[at]!=1 or bindings.read_u16_le(at+1)!=23: continue
+			let id=at_selection_binding_literal(bindings:, p: at, derives:, pool:)
+			if id==PLAN_NONE or at_selection_string_matches(spans:, text:, id:, word: b"sticky", fold: false): return 1
+	return 0

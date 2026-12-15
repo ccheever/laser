@@ -1,0 +1,48 @@
+// A batch borrows one encoded type table. Every path and set has
+// independent staging arenas, released before the next observation.
+fn plan_paths_one(edit r: PlanReader, data: Slice[u8], wire: Slice[u8], tables: Arena[PlanTable], cells: Arena[u64], names: Arena[PlanText], edit response: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let n=plan_reader_u32(edit r:, data:)
+	let part=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+	if plan_sticky_failed(r): return false
+	let path=data.tail(part.offset).take(part.len)
+	var tokens: Arena[PlanText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var graph: u8=0
+	if plan_collection_served_graphql_pointer(path): graph=1
+	if not response.push(graph): return false
+	if plan_collection_parse_field_pointer(p: path, edit spans: tokens, edit owned: bytes)==PLAN_NONE:
+		if tokens.len!=0 or bytes.len!=0: return false
+		if not plan_writer_u32(edit dst: response, v: PLAN_NONE): return false
+	else:
+		if not plan_writer_u32(edit dst: response, v: tokens.len): return false
+		for i in 0..<tokens.len:
+			let tok=tokens.at(i)
+			if not plan_writer_u32(edit dst: response, v: tok.len): return false
+			for j in 0..<tok.len:
+				if not response.push(bytes.at(tok.offset+j)): return false
+	let shape=plan_reader_u32(edit r:, data:)
+	let count=plan_reader_u32(edit r:, data:)
+	var ptrs: Arena[PlanText]=arena_new(0)
+	for i in 0..<count:
+		let ptr=plan_env_take(edit r:, data:)
+		if plan_sticky_failed(r) or not ptrs.push(ptr): return false
+	let bad=plan_collection_invalid_field_pointer(tables:, cells:, data: wire, names:, text: wire, shape:, pointers: ptrs, range: PlanRange(start: 0, len: count), source: data)
+	return plan_writer_u32(edit dst: response, v: bad)
+
+@export_abi
+pub fn plan_paths_batch(wire, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var names: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let e=plan_codec_read(data: wire, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans: names, edit tables:, edit cells:)
+	if e.tag!=0: return PLAN_NONE
+	var r=plan_sticky_new(plan_reader_new())
+	var response: Arena[u8]=arena_new(0)
+	while r.pos<data.len:
+		if not plan_paths_one(edit r:, data:, wire:, tables:, cells:, names:, edit response:): return PLAN_NONE
+	let n=response.len
+	if n<=dst.len and not plan_writer_into_vec(edit dst: response, edit result: dst): return PLAN_NONE
+	return n

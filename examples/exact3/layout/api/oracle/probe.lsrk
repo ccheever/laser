@@ -20,12 +20,309 @@ fn la_probe_measure(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	let used=la_host_block_used(block: result.block, rect:, end_margin: margin)
 	dst[2]=as_u32(used.first)
 	dst[3]=as_u32(used.second)
+	let offer=la_host_block_offer(result.block)
+	dst[4]=offer.first.tag
+	dst[5]=as_u32(offer.first.raw)
+	dst[6]=offer.second.tag
+	dst[7]=as_u32(offer.second.raw)
+	return 8
+
+fn la_read_pair(src: Slice[u32], i: u32) -> u64:
+	facets no_gc
+	return as_u64(src[i])|(as_u64(src[i+1])<<32)
+
+fn la_write_pair(edit dst: Slice[u32], i: u32, n: u64) -> void:
+	facets no_gc
+	dst[i]=as_u32(n)
+	dst[i+1]=as_u32(n>>32)
+
+fn la_read_hints(src: Slice[u32], i: u32) -> LaSubtreeHints:
+	facets no_gc
+	return LaSubtreeHints(unproven_natural_height: la_read_pair(src:, i:), intrinsic_depends_on_block: la_read_pair(src:, i: i+2), node_flags: as_u8(src[i+4]))
+
+fn la_read_deps(src: Slice[u32], i: u32) -> LaSubtreeDeps:
+	facets no_gc
+	let percentage=LaCounts(first: la_read_pair(src:, i:), second: la_read_pair(src:, i: i+2))
+	let calc=LaCounts(first: la_read_pair(src:, i: i+4), second: la_read_pair(src:, i: i+6))
+	return LaSubtreeDeps(percentage:, calc:, available_block: la_read_pair(src:, i: i+8), viewport: la_read_pair(src:, i: i+10), clearance: la_read_pair(src:, i: i+12), nan_lengths: la_read_pair(src:, i: i+14))
+
+fn la_read_sides(src: Slice[u32], i: u32) -> LaLayoutSides:
+	facets no_gc
+	return LaLayoutSides(top: as_i32(src[i]), right: as_i32(src[i+1]), bottom: as_i32(src[i+2]), left: as_i32(src[i+3]))
+
+fn la_probe_flow(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let node=LaNodeKey(index: src[28], generation: src[29])
+	let pos=LaLayoutPoint(x: as_i32(src[1]), y: as_i32(src[2]))
+	let writing=LaWriting(mode: src[3], direction: src[4])
+	let rect_size=LaLayoutSize(width: as_i32(src[6]), height: as_i32(src[7]))
+	let rect=LaStaticPositionRect(size: rect_size, align: LaIndexPair(first: src[8], second: src[9]))
+	let padding_box=LaLayoutRect(x: as_i32(src[11]), y: as_i32(src[12]), width: as_i32(src[13]), height: as_i32(src[14]))
+	let cb=LaPositioningContainer(padding_box:, writing: LaWriting(mode: src[15], direction: src[16]))
+	let flow=LaOutOfFlow(node:, static_position: pos, static_writing: writing, has_static_rect: src[5]!=0, static_rect: rect, has_containing_block: src[10]!=0, containing_block: cb)
+	if src[0]==10:
+		let margins=la_read_sides(src:, i: 21)
+		dst[0]=as_u32(la_out_of_flow_static_offer(flow:, axis: src[17], origin: as_i32(src[19]), size: as_i32(src[20])))
+		dst[1]=as_u32(la_out_of_flow_static_offset(flow:, axis: src[17], extent: as_i32(src[18]), margins:, containing: cb))
+		return 2
+	if src[0]==14:
+		dst[0]=la_forward_request(flow:, ready: src[27], parent_position: src[21])
+		return 1
+	let offset=LaLayoutPoint(x: as_i32(src[17]), y: as_i32(src[18]))
+	let size=LaLayoutSize(width: as_i32(src[19]), height: as_i32(src[20]))
+	let parent_writing=LaWriting(mode: src[22], direction: src[23])
+	let overflow=LaIndexPair(first: src[24], second: src[25])
+	let parent=LaForwardStyle(position: src[21], writing: parent_writing, border: la_read_sides(src:, i: 30), gutter: la_read_sides(src:, i: 34), overflow:)
+	let result=la_out_of_flow_forwarded(flow:, offset:, size:, parent:, child_position: src[26])
+	dst[0]=as_u32(result.static_position.x)
+	dst[1]=as_u32(result.static_position.y)
+	dst[2]=la_bit(result.has_containing_block)
+	if not result.has_containing_block: return 3
+	let parent_cb=result.containing_block
+	dst[3]=as_u32(parent_cb.padding_box.x)
+	dst[4]=as_u32(parent_cb.padding_box.y)
+	dst[5]=as_u32(parent_cb.padding_box.width)
+	dst[6]=as_u32(parent_cb.padding_box.height)
+	dst[7]=parent_cb.writing.mode
+	dst[8]=parent_cb.writing.direction
+	return 9
+
+fn la_read_length(src: Slice[u32], i: u32) -> LaLengthValue:
+	facets no_gc
+	return la_host_length(tag: src[i], word: src[i+1])
+
+fn la_read_edges(src: Slice[u32], i: u32) -> LaLengthSides:
+	facets no_gc
+	return LaLengthSides(top: la_read_length(src:, i:), right: la_read_length(src:, i: i+2), bottom: la_read_length(src:, i: i+4), left: la_read_length(src:, i: i+6))
+
+fn la_read_reply(src: Slice[u32], i: u32) -> LaResolvedLength:
+	facets no_gc
+	let code=src[i]
+	let value=LaOptionalUnit(present: code==1, raw: as_i32(src[i+1]))
+	return LaResolvedLength(ok: code<=1, diagnostic: code-%1, value:)
+
+fn la_write_length(edit dst: Slice[u32], i: u32, length: LaLengthValue) -> void:
+	facets no_gc
+	dst[i]=length.tag
+	dst[i+1]=length.word
+
+fn la_store_style(edit dst: Slice[u32], style: LaHostStyle) -> void:
+	facets no_gc
+	dst[2]=style.position
+	let _=la_write_length(edit dst:, i: 3, length: style.inset.top)
+	let _=la_write_length(edit dst:, i: 5, length: style.inset.right)
+	let _=la_write_length(edit dst:, i: 7, length: style.inset.bottom)
+	let _=la_write_length(edit dst:, i: 9, length: style.inset.left)
+	let _=la_write_length(edit dst:, i: 11, length: style.margin.top)
+	let _=la_write_length(edit dst:, i: 13, length: style.margin.right)
+	let _=la_write_length(edit dst:, i: 15, length: style.margin.bottom)
+	let _=la_write_length(edit dst:, i: 17, length: style.margin.left)
+	let _=la_write_length(edit dst:, i: 19, length: style.max_size.first)
+	let _=la_write_length(edit dst:, i: 21, length: style.max_size.second)
+
+fn la_probe_style(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let axes=LaIndexPair(first: src[1], second: src[2])
+	let extent=LaUnitPair(first: as_i32(src[3]), second: as_i32(src[4]))
+	let block=LaHostBlock(axes:, extent:)
+	let border=la_read_sides(src:, i: 7)
+	let padding=la_read_edges(src:, i: 11)
+	let inset=la_read_edges(src:, i: 19)
+	let margin=la_read_edges(src:, i: 27)
+	let size=LaLengthPair(first: la_read_length(src:, i: 35), second: la_read_length(src:, i: 37))
+	let max_size=LaLengthPair(first: la_read_length(src:, i: 39), second: la_read_length(src:, i: 41))
+	var style=LaHostStyle(position: src[5], box_sizing: src[6], size:, max_size:, margin:, padding:, border:, inset:)
+	let layer=la_host_block_top_layer_style(style)
+	dst[0]=layer.position
+	if src[0]==18: return 1
+	let replies=LaHostResolution(top: la_read_reply(src:, i: 43), right: la_read_reply(src:, i: 45), bottom: la_read_reply(src:, i: 47), left: la_read_reply(src:, i: 49), inset_top: la_read_reply(src:, i: 51), inset_bottom: la_read_reply(src:, i: 53), max_inline: la_read_reply(src:, i: 55), max_block: la_read_reply(src:, i: 57))
+	var ready=src[59]
+	var n: u32=23
+	for step in 0..<9:
+		let action=la_host_block_root_style(block:, edit style:, ready:, replies:)
+		dst[1]=action.diagnostic
+		let _=la_store_style(edit dst:, style:)
+		if action.request!=0:
+			// A refused or suspended edit must not change the supplied draft.
+			if dst[2]!=src[5]: return 0
+			for i in 0..<16:
+				if dst[3+i]!=src[19+i]: return 0
+			for i in 0..<4:
+				if dst[19+i]!=src[39+i]: return 0
+		if src[0]==15:
+			dst[23]=action.request
+			dst[24]=as_u32(action.basis)
+			return 25
+		if action.request==0 or action.request==9: return n
+		if action.request<=ready: return 0
+		ready=action.request
+		let _=la_write_length(edit dst:, i: n, length: action.length)
+		dst[n+2]=as_u32(action.basis)
+		n+=3
+	return 0
+
+fn la_probe_leaf(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	var metrics=la_leaf_metrics_fixed(LaUnitPair(first: as_i32(src[1]), second: as_i32(src[2])))
+	if src[0]==17:
+		dst[0]=as_u32(metrics.size.first)
+		dst[1]=as_u32(metrics.size.second)
+		dst[2]=la_bit(metrics.has_natural_size)
+		dst[3]=as_u32(metrics.inline_sizes.min_content)
+		dst[4]=as_u32(metrics.inline_sizes.max_content)
+		dst[5]=as_u32(metrics.block_sizes.min_content)
+		dst[6]=as_u32(metrics.block_sizes.max_content)
+		dst[7]=la_bit(metrics.has_ratio)
+		dst[8]=la_bit(metrics.baseline.present)
+		return 9
+	metrics.inline_sizes=LaMinMaxSizes(min_content: as_i32(src[3]), max_content: as_i32(src[4]))
+	metrics.block_sizes=LaMinMaxSizes(min_content: as_i32(src[5]), max_content: as_i32(src[6]))
+	metrics.has_ratio=src[7]!=0
+	metrics.ratio=f64_from_bits(la_read_pair(src:, i: 8))
+	let first=LaOptionalUnit(present: src[10]!=0, raw: as_i32(src[11]))
+	let second=LaOptionalUnit(present: src[12]!=0, raw: as_i32(src[13]))
+	dst[0]=la_bit(la_leaf_metrics_valid(metrics:, first:, second:))
+	return 1
+
+fn la_probe_key(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let node=LaNodeKey(index: src[2], generation: src[3])
+	var key=la_u32_page_key_slot(src[2])
+	if src[1]==2: key=la_fragment_id_page_key_slot(src[2])
+	if src[1]==3: key=la_node_key_page_key_slot(node)
+	if src[1]==4: key=la_scene_key_page_key_slot(LaSceneKey(node:, index: src[4]))
+	let _=la_write_pair(edit dst:, i: 0, n: key.lo)
+	let _=la_write_pair(edit dst:, i: 2, n: key.hi)
 	return 4
+
+fn la_probe_hash(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=src[3]
+	if n>240: return 0
+	var bytes: FixedArray[u8, 240]=fixed_new()
+	for i in 0..<n:
+		let shift=(i&3)*8
+		bytes[i]=as_u8(src[4+(i/4)]>>shift)
+	let hash=la_hash_extend(state: la_read_pair(src:, i: 1), bytes: bytes.as_slice().take(n))
+	let _=la_write_pair(edit dst:, i: 0, n: la_hash_finish(hash))
+	let _=la_write_pair(edit dst:, i: 2, n: la_hash_seed(0))
+	let _=la_write_pair(edit dst:, i: 4, n: la_hash_seed(1))
+	return 6
 
 @export_abi
 fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
-	facets no_gc
+	facets no_gc, fuel
 	certify no_alloc
 	if src.len<64 or dst.len<64: return 0
-	if src[0]==1: return la_probe_measure(src:, edit dst:)
+	let tag=src[0]
+	if tag==22: return la_probe_key(src:, edit dst:)
+	if tag==23: return la_probe_hash(src:, edit dst:)
+	if tag==19:
+		let known=la_host_measure_request()
+		dst[0]=la_bit(known.first.present)
+		dst[1]=as_u32(known.first.raw)
+		dst[2]=la_bit(known.second.present)
+		dst[3]=as_u32(known.second.raw)
+		return 4
+	if tag==20:
+		let init=la_budget_new(src[1])
+		dst[0]=init.remaining
+		dst[1]=init.spent
+		return 2
+	if tag==21:
+		let authored=la_aspect_ratio_new(width: src[1], height: src[2])
+		dst[0]=authored.width
+		dst[1]=authored.height
+		return 2
+	if tag==1: return la_probe_measure(src:, edit dst:)
+	if tag==10 or tag==11 or tag==14: return la_probe_flow(src:, edit dst:)
+	if tag==12 or tag==15 or tag==18: return la_probe_style(src:, edit dst:)
+	if tag==16 or tag==17: return la_probe_leaf(src:, edit dst:)
+	if tag==2:
+		let key=LaNodeKey(index: src[1], generation: src[2])
+		let text_key=la_node_key_anonymous_text(key)
+		let owner=la_node_key_owner(key)
+		dst[0]=text_key.index
+		dst[1]=text_key.generation
+		dst[2]=la_bit(la_node_key_is_anonymous_text(key))
+		dst[3]=owner.index
+		dst[4]=owner.generation
+		return 5
+	if tag==3:
+		let writing=LaWriting(mode: src[1], direction: src[2])
+		let axes=la_writing_reversed_physical_axes(writing)
+		dst[0]=la_bit(la_writing_mode_is_vertical(writing.mode))
+		dst[1]=la_bit(la_writing_mode_is_unsupported(writing.mode))
+		dst[2]=la_bit(axes.x)
+		dst[3]=la_bit(axes.y)
+		return 4
+	if tag==4:
+		let initial=la_subtree_hints_unproven()
+		var flags=initial
+		flags.node_flags=as_u8(src[1])
+		dst[0]=la_bit(la_subtree_hints_node_no_own_inline_basis(flags))
+		dst[1]=la_bit(la_subtree_hints_node_fixed_px_inline(flags))
+		dst[2]=as_u32(initial.unproven_natural_height)
+		dst[3]=as_u32(initial.intrinsic_depends_on_block)
+		dst[4]=as_u32(initial.node_flags)
+		dst[5]=LA_BREAK_RULES_COLUMN
+		dst[6]=LA_BREAK_RULES_COLUMN_CONTENT
+		return 7
+	if tag==5:
+		let first=LaOptionalUnit(present: src[1]!=0, raw: as_i32(src[2]))
+		let last=LaOptionalUnit(present: src[3]!=0, raw: as_i32(src[4]))
+		let lines=LaBaselines(first:, last:)
+		let offset=la_baselines_for_alignment(lines:, last: src[5]!=0)
+		dst[0]=la_bit(offset.present)
+		dst[1]=0
+		if offset.present: dst[1]=as_u32(offset.raw)
+		dst[2]=as_u32(la_baselines_horizontal(lines:, container: src[6], item: src[7], height: as_i32(src[8]), last: src[5]!=0))
+		return 3
+	if tag==6:
+		var budget=la_budget_new(src[1])
+		dst[9]=budget.remaining
+		dst[10]=budget.spent
+		budget.spent=src[2]
+		for i in 0..<3:
+			let ok=la_budget_charge(edit budget:, units: src[i+3])
+			dst[3*i]=la_bit(ok)
+			dst[3*i+1]=budget.remaining
+			dst[3*i+2]=budget.spent
+		return 11
+	if tag==7:
+		let value=la_aspect_ratio_new(width: src[2], height: src[3])
+		let ratio=la_aspect_ratio_preferred(present: src[1]!=0, value:)
+		if not ratio.ok:
+			dst[0]=1+ratio.diagnostic
+			return 1
+		if not ratio.present:
+			dst[0]=0
+			return 1
+		dst[0]=1
+		dst[1]=ratio.value.width
+		dst[2]=ratio.value.height
+		dst[3]=as_u32(la_aspect_ratio_transfer(ratio: ratio.value, raw: as_i32(src[4]), to_width: src[5]!=0))
+		return 4
+	if tag==8:
+		var total=la_read_deps(src:, i: 1)
+		let _=la_subtree_deps_replace(edit total:, old: la_read_deps(src:, i: 17), fresh: la_read_deps(src:, i: 33))
+		let _=la_write_pair(edit dst:, i: 0, n: total.percentage.first)
+		let _=la_write_pair(edit dst:, i: 2, n: total.percentage.second)
+		let _=la_write_pair(edit dst:, i: 4, n: total.calc.first)
+		let _=la_write_pair(edit dst:, i: 6, n: total.calc.second)
+		let _=la_write_pair(edit dst:, i: 8, n: total.available_block)
+		let _=la_write_pair(edit dst:, i: 10, n: total.viewport)
+		let _=la_write_pair(edit dst:, i: 12, n: total.clearance)
+		let _=la_write_pair(edit dst:, i: 14, n: total.nan_lengths)
+		return 16
+	if tag==9:
+		var hints=la_read_hints(src:, i: 1)
+		let _=la_subtree_hints_replace(edit total: hints, old: la_read_hints(src:, i: 6), fresh: la_read_hints(src:, i: 11))
+		let _=la_write_pair(edit dst:, i: 0, n: hints.unproven_natural_height)
+		let _=la_write_pair(edit dst:, i: 2, n: hints.intrinsic_depends_on_block)
+		dst[4]=as_u32(hints.node_flags)
+		return 5
+	if tag==13:
+		dst[0]=la_bit(la_subtree_hints_counts_equal(a: la_read_hints(src:, i: 1), b: la_read_hints(src:, i: 6)))
+		return 1
 	return 0

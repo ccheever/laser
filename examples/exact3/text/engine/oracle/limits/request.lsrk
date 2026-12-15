@@ -1,0 +1,2 @@
+pub fn te_boundaries(text: Slice[u8], segment: fn(Slice[u8]) -> u32) -> u32:
+	return segment(text)

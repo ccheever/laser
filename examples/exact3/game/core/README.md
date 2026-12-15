@@ -6,6 +6,133 @@ per file. A declaration in this index alone earns no coverage. Shipping
 Rust remains the engine and the oracle. No handwritten Rust belongs to
 the K implementation.
 
+## What runs today
+
+The [aggregate report](oracle/ledger.py) takes one maintained row per
+Rust file. Run `python3 oracle/ledger.py --groups` for the full CSV.
+The [root table](coverage.csv) holds only unclaimed assignments until
+their group tables land. See [the ownership plan](GROUPS.tsv).
+The latest merge includes
+[delivery](delivery/coverage.csv), [schema](schema/coverage.csv),
+[pages](pages/coverage.csv), [events](events/coverage.csv),
+[motion](motion/coverage.csv), [World](world/coverage.csv),
+[pose](pose/coverage.csv), [tree](tree/coverage.csv),
+[content](content/coverage.csv), [reads](reads/coverage.csv),
+[looks](looks/coverage.csv), [queue](queue/coverage.csv),
+[frames](frames/coverage.csv), [history](history/coverage.csv),
+[views](views/coverage.csv), [saves](saves/coverage.csv) and
+[archives](archives/coverage.csv). Tools and Integration have yet to land.
+The [lead receipt](evidence.json) gives
+the integrated scope for each of the three complete base files and
+the roll projections of World. [The World receipt](world/evidence.json)
+covers additional partial implementations and replayed transactions.
+Each source row counts the entire original file once, including any
+unported methods. The individual ledger includes the World run at b7979ac57,
+including all cases in scratch_boundaries.rs.
+The 17:58 merge restored registry.rs to rung 3 after Schema
+exercised the typed reader route. The file remains partial.
+Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
+Views and World have 9d7587d8 receipts. Seven groups report
+2f0700f0. The current compiler is 91ed8193. The highest rungs
+from zero through three contain 12, 0, 53 and 101 files respectively.
+The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
+
+| Status | Files | Assigned Rust lines |
+|---|---:|---:|
+| Complete | 25 | 4,804 |
+| Partial | 50 | 24,429 |
+| Replayed | 79 | 20,775 |
+| Adapter | 0 | 0 |
+| Untouched | 12 | 5,073 |
+| Total | 166 | 55,081 |
+
+For the newline audit use `python3 oracle/ledger.py --groups --newlines`
+with `RUST_TREE` set. Its 54,915 lines omit the final empty line the
+assignment counts in each file.
+
+The last combined receipt covers seven earlier groups at its own pin.
+
+The [frozen shared declarations](types.lsrk) and [base join](base/join)
+are ready for other writers. The base implementation covers
+addressed chance, World's four roll projections and compact save blocks.
+K constructs keys, validates strings, mixes addresses and owns the
+section hash table, byte ranges, validation, error offsets and commit
+cursor. See [the call contract](base/README.md). The K code has no
+handwritten Rust dependencies. The pinned game/data text and digest
+files are vendored unchanged for gd_utf8 and gd_fnv1a.
+
+The integration adapter links the joined production library. The
+root check starts from the [Schema overlay](schema/oracle/adapter)
+and installs World and [Delivery](delivery/oracle/adapter) in the same
+scratch tree. All three use a single generated ABI and archive.
+Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
+for const_eval_select. Its runtime constructors call K. The game,
+Cargo tests and rustdoc use their normal settings. World still has
+a standalone manifest for its own differential and integrated tests.
+
+The [lead overlay](oracle/adapter) delegates
+the methods above, Tick construction, tick frequency, fixed-step duration
+and length-prefixed ordinary resource hashing to the generated ABI.
+It also delegates scratch storage sizing, epochs, loan conflicts, clear
+and retry policy to [World](world/scratch.lsrk). K schedules the
+[proof histories](world/proof.lsrk) and decides when to stop,
+which scratch keys to report and when to release the two copies.
+The [boundary scheduler](world/boundary.lsrk) selects each registered
+hook, rejects a second outstanding invocation and restores the prior
+access mode. The [adapter](oracle/adapter/boundary.rs) lends the actual
+capabilities, holds the store guard and restores the boxes on unwind.
+The [emission planner](world/emission.lsrk) refuses frozen writes
+before a cue lookup and selects the counter to charge. The
+adapter answers the schema query and publishes the typed effect.
+The [constructor](world/construct.lsrk) selects the next factory and
+its optional list key, discards the prefix on panic and supplies the
+initial clock, seed, pose revision and simulation key at publication.
+Rust invokes the selected factory and holds each returned box.
+A missing required component uses the [K formatter](world/missing.lsrk)
+on the native host. Rust supplies the type name and the liveness of
+the exact handle. The release Wasm host keeps its numeric refusal.
+The [capability search](world/capabilities.lsrk) asks for type
+comparisons through the first match. The adapter supplies the game's
+as_any answers and performs the selected downcast.
+K selects scratch slots by [ordered type search](world/scratch_search.lsrk)
+and [formats scratch mismatches](world/scratch_text.lsrk).
+Rust answers TypeId comparisons, retains typed boxes, lends each
+type name as Unicode scalars and invokes game callbacks. The three
+simulation histories and unwind mechanism stay in Rust at runtime.
+The [closed-game replay](world/oracle/proof/games.lsrk) also executes
+the Example and Delay proof steps and computes all three hashes in K.
+Rust supplies a Vec backing for ABI output, wraps errors, provides the
+raw clock and fault flag and still owns general storage, resource
+serialization, backing cells and the registered typed page callback.
+K maps the registered list and ordinal to a slot. The
+[reason writer](world/resource_text.lsrk) formats guard failures
+around the borrowed resource name. The resource
+[directory](world/directory.lsrk) chooses whether each slot is sealed
+and which typed operation to use for a paged value.
+The [resource admission code](world/access.lsrk) tracks readers and the
+exclusive writer for each slot, including conflicts with host borrows.
+A guard drop returns the slot to K even on unwind.
+[Retained comparisons](world/difference.lsrk) use K for identity,
+missing values and the decision to delegate a typed comparison.
+K records the resource revision and digest option together. It also
+chooses first-write marking, detachment and replacement order in
+[the write guard](world/writes.lsrk). The host reports Rc counts,
+advances the Store clock and executes typed copies and drops on request.
+K selects the resource digest source, reuse policy, publication and
+byte charge in [the hash plan](world/hash_plan.lsrk). The
+[checkpoint planner](world/restore.lsrk) selects captured digests,
+writes, revisions and deferred release order. Rust pins both sets of
+references until planning ends and runs their destructors after
+installing a history. K also handles saved column selection in
+[staged writes](world/columns.lsrk). The bridge caches the registered
+descriptors and passes an accepted slot to the Rust store for typed
+decoding and installation. The K resource owner
+in [World](world/README.md) is a separate specialization. Rust still owns the generic
+registry. The adapter takes the chance constant from the K declaration
+during overlay generation. No Rust compressor, decoder or chance fold remains
+in the scratch integration build. Retain the original engine for use
+outside this experiment.
+
 ## Calling convention
 
 The K operations below use the same semantic inputs in source order.
@@ -31,8 +158,8 @@ a cursor. Generic callbacks become concrete K functions in the final join.
 
 ## Public interface index
 
-The table is a design inventory. Only [coverage.csv](coverage.csv) reports
-implementation. It uses rustdoc JSON for the public paths of the debug
+The table is a design inventory. Use the [aggregate report](oracle/ledger.py) for
+implementation status. It uses rustdoc JSON for the public paths of the debug
 library, including hidden exports and the optional two-contact API.
 Source locations are relative to `game/core/` at the pin. The writer
 column identifies the implementing group. Its state owner, publisher
@@ -63,13 +190,13 @@ out of the corresponding delivery builds.
 
 | Rust item | K counterpart | Writer | Source |
 |---|---|---|---|
-| constant `CHANCE_ID` | `GC_CHANCE_ID` | base | src/chance.rs#10 |
-| trait `RollKey` | `GcRollKey (specialize)` | base | src/chance.rs#13 |
-| function `RollKey::words` | `gc_roll_key_words` | base | src/chance.rs#15 |
-| function `World::roll` | `gc_world_roll` | base | src/world.rs#268 |
-| function `World::roll_n` | `gc_world_roll_n` | base | src/world.rs#273 |
-| function `World::roll_at` | `gc_world_roll_at` | base | src/world.rs#375 |
-| function `World::roll_n_at` | `gc_world_roll_n_at` | base | src/world.rs#380 |
+| constant `CHANCE_ID` | `GC_CHANCE_ID` | delivery | src/chance.rs#10 |
+| trait `RollKey` | `GcRollKey (specialize)` | delivery | src/chance.rs#13 |
+| function `RollKey::words` | `gc_roll_key_words` | delivery | src/chance.rs#15 |
+| function `World::roll` | `gc_world_roll` | world | src/world.rs#268 |
+| function `World::roll_n` | `gc_world_roll_n` | world | src/world.rs#273 |
+| function `World::roll_at` | `gc_world_roll_at` | world | src/world.rs#375 |
+| function `World::roll_n_at` | `gc_world_roll_n_at` | world | src/world.rs#380 |
 | module `engine` | `gc_engine_*` | schema | src/engine.rs#1 |
 | struct `engine::EngineKey` · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcEngineEngineKey` | schema | src/engine.rs#143 |
 | function `engine::marks` | `gc_engine_marks` | schema | src/engine.rs#177 |
@@ -308,13 +435,13 @@ out of the corresponding delivery builds.
 | struct `Children` · impl DoubleEndedIterator, Iterator | `GcChildren` | tree | src/hier/api.rs#212 |
 | function `World::pose_now` | `gc_world_pose_now` | tree | src/hier/copy.rs#123 |
 | function `Read::poses_marked` | `gc_read_poses_marked` | tree | src/hier/copy.rs#135 |
-| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | tree | src/pose.rs#14 |
-| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | tree | src/pose.rs#24 |
-| function `World::pose_admissions` | `gc_world_pose_admissions` | tree | src/pose.rs#29 |
-| function `World::admit_world_pose` | `gc_world_admit_world_pose` | tree | src/pose.rs#36 |
-| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | tree | src/pose.rs#55 |
-| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | tree | src/pose.rs#62 |
-| function `list` | `gc_list` | tree | src/pose.rs#76 |
+| struct `Transform` (0) · impl Clone, Component, Copy, Data, Debug, Default, Named, PartialEq, Saved, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcTransform` | pose | src/pose.rs#14 |
+| struct `WorldPose` (0) · impl Clone, Component, Copy, Data, Debug, Default, Derived, Named, PartialEq, Rebuild, SavedField, Stored, StructuralPartialEq, TrivialClone, WrittenBy | `GcWorldPose` | pose | src/pose.rs#24 |
+| function `World::pose_admissions` | `gc_world_pose_admissions` | pose | src/pose.rs#29 |
+| function `World::admit_world_pose` | `gc_world_admit_world_pose` | pose | src/pose.rs#36 |
+| function `Read::admit_pose_slot` | `gc_read_admit_pose_slot` | pose | src/pose.rs#55 |
+| function `Read::admit_world_pose` | `gc_read_admit_world_pose` | pose | src/pose.rs#62 |
+| function `list` | `gc_list` | pose | src/pose.rs#76 |
 | module `authoring` | `gc_authoring_*` | content | src/authoring.rs#1 |
 | trait `authoring::LookRow` | `GcAuthoringLookRow (specialize)` | content | src/authoring.rs#16 |
 | assoc const `authoring::LookRow::BAKE` | `gc_authoring_look_row_BAKE` | content | src/authoring.rs#18 |
@@ -794,15 +921,102 @@ local K binding names, including the two separate Data namespaces.
 
 ## Reproduction
 
-Run in Bash from the lane root. All generated bindings, joins and binaries
-go to scratch. The reference harness under oracle/base uses the original
-Rust crate only for checks and measurements. It is outside coverage.
+Run from this directory or pass the path to check.sh from elsewhere.
+Set LASER and LASER_LEAN_CHECK to the installed compiler and checker.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build directories.
+The production build needs Python, Clang and wasm-ld and reads no Rust
+tree. Full checks also need RUST_TREE pointing to the Exact3 checkout,
+its offline Cargo dependencies, the workspace toolchain, Node and the
+pinned Bun 1.4.5 on PATH or under ~/.bun-1.4.5/bin. The coordinator
+supplies KPORT with both pins. Outside that environment set K_PIN
+(or LASER_PIN or COMPILER_PIN) and EXACT3_PIN. Without a
+compiler revision the evidence records the binary digest.
 
 ```bash
-source ./lane-env.sh
-export TMPDIR="$LANE_ROOT/scratch" PATH="$HOME/.bun-1.4.5/bin:$PATH"
-cd "$LANE_ROOT/rust/game"
-cargo test --locked --offline -p exact-game-core
-cd "$LANE_ROOT/laser/examples/exact3/game/core"
-bash oracle/base/run.sh
+./check.sh build
+./check.sh
+./check.sh bench
 ```
+
+[Group assignments](GROUPS.tsv) and the [plan](PLAN.md) fix the source
+order. The check builds the joined production library on native64 and
+wasm32 and runs each landed group's check in its own directory. Each
+group maintains a separate ledger. [Lead notes](LEAD-NOTES.md) record
+integration decisions. The full check writes [evidence.json](evidence.json)
+after all checks succeed. The bench command measures a million growth
+rolls independently. The following steps cover the finished base slice.
+
+1. Harvest the three call boundaries during the default core test suite
+   in a private copy. Logs identify the test thread. Preserve its order
+   in order.json. Intern repeated calls to the pure kernels by exact
+   input bytes. Ignored Rust cases stay ignored.
+2. Link the original release library, include the original crate-private
+   codec by path and record Rust answers in vectors.bin and reference.txt.
+   Boundary and seeded inputs supplement the harvested inputs. Rebuild
+   these large vectors on each run. [The retained subset](oracle/base/samples.txt)
+   contains every Garden call in order plus 166 codec cases. The check
+   compares it against fresh Rust output before writing evidence.
+   The K replay drivers under
+   oracle/base compare statuses, offsets, lengths, key words and values
+   including each published byte. The largest laser test fills a local
+   byte arena and lends its initialized slice to the same decoder.
+   See [research](research.md).
+3. Run the separate ownership, negative and previously restated tests,
+   reject each mutation with a test failure, and verify both library
+   targets and the native test join with Lean. Runtime checks stay enabled
+   for residual sites.
+4. Build and link the native K library. Compare the supplementary Rust
+   record, then apply [the adapter](oracle/adapter) to another scratch
+   copy and run core and Drift tests. The adapter checks Rust test source
+   identity. Finally run the Wasm library on every vector.
+
+The [native generator](oracle/base/generated.rs) compares seeded
+UTF-8 admission, name words and draws, compressed blocks, decoded
+bytes and refusal offsets. It checks the raw codec and append
+operation separately and verifies the writer prefix. The three
+generated populations each contain 1,048,576 cases. They are
+supplementary to the three-arm and Wasm counts.
+
+The [adapter audit](oracle/adapter/bypass.py) compiles a separate
+test executable against the same native archive. Each lead binding
+records the first test to reach a successful K call. The check runs
+that test again with an early error on the first invocation of
+the binding, requires the omission marker and a failed test, and
+records the test name. Any unexercised binding fails the audit.
+The full Cargo suites use uninstrumented bindings. The
+[Delivery audit](oracle/adapter/delivery.sh) then uses the same
+joined archive in a separate target with Delivery's probes and
+skip controls. It restores the private exposures after the run.
+
+The 1,506 lines of oracle/base code and 1,206 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 715
+lines bridge Rust calls, 67 exercise the adapter and 424 prepare
+and run the overlay and bypass checks.
+Another 299 lines in oracle/ build and diagnose the join, probe imports,
+verify the tools and count scaffolding. The 173 lines in oracle/ledger.py
+validate group coverage against receipts and print a new aggregate CSV.
+The combined check emits coverage.csv in its output directory. The
+root coverage.csv contains the 12 untouched Tools and Integration
+assignments. Refresh it with `python3 oracle/ledger.py --groups --pending`
+after a new group lands. Both the join and the aggregate derive the
+inventory from PLAN.md. Each group maintains its own rows. Pass --groups
+to report individual receipts. The command identifies each group
+awaiting a matching aggregate receipt and prints its compiler pin to
+standard error. Exact3 must match throughout. During the rollout,
+this individual summary accepts
+the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0),
+Update 4 (9d7587d8) and the current pin. Before the root check writes a new receipt,
+[the collector](oracle/base/receipts.py) requires a receipt for each
+executed group with the same compiler and Exact3 revision. The
+root check verifies the active compiler and checker before each
+capture. The collector checks any reported tool digests both at
+capture and before publication. The strict ledger then checks all receipt hashes against that run.
+The combined output keeps fresh receipts under `receipts/<group>/`.
+Use `python3 oracle/ledger.py --receipts "$out/receipts"` to verify
+them against the combined record. The collector looks first in
+the group's private build directory and otherwise accepts only a
+receipt written by the group during that check. An older file in
+the checkout cannot substitute for a missing result.
+Run `python3 oracle/lines.py` to recount the lead scaffolding.
+These counts exclude retained vectors, timing CSV files, vendored
+dependencies, the root check.sh and generated build output.

@@ -1,0 +1,143 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
+    ],
+    "verified_functions": 6,
+    "total_functions": 10,
+    "counterexamples": 0,
+    "approved": 4,
+    "residual": 5
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --crate-name fh_k --crate-type=rlib host.rs -Lnative=. -lstatic=fh -o $CARGO_TARGET_DIR/fh/libfh_k.rlib",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh compare.rs -o $CARGO_TARGET_DIR/fh/compare",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/compare",
+      "$CARGO_TARGET_DIR/fh/compare fh_database (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_staged_database (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_native_version (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_numbered_reserved (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_marker (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_foreign_entries (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_short_stage (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_prepare_parent (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_publish_ancestor (expect missing call)",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_db.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_app.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_low.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_high.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_namespace.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_stage.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_incarnation.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_marker.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_witness.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_foreign.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_marked.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_short.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_above.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_published.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_hidden.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cleanup.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_rollback.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_restore.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_lease.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_listing.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
+    ],
+    "generated": {
+      "fh_database": 1000000,
+      "fh_staged_database": 1000000,
+      "fh_numbered_reserved": 1000000,
+      "fh_marker": 1000000,
+      "fh_publish_ancestor": 1000000
+    },
+    "vectors": 615,
+    "omission_rejected": [
+      "fh_database",
+      "fh_staged_database",
+      "fh_native_version",
+      "fh_numbered_reserved",
+      "fh_marker",
+      "fh_foreign_entries",
+      "fh_short_stage",
+      "fh_prepare_parent",
+      "fh_publish_ancestor"
+    ],
+    "tests": 84,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": {
+      "db": 9,
+      "app": 8,
+      "low": 1,
+      "high": 1,
+      "namespace": 10,
+      "stage": 1,
+      "incarnation": 4,
+      "marker": 1,
+      "witness": 1,
+      "foreign": 2,
+      "marked": 2,
+      "short": 2,
+      "above": 1,
+      "published": 1,
+      "hidden": 7,
+      "cleanup": 23,
+      "rollback": 18,
+      "restore": 18,
+      "lease": 9,
+      "listing": 10,
+      "barrier": 10
+    },
+    "observed_vectors": 51
+  },
+  "rung3": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
+    ],
+    "passed": 1063,
+    "exact-store-file-host": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "observed": {
+      "fh_database": 5,
+      "fh_staged_database": 2,
+      "fh_native_version": 36,
+      "fh_numbered_reserved": 46,
+      "fh_marker": 25,
+      "fh_foreign_entries": 3,
+      "fh_short_stage": 387,
+      "fh_prepare_parent": 7,
+      "fh_publish_ancestor": 27
+    },
+    "tests_with_calls": 344,
+    "distinct_inputs": 51
+  },
+  "group": "identity",
+  "sources": [
+    "identity/kind.lsrk",
+    "identity/publication.lsrk",
+    "identity/ancestor.lsrk"
+  ],
+  "sha256": "c0d4a95ed3b719ad11d848cb6dd96e2f44d80f812132414999b756105da727c7",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

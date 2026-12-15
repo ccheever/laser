@@ -1,0 +1,27 @@
+file	line	was	became	reason
+axis.lsrk	11	<	<=	At exactly -1.0 the constant and the input have the same binary32 representation.
+axis.lsrk	29	>	>=	At m equal to 1.0 the assignment writes the current value of limited.
+axis.lsrk	118	at+1	at+%1	A6 from the independent audit. The preceding MAX guard excludes overflow. Seed 36 also removes that guard and fails.
+axis.lsrk	125	>	>=	gi_wheel has already returned for the only bits that become i32 zero.
+bindings.lsrk	28	i!=0 and h[a+1]!=2	false	The row tags agree here. The three unused keys of both non-composite rows are initialized to zero, so extra comparisons agree.
+events.lsrk	130	<	<=	When dst equals end the extra gi_remove has length zero. It changes no word.
+index.lsrk	46	<	<=	gi_find_target returned on cmp equal to zero immediately before this comparison.
+parser.lsrk	6	c<194	false	The previous branch handled all ASCII whitespace. Other ASCII bytes have no whitespace flag. Bytes 128 through 193 decode to the invalid scalar whose flags are zero.
+parser.lsrk	98	false	true	gi_line already rejected invalid targets at line 49. The identical immutable slice passes a second check. Changing now instead fails test_gi_join_edges.
+quantize.lsrk	7	0x7fffffff	0x7ffffffe	Magnitude is used only for two even lower bounds. Clearing bit zero crosses neither bound. Scaling still uses v.
+quantize.lsrk	9	>=	>	Only magnitude 65536 changes path. Scaling by 256 and back is exact there.
+quantize.lsrk	9	0x47800000	0x477fffff	The one additional magnitude is 65536 minus 1/256, already on the grid.
+quantize.lsrk	9	0x47800000	0x47800001	Only magnitude 65536 takes the extra exact power-of-two round trip.
+quantize.lsrk	15	>=	>	At exponent 150 step is 1, adding zero and masking off no bits before the identical rescaling.
+quantize.lsrk	15	150	151	The exponent 150 path rounds with step 1. Its half-step and cleared-bit mask are both zero.
+storage.lsrk	35	n!=0	true	Inserting zero words copies each word to itself and adds zero to the offsets.
+storage.lsrk	133	<	<=	base_digits returns at least one digit on success, including for zero. It returns a negative value on failure.
+storage.lsrk	137	>	>=	At the end offset the empty output loan always makes base_display return a negative length, producing GI_NONE either way.
+storage.lsrk	139	<	<=	base_display returns a positive length or a negative error. Every formatted float needs at least one byte.
+tags.lsrk	15	>>	<<	All admitted ordinals are 0 through 16. Shifting left by whole bytes and narrowing to u8 writes the ordinal then three zeros, just like shifting right.
+tags.lsrk	15	8	9	All admitted ordinals fit in five bits. The first shift is zero and every later right shift is at least nine bits, producing zero.
+tags.lsrk	15	8	7	All admitted ordinals fit in five bits. The first shift is zero and every later right shift is at least seven bits, producing zero.
+vendor/base/number.lsrk	136	n!=1 or a[0]!=0	true	The extra shift of a single zero limb by one leaves its length and value unchanged.
+vendor/base/number.lsrk	339	<=	<	At min_k the magnitude is below 1e-46 or 1e-324, less than half the smallest subnormal in each width. The slow path yields the same signed zero.
+vendor/base/number.lsrk	342	<=	<	A 19-digit value exceeds either fast limit. Equality at the integer or power limit moves exact operands from one correctly rounded operation to the medium path with exact fallback. All three positions were retested.
+vendor/base/text.lsrk	76	<	<=	In snapshot 002 the extra base_scalar at the end returns 0xffffffff. Its high word is zero, so base_validate returns the same end offset.

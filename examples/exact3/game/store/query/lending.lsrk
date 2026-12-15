@@ -1,0 +1,11 @@
+// 0 absent, 1 copy the live row, 461 refuse a direct read of the writer.
+// Iteration always excludes the writer, including under ReadCurrentRow.
+@export_abi
+pub fn gs_lend_read(index, generation, held, current: u32, alive, present, iterating, injected: bool) -> u32:
+	if not alive: return 0
+	if index==held and generation==current:
+		if iterating: return 0
+		if not present: return 0
+		if not injected: return 461
+	if not present: return 0
+	return 1

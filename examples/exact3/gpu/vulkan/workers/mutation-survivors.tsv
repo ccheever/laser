@@ -1,0 +1,3 @@
+file	line	was	became	reason
+cache.lsrk	8	<	<=	Only limit 72 changes branches. Subtracting the 72-byte overhead at that limit also yields zero.
+messages.lsrk	61	<	<=	Only code zero changes branches. The named SUCCESS case on line 14 has already returned for zero.

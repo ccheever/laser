@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+process.lsrk	6	1	event==1	false	refused	7	if event==1:
+process.lsrk	14	1	event==5	false	refused	7	if event==5: return 11
+process.lsrk	16	1	state==1	true	refused	8	if state==1: return 2
+process.lsrk	31	1	==	!=	refused	8	if stage==1: return 5
+process.lsrk	31	1	stage==1	false	refused	8	if stage==1: return 5
+process.lsrk	33	1	==	!=	refused	8	if stage==4: return 1
+process.lsrk	40	1	==	!=	refused	8	if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+process.lsrk	56	1	false	true	refused	8	p=ec_quote(s: source, edit dst:, pos: p, plan: false)
+process.lsrk	72	1	kind==2	true	refused	7	else if kind==2: p=style_write(edit dst:, p:, s: b"BadArguments")
+process.lsrk	80	1	a==0 or a==STYLE_BAD	true	refused	8	if a==0 or a==STYLE_BAD: return 0
+process.lsrk	80	1	==	!=	refused	8	if a==0 or a==STYLE_BAD: return 0
+process.lsrk	80	1	==	!=	refused	9	if a==0 or a==STYLE_BAD: return 0
+process.lsrk	82	1	r==STYLE_BAD	true	refused	6	if r==STYLE_BAD: return 0
+process.lsrk	87	1	a==0 or b[t[a]]!=34	false	refused	8	if a==0 or b[t[a]]!=34: return STYLE_BAD
+process.lsrk	100	1	a==0	false	SURVIVED	8	if a==0: return false
+process.lsrk	114	1	or	and	refused	7	if meta.len<3 or style_parse(s:, edit buf: b, edit t: t)==0: return 0
+process.lsrk	114	1	<	<=	refused	8	if meta.len<3 or style_parse(s:, edit buf: b, edit t: t)==0: return 0
+process.lsrk	116	1	reply	false	SURVIVED	8	if reply: width=2
+process.lsrk	118	1	not ec_natural(b:, t:, a: key, edit n: meta)	true	refused	9	if not ec_natural(b:, t:, a: key, edit n: meta): return 0
+process.lsrk	121	1	reply	true	refused	8	if reply:
+process.lsrk	126	1	called!=r+8 or t[r+2]!=t[called+2]	true	refused	7	if called!=r+8 or t[r+2]!=t[called+2]: return 0
+process.lsrk	128	1	data==0	false	refused	7	if data==0:
+process.lsrk	128	1	data==0	true	refused	8	if data==0:
+process.lsrk	128	1	==	!=	refused	11	if data==0:
+process.lsrk	136	1	style_is(b:, t:, a: kind, key: b"\"UnknownSource\"")	false	refused	8	if style_is(b:, t:, a: kind, key: b"\"UnknownSource\""): return 3
+process.lsrk	140	1	data!=called+8 or t[called+2]!=t[data+2]	false	refused	8	if data!=called+8 or t[called+2]!=t[data+2]: return 0
+process.lsrk	140	1	data!=called+8 or t[called+2]!=t[data+2]	true	refused	7	if data!=called+8 or t[called+2]!=t[data+2]: return 0
+process.lsrk	145	1	len==STYLE_BAD	false	refused	8	if len==STYLE_BAD: return 0
+process.lsrk	148	1	==	!=	refused	7	if data==0 or b[t[data]]!=91: return 0
+process.lsrk	148	1	data==0 or b[t[data]]!=91	true	refused	8	if data==0 or b[t[data]]!=91: return 0
+process.lsrk	156	1	>	>=	refused	7	if value[0]>255 or count>=bytes.len: return 0
+process.lsrk	166	1	not	(removed)	refused	8	if not first: p=style_write(edit dst:, p:, s: b",")
+process.lsrk	179	1	==	!=	refused	7	if event==1:
+process.lsrk	179	1	event==1	false	refused	7	if event==1:
+process.lsrk	180	1	not	(removed)	refused	9	if not success: return 2
+process.lsrk	182	1	==	!=	refused	7	if event==2:
+process.lsrk	185	1	not success	true	SURVIVED	9	if not success: return 3
+process.lsrk	191	1	==	!=	refused	7	if tag==9: return style_write(edit dst:, p:, s: b"the carrier's writer has stopped")
+process.lsrk	193	1	==	!=	refused	8	if tag==3: return style_write(edit dst:, p:, s: b"its output closed")
+process.lsrk	196	1	==	!=	refused	7	if tag==11: p=style_write(edit dst:, p:, s: b"the carrier read a line that is not a call: ")

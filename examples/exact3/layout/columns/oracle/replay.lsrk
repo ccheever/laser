@@ -1,0 +1,198 @@
+// Return 0 on agreement. Failure codes identify the differing event.
+fn lc_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tree: Arena[LcStyle]=arena_new(0)
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var old: Arena[LcColumn]=arena_new(0)
+	var cols: Arena[LcColumn]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var places: Arena[LcPlaced]=arena_new(0)
+	var scroll: Arena[LcScroll]=arena_new(0)
+	var flows: Arena[LcFlow]=arena_new(0)
+	var previous=LC_NONE
+	var old_width: i32=0
+	var old_height: i32=0
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var cursor: u32=0
+	var gap: u32=0
+	var gaps: FixedArray[i32,3]=fixed_new()
+	var tracks: FixedArray[u64,3]=fixed_new()
+	var bytes: FixedArray[u8,1024]=fixed_new()
+	var credit: FixedArray[u32,2]=fixed_new()
+	var sizes: FixedArray[i32,2]=fixed_new()
+	var reply: FixedArray[i32,5]=fixed_new()
+	var root=true
+	var children: u32=0
+	var place: u32=0
+	var column: u32=0
+	var holds: u32=1
+	var positioned=false
+	var request=LaNodeKey(index: 0,generation: 0)
+	while true:
+		if cursor>=data.len: break
+		let tag=data.read_u32_le(cursor)
+		let n=data.read_u32_le(cursor+4)
+		cursor+=8
+		var i_next: u32=0
+		while true:
+			if i_next>=n: break
+			let i=i_next
+			i_next+=1
+			let value=as_i32(data.read_u32_le(cursor))
+			if i<80: d[i]=value
+			if tag==9 and i>=5: bytes[i-5]=as_u8(value)
+			cursor+=4
+		if tag==1:
+			if not tree.push(lc_style(d.as_slice())): return 101
+		if tag==2:
+			if lc_column_item(tree:,fragmented: d[0]!=0)!=0: return 102
+		if tag==3:
+			frame=lc_frame_init(tree:,d: d.as_slice())
+			let count=lc_count(inner_width: d[3],gap: gaps[0],width: 0,preferred: false,authored: frame.count)
+			if not lc_tracks(inner_width: d[3],between: gaps[1],beyond: gaps[2],count:,edit result: tracks.as_mut_slice()): return 103
+			if tracks[0]!=as_u64(as_u32(frame.width)) or tracks[2]!=frame.advance: return 104
+		if tag==4:
+			if not boxes.push(lc_project_box(tree:,d: d.as_slice())): return 105
+		if tag==5:
+			if not lines.push(lc_load_line(d.as_slice())): return 106
+		if tag==6:
+			var e=lc_load_flow(d.as_slice())
+			let f=boxes.at(e.source)
+			if f.columns: e.nested=lc_nested_positioned_height(tree:,node: f.node)
+			if not flows.push(e): return 107
+		if tag==7:
+			if not lc_anchor(boxes:,edit flows:,d: d.as_slice()): return 108
+		if tag==8:
+			previous=as_u32(d[0])
+			old_width=d[1]
+			old_height=d[2]
+		if tag==9:
+			var next=lc_default()
+			let more=d[4]!=0
+			let view=bytes.as_slice()
+			if more and not lc_decode(bytes: view.take(n-5),edit opened:,edit value: next):
+				previous=LC_NONE
+			else:
+				if not old.push(LcColumn(start: d[0],reach: d[1],next:,more:,first: as_u32(d[2]),n: as_u32(d[3]))): return 109
+		if tag==17:
+			request=LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1]))
+		if tag==20:
+			if not frame.pending or positioned or frame.oof==0: return 131
+			let flow=flows.at(frame.oof-1)
+			reply[0]=d[0]
+			reply[1]=d[1]
+			reply[2]=d[2]
+			if not lc_same(a: boxes.at(as_u32(d[0])).node,b: request): return 132
+			if d[3]!=0:
+				reply[1]=flow.x
+				reply[2]=flow.y
+			positioned=true
+		if tag==11 and d[13]==0:
+			credit[0]=as_u32(d[1])
+			credit[1]=as_u32(d[3])
+			let charged=lc_charge(edit credit: credit.as_mut_slice())
+			if as_i32(credit[0])!=d[2] or as_i32(credit[1])!=d[4]: return 110
+			if not charged or boxes.len==0: continue
+			let prior=frame.phase
+			if prior==7:
+				if holds==0:
+					if d[0]!=2: return 111
+				else:
+					if d[0]!=0: return 112
+					holds-=1
+				continue
+			// A positioned solver can ask first for intrinsic size and
+			// then for layout. Both consume a credit, only layout places.
+			if prior==6 and frame.pending and not positioned:
+				if d[0]!=1 or not lc_same(a: request,b: boxes.at(flows.at(frame.oof-1).source).node): return 133
+				continue
+			positioned=false
+			let begin=pieces.len
+			let code=lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: reply.as_slice())
+			if code==0 and prior!=4 and frame.phase==4:
+				let ok=lc_retained(boxes:,edit frame:,old: previous,width: old_width,block: old_height)
+			if prior>0 and prior<=3:
+				while true:
+					if pieces.len<=begin: break
+					pieces.pop()
+			else:
+				let added=pieces.len-begin
+				var i_next: u32=0
+				while true:
+					if i_next>=added: break
+					let i=i_next
+					i_next+=1
+					let p=pieces.at(begin+i)
+					if p.hold or (not p.temporary and p.kind!=0): holds+=1
+			if frame.answers!=as_u32(d[5]) or frame.placed!=as_u32(d[6]) or frame.retained!=as_u32(d[7]) or frame.tracks!=as_u32(d[8]): return 113
+			if frame.static_probes!=as_u32(d[9]) or frame.anchors!=as_u32(d[10]) or frame.probes!=as_u32(d[11]) or frame.parts!=as_u32(d[12]): return 114
+			frame.answers=0
+			frame.placed=0
+			frame.retained=0
+			frame.tracks=0
+			frame.static_probes=0
+			frame.anchors=0
+			frame.probes=0
+			frame.parts=0
+			if code==3:
+				if d[0]!=1 or not lc_same(a: request,b: boxes.at(flows.at(frame.oof-1).source).node): return 134
+				continue
+			if code==2 and d[0]==0: continue
+			if as_i32(code)!=d[0]: return 115
+		if tag==13:
+			if root:
+				if d[6]!=frame.height or as_u32(d[7])!=places.len: return 116
+				if d[13]!=frame.bases.first.raw or d[15]!=frame.bases.last.raw: return 117
+				root=false
+				continue
+			if children>0:
+				children=children-1+as_u32(d[7])
+				continue
+			let at=places.at(place)
+			let p=pieces.at(at.piece)
+			let f=boxes.at(p.source)
+			if as_u32(d[0])!=f.node.index or as_u32(d[1])!=f.node.generation or as_u32(d[2])!=p.index: return 118
+			if d[3]!=at.x or d[4]!=at.y or d[5]!=f.w or d[6]!=p.h: return 119
+			if d[8]!=p.overflow.x or d[9]!=p.overflow.y or d[10]!=p.overflow.width or d[11]!=p.overflow.height: return 120
+			if d[13]!=p.bases.first.raw or d[15]!=p.bases.last.raw: return 121
+			children=as_u32(d[7])
+			place+=1
+		if tag==14:
+			if d[0]!=frame.width or d[1]!=frame.block or as_u32(d[2])!=cols.len: return 122
+		if tag==15:
+			let c=cols.at(column)
+			if d[0]!=c.start or d[1]!=c.reach or as_u32(d[2])!=c.n: return 123
+			if (n>3)!=c.more: return 124
+			if c.more:
+				if n-3!=28+c.next.length*12: return 125
+				if not lc_encode(at: c.next,opened:,edit bytes: bytes.as_mut_slice()): return 126
+				let size=n-3
+				var i_next: u32=0
+				while true:
+					if i_next>=size: break
+					let i=i_next
+					i_next+=1
+					if as_u32(bytes[i])!=data.read_u32_le(cursor-(size-i)*4): return 127
+			column+=1
+		if tag==16:
+			let px=f64_from_bits(as_u64(as_u32(d[2]))|(as_u64(as_u32(d[3]))<<32))
+			let part=f64_from_bits(as_u64(as_u32(d[5]))|(as_u64(as_u32(d[6]))<<32))
+			gaps[gap]=lc_gap_sum(px:,fraction: 0.0,inner_width: d[0],count: as_i64(d[1]),high: 0,low: as_u64(as_u32(d[4])),part:)
+			if gaps[gap]!=d[7]: return 128
+			gap+=1
+		if tag==19:
+			var j_next: u32=0
+			while true:
+				if j_next>=5: break
+				let j=j_next
+				j_next+=1
+				reply[j]=d[j]
+		if tag==18:
+			if not lc_intrinsic_finish(lower: d[0],upper: d[1],edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: as_u32(d[4]),gaps: 0,edit result: sizes.as_mut_slice()): return 129
+			if sizes[0]!=d[2] or sizes[1]!=d[3]: return 130
+	if frame.pending or positioned: return 135
+	return 0

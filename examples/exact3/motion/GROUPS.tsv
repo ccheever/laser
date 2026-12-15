@@ -1,0 +1,13 @@
+group	paths	needs	ready	state
+foundation	motion/src/velocity.rs,motion/tests/it/engine.rs,motion/src/word.rs,motion/src/easing.rs,motion/tests/it/easing.rs,motion/src/math.rs	-	yes	done
+springs	motion/src/spring.rs,motion/src/uikit.rs,motion/tests/it/spring.rs,motion/tests/it/uikit.rs	foundation	yes	done
+paint	motion/src/property.rs,motion/src/color.rs,motion/src/color/css.rs,motion/tests/it/paint.rs,motion/src/path.rs,motion/tests/it/path.rs	foundation	yes	done
+transitions	motion/src/transition.rs,motion/src/parse.rs,motion/tests/bounded_motion_1209.rs	foundation,springs,paint	yes	done
+animation	motion/src/animation.rs,motion/src/animation/parse.rs,motion/src/animation/schedule.rs,motion/src/animation/tests.rs,motion/tests/it/animation.rs	foundation,paint,transitions	yes	done
+engine	motion/src/engine.rs,motion/src/engine/slots.rs,motion/src/engine/links.rs,motion/tests/it/height.rs,motion/tests/it/culling_and_cause.rs,motion/tests/it/presence.rs	foundation,paint,transitions,animation	yes	done
+playback	motion/src/engine/animate.rs,motion/src/engine/clock.rs,motion/src/engine/first_frame.rs,motion/src/engine/timeline.rs,motion/src/engine/schedule.rs,motion/tests/it/clock.rs,motion/tests/it/first_frame.rs,motion/tests/it/schedule.rs,motion/tests/it/cadence.rs,motion/src/engine/path.rs,motion/src/engine/played.rs,motion/tests/it/descriptor.rs,motion/tests/it/played.rs	foundation,paint,transitions,animation,engine	yes	done
+holds	motion/src/engine/hold.rs,motion/tests/it/hold.rs,motion/tests/it/transform_hold.rs	foundation,paint,transitions,animation,engine,playback	yes	done
+programs	motion/src/gesture/mod.rs,motion/src/gesture/types.rs,motion/src/gesture/program.rs,motion/src/gesture/commit.rs,motion/src/gesture/dsl.rs,motion/tests/it/gesture/commit.rs,motion/tests/it/gesture/dsl.rs,motion/tests/it/gesture/program.rs	foundation,springs,paint,transitions	yes	done
+arena	motion/src/gesture/arena/mod.rs,motion/src/gesture/arena/step.rs,motion/src/gesture/script.rs,motion/tests/it/gesture/mod.rs	foundation,paint,playback,programs	yes	done
+reorder	motion/src/gesture/reorder/mod.rs,motion/src/gesture/reorder/helpers.rs,motion/src/gesture/reorder/a11y.rs,motion/tests/it/gesture/reorder.rs,motion/tests/it/gesture/reorder/clipping.rs	foundation,holds,programs,arena	yes	done
+runtime	motion/src/gesture/runtime.rs,motion/src/lib.rs,motion/tests/it/main.rs	foundation,springs,paint,transitions,animation,engine,playback,holds,programs,arena,reorder	yes	done

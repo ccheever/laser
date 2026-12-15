@@ -1,0 +1,180 @@
+pub fn test_tui_build_frames() -> bool:
+	if tui_build_frame(raw: b"\x00\x00\x00\x00",inner: true)!=4: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x00",inner: false)!=4: return false
+	if tui_build_frame(raw: b"",inner: true)!=1: return false
+	if tui_build_frame(raw: b"",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x01",inner: true)!=1: return false
+	if tui_build_frame(raw: b"\x01",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x01\x02",inner: true)!=1: return false
+	if tui_build_frame(raw: b"\x01\x02",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x01\x02\x03",inner: true)!=1: return false
+	if tui_build_frame(raw: b"\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x00\x01\x02\x03",inner: true)!=4: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x00\x01\x02\x03",inner: false)!=4: return false
+	if tui_build_frame(raw: b"\x01\x00\x00\x00\x01\x02\x03",inner: true)!=5: return false
+	if tui_build_frame(raw: b"\x01\x00\x00\x00\x01\x02\x03",inner: false)!=5: return false
+	if tui_build_frame(raw: b"\x02\x00\x00\x00\x01\x02\x03",inner: true)!=6: return false
+	if tui_build_frame(raw: b"\x02\x00\x00\x00\x01\x02\x03",inner: false)!=6: return false
+	if tui_build_frame(raw: b"\x03\x00\x00\x00\x01\x02\x03",inner: true)!=7: return false
+	if tui_build_frame(raw: b"\x03\x00\x00\x00\x01\x02\x03",inner: false)!=7: return false
+	if tui_build_frame(raw: b"\x04\x00\x00\x00\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\x04\x00\x00\x00\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x00\x01\x00\x00\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\x00\x01\x00\x00\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x00\x00\x01\x00\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\x00\x00\x01\x00\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x01\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x01\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\xff\xff\xff\x01\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\xff\xff\xff\x01\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x02\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\x00\x00\x00\x02\x01\x02\x03",inner: false)!=0: return false
+	if tui_build_frame(raw: b"\x01\x00\x00\x02\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\x01\x00\x00\x02\x01\x02\x03",inner: false)!=3: return false
+	if tui_build_frame(raw: b"\xff\xff\xff\xff\x01\x02\x03",inner: true)!=2: return false
+	if tui_build_frame(raw: b"\xff\xff\xff\xff\x01\x02\x03",inner: false)!=3: return false
+	return true
+
+pub fn test_tui_build_names() -> bool:
+	facets fuel
+	if tui_build_watch(raw: b"\x2e\x67\x69\x74")!=2: return false
+	if tui_build_embed(raw: b"\x2e\x67\x69\x74")!=4: return false
+	if tui_build_watch(raw: b"\x74\x61\x72\x67\x65\x74")!=2: return false
+	if tui_build_embed(raw: b"\x74\x61\x72\x67\x65\x74")!=6: return false
+	if tui_build_watch(raw: b"\x6e\x6f\x64\x65\x5f\x6d\x6f\x64\x75\x6c\x65\x73")!=2: return false
+	if tui_build_embed(raw: b"\x6e\x6f\x64\x65\x5f\x6d\x6f\x64\x75\x6c\x65\x73")!=12: return false
+	if tui_build_watch(raw: b"\x64\x69\x73\x74")!=2: return false
+	if tui_build_embed(raw: b"\x64\x69\x73\x74")!=4: return false
+	if tui_build_watch(raw: b"\x62\x75\x69\x6c\x64")!=2: return false
+	if tui_build_embed(raw: b"\x62\x75\x69\x6c\x64")!=5: return false
+	if tui_build_watch(raw: b"\x2e\x6e\x65\x78\x74")!=2: return false
+	if tui_build_embed(raw: b"\x2e\x6e\x65\x78\x74")!=5: return false
+	if tui_build_watch(raw: b"\x2e\x74\x75\x72\x62\x6f")!=2: return false
+	if tui_build_embed(raw: b"\x2e\x74\x75\x72\x62\x6f")!=6: return false
+	if tui_build_watch(raw: b"\x61\x2e\x74\x73\x78")!=1: return false
+	if tui_build_embed(raw: b"\x61\x2e\x74\x73\x78")!=5: return false
+	if tui_build_watch(raw: b"\x23\x61\x2e\x74\x73")!=0: return false
+	if tui_build_embed(raw: b"\x23\x61\x2e\x74\x73")!=5: return false
+	if tui_build_watch(raw: b"\x2e\x78\x2e\x6a\x73")!=0: return false
+	if tui_build_embed(raw: b"\x2e\x78\x2e\x6a\x73")!=5: return false
+	if tui_build_watch(raw: b"\x61\x2e\x2e\x74\x73")!=1: return false
+	if tui_build_embed(raw: b"\x61\x2e\x2e\x74\x73")!=5: return false
+	if tui_build_watch(raw: b"\x61\x2e\x74\x73\x7e")!=0: return false
+	if tui_build_embed(raw: b"\x61\x2e\x74\x73\x7e")!=5: return false
+	if tui_build_watch(raw: b"\x61\x2e\x64\x2e\x74\x73")!=0: return false
+	if tui_build_embed(raw: b"\x61\x2e\x64\x2e\x74\x73")!=6: return false
+	if tui_build_watch(raw: b"\x3d\x61")!=0: return false
+	if tui_build_embed(raw: b"\x3d\x61")!=0: return false
+	if tui_build_watch(raw: b"\x61\x3d\x62\x3d\x63")!=0: return false
+	if tui_build_embed(raw: b"\x61\x3d\x62\x3d\x63")!=1: return false
+	if tui_build_watch(raw: b"\x78\x3d")!=0: return false
+	if tui_build_embed(raw: b"\x78\x3d")!=1: return false
+	if tui_build_watch(raw: b"")!=0: return false
+	if tui_build_embed(raw: b"")!=0: return false
+	if tui_build_watch(raw: b"\xce\xb4")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4")!=2: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x74\x73")!=1: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x74\x73")!=5: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x74\x73\x78")!=1: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x74\x73\x78")!=6: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x6a\x73")!=1: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x6a\x73")!=5: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x6a\x73\x6f\x6e")!=1: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x6a\x73\x6f\x6e")!=7: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x6d\x6a\x73")!=1: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x6d\x6a\x73")!=6: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x63\x6a\x73")!=1: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x63\x6a\x73")!=6: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x64\x2e\x74\x73")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x64\x2e\x74\x73")!=7: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x73\x77\x70")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x73\x77\x70")!=6: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x74\x6d\x70")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x74\x6d\x70")!=6: return false
+	if tui_build_watch(raw: b"\xce\xb4\x7e")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x7e")!=3: return false
+	if tui_build_watch(raw: b"\xce\xb4\x2e\x54\x53")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x2e\x54\x53")!=5: return false
+	if tui_build_watch(raw: b"\xce\xb4\x3d\x61\x3d\x62")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x3d\x61\x3d\x62")!=2: return false
+	if tui_build_watch(raw: b"\xce\xb4\x3d\x78")!=0: return false
+	if tui_build_embed(raw: b"\xce\xb4\x3d\x78")!=2: return false
+	if tui_build_watch(raw: b"\xff")!=0: return false
+	if tui_build_embed(raw: b"\xff")!=4294967295: return false
+	return true
+
+pub fn test_tui_build_opts_0() -> bool:
+	if tui_build_options(count: 0,dev: false,output: false,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: false,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: true,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: true,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: false,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: false,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: true,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: true,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: false,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: false,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: true,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: true,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: false,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: false,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: false,output: true,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 0,dev: true,output: true,kernel: true,watch: true)!=1: return false
+	return true
+
+pub fn test_tui_build_opts_1() -> bool:
+	if tui_build_options(count: 1,dev: false,output: false,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: false,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: true,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: true,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: false,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: false,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: true,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: true,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: false,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: false,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: true,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: true,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: false,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: false,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: false,output: true,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 1,dev: true,output: true,kernel: true,watch: true)!=1: return false
+	return true
+
+pub fn test_tui_build_opts_2() -> bool:
+	if tui_build_options(count: 2,dev: false,output: false,kernel: false,watch: false)!=2: return false
+	if tui_build_options(count: 2,dev: true,output: false,kernel: false,watch: false)!=0: return false
+	if tui_build_options(count: 2,dev: false,output: true,kernel: false,watch: false)!=0: return false
+	if tui_build_options(count: 2,dev: true,output: true,kernel: false,watch: false)!=0: return false
+	if tui_build_options(count: 2,dev: false,output: false,kernel: true,watch: false)!=2: return false
+	if tui_build_options(count: 2,dev: true,output: false,kernel: true,watch: false)!=4: return false
+	if tui_build_options(count: 2,dev: false,output: true,kernel: true,watch: false)!=3: return false
+	if tui_build_options(count: 2,dev: true,output: true,kernel: true,watch: false)!=4: return false
+	if tui_build_options(count: 2,dev: false,output: false,kernel: false,watch: true)!=2: return false
+	if tui_build_options(count: 2,dev: true,output: false,kernel: false,watch: true)!=0: return false
+	if tui_build_options(count: 2,dev: false,output: true,kernel: false,watch: true)!=0: return false
+	if tui_build_options(count: 2,dev: true,output: true,kernel: false,watch: true)!=0: return false
+	if tui_build_options(count: 2,dev: false,output: false,kernel: true,watch: true)!=2: return false
+	if tui_build_options(count: 2,dev: true,output: false,kernel: true,watch: true)!=0: return false
+	if tui_build_options(count: 2,dev: false,output: true,kernel: true,watch: true)!=3: return false
+	if tui_build_options(count: 2,dev: true,output: true,kernel: true,watch: true)!=0: return false
+	return true
+
+pub fn test_tui_build_opts_3() -> bool:
+	if tui_build_options(count: 3,dev: false,output: false,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: false,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: true,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: true,kernel: false,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: false,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: false,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: true,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: true,kernel: true,watch: false)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: false,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: false,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: true,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: true,kernel: false,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: false,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: false,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: false,output: true,kernel: true,watch: true)!=1: return false
+	if tui_build_options(count: 3,dev: true,output: true,kernel: true,watch: true)!=1: return false
+	return true

@@ -1,0 +1,3 @@
+@export_abi
+pub fn gc_events_held_loan(edit rows: Slice[u8]) -> Slice[u8]:
+	return rows

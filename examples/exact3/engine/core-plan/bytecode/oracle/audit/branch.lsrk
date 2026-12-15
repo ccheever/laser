@@ -1,0 +1,43 @@
+// Two candidate decisions. A one-step arm is preferred only if its
+// skip lands at this join and its opcode can yield a literal.
+fn cp_bytecode_candidates(op, target, other: u8) -> u32:
+	var body: FixedArray[u8, 36]=fixed_new()
+	body[0]=30
+	body[1]=other
+	body[5]=op
+	body[10]=29
+	body[11]=target
+	body[15]=30
+	body[16]=30
+	body[20]=2
+	body[25]=29
+	body[26]=35
+	body[30]=2
+	body[35]=40
+	return cp_bytecode_decision(body: body.as_slice(), start: 0, join: 35)
+
+@export_abi
+pub fn test_cp_bytecode_decision_order() -> bool:
+	if cp_bytecode_candidates(op: 2, target: 34, other: 15)!=15: return false
+	if cp_bytecode_candidates(op: 2, target: 35, other: 15)!=0: return false
+	if cp_bytecode_candidates(op: 2, target: 35, other: 14)!=15: return false
+	if cp_bytecode_candidates(op: 6, target: 35, other: 15)!=15: return false
+	if cp_bytecode_candidates(op: 7, target: 35, other: 15)!=0: return false
+	var p: FixedArray[u32, 64]=fixed_new()
+	if cp_bytecode_guard(p: p.as_slice(), text: b"", body: b"\x00", b: 40, flags: 0, start: 0, decision: 1, other: 2): return false
+	return not cp_bytecode_guard(p: p.as_slice(), text: b"", body: b"\x01\x01", b: 40, flags: 0, start: 0, decision: 1, other: 2)
+
+@export_abi
+pub fn test_cp_bytecode_derive_ownership() -> bool:
+	var p: FixedArray[u32, 48]=fixed_new()
+	p[1]=28
+	p[2]=38
+	p[24]=38
+	p[25]=40
+	p[39]=1
+	if cp_bytecode_alternative(p: p.as_slice(), id: 0)!=28: return false
+	p[31]=1
+	p[36]=1
+	if cp_bytecode_alternative(p: p.as_slice(), id: 0)!=CP_BC_NONE: return false
+	if cp_bytecode_alternative(p: p.as_slice(), id: 1)!=33: return false
+	return cp_bytecode_alternative(p: p.as_slice(), id: 2)==CP_BC_NONE

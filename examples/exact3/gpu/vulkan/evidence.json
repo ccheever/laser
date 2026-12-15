@@ -1,0 +1,507 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "inventory": {
+    "files": 120,
+    "lines": 48021,
+    "groups": {
+      "core": {
+        "files": 5,
+        "lines": 816
+      },
+      "workers": {
+        "files": 9,
+        "lines": 3108
+      },
+      "access": {
+        "files": 9,
+        "lines": 1877
+      },
+      "admission": {
+        "files": 6,
+        "lines": 2744
+      },
+      "adapter": {
+        "files": 12,
+        "lines": 3589
+      },
+      "objects": {
+        "files": 7,
+        "lines": 2717
+      },
+      "commands": {
+        "files": 11,
+        "lines": 2958
+      },
+      "windows": {
+        "files": 9,
+        "lines": 4086
+      },
+      "clock": {
+        "files": 11,
+        "lines": 4876
+      },
+      "present": {
+        "files": 6,
+        "lines": 4097
+      },
+      "queue": {
+        "files": 7,
+        "lines": 3796
+      },
+      "walk": {
+        "files": 6,
+        "lines": 3064
+      },
+      "corpus": {
+        "files": 6,
+        "lines": 3100
+      },
+      "processor": {
+        "files": 2,
+        "lines": 2062
+      },
+      "readings": {
+        "files": 14,
+        "lines": 5131
+      }
+    },
+    "sha256": {
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "core/join.txt": "8c13ce26b997464e809a58702505d41ceaadc3b93b55b426d8859b5bdf7e187c",
+      "oracle/vectors": "80b309328e316bca188cb4f163cc0de7be3198dbe078464f6b354970bfc1ba31",
+      "vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/device/table.lsrk": "04bcb40cfe13acda2680853a6c11f38a8c65b360cd379dec2a5702e1dcba46aa",
+      "core/convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a",
+      "core/profile.lsrk": "b307dc26548266599db162c7749d42d6325b95662e036fea1a91588650290dae",
+      "core/slots.lsrk": "f129330fe8a32b030d5f41c1195ef9056bf4e7d13a195a8d59f08c2e31475bab",
+      "core/timing.lsrk": "22750e8ef7e09c652d83d79c76f6ea617452c575b8e3aceb00e91f8dc1fd3bae"
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "rust_harness_tests": 20,
+  "commands": [
+    {
+      "command": "cargo test --manifest-path $S/reference/Cargo.toml --locked --offline -p exact-gpu-vulkan --test gv_core --features surface-tests",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/gv.lsrk --lean --release --emit-abi $S/abi --static-lib $S/libgv.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/gvslots.lsrk --owner GvSlots --release --lean --emit-abi $S/slotabi --static-lib $S/libgvslots.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-54650307b6d0f25e.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $RUST_TREE/gpu/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "command": "rustup target list --installed",
+      "exit": 0
+    },
+    {
+      "command": "rustc --target aarch64-linux-android --edition=2024 --crate-type=rlib --crate-name gv_bridge --emit=metadata $S/bridge.rs -o $S/libgv_bridge.rmeta",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked -p exact-gpu-vulkan --target aarch64-linux-android --features frame-pacing,runtime-creation,borrowed-presentation --manifest-path $RUST_TREE/gpu/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked -p exact-gpu-vulkan --target aarch64-linux-android --features frame-pacing,runtime-creation,borrowed-presentation --manifest-path $S/overlay/gpu/Cargo.toml",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-android --lib",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-android-surface-ffi --tests",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked -p exact-gpu-vulkan --target aarch64-linux-android --features frame-pacing,runtime-creation,borrowed-presentation --manifest-path $RUST_TREE/gpu/Cargo.toml --features surface-tests",
+      "exit": 101,
+      "diagnostics": [
+        "error[E0599]: no variant, associated function, or constant named `Window` found for enum `present::Attachment` in the current scope"
+      ]
+    },
+    {
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-android --tests --keep-going",
+      "exit": 101,
+      "diagnostics": [
+        "error[E0433]: cannot find module or crate `exact_game_render_core` in this scope"
+      ]
+    },
+    {
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $S/overlay/game/Cargo.toml -p exact-game-android --lib",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $S/overlay/game/Cargo.toml -p exact-game-android-surface-ffi --tests",
+      "exit": 0
+    },
+    {
+      "command": "cargo check --offline --locked -p exact-gpu-vulkan --target aarch64-linux-android --features frame-pacing,runtime-creation,borrowed-presentation --manifest-path $S/overlay/gpu/Cargo.toml --features surface-tests",
+      "exit": 101,
+      "diagnostics": [
+        "error[E0599]: no variant, associated function, or constant named `Window` found for enum `present::Attachment` in the current scope"
+      ]
+    },
+    {
+      "command": "cargo check --offline --locked --target aarch64-linux-android --manifest-path $S/overlay/game/Cargo.toml -p exact-game-android --tests --keep-going",
+      "exit": 101,
+      "diagnostics": [
+        "error[E0433]: cannot find module or crate `exact_game_render_core` in this scope"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml --test gv_core --features surface-tests",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-gpu-vulkan --manifest-path $S/overlay/gpu/Cargo.toml --test gv_core --features surface-tests --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/660bd6c19dca0110/out/gv_core-660bd6c19dca0110 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "kmutate core/convert.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/convert.prefix\" convert.lsrk \"$S/convert.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/convert.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate core/timing.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/timing.prefix\" timing.lsrk \"$S/timing.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/timing.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate core/slots.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/slots.prefix\" slots.lsrk \"$S/slots.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/slots.tsv",
+      "exit": 1
+    },
+    {
+      "command": "kmutate core/profile.lsrk --root core --jobs 2 --max 40 --seed 1 --timeout 60 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/profile.prefix\" profile.lsrk \"$S/profile.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json' --out $S/profile.tsv",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "drop presentation copy",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "buffer indirect",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "format table",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "ignore zero actual time",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "unbounded timing queue",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "expiry equality",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "miss fourth word",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "map lower bound",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "allow missing robustness",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "promotion boundary",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "omit probe",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "display timing list",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "clamp ceiling",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "capability bit",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/fault.lsrk --json",
+      "mutation": "refusal text",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "owner": "GvSlots",
+    "approved": 196,
+    "total": 273,
+    "unapproved": 77,
+    "checks_elided": 120,
+    "residual": 77
+  },
+  "rung2": {
+    "vectors": 7301,
+    "by_file": {
+      "convert": 6362,
+      "timing": 228,
+      "slots": 218,
+      "profile": 493
+    },
+    "tests": 185,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "mutations": {
+    "drop presentation copy": 2,
+    "buffer indirect": 1,
+    "format table": 1,
+    "ignore zero actual time": 2,
+    "unbounded timing queue": 2,
+    "expiry equality": 2,
+    "miss fourth word": 1,
+    "map lower bound": 1,
+    "allow missing robustness": 8,
+    "promotion boundary": 32,
+    "omit probe": 30,
+    "display timing list": 47,
+    "clamp ceiling": 8,
+    "capability bit": 56,
+    "refusal text": 59
+  },
+  "kmutate": {
+    "convert": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timed_out": 0
+    },
+    "timing": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timed_out": 0
+    },
+    "slots": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "timed_out": 0
+    },
+    "profile": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timed_out": 0
+    }
+  },
+  "integration": {
+    "stock": {
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0
+    },
+    "overlay": {
+      "passed": 59,
+      "failed": 0,
+      "ignored": 0
+    },
+    "observed": {
+      "entries": [
+        "gv_timing_step"
+      ],
+      "threads": [
+        "timing::tests::a_zero_actual_present_time_is_not_reported",
+        "timing::tests::seeded_unbounded_timing_queue_is_refused",
+        "timing::tests::seeded_zero_actual_present_time_is_a_shown_time",
+        "timing::tests::the_eleventh_picture_evicts_the_oldest"
+      ]
+    },
+    "adapter_tests": {
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0
+    },
+    "supplement_calls": {
+      "entries": [
+        "gv_buffer_usage",
+        "gv_clamp_anisotropy",
+        "gv_convert",
+        "gv_grant",
+        "gv_profile_names",
+        "gv_profile_refusal",
+        "gv_profile_select",
+        "gv_supported_capabilities",
+        "gv_texture_usage",
+        "gv_timing_step",
+        "slots_find",
+        "slots_set",
+        "slots_word"
+      ],
+      "threads": [
+        "gv_harvest",
+        "portable_profile_tests::a_device_below_vulkan_1_3_reads_creation_feedback_only_through_the_extension_it_offers",
+        "portable_profile_tests::plain_android_profile_does_not_probe_or_request_display_timing",
+        "portable_profile_tests::seeded_missing_robust_buffer_access_refuses_the_adapter",
+        "portable_profile_tests::the_profile_enables_only_listed_display_timing_with_swapchain_support",
+        "profile::anisotropy_tests::astc_ldr_capability_is_granted_iff_physical_device_supports_it",
+        "profile::anisotropy_tests::capability_probing_and_grant_enforce_f16_extensions_timestamps_and_lazy_heap",
+        "profile::anisotropy_tests::sampler_anisotropy_clamps_to_device_support_and_handles_nan",
+        "timing::tests::a_zero_actual_present_time_is_not_reported",
+        "timing::tests::seeded_unbounded_timing_queue_is_refused",
+        "timing::tests::seeded_zero_actual_present_time_is_a_shown_time",
+        "timing::tests::the_eleventh_picture_evicts_the_oldest"
+      ]
+    },
+    "early_returns_refused": {
+      "gv_buffer_usage": "differing vectors",
+      "gv_clamp_anisotropy": "failed assertion",
+      "gv_convert": "differing vectors",
+      "gv_grant": "failed assertion",
+      "gv_profile_names": "failed assertion",
+      "gv_profile_refusal": "failed assertion",
+      "gv_profile_select": "failed assertion",
+      "gv_supported_capabilities": "differing vectors",
+      "gv_texture_usage": "differing vectors",
+      "gv_timing_step": "failed assertion",
+      "slots_find": "failed assertion",
+      "slots_set": "differing vectors",
+      "slots_word": "differing vectors"
+    },
+    "adapters": [
+      "convert.rs",
+      "slots.rs",
+      "timing.rs",
+      "profile.rs"
+    ],
+    "dependent": "not run, gpu-census uses Vulkan only on Linux",
+    "android": {
+      "target": "aarch64-linux-android",
+      "executed": false,
+      "production": "stock and overlay passed",
+      "dependents": [
+        "exact-game-android --lib",
+        "exact-game-android-surface-ffi --tests"
+      ],
+      "cross_target_diagnostics": {
+        "stock": {
+          "surface_tests": [
+            "error[E0599]: no variant, associated function, or constant named `Window` found for enum `present::Attachment` in the current scope"
+          ],
+          "android_tests": [
+            "error[E0433]: cannot find module or crate `exact_game_render_core` in this scope"
+          ]
+        },
+        "overlay": {
+          "surface_tests": [
+            "error[E0599]: no variant, associated function, or constant named `Window` found for enum `present::Attachment` in the current scope"
+          ],
+          "android_tests": [
+            "error[E0433]: cannot find module or crate `exact_game_render_core` in this scope"
+          ]
+        }
+      }
+    },
+    "rung3": false
+  }
+}

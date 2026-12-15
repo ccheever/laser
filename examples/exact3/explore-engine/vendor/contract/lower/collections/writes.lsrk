@@ -1,0 +1,148 @@
+// Named arguments carry field ordinals from the checked schema. The key
+// of a set is positional. Last duplicate wins in the normal index, as
+// in the Rust map. A row is visited once, including absent set fields.
+// Result planes are named index, evaluation field, argument and packed
+// field. The first three words hold count, held locals, and full shape.
+@export_abi
+pub fn cl_col_arguments(op, fields, key: u32, args: Slice[u32], edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if op>3 or fields==0 or fields>65536 or key>=fields: return 5
+  if dst.len<3+(fields*4): return 2
+  dst[0]=0
+  dst[1]=0
+  dst[2]=0
+  if op==3: return 0
+  for i in 0..<fields:
+    dst[3+i]=CL_NONE
+  var start: u32=0
+  if op==2:
+    if args.len==0: return 5
+    start=1
+  for i in start..<args.len:
+    if op==2 and not cl_col_work(edit work:, slot: 3, amount: 1): return 5
+    let field=args[i]
+    if field<fields: dst[3+field]=i
+  return cl_col_pack(op:, fields:, key:, edit dst:, edit work:)
+
+// Continue from the named index. The test-only adverse traversal also
+// enters here, with a plane it actually filled by rescanning the arguments.
+@export_abi
+pub fn cl_col_pack(op, fields, key: u32, edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if op>2 or fields==0 or fields>65536 or key>=fields: return 5
+  if dst.len<3+(fields*4): return 2
+  dst[0]=0
+  dst[1]=0
+  dst[2]=0
+  var n: u32=0
+  var packed: u32=0
+  if op==2:
+    packed=1
+    dst[3+(fields*3)]=key
+  for i in 0..<fields:
+    if i==key and op==0: continue
+    if not cl_col_work(edit work:, slot: 3, amount: 1): return 5
+    var arg=dst[3+i]
+    if i==key and op==2:
+      arg=0
+      dst[1]=n
+    if arg==CL_NONE:
+      if op==2: continue
+      dst[0]=i
+      return 1
+    dst[3+fields+n]=i
+    dst[3+(fields*2)+n]=arg
+    if op!=2 or i!=key:
+      dst[3+(fields*3)+packed]=i
+      packed+=1
+    n+=1
+  dst[0]=n
+  if n==fields and dst[1]==0: dst[2]=1
+  return 0
+
+// The temporary locals only hold fields that precede the key in schema
+// order. Request the load prefix after evaluating the key, then drop in
+// reverse stack order when all values are present.
+@export_abi
+pub fn cl_col_locals(at, ahead, count, base, current: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if current<base or current>65535 or at>count or ahead>count: return CL_NONE
+  if ahead==0: return 0
+  if at==count:
+    if dst.len<ahead: return CL_NONE
+    for i in 0..<ahead:
+      dst[i]=39
+    return ahead
+  if at<ahead:
+    if dst.len<1: return CL_NONE
+    dst[0]=37
+    return 1
+  if at!=ahead: return 0
+  let size=current-base
+  if size>dst.len: return CL_NONE
+  for i in 0..<size:
+    dst[i]=38|((base+i)<<8)
+  return size
+
+fn cl_col_same_draft(cache, numbers: Slice[u32], p: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<numbers.len:
+    if numbers[i]!=cache[p+i]: return false
+  return true
+
+// Cache entries are length, type ID, and the key-first field sequence.
+// On a miss append the proposed new ID and tell the builder to materialize
+// that shape. Discard the unpublished suffix if the builder fails.
+@export_abi
+pub fn cl_col_draft(numbers: Slice[u32], next: u32, edit cache: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if cache.len==0 or numbers.len==0: return 0xffffffffffffffff
+  let used=cache[0]
+  if used>=cache.len: return 0xffffffffffffffff
+  var p: u32=1
+  while true:
+    if p>used: break
+    let n=cache[p]
+    if p==used or n>used-p-1: return 0xffffffffffffffff
+    if n==numbers.len and cl_col_same_draft(cache:, numbers:, p: p+2): return as_u64(cache[p+1])
+    p+=2+n
+  if cache.len-p<2 or numbers.len>cache.len-p-2: return 0xffffffffffffffff
+  cache[p]=numbers.len
+  cache[p+1]=next
+  for i in 0..<numbers.len:
+    cache[p+2+i]=numbers[i]
+  cache[0]=used+2+numbers.len
+  return 0x100000000|as_u64(next)
+
+// Syntax places Set before Remove. The plan's wire ordinals are reversed.
+@export_abi
+pub fn cl_origin_write(state: Slice[u32], op, offset, arg_start, arg_length, pending, failure: u32, bind_id: bool, edit site: Slice[u32], edit work: Slice[u64]) -> u32:
+  if state.len!=6 or op>3 or ((pending==CL_NONE)!=(failure==CL_NONE)): return 5
+  if site.len<9: return 2
+  if not cl_col_work(edit work:, slot: 7, amount: 1): return 5
+  site[0]=state[4]
+  site[1]=offset
+  site[2]=op
+  if op>=2: site[2]=5-op
+  site[3]=arg_start
+  site[4]=arg_length
+  site[5]=failure
+  site[6]=pending
+  site[7]=4
+  if pending!=CL_NONE: site[7]=3
+  site[8]=36
+  if bind_id: site[8]=37
+  return 0
+
+// Projection of the first argument and checked CollectionOp. Low word
+// selects constructor fields (1), set arguments (2), a scalar (3), or
+// a missing-constructor diagnostic (4). High word selects the keyless
+// declaration, the full shape or the set packing result respectively.
+@export_abi
+pub fn cl_col_input(op: u32, constructor: bool) -> u64:
+  if op==3: return 3
+  if op==2: return 0x300000002
+  if op>3: return 0xffffffffffffffff
+  if not constructor: return 4
+  if op==0: return 0x100000001
+  return 0x200000001

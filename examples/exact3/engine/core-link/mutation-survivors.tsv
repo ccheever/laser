@@ -1,0 +1,12 @@
+file	line	was	became	reason
+development.lsrk	12	32	33	The low bit of sources is already set by 31. OR with 32 and 33 gives 63 in both cases.
+development.lsrk	13	64	65	The low bit of both 31 and 63 is one. OR with 64 or 65 therefore yields 95 or 127 identically.
+fonts.lsrk	39	<	<=	base_padded returns -1 on failure or at plus at least four on success for width 4. Zero is unreachable.
+bodies.lsrk	24	<	<=	The cmp==0 case breaks out of the binary search before this branch. Both predicates select only negative values here.
+queries.lsrk	55	false	true	The preceding module scan sets bit 2048 for every clipboard module. When this bit is clear no matching module can satisfy the packages branch. Both values give the same fallback for unshadowed names.
+native.lsrk	10	<	<=	A matching Unicode escape consumes six bytes and the closing quote consumes one more. At exactly six remaining bytes the final at==hi-1 check always fails.
+predicates.lsrk	45	>	>=	At equality pos equals rows.len. With zero nodes the loop returns false and with any nodes the short header check returns false at once.
+native.lsrk	33	st[0]<=before	false	base_pull consumes at least one byte on every token event. EOF and parse errors already returned above. The no-progress fallback protects against a broken parser or another mutation.
+cli.lsrk	93	state[4]==0 or state[4]>answers.len	false	The final query branch follows a checked two-byte write at state[4]-2. The first query starts with i=0 and ends.len>=3 so it cannot take this branch. The just-written length is in 2..=answers.len.
+native.lsrk	41	==	!=	Changing event==2 to event!=2 leaves scanning set after the outer grants array closes. The next key at depth one clears it before any new array can start. Otherwise the object ends. Nested array closes at depth two are unaffected.
+box_values.lsrk	11	<	<=	The differing input is signed zero. Both +0.5 and -0.5 truncate to the same signed integer zero.

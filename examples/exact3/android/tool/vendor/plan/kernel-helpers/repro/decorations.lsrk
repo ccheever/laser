@@ -1,0 +1,10 @@
+// Join with the helper library. A JSON literal can be well formed but
+// still depend on the generated Height codec to decide the result.
+pub fn test_kh_decoration_request() -> bool:
+	facets no_gc, fuel
+	let s=b"{\"x\":[[1,\"abc\"],[1,null]]}"
+	var j: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	if kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())!=7: return false
+	if j[j[2]+8]!=1: return false
+	return kh_style_table(s:,reply:2,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==8

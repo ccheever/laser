@@ -1,0 +1,53 @@
+fn core_protocol_clocks(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=720*80: return false
+	var dst: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<720:
+		let at=i*80
+		let revision=data.read_u64_le(at)
+		let stamp=data.read_u64_le(at+8)
+		dst[0]=0
+		dst[1]=revision
+		dst[2]=stamp
+		let status=core_protocol_reserve(revision:, stamp:, count: 0, ceiling: data.read_u64_le(at+16), max_outcomes: data.read_u64_le(at+32), query_writes: data.read_u32_le(at+24), edit dst: dst.as_mut_slice())
+		if (status==0)!=(data.read_u64_le(at+40)!=0): return false
+		if status!=0 and status!=12: return false
+		for j in 0..<3:
+			if dst[j]!=data.read_u64_le(at+48+j*8): return false
+		if core_protocol_next(previous: revision, reserved_end: dst[0])!=(data.read_u64_le(at+72)!=0): return false
+	var short: FixedArray[u64, 2]=fixed_new()
+	return core_protocol_reserve(revision: 0, stamp: 0, count: 0, ceiling: 3, max_outcomes: 1, query_writes: 0, edit dst: short.as_mut_slice())==10
+
+fn core_protocol_outcomes(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var records: Arena[CoreTurnRecord]=arena_new(0)
+	var pos: u32=0
+	var limits=core_limits_default()
+	limits.query_writes=2
+	limits.outcome_records=6
+	for n in 0..<8:
+		for keep in 0..<8:
+			var r=core_reserve_new()
+			for i in 0..<6:
+				if core_turn_reserve(edit r:, edit records:, limits:)!=0: return false
+				for j in 0..<i%3:
+					if core_turn_query(edit r:)!=0: return false
+				if i%3==2 and core_turn_query(edit r:)!=12: return false
+				var outcome=records.at(i)
+				outcome.has_completion=true
+				outcome.refused=true
+				if core_turn_finish(edit r:, edit records:, outcome:, finalized: 19)!=19 or r.completed!=i: return false
+				if i<5 and core_turn_finish(edit r:, edit records:, outcome:, finalized: 0)!=0: return false
+			if core_turn_reserve(edit r:, edit records:, limits:)!=12 or r.stamp!=6: return false
+			let n_out=core_turn_forget(edit r:, edit records:, requested: n, keep:)
+			if n_out!=as_u32(data[pos]) or r.completed+n_out!=5 or records.len!=r.completed+1: return false
+			pos+=1
+			for i in 0..<records.len:
+				let row=records.at(i)
+				if row.revision.value!=as_u64(data[pos]) or row.refused!=(i<r.completed) or row.has_completion!=row.refused: return false
+				pos+=1
+			for i in 0..<6-n_out:
+				records.pop()
+			let blank=CoreTurnRecord(revision: CoreRevision(value: 0), has_completion: false, completion: core_empty_capability(), refused: false, refusal: CoreRefusalCause(fault: core_allocation_refused()))
+			if core_turn_finish(edit r:, edit records:, outcome: blank, finalized: 0)!=12: return false
+	return pos==data.len

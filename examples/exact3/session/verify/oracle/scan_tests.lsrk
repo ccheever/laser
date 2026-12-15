@@ -1,0 +1,22 @@
+fn vfy_scan_case(source, expected: Slice[u8]) -> bool:
+  facets fuel
+  var rows: FixedArray[u32, 48]=fixed_new()
+  let n=vfy_scan(source:, edit rows: rows.as_mut_slice())
+  if n!=as_i64(expected.len/3): return false
+  for i in 0..<expected.len:
+    if rows[i]!=as_u32(expected[i]): return false
+  return true
+
+@export_abi
+pub fn test_vfy_scan_storage() -> bool:
+  var rows: FixedArray[u32, 3]=fixed_new()
+  rows[0]=73
+  if vfy_scan(source: b"static A:\xff", edit rows: rows.as_mut_slice())!=-1: return false
+  if vfy_scan(source: b"static A:", edit rows: rows.as_mut_slice().take_mut(2))!=1: return false
+  if rows[0]!=73: return false
+  if vfy_scan(source: b"static A:\nstatic B:", edit rows: rows.as_mut_slice())!=2: return false
+  return rows[0]==1 and rows[1]==7 and rows[2]==8
+
+@export_abi
+pub fn test_vfy_empty_identifier() -> bool:
+  return vfy_name(b"static ")==0 and vfy_name(b"static mut ")==0

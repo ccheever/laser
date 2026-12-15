@@ -1,0 +1,4 @@
+pub fn grow(n: u32) -> u32:
+	var cap: u32=n
+	cap/=2
+	return cap

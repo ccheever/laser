@@ -1,0 +1,826 @@
+fn lcg_words(edit w: Slice[i32], edit r: Slice[u64], id: u32, low, high: i32, space: bool) -> bool:
+	facets fuel
+	let n=as_u32(lcg_between(edit r:, low: low, high: high))
+	let at=lcg_alloc(edit w:, n: 6*n+1)
+	if w[1]!=0: return false
+	var end=at
+	for i in 0..<n:
+		if i>0:
+			w[end]=32
+			end+=1
+		let m=as_u32(lcg_between(edit r:, low: 1, high: 5))
+		for j in 0..<m:
+			w[end]=88
+			end+=1
+	if space:
+		w[end]=32
+		end+=1
+	w[id+3]=as_i32(at)
+	w[id+4]=as_i32(end-at)
+	return true
+
+fn lcg_filler(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let width=lcg_between(edit r:, low: 4, high: 60)
+	let height=lcg_between(edit r:, low: 2, high: 24)
+	return lcg_box(edit w:, width: width, height: height)
+
+fn lcg_nest(edit w: Slice[i32], edit r: Slice[u64], id: u32, most: i32) -> u32:
+	facets fuel
+	var child=id
+	let n=as_u32(lcg_between(edit r:, low: 0, high: most))
+	for i in 0..<n:
+		let parent=lcg_node(edit w:)
+		if lcg_chance(edit r:, n: 3):
+			let _=lcg_put(edit w:, id: parent, key: 15, t: 1, a: lcg_between(edit r:, low: 1, high: 6))
+			let _=lcg_put(edit w:, id: parent, key: 18, t: 1, a: lcg_between(edit r:, low: 1, high: 6))
+		if lcg_chance(edit r:, n: 4):
+			let _=lcg_put(edit w:, id: parent, key: 22, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+		let _=lcg_attach(edit w:, parent: parent, child: child)
+		if lcg_chance(edit r:, n: 3):
+			let sibling=lcg_filler(edit w:, edit r:)
+			let _=lcg_attach(edit w:, parent: parent, child: sibling)
+		child=parent
+	return child
+
+fn lcg_paragraph(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let em=lcg_pick(edit r:, list: b"\x08\x0a\x0d\x10\x14")
+	let id=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 3*em, high: 12*em))
+	let _=lcg_put(edit w:, id: id, key: 78, t: 0, a: em)
+	let _=lcg_words(edit w:, edit r:, id:, low: 3, high: 14, space: false)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 79, t: 0, a: em+lcg_between(edit r:, low: 0, high: 12))
+	let _=lcg_put(edit w:, id: id, key: 81, t: lcg_between(edit r:, low: 0, high: 5), a: 0)
+	return id
+
+fn lcg_join_children(edit w: Slice[i32], root: u32, items: Slice[u32], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		let _=lcg_attach(edit w:, parent: root, child: items[i])
+	return w[1]==0
+
+fn lcg_scatter(edit w: Slice[i32], edit r: Slice[u64], edit items: Slice[u32], size: u32, most: i32) -> u32:
+	facets fuel
+	var n=size
+	let extra=as_u32(lcg_between(edit r:, low: 0, high: most))
+	for j in 0..<extra:
+		let index=as_u32(lcg_between(edit r:, low: 0, high: as_i32(n)))
+		var i=n
+		while i>index:
+			items[i]=items[i-1]
+			i-=1
+		items[index]=lcg_filler(edit w:, edit r:)
+		n+=1
+	return n
+
+fn lcg_spaces(edit w: Slice[i32], edit r: Slice[u64], id: u32, long_word: bool) -> bool:
+	facets fuel
+	if w[1]!=0: return false
+	let old=as_u32(w[id+3])
+	let len=as_u32(w[id+4])
+	let at=lcg_alloc(edit w:, n: len*3+20)
+	if w[1]!=0: return false
+	var words: i32=1
+	for j in 0..<len:
+		if w[old+j]==32: words+=1
+	var pos: i32=-1
+	var extra: u32=0
+	if long_word:
+		extra=as_u32(lcg_between(edit r:, low: 6, high: 14))
+		pos=lcg_between(edit r:, low: 0, high: words)
+	var end=at
+	var src=old
+	let total=as_u32(words)+1
+	for i in 0..<total:
+		if long_word and as_i32(i)==pos:
+			for j in 0..<extra:
+				w[end]=88
+				end+=1
+		else:
+			if not long_word and i==total-1: break
+			while src<old+len and w[src]!=32:
+				w[end]=88
+				end+=1
+				src+=1
+			src+=1
+		if long_word:
+			if i!=total-1:
+				w[end]=32
+				end+=1
+		else:
+			let k=lcg_between(edit r:, low: 0, high: 4)
+			w[end]=32
+			if k==2: w[end]=10
+			end+=1
+			if k==1 or k>=3:
+				w[end]=32
+				if k==3: w[end]=10
+				end+=1
+			if k>=3:
+				w[end]=32
+				end+=1
+	w[id+3]=as_i32(at)
+	w[id+4]=as_i32(end-at)
+	return true
+
+fn lcg_wrapping(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	var items: FixedArray[u32, 5]=fixed_new()
+	let n=as_u32(lcg_between(edit r:, low: 1, high: 3))
+	for i in 0..<n: items[i]=lcg_paragraph(edit w:, edit r:)
+	for i in 0..<n:
+		let id=items[i]
+		if scenario==1:
+			let _=lcg_put(edit w:, id: id, key: 3, t: lcg_pick(edit r:, list: b"\x00\x01\x01"), a: 0)
+		if scenario==2 or scenario==3:
+			let _=lcg_spaces(edit w:, edit r:, id:, long_word: scenario==3)
+			if scenario==3:
+				if lcg_chance(edit r:, n: 3):
+					let _=lcg_put(edit w:, id: id, key: 82, t: lcg_between(edit r:, low: 0, high: 2), a: 0)
+				if lcg_chance(edit r:, n: 3):
+					let _=lcg_put(edit w:, id: id, key: 83, t: lcg_between(edit r:, low: 0, high: 3), a: 0)
+			if scenario==2 or lcg_chance(edit r:, n: 3):
+				let _=lcg_put(edit w:, id: id, key: 80, t: lcg_between(edit r:, low: 0, high: 5), a: 0)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: lcg_between(edit r:, low: 120, high: 360))
+	if scenario==4:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+		for j in 0..<n:
+			let child=items[j]
+			let _=lcg_put(edit w:, id: child, key: 35, t: 0, a: lcg_between(edit r:, low: 0, high: 1))
+	if scenario==5:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+		let cols=n+as_u32(lcg_between(edit r:, low: 0, high: 1))
+		let p=lcg_put(edit w:, id: root, key: 59, t: 0, a: 0)
+		for j in 0..<cols:
+			let px=lcg_between(edit r:, low: 20, high: 120)
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: px, tag2: 0, b: 0)
+			else:
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 0, a: 0, tag2: 0, b: 0)
+	if scenario==1 and lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: root, key: 3, t: 1, a: 0)
+	let count=lcg_scatter(edit w:, edit r:, edit items: items.as_mut_slice(), size: n, most: 2)
+	let _=lcg_join_children(edit w:, root:, items: items.as_slice(), n: count)
+	return lcg_nest(edit w:, edit r:, id: root, most: 2)
+
+fn lcg_decorate(edit w: Slice[i32], edit r: Slice[u64], id: u32) -> bool:
+	facets fuel
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 18, t: 1, a: lcg_between(edit r:, low: 0, high: 6))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 15, t: 1, a: lcg_between(edit r:, low: 0, high: 4))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 14, t: 1, a: lcg_between(edit r:, low: -1, high: 6))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 12, t: 1, a: lcg_between(edit r:, low: -1, high: 5))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 20, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 21, t: 0, a: 2)
+	return w[1]==0
+
+fn lcg_inline(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let em=lcg_pick(edit r:, list: b"\x08\x0a\x0d\x10\x14")
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: lcg_between(edit r:, low: 60, high: 240))
+	let _=lcg_put(edit w:, id: root, key: 78, t: 0, a: em)
+	let _=lcg_words(edit w:, edit r:, id: root, low: 0, high: 3, space: true)
+	let count=as_u32(lcg_between(edit r:, low: 1, high: 4))
+	for i in 0..<count:
+		let id=lcg_node(edit w:)
+		if (scenario==1 and (i==0 or lcg_chance(edit r:, n: 2))) or (scenario==4 and lcg_chance(edit r:, n: 2)):
+			let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 5, high: 45))
+			let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 5, high: 36))
+			let _=lcg_put(edit w:, id: id, key: 0, t: 4, a: 0)
+		else:
+			w[id]=1
+			let _=lcg_words(edit w:, edit r:, id:, low: 1, high: 4, space: true)
+		if (scenario==0 or scenario==2) and (i==0 or lcg_chance(edit r:, n: 2)):
+			let _=lcg_decorate(edit w:, edit r:, id:)
+			if scenario==2:
+				let _=lcg_words(edit w:, edit r:, id:, low: 5, high: 12, space: true)
+		if scenario==3:
+			let _=lcg_put(edit w:, id: id, key: 78, t: 0, a: lcg_pick(edit r:, list: b"\x08\x0a\x0d\x10\x14\x1b"))
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_put(edit w:, id: id, key: 79, t: 0, a: lcg_between(edit r:, low: 6, high: 30))
+		if scenario==4:
+			let k=lcg_between(edit r:, low: 0, high: 9)
+			if k<8:
+				let _=lcg_put(edit w:, id: id, key: 84, t: k, a: 0)
+			else:
+				let _=lcg_put(edit w:, id: id, key: 84, t: 8, a: (k-8)*7-3)
+		if w[id]==1 and lcg_chance(edit r:, n: 4):
+			let inner=lcg_node(edit w:)
+			w[inner]=1
+			let _=lcg_words(edit w:, edit r:, id: inner, low: 1, high: 3, space: true)
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_decorate(edit w:, edit r:, id: inner)
+			let _=lcg_attach(edit w:, parent: id, child: inner)
+		let _=lcg_attach(edit w:, parent: root, child: id)
+	if scenario==2:
+		let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: lcg_between(edit r:, low: 3*em, high: 9*em))
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: root, key: 79, t: 0, a: em+lcg_between(edit r:, low: 0, high: 10))
+	if lcg_chance(edit r:, n: 4):
+		let _=lcg_put(edit w:, id: root, key: 3, t: 1, a: 0)
+	return lcg_nest(edit w:, edit r:, id: root, most: 2)
+
+fn lcg_shuffle(edit r: Slice[u64], edit items: Slice[u32], n, first: u32) -> bool:
+	facets fuel
+	var i=n
+	while i>first+1:
+		i-=1
+		let a=as_i32(first)
+		let b=as_i32(i)
+		let j=as_u32(lcg_between(edit r:, low: a, high: b))
+		let tmp=items[i]
+		items[i]=items[j]
+		items[j]=tmp
+	return true
+
+fn lcg_floats(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: lcg_between(edit r:, low: 70, high: 220))
+	var items: FixedArray[u32, 8]=fixed_new()
+	let n=as_u32(lcg_between(edit r:, low: 1, high: 3))
+	for i in 0..<n:
+		let left=scenario==0 or (scenario==1 and lcg_chance(edit r:, n: 4)) or (scenario>1 and lcg_chance(edit r:, n: 2))
+		let a=lcg_between(edit r:, low: 10, high: 60)
+		let b=lcg_between(edit r:, low: 12, high: 90)
+		let id=lcg_box(edit w:, width: a, height: b)
+		var side: i32=2
+		if left: side=1
+		if scenario==4:
+			if left:
+				side=lcg_pick(edit r:, list: b"\x01\x04")
+			else:
+				side=lcg_pick(edit r:, list: b"\x02\x03")
+		let _=lcg_put(edit w:, id: id, key: 30, t: side, a: 0)
+		let _=lcg_put(edit w:, id: id, key: 14, t: 1, a: lcg_between(edit r:, low: 0, high: 8))
+		let _=lcg_put(edit w:, id: id, key: 12, t: 1, a: lcg_between(edit r:, low: 0, high: 8))
+		let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_between(edit r:, low: -2, high: 4))
+		let _=lcg_put(edit w:, id: id, key: 13, t: 1, a: lcg_between(edit r:, low: 0, high: 7))
+		items[i]=id
+	let bodies=as_u32(lcg_between(edit r:, low: 1, high: 3))
+	for i in 0..<bodies:
+		let id=lcg_node(edit w:)
+		let _=lcg_put(edit w:, id: id, key: 78, t: 0, a: lcg_pick(edit r:, list: b"\x08\x0a\x0d\x10"))
+		if scenario==1 and lcg_chance(edit r:, n: 2):
+			let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 6, high: 30))
+			let _=lcg_put(edit w:, id: id, key: 18, t: 1, a: lcg_between(edit r:, low: 0, high: 5))
+		let _=lcg_words(edit w:, edit r:, id:, low: 2, high: 12, space: false)
+		items[n+i]=id
+	var count=n+bodies
+	let high=as_i32(count)-1
+	if scenario==2:
+		let id=items[as_u32(lcg_between(edit r:, low: 1, high: high))]
+		let _=lcg_put(edit w:, id: id, key: 31, t: lcg_between(edit r:, low: 1, high: 5), a: 0)
+		let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_pick(edit r:, list: b"\x00\x04\x09\x10")-4)
+		if lcg_chance(edit r:, n: 3): w[id+4]=0
+	if scenario==3:
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_between(edit r:, low: 4, high: 30))
+	if scenario==4:
+		let _=lcg_put(edit w:, id: root, key: 3, t: 1, a: 0)
+	if scenario==5:
+		let at=as_u32(lcg_between(edit r:, low: 0, high: high))
+		if at>=n:
+			let id=items[at]
+			let _=lcg_put(edit w:, id: id, key: 27, t: 1, a: 0)
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 30, high: 100))
+		else:
+			let ctx=lcg_node(edit w:)
+			let _=lcg_put(edit w:, id: ctx, key: 27, t: 1, a: 0)
+			let _=lcg_words(edit w:, edit r:, id: ctx, low: 2, high: 8, space: false)
+			items[count]=ctx
+			count+=1
+	let _=lcg_shuffle(edit r:, edit items: items.as_mut_slice(), n: count, first: 1)
+	if lcg_chance(edit r:, n: 2):
+		let size=lcg_between(edit r:, low: 4, high: 30)
+		items[count]=lcg_box(edit w:, width: size, height: 8)
+		count+=1
+	let _=lcg_join_children(edit w:, root:, items: items.as_slice(), n: count)
+	return lcg_nest(edit w:, edit r:, id: root, most: 2)
+
+fn lcg_threshold(edit r: Slice[u64]) -> i32:
+	let k=lcg_pick(edit r:, list: b"\x00\x3f\x40\x41\x5f\x60\x80\xff")
+	if k==255: return 640
+	return k-64
+
+fn lcg_scroller(edit w: Slice[i32], edit r: Slice[u64], width, height: i32, edit port: Slice[i32]) -> u32:
+	facets fuel
+	let id=lcg_box(edit w:, width: width, height: height)
+	let _=lcg_put(edit w:, id: id, key: 28, t: 4, a: 0)
+	let _=lcg_put(edit w:, id: id, key: 29, t: 4, a: 0)
+	port[0]=width*64
+	port[1]=height*64
+	for side in 0..<4:
+		if lcg_chance(edit r:, n: 3):
+			let px=lcg_between(edit r:, low: 1, high: 3)
+			var key: i32=22
+			if side==1: key=20
+			if side==2: key=19
+			if side==3: key=21
+			let _=lcg_put(edit w:, id: id, key: key, t: 0, a: px)
+			port[side/2]-=px*64
+	return id
+
+fn lcg_content(edit w: Slice[i32], edit r: Slice[u64], root: u32, extent: Slice[i32]) -> bool:
+	facets fuel
+	let n=lcg_between(edit r:, low: 1, high: 4)
+	let count=as_u32(n)
+	var items: FixedArray[u32, 4]=fixed_new()
+	var used: i32=0
+	for i in 0..<count:
+		var height=extent[1]-used
+		var width=extent[0]
+		if i+1<count:
+			height=extent[1]/n
+			width-=64*lcg_between(edit r:, low: 0, high: 8)
+		used+=height
+		if width<0: width=0
+		if height<0: height=0
+		let id=lcg_node(edit w:)
+		let _=lcg_put(edit w:, id: id, key: 5, t: 2, a: width)
+		let _=lcg_put(edit w:, id: id, key: 6, t: 2, a: height)
+		items[i]=id
+	var at=count
+	if lcg_chance(edit r:, n: 3): at=as_u32(lcg_between(edit r:, low: 0, high: n-1))
+	var parent=root
+	for i in 0..<count:
+		if i==at:
+			parent=lcg_node(edit w:)
+			let _=lcg_attach(edit w:, parent: root, child: parent)
+		let id=items[i]
+		let _=lcg_attach(edit w:, parent: parent, child: id)
+	return w[1]==0
+
+fn lcg_scroll_item(edit w: Slice[i32], edit r: Slice[u64], width, height: i32) -> u32:
+	facets fuel
+	let item=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: item, key: 28, t: lcg_pick(edit r:, list: b"\x04\x03\x01"), a: 0)
+	let _=lcg_put(edit w:, id: item, key: 29, t: lcg_pick(edit r:, list: b"\x04\x03\x01\x02"), a: 0)
+	let _=lcg_put(edit w:, id: item, key: 6, t: 1, a: height)
+	let count=as_u32(lcg_between(edit r:, low: 1, high: 3))
+	for i in 0..<count:
+		let a=width+lcg_between(edit r:, low: 0, high: 60)
+		let b=lcg_between(edit r:, low: 10, high: 40)
+		let id=lcg_box(edit w:, width: a, height: b)
+		let _=lcg_attach(edit w:, parent: item, child: id)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	var items: FixedArray[u32, 4]=fixed_new()
+	items[0]=item
+	let n=as_u32(lcg_between(edit r:, low: 2, high: 4))
+	for i in 1..<n:
+		let a=lcg_between(edit r:, low: 10, high: 40)
+		let b=lcg_between(edit r:, low: 8, high: 30)
+		items[i]=lcg_box(edit w:, width: a, height: b)
+	let _=lcg_shuffle(edit r:, edit items: items.as_mut_slice(), n:, first: 0)
+	let k=lcg_between(edit r:, low: 0, high: 2)
+	if k==0:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+		for i in 0..<n:
+			let child=items[i]
+			let _=lcg_put(edit w:, id: child, key: 34, t: 0, a: lcg_between(edit r:, low: 0, high: 4))
+			let _=lcg_put(edit w:, id: child, key: 36, t: 1, a: 0)
+	if k==1:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+		let p=lcg_put(edit w:, id: root, key: 59, t: 0, a: 0)
+		for i in 0..<n:
+			let px=lcg_between(edit r:, low: 10, high: 40)
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+			else:
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: px, tag2: 0, b: 0)
+	let _=lcg_join_children(edit w:, root:, items: items.as_slice(), n:)
+	return lcg_nest(edit w:, edit r:, id: root, most: 1)
+
+fn lcg_scroll(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let width=lcg_between(edit r:, low: 60, high: 180)
+	let height=lcg_between(edit r:, low: 40, high: 130)
+	let offset=lcg_threshold(edit r:)
+	if scenario==5: return lcg_scroll_item(edit w:, edit r:, width:, height:)
+	var port: FixedArray[i32, 2]=fixed_new()
+	var extent: FixedArray[i32, 2]=fixed_new()
+	if scenario==4:
+		var large: FixedArray[i32, 2]=fixed_new()
+		let outer=lcg_scroller(edit w:, edit r:, width: width+40, height: height+30, edit port: large.as_mut_slice())
+		let inner=lcg_scroller(edit w:, edit r:, width:, height:, edit port: port.as_mut_slice())
+		let axis=as_u32(lcg_between(edit r:, low: 0, high: 1))
+		extent[axis]=port[axis]+offset
+		extent[1-axis]=port[1-axis]-1280
+		let _=lcg_content(edit w:, edit r:, root: inner, extent: extent.as_slice())
+		let sibling=large[1]+lcg_threshold(edit r:)-height*64
+		let nested=lcg_nest(edit w:, edit r:, id: inner, most: 1)
+		let _=lcg_attach(edit w:, parent: outer, child: nested)
+		if sibling>0:
+			let after=lcg_node(edit w:)
+			let _=lcg_put(edit w:, id: after, key: 5, t: 1, a: lcg_between(edit r:, low: 10, high: 40))
+			let _=lcg_put(edit w:, id: after, key: 6, t: 2, a: sibling)
+			let _=lcg_attach(edit w:, parent: outer, child: after)
+		return outer
+	let id=lcg_scroller(edit w:, edit r:, width:, height:, edit port: port.as_mut_slice())
+	var axis: u32=1
+	if scenario==1 or (scenario>=2 and lcg_chance(edit r:, n: 2)): axis=0
+	if scenario==3:
+		let _=lcg_put(edit w:, id: id, key: 3, t: 1, a: 0)
+	if scenario==2:
+		extent[1-axis]=port[1-axis]+64*lcg_between(edit r:, low: 2, high: 20)
+		extent[axis]=port[axis]-704-128*as_i32(axis)+offset
+	else:
+		if scenario==3 and not lcg_chance(edit r:, n: 2):
+			extent[1]=port[1]+64*lcg_between(edit r:, low: 2, high: 20)
+			extent[0]=port[0]-832+offset
+		else:
+			extent[1-axis]=port[1-axis]-64*lcg_between(edit r:, low: 20, high: 30)
+			extent[axis]=port[axis]+offset
+	if lcg_chance(edit r:, n: 4):
+		let _=lcg_put(edit w:, id: id, key: 28, t: lcg_pick(edit r:, list: b"\x04\x04\x04\x03\x01"), a: 0)
+	let _=lcg_content(edit w:, edit r:, root: id, extent: extent.as_slice())
+	var items: FixedArray[u32, 3]=fixed_new()
+	items[0]=id
+	let n=lcg_scatter(edit w:, edit r:, edit items: items.as_mut_slice(), size: 1, most: 2)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width+lcg_between(edit r:, low: 0, high: 60))
+	let _=lcg_join_children(edit w:, root:, items: items.as_slice(), n:)
+	return lcg_nest(edit w:, edit r:, id: root, most: 2)
+
+fn lcg_margin(edit r: Slice[u64], negative: bool) -> i32:
+	if negative and lcg_chance(edit r:, n: 2): return 0-lcg_between(edit r:, low: 1, high: 30)
+	return lcg_between(edit r:, low: 0, high: 25)
+
+fn lcg_insert(edit items: Slice[u32], at, n, id: u32) -> u32:
+	facets fuel
+	var i=n
+	while i>at:
+		items[i]=items[i-1]
+		i-=1
+	items[at]=id
+	return n+1
+
+// Draw the subtree in preorder. Margins are sampled on return. Rust
+// bounds the starting depth to two, so at most three frames are live.
+fn lcg_collapse(edit w: Slice[i32], edit r: Slice[u64], depth: i32, negative, empty: bool, edit parents: Slice[u32]) -> u32:
+	facets fuel
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var left: FixedArray[i32, 3]=fixed_new()
+	var level: u32=0
+	var entering=true
+	while true:
+		if entering:
+			let id=lcg_node(edit w:)
+			ids[level]=id
+			var high: i32=1
+			if as_i32(level)<depth: high=2
+			let kind=lcg_between(edit r:, low: 0, high: high)
+			left[level]=0
+			if kind==2:
+				left[level]=lcg_between(edit r:, low: 1, high: 3)
+				parents[0]+=1
+				parents[parents[0]]=id
+			else:
+				if kind==0 or not empty:
+					let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 20, high: 120))
+					let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 4, high: 30))
+			entering=false
+		if left[level]>0:
+			left[level]-=1
+			level+=1
+			entering=true
+		else:
+			let id=ids[level]
+			let only=lcg_chance(edit r:, n: 4)
+			let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_margin(edit r:, negative:))
+			if not only:
+				let _=lcg_put(edit w:, id: id, key: 13, t: 1, a: lcg_margin(edit r:, negative:))
+			if level==0: return id
+			level-=1
+			let parent=ids[level]
+			let _=lcg_attach(edit w:, parent: parent, child: id)
+	return 0
+
+fn lcg_margins(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let negative=scenario==3 or lcg_chance(edit r:, n: 5)
+	let empty=scenario==2 or lcg_chance(edit r:, n: 4)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: lcg_between(edit r:, low: 80, high: 200))
+	var items: FixedArray[u32, 8]=fixed_new()
+	var parents: FixedArray[u32, 26]=fixed_new()
+	parents[0]=1
+	parents[1]=root
+	var n=as_u32(lcg_between(edit r:, low: 2, high: 5))
+	for i in 0..<n:
+		let depth=lcg_between(edit r:, low: 0, high: 2)
+		items[i]=lcg_collapse(edit w:, edit r:, depth:, negative:, empty:, edit parents: parents.as_mut_slice())
+	if scenario==1:
+		let inner=lcg_collapse(edit w:, edit r:, depth: 2, negative:, empty:, edit parents: parents.as_mut_slice())
+		let max=as_i32(n)
+		let at=as_u32(lcg_between(edit r:, low: 0, high: max))
+		let id=lcg_nest(edit w:, edit r:, id: inner, most: 1)
+		let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_margin(edit r:, negative:))
+		n=lcg_insert(edit items: items.as_mut_slice(), at:, n:, id:)
+	if scenario==2:
+		let count=as_u32(lcg_between(edit r:, low: 1, high: 3))
+		for i in 0..<count:
+			let max=as_i32(n)
+			let at=as_u32(lcg_between(edit r:, low: 0, high: max))
+			let id=lcg_node(edit w:)
+			let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_margin(edit r:, negative:))
+			let _=lcg_put(edit w:, id: id, key: 13, t: 1, a: lcg_margin(edit r:, negative:))
+			n=lcg_insert(edit items: items.as_mut_slice(), at:, n:, id:)
+	if scenario==4 or scenario==5 or scenario==7:
+		let max=as_i32(parents[0])
+		let id=parents[as_u32(lcg_between(edit r:, low: 1, high: max))]
+		if scenario==4:
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_put(edit w:, id: id, key: 15, t: 1, a: lcg_between(edit r:, low: 1, high: 3))
+				let _=lcg_put(edit w:, id: id, key: 17, t: 1, a: lcg_between(edit r:, low: 1, high: 3))
+			else:
+				let _=lcg_put(edit w:, id: id, key: 19, t: 0, a: lcg_between(edit r:, low: 1, high: 2))
+				let _=lcg_put(edit w:, id: id, key: 21, t: 0, a: lcg_between(edit r:, low: 1, high: 2))
+		if scenario==5:
+			let _=lcg_put(edit w:, id: id, key: 27, t: 1, a: 0)
+		if scenario==7:
+			let _=lcg_put(edit w:, id: id, key: 8, t: 1, a: lcg_between(edit r:, low: 10, high: 120))
+	if scenario==6:
+		let size=as_i32(n)
+		let at=lcg_between(edit r:, low: 1, high: size-1)
+		let width=lcg_between(edit r:, low: 10, high: 40)
+		let height=lcg_between(edit r:, low: 20, high: 70)
+		let id=lcg_box(edit w:, width: width, height: height)
+		let _=lcg_put(edit w:, id: id, key: 30, t: lcg_between(edit r:, low: 1, high: 2), a: 0)
+		let _=lcg_put(edit w:, id: id, key: 13, t: 1, a: lcg_between(edit r:, low: 0, high: 25))
+		n=lcg_insert(edit items: items.as_mut_slice(), at: as_u32(at), n:, id:)
+		let target=items[as_u32(lcg_between(edit r:, low: at+1, high: size))]
+		let side=lcg_between(edit r:, low: 0, high: 3)
+		if side!=0:
+			let _=lcg_put(edit w:, id: target, key: 31, t: side, a: 0)
+		if lcg_chance(edit r:, n: 3) and w[1]==0:
+			w[target+6]=0
+			w[target+7]=0
+			var p=as_u32(w[target+5])
+			while p!=0 and w[p+1]<=6: p=as_u32(w[p])
+			w[target+5]=as_i32(p)
+	let _=lcg_join_children(edit w:, root:, items: items.as_slice(), n:)
+	return root
+
+fn lcg_sized(edit w: Slice[i32], edit r: Slice[u64]) -> u32:
+	facets fuel
+	let id=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: id, key: 4, t: lcg_between(edit r:, low: 0, high: 1), a: 0)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 15, t: 1, a: lcg_between(edit r:, low: 0, high: 9))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 18, t: 1, a: lcg_between(edit r:, low: 0, high: 7))
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 20, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+	return id
+
+fn lcg_sizing(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let width=lcg_between(edit r:, low: 80, high: 200)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width+19)
+	if scenario<=1:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 7, a: 0)
+		let n=as_u32(lcg_between(edit r:, low: 1, high: 3))
+		let p=lcg_put(edit w:, id: root, key: 59+as_i32(scenario), t: 0, a: 0)
+		for i in 0..<n:
+			let fit=lcg_between(edit r:, low: 20, high: 90)
+			let kind=lcg_pick(edit r:, list: b"\x01\x02\x03\x00")
+			if kind==3:
+				let _=lcg_track(edit w:, p: p, kind: 2, tag: 3, a: fit, tag2: 0, b: 0)
+			else:
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: kind, a: 0, tag2: 0, b: 0)
+		if lcg_chance(edit r:, n: 2):
+			let px=lcg_between(edit r:, low: 10, high: 30)
+			let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: px, tag2: 0, b: 0)
+		if scenario==1:
+			let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_between(edit r:, low: 80, high: 200))
+		let count=as_u32(lcg_between(edit r:, low: 1, high: 4))
+		for i in 0..<count:
+			var id=lcg_sized(edit w:, edit r:)
+			if lcg_chance(edit r:, n: 4):
+				let a=lcg_between(edit r:, low: 8, high: 40)
+				let b=lcg_between(edit r:, low: 8, high: 30)
+				id=lcg_box(edit w:, width: a, height: b)
+			else:
+				let _=lcg_words(edit w:, edit r:, id:, low: 1, high: 8, space: false)
+				if scenario==1 and lcg_chance(edit r:, n: 2):
+					let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 30, high: 100))
+			let _=lcg_attach(edit w:, parent: root, child: id)
+		return root
+	var items: FixedArray[u32, 4]=fixed_new()
+	var n: u32=1
+	if scenario<=4:
+		n=as_u32(lcg_between(edit r:, low: 1, high: 3))
+		for i in 0..<n:
+			let id=lcg_sized(edit w:, edit r:)
+			let a=lcg_between(edit r:, low: 1, high: 9)
+			let _=lcg_prop(edit w:, id: id, key: 58, t: 0, a: a, b: lcg_between(edit r:, low: 1, high: 9))
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 20, high: width))
+			else:
+				if lcg_chance(edit r:, n: 2):
+					let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 10, high: width/2))
+			if scenario==3:
+				let _=lcg_words(edit w:, edit r:, id:, low: 1, high: 8, space: false)
+				let count=as_u32(lcg_between(edit r:, low: 0, high: 2))
+				for j in 0..<count:
+					let cw=lcg_between(edit r:, low: 5, high: 30)
+					let ch=lcg_between(edit r:, low: 5, high: 80)
+					let child=lcg_box(edit w:, width: cw, height: ch)
+					let _=lcg_attach(edit w:, parent: id, child: child)
+			if scenario==4:
+				let _=lcg_put(edit w:, id: id, key: 7, t: 1, a: lcg_between(edit r:, low: 10, high: 120))
+				let _=lcg_put(edit w:, id: id, key: 9, t: 1, a: lcg_between(edit r:, low: 30, high: 150))
+				let _=lcg_put(edit w:, id: id, key: 8, t: 1, a: lcg_between(edit r:, low: 5, high: 60))
+				let _=lcg_put(edit w:, id: id, key: 10, t: 1, a: lcg_between(edit r:, low: 20, high: 90))
+			items[i]=id
+	else:
+		if scenario==5:
+			let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: lcg_between(edit r:, low: 60, high: 220))
+		let a=lcg_between(edit r:, low: 10, high: 30)
+		let b=lcg_between(edit r:, low: 5, high: 30)
+		var chain=lcg_box(edit w:, width: a, height: b)
+		let count=as_u32(lcg_between(edit r:, low: 1, high: 4))
+		for j in 0..<count:
+			let parent=lcg_sized(edit w:, edit r:)
+			let _=lcg_put(edit w:, id: parent, key: 6, t: 3, a: lcg_pick(edit r:, list: b"\x19\x1d\x25\x30\x32\x4b\x4d\x50"))
+			let _=lcg_attach(edit w:, parent: parent, child: chain)
+			if lcg_chance(edit r:, n: 3):
+				let filler=lcg_filler(edit w:, edit r:)
+				let _=lcg_attach(edit w:, parent: parent, child: filler)
+			chain=parent
+		items[0]=chain
+	let size=lcg_scatter(edit w:, edit r:, edit items: items.as_mut_slice(), size: n, most: 1)
+	let _=lcg_join_children(edit w:, root:, items: items.as_slice(), n: size)
+	return root
+
+fn lcg_image(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let id=lcg_node(edit w:)
+	w[id]=3
+	w[id+1]=lcg_between(edit r:, low: 8, high: 120)
+	w[id+2]=lcg_between(edit r:, low: 8, high: 90)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_put(edit w:, id: id, key: 0, t: 2, a: 0)
+	if lcg_chance(edit r:, n: 3):
+		let _=lcg_put(edit w:, id: id, key: 4, t: 1, a: 0)
+		let _=lcg_put(edit w:, id: id, key: 15, t: 1, a: lcg_between(edit r:, low: 1, high: 5))
+		let _=lcg_put(edit w:, id: id, key: 22, t: 0, a: lcg_between(edit r:, low: 1, high: 3))
+	if scenario==1:
+		let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 10, high: 120))
+	if scenario==2:
+		let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 10, high: 90))
+	if scenario==3:
+		let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 10, high: 110))
+		let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 10, high: 70))
+	if scenario==4:
+		let a=lcg_between(edit r:, low: 1, high: 9)
+		let _=lcg_prop(edit w:, id: id, key: 58, t: 0, a: a, b: lcg_between(edit r:, low: 1, high: 9))
+		if lcg_chance(edit r:, n: 2):
+			let _=lcg_put(edit w:, id: id, key: 5, t: 1, a: lcg_between(edit r:, low: 20, high: 100))
+		else:
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_put(edit w:, id: id, key: 6, t: 1, a: lcg_between(edit r:, low: 10, high: 60))
+	if scenario==5:
+		let _=lcg_put(edit w:, id: id, key: 7, t: 1, a: lcg_between(edit r:, low: 10, high: 90))
+		let _=lcg_put(edit w:, id: id, key: 9, t: 1, a: lcg_between(edit r:, low: 20, high: 100))
+		let _=lcg_put(edit w:, id: id, key: 8, t: 1, a: lcg_between(edit r:, low: 5, high: 40))
+		let _=lcg_put(edit w:, id: id, key: 10, t: 1, a: lcg_between(edit r:, low: 10, high: 60))
+	if scenario>=6:
+		let _=lcg_put(edit w:, id: id, key: 5, t: 3, a: lcg_pick(edit r:, list: b"\x25\x35\x4b\x64"))
+		if lcg_chance(edit r:, n: 2):
+			let _=lcg_put(edit w:, id: id, key: 10, t: 1, a: lcg_between(edit r:, low: 10, high: 50))
+	return id
+
+fn lcg_replaced(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	var display: i32=5
+	var width: i32=0
+	if scenario<6:
+		display=lcg_pick(edit r:, list: b"\x02\x05\x07")
+		width=lcg_between(edit r:, low: 80, high: 200)
+	else:
+		if scenario==7: display=7
+		width=lcg_between(edit r:, low: 30, high: 70)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id: root, key: 0, t: display, a: 0)
+	var items: FixedArray[u32, 5]=fixed_new()
+	let images=as_u32(lcg_between(edit r:, low: 1, high: 3))
+	for i in 0..<images: items[i]=lcg_image(edit w:, edit r:, scenario:)
+	let n=images+as_u32(lcg_between(edit r:, low: 0, high: 2))
+	for i in images..<n:
+		let a=lcg_between(edit r:, low: 8, high: 30)
+		let b=lcg_between(edit r:, low: 8, high: 30)
+		items[i]=lcg_box(edit w:, width: a, height: b)
+	let _=lcg_shuffle(edit r:, edit items: items.as_mut_slice(), n:, first: 0)
+	if display==7:
+		let p=lcg_put(edit w:, id: root, key: 59, t: 0, a: 0)
+		let count=as_u32(lcg_between(edit r:, low: 1, high: 3))
+		for j in 0..<count:
+			let px=lcg_between(edit r:, low: 10, high: 40)
+			let k=lcg_between(edit r:, low: 0, high: 2)
+			if k==0:
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+			if k==1:
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 3, a: px, tag2: 0, b: 0)
+			if k==2:
+				let _=lcg_track(edit w:, p: p, kind: 0, tag: 0, a: 0, tag2: 0, b: 0)
+	if display==2 and lcg_chance(edit r:, n: 2):
+		let _=lcg_words(edit w:, edit r:, id: root, low: 1, high: 4, space: false)
+	var at=n
+	if lcg_chance(edit r:, n: 3):
+		let hi=as_i32(n)-1
+		at=as_u32(lcg_between(edit r:, low: 0, high: hi))
+	var parent=root
+	for i in 0..<n:
+		if i==at:
+			parent=lcg_node(edit w:)
+			let _=lcg_attach(edit w:, parent: root, child: parent)
+			if lcg_chance(edit r:, n: 2):
+				let _=lcg_words(edit w:, edit r:, id: parent, low: 1, high: 3, space: false)
+		let item=items[i]
+		let _=lcg_attach(edit w:, parent: parent, child: item)
+	return lcg_nest(edit w:, edit r:, id: root, most: 2)
+
+fn lcg_deep(edit w: Slice[i32], edit r: Slice[u64], scenario: u32) -> u32:
+	facets fuel
+	let text=as_u32(lcg_between(edit r:, low: 4, high: 5))
+	let inline_case=as_u32(lcg_between(edit r:, low: 0, high: 4))
+	let floats=as_u32(lcg_between(edit r:, low: 0, high: 5))
+	let scroll=as_u32(lcg_between(edit r:, low: 0, high: 3))
+	let margin=as_u32(lcg_pick(edit r:, list: b"\x00\x02\x03\x06"))
+	var sizing: u32=0
+	if scenario==0:
+		sizing=as_u32(lcg_pick(edit r:, list: b"\x00\x01\x02\x04"))
+	else:
+		sizing=as_u32(lcg_between(edit r:, low: 0, high: 4))
+	let replaced=as_u32(lcg_between(edit r:, low: 0, high: 7))
+	let flow=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: flow, key: 5, t: 1, a: lcg_between(edit r:, low: 200, high: 250))
+	let _=lcg_put(edit w:, id: flow, key: 0, t: 5, a: 0)
+	let _=lcg_put(edit w:, id: flow, key: 32, t: 2, a: 0)
+	var a: FixedArray[u32, 7]=fixed_new()
+	var b: FixedArray[u32, 6]=fixed_new()
+	a[0]=lcg_wrapping(edit w:, edit r:, scenario: text)
+	a[1]=lcg_inline(edit w:, edit r:, scenario: inline_case)
+	a[2]=lcg_floats(edit w:, edit r:, scenario: floats)
+	a[3]=lcg_sizing(edit w:, edit r:, scenario: sizing)
+	var na: u32=4
+	let _=lcg_shuffle(edit r:, edit items: a.as_mut_slice(), n: na, first: 0)
+	var grid=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: grid, key: 5, t: 1, a: lcg_between(edit r:, low: 190, high: 240))
+	let _=lcg_put(edit w:, id: grid, key: 0, t: 7, a: 0)
+	let p=lcg_put(edit w:, id: grid, key: 59, t: 0, a: 0)
+	let _=lcg_track(edit w:, p: p, kind: 0, tag: 6, a: 1, tag2: 0, b: 0)
+	b[0]=lcg_scroll(edit w:, edit r:, scenario: scroll)
+	b[1]=lcg_margins(edit w:, edit r:, scenario: margin)
+	b[2]=lcg_replaced(edit w:, edit r:, scenario: replaced)
+	var nb: u32=3
+	let _=lcg_shuffle(edit r:, edit items: b.as_mut_slice(), n: nb, first: 0)
+	let extra=as_u32(lcg_between(edit r:, low: 0, high: 3))
+	for j in 0..<extra:
+		let first=lcg_chance(edit r:, n: 2)
+		var high=as_i32(nb)
+		if first: high=as_i32(na)
+		let at=as_u32(lcg_between(edit r:, low: 0, high: high))
+		let width=lcg_between(edit r:, low: 10, high: 70)
+		let height=lcg_between(edit r:, low: 4, high: 12)
+		let id=lcg_box(edit w:, width: width, height: height)
+		let _=lcg_put(edit w:, id: id, key: 11, t: 1, a: lcg_pick(edit r:, list: b"\x00\x02\x06")-2)
+		if first:
+			na=lcg_insert(edit items: a.as_mut_slice(), at:, n: na, id:)
+		else:
+			nb=lcg_insert(edit items: b.as_mut_slice(), at:, n: nb, id:)
+	let _=lcg_join_children(edit w:, root: flow, items: a.as_slice(), n: na)
+	let _=lcg_join_children(edit w:, root: grid, items: b.as_slice(), n: nb)
+	for level in 0..<scenario:
+		let parent=lcg_node(edit w:)
+		let _=lcg_put(edit w:, id: parent, key: 0, t: 7-as_i32(level)*2, a: 0)
+		let _=lcg_put(edit w:, id: parent, key: 5, t: 1, a: 256)
+		let _=lcg_attach(edit w:, parent: parent, child: grid)
+		grid=parent
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: lcg_between(edit r:, low: 510, high: 620))
+	if scenario==0:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 2, a: 0)
+	else:
+		let _=lcg_put(edit w:, id: root, key: 0, t: 5, a: 0)
+	if lcg_chance(edit r:, n: 2):
+		let _=lcg_attach(edit w:, parent: root, child: grid)
+		let _=lcg_attach(edit w:, parent: root, child: flow)
+	else:
+		let _=lcg_attach(edit w:, parent: root, child: flow)
+		let _=lcg_attach(edit w:, parent: root, child: grid)
+	return root

@@ -1,0 +1,81 @@
+// One frame per open traversal. Host holds an iterator and converts
+// each OsString to its lossy UTF-8 spelling. A grow request retries
+// the same completion. The previous directory is closed before descent.
+fn ab_name_before(names: Slice[u8], offsets: Slice[u32], a,b: u32) -> bool:
+	let left=names.tail(offsets[a]).take(offsets[a+1]-offsets[a])
+	let right=names.tail(offsets[b]).take(offsets[b+1]-offsets[b])
+	return ab_before(a:left, b:right)
+
+fn ab_walk_merge(names: Slice[u8], offsets: Slice[u32], edit order: Slice[u32], edit work: Slice[u32], start,mid,end: u32) -> bool:
+	var a=start
+	var b=mid
+	for i in start..<end:
+		if b==end or (a<mid and not ab_name_before(names:, offsets:, a:order[b], b:order[a])):
+			work[i]=order[a]
+			a+=1
+		else:
+			work[i]=order[b]
+			b+=1
+	for i in start..<end: order[i]=work[i]
+	return true
+
+fn ab_walk_sort(names: Slice[u8], offsets: Slice[u32], edit order: Slice[u32], edit work: Slice[u32], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n: order[i]=i
+	var width: u32=1
+	while width<n:
+		var i: u32=0
+		while n-i>width:
+			var end=n
+			if n-i-width>width: end=i+width*2
+			let _=ab_walk_merge(names:, offsets:, edit order:, edit work:, start:i, mid:i+width, end:)
+			i=end
+		if n-width<=width: break
+		width=width*2
+	return true
+
+// Opcodes: 1 open, 2 next, 3 is_dir, 4 descend, 5 read, 6 close,
+// 7 grow, 8 publish a file. Slot 0 is the last request, 1..3 are
+// used bytes, entries and traversal index. Slots 4 and 5 are the
+// current component range, 6 and 7 are required bytes and rows.
+fn ab_walk_next(edit s: Slice[u32], status: u32, seed: bool, entry: Slice[u8], edit names: Slice[u8], edit offsets: Slice[u32], edit order: Slice[u32], edit work: Slice[u32]) -> u32:
+	let op=s[0]
+	if op==0: return 1
+	if status==1: return 255
+	if op==1: return 2
+	if op==2:
+		if status==2:
+			if seed: return 254
+			return 6
+		if entry.len==0 or entry[0]==46: return 2
+		let count=s[2]
+		let used=s[1]
+		if entry.len>4294967295-used or count>=4294967294: return 253
+		s[6]=used+entry.len
+		s[7]=count+1
+		if names.len<s[6] or offsets.len<=s[7] or order.len<=count or work.len<=count: return 7
+		s[1]=ab_text(edit dst:names, pos:used, s:entry)
+		s[2]=count+1
+		offsets[count]=used
+		offsets[count+1]=s[1]
+		return 2
+	if op==3:
+		if status==3: return 4
+		return 5
+	if op==5: return 8
+	if op==6:
+		let _=ab_walk_sort(names:, offsets:, edit order:, edit work:, n:s[2])
+	else:
+		s[3]+=1
+	if s[3]==s[2]: return 0
+	let index=order[s[3]]
+	s[4]=offsets[index]
+	s[5]=offsets[index+1]
+	return 3
+
+@export_abi
+pub fn ab_walk(edit s: Slice[u32], status: u32, seed: bool, entry: Slice[u8], edit names: Slice[u8], edit offsets: Slice[u32], edit order: Slice[u32], edit work: Slice[u32]) -> u32:
+	if s.len<8: return 253
+	let op=ab_walk_next(edit s:, status:, seed:, entry:, edit names:, edit offsets:, edit order:, edit work:)
+	if op!=7: s[0]=op
+	return op

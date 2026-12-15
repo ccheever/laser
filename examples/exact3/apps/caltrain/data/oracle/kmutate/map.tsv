@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+map.lsrk	3	1	not (at>=now)	false	refused	19	if not (at>=now): return -1.0
+map.lsrk	3	1	not (at>=now)	true	refused	9	if not (at>=now): return -1.0
+map.lsrk	4	1	at==now	true	refused	9	if at==now: return 1.0
+map.lsrk	6	1	delta>=1.0	true	refused	6	if delta>=1.0: return 0.0
+map.lsrk	6	1	>=	>	SURVIVED	8	if delta>=1.0: return 0.0
+map.lsrk	11	1	not ct_fields(a:, p: board)	false	refused	12	if not ct_fields(a:, p: board): return -1.0
+map.lsrk	11	1	not ct_fields(a:, p: board)	true	refused	7	if not ct_fields(a:, p: board): return -1.0
+map.lsrk	11	1	not	(removed)	refused	13	if not ct_fields(a:, p: board): return -1.0
+map.lsrk	13	1	!=	==	refused	17	while a[p]!=0:
+map.lsrk	14	1	ct_fields(a:, p:)	false	refused	16	if ct_fields(a:, p:):
+map.lsrk	16	1	<	<=	refused	1	for i in 0..<4:
+map.lsrk	17	1	a[k]==0	true	refused	19	if a[k]==0: break
+map.lsrk	20	1	at>=now	true	refused	10	if at>=now: return ct_progress(at:, now:)
+map.lsrk	20	1	at>=now	false	refused	14	if at>=now: return ct_progress(at:, now:)
+map.lsrk	27	1	==	!=	refused	18	if ct_skip(a:, start: 0)==0: return -1.0
+map.lsrk	31	1	n<2	false	refused	14	if n<2: return top
+map.lsrk	40	1	not ct_eq(s: surface, t: b"map")	true	refused	15	if not ct_eq(s: surface, t: b"map"):
+map.lsrk	40	1	not ct_eq(s: surface, t: b"map")	false	refused	12	if not ct_eq(s: surface, t: b"map"):
+map.lsrk	46	1	!=	==	refused	19	else if argc!=5:
+map.lsrk	46	1	argc!=5	true	refused	15	else if argc!=5:
+map.lsrk	56	1	not ct_fields(a:, p: 0)	false	refused	15	if not ct_fields(a:, p: 0):
+map.lsrk	58	1	a[sel]!=1	true	refused	15	else if a[sel]!=1:
+map.lsrk	60	1	!=	==	refused	10	else if a[clock]!=2:
+map.lsrk	60	1	a[clock]!=2	true	refused	15	else if a[clock]!=2:
+map.lsrk	60	1	a[clock]!=2	false	refused	22	else if a[clock]!=2:
+map.lsrk	62	1	!=	==	refused	19	else if a[scale]!=2:
+map.lsrk	62	1	a[scale]!=2	false	refused	19	else if a[scale]!=2:
+map.lsrk	68	1	!=	==	refused	18	while a[i]!=0:
+map.lsrk	69	1	ct_fields(a:, p: i) and a[i+1]==1	false	refused	8	if ct_fields(a:, p: i) and a[i+1]==1:
+map.lsrk	69	1	==	!=	refused	12	if ct_fields(a:, p: i) and a[i+1]==1:
+map.lsrk	69	1	and	or	refused	20	if ct_fields(a:, p: i) and a[i+1]==1:
+map.lsrk	70	1	==	!=	refused	11	if chosen==0xffffffff and ct_is(a:, p: i+1, t: a.tail(sel+5).take(a.read_u32_le(sel+1))): chosen=n
+map.lsrk	70	1	and	or	refused	15	if chosen==0xffffffff and ct_is(a:, p: i+1, t: a.tail(sel+5).take(a.read_u32_le(sel+1))): chosen=n
+map.lsrk	70	1	chosen==0xffffffff and ct_is(a:, p: i+1, t: a.tail(sel+5).take(a.read_u32_le(sel+1)))	true	refused	18	if chosen==0xffffffff and ct_is(a:, p: i+1, t: a.tail(sel+5).take(a.read_u32_le(sel+1))): chosen=n
+map.lsrk	95	1	and	or	refused	14	if chosen<n and progress>=0.0:
+map.lsrk	95	1	chosen<n and progress>=0.0	false	refused	10	if chosen<n and progress>=0.0:
+map.lsrk	95	1	<	<=	SURVIVED	14	if chosen<n and progress>=0.0:
+map.lsrk	97	1	<	<=	refused	15	if src+1<n: src+=1
+map.lsrk	97	1	src+1<n	true	refused	17	if src+1<n: src+=1
+map.lsrk	108	1	w.failed	true	refused	19	if w.failed: return 0

@@ -1,0 +1,5 @@
+file	line	column	was	became	result
+sites.lsrk	49	6	not ce_fields_before(data:,a:root,b:index[child])	false	refused
+sites.lsrk	112	6	row.len<70	false	refused
+sites.lsrk	148	29	>=	>	refused
+sites.lsrk	148	48	>=	>	refused

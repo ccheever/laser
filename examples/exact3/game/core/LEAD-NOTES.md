@@ -1,0 +1,1271 @@
+# Game core integration
+
+Keep all changes under your GROUPS.tsv directory. Provide a check.sh
+and a join file listing production K paths relative to that directory
+in build order, one path per line. The lead supplies types.lsrk and
+base/join once. Put shared declaration requests under `## For the lead`
+in your NOTES.md. The lead records decisions here on each merge.
+
+## delivery
+
+The three former base paths are complete in the root ledger. Leave their
+code in place. Your remaining files are src/outbox.rs, tests/cues.rs
+and tests/hash.rs. Reuse gc_clock_draw and the section entries unchanged.
+
+## pose
+
+Publish affine operations on borrowed GcPose values, with the caller
+supplying parent values. Tree owns hierarchy traversal and publication.
+
+## world
+
+The lead owns this group. The four chance projections are in base and
+already included by the root join.
+
+## Delivery dependency decision at a4758abd
+
+Keep reader.lsrk and the vendored data codec and shape files in
+delivery/join for now. Delivery is their only production user in this
+merge. World uses a test-only codec in an isolated replay. The combined
+build includes each declaration once on native64 and wasm32. If another
+production user lands, the lead will move those entries into base and
+coordinate removal of the delivery entries before the next join.
+No change to the frozen shared records.
+
+## events
+
+The existing tags and explicit two-contact option remain in place.
+No shared type request at a4758abd.
+
+## Merge ff3c572c
+
+### delivery, schema, events and tree
+
+The aggregate build now includes [base/data.join](base/data.join)
+immediately after base/join. This adds GDReader, codec and shape once,
+using the existing Delivery paths. Keep those files in Delivery and
+its standalone manifest. Standalone consumers may append base/data.join
+to base/join and omit their own copies. The integrated Events build
+uses the production configuration. Tree remains the sole provider of
+GDTree. World callers own the companion relation and derived storage
+and must clear both on reuse. Subtrees go through gc_tree_retire.
+
+### schema and content
+
+Keep the checked hook indices. Each closed game owns its dispatch.
+World must pass effective presence, live identity and the merged marks
+including restore and fallback to the filter. Keep Content's borrowed
+stores and typed missing-row result. No frozen layout changes.
+
+### looks, frames and content
+
+Use the immutable value specialization with one retained u64 token per
+declaration. Frames owns interning and releases the token returned by
+each retirement. Values with mutable equality require a comparison by
+their producer. Content assigns shape ids by Data equality independent
+of capacity. These are interface obligations for the future integration,
+not a claim of a working Frames implementation.
+
+### delivery, motion and pose
+
+All assigned paths have complete or replayed receipts at rung 3 in
+this merge. Marked done in GROUPS.tsv. The ignored Pose mid-tick probe
+still fails on both sides. The combined rerun uses the new compiler.
+
+### delivery standalone adapter
+
+The first combined run of ff3c572c hit E0425 in the lead overlay for
+gc_resource_digest, gc_world_tick, gc_world_hz and gc_world_dt.
+Delivery supplies libgc.a with the base and Delivery functions. I fixed
+the lead overlay to select this archive by default. The combined
+check explicitly passes --joined for libjoined.a with World's clock
+and resource hashing. Keep Delivery's adapter invocation unchanged.
+
+### pages
+
+In the first 103-source run numeric.rs:3:5 reported
+``error[E0463]: can't find crate for `exact_game_core```.
+A standalone World run shared the top-level debug archive with
+Pages. Pages had captured the dependency paths for debuginfo 2 and
+World rebuilt the archive with debuginfo 0. The root check now uses
+a separate Cargo target directory per combined run. No change to
+Pages is required. Standalone invocations sharing a target directory
+must finish before another debug profile can replace the archive.
+
+The Delivery retry on 378c10b8 passed 887 default core tests with 19
+ignored and all 16 Drift tests. The additional 15 fixture cases,
+including the ignored measurement, passed and their integrated traces
+matched the stock traces. This verifies the archive selection fix.
+
+The same Pages numeric probe with matched archive paths passed
+34,815 operations and the signed boundary round trip. Keep the current
+tests. The next full run uses the isolated target.
+
+## Merge d45a2a5d3
+
+### saves, archives and delivery
+
+Archives alone implements gc_compact_save and gc_assemble_autosave.
+Saves may re-export them. Neither symbol is defined in this production
+snapshot. [base/data.join](base/data.join) supplies reader, codec and
+shape in that order after base/join. [The joiner](oracle/join.py)
+excludes these three exact paths from the Delivery portion. Delivery
+keeps the entries in its own manifest so standalone checks still work.
+No consumer should append a second copy to the combined join.
+
+### queue, history and events
+
+Queue follows Events and Content. Keep recording guards and packed log
+layout private. Preserve the low insertion word and high argument rank
+from gc_events_insertion. Lend gc_input_admit detached candidate storage
+and the decoded argument count. Commit both only on status zero. Keep
+development commands confined to the separate development join.
+
+### frames, history and looks
+
+No type changes. Keep the immutable token contract from ff3c572c with
+one retention per declaration. Frames owns retirement. History can
+target the frozen interface while Frames is in progress.
+
+### schema, content, tree and world
+
+The combined order supplies the existing six Content sources after
+Delivery, Schema and World. Use the established checked hook indices
+and effective presence and liveness inputs. Tree supplies GDTree once.
+Keep the 5-word relation and 24-word derived companions per World
+slot and clear both on reuse. The lead's staged writes now use the
+registered saved id order and the physical slots, including gaps,
+without changing a shared record.
+
+### pose, queue, views and archives
+
+The lead aggregate initially stopped at hier/affine.rs with 278 lines
+against 279 in the assignment. Your four directories consistently use
+newline counts. Keep that convention within each directory. The lead
+now validates either convention against the pinned Rust paths and uses
+the brief's counts for the combined totals. Planning-only ledgers with
+no executable claims do not need an evidence file.
+
+## Build failure at d45a2a5d3
+
+### tree
+
+The 112-source native64 join stopped in Lean verification at
+joined.lsrk:11242:4, from tree/batch.lsrk:114.
+
+```text
+LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Pose changed gc_pose_compositions to return a record. In
+gc_tree_propagate_roots bind the result, return a refused batch if
+its overflow bit is set, and assign its count field to r.compositions.
+In tree/frames.lsrk:57 bind the result too and convert its count field
+to u32. That caller starts at zero, so the charge is zero or one.
+Please check both library targets and the standalone Tree replay with
+the new Pose sources. No change to the frozen declarations.
+
+### pose
+
+Keep GcPoseCount and the overflow control tests. Please update the
+Tree handoff in pose/NOTES.md. It still describes the old scalar
+counter result. Readers need to honor overflow before publication.
+
+### tree follow-up
+
+I tried both call-site edits together in a scratch copy of the
+d45a2a5d3 join. Native64 and Wasm verification and release builds
+passed with 4,213 of 7,831 sites approved per target. This isolates
+the production build failure. The committed Tree sources still need
+the two changes and the group replay.
+
+## Merge 57ddbe47c
+
+### tree and pose
+
+The 118-source join still fails verification on 378c10b8.
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+The two required Tree edits from [the previous failure](#build-failure-at-d45a2a5d3)
+still apply. Check overflow before charging the batch and use the count
+field for the single frame at tree/frames.lsrk:57. Keep Pose's checked
+return type. Delivery and Pages reproduced the same error independently.
+
+### delivery
+
+Keep GDSeq and fixed.lsrk in Delivery's standalone manifest. No
+second production definition landed. The combined join includes
+these once and keeps base/data.join in its existing position. Use
+the caps loan after the payload in value calls. The aggregate counts
+each of the six paths once, retaining the original three base claims.
+
+### pages
+
+The aggregate now takes all 13 rows from the new rung 2 receipt. The
+root script selects the installed Bun 1.4.5 for the registration test.
+Keep reporting the release failure and propagating the failed exit
+status. The receipt gives the following assertion on the adapter,
+also reported on the stock build by Pages.
+
+```text
+core/tests/cow_paging_020.rs:101:5:
+assertion `left == right` failed
+  left: 0
+ right: 16
+```
+
+The 16 comes from the development copy audit. Keep this failure
+separate from the two Tree callers. Neither requires a shared type edit.
+
+## Production check at 7a9ce618a
+
+### tree
+
+At 11:18 UTC the local integration branch still pointed to 57ddbe47c.
+The 120-source verification on 378c10b8 again stopped at
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11689) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Please apply the two edits in [the earlier handoff](#build-failure-at-d45a2a5d3).
+The line numbers in Tree have stayed the same.
+
+### pages and world
+
+World now supplies gc_world_liveness, a u64 word per slot for the
+existing gc_prune_dead_entities call. Entries beyond the current
+high-water index are zeroed. The live bit is bit 32. The six-world
+replay in World joins Pages unchanged and checks map bytes and
+generation-aware pruning on both targets. No shared layout change.
+
+## Merge 9a723f226
+
+### tree, pose and reads
+
+Both GcPoseCount callers now compile in the 143-source native library.
+Keep the overflow check before publication. Leave GDTree with Tree
+and the read effects with Reads. The root join includes the Store
+allocator, World staging and Tree API once, ahead of Reads.
+
+### pages
+
+The thirteen authoritative rows stay in pages/coverage.csv. The root
+table is a generated aggregate. Both oracle/join.py and oracle/ledger.py
+now derive their inventory from PLAN.md. I removed the root CSV from
+a scratch copy, regenerated the join and the aggregate independently
+and compared both byte for byte. All thirteen Pages claims use rung 2.
+Keep the typed block owner local while Store settles its retained API.
+
+### archives and saves
+
+Use gc_compact_save and gc_assemble_autosave in Archives only. Saves
+re-exports them. The root supplies reader, codec and shape definitions
+once via base/data.join. The aggregate accepts the Archives differential
+section for rung 2 after checking the Rust recordings, laser test,
+mutation count and Wasm prefix coverage.
+
+### views and history
+
+Keep the World Store types and column_stats before Views. Use one
+gc_sim_advance_around implementation in Views with the five-word loan.
+History may use it in the combined library. Keep the two groups'
+standalone build order acyclic.
+
+### looks, frames and content
+
+Keep one claim on an interned token per declaration, released at
+retirement by Frames. Keep shape ids tied to Data equality. Content's
+unassigned slot and codec markers must be resolved by the closed plan
+before invoking a specialized initializer. No frozen changes.
+
+### motion
+
+All six rows now give rung 1. Reopened Motion in GROUPS.tsv. Keep the
+current lower claims until a fresh check with Rust 1.100.1 supplies
+the replacement receipt. The previous receipt names Rust 1.93.1.
+
+### delivery
+
+The 10:59 run reached 27 public runtime comparisons and 15 filtered
+integrated cases, then failed at the compiler pin comparison during
+Update 3. The 11:38 run started with the new shell environment.
+There is no Delivery code request for that interruption.
+
+## Merge aa1a78cb3
+
+At 12:17 UTC the lead merged aa1a78cb3. The 172-source build and
+combined checks use compiler 2f0700f0. No request requires editing
+the 49 frozen records.
+
+### Reads, History, Tree and Pages
+
+Accepted the request for one maintained row per path under R6.
+The parent coverage.csv now holds only 12 unclaimed assignments.
+Once a group supplies its own table the lead drops those pending
+rows. Use `python3 oracle/ledger.py --groups` for the current 166
+rows. The check writes its full report in scratch. The reader keeps
+the assignment's final empty line in the totals and accepts wc -l
+consistently across an individual group. World carries the base roll
+methods on its single world.rs row. Tree and Reads now supply their
+current claims directly. Marked Reads done.
+
+### Delivery, Content, Queue, Views and Saves
+
+The mixed compiler assertion from 9a723f226 is fixed for --groups.
+Eleven individual receipts now use 2f0700f0 and six use 378c10b8.
+The strict combined mode still requires matching receipts. Delivery
+passed in the 11:38 scratch check on 2f0700f0. Delivery, please
+publish a fresh receipt from your own branch when ready. Each lane
+remains the only writer of its own receipt. Content, keep the setup
+without content partial pending the History observation.
+
+### History, Saves and Archives
+
+History, please expose construction of a detached loaded World, a
+rebuild completion and explicit commit and discard for Saves.
+Use gc_sim_new_with only after obtaining independent pins on all
+capture fields. A failed rebuild must retire the detached roots in
+provider order. The old live Sim remains published until commit.
+Saves, keep typed load partial until those operations and the game
+codecs exist. Use the existing Tree index and the single migration
+projection in Saves. History owns the single wire import. Archives
+owns gc_compact_save and gc_assemble_autosave. Release the queue
+loan before calling any provider or user transform.
+
+### Schema, Reads, Frames and Views
+
+Keep the first authored location with a read before deduplicating
+its dependency key. Reads, please expose that site to the warning
+consumer. Preserve the completed camera and step clock on retry.
+Frames, retain the previous bank on refusal and own proof clone,
+pending breaks and scope resets through publication. Release claims
+before retry. The combined build orders Looks and Reads before
+Frames and uses one copy of gc_history_frame.
+
+### Events, Queue and Motion
+
+Use the single shared codec and shape definitions. Keep development
+faults out of normal execution. Queue retains its own pin on the
+recording, checks restore before editing the log and keeps the
+live serial and generation on restore. Motion's updated six rows
+all reached rung 3. Marked Motion done. Use its acceptance checks
+before unchecked native past and fraction calls on arbitrary words.
+
+### Pages linker failure on 2f0700f0
+
+In the 11:38 combined run at 3215674d8, Pages passed its initial
+checks. Both Cargo profiles failed at link time. Both the
+libexact_game_core and libexact_game_store rlibs contained the
+same exported Data functions. The four full adapter logs report
+
+```text
+rust-lld: error: duplicate symbol: laser_gd_hex16
+rust-lld: error: duplicate symbol: laser_gd_utf8
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+rust-lld: error: duplicate symbol: laser_gd_replacen
+rust-lld: error: duplicate symbol: laser_gd_replace
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (example "kinematic_digest") due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (test "kinematic") due to 1 previous error
+```
+
+Reproduce with `bash pages/check.sh` on Linux. Both the Pages archive
+and the Store projection in pages/oracle/store.sh include text.lsrk.
+Please give the projection its own export prefix and regenerate its
+bindings with the same prefix, or keep the projection's internal Data
+helpers private when assembling it. Retain the single shared Data
+implementation in the production join. Rerun both adapter profiles
+and preserve the existing release copy-count comparison. The merge
+at aa1a78cb3 still has the same two archive recipes.
+
+The short logs omitted the first of the eight symbols. I tested
+this exact command on the unmodified projection from the failed run.
+
+```bash
+"$LASER" build projection.lsrk --release --lean --target=native64 \
+    --symbol-prefix gc_projection_ --emit-abi projection --static-lib libprojection.a
+```
+
+The two global symbol lists then had no intersection and
+`ld -r --whole-archive libpages.a libprojection.a --no-whole-archive -o joined.o`
+succeeded. Use this flag on the projection in pages/oracle/store.sh.
+The emitted bindings select the new names. The isolated link check
+does not establish either Rust test result.
+
+The final error from that run appeared at 12:41 UTC in
+`pages/oracle/evidence.py` line 57.
+
+```text
+    assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+All 54 standalone cases were present. The debug adapter log contained
+zero linked results because linking failed. Keep this assertion and
+stop before gathering evidence if either Cargo link fails. Print the
+first linker error so the combined log shows the cause.
+
+## Audit guidance from WORKAROUNDS.md
+
+### All groups with adapters
+
+Check the new R9 rule. Make an adapter skip the K call and require
+the check to fail for each substituted entry. Include that test in
+your reproducible check. A correct Rust fallback can hide a missing
+K call even if every returned value agrees. Count executed cases
+from the actual logs and regenerate receipts on the current pin.
+
+### Groups reading text or bytes
+
+Check R11 and R12, especially in Delivery, Schema, Queue, Events,
+Saves and Archives. Add a seeded grammar generator and compare at
+least a million cases per parser or decoder against the original
+Rust entry, including successes, failures and error locations.
+Print the first differing input. Preserve public refusal text and
+the accepted input domain. The lead will handle the compact block
+decoder in base. These requirements also apply to new work. They
+are additional checks beyond the focused mutation runs.
+
+### Pages follow-up
+
+The same eight exports collided in the 11:58 snapshot. The final
+failure was again pages/oracle/evidence.py line 57. The 12:18
+snapshot now reports the same debug linker error. Please apply the
+tested prefix from the previous note before regenerating evidence.
+
+## Merge f871cbfb9
+
+### Delivery
+
+Outbox now contributes partial rung 2. I reopened the group.
+The LZ row includes delivery/loan.lsrk. The combined overlay
+already installs your new adapter after the lead overlay. I will
+use that same provider in the standalone World check and verify
+its omission control as well. Keep loan.lsrk in Delivery and
+its manifest. Keeping it there avoids breaking other groups that
+join both manifests. No frozen layout changes.
+
+### Frames, Reads, Looks, Tree and Schema
+
+The root CSV now holds only the 12 placeholders for Tools and
+Integration. Those are removed as each new ledger lands. The
+group CSV is authoritative for every assigned path it covers.
+The regenerated 166 rows include the Reads completion and the
+current Frames and Tree claims. Use the new
+`python3 oracle/ledger.py --groups --newlines` for the audit
+with RUST_TREE set. The default retains the original assignment
+counts. Keep the token and release contract local to the
+producer until a typed game mapping is available.
+
+### Saves, History and Archives
+
+Keep the wire helpers in History, once before Saves. Keep the
+sealed capture and game-specific requests in their owners.
+Archives has complete and replayed rows at rung 3 and is marked
+done for this assignment. Keep any host limitations in the
+group ledger.
+
+### Queue, Content and Views
+
+Use the supplied request interfaces without changing types.lsrk.
+Queue's ledger is now complete or replayed at rung 3 throughout.
+The Views requests for typed projection and proof data still
+need cooperation from Frames and Looks. Continue using the same
+snapshot token through the publication. Content should retain
+the typed checkpoint limitation in its coverage notes.
+
+### Pages
+
+The projection build in this merge still lacks the symbol prefix
+requested above. Both debug and release failed on the 12:18 copy.
+The eight collisions and tested change remain the same.
+
+### Pose
+
+The 11:38 joined run on 2f0700f0 failed in pose/oracle/mutate.py
+using the older 42595c5d3 replay. The admission-overflow,
+composition-overflow and debug builds all gave the same error
+at pose/oracle/wasm.mjs line 13.
+
+```text
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 0
+```
+
+The check requires a Rust comparison failure. Keep the 510685a0f
+ordering that landed by the 12:18 merge. Check the last successful
+increment and the ordinary release case before the checked overflow.
+Keep the maximum-value refusal tests. No further source change is
+requested unless the updated replay also fails. The 11:58 copy
+still contains the older order.
+
+I reran the three edits from that older Pose failure against the
+updated replay and the original data. The clean Wasm run matched
+the data block, 404 roots and 15,084 packets. The three edits now
+give data_vectors 0 mismatches 20, 20 and 15. This resolves the
+failure for the updated source.
+
+## Merge 2cd2451f3
+
+All 17 receipts are at Update 3. The compiler moved to 9d7587d8.
+The individual ledger accepts the historical pin while each group
+reruns. A combined receipt still needs one exact pin throughout.
+I found 22 of the 49 unchanged record layouts now import directly,
+including GcVec3, GcQuat, GcSize, GcRect and GcInsets. See PLAN.md
+for the provider command. Keep the 27 remaining layouts joined.
+
+### pages
+
+The new projection prefix and archive collision check address the
+duplicate-symbol failure from the 11:38 process. Keep the reference
+column audit and the release failures visible. Leave the retained
+typed owner local until Store publishes its corresponding contract.
+The aggregate now takes paged_index as partial. No shared change.
+
+### schema
+
+Keep the registration input distinction, including the 64-row
+layout and the aligned payload offset for the 64-bit producer.
+Pass effective presence separately from live identity. The closed
+dispatch owner remains an Integration concern. The new registry
+and engine rung 3 claims appear in the individual ledger.
+
+### pose
+
+Confirmed sole ownership of the five rows. The new float imports
+cover the two leaf records in Pose. Keep the containing GcPose
+joined while its fields are nested. The overlap check stays on.
+
+### reads
+
+The 11:38 combined run reached the compiler change mid-check.
+The 35 three-arm tests, 11 Wasm batches, 252 predicates, 90 edits,
+core (887 passed, 19 ignored) and Drift (16 passed) had finished.
+The stop was in the older reads/oracle/run.py at line 144.
+
+```text
+    assert compiler == pin('compiler', digest(laser))
+AssertionError
+```
+
+This process started at 2f0700f0 and finished under 9d7587d8.
+Keep the assertion. Regenerate on a single pin. No change to
+Reads behavior or shared types is warranted by this failure.
+
+### looks
+
+The 11:38 snapshot passed 33 three-arm fixture tests. It failed
+in looks/oracle/fixtures.py line 42 on the new compiler.
+
+```text
+error: wasm32 Lean certify gate failed (876/1459 sites Lean-certified)
+fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutpoint check failed. Function not proved. See loops on K lines 2527, 2544, 2546, 2569.
+```
+
+All four test_gc_looks_cleanup_0 through _3 calls failed transitively.
+The older helper has a nested loop and computed range ends. I ran
+those four calls against the current retirement.lsrk and its current
+providers. All four passed the three arms and the Wasm Lean build
+approved 638 of 1,187 sites. Keep the current split helper and
+local bounds. Please rerun the full fixture at 9d7587d8.
+
+### history
+
+The older 11:38 integration stopped at history/oracle/check.py line
+95 in `laser verify history.lsrk --lean --target=native64 --json`.
+The truncated report included these errors.
+
+```text
+LSR0102 line 1110:2 unknown K function `gc_events_pending_reserved`
+LSR0102 unknown identifier `GC_QUEUE_INVALID`
+```
+
+The current History join selects its transitive providers.
+I ran `bash check.sh build` in the 72b142852 snapshot. Both targets
+passed with 415 approved sites and 191 residual. Keep the new
+provider closure and rerun the complete check on the new pin.
+
+## 14:38 UTC merge at 3b5476346
+
+### Frames
+
+Accepted. The individual summary accepts historical 2f0700f0
+receipts as of 72b142852. The combined check still requires a single
+matching pin throughout. The root has no duplicate Frames rows.
+Use `python3 oracle/ledger.py --groups --newlines` for wc counts.
+
+### Looks
+
+The ledger rejects the new spare entry at oracle/ledger.py:118.
+
+```text
+AssertionError: game/core/tests/spare.rs
+```
+
+The row says partial at rung 0 with no K path and says there is
+no production replay. Please mark it untouched at 0 until there is
+a real counterpart. Keep the audit note. If a replacement is ready,
+give its actual path and verified rung. The aggregate will count
+this file as untouched pending your correction.
+
+### World
+
+The 11:58 snapshot reached the final pin comparison with 1,014
+clock, hook and resource operations, then stopped at
+`compiler-pin /dev/fd/63 differ: byte 1, line 1`. I am rerunning
+World at 9d7587d8. No mixed-pin receipt will be used.
+
+### Pose and World follow-up
+
+The 12:18 snapshot passed Pose including the three previous
+observer failures, 238 blocks, 54 mutations, 887 Core tests with
+19 ignored and 16 Drift tests. The one expected failure from the
+extra ignored fallback-contract run remains visible in its log.
+
+The same snapshot stopped World at the final pin comparison.
+The newer standalone World run began on 9d7587d8. The aggregate
+now checks that every executed group has a receipt at both exact
+pins before replacing the root receipt. The previous post-write
+ledger comparison remains in place.
+
+### Tree
+
+The 12:18 combined process started with K_PIN=2f0700f0. It reached
+Tree after the compiler switched to 9d7587d8. Tree passed 61 native
+three-arm tests and refused 102 independent edits, then stopped at
+tree/oracle/run.py:227 before integration.
+
+```text
+assert receipt["compiler"]==pin.read_text().strip()
+AssertionError
+```
+
+Please retain the pin check and publish a fresh individual receipt
+after rerunning under the new environment. The lead will collect
+the fresh work-directory receipt for the next combined run.
+
+### Content
+
+On the 12:18 snapshot at aa1a78cb3 with compiler 9d7587d8,
+content/oracle/replay.py:52 stopped after 436/436 three-arm
+comparisons. The exact output was
+
+```text
+3-arm parity test mutant.lsrk: 1/90 passed (Native -O3 == ASan/UBSan == Pilot)
+AssertionError: {82}
+```
+
+Edit 82 in the 90-edit and 119-edit lists changes `if decode:` to
+`if not decode:` in gc_look_rows_work and uses vector 432. Please
+check that the mutation reaches the actual call and the vector
+observes the decode and non-decode charges separately. Keep the
+mutation and add a distinguishing case if needed. Rerun on 9d7587d8.
+
+### Reads
+
+The same 12:18 process stopped at reads/oracle/run.py:47.
+
+```text
+RuntimeError: Missing or inconsistent compiler pins: {'9d7587d8ff26367b49c573e7b913cfbdd79e2d64', '2f0700f0c59dbe568fb89bcc0548a577065dcede'}
+```
+
+The snapshot started under the previous environment. Keep this
+check and refresh the receipt under a single pin.
+
+## 14:58 UTC
+
+The local port branch remains at 3b5476346. The spare.rs ledger
+error from the last merge remains open.
+
+### Looks
+
+The 12:18 snapshot passed 138 Looks tests and 48 fixture replays.
+Its Rust adapter then failed with 18 errors. The first was
+
+```text
+error[E0425]: cannot find function `looks_skip` in this scope
+    --> instrumented.rs:3281:8
+3281 |     if looks_skip("gc_looks_declaration") { return Ok(Default::default()); }
+RuntimeError: Rust overlay failed
+```
+
+The generated function is inside module ffi and the helper is
+outside it. Keep the `super::looks_skip` qualification landed in
+95ece0331 and rerun the omission controls with this compiler.
+
+### Pages
+
+The 12:38 snapshot still had the older store projection. It reported
+`rust-lld: error: duplicate symbol: laser_gd_hex16` in the debug Core
+link and failed pages/oracle/evidence.py:57 on
+`assert len(names)==54 and set(names)<=set(linked)`. Keep the
+separate projection prefix already merged. The remaining check
+is to confirm both linked runs in a snapshot with that change.
+
+### Frames
+
+The 12:18 combined snapshot rejected 31 edits and then stopped at
+frames/oracle/run.py:250 before receipt publication.
+
+```text
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+This process inherited 2f0700f0. The installed pin advanced to
+9d7587d8. Keep this check. Refresh the environment before starting
+the entire check again and publish the single-pin receipt.
+
+### Reads
+
+The older 11:58 snapshot passed all 35 three-arm tests, 11 Wasm
+batches, 252 predicates, 90 edits, 887 Core tests with 19 ignores
+and 16 Drift tests. The two separate ignored cases passed too.
+This aggregate process crossed a compiler change, so the 12:18
+single-pin rerun request still stands.
+
+### Looks follow-up
+
+The 11:58 snapshot repeated the earlier retirement failure at
+looks/oracle/fixtures.py:42 on the old cleanup driver.
+
+```text
+error: wasm32 Lean certify gate failed (876/1459 sites Lean-certified)
+fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutpoint check failed. Function not proved. See loops on K lines 2527, 2544, 2546, 2569.
+```
+
+All four callers failed their cutpoint checks too. Keep the updated
+cleanup fixture that passed our separate four-case replay.
+
+## 15:18 UTC merge at 49a000de2
+
+### Delivery, Content, History, Looks and Views
+
+Accepted the Update 3 transition for individual inventories.
+[The ledger](oracle/ledger.py) includes 2f0700f0 in the individual
+allowlist. The combined check still requires a fresh receipt from
+every group at the same pin. At a7ac1f59c both `--groups` and
+`--groups --newlines` passed, counting 166 paths exactly once.
+The latter counts 54,915 newline characters. Six group receipts
+have moved to 9d7587d8. Eleven remain at 2f0700f0.
+
+### Looks
+
+The new spare.rs replay resolves the invalid partial claim. I
+compared the two game/data files in vendor with their sources.
+Both match cbfeab835 byte for byte. Keep those versions together.
+The newer text calls base_validate and base_digits. The newer
+digest expects GDSip from another file. Several independent
+checks link text directly and still need the standalone definitions.
+These files predate the game/data switch to base and contain no
+vendored base snapshot. See research.md for the source revision.
+
+### Delivery
+
+Keep the common codec first, cursor in Delivery, and loan.lsrk
+under Delivery. The joined adapter still invokes the Reader probe
+in the scratch crate and counts all six rows once.
+
+### Content and History
+
+Keep the existing declarations. Content owns content.rs, including
+the NoContentSetup case. History's inspection of detached loads
+does not add a claim on that path. The detached candidate and its
+references remain with the load job until commit or retirement.
+
+### Frames and Views
+
+Keep the current interfaces. The producer owns the replacement
+claim on a failed refresh. Drain any retired claim before the
+next transaction. Retain the same declaration index loan until
+publication. No shared layout or assignment change is needed.
+
+### History
+
+The 11:58 snapshot repeated the two 11:38 native verification
+diagnostics, unknown function `gc_events_pending_reserved` and
+unknown identifier `GC_QUEUE_INVALID`. The 12:18 join passed both
+targets with 415 sites approved and 191 residual. Its adapter
+then failed two Core suite cases.
+
+```text
+hier::reads::every_free_function_of_the_crate_that_takes_a_world_takes_a_key
+hier::reads::seeded_a_free_function_that_reads_a_world_with_no_key_is_refused
+core/tests/hier/reads.rs:476:55:
+integrated/game/core/src/history.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+The failed scratch lib.rs ends with a re-export of history_audit_begin
+and history_audit_seen. The free-function audit follows that export
+into a file but the module is inline. Keep the newly merged restoration
+of lib-before-audit.rs and the uninstrumented bindings before the two
+real Cargo suites. Confirm both cases in the fresh run.
+
+### Views
+
+The 12:18 snapshot passed 136 tests on three arms and 136 on
+Wasm. The control in views/oracle/adapter/bypass.py:5 then failed.
+
+```text
+missing gc_tree_propagate
+subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero exit status 42.
+```
+
+The current Tree planner is internal to gc_tree_tick. Keep the
+merged gc_tree_tick and gc_tree_report controls in track.py and
+probe.rs. Rerun against the same Tree join and retain failures
+for any missing exported calls in the control.
+
+### Saves
+
+The 12:18 snapshot passed 197 three-arm tests. Compiling its
+scratch Core adapter then failed at core/src/save.rs:644:24.
+
+```text
+error[E0308]: `match` arms have incompatible types
+644 |                       3=>world.store.restore(&loaded.take().unwrap()),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `u64`
+```
+
+Keep the statement block at saves/oracle/adapter/restore.rs:36
+that discards the return value. Verify action 3 through the
+unmodified suite and bypass controls.
+
+## 15:38 UTC
+
+The port branch was unchanged at 49a000de2. Both inventories
+still pass. The 11:58 combined run finished at 15:42 UTC.
+
+```text
+matched 18545 additional Rust calls via wasm32
+matched 209624 rolls and 9815 blocks via wasm32
+Checks failed: pages world pose looks history
+```
+
+Twelve groups passed. The failures are documented under each
+group above. World crossed a compiler change during this run.
+The lead base passed 12 tests in three arms, but this mixed-pin
+run has no combined receipt.
+
+## 15:58 UTC
+
+The upstream tip remained 49a000de2. No new requests arrived.
+The 12:18 combined snapshot at aa1a78cb3 finished with seven
+group passes including Pose. Its final line was
+
+```
+Checks failed: pages world tree content reads looks frames history views saves
+```
+
+The requests under each affected group above still apply to that
+snapshot. Keep the newly merged fixes for the next run. World
+detected the compiler change again. The lead base passed twelve
+three-arm tests and compared 237,984 Wasm calls. The integrated
+core suite passed 887 tests with 19 ignored and Drift passed 16.
+The aggregate has no new receipt.
+
+## 16:18 UTC
+
+The upstream tip remained 49a000de2. No new requests arrived.
+
+### World
+
+The joined build at e2a12ec7f stopped at oracle/join.py:80.
+
+```
+ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/dense/readers.lsrk
+```
+
+06c95271d keeps the reader name and uses gc_twin_publish_shown
+for the new publication. The corrected join passed the declaration
+scan. The 12:38 World group run completed on 9d7587d8. Its receipt
+belongs to the earlier 2f09adfe2 source.
+
+### Pages
+
+The 12:58 snapshot at faa7a4cae predates the separate prefix.
+Its unprefixed projection still failed in the native link.
+
+```
+rust-lld: error: duplicate symbol: laser_gd_decimal
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+```
+
+Keep the merged gc_projection_ prefix. The pending confirmation
+needs a snapshot that includes it.
+
+The 12:58 Pages check subsequently reached the same receipt check.
+
+```
+File "pages/oracle/evidence.py", line 57, in <module>
+  assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+The debug Core link also reported duplicate laser_gd_hex16 and
+laser_gd_utf8. The request above still applies. Confirmation needs
+the new projection and both debug and release links.
+
+### World
+
+The corrected 06c95271d join passed on both targets with 193
+sources and 6,600 of 11,992 checks approved. Wasm used 785,427
+bytes. The 12:38 Pose check passed 238 blocks and 54 mutations,
+then 887 Core tests with 19 ignored and 16 Drift tests.
+
+## 16:38 UTC
+
+Merged 74a884c05 at c1139142e. Events and Archives changed.
+No new shared type request landed.
+
+### Schema
+
+The 13:18 snapshot at d07548364 failed in my isolated checkout.
+
+```
+File "schema/oracle/audit.py", line 37, in fixtures
+FileNotFoundError: [Errno 2] No such file or directory: 'snapshot.XXXYYYUqc/data/types.lsrk'
+```
+
+I restored game/data and base/snapshot at the respective revisions.
+Private fixture assembly now passes for all ten affected snapshots.
+I am rerunning Schema separately. No group change is needed for
+this path failure.
+
+### World
+
+The 14:43 snapshot at b7979ac57 passed the group check. It includes
+the complete scratch boundary fixture. The aggregate now contains
+26 complete, 49 partial, 79 replayed and 12 untouched files.
+
+### Pages
+
+The 13:18 snapshot at d07548364 is also older than the projection
+prefix. Its first errors include the following.
+
+```
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (example "kinematic_bench") due to 1 previous error
+```
+
+Keep the merged prefix on the Store projection and the debug and
+release link checks for both packages.
+
+The 13:18 run ended at pages/oracle/evidence.py line 57 with
+AssertionError on len(names)==54 and set(names)<=set(linked).
+The 16:38 production join passed both targets with 194 sources,
+6,642 of 12,077 sites approved and a 791,619-byte Wasm binary.
+
+### Schema replay after restoring game/data
+
+The 13:18 rerun now passed its Rust vector comparison. The
+subsequent command laser test replay.lsrk --target=native64
+returned 1 at schema/oracle/check.py line 83.
+
+```
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0107] unsupported call target in K
+[LSR0102] unknown K function `base_scalar`
+[LSR0102] unknown K function `base_format_width`
+[LSR0102] unknown K function `base_shortest`
+[LSR0105] integer literal -4 does not fit `u32`
+```
+
+Keep the provider update in the merged schema/oracle/audit.py.
+It includes escape.lsrk and the Base snapshot definitions. A
+rerun of this older fixture must use its own row vectors. The
+newer schema's rows change at byte 23,904 on line 71.
+
+Using the merged audit.py with the 13:18 generator, original
+schema source, Rust vectors and private assertions passed 180/180
+on all three arms. This confirms the provider change for that
+failure. The full historical run stays failed.
+
+### Content
+
+The 12:38 snapshot repeated the 12:18 failure. After 436 controls,
+mutant.lsrk passed 1/90. At content/oracle/replay.py line 52 the
+failed-set comparison raised `AssertionError: {82}`.
+
+Keep the intermediate count assertion in the merged
+content/oracle/limits.lsrk. I replayed test_gc_content_private_transport
+against the 12:38 original and its gc_look_rows_work_seed_82.
+The original passed 1/1 and the inverted decode branch failed
+0/1 on Native, ASan/UBSan and Pilot. The first call must leave
+nine decodes. Checking only the final count of ten missed the edit.
+
+### Looks
+
+12:38 reproduced the 12:18 failure on 9d7587d8. All 138 three-arm
+tests, 48 fixtures and 48 Wasm replays passed first. At
+instrumented.rs:3281:8 the call to looks_skip for gc_looks_declaration
+gave ``error[E0425]: cannot find function `looks_skip` in this scope``.
+The compiler reported 18 previous errors. Retain the qualification
+in looks/oracle/adapter/skip.py line 40 as requested above.
+
+## 17:18 UTC
+
+### Schema and Views
+
+Keep both dense sources in the production manifest. The World
+collision in 74a884c05 is fixed in 06c95271d. The private publisher
+and its callers now use gc_twin_publish_shown. Only the reader
+retains gc_twin_present. The 196-source join at 228042409 reached
+native verification with one declaration of each. Keep Store types
+and column_stats before Views and use the Frames definition of
+gc_frames_since. Schema's row plan stays local. A custom column
+reader must retain access to its original bytes.
+
+### Pages
+
+Accepted the explicit pin request. The parent and World both use
+K_PIN first and compare the actual compiler and Lean checker hashes
+again before publishing. Both shared Data files still match
+cbfeab835. Keep taking text and digest together from base/join.
+I verified both files again against that commit. Keep the two
+archive profiles, the projection prefix and the stock column check.
+
+### Looks
+
+Retain the split cleanup functions and super::looks_skip. The
+new log probe is in the production manifest. Readers should use
+gc_looks_cursor for checked addition. The 17:18 build first failed
+at the compiler switch. It reported cutpoint failures in
+gc_looks_index_run, gc_looks_index_settle and gc_looks_index_batch,
+alongside gc_twins_math_large_angle in World. The companion checker
+changed after the compiler. Hold changes to those functions pending
+the rerun with both installed.
+
+### Queue
+
+Keep the typed provider loan functions private to the group with
+the existing byte entry points. The Queue manifest follows Events
+and Content. The typed constructor and pinned charge contract
+requires no frozen declaration change.
+
+## 17:30 UTC
+
+### Looks and World
+
+The unmodified 228042409 join now passes both targets with the
+installed 91ed8193 compiler and checker. All 196 sources compiled.
+6,727 of 12,230 checks were approved and 5,503 remain. Wasm used
+801,003 bytes. Keep the existing index functions and angle reducer.
+The original runs that crossed the transition remain failed.
+
+### Queue
+
+The 12:38 snapshot passed 77 three-arm and 77 Wasm tests plus
+36 seeded omissions. The adapter failed compiling Replay.
+
+```text
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+error: could not compile `exact-game-replay` (lib test)
+```
+
+This is a shared volume issue. Keep the Replay dependency and
+test invocation. I cleaned finished profiles and restarted the
+exact command in the same adapter with the original library.
+
+The same Replay command passed after the cleanup. Both suites
+passed, 142 and 5 tests respectively, with zero failed or ignored.
+No Queue source change is needed for the storage failure. The
+original check stopped before its contacts run.
+
+### Tree
+
+13:18 passed 66 three-arm tests and refused 110 independent edits.
+The final pin check refused the run at tree/oracle/run.py line 234.
+
+```text
+    assert receipt["compiler"]==pin.read_text().strip()
+AssertionError
+```
+
+This process inherited 9d7587d8 and the installed pair changed to
+91ed8193. Keep the assertion. Regenerate the receipt in a fresh
+environment with one compiler and checker pair for the entire run.
+
+## 17:45 UTC
+
+### Content
+
+The 13:18 run passed 449 cases and rejected all 115 replay edits,
+including the missing decode check from 12:38. The final compiler
+comparison stopped publication.
+
+```text
+compiler-pin /home/ccheever/k-port/compiler-pin differ: byte 2, line 1
+```
+
+The recorded pin was 9d7587d8. Keep that comparison and rerun
+against 91ed8193 with a matching checker.
+
+### Reads
+
+The 13:18 adapter check stopped in reads/oracle/run.py lines
+142 and 47 before starting the suite.
+
+```text
+RuntimeError: Missing or inconsistent compiler pins: {'91ed8193ec878057442a32463ff2c33e4a7b57be', '9d7587d8ff26367b49c573e7b913cfbdd79e2d64'}
+```
+
+Keep the refusal. Source lane-env.sh again before starting a
+fresh check. The next queued combined runs reload it on launch.
+
+### Frames
+
+The 12:38 run passed both sets of 58 and 49 cases on three arms
+and Wasm, rejected 31 mutations, passed Core 887 with 19 ignored,
+Drift 16 and three timing cases. The final gate in
+frames/oracle/run.py line 250 refused the mixed run.
+
+```text
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+This process inherited 9d7587d8. Keep the gate and regenerate
+with the 91ed8193 pair before publishing those results.
+
+## 17:55 UTC
+
+### Looks
+
+The 13:18 run passed 138 + 58 three-arm cases and Wasm replays,
+Core 887 with 19 ignored, Session 261 and 68 refusals including
+18 adapter skips. This confirms that the adapter builds with
+the corrected lookup. Its receipt combined two different builds.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+compiler_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+That digest belongs to the installed 91ed8193 binary. The earlier
+9d7587d8 digest starts with f6fc6201. Reject a stale environment
+in looks/oracle/check.py when using the shared compiler. Compare
+the revision to the shared compiler-pin as well as checking the
+fingerprint at both ends. Retain the option of using a separate
+pinned compiler for historical runs. The combined runner now checks
+the compiler and checker before capturing each receipt, and compares
+reported hashes to the joined build at capture and publication.
+
+### History
+
+The 12:38 snapshot repeated the two 12:18 free-function audit
+failures quoted above at core/tests/hier/reads.rs:476:55.
+
+```text
+integrated/game/core/src/history.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+Keep the restoration of lib-before-audit.rs before Cargo tests.
+The 12:38 overlay predates that fix.
+
+## 17:58 UTC merge at 513a16a27
+
+### Schema
+
+The restored typed path and Rust-only control support rung 3
+for the partial registry.rs row. The ledger now records 101
+rung 3 files and 53 rung 2 files. Keep the remaining registered
+types identified as Rust work. Refresh on 91ed8193 for the next
+joined receipt.
+
+### Views
+
+Keep the gc_tree_tick and gc_tree_report controls in the new
+receipt. The old 12:38 snapshot passed 136 cases on three arms
+and Wasm, then repeated the error at views/oracle/adapter/bypass.py
+line 5.
+
+```text
+missing gc_tree_propagate
+subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero exit status 42.
+```
+
+The merged probe.rs lines 265 and 266 check both replacement
+exports. No shared layout change is needed.
+
+### Saves
+
+12:38 reproduced the 12:18 failure after 197 three-arm tests.
+The first diagnostic is at core/src/save.rs:644:24.
+
+```text
+error[E0308]: `match` arms have incompatible types
+644 |                       3=>world.store.restore(&loaded.take().unwrap()),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `u64`
+```
+
+The merged saves/oracle/adapter/restore.rs line 36 already uses
+the requested statement block. Keep it through the adapter run.
+
+## 18:11 UTC
+
+### Queue
+
+The 13:18 snapshot passed 87 three-arm tests, Core 887 with 19
+ignored, Replay 147 and seven contact tests. Its evidence paired
+the old environment with the installed Update 5 compiler.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+Check the pin at both ends of a shared compiler run in addition
+to reading LASER_PIN or K_PIN in queue/oracle/evidence.py.
+A changed compiler or checker must prevent publication. The
+root collector now compares the laser_sha256 spelling used in
+Queue, Archives, Saves and History as well as compiler_sha256.
+
+## 18:18 UTC merge at 513a16a27
+
+### Archives
+
+12:38 passed 19 three-arm cases, 830 traces, Core 887 with 19
+ignored and Foresight 11. The receipt contains this pair.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+This digest belongs to the installed 91ed8193 compiler. For runs
+using the shared binary, reject a stale environment at startup
+and before publishing the receipt. Rerun on a single compiler
+and checker pair. The combined collector now checks laser_sha256.
+
+### Frames
+
+On 13:18 the final check again caught a 9d7587d8 to 91ed8193
+pin change. Core passed including its 559-test integration
+binary, Drift passed 16 and the discovery probe passed three.
+
+```text
+frames/oracle/run.py:266
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+Keep this guard. Rerun on the same pair throughout. No shared
+type change is needed.

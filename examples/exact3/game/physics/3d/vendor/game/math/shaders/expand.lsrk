@@ -1,0 +1,161 @@
+fn gm_matches(s: Slice[u8], at: u32, token: Slice[u8]) -> bool:
+	if at>s.len: return false
+	if token.len>s.len-%at: return false
+	return s.eq_at(at,token)
+
+// CPU expansion from the same tokens as gm_typed. Definitions and imported
+// signatures share the labels table. Only the requested module is emitted.
+fn gm_space_end(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		if s[i]>32: return i
+	return s.len
+
+fn gm_word_end(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		if not gm_word(s[i]): return i
+	return s.len
+
+fn gm_parameters(s: Slice[u8], start, end: u32, defs: Slice[u8]) -> u32:
+	let name=s.tail(start)
+	for i in 0..<defs.len:
+		if not gm_matches(s: defs, at: i, token: b"fn "): continue
+		let j=gm_space_end(s: defs, at: i+%3)
+		let k=gm_word_end(s: defs, at: j)
+		if k-%j!=end-%start: continue
+		let token=name.take(k-%j)
+		if gm_matches(s: defs, at: j, token: token): return gm_space_end(s: defs, at: k)+%1
+	return 0
+
+fn gm_copy(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos>dst.len: return 0xffffffff
+	if s.len>dst.len-%pos: return 0xffffffff
+	for i in 0..<s.len:
+		dst[pos+%i]=s[i]
+	return pos+%s.len
+
+fn gm_token(edit dst: Slice[u8], pos: u32, s: Slice[u8], start, end: u32) -> u32:
+	let part=s.tail(start)
+	return gm_copy(edit dst:, pos:, s: part.take(end-%start))
+
+fn gm_next_parameter(defs: Slice[u8], at: u32) -> u32:
+	for i in at..<defs.len:
+		if defs[i]==41: return 0
+		if defs[i]==44: return i+%1
+	return 0
+
+fn gm_comparison(s: Slice[u8], at: u32) -> bool:
+	for i in at..<s.len:
+		if s[i]==59 or s[i]==123: break
+		if gm_matches(s: s, at: i, token: b"<=") or gm_matches(s: s, at: i, token: b">=") or gm_matches(s: s, at: i, token: b"==") or gm_matches(s: s, at: i, token: b"!="): return true
+	return false
+
+fn gm_indent(edit dst: Slice[u8], at, count: u32) -> u32:
+	var pos=at
+	for i in 0..<count:
+		pos=gm_copy(edit dst:, pos:, s: b"\t")
+	return pos
+
+// Zero means invalid input or insufficient scratch. The build discards
+// the entire buffer then. Parenthesis stack capacity comes from the caller.
+@export_abi
+pub fn gm_shader_fns(s, defs: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	let checked=gm_typed_length(s)
+	if checked.status!=0 or not gm_utf8(text: defs, start: 0, end: defs.len): return 0
+	var skip: u32=0
+	var pos: u32=0
+	var indent: u32=0
+	var depth: u32=0
+	var pending: u32=0
+	var line=true
+	var header=false
+	for i in 0..<s.len:
+		if i<skip: continue
+		let c=s[i]
+		if c<=32: continue
+		if c==125:
+			if indent==0: return 0
+			indent=indent-%1
+			continue
+		if c==59:
+			pos=gm_copy(edit dst:, pos:, s: b"\n")
+			line=true
+			continue
+		if c==123:
+			pos=gm_copy(edit dst:, pos:, s: b":\n")
+			indent=indent+%1
+			line=true
+			header=false
+			continue
+		if line:
+			pos=gm_indent(edit dst:, at: pos, count: indent)
+			line=false
+		if c==40 or c==44:
+			if c==40:
+				if depth>=stack.len: return 0
+				stack[depth]=pending
+				pending=0
+				depth=depth+%1
+				pos=gm_copy(edit dst:, pos:, s: b"(")
+			else:
+				if depth==0: return 0
+				pos=gm_copy(edit dst:, pos:, s: b", ")
+			let cursor=stack[depth-%1]
+			if cursor!=0:
+				let a=gm_space_end(s: defs, at: cursor)
+				let b=gm_word_end(s: defs, at: a)
+				if b>a:
+					pos=gm_token(edit dst:, pos:, s: defs, start: a, end: b)
+					pos=gm_copy(edit dst:, pos:, s: b": ")
+				stack[depth-%1]=gm_next_parameter(defs:, at: b)
+			continue
+		if c==41:
+			if depth==0: return 0
+			depth=depth-%1
+		if gm_digit(c):
+			let lit=gm_literal(text: s, at: i)
+			if lit.status!=0: return 0
+			skip=lit.end
+			let suffix=s[skip-%3]
+			if suffix==102: pos=gm_copy(edit dst:, pos:, s: b"f64_to_f32(")
+			if suffix==117: pos=gm_copy(edit dst:, pos:, s: b"as_u32(")
+			if suffix==105: pos=gm_copy(edit dst:, pos:, s: b"as_i32(")
+			pos=gm_token(edit dst:, pos:, s:, start: i, end: skip-%3)
+			pos=gm_copy(edit dst:, pos:, s: b")")
+			continue
+		if gm_word(c):
+			skip=gm_word_end(s:, at: i)
+			let next=gm_space_end(s:, at: skip)
+			if gm_matches(s: s, at: i, token: b"fn "):
+				header=true
+				pos=gm_copy(edit dst:, pos:, s: b"pub fn gm_")
+				continue
+			let width=skip-%i
+			let branch=width==2 and gm_matches(s:, at: i, token: b"if")
+			let ret=width==6 and gm_matches(s:, at: i, token: b"return")
+			let bind=width==3 and gm_matches(s:, at: i, token: b"let")
+			let otherwise=width==4 and gm_matches(s:, at: i, token: b"else")
+			let keyword=branch or ret or bind or otherwise
+			if not header and not keyword and next<s.len:
+				if s[next]==40:
+					pending=gm_parameters(s:, start: i, end: skip, defs:)
+					if pending==0: return 0
+					pos=gm_copy(edit dst:, pos:, s: b"gm_")
+			pos=gm_token(edit dst:, pos:, s:, start: i, end: skip)
+			if keyword:
+				pos=gm_copy(edit dst:, pos:, s: b" ")
+			continue
+		if gm_matches(s: s, at: i, token: b"||") or gm_matches(s: s, at: i, token: b"&&"):
+			skip=i+%2
+			if c==124: pos=gm_copy(edit dst:, pos:, s: b" or ")
+			else: pos=gm_copy(edit dst:, pos:, s: b" and ")
+			continue
+		if c==33 and not gm_matches(s: s, at: i, token: b"!="):
+			pos=gm_copy(edit dst:, pos:, s: b"not ")
+			continue
+		// The common mix definitions combine pure comparisons with |.
+		if c==124 and gm_comparison(s:, at: i):
+			pos=gm_copy(edit dst:, pos:, s: b" or ")
+			continue
+		pos=gm_token(edit dst:, pos:, s:, start: i, end: i+%1)
+	if indent!=0 or depth!=0 or pos>dst.len: return 0
+	return pos

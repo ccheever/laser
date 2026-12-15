@@ -12,15 +12,13 @@ const GH_INVALID: u32=5
 // The first eight bytes hold count, carried count, poison and byte usage.
 // Sort only slot indices at 8..73. Rows start at 80. Each 20-byte row
 // stores stamp, tag, released flag and a device word or (offset,length).
-record GhOccupancy:
-	entries: u32
-	post_bytes: u64
-
-fn gh_occupancy(q: Slice[u8]) -> GhOccupancy:
+@export_abi
+pub fn gh_occupancy(q: Slice[u8]) -> GhOccupancy:
 	facets no_gc
 	return GhOccupancy(entries: as_u32(q[0]), post_bytes: as_u64(q.read_u32_le(4)))
 
-fn gh_is_empty(q: Slice[u8]) -> bool:
+@export_abi
+pub fn gh_is_empty(q: Slice[u8]) -> bool:
 	facets no_gc
 	return q[0]==0
 
@@ -33,10 +31,12 @@ fn gh_row(q: Slice[u8], i: u32) -> u32:
 	facets no_gc
 	return 80+20*as_u32(q[8+i])
 
-fn gh_take(edit q: Slice[u8], stamp: u64, tag: u32, event: u64, released: bool, text: Slice[u8], limit: u32) -> u32:
+@export_abi
+pub fn gh_take(edit q: Slice[u8], stamp: u64, tag: u32, event: u64, released: bool, text: Slice[u8], limit: u32) -> u32:
 	facets no_gc
 	if q[2]!=0: return GH_RETIRED
 	let i=as_u32(q[0])
+	if limit>GH_MAX_INPUTS_WITH_LOSS: return GH_INVALID
 	if i>=limit:
 		if released: return GH_DISCARD
 		return GH_FULL
@@ -61,18 +61,21 @@ fn gh_take(edit q: Slice[u8], stamp: u64, tag: u32, event: u64, released: bool, 
 	q[0]=as_u8(i+1)
 	return 0
 
-fn gh_admit(edit q: Slice[u8], stamp: u64, tag: u32, event: u64, text: Slice[u8]) -> u32:
+@export_abi
+pub fn gh_admit(edit q: Slice[u8], stamp: u64, tag: u32, event: u64, text: Slice[u8]) -> u32:
 	facets no_gc
 	var limit=GH_MAX_INPUTS
 	if tag==2: limit=GH_MAX_INPUTS_WITH_LOSS
 	return gh_take(edit q:, stamp:, tag:, event:, released: false, text:, limit:)
 
-fn gh_admit_released(edit q: Slice[u8], stamp, event: u64) -> u32:
+@export_abi
+pub fn gh_admit_released(edit q: Slice[u8], stamp, event: u64) -> u32:
 	facets no_gc
 	return gh_take(edit q:, stamp:, tag: 0, event:, released: true, text: b"", limit: GH_MAX_INPUTS)
 
 // Invoke for each device identified by the caller's physical predicate.
-fn gh_release_device(edit q: Slice[u8], i: u32, physical: bool) -> unit:
+@export_abi
+pub fn gh_release_device(edit q: Slice[u8], i: u32, physical: bool) -> unit:
 	facets no_gc
 	if physical and i<as_u32(q[0]):
 		let row=gh_row(q: q.tail(0), i:)
@@ -97,7 +100,8 @@ fn gh_sort(edit q: Slice[u8]) -> unit:
 
 // Zero length is terminal failure or a short output. A valid snapshot
 // has at least its count byte. No output is published on refusal.
-fn gh_snapshot(edit q: Slice[u8], edit dst: Slice[u8]) -> u32:
+@export_abi
+pub fn gh_snapshot(edit q: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if q[2]!=0: return 0
 	let n=as_u32(q[0])
@@ -125,7 +129,8 @@ fn gh_snapshot(edit q: Slice[u8], edit dst: Slice[u8]) -> u32:
 	return pos
 
 // The destination is a fresh, unpublished queue. Discard it on refusal.
-fn gh_restore(edit q: Slice[u8], src: Slice[u8]) -> u32:
+@export_abi
+pub fn gh_restore(edit q: Slice[u8], src: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if src.len==0: return GH_INVALID
 	let count=as_u32(src[0])&127
@@ -154,19 +159,8 @@ fn gh_restore(edit q: Slice[u8], src: Slice[u8]) -> u32:
 	q[1]=as_u8(count)
 	return 0
 
-record GhRun:
-	began: u64
-	hz: u32
-	k: u32
-	offset: u32
-	start: u32
-	end: u32
-	admitted: u32
-	clamped: u32
-	pending: u32
-	error: u32
-
-fn gh_begin(edit q: Slice[u8], began: u64, hz, k: u32) -> GhRun:
+@export_abi
+pub fn gh_begin(edit q: Slice[u8], began: u64, hz, k: u32) -> GhRun:
 	facets no_gc
 	var error: u32=0
 	if q[2]!=0: error=GH_RETIRED
@@ -177,7 +171,8 @@ fn gh_begin(edit q: Slice[u8], began: u64, hz, k: u32) -> GhRun:
 
 // The caller sees the exact [start,end) batch before deciding whether
 // to commit. Carried input belongs to tick one and owes no live stamps.
-fn gh_batch(q: Slice[u8], edit run: GhRun) -> bool:
+@export_abi
+pub fn gh_batch(q: Slice[u8], edit run: GhRun) -> bool:
 	facets no_gc, fuel
 	if run.error!=0 or run.offset>=run.k: return false
 	run.offset+=1
@@ -191,7 +186,8 @@ fn gh_batch(q: Slice[u8], edit run: GhRun) -> bool:
 		if place>255: run.pending+=1
 	return true
 
-fn gh_finish_tick(edit q: Slice[u8], edit run: GhRun, failure: u32) -> unit:
+@export_abi
+pub fn gh_finish_tick(edit q: Slice[u8], edit run: GhRun, failure: u32) -> unit:
 	facets no_gc
 	if failure!=0:
 		q[2]=1
@@ -202,28 +198,43 @@ fn gh_finish_tick(edit q: Slice[u8], edit run: GhRun, failure: u32) -> unit:
 	run.start=run.end
 	return
 
-// A partial drain may remove discontiguous post ranges. Rebuild the
-// remaining suffix in delivery order before returning its storage.
+// The sorted index gives delivery order. Physical slots and post ranges
+// remain in insertion order, so every retained row and byte can slide
+// toward zero without overwriting an unread source. Remap indices last.
 fn gh_keep(edit q: Slice[u8], start: u32) -> unit:
 	facets no_gc, fuel
-	var tmp: FixedArray[u8, 66916]=fixed_new()
+	var remap: FixedArray[u8, 65]=fixed_new()
 	let n=as_u32(q[0])
 	for i in start..<n:
-		let p=gh_row(q: q.tail(0), i:)
-		let tag=as_u32(q[p+8])
-		var pos: u32=0
-		var len: u32=0
-		if tag==1:
-			pos=q.read_u32_le(p+12)
-			len=q.read_u32_le(p+16)
-		let tail=q.tail(pos)
-		let saved=gh_take(edit q: tmp.as_mut_slice(), stamp: q.read_u64_le(p), tag:, event: q.read_u64_le(p+12), released: q[p+9]!=0, text: tail.take(len), limit: 65)
-	let size=GH_TEXT+tmp.read_u32_le(4)
-	for i in 0..<size:
-		q[i]=tmp[i]
+		remap[as_u32(q[8+i])]=1
+	var count: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		if remap[i]==0: continue
+		remap[i]=as_u8(count)
+		let old=80+20*i
+		let row=80+20*count
+		for j in 0..<20:
+			q[row+j]=q[old+j]
+		if q[row+8]==1:
+			let src=q.read_u32_le(row+12)
+			let len=q.read_u32_le(row+16)
+			let dst=GH_TEXT+used
+			if dst!=src:
+				for j in 0..<len:
+					q[dst+j]=q[src+j]
+				let moved=gh_put(edit b: q, pos: row+12, n: 4, word: as_u64(dst))
+			used+=len
+		count+=1
+	for i in 0..<count:
+		q[8+i]=remap[as_u32(q[8+start+i])]
+	q[0]=as_u8(count)
+	q[1]=0
+	let charge=gh_put(edit b: q, pos: 4, n: 4, word: as_u64(used))
 	return
 
-fn gh_finish_run(edit q: Slice[u8], run: GhRun) -> unit:
+@export_abi
+pub fn gh_finish_run(edit q: Slice[u8], run: GhRun) -> unit:
 	facets no_gc
 	if run.error!=0 or run.offset==0: return
 	if run.start==as_u32(q[0]):
@@ -232,3 +243,28 @@ fn gh_finish_run(edit q: Slice[u8], run: GhRun) -> unit:
 		if run.start!=0:
 			let compacted=gh_keep(edit q:, start: run.start)
 	return
+
+// A post range is borrowed only until the next queue edit.
+@export_abi
+pub fn gh_peek(q: Slice[u8], i: u32) -> GhMessage:
+	facets no_gc
+	if i>=as_u32(q[0]):
+		return GhMessage(stamp: 0, tag: 4, released: false, event: 0, start: 0, length: 0)
+	let p=gh_row(q:, i:)
+	return GhMessage(stamp: q.read_u64_le(p), tag: as_u32(q[p+8]), released: q[p+9]!=0, event: q.read_u64_le(p+12), start: q.read_u32_le(p+12), length: q.read_u32_le(p+16))
+
+// Foreign destructible device objects remain in a caller-owned slot.
+// K hands out the slot and releases it on successful prefix removal.
+@export_abi
+pub fn gh_free_slot(q: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var live: FixedArray[u8, 65]=fixed_new()
+	let n=as_u32(q[0])
+	for i in 0..<n:
+		let m=gh_peek(q:, i:)
+		if m.tag==0:
+			if m.event>=65: return 65
+			live[as_u32(m.event)]=1
+	for i in 0..<65:
+		if live[i]==0: return i
+	return 65

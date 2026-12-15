@@ -1,0 +1,259 @@
+# iOS session study
+
+## Pool expiry
+
+The first private-method oracle compiles the original expiry body and
+threshold verbatim with its one input field. It includes the idle test's
+release at 3 and inventory at 600003, both sides of the threshold, a
+backwards clock, the zero sentinel, u64 endpoints and 16 seeded pairs.
+The initial mutation runner looked for a failing test name. Laser JSON
+returned only counts (23 passed, 2 failed). It now requires a nonzero
+exit and at least one failing test.
+
+The paired million-comparison samples in bench.json have the same
+640000 positive results. Order alternates. The shared host was heavily
+loaded and the spread exceeds the difference between implementations.
+Peak RSS includes the driver and loader. Neither predicate allocates.
+There is no integrated performance or parity claim. The preliminary
+full release dependency build was stopped to reuse a development graph
+for tests. This benchmark uses rustc -O and Laser --release.
+
+## Pool operation protocol
+
+The K scan assigns a rank to a reusable row. The least rank wins with
+stable ties. A reap invalidates that scan. K orders cleanup, boot and
+release through next-operation codes, including release before the idle
+sweep. A released claim therefore cannot write over a subsequent holder.
+The driver still retains the row objects and lease handles, performs JSON
+and registry operations, and projects device observations. It still owns
+the inventory loop, paths and errors. The private protocol tests check
+state transitions and the authority to touch a borrowed slot.
+
+The original K examples motivated checking ownership before writes and
+keeping release state until its completion. No example body was copied.
+The joined build includes only reachable vendor declarations from unchanged
+files. This avoids compiling the Unicode casing table for a UTF-8 check.
+The pool uses base snapshot 006. Host and engine API declarations are
+available for the listener and replay. The session root has no carrier port,
+and Apple tool has no resident simulator implementation here.
+
+## Design fold
+
+The K design kernel uses offsets rather than borrowed strings inside
+records. It filters non-fixed or sliced theme rows, matches names, and
+sorts a private list of replacements before publishing a count. Conflicting
+values at one ID reject the whole list. The previous plan is untouched.
+Insertion sort is quadratic for reverse ID order. No large-theme timing
+has been measured. Contract compilation, edit resolution, typed value
+equality, CSS formatting and Plan decoding, structure and encoding still
+belong to the Rust dependencies. The vendor groups do not supply the full
+CompileSession, Fold or resident publishing interface.
+
+## Session transport
+
+A failed or truncated frame drops the connection. A secure marker survives
+a later failure. Close retains a retryable device only if release failed
+before revocation. K decides this order. UnixStream, the resident object,
+the live publication, listener JSON and the OS effects still live in Rust.
+The oracle uses a private socket pair to make EOF deterministic. The
+original delayed-reply test remains the timing-sensitive integration check.
+
+## Calls and replay
+
+The live carrier and replay share a sorted ticket prefix. A missing
+insertion with no room refuses before any write. The host grows the
+loan, keeps typed call payloads aligned with the returned move, and
+owns the channel and reply queue. The old BTreeMap's logarithmic update
+becomes a binary search and linear shift. Live acceptance cancels first.
+Replay cancels last. A second failure preserves an ambiguous pending
+exchange but a definite rejection clears it. Sequence overflow gets a
+refusal instead of Rust's profile-dependent overflow.
+
+K checks event admission and replay boundaries, including a publication
+at event zero, and the two lengths before checking pending calls. The
+vendored session host and engine supply request equality and verdicts.
+The Rust driver still stores opaque records, capability maps and edits,
+constructs diagnostics, performs callbacks and reads wire responses.
+Replaying typed effects remains unverified on UIKit.
+
+## Edits
+
+The candidate action advances only after a completion. It distinguishes
+failed installation, failed start, failed prepare, successful restoration,
+lost listener and failure of post-commit retirement. Draft comparison visits
+old keys before any new key. The old and new sorted maps and the candidate
+snapshot are still Rust owned. K calls the vendored session host revision
+function for style preimages. The positional map uses checked u32 indices.
+The draft comparison takes linear time across both maps.
+
+Lean rejected the initial insertion loop with speculative shifts. A
+two-function reproducer is in the lane blockers. A search followed by
+a separate shift passed the joined native and Wasm Lean builds.
+
+## Lease listing
+
+main.rs delegates to exact-apple-tool. Its simulator::leases and
+leases_command are missing from the local K port. main.lsrk supplies
+both, using base 006 for JSON and pull diagnostics and the session host
+writer for decimal output. K requests directory traversal, checks the
+argument count and verb, skips missing files, stages the JSON array and
+decides when to publish or refuse. The adapter provides OS paths, raw
+buffers and stdout/stderr. File order follows read_dir. The JSON error
+position counts bytes after the last newline.
+
+The native stress run matched serde_json on one million seeded inputs
+(413224 invalid), and the original private Pool::container on one million
+paths. The generator exercises a bounded grammar. It cannot establish
+parity for every JSON number or arbitrarily large files.
+
+## Second pass after the shared merge
+
+The plan codec is now available. The design adapter borrows the launched
+bytes twice. K decodes immutable theme descriptors and returns five words
+per row. Once the order vector is accepted K builds two structure images,
+replaces CSS references in a private arena, compares the images and
+encodes only a compatible candidate. The implementation keeps the original
+and new text in one loan. A negative result cannot publish. A decode
+failure still uses Rust's Plan::decode for its exact diagnostic. Typed
+Forma values, source graph and edit resolution remain external Rust calls.
+The current session branch has frozen type declarations and checks.
+The channel, resident hosting and editing groups have no matching K body.
+The Apple tool still lacks simulator and resident publishing. No local
+types file substitutes for any shared type.
+
+The vendored Plan files are unchanged. design/order lists the subset
+containing definitions reachable from ios_plan. Its record arguments and
+Arena arguments need a separate joined compilation. Public fixed integer
+record imports cannot express these interfaces. The first Wasm comparison
+reported Error: laser_test_ios_plan_0. The call had succeeded with status
+0 and returned byte 1. Memory grew from 196608 to 262144 bytes, detaching
+the reader's typed array. Reacquiring the view after each call fixes it.
+
+The linked oracle places the private source modules unchanged in a Cargo
+example with harvesting functions appended and links the original crate
+for launch refusal. The plan cases compare exact forward and inverse
+publication bytes, including the duplicate ID checks in the separate
+private suite. They do not cover a large application or every design
+diagnostic. No selected sample stands for every source file's tests.
+
+K now writes durable pool JSON, identifies pending and acquired resources
+and tracks process IDs in a compact prefix. The Rust driver still reads
+ownership records, interprets simctl inventory, performs process operations,
+holds leases and supplies storage. K separates response fields using base
+pull events and enforces duplicate rejection. Rust decodes the values of
+the nested exchange and the legacy array representation, and supplies the
+error display. The live socket reader borrows a buffer per chunk. K selects
+the consumed prefix, retry and refusal using the host port's receive.
+
+## Input ownership
+
+The registry module consumes the original ownership record schema.
+Unknown nested data is skipped by depth. Missing, null and empty string
+values are distinct. Required fields and typed numeric tags are checked
+before publishing. Rust retains typed errors and fallback parsing,
+including legacy sequence forms and deeply nested ignored values. A
+driver that reuses the ordinary object path never needs to decode a
+successful object twice. For captured inputs the host supplies normalized
+path components and file observations. K deduplicates by component order,
+keeps the first spelling and requests metadata and open separately.
+The BTreeSet reference covers sibling prefixes, duplicates and nesting.
+
+Both plan and core export the base text functions. Native integration
+joins the declarations once to avoid duplicate symbols. The K source
+for each shared definition must agree apart from leading or trailing
+comments and blank lines. No binding files are checked in.
+
+## Launch and reinstallation
+
+A three-word setup job holds the pending command, the prior failure and
+device ownership. A mismatched completion cannot release the device.
+Failure before the simulator lease stage has no lease cleanup. A later
+failure releases the device before removing the lease. The setup tests
+inject failures at all fifteen steps. The restart controller preserves
+the old publication and open marker on a failed start. These are
+protocol tests. The hardware cancellation, background listener retry and
+the actual UIKit publication still need a real simulator.
+
+The canvas test includes pool.rs directly. The generated binding scope
+in the scratch pool module works there as well as inside the library.
+A trial metadata build of the Rust test interface caught a missing Debug
+implementation on Tickets. The generated ABI stays private and the Rust
+test files remain untouched.
+
+## Audit notes
+
+The ten paired samples for this checkout have medians of 22.41 ms for Rust
+and 37.78 ms for K. Process maxima for the two separate runs are 1,933,312
+bytes each. The native microbenchmark includes the ABI crossing.
+Machine contention and the small workload make these poor predictors for
+a device session.
+
+The first linked phase matched 197 vectors plus 33 private tests, and two
+Plan publication vectors. The ordinary command compares a fresh Cargo
+example with the checked-in captures. The separate registry phase extracts
+the private Rust ownership record and checks the set ordering independently.
+Seeded faults clone a function and its witness in one Wasm module. This
+avoids recompiling the shared numeric tables for every change. The
+kmutate samples are additional checks, not an exhaustive audit. See
+oracle/*tsv for the samples, before files for earlier misses, and
+mutation-survivors.tsv for equivalences. The path-end miss in the first
+pool sample now has a private boundary check.
+
+The live run first stopped after the Plan mutation. The in-memory Python
+source loader predated the registry module and printed
+`TypeError: joined() got an unexpected keyword argument 'registry'`.
+A fresh process resumed at integrated() with the prior rung data and same
+compiler. The registry, combined archive and tests all load from disk.
+The earlier checks used the lane environment pin 9d7587d8. When the
+environment moved to 91ed8193 I stopped that run during the stock
+command phase (exit 143) and restarted both the benchmark and full check
+with the new compiler and Lean checker. The timings above use this pin.
+
+A direct rustc preview of the adapter first needed the canvas fixture
+and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
+the ibex library used by a preview. After that, the test executable said
+`test result: FAILED. 43 passed; 1 failed; 38 ignored; 0 measured; 1 filtered out`.
+The one failure at resident_tests.rs:690 included
+`fatal: not a git repository (or any of the parent directories): .git`.
+Apple input discovery runs git ls-files with --others. A private empty
+repository at the root of the workspace copy fixes discovery. I stopped
+the duplicate preview during the ensuing Apple release build, leaving
+that case to the main Cargo invocation. The interrupted test reported
+`test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out`.
+
+The repository's timed npm run check failed on the shared machine.
+
+```
+caps tests: spawnSync /Users/ccheever/.volta/tools/image/node/22.23.2/bin/node ETIMEDOUT
+issues: spawnSync /Users/ccheever/.volta/tools/image/node/22.23.2/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.77s.
+```
+
+The prescribed untimed runs of node scripts/caps.mjs,
+node scripts/caps.test.mjs, node scripts/issue.mjs check and
+python3 -B ref-check passed. They checked seven budget categories,
+22 cap tests, issue format and 1,840 references in 36,189 files
+(299 LLP documents, zero errors, zero unchecked).
+
+## Provider update at 74a884c05
+
+The new Forma edit and folding groups and session/carriers now have K.
+I copied their published order lists' implementation files and both shared
+type files unchanged. oracle/providers records this separate inventory.
+The check compares it byte for byte with the providers. The four joined
+local sources still match the ones under test. The channel's mailbox
+decisions belong to session, distinct from the iOS ticket and response
+state. The typed channel, worker callbacks and app-call transport in the
+overlay still run in Rust. The new Forma checked edits call sibling
+providers. The adapter still uses exact_forma for the typed edit and
+contract::forma_params::fold_with with the contract vocabulary and
+compiled design selection. Those paths are not replaced by copying an
+isolated editor. No generated Rust binding or copied file is port credit.
+
+The merge to 0b618a2e6 added session/editing's stage, line and call
+modules, now in oracle/providers. Its own coverage still places target
+selection and edit proof in Rust. Refreshing the changed Forma files
+and Plan schema rows left all four joined K inputs byte identical. The
+updated public row iterator is outside the reachable Plan decoder.

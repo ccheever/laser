@@ -1,0 +1,17 @@
+record Row:
+	w0: u64
+	w1: u64
+	w2: u64
+	w3: u64
+	w4: u64
+	w5: u64
+	w6: u64
+	w7: u64
+	w8: u64
+record Twice:
+	a: Row
+	ok: bool
+	b: Row
+@export_abi
+pub fn duplicate(r: Row) -> Twice:
+	return Twice(a: r, ok: true, b: r)

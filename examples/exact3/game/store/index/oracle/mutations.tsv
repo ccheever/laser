@@ -1,0 +1,19 @@
+idxpage	sparse_root	let root=as_u64(index>>25)	let root=as_u64(index>>24)
+idxpage	sparse_row	page<<16)|as_u64(index&511)	page<<16)|as_u64(index&255)
+idxpage	sparse_add	if live==65535: return 65536	if live>=65534: return 65536
+idxpage	sparse_underflow	if live==0: return 65537	if live<=1: return 65537
+idxstage	stage_contract	if capacity>n*4	if capacity>=n*4
+idxstage	stage_compact	free*4>held*3	free*4>=held*3
+idxstage	stage_capacity	n>limit/4: return 2	n>=limit/4: return 2
+idxstage	stage_ratio	free>limit/4 or held>limit/3	free>=limit/4 or held>limit/3
+idxslot	index_reuse	if added<free:	if added+1<free:
+idxslot	index_limit	if held>limit-added	if held>=limit-added
+idxslot	band_count	let other=total-before	let other=total
+idxslot	band_limit	if after>limit-other	if after>=limit-other
+idxdense	arrival_quotient	width=20	width=19
+idxdense	arrival_floor	if count<32: return false	if count<=32: return false
+idxdense	arrival_ceiling	(held-1)/width<count	held/width<count
+idxmap	epoch_match	editing and state[0]==value	editing and state[0]!=value
+idxmap	epoch_rebuild	if rebuild!=0: return 2	if rebuild==0: return 2
+idxmap	epoch_publish	if not current: return 0	if current: return 0
+idxmap	epoch_peak	if value>state[3]: state[3]=value	if value<state[3]: state[3]=value

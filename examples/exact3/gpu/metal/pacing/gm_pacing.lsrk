@@ -1,0 +1,51 @@
+// Positive finite IEEE binary32 encodings are ordered as unsigned words.
+@export_abi
+pub fn gm_pacing_latency(bits: u32) -> bool:
+	return bits>=0x3f800000 and bits<=0x40000000
+
+@export_abi
+pub fn gm_pacing_rate(present: bool, bits: u32, edit range: Slice[u32]) -> u32:
+	var rate: u32=0
+	if present: rate=bits
+	range[0]=rate
+	range[1]=rate
+	range[2]=rate
+	return 3
+
+// Slot words: pending serial (zero absent), awaiting resize, idle,
+// paused, delivered, last update, last resume, generation, begun.
+// Action 0 drops the incoming loan, 1 drops and pauses, 2 replaces and
+// wakes, 3 clears both and pauses, 4 puts back, 5 takes the old loan.
+@export_abi
+pub fn gm_pacing_step(edit s: Slice[u64], op: u32, argument, now: u64, stopping, flag: bool) -> u32:
+	if op==0:
+		s[8]=s[8]+1
+		return 0
+	if op==1:
+		if s[3]!=0 and flag: return 1
+		if stopping or s[7]!=argument: return 0
+		s[1]=0
+		s[4]=s[4]+1
+		s[5]=now
+		if s[0]!=0: s[2]=s[2]+1
+		else: s[2]=0
+		if s[2]>=4:
+			s[0]=0
+			s[3]=1
+			return 3
+		s[0]=s[4]
+		return 2
+	if op==2:
+		if stopping or s[3]!=0 or s[4]!=argument: return 0
+		s[1]=0
+		if flag: s[1]=1
+		s[0]=argument
+		return 4
+	if op==3: s[3]=1
+	if op==4:
+		s[2]=0
+		s[3]=0
+		s[6]=now
+	if op!=4 or flag: s[7]=s[7]+1
+	s[0]=0
+	return 5

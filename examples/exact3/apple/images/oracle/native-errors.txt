@@ -1,0 +1,237 @@
+error[E0308]: mismatched types
+   --> apple/images/src/input_order_tests.rs:105:56
+    |
+105 |     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                   ---- ^^^^ expected `bool`, found `Option<_>`
+    |                                                   |
+    |                                                   arguments to this method are incorrect
+    |
+    = note: expected type `bool`
+               found enum `std::option::Option<_>`
+note: method defined here
+   --> apple/images/src/lib.rs:256:8
+    |
+256 |     fn take(&mut self, accessible: bool) -> *mut c_void {
+    |        ^^^^            ----------------
+note: the `take` call is resolved to the method in `ImageSession`, shadowing the method of the same name on trait `std::iter::Iterator`
+   --> apple/images/src/input_order_tests.rs:105:51
+    |
+105 |     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                   ^^^^ refers to `ImageSession::take`
+    = note: additionally, there are 2 other available methods that aren't in scope
+help: use `Option::is_some` to test if the `Option` has a value
+    |
+105 |     let revision = unsafe { Box::from_raw(session.take(None.is_some()).cast::<Revision>()) };
+    |                                                            ++++++++++
+help: you might have meant to call one of the other methods; you can use the fully-qualified path to call one of them explicitly
+    |
+105 -     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+105 +     let revision = unsafe { Box::from_raw(<_ as std::iter::Iterator>::take(session, None).cast::<Revision>()) };
+    |
+105 -     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+105 +     let revision = unsafe { Box::from_raw(<_ as std::io::Read>::take(session, None).cast::<Revision>()) };
+    |
+105 -     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+105 +     let revision = unsafe { Box::from_raw(<_ as exact_apple_session::LifecyclePublisher<_>>::take(&mut session, None).cast::<Revision>()) };
+    |
+
+error[E0308]: mismatched types
+   --> apple/images/src/input_order_tests.rs:194:33
+    |
+194 |     let revision = session.take(None).cast::<Revision>();
+    |                            ---- ^^^^ expected `bool`, found `Option<_>`
+    |                            |
+    |                            arguments to this method are incorrect
+    |
+    = note: expected type `bool`
+               found enum `std::option::Option<_>`
+note: method defined here
+   --> apple/images/src/lib.rs:256:8
+    |
+256 |     fn take(&mut self, accessible: bool) -> *mut c_void {
+    |        ^^^^            ----------------
+note: the `take` call is resolved to the method in `ImageSession`, shadowing the method of the same name on trait `std::iter::Iterator`
+   --> apple/images/src/input_order_tests.rs:194:28
+    |
+194 |     let revision = session.take(None).cast::<Revision>();
+    |                            ^^^^ refers to `ImageSession::take`
+    = note: additionally, there are 2 other available methods that aren't in scope
+help: use `Option::is_some` to test if the `Option` has a value
+    |
+194 |     let revision = session.take(None.is_some()).cast::<Revision>();
+    |                                     ++++++++++
+help: you might have meant to call one of the other methods; you can use the fully-qualified path to call one of them explicitly
+    |
+194 -     let revision = session.take(None).cast::<Revision>();
+194 +     let revision = <_ as std::iter::Iterator>::take(session, None).cast::<Revision>();
+    |
+194 -     let revision = session.take(None).cast::<Revision>();
+194 +     let revision = <_ as std::io::Read>::take(session, None).cast::<Revision>();
+    |
+194 -     let revision = session.take(None).cast::<Revision>();
+194 +     let revision = <_ as exact_apple_session::LifecyclePublisher<_>>::take(&mut session, None).cast::<Revision>();
+    |
+
+error[E0308]: mismatched types
+   --> apple/images/src/input_order_tests.rs:252:63
+    |
+252 |         let publication = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                          ---- ^^^^ expected `bool`, found `Option<_>`
+    |                                                          |
+    |                                                          arguments to this method are incorrect
+    |
+    = note: expected type `bool`
+               found enum `std::option::Option<_>`
+note: method defined here
+   --> apple/images/src/lib.rs:256:8
+    |
+256 |     fn take(&mut self, accessible: bool) -> *mut c_void {
+    |        ^^^^            ----------------
+note: the `take` call is resolved to the method in `ImageSession`, shadowing the method of the same name on trait `std::iter::Iterator`
+   --> apple/images/src/input_order_tests.rs:252:58
+    |
+252 |         let publication = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                          ^^^^ refers to `ImageSession::take`
+    = note: additionally, there are 2 other available methods that aren't in scope
+help: use `Option::is_some` to test if the `Option` has a value
+    |
+252 |         let publication = unsafe { Box::from_raw(session.take(None.is_some()).cast::<Revision>()) };
+    |                                                                   ++++++++++
+help: you might have meant to call one of the other methods; you can use the fully-qualified path to call one of them explicitly
+    |
+252 -         let publication = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+252 +         let publication = unsafe { Box::from_raw(<_ as std::iter::Iterator>::take(session, None).cast::<Revision>()) };
+    |
+252 -         let publication = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+252 +         let publication = unsafe { Box::from_raw(<_ as std::io::Read>::take(session, None).cast::<Revision>()) };
+    |
+252 -         let publication = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+252 +         let publication = unsafe { Box::from_raw(<_ as exact_apple_session::LifecyclePublisher<_>>::take(&mut session, None).cast::<Revision>()) };
+    |
+
+error[E0308]: mismatched types
+   --> apple/images/src/input_order_tests.rs:336:60
+    |
+336 |         let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                       ---- ^^^^ expected `bool`, found `Option<_>`
+    |                                                       |
+    |                                                       arguments to this method are incorrect
+    |
+    = note: expected type `bool`
+               found enum `std::option::Option<_>`
+note: method defined here
+   --> apple/images/src/lib.rs:256:8
+    |
+256 |     fn take(&mut self, accessible: bool) -> *mut c_void {
+    |        ^^^^            ----------------
+note: the `take` call is resolved to the method in `ImageSession`, shadowing the method of the same name on trait `std::iter::Iterator`
+   --> apple/images/src/input_order_tests.rs:336:55
+    |
+336 |         let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                       ^^^^ refers to `ImageSession::take`
+    = note: additionally, there are 2 other available methods that aren't in scope
+help: use `Option::is_some` to test if the `Option` has a value
+    |
+336 |         let revision = unsafe { Box::from_raw(session.take(None.is_some()).cast::<Revision>()) };
+    |                                                                ++++++++++
+help: you might have meant to call one of the other methods; you can use the fully-qualified path to call one of them explicitly
+    |
+336 -         let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+336 +         let revision = unsafe { Box::from_raw(<_ as std::iter::Iterator>::take(session, None).cast::<Revision>()) };
+    |
+336 -         let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+336 +         let revision = unsafe { Box::from_raw(<_ as std::io::Read>::take(session, None).cast::<Revision>()) };
+    |
+336 -         let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+336 +         let revision = unsafe { Box::from_raw(<_ as exact_apple_session::LifecyclePublisher<_>>::take(&mut session, None).cast::<Revision>()) };
+    |
+
+error[E0308]: mismatched types
+   --> apple/images/src/input_order_tests.rs:420:64
+    |
+420 |             let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                           ---- ^^^^ expected `bool`, found `Option<_>`
+    |                                                           |
+    |                                                           arguments to this method are incorrect
+    |
+    = note: expected type `bool`
+               found enum `std::option::Option<_>`
+note: method defined here
+   --> apple/images/src/lib.rs:256:8
+    |
+256 |     fn take(&mut self, accessible: bool) -> *mut c_void {
+    |        ^^^^            ----------------
+note: the `take` call is resolved to the method in `ImageSession`, shadowing the method of the same name on trait `std::iter::Iterator`
+   --> apple/images/src/input_order_tests.rs:420:59
+    |
+420 |             let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                           ^^^^ refers to `ImageSession::take`
+    = note: additionally, there are 2 other available methods that aren't in scope
+help: use `Option::is_some` to test if the `Option` has a value
+    |
+420 |             let revision = unsafe { Box::from_raw(session.take(None.is_some()).cast::<Revision>()) };
+    |                                                                    ++++++++++
+help: you might have meant to call one of the other methods; you can use the fully-qualified path to call one of them explicitly
+    |
+420 -             let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+420 +             let revision = unsafe { Box::from_raw(<_ as std::iter::Iterator>::take(session, None).cast::<Revision>()) };
+    |
+420 -             let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+420 +             let revision = unsafe { Box::from_raw(<_ as std::io::Read>::take(session, None).cast::<Revision>()) };
+    |
+420 -             let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+420 +             let revision = unsafe { Box::from_raw(<_ as exact_apple_session::LifecyclePublisher<_>>::take(&mut session, None).cast::<Revision>()) };
+    |
+
+error[E0308]: mismatched types
+   --> apple/images/src/input_order_tests.rs:498:56
+    |
+498 |     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                   ---- ^^^^ expected `bool`, found `Option<_>`
+    |                                                   |
+    |                                                   arguments to this method are incorrect
+    |
+    = note: expected type `bool`
+               found enum `std::option::Option<_>`
+note: method defined here
+   --> apple/images/src/lib.rs:256:8
+    |
+256 |     fn take(&mut self, accessible: bool) -> *mut c_void {
+    |        ^^^^            ----------------
+note: the `take` call is resolved to the method in `ImageSession`, shadowing the method of the same name on trait `std::iter::Iterator`
+   --> apple/images/src/input_order_tests.rs:498:51
+    |
+498 |     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+    |                                                   ^^^^ refers to `ImageSession::take`
+    = note: additionally, there are 2 other available methods that aren't in scope
+help: use `Option::is_some` to test if the `Option` has a value
+    |
+498 |     let revision = unsafe { Box::from_raw(session.take(None.is_some()).cast::<Revision>()) };
+    |                                                            ++++++++++
+help: you might have meant to call one of the other methods; you can use the fully-qualified path to call one of them explicitly
+    |
+498 -     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+498 +     let revision = unsafe { Box::from_raw(<_ as std::iter::Iterator>::take(session, None).cast::<Revision>()) };
+    |
+498 -     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+498 +     let revision = unsafe { Box::from_raw(<_ as std::io::Read>::take(session, None).cast::<Revision>()) };
+    |
+498 -     let revision = unsafe { Box::from_raw(session.take(None).cast::<Revision>()) };
+498 +     let revision = unsafe { Box::from_raw(<_ as exact_apple_session::LifecyclePublisher<_>>::take(&mut session, None).cast::<Revision>()) };
+    |
+
+error[E0502]: cannot borrow `self.shown.scene.header.revision` as immutable because it is also borrowed as mutable
+   --> apple/images/src/navigation_tests.rs:127:13
+    |
+116 |         let engine = self.session().base.engine().unwrap();
+    |                      ---- mutable borrow occurs here
+...
+127 |             self.shown.scene.header.revision, turn.cause, turn.verdict
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ---------- mutable borrow later used here
+    |             |
+    |             immutable borrow occurs here
+
+Some errors have detailed explanations: E0308, E0502.
+For more information about an error, try `rustc --explain E0308`.
+error: could not compile `exact-apple-images` (lib test) due to 7 previous errors
+warning: build failed, waiting for other jobs to finish...

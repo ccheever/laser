@@ -1,0 +1,42 @@
+fn lct_single(bits: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=base_display(bits: as_u64(as_u32(bits)), single: true, json: false, edit dst: buf.as_mut_slice())
+	if n<0: return false
+	return base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos)
+
+fn lct_effect(kind, a, b: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if kind==3: return base_append(s: b"filter:blur(0px)", edit dst:, edit state: pos)
+	if kind==4: return base_append(s: b"backdrop-filter:blur(1px)", edit dst:, edit state: pos)
+	if kind==5: return base_append(s: b"rotate:0deg", edit dst:, edit state: pos)
+	if kind==6: return base_append(s: b"scale:1", edit dst:, edit state: pos)
+	if kind==7: return base_append(s: b"transform:translateX(0px)", edit dst:, edit state: pos)
+	if kind!=8: return false
+	if not base_append(s: b"translate:", edit dst:, edit state: pos): return false
+	if not lct_single(bits: a, edit dst:, edit pos:): return false
+	if not base_append(s: b"px ", edit dst:, edit state: pos): return false
+	if not lct_single(bits: b, edit dst:, edit pos:): return false
+	return base_append(s: b"px", edit dst:, edit state: pos)
+
+// Mixed radix order: seven effects per size, three sizes per display.
+@export_abi
+pub fn lc_controls_effects(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=63 or row.len<7: return false
+	let sizes=b"\x13\x2b\x00\x01\x6f\x13\x91\x57\x2f"
+	let i=3*((index/7)%3)
+	row[0]=as_i32(index/21)
+	row[1]=as_i32(sizes[i])
+	if i!=0: row[1]+=256
+	row[2]=as_i32(sizes[i+1])
+	row[3]=as_i32(sizes[i+2])
+	row[4]=as_i32(index%7)
+	row[5]=0
+	row[6]=0
+	if row[4]==5:
+		row[5]=as_i32(f32_to_bits(f64_to_f32(-11.25)))
+		row[6]=as_i32(f32_to_bits(f64_to_f32(37.5)))
+	if row[4]==6:
+		row[5]=as_i32(f32_to_bits(f64_to_f32(63.0)))
+		row[6]=as_i32(f32_to_bits(f64_to_f32(-19.0)))
+	return true

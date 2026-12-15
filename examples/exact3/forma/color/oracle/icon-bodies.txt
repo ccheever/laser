@@ -1,0 +1,9 @@
+forma app
+---
+forma app|icons|  plain = icon(sf "abc")|  plain = x|  pair.name = icon(material "bbb")|  good.name = icon(svg "a.svg")|  x.a = icon(sf "a")|    when a=x: icon(sf "b")
+---
+forma app|theme|  a.b = blue|  c: icon = red|  foo = icon(sf "ab")|icons|  a.b = icon(sf "abc")|  a.x: color = red
+---
+forma app|icons|  icon.x = icon.y|  icon.y = icon.z|  icon.z = icon.y|  icon.y = icon(sf "pair")|  icon.y = icon(sf "second")|  icon.a = icon.x
+---
+forma app|icons|  icon.x = icon.y|  icon.y = icon.x|  icon.z = icon.y|  icon.loop = icon.loop

@@ -1,0 +1,49 @@
+[package]
+name = "toml-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+
+[[bin]]
+name = "vectors"
+path = "vectors.rs"
+
+[dependencies]
+toml = "=1.2.3"
+serde = { version = "1", features = ["derive"] }
+
+[[bin]]
+name = "compare"
+path = "compare.rs"
+
+[features]
+memory = []
+
+[[bin]]
+name = "timing"
+path = "bench.rs"
+
+[[bin]]
+name = "width"
+path = "width.rs"
+
+[[bin]]
+name = "schema"
+path = "schema.rs"
+
+[[bin]]
+name = "render"
+path = "render.rs"
+
+[[bin]]
+name = "maps"
+path = "maps.rs"
+
+[[bin]]
+name = "escapes"
+path = "escapes.rs"
+
+[[bin]]
+name = "encode"
+path = "encode.rs"

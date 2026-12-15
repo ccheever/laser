@@ -1,0 +1,438 @@
+fh_descriptor_count 0 2
+fh_descriptor_count 1 3
+fh_descriptor_count 2 4
+fh_descriptor_count 31 33
+fh_descriptor_count 32 34
+fh_descriptor_count 33 35
+fh_descriptor_count 4294967296 4294967298
+fh_descriptor_count 9223372036854775807 9223372036854775809
+fh_descriptor_same 0 0 0 0 true
+fh_descriptor_same 0 0 0 1 false
+fh_descriptor_same 0 0 1 0 false
+fh_descriptor_same 0 0 1 1 false
+fh_descriptor_same 1 3 1 3 true
+fh_descriptor_same 1 3 1 2 false
+fh_descriptor_same 1 3 0 3 false
+fh_descriptor_same 1 3 0 2 false
+fh_descriptor_same 18446744073709551615 4294967296 18446744073709551615 4294967296 true
+fh_descriptor_same 18446744073709551615 4294967296 18446744073709551615 4294967297 false
+fh_descriptor_same 18446744073709551615 4294967296 18446744073709551614 4294967296 false
+fh_descriptor_same 18446744073709551615 4294967296 18446744073709551614 4294967297 false
+fh_descriptor 0 0 0 3 false 0
+fh_descriptor 0 0 0 3 true 0
+fh_descriptor 0 0 2 3 false 0
+fh_descriptor 0 0 2 3 true 0
+fh_descriptor 0 0 3 3 false 0
+fh_descriptor 0 0 3 3 true 0
+fh_descriptor 0 0 4 3 false 0
+fh_descriptor 0 0 4 3 true 0
+fh_descriptor 0 0 18446744073709551615 3 false 0
+fh_descriptor 0 0 18446744073709551615 3 true 0
+fh_descriptor 1 0 0 3 false 2
+fh_descriptor 1 0 0 3 true 1
+fh_descriptor 1 0 2 3 false 2
+fh_descriptor 1 0 2 3 true 1
+fh_descriptor 1 0 3 3 false 2
+fh_descriptor 1 0 3 3 true 1
+fh_descriptor 1 0 4 3 false 1
+fh_descriptor 1 0 4 3 true 2
+fh_descriptor 1 0 18446744073709551615 3 false 1
+fh_descriptor 1 0 18446744073709551615 3 true 2
+fh_descriptor 2 3 0 3 false 0
+fh_descriptor 2 3 0 3 true 0
+fh_descriptor 2 3 2 3 false 0
+fh_descriptor 2 3 2 3 true 0
+fh_descriptor 2 3 3 3 false 0
+fh_descriptor 2 3 3 3 true 0
+fh_descriptor 2 3 4 3 false 0
+fh_descriptor 2 3 4 3 true 0
+fh_descriptor 2 3 18446744073709551615 3 false 0
+fh_descriptor 2 3 18446744073709551615 3 true 0
+fh_descriptor 32 31 0 3 false 2
+fh_descriptor 32 31 0 3 true 1
+fh_descriptor 32 31 2 3 false 2
+fh_descriptor 32 31 2 3 true 1
+fh_descriptor 32 31 3 3 false 2
+fh_descriptor 32 31 3 3 true 1
+fh_descriptor 32 31 4 3 false 1
+fh_descriptor 32 31 4 3 true 2
+fh_descriptor 32 31 18446744073709551615 3 false 1
+fh_descriptor 32 31 18446744073709551615 3 true 2
+fh_descriptor 32 32 0 3 false 0
+fh_descriptor 32 32 0 3 true 0
+fh_descriptor 32 32 2 3 false 0
+fh_descriptor 32 32 2 3 true 0
+fh_descriptor 32 32 3 3 false 0
+fh_descriptor 32 32 3 3 true 0
+fh_descriptor 32 32 4 3 false 0
+fh_descriptor 32 32 4 3 true 0
+fh_descriptor 32 32 18446744073709551615 3 false 0
+fh_descriptor 32 32 18446744073709551615 3 true 0
+fh_descriptor 33 32 0 3 false 2
+fh_descriptor 33 32 0 3 true 1
+fh_descriptor 33 32 2 3 false 2
+fh_descriptor 33 32 2 3 true 1
+fh_descriptor 33 32 3 3 false 2
+fh_descriptor 33 32 3 3 true 1
+fh_descriptor 33 32 4 3 false 1
+fh_descriptor 33 32 4 3 true 2
+fh_descriptor 33 32 18446744073709551615 3 false 1
+fh_descriptor 33 32 18446744073709551615 3 true 2
+fh_first_use 0 0 true
+fh_first_use 0 1 true
+fh_first_use 0 2 true
+fh_first_use 0 31 true
+fh_first_use 0 32 true
+fh_first_use 0 33 true
+fh_first_use 0 4294967296 true
+fh_first_use 0 9223372036854775807 true
+fh_first_use 1 0 false
+fh_first_use 1 1 true
+fh_first_use 1 2 true
+fh_first_use 1 31 true
+fh_first_use 1 32 true
+fh_first_use 1 33 true
+fh_first_use 1 4294967296 true
+fh_first_use 1 9223372036854775807 true
+fh_first_use 2 0 false
+fh_first_use 2 1 false
+fh_first_use 2 2 true
+fh_first_use 2 31 true
+fh_first_use 2 32 true
+fh_first_use 2 33 true
+fh_first_use 2 4294967296 true
+fh_first_use 2 9223372036854775807 true
+fh_first_use 31 0 false
+fh_first_use 31 1 false
+fh_first_use 31 2 false
+fh_first_use 31 31 true
+fh_first_use 31 32 true
+fh_first_use 31 33 true
+fh_first_use 31 4294967296 true
+fh_first_use 31 9223372036854775807 true
+fh_first_use 32 0 false
+fh_first_use 32 1 false
+fh_first_use 32 2 false
+fh_first_use 32 31 false
+fh_first_use 32 32 true
+fh_first_use 32 33 true
+fh_first_use 32 4294967296 true
+fh_first_use 32 9223372036854775807 true
+fh_first_use 33 0 false
+fh_first_use 33 1 false
+fh_first_use 33 2 false
+fh_first_use 33 31 false
+fh_first_use 33 32 false
+fh_first_use 33 33 true
+fh_first_use 33 4294967296 true
+fh_first_use 33 9223372036854775807 true
+fh_first_use 4294967296 0 false
+fh_first_use 4294967296 1 false
+fh_first_use 4294967296 2 false
+fh_first_use 4294967296 31 false
+fh_first_use 4294967296 32 false
+fh_first_use 4294967296 33 false
+fh_first_use 4294967296 4294967296 true
+fh_first_use 4294967296 9223372036854775807 true
+fh_first_use 9223372036854775807 0 false
+fh_first_use 9223372036854775807 1 false
+fh_first_use 9223372036854775807 2 false
+fh_first_use 9223372036854775807 31 false
+fh_first_use 9223372036854775807 32 false
+fh_first_use 9223372036854775807 33 false
+fh_first_use 9223372036854775807 4294967296 false
+fh_first_use 9223372036854775807 9223372036854775807 true
+fh_gather_remaining 0 0 0
+fh_gather_remaining 0 1 18446744073709551615
+fh_gather_remaining 0 2 18446744073709551615
+fh_gather_remaining 0 31 18446744073709551615
+fh_gather_remaining 0 32 18446744073709551615
+fh_gather_remaining 0 33 18446744073709551615
+fh_gather_remaining 0 4294967296 18446744073709551615
+fh_gather_remaining 0 9223372036854775807 18446744073709551615
+fh_gather_remaining 1 0 1
+fh_gather_remaining 1 1 0
+fh_gather_remaining 1 2 18446744073709551615
+fh_gather_remaining 1 31 18446744073709551615
+fh_gather_remaining 1 32 18446744073709551615
+fh_gather_remaining 1 33 18446744073709551615
+fh_gather_remaining 1 4294967296 18446744073709551615
+fh_gather_remaining 1 9223372036854775807 18446744073709551615
+fh_gather_remaining 2 0 2
+fh_gather_remaining 2 1 1
+fh_gather_remaining 2 2 0
+fh_gather_remaining 2 31 18446744073709551615
+fh_gather_remaining 2 32 18446744073709551615
+fh_gather_remaining 2 33 18446744073709551615
+fh_gather_remaining 2 4294967296 18446744073709551615
+fh_gather_remaining 2 9223372036854775807 18446744073709551615
+fh_gather_remaining 31 0 31
+fh_gather_remaining 31 1 30
+fh_gather_remaining 31 2 29
+fh_gather_remaining 31 31 0
+fh_gather_remaining 31 32 18446744073709551615
+fh_gather_remaining 31 33 18446744073709551615
+fh_gather_remaining 31 4294967296 18446744073709551615
+fh_gather_remaining 31 9223372036854775807 18446744073709551615
+fh_gather_remaining 32 0 32
+fh_gather_remaining 32 1 31
+fh_gather_remaining 32 2 30
+fh_gather_remaining 32 31 1
+fh_gather_remaining 32 32 0
+fh_gather_remaining 32 33 18446744073709551615
+fh_gather_remaining 32 4294967296 18446744073709551615
+fh_gather_remaining 32 9223372036854775807 18446744073709551615
+fh_gather_remaining 33 0 33
+fh_gather_remaining 33 1 32
+fh_gather_remaining 33 2 31
+fh_gather_remaining 33 31 2
+fh_gather_remaining 33 32 1
+fh_gather_remaining 33 33 0
+fh_gather_remaining 33 4294967296 18446744073709551615
+fh_gather_remaining 33 9223372036854775807 18446744073709551615
+fh_gather_remaining 4294967296 0 4294967296
+fh_gather_remaining 4294967296 1 4294967295
+fh_gather_remaining 4294967296 2 4294967294
+fh_gather_remaining 4294967296 31 4294967265
+fh_gather_remaining 4294967296 32 4294967264
+fh_gather_remaining 4294967296 33 4294967263
+fh_gather_remaining 4294967296 4294967296 0
+fh_gather_remaining 4294967296 9223372036854775807 18446744073709551615
+fh_gather_remaining 9223372036854775807 0 9223372036854775807
+fh_gather_remaining 9223372036854775807 1 9223372036854775806
+fh_gather_remaining 9223372036854775807 2 9223372036854775805
+fh_gather_remaining 9223372036854775807 31 9223372036854775776
+fh_gather_remaining 9223372036854775807 32 9223372036854775775
+fh_gather_remaining 9223372036854775807 33 9223372036854775774
+fh_gather_remaining 9223372036854775807 4294967296 9223372032559808511
+fh_gather_remaining 9223372036854775807 9223372036854775807 0
+fh_retire 0 0 0 false false 0
+fh_retire 0 0 16777216 false false 0
+fh_retire 0 0 16777217 false false 2
+fh_retire 0 0 0 false true 2
+fh_retire 0 0 16777216 false true 2
+fh_retire 0 0 16777217 false true 2
+fh_retire 0 0 0 true false 0
+fh_retire 0 0 16777216 true false 0
+fh_retire 0 0 16777217 true false 2
+fh_retire 0 0 0 true true 2
+fh_retire 0 0 16777216 true true 2
+fh_retire 0 0 16777217 true true 2
+fh_retire 1 0 0 false false 0
+fh_retire 1 0 16777216 false false 0
+fh_retire 1 0 16777217 false false 3
+fh_retire 1 1 16777215 false false 0
+fh_retire 1 1 16777216 false false 1
+fh_retire 1 16777216 16777217 false false 3
+fh_retire 1 0 0 false true 2
+fh_retire 1 0 16777216 false true 2
+fh_retire 1 0 16777217 false true 3
+fh_retire 1 1 16777215 false true 2
+fh_retire 1 1 16777216 false true 3
+fh_retire 1 16777216 16777217 false true 3
+fh_retire 1 0 0 true false 0
+fh_retire 1 0 16777216 true false 0
+fh_retire 1 0 16777217 true false 2
+fh_retire 1 1 16777215 true false 0
+fh_retire 1 1 16777216 true false 0
+fh_retire 1 16777216 16777217 true false 2
+fh_retire 1 0 0 true true 2
+fh_retire 1 0 16777216 true true 2
+fh_retire 1 0 16777217 true true 2
+fh_retire 1 1 16777215 true true 2
+fh_retire 1 1 16777216 true true 2
+fh_retire 1 16777216 16777217 true true 2
+fh_retire 2 0 0 false false 0
+fh_retire 2 0 16777216 false false 0
+fh_retire 2 0 16777217 false false 3
+fh_retire 2 1 16777215 false false 0
+fh_retire 2 1 16777216 false false 1
+fh_retire 2 16777216 16777217 false false 3
+fh_retire 2 0 0 false true 2
+fh_retire 2 0 16777216 false true 2
+fh_retire 2 0 16777217 false true 3
+fh_retire 2 1 16777215 false true 2
+fh_retire 2 1 16777216 false true 3
+fh_retire 2 16777216 16777217 false true 3
+fh_retire 2 0 0 true false 0
+fh_retire 2 0 16777216 true false 0
+fh_retire 2 0 16777217 true false 2
+fh_retire 2 1 16777215 true false 0
+fh_retire 2 1 16777216 true false 0
+fh_retire 2 16777216 16777217 true false 2
+fh_retire 2 0 0 true true 2
+fh_retire 2 0 16777216 true true 2
+fh_retire 2 0 16777217 true true 2
+fh_retire 2 1 16777215 true true 2
+fh_retire 2 1 16777216 true true 2
+fh_retire 2 16777216 16777217 true true 2
+fh_retire 3 0 0 false false 0
+fh_retire 3 0 16777216 false false 0
+fh_retire 3 0 16777217 false false 3
+fh_retire 3 1 16777215 false false 0
+fh_retire 3 1 16777216 false false 1
+fh_retire 3 16777216 16777217 false false 3
+fh_retire 3 0 0 false true 2
+fh_retire 3 0 16777216 false true 2
+fh_retire 3 0 16777217 false true 3
+fh_retire 3 1 16777215 false true 2
+fh_retire 3 1 16777216 false true 3
+fh_retire 3 16777216 16777217 false true 3
+fh_retire 3 0 0 true false 0
+fh_retire 3 0 16777216 true false 0
+fh_retire 3 0 16777217 true false 2
+fh_retire 3 1 16777215 true false 0
+fh_retire 3 1 16777216 true false 0
+fh_retire 3 16777216 16777217 true false 2
+fh_retire 3 0 0 true true 2
+fh_retire 3 0 16777216 true true 2
+fh_retire 3 0 16777217 true true 2
+fh_retire 3 1 16777215 true true 2
+fh_retire 3 1 16777216 true true 2
+fh_retire 3 16777216 16777217 true true 2
+fh_retire 4 0 0 false false 1
+fh_retire 4 0 16777216 false false 1
+fh_retire 4 0 16777217 false false 3
+fh_retire 4 1 16777215 false false 1
+fh_retire 4 1 16777216 false false 1
+fh_retire 4 16777216 16777217 false false 3
+fh_retire 4 0 0 false true 3
+fh_retire 4 0 16777216 false true 3
+fh_retire 4 0 16777217 false true 3
+fh_retire 4 1 16777215 false true 3
+fh_retire 4 1 16777216 false true 3
+fh_retire 4 16777216 16777217 false true 3
+fh_retire 4 0 0 true false 0
+fh_retire 4 0 16777216 true false 0
+fh_retire 4 0 16777217 true false 2
+fh_retire 4 1 16777215 true false 0
+fh_retire 4 1 16777216 true false 0
+fh_retire 4 16777216 16777217 true false 2
+fh_retire 4 0 0 true true 2
+fh_retire 4 0 16777216 true true 2
+fh_retire 4 0 16777217 true true 2
+fh_retire 4 1 16777215 true true 2
+fh_retire 4 1 16777216 true true 2
+fh_retire 4 16777216 16777217 true true 2
+fh_retire 5 0 0 false false 1
+fh_retire 5 0 16777216 false false 1
+fh_retire 5 0 16777217 false false 3
+fh_retire 5 1 16777215 false false 1
+fh_retire 5 1 16777216 false false 1
+fh_retire 5 16777216 16777217 false false 3
+fh_retire 5 0 0 false true 3
+fh_retire 5 0 16777216 false true 3
+fh_retire 5 0 16777217 false true 3
+fh_retire 5 1 16777215 false true 3
+fh_retire 5 1 16777216 false true 3
+fh_retire 5 16777216 16777217 false true 3
+fh_retire 5 0 0 true false 1
+fh_retire 5 0 16777216 true false 1
+fh_retire 5 0 16777217 true false 3
+fh_retire 5 1 16777215 true false 1
+fh_retire 5 1 16777216 true false 1
+fh_retire 5 16777216 16777217 true false 3
+fh_retire 5 0 0 true true 3
+fh_retire 5 0 16777216 true true 3
+fh_retire 5 0 16777217 true true 3
+fh_retire 5 1 16777215 true true 3
+fh_retire 5 1 16777216 true true 3
+fh_retire 5 16777216 16777217 true true 3
+fh_retire 1 1 18446744073709551614 true false 2
+fh_retire 1 0 18446744073709551614 true false 2
+fh_retire 4 14711126 8891038 false false 1
+fh_retire 1 4513943 14714062 false false 1
+fh_retire 5 3225555 15624666 false false 1
+fh_retire 1 4004849 31717248 false false 3
+fh_retire 5 9756795 2539240 false false 1
+fh_retire 3 15772745 4348489 false false 1
+fh_retire 5 13637094 2412216 false false 1
+fh_retire 4 4550222 29875425 false false 3
+fh_retire 1 14585330 31581829 false false 3
+fh_retire 5 53472 23811572 false false 3
+fh_retire 2 16527202 30161389 false false 3
+fh_retire 3 8057686 8507535 false false 0
+fh_retire 2 7799400 3293950 false false 0
+fh_retire 2 9479042 23782458 false false 3
+fh_retire 2 7057723 28055794 false false 3
+fh_retire 3 10830639 23206629 false false 3
+fh_retire 3 1896154 17357690 false false 3
+fh_retire 3 7846189 26015429 false false 3
+fh_retire 5 9824098 7590783 false false 1
+fh_retire 2 13684197 32735824 false false 3
+fh_retire 3 8666390 22719505 false false 3
+fh_retire 3 15182778 28414 false false 0
+fh_retire 2 14715583 31195385 false false 3
+fh_retire 4 4343538 14559867 false false 1
+fh_retire 2 7742394 33405475 false false 3
+fh_retire 3 15376807 27617642 false false 3
+fh_retire 2 14137499 18969406 false false 3
+fh_retire 5 5196793 16879045 false false 3
+fh_retire 3 11153905 21258310 false false 3
+fh_retire 2 5017670 4178414 false false 0
+fh_retire 2 6699352 3213955 false false 0
+fh_retire 5 5933149 32486407 false false 3
+fh_retired_log 0 0 0
+fh_retired_log 0 1 1
+fh_retired_log 0 2 2
+fh_retired_log 0 31 31
+fh_retired_log 0 32 32
+fh_retired_log 0 33 33
+fh_retired_log 0 4294967296 4294967296
+fh_retired_log 0 9223372036854775807 9223372036854775807
+fh_retired_log 1 0 1
+fh_retired_log 1 1 1
+fh_retired_log 1 2 2
+fh_retired_log 1 31 31
+fh_retired_log 1 32 32
+fh_retired_log 1 33 33
+fh_retired_log 1 4294967296 4294967296
+fh_retired_log 1 9223372036854775807 9223372036854775807
+fh_retired_log 2 0 2
+fh_retired_log 2 1 2
+fh_retired_log 2 2 2
+fh_retired_log 2 31 31
+fh_retired_log 2 32 32
+fh_retired_log 2 33 33
+fh_retired_log 2 4294967296 4294967296
+fh_retired_log 2 9223372036854775807 9223372036854775807
+fh_retired_log 31 0 31
+fh_retired_log 31 1 31
+fh_retired_log 31 2 31
+fh_retired_log 31 31 31
+fh_retired_log 31 32 32
+fh_retired_log 31 33 33
+fh_retired_log 31 4294967296 4294967296
+fh_retired_log 31 9223372036854775807 9223372036854775807
+fh_retired_log 32 0 32
+fh_retired_log 32 1 32
+fh_retired_log 32 2 32
+fh_retired_log 32 31 32
+fh_retired_log 32 32 32
+fh_retired_log 32 33 33
+fh_retired_log 32 4294967296 4294967296
+fh_retired_log 32 9223372036854775807 9223372036854775807
+fh_retired_log 33 0 33
+fh_retired_log 33 1 33
+fh_retired_log 33 2 33
+fh_retired_log 33 31 33
+fh_retired_log 33 32 33
+fh_retired_log 33 33 33
+fh_retired_log 33 4294967296 4294967296
+fh_retired_log 33 9223372036854775807 9223372036854775807
+fh_retired_log 4294967296 0 4294967296
+fh_retired_log 4294967296 1 4294967296
+fh_retired_log 4294967296 2 4294967296
+fh_retired_log 4294967296 31 4294967296
+fh_retired_log 4294967296 32 4294967296
+fh_retired_log 4294967296 33 4294967296
+fh_retired_log 4294967296 4294967296 4294967296
+fh_retired_log 4294967296 9223372036854775807 9223372036854775807
+fh_retired_log 9223372036854775807 0 9223372036854775807
+fh_retired_log 9223372036854775807 1 9223372036854775807
+fh_retired_log 9223372036854775807 2 9223372036854775807
+fh_retired_log 9223372036854775807 31 9223372036854775807
+fh_retired_log 9223372036854775807 32 9223372036854775807
+fh_retired_log 9223372036854775807 33 9223372036854775807
+fh_retired_log 9223372036854775807 4294967296 9223372036854775807
+fh_retired_log 9223372036854775807 9223372036854775807 9223372036854775807

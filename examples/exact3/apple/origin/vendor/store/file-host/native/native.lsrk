@@ -1,0 +1,58 @@
+// A partition is FNV-1a-128 over framed segments. Stream a segment
+// across any number of loans. The first loan carries its u64 length.
+// Both returned limbs use the same input pair. PRIME = 2^88 + 315.
+@export_abi
+pub fn fh_partition_segment(account: bool, first: bool, start: bool, length: u64, data: Slice[u8], low: u64, high: u64, upper: bool) -> u64:
+	facets no_gc, fuel
+	var lo=low
+	var hi=high
+	let domain=b"exact.account.v1"
+	let begin=first and start
+	if begin:
+		lo=7113472399480571277
+		hi=7809847782465536322
+	for phase in 0..<3:
+		var count: u32=0
+		if phase==0 and begin and account: count=16
+		if phase==1 and start and (first or account): count=8
+		if phase==2: count=data.len
+		for i in 0..<count:
+			var value: u64=0
+			if phase==0: value=as_u64(domain[i])
+			if phase==1: value=(length>>(as_u64(i)*8))&as_u64(255)
+			if phase==2: value=as_u64(data[i])
+			let mixed=lo^value
+			let bottom=(mixed&as_u64(4294967295))*%315
+			let top=((mixed>>32)*%315)+%(bottom>>32)
+			hi=(hi*%315)+%(mixed<<24)+%(top>>32)
+			lo=mixed*%315
+	if upper: return hi
+	return lo
+
+@export_abi
+pub fn fh_partition_name(leaf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var count=leaf.len
+	if count>=6 and leaf.eq_at(count-6,b".stage"): count=count-6
+	if count==8 and leaf.eq_at(0,b"selector"): return true
+	return fh_core_incarnation(leaf.take(count))
+
+@export_abi
+pub fn fh_partition_forbidden(leaf: Slice[u8]) -> bool:
+	return leaf.len>=6 and leaf.eq_at(leaf.len-6,b".stage")
+
+// A fresh directory was published on the way in. An existing one
+// must repeat the rename pair unless the failure seed skips it.
+@export_abi
+pub fn fh_partition_publish(fresh: bool, parent_only: bool) -> bool:
+	return not fresh and not parent_only
+
+@export_abi
+pub fn fh_partition_clear(fresh: bool, republished: bool) -> bool:
+	return fresh or republished
+
+// Judge directories during inventory, before the first removal.
+// The seed moves this check into the destructive pass.
+@export_abi
+pub fn fh_partition_judge(directory: bool, early: bool, removing: bool) -> bool:
+	return directory and early!=removing

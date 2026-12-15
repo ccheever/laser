@@ -1,0 +1,169 @@
+const ply_max_realtime_chunk: u32=512
+
+@export_abi
+pub fn ply_stream(generation, rate: u32) -> u64:
+	return (as_u64(generation)<<32)|as_u64(rate)
+
+@export_abi
+pub fn ply_configure(previous, rate: u32) -> u64:
+	if rate<8000 or rate>192000: return 0
+	var generation=previous+%1
+	if generation==0: generation=1
+	return ply_stream(generation:, rate:)
+
+@export_abi
+pub fn ply_volume(level: u32, stopped: bool) -> u32:
+	if level>1000: return 65536
+	if stopped: return level|32768
+	return level
+
+@export_abi
+pub fn ply_chunk(remaining: u64) -> u32:
+	if remaining>512: return ply_max_realtime_chunk
+	return as_u32(remaining)
+
+@export_abi
+pub fn ply_render(total: u64, active, rate: u32, busy: bool) -> u32:
+	if total==0: return 0
+	if active==0 or rate!=active: return 2
+	if busy: return 1
+	return 3
+
+@export_abi
+pub fn ply_stereo(left, right: Slice[f32], edit dst: Slice[f32]) -> u32:
+	if left.len!=right.len or dst.len/2<left.len: return 0
+	for i in 0..<left.len:
+		dst[2*i]=left.at(i)
+		dst[2*i+1]=right.at(i)
+	return left.len
+
+// 0 complete, 1 busy, 2 mismatch, 3 try mixer, 4 drain ring,
+// 5 render a block, 6 publish the completed frame count.
+@export_abi
+pub fn ply_callback(total: u64, active, rate, slot, phase: u32, offset: u64, locked, present: bool) -> PlyCallback:
+	var r=PlyCallback(action: 0, offset:, frames: 0)
+	if phase==0:
+		r.action=ply_render(total:, active:, rate:, busy: false)
+		return r
+	if phase==3:
+		r.action=4
+		if not locked: r.action=1
+		else if slot!=rate or not present: r.action=2
+		return r
+	if offset>=total:
+		r.action=6
+		return r
+	r.action=5
+	r.frames=ply_chunk(total-offset)
+	return r
+
+@export_abi
+pub fn ply_channel(edit dst: Slice[f32], src: Slice[f32], at: u32) -> u32:
+	if at>dst.len or src.len>dst.len-at: return 0
+	for i in 0..<src.len:
+		dst[at+i]=src.at(i)
+	return src.len
+
+@export_abi
+pub fn ply_silence_tail(edit dst: Slice[f32], used: u32) -> u32:
+	let zero: f32=0.0
+	if used>=dst.len: return 0
+	for i in used..<dst.len:
+		dst[i]=zero
+	return dst.len-used
+
+@export_abi
+pub fn ply_generation(current, expected: u32) -> bool:
+	return current==expected
+
+// Request an off-thread open, reserve, acquire both locks, then publish.
+// Invalid input and a failed open cannot disturb the active stream.
+@export_abi
+pub fn ply_control(phase, previous, rate: u32, bank: u64, failed: bool) -> PlyControl:
+	let stream=ply_configure(previous:, rate:)
+	var c=PlyControl(action: 0, generation: as_u32(stream>>32), rate:, commands: ply_max_realtime_commands, chunk: ply_max_realtime_chunk, reserve: as_u64(ply_max_batch_bytes), stream:)
+	if stream==0: return c
+	if bank>c.reserve: c.reserve=bank
+	if phase==0: c.action=1
+	else if failed: c.action=2
+	else if phase==1: c.action=3
+	else if phase==3: c.action=4
+	else: c.action=5
+	return c
+
+@export_abi
+pub fn ply_node(hz: u32, invalid: bool) -> u32:
+	if hz==0: return 1
+	if invalid: return 2
+	return 0
+
+@export_abi
+pub fn ply_unpack(bits: u64) -> PlyPair:
+	return PlyPair(first: as_u32(bits>>32), second: as_u32(bits&0xffffffff))
+
+@export_abi
+pub fn ply_unmute(bits: u32) -> PlyPair:
+	return PlyPair(first: bits&32767, second: (bits>>15)&1)
+
+@export_abi
+pub fn ply_pause(bit: u32, paused: bool) -> PlyPair:
+	if paused: return PlyPair(first: 1, second: bit)
+	return PlyPair(first: 0, second: bit^0xffffffff)
+
+@export_abi
+pub fn ply_layout(left, right: u32, planar: bool) -> u32:
+	if not planar: return left/2
+	if left<right: return left
+	return right
+
+@export_abi
+pub fn ply_tail(frames, status, rate: u32, planar: bool) -> PlyPair:
+	if status==2: return PlyPair(first: 0, second: rate)
+	if status==1: return PlyPair(first: 0, second: 0)
+	if planar: return PlyPair(first: frames, second: 0)
+	return PlyPair(first: frames*2, second: 0)
+
+// Only the producer grows a slot. Consumers borrow the posted prefix.
+@export_abi
+pub fn ply_post(q: PlyRing, edit meta: Slice[u64], arrived: u64, src: Slice[u8]) -> PlySlot:
+	var commands: u32=0
+	if src.len>=32:
+		let n=src.read_u32_le(28)
+		if n<=src.len-32: commands=n
+	let queue=ply_admit(q:, bytes: as_u64(src.len), commands:)
+	var s=PlySlot(queue:, index: 0, bytes: src.len, arrived:, action: 0, applied: 0)
+	if queue.status!=0: return s
+	s.index=(q.head+q.count)%q.capacity
+	s.action=1
+	let at=s.index*3
+	meta[at]=arrived
+	meta[at+1]=as_u64(src.len)
+	meta[at+2]=as_u64(commands)
+	return s
+
+@export_abi
+pub fn ply_slot_capacity() -> u32:
+	return 4096
+
+@export_abi
+pub fn ply_consume(q: PlyRing, meta: Slice[u64], queued, room: u64, applied, completion: u32) -> PlySlot:
+	var s=PlySlot(queue: q, index: q.head, bytes: 0, arrived: 0, action: 0, applied:)
+	if completion==1: s.applied+=1
+	if q.count==0: return s
+	let at=q.head*3
+	if meta.at(at+2)>1024:
+		var next=q
+		next.head=(q.head+1)%q.capacity
+		next.count=q.count-1
+		if q.dropped<18446744073709551615: next.dropped=q.dropped+1
+		s.queue=next
+		s.action=2
+		return s
+	s.queue=ply_pop(q:, meta:, queued:)
+	if s.queue.status!=0: return s
+	s.action=2
+	if meta.at(at+1)<=room:
+		s.bytes=as_u32(meta.at(at+1))
+		s.arrived=meta.at(at)
+		s.action=1
+	return s

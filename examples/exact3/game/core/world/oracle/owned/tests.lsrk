@@ -1,0 +1,88 @@
+pub fn test_gc_owned_limits() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 10]=fixed_new()
+	var d: FixedArray[u8, 1024]=fixed_new()
+	if gc_owned_new(edit meta: m.as_mut_slice(), bytes: 1024): return false
+	if gc_owned_new(edit meta: m.as_mut_slice().take_mut(8), bytes: 1024): return false
+	if gc_owned_new(edit meta: m.as_mut_slice().take_mut(9), bytes: 1023): return false
+	if not gc_owned_new(edit meta: m.as_mut_slice().take_mut(9), bytes: 1024): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 6, row: 0, op: 0, value: b""): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 64, op: 0, value: b""): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 3, value: b""): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 1, value: b"x"): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 0, value: b"1234567890abcdef"): return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 0, value: b"1234567890abcd"): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 0, value: b""): return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 1, value: b"e"): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 1, value: b"f"): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 63, op: 2, value: b"x"): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 5, row: 63, value: b"1234567890abcdf"): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 5, row: 63, value: b"1234567890abcd"): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 5, row: 63, value: b"1234567890abcdef"): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 5, row: 64, value: b""): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 6, row: 63, value: b""): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 4, row: 63, value: b""): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 2, dst: 0): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 1, row: 63, op: 2, value: b""): return false
+	if m[6]!=1 or m[7]!=0 or m[8]!=0 or m[1]!=m[5]: return false
+	if not gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 1, row: 63, value: b"1234567890abcde"): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 3, dst: 2): return false
+	if m[8]!=0 or m[5]!=0: return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 3, dst: 0): return false
+	return m[8]==1 and m[1]==0
+
+pub fn test_gc_owned_manual() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 9]=fixed_new()
+	var d: FixedArray[u8, 2048]=fixed_new()
+	m[8]=9
+	if not gc_owned_new(edit meta: m.as_mut_slice(), bytes: 2048): return false
+	if gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 4, dst: 0): return false
+	if gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 0, dst: 3): return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 0, row: 0, op: 0, value: b""): return false
+	if not gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 0, row: 0, value: b""): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 0, dst: 0): return false
+	if gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 3, dst: 0): return false
+	if gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 2, dst: 0): return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 0, row: 0, op: 2, value: b""): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 0, row: 0, op: 2, value: b""): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 3, dst: 0): return false
+	return m[0]==0 and m[6]==1 and m[7]==1 and m[8]==0
+
+pub fn test_gc_owned_layout_and_detach() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 9]=fixed_new()
+	var d: FixedArray[u8, 2048]=fixed_new()
+	if not gc_owned_new(edit meta: m.as_mut_slice(), bytes: 2048): return false
+	if gc_owned_size(data: d.as_slice(), page: 0)!=0: return false
+	if gc_owned_at(page: 2, row: 63)!=2032: return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 0, row: 63, op: 0, value: b"A"): return false
+	if gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 6, row: 63, value: b"A"): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 0, row: 63, op: 3, value: b"B"): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 0, row: 63, op: 2, value: b"B"): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 0, dst: 1): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 3, dst: 1): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 0, dst: 1): return false
+	if gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice().take_mut(2047), col: 2, row: 63, op: 1, value: b"B"): return false
+	if m[0]!=m[2] or m[6]!=1: return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 2, row: 63, op: 1, value: b"B"): return false
+	if not gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 2, row: 63, value: b"AB"): return false
+	if not gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 0, row: 63, value: b"A"): return false
+	return m[6]==2 and d[2032]==3 and d[2033]==65 and d[2034]==66
+
+pub fn test_gc_owned_fragile_release() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 9]=fixed_new()
+	var d: FixedArray[u8, 1024]=fixed_new()
+	if not gc_owned_new(edit meta: m.as_mut_slice(), bytes: 1024): return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 0, op: 0, value: b"abc"): return false
+	if not gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 5, row: 0, value: b"abc"): return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 0, op: 2, value: b""): return false
+	if m[7]!=0 or m[8]!=1: return false
+	if not gc_owned_edit(edit meta: m.as_mut_slice(), edit data: d.as_mut_slice(), col: 5, row: 0, op: 0, value: b""): return false
+	if not gc_owned_share(edit meta: m.as_mut_slice(), data: d.as_slice(), src: 3, dst: 2): return false
+	if m[5]!=0 or m[6]!=2 or m[7]!=0 or m[8]!=2: return false
+	// A corrupt length must never let a comparison read the next tag.
+	m[5]=1
+	d[0]=17
+	return not gc_owned_equal(meta: m.as_slice(), data: d.as_slice(), col: 5, row: 0, value: b"abc\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")

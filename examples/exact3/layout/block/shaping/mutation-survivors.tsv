@@ -1,0 +1,7 @@
+file	line	was	became	reason
+cache.lsrk	83	>	>=	At equality both saturating subtraction and subtracting equal quantities yield zero.
+cache.lsrk	163	>	>=	When the growth request equals 1025 the assignment leaves it unchanged.
+glyphs.lsrk	25	>	>=	Subtracting exactly one poll budget from at gives start at equality.
+glyphs.lsrk	52	false	true	The deterministic layout API consumes the supplied byte range directly. It never reads optional shared identity.
+shaper.lsrk	8	<=	<	At equality at+limit equals n.
+shaper.lsrk	31	<	<=	At equality lb_batch_end(held,n,32) returns n, which already equals held.

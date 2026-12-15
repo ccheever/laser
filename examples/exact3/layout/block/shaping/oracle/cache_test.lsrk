@@ -1,0 +1,62 @@
+fn lb_test_hash(h,v: u64) -> u64:
+	return (h*%0x100000001b3)^v
+
+fn lb_test_cache(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,14354]=fixed_new()
+	var ev: FixedArray[u32,1027]=fixed_new()
+	if lb_cache_open(edit s: s.as_mut_slice(),explicit: true,budget: lb_sh_u64(r: row,p: 4))!=0: return false
+	var p: u32=12
+	var h: u64=0
+	var count: u32=0
+	while p<row.len:
+		let n=row.read_u32_le(p)
+		let bytes=row.tail(p+4)
+		for j in 0..<n:
+			if lb_cache_apply(row: bytes,edit s: s.as_mut_slice(),edit events: ev.as_mut_slice())!=0: return false
+			let m=ev[2]+3
+			for i in 0..<m: h=lb_test_hash(h:,v: as_u64(ev[i]))
+			for i in 0..<4: h=lb_test_hash(h:,v: s[i])
+			count+=1
+		p+=72
+	let len=as_u32(s[0])
+	if lb_cache_close(edit s: s.as_mut_slice())!=len: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0: return false
+	dst[0]=as_u32(h)
+	dst[1]=as_u32(h>>32)
+	dst[2]=count
+	return true
+
+@export_abi
+pub fn lb_shaping_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<16: dst[i]=0
+	let op=row.read_u32_le(0)
+	if op==0: return lb_test_cache(row:,edit dst:)
+	if op==1:
+		let h=lb_cache_mix(row:)
+		dst[0]=as_u32(h)
+		dst[1]=as_u32(h>>32)
+		return true
+	if op==6:
+		let n=(row.len-36)/2
+		let bytes=row.tail(36)
+		return lb_batch_text(row:,a: bytes.take(n),b: bytes.tail(n),origin: row.read_u32_le(16),edit dst:)
+	if op==8: return lb_test_glyphs(row:,edit dst:)
+	return lb_batch_dispatch(row:,edit dst:)
+
+fn lb_test_glyphs(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,20480]=fixed_new()
+	var flags: FixedArray[u8,8192]=fixed_new()
+	let bytes=row.tail(52)
+	if not lb_batch_glyphs(row:,text: bytes.take(row.read_u32_le(48)),origin: row.read_u32_le(44),edit words: words.as_mut_slice(),edit flags: flags.as_mut_slice(),edit dst:): return false
+	let n=dst[4]
+	var h: u64=0
+	for i in 0..<n:
+		for j in 0..<5: h=lb_test_hash(h:,v: as_u64(words[i*5+j]))
+		h=lb_test_hash(h:,v: as_u64(flags[i]))
+		h=lb_test_hash(h:,v: as_u64(flags[n+i]))
+	dst[5]=as_u32(h)
+	dst[6]=as_u32(h>>32)
+	return true

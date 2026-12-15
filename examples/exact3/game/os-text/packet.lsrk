@@ -1,0 +1,46 @@
+// A successful try-lock lends the session buffer. A nested call owns a
+// separate initial buffer and must drop it on return, even after growth.
+@export_abi
+pub fn got_scratch(locked: bool) -> u32:
+	if locked: return 0
+	return 16384
+
+// Operation 1 calls the host, growing the loan to s[0] first. Operation 2
+// publishes s[0] bytes. Zero discards the reply. Word 1 counts attempts.
+@export_abi
+pub fn got_packet(edit s: Slice[u32], capacity, written: u32) -> u32:
+	if s[1]==0:
+		s[0]=capacity
+		s[1]=1
+		return 1
+	if written==0: return 0
+	if written<=s[0]:
+		s[0]=written
+		return 2
+	if s[1]!=1 or written>262144: return 0
+	s[0]=written
+	s[1]=2
+	return 1
+
+// Word 2 is the pending effect. Zero starts a call. One tries the mutex.
+// A zero completion means contention or poisoning. Other completions carry
+// the locked buffer size. Two and three call shape and raster respectively.
+// Four publishes the prefix and releases the loan. Five only releases it.
+@export_abi
+pub fn got_web(edit s: Slice[u32], raster: bool, text: Slice[u8], completed: u32) -> u32:
+	facets no_gc, fuel
+	if s[2]==0:
+		if not raster and base_validate(text)!=as_u64(text.len): return 5
+		s[2]=1
+		return 1
+	var capacity=completed
+	if s[2]==1:
+		let fresh=got_scratch(completed!=0)
+		if fresh!=0: capacity=fresh
+		s[3]=fresh
+	let result=got_packet(edit s:, capacity:, written: completed)
+	if result==0: return 5
+	if result==2: return 4
+	s[2]=2
+	if raster: s[2]=3
+	return s[2]

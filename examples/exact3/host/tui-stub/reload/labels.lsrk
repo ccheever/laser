@@ -1,0 +1,71 @@
+// Fixed-width tags index the spellings held by ReloadPhase and OverlayMode.
+// 0xffffffff refuses malformed UTF-8. Writers publish only on success.
+@export_abi
+pub fn tui_phase(raw: Slice[u8]) -> u32:
+	facets fuel
+	if not gr_utf8(raw): return 0xffffffff
+	if gr_eq(a: raw, b: b"compiling"): return 1
+	if gr_eq(a: raw, b: b"staged"): return 2
+	if gr_eq(a: raw, b: b"waiting_for_match"): return 3
+	if gr_eq(a: raw, b: b"applying"): return 4
+	if gr_eq(a: raw, b: b"error"): return 5
+	return 0
+
+@export_abi
+pub fn tui_label(tag: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==0: return gr_put(edit dst:, p: 0, s: b"idle")
+	if tag==1: return gr_put(edit dst:, p: 0, s: b"compiling")
+	if tag==2: return gr_put(edit dst:, p: 0, s: b"staged")
+	if tag==3: return gr_put(edit dst:, p: 0, s: b"waiting_for_match")
+	if tag==4: return gr_put(edit dst:, p: 0, s: b"applying")
+	if tag==5: return gr_put(edit dst:, p: 0, s: b"error")
+	if tag==6: return gr_put(edit dst:, p: 0, s: b"auto")
+	if tag==7: return gr_put(edit dst:, p: 0, s: b"errors-only")
+	if tag==8: return gr_put(edit dst:, p: 0, s: b"off")
+	if tag==9: return gr_put(edit dst:, p: 0, s: b"crypto")
+	if tag==10: return gr_put(edit dst:, p: 0, s: b"net")
+	if tag==11: return gr_put(edit dst:, p: 0, s: b"sqlite")
+	return 0xffffffff
+
+@export_abi
+pub fn tui_profile(net, sqlite: bool) -> u32:
+	if sqlite: return 2
+	if net: return 1
+	return 0
+
+// 0..2 mode, 3 + byte count for a diagnostic, 0xfffffffe for short output.
+// Treat output storage as unpublished after any refusal.
+@export_abi
+pub fn tui_overlay(raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not gr_utf8(raw): return 0xffffffff
+	let tail=raw.tail(gr_skip(s: raw, i: 0))
+	let s=tail.take(gr_trim(tail))
+	if gr_eq(a: s, b: b"auto"): return 0
+	if gr_eq(a: s, b: b"errors-only"): return 1
+	if gr_eq(a: s, b: b"off"): return 2
+	let begin=gr_put(edit dst:, p: 0, s: b"invalid overlay mode ")
+	let after=kh_debug(s:, edit dst:, pos: begin)
+	let n=gr_put(edit dst:, p: after, s: b": expected auto, errors-only, or off")
+	if n>0xfffffffa: return 0xfffffffe
+	return 3+n
+
+@export_abi
+pub fn tui_diagnostic(mask: u32, file: Slice[u8], line, column: u32, id, message: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not gr_utf8(file) or not gr_utf8(id) or not gr_utf8(message): return 0xffffffff
+	var n: u32=0
+	if (mask&1)!=0:
+		n=gr_put(edit dst:, p: n, s: file)
+		if (mask&2)!=0:
+			n=gr_put(edit dst:, p: n, s: b":")
+			n=gr_number(edit dst:, p: n, v: as_u64(line), radix: 10)
+			if (mask&4)!=0:
+				n=gr_put(edit dst:, p: n, s: b":")
+				n=gr_number(edit dst:, p: n, v: as_u64(column), radix: 10)
+		n=gr_put(edit dst:, p: n, s: b" ")
+	n=gr_put(edit dst:, p: n, s: b"[")
+	n=gr_put(edit dst:, p: n, s: id)
+	n=gr_put(edit dst:, p: n, s: b"] ")
+	return gr_put(edit dst:, p: n, s: message)

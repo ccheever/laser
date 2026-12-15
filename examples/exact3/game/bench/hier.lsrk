@@ -1,0 +1,98 @@
+@export_abi
+pub fn gb_hier_law(entities: u32, trees, leaves: bool) -> u64:
+	if not trees: return 0
+	let movers=as_u64(entities)/100
+	if leaves: return movers
+	return movers*10
+
+// Parent is an ordinal in the ten-node grove. A sentinel denotes no edge.
+@export_abi
+pub fn gb_parent(index: u32, trees: bool) -> u32:
+	let offset=index%10
+	if not trees or offset==0: return 4294967295
+	let root=index-offset
+	if (offset-1)%3==0: return root
+	return root+1+((offset-1)/3)*3
+
+@export_abi
+pub fn gb_mover(index: u32, leaves: bool) -> bool:
+	if leaves: return index%100==9
+	return index%100==0
+
+// A tree needs ten entity handles. Spawn the parent before its leaves,
+// then publish the parent's own edge after its second leaf, as in setup.
+// The caller retains the ten handles while satisfying the requests.
+@export_abi
+pub fn gb_forest(index, entities: u32, trees, leaves: bool) -> GbSpawn:
+	let none: u32=4294967295
+	var op=GbSpawn(x: 0.0, z: 0.0, w: 1.0, parent: none, close: none, mover: false, valid: false)
+	if index>=entities-entities%10: return op
+	let offset=index%10
+	var local: u32=0
+	if offset>0:
+		let side=(offset-1)%3
+		if side==0:
+			local=(offset-1)/3
+		else:
+			local=side-1
+			op.parent=gb_parent(index:, trees:)
+			if trees and side==2: op.close=index-2
+	let tenth: f32=0.1
+	let half_angle: f32=0.5
+	op.x=f64_to_f32(u32_to_f64(local))
+	let q=gm_sin_cos(tenth*op.x*half_angle)
+	op.z=q.sine
+	op.w=q.cosine
+	op.mover=gb_mover(index:, leaves:)
+	op.valid=true
+	return op
+
+@export_abi
+pub fn gb_translate(y: f32) -> f32:
+	let delta: f32=0.01
+	return y+delta
+
+// 1 warms the forest, 2 clears its counters, 3 runs one counted tick,
+// 4 measures ticks, 5 requests the idle instance, 6 measures its batches.
+// Command 0 publishes the finished readings. Completions after it are inert.
+@export_abi
+pub fn gb_profile(entities: u32, trees, leaves: bool) -> GbProfile:
+	let inf=f64_from_bits(0x7ff0000000000000)
+	return GbProfile(op: 1, steps: 2, remaining: 0, rows: gb_hier_law(entities:, trees:, leaves:), tick: inf, idle: inf)
+
+@export_abi
+pub fn gb_measured(state: GbProfile, counted: bool, propagated: u64, elapsed: f64) -> GbProfile:
+	var s=state
+	if s.op==1:
+		s.op=2
+		s.steps=0
+		return s
+	if s.op==2:
+		s.op=3
+		s.steps=1
+		return s
+	if s.op==3:
+		if counted: s.rows=propagated
+		s.op=4
+		s.remaining=30
+		return s
+	if s.op==4:
+		if elapsed<s.tick: s.tick=elapsed
+		s.remaining-=1
+		if s.remaining==0:
+			s.op=5
+			s.steps=0
+		return s
+	if s.op==5:
+		s.op=6
+		s.remaining=30
+		s.steps=1000
+		return s
+	if s.op==6:
+		if elapsed<s.idle: s.idle=elapsed
+		s.remaining-=1
+		if s.remaining==0:
+			s.idle=s.idle/1000.0
+			s.op=0
+			s.steps=0
+	return s

@@ -1,0 +1,35 @@
+// CP_DISPLAY_NONE is also the unpublished length on a failed loan.
+const CP_DISPLAY_NONE: u32=0xffffffff
+
+fn cp_display_flag(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+fn cp_display_append(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn cp_display_number(edit dst: Slice[u8], pos, x: u32) -> u32:
+	facets fuel
+	let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)
+	if end<0: return CP_DISPLAY_NONE
+	return as_u32(end)
+
+fn cp_display_text(s: Slice[u8], lo, hi: u32) -> bool:
+	facets fuel
+	if lo>hi or hi>s.len: return false
+	return base_validate(s.tail(lo).take(hi-lo))==as_u64(hi-lo)
+
+fn cp_display_equal(s: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
+	facets fuel
+	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+	for i in 0..<word.len:
+		if s[lo+i]!=word[i]: return false
+	return true
+
+fn cp_display_direct(expr: Slice[u8], op: u8) -> u32:
+	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+	return expr.read_u32_le(1)

@@ -1,0 +1,67 @@
+// The only recognized key and grant are ASCII. A JSON escape that can
+// match either word must be a Unicode escape. base_pull validates it.
+fn cl_json_word(s: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
+	facets fuel
+	var at=lo+1
+	for i in 0..<word.len:
+		if at>=hi: return false
+		let expected=word[i]
+		if s[at]==92:
+			if hi-at<6 or s[at+1]!=117: return false
+			if base_hex4_strict(s:, at: at+2)!=as_u32(expected): return false
+			at+=6
+		else:
+			if s[at]!=expected: return false
+			at+=1
+	return at==hi-1
+
+// A later duplicate key replaces the entire preceding value. Only a
+// direct string element of the top-level grants array qualifies.
+fn cl_read_grant(s: Slice[u8]) -> u64:
+	facets fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var pending=false
+	var scanning=false
+	var granted=false
+	while true:
+		let before=st[0]
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0:
+			if granted: return 1
+			return 3
+		if event>=16: return (as_u64(st[0])<<32)|as_u64(event)
+		if st[0]<=before: break
+		let depth=st[1]
+		if pending:
+			scanning=event==1
+			pending=false
+		if event==5 and depth==1:
+			pending=cl_json_word(s:, lo: st[3], hi: st[4], word: b"grants")
+			if pending: granted=false
+		if event==2 and depth==1: scanning=false
+		if scanning and event==6 and depth==2:
+			if cl_json_word(s:, lo: st[3], hi: st[4], word: b"clipboard.write"): granted=true
+	return 4
+
+fn cl_grant(s: Slice[u8]) -> u32:
+	facets fuel
+	let n=cl_read_grant(s)
+	if n>3: return 4
+	return as_u32(n)
+
+// 0 absent, 1 granted, 2 wrong arity, 3 missing grant, 4 bad manifest.
+@export_abi
+pub fn cl_clipboard_writer(required: bool, arities: Slice[u32], manifest: Slice[u8]) -> u32:
+	facets fuel
+	if not required: return 0
+	for i in 0..<arities.len:
+		if arities[i]!=1: return 2
+	return cl_grant(manifest)
+
+@export_abi
+pub fn cl_clipboard_link(module, named, shadowed: bool, counts: Slice[u32]) -> u32:
+	if module: return 2
+	if named and not shadowed:
+		for i in 0..<counts.len:
+			if counts[i]==1: return 1
+	return 0

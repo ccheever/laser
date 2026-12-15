@@ -1,0 +1,27 @@
+// The simulation supplies the final hash of its own world. Every survey
+// answer word is hashed as an eight-byte little-endian integer.
+@export_abi
+pub fn game_space_digest(words: Slice[u8]) -> u64:
+	facets no_gc
+	return gd_digest(data: words)
+
+// The text entry requests a complete, newline-terminated write. The
+// binary entry returns the hash of the same completed stream.
+@export_abi
+pub fn game_space_digest_line(value: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	if dst.len<19: return 19
+	dst[0]=48
+	dst[1]=120
+	for i in 0..<16:
+		let nybble=as_u8((value>>as_u64(60-i*4))&15)
+		var code: u8=48
+		if nybble>=10: code=87
+		dst[i+2]=code+nybble
+	dst[18]=10
+	return 19
+
+@export_abi
+pub fn game_space_digest_accepted(value: u64, axis_box: bool) -> bool:
+	facets no_gc
+	return (value==0xb69420f927aa4289)!=axis_box

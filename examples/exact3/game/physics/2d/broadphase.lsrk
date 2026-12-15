@@ -1,0 +1,39 @@
+pub fn p2_bounds(points: Slice[u32], radius: f32) -> P2Bounds:
+	facets fuel
+	let inf=f32_from_bits(0x7f800000)
+	var lo=gm_v2_splat(inf)
+	var hi=gm_v2_splat(-inf)
+	let count=points.len/2
+	for i in 0..<count:
+		let v=p2_vec(x: points, at: i*2)
+		lo=GMV2(x: pc_det_min(a: lo.x, b: v.x), y: pc_det_min(a: lo.y, b: v.y))
+		hi=GMV2(x: pc_det_max(a: hi.x, b: v.x), y: pc_det_max(a: hi.y, b: v.y))
+	let margin=gm_v2_splat(radius)
+	return P2Bounds(lo: p2_zero(gm_v2_sub(a: lo, b: margin)), hi: p2_zero(gm_v2_add(a: hi, b: margin)))
+
+pub fn p2_allows(on_a, mask_a, on_b, mask_b: u32) -> bool:
+	return (on_a&mask_b)!=0 and (on_b&mask_a)!=0
+
+// Add conservative translation, acceleration and rotation bounds. Each
+// contribution is signed separately so reversal cannot hide an extremum.
+pub fn p2_predict(base: P2Bounds, active, dynamic: bool, g: GMV2, scale: f32, force: GMV2, mass, torque, inertia, dt: f32, motion: P2Sweep, spin: f32) -> P2Prediction:
+	let zero: f32=0.0
+	let two: f32=2.0
+	var lo=base.lo
+	var hi=base.hi
+	if active:
+		var accel=gm_v2_zero()
+		if dynamic:
+			let a=p2_add_scaled(a: gm_v2_scale(a: g, k: scale), b: force, h: mass)
+			accel=p2_zero(gm_v2_scale(a:, k: dt*dt))
+		let v=p2_zero(gm_v2_scale(a: motion.v, k: dt))
+		if not p2_finite(accel) or not p2_finite(v): return P2Prediction(ok: false, bounds: base)
+		let angle=(gm_abs(spin)+gm_abs(torque)*inertia*dt)*dt
+		let d=motion.radius*pc_det_min(a: angle, b: two)
+		let x=pc_det_min(a: v.x, b: zero)+pc_det_min(a: accel.x, b: zero)
+		let y=pc_det_min(a: v.y, b: zero)+pc_det_min(a: accel.y, b: zero)
+		lo=gm_v2_add(a: lo, b: p2_zero(GMV2(x: x-d, y: y-d)))
+		let u=pc_det_max(a: v.x, b: zero)+pc_det_max(a: accel.x, b: zero)
+		let w=pc_det_max(a: v.y, b: zero)+pc_det_max(a: accel.y, b: zero)
+		hi=gm_v2_add(a: hi, b: p2_zero(GMV2(x: u+d, y: w+d)))
+	return P2Prediction(ok: p2_finite(lo) and p2_finite(hi), bounds: P2Bounds(lo:, hi:))

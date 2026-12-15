@@ -1,0 +1,38 @@
+fn loader_expected(h: Slice[u32], p: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if h[p]!=s.len: return false
+	for i in 0..<s.len:
+		if h[p+1+i]!=as_u32(s[i]): return false
+	return true
+
+pub fn test_loader_route_depth() -> bool:
+	facets no_gc, fuel
+	var heap: FixedArray[u32, 4096]=fixed_new()
+	if not rtInit(edit h: heap.as_mut_slice()): return false
+	var node=rtNew(kind: RT_LIST, edit h: heap.as_mut_slice())
+	for i in 0..<128:
+		let inner=node
+		node=rtNew(kind: RT_LIST, edit h: heap.as_mut_slice())
+		let added=rtAdd(a: node, v: inner, edit h: heap.as_mut_slice())
+		if i==126:
+			let encoded=rtJson(root: node, edit h: heap.as_mut_slice())
+			if rtLen(a: encoded, h: heap.as_slice())!=256: return false
+	let refused=rtJson(root: node, edit h: heap.as_mut_slice())
+	return refused==0 and heap[5]==0
+
+pub fn test_loader_route_overlap() -> bool:
+	facets no_gc, fuel
+	var heap: FixedArray[u32, 4096]=fixed_new()
+	if not rtInit(edit h: heap.as_mut_slice()): return false
+	let raw=rtParse(src: b"{\"routes\":[{\"pattern\":\"/a\"},{\"pattern\":\"/:x\",\"allowed_values\":[\"a\",\"b\"]},{\"pattern\":\"/:y\",\"allowed_values\":[\"a\"]}]}", edit h: heap.as_mut_slice())
+	let tbl=rtTable(table: raw, edit h: heap.as_mut_slice())
+	if rtShadow(t: tbl, row: 1, edit h: heap.as_mut_slice()): return false
+	if not rtShadow(t: tbl, row: 2, edit h: heap.as_mut_slice()): return false
+	let indexed=rtIndex(t: tbl, launch: false, edit h: heap.as_mut_slice())
+	let parts=rtPat(t: tbl, i: 0, h: heap.as_slice())
+	let best=rtLookup(t: tbl, parts:, edit h: heap.as_mut_slice())
+	return best==0 and heap[5]==0
+
+pub fn test_loader_route_width() -> bool:
+	facets no_gc, fuel
+	return rtPresentation(raw: 3, width: 599)==1 and rtPresentation(raw: 3, width: 600)==0

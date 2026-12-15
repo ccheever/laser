@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publication_helpers.lsrk	7	1	supplied	false	refused	4	if supplied: return as_i64(handle)
+publication_helpers.lsrk	14	1	count+1>=cache.len	false	refused	4	if count+1>=cache.len: return -2
+publication_helpers.lsrk	21	1	and	or	refused	9	if (select&128)!=0 and (appearance&32)!=0 and declaration!=0xffffffff and section_header: return 1073741824
+publication_helpers.lsrk	27	1	tag.len==8 and tag.eq_at(0,b"textarea")	false	refused	13	if tag.len==8 and tag.eq_at(0,b"textarea"): flags=524288
+publication_helpers.lsrk	28	1	appkit and (appearance&3)==2	false	refused	5	if appkit and (appearance&3)==2: flags=flags|268435456
+publication_helpers.lsrk	28	1	appkit and (appearance&3)==2	true	refused	12	if appkit and (appearance&3)==2: flags=flags|268435456
+publication_helpers.lsrk	37	1	or	and	refused	11	return key or back or ce_is_split_placeholder(split)
+publication_helpers.lsrk	44	1	rows.len==0	false	refused	7	if rows.len==0: return 1
+publication_helpers.lsrk	49	1	p<end and as_u32(rows[p]>>32)<node	false	refused	12	while p<end and as_u32(rows[p]>>32)<node: p+=3
+publication_helpers.lsrk	54	1	found	true	refused	7	if found:
+publication_helpers.lsrk	65	1	<	<=	refused	1	for k in 0..<3: rows[q+3+k]=rows[q+k]
+publication_helpers.lsrk	68	1	(set_bits&2)!=0	true	refused	6	if (set_bits&2)!=0:
+publication_helpers.lsrk	79	1	present	false	refused	9	if present: bits=2
+publication_helpers.lsrk	92	1	back	false	refused	10	if back: bits=1
+publication_helpers.lsrk	125	1	i<end	false	refused	4	while i<end:
+publication_helpers.lsrk	140	1	<	<=	refused	0	for i in 0..<n:
+publication_helpers.lsrk	149	1	(split&size)!=0	true	refused	7	if (split&size)!=0:
+publication_helpers.lsrk	169	1	tables.len!=keys.len	true	refused	4	if tables.len!=keys.len: return 2
+publication_helpers.lsrk	178	1	!=	==	refused	7	while varying!=0:
+publication_helpers.lsrk	212	1	<	<=	SURVIVED	12	if dst.len<prefix.len or dst.len-prefix.len<name.len: return 0
+publication_helpers.lsrk	212	1	dst.len<prefix.len or dst.len-prefix.len<name.len	false	SURVIVED	6	if dst.len<prefix.len or dst.len-prefix.len<name.len: return 0
+publication_helpers.lsrk	229	1	==	!=	SURVIVED	8	if tag>20 or (tag==20 and reason>=14): return 0
+publication_helpers.lsrk	229	1	>	>=	refused	7	if tag>20 or (tag==20 and reason>=14): return 0
+publication_helpers.lsrk	246	1	tag<=2	false	refused	7	if tag<=2: return tag<<32
+publication_helpers.lsrk	255	1	not parent and not arm	true	refused	5	if not parent and not arm: facts=1
+publication_helpers.lsrk	256	1	horizontal and vertical	true	refused	8	if horizontal and vertical: facts=facts|2
+publication_helpers.lsrk	273	1	and	or	refused	12	if phase==0 and (tag.len!=6 or not tag.eq_at(0,b"header")): return 0
+publication_helpers.lsrk	274	1	phase==1 and (tag.len!=7 or not tag.eq_at(0,b"section"))	false	refused	7	if phase==1 and (tag.len!=7 or not tag.eq_at(0,b"section")): return 0
+publication_helpers.lsrk	274	1	not	(removed)	refused	10	if phase==1 and (tag.len!=7 or not tag.eq_at(0,b"section")): return 0
+publication_helpers.lsrk	288	1	was_keyed and members==0	true	refused	10	if was_keyed and members==0: return 2
+publication_helpers.lsrk	288	1	==	!=	refused	6	if was_keyed and members==0: return 2
+publication_helpers.lsrk	293	1	was_back	true	refused	9	if was_back: row[1]=row[1]|1
+publication_helpers.lsrk	293	1	was_back	false	SURVIVED	5	if was_back: row[1]=row[1]|1
+publication_helpers.lsrk	294	1	was_keyed	true	SURVIVED	6	if was_keyed:
+publication_helpers.lsrk	303	1	status!=0	true	refused	6	if status!=0: return status
+publication_helpers.lsrk	307	1	was_keyed	false	refused	8	if was_keyed:
+publication_helpers.lsrk	309	1	==	!=	refused	5	if members==1: op=op|4
+publication_helpers.lsrk	329	1	values.len<4	false	SURVIVED	10	if values.len<4: return 1
+publication_helpers.lsrk	335	1	==	!=	refused	10	else if op==6: values[1]=id
+publication_helpers.lsrk	338	1	op==8	false	refused	10	else if op==8:

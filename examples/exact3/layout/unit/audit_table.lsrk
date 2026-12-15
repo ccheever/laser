@@ -1,14 +1,4 @@
 // Each group owns nine consecutive counters in the same order as Kind.
-record LuGroup:
-	file: LuText
-	item: LuText
-	at: u32
-
-record LuEntry:
-	file: LuText
-	class_id: u32
-	reason: LuText
-
 fn lu_class(s: Slice[u8],t: LuText) -> u32:
 	facets no_gc, fuel
 	if lu_eq(s:,t:,w: b"advance"): return 0
@@ -41,12 +31,18 @@ fn lu_quoted(s: Slice[u8],lo,hi: u32) -> LuText:
 		p+=1
 	return lu_range(lo: lo+%1,hi: hi-%1)
 
-fn lu_entry(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
+fn lu_lookup(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
 	facets no_gc, fuel
 	let limit_i_entries=entries.len
 	for i in 0..<limit_i_entries:
 		let e=entries[i]
-		if lu_compare(s:,a: e.file,b: file)==0: return e.class_id
+		if lu_compare(s:,a: e.file,b: file)==0: return i
+	return entries.len
+
+fn lu_entry(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
+	facets no_gc, fuel
+	let i=lu_lookup(s:,entries:,file:)
+	if i<entries.len: return entries[i].class_id
 	return 6
 
 fn lu_group(s: Slice[u8],groups: Arena[LuGroup],file,item: LuText) -> u32:
@@ -87,6 +83,27 @@ fn lu_parse_counts(s: Slice[u8],t: LuText,edit counts: Arena[u64]) -> bool:
 		p+=2
 	return false
 
+// Preserve BTreeMap order and replacement for repeated outside keys.
+fn lu_outside(s: Slice[u8],edit outside: Arena[LuModule],name,value: LuText) -> bool:
+	facets no_gc, fuel
+	let row=LuModule(file: name,name: value)
+	var j: u32=0
+	while j<outside.len:
+		let prev=outside[j]
+		let order=lu_compare(s:,a: prev.file,b: name)
+		if order==0:
+			outside[j]=row
+			return true
+		if order>0: break
+		j+=1
+	var k=outside.len
+	if not outside.push(row): return false
+	while k>j:
+		outside[k]=outside[k-%1]
+		k=k-%1
+	outside[j]=row
+	return true
+
 fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside: Arena[LuModule],edit groups: Arena[LuGroup],edit counts: Arena[u64]) -> bool:
 	facets no_gc, fuel
 	// Index zero is the vector of counts for a missing item.
@@ -107,7 +124,7 @@ fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside:
 			continue
 		if s[a]==91 and s[b-%1]==93:
 			file=lu_quoted(s:,lo: a+%1,hi: b-%1)
-			if file.hi==0 or lu_entry(s:,entries:,file:)!=6: return false
+			if file.hi==0 or lu_lookup(s:,entries:,file:)!=entries.len: return false
 			if not entries.push(LuEntry(file:,class_id: 7,reason: lu_empty())): return false
 			continue
 		let cut=lu_find(s:,start: a,end: b,w: b" = ")
@@ -119,8 +136,8 @@ fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside:
 			let idx=entries.len-%1
 			var entry=entries[idx]
 			if lu_eq(s:,t: key,w: b"class"):
+				// Rust validates the last assignment after reading the table.
 				entry.class_id=lu_class(s:,t: value)
-				if entry.class_id==6: return false
 				entries[idx]=entry
 				continue
 			if lu_eq(s:,t: key,w: b"reason"):
@@ -130,7 +147,7 @@ fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside:
 		let name=lu_quoted(s:,lo: a,hi: cut)
 		if name.hi==0: return false
 		if file.hi==0:
-			if not outside.push(LuModule(file: name,name: value)): return false
+			if not lu_outside(s:,edit outside:,name:,value:): return false
 		else:
 			if lu_group(s:,groups:,file:,item: name)!=0: return false
 			let at=counts.len
@@ -182,13 +199,6 @@ fn lu_by_item(s: Slice[u8],edit sites: Arena[LuAuditSite],edit groups: Arena[LuG
 		let k=at+%site.kind
 		counts[k]=counts[k]+1
 	return true
-
-record LuRefusal:
-	file: LuText
-	item: LuText
-	observed: u32
-	listed: u32
-	reason: u32
 
 fn lu_differs(counts: Arena[u64],a,b: u32,compiled: bool) -> bool:
 	facets no_gc, fuel

@@ -1,0 +1,33 @@
+// Accessors must reject a malformed loan even when the lookup succeeds.
+pub fn test_model_loans() -> bool:
+	facets no_gc, fuel
+	var reg: FixedArray[u64, 2]=fixed_new()
+	var detail: FixedArray[u64, 2]=fixed_new()
+	var bad: FixedArray[u64, 3]=fixed_new()
+	var db: FixedArray[u8, 128]=fixed_new()
+	var stage: FixedArray[u8, 128]=fixed_new()
+	var changes: FixedArray[u8, 128]=fixed_new()
+	var leases: FixedArray[u64, 10]=fixed_new()
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	var stream: FixedArray[u64, 1]=fixed_new()
+	var step: FixedArray[u8, 8192]=fixed_new()
+	if sc_next(pool: b"", edit state: stream.as_mut_slice(), step: 31, word: 8, edit dst: step.as_mut_slice())!=0: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	var key: FixedArray[u8, 1]=fixed_new()
+	if sc_remember(edit cursor: one.as_mut_slice(), edit spans: offsets.as_mut_slice(), edit keys: key.as_mut_slice(), key: b"k"): return false
+	if sc_model_space(edit sizes: bad.as_mut_slice()): return false
+	if not sc_model_space(edit sizes: detail.as_mut_slice()): return false
+	if detail.at(0)!=0 or detail.at(1)!=0: return false
+	if sc_open(edit reg: bad.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: 1)!=0: return false
+	let h=sc_open(edit reg: reg.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: 1)
+	if h==0: return false
+	if sm_opened_durable(leases: leases.as_slice(), token: h): return false
+	let packet=b"\x01\x00\x00\x00a\x01\x00\x00\x00v"
+	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: h, packet:, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: bad.as_mut_slice())!=3: return false
+	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: h, packet:, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: detail.as_mut_slice())!=0: return false
+	detail[0]=42
+	let invalid=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if sc_commit(edit reg: reg.as_mut_slice(), leases: leases.as_slice(), edit db: db.as_mut_slice(), token: h, packet: invalid, edit changes: changes.as_mut_slice(), edit stage: stage.as_mut_slice(), edit detail: detail.as_mut_slice())!=1: return false
+	if detail.at(0)!=42: return false
+	if sc_lookup(reg: reg.as_slice(), leases: leases.as_slice(), db: db.as_slice(), token: h, key: b"a", edit offsets: offsets.as_mut_slice()): return false
+	return sc_close(edit leases: leases.as_mut_slice(), token: h)==0

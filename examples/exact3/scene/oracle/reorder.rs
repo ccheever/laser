@@ -8,9 +8,9 @@ fn compare(raw: &str) {
     assert_eq!(status, answer.is_some() as u32, "{raw:?}");
     let mut pos = 0;
     if let Some(p) = answer {
-        assert_eq!(ends[4], p.before_key.is_some() as u32);
+        assert_eq!(ends[4], p.before_key.is_some() as u32,"{raw:?}");
         for (i,key) in [p.item_key,p.before_key.unwrap_or_default(),p.from_list_id,p.to_list_id].iter().enumerate() {
-            assert_eq!(key.as_bytes(), &dst[pos..ends[i] as usize]);
+            assert_eq!(key.as_bytes(), &dst[pos..ends[i] as usize],"{raw:?}");
             pos = ends[i] as usize;
         }
     } else {
@@ -21,24 +21,26 @@ fn compare(raw: &str) {
 
 pub fn run() {
     let mut seed = 1209;
+    let mut count=0;
+    let mut observe=|s:&str|{compare(s);count+=1};
     let tokens = ["", "a", "🌍", "é", "東京", r#"\b\f\n\r\t\/\"\\"#, r"\uD800\uDC00",
                   r"\uDBff\udfff",r"\uD800",r"\uDC00",r"\u0FFF",r"\u0000",r"\uGGGG",
                   r"\u007f\u0080\u07ff\u0800",r"\u0061",r"\x", "\n","a,b"];
     for n in 1000..1020 {
-        compare(&format!(r#"["{}",null,"a","b"]"#,"k".repeat(n)));
+        observe(&format!(r#"["{}",null,"a","b"]"#,"k".repeat(n)));
     }
-    compare(r#"["a,\"b\"\\c","","todo","done"]"#);
-    compare(r#"["card-1",null,"todo","todo"]"#);
-    for i in 0..10000 {
+    observe(r#"["a,\"b\"\\c","","todo","done"]"#);
+    observe(r#"["card-1",null,"todo","todo"]"#);
+    for i in 0..500_000 {
         let mut pick = || tokens[random(&mut seed) as usize%tokens.len()];
         let a=pick();
         let b=if i%3==0 {"null".to_owned()} else {format!("\"{}\"",pick())};
         let raw=format!(" [ \"{a}\", {b}, \"{}\", \"{}\" ]\r\n",pick(),pick());
-        compare(&raw);
+        observe(&raw);
         let mut bytes=raw.into_bytes();
         let pos=random(&mut seed) as usize%bytes.len();
         if bytes[pos].is_ascii() {bytes[pos]=(random(&mut seed)%128) as u8;}
-        compare(std::str::from_utf8(&bytes).unwrap());
+        observe(std::str::from_utf8(&bytes).unwrap());
     }
-    println!("20022 reorder results matched");
+    println!("{count} reorder results matched");
 }

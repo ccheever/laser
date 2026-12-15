@@ -1,0 +1,4 @@
+@export_abi
+pub fn probe(x: u8) -> bool:
+	var a: Arena[u8]=arena_new(0)
+	return a.push(x)

@@ -1,0 +1,229 @@
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_scalar
+from "text.lsrk" import base_validate
+
+// Join PlanText and plan_texts_piece here.
+
+// Arguments followed by base-table entries. Each row holds form, name
+// offset and length, type, value offset and length. The value carries
+// the displayed type for inferred arguments and the message for keys.
+fn ct_str_span(rows: Slice[u32], i: u32) -> PlanText:
+	return PlanText(offset: rows[i], len: rows[i+1], lent: true)
+
+fn ct_str_eq(data: Slice[u8], a, b: PlanText) -> bool:
+	return base_compare(a: data.tail(a.offset).take(a.len), b: data.tail(b.offset).take(b.len))==0
+
+fn ct_str_valid(data: Slice[u8], x: PlanText) -> bool:
+	if x.offset>data.len or x.len>data.len-x.offset: return false
+	return base_validate(data.tail(x.offset).take(x.len))==as_u64(x.len)
+
+@export_abi
+pub fn ct_strings_base_table(base, names: Slice[u8], ends: Slice[u32]) -> u32:
+	var first: u32=0
+	var found: u32=0xffffffff
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<first or end>names.len: return 0xfffffffe
+		let s=names.tail(first).take(end-first)
+		if base_validate(s)!=as_u64(s.len): return 0xfffffffe
+		if base_compare(a: base, b: s)==0: found=i
+		first=end
+	if first!=names.len or base_validate(base)!=as_u64(base.len): return 0xfffffffe
+	return found
+
+@export_abi
+pub fn ct_strings_is_text_call(name: Slice[u8], binding: u32) -> bool:
+	return name.len==1 and name[0]==116 and binding!=4 and binding!=5
+
+fn ct_str_tag(tag: Slice[u8]) -> bool:
+	if tag.len>64: return false
+	if tag.len==0: return true
+	var empty=true
+	for i in 0..<tag.len:
+		let c=plan_texts_lower(tag[i])
+		if c==45:
+			if empty: return false
+			empty=true
+		else:
+			if not ((c>=97 and c<=122) or (c>=48 and c<=57)): return false
+			empty=false
+	return not empty
+
+// Contract syntax spelling. Prefer a unique ASCII case match before
+// considering any single edit. Non-ASCII bytes only match verbatim.
+fn ct_str_edit(a, b: Slice[u8]) -> bool:
+	if a.len>64 or b.len>64 or a.len>b.len+1 or b.len>a.len+1: return false
+	for i in 0..<a.len:
+		if a[i]>127: return false
+	for i in 0..<b.len:
+		if b[i]>127: return false
+	var p: u32=0
+	while p<a.len and p<b.len and a[p]==b[p]:
+		p+=1
+	if a.len<b.len: return base_compare(a: a.tail(p), b: b.tail(p+1))==0
+	if a.len>b.len: return base_compare(a: a.tail(p+1), b: b.tail(p))==0
+	if p==a.len: return false
+	if base_compare(a: a.tail(p+1), b: b.tail(p+1))==0: return true
+	if p+1>=a.len or a[p]!=b[p+1] or a[p+1]!=b[p]: return false
+	return base_compare(a: a.tail(p+2), b: b.tail(p+2))==0
+
+fn ct_str_close(a, b: Slice[u8], pass: u32) -> bool:
+	if pass==1: return ct_str_edit(a:, b:)
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if plan_texts_lower(a[i])!=plan_texts_lower(b[i]): return false
+	return true
+
+fn ct_str_hint(data: Slice[u8], rows: Slice[u32], argc: u32) -> u32:
+	let key=ct_str_span(rows:, i: 1)
+	let a=data.tail(key.offset).take(key.len)
+	let count=rows.len/6
+	for pass in 0..<2:
+		var found: u32=0
+		for j in argc..<count:
+			let x=ct_str_span(rows:, i: 6*j+1)
+			if ct_str_close(a:, b: data.tail(x.offset).take(x.len), pass:):
+				if found!=0: return 0
+				found=6*j+1
+		if found!=0: return found
+	return 0
+
+record CtStringResult:
+	kind: u32
+	at: u32
+	name: PlanText
+
+fn ct_str_status(kind, at: u32) -> CtStringResult:
+	return CtStringResult(kind:, at:, name: plan_texts_empty())
+
+fn ct_str_given(data: Slice[u8], rows: Slice[u32], end: u32, name: PlanText) -> bool:
+	for i in 1..<end:
+		if ct_str_eq(data:, a: name, b: ct_str_span(rows:, i: 6*i+1)): return true
+	return false
+
+fn ct_str_validate(locale, present, argc: u32, data: Slice[u8], rows: Slice[u32], edit used: Slice[u8]) -> CtStringResult:
+	if locale==1:
+		if argc!=1: return ct_str_status(kind: 2, at: 0)
+		if rows[3]==99: return ct_str_status(kind: 1, at: 1)
+		if rows[3]!=4 and rows[3]!=0: return ct_str_status(kind: 2, at: 2)
+		if rows[0]==1 and not ct_str_tag(data.tail(rows[1]).take(rows[2])): return ct_str_status(kind: 3, at: 2)
+		if present==0: return ct_str_status(kind: 4, at: 0)
+		return ct_str_status(kind: 0, at: 0)
+	if argc==0: return ct_str_status(kind: 5, at: 0)
+	if rows[0]!=1: return ct_str_status(kind: 5, at: 2)
+	for i in 1..<argc:
+		let at=2*i+2
+		if rows[6*i]!=2: return ct_str_status(kind: 6, at:)
+		let x=ct_str_span(rows:, i: 6*i+1)
+		if ct_str_given(data:, rows:, end: i, name: x): return CtStringResult(kind: 7, at:, name: x)
+		let t=rows[6*i+3]
+		if t==99: return ct_str_status(kind: 1, at: i+1)
+		if t!=0 and t!=3 and t!=4 and t!=5: return CtStringResult(kind: 8, at: at+1, name: x)
+		used[i]=0
+	if present==0: return ct_str_status(kind: 9, at: 0)
+	if present==2: return ct_str_status(kind: 16, at: 0)
+	let key=ct_str_span(rows:, i: 1)
+	let count=rows.len/6
+	var pos: u32=0
+	for j in argc..<count:
+		if ct_str_eq(data:, a: key, b: ct_str_span(rows:, i: 6*j+1)):
+			pos=6*j+4
+			break
+	if pos==0:
+		let hint=ct_str_hint(data:, rows:, argc:)
+		if hint==0: return ct_str_status(kind: 10, at: 2)
+		return CtStringResult(kind: 11, at: 2, name: ct_str_span(rows:, i: hint))
+	let text=ct_str_span(rows:, i: pos)
+	var p=text.offset
+	while p<text.offset+text.len:
+		let piece=plan_texts_piece(data:, text:, at: p)
+		if piece.error!=0: break
+		p=piece.raw.offset+piece.raw.len
+		if piece.name.len==0: continue
+		var found=false
+		for i in 1..<argc:
+			if ct_str_eq(data:, a: piece.name, b: ct_str_span(rows:, i: 6*i+1)):
+				used[i]=1
+				found=true
+				break
+		if not found: return CtStringResult(kind: 12, at: 0, name: piece.name)
+	var first: u32=0
+	for i in 1..<argc:
+		if used[i]!=0: continue
+		if first==0 or base_compare(a: data.tail(rows[6*i+1]).take(rows[6*i+2]), b: data.tail(rows[6*first+1]).take(rows[6*first+2]))<0: first=i
+	if first!=0: return CtStringResult(kind: 13, at: 2*first+2, name: ct_str_span(rows:, i: 6*first+1))
+	return ct_str_status(kind: 0, at: 0)
+
+fn ct_str_put(edit dst: Slice[u8], pos: u64, s: Slice[u8], write: bool) -> u64:
+	if write:
+		for i in 0..<s.len:
+			dst[as_u32(pos)+i]=s[i]
+	return pos+as_u64(s.len)
+
+fn ct_str_message(r: CtStringResult, data: Slice[u8], rows: Slice[u32], base_len: u32, edit dst: Slice[u8], write: bool) -> u64:
+	let k=r.kind
+	var p: u64=0
+	if k<=3:
+		if k==3:
+			p=ct_str_put(edit dst:, pos: p, s: b"\"", write:)
+			p=ct_str_put(edit dst:, pos: p, s: data.tail(rows[1]).take(rows[2]), write:)
+			p=ct_str_put(edit dst:, pos: p, s: b"\" is not a BCP 47 tag; ", write:)
+		return ct_str_put(edit dst:, pos: p, s: b"`setLocale(tag)` takes the BCP 47 tag of the language the app's strings read, `setLocale(\"de\")`, or `setLocale(\"\")` for the host's locale", write:)
+	if k==4: return ct_str_put(edit dst:, pos: p, s: b"`setLocale` chooses which of the app's strings tables, `strings/<locale>.json` beside `app.contract`, its `t(\xe2\x80\xa6)` texts read; there are none", write:)
+	if k==5: return ct_str_put(edit dst:, pos: p, s: b"`t` takes its key first, as a string literal the compiler can check: `t(\"greeting\")`", write:)
+	if k==6: return ct_str_put(edit dst:, pos: p, s: b"a placeholder is filled by name: `t(\"key\", name=value)`", write:)
+	let name=data.tail(r.name.offset).take(r.name.len)
+	if k==7 or k==8:
+		p=ct_str_put(edit dst:, pos: p, s: b"`", write:)
+		p=ct_str_put(edit dst:, pos: p, s: name, write:)
+		if k==7: return ct_str_put(edit dst:, pos: p, s: b"` is given twice", write:)
+		let at=(r.at/2-1)*6
+		p=ct_str_put(edit dst:, pos: p, s: b"` fills in text, so it is a number, string, or bool, not `", write:)
+		p=ct_str_put(edit dst:, pos: p, s: data.tail(rows[at+4]).take(rows[at+5]), write:)
+		return ct_str_put(edit dst:, pos: p, s: b"`", write:)
+	if k==9: return ct_str_put(edit dst:, pos: p, s: b"`t` reads the app's strings tables, `strings/<locale>.json` beside `app.contract`; there are none", write:)
+	let key=data.tail(rows[1]).take(rows[2])
+	if k==10 or k==11:
+		p=ct_str_put(edit dst:, pos: p, s: b"strings/", write:)
+		p=ct_str_put(edit dst:, pos: p, s: data.take(base_len), write:)
+		p=ct_str_put(edit dst:, pos: p, s: b".json has no key \"", write:)
+		p=ct_str_put(edit dst:, pos: p, s: key, write:)
+		if k==10: return ct_str_put(edit dst:, pos: p, s: b"\"", write:)
+		p=ct_str_put(edit dst:, pos: p, s: b"\"; did you mean \"", write:)
+		p=ct_str_put(edit dst:, pos: p, s: name, write:)
+		return ct_str_put(edit dst:, pos: p, s: b"\"?", write:)
+	p=ct_str_put(edit dst:, pos: p, s: b"\"", write:)
+	p=ct_str_put(edit dst:, pos: p, s: key, write:)
+	if k==12: p=ct_str_put(edit dst:, pos: p, s: b"\" has `{", write:)
+	else: p=ct_str_put(edit dst:, pos: p, s: b"\" has no `{", write:)
+	p=ct_str_put(edit dst:, pos: p, s: name, write:)
+	p=ct_str_put(edit dst:, pos: p, s: b"}` in strings/", write:)
+	p=ct_str_put(edit dst:, pos: p, s: data.take(base_len), write:)
+	if k==13: return ct_str_put(edit dst:, pos: p, s: b".json", write:)
+	p=ct_str_put(edit dst:, pos: p, s: b".json: give it, `", write:)
+	p=ct_str_put(edit dst:, pos: p, s: name, write:)
+	return ct_str_put(edit dst:, pos: p, s: b"=\xe2\x80\xa6`", write:)
+
+// Status 16 requests the base table only after valid arguments.
+// Status 1 asks the caller for the one-based argument's child type.
+// Diagnostics use span 0 for the call and 2*(i+1) + child for a row.
+// 14 denotes invalid transport and 15 denotes insufficient capacity.
+@export_abi
+pub fn ct_strings_step(locale, present, argc, base_len: u32, data: Slice[u8], rows: Slice[u32], edit used: Slice[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if locale>1 or present>2 or rows.len%6!=0 or argc>rows.len/6: return 14
+	if base_len>data.len or base_validate(data.take(base_len))!=as_u64(base_len): return 14
+	if info.len<2 or used.len<argc: return 15
+	let count=rows.len/6
+	for i in 0..<count:
+		if rows[6*i]>2 or (rows[6*i+3]>12 and rows[6*i+3]!=99): return 14
+		if not ct_str_valid(data:, x: ct_str_span(rows:, i: 6*i+1)): return 14
+		if not ct_str_valid(data:, x: ct_str_span(rows:, i: 6*i+4)): return 14
+	let r=ct_str_validate(locale:, present:, argc:, data:, rows:, edit used:)
+	var n: u64=0
+	if r.kind>1 and r.kind<14:
+		n=ct_str_message(r:, data:, rows:, base_len:, edit dst:, write: false)
+		if n>as_u64(dst.len): return 15
+		n=ct_str_message(r:, data:, rows:, base_len:, edit dst:, write: true)
+	info[0]=r.at
+	info[1]=as_u32(n)
+	return r.kind

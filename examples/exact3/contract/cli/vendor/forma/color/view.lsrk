@@ -1,0 +1,79 @@
+// A half contains a legacy discriminator, RGB word and legacy alpha,
+// then an unquantised wide colour. The wide payload is always present.
+fn forma_read_wide(s: Slice[u8]) -> ColorWide:
+	return ColorWide(x: f64_from_bits(s.read_u64_le(8)),y: f64_from_bits(s.read_u64_le(16)),z: f64_from_bits(s.read_u64_le(24)),alpha: f64_from_bits(s.read_u64_le(32)),space: s.read_u32_le(0),missing: s.read_u32_le(4))
+
+fn forma_real(edit dst: Slice[u8],pos: u32,x: f64) -> u32:
+	let bits=f64_to_bits(x)
+	let p=forma_write(edit dst:,pos:,v: as_u32(bits))
+	return forma_write(edit dst:,pos: p,v: as_u32(bits>>32))
+
+fn forma_write_wide(w: ColorWide,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_write(edit dst:,pos:,v: w.space)
+	p=forma_write(edit dst:,pos: p,v: w.missing)
+	p=forma_real(edit dst:,pos: p,x: w.x)
+	p=forma_real(edit dst:,pos: p,x: w.y)
+	p=forma_real(edit dst:,pos: p,x: w.z)
+	return forma_real(edit dst:,pos: p,x: w.alpha)
+
+fn forma_half(w: ColorWide,kind,rgb: u32,alpha: f64,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_write(edit dst:,pos:,v: kind)
+	p=forma_write(edit dst:,pos: p,v: rgb)
+	p=forma_real(edit dst:,pos: p,x: alpha)
+	return forma_write_wide(w:,edit dst:,pos: p)
+
+fn forma_half_legacy(rgb: u32,alpha: f64,edit dst: Slice[u8],pos: u32) -> u32:
+	let w=color_new(space: 0,c: color_unpack(rgb),alpha:)
+	return forma_half(w:,kind: 1,rgb:,alpha:,edit dst:,pos:)
+
+fn forma_half_wide(w: ColorWide,edit dst: Slice[u8],pos: u32) -> u32:
+	return forma_half(w:,kind: 2,rgb: 0,alpha: 0.0,edit dst:,pos:)
+
+fn forma_hex(rgb: u32,alpha: f64,edit dst: Slice[u8],pos: u32) -> u32:
+	if pos>dst.len or dst.len-pos<9: return FORMA_SHORT
+	let digits=b"0123456789abcdef"
+	let bits=(rgb<<8)|color_byte(alpha*255.0)
+	dst[pos]=35
+	for i in 0..<8:
+		dst[pos+1+i]=digits[(bits>>(28-4*i))&15]
+	return pos+9
+
+fn forma_half_css(s: Slice[u8],clip: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	if s.read_u32_le(0)==1: return forma_hex(rgb: s.read_u32_le(4),alpha: f64_from_bits(s.read_u64_le(8)),edit dst:,pos:)
+	let w=forma_read_wide(s.tail(16))
+	var text: FixedArray[u8,256]=fixed_new()
+	let n=color_css(v: w,edit output: text.as_mut_slice())
+	if not clip: return forma_add(edit dst:,pos:,s: text.as_slice().take(n))
+	let parsed=color_parse(text.as_slice().take(n))
+	var read=w
+	if parsed.tag==2: read=color_written(parsed)
+	let pixel=color_srgb8(read)
+	return forma_hex(rgb: pixel.rgb,alpha: pixel.alpha,edit dst:,pos:)
+
+fn forma_half_side(value: Slice[u8],dark: bool) -> u32:
+	let tag=value.read_u32_le(0)
+	if tag>2: return 0
+	if tag==2 and dark: return 60
+	return 4
+
+fn forma_folded_css(value: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let tag=value.read_u32_le(0)
+	if tag>=3: return forma_add(edit dst:,pos:,s: value.tail(8).take(value.read_u32_le(4)))
+	if tag==1: return forma_half_css(s: value.tail(4),clip: false,edit dst:,pos:)
+	var p=forma_add(edit dst:,pos:,s: b"light-dark(")
+	p=forma_half_css(s: value.tail(4),clip: false,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b", ")
+	p=forma_half_css(s: value.tail(60),clip: false,edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b")")
+
+@export_abi
+pub fn forma_color_view(op: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==10: return forma_half_legacy(rgb: s.read_u32_le(0),alpha: f64_from_bits(s.read_u64_le(4)),edit dst:,pos: 0)
+	if op==11: return forma_write_wide(w: forma_read_wide(s.tail(16)),edit dst:,pos: 0)
+	if op==12 or op==13: return forma_half_css(s:,clip: op==13,edit dst:,pos: 0)
+	if op==14 or op==15:
+		let off=forma_half_side(value: s,dark: op==15)
+		if off==0: return forma_write(edit dst:,pos: 0,v: 1)
+		let p=forma_write(edit dst:,pos: 0,v: 0)
+		return forma_add(edit dst:,pos: p,s: s.tail(off).take(56))
+	return forma_folded_css(value: s,edit dst:,pos: 0)

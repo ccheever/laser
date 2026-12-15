@@ -1,0 +1,97 @@
+// Registration commands in registrar order. The last two commands
+// request a comparison sampler and the sun pipeline.
+@export_abi
+pub fn fl_new(cascades: u32) -> bool:
+	return cascades<=3
+
+@export_abi
+pub fn fl_register(cascades, step: u32) -> u32:
+	if step<12: return step+1
+	if cascades>0 and step<14: return step+1
+	return 0
+
+@export_abi
+pub fn fl_version() -> u32:
+	return 0x7faa5427
+
+@export_abi
+pub fn fl_size() -> u32:
+	return 320
+
+// Two passes allow replacement regardless of the order of changes.
+@export_abi
+pub fn fl_phase(view: bool, step: u32) -> u32:
+	if view or step>=2: return 0
+	return step+1
+
+// Action 1 removes, 2 allocates, 3 updates, 4 rejects invalid fields,
+// 5 rejects a second owner. Reuse survives retirement.
+@export_abi
+pub fn fl_sync(phase: u32, present, held, same, valid, payload: bool) -> u32:
+	if phase==1:
+		if not present and held and same: return 1
+		return 0
+	if phase!=2 or not present: return 0
+	if not valid: return 4
+	if held and not same: return 5
+	if payload: return 3
+	return 2
+
+@export_abi
+pub fn fl_extra(seed: bool, count: u32) -> u32:
+	if not seed: return 0
+	if count<1000: return 1
+	return count/1000
+
+@export_abi
+pub fn fl_until(held: bool, wind, cloud: f32) -> u64:
+	let limit: f32=0.0001
+	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
+	return 0
+
+@export_abi
+pub fn fl_report() -> u32:
+	return 0
+
+@export_abi
+pub fn fl_last(cascades: u32) -> u32:
+	if cascades==0 or cascades>3: return 3
+	return cascades-1
+
+@export_abi
+pub fn fl_draw(held, dummy: bool, role: u32, post_depth, linear: bool, cascades: u32, sampled: bool) -> u32:
+	if not held or not dummy: return 0
+	if role==1 and post_depth: return 1
+	if role==2 and linear:
+		if cascades>0 and sampled: return 3
+		return 2
+	return 0
+
+@export_abi
+pub fn fl_vertices() -> u32:
+	return 21
+
+// State words store presence, payload lifetime, wind and cloud speed,
+// then the development-only work seed. Owner and payload handles stay opaque.
+@export_abi
+pub fn fl_seed(edit state: Slice[u32]) -> bool:
+	if state.len<5: return false
+	state[4]=1
+	return true
+
+@export_abi
+pub fn fl_commit(action: u32, row: Slice[u32], edit state: Slice[u32]) -> bool:
+	if state.len<5: return false
+	if action==1:
+		state[0]=0
+		return true
+	if row.len<80 or (action!=2 and action!=3): return false
+	state[0]=1
+	state[1]=1
+	state[2]=row[30]
+	state[3]=row[38]
+	return true
+
+@export_abi
+pub fn fl_sample(cascades, index: u32) -> bool:
+	return index<cascades and index<3

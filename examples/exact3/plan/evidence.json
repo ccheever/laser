@@ -1,0 +1,1764 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "python3 $PLAN_SRC/oracle/records.py $WORK/all.lsrk",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify imported.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 6037,
+        "sites": 8542,
+        "residual": 2505
+      },
+      {
+        "command": "$LASER build imported.lsrk --target=native64 --release --lean --static-lib libimported.a --emit-abi importedabi",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify all.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 6041,
+        "sites": 8546,
+        "residual": 2505
+      },
+      {
+        "command": "$LASER build all.lsrk --target=native64 --release --lean --emit-abi allabi --static-lib liball.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build page_user.lsrk --target=native64 --release --lean --static-lib libpage.a --emit-abi pageabi",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build page_user.lsrk --target=wasm32 --release --lean -o page.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify read.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 223,
+        "sites": 272,
+        "residual": 49
+      },
+      {
+        "command": "$LASER build read.lsrk --target=native64 --release --lean --emit-abi readabi --static-lib libread.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify read.lsrk --target=wasm32 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 223,
+        "sites": 272,
+        "residual": 49
+      },
+      {
+        "command": "$LASER build read.lsrk --target=wasm32 --release --lean -o read.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify write.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 187,
+        "sites": 263,
+        "residual": 76
+      },
+      {
+        "command": "$LASER build write.lsrk --target=native64 --release --lean --emit-abi writeabi --static-lib libwrite.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify pool.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 262,
+        "sites": 387,
+        "residual": 125
+      },
+      {
+        "command": "$LASER build pool.lsrk --target=native64 --release --lean --emit-abi poolabi --static-lib libpool.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify blocks.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 240,
+        "sites": 305,
+        "residual": 65
+      },
+      {
+        "command": "$LASER build blocks.lsrk --target=native64 --release --lean --emit-abi blocksabi --static-lib libblocks.a",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "bash $PLAN_SRC/oracle/harvest.sh $WORK",
+        "cwd": "$WORK",
+        "exit": 0,
+        "vectors": {
+          "entry": 10521,
+          "reader": 14077,
+          "pool": 336,
+          "write": 269
+        }
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort $PLAN_SRC/oracle/page.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d16629fe41755403/out -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/32b0000e0e52409e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/b672abdd5d078dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/6efca4d707f90861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/f35e847e5b3a9312/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/5d05ed88cc438915/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/0d603a6e56c4a61a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/dbd36a323ce495a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/8bfc6bc67125cc30/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan-analysis/7807e7eb44192cf3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan-analysis/c2c9ca938399407d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/08d4f306690e66de/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/0bfa27da648fd210/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/40cba56c5fb9d11e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c925e64a68ee6e1e/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/5189339c4f78df49/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/c1721437d84e5234/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/cebf6599a1248a74/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/ff6e1049a23ec54b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/0538e25adcfb0b7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/a5ddc1f2c7a5e4bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/d18f94d02d1bdac6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/a950ac67a81eb082/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/7fd1a367bbba8723/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/b9837c4ba4158a79/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/69ce750b5816d676/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/92830b457a130cab/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/65e6ab125ed1431d/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/090ca2764a23eb49/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/plan-code-k/9ffe51926e2fb16e/out -Ldependency=$CARGO_TARGET_DIR/release/build/plan-code-k/b025bce55a5c6aa9/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/097283e9527ea1be/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/2cde21c167b78fbf/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8151e8344c48c701/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/19875f54ebc123b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8947ee94ce012daf/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/8399cf0babaf7ccd/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/c2f6716d30e9f34b/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/4a167e90202fc559/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/36b2e65aee089d19/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/382b0185a1766b82/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/08da995635984cb1/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/06610324274fb330/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/60ff7c8d2da756d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/3182363a4f04e83e/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/44d6fbdc4ec1cc4f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/747dc79e6ac91078/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/2824816875544751/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/666377ff1df95546/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/bc8c01de765ad21c/out -L. -lstatic=page -o page",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./page",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": {
+          "page": 131072
+        },
+        "vectors": {
+          "page": 131072
+        }
+      },
+      {
+        "command": "node $PLAN_SRC/oracle/page.js",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": {
+          "page": 131072
+        },
+        "vectors": {
+          "page": 131072
+        }
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/embed.py entry read",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $WORK/portable_vectors.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 124,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/mutate.py read",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 14
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -C opt-level=3 -C panic=abort $PLAN_SRC/oracle/native.rs -L . -l static=read -o native",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./native",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": {
+          "entry": 10521,
+          "reader": 14077
+        }
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort $PLAN_SRC/oracle/generated.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d16629fe41755403/out -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/32b0000e0e52409e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/b672abdd5d078dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/6efca4d707f90861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/f35e847e5b3a9312/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/5d05ed88cc438915/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/0d603a6e56c4a61a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/dbd36a323ce495a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/8bfc6bc67125cc30/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan-analysis/7807e7eb44192cf3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan-analysis/c2c9ca938399407d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/08d4f306690e66de/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/0bfa27da648fd210/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/40cba56c5fb9d11e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c925e64a68ee6e1e/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/5189339c4f78df49/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/c1721437d84e5234/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/cebf6599a1248a74/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/ff6e1049a23ec54b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/0538e25adcfb0b7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/a5ddc1f2c7a5e4bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/d18f94d02d1bdac6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/a950ac67a81eb082/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/7fd1a367bbba8723/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/b9837c4ba4158a79/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/69ce750b5816d676/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/92830b457a130cab/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/65e6ab125ed1431d/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/090ca2764a23eb49/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/plan-code-k/9ffe51926e2fb16e/out -Ldependency=$CARGO_TARGET_DIR/release/build/plan-code-k/b025bce55a5c6aa9/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/097283e9527ea1be/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/2cde21c167b78fbf/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8151e8344c48c701/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/19875f54ebc123b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8947ee94ce012daf/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/8399cf0babaf7ccd/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/c2f6716d30e9f34b/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/4a167e90202fc559/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/36b2e65aee089d19/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/382b0185a1766b82/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/08da995635984cb1/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/06610324274fb330/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/60ff7c8d2da756d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/3182363a4f04e83e/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/44d6fbdc4ec1cc4f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/747dc79e6ac91078/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/2824816875544751/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/666377ff1df95546/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/bc8c01de765ad21c/out -L. -lstatic=read -o generated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "cwd": "$WORK",
+        "exit": 0,
+        "vectors": {
+          "entry": 1000000,
+          "read_0": 1000000,
+          "read_1": 1000000,
+          "sticky_1": 1000000,
+          "read_2": 1000000,
+          "sticky_2": 1000000,
+          "read_3": 1000000,
+          "sticky_3": 1000000,
+          "read_4": 1000000,
+          "sticky_4": 1000000,
+          "read_5": 1000000,
+          "sticky_5": 1000000,
+          "read_6": 1000000,
+          "sticky_6": 1000000,
+          "read_7": 1000000,
+          "read_8": 1000000
+        }
+      },
+      {
+        "command": "node $PLAN_SRC/oracle/wasm.js read.wasm entry.bin",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": {
+          "entry": 10521
+        }
+      },
+      {
+        "command": "node $PLAN_SRC/oracle/read.js",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": {
+          "reader": 14077
+        }
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/embed.py write",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $WORK/write_vectors.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 4,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/mutate.py write_vectors",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 12
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O $PLAN_SRC/oracle/debug_table.rs -o table",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./table",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/embed.py pool",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $WORK/pool_vectors.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 8,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/mutate.py pool_vectors",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 16
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "env CARGO_PROFILE_TEST_STRIP=none CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=$WORK/sym-stock cargo test --offline --locked -p exact-plan --test list_maxima --test collection -- --ignored",
+        "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 2,
+        "ignored": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/collection_blocks.py",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -C opt-level=3 -C panic=abort $PLAN_SRC/oracle/blocks.rs -L . -l static=blocks -o blocks",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./blocks",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": {
+          "declarations": 251
+        }
+      },
+      {
+        "command": "$LASER test declarations.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 32,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/adapter/pools.py",
+        "cwd": "$WORK",
+        "exit": 0,
+        "vectors": {
+          "owned_0": 1000000,
+          "owned_1": 1000000,
+          "owned_2": 1000000,
+          "owned_3": 1000000,
+          "owned_4": 1000000
+        }
+      }
+    ],
+    "3": [
+      {
+        "command": "$LASER build bridge.lsrk --release --lean --owner PlanBridge --emit-abi bridgeabi --static-lib libbridge.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/adapter/skip.py",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 23
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/adapter/run.py",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --release",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-js-value --release -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 32,
+        "ignored": 0,
+        "observed": [
+          "pool",
+          "writer"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p contract --lib --no-default-features manifest::watch::tests -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 3,
+        "ignored": 0,
+        "observed": [
+          "entry"
+        ]
+      },
+      {
+        "command": "env CARGO_PROFILE_TEST_STRIP=none CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=$WORK/sym-adapted cargo test --offline --locked -p exact-plan --test list_maxima --test collection -- --ignored",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 2,
+        "ignored": 0
+      }
+    ]
+  },
+  "files": {
+    "plan/src/entry.rs": 3,
+    "plan/src/bytes.rs": 3,
+    "plan/src/pool.rs": 3,
+    "plan/build/collection.rs": 3,
+    "plan/build/account_origin.rs": 3
+  },
+  "ok": true,
+  "scope": "lead and envelopes with full joined build",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "base_snapshots": {
+    "vendor/base/digest.lsrk": {
+      "sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/fields.lsrk": {
+      "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    },
+    "vendor/base/ignore.lsrk": {
+      "sha256": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/json.lsrk": {
+      "sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/number.lsrk": {
+      "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/pull.lsrk": {
+      "sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/radix.lsrk": {
+      "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/table.lsrk": {
+      "sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    },
+    "vendor/base/text.lsrk": {
+      "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "snapshots": [
+        "005",
+        "006"
+      ]
+    },
+    "schema/vendor/base/digest.lsrk": {
+      "sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/fields.lsrk": {
+      "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    },
+    "schema/vendor/base/ignore.lsrk": {
+      "sha256": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/json.lsrk": {
+      "sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/number.lsrk": {
+      "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/pull.lsrk": {
+      "sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/radix.lsrk": {
+      "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/text.lsrk": {
+      "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "snapshots": [
+        "005",
+        "006"
+      ]
+    },
+    "code/vendor/base/number.lsrk": {
+      "sha256": "499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb",
+      "snapshots": [
+        "002"
+      ]
+    },
+    "texts/vendor/base/002/number.lsrk": {
+      "sha256": "499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb",
+      "snapshots": [
+        "002"
+      ]
+    },
+    "texts/vendor/base/002/text.lsrk": {
+      "sha256": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+      "snapshots": [
+        "001",
+        "002"
+      ]
+    }
+  },
+  "joined_sources": [
+    "vendor/base/fields.lsrk",
+    "vendor/base/text.lsrk",
+    "vendor/base/number.lsrk",
+    "vendor/base/radix.lsrk",
+    "vendor/base/pull.lsrk",
+    "vendor/base/ignore.lsrk",
+    "vendor/base/json.lsrk",
+    "vendor/base/digest.lsrk",
+    "vendor/base/table.lsrk",
+    "types.lsrk",
+    "entry.lsrk",
+    "reader.lsrk",
+    "writer.lsrk",
+    "debug.lsrk",
+    "pool.lsrk",
+    "schema/cursor.lsrk",
+    "schema/hash.lsrk",
+    "schema/json.lsrk",
+    "schema/digest.lsrk",
+    "schema/codec.lsrk",
+    "schema/emit.lsrk",
+    "schema/typed.lsrk",
+    "schema/validate.lsrk",
+    "schema/runtime.lsrk",
+    "schema/descriptors.lsrk",
+    "schema/constants.lsrk",
+    "schema/vocab.lsrk",
+    "schema/rust.lsrk",
+    "schema/generate.lsrk",
+    "schema/wire.lsrk",
+    "schema/rows.lsrk",
+    "generated/constants.lsrk",
+    "generated/typed.lsrk",
+    "envelopes/json.lsrk",
+    "envelopes/digest.lsrk",
+    "envelopes/codec.lsrk",
+    "envelopes/account.lsrk",
+    "envelopes/collection.lsrk",
+    "envelopes/body.lsrk",
+    "envelopes/generate.lsrk",
+    "envelopes/fields.lsrk",
+    "semantics/paths.lsrk",
+    "semantics/sources.lsrk",
+    "semantics/components.lsrk",
+    "semantics/topology.lsrk",
+    "code/patch.lsrk",
+    "code/layout.lsrk",
+    "code/bytecode.lsrk",
+    "code/decode.lsrk",
+    "code/check_code.lsrk",
+    "code/asm.lsrk",
+    "code/unsettled.lsrk",
+    "code/page.lsrk",
+    "code/number.lsrk",
+    "code/generate.lsrk",
+    "code/owner.lsrk",
+    "values/slots.lsrk",
+    "values/scalar.lsrk",
+    "values/page.lsrk",
+    "values/fields.lsrk",
+    "values/shared.lsrk",
+    "values/text.lsrk",
+    "values/value.lsrk",
+    "values/encode.lsrk",
+    "values/shape.lsrk",
+    "values/num_records.lsrk",
+    "values/num_decimal.lsrk",
+    "values/num_writer.lsrk",
+    "values/num_digits.lsrk",
+    "values/num_text.lsrk",
+    "values/format.lsrk",
+    "values/mismatch.lsrk",
+    "values/page_debug.lsrk",
+    "values/bridge.lsrk",
+    "values/projections.lsrk",
+    "values/variants.lsrk",
+    "texts/hour.lsrk",
+    "texts/requests.lsrk",
+    "texts/common.lsrk",
+    "texts/strings.lsrk",
+    "texts/locales.lsrk",
+    "texts/plural.lsrk",
+    "texts/message.lsrk",
+    "texts/audit.lsrk",
+    "texts/surface.lsrk",
+    "texts/api.lsrk",
+    "semantics/base.lsrk",
+    "semantics/validate.lsrk",
+    "semantics/lookups.lsrk",
+    "semantics/edits.lsrk",
+    "semantics/design.lsrk",
+    "semantics/diagnostics.lsrk",
+    "semantics/redecode.lsrk",
+    "codec/generate.lsrk",
+    "codec/layout.lsrk",
+    "codec/tables.lsrk",
+    "codec/header.lsrk",
+    "codec/read.lsrk",
+    "codec/validate.lsrk",
+    "codec/write.lsrk",
+    "codec/rank.lsrk",
+    "codec/structure.lsrk",
+    "codec/owned.lsrk",
+    "builder/declarations.lsrk",
+    "builder/design.lsrk",
+    "builder/edits.lsrk",
+    "builder/intern.lsrk",
+    "builder/literal.lsrk",
+    "builder/names.lsrk",
+    "builder/nodes.lsrk",
+    "builder/resources.lsrk",
+    "builder/routes.lsrk",
+    "builder/rows.lsrk",
+    "builder/timers.lsrk",
+    "builder/types.lsrk",
+    "collection/body.lsrk",
+    "collection/declaration.lsrk",
+    "collection/frame.lsrk",
+    "collection/pointers.lsrk",
+    "collection/write_sites.lsrk"
+  ],
+  "imports": {
+    "supported": [
+      "PlanProgress",
+      "PlanStrId",
+      "PlanIconPathId",
+      "PlanCode",
+      "PlanBytes",
+      "PlanRange",
+      "PlanMask",
+      "PlanSession",
+      "PlanStrings",
+      "PlanRowsIter",
+      "PlanCodeError",
+      "PlanInstruction",
+      "PlanDecodeError",
+      "PlanPageProjection",
+      "PlanLabel",
+      "PlanOperand",
+      "PlanArg",
+      "PlanValue",
+      "PlanStr",
+      "PlanInlineStr",
+      "PlanItems",
+      "PlanPage",
+      "PlanAccountPartition",
+      "PlanAccountFrameWork",
+      "PlanReads",
+      "PlanActivatePolicy",
+      "PlanBindingKind",
+      "PlanEventKind",
+      "PlanMutationMode",
+      "PlanPaintPolicy",
+      "PlanRegionKind",
+      "PlanRenderPolicy",
+      "PlanRouteParamKind",
+      "PlanRoutePresentation",
+      "PlanStackMemberKind",
+      "PlanSurfaceArgsMode",
+      "PlanTypeKind",
+      "PlanStdlib",
+      "PlanOpcode",
+      "PlanMutationRefreshesRow",
+      "PlanSourceParamsRow",
+      "PlanWritesRow",
+      "PlanArmsRow",
+      "PlanListMaximaRow",
+      "PlanRouteSplitsRow",
+      "PlanRouteWindowsRow",
+      "PlanComponentSlotsRow",
+      "PlanRouteInspectorsRow"
+    ],
+    "rejected": {
+      "PlanText": [
+        "lent: bool"
+      ],
+      "PlanTable": [
+        "lent: bool",
+        "source: PlanBytes"
+      ],
+      "PlanHeader": [
+        "app_id: PlanText",
+        "snapshot_entry: PlanText",
+        "surface: PlanText"
+      ],
+      "PlanError": [
+        "code: PlanCodeError"
+      ],
+      "PlanReader": [
+        "sticky: bool",
+        "error: PlanError"
+      ],
+      "PlanStdlibDefault": [
+        "is_text: bool",
+        "text: PlanText"
+      ],
+      "PlanAsm": [
+        "finished: bool"
+      ],
+      "PlanBuilder": [
+        "finished: bool"
+      ],
+      "PlanFace": [
+        "source: PlanText",
+        "italic: bool"
+      ],
+      "PlanHeapStr": [
+        "text: PlanStr"
+      ],
+      "PlanResourceSource": [
+        "host_owned: bool"
+      ],
+      "PlanWriteSite": [
+        "argument: PlanCode"
+      ],
+      "PlanWriteSites": [
+        "rows: PlanRange"
+      ],
+      "PlanServedPart": [
+        "field_pointers: PlanRange"
+      ],
+      "PlanDeclaration": [
+        "name: PlanText",
+        "order: PlanBytes",
+        "sites: PlanWriteSites",
+        "entities: PlanRange"
+      ],
+      "PlanPaging": [
+        "cursor_pointer: PlanText",
+        "query_param: PlanText"
+      ],
+      "PlanCollectionPlan": [
+        "declaration: PlanDeclaration",
+        "descending: bool"
+      ],
+      "PlanRefusal": [
+        "source: PlanText",
+        "error: PlanError"
+      ],
+      "PlanCollectionError": [
+        "name: PlanText",
+        "refusal: PlanRefusal"
+      ],
+      "PlanUnits": [
+        "code: PlanRowsIter",
+        "sites: PlanRowsIter"
+      ],
+      "PlanLaunch": [
+        "literal: PlanValue",
+        "query: PlanText",
+        "children: PlanRange"
+      ],
+      "PlanLaunchBody": [
+        "document: PlanText"
+      ],
+      "PlanLaunchRow": [
+        "resource: PlanText",
+        "source: PlanText",
+        "method: PlanText",
+        "url: PlanText",
+        "origin: PlanText",
+        "headers: PlanRange",
+        "body: PlanLaunchBody",
+        "args: PlanRange"
+      ],
+      "PlanLaunchSet": [
+        "rows: PlanRange",
+        "refused: PlanRange",
+        "visits: PlanReads"
+      ],
+      "PlanIndex": [
+        "sources: PlanRange",
+        "tokens: PlanRange"
+      ],
+      "PlanMatchKey": [
+        "exact: PlanText"
+      ],
+      "PlanCompiledVariant": [
+        "key: PlanMatchKey",
+        "pattern: PlanText"
+      ],
+      "PlanCompiledMessage": [
+        "is_match: bool",
+        "text_or_selector: PlanText",
+        "numeric_plural: bool",
+        "variants: PlanRange"
+      ],
+      "PlanCatalogIssue": [
+        "locale: PlanText",
+        "key: PlanText",
+        "error: PlanText",
+        "expected: PlanRange",
+        "found: PlanRange"
+      ],
+      "PlanUndeclared": [
+        "by_name: bool",
+        "surface: PlanText",
+        "argument: PlanText"
+      ],
+      "PlanLookup": [
+        "index: PlanIndex",
+        "indexed: bool"
+      ],
+      "PlanSelectCollection": [
+        "checked: bool"
+      ],
+      "PlanTypesRow": [
+        "kind: PlanTypeKind",
+        "fields: PlanRange",
+        "name: PlanStrId"
+      ],
+      "PlanFieldsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanFacesRow": [
+        "source: PlanStrId",
+        "italic: bool"
+      ],
+      "PlanFamiliesRow": [
+        "name: PlanStrId",
+        "faces: PlanRange"
+      ],
+      "PlanStacksRow": [
+        "members: PlanRange"
+      ],
+      "PlanStackMembersRow": [
+        "kind: PlanStackMemberKind"
+      ],
+      "PlanSlotsRow": [
+        "name: PlanStrId",
+        "init: PlanCode",
+        "late: bool",
+        "persist: bool"
+      ],
+      "PlanDerivesRow": [
+        "name: PlanStrId",
+        "body: PlanCode",
+        "unsettled: bool"
+      ],
+      "PlanResourcesRow": [
+        "name: PlanStrId",
+        "source: PlanStrId",
+        "args: PlanRange",
+        "initial: PlanBytes",
+        "initial_args: PlanBytes",
+        "reader: bool",
+        "placeholder_value: PlanBytes",
+        "each: PlanRange",
+        "transient: bool",
+        "keep: bool",
+        "gate: PlanRange"
+      ],
+      "PlanMutationsRow": [
+        "name: PlanStrId",
+        "refreshes: PlanRange",
+        "mode: PlanMutationMode"
+      ],
+      "PlanArgsRow": [
+        "expr: PlanCode"
+      ],
+      "PlanSourcesRow": [
+        "name: PlanStrId",
+        "params: PlanRange"
+      ],
+      "PlanModulesRow": [
+        "extension: PlanStrId",
+        "package: PlanStrId",
+        "declared: PlanStrId",
+        "send: bool",
+        "live: bool",
+        "request: PlanStrId",
+        "sync: PlanStrId",
+        "substitute: PlanStrId"
+      ],
+      "PlanFetchPartsRow": [
+        "name: PlanStrId",
+        "value: PlanStrId"
+      ],
+      "PlanFetchesRow": [
+        "method: PlanStrId",
+        "url: PlanStrId",
+        "origin: PlanStrId",
+        "params: PlanRange",
+        "headers: PlanRange",
+        "body: PlanStrId",
+        "document: PlanStrId",
+        "pointer: PlanStrId"
+      ],
+      "PlanModuleEventsRow": [
+        "extension: PlanStrId",
+        "package: PlanStrId",
+        "declared: PlanStrId",
+        "raised: PlanStrId"
+      ],
+      "PlanToolsRow": [
+        "name: PlanStrId",
+        "consequence: PlanStrId",
+        "additive: bool",
+        "idempotent: bool",
+        "closed: bool",
+        "description: PlanStrId",
+        "face: PlanStrId"
+      ],
+      "PlanActionsRow": [
+        "name: PlanStrId",
+        "params: PlanRange",
+        "writes: PlanRange",
+        "body: PlanCode"
+      ],
+      "PlanParamsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanTimersRow": [
+        "change: bool",
+        "once: bool",
+        "frame: bool",
+        "name: PlanStrId",
+        "gated: bool",
+        "gate: PlanCode",
+        "keyed: bool",
+        "key: PlanCode"
+      ],
+      "PlanSequencesRow": [
+        "name: PlanStrId",
+        "gated: bool",
+        "gate: PlanCode",
+        "keyed: bool",
+        "key: PlanCode",
+        "tracks: PlanCode",
+        "bpm: PlanCode",
+        "from: PlanCode",
+        "count_in: PlanCode",
+        "clock: PlanCode",
+        "clock_out: PlanCode"
+      ],
+      "PlanRegionsRow": [
+        "kind: PlanRegionKind",
+        "subject: PlanCode",
+        "key: PlanCode",
+        "arms: PlanRange"
+      ],
+      "PlanSurfaceArgsRow": [
+        "name: PlanStrId",
+        "expr: PlanCode"
+      ],
+      "PlanSurfacesRow": [
+        "mode: PlanSurfaceArgsMode",
+        "name: PlanStrId",
+        "args: PlanRange"
+      ],
+      "PlanNodesRow": [
+        "bindings: PlanRange",
+        "handlers: PlanRange"
+      ],
+      "PlanActivitySlotsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanBindingsRow": [
+        "kind: PlanBindingKind",
+        "expr: PlanCode",
+        "written: bool"
+      ],
+      "PlanLooksRow": [
+        "bindings: PlanRange"
+      ],
+      "PlanHandlersRow": [
+        "event: PlanEventKind",
+        "args: PlanRange"
+      ],
+      "PlanRoutesRow": [
+        "name: PlanStrId",
+        "pattern: PlanStrId",
+        "tab: bool",
+        "notfound: bool",
+        "render: PlanRenderPolicy",
+        "activate: PlanActivatePolicy",
+        "paint: PlanPaintPolicy",
+        "pages: PlanStrId",
+        "pages_args: PlanBytes",
+        "presentation: PlanRoutePresentation",
+        "detents: PlanStrId"
+      ],
+      "PlanKeyframesRow": [
+        "name: PlanStrId",
+        "css: PlanStrId"
+      ],
+      "PlanSoundsRow": [
+        "src: PlanStrId",
+        "digest: PlanStrId"
+      ],
+      "PlanProfilesRow": [
+        "name: PlanStrId",
+        "src: PlanStrId",
+        "intent: PlanStrId"
+      ],
+      "PlanThemeRow": [
+        "name: PlanStrId",
+        "role: PlanStrId",
+        "value: PlanStrId",
+        "slices: PlanRange"
+      ],
+      "PlanThemeSlicesRow": [
+        "value: PlanStrId"
+      ],
+      "PlanAxesRow": [
+        "name: PlanStrId",
+        "values: PlanStrId"
+      ],
+      "PlanIconsRow": [
+        "name: PlanStrId",
+        "sf: PlanStrId",
+        "view_box: PlanStrId",
+        "path: PlanIconPathId",
+        "svg: PlanStrId"
+      ],
+      "PlanHatchesRow": [
+        "word: PlanStrId"
+      ],
+      "PlanViewsRow": [
+        "tag: PlanStrId",
+        "extension: PlanStrId",
+        "package: PlanStrId",
+        "displayed: bool",
+        "binds: PlanStrId",
+        "agent: PlanStrId"
+      ],
+      "PlanTextsRow": [
+        "key: PlanStrId",
+        "text: PlanStrId"
+      ],
+      "PlanLocalesRow": [
+        "name: PlanStrId",
+        "rtl: bool",
+        "format: PlanStrId",
+        "texts: PlanRange"
+      ],
+      "PlanQueryParamsRow": [
+        "name: PlanStrId"
+      ],
+      "PlanComponentDefsRow": [
+        "name: PlanStrId",
+        "props: PlanRange"
+      ],
+      "PlanComponentUsesRow": [
+        "args: PlanRange"
+      ],
+      "PlanRouteParamsRow": [
+        "name: PlanStrId",
+        "is_query: bool",
+        "kind: PlanRouteParamKind",
+        "identity: bool",
+        "required: bool",
+        "default_value: PlanStrId",
+        "enum_values: PlanStrId"
+      ],
+      "PlanRedirectsRow": [
+        "from_pattern: PlanStrId",
+        "param_map: PlanStrId"
+      ],
+      "PlanRouteGuardsRow": [
+        "predicate: PlanCode",
+        "slot_name: PlanStrId",
+        "resources: PlanStrId",
+        "pending_component: PlanStrId"
+      ],
+      "PlanComponentDefFramesRow": [
+        "slots: PlanRange",
+        "action_props: PlanRange"
+      ],
+      "PlanComponentUseActionsRow": [
+        "curried: PlanRange"
+      ],
+      "PlanComponentUseFramesRow": [
+        "action_args: PlanRange"
+      ],
+      "PlanResourcePagesRow": [
+        "query_key_expr: PlanCode",
+        "next_expr: PlanCode"
+      ]
+    },
+    "used": [
+      "PlanStrId",
+      "PlanIconPathId",
+      "PlanCode",
+      "PlanBytes",
+      "PlanRange",
+      "PlanMask",
+      "PlanSession",
+      "PlanStrings",
+      "PlanRowsIter",
+      "PlanCodeError",
+      "PlanInstruction",
+      "PlanPageProjection",
+      "PlanLabel",
+      "PlanOperand",
+      "PlanArg",
+      "PlanValue",
+      "PlanStr",
+      "PlanPage",
+      "PlanAccountPartition",
+      "PlanReads",
+      "PlanActivatePolicy",
+      "PlanBindingKind",
+      "PlanEventKind",
+      "PlanMutationMode",
+      "PlanPaintPolicy",
+      "PlanRegionKind",
+      "PlanRenderPolicy",
+      "PlanRouteParamKind",
+      "PlanRoutePresentation",
+      "PlanStackMemberKind",
+      "PlanSurfaceArgsMode",
+      "PlanTypeKind",
+      "PlanMutationRefreshesRow",
+      "PlanSourceParamsRow",
+      "PlanWritesRow",
+      "PlanArmsRow",
+      "PlanListMaximaRow",
+      "PlanRouteSplitsRow",
+      "PlanRouteWindowsRow",
+      "PlanComponentSlotsRow",
+      "PlanRouteInspectorsRow"
+    ],
+    "check": 0,
+    "build": 0,
+    "page": 0,
+    "page_functions": [
+      "plan_page_from_bits",
+      "plan_page_bits",
+      "plan_page_in_background"
+    ],
+    "probes": {
+      "private": {
+        "provider": "record PlanPage:\n\tbits: u32\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage\npub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn x.bits\n",
+        "args": [],
+        "exit": 1,
+        "diagnostic": "check consumer.lsrk (2 modules): FAILED (<time>, 2 diags, 0/0 checks deleted)\nconsumer.lsrk:   [LSR0102] Error line 3:2 (64..87): unknown K function `PlanPage`\n    hint: Declare the function or import it from its defining module.\nconsumer.lsrk:   [LSR0203] Error line 1:1 (0..34): module `fields` does not export public symbol `PlanPage`\n    hint: Import a pub function with scalar or slice parameters and a scalar result."
+      },
+      "bool": {
+        "provider": "pub record PlanPage:\n\tbits: bool\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage\npub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn x.bits\n",
+        "args": [],
+        "exit": 2,
+        "diagnostic": "consumer.lsrk: K line 1: fields.lsrk: K line 2: public record fields require a fixed-width integer"
+      },
+      "nested": {
+        "provider": "pub record PlanPage:\n\tbits: u32\npub record PlanOuter:\n\tpage: PlanPage\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage\npub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn x.bits\n",
+        "args": [],
+        "exit": 2,
+        "diagnostic": "consumer.lsrk: K line 1: fields.lsrk: K line 4: public record fields require a fixed-width integer"
+      },
+      "sum": {
+        "provider": "pub sum PlanStatus:\n\tOk\n\tFull\n",
+        "consumer": "from \"fields.lsrk\" import PlanStatus\npub fn plan_test() -> bool:\n\treturn PlanStatus.Ok==PlanStatus.Full\n",
+        "args": [],
+        "exit": 1,
+        "diagnostic": "check consumer.lsrk (2 modules): FAILED (<time>, 3 diags, 0/0 checks deleted)\nconsumer.lsrk:   [LSR0102] Error line 3:2 (66..103): unknown identifier `PlanStatus`\nconsumer.lsrk:   [LSR0102] Error line 3:2 (66..103): unknown identifier `PlanStatus`\nconsumer.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol fields.PlanStatus cannot be imported into K because this declaration is outside the supported import surface\n    hint: Keep the call in its defining module or expose a scalar result with "
+      },
+      "function": {
+        "provider": "pub record PlanPage:\n\tbits: u32\nfn plan_helper() -> u32:\n\treturn 0\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage\npub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn x.bits\n",
+        "args": [],
+        "exit": 0,
+        "diagnostic": "check consumer.lsrk (2 modules): OK (<time>, 0 diags, 0/0 checks deleted)"
+      },
+      "wasm": {
+        "provider": "pub record PlanPage:\n\tbits: u32\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage\npub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn x.bits\n",
+        "args": [
+          "--target=wasm32"
+        ],
+        "exit": 0,
+        "diagnostic": "check consumer.lsrk (2 modules): OK (<time>, 0 diags, 0/0 checks deleted)"
+      },
+      "parameter": {
+        "provider": "pub record PlanPage:\n\tbits: u32\npub fn plan_read(x: PlanPage) -> u32:\n\treturn x.bits\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage, plan_read\npub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn plan_read(x)\n",
+        "args": [],
+        "exit": 0,
+        "diagnostic": "check consumer.lsrk (2 modules): OK (<time>, 0 diags, 0/0 checks deleted)"
+      },
+      "return": {
+        "provider": "pub record PlanPage:\n\tbits: u32\npub fn plan_make() -> PlanPage:\n\treturn PlanPage(bits: 0)\n",
+        "consumer": "from \"fields.lsrk\" import PlanPage, plan_make\npub fn plan_probe() -> u32:\n\tlet x=plan_make()\n\treturn x.bits\n",
+        "args": [],
+        "exit": 0,
+        "diagnostic": "check consumer.lsrk (2 modules): OK (<time>, 0 diags, 0/0 checks deleted)"
+      }
+    }
+  },
+  "groups": {
+    "envelopes": {
+      "command": "bash envelopes/check.sh",
+      "exit": 0,
+      "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "evidence": {
+        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "rungs": {
+          "1": [
+            {
+              "command": "$LASER verify env.lsrk --lean --target=native64 --json",
+              "exit": 0,
+              "approved": 1456,
+              "sites": 2139,
+              "residual": 683
+            },
+            {
+              "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
+              "exit": 0
+            }
+          ],
+          "2": [
+            {
+              "command": "$LASER test loans.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 7,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "$LASER test empty_offset.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "empty"
+            },
+            {
+              "command": "$LASER test empty_prefix.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "empty"
+            },
+            {
+              "command": "$LASER test owned.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "loans"
+            },
+            {
+              "command": "$LASER test site_tag.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "loans"
+            },
+            {
+              "command": "$LASER test page_restore.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "loans"
+            },
+            {
+              "command": "$LASER test prefix.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "prefix"
+            },
+            {
+              "command": "$LASER test order_size.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "decl_bounds"
+            },
+            {
+              "command": "$LASER test write_restore.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "decl_bounds"
+            },
+            {
+              "command": "python3 $SRC/oracle/harvest.py",
+              "exit": 0
+            },
+            {
+              "command": "python3 $SRC/oracle/kernel.py",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test kernel.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 26,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "$LASER test node_high.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "kernel_2"
+            },
+            {
+              "command": "$LASER test prop_high.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "kernel_9"
+            },
+            {
+              "command": "$LASER test prop_kind.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "kernel_15"
+            },
+            {
+              "command": "$LASER test estimate.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "kernel_0"
+            },
+            {
+              "command": "python3 $SRC/oracle/body.py",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test limits.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 24,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test replay.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 90,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py 0",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test policy.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test frame.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test account.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test paged.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test omit.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test enum.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test field.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test tail.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test site.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py 30",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test authority.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "30"
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py 39",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test each_limit.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "39"
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py 42",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test operation_limit.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "42"
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py 43",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test operation_over.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "43"
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py 62",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test extra_member.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "62"
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py full",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test retry.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "full"
+            },
+            {
+              "command": "$LASER test layout.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "full"
+            },
+            {
+              "command": "python3 $SRC/oracle/field_vectors.py",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test wire.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 1,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "$LASER test operation.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            },
+            {
+              "command": "$LASER test offset.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            },
+            {
+              "command": "$LASER test ordering.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            },
+            {
+              "command": "$LASER test pointers.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            },
+            {
+              "command": "$LASER test policy_wire.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            },
+            {
+              "command": "$LASER test page_wire.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            },
+            {
+              "command": "$LASER test declaration.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "wire"
+            }
+          ]
+        },
+        "files": {
+          "plan/build/account_origin.rs": 2,
+          "plan/build/collection.rs": 2
+        },
+        "ok": true,
+        "cases": {
+          "total": 88,
+          "accepted": 24,
+          "sha256": "62b169a513149e8accd5e4494a69918b763ebe7c83a523359a7e57c1d4124dfe"
+        },
+        "kernels": {
+          "total": 26,
+          "accepted": 7,
+          "sha256": "11722ec758e437ce9651fc18c30fccbea77baf678eade625de50847345c12704"
+        },
+        "fields": {
+          "count": 426,
+          "sha256": "856d17d29615c76c055ad0ca19a6c8af3ada4c5c21bbb433fd3c172983edf0d5"
+        }
+      }
+    }
+  },
+  "vectors_sha256": {
+    "entry.bin": "30b404e5dbbf05ebbb44527a88d75caa3fefff40d8509052b2b471a37f5e0122",
+    "pool.bin": "4f124aa4a897e06aaa18285a483ce93612f47989cda1da183ad7da58c4badb96",
+    "read.bin": "a3103fac36ed360d7de333bdbb3f4dc258689f3883e9c23115c08197c9c1ae1d",
+    "write.bin": "da3c03ba82032ffe457f7a30ad0f166a3a6d5e6b5ea8e556fe4ce71157c88fd7"
+  },
+  "wasm_storage_probe": {
+    "command": "$LASER build arena_probe.lsrk --target=wasm32 --release --lean -o arena_probe.wasm",
+    "exit": 1,
+    "diagnostic": "wasm32 clang failed (exit status: 1):\n<stdin>:1322:5: error: use of undeclared identifier 'LaserArena'\n 1322 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |     ^\n<stdin>:1322:21: error: use of undeclared identifier 'l_0'\n 1322 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |                     ^\n<stdin>:1322:38: error: use of undeclared identifier 'l_0'\n 1322 |     LaserArena l_0; l_0.data = "
+  },
+  "launch_work": {
+    "sha256": "b2f4e5e173e34deddfc205690d95be73570f4ce1530d3a130ea98cc7275d6da9",
+    "law": 26,
+    "linear": 14,
+    "constructed": 4,
+    "held": 18
+  },
+  "fixture_harvest": {
+    "collection": {
+      "tests": 58,
+      "counts": {
+        "encode": 347,
+        "accepted": 328,
+        "owned": 97,
+        "refused": 574,
+        "selected": 451,
+        "tests_with_calls": 58,
+        "terminal": 2,
+        "snapshot": 2,
+        "lent": 1,
+        "flat": 1,
+        "extended": 1
+      },
+      "sha256": "8c396d68aae5671de47331e3d5d3526bac24128cdeeaaa4fa11f296e22b2eb9a"
+    },
+    "served_extended": {
+      "tests": 2,
+      "counts": {
+        "encode": 9,
+        "accepted": 10,
+        "extended": 6,
+        "selected": 3,
+        "refused": 9,
+        "flat": 1,
+        "tests_with_calls": 2
+      },
+      "sha256": "c1b0000d14dff4edf796821c38b5f11bf9ee0da0fda4030010cd6e1885703b5c"
+    },
+    "collection_add_id": {
+      "tests": 2,
+      "counts": {
+        "encode": 9,
+        "accepted": 6,
+        "selected": 6,
+        "refused": 9,
+        "tests_with_calls": 2
+      },
+      "sha256": "b6e6fdadf7f037caf340725bd0af0e93b929fb6a9d2f55ae8bc8c37b63ded86a"
+    },
+    "collection_allocation": {
+      "tests": 2,
+      "counts": {
+        "check_code": 1,
+        "accepted": 1,
+        "tests_with_calls": 2,
+        "selected": 3,
+        "refused": 3
+      },
+      "sha256": "1c65bd73e343e17e7a14c7bc3be562eec62ddbc16ab3610d3289d04ea8c550b9"
+    },
+    "launch_set": {
+      "tests": 20,
+      "counts": {
+        "launch": 116,
+        "tests_with_calls": 20,
+        "readonly": 8
+      },
+      "sha256": "8c9c15ba54158b372ca9aefd3a1d2242f93622ab181368407215365e41018715"
+    },
+    "query": {
+      "tests": 5,
+      "counts": {
+        "owned": 8,
+        "accepted": 3,
+        "lent": 1,
+        "tests_with_calls": 5,
+        "refused": 9,
+        "check_code": 3
+      },
+      "sha256": "73d41a6e1e73871108bce5262f5c3a0ebb60911c7398fbd09b7463275edf9220"
+    },
+    "list_maxima": {
+      "tests": 2,
+      "counts": {
+        "owned": 6,
+        "accepted": 5,
+        "admitted": 2,
+        "refused": 3,
+        "tests_with_calls": 2
+      },
+      "sha256": "5bfd18440ccb57b2a7080ac87d9740474967b71098027d5ad3a2ba0b2e38d1a5"
+    },
+    "format": {
+      "tests": 32,
+      "counts": {
+        "finish": 92,
+        "extra_errors": 3127,
+        "owned": 995,
+        "accepted": 32,
+        "tests_with_calls": 32,
+        "admitted": 10,
+        "refused": 1900,
+        "structure": 16,
+        "validate": 40,
+        "lent": 924,
+        "value": 199,
+        "read_value": 3073,
+        "conforms": 5,
+        "jump": 1,
+        "count": 3,
+        "digest": 1,
+        "terminal": 3
+      },
+      "sha256": "ff227860a8ee620b6701b4cad20bfa69eafb18de9c0de95285a71e7161055e00"
+    }
+  },
+  "projections": {
+    "counts": {
+      "encode": 365,
+      "sites": 3548,
+      "matched": 251,
+      "decode_refusals": 431,
+      "decode": 41,
+      "launch": 116,
+      "rows": 159,
+      "refusals": 4221,
+      "terms": 5945
+    },
+    "sha256": "cc837f8d07cba0bbb2bfc51d298aee6ac7be237c7c7d5fd03eb1709f4ab6ebb4"
+  },
+  "declaration_blocks": {
+    "distinct": 32,
+    "total": 251,
+    "counts": {
+      "DIGEST": 235,
+      "ORIGIN_ORDER_DIGEST": 3,
+      "SERVED_DIGEST": 9,
+      "SERVED_EXTENDED_DIGEST": 4
+    },
+    "sha256": "b09a95a34f2e0f0da0c830a2fe677baa38e9921a85d4832b80cca7106753c5cf"
+  },
+  "binding_refusals": {
+    "plan_entry_identifier": -6,
+    "plan_bridge_read": -6,
+    "plan_bridge_string": -6,
+    "plan_bridge_step": -6,
+    "plan_env_build": -6,
+    "size": -6,
+    "empty": -6,
+    "append": -6,
+    "write": -6,
+    "extract": -6,
+    "decode": -6,
+    "count": -6,
+    "none": -6,
+    "token": -6,
+    "byte_count": -6,
+    "locate": -6,
+    "publish": -6,
+    "intern": -6,
+    "replace": -6,
+    "render": -6,
+    "pack": -6,
+    "unpack": -6,
+    "equal": -6
+  },
+  "adapter": {
+    "bypassed": [
+      "entry.rs",
+      "bytes.rs",
+      "pool.rs",
+      "build/collection.rs",
+      "build/account_origin.rs"
+    ],
+    "profile_test_debug": 0,
+    "rustflags": "--extern plan_k_bindings=$WORK/libplan_k_bindings.rlib -L dependency=$WORK",
+    "generated": [
+      {
+        "name": "collection.rs",
+        "bytes": 5870,
+        "sha256": "8323e1f0c0556f48a0dba51e47be4c80c3c5489c79dbf5d6c7fe84bd5f7d8b6a"
+      },
+      {
+        "name": "account_collection.rs",
+        "bytes": 485,
+        "sha256": "4f6799a7cb2b5b97943f3aef7758eb40ac6ae53c0424922adccb9229647ebb1b"
+      },
+      {
+        "name": "paged_collection.rs",
+        "bytes": 663,
+        "sha256": "71004f26d994b3ac257ddbe93d67fdb58da11fca3363cee8fa6ab6daf125468a"
+      }
+    ]
+  }
+}

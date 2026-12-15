@@ -1,0 +1,49 @@
+const PW_READ_LIMIT: u64=256
+const PW_SLICES: u64=16
+
+// Door tags follow the defining collection-door crate. Edits,
+// replacements and commits exclude one another in the same slot.
+@export_abi
+pub fn pw_kind(tag: u32) -> u32:
+	if tag==3 or tag==4: return 1
+	return tag
+
+@export_abi
+pub fn pw_admit(tag: u32, limit: u64, paged: bool) -> u32:
+	if tag==4 and not paged: return 7
+	if tag==2 and limit>PW_READ_LIMIT: return 6
+	return pw_kind(tag)
+
+@export_abi
+pub fn pw_count(slots: Slice[u64]) -> u32:
+	var n: u32=0
+	for i in 0..<3:
+		if slots[i]!=0: n+=1
+	return n
+
+// Zero is vacant. A nonzero slot owns one tagged payload (tag+1).
+// 1 denotes retirement of a still queued read, 2 gives the work back.
+@export_abi
+pub fn pw_place(edit slots: Slice[u64], tag: u32) -> u32:
+	let at=pw_kind(ea_collection_kind(tag: tag,reply: false))
+	let prior=slots[at]
+	if prior!=0 and at!=2: return 2
+	slots[at]=as_u64(tag)+1
+	if prior!=0: return 1
+	return 0
+
+@export_abi
+pub fn pw_take(edit slots: Slice[u64], passed: bool) -> u32:
+	var at: u32=0
+	if slots[0]==0:
+		if not passed and slots[2]!=0: at=2
+		else if slots[1]!=0: at=1
+		else: return 5
+	let tag=as_u32(slots[at]-1)
+	slots[at]=0
+	return tag
+
+@export_abi
+pub fn pw_idle(more: bool) -> u32:
+	if more: return 2
+	return 4

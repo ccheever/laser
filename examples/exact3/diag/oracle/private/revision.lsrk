@@ -1,0 +1,6 @@
+pub fn test_dg_digest_refusal() -> bool:
+	facets no_gc, fuel
+	var short_: FixedArray[u8,70]=fixed_new()
+	short_[0]=9
+	if dg_revision(bytes: b"abc", edit dst: short_.as_mut_slice())!=0: return false
+	return short_[0]==9

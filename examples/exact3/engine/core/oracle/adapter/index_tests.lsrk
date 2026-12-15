@@ -1,0 +1,27 @@
+// A borrowed word belongs to exactly one root after copy-on-write.
+// Other roots may allocate entries and drop snapshots during the loan.
+fn test_core_index_loan() -> bool:
+	facets no_gc, fuel
+	var forest: CoreIndexBridge=CoreIndexBridge()
+	let a=forest.open(seed: 89, debug: true)
+	if a!=1 or not forest.force(id: a, forced: true, hash: 123): return false
+	if forest.insert(id: a, key: b"x", value: 5)!=0: return false
+	if forest.insert(id: a, key: b"y", value: 7)!=0: return false
+	let b=forest.snapshot(id: a)
+	if b!=2: return false
+	var word: FixedArray[u64,1]=fixed_new()
+	if forest.edit_key(id: a, key: b"y", erase: false, edit dst: word.as_mut_slice())!=1 or word[0]!=7: return false
+	if not forest.lookup(id: b, key: b"y", edit dst: word.as_mut_slice()) or word[0]!=7: return false
+	if forest.insert(id: b, key: b"z", value: 9)!=0: return false
+	let c=forest.snapshot(id: b)
+	if c!=3 or not forest.release(id: b): return false
+	if not forest.publish(id: a, value: 11) or forest.publish(id: a, value: 3): return false
+	if not forest.lookup(id: a, key: b"y", edit dst: word.as_mut_slice()) or word[0]!=11: return false
+	if not forest.lookup(id: c, key: b"y", edit dst: word.as_mut_slice()) or word[0]!=7: return false
+	if forest.lookup(id: a, key: b"z", edit dst: word.as_mut_slice()): return false
+	if forest.edit_key(id: c, key: b"x", erase: true, edit dst: word.as_mut_slice())!=1 or word[0]!=5: return false
+	if forest.publish(id: c, value: 42): return false
+	if not forest.first(id: c, hash: 123, edit dst: word.as_mut_slice()) or word[0]!=9: return false
+	if forest.snapshot(id: a)!=b: return false
+	if forest.operations(id: a)!=7: return false
+	return forest.release(id: c) and forest.release(id: a) and forest.release(id: b)

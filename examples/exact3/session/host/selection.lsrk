@@ -1,0 +1,79 @@
+// Use packed ordered key lists, never delimiter-joined keys.
+pub fn host_matches(expected, site: u64, number, node: u32, has_node, has_keys: bool, keys, mounted: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return has_node and has_keys and number==node and expected==site and host_equal(a: keys, b: mounted)
+
+pub fn host_target(tag, number, node: u32, has_node, has_id: bool, id, mounted: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag==0: return has_id and host_equal(a: id, b: mounted)
+	return tag==1 and has_node and number==node
+
+// Select, deselect, current. Return no proposal, target, or held identity.
+pub fn host_candidate(query: u32, held: bool) -> u32:
+	if query==0: return 1
+	if query==2 and held: return 2
+	return 0
+
+// Identity encodings must include optional caller and enclosing extents.
+// Zero means no journal entry, one clears, two adopts.
+pub fn host_change(query: u32, found, held: bool, identity, current: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if query==1 and held: return 1
+	if query!=0 or not found: return 0
+	if held and host_equal(a: identity, b: current): return 0
+	return 2
+
+pub fn host_presented(has_node, has_keys: bool) -> u32:
+	if not has_node: return 1
+	if not has_keys: return 2
+	return 0
+
+pub fn host_stale(component: bool, file, before, after: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	if component:
+		let use_msg=host_write(edit w:, edit dst:, s: b"selection.use-changed: the selected component use could not be identified")
+	else:
+		let id=host_write(edit w:, edit dst:, s: b"selection.stale: ")
+		let name=host_write(edit w:, edit dst:, s: file)
+		let what=host_write(edit w:, edit dst:, s: b" changed")
+	let a=host_write(edit w:, edit dst:, s: b" from ")
+	let b=host_write(edit w:, edit dst:, s: before)
+	let c=host_write(edit w:, edit dst:, s: b" to ")
+	let d=host_write(edit w:, edit dst:, s: after)
+	let e=host_write(edit w:, edit dst:, s: b"; select a mounted declaration")
+	return host_result(w)
+
+pub fn host_mount(site: u64, keys: Slice[u8], has_use: bool, id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	var r=HostReader(pos: 0, bad: false)
+	let a=host_write(edit w:, edit dst:, s: b"site ")
+	let b=host_dec(edit w:, edit dst:, x: site)
+	let c=host_write(edit w:, edit dst:, s: b" [")
+	while r.pos<keys.len:
+		if r.pos!=0:
+			let sep=host_write(edit w:, edit dst:, s: b", ")
+		let key=host_field(src: keys, edit r:, edit w:, edit dst:)
+		if r.bad: return -2
+	let d=host_write(edit w:, edit dst:, s: b"]")
+	if has_use:
+		let e=host_write(edit w:, edit dst:, s: b" use ")
+		let f=host_dec(edit w:, edit dst:, x: as_u64(id))
+	return host_result(w)
+
+pub fn host_no_identity(reason: u32, reading: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if reason==0: return 0
+	if reading: return host_copy(s: b"the node has no mounted identity; rebuild with development sites", edit dst:)
+	if reason==1: return host_copy(s: b"The selection has no node number. Select a mounted element.", edit dst:)
+	return host_copy(s: b"The selection has no row keys. Select a mounted element.", edit dst:)
+
+// Four absence variants carry their reason. Tags 4 and 5 reject an
+// incomplete identity. Tag 6 transfers the found payload unchanged.
+pub fn host_select(clear, found: bool, absence: u32, node, keys: bool) -> u32:
+	if clear: return 0
+	if not found: return absence
+	let reason=host_presented(has_node: node, has_keys: keys)
+	if reason!=0: return 3+reason
+	return 6

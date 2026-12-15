@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+css.lsrk	8	1	s[i]==46	false	refused	2	if s[i]==46:
+css.lsrk	23	1	and	or	refused	3	if c!=45 and c!=95 and not base_alphanumeric(c): return 0
+css.lsrk	25	1	i==start	false	refused	2	if i==start: return 0
+css.lsrk	33	1	svg_at(s:,p: i,t: b"/*")	false	refused	3	if svg_at(s:,p: i,t: b"/*"):
+css.lsrk	35	1	j<0	true	refused	2	if j<0: break
+css.lsrk	48	1	<	<=	SURVIVED	3	while p<b:
+css.lsrk	51	1	colon<semi	true	refused	4	if colon<semi:
+css.lsrk	51	1	colon<semi	false	refused	4	if colon<semi:
+css.lsrk	59	1	end!=start and j!=v	false	refused	2	if end!=start and j!=v:
+css.lsrk	76	1	<	<=	refused	4	if buf.len<s.len or as_u32(base_validate(s))!=s.len: return SVG_NONE
+css.lsrk	76	1	or	and	refused	3	if buf.len<s.len or as_u32(base_validate(s))!=s.len: return SVG_NONE
+css.lsrk	100	1	or	and	refused	3	if m.len<10 or m[1]>buf.len or m[2]>rules.len or m[3]>decl.len: return 1
+css.lsrk	115	1	!=	==	refused	3	while open<end and buf[open]!=123 and (not at_rule or buf[open]!=59):
+css.lsrk	129	1	depth==0	true	refused	3	if depth==0: break
+css.lsrk	132	1	not svg_drop_rule(edit rules:,edit r:,edit drops:,a: p,b: last)	false	refused	3	if not svg_drop_rule(edit rules:,edit r:,edit drops:,a: p,b: last): return 1
+css.lsrk	144	1	score==0	true	refused	4	if score==0:
+css.lsrk	180	1	<	<=	refused	1	for i in 0..<key.len:
+css.lsrk	185	1	slots[p]==kind	true	refused	4	if slots[p]==kind:
+css.lsrk	195	1	==	!=	refused	3	if buf[p]==46 or buf[p]==35: return p
+css.lsrk	209	1	score==0	false	refused	2	if score==0: continue
+css.lsrk	222	1	p==SVG_NONE	false	refused	3	if p==SVG_NONE: return false
+css.lsrk	242	1	a<s.len	false	refused	3	while a<s.len:
+css.lsrk	246	1	lookup[p]==0	true	refused	2	if lookup[p]==0:
+css.lsrk	258	1	kind==35 or kind==46	true	refused	4	if kind==35 or kind==46: i+=1
+css.lsrk	265	1	kind==46	true	refused	3	if kind==46:
+css.lsrk	267	1	==	!=	refused	2	if p==SVG_NONE or lookup[p]==0: return false
+css.lsrk	267	1	or	and	refused	3	if p==SVG_NONE or lookup[p]==0: return false
+css.lsrk	274	1	==	!=	refused	3	if key.len==0: return 0
+css.lsrk	286	1	svg_match_one(s: buf.tail(a).take(b-a),tag:,id:,classes:,lookup:)	false	refused	2	if svg_match_one(s: buf.tail(a).take(b-a),tag:,id:,classes:,lookup:):
+css.lsrk	299	1	tags!=0	false	refused	3	if tags!=0: return tags
+css.lsrk	301	1	ids!=0	false	refused	4	if ids!=0: return ids
+css.lsrk	301	1	ids!=0	true	refused	3	if ids!=0: return ids
+css.lsrk	309	1	rc!=0	true	refused	2	if rc!=0: return rc
+css.lsrk	319	1	as_u32(base_validate(classes))!=classes.len	false	refused	2	if as_u32(base_validate(classes))!=classes.len: return 8
+css.lsrk	320	1	==	!=	refused	3	if rules.len==0:
+css.lsrk	333	1	<	<=	refused	1	for i in 0..<n:
+css.lsrk	336	1	left<cost	true	refused	4	if left<cost:
+css.lsrk	362	1	(found>>32)==1	false	refused	3	if (found>>32)==1:
+css.lsrk	376	1	lengths[i]>left	false	refused	5	if lengths[i]>left: return 18446744073709551615
+css.lsrk	385	1	ids.len<count	false	refused	7	if ids.len<count: return SVG_NONE

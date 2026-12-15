@@ -1,0 +1,173 @@
+// An unbound key still permits marks. No ListId is reserved as a sentinel.
+record GcEngineEngineKey:
+	bound: bool
+	list: u64
+
+fn gc_schema_key(bound: bool, list: u64) -> GcEngineEngineKey:
+	return GcEngineEngineKey(bound:, list:)
+
+fn gc_schema_owned(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return (key.bound and key.list==list) or ignore_key
+
+// World executes a typed request only after admission. The capability
+// key never authorizes a different list, even for an absent component.
+fn gc_engine_insert(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return gc_schema_owned(key:, list:, ignore_key:)
+
+fn gc_engine_remove(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return gc_schema_owned(key:, list:, ignore_key:)
+
+fn gc_engine_get_mut(key: GcEngineEngineKey, list: u64, ignore_key: bool) -> bool:
+	return gc_schema_owned(key:, list:, ignore_key:)
+
+@export_abi
+pub fn gc_engine_write(op: u32, bound: bool, held, list: u64, ignore_key: bool) -> bool:
+	let key=gc_schema_key(bound:, list: held)
+	if op==0: return gc_engine_insert(key:, list:, ignore_key:)
+	if op==1: return gc_engine_remove(key:, list:, ignore_key:)
+	if op==2: return gc_engine_get_mut(key:, list:, ignore_key:)
+	return false
+
+// For the cold, non-paged resource case, bytes include the presence
+// discriminant. The resource store retains the resulting digest.
+@export_abi
+pub fn gc_engine_resource_digest(encoded: Slice[u8]) -> u64:
+	let h=gd_hash_bytes(v: gd_hasher(), data: encoded, rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+// Store supplies merged marks (including fallback and restore marks)
+// in ascending index order. Changed requires current effective presence.
+@export_abi
+pub fn gc_engine_marks_changed(present, live: bool) -> bool:
+	return present and live
+
+@export_abi
+pub fn gc_engine_marks_activity(skip: bool, samples: u32, live: bool) -> u32:
+	if skip: return 0
+	if samples<8 and live: return 2
+	return 1
+
+// Derived state has an empty continuation. Only restore and load
+// invalidate the cache. An unrecognized request is refused.
+record GcSchemaEffect:
+	status: u32
+	invalidate: u32
+	bytes: u64
+
+@export_abi
+pub fn gc_engine_derived_capability_invalidate(op: u32) -> GcSchemaEffect:
+	if op>3: return GcSchemaEffect(status: 1, invalidate: 0, bytes: 0)
+	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
+	return GcSchemaEffect(status: 0, invalidate: 0, bytes: 0)
+
+// Activity borrows [slot, rows, sample count, eight packed entities].
+// Begin with event 0. For a column feed removed or live rows (1 or 2),
+// then end with 3. A resource answers 3 or 4. After publication resume
+// with 5. The caller only transports the current store row or resource.
+const GC_SCHEMA_ACTIVITY_DONE: u32=0
+const GC_SCHEMA_ACTIVITY_COLUMN: u32=1
+const GC_SCHEMA_ACTIVITY_RESOURCE: u32=2
+const GC_SCHEMA_ACTIVITY_PUBLISH: u32=3
+const GC_SCHEMA_ACTIVITY_BAD: u32=4
+
+fn gc_schema_activity_request(slot, columns, resources: u64) -> u32:
+	if slot<columns: return GC_SCHEMA_ACTIVITY_COLUMN
+	if slot-columns<resources: return GC_SCHEMA_ACTIVITY_RESOURCE
+	return GC_SCHEMA_ACTIVITY_DONE
+
+@export_abi
+pub fn gc_engine_activity_step(columns, resources: u32, skip: bool, event, index, generation: u32, edit state: Slice[u64]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if state.len<12: return GC_SCHEMA_ACTIVITY_BAD
+	let n=as_u64(columns)
+	let m=as_u64(resources)
+	if event==0:
+		state[0]=0
+		state[1]=0
+		state[2]=0
+		if skip: state[0]=n+m
+		state[3]=as_u64(gc_schema_activity_request(slot: state[0], columns: n, resources: m))
+		return as_u32(state[3])
+	let next=as_u32(state[3])
+	if next==GC_SCHEMA_ACTIVITY_DONE: return GC_SCHEMA_ACTIVITY_BAD
+	if next==GC_SCHEMA_ACTIVITY_PUBLISH:
+		if event!=5: return GC_SCHEMA_ACTIVITY_BAD
+	else:
+		if next==GC_SCHEMA_ACTIVITY_COLUMN:
+			if event==1 or event==2:
+				let samples=as_u32(state[2])
+				let action=gc_engine_marks_activity(skip: false, samples:, live: event==2)
+				if action==2:
+					state[4+samples]=(as_u64(generation)<<32)|as_u64(index)
+					state[2]+=1
+				state[1]+=1
+				return GC_SCHEMA_ACTIVITY_COLUMN
+			if event!=3: return GC_SCHEMA_ACTIVITY_BAD
+		else:
+			if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
+			if event==4: state[1]=1
+		if state[1]!=0:
+			state[3]=as_u64(GC_SCHEMA_ACTIVITY_PUBLISH)
+			return GC_SCHEMA_ACTIVITY_PUBLISH
+	state[0]+=1
+	state[1]=0
+	state[2]=0
+	state[3]=as_u64(gc_schema_activity_request(slot: state[0], columns: n, resources: m))
+	return as_u32(state[3])
+
+// One pending run for a stream of effective marks in index order.
+// Request 0 consumes the next index. Request 1 drains at end.
+// A nonempty result is the *previous* page, including removed rows.
+record GcEnginePage:
+	code: u32
+	page: u32
+	first: u32
+	end: u32
+
+@export_abi
+pub fn gc_engine_marks_changed_pages(rows, index: u32, drain: bool, edit run: Slice[u32]) -> GcEnginePage:
+	facets no_gc
+	certify no_alloc
+	var r=GcEnginePage(code: 0, page: 0, first: 0, end: 0)
+	if run.len<3 or (rows!=64 and rows!=512):
+		r.code=2
+		return r
+	let page=index/rows
+	let row=index%rows
+	if run[2]!=0:
+		if not drain:
+			if page<run[0] or (page==run[0] and row<run[2]):
+				r.code=2
+				return r
+			if page==run[0]:
+				run[2]=row+1
+				return r
+		r.code=1
+		r.page=run[0]
+		r.first=run[1]
+		r.end=run[2]
+	if drain:
+		run[2]=0
+	else:
+		run[0]=page
+		run[1]=row
+		run[2]=row+1
+	return r
+
+// A caller adds a source location when raising the returned refusal.
+@export_abi
+pub fn gc_engine_denial(owner: u32, name, capability: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gd_utf8(name) or not gd_utf8(capability): return GD_NONE
+	var i=gd_copy(edit dst:, at: 0, src: b"`")
+	i=gd_copy(edit dst:, at: i, src: name)
+	if owner==0:
+		return gd_copy(edit dst:, at: i, src: b"` is the hierarchy's: its step writes it after each tick, and nothing else does; write the transforms and parents it is derived from")
+	if owner==1:
+		i=gd_copy(edit dst:, at: i, src: b"` is the capability `")
+		i=gd_copy(edit dst:, at: i, src: capability)
+		return gd_copy(edit dst:, at: i, src: b"`'s: only the key that capability was made with writes it through the engine's door; write it from that capability")
+	if owner==2:
+		return gd_copy(edit dst:, at: i, src: b"` is in no list a capability registered, so no key writes it through the engine's door; a game writes its own components through `World`, and a capability registers the list it writes (`Registration::capability`)")
+	return GD_NONE

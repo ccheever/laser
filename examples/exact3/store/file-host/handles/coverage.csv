@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/native/handles.rs,384,src,partial,3,handles.lsrk,"K checks device and inode, selects eviction passes, counts permanent descriptors and advances gathered reads. Rust holds the descriptor map and cells, retries, metadata, sync checks, preadv loans, effects and diagnostics."
+store/file-host/src/native/handles_tests.rs,1183,test,untouched,0,,"Default suites alone do not establish all-case replay, including ignored cases or feature-gated targets."
+store/file-host/src/native/joined_tests.rs,594,test,replayed,3,handles.lsrk,All 13 Rust test cases ran through the integrated K adapter. Other volume and web behavior stays in Rust.
+store/file-host/src/native/keys_tests.rs,72,test,replayed,3,handles.lsrk,All 1 Rust test cases ran through the integrated K adapter. Other volume and web behavior stays in Rust.
+store/file-host/src/native/retire.rs,145,src,partial,3,retire.lsrk,"K plans carry before and after unlink, including seeded variants and log length. Rust owns outstanding names, summation, sync effects, idle and observer counters."
+store/file-host/src/native/retire_tests.rs,210,test,replayed,3,handles.lsrk retire.lsrk,All 4 Rust test cases ran through the integrated K adapter. Other volume and web behavior stays in Rust.
+store/file-host/tests/descriptors.rs,421,test,untouched,0,,"Default suites alone do not establish all-case replay, including ignored cases or feature-gated targets."
+store/file-host/tests/joined_memory.rs,613,test,replayed,3,handles.lsrk,All 12 memory cases dispatched to K in the integrated suite. The test allocator and web query implementation stay in Rust.
+store/file-host/tests/native/checked.rs,238,test,untouched,0,,"Default suites alone do not establish all-case replay, including ignored cases or feature-gated targets."
+store/file-host/tests/native/read_work.rs,495,test,untouched,0,,"Default suites alone do not establish all-case replay, including ignored cases or feature-gated targets."

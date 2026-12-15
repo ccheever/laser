@@ -1,0 +1,19 @@
+fn cl_styles_test_budget(limit: u32, at, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,192]=fixed_new()
+  let n=cl_styles_fold_diagnostic(limit:, line: at.read_u32_le(0), col: at.read_u32_le(4), edit dst: dst.as_mut_slice())
+  if n!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(n), b: expected)
+
+pub fn test_cl_styles_budget_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,192]=fixed_new()
+  if cl_styles_fold_charge(remaining: 4097, op: 0, count: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_fold_charge(remaining: 0, op: 3, count: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_fold_diagnostic(limit: 0, line: 2, col: 3, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_fold_diagnostic(limit: 4, line: 2, col: 3, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  let want=cl_styles_fold_diagnostic(limit: 1, line: 2, col: 3, edit dst: dst.as_mut_slice())
+  if want==CL_NONE or want==0: return false
+  for i in 0..<want:
+    if cl_styles_fold_diagnostic(limit: 1, line: 2, col: 3, edit dst: dst.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  return cl_styles_fold_diagnostic(limit: 1, line: 2, col: 3, edit dst: dst.as_mut_slice().take_mut(want))==want

@@ -1,0 +1,2 @@
+revision	file	line	was	became	reason
+ee24989d7	mailbox.lsrk	164	op==30	true	An upper bound rejects tags above 30 and earlier handlers return for every tag below 30. Removed the redundant condition and unreachable fallback.

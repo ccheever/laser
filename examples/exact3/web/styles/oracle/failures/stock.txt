@@ -1,0 +1,97 @@
+$TMPDIR/exact_static_web-90e2c429f6c41fe9
+
+running 8 tests
+test projection::styles_tests::census_style_rows_have_printers ... ok
+test projection::styles_tests::constant_style_census ... ok
+test projection::styles_tests::every_row_the_web_does_not_print_says_why ... ok
+test projection::styles_tests::guide_examples_publish_logical_insets_and_a_script_free_grid ... ok
+test projection::styles_tests::seeded_style_mutations_are_refused_by_the_recorded_verdict ... ok
+test projection::styles_tests::style_seed_anchors_refuse_missing_and_duplicate_matches ... ok
+test projection::styles_tests::every_printed_row_holds_to_the_browsers_recorded_verdict ... ok
+test projection::styles_tests::styles_cases_for_the_browser ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 564 filtered out; finished in 5.00s
+
+$TMPDIR/inherited_dials-6269f2fe84b270c3
+
+running 2 tests
+test starter_inherits_without_declarations_and_authored_dials_restore_them ... ok
+test seeded_inherited_accent_literal_roundness_zero_and_ignored_authorship_are_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+$TMPDIR/value_projections-428d690d87d0f28e
+
+running 3 tests
+test authored_font_marker_is_already_resolved_into_style_rows ... ok
+test constant_value_projections_publish ... ok
+test percent_plus_points_is_printed_as_the_same_css_calculation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+$TMPDIR/dimensions-6d877b5c900ec709
+
+running 20 tests
+test dimension_pages_publish_with_their_css_context_and_reachable_values ... ok
+
+running 1 test
+DIMENSION_MATRIX release rows=53 accepted=1098 refused=278 omitted=320
+DIMENSION_OMITTED baseline_shift: inline atoms need the paragraph atom projection
+DIMENSION_OMITTED hit_slop_top: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_right: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_bottom: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_left: host hit testing has no CSS property
+DIMENSION_OMITTED local_inset_top: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_right: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_bottom: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited owner test
+DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
+test bound_dimensions_publish_before_and_after_the_derive_changes ... ok
+test finite_sheet_stops_publish_in_both_modes ... ok
+test finite_stops_still_bound_padding ... ok
+DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
+test dimensions_from_the_schema ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 6.41s
+
+test dimensions_from_the_schema ... ok
+test local_inset_owners_accept_typed_fallbacks ... ok
+test local_inset_owners_give_only_requested_regions_a_safe_area_fallback ... ok
+test local_inset_owners_preserve_mixed_geometry ... ok
+test local_inset_owners_publish_inherited_edges_and_keep_siblings_independent ... ok
+test local_inset_owners_refuse_untyped_or_unknown_fallbacks ... ok
+test plain_lengths_match_the_complete_prior_publications ... FAILED
+test regressions::pixel_row_heights_set_the_cold_rail_and_window ... ok
+test regressions::pixel_viewports_bound_the_cold_row_count ... ok
+test regressions::responsive_font_sizes_are_css_in_both_publications ... ok
+test regressions::sheet_stops_publish_from_a_root_mounted_child ... ok
+test regressions::svg_pattern_lengths_reach_the_tile_attributes ... ok
+test regressions::unwritten_child_lengths_keep_their_publications ... FAILED
+test unknown_inset_in_a_bound_alternative_names_the_variable ... ok
+test unknown_inset_in_a_comparison_names_the_variable ... ok
+test generated_length_contexts ... ok
+
+failures:
+
+---- plain_lengths_match_the_complete_prior_publications stdout ----
+
+thread 'plain_lengths_match_the_complete_prior_publications' (1560773) panicked at web/tests/dimensions.rs:907:5:
+assertion `left == right` failed: plain-length publication paths and SHA-256 digests
+  left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+ right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
+
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (1561184) panicked at web/tests/dimensions/regressions.rs:27:5:
+assertion `left == right` failed: complete child-length publications
+  left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+ right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+
+
+failures:
+    plain_lengths_match_the_complete_prior_publications
+    regressions::unwritten_child_lengths_keep_their_publications
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.24s
+

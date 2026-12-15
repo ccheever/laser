@@ -1,0 +1,13 @@
+// A native refusal is encoded into a caller-provided UTF-8 buffer.
+// Both arguments come from typed strings. Publish nothing on short space.
+@export_abi
+pub fn gs_refusal(code, sentence: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+	for i in 0..<code.len: dst[i]=code[i]
+	dst[code.len]=58
+	dst[code.len+1]=32
+	let start=code.len+2
+	for i in 0..<sentence.len: dst[start+i]=sentence[i]
+	return code.len+2+sentence.len

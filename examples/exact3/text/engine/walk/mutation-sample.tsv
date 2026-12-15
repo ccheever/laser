@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds
+walk/walk.lsrk	18	1	q[4]==0	true	refused	2
+walk/walk.lsrk	19	1	==	!=	refused	2
+walk/walk.lsrk	24	1	q[9]>0 and q[5]<q[0]	false	refused	2
+walk/walk.lsrk	35	1	>	>=	refused	3
+walk/walk.lsrk	46	1	empty	true	refused	1
+walk/walk.lsrk	55	1	lines<0	true	refused	2
+walk/walk.lsrk	62	1	lines<=1 and q[4]>q[1]	true	refused	2
+walk/walk.lsrk	70	1	q[4]>q[1]	false	refused	2
+walk/walk.lsrk	76	1	q[5]<-2147483648	true	refused	2
+walk/walk.lsrk	85	1	==	!=	refused	2
+walk/walk.lsrk	88	1	==	!=	refused	2
+walk/walk.lsrk	88	1	phase==5	true	SURVIVED	2

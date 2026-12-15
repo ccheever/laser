@@ -1,0 +1,388 @@
+# Link study
+
+The first sections record the development sequence through 7225ae7b0.
+The steering audit below supersedes those measurements and boundaries.
+The current runs are in evidence.json and baseline.json.
+
+The first slice imports CpSourceLinks from the lead file. On the first
+85 source chains the public Rust probes observe reads_page and has_schedule
+only. Eight tests passed all three arms. Both mutations changed a return
+and failed replay. Member, account and dispatch fields still need direct
+observations. The descriptor is copied by value and no allocation survives.
+
+The expanded harness reads both Contract literals from columns_tests.rs,
+compiles and decodes each, boots the test loader and observes all nine
+property sets. A custom Turn recorder observes the typed writes of the
+original publish body in scratch. Three groups failed in all three
+arms. A wrapped empty option was mistaken for a clear. K now unwraps
+one layer only, including a nested populated option. All 730 rows then
+passed in 108 tests, including the same checks in Node on Wasm32.
+The extra private tests exercise malformed sets, selection and loan
+capacity, call ordering and error exits.
+
+The named workload is carried_kind on 4,096 seeded ordinals in 512
+passes. Report median K/Rust elapsed time over nine alternating process
+pairs after one warmup. baseline.json holds raw nanoseconds, checksums
+and peak RSS from wait4. The first median ratio was 0.191. The dense
+K byte lookup differs from the portable Rust catalogue's binary search.
+This isolates the selected implementation and its ABI. There is no
+evidence here for an integrated win or for replacing shipping Rust.
+
+## Integration and ownership
+
+The grouped build uses the declaration order in join.txt. Native imports
+let links and columns use the frozen records without copying individual
+types. A joined file still lets the portable replay and the Rust adapter
+use one source of truth. The K region walk borrows parallel plan columns.
+It visits at most the node count. In the adapter the core interval's
+last order is private, so K directs a walk over contains replies. K
+preserves the original lower mask when only the shape changes.
+
+cp_links_shape requests the unread, literal, lookup, prepare and closed
+value checks as needed. The first negative result can prevent later
+calls. Two bitsets encode completed operations and their positive
+answers. cp_links_scan similarly requests windows before bindings and
+ranges and dispatches dynamic text input only for a non-column rule.
+The inputs to these steps remain synchronous private continuations.
+The caller discards the cursor after a terminal answer. No loan or
+scratch allocation survives a K call. The immutable catalogue and
+descriptors require no reclamation. A malformed set fails before any
+result is published. The adapter's temporary vectors for Set::encode
+and structural comparisons are an unmeasured cost.
+
+## Dependencies
+
+* vendor/base/004 contains the unchanged text, number and field files.
+  Native consumers import the scalar and slice functions. The standalone
+  join takes the UTF-8 reader and whitespace predicate from text.
+  vendor/base/005/libm supplies the original integral code and license.
+  Its truncation decides whether a finite row count is integral, and
+  its round implements nearest with ties away from zero. All 66 distinct
+  probes per operation also matched this machine's Rust platform math.
+  Input and output comparisons use bits including both zeros.
+* catalogue.lsrk temporarily supplies the pinned portable names, offsets,
+  kinds and name membership. The catalogue group's landed K implements
+  only host and viewport queries. No table is regenerated for a K build.
+  The committed tables apply to this portable catalogue. Other feature
+  selections need their own checked data.
+* The turn's store, value conversion and formatter are dependencies of
+  ColumnLink. The adapter lends them from the real core and exact-num.
+  The adapters also borrow the original catalogue support, list, theme,
+  panel, guard, layout, template and style APIs. The K implementations
+  of these groups do not yet present a linked session with this ABI.
+  No alternate Rust algorithm replaces a missing K primitive.
+* cp_links_held uses whole-value numeric and bit comparisons over a
+  preorder representation. Combining the alternatives per element would
+  incorrectly accept a list with both a differing signed zero and an
+  identical NaN. A private test exercises that pair. The bridge still
+  constructs the shape and number streams and performs Any downcasts.
+  The K selector for plan handle ownership does not provide Rust Arc
+  or Rc storage. Rust const expressions cannot call the FFI at runtime.
+
+## What the probes establish
+
+public.rs links unmodified exact-core-plan and records public results.
+The additional scratch-only test module reaches private fields without
+changing production definitions. The two Contract cases use the real
+compiler, decoder and dynamic test loader. Publication captures the
+pinned publish body with a recording Turn receiver to inspect its
+second writes, including store refusal. Binding cases project the
+original callback body into a test helper. Those two projections are
+weaker than the full boot path. The adapter checks actual commits
+through the original tests. Rust remains responsible for assembling
+the template, field payloads, applying ordered commands and propagating
+faults from external owners. Stock and adapted test failures count
+against the gate even when identical.
+
+The first wide run failed to link because lld 21 could not read the
+SDK's arm64e.x1 targets. The native test environment removes just the
+linker override on Darwin. The first integration build then reported
+E0308, incompatible function lifetimes in the template dispatch. Calling
+each target in its own match arm fixed it. The isolated adapter run
+passed both original column cases and the three related state cases.
+The ten-group build still needs the provider declarations in NOTES.md.
+
+## Admission order and applied ownership
+
+cp_links_admission first asks admission to filter carried keys, then
+scans for an authored column. It requests deferred panels only if the
+scan succeeded. A tab link charges that count before removing the
+missing entry, then charges unwrapped panels under a different key.
+The low word is the next operation, the high word its count. A malformed
+reply requests no more work. The Rust code passes the requests to the
+existing Admission maps. The plan adapter also dispatches through K on
+every IntoPlan call. Copy, allocation, retain and final release still
+use the Rust types required by the trait.
+
+One integration run failed with `error: linking with cc failed: exit
+status: 1`. The archive exported _laser_cp_column but the link lacked
+the library. The cached build script outputs had only the original
+schema directives. Both copies shared the package identity and the
+target directory. The adapter now builds in its own target directory
+under the run's scratch root.
+
+## Mutation audit
+
+An early sweep allowed a float TabIndex to imply focus. A forged set
+now distinguishes that type from an integer. The same change is a
+permanent gate. The next sweep of that source refused 37 of 40 and
+left three equivalent endpoint comparisons. Adding panel requests
+changed the sample. The final sample refused all 40 in columns, all
+40 in links, all 40 in regions and 39 in catalogue. No timeout. The
+only survivor in the final sample tests for an empty property name.
+The earlier endpoint notes are in the ledger at 7225ae7b0.
+
+The final paired run on the shared machine used 2,097,152 queries per
+arm. Median elapsed times were 3,456,166 ns for K and 27,818,459 ns
+for Rust. Median of the paired ratios was 0.192. Each process had a
+median 2,032 KiB peak RSS and checksum 101753344. Both implementations
+are linked into the measurement executable. This is process memory,
+not a measure of heap retained by the lookup. The spread in raw times
+is large.
+
+## Initial differential run
+
+The unmodified public probe and the additional private harvest
+reproduced all 814 rows. The K suite passed 128 tests in the optimized,
+sanitized and Pilot arms, then 128 on Wasm32 under Node. All 36
+targeted mutations failed their tests. The joined library built without
+a Rust tree. Lean approved 301 sites and left 174 residuals there,
+and approved 3,299 with 182 residuals on the full suite. The standalone
+native imports yielded 41 approvals with no residuals for links and
+266 with 179 residuals for columns. The larger combined build is
+an independent check described in NOTES.md.
+
+## Rust workspace
+
+The isolated target emitted both native search and static link
+directives. The linked unit executable exports the K functions for
+plan acquisition, shape, held, carried kind, column, publication,
+admission and state. A focused run selected five column tests and
+passed all five. A separate smoke test linked the adapted rlib against
+a PlanBuilder plan and exercised all six IntoPlan paths. The borrowed
+PlanRef retained the pointer, moving that handle left two holds, and
+dropping it returned the count to one. An Rc loan held no extra
+reference after conversion. Moving the last Rc retired that reference
+and produced a separate plan. This exercise checks the boundary only.
+
+A file comparison found no change in the 32 dependent files. The
+only changed files under engine/core-plan in the adapted workspace
+were build.rs, src/lib.rs and the three assigned source modules.
+The generated src/cp_port.rs was the only addition. Both column tests
+ran unchanged. Both ledgers start with 83 apps, 103 plans and 16
+fixtures. They are byte-identical. The stored portable census begins
+with 81 apps and 101 plans. Two additional plan paths are frame and
+web-fixture/routes/appearance. The original failure is
+
+```
+test app_and_declared_fixture_plans ... FAILED
+census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+error: test failed, to rerun pass `-p exact-core-plan --test census`
+```
+
+This prevents an integrated pass. The fixture and its expected
+ledger are outside the group and unchanged.
+
+The final gate exited 1. Both runs of exact-core-plan passed 457
+tests and failed only the census. Both runs of exact-core-cost
+passed 35, ignored 17 and failed zero. The name and outcome multisets
+agree for both packages. The gate records each exit status and the
+census digests in evidence.json. No row advances to rung 3.
+
+## Steering audit
+
+The silent-findings report lists seven false alarms and no confirmed
+defect for core-plan. On the installed compiler the joined standalone
+source checked with zero diagnostics. All f32 literals used in arithmetic
+are bound to typed locals. There are no i64 slices or exported arena
+loans. The largest production local array in the numeric dependency
+has 120 u32 elements. Guarded slice needles now execute correctly.
+A duplicate-name check runs on each standalone join. The lead's
+new recipe already includes the number reader. Removing the duplicate
+providers from our manifest leaves one unmodified base_float projection.
+The harness checks that projection against the archived reader.
+
+The fresh Rust harvest retained every prior row and added 63 rows.
+Five text pairs and same-length near misses in property keys and state
+words detect a comparer that silently accepts arbitrary bytes. New
+range inputs straddle rounding and clamp boundaries. Arithmetic NaNs
+are compared by class. The held operation takes cache payload bits as
+inputs, so it still distinguishes different NaN payloads.
+
+The region port now emits field tags and payloads. A forwarded property
+carries its borrowed table index. For border width or style it emits
+the binding ordinal and the style ordinal with the written bit. The
+adapter no longer calls Field::border or Lower::field. Thirty-two Rust
+cases check both written states and the two sides of the entire border
+range. A separate descriptor edit preserves caller-supplied tree,
+interval, renderer, descriptions and kept entries across row changes.
+
+## Column completion protocol
+
+The Rust store and formatter belong to core and exact-num. A six-slot
+CpColumnLink selects those external services and the K handlers. The
+adapter converts the immutable descriptors to the public pointer types.
+A checked CpLower carries ordinal and kind through the priority chain.
+cp_links_begin_write names the exact outer or child loan and operand.
+cp_links_after_write either propagates a core fault, finishes with the
+store result, or emits a terminal second write. No staged state belongs
+to the group. The same 122 publication rows check both the standalone
+write data and the full begin/completion protocol. A forged completion
+or bad child cannot publish an output prefix. The host adapter converts
+tags, lends values and applies one requested operation at a time.
+
+## Links after steering
+
+The current comparison consumes one borrowed pair at a time.
+cp_links_compare walks the structure with an explicit cursor stack.
+The host makes the requested child available and retains its parents.
+The implementation does not allocate a byte serialization for either
+tree. The two failure bits for numeric and bitwise equality span all
+frames. A capacity refusal can be retried with the same pair. The
+older cp_links_held entry remains available for existing preorder
+streams. Router dispatch now requests its first check and consumes
+the optional location result in K.
+
+cp_links_lease manages one exclusively lent plan slot. The last release
+retires its generation and identifies the transition that frees the
+plan. An exhausted slot never wraps. The Rust ABI still exposes its
+own Arc/Rc counts. A caller can clone an Arc without entering either
+this group or CpSession. K cannot observe that hold through a command
+stream. Until all holders use the same handle contract, the adapter
+retains the public reference type and the group claims partial credit
+for links.rs. Lines 8 through 52 form this boundary, 45/548 or 8.2%.
+
+The constant adapter queries the K library for 640 source rows and
+all 4,480 single-operation transitions. Each resulting row must be
+in the original set. This handles the Rust const call sites without
+restating the with_page and with_members logic. The adapted SourceLinks
+has a private u16 selector, so this is a source interface test, not a
+binary layout test. The same emitter binds the constant column and
+region function pointers. These are compile-time projections. They do
+not establish runtime execution of const functions. The ordinary
+scan, write, field, comparison and route decisions enter K at runtime.
+
+The first adapter emitter hit Python 3.9's "TypeError: zip() takes no
+keyword arguments". An explicit length assertion before zip now works
+on the system Python. The focused adapted column tests passed 5/5.
+
+
+## Generated inputs and adapter calls
+
+The seed 0x16c0de drives both decimal composition and property keys.
+Each batch mounts 256 nodes in a real core turn. The public flags
+and state callbacks supply the reference after publication. Core
+encodes each carried set, then the driver tries the same bytes with
+a truncated tail and with reserved kind tags. Rust takes a string
+for a view box, so invalid UTF-8 is a separate wire refusal. The
+private parser body is copied byte for byte into the test executable.
+No Rust-derived text is used by the production K build.
+
+The surface check formerly arrived as a combined host flag. K now
+checks the original surface bytes and the image feature independently.
+The regressions cover a proper prefix, a suffix and an equal-length
+case mismatch as well as a terminal surface and a feature-only match.
+
+The adapter audit wraps the dynamic entry bodies in the scratch tree.
+For each exercised entry a first attempt returns early with no ABI
+event. This must fail the same postcondition used on the real call.
+The generated binding marks its symbol only after return from the
+foreign call. Nested checks isolate their own events and propagate
+them to their caller. Each process reports the distinct entries it
+checked. The guard cannot prove the return value was consumed, so the
+tests still compare answers and the replay still mutates K. Pure tag
+conversions and compile-time tables have no such runtime claim.
+
+## Integration diagnostics after steering
+
+At 57ddbe47c the combined graph failed with `duplicate Lean function 198`.
+Dropping the repeated bytecode selected, display radix and display layout
+fragments in scratch passed all seven checks. The lead subsequently fixed
+those selections. At 9a723f226 the parent stopped before verification with
+
+```
+ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+```
+
+Both files also supply the identical sc_flag. The scratch diagnostic
+keeps native's definitions and skips just lines 1–4 of the sites fragment.
+
+The first guard build reported E0308, "expected Result<Box<dyn Any>,
+String>, found Result<Box<Forest>, _>". The call guard puts the body in
+a closure. An explicit conversion to Box<dyn Any> restores the intended
+coercion. All five focused adapted column tests then passed.
+
+An earlier two-thread dependent run on the adapted tree failed at
+engine/core-cost/tests/column_edits.rs:306 with
+
+```
+an_equal_leaf_receipt_keeps_the_next_tail_edit_local
+tail receipt after a size-preserving text edit: 48066529 instructions, untouched 6670395
+```
+
+The stock suite passed 35 tests, the adapted suite 34, both with
+17 ignored. engine/cost/src/counter.rs samples proc_pid_rusage for
+the entire process, including concurrently executing tests. The same
+adapted binary passed that case three times in isolation. The check
+now uses one test thread for both cost suites. No test, threshold,
+package feature or input changed.
+
+After removing the schema duplicate in scratch, the 9a723f226
+recipe reported LSR0102 for base_read_decimal, base_padded and
+PLAN_CODE_LAYOUT, LSR0107 for an unsupported call target and
+LSR0105 for 9218868437227405312 outside u32. The lead changed the
+projection between merges. Its latest note assigns fields and number
+to links. The group manifest now includes those complete snapshot
+files. The standalone driver extracts the reader and base_float
+from that same snapshot. I compared all five generated inputs (the
+full build and the four mutation groups) with the running audit.
+Every byte matched. The common graph still needs the two providers
+named in NOTES.md for display.
+
+The adjusted common build used the unchanged lead builder against
+those source choices in scratch. The type probe had 181 approvals and
+zero residuals and the three-arm import test passed 1/1. The joined
+library had 4,266 approvals and 4,269 residuals. Both owners and the
+whole-archive native link succeeded. This diagnostic tests the proposed
+selection only. The unmodified parent still rejects SC_NONE.
+
+## Current measurements
+
+All 877 committed rows matched a fresh harvest. Native release, forced
+sanitizer checks and Pilot agreed on 147/147 tests, as did Wasm32 in
+Node. The production library had 284 Lean approvals and 137 residuals.
+The suite had 4,002 approvals and 151 residuals. Standalone native
+imports had 64 approvals and 17 residuals for links, 284 and 182 for
+columns. A separate build and complete replay without RUST_TREE passed.
+
+The generator compared 1,048,576 cases per entry. Of the view boxes
+305,305 parsed successfully, and 385,437 keys were removed. Refusals
+included 1,048,576 truncated sets and 1,032,192 reserved kind tags.
+All 1,112,064 scalar whitespace classifications matched Rust. All
+50 targeted changes were refused. The independent kmutate sample
+refused 40/40 for regions, 40/40 for links, 38/40 for columns and
+39/40 for catalogue with no timeouts. The three equivalences in
+mutation-survivors.tsv cover an empty property suffix, an inert
+has_rule term and a zero deferred count.
+
+Each of nine paired processes agreed on checksum 101753344 over
+2,097,152 carried_kind queries. Median K and Rust times were
+3,033,917 ns and 15,855,458 ns, with median process peaks of 2,032
+KiB each. The median paired time ratio was 0.191 on this shared host.
+
+The final stock and adapted runs each passed 457 core-plan tests of
+458. The sole failure in both was app_and_declared_fixture_plans.
+The stock and adapted ledgers matched byte for byte, including the
+83 apps, 103 plans and 16 fixtures. Their SHA-256 starts 7158f7fd.
+Each exact-core-cost run passed 35 tests with 17 ignored. Each
+package's complete per-test outcome multiset matched. Runtime guards
+refused an early return at 28 distinct entries in core-plan and 25
+in core-cost. A separate scratch executable checked the six IntoPlan
+conversions including pointer identity and retain counts. The extra
+conversion run used the focused build and earns no file credit.
+
+Both trunc and round agreed between libm and platform Rust on 68/68
+inputs per function. A clean archive also built and replayed all
+147 tests without a Rust tree or preset target and cache directories.
+The check still exits 1 for the original census failure. No integrated
+rung is claimed.

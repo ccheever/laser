@@ -1,0 +1,78 @@
+use ash::{vk,Entry};
+use std::cell::{Cell,RefCell};
+#[derive(Default)]
+struct Trace{losses_observed:u64}
+#[derive(Default)]
+struct Context{trace:RefCell<Trace>,native_loss:Cell<bool>}
+
+fn checked_version(p:&dyn VulkanProvider,ceiling:u32)->Result<u32,String>{
+    let result=stock_version(p,ceiling);
+    let reply=p.api_version(ceiling);
+    let q=[reply.is_err() as u64,reply.clone().unwrap_or_default() as u64,ceiling as u64];
+    let (code,_)=compare!(gv_adapter_version,q,q,match result.as_ref().err().map(String::as_str){
+        None=>0,Some("runtime Vulkan version outside the supported range")=>1,Some("provider")=>2,_=>unreachable!()});
+    match code{0=>reply,1=>Err("runtime Vulkan version outside the supported range".into()),_=>reply}
+}
+struct Refuse;
+// SAFETY: Version negotiation always fails. No creation method is called.
+unsafe impl VulkanProvider for Refuse {
+    fn api_version(&self,_:u32)->Result<u32,String>{Err("provider".into())}
+    unsafe fn create_instance(&self,_:&Entry,_:&vk::InstanceCreateInfo<'_>)->Result<vk::Instance,String>{unreachable!()}
+    unsafe fn physical_device(&self,_:&ash::Instance)->Result<vk::PhysicalDevice,String>{unreachable!()}
+    unsafe fn create_device(&self,_:&Entry,_:vk::PhysicalDevice,_:&vk::DeviceCreateInfo<'_>)->Result<vk::Device,String>{unreachable!()}
+}
+#[test]
+fn version_edges() {
+    assert_eq!(checked_version(&Refuse,0).unwrap_err(),"provider");
+    for v in [4198399,4198400,4198401,4202495,4202496,4202497] {
+        let q=[0,v,4202496];
+        let p=tests::runtime(v as u32);
+        compare!(gv_adapter_version,q,q,stock_version(&p,4202496).is_err() as u32);
+    }
+}
+#[test]
+fn preferred_adapter(){
+    for a in [0,1,2,3,4,99] {
+        for b in [0,1,2,3,4,99] {
+            for mask in 0..4 {
+                let mut list=vec![];
+                let mut rank=5;let mut ordinal=0;
+                for (i,kind) in [a,b].into_iter().enumerate() {
+                    let ok=mask&(1<<i)!=0;
+                    let q=[rank,ordinal,kind as u64,ok as u64,1+i as u64];
+                    list.push((vk::PhysicalDeviceType::from_raw(kind),if ok{Ok(i)}else{Err(format!("reject{i}"))}));
+                    let selected=choose(list.clone());
+                    let mut out=q;
+                    if let Ok(index)=selected {
+                        out[0]=match list[index].0.as_raw(){2=>0,1=>1,3=>2,4=>3,_=>4};
+                        out[1]=1+index as u64;
+                    }
+                    let (_,result)=compare!(gv_adapter_choose,q,out,selected.is_err() as u32);
+                    rank=result[0]; ordinal=result[1];
+                }
+            }
+        }
+    }
+}
+#[test]
+fn loss_and_serials(){
+    use native_result::Error;
+    for serial in [0,1,2,3,4,u32::MAX as u64,1<<32,(1<<32)+1,u64::MAX-1,u64::MAX] {
+        compare!(gv_adapter_slot,[serial,17],[serial,fence_slot(serial) as u64],0);
+    }
+    for raw in [-5,-4,-3,-1,0,1,2,3,i32::MAX] {
+        let r=vk::Result::from_raw(raw);
+        let word=raw as u32 as u64;
+        for (tag,e) in [Error::Vulkan(r),Error::Refused("no".into()),Error::Transform(Default::default()),Error::Extent(exact_gpu_device::Size{width:0,height:0})].into_iter().enumerate(){
+            let q=[word,tag as u64];
+            compare!(gv_adapter_lost,q,q,e.lost() as u32);
+        }
+        for old in [false,true] {
+            let c=Context::default();c.native_loss.set(old);
+            c.trace.borrow_mut().losses_observed=7;
+            c.observe(r);
+            let n=c.trace.borrow().losses_observed;
+            compare!(gv_adapter_observe,[word,old as u64,7],[word,c.native_loss.get() as u64,n],(n-7) as u32);
+        }
+    }
+}

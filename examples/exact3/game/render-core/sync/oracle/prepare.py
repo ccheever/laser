@@ -1,0 +1,93 @@
+"""Keep opaque simulation borrows and producer methods on the host."""
+def splice(s,a,b,body):
+    i=s.index(a)
+    return s[:i]+body+s[s.index(b,i):]
+
+def renderer(s):
+    s=splice(s,'        if format != current','        self.target_format_fixed = true;', '''        match k::rc_target_change(format==current,matches!(format,Format::Rgba8Unorm|Format::Bgra8Unorm),
+            self.target_format_fixed,self.gpu.made_any()).unwrap(){
+            0=>(),
+            1=>return Err(format!("unsupported game target format {format:?}; fix: use Rgba8Unorm or Bgra8Unorm")),
+            2=>return Err(format!("game target format is {current:?}, requested {format:?}; fix: use the established format or open a new session")),
+            3=>self.gpu.target_format=format,_=>unreachable!()
+        }
+''')
+    s=splice(s,'        if samples == self.gpu.samples()', '        self.gpu.set_samples(samples);','''        match k::rc_sample_change(samples==self.gpu.samples(),self.gpu.made_any()).unwrap(){
+            0=>return,1=>panic!("set MSAA sample count before drawing the first frame"),2=>(),_=>unreachable!()
+        }
+''')
+    s=splice(s,'        if name.is_empty()', '        if let Some(hooks) = registered.layers', '''        match k::rc_admit_producer(!name.is_empty(),!registered.pipelines.is_empty(),registered.payload as u64).unwrap(){
+            0=>(),1=>crate::refusal::producer_unnamed(),2=>crate::refusal::producer_no_pipeline(name),
+            3=>crate::refusal::producer_payload_align(name,registered.payload),_=>unreachable!()
+        }
+''')
+    return splice(s,'        match self.fault(RenderFault::AllViewsOne)', '\n    }','''        ViewId(k::rc_view_key(view.id().0,self.fault(RenderFault::AllViewsOne)).unwrap())''')
+
+def read(s):
+    s=splice(s,'        if cfg!(panic = "unwind")', '        self.renderer.seats.set', '''        match k::rc_seat_finish(cfg!(panic="unwind"),self.read,self.had_seat,!seat.known.is_empty(),
+            !seat.schedule.is_empty(),seat.serial.is_some()).unwrap(){
+            0=>return,1=>(),2=>{seat.presentation=self.presentation.take();seat.serial=None;},_=>unreachable!()
+        }
+''')
+    s=s.replace('if same && looks.serial() > self.serial + 1 && !restored {','''let action=k::rc_sync_read(same,looks.serial(),self.serial,restored,false).unwrap();
+        if action==2 {''')
+    s=s.replace('if !same || looks.serial() != self.serial || replay {','if k::rc_sync_read(same,looks.serial(),self.serial,restored,replay).unwrap()==1 {')
+    s=splice(s,'                if index as usize >= start + per','\n            }\n            if cfg!(debug_assertions)', '''                match k::rc_break_row(index,start as u64,per as u32,words).unwrap(){
+                    0=>break,1=>(),2=>{*pending=rest;continue;},_=>unreachable!()
+                }''')
+    s=splice(s,'            if rows.is_empty()','            slot.store.tie_by_slot','''            if !k::rc_sync_slot(!rows.is_empty(),!moved.is_empty(),scope.is_some(),slot.registered.post.is_some()).unwrap(){
+                continue;
+            }
+''')
+    return s.replace('''let over = self.starts_over(sim) && !self.fault(RenderFault::AdvanceUnread);
+        if over {
+            if self.lifetime.is_some() && sim.looks().serial() == sim.looks().reset_serial() {''','''let step=k::rc_advance_reset(self.starts_over(sim),self.fault(RenderFault::AdvanceUnread),
+            self.lifetime.is_some(),sim.looks().serial()==sim.looks().reset_serial()).unwrap();
+        if step!=0{
+            if step==2{''')
+
+def pose_map(s):
+    s=splice(s,'        (r == 0 && self.world_sub','\n    }','''        k::rc_subscription_used(slot,self.world_sub.get(i).map_or(0,|s|s.2),
+            self.extra[r].get(i).is_some_and(|u|!u.is_empty())).unwrap()''')
+    s=splice(s,'            if equal {','            if cfg!(debug_assertions)', '''            let y_only=s[p].registered.pose_order_y;
+            let old_y=if y_only && !equal{self.get(slot).translation.y.to_bits()}else{0};
+            if !k::rc_notify_order(equal,y_only,old_y,pose.translation.y.to_bits(),has(RenderFault::PoseOrderEveryMove)).unwrap(){
+                return;
+            }
+''')
+    s=splice(s,'                if (*rec == PoseUse::Sync','                if cfg!(debug_assertions)', '''                if !k::rc_notify_extra(*rec==PoseUse::Sync,*rec==PoseUse::Break,equal,slots[*p].registered.wants_poses).unwrap(){
+                    continue;
+                }
+''')
+    return splice(s,'                let empty = cur.2','            self.extra[r].resize_with', '''                let mut row=[cur.0,cur.1,cur.2];
+                let code=k::rc_subscription(&mut row,producer as u32,rec,added,
+                    self.extra[0].get(i).is_some_and(|v|!v.is_empty())).unwrap();
+                if code!=0{
+                    assert!(code<4);
+                    self.world_sub.resize(self.world_sub.len().max(i+1),(0,0,0));
+                    self.world_sub[i]=(row[0],row[1],row[2]);
+                    self.sub_count=self.sub_count+usize::from(code==2)-usize::from(code==3);
+                    continue;
+                }
+            }
+''')
+
+def world(s):
+    s=splice(s,'                let dense = !slot_by_slot','                let mut visit', '''                let dense=k::rc_dense_page(&words,whole,slot_by_slot).unwrap();
+''')
+    s=splice(s,'                            let mut run = 0..0;', '\n                        }\n                    }\n                }','''                            let mut runs=[0;256];
+                            let n=k::rc_page_runs(&words[..per/64],&mut runs).unwrap() as usize;
+                            for &span in &runs[..n]{
+                                copy((span&65535)as usize..(span>>16)as usize);
+                            }''')
+    s=splice(s,'        if seat.serial != Some(looks.serial())','            self.read_looks(', '''        let read=k::rc_read_overlay(seat.serial==Some(looks.serial()),whole,moved,reset).unwrap();
+        if read!=0{
+            let since=seat.serial.filter(|_|read==1);
+''')
+    return s.replace('if (self.counters != before && (changed || moved))\n            || was','if k::rc_seat_changed(self.counters!=before,changed,moved,was').replace(
+        '                )\n        {\n            seat.epoch += 1;', '                )).unwrap()\n        {\n            seat.epoch += 1;')
+
+def install(src):
+    for name,adapt in [('renderer',renderer),('renderer/world',world),('renderer/pose_map',pose_map),('renderer/sync',read)]:
+        p=src/(name+'.rs')
+        p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_').replace('use crate::rc_native as k;',''))

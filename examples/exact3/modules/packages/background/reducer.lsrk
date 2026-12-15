@@ -1,0 +1,186 @@
+@export_abi
+pub fn bg_initial(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return bg_put(edit dst:, p: 0, s: b"{\"durable\":{\"completedTransfers\":{},\"syncTasks\":{}},\"session\":{\"inFlightTransfers\":{}}}")
+
+@export_abi
+pub fn bg_ids(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+	let tasks=bg_get(s:, at: 0, key: b"syncTasks")
+	var p=bg_put(edit dst:, p: 0, s: b"{")
+	if tasks<s.len and s[tasks]==123:
+		var i=tasks+1
+		while i<s.len and s[i]==34:
+			let e=bg_end(s:, start: i)
+			if e>=s.len: return BG_FULL-1
+			if i>tasks+1: p=bg_put(edit dst:, p:, s: b",")
+			p=bg_put(edit dst:, p:, s: s.tail(i).take(e+1-i))
+			let field=bg_get(s:, at: e+1, key: b"minIntervalMs")
+			p=bg_dec(edit dst:, p:, x: bg_number(s:, at: field, neg: false, fallback: 0))
+			i=bg_after(s:, at: e+1)
+	return bg_put(edit dst:, p:, s: b"}")
+
+fn bg_true(s: Slice[u8], at: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	return bg_is(s:, at: bg_get(s:, at:, key:), text: b"true")
+
+fn bg_task(s: Slice[u8], args: u32, edit value: Slice[u8]) -> u32:
+	facets fuel
+	var p=bg_put(edit dst: value, p: 0, s: b"{\"charging\":")
+	p=bg_bool(edit dst: value, p:, yes: bg_true(s:, at: args, key: b"charging"))
+	p=bg_put(edit dst: value, p:, s: b",\"minIntervalMs\":")
+	let field=bg_get(s:, at: args, key: b"minIntervalMs")
+	let bits=bg_number(s:, at: field, neg: true, fallback: BG_MIN)
+	if bits>9223372036854775807:
+		p=bg_put(edit dst: value, p:, s: b"-")
+		p=bg_dec(edit dst: value, p:, x: 0-%bits)
+	else:
+		p=bg_dec(edit dst: value, p:, x: bits)
+	p=bg_put(edit dst: value, p:, s: b",\"unmetered\":")
+	p=bg_bool(edit dst: value, p:, yes: bg_true(s:, at: args, key: b"unmetered"))
+	return bg_put(edit dst: value, p:, s: b"}")
+
+fn bg_receipt(s: Slice[u8], done: u32, id: Slice[u8], edit value: Slice[u8]) -> u32:
+	facets fuel
+	let payload=bg_get(s:, at: done, key: b"payload")
+	let size=bg_get(s:, at: payload, key: b"bytesTransferred")
+	var p=bg_put(edit dst: value, p: 0, s: b"{\"bytesTransferred\":")
+	p=bg_dec(edit dst: value, p:, x: bg_number(s:, at: size, neg: false, fallback: 0))
+	p=bg_put(edit dst: value, p:, s: b",\"transferId\":\"")
+	p=bg_put(edit dst: value, p:, s: id)
+	return bg_put(edit dst: value, p:, s: b"\"}")
+
+// serde_json permits insertion into null and objects. A refused index
+// returns {"panic":[key,type]} instead of a [state,effects] successor.
+fn bg_bad_index(s: Slice[u8], at: u32) -> bool:
+	facets fuel
+	return at<s.len and s[at]!=123 and not bg_is(s:, at:, text: b"null")
+
+fn bg_panic(edit dst: Slice[u8], key: Slice[u8], c: u8) -> u32:
+	facets fuel
+	var p=bg_put(edit dst:, p: 0, s: b"{\"panic\":[\"")
+	p=bg_put(edit dst:, p:, s: key)
+	p=bg_put(edit dst:, p:, s: b"\",\"")
+	if c==34:
+		p=bg_put(edit dst:, p:, s: b"string")
+	else if c==91:
+		p=bg_put(edit dst:, p:, s: b"array")
+	else if c==116 or c==102:
+		p=bg_put(edit dst:, p:, s: b"boolean")
+	else:
+		p=bg_put(edit dst:, p:, s: b"number")
+	return bg_put(edit dst:, p:, s: b"\"]}")
+
+fn bg_update(edit dst: Slice[u8], p: u32, s: Slice[u8], obj: u32, field,key,value: Slice[u8], edit tmp: Slice[u8]) -> u32:
+	facets fuel
+	if obj>=s.len: return BG_FULL-1
+	let at=bg_get(s:, at: obj, key: field)
+	if value.len==0 and (at>=s.len or s[at]!=123):
+		if at<s.len: return bg_copy(edit dst:, p:, s:, at: obj)
+		return bg_change(edit dst:, p:, s:, at: obj, key: field, value: b"null")
+	let n=bg_change(edit dst: tmp, p: 0, s:, at:, key:, value:)
+	if n>tmp.len: return BG_FULL
+	return bg_change(edit dst:, p:, s:, at: obj, key: field, value: tmp.take(n))
+
+fn bg_intent(edit dst: Slice[u8], start: u32, s: Slice[u8], args: u32, id,request: Slice[u8]) -> u32:
+	facets fuel
+	var p=bg_put(edit dst:, p: start, s: b"[{\"DurableIntent\":{\"durable_op_id\":")
+	p=bg_put(edit dst:, p:, s: request)
+	p=bg_put(edit dst:, p:, s: b",\"idempotency_key\":\"transfer:")
+	p=bg_put(edit dst:, p:, s: id)
+	p=bg_put(edit dst:, p:, s: b"\",\"payload\":{\"transferId\":\"")
+	p=bg_put(edit dst:, p:, s: id)
+	p=bg_put(edit dst:, p:, s: b"\",\"url\":")
+	p=bg_text(edit dst:, p:, s:, at: bg_get(s:, at: args, key: b"url"))
+	return bg_put(edit dst:, p:, s: b"},\"recovery\":\"idempotent\"}}]]")
+
+// State and effects publish together. The input carries both the prior
+// state and a single ReducerInput. The environment is never consulted.
+@export_abi
+pub fn bg_step(s: Slice[u8], edit value: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+	let state=bg_nth(s:, at: 0, n: 0)
+	let durable=bg_get(s:, at: state, key: b"durable")
+	let session=bg_get(s:, at: state, key: b"session")
+	let event=bg_nth(s:, at: 0, n: 1)
+	let call=bg_get(s:, at: event, key: b"Call")
+	let done=bg_get(s:, at: event, key: b"DurableResult")
+	let op=bg_get(s:, at: call, key: b"operation")
+	let args=bg_get(s:, at: call, key: b"args")
+	let reg=bg_is(s:, at: op, text: b"\"registerSync\"")
+	let remove=bg_is(s:, at: op, text: b"\"unregisterSync\"")
+	let enqueue=bg_is(s:, at: op, text: b"\"enqueueTransfer\"")
+	if not reg and not remove and not enqueue and done==s.len:
+		let w=bg_put(edit dst:, p: 0, s: b"[")
+		let z=bg_copy(edit dst:, p: w, s:, at: state)
+		return bg_put(edit dst:, p: z, s: b",[]]")
+	var req=bg_get(s:, at: call, key: b"request_id")
+	var key=bg_get(s:, at: args, key: b"taskId")
+	if enqueue: key=bg_get(s:, at: args, key: b"transferId")
+	if done<s.len:
+		req=bg_get(s:, at: done, key: b"durable_op_id")
+		key=bg_get(s:, at: done, key: b"idempotency_key")
+	let ok=bg_true(s:, at: done, key: b"ok")
+	var begin: u32=0
+	var end: u32=0
+	if key<s.len and s[key]==34:
+		begin=key+1
+		end=bg_end(s:, start: key)-1
+		if end<begin: return BG_FULL-1
+	let full=s.tail(begin).take(end-begin)
+	var skip: u32=0
+	if done<s.len and gr_starts(s: full, p: b"transfer:"): skip=9
+	let id=full.tail(skip)
+	// A completion touches inFlightTransfers before completedTransfers.
+	// Removing a key uses as_object_mut and tolerates a scalar child.
+	if enqueue or done<s.len:
+		if bg_bad_index(s:, at: session): return bg_panic(edit dst:, key: b"inFlightTransfers", c: s[session])
+		let flight=bg_get(s:, at: session, key: b"inFlightTransfers")
+		if enqueue and bg_bad_index(s:, at: flight): return bg_panic(edit dst:, key: id, c: s[flight])
+	if reg or remove:
+		if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, key: b"syncTasks", c: s[durable])
+		let sync=bg_get(s:, at: durable, key: b"syncTasks")
+		if reg and bg_bad_index(s:, at: sync): return bg_panic(edit dst:, key: id, c: s[sync])
+	if ok:
+		if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, key: b"completedTransfers", c: s[durable])
+		let receipts=bg_get(s:, at: durable, key: b"completedTransfers")
+		if bg_bad_index(s:, at: receipts): return bg_panic(edit dst:, key: full, c: s[receipts])
+	var n: u32=0
+	if reg: n=bg_task(s:, args:, edit value:)
+	if enqueue: n=bg_copy(edit dst: value, p: 0, s:, at: req)
+	if ok: n=bg_receipt(s:, done:, id:, edit value:)
+	if n>value.len: return BG_FULL
+	let v=value.take(n)
+	var p=bg_put(edit dst:, p: 0, s: b"[{\"durable\":")
+	if reg or remove:
+		p=bg_update(edit dst:, p:, s:, obj: durable, field: b"syncTasks", key: id, value: v, edit tmp:)
+	else if ok:
+		p=bg_update(edit dst:, p:, s:, obj: durable, field: b"completedTransfers", key: full, value: v, edit tmp:)
+	else:
+		p=bg_copy(edit dst:, p:, s:, at: durable)
+	if p==BG_FULL-1: return p
+	p=bg_put(edit dst:, p:, s: b",\"session\":")
+	if enqueue or done<s.len:
+		var count: u32=0
+		if enqueue: count=n
+		p=bg_update(edit dst:, p:, s:, obj: session, field: b"inFlightTransfers", key: id, value: v.take(count), edit tmp:)
+	else:
+		p=bg_copy(edit dst:, p:, s:, at: session)
+	if p==BG_FULL-1: return p
+	p=bg_put(edit dst:, p:, s: b"},")
+	if enqueue: return bg_intent(edit dst:, start: p, s:, args:, id:, request: v)
+	p=bg_put(edit dst:, p:, s: b"[{\"Reply\":{\"request_id\":")
+	p=bg_copy(edit dst:, p:, s:, at: req)
+	p=bg_put(edit dst:, p:, s: b",\"result\":{")
+	if done<s.len and not ok:
+		p=bg_put(edit dst:, p:, s: b"\"Err\":\"TRANSFER_FAILED\"")
+	else:
+		p=bg_put(edit dst:, p:, s: b"\"Ok\":")
+		if ok:
+			p=bg_put(edit dst:, p:, s: v)
+		else:
+			let tasks=bg_get(s:, at: durable, key: b"syncTasks")
+			p=bg_bool(edit dst:, p:, yes: reg or bg_get(s:, at: tasks, key: id)<s.len)
+	return bg_put(edit dst:, p:, s: b"}}}]]")

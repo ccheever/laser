@@ -1,0 +1,157 @@
+@export_abi
+pub fn got_size(bits: u32) -> u32:
+	if not got_metric(bits) or (bits&0x7fffffff)==0: return 0x41800000
+	return bits
+
+// Header: baseline, used, height, count, size. Each glyph stores a run
+// boundary, face, tint, decorations, gid, x, y, advance and byte range.
+fn got_emit(edit dst: Slice[u32], count, face, color, deco, gid, x, y, advance, start, end: u32) -> bool:
+	let at=5+count*10
+	dst[at]=1
+	if count>0 and dst[at-9]==face and dst[at-8]==color and dst[at-7]==deco: dst[at]=0
+	dst[at+1]=face
+	dst[at+2]=color
+	dst[at+3]=deco
+	dst[at+4]=gid
+	dst[at+5]=x
+	dst[at+6]=y
+	dst[at+7]=advance
+	dst[at+8]=start
+	dst[at+9]=end
+	return true
+
+fn got_host_line(raw: Slice[u8], size: f32, color, deco, len: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=raw.read_u32_le(20)
+	if count>(dst.len-5)/10: return 0
+	let ascent=f32_from_bits(raw.read_u32_le(4))
+	let descent=f32_from_bits(raw.read_u32_le(8))
+	let leading=f32_from_bits(raw.read_u32_le(12))
+	let k: f32=0.8
+	let h: f32=1.15
+	dst[0]=f32_to_bits(got_max(a: ascent, b: size*k))
+	dst[1]=raw.read_u32_le(16)
+	dst[2]=f32_to_bits(got_max(a: ascent+descent+leading, b: size*h))
+	dst[3]=count
+	for i in 0..<count:
+		let at=24+20*i
+		var tint=color
+		var style=deco
+		if (raw.read_u16_le(at+6)&GOT_GLYPH_FLAG_COLOR)!=0:
+			tint=0xffffffff
+			style=0
+		let start=as_u32((as_u64(i)*%as_u64(len))/as_u64(count))
+		let end=as_u32((as_u64(i+1)*%as_u64(len))/as_u64(count))
+		let ok=got_emit(edit dst:, count: i, face: raw.read_u32_le(at), color: tint, deco: style, gid: raw.read_u16_le(at+4), x: raw.read_u32_le(at+8), y: raw.read_u32_le(at+12), advance: raw.read_u32_le(at+16), start:, end:)
+	return 5+10*count
+
+@export_abi
+pub fn got_shape(text, raw: Slice[u8], bits, color, deco: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<5 or base_validate(text)!=as_u64(text.len): return 0
+	let size=f32_from_bits(got_size(bits))
+	dst[4]=f32_to_bits(size)
+	if got_line_words(raw)!=0:
+		return got_host_line(raw:, size:, color:, deco:, len: text.len, edit dst:)
+	let scale=got_num(got_scale(size))
+	let six: f32=6.0
+	let ratio: f32=1.15
+	let minimum: f32=16.0
+	let maximum: f32=28.0
+	let base: f32=7.5
+	let k: f32=0.8
+	let h: f32=9.5
+	let mult: f32=1.2
+	let space: f32=0.7
+	let adv=six*scale
+	var badge=got_max(a: minimum, b: size*ratio)
+	if badge>maximum: badge=maximum
+	dst[0]=f32_to_bits(got_max(a: base*scale, b: size*k))
+	dst[2]=f32_to_bits(got_max(a: h*scale, b: size*mult))
+	var pen: f32=0.0
+	var i: u32=0
+	var count: u32=0
+	while i<text.len:
+		let start=i
+		let ch=base_scalar(s: text, at: i)
+		i=as_u32(ch>>32)
+		let cp=as_u32(ch)
+		if cp==32:
+			pen=pen+adv*space
+			continue
+		let gid=got_map(cp)
+		if gid==0: continue
+		var end=i
+		if text.len-i>=3 and text.eq_at(i,b"\xef\xb8\x8f"): end+=3
+		var face=GOT_ALPHA
+		var width=adv
+		var tint=color
+		var style=deco
+		if gid>=GOT_BADGE:
+			face=GOT_COLOR
+			width=badge
+			tint=0xffffffff
+			style=0
+		if count>=(dst.len-5)/10: return 0
+		let ok=got_emit(edit dst:, count:, face:, color: tint, deco: style, gid:, x: f32_to_bits(pen), y: 0, advance: f32_to_bits(width), start:, end:)
+		count+=1
+		pen=pen+width
+	dst[1]=f32_to_bits(pen)
+	dst[3]=count
+	return 5+10*count
+
+// Session header (backend, count, calls, pixel bytes). The following 5-word
+// entries own a span of the packet store, including empty negative results.
+const GOT_MAX_MEMO: u32=512
+@export_abi
+pub fn got_reset(edit s: Slice[u64], backend: u32) -> u32:
+	s[0]=as_u64(backend)
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	return backend
+
+@export_abi
+pub fn got_lookup(edit s: Slice[u64], face, gid, bits: u32, edit found: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(s[1])
+	for i in 0..<n:
+		let at=4+5*i
+		if s[at]==as_u64(face) and s[at+1]==as_u64(gid) and s[at+2]==as_u64(bits):
+			found[0]=as_u32(s[at+3])
+			found[1]=as_u32(s[at+4])
+			return 3
+	if s[2]!=0xffffffffffffffff: s[2]+=1
+	if got_size(bits)!=bits: return 0
+	return got_route(s.tail(0))
+
+// A capacity request never publishes an entry. Retry with the same packet.
+@export_abi
+pub fn got_store(edit s: Slice[u64], edit pool: Slice[u8], face, gid, bits: u32, raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=as_u32(s[1])
+	var at=as_u32(s[3])
+	if n>=GOT_MAX_MEMO:
+		n=0
+		at=0
+	var len=raw.len
+	if got_bitmap_len(raw)==0: len=0
+	if pool.len<at+len: return at+len
+	for i in 0..<len:
+		pool[at+i]=raw[i]
+	let slot=4+5*n
+	s[slot]=as_u64(face)
+	s[slot+1]=as_u64(gid)
+	s[slot+2]=as_u64(bits)
+	s[slot+3]=as_u64(at)
+	s[slot+4]=as_u64(len)
+	s[1]=as_u64(n+1)
+	s[3]=as_u64(at+len)
+	return 0
+
+// Supplied names and bridge references remain host handles. K chooses the
+// operation and the validated size passed with the synchronous text loan.
+@export_abi
+pub fn got_shape_request(s: Slice[u64], bits: u32, edit size: Slice[u32]) -> u32:
+	size[0]=got_size(bits)
+	return got_route(s.tail(0))

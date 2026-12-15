@@ -1,0 +1,57 @@
+fn gv_processor_float(n: u64) -> f64:
+	if n>=9223372036854775808: return i64_to_f64(as_i64((n>>1)|(n&1)))*2.0
+	return i64_to_f64(as_i64(n))
+
+// Number of old states, result bits, then old and new (kHz, ticks)
+// pairs. The first old state of a frequency is the matching one.
+@export_abi
+pub fn gv_processor_mean(edit q: Slice[u64]) -> u32:
+	if q.len<2: return 3
+	if q.len%2!=0 or q[0]>as_u64((q.len-2)/2): return 2
+	let end=2+as_u32(q[0])*2
+	var ticks: u64=0
+	var sum: u64=0
+	for i in 0..<((q.len-end)/2):
+		let j=end+i*2
+		var since: u64=0
+		var found=false
+		for k in 0..<as_u32(q[0]):
+			if not found and q[2+k*2]==q[j]:
+				since=q[3+k*2]
+				found=true
+		if q[j+1]<since: return 0
+		let spent=q[j+1]-since
+		ticks=ticks+%spent
+		sum=sum+%q[j]*%spent
+	if ticks==0: return 0
+	q[1]=f64_to_bits(gv_processor_float(n: sum)/gv_processor_float(n: ticks))
+	return 1
+
+// IEEE total order, including the two zeros and negative NaNs.
+fn gv_processor_key(bits: u64) -> u64:
+	if (bits>>63)!=0: return 18446744073709551615-bits
+	return bits | 9223372036854775808
+
+// The first three words receive the median and extrema. The remainder
+// is a consumed column, sorted in place with no fixed block-count limit.
+@export_abi
+pub fn gv_processor_spread(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<4: return 1
+	for i in 4..<q.len:
+		var j=i
+		let x=q[i]
+		while j>3:
+			if gv_processor_key(bits: q[j-1])<=gv_processor_key(bits: x): break
+			q[j]=q[j-1]
+			j-=1
+		q[j]=x
+	let n=q.len-3
+	let a=f64_from_bits(q[3+n/2])
+	let b=f64_from_bits(q[3+(n-1)/2])
+	let median=(a+b)/2.0
+	q[0]=f64_to_bits(median)
+	if median!=median: q[0]=9221120237041090560
+	q[1]=q[3]
+	q[2]=q[q.len-1]
+	return 0

@@ -1,0 +1,135 @@
+fn cs_p_skip_slashdash_node(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    h.mark=cs_p_mark(p:, tokens:)
+    let _=cs_p_next(edit p:, tokens:)
+    return cs_ex_request(edit h:, op: 29, next: 1)
+  let m=h.mark
+  let _=cs_ex_cst(edit h:, mark: m, kind: 8)
+  return 0
+
+fn cs_p_node_hole(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    h.start=p.pos
+    let _=cs_p_next(edit p:, tokens:)
+    return cs_ex_request(edit h:, op: 30, next: 1)
+  if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+  return 31
+
+fn cs_p_node_empty(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8]) -> u32:
+  let _=cs_p_next(edit p:, tokens:)
+  if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+  return 32
+
+fn cs_ex_view_limit(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8]) -> u32:
+  return cs_ex_error(edit x:, edit msg:, code: 130, at: cs_ex_token_span(tokens:, i: p.pos), why: b"views nest more than 256 sites deep")
+
+fn cs_p_view_rest_let(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    if h.depth>=256: return cs_ex_view_limit(edit p:, tokens:, text:, edit x:, edit msg:)
+    h.depth=h.depth+1
+    return cs_ex_request(edit h:, op: 33, next: 1)
+  if h.step==1: return cs_ex_request(edit h:, op: 34, next: 2)
+  h.depth=h.depth-1
+  return 35
+
+fn cs_p_parse_view_let_header(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    let _=cs_p_next(edit p:, tokens:)
+    h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"="): return 0
+    return cs_ex_request(edit h:, op: 36, next: 1)
+  if h.flag!=0:
+    let _=cs_p_eat_punct(edit p:, tokens:, text:, word: b";")
+  else:
+    let _=cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:)
+  return 0
+
+fn cs_p_node_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    h.start=p.pos
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"@"): return 0
+    h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    if x.status!=0: return 0
+    let start=cs_ex_token_span(tokens:, i: h.start)
+    let end=cs_ex_token_span(tokens:, i: h.key)
+    h.line=start.line
+    h.col=start.col
+    h.end_col=end.end_col
+    h.origin=start.source_id
+    return cs_ex_request(edit h:, op: 37, next: 1)
+  if h.step==1:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"("): return cs_ex_request(edit h:, op: 38, next: 2)
+    h.step=2
+  if h.step==2:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"when"):
+      let _=cs_p_next(edit p:, tokens:)
+      h.opt=1
+      return cs_ex_request(edit h:, op: 39, next: 3)
+    h.step=3
+  if h.step==3:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"for"): return cs_ex_request(edit h:, op: 40, next: 5)
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"{"): return cs_ex_error(edit x:, edit msg:, code: 123, at: cs_ex_token_span(tokens:, i: p.pos), why: b"braced `{ ... }` sections were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented body")
+    let _=cs_p_eat_block_colon(edit p:, tokens:, text:)
+    if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+    return cs_ex_request(edit h:, op: 41, next: 4)
+  if h.step==4 and h.info==0 and h.opt==0 and h.limit==0: return 42
+  return 43
+
+fn cs_p_node_with_style(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step==0:
+    h.start=p.pos
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"with") or not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"style"): return 0
+    return cs_ex_request(edit h:, op: 44, next: 1)
+  if h.step==1:
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"{"): return cs_ex_error(edit x:, edit msg:, code: 123, at: cs_ex_token_span(tokens:, i: p.pos), why: b"braced `with style(...) { ... }` was retired in Contract Slate v1 (LLP 1248): write `with style(...):` with an indented body")
+    let _=cs_p_eat_block_colon(edit p:, tokens:, text:)
+    if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+    return cs_ex_request(edit h:, op: 41, next: 2)
+  return 45
+
+@export_abi
+pub fn cs_p_canonical_html_tag(word: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if base_compare(a: word, b: b"a")==0: return cs_bytes(edit dst:, pos: 0, src: b"link")
+  if base_compare(a: word, b: b"img")==0: return cs_bytes(edit dst:, pos: 0, src: b"image")
+  if base_compare(a: word, b: b"div")==0: return cs_bytes(edit dst:, pos: 0, src: b"view")
+  return cs_bytes(edit dst:, pos: 0, src: word)
+
+fn cs_p_finalize_element(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, arg: Slice[u8]) -> u32:
+  if h.step==0:
+    if h.flag==0 and h.limit==0 and h.info==0 and h.value==0 and base_compare(a: arg, b: b"a")==0: return cs_ex_request(edit h:, op: 90, next: 1)
+    return cs_ex_request(edit h:, op: 46, next: 1)
+  if h.step==1 and h.value==1 and (base_compare(a: arg, b: b"button")==0 or base_compare(a: arg, b: b"link")==0):
+    if h.depth>=256: return cs_ex_view_limit(edit p:, tokens:, text:, edit x:, edit msg:)
+    return cs_ex_request(edit h:, op: 47, next: 2)
+  if h.step<=2: return cs_ex_request(edit h:, op: 48, next: 3)
+  return 49
+
+// Postorder instructions use shared type and variant IDs followed
+// by operands. All nodes inherit the call site. Input expression 0
+// is the list. Input branches 0 and 1 are [each] and empty_body.
+@export_abi
+pub fn cs_p_wrap_for_empty(edit ops: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if ops.len<24 or dst.len<6: return CS_NONE
+  // Expr 1 = Call(length, [0])
+  ops[0]=58
+  ops[1]=10
+  ops[2]=0
+  // Expr 2 = Number(0.0), low and high halves of the bits
+  ops[6]=58
+  ops[7]=0
+  ops[8]=0
+  ops[9]=0
+  // Expr 3 = Binary(Eq, 1, 2)
+  ops[12]=58
+  ops[13]=13
+  ops[14]=5
+  ops[15]=1
+  ops[16]=2
+  // When(tag, condition, then, otherwise)
+  ops[18]=54
+  ops[19]=3
+  ops[20]=0
+  ops[21]=3
+  ops[22]=1
+  ops[23]=0
+  return cs_bytes(edit dst:, pos: 0, src: b"length")

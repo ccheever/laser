@@ -1,0 +1,4 @@
+fn choose(a,b: Slice[u8], pick: bool) -> u32:
+	var text=a
+	if pick: text=b
+	return text.len

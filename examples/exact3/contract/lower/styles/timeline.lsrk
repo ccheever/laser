@@ -1,0 +1,74 @@
+// The four canonical axis ordinals are stored in the shared schema.
+fn cl_styles_timeline_axis(word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if word.len>6: return 0
+  var bytes: FixedArray[u8,6]=fixed_new()
+  for i in 0..<word.len:
+    bytes[i]=cl_style_lower(word[i])
+  let key=bytes.as_slice().take(word.len)
+  let ordinal=sc_find(family: b"TimelineAxis", name: key)
+  if ordinal==SC_NONE: return 0
+  return ordinal+1
+
+fn cl_styles_timeline_error(name, why: Slice[u8], view: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`: ")
+  n=cl_put(edit dst:, pos: n, part: why)
+  n=cl_put(edit dst:, pos: n, part: b"; write a name, then an optional axis, e.g. `")
+  if view:
+    n=cl_put(edit dst:, pos: n, part: b"--card x 10px`")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"--cols x`")
+  return cl_tags_failure(p: 1, size: n)
+
+// Success is a name, canonical axis and optional inset. Bytes may
+// contain NUL, so the first two fields have little-endian lengths.
+fn cl_styles_timeline_write(text: Slice[u8], offsets: Slice[u32], count, axis, skip: u32, view: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let first=text.take(offsets[1]).tail(offsets[0])
+  var state: FixedArray[u32,2]=fixed_new()
+  if not base_write_le(edit dst:, edit state: state.as_mut_slice(), x: as_u64(first.len), n: 4): return CL_TAGS_BAD
+  var n=cl_put(edit dst:, pos: 4, part: first)
+  if axis==1: n=cl_put(edit dst:, pos: n, part: b"\x05block")
+  if axis==2: n=cl_put(edit dst:, pos: n, part: b"\x06inline")
+  if axis==3: n=cl_put(edit dst:, pos: n, part: b"\x01x")
+  if axis==4: n=cl_put(edit dst:, pos: n, part: b"\x01y")
+  var any=false
+  for i in 1..<count:
+    if skip==i: continue
+    if any: n=cl_put(edit dst:, pos: n, part: b" ")
+    let word=text.take(offsets[i*2+1]).tail(offsets[i*2])
+    n=cl_put(edit dst:, pos: n, part: word)
+    any=true
+  if view and not any: n=cl_put(edit dst:, pos: n, part: b"auto")
+  return cl_tags_failure(p: 0, size: n)
+
+@export_abi
+pub fn cl_styles_timeline(name, text: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text): return CL_TAGS_BAD
+  let view=cl_same(a: name, b: b"view-timeline")
+  if base_find(s: text, needle: b",", start: 0)>=0:
+    return cl_styles_timeline_error(name:, why: b"one timeline per node, not a list", view:, edit dst:)
+  let count=cl_styles_words(text:, atom: false, edit dst: offsets)
+  if count==CL_NONE: return CL_TAGS_BAD
+  if count==0:
+    return cl_styles_timeline_error(name:, why: b"an empty value", view:, edit dst:)
+  var skip=CL_NONE
+  var axis: u32=1
+  var others: u32=0
+  for i in 1..<count:
+    let word=text.take(offsets[i*2+1]).tail(offsets[i*2])
+    let code=cl_styles_timeline_axis(word)
+    if code==0:
+      others+=1
+    else:
+      if skip!=CL_NONE or (i!=1 and i+1!=count):
+        return cl_styles_timeline_error(name:, why: b"one axis, before or after the inset", view:, edit dst:)
+      skip=i
+      axis=code
+  if others>2 or (others>0 and not view):
+    return cl_styles_timeline_error(name:, why: b"more than a name and an axis", view:, edit dst:)
+  return cl_styles_timeline_write(text:, offsets:, count:, axis:, skip:, view:, edit dst:)

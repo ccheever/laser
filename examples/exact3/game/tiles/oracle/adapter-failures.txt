@@ -1,0 +1,47 @@
+failures:
+
+---- every_test_file_is_registered stdout ----
+
+thread 'every_test_file_is_registered' panicked at tiles/tests/../../render-core/tests/suite/registered.rs:13:5:
+ 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {
+ 7 |   const pinned = /^bun@(\d+\.\d+\.\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);
+ 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);
+ 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;
+10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
+11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again`);
+                                                                ^
+error: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)
+      at $RUST_TREE/game/web/bun-pin.mjs:15:1
+
+Bun v1.3.14 (Linux x64)
+
+
+
+failures:
+    every_test_file_is_registered
+
+test result: FAILED. 57 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+error: test failed, to rerun pass `-p exact-game-tiles --test suite`
+   Doc-tests exact_game_physics_sources
+
+running 1 test
+test physics/sources/src/lib.rs - (line 4) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+   Doc-tests exact_game_rigid_source
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+   Doc-tests exact_game_tiles
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished
+
+error: 1 target failed:
+    `-p exact-game-tiles --test suite`

@@ -1,0 +1,178 @@
+@export_abi
+pub fn dt_seed_of(name: Slice[u8]) -> u64:
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<name.len: h=(h^as_u64(name[i]))*%0x100000001b3
+	return h
+
+// Zero keeps the line, all ones drops it. Otherwise remove the returned
+// interval, start in the high word and exclusive end in the low word.
+@export_abi
+pub fn dt_compare_project(line: Slice[u8]) -> u64:
+	if dt_census_has(s: line, word: b"slot "):
+		for i in 5..<line.len:
+			if line[i]==32: break
+			if line[i]==35: return 0xffffffffffffffff
+	if not dt_census_has(s: line, word: b"ran handler "): return 0
+	var hash: u32=0
+	for i in 12..<line.len:
+		if line[i]==32:
+			if hash==0: return 0
+			return (as_u64(hash)<<32)|as_u64(i)
+		if hash==0:
+			if line[i]==35: hash=i
+		else if line[i]<48 or line[i]>57:
+			return 0
+	return 0
+
+@export_abi
+pub fn dt_chunks(text: Slice[u8], ends: Slice[u32], edit starts: Slice[u32]) -> u32:
+	requires starts.len>=ends.len
+	var n: u32=0
+	for i in 0..<ends.len:
+		if dt_step_boundary(text:, ends:, i:):
+			starts[n]=i
+			n+=1
+	return n
+
+// Chunk indices are over whole raw elements. Embedded newlines matter
+// only to the separate flattened comparison, never to step selection.
+@export_abi
+pub fn dt_omitted_at(text: Slice[u8], ends: Slice[u32], at: u64, edit note: Slice[u32]) -> bool:
+	requires note.len>=3
+	note[0]=0
+	note[1]=0
+	note[2]=0
+	var active=false
+	var omitted=false
+	var count: u32=0
+	var first: u32=0
+	for i in 0..<ends.len:
+		let start=dt_line_start(ends:, i:)
+		let line=text.tail(start).take(ends[i]-start)
+		if dt_step_boundary(text:, ends:, i:):
+			if at<as_u64(count): return omitted
+			first=count
+			active=true
+			omitted=false
+		if not active: continue
+		if not dt_census_has(s: line, word: b"#"): count+=1
+		if dt_census_eq(s: line, word: b"# a commit the semantics has no branch for"): omitted=true
+		if note[2]==0 and dt_census_has(s: line, word: b"# outside: a module's answer moved"):
+			note[0]=first
+			note[1]=start
+			note[2]=ends[i]
+	return at<as_u64(count) and omitted
+
+// str::lines per raw element, stripping CR only when followed by LF.
+fn dt_compare_next(text: Slice[u8], start, stop: u32) -> u64:
+	var end=start
+	while end<stop and text[end]!=10: end+=1
+	var next=end
+	if end<stop:
+		next+=1
+		if end>start and text[end-1]==13: end-=1
+	return (as_u64(next)<<32)|as_u64(end)
+
+@export_abi
+pub fn dt_compare_flatten(text: Slice[u8], ends: Slice[u32], edit spans: Slice[u64]) -> u32:
+	var count: u32=0
+	var p: u32=0
+	for i in 0..<ends.len:
+		while p<ends[i]:
+			let part=dt_compare_next(text:, start: p, stop: ends[i])
+			let end=as_u32(part&0xffffffff)
+			if p==end or text[p]!=35:
+				if count<spans.len: spans[count]=(as_u64(p)<<32)|as_u64(end)
+				count+=1
+			p=as_u32(part>>32)
+	return count
+
+fn dt_compare_missing(text: Slice[u8], ends: Slice[u32]) -> u64:
+	var count: u64=0
+	for i in 0..<ends.len:
+		let start=dt_line_start(ends:, i:)
+		let line=text.tail(start).take(ends[i]-start)
+		if base_find(s: line, needle: b"# refused: the oracle has no answer", start: 0)>=0: return count
+		if not dt_census_has(s: line, word: b"#"): count+=1
+	return 0xffffffffffffffff
+
+fn dt_compare_message(line: Slice[u8], semantics: bool, adjacent: bool) -> u32:
+	if semantics:
+		if adjacent and dt_census_has(s: line, word: b"# unsupported"): return 2
+		return 0
+	if adjacent and dt_census_reason(reason: line, bounds_only: true)==2: return 3
+	let split=base_find(s: line, needle: b" trapped ", start: 0)
+	if split>=0 and dt_census_reason(reason: line.tail(as_u32(split)+9), bounds_only: true)==2: return 4
+	return 0
+
+// An earlier unset is a fallback. An adjacent bound takes precedence
+// even if it is in another raw element of the same observation.
+fn dt_compare_reasons(text: Slice[u8], ends: Slice[u32], at: u32, semantics: bool, edit detail: Slice[u32]) -> bool:
+	var seen: u32=0
+	var p: u32=0
+	for i in 0..<ends.len:
+		while p<ends[i]:
+			let part=dt_compare_next(text:, start: p, stop: ends[i])
+			let end=as_u32(part&0xffffffff)
+			if p==end or text[p]!=35:
+				if seen>at: return detail[1]!=0
+				seen+=1
+			else:
+				let kind=dt_compare_message(line: text.tail(p).take(end-p), semantics:, adjacent: seen>at)
+				if kind!=0 and (kind!=4 or detail[1]==0):
+					detail[1]=kind
+					detail[2]=p
+					detail[3]=end
+					if kind!=4: return true
+			p=as_u32(part>>32)
+	return detail[1]!=0
+
+fn dt_compare_diff(rust, lean: Slice[u8], left, right: Slice[u64]) -> u32:
+	for i in 0..<left.len:
+		if i>=right.len: return i
+		let a=as_u32(left[i]>>32)
+		let b=as_u32(right[i]>>32)
+		let n=as_u32(left[i]&0xffffffff)-a
+		if n!=as_u32(right[i]&0xffffffff)-b: return i
+		if not lean.eq_at(b,rust.tail(a).take(n)): return i
+	return left.len
+
+// Return the DtVerdict tag. For Diverge detail[0] is the line index.
+// For Unsupported detail[1..4] selects the source and explanation span.
+@export_abi
+pub fn dt_compare(rust, lean: Slice[u8], re, le: Slice[u32], left, right: Slice[u64], edit detail: Slice[u32]) -> u32:
+	requires detail.len>=4
+	for i in 0..<4: detail[i]=0
+	for i in 0..<right.len:
+		let p=as_u32(right[i]>>32)
+		let end=as_u32(right[i]&0xffffffff)
+		if dt_census_eq(s: lean.tail(p).take(end-p), word: b"trace disagrees"):
+			detail[0]=i
+			return 3
+	let missing=dt_compare_missing(text: lean, ends: le)
+	let at=dt_compare_diff(rust:, lean:, left:, right:)
+	let agrees=at==left.len and at==right.len
+	if not agrees:
+		var note: FixedArray[u32,3]=fixed_new()
+		let omitted=dt_omitted_at(text: rust, ends: re, at: as_u64(at), edit note: note.as_mut_slice())
+		if note[2]!=0 and as_u64(note[0])<=missing:
+			detail[1]=1
+			detail[2]=note[1]
+			detail[3]=note[2]
+			return 5
+		if as_u64(at)<missing and not omitted:
+			if dt_compare_reasons(text: lean, ends: le, at:, semantics: true, edit detail:): return 5
+			if dt_compare_reasons(text: rust, ends: re, at:, semantics: false, edit detail:): return 5
+	if missing!=0xffffffffffffffff:
+		detail[0]=as_u32(missing)
+		return 3
+	if agrees: return 0
+	detail[0]=at
+	return 3
+
+@export_abi
+pub fn dt_compare_suffix(edit bytes: Slice[u8]) -> u32:
+	let suffix=b" (the runner's evaluation bound, LLP 1090 D8)"
+	if bytes.len>=suffix.len:
+		for i in 0..<suffix.len: bytes[i]=suffix[i]
+	return suffix.len

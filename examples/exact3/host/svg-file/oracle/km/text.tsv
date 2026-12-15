@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+text.lsrk	2	1	p>s.len or t.len>s.len-p	true	refused	5	if p>s.len or t.len>s.len-p: return false
+text.lsrk	2	1	p>s.len or t.len>s.len-p	false	refused	8	if p>s.len or t.len>s.len-p: return false
+text.lsrk	2	1	or	and	refused	6	if p>s.len or t.len>s.len-p: return false
+text.lsrk	2	1	>	>=	refused	7	if p>s.len or t.len>s.len-p: return false
+text.lsrk	2	1	>	>=	SURVIVED	9	if p>s.len or t.len>s.len-p: return false
+text.lsrk	2	1	false	true	timeout	45	if p>s.len or t.len>s.len-p: return false
+text.lsrk	2	2	-	+	refused	12	if p>s.len or t.len>s.len-p: return false
+text.lsrk	3	1	<	<=	refused	1	for i in 0..<t.len:
+text.lsrk	4	1	false	true	refused	10	if s[p+i]!=t[i]: return false
+text.lsrk	4	1	s[p+i]!=t[i]	false	refused	11	if s[p+i]!=t[i]: return false
+text.lsrk	4	1	!=	==	refused	11	if s[p+i]!=t[i]: return false
+text.lsrk	4	1	s[p+i]!=t[i]	true	refused	11	if s[p+i]!=t[i]: return false
+text.lsrk	4	2	+	-	refused	16	if s[p+i]!=t[i]: return false
+text.lsrk	5	1	true	false	refused	8	return true
+text.lsrk	8	1	and	or	refused	9	return s.len==t.len and svg_at(s:,p: 0,t:)
+text.lsrk	8	1	==	!=	refused	7	return s.len==t.len and svg_at(s:,p: 0,t:)
+text.lsrk	13	1	p>i	false	refused	6	while p>i:
+text.lsrk	13	1	>	>=	SURVIVED	8	while p>i:
+text.lsrk	14	2	-	+	refused	14	var j=p-1
+text.lsrk	15	1	==	!=	refused	10	while j>i and (s[j]&192)==128:
+text.lsrk	15	1	j>i and (s[j]&192)==128	false	SURVIVED	10	while j>i and (s[j]&192)==128:
+text.lsrk	15	1	>	>=	SURVIVED	8	while j>i and (s[j]&192)==128:
+text.lsrk	15	1	and	or	refused	11	while j>i and (s[j]&192)==128:
+text.lsrk	15	2	&	|	SURVIVED	13	while j>i and (s[j]&192)==128:
+text.lsrk	17	1	not svg_white(as_u32(base_scalar(s:,at: j)))	false	refused	6	if not svg_white(as_u32(base_scalar(s:,at: j))): break
+text.lsrk	17	1	not	(removed)	refused	6	if not svg_white(as_u32(base_scalar(s:,at: j))): break
+text.lsrk	17	1	not svg_white(as_u32(base_scalar(s:,at: j)))	true	refused	9	if not svg_white(as_u32(base_scalar(s:,at: j))): break
+text.lsrk	22	1	<	<=	refused	1	for p in i..<s.len:
+text.lsrk	23	1	==	!=	timeout	45	if s[p]==c: return p
+text.lsrk	23	1	s[p]==c	false	refused	9	if s[p]==c: return p
+text.lsrk	23	1	s[p]==c	true	timeout	45	if s[p]==c: return p
+text.lsrk	32	1	p<s.len and svg_ascii_space(s[p])	false	refused	7	while p<s.len and svg_ascii_space(s[p]):
+text.lsrk	32	1	and	or	refused	7	while p<s.len and svg_ascii_space(s[p]):
+text.lsrk	32	1	<	<=	SURVIVED	12	while p<s.len and svg_ascii_space(s[p]):
+text.lsrk	37	1	c>=65 and c<=90	true	refused	5	if c>=65 and c<=90: return c+32
+text.lsrk	37	1	>=	>	SURVIVED	8	if c>=65 and c<=90: return c+32
+text.lsrk	37	1	c>=65 and c<=90	false	refused	8	if c>=65 and c<=90: return c+32
+text.lsrk	37	1	and	or	refused	13	if c>=65 and c<=90: return c+32
+text.lsrk	37	1	<=	<	SURVIVED	16	if c>=65 and c<=90: return c+32
+text.lsrk	37	2	+	-	refused	10	if c>=65 and c<=90: return c+32

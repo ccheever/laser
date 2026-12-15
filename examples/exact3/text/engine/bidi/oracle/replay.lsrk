@@ -1,0 +1,133 @@
+fn te_check_classes(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	let a=row.read_u32_le(4)
+	let b=row.read_u32_le(8)
+	if op==0: return te_bidi_isolate(a)==(b==1) and te_bidi_removed(a)==(row.read_u32_le(12)==1)
+	if op==1: return te_bidi_direction(a)==b and te_bidi_implicit(level: a, cls: row.read_u32_le(12))==row.read_u32_le(16)
+	if op==2: return te_bidi_canonical(a)==b
+	if op==3: return te_controls(mode: a, rtl: b)==row.read_u64_le(12)
+	var x: FixedArray[u32,4]=fixed_new()
+	var y: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		x[i]=row.read_u32_le(4+i*4)
+		y[i]=row.read_u32_le(20+i*4)
+	return te_checkpoint_compatible(a: x.as_slice(), b: y.as_slice())==(row.read_u32_le(36)==1)
+
+fn te_check_seq(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32,700]=fixed_new()
+	var q: FixedArray[u32,16]=fixed_new()
+	let count=(row.len-16)/12
+	q[2]=row.read_u32_le(0)
+	q[3]=row.read_u32_le(4)
+	q[4]=row.read_u32_le(8)
+	let limit=row.read_u32_le(12)
+	for i in 0..<count:
+		let a=row.read_u32_le(16+i*12)
+		cells[i*5]=a
+		cells[i*5+1]=a
+		cells[i*5+2]=row.read_u32_le(20+i*12)
+	var total: u32=0
+	while q[0]!=14:
+		let spent=te_seq_run(edit q: q.as_mut_slice(), edit t: cells.as_mut_slice(), count:, budget: 17)
+		if spent<0 or (spent==0 and q[0]!=14): return false
+		total+=as_u32(spent)
+		if total>limit: return false
+	if total!=limit: return false
+	for i in 0..<count:
+		if cells[i*5]!=row.read_u32_le(24+i*12): return false
+	return true
+
+fn te_check_css(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,12]=fixed_new()
+	for i in 0..<12:
+		meta[i]=row.read_u32_le(i*4)
+	return te_css_decide(meta.as_slice())==row.read_u32_le(48)
+
+@export_abi
+fn test_te_bidi_limits() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,16]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	var t: FixedArray[u32,5]=fixed_new()
+	if te_css_decide(t.as_slice())!=5: return false
+	if te_checkpoint_compatible(a: t.as_slice(), b: t.as_slice()): return false
+	if te_seq_run(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), count: 1, budget: 0)!=-1: return false
+	if te_seq_run(edit q: short.as_mut_slice(), edit t: t.as_mut_slice(), count: 1, budget: 1)!=-1: return false
+	if te_seq_run(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), count: 2, budget: 1)!=-1: return false
+	return te_seq_run(edit q: q.as_mut_slice(), edit t: t.as_mut_slice(), count: 1, budget: 1)==1
+
+fn te_check_visual(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,21]=fixed_new()
+	var cells: FixedArray[u32,64]=fixed_new()
+	let n=row.read_u32_le(4)
+	q[1]=n
+	q[2]=n
+	q[3]=row.read_u32_le(0)
+	for i in 0..<7:
+		q[4+i]=row.read_u32_le(8+i*4)
+	q[11]=1
+	q[13]=126
+	q[18]=0xffffffff
+	q[19]=255
+	var steps: u32=0
+	let limit=row.read_u32_le(36)
+	var visits: u32=0
+	while true:
+		let idx=te_visual_index(q.as_slice())
+		var c: u32=0
+		var l: u32=255
+		if idx!=0xffffffff:
+			let at=48+12*(idx-q[3])
+			c=row.read_u32_le(at)
+			l=row.read_u32_le(at+4)
+		let status=te_visual_step(edit q: q.as_mut_slice(), edit cells: cells.as_mut_slice(), cls: c, source: l)
+		visits+=1
+		if status!=2: steps+=1
+		if status>3 or visits>limit*2: return false
+		if status==0: break
+	if steps!=limit or q[17]!=row.read_u32_le(40) or q[16]!=row.read_u32_le(44): return false
+	for i in 0..<n:
+		if cells[i]!=row.read_u32_le(56+i*12): return false
+	let m=q[16]
+	for i in 0..<m:
+		if cells[n+i]!=row.read_u32_le(48+12*n+4*i): return false
+	return true
+
+@export_abi
+fn test_te_visual_compact() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,21]=fixed_new()
+	var cells: FixedArray[u32,4]=fixed_new()
+	q[20]=1
+	q[5]=1
+	q[6]=3
+	q[2]=3
+	if te_visual_step(edit q: q.as_mut_slice(), edit cells: cells.as_mut_slice(), cls: 0, source: 0)!=4: return false
+	q[2]=2
+	if te_visual_step(edit q: q.as_mut_slice(), edit cells: cells.as_mut_slice(), cls: 0, source: 0)!=1: return false
+	return cells[0]==0 and cells[1]==3
+
+fn te_check_embedding(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,195]=fixed_new()
+	let base=row.read_u32_le(0)
+	var at: u32=4
+	while at<row.len:
+		let got=te_embed(edit q: q.as_mut_slice(), base:, cp: row.read_u32_le(at), first: row.read_u32_le(at+4), checkpoints: true)
+		if got!=row.read_u32_le(at+8): return false
+		at+=12
+	return true
+
+@export_abi
+fn test_te_embedding_limits() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,195]=fixed_new()
+	var short: FixedArray[u32,194]=fixed_new()
+	if te_embed(edit q: short.as_mut_slice(), base: 1, cp: 97, first: 0, checkpoints: true)!=0xffffffff: return false
+	if te_embed(edit q: q.as_mut_slice(), base: 2, cp: 97, first: 0, checkpoints: true)!=0xffffffff: return false
+	if te_embed(edit q: q.as_mut_slice(), base: 0, cp: 0x110000, first: 0, checkpoints: true)!=0xffffffff: return false
+	return te_embed(edit q: q.as_mut_slice(), base: 1, cp: 97, first: 0, checkpoints: false)==2305

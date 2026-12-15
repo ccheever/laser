@@ -1,0 +1,2 @@
+fn cc_reply(engine: Engine, cap: Capability, body: Slice[u8]) -> bool:
+	return engine.deliver(cap,body)

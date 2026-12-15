@@ -1,0 +1,45 @@
+## For the lead
+
+No shared changes requested. The graph test now joins lists before graph. Paragraph IDs are scoped to a session.
+A line lookup takes an explicit non-recycled u64 arena identity.
+
+Text vendors base snapshot 002 text.lsrk for UTF-8. Include that file
+only once if another group also vendors this snapshot in its SOURCES.
+Glyph storage uses five words in shared field order and the two safety
+maps use one byte per bool. Paragraph IDs are offsets in a directory of
+three-word slots. Pass the session byte store with every request.
+
+## Graph handoff
+
+The session initializes two zeroed u32 loans. Pass an index of at least
+five words and a separate block store. Preserve offsets on growth. A fresh
+index can fit one live list in eleven words, then eighteen more per list.
+The first store word is the high-water mark. Offers use
+la_line_offer(store, data, count) and return a nonzero block or zero on
+refusal. See lines.lsrk and oracle/pack.rs for field order. Every payload
+is immutable after preparation. Inactive extension words may be zero.
+
+Call la_line_intern_of(block) or la_line_intern_new(block, hash). The
+session keeps the job across la_interned_lines_poll calls. Poll status 0
+yields, 1 transfers the offer, 2 finds an equal list and leaves the
+offer with the lookup. A foreign arena takes priority over credit. In the original arena a
+zero-credit poll yields before the finished-cursor check. Status 3 identifies a foreign arena, 4 a finished
+cursor, 5 a short index loan and 6 exhaustion. On 5 grow and retry.
+Cancellation and a redundant offer go to la_line_intern_drop. Unpolled
+offers can be taken back through la_line_intern_into_records.
+
+la_interned_lines_records is a temporary view. Use la_interned_lines_read
+and la_interned_lines_end_read to keep a block across release. A graph
+install needs la_interned_lines_retain before publication. Undo that
+hold if insertion fails. Send the fragment's Lines request to
+la_interned_lines_release. A result of LA_LINE_NONE means unknown ID.
+Zero means there is no queued work. Any other block is an Items cursor.
+Reserve queue room before detaching the owner. See oracle/graph.lsrk for
+the handoff to la_graph_complete.
+
+Read records from a live span with la_line_record_read at the current
+word offset and advance with la_line_end. The glyph, text_range and
+atomic accessors take a zero-based element number. No step is queued for
+a list of eight records or fewer. For longer lists, requeue after every
+false result from la_line_retire_step. A true result means the iterator
+was empty at entry and its block has been released.

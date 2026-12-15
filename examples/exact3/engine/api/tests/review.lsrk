@@ -1,0 +1,227 @@
+pub fn test_ea_review_assigned() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=ea_origin_detail(tag: 7, index: 0, detail: 0, app: b"", name: b"\xd5\x98", edit dst: dst.as_mut_slice())
+	return n>0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: b"collection \x22\xd5\x98\x22: regenerate its product links from the admitted plan")==0
+
+pub fn test_ea_review_invisible() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=ea_origin_detail(tag: 7, index: 0, detail: 0, app: b"", name: b"\xe1\x85\x9f", edit dst: dst.as_mut_slice())
+	return n>0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: b"collection \x22\x5cu{115f}\x22: regenerate its product links from the admitted plan")==0
+
+pub fn test_ea_review_round_0() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	return ea_sample_box_read(s: b"{\x22x\x22:16777217.0000000001,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0x4b800000
+
+pub fn test_ea_review_round_1() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	return ea_sample_box_read(s: b"{\x22x\x22:16777217.000000001,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0x4b800000
+
+pub fn test_ea_review_round_2() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	return ea_sample_box_read(s: b"{\x22x\x22:7.0064923216240854e-46,\x22y\x22:0,\x22width\x22:0,\x22height\x22:0}", edit words: w.as_mut_slice()) and w[0]==0
+
+pub fn test_ea_review_arrival() -> bool:
+	facets no_gc, fuel
+	let a=ea_decode_arrival(b"1e-45")
+	return a.ingress==14513177446465443141
+
+pub fn test_ea_review_skip_0() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	return ea_sample_box_read(s: b"{\x22x\x22:1,\x22y\x22:2,\x22width\x22:3,\x22height\x22:4,\x22u\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit words: w.as_mut_slice()) and w[0]==0x3f800000
+
+pub fn test_ea_review_skip_1() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	return ea_sample_box_read(s: b"{\x22height\x22:-0.0,\x22width\x22:1e-324,\x22x\x22:256,\x22y\x22:18446744073709551615,\x22long_unknown_field_name_99\x22:\x22\x5cuD800\x22}", edit words: w.as_mut_slice()) and w[0]==0x43800000
+
+pub fn test_ea_review_skip_2() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	return ea_sample_box_read(s: b"{\x22y\x22:256,\x22height\x22:-1e40,\x22width\x22:1e40,\x22x\x22:256,\x22extra\x22:1e309}", edit words: w.as_mut_slice()) and w[0]==0x43800000
+
+pub fn test_ea_review_image() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	return ea_sample_decode_image(s: b"{\x22height\x22:1e-45,\x22width\x22:-3.5,\x22source\x22:\x22b\xc3\xbccher\x22,\x22extra\x22:\x22\x5cuD800\x22,\x22generation\x22:0,\x22node\x22:7,\x22revision\x22:1,\x22session\x22:0}", edit words: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==7 and w[5]==0x1c0600000
+
+pub fn test_ea_review_list_0() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	return ea_sample_list_read(s: b"{\x22wants_frame\x22:true,\x22lists\x22:[],\x22extra\x22:\x22\x5cuD800\x22}", edit ends: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==1
+
+pub fn test_ea_review_list_1() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	return ea_sample_list_read(s: b"{\x22wants_frame\x22:true,\x22lists\x22:[[1]],\x22extra\x22:1e309}", edit ends: w.as_mut_slice(), edit bytes: buf.as_mut_slice())==3
+
+pub fn test_ea_review_reserved_identities() -> bool:
+	facets no_gc
+	if ea_scene_generation(0)!=0 or ea_scene_generation(1)!=2: return false
+	return ea_canvas_check(session: 7, revision: 1, generation: 1, stamp: 0, current_session: 7, current_stamp: 0)==EA_STALE_GENERATION
+
+pub fn test_ea_review_half_clear() -> bool:
+	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
+	var report: FixedArray[u64,6]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	report[1]=1
+	live[5]=0x3f8000003f800000
+	for i in 0..<4:
+		report[5]=0x42c8000000000000
+		if i==1: report[5]=0x7fc0000000000000
+		if i==2: report[5]=0xc0a0000000000000
+		if i==3: report[5]=0x42c80000
+		if ea_image_request(scope: 7, requested: 7, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
+	return live[5]==0x3f8000003f800000
+
+pub fn test_ea_review_stamp() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,20]=fixed_new()
+	if ea_stamp_valid(0) or not ea_stamp_valid(1): return false
+	if ea_stamp_write(stamp: 0, edit dst: b.as_mut_slice())!=-2: return false
+	if ea_stamp_write(stamp: 10, edit dst: b.as_mut_slice().take_mut(1))!=-1: return false
+	if ea_stamp_write(stamp: 0xffffffffffffffff, edit dst: b.as_mut_slice())!=20: return false
+	if ea_stamp_read(b.as_slice())!=0xffffffffffffffff or ea_stamp_read(b" \t1\n")!=1: return false
+	if ea_stamp_read(b"18446744073709551616")!=0 or ea_stamp_read(b"0")!=0: return false
+	return ea_stamp_read(b"1x")==0 and ea_stamp_read(b"1.0")==0 and ea_stamp_read(b"-1")==0
+
+pub fn test_ea_review_bucket() -> bool:
+	facets no_gc, fuel
+	var report: FixedArray[u64,18]=fixed_new()
+	var live: FixedArray[u64,12]=fixed_new()
+	var work: FixedArray[u32,7]=fixed_new()
+	for i in 0..<2:
+		live[i*6+4]=4294967296
+		live[i*6+2]=as_u64(i)*5
+		report[i*6+1]=1
+		report[i*6+2]=live[i*6+2]
+		report[i*6+4]=live[i*6+4]
+		report[i*6+5]=0x3f80000040000000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice().take_mut(6))!=EA_QUEUE_FULL: return false
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice())!=EA_ACCEPTED: return false
+	if live[5]!=report[5] or live[11]!=report[11]: return false
+	for j in 0..<6: report[12+j]=report[6+j]
+	report[17]=0x3f80000041000000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice())!=EA_APP_REFUSED: return false
+	return live[11]==report[11]
+
+pub fn test_ea_review_view_messages() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	if ea_view_message(code: 0, edit dst: b.as_mut_slice())!=-2: return false
+	if ea_view_message(code: 1, edit dst: b.as_mut_slice())!=60 or base_compare(a: b.as_slice().take(60), b: b"viewport width, height, and font must be finite and positive")!=0: return false
+	if ea_view_message(code: 2, edit dst: b.as_mut_slice())!=48 or base_compare(a: b.as_slice().take(48), b: b"safe area insets must be finite and non-negative")!=0: return false
+	if ea_view_message(code: 3, edit dst: b.as_mut_slice())!=47 or base_compare(a: b.as_slice().take(47), b: b"keyboard_height must be finite and non-negative")!=0: return false
+	if ea_view_message(code: 4, edit dst: b.as_mut_slice())!=34 or base_compare(a: b.as_slice().take(34), b: b"layout region inset must be finite")!=0: return false
+	if ea_view_message(code: 5, edit dst: b.as_mut_slice())!=58 or base_compare(a: b.as_slice().take(58), b: b"viewport fold posture must be 0 (continuous) or 1 (folded)")!=0: return false
+	if ea_view_message(code: 6, edit dst: b.as_mut_slice())!=51 or base_compare(a: b.as_slice().take(51), b: b"viewport fold cols and rows must each be at least 1")!=0: return false
+	if ea_view_message(code: 7, edit dst: b.as_mut_slice())!=45 or base_compare(a: b.as_slice().take(45), b: b"viewport fold grid exceeds maximum 4 segments")!=0: return false
+	if ea_view_message(code: 8, edit dst: b.as_mut_slice())!=39 or base_compare(a: b.as_slice().take(39), b: b"1x1 viewport fold must carry 0 segments")!=0: return false
+	if ea_view_message(code: 9, edit dst: b.as_mut_slice())!=50 or base_compare(a: b.as_slice().take(50), b: b"viewport fold segment_count must equal cols * rows")!=0: return false
+	if ea_view_message(code: 10, edit dst: b.as_mut_slice())!=63 or base_compare(a: b.as_slice().take(63), b: b"viewport fold hinge coordinates must be finite and non-negative")!=0: return false
+	if ea_view_message(code: 11, edit dst: b.as_mut_slice())!=67 or base_compare(a: b.as_slice().take(67), b: b"viewport fold segment rect must have finite non-negative dimensions")!=0: return false
+	return ea_view_message(code: 12, edit dst: b.as_mut_slice())==-2 and ea_view_message(code: 11, edit dst: b.as_mut_slice().take_mut(1))==-1
+
+pub fn test_ea_review_zmij() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=ea_image_dimension(v: f32_from_bits(0x59f7eeb7), edit dst: dst.as_mut_slice())
+	if n!=13 or base_compare(a: dst.as_slice().take(13), b: b"8.7233486e+15")!=0: return false
+	let m=ea_image_dimension(v: f32_from_bits(0x358637bd), edit dst: dst.as_mut_slice())
+	return m==8 and base_compare(a: dst.as_slice().take(8), b: b"0.000001")==0
+
+pub fn test_ea_review_view_bounds() -> bool:
+	facets no_gc, fuel
+	var f=ea_continuous()
+	var rect=ea_zero_rect()
+	if ea_segment(f:, x: 0, y: 0, edit rect:): return false
+	f.cols=0
+	if ea_validate_fold(f)!=6: return false
+	let z=ea_zero_edges()
+	var a=z
+	a.top=1.0
+	var c=z
+	c.top=3.0
+	let r=ea_regions(a:, b: z, c:, d: z, e: z)
+	if ea_edges_or(regions: r, region: 0, safe_area: z).top!=1.0: return false
+	if ea_edges_or(regions: r, region: 2, safe_area: z).top!=3.0: return false
+	var w: FixedArray[u32,55]=fixed_new()
+	return ea_sample_status(w: w.as_slice(), part: 2)==0
+
+pub fn test_ea_review_ticket_bounds() -> bool:
+	facets no_gc, fuel
+	let epoch=EaReplyEpoch(stamp: 9, generation: 7)
+	let cap=ea_issue(c: EaConstruction(session: 5, generation: 7, stamp: 9), ticket: 13, owner: 4, kind: 0, recovery: 0)
+	var owners: FixedArray[u64,7]=fixed_new()
+	var statuses: FixedArray[u32,1]=fixed_new()
+	var reads: u32=0
+	if ea_admit(epoch:, session: 5, cap:, first: 13, owners: owners.as_slice().take(0), statuses: statuses.as_slice(), edit reads:)!=11: return false
+	if ea_admit(epoch:, session: 5, cap:, first: 13, owners: owners.as_slice(), statuses: statuses.as_slice().take(0), edit reads:)!=11: return false
+	if ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 1, owner: 2, kind: 99, recovery: 0, edit dst: owners.as_mut_slice()): return false
+	return ea_compare_step(session: 1, generation: 2, stamp: 3, asked: 4, candidate: 5, token: 6, done: 0, enabled: true)==256
+
+pub fn test_ea_review_image_limits() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,160]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var live: FixedArray[u64,6]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	if ea_image_dimension(v: f32_from_bits(0x7fc00000), edit dst: d.as_mut_slice())!=4 or base_compare(a: d.as_slice().take(4), b: b"null")!=0: return false
+	let n=ea_encode_image(words: r.as_slice(), bytes: b"", edit dst: d.as_mut_slice())
+	if n<=1: return false
+	for i in 0..<as_u32(n):
+		if ea_encode_image(words: r.as_slice(), bytes: b"", edit dst: d.as_mut_slice().take_mut(i))!=-1: return false
+	r[1]=1
+	r[2]=4294967295
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: r.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: work.as_mut_slice())!=EA_DROPPED: return false
+	r[2]+=1
+	return ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: r.as_slice(), edit live: live.as_mut_slice(), bytes: b"", edit work: work.as_mut_slice())==EA_APP_REFUSED
+
+pub fn test_ea_review_clock_records() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,2]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	if ea_json_float(s: b"1x", single: false, edit dst: w.as_mut_slice())!=2: return false
+	if ea_json_float(s: b"1", single: true, edit dst: w.as_mut_slice().take_mut(0))!=2: return false
+	if ea_arrival_read(s: b"1", edit dst: w.as_mut_slice().take_mut(1)): return false
+	if ea_arrival_read(s: b"-1", edit dst: w.as_mut_slice()): return false
+	if ea_arrival_read(s: b"1 2", edit dst: w.as_mut_slice()): return false
+	if not ea_arrival_read(s: b"18446744073709551615", edit dst: w.as_mut_slice()): return false
+	if (~w[0])!=0x43f0000000000000 or w[1]!=0: return false
+	if ea_arrival_write(ingress: 0, observed: 0, edit dst: d.as_mut_slice())!=-2: return false
+	if ea_arrival_write(ingress: w[0], observed: 1, edit dst: d.as_mut_slice())!=-2: return false
+	let n=ea_arrival_write(ingress: w[0], observed: 0, edit dst: d.as_mut_slice())
+	return n==22 and base_compare(a: d.as_slice().take(22), b: b"1.8446744073709552e+19")==0
+
+pub fn test_ea_review_wire_kind() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,16]=fixed_new()
+	var w: FixedArray[u32,8]=fixed_new()
+	if ea_field_name(schema: EA_BOX_SCHEMA, field: 4, edit dst: d.as_mut_slice())!=-2: return false
+	if ea_json_fields(schema: EA_BOX_SCHEMA, s: b"10", edit ranges: w.as_mut_slice()): return false
+	return not ea_json_fields(schema: EA_BOX_SCHEMA, s: b"null", edit ranges: w.as_mut_slice())
+
+pub fn test_ea_review_live_ranges() -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u64,6]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	live[2]=4294967295
+	live[3]=4294967295
+	if ea_image_sizes(session: 1, revision: 1, native_button_sizing: false, reports: r.as_slice().take(0), edit live: live.as_mut_slice(), bytes: b"", captions: b"", edit work: work.as_mut_slice())!=EA_IDLE: return false
+	live[4]=4294967296
+	if ea_image_sizes(session: 1, revision: 1, native_button_sizing: false, reports: r.as_slice().take(0), edit live: live.as_mut_slice(), bytes: b"", captions: b"", edit work: work.as_mut_slice())!=EA_APP_REFUSED: return false
+	var d: FixedArray[u8,16]=fixed_new()
+	let n=ea_image_dimension(v: f32_from_bits(0xb5a7c5ac), edit dst: d.as_mut_slice())
+	if n!=11 or base_compare(a: d.as_slice().take(11), b: b"-0.00000125")!=0: return false
+	let m=ea_image_dimension(v: f32_from_bits(0x33d6bf95), edit dst: d.as_mut_slice())
+	return m==4 and base_compare(a: d.as_slice().take(4), b: b"1e-7")==0

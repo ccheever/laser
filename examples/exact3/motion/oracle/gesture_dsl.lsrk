@@ -1,0 +1,57 @@
+fn motion_dsl_error_check(code: u32,expected: Slice[u8]) -> bool:
+	if code==301: return expected[0]==3
+	if code==302: return expected[0]==4
+	if code==303: return expected[0]==5
+	if code>=41 and code<=44:
+		if expected[0]!=2: return false
+	else if expected[0]!=1: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	var n=0
+	if code>=200: n=motion_gesture_spec_reason(code: code-200,edit dst: dst.as_mut_slice()).end
+	else if code>=100: n=motion_program_reason(code: code-100,edit dst: dst.as_mut_slice()).end
+	else: n=motion_dsl_reason(code:,edit dst: dst.as_mut_slice()).end
+	return n+1==expected.len and base_compare(a: dst.as_slice().take(n),b: expected.tail(1))==0
+
+@export_abi
+fn motion_dsl_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_GESTURE_DSL_VECTORS
+	var clauses: FixedArray[f64,3000]=fixed_new()
+	var relations: FixedArray[f64,128]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var pos=0
+	var line=0
+	while pos<data.len:
+		let size=data.read_u32_le(pos)
+		let n=data.read_u32_le(pos+4)
+		let s=data.tail(pos+8).take(n)
+		let expected=data.tail(pos+8+n).take(size-4-n)
+		line+=1
+		let code=motion_gesture_dsl_parse_gesture_dsl(s:,edit clauses: clauses.as_mut_slice(),edit relations: relations.as_mut_slice(),edit meta: meta.as_mut_slice())
+		if code!=0:
+			if meta[0]!=0 or meta[1]!=0 or not motion_dsl_error_check(code:,expected:): return line
+		else:
+			if expected[0]!=0 or meta[0]!=expected.read_u32_le(1) or expected.len!=5+8*(meta[0]+meta[1]): return line
+			let a=meta[0]
+			let b=meta[1]
+			for i in 0..<a:
+				if f64_to_bits(clauses[i])!=expected.read_u64_le(5+8*i): return line
+			for i in 0..<b:
+				if f64_to_bits(relations[i])!=expected.read_u64_le(5+8*(a+i)): return line
+		pos+=size+4
+	return 0
+
+@export_abi
+pub fn test_motion_gesture_dsl() -> bool:
+	facets no_gc, fuel
+	return motion_dsl_diff()==0
+
+@export_abi
+pub fn test_motion_dsl_staging() -> bool:
+	var a: FixedArray[f64,12]=fixed_new()
+	var b: FixedArray[f64,3]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	let bad=motion_gesture_dsl_parse_gesture_dsl(s: b"\xff",edit clauses: a.as_mut_slice(),edit relations: b.as_mut_slice(),edit meta: m.as_mut_slice())
+	if bad!=401: return false
+	let short=motion_gesture_dsl_parse_gesture_dsl(s: b"tap;swipe",edit clauses: a.as_mut_slice(),edit relations: b.as_mut_slice(),edit meta: m.as_mut_slice())
+	return short==400 and m[0]==0 and m[1]==0

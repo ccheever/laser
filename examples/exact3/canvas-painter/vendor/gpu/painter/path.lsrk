@@ -1,0 +1,344 @@
+const gp_zero: f32=0.0
+const gp_half: f32=0.5
+const gp_one: f32=1.0
+const gp_two: f32=2.0
+const gp_tol2: f32=0.000244140625
+const gp_limit: f32=1048576.0
+const gp_z: f64=0.0
+
+fn gp_min(a,b: u32) -> u32:
+	if a<b: return a
+	return b
+
+fn gp_max(a,b: u32) -> u32:
+	if a>b: return a
+	return b
+
+fn gp_lo(a,b: f32) -> f32:
+	if a<b or b!=b: return a
+	return b
+
+fn gp_hi(a,b: f32) -> f32:
+	if a>b or b!=b: return a
+	return b
+
+fn gp_abs(x: f32) -> f32:
+	return f32_from_bits(f32_to_bits(x)&0x7fffffff)
+
+fn gp_float(x: u32) -> f32:
+	return f64_to_f32(u32_to_f64(x))
+
+fn gp_uint(x: f32) -> u32:
+	if not (x>gp_zero): return 0
+	if x>=gp_float(4294967295): return 4294967295
+	return as_u32(f64_to_i64_sat(f32_to_f64(x)))
+
+fn gp_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn gp_valid(p: gp_P) -> bool:
+	return gp_finite(p.x) and gp_finite(p.y)
+
+fn gp_add(a,b: gp_P) -> gp_P:
+	return gp_P(x: a.x+b.x, y: a.y+b.y)
+
+fn gp_sub(a,b: gp_P) -> gp_P:
+	return gp_P(x: a.x-b.x, y: a.y-b.y)
+
+fn gp_eq(a,b: gp_P) -> bool:
+	return a.x==b.x and a.y==b.y
+
+fn gp_times(p: gp_P,k: f32) -> gp_P:
+	return gp_P(x: p.x*k, y: p.y*k)
+
+fn gp_dot(a,b: gp_P) -> f32:
+	return a.x*b.x+a.y*b.y
+
+fn gp_norm(a: gp_P) -> f32:
+	return gp_dot(a:, b: a)
+
+fn gp_mid(a,b: gp_P) -> gp_P:
+	return gp_add(a: gp_times(p: a, k: gp_half), b: gp_times(p: b, k: gp_half))
+
+@export_abi
+pub fn gp_take(edit left: u64,n: u64) -> bool:
+	if left<n: return false
+	left=left-n
+	return true
+
+fn gp_push(edit pts: Arena[gp_P],p: gp_P,edit left: u64) -> bool:
+	if not gp_take(edit left:, n: 1): return false
+	return pts.push(p)
+
+fn gp_transform(src: Slice[u32]) -> gp_T:
+	return gp_T(a: f32_from_bits(src[0]), b: f32_from_bits(src[1]), c: f32_from_bits(src[2]), d: f32_from_bits(src[3]), e: f32_from_bits(src[4]), f: f32_from_bits(src[5]))
+
+fn gp_translate(x,y: f32) -> gp_T:
+	return gp_T(a: gp_one, b: gp_zero, c: gp_zero, d: gp_one, e: x, f: y)
+
+fn gp_scale(x,y: f32) -> gp_T:
+	return gp_T(a: x, b: gp_zero, c: gp_zero, d: y, e: gp_zero, f: gp_zero)
+
+fn gp_vector(t: gp_T,p: gp_P) -> gp_P:
+	return gp_P(x: t.a*p.x+t.c*p.y, y: t.b*p.x+t.d*p.y)
+
+fn gp_map(t: gp_T,p: gp_P) -> gp_P:
+	return gp_add(a: gp_vector(t:, p:), b: gp_P(x: t.e, y: t.f))
+
+fn gp_multiply(t,r: gp_T) -> gp_T:
+	let p=gp_vector(t:, p: gp_P(x: r.a, y: r.b))
+	let q=gp_vector(t:, p: gp_P(x: r.c, y: r.d))
+	let u=gp_map(t:, p: gp_P(x: r.e, y: r.f))
+	return gp_T(a: p.x, b: p.y, c: q.x, d: q.y, e: u.x, f: u.y)
+
+// Keep the product and addition residuals for crossings far outside the viewport.
+fn gp_split(a: f64) -> gp_D:
+	let factor: f64=134217729.0
+	let c=factor*a
+	let hi=c-(c-a)
+	return gp_D(x: hi, y: a-hi)
+
+fn gp_acc(sum: gp_D,a,b: f64) -> gp_D:
+	let p=a*b
+	let u=gp_split(a)
+	let v=gp_split(b)
+	let err=((u.x*v.x-p)+u.x*v.y+u.y*v.x)+u.y*v.y
+	let s=sum.x+p
+	let w=s-sum.x
+	let f=(sum.x-(s-w))+(p-w)
+	return gp_D(x: s, y: sum.y+err+f)
+
+fn gp_crossing(a,b: gp_D,bound: f64) -> f64:
+	let dk=b.x-a.x
+	let dt=b.y-a.y
+	let first=gp_acc(sum: gp_D(x: gp_z, y: gp_z), a: bound, b: dt)
+	let second=gp_acc(sum: first, a: -a.x, b: dt)
+	let last=gp_acc(sum: second, a: a.y, b: dk)
+	return (last.x+last.y)/dk
+
+fn gp_clip_to_device(src: Arena[gp_P],start,end: u32,t: gp_T,edit dst: Arena[gp_P],edit left: u64,reverse: bool) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	var fast=true
+	for i in start..<end:
+		var j=i
+		if reverse: j=end-1-(i-start)
+		let p=gp_map(t:, p: src.at(j))
+		if not (gp_abs(p.x)<=gp_limit and gp_abs(p.y)<=gp_limit):
+			fast=false
+			break
+		if not dst.push(p): return false
+	if fast: return true
+	while dst.len>mark:
+		dst.pop()
+	var poly: Arena[gp_D]=arena_new(0)
+	for i in start..<end:
+		var j=i
+		if reverse: j=end-1-(i-start)
+		let p=src.at(j)
+		let x=f32_to_f64(p.x)
+		let y=f32_to_f64(p.y)
+		let u=f32_to_f64(t.a)*x+f32_to_f64(t.c)*y+f32_to_f64(t.e)
+		let v=f32_to_f64(t.b)*x+f32_to_f64(t.d)*y+f32_to_f64(t.f)
+		if (f64_to_bits(u)&0x7ff0000000000000)==0x7ff0000000000000: return true
+		if (f64_to_bits(v)&0x7ff0000000000000)==0x7ff0000000000000: return true
+		if not poly.push(gp_D(x: u, y: v)): return false
+	var low: u32=0
+	for k in 0..<4:
+		let high=poly.len
+		if low==high: return true
+		var prev=poly.at(high-1)
+		if k==2: prev=gp_D(x: prev.y, y: prev.x)
+		var bound=f32_to_f64(gp_limit)
+		if k%2==0: bound=-bound
+		for i in low..<high:
+			var p=poly.at(i)
+			if k==2: p=gp_D(x: p.y, y: p.x)
+			var before=prev.x<bound
+			var after=p.x<bound
+			if k%2==1:
+				before=prev.x>bound
+				after=p.x>bound
+			if before!=after:
+				let other=gp_crossing(a: prev, b: p, bound:)
+				if not poly.push(gp_D(x: bound, y: other)): return false
+			if not after:
+				if not poly.push(p): return false
+			prev=p
+		low=high
+	let count=poly.len-low
+	if count>end-start:
+		if not gp_take(edit left:, n: as_u64(count-(end-start))): return false
+	for i in low..<poly.len:
+		let p=poly.at(i)
+		if not dst.push(gp_P(x: f64_to_f32(p.y), y: f64_to_f32(p.x))): return false
+	return true
+
+// A depth-first stack preserves point order and the exact exhaustion boundary.
+fn gp_subdivide(edit pts: Arena[gp_P],edit left: u64,t: gp_T,first: gp_Curve,arc: bool) -> bool:
+	facets no_gc, fuel
+	let scalar_one=gp_one
+	let scalar_two=gp_two
+	var pending: Arena[gp_Curve]=arena_new(0)
+	if not pending.push(first): return false
+	let third=scalar_one/gp_float(3)
+	let two_thirds=scalar_two/gp_float(3)
+	while pending.len>0:
+		let n=pending.len
+		let item=pending.at(n-1)
+		pending.pop()
+		let a=item.a
+		let b=item.b
+		let c=item.c
+		let d=item.d
+		let depth=item.depth+1
+		if arc:
+			let chord=gp_times(p: gp_add(a: b, b: c), k: gp_half)
+			let scale=gp_hi(a: gp_abs(chord.x), b: gp_abs(chord.y))
+			var m=gp_P(x: -b.y, y: b.x)
+			if scale!=gp_zero:
+				let dir=gp_P(x: chord.x/scale, y: chord.y/scale)
+				m=gp_times(p: dir, k: f32_sqrt(gp_norm(b)/gp_norm(dir)))
+			let err=gp_norm(gp_sub(a: m, b: chord))*(t.a*t.a+t.b*t.b+t.c*t.c+t.d*t.d)
+			if err>gp_tol2 and item.depth<16:
+				if not pending.push(gp_Curve(a:, b: m, c:, d:, depth:)): return false
+				if not pending.push(gp_Curve(a:, b:, c: m, d:, depth:)): return false
+			else:
+				if not gp_push(edit pts:, p: gp_add(a:, b: c), edit left:): return false
+		else:
+			let chord=gp_sub(a: d, b: a)
+			let u=gp_vector(t:, p: gp_sub(a: gp_sub(a: b, b: a), b: gp_times(p: chord, k: third)))
+			let v=gp_vector(t:, p: gp_sub(a: gp_sub(a: c, b: a), b: gp_times(p: chord, k: two_thirds)))
+			if (gp_norm(u)<=gp_tol2 and gp_norm(v)<=gp_tol2) or item.depth>=18:
+				if not gp_push(edit pts:, p: d, edit left:): return false
+			else:
+				let ab=gp_mid(a:, b:)
+				let bc=gp_mid(a: b, b: c)
+				let cd=gp_mid(a: c, b: d)
+				let abc=gp_mid(a: ab, b: bc)
+				let bcd=gp_mid(a: bc, b: cd)
+				let m=gp_mid(a: abc, b: bcd)
+				if not pending.push(gp_Curve(a: m, b: bcd, c: cd, d:, depth:)): return false
+				if not pending.push(gp_Curve(a:, b: ab, c: abc, d: m, depth:)): return false
+	return true
+
+fn gp_arc(edit pts: Arena[gp_P],o,a,b: gp_P,t: gp_T,edit left: u64) -> bool:
+	facets no_gc, fuel
+	return gp_subdivide(edit pts:, edit left:, t:, first: gp_Curve(a: o, b: a, c: b, d: o, depth: 0), arc: true)
+
+fn gp_read_p(src: Slice[u32],pos: u32) -> gp_P:
+	return gp_P(x: f32_from_bits(src[pos]), y: f32_from_bits(src[pos+1]))
+
+fn gp_load(src: Slice[u32],edit verbs: Arena[gp_Verb]) -> bool:
+	facets no_gc, fuel
+	if src.len<6 or (src.len-6)%7!=0: return false
+	let count=(src.len-6)/7
+	for i in 0..<count:
+		let pos=6+7*i
+		let tag=src[pos]
+		let a=gp_read_p(src:, pos: pos+1)
+		let b=gp_read_p(src:, pos: pos+3)
+		let c=gp_read_p(src:, pos: pos+5)
+		if tag>5: return false
+		if tag<4 and not gp_valid(a): continue
+		if (tag==2 or tag==3) and not gp_valid(b): continue
+		if tag==3 and not gp_valid(c): continue
+		if not verbs.push(gp_Verb(tag:, a:, b:, c:)): return false
+	return true
+
+fn gp_flatten(verbs: Arena[gp_Verb],t: gp_T,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
+	facets no_gc, fuel
+	let scalar_two=gp_two
+	if not (gp_finite(t.a) and gp_finite(t.b) and gp_finite(t.c) and gp_finite(t.d) and gp_finite(t.e) and gp_finite(t.f)): return true
+	var current=gp_P(x: gp_zero, y: gp_zero)
+	var active=false
+	var start: u32=0
+	for i in 0..<verbs.len:
+		let v=verbs.at(i)
+		if v.tag==0 or v.tag==5:
+			if pts.len>start:
+				if not cs.push(gp_Contour(start:, end: pts.len, closed: v.tag==5)): return false
+				current=pts.at(start)
+				start=pts.len
+			if v.tag==0:
+				current=v.a
+				active=true
+				if not gp_push(edit pts:, p: current, edit left:): return false
+			continue
+		if not active:
+			current=v.a
+			if v.tag==4: current=gp_add(a: v.a, b: v.b)
+			active=true
+		if start==pts.len:
+			if not gp_push(edit pts:, p: current, edit left:): return false
+		if v.tag==1:
+			current=v.a
+			if not gp_push(edit pts:, p: current, edit left:): return false
+		if v.tag==2 or v.tag==3:
+			var curve=gp_Curve(a: current, b: v.a, c: v.b, d: v.c, depth: 0)
+			if v.tag==2:
+				let k=scalar_two/gp_float(3)
+				let b=gp_add(a: current, b: gp_times(p: gp_sub(a: v.a, b: current), k:))
+				let c=gp_add(a: v.b, b: gp_times(p: gp_sub(a: v.a, b: v.b), k:))
+				curve=gp_Curve(a: current, b:, c:, d: v.b, depth: 0)
+			if not gp_subdivide(edit pts:, edit left:, t:, first: curve, arc: false): return false
+			current=curve.d
+		if v.tag==4:
+			if not gp_arc(edit pts:, o: v.a, a: v.b, b: v.c, t:, edit left:): return false
+			current=gp_add(a: v.a, b: v.c)
+	if pts.len>start: return cs.push(gp_Contour(start:, end: pts.len, closed: false))
+	return true
+
+fn gp_device(verbs: Arena[gp_Verb],t: gp_T,edit left: u64,edit pts: Arena[gp_P],edit cs: Arena[gp_Contour]) -> bool:
+	facets no_gc, fuel
+	var raw: Arena[gp_P]=arena_new(0)
+	var ranges: Arena[gp_Contour]=arena_new(0)
+	if not gp_flatten(verbs:, t:, edit left:, edit pts: raw, edit cs: ranges): return false
+	for i in 0..<ranges.len:
+		let c=ranges.at(i)
+		let mark=pts.len
+		if not gp_clip_to_device(src: raw, start: c.start, end: c.end, t:, edit dst: pts, edit left:, reverse: false): return false
+		if not cs.push(gp_Contour(start: mark, end: pts.len, closed: c.closed)): return false
+	return true
+
+fn gp_publish(pts: Arena[gp_P],cs: Arena[gp_Contour],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let size=as_u64(pts.len)*2+as_u64(cs.len)*2
+	if size>as_u64(dst.len): return size
+	var pos: u32=0
+	for i in 0..<cs.len:
+		let c=cs.at(i)
+		dst[pos]=c.end-c.start
+		dst[pos+1]=0
+		if c.closed: dst[pos+1]=1
+		pos+=2
+		let first=c.start
+		let end=c.end
+		for j in first..<end:
+			let p=pts.at(j)
+			dst[pos]=f32_to_bits(p.x)
+			dst[pos+1]=f32_to_bits(p.y)
+			pos+=2
+	return size
+
+// A short result loan is a sizing query. Charge once, on refusal or publication.
+@export_abi
+pub fn gp_path(src: Slice[u32],device: bool,edit credit: Slice[u64],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if credit.len!=1 or not gp_load(src:, edit verbs:): return 18446744073709551615
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var left=credit[0]
+	let t=gp_transform(src)
+	var ok=false
+	if device:
+		ok=gp_device(verbs:, t:, edit left:, edit pts:, edit cs:)
+	else:
+		ok=gp_flatten(verbs:, t:, edit left:, edit pts:, edit cs:)
+	if not ok:
+		credit[0]=left
+		return 18446744073709551615
+	let size=gp_publish(pts:, cs:, edit dst:)
+	if size<=as_u64(dst.len): credit[0]=left
+	return size

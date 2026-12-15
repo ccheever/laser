@@ -57,6 +57,31 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U32,
         int_bounds: Some((0, 64)),
     },
+    // @ref LLP 0044.006#typed-operations — no new proof facts.
+    PureBuiltinSpec {
+        name: "popcnt32",
+        params: &[U32],
+        ret: U32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "popcnt64",
+        params: &[U64],
+        ret: U32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_floor",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_trunc",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
+    },
     // Portable 128-bit SIMD pure value ops (`LLP 0027.000` Step 12.1 — zero Lean IR nodes!).
     PureBuiltinSpec {
         name: "v128_splat_u8",
@@ -303,6 +328,17 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
 
 /// Look up a pure typed builtin by name.
 pub fn lookup_pure_builtin(name: &str) -> Option<&'static PureBuiltinSpec> {
+    // @ref LLP 0041.005#checked-windows — internal, total, no surface name.
+    if name == "$equal_bytes" {
+        const BYTES: Ty = Ty::Slice { elem: ScalarTy::U8, writable: false };
+        return Some(&PureBuiltinSpec {
+            name: "$equal_bytes", params: &[BYTES, BYTES], ret: BOOL, int_bounds: None,
+        });
+    }
+    lookup_source_builtin(name)
+}
+
+pub(crate) fn lookup_source_builtin(name: &str) -> Option<&'static PureBuiltinSpec> {
     PURE_BUILTINS.iter().find(|spec| spec.name == name)
 }
 

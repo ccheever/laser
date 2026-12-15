@@ -1,0 +1,89 @@
+// Shadow records compare every state word in natural point order. Rust's
+// shadow ignores the signs of zeros and payloads of NaNs in this view only.
+@export_abi
+pub fn p3_pack_same(x: f32) -> u32:
+	if x!=x: return 0x7fc00000
+	return f32_to_bits(pc_norm_zero(x))
+
+fn p3_pack_flag(v: bool) -> u32:
+	if v: return 1
+	return 0
+
+fn p3_pack_vector(edit dst: Slice[u32], i: u32, v: GMV3) -> u32:
+	dst[i]=p3_pack_same(v.x)
+	dst[i+1]=p3_pack_same(v.y)
+	dst[i+2]=p3_pack_same(v.z)
+	return i+3
+
+fn p3_pack_approach(a, threshold: f32) -> u32:
+	if a< -threshold or a==f32_from_bits(0x7f800000): return p3_pack_same(a)
+	return 0
+
+@export_abi
+pub fn p3_pack_reach(w: P3RowWork, count: u32) -> GMV2:
+	facets fuel
+	var r=GMV2(x: 0.0, y: 0.0)
+	for i in 0..<4:
+		if i>=count: break
+		let p=p3_row_slot(w:, i:)
+		r.x=gm_max(a: r.x, b: p3_pack_l1(p.a))
+		r.y=gm_max(a: r.y, b: p3_pack_l1(p.b))
+	return r
+
+fn p3_pack_point_bits(edit dst: Slice[u32], i: u32, p: P3RowSlot, support, threshold: f32) -> u32:
+	var j=p3_pack_vector(edit dst:, i:, v: p.la)
+	j=p3_pack_vector(edit dst:, i: j, v: p.a)
+	j=p3_pack_vector(edit dst:, i: j, v: p.na)
+	j=p3_pack_vector(edit dst:, i: j, v: p.ta)
+	j=p3_pack_vector(edit dst:, i: j, v: p.ua)
+	j=p3_pack_vector(edit dst:, i: j, v: p.lb)
+	j=p3_pack_vector(edit dst:, i: j, v: p.b)
+	j=p3_pack_vector(edit dst:, i: j, v: p.nb)
+	j=p3_pack_vector(edit dst:, i: j, v: p.tb)
+	j=p3_pack_vector(edit dst:, i: j, v: p.ub)
+	dst[j]=p3_pack_same(p.kn)
+	j=p3_pack_vector(edit dst:, i: j+1, v: p.kt)
+	dst[j]=p3_pack_same(p.gap)
+	dst[j+1]=p3_pack_same(support)
+	dst[j+2]=p3_pack_same(p.j)
+	dst[j+3]=p3_pack_same(p.t.x)
+	dst[j+4]=p3_pack_same(p.t.y)
+	dst[j+5]=p3_pack_approach(a: p.state.approach, threshold:)
+	dst[j+6]=p3_pack_flag(p.state.closing)
+	dst[j+7]=p3_pack_flag(p.state.responded)
+	return j+8
+
+@export_abi
+pub fn p3_pack_bits(row: P3Row, w: P3RowWork, reach: GMV2, support: Slice[f32], threshold: f32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var count=row.count
+	if count>4: count=4
+	if dst.len<31+42*count or support.len<count: return 0
+	var j=p3_pack_vector(edit dst:, i: 0, v: row.n)
+	j=p3_pack_vector(edit dst:, i: j, v: row.basis.first)
+	j=p3_pack_vector(edit dst:, i: j, v: row.basis.second)
+	dst[9]=p3_pack_same(row.mu)
+	dst[10]=p3_pack_same(row.depth)
+	dst[11]=p3_pack_same(row.restitution)
+	dst[12]=p3_pack_same(w.slop)
+	dst[13]=p3_pack_same(w.a.mass)
+	dst[14]=p3_pack_same(w.b.mass)
+	var s=row.coeff
+	if not row.has_coeff: s=PcSoftCoeffs(mass_scale: 1.0, impulse_scale: 0.0, bias_rate: 0.0)
+	dst[15]=p3_pack_same(s.mass_scale)
+	dst[16]=p3_pack_same(s.impulse_scale)
+	dst[17]=p3_pack_same(s.bias_rate)
+	dst[18]=p3_pack_same(w.coupling.x)
+	dst[19]=p3_pack_same(w.coupling.y)
+	for i in 0..<4: dst[20+i]=p3_row_id(order: w.order, i:)
+	dst[24]=row.ends.i
+	dst[25]=row.ends.j
+	dst[26]=row.count
+	dst[27]=p3_pack_flag(row.swept)
+	dst[28]=p3_pack_flag(row.mu!=0.0)
+	j=29
+	for i in 0..<count:
+		j=p3_pack_point_bits(edit dst:, i: j, p: p3_row_slot(w:, i:), support: support[i], threshold:)
+	dst[j]=p3_pack_same(reach.x)
+	dst[j+1]=p3_pack_same(reach.y)
+	return j+2

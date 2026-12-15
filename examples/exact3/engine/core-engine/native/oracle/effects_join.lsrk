@@ -1,0 +1,35 @@
+// Drive the five fields receivers in the order requested by native.
+// No Rust table or callbacks intervene in this joined test.
+@export_abi
+fn test_ce_native_carried_dispatch() -> bool:
+	var style: FixedArray[u32,11]=fixed_new()
+	var effects: FixedArray[u32,10]=fixed_new()
+	var plan: FixedArray[u32,94]=fixed_new()
+	var row: FixedArray[u32,20]=fixed_new()
+	var bytes: FixedArray[u8,256]=fixed_new()
+	var scratch: FixedArray[u8,256]=fixed_new()
+	var entries: FixedArray[u8,8]=fixed_new()
+	var layers: FixedArray[u32,7]=fixed_new()
+	var policy: FixedArray[u32,13]=fixed_new()
+	let empty=style.as_slice().take(0)
+	let code=ce_native_present(select:8,flags:8,depth:0,photo:false,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:empty,dark:empty,edit dst:plan.as_mut_slice(),edit buf:bytes.as_mut_slice())
+	if code!=0: return false
+	layers[6]=255
+	policy[4]=1
+	var order: u32=0
+	for i in 85..<94:
+		let tag=plan[i]
+		if tag==0: continue
+		order=order*10+tag
+		if tag==3:
+			if ce_scroll_edge_row(node:9,code:265,hidden:4,edit row:row.as_mut_slice())!=0 or row[2]!=2: return false
+		else if tag==6:
+			if ce_box_shadow_row(layers:layers.as_slice(),edit dst:bytes.as_mut_slice())!=44: return false
+		else if tag==7:
+			if ce_transform_row(node:9,present:0,paint:style.as_slice(),policy:policy.as_slice(),edit row:row.as_mut_slice())!=0 or row[11]!=1: return false
+		else if tag==8:
+			if ce_press_feedback_row(node:9,present:8,absolute:0,multiplier:0,factor:0,light:6,dark:7,edit row:row.as_mut_slice())!=0 or row[4]!=7: return false
+		else if tag==9:
+			if ce_keyframe_anim_row(node:9,entries:entries.as_slice(),edit scratch:scratch.as_mut_slice(),edit dst:bytes.as_mut_slice(),edit row:row.as_mut_slice())!=0: return false
+		else: return false
+	return order==36789

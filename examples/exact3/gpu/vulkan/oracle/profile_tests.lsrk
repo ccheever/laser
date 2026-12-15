@@ -1,0 +1,77 @@
+// Each record contains original inputs, exact probe order, outputs for both
+// modes, and the complete refusal bytes. Read only the recorded answer prefix.
+fn gv_test_profiles(b: Slice[u8]) -> bool:
+	facets fuel
+	var inputs: FixedArray[u32, 10]=fixed_new()
+	var answers: FixedArray[u32, 16]=fixed_new()
+	var p: FixedArray[u32, 25]=fixed_new()
+	var names: FixedArray[u32, 11]=fixed_new()
+	var msg: FixedArray[u8, 384]=fixed_new()
+	var pos: u32=0
+	while pos<b.len:
+		for i in 0..<10:
+			inputs[i]=b.read_u32_le(pos)
+			pos+=4
+		let sampler=b.read_u32_le(pos)
+		let caps=b.read_u32_le(pos+4)
+		let count=as_u32(b[pos+8])
+		pos+=9
+		p[0]=778899
+		for i in 0..<count:
+			let probe=gv_profile_select(inputs: inputs.as_slice(), answers: answers.as_slice().take(i), edit p: p.as_mut_slice())
+			let tag=as_u32(b[pos])
+			if probe!=tag+1 or p[0]!=778899: return false
+			answers[i]=(inputs[2]>>tag)&1
+			pos+=1
+		let status=gv_profile_select(inputs: inputs.as_slice(), answers: answers.as_slice().take(count), edit p: p.as_mut_slice())
+		let refused=b[pos]
+		pos+=1
+		var len: u32=0
+		if refused!=0:
+			if status!=15 or p[0]!=778899: return false
+			len=gv_profile_refusal(edit dst: msg.as_mut_slice())
+		else:
+			if status!=0: return false
+			for i in 0..<25:
+				if p[i]!=b.read_u32_le(pos): return false
+				pos+=4
+			if gv_supported_capabilities(p.as_slice())!=b.read_u32_le(pos): return false
+			if gv_clamp_anisotropy(enabled: p[13], limit: p[14], requested: sampler)!=b.read_u32_le(pos+4): return false
+			pos+=8
+			for paced in 0..<2:
+				let n=gv_profile_names(p: p.as_slice(), paced:, edit names: names.as_mut_slice())
+				if n!=as_u32(b[pos]): return false
+				pos+=1
+				for i in 0..<n:
+					if names[i]!=as_u32(b[pos]): return false
+					pos+=1
+			len=gv_grant(p: p.as_slice(), requested: caps, edit dst: msg.as_mut_slice())
+		if len!=b.read_u32_le(pos): return false
+		pos+=4
+		for i in 0..<len:
+			if msg[i]!=b[pos+i]: return false
+		pos+=len
+	return pos==b.len
+
+pub fn test_gv_profile_capacity() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 25]=fixed_new()
+	var shortp: FixedArray[u32, 24]=fixed_new()
+	var names: FixedArray[u32, 11]=fixed_new()
+	var shortnames: FixedArray[u32, 10]=fixed_new()
+	var input: FixedArray[u32, 10]=fixed_new()
+	var answers: FixedArray[u32, 1]=fixed_new()
+	var text: FixedArray[u8, 383]=fixed_new()
+	var short: FixedArray[u8, 82]=fixed_new()
+	var exact: FixedArray[u8, 83]=fixed_new()
+	if gv_profile_select(inputs: input.as_slice().take(9), answers: answers.as_slice(), edit p: p.as_mut_slice())!=16: return false
+	if gv_profile_select(inputs: input.as_slice(), answers: answers.as_slice(), edit p: shortp.as_mut_slice())!=16: return false
+	if gv_supported_capabilities(shortp.as_slice())!=0: return false
+	if gv_grant(p: shortp.as_slice(), requested: 0, edit dst: text.as_mut_slice())!=4294967295: return false
+	if gv_grant(p: p.as_slice(), requested: 1, edit dst: text.as_mut_slice())!=4294967295 or text[0]!=0: return false
+	if gv_grant(p: p.as_slice(), requested: 0, edit dst: text.as_mut_slice())!=0: return false
+	if gv_profile_names(p: shortp.as_slice(), paced: 1, edit names: names.as_mut_slice())!=4294967295: return false
+	if gv_profile_names(p: p.as_slice(), paced: 0, edit names: shortnames.as_mut_slice())!=4294967295: return false
+	if gv_profile_refusal(edit dst: short.as_mut_slice())!=4294967295 or short[0]!=0: return false
+	if gv_profile_refusal(edit dst: exact.as_mut_slice())!=83: return false
+	return gv_clamp_anisotropy(enabled: 1, limit: 0, requested: 1)==1

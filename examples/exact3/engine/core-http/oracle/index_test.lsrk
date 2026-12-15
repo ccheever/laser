@@ -1,0 +1,39 @@
+// A full word and a partial word. Pin the session-seeded little-endian
+// mix separately from lookup, where two identical mistakes could cancel.
+pub fn test_http_key_words() -> bool:
+	return http_hash(seed: 97, key: b"abcdefghijk")==0x6db8c31fbde83441
+
+pub fn test_http_index_collisions() -> bool:
+	var hashes: FixedArray[u64,4]=fixed_new()
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var cost: FixedArray[u64,7]=fixed_new()
+	var storage: FixedArray[u8,6]=fixed_new()
+	// Force a hash collision with an existing longer key sharing a prefix.
+	let hash=http_hash(seed: 97, key: b"ab")
+	let bucket=as_u32(hash%4)
+	nodes[bucket]=1
+	hashes[1]=hash
+	nodes[9]=3
+	storage[0]=97
+	storage[1]=98
+	storage[2]=99
+	cost[6]=3
+	let retry=http_index(seed: 97, key: b"ab", rank: 2, edit hashes: hashes.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit storage: storage.as_mut_slice().take_mut(4), edit cost: cost.as_mut_slice())
+	if retry!=4294967295 or cost[5]!=0 or cost[6]!=3 or nodes[7]!=0: return false
+	// Equal length but different bytes in the same hash bucket.
+	nodes[9]=2
+	storage[1]=99
+	let id=http_index(seed: 97, key: b"ab", rank: 2, edit hashes: hashes.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit storage: storage.as_mut_slice().take_mut(5), edit cost: cost.as_mut_slice())
+	if id!=2 or cost[5]!=8 or cost[6]!=5 or nodes[7]!=2: return false
+	// Different hash in the same bucket costs no comparison.
+	hashes[1]=hash^1
+	let hit=http_index(seed: 97, key: b"ab", rank: 0, edit hashes: hashes.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit storage: storage.as_mut_slice(), edit cost: cost.as_mut_slice())
+	if hit!=2 or cost[5]!=12: return false
+	let miss=http_index(seed: 97, key: b"x", rank: 0, edit hashes: hashes.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit storage: storage.as_mut_slice(), edit cost: cost.as_mut_slice())
+	return miss==0 and cost[6]==5 and cost[5]==14
+
+pub fn test_http_field_decisions() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	if http_difference(i: 0, count: 2, a: b"x", b: b"x", edit cost: cost.as_mut_slice())!=0: return false
+	if http_difference(i: 1, count: 2, a: b"y", b: b"y", edit cost: cost.as_mut_slice())!=1: return false
+	return http_difference(i: 0, count: 1, a: b"x", b: b"y", edit cost: cost.as_mut_slice())==2 and cost[3]==3

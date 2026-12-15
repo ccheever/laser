@@ -1,0 +1,48 @@
+// The prefix occupies 23 bytes, then the slot length takes eight.
+// A leaf encoded with an 18-byte type name exactly fills its 32 bytes.
+fn obs_capacity(cap, width, memo_size, output: u32, edit scratch: Slice[u8]) -> u32:
+	var ty: FixedArray[u32,7]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var memo: FixedArray[u8,33]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	ty[0]=2
+	ty[1]=OBS_NONE
+	ty[6]=width
+	return obs_schema(types: ty.as_slice(), fields: slots.as_slice(), slots: slots.as_slice(), names: b"abcdefghijklmnopqr", edit buf: scratch.take_mut(cap), edit memo: memo.as_mut_slice().take_mut(memo_size), edit dst: dst.as_mut_slice().take_mut(output))
+
+pub fn test_obs_schema_loans() -> bool:
+	var buf: FixedArray[u8,63]=fixed_new()
+	if obs_capacity(cap: 63, width: 18, memo_size: 33, output: 64, edit scratch: buf.as_mut_slice())!=1: return false
+	if obs_capacity(cap: 63, width: 0, memo_size: 32, output: 64, edit scratch: buf.as_mut_slice())!=0: return false
+	if obs_capacity(cap: 63, width: 0, memo_size: 33, output: 63, edit scratch: buf.as_mut_slice())!=0: return false
+	if obs_capacity(cap: 62, width: 0, memo_size: 33, output: 64, edit scratch: buf.as_mut_slice())!=0: return false
+	if obs_capacity(cap: 62, width: 18, memo_size: 33, output: 64, edit scratch: buf.as_mut_slice())!=0: return false
+	if obs_capacity(cap: 30, width: 0, memo_size: 33, output: 64, edit scratch: buf.as_mut_slice())!=0: return false
+	if buf[0]!=101: return false
+	buf[31]=77
+	if obs_capacity(cap: 33, width: 0, memo_size: 33, output: 64, edit scratch: buf.as_mut_slice())!=0: return false
+	if buf[31]!=2: return false
+	if obs_name(names: b"a", off: 2, len: 0, edit buf: buf.as_mut_slice(), pos: 0)!=0: return false
+	return obs_name(names: b"a", off: 0, len: 1, edit buf: buf.as_mut_slice(), pos: 55)==0
+
+pub fn test_obs_missing_schema_row() -> bool:
+	var ty: FixedArray[u32,7]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var memo: FixedArray[u8,33]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	slots[0]=1
+	if obs_schema(types: ty.as_slice(), fields: slots.as_slice(), slots: slots.as_slice(), names: b"", edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	slots[0]=0
+	ty[1]=OBS_NONE
+	ty[3]=1
+	return obs_schema(types: ty.as_slice(), fields: slots.as_slice().take(0), slots: slots.as_slice(), names: b"", edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())==3
+
+pub fn test_obs_schema_prefix() -> bool:
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	var memo: FixedArray[u8,1]=fixed_new()
+	var buf: FixedArray[u8,23]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if obs_schema(types: none, fields: none, slots: none, names: b"", edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return obs_schema(types: none, fields: none, slots: none, names: b"\xff", edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())==0

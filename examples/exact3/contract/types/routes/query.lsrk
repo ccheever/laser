@@ -1,0 +1,26 @@
+// Zero separates components. A constant number of linear passes keeps
+// source order inside each section regardless of its physical placement.
+@export_abi
+pub fn ct_routes_query_calls(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len%3!=0 or base_validate(a)!=as_u64(a.len): return 0xfffffffe00000000
+	let n=p.len/3
+	var start: u32=0
+	var written: u32=0
+	var markers: u32=0
+	var end: u32=3
+	let stop=n+1
+	for i in 0..<stop:
+		if i<n and p[i*3]!=0: continue
+		for section in 1..<end:
+			for j in start..<i:
+				if p[j*3]!=section: continue
+				let at=p[j*3+1]
+				let size=p[j*3+2]
+				if at>a.len or size>a.len-at: return 0xfffffffe00000000
+				if ct_ag_eq(a: a.tail(at).take(size),b: b"searchParam"):
+					written=ct_routes_word(n: j-markers,pos: written,edit dst:)
+					if written==0xffffffff: return 0xffffffffffffffff
+		start=i+1
+		markers+=1
+		end=10
+	return as_u64(written)

@@ -1,0 +1,5 @@
+file	line	was	became	reason
+types.lsrk	75	82	83	OS_MOVED is an unused label. The fold uses direct word offsets for all six moved counters. No code reads this constant.
+heap.lsrk	72	<	<=	Only equal endpoints differ. The newly selected half-open loop is empty, the opposite direction is also empty, and both store the saved element at its original index.
+lib.lsrk	111	>	>=	Only signed zero heights enter the extra branch. Dividing either by the pitch gives signed zero or NaN. Neither passes a positive threshold, so rows stays zero.
+lib.lsrk	113	>=	>	At exactly 128 the alternate path converts the exact integer 128 and its round trip is equal, so it never rounds up. Both branches set rows to 128.

@@ -1,0 +1,168 @@
+{
+  "crate": "exact-gpu-manifest",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "command": "./check.sh",
+  "joined_sha256": "d2bcc67926b8a1893e31dfc596cc3ed98af993679a6bfd5589516e55470879a4",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify gm.lsrk --target=native64 --lean",
+        "laser build gm.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libgm.a",
+        "laser build gm.lsrk --target=wasm32 --release --lean --wasm-export laser_gm_call"
+      ],
+      "native64": {
+        "approved": 810,
+        "total": 1342,
+        "residual": 532
+      },
+      "wasm32": {
+        "approved": 810,
+        "total": 1342,
+        "residual": 532
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
+        "bash oracle/record.sh",
+        "python3 oracle/replay.py",
+        "laser test replay.lsrk",
+        "bash oracle/pilot.sh",
+        "compare",
+        "sanitize < vectors",
+        "bash oracle/scale.sh",
+        "chunks",
+        "sweep sweep",
+        "bash oracle/runner.sh",
+        "python3 oracle/mutations.py",
+        "node oracle/wasm.js"
+      ],
+      "generated": {
+        "8": {
+          "accepted": 6299,
+          "refused": 993701
+        },
+        "11": {
+          "accepted": 1000000,
+          "refused": 0
+        },
+        "12": {
+          "accepted": 24,
+          "refused": 999976
+        },
+        "21": {
+          "accepted": 257656,
+          "refused": 742344
+        },
+        "25": {
+          "accepted": 3471,
+          "refused": 996529
+        },
+        "27": {
+          "accepted": 8531,
+          "refused": 991469
+        },
+        "29": {
+          "accepted": 6497,
+          "refused": 993503
+        }
+      },
+      "chunk_comparisons": 87,
+      "unicode_scalars_per_message": 1112064,
+      "unicode_batches_per_message": 4344,
+      "stock_tests": 23,
+      "case_calls": {
+        "dxil::tests::md5_compression_matches_rfc_1321": 4,
+        "dxil::tests::seeded_unsigned_or_altered_container_is_refused": 6,
+        "file::tests::corrupt_every_encoded_field": 695,
+        "file::tests::seeded_manifest_file_refuses_ambiguous_shader_entries": 6,
+        "file::tests::seeded_manifest_file_refuses_hostile_counts": 14,
+        "file::tests::seeded_manifest_file_refuses_reordered_and_equal_keys": 4,
+        "file::tests::seeded_metal_file_version_3_is_refused": 3,
+        "library::tests::seeded_function_lists_are_read_and_bounded": 6,
+        "tests::compute_stage_workgroup_size_and_binding_compatibility": 13,
+        "tests::fips_180_4_vectors": 4,
+        "tests::layout_key_tracks_the_complete_layout": 4,
+        "tests::seeded_corrupted_metallib_digest_is_refused": 5,
+        "tests::seeded_library_entry_maps_are_held_to_the_reflection": 57,
+        "tests::seeded_manifest_file_smoke": 6,
+        "tests::seeded_overlapping_and_out_of_range_slots_are_refused": 10,
+        "tests::seeded_swapped_valid_size_fields_are_refused": 3,
+        "tests::seeded_target_version_key_and_compiler_options_are_refused": 5,
+        "tests::seeded_valid_metadata_edits_are_refused": 8,
+        "vulkan::tests::a_malformed_module_with_a_matching_digest_is_refused": 16,
+        "vulkan::tests::a_stage_pair_is_refused_where_its_interface_or_a_limit_disagrees": 7,
+        "vulkan::tests::compute_spirv_glcompute_and_empty_layouts_are_verified": 6,
+        "vulkan::tests::f16_spirv_capabilities_are_admitted_and_detected": 10,
+        "vulkan::tests::seeded_vulkan_artifact_and_layout_substitutions_are_refused": 4
+      },
+      "operation_counts": {
+        "0": 174,
+        "1": 4,
+        "2": 6,
+        "3": 135,
+        "4": 5,
+        "5": 3,
+        "6": 132,
+        "7": 4,
+        "8": 22,
+        "9": 1,
+        "10": 10,
+        "11": 46,
+        "12": 46,
+        "13": 4,
+        "14": 14,
+        "15": 55,
+        "16": 1,
+        "17": 22,
+        "18": 111,
+        "19": 1,
+        "20": 1,
+        "21": 37,
+        "22": 4,
+        "23": 69,
+        "24": 21,
+        "25": 805,
+        "26": 22,
+        "27": 61,
+        "28": 13,
+        "29": 57,
+        "30": 1,
+        "31": 15,
+        "32": 12,
+        "33": 1
+      },
+      "vectors": 1915,
+      "vector_sha256": "a3e7d96ef19223581b498b870c458f7730b39c4332e115acc0c9fe4a51253a41",
+      "laser_test": 344,
+      "laser_test_frames": 1914,
+      "fips_checkpoints": 123,
+      "pilot_unsplit_long_calls": 1,
+      "scale_cases": 12,
+      "native64": 1915,
+      "forced_asan_ubsan": 1915,
+      "wasm32": 1915,
+      "mutations_refused": 110
+    },
+    "3": {
+      "commands": [
+        "bash oracle/integrate.sh",
+        "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
+        "cargo test --offline --locked --release -p exact-gpu-bake"
+      ],
+      "bridge_tests": 5,
+      "skipped_k_control": {
+        "bindings_disabled": 11,
+        "tests_failed": 23
+      },
+      "manifest": 23,
+      "corruptions": 691,
+      "dependent": "exact-gpu-bake",
+      "unit": 11,
+      "integration": 5
+    }
+  }
+}

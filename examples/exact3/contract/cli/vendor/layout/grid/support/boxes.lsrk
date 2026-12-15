@@ -1,0 +1,106 @@
+// Padding and layout length answers are API loans. The status alongside
+// each raw unit distinguishes absence, success and a failed resolution.
+record GdColdAxis:
+	ok: bool
+	edges: i32
+	low: i32
+	high: i32
+	has_size: bool
+	size: i32
+	definite: bool
+
+fn gd_cold_edges(v: Slice[u32], a,b: u32) -> i32:
+	let pad=lu_add(a: as_i32(v[4+a]), b: as_i32(v[4+b]))
+	let first=lu_add(a: pad, b: as_i32(v[8+a]))
+	return lu_add(a: first, b: as_i32(v[8+b]))
+
+fn gd_cold_size(raw: i32, sizing: u32, edges, gutter: i32, leaf: bool) -> i32:
+	if not leaf: return gd_specified_border_size(sizing:, length: raw, edges:, gutter:)
+	if sizing==LA_BOX_SIZING_BORDER_BOX: return gd_box_inner(raw:, edges:)
+	return gd_larger(a: raw, b: 0)
+
+fn gd_cold_axis(v: Slice[u32], p: u32, edges: i32, leaf: bool) -> GdColdAxis:
+	var s=GdColdAxis(ok: false, edges:, low: edges, high: LU_MAX, has_size: false, size: 0, definite: false)
+	if leaf: s.low=0
+	let sizing=v[0]
+	let flags=v[p]
+	let gutter=as_i32(v[p+7])
+	if (flags&1)==0:
+		if (flags&32)==0:
+			if v[p+1]>1: return s
+			if v[p+1]==1: s.low=gd_cold_size(raw: as_i32(v[p+2]), sizing:, edges:, gutter:, leaf:)
+		if v[p+3]>1: return s
+		if v[p+3]==1: s.high=gd_cold_size(raw: as_i32(v[p+4]), sizing:, edges:, gutter:, leaf:)
+	let fixed=(flags&4)!=0
+	if (not fixed or leaf) and (flags&2)==0:
+		if v[p+5]>1: return s
+		if v[p+5]==1:
+			let size=gd_cold_size(raw: as_i32(v[p+6]), sizing:, edges:, gutter:, leaf:)
+			s.size=gd_clamp_unit(value: size, low: s.low, high: s.high)
+			s.has_size=true
+			s.definite=true
+	if fixed:
+		s.size=as_i32(v[p+8])
+		if leaf: s.size=gd_box_inner(raw: s.size, edges:)
+		s.has_size=true
+		s.definite=(flags&8)!=0
+	s.ok=true
+	return s
+
+fn gd_cold_transfer(ratio: LaAspectRatio, raw, before, after: i32, width: bool) -> i32:
+	facets fuel
+	let inner=lu_sub(a: raw, b: before)
+	let n=la_aspect_ratio_transfer(ratio:, raw: inner, to_width: width)
+	return lu_add(a: n, b: after)
+
+fn gd_cold_clamp(s: GdColdAxis, raw: i32) -> i32:
+	return gd_clamp_unit(value: raw, low: s.low, high: s.high)
+
+@export_abi
+fn gd_solve_empty_grid_item(v: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if v.len!=33 or dst.len<3 or (v[1]&1)!=0: return 0
+	var x=gd_cold_axis(v:, p: 14, edges: gd_cold_edges(v:, a: 3, b: 1), leaf: false)
+	if not x.ok: return 0
+	var y=gd_cold_axis(v:, p: 23, edges: gd_cold_edges(v:, a: 0, b: 2), leaf: false)
+	if not y.ok: return 0
+	let ratio=LaAspectRatio(width: v[2], height: v[3])
+	let preferred=la_aspect_ratio_preferred(present: (v[1]&2)!=0, value: ratio)
+	if not preferred.ok: return 0
+	let use_own=(v[14]&2)==0
+	if preferred.present:
+		var ix: i32=0
+		var iy: i32=0
+		if (v[1]&4)!=0:
+			ix=x.edges
+			iy=y.edges
+		if not x.has_size and y.has_size and use_own:
+			let t=gd_cold_transfer(ratio:, raw: y.size, before: iy, after: ix, width: true)
+			x.size=gd_cold_clamp(s: x, raw: t)
+			x.has_size=true
+		if not x.has_size and not y.has_size and (v[14]&1)==0:
+			if (v[23]&16)!=0:
+				let low=gd_cold_transfer(ratio:, raw: y.low, before: iy, after: ix, width: true)
+				x.low=gd_cold_clamp(s: x, raw: low)
+			if y.high!=LU_MAX:
+				let high=gd_cold_transfer(ratio:, raw: y.high, before: iy, after: ix, width: true)
+				x.high=gd_smaller(a: x.high, b: gd_larger(a: high, b: x.low))
+		if not x.has_size and v[12]!=0:
+			x.size=gd_cold_clamp(s: x, raw: as_i32(v[13]))
+			x.has_size=true
+			x.definite=true
+		if x.has_size and not y.has_size:
+			let t=gd_cold_transfer(ratio:, raw: x.size, before: ix, after: iy, width: false)
+			y.size=gd_cold_clamp(s: y, raw: t)
+			y.has_size=true
+			y.definite=x.definite
+	if not x.has_size:
+		var w=x.edges
+		if use_own and v[12]!=0: w=as_i32(v[13])
+		x.size=gd_cold_clamp(s: x, raw: w)
+	if not y.has_size: y.size=gd_cold_clamp(s: y, raw: y.edges)
+	dst[0]=as_u32(x.size)
+	dst[1]=as_u32(y.size)
+	dst[2]=LA_HEIGHT_PROOF_MEASURED
+	if y.has_size and y.definite: dst[2]=LA_HEIGHT_PROOF_DEFINITE
+	return 1

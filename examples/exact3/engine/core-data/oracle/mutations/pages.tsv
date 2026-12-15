@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+pages.lsrk	5	1	==	!=	refused	1	let retry=(demand==2 or demand==3) and (head_error or tail_error)
+pages.lsrk	5	1	and	or	refused	2	let retry=(demand==2 or demand==3) and (head_error or tail_error)
+pages.lsrk	8	1	reset	true	refused	1	if reset: return 3
+pages.lsrk	10	1	not open or pending or head_error or count>=maximum	true	refused	4	if not open or pending or head_error or count>=maximum: return 0
+pages.lsrk	11	1	==	!=	refused	2	let more=demand==1 or demand==3
+pages.lsrk	12	1	not retry and (not more or tail_error)	false	refused	2	if not retry and (not more or tail_error): return 0
+pages.lsrk	12	1	or	and	refused	2	if not retry and (not more or tail_error): return 0
+pages.lsrk	18	1	==	!=	refused	1	if index==0: return generation==request
+pages.lsrk	18	1	index==0	true	refused	1	if index==0: return generation==request
+pages.lsrk	24	1	more and count==maximum	false	refused	2	if more and count==maximum: return 2
+pages.lsrk	30	1	gate!=1	false	refused	5	if gate!=1: return 2
+pages.lsrk	31	1	key!=6	false	refused	2	if key!=6: return 3

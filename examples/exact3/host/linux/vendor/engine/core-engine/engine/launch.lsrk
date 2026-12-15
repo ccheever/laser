@@ -1,0 +1,83 @@
+// A plan with no router admits only the root. Select canonicalisation
+// before looking at an already open session, including for a repeated open.
+// 1 unknown route, 2 root boot, 3 reuse URL, 4 routed boot, 5 navigate.
+@export_abi
+fn ce_open(routes, router, opened: bool, url: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not sc_utf8(url): return 0
+	if routes and router:
+		if opened: return 5
+		return 4
+	if url.len!=1 or url[0]!=47: return 1
+	if opened: return 3
+	return 2
+
+// A store is published only after boot. An empty account key disables
+// retention entirely. A failed scoped decode still creates an empty image
+// after a successful cold boot. An ordinary cold boot does not install one.
+// Actions: 1 refuse, 2 cold, 3 decode, 4 seeded, 5 cold for account,
+// 6 install decoded image, 7 install new image, 8 finish without install,
+// 9 propagate cold boot refusal. No action follows a terminal result.
+@export_abi
+fn ce_open_kept(previous: u32, opened, data, declared, scoped, key, image, success: bool) -> u32:
+	if previous==0:
+		if opened: return 1
+		if not data or not declared or (scoped and not key): return 2
+		if image: return 3
+		if scoped: return 5
+		return 2
+	if previous==3:
+		if success: return 4
+		if scoped: return 5
+		return 2
+	if previous==4:
+		if success: return 6
+		if scoped: return 5
+		return 2
+	if previous==2 or previous==5:
+		if not success: return 9
+		if previous==5: return 7
+		return 8
+	return 0
+
+// Dirty is an exclusive loan. Return 1 to encode once, 0 for no change,
+// 2 on malformed storage. The caller retains the image for later updates.
+@export_abi
+fn ce_take_kept(data, present: bool, edit dirty: Slice[u8]) -> u32:
+	if dirty.len!=1 or dirty[0]>1: return 2
+	if not data or not present or dirty[0]==0: return 0
+	dirty[0]=0
+	return 1
+
+// Continue a canonical open. The first request comes from ce_open (2,
+// 4 or 5). Only handler lookup, navigation, boot and projection return a
+// condition. Never publish a session before projection. A refused projection
+// hands off the unpublished layout before the refusal enters the journal.
+@export_abi
+fn ce_launch_next(start, prior: u32, routes, rooted, success: bool) -> u32:
+	if prior==0:
+		if start==5: return 1
+		if start!=2 and start!=4: return 0
+		if routes and rooted: return 8
+		return 7
+	if prior==1:
+		if success: return 2
+		return 3
+	if prior==2 or prior==3: return 4
+	if prior==4:
+		if success: return 6
+		return 5
+	if prior==7 or prior==8:
+		if success: return 10
+		return 9
+	if prior==10:
+		if success: return 13
+		return 11
+	if prior==11: return 12
+	if prior==13:
+		if routes: return 14
+		return 15
+	if prior==14: return 15
+	if prior==15: return 16
+	if prior==16: return 17
+	return 0

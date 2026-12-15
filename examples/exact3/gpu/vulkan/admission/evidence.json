@@ -1,0 +1,100 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 61,
+    "total": 73,
+    "residual": 12,
+    "sha256": "218b08d91a28f70b450ecd9264e2bb05b6b462ebece3f452d47f90ddd3fdb906"
+  },
+  "native": {
+    "cases": [
+      "admit::bindings",
+      "admit::compute_and_index",
+      "admit::formats_and_mips"
+    ],
+    "rust_controls": [],
+    "bypasses_refused": [
+      "gv_admission_compute",
+      "gv_admission_binding",
+      "gv_admission_footprint",
+      "gv_admission_image",
+      "gv_admission_index"
+    ],
+    "sha256": "1b5194897781fff8d0df84d8853e2f7c169f0e7742bc0c634ca42fc785c30e17"
+  },
+  "replay": {
+    "vectors": 461,
+    "tests": 45,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "mutations": {
+    "total": 40,
+    "refused": 39,
+    "equivalent": [
+      [
+        "20",
+        "<",
+        "<=",
+        "SURVIVED",
+        "if align<256: align=256"
+      ]
+    ]
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_admission --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/448c8f4deef7d98f/out/gv_admission-448c8f4deef7d98f --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_compute $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/448c8f4deef7d98f/out/gv_admission-448c8f4deef7d98f --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_binding $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/448c8f4deef7d98f/out/gv_admission-448c8f4deef7d98f --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_footprint $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/448c8f4deef7d98f/out/gv_admission-448c8f4deef7d98f --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_image $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/448c8f4deef7d98f/out/gv_admission-448c8f4deef7d98f --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_index $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/448c8f4deef7d98f/out/gv_admission-448c8f4deef7d98f --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "kmutate admission.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" admission.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 1
+    }
+  ]
+}

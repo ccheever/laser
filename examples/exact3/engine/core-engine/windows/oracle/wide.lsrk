@@ -1,0 +1,55 @@
+@export_abi
+fn test_ce_windows_wide_page() -> bool:
+	facets no_gc, fuel
+	if ce_windows_digit(sid: 18446744073709551615, depth: 0)!=15: return false
+	if ce_windows_digit(sid: 18446744073709551615, depth: 1)!=63: return false
+	if ce_windows_digit(sid: 1073741824, depth: 5)!=1: return false
+	if ce_windows_digit(sid: 1073741823, depth: 5)!=0: return false
+	if ce_windows_digit(sid: 0, depth: 6)!=64: return false
+	if ce_windows_external(header: 0, length: 65535): return false
+	if not ce_windows_external(header: 0, length: 65536): return false
+	if not ce_windows_external(header: 0, length: 4294967296): return false
+	if ce_windows_external(header: 18446744065119617024, length: 1): return false
+	if not ce_windows_external(header: 18446744065119617024, length: 2): return false
+	if not ce_windows_same_chunk(a: b"ab", b: b"ab"): return false
+	if ce_windows_same_chunk(a: b"ab", b: b"ac"): return false
+	var rows: FixedArray[u64,4]=fixed_new()
+	rows[0]=1
+	rows[1]=987
+	rows[2]=0
+	rows[3]=1
+	if ce_windows_target_slot(rows: rows.as_slice(), sid: 987)!=1: return false
+	if ce_windows_target_slot(rows: rows.as_slice(), sid: 0)!=0: return false
+	if ce_windows_target_slot(rows: rows.as_slice().take(0), sid: 0)!=0: return false
+	var hit: FixedArray[u64,2]=fixed_new()
+	hit[0]=0
+	hit[1]=0
+	if ce_windows_candidate(rows: rows.as_slice().take(0), sid: 1, edit previous: hit.as_mut_slice(), closed: 0): return false
+	if ce_windows_candidate(rows: rows.as_slice(), sid: 1, edit previous: hit.as_mut_slice(), closed: 1): return false
+	if not ce_windows_candidate(rows: rows.as_slice(), sid: 7, edit previous: hit.as_mut_slice(), closed: 0): return false
+	if ce_windows_candidate(rows: rows.as_slice(), sid: 7, edit previous: hit.as_mut_slice(), closed: 0): return false
+	if not ce_windows_candidate(rows: rows.as_slice(), sid: 2, edit previous: hit.as_mut_slice(), closed: 0): return false
+	return hit[0]==2 and hit[1]==1
+
+@export_abi
+fn test_ce_windows_wide_bytes() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	var v: FixedArray[u64,1]=fixed_new()
+	if ce_windows_wire_write(kind: 3, value: 0, edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"EXNV"): return false
+	if ce_windows_wire_write(kind: 8, value: 0, edit dst: buf.as_mut_slice().take_mut(7))!=0: return false
+	if ce_windows_wire_write(kind: 8, value: 4294967298, edit dst: buf.as_mut_slice())!=8: return false
+	if not buf.as_slice().eq_at(0,b"\x02\x00\x00\x00\x01\x00\x00\x00"): return false
+	if ce_windows_wire_read(kind: 8, src: buf.as_slice(), edit value: v.as_mut_slice())!=0 or v[0]!=4294967298: return false
+	if ce_windows_wire_read(kind: 8, src: buf.as_slice().take(7), edit value: v.as_mut_slice())!=4: return false
+	if ce_windows_wire_read(kind: 4, src: buf.as_slice().take(4), edit value: v.as_mut_slice())!=0 or v[0]!=2: return false
+	if ce_windows_wire_read(kind: 1, src: b"abc", edit value: v.as_mut_slice())!=4: return false
+	if ce_windows_wire_read(kind: 3, src: b"EXN", edit value: v.as_mut_slice())!=3: return false
+	if ce_windows_wire_read(kind: 3, src: b"EXNO", edit value: v.as_mut_slice())!=3: return false
+	if ce_windows_wire_read(kind: 3, src: b"EXNV", edit value: v.as_mut_slice())!=0 or v[0]!=0: return false
+	if ce_windows_wire_read(kind: 0, src: b"x", edit value: v.as_mut_slice())!=6: return false
+	if ce_windows_wire_read(kind: 0, src: b"", edit value: v.as_mut_slice())!=0: return false
+	if ce_windows_wire_text(src: b"x", n: 4294967295)!=4: return false
+	if ce_windows_wire_text(src: b"\xff", n: 1)!=5: return false
+	return ce_windows_wire_text(src: b"\xc3\xa9", n: 2)==0

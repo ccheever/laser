@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	23	1	job.len!=6 or job[0]!=as_u64(done) or done>40	true	refused	3	if job.len!=6 or job[0]!=as_u64(done) or done>40: return DEL_BAD_REPLY
+store.lsrk	23	1	or	and	refused	2	if job.len!=6 or job[0]!=as_u64(done) or done>40: return DEL_BAD_REPLY
+store.lsrk	25	1	and	or	refused	2	if done==6 and a==1: return del_next(edit job:,op: 7)
+store.lsrk	37	1	a==0	true	refused	2	if a==0: next=24
+store.lsrk	42	1	==	!=	refused	2	if job[3]==b and job[2]==0: next=24
+store.lsrk	43	1	==	!=	refused	2	if done==21: job[3]=0
+store.lsrk	44	1	done==22	true	refused	2	if done==22:
+store.lsrk	44	1	==	!=	refused	4	if done==22:
+store.lsrk	48	1	done==24	true	refused	2	if done==24: job[5]=a
+store.lsrk	52	1	==	!=	refused	2	if done==28 and (a==0 or b==0): next=DEL_STALE
+store.lsrk	53	1	and	or	refused	2	if done==29 and a==0: next=DEL_STALE_TRUST
+store.lsrk	53	1	==	!=	refused	2	if done==29 and a==0: next=DEL_STALE_TRUST
+store.lsrk	61	1	and	or	refused	2	if job[1]!=0 and job[2]==0: next=39
+store.lsrk	62	1	done==31	true	refused	3	if done==31:
+store.lsrk	62	1	done==31	false	refused	2	if done==31:
+store.lsrk	65	1	done==32	true	refused	2	if done==32: next=39
+store.lsrk	65	1	==	!=	refused	2	if done==32: next=39
+store.lsrk	67	1	done==40	false	refused	2	if done==40: next=DEL_SUCCESS
+store.lsrk	76	1	failed	true	refused	2	if failed: return del_next(edit job:,op: DEL_FAILURE)
+store.lsrk	78	1	done==3	true	refused	3	if done==3:
+store.lsrk	78	1	==	!=	refused	2	if done==3:
+store.lsrk	84	1	==	!=	refused	2	if done==11:
+store.lsrk	85	1	job[1]!=0	false	refused	2	if job[1]!=0: next=13
+store.lsrk	85	1	!=	==	refused	2	if job[1]!=0: next=13
+store.lsrk	87	1	==	!=	refused	2	if done==14 and (a==0 or b==0): next=DEL_STALE
+store.lsrk	87	1	==	!=	refused	2	if done==14 and (a==0 or b==0): next=DEL_STALE
+store.lsrk	87	1	==	!=	refused	2	if done==14 and (a==0 or b==0): next=DEL_STALE
+store.lsrk	87	1	and	or	refused	3	if done==14 and (a==0 or b==0): next=DEL_STALE
+store.lsrk	88	1	==	!=	refused	2	if done==15 and a==0: next=DEL_STALE
+store.lsrk	88	1	and	or	refused	3	if done==15 and a==0: next=DEL_STALE
+store.lsrk	88	1	done==15 and a==0	false	refused	3	if done==15 and a==0: next=DEL_STALE
+store.lsrk	91	1	done==21 and a!=0	true	refused	2	if done==21 and a!=0: next=23
+store.lsrk	93	1	!=	==	refused	1	if job[1]!=0: next=25
+store.lsrk	93	1	job[1]!=0	true	refused	2	if job[1]!=0: next=25
+store.lsrk	94	1	or	and	refused	2	if a==0 or b==0: next=DEL_STALE_TRUST
+store.lsrk	95	1	done==25	false	SURVIVED	1	if done==25: next=26
+store.lsrk	103	1	not digest or root<boot_root or root<embedded_root	true	refused	3	if not digest or root<boot_root or root<embedded_root: return 2
+store.lsrk	103	1	not	(removed)	refused	3	if not digest or root<boot_root or root<embedded_root: return 2
+store.lsrk	103	1	not digest or root<boot_root or root<embedded_root	false	refused	3	if not digest or root<boot_root or root<embedded_root: return 2
+store.lsrk	115	1	done==3 and not same	true	refused	3	if done==3 and not same: return 6

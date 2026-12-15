@@ -1,7 +1,7 @@
 @export_abi
-pub fn sa_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+pub fn sapi_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var batch=sa_batch()
+	var batch=sapi_batch()
 	var i: u32=0
 	var p: u32=0
 	var tmp: FixedArray[u8, 256]=fixed_new()
@@ -16,28 +16,48 @@ pub fn sa_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 		let second=first.tail(m)
 		let y=second.take(n)
 		i+=20+m+n
+		// A run of a zero bytes. Retain its logical length in the row.
+		// Native and Wasm also replay the fully materialized operation.
+		if op==7:
+			let charge=sapi_charge(remaining: batch.remaining, key: x, bytes: as_u64(a))
+			if charge.status!=0:
+				batch.status=charge.status
+			else:
+				let status=sapi_submit(edit batch:, edit data: work, key: x, value: y, deleted: false)
+				batch.remaining=charge.detail
+				if charge.detail==0:
+					let pos=sapi_word(edit dst: work, pos: 2, n: a)
 		if op<=2:
-			let status=sa_submit(edit batch:, edit data: work, key: x, value: y, deleted: op==2)
+			let status=sapi_submit(edit batch:, edit data: work, key: x, value: y, deleted: op==2)
 		if op==3:
-			p=sa_word(edit dst:, pos: p, n: batch.status)
-			p=sa_word(edit dst:, pos: p, n: as_u32(batch.detail))
-			p=sa_word(edit dst:, pos: p, n: batch.used)
-			p=sa_copy(edit dst:, pos: p, src: work.take(batch.used))
-			batch=sa_batch()
+			p=sapi_word(edit dst:, pos: p, n: batch.status)
+			p=sapi_word(edit dst:, pos: p, n: as_u32(batch.detail))
+			p=sapi_word(edit dst:, pos: p, n: batch.used)
+			p=sapi_copy(edit dst:, pos: p, src: work.take(batch.used))
+			batch=sapi_batch()
 		if op==4:
-			let r=SaRange(lo: a%3, hi: a/3, limit: b, reverse: false)
-			let check=sa_has_entries(r:, lo: x, hi: y)
-			let visit=sa_empty_visit(r:, lo: x, hi: y)
-			p=sa_word(edit dst:, pos: p, n: check.status)
-			p=sa_word(edit dst:, pos: p, n: as_u32(check.detail))
-			p=sa_word(edit dst:, pos: p, n: visit.status)
+			let r=SapiRange(lo: a%3, hi: a/3, limit: b, reverse: false)
+			let check=sapi_has_entries(r:, lo: x, hi: y)
+			let visit=sapi_empty_visit(r:, lo: x, hi: y)
+			p=sapi_word(edit dst:, pos: p, n: check.status)
+			p=sapi_word(edit dst:, pos: p, n: as_u32(check.detail))
+			p=sapi_word(edit dst:, pos: p, n: visit.status)
 		if op==5:
-			let err=SaResult(status: a, detail: as_u64(b), recorded: 18446744073709551615)
-			let len=sa_display(edit dst: tmp.as_mut_slice(), r: err, reason: x)
-			p=sa_copy(edit dst:, pos: p, src: tmp.as_slice().take(len))
+			let err=SapiResult(status: a, detail: as_u64(b), recorded: 18446744073709551615)
+			let len=sapi_display(edit dst: tmp.as_mut_slice(), r: err, reason: x)
+			p=sapi_copy(edit dst:, pos: p, src: tmp.as_slice().take(len))
 		if op==6:
-			let many=sa_empty_many(keys: x, edit dst: tmp.as_mut_slice())
-			p=sa_word(edit dst:, pos: p, n: many.status)
-			p=sa_word(edit dst:, pos: p, n: as_u32(many.detail))
-			if many.status==0: p=sa_copy(edit dst:, pos: p, src: tmp.as_slice().take(as_u32(many.detail)*4))
+			var meta: FixedArray[u64, 1]=fixed_new()
+			let status=sapi_empty(keys: x, edit dst: tmp.as_mut_slice(), edit meta: meta.as_mut_slice())
+			p=sapi_word(edit dst:, pos: p, n: status)
+			p=sapi_word(edit dst:, pos: p, n: as_u32(meta.at(0)))
+			if status==0: p=sapi_copy(edit dst:, pos: p, src: tmp.as_slice().take(as_u32(meta.at(0))*4))
+		if op==8:
+			let r=sapi_empty_read(x)
+			p=sapi_word(edit dst:, pos: p, n: r.status)
+			if r.status==0:
+				p=sapi_word(edit dst:, pos: p, n: 1)
+				p=sapi_word(edit dst:, pos: p, n: 4294967295)
+			else:
+				p=sapi_word(edit dst:, pos: p, n: as_u32(r.detail))
 	return p

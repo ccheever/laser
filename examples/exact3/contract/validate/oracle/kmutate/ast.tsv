@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ast.lsrk	23	1	false	true	SURVIVED	2	let s=vl_lookup(h:, rows: h[68], name:, first: false)
+ast.lsrk	25	1	false	true	SURVIVED	2	let deriv=vl_lookup(h:, rows: h[69], name:, first: false)
+ast.lsrk	50	1	tag==4	false	SURVIVED	3	if tag==4: return vl_leaf(edit h:, tag: 3, x: 0)
+ast.lsrk	52	1	==	!=	refused	2	if tag==6 or tag==7: return h[args+1]
+ast.lsrk	52	1	==	!=	refused	3	if tag==6 or tag==7: return h[args+1]
+ast.lsrk	53	1	tag==8	true	refused	2	if tag==8: return vl_ident(edit h:, name: x)
+ast.lsrk	54	1	==	!=	refused	2	if tag==9: return vl_mk(edit h:, tag: 10, x:, y: 0, args:)
+ast.lsrk	55	1	==	!=	refused	2	if tag==10:
+ast.lsrk	58	1	==	!=	refused	2	if x==11: return vl_op(edit h:, tag: 13, x: 0, a:, b:, c: vl_leaf(edit h:, tag: 2, x: 0))
+ast.lsrk	59	1	x==12	false	refused	2	if x==12: return vl_op(edit h:, tag: 13, x: 0, a:, b: vl_leaf(edit h:, tag: 2, x: 1), c: b)
+ast.lsrk	59	1	x==12	true	refused	2	if x==12: return vl_op(edit h:, tag: 13, x: 0, a:, b: vl_leaf(edit h:, tag: 2, x: 1), c: b)
+ast.lsrk	60	1	or	and	SURVIVED	2	if x==0 and (vl_string_node(h:, a:) or vl_string_node(h:, a: b)): return vl_mk(edit h:, tag: 12, x: 0, y: 0, args:)
+ast.lsrk	83	1	==	!=	refused	2	while f!=0 and h[2]==0:
+ast.lsrk	90	1	or	and	refused	2	if tag==14 or tag==16: return vl_error(edit h:, t: b"expr outside Stage 2")
+ast.lsrk	90	1	==	!=	refused	2	if tag==14 or tag==16: return vl_error(edit h:, t: b"expr outside Stage 2")
+ast.lsrk	91	1	tag==12 and vl_std(h:, name: x)==255	false	refused	3	if tag==12 and vl_std(h:, name: x)==255: return vl_named(edit h:, left: b"call `", a: x, right: b"` outside Stage 2")
+ast.lsrk	98	1	h[args+1+i]==0	true	refused	2	if h[args+1+i]==0:
+ast.lsrk	106	1	old!=0	true	refused	2	if old!=0: piece=vl_op(edit h:, tag: 12, x: 0, a: old, b: piece, c: 0)
+ast.lsrk	113	1	<	<=	refused	2	if i<h[xs]:
+ast.lsrk	119	1	f!=0	false	refused	2	if f!=0:
+ast.lsrk	119	1	f!=0	true	refused	3	if f!=0:
+ast.lsrk	122	1	h[h[f]]!=15	true	SURVIVED	2	if h[h[f]]!=15: h[f+3]+=1
+ast.lsrk	122	1	h[h[f]]!=15	false	refused	2	if h[h[f]]!=15: h[f+3]+=1
+ast.lsrk	128	1	h[2]!=0	false	SURVIVED	2	if h[2]!=0: return 0
+ast.lsrk	133	1	!=	==	SURVIVED	2	if h[3]!=0 or h[2]!=0: return 0
+ast.lsrk	155	1	h[f+7]!=0	false	SURVIVED	3	if h[f+7]!=0:
+ast.lsrk	165	1	i==h[rows]	true	refused	3	if i==h[rows]:
+ast.lsrk	176	1	==	!=	refused	2	if k==2 and sid==4294967295: return vl_named(edit h:, left: b"unknown slot `", a: name, right: b"`")
+ast.lsrk	176	1	k==2 and sid==4294967295	true	refused	2	if k==2 and sid==4294967295: return vl_named(edit h:, left: b"unknown slot `", a: name, right: b"`")
+ast.lsrk	176	1	==	!=	refused	3	if k==2 and sid==4294967295: return vl_named(edit h:, left: b"unknown slot `", a: name, right: b"`")
+ast.lsrk	178	1	==	!=	refused	3	if v==0: return 0
+ast.lsrk	181	1	==	!=	refused	2	if k==3:
+ast.lsrk	181	1	k==3	true	refused	3	if k==3:
+ast.lsrk	188	1	==	!=	refused	3	if k==4:
+ast.lsrk	191	1	==	!=	refused	3	if k==5:
+ast.lsrk	193	1	or	and	SURVIVED	2	if vl_is(h:, a: src, t: b"startActivity") or vl_is(h:, a: src, t: b"updateActivity") or vl_is(h:, a: src, t: b"endActivity"): return vl_error(edit h:, t: b"activity send descriptor outside Stage 2")
+ast.lsrk	195	1	mid==4294967295	true	SURVIVED	2	if mid==4294967295: return vl_named(edit h:, left: b"unknown mutation `", a: name, right: b"`")
+ast.lsrk	198	1	==	!=	refused	2	if k==6:
+ast.lsrk	199	1	false	true	SURVIVED	2	let rid=vl_lookup(h:, rows: h[70], name:, first: false)
+ast.lsrk	200	1	rid==4294967295	false	refused	2	if rid==4294967295: return vl_named(edit h:, left: b"unknown resource `", a: name, right: b"`")

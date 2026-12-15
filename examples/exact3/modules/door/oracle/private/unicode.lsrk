@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_unicode_mapping() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	if base_case(s: b"\xea\x9f\x9d",upper: false,edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\xc9\xb7"): return false
+	if base_case(s: b"\xc9\xb7",upper: true,edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"\xea\x9f\x9d")

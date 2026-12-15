@@ -1,0 +1,341 @@
+use ses_bindings::*;
+
+pub(crate) struct Carried<C> {
+    starts: Result<Starts, String>,
+    running: Option<Running>,
+    #[cfg(debug_assertions)]
+    starts_seen: CarrierStarts,
+    inbox: Arc<Inbox>,
+    capabilities: Vec<Option<(C, String)>>,
+    failure: Option<String>,
+    #[cfg(test)]
+    work: tests::Work,
+    // The original test hook requires a BTreeMap for its seeded scan.
+    #[cfg(test)]
+    probe: BTreeMap<Ticket, ()>,
+}
+
+fn message(tag: u32, source: &str, why: &str, status: &str) -> String {
+    let mut bytes = Vec::new();
+    loop {
+        let n = ses_carrier_message(
+            tag,
+            source.as_bytes(),
+            why.as_bytes(),
+            status.as_bytes(),
+            &mut bytes,
+        )
+        .unwrap();
+        assert!(n < u64::MAX);
+        if n as usize <= bytes.len() {
+            bytes.truncate(n as usize);
+            return String::from_utf8(bytes).unwrap();
+        }
+        bytes.resize(n.try_into().unwrap(), 0);
+    }
+}
+
+pub(crate) fn failed(source: &str, why: &str) -> Reply {
+    Reply::Called(Err(CallFailure {
+        kind: CallFailureKind::Unavailable,
+        message: message(0, source, why, ""),
+    }))
+}
+
+fn save<T>(pool: &mut Vec<Option<T>>, index: u32, value: T) {
+    let i = (index / 4) as usize;
+    if pool.len() <= i {
+        pool.resize_with(i + 1, || None);
+    }
+    assert!(pool[i].replace(value).is_none());
+}
+
+fn take<T>(pool: &mut [Option<T>], index: u32) -> T {
+    pool[(index / 4) as usize].take().unwrap()
+}
+
+impl<C> Carried<C> {
+    pub fn new(starts: Result<Starts, String>, starts_seen: CarrierStarts) -> Self {
+        #[cfg(not(debug_assertions))]
+        let _ = starts_seen;
+        Self {
+            starts,
+            running: None,
+            #[cfg(debug_assertions)]
+            starts_seen,
+            inbox: Arc::default(),
+            capabilities: Vec::new(),
+            failure: None,
+            #[cfg(test)]
+            work: tests::Work::default(),
+            #[cfg(test)]
+            probe: BTreeMap::new(),
+        }
+    }
+
+    pub fn ask(
+        &mut self,
+        key: u64,
+        capability: C,
+        source: String,
+        args: Vec<u8>,
+    ) -> Vec<Delivery<C>> {
+        #[cfg(test)]
+        self.work.lookup(&self.probe);
+        loop {
+            let mut w = self.inbox.lock();
+            match ses_carrier_ask(&mut w.h, key, self.starts.is_ok()).unwrap() {
+                0 => return vec![],
+                1 => {
+                    let epoch = w.h[9];
+                    drop(w);
+                    let inbox = self.inbox.clone();
+                    let start = self.starts.as_ref().unwrap();
+                    let result = Carrier::start(start(), move |heard| inbox.put(epoch, heard));
+                    assert!(
+                        ses_carrier_started(&mut self.inbox.lock().h, epoch, result.is_ok())
+                            .unwrap()
+                    );
+                    match result {
+                        Ok(process) => self.running = Some(Running::Process(process)),
+                        Err(why) => return vec![(capability, failed(&source, &why))],
+                    }
+                    #[cfg(debug_assertions)]
+                    if let Some(count) = &self.starts_seen.count {
+                        count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
+                    #[cfg(test)]
+                    self.work.start();
+                }
+                2 => {
+                    return vec![(
+                        capability,
+                        failed(&source, self.starts.as_ref().err().unwrap()),
+                    )]
+                }
+                3 => w.grow(),
+                4..=15 => unreachable!("concurrent actor"),
+                slot => {
+                    save(&mut self.capabilities, slot, (capability, source.clone()));
+                    drop(w);
+                    #[cfg(test)]
+                    {
+                        self.probe.insert(key, ());
+                        self.work.change_and_send();
+                    }
+                    post(self.running.as_mut().unwrap(), Asked { key, source, args });
+                    return vec![];
+                }
+            }
+        }
+    }
+
+    fn heard(&mut self, heard: Heard) -> Vec<Delivery<C>> {
+        let (tag, key) = kind(&heard);
+        let effect = ses_carrier_heard(&mut self.inbox.lock().h, tag, key).unwrap();
+        match (effect, heard) {
+            (0, _) => vec![],
+            (slot, Heard::Answered(a)) => {
+                #[cfg(test)]
+                {
+                    self.probe.remove(&key);
+                    self.work.remove();
+                }
+                vec![(take(&mut self.capabilities, slot).0, a.reply)]
+            }
+            (1 | 2, Heard::WriteFailed(why)) => {
+                self.failure = Some(why);
+                if effect == 2 {
+                    let Some(Running::Process(p)) = self.running.as_mut() else {
+                        unreachable!()
+                    };
+                    p.interrupt();
+                }
+                vec![]
+            }
+            (4..=7, Heard::Ended(reason)) => {
+                let mut why = if effect & 2 != 0 {
+                    self.failure.take().unwrap()
+                } else {
+                    reason
+                };
+                let running = self.running.take();
+                if effect & 1 != 0 {
+                    let Some(Running::Process(p)) = running else {
+                        unreachable!()
+                    };
+                    why = message(1, "", &why, &p.end());
+                }
+                let mut result = Vec::new();
+                let mut w = self.inbox.lock();
+                loop {
+                    let slot = ses_carrier_loss(&mut w.h).unwrap();
+                    if slot == 0 {
+                        break;
+                    }
+                    let (cap, source) = take(&mut self.capabilities, slot);
+                    result.push((cap, failed(&source, &why)));
+                }
+                #[cfg(test)]
+                {
+                    self.probe.clear();
+                    self.work.visit(result.len());
+                }
+                result
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    pub fn set_wake(&self, tell: Option<HostWake>) {
+        let mut w = self.inbox.lock();
+        w.transition(0, tell.is_some());
+        w.tell = tell;
+    }
+    pub fn begin_pump(&self, notified: bool) {
+        self.inbox.lock().transition(1, notified);
+    }
+    pub fn arm(&self, ready: bool) {
+        let tell = self.inbox.lock().transition(2, ready);
+        if let Some(tell) = tell {
+            tell();
+        }
+    }
+    pub fn receive(&mut self, within: Duration) -> Vec<Delivery<C>> {
+        let started = Instant::now();
+        while let Some(heard) = self.inbox.next(within.saturating_sub(started.elapsed())) {
+            let replies = self.heard(heard);
+            if !ses_carrier_continue(!replies.is_empty(), started.elapsed() >= within).unwrap() {
+                return replies;
+            }
+        }
+        vec![]
+    }
+}
+
+#[derive(Default)]
+struct Inbox {
+    wake: Mutex<Wake>,
+    available: Condvar,
+}
+
+struct Wake {
+    h: Vec<u64>,
+    flags: u32,
+    tell: Option<HostWake>,
+    payloads: Vec<Option<Heard>>,
+    #[cfg(test)]
+    admit_unmatched: bool,
+    #[cfg(test)]
+    ended: bool,
+    #[cfg(test)]
+    notices: NoticeCount,
+}
+
+#[cfg(test)]
+struct NoticeCount(usize);
+#[cfg(test)]
+impl NoticeCount {
+    fn len(&self) -> usize {
+        self.0
+    }
+    fn is_empty(&self) -> bool {
+        self.0 == 0
+    }
+}
+
+impl Default for Wake {
+    fn default() -> Self {
+        let mut h = vec![0; 16];
+        assert!(ses_carrier_new(&mut h, false).unwrap());
+        Self {
+            h,
+            flags: 0,
+            tell: None,
+            payloads: Vec::new(),
+            #[cfg(test)]
+            admit_unmatched: false,
+            #[cfg(test)]
+            ended: false,
+            #[cfg(test)]
+            notices: NoticeCount(0),
+        }
+    }
+}
+
+impl Wake {
+    fn transition(&mut self, op: u32, signal: bool) -> Option<HostWake> {
+        self.flags = ses_carrier_wake(self.flags, op, signal, self.h[6] != 0).unwrap();
+        if self.flags & 16 != 0 {
+            self.tell.clone()
+        } else {
+            None
+        }
+    }
+    fn grow(&mut self) {
+        let n = ses_carrier_grow(self.h.len().try_into().unwrap()).unwrap();
+        assert!(n as usize > self.h.len());
+        self.h.resize(n as usize, 0);
+    }
+    fn observe(&mut self) {
+        #[cfg(test)]
+        {
+            self.ended = self.h[7] != 0;
+            self.notices = NoticeCount(self.h[6] as usize);
+        }
+    }
+}
+
+fn kind(heard: &Heard) -> (u32, u64) {
+    match heard {
+        Heard::Answered(a) => (0, a.key),
+        Heard::WriteFailed(_) => (1, 0),
+        Heard::Ended(_) => (2, 0),
+    }
+}
+
+impl Inbox {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Wake> {
+        self.wake.lock().expect("carrier wake")
+    }
+    fn put(&self, generation: u64, heard: Heard) {
+        let (tag, key) = kind(&heard);
+        let mut w = self.lock();
+        loop {
+            let mut slot = ses_carrier_put(&mut w.h, generation, tag, key).unwrap();
+            #[cfg(test)]
+            if w.admit_unmatched && tag == 0 && slot == 0 {
+                slot = ses_test_carrier_unmatched(&mut w.h, generation).unwrap();
+            }
+            match slot {
+                0 => return,
+                3 => w.grow(),
+                _ => {
+                    save(&mut w.payloads, slot, heard);
+                    w.observe();
+                    self.available.notify_one();
+                    let tell = w.transition(3, false);
+                    drop(w);
+                    if let Some(tell) = tell {
+                        tell();
+                    }
+                    return;
+                }
+            }
+        }
+    }
+    fn next(&self, within: Duration) -> Option<Heard> {
+        let mut w = self.lock();
+        let mut slot = ses_carrier_receive(&mut w.h, !within.is_zero()).unwrap();
+        if slot == 1 {
+            w = self
+                .available
+                .wait_timeout_while(w, within, |w| w.h[6] == 0)
+                .expect("carrier wake")
+                .0;
+            slot = ses_carrier_receive(&mut w.h, false).unwrap();
+        }
+        w.observe();
+        (slot != 0).then(|| take(&mut w.payloads, slot))
+    }
+}

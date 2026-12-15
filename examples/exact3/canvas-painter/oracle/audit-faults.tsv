@@ -1,0 +1,16 @@
+file	line	was	became	resolution
+collect.lsrk	79	next!=at	true	mutation-survivors.tsv
+errors.lsrk	107	code==8	false	test_cp_prefixes
+errors.lsrk	187	p==4294967295	false	mutation-survivors.tsv
+gradient.lsrk	5	<	<=	test_cp_coincident
+gradient.lsrk	144	gp_finite(sq)	false	test_cp_coincident
+gradient.lsrk	147	mag!=gp_zero	true	test_cp_coincident
+gradient.lsrk	206	cp_d(h: q,i: 1)==cp_d(h: q,i: 3) and cp_d(h: q,i: 2)==cp_d(h: q,i: 4)	false	test_cp_coincident
+gradient.lsrk	206	==	!=	test_cp_coincident
+gradient.lsrk	308	!=	==	test_cp_snapshot
+image.lsrk	149	<	<=	test_cp_pixel_end
+shapes.lsrk	137	top<first	true	test_cp_clear_fit
+store.lsrk	131	<	<=	mutation-survivors.tsv
+store.lsrk	160	<	<=	mutation-survivors.tsv
+types.lsrk	78	<	<=	mutation-survivors.tsv
+types.lsrk	78	>	>=	mutation-survivors.tsv

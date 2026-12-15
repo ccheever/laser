@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+turn.lsrk	31	1	request==3	false	refused	42	if request==3:
+turn.lsrk	48	1	request==7 or request==8	true	refused	34	if request==7 or request==8:
+turn.lsrk	73	1	>=	>	refused	35	if streak>=4: return streak+257
+turn.lsrk	73	1	streak>=4	true	refused	31	if streak>=4: return streak+257

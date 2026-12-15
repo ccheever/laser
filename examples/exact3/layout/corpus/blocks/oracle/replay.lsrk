@@ -1,0 +1,21 @@
+fn lc_blocks_check_tree(kind, index: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[i32,128]=fixed_new()
+	let n=expected.len/4
+	if kind==0:
+		if lc_blocks_viewport_tree(index:, edit dst: dst.as_mut_slice().take_mut(n-1))!= -1: return false
+		if lc_blocks_viewport_tree(index:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	else:
+		if lc_blocks_margin_tree(index:, edit dst: dst.as_mut_slice().take_mut(n-1))!= -1: return false
+		if lc_blocks_margin_tree(index:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	for j in 0..<n:
+		if dst[j]!=as_i32(expected.read_u32_le(4*j)): return false
+	return true
+
+pub fn test_lc_blocks_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[i32,4]=fixed_new()
+	if lc_blocks_vertical(seed: 1, count: 0)!= -1: return false
+	if lc_blocks_minimum(index: 0, edit row: dst.as_mut_slice().take_mut(3)): return false
+	if lc_blocks_viewport_tree(index: 24, edit dst: dst.as_mut_slice())!= -2: return false
+	return lc_blocks_margin_tree(index: 78, edit dst: dst.as_mut_slice())== -2

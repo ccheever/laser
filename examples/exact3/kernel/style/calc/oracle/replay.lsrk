@@ -1,0 +1,245 @@
+fn ks_ct_text(s,w: Slice[u8]) -> bool:
+	facets fuel
+	var bits: FixedArray[u64,1]=fixed_new()
+	let end=ks_calc_number(s:,edit dst: bits.as_mut_slice())
+	if as_u64(end)!=w.read_u64_le(8) or (end!=0 and bits[0]!=w.read_u64_le(0)): return false
+	if as_u64(ks_calc_unit(s))!=w.read_u64_le(16): return false
+	if ks_calc_owner(text: s,math: w.read_u64_le(24)!=0)!=(w.read_u64_le(32)!=0): return false
+	let found=w.read_u64_le(48)
+	if found==2: return w.read_u64_le(56)==2
+	var choice=ks_calc_substitutes(found: found==1,checked: false,matched: false)
+	if choice==2:
+		choice=ks_calc_substitutes(found: false,checked: true,matched: w.read_u64_le(40)!=0)
+	return as_u64(choice)==w.read_u64_le(56)
+
+fn ks_ct_literal(s,t,w: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,384]=fixed_new()
+	let bits=w.read_u64_le(0)
+	if ks_style_calc_narrow(bits)!=w.read_u32_le(8): return false
+	let n=ks_calc_literal(bits:,suffix: s,edit dst: dst.as_mut_slice())
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_ct_encode(tree: Slice[u64],t: Slice[u8]) -> bool:
+	facets fuel
+	var frames: FixedArray[u64,258]=fixed_new()
+	var dst: FixedArray[u8,2600]=fixed_new()
+	let n=ks_calc_write(tree:,edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_ct_merged(tree: Slice[u64],t: Slice[u8]) -> bool:
+	facets fuel
+	var merge: FixedArray[u64,80]=fixed_new()
+	var result: FixedArray[u64,82]=fixed_new()
+	let tag=as_u32(tree[0])&255
+	let n=ks_calc_fold(tag:,items: tree.tail(2),edit dst: merge.as_mut_slice())
+	if n>40: return false
+	result[0]=as_u64(tag|(n<<8))
+	for i in 0..<n:
+		result[2+i*2]=merge[i*2]&0xffffffff
+		var bits=merge[i*2+1]
+		if (bits&0x7fffffffffffffff)>0x7ff0000000000000: bits=0x7ff8000000000000
+		result[3+i*2]=bits
+	return ks_ct_encode(tree: result.as_slice().take(2+n*2),t:)
+
+fn ks_ct_equal(a,b: u64) -> bool:
+	if a==b: return true
+	return (a&0x7fffffffffffffff)>0x7ff0000000000000 and (b&0x7fffffffffffffff)>0x7ff0000000000000
+
+fn ks_ct_eval(tree: Slice[u64],w: Slice[u8]) -> bool:
+	var stack: FixedArray[u64,257]=fixed_new()
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[0]=2+w.read_u64_le(24)
+	ctx[1]=w.read_u64_le(32)
+	ctx[2]=0x4320000043a00000
+	ctx[3]=0x4407000044700000
+	ctx[4]=0x41900000
+	let ok=ks_calc_value(tree:,ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())
+	if ok!=(w.read_u64_le(40)!=0): return false
+	return not ok or ks_ct_equal(a: stack[0],b: w.read_u64_le(48))
+
+fn ks_ct_wire(mode: u32,s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	var nodes: FixedArray[u64,514]=fixed_new()
+	let rc=ks_calc_read(s:,edit nodes: nodes.as_mut_slice())
+	let size=as_u32(rc>>32)
+	if size>257: return false
+	if mode==3: return size!=0 and ks_ct_merged(tree: nodes.as_slice().take(size*2),t:)
+	if as_u32(rc)!=w.read_u32_le(0): return false
+	if size==0: return w.read_u64_le(8)==0
+	if w.read_u64_le(8)==0: return false
+	var levels: FixedArray[u32,257]=fixed_new()
+	if ks_calc_limits(nodes: nodes.as_slice().take(size*2),edit levels: levels.as_mut_slice())!=(w.read_u64_le(16)!=0): return false
+	if not ks_ct_encode(tree: nodes.as_slice().take(size*2),t:): return false
+	for i in 0..<size:
+		if (nodes[2*i]&255)==1:
+			let field=as_u32(nodes[2*i]>>8)&255
+			if (field>=8 and field<=13) or field>=36: nodes[2*i]=nodes[2*i]|0x100000000
+	return ks_ct_eval(tree: nodes.as_slice().take(size*2),w:)
+
+fn ks_ct_record(mode: u32,s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	if mode==0: return ks_ct_text(s:,w:)
+	if mode==1: return ks_ct_literal(s:,t:,w:)
+	if mode==2 or mode==3: return ks_ct_wire(mode:,s:,t:,w:)
+	if mode==4:
+		var dst: FixedArray[u8,96]=fixed_new()
+		let n=ks_calc_write_text(s:,edit dst: dst.as_mut_slice())
+		return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+	if mode==5:
+		let kind=w.read_u32_le(0)
+		var px: u32=0x80000000
+		if kind==2: px=0xc0400000
+		var bits: FixedArray[u64,1]=fixed_new()
+		let valid=ks_calc_sub_value(kind:,p: 0x42960000,x: px,supplied: w.read_u64_le(8)!=0,basis: w.read_u64_le(16),edit dst: bits.as_mut_slice())
+		return valid==(w.read_u64_le(24)!=0) and (not valid or bits[0]==w.read_u64_le(32))
+	let id=ks_calc_next(last: 0,wide: true)
+	if id!=w.read_u64_le(0) or ks_calc_next(last: id,wide: true)!=w.read_u64_le(8): return false
+	return ks_calc_unlink(current: id,retiring: id)==3 and w.read_u64_le(16)==1
+
+fn ks_replay_calc(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let a=data.read_u32_le(i+4)
+		let b=data.read_u32_le(i+8)
+		let bytes=data.tail(i+76)
+		if not ks_ct_record(mode: data.read_u32_le(i),s: bytes.take(a),t: bytes.tail(a).take(b),w: data.tail(i+12).take(64)): return false
+		i+=76+a+b
+	return true
+
+@export_abi
+fn test_ks_calc_handles() -> bool:
+	if ks_calc_next(last: 0x1ffffffe,wide: false)!=0x1fffffff: return false
+	if ks_calc_next(last: 0x1fffffff,wide: false)!=0: return false
+	if ks_calc_next(last: 0x1fffffff,wide: true)!=0x20000000: return false
+	if ks_calc_next(last: 0x1ffffffffffffffe,wide: true)!=0x1fffffffffffffff: return false
+	if ks_calc_next(last: 0x1fffffffffffffff,wide: true)!=0: return false
+	if ks_calc_next(last: 0xffffffffffffffff,wide: true)!=0: return false
+	if ks_calc_unlink(current: 11,retiring: 12)!=1: return false
+	if ks_calc_unlink(current: 0,retiring: 0)!=1: return false
+	return ks_calc_unlink(current: 7,retiring: 7)==3
+
+@export_abi
+fn test_ks_calc_workspace() -> bool:
+	facets fuel
+	var tree: FixedArray[u64,6]=fixed_new()
+	var work: FixedArray[u64,2]=fixed_new()
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var level: FixedArray[u32,3]=fixed_new()
+	let s=b"\x03\x02\x01\x02\x01\x03"
+	if (ks_calc_read(s:,edit nodes: tree.as_mut_slice().take_mut(5))>>32)!=0xffffffff: return false
+	if ks_calc_read(s:,edit nodes: tree.as_mut_slice())!=0x300000006: return false
+	if ks_calc_write(tree: tree.as_slice(),edit frames: work.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_calc_write(tree: tree.as_slice(),edit frames: work.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(5))!=6: return false
+	if ks_calc_write(tree: tree.as_slice(),edit frames: work.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=6: return false
+	if not dst.as_slice().eq_at(0,s): return false
+	if ks_calc_limits(nodes: tree.as_slice(),edit levels: level.as_mut_slice().take_mut(2)): return false
+	if not ks_calc_limits(nodes: tree.as_slice(),edit levels: level.as_mut_slice()): return false
+	if ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice().take(4),edit stack: work.as_mut_slice()): return false
+	if ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: work.as_mut_slice().take_mut(1)): return false
+	if not ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: work.as_mut_slice()): return false
+	if ks_calc_number(s: b"0",edit dst: work.as_mut_slice().take_mut(0))!=0: return false
+	if ks_calc_number(s: b"1\xff",edit dst: work.as_mut_slice())!=0: return false
+	if ks_calc_owner(text: b"--exact-keyboard-inset-bottom\xff",math: true): return false
+	return not ks_calc_sub_value(kind: 3,p: 0,x: 0,supplied: true,basis: 0,edit dst: work.as_mut_slice())
+
+@export_abi
+fn test_ks_calc_raw_size() -> bool:
+	facets fuel
+	var s: FixedArray[u8,4226]=fixed_new()
+	var tree: FixedArray[u64,4226]=fixed_new()
+	s[0]=2
+	s[1]=9
+	for j in 0..<9:
+		let i=2+j*512
+		s[i]=6
+		s[i+1]=255
+		if j==8: s[i+1]=62
+		for k in 0..<as_u32(s[i+1]):
+			s[i+2+k*2]=1
+	s[4224]=1
+	if ks_calc_read(s: s.as_slice(),edit nodes: tree.as_mut_slice())!=0x84000001080: return false
+	s[4099]=63
+	return ks_calc_read(s: s.as_slice(),edit nodes: tree.as_mut_slice())==4224
+
+@export_abi
+fn test_ks_calc_sort() -> bool:
+	facets fuel
+	var items: FixedArray[u64,10]=fixed_new()
+	var dst: FixedArray[u64,10]=fixed_new()
+	items[0]=1
+	items[2]=4
+	items[4]=256
+	items[6]=0
+	items[8]=512
+	if ks_calc_fold(tag: 3,items: items.as_slice(),edit dst: dst.as_mut_slice())!=5: return false
+	if dst[0]!=0x300000000 or dst[2]!=0x200000100 or dst[4]!=0x400000200: return false
+	if dst[6]!=1 or dst[8]!=0x100000004: return false
+	if ks_calc_fold(tag: 3,items: items.as_slice(),edit dst: dst.as_mut_slice().take_mut(9))!=0xffffffff: return false
+	if ks_calc_fold(tag: 3,items: items.as_slice().take(9),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return ks_calc_fold(tag: 8,items: items.as_slice(),edit dst: dst.as_mut_slice())==0xffffffff
+
+@export_abi
+fn test_ks_calc_inverse_and_units() -> bool:
+	var tree: FixedArray[u64,4]=fixed_new()
+	tree[0]=5
+	tree[2]=0
+	tree[3]=0x4000000000000000
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	if not ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice()) or dst[0]!=0x3fe0000000000000: return false
+	tree[0]=4
+	if not ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice()) or dst[0]!=0xc000000000000000: return false
+	tree[2]=19<<8
+	if ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice()): return false
+	tree[2]=1
+	tree[3]=0x3ff0000000000000
+	if not ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice()) or dst[0]!=0xbff0000000000000: return false
+	tree[2]=0x100000001
+	return not ks_calc_value(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice())
+
+@export_abi
+fn test_ks_calc_product_parentheses() -> bool:
+	var tree: FixedArray[u64,70]=fixed_new()
+	var levels: FixedArray[u32,35]=fixed_new()
+	for i in 0..<32:
+		tree[2*i]=262
+	tree[64]=259
+	tree[66]=258
+	tree[68]=512
+	if ks_calc_limits(nodes: tree.as_slice(),edit levels: levels.as_mut_slice()): return false
+	return ks_calc_limits(nodes: tree.as_slice().tail(2),edit levels: levels.as_mut_slice())
+
+@export_abi
+fn test_ks_calc_invalid_tree() -> bool:
+	var item: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	var ctx: FixedArray[u64,5]=fixed_new()
+	item[0]=9
+	if ks_calc_value(tree: item.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice()): return false
+	item[0]=258
+	return not ks_calc_value(tree: item.as_slice(),ctx: ctx.as_slice(),edit stack: dst.as_mut_slice())
+
+@export_abi
+fn test_ks_calc_unmerged() -> bool:
+	facets fuel
+	var pair: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	if ks_calc_rank(19<<8)!=20: return false
+	pair[0]=1
+	pair[2]=1
+	if ks_calc_fold(tag: 2,items: pair.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	pair[0]=512
+	pair[2]=512
+	return ks_calc_fold(tag: 3,items: pair.as_slice(),edit dst: dst.as_mut_slice())==2
+
+@export_abi
+fn test_ks_calc_bad_header() -> bool:
+	facets fuel
+	var tree: FixedArray[u64,2]=fixed_new()
+	var frames: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	if ks_calc_read(s: b"\x01\x08",edit nodes: tree.as_mut_slice())!=2: return false
+	tree[0]=9
+	return ks_calc_write(tree: tree.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())==0

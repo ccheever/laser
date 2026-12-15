@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	41	1	not	(removed)	refused	20	if not first: v.written=sa_byte(edit dst:, at: v.written, c: 44)
+wire.lsrk	82	1	i>=row.len and field!=s.len and sa_next_item(s:, p: field)!=s.len	true	refused	40	if i>=row.len and field!=s.len and sa_next_item(s:, p: field)!=s.len: return 2
+wire.lsrk	90	1	id==2 and s[field]==48 and sa_end(s:, pos: field)==field+1	true	refused	35	if id==2 and s[field]==48 and sa_end(s:, pos: field)==field+1: continue
+wire.lsrk	92	1	not first	true	refused	29	if not first: v.written=sa_byte(edit dst:, at: v.written, c: 44)
+wire.lsrk	107	1	and	or	refused	35	if p<s.len and s[p]!=110: return -2
+wire.lsrk	117	1	or	and	refused	35	if kind==2 or kind==4 or kind==7:

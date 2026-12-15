@@ -1,0 +1,19 @@
+pub fn test_gc_order_capacity() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 3]=fixed_new()
+	var loan: FixedArray[u32, 6]=fixed_new()
+	let positions=loan.as_mut_slice()
+	positions[0]=9
+	keys[0]=513
+	keys[1]=9
+	keys[2]=511
+	if gc_world_query_order(indices: keys.as_slice(), edit positions: positions.take_mut(5), seed: 1, shift: 9, permute: true)!=4294967295: return false
+	if gc_world_query_order(indices: keys.as_slice(), edit positions:, seed: 1, shift: 32, permute: true)!=4294967295: return false
+	if positions[0]!=9: return false
+	let start=gc_world_query_order(indices: keys.as_slice(), edit positions:, seed: 1, shift: 9, permute: true)
+	if start>=6: return false
+	for i in 0..<2:
+		let a=keys[positions[start+i]]
+		let b=keys[positions[start+i+1]]
+		if gs_query_compare(seed: 1, shift: 9, a:, b:)!=0: return false
+	return true

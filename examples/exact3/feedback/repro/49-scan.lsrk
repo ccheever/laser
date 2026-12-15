@@ -1,0 +1,8 @@
+pub fn scan(s: Slice[u8], pos: u32) -> u32:
+	var i=pos
+	let end=s.len
+	while i<s.len and s[i]>=48: i+=1
+	var n: u32=0
+	for j in pos..<end:
+		n+=i
+	return n

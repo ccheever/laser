@@ -1,0 +1,55 @@
+// A column result has a zero-based start and a count, including for spans.
+// Tag 0 is Auto, 1 is Definite and 2 declines this simple path.
+const GD_MAX_MIN_PROBE_DEPTH: u32=5
+
+fn gd_no_column() -> GdColPlace:
+	return GdColPlace(tag: 2, start: 0, span: 0)
+
+fn gd_parse_simple_placement(col, row: GdPair, ncols: u32) -> GdColPlace:
+	let auto_row=row.first_tag==0 and row.last_tag==0
+	let start_row=row.first_tag==2 and row.first==1 and row.last_tag==0
+	let end_row=row.first_tag==0 and row.last_tag==2 and row.last==1
+	if not auto_row and not start_row and not end_row: return gd_no_column()
+	if col.first_tag==0 and col.last_tag==0: return GdColPlace(tag: 0, start: 0, span: 1)
+	if col.first_tag==1:
+		if col.first<1: return gd_no_column()
+		let start=col.first-1
+		var count: i64=1
+		if col.last_tag==1:
+			count=col.last-col.first
+		else:
+			if col.last_tag==2:
+				count=col.last
+			else:
+				if col.last_tag!=0: return gd_no_column()
+		if count<1 or start+count>as_i64(ncols): return gd_no_column()
+		return GdColPlace(tag: 1, start: as_u32(start), span: as_u32(count))
+	var span: i64=0
+	if col.first_tag==0 and col.last_tag==2: span=col.last
+	if col.first_tag==2 and col.last_tag==0: span=col.first
+	if span<1 or span>as_i64(ncols): return gd_no_column()
+	return GdColPlace(tag: 0, start: 0, span: as_u32(span))
+
+fn gd_col_value(tag, word: u32) -> i64:
+	if tag==1: return as_i64(as_i32(word))
+	return as_i64(word)
+
+fn gd_column_pair(a, x, b, y: u32) -> GdPair:
+	return GdPair(first_tag: a, first: gd_col_value(tag: a, word: x), last_tag: b, last: gd_col_value(tag: b, word: y))
+
+@export_abi
+fn gd_simple_columns(data: Slice[u32], edit dst: Slice[u32]) -> u32:
+	if data.len!=9 or dst.len<3: return 0
+	let col=gd_column_pair(a: data[0], x: data[1], b: data[2], y: data[3])
+	let row=gd_column_pair(a: data[4], x: data[5], b: data[6], y: data[7])
+	let place=gd_parse_simple_placement(col:, row:, ncols: data[8])
+	dst[0]=place.tag
+	dst[1]=place.start
+	dst[2]=place.span
+	return 1
+
+// A non-pixel edge is encoded as 0xffffffff, never an IEEE signed zero.
+@export_abi
+fn gd_all_zero_edges(a,b,c,d: u32) -> u32:
+	if ((a|b|c|d)&0x7fffffff)==0: return 1
+	return 0

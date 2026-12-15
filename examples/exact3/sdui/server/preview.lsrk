@@ -1,0 +1,71 @@
+// Evaluate the last sealed directory. Graph expressions borrow the
+// original pool. Evaluation appends display strings beyond its live end.
+fn ss_evaluate(graph,a,v: Slice[u64],start: u32,edit pool: Slice[u8],edit g: SwGraph) -> SwValue:
+	g.ops=0
+	g.scans=0
+	return sw_eval(d: graph,t: a,values: v,edit mem: pool,edit g:,start:,base: 0,looping: false,loopvar: 0.0)
+
+fn ss_visible(graph,a,v: Slice[u64],node: u32,edit pool: Slice[u8],edit g: SwGraph) -> bool:
+	var show=true
+	let count=as_u32(a[node+4])
+	for j in 0..<count:
+		let attr=as_u32(a[node+6+j])
+		if a[attr]==6:
+			let x=ss_evaluate(graph:,a:,v:,start: attr+1,edit pool:,edit g:)
+			if g.err!=0: return false
+			show=sw_truth(x)
+	return show
+
+fn ss_texts(graph,a,v: Slice[u64],node: u32,edit pool: Slice[u8],edit g: SwGraph,edit result: Slice[u64]) -> u32:
+	let count=as_u32(a[node+4])
+	for j in 0..<count:
+		let attr=as_u32(a[node+6+j])
+		if a[attr]!=0 or a[attr+1]>2: continue
+		let x=ss_evaluate(graph:,a:,v:,start: attr+2,edit pool:,edit g:)
+		if g.err!=0: return 4
+		let value=sw_display(edit mem: pool,edit g:,v: x,fmt: 255)
+		if g.err!=0: return 4
+		if sw_len(value.x)!=0:
+			let i=as_u32(result[5])+6
+			if i>=result.len: return 8
+			result[i]=value.x
+			result[5]+=1
+	return 0
+
+@export_abi
+pub fn ss_dry_run_widget(d,a: Slice[u64],errors: u32,edit pool: Slice[u8],edit tmp: Slice[u64],edit result: Slice[u64]) -> u32:
+	if d.len<1825 or result.len<6 or tmp.len<a.len or d[8]>as_u64(a.len) or d[7]>as_u64(pool.len): return 8
+	for j in 0..<6:
+		result[j]=0
+	result[2]=d[11]
+	if errors!=0: return 1
+	if d[10]==0: return 2
+	result[0]=d[14]
+	result[1]=d[15]
+	result[3]=d[6]
+	result[4]=d[1]
+	let n=ss_flat(d:,a:,style: 0,edit dst: tmp)
+	let graph=tmp.tail(3).take(n-3)
+	var g=sw_graph()
+	if sw_build(d: graph,edit g:)!=0: return 5
+	g.pos=as_u32(d[7])
+	g.scans=0
+	var v: FixedArray[u64,680]=fixed_new()
+	let cells=g.n
+	for j in 0..<cells:
+		let _=sw_store(edit v: v.as_mut_slice(),i: j,x: sw_val(t: graph,i: 2+3*j,base: 0))
+	let _=sw_recompute(d: graph,edit v: v.as_mut_slice(),edit mem: pool,edit g:)
+	if g.err!=0: return 5
+	var flags: FixedArray[u8,512]=fixed_new()
+	let nodes=as_u32(d[6])
+	for i in 0..<nodes:
+		let node=as_u32(d[ss_index(6)+2*i+1])
+		let parent=as_u32(a[node])
+		if parent!=65535 and (parent>=i or flags[parent]==0): continue
+		let show=ss_visible(graph:,a:,v: v.as_slice(),node:,edit pool:,edit g:)
+		if g.err!=0: return 3
+		if not show: continue
+		flags[i]=1
+		let code=ss_texts(graph:,a:,v: v.as_slice(),node:,edit pool:,edit g:,edit result:)
+		if code!=0: return code
+	return 0

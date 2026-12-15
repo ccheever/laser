@@ -1,0 +1,50 @@
+fn ks_replay_validation(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		let m=data.read_u32_le(p+4)
+		let error=as_i64(data[p+8])
+		p+=9
+		if m==0 or m>4096: return false
+		let tail=data.tail(p)
+		let rows=tail.take(n)
+		let got=ks_write_validate_domain(rows:, edit dst: dst.as_mut_slice().take_mut(m))
+		if got!=as_i64(m)+error*4294967296: return false
+		p+=n
+		for i in 0..<m:
+			if dst[i]!=data[p+i]: return false
+		p+=m
+	return p!=0
+
+@export_abi
+fn test_ks_validation_refusals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=ks_write_validate_domain(rows: b"", edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	if ks_write_validate_domain(rows: b"", edit dst: dst.as_mut_slice().take_mut(as_u32(n)-1))!= -2-n: return false
+	let row=b"\x01\x00\x00\x00\x03\x00\x00\x00\x00xf32"
+	for i in 1..<row.len:
+		if ks_write_validate_domain(rows: row.take(i), edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_write_validate_domain(rows: b"\x01\x00\x00\x00\x03\x00\x00\x00\x80xf32", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_write_validate_domain(rows: b"\x01\x00\x00\x00\x03\x00\x00\x00\x00\xfff32", edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_write_validate_domain(rows: b"\x00\x00\x00\x00\x06\x00\x00\x00\x00enum:\xff", edit dst: dst.as_mut_slice())!= -1: return false
+	return ks_write_validate_domain(rows: row, edit dst: dst.as_mut_slice())==n
+
+@export_abi
+fn test_ks_validate_empty_and_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let missing=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00x"
+	let flags=b"\x00\x00\x00\x00\x05\x00\x00\x00\x7fenum:"
+	let reject=ks_write_validate_domain(rows: empty, edit dst: dst.as_mut_slice())
+	if reject<4294967296: return false
+	if ks_write_validate_domain(rows: missing, edit dst: dst.as_mut_slice())!=reject: return false
+	let need=ks_write_validate_domain(rows: empty, edit dst: dst.as_mut_slice().take_mut(0))
+	if need!=4294967296-2-reject: return false
+	if ks_write_validate_domain(rows: flags, edit dst: dst.as_mut_slice())!=ks_write_validate_domain(rows: b"", edit dst: dst.as_mut_slice()): return false
+	if ks_schema_pascal(edit dst: dst.as_mut_slice().take_mut(0), pos: 0, s: b"x")!=1: return false
+	return ks_schema_line(edit dst: dst.as_mut_slice().take_mut(0), pos: 0, pattern: b"x", field: b"", rare: false)==1

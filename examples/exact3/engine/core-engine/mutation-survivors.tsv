@@ -1,0 +1,10 @@
+file	line	was	became	reason
+paint/inset.lsrk	12	>=	>	The full value is 255.0. Its integer conversion is exactly the same 255 as the clamp.
+paint/inset.lsrk	21	>	>=	The extra assignment sets the maximum to its existing value on a tie.
+paint/inset.lsrk	22	>	>=	The extra assignment sets the maximum to its existing value on a tie.
+paint/inset.lsrk	32	>	>=	The extra assignment replaces exactly one with one.
+paint/inset.lsrk	36	>	>=	At equality the difference is zero. Division by the positive cut yields the existing zero factor.
+paint/inset.lsrk	59	>	>=	None of the 16777216 binary32 RGB luminances equals the high threshold. See oracle/threshold.rs.
+oracle/srgb/channel.lsrk	11	<=	<	For all 256 inputs the binary32 threshold 0x3d25aee6 lies strictly between the samples at 10 (0x3d20a0a1) and 11 (0x3d30b0b1). Equality cannot occur.
+paint/index.lsrk	38	>=	>	At n = 1073741821 both paths return 4294967293 since 4*n + 9 is exactly the capped size. The test checks the tie and both neighbors.
+engine/resources.lsrk	8	false	true	The call always passes previous zero. Every path in the first branch of ce_open_kept returns before reading success.

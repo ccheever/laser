@@ -1,0 +1,33 @@
+fn gs_steps(flags, failure: u32, history: u64, error, nudge, settled: u32) -> bool:
+	facets fuel
+	var c=gs_clock_rated(60)
+	c.settled=1
+	let timed=(flags&64)!=0
+	let taped=(flags&8)!=0
+	let changed=(flags&16)!=0
+	let keep=(flags&32)!=0
+	var n: u64=0
+	if (flags&4)!=0: n=3
+	var r=gs_advance(ticks: n, timed:, staged: (flags&1)!=0, arriving: (flags&2)!=0, installed: true)
+	var actual: u64=0
+	var nudged=true
+	for i in 0..<8:
+		if r==GS_DONE or r==GS_STAGED or r==GS_REFUSED: break
+		actual=(actual<<4)|as_u64(r)
+		if r==GS_DELIVER: nudged=gs_after_advance(nudged:, ticks: n)
+		r=gs_complete(edit clock: c, request: r, ticks: n, timed:, taped:, changed:, failed: r==failure, keep_settled: keep)
+	if actual!=history or (nudge==1)!=nudged or as_u32(c.settled)!=settled: return false
+	if error==0: return r==GS_DONE
+	if error==10: return r==GS_STAGED
+	return r==GS_REFUSED and error==failure
+
+pub fn test_gs_split_due() -> bool:
+	var c=gs_clock_rated(60)
+	let refused=gs_live_due(edit clock: c, now: 3, staged: true, arriving: false, split: false)
+	if refused.request!=GS_STAGED or c.sampled!=0: return false
+	let wait=gs_live_due(edit clock: c, now: 8, staged: false, arriving: true, split: false)
+	if wait.request!=GS_ARRIVAL or wait.phase!=1065353216 or c.sampled!=0: return false
+	let first=gs_live_due(edit clock: c, now: 0, staged: false, arriving: false, split: false)
+	let due=gs_live_due(edit clock: c, now: 25000000, staged: false, arriving: false, split: true)
+	let live=gs_live_due(edit clock: c, now: 50000000, staged: false, arriving: false, split: false)
+	return first.request==0 and due.request==0 and due.ticks==1 and due.phase==1056964608 and live.request==GS_FOLLOW and live.ticks==2

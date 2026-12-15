@@ -1,0 +1,78 @@
+// Fixed example platform uses UTF-8 byte length, unlike the cost Font.
+@export_abi
+pub fn cc_metric(size: f32, bytes, field: u32) -> f32:
+	let half: f32=0.5
+	let factor: f32=0.75
+	if field==0: return size*f64_to_f32(u32_to_f64(bytes))*half
+	if field==1: return size
+	return size*factor
+
+// Requests for one product. 1 decoded with admitted mask, 2 decode,
+// 3 construct, 4 open, 5 take list work, 6 deliver, 7 take, 8 ack,
+// 9 keep alive, 10 reject. Products 0..4 Hello layouts, 5 Rows, 6 Notes.
+@export_abi
+pub fn cc_example(which, step: u32, success: bool) -> u32:
+	if which>6: return 10
+	if step==0:
+		if which==0: return 1
+		return 2
+	if step==7 and not success:
+		if which==6: return 9
+		return 10
+	if not success and (which!=6 or step<6): return 10
+	if step==1: return 3
+	if step==4 and which!=6: return 7
+	if step==8:
+		if which==6: return 7
+		return 9
+	if step>=9: return 0
+	return step+1
+
+// Constant plan and layout binding per product. The adapter specializes
+// the generic engine type using this descriptor before compiling Rust.
+sum CcLayout:
+	Product
+	All
+	Flex
+	Buttons
+	Inline
+
+record CcRecipe:
+	plan: u32
+	layout: CcLayout
+
+fn cc_recipe(i: u32) -> CcRecipe:
+	if i==1: return CcRecipe(plan: 0, layout: CcLayout.All)
+	if i==2: return CcRecipe(plan: 0, layout: CcLayout.Flex)
+	if i==3: return CcRecipe(plan: 0, layout: CcLayout.Buttons)
+	if i==4: return CcRecipe(plan: 0, layout: CcLayout.Inline)
+	if i==5: return CcRecipe(plan: 2, layout: CcLayout.Product)
+	if i==6: return CcRecipe(plan: 7, layout: CcLayout.Product)
+	return CcRecipe(plan: 0, layout: CcLayout.Product)
+
+@export_abi
+pub fn cc_binding(i: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if i>6: return EC_SHORT
+	let link=cc_recipe(i)
+	let word=cc_product(i: link.plan, edit dst:)
+	if word==EC_SHORT: return EC_SHORT
+	let n=word&255
+	match link.layout:
+		CcLayout.Product: return n
+		CcLayout.All: return n|256
+		CcLayout.Flex: return n|512
+		CcLayout.Buttons: return n|768
+		CcLayout.Inline: return n|1024
+
+@export_abi
+pub fn cc_screen(field: u32) -> f32:
+	if field==0: return 320.0
+	if field==1: return 640.0
+	return 16.0
+
+// A missing revision is a completion distinct from a failed engine call.
+@export_abi
+pub fn cc_complete(which, step, result: u32) -> u32:
+	if result>1: return 10
+	return cc_example(which:, step:, success: result==1)

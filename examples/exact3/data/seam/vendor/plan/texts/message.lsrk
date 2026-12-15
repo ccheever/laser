@@ -1,0 +1,273 @@
+// A compilation job lends spans from its source until export. The private
+// candidate is publishable only if the diagnostic writer is still empty.
+fn plan_texts_line(data: Slice[u8], edit p: u32, end: u32) -> PlanText:
+	while p<end:
+		let start=p
+		while p<end and data[p]!=10:
+			p+=1
+		let line=plan_texts_trim(data:, x: plan_texts_span(a: start, b: p))
+		if p<end: p+=1
+		if line.len!=0: return line
+	return plan_texts_empty()
+
+fn plan_texts_prefix(data: Slice[u8], x: PlanText, s: Slice[u8]) -> bool:
+	if x.len<s.len: return false
+	let t=data.tail(x.offset)
+	return base_compare(a: t.take(s.len), b: s)==0
+
+fn plan_texts_after(data: Slice[u8], line: PlanText, n: u32) -> PlanText:
+	return plan_texts_trim(data:, x: plan_texts_span(a: line.offset+n, b: line.offset+line.len))
+
+fn plan_texts_input(data: Slice[u8], line: PlanText, edit selector: PlanText, edit err: Arena[u8]) -> bool:
+	let rest=plan_texts_after(data:, line:, n: 6)
+	let stop=rest.offset+rest.len
+	if rest.len<2 or data[rest.offset]!=123 or data[stop-1]!=125:
+		return plan_writer_bytes(edit dst: err, b: b"MF2 `.input` must wrap `{$name :number}` in braces")
+	let inner=plan_texts_trim(data:, x: plan_texts_span(a: rest.offset+1, b: stop-1))
+	let a=inner.offset
+	let end=a+inner.len
+	let b=plan_texts_skip(data:, start: a, end:, spaces: false)
+	if b-a<2 or data[a]!=36:
+		return plan_writer_bytes(edit dst: err, b: b"MF2 `.input` requires a `$name` selector")
+	let start=plan_texts_skip(data:, start: b, end:, spaces: true)
+	if not plan_texts_is(data:, x: plan_texts_span(a: start, b: end), s: b":number"):
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"MF2 `.input` supports only `:number` for pre-pixel plurals, got `", x: inner, after: b"`")
+	selector=plan_texts_span(a: a+1, b:)
+	return true
+
+fn plan_texts_header(data: Slice[u8], edit p: u32, end: u32, edit msg: PlanCompiledMessage, edit err: Arena[u8]) -> bool:
+	var line=plan_texts_line(data:, edit p:, end:)
+	var input=plan_texts_empty()
+	if plan_texts_prefix(data:, x: line, s: b".input"):
+		if not plan_texts_input(data:, line:, edit selector: input, edit err:): return false
+		if err.len!=0: return true
+		line=plan_texts_line(data:, edit p:, end:)
+		if line.len==0: return plan_writer_bytes(edit dst: err, b: b"MF2 message with `.input` must be followed by `.match`")
+	if not plan_texts_prefix(data:, x: line, s: b".match"):
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"expected `.match`, found `", x: line, after: b"`")
+	let raw=plan_texts_after(data:, line:, n: 6)
+	let stop=raw.offset+raw.len
+	if raw.len<2 or data[raw.offset]!=36 or plan_texts_skip(data:, start: raw.offset, end: stop, spaces: false)!=stop:
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"MF2 `.match` requires one `$selector`, got `", x: raw, after: b"`")
+	let selector=plan_texts_span(a: raw.offset+1, b: stop)
+	if input.len!=0 and plan_texts_cmp(data:, x: input, y: selector)!=0:
+		if not plan_texts_diagnostic(edit dst: err, data:, before: b"MF2 `.input` variable `$", x: input, after: b"` does not match `.match $"): return false
+		if not plan_texts_put(edit dst: err, data:, x: selector): return false
+		return err.push(96)
+	msg.is_match=true
+	msg.text_or_selector=selector
+	msg.numeric_plural=input.len!=0
+	return true
+
+fn plan_texts_number(data: Slice[u8], x: PlanText, edit bits: u64) -> bool:
+	let t=data.tail(x.offset)
+	var buf: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: t.take(x.len), is_signed: true, edit dst: buf.as_mut_slice())!=0: return false
+	bits=buf[0]
+	return true
+
+fn plan_texts_seen(data: Slice[u8], arms: Arena[PlanCompiledVariant], x: PlanText) -> bool:
+	for i in 0..<arms.len:
+		let arm=arms.at(i)
+		let key=arm.key
+		if plan_texts_cmp(data:, x:, y: key.exact)==0: return true
+	return false
+
+fn plan_texts_arm(data: Slice[u8], line: PlanText, numeric: bool, edit arms: Arena[PlanCompiledVariant], edit err: Arena[u8], edit wildcard: bool) -> bool:
+	let t=data.tail(line.offset)
+	let i=base_find(s: t.take(line.len), needle: b"{{", start: 0)
+	if i<0:
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"MF2 variant `", x: line, after: b"` must quote its pattern with `{{...}}`")
+	let open=line.offset+as_u32(i)
+	let end=line.offset+line.len
+	if end-open<4 or data[end-1]!=125 or data[end-2]!=125:
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"MF2 variant `", x: line, after: b"` is missing closing `}}`")
+	let x=plan_texts_trim(data:, x: plan_texts_span(a: line.offset, b: open))
+	let stop=x.offset+x.len
+	if x.len==0 or plan_texts_skip(data:, start: x.offset, end: stop, spaces: false)!=stop:
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"invalid MF2 variant key `", x:, after: b"`")
+	if plan_texts_seen(data:, arms:, x:):
+		return plan_texts_diagnostic(edit dst: err, data:, before: b"duplicate MF2 variant key `", x:, after: b"`")
+	let pattern=plan_texts_span(a: open+2, b: end-2)
+	if not plan_validate_message(data:, text: pattern, edit error: err): return err.len!=0
+	var key=PlanMatchKey(kind: 0, exact: x, plural: 0)
+	if plan_texts_is(data:, x:, s: b"*"):
+		key.kind=2
+		wildcard=true
+	else:
+		if numeric:
+			let cat=plan_plural_category_parse(data:, x:)
+			if cat!=255:
+				key.kind=1
+				key.plural=cat
+			else:
+				var bits: u64=0
+				if not plan_texts_number(data:, x:, edit bits:):
+					return plan_texts_diagnostic(edit dst: err, data:, before: b"numeric `.match` key `", x:, after: b"` must be a CLDR plural category, integer, or `*`")
+	return arms.push(PlanCompiledVariant(key:, pattern:))
+
+fn plan_texts_blank() -> PlanCompiledMessage:
+	return PlanCompiledMessage(is_match: false, text_or_selector: plan_texts_empty(), numeric_plural: false, variants: PlanRange(start: 0, len: 0))
+
+fn plan_compile_message(data: Slice[u8], text: PlanText, edit msg: PlanCompiledMessage, edit arms: Arena[PlanCompiledVariant], edit err: Arena[u8]) -> bool:
+	arms.clear()
+	err.clear()
+	msg=plan_texts_blank()
+	let trimmed=plan_texts_trim(data:, x: text)
+	if trimmed.len==0 or data[trimmed.offset]!=46:
+		if not plan_validate_message(data:, text:, edit error: err): return err.len!=0
+		msg.text_or_selector=text
+		return true
+	var p=trimmed.offset
+	let end=p+trimmed.len
+	if not plan_texts_header(data:, edit p:, end:, edit msg:, edit err:): return false
+	if err.len!=0: return true
+	var wildcard=false
+	while p<end:
+		let line=plan_texts_line(data:, edit p:, end:)
+		if line.len==0: break
+		if not plan_texts_arm(data:, line:, numeric: msg.numeric_plural, edit arms:, edit err:, edit wildcard:): return false
+		if err.len!=0: return true
+	if not wildcard:
+		return plan_writer_bytes(edit dst: err, b: b"MF2 `.match` requires a `* {{...}}` wildcard fallback variant")
+	msg.variants=PlanRange(start: 0, len: arms.len)
+	return true
+
+// Wire tags 0 diagnostic, 1 simple, 2 match. Even hand-built Rust values
+// with repeated keys must preserve the first winner of each priority.
+fn plan_texts_export(data: Slice[u8], msg: PlanCompiledMessage, arms: Arena[PlanCompiledVariant], err: Arena[u8], edit dst: Arena[u8]) -> bool:
+	if err.len!=0:
+		if not dst.push(0): return false
+		for i in 0..<err.len:
+			if not dst.push(err.at(i)): return false
+		return true
+	if not msg.is_match:
+		if not dst.push(1): return false
+		return plan_texts_string(edit dst:, data:, x: msg.text_or_selector)
+	if not dst.push(2): return false
+	if not plan_texts_string(edit dst:, data:, x: msg.text_or_selector): return false
+	var flag: u8=0
+	if msg.numeric_plural: flag=1
+	if not dst.push(flag): return false
+	if not plan_writer_u32(edit dst:, v: arms.len): return false
+	for i in 0..<arms.len:
+		let arm=arms.at(i)
+		let key=arm.key
+		if not dst.push(as_u8(key.kind)): return false
+		if key.kind==0 and not plan_texts_string(edit dst:, data:, x: key.exact): return false
+		if key.kind==1 and not dst.push(as_u8(key.plural)): return false
+		if not plan_texts_string(edit dst:, data:, x: arm.pattern): return false
+	return true
+
+fn plan_texts_import(data: Slice[u8], edit r: PlanReader, edit msg: PlanCompiledMessage, edit arms: Arena[PlanCompiledVariant]) -> bool:
+	let tag=plan_reader_u8(edit r:, data:)
+	msg.text_or_selector=plan_texts_input_string(edit r:, data:)
+	if tag==1: return not plan_sticky_failed(r)
+	if tag!=2: return false
+	msg.is_match=true
+	msg.numeric_plural=plan_reader_u8(edit r:, data:)!=0
+	let n=plan_reader_u32(edit r:, data:)
+	for i in 0..<n:
+		let kind=as_u32(plan_reader_u8(edit r:, data:))
+		if kind>2: return false
+		var key=PlanMatchKey(kind:, exact: plan_texts_empty(), plural: 0)
+		if kind==0: key.exact=plan_texts_input_string(edit r:, data:)
+		if kind==1: key.plural=as_u32(plan_reader_u8(edit r:, data:))
+		let pattern=plan_texts_input_string(edit r:, data:)
+		if plan_sticky_failed(r) or not arms.push(PlanCompiledVariant(key:, pattern:)): return false
+	msg.variants=PlanRange(start: 0, len: n)
+	return not plan_sticky_failed(r)
+
+fn plan_texts_choose(data: Slice[u8], arms: Arena[PlanCompiledVariant], raw, locale: PlanText, numeric: bool) -> u32:
+	var x=raw
+	var cat: u32=255
+	if numeric:
+		x=plan_texts_trim(data:, x: raw)
+		var bits: u64=0
+		if plan_texts_number(data:, x:, edit bits:): cat=plan_plural_category(data:, locale:, bits:)
+	var plural=PLAN_NONE
+	var fallback=PLAN_NONE
+	for i in 0..<arms.len:
+		let arm=arms.at(i)
+		let key=arm.key
+		if key.kind==0 and plan_texts_cmp(data:, x:, y: key.exact)==0: return i
+		if key.kind==1 and cat!=255 and key.plural==cat and plural==PLAN_NONE: plural=i
+		if key.kind==2 and fallback==PLAN_NONE: fallback=i
+	if plural!=PLAN_NONE: return plural
+	return fallback
+
+fn plan_compiled_message_evaluate(select_only: bool, data: Slice[u8], msg: PlanCompiledMessage, arms: Arena[PlanCompiledVariant], locale: PlanText, limit: u64, edit r: PlanReader, edit dst: Arena[u8]) -> bool:
+	var text=msg.text_or_selector
+	if msg.is_match:
+		if r.pos==data.len: return plan_texts_ask(edit dst:, data:, name: text)
+		var raw=plan_texts_empty()
+		if plan_reader_u8(edit r:, data:)!=0: raw=plan_texts_input_string(edit r:, data:)
+		if plan_sticky_failed(r): return false
+		let k=plan_texts_choose(data:, arms:, raw:, locale:, numeric: msg.numeric_plural)
+		if k==PLAN_NONE: return dst.push(0)
+		let arm=arms.at(k)
+		text=arm.pattern
+	// The adapter runs the callback cursor on this one pattern.
+	if select_only:
+		if not dst.push(1): return false
+		return plan_texts_put(edit dst:, data:, x: text)
+	return plan_fill(data:, text:, limit:, edit r:, edit dst:)
+
+fn plan_compiled_message_referenced_placeholders(data: Slice[u8], msg: PlanCompiledMessage, arms: Arena[PlanCompiledVariant], edit names: Arena[PlanText]) -> bool:
+	names.clear()
+	if msg.is_match:
+		if not names.push(msg.text_or_selector): return false
+		for i in 0..<arms.len:
+			let arm=arms.at(i)
+			if not plan_placeholders(data:, text: arm.pattern, edit names:): return false
+	else:
+		if not plan_placeholders(data:, text: msg.text_or_selector, edit names:): return false
+	// Compact the sorted prefix in place as each name arrives.
+	var count: u32=0
+	let total=names.len
+	for i in 0..<total:
+		let x=names.at(i)
+		var j: u32=0
+		while j<count and plan_texts_cmp(data:, x:, y: names.at(j))>0:
+			j+=1
+		if j<count and plan_texts_cmp(data:, x:, y: names.at(j))==0: continue
+		var k=count
+		while k>j:
+			let prev=names.at(k-1)
+			names[k]=prev
+			k-=1
+		names[j]=x
+		count+=1
+	while names.len>count:
+		names.pop()
+	return true
+
+fn plan_texts_names(data: Slice[u8], names: Arena[PlanText], edit dst: Arena[u8]) -> bool:
+	if not plan_writer_u32(edit dst:, v: names.len): return false
+	for i in 0..<names.len:
+		if not plan_texts_string(edit dst:, data:, x: names.at(i)): return false
+	return true
+
+fn plan_texts_messages(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: Arena[u8]) -> bool:
+	if op==12: return plan_plural_category_as_str(edit dst:, category: as_u32(plan_reader_u8(edit r:, data:)))
+	var msg=plan_texts_blank()
+	var arms: Arena[PlanCompiledVariant]=arena_new(0)
+	if op<=14:
+		let text=plan_texts_input_string(edit r:, data:)
+		if plan_sticky_failed(r): return false
+		if op==10:
+			let bits=plan_reader_u64(edit r:, data:)
+			return dst.push(as_u8(plan_plural_category(data:, locale: text, bits:)))
+		if op==11: return dst.push(as_u8(plan_plural_category_parse(data:, x: text)))
+		if op==13: return plan_pseudo_localize(data:, text:, edit dst:)
+		var err: Arena[u8]=arena_new(0)
+		if not plan_compile_message(data:, text:, edit msg:, edit arms:, edit err:): return false
+		return plan_texts_export(data:, msg:, arms:, err:, edit dst:)
+	if not plan_texts_import(data:, edit r:, edit msg:, edit arms:): return false
+	if op==15:
+		var names: Arena[PlanText]=arena_new(0)
+		if not plan_compiled_message_referenced_placeholders(data:, msg:, arms:, edit names:): return false
+		return plan_texts_names(data:, names:, edit dst:)
+	let locale=plan_texts_input_string(edit r:, data:)
+	let limit=plan_reader_u64(edit r:, data:)
+	return plan_compiled_message_evaluate(select_only: op==26, data:, msg:, arms:, locale:, limit:, edit r:, edit dst:)

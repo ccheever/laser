@@ -1,0 +1,46 @@
+pub fn test_gd_protocol() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 4]=fixed_new()
+	var w: FixedArray[u32, 1024]=fixed_new()
+	if gd_prepare(edit w: empty.as_mut_slice(), native: false, runs: true, web: false)!=113: return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: false)!=113: return false
+	if gd_step(edit w: w.as_mut_slice())!=113: return false
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: true, runs: false, web: false)!=0: return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: false)!=113: return false
+	let c=gd_alloc(edit w: w.as_mut_slice(), n: 6)
+	w[c]=37
+	w[24]=c+1
+	w[25]=c+2
+	w[26]=c+3
+	if gd_command(edit w: w.as_mut_slice(), c: c)!=0: return false
+	if w[24]!=0 or w[25]!=0 or w[26]!=0: return false
+	return gd_cancel(edit w: w.as_mut_slice())
+
+pub fn test_gd_import_edges() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 512]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if not gd_import(edit w: w.as_mut_slice(), kind: 5, key: 5, value: 0, aux: 0): return false
+	let dead=gd_find(w: w.as_slice(), m: w[12], kind: 5, key: 5)
+	if dead==0 or w[dead+2]!=0 or w[dead+3]!=0: return false
+	let c=gd_alloc(edit w: w.as_mut_slice(), n: 16)
+	w[c+2]=c+3
+	w[c+3]=2
+	w[c+4]=c+6
+	w[c+5]=c+9
+	w[c+6]=1
+	w[c+9]=2
+	w[0]=508
+	if gd_import(edit w: w.as_mut_slice(), kind: 5, key: 6, value: c, aux: 0): return false
+	w[0]=507
+	if gd_import(edit w: w.as_mut_slice(), kind: 5, key: 6, value: c, aux: 0): return false
+	w[0]=495
+	if gd_import(edit w: w.as_mut_slice(), kind: 5, key: 6, value: c, aux: 0): return false
+	w[0]=489
+	if not gd_import(edit w: w.as_mut_slice(), kind: 5, key: 6, value: c, aux: 0): return false
+	let entry=gd_find(w: w.as_slice(), m: w[12], kind: 5, key: 6)
+	if entry==0 or w[0]!=512: return false
+	let buckets=w[entry+3]
+	if gd_lookup(w: w.as_slice(), m: buckets, kind: 0, key: 1)!=c+6: return false
+	return gd_lookup(w: w.as_slice(), m: buckets, kind: 0, key: 2)==c+9

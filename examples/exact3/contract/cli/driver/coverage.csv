@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/lib.rs,1467,src,untouched,0,,driver
+contract/cli/src/properties.rs,206,src,untouched,0,,driver
+contract/cli/src/testing.rs,75,src,untouched,0,,driver
+contract/cli/tests/account_work.rs,27,test,untouched,0,,driver
+contract/cli/tests/compile_cost.rs,121,test,untouched,0,,driver
+contract/cli/tests/growth.rs,474,test,untouched,0,,driver
+contract/cli/tests/it/properties.rs,477,test,untouched,0,,driver
+contract/cli/tests/plan_bytes.rs,143,test,untouched,0,,driver

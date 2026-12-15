@@ -1,0 +1,68 @@
+// Scope semantic and type queries to the TextInput owning the binding.
+// A computed value may become a textarea or password at runtime.
+fn at_selection_field_type_may_be_secure(spans, text: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if id==PLAN_NONE: return true
+	return at_selection_string_matches(spans:, text:, id:, word: b"password", fold: true)
+
+fn at_selection_field_property(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8], prop: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<nodes.len/33:
+		let at=i*33
+		if nodes[at]!=5: continue
+		let first=nodes.read_u32_le(at+13)
+		let count=nodes.read_u32_le(at+17)
+		for j in 0..<count:
+			let p=(first+j)*12
+			if bindings[p]!=0 or bindings.read_u16_le(p+1)!=prop: continue
+			let id=at_selection_binding_literal(bindings:, p:, derives:, pool:)
+			if prop==15:
+				if at_selection_field_type_may_be_secure(spans:, text:, id:): return true
+			else:
+				if id==PLAN_NONE: return true
+				if at_selection_string_matches(spans:, text:, id:, word: b"textarea", fold: true): return true
+	return false
+
+@export_abi
+pub fn at_selection_textarea(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_field_property(nodes:, bindings:, derives:, pool:, spans:, text:, prop: 33)
+
+@export_abi
+pub fn at_selection_secure_field_text(nodes, bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_field_property(nodes:, bindings:, derives:, pool:, spans:, text:, prop: 15)
+
+@export_abi
+pub fn at_selection_growing_textarea(bindings: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let p=i*12
+		if bindings[p]!=1 or bindings.read_u16_le(p+1)!=80: continue
+		let id=at_selection_binding_literal(bindings:, p:, derives:, pool:)
+		if id==PLAN_NONE: continue
+		if at_selection_string_matches(spans:, text:, id:, word: b"content", fold: false): return true
+	return false
+
+@export_abi
+pub fn at_selection_field_policy(nodes, bindings, events: Slice[u8], derives: Slice[u32], pool, spans, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<nodes.len/33:
+		let at=i*33
+		if nodes[at]!=5: continue
+		let first=nodes.read_u32_le(at+13)
+		let count=nodes.read_u32_le(at+17)
+		var has_value=false
+		for j in 0..<count:
+			let p=(first+j)*12
+			if bindings[p]!=0: continue
+			let prop=bindings.read_u16_le(p+1)
+			if prop==17: has_value=true
+			if prop==16: return true
+			if prop==15:
+				let id=at_selection_binding_literal(bindings:, p:, derives:, pool:)
+				if at_selection_field_type_may_be_secure(spans:, text:, id:): return true
+		if not has_value: return true
+		if nodes.read_u32_le(at+25)!=1: return true
+		if events[nodes.read_u32_le(at+21)]!=37: return true
+	return false

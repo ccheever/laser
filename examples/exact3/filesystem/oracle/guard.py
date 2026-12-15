@@ -6,8 +6,8 @@ import random
 import subprocess
 import tempfile
 
-scratch = pathlib.Path(os.environ["LANE_ROOT"]) / "scratch"
-rust = scratch / "target/release/exact-filesystem"
+scratch = pathlib.Path(os.environ["TMPDIR"])
+rust = scratch / "rust-filesystem"
 
 
 class Slice(c.Structure):

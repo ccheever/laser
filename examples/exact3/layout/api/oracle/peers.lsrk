@@ -1,0 +1,56 @@
+// Exercise the joined services with the same stock requests as the
+// individual probes. Only authored inputs cross this boundary. Length
+// replies and the forwarding inset must come from the joined K services.
+fn la_peer_host(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 91]=fixed_new()
+	for i in 1..<11:
+		fields[i]=src[i]
+	for j in 0..<16:
+		let field=11+(5*j)
+		let pair=11+(2*j)
+		fields[field]=src[pair]
+		fields[field+1]=src[pair+1]
+	return la_joined_host(src: fields.as_slice(), rows: src.take(0), edit dst:)
+
+fn la_peer_scroll(edit src: Slice[u32]) -> bool:
+	facets no_gc
+	let overflow=LaIndexPair(first: src[24], second: src[25])
+	let border=la_read_sides(src:, i: 30)
+	let gutter=la_read_sides(src:, i: 34)
+	let scroll=LaScrollStyle(overflow:, mode: src[22], sizing: 0, content_ratio: false, border:, gutter:)
+	let inset=la_box_style_padding_edge_inset(scroll)
+	let writing=LaWriting(mode: src[22], direction: src[23])
+	let f=LaForwardStyle(position: src[21], writing:, border:, gutter:, overflow:)
+	let expected=la_forward_padding(f)
+	if inset.top!=expected.top or inset.right!=expected.right: return false
+	if inset.bottom!=expected.bottom or inset.left!=expected.left: return false
+	// Forward the computed border. The scroll service consumed the gutter.
+	src[24]=LA_OVERFLOW_VISIBLE
+	src[25]=LA_OVERFLOW_VISIBLE
+	src[30]=as_u32(inset.top)
+	src[31]=as_u32(inset.right)
+	src[32]=as_u32(inset.bottom)
+	src[33]=as_u32(inset.left)
+	return true
+
+fn la_peer_replay(data: Slice[u8], inputs, outputs: u32) -> u32:
+	facets no_gc, fuel
+	var src: FixedArray[u32, 43]=fixed_new()
+	var dst: FixedArray[u32, 23]=fixed_new()
+	let stride=(inputs+outputs)*4
+	let count=data.len/stride
+	for i in 0..<count:
+		let at=i*stride
+		for j in 0..<inputs:
+			src[j]=data.read_u32_le(at+(4*j))
+		var n: u32=0
+		if src[0]==12:
+			n=la_peer_host(src: src.as_slice(), edit dst: dst.as_mut_slice())
+		if src[0]==11:
+			if not la_peer_scroll(edit src: src.as_mut_slice()): return i+1
+			n=la_probe_flow(src: src.as_slice(), edit dst: dst.as_mut_slice())
+		if n!=outputs: return i+1
+		for j in 0..<outputs:
+			if dst[j]!=data.read_u32_le(at+((inputs+j)*4)): return i+1
+	return 0

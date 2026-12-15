@@ -1,0 +1,146 @@
+// One row per table. The text and bytecode pools are both empty.
+// Vary just one cell between the last legal value and the first invalid
+// value. This checks row bounds independently of plan admission.
+fn cp_bytecode_audit_row(p: Slice[u32], op: u32) -> bool:
+	return cp_bytecode_valid(p:, text: b"", pool: b"") and cp_bytecode_refs(p:, text: b"", pool: b"", op:, flags: 0)
+
+fn cp_bytecode_cell_edge(edit p: FixedArray[u32, 145], at, end, op: u32) -> bool:
+	p[at]=end-1
+	if not cp_bytecode_audit_row(p: p.as_slice(), op:): return false
+	p[at]=end
+	if cp_bytecode_audit_row(p: p.as_slice(), op:): return false
+	p[at]=0
+	return true
+
+@export_abi
+pub fn test_cp_bytecode_table_edges() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 145]=fixed_new()
+	var pos: u32=64
+	for i in 0..<27:
+		p[i]=pos
+		pos+=as_u32(CP_BC_WIDTHS[i])
+	p[27]=pos
+	if pos!=143: return false
+	let t0=p[0]
+	if not cp_bytecode_cell_edge(edit p:, at: t0+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t0+1, end: 1, op: 0): return false
+	let t1=p[1]
+	if not cp_bytecode_cell_edge(edit p:, at: t1+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t1+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t1+3, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t1+4, end: 1, op: 0): return false
+	let t2=p[2]
+	if not cp_bytecode_cell_edge(edit p:, at: t2+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t2+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t2+3, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t2+4, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t2+5, end: 1, op: 0): return false
+	let t3=p[3]
+	if not cp_bytecode_cell_edge(edit p:, at: t3+0, end: 7, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t3+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t3+2, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t3+3, end: 2, op: 0): return false
+	let t4=p[4]
+	if not cp_bytecode_cell_edge(edit p:, at: t4+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t4+1, end: 1, op: 0): return false
+	let t5=p[5]
+	if not cp_bytecode_cell_edge(edit p:, at: t5+0, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t5+2, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t5+3, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t5+4, end: 2, op: 0): return false
+	let t6=p[6]
+	if not cp_bytecode_cell_edge(edit p:, at: t6+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t6+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t6+2, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t6+3, end: 2, op: 0): return false
+	let t7=p[7]
+	if not cp_bytecode_cell_edge(edit p:, at: t7+0, end: 1, op: 0): return false
+	let t8=p[8]
+	if not cp_bytecode_cell_edge(edit p:, at: t8+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+2, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+3, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+4, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+5, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+6, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+7, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t8+8, end: 2, op: 0): return false
+	let t9=p[9]
+	if not cp_bytecode_cell_edge(edit p:, at: t9+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t9+1, end: 1, op: 0): return false
+	let t10=p[10]
+	if not cp_bytecode_cell_edge(edit p:, at: t10+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t10+2, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t10+3, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t10+4, end: 1, op: 0): return false
+	let t11=p[11]
+	if not cp_bytecode_cell_edge(edit p:, at: t11+2, end: 3, op: 0): return false
+	let t12=p[12]
+	if not cp_bytecode_cell_edge(edit p:, at: t12+1, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t12+2, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t12+3, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t12+4, end: 2, op: 0): return false
+	let t13=p[13]
+	if not cp_bytecode_cell_edge(edit p:, at: t13+1, end: 92, op: 0): return false
+	let t19=p[19]
+	if not cp_bytecode_cell_edge(edit p:, at: t19+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t19+1, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t19+2, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t19+3, end: 1, op: 0): return false
+	let t20=p[20]
+	if not cp_bytecode_cell_edge(edit p:, at: t20+0, end: 1, op: 0): return false
+	let t21=p[21]
+	if not cp_bytecode_cell_edge(edit p:, at: t21+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t21+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t21+2, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t21+3, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t21+4, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t21+5, end: 2, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t21+6, end: 1, op: 0): return false
+	let t22=p[22]
+	if not cp_bytecode_cell_edge(edit p:, at: t22+0, end: 1, op: 0): return false
+	let t26=p[26]
+	if not cp_bytecode_cell_edge(edit p:, at: t26+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t26+1, end: 1, op: 0): return false
+	let t27=p[27]
+	if not cp_bytecode_cell_edge(edit p:, at: t27+0, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: t27+1, end: 1, op: 0): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 45, end: 1, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 46, end: 1, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 47, end: 1, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 48, end: 1, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 49, end: 2, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 50, end: 2, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 51, end: 1, op: 1): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 52, end: 2, op: 16): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 53, end: 2, op: 16): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 54, end: 2, op: 16): return false
+	if not cp_bytecode_cell_edge(edit p:, at: 55, end: 2, op: 16): return false
+	p[53]=2
+	if not cp_bytecode_audit_row(p: p.as_slice(), op: 0): return false
+	p[53]=0
+	p[45]=1
+	if cp_bytecode_audit_row(p: p.as_slice(), op: 4): return false
+	if not cp_bytecode_refs(p: p.as_slice(), text: b"", pool: b"", op: 4, flags: 4): return false
+	return cp_bytecode_audit_row(p: p.as_slice(), op: 0)
+
+@export_abi
+pub fn test_cp_bytecode_text_limits() -> bool:
+	var p: FixedArray[u32, 8]=fixed_new()
+	p[0]=2
+	p[1]=6
+	p[2]=1
+	p[3]=3
+	p[4]=4
+	p[5]=3
+	if not cp_bytecode_word(p: p.as_slice(), text: b"+abc", id: 0, word: b"abc"): return false
+	if cp_bytecode_word(p: p.as_slice(), text: b"+abc", id: 0, word: b"abd"): return false
+	if cp_bytecode_word(p: p.as_slice(), text: b"+abc", id: 1, word: b"abc"): return false
+	if cp_bytecode_same(p: p.as_slice(), text: b"+abcabc", a: 0, b: 2): return false
+	if not cp_bytecode_same(p: p.as_slice(), text: b"+abcabc", a: 0, b: 1): return false
+	if cp_bytecode_same(p: p.as_slice(), text: b"+abcabd", a: 0, b: 1): return false
+	p[6]=0
+	p[7]=6
+	if cp_bytecode_direct(p: p.as_slice(), pool: b"\x07\x00\x00\x00\x00\x27", expr: 6, op: 7)!=CP_BC_NONE: return false
+	return cp_bytecode_direct(p: p.as_slice(), pool: b"\x07\x00\x00\x00\x00\x28", expr: 6, op: 7)==0

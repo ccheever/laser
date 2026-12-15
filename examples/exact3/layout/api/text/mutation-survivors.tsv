@@ -1,0 +1,6 @@
+file	line	was	became	reason
+index.lsrk	49	<	<=	The query and its descended leaf agree at every visited branch bit. Their highest differing bit cannot equal any of those branch bits. The leaf sentinel is tested separately.
+index.lsrk	68	>	>=	When p equals tree.len, tree.len-p is zero and the second disjunct rejects the same allocation. Both reject p above the limit before subtracting.
+paragraph.lsrk	93	n>store.len	n>=store.len	At equality the scalar encoding needs at least one byte, so add exceeds the zero remaining bytes. The other comparison on that line has an exact-fit test.
+paragraph.lsrk	98	need>slots[id+2]	need>=slots[id+2]	For a unique handle exactly filling its own reservation, the overlap scan finds no other live bytes there and writes back the same capacity. Shared handles already enter the branch.
+lines.lsrk	82	>	>=	When count equals left, assigning left to count preserves its value and has no other effect.

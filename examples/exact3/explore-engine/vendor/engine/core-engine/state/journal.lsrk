@@ -1,0 +1,80 @@
+// Session borrows the root indices in this order. A capacity refusal
+// leaves the destination untouched, so the caller can retry with more space.
+@export_abi
+pub fn ce_initial_writes(owned: Slice[u8], edit slots: Slice[u32]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<owned.len:
+		if owned[i]>1: return CE_BAD
+		if owned[i]==0: count+=1
+	if count>slots.len: return CE_SPACE
+	var n: u32=0
+	for i in 0..<owned.len:
+		if owned[i]==0:
+			slots[n]=i
+			n+=1
+	return n
+
+// A write is a name followed by its formatted value. The source handle
+// is always absent. Publish only on success, with name.len as the split.
+@export_abi
+pub fn ce_write(name, value: Slice[u8], edit text: Slice[u8]) -> u32:
+	facets fuel
+	return ce_untyped(s: value, prefix: name, edit dst: text)
+
+// Each retained row owns the cause, write list, effect lists and URL.
+// URL bytes are copied into a separate loan for that row. Arrival fields
+// are complemented, preserving both signed zeros and absent observations.
+const CE_STATE_TURN_WORDS: u32=11
+@export_abi
+pub fn ce_record(edit rows: Slice[u64], n: u32, index, cause, writes: u64, verdict: u32, released, cancelled: u64, url: Slice[u8], edit saved: Slice[u8], ingress, observed: u64) -> u32:
+	facets fuel
+	if verdict>EA_REPLY_REFUSED or not ce_state_utf8(url): return 2
+	if ingress!=0 and not ea_reading(~ingress): return 2
+	if observed!=0 and (ingress==0 or not ea_reading(~observed)): return 2
+	if n>=rows.len/CE_STATE_TURN_WORDS or saved.len<url.len: return 1
+	let p=n*CE_STATE_TURN_WORDS
+	for i in 0..<url.len: saved[i]=url[i]
+	rows[p]=index
+	rows[p+1]=cause
+	rows[p+2]=0
+	rows[p+3]=writes
+	rows[p+4]=as_u64(verdict)
+	rows[p+5]=released
+	rows[p+6]=cancelled
+	rows[p+7]=as_u64(url.len)
+	rows[p+8]=ingress
+	rows[p+9]=observed
+	// No refusal is attached until the reason has been reserved.
+	rows[p+10]=0
+	return 0
+
+// Fill a candidate batch for the roots returned by ce_initial_writes.
+// Each pair gives the end of a name and the end of its encoded value,
+// relative to the single borrowed session buffer. Return the committed
+// row count only on success. On failure discard both scratch loans.
+@export_abi
+pub fn ce_state_write_batch(input: Slice[u8], ends: Slice[u32], edit text: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len%2!=0: return CE_BAD
+	let count=ends.len/2
+	if count>rows.len/4: return CE_SPACE
+	var start: u32=0
+	var used: u32=0
+	for i in 0..<count:
+		let split=ends[i*2]
+		let end=ends[i*2+1]
+		if split<start or split>end or end>input.len: return CE_BAD
+		let name=input.tail(start).take(split-start)
+		let value=input.tail(split).take(end-split)
+		let n=ce_write(name:, value:, edit text: text.tail_mut(used))
+		if n>=CE_UNCHANGED: return n
+		let p=i*4
+		rows[p]=used
+		rows[p+1]=used+name.len
+		used+=n
+		rows[p+2]=used
+		rows[p+3]=0
+		start=end
+	if start!=input.len: return CE_BAD
+	return count

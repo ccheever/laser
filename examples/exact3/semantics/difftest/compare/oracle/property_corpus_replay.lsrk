@@ -1,0 +1,79 @@
+fn dt_sidecar_path_vector(file, expected: Slice[u8], corpus: bool) -> u32:
+	var path: FixedArray[u8,128]=fixed_new()
+	let n=dt_sidecar_path(file:, checking: false, edit path: path.as_mut_slice())
+	if n!=as_u64(expected.len) or not path.as_slice().eq_at(0,expected): return 1
+	let checked=dt_sidecar_path(file:, checking: true, edit path: path.as_mut_slice())
+	if corpus:
+		if checked!=n: return 2
+	else if checked!=0xffffffffffffffff: return 3
+	return 0
+
+pub fn test_dt_sidecar_load() -> u32:
+	if dt_sidecar_load(request: 0, exists: false, bytes: b"")!=1: return 1
+	if dt_sidecar_load(request: 1, exists: false, bytes: b"")!=0: return 2
+	if dt_sidecar_load(request: 1, exists: true, bytes: b"")!=2: return 3
+	if dt_sidecar_load(request: 2, exists: true, bytes: b"\xff")!=4: return 4
+	if dt_sidecar_load(request: 2, exists: true, bytes: b"\xc3\xa9")!=3: return 5
+	if dt_sidecar_tests(count: 0, completed: 0)!=1: return 6
+	if dt_sidecar_tests(count: 0, completed: 1)!=0: return 7
+	if dt_sidecar_tests(count: 2, completed: 1)!=2: return 8
+	if dt_sidecar_tests(count: 2, completed: 2)!=0: return 9
+	var small: FixedArray[u8,1]=fixed_new()
+	if dt_sidecar_path(file: b"x", checking: false, edit path: small.as_mut_slice())!=15: return 10
+	if small[0]!=0: return 11
+	return 0
+
+fn dt_sidecar_ends(sizes: Slice[u8], edit ends: Slice[u32]) -> u32:
+	var n: u32=0
+	for i in 0..<sizes.len:
+		n+=as_u32(sizes[i])
+		ends[i]=n
+	return n
+
+fn dt_sidecar_spans(source, wanted, sizes: Slice[u8], spans: Slice[u64]) -> bool:
+	if spans.len!=sizes.len: return false
+	var p: u32=0
+	for i in 0..<sizes.len:
+		let start=as_u32(spans[i]>>32)
+		let end=as_u32(spans[i]&0xffffffff)
+		if end-start!=as_u32(sizes[i]): return false
+		if not wanted.eq_at(p,source.tail(start).take(end-start)): return false
+		p+=end-start
+	return p==wanted.len
+
+fn dt_sidecar_vector(source, expect_text, expect_size, reject_text, reject_size, messages, msg_size, failures, fail_size: Slice[u8], checked: u32, announce: bool, status, index: u32, printed: Slice[u8]) -> u32:
+	var expected: FixedArray[u64,16]=fixed_new()
+	var refused: FixedArray[u64,16]=fixed_new()
+	var ends: FixedArray[u32,16]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var detail: FixedArray[u32,2]=fixed_new()
+	let n=dt_sidecar_directive(source:, refused: false, edit values: expected.as_mut_slice())
+	let m=dt_sidecar_directive(source:, refused: true, edit values: refused.as_mut_slice())
+	let a=expected.as_slice().take(n)
+	let b=refused.as_slice().take(m)
+	if not dt_sidecar_spans(source:, wanted: expect_text, sizes: expect_size, spans: a): return 1
+	if not dt_sidecar_spans(source:, wanted: reject_text, sizes: reject_size, spans: b): return 2
+	if dt_sidecar_ends(sizes: msg_size, edit ends: ends.as_mut_slice())!=messages.len: return 3
+	let refusal=dt_sidecar_checked(source:, refused: b, success: msg_size.len==0, messages:, ends: ends.as_slice().take(msg_size.len))
+	if refusal!=checked: return 4
+	if dt_sidecar_ends(sizes: fail_size, edit ends: ends.as_mut_slice())!=failures.len: return 5
+	let result=dt_sidecar_report(source:, expected: a, names: failures, ends: ends.as_slice().take(fail_size.len), announce:, edit rows: rows.as_mut_slice(), edit detail: detail.as_mut_slice())
+	if result!=status or detail[1]!=index or detail[0]!=printed.len: return 6
+	for i in 0..<printed.len:
+		if rows[i]!=as_u32(printed[i]): return 7
+	return 0
+
+pub fn test_dt_sidecar_exact_fit() -> u32:
+	var path: FixedArray[u8,15]=fixed_new()
+	if dt_sidecar_path(file: b"x", checking: false, edit path: path.as_mut_slice())!=15: return 1
+	if not path.as_slice().eq_at(0,b"x.test.contract"): return 2
+	return 0
+
+pub fn test_dt_sidecar_short_values() -> u32:
+	var values: FixedArray[u64,1]=fixed_new()
+	let source=b"\n// # expect property false \"a\"\n// # expect property false \"b\""
+	let count=dt_sidecar_directive(source:, refused: false, edit values: values.as_mut_slice())
+	if count!=2: return 1
+	let start=as_u32(values[0]>>32)
+	if not source.eq_at(start,b"a"): return 2
+	return 0

@@ -1,0 +1,196 @@
+// Session words: auth epoch, has login, login counter, flight counter,
+// has flight, session, generation, request, flight id, captured epoch,
+// has refresh epoch, refresh epoch, destroyed.
+// A logout fences an outstanding request but leaves it available for
+// the issuing door to settle. Destroy invalidates the flight outright.
+@export_abi
+pub fn oa_publish(edit state: Slice[u64], op: u32, rotation: u64) -> bool:
+  if state.len<13: return false
+  if op==2:
+    state[10]=1
+    state[11]=rotation
+    return true
+  state[0]=state[0]+%1
+  state[1]=0
+  state[10]=0
+  if op==1:
+    state[2]=state[2]+%1
+    state[1]=1
+    state[4]=0
+  if op==4:
+    state[12]=1
+    state[4]=0
+  return true
+
+@export_abi
+pub fn oa_retry(state: Slice[u64], login: u64, tokens: bool) -> u32:
+  if state.len<13 or state[1]==0: return 1
+  if state[2]!=login: return 2
+  if not tokens: return 1
+  return 0
+
+@export_abi
+pub fn oa_coalesced(state: Slice[u64], observed, current: u64, has_observed, tokens: bool) -> bool:
+  return state.len>=13 and tokens and has_observed and current>observed and state[10]==1 and state[11]==current
+
+@export_abi
+pub fn oa_retire(edit state: Slice[u64], session, generation: u64) -> bool:
+  if state.len<13 or state[4]==0 or state[5]!=session or state[6]>=generation: return false
+  state[4]=0
+  return true
+
+@export_abi
+pub fn oa_begin_refresh(edit state: Slice[u64], session, generation, request: u64) -> u64:
+  if state.len<13: return 0
+  state[3]=state[3]+%1
+  state[4]=1
+  state[5]=session
+  state[6]=generation
+  state[7]=request
+  state[8]=state[3]
+  state[9]=state[0]
+  return state[3]
+
+// 1 foreign (return flight and outcome), 2 destroyed, 3 retire stale,
+// 4 lost authority, 5 epoch stale, 6 request callback authority.
+@export_abi
+pub fn oa_finish_refresh(edit state: Slice[u64], session, generation: u64, flight: Slice[u64], authority: u32) -> u32:
+  facets fuel
+  if state.len<13 or flight.len!=5: return 1
+  if flight[0]!=session or flight[1]>generation: return 1
+  if state[12]!=0: return 2
+  var same=state[4]==1
+  for i in 0..<5:
+    if state[5+i]!=flight[i]: same=false
+  if flight[1]<generation:
+    if same: state[4]=0
+    return 3
+  if authority==0: return 6
+  if same: state[4]=0
+  if authority!=1: return 4
+  if not same or state[0]!=flight[4]: return 5
+  return 0
+
+@export_abi
+pub fn oa_logout(stage: u32, configured, refresh, access, end_session, failed, denied: bool) -> u32:
+  if stage==0:
+    if configured and refresh: return 1
+    if configured and access: return 2
+    return 3
+  if stage==1:
+    if failed: return 4
+    if end_session: return 5
+    return 0
+  if denied: return 4
+  if failed: return 6
+  return 7
+
+@export_abi
+pub fn oa_entropy_size() -> u32:
+  return 32
+
+@export_abi
+pub fn oa_admitted(code: u32) -> bool:
+  return code==1 or code==2
+
+// Drive a single admitted login. The adapter reports the last completed
+// request and keeps its typed return value alive until K consumes it.
+// 1 and 2 request entropy, 3 prepares authorization, 4 calls the edge,
+// 5 consumes the callback, 6 stores tokens, 7 publishes the reply.
+// 8 reports a mismatched state, 9 forwards an operation failure.
+@export_abi
+pub fn oa_login(edit state: Slice[u64], completed: u32, failed: bool, received, expected: Slice[u8]) -> u32:
+  facets fuel
+  if failed or state.len<13 or completed>6: return 9
+  if completed==4 and not oa_constant_time_state_eq(a: received, b: expected): return 8
+  if completed==6:
+    if not oa_publish(edit state:, op: 1, rotation: 0): return 9
+  return completed+1
+
+// Requests for the canonical scenario, teardown and provider entropy.
+// Completion 0 starts a command. Failure terminates the chain. The host
+// holds the live edge, file and door throughout one request sequence.
+@export_abi
+pub fn oa_host(edit state: Slice[u64], op, completed: u32, failed: bool) -> u32:
+  if failed: return 9
+  if op==1:
+    if completed==0: return 1
+    if completed==1: return 2
+    if completed==2: return 3
+  if op==2:
+    if completed==0:
+      if not oa_publish(edit state:, op: 4, rotation: 0): return 9
+      return 4
+    if completed==4: return 5
+    if completed==5: return 6
+  if op==3:
+    if completed==0: return 7
+    if completed==7: return 8
+  return 10
+
+// No secret payload crosses this boundary. Stale and callback errors
+// share the same public redaction and door reply.
+sum OaFailure:
+  Statemismatch
+  Issuermismatch
+  Tokenexpired
+  Norefreshtoken
+  Authepochstale
+  Session_changed
+  Signed_out
+  Unavailable
+  Ungrantedorigin
+  Invalidpkce
+  Missingcode
+  Invalididtoken
+  Revocationrequiredbeforelogout
+  Revocationfailed
+  Unknown
+
+fn oa_failure(tag: u32) -> OaFailure:
+  if tag==1: return OaFailure.Statemismatch
+  if tag==2: return OaFailure.Issuermismatch
+  if tag==3: return OaFailure.Tokenexpired
+  if tag==4: return OaFailure.Norefreshtoken
+  if tag==5: return OaFailure.Authepochstale
+  if tag==6: return OaFailure.Session_changed
+  if tag==7: return OaFailure.Signed_out
+  if tag==8: return OaFailure.Unavailable
+  if tag==9: return OaFailure.Ungrantedorigin
+  if tag==10: return OaFailure.Invalidpkce
+  if tag==11: return OaFailure.Missingcode
+  if tag==12: return OaFailure.Invalididtoken
+  if tag==13: return OaFailure.Revocationrequiredbeforelogout
+  if tag==14: return OaFailure.Revocationfailed
+  return OaFailure.Unknown
+
+fn oa_code(tag: OaFailure, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  match tag:
+    OaFailure.Statemismatch: return oa_text(s: b"StateMismatch", edit dst:)
+    OaFailure.Issuermismatch: return oa_text(s: b"IssuerMismatch", edit dst:)
+    OaFailure.Tokenexpired: return oa_text(s: b"TokenExpired", edit dst:)
+    OaFailure.Norefreshtoken: return oa_text(s: b"NoRefreshToken", edit dst:)
+    OaFailure.Authepochstale: return oa_text(s: b"AuthEpochStale", edit dst:)
+    OaFailure.Session_changed: return oa_text(s: b"session_changed", edit dst:)
+    OaFailure.Signed_out: return oa_text(s: b"signed_out", edit dst:)
+    OaFailure.Unavailable: return oa_text(s: b"Unavailable", edit dst:)
+    OaFailure.Ungrantedorigin: return oa_text(s: b"UngrantedOrigin", edit dst:)
+    OaFailure.Invalidpkce: return oa_text(s: b"InvalidPkce", edit dst:)
+    OaFailure.Missingcode: return oa_text(s: b"MissingCode", edit dst:)
+    OaFailure.Invalididtoken: return oa_text(s: b"InvalidIdToken", edit dst:)
+    OaFailure.Revocationrequiredbeforelogout: return oa_text(s: b"RevocationRequiredBeforeLogout", edit dst:)
+    OaFailure.Revocationfailed: return oa_text(s: b"RevocationFailed", edit dst:)
+    OaFailure.Unknown: return -2
+
+@export_abi
+pub fn oa_redact(tag: u32, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  var code: FixedArray[u8, 32]=fixed_new()
+  let n=oa_code(tag: oa_failure(tag), edit dst: code.as_mut_slice())
+  if n<0: return n
+  let value=code.as_slice().take(as_u32(n))
+  let p=oa_put(edit dst:, p: 0, value:)
+  let prefix=oa_append(edit dst:, p: oa_begin(p), value: b"OAuth operation failed with ")
+  let end=oa_append(edit dst:, p: prefix, value:)
+  return oa_size(oa_end(edit dst:, mark: p, p: end))

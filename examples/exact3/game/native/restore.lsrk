@@ -1,0 +1,27 @@
+// Session creation: record shader selections before installing an
+// origin. The game supplies the typed origin factory for request 3.
+@export_abi
+pub fn gn_start_session(step: u32, shaders, pictures: bool) -> u32:
+	if step==0 and shaders: return 1
+	if step<=1:
+		if pictures: return 2
+		return 3
+	return 4
+
+// Request 1 open, 2 read, 3 split envelope, 4 decode preferences,
+// 5 load save, 6 apply preferences, 7 drop damaged blob, 8 reset.
+// Result 9 defaults, 10 restored, 11 defaults with refusal, 12 fatal.
+// Completion 1 failed, 2 absent. Empty saves still restore preferences.
+@export_abi
+pub fn gn_restore(request, completion: u32, store, empty: bool) -> u32:
+	if request==0:
+		if store: return 1
+		return 9
+	if completion==1:
+		if request>=3 and request<=6: return 7
+		return 12
+	if request==2 and completion==2: return 9
+	if request==4 and empty: return 6
+	if request==6: return 10
+	if request==8: return 11
+	return request+1

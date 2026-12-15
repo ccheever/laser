@@ -1,0 +1,343 @@
+// Link the unmodified Rust package and the native K ABI into one process.
+use exact_session_api::*;
+use serde_json::{Value, from_slice, to_vec};
+mod k {
+    include!(concat!(env!("K_ABI"), "/port.rs"));
+}
+
+fn document(i: usize, n: u64) -> Vec<u8> {
+    let b = (n >> 32) as u8;
+    let leaf = match i % 11 {
+        0 => "true".into(),
+        1 => "null".into(),
+        2 => r#""""#.into(),
+        3 => r#""\uD83C\uDF3F\n\u0000""#.into(),
+        4 => format!(r#""\u{:04x}""#, n & 65535),
+        5 => format!("-{}.25e{}", n % 999, n % 350),
+        6 => format!(r#""{n}/α""#),
+        _ => n.to_string(),
+    };
+    let depth = match i % 61 {
+        0 => 127,
+        1 => 128,
+        _ => (n >> 61) as usize,
+    };
+    let mut s = match i % 10 {
+        0 => Vec::new(),
+        1 => vec![b],
+        2 => format!(r#"{{"a":0,"z":1,"\u0061":{leaf}}}"#).into_bytes(),
+        3 => format!("{leaf}\ntrue").into_bytes(),
+        4 => format!("[{leaf},null,true,{{\"x\":{leaf}}}]").into_bytes(),
+        5 => vec![34, b, 34],
+        6 => format!(" {}{}{}\t", "[".repeat(depth), leaf, "]".repeat(depth)).into_bytes(),
+        _ => leaf.into_bytes(),
+    };
+    if !s.is_empty() {
+        let j = n as usize % s.len();
+        match i % 17 {
+            0 => s.truncate(j),
+            1 => s.insert(j, b),
+            2 => s[j] = b,
+            _ => {}
+        }
+    }
+    s
+}
+
+fn positional(n: u64) -> (u32, String) {
+    // All arities, including an extra trailing element. Vary defaults and required slots.
+    let number = n.to_string();
+    let small = match (n >> 32) % 5 {
+        0 => "4294967295",
+        1 => "4294967296",
+        2 => "null",
+        _ => "9",
+    };
+    let field = match (n >> 24) % 4 {
+        0 => r#""a\tβ""#,
+        1 => "false",
+        _ => "null",
+    };
+    let settled = format!(r#"{{"settled":{n}}}"#);
+    let list = |items: &[&str]| {
+        let k = ((n >> 40) as usize) % (items.len() + 2);
+        let mut v = items[..k.min(items.len())].join(",");
+        if k > items.len() {
+            v.push_str(",null");
+        }
+        format!("[{v}]")
+    };
+    match (n >> 8) % 8 {
+        0 => (
+            10,
+            format!(
+                r#"{{"seq":{n},"op":{{"wait":{}}}}}"#,
+                list(&[&settled, &number, field])
+            ),
+        ),
+        1 => (
+            10,
+            format!(
+                r#"{{"seq":{n},"op":{{"start_verify":{}}}}}"#,
+                list(&[small, &number, field])
+            ),
+        ),
+        2 => (49, list(&[&number, "2", "3", "4", "5", field])),
+        3 => (
+            77,
+            list(&[
+                r#""s""#,
+                &number,
+                r#"{"site":1,"keys":[]}"#,
+                "null",
+                "null",
+                "null",
+                field,
+            ]),
+        ),
+        4 => (39, list(&[r#""Queued""#, field])),
+        5 => (
+            75,
+            list(&[
+                &number,
+                "null",
+                "3",
+                if n & 1 == 0 { "true" } else { "false" },
+            ]),
+        ),
+        6 => (
+            40,
+            list(&[
+                r#""h""#, r#""k""#, r#""a""#, r#""u""#, &number, r#""s""#, r#""x""#, "1", "null",
+            ]),
+        ),
+        _ => (41, list(&[&number, r#""t""#, "[]"])),
+    }
+}
+
+fn typed<T: serde::de::DeserializeOwned + serde::Serialize>(src: &str) -> Option<Vec<u8>> {
+    receive::<T>(&mut src.as_bytes())
+        .ok()
+        .flatten()
+        .map(|t| to_vec(&t).unwrap())
+}
+
+fn escaped_node(n: u64) -> String {
+    let mut prefix = String::new();
+    for (j, b) in (if n & 32 == 0 { b"node " } else { b"nodeX" })
+        .iter()
+        .enumerate()
+    {
+        if n & (1 << j) == 0 {
+            prefix.push(*b as char)
+        } else {
+            prefix.push_str(&format!(r"\u{b:04x}"))
+        }
+    }
+    format!(
+        r#"{{"node":{{"subject":"{prefix}{n}","node":{n},"mount":{{"site":1,"keys":[]}},"declared":null,"mounted":null,"handler":null}}}}"#
+    )
+}
+
+fn large_maps() -> usize {
+    let mut largest = 0;
+    for size in [5000, 10000, 20000] {
+        let mut src = String::from(r#"{"text":"","findings":[],"result":{"#);
+        for j in 0..size {
+            src.push_str(&format!(r#""k{j:05}":{j},"#));
+        }
+        src.push_str(r#""\u006b00001":true}}"#);
+        let mut tape = vec![0; src.len()];
+        let mut dst = vec![0; src.len() + 32];
+        let now = std::time::Instant::now();
+        let rust = typed::<OpenVerdict>(&src).unwrap();
+        let rust_time = now.elapsed();
+        let now = std::time::Instant::now();
+        let n = k::sa_encode(41, src.as_bytes(), &mut tape, &mut [], &mut [], &mut dst).unwrap();
+        let k_time = now.elapsed();
+        assert_eq!(n, rust.len() as i64, "map {size}");
+        assert_eq!(&dst[..n as usize], rust, "map {size}");
+        println!("map {size} keys Rust {rust_time:?} K {k_time:?}");
+        largest = size;
+    }
+    largest
+}
+
+fn main() {
+    let large_keys = large_maps();
+    let (mut typed_ok, mut escaped) = (0, 0);
+    let mut seed = 0x5eed123456789abcu64;
+    let (mut count, mut accepted, mut parsed) = (0, 0, 0);
+    let mut tape = [0; 4096];
+    let mut dst = [0; 4096];
+    let mut row = [0; 4096];
+    let mut nodes = [0; 256];
+    let mut text = [0; 1024];
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let b = (seed >> 32) as u8;
+        let id = match i % 9 {
+            0 => format!("+{seed}.+{seed:020X}"),
+            1 => format!("0{seed}.{:x}", seed as u128 + u64::MAX as u128),
+            2 => format!("{seed}0.{seed:x}"),
+            3 => format!("{seed}.{}", char::from(b)),
+            4 => format!(".{seed}.0"),
+            5 => format!("{}.{seed:x}", char::from(b)),
+            _ => checkpoint(seed, seed.rotate_left(13)),
+        };
+        let mut pair = [0; 2];
+        let ok = k::sa_parse(id.as_bytes(), &mut pair).unwrap();
+        assert_eq!(
+            ok.then_some((pair[0], pair[1])),
+            parse_checkpoint(&id),
+            "case {i} {id:?}"
+        );
+        parsed += usize::from(ok);
+        let s = document(i, seed);
+        let mut rest = &s[..];
+        let answer = receive::<Value>(&mut rest);
+        let line = &s[..s.len() - rest.len()];
+        assert_eq!(
+            k::sa_next(0, &s).unwrap(),
+            line.len() as i64,
+            "case {i} {s:?}"
+        );
+        let fill = k::sa_fill(0, 0, &s, &mut dst).unwrap();
+        assert_eq!(fill & 0xffffffff, line.len() as u64, "case {i} {s:?}");
+        assert_eq!(&dst[..line.len()], line, "case {i} {s:?}");
+        let status = match &answer {
+            Ok(Some(_)) => 1,
+            Ok(None) => 0,
+            Err(_) => -2,
+        };
+        assert_eq!(k::sa_receive(line).unwrap(), status, "case {i} {s:?}");
+        let len = k::sa_encode(6, line, &mut tape, &mut nodes, &mut text, &mut dst).unwrap();
+        if let Ok(Some(value)) = answer {
+            accepted += 1;
+            let bytes = to_vec(&value).unwrap();
+            assert!(len >= 0, "case {i} {s:?} {len}");
+            assert_eq!(&dst[..len as usize], bytes, "case {i} {s:?}");
+        } else {
+            assert_eq!(len, -2, "case {i} {s:?}");
+        }
+
+        let name = match i % 5 {
+            0 => String::new(),
+            1 => format!("a\n{seed}\t\"\\🍀"),
+            _ => format!("{}-{seed}", char::from(b)),
+        };
+        let input = match i % 7 {
+            0 => Input::Open { url: name.clone() },
+            1 => Input::Press {
+                target: name.clone(),
+            },
+            2 => Input::Edit {
+                token: name.clone(),
+            },
+            3 => Input::Back,
+            4 => Input::Deliver {
+                ticket: seed,
+                reply: name.clone(),
+            },
+            5 => Input::Type {
+                target: name.clone(),
+                text: id.clone(),
+            },
+            _ => Input::Other { kind: name.clone() },
+        };
+        let turn = Recorded {
+            turn: seed,
+            checkpoint: id,
+            input,
+            arrival: None,
+            handler: Handler::Router,
+            writes: vec![],
+            issued: vec![],
+            cancelled: vec![],
+            completed: None,
+            commit: Commit::Accepted,
+            url: name.clone(),
+            revisions: Revisions::default(),
+            mounted: vec![],
+            unmounted: vec![],
+        };
+        let src = to_vec(&turn).unwrap();
+        let n = k::sa_cite(&src, &mut dst).unwrap();
+        assert!(n >= 0, "case {i} {turn:?}");
+        assert_eq!(
+            &dst[..n as usize],
+            to_vec(&Cited::of(&turn)).unwrap(),
+            "case {i} {turn:?}"
+        );
+        let n = k::sa_render(4, &src, &mut row, &mut dst).unwrap();
+        assert!(n >= 0, "case {i} {turn:?}");
+        assert_eq!(
+            &dst[..n as usize],
+            turn.to_string().as_bytes(),
+            "case {i} {turn:?}"
+        );
+        let mut wire = Vec::new();
+        send(&mut wire, &turn).unwrap();
+        let n = k::sa_send(&src, &mut dst).unwrap();
+        assert!(n >= 0, "case {i} {turn:?}");
+        assert_eq!(&dst[..n as usize], wire, "case {i} {turn:?}");
+        let mut v = format!(
+            r#"{{"text":{},"result":[{seed},{{"b":null,"a":true}}],"findings":[]}}"#,
+            serde_json::to_string(&name).unwrap()
+        )
+        .into_bytes();
+        match i % 13 {
+            0 => v.insert(seed as usize % v.len(), b),
+            1 => v.truncate(seed as usize % v.len()),
+            2 => v[8] = b,
+            _ => {}
+        }
+        let expected = from_slice::<OpenVerdict>(&v).map(|x| to_vec(&x).unwrap());
+        let n = k::sa_encode(41, &v, &mut tape, &mut nodes, &mut text, &mut dst).unwrap();
+        match expected {
+            Ok(bytes) => {
+                assert!(n >= 0, "case {i} {v:?}");
+                assert_eq!(&dst[..n as usize], bytes, "case {i} {v:?}");
+            }
+            Err(_) => assert_eq!(n, -2, "case {i} {v:?}"),
+        }
+        let (kind, src) = positional(seed);
+        let expected = match kind {
+            10 => typed::<Request>(&src),
+            49 => typed::<Ended>(&src),
+            77 => typed::<Noded>(&src),
+            39 => typed::<DeliveryReport>(&src),
+            75 => typed::<ProvenanceExpired>(&src),
+            40 => typed::<WorkHandle>(&src),
+            41 => typed::<OpenVerdict>(&src),
+            _ => unreachable!(),
+        };
+        let n = k::sa_encode(
+            kind,
+            src.as_bytes(),
+            &mut tape,
+            &mut nodes,
+            &mut text,
+            &mut dst,
+        )
+        .unwrap();
+        if let Some(bytes) = expected {
+            assert_eq!(n, bytes.len() as i64, "case {i} kind {kind} {src}");
+            assert_eq!(&dst[..n as usize], bytes, "case {i} kind {kind} {src}");
+            typed_ok += 1;
+        } else {
+            assert_eq!(n, -2, "case {i} kind {kind} {src}");
+        }
+        let src = escaped_node(seed);
+        let bytes = from_slice::<Why>(src.as_bytes()).unwrap().to_string();
+        let n = k::sa_render(6, src.as_bytes(), &mut row, &mut dst).unwrap();
+        assert_eq!(n, bytes.len() as i64, "case {i} {src}");
+        assert_eq!(&dst[..n as usize], bytes.as_bytes(), "case {i} {src}");
+        escaped += 1;
+        count += 1;
+    }
+    println!(
+        "cases={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys}",
+        count - typed_ok
+    );
+}

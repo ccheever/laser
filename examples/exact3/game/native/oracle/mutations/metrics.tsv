@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+metrics.lsrk	7	1	<	<=	refused	2	for i in 0..<hist.len:
+metrics.lsrk	10	1	u32_to_f64(count)>=threshold	true	refused	14	if u32_to_f64(count)>=threshold: return f32_to_bits(f64_to_f32(u32_to_f64(i)))
+metrics.lsrk	10	1	u32_to_f64(count)>=threshold	false	refused	12	if u32_to_f64(count)>=threshold: return f32_to_bits(f64_to_f32(u32_to_f64(i)))
+metrics.lsrk	10	1	>=	>	refused	15	if u32_to_f64(count)>=threshold: return f32_to_bits(f64_to_f32(u32_to_f64(i)))
+metrics.lsrk	17	1	>	>=	refused	15	if size==0 or size>as_u64(rgba.len/4): return 1
+metrics.lsrk	17	1	==	!=	refused	13	if size==0 or size>as_u64(rgba.len/4): return 1
+metrics.lsrk	17	1	size==0 or size>as_u64(rgba.len/4)	false	refused	14	if size==0 or size>as_u64(rgba.len/4): return 1
+metrics.lsrk	17	1	or	and	refused	15	if size==0 or size>as_u64(rgba.len/4): return 1
+metrics.lsrk	17	1	size==0 or size>as_u64(rgba.len/4)	true	refused	8	if size==0 or size>as_u64(rgba.len/4): return 1
+metrics.lsrk	18	1	<	<=	refused	15	if bits.len<8: return 2
+metrics.lsrk	18	1	bits.len<8	true	refused	8	if bits.len<8: return 2
+metrics.lsrk	18	1	bits.len<8	false	refused	13	if bits.len<8: return 2
+metrics.lsrk	26	1	<	<=	refused	2	for y in 0..<height:
+metrics.lsrk	27	1	<	<=	refused	2	for x in 0..<width:
+metrics.lsrk	28	2	+	-	refused	19	let i=(y*width+x)*4
+metrics.lsrk	30	2	+	-	refused	16	let g=as_u32(rgba[i+1])
+metrics.lsrk	31	2	+	-	refused	16	let b=as_u32(rgba[i+2])
+metrics.lsrk	32	1	r==255 and g==255 and b==255	false	refused	15	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	1	==	!=	refused	13	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	1	and	or	refused	13	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	1	r==255 and g==255 and b==255	true	refused	14	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	1	and	or	refused	13	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	1	==	!=	refused	14	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	1	==	!=	refused	16	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	32	2	+	-	refused	15	if r==255 and g==255 and b==255: clipped=clipped+1
+metrics.lsrk	33	2	+	-	refused	16	let luma=0.2126*u32_to_f64(r)+0.7152*u32_to_f64(g)+0.0722*u32_to_f64(b)
+metrics.lsrk	33	2	+	-	refused	17	let luma=0.2126*u32_to_f64(r)+0.7152*u32_to_f64(g)+0.0722*u32_to_f64(b)
+metrics.lsrk	35	1	>=	>	SURVIVED	13	if luma-u32_to_f64(bin)>=0.5: bin=bin+1
+metrics.lsrk	35	1	luma-u32_to_f64(bin)>=0.5	true	refused	14	if luma-u32_to_f64(bin)>=0.5: bin=bin+1
+metrics.lsrk	35	1	luma-u32_to_f64(bin)>=0.5	false	refused	14	if luma-u32_to_f64(bin)>=0.5: bin=bin+1
+metrics.lsrk	35	2	+	-	refused	15	if luma-u32_to_f64(bin)>=0.5: bin=bin+1
+metrics.lsrk	35	2	-	+	refused	18	if luma-u32_to_f64(bin)>=0.5: bin=bin+1
+metrics.lsrk	37	2	+	-	refused	16	sum=sum+luma
+metrics.lsrk	38	1	x<half	true	refused	13	if x<half: left=left+luma
+metrics.lsrk	38	1	<	<=	refused	16	if x<half: left=left+luma
+metrics.lsrk	38	1	x<half	false	refused	13	if x<half: left=left+luma
+metrics.lsrk	39	2	+	-	refused	16	else: right=right+luma
+metrics.lsrk	49	1	n>0	false	refused	15	if n>0: bits[6]=f32_to_bits(f64_to_f32(left/u32_to_f64(n)))
+metrics.lsrk	49	1	n>0	true	refused	12	if n>0: bits[6]=f32_to_bits(f64_to_f32(left/u32_to_f64(n)))
+metrics.lsrk	49	1	>	>=	refused	15	if n>0: bits[6]=f32_to_bits(f64_to_f32(left/u32_to_f64(n)))

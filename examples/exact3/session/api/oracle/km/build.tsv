@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	65	1	==	!=	refused	27	if installed<s.len and s[installed]==116: flag=1
+build.lsrk	90	1	sa_some(s:, p: previous)	false	refused	48	if sa_some(s:, p: previous): n=sa_pack_text(s:, pos: previous, edit row:, at: n)
+build.lsrk	93	1	sa_some(s:, p: publication)	false	refused	40	if sa_some(s:, p: publication): n=sa_pack_publication(s:, obj: publication, edit row:, at: n)
+build.lsrk	95	1	<	<=	timeout	156	while step<s.len:
+build.lsrk	113	1	>	>=	refused	34	if n>row.len: return SA_FAIL
+build.lsrk	113	1	n>row.len	false	refused	26	if n>row.len: return SA_FAIL

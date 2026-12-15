@@ -1,0 +1,50 @@
+// Append a stage extension to the final normal Unix component. Empty
+// components and a terminal "." are skipped. A parent is never a file.
+fn fh_core_stage_end(path: Slice[u8]) -> u32:
+	facets fuel
+	var first: u32=0
+	var last: u32=0
+	for i in 0..<path.len:
+		if path[i]==47:
+			first=i+1
+		else:
+			if i!=first or path[i]!=46: last=i+1
+	return last
+
+// Returns the exact required byte count without a terminator. No prefix
+// is published on shortage. Non-UTF8 names are ordinary Unix byte strings.
+@export_abi
+pub fn fh_stage_path(path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let end=fh_core_stage_end(path)
+	var base: u32=0
+	var dot=end
+	for i in 0..<end:
+		if path[i]==47:
+			base=i+1
+			dot=end
+		else:
+			if i>base and path[i]==46: dot=i
+	var keep=dot
+	var add: u32=6
+	if end==0 or (end-base==2 and path.eq_at(base,b"..")):
+		keep=path.len
+		add=0
+	else:
+		// Replacing the extension in "..x" leaves the parent component.
+		if end==path.len and dot-base==1 and dot!=end and path[base]==46:
+			keep=dot+1
+			add=0
+	let need=as_u64(keep)+as_u64(add)
+	if need>as_u64(dst.len): return need
+	for i in 0..<keep:
+		dst[i]=path[i]
+	if add!=0:
+		dst[keep]=46
+		dst[keep+1]=115
+		dst[keep+2]=116
+		dst[keep+3]=97
+		dst[keep+4]=103
+		dst[keep+5]=101
+	return need

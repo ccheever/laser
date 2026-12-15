@@ -182,7 +182,7 @@ fn portable(raw: &str) -> Result<(String, compact::SourceMap)> {
 
 pub(super) fn kernel_module(raw: &str) -> Result<(IrModule, Vec<Sig>)> {
     let (src, map) = portable(raw)?;
-    let mut m = elaborate_source("kernel", &src);
+    let mut m = elaborate_k("kernel", &src, &[], None).0;
     super::check::diagnose(&m, &map)?;
     // @ref LLP 0036.000#kernel-selection — an ABI export without pub is
     // for native libraries. Keep its body for effects and certification.
@@ -195,7 +195,7 @@ pub(super) fn kernel_module(raw: &str) -> Result<(IrModule, Vec<Sig>)> {
 
 pub(super) fn standalone(raw: &str, entry: &str) -> Result<(IrModule, Sig)> {
     let (src, map) = portable(raw)?;
-    let mut m = elaborate_source("program", &src);
+    let mut m = elaborate_k("program", &src, &[], None).0;
     super::check::diagnose(&m, &map)?;
     select_entry(&mut m, entry)?;
     let mut api = validate(&m, Kind::Standalone)?;
@@ -326,7 +326,7 @@ pub(super) fn app_module(
         let selected = row.names.iter().map(|s| (*s).to_owned()).collect();
         edges.push((iface, selected, Span::default()));
     }
-    let (mut m, used) = elaborate_source_with_imports("@caller", &src, &edges);
+    let (mut m, used) = elaborate_k("@caller", &src, &edges, None);
     super::check::diagnose(&m, &map)?;
     if let Some(entry) = entry {
         select_entry(&mut m, entry)?;

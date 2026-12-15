@@ -1,0 +1,282 @@
+@export_abi
+pub fn gs_travel_valid(x, y: f64) -> bool:
+	let bound: f64=9007199254740992.0
+	return x>=-bound and x<=bound and y>=-bound and y<=bound
+
+fn gs_pair(a, b: f64) -> GsPair:
+	var x=a
+	var y=b
+	if (f64_to_bits(a)&9223372036854775807)<(f64_to_bits(b)&9223372036854775807):
+		x=b
+		y=a
+	let total=x+y
+	return GsPair(high: total, low: y-(total-x))
+
+// The last slot contains the high term. A push requires one spare word.
+// Keep every nonzero rounding error in increasing magnitude.
+@export_abi
+pub fn gs_sum_add(edit terms: Slice[f64], n: u32, value: f64) -> u32:
+	facets fuel
+	if n==0 or n>=terms.len: return 0
+	if value==0.0: return n
+	var v=value
+	var end: u32=0
+	for i in 0..<n:
+		let p=gs_pair(a: v, b: terms[i])
+		v=p.high
+		if p.low!=0.0:
+			terms[end]=p.low
+			end=end+1
+	terms[end]=v
+	return end+1
+
+fn gs_leading(terms: Slice[f64]) -> GsPair:
+	facets fuel
+	var high: f64=0.0
+	var i=terms.len
+	while i>0:
+		i=i-1
+		let p=gs_pair(a: high, b: terms[i])
+		if p.low!=0.0: return p
+		high=p.high
+	return GsPair(high:, low: 0.0)
+
+@export_abi
+pub fn gs_grid(terms: Slice[f64]) -> i32:
+	facets fuel
+	let p=gs_leading(terms)
+	return gs_units(bits: f64_to_bits(p.high), away: false) - gs_tie(p)
+
+fn gs_tie(p: GsPair) -> i32:
+	let value=p.high*64.0
+	if p.low>=0.0 or value<=-2147483648.0 or value>=2147483647.0: return 0
+	var floor=i32_to_f64(f64_to_i32_sat(value))
+	if value<floor: floor=floor-1.0
+	if value-floor==0.5: return 1
+	return 0
+
+fn gs_rem(x, y: f64) -> f64:
+	return f64_from_bits(base_fmod(x: f64_to_bits(x), y: f64_to_bits(y)))
+
+@export_abi
+pub fn gs_sum_part(terms: Slice[f64], low: bool) -> f64:
+	facets fuel
+	let p=gs_leading(terms)
+	if low: return p.low
+	return p.high
+
+@export_abi
+pub fn gs_product(edit terms: Slice[f64], n: u32, x, y: f64) -> u32:
+	facets fuel
+	if n==0 or n>terms.len or terms.len-n<2: return 0
+	let sx=134217729.0*x
+	let sy=134217729.0*y
+	let a=sx-(sx-x)
+	let c=sy-(sy-y)
+	let b=x-a
+	let d=y-c
+	let product=x*y
+	let err=(((a*c-product)+a*d)+b*c)+b*d
+	let m=gs_sum_add(edit terms:, n:, value: err)
+	return gs_sum_add(edit terms:, n: m, value: product)
+
+fn gs_line(p: GsPair, distance: f64) -> i32:
+	if p.high>distance or (p.high==distance and p.low>=0.0): return 1
+	if p.high< -distance or (p.high== -distance and p.low<=0.0): return -1
+	return 0
+
+// The old travel remains live until the caller publishes the returned prefix.
+// Zero is no step. A signed nonzero prefix length also gives the wheel sign.
+@export_abi
+pub fn gs_step(terms: Slice[f64], distance: f64, edit rest: Slice[f64]) -> i64:
+	facets fuel
+	if not (distance>0.0) or rest.len<3 or terms.len>rest.len-3: return 4294967296
+	let sign=gs_line(p: gs_leading(terms), distance:)
+	if sign==0: return 0
+	rest[0]=0.0
+	var n: u32=1
+	for i in 0..<terms.len:
+		let rem=gs_rem(x: terms[i], y: distance)
+		n=gs_sum_add(edit terms: rest, n:, value: rem)
+	// Each reduced input has magnitude below distance. At most one
+	// whole step per term can remain, then one pass returns the tail.
+	for pass in 0..<terms.len+1:
+		let lead=gs_leading(rest.take(n))
+		let side=gs_line(p: lead, distance:)
+		if side==0:
+			return gs_finish_step(edit rest:, n:, sign:, high: lead.high, distance:)
+		n=gs_sum_add(edit terms: rest, n:, value: (0.0-i32_to_f64(side))*distance)
+		if n==0: return 4294967296
+	return 4294967296
+
+// Native wheel distances outside the exact interval use the same power
+// of two for both coordinates and the unit. Tag 1 adds lines, 2 pixels,
+// 3 settles the old pixel expansion before changing units. Tag 0 refuses.
+record GsWheelAdd:
+	x: f64
+	y: f64
+	unit: f64
+	tag: u32
+
+@export_abi
+pub fn gs_wheel_add(x, y, distance, held: f64) -> GsWheelAdd:
+	var a=GsWheelAdd(x:, y:, unit: distance, tag: 0)
+	if not gs_travel_valid(x:, y:): return a
+	if not (distance>0.0) or f64_to_bits(distance)>=9218868437227405312: return a
+	if distance<f64_from_bits(4372995238176751616) or distance>9007199254740992.0:
+		var exponent=f64_to_bits(distance)>>52
+		if exponent<1: exponent=1
+		if exponent>2045: exponent=2045
+		let scale=f64_from_bits((2046-exponent)<<52)
+		a.x=x*scale
+		a.y=y*scale
+		a.unit=distance*scale
+		if not gs_travel_valid(x: a.x, y: a.y): return a
+	a.tag=1
+	if a.unit!=1.0:
+		a.tag=2
+		if held!=0.0 and held!=a.unit: a.tag=3
+	return a
+
+// Two-word factor keys. First equal pair wins, signed zeros compare equal.
+// New keys occupy the next spare slot. Return its one-based row number.
+@export_abi
+pub fn gs_source(edit keys: Slice[f64], n: u32, x, y: f64) -> u32:
+	facets fuel
+	if n>keys.len/2: return 0
+	for i in 0..<n:
+		if keys[i*2]==x and keys[i*2+1]==y: return i+1
+	if n==keys.len/2: return 0
+	keys[n*2]=x
+	keys[n*2+1]=y
+	return n+1
+
+// 1 multiplies a scaled source, 2 divides native travel, 3 settles
+// pixels with the residual product before a change of distance.
+@export_abi
+pub fn gs_merge_source(edit dst: Slice[f64], n: u32, src: Slice[f64], unit_size: f64, op: u32) -> u32:
+	facets fuel
+	if op<1 or op>3 or n==0 or n>dst.len: return 0
+	if src.len>(dst.len-n)/5: return 0
+	var end=n
+	for i in 0..<src.len:
+		let p=src[i]
+		if op==1:
+			end=gs_product(edit terms: dst, n: end, x: p, y: unit_size)
+		else:
+			let q=p/unit_size
+			end=gs_sum_add(edit terms: dst, n: end, value: q)
+			if op==3:
+				var residual: FixedArray[f64, 4]=fixed_new()
+				let m=gs_sum_add(edit terms: residual.as_mut_slice(), n: 1, value: p)
+				let next=gs_product(edit terms: residual.as_mut_slice(), n: m, x: -q, y: unit_size)
+				for j in 0..<next:
+					end=gs_sum_add(edit terms: dst, n: end, value: residual[j]/unit_size)
+	return end
+
+// Scaled displacement and source-table iterators are distinct from
+// accumulated line and pixel residuals. Each request borrows two sums.
+// A read leaves both tables intact. A flush releases them after stepping.
+record GsWheelFlow:
+	distance: f64
+	scaled: u32
+	native: u32
+	read: u32
+	at: u32
+	effect: u32
+
+@export_abi
+pub fn gs_wheel_next(edit flow: GsWheelFlow) -> u32:
+	if flow.effect==1 or flow.effect==2: flow.at=flow.at+1
+	if flow.effect<2:
+		if flow.at<flow.scaled:
+			flow.effect=1
+			return 1
+		flow.at=0
+	if flow.read!=0:
+		if flow.at<flow.native: flow.effect=2
+		else: flow.effect=3
+	else if flow.distance==0.0: flow.effect=4
+	else: flow.effect=5
+	return flow.effect
+
+@export_abi
+pub fn gs_wheel_flow(distance: f64, scaled, native: u32, read: bool) -> GsWheelFlow:
+	var flow=GsWheelFlow(distance:, scaled:, native:, read: 0, at: 0, effect: 0)
+	if read: flow.read=1
+	let _=gs_wheel_next(edit flow:)
+	return flow
+
+@export_abi
+pub fn gs_wheel_axis(terms: Slice[f64]) -> u32:
+	facets fuel
+	let p=gs_leading(terms)
+	return f32_to_bits(f64_to_f32(p.high))
+
+@export_abi
+pub fn gs_admit_wheel(canvas, locked, bound, enabled, pending: bool, x, y, fx, fy: f64) -> u32:
+	if canvas and not bound: return 0
+	if not canvas and not locked: return 0
+	if not gs_travel_valid(x:, y:): return 194
+	if not gs_travel_valid(x: fx, y: fy) or fx<0.0 or fy<0.0: return 194
+	if not enabled: return 195
+	if pending or x!=0.0 or y!=0.0: return 2
+	return 1
+
+@export_abi
+pub fn gs_device_playing(supplied, active: bool) -> bool:
+	return not supplied and active
+
+@export_abi
+pub fn gs_device_advancing(ticks: u64) -> bool:
+	return ticks!=0
+
+@export_abi
+pub fn gs_device_epoch(installed, replace: bool, epoch: u32) -> u32:
+	if not installed: return 0
+	if replace: return epoch+%1
+	return epoch
+
+@export_abi
+pub fn gs_paused_withdraw(restored, paused: bool) -> bool:
+	return restored and paused
+
+@export_abi
+pub fn gs_travel_events(x, y: i32, wheel, scroll, wants: bool) -> u32:
+	var requests: u32=0
+	if x!=0 or y!=0: requests=1
+	if wheel and scroll:
+		requests=requests|2
+		if wants: requests=requests|4
+	return requests
+
+@export_abi
+pub fn gs_wheel_events(x, y: u32, sx, sy: i32) -> u32:
+	var requests: u32=0
+	if ((x|y)&2147483647)!=0: requests=1
+	if sx!=0 or sy!=0: requests=requests|2
+	return requests
+
+// Request bits in order: release lock, clear motion and scroll, restart
+// the capture at its tick, set due. The existing due bit survives withdraw.
+@export_abi
+pub fn gs_reset_travel(replace, due: bool) -> u32:
+	if replace: return 15
+	if due: return 11
+	return 3
+
+@export_abi
+pub fn gs_wants_device(active, pointer, wants_pointer, wants_wheel: bool) -> bool:
+	if not active: return false
+	if pointer: return wants_pointer
+	return wants_wheel
+
+// Only a successful final correction publishes a prefix. A full buffer
+// is distinct from a zero step, which retains the previous expansion.
+fn gs_finish_step(edit rest: Slice[f64], n: u32, sign: i32, high, distance: f64) -> i64:
+	facets fuel
+	var count=n
+	if high*i32_to_f64(sign)<0.0:
+		count=gs_sum_add(edit terms: rest, n:, value: i32_to_f64(sign)*distance)
+	if count==0: return 4294967296
+	return as_i64(count)*as_i64(sign)

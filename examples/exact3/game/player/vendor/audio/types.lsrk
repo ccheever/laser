@@ -1,0 +1,68 @@
+// Portable ABI rows. IDs, tick and sample coordinates occupy full words.
+// Float fields in persistent rows use their low 32 bits.
+record GaMode:
+	hz: f32
+	decay: f32
+	gain: f32
+
+record GaQuotient:
+	hi: u64
+	lo: u64
+	valid: u32
+
+record GaWide:
+	hi: u64
+	lo: u64
+
+record GaPair:
+	l: f32
+	r: f32
+
+record GaTrack:
+	value: f32
+	goal: f32
+	start: u64
+	ticks: u32
+	curve: u32
+	phase: u32
+
+record GaPass:
+	low: f32
+	high: f32
+	prev: f32
+
+record GaSource:
+	kind: u32
+	stereo: bool
+	base: u32
+	frames: u64
+	ratio: f64
+	hz: f32
+	attack: u64
+	decay: u64
+	sustain: f32
+	release: u64
+	length: u64
+	low: f32
+	high: f32
+
+record GaRamp:
+	l: f32
+	r: f32
+	left: u32
+	length: u32
+
+record GaFrame:
+	position: u64
+	noise: u32
+	l: f32
+	r: f32
+
+record GaSegment:
+	first: u64
+	tick: u64
+	start: u64
+	length: u64
+	n: u32
+	rate: u32
+	seed: u32

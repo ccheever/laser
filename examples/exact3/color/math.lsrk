@@ -22,7 +22,8 @@ fn color_pow(x,y: f64) -> f64:
 	if x==0.0: return 0.0
 	if x==1.0: return 1.0
 	if color_magnitude(x)==inf: return inf
-	if x<0.0 or x!=x: return f64_from_bits(0x7ff8000000000000)
+	if x!=x: return x+x
+	if x<0.0: return (x-x)/(x-x)
 	var ax=x
 	var n: i32=0
 	if ax<f64_from_bits(0x0010000000000000):
@@ -105,10 +106,16 @@ fn color_exp(v: f64) -> f64:
 	return color_scale(v: 1.0+(x*c/(2.0-c)-lo+hi),n: k)
 
 fn color_log(v: f64) -> f64:
-	let raw=f64_to_bits(v)
+	var raw=f64_to_bits(v)
 	if raw>=0x7ff0000000000000: return v
+	// Normalize positive subnormals before extracting the exponent.
+	var adjust: i64=0
+	if raw<0x0010000000000000:
+		if raw==0: return f64_from_bits(0xfff0000000000000)
+		raw=f64_to_bits(v*18014398509481984.0)
+		adjust=54
 	let hx=as_u32(raw>>32)+(0x3ff00000-0x3fe6a09e)
-	let k=i64_to_f64(as_i64(hx>>20)-1023)
+	let k=i64_to_f64(as_i64(hx>>20)-1023-adjust)
 	let x=f64_from_bits((as_u64((hx&0xfffff)+0x3fe6a09e)<<32)|(raw&0xffffffff))
 	let f=x-1.0
 	let half=0.5*f*f
@@ -144,6 +151,7 @@ fn color_fits_cube(q,m: u64,shift: u32) -> bool:
 	return (sq*%q)==0
 
 fn color_cbrt(x: f64) -> f64:
+	if x!=x: return x+x
 	var a=color_magnitude(x)
 	if a==0.0 or not (a<f64_from_bits(0x7ff0000000000000)): return x
 	var bias=682

@@ -1,0 +1,66 @@
+# Keys experiment
+
+The wire format sorts names as UTF-8 and selection words as u32. The
+pair 1 and 256 catches a bytewise word comparison. Each row's fixed
+overhead is 48 bytes. Successful decode returns the first remaining
+byte. The host materializes the public BTreeMap only after the K
+prefix check, so an invalid row cannot publish a partial map. Rust still
+owns the map, lookup and the builder's conflicting provenance logic.
+
+The 337 vectors include 189 byte-range token checks against the original
+Rust lexer and 44 namespace outcomes with and without the deliberate
+scope error. The first release-mode oracle could not call assemble_seeded
+(E0599). The differential now builds Rust under the pinned dev profile.
+The timing still uses release. A for loop ending at slots*4 failed the
+Lean cutpoint check. A typed local for the same bound fixed both packing
+and reading. The Wasm check also caught a replay loop with a dynamic
+end expression after all three native arms agreed.
+
+The K assembler borrows the text and output and retains no heap state.
+The input-independent prelude occupies 4,720 bytes. Scope rewriting
+uses an eight-byte span and one flag per token, plus output storage.
+The two passes copy only into a buffer large enough to hold the answer.
+Searching the declaration flags for every word is quadratic in token
+count. Profile long declarations before adopting that tradeoff. The
+small fixed pack uses 32 bytes per slot plus a four-byte step mask.
+The current Rust adapter copies input floats to preserve raw bits.
+
+The no-reviewer and no-remote lane instructions leave Astra 6.3,
+Fable and Neon open. No independent confirmation is claimed.
+
+Each of 24 directed mutations failed by output. The generated audit
+tried 237 mutations, rejected 232 and left five equivalent changes.
+The constant prelude has zero eligible sites. The reasons appear in
+mutation-survivors.tsv. Use kmutate with --root . and the command
+`python3 oracle/mutate.py keys WORK` from the crate root. WORK is
+the absolute path reported by a smoke run.
+
+In 21 paired timings after three warmups, 3,000 assemblies alternating
+ordinary and timed modules produced identical checksums in each arm.
+K took 42.78% less time than shipping Rust (95% bootstrap interval
+42.43 to 43.07% less) but 245.04% more than Rust given the same
+prebuilt string (239.59 to 246.54% more). The control reserves output
+capacity and copies strings with known UTF-8. K calls the generated
+binding twice to query length and then fill a zeroed Vec. The adapter
+also validates the UTF-8 it receives. Profile those costs before
+considering adoption. The results are in oracle/paired.csv.
+
+The release generator uses seed 849153312. It checked one million
+tables, of which 380,634 decoded and 619,366 failed. It checked one
+million token streams, namespace expansions, assemblies and pairs of
+hashes as well. The process keeps 4,096 static snippet strings because
+the public constructor accepts only static source. The earlier overlay
+passed the original hourly baked test with a separate archive that
+omitted both text units. The fixture checked the link map, scanned
+objects and the executable, and matched the production selections.
+The two profiles still need Rust macros at downstream call sites.
+
+## Direct validator inputs
+
+A per-test call trace distinguished the four track tests that use
+Shader::assemble from the three that inspect literal typing or call
+Naga directly. The generated differential now includes the exact
+typed and untyped constant definitions and TRACK_WGSL. It compares
+assembly bytes and every token range with Rust for all three. The
+unmodified tests still check the evaluator result. This provides
+no evidence of a K implementation of Naga.

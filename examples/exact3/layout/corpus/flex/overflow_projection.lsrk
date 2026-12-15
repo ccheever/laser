@@ -1,0 +1,40 @@
+// overflow_projection.rs, projected. Fastest axis last.
+@export_abi
+pub fn lc_flex_projected(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<5: return false
+	row[0]=as_i32((index/16))
+	row[1]=as_i32((index/8)%2)
+	row[2]=as_i32((index/4)%2)
+	row[3]=0
+	if index%4==1: row[3]=7
+	if index%4==3: row[3]=7
+	row[4]=0
+	if index%4==2: row[4]=5
+	if index%4==3: row[4]=5
+	return true
+
+fn lcf_projection(edit w: Slice[i32], index: u32) -> u32:
+	var p: FixedArray[i32,5]=fixed_new()
+	if not lc_flex_projected(index:, edit row: p.as_mut_slice()): return 0
+	var size: i32=31
+	if p[2]==1: size=281
+	let root=lcg_box(edit w:, width: size, height: size)
+	let display=b"\x02\x05\x07"
+	let tag=as_i32(display[as_u32(p[0])])
+	let _=lcg_put(edit w:, id: root, key: 0, t: tag, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: p[1], a: 0)
+	let child=lcg_box(edit w:, width: p[3], height: p[4])
+	let _=lcg_put(edit w:, id: child, key: 1, t: 2, a: 0)
+	if p[2]==1:
+		let _=lcg_put(edit w:, id: root, key: 21, t: 0, a: 17)
+		let _=lcg_put(edit w:, id: child, key: 25, t: 1, a: -16)
+	else:
+		if p[1]==1:
+			let _=lcg_put(edit w:, id: root, key: 22, t: 0, a: 3)
+			let _=lcg_put(edit w:, id: child, key: 26, t: 1, a: -2)
+		else:
+			let _=lcg_put(edit w:, id: root, key: 20, t: 0, a: 3)
+			let _=lcg_put(edit w:, id: child, key: 24, t: 1, a: -2)
+	let _=lcg_attach(edit w:, parent: root, child: child)
+	return root

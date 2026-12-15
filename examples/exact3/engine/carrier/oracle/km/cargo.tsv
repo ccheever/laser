@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cargo.lsrk	5	1	table==0 or e[table]>4	true	refused	10	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	>	>=	SURVIVED	8	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	==	!=	refused	9	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	table==0 or e[table]>4	false	refused	9	if table==0 or e[table]>4: return pos
+cargo.lsrk	8	1	!=	==	refused	9	while dep!=0:
+cargo.lsrk	10	1	!=	==	refused	8	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	and	or	refused	9	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	path!=0 and e[path]==14	true	refused	9	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	==	!=	refused	8	if path!=0 and e[path]==14:
+cargo.lsrk	14	1	==	!=	SURVIVED	9	if p==STYLE_BAD: return p
+cargo.lsrk	14	1	p==STYLE_BAD	false	refused	9	if p==STYLE_BAD: return p
+cargo.lsrk	30	1	<	<=	refused	8	if count<0: return STYLE_BAD
+cargo.lsrk	30	1	count<0	true	refused	8	if count<0: return STYLE_BAD
+cargo.lsrk	30	1	count<0	false	refused	9	if count<0: return STYLE_BAD
+cargo.lsrk	32	1	==	!=	refused	8	if mode==0:
+cargo.lsrk	32	1	mode==0	true	refused	9	if mode==0:
+cargo.lsrk	34	1	package==0	false	refused	9	if package==0: return 0
+cargo.lsrk	34	1	package==0	true	refused	9	if package==0: return 0
+cargo.lsrk	36	1	!=	==	refused	10	if name==0 or e[name]!=14: return 0
+cargo.lsrk	36	1	name==0 or e[name]!=14	true	refused	9	if name==0 or e[name]!=14: return 0
+cargo.lsrk	36	1	==	!=	refused	8	if name==0 or e[name]!=14: return 0
+cargo.lsrk	36	1	or	and	refused	9	if name==0 or e[name]!=14: return 0
+cargo.lsrk	36	1	name==0 or e[name]!=14	false	refused	9	if name==0 or e[name]!=14: return 0
+cargo.lsrk	40	1	mode==2	false	refused	9	if mode==2:
+cargo.lsrk	41	1	patch==0	false	refused	9	if patch==0: return 0
+cargo.lsrk	41	1	patch==0	true	refused	8	if patch==0: return 0
+cargo.lsrk	43	1	registry==0	true	refused	9	if registry==0: return 0
+cargo.lsrk	43	1	registry==0	false	refused	9	if registry==0: return 0
+cargo.lsrk	44	1	>	>=	refused	9	if e[registry]>4: return STYLE_BAD-2
+cargo.lsrk	48	1	and	or	SURVIVED	9	if targets!=0 and e[targets]<=4:
+cargo.lsrk	48	1	targets!=0 and e[targets]<=4	false	refused	8	if targets!=0 and e[targets]<=4:
+cargo.lsrk	48	1	targets!=0 and e[targets]<=4	true	refused	8	if targets!=0 and e[targets]<=4:
+cargo.lsrk	48	1	!=	==	refused	9	if targets!=0 and e[targets]<=4:
+cargo.lsrk	53	1	and	or	SURVIVED	8	if patch!=0 and e[patch]<=4:
+cargo.lsrk	53	1	patch!=0 and e[patch]<=4	true	refused	8	if patch!=0 and e[patch]<=4:
+cargo.lsrk	53	1	patch!=0 and e[patch]<=4	false	refused	9	if patch!=0 and e[patch]<=4:
+cargo.lsrk	53	1	!=	==	refused	9	if patch!=0 and e[patch]<=4:
+cargo.lsrk	53	1	<=	<	refused	9	if patch!=0 and e[patch]<=4:
+cargo.lsrk	55	1	j!=0	false	refused	9	while j!=0:
+cargo.lsrk	55	1	!=	==	refused	8	while j!=0:

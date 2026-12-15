@@ -22,6 +22,17 @@ pub fn elaborate_for_width(module_name: &str, src: &str, width: Option<PointerWi
     elaborate_inner(module_name, src, &[], false, width).0
 }
 
+/// @ref LLP 0041.005#closed-calls — K has no implicit host providers.
+/// Preserve the frontend choice through aliases and script entry points.
+pub fn elaborate_k(
+    name: &str,
+    src: &str,
+    imports: &[(ModuleInterface, Vec<String>, Span)],
+    width: Option<PointerWidth>,
+) -> (IrModule, BTreeSet<String>) {
+    elaborate_inner(name, src, imports, true, width)
+}
+
 /// Elaborate a Beam module against imported `.lsri` interfaces, returning the checked `IrModule`
 /// plus the set of actually referenced imported symbol names (for unused-import enforcement).
 pub fn elaborate_source_with_imports(
@@ -67,6 +78,7 @@ fn elaborate_inner(
     elab.seed_imports(imports);
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
+    crate::shared_records::check(&mut module, imports);
     check_tier0(&mut module);
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
@@ -74,6 +86,7 @@ fn elaborate_inner(
     (module, used)
 }
 
+#[derive(Clone)]
 pub(crate) struct FnSigInfo {
     pub(crate) params: Vec<(String, ParamMode, Ty, bool)>,
     pub(crate) ret_ty: Ty,
@@ -97,6 +110,7 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) record_by_name: BTreeMap<String, RecordId>,
     pub(crate) sums: Vec<SumDef>,
     pub(crate) sum_by_name: BTreeMap<String, SumId>,
+    pub(crate) templates: BTreeMap<String, crate::operations::Template>,
     pub(crate) fn_sigs: Vec<FnSigInfo>,
     pub(crate) fn_by_name: BTreeMap<String, FnId>,
     pub(crate) imported_fns: Vec<ImportedFnMeta>,
@@ -124,6 +138,7 @@ impl<'a> Elaborator<'a> {
             record_by_name: BTreeMap::new(),
             sums: Vec::new(),
             sum_by_name: BTreeMap::new(),
+            templates: BTreeMap::new(),
             fn_sigs: Vec::new(),
             fn_by_name: BTreeMap::new(),
             imported_fns: Vec::new(),
@@ -137,11 +152,18 @@ impl<'a> Elaborator<'a> {
     fn seed_imports(&mut self, imports: &[(ModuleInterface, Vec<String>, Span)]) {
         // A type ID only names a slot in its defining module. Allocate all
         // imported slots before interpreting any payload or signature.
+        let mut schemas = BTreeMap::new();
         let mut next_record = 0u32;
         let mut next_sum = 0u32;
         for (iface, syms, _) in imports {
             for sym in syms {
-                if iface.records.contains_key(sym) {
+                if let Some(rec) = iface.records.get(sym) {
+                    if iface.native_slots.is_some()
+                        && rec.defining_mod == iface.name
+                        && rec.name == *sym
+                    {
+                        schemas.insert(sym, rec);
+                    }
                     self.record_by_name
                         .insert(sym.clone(), RecordId(next_record));
                     next_record += 1;
@@ -174,23 +196,34 @@ impl<'a> Elaborator<'a> {
                     | Ty::RootSlot(r)
                     | Ty::Ptr32(r) => {
                         let name = iface.record_names.get(r.0 as usize);
-                        let mapped =
-                            name.and_then(|n| self.record_by_name.get(n))
-                                .map(|&id| match ty {
-                                    Ty::Arena(_) => Ty::Arena(id),
-                                    Ty::Pool(_) => Ty::Pool(id),
-                                    Ty::RowEdit(_) => Ty::RowEdit(id),
-                                    Ty::SlabView(_) => Ty::SlabView(id),
-                                    Ty::View { mutable, .. } => Ty::View {
-                                        target: id,
-                                        mutable,
-                                    },
-                                    Ty::Handle(_) => Ty::Handle(id),
-                                    Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
-                                    Ty::RootSlot(_) => Ty::RootSlot(id),
-                                    Ty::Ptr32(_) => Ty::Ptr32(id),
-                                    _ => Ty::Record(id),
-                                });
+                        // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+                        // A provider's numeric slot has no meaning here. Require
+                        // the exact type from a direct import in either order.
+                        let mapped = name
+                            .filter(|n| match &iface.native_slots {
+                                Some(slots) => slots.get(&r).zip(schemas.get(n)).is_some_and(
+                                    // Check the full closure after client layout resolution.
+                                    |(expected, actual)| expected.name == actual.name
+                                        && expected.defining_mod == actual.defining_mod,
+                                ),
+                                None => true,
+                            })
+                            .and_then(|n| self.record_by_name.get(n))
+                            .map(|&id| match ty {
+                                Ty::Arena(_) => Ty::Arena(id),
+                                Ty::Pool(_) => Ty::Pool(id),
+                                Ty::RowEdit(_) => Ty::RowEdit(id),
+                                Ty::SlabView(_) => Ty::SlabView(id),
+                                Ty::View { mutable, .. } => Ty::View {
+                                    target: id,
+                                    mutable,
+                                },
+                                Ty::Handle(_) => Ty::Handle(id),
+                                Ty::ArenaHandle(_) => Ty::ArenaHandle(id),
+                                Ty::RootSlot(_) => Ty::RootSlot(id),
+                                Ty::Ptr32(_) => Ty::Ptr32(id),
+                                _ => Ty::Record(id),
+                            });
                         (name, mapped)
                     }
                     _ => return ty,
@@ -208,10 +241,13 @@ impl<'a> Elaborator<'a> {
                             name.map_or("?", String::as_str),
                             iface.name
                         ),
-                        hint: Some(
-                            "Explicitly import the payload types along with the function or aggregate."
-                                .into(),
-                        ),
+                        hint: Some(match (ty.k_record_dependency(), &iface.native_slots) {
+                            (Some(id), Some(slots)) if slots.contains_key(&id) => {
+                                let r = &slots[&id];
+                                format!("Import {} directly from {}.lsrk in both modules.", r.name, r.defining_mod)
+                            }
+                            _ => "Explicitly import the payload types along with the function or aggregate.".into(),
+                        }),
                     });
                     Ty::Hole
                 }
@@ -238,6 +274,10 @@ impl<'a> Elaborator<'a> {
                         .map(|(name, ty)| FieldLayout::pending(name, remap(*ty)))
                         .collect();
                     self.records.push(RecordDef {
+                        defining_mod: iface
+                            .native_slots
+                            .as_ref()
+                            .map(|_| rec.defining_mod.clone()),
                         ownership: OwnershipKind::Copy,
                         id,
                         name: rec.name.clone(),
@@ -279,6 +319,14 @@ impl<'a> Elaborator<'a> {
                         .map(|(n, m, t, p)| (n.clone(), *m, remap(*t), *p))
                         .collect();
                     let ret_ty = remap(f.ret_ty);
+                    let mut requires = f.requires.clone();
+                    if iface.native_slots.is_some() && f.params.iter().map(|p| p.2)
+                        .chain([f.ret_ty]).any(|t| t.k_record_dependency().is_some())
+                    {
+                        for req in &mut requires {
+                            crate::k_program::signatures::translate(req, &mut remap);
+                        }
+                    }
                     self.imported_fns.push(ImportedFnMeta {
                         module: iface.name.clone(),
                         name: f.name.clone(),
@@ -286,7 +334,7 @@ impl<'a> Elaborator<'a> {
                         ret_ty,
                         facets: f.facets,
                         certify: f.certify,
-                        requires: f.requires.clone(),
+                        requires,
                         ensures: f.ensures.clone(),
                     });
                 }
@@ -311,13 +359,52 @@ impl<'a> Elaborator<'a> {
         });
     }
 
+    pub(crate) fn reject_unresolved(&mut self, span: Span) {
+        if !self.diags.iter().any(|d| d.severity == Severity::Error) {
+            self.err(
+                "LSR0105",
+                span,
+                "unsupported K expression has no executable value",
+                None,
+            );
+        }
+    }
+
     fn elaborate_file(&mut self, file: &FileAst) -> IrModule {
-        // Pass 1: register record & sum names so mutually-ordered declarations resolve cleanly.
+        // @ref LLP 0041#exact3-correctness-reports — all passes must see the
+        // same first declaration. Replacing only the name lookup can pair
+        // an earlier function body with a later, incompatible signature.
+        let mut first = BTreeMap::new();
+        let mut items = Vec::with_capacity(file.items.len());
         for item in &file.items {
+            let (kind, name, span) = match item {
+                Item::Const(c) => ("constant", &c.name, c.span),
+                Item::Fn(f) => ("function", &f.name, f.header_span),
+                Item::Record(r) => ("type", &r.name, r.span),
+                Item::Sum(s) => ("type", &s.name, s.span),
+                _ => {
+                    items.push(item);
+                    continue;
+                }
+            };
+            match first.entry((kind, name)) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(span);
+                    items.push(item);
+                }
+                std::collections::btree_map::Entry::Occupied(slot) => {
+                    self.err("LSR0102", span, format!("duplicate {kind} `{name}`"), None);
+                    self.err("LSR0102", *slot.get(), format!("first declaration of {kind} `{name}`"), None);
+                }
+            }
+        }
+
+        // Pass 1: register record & sum names so mutually-ordered declarations resolve cleanly.
+        for &item in &items {
             match item {
                 Item::Record(r) => {
-                    if self.sum_by_name.contains_key(&r.name) {
-                        self.err("LSR0102", r.span, format!("type {} already names a sum", r.name), None);
+                    if self.record_by_name.contains_key(&r.name) || self.sum_by_name.contains_key(&r.name) {
+                        self.err("LSR0102", r.span, format!("duplicate type {}", r.name), None);
                     }
                     let id = RecordId(self.records.len() as u32);
                     self.record_by_name.insert(r.name.clone(), id);
@@ -329,6 +416,7 @@ impl<'a> Elaborator<'a> {
                     let export_abi = r.attrs.iter().any(|a| a.name == "export_abi")
                         || r.kind == RecordKind::Slab;
                     self.records.push(RecordDef {
+                        defining_mod: None,
                         ownership: OwnershipKind::Copy,
                         id,
                         name: r.name.clone(),
@@ -363,7 +451,7 @@ impl<'a> Elaborator<'a> {
         }
 
         // Pass 2: resolve record fields, sum variants, type aliases, externs, and function headers.
-        for item in &file.items {
+        for &item in &items {
             match item {
                 Item::Record(r) => {
                     let id = self.record_by_name[&r.name];
@@ -388,6 +476,18 @@ impl<'a> Elaborator<'a> {
                 Item::Sum(s) => {
                     let id = self.sum_by_name[&s.name];
                     let mut variants = Vec::new();
+                    // @ref LLP 0043.012#scope — payloads have no K foreign mirror.
+                    if self.k_imports
+                        && (s.is_pub || !s.attrs.is_empty())
+                        && s.variants.iter().any(|v| !v.fields.is_empty())
+                    {
+                        self.err(
+                            "LSR0105",
+                            s.span,
+                            "a K sum with payloads must be private",
+                            None,
+                        );
+                    }
                     if s.variants.is_empty() {
                         self.err("LSR0102", s.span, "a sum needs at least one variant", None);
                     }
@@ -461,6 +561,9 @@ impl<'a> Elaborator<'a> {
                     });
                 }
                 Item::Fn(f) => {
+                    if self.k_imports && self.register_template(f) {
+                        continue;
+                    }
                     let id = FnId(self.fn_sigs.len() as u32);
                     let params: Vec<(String, ParamMode, Ty, bool)> = f
                         .params
@@ -489,6 +592,22 @@ impl<'a> Elaborator<'a> {
             }
         }
 
+        if self.k_imports {
+            for i in 0..self.records.len() {
+                let rec = &self.records[i];
+                if rec.fields.iter().any(
+                    |f| matches!(f.ty, Ty::Sum(id) if !self.sums[id.0 as usize].is_fieldless()),
+                ) {
+                    self.err(
+                        "LSR0105",
+                        rec.span,
+                        "private payloads cannot be stored in records or slabs",
+                        None,
+                    );
+                }
+            }
+        }
+
         // Pass 2.5: finalize aggregate topological order, layout, and compositional ownership
         // BEFORE elaborating function bodies!
         let aggregate_order = crate::aggregates::resolve_aggregates(
@@ -499,14 +618,21 @@ impl<'a> Elaborator<'a> {
 
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.
         let mut functions = Vec::new();
-        for item in &file.items {
-            if let Item::Fn(f) = item {
-                functions.push(self.elaborate_fn(f));
+        for &item in &items {
+            if let Item::Fn(f) = item
+                && self.fn_by_name.contains_key(&f.name)
+            {
+                functions.push(self.elaborate_fn(f, None));
             }
         }
 
-        crate::sizes::prepend_helpers(&mut functions, &mut self.conversions);
+        let expanded = !self.templates.is_empty();
+        if expanded {
+            self.finish_instances(&mut functions);
+        }
+        crate::sizes::order_functions(&mut functions, &mut self.conversions, expanded);
         IrModule {
+            closed_calls: self.k_imports,
             pointer_width: self.target.filter(|_| self.uses_size),
             name: self.module_name.to_string(),
             source: self.src.to_string(),
@@ -522,7 +648,7 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    fn resolve_facets(&mut self, attrs: &[laser_syntax::Attr], facets: &[FacetItem]) -> FacetSet {
+    pub(crate) fn resolve_facets(&mut self, attrs: &[laser_syntax::Attr], facets: &[FacetItem]) -> FacetSet {
         let mut set = FacetSet::default();
         for a in attrs {
             match a.name.as_str() {
@@ -571,6 +697,15 @@ impl<'a> Elaborator<'a> {
     }
 
     pub(crate) fn resolve_type(&mut self, te: &TypeExpr, mode: ParamMode) -> Ty {
+        self.resolve_binding_type(te, mode, false)
+    }
+
+    pub(crate) fn resolve_binding_type(
+        &mut self,
+        te: &TypeExpr,
+        mode: ParamMode,
+        local: bool,
+    ) -> Ty {
         if let TypeExpr::Named { args, span, .. } = te {
             if self.target.is_some() && args.iter().any(|arg| matches!(arg, TypeExpr::Named { name, .. } if name == "usize")) {
                 self.err("LSR0105", *span, "usize container elements are unsupported", None);
@@ -619,6 +754,23 @@ impl<'a> Elaborator<'a> {
                             // @ref LLP 0040.002#editable-records — never default a row to bytes.
                             Ty::Record(id) if mode == ParamMode::InOut => {
                                 return Ty::RowEdit(id);
+                            }
+                            // @ref LLP 0040.002.000#trial-contract — only ordinary K
+                            // row inputs share the existing natural-stride reader.
+                            Ty::Record(id)
+                                if self.k_imports && name == "Slice" && mode == ParamMode::In =>
+                            {
+                                if self.records[id.0 as usize].layout_kind == LayoutKind::SlabIbslV1
+                                {
+                                    self.err(
+                                        "LSR0102",
+                                        *span,
+                                        "Slice requires an ordinary row",
+                                        Some("Use SlabView for a slab declaration."),
+                                    );
+                                    return Ty::Hole;
+                                }
+                                return Ty::SlabView(id);
                             }
                             Ty::Record(_) => {
                                 self.err("LSR0102", *span, "a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]",
@@ -724,10 +876,11 @@ impl<'a> Elaborator<'a> {
                     // A fixed array promises the requested inline layout. Never silently
                     // clamp a named constant or replace a record with bytes.
                     let elem = match args.first().map(|a| self.resolve_type(a, ParamMode::In)) {
-                        Some(Ty::Scalar(s)) if args.len() == 2 => s,
+                        Some(t @ Ty::Scalar(_)) if args.len() == 2 => t,
+                        Some(t @ Ty::Record(_)) if local && self.k_imports && args.len() == 2 => t,
                         _ => {
                             self.err("LSR0102", *span, "FixedArray requires a scalar element type and a length", None);
-                            ScalarTy::U8
+                            Ty::Scalar(ScalarTy::U8)
                         }
                     };
                     let n = match args.get(1) {
@@ -744,7 +897,11 @@ impl<'a> Elaborator<'a> {
                         self.err("LSR0102", *span, "FixedArray[T, N] requires positive integer length N <= 1048576", None);
                         1
                     });
-                    Ty::FixedArray { elem, len }
+                    match elem {
+                        Ty::Scalar(elem) => Ty::FixedArray { elem, len },
+                        Ty::Record(row) => Ty::FixedRows { row, len },
+                        _ => Ty::Hole,
+                    }
                 }
                 "ViewBundle" => Ty::ViewBundle,
                 other => {
@@ -785,7 +942,14 @@ impl<'a> Elaborator<'a> {
         }
         if let Ty::Sum(id) = ty {
             let s = &self.sums[id.0 as usize];
-            if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
+            if self.k_imports && !s.is_fieldless() {
+                self.err(
+                    "LSR0105",
+                    span,
+                    "a private payload cannot cross a public or ABI boundary",
+                    None,
+                );
+            } else if s.is_fieldless() && (!s.is_pub || mode != ParamMode::In) {
                 self.err("LSR0105", span,
                     format!("exported outcome `{}` must be a public sum passed by value", s.name),
                     Some("Declare a pub sum and return the updated outcome instead of editing it.".into()));
@@ -793,7 +957,11 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    fn elaborate_fn(&mut self, f: &FnDecl) -> IrFunction {
+    pub(crate) fn elaborate_fn(
+        &mut self,
+        f: &FnDecl,
+        operation: Option<crate::operations::Binding>,
+    ) -> IrFunction {
         let fn_id = self.fn_by_name[&f.name];
         let ret_ty = self.fn_sigs[fn_id.0 as usize].ret_ty;
         let facets = self.fn_sigs[fn_id.0 as usize].facets;
@@ -814,11 +982,13 @@ impl<'a> Elaborator<'a> {
 
         let mut fctx = FnElab {
             elab: self,
+            operation,
             locals: Vec::new(),
             scopes: vec![BTreeMap::new()],
             ret_ty,
             tmp_counter: 0,
             in_contract: false,
+            quantified: Vec::new(),
         };
 
         let mut param_ids = Vec::new();
@@ -850,12 +1020,12 @@ impl<'a> Elaborator<'a> {
         let requires: Vec<PureExpr> = f
             .requires
             .iter()
-            .map(|e| fctx.lower_contract_expr(e, false))
+            .map(|e| fctx.lower_predicate(e, false))
             .collect();
         let ensures: Vec<PureExpr> = f
             .ensures
             .iter()
-            .map(|e| fctx.lower_contract_expr(e, true))
+            .map(|e| fctx.lower_predicate(e, true))
             .collect();
 
         let body = fctx.lower_block(&f.body);
@@ -863,6 +1033,11 @@ impl<'a> Elaborator<'a> {
         // must initialize the result, even inside a nested match.
         if ret_ty != Ty::Scalar(ScalarTy::Unit) && !crate::laws_audit::block_always_terminates(&body) {
             fctx.elab.err("LSR0105", f.header_span, "value function can fall through without returning a result", None);
+        }
+        if let Some(binding) = &fctx.operation
+            && !binding.called
+        {
+            fctx.elab.err("LSR0105", f.header_span, format!("invoke operation `{}` in the body", binding.name), None);
         }
         let locals = fctx.locals;
 
@@ -887,7 +1062,7 @@ impl<'a> Elaborator<'a> {
 
 /// Pre-monomorphization Beam Axis-Y check (`LLP 0011.000 §1.3`):
 /// mandatory named args when `>= 4` params OR any adjacent pair shares the same declared type.
-fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
+pub(crate) fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
     if params.len() >= 4 {
         return true;
     }
@@ -901,10 +1076,13 @@ fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool {
 
 pub(crate) struct FnElab<'a, 'b> {
     pub(crate) elab: &'a mut Elaborator<'b>,
+    pub(crate) operation: Option<crate::operations::Binding>,
     pub(crate) locals: Vec<LocalDecl>,
-    pub(crate) scopes: Vec<BTreeMap<String, LocalId>>,
+    // A compatibility unit binding shadows outer values without an IR local.
+    pub(crate) scopes: Vec<BTreeMap<String, Option<LocalId>>>,
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
     pub(crate) in_contract: bool,
+    pub(crate) quantified: Vec<String>,
 }
 

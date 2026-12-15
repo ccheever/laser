@@ -1,0 +1,94 @@
+fn te_check_metrics(row: Slice[u8]) -> bool:
+	if row.read_u32_le(0)!=0:
+		return te_expand_space(first: row.read_u32_le(4), fit: row.read_u32_le(8), skipped: row.read_u32_le(12), i: row.read_u32_le(16), cp: row.read_u32_le(20))==(row.read_u32_le(24)==1)
+	var e: FixedArray[f64,2]=fixed_new()
+	if not te_font_extent(ascent: f32_from_bits(row.read_u32_le(4)), descent: f32_from_bits(row.read_u32_le(8)), gap: f32_from_bits(row.read_u32_le(12)), specified: row.read_u32_le(16)==1, height: f64_from_bits(row.read_u64_le(20)), edit extent: e.as_mut_slice()): return false
+	return f64_to_bits(e[0])==row.read_u64_le(28) and f64_to_bits(e[1])==row.read_u64_le(36)
+
+fn te_check_align(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[f64,4]=fixed_new()
+	for i in 0..<4:
+		e[i]=f64_from_bits(row.read_u64_le(4+i*8))
+	if not te_extent(edit row: e.as_mut_slice(), op: row.read_u32_le(0), down: f64_from_bits(row.read_u64_le(36))): return false
+	return f64_to_bits(e[0])==row.read_u64_le(44) and f64_to_bits(e[1])==row.read_u64_le(52)
+
+fn te_check_glyphs(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32,256]=fixed_new()
+	let n=(row.len-20)/4
+	for i in 0..<n:
+		data[i]=row.read_u32_le(20+i*4)
+	let v=te_logical_pen(data: data.as_slice().take(n), origin: f64_from_bits(row.read_u64_le(4)), rtl: row.read_u32_le(0)==1)
+	return f64_to_bits(v)==row.read_u64_le(12)
+
+fn te_check_pieces(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let cell=row.read_u32_le(0)
+	let mask=row.read_u32_le(4)
+	var data: FixedArray[f64,8]=fixed_new()
+	for i in 0..<4:
+		data[i]=f64_from_bits(row.read_u64_le(20+i*8))
+	data[4]=1.5
+	data[5]=-0.25
+	data[6]=1.5
+	data[7]=-0.25
+	if not te_piece_place(edit row: data.as_mut_slice(), first: cell==1, last: cell==4): return false
+	data[4]=f64_from_bits(row.read_u64_le(52))
+	let code=te_fragment(edit row: data.as_mut_slice(), first: cell==1, last: cell==4, before: (mask&1)!=0, after: (mask&(as_u32(1)<<(cell-1)))!=0, visual: cell, next: row.read_u32_le(8))
+	if as_u32(code>>1)!=row.read_u32_le(12): return false
+	if ((code&1)==1)!=(cell>1 and row.read_u32_le(8)==cell and (mask&1)==0): return false
+	for i in 0..<6:
+		if f64_to_bits(data[i])!=row.read_u64_le(60+i*8): return false
+	return true
+
+fn te_check_ends(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,10]=fixed_new()
+	var reads: FixedArray[u32,3]=fixed_new()
+	q[2]=row.read_u32_le(8)
+	q[3]=row.read_u32_le(4)
+	q[4]=row.read_u32_le(12)
+	q[6]=row.read_u32_le(0)
+	var yielded: u32=0
+	var steps: u32=0
+	while q[0]!=3:
+		steps+=1
+		if steps>3*q[6]+8: return false
+		let phase=q[0]
+		var index=q[2]
+		if phase==1: index=q[5]
+		if phase==2: index=q[7]
+		var cp: u32=0
+		var place=false
+		var outside=false
+		var trimmed: u32=0
+		if index>0:
+			let pos=72+(index-1)*16
+			cp=row.read_u32_le(pos)
+			place=row.read_u32_le(pos+4)==1
+			outside=row.read_u32_le(pos+8)==1
+			trimmed=row.read_u32_le(pos+12)
+		let result=te_end_step(edit q: q.as_mut_slice(), placed: row.read_u32_le(16)==1, paint: row.read_u32_le(20)==1, paragraph: row.read_u32_le(24)==1, cp:, place:, outside:, trimmed:)
+		if result<0: return false
+		if result==1:
+			reads[phase]+=1
+			yielded+=1
+			if yielded>row.read_u32_le(56): return false
+	if q[4]==0 and q[9]==0: q[2]=row.read_u32_le(8)
+	let left=q[3]<q[2] and row.read_u32_le(72+q[3]*16)==32
+	let right=q[3]<q[2] and row.read_u32_le(72+(q[2]-1)*16)==32
+	let skip=te_skip_space(first: q[3], fit: q[2], base: row.read_u32_le(28), preserve: row.read_u32_le(32)==1, left:, right:)
+	for i in 0..<3:
+		if reads[i]!=row.read_u32_le(60+i*4): return false
+	return q[2]==row.read_u32_le(36) and q[5]==row.read_u32_le(40) and q[4]==row.read_u32_le(44) and q[9]==row.read_u32_le(48) and skip==row.read_u32_le(52) and yielded==row.read_u32_le(56)
+
+@export_abi
+fn test_te_paint_limits() -> bool:
+	var short: FixedArray[f64,1]=fixed_new()
+	var q: FixedArray[u32,9]=fixed_new()
+	if te_extent(edit row: short.as_mut_slice(), op: 0, down: 0.0): return false
+	if te_piece_place(edit row: short.as_mut_slice(), first: false, last: false): return false
+	if te_fragment(edit row: short.as_mut_slice(), first: false, last: false, before: false, after: false, visual: 1, next: 0)!=0xffffffffffffffff: return false
+	if te_font_extent(ascent: f32_from_bits(0), descent: f32_from_bits(0), gap: f32_from_bits(0), specified: false, height: 0.0, edit extent: short.as_mut_slice()): return false
+	return te_end_step(edit q: q.as_mut_slice(), placed: false, paint: false, paragraph: false, cp: 0, place: false, outside: false, trimmed: 0)==-1

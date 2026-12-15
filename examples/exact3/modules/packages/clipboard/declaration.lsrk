@@ -1,0 +1,37 @@
+// The two immutable, escape-free documents have a fixed field order.
+// Project scalar tags, string offsets, and array lengths for the typed
+// caller. No strings or tokens are parsed by the Rust adapter.
+fn clip_tape(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var arrays: FixedArray[u32, 128]=fixed_new()
+	var n: u32=0
+	while true:
+		let depth=st[1]
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return n
+		if event>=16: return 0x80000000|event
+		if event==2:
+			arrays[depth]=0
+			continue
+		if event==4 or event==5: continue
+		let slot=arrays[depth]
+		if slot!=0: dst[slot]+=1
+		if event==3: continue
+		if dst.len-n<3: return 0
+		dst[n]=event
+		dst[n+1]=0
+		dst[n+2]=0
+		if event==1: arrays[st[1]]=n+1
+		if event==6:
+			dst[n+1]=st[3]+1
+			dst[n+2]=st[4]-1
+		if event==9: dst[n+1]=st[5]
+		n+=3
+	return 0
+
+@export_abi
+pub fn clip_declaration(initial: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if initial: return clip_tape(s: CLIP_INITIAL, edit dst:)
+	return clip_tape(s: CLIP_SCHEMA, edit dst:)

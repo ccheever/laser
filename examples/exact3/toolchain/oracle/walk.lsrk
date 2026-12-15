@@ -1,0 +1,52 @@
+// A recorded name, stat or byte reply can only be consumed by the matching
+// request. A refusal may leave a suffix of the fixture tree unvisited.
+@export_abi
+pub fn xtc_trial(input, script, arena: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var job: FixedArray[u64, 128]=fixed_new()
+	var reply: FixedArray[u64, 8]=fixed_new()
+	var bytes: FixedArray[u8, 8192]=fixed_new()
+	for i in 0..<arena.len:
+		bytes[i]=arena[i]
+	var cap: u32=32
+	var length: u32=4
+	var action: u32=0
+	var pos: u32=0
+	var completed: u64=0
+	while true:
+		let op=xtc_payload_step(action:, input:, edit job: job.as_mut_slice().take_mut(cap), edit bytes: bytes.as_mut_slice().take_mut(length), reply: reply.as_slice())
+		if op==0: break
+		if op==255 or job[0]!=as_u64(op) or job[1]!=as_u64(pos/24+1): return 0xffffffffffffffff
+		if pos>=script.len: return 0xffffffffffffffff
+		let row=script.tail(pos)
+		if row.read_u32_le(0)!=op or as_u64(row.read_u32_le(4))!=job[4]: return 0xffffffffffffffff
+		if op==1:
+			cap=as_u32(job[3])
+			if cap>128: return 0xffffffffffffffff
+		if op==8: completed+=1
+		if (op==12 or op==3) and job[2]!=1: return 0xffffffffffffffff
+		reply[0]=job[1]
+		reply[1]=as_u64(row.read_u32_le(8))
+		reply[3]=as_u64(row.read_u32_le(12))
+		reply[7]=as_u64(row.read_u32_le(16))
+		length=row.read_u32_le(20)
+		action=1
+		pos+=24
+	if (job[18]<5 or job[18]>8) and job[21]!=0: return 0xffffffffffffffff
+	if job[10]==0:
+		if pos!=script.len or job[11]!=completed or job[12]!=1: return 0xffffffffffffffff
+		return 0
+	if job[10]!=1 or job[12]!=0: return 0xffffffffffffffff
+	let tag=as_u32(job[15])
+	let name_id=as_u32(job[16])
+	let data_id=as_u32(job[17])
+	let name=arena.tail(name_id+4).take(arena.read_u32_le(name_id))
+	let data=arena.tail(data_id+4).take(arena.read_u32_le(data_id))
+	var path: FixedArray[u8, 256]=fixed_new()
+	var n=xtc_put(edit dst: path.as_mut_slice(), at: 0, s: b"fixture")
+	if name.len!=0:
+		n=xtc_put(edit dst: path.as_mut_slice(), at: n, s: b"/")
+		n=xtc_put(edit dst: path.as_mut_slice(), at: n, s: name)
+	let result=xtc_diagnostic(tag:, kind: as_u32(job[25]), target: input.tail(2), name:, full: path.as_slice().take(as_u32(n)), extra: data, edit dst:)
+	if tag==90 or tag==91: return result|0x8000000000000000
+	return result

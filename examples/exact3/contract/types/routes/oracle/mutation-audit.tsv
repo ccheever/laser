@@ -1,0 +1,12 @@
+file	seeded	refused	wasm_timeouts	equivalent
+pages.lsrk	40	40	0	0
+table.lsrk	40	40	0	0
+guards.lsrk	40	40	0	0
+calls.lsrk	40	40	0	0
+query.lsrk	40	40	0	0
+path.lsrk	40	40	0	0
+location.lsrk	40	40	0	0
+policy.lsrk	40	39	0	1
+split.lsrk	40	39	0	1
+graph.lsrk	40	39	0	1
+declare.lsrk	40	40	0	0

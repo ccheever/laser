@@ -1,0 +1,48 @@
+pub fn test_lb_empty_publication() -> bool:
+	facets no_gc, fuel
+	// SimpleTree normalizes the overflow pair. Exercise the raw interface too.
+	var raw: FixedArray[u8,428]=fixed_new()
+	// Distinguish adjacent byte offsets even when an enum's two valid
+	// values happen to route like zero and nonzero, respectively.
+	raw[4]=1
+	raw[300]=3
+	raw[308]=0x67
+	raw[311]=0x24
+	raw[312]=0xef
+	raw[313]=0xcd
+	raw[314]=0xab
+	raw[315]=0x09
+	raw[316]=8
+	var style=lb_wire_style(raw.as_slice())
+	let length=style.size.first
+	if style.box_sizing!=1 or length.tag!=3: return false
+	if length.percent.coeff_lo!=0x24000067 or length.percent.coeff_hi!=0x09abcdef or length.percent.exponent!=8: return false
+	var sp=lb_empty_space(writing: LaWriting(mode: LA_WRITING_MODE_HORIZONTAL_TB,direction: LA_DIRECTION_LTR),env: 0)
+	sp.new_formatting_context=true
+	if not lb_empty_eligible(kind: LA_CACHE_KIND_LAYOUT,sp:,display: LA_DISPLAY_BLOCK,columns: false,s: style): return false
+	style.overflow=LaIndexPair(first: LA_OVERFLOW_VISIBLE,second: LA_OVERFLOW_HIDDEN)
+	if lb_empty_eligible(kind: LA_CACHE_KIND_LAYOUT,sp:,display: LA_DISPLAY_BLOCK,columns: false,s: style): return false
+	var slots: FixedArray[u32,9]=fixed_new()
+	var fifo: FixedArray[u64,4]=fixed_new()
+	var full: FixedArray[u64,26]=fixed_new()
+	var short: FixedArray[u64,25]=fixed_new()
+	let _=la_fragment_arena_default(session: 1,edit slots: slots.as_mut_slice(),edit fifo: fifo.as_mut_slice())
+	let node=LaNodeKey(index: 99,generation: 3)
+	let key=LaFragmentKey(space: 7,epoch: 88)
+	let provisional=LaOptionalRevision(present: true,value: 16)
+	let error=lb_empty_decline(LU_NAN_INPUT)
+	if lb_publish_empty(answer: error,node:,key:,provisional:,edit slots: slots.as_mut_slice(),edit rows: full.as_mut_slice())!=LA_GRAPH_NONE: return false
+	if lb_publish_empty(answer: lb_empty_decline(0),node:,key:,provisional:,edit slots: slots.as_mut_slice(),edit rows: full.as_mut_slice())!=LA_GRAPH_NONE: return false
+	let padding=LaLayoutSides(top: 1,right: 2,bottom: 3,left: 4)
+	let answer=LbEmptyAnswer(attempted: true,diagnostic: 0,size: LaLayoutSize(width: 512,height: 216),padding:,border: lb_zero_sides(),offset: -7,proof: LA_HEIGHT_PROOF_DEFINITE)
+	if lb_publish_empty(answer:,node:,key:,provisional:,edit slots: slots.as_mut_slice(),edit rows: short.as_mut_slice())!=LA_GRAPH_NONE: return false
+	if slots[1]!=0: return false
+	let id=lb_publish_empty(answer:,node:,key:,provisional:,edit slots: slots.as_mut_slice(),edit rows: full.as_mut_slice())
+	if id==LA_GRAPH_NONE or slots[1]!=1: return false
+	if lb_publish_empty(answer:,node:,key:,provisional:,edit slots: slots.as_mut_slice(),edit rows: full.as_mut_slice())!=LA_GRAPH_NONE: return false
+	let f=la_fragment_arena_get(slots: slots.as_slice(),rows: full.as_slice(),id:)
+	if f.key.space!=7 or f.key.epoch!=88 or f.node.index!=99 or f.node.generation!=3: return false
+	if f.size.width!=512 or f.size.height!=216 or f.overflow.height!=216 or f.overflow.width!=512: return false
+	if not f.provisional.present or f.provisional.value!=16 or f.proof!=LA_HEIGHT_PROOF_DEFINITE: return false
+	if not f.bfc_block_offset.present or f.bfc_block_offset.raw!= -7 or f.padding.left!=4 or f.border.top!=0: return false
+	return la_fragment_arena_release(edit slots: slots.as_mut_slice(),edit fifo: fifo.as_mut_slice(),id:)

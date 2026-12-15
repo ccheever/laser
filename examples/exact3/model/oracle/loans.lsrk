@@ -1,0 +1,60 @@
+// A retry always has fresh private state. Neither kind of short loan
+// publishes the bytes of an incomplete command.
+pub fn test_model_retry() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 512]=fixed_new()
+	var tiny: FixedArray[u64, 70]=fixed_new()
+	var dest: FixedArray[u8, 5]=fixed_new()
+	var small: FixedArray[u8, 4]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	let t: MutSlice[u64]=tiny.as_mut_slice()
+	let dst: MutSlice[u8]=dest.as_mut_slice()
+	let short: MutSlice[u8]=small.as_mut_slice()
+	dst[0]=127
+	short[0]=127
+	let a=model_run(edit m: t, data: b"drain", edit dst:, mode: 5, session: 0, press: 0)
+	if a!=4294967296 or dst[0]!=127: return false
+	let b=model_run(edit m:, data: b"drain", edit dst: short, mode: 5, session: 0, press: 0)
+	if b!=4294967296 or short[0]!=127: return false
+	let c=model_run(edit m:, data: b"drain", edit dst:, mode: 5, session: 0, press: 0)
+	return c==5 and dst[0]==100 and dst[4]==110
+
+pub fn test_model_invalid_utf8() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 128]=fixed_new()
+	var dest: FixedArray[u8, 64]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	let dst: MutSlice[u8]=dest.as_mut_slice()
+	let r=model_run(edit m:, data: b"\xed\xa0\x80", edit dst:, mode: 5, session: 0, press: 0)
+	return (r>>32)==47
+
+fn model_try_session(edit live: Slice[u64], edit work: Slice[u64], edit dst: Slice[u8], mode: u32, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return model_session(edit live:, edit m: work, data: text, edit dst:, mode:, app: 0, press: 0, session: 100, generation: 0, owner: 0, kind: 0)
+
+pub fn test_model_session_rollback() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 1024]=fixed_new()
+	var b: FixedArray[u64, 1024]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u8, 1]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let work: MutSlice[u64]=b.as_mut_slice()
+	let dst: MutSlice[u8]=d.as_mut_slice()
+	let tiny: MutSlice[u8]=t.as_mut_slice()
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 11, text: b"")!=MODEL_INVALID: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=0: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=MODEL_INVALID: return false
+	let used=live[0]
+	tiny[0]=127
+	if model_try_session(edit live:, edit work:, edit dst: tiny, mode: 2, text: b"call Boot 0 0")!=MODEL_SHORT: return false
+	if tiny[0]!=127 or live[0]!=used or live[MODEL_TURN]!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"call Boot 0 0")>>32)!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"call Boot 0 0")>>32)!=0: return false
+	if live[MODEL_TURN]!=2 or model_value(m: live, head: MODEL_STATE, key: 0)!=2: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 2, text: b"bad")>>32)==0: return false
+	if model_try_session(edit live:, edit work:, edit dst: tiny, mode: 8, text: b"")!=MODEL_SHORT: return false
+	if live[MODEL_TURN]!=2 or live[MODEL_DEAD]!=0: return false
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32)!=0: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 11, text: b"")!=MODEL_INVALID: return false
+	return model_run(edit m: work, data: b"exact-schedule 2 0 0\n", edit dst:, mode: 7, session: 100, press: 2)==MODEL_INVALID

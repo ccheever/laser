@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/block/src/position.rs,223,src,complete,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,"K decides forwarding, construction, publication, collapse, overflow and release. The frame lends queues, child storage and graph services."
+layout/block/src/positioned.rs,468,src,complete,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,"K resolves lengths, constraints, intrinsic keys, alignment and placement. The frame serves tree and solver requests."
+layout/block/tests/flow_and_position.rs,1484,test,replayed,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,32 direct position cases. Two cold cases verified through the geometry metric service.
+layout/block/tests/static_position_law.rs,365,test,replayed,3,position/positioned.lsrk position/position.lsrk position/wire.lsrk,The original case calls native K and its records replay on all three arms.

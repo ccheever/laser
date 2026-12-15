@@ -1,0 +1,187 @@
+fn mcp_context_json(s: Slice[u8], ctx: u32, epoch: u64, edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if not mcp_present(s:, p: ctx):
+		n=mcp_put(edit dst:, at: n, text: b"{\"active_route\":null,\"available\":false,\"commit_epoch\":")
+		n=mcp_num(edit dst:, at: n, v: epoch)
+		n=mcp_put(edit dst:, at: n, text: b",\"query_params\":{},\"selection\":[]}")
+	else:
+		let route=mcp_get(s:, p: ctx, key: b"active_route")
+		let params=mcp_get(s:, p: ctx, key: b"query_params")
+		let sel=mcp_get(s:, p: ctx, key: b"selection")
+		n=mcp_put(edit dst:, at: n, text: b"{\"active_route\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: route)
+		n=mcp_put(edit dst:, at: n, text: b",\"available\":true,\"commit_epoch\":")
+		n=mcp_num(edit dst:, at: n, v: epoch)
+		n=mcp_put(edit dst:, at: n, text: b",\"query_params\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: params)
+		n=mcp_put(edit dst:, at: n, text: b",\"selection\":")
+		n=mcp_copy(edit dst:, at: n, s:, p: sel)
+		n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_resource(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
+	let uri=c.name
+	if mcp_tag(s:, p: uri)!=34: return mcp_bad(edit dst:, text: b"resources/read requires string `uri`")
+	let manifest=mcp_get(s:, p: c.cfg, key: b"m")
+	var n: u32=0
+	if mcp_is(s:, p: uri, word: b"exact://manifest"):
+		n=mcp_copy(edit dst:, at: n, s:, p: manifest)
+	else:
+		if mcp_is(s:, p: uri, word: b"exact://routes"):
+			let routes=mcp_get(s:, p: manifest, key: b"routes")
+			let params=mcp_get(s:, p: manifest, key: b"query_params")
+			n=mcp_put(edit dst:, at: n, text: b"{\"query_params\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: params)
+			n=mcp_put(edit dst:, at: n, text: b",\"routes\":")
+			n=mcp_copy(edit dst:, at: n, s:, p: routes)
+			n=mcp_put(edit dst:, at: n, text: b"}")
+		else:
+			if not mcp_is(s:, p: uri, word: b"exact://context"):
+				n=mcp_put(edit dst:, at: n, text: b"unknown resource URI `")
+				n=mcp_inner(edit dst:, at: n, s:, p: uri)
+				n=mcp_put(edit dst:, at: n, text: b"`")
+				return mcp_done(tag: 7, n:)
+			n=mcp_context_json(s:, ctx: mcp_get(s:, p: c.cfg, key: b"c"), epoch: c.epoch, edit dst:)
+			if n>MCP_MAX_CONTEXT_BYTES: return mcp_text(edit dst:, tag: 21, text: b"context exceeds 4096 byte limit")
+	return mcp_done(tag: 20, n:)
+
+fn mcp_budget_detail(edit dst: Slice[u8], at: u32, dim: u32, used, limit, requested: u64) -> u32:
+	var n=at
+	n=mcp_put(edit dst:, at: n, text: b"{\"dimension\":\"")
+	if dim==0:
+		n=mcp_put(edit dst:, at: n, text: b"max_calls")
+	if dim==1:
+		n=mcp_put(edit dst:, at: n, text: b"max_commits")
+	if dim==2:
+		n=mcp_put(edit dst:, at: n, text: b"max_total_changed_rows")
+	if dim==3:
+		n=mcp_put(edit dst:, at: n, text: b"max_total_changed_fields")
+	n=mcp_put(edit dst:, at: n, text: b"\",\"limit\":")
+	n=mcp_num(edit dst:, at: n, v: limit)
+	n=mcp_put(edit dst:, at: n, text: b",\"recoverable\":")
+	n=mcp_bool(edit dst:, at: n, value: dim>=2 and used<limit)
+	n=mcp_put(edit dst:, at: n, text: b",\"remaining\":")
+	n=mcp_num(edit dst:, at: n, v: mcp_remaining(limit:, used:))
+	n=mcp_put(edit dst:, at: n, text: b",\"requested\":")
+	n=mcp_num(edit dst:, at: n, v: requested)
+	n=mcp_put(edit dst:, at: n, text: b",\"used\":")
+	n=mcp_num(edit dst:, at: n, v: used)
+	n=mcp_put(edit dst:, at: n, text: b"}")
+	return n
+
+fn mcp_exhausted(s: Slice[u8], c: McpCall, edit dst: Slice[u8], resource: bool, limit, used: u64) -> u64:
+	var n: u32=0
+	if c.dev:
+		n=mcp_put(edit dst:, at: n, text: b"{\"error\":\"session_budget_exceeded\",\"max_calls\":")
+		n=mcp_num(edit dst:, at: n, v: limit)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false}")
+		return mcp_done(tag: 3, n:)
+	let label=c.name
+	var code: u32=3
+	if resource:
+		code=7
+		n=mcp_put(edit dst:, at: n, text: b"session_budget_exceeded: max_calls (")
+		n=mcp_num(edit dst:, at: n, v: used)
+		n=mcp_put(edit dst:, at: n, text: b"/")
+		n=mcp_num(edit dst:, at: n, v: limit)
+		n=mcp_put(edit dst:, at: n, text: b")")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"{\"committed\":false,\"denial\":\"session_budget_exceeded\",\"detail\":")
+		n=mcp_budget_detail(edit dst:, at: n, dim: 0, used:, limit:, requested: 1)
+		n=mcp_put(edit dst:, at: n, text: b",\"ok\":false,\"tool\":")
+		if mcp_tag(s:, p: label)==34:
+			n=mcp_copy(edit dst:, at: n, s:, p: label)
+		else:
+			n=mcp_put(edit dst:, at: n, text: b"\"<invalid>\"")
+		n=mcp_put(edit dst:, at: n, text: b"}")
+	n=mcp_put(edit dst:, at: n, text: b"\n[")
+	if mcp_tag(s:, p: label)==34:
+		n=mcp_copy(edit dst:, at: n, s:, p: label)
+	else:
+		n=mcp_put(edit dst:, at: n, text: b"\"<invalid>\"")
+	if resource:
+		n=mcp_put(edit dst:, at: n, text: b",\"resources/read\"")
+	else:
+		n=mcp_put(edit dst:, at: n, text: b",\"tools/call\"")
+	n=mcp_put(edit dst:, at: n, text: b",\"session_budget_exceeded\",false,null,0,0,0,null]")
+	return mcp_done(tag: code, n:)
+
+fn mcp_tool(s: Slice[u8], c: McpCall, st: Slice[u64], edit dst: Slice[u8]) -> u64:
+	let params=mcp_get(s:, p: c.req, key: b"params")
+	if mcp_tag(s:, p: params)!=123: return mcp_bad(edit dst:, text: b"tools/call requires an object params")
+	let name=c.name
+	if mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b"tools/call requires string `name`")
+	if c.args==0: return mcp_bad(edit dst:, text: b"tools/call requires object `arguments`")
+	if mcp_tag(s:, p: c.args)!=123: return mcp_bad(edit dst:, text: b"tools/call `arguments` must be an object")
+	if c.dev: return mcp_preflight(s:, c:, edit dst:)
+	if mcp_is(s:, p: name, word: b"describe"): return mcp_describe(s:, c:, st:, edit dst:)
+	if mcp_is(s:, p: name, word: b"query"): return mcp_query(s:, c:, edit dst:)
+	if mcp_is(s:, p: name, word: b"probe"): return mcp_probe(s:, c:, edit dst:)
+	if mcp_is(s:, p: name, word: b"dry_run") or mcp_is(s:, p: name, word: b"invoke"): return mcp_invoke(s:, c:, st:, edit dst:)
+	var n: u32=0
+	n=mcp_put(edit dst:, at: n, text: b"unknown tool `")
+	n=mcp_inner(edit dst:, at: n, s:, p: name)
+	n=mcp_put(edit dst:, at: n, text: b"`")
+	return mcp_done(tag: 6, n:)
+
+// One validated request, an ordered completion list, and session metadata.
+// Suspended work owns no borrowed pointer. Re-entry repeats pure work only.
+@export_abi
+pub fn mcp_step(s: Slice[u8], st: Slice[u64], edit dst: Slice[u8]) -> u64:
+	if st.len<12: return 0
+	let req=mcp_begin(s:, p: 1)
+	if mcp_tag(s:, p: req)!=123: return mcp_text(edit dst:, tag: 4, text: b"JSON-RPC request must be an object")
+	let id=mcp_get(s:, p: req, key: b"id")
+	if id==0: return 0
+	if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: return mcp_text(edit dst:, tag: 4, text: b"JSON-RPC id must be a string, number, or null")
+	let version=mcp_get(s:, p: req, key: b"jsonrpc")
+	if not mcp_is(s:, p: version, word: b"2.0"): return mcp_text(edit dst:, tag: 4, text: b"missing or invalid jsonrpc version \\\"2.0\\\"")
+	let method=mcp_get(s:, p: req, key: b"method")
+	if mcp_tag(s:, p: method)!=34: return mcp_text(edit dst:, tag: 4, text: b"missing string method")
+	let dev=st[10]!=0
+	var n: u32=0
+	if mcp_is(s:, p: method, word: b"initialize"):
+		n=mcp_put(edit dst:, at: n, text: b"{\"capabilities\":{")
+		if not dev:
+			n=mcp_put(edit dst:, at: n, text: b"\"resources\":{},")
+		n=mcp_put(edit dst:, at: n, text: b"\"tools\":{}},\"protocolVersion\":\"")
+		n=mcp_put(edit dst:, at: n, text: MCP_PROTOCOL_VERSION)
+		n=mcp_put(edit dst:, at: n, text: b"\",\"serverInfo\":{\"name\":\"exact-agent-mcp")
+		if dev:
+			n=mcp_put(edit dst:, at: n, text: b"-dev-preflight")
+		n=mcp_put(edit dst:, at: n, text: b"\",\"version\":\"0.1.0\"}}")
+		return mcp_done(tag: 9, n:)
+	if mcp_is(s:, p: method, word: b"ping"): return mcp_text(edit dst:, tag: 1, text: b"{}")
+	if st[9]==0: return mcp_text(edit dst:, tag: 7, text: b"session not initialized")
+	if mcp_is(s:, p: method, word: b"tools/list"):
+		n=mcp_put(edit dst:, at: n, text: b"{\"tools\":")
+		if n>dst.len: return mcp_done(tag: 1, n:)
+		if dev:
+			n+=mcp_schema(edit dst: dst.tail_mut(n))
+		else:
+			n+=mcp_progressive(edit dst: dst.tail_mut(n))
+		n=mcp_put(edit dst:, at: n, text: b"}")
+		return mcp_done(tag: 1, n:)
+	if not dev and mcp_is(s:, p: method, word: b"resources/list"):
+		n=mcp_put(edit dst:, at: n, text: b"{\"resources\":[{\"mimeType\":\"application/json\",\"name\":\"Agent Manifest\",\"uri\":\"exact://manifest\"},{\"mimeType\":\"application/json\",\"name\":\"App Routes\",\"uri\":\"exact://routes\"},{\"mimeType\":\"application/json\",\"name\":\"Active App Context\",\"uri\":\"exact://context\"}]}")
+		return mcp_done(tag: 1, n:)
+	let resource=not dev and mcp_is(s:, p: method, word: b"resources/read")
+	if not resource and not mcp_is(s:, p: method, word: b"tools/call"):
+		if dev:
+			n=mcp_put(edit dst:, at: n, text: b"method `")
+			n=mcp_inner(edit dst:, at: n, s:, p: method)
+			n=mcp_put(edit dst:, at: n, text: b"` not found")
+		else:
+			n=mcp_put(edit dst:, at: n, text: b"unknown method `")
+			n=mcp_inner(edit dst:, at: n, s:, p: method)
+			n=mcp_put(edit dst:, at: n, text: b"`")
+		return mcp_done(tag: 5, n:)
+	let params=mcp_get(s:, p: req, key: b"params")
+	var name=mcp_get(s:, p: params, key: b"name")
+	if resource: name=mcp_get(s:, p: params, key: b"uri")
+	let events=mcp_next(s:, p: req)
+	let c=McpCall(req:, events:, cfg: mcp_next(s:, p: events), args: mcp_get(s:, p: params, key: b"arguments"), name:, dev:, epoch: st[8])
+	if st[4]>=st[0]: return mcp_exhausted(s:, c:, edit dst:, resource:, limit: st[0], used: st[4])
+	let charged: u64=137438953472
+	if resource: return mcp_resource(s:, c:, edit dst:)|charged
+	return mcp_tool(s:, c:, st:, edit dst:)|charged

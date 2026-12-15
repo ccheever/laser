@@ -1,0 +1,166 @@
+// Recorder header. 47 visible, 48 frame count, 49 reply count.
+// 52..53 history, 54 queue words, 55 end of queue. 56..57 id source.
+pub fn gd_visible(edit w: Slice[u32], shown: bool) -> bool:
+	facets no_gc, fuel
+	if w[45]!=0: return false
+	w[47]=0
+	if shown: w[47]=1
+	return true
+
+pub fn gd_picture(w: Slice[u32], frame: u32) -> u32:
+	facets no_gc, fuel
+	let cmds=w[frame]
+	let n=w[cmds]
+	for i in 0..<n:
+		let c=w[cmds+n-i]
+		if w[c]==25: return w[c+1]
+	return 0
+
+pub fn gd_next(last: u64) -> u64:
+	facets no_gc, fuel
+	if last==18446744073709551615: return 0
+	return last+1
+
+// Replies grow down from the end of the loan. The last word gives
+// the size of the record. Only poll materializes its internal addresses.
+// On a successful drain even refusals interleaved with commits cost zero.
+fn gd_reply(edit w: Slice[u32], id: u64, tag, value, text: u32) -> u32:
+	facets no_gc, fuel
+	let end=w.len-w[54]
+	let size=12+text
+	if size>end-w[0]: return 0
+	let p=end-size
+	w[end-1]=size
+	w[p+1]=w[5]
+	let saved=gd_store64(edit w: w, p: p+3, x: id)
+	w[p+5]=tag
+	w[p+6]=value
+	if tag==8: w[p+7]=value
+	if tag==6:
+		w[p+7]=w[16]
+		w[p+9]=text
+	w[54]=w[54]+size
+	w[55]=w.len
+	return p
+
+fn gd_refused(edit w: Slice[u32], id: u64, err: u32) -> u32:
+	facets no_gc, fuel
+	var msg: FixedArray[u8, 256]=fixed_new()
+	let n=gd_reason(w: w, edit dst: msg.as_mut_slice(), code: err)
+	if n==0 or n>256: return 0
+	let p=gd_reply(edit w: w, id: id, tag: 6, value: 0, text: n)
+	if p==0: return 0
+	for i in 0..<n:
+		w[p+10+i]=as_u32(msg[i])
+	return p
+
+fn gd_abort_replies(edit w: Slice[u32], reserved: u32) -> u32:
+	facets no_gc, fuel
+	w[54]=reserved
+	if reserved==0: w[55]=0
+	return gd_stop(edit w: w, err: 112)
+
+// No list link visible before all reply allocations succeed.
+pub fn gd_submit(edit w: Slice[u32], id: u64, src: Slice[u8], web: bool) -> u32:
+	facets no_gc, fuel
+	if w.len<gd_start or w[45]!=0: return 113
+	let mark=w[0]
+	let err=gd_validate(edit w: w, src: src, native: false, runs: true, web: web)
+	if err>=112: return err
+	var first: u32=0
+	let reserved=w[54]
+	var count: u32=1
+	if err!=0:
+		first=gd_refused(edit w: w, id: id, err: err)
+		if first==0:
+			w[0]=mark
+			return 112
+	else:
+		let frame=w[1]
+		let link=gd_alloc(edit w: w, n: 2)
+		first=gd_reply(edit w: w, id: id, tag: 0, value: 0, text: 0)
+		if link==0 or first==0: return gd_abort_replies(edit w: w, reserved: reserved)
+		let target=gd_picture(w: w, frame: frame)
+		if target!=0:
+			var outcome: u32=2
+			if w[target]==0 and w[47]==0: outcome=1
+			let p=gd_reply(edit w: w, id: id, tag: 8, value: outcome, text: 0)
+			if p==0: return gd_abort_replies(edit w: w, reserved: reserved)
+			count+=1
+		if not web and w[47]==0 and target!=0:
+			let temporary=w[0]
+			let skipped=gd_map(edit w: w, buckets: 16)
+			if skipped==0: return gd_abort_replies(edit w: w, reserved: reserved)
+			let cmds=w[frame]
+			let n=w[cmds]
+			for i in 0..<n:
+				let c=w[cmds+i+1]
+				if w[c]==25 and w[w[c+1]]==0:
+					let sid=w[w[c+1]+1]
+					if gd_find(w: w, m: skipped, kind: 0, key: sid)==0:
+						if gd_insert(edit w: w, m: skipped, kind: 0, key: sid, value: 1, aux: 0)!=0: return gd_abort_replies(edit w: w, reserved: reserved)
+						let p=gd_reply(edit w: w, id: id, tag: 7, value: sid, text: 0)
+						if p==0: return gd_abort_replies(edit w: w, reserved: reserved)
+						count+=1
+			w[0]=temporary
+		w[51]=1
+		let committed=gd_commit(edit w: w)
+		w[51]=0
+		if not committed: return gd_stop(edit w: w, err: 113)
+		w[link]=0
+		w[link+1]=frame
+		if w[48]==0:
+			w[52]=link
+		else:
+			w[w[53]]=link
+		w[53]=link
+		w[48]=w[48]+1
+	w[49]=w[49]+count
+	return 0
+
+pub fn gd_submit_next(edit w: Slice[u32], src: Slice[u8], web: bool) -> u64:
+	facets no_gc, fuel
+	let id=gd_next(last: gd_long(w: w, p: 56))
+	if id==0: return 0
+	if gd_submit(edit w: w, id: id, src: src, web: web)!=0: return 0
+	let updated=gd_store64(edit w: w, p: 56, x: id)
+	return id
+
+pub fn gd_frame(edit w: Slice[u32], index: u32, edit dst: Slice[u8], web: bool) -> u32:
+	facets no_gc, fuel
+	if index>=w[48] or w[45]!=0: return 113
+	var p=w[52]
+	for i in 0..<index:
+		p=w[p]
+	let old=w[1]
+	w[1]=w[p+1]
+	let code=gd_encode(edit w: w, edit dst: dst, mode: 0, web: web)
+	w[1]=old
+	return code
+
+pub fn gd_poll(edit w: Slice[u32], edit dst: Slice[u8], web: bool) -> u32:
+	facets no_gc, fuel
+	if w[45]!=0: return 113
+	let old=w[1]
+	let n=w[49]
+	let vec=gd_alloc(edit w: w, n: n+1)
+	if vec==0: return 112
+	w[vec]=n
+	var end=w[55]
+	for i in 0..<n:
+		let p=end-w[end-1]
+		w[vec+i+1]=p
+		w[p]=p+3
+		w[p+2]=p+5
+		if w[p+5]==8 or w[p+5]==6: w[p+6]=p+7
+		if w[p+5]==6: w[p+8]=p+9
+		end=p
+	w[1]=vec
+	let code=gd_encode(edit w: w, edit dst: dst, mode: 2, web: web)
+	w[0]=vec
+	w[1]=old
+	if code==0:
+		w[49]=0
+		w[54]=0
+		w[55]=0
+	return code

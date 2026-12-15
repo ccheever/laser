@@ -1,0 +1,5 @@
+file	line	was	became	reason
+schedule/admission.lsrk	115	1	2	The local scratch array is only ever accessed at index zero. One unused stack word does not change any result or caller-owned bytes.
+schedule/admission.lsrk	144	>	>=	The branch guard already excludes equal publication flags.
+schedule/admission.lsrk	145	>	>=	The guard excludes equal payloads. Complement maps sign-set inputs bijectively to the low half and flipping the sign bit maps the others bijectively to the high half.
+schedule/admission.lsrk	146	<	<=	An equal index can only replace the tentative winner with that same index. The comparison has no other effects.

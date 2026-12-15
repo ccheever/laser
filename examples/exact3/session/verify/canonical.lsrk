@@ -1,0 +1,22 @@
+// The caller lends the initialized core followed by spare space. Return
+// required bytes even on a short loan. Publish only on an exact fit or better.
+@export_abi
+pub fn vfy_canonical(edit bytes: Slice[u8], core: u32, present: bool, key: Slice[u8], force: bool, edit digest: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var need=as_u64(core)+1
+  if present: need=need+8+as_u64(key.len)
+  if digest.len<32: return 0
+  if need>as_u64(bytes.len): return need
+  if present:
+    bytes[core]=1
+    for i in 0..<8:
+      bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+    for i in 0..<key.len:
+      bytes[core+9+i]=key[i]
+  else:
+    bytes[core]=0
+  if force:
+    for i in 0..<32: digest[i]=0
+  else:
+    let _=base_sha256(s: bytes.take(as_u32(need)), edit dst: digest)
+  return need

@@ -1,0 +1,27 @@
+// Two 16-byte cells fit. The second reservation first appends one
+// cell, then refuses. The original proposal must survive rollback.
+pub fn test_gd_plan_allocation_retry() -> bool:
+	facets fuel
+	var cells: Arena[GdPlanCell]=arena_new(32)
+	var plan=gd_planned_tracks_default(23)
+	if plan.slot!=23 or plan.dirty_count!=0 or plan.generation!=0: return false
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 1, edit cells:): return false
+	if not gd_planned_tracks_max_insert(edit plan:, index: 0, value: -2, edit cells:): return false
+	if gd_planned_tracks_ensure_len(edit plan:, len: 3, edit cells:): return false
+	if cells.len!=1 or plan.generation!=1 or plan.dirty_count!=1: return false
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 2, edit cells:): return false
+	let v=gd_planned_tracks_pop(edit plan:, edit cells:)
+	if not v.present or v.index!=0 or v.value!= -2: return false
+	let fresh=cells.at(1)
+	if fresh.value!=0 or fresh.stamp!=0 or fresh.dirty!=0: return false
+	plan.generation=0
+	return not gd_planned_tracks_or_insert(edit plan:, index: 1, value: 8, edit cells:)
+
+pub fn test_gd_html_plan() -> bool:
+	facets fuel
+	var cells: Arena[GdPlanCell]=arena_new(0)
+	var plan=gd_planned_tracks_default(0)
+	if not gd_planned_tracks_ensure_len(edit plan:, len: 32767, edit cells:): return false
+	if not gd_planned_tracks_or_insert(edit plan:, index: 32766, value: 100, edit cells:): return false
+	let last=gd_planned_tracks_pop(edit plan:, edit cells:)
+	return last.present and last.index==32766 and last.value==100

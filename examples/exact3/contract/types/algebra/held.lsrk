@@ -1,0 +1,29 @@
+// Query 1 checks a value, 2 compares, 3 checks a written type's terminal,
+// 4 finds the next root derive to refuse. Shape lookup precedes bare action.
+@export_abi
+pub fn ct_ag_hold(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len<3: return 0xfffffffe00000000
+	if p[0]==2:
+		if p[1]!=11 or p[2]!=11: return 0
+		return ct_ag_msg(code: 1, fmt: b"cannot compare `$a` with `$b`: an action is code, not a value, and has no equality", a:, b:, c:, d:, edit dst:)
+	if p[0]==4:
+		let count=p.len-3
+		for i in p[1]..<count:
+			if i==p[2]: return 0
+			if p[i+3]==11: return as_u64(i+1)<<32
+		return 0
+	var named=false
+	if p[0]==1:
+		if p[1]!=11: return 0
+		named=p[2]==1
+	else if p[0]==3:
+		if p[1]!=2 and (p[2]!=0 or (p[1]!=1 and not ct_ag_eq(a:, b: b"action"))): return 0
+	else:
+		return 0xfffffffe00000000
+	var lead: u64=0
+	if named:
+		lead=ct_ag_msg(code: 0, fmt: b"`$a` is an action, which $b cannot hold", a:, b:, c:, d:, edit dst:)
+	else:
+		lead=ct_ag_msg(code: 0, fmt: b"$b cannot hold an action", a:, b:, c:, d:, edit dst:)
+	let pos=ct_ag_put(edit dst:, pos: as_u32(lead), s: b": an action is passed to a component only as a prop or an inject (`run: action` under `props`) and bound by a handler (`press=run`); to act on a row, write one action that takes the row's id (`press=open(item.id)`)")
+	return ct_ag_result(code: 1, n: pos)

@@ -1,0 +1,31 @@
+{'command': '$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a', 'exit': 0, 'lean_approved': 693, 'lean_residual': 656}
+carried_65536 rust_ns k_ns count
+1 34750 67541 6
+2 34917 67500 6
+3 34791 67917 6
+4 34500 68000 6
+5 34709 67750 6
+6 34583 67666 6
+7 34584 67750 6
+8 34542 67584 6
+9 34584 67500 6
+10 34459 67834 6
+11 34375 67583 6
+        0.15 real         0.00 user         0.00 sys
+             2048000  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 328  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  10  involuntary context switches
+            46031532  instructions retired
+            15901037  cycles elapsed
+             1458536  peak memory footprint

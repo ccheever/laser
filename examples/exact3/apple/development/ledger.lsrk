@@ -1,0 +1,33 @@
+// Ticket to stable capability slot. Store neither a loan nor an engine
+// capability in the map. A repeated release replaces the existing slot.
+// Zero means missing, one plus index means live. A negative result asks
+// for a new zeroed array of that many words. Grow before half occupancy.
+@export_abi
+pub fn dev_slot(edit slots: Slice[u64],ticket: u64,insert: bool,count: u32) -> i64:
+  facets no_gc, fuel
+  let meta=base_map64(edit slots:,key: ticket,op: 0,value: 0)
+  if (meta>>32)==1: return as_i64(as_u32(meta))+1
+  if not insert: return 0
+  let grow=dev_growth(words: slots.len,count:)
+  if grow!=0: return grow
+  let added=base_map64(edit slots:,key: ticket,op: 1,value: count)
+  if added!=0x200000000: return 0
+  return as_i64(count)+1
+
+@export_abi
+pub fn dev_rebuild(keys: Slice[u64],edit slots: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if keys.len>(slots.len/4): return false
+  for i in 0..<keys.len:
+    if base_map64(edit slots:,key: keys[i],op: 1,value: i)!=0x200000000: return false
+  return true
+
+@export_abi
+pub fn dev_order(keys: Slice[u64],edit permutation: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  return base_sort64(keys:,edit p: permutation)
+
+fn dev_growth(words,count: u32) -> i64:
+  if words==0: return -8
+  if count>=(words/4): return 0-(as_i64(words)*2)
+  return 0

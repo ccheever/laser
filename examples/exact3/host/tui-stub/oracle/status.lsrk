@@ -1,0 +1,54 @@
+fn tui_status_case(edit words: Slice[u64], op: u32, arg, enabled, generation, auto_flag, overlay, phase, contract_flag, ts, rollback, reloads, error: u64) -> bool:
+	facets fuel
+	var packet: FixedArray[u64, 10]=fixed_new()
+	if op==2:
+		packet[0]=1
+		packet[1]=87
+		packet[2]=0
+		packet[3]=2
+		packet[4]=5
+		packet[5]=1
+		packet[6]=1
+		packet[7]=1
+		packet[8]=21
+		packet[9]=0
+	if not tui_status(edit words:,op:,arg:,packet: packet.as_slice()): return false
+	if words[0]!=enabled or words[1]!=generation or words[2]!=auto_flag: return false
+	if words[3]!=overlay or words[4]!=phase or words[5]!=contract_flag: return false
+	return words[6]==ts and words[7]==rollback and words[8]==reloads and words[9]==error
+
+pub fn test_tui_status_refusal() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 10]=fixed_new()
+	var packet: FixedArray[u64, 10]=fixed_new()
+	for i in 0..<10: words[i]=9
+	if tui_status(edit words: words.as_mut_slice().take_mut(9),op: 0,arg: 1,packet: packet.as_slice()): return false
+	if tui_status(edit words: words.as_mut_slice(),op: 0,arg: 2,packet: packet.as_slice()): return false
+	if tui_status(edit words: words.as_mut_slice(),op: 2,arg: 0,packet: packet.as_slice().take(9)): return false
+	for i in 0..<10:
+		if i!=1 and i!=8:
+			packet[i]=2
+			if i==3: packet[i]=3
+			if i==4: packet[i]=6
+			if tui_status(edit words: words.as_mut_slice(),op: 2,arg: 0,packet: packet.as_slice()): return false
+			packet[i]=0
+	if tui_status(edit words: words.as_mut_slice(),op: 3,arg: 5,packet: packet.as_slice()): return false
+	if tui_status(edit words: words.as_mut_slice(),op: 4,arg: 3,packet: packet.as_slice()): return false
+	if tui_status(edit words: words.as_mut_slice(),op: 5,arg: 0,packet: packet.as_slice()): return false
+	for i in 0..<10:
+		if words[i]!=9: return false
+	if not tui_status(edit words: words.as_mut_slice(),op: 0,arg: 1,packet: packet.as_slice()): return false
+	for i in 0..<10:
+		if i!=0 and i!=2 and i!=9 and words[i]!=0: return false
+	packet[0]=1
+	packet[1]=0xffffffffffffffff
+	packet[2]=1
+	packet[3]=2
+	packet[4]=5
+	packet[7]=1
+	packet[8]=0xffffffffffffffff
+	packet[9]=0xffffffff
+	if not tui_status(edit words: words.as_mut_slice(),op: 2,arg: 0,packet: packet.as_slice()): return false
+	for i in 0..<10:
+		if words[i]!=packet[i]: return false
+	return true

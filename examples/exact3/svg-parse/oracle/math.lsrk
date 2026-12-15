@@ -1,0 +1,18 @@
+// Exercise the shared kernels on f64 inputs before SVG narrows to f32.
+@export_abi
+fn svg_probe_sine(x: f64) -> f64:
+	let pair=base_m_sincos(x)
+	return pair.y
+
+@export_abi
+fn svg_probe_cosine(x: f64) -> f64:
+	let pair=base_m_sincos(x)
+	return pair.x
+
+@export_abi
+fn svg_probe_tan(x: f64) -> f64:
+	return base_m_tan(x)
+
+@export_abi
+fn svg_probe_acos(x: f64) -> f64:
+	return base_m_arc(x:,cosine: true)

@@ -1,0 +1,56 @@
+@export_abi
+pub fn test_gd_tree() -> bool:
+	var nodes: FixedArray[u64, 48]=fixed_new()
+	var t=gd_tree(8)
+	let keys=b"\x28\x14\x3c\x0a\x1e\x32\x46\x50"
+	for i in 0..<8:
+		let k=as_u64(keys[i])
+		let p=gd_insert(edit t:, edit nodes: nodes.as_mut_slice(), key: k, value: k+1)
+		if p==GD_NONE or t.found: return false
+	let moves=t.moves
+	let bad=gd_insert(edit t:, edit nodes: nodes.as_mut_slice(), key: 45, value: 46)
+	if bad!=GD_NONE or t.code!=12 or t.moves!=moves: return false
+	let same=gd_insert(edit t:, edit nodes: nodes.as_mut_slice(), key: 30, value: 31)
+	if not t.found or t.old!=31: return false
+	if not gd_remove(edit t:, edit nodes: nodes.as_mut_slice(), key: 20): return false
+	if not gd_remove(edit t:, edit nodes: nodes.as_mut_slice(), key: 70): return false
+	let a=gd_insert(edit t:, edit nodes: nodes.as_mut_slice(), key: 45, value: 46)
+	let b=gd_insert(edit t:, edit nodes: nodes.as_mut_slice(), key: 5, value: 6)
+	if a==GD_NONE or b==GD_NONE: return false
+	let predecessor=gd_lookup(edit t:, nodes: nodes.as_slice(), key: 45, mode: 2)
+	if nodes.at(predecessor)!=40: return false
+	var pairs: FixedArray[u64, 16]=fixed_new()
+	let walked=gd_walk(tree: t, nodes: nodes.as_slice(), edit dst: pairs.as_mut_slice(), ranged: false, low: 0, high: 0)
+	if walked.old!=8 or walked.code!=0: return false
+	let want=b"\x05\x0a\x1e\x28\x2d\x32\x3c\x50"
+	for i in 0..<8:
+		if pairs.at(i*2)!=as_u64(want[i]) or pairs.at(i*2+1)!=as_u64(want[i])+1: return false
+	return true
+
+fn gd_sort_law(reverse: bool, signed: bool) -> bool:
+	var values: FixedArray[u64, 8]=fixed_new()
+	var scratch: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<4:
+		var key: u64=2
+		if i%2==1: key=1
+		if signed:
+			if key==1: key=4294967295
+			key=gd_pack(kind: 1, a: key, b: 0)
+		values[i*2]=key
+		values[i*2+1]=as_u64(i)
+	if not gd_sort(edit values: values.as_mut_slice(), edit scratch: scratch.as_mut_slice(), reverse_equal: reverse): return false
+	return values.at(1)==1 and values.at(3)==3 and values.at(5)==0 and values.at(7)==2
+
+@export_abi
+pub fn test_gd_sort() -> bool:
+	if not gd_sort_law(reverse: false, signed: false): return false
+	if not gd_sort_law(reverse: false, signed: true): return false
+	if gd_sort_law(reverse: true, signed: false): return false
+	return not gd_sort_law(reverse: true, signed: true)
+
+@export_abi
+pub fn test_gd_pack() -> bool:
+	let pair=gd_pack(kind: 3, a: 7, b: 11)
+	if gd_unpack(kind: 3, raw: pair, second: true)!=11: return false
+	if gd_unpack(kind: 3, raw: pair, second: false)!=7: return false
+	return gd_pack(kind: 1, a: 4294967295, b: 0)<gd_pack(kind: 1, a: 0, b: 0)

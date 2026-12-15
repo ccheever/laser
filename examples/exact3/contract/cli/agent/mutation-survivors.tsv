@@ -1,0 +1,22 @@
+file	line	was	became	reason
+values.lsrk	170	<	<=	A successful base_quote always emits two delimiters, so zero is unreachable.
+faces.lsrk	25	<	<=	A plan with exactly eight header words contains no type. Both paths reject it with -2.
+faces.lsrk	89	<	<=	An eight-word header has no tool rows and both paths return -2.
+faces.lsrk	119	<	<=	Every successful type spelling emits at least one byte, even the empty record prints two braces.
+faces.lsrk	132	<	<=	Canonical JSON of every possible face has strictly positive length.
+faces.lsrk	135	false	true	The signature object has exactly six fixed keys, none named digest. Only that top-level key is affected.
+effects.lsrk	11	1	2	The plan scan for operation 1 writes exactly one result byte at offset zero. The second byte is unused.
+effects.lsrk	12	1	2	The only scan mode called here returns before pa_dependencies, the sole user of the work array.
+mcp.lsrk	45	false	true	The preceding unsigned maximum has checked the short-loan flag. No allocation intervenes before item26 closes.
+mcp.lsrk	52	false	true	The preceding close of item5 already rejected a short loan. Closing item2 cannot allocate.
+mcp.lsrk	79	false	true	Closing item44 has checked the short-loan flag, which cannot change before the close of item43.
+mcp.lsrk	105	false	true	Closing item74 has checked the short-loan flag, which cannot change before the close of item71.
+mcp.lsrk	152	false	true	The previous close of item132 has rejected a short loan. Closing item121 cannot allocate.
+tool_schema.lsrk	55	<	<=	A successful parameter schema includes at least its root node. Its returned word cursor cannot be zero.
+tool_schema.lsrk	117	<	<=	A successful result schema includes at least its root node. Its returned word cursor cannot be zero.
+routes.lsrk	129	end==pattern.len	false	At the last segment, advancing past its end exits the loop with the same arguments. No later code reads pos. The adapter doubles its u32-sized URL buffer from 1024, so a rendered pattern that fits before this loop is at most 2^31 bytes, and pos cannot overflow.
+agent_manifest.lsrk	47	<	<=	A successful tool signature includes an object header and six named members. Its row count is strictly positive.
+agent_manifest.lsrk	75	false	true	Only the latched short-buffer flag can prevent finishing the list. The immediate caller closes the containing tool with the same flag still set, returning the same -1.
+agent_manifest.lsrk	113	<	<=	Successful inputs always append the parameter object and entity map, even without arguments. The word cursor is never zero.
+web.lsrk	30	<	<=	The extra row at the end of shapes is the tools array. This walk is reachable only from an eligible tool, so there is a first tool record at at+6. Its tag is array (7), never the string tag (6) required by cli_same. The extra step jumps to the end of tools without marking anything.
+web.lsrk	74	pending!=0	false	Each push requires at least one previously unmarked shape. There are fewer shape rows than total rows, so cap pops exhaust the queue, including cyclic and duplicate references.

@@ -1,0 +1,11 @@
+file	line	was	became	reason
+android_sdk.lsrk	108	<	<=	Both platform names passed tc_platform. Each cursor starts on a nonempty component and ends one past the string length, never at the length.
+schema.lsrk	153	f5==1	false	The duplicate sentinel has kind zero. The following required core_sha256 string check rejects it.
+schema.lsrk	443	f1==1	false	The following unsigned line check rejects the same duplicate marker at index 1, whose kind is zero.
+schema.lsrk	516	f3==1	false	The following game_module boolean check rejects the same duplicate marker at index 1, whose kind is zero.
+schema.lsrk	543	f3==1	false	The following status enum lookup rejects the same duplicate marker at index 1, whose kind is zero.
+schema.lsrk	631	f0==1	false	The following required selector string check rejects the same duplicate marker at index 1, whose kind is zero.
+writer.lsrk	78	a==0	false	Missing node zero has kind zero. Falling through calls atom, which also emits null and stops at this root.
+schema.lsrk	193	f0==1	false	The duplicate sentinel has kind zero. tc_path accepts only a string or an array, so a duplicate directory is still rejected.
+schema.lsrk	257	f2==1	false	tc_uint rejects the duplicate archive_bytes sentinel because its kind is zero.
+schema.lsrk	332	f3==1	false	The bundle_id string check rejects the duplicate marker at index 1 because its kind is zero.

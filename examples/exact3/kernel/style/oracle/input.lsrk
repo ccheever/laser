@@ -1,0 +1,109 @@
+fn ks_replay_input(data: Slice[u8]) -> bool:
+	facets fuel
+	var image: FixedArray[u8,12288]=fixed_new()
+	var refs: FixedArray[u32,512]=fixed_new()
+	var rows: FixedArray[u8,1024]=fixed_new()
+	var nums: FixedArray[u64,128]=fixed_new()
+	var colors: FixedArray[u8,512]=fixed_new()
+	var names: FixedArray[u8,512]=fixed_new()
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let size=data.read_u32_le(p)
+		let n=data.read_u32_le(p+4)
+		p+=8
+		let tail=data.tail(p)
+		let input=tail.take(size)
+		p+=size
+		let answer=ks_build_schema(s: input, edit image: image.as_mut_slice(), edit refs: refs.as_mut_slice(), edit rows: rows.as_mut_slice(), edit nums: nums.as_mut_slice(), edit colors: colors.as_mut_slice(), edit names: names.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n==SC_NONE:
+			if answer!= -1: return false
+			continue
+		if answer!=as_i64(n) or n>16384: return false
+		for j in 0..<n:
+			if data[p+j]!=dst[j]: return false
+		p+=n
+	return p!=0
+
+@export_abi
+fn test_ks_build_capacity() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let expected=b"\x0a\x01\x02\x01\x02\x02\x03\x01"
+	for column in 0..<8:
+		if ks_build_space(size: 0xffffffff, column:)!=4294967296*as_u64(expected[column]): return false
+	if ks_build_space(size: 0, column: 8)!=0: return false
+	for index in 0..<10:
+		let count=ks_build_path(index:, edit dst: buf.as_mut_slice())
+		if count<=0 or count>32: return false
+		if ks_build_path(index:, edit dst: buf.as_mut_slice().take_mut(0))!= -2-count: return false
+	return ks_build_path(index: 10, edit dst: buf.as_mut_slice())== -1
+
+@export_abi
+fn test_ks_column_boundaries() -> bool:
+	facets fuel
+	var image: FixedArray[u8,512]=fixed_new()
+	var refs: FixedArray[u32,64]=fixed_new()
+	var buffer: FixedArray[u8,8]=fixed_new()
+	let json=b"[[\"Foo\",\"a\",\"b\",\"c\",\"d\",\"e\",\"f\",\"g\"],{},true,false,123,null]"
+	if sc_compile(s: json, edit dst: image.as_mut_slice(), edit refs: refs.as_mut_slice())==0: return false
+	let im=image.as_slice()
+	for j in 1..<4:
+		let item=ks_input_child(image: im, node: 1, index: j)
+		if ks_input_kind(image: im, node: item)!=4: return false
+	// A private caller that passes an unsupported schema kind must fail.
+	let nullNode=ks_input_child(image: im, node: 1, index: 5)
+	if nullNode==0 or ks_input_cell(image: im, node: nullNode, kind: 0): return false
+	let x=ks_input_child(image: im, node: 1, index: 4)
+	if ks_input_keywords(image: im, node: x, pos: 0, edit dst: buffer.as_mut_slice())!=4294967296: return false
+	var table: FixedArray[u8,512]=fixed_new()
+	let colors=b"[[\"Foo\",\"a\",\"b\",\"c\",\"d\",\"e\",\"f\",\"g\"]]"
+	if sc_compile(s: colors, edit dst: table.as_mut_slice(), edit refs: refs.as_mut_slice())==0: return false
+	if ks_input_colors(image: table.as_slice(), node: 1, edit dst: buffer.as_mut_slice().take_mut(6))!=SC_NONE: return false
+	return ks_input_colors(image: table.as_slice(), node: 1, edit dst: buffer.as_mut_slice().take_mut(7))==7
+
+@export_abi
+fn test_ks_schema_skip_paths() -> bool:
+	facets fuel
+	var stack: FixedArray[u8,80]=fixed_new()
+	var key: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	let s=b"{\"styles\":[{\"default\":[[1,2]],\"field\":{\"x\":1}}],\"a\":12}"
+	let want=b"{\"styles\":[{\"default\":[[   ]],\"field\":{\"x\":1}}],\"a\":0 }"
+	if not ks_skip_unknown(s:,edit stack: stack.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(s.len)): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	if ks_skip_unknown(s:,edit stack: stack.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(s.len-1)): return false
+	if ks_skip_unknown(s: b"[{\"x\":0}]",edit stack: stack.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if ks_skip_unknown(s: b"{\"nodeTypes\":[{\"name\":{},\"other\":0}]}",edit stack: stack.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice()):
+		return dst.as_slice().eq_at(0,b"{\"nodeTypes\":[{\"name\":{},\"other\":0}]}")
+	return false
+
+@export_abi
+fn test_ks_schema_skip_types() -> bool:
+	facets fuel
+	var stack: FixedArray[u8,80]=fixed_new()
+	var key: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	if ks_skip_unknown(s: b"[\"x\",0]",edit stack: stack.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	let src=b"{\"styles\":[{\"field\":{\"a\":{\"a\":{}}},\"unknown\":1}]}"
+	return ks_skip_unknown(s: src,edit stack: stack.as_mut_slice(),edit key: key.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+@export_abi
+fn test_ks_schema_retained() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	let list=b"[1,2]"
+	for i in 0..<5:
+		dst[i]=list[i]
+	if not ks_retain_value(s: list,first: 0,end: 5,parent: 3,scale: false,edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,list): return false
+	if ks_retain_value(s: list,first: 0,end: 5,parent: 1,scale: true,edit dst: dst.as_mut_slice()): return false
+	if ks_retain_value(s: b"false",first: 0,end: 5,parent: 1,scale: true,edit dst: dst.as_mut_slice()): return false
+	if ks_retain_value(s: b"1e999",first: 0,end: 5,parent: 3,scale: false,edit dst: dst.as_mut_slice()): return false
+	if ks_retain_value(s: list,first: 0,end: 5,parent: 127,scale: false,edit dst: dst.as_mut_slice()): return false
+	if ks_retain_value(s: list,first: 0,end: 5,parent: 3,scale: false,edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if ks_retain_value(s: list,first: 0,end: 6,parent: 3,scale: false,edit dst: dst.as_mut_slice()): return false
+	if ks_retain_value(s: list,first: 2,end: 1,parent: 3,scale: false,edit dst: dst.as_mut_slice()): return false
+	if ks_retain_value(s: b"1",first: 0,end: 1,parent: 128,scale: false,edit dst: dst.as_mut_slice()): return false
+	return ks_retain_value(s: b"1",first: 0,end: 1,parent: 127,scale: false,edit dst: dst.as_mut_slice())

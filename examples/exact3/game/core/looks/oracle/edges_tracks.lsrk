@@ -1,0 +1,69 @@
+pub fn test_gc_looks_track_seed_bounds() -> bool:
+	let v: f32=1.0
+	let goal: f32=2.0
+	let phase: f32=0.0
+	let t=GcTrack(value: v, target: goal, start: 0, phase: GcPhase(bits: 1), ticks: 0, curve: GcCurve.Linear)
+	let first=gc_track_at_seeded(t:, tick: 4294967295, phase:, fault: 2)
+	let last=gc_track_at_seeded(t:, tick: 4294967296, phase:, fault: 2)
+	let near=gc_track_at_seeded(t:, tick: 1, phase:, fault: 2)
+	if first.overflow or last.overflow or near.overflow: return false
+	return first.value==v and last.value==goal and near.value==v
+
+pub fn test_gc_looks_track_words() -> bool:
+	let start=GcLooksSample(action: 0, weight: 0)
+	let stop=GcLooksSample(action: 1, weight: 0)
+	if gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: 2147483648, goal: 0, request: start)!=2147483648: return false
+	if gc_looks_sample_field(kind: GcLooksTrackField.Scalar, value: 2147483648, goal: 0, request: stop)!=0: return false
+	if gc_looks_retarget_check(ticks: 1, finite: false, fault: 3)!=0: return false
+	return gc_looks_retarget_check(ticks: 0, finite: false, fault: 3)==1
+
+pub fn test_gc_looks_curve_ease() -> bool:
+	let half: f32=0.5
+	let quarter: f32=0.25
+	return gc_curve_ease(curve: GcCurve.Linear, t: half)==half and gc_curve_ease(curve: GcCurve.EaseIn, t: half)==quarter
+
+pub fn test_gc_looks_request_endpoints() -> bool:
+	let zero: f32=0.0
+	let first=gc_looks_sample_request(start: 7, tick: 7, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	let middle=gc_looks_sample_request(start: 7, tick: 8, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	let last=gc_looks_sample_request(start: 7, tick: 9, bits: 0, ticks: 2, curve: 0, phase: zero, precise: false, fault: 0)
+	if first.action!=0 or first.weight!=0 or last.action!=1 or last.weight!=0: return false
+	if middle.action!=2 or middle.weight!=1056964608: return false
+	// An endpoint ignores the inactive interpolation payload.
+	let direct=GcLooksSample(action: 0, weight: 1065353216)
+	return gc_looks_sample_field(kind: GcLooksTrackField.Colour, value: 1, goal: 2, request: direct)==1
+
+pub fn test_gc_looks_phase_overflow() -> bool:
+	let huge=f32_from_bits(1621981420)
+	let inf=f32_from_bits(2139095040)
+	let a=gc_looks_sample_request(start: 8, tick: 9, bits: 0, ticks: 2, curve: 0, phase: huge, precise: false, fault: 0)
+	let b=gc_looks_sample_request(start: 8, tick: 9, bits: 0, ticks: 2, curve: 0, phase: inf, precise: true, fault: 0)
+	return a.action==3 and b.action==3
+
+fn gc_looks_test_phase(tick: u64, phase: f32, fault: u32) -> u32:
+	let r=gc_looks_sample_request(start: 0, tick:, bits: 0, ticks: 2, curve: 0, phase:, precise: false, fault:)
+	return r.action
+
+pub fn test_gc_looks_phase_edges() -> bool:
+	let last: f32=281474959933440.0
+	let top: f32=281474976710656.0
+	let inf=f32_from_bits(2139095040)
+	if gc_looks_test_phase(tick: 16777215, phase: last, fault: 0)==3: return false
+	if gc_looks_test_phase(tick: 16777216, phase: last, fault: 0)!=3: return false
+	if gc_looks_test_phase(tick: 0, phase: top, fault: 0)==3: return false
+	if gc_looks_test_phase(tick: 1, phase: top, fault: 0)!=3: return false
+	if gc_looks_test_phase(tick: 4294967295, phase: inf, fault: 1)!=3: return false
+	if gc_looks_test_phase(tick: 4294967296, phase: inf, fault: 0)==3: return false
+	if gc_looks_test_phase(tick: 1, phase: inf, fault: 4)==3: return false
+	if gc_looks_test_phase(tick: 1, phase: f32_from_bits(2143289344), fault: 0)==3: return false
+	return gc_looks_test_phase(tick: 1, phase: -inf, fault: 0)!=3
+
+pub fn test_gc_looks_phase_scalar() -> bool:
+	let huge=f32_from_bits(1621981420)
+	let inf=f32_from_bits(2139095040)
+	let t=GcTrack(value: 10.0, target: 30.0, start: 8, phase: GcPhase(bits: 0), ticks: 2, curve: GcCurve.Linear)
+	let a=gc_track_at(t:, tick: 9, phase: huge)
+	let b=gc_track_at_fraction(t:, tick: 9, fraction: inf)
+	let c=gc_track_at_seeded(t:, tick: 9, phase: inf, fault: 2)
+	let d=gc_track_at(t:, tick: 8, phase: huge)
+	return a.overflow and b.overflow and c.overflow and not d.overflow

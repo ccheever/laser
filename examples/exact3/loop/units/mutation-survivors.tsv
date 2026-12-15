@@ -1,0 +1,139 @@
+file	line	was	became	reason
+game_scope.lsrk	13	0	1	Only a recognized root reaches this loop. Its first component cannot be .. even when its first byte is skipped. The next separator resets the cursor.
+table_checks.lsrk	8	65	64	The only additional byte is @ which is already in the punctuation list.
+table_checks.lsrk	9	48	47	The only additional byte is / which is already in the punctuation list.
+table_checks.lsrk	9	57	58	The only additional byte is : which is already in the punctuation list.
+table_checks.lsrk	23	5	6	Both states are rejecting. Neither accepts another word or passes the final state test.
+table_checks.lsrk	34	5	6	Both states are rejecting. Neither accepts another word or passes the final state test.
+rank.lsrk	7	>	>=	The containing branch already proved that the two prices differ.
+rank.lsrk	24	<=	<	Only 2^63 minus one takes the other path. Both conversions round to exactly 2^62 after halving.
+rank.lsrk	24	0x7fffffffffffffff	0x7ffffffffffffffe	Only 2^63 minus one changes branch. Both conversions round to exactly 2^62 after halving.
+rank.lsrk	31	2	1	The extra heapify calls start at leaves. Each writes the same index back without reading children.
+rank.lsrk	39	>	>=	On equality the assignment copies the existing limit.
+rank.lsrk	45	last!=0	true	Sifting the vacated root with count zero writes its own value back. The array still has the input capacity.
+rank.lsrk	45	0	1	With count zero or one the root has no children. Sifting copies the root back unchanged in either case.
+rank.lsrk	53	>=	>	For odd length only the middle index is touched once more. It swaps with itself.
+rank.lsrk	53	1	0	The stopping index is unchanged for even lengths. For odd lengths the extra middle element exchanges with itself.
+rank.lsrk	68	>	>=	When the length is exactly five the cap writes five back unchanged.
+rank.lsrk	68	5	4	The changed comparison caps a length of five to five. All other lengths take the same branch.
+closure.lsrk	32	1	2	Only zero denotes unseen. A nonzero mark always skips repeated discovery and emits the same package slot.
+budget.lsrk	27	1	0	The scratch ranges shift left together and remain disjoint. Only the first sorted slot can overlap a future rank field. That slot is consumed before any rank write. The tree is cleared afterwards.
+budget.lsrk	32	<	<=	An extra width equal to n copies one sorted run to the other buffer. The returned offset selects that copy.
+budget.lsrk	37	>	>=	Assigning mid to n on equality leaves its value unchanged.
+budget.lsrk	38	>	>=	Assigning high to n on equality leaves its value unchanged.
+budget.lsrk	70	1	0	Starting at first compares the group head with itself. This always succeeds once before the same remaining members are tested.
+budget.lsrk	90	>	>=	On equality the candidates have the same numeric value.
+budget.lsrk	100	(a&1)!=0	true	For even a the extra maximum includes a node already in the range. Incrementing an even index before the shift gives the same parent. A duplicate cannot change a maximum.
+budget.lsrk	100	&	|	OR with one makes the low bit test unconditional. For even a the extra node is in range and the parent index is unchanged. For odd a the branch already ran.
+budget.lsrk	102	1	2	The increment runs only at odd a. The next operation halves a with truncation so adding one or two reaches the same parent.
+diagnostic.lsrk	6	0	1	The first boundary is U+0001. NUL uses a short escape before this search, so every search key already includes that boundary.
+flags.lsrk	71	0	1	The scan only runs on words whose first byte is a hyphen. Skipping that byte cannot skip the equals sign being sought.
+lookup.lsrk	5	2166136261	2166136262	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	5	2166136261	2166136260	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	7	16777619	16777618	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	7	16777619	16777620	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	15	0	1	Both walks skip slot zero on wrap. With at most n entries and at least 2n+1 slots there is always room in 1..2n for n positive. Empty tables never wrap.
+wide.lsrk	5	4	5	The extra low bit is zero on the current blocking row. Its gate tag is 2.
+wide.lsrk	5	4	5	The extra low bit is zero on the preceding blocking row. Its gate tag is 2.
+wide.lsrk	22	1	2	Moving n private slots by one still fits in the zeroed 2n-word region for n positive. Empty inputs access no slots.
+wide.lsrk	22	6	7	The last n zeroed words serve exactly as well as the first n. Both loops use the same base.
+wide.lsrk	26	3	2	The gate tags are absent 0 false 1 true 2. Mask 2 maps false to absent and only 2 still passes.
+files.lsrk	19	<	<=	A dot at the start of the basename leaves an empty stem. Every accepted suffix is nonempty.
+command_lines.lsrk	18	0	1	The Cargo profile message uses only status 2. That branch does not inspect the kind.
+margin.lsrk	12	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+margin.lsrk	66	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+margin.lsrk	67	20	21	An unsigned u64 has at most twenty decimal digits. The additional byte is outside the emitted prefix.
+scope.lsrk	28	<	<=	Before the first separator end is the argument count. After it end is the index of a previous argument. Neither equals the current index.
+review.lsrk	4	4	5	The extra byte is inside a nonempty message. The payload copy immediately overwrites it before the caller can observe it.
+review.lsrk	17	20	21	An unsigned u64 needs at most twenty digits. Only the decimal prefix is copied.
+review.lsrk	18	0	1	Only a measured value above the ceiling uses the digit count. That branch assigns the actual count first.
+covered.lsrk	87	>	>=	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+covered.lsrk	87	0xffffffff	0xfffffffe	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+covered.lsrk	87	0xffffffff	0x100000000	The boundary size is rejected by either this guard or the following capacity check. The required path includes at least one more byte and both yield error 2.
+membership.lsrk	44	not selected	true	Scanning the remaining members cannot clear a successful match or issue an additional host request.
+membership.lsrk	77	>	>=	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	77	root.len>1	true	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+membership.lsrk	77	1	0	The only extra write is at index one for a root of /. The first byte of the nonempty relative manifest immediately overwrites it.
+index_order.lsrk	14	>	>=	The comparison only runs on unequal bytes.
+index_order.lsrk	16	>	>=	The heap compares different ordinals. Equal text does not imply equal ordinal.
+index_order.lsrk	42	at!=0	true	A heap of zero or one element never enters the sift loop. Writing its original first word has no effect.
+index_order.lsrk	42	0	1	A heap of zero or one element never enters the sift loop. Writing its original first word has no effect.
+endpoints.lsrk	43	==	!=	The same selected row contributes its work exactly once on either pass. Only the final total is observed.
+endpoints.lsrk	43	0	1	The same selected row contributes its work exactly once on either pass. Only the final total is observed.
+endpoints.lsrk	53	kind==1	false	A workspace row requests no package spans. The extra count and traversal have an empty input.
+endpoints.lsrk	54	==	!=	The owner count is added once on either pass and is read only after both passes.
+endpoints.lsrk	54	0	1	The owner count is added once on either pass and is read only after both passes.
+index_ranges.lsrk	30	0	1	Cell 4 contains the first range start, always zero. The first nonzero owner therefore sets last to its actual row. Zero owners never write a span.
+index_ranges.lsrk	60	4	5	The following unconditional OR already adds bit zero. Moving a copy of that bit into the owner assignment leaves the same flags.
+copy_keys.lsrk	5	2166136261	2166136260	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	5	2166136261	2166136262	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	6	3	4	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	6	3	2	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	j==1	false	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	==	!=	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	j==1	true	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	1	0	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	8	1	2	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	==	!=	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	j==2	false	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	j==2	true	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	2	3	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	9	2	1	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	10	16777619	16777618	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	10	16777619	16777620	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	11	key!=0xffffffffffffffff	false	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	12	>>	<<	The left shift followed by narrowing starts every hash at zero. Equal lengths read the same in-bounds prefix of the shared pool. The full key comparison still resolves collisions.
+copy_keys.lsrk	15	16777619	16777620	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	15	16777619	16777618	Equal keys still hash alike. Bucket hits compare all three fields and preserve insertion order. Extra collisions change only the work inside a lookup.
+copy_keys.lsrk	52	0	1	These non-whole readers always open and close at the same position. Moving both endpoints by one changes no duration or price.
+copy_keys.lsrk	53	status!=0	false	The initial sweep lacked a nested checked overflow. The added nested_error mutation now fails on the overflowing declaration in copies.js.
+copies.lsrk	15	status!=0	false	The initial sweep lacked a nested checked overflow. Suppressing propagation now fails the nested declaration guard in copies.js.
+copies.lsrk	28	result!=0	false	The additional dotted case overflows while charging a prefix. Ignoring its result now fails the checked guard in copies.js.
+copies.lsrk	48	3	2	The only valid low tags are zero, one and two. Masking out the low bit still selects exactly tag two.
+copies.lsrk	50	4	5	Only gate rows reach this test. Their low bit is always zero, so including it cannot affect whole-table membership.
+copies.lsrk	51	0	1	Whole-table readers enter once and never close. The position affects only the unobserved start of the open interval.
+copies.lsrk	60	>=	>	The initial bad-source case was longer than the id. The added equal-length guard now rejects this mutation.
+copies.lsrk	65	status!=0	false	The initial sweep lacked a nested checked overflow. Suppressing propagation now fails the nested declaration guard in copies.js.
+warning_order.lsrk	15	32	31	The double-length result loan restricts count to at most 2147483647. At most 31 merge passes ever run.
+warning_order.lsrk	15	32	33	The double-length result loan restricts count to at most 2147483647. At most 31 merge passes ever run.
+warning_order.lsrk	16	>=	>	A pass whose width equals the full count copies the single sorted run. The published permutation is unchanged.
+warning_order.lsrk	19	>=	>	Starting a span at the end yields an empty merge. Both its runs are clamped to the count and it writes no indices.
+warning_order.lsrk	19	lo>=n	false	Starting a span at the end yields an empty merge. Both its runs are clamped to the count and it writes no indices.
+warning_order.lsrk	22	>	>=	Clamping an endpoint already equal to the count assigns the existing value.
+warning_order.lsrk	23	>	>=	Clamping an endpoint already equal to the count assigns the existing value.
+warning_order.lsrk	44	src!=0	true	The source is either the second half or the published half itself. Copying that half onto itself is harmless. A one-element input never enters the merge loop.
+warning_order.lsrk	44	0	1	The source is either the second half or the published half itself. Copying that half onto itself is harmless. A one-element input never enters the merge loop.
+workspaces.lsrk	6	7	6	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	6	7	8	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	28	5	6	The reserved word starts at zero and stays zero. The requested size always overwrites word six immediately.
+workspaces.lsrk	30	7	8	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	40	7	8	The argument offset starts at zero and stays zero on every request. Reassigning zero leaves it unchanged. The next assignment sets the length.
+workspaces.lsrk	90	19	20	The length guard short circuits this byte comparison unless the path and result lengths already agree.
+workspaces.lsrk	90	19	20	The length guard short circuits this byte comparison unless the path and result lengths already agree.
+timing_paths.lsrk	6	2	1	All leading ./ pairs fit the original iteration bound. The remaining-length check exits before examining a suffix shorter than two bytes.
+timing_paths.lsrk	7	<	<=	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	7	-	+	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	7	2	3	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	7	2	1	Every iteration begins with at least two bytes because the loop bound is half the input length. A final pair consisting of ./ cannot name a timing file.
+timing_paths.lsrk	20	count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count))	false	The sweep missed same-width spelling errors in a middle component. The component mutation now fails in timing.js and the two inputs also run through the Rust harvest.
+timing_paths.lsrk	24	matched!=0	true	With no prefix the last component cannot contain any slash and cannot match a complete timing path. A one-byte prefix cannot reach a slash in any of the four names.
+timing_paths.lsrk	24	0	1	With no prefix the last component cannot contain any slash and cannot match a complete timing path. A one-byte prefix cannot reach a slash in any of the four names.
+timing_paths.lsrk	57	48	47	The extra byte is slash, which already belongs to every path token.
+timing_paths.lsrk	60	>	>=	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_paths.lsrk	60	i>start	true	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_paths.lsrk	62	<	<=	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_paths.lsrk	62	start<word.len	true	An empty candidate cannot match a timing file, so an extra lookup of the empty slice adds no bits.
+timing_words.lsrk	26	36	35	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	92	91	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	96	95	The sweep missed an escaped underscore at the end of a path. The underscore mutation now fails in timing.js. The command also runs through the Rust harvest.
+timing_words.lsrk	26	36	37	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	92	93	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	34	33	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	26	34	35	Both escaped punctuation bytes are separators. Prepending a backslash adds a second separator and leaves every timing path token unchanged.
+timing_words.lsrk	27	92	93	Both brackets and the original backslash split a token at the same byte.
+timing_words.lsrk	27	92	91	Both brackets and the original backslash split a token at the same byte.
+timing_words.lsrk	40	used!=0	true	No one-byte word can name a timing file. An extra lookup of the empty slice contributes no bits either.
+timing_words.lsrk	40	0	1	No one-byte word can name a timing file. An extra lookup of the empty slice contributes no bits either.
+timing_words.lsrk	49	0	1	No one-byte word can name a timing file. An extra lookup of the empty slice contributes no bits either.
+timing_words.lsrk	61	160	161	One fewer byte still leaves space for every timing name and all three separators.
+timing_words.lsrk	61	160	159	One fewer byte still leaves space for every timing name and all three separators.

@@ -1,0 +1,47 @@
+fn wm_recognized(edit s: Slice[u64],node,g,q: u32,e: Slice[u64],now: f64,edit b: Slice[u64]) -> u32:
+	let phase=as_u32(e[2])
+	let payload=as_u32(e[4])
+	let taps=motion_anim_index(f64_from_bits(e[7]))
+	let active=s[g+37]==2
+	let actions=motion_commit_actions(payload:,phase:,taps:,observed: s[q]!=0,active:)
+	if actions==0: return 1
+	if actions==1: return wm_event(edit b:,pos: 1,tag: 3,pid: 0,id: s[g+63],prop: 0,k: 5)
+	if payload==1:
+		let began=wm_event(edit b:,pos: 1,tag: 0,pid: s[g],id: s[node],prop: 0,k: 0)
+		let haptic=wm_event(edit b:,pos: began,tag: 2,pid: 0,id: s[node],prop: 0,k: 2)
+		return wm_event(edit b:,pos: haptic,tag: 3,pid: 0,id: s[node],prop: 0,k: 6)
+	let v=motion_commit_velocity(payload:,phase:,x: f64_from_bits(e[9]),y: f64_from_bits(e[10]))
+	var pos=1
+	if phase<2:
+		if phase==0:
+			s[q]=1
+			s[g+37]=2
+			s[g+47]=wm_capture(edit s:,q:,gesture: true)
+		s[q+5]=e[7]
+		s[q+6]=e[8]
+		s[q+7]=0
+		s[q+8]=0
+		let tracked=wm_hold_value(edit s:,q:,now:)
+		pos=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: e[2])
+		b[9]=f64_to_bits(v.x)
+		b[10]=f64_to_bits(v.y)
+		return wm_present(s:,node:,g:,q:,edit b:,pos:)
+	s[g+37]=0
+	let vx=f64_to_bits(v.x)
+	let vy=f64_to_bits(v.y)
+	if active and s[q+9]==s[g+47]:
+		for c in 0..<4:
+			s[q+21+c]=0
+			if phase==2: s[q+1+c]=0
+		s[q+21]=vx
+		s[q+22]=vy
+		let finished=wm_finish(edit s:,q:,fallback: phase==2)
+	if phase==3: return wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 3)
+	let next=wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 2)
+	b[pos+5]=3
+	b[pos+8]=vx
+	b[pos+9]=vy
+	let end=wm_event(edit b:,pos: next,tag: 3,pid: 0,id: s[node],prop: 0,k: 7)
+	b[next+6]=vx
+	b[next+7]=vy
+	return end

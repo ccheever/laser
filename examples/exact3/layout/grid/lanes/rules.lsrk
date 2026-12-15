@@ -1,0 +1,111 @@
+@export_abi
+fn gd_grid_axis_for(cols, rows, col_repeat, row_repeat: u32) -> u32:
+	if cols==0 and col_repeat==0 and (rows!=0 or row_repeat!=0): return 1
+	return 0
+
+// Normal receives the resolved em. Length receives a possibly negative
+// unit, or zero for an unresolved percentage. Bit 32 denotes Infinite.
+@export_abi
+fn gd_resolve_tolerance(tag: u32, raw: i32) -> u64:
+	if tag==0: return 4294967296
+	if tag==2 and raw<0: return 0
+	return as_u64(as_u32(raw))
+
+@export_abi
+fn gd_child_solver(display: u32) -> u32:
+	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return LA_SOLVER_FLEX
+	if display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID: return LA_SOLVER_GRID
+	if display==LA_DISPLAY_GRID_LANES or display==LA_DISPLAY_INLINE_GRID_LANES: return LA_SOLVER_GRID
+	if display==LA_DISPLAY_TABLE: return LA_SOLVER_TABLE
+	return LA_SOLVER_BLOCK
+
+@export_abi
+fn gd_advance_cursor(cursor,explicit,start,span,k: u32) -> u32:
+	if explicit!=0: return cursor
+	if start+span>=k: return 0
+	return start+span
+
+@export_abi
+fn gd_has_item_bit(mask: u64, lane: u32) -> u32:
+	if lane>=64: return 0
+	return as_u32((mask>>as_u64(lane))&1)
+
+@export_abi
+fn gd_set_item_bit(mask: u64, start,span: u32) -> u64:
+	facets fuel
+	var result=mask
+	if start>=64: return mask
+	var width=span
+	if width>64-start: width=64-start
+	for i in 0..<width:
+		result=result|(as_u64(1)<<as_u64(start+i))
+	return result
+
+@export_abi
+fn gd_span_extent(first,last: i64, width: i32) -> i32:
+	return lu_narrow(last+%as_i64(width)-%first)
+
+// Breadth tags in tracks are Fixed 0, Auto 1, MinContent 2,
+// MaxContent 3, Fit 4 and Flex 5.
+@export_abi
+fn gd_try_resolve_definite_tracks(has_basis,count,cyclic,minimum,maximum: u32) -> u32:
+	if has_basis==0 or count>4096 or cyclic!=0: return 0
+	if minimum==0 and (maximum==0 or maximum==5): return 1
+	if minimum==1 and maximum==5: return 1
+	return 0
+
+fn gd_lane_alignment(container,item: LaGridAlignment, axis,items: u32, parent,child: LaWriting) -> GdAlignment:
+	var fallback=LA_ALIGN_SELF_NORMAL
+	if container.tag==LA_GRID_ALIGNMENT_STANDARD and container.align_self==LA_ALIGN_SELF_AUTO:
+		if axis==1: fallback=gd_as_self(items)
+	else:
+		fallback=gd_resolve_alignment(value: container,fallback:,axis:,parent:,child:).align_self
+	return gd_resolve_alignment(value: item,fallback:,axis:,parent:,child:)
+
+fn gd_lane_align_word(data: Slice[u32], i: u32) -> LaGridAlignment:
+	return LaGridAlignment(tag: data[i],align_self: data[i+1],safe: data[i+2]!=0)
+
+// The first two outputs are the area origins. Column lanes delegate
+// sizing to the ordinary item constructor. For rows, return both resolved
+// alignments, the logical side permutation, available height and whether
+// to request a stretch clamp from geometry.
+@export_abi
+fn gd_lanes_item_geometry(axis: u32, ti,bi: i32, track,stack: i64, height: i32, data: Slice[u32], edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if dst.len<10: return 0
+	if axis==0:
+		dst[0]=as_i64(ti)+track
+		dst[1]=as_i64(bi)+stack
+		return 1
+	if data.len!=28: return 0
+	dst[0]=as_i64(ti)+stack
+	dst[1]=as_i64(bi)+track
+	let parent=LaWriting(mode: data[0],direction: data[1])
+	let child=LaWriting(mode: data[2],direction: data[3])
+	for i in 0..<2:
+		let align=gd_lane_alignment(container: gd_lane_align_word(data:,i: 5+6*i),item: gd_lane_align_word(data:,i: 8+6*i),axis: i,items: data[4],parent:,child:)
+		dst[2+i]=as_i64(align.align_self)+as_i64(align.safe)*256
+		let sides=gd_logical_edges(writing: parent,axis: i)
+		dst[4+i*2]=as_i64(sides.first)
+		dst[5+i*2]=as_i64(sides.second)
+	let a=as_u32(dst[6])
+	let b=as_u32(dst[7])
+	let available=lu_sub(a: lu_sub(a: height,b: as_i32(data[17+a])),b: as_i32(data[17+b]))
+	dst[8]=0
+	if available>0: dst[8]=as_i64(available)
+	let align=as_u32(dst[3])&255
+	let stretch=align==LA_ALIGN_SELF_STRETCH or (align==LA_ALIGN_SELF_NORMAL and data[25]==0)
+	dst[9]=0
+	if stretch and data[26]==0 and data[21+a]!=0 and data[21+b]!=0 and data[27]!=0: dst[9]=1
+	return 2
+
+@export_abi
+fn gd_lane_count(count: u64) -> u32:
+	if count>4096: return 0
+	if count==0: return 1
+	return as_u32(count)
+
+@export_abi
+fn gd_lane_gap(raw: i32) -> i32:
+	if raw<0: return 0
+	return raw

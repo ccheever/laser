@@ -1,0 +1,167 @@
+pub fn test_ps_feature_0() -> bool:
+	if not ps_check_feature(x: -2147483648, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -2147483648, y: -4097, ord: 4095, expected: true, a: -262144, b: -1): return false
+	if not ps_check_feature(x: -2147483648, y: -4097, ord: 1042201148, expected: true, a: -262143, b: 0): return false
+	if not ps_check_feature(x: -2147483648, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -2147483648, y: 0, ord: 0, expected: true, a: -262144, b: 0): return false
+	if not ps_check_feature(x: -2147483648, y: 0, ord: 1376669803, expected: true, a: -262143, b: 1): return false
+	if not ps_check_feature(x: -2147483648, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -2147483648, y: 4096, ord: 4096, expected: true, a: -262144, b: 1): return false
+	if not ps_check_feature(x: -2147483648, y: 4096, ord: 1973856974, expected: true, a: -262144, b: 1): return false
+	if not ps_check_feature(x: -8193, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8193, y: -4097, ord: 67104767, expected: true, a: -1, b: -1): return false
+	if not ps_check_feature(x: -8193, y: -4097, ord: 1276228565, expected: true, a: -1, b: 0): return false
+	if not ps_check_feature(x: -8193, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8193, y: 0, ord: 67100672, expected: true, a: -1, b: 0): return false
+	if not ps_check_feature(x: -8193, y: 0, ord: 919139120, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: -8193, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	return true
+pub fn test_ps_feature_1() -> bool:
+	if not ps_check_feature(x: -8193, y: 4096, ord: 67104768, expected: true, a: -1, b: 1): return false
+	if not ps_check_feature(x: -8193, y: 4096, ord: 1429761231, expected: true, a: -1, b: 1): return false
+	if not ps_check_feature(x: -8192, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8192, y: -4097, ord: 4095, expected: true, a: -1, b: -1): return false
+	if not ps_check_feature(x: -8192, y: -4097, ord: 735966178, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8192, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8192, y: 0, ord: 0, expected: true, a: -1, b: 0): return false
+	if not ps_check_feature(x: -8192, y: 0, ord: 921854425, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8192, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -8192, y: 4096, ord: 4096, expected: true, a: -1, b: 1): return false
+	if not ps_check_feature(x: -8192, y: 4096, ord: 669737316, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: -4097, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4097, y: -4097, ord: 33550335, expected: true, a: -1, b: -1): return false
+	if not ps_check_feature(x: -4097, y: -4097, ord: 250920307, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4097, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4097, y: 0, ord: 33546240, expected: true, a: -1, b: 0): return false
+	return true
+pub fn test_ps_feature_2() -> bool:
+	if not ps_check_feature(x: -4097, y: 0, ord: 43213878, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4097, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4097, y: 4096, ord: 33550336, expected: true, a: -1, b: 1): return false
+	if not ps_check_feature(x: -4097, y: 4096, ord: 1629392413, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: -4096, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4096, y: -4097, ord: 33558527, expected: true, a: 0, b: -1): return false
+	if not ps_check_feature(x: -4096, y: -4097, ord: 946911448, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4096, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4096, y: 0, ord: 33554432, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4096, y: 0, ord: 283534935, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4096, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -4096, y: 4096, ord: 33558528, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: -4096, y: 4096, ord: 1667747786, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: -1, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -1, y: -4097, ord: 67104767, expected: true, a: 0, b: -1): return false
+	if not ps_check_feature(x: -1, y: -4097, ord: 1882782881, expected: false, a: 0, b: 0): return false
+	return true
+pub fn test_ps_feature_3() -> bool:
+	if not ps_check_feature(x: -1, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -1, y: 0, ord: 67100672, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -1, y: 0, ord: 1337257356, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: -1, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: -1, y: 4096, ord: 67104768, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: -1, y: 4096, ord: 300993403, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: 0, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 0, y: -4097, ord: 4095, expected: true, a: 0, b: -1): return false
+	if not ps_check_feature(x: 0, y: -4097, ord: 1975470750, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 0, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 0, y: 0, ord: 0, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 0, y: 0, ord: 944681317, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: 0, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 0, y: 4096, ord: 4096, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: 0, y: 4096, ord: 1173959552, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: 1, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	return true
+pub fn test_ps_feature_4() -> bool:
+	if not ps_check_feature(x: 1, y: -4097, ord: 12287, expected: true, a: 0, b: -1): return false
+	if not ps_check_feature(x: 1, y: -4097, ord: 471568607, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 1, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 1, y: 0, ord: 8192, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 1, y: 0, ord: 1263872178, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 1, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 1, y: 4096, ord: 12288, expected: true, a: 0, b: 1): return false
+	if not ps_check_feature(x: 1, y: 4096, ord: 2002448489, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 4095, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4095, y: -4097, ord: 33550335, expected: true, a: 0, b: -1): return false
+	if not ps_check_feature(x: 4095, y: -4097, ord: 35126964, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 4095, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4095, y: 0, ord: 33546240, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4095, y: 0, ord: 1186372227, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 4095, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4095, y: 4096, ord: 33550336, expected: true, a: 0, b: 1): return false
+	return true
+pub fn test_ps_feature_5() -> bool:
+	if not ps_check_feature(x: 4095, y: 4096, ord: 739245574, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 4096, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4096, y: -4097, ord: 33558527, expected: true, a: 1, b: -1): return false
+	if not ps_check_feature(x: 4096, y: -4097, ord: 655048109, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 4096, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4096, y: 0, ord: 33554432, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 4096, y: 0, ord: 947454760, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 4096, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 4096, y: 4096, ord: 33558528, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 4096, y: 4096, ord: 549325927, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 8191, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 8191, y: -4097, ord: 67104767, expected: true, a: 1, b: -1): return false
+	if not ps_check_feature(x: 8191, y: -4097, ord: 1427480218, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 8191, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 8191, y: 0, ord: 67100672, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 8191, y: 0, ord: 683892017, expected: true, a: 1, b: 1): return false
+	return true
+pub fn test_ps_feature_6() -> bool:
+	if not ps_check_feature(x: 8191, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 8191, y: 4096, ord: 67104768, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 8191, y: 4096, ord: 1061500124, expected: true, a: 2, b: 1): return false
+	if not ps_check_feature(x: 8192, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 8192, y: -4097, ord: 4095, expected: true, a: 1, b: -1): return false
+	if not ps_check_feature(x: 8192, y: -4097, ord: 796805771, expected: true, a: 2, b: 0): return false
+	if not ps_check_feature(x: 8192, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 8192, y: 0, ord: 0, expected: true, a: 1, b: 0): return false
+	if not ps_check_feature(x: 8192, y: 0, ord: 1059004014, expected: true, a: 2, b: 1): return false
+	if not ps_check_feature(x: 8192, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 8192, y: 4096, ord: 4096, expected: true, a: 1, b: 1): return false
+	if not ps_check_feature(x: 8192, y: 4096, ord: 1340166901, expected: true, a: 2, b: 1): return false
+	if not ps_check_feature(x: 2147483647, y: -4097, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 2147483647, y: -4097, ord: 67104767, expected: true, a: 262144, b: -1): return false
+	if not ps_check_feature(x: 2147483647, y: -4097, ord: 735758288, expected: true, a: 262145, b: 0): return false
+	if not ps_check_feature(x: 2147483647, y: 0, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	return true
+pub fn test_ps_feature_7() -> bool:
+	if not ps_check_feature(x: 2147483647, y: 0, ord: 67100672, expected: true, a: 262144, b: 0): return false
+	if not ps_check_feature(x: 2147483647, y: 0, ord: 628619503, expected: true, a: 262144, b: 1): return false
+	if not ps_check_feature(x: 2147483647, y: 4096, ord: 2147483648, expected: false, a: 0, b: 0): return false
+	if not ps_check_feature(x: 2147483647, y: 4096, ord: 67104768, expected: true, a: 262144, b: 1): return false
+	if not ps_check_feature(x: 2147483647, y: 4096, ord: 1074581890, expected: true, a: 262144, b: 1): return false
+	return true
+pub fn test_ps_assign_0() -> bool:
+	return ps_check_assign(first: 0, last: 2, key: 4, expected: 2, next: 3, high: 6, added: 1)
+pub fn test_ps_assign_1() -> bool:
+	return ps_check_assign(first: 0, last: 1, key: 4, expected: 4294967296, next: 2, high: 0, added: 0)
+pub fn test_ps_assign_2() -> bool:
+	return ps_check_assign(first: 2, last: 2, key: 4, expected: 2, next: 3, high: 6, added: 1)
+pub fn test_ps_assign_3() -> bool:
+	return ps_check_assign(first: 5, last: 5, key: 4, expected: 4294967296, next: 6, high: 5, added: 0)
+pub fn test_ps_assign_4() -> bool:
+	return ps_check_assign(first: 6, last: 5, key: 1, expected: 0, next: 6, high: 6, added: 0)
+pub fn test_ps_assign_5() -> bool:
+	return ps_check_assign(first: 6, last: 5, key: 4, expected: 4294967296, next: 6, high: 6, added: 0)
+pub fn test_ps_assign_6() -> bool:
+	return ps_check_assign(first: 4294967295, last: 4294967295, key: 4, expected: 4294967295, next: 4294967296, high: 4294967296, added: 1)
+pub fn test_ps_assign_7() -> bool:
+	return ps_check_assign(first: 4294967294, last: 4294967293, key: 4, expected: 4294967296, next: 4294967294, high: 4294967294, added: 0)
+pub fn test_ps_scratch_0() -> bool:
+	return ps_check_scratch(limit: 0, used: 0, count: 0, stride: 1, status: 0, needed: 0, after: 0)
+pub fn test_ps_scratch_1() -> bool:
+	return ps_check_scratch(limit: 1, used: 0, count: 1, stride: 1, status: 0, needed: 1, after: 1)
+pub fn test_ps_scratch_2() -> bool:
+	return ps_check_scratch(limit: 2, used: 1, count: 1, stride: 2, status: 2, needed: 3, after: 1)
+pub fn test_ps_scratch_3() -> bool:
+	return ps_check_scratch(limit: 2048, used: 0, count: 2, stride: 1024, status: 0, needed: 2048, after: 2048)
+pub fn test_ps_scratch_4() -> bool:
+	return ps_check_scratch(limit: 2047, used: 0, count: 2, stride: 1024, status: 2, needed: 2048, after: 0)
+pub fn test_ps_scratch_5() -> bool:
+	return ps_check_scratch(limit: 4096, used: 4096, count: 0, stride: 18446744073709551615, status: 0, needed: 4096, after: 4096)
+pub fn test_ps_scratch_6() -> bool:
+	return ps_check_scratch(limit: 4096, used: 1, count: 18446744073709551615, stride: 1, status: 1, needed: 0, after: 1)
+pub fn test_ps_scratch_7() -> bool:
+	return ps_check_scratch(limit: 4096, used: 0, count: 18446744073709551615, stride: 2, status: 1, needed: 0, after: 0)
+pub fn test_ps_scratch_8() -> bool:
+	return ps_check_scratch(limit: 4294967295, used: 0, count: 1, stride: 4294967295, status: 0, needed: 4294967295, after: 4294967295)

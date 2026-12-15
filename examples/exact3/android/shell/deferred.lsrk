@@ -1,0 +1,38 @@
+// Focus gains blocked by input capacity, and subsequent alternating
+// changes, wait behind the same lifecycle prefix. Triple = flag, input,
+// wall. Never retain a loan into a previous candidate snapshot.
+@export_abi
+pub fn ash_deferred(edit q: Slice[u64], focused: bool, input, wall: u64) -> bool:
+	if q[0]>=64: return false
+	let i=1+3*as_u32(q[0])
+	q[i]=0
+	if focused: q[i]=1
+	q[i+1]=input
+	q[i+2]=wall
+	q[0]+=1
+	return true
+
+@export_abi
+pub fn ash_focus_slot(q: Slice[u64], offset: u32) -> u32:
+	if as_u64(offset)>=q[0]: return 0
+	return 1+3*offset
+
+// The host performs atomic operations and samples Instants. Register
+// a waiter before checking completion. Clear it before the final time
+// comparison. Completion publishes first, then takes and unparks a waiter.
+@export_abi
+pub fn ash_latch(wait: bool, step: u32, done, ready: bool) -> u32:
+	if wait:
+		if step==0: return 1
+		if step==1:
+			if done: return 4
+			return 2
+		if step==2:
+			if ready: return 3
+			return 4
+		if step==3: return 5
+	else:
+		if step==0: return 6
+		if step==1: return 7
+		if step==2 and ready: return 8
+	return 0

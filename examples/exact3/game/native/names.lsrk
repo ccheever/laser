@@ -1,0 +1,59 @@
+// ASCII name validation excludes malformed UTF-8. Filesystem paths
+// outside the encoded component stay opaque, including non-UTF8 parents.
+@export_abi
+pub fn gn_file_name(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if gdur_valid_name(name)!=0: return 0
+	let n=5+name.len*2
+	if dst.len<n: return 0
+	let prefix=b"blob-"
+	for i in 0..<5: dst[i]=prefix[i]
+	let encoded=base_hex(s: name, edit dst: dst.tail_mut(5))
+	return as_u32(encoded)+5
+
+@export_abi
+pub fn gn_logical_name(file: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if file.len<5 or not file.eq_at(0,b"blob-"): return 0
+	let digits=file.tail(5)
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=base_unhex(s: digits, edit dst: buf.as_mut_slice())
+	if n<=0 or as_u64(n)>as_u64(dst.len): return 0
+	let size=as_u32(n)
+	if gdur_valid_name(buf.as_slice().take(size))!=0: return 0
+	// Reject uppercase aliases even on case-insensitive filesystems.
+	for i in 0..<digits.len:
+		if digits[i]>=65 and digits[i]<=70: return 0
+	for i in 0..<size: dst[i]=buf[i]
+	return size
+
+// 1 macOS, 2 Linux. Select a root before appending the validated component.
+@export_abi
+pub fn gn_default_store(platform: u32, home, xdg, app: Slice[u8]) -> u32:
+	if gdur_valid_name(app)!=0: return 4
+	if platform==2 and xdg.len!=0 and xdg[0]==47: return 3
+	if home.len==0 or home[0]!=47: return 0
+	if platform==1: return 1
+	if platform==2: return 2
+	return 0
+
+// Reload accepts either case and distinguishes odd width from a bad
+// byte. Status 2+b names the first invalid byte. 258 is short output.
+@export_abi
+pub fn gn_reload_decode(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if s.len%2!=0: return 1
+	if dst.len<s.len/2: return 258
+	for i in 0..<s.len:
+		if base_codec_nibble(s[i])==16: return 2+as_u32(s[i])
+	let n=base_unhex(s:, edit dst:)
+	return 0
+
+@export_abi
+pub fn gn_reload_limit(bytes: u64) -> bool:
+	return bytes<=33554432
+
+// start::restore preserves a coded error verbatim.
+@export_abi
+pub fn gn_start_coded(error: Slice[u8]) -> bool:
+	if error.len<5 or error[0]!=69: return false
+	for i in 1..<5:
+		if error[i]<48 or error[i]>57: return false
+	return true

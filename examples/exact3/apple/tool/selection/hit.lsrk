@@ -1,0 +1,17 @@
+// The sites projection uses the original plan's node, arm and region
+// indices. A short workspace returns 2 and the entire scan can restart.
+// Result 3 rejects a bad parent or arm in a private projection.
+@export_abi
+pub fn at_selection_image_control_hit(sites: Slice[u32], edit scratch: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<sites[0]:
+		let at=cp_sites_node(p: sites, id: i)
+		if sites[at+2]!=2: continue
+		let status=cp_ancestor_nodes(p: sites, start: sites[at], first: sites[at+1], edit dst: scratch)
+		if status==2: return 2
+		if status!=0: return 3
+		for j in 0..<scratch[0]:
+			let parent=cp_sites_node(p: sites, id: scratch[j+1])
+			let kind=sites[parent+2]
+			if kind==8 or kind==6: return 1
+	return 0

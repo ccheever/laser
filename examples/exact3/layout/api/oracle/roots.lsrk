@@ -1,0 +1,20 @@
+// Rows from the stock generator, with no precomputed resolver replies.
+// Compare all projected fields on both successful commits and refusals.
+fn la_roots_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len==0 or data.len%596!=0: return 1
+	var src: FixedArray[u32, 91]=fixed_new()
+	var rows: FixedArray[u32, 35]=fixed_new()
+	var dst: FixedArray[u32, 23]=fixed_new()
+	let count=data.len/596
+	for i in 0..<count:
+		let at=i*596
+		for j in 0..<91:
+			src[j]=data.read_u32_le(at+(4*j))
+		for j in 0..<35:
+			rows[j]=data.read_u32_le(at+364+(4*j))
+		let n=la_joined_host(src: src.as_slice(), rows: rows.as_slice(), edit dst: dst.as_mut_slice())
+		if n!=23: return i+1
+		for j in 0..<23:
+			if dst[j]!=data.read_u32_le(at+504+(4*j)): return i+1
+	return 0

@@ -1,0 +1,37 @@
+@export_abi
+pub fn rc_subscription_used(slot,inline_count: u32, extra: bool) -> bool:
+	return (slot<0x80000000 and inline_count!=0) or extra
+
+// The inline world order record has three words. A different subscription
+// remains in the extra list. Return 0 for that list, 1 for a changed count,
+// 2 for a new inline subscription, 3 for the last removal, 4 on failure.
+@export_abi
+pub fn rc_subscription(edit row: Slice[u32], producer,record: u32, add,extra: bool) -> u32:
+	facets no_gc, fuel
+	if row.len!=3: return 4
+	let count=row[2]
+	if count==0:
+		if not add or extra: return 0
+		row[0]=producer
+		row[1]=record
+		row[2]=1
+		return 2
+	if row[0]!=producer or row[1]!=record: return 0
+	if add:
+		if count==0xffffffff: return 4
+		row[2]=count+1
+	else:
+		row[2]=count-1
+		if count==1: return 3
+	return 1
+
+@export_abi
+pub fn rc_notify_order(equal,y_only: bool, old_y,new_y: u32, always: bool) -> bool:
+	if equal: return false
+	return not y_only or always or f32_from_bits(old_y)!=f32_from_bits(new_y)
+
+@export_abi
+pub fn rc_notify_extra(syncing,breaking,equal,wants: bool) -> bool:
+	if syncing and equal: return false
+	if breaking and not equal and wants: return false
+	return true

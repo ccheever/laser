@@ -1,0 +1,20 @@
+// Canonical projected values. The two suffixes contain the complete
+// out-of-flow payloads in placement order, independent of arena indices.
+// Slots 0..2 index and size, 3..6 overflow, 7..8 baselines, 9..16 edges,
+// 17..25 BFC, collapse, strut, exclusions, break, proof, estimate tag/value.
+@export_abi
+pub fn la_parent_summary_eq(style, a, b: Slice[u64]) -> bool:
+	facets fuel
+	if style.len<4 or a.len<26 or a.len!=b.len: return false
+	var x=style[1]
+	var y=style[2]
+	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
+		x=style[2]
+		y=style[1]
+	let edges=(style[0]>>32)==as_u64(LA_LEAF_SIZING_BUTTON) or ((style[0]&4294967295)==as_u64(LA_DISPLAY_BLOCK) and x==0 and y==0) or a[22]!=0 or b[22]!=0
+	for i in 0..<a.len:
+		if (i==3 or i==5) and x!=0: continue
+		if (i==4 or i==6) and y!=0: continue
+		if i>=9 and i<17 and not edges: continue
+		if a[i]!=b[i]: return false
+	return true

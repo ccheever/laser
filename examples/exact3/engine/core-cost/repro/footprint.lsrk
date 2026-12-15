@@ -1,0 +1,7 @@
+// GNU time rejects -l, so there is no footprint line to publish.
+pub fn cc_footprint(success: bool, bytes: u64) -> u64:
+	if not success: return 0xffffffffffffffff
+	return bytes
+
+pub fn test_cc_no_footprint() -> bool:
+	return cc_footprint(success: false, bytes: 0)==0xffffffffffffffff

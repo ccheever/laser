@@ -1,0 +1,75 @@
+// PathBuf equality compares Unix components. Ignore repeated separators
+// and interior dots. Retain a leading current-directory component and
+// all parent components. Never dereference a link to compare two names.
+fn fh_component(path: Slice[u8], start: u32) -> u32:
+	facets fuel
+	for at in start..<path.len:
+		if path[at]==47:
+			if at==0: return 0
+		else:
+			if at==0 or path[at]!=46: return at
+			if at+1<path.len and path[at+1]!=47: return at
+	return path.len
+
+fn fh_component_end(path: Slice[u8], first: u32) -> u32:
+	facets fuel
+	if first==0 and path[0]==47: return 1
+	for i in first..<path.len:
+		if path[i]==47: return i
+	return path.len
+
+@export_abi
+pub fn fh_same_path(left, right: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	// Each component consumes at least one byte of the left operand.
+	for step in 0..<left.len:
+		let a=fh_component(path: left, start: i)
+		let b=fh_component(path: right, start: j)
+		if a==left.len or b==right.len: return a==left.len and b==right.len
+		let end=fh_component_end(path: left, first: a)
+		let stop=fh_component_end(path: right, first: b)
+		if end-a!=stop-b: return false
+		let item=left.tail(a)
+		if not right.eq_at(b, item.take(end-a)): return false
+		i=end
+		j=stop
+	return fh_component(path: left, start: i)==left.len and fh_component(path: right, start: j)==right.len
+
+// The first n slots name files created by this call, followed by the
+// operands of create, unlink or rename. Publish the new ordered index
+// list only after checking capacity, lengths and operation arity.
+@export_abi
+pub fn fh_made(edit state: FhNames, op: u32, paths: Slice[u8], offsets: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=state.made
+	if n>4294967292: return false
+	var count=n+1
+	var room=n
+	if op==FH_OPEN: room=n+1
+	if op==FH_RENAME: count=n+2
+	if op!=FH_OPEN and op!=FH_UNLINK and op!=FH_RENAME: return false
+	if offsets.len!=count+1 or order.len<room: return false
+	if offsets[0]!=0 or offsets[count]!=paths.len: return false
+	for i in 0..<count:
+		if offsets[i]>offsets[i+1]: return false
+	let suffix=paths.tail(offsets[n])
+	let source=suffix.take(offsets[n+1]-offsets[n])
+	var used: u32=0
+	for i in 0..<n:
+		let part=paths.tail(offsets[i])
+		let name=part.take(offsets[i+1]-offsets[i])
+		if op==FH_OPEN or not fh_same_path(left: name, right: source):
+			order[used]=i
+			used+=1
+		else:
+			if op==FH_RENAME:
+				order[used]=n+1
+				used+=1
+	if op==FH_OPEN:
+		order[used]=n
+		used+=1
+	state.made=used
+	return true

@@ -1,0 +1,18 @@
+slots	2+%files	1+%files
+inode	inode==saved_inode	inode!=saved_inode
+device	device==saved_device	device!=saved_device
+room	held<=keep	held<keep
+cold	used>start	used>=start
+hot	!=hot	==hot
+first	used<=start	used<start
+remaining	done<size	done<=size
+buffer	done-size	done+size
+fifth	limit=5	limit=6
+cap	limit: u64=4	limit: u64=3
+bytes	held+%size>cap	held+%size>=cap
+empty	count!=0	count==0
+count	count>=limit	count>limit
+after	size>16777216	size>=16777216
+sync	or synced	and synced
+log	allocated>physical	allocated<physical
+max_seed	cap=18446744073709551615	cap=18446744073709551614

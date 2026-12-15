@@ -1,0 +1,131 @@
+// Lookahead uses at most four rows, including the '=' of apple.key=.
+// Requests return a child depth. Children is complete here and returns
+// its token count instead. Refusals return the diagnostic byte count.
+const CS_NODE_ELEMENT: u32=1
+const CS_NODE_USE: u32=2
+const CS_NODE_CHILDREN: u32=3
+const CS_NODE_IF: u32=4
+const CS_NODE_FOR: u32=5
+const CS_NODE_MATCH: u32=6
+const CS_NODE_EMPTY: u32=7
+const CS_NODE_HOLE: u32=8
+const CS_NODE_STYLE: u32=9
+const CS_NODE_SECTION: u32=10
+const CS_NODE_DISCARD: u32=11
+const CS_NODE_WHEN: u32=12
+const CS_NODE_EACH: u32=13
+const CS_NODE_DEPTH: u32=20
+const CS_NODE_STATE: u32=21
+const CS_NODE_EXPECTED: u32=22
+const CS_NODE_CONTINUE: u32=23
+const CS_NODE_PROVIDE: u32=24
+const CS_NODE_STRAY: u32=25
+const CS_NODE_MAP: u32=26
+const CS_NODE_METHOD: u32=27
+const CS_NODE_NEWLINE: u32=28
+
+fn cs_p_at_continuation(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT: return false
+  var next=p
+  let first=cs_p_next(edit p: next, tokens:)
+  return cs_p_at_punct(p: next, tokens:, text:, word: b"=") or cs_p_platform_attr_ahead(p:, tokens:, text:)
+
+fn cs_p_node_kind(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> u32:
+  if p.view_depth>=256: return CS_NODE_DEPTH
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"): return CS_NODE_DISCARD
+  if cs_p_at_punct(p:, tokens:, text:, word: b"@"): return CS_NODE_SECTION
+  if cs_p_at_punct(p:, tokens:, text:, word: b"?"): return CS_NODE_HOLE
+  if cs_p_at_punct(p:, tokens:, text:, word: b":") and cs_p_peek2(p:, tokens:)==CS_T_IDENT: return CS_NODE_STATE
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_IDENT: return CS_NODE_EXPECTED
+  if cs_p_at_continuation(p:, tokens:, text:): return CS_NODE_CONTINUE
+  if cs_token_word(t:, text:, word: b"provide"): return CS_NODE_PROVIDE
+  if cs_token_word(t:, text:, word: b"empty"): return CS_NODE_EMPTY
+  var after=p
+  let first=cs_p_next(edit p: after, tokens:)
+  if cs_token_word(t:, text:, word: b"with") and cs_p_at_ident(p: after, tokens:, text:, word: b"style"):
+    return CS_NODE_STYLE
+  if cs_token_word(t:, text:, word: b"children"): return CS_NODE_CHILDREN
+  if cs_token_word(t:, text:, word: b"if"): return CS_NODE_IF
+  if cs_token_word(t:, text:, word: b"for"): return CS_NODE_FOR
+  if cs_token_word(t:, text:, word: b"when"): return CS_NODE_WHEN
+  if cs_token_word(t:, text:, word: b"each"): return CS_NODE_EACH
+  if cs_token_word(t:, text:, word: b"match"): return CS_NODE_MATCH
+  if cs_token_word(t:, text:, word: b"else") or cs_token_word(t:, text:, word: b"case"): return CS_NODE_STRAY
+  if cs_p_at_punct(p: after, tokens:, text:, word: b"("):
+    if cs_token_word(t:, text:, word: b"map") or cs_token_word(t:, text:, word: b"filter"):
+      return CS_NODE_MAP
+  if cs_p_eat_punct(edit p: after, tokens:, text:, word: b"."):
+    if cs_p_at_ident(p: after, tokens:, text:, word: b"map") or cs_p_at_ident(p: after, tokens:, text:, word: b"filter") or cs_p_at_ident(p: after, tokens:, text:, word: b"forEach"):
+      return CS_NODE_METHOD
+  // The lexer admits only ASCII letters, '_' and a few hyphenated
+  // spellings at the beginning of an identifier.
+  if t.text.start<t.text.end:
+    let ch=text[t.text.start]
+    if ch>=65 and ch<=90: return CS_NODE_USE
+  return CS_NODE_ELEMENT
+
+fn cs_p_provide_message(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"\x60provide\x60 is a component section, not a view node: write \x60provide\x60 beside \x60props\x60 and \x60inject\x60, with \x60")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  n=cs_bytes(edit dst:, pos: n, src: b" = \xe2\x80\xa6\x60 (or \x60")
+  n=cs_bytes(edit dst:, pos: n, src: name)
+  return cs_bytes(edit dst:, pos: n, src: b"\x60 alone, for the value of that name) indented under it; it reaches the component's whole view")
+
+fn cs_p_node_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], code: u32, edit dst: Slice[u8]) -> u32:
+  if code==CS_NODE_DEPTH: return cs_bytes(edit dst:, pos: 0, src: b"views nest more than 256 sites deep")
+  if code==CS_NODE_STATE:
+    return cs_bytes(edit dst:, pos: 0, src: b"a state part (\x60:disabled\x60) goes under its node, before the node's children")
+  let t=cs_p_peek(p:, tokens:)
+  if code==CS_NODE_EXPECTED:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"expected a view node, found ")
+    return cs_p_describe(t:, text:, edit dst:, pos: n)
+  if code==CS_NODE_PROVIDE:
+    if cs_p_peek2(p:, tokens:)!=CS_T_IDENT: return cs_p_provide_message(name: b"name", edit dst:)
+    let second=cs_token_at(tokens:, idx: p.pos+1)
+    let rest=text.tail(second.text.start)
+    return cs_p_provide_message(name: rest.take(second.text.end-second.text.start), edit dst:)
+  let rest=text.tail(t.text.start)
+  let word=rest.take(t.text.end-t.text.start)
+  if code==CS_NODE_STRAY: return cs_stray(word:, edit dst:)
+  var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+  n=cs_bytes(edit dst:, pos: n, src: word)
+  if code==CS_NODE_CONTINUE:
+    return cs_bytes(edit dst:, pos: n, src: b"=\x60 continues an element's attributes only on a line indented deeper than the element's; a child begins with a tag or component name")
+  if code==CS_NODE_MAP:
+    return cs_bytes(edit dst:, pos: n, src: b"\x60 makes a value, not view nodes: repeat children with \x60for x in xs key=x.id\x60 (LLP 1017.003)")
+  if code!=CS_NODE_METHOD: return CS_NONE
+  n=cs_bytes(edit dst:, pos: n, src: b".map(\xe2\x80\xa6)\x60 makes a value, not view nodes: repeat children with \x60for x in ")
+  n=cs_bytes(edit dst:, pos: n, src: word)
+  return cs_bytes(edit dst:, pos: n, src: b" key=x.id\x60 (LLP 1017.003)")
+
+// Lend the next four token rows or the remaining prefix ending in EOF.
+// The command does not retain the loan. On a short message loan retry
+// the same window. No caller state changes until the result is accepted.
+@export_abi
+pub fn cs_p_node(depth: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if tokens.len==0 or tokens.len%11!=0: return invalid
+  let count=tokens.len/11
+  if count<4 and tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var window=count
+  if window>4: window=4
+  let size=window
+  for i in 0..<size:
+    let t=cs_token_at(tokens:, idx: i)
+    if t.kind>CS_T_EOF or t.text.start>t.text.end or t.text.end>text.len: return invalid
+  var p=cs_p_init(window)
+  p.view_depth=depth
+  let code=cs_p_node_kind(p:, tokens:, text:)
+  if code==CS_NODE_CHILDREN:
+    let first=cs_p_next(edit p:, tokens:)
+    let newline=cs_p_newline(edit p:, tokens:)
+    if newline.status==0: return CsResult(status: code, value: p.pos)
+    let bytes=cs_p_newline_message(tokens:, text:, id: newline.value, edit dst:)
+    if bytes==CS_NONE: return invalid
+    return CsResult(status: CS_NODE_NEWLINE, value: bytes)
+  if code<CS_NODE_DEPTH: return CsResult(status: code, value: depth+1)
+  let bytes=cs_p_node_message(p:, tokens:, text:, code:, edit dst:)
+  if bytes==CS_NONE: return invalid
+  return CsResult(status: code, value: bytes)

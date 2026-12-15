@@ -1,0 +1,36 @@
+// Duration::try_from_secs_f64 rounded to nanoseconds. A callback reports
+// zero, invalid times and values outside the u64 range as skipped.
+// Keep the exact 83-bit product. Multiplying first in f64 double-rounds.
+@export_abi
+pub fn gm_report_ns(bits: u64) -> u64:
+	let exponent=as_u32(bits>>52)
+	if exponent<992 or exponent>=1058: return 0
+	let significand=(bits&0xfffffffffffff)|0x10000000000000
+	let upper=(significand>>32)*1000000000
+	let lower=(significand&0xffffffff)*1000000000
+	let mid=(upper&0xffffffff)+(lower>>32)
+	let hi=(upper>>32)+(mid>>32)
+	let lo=(mid<<32)|(lower&0xffffffff)
+	let shift=1075-exponent
+	var whole: u64=0
+	var remainder: u64=0
+	var half: u64=0
+	var sticky=false
+	if shift>64:
+		let n=shift-64
+		whole=hi>>n
+		half=as_u64(1)<<(n-1)
+		remainder=hi&((half<<1)-1)
+		sticky=lo!=0
+	else:
+		if shift==64:
+			whole=hi
+		else:
+			if (hi>>shift)!=0: return 0
+			let left: u32=64-shift
+			whole=(hi<<left)|(lo>>shift)
+		half=as_u64(1)<<(shift-1)
+		remainder=lo&((half<<1)-%1)
+	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+		return whole+%1
+	return whole

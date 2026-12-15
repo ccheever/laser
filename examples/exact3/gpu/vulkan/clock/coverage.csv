@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/pacing.rs,755,src,partial,2,clock.lsrk,"K owns target-phase arithmetic, display observation updates and rearm. Timeline selection, source transitions and executor remain Rust."
+gpu/vulkan/src/pacing/worker.rs,88,src,partial,2,clock.lsrk,"K handles the poll result and first terminal fault. Rust controls the thread, wake mechanism, join and error text."
+gpu/vulkan/src/presentation_mode.rs,112,src,untouched,0,,Mode-specific queue and worker ownership needs the integrated source and executor.
+gpu/vulkan/src/ffi/clock.rs,54,src,untouched,0,,Native monotonic clock calls use OS-specific ABIs.
+gpu/vulkan/src/ffi/pacing.rs,389,src,untouched,0,,Android callback and looper setup needs Android platform services.
+gpu/vulkan/tests/support/pacing.rs,1499,test,untouched,0,,Pacing integration needs the executor and queue under a scripted display.
+gpu/vulkan/tests/support/pacing_driver.rs,31,test,untouched,0,,Scripted source driver is tied to the full pacing tests.
+gpu/vulkan/tests/support/pacing_regression.rs,97,test,untouched,0,,Regression cases need executor recovery and a live source.
+gpu/vulkan/tests/support/pacing_worker.rs,369,test,untouched,0,,Shutdown and restart tests require real worker and executor adapters.
+gpu/vulkan/tests/support/timing_script.rs,157,test,untouched,0,,Presentation timeline driver needs live queue integration.
+gpu/vulkan/tests/support/surface_timing.rs,1325,test,untouched,0,,Full surface timing tests require Android or Linux WSI.

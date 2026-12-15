@@ -1,0 +1,39 @@
+// Rust's char::is_alphabetic and char::is_alphanumeric, from the shared
+// Unicode 18 flags of base text (vendor/base/text.lsrk, snapshot 006).
+fn gv_cp_alpha(cp: u32) -> bool:
+	facets no_gc, fuel
+	return base_alphabetic(x: cp)
+
+fn gv_cp_alnum(cp: u32) -> bool:
+	facets no_gc, fuel
+	return base_alphanumeric(x: cp)
+
+// Low word is the scalar, high word is the next byte index.
+// On invalid UTF-8 or end of slice, low word is 0xffffffff.
+fn gv_utf8_scalar(s: Slice[u8], at: u32) -> u64:
+	facets no_gc, fuel
+	if at>=s.len: return 4294967295
+	let lead=as_u32(s[at])
+	if lead<128: return (as_u64(at+1)<<32)|as_u64(lead)
+	if lead<194 or lead>244: return 4294967295
+	var count: u32=2
+	if lead>=224: count=3
+	if lead>=240: count=4
+	var x=lead&(127>>count)
+	for j in 1..<count:
+		if j>=s.len-at: return 4294967295
+		let byte=as_u32(s[at+j])
+		if byte<128 or byte>191: return 4294967295
+		if j==1:
+			if (lead==224 and byte<160) or (lead==237 and byte>=160): return 4294967295
+			if (lead==240 and byte<144) or (lead==244 and byte>=144): return 4294967295
+		x=(x<<6)|(byte&63)
+	return (as_u64(at+count)<<32)|as_u64(x)
+
+@export_abi
+pub fn gv_unicode_class(cp: u32) -> u32:
+	facets no_gc, fuel
+	var bits: u32=0
+	if gv_cp_alpha(cp:): bits=bits|1
+	if gv_cp_alnum(cp:): bits=bits|2
+	return bits

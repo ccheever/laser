@@ -1,0 +1,61 @@
+const BASE_JSON_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn base_escape(edit dst: Slice[u8], at, x: u32) -> i64:
+	var code: u32=0
+	if x==34 or x==92: code=x
+	if x==8: code=98
+	if x==9: code=116
+	if x==10: code=110
+	if x==12: code=102
+	if x==13: code=114
+	let left=dst.len-at
+	if code!=0:
+		if left<2: return -1
+		dst[at]=92
+		dst[at+1]=as_u8(code)
+		return as_i64(at)+2
+	if x<32:
+		if left<6: return -1
+		dst[at]=92
+		dst[at+1]=117
+		dst[at+2]=48
+		dst[at+3]=48
+		dst[at+4]=BASE_JSON_HEX[x>>4]
+		dst[at+5]=BASE_JSON_HEX[x&15]
+		return as_i64(at)+6
+	var width: u32=1
+	var prefix: u32=0
+	if x>=128:
+		width=2
+		prefix=192
+	if x>=2048:
+		width=3
+		prefix=224
+	if x>=65536:
+		width=4
+		prefix=240
+	if left<width: return -1
+	var v=x
+	for i in 1..<width:
+		dst[at+width-i]=as_u8(128|(v&63))
+		v=v>>6
+	dst[at]=as_u8(prefix|v)
+	return as_i64(at+width)
+
+@export_abi
+pub fn base_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var n: u32=1
+	var i: u32=0
+	while i<s.len:
+		let next=base_scalar(s:, at: i)
+		let end=base_escape(edit dst:, at: n, x: as_u32(next))
+		if end<0: return -1
+		n=as_u32(end)
+		i=as_u32(next>>32)
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1

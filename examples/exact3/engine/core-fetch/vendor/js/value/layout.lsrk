@@ -1,0 +1,109 @@
+const JV_SLAB_MAGIC: u32=0x4c534249
+const JV_SLAB_VERSION: u32=1
+const JV_SLAB_HEADER_BYTES: u32=64
+const JV_DIR_ENTRY_BYTES: u32=24
+const JV_SLAB_DIR_ENTRY_BYTES: u32=24
+const JV_FLAG_ASCII_ONLY: u32=1
+const JV_FLAG_STR_OFFS_UTF16: u32=2
+const JV_FLAG_HAS_NULL_MASK: u32=4
+const JV_JS_MAX_SAFE_INT: i64=9007199254740991
+const JV_JS_MIN_SAFE_INT: i64=-9007199254740991
+const JV_FNV: u64=0xcbf29ce484222325
+
+fn jv_hash(hash: u64, x: u32) -> u64:
+	return (hash^as_u64(x))*%0x100000001b3
+
+fn jv_hash_word(hash: u64, x: u32) -> u64:
+	var h=hash
+	for i in 0..<4:
+		h=jv_hash(hash: h, x: (x>>(i*8))&255)
+	return h
+
+fn jv_layout_empty() -> JvLayout:
+	return JvLayout(stride: 0, mask: 0, schema: 0, options: 0)
+
+fn jv_columns(s: Slice[u8], edit cols: Arena[JvColumn], edit why: Arena[u8]) -> bool:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if not jv_types(ordered: true, s:, edit types:, edit fields:): return false
+	let shape=types[types.len-1]
+	if shape.tag!=JV_OBJECT: return jv_append(edit buf: why, s: b"TypedSlab requires a flat record shape")
+	let n=shape.count
+	for i in 0..<n:
+		let f=fields[shape.first+i]
+		var ty=types[f.ty]
+		let nullable=ty.tag==JV_OPTION
+		if nullable: ty=types[ty.elem]
+		var kind: u32=0
+		if ty.tag==JV_FLOAT: kind=1
+		if ty.tag==JV_BOOL: kind=4
+		if ty.tag==JV_STR: kind=5
+		if ty.tag==JV_NULL: kind=6
+		if kind==0:
+			if not jv_append(edit buf: why, s: b"field `"): return false
+			if not jv_part(edit buf: why, s:, at: f.name, n: f.size): return false
+			return jv_append(edit buf: why, s: b"` is not a TypedSlab scalar")
+		if not cols.push(JvColumn(name: f.name, size: f.size, kind:, offset: 0, nullable:)): return false
+	return true
+
+fn jv_layout(s: Slice[u8], compile: bool, edit cols: Arena[JvColumn], edit layout: JvLayout, edit why: Arena[u8]) -> bool:
+	if compile:
+		if not jv_columns(s:, edit cols:, edit why:): return false
+		if why.len!=0: return true
+	else:
+		if s.len<9: return false
+		var at: u32=9
+		for step in 0..<s.len:
+			if at==s.len: break
+			if s.len-at<6: return false
+			let kind=as_u32(s[at])
+			let nullable=s[at+1]!=0
+			let size=jv_word(s:, at: at+2)
+			at+=6
+			if kind==0 or kind>6 or size>s.len-at: return false
+			if not jv_valid(s:, start: at, n: size): return false
+			if not cols.push(JvColumn(name: at, size:, kind:, offset: 0, nullable:)): return false
+			at+=size
+	let n=cols.len
+	if n>64: return jv_append(edit buf: why, s: b"TypedSlab schemas support up to 64 fields")
+	var h=jv_hash_word(hash: JV_FNV, x: n)
+	for i in 0..<n:
+		let c=cols[i]
+		let size=c.size
+		for j in 0..<i:
+			let prev=cols[j]
+			if prev.size!=size: continue
+			var equal=true
+			for k in 0..<size:
+				if s[c.name+k]!=s[prev.name+k]:
+					equal=false
+					break
+			if equal:
+				if not jv_append(edit buf: why, s: b"duplicate TypedSlab column `"): return false
+				if not jv_part(edit buf: why, s:, at: c.name, n: size): return false
+				return why.push(96)
+		var bit: u32=0
+		if c.nullable:
+			bit=1
+			layout.mask=layout.mask|(as_u64(1)<<i)
+			layout.options=layout.options+1
+		h=jv_hash(hash: h, x: c.kind)
+		h=jv_hash(hash: h, x: bit)
+		h=jv_hash_word(hash: h, x: size)
+		for j in 0..<size:
+			h=jv_hash(hash: h, x: as_u32(s[c.name+j]))
+	var cursor: u32=0
+	if layout.mask!=0: cursor=8
+	for i in 0..<n:
+		var col=cols[i]
+		if col.kind==6: continue
+		if col.kind<=2: cursor=(cursor+7)&0xfffffff8
+		col.offset=cursor
+		cols[i]=col
+		cursor+=4
+		if col.kind<=2 or col.kind==5: cursor+=4
+	if cursor==0: cursor=8
+	layout.stride=(cursor+7)&0xfffffff8
+	layout.schema=h
+	if not compile and s[0]!=0: layout.schema=jv_read(s:, at: 1, width: 8)
+	return true

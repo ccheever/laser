@@ -1,0 +1,19 @@
+// Table indices and stack capacities that cannot be produced by the
+// validated Rust byte reader.
+@export_abi
+pub fn test_cp_bytecode_guard_edges() -> bool:
+	var w: FixedArray[u32, 10]=fixed_new()
+	var short: FixedArray[u32, 9]=fixed_new()
+	if cp_valid_guard_flow(code: b"\x28\xff", edit w: w.as_mut_slice()): return false
+	if cp_valid_guard_flow(code: b"\x30\x06\x00\x00\x00\x24\x28", edit w: short.as_mut_slice()): return false
+	if not cp_valid_guard_flow(code: b"\x30\x06\x00\x00\x00\x24\x28", edit w: w.as_mut_slice()): return false
+	if cp_valid_guard_flow(code: b"\x1d\x06\x00\x00\x00", edit w: w.as_mut_slice()): return false
+	w[8]=7
+	w[9]=2
+	w[6]=CP_BC_NONE
+	if not cp_bytecode_reaches(edit w: w.as_mut_slice(), target: 6, depth: 3, top: 10, base: 8): return false
+	if not cp_bytecode_reaches(edit w: w.as_mut_slice(), target: 6, depth: 3, top: 10, base: 8): return false
+	if cp_bytecode_reaches(edit w: w.as_mut_slice(), target: 6, depth: 4, top: 10, base: 8): return false
+	if cp_bytecode_reaches(edit w: w.as_mut_slice(), target: 8, depth: 2, top: 10, base: 8): return false
+	if not cp_bytecode_reaches(edit w: w.as_mut_slice(), target: 7, depth: 2, top: 10, base: 8): return false
+	return not cp_bytecode_reaches(edit w: w.as_mut_slice(), target: 7, depth: 3, top: 10, base: 8)

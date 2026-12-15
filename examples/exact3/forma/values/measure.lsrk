@@ -1,0 +1,25 @@
+// Kind tags follow the declaration order. 9 denotes an unknown spelling.
+const FORMA_KINDS: Slice[u8]=b"color length number box-shadow text-shadow duration easing type family"
+
+@export_abi
+pub fn forma_kind_parse(s: Slice[u8]) -> u32:
+	let n=plan_semantics_words(s:, words: FORMA_KINDS, fold: false)
+	if n==PLAN_NONE: return 9
+	return n
+
+@export_abi
+pub fn forma_kind_name(kind: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	for i in 0..<9:
+		let end=forma_find(s: FORMA_KINDS, start: at, byte: 32)
+		if kind==i: return forma_add(edit dst:, pos: 0, s: FORMA_KINDS.tail(at).take(end-at))
+		at=end+1
+	return FORMA_SHORT
+
+@export_abi
+pub fn forma_number(bits: u64, edit dst: Slice[u8]) -> u32:
+	if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b"0")
+	let used=num_float(edit dst:, pos: 0, bits:, mode: 0, frac: 0)
+	if used>as_u64(dst.len): return FORMA_SHORT
+	return as_u32(used)

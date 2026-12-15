@@ -1,0 +1,194 @@
+const PA_DELIVERY_SOURCE: Slice[u8]=b"exactDelivery"
+const PA_DELIVERY_FIELDS: Slice[u8]=b"stream|seq|embeddedSeq|staged|sunset|interpreted|compatibilityId|version|buildNumber"
+const PA_PRODUCTION: u32=0
+
+fn pa_delimiter(s: Slice[u8], at: u32) -> u32:
+	var depth: u32=0
+	var quoted=false
+	var escaped=false
+	for i in at..<s.len:
+		let b=s[i]
+		if quoted:
+			if escaped:
+				escaped=false
+				continue
+			if b==92: escaped=true
+			if b==34: quoted=false
+			continue
+		if b==34: quoted=true
+		if b==123 or b==91: depth+=1
+		if depth==0 and (b==44 or b==125): return i
+		if (b==125 or b==93) and depth>0: depth-=1
+	return s.len
+
+fn pa_member(s, key: Slice[u8], strict: bool) -> PaMember:
+	facets no_gc, fuel
+	var m=PaMember(start: 0, size: 0, count: 0)
+	var i=pa_skip(s:, i: 0)
+	if i>=s.len or s[i]!=123: return m
+	i+=1
+	var buf: FixedArray[u8, 32]=fixed_new()
+	while i<s.len:
+		i=pa_skip(s:, i:)
+		if i<s.len and s[i]==125: return m
+		let k=pa_unquote(s:, at: i, loose: true, edit d: buf.as_mut_slice(), p: 0)
+		if k.error!=0:
+			if strict: m.count=0
+			return m
+		i=pa_skip(s:, i: k.end)
+		if i>=s.len or s[i]!=58: return m
+		i=pa_skip(s:, i: i+1)
+		let end=pa_delimiter(s:, at: i)
+		if end==s.len: return m
+		if k.pos==key.len and pa_eq(a: buf.as_slice().take(k.pos), b: key):
+			m.start=i
+			m.size=pa_trim(s.tail(i).take(end-i))
+			m.count+=1
+			if not strict: return m
+		if s[end]==125: return m
+		i=end+1
+	return m
+
+fn pa_refuse(s: Slice[u8]) -> bool:
+	let a=pa_member(s:, key: b"embedded", strict: false)
+	let obj=s.tail(a.start).take(a.size)
+	let b=pa_member(s: obj, key: b"analysis", strict: false)
+	return pa_eq(a: obj.tail(b.start).take(b.size), b: b"true")
+
+fn pa_production(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>1048576 or not base_accept(s): return true
+	let a=pa_member(s:, key: b"embedded", strict: true)
+	if a.count!=1: return true
+	let obj=s.tail(a.start).take(a.size)
+	let b=pa_member(s: obj, key: b"trust", strict: true)
+	if b.count!=1: return true
+	var buf: FixedArray[u8, 11]=fixed_new()
+	let r=pa_unquote(s: obj, at: b.start, loose: false, edit d: buf.as_mut_slice(), p: 0)
+	return r.error!=0 or r.pos!=11 or not pa_eq(a: buf.as_slice(), b: b"development")
+
+fn pa_admitted(s: Slice[u8], authority: u32) -> bool:
+	return authority!=PA_PRODUCTION and not pa_production(s)
+
+fn pa_seq(v: u64) -> f64:
+	if (v>>63)==0: return i64_to_f64(as_i64(v))
+	return i64_to_f64(as_i64((v>>1)|(v&1)))*2.0
+
+fn pa_delivery_field(s, name: Slice[u8], edit d: Slice[u8]) -> u32:
+	let id=pa_find(s: PA_DELIVERY_FIELDS, key: name)
+	if id==PA_FULL: return 0
+	if id==1 or id==2: return pa_number(edit d:, p: 0, v: pa_seq(s.read_u64_le((id-1)*8)))
+	if id==3: return pa_bool(edit d:, p: 0, v: s[16]!=0)
+	if id==5:
+		let list=pa_item(s:, pos: 18, id: 7)
+		let entries=s.tail(list.offset).take(list.len)
+		var p=pa_byte(edit d:, p: 0, v: 6)
+		var at: u32=0
+		var n: u32=0
+		p=pa_word(edit d:, p:, v: 0)
+		while at<entries.len:
+			let item=pa_item(s: entries, pos: at, id: 0)
+			p=pa_string(edit d:, p:, s: entries.tail(item.offset).take(item.len))
+			n+=1
+			at=item.offset+item.len
+		let wrote=pa_word(edit d:, p: 1, v: n)
+		return p
+	let ids=b"\x04\x00\x00\x00\x05\x00\x02\x00\x01"
+	let span=pa_item(s:, pos: 18, id: as_u32(ids[id]))
+	return pa_string(edit d:, p: 0, s: s.tail(span.offset).take(span.len))
+
+fn pa_executors(s: Slice[u8], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if s.len==0 or s[0]!=91: return 0
+	var i: u32=1
+	var p=pa_word(edit d:, p: pos, v: 0)
+	while i<s.len:
+		i=pa_skip(s:, i:)
+		if i<s.len and s[i]==93:
+			if p==PA_FULL: return p
+			let n=pa_word(edit d:, p: pos, v: p-pos-4)
+			return p
+		let q=pa_word(edit d:, p:, v: 0)
+		let r=pa_unquote(s:, at: i, loose: true, edit d:, p: q)
+		if r.error!=0: return 0
+		if r.pos==PA_FULL: return PA_FULL
+		let saved=pa_word(edit d:, p:, v: r.pos-q)
+		p=r.pos
+		i=pa_skip(s:, i: r.end)
+		if i<s.len and s[i]==44: i+=1
+	return 0
+
+fn pa_update(s, key, old: Slice[u8], store: bool, edit d: Slice[u8], p: u32) -> u32:
+	let m=pa_member(s:, key:, strict: false)
+	if m.count==0: return pa_text(edit d:, p:, s: old)
+	let q=pa_word(edit d:, p:, v: 0)
+	let r=pa_unquote(s:, at: m.start, loose: true, edit d:, p: q)
+	if r.error!=0 or (store and r.pos==q): return pa_text(edit d:, p:, s: old)
+	if r.pos==PA_FULL: return PA_FULL
+	var n=r.pos-q
+	if store: n=as_u32(base_scalar(s: d, at: q)>>32)-q
+	let saved=pa_word(edit d:, p:, v: n)
+	return q+n
+
+fn pa_compat(s, json: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=pa_member(s: json, key: b"embedded", strict: false)
+	let embedded=json.tail(a.start).take(a.size)
+	let b=pa_member(s: json, key: b"inputs", strict: false)
+	let inputs=json.tail(b.start).take(b.size)
+	let l=pa_member(s: inputs, key: b"store", strict: false)
+	let seq=pa_member(s: embedded, key: b"seq", strict: false)
+	let stream=pa_item(s:, pos: 18, id: 4)
+	var p=pa_add(edit d:, p: 0, s: s.take(18))
+	var number: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: embedded.tail(seq.start).take(seq.size), is_signed: false, edit dst: number.as_mut_slice())==0:
+		let wrote=pa_long(edit d:, p: 8, v: number[0])
+		if pa_eq(a: s.tail(stream.offset).take(stream.len), b: b"embedded"):
+			let live=pa_long(edit d:, p: 0, v: number[0])
+	for i in 0..<8:
+		let x=pa_item(s:, pos: 18, id: i)
+		let old=s.tail(x.offset).take(x.len)
+		if i==0:
+			p=pa_update(s: embedded, key: b"version", old:, store: false, edit d:, p:)
+			continue
+		if i==1:
+			p=pa_update(s: embedded, key: b"buildNumber", old:, store: false, edit d:, p:)
+			continue
+		if i==2:
+			p=pa_update(s: json, key: b"id", old:, store: false, edit d:, p:)
+			continue
+		if i==3:
+			p=pa_update(s: inputs.tail(l.start).take(l.size), key: b"L", old:, store: true, edit d:, p:)
+			continue
+		if i==6:
+			let e=pa_member(s: inputs, key: b"executors", strict: false)
+			let next=pa_executors(s: inputs.tail(e.start).take(e.size), edit d:, pos: p)
+			if next!=0:
+				p=next
+				continue
+		p=pa_text(edit d:, p:, s: old)
+	return p
+
+@export_abi
+pub fn pa_delivery(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if op==6: return pa_byte(edit d:, p: 0, v: pa_authority(as_u32(s[0])))
+	if op==0:
+		if pa_refuse(s): return pa_add(edit d:, p: 0, s: b"this is a compatibility analysis artifact; publish and rebake before launch")
+		return 0
+	if op==1: return pa_byte(edit d:, p: 0, v: pa_flag(pa_production(s)))
+	if op==2: return pa_byte(edit d:, p: 0, v: pa_flag(pa_admitted(s: s.tail(1), authority: pa_authority(as_u32(s[0])))))
+	if op==3:
+		if d.len<30: return PA_FULL
+		for i in 0..<30: d[i]=0
+		var p=pa_text(edit d:, p: 30, s: b"A")
+		p=pa_text(edit d:, p:, s: b"embedded")
+		p=pa_text(edit d:, p:, s: b"")
+		p=pa_word(edit d:, p:, v: 10)
+		p=pa_text(edit d:, p:, s: b"native")
+		return pa_text(edit d:, p:, s: b"")
+	let n=s.read_u32_le(0)
+	let state=s.tail(4).take(n)
+	let arg=s.tail(n+4)
+	if op==4: return pa_delivery_field(s: state, name: arg, edit d:)
+	return pa_compat(s: state, json: arg, edit d:)

@@ -1,0 +1,147 @@
+// The caller provides typed encoders and loans. K chooses the next encoder,
+// owns the entry and page layout and records offsets into the payload loan.
+// Requests 1 group metadata, 2 page, 3 resource, 4 small section, 0 done.
+// Request 5 refuses a table or page offset outside the loan ABI.
+record GcArchivesCapture:
+	request: u32
+	row: u32
+	index: u32
+	count: u32
+	used: u32
+	columns: u32
+	entries: u32
+	parts: u32
+	full: u32
+	content: u32
+
+@export_abi
+pub fn gc_archives_capture(d: GcAutosaveDelta, columns, resources, caps: u32, content: bool) -> GcArchivesCapture:
+	var row: u32=0
+	if columns!=0: row=2
+	var supplied: u32=0
+	if content: supplied=1
+	var op=GcArchivesCapture(request: 5, row:, index: 0, count: 0, used: 0, columns:, entries: 0, parts: 0, full: d.full, content: supplied)
+	// Eight words per group, six fixed ends, two ends per capability.
+	if as_u64(columns)+as_u64(resources)>536870909: return op
+	if caps>2147483644: return op
+	op.entries=(2+columns+resources)*8
+	op.parts=6+2*caps
+	op.request=1
+	return op
+
+// Visit saved columns before allocator pages. The wire order is different.
+fn gc_archives_advance(s: GcArchivesCapture) -> GcArchivesCapture:
+	var r=s
+	r.index=0
+	r.count=0
+	r.row+=1
+	r.request=1
+	if s.row>=2 and r.row==2+s.columns: r.row=0
+	if s.row==1: r.row=2+s.columns
+	if r.row>=2+s.columns: r.request=3
+	if r.row*8==s.entries: r.request=4
+	return r
+
+@export_abi
+pub fn gc_archives_dirty(slots: Slice[u32], slot: u32) -> u32:
+	for i in 0..<slots.len:
+		if slots[i]==slot: return i
+	return GD_NONE
+
+@export_abi
+pub fn gc_archives_group(s: GcArchivesCapture, id: u64, start, end, count: u32, edit entries: Slice[u64]) -> GcArchivesCapture:
+	// A saved column must have a shape. Even a scalar shape has a tag.
+	// Report a missing definition before considering its page count.
+	if s.row>=2 and start==end:
+		var refused=s
+		refused.request=6
+		return refused
+	let p=s.row*8
+	entries[p]=id
+	entries[p+1]=as_u64(start)
+	entries[p+2]=as_u64(end-start)
+	entries[p+3]=as_u64(s.used)
+	entries[p+4]=0
+	if count==0: return gc_archives_advance(s)
+	var r=s
+	r.count=count
+	r.request=2
+	return r
+
+@export_abi
+pub fn gc_archives_page(s: GcArchivesCapture, page, start, size: u32, present: bool, edit entries: Slice[u64], edit pages: Slice[u32]) -> GcArchivesCapture:
+	var r=s
+	if present or s.full==0:
+		let at=s.used
+		if at>pages.len or pages.len-at<4:
+			r.request=5
+			return r
+		pages[at]=page
+		pages[at+1]=start
+		pages[at+2]=size
+		pages[at+3]=0
+		if present: pages[at+3]=1
+		r.used+=4
+		let p=s.row*8+4
+		entries[p]+=1
+	r.index+=1
+	if r.index==s.count: return gc_archives_advance(r)
+	return r
+
+@export_abi
+pub fn gc_archives_resource_reply(s: GcArchivesCapture, id, digest: u64, kind, start, payload, end: u32, edit entries: Slice[u64]) -> GcArchivesCapture:
+	let p=s.row*8
+	entries[p]=id
+	entries[p+1]=as_u64(start)
+	entries[p+2]=as_u64(payload-start)
+	entries[p+5]=as_u64(kind)
+	if kind==0: entries[p+6]=digest
+	if kind==2:
+		entries[p+6]=as_u64(payload)
+		entries[p+7]=as_u64(end-payload)
+	return gc_archives_advance(s)
+
+// Args, optional content args, pending input, messages, cues, then pairs
+// of capability names and bytes. Empty capability payloads are omitted
+// by gc_archives_small once all replies have been collected.
+@export_abi
+pub fn gc_archives_part(s: GcArchivesCapture, end: u32, edit parts: Slice[u32]) -> GcArchivesCapture:
+	var r=s
+	r.index+=1
+	parts[r.index]=end
+	if r.index==1 and s.content==0:
+		r.index+=1
+		parts[r.index]=end
+	if r.index+1==s.parts: r.request=0
+	return r
+
+@export_abi
+pub fn gc_archives_metadata(s: GcArchivesCapture, logic, content, hz, tick, seed, alloc, hash: u64, shape, tail: u32, edit meta: Slice[u64]) -> bool:
+	if s.request!=0 or s.index+1!=s.parts: return false
+	meta[0]=logic
+	meta[1]=content
+	meta[2]=hz
+	meta[3]=tick
+	meta[4]=seed
+	meta[5]=alloc
+	meta[6]=hash
+	meta[7]=as_u64(shape)
+	meta[8]=as_u64(s.columns)
+	meta[9]=as_u64(tail)
+	return true
+
+// Return the next old attempt to probe before selecting extra blobs.
+@export_abi
+pub fn gc_archives_scan(live: Slice[u64], current: u64, start: u32) -> u32:
+	let n=live.len/2
+	for i in start..<n:
+		if live[2*i]!=current: return i
+	return GD_NONE
+
+// 5 start, 2 put delta, 0/1 put root, 3 publish, 4 mark uncertain.
+@export_abi
+pub fn gc_archives_publish(puts, target, request: u32, success: bool) -> u32:
+	if not success: return 4
+	if request==5 and puts==2: return 2
+	if request==2 or request==5: return target
+	return 3

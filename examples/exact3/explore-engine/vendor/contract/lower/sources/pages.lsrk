@@ -1,0 +1,23 @@
+// The entry job dispatches each request synchronously. An expression or
+// type failure propagates before the next request can be issued.
+// 1 page_next+expr, 2 page_query_key, 3 code, 4 cursor type, 5 publish.
+// 6 and 7 are refusals. Keep the cap as a full-width value.
+@export_abi
+pub fn cl_lower_pages(resource, ref_tag, ty_tag, maximum, stage: u32, key_ok: bool, edit row: Slice[u32]) -> u32:
+  if ref_tag!=2 or ty_tag!=9: return 6
+  if stage==0: return 1
+  if stage==1: return 2
+  if not key_ok: return 7
+  if stage==2: return 3
+  if stage==3: return 4
+  if stage!=4 or row.len<2: return CL_NONE
+  row[0]=resource
+  row[1]=maximum
+  return 5
+
+@export_abi
+pub fn cl_sources_page_message(reason: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reason==6: return cl_put(edit dst:, pos: 0, part: b"declare a bounded page resource")
+  if reason==7: return cl_put(edit dst:, pos: 0, part: b"use pure page expressions with in-scope parameters. Read `sharedFiles` in a derive so its value participates in the query key")
+  return CL_NONE

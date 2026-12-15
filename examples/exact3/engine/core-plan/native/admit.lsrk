@@ -1,0 +1,97 @@
+// Findings are 0 accepted, 1 missing property, 2 missing value, 3 bad
+// transport. Closed string domains are concatenated with exclusive ends.
+@export_abi
+pub fn cp_check_sheet(id: u32, uikit,dialog,popover,role_closed: bool, roles: Slice[u8], role_ends: Slice[u32], closed: bool, text: Slice[u8], ends: Slice[u32]) -> u32:
+	if id!=72 and id!=266: return 0
+	if not uikit or not dialog or popover or not role_closed: return 1
+	var at: u32=0
+	for i in 0..<role_ends.len:
+		if role_ends[i]<at or role_ends[i]>roles.len: return 3
+		let s=roles.tail(at).take(role_ends[i]-at)
+		if base_validate(s)!=as_u64(s.len): return 3
+		if cp_native_tables_is_alertdialog_role(s): return 1
+		at=role_ends[i]
+	if at!=roles.len: return 3
+	if not closed: return 2
+	at=0
+	var bad: FixedArray[u32,2]=fixed_new()
+	for i in 0..<ends.len:
+		if ends[i]<at or ends[i]>text.len: return 3
+		let s=text.tail(at).take(ends[i]-at)
+		if id==72:
+			if sc_detents(s:,edit bad:bad.as_mut_slice())!=0: return 2
+		else if cp_native_value(id:,s:)==CP_NATIVE_NONE: return 2
+		at=ends[i]
+	if at!=text.len: return 3
+	return 0
+
+// Each declared id domain corresponds to the last Id on one node.
+// An open id domain can resolve any nonempty name.
+fn cp_native_declared(target,names: Slice[u8], name_ends: Slice[u32], open_id: bool) -> bool:
+	if target.len==0: return false
+	if open_id: return true
+	var at: u32=0
+	for i in 0..<name_ends.len:
+		if name_ends[i]<at or name_ends[i]>names.len: return false
+		if name_ends[i]-at==target.len and names.eq_at(at,target): return true
+		at=name_ends[i]
+	return false
+
+@export_abi
+pub fn cp_native_tables_admit(mask,id,node_type: u32, appkit: bool, ty: Slice[u8], closed: bool, words: Slice[u8], ends: Slice[u32], names: Slice[u8], name_ends: Slice[u32], open_id,has_id: bool, sheet_status: u32) -> u32:
+	if mask>255 or node_type>255: return 3
+	if (mask&51)==0: return 0
+	var failure: u32=2
+	if (id==69 or id==70) and (mask&32)!=0:
+		failure=1
+		if id==69 and not closed and has_id: return 0
+	else if (id==72 or id==266) and (mask&16)!=0: return sheet_status
+	else if not ((id==40 and (mask&2)!=0) or (id==61 and (mask&16)!=0) or (id==279 and (mask&32)!=0)):
+		if (mask&1)==0 or node_type!=5: return 0
+		if id!=39 and id!=230 and id!=57 and id!=252: return 0
+	if not closed: return failure
+	var at: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<at or ends[i]>words.len: return 3
+		let s=words.tail(at).take(ends[i]-at)
+		if base_validate(s)!=as_u64(s.len): return 3
+		if id==69:
+			if not cp_native_declared(target:s,names:,name_ends:,open_id:): return 1
+		else if id==252:
+			if cp_native_autocomplete(s)>256: return 2
+		else if id!=57 or not cp_native_special(ty:,fold:true):
+			if id==70 and not appkit and cp_native_tables_is_popover_command(s): return 1
+			if cp_native_value(id:,s:)==CP_NATIVE_NONE: return failure
+		at=ends[i]
+	if at!=words.len: return 3
+	return 0
+
+// Projection protocol used by the code-domain provider. 1 word domain,
+// 2 command targets, 3 paired sheet domains, 4 capitalization with Type.
+@export_abi
+pub fn cp_native_domain_request(mask,binding,node_type: u32) -> u32:
+	if mask>255 or (binding>>16)!=0: return 0
+	if (mask&32)!=0:
+		if binding==69: return 2
+		if binding==70 or binding==279: return 1
+	if (mask&16)!=0:
+		if binding==72 or binding==266: return 3
+		if binding==61: return 1
+	if binding==40 and (mask&2)!=0: return 1
+	if node_type==5 and (mask&1)!=0:
+		if binding==57: return 4
+		if binding==39 or binding==230 or binding==252: return 1
+	return 0
+
+@export_abi
+pub fn cp_native_last_id(bindings: Slice[u32]) -> u32:
+	var last=CP_NATIVE_NONE
+	for i in 0..<bindings.len:
+		if bindings[i]==44: last=i
+	return last
+
+@export_abi
+pub fn cp_native_sheet_request(binding: u32) -> u32:
+	if binding==45: return 1
+	if binding==21: return 2
+	return 0

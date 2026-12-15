@@ -1,0 +1,161 @@
+// Consume token positions from mac_manifest only. Text returns -1 for an
+// absent or ignored value, -2 for an unexpected type and -3 for a short loan.
+@export_abi
+pub fn mac_field(s: Slice[u8], pos, slot: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos>=s.len: return -1
+	if slot==3 and base_jdigit(s[pos]):
+		var number: FixedArray[u32,8]=fixed_new()
+		let tag=base_read_number(s:,start:pos,edit state:number.as_mut_slice())
+		if tag!=9: return -1
+		let bits=as_u64(number[5])|(as_u64(number[6])<<32)
+		return base_digits(bits:,is_signed:false,edit dst:)
+	if s[pos]!=34:
+		if slot>=22: return -2
+		return -1
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:,start:pos,edit next:next.as_mut_slice(),edit dst:)
+	if n<0: return -3
+	if slot>=22: return n
+	if n==0: return -1
+	if slot!=5 and mac_blank(dst.take(as_u32(n))): return -1
+	return n
+
+fn mac_scheme_size(edit value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var first=value.len
+	var end: u32=0
+	var at: u32=0
+	while at<value.len:
+		let unit=base_scalar(s:value,at:)
+		if as_u32(unit)==0xffffffff: return -1
+		let next=as_u32(unit>>32)
+		if not base_whitespace(as_u32(unit)):
+			if first==value.len: first=at
+			end=next
+		at=next
+	if first==value.len: return -1
+	while end>first and value[end-1]==58: end-=1
+	for i in 0..<(end-first): value[i]=value[first+i]
+	return as_i64(end-first)
+
+// A protocol list ignores non-object entries. Launch, panes, dividers
+// and store lists require only strings. Each result has a u32 byte count.
+@export_abi
+pub fn mac_string_list(s: Slice[u8], tape: Slice[u32], pos: u32, schemes: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos>=s.len: return 0
+	if s[pos]!=91:
+		if schemes: return 0
+		return -2
+	if schemes and tape.len<s.len: return -3
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var n: u32=0
+	while true:
+		let tag=base_pull(s:s.tail(pos),edit state:st.as_mut_slice())
+		if tag==0 or tag>=16: return -2
+		if st[1]==0: return as_i64(n)
+		if tag==1 and st[1]==1: continue
+		var start=pos+st[3]
+		if schemes:
+			if tag!=3 or st[1]!=2: continue
+			start=mac_get(s:,tape:,obj:start,key:b"protocol")
+			if start>=s.len or s[start]!=34: continue
+		else if tag!=6 or st[1]!=1:
+			return -2
+		if dst.len-n<4: return -3
+		let width=base_unquote(s:,start:,edit next:next.as_mut_slice(),edit dst:dst.tail_mut(n+4))
+		if width<0: return -3
+		var len=as_u32(width)
+		if schemes:
+			let trimmed=mac_scheme_size(edit value:dst.tail_mut(n+4).take_mut(len))
+			if trimmed<0: continue
+			len=as_u32(trimmed)
+			if mac_contains(names:dst.take(n),value:dst.tail(n+4).take(len)): continue
+		for j in 0..<4: dst[n+j]=as_u8(len>>(j*8))
+		n+=4+len
+	return -2
+
+fn mac_json_bool(s: Slice[u8], pos: u32, fallback: u64) -> u64:
+	facets no_gc
+	if pos>=s.len: return fallback
+	if s[pos]==116: return 1
+	if s[pos]==102: return 0
+	return 2
+
+@export_abi
+pub fn mac_options(s: Slice[u8], slots: Slice[u32], edit nums: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if slots.len<22 or nums.len<8: return 9
+	// Default dimensions and flags, in declaration order.
+	nums[0]=f64_to_bits(900.0)
+	nums[1]=f64_to_bits(640.0)
+	nums[2]=f64_to_bits(320.0)
+	nums[3]=f64_to_bits(240.0)
+	nums[4]=0
+	if slots[8]!=s.len:
+		if mac_matches(s:,offset:slots[8],word:b"accessory"):
+			if slots[21]!=0: return 2
+			nums[4]=1
+		else if not mac_matches(s:,offset:slots[8],word:b"regular"): return 1
+	nums[5]=mac_json_bool(s:,pos:slots[9],fallback:1)
+	if nums[5]==2: return 3
+	nums[6]=mac_json_bool(s:,pos:slots[10],fallback:0)
+	if nums[6]==2: return 4
+	nums[7]=mac_json_bool(s:,pos:slots[17],fallback:0)
+	var number: FixedArray[u32,8]=fixed_new()
+	for i in 0..<4:
+		let pos=slots[i+13]
+		if pos>=s.len: continue
+		if not base_jdigit(s[pos]) and s[pos]!=45: continue
+		let tag=base_read_number(s:,start:pos,edit state:number.as_mut_slice())
+		let bits=as_u64(number[5])|(as_u64(number[6])<<32)
+		if tag==11:
+			nums[i]=bits
+		else if tag==9 and (bits>>63)!=0:
+			nums[i]=f64_to_bits(i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0)
+		else if tag==9 or tag==10:
+			nums[i]=f64_to_bits(i64_to_f64(as_i64(bits)))
+		else:
+			return 9
+	return 0
+
+// serde's struct visitor also accepts a positional sequence. Object keys
+// come from the last-occurrence index, including escaped spellings.
+@export_abi
+pub fn mac_workspace_slots(s: Slice[u8], tape: Slice[u32], pos: u32, edit values: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if pos>=s.len or tape.len<s.len or values.len<6: return false
+	if s[pos]==91:
+		var st: FixedArray[u32,135]=fixed_new()
+		var n: u32=0
+		while true:
+			let tag=base_pull(s:s.tail(pos),edit state:st.as_mut_slice())
+			if tag==0 or tag>=16: return false
+			if st[1]==0: return n==6
+			if st[1]==1 and tag!=1 and tag!=2 and tag!=4:
+				if n>=6: return false
+				values[n]=pos+st[3]
+				n+=1
+			else if st[1]==2 and (tag==1 or tag==3):
+				if n>=6: return false
+				values[n]=pos+st[3]
+				n+=1
+	if s[pos]!=123: return false
+	values[0]=mac_get(s:,tape:,obj:pos,key:b"panes")
+	values[1]=mac_get(s:,tape:,obj:pos,key:b"dividers")
+	values[2]=mac_get(s:,tape:,obj:pos,key:b"rows")
+	values[3]=mac_get(s:,tape:,obj:pos,key:b"unsavedIndicator")
+	values[4]=mac_get(s:,tape:,obj:pos,key:b"documentField")
+	values[5]=mac_get(s:,tape:,obj:pos,key:b"documentTitle")
+	var count: u32=0
+	for i in 0..<6:
+		if values[i]!=s.len: count+=1
+		else if i!=3: return false
+	var at=tape[pos]
+	while at<s.len and s[at]==34:
+		if count==0: return false
+		count-=1
+		at=tape[at]
+	return count==0

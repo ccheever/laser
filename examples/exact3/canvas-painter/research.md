@@ -1,0 +1,234 @@
+# Canvas painter port study
+
+## Scope and build
+
+The port covers the nine source files of exact-canvas-painter. Seven
+unchanged Rust test and fixture files drive the K library. The dependent
+is exact-canvas-painter-dash. Its Rust unit remains external, as it would
+for any caller implementing Unit. The K test doubles cover the adapters
+used by the parent crate. This is an experimental native integration.
+The shipping tree is unchanged.
+
+The K-only build works with no Rust tree or lane variables. The
+implementation retains the source join in oracle/vectors.py for the
+shared geometry graph. Update 4 supports flat public floating-point
+records across modules. Builds set -ffp-contract=off and disable Cargo
+release LTO for the direct Rust links. The engine has 1,579 Lean-certified
+sites and 1,007 residual checks, compared with 1,560 and 990 on the
+2f0700f0 pin. The totals were identical on 9d7587d8 and 91ed8193.
+The area helper retains checked products and additions
+on the 32-bit halves. The generated C checks those operations before using
+the results. Tests include a zero side, an exact maximum and area overflow.
+The smaller solid entry has six of each. Those counts include the joined
+dependencies. Residual checks remain enabled.
+
+## Ownership, dependencies and costs
+
+K validates framing, enums, numeric ranges and source text, then issues
+commands in one transaction for every callback. A word loan holds the
+allocation cursor, references, checkpoints, saves, clips, both paths,
+versions of gradients and patterns, decoded source handles, paint state
+and work counts. K requests a larger loan when a complete block will not
+fit. The adapter grows it and retains any pending dash reply across
+retries. A failed callback restores the generation before publication.
+The compacting collector follows reference bitmaps, relocates roots and
+drops transient commands after export. One retained handle is released
+when its last K state disappears. A successful list owns its own handles.
+
+The Rust boundary reconstructs GPU painter types, deduplicates Arc paths
+and snapshots within one returned list, and dispatches trait objects.
+It lends decoded immutable pixels to K samplers. Counters in private Rust
+tests read K's work fields, including verb visits during materialization.
+The tests can force low credit by writing their retained field. The
+adapter imports this field only in test builds. K selects each error, looks up the
+canvas opcode, quotes source strings with the pinned Unicode data and
+assembles Display text. Rust interns static reasons at runtime.
+
+Vendor copies use the shared canvas list, matrix and opcode definitions
+including canvas/codes, base snapshot 006 text validation and libm,
+and the GPU painter. During
+the port, local stroke expansion and blur estimation filled two missing
+dependencies. After merging 4c2a6677 the adapters in strokes.lsrk and
+paint.lsrk call the shared gp_expand, gp_kernel, gp_grow and gp_extent.
+The remaining K adapters expose pooled runs and line bounds directly,
+avoiding a pack to a second path format. No Rust geometry kernel is
+used for translation.
+
+Local helpers include a persistent word allocator, graph collection,
+decimal diagnostics, signed floor division for clear spans and stable
+merge of interleaved stop triples. Base order needs contiguous keys and a
+mutable u32 permutation. The graph is a single u64 loan. The local merge sorts triples in that
+loan, preserves duplicate order and normalizes signed zero. Unsorted
+snapshots use three extra words per stop temporarily. The shared libm
+routines supply sincosf, fused multiply-add, square roots, hypot and
+Euclidean remainder. A finite binary32 squared distance uses the
+binary32 root. Overflow uses binary64 hypot on the widened differences,
+which matters at sharp stops. Nearest repeat selects the final texel
+when the remainder is NaN, matching Rust min with a finite operand.
+
+The collector walks the graph even when a callback did little work.
+Key lookups scan linked versions, and pruning many distinct keys can be
+quadratic. Storage retains its high water mark until drop. Header copying,
+temporary arenas, path export and reference counts are unmeasured costs.
+K shares geometry across callbacks internally. The Rust representation
+can have different Arc addresses across separately published lists.
+Trusted caller loans, handles and dash packets are assumed consistent.
+The ABI tests cover the u32 ceiling, inconsistent pixel counts and
+storage growth arithmetic. They use scalar lengths and constrained loans
+instead of exhausting host memory. A trap discards the job with unknown charge.
+
+## Reproduction and differential results
+
+See evidence.json for pins, commands, exit statuses and counts. The
+release vector harness links the scratch libm reference described in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). Its first run failed
+with “requires panic strategy abort” until the standalone Rust program
+matched the workspace profile. The 34 solid cases exercise byte
+boundaries and seeded inputs over all composite operators. The scenes
+harness adds image sampling, revision rollback, gradient kinds, clear,
+strokes and blur.
+
+The unmodified stock and integrated Cargo suites each passed 45 unit,
+four hostile, two blend and 32 dependent tests. In separate copies an
+observation pass inserts probes around the public entries without changing
+the tests. The streams in oracle/callbacks.gz cover 76,747 callbacks
+including 4,940 refusals and 6,923 image submissions. They contain input
+bytes, retained credit on entry, image metadata and pixel hashes, errors,
+command counts and a rolling signature over ordered paths, fill rules,
+operators, clip transforms, sigma, solids and eight samples per shader.
+The libm reference and K streams matched byte for byte.
+
+The first trace comparison had 508 different callback signatures despite
+green integration tests. The reduced oracle/f32.lsrk reported Pilot true
+and both native arms false. Named f32 constants emitted unsuffixed C
+literals. Explicit f32 complements in interpolation restored intermediate
+rounding. The compiler update now suffixes f32 literals in
+C. Four invalid texture maps exposed differences in quiet NaN signs.
+The two trace producers normalize NaNs for comparison only.
+
+The 452 engine and solid tests cover 317 compact sessions (394 callbacks),
+34 solid vectors, 33 boundary groups and 68 private and edge checks.
+A separate compiler regression checks binary32 interpolation.
+Session selection excludes the large hostile
+streams, unit exchanges and multi-list callbacks, and samples repeated
+opcode failures. The full streams run on native. Hashes can collide and
+the shader probes constrain only their coordinates. The integration and
+these comparisons do not establish universal equivalence.
+
+The additional oracle/limits.gz probes compare four constructor cases,
+malformed inputs and 13 operation sequences at each remaining allowance
+from zero through 48, with a second callback after each attempt. This
+gives 1,293 callback attempts, including 1,070 successful results with
+remaining point and blur budgets. Native probes compare formatted errors,
+retention and dash counts too. All 33 generated groups run on all three
+K arms. The private checks also cover loan retry, invalid UTF-8,
+snapshot reuse and removal, dash charging and short diagnostic buffers.
+Mutations in oracle/check.py and oracle/mutations.tsv require actual
+failing K tests. A compile error alone fails the harness. A framing
+mutant triggers checked overflow. No exhaustive mutation claim is made.
+
+## Audit changes
+
+See [the audit response](AUDIT-RESPONSE.md) for the independent findings,
+reproductions, toolchain update and new differentials. macOS arm64 was
+unavailable for this run.
+
+Two circle corners were evaluated in binary64 by native C. For a round
+dot of width 0.6 centered at (1, 1), both coordinates of the second arc
+centre must have bits 1065353215. The K code now rounds the far side
+before subtracting the radius. A second Rust scene uses a 0.12 stroke to
+exercise rounding in gp_expand. The GPU painter copies include its fixes
+to stroke and both raster sites. Tests exercise gp_ramp and gp_events
+directly because the translator produces commands for a separate renderer.
+The joined canvas modules match their imported snapshot. The frozen
+canvas and GPU type files match the merged branch.
+
+The adapter now checks packet lengths, storage growth, image indexes
+and public Centreline lengths before forming an ABI slice. The private
+missing-gradient query returns a K sentinel that the binding converts
+back to the Rust indexing panic. The boundary probe checks this on both
+trees. It also duplicates an empty centreline with usize::MAX credit.
+The K copy operation now separates failure from the returned allowance.
+A first archive failed Rust compilation with E0502. Checking the image
+handle in an argument closure borrowed the context also lent to K.
+Converting the handle before taking the mutable loan fixes the conflict.
+K handles the fieldless Exhausted conversion. The host now passes raw
+image source bytes and the opcode to cp_label.
+
+The added Rust cases include lists with multiple errors, rollback after
+failed draws and cache invalidation. The tests in oracle/edges.lsrk cover
+small allocation loans, callback replies, exact scalar and shader edges,
+failure ordering and the internal graph. The diagnostics table checks
+message bytes independently of the status probes.
+
+## Fault seeding
+
+The first pass used kmutate with seed 1 and 40 edits per local K
+implementation file. It tested a fresh copy for every edit. The native
+command joins the K from that copy, replays the committed vectors and
+runs the private probes. The first two files used the K-only driver.
+Later copies moved test dispatch into a C main to reduce compilation
+time. The comparison and all engine work still run in K.
+
+The 14 first passes rejected 510 out of 560 faults with zero timeouts.
+The test set grew during the runs. The initial survivors and their
+resolution are in oracle/faults.tsv. Reapplying those 50 edits with
+the added tests rejected 42. Capacity tests target the corresponding
+expressions in cp_capacity_for after its extraction. Six of those edits
+preserve results. The other two could add billions of empty scan rows,
+so cp_row and test_cp_scan_limits now exercise the clamped bounds
+directly, including a canvas of height u32::MAX. The native mutation
+driver counts compiler refusals and checked traps as rejections. The
+fixed negative suite requires an actual failing test. See the audit
+response for both subsequent campaigns. The most recent one rejected
+553 of 560 after replaying the 13 initial survivors and one timeout.
+[The ledger](oracle/second-audit-faults.tsv) maps these 14 edits to the
+six new checks, one existing test and seven equivalence explanations.
+
+## Timing and memory
+
+The named workload is solid source-over conversion. Each batch sweeps
+all 65,536 byte channel and global alpha pairs, with a common checksum.
+Rust uses the original private solid body extracted verbatim at build
+time. K includes the native binding call. The shared host ran one warmup
+and nine paired optimized batches with alternating order and a second
+Rust sweep as noise control. The medians in oracle/bench.csv are
+2,021,433 ns for Rust, 1,745,083 ns for K and 2,020,971 ns for control.
+Paired K/Rust ratios range from 0.853 to 0.866 with median 0.863.
+Control/Rust ranges from 0.994 to 1.005. Every checksum agreed. The
+workload isolates one conversion kernel on a shared host.
+Each loop uses a 16-byte output array and a scalar mode with zero heap
+allocation by construction. This loop count excludes stack spills and
+surrounding runtime costs. Running GNU time with format %M on the built
+bench executable three more times measured 2,232, 2,220 and 2,184 KiB of
+peak RSS for the combined process. Those readings include both engines
+and the harness. They do not isolate either engine's footprint or measure
+end-to-end callbacks.
+This microbenchmark provides no basis for replacing shipping Rust.
+
+## Compiler and Wasm
+
+The native builds use the pinned compiler. A local depth binding before
+arena indexing resolved a Lean loop cutpoint failure. The subtraction of
+held credit needs the wrapping spelling inside its guard. Temporary
+mutable subranges are unavailable through take, so the growth test
+copies a 300-word header into a second loan. See the lane BLOCKERS.md
+for the compiler outputs and reproducers.
+
+Node passed all 34 solid cases using the installed Rust lld exposed as
+wasm-ld-21 in scratch. Compiler update 4 supports the internal arenas.
+An initial build then failed with undefined symbol __multi3. Clang
+rewrote the division guards on blur width times height in cp_blur and
+gp_blur_samples. The painter now computes the high half and carry
+explicitly. Its Wasm export list comes from all laser_cp_ declarations
+in the generated header. This keeps the unused GPU module entry private
+and leaves its vendored K unchanged. The resulting module imports
+nothing. Node invokes the actual translation ABI with five image
+rectangles at exact and one-short credit.
+
+
+Compiler 91ed8193 supplies the missing high product helper. On Linux
+the reduced extent example linked to a 1,232-byte module and the engine
+with all dependency exports linked to a 285,544-byte module. The check
+continues to expose the painter ABI alone. Its 34 solid cases and ten
+engine cases passed on this pin as well.

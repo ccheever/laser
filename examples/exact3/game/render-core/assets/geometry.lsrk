@@ -1,0 +1,85 @@
+// VertexFormat discriminants come from the device schema.
+@export_abi
+pub fn rc_attribute(tag: u32) -> u64:
+	if tag<4: return as_u64(tag+1)*4
+	if tag<=5: return 4
+	return 0
+
+@export_abi
+pub fn rc_vertex_count(stride,bytes: u64) -> u64:
+	if stride==0 or bytes==0 or bytes%stride!=0: return 0
+	return bytes/stride
+
+// Low word is the selected width or refusal. Keep the offending index
+// above it so the refusal always reports the largest value, before packing.
+// 0 empty, 1 invalid index, 2 or 4 success, 3 range, 5 no such buffer.
+@export_abi
+pub fn rc_index_plan(values: Slice[u32], count,width,first,elements: u32) -> u64:
+	facets no_gc, fuel
+	if width==0: return 5
+	if first>elements or values.len>elements-first: return 3
+	if values.len==0: return 0
+	var high: u32=0
+	for i in 0..<values.len:
+		if values[i]>high: high=values[i]
+	let detail=as_u64(high)<<32
+	if high>=count: return detail|1
+	if high>65535 or width==4: return detail|4
+	return detail|2
+
+// Both halves are element offsets, including the shared halfword.
+@export_abi
+pub fn rc_index_dirty(first,n,width: u32) -> u64:
+	let end=first+n
+	if width==4: return (as_u64(first)<<32)|as_u64(end)
+	return (as_u64(first&0xfffffffe)<<32)|as_u64(end+(end&1))
+
+@export_abi
+pub fn rc_index_size(n,width: u32) -> u64:
+	let size=as_u64(n)*as_u64(width)
+	return (size+3)&0xfffffffffffffffc
+
+fn rc_unpack(data: Slice[u8], at,width: u32) -> u32:
+	if width==4: return data.read_u32_le(at)
+	return as_u32(data[at])|(as_u32(data[at+1])<<8)
+
+@export_abi
+pub fn rc_geometry_reach(data: Slice[u8], first,n,width: u32) -> u64:
+	facets no_gc, fuel
+	if width==0:
+		let end=first+n
+		if end==0: return 0
+		return (as_u64(first)<<32)|as_u64(end-1)
+	if (width!=2 and width!=4) or n>data.len/width: return 0xffffffffffffffff
+	var lo: u32=0xffffffff
+	var hi: u32=0
+	for i in 0..<n:
+		let x=rc_unpack(data:,at: i*width,width:)
+		if x<lo: lo=x
+		if x>hi: hi=x
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+// Native supplies the requested aligned destination. Widening copies only
+// the live words, never the 16-bit alignment pad.
+@export_abi
+pub fn rc_geometry_write(old: Slice[u8], values: Slice[u32], width,offset: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if width!=2 and width!=4: return false
+	if offset>dst.len/width or values.len>dst.len/width-offset: return false
+	if old.len!=0:
+		if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
+		let n=old.len/2
+		for j in 0..<n:
+			dst[j*4]=old[j*2]
+			dst[j*4+1]=old[j*2+1]
+			dst[j*4+2]=0
+			dst[j*4+3]=0
+	for i in 0..<values.len:
+		let at=(offset+i)*width
+		let v=values[i]
+		dst[at]=as_u8(v&255)
+		dst[at+1]=as_u8((v>>8)&255)
+		if width==4:
+			dst[at+2]=as_u8((v>>16)&255)
+			dst[at+3]=as_u8(v>>24)
+	return true

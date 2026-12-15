@@ -1,0 +1,3 @@
+file	line	change	reason
+format.lsrk	139	< to <=	The zero case returns now before the sign test.
+live_time.lsrk	267	< to <=	At equality incoming already equals writes. Assigning the same u64 leaves all three loan sizes identical. The replay covers 65535, 65536, 65537 and u64::MAX.

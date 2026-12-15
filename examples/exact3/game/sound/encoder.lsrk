@@ -1,0 +1,79 @@
+// The session retains ownership of its reader. Only its token is visible here.
+@export_abi
+pub fn snd_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<src.len: return 0
+	for i in 0..<src.len: dst[i]=src[i]
+	return src.len
+
+// State words: reader, rate, restart, known, history, active, serial,
+// revision, last tick, hz. Audio supplies the stream routines and public ledger.
+@export_abi
+pub fn snd_init(edit s: Slice[u64], edit counts: Slice[u64], token: u64) -> u32:
+	for i in 0..<10: s[i]=0
+	for i in 0..<6: counts[i]=0
+	s[0]=token
+	return 10
+
+@export_abi
+pub fn snd_reader(s: Slice[u64]) -> u64:
+	return s[0]
+
+@export_abi
+pub fn snd_open(edit s: Slice[u64], rate: u32) -> bool:
+	s[1]=as_u64(rate)
+	s[2]=1
+	return true
+
+@export_abi
+pub fn snd_close(edit s: Slice[u64]) -> bool:
+	s[1]=0
+	s[5]=0
+	return true
+
+// Returns 2 to replace the stream and clear the ledger, 1 to continue,
+// 0 to drop. open(0) consumes restart but leaves an existing stream alive.
+@export_abi
+pub fn snd_take(edit s: Slice[u64], edit counts: Slice[u64], history,lost,tick: u64, hz: u32) -> u32:
+	let restart=s[2]!=0 or s[3]==0 or s[4]!=history or lost>0
+	s[2]=0
+	s[3]=1
+	s[4]=history
+	counts[5]=counts[5]+lost
+	if restart and s[1]>0:
+		counts[0]=0
+		counts[1]=counts[1]+1
+		s[5]=1
+		s[6]=0
+		s[7]=0
+		s[8]=0
+		if tick>0: s[8]=tick-1
+		s[9]=as_u64(hz)
+		return 2
+	return as_u32(s[5])
+
+@export_abi
+pub fn snd_entry(s: Slice[u64], delivery: bool, history: u64, now: bool) -> bool:
+	return delivery and ((history==s[4])==now)
+
+@export_abi
+pub fn snd_accept(s: Slice[u64], edit counts: Slice[u64], stale,live: u64, paused: bool) -> bool:
+	counts[2]=counts[2]+stale
+	counts[3]=0
+	if paused: counts[3]=1
+	if s[5]==0:
+		counts[2]=counts[2]+live
+		return false
+	return true
+
+@export_abi
+pub fn snd_record(edit counts: Slice[u64], play: bool) -> bool:
+	if play: counts[0]=counts[0]+1
+	return play
+
+// Command group IDs in publication order: changed looks, moved voices, plays.
+@export_abi
+pub fn snd_finish(edit s: Slice[u64], edit counts: Slice[u64], serial,revision,beyond: u64) -> u32:
+	s[6]=serial
+	s[7]=revision
+	counts[4]=beyond
+	return 0x020100

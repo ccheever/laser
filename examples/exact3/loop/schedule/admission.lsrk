@@ -1,0 +1,210 @@
+from "types.lsrk" import LoJob
+
+fn lo_schedule_job(jobs: Slice[u64], index: u32) -> LoJob:
+	let j=index*9
+	return LoJob(seconds_bits: jobs[j], quiet: as_u32(jobs[j+1]), publishes: as_u32(jobs[j+2]), simulator_slots: jobs[j+3], simulator: jobs[j+4], browser: jobs[j+5], early_target: jobs[j+6], exclusive: jobs[j+7], reads: jobs[j+8])
+
+fn lo_schedule_has(names: Slice[u64], text: Slice[u8], items: u64, needle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(items>>32)
+	for i in 0..<as_u32(items):
+		let span=names[start+i]
+		if as_u32(span)==needle.len and text.eq_at(as_u32(span>>32), needle): return true
+	return false
+
+fn lo_schedule_alone(job: LoJob, names: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return job.quiet!=0 or lo_schedule_has(names:, text:, items: job.exclusive, needle: b"checkout")
+
+// Both callers count probes and can stop on the first denied visit.
+// No callback is requested while a quiet job owns the checkout.
+@export_abi
+pub fn lo_schedule_probes(jobs, names: Slice[u64], text: Slice[u8], count: u32, active: Slice[u32], extra: bool) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<active.len:
+		let job=lo_schedule_job(jobs:, index: active[i])
+		if lo_schedule_alone(job:, names:, text:): return 0
+	var cost: u64=1
+	if extra: cost+=as_u64(jobs.len/9)*100
+	return as_u64(count)*cost
+
+const LO_SCHEDULE_NONE: u32=0xffffffff
+const LO_SCHEDULE_EARLY: Slice[u8]=b"early-target"
+
+@export_abi
+pub fn lo_schedule_defaults(edit dst: Slice[u64]) -> u32:
+	requires dst.len>=9
+	facets no_gc
+	certify no_alloc
+	dst[0]=0
+	dst[1]=0
+	dst[2]=0
+	dst[3]=1
+	dst[4]=2
+	dst[5]=4
+	dst[6]=4
+	dst[7]=0
+	dst[8]=0
+	return 9
+
+@export_abi
+pub fn lo_schedule_early_name(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let name=LO_SCHEDULE_EARLY
+	if dst.len>=name.len:
+		for i in 0..<name.len:
+			dst[i]=name[i]
+	return name.len
+
+fn lo_schedule_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc
+	return a.len==b.len and a.eq_at(0, b)
+
+@export_abi
+pub fn lo_schedule_slots(slots: u64, resource: Slice[u8]) -> u64:
+	facets no_gc
+	if lo_schedule_equal(a: resource, b: b"simulator"): return slots
+	return 1
+
+@export_abi
+pub fn lo_schedule_limit(simulator, browser, early: u64, resource: Slice[u8], edit dst: Slice[u64]) -> bool:
+	requires dst.len>=1
+	facets no_gc
+	certify no_alloc
+	if lo_schedule_equal(a: resource, b: b"simulator"):
+		dst[0]=simulator
+		return true
+	if lo_schedule_equal(a: resource, b: b"browser"):
+		dst[0]=browser
+		return true
+	if lo_schedule_equal(a: resource, b: LO_SCHEDULE_EARLY):
+		dst[0]=early
+		return true
+	return false
+
+@export_abi
+pub fn lo_schedule_reserved(jobs, names: Slice[u64], text: Slice[u8], index: u32, edit dst: Slice[u64]) -> bool:
+	requires dst.len>=1
+	facets no_gc, fuel
+	certify no_alloc
+	let job=lo_schedule_job(jobs:, index:)
+	if not lo_schedule_has(names:, text:, items: job.exclusive, needle: b"simulator"): return false
+	dst[0]=job.simulator_slots
+	return true
+
+fn lo_schedule_conflict(names: Slice[u64], text: Slice[u8], writers, readers: u64) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(writers>>32)
+	for i in 0..<as_u32(writers):
+		let span=names[start+i]
+		let resource=text.tail(as_u32(span>>32)).take(as_u32(span))
+		if lo_schedule_has(names:, text:, items: readers, needle: resource): return true
+	return false
+
+// Decision 2 represents the debug build's checked usize addition failure.
+// A duplicate resource on a holder still consumes its slots exactly once.
+fn lo_schedule_fit(jobs, names: Slice[u64], text: Slice[u8], job: LoJob, active: Slice[u32], checked: bool) -> u32:
+	facets no_gc, fuel
+	if active.len!=0 and lo_schedule_alone(job:, names:, text:): return 0
+	for k in 0..<active.len:
+		let other=lo_schedule_job(jobs:, index: active[k])
+		if lo_schedule_conflict(names:, text:, writers: job.exclusive, readers: other.reads): return 0
+		if lo_schedule_conflict(names:, text:, writers: other.exclusive, readers: job.reads): return 0
+	var limit: FixedArray[u64, 1]=fixed_new()
+	let start=as_u32(job.exclusive>>32)
+	for i in 0..<as_u32(job.exclusive):
+		let span=names[start+i]
+		let resource=text.tail(as_u32(span>>32)).take(as_u32(span))
+		let pooled=lo_schedule_limit(simulator: job.simulator, browser: job.browser, early: job.early_target, resource:, edit dst: limit.as_mut_slice())
+		var used=lo_schedule_slots(slots: job.simulator_slots, resource:)
+		for k in 0..<active.len:
+			let holder=lo_schedule_job(jobs:, index: active[k])
+			if lo_schedule_has(names:, text:, items: holder.exclusive, needle: resource):
+				if not pooled: return 0
+				let total=used+%lo_schedule_slots(slots: holder.simulator_slots, resource:)
+				if checked and total<used: return 2
+				used=total
+		if pooled and used>limit[0]: return 0
+	return 1
+
+// IEEE total order, including negative zero and the sign and payload of NaNs.
+fn lo_schedule_rank(bits: u64) -> u64:
+	facets no_gc
+	let sign: u64=0x8000000000000000
+	if (bits&sign)!=0: return ~bits
+	return bits^sign
+
+fn lo_schedule_precedes(jobs: Slice[u64], a, b: u32) -> bool:
+	facets no_gc
+	if b==LO_SCHEDULE_NONE: return true
+	let left=lo_schedule_job(jobs:, index: a)
+	let right=lo_schedule_job(jobs:, index: b)
+	if left.publishes!=right.publishes: return left.publishes>right.publishes
+	if left.seconds_bits!=right.seconds_bits: return lo_schedule_rank(left.seconds_bits)>lo_schedule_rank(right.seconds_bits)
+	return a<b
+
+// A failed visit is observable even though it cancels the tentative winner.
+// Progress is visits (including a refusal), unspent credit, then status.
+@export_abi
+pub fn lo_schedule_next(jobs, names: Slice[u64], text: Slice[u8], pending, active: Slice[u32], credit: u64, extra, checked: bool, edit progress: Slice[u64]) -> u32:
+	requires progress.len>=3
+	facets no_gc, fuel
+	certify no_alloc
+	progress[0]=0
+	progress[1]=credit
+	progress[2]=0
+	let cost=lo_schedule_probes(jobs:, names:, text:, count: 1, active:, extra:)
+	if cost==0: return LO_SCHEDULE_NONE
+	var best=LO_SCHEDULE_NONE
+	for k in 0..<pending.len:
+		let available=progress[1]
+		if available<cost:
+			progress[0]+=available+1
+			progress[1]=0
+			progress[2]=1
+			return LO_SCHEDULE_NONE
+		progress[0]+=cost
+		progress[1]=available-cost
+		let index=pending[k]
+		let fit=lo_schedule_fit(jobs:, names:, text:, job: lo_schedule_job(jobs:, index:), active:, checked:)
+		if fit==2:
+			progress[2]=2
+			return LO_SCHEDULE_NONE
+		if fit==1 and lo_schedule_precedes(jobs:, a: index, b: best): best=index
+	return best
+
+// A reverse search has the same last-writer rule as collecting into a map.
+// It needs no allocation even when most rows have no publication.
+fn lo_schedule_publisher(rows: Slice[u64], text, needle: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=rows.len/2
+	for i in 0..<count:
+		let index=count-1-i
+		let span=rows[index*2]
+		// The absent span ends beyond any valid text, including a 4 GiB minus one loan.
+		let start=span>>32
+		if as_u32(span)==needle.len and start+as_u64(needle.len)<=as_u64(text.len):
+			if text.eq_at(as_u32(start), needle): return index
+	return LO_SCHEDULE_NONE
+
+// Low bits give the initialized scratch prefix. Publish only on status 0.
+// High word 1 is a missing prerequisite and 2 requests another output slot.
+@export_abi
+pub fn lo_schedule_dependencies(rows, names: Slice[u64], text: Slice[u8], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var n: u32=0
+	for i in 0..<rows.len/2:
+		let items=rows[i*2+1]
+		let start=as_u32(items>>32)
+		for j in 0..<as_u32(items):
+			let span=names[start+j]
+			let needle=text.tail(as_u32(span>>32)).take(as_u32(span))
+			let index=lo_schedule_publisher(rows:, text:, needle:)
+			if index==LO_SCHEDULE_NONE: return 0x100000000|as_u64(n)
+			if n==dst.len: return 0x200000000|as_u64(n)
+			dst[n]=index
+			n+=1
+	return as_u64(n)

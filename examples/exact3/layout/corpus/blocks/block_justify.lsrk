@@ -1,0 +1,21 @@
+// block_justify.rs, directions. Fastest axis last.
+@export_abi
+pub fn lc_blocks_directions(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// block_justify.rs, items. Fastest axis last.
+@export_abi
+pub fn lc_blocks_items(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// block_justify.rs, safe. Fastest axis last.
+@export_abi
+pub fn lc_blocks_safe(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true

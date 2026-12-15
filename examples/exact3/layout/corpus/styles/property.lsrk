@@ -1,0 +1,176 @@
+// Length columns use 0 auto/none, 1 px, 2 units, 3 percent. Signed
+// integral arithmetic is exact for every denominator in this vocabulary.
+fn lcs_number(n: i32, den: i64, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var x=as_i64(n)
+	if x<0:
+		x=0-x
+		if not base_append(s: b"-", edit dst:, edit state: pos): return false
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let used=base_digits(bits: as_u64(x/den), is_signed: false, edit dst: buf.as_mut_slice())
+	if not base_append(s: buf.as_slice().take(as_u32(used)), edit dst:, edit state: pos): return false
+	var rem=x%den
+	if rem!=0:
+		if not base_append(s: b".", edit dst:, edit state: pos): return false
+		while rem!=0:
+			rem=rem*10
+			if not base_write_le(edit dst:, edit state: pos, x: as_u64(48+rem/den), n: 1): return false
+			rem=rem%den
+	return true
+
+fn lcs_length(t, n: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+	var den: i64=1
+	if t==2: den=64
+	if not lcs_number(n:, den:, edit dst:, edit pos:): return false
+	if t==3: return base_append(s: b"%", edit dst:, edit state: pos)
+	return base_append(s: b"px", edit dst:, edit state: pos)
+
+fn lcs_breadth(t, n: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+	if t==1: return base_append(s: b"min-content", edit dst:, edit state: pos)
+	if t==2: return base_append(s: b"max-content", edit dst:, edit state: pos)
+	if t<=5: return lcs_length(t: t-2, n:, edit dst:, edit pos:)
+	var den: i64=1
+	if t==7: den=10
+	return lcs_number(n:, den:, edit dst:, edit pos:) and base_append(s: b"fr", edit dst:, edit state: pos)
+
+// Each track occupies five words. A repetition prepends the prefix and
+// body lengths, leaving the suffix length implicit. Never expand repeat().
+fn lcs_tracks(t, a: i32, x: Slice[i32], first, count: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var start=first
+	var lo: u32=0
+	var hi: u32=0
+	if t!=0:
+		if count<2: return false
+		start+=2
+		lo=as_u32(x[first])
+		let size=as_u32(x[first+1])
+		if lo>count/5 or size==0 or size>count/5-lo: return false
+		hi=lo+size
+	let words=first+count-start
+	if words%5!=0: return false
+	if words==0: return base_append(s: b"none", edit dst:, edit state: pos)
+	for i in 0..<words/5:
+		if i>0:
+			if not base_append(s: b" ", edit dst:, edit state: pos): return false
+		if t!=0 and i==lo:
+			if not base_append(s: b"repeat(", edit dst:, edit state: pos): return false
+			if t==1:
+				if not lcs_number(n: a, den: 1, edit dst:, edit pos:): return false
+			else:
+				if a!=0:
+					if not base_append(s: b"auto-fit", edit dst:, edit state: pos): return false
+				else:
+					if not base_append(s: b"auto-fill", edit dst:, edit state: pos): return false
+			if not base_append(s: b", ", edit dst:, edit state: pos): return false
+		let j=start+5*i
+		let kind=x[j]
+		if kind==1:
+			if not base_append(s: b"minmax(", edit dst:, edit state: pos): return false
+		if kind==2:
+			if not base_append(s: b"fit-content(", edit dst:, edit state: pos): return false
+		if not lcs_breadth(t: x[j+1], n: x[j+2], edit dst:, edit pos:): return false
+		if kind==1:
+			if not base_append(s: b", ", edit dst:, edit state: pos): return false
+			if not lcs_breadth(t: x[j+3], n: x[j+4], edit dst:, edit pos:): return false
+		if kind!=0:
+			if not base_append(s: b")", edit dst:, edit state: pos): return false
+		if i+1==hi:
+			if not base_append(s: b")", edit dst:, edit state: pos): return false
+	return true
+
+fn lcs_quantity(k: i32) -> bool:
+	return (k>=5 and k<=18) or (k>=23 and k<=26) or k==36 or k==44 or k==57
+
+fn lcs_css(k, t, a, b: i32, x: Slice[i32], first, count: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if first>x.len or count>x.len-first: return false
+	if lcs_quantity(k):
+		if (k==9 or k==10) and t==0: return base_append(s: b"none", edit dst:, edit state: pos)
+		return lcs_length(t:, n: a, edit dst:, edit pos:)
+	if k>=19 and k<=22:
+		return lcs_number(n: a, den: 1, edit dst:, edit pos:) and base_append(s: b"px solid", edit dst:, edit state: pos)
+	if k==34 or k==35: return lcs_number(n: a, den: 4, edit dst:, edit pos:)
+	if k==37 or k==45 or k==54 or k==55 or k==68 or k==69: return lcs_number(n: a, den: 1, edit dst:, edit pos:)
+	if k==42 or k==43:
+		if t==0: return base_append(s: b"normal", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"stretch", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"baseline", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"auto", edit dst:, edit state: pos)
+		if b!=0:
+			if not base_append(s: b"safe ", edit dst:, edit state: pos): return false
+		if a==0: return base_append(s: b"start", edit dst:, edit state: pos)
+		if a==1: return base_append(s: b"end", edit dst:, edit state: pos)
+		if a==2: return base_append(s: b"center", edit dst:, edit state: pos)
+		if a==3: return base_append(s: b"flex-start", edit dst:, edit state: pos)
+		if a==4: return base_append(s: b"flex-end", edit dst:, edit state: pos)
+		if a==5: return base_append(s: b"self-start", edit dst:, edit state: pos)
+		if a==6: return base_append(s: b"self-end", edit dst:, edit state: pos)
+		if a==7: return base_append(s: b"left", edit dst:, edit state: pos)
+		return base_append(s: b"right", edit dst:, edit state: pos)
+	if k==46 or k==78 or k==79: return lcs_length(t: 1, n: a, edit dst:, edit pos:)
+	if k==47:
+		if a==0:
+			if not base_append(s: b"auto", edit dst:, edit state: pos): return false
+		else:
+			if not lcs_length(t: 1, n: a, edit dst:, edit pos:): return false
+		if b==0: return true
+		return base_append(s: b" ", edit dst:, edit state: pos) and lcs_number(n: b, den: 1, edit dst:, edit pos:)
+	if k==50: return lcs_number(n: a, den: 1, edit dst:, edit pos:) and base_append(s: b"px solid black", edit dst:, edit state: pos)
+	if k==58:
+		if not lcs_number(n: a, den: 1, edit dst:, edit pos:): return false
+		return base_append(s: b" / ", edit dst:, edit state: pos) and lcs_number(n: b, den: 1, edit dst:, edit pos:)
+	if k>=59 and k<=62: return lcs_tracks(t:, a:, x:, first:, count:, edit dst:, edit pos:)
+	if k>=64 and k<=67:
+		if t==0: return base_append(s: b"auto", edit dst:, edit state: pos)
+		if t==2:
+			if not base_append(s: b"span ", edit dst:, edit state: pos): return false
+		return lcs_number(n: a, den: 1, edit dst:, edit pos:)
+	if k>=70 and k<=76:
+		for j in 0..<count:
+			if not base_write_le(edit dst:, edit state: pos, x: as_u64(x[first+j]), n: 1): return false
+		return true
+	if k==77:
+		if not base_append(s: b"max(2px, ", edit dst:, edit state: pos): return false
+		if not lcs_number(n: a, den: 1, edit dst:, edit pos:): return false
+		if not base_append(s: b"% + ", edit dst:, edit state: pos): return false
+		return lcs_number(n: b, den: 1, edit dst:, edit pos:) and base_append(s: b"px)", edit dst:, edit state: pos)
+	if k==84:
+		if t==0: return base_append(s: b"baseline", edit dst:, edit state: pos)
+		if t==1: return base_append(s: b"sub", edit dst:, edit state: pos)
+		if t==2: return base_append(s: b"super", edit dst:, edit state: pos)
+		if t==3: return base_append(s: b"top", edit dst:, edit state: pos)
+		if t==4: return base_append(s: b"text-top", edit dst:, edit state: pos)
+		if t==5: return base_append(s: b"middle", edit dst:, edit state: pos)
+		if t==6: return base_append(s: b"bottom", edit dst:, edit state: pos)
+		if t==7: return base_append(s: b"text-bottom", edit dst:, edit state: pos)
+		if t==8: return lcs_length(t: 1, n: a, edit dst:, edit pos:)
+		return lcs_length(t: 3, n: a, edit dst:, edit pos:)
+	if not lcs_keyword(k:, t:, edit dst:, edit pos:): return false
+	if k==63 and a!=0: return base_append(s: b" dense", edit dst:, edit state: pos)
+	return true
+
+fn lcs_decl(p, x: Slice[i32], i: u32, calc: bool, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	let k=p[i]
+	let t=p[i+1]
+	let wrap=calc and lcs_quantity(k) and t==3
+	if not lcs_name(k:, edit dst:, edit pos:): return false
+	if not base_append(s: b":", edit dst:, edit state: pos): return false
+	if wrap:
+		if not base_append(s: b"calc(", edit dst:, edit state: pos): return false
+	if not lcs_css(k:, t:, a: p[i+2], b: p[i+3], x:, first: as_u32(p[i+4]), count: as_u32(p[i+5]), edit dst:, edit pos:): return false
+	if wrap: return base_append(s: b")", edit dst:, edit state: pos)
+	return true
+
+@export_abi
+pub fn lc_property_declaration(p, x: Slice[i32], calc: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len!=6 or p[0]<0 or p[0]>=86: return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not lcs_decl(p:, x:, i: 0, calc:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

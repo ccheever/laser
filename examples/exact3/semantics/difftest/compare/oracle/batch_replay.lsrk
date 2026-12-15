@@ -1,0 +1,62 @@
+fn dt_batch_test(env: Slice[u8], count, batch, cores, jobs, batches, workers: u64, tag: Slice[u8], index: u64, label, name: Slice[u8]) -> u32:
+	var plan: FixedArray[u64,3]=fixed_new()
+	let result=dt_batch_plan(count:, batch:, cores:, env:, edit plan: plan.as_mut_slice())
+	if result!=jobs or plan[1]!=batches or plan[2]!=workers: return 1
+	var cursor: u64=0
+	var last: u64=0
+	var i: u64=0
+	var bounds: FixedArray[u64,2]=fixed_new()
+	while i<batches:
+		let next=dt_batch_claim(plan: plan.as_slice(), edit next: cursor)
+		if next!=i: return 2
+		if not dt_batch_range(plan: plan.as_slice(), count:, index: next, edit bounds: bounds.as_mut_slice()): return 3
+		if bounds[0]!=last or bounds[1]<=last or bounds[1]>count: return 4
+		if bounds[1]!=count and batch>0 and bounds[1]-last!=batch: return 5
+		last=bounds[1]
+		i+=1
+	if last!=count: return 6
+	if dt_batch_claim(plan: plan.as_slice(), edit next: cursor)!=0xffffffffffffffff: return 7
+	if dt_batch_range(plan: plan.as_slice(), count:, index: batches, edit bounds: bounds.as_mut_slice()): return 8
+	var dst: FixedArray[u8,96]=fixed_new()
+	if dt_batch_label(tag:, program: false, index:, edit dst: dst.as_mut_slice())!=as_u64(label.len): return 9
+	if not dst.as_slice().eq_at(0,label): return 10
+	if dt_batch_label(tag:, program: true, index:, edit dst: dst.as_mut_slice())!=as_u64(name.len): return 11
+	if not dst.as_slice().eq_at(0,name): return 12
+	return 0
+
+pub fn test_dt_batch_slots() -> u32:
+	var ids: FixedArray[u32,5]=fixed_new()
+	if dt_batch_slots(success: b"\x00\x01\x00\x01\x01", edit ids: ids.as_mut_slice())!=3: return 1
+	if ids[0]!=0xffffffff or ids[2]!=0xffffffff: return 2
+	if ids[1]!=0 or ids[3]!=1 or ids[4]!=2: return 3
+	var dst: FixedArray[u8,2]=fixed_new()
+	if dt_batch_label(tag: b"", program: true, index: 9, edit dst: dst.as_mut_slice())!=2: return 4
+	if not dst.as_slice().eq_at(0,b"p9"): return 5
+	if dt_batch_label(tag: b"q", program: false, index: 1, edit dst: dst.as_mut_slice())!=3: return 6
+	if not dst.as_slice().eq_at(0,b"p9"): return 7
+	return 0
+
+pub fn test_dt_batch_effects() -> u32:
+	if dt_prepare(request: 0, path: false, success: false)!=1: return 1
+	if dt_prepare(request: 0, path: true, success: false)!=2: return 2
+	if dt_prepare(request: 1, path: false, success: false)!=6: return 3
+	if dt_prepare(request: 1, path: false, success: true)!=3: return 4
+	if dt_prepare(request: 2, path: true, success: true)!=4: return 5
+	if dt_prepare(request: 3, path: false, success: false)!=7: return 6
+	if dt_prepare(request: 4, path: true, success: true)!=5: return 7
+	if dt_batch_result(request: 0, success: true, components: false, agree: false)!=1: return 8
+	if dt_batch_result(request: 1, success: true, components: true, agree: false)!=2: return 9
+	if dt_batch_result(request: 1, success: false, components: true, agree: false)!=3: return 10
+	if dt_batch_result(request: 2, success: true, components: true, agree: false)!=3: return 11
+	if dt_batch_result(request: 2, success: false, components: false, agree: false)!=4: return 12
+	if dt_batch_result(request: 3, success: false, components: true, agree: false)!=4: return 13
+	if dt_batch_result(request: 4, success: false, components: true, agree: true)!=5: return 14
+	if dt_batch_result(request: 4, success: true, components: false, agree: true)!=6: return 15
+	if dt_batch_result(request: 4, success: false, components: false, agree: false)!=6: return 16
+	return 0
+
+pub fn test_dt_batch_unavailable_cpu_count() -> u32:
+	var plan: FixedArray[u64,3]=fixed_new()
+	let workers=dt_batch_plan(count: 12, batch: 2, cores: 0, env: b"", edit plan: plan.as_mut_slice())
+	if workers!=2 or plan[2]!=2 or plan[1]!=6: return 1
+	return 0

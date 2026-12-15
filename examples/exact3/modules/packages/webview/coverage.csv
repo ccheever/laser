@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+modules/packages/webview/src/adapter_tests.rs,579,test,replayed,3,schema.lsrk vendor/base/text.lsrk oracle/vectors.txt,Four Linux tests. Source probes replay original and seeded files. macOS probe inputs only
+modules/packages/webview/src/artifact_jail.rs,531,src,complete,3,artifact_jail.lsrk values.lsrk types.lsrk text.lsrk store.lsrk,K decides jail policy and controller updates. Rust owns Serialize and Deserialize for SheetDetent and projects mutable fields
+modules/packages/webview/src/lib.rs,784,src,complete,3,schema.lsrk store.lsrk session.lsrk reducer.lsrk values.lsrk text.lsrk,"K owns session state, reducer and filesystem sequencing. The host performs I/O. Rust owns Serialize and Deserialize for PartitionKey, PartitionKind, WebViewHandle, DelegatedPermission and IsolatedMessage"
+modules/packages/webview/src/native.rs,457,src,complete,3,native.lsrk navigation.lsrk session.lsrk store.lsrk values.lsrk,K owns navigation and queue transitions. ModuleDoor performs requested operations. Rust owns Serialize and Deserialize for NavigationPolicy
+modules/packages/webview/src/tests.rs,1379,test,replayed,3,oracle/vectors.txt oracle/private.lsrk vendor/base/text.lsrk,Eight Linux cases plus Swift adapter input replay. No macOS execution

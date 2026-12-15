@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/gesture/arena/mod.rs,899,src,complete,3,arena/gesture_arena_mod.lsrk arena/gesture_arena_step.lsrk programs/gesture_dsl.lsrk vendor/base/libm,"K recognizer and contact storage, gesture arbitration, generation and retirement"
+motion/src/gesture/arena/step.rs,1309,src,complete,3,arena/gesture_arena_mod.lsrk arena/gesture_arena_step.lsrk programs/gesture_dsl.lsrk vendor/base/libm,"K contact dispatch, thresholds, failure propagation and ordered callbacks"
+motion/src/gesture/script.rs,266,src,complete,3,arena/gesture_script.lsrk programs/gesture_types.lsrk foundation/math.lsrk,"K sizing, interpolation, dispatch and refusal. Host supplies backing and answers calls"
+motion/tests/it/gesture/mod.rs,1338,test,replayed,3,oracle/gesture_types.rs oracle/gesture_script.rs oracle/gesture_arena_mod.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"

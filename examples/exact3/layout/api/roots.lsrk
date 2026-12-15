@@ -1,0 +1,181 @@
+// The root directory owns a fragment and an interned space per live
+// entry. The optional single-root legacy value has its own fragment hold.
+record LaSessionRoot:
+	node: LaNodeKey
+	fragment: LaOptionalId
+	space: u32
+	solver: u32
+
+record LaSessionPublication:
+	q: LaTxnBoundary
+	old: LaSessionRoot
+	legacy: LaOptionalId
+	single: bool
+	solver: u32
+	key: LaFragmentKey
+
+fn la_session_root_begin(old: LaSessionRoot, legacy: LaOptionalId, single: bool, solver: u32, key: LaFragmentKey) -> LaSessionPublication:
+	let q=la_layout_job_txn_revalidate_roots(key: old.node, root: true, questions: 1, inside: false)
+	return LaSessionPublication(q:, old:, legacy:, single:, solver:, key:)
+
+// The provider lends a completed layout. Keep the new reference through
+// the diff and patch walk. Only the DIFF state owns this temporary hold.
+fn la_session_root_box(edit w: LaSessionPublication, edit counts: LaRevalidationResult, edit slots: Slice[u32], rows: Slice[u64], fresh: u32, serial: u64) -> bool:
+	facets fuel
+	var q=w.q
+	if not q.root or q.action!=LA_TXN_ASK or q.answered!=0 or q.questions!=1: return false
+	if slots.len<4 or rows.len/LA_GRAPH_WORDS<slots[3] or la_node_key_is_anonymous_text(q.key): return false
+	if counts.full_roots==0xffffffff or counts.nodes_revalidated==0xffffffff: return false
+	let held=la_job_isolated_hold(slots_key: w.key, node: q.key, edit slots:, rows:, id: fresh)
+	if not held.present: return false
+	var answer: FixedArray[u64, 1]=fixed_new()
+	let _=la_txn_answer(edit q:, edit answers: answer.as_mut_slice(), edit counts:, kind: 0, old: w.old.fragment.id, fresh:, hold: held.id, serial:, equal: true, has_children: false, refusal: 0)
+	w.q=q
+	return true
+
+fn la_session_root_cancel(edit w: LaSessionPublication, edit slots: Slice[u32], edit fifo: Slice[u64], refusal: u32) -> bool:
+	facets fuel
+	var q=w.q
+	if not q.root or refusal==0: return false
+	if q.action==LA_TXN_DIFF:
+		if slots.len<4 or fifo.len==0 or as_u32(fifo[0])>=fifo.len: return false
+		if not la_fragment_arena_release(edit slots:, edit fifo:, id: q.fresh): return false
+	else:
+		if q.action!=LA_TXN_ASK: return false
+	let _=la_txn_cancel_boundary(edit q:, after: LA_TXN_REFUSE, refusal:)
+	if q.action==LA_TXN_RELEASE: let _=la_txn_release_answer(edit q:)
+	w.q=q
+	return true
+
+// Save one of the two prior owners. The txn helper retains the space
+// itself. The session pairs that hold with its exclusion and break edges.
+fn la_session_root_save(edit t: LaTxnState, edit log: Slice[u64], root: LaSessionRoot, legacy: LaOptionalId, save_legacy: bool, edit slots: Slice[u32], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64]) -> u32:
+	facets fuel
+	if not t.active or t.ending or t.undo>log.len/16 or slots.len<4: return 2
+	var tag=LA_TXN_ROOT
+	var key=root.node
+	var old=root.fragment
+	if save_legacy:
+		tag=LA_TXN_LEGACY
+		key=LaNodeKey(index: 0, generation: 0)
+		old=legacy
+	if not la_txn_should_save(t:, log:, tag:, key:): return 0
+	if t.undo==log.len/16: return 2
+	var prior: FixedArray[u64, 6]=fixed_new()
+	let at=t.undo*16
+	for i in 0..<6: prior[i]=log[at+i]
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var unused: FixedArray[u64, 1]=fixed_new()
+	var used: u32=0
+	var next=t
+	let status=la_txn_save_hold(edit t: next, edit log:, edit slots:, edit spaces:, tag:, key:, old:, space: root.space, solver: root.solver, chain: unused.as_slice().take(0), edit saved: empty.as_mut_slice(), edit used:)
+	if status!=1: return status
+	if not save_legacy and old.present:
+		let space=la_space_interner_get(a: spaces, id: root.space).value
+		if not la_session_retain_edges(edit exclusions:, edit breaks:, ex: space.exclusions, token: space.incoming_break):
+			let _=la_space_interner_release(edit a: spaces, id: root.space)
+			let _=la_fragment_arena_release(edit slots:, edit fifo: empty.as_mut_slice(), id: old.id)
+			for i in 0..<6: log[at+i]=prior[i]
+			return 2
+	t.undo=next.undo
+	return 1
+
+fn la_session_root_drop(edit ops: Slice[u64], id: LaOptionalId, space: u32, root: bool) -> void:
+	if not id.present: return
+	if root: let _=la_obs_effect(edit ops:, action: 3, id: as_u64(space))
+	let _=la_obs_effect(edit ops:, action: 4, id: as_u64(id.id))
+
+// Rollback transfers the saved entry back to the directory. Commit
+// releases it. The caller has already selected this top journal action.
+fn la_session_root_finish_save(edit t: LaTxnState, edit log: Slice[u64], edit root: LaSessionRoot, edit legacy: LaOptionalId, edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64], commit: bool) -> bool:
+	facets fuel
+	if not t.active or t.undo==0 or t.undo>log.len/16: return false
+	let at=(t.undo-1)*16
+	let main=log[at]==LA_TXN_ROOT
+	if main:
+		if log[at+1]!=la_tree_pack(root.node): return false
+	else:
+		if log[at]!=LA_TXN_LEGACY or log[at+1]!=0: return false
+	let saved=la_graph_id(log[at+4])
+	let space=as_u32(log[at+5])
+	var drop=saved
+	var release=space
+	if not commit:
+		drop=legacy
+		if main:
+			drop=root.fragment
+			release=root.space
+	var ops: FixedArray[u64, 5]=fixed_new()
+	let _=la_session_root_drop(edit ops: ops.as_mut_slice(), id: drop, space: release, root: main)
+	if not la_session_apply(ops: ops.as_slice(), edit slots:, edit spaces:, edit fifo:): return false
+	if not commit:
+		if main:
+			root.fragment=saved
+			root.space=space
+			root.solver=as_u32(log[at+5]>>32)
+		else: legacy=saved
+	log[at+4]=0
+	t.undo=t.undo-1
+	return true
+
+fn la_session_root_current(w: LaSessionPublication, root: LaSessionRoot, legacy: LaOptionalId, t: LaTxnState, log: Slice[u64]) -> bool:
+	facets fuel
+	if not t.active or t.ending or t.undo>log.len/16: return false
+	if la_tree_pack(root.node)!=la_tree_pack(w.q.key) or la_session_present(root.fragment)!=la_session_present(w.old.fragment): return false
+	if root.fragment.present and (root.space!=w.old.space or root.solver!=w.old.solver): return false
+	if la_txn_should_save(t:, log:, tag: LA_TXN_ROOT, key: root.node): return false
+	if la_txn_should_save(t:, log:, tag: LA_TXN_OBS, key: root.node): return false
+	if not w.single: return true
+	if la_session_present(legacy)!=la_session_present(w.legacy): return false
+	return not la_txn_should_save(t:, log:, tag: LA_TXN_LEGACY, key: LaNodeKey(index: 0, generation: 0))
+
+// Call after the scene diff, patch consumption and journal reservations.
+// The cache loan is [bookmark, serial, isolated, serial] from observe.
+// The provider lends the interned space. The temporary fragment hold
+// transfers to the root. Legacy and observation holds are independent.
+fn la_session_root_publish(edit w: LaSessionPublication, t: LaTxnState, log: Slice[u64], edit root: LaSessionRoot, edit legacy: LaOptionalId, edit present: bool, edit row: Slice[u64], cache: Slice[u64], edit serial: u64, edit slots: Slice[u32], edit spaces: Slice[u64], edit exclusions: Slice[u64], edit breaks: Slice[u64], edit fifo: Slice[u64], edit counts: LaRevalidationResult, edit receipts: Slice[u64], receipt: u32) -> bool:
+	facets fuel
+	var q=w.q
+	if not q.root or q.action!=LA_TXN_DIFF or q.answered!=1 or not q.layout: return false
+	if not la_session_root_current(w:, root:, legacy:, t:, log:): return false
+	if counts.receipts.count>=receipts.len/2 or row.len<LA_OBS_WORDS or cache.len<4: return false
+	var draft: FixedArray[u64, 74]=fixed_new()
+	if present:
+		for i in 0..<74: draft[i]=row[i]
+	var event: FixedArray[u64, 28]=fixed_new()
+	event[0]=as_u64(w.solver)
+	event[2]=as_u64(w.key.space)
+	event[9]=as_u64(q.fresh)
+	event[10]=la_tree_pack(q.key)
+	event[16]=la_tree_bit(q.serial!=0)
+	event[17]=q.serial
+	for i in 0..<4: event[21+i]=cache[i]
+	event[25]=serial
+	event[26]=5
+	var effects: FixedArray[u64, 19]=fixed_new()
+	if not la_layout_job_record_observation(edit row: draft.as_mut_slice(), e: event.as_slice(), edit ops: effects.as_mut_slice()): return false
+	if effects[0]!=1: return false
+	var ops: FixedArray[u64, 23]=fixed_new()
+	let _=la_session_root_drop(edit ops: ops.as_mut_slice(), id: root.fragment, space: root.space, root: true)
+	if w.single:
+		let _=la_obs_effect(edit ops: ops.as_mut_slice(), action: 2, id: as_u64(q.fresh))
+		let _=la_session_root_drop(edit ops: ops.as_mut_slice(), id: legacy, space: 0, root: false)
+	let base=as_u32(ops[2])
+	let n=as_u32(effects[2])
+	for i in 0..<n: ops[3+base+i]=effects[3+i]
+	ops[2]=as_u64(base+n)
+	if not la_session_retain_space(edit spaces:, edit exclusions:, edit breaks:, space: w.key.space): return false
+	if not la_session_apply(ops: ops.as_slice(), edit slots:, edit spaces:, edit fifo:):
+		let _=la_session_undo_space(edit spaces:, edit exclusions:, edit breaks:, id: w.key.space)
+		return false
+	let held=LaOptionalId(present: true, id: q.fresh)
+	root=LaSessionRoot(node: q.key, fragment: held, space: w.key.space, solver: w.solver)
+	if w.single: legacy=held
+	for i in 0..<74: row[i]=draft[i]
+	present=true
+	serial=effects[1]
+	let _=la_txn_diff_done(edit q:, edit counts:, edit receipts:, receipt:, emitted: true, consumed: true, patched: false, measured: false)
+	q.answered=0
+	q.action=0
+	w.q=q
+	return true

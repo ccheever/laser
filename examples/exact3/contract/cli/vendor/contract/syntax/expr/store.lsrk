@@ -1,0 +1,243 @@
+// CsEx belongs to one parse attempt. The caller saves all six allocation
+// lengths before lending the store. A refusal never publishes a root.
+record CsEx:
+  tree: CsTree
+  status: u32
+  error: CsSpan
+  size: u32
+  top: u32
+  logs: u32
+  work: u32
+  base: u32
+
+fn cs_ex_new() -> CsEx:
+  return CsEx(tree: cs_tree_new(), status: 0, error: cs_span_point(line: 0, col: 0), size: 0, top: 0, logs: 0, work: 0, base: 0)
+
+const CS_EX_FULL: u32=100
+fn cs_ex_full(edit x: CsEx) -> u32:
+  if x.status==0: x.status=CS_EX_FULL
+  return CS_NONE
+
+fn cs_ex_fail(edit x: CsEx, code: u32, at: CsSpan, n: u32) -> u32:
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  if x.status==0:
+    x.status=code
+    x.error=at
+    x.size=n
+  return CS_NONE
+
+fn cs_ex_error(edit x: CsEx, edit msg: Slice[u8], code: u32, at: CsSpan, why: Slice[u8]) -> u32:
+  if x.status!=0: return CS_NONE
+  return cs_ex_fail(edit x:, code: code, at:, n: cs_bytes(edit dst: msg, pos: 0, src: why))
+
+fn cs_ex_kind(tokens: Slice[u32], i: u32) -> u32:
+  if i>=tokens.len/11: return CS_T_EOF
+  return tokens[i*11]
+
+fn cs_ex_token_span(tokens: Slice[u32], i: u32) -> CsSpan:
+  let t=cs_token_at(tokens:, idx: i)
+  return t.span
+
+fn cs_ex_expect(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], word: Slice[u8]) -> bool:
+  if x.status!=0: return false
+  if cs_ex_is(tokens:, text:, i: p.pos, word: word):
+    let consumed=cs_p_next(edit p:, tokens:)
+    return true
+  let opt=base_compare(a: word, b: b"some")==0 or base_compare(a: word, b: b"none")==0
+  let n=cs_p_expected_message(tokens:, text:, word:, id: p.pos, option_case: opt, edit dst: msg)
+  let _=cs_ex_fail(edit x:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+  return false
+
+fn cs_ex_newline(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8]) -> bool:
+  let end=cs_p_newline(edit p:, tokens:)
+  if end.status==0: return true
+  let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
+  let _=cs_ex_fail(edit x:, code: 11, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+  return false
+
+fn cs_ex_ident(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], field: bool) -> u32:
+  if x.status!=0: return CS_NONE
+  var got=CsResult(status: 0, value: 0)
+  if field: got=cs_p_field_name(edit p:, tokens:)
+  else: got=cs_p_ident(edit p:, tokens:, text:)
+  if got.status==0: return got.value
+  let n=cs_p_name_message(tokens:, text:, id: p.pos, edit dst: msg)
+  return cs_ex_fail(edit x:, code: 10, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+
+fn cs_ex_finish(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit events: Slice[u32], mark, kind: u32) -> bool:
+  if not cs_p_finish(edit p:, tokens:, mark:, kind:, edit events:):
+    let _=cs_ex_full(edit x:)
+    return false
+  return true
+
+fn cs_ex_row(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], kind, tag, n, a, b, c, d, e, g: u32) -> u32:
+  if x.status!=0: return CS_NONE
+  var v: FixedArray[u64, 6]=fixed_new()
+  v[0]=as_u64(a)
+  v[1]=as_u64(b)
+  v[2]=as_u64(c)
+  v[3]=as_u64(d)
+  v[4]=as_u64(e)
+  v[5]=as_u64(g)
+  var tree=x.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind:, tag:, payload: v.as_slice().take(n))
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id
+
+fn cs_ex_pos(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], span: CsSpan) -> u32:
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 2, tag: 0, n: 5, a: span.line, b: span.col, c: span.end_col, d: span.source_id, e: span.expression, g: 0)
+
+fn cs_ex_node(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], tag, a, b, c, d: u32, at: CsSpan) -> u32:
+  let s=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: at)
+  let shape=cs_tree_shape(kind: 58, tag:)
+  let n=shape.end-shape.start
+  if n==1: return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 58, tag:, n:, a: s, b: 0, c: 0, d: 0, e: 0, g: 0)
+  if n==2: return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 58, tag:, n:, a:, b: s, c: 0, d: 0, e: 0, g: 0)
+  if n==3: return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 58, tag:, n:, a:, b:, c: s, d: 0, e: 0, g: 0)
+  if n==4: return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 58, tag:, n:, a:, b:, c:, d: s, e: 0, g: 0)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 58, tag:, n:, a:, b:, c:, d:, e: s, g: 0)
+
+fn cs_ex_number(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], bits: u64, at: CsSpan) -> u32:
+  let id=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 0, a: 0, b: 0, c: 0, d: 0, at:)
+  if id!=CS_NONE: cells[rows[id*4+2]]=bits
+  return id
+
+fn cs_ex_tag(rows: Slice[u32], id: u32) -> u32:
+  return cs_tree_tag(id:, rows:)
+
+fn cs_ex_cell(rows: Slice[u32], cells: Slice[u64], id, field: u32) -> u32:
+  return cs_tree_cell(id:, field:, rows:, cells:)
+
+fn cs_ex_span(rows: Slice[u32], cells: Slice[u64], id: u32) -> CsSpan:
+  let i=rows[id*4+2]
+  return CsSpan(line: as_u32(cells[i]), col: as_u32(cells[i+1]), end_col: as_u32(cells[i+2]), source_id: as_u32(cells[i+3]), expression: as_u32(cells[i+4]))
+
+fn cs_ex_site(rows: Slice[u32], cells: Slice[u64], id: u32) -> CsSpan:
+  let span=cs_ex_span(rows:, cells:, id: as_u32(cells[rows[id*4+3]-1]))
+  return cs_span_token(span)
+
+fn cs_ex_text(edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], value: Slice[u8]) -> u32:
+  if x.status!=0: return CS_NONE
+  var tree=x.tree
+  let id=cs_tree_text(edit t: tree, edit ranges:, edit kinds:, edit text: buf, value:)
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id
+
+fn cs_ex_name(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], i: u32) -> u32:
+  if x.status!=0: return CS_NONE
+  let tok=cs_token_at(tokens:, idx: i)
+  let tail=text.tail(tok.text.start)
+  return cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: tail.take(tok.text.end-tok.text.start))
+
+fn cs_ex_equals(ranges: Slice[u32], buf: Slice[u8], id: u32, word: Slice[u8]) -> bool:
+  let r=cs_tree_range(id:, ranges:)
+  return r.end-r.start==word.len and cs_matches(data: buf, pos: r.start, word:)
+
+fn cs_ex_same(ranges: Slice[u32], buf: Slice[u8], a, b: u32) -> bool:
+  let r=cs_tree_range(id: a, ranges:)
+  let rest=buf.tail(r.start)
+  return cs_ex_equals(ranges:, buf:, id: b, word: rest.take(r.end-r.start))
+
+fn cs_ex_push(edit x: CsEx, edit stk: Slice[u32], id: u32) -> bool:
+  if x.status!=0: return false
+  if x.top>=stk.len:
+    let _=cs_ex_full(edit x:)
+    return false
+  stk[x.top]=id
+  x.top=x.top+1
+  return true
+
+fn cs_ex_ids(edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], ids: Slice[u32]) -> u32:
+  if x.status!=0: return CS_NONE
+  var tree=x.tree
+  let id=cs_tree_list(edit t: tree, edit ranges:, edit kinds:, edit edges:, ids:)
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id
+
+fn cs_ex_list(edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stk: Slice[u32], mark: u32) -> u32:
+  if x.status!=0: return CS_NONE
+  let part=stk.tail(mark)
+  let n=x.top-mark
+  x.top=mark
+  return cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: part.take(n))
+
+fn cs_ex_one(edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], id: u32) -> u32:
+  var items: FixedArray[u32, 1]=fixed_new()
+  items[0]=id
+  return cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: items.as_slice())
+
+// Log entries retain a kind and three IDs. Ranges point back to the
+// occurrence, allowing parentheses to widen the latest entry in place.
+fn cs_ex_log(edit x: CsEx, edit side: Slice[u32], kind, a, b, c: u32) -> bool:
+  if x.status!=0: return false
+  if x.logs>=side.len/4:
+    let _=cs_ex_full(edit x:)
+    return false
+  let i=x.logs*4
+  side[i]=kind
+  side[i+1]=a
+  side[i+2]=b
+  side[i+3]=c
+  x.logs=x.logs+1
+  return true
+
+fn cs_p_record_expression(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit side: Slice[u32], start, id: u32) -> bool:
+  facets no_gc, fuel
+  if x.status!=0: return false
+  let s=as_u32(cells[rows[id*4+3]-1])
+  let at=rows[s*4+2]+4
+  let occ=as_u32(cells[at])
+  x.work=x.work+1
+  if occ==0:
+    if p.expression_ranges==CS_NONE:
+      x.status=131
+      return false
+    p.expression_ranges=p.expression_ranges+1
+    cells[at]=as_u64(p.expression_ranges)
+    return cs_ex_log(edit x:, edit side:, kind: 0, a: p.expression_ranges, b: start, c: p.pos-1)
+  var j=x.logs
+  while j>0:
+    j-=1
+    if side[j*4]==0 and side[j*4+1]==occ:
+      side[j*4+2]=start
+      side[j*4+3]=p.pos-1
+      return true
+  let _=cs_ex_full(edit x:)
+  return false
+
+fn cs_ex_described(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], code: u32, at: CsSpan, i: u32, why: Slice[u8]) -> u32:
+  let n=cs_bytes(edit dst: msg, pos: 0, src: why)
+  let end=cs_p_describe(t: cs_token_at(tokens:, idx: i), text:, edit dst: msg, pos: n)
+  return cs_ex_fail(edit x:, code: code, at:, n: end)
+
+fn cs_ex_word_error(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], code: u32, at: CsSpan, i: u32, prefix, suffix: Slice[u8]) -> u32:
+  let n=cs_bytes(edit dst: msg, pos: 0, src: prefix)
+  let end=cs_p_print_atom(t: cs_token_at(tokens:, idx: i), text:, edit dst: msg, pos: n)
+  return cs_ex_fail(edit x:, code: code, at:, n: cs_bytes(edit dst: msg, pos: end, src: suffix))
+
+fn cs_ex_duplicate(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], i: u32, first: CsSpan, what: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: i)
+  let tail=text.tail(t.text.start)
+  let n=cs_p_duplicate(what:, name: tail.take(t.text.end-t.text.start), first:, edit dst: msg)
+  return cs_ex_fail(edit x:, code: 101, at: t.span, n:)
+
+fn cs_p_nest(edit p: CsParser, edit x: CsEx, edit msg: Slice[u8], at: CsSpan) -> bool:
+  if p.depth>=64:
+    let _=cs_ex_error(edit x:, edit msg:, code: 102, at:, why: b"expressions nest more than 64 deep here: name the inner ones with `derive`")
+    return false
+  p.depth=p.depth+1
+  return true
+
+fn cs_p_built(edit p: CsParser, edit x: CsEx, edit msg: Slice[u8], below: u32, at: CsSpan) -> bool:
+  p.last=below
+  if below!=CS_NONE: p.last=below+1
+  if p.last<=100: return true
+  let _=cs_ex_error(edit x:, edit msg:, code: 102, at:, why: b"this expression is more than 100 operations deep: split it into `derive`s")
+  return false
+
+fn cs_ex_max(a, b: u32) -> u32:
+  if a>b: return a
+  return b

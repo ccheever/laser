@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+held.lsrk	6	1	<	<=	SURVIVED	5	if d<0:
+held.lsrk	6	1	d<0	true	SURVIVED	2	if d<0:
+held.lsrk	19	1	and	or	refused	2	if a<ax and b>=bx: return true
+held.lsrk	19	1	true	false	refused	1	if a<ax and b>=bx: return true
+held.lsrk	19	1	<	<=	refused	2	if a<ax and b>=bx: return true
+held.lsrk	19	1	a<ax and b>=bx	true	refused	2	if a<ax and b>=bx: return true
+held.lsrk	19	1	a<ax and b>=bx	false	refused	1	if a<ax and b>=bx: return true
+held.lsrk	20	1	a>=ax and b<bx	true	refused	1	if a>=ax and b<bx: return false
+held.lsrk	20	1	a>=ax and b<bx	false	refused	2	if a>=ax and b<bx: return false
+held.lsrk	20	1	false	true	refused	3	if a>=ax and b<bx: return false
+held.lsrk	20	1	and	or	refused	1	if a>=ax and b<bx: return false
+held.lsrk	21	1	>	>=	refused	1	return a>b
+held.lsrk	29	1	<	<=	refused	0	for i in 0..<n:
+held.lsrk	31	1	rows[j]!=key	false	refused	1	if rows[j]!=key: continue
+held.lsrk	31	1	!=	==	refused	2	if rows[j]!=key: continue
+held.lsrk	32	1	<	<=	refused	6	let pair=i+1<n and rows[j+2]==key
+held.lsrk	32	1	==	!=	refused	1	let pair=i+1<n and rows[j+2]==key
+held.lsrk	32	1	and	or	refused	1	let pair=i+1<n and rows[j+2]==key
+held.lsrk	33	1	anchored!=0 and latest_only==0 and gs_farther(old: rows[j+1], pos:, anchor:)	false	refused	1	if anchored!=0 and latest_only==0 and gs_farther(old: rows[j+1], pos:, anchor:):
+held.lsrk	33	1	and	or	refused	2	if anchored!=0 and latest_only==0 and gs_farther(old: rows[j+1], pos:, anchor:):
+held.lsrk	33	1	anchored!=0 and latest_only==0 and gs_farther(old: rows[j+1], pos:, anchor:)	true	refused	1	if anchored!=0 and latest_only==0 and gs_farther(old: rows[j+1], pos:, anchor:):
+held.lsrk	34	1	pair	false	refused	1	if pair: return 4294967296+as_u64(i)+1
+held.lsrk	36	1	pair	true	refused	2	if pair: return 8589934592+as_u64(i)
+held.lsrk	43	1	>=	>	refused	1	if at>=n: return 0
+held.lsrk	43	1	at>=n	true	refused	1	if at>=n: return 0
+held.lsrk	45	1	==	!=	refused	1	if at+1<n and rows[j]==rows[j+2]: return 2
+held.lsrk	45	1	at+1<n and rows[j]==rows[j+2]	false	refused	1	if at+1<n and rows[j]==rows[j+2]: return 2
+held.lsrk	57	1	!=	==	refused	1	if rows.len%2!=0: return GS_MOVES_INVALID
+held.lsrk	57	1	rows.len%2!=0	true	refused	3	if rows.len%2!=0: return GS_MOVES_INVALID
+held.lsrk	63	1	>	>=	refused	2	if count>order.len: return GS_MOVES_INVALID
+held.lsrk	63	1	count>order.len	true	refused	1	if count>order.len: return GS_MOVES_INVALID
+held.lsrk	64	1	<	<=	refused	0	for i in 0..<at: order[i]=i
+held.lsrk	67	1	<	<=	refused	0	for i in after..<count: order[i]=i-1+removed
+held.lsrk	74	1	rows.len%2!=0 or at>=n or n>order.len	false	refused	2	if rows.len%2!=0 or at>=n or n>order.len: return GS_MOVES_INVALID
+held.lsrk	74	1	rows.len%2!=0 or at>=n or n>order.len	true	refused	1	if rows.len%2!=0 or at>=n or n>order.len: return GS_MOVES_INVALID
+held.lsrk	74	1	>=	>	refused	1	if rows.len%2!=0 or at>=n or n>order.len: return GS_MOVES_INVALID
+held.lsrk	74	1	or	and	refused	2	if rows.len%2!=0 or at>=n or n>order.len: return GS_MOVES_INVALID
+held.lsrk	77	1	<	<=	refused	0	for i in 0..<at: order[i]=i
+held.lsrk	78	1	<	<=	refused	0	for i in at..<kept: order[i]=i+released
+held.lsrk	79	1	<	<=	refused	0	for i in 0..<released: order[kept+i]=at+i

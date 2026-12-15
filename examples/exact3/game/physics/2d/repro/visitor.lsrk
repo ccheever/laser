@@ -1,0 +1,5 @@
+pub fn query(ids: Slice[u32], hit: fn(u32) -> bool) -> bool:
+	facets fuel
+	for i in 0..<ids.len:
+		if hit(ids[i]): return true
+	return false

@@ -1,0 +1,27 @@
+segment_index	n>15	n>14
+segment_count	count!=2	count!=1
+unlinked	if not linked: return 5	if not linked: return 4
+edge	key: b"top"): return 0	key: b"tOp"): return 0
+safe_name	key: b"safe-area-inset-"	key: b"safe-area-Inset-"
+title	tail(14)	tail(13)
+local	text.len-p>=8	text.len-p>48
+decode	kind>13	kind>12
+decode_x	x>15 or y>15	x>14 or y>15
+grid	count==0	count==1
+selection	index=y*cols+x	index=y*cols
+finite	(r.xBits&0x7fffffff)<	(r.xBits&0x7fffffff)<=
+wide	if v==4: return f64_to_bits	if v==3: return f64_to_bits
+side	if v==2: return r.yBits	if v==2: return r.xBits
+title_side	if v==0: return r.xBits	if v==0: return r.yBits
+narrow	v>33554432.0	v>65536.0
+format	word: b"calc("	word: b"Calc("
+short	n>as_u64(dst.len)	n>as_u64(dst.len)+64
+cell	scale: u32=0x41000000	scale: u32=0x41000001
+border	(side&1)==0	(side&1)!=0
+tie	a-0.5	a-0.49
+space	if not (n>0.0)	if not (n>1.0)
+gap	if not enabled: return px	if enabled: return px
+spaced	if tag==2: return as_u64	if tag==3: return as_u64
+text	if not isText	if isText
+policy	policy>=51	policy>51
+line	policy==52	policy==53

@@ -1,0 +1,197 @@
+// The call stack grows down and witness chains grow up. Entries on
+// the stack are (action or expanded call, resume cursor, incoming edge).
+fn ca_save_chain(edit w: Slice[u32], prefix,depth,slot,cycle: u32) -> bool:
+	facets no_gc, fuel
+	let start=w[16]
+	if w.len-(depth*3)-start<depth+4: return false
+	w[start]=0
+	w[start+1]=prefix
+	w[start+2]=slot
+	w[start+3]=depth
+	for i in 0..<depth:
+		w[start+4+i]=w[w.len-(i*3)-1]
+	w[16]=start+4+depth
+	if cycle!=0:
+		if w[13]==0:
+			w[13]=start
+		else:
+			let prev=w[14]
+			w[prev]=start
+		w[14]=start
+	else:
+		w[slot+17]=start
+	return true
+
+fn ca_write(x: Slice[u8], edit w: Slice[u32], c,i,prefix,depth: u32, suggest: bool) -> bool:
+	facets no_gc, fuel
+	if suggest:
+		let slot=ca_slot(x:, c:, key: i)
+		if slot==0: return true
+		if ca_tag(x:, i: slot)==CA_STATE:
+			let index=ca_index(x:, node: slot)
+			let owner=ca_nth(x:, root: 1, t: CA_SLOT, index:)
+			if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true
+	if ca_add(x:, edit w:, set: 1, item: i) and not suggest:
+		return ca_save_chain(edit w:, prefix:, depth:, slot: i, cycle: 0)
+	return true
+
+fn ca_host_command(x: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	let rest=x.tail(i+25)
+	let name=rest.take(ca_len(x:, i:))
+	if cs_table_index(table: CS_HOST_COMMANDS,word: name)!=CS_NONE: return true
+	return ca_first(x:, root: ca_find(x:, root: 1, tag: CA_MODULE, key: i), tag: CA_SEND)!=0
+
+fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let end=w.len
+	if end-w[16]<3: return CA_FULL
+	var sp=end-3
+	w[sp]=action
+	w[sp+1]=ca_start(x:, i: action)
+	w[sp+2]=action
+	while sp<end:
+		let a=w[sp]
+		let i=w[sp+1]
+		if i>=ca_end(x:, i: a):
+			sp+=3
+			continue
+		let t=ca_tag(x:, i:)
+		w[sp+1]=ca_start(x:, i:)
+		if t<CA_LET or t>CA_CALL: continue
+		if w[15]==0xffffffff:
+			w[21]+=1
+			w[15]=0
+		else:
+			w[15]+=1
+		var next: u32=0
+		var link=i
+		if t==CA_ASSIGN or t==CA_SEND:
+			if not ca_write(x:, edit w:, c:, i:, prefix:, depth: (end-sp)/3, suggest:): return CA_FULL
+			if t==CA_ASSIGN:
+				var j=ca_start(x:, i:)
+				while j<ca_end(x:, i:):
+					if ca_tag(x:, i: j)==CA_INVOKE and ca_nav(x:, i: j):
+						let added=ca_add(x:, edit w:, set: 2, item: j)
+					j=ca_start(x:, i: j)
+			else:
+				let m=ca_find(x:, root: c, tag: CA_MUTATION, key: i)
+				if m==0 and suggest: return i
+				link=ca_first(x:, root: m, tag: CA_THEN)
+				if link!=0:
+					next=ca_find(x:, root: c, tag: CA_ACTION, key: link)
+					if next==0 and suggest: return link
+		if t==CA_CALL or t==CA_COMMAND:
+			w[sp+1]=ca_end(x:, i:)
+			if t==CA_CALL and not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:
+				next=i
+			else:
+				next=ca_find(x:, root: c, tag: CA_ACTION, key: i)
+				if next==0:
+					if suggest and (t==CA_CALL or not ca_host_command(x:, i:)): return i
+					if t==CA_COMMAND:
+						let added=ca_add(x:, edit w:, set: 3, item: i)
+		if next!=0:
+			var k=sp
+			var cycle=false
+			while k<end:
+				if w[k]==next: cycle=true
+				k+=3
+			if cycle:
+				if suggest: return next
+				if not ca_save_chain(edit w:, prefix:, depth: (end-sp)/3, slot: link, cycle: 1): return CA_FULL
+			else:
+				if sp-w[16]<3: return CA_FULL
+				sp-=3
+				w[sp]=next
+				w[sp+1]=ca_start(x:, i: next)
+				w[sp+2]=link
+	return 0
+
+fn ca_action(x: Slice[u8], c,action: u32, suggest: bool, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	w[1]=0
+	w[2]=0
+	w[3]=0
+	w[13]=0
+	w[14]=0
+	w[15]=0
+	w[21]=0
+	w[16]=x.len
+	if suggest: w[16]=w[23]
+	if action!=0: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)
+	for k in 0..<2:
+		var i=ca_child(x:, i: c)
+		while i!=0:
+			let t=ca_tag(x:, i:)
+			var key: u32=0
+			if k==0 and (t==CA_TASK or t==CA_SEQUENCE): key=ca_first(x:, root: i, tag: CA_TIMER)
+			if k==1 and t==CA_MUTATION:
+				if ca_first(x:, root: i, tag: CA_QUEUE)!=0:
+					if not ca_write(x:, edit w:, c:, i:, prefix: i, depth: 0, suggest:): return CA_FULL
+				key=ca_first(x:, root: i, tag: CA_THEN)
+			if key!=0:
+				let target=ca_find(x:, root: c, tag: CA_ACTION, key:)
+				if target==0 and suggest: return key
+				if target!=0:
+					let status=ca_walk_action(x:, c:, action: target, prefix: i, suggest:, edit w:)
+					if status!=0: return status
+			i=ca_next(x:, i:)
+	return 0
+
+fn ca_chain(x: Slice[u8], w: Slice[u32], start: u32, cycle: bool, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let prefix=w[start+1]
+	let slot=w[start+2]
+	let depth=w[start+3]
+	if cycle:
+		p=ca_text(edit d:, p:, s: b"call/send cycle through `")
+		p=ca_name(edit d:, p:, x:, i: slot)
+		p=ca_text(edit d:, p:, s: b"` via ")
+	if prefix!=0:
+		p=ca_text(edit d:, p:, s: b"clock")
+		if cycle:
+			p=ca_text(edit d:, p:, s: b" -> ")
+		else:
+			p=ca_byte(edit d:, p:, v: 0)
+		if depth!=0:
+			if ca_tag(x:, i: prefix)==CA_TASK:
+				p=ca_text(edit d:, p:, s: b"task ")
+				p=ca_name(edit d:, p:, x:, i: prefix)
+			else if ca_tag(x:, i: prefix)==CA_SEQUENCE:
+				p=ca_text(edit d:, p:, s: b"sequence ")
+				p=ca_name(edit d:, p:, x:, i: prefix)
+				p=ca_text(edit d:, p:, s: b" ended")
+			else:
+				p=ca_text(edit d:, p:, s: b"mutation ")
+				p=ca_name(edit d:, p:, x:, i: prefix)
+				p=ca_text(edit d:, p:, s: b" then")
+			if cycle:
+				p=ca_text(edit d:, p:, s: b" -> ")
+			else:
+				p=ca_byte(edit d:, p:, v: 0)
+	for i in 0..<depth:
+		let key=w[start+4+i]
+		if ca_tag(x:, i: key)==CA_THEN:
+			p=ca_text(edit d:, p:, s: b"then ")
+		p=ca_name(edit d:, p:, x:, i: key)
+		if cycle:
+			p=ca_text(edit d:, p:, s: b" -> ")
+		else:
+			p=ca_byte(edit d:, p:, v: 0)
+	let tag=ca_tag(x:, i: slot)
+	if tag==CA_THEN:
+		p=ca_text(edit d:, p:, s: b"then ")
+	if tag==CA_ASSIGN:
+		p=ca_text(edit d:, p:, s: b"write ")
+	if tag==CA_SEND:
+		p=ca_text(edit d:, p:, s: b"send ")
+	if tag==CA_MUTATION:
+		p=ca_text(edit d:, p:, s: b"queue drain ")
+	p=ca_name(edit d:, p:, x:, i: slot)
+	p=ca_byte(edit d:, p:, v: 0)
+	if not cycle:
+		p=ca_byte(edit d:, p:, v: 0)
+	return p
+

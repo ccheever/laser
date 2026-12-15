@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	3	1	rows==512 and not writes	false	refused	1	if rows==512 and not writes:
+main.lsrk	3	1	==	!=	refused	1	if rows==512 and not writes:
+main.lsrk	3	1	not	(removed)	refused	1	if rows==512 and not writes:
+main.lsrk	3	1	rows==512 and not writes	true	refused	1	if rows==512 and not writes:
+main.lsrk	3	1	and	or	refused	1	if rows==512 and not writes:
+main.lsrk	3	3	512	511	refused	1	if rows==512 and not writes:
+main.lsrk	3	3	512	513	refused	1	if rows==512 and not writes:
+main.lsrk	4	1	one_in==1	true	refused	1	if one_in==1: return 1.5
+main.lsrk	4	1	==	!=	refused	1	if one_in==1: return 1.5
+main.lsrk	4	1	one_in==1	false	refused	1	if one_in==1: return 1.5
+main.lsrk	4	3	1	2	refused	1	if one_in==1: return 1.5
+main.lsrk	4	3	1	0	refused	1	if one_in==1: return 1.5
+main.lsrk	5	1	one_in==4	false	refused	1	if one_in==4: return 2.5
+main.lsrk	5	1	one_in==4	true	refused	1	if one_in==4: return 2.5
+main.lsrk	5	1	==	!=	refused	1	if one_in==4: return 2.5
+main.lsrk	5	3	4	3	refused	1	if one_in==4: return 2.5
+main.lsrk	5	3	4	5	refused	1	if one_in==4: return 2.5
+main.lsrk	10	1	<=	<	refused	1	return reading<=bar
+main.lsrk	14	2	-	+	refused	1	return (tick-base)/1000000.0
+main.lsrk	18	2	-	+	refused	1	return (narrow/wide-1.0)*100.0

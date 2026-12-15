@@ -1,0 +1,53 @@
+// Stage a replacement after the old output, then compact. A failed
+// reservation leaves the previous loan valid.
+fn labi_publish(edit output: Arena[u8], limit: u32, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len>LABI_MAX: return false
+	let mark=output.len
+	for i in 0..<data.len:
+		if output.len>=limit or not output.push(data[i]):
+			while output.len>mark:
+				output.pop()
+			return false
+	if mark!=0:
+		for i in 0..<data.len:
+			let byte=output.at(mark+i)
+			output[i]=byte
+		while output.len>data.len:
+			output.pop()
+	return true
+
+fn labi_copy(output: Arena[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let size=output.len
+	if dst.len>=size:
+		for i in 0..<size:
+			dst[i]=output.at(i)
+	return size
+
+// Low two bits request reuse, create, reset or release of the foreign
+// Context2d. The index is meaningful only on a successful selection.
+fn labi_select(edit slots: Arena[LabiSlot], canvas: u64, generation: u32, retire: bool) -> u32:
+	facets no_gc, fuel
+	let fresh=LabiSlot(canvas:,generation:)
+	let n=slots.len
+	for i in 0..<n:
+		let prior=slots.at(i)
+		if prior.canvas!=canvas: continue
+		if retire:
+			let last=slots.at(n-1)
+			slots[i]=last
+			slots.pop()
+			return i*4+3
+		if prior.generation==generation: return i*4
+		slots[i]=fresh
+		return i*4+2
+	if retire: return 4294967295
+	if labi_slots_full(n) or not slots.push(fresh): return 4294967294
+	return n*4+1
+
+// Reserve the top action word for a missing canvas and the preceding
+// word for allocation failure. No live slot can overlap either code.
+fn labi_slots_full(n: u32) -> bool:
+	facets no_gc
+	return n>=1073741823

@@ -1,0 +1,19 @@
+// The module list collects the public APIs. Fault tags are the discriminants
+// of the test driver's closed enum. Production never reads the test field.
+@export_abi
+pub fn gr_fault(testing: bool, selected, requested: u32) -> bool:
+	return testing and selected==requested
+
+// Public constants available through the same ABI as the operations.
+@export_abi
+pub fn gr_limit(index: u32) -> u64:
+	if index==0: return GR_HASH_INTERVAL_CEILING
+	if index==1: return GR_MAX_CAPSULE_BYTES
+	if index==2: return as_u64(GR_HISTORY_CAP)
+	if index==3: return GR_SPILL_BYTES
+	if index==4: return GR_CHECKPOINT_BYTES
+	if index==5: return GR_POLICY_HASH_EVERY
+	if index==6: return as_u64(GR_CHECKPOINT_CAP)
+	if index==7: return GR_CHECKPOINT_INTERVAL
+	if index==8: return GR_MAX_CAPSULE_TEXT
+	return 0

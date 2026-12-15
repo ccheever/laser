@@ -1,0 +1,125 @@
+// The metadata and heap belong to tree. A new read resolves the full
+// generation before consulting any cache, including a retained root.
+fn la_job_tree_admission(m, h: Slice[u64], node: LaNodeKey, root: bool, writing: LaWriting, edit names: Slice[u8], start: u32) -> LaTreeAdmission:
+	facets fuel
+	if not la_layout_tree_contains(m:, node:):
+		return la_tree_refusal_value(reason: 12, edit pool: names, start:)
+	if root and la_layout_tree_has_unread_keywords(m:, node:):
+		let refusal=LaRefusal(tag: LaLayoutRefusal.MisplacedFlexItemKeywords, name: LaSpan(start:, count: 0), detail: 0)
+		return LaTreeAdmission(ok: true, refused: true, value: refusal)
+	if la_writing_mode_is_unsupported(writing.mode):
+		return la_tree_refusal_value(reason: 1, edit pool: names, start:)
+	let reason=la_layout_tree_check_subtree(m:, h:, node:)
+	return la_tree_refusal_value(reason:, edit pool: names, start:)
+
+fn la_job_tree_route(m, h: Slice[u64], solver: u32, node: LaNodeKey, caller: LaOptionalNode) -> u32:
+	if solver!=LA_SOLVER_BLOCK: return solver
+	let style=la_layout_tree_style(m:, h:, node:)
+	let same=caller.present and la_cold_key(caller.node)==la_cold_key(node)
+	return la_job_route(solver:, columns: la_box_style_establishes_columns(s: style, h:), same:)
+
+// Passed an offer after the optional leaf service. Apply root and grid
+// dependencies before either hashing or recording the normalized input.
+fn la_job_normalize(space: LaConstraintSpace, deps: LaSubtreeDeps, hints: LaSubtreeHints, solver: u32, root, preserve: bool) -> LaConstraintSpace:
+	var s=space
+	if not root or not preserve: s.layout_root=root
+	var reads=deps
+	if solver==LA_SOLVER_GRID and s.available.second.tag==LA_AVAILABLE_MIN_CONTENT: reads.available_block=1
+	return la_constraint_space_normalize_for(value: s, deps: reads, hints:)
+
+fn la_job_normalize_intrinsic(m, h: Slice[u64], node: LaNodeKey, solver: u32, input: LaIntrinsicInput) -> LaIntrinsicInput:
+	var key=input
+	key.epoch=la_layout_tree_epoch(m:, node:)
+	let deps=la_layout_tree_deps(m:, node:)
+	let hints=la_layout_tree_hints(m:, node:)
+	let style=la_layout_tree_style(m:, h:, node:)
+	let leaf=la_layout_tree_has_measured_leaf(m:, node:)
+	return la_intrinsic_input_normalize_for(key:, solver:, deps:, hints:, style:, has_leaf: leaf)
+
+record LaJobLookup:
+	hit: LaGraphHit
+	space: LaOptionalId
+	refused: bool
+
+// A hit owns one fragment hold. A miss borrows the lookup ID. Intern
+// or retain that space only after the caller reserves the outgoing edges.
+fn la_job_lookup(edit slots: Slice[u32], cache, spaces: Slice[u64], value: LaConstraintSpace, epoch: u64, solver, kind: u32, builtin: bool) -> LaJobLookup:
+	facets fuel
+	let space=la_space_interner_lookup_hashed(a: spaces, value:, hash: la_constraint_space_hash(value))
+	var hit=LaGraphHit(present: false, fragment: 0, proof: 0)
+	var refused=false
+	if space.present and cache.len>=24:
+		let key=LaFragmentKey(space: space.id, epoch:)
+		hit=la_node_cache_lookup(data: cache, solver:, kind:, key:)
+		if not hit.present and kind==LA_CACHE_KIND_MEASURE and solver==LA_SOLVER_FLEX and builtin:
+			hit=la_node_cache_lookup(data: cache, solver:, kind: LA_CACHE_KIND_LAYOUT, key:)
+		if hit.present and not la_fragment_arena_retain(edit slots:, id: hit.fragment):
+			hit.present=false
+			refused=true
+	return LaJobLookup(hit:, space:, refused:)
+
+fn la_cold_context_lookup_cached(edit slots: Slice[u32], cache, spaces: Slice[u64], space: LaConstraintSpace, deps: LaSubtreeDeps, hints: LaSubtreeHints, epoch: u64, solver: u32) -> LaJobLookup:
+	facets fuel
+	let value=la_constraint_space_normalize_for(value: space, deps:, hints:)
+	return la_job_lookup(edit slots:, cache:, spaces:, value:, epoch:, solver:, kind: LA_CACHE_KIND_LAYOUT, builtin: false)
+
+// The solver may stamp a more specific estimate. Clone only when the
+// child estimate needs to be added to an otherwise settled fragment.
+// Reserve release capacity before installation. On refusal the old
+// answer still belongs to the frame.
+fn la_job_finish_provisional(edit slots: Slice[u32], edit rows: Slice[u64], edit fifo: Slice[u64], children: Slice[u32], id: u32, key: LaFragmentKey, inherited: LaOptionalRevision, reserved: bool) -> LaOptionalId:
+	facets fuel
+	if not la_fragment_arena_contains(slots:, id:): return la_job_none()
+	var f=la_fragment_arena_get(slots:, rows:, id:)
+	if f.key.space!=key.space or f.key.epoch!=key.epoch: return la_job_none()
+	if not inherited.present or f.provisional.present: return LaOptionalId(present: true, id:)
+	if not reserved or not la_graph_room(fifo:, count: 1): return la_job_none()
+	f.provisional=inherited
+	let fresh=la_fragment_arena_insert(edit slots:, edit rows:, fragment: f, children:, reserved:)
+	if fresh==LA_GRAPH_NONE: return la_job_none()
+	let _=la_fragment_arena_release(edit slots:, edit fifo:, id:)
+	return LaOptionalId(present: true, id: fresh)
+
+fn la_job_finish_box(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], edit cache: Slice[u64], frame: LaJobFrame, answer: u32, txn, inline_recording: bool, ex, token: LaOptionalId) -> bool:
+	facets fuel
+	let key=LaFragmentKey(space: frame.space, epoch: frame.epoch)
+	let evict=not txn and not inline_recording and frame.epoch!=0
+	return la_node_cache_store_finished(edit slots:, rows:, edit fifo:, edit data: cache, node: frame.node, solver: frame.solver, kind: frame.kind, id: answer, key:, evict:, ex:, token:)
+
+fn la_job_finish_intrinsic(edit cache: Slice[u64], solver: u32, input: LaIntrinsicInput, provisional: LaOptionalRevision, sizes: LaMinMaxSizes) -> bool:
+	facets fuel
+	if provisional.present: return true
+	return la_node_cache_store_intrinsic(edit data: cache, solver:, key: input, sizes:)
+
+record LaJobLeafAnswer:
+	ready: bool
+	output: LaLeafOutput
+
+// Defer to the stack when the inline path has no credit. A stacked
+// answer is charged by the frame dispatcher.
+fn la_job_answer_leaf(f: LaLeafFrame, edit reads: LaLeafReads, edit budget: LaBudget, inline: bool) -> LaJobLeafAnswer:
+	facets fuel
+	if inline:
+		if not la_budget_charge(edit budget:, units: 1): return LaJobLeafAnswer(ready: false, output: la_leaf_empty_output())
+		return LaJobLeafAnswer(ready: true, output: la_leaf_answer_inline(f:, edit r: reads))
+	return LaJobLeafAnswer(ready: true, output: la_leaf_frame_step(f:, edit r: reads))
+
+fn la_job_begin_diff(job: LaLayoutJob, root: u32) -> LaReceiptDiffJob:
+	var base=LA_SCENE_NONE
+	if job.accepted.present: base=job.accepted.id
+	return la_receipt_diff_job_new(base:, root:)
+
+// The transaction owner supplies the observed state and performs the
+// requested journal writes before clearing the patch on the tree.
+const LA_JOB_SAVE_OBSERVATION: u32=1
+const LA_JOB_SAVE_EPOCH: u32=2
+const LA_JOB_TOUCH: u32=4
+const LA_JOB_CLEAR_PATCH: u32=8
+
+fn la_job_retire_patched(any_patched, descendant, txn: bool, epoch, turn: u64) -> u32:
+	if not any_patched or not descendant: return 0
+	var actions=LA_JOB_SAVE_OBSERVATION|LA_JOB_CLEAR_PATCH
+	if epoch!=turn:
+		if txn: actions=actions|LA_JOB_SAVE_EPOCH
+		actions=actions|LA_JOB_TOUCH
+	return actions

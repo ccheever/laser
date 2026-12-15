@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+transfer.lsrk	22	1	<	<=	refused	1	for i in 0..<offset:
+transfer.lsrk	24	1	<	<=	refused	1	for i in 0..<bytes.len:
+transfer.lsrk	32	1	<	<=	refused	1	for i in 0..<8:
+transfer.lsrk	46	1	offset>=56	false	refused	8	if offset>=56:
+transfer.lsrk	48	1	<	<=	refused	1	for i in 0..<64:
+transfer.lsrk	55	1	<	<=	refused	1	for i in 0..<32:
+transfer.lsrk	57	1	value!=digest[i]	false	refused	6	if value!=digest[i]: return false
+transfer.lsrk	57	1	false	true	refused	7	if value!=digest[i]: return false
+transfer.lsrk	64	1	left==0	false	refused	8	if left==0:
+transfer.lsrk	70	1	left>16384	true	refused	8	if left>16384: job[4]=16384
+transfer.lsrk	79	1	job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32	true	refused	3	if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32: return DEL_MISUSE
+transfer.lsrk	79	1	job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32	false	refused	8	if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32: return DEL_MISUSE
+transfer.lsrk	79	1	!=	==	refused	5	if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32: return DEL_MISUSE
+transfer.lsrk	79	1	!=	==	refused	6	if job.len!=5 or words.len!=8 or block.len!=64 or digest.len!=32: return DEL_MISUSE
+transfer.lsrk	82	1	status!=0 or n!=0	false	refused	8	if status!=0 or n!=0: return DEL_MISUSE
+transfer.lsrk	82	1	or	and	refused	8	if status!=0 or n!=0: return DEL_MISUSE
+transfer.lsrk	84	1	<	<=	refused	1	for i in 0..<8:
+transfer.lsrk	89	1	or	and	refused	6	if op>DEL_PROBE or length!=job[1] or as_u64(n)>job[4]: return DEL_MISUSE
+transfer.lsrk	89	1	>	>=	refused	8	if op>DEL_PROBE or length!=job[1] or as_u64(n)>job[4]: return DEL_MISUSE
+transfer.lsrk	89	1	!=	==	refused	7	if op>DEL_PROBE or length!=job[1] or as_u64(n)>job[4]: return DEL_MISUSE
+transfer.lsrk	92	1	status==4	false	refused	5	if status==4: return DEL_CANCEL
+transfer.lsrk	92	1	==	!=	refused	5	if status==4: return DEL_CANCEL
+transfer.lsrk	93	1	==	!=	refused	8	if op==DEL_PROBE and (status==2 or (status==0 and n==0)):
+transfer.lsrk	94	1	not del_finish_hash(words:,block:,length:,digest:)	false	refused	8	if not del_finish_hash(words:,block:,length:,digest:): return DEL_DIGEST
+transfer.lsrk	94	1	not del_finish_hash(words:,block:,length:,digest:)	true	refused	7	if not del_finish_hash(words:,block:,length:,digest:): return DEL_DIGEST
+transfer.lsrk	96	1	status!=0	true	refused	5	if status!=0: return DEL_IO
+transfer.lsrk	96	1	status!=0	false	refused	8	if status!=0: return DEL_IO
+transfer.lsrk	97	1	==	!=	refused	7	if op==DEL_PROBE: return DEL_LENGTH
+transfer.lsrk	97	1	op==DEL_PROBE	false	refused	7	if op==DEL_PROBE: return DEL_LENGTH
+transfer.lsrk	97	1	op==DEL_PROBE	true	refused	6	if op==DEL_PROBE: return DEL_LENGTH
+transfer.lsrk	98	1	==	!=	refused	9	if op==DEL_READ:
+transfer.lsrk	98	1	op==DEL_READ	false	refused	5	if op==DEL_READ:
+transfer.lsrk	100	1	!=	==	refused	7	if data.len!=n: return DEL_MISUSE
+transfer.lsrk	105	1	n==0	true	refused	8	if n==0: return DEL_ZERO
+transfer.lsrk	117	1	!=	==	refused	6	if s.len!=64 or dst.len!=32: return false
+transfer.lsrk	117	1	!=	==	refused	7	if s.len!=64 or dst.len!=32: return false
+transfer.lsrk	117	1	s.len!=64 or dst.len!=32	true	refused	6	if s.len!=64 or dst.len!=32: return false
+transfer.lsrk	123	1	s.len!=32	true	refused	7	if s.len!=32: return 0
+transfer.lsrk	123	1	!=	==	refused	4	if s.len!=32: return 0
+transfer.lsrk	132	1	digest[i]!=h[i]	false	refused	7	if digest[i]!=h[i]: return false

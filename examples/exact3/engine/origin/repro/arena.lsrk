@@ -1,0 +1,4 @@
+// Cross-owner handoff of the live source conversion arena.
+@export_abi
+pub fn eo_view(edit rows: Arena[u64], at: u32) -> u64:
+	return rows[at]

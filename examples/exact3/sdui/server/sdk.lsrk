@@ -1,0 +1,109 @@
+// The only IPv4 value a v6 loopback can end in is 0.0.0.1.
+fn ss_loop6(host: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var gap=false
+	var fields: u32=0
+	var i: u32=0
+	while i<host.len:
+		if host[i]==58:
+			if gap or i+1>=host.len or host[i+1]!=58: return false
+			gap=true
+			i+=2
+			continue
+		if host.len-i==7 and host.eq_at(i,b"0.0.0.1"):
+			fields+=2
+			break
+		let start=i
+		while i<host.len and host[i]==48:
+			i+=1
+		fields+=1
+		if i>=host.len or i-start>4: return false
+		if host[i]==49:
+			if i-start>=4 or i+1!=host.len: return false
+			break
+		if i==start or host[i]!=58 or i+1>=host.len: return false
+		if host[i+1]!=58: i+=1
+	if i>=host.len: return false
+	if gap: return fields<8
+	return fields==8
+
+fn ss_loop4(host: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if host.len==9 and host[0]!=49:
+		let name=b"localhost"
+		for j in 0..<9:
+			if (as_u32(host[j])|32)!=as_u32(name[j]): return false
+		return true
+	if host.len<7 or not host.eq_at(0,b"127."): return false
+	var p: u32=4
+	for j in 0..<3:
+		let start=p
+		var n: u32=0
+		while p<host.len and host[p]!=46:
+			let b=as_u32(host[p])
+			if b<48 or b>57 or p-start==3: return false
+			n=n*10+b-48
+			p+=1
+		if p==start or n>255 or (p-start>1 and host[start]==48): return false
+		if j==2: return p==host.len
+		if p>=host.len: return false
+		p+=1
+	return false
+
+fn ss_port(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len<2 or s[0]!=58: return false
+	var i: u32=1
+	if s[i]==43: i+=1
+	if i>=s.len: return false
+	var n: u32=0
+	while i<s.len:
+		let b=as_u32(s[i])
+		if b<48 or b>57: return false
+		n=n*10+b-48
+		if n>65535: return false
+		i+=1
+	return true
+
+// 0 accepted, 1 invalid characters, 2 scheme refused, 3 invalid authority.
+@export_abi
+pub fn ss_validate_first_party_url(url: Slice[u8], dev: bool) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var i: u32=0
+	while i<url.len:
+		let pair=base_scalar(s: url, at: i)
+		let x=as_u32(pair)
+		if x==0xffffffff or x<32 or x==92 or (x>=127 and x<=159) or base_whitespace(x): return 1
+		i=as_u32(pair>>32)
+	let split=base_find(s: url, needle: b"://", start: 0)
+	if split<0: return 2
+	let scheme=url.take(as_u32(split))
+	let rest=url.tail(as_u32(split)+3)
+	var end: u32=0
+	while end<rest.len:
+		let c=rest[end]
+		if c==47 or c==63 or c==35: break
+		if c==64: return 3
+		end+=1
+	if end==0: return 3
+	let auth=rest.take(end)
+	var loopback=false
+	var port: u32=0
+	if auth[0]==91:
+		let close=base_find(s: auth, needle: b"]", start: 1)
+		if close<=1: return 3
+		let tail=auth.tail(1)
+		loopback=ss_loop6(tail.take(as_u32(close)-1))
+		port=as_u32(close)+1
+	else:
+		while port<end and auth[port]!=58:
+			if auth[port]==91 or auth[port]==93: return 3
+			port+=1
+		if port==0: return 3
+		loopback=ss_loop4(auth.take(port))
+	if port<end and not ss_port(auth.tail(port)): return 3
+	if base_compare(a: scheme, b: b"https")==0 or base_compare(a: scheme, b: b"wss")==0: return 0
+	if dev and loopback:
+		if base_compare(a: scheme, b: b"http")==0 or base_compare(a: scheme, b: b"ws")==0: return 0
+	return 2

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+replay.lsrk	11	1	and	or	SURVIVED	10	if tag==13 and kind>=1 and kind<=3: return 6
+replay.lsrk	11	1	==	!=	refused	10	if tag==13 and kind>=1 and kind<=3: return 6
+replay.lsrk	19	1	==	!=	refused	12	if capture==0: return 3
+replay.lsrk	43	1	base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len)	true	refused	11	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return false
+replay.lsrk	60	1	!=	==	refused	11	if rebuilt[end-1]!=0: return end
+replay.lsrk	72	1	carrier	false	refused	10	if carrier: return 5

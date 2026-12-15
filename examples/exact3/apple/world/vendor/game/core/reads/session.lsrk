@@ -1,0 +1,68 @@
+// Frames owns the recorder and lends storage for the active scope and
+// the whole presentation. The outside bank never owns a component mask.
+record GcReadRecorder:
+	context: GcRead
+	reads: GcReadState
+	outside: GcReadState
+	wake: bool
+	aborted: bool
+
+fn gc_read_begin(recording, wake: bool, faults: u64) -> GcReadRecorder:
+	let context=GcRead(recording:, active: false, owned: false, owner: GcEntity(index: 0, generation: 0), faults:)
+	return GcReadRecorder(context:, reads: gc_read_clear(), outside: gc_read_clear(), wake:, aborted: false)
+
+fn gc_read_enter(edit recorder: GcReadRecorder, owned: bool, owner: GcEntity) -> bool:
+	var context=recorder.context
+	if context.active or recorder.aborted or not context.recording: return false
+	context.active=true
+	context.owned=owned
+	context.owner=owner
+	recorder.context=context
+	recorder.reads=gc_read_clear()
+	return true
+
+fn gc_read_leave(edit recorder: GcReadRecorder, panicking: bool) -> bool:
+	let state=gc_read_finish(aborted: recorder.aborted, panicking:)
+	var context=recorder.context
+	context.active=(state&1)!=0
+	recorder.context=context
+	recorder.aborted=(state&2)!=0
+	return not recorder.aborted
+
+fn gc_read_has_slot(bank: GcReadState, spill: Slice[u64], slot: u32) -> bool:
+	if bank.words>spill.len: return false
+	return gc_read_contains(first: bank.first, spill: spill.take(bank.words), slot:)
+
+@export_abi
+pub fn gc_read_steps(op: u32) -> u32:
+	if op==15: return 4
+	return 1
+
+// Only an accepted effect advances the cursor. On Full, keep the prefix,
+// grow the indicated bank and resume at completed. An aborted candidate
+// cannot publish or accept work. No shared committed storage is edited.
+fn gc_read_acquire(edit recorder: GcReadRecorder, edit spill: Slice[u64], edit active: Slice[u64], edit outside: Slice[u64], op: u32, x, y, z: u64, cursor: u32) -> GcProgress:
+	facets no_gc, fuel
+	let steps=gc_read_steps(op)
+	if cursor>steps or not gc_read_fits(op:, x:, y:, z:):
+		return GcProgress(status: GcStatus.Refused, completed: 0, remaining: as_u64(steps))
+	if recorder.aborted:
+		return GcProgress(status: GcStatus.Cancelled, completed: as_u64(cursor), remaining: as_u64(steps-cursor))
+	let ctx=recorder.context
+	let owner=ctx.owner
+	for i in cursor..<steps:
+		let effect=gc_read_observe(recording: ctx.recording, active: ctx.active, owned: ctx.owned, owner: owner.index, generation: owner.generation, faults: ctx.faults, op:, x:, y:, z:, step: i)
+		let earliest=gc_read_wake(op:, target: effect.target)
+		var ok=false
+		if effect.target==3:
+			var external=recorder.outside
+			ok=gc_read_apply(edit bank: external, edit spill:, edit entries: outside, effect:, earliest:)
+			recorder.outside=external
+		else:
+			var current=recorder.reads
+			ok=gc_read_apply(edit bank: current, edit spill:, edit entries: active, effect:, earliest:)
+			recorder.reads=current
+		if not ok:
+			return GcProgress(status: GcStatus.Full, completed: as_u64(i), remaining: as_u64(steps-i))
+		if earliest: recorder.wake=true
+	return GcProgress(status: GcStatus.Done, completed: as_u64(steps), remaining: 0)

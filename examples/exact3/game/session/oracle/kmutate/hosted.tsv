@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hosted.lsrk	3	1	==	!=	refused	1	return format==0 or format==2
+hosted.lsrk	3	1	==	!=	refused	1	return format==0 or format==2
+hosted.lsrk	9	1	next<=held	false	refused	1	if next<=held: return 0
+hosted.lsrk	9	1	next<=held	true	refused	1	if next<=held: return 0
+hosted.lsrk	10	1	early	true	refused	1	if early: return 2
+hosted.lsrk	15	1	and	or	refused	1	return arriving or (shelved and not leave_open)
+hosted.lsrk	15	1	not	(removed)	refused	1	return arriving or (shelved and not leave_open)
+hosted.lsrk	15	1	or	and	refused	1	return arriving or (shelved and not leave_open)
+hosted.lsrk	26	1	native	true	refused	2	if native: driver=3
+hosted.lsrk	26	1	native	false	refused	1	if native: driver=3
+hosted.lsrk	29	1	==	!=	refused	1	if decision==0: state.effect=0
+hosted.lsrk	29	1	decision==0	true	refused	1	if decision==0: state.effect=0
+hosted.lsrk	30	1	decision==2	true	refused	1	if decision==2: state.effect=1
+hosted.lsrk	30	1	==	!=	refused	1	if decision==2: state.effect=1
+hosted.lsrk	31	1	forget	false	refused	1	if forget: state.forget=1
+hosted.lsrk	32	1	gs_reopen(arriving:, shelved:, leave_open:)	true	refused	1	if gs_reopen(arriving:, shelved:, leave_open:): state.gate=1
+hosted.lsrk	32	1	gs_reopen(arriving:, shelved:, leave_open:)	false	refused	1	if gs_reopen(arriving:, shelved:, leave_open:): state.gate=1
+hosted.lsrk	38	1	request==1	true	refused	1	if request==1: state.effect=state.driver
+hosted.lsrk	39	1	request==2 or request==3	false	refused	1	else if request==2 or request==3:
+hosted.lsrk	39	1	or	and	refused	1	else if request==2 or request==3:
+hosted.lsrk	39	1	==	!=	refused	1	else if request==2 or request==3:
+hosted.lsrk	39	1	request==2 or request==3	true	refused	1	else if request==2 or request==3:
+hosted.lsrk	41	1	refused	true	refused	1	if refused: state.effect=9
+hosted.lsrk	41	1	refused	false	refused	1	if refused: state.effect=9
+hosted.lsrk	42	1	request==4	false	refused	1	else if request==4: state.effect=5
+hosted.lsrk	43	1	or	and	refused	1	else if request==5 or request==6:
+hosted.lsrk	43	1	==	!=	refused	1	else if request==5 or request==6:
+hosted.lsrk	43	1	request==5 or request==6	true	refused	1	else if request==5 or request==6:
+hosted.lsrk	43	1	request==5 or request==6	false	refused	1	else if request==5 or request==6:
+hosted.lsrk	44	1	==	!=	refused	1	if request==6: state.at=state.at+1
+hosted.lsrk	44	1	request==6	true	refused	1	if request==6: state.at=state.at+1
+hosted.lsrk	44	1	request==6	false	refused	1	if request==6: state.at=state.at+1
+hosted.lsrk	45	1	state.at<state.count	true	refused	1	if state.at<state.count: state.effect=6
+hosted.lsrk	45	1	<	<=	refused	1	if state.at<state.count: state.effect=6
+hosted.lsrk	46	1	state.forget!=0	true	refused	1	else if state.forget!=0: state.effect=7
+hosted.lsrk	46	1	state.forget!=0	false	refused	1	else if state.forget!=0: state.effect=7
+hosted.lsrk	46	1	!=	==	refused	1	else if state.forget!=0: state.effect=7
+hosted.lsrk	48	1	==	!=	refused	1	else if request==7: state.effect=8
+hosted.lsrk	48	1	request==7	false	refused	1	else if request==7: state.effect=8
+hosted.lsrk	48	1	request==7	true	refused	1	else if request==7: state.effect=8

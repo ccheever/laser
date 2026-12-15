@@ -1,0 +1,56 @@
+// A full 32-bit loan can end at the largest representable index.
+fn g3_values_next_line(end, size: u32) -> u32:
+	if end==size: return end
+	return end+1
+
+// Count the complete result even when the caller lends only a prefix.
+// Each nonempty line gets a newline, including an unterminated last line.
+// The UTF-8 refusal happens before the first write.
+@export_abi
+pub fn g3_keep(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return 0xffffffffffffffff
+	var n: u64=0
+	var at: u32=0
+	while at<src.len:
+		var end=at
+		while end<src.len:
+			if src[end]==10: break
+			end=end+1
+		var last=at
+		while last<end:
+			if src[last]==47 and last+1<end:
+				if src[last+1]==47: break
+			last=last+1
+		var first=at
+		while first<last:
+			if src[first]!=32: break
+			first=first+1
+		while first<last:
+			let c=src[last-1]
+			if c!=32 and c!=13: break
+			last=last-1
+		if first<last:
+			while first<last:
+				if n<as_u64(dst.len): dst[as_u32(n)]=src[first]
+				n=n+1
+				first=first+1
+			if n<as_u64(dst.len): dst[as_u32(n)]=10
+			n=n+1
+		at=g3_values_next_line(end:, size: src.len)
+	return n
+
+// Fixed-size output has a zero tail. Baked builds publish an empty shader.
+@export_abi
+pub fn g3_kept(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let count=g3_keep(src:, edit dst:)
+	if count<as_u64(dst.len):
+		for i in as_u32(count)..<dst.len:
+			dst[i]=0
+	return count
+
+@export_abi
+pub fn g3_shader(src: Slice[u8], baked: bool, edit dst: Slice[u8]) -> u64:
+	if baked: return 0
+	return g3_kept(src:, edit dst:)

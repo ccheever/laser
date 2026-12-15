@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+widget.lsrk	4	1	ct_rem(x: now, unit_size: CT_DAY)<0.0	false	refused	16	if ct_rem(x: now, unit_size: CT_DAY)<0.0: days=days-1.0
+widget.lsrk	4	1	ct_rem(x: now, unit_size: CT_DAY)<0.0	true	refused	17	if ct_rem(x: now, unit_size: CT_DAY)<0.0: days=days-1.0
+widget.lsrk	4	1	<	<=	refused	16	if ct_rem(x: now, unit_size: CT_DAY)<0.0: days=days-1.0
+widget.lsrk	4	2	-	+	refused	14	if ct_rem(x: now, unit_size: CT_DAY)<0.0: days=days-1.0
+widget.lsrk	11	1	j<n	false	refused	12	while j<n:
+widget.lsrk	11	1	<	<=	refused	6	while j<n:
+widget.lsrk	12	1	>=	>	refused	15	if ct_time(code: codes[j], offset: s.offset, today:)>=date: break
+widget.lsrk	12	1	ct_time(code: codes[j], offset: s.offset, today:)>=date	false	refused	14	if ct_time(code: codes[j], offset: s.offset, today:)>=date: break
+widget.lsrk	12	1	ct_time(code: codes[j], offset: s.offset, today:)>=date	true	refused	11	if ct_time(code: codes[j], offset: s.offset, today:)>=date: break
+widget.lsrk	13	3	1	0	refused	30	j+=1
+widget.lsrk	14	1	<	<=	refused	1	for k in j..<j+2:
+widget.lsrk	14	2	+	-	refused	11	for k in j..<j+2:
+widget.lsrk	14	3	2	3	refused	13	for k in j..<j+2:
+widget.lsrk	15	1	k>=n	true	refused	9	if k>=n: break
+widget.lsrk	15	1	>=	>	refused	16	if k>=n: break
+widget.lsrk	15	1	k>=n	false	refused	14	if k>=n: break
+widget.lsrk	22	3	6	7	refused	17	let s=ct_station(i: 6)
+widget.lsrk	24	3	2	1	refused	17	let n=ct_departures(edit codes:, i: 6, direction: 2, now:, today:)
+widget.lsrk	24	3	6	7	refused	14	let n=ct_departures(edit codes:, i: 6, direction: 2, now:, today:)
+widget.lsrk	24	3	6	5	refused	15	let n=ct_departures(edit codes:, i: 6, direction: 2, now:, today:)
+widget.lsrk	24	3	2	3	SURVIVED	6	let n=ct_departures(edit codes:, i: 6, direction: 2, now:, today:)
+widget.lsrk	29	1	<	<=	refused	1	for row in 0..<20:
+widget.lsrk	30	3	3	2	refused	15	let _=ct_tag(edit b:, edit w:, v: 3)
+widget.lsrk	34	3	4	5	refused	17	let _=ct_tag(edit b:, edit w:, v: 4)
+widget.lsrk	34	3	4	3	refused	14	let _=ct_tag(edit b:, edit w:, v: 4)
+widget.lsrk	36	3	0	1	refused	8	let _=ct_tag(edit b:, edit w:, v: 0)
+widget.lsrk	38	3	0	1	refused	12	let _=ct_tag(edit b:, edit w:, v: 0)
+widget.lsrk	41	1	false	true	refused	18	var changed=false
+widget.lsrk	42	1	<	<=	refused	9	while cursor<n:
+widget.lsrk	42	1	cursor<n	false	refused	16	while cursor<n:
+widget.lsrk	43	2	+	-	refused	7	let next=ct_time(code: codes[cursor], offset: s.offset, today:)+1.0
+widget.lsrk	44	3	1	2	refused	17	cursor+=1
+widget.lsrk	45	1	next!=date	true	refused	19	if next!=date:
+widget.lsrk	45	1	next!=date	false	refused	12	if next!=date:
+widget.lsrk	45	1	!=	==	refused	11	if next!=date:
+widget.lsrk	47	1	true	false	refused	15	changed=true
+widget.lsrk	49	1	not changed	false	refused	11	if not changed: break
+widget.lsrk	49	1	not changed	true	refused	12	if not changed: break
+widget.lsrk	49	1	not	(removed)	refused	8	if not changed: break
+widget.lsrk	51	1	true	false	refused	18	return true

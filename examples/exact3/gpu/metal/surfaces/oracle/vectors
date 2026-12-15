@@ -1,0 +1,268 @@
+gm_surfaces_unseen(present: false, console: false, asleep: false)==1
+gm_test_claim(count: 0, exclusive: false, host: false, main: false, code: 0, n: 1, e: false, left: 0, busy: false)
+gm_test_claim(count: 1, exclusive: false, host: false, main: false, code: 0, n: 2, e: false, left: 1, busy: false)
+gm_test_claim(count: 2, exclusive: false, host: false, main: false, code: 0, n: 3, e: false, left: 2, busy: false)
+gm_surfaces_unseen(present: true, console: false, asleep: false)==2
+gm_test_claim(count: 0, exclusive: false, host: true, main: false, code: 0, n: 1, e: true, left: 0, busy: false)
+gm_test_claim(count: 1, exclusive: false, host: true, main: false, code: 1, n: 1, e: false, left: 1, busy: false)
+gm_test_claim(count: 2, exclusive: false, host: true, main: false, code: 1, n: 2, e: false, left: 2, busy: false)
+gm_surfaces_unseen(present: false, console: true, asleep: false)==1
+gm_test_claim(count: 0, exclusive: false, host: false, main: true, code: 0, n: 1, e: false, left: 0, busy: false)
+gm_test_claim(count: 1, exclusive: false, host: false, main: true, code: 0, n: 2, e: false, left: 1, busy: false)
+gm_test_claim(count: 2, exclusive: false, host: false, main: true, code: 0, n: 3, e: false, left: 2, busy: false)
+gm_surfaces_unseen(present: true, console: true, asleep: false)==0
+gm_test_claim(count: 0, exclusive: false, host: true, main: true, code: 2, n: 0, e: false, left: 0, busy: false)
+gm_test_claim(count: 1, exclusive: false, host: true, main: true, code: 1, n: 1, e: false, left: 1, busy: false)
+gm_test_claim(count: 2, exclusive: false, host: true, main: true, code: 1, n: 2, e: false, left: 2, busy: false)
+gm_surfaces_unseen(present: false, console: false, asleep: true)==1
+gm_test_claim(count: 0, exclusive: true, host: false, main: false, code: 1, n: 0, e: true, left: 0, busy: true)
+gm_test_claim(count: 1, exclusive: true, host: false, main: false, code: 1, n: 1, e: true, left: 1, busy: true)
+gm_test_claim(count: 2, exclusive: true, host: false, main: false, code: 1, n: 2, e: true, left: 2, busy: true)
+gm_surfaces_unseen(present: true, console: false, asleep: true)==2
+gm_test_claim(count: 0, exclusive: true, host: true, main: false, code: 1, n: 0, e: true, left: 0, busy: true)
+gm_test_claim(count: 1, exclusive: true, host: true, main: false, code: 1, n: 1, e: true, left: 1, busy: true)
+gm_test_claim(count: 2, exclusive: true, host: true, main: false, code: 1, n: 2, e: true, left: 2, busy: true)
+gm_surfaces_unseen(present: false, console: true, asleep: true)==1
+gm_test_claim(count: 0, exclusive: true, host: false, main: true, code: 1, n: 0, e: true, left: 0, busy: true)
+gm_test_claim(count: 1, exclusive: true, host: false, main: true, code: 1, n: 1, e: true, left: 1, busy: true)
+gm_test_claim(count: 2, exclusive: true, host: false, main: true, code: 1, n: 2, e: true, left: 2, busy: true)
+gm_surfaces_unseen(present: true, console: true, asleep: true)==3
+gm_test_claim(count: 0, exclusive: true, host: true, main: true, code: 1, n: 0, e: true, left: 0, busy: true)
+gm_test_claim(count: 1, exclusive: true, host: true, main: true, code: 1, n: 1, e: true, left: 1, busy: true)
+gm_test_claim(count: 2, exclusive: true, host: true, main: true, code: 1, n: 2, e: true, left: 2, busy: true)
+gm_surfaces_visible(enabled: false, w: 0, h: 0)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 4, hosted: false)==false
+gm_surfaces_visible(enabled: false, w: 0, h: 3)==false
+gm_surfaces_extent(width: 0, height: 3, maximum: 4, hosted: false)==false
+gm_surfaces_visible(enabled: false, w: 4, h: 0)==false
+gm_surfaces_extent(width: 4, height: 0, maximum: 4, hosted: false)==false
+gm_surfaces_visible(enabled: false, w: 4, h: 3)==false
+gm_surfaces_extent(width: 4, height: 3, maximum: 4, hosted: false)==true
+gm_surfaces_visible(enabled: false, w: 4, h: 4)==false
+gm_surfaces_extent(width: 4, height: 4, maximum: 4, hosted: false)==true
+gm_surfaces_visible(enabled: false, w: 5, h: 1)==false
+gm_surfaces_extent(width: 5, height: 1, maximum: 4, hosted: false)==false
+gm_surfaces_visible(enabled: false, w: 1, h: 5)==false
+gm_surfaces_extent(width: 1, height: 5, maximum: 4, hosted: false)==false
+gm_surfaces_visible(enabled: false, w: 3, h: 2)==false
+gm_surfaces_extent(width: 3, height: 2, maximum: 4, hosted: false)==true
+gm_surfaces_visible(enabled: false, w: 4294967295, h: 2)==false
+gm_surfaces_extent(width: 4294967295, height: 2, maximum: 4, hosted: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: false)==true
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 2, target: 2, hosted: false, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 0, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 3, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 4, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 5, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 254, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 255, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 5, h: 3, n: 0, code: 0, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 5, h: 3, n: 3, code: 0, next: 3)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 5, h: 3, n: 4, code: 0, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 5, h: 3, n: 5, code: 0, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 5, h: 3, n: 254, code: 0, next: 254)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 5, h: 3, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4, n: 0, code: 0, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4, n: 3, code: 0, next: 3)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4, n: 4, code: 0, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4, n: 5, code: 0, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4, n: 254, code: 0, next: 254)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4, n: 255, code: 0, next: 255)
+gm_test_acquire(same: false, seeded: false, hosted: false, w: 4, h: 3, n: 0, code: 0, next: 0)
+gm_test_acquire(same: false, seeded: false, hosted: false, w: 4, h: 3, n: 3, code: 0, next: 3)
+gm_test_acquire(same: false, seeded: false, hosted: false, w: 4, h: 3, n: 4, code: 0, next: 4)
+gm_test_acquire(same: false, seeded: false, hosted: false, w: 4, h: 3, n: 5, code: 0, next: 5)
+gm_test_acquire(same: false, seeded: false, hosted: false, w: 4, h: 3, n: 254, code: 0, next: 254)
+gm_test_acquire(same: false, seeded: false, hosted: false, w: 4, h: 3, n: 255, code: 0, next: 255)
+gm_test_acquire(same: false, seeded: true, hosted: false, w: 3, h: 2, n: 0, code: 0, next: 0)
+gm_test_acquire(same: false, seeded: true, hosted: false, w: 3, h: 2, n: 3, code: 0, next: 3)
+gm_test_acquire(same: false, seeded: true, hosted: false, w: 3, h: 2, n: 4, code: 0, next: 4)
+gm_test_acquire(same: false, seeded: true, hosted: false, w: 3, h: 2, n: 5, code: 0, next: 5)
+gm_test_acquire(same: false, seeded: true, hosted: false, w: 3, h: 2, n: 254, code: 0, next: 254)
+gm_test_acquire(same: false, seeded: true, hosted: false, w: 3, h: 2, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 0, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 3, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 4, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 5, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 254, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 255, code: 3, next: 0)
+gm_surfaces_visible(enabled: true, w: 0, h: 0)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 4, hosted: true)==true
+gm_surfaces_visible(enabled: true, w: 0, h: 3)==false
+gm_surfaces_extent(width: 0, height: 3, maximum: 4, hosted: true)==true
+gm_surfaces_visible(enabled: true, w: 4, h: 0)==false
+gm_surfaces_extent(width: 4, height: 0, maximum: 4, hosted: true)==true
+gm_surfaces_visible(enabled: true, w: 4, h: 3)==true
+gm_surfaces_extent(width: 4, height: 3, maximum: 4, hosted: true)==true
+gm_surfaces_visible(enabled: true, w: 4, h: 4)==true
+gm_surfaces_extent(width: 4, height: 4, maximum: 4, hosted: true)==true
+gm_surfaces_visible(enabled: true, w: 5, h: 1)==true
+gm_surfaces_extent(width: 5, height: 1, maximum: 4, hosted: true)==false
+gm_surfaces_visible(enabled: true, w: 1, h: 5)==true
+gm_surfaces_extent(width: 1, height: 5, maximum: 4, hosted: true)==false
+gm_surfaces_visible(enabled: true, w: 3, h: 2)==true
+gm_surfaces_extent(width: 3, height: 2, maximum: 4, hosted: true)==true
+gm_surfaces_visible(enabled: true, w: 4294967295, h: 2)==true
+gm_surfaces_extent(width: 4294967295, height: 2, maximum: 4, hosted: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 5, h: 3, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4, h: 4, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 3, h: 2, width: 4, height: 3, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 1, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 1, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 0, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 0, height: 3, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 1, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 1, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 0, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 3, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 4, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 5, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 254, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 255, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 5, h: 3, n: 0, code: 1, next: 1)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 5, h: 3, n: 3, code: 1, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 5, h: 3, n: 4, code: 2, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 5, h: 3, n: 5, code: 2, next: 6)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 5, h: 3, n: 254, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 5, h: 3, n: 255, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4, n: 0, code: 1, next: 1)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4, n: 3, code: 1, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4, n: 4, code: 2, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4, n: 5, code: 2, next: 6)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4, n: 254, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4, n: 255, code: 2, next: 255)
+gm_test_acquire(same: false, seeded: false, hosted: true, w: 4, h: 3, n: 0, code: 0, next: 0)
+gm_test_acquire(same: false, seeded: false, hosted: true, w: 4, h: 3, n: 3, code: 0, next: 3)
+gm_test_acquire(same: false, seeded: false, hosted: true, w: 4, h: 3, n: 4, code: 0, next: 4)
+gm_test_acquire(same: false, seeded: false, hosted: true, w: 4, h: 3, n: 5, code: 0, next: 5)
+gm_test_acquire(same: false, seeded: false, hosted: true, w: 4, h: 3, n: 254, code: 0, next: 254)
+gm_test_acquire(same: false, seeded: false, hosted: true, w: 4, h: 3, n: 255, code: 0, next: 255)
+gm_test_acquire(same: false, seeded: true, hosted: true, w: 3, h: 2, n: 0, code: 0, next: 0)
+gm_test_acquire(same: false, seeded: true, hosted: true, w: 3, h: 2, n: 3, code: 0, next: 3)
+gm_test_acquire(same: false, seeded: true, hosted: true, w: 3, h: 2, n: 4, code: 0, next: 4)
+gm_test_acquire(same: false, seeded: true, hosted: true, w: 3, h: 2, n: 5, code: 0, next: 5)
+gm_test_acquire(same: false, seeded: true, hosted: true, w: 3, h: 2, n: 254, code: 0, next: 254)
+gm_test_acquire(same: false, seeded: true, hosted: true, w: 3, h: 2, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 0, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 3, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 4, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 5, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 254, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 255, code: 3, next: 0)

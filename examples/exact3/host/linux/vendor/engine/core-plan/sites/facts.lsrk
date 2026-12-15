@@ -1,0 +1,183 @@
+// Fixed-width site projections. See NOTES.md for the table contract.
+// Style ordinals have bit 16 set so no property aliases a style.
+const CP_SITES_STYLE: u32=65536
+const CP_SITES_TAG: u32=33
+const CP_SITES_ROLE: u32=21
+const CP_SITES_TYPE: u32=15
+const CP_SITES_X: u32=65569
+const CP_SITES_Y: u32=65570
+const CP_SITES_DIR: u32=65578
+const CP_SITES_HEIGHT: u32=65537
+const CP_SITES_POSITION: u32=65559
+const CP_SITES_WORDS: Slice[u8]=b"hidden visible scroll auto clip tabpanel header section textarea fixed content dialog sticky table caption thead tbody tfoot tr th td button progress file select range date time datetime-local radio switch ltr rtl list paragraph blockquote relative flex-start start normal flex row dl dd style.visibility terminal "
+
+// 0 means an unrelated word. Exact matching also rejects embedded NULs.
+@export_abi
+pub fn cp_sites_word(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return CP_SITES_NONE
+	let words=CP_SITES_WORDS
+	var start: u32=0
+	var id: u32=1
+	for i in 0..<words.len:
+		if words[i]==32:
+			if i-start==s.len and words.eq_at(start,s): return id
+			id+=1
+			start=i+1
+	return 0
+
+fn cp_sites_node(p: Slice[u32], id: u32) -> u32:
+	return p[1]+10*id
+
+fn cp_sites_binding(p: Slice[u32], id: u32) -> u32:
+	return p[3]+15*id
+
+fn cp_sites_region(p: Slice[u32], arm: u32) -> u32:
+	return p[7]+3*p[p[5]+arm]
+
+fn cp_sites_opt(id,count: u32) -> bool:
+	return id==CP_SITES_NONE or id<count
+
+fn cp_sites_span(start,n,count: u32) -> bool:
+	return start<=count and n<=count-start
+
+fn cp_sites_pair(p: Slice[u32], at: u32) -> bool:
+	return cp_sites_opt(id: p[at], count: p[0]) and cp_sites_opt(id: p[at+1], count: p[4])
+
+fn cp_sites_valid(p: Slice[u32], bytes: u32) -> bool:
+	facets fuel
+	if p.len<26: return false
+	let strides=b"\x0a\x0f\x01\x03\x01\x03\x02\x03\x01\x01\x01"
+	for i in 0..<strides.len:
+		let at=p[2*i+1]
+		if at<26 or at>p.len or p[2*i]>(p.len-at)/as_u32(strides[i]): return false
+	if p[22]>1 or p[25]>1 or not cp_sites_opt(id: p[24], count: p[20]): return false
+	let nn=p[0]
+	for i in 0..<nn:
+		let n=cp_sites_node(p:,id: i)
+		if not cp_sites_pair(p:,at: n) or p[n+2]>255: return false
+		if not cp_sites_span(start:p[n+3],n:p[n+4],count:p[2]): return false
+		if not cp_sites_span(start:p[n+5],n:p[n+6],count:p[16]): return false
+		if p[n+7]>1 or p[n+8]>1 or p[n+9]>1: return false
+	let nb=p[2]
+	for i in 0..<nb:
+		let b=cp_sites_binding(p:,id:i)
+		if p[b]>131071 or p[b+1]>1 or not cp_sites_opt(id:p[b+2],count:p[23]): return false
+		if p[b+3]>46 or p[b+4]>1 or p[b+5]>5: return false
+		if not cp_sites_span(start:p[b+8],n:p[b+9],count:bytes): return false
+		if p[b+10]>302 or p[b+11]>302 or p[b+12]>2 or p[b+13]>3 or p[b+14]>1: return false
+	let na=p[4]
+	for i in 0..<na:
+		if p[p[5]+i]>=p[6]: return false
+	let nr=p[6]
+	for i in 0..<nr:
+		let r=p[7]+3*i
+		if not cp_sites_pair(p:,at:r) or p[r+2]>2: return false
+	let nd=p[8]
+	for i in 0..<nd:
+		if p[p[9]+i]>=na: return false
+	let nu=p[10]
+	for i in 0..<nu:
+		let u=p[11]+3*i
+		if not cp_sites_pair(p:,at:u) or p[u+2]>=nd: return false
+	let nf=p[12]
+	for i in 0..<nf:
+		let f=p[13]+2*i
+		if not cp_sites_opt(id:p[f],count:na) or p[f+1]>=nu: return false
+	let ns=p[14]
+	for i in 0..<ns:
+		let sl=p[15]+3*i
+		if not cp_sites_pair(p:,at:sl) or p[sl+2]>=nd: return false
+	let nh=p[16]
+	for i in 0..<nh:
+		if p[p[17]+i]>91: return false
+	let nt=p[18]
+	for i in 0..<nt:
+		if p[p[19]+i]>1: return false
+	let nv=p[20]
+	for i in 0..<nv:
+		if p[p[21]+i]>3: return false
+	return true
+
+fn cp_sites_component(p: Slice[u32], r: u32) -> bool:
+	facets fuel
+	let nd=p[8]
+	for i in 0..<nd:
+		if cp_sites_region(p:,arm:p[p[9]+i])==r: return true
+	let nf=p[12]
+	for i in 0..<nf:
+		let a=p[p[13]+2*i]
+		if a!=CP_SITES_NONE and cp_sites_region(p:,arm:a)==r: return true
+	return false
+
+fn cp_sites_enclosing_row(p: Slice[u32], n: u32) -> u32:
+	facets fuel
+	if p[n]!=CP_SITES_NONE: return p[n]
+	var arm=p[n+1]
+	let limit=p[4]
+	for step in 0..<limit:
+		if arm==CP_SITES_NONE: break
+		let r=cp_sites_region(p:,arm:)
+		if p[r]!=CP_SITES_NONE: return p[r]
+		arm=p[r+1]
+	return CP_SITES_NONE
+
+fn cp_sites_last(p: Slice[u32], n,key: u32, written: bool) -> u32:
+	facets fuel
+	var i=p[n+4]
+	while i>0:
+		i-=1
+		let b=cp_sites_binding(p:,id:p[n+3]+i)
+		if p[b]==key and (not written or p[b+1]==1): return b
+	return CP_SITES_NONE
+
+fn cp_sites_literal_prop(p: Slice[u32], n,key: u32) -> u32:
+	let b=cp_sites_last(p:,n:,key:,written:false)
+	if b==CP_SITES_NONE: return CP_SITES_NONE
+	return p[b+2]
+
+fn cp_sites_literal(p: Slice[u32], n,key: u32) -> u32:
+	let b=cp_sites_last(p:,n:,key:,written:false)
+	if b==CP_SITES_NONE: return 0
+	return p[b+3]
+
+fn cp_sites_has(p: Slice[u32], n,key: u32) -> bool:
+	return cp_sites_last(p:,n:,key:,written:false)!=CP_SITES_NONE
+
+fn cp_sites_event(p: Slice[u32], n,kind: u32) -> bool:
+	facets fuel
+	let count=p[n+6]
+	for i in 0..<count:
+		if p[p[17]+p[n+5]+i]==kind: return true
+	return false
+
+fn cp_sites_bit(yes: bool) -> u32:
+	if yes: return 1
+	return 0
+
+// The display provider returns node ids. Build the membership set in the
+// caller's site facts once for the inspection and share it across queries.
+@export_abi
+pub fn cp_sites_promote(ids: Slice[u32], bytes: u32, edit p: Slice[u32]) -> u32:
+	facets fuel
+	if not cp_sites_valid(p:,bytes:): return 1
+	for i in 0..<ids.len:
+		if ids[i]>=p[0]: return 1
+	let nn=p[0]
+	for i in 0..<nn: p[cp_sites_node(p:,id:i)+9]=0
+	for i in 0..<ids.len: p[cp_sites_node(p:,id:ids[i])+9]=1
+	return 0
+
+// Fold evaluator completion rows. Zero denotes an open domain, 1 a
+// closed domain of fixed values and 2 a domain containing a theme token.
+@export_abi
+pub fn cp_sites_domain(closed: bool, themed: Slice[u32]) -> u32:
+	facets fuel
+	if not closed: return 0
+	for i in 0..<themed.len:
+		if themed[i]!=0: return 2
+	return 1
+
+@export_abi
+pub fn cp_sites_report(prior: bool, flags: u32) -> bool:
+	return prior or (flags&4)!=0

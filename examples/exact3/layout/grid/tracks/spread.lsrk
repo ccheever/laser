@@ -1,0 +1,190 @@
+const GD_SPREAD_SCAN: u32=0
+const GD_SPREAD_PREPARE: u32=1
+const GD_SPREAD_DISTRIBUTE: u32=2
+const GD_TARGET_AFFECTED: u32=0
+const GD_TARGET_OTHER: u32=1
+const GD_TARGET_PREFERRED: u32=2
+const GD_TARGET_BEYOND: u32=3
+
+record GdSpreadEntry:
+	size: i32
+	cap: i32
+	beyond: i32
+	weight: GdWide
+	room: i64
+	increase: i64
+	affected: bool
+	preferred: bool
+
+record GdSpreadDraft:
+	info: GdSpread
+	group: u64
+	first: u32
+	end: u32
+	cursor: u32
+	flexible: bool
+	space: i64
+	affected: u32
+	factor_sum: GdWide
+	weight: GdWide
+	next_weight: GdWide
+	prefix: GdWide
+	distributed: i64
+	applied: i64
+	targets: u32
+	phase: u32
+
+// One call visits at most one row. status is refused, continue or done.
+// A proposal of kind 1 seeds an absent limit. Kind 2 keeps the maximum.
+record GdSpreadAction:
+	status: u32
+	visits: u32
+	kind: u32
+	index: u32
+	value: i64
+
+fn gd_spread_new(range: GdRange, stage: u32, target, gap: i32, flexible: bool, group, slot: u32) -> GdSpreadDraft:
+	let info=GdSpread(slot:, stage:, group:)
+	var space=as_i64(target)
+	if range.end>range.start:
+		space=space-as_i64(gap)*as_i64(range.end-range.start-1)
+	let zero=gd_track_wide(0)
+	return GdSpreadDraft(info:, group: as_u64(group), first: range.start, end: range.end, cursor: 0, flexible:, space:, affected: 0, factor_sum: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: GD_TARGET_AFFECTED, phase: GD_SPREAD_SCAN)
+
+fn gd_spread_add(a,b: GdWide) -> GdWide:
+	return gd_track_limbs(lu_plus(a: gd_track_bits(a), b: gd_track_bits(b)))
+
+fn gd_spread_scan(s: GdSpreadDraft, t: GdTrack, track_group: u64) -> GdSpreadEntry:
+	let info=s.info
+	let stage=info.stage
+	let spanning=s.end-s.first>1
+	let affected=gd_intrinsic_stage_affected(stage:, t:, flexible: s.flexible, spanning:)
+	let size=gd_intrinsic_stage_size(stage:, track: t)
+	var cap=gd_track_fit(t)
+	if gd_intrinsic_stage_grows_base(stage) or (spanning and track_group!=s.group):
+		if t.has_limit!=0: cap=gd_track_min(a: cap, b: t.limit)
+	let beyond=gd_track_beyond(stage:, track: t)
+	var weight=gd_track_wide(1)
+	if s.flexible: weight=gd_track_weight(t)
+	let preferred=gd_intrinsic_stage_preferred(stage:, max_tag: t.max_tag)
+	return GdSpreadEntry(size:, cap:, beyond:, weight:, room: 0, increase: 0, affected:, preferred:)
+
+fn gd_spread_weight_for(s: GdSpreadDraft, entry: GdSpreadEntry) -> GdWide:
+	let factors=s.factor_sum
+	let w=entry.weight
+	if s.flexible and (factors.hi<0 or (factors.hi==0 and factors.lo<GD_ONE_FR)):
+		// Signed i128 arithmetic. Carry the low product into the high
+		// limb before adding the deficit, even for a negative weight.
+		let n=as_u64(s.affected)
+		let low=lu_product(a: w.lo, b: n)
+		let product=LuWide(hi: low.hi+%(as_u64(w.hi)*%n), lo: low.lo)
+		let deficit=lu_minus(a: lu_wide(GD_ONE_FR), b: gd_track_bits(factors))
+		return gd_track_limbs(lu_plus(a: product, b: deficit))
+	return w
+
+fn gd_spread_prepare(edit s: GdSpreadDraft, edit e: GdSpreadEntry) -> void:
+	var cap: i32=0
+	if s.targets==GD_TARGET_AFFECTED and e.affected: cap=e.cap
+	if s.targets==GD_TARGET_OTHER and not e.affected and not s.flexible: cap=e.cap
+	if s.targets==GD_TARGET_PREFERRED and e.affected and e.preferred: cap=e.beyond
+	if s.targets==GD_TARGET_BEYOND and e.affected: cap=e.beyond
+	e.room=as_i64(cap)-as_i64(e.size)-e.increase
+	if e.room>0:
+		s.next_weight=gd_spread_add(a: s.next_weight, b: gd_spread_weight_for(s:, entry: e))
+	else:
+		e.room=0
+
+fn gd_spread_distribute(edit s: GdSpreadDraft, edit e: GdSpreadEntry, edit action: GdSpreadAction) -> void:
+	facets fuel
+	if e.room==0: return
+	let w=gd_spread_weight_for(s:, entry: e)
+	if w.hi==0 and w.lo==0: return
+	s.prefix=gd_spread_add(a: s.prefix, b: w)
+	let end=gd_share(total: s.space, weight: s.prefix, denominator: s.weight)
+	var increase=end-s.distributed
+	if increase>e.room: increase=e.room
+	s.distributed=end
+	e.room=e.room-increase
+	e.increase=e.increase+increase
+	s.applied=s.applied+increase
+	if e.room>0: s.next_weight=gd_spread_add(a: s.next_weight, b: w)
+	if increase>0:
+		action.kind=2
+		action.value=as_i64(e.size)+e.increase
+
+fn gd_spread_finish_round(edit s: GdSpreadDraft) -> bool:
+	s.space=s.space-s.applied
+	s.applied=0
+	if s.space<=0 or s.affected==0: return true
+	s.cursor=0
+	s.prefix=gd_track_wide(0)
+	s.distributed=0
+	let w=s.next_weight
+	s.weight=w
+	s.next_weight=gd_track_wide(0)
+	if s.phase==GD_SPREAD_SCAN:
+		s.phase=GD_SPREAD_PREPARE
+		return false
+	if w.hi>0 or (w.hi==0 and w.lo!=0):
+		s.phase=GD_SPREAD_DISTRIBUTE
+		return false
+	if s.targets==GD_TARGET_BEYOND: return true
+	s.targets=s.targets+1
+	s.phase=GD_SPREAD_PREPARE
+	return false
+
+fn gd_spread_needs_track(s: GdSpreadDraft) -> bool:
+	let info=s.info
+	if s.phase!=GD_SPREAD_SCAN or s.first+s.cursor>=s.end: return false
+	return s.space>0 or not gd_intrinsic_stage_grows_base(info.stage)
+
+fn gd_spread_advance(edit s: GdSpreadDraft, t: GdTrack, track_group: u64, edit entries: Arena[GdSpreadEntry], capacity: u32) -> GdSpreadAction:
+	facets fuel
+	let info=s.info
+	let index=s.first+s.cursor
+	var action=GdSpreadAction(status: 2, visits: 0, kind: 0, index:, value: 0)
+	let grows=gd_intrinsic_stage_grows_base(info.stage)
+	if s.space<=0 and (grows or s.phase!=GD_SPREAD_SCAN): return action
+	if index==s.end:
+		if not gd_spread_finish_round(edit s:): action.status=1
+		return action
+	let pos=s.cursor
+	if s.phase==GD_SPREAD_SCAN:
+		let e=gd_spread_scan(s:, t:, track_group:)
+		if pos>=capacity or not entries.push(e):
+			action.status=0
+			return action
+		s.space=s.space-as_i64(e.size)
+		if e.affected:
+			s.affected=s.affected+1
+			s.factor_sum=gd_spread_add(a: s.factor_sum, b: e.weight)
+		if not grows:
+			action.visits=1
+			if e.affected and t.has_limit==0:
+				action.kind=1
+				action.value=as_i64(t.base)
+	else:
+		var entry=entries.at(pos)
+		if s.phase==GD_SPREAD_PREPARE:
+			let _=gd_spread_prepare(edit s:, edit e: entry)
+		else:
+			let _=gd_spread_distribute(edit s:, edit e: entry, edit action:)
+		entries[pos]=entry
+	s.cursor=s.cursor+1
+	action.status=1
+	return action
+
+fn gd_spread_publish(a: GdSpreadAction, edit plan: GdPlannedTracks, edit cells: Arena[GdPlanCell]) -> bool:
+	if a.kind==1: return gd_planned_tracks_or_insert(edit plan:, index: a.index, value: a.value, edit cells:)
+	if a.kind==2: return gd_planned_tracks_max_insert(edit plan:, index: a.index, value: a.value, edit cells:)
+	return a.status!=0
+
+fn gd_spread_step(edit s: GdSpreadDraft, tracks: Arena[GdTrack], edit plan: GdPlannedTracks, edit cells: Arena[GdPlanCell], edit entries: Arena[GdSpreadEntry]) -> GdSpreadAction:
+	facets fuel
+	if s.first>s.end or s.end>tracks.len or s.end>cells.len or plan.generation==0:
+		return GdSpreadAction(status: 0, visits: 0, kind: 0, index: 0, value: 0)
+	var t=gd_track_collapsed()
+	if gd_spread_needs_track(s): t=tracks.at(s.first+s.cursor)
+	let action=gd_spread_advance(edit s:, t:, track_group: as_u64(t.growing_limit_group), edit entries:, capacity: tracks.len)
+	let _=gd_spread_publish(a: action, edit plan:, edit cells:)
+	return action

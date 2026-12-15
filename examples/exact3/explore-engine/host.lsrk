@@ -1,0 +1,264 @@
+// Shown controls are indexed by name. The two sender buttons are the only
+// exceptions to the numbered naming scheme.
+@export_abi
+pub fn ee_action(action: u32, refuse, second: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if action>65535: return 0
+	if action==0:
+		if second:
+			if refuse: return ee_copy(edit dst:, text: b"ask-again-refusing")
+			return ee_copy(edit dst:, text: b"Ask again")
+		if not refuse: return ee_copy(edit dst:, text: b"Ask")
+	if dst.len<12: return 0
+	dst[0]=97
+	let n=base_padded(x: as_u64(action), hex: false, upper: false, width: 0, at: 1, edit dst:)
+	if refuse: return ee_append(edit dst:, pos: as_u32(n), s: b"-true")
+	return ee_append(edit dst:, pos: as_u32(n), s: b"-false")
+
+@export_abi
+pub fn ee_timer_name(failed, refuse: bool, edit dst: Slice[u8]) -> u32:
+	var p=ee_append(edit dst:, pos: 0, s: b"timer-")
+	if failed:
+		p=ee_append(edit dst:, pos: p, s: b"true-")
+	else:
+		p=ee_append(edit dst:, pos: p, s: b"false-")
+	if refuse: return ee_append(edit dst:, pos: p, s: b"true")
+	return ee_append(edit dst:, pos: p, s: b"false")
+
+// Clock words contain activity (running=0), arm presence, raw due bits,
+// and displayed serial. A suspended poll cannot consume an arm.
+@export_abi
+pub fn ee_activity(edit clock: Slice[u64], suspended: bool, verdict: u32) -> bool:
+	if clock.len<4: return false
+	if verdict==0:
+		clock[0]=0
+		if suspended: clock[0]=1
+	return clock[0]!=0
+
+@export_abi
+pub fn ee_timer(edit clock: Slice[u64], present: bool, due, serial: u64) -> bool:
+	if clock.len<4: return false
+	if clock[0]!=0: return false
+	let fresh=present and (clock[1]==0 or clock[2]!=due or clock[3]!=serial)
+	clock[1]=0
+	if present:
+		clock[1]=1
+		clock[2]=due
+		clock[3]=serial
+	return fresh
+
+@export_abi
+pub fn ee_holds(due, serial, saved, id: u64) -> bool:
+	return f64_from_bits(due)==f64_from_bits(saved) and serial==id
+
+@export_abi
+pub fn ee_configure(clock: Slice[u64], current: bool) -> bool:
+	return clock.len>=4 and clock[0]==0 and current
+
+// Fixed Plan record of two numbers and two booleans. Keep all 64 bits
+// until conversion. Preserve the low sticky bit on large sequence numbers.
+@export_abi
+pub fn ee_reply(value: i64, sequence: u64, failed, refuse: bool, edit dst: Slice[u8]) -> u32:
+	if dst.len<27: return 0
+	for i in 0..<27:
+		dst[i]=0
+	dst[0]=7
+	dst[1]=4
+	var payload=i64_to_f64(value)
+	if failed: payload=0.0
+	var seq=i64_to_f64(as_i64(sequence))
+	if (sequence>>63)!=0:
+		seq=i64_to_f64(as_i64((sequence>>1)|(sequence&1)))*2.0
+	let a=f64_to_bits(payload)
+	let b=f64_to_bits(seq)
+	for i in 0..<8:
+		dst[6+i]=as_u8(a>>(i*8))
+		dst[15+i]=as_u8(b>>(i*8))
+	dst[23]=1
+	if failed: dst[24]=1
+	dst[25]=1
+	if refuse: dst[26]=1
+	return 27
+
+@export_abi
+pub fn ee_content(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var count: u32=0
+	for i in 0..<s.len:
+		if s[i]==47: count+=1
+	return count==3
+
+fn ee_integral(text: Slice[u8], edit values: Slice[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: text, single: false, edit dst: tmp.as_mut_slice())!=0: return false
+	let x=f64_from_bits(tmp[0])
+	if not (x>=-9223372036854775808.0 and x<9223372036854775808.0): return false
+	let value=f64_to_i64_sat(x)
+	if i64_to_f64(value)!=x: return false
+	values[at]=as_u64(value)
+	return true
+
+@export_abi
+pub fn ee_state(s: Slice[u8], edit values: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if values.len<3 or not ee_content(s): return false
+	var start: u32=0
+	var n: u32=0
+	for i in 0..<s.len:
+		if s[i]!=47: continue
+		if not ee_integral(text: s.tail(start).take(i-start), edit values:, at: n): return false
+		n+=1
+		start=i+1
+	return true
+
+@export_abi
+pub fn ee_slot(name, text: Slice[u8], edit pair: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if name.len<2 or name[0]!=112 or pair.len<2: return false
+	if base_integer(s: name.tail(1), is_signed: false, edit dst: pair)!=0 or pair[0]>65535: return false
+	return ee_integral(text:, edit values: pair, at: 1)
+
+@export_abi
+pub fn ee_serial(text: Slice[u8], edit dst: Slice[u64]) -> u32:
+	if text.len<6 or not text.eq_at(0, b"timer:"): return 0
+	if base_integer(s: text.tail(6), is_signed: false, edit dst:)!=0: return 2
+	return 1
+
+// Node directory for a single shown revision. Two header words count
+// entries and UTF-8 bytes. Each entry stores start, length and node.
+// A duplicate name replaces its node without consuming either loan.
+// As in the ticket directory, the binary expansion of the count
+// partitions the dense prefix into independently searchable runs.
+fn ee_node_cmp(r: Slice[u32], bytes: Slice[u8], a, b: u32) -> i32:
+	let i=3*a
+	let j=3*b
+	return base_compare(a: bytes.tail(r[i]).take(r[i+1]), b: bytes.tail(r[j]).take(r[j+1]))
+
+fn ee_node_swap(edit r: Slice[u32], a, b: u32) -> bool:
+	for i in 0..<3:
+		let x=r[3*a+i]
+		r[3*a+i]=r[3*b+i]
+		r[3*b+i]=x
+	return true
+
+fn ee_node_sink(edit r: Slice[u32], bytes: Slice[u8], i, n: u32) -> bool:
+	facets no_gc, fuel
+	var p=i
+	while p<n/2:
+		var c=2*p+1
+		if c+1<n and ee_node_cmp(r:, bytes:, a: c, b: c+1)<0: c+=1
+		if ee_node_cmp(r:, bytes:, a: p, b: c)>=0: break
+		let moved=ee_node_swap(edit r:, a: p, b: c)
+		p=c
+	return true
+
+fn ee_node_order(edit r: Slice[u32], bytes: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	var i=n/2
+	while i>0:
+		i-=1
+		let fixed=ee_node_sink(edit r:, bytes:, i:, n:)
+	i=n
+	while i>1:
+		i-=1
+		let moved=ee_node_swap(edit r:, a: 0, b: i)
+		let fixed=ee_node_sink(edit r:, bytes:, i: 0, n: i)
+	return true
+
+fn ee_node_row(rows: Slice[u32], bytes, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len<2 or rows[0]>(rows.len-2)/3 or rows[1]>bytes.len: return 0
+	var end=rows[0]
+	while end>0:
+		let start=end-ee_run(n: end)
+		var lo=start
+		var hi=end
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let i=2+3*mid
+			if rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]: return 0
+			let cmp=base_compare(a: bytes.tail(rows[i]).take(rows[i+1]), b: name)
+			if cmp==0: return i
+			if cmp<0:
+				lo=mid+1
+			else:
+				hi=mid
+		end=start
+	return 0
+
+@export_abi
+pub fn ee_node(rows: Slice[u32], bytes, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let p=ee_node_row(rows:, bytes:, name:)
+	if p==0: return 0
+	return 1+as_u64(rows[p+2])
+
+@export_abi
+pub fn ee_display(edit rows: Slice[u32], edit bytes: Slice[u8], name: Slice[u8], node: u32, reset: bool) -> u32:
+	facets no_gc, fuel
+	if rows.len<2: return 0
+	if reset:
+		rows[0]=0
+		rows[1]=0
+		return 1
+	if rows[0]>(rows.len-2)/3 or rows[1]>bytes.len: return 0
+	if base_validate(name)!=as_u64(name.len): return 2
+	let row=ee_node_row(rows:, bytes:, name:)
+	if row!=0:
+		rows[row+2]=node
+		return 1
+	let p=2+3*rows[0]
+	let start=rows[1]
+	if rows.len-p<3 or bytes.len-start<name.len: return 0
+	let copied=ee_copy(edit dst: bytes.tail_mut(start), text: name)
+	rows[p]=start
+	rows[p+1]=copied
+	rows[p+2]=node
+	rows[0]+=1
+	rows[1]+=copied
+	let run=ee_run(n: rows[0])
+	if run>1:
+		let offset=2+3*(rows[0]-run)
+		let ordered=ee_node_order(edit r: rows.tail_mut(offset), bytes:, n: run)
+	return 1
+
+// A capability stays in the provider. Only clock work carries the two
+// conditions for reconfiguration. The request code doubles as the
+// continuation when the driver reports the operation's completion.
+sum EeDeliveryKind:
+	Call
+	Clock
+
+record EeDelivery:
+	kind: EeDeliveryKind
+	configure: bool
+
+fn ee_start_delivery(work: EeDelivery) -> u32:
+	match work.kind:
+		EeDeliveryKind.Call: return 1
+		EeDeliveryKind.Clock:
+			if work.configure: return 3
+			return 7
+
+@export_abi
+pub fn ee_delivery_request(clock: Slice[u64], timer, current, held: bool, done, verdict: u32) -> u32:
+	if done==0:
+		var kind=EeDeliveryKind.Call
+		if timer: kind=EeDeliveryKind.Clock
+		return ee_start_delivery(EeDelivery(kind:, configure: ee_configure(clock:, current:)))
+	if done==1: return 2
+	if done==2 or done==8: return 0
+	if done==3:
+		if held: return 4
+		return 7
+	if done==4 and verdict==1: return 5
+	if done==4 or done==5:
+		if verdict==0: return 6
+		return 0
+	if done==6: return 7
+	if done==7:
+		if verdict==1: return 8
+		return 0
+	return 255

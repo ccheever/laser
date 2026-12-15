@@ -1,0 +1,309 @@
+# Layout corpus port study
+
+## Scope and evidence
+
+Frames covers box_page, geometry, ranges and scroll_hosts, or 793 Rust
+lines. The lead also owns the 13 [inline files](inline/coverage.csv)
+with 2,468 Rust lines. [scope.tsv](scope.tsv) and [GROUPS.tsv](GROUPS.tsv)
+track the published groups. The lead took all remaining groups in dependency
+order. Only frames appears in the root coverage table. Each of the
+other fifteen groups records its own results. The stock corpus is
+a binary. The real cross-crate consumer includes box_page.rs by path
+in layout/parity. See [README.md](README.md) for the ownership boundary.
+
+## Geometry
+
+The first slice checked unpublished indices. Reversing the expected
+piece-count guard failed 19 of its 51 distinct cases. The full recorder
+includes the pin's source and runs the four embedded geometry tests
+with recording receivers. A second run uses the original comparator
+to supply differences, exact comparison counts and omitted node lists.
+The recorder includes empty and absent cases, signed extrema, individual
+dimensions and deterministic combinations seeded with 1186. Its 130 calls
+give 101 distinct inputs and answers. K checks construction and malformed
+or short tapes separately.
+
+K uses four passes. Inline boxes compare by ordered pieces. A nonempty
+expected piece list with no published pieces increments an omission
+counter and leaves later boxes eligible. The whole-list query keeps
+scanning after the first mismatch. The adapter replays the reported
+work count to the test callback. Production calls expose no per-edge
+host callback. A borrowed tape replaces boxed vectors. The caller owns
+the raw memory, K owns indexing, capacity checks and publication. The
+diagnostic ABI uses the comparator's 23 edge names and u32 node IDs.
+
+## Ranges and pages
+
+The 14 corpus IDs and both sets yield 19,000 disjoint seeds. The recorder
+walks each set through the Rust iterator, checks containment and selection
+against the actual declarations, and stores family order, boundaries, UTF-8
+paths and nine selection errors. Invalid ordinals have a sentinel. K owns
+the bounds and name tables. The Rust view retains borrowed static variants.
+
+The recorder calls the fractional-grid generator for all 50 pages and
+reconstructs the corresponding response arrays from stored measurements.
+It adds three markup cases and fourteen JSON inputs. K owns byte counts,
+UTF-8 checks, the template, operation sequencing and validation of six
+signed integers per row. A malformed suffix never publishes a row count.
+The browser query script is literal content from the pinned source. Page
+digests in the actual consumer exercise K at runtime. The pinned browser
+could not be probed here. A scripted child checks process behavior only.
+
+## Scroll hosts
+
+The recorder wraps the stock activation and policy calls. It saves the
+actual publication sequence, flags before and after the call and the next
+bars. It follows the engine threshold test's stratum filter and paired
+biases, runs the scroll-measure controls and adds 24 seeded batches of
+40 publications. The 1,681 rounds include repeated publications and frozen
+measurements. All 899 input trees are checked on regeneration. Replay
+coalesces identical tree/answer pairs to 249. Separate cases cover all 25
+axis pairs, both initial modes, direction, zero and large gutters, and 108
+signed rounding comparisons. Arithmetic follows release Rust, including
+wrapping the half-pixel addition.
+
+The owner holds dense zero-based readings behind a one-based node API.
+The operation rolls back partial growth before refusing capacity. A zero
+payload and a missing reading have different meanings. Private tests cover
+rollback, replacement, eligibility, malformed storage and the maximum
+representable slot. Generated session tests cover per-round lifetime and
+separate posts and reads. The host retains the live Exact3 solver. The
+portable Wasm claim covers the frame, range, page and bar functions. The
+measurement owner uses the separate native owner build.
+
+## Dependencies and authoring
+
+Base snapshot 006 supplies cursor, decimal, UTF-8 and JSON token routines.
+The frames adapter sends JSON directly to K. Its local dependency
+projection is the overflow part of document::computed in
+frames/scroll_hosts.lsrk. It applies element defaults and the sorted
+overflow declarations, then uses layout/api's vendored overflow pair
+normalization. The styles group still lacks the live computed style
+writer needed to replace this projection. The four files make no
+SHA-256 calls. The surrounding tests keep their original digests.
+
+The shared integer records compiled as native imports in geometry and
+ranges. The combined ABI joins sources in fixed order. Building a Wasm
+test wrapper reported Lean cutpoint failures in the long frame and
+scroll refusal tests. Extracting display and single-field validation
+preserved the checks and certified both. Darwin's bundled lld rejected
+the SDK stubs. A scratch clang driver drops just -fuse-ld=lld for tests.
+The compiler and reference remain unchanged.
+
+## Timing and limitations
+
+[bench.json](bench.json) contains nine alternating blocks. After 1,000
+warmups each path compares 64 equal boxes with ports and two text rectangles
+12,000 times. The checksums match. Compiler 9d7587d8 produced these medians.
+
+| Path | Time | Process peak, bytes | Paired time relative to Rust, ranks 2, 5, 8 |
+|---|---:|---:|---|
+| Stock Rust | 11.84 ms | 2,260,992 | 1.00, 1.00, 1.00 |
+| Repeat Rust | 10.20 ms | 2,260,992 | 0.37, 0.86, 4.95 |
+| K with prepacked frames | 74.00 ms | 2,260,992 | 3.71, 5.79, 10.62 |
+| K through the adapter | 103.55 ms | 2,310,144 | 6.51, 7.59, 13.10 |
+
+The prepacked path includes validation and ABI calls. The integrated
+adapter allocates and fills two tapes per invocation. Process peaks include
+all starting representations. The repeat control measures noise on the
+same Rust path. The wide spread under heavy shared-machine load precludes
+a stable speed ratio or attribution of the entire difference to packing.
+K was slower on this workload. Keep shipping Rust.
+
+## Misses during verification
+
+Reusing one Cargo target with several copies of the package can let an
+instrumented test executable stand in for the original. One development
+run reported 174 failures including the two recording tests. Its panic
+named scroll_tap.rs, which does not exist in the stock tree. Stock builds
+now use a separate target. The gate checks the number of test executables,
+rejects recording-only names and checks page calls in each direction.
+The adapter links against freshly generated K archives. Replacing either
+archive also rewrites its Rust include, so Cargo sees logic-only changes
+even when the ABI stays stable.
+
+The first fault sample exposed an unobserved owner counter, a zero-filled
+hole that could appear to be a real measurement, a maximal index check,
+gutter range and parsing branches, and an out-of-range JSON integer. Added
+tests distinguish these cases. The large node limit uses a checked slot
+calculation so the last legal index can be exercised without allocating
+gigabytes. A mutation that removed the only growing operation in a loop
+had to be stopped. Each sample now has a per-process CPU limit. The two
+behavior-preserving changes are explained in mutation-survivors.tsv.
+
+The [full sample](oracle/mutation-sample.tsv) records 40 faults in each
+of five files with seed 1186. Of 200 faults, 198 were rejected and none
+timed out. The two survivors change the ignored Boolean result of a
+short-circuiting helper or compute the same iterator end sentinel by a
+different branch. This is sampling. The checks do not show that every
+possible edit will be caught.
+
+## Integrated results
+
+The isolated stock and adapter suites produced identical totals and
+diagnostics. layout/parity passed 161 tests and ignored 39. The adapter
+reported three K page calls. layout/corpus passed 304, failed one and
+ignored 130 across its three targets, with 50 page calls through K.
+The failing test is
+`controls::paragraph_edges::paragraph_edges_match_the_browser`. Its eight
+unretained rows concern nested levels 2 and 3 at 30, 40, 50 and 80 pixels
+under RTL BreakSpaces. The gate leaves the list and assertions untouched.
+See evidence.json for the complete diagnostic. This prevents rung 3.
+
+The extra test of child traces compares the untouched read function and
+the adapter in one executable. It supplies only the process under test
+with a local command in place of Bun. The six scenarios check spawn failure,
+early close, unsuccessful exit, malformed rows, empty rows and two published
+rows. The debug-only solver test passed the original 12 work observations,
+including 128 posts and 128 lookups for two rounds with 64 grid scrollers.
+Repeating those layouts increased posts to 256 while lookups stayed at 128.
+
+All 26 named behavioral mutations in the gate produced a test failure.
+The full command exited 3 after writing [evidence.json](evidence.json).
+It preserves the upstream regression even when both diagnostics match.
+
+## Integration after the group split
+
+The native and Wasm probes import all 28 shared records as scratch siblings,
+pass each record to a different module and back, and check all 159 fields.
+Imports can replace concatenation for these declarations. The owner build
+requires a standalone module and the shared layout helpers reference private
+constants. Those boundaries still need a scratch join. The aggregate also
+joins the portable sources to expose duplicate definitions before integration.
+
+[Inline research](inline/research.md) describes the two independent
+tree projections, external job callbacks and omitted-rule comparisons.
+The additional debug-only failure concerns the same eight BreakSpaces
+cases. With every rule enabled they already differ from the capture.
+Consequently the omitted-rule witness excludes them and reports them
+gone from the kept list. Both diagnostics come from the unmodified tests.
+The base 006 SHA-256 implementation is used unchanged by inline. Only
+the temporary build normalizes indentation.
+
+## Styles and generated reader audit
+
+The declaration and HTML layer passed all 57,000 seed renderings, 948,740
+property edits and comparisons, and 549 three-arm and Wasm tests. Eleven
+individually compiled faults were detected. The rendering bypass failed as
+required. See styles/research.md for the remaining live style dependency.
+
+Seed 0x11860003 exercises page rows, gutter JSON and range selection.
+Seed 0x11860004 exercises row counts, field matching and ordered kept
+differences. Each program compares one million inputs per entry. The
+first inline run differed on trial 13. For a row containing only the
+expected name, the missing digest must fail at the second field. This
+was corrected and the complete run passed. The Rust string comparisons
+use str::lines, split on tab and BTreeSet differences. The JSON comparisons
+use the same serde_json types as the reference, only in the oracle.
+
+## Generator and dependency checks
+
+The generation adapter now passes all 19,000 Node equality checks. All
+84 counts for the three variety keys in 14 corpora and two sets agree
+with Rust. The test compares refusal precedence on additional synthetic
+trees. All 233 tests passed on three arms and in Wasm. Ten faults and the
+adapter bypass failed. The integrated release result is tracked separately.
+
+The 05:07 read of WORKAROUNDS.md added R13. The integration scan had listed
+old number, pull and radix files for corpus. Every one of the eight local
+copies already matches snapshot 006, including those three. oracle/vendor.py
+now prints every matching snapshot and rejects missing or stale copies.
+
+## Integrated groups
+
+The [style writer](styles/research.md) and [seeded generator](generator/research.md)
+now run before [fragment projection](engine/research.md) and
+[capture comparison](captures/research.md) in the scratch suite.
+K uses one frame representation across the three groups that read it.
+The Rust ABI adapters make temporary copies of that representation. The
+original benchmark measures frame comparison, so it does not establish
+the cost of rendering and generating a complete capture set.
+
+The [computed group](computed/research.md) normalizes 72 comparison
+rows with four additional border styles. In the reference suite the
+computed module is test-only. The comparison harness supplies raw values,
+including malformed repetitions, to exercise that boundary without a
+running browser. The single-repetition fault exposed an empty-only case
+in the first vectors. The replay now distinguishes it from an omitted
+nonempty track.
+
+Root checks of different commits use separate output slots, including
+the integrated Cargo target for each slot. The original scratch root
+shared Cargo's build lock with unrelated recorder builds. Each slot
+keeps the same two-job limit, test selections and locked dependency tree.
+
+[Ledgers and reductions](ledger/research.md) share a K traversal with
+the shape-key builder. The matched-seed floor uses flags relative to the
+corpus seed interval. It accepts out-of-order development rows, while the
+held-out format rejects overlapping ranges. The offline reducer harness
+tests the original ledger and source binding against the original inputs.
+
+[Control markup](controls/research.md) and [block controls](blocks/research.md)
+use separate Rust representations. Control markup counts boxes while
+rendering interleaved text. Block cases use the generated document tree.
+The block sweep check records numeric coordinates and typed choice
+ordinals from the original loops. Replacing the loops in a scratch copy
+allows a second comparison on the complete ordered vectors of names
+and nodes. This catches changes to a choice as well as an error in the
+product order. Fully materialized trees have a second oracle on the
+ordered property tape.
+
+[Column controls](columns/research.md) exposed a limitation of the
+tree-only differential. The native adapter originally named a length
+variable n and shadowed a column count used in the label. Comparing
+the whole ordered list caught that change. The repeated negative trials
+now verify an omission from each parameter stream and each tree builder
+against an unchanged copy of the reference function.
+
+## Compiler 9d7587d8
+
+On the first full rerun, the eight-group joined library including inline
+had 4,869 approved checks of 6,894 on each target. The remaining 2,025
+sites retain guards. Comparing native approvals at the same site totals
+to the previous compiler gave one fewer for inline, two fewer in styles,
+three fewer in generator, two fewer in captures and two fewer in computed.
+The engine and ledger counts stayed constant. The measurement owner
+still had 9 of 21 approved. The larger capture Wasm test total includes
+new suffix checks. These numbers distinguish Lean approvals from the
+backend count of emitted checks, which is a separate statistic. The
+new limits on equal-at-offset probes are tested on short suffixes. The
+port keeps the checked indexing and arithmetic paths. Regenerating
+every corpus observation left the stock and integrated diagnostics
+unchanged.
+
+[Grid controls](grid/research.md) also use signed division in the
+rectangle-only alignment seed. End placement leaves the vertical value
+alone, so tests initialize it with a nonzero value. The template ABI now
+names the temporary coordinate array lc_params to avoid shadowing a
+track, row label or node in the original Rust scope.
+
+## Final control groups
+
+[Flex](flex/research.md) compares both the typed templates and control
+replays from stored draws. One sampled mutation skipped an allocation
+error while parsing an opening brace. The new case leaves room for
+only the root. The missing span must report an allocation failure
+before the parser can diagnose unbalanced input. The sample then
+rejected the same mutation.
+The solver removal tests have a separate workspace and their own
+[results](flex/removals.json). The original test stops at the first
+source pattern it cannot find. The supplementary `./flex/check.sh named`
+uses the original script's rule arguments to resume with each untested
+suffix. It records failures and exits unsuccessfully if any rule fails.
+
+[Position](position/research.md) uses an independently tested pattern
+parser and typed placement tables. The final suffix of the RTL sweep
+changes the set of admissible directions depending on whether the next
+box is inline. A single rectangular product would include extra cases.
+
+[Replaced elements](replaced/research.md) exercise both tree encodings.
+SVG cases have to distinguish omitted intrinsic dimensions from a view
+box. The adapter now accepts a test-only SVG without a view box.
+
+[Equivalence](equivalence/research.md) compares the intermediate span
+map, text owners and properties before asking the engine for geometry.
+Symmetric padding originally produced extra edits even though both trees
+rendered alike. The new implementation reuses the destination property
+when the transferred value matches it. Malformed frame maps are checked
+against the original panic text. Rust still applies the edits, runs the
+solver and reports differences.

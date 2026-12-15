@@ -1,19 +1,19 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-game/host/src/anchors.rs,161,complete,anchors.lsrk,tests/anchors.lsrk and oracle/geometry.rs,K allocated row storage
-game/host/src/audio.rs,78,untouched,,,
-game/host/src/lib.rs,226,partial,bytes.lsrk placement.lsrk,tests/queue.lsrk,world dispatch and host types remain
-game/host/src/placement.rs,16,complete,placement.lsrk,oracle/check.rs,exact clamp
-game/host/src/queue.rs,269,complete,queue.lsrk,tests/queue.lsrk and oracle/queue.rs,device payload by value or opaque u64 identity
-game/host/src/record.rs,72,untouched,,,
-game/host/src/scale.rs,220,complete,scale.lsrk,tests/render_scale.lsrk and oracle/geometry.rs,split open protocol
-game/host/src/text.rs,18,untouched,,,
-game/host/src/view.rs,27,complete,view.lsrk,oracle/geometry.rs,zero dimensions signal refusal
-game/host/tests/drive.rs,1011,untouched,,,
-game/host/tests/interim/mod.rs,597,untouched,,,
-game/host/tests/interim/picture.rs,183,untouched,,,
-game/host/tests/laws/mod.rs,448,untouched,,,
-game/host/tests/mutations/mod.rs,309,partial,tests/mutations.lsrk oracle/mutate.py,laser test,record limit remains
-game/host/tests/placement.rs,60,complete,tests/placement.lsrk,laser test,310 intervals and endpoints
-game/host/tests/render_scale.rs,52,complete,tests/render_scale.lsrk,laser test,both cases
-game/host/tests/review/mod.rs,1070,partial,tests/queue.lsrk tests/mutations.lsrk tests/render_scale.lsrk,laser test,world and record cases remain
-game/host/tests/stamps/mod.rs,154,untouched,,,
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/host/src/anchors.rs,160,src,complete,3,anchors.lsrk,K writes bounded rows in caller storage
+game/host/src/audio.rs,77,src,untouched,0,,platform interface retained by host under PORTING.md
+game/host/src/lib.rs,225,src,partial,3,interface.lsrk bytes.lsrk placement.lsrk,K origin readback elapsed periods and failed counts. Rust world registry GPU and frame and timing types
+game/host/src/placement.rs,15,src,complete,3,placement.lsrk,exact clamp
+game/host/src/queue.rs,268,src,complete,3,queue.lsrk,K owns queue state. Use either inline events or adapter slot IDs 0..64
+game/host/src/record.rs,71,src,partial,3,record.lsrk,K owns invalidation and publication. Rust holds S and performs PartialEq and drop
+game/host/src/scale.rs,219,src,complete,3,scale.lsrk,split open protocol
+game/host/src/text.rs,17,src,untouched,0,,platform interface retained by host under PORTING.md
+game/host/src/view.rs,26,src,complete,3,view.lsrk,zero dimensions signal refusal
+game/host/tests/drive.rs,1010,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/interim/mod.rs,596,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/interim/picture.rs,182,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/laws/mod.rs,447,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/mutations/mod.rs,308,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk tests/mutations.lsrk tests/record.lsrk oracle/mutate.py,source mutations outside the library
+game/host/tests/placement.rs,59,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk tests/placement.lsrk,310 intervals and endpoints
+game/host/tests/render_scale.rs,51,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk tests/render_scale.lsrk,both cases
+game/host/tests/review/mod.rs,1069,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
+game/host/tests/stamps/mod.rs,153,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py

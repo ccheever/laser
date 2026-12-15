@@ -1,0 +1,156 @@
+--- a/owner.lsrk
++++ b/owner.lsrk
+@@ -17,0 +18,3 @@
++	retired: bool=false
++	inline_keys: u32=0
++	block_keys: u32=0
+@@ -31,0 +35 @@
++		let previous=values.len
+@@ -32,0 +37,7 @@
++		// At most two new endpoints per axis. Updating an existing
++		// endpoint, even back to zero, leaves its key live.
++		for index in previous..<values.len:
++			let value=values.at(index)
++			let key=value.key
++			if key.kind==GD_COVER_I: inline_keys+=1
++			if key.kind==GD_COVER_B: block_keys+=1
+@@ -76,0 +88 @@
++		if retired: return false
+@@ -79,0 +92 @@
++		if retired: return false
+@@ -84 +97 @@
+-		if src.len!=14 or dst.len!=4 or store.clearing: return 3
++		if retired or src.len!=14 or dst.len!=4 or store.clearing: return 3
+@@ -97,0 +111,46 @@
++
++	// Transfer cleanup to the frame. Sparse locks and dense resumes
++	// are mutually exclusive. Published coverage already left the owner.
++	fn retire(edit sizes: Slice[u32]) -> bool:
++		if retired or states.len==0 or sizes.len<5: return false
++		let s=states.at(0)
++		if ready:
++			inline_keys=0
++			block_keys=0
++		sizes[0]=heap.len
++		sizes[1]=store.wide
++		sizes[2]=s.cursors
++		sizes[3]=inline_keys
++		sizes[4]=block_keys
++		retired=true
++		failed=true
++		ready=false
++		return true
++
++	// No table lookup is legal after retirement. The records in each
++	// arena are plain values, so return storage in reverse append order.
++	fn release(which: u32) -> bool:
++		if not retired: return false
++		if which==0:
++			if heap.len==0: return false
++			heap.pop()
++			return true
++		if which==1:
++			if store.wide==0: return false
++			store.wide-=1
++			words.pop()
++			return true
++		if which==2:
++			var s=states.at(0)
++			if s.cursors==0: return false
++			s.cursors-=1
++			states[0]=s
++		else if which==3:
++			if inline_keys==0: return false
++			inline_keys-=1
++		else if which==4:
++			if block_keys==0: return false
++			block_keys-=1
++		else: return false
++		values.pop()
++		return true
+--- a/oracle/adapter/placement.rs
++++ b/oracle/adapter/placement.rs
+@@ -68,6 +68,8 @@
+         let column = flow.axis == GridFlowAxis::Column;
+         match occupied
+             .session
++            .as_mut()
++            .unwrap()
+             .get_mut()
+             .init(
+                 0,
+@@ -102,7 +104,20 @@
+     }
+
+     pub fn retire(&mut self, arena: &FragmentArena) {
+-        self.occupied.session.get_mut().destroy(0).unwrap();
++        let Some(mut session) = self.occupied.session.take() else {
++            return;
++        };
++        let mut sizes = [0; 5];
++        assert!(session.get_mut().retire(0, &mut sizes).unwrap());
++        if sizes != [0; 5] {
++            let session = alloc::rc::Rc::new(session);
++            for (which, count) in sizes.into_iter().enumerate() {
++                let owner = session.clone();
++                arena.retire_values((0..count).map(move |_| {
++                    assert!(owner.borrow_mut().release(0, which as u32).unwrap());
++                }));
++            }
++        }
+         for map in self.coverage.iter_mut().filter_map(Option::take) {
+             arena.retire_values(map);
+         }
+@@ -158,7 +173,7 @@
+         }
+         let coverage =
+             u32::from(self.coverage[0].is_some()) + 2 * u32::from(self.coverage[1].is_some());
+-        let session = self.occupied.session.get_mut();
++        let session = self.occupied.session.as_mut().unwrap().get_mut();
+         let mut dst = [0; 8];
+         let status = session.advance(0, &data, coverage, &mut dst).unwrap();
+         self.gather = dst[0] == 0;
+--- a/oracle/adapter/occupancy.rs
++++ b/oracle/adapter/occupancy.rs
+@@ -2,7 +2,7 @@
+ use gd_place::cells::host::Session;
+
+ struct Occupancy {
+-    session: RefCell<Session>,
++    session: Option<RefCell<Session>>,
+ }
+
+ impl Default for Occupancy {
+@@ -10,7 +10,7 @@
+         let mut session = Session::new(1).unwrap();
+         session.create(0).unwrap();
+         Self {
+-            session: RefCell::new(session),
++            session: Some(RefCell::new(session)),
+         }
+     }
+ }
+@@ -19,7 +19,13 @@
+     // Used only by the stock private probe test to set its initial cells.
+     #[cfg(test)]
+     fn set(&mut self, [x, y]: [i64; 2]) {
+-        assert!(self.session.get_mut().set(0, x as u32, y as u32).unwrap());
++        assert!(self
++            .session
++            .as_mut()
++            .unwrap()
++            .get_mut()
++            .set(0, x as u32, y as u32)
++            .unwrap());
+     }
+ }
+ #[cfg(test)]
+@@ -62,6 +68,8 @@
+         let code = self
+             .occupied
+             .session
++            .as_ref()
++            .unwrap()
+             .borrow_mut()
+             .scan(0, false, &src, &mut dst)
+             .unwrap();

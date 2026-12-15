@@ -1,0 +1,45 @@
+// A stack of GsHold values in a caller loan. The first u32 of each loan
+// holds the occupied length. An entry has the nine scalar fields of GsHold,
+// including its shape. Only the owner may initialize or reuse a slot.
+fn gs_stack_get(stack: Slice[u32], slot: u32) -> GsHold:
+	facets no_gc
+	certify no_alloc
+	let i=1+slot*9
+	let terms=GsSpan(first: stack[i+4], count: stack[i+5])
+	let shape=GsShape(terms:, excluded: stack[i+6], fell: stack[i+7])
+	return GsHold(row: stack[i], mutable: stack[i+1], live: stack[i+2], at: stack[i+3], shape:, via: stack[i+8])
+
+fn gs_stack_set(edit stack: Slice[u32], slot: u32, h: GsHold) -> bool:
+	facets no_gc
+	certify no_alloc
+	let i=1+slot*9
+	stack[i]=h.row
+	stack[i+1]=h.mutable
+	stack[i+2]=h.live
+	stack[i+3]=h.at
+	stack[i+4]=h.shape.terms.first
+	stack[i+5]=h.shape.terms.count
+	stack[i+6]=h.shape.excluded
+	stack[i+7]=h.shape.fell
+	stack[i+8]=h.via
+	return true
+
+fn gs_stack_push(edit stack: Slice[u32], h: GsHold) -> bool:
+	facets no_gc
+	certify no_alloc
+	if stack.len==0: return false
+	let n=stack[0]
+	if n>=(stack.len-1)/9: return false
+	let stored=gs_stack_set(edit stack:, slot: n, h:)
+	stack[0]=n+1
+	return stored
+
+fn gs_terms_push(edit terms: Slice[u32], value: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if terms.len==0: return false
+	let n=terms[0]
+	if n>=terms.len-1: return false
+	terms[n+1]=value
+	terms[0]=n+1
+	return true

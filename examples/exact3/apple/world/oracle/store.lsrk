@@ -1,0 +1,169 @@
+fn aw_stem_case(name, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=aw_stem(name:, edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return dst.as_slice().eq_at(0, expected)
+
+fn aw_suffix_case(slot: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 25]=fixed_new()
+	let n=aw_suffix(slot:, lock_file: false, partial: false, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0, expected)
+
+pub fn test_aw_store_progress() -> bool:
+	facets fuel
+	var s=aw_store_begin(op: 1, inhibited: false)
+	for i in 1..<4:
+		if s.request!=i: return false
+		let fail_at=aw_store_step(state: s, result_code: 3, same: false)
+		if fail_at.failure!=i or fail_at.request!=0 or fail_at.inhibit: return false
+		s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.request!=0 or s.failure!=0: return false
+	let stopped=aw_store_step(state: s, result_code: 1, same: true)
+	if stopped.failure!=0: return false
+	let busy=aw_store_step(state: AwStore(request: 3, slot: 0, failure: 0, inhibit: false, present: false), result_code: 2, same: false)
+	if busy.failure!=14: return false
+	s=aw_store_begin(op: 2, inhibited: false)
+	if s.request!=4: return false
+	let missing=aw_store_step(state: s, result_code: 1, same: false)
+	if missing.present or missing.failure!=0 or missing.request!=0: return false
+	let loaded=aw_store_step(state: s, result_code: 0, same: false)
+	if not loaded.present or loaded.request!=0: return false
+	let bad=aw_store_step(state: s, result_code: 3, same: false)
+	if bad.failure!=4: return false
+	s=aw_store_begin(op: 4, inhibited: true)
+	if s.request!=5 or s.slot!=1: return false
+	let absent=aw_store_step(state: s, result_code: 1, same: false)
+	if absent.request!=7: return false
+	let broken=aw_store_step(state: s, result_code: 3, same: false)
+	if broken.failure!=5 or not broken.inhibit: return false
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.request!=6: return false
+	let refused=aw_store_step(state: s, result_code: 1, same: false)
+	if refused.failure!=6 or not refused.inhibit: return false
+	let same=aw_store_step(state: s, result_code: 0, same: aw_equal(a: b"refused-a", b: b"refused-a"))
+	if same.request!=0 or same.failure!=0: return false
+	let retry=aw_store_step(state: s, result_code: 0, same: aw_equal(a: b"refused-a", b: b"refused-b"))
+	if retry.request!=5 or retry.slot!=2: return false
+	s.slot=4294967294
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.slot!=4294967295 or s.request!=5: return false
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	s=aw_store_step(state: s, result_code: 0, same: false)
+	if s.failure!=16 or not s.inhibit: return false
+	let later=aw_store_begin(op: 3, inhibited: s.inhibit)
+	return later.failure==15 and later.request==0
+
+pub fn test_aw_store_writes() -> bool:
+	facets fuel
+	for slot in 0..<2:
+		var s=aw_store_begin(op: 3, inhibited: false)
+		if slot!=0:
+			s=aw_store_begin(op: 4, inhibited: false)
+			s=aw_store_step(state: s, result_code: 1, same: false)
+		for i in 7..<14:
+			if s.request!=i or s.slot!=slot: return false
+			let failed=aw_store_step(state: s, result_code: 3, same: false)
+			if failed.request!=0 or failed.failure!=i or failed.inhibit!=(slot==1): return false
+			s=aw_store_step(state: s, result_code: 0, same: false)
+		if s.request!=0 or s.failure!=0 or s.inhibit: return false
+	var buf: FixedArray[u8, 25]=fixed_new()
+	if aw_stem(name: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if aw_stem(name: b"..........", edit dst: buf.as_mut_slice())!=-1: return false
+	if aw_suffix(slot: 0, lock_file: true, partial: false, edit dst: buf.as_mut_slice())!=5: return false
+	if not buf.as_slice().eq_at(0, b".lock"): return false
+	if aw_suffix(slot: 4294967295, lock_file: false, partial: true, edit dst: buf.as_mut_slice())!=25: return false
+	return buf.as_slice().eq_at(0, b".aside.4294967295.partial")
+
+fn aw_failure(code: u32, dir, save, surface, why: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var p: u32=0
+	for i in 0..<8:
+		let n=aw_failure_part(code:, part: i, edit dst: buf.as_mut_slice())
+		if n==0: return p
+		if n==-1: p=aw_put(edit dst:, pos: p, data: dir)
+		if n==-2: p=aw_put(edit dst:, pos: p, data: save)
+		if n==-3: p=aw_put(edit dst:, pos: p, data: surface)
+		if n==-4: p=aw_put(edit dst:, pos: p, data: why)
+		if n>0: p=aw_put(edit dst:, pos: p, data: buf.as_slice().take(as_u32(n)))
+	return 0
+
+fn aw_failure_case(code: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=aw_failure(code:, dir: b"dir", save: b"dir/world.save", surface: b"world", why: b"reason", edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0, expected)
+
+pub fn test_aw_store_finished() -> bool:
+	facets fuel
+	let stopped=AwStore(request: 0, slot: 12, failure: 7, inhibit: true, present: false)
+	let after=aw_store_step(state: stopped, result_code: 0, same: false)
+	if after.request!=0 or after.failure!=7 or not after.inhibit: return false
+	var short: FixedArray[u8, 24]=fixed_new()
+	if aw_suffix(slot: 0, lock_file: true, partial: false, edit dst: short.as_mut_slice())!=0: return false
+	return aw_failure_case(code: 14, expected: b"the world's save directory dir is already locked by another session for world; fix: close the existing session before mounting world again")
+
+pub fn test_aw_dynamic_needle() -> bool:
+	facets fuel
+	var probe: FixedArray[u8, 3]=fixed_new()
+	probe[0]=97
+	probe[1]=98
+	probe[2]=99
+	if not aw_equal(a: b"abc", b: probe.as_slice()): return false
+	if aw_equal(a: b"ab", b: probe.as_slice()): return false
+	probe[1]=0
+	return not aw_equal(a: b"abc", b: probe.as_slice())
+
+pub fn test_aw_stream_store() -> bool:
+	facets fuel
+	if aw_chunk(65535)!=65535 or aw_chunk(65536)!=65536 or aw_chunk(65537)!=65536 or aw_chunk(AW_MAX)!=65536: return false
+	if aw_compare(left: 1, right: 1, same: true)!=2 or aw_compare(left: 1, right: 0, same: true)!=0: return false
+	if aw_compare(left: 0, right: 0, same: false)!=0 or aw_compare(left: 0, right: 0, same: true)!=1: return false
+	var buf: FixedArray[u8, 127]=fixed_new()
+	if aw_failure_part(code: 1, part: 0, edit dst: buf.as_mut_slice())!=-5: return false
+	if aw_stem_chunk(raw: b"\xf0\x9f", edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"%F0%9F"): return false
+	if not aw_failure_case(code: 15, expected: b"refused to replace dir/world.save because a previous refused save could not be set aside; fix: make dir writable and preserve the existing save"): return false
+	if not aw_failure_case(code: 16, expected: b"too many set-aside saves in dir; fix: clear old set-aside files"): return false
+	for code in 8..<14:
+		if not aw_failure_case(code:, expected: b"the world's save directory dir could not write a save whole (reason); fix: give the world a writable directory of the app's"): return false
+	return true
+
+pub fn test_aw_transaction() -> bool:
+	var s=aw_transaction(1)
+	if s.request!=1: return false
+	let failed=aw_complete(state: s, code: 3, flag: false)
+	if failed.request!=0 or failed.failure!=1: return false
+	s=aw_complete(state: s, code: 0, flag: false)
+	if s.request!=20: return false
+	s=aw_complete(state: s, code: 0, flag: false)
+	if s.request!=2: return false
+	s=aw_complete(state: s, code: 0, flag: false)
+	if s.request!=3: return false
+	let locked=aw_complete(state: s, code: 0, flag: false)
+	if locked.request!=0 or locked.failure!=0: return false
+	s=aw_complete(state: s, code: 2, flag: false)
+	if s.request!=23: return false
+	s=aw_complete(state: s, code: 0, flag: false)
+	if s.failure!=14 or s.request!=0: return false
+	s=aw_transaction(3)
+	if s.request!=21: return false
+	let denied=aw_complete(state: s, code: 0, flag: true)
+	if denied.request!=0 or denied.failure!=15: return false
+	s=aw_complete(state: s, code: 0, flag: false)
+	if s.request!=7 or aw_transaction(2).request!=4: return false
+	s=aw_transaction(4)
+	if s.request!=5: return false
+	s=aw_complete(state: s, code: 1, flag: false)
+	for op in 7..<14:
+		if s.request!=op: return false
+		var err=aw_complete(state: s, code: 3, flag: false)
+		if op==8 or op==9 or op==13:
+			if err.request!=23: return false
+			err=aw_complete(state: err, code: 0, flag: false)
+		if err.request!=22: return false
+		err=aw_complete(state: err, code: 0, flag: false)
+		if err.request!=0 or err.failure!=op: return false
+		s=aw_complete(state: s, code: 0, flag: false)
+	return s.request==0 and s.failure==0

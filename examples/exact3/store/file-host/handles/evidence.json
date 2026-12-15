@@ -1,0 +1,124 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
+    ],
+    "verified_functions": 7,
+    "total_functions": 7,
+    "counterexamples": 0,
+    "approved": 2,
+    "residual": 0
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --crate-name fh_k --crate-type=rlib host.rs -Lnative=. -lstatic=fh -o $CARGO_TARGET_DIR/fh/libfh_k.rlib",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh compare.rs -o $CARGO_TARGET_DIR/fh/compare",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/compare",
+      "$CARGO_TARGET_DIR/fh/compare fh_descriptor_count (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_descriptor_same (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_descriptor (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_first_use (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_gather_remaining (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_retire (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_retired_log (expect missing call)",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_slots.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_inode.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_device.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_room.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cold.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_hot.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_first.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_remaining.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_buffer.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_fifth.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cap.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_bytes.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_empty.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_count.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_after.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_sync.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_log.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_max_seed.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
+    ],
+    "generated": {},
+    "vectors": 438,
+    "omission_rejected": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_descriptor",
+      "fh_first_use",
+      "fh_gather_remaining",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "tests": 77,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": {
+      "slots": 1,
+      "inode": 2,
+      "device": 2,
+      "room": 4,
+      "cold": 3,
+      "hot": 6,
+      "first": 8,
+      "remaining": 8,
+      "buffer": 7,
+      "fifth": 2,
+      "cap": 4,
+      "bytes": 7,
+      "empty": 17,
+      "count": 4,
+      "after": 16,
+      "sync": 21,
+      "log": 9,
+      "max_seed": 1
+    },
+    "observed_vectors": 174
+  },
+  "rung3": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+      "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
+    ],
+    "passed": 1063,
+    "exact-store-file-host": {
+      "passed": 1007,
+      "ignored": 117
+    },
+    "exact-store-sqlite": {
+      "passed": 56,
+      "ignored": 7
+    },
+    "observed": {
+      "fh_descriptor_count": 285,
+      "fh_descriptor_same": 120,
+      "fh_descriptor": 20,
+      "fh_first_use": 120,
+      "fh_gather_remaining": 14,
+      "fh_retire": 58,
+      "fh_retired_log": 35
+    },
+    "tests_with_calls": 284,
+    "distinct_inputs": 174
+  },
+  "group": "handles",
+  "sources": [
+    "handles/handles.lsrk",
+    "handles/retire.lsrk"
+  ],
+  "sha256": "b2794815af658e3657b48a0294880fc9dc76cc11af5e2d7f613a868140bb96f7",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

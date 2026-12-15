@@ -1,0 +1,85 @@
+// Upper word is the refusal tag. Retain the original argument on error.
+const idp_max_object_id: u32=0xfffffe
+@export_abi
+pub fn idp_encode_id(id: u32) -> u64:
+	facets no_gc
+	if id==0: return 0x100000000
+	if id>idp_max_object_id: return 0x200000000|as_u64(id)
+	return as_u64(id|0xff000000)
+
+@export_abi
+pub fn idp_decode_id(pixel: u32) -> u64:
+	facets no_gc
+	let raw=pixel&0xffffff
+	if raw==0:
+		if pixel!=0: return 0x300000000
+		return 0
+	if (pixel>>24)!=255: return 0x400000000|as_u64(pixel)
+	if raw>idp_max_object_id: return 0x500000000
+	return as_u64(raw)
+
+// Tags 1..8 are the existing compact refusal codes. Tag 0 is a successful
+// value. Split the alpha payload here so every consumer sees the same ID.
+@export_abi
+pub fn idp_result(code: u64, producer_size: u32) -> IdpError:
+	var e=IdpError(tag: as_u32(code>>32), a: code&0xffffffff, b: 0, c: 0, d: 0, offset: 0, length: 0)
+	if e.tag==4:
+		e.b=e.a>>24
+		e.a=e.a&0xffffff
+	if e.tag==6 or e.tag==9: e.length=producer_size
+	return e
+
+// 9 exhausted producer, 10 format, 11 dimensions, 12 byte length,
+// 13 stride, 14 viewport, 15 geometry message, 16 baked shader.
+@export_abi
+pub fn idp_registration(id, size: u32) -> IdpError:
+	if id==0: return idp_result(code: 0x900000000, producer_size: size)
+	return idp_result(code: as_u64(id), producer_size: 0)
+
+@export_abi
+pub fn idp_size_error(size: IdpSize, width, height: u32, stride, actual: u64) -> IdpError:
+	var e=idp_result(code: 0, producer_size: 0)
+	if size.status==1:
+		e.tag=11
+		e.a=as_u64(width)
+		e.b=as_u64(height)
+	if size.status==2:
+		e.tag=13
+		e.a=stride
+		e.b=size.expected
+	if size.status==3:
+		e.tag=12
+		e.a=size.expected
+		e.b=actual
+	return e
+
+@export_abi
+pub fn idp_reply_error(status, format_slot: u32) -> IdpError:
+	if status==1: return idp_result(code: 0xb00000000, producer_size: 0)
+	if status==2: return idp_result(code: 0xa00000000|as_u64(format_slot), producer_size: 0)
+	return idp_result(code: 0, producer_size: 0)
+
+@export_abi
+pub fn idp_view_error(w, h, rw, rh: u32) -> IdpError:
+	if idp_viewport(w:, h:, rw:, rh:): return idp_result(code: 0, producer_size: 0)
+	return IdpError(tag: 14, a: as_u64(w), b: as_u64(h), c: rw, d: rh, offset: 0, length: 0)
+
+@export_abi
+pub fn idp_scene_error(code, id: u32) -> IdpError:
+	if code==1: return idp_result(code: 0x100000000, producer_size: 0)
+	if code==2: return idp_result(code: 0x200000000|as_u64(id), producer_size: 0)
+	if code==10: return idp_result(code: 0x1000000000, producer_size: 0)
+	if code!=0: return idp_result(code: 0xf00000000|as_u64(code), producer_size: 0)
+	return idp_result(code: 0, producer_size: 0)
+
+@export_abi
+pub fn idp_geometry_message(code: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<64: return 0
+	if code==3: return idp_copy(src: b"triangle index count must be a multiple of 3", edit dst:, start: 0)
+	if code==4: return idp_copy(src: b"triangle index out of vertex bounds", edit dst:, start: 0)
+	if code==5: return idp_copy(src: b"vertex coordinates must be finite", edit dst:, start: 0)
+	if code==6: return idp_copy(src: b"MVP matrix entries must be finite", edit dst:, start: 0)
+	if code==7: return idp_copy(src: b"alpha mask dimensions must be positive", edit dst:, start: 0)
+	if code==8: return idp_copy(src: b"alpha mask dimensions overflow", edit dst:, start: 0)
+	if code==9: return idp_copy(src: b"alpha mask byte length mismatch", edit dst:, start: 0)
+	return 0

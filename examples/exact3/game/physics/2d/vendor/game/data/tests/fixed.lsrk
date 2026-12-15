@@ -1,0 +1,60 @@
+@export_abi
+pub fn test_gd_fixed() -> bool:
+	var a: FixedArray[u8, 4]=fixed_new()
+	let ok=gd_fixed_str(edit dst: a.as_mut_slice(), src: b"\xc3\xa9")
+	let bad=gd_fixed_str(edit dst: a.as_mut_slice(), src: b"abcde")
+	if ok.pos!=2 or bad.code!=6 or bad.at!=4 or bad.why!=5: return false
+	if not a.eq_at(0,b"\xc3\xa9\x00\x00"): return false
+	var b: FixedArray[u64, 1]=fixed_new()
+	var seq=gd_seq(edit items: b.as_mut_slice(), empty: 17)
+	if not gd_push(edit seq:, edit items: b.as_mut_slice(), value: 9): return false
+	if gd_push(edit seq:, edit items: b.as_mut_slice(), value: 11): return false
+	if gd_pop(edit seq:, edit items: b.as_mut_slice())!=9: return false
+	if not gd_clear(edit seq:, edit items: b.as_mut_slice()): return false
+	return b.at(0)==17
+
+@export_abi
+pub fn test_gd_shared() -> bool:
+	var pool: FixedArray[u64, 3]=fixed_new()
+	let t=gd_shared(edit pool: pool.as_mut_slice(), value: 11)
+	if not gd_retain(edit pool: pool.as_mut_slice(), token: t): return false
+	if not gd_release(edit pool: pool.as_mut_slice(), token: t): return false
+	if pool.at(2)!=11: return false
+	if not gd_release(edit pool: pool.as_mut_slice(), token: t): return false
+	if pool.at(2)!=0: return false
+	let u=gd_shared(edit pool: pool.as_mut_slice(), value: 13)
+	return u!=0 and not gd_retain(edit pool: pool.as_mut_slice(), token: t)
+
+@export_abi
+pub fn test_gd_about() -> bool:
+	let f=gd_fields(form: 0, first: 2, count: 3, total: 5, marker: b"exact-described\x7f")
+	let row=GDRow(name: 0, shape: 3, kind: 1, keys: 0, count: 1, bake: GD_NONE, inline_value: true, owned: false, copyable: true)
+	return f.marked and not gd_authored(row:, previous: 0, name: b"table")
+
+@export_abi
+pub fn test_gd_raise() -> bool:
+	var b: FixedArray[u8, 16]=fixed_new()
+	let len=gd_raise(edit dst: b.as_mut_slice(), id: 1201, a: 42, b: 0, text: b"")
+	if len!=15 or not b.eq_at(0,b"\x00E1201\x01*"): return false
+	let bad=gd_raise(edit dst: b.as_mut_slice(), id: 1203, a: 0, b: 0, text: b"abcdef")
+	if bad!=5 or not b.eq_at(0,b"E0002"): return false
+	let x=gd_clamp32(x: 0x80000000, lo: 0, hi: 0)
+	let y=gd_clamp64(x: 0, lo: 1, hi: 0)
+	return x.bits==0x80000000 and x.code==0 and y.code==11
+
+@export_abi
+pub fn test_gd_last() -> bool:
+	var slot: FixedArray[u8, 1024]=fixed_new()
+	var data: FixedArray[u8, 1024]=fixed_new()
+	let lock=gd_last(state: gd_reader(), event: 0, data: b"", edit slot: slot.as_mut_slice())
+	let denied=gd_last(state: lock, event: 2, data: b"", edit slot: slot.as_mut_slice())
+	if denied.tag!=4 or denied.written!=0: return false
+	let start=gd_last(state: lock, event: 1, data: b"", edit slot: slot.as_mut_slice())
+	let full=gd_last(state: start, event: 3, data: data.as_slice(), edit slot: slot.as_mut_slice())
+	if full.pos!=1024 or full.written!=0 or full.tag!=2: return false
+	let done=gd_last(state: full, event: 4, data: b"", edit slot: slot.as_mut_slice())
+	if done.written!=1024 or done.tag!=3: return false
+	let over=gd_last(state: full, event: 3, data: b"x", edit slot: slot.as_mut_slice())
+	if over.written!=5 or over.tag!=3 or not slot.eq_at(0,b"E0002"): return false
+	let trap=gd_last(state: over, event: 5, data: b"", edit slot: slot.as_mut_slice())
+	return trap.tag==4 and trap.written==5

@@ -1,0 +1,194 @@
+"""Compile a scratch input module against the very dependencies Cargo resolved.
+
+The new Cargo directory layout puts dependencies in distinct -L directories.
+Use the artifact list for both original and mixed builds. The selected dependent
+has a unit suite in images/src/lib.rs, compiled by the vectors package.
+"""
+from pathlib import Path
+import os, re, sys, tempfile
+from adapter.install import install
+from linked import libraries
+from worker_link import compile_worker, counted_library, observer
+
+def extern(libs, names):
+    result=[]
+    for name in names.split():
+        parts=name.split('=')
+        result.extend(['--extern',parts[0]+'='+libs[parts[-1]]])
+    return result
+
+def totals(output):
+    results=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
+    assert results,output[-500:]
+    tests=re.findall(r'^test (.+?) \.\.\. (ok|ignored)',output,re.M)
+    return dict(passed=sum(int(n) for n,_ in results),ignored=sum(int(n) for _,n in results),tests=tests)
+
+def baseline(run,tree,pkg):
+    result=totals(run('cargo','test','--offline','--locked','-p',pkg,cwd=tree))
+    assert result['passed']>0
+    return result
+
+def calls(directory):
+    hits={}
+    for path in Path(directory).iterdir():
+        thread,names=path.read_text().splitlines()
+        hits.setdefault(thread,set()).update(names.split())
+    return {key:sorted(value) for key,value in sorted(hits.items())}
+
+def check_calls(pkg,tests,hits):
+    active={t.removesuffix(' - should panic') for t,status in tests if status=='ok'}
+    direct=active.intersection(hits)
+    if pkg=='exact-apple-inputs':
+        # These two tests construct Loaded directly. Neither calls this crate.
+        bypass={'tests::suspension_carrier::'+prefix+'_keeps_a_suspended_reply_until_resume'
+                for prefix in ('transport','captured_carrier')}
+        assert active-direct==active.intersection(bypass),sorted(active-direct)
+        required=set(Path('oracle/required-calls').read_text().split())
+        seen={fn for names in hits.values() for fn in names}
+        assert not required-seen,sorted(required-seen)
+        url='worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme'
+        assert 'ai_location' in hits[url],hits[url]
+    else:
+        assert direct,'no dependent test called the input library'
+    return len(direct)
+
+def integrated(run,tree,root):
+    src=install(tree,root)
+    env=os.environ
+    env['RUST_TEST_THREADS']='2'
+    stock={}
+    mixed={}
+    hits={}
+    fail_case='the_leeway_is_a_tenth_of_the_wait_or_the_declared_tolerance'
+    inputs='exact-apple-inputs'
+    vectors='exact-apple-vectors'
+    direct='exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json'
+    dev='contract exact_core_engine exact_plan'
+    for pkg in [inputs,vectors]:
+        stock[pkg]=baseline(run,tree,pkg)
+        flags,libs=libraries(run,tree,pkg)
+        log=tempfile.TemporaryDirectory(dir=root)
+        env['INPUTS_CALL_LOG']=log.name
+        args=['rustc','--edition=2021','--crate-name','exact_apple_inputs','--cfg','feature="captured-carrier"',
+              *flags,'-L',root,'-l','static=inputs','-l','static=fixture',*extern(libs,direct),src/'lib.rs']
+        env['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
+        if pkg==inputs:
+            mac=' exact_engine_cost libc' if sys.platform=='darwin' else ''
+            command=[*args,'--test',*extern(libs,dev+mac),'-o',root/'input_tests']
+            run(*command)
+            mixed[pkg]=totals(run(root/'input_tests',cwd=tree/'apple/inputs'))
+            assert any('ai_arm' in v for v in calls(log.name).values())
+            env['INPUTS_FAIL_ARM']='1'
+            del env['INPUTS_CALL_LOG']
+            try:
+                run(root/'input_tests',fail_case,cwd=tree/'apple/inputs',expect_failure=fail_case+' ... FAILED')
+            finally:
+                del env['INPUTS_FAIL_ARM']
+                env['INPUTS_CALL_LOG']=log.name
+            worker=compile_worker(run,tree,root,flags,libs)
+            both=[('exact_engine_worker='+worker if str(v).startswith('exact_engine_worker=') else v)
+                  for v in command]
+            counted_library(root,run)
+            both[both.index('static=fixture')]='static=observed'
+            both[-1]=root/'worker_input_tests'
+            run(*both)
+            with tempfile.TemporaryDirectory(dir=root) as ops:
+                env['EW_CALLS']=ops
+                del env['INPUTS_CALL_LOG']
+                try:
+                    combined=totals(run(both[-1],cwd=tree/'apple/inputs'))
+                finally:
+                    del env['EW_CALLS']
+                    env['INPUTS_CALL_LOG']=log.name
+                opcodes=observer().read(root,Path(ops).name)
+            assert {0,18,37,38,40}<=set(opcodes),opcodes
+            assert sorted(combined.pop('tests'))==sorted(mixed[pkg]['tests'])
+            assert combined['passed']==mixed[pkg]['passed'] and combined['ignored']==mixed[pkg]['ignored']
+            library=root/'libexact_apple_inputs.rlib'
+            run(*args,'--crate-type=rlib','-o',library)
+            if mac:
+                libs['exact_apple_inputs']=str(library)
+                run('rustc','--edition=2021','--test',src/'tests/scroll_window_cost.rs',
+                    *flags,*extern(libs,direct+mac+' exact_apple_inputs contract exact_plan exact_core_engine'),
+                    '-o',root/'scroll_cost')
+                more=totals(run(root/'scroll_cost',cwd=tree/'apple/inputs'))
+                for key,value in more.items(): mixed[pkg][key]+=value
+        else:
+            library=root/'libexact_apple_inputs.rlib'
+            run(*args,'--crate-type=rlib','-o',library)
+            libs['exact_apple_inputs']=str(library)
+            env['CARGO_MANIFEST_DIR']=str(tree/'apple/vectors')
+            target=tree/'apple/images/src/lib.rs'
+            deps='exact_image_api exact_apple_session exact_apple_inputs exact_engine_api exact_scene=exact_scene_images exact_core_scene=exact_scene serde_json contract exact_core_engine'
+            run('rustc','--edition=2021','--test','--crate-name','exact_apple_vectors',
+                target,*flags,*extern(libs,deps),'-o',root/'vector_tests')
+            mixed[pkg]=totals(run(root/'vector_tests',cwd=tree/'apple/vectors'))
+        hits[pkg]=calls(log.name)
+        del env['INPUTS_CALL_LOG']
+        log.cleanup()
+        a,b=sorted(stock[pkg].pop('tests')),sorted(mixed[pkg].pop('tests'))
+        assert len(a)==sum(stock[pkg].values()) and a==b,(set(a)^set(b),stock,mixed)
+        count=check_calls(pkg,a,hits[pkg])
+        print(pkg,stock[pkg],count,'test threads called K',flush=True)
+        assert stock[pkg]==mixed[pkg] and hits[pkg],(stock,mixed,hits)
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/inputs')
+    extras=['--features','clipboard-writer,worker-haptics']
+    reference=totals(run('cargo','test','--offline','--locked','-p',inputs,*extras,cwd=tree))
+    flags,libs=libraries(run,tree,inputs,*extras)
+    binary=root/'feature_tests'
+    run('rustc','--test','--edition=2021','--crate-name','exact_apple_inputs',
+        '--cfg','feature="captured-carrier"','--cfg','feature="clipboard-writer"',
+        '--cfg','feature="worker-haptics"',*flags,'-L',root,'-l','static=inputs',
+        '-l','static=fixture',*extern(libs,direct+' '+dev+mac),src/'lib.rs','-o',binary)
+    with tempfile.TemporaryDirectory(dir=root) as logs:
+        env['INPUTS_CALL_LOG']=logs
+        try:
+            feature=totals(run(binary,cwd=tree/'apple/inputs'))
+        finally:
+            del env['INPUTS_CALL_LOG']
+        # cargo also runs the standalone, ignored instruction counter on macOS.
+        expected=[t for t in reference.pop('tests') if t!=('scroll_window_cost','ignored')]
+        actual=feature.pop('tests')
+        assert sorted(expected)==sorted(actual),(expected,actual)
+        feature['direct']=check_calls(inputs,actual,calls(logs))
+    print('feature unit tests',feature,flush=True)
+    producer=producer_traces(run,tree,root)
+    return dict(producer=producer,features=feature,feature_cargo=reference,stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
+                with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')
+
+def producer_traces(run,tree,root):
+    from adapter.install import replace
+    path=root/'commands.rs'
+    path.write_bytes(Path('oracle/commands.rs').read_bytes())
+    functions=[]
+    for mixed in (False,True):
+        args=[]
+        for name in ('commands','haptics'):
+            text=(tree/'apple/inputs'/('worker_'+name+'.rs')).read_text()
+            if mixed:
+                inc=Path('oracle/adapter/worker_'+name+'.inc')
+                for fragment in inc.read_text().split('// @')[1:]:
+                    fn,body=fragment.split('\n',1)
+                    functions.append(fn)
+                    default='false' if fn.startswith('publish_') else '()'
+                    skip='if std::env::var("INPUTS_SKIP").as_deref()==Ok("'+fn+'") {return '+default+';}'
+                    text=replace(text,fn,skip+'\n'+body)
+            (root/(name+'.inc')).write_text(text)
+        if mixed: args=['--cfg','mixed','-L',root,'-lstatic=inputs']
+        exe=root/('commands_k' if mixed else 'commands_stock')
+        run('rustc','--edition=2021','--cfg','exact_mac_modules','--cfg','exact_core_product',
+            '--cfg','exact_host_appkit','--cfg','feature="worker-haptics"','--cfg','feature="clipboard-writer"',
+            *args,path,'-o',exe)
+        trace=run(exe).splitlines()
+        if not mixed:
+            reference=trace
+        else:
+            assert len(reference)==len(trace)>0
+            for before,after in zip(reference,trace): assert before==after,(before,after)
+    for fn in functions:
+        os.environ['INPUTS_SKIP']=fn
+        try:
+            assert run(exe).splitlines()!=reference,fn
+        finally:
+            del os.environ['INPUTS_SKIP']
+    return dict(traces=len(reference),bypass_detected=functions)

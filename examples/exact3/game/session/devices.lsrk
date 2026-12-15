@@ -1,0 +1,26 @@
+@export_abi
+pub fn gs_units(bits: u64, away: bool) -> i32:
+	let scaled=f64_from_bits(bits)*64.0
+	if scaled!=scaled: return 0
+	if scaled>=2147483647.0: return 2147483647
+	if scaled<=-2147483648.0: return as_i32(2147483648)
+	let trunc=f64_to_i32_sat(scaled)
+	if away:
+		let tail=scaled-i32_to_f64(trunc)
+		if tail>=0.5: return trunc+1
+		if tail<=-0.5: return trunc-1
+		return trunc
+	var lower=i32_to_f64(trunc)
+	if scaled<lower: lower=lower-1.0
+	let fraction=scaled-lower
+	if fraction>=0.5:
+		return f64_to_i32_sat(lower+1.0)
+	return f64_to_i32_sat(lower)
+
+// Host connection observations are idempotent. A first sample needs a
+// synthetic join before forwarding. Explicit scripts bypass this path.
+@export_abi
+pub fn gs_host_pad(joined: bool, event: u32) -> u32:
+	if (event==1 and joined) or (event==2 and not joined): return 0
+	if event==3 and not joined: return 2
+	return 1

@@ -1,0 +1,849 @@
+// Web shared descriptors. Every aggregate field names a row in its owner's table.
+// Indexes and enum tags are zero based. Only optional handles reserve zero.
+// Validate descriptors with the owner before use. No borrowed address survives a yield.
+pub record WebSpan:
+	start: u32
+	count: u32
+
+pub record WebHandle:
+	slot: u32
+	generation: u32
+
+pub record WebProgress:
+	status: u32
+	attempted: u32
+	published: u32
+	remaining: u32
+	detail: u32
+
+pub record WebRequest:
+	serial: u64
+	epoch: u64
+	operation: u32
+	handle: u32
+	payload: u32
+	capacity: u32
+
+pub record WebCompletion:
+	serial: u64
+	epoch: u64
+	status: u32
+	handle: u32
+	count: u32
+	bytes: u64
+	payload: u32
+
+pub record WebDiagnostic:
+	id: u32
+	message: u32
+	actual: u32
+	source_range: u32
+	help: u32
+
+pub record WebArtifact:
+	path: u32
+	blob: u32
+	bytes: u64
+	digest: u32
+
+pub record WebMeasurement:
+	revision: u32
+	raw_bytes: u64
+	brotli_bytes: u64
+	measured: u8
+
+// Document, Memory, Hash. Default mode is Document. EmbedBuild defaults to Memory.
+pub record WebHistoryMode:
+	tag: u32
+
+pub record WebEmbedBuild:
+	history: u32
+	custom_element: u32
+
+// Automatic, Full, CompareDeferred.
+pub record WebColdEntries:
+	tag: u32
+
+// ExactBrotli, RawOnly.
+pub record WebMeasure:
+	tag: u32
+
+pub record WebBuild:
+	app: u32
+	destination: u32
+	development: u8
+	fragment: u32
+
+pub record WebRecording:
+	toolchain: u32
+	previous: u32
+
+pub record WebReceipt:
+	toolchain: u32
+	app: u32
+	directory: u32
+	build: u32
+	inputs: u32
+	app_data_wasm_sha256: u32
+	enumerated_urls: u32
+	started: u64
+
+pub record WebDevSession:
+	compiler: u32
+	assets: u32
+	generation: u32
+
+pub record WebPrepared:
+	regions: u32
+	reader_policies: u32
+	statuses: u32
+	files: u32
+	assets: u32
+	inputs_sha256: u32
+	app_data_wasm_sha256: u32
+	closure: u32
+	control_needs: u32
+	static_route_reasons: u32
+	long_list_hints: u32
+	warnings: u32
+	layout_warnings: u32
+	receipt: u32
+	enumerated_urls: u32
+	lowering_witness: u32
+
+pub record WebProvenance:
+	version: u32
+	inputs_sha256: u32
+	elements: u32
+
+// Chunk API. Ratchet errors are UnHoistedNestedClosure or BodySpanRatioExceeded.
+pub record WebFunctionSpan:
+	nested: u8
+	bytes: u64
+
+pub record WebChunkRatchetError:
+	tag: u32
+	bytes: u64
+	chunk_bytes: u64
+	limit: u64
+
+pub record WebChunkCapabilities:
+	links_wasm: u8
+	links_verified_workers: u8
+
+pub record WebDocumentCspPolicy:
+	inline_script_digests: u32
+	allow_self_scripts: u8
+	inline_style_digests: u32
+	frame_origins: u32
+	caps: u32
+
+// InvalidDigest, InvalidFrameOrigin.
+pub record WebCspError:
+	tag: u32
+
+// ForbiddenTag, NestedSvg, ForbiddenAttribute, UnsafeReference, InvalidLocalId, UnsafeCssValue.
+pub record WebDynamicSanitizeRefusal:
+	tag: u32
+
+pub record WebStreamingHeadConfig:
+	import_map: u32
+	stream_script_src: u32
+	inline_css: u32
+	frame_origins: u32
+
+pub record WebStreamingHeadOutput:
+	head_html: u32
+	csp_header: u32
+	import_map_sha256: u32
+	stream_script_sri: u32
+
+pub record WebBodyWitness:
+	body: u32
+	plan_code_sha256: u32
+	emitted_js: u32
+
+pub record WebLoweringWitness:
+	artifact_sha256: u32
+	build_recipe_sha256: u32
+	bodies: u32
+	unvalidated: u32
+
+// Compiler inputs and the immutable plan view. Distinct slots for facts and caches.
+pub record WebRustBakeEntry:
+	plan: u32
+	known: u32
+	name: u32
+	names: u32
+	reads: u32
+
+pub record WebRustBakeRefusal:
+	id: u32
+	detail: u32
+	source: u32
+
+pub record WebAppInput:
+	tag: u32
+	payload: u32
+
+pub record WebAppModule:
+	source: u32
+	exports: u32
+	imports: u32
+
+pub record WebPlan:
+	plan: u32
+	idref_sources: u32
+	router_cache: u32
+	timers: u32
+	locations: u32
+	facts: u32
+
+pub record WebTimers:
+	rows: u32
+	selected: u32
+
+pub record WebRouterCache:
+	key: u32
+	routes: u32
+
+pub record WebFacts:
+	constants: u32
+	route_table: u32
+	route_index: u32
+	name_guards: u32
+	slots: u32
+	writable: u32
+	bindings: u32
+	derive_cache: u32
+	expr_helpers: u32
+	shapes: u32
+	windows: u32
+	assets: u32
+	feature_flags: u32
+
+pub record WebSnapshot:
+	values: u32
+	selected: u32
+	resources: u32
+
+pub record WebCensus:
+	compile_session: u32
+	refusals: u32
+	additional_refusals: u32
+	expected: u32
+	emitted: u32
+	document_handlers: u32
+	emitted_handlers: u32
+	sites: u32
+	selections: u32
+	styles: u32
+	regions: u32
+	embed: u32
+	asset_cache: u32
+	activation_cache: u32
+	publication_work: u32
+	bindings: u32
+	controls: u32
+	routes: u32
+	paint: u32
+	scripts: u32
+	feature_flags: u32
+
+pub record WebActive:
+	bindings: u32
+	handlers: u32
+	slots: u32
+	empty_text: u32
+	derive_guards: u32
+	controls: u32
+
+pub record WebActivationInput:
+	route_arms: u32
+	flags: u32
+	cold: u32
+	cold_control: u32
+	request_head: u32
+	initial_read: u32
+	window_baked: u32
+	tab_keys: u32
+	fragment_mode: u32
+	viewport_bake_keys: u32
+	constant_derives_hash: u64
+
+pub record WebActivationOutput:
+	activation: u32
+	activation_view: u32
+	activation_module: u32
+	region_edits: u32
+	control_hooks: u32
+	shape_data: u32
+	view_helpers: u32
+	viewport_activation: u32
+	cold_control: u32
+	startup_boundary: u32
+	mode_css: u32
+	emitted: u32
+	document_handlers: u32
+	emitted_handlers: u32
+	fact_delta: u32
+
+pub record WebActivationCache:
+	entries: u32
+	hits: u32
+	misses: u32
+
+// Lowering expressions and staging follow the variant order in lowering.rs.
+pub record WebExpr:
+	tag: u32
+	payload: u32
+	args: u32
+	bits: u64
+
+pub record WebStage:
+	tag: u32
+	value: u32
+	first_branch: u32
+	second_branch: u32
+
+pub record WebBody:
+	value: u32
+	writes: u32
+	checks: u32
+	staging: u32
+	temporaries: u32
+
+pub record WebScope:
+	frames: u32
+	shift: u32
+	command_site: u32
+	command_args: u32
+	component_def: u32
+	guarded_resource: u32
+	flags: u32
+
+pub record WebCollectedError:
+	message: u32
+	command_pc: u32
+
+pub record WebHelpers:
+	required: u32
+	emitted: u32
+
+pub record WebDisposition:
+	tag: u32
+	payload: u32
+
+pub record WebSite:
+	node: u32
+	prop: u32
+	source_range: u32
+
+// Node, style and event publications.
+pub record WebAssetKey:
+	path: u32
+	follow: u8
+
+pub record WebAssetStamp:
+	identity: u32
+	bytes: u64
+	modified: u64
+
+pub record WebAssetCache:
+	keys: u32
+	stamps: u32
+	blobs: u32
+	fingerprints: u32
+
+pub record WebImgPolicy:
+	width: u32
+	height: u32
+	auto_css: u32
+
+pub record WebMedia:
+	sources: u32
+	elements: u32
+
+pub record WebStyleSheet:
+	rules: u32
+	used: u32
+	modes: u32
+
+pub record WebStyleParts:
+	constant_css: u32
+	dynamic_css: u32
+	stops: u32
+
+pub record WebStyleDeclaration:
+	property: u32
+	value: u32
+	priority: u32
+
+pub record WebLayoutDefaults:
+	rows: u32
+	overrides: u32
+
+pub record WebMotion:
+	enabled: u8
+	wasm: u32
+	photo_geometry: u32
+
+pub record WebShapes:
+	sites: u32
+	groups: u32
+	bodies: u32
+
+pub record WebViewFunctions:
+	bodies: u32
+	retained: u32
+
+pub record WebMemberTable:
+	nodes: u32
+	slots: u32
+	rows: u32
+
+pub record WebRowPlan:
+	row_id: u32
+	members: u32
+	bindings: u32
+
+pub record WebRowBake:
+	markup: u32
+	readers: u32
+	tables: u32
+
+pub record WebWindow:
+	pitch: u32
+	port: u32
+	document: u32
+	measured: u32
+	pins: u32
+	first_row: u32
+	last_row: u32
+	scroll: u32
+	fragments: u32
+	edge_margin: u32
+	lazy: u32
+	recycle: u32
+	row_root: u32
+
+pub record WebWindowSelection:
+	document: u32
+	element: u32
+	measured_document: u32
+	measured_element: u32
+	pins: u32
+	reach: u32
+	fragments: u32
+	lazy: u32
+	recycle: u32
+
+pub record WebViewport:
+	watches: u32
+	rows: u32
+	pointer_sheet: u32
+
+pub record WebEvent:
+	dom: u32
+	inline_code: u32
+	carried: u32
+	attachment: u32
+
+pub record WebHandlerSite:
+	event: u32
+	node: u32
+	body: u32
+	captures_row: u8
+
+pub record WebSchemeCookie:
+	name: u32
+	path: u32
+
+pub record WebDecision:
+	classification: u32
+	awaited: u32
+	clause: u32
+
+pub record WebAdmission:
+	source: u32
+	decision: u32
+	interactive: u32
+	fields: u32
+	frozen: u32
+
+pub record WebControlSource:
+	site: u32
+	tag: u32
+	test_id: u32
+	source: u32
+	parts: u32
+
+pub record WebNeeds:
+	early_input: u32
+	early_input_source: u32
+	controls: u32
+	control_sources: u32
+	combined: u32
+
+pub record WebColdControls:
+	mounted: u32
+	readers: u32
+	gestures: u32
+	text_inputs: u32
+	flags: u32
+
+pub record WebHooks:
+	selected: u32
+	retired_events: u32
+	readers: u32
+	presses: u32
+	text_rows: u32
+	other_rows: u32
+	gesture_targets: u32
+	flags: u32
+
+// Route codec, visit and request carriers.
+pub record WebParamSpec:
+	name: u32
+	kind: u32
+	required: u8
+	identity: u8
+	default_value: u32
+
+pub record WebGuardExpr:
+	tag: u32
+	name: u32
+	value: u32
+	children: u32
+
+pub record WebSyncGuard:
+	route: u32
+	allow: u32
+	redirect_to: u32
+	status: u32
+
+pub record WebStaticRedirect:
+	from_pattern: u32
+	to_route: u32
+	param_map: u32
+	status: u32
+
+pub record WebRouteSpec:
+	name: u32
+	pattern: u32
+	parent: u32
+	tab: u32
+	notfound: u32
+	presentation: u32
+	path_params: u32
+	query_params: u32
+	static_pages: u32
+
+pub record WebCodecSpec:
+	routes: u32
+	shared_queries: u32
+	identity_queries: u32
+	redirects: u32
+	guards: u32
+	has_splits: u8
+	has_open_window: u8
+
+pub record WebRouteRecord:
+	url: u32
+	file: u32
+	proof: u32
+	reason: u32
+
+pub record WebLocationLookup:
+	locations: u32
+	index: u32
+
+pub record WebLaunch:
+	html: u32
+	preconnect: u32
+	sources: u32
+
+pub record WebTransport:
+	startup: u32
+	development: u32
+	keyed: u32
+	mutations: u32
+	app_mutations: u32
+	modules: u32
+
+pub record WebSettings:
+	namespace: u32
+	version: u32
+	slots: u32
+
+pub record WebRequestCarrier:
+	tag: u32
+	payload: u32
+
+pub record WebSourceForm:
+	tag: u32
+	payload: u32
+
+pub record WebReplies:
+	sites: u32
+	actions: u32
+	reader: u32
+
+pub record WebPage:
+	html: u32
+	root_mode: u32
+	host_head: u32
+	activation: u32
+	activation_view: u32
+	activation_module: u32
+	edit_activation: u32
+	region_edits: u32
+	region_draft: u32
+	request_head: u32
+	initial_read: u32
+	startup_boundary: u32
+	shape_data: u32
+	control_needs: u32
+	cold_control: u32
+	cold: u32
+	control_hooks: u32
+	view_helpers: u32
+	viewport_activation: u32
+	head: u32
+	hero_preloads: u32
+	elements: u32
+	region_links: u32
+	deferred_href: u32
+	route_href: u32
+	region_sites: u32
+	active: u32
+	flags: u32
+
+pub record WebDocument:
+	activation: u32
+	shape_bytes: u64
+	cold: u32
+	rebind_controls: u32
+	view: u32
+	edits: u32
+	sites: u32
+	covered: u32
+	pattern_shell: u32
+	deferred_href: u32
+	draft: u32
+	own_selection: u32
+	early_controls: u32
+
+pub record WebDraft:
+	name: u32
+	arms: u32
+	timers: u32
+
+pub record WebRegionEdit:
+	span: u32
+	source: u32
+	body: u32
+	covering: u32
+	route_url: u32
+
+pub record WebTxDoc:
+	url: u32
+	file: u32
+	route_name: u32
+	has_inline_tabs: u8
+	has_reactive_each: u8
+	has_cold_handlers: u8
+
+pub record WebColdRegion:
+	prelude: u32
+	has_url: u8
+	module_url: u32
+	slots: u32
+
+pub record WebDispatch:
+	arms: u32
+	uses: u32
+	statements: u32
+
+// Surface layouts, retained design and edit transactions.
+pub record WebLayout:
+	version: u32
+	args: u32
+
+pub record WebDrawingShape:
+	tag: u32
+	scalar: u32
+	fields: u32
+	item: u32
+
+pub record WebDrawings:
+	by_name: u32
+	carrier: u32
+
+pub record WebWorlds:
+	modules: u32
+	messages: u32
+	assets: u32
+
+pub record WebModules:
+	imports: u32
+	entries: u32
+	integrity: u32
+
+pub record WebPaintRecord:
+	css: u32
+	parts: u32
+
+pub record WebPaintPublication:
+	plan: u32
+	environment: u32
+	pointer: u32
+	records: u32
+	has_omitted_sites: u8
+	retired: u32
+	omitted: u32
+	readers: u32
+
+pub record WebPaintDelta:
+	styles: u32
+	shift: u32
+	dial_sites: u32
+	paired_color: u32
+	records: u32
+
+pub record WebPaintUpdate:
+	tag: u32
+	plan: u32
+	delta: u32
+	publication: u32
+
+pub record WebEditScripts:
+	tag: u32
+	installed: u32
+	seen: u32
+	bytes: u64
+
+pub record WebDesign:
+	app: u32
+	design_path: u32
+	fragment: u32
+	selection: u32
+	launched: u32
+	current: u32
+	source: u32
+	imported: u32
+	launched_imported: u32
+	shape: u32
+	launched_shape: u32
+	revision: u64
+	assets: u32
+	paint: u32
+	launched_paint: u32
+	seed: u32
+
+pub record WebSourceEdit:
+	table: u32
+	source: u32
+	imported: u32
+	shape: u32
+	assets: u32
+	paint: u32
+	base: u64
+	fallback: u32
+
+pub record WebTokenEdit:
+	table: u32
+	design: u32
+	reopen: u8
+	shape: u32
+	assets: u32
+	paint: u32
+	base: u64
+	fallback: u32
+
+// Additions of the 17:45 CET merge on 2026-12-15. Frozen records keep
+// their layout; companion records carry new fields under the same handle.
+
+// bindings: one membership row per WebMemberTable row.
+pub record WebMembership:
+	codes: u32
+	collection: u32
+	visit: u32
+	arms: u32
+	omit_empty: u8
+	deeper: u8
+
+// bindings: binding_elide::RowPlan facts beside WebRowPlan of the same row_id.
+pub record WebRowPlanDeps:
+	row_id: u32
+	deps: u32
+	fast: u32
+	key: u32
+	dominated: u8
+
+// windows: further WebWindow facts; window is the WebWindow row handle.
+pub record WebWindowItems:
+	window: u32
+	item_only_key: u32
+	patch_items: u32
+	fragment_children: u32
+	margin: u32
+
+// windows: runtime selection beside WebWindowSelection. Page options are
+// 0 absent, 1 false, 2 true.
+pub record WebWindowRuntime:
+	window: u32
+	proven: u32
+	estimated: u32
+	unpinned: u32
+	measured_reach: u32
+	measured_end: u32
+	start: u32
+	end: u32
+	scroll: u32
+	patch_items: u32
+	literal_items: u32
+	fragment_children: u32
+	edge_margin: u32
+	margin: u32
+	no_edge_margin: u32
+	page_items_indexed: u32
+	no_recycle: u32
+
+// census: one emission row. Bit 0 of destinations is publication, bit 1
+// the document. key and class_name are byte-store span handles.
+pub record WebCensusEmission:
+	key: u32
+	class_name: u32
+	document: u32
+	destinations: u8
+
+// expressions: lowering facts shared with lower, facts and projection.
+pub record WebExprFrame:
+	value: u32
+	index: u32
+	failure: u8
+	region: u32
+
+pub record WebExprScope:
+	flags: u32
+	frames_start: u32
+	frames_count: u32
+	shift: u32
+	authored_data: u8
+	svg_length: u32
+	numeric_style: u32
+	command_site: u32
+	command_args: u32
+	component_def: u32
+	enclosing_kept: u32
+
+pub record WebExprFact:
+	pc: u32
+	value: u32
+	slot: u32
+	record_width: u32
+	finite: u32
+	alternatives: u32
+	helper_bits: u32
+	diagnostic: u32

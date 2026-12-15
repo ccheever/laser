@@ -1,0 +1,82 @@
+// Metadata is [capacity, head, retained]. The owner lends exactly two
+// channels per frame, including when the requested capacity was zero.
+@export_abi
+pub fn ga_ring_new(edit ring: Slice[u32], frames: u32) -> u64:
+	facets no_gc
+	var cap=frames
+	if cap==0: cap=1
+	if cap>2147483647 or ring.len<3: return 0
+	ring[0]=cap
+	ring[1]=0
+	ring[2]=0
+	return as_u64(cap)*8
+
+@export_abi
+pub fn ga_ring_capacity(ring: Slice[u32]) -> u32:
+	return ring[0]
+
+@export_abi
+pub fn ga_ring_len(ring: Slice[u32]) -> u32:
+	return ring[2]
+
+@export_abi
+pub fn ga_ring_clear(edit ring: Slice[u32]) -> u32:
+	ring[1]=0
+	ring[2]=0
+	return 0
+
+@export_abi
+pub fn ga_ring_push(edit ring: Slice[u32], edit pcm: Slice[f32], src: Slice[f32]) -> u32:
+	facets no_gc
+	let cap=ring[0]
+	var head=ring[1]
+	var n=ring[2]
+	if cap==0 or cap>pcm.len/2 or head>=cap or n>cap: return 1
+	let frames=src.len/2
+	for i in 0..<frames:
+		pcm[head*2]=src[i*2]
+		pcm[head*2+1]=src[i*2+1]
+		head=(head+1)%cap
+		if n<cap: n+=1
+	ring[1]=head
+	ring[2]=n
+	return 0
+
+@export_abi
+pub fn ga_ring_window(ring: Slice[u32], back, count: u32) -> u32:
+	let n=ring[2]
+	if back>=n: return 0
+	if count<n-back: return count
+	return n-back
+
+@export_abi
+pub fn ga_ring_read(ring: Slice[u32], pcm: Slice[f32], back, count: u32, edit dst: Slice[f32]) -> u32:
+	facets no_gc
+	let n=ga_ring_window(ring:, back:, count:)
+	let cap=ring[0]
+	if cap==0 or cap>pcm.len/2 or ring[1]>=cap or ring[2]>cap or n>dst.len/2: return 4294967295
+	for i in 0..<n:
+		let p=(ring[1]+cap-(back+i+1))%cap
+		dst[i*2]=pcm[p*2]
+		dst[i*2+1]=pcm[p*2+1]
+	return n
+
+// Requests count channel samples. Commit a new ring only after the loan
+// arrives. Failed replacements leave a live ring intact.
+@export_abi
+pub fn ga_ring_request(frames: u64) -> u32:
+	if frames>2147483647: return 0
+	return as_u32(ga_max(a: frames, b: 1))*2
+
+@export_abi
+pub fn ga_ring_bind(edit ring: Slice[u32], pcm: Slice[f32], frames: u64) -> bool:
+	let need=ga_ring_request(frames)
+	if need==0 or pcm.len<need: return false
+	return ga_ring_new(edit ring:, frames: as_u32(frames))!=0
+
+@export_abi
+pub fn ga_ring_output(ring: Slice[u32], back, count: u64, edit request: Slice[u32]) -> u32:
+	if ring.len<3 or request.len<2: return GD_NONE
+	request[0]=as_u32(ga_min(a: back, b: 4294967295))
+	request[1]=as_u32(ga_min(a: count, b: 4294967295))
+	return ga_ring_window(ring:, back: request[0], count: request[1])*2

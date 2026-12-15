@@ -1,0 +1,57 @@
+pub fn test_hw_admission() -> bool:
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if hw_admit(kind: 1, view: 0, bits: 0, x: inf, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 0, length: 0)!=1: return false
+	if hw_admit(kind: 2, view: 0, bits: 4, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 0, length: 0)!=2: return false
+	if hw_admit(kind: 3, view: 1, bits: 0, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 0, length: 0)!=3: return false
+	if hw_admit(kind: 3, view: 0, bits: 0, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 0.0, used: 0, length: 0)!=3: return false
+	if hw_admit(kind: 3, view: 0, bits: 0, x: 0.0, y: 0.0, ox: 0.0, oy: inf, ratio: 1.0, used: 0, length: 0)!=3: return false
+	if hw_admit(kind: 3, view: 0, bits: 0, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 0, length: 0)!=0: return false
+	if hw_admit(kind: 5, view: 0, bits: 4, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 6, length: 65530)!=6: return false
+	if hw_admit(kind: 5, view: 0, bits: 4, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 6, length: 65531)!=5: return false
+	if hw_admit(kind: 0, view: 0, bits: 8, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 0, length: 0)!=7: return false
+	return hw_admit(kind: 6, view: 0, bits: 8, x: 0.0, y: 0.0, ox: 0.0, oy: 0.0, ratio: 1.0, used: 0, length: 0)==0
+
+pub fn test_hw_draw_order() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var life: FixedArray[u32, 6]=fixed_new()
+	if hw_init(edit w: w.as_mut_slice(), hz: 60, devices: true)!=0: return false
+	for i in 0..<5:
+		if i==1: life[0]=1
+		if i==2: w[16]=1
+		var period: u64=0
+		if i>=3: period=1
+		if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period:, target: 0, arrived: i==4, paused: false)!=i: return false
+	if w[25]!=1 or w[28]!=0 or w[30]!=16666667: return false
+	if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period: 1, target: 50000000, arrived: true, paused: false)!=4 or w[28]!=3: return false
+	if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period: 1, target: 60000000, arrived: true, paused: true)!=4 or w[28]!=0 or w[25]!=0: return false
+	var facts: FixedArray[f32, 7]=fixed_new()
+	var old: FixedArray[f32, 7]=fixed_new()
+	var pixels: FixedArray[u32, 5]=fixed_new()
+	facts[0]=200.0
+	facts[1]=100.0
+	facts[2]=1.0
+	w[18]=2
+	if not hw_attached(edit w: w.as_mut_slice(), facts: facts.as_slice(), edit old: old.as_mut_slice(), width: 200, height: 100): return false
+	if w[19]!=1 or w[18]!=2: return false
+	if hw_pressure(edit w: w.as_mut_slice(), memory: 2, thermal: 0) or w[22]!=2 or w[21]!=100: return false
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: pixels.as_mut_slice(), internal: false)!=3 or w[20]!=200 or w[21]!=100: return false
+	if hw_scale(edit w: w.as_mut_slice(), tier: 4) or not hw_scale(edit w: w.as_mut_slice(), tier: 3): return false
+	if hw_view(w: w.as_slice(), facts: facts.as_slice(), old: old.as_slice(), edit pixels: pixels.as_mut_slice(), internal: true)!=2: return false
+	let _=hw_install(edit w: w.as_mut_slice(), hook: 7)
+	for i in 0..<5:
+		if hw_draw(edit w: w.as_mut_slice(), done: i, overlay: false, wants: false, picture: false, live: true)!=i+1: return false
+	if hw_draw(edit w: w.as_mut_slice(), done: 4, overlay: true, wants: false, picture: true, live: true)!=6 or w[4]!=1: return false
+	if hw_draw(edit w: w.as_mut_slice(), done: 6, overlay: true, wants: false, picture: true, live: true)!=7 or w[4]!=0: return false
+	if hw_draw(edit w: w.as_mut_slice(), done: 3, overlay: false, wants: false, picture: false, live: false)!=0: return false
+	if hw_reply(edit w: w.as_mut_slice(), generation: 1, skipped: true, fault: false) or w[4]!=0: return false
+	if not hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: true, fault: false) or w[4]!=1: return false
+	if not hw_sample(edit w: w.as_mut_slice()) or hw_sample(edit w: w.as_mut_slice()): return false
+	w[4]=0
+	if not hw_reply(edit w: w.as_mut_slice(), generation: 0, skipped: false, fault: true) or w[4]!=1: return false
+	w[4]=0
+	if hw_release(edit w: w.as_mut_slice(), holding: false) or w[4]!=0: return false
+	if not hw_release(edit w: w.as_mut_slice(), holding: true) or w[4]!=1: return false
+	w[33]=2
+	if hw_drain(edit w: w.as_mut_slice(), flush: true)!=0 or w[33]!=2: return false
+	if hw_install(edit w: w.as_mut_slice(), hook: 5)!=1: return false
+	return hw_drain(edit w: w.as_mut_slice(), flush: true)==2 and w[33]==0

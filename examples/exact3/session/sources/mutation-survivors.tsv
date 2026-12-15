@@ -1,0 +1,2 @@
+file	line	change	reason
+names.lsrk	20	st[0]<=previous to st[0]<previous	The pinned base_pull consumes at least one byte on every successful nonterminal event. Completion and every error already exit. Equal cursors here would violate the provider contract.

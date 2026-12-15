@@ -1,0 +1,25 @@
+// Queries place vertices in binary64, including the subtract in the x component.
+pub fn p2_query_point(origin, rot, v: GMV2) -> P2Point:
+	let c=f32_to_f64(rot.x)
+	let s=f32_to_f64(rot.y)
+	let x=f32_to_f64(v.x)
+	let y=f32_to_f64(v.y)
+	return P2Point(x: f32_to_f64(origin.x)+(c*x-s*y), y: f32_to_f64(origin.y)+(s*x+c*y))
+
+// Sealed chains are terrain. The cast must refuse them before looking up
+// the referenced ordinal, even when the table has not been installed.
+pub fn p2_query_allowed(sealed: bool, table: u32) -> bool:
+	return not sealed or table!=2
+
+// Each continuation reads one vertex from the borrowed hull. The caller
+// owns the Convex container and supplies the index from the previous reply.
+pub fn p2_query_vertex(points: Slice[u32], at: u32, origin, rot: GMV2) -> P2Vertex:
+	if at>=points.len/2:
+		let zero: f64=0.0
+		return P2Vertex(next: at, present: false, point: P2Point(x: zero, y: zero))
+	let v=p2_vec(x: points, at: 2*at)
+	return P2Vertex(next: at+1, present: true, point: p2_query_point(origin:, rot:, v:))
+
+pub fn p2_query_finite(p: P2Point) -> bool:
+	let mask: u64=9218868437227405312
+	return (f64_to_bits(p.x)&mask)!=mask and (f64_to_bits(p.y)&mask)!=mask

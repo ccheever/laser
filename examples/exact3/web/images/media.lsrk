@@ -1,0 +1,169 @@
+// The browser source is data. Keep the line filter at the K boundary.
+const WEB_IMAGES_SCRIPT: Slice[u8]=b"// Pay-for-use HTML media (<video> and <audio>) playback and transition controller.\n// Emitted only by publications whose plan contains a Video/Audio node; 0 B otherwise.\nconst mediaStates = new WeakMap();\nconst mediaMounted = new Set();\nconst mediaErrorCodes = [null, 'aborted', 'network', 'decode', 'src-not-supported'];\nlet mediaHidden = false;\nlet mediaVisibilityHooked = false;\n\nfunction mediaErrorCode(el) {\n  const code = el?.error?.code;\n  return (code && mediaErrorCodes[code]) || 'error';\n}\n\nfunction mediaInactive(el) {\n  if (mediaHidden || !el.isConnected || el.hidden) return true;\n  let cur = el;\n  while (cur && cur !== document) {\n    if (cur.inert || cur.hidden || cur.getAttribute?.('data-route-top') === 'false') return true;\n    cur = cur.parentElement;\n  }\n  return false;\n}\n\nfunction mediaEmitError(el, code) {\n  const fn = el._mediaError;\n  if (typeof fn === 'function') fn({ target: el, mediaError: code, stopPropagation() {} });\n}\n\nfunction mediaState(el) {\n  let st = mediaStates.get(el);\n  if (!st) {\n    st = {\n      retired: false,\n      props: {},\n      applied: {},\n      paused: undefined,\n      seek: undefined,\n      threshold: null,\n      visibilityBlocked: false,\n      observer: null,\n      inactivePaused: false,\n      onMeta: null,\n    };\n    st.onMeta = () => {\n      if (st.retired || st.seek === undefined) return;\n      const target = st.seek;\n      st.seek = undefined;\n      if (el.currentTime !== target) {\n        try { el.currentTime = target; } catch { mediaEmitError(el, 'invalid-value'); }\n      }\n    };\n    el.addEventListener('loadedmetadata', st.onMeta);\n    mediaStates.set(el, st);\n    mediaMounted.add(el);\n    if (!mediaVisibilityHooked && typeof document === 'object') {\n      mediaVisibilityHooked = true;\n      document.addEventListener('visibilitychange', () => {\n        mediaHidden = document.visibilityState === 'hidden';\n        mediaSyncAll();\n      });\n    }\n  }\n  return st;\n}\n\nfunction mediaSyncPlayback(el, st) {\n  if (st.retired) return;\n  const props = st.props;\n  const inactive = mediaInactive(el);\n  if (inactive) {\n    if (!el.paused) {\n      el.pause();\n      st.inactivePaused = true;\n    }\n    if (props.paused !== undefined) st.paused = true;\n    return;\n  }\n  if (props.paused === undefined) {\n    st.paused = undefined;\n    if (st.inactivePaused && el.hasAttribute('autoplay')) {\n      st.inactivePaused = false;\n      el.play()?.catch(err => {\n        if (!st.retired && err?.name === 'NotAllowedError') mediaEmitError(el, 'not-allowed');\n      });\n    } else {\n      st.inactivePaused = false;\n    }\n    return;\n  }\n  st.inactivePaused = false;\n  const paused = !!props.paused || st.visibilityBlocked;\n  if (paused !== st.paused || props.src !== st.applied.src) {\n    st.paused = paused;\n    if (paused) {\n      el.pause();\n    } else {\n      el.play()?.catch(err => {\n        if (!st.retired && !st.paused && err?.name === 'NotAllowedError') {\n          mediaEmitError(el, 'not-allowed');\n        }\n      });\n    }\n  }\n}\n\nfunction mediaSyncVisibility(el, st) {\n  const props = st.props;\n  const raw = props.playbackVisibilityThreshold;\n  const num = raw == null ? NaN : Number(raw);\n  const threshold = props.paused !== undefined && Number.isFinite(num) && num >= 0 && num <= 1 ? num : null;\n  if (st.threshold === threshold) return;\n  st.observer?.disconnect();\n  st.observer = null;\n  st.threshold = threshold;\n  st.visibilityBlocked = threshold !== null;\n  if (threshold === null || typeof IntersectionObserver !== 'function') return;\n  st.observer = new IntersectionObserver(entries => {\n    if (st.retired || st.threshold !== threshold || !el.isConnected) return;\n    const entry = entries[entries.length - 1];\n    st.visibilityBlocked = !entry.isIntersecting || entry.intersectionRatio <= 0 || entry.intersectionRatio < threshold;\n    mediaSyncPlayback(el, st);\n  }, { threshold: [0, Math.max(Number.EPSILON, threshold)] });\n  st.observer.observe(el);\n}\n\nfunction mediaSync(el, props = {}) {\n  const st = mediaState(el);\n  if (st.retired) return;\n  const prev = st.applied;\n  st.props = props;\n  const srcChanged = props.src !== prev.src;\n  if ('muted' in props) {\n    const muted = !!props.muted;\n    if (el.muted !== muted) el.muted = muted;\n  }\n  if ('disablepictureinpicture' in props || 'allowsPictureInPicturePlayback' in props) {\n    el.disablePictureInPicture = !!props.disablepictureinpicture || props.allowsPictureInPicturePlayback === false;\n  }\n  if ('volume' in props && props.volume !== prev.volume) {\n    const v = props.volume == null ? 1 : Number(props.volume);\n    if (!Number.isFinite(v) || v < 0 || v > 1) mediaEmitError(el, 'invalid-value');\n    else if (el.volume !== v) { try { el.volume = v; } catch { mediaEmitError(el, 'invalid-value'); } }\n  }\n  if ('playbackRate' in props && props.playbackRate !== prev.playbackRate) {\n    const v = props.playbackRate == null ? 1 : Number(props.playbackRate);\n    if (!Number.isFinite(v) || v < 0.25 || v > 4) mediaEmitError(el, 'invalid-value');\n    else if (el.playbackRate !== v) { try { el.playbackRate = v; } catch { mediaEmitError(el, 'invalid-value'); } }\n  }\n  if ('preservesPitch' in props && props.preservesPitch !== prev.preservesPitch) {\n    const v = props.preservesPitch !== false;\n    if ('preservesPitch' in el) el.preservesPitch = v;\n  }\n  if ('currentTime' in props && (props.currentTime !== prev.currentTime || (srcChanged && props.currentTime != null))) {\n    const v = props.currentTime == null ? 0 : Number(props.currentTime);\n    if (!Number.isFinite(v) || v < 0) mediaEmitError(el, 'invalid-value');\n    else if (!el.readyState) st.seek = v;\n    else if (el.currentTime !== v) { try { el.currentTime = v; } catch { mediaEmitError(el, 'invalid-value'); } }\n  }\n  mediaSyncVisibility(el, st);\n  mediaSyncPlayback(el, st);\n  st.applied = { ...props };\n}\n\nfunction mediaSyncAll() {\n  for (const el of [...mediaMounted]) {\n    if (!el.isConnected) {\n      mediaUnmount(el);\n      continue;\n    }\n    const st = mediaStates.get(el);\n    if (st && !st.retired) mediaSyncPlayback(el, st);\n  }\n}\n\nfunction mediaUnmount(node) {\n  const st = mediaStates.get(node);\n  if (st) {\n    st.retired = true;\n    st.observer?.disconnect();\n    st.observer = null;\n    if (st.onMeta) node.removeEventListener('loadedmetadata', st.onMeta);\n    try { node.pause?.(); } catch {}\n    mediaStates.delete(node);\n    mediaMounted.delete(node);\n  }\n  if (node.children) for (const child of node.children) mediaUnmount(child);\n}\n\nfunction mediaDestroyAll() {\n  for (const el of [...mediaMounted]) mediaUnmount(el);\n}\n"
+const WEB_IMAGES_HIDE: Slice[u8]=b"addEventListener('pagehide',event=>{if(event.persisted)return;hidden=true;"
+
+@export_abi
+pub fn web_media_read(tags: Slice[u8]) -> u32:
+	for i in 0..<tags.len:
+		if tags[i]==12: return 1
+	return 0
+
+@export_abi
+pub fn web_media_runtime(enabled: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not enabled: return 0
+	let s=WEB_IMAGES_SCRIPT
+	var i: u32=0
+	var p: i64=0
+	while i<s.len:
+		let start=i
+		while i<s.len and s[i]!=10: i+=1
+		let line=s.tail(start).take(i-start)
+		let text=line.tail(web_images_skip(s: line, start: 0))
+		if text.len<2 or not text.eq_at(0,b"//"):
+			p=web_images_put(edit dst:, pos: p, data: text.take(web_images_rtrim(text)))
+		if i<s.len: i+=1
+	return p
+
+@export_abi
+pub fn web_media_wire(enabled: bool, s: Slice[u8], edit error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(s)!=as_u64(s.len): return -2
+	if error.len==0: return -1
+	error[0]=0
+	if not enabled: return web_images_put(edit dst:, pos: 0, data: s)
+	let anchor=WEB_IMAGES_HIDE
+	let at=base_find(s:, needle: anchor, start: 0)
+	if at<0 or base_find(s:, needle: anchor, start: as_u32(at)+anchor.len)>=0:
+		error[0]=1
+		var e=web_images_put(edit dst:, pos: 0, data: b"event attachment needs exactly one \"")
+		e=web_images_put(edit dst:, pos: e, data: anchor)
+		return web_images_put(edit dst:, pos: e, data: b"\" hook; restore the DOM attachment seam")
+	let split=as_u32(at)+anchor.len
+	var p=web_images_put(edit dst:, pos: 0, data: s.take(split))
+	p=web_images_put(edit dst:, pos: p, data: b"mediaDestroyAll();")
+	return web_images_put(edit dst:, pos: p, data: s.tail(split))
+
+@export_abi
+pub fn web_media_after_patch(head, split, media: bool, edit dst: Slice[u8]) -> i64:
+	if not split and not media: return 0
+	let braces=head or (split and media)
+	var p=web_images_put(edit dst:, pos: 0, data: b"if(parent===r)")
+	if braces: p=web_images_put(edit dst:, pos: p, data: b"{")
+	if split: p=web_images_put(edit dst:, pos: p, data: b"routeSplitCommit();")
+	if media: p=web_images_put(edit dst:, pos: p, data: b"mediaSyncAll();")
+	if head: p=web_images_put(edit dst:, pos: p, data: b"documentHead();")
+	if braces: p=web_images_put(edit dst:, pos: p, data: b"}")
+	return p
+
+@export_abi
+pub fn web_media_hooks(mode: u32, scale, worlds, media, views: bool, edit native: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if mode>2: return -3
+	if native.len==0: return -1
+	native[0]=0
+	var p: i64=0
+	if mode==2:
+		if worlds: p=web_images_put(edit dst:, pos: p, data: b"worldUnmount(node);")
+		if media: p=web_images_put(edit dst:, pos: p, data: b"mediaUnmount(node);")
+		if views: p=web_images_put(edit dst:, pos: p, data: b"$modUnmountView(node);")
+		return p
+	if scale: p=web_images_put(edit dst:, pos: p, data: b"if(row.worldScale!==undefined)gameScale(node,row.worldScale);")
+	if worlds: p=web_images_put(edit dst:, pos: p, data: b"if(row.world)worldMount(node,row.world);")
+	if media: p=web_images_put(edit dst:, pos: p, data: b"if(row.media)mediaSync(node,row.media);")
+	if views:
+		if mode==0: p=web_images_put(edit dst:, pos: p, data: b"if(row.nativeView)$modMountView(node,row.nativeView);")
+		if mode==1: native[0]=1
+	return p
+
+fn web_images_key(id: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	if id==42: return web_images_put(edit dst:, pos:, data: b"src:")
+	if id==87: return web_images_put(edit dst:, pos:, data: b"muted:")
+	if id==97: return web_images_put(edit dst:, pos:, data: b"paused:")
+	if id==94: return web_images_put(edit dst:, pos:, data: b"volume:")
+	if id==95: return web_images_put(edit dst:, pos:, data: b"playbackRate:")
+	if id==96: return web_images_put(edit dst:, pos:, data: b"currentTime:")
+	if id==98: return web_images_put(edit dst:, pos:, data: b"preservesPitch:")
+	if id==110: return web_images_put(edit dst:, pos:, data: b"playbackVisibilityThreshold:")
+	if id==92: return web_images_put(edit dst:, pos:, data: b"disablepictureinpicture:")
+	if id==99: return web_images_put(edit dst:, pos:, data: b"allowsPictureInPicturePlayback:")
+	return -3
+
+// Return the next binding to lower, in plan order. Zero ends this row.
+@export_abi
+pub fn web_media_next(enabled: bool, tag: u32, rows: Slice[u32], start: u32) -> u32:
+	if not enabled or tag!=12 or rows.len%3!=0: return 0
+	var key: FixedArray[u8,40]=fixed_new()
+	for i in start..<rows.len/3:
+		if rows[i*3]!=0: continue
+		if web_images_key(id: rows[i*3+1], pos: 0, edit dst: key.as_mut_slice())>0: return i+1
+	return 0
+
+fn web_images_json_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==13
+
+// Status -3 requests the dynamic expression wrapper. Static bytes flow to
+// props::media_url, then the asset lookup, before this row can be published.
+@export_abi
+pub fn web_media_literal(id: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(value)!=as_u64(value.len): return -2
+	if id!=42: return -3
+	var i: u32=0
+	while i<value.len and web_images_json_space(value[i]): i+=1
+	var end: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: value, start: i, edit next: end.as_mut_slice(), edit dst:)
+	if n==-1: return -1
+	if n<0: return -3
+	for j in end[0]..<value.len:
+		if not web_images_json_space(value[j]): return -3
+	return n
+
+// quote for the resource owner. Escape only the relevant script delimiters.
+@export_abi
+pub fn web_media_quote(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=base_quote(s:, edit dst: scratch)
+	if n<0: return n
+	var p: i64=0
+	var i: u32=0
+	while i<as_u32(n):
+		let c=scratch[i]
+		if c==60:
+			p=web_images_put(edit dst:, pos: p, data: b"\\u003c")
+		else:
+			if c==62 and i>=2 and scratch[i-1]==45 and scratch[i-2]==45:
+				p=web_images_put(edit dst:, pos: p, data: b"\\u003e")
+			else:
+				if c==226 and scratch[i+1]==128 and (scratch[i+2]==168 or scratch[i+2]==169):
+					if scratch[i+2]==168: p=web_images_put(edit dst:, pos: p, data: b"\\u2028")
+					if scratch[i+2]==169: p=web_images_put(edit dst:, pos: p, data: b"\\u2029")
+					i+=2
+				else:
+					if p<0 or p>=as_i64(dst.len): return -1
+					dst[as_u32(p)]=c
+					p+=1
+		i+=1
+	return p
+
+// Every entry is [property, value byte count, quoted static source flag].
+@export_abi
+pub fn web_media_row(enabled: bool, tag: u32, entries: Slice[u32], values: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not enabled or tag!=12: return 0
+	if base_validate(values)!=as_u64(values.len): return -2
+	if entries.len%3!=0: return -3
+	var p=web_images_put(edit dst:, pos: 0, data: b",media:{")
+	var start: u32=0
+	for i in 0..<entries.len/3:
+		let id=entries[i*3]
+		let n=entries[i*3+1]
+		let kind=entries[i*3+2]
+		if n>values.len-start or kind>1: return -3
+		if i!=0: p=web_images_put(edit dst:, pos: p, data: b",")
+		p=web_images_key(id:, pos: p, edit dst:)
+		if p<0: return p
+		let dynamic=id==42 and kind==0
+		if dynamic: p=web_images_put(edit dst:, pos: p, data: b"$media(")
+		p=web_images_put(edit dst:, pos: p, data: values.tail(start).take(n))
+		if dynamic: p=web_images_put(edit dst:, pos: p, data: b")")
+		start+=n
+	if start!=values.len: return -3
+	return web_images_put(edit dst:, pos: p, data: b"}")

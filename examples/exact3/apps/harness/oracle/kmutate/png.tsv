@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+png.lsrk	6	1	not	(removed)	refused	9	return not w.failed
+png.lsrk	9	1	false	true	refused	11	let crc=base_crc32(prior: 0,s: b.tail(start).take(w.pos-start),castagnoli: false)
+png.lsrk	15	1	b.len<1620	true	refused	16	if b.len<1620: return 0
+png.lsrk	15	1	<	<=	refused	14	if b.len<1620: return 0
+png.lsrk	16	1	false	true	SURVIVED	15	var w=HaWriter(pos: 0,failed: false)
+png.lsrk	36	1	<	<=	refused	1	for i in start..<end:

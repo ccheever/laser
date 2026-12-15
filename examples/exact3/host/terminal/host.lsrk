@@ -1,0 +1,69 @@
+// Build publication from the previous frame and the list actually flushed.
+// Slots are unpublished scratch. The output is one first-shown generation
+// per input id, including duplicate occurrences.
+@export_abi
+pub fn term_host_commit_presented(frame: u64,ids: Slice[u32],ages: Slice[u64],shown: Slice[u32],edit slots: Slice[u64],edit next: Slice[u64]) -> bool:
+	facets fuel
+	if ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len: return false
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<ids.len:
+		let inserted=base_map64(edit slots:,key: as_u64(ids[i]),op: 1,value: i)
+		if inserted!=0x200000000: return false
+	for i in 0..<shown.len:
+		let prior=base_map64(edit slots:,key: as_u64(shown[i]),op: 0,value: 0)
+		if prior==0:
+			next[i]=frame
+		else:
+			next[i]=ages[as_u32(prior)]
+	return true
+
+@export_abi
+pub fn term_host_scroll(rel,h,view,cur,content: f32,block: Slice[u8]) -> f32:
+	let half: f32=0.5
+	let zero: f32=0.0
+	var limit=content-view
+	if not (limit>zero): limit=zero
+	var desired=cur
+	if term_equal(a: block,b: b"start"):
+		desired=rel
+	else:
+		if term_equal(a: block,b: b"center"):
+			desired=rel-(view-h)*half
+		else:
+			if term_equal(a: block,b: b"end"):
+				desired=rel+h-view
+			else:
+				if rel<cur:
+					desired=rel
+				else:
+					if rel+h>cur+view: desired=rel+h-view
+	if desired>limit: return limit
+	if desired<zero: return zero
+	return desired
+
+// One turn requests async replies, invalidations, engine runs until
+// quiescence, released calls, then HTTP. A run completion means retry.
+@export_abi
+pub fn term_host_settle(edit st: Slice[u32],deferred,progress: bool) -> u32:
+	if st.len<3 or st[0]>6: return 0xffffffff
+	let done=st[0]
+	if done==6: return 0
+	if done!=3 and progress: st[2]=1
+	if done==3 and progress: return 3
+	var request=done+1
+	if done==0 or done==5:
+		request=3
+		if deferred: request=1
+		if done==5:
+			st[1]+=1
+			if st[2]==0 or st[1]>=64: request=6
+			st[2]=0
+	st[0]=request
+	if request==6: return 0
+	return request
+
+@export_abi
+pub fn term_host_revision(held,applied: bool) -> u32:
+	if not held: return 3
+	if applied: return 2
+	return 0

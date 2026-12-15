@@ -1,0 +1,94 @@
+@export_abi
+pub fn lc_captures_is_digest(field: Slice[u8]) -> bool:
+	facets fuel
+	if field.len!=32: return false
+	for i in 0..<field.len:
+		let c=field[i]
+		if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+	return true
+
+@export_abi
+pub fn lc_captures_hex(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<32: return false
+	let hash=sha256_digest(msg: bytes)
+	for i in 0..<16:
+		let v=as_u32(hash[i])
+		dst[2*i]=base_hex_digit(n: v>>4, upper: false)
+		dst[2*i+1]=base_hex_digit(n: v&15, upper: false)
+	return true
+
+// Generation and legacy documents join two fields. Current documents
+// include the host observation between script and HTML. Compared frames
+// have a document prefix only for the current format.
+@export_abi
+pub fn lc_captures_digest(first, observation, last: Slice[u8], host: bool, edit work: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var required=as_u64(first.len)+1+as_u64(last.len)
+	if host: required+=1+as_u64(observation.len)
+	if required>as_u64(work.len): return false
+	for i in 0..<first.len: work[i]=first[i]
+	work[first.len]=0
+	var pos=first.len+1
+	if host:
+		for i in 0..<observation.len: work[pos+i]=observation[i]
+		pos+=observation.len
+		work[pos]=0
+		pos+=1
+	for i in 0..<last.len: work[pos+i]=last[i]
+	return lc_captures_hex(bytes: work.take(pos+last.len), edit dst:)
+
+@export_abi
+pub fn lc_captures_sample(corpus, set_id: u32, rotation: u64, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	let size=lc_ranges_len(corpus)
+	if size==0 or set_id>1: return -2
+	let count=(size/500)*16
+	let first=(rotation%32)*count
+	let seed=lc_ranges_seeds(corpus:, set_id:)
+	if as_u64(dst.len)<count: return -1
+	for k in 0..<as_u32(count): dst[k]=seed+(first+as_u64(k))%size
+	return as_i64(count)
+
+fn lcc_render_numbers(rows: Slice[i32], p, n: u32, comma: bool, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if i!=0 or comma:
+			if not base_append(s: b",", edit dst:, edit state: pos): return false
+		if not lc_geometry_number(value: as_i64(rows[p+i]), edit dst:, edit pos:): return false
+	return true
+
+fn lcc_render_list(rows: Slice[i32], p, j: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if j==0 and not base_append(s: b";t=", edit dst:, edit state: pos): return false
+	if j==1 and not base_append(s: b";i=", edit dst:, edit state: pos): return false
+	if j==2 and not base_append(s: b";c=", edit dst:, edit state: pos): return false
+	let q=as_u32(rows[p+11+2*j])
+	let n=as_u32(rows[p+12+2*j])
+	for i in 0..<n:
+		if i!=0 and not base_append(s: b"/", edit dst:, edit state: pos): return false
+		if not lcc_render_numbers(rows:, p: q+4*i, n: 4, comma: false, edit dst:, edit pos:): return false
+	return true
+
+@export_abi
+pub fn lc_captures_render_frames(rows: Slice[i32], compared: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not lc_geometry_valid(rows): return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<as_u32(rows[0]):
+		if i!=0 and not base_append(s: b"\x09", edit dst:, edit state: pos.as_mut_slice()): return -1
+		let p=1+17*i
+		let flags=as_u32(rows[p])
+		if flags==0:
+			if not base_append(s: b"-", edit dst:, edit state: pos.as_mut_slice()): return -1
+			continue
+		if compared and (flags&8)!=0:
+			if not base_append(s: b"inline", edit dst:, edit state: pos.as_mut_slice()): return -1
+		else:
+			if not lcc_render_numbers(rows:, p: p+1, n: 6, comma: false, edit dst:, edit pos: pos.as_mut_slice()): return -1
+		if (flags&2)!=0:
+			if not lcc_render_numbers(rows:, p: p+7, n: 4, comma: true, edit dst:, edit pos: pos.as_mut_slice()): return -1
+		for j in 0..<3:
+			if (flags&(4<<j))!=0:
+				if not lcc_render_list(rows:, p:, j:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

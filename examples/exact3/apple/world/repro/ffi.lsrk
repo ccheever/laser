@@ -1,0 +1,3 @@
+// One application-supplied wake callback and the opaque retained context.
+pub fn aw_signal(signal: fn(u64) -> bool, context: u64) -> bool:
+	return signal(context)

@@ -1,0 +1,10 @@
+// flex_static_root.rs, static root. Fastest axis last.
+@export_abi
+pub fn lc_flex_static_root(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=192 or row.len<5: return false
+	row[0]=as_i32((index/48))
+	row[1]=as_i32((index/24)%2)
+	row[2]=as_i32((index/6)%4)
+	row[3]=as_i32((index/2)%3)
+	row[4]=as_i32(index%2)
+	return true

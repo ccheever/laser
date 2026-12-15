@@ -1,0 +1,161 @@
+file	line	was	became	result
+item/natural.lsrk	16	and	or	refused
+item/natural.lsrk	20	tag==LA_LENGTH_VALUE_CALC	false	refused
+item/natural.lsrk	24	==	!=	refused
+item/natural.lsrk	27	d[113]!=0 or fx_reads_basis(d:, at: 84, calc:)	true	refused
+item/natural.lsrk	31	false	true	refused
+item/natural.lsrk	42	and	or	refused
+item/natural.lsrk	43	or	and	refused
+item/natural.lsrk	43	not	(removed)	refused
+item/natural.lsrk	44	root	true	refused
+item/natural.lsrk	46	==	!=	refused
+item/natural.lsrk	49	!=	==	refused
+item/natural.lsrk	53	not root and d[119]==2	false	refused
+item/natural.lsrk	59	not root	true	refused
+item/natural.lsrk	59	not	(removed)	refused
+item/natural.lsrk	61	d[101]!=0 or d[0]!=0	false	refused
+item/natural.lsrk	61	d[101]!=0 or d[0]!=0	true	refused
+item/natural.lsrk	63	==	!=	refused
+item/natural.lsrk	65	d[105]!=0	true	refused
+item/natural.lsrk	65	d[105]!=0	false	refused
+item/natural.lsrk	66	or	and	refused
+item/natural.lsrk	72	!=	==	refused
+item/natural.lsrk	72	display!=LA_DISPLAY_BLOCK and display!=LA_DISPLAY_FLEX and display!=LA_DISPLAY_GRID	false	refused
+item/natural.lsrk	73	or	and	refused
+item/natural.lsrk	73	==	!=	refused
+item/natural.lsrk	74	or	and	refused
+item/natural.lsrk	77	!=	==	refused
+item/natural.lsrk	77	or	and	refused
+item/natural.lsrk	77	d[100]>LA_POSITION_RELATIVE or d[101]!=0 or d[102]!=0 or not fx_non_scrolling(d)	true	refused
+item/natural.lsrk	80	not	(removed)	refused
+item/natural.lsrk	83	==	!=	refused
+item/natural.lsrk	105	not	(removed)	refused
+item/natural.lsrk	105	==	!=	refused
+item/natural.lsrk	105	==	!=	refused
+item/natural.lsrk	111	not root	true	SURVIVED
+item/natural.lsrk	114	!=	==	refused
+item/natural.lsrk	117	level>=12 or d[114]>w[1]	false	refused
+item/natural.lsrk	130	choice==1	false	refused
+item/natural.lsrk	133	choice==4 and not root	false	refused
+item/natural.lsrk	138	w[4+p]<w[17+p]	true	refused
+item/natural.lsrk	140	p!=0	false	refused
+item/size.lsrk	7	fx_has(mask: m[16+(at-12)/2], axis: a)	true	refused
+item/size.lsrk	14	or	and	refused
+item/size.lsrk	32	swap==0	false	refused
+item/size.lsrk	39	d[2]==LA_BOX_SIZING_BORDER_BOX	true	refused
+item/size.lsrk	47	fx_has(mask: m[16], axis: a)	false	refused
+item/size.lsrk	55	and	or	refused
+item/size.lsrk	55	not	(removed)	refused
+item/size.lsrk	59	basis.present	true	refused
+item/size.lsrk	61	d[2]==LA_BOX_SIZING_BORDER_BOX	false	refused
+item/size.lsrk	68	not	(removed)	refused
+item/size.lsrk	72	!=	==	refused
+item/size.lsrk	72	!=	==	refused
+item/size.lsrk	78	and	or	refused
+item/size.lsrk	79	(m[54]&1)!=0	true	refused
+item/size.lsrk	81	==	!=	refused
+item/size.lsrk	82	and	or	refused
+item/size.lsrk	83	==	!=	refused
+item/size.lsrk	84	and	or	refused
+item/size.lsrk	84	!=	==	refused
+item/size.lsrk	84	(m[54]&8)!=0 and no_basis and ((m[39]>>(2*a))&3)==0	true	refused
+item/size.lsrk	86	!=	==	refused
+item/size.lsrk	86	r!=0	true	refused
+item/size.lsrk	90	fx_item_intrinsic(d:, a:)	true	refused
+item/size.lsrk	92	and	or	refused
+item/size.lsrk	112	status!=0	false	refused
+item/size.lsrk	114	not basis.ok	false	refused
+item/size.lsrk	116	margins.diagnostic!=0	false	refused
+item/size.lsrk	117	<	<=	refused
+item/size.lsrk	120	!=	==	refused
+item/size.lsrk	124	==	!=	refused
+item/size.lsrk	124	d[40+4*j]==0	true	refused
+item/size.lsrk	130	((m[39]>>(2*i))&3)==0 and fx_intrinsic_keyword(d:, at: 64+4*i)	true	refused
+item/size.lsrk	134	==	!=	refused
+item/size.lsrk	150	lower!=0	true	refused
+item/size.lsrk	152	or	and	refused
+item/size.lsrk	155	upper!=0	false	refused
+item/size.lsrk	156	cross	true	refused
+item/size.lsrk	156	cross	false	refused
+item/size.lsrk	158	r!=0	false	refused
+item/size.lsrk	159	replaced	true	refused
+item/content.lsrk	7	lower	false	refused
+item/content.lsrk	20	fx_intrinsic_keyword(d:, at:)	true	refused
+item/content.lsrk	24	pref!=0	true	refused
+item/content.lsrk	28	==	!=	refused
+item/content.lsrk	28	and	or	refused
+item/content.lsrk	28	basis==0 and d[100]==0	false	refused
+item/content.lsrk	29	basis!=0	true	refused
+item/content.lsrk	37	!=	==	refused
+item/content.lsrk	40	==	!=	refused
+item/content.lsrk	41	m[39]!=0 or fx_item_intrinsic(d:, a: 0)	true	SURVIVED
+item/content.lsrk	43	(c[4]&1)!=0	false	refused
+item/content.lsrk	43	!=	==	refused
+item/content.lsrk	43	(c[4]&1)!=0	true	refused
+item/content.lsrk	45	==	!=	refused
+item/content.lsrk	45	x[3]==1	true	refused
+item/content.lsrk	56	==	!=	refused
+item/content.lsrk	56	!=	==	refused
+item/content.lsrk	56	and	or	refused
+item/content.lsrk	56	==	!=	refused
+item/content.lsrk	64	==	!=	refused
+item/content.lsrk	66	!=	==	refused
+item/content.lsrk	69	fx_physical(axis: b, mode: c[0])==1	false	refused
+item/content.lsrk	69	fx_physical(axis: b, mode: c[0])==1	true	refused
+item/content.lsrk	71	==	!=	refused
+item/content.lsrk	74	line.present	false	refused
+item/content.lsrk	82	>=	>	refused
+item/content.lsrk	82	and	or	refused
+item/content.lsrk	86	==	!=	refused
+item/content.lsrk	87	<	<=	refused
+item/content.lsrk	88	==	!=	refused
+item/content.lsrk	88	op==6	false	refused
+item/content.lsrk	90	==	!=	refused
+item/content.lsrk	90	op==12	false	refused
+item/content.lsrk	95	==	!=	refused
+item/content.lsrk	102	op==8	true	refused
+item/content.lsrk	107	op==9	false	refused
+item/content.lsrk	118	op==15	true	refused
+item/content.lsrk	119	op==16	true	refused
+item/content.lsrk	120	and	or	refused
+item/content.lsrk	122	==	!=	refused
+item/questions.lsrk	14	or	and	refused
+item/questions.lsrk	14	!=	==	refused
+item/questions.lsrk	16	<	<=	refused
+item/questions.lsrk	22	not reads	true	refused
+item/questions.lsrk	31	!=	==	refused
+item/questions.lsrk	37	fx_has(mask: q[4], axis: a)	false	refused
+item/questions.lsrk	42	!=	==	refused
+item/questions.lsrk	44	fx_definite_stretch(c:, m:)	true	refused
+item/questions.lsrk	56	!=	==	refused
+item/questions.lsrk	61	!=	==	refused
+item/questions.lsrk	63	!=	==	refused
+item/questions.lsrk	64	(m[54]&4)!=0 and not fx_transfers_height(d:, m:)	true	refused
+item/questions.lsrk	68	and	or	refused
+item/questions.lsrk	71	b==0 and q[9]!=1	false	refused
+item/questions.lsrk	71	==	!=	refused
+item/questions.lsrk	76	==	!=	refused
+item/questions.lsrk	78	or	and	refused
+item/questions.lsrk	81	==	!=	refused
+item/questions.lsrk	87	not	(removed)	refused
+item/questions.lsrk	87	!=	==	refused
+item/questions.lsrk	87	(c[4]&c[5]&1)!=0 and c[7]==0 and missing and d[105]!=0 and not kw	false	refused
+item/questions.lsrk	96	d[6]!=0 and d[64]==0 and (c[4]&1)==0 and x[18]==0	false	refused
+item/questions.lsrk	96	==	!=	refused
+item/questions.lsrk	100	m[41]==0 and d[6]==0 and d[64]==0	false	refused
+item/questions.lsrk	100	==	!=	refused
+item/questions.lsrk	100	==	!=	refused
+item/questions.lsrk	102	==	!=	refused
+item/questions.lsrk	102	or	and	refused
+item/questions.lsrk	107	==	!=	refused
+item/questions.lsrk	107	and	or	refused
+item/questions.lsrk	112	true	false	refused
+item/questions.lsrk	121	or	and	refused
+item/questions.lsrk	125	not	(removed)	refused
+item/questions.lsrk	125	not fx_wrapped_cross(d:, c:, m:, x:, edit q:)	false	refused
+item/questions.lsrk	129	!=	==	refused
+item/questions.lsrk	130	!=	==	refused
+item/questions.lsrk	130	((m[16]&2)!=0 and d[6]!=0)!=(x[0]!=0)	true	refused
+item/questions.lsrk	132	==	!=	refused
+item/questions.lsrk	134	==	!=	refused
+item/questions.lsrk	142	op==22	true	refused

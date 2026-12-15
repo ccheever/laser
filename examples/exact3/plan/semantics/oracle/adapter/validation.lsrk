@@ -1,0 +1,51 @@
+@export_abi
+pub fn plan_semantics_source(op, kind: u32, flag: bool, name: Slice[u8]) -> u32:
+	let source=PlanResourceSource(kind:, host_owned: flag)
+	if op==0:
+		let result=plan_unscoped(name)
+		return result.kind
+	if op==1 and plan_host_owned(source): return 1
+	if op==2 and plan_account_scoped(source): return 1
+	return 0
+
+@export_abi
+pub fn plan_semantics_call(data, text, bytes, code: Slice[u8], derives, owners, resources, args: Slice[u32], op, id: u32, length: u64, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: op==7): return PLAN_INVALID
+	if op==1: return plan_list_maximum(tables:, cells:, data:, ty: id)
+	if op==2: return plan_list_length_violation(tables:, cells:, data:, ty: id, length:)
+	if op==3: return plan_pagination(tables:, cells:, data:, resource: id)
+	if op==4:
+		let n=tables.at(PLAN_TABLE_TYPES).rows
+		if id>=n: return 2
+		let ty=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id:)
+		if (ty.kind.wire==4 or ty.kind.wire==5) and ty.elem!=PLAN_NONE and ty.elem>=n: return 2
+		if plan_persistable(tables:, cells:, data:, ty: id): return 1
+		return 0
+	if dst.len<5: return PLAN_INVALID
+	var e=plan_semantics_ok()
+	if op==6:
+		e=plan_validate_mutation_slot(tables:, cells:, data:, mutation: id)
+	else:
+		var r=plan_reader_new()
+		let router=plan_reader_u32(edit r:, data: text)
+		let locale=plan_reader_u32(edit r:, data: text)
+		let format=plan_reader_u32(edit r:, data: text)
+		let refresh=plan_reader_u32(edit r:, data: text)
+		let entry=plan_texts_input_string(edit r:, data: text)
+		let empty=plan_texts_empty()
+		let header=PlanHeader(kernel_schema_digest: 0, compiler_identity: 0, app_id: empty, router:, locale:, format:, snapshot_entry: entry, surface: empty, snapshot_refresh: refresh)
+		var spans: Arena[PlanText]=arena_new(0)
+		while r.pos<text.len:
+			let s=plan_texts_input_string(edit r:, data: text)
+			if plan_sticky_failed(r) or not spans.push(s): return PLAN_INVALID
+		if plan_sticky_failed(r): return PLAN_INVALID
+		e=plan_validate_semantics(tables:, cells:, data:, header:, spans:, text:, bytes:, code:, derives:, owners:, resources:, args:)
+	dst[0]=as_u64(e.table)
+	dst[1]=as_u64(e.row)
+	dst[2]=as_u64(e.field)
+	dst[3]=e.x
+	dst[4]=e.y
+	return e.tag

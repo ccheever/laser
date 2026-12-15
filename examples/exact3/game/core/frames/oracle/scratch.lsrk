@@ -1,0 +1,13 @@
+// Feed encoded key lengths into the production writer retention decision.
+// The Rust adapter performs the release and observes the actual capacity.
+fn gc_frames_test_scratch(n: u64, retain: bool, released: u32, small: bool) -> bool:
+	var peak: u64=0
+	var mask: u32=0
+	for i in 0..<3:
+		var used: u64=5
+		if i==0: used=n+4
+		if used>peak: peak=used
+		if not retain and gc_frames_release_writer(peak:, used:):
+			mask=mask|(1<<i)
+			peak=0
+	return mask==released and (peak<=32)==small

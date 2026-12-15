@@ -1,0 +1,62 @@
+// A zero-base flex track has weight but no freezing candidates. Its
+// fraction is ready on the next charge without an extra freezing step.
+pub fn test_gd_sz_immediate_fraction() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var track=gd_track_collapsed()
+	track.collapsed=0
+	track.max_tag=5
+	track.max_weight_lo=GD_ONE_FR
+	if not tracks.push(track): return false
+	var f=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 1024, gaps: 0)
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: true)!=0: return false
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: true)!=1: return false
+	let value=f.fraction
+	return value.n==1024 and not f.freezing and candidates.len==0
+
+// A one-track contribution already satisfied by the base advances the
+// work list successfully, leaving its base and limit unchanged.
+pub fn test_gd_sz_already_satisfied() -> bool:
+	facets no_gc, fuel
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.node=0
+	s.key=1
+	s.stage=0
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.min_tag=1
+	t.base=9
+	if not tracks.push(t): return false
+	let c=GdContribution(has_baseline: 0, last: 0, baseline_min: 0, baseline_max: 0, specified_size: 0, cap_automatic_minimum: 0, minimum: 7, authored_minimum: 7, explicit_minimum: 7, min_content: 7, max_content: 28, has_fixed_max: 0, fixed_max: 0)
+	if not items.push(GdSzNode(span: GdRange(start: 0, end: 1), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL)): return false
+	if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+	let result=tracks.at(0)
+	return result.base==9 and s.node==GD_SZ_NIL and dirty.len==0
+
+// Stage 2 still respects the fit-content ceiling after the initial cap.
+// The private prepare result must report success along with the room.
+pub fn test_gd_sz_fit_ceiling() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var entry=gd_sz_blank()
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.min_tag=GD_AUTO
+	t.max_tag=GD_FIT
+	t.max_raw=12
+	t.base=4
+	t.has_limit=1
+	t.limit=8
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 2, target: 32, gap: 0, flexible: false, group: 1)
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.beyond!=12 or entry.cap!=8: return false
+	p.targets=2
+	entry.increase=4
+	if not gd_sz_prepare(edit p:, edit entry:): return false
+	return entry.room==4 and dirty.len==0

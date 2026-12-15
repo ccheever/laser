@@ -1,0 +1,365 @@
+fn color_rgb_hue(t: ColorTriple,hi,d: f64) -> f64:
+	facets no_gc
+	if d==0.0: return 0.0
+	if hi==t.x: return 60.0*color_wrap(v: (t.y-t.z)/d,period: 6.0)
+	if hi==t.y: return 60.0*((t.z-t.x)/d+2.0)
+	return 60.0*((t.x-t.y)/d+4.0)
+
+fn color_rgb_cylinder(t: ColorTriple,space: u32) -> ColorTriple:
+	facets no_gc
+	let hi=color_maximum(t:)
+	let lo=color_minimum(t:)
+	let d=hi-lo
+	let h=color_rgb_hue(t:,hi:,d:)
+	if space==COLOR_HWB: return ColorTriple(x: h,y: lo*100.0,z: (1.0-hi)*100.0)
+	let l=(hi+lo)/2.0
+	var s=0.0
+	if d!=0.0 and l!=0.0 and l!=1.0:
+		let abs=f64_from_bits(f64_to_bits(2.0*l-1.0)&0x7fffffffffffffff)
+		s=d/(1.0-abs)
+	if s<0.0: return ColorTriple(x: color_wrap(v: h+180.0,period: 360.0),y: -s*100.0,z: l*100.0)
+	return ColorTriple(x: h,y: s*100.0,z: l*100.0)
+
+// Matrix constants and their inverses keep the Rust order of
+// operations. Never compose adjacent transforms during compilation.
+fn color_linear_srgb_to_p3(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	let x=0.8224619687143622*t.x+0.17753803128563764*t.y+0.0*t.z
+	let y=0.033194198850961525*t.x+0.966805801149038*t.y+0.0*t.z
+	let z=0.01708263072111999*t.x+0.07239744066396336*t.y+0.9105199286149165*t.z
+	return ColorTriple(x:,y:,z:)
+
+fn color_linear_p3_to_srgb(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	let x=1.22494017628056*t.x-0.22494017628055996*t.y+0.0*t.z
+	let y=-0.04205695470968818*t.x+1.0420569547096883*t.y+0.0*t.z
+	let z=-0.01963755459033439*t.x-0.0786360455506318*t.y+1.0982736001409665*t.z
+	return ColorTriple(x:,y:,z:)
+
+// Invert the forward matrix in the same order as Rust inv3.
+fn color_inv3(m: ColorMatrix) -> ColorMatrix:
+	let det=m.a*(m.e*m.i-m.f*m.h)-m.b*(m.d*m.i-m.f*m.g)+m.c*(m.d*m.h-m.e*m.g)
+	let a=(m.e*m.i-m.f*m.h)/det
+	let b=(m.c*m.h-m.b*m.i)/det
+	let c=(m.b*m.f-m.c*m.e)/det
+	let d=(m.f*m.g-m.d*m.i)/det
+	let e=(m.a*m.i-m.c*m.g)/det
+	let f=(m.c*m.d-m.a*m.f)/det
+	let g=(m.d*m.h-m.e*m.g)/det
+	let h=(m.b*m.g-m.a*m.h)/det
+	let i=(m.a*m.e-m.b*m.d)/det
+	return ColorMatrix(a:,b:,c:,d:,e:,f:,g:,h:,i:)
+
+// The parenthesization is observable for finite results. NaN payloads
+// can differ between equivalent machine instructions.
+fn color_mul(m: ColorMatrix,t: ColorTriple) -> ColorTriple:
+	let x=m.a*t.x+m.b*t.y+m.c*t.z
+	let y=m.d*t.x+m.e*t.y+m.f*t.z
+	let z=m.g*t.x+m.h*t.y+m.i*t.z
+	return ColorTriple(x:,y:,z:)
+
+fn color_xyz_to_srgb_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 3.2409699419045226,b: -1.537383177570094,c: -0.4986107602930034,d: -0.9692436362808796,e: 1.8759675015077202,f: 0.04155505740717559,g: 0.05563007969699366,h: -0.20397695888897652,i: 1.0569715142428786)
+
+fn color_xyz_to_srgb(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_xyz_to_srgb_matrix(),t:)
+
+fn color_inverse_xyz_to_srgb(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_inv3(color_xyz_to_srgb_matrix()),t:)
+
+fn color_d50_to_d65(t: ColorTriple) -> ColorTriple:
+	let m=ColorMatrix(a: 0.955473421488075,b: -0.02309845494876471,c: 0.06325924320057072,d: -0.0283697093338637,e: 1.0099953980813041,f: 0.021041441191917323,g: 0.012314014864481998,h: -0.020507649298898964,i: 1.330365926242124)
+	return color_mul(m:,t:)
+
+fn color_p3_to_xyz_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.4865709486482162,b: 0.26566769316909306,c: 0.1982172852343625,d: 0.2289745640697488,e: 0.6917385218365064,f: 0.079286914093745,g: 0.0,h: 0.04511338185890264,i: 1.043944368900976)
+
+fn color_p3_to_xyz(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_p3_to_xyz_matrix(),t:)
+
+fn color_inverse_p3_to_xyz(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_inv3(color_p3_to_xyz_matrix()),t:)
+
+fn color_a98_to_xyz_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.5766690429101305,b: 0.1855582379065463,c: 0.1882286462349947,d: 0.29734497525053605,e: 0.6273635662554661,f: 0.0752914584939978,g: 0.02703136138641234,h: 0.07068885253582723,i: 0.9913375368376388)
+
+fn color_a98_to_xyz(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_a98_to_xyz_matrix(),t:)
+
+fn color_inverse_a98_to_xyz(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_inv3(color_a98_to_xyz_matrix()),t:)
+
+fn color_prophoto_to_xyz_d50_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.7977666449006423,b: 0.13518129740053308,c: 0.0313477341283922,d: 0.2880748288194013,e: 0.711835234241873,f: 8.993693872564e-05,g: 0.0,h: 0.0,i: 0.8251046025104602)
+
+fn color_prophoto_to_xyz_d50(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_prophoto_to_xyz_d50_matrix(),t:)
+
+fn color_inverse_prophoto_to_xyz_d50(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_inv3(color_prophoto_to_xyz_d50_matrix()),t:)
+
+fn color_rec2020_to_xyz_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 0.6369580483012914,b: 0.14461690358620832,c: 0.1688809751641721,d: 0.2627002120112671,e: 0.6779980715188708,f: 0.05930171646986196,g: 0.0,h: 0.028072693049087428,i: 1.060985057710791)
+
+fn color_rec2020_to_xyz(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_rec2020_to_xyz_matrix(),t:)
+
+fn color_inverse_rec2020_to_xyz(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_inv3(color_rec2020_to_xyz_matrix()),t:)
+
+fn color_d65_to_d50_matrix() -> ColorMatrix:
+	return ColorMatrix(a: 1.0479297925449969,b: 0.022946870601609652,c: -0.05019226628920524,d: 0.02962780877005599,e: 0.9904344267538799,f: -0.017073799063418826,g: -0.009243040646204504,h: 0.015055191490298152,i: 0.7518742814281371)
+
+fn color_d65_to_d50(t: ColorTriple) -> ColorTriple:
+	return color_mul(m: color_d65_to_d50_matrix(),t:)
+
+fn color_cube(v: f64) -> f64:
+	facets no_gc
+	return v*v*v
+
+fn color_lab_inverse(v: f64) -> f64:
+	facets no_gc
+	let q=color_cube(v:)
+	if q>216.0/24389.0: return q
+	return (116.0*v-16.0)/(24389.0/27.0)
+
+fn color_from_lab(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	let f=(t.x+16.0)/116.0
+	let x=color_lab_inverse(v: t.y/500.0+f)
+	let z=color_lab_inverse(v: f-t.z/200.0)
+	let k=24389.0/27.0
+	var y=t.x/k
+	if t.x>k*(216.0/24389.0): y=color_cube(v: f)
+	let d=ColorTriple(x: x*0.3457/0.3585,y:,z: z*(1.0-0.3457-0.3585)/0.3585)
+	return color_xyz_to_srgb(t: color_d50_to_d65(t: d))
+
+fn color_from_oklab(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	let l=color_cube(v: t.x+0.3963377774*t.y+0.2158037573*t.z)
+	let m=color_cube(v: t.x-0.1055613458*t.y-0.0638541728*t.z)
+	let s=color_cube(v: t.x-0.0894841775*t.y-1.2914855480*t.z)
+	let x=4.0767416621*l-3.3077115913*m+0.2309699292*s
+	let y= -1.2684380046*l+2.6097574011*m-0.3413193965*s
+	let z= -0.0041960863*l-0.7034186147*m+1.7076147010*s
+	return ColorTriple(x:,y:,z:)
+
+fn color_to_lms(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	let x=0.4122214708*t.x+0.5363325363*t.y+0.0514459929*t.z
+	let y=0.2119034982*t.x+0.6806995451*t.y+0.1073969566*t.z
+	let z=0.0883024619*t.x+0.2817188376*t.y+0.6299787005*t.z
+	return ColorTriple(x:,y:,z:)
+
+fn color_to_oklab(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	let x=0.2104542553*t.x+0.7936177850*t.y-0.0040720468*t.z
+	let y=1.9779984951*t.x-2.4285922050*t.y+0.4505937099*t.z
+	let z=0.0259040371*t.x+0.7827717662*t.y-0.8086757660*t.z
+	return ColorTriple(x:,y:,z:)
+
+// K applies one local math kernel to the indicated lanes.
+// Zero op is terminal. A transfer takes at most
+// two replies (COLOR_PQ, and conversion from linear light to polar Lab).
+const COLOR_POWER: u32=1
+const COLOR_CBRT: u32=2
+const COLOR_EXP: u32=3
+const COLOR_LOG: u32=4
+const COLOR_ANGLE: u32=5
+const COLOR_SINCOS: u32=6
+
+fn color_stage(t: ColorTriple,param: f64,op,mask,signs,phase: u32) -> ColorStep:
+	facets no_gc
+	return ColorStep(x: t.x,y: t.y,z: t.z,param:,op:,mask:,signs:,phase:)
+
+fn color_done(t: ColorTriple) -> ColorStep:
+	facets no_gc
+	return color_stage(t:,param: 0.0,op: 0,mask: 0,signs: 0,phase: 0)
+
+fn color_ready(v: f64) -> ColorLane:
+	facets no_gc
+	return ColorLane(v:,pending: 0)
+
+fn color_request(v: f64) -> ColorLane:
+	facets no_gc
+	return ColorLane(v:,pending: 1)
+
+// An encoder phase adds 32 to the space. Three distinct final
+// phases finish two-step transfers without a host-side CSS switch.
+const COLOR_ENCODE: u32=32
+const COLOR_DEC_PQ_END: u32=64
+const COLOR_ENC_PQ_END: u32=65
+const COLOR_ANGLE_END: u32=66
+
+fn color_hlg_white() -> f64:
+	return (color_exp((0.75-0.55991073)/0.17883277)+0.28466892)/12.0
+
+fn color_transfer_input(c: f64,phase: u32) -> ColorLane:
+	facets no_gc
+	let a=color_magnitude(v: c)
+	if phase==COLOR_SRGB or phase==COLOR_P3 or phase==COLOR_HSL or phase==COLOR_HWB:
+		if a<=0.04045: return color_ready(v: a/12.92)
+		return color_request(v: (a+0.055)/1.055)
+	if phase==COLOR_SRGB+COLOR_ENCODE or phase==COLOR_P3+COLOR_ENCODE or phase==COLOR_HSL+COLOR_ENCODE or phase==COLOR_HWB+COLOR_ENCODE:
+		if a<=0.0031308: return color_ready(v: 12.92*a)
+		return color_request(v: a)
+	if phase==COLOR_PROPHOTO:
+		if a<=16.0/512.0: return color_ready(v: a/16.0)
+		return color_request(v: a)
+	if phase==COLOR_PROPHOTO+COLOR_ENCODE:
+		if a<1.0/512.0: return color_ready(v: a*16.0)
+		return color_request(v: a)
+	if phase==COLOR_REC2020:
+		if a<0.018053968510807*4.5: return color_ready(v: a/4.5)
+		return color_request(v: (a+1.09929682680944-1.0)/1.09929682680944)
+	if phase==COLOR_REC2020+COLOR_ENCODE:
+		if a<0.018053968510807: return color_ready(v: 4.5*a)
+		return color_request(v: a)
+	if phase==COLOR_PQ: return color_request(v: color_larger(a: c,b: 0.0))
+	if phase==COLOR_PQ+COLOR_ENCODE: return color_request(v: color_larger(a: c*203.0/10000.0,b: 0.0))
+	if phase==COLOR_DEC_PQ_END:
+		let n=color_larger(a: c-3424.0/4096.0,b: 0.0)
+		return color_request(v: n/(2413.0/4096.0*32.0-2392.0/4096.0*32.0*c))
+	if phase==COLOR_ENC_PQ_END:
+		return color_request(v: (3424.0/4096.0+2413.0/4096.0*32.0*c)/(1.0+2392.0/4096.0*32.0*c))
+	if phase==COLOR_HLG:
+		if a<=0.5: return color_ready(v: a*a/3.0)
+		return color_request(v: (a-0.55991073)/0.17883277)
+	if phase==COLOR_HLG+COLOR_ENCODE:
+		let scene=a*color_hlg_white()
+		if scene<=1.0/12.0: return color_ready(v: f64_sqrt(3.0*scene))
+		return color_request(v: 12.0*scene-0.28466892)
+	if phase==COLOR_LAB+COLOR_ENCODE or phase==COLOR_LCH+COLOR_ENCODE:
+		if c>216.0/24389.0: return color_request(v: c)
+		return color_ready(v: ((24389.0/27.0)*c+16.0)/116.0)
+	return color_request(v: a)
+
+fn color_exponent(phase: u32) -> f64:
+	facets no_gc
+	if phase==COLOR_A98: return 563.0/256.0
+	if phase==COLOR_A98+COLOR_ENCODE: return 256.0/563.0
+	if phase==COLOR_PROPHOTO: return 1.8
+	if phase==COLOR_PROPHOTO+COLOR_ENCODE: return 1.0/1.8
+	if phase==COLOR_REC2020: return 1.0/0.45
+	if phase==COLOR_REC2020+COLOR_ENCODE: return 0.45
+	if phase==COLOR_PQ: return 1.0/(2523.0/4096.0*128.0)
+	if phase==COLOR_PQ+COLOR_ENCODE: return 2610.0/16384.0
+	if phase==COLOR_DEC_PQ_END: return 1.0/(2610.0/16384.0)
+	if phase==COLOR_ENC_PQ_END: return 2523.0/4096.0*128.0
+	if phase<COLOR_ENCODE: return 2.4
+	return 1.0/2.4
+
+fn color_transfer(t: ColorTriple,phase: u32) -> ColorStep:
+	facets no_gc
+	let x=color_transfer_input(c: t.x,phase:)
+	let y=color_transfer_input(c: t.y,phase:)
+	let z=color_transfer_input(c: t.z,phase:)
+	let mask=x.pending|(y.pending<<1)|(z.pending<<2)
+	let signs=color_sign_of(v: t.x)|(color_sign_of(v: t.y)<<1)|(color_sign_of(v: t.z)<<2)
+	var op=COLOR_POWER
+	if phase==COLOR_HLG: op=COLOR_EXP
+	if phase==COLOR_HLG+COLOR_ENCODE: op=COLOR_LOG
+	if phase==COLOR_LAB+COLOR_ENCODE or phase==COLOR_LCH+COLOR_ENCODE: op=COLOR_CBRT
+	return color_stage(t: ColorTriple(x: x.v,y: y.v,z: z.v),param: color_exponent(phase:),op:,mask:,signs:,phase:)
+
+fn color_transfer_output(v: f64,phase,sign: u32,pending: bool) -> f64:
+	facets no_gc
+	var a=v
+	if pending:
+		if phase==COLOR_SRGB+COLOR_ENCODE or phase==COLOR_P3+COLOR_ENCODE or phase==COLOR_HSL+COLOR_ENCODE or phase==COLOR_HWB+COLOR_ENCODE: a=1.055*v-0.055
+		if phase==COLOR_REC2020+COLOR_ENCODE: a=1.09929682680944*v-(1.09929682680944-1.0)
+		if phase==COLOR_HLG: a=(v+0.28466892)/12.0
+		if phase==COLOR_HLG+COLOR_ENCODE: a=0.17883277*v+0.55991073
+	if phase==COLOR_HLG: a=a/color_hlg_white()
+	return color_signed_value(v: a,sign:)
+
+fn color_convert(t: ColorTriple,space: u32,encode: bool) -> ColorStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	if space==COLOR_LINEAR: return color_done(t:)
+	if not encode:
+		if space==COLOR_P3_LINEAR: return color_done(t: color_xyz_to_srgb(t: color_p3_to_xyz(t:)))
+		if space==COLOR_XYZ65: return color_done(t: color_xyz_to_srgb(t:))
+		if space==COLOR_XYZ50: return color_done(t: color_xyz_to_srgb(t: color_d50_to_d65(t:)))
+		if space==COLOR_LAB: return color_done(t: color_from_lab(t:))
+		if space==COLOR_OKLAB: return color_done(t: color_from_oklab(t:))
+		if space==COLOR_LCH or space==COLOR_OKLCH:
+			return color_stage(t:,param: t.z*0.017453292519943295,op: COLOR_SINCOS,mask: 0,signs: 0,phase: space)
+		if space==COLOR_HDR_LINEAR: return color_done(t: color_xyz_to_srgb(t: color_rec2020_to_xyz(t:)))
+		if space==COLOR_HSL: return color_transfer(t: color_hsl_rgb(hue: t.x,s: t.y/100.0,l: t.z/100.0),phase: space)
+		if space==COLOR_HWB: return color_transfer(t: color_hwb_rgb(h: t.x,w: t.y/100.0,b: t.z/100.0),phase: space)
+		return color_transfer(t:,phase: space)
+	let phase=space+%COLOR_ENCODE
+	if space==COLOR_OKLAB or space==COLOR_OKLCH: return color_stage(t: color_to_lms(t:),param: 0.0,op: COLOR_CBRT,mask: 7,signs: 0,phase:)
+	if space==COLOR_SRGB or space==COLOR_HSL or space==COLOR_HWB: return color_transfer(t:,phase:)
+	let xyz=color_inverse_xyz_to_srgb(t:)
+	if space==COLOR_XYZ65: return color_done(t: xyz)
+	if space==COLOR_P3_LINEAR: return color_done(t: color_inverse_p3_to_xyz(t: xyz))
+	if space==COLOR_P3: return color_transfer(t: color_inverse_p3_to_xyz(t: xyz),phase:)
+	if space==COLOR_A98: return color_transfer(t: color_inverse_a98_to_xyz(t: xyz),phase:)
+	if space==COLOR_HDR_LINEAR: return color_done(t: color_inverse_rec2020_to_xyz(t: xyz))
+	if space==COLOR_PQ or space==COLOR_HLG or space==COLOR_REC2020: return color_transfer(t: color_inverse_rec2020_to_xyz(t: xyz),phase:)
+	let d=color_d65_to_d50(t: xyz)
+	if space==COLOR_XYZ50: return color_done(t: d)
+	if space==COLOR_PROPHOTO: return color_transfer(t: color_inverse_prophoto_to_xyz_d50(t: d),phase:)
+	let w=ColorTriple(x: d.x/(0.3457/0.3585),y: d.y,z: d.z/((1.0-0.3457-0.3585)/0.3585))
+	return color_transfer(t: w,phase:)
+
+fn color_resume(step: ColorStep,v: ColorTriple) -> ColorStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	let phase=step.phase
+	if phase==COLOR_LCH or phase==COLOR_OKLCH:
+		let lab=ColorTriple(x: step.x,y: step.y*v.x,z: step.y*v.y)
+		if phase==COLOR_LCH: return color_done(t: color_from_lab(t: lab))
+		return color_done(t: color_from_oklab(t: lab))
+	if phase==COLOR_ANGLE_END:
+		let chroma=f64_sqrt(step.y*step.y+step.z*step.z)
+		return color_done(t: ColorTriple(x: step.x,y: chroma,z: color_wrap(v: v.x*57.29577951308232,period: 360.0)))
+	if step.op==COLOR_CBRT:
+		var lab=ColorTriple(x: 116.0*v.y-16.0,y: 500.0*(v.x-v.y),z: 200.0*(v.y-v.z))
+		if phase==COLOR_OKLAB+COLOR_ENCODE or phase==COLOR_OKLCH+COLOR_ENCODE: lab=color_to_oklab(t: v)
+		if phase==COLOR_OKLCH+COLOR_ENCODE or phase==COLOR_LCH+COLOR_ENCODE: return color_stage(t: lab,param: 0.0,op: COLOR_ANGLE,mask: 0,signs: 0,phase: COLOR_ANGLE_END)
+		return color_done(t: lab)
+	if phase==COLOR_PQ: return color_transfer(t: v,phase: COLOR_DEC_PQ_END)
+	if phase==COLOR_PQ+COLOR_ENCODE: return color_transfer(t: v,phase: COLOR_ENC_PQ_END)
+	if phase==COLOR_DEC_PQ_END:
+		let l=ColorTriple(x: 10000.0*v.x/203.0,y: 10000.0*v.y/203.0,z: 10000.0*v.z/203.0)
+		return color_stage(t: color_xyz_to_srgb(t: color_rec2020_to_xyz(t: l)),param: 10000.0*v.x,op: 0,mask: 0,signs: 0,phase: 0)
+	if phase==COLOR_ENC_PQ_END: return color_done(t: v)
+	let x=color_transfer_output(v: v.x,phase:,sign: step.signs,pending: (step.mask&1)!=0)
+	let y=color_transfer_output(v: v.y,phase:,sign: step.signs>>1,pending: (step.mask&2)!=0)
+	let z=color_transfer_output(v: v.z,phase:,sign: step.signs>>2,pending: (step.mask&4)!=0)
+	let t=ColorTriple(x:,y:,z:)
+	if phase==COLOR_P3: return color_done(t: color_xyz_to_srgb(t: color_p3_to_xyz(t:)))
+	if phase==COLOR_A98: return color_done(t: color_xyz_to_srgb(t: color_a98_to_xyz(t:)))
+	if phase==COLOR_PROPHOTO: return color_done(t: color_xyz_to_srgb(t: color_d50_to_d65(t: color_prophoto_to_xyz_d50(t:))))
+	if phase==COLOR_REC2020 or phase==COLOR_HLG: return color_done(t: color_xyz_to_srgb(t: color_rec2020_to_xyz(t:)))
+	if phase==COLOR_HSL+COLOR_ENCODE or phase==COLOR_HWB+COLOR_ENCODE:
+		let d=color_maximum(t:)-color_minimum(t:)
+		return color_stage(t: color_rgb_cylinder(t:,space: phase-%COLOR_ENCODE),param: d,op: 0,mask: 0,signs: 0,phase: 0)
+	return color_done(t:)
+
+fn color_gamut(t: ColorTriple) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return t.x>= -0.0001 and t.x<=1.0001 and t.y>= -0.0001 and t.y<=1.0001 and t.z>= -0.0001 and t.z<=1.0001
+
+fn color_encode(t: ColorTriple,to_p3: bool) -> ColorStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	if to_p3: return color_transfer(t: color_linear_srgb_to_p3(t:),phase: COLOR_ENCODE+COLOR_SRGB)
+	return color_transfer(t:,phase: COLOR_ENCODE+COLOR_SRGB)
+
+fn color_pixel(t: ColorTriple,alpha: f64,from_p3: bool) -> ColorPixel:
+	facets no_gc
+	certify no_alloc, no_trap
+	var a=f64_round(alpha*255.0)/255.0
+	if from_p3: a=alpha
+	let rgb=color_pack(t: ColorTriple(x: color_clamp(v: t.x,lo: 0.0,hi: 1.0)*255.0,y: color_clamp(v: t.y,lo: 0.0,hi: 1.0)*255.0,z: color_clamp(v: t.z,lo: 0.0,hi: 1.0)*255.0))
+	return ColorPixel(alpha: a,rgb:)
+
+fn color_from_p3(t: ColorTriple) -> ColorTriple:
+	facets no_gc
+	certify no_alloc, no_trap
+	return color_linear_p3_to_srgb(t:)

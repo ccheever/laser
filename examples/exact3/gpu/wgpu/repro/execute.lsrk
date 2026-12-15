@@ -1,0 +1,4 @@
+// Raw render pair observed on the stock Metal device. The test needs
+// a duration but a reversed counter cannot supply one.
+pub fn test_wg_repro_counter() -> bool:
+	return wg_ticks(start: 4934327748291, end: 0, bits: 1065353216, presence: true)==0

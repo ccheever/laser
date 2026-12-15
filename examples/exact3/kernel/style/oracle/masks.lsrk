@@ -1,0 +1,85 @@
+// Each observed field has a schema ID and three distinct payloads.
+// Compare the plan's chosen source with Rust's resulting stored value.
+fn ks_mask_values(data: Slice[u8], at, expected: u32, plan: Slice[u64]) -> bool:
+	for j in 0..<3:
+		let id=data.read_u32_le(at+j*4)
+		let word=id/64
+		let bit: u64=as_u64(1)<<as_u64(id%64)
+		var offset: u32=12
+		if (plan[word]&bit)!=0: offset=24
+		if (plan[4+word]&bit)!=0: offset=36
+		if data.read_u32_le(at+offset+j*4)!=data.read_u32_le(expected+j*4): return false
+	return true
+
+fn ks_replay_masks(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,16]=fixed_new()
+	var plan: FixedArray[u64,16]=fixed_new()
+	var updated: FixedArray[u64,4]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		for i in 0..<16:
+			words[i]=data.read_u64_le(p)
+			p+=8
+		let at=p
+		p+=48
+		let input=words.as_slice()
+		let mask=input.take(4)
+		let w=input.tail(4)
+		let written=w.take(4)
+		let value=input.tail(8)
+		let patch=value.take(4)
+		let authored=input.tail(12)
+		if not ks_style_props_apply_patch(mask:, written:, patch:, authored:, edit plan: plan.as_mut_slice()): return false
+		for j in 0..<4:
+			if plan[j]!=(authored[j]&(~patch[j])) or plan[4+j]!=patch[j]: return false
+		for j in 8..<16:
+			if plan[j]!=data.read_u64_le(p): return false
+			p+=8
+		if not ks_mask_values(data:, at:, expected: p, plan: plan.as_slice()): return false
+		p+=12
+		for mode in 0..<3:
+			if mode==0:
+				if not ks_style_props_clear(mask:, written:, cleared: patch, edit plan: plan.as_mut_slice()): return false
+			else:
+				if not ks_style_props_cleared_mask(mask:, written:, cleared: patch, authored: mode==2, edit changed: updated.as_mut_slice()): return false
+				for k in 0..<4:
+					if updated[k]!=data.read_u64_le(p): return false
+					p+=8
+				if not ks_style_props_clear_authored(mask:, written:, cleared: patch, authored: mode==2, edit plan: plan.as_mut_slice()): return false
+			for j in 0..<4:
+				if plan[j]!=patch[j] or plan[4+j]!=0: return false
+			for j in 8..<16:
+				if plan[j]!=data.read_u64_le(p): return false
+				p+=8
+			if not ks_mask_values(data:, at:, expected: p, plan: plan.as_slice()): return false
+			p+=12
+	return p!=0
+
+@export_abi
+fn test_ks_mask_widths() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u64,5]=fixed_new()
+	var result: FixedArray[u64,17]=fixed_new()
+	let all=input.as_slice()
+	let mask=all.take(4)
+	result[0]=43
+	for i in 0..<6:
+		if i==4: continue
+		let bad=all.take(i)
+		if ks_style_props_apply_patch(mask: bad, written: mask, patch: mask, authored: mask, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_apply_patch(mask:, written: bad, patch: mask, authored: mask, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_apply_patch(mask:, written: mask, patch: bad, authored: mask, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_apply_patch(mask:, written: mask, patch: mask, authored: bad, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_clear(mask: bad, written: mask, cleared: mask, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_clear(mask:, written: bad, cleared: mask, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_clear(mask:, written: mask, cleared: bad, edit plan: result.as_mut_slice().take_mut(16)): return false
+		if ks_style_props_cleared_mask(mask: bad, written: mask, cleared: mask, authored: false, edit changed: result.as_mut_slice().take_mut(4)): return false
+		if ks_style_props_cleared_mask(mask:, written: bad, cleared: mask, authored: false, edit changed: result.as_mut_slice().take_mut(4)): return false
+		if ks_style_props_cleared_mask(mask:, written: mask, cleared: bad, authored: false, edit changed: result.as_mut_slice().take_mut(4)): return false
+		if ks_style_props_cleared_mask(mask:, written: mask, cleared: mask, authored: false, edit changed: result.as_mut_slice().take_mut(i)): return false
+	for i in 0..<18:
+		if i==16: continue
+		if ks_style_props_clear(mask:, written: mask, cleared: mask, edit plan: result.as_mut_slice().take_mut(i)): return false
+		if ks_style_props_apply_patch(mask:, written: mask, patch: mask, authored: mask, edit plan: result.as_mut_slice().take_mut(i)): return false
+	return result[0]==43

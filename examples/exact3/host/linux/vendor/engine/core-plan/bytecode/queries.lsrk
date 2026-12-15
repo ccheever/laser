@@ -1,0 +1,210 @@
+// The caller may supply a predicate. Return consecutive command pairs for
+// one body at a time, and the next row cursor. A hit ends the traversal
+// only after all commands of that body have been visited.
+fn cp_bytecode_command(name: Slice[u8], argc: u64, kind: u32) -> bool:
+	if kind==1: return name.len==15 and name.eq_at(0,b"setRootFontSize")
+	if kind==2: return (name.len==9 and name.eq_at(0,b"showModal")) or (argc!=0 and name.len==5 and name.eq_at(0,b"close"))
+	if kind==3: return name.len==6 and name.eq_at(0,b"haptic")
+	if kind==4: return argc==7 and name.len==14 and name.eq_at(0,b"scrollIntoView")
+	return (name.len==8 and name.eq_at(0,b"sendMIDI")) or (name.len==17 and name.eq_at(0,b"requestMIDIAccess"))
+
+fn cp_any_command(p: Slice[u32], text, pool: Slice[u8], kind, cursor: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if cursor>(p[27]-p[26])/2: return false
+	var at=p[26]+2*cursor
+	var ins=cp_bytecode_empty()
+	while at<p[27]:
+		let expr=cp_bytecode_read(p:, pool:, expr: at)
+		let tail=pool.tail(p[expr])
+		let code=tail.take(p[expr+1])
+		at+=2
+		var pc: u32=0
+		while pc<code.len:
+			pc=cp_bytecode_step(code:, pc:, edit ins:)
+			if pc==CE_BAD: return false
+			if ins.op!=35: continue
+			if kind==0:
+				if dst[0]==0 and not cp_bytecode_append(edit dst:, value: as_u64((at-p[26])/2)): return false
+				if not cp_bytecode_value(edit dst:, tag: as_u64(ins.string_id), bits: ins.second): return false
+			else:
+				let s=p[0]+2*ins.string_id
+				let name=text.tail(p[s])
+				if cp_bytecode_command(name: name.take(p[s+1]), argc: ins.second, kind:): return true
+		if kind==0 and dst[0]!=0: return true
+	return false
+
+fn cp_needs_dialogs(p: Slice[u32], text, pool: Slice[u8], edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var at=p[5]
+	while at<p[6]:
+		let b=at
+		at+=5
+		if p[b]!=0: continue
+		let id=p[b+1]
+		if id==69 or id==45 or id==46 or id==238: return true
+		if id!=21 and id!=33: continue
+		if not cp_word_domain(p:, text:, pool:, b:, policy: 0, edit w:, edit dst:): return true
+		let n=as_u32(dst[0])
+		for i in 0..<n:
+			let word=as_u32(dst[i+1])
+			if id==21 and cp_bytecode_word(p:, text:, id: word, word: b"alertdialog"): return true
+			if id==33 and cp_bytecode_word(p:, text:, id: word, word: b"dialog"): return true
+	return false
+
+fn cp_back_guards_required(p: Slice[u32], pool: Slice[u8]) -> bool:
+	facets fuel
+	if p[32]==CP_BC_NONE: return false
+	var b=p[5]
+	while b<p[6]:
+		if p[b]==0 and p[b+1]==52:
+			let row=cp_bytecode_read(p:, pool:, expr: b+2)
+			let id=cp_bytecode_direct(p:, pool:, expr: row, op: 2)
+			if id==CP_BC_NONE or p[p[0]+2*id+1]!=0: return true
+		b+=5
+	return false
+
+fn cp_app_source_names(p: Slice[u32], text: Slice[u8], first: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var row=p[19]
+	while row<p[20]:
+		let id=p[row]
+		row+=4
+		if cp_bytecode_source(p:, text:, id:, modules: false)!=CP_BC_NONE: continue
+		if cp_bytecode_source(p:, text:, id:, modules: true)!=CP_BC_NONE: continue
+		let at=p[0]+2*id
+		let tail=text.tail(p[at])
+		if plan_host_owned_source(tail.take(p[at+1])): continue
+		if first: return true
+		if not cp_bytecode_append(edit dst:, value: as_u64(id)): return false
+	return not first
+
+fn cp_bytecode_quiet(p: Slice[u32], text: Slice[u8], id, kind: u32) -> bool:
+	if cp_bytecode_source(p:, text:, id:, modules: false)!=CP_BC_NONE: return true
+	let at=p[0]+2*id
+	let tail=text.tail(p[at])
+	let name=tail.take(p[at+1])
+	if kind==0: return plan_host_owned_source(name)
+	let activity=(name.len==13 and name.eq_at(0,b"startActivity")) or (name.len==11 and name.eq_at(0,b"endActivity"))
+	let active=activity or (name.len==14 and name.eq_at(0,b"updateActivity"))
+	if kind==2: return active
+	return plan_runner_owned_source(name) and not active
+
+fn cp_never_wakes(p: Slice[u32], text, pool: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if p[15]!=p[19] or p[21]!=p[22] or p[36]!=0 or p[37]!=0: return false
+	var at=p[11]
+	while at<p[12]:
+		if p[at+1]!=CP_BC_NONE or p[at+2]==1: return false
+		at+=3
+	at=p[19]
+	while at<p[20]:
+		if not cp_bytecode_quiet(p:, text:, id: p[at], kind: 0): return false
+		at+=4
+	at=p[8]
+	while at<p[9]:
+		if p[at+2]!=0 or not cp_bytecode_quiet(p:, text:, id: p[at+1], kind: 1): return false
+		if cp_bytecode_word(p:, text:, id: p[at+1], word: b"exactMIDI"): return false
+		at+=9
+	at=p[6]
+	var ins=cp_bytecode_empty()
+	while at<p[7]:
+		let tail=pool.tail(p[at])
+		let body=tail.take(p[at+1])
+		var pc: u32=0
+		while pc<body.len:
+			pc=cp_bytecode_step(code: body, pc:, edit ins:)
+			if pc==CE_BAD: return false
+			if ins.op==41 and not cp_bytecode_quiet(p:, text:, id: ins.string_id, kind: 2): return false
+		at+=4
+	at=p[5]
+	while at<p[6]:
+		let id=p[at+1]
+		if p[at]==0 and (id==77 or id==272 or id==274 or id==275): return false
+		if p[at]==1 and (id==76 or id==111): return false
+		at+=5
+	at=p[12]
+	while at<p[13]:
+		let n=p[at+4]
+		for i in 0..<n:
+			if p[p[13]+2*(p[at+3]+i)+1]==67: return false
+		at+=5
+	return not cp_any_command(p:, text:, pool:, kind: 5, cursor: 0, edit dst:)
+
+// A Rust set of names carries no string-pool identity. Choose the first
+// matching index even when pending state excludes an earlier resource.
+fn cp_bytecode_name_index(p: Slice[u32], text: Slice[u8], id: u32) -> u32:
+	facets fuel
+	for i in 0..<id:
+		if cp_bytecode_same(p:, text:, a: i, b: id): return i
+	return id
+
+fn cp_bytecode_sorted(p: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let a=p[0]+2*id
+	let left=text.tail(p[a])
+	var j=as_u32(dst[0])
+	while j>0:
+		let b=p[0]+2*as_u32(dst[j])
+		let right=text.tail(p[b])
+		let cmp=base_compare(a: left.take(p[a+1]), b: right.take(p[b+1]))
+		if cmp==0: return true
+		if cmp>0: break
+		j-=1
+	let n=as_u32(dst[0])
+	if not cp_bytecode_append(edit dst:, value: as_u64(id)): return false
+	var k=n
+	while k>j:
+		dst[k+1]=dst[k]
+		k-=1
+	dst[j+1]=as_u64(cp_bytecode_name_index(p:, text:, id:))
+	return true
+
+fn cp_surface_resource_reads(p: Slice[u32], text, pool: Slice[u8], edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let d=(p[2]-p[1])/5
+	let r=(p[9]-p[8])/9
+	let base=d+r
+	for i in 0..<base:
+		w[i]=0
+	var end=p.len
+	var top=base
+	var ins=cp_bytecode_empty()
+	while top>base or end>p[27]:
+		var row: u32=0
+		if top>base:
+			top-=1
+			row=w[top]
+		else:
+			end-=2
+			row=end
+		let expr=cp_bytecode_read(p:, pool:, expr: row)
+		let tail=pool.tail(p[expr])
+		let body=tail.take(p[expr+1])
+		var pc: u32=0
+		while pc<body.len:
+			pc=cp_bytecode_step(code: body, pc:, edit ins:)
+			if pc==CE_BAD: return false
+			let id=as_u32(ins.operand)
+			if ins.op==7 and id<d and w[id]==0:
+				w[id]=1
+				w[top]=p[1]+id*5
+				top+=1
+			if id<r:
+				if ins.op==8: w[d+id]=w[d+id]|1
+				if ins.op==43 or ins.op==53: w[d+id]=2
+	for i in 0..<r:
+		let at=p[8]+9*i
+		if w[d+i]==1 and p[at+4]<2:
+			if not cp_bytecode_sorted(p:, text:, id: p[at], edit dst:): return false
+	return true
+
+// The external predicate returns a flag for every command of one body.
+// A hit suppresses later bodies. Observe all replies even after a hit.
+@export_abi
+pub fn cp_command_replies(replies: Slice[u8]) -> u32:
+	facets fuel
+	var hit: u32=0
+	for i in 0..<replies.len:
+		if replies[i]>1: return 2
+		if replies[i]==1: hit=1
+	return hit

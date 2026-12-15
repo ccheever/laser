@@ -1,0 +1,205 @@
+fn cp_bytecode_display(p: Slice[u32], b: u32) -> bool:
+	return p[b]==1 and p[b+1]==31
+
+fn cp_bytecode_hold(p: Slice[u32]) -> u32:
+	facets fuel
+	var i=p[23]
+	while i<p[24]:
+		if p[i]!=CP_BC_NONE: return p[i]
+		i+=1
+	return CP_BC_NONE
+
+fn cp_bytecode_host(p: Slice[u32], slot: u32) -> bool:
+	facets fuel
+	let at=p[2]+6*slot
+	if p[at+3]!=0 or p[at+4]!=0 or p[33]==slot or p[34]==slot: return true
+	var m=p[11]
+	while m<p[12]:
+		if p[m]==slot: return true
+		m+=3
+	return false
+
+fn cp_external_slot(p: Slice[u32], text: Slice[u8], slot: u32) -> bool:
+	return cp_bytecode_terminal(p:, text:) or cp_bytecode_host(p:, slot:)
+
+fn cp_bytecode_arm(p: Slice[u32], pool: Slice[u8], b, slot: u32) -> bool:
+	facets fuel
+	if p[35]==0: return false
+	var node=p[12]
+	while node<p[13]:
+		if p[node]!=CP_BC_NONE:
+			let n=p[node+2]
+			for j in 0..<n:
+				let row=p[5]+5*(p[node+1]+j)
+				if not cp_bytecode_display(p:, b: row): continue
+				if slot==CP_BC_NONE:
+					if p[row+2]==p[b+2] and p[row+3]==p[b+3] and p[row+4]==p[b+4]: return true
+				else:
+					if cp_bytecode_direct(p:, pool:, expr: row+2, op: 6)==slot: return true
+		node+=5
+	return false
+
+// Exact patterns use validated fixed widths. PCs include the final Return.
+fn cp_bytecode_optional(p: Slice[u32], text, pool: Slice[u8], b: u32, edit dst: Slice[u64]) -> bool:
+	let s=pool.tail(p[b+2])
+	if p[b+3]!=30 or s[0]!=6 or s[5]!=31 or s[10]!=32 or s[11]!=37 or s[12]!=2: return false
+	if s[17]!=39 or s[18]!=29 or s[23]!=36 or s[24]!=2 or s[29]!=40: return false
+	if s.read_u32_le(6)!=23 or s.read_u32_le(19)!=29: return false
+	let slot=s.read_u32_le(1)
+	if cp_bytecode_kind(p:, slot:)!=4: return false
+	let row=p[2]+6*slot
+	if p[row+2]!=CP_BC_NONE or p[row+3]!=0 or p[p[3]+4*p[row+5]+1]==CP_BC_NONE: return false
+	if cp_bytecode_arm(p:, pool:, b:, slot: CP_BC_NONE): return false
+	let yes=s.read_u32_le(13)
+	let no=s.read_u32_le(25)
+	if cp_bytecode_same(p:, text:, a: yes, b: no): return false
+	return cp_bytecode_value(edit dst:, tag: 2, bits: as_u64(yes)) and cp_bytecode_value(edit dst:, tag: 2, bits: as_u64(no))
+
+fn cp_bytecode_toggle(p: Slice[u32], text, pool, s: Slice[u8], slot: u32, edit dst: Slice[u64]) -> bool:
+	if cp_external_slot(p:, text:, slot:) or cp_bytecode_kind(p:, slot:)!=2: return false
+	if cp_bytecode_arm(p:, pool:, b: 0, slot:): return false
+	if s.len!=37 or s[0]!=6 or s[5]!=2 or s[10]!=21 or s[11]!=30 or s[16]!=2: return false
+	if s[21]!=29 or s[26]!=2 or s[31]!=34 or s[36]!=40: return false
+	if s.read_u32_le(1)!=slot or s.read_u32_le(32)!=slot or s.read_u32_le(12)!=26 or s.read_u32_le(22)!=31: return false
+	return cp_bytecode_value(edit dst:, tag: 2, bits: as_u64(s.read_u32_le(17))) and cp_bytecode_value(edit dst:, tag: 2, bits: as_u64(s.read_u32_le(27)))
+
+fn cp_binding_literal_value(p: Slice[u32], pool: Slice[u8], expr: u32, edit dst: Slice[u64]) -> bool:
+	let tail=pool.tail(p[expr])
+	let body=tail.take(p[expr+1])
+	if body.len==2 and body[0]==3 and body[1]==40: return cp_bytecode_value(edit dst:, tag: 3, bits: 0)
+	var v: FixedArray[u64, 3]=fixed_new()
+	if cp_literal(code: body, edit dst: v.as_mut_slice())!=0: return false
+	return cp_bytecode_value(edit dst:, tag: v[1], bits: v[2])
+
+fn cp_bytecode_writer(p: Slice[u32], text, pool, body: Slice[u8], slot: u32, toggle: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var pc: u32=0
+	var op: u8=255
+	var bits: u64=0
+	var ins=cp_bytecode_empty()
+	while pc<body.len:
+		pc=cp_bytecode_step(code: body, pc:, edit ins:)
+		if pc==CE_BAD: return false
+		if ins.op==30 and toggle: return cp_bytecode_toggle(p:, text:, pool:, s: body, slot:, edit dst:)
+		if (ins.op>=29 and ins.op<=31) or ins.op==48: return false
+		if ins.op==34 and ins.operand==as_u64(slot):
+			if op!=0 and op!=2 and op!=3: return false
+			var tag=as_u64(op)
+			if op==0: tag=1
+			if not cp_bytecode_value(edit dst:, tag:, bits:): return false
+		op=ins.op
+		bits=ins.operand
+	return true
+
+fn cp_bytecode_slot(p: Slice[u32], text, pool: Slice[u8], slot: u32, strict, toggle: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if slot==p[32] or slot>=(p[3]-p[2])/6: return false
+	let row=p[2]+6*slot
+	if p[row+2]!=CP_BC_NONE or (strict and cp_bytecode_host(p:, slot:)): return false
+	if not cp_binding_literal_value(p:, pool:, expr: row, edit dst:): return false
+	if dst[1]!=1 and dst[1]!=2:
+		dst[0]=0
+		return false
+	var a=p[6]
+	while a<p[7]:
+		let n=p[a+3]
+		for i in 0..<n:
+			if p[p[7]+p[a+2]+i]!=slot: continue
+			let tail=pool.tail(p[a])
+			if not cp_bytecode_writer(p:, text:, pool:, body: tail.take(p[a+1]), slot:, toggle:, edit dst:): return false
+			break
+		a+=4
+	return true
+
+fn cp_bytecode_equal_expr(p: Slice[u32], b, expr: u32) -> bool:
+	return p[b+2]==p[expr] and p[b+3]==p[expr+1]
+
+fn cp_binding_values(p: Slice[u32], text, pool: Slice[u8], b, flags: u32, identical, strict, numbers: bool, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	dst[0]=0
+	var expr=b+2
+	if not numbers:
+		expr=cp_value_expr(p:, pool:, b:)
+		if expr==CP_BC_NONE: return false
+		let display=cp_bytecode_display(p:, b:) and cp_bytecode_equal_expr(p:, b:, expr:)
+		let slot=cp_bytecode_direct(p:, pool:, expr:, op: 6)
+		if slot!=CP_BC_NONE:
+			return cp_bytecode_slot(p:, text:, pool:, slot:, strict:, toggle: display and (flags&16777216)!=0, edit dst:)
+		if display and (flags&33554432)!=0 and cp_bytecode_optional(p:, text:, pool:, b:, edit dst:): return true
+	let n=(p[2]-p[1])/5
+	for i in 0..<n:
+		w[i]=0
+	if not cp_bytecode_branch(p:, text:, pool:, b:, expr:, flags:, initial: 0, edit seen: w, edit dst:) or (not identical and dst[0]<4):
+		dst[0]=0
+		return false
+	return true
+
+fn cp_binding_closed_values(p: Slice[u32], text, pool: Slice[u8], b: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	dst[0]=0
+	if cp_binding_literal_value(p:, pool:, expr: b+2, edit dst:): return true
+	return cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: true, strict: true, numbers: false, edit w:, edit dst:)
+
+fn cp_literal_numbers(p: Slice[u32], text, pool: Slice[u8], b: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if not cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: true, strict: false, numbers: true, edit w:, edit dst:): return false
+	let n=as_u32(dst[0])/2
+	for i in 0..<n:
+		if dst[2*i+1]!=1:
+			dst[0]=0
+			return false
+		dst[i+1]=dst[2*i+2]
+	dst[0]=as_u64(n)
+	return true
+
+// Policy 0 accepts numeric text, 1 rejects numbers, 2 requires strings.
+fn cp_word_domain(p: Slice[u32], text, pool: Slice[u8], b, policy: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	dst[0]=0
+	var ok=cp_binding_literal_value(p:, pool:, expr: b+2, edit dst:)
+	if not ok:
+		ok=cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: true, strict: policy==2, numbers: false, edit w:, edit dst:)
+	let n=as_u32(dst[0])/2
+	dst[0]=0
+	for i in 0..<n:
+		let tag=dst[2*i+1]
+		if tag==2:
+			let value=dst[2*i+2]
+			if not cp_bytecode_append(edit dst:, value:): return false
+		else:
+			if policy==2 or (policy==1 and tag==1): return false
+	return ok
+
+fn cp_active_press_cue(p: Slice[u32], text, pool: Slice[u8], b: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if p[b]!=1 or p[b+1]!=166: return false
+	if not cp_binding_closed_values(p:, text:, pool:, b:, edit w:, edit dst:): return true
+	let n=as_u32(dst[0])/2
+	for i in 0..<n:
+		if dst[2*i+1]!=2 or not cp_bytecode_word(p:, text:, id: as_u32(dst[2*i+2]), word: b"none"): return true
+	return false
+
+fn cp_has_press_action(p: Slice[u32]) -> bool:
+	facets fuel
+	let hn=p[55]
+	for i in 0..<hn:
+		if p[p[13]+2*(p[54]+i)+1]==0: return true
+	let bn=p[53]
+	for i in 0..<bn:
+		let row=p[5]+5*(p[52]+i)
+		if p[row]==0 and p[row+1]==14: return true
+	return false
+
+fn cp_bytecode_displays(p: Slice[u32], text, pool: Slice[u8], optional: bool, edit w: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var b=p[5]
+	while b<p[6]:
+		dst[0]=0
+		if cp_bytecode_display(p:, b:):
+			if optional:
+				if cp_bytecode_optional(p:, text:, pool:, b:, edit dst:): return 33554432
+			else:
+				if cp_bytecode_direct(p:, pool:, expr: b+2, op: 6)!=CP_BC_NONE:
+					if not cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: false, numbers: false, edit w:, edit dst:):
+						if cp_binding_values(p:, text:, pool:, b:, flags: 16777216, identical: false, strict: false, numbers: false, edit w:, edit dst:): return 16777216
+		b+=5
+	return 0

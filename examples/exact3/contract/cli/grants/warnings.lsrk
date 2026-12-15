@@ -1,0 +1,118 @@
+from "keys.lsrk" import cli_grant_keys
+from "text.lsrk" import base_find
+from "grant_deps.lsrk" import cli_named_purpose
+
+const CLI_MSG_FULL: u32=4294967295
+
+fn cli_msg(p: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if p>dst.len or s.len>dst.len-p: return CLI_MSG_FULL
+	for i in 0..<s.len:
+		dst[p+i]=s[i]
+	return p+s.len
+
+fn cli_grant_has(data: Slice[u8], table: Slice[u32], key: Slice[u8]) -> bool:
+	let n=table.len/2
+	for i in 0..<n:
+		let p=i*2
+		if table[p+1]==key.len and data.eq_at(table[p],key): return true
+	return false
+
+fn cli_midi_message(call, key, base: Slice[u8], ts, granted, has: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=cli_msg(p: 0, s: b"`", edit dst:)
+	p=cli_msg(p:, s: call, edit dst:)
+	if granted:
+		p=cli_msg(p:, s: b"` needs `device.midi ", edit dst:)
+		p=cli_msg(p:, s: key, edit dst:)
+		p=cli_msg(p:, s: b"`'s purpose, and strings/", edit dst:)
+		p=cli_msg(p:, s: base, edit dst:)
+		p=cli_msg(p:, s: b".json has no \"", edit dst:)
+		p=cli_msg(p:, s: key, edit dst:)
+		p=cli_msg(p:, s: b"\": add `\"", edit dst:)
+		p=cli_msg(p:, s: key, edit dst:)
+		return cli_msg(p:, s: b"\": \"Plays the pattern on your instruments.\"`, the text the person is shown when asked (the build refuses the grant without it)", edit dst:)
+	p=cli_msg(p:, s: b"` reads `denied` on every host unless the app grants `device.midi`, and no file of the app's data module names it: add `device.midi purpose.midi` to ", edit dst:)
+	if ts:
+		p=cli_msg(p:, s: b"app.ts's `export const grants` (`export const grants = 'device.midi purpose.midi';`, a line of its own beside any others)", edit dst:)
+	else:
+		p=cli_msg(p:, s: b"the Rust data crate's `fn grants()` (`\"device.midi purpose.midi\"`, a line of its own beside any others)", edit dst:)
+	if has: return p
+	p=cli_msg(p:, s: b", and its purpose to strings/", edit dst:)
+	p=cli_msg(p:, s: base, edit dst:)
+	return cli_msg(p:, s: b".json (`\"purpose.midi\": \"Plays the pattern on your instruments.\"`), the text the person is shown when asked", edit dst:)
+
+fn cli_module_message(call, data, base: Slice[u8], lines: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=cli_msg(p: 0, s: b"`", edit dst:)
+	p=cli_msg(p:, s: call, edit dst:)
+	p=cli_msg(p:, s: b"` answers only under one of ", edit dst:)
+	let count=lines.len/2
+	for i in 0..<count:
+		if i>0: p=cli_msg(p:, s: b" or ", edit dst:)
+		let line=data.tail(lines[i*2]).take(lines[i*2+1])
+		p=cli_msg(p:, s: b"`", edit dst:)
+		p=cli_msg(p:, s: line, edit dst:)
+		p=cli_msg(p:, s: b"`", edit dst:)
+	p=cli_msg(p:, s: b", and no file of the app's data module names one: add `", edit dst:)
+	let last=data.tail(lines[lines.len-2]).take(lines[lines.len-1])
+	p=cli_msg(p:, s: last, edit dst:)
+	if last.len>=7 and last.eq_at(0,b"device."):
+		if cli_named_purpose(last.tail(7)):
+			p=cli_msg(p:, s: b" purpose.", edit dst:)
+			p=cli_msg(p:, s: last.tail(7), edit dst:)
+			p=cli_msg(p:, s: b"` to the app's grants, with its purpose in strings/", edit dst:)
+			p=cli_msg(p:, s: base, edit dst:)
+			return cli_msg(p:, s: b".json", edit dst:)
+	else if not (last.len==18 and last.eq_at(0,b"browser.automation")) and not (last.len==18 and last.eq_at(0,b"payment.google-pay")):
+		p=cli_msg(p:, s: b" <its target>", edit dst:)
+	return cli_msg(p:, s: b"` to the app's grants", edit dst:)
+
+fn cli_child_message(kind: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=cli_msg(p: 0, s: b"`", edit dst:)
+	if kind==3:
+		p=cli_msg(p:, s: b"spawn", edit dst:)
+	else if kind==4:
+		p=cli_msg(p:, s: b"execFile", edit dst:)
+	else:
+		p=cli_msg(p:, s: b"execPath", edit dst:)
+	return cli_msg(p:, s: b"` from @exact/child-process starts only a program a `process.spawn` line names, and no file of the app's data module has one: add a line for each program, such as `process.spawn path:<name>` or `process.spawn /usr/bin/tar`, to the app's grants", edit dst:)
+
+fn cli_message_size(n: u32) -> i64:
+	if n==CLI_MSG_FULL: return -1
+	return as_i64(n)
+
+// A zero result suppresses this warning. The table-valid bit delays the
+// original Strings::base_table precondition until a lookup is needed.
+@export_abi
+pub fn cli_grant_warning(kind: u32, call, data, base, text: Slice[u8], lines, table, lits: Slice[u32], ts, valid: bool, edit keys: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind>=3 and kind<=5:
+		let count=lits.len/4
+		for i in 0..<count:
+			let s=text.take(lits[i*4+1]).tail(lits[i*4])
+			if base_find(s:, needle: b"process.spawn ", start: 0)>=0: return 0
+		return cli_message_size(cli_child_message(kind:, edit dst:))
+	if kind==6:
+		if lines.len<2: return 0
+		let count=lines.len/2
+		for i in 0..<count:
+			let line=data.tail(lines[i*2]).take(lines[i*2+1])
+			let n=cli_grant_keys(text:, lits:, line:, edit keys:)
+			if n==-1: return -1
+			if n!=0: return 0
+		return cli_message_size(cli_module_message(call:, data:, base:, lines:, edit dst:))
+	let n=cli_grant_keys(text:, lits:, line: b"device.midi", edit keys:)
+	if n==-1: return -1
+	if n<0: return 0
+	if not valid: return -5
+	let count=as_u32(n)/2
+	for i in 0..<count:
+		let key=text.take(keys[i*2+1]).tail(keys[i*2])
+		if cli_grant_has(data:, table:, key:): return 0
+	if count!=0:
+		let key=text.take(keys[1]).tail(keys[0])
+		return cli_message_size(cli_midi_message(call:, key:, base:, ts:, granted: true, has: false, edit dst:))
+	let has=cli_grant_has(data:, table:, key: b"purpose.midi")
+	return cli_message_size(cli_midi_message(call:, key: b"purpose.midi", base:, ts:, granted: false, has:, edit dst:))
+

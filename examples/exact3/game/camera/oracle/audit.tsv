@@ -1,0 +1,105 @@
+file	line	was	became	result
+api.lsrk	3	op>=5	false	refused
+api.lsrk	5	==	!=	refused
+api.lsrk	10	==	!=	refused
+api.lsrk	13	s.kind==5	false	refused
+api.lsrk	25	<=	<	refused
+api.lsrk	30	status==153	false	refused
+api.lsrk	31	status==154	true	refused
+api.lsrk	33	<	<=	refused
+blend.lsrk	7	==	!=	refused
+blend.lsrk	7	and	or	refused
+blend.lsrk	10	s.phase==3 and a[15]==0	false	refused
+blend.lsrk	12	==	!=	refused
+blend.lsrk	12	a[15]==0	false	refused
+blend.lsrk	22	==	!=	refused
+blend.lsrk	23	not cam_advance(edit s:)	true	refused
+blend.lsrk	26	ok!=0	false	refused
+codec.lsrk	5	x	false	refused
+codec.lsrk	9	!=	==	refused
+codec.lsrk	20	!=	==	refused
+codec.lsrk	37	!=	==	refused
+codec.lsrk	45	!=	==	refused
+codec.lsrk	74	!=	==	refused
+codec.lsrk	88	!=	==	refused
+codec.lsrk	92	!=	==	refused
+config.lsrk	17	reason==0	true	refused
+config.lsrk	43	s.kind==5	true	refused
+config.lsrk	60	op==6	true	refused
+config.lsrk	63	and	or	refused
+config.lsrk	88	op==12	true	refused
+config.lsrk	94	op==13	true	refused
+config.lsrk	136	not	(removed)	refused
+config.lsrk	182	interrupted	true	refused
+director.lsrk	13	not s.ready	false	refused
+director.lsrk	40	==	!=	refused
+director.lsrk	41	op==1 or not s.ready	false	refused
+director.lsrk	56	==	!=	refused
+director.lsrk	61	!=	==	refused
+director.lsrk	63	s.mixing	false	refused
+director.lsrk	65	not	(removed)	refused
+director.lsrk	69	not	(removed)	refused
+follow.lsrk	17	hi-lo<=two*e	true	refused
+follow.lsrk	51	==	!=	refused
+follow.lsrk	54	s.bounded	true	refused
+follow.lsrk	59	or	and	refused
+follow.lsrk	62	op!=1	false	refused
+follow.lsrk	62	op!=1	true	refused
+follow.lsrk	74	not	(removed)	refused
+follow.lsrk	82	false	true	refused
+frame.lsrk	79	not	(removed)	refused
+frame.lsrk	79	or	and	refused
+frame.lsrk	86	and	or	refused
+frame.lsrk	92	points.len%3!=0	false	refused
+frame.lsrk	94	==	!=	refused
+frame.lsrk	150	and	or	refused
+frame.lsrk	156	capacity>0xffffffff	true	refused
+frame.lsrk	159	row.len==3	false	refused
+math.lsrk	2	>=	>	refused
+math.lsrk	100	false	true	refused
+math.lsrk	133	!=	==	refused
+math.lsrk	173	!=	==	refused
+math.lsrk	173	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	true	refused
+math.lsrk	180	==	!=	refused
+math.lsrk	199	<=	<	SURVIVED
+math.lsrk	199	dot>almost or gm_abs(st)<=eps	true	refused
+orbit.lsrk	23	not s.has	false	refused
+orbit.lsrk	43	s.ready	true	refused
+orbit.lsrk	54	op!=1	true	refused
+orbit.lsrk	56	==	!=	refused
+orbit.lsrk	62	==	!=	refused
+orbit.lsrk	63	op!=1 and s.sample_tick==t.tick	false	refused
+orbit.lsrk	74	not gm_finite(f)	true	refused
+orbit.lsrk	81	s.goal<s.limit	true	refused
+refusal.lsrk	5	<	<=	refused
+refusal.lsrk	13	==	!=	refused
+refusal.lsrk	13	==	!=	refused
+refusal.lsrk	13	or	and	refused
+refusal.lsrk	18	==	!=	refused
+refusal.lsrk	35	status==108 and kind==2	true	refused
+refusal.lsrk	36	status==109 and kind==2	false	refused
+refusal.lsrk	38	and	or	refused
+rig.lsrk	80	s.kind==2	false	refused
+rig.lsrk	89	and	or	refused
+rig.lsrk	92	not s.has	true	refused
+rig.lsrk	118	s.kind==4 or s.kind==5	false	refused
+rig.lsrk	118	or	and	refused
+rig.lsrk	126	s.kind!=4 or s.fault!=12	true	refused
+rig.lsrk	187	s.kind==1	true	refused
+rig.lsrk	210	==	!=	refused
+script.lsrk	31	<	<=	refused
+script.lsrk	56	kind==2	true	refused
+script.lsrk	82	s.kind==1	true	refused
+script.lsrk	90	request==11	true	refused
+script.lsrk	123	s.kind==4	false	refused
+script.lsrk	128	req==15	false	refused
+script.lsrk	128	==	!=	refused
+script.lsrk	221	blend.mixing	false	refused
+shake.lsrk	47	==	!=	refused
+shake.lsrk	49	==	!=	refused
+shake.lsrk	51	a[14]!=0	false	refused
+shake.lsrk	54	==	!=	refused
+shake.lsrk	58	s.maximum	false	refused
+shake.lsrk	62	!=	==	refused
+shake.lsrk	66	and	or	refused
+shake.lsrk	66	op==1 and s.fault==10	false	refused

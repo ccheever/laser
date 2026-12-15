@@ -1,0 +1,45 @@
+pub fn test_cd_view_edges() -> bool:
+	if cd_defer_view(reset: false, held: false, previous: false)!=0: return false
+	var a: FixedArray[u32, 1]=fixed_new()
+	var v: FixedArray[u32, 3]=fixed_new()
+	var lengths: FixedArray[u32, 2]=fixed_new()
+	let empty=a.as_slice().take(0)
+	if cd_cache_project(previous: 1, prefix: a.as_slice(), counts: a.as_slice(), views: empty, edit lengths: lengths.as_mut_slice())!=0: return false
+	if cd_cache_project(previous: 1, prefix: empty, counts: a.as_slice(), views: a.as_slice(), edit lengths: lengths.as_mut_slice())!=4294967296: return false
+	if cd_cache_project(previous: CD_NONE, prefix: empty, counts: a.as_slice(), views: empty, edit lengths: lengths.as_mut_slice())!=4294967296: return false
+	v[0]=1
+	v[2]=17
+	return cd_cache_project(previous: 1, prefix: empty, counts: a.as_slice(), views: v.as_slice(), edit lengths: lengths.as_mut_slice())==4294967313
+
+pub fn test_cd_view_values() -> bool:
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let flat=cd_flatten(edit slots:, edit cells:, pages: plan_value_unit(), field: 0)
+	if plan_value_tag(flat)!=255: return false
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var small: FixedArray[u8, 4]=fixed_new()
+	if cd_collect_projection(pages: b"\x06\x00\x00\x00\x00", field: 0, edit dst: small.as_mut_slice())!=0: return false
+	if cd_collect_projection(pages: b"\x06\x00\x00\x00\x00x", field: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_collect_projection(pages: b"\x06\x01\x00\x00\x00\x07\x00\x00\x00\x00", field: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_collect_projection(pages: b"\x06\x01\x00\x00\x00\x07\x01\x00\x00\x00\x03", field: 0, edit dst: dst.as_mut_slice())!=0: return false
+	return cd_collect_projection_limited(pages: b"\x06\x00\x00\x00\x00", field: 0, edit dst: dst.as_mut_slice())==5
+
+// A field at the end of one record would address the first cell of
+// another record. Put a valid list there to expose a mistaken read.
+pub fn test_cd_adjacent_records() -> bool:
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var src: Arena[PlanValue]=arena_new(0)
+	let page=plan_value_record(edit slots:, edit cells:, src:)
+	let list=plan_value_list(edit slots:, edit cells:, src:)
+	if not src.push(list): return false
+	let next=plan_value_record(edit slots:, edit cells:, src:)
+	if plan_value_tag(next)!=7: return false
+	src[0]=page
+	let pages=plan_value_list(edit slots:, edit cells:, src:)
+	let result=cd_flatten(edit slots:, edit cells:, pages:, field: 0)
+	if not plan_value_release(edit slots:, cells:, v: pages): return false
+	if not plan_value_release(edit slots:, cells:, v: next): return false
+	if not plan_value_release(edit slots:, cells:, v: page): return false
+	if not plan_value_release(edit slots:, cells:, v: list): return false
+	return plan_value_tag(result)==255

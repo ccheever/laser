@@ -1,0 +1,140 @@
+request_http	if i==0: return false	if i==0: return true
+request_http	b"no-store"): return 2	b"no-store"): return 3
+request_http	b"manual"): return 1	b"manual"): return 0
+request_http	(f&SEAM_PREFETCH)!=0	(f&SEAM_PREFETCH)==0
+request	return result|4	return result
+request	result=result|2	result=result|4
+request	return result|8	return result
+request	path.len>4096	path.len>5000
+request	limit>1073741824	limit>=1073741824
+request	ms>SEAM_MAX_TIMEOUT_MS	ms>=SEAM_MAX_TIMEOUT_MS
+request	idle>SEAM_MAX_TIMEOUT_MS	idle>4000000
+request	if (f&SEAM_INDEPENDENT)==0: return 1048576	if (f&SEAM_INDEPENDENT)==0: return 4096
+request_socket	return error|3	return error|2
+request_socket	count!=0 and	count==0 and
+upload	if redirect!=0: return 6	if redirect!=0: return 5
+upload	n: total)	n: loaded)
+upload	pair[1]=b	pair[1]=a
+failure	if kind==4: return 2	if kind==4: return 1
+failure	if reason.len==0: return 0	if reason.len==0: return 6
+failure	b"offline"): return 1	b"offline"): return 2
+failure	if reason.len!=0: return	if reason.len==0: return
+presence	id==3 or id==4	id==4
+presence	b"absent"): return 1	b"absent"): return 2
+launch_env	b"EXACT_"	b"OTHER_"
+launch_env	if n==0: return 0	if n==0: return 2
+local_network	origin==5	origin==2
+local_network	gr_is_cloud_metadata(host)	false
+listen	ms>600000	ms>=600000
+listen	if path.len>=sun_path	if path.len>sun_path+1
+listen	w.e!=line.len	w.e==line.len
+listen	if completed and seam_listen_under	if not completed and seam_listen_under
+grants	if removed: return 4294967296+as_u64(n)	if removed: return as_u64(n)
+grants	b"surface.read ") or gr_starts	b"surface.none ") or gr_starts
+grants	if accepted==1: found=id	if accepted==0: found=id
+grants	if scoped and not seam_subset(admitted:,scope:): return 3	if scoped and not seam_subset(admitted:,scope:): return 4
+encoding	if s.len%4==1	if s.len%4==2
+encoding	if c==10: escaped=110	if c==10: escaped=114
+encoding	if found!=SEAM_NONE: return SEAM_NONE	if found==SEAM_NONE: return SEAM_NONE
+encoding	if gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE	if not gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE
+encoding	cp=65536+	cp=65537+
+encoding	p: b"true"	p: b"false"
+process	key: b"kind"	key: b"kinds"
+canvas_capture	if path.len>4096	if path.len>=4096
+canvas_capture	p: b"GIF8"	p: b"GIF9"
+canvas_capture	q<=1.0	q<1.0
+canvas_capture	dst[i]=gr_lower(s[i])	dst[i]=s[i]
+store/presence	if policy==1: return 3	if policy==1: return 2
+store/presence	occ==1 and policy==1	occ==1 and policy==2
+store	if not capable: return 196608	if not capable: return 0
+store	if policy==0: return 21	if policy==0: return 5
+store	state[3]=state[7]	state[3]=0+state[3]
+store	if durable: writes[entry+3]=1	if durable: writes[entry+3]=0
+store/socket	if size>123	if size>124
+store/socket	if call[0]==2: call[3]=as_u64(over)	if call[0]==1: call[3]=as_u64(over)
+source	b"Sent("	b"Sent["
+retirement	slots[p]=refs+1	slots[p]=refs
+request	if event==2: return 2	if event==2: return 1
+request	if mode==2 and event==0: return 513	if mode==2 and event==0: return 1
+request	if chars==200:	if chars==199:
+request	b"HTTP "	b"Http "
+auth	if b==43: b=32	if b==43: b=43
+auth	if count==1 and ok:	if count>=1 and ok:
+auth	n==80 or n>65535	n==81 or n>65535
+auth	and not gr_eq(a: k,b: b"request_uri")	and not gr_eq(a: k,b: b"id_token_hint")
+auth	if seam_encoding_duplicate(s:	if false and seam_encoding_duplicate(s:
+auth	if not auth: return	if auth: return
+auth	if back: return 0	if not back: return 0
+auth	if not http: return n	if http: return n
+auth	if u.colon>0 and u.host==u.path:	if u.colon>0 and u.host!=u.path:
+auth	if a.len!=b.len: return false	if a.len==b.len: return false
+auth	if s[i]==64: start=i+1	if s[i]==64: start=i
+fetch_template	dst[n]=37	dst[n]=43
+fetch_template	cursor[2]=i+open+1	cursor[2]=i+open
+fetch_template	if close==tail.len: return SEAM_NONE	if close==tail.len: return 0
+fetch_template	visited+=1	visited+=2
+fetch_template	if mode==0 or mode==3: fmt=5	if mode==3: fmt=5
+fetch_template	return gr_put(edit dst:,p: at,s: b"null")	return gr_put(edit dst:,p: at,s: b"nil")
+fetches	fmt: b"net.fetch $"	fmt: b"net.read $"
+fetches	fmt: b"$: HTTP "	fmt: b"$: http "
+request_preload	b"exactpreloadsecret"	b"invalid"
+fetches_native	p=seam_fetch_number(bits: number.bits,mode: 0	p=seam_fetch_number(bits: 0,mode: 0
+vendor/js/value/declared	if token[i+1]==49: b=47	if token[i+1]==49: b=48
+vendor/js/value/declared	key: b"message"	key: b"messageX"
+vendor/js/value/project	s: b"the reply is not JSON: "	s: b"not JSON: "
+canvas	fields[2]=physical/4	fields[2]=physical/2
+canvas	dst[1]=0	dst[1]=1
+canvas	primary: true	primary: false
+canvas	if rtl: return	if not rtl: return
+canvas_capture	if c!=SEAM_NONE: fields[2]	if c==0: fields[2]
+canvas_capture	fields[4]=bits[0]	fields[4]=0
+canvas_capture	if status!=200:	if status==200:
+canvas_capture	if refused:	if not refused:
+normalized	hash^as_u64(dst[i])	hash|as_u64(dst[i])
+normalized	b"-subdomains"	b"-domain"
+normalized	p: n-1,s: b",\x22seal	p: n-1,s: b",\x22Seal
+normalized	b"line "	b"Line "
+lib	if plan_value_tag(v)==255	if plan_value_tag(v)!=255
+request	s[0]==43: offset=1	s[0]==43: offset=0
+request_http	cache==other and prefetch==prefetched	cache==other and prefetch!=prefetched
+store	if seam_store_runner_owned(name): return 0	if seam_store_runner_owned(name): return 1
+store	if not present or not gr_utf8(value): return 1	if not present: return 1
+store	if not granted: return 1	if not granted: return 3
+source	if own!=0: return own	if own==0: return own
+source	dst[p]=35	dst[p]=46
+source	if cached: return 3	if cached: return 1
+failure	SeamFailure(code: 6	SeamFailure(code: 5
+request_preload	if phase==1 and has_secret:	if phase==1 and not has_secret:
+request_preload	if phase==3: return 5	if phase==3: return 4
+request_http	flags|SEAM_PREFETCH	flags&SEAM_PREFETCH
+request_http	if not seam_request_http_preload(name):	if seam_request_http_preload(name):
+upload	flags|SEAM_UPLOAD	flags&SEAM_UPLOAD
+upload	sizes[1]=p-n	sizes[1]=p
+upload	return gr_eq(a: event,b: SEAM_UPLOAD_SENDING)	return gr_eq(a: event,b: b"wrong")
+request_socket_native	if status==3: return n+length	if status==2: return n+length
+request_socket_native	b"invalid WebSocket protocol "	b"incorrect WebSocket protocol "
+request_http	if preload: return gr_put	if not preload: return gr_put
+upload	if status==4: return gr_put	if status==3: return gr_put
+request_socket	offsets[i]=ends[i]	offsets[i]=i
+local_network	if value==1: return 771	if value==1: return 768
+local_network	if seam_local_network_decode(observed)!=value:	if seam_local_network_decode(observed)==value:
+retirement	return left==right	return left!=right
+process	flags=flags|SEAM_STREAM|SEAM_SOCKET	flags=flags|SEAM_STREAM
+secrets	action==9 or action==10	action==9 and action==10
+listen	b"exactListen: maxConnections is 1 to 64"	b"other"
+request_preload	if end==SEAM_NONE: return 5	if end==SEAM_NONE: return 4
+canvas	if named: dst[0]=6	if named: dst[0]=5
+store/socket	b" exceeds 256 operations"	b" wrong count"
+store/presence	if mode==3 and	if mode==2 and
+encoding	return seam_fetch_number(bits:,mode: 2,at: 0,edit dst:)	return seam_fetch_number(bits:,mode: 1,at: 0,edit dst:)
+request	if tag==2: limit=65536	if tag==2: limit=65537
+auth	if not present: return SEAM_NONE	if present: return SEAM_NONE
+fetch_template_native	if index==JV_END: return absent	if index!=JV_END: return absent
+grants	if accepted: return 1	if not accepted: return 1
+grants	if code==1: return gr_process_message	if code!=0: return gr_process_message
+text	return n<4294967295	return n<=4294967295
+fetches	return seam_fetch_template_argument(names:,ends:,name: source)	return SEAM_NONE
+fetches_native	if graphql: p=gr_put	if not graphql: p=gr_put
+encoding	return p<s.len and seam_numeric	return p>s.len and seam_numeric
+request	if seam_request_other(f:,url:): return 5	if seam_request_other(f:,url:): return 0
+encoding	s.len-i>=4 and s[i]==43	s.len-i>=4 and s[i]==45

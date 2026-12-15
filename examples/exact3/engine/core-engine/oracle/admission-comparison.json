@@ -1,0 +1,70 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "build": {
+    "commands": [
+      "laser verify urls.lsrk --lean --target=native64 --json",
+      "laser build urls.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liburls.a",
+      "laser verify urls.lsrk --lean --target=wasm32 --json",
+      "laser build urls.lsrk --lean --target=wasm32 --release -o urls.wasm"
+    ],
+    "native64": {
+      "approved": 2219,
+      "residual": 377
+    },
+    "wasm32": {
+      "approved": 2219,
+      "residual": 377
+    }
+  },
+  "comparison": {
+    "commands": [
+      "laser test urls_test.lsrk",
+      "repeat for each source mutation",
+      "laser build urls_test.lsrk --lean --target=wasm32 --release -o urls_test.wasm",
+      "node oracle/wasm_test.js urls_test.wasm",
+      "rustc -O --cfg generated oracle/urls.rs against stock artifacts and liburls.a then urls"
+    ],
+    "tests": 33,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "strict URL",
+      "fragment",
+      "path selection"
+    ],
+    "wasm_tests": 33,
+    "table_checks": 8,
+    "generated": {
+      "seed": "71d89b55",
+      "accepted": 53659,
+      "refusals": [
+        0,
+        532757,
+        154389,
+        114532,
+        95387,
+        20598,
+        25916,
+        0,
+        2762,
+        0,
+        0
+      ],
+      "admission": [
+        329201,
+        489182,
+        6866,
+        7065,
+        83838,
+        83848
+      ]
+    }
+  }
+}

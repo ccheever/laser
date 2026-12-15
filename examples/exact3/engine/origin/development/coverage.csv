@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/origin/development/src/lib.rs,108,src,complete,2,development.lsrk vendor/engine/origin/links.lsrk,K requests admission and chooses the callback mask and checks compatibility via eo_select. Origin decodes and validates the plan and materializes the opaque selection. K controls opening and constructors and trace order and plan comparison and the refusal.
+engine/origin/development/tests/compiled.rs,216,test,replayed,2,oracle/protocol.lsrk oracle/origin.lsrk oracle/vectors.tsv vendor/engine/origin/opening.lsrk,All five cases replayed including a direct origin session guard. The linked oracle compares scene and style rows and page URLs. The direct origin test itself bypasses development.

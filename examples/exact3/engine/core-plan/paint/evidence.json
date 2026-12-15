@@ -1,0 +1,1792 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "release_lto": "false",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER test schema.lsrk",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "$LASER verify paint.lsrk --lean",
+        "exit": 0,
+        "approved": 601,
+        "residual": 510
+      },
+      {
+        "command": "$LASER build paint.lsrk --release --lean --emit-abi abi --static-lib abi/libcppaint.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core-plan --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O -Cpanic=abort --extern exact_core_plan=$CARGO_TARGET_DIR/release/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-route/09ca348989c224b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e20357e3f6ec2e37/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9621ad4960659bad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out/libexact_plan-9a208a6c2c09a5e1.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out/libexact_core-bcf3de44a322e321.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out/libexact_core_eval-43681b7f92a946e1.rlib $PAINT/oracle/main.rs -o harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "exit": 0,
+        "vectors": 670
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/probe rustc --edition=2021 -Cpanic=abort -Cdebug-assertions=no --crate-type=rlib --crate-name=exact_core_plan -Cmetadata=cp_overlay -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-route/09ca348989c224b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e20357e3f6ec2e37/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9621ad4960659bad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out/libexact_plan-9a208a6c2c09a5e1.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out/libexact_core-bcf3de44a322e321.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out/libexact_core_eval-43681b7f92a946e1.rlib --extern exact_core_data=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out/libexact_core_data-515f1e549554b0fa.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out/libexact_core_regions-a56194ddd6fa150b.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out/libexact_num-73db06014f149861.rlib --extern exact_schema=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out/libexact_schema-bf2383e5f2a349d1.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern exact_scene=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out/libexact_scene-69bb27da7cd16bb6.rlib $BUILD/probe/stock/engine/core-plan/src/lib.rs -o $BUILD/probe/stock/libexact_core_plan.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O --cfg paint_probe -Cpanic=abort --extern exact_core_plan=$BUILD/probe/stock/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-route/09ca348989c224b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e20357e3f6ec2e37/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9621ad4960659bad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out/libexact_plan-9a208a6c2c09a5e1.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out/libexact_core-bcf3de44a322e321.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out/libexact_core_eval-43681b7f92a946e1.rlib $PAINT/oracle/main.rs -L abi -lstatic=cppaint -o stock_vectors",
+        "exit": 0
+      },
+      {
+        "command": "./stock_vectors",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/probe rustc --edition=2021 -Cpanic=abort -Cdebug-assertions=no --crate-type=rlib --crate-name=exact_core_plan -Cmetadata=cp_overlay --cfg cp_adapter -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-route/09ca348989c224b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e20357e3f6ec2e37/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9621ad4960659bad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out/libexact_plan-9a208a6c2c09a5e1.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out/libexact_core-bcf3de44a322e321.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out/libexact_core_eval-43681b7f92a946e1.rlib --extern exact_core_data=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out/libexact_core_data-515f1e549554b0fa.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out/libexact_core_regions-a56194ddd6fa150b.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out/libexact_num-73db06014f149861.rlib --extern exact_schema=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out/libexact_schema-bf2383e5f2a349d1.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern exact_scene=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out/libexact_scene-69bb27da7cd16bb6.rlib $BUILD/probe/adapted/engine/core-plan/src/lib.rs -o $BUILD/probe/adapted/libexact_core_plan.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O --cfg paint_probe -Cpanic=abort --extern exact_core_plan=$BUILD/probe/adapted/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-route/09ca348989c224b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e20357e3f6ec2e37/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9621ad4960659bad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out/libexact_plan-9a208a6c2c09a5e1.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out/libexact_core-bcf3de44a322e321.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out/libexact_core_eval-43681b7f92a946e1.rlib $PAINT/oracle/main.rs -L abi -lstatic=cppaint -o adapter_vectors",
+        "exit": 0
+      },
+      {
+        "command": "./adapter_vectors",
+        "exit": 0,
+        "vectors": 670,
+        "private": 30,
+        "calls": {
+          "cp_baked_request": 136,
+          "cp_baked_scalar_kind": 56,
+          "cp_baked_scalar_clear": 91,
+          "cp_paint_text": 10026,
+          "cp_baked_prepare": 12,
+          "cp_paint_lifetime": 188,
+          "cp_paint_link_step": 230,
+          "cp_paint_bind": 5,
+          "cp_paint_choices": 4,
+          "cp_paint_register": 8,
+          "cp_paint_prepare": 28,
+          "cp_baked_region_value": 3,
+          "cp_paint_text_find": 36,
+          "cp_baked_get": 34,
+          "cp_paint_regional_choice": 7,
+          "cp_paint_op": 110,
+          "cp_paint_retain": 18,
+          "cp_shadow_list_new": 10,
+          "cp_anim_list_new": 16,
+          "cp_anim_list_is_exit": 28,
+          "cp_reader_list_generation": 1,
+          "cp_reader_list_total_count": 1,
+          "cp_paint_rows": 2,
+          "cp_paint_property_request": 6,
+          "cp_reader_paint": 2,
+          "cp_paint_resolve": 3,
+          "cp_paint_read_shadow": 1,
+          "cp_shadow_list_layers": 19,
+          "cp_paint_read_anim": 1,
+          "cp_anim_list_entries": 37,
+          "cp_paint_valid_op": 1,
+          "cp_paint_apply": 1,
+          "cp_paint_bind_dynamic": 2,
+          "cp_paint_dispatch": 17,
+          "cp_paint_publish_inline_translate": 13,
+          "cp_paint_publish_host_style": 5,
+          "cp_paint_translate_warning": 1,
+          "cp_paint_intern_binding": 3,
+          "cp_paint_choice_index": 2,
+          "cp_paint_inline_binding": 2,
+          "cp_baked_mount_request": 1,
+          "cp_baked_prepare_with": 1,
+          "cp_baked_mount_operands": 1,
+          "cp_baked_resolve": 2,
+          "cp_baked_finish": 2,
+          "cp_press_opacity_active": 77,
+          "cp_press_scale_active": 77,
+          "cp_shadow_list_equal": 3,
+          "cp_anim_list_equal": 6,
+          "cp_paint_indexed": 105,
+          "cp_paint_op_equal": 15,
+          "cp_paint_inputs_symbol": 100,
+          "cp_baked_needs_table": 51,
+          "cp_baked_mounts_any": 4,
+          "cp_baked_prepare_guarded": 10,
+          "cp_field": 166,
+          "cp_paint_field_supports_open_scalar": 40
+        },
+        "sites": {
+          "cp_anim_list_entries@motion.rs:155:21": {
+            "caller": "entries",
+            "calls": 37
+          },
+          "cp_anim_list_equal@motion.rs:164:9": {
+            "caller": "eq",
+            "calls": 6
+          },
+          "cp_anim_list_is_exit@motion.rs:159:9": {
+            "caller": "is_exit",
+            "calls": 28
+          },
+          "cp_anim_list_new@motion.rs:145:13": {
+            "caller": "new",
+            "calls": 16
+          },
+          "cp_baked_finish@baked.rs:333:22": {
+            "caller": "resolve",
+            "calls": 2
+          },
+          "cp_baked_get@baked.rs:157:9": {
+            "caller": "lookup",
+            "calls": 34
+          },
+          "cp_baked_mount_operands@baked.rs:392:16": {
+            "caller": "mount_operands",
+            "calls": 1
+          },
+          "cp_baked_mount_request@baked.rs:369:19": {
+            "caller": "mount_operands",
+            "calls": 1
+          },
+          "cp_baked_mounts_any@baked.rs:33:5": {
+            "caller": "mounts_any",
+            "calls": 4
+          },
+          "cp_baked_needs_table@baked.rs:49:5": {
+            "caller": "needs_table",
+            "calls": 51
+          },
+          "cp_baked_prepare@baked.rs:271:23": {
+            "caller": "collect",
+            "calls": 12
+          },
+          "cp_baked_prepare_guarded@baked.rs:272:40": {
+            "caller": "collect",
+            "calls": 10
+          },
+          "cp_baked_prepare_with@baked.rs:273:14": {
+            "caller": "collect",
+            "calls": 1
+          },
+          "cp_baked_region_value@baked.rs:101:5": {
+            "caller": "region_value",
+            "calls": 3
+          },
+          "cp_baked_request@baked.rs:198:26": {
+            "caller": "collect",
+            "calls": 136
+          },
+          "cp_baked_resolve@baked.rs:322:18": {
+            "caller": "resolve",
+            "calls": 2
+          },
+          "cp_baked_scalar_clear@baked.rs:108:30": {
+            "caller": "region_value",
+            "calls": 2
+          },
+          "cp_baked_scalar_clear@baked.rs:13:9": {
+            "caller": "scalar_clear",
+            "calls": 42
+          },
+          "cp_baked_scalar_clear@baked.rs:257:33": {
+            "caller": "collect",
+            "calls": 2
+          },
+          "cp_baked_scalar_clear@baked.rs:48:26": {
+            "caller": "needs_table",
+            "calls": 45
+          },
+          "cp_baked_scalar_kind@baked.rs:83:9": {
+            "caller": "scalar",
+            "calls": 56
+          },
+          "cp_field@paint_field.rs:84:12": {
+            "caller": "field",
+            "calls": 166
+          },
+          "cp_paint_apply@paint.rs:1562:9": {
+            "caller": "scalar_probe",
+            "calls": 1
+          },
+          "cp_paint_bind@paint.rs:650:18": {
+            "caller": "choices",
+            "calls": 5
+          },
+          "cp_paint_bind_dynamic@paint.rs:1106:16": {
+            "caller": "bind_mode",
+            "calls": 2
+          },
+          "cp_paint_choice_index@paint.rs:1073:21": {
+            "caller": "publish",
+            "calls": 2
+          },
+          "cp_paint_choices@paint.rs:758:36": {
+            "caller": "prepare",
+            "calls": 4
+          },
+          "cp_paint_dispatch@paint.rs:1059:15": {
+            "caller": "publish",
+            "calls": 17
+          },
+          "cp_paint_field_supports_open_scalar@paint_field.rs:88:9": {
+            "caller": "supports_open_scalar",
+            "calls": 40
+          },
+          "cp_paint_indexed@paint.rs:180:13": {
+            "caller": "indexed",
+            "calls": 105
+          },
+          "cp_paint_inline_binding@paint.rs:945:17": {
+            "caller": "publish_host_style",
+            "calls": 2
+          },
+          "cp_paint_inputs_symbol@paint.rs:124:20": {
+            "caller": "symbol",
+            "calls": 100
+          },
+          "cp_paint_intern_binding@paint.rs:908:26": {
+            "caller": "intern_binding",
+            "calls": 3
+          },
+          "cp_paint_lifetime@paint.rs:527:20": {
+            "caller": "new",
+            "calls": 47
+          },
+          "cp_paint_lifetime@paint.rs:528:20": {
+            "caller": "new",
+            "calls": 47
+          },
+          "cp_paint_lifetime@paint.rs:627:20": {
+            "caller": "drop",
+            "calls": 47
+          },
+          "cp_paint_lifetime@paint.rs:628:20": {
+            "caller": "drop",
+            "calls": 47
+          },
+          "cp_paint_link_step@paint.rs:707:25": {
+            "caller": "prepare",
+            "calls": 230
+          },
+          "cp_paint_op@paint.rs:194:20": {
+            "caller": "build",
+            "calls": 110
+          },
+          "cp_paint_op_equal@paint.rs:141:9": {
+            "caller": "eq",
+            "calls": 15
+          },
+          "cp_paint_prepare@paint.rs:816:9": {
+            "caller": "prepare",
+            "calls": 28
+          },
+          "cp_paint_property_request@paint.rs:1180:23": {
+            "caller": "paint",
+            "calls": 6
+          },
+          "cp_paint_publish_host_style@paint.rs:1030:8": {
+            "caller": "publish",
+            "calls": 5
+          },
+          "cp_paint_publish_inline_translate@paint.rs:972:19": {
+            "caller": "inline",
+            "calls": 13
+          },
+          "cp_paint_read_anim@motion.rs:170:13": {
+            "caller": "read_animation",
+            "calls": 1
+          },
+          "cp_paint_read_shadow@shadows.rs:81:13": {
+            "caller": "read_layers",
+            "calls": 1
+          },
+          "cp_paint_regional_choice@paint.rs:868:26": {
+            "caller": "choice_index",
+            "calls": 7
+          },
+          "cp_paint_register@paint.rs:764:33": {
+            "caller": "prepare",
+            "calls": 4
+          },
+          "cp_paint_register@paint.rs:794:29": {
+            "caller": "prepare",
+            "calls": 4
+          },
+          "cp_paint_resolve@paint.rs:565:13": {
+            "caller": "view",
+            "calls": 3
+          },
+          "cp_paint_retain@paint.rs:544:13": {
+            "caller": "retain",
+            "calls": 18
+          },
+          "cp_paint_rows@paint.rs:1177:20": {
+            "caller": "paint",
+            "calls": 2
+          },
+          "cp_paint_text@paint.rs:508:14": {
+            "caller": "intern",
+            "calls": 10026
+          },
+          "cp_paint_text_find@paint.rs:498:9": {
+            "caller": "find",
+            "calls": 36
+          },
+          "cp_paint_translate_warning@paint.rs:1006:21": {
+            "caller": "inline",
+            "calls": 1
+          },
+          "cp_paint_valid_op@paint.rs:1557:9": {
+            "caller": "scalar_probe",
+            "calls": 1
+          },
+          "cp_press_opacity_active@motion.rs:9:43": {
+            "caller": "press_opacity_active",
+            "calls": 77
+          },
+          "cp_press_scale_active@motion.rs:10:41": {
+            "caller": "press_scale_active",
+            "calls": 77
+          },
+          "cp_reader_list_generation@paint.rs:1146:17": {
+            "caller": "list_generation",
+            "calls": 1
+          },
+          "cp_reader_list_total_count@paint.rs:1163:17": {
+            "caller": "list_total_count",
+            "calls": 1
+          },
+          "cp_reader_paint@paint.rs:1200:20": {
+            "caller": "paint",
+            "calls": 2
+          },
+          "cp_shadow_list_equal@shadows.rs:56:9": {
+            "caller": "eq",
+            "calls": 3
+          },
+          "cp_shadow_list_layers@shadows.rs:75:21": {
+            "caller": "layers",
+            "calls": 19
+          },
+          "cp_shadow_list_new@shadows.rs:65:13": {
+            "caller": "new",
+            "calls": 10
+          }
+        }
+      },
+      {
+        "command": "CP_SKIP=cp_anim_list_entries ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_anim_list_equal ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_anim_list_is_exit ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_anim_list_new ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_finish ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_get ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_mount_operands ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_mount_request ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_mounts_any ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_needs_table ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_prepare ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_prepare_guarded ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_prepare_with ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_region_value ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_request ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_resolve ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_scalar_clear ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_scalar_kind ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_field ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_apply ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_bind ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_bind_dynamic ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_choice_index ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_choices ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_dispatch ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_field_supports_open_scalar ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_indexed ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_inline_binding ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_inputs_symbol ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_intern_binding ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_lifetime ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_link_step ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_op ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_op_equal ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_prepare ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_property_request ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_publish_host_style ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_publish_inline_translate ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_read_anim ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_read_shadow ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_regional_choice ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_register ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_resolve ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_retain ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_rows ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_text ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_text_find ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_translate_warning ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_valid_op ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_press_opacity_active ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_press_scale_active ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_reader_list_generation ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_reader_list_total_count ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_reader_paint ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_shadow_list_equal ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_shadow_list_layers ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_shadow_list_new ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "export"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_scalar_clear@baked.rs:108:30 ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_scalar_clear@baked.rs:13:9 ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_scalar_clear@baked.rs:257:33 ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_baked_scalar_clear@baked.rs:48:26 ./adapter_vectors",
+        "exit": 0,
+        "refused": true,
+        "detected_by": "vectors",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_lifetime@paint.rs:527:20 ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_lifetime@paint.rs:528:20 ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_lifetime@paint.rs:627:20 ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_lifetime@paint.rs:628:20 ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_register@paint.rs:764:33 ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "caller"
+      },
+      {
+        "command": "CP_SKIP=cp_paint_register@paint.rs:794:29 ./adapter_vectors",
+        "exit": -6,
+        "refused": true,
+        "detected_by": "abort",
+        "scope": "caller"
+      },
+      {
+        "command": "rustc --edition=2021 -O -Adead_code -Cpanic=abort --extern exact_core_plan=$CARGO_TARGET_DIR/release/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-data/515f1e549554b0fa/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-regions/a56194ddd6fa150b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core-route/09ca348989c224b3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/73db06014f149861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e20357e3f6ec2e37/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/9621ad4960659bad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/1868f4b0976e4995/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/9a208a6c2c09a5e1/out/libexact_plan-9a208a6c2c09a5e1.rlib --extern exact_core=$CARGO_TARGET_DIR/release/build/exact-core/bcf3de44a322e321/out/libexact_core-bcf3de44a322e321.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/release/build/exact-core-eval/43681b7f92a946e1/out/libexact_core_eval-43681b7f92a946e1.rlib $PAINT/oracle/generate.rs -L abi -lstatic=cppaint -o generate",
+        "exit": 0
+      },
+      {
+        "command": "./generate",
+        "exit": 0,
+        "seed": "0x5eed1234",
+        "cases": 1000000,
+        "invalid_utf8": 176526,
+        "unicode_scalars": 1112064
+      },
+      {
+        "command": "rustc --edition=2021 -O -Adead_code -Cpanic=abort $PAINT/oracle/scaling.rs -L abi -lstatic=cppaint -o scaling",
+        "exit": 0
+      },
+      {
+        "command": "./scaling",
+        "exit": 0,
+        "samples_per_size": 7,
+        "median_ns": [
+          {
+            "entries": 1000,
+            "text": 105619,
+            "baked": 39539,
+            "reverse_rows": 170035,
+            "register": 48784,
+            "retain": 76996,
+            "dynamic": 66099,
+            "mounts": 35664
+          },
+          {
+            "entries": 2000,
+            "text": 238679,
+            "baked": 84026,
+            "reverse_rows": 428783,
+            "register": 143054,
+            "retain": 201984,
+            "dynamic": 192539,
+            "mounts": 79229
+          },
+          {
+            "entries": 4000,
+            "text": 476075,
+            "baked": 209725,
+            "reverse_rows": 916125,
+            "register": 263285,
+            "retain": 375013,
+            "dynamic": 345499,
+            "mounts": 165569
+          },
+          {
+            "entries": 8000,
+            "text": 935764,
+            "baked": 358178,
+            "reverse_rows": 1915225,
+            "register": 422053,
+            "retain": 634793,
+            "dynamic": 584297,
+            "mounts": 346651
+          }
+        ]
+      },
+      {
+        "command": "$LASER test linked.lsrk",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "$LASER test replay.lsrk",
+        "exit": 0,
+        "vectors": 670,
+        "passed": 76,
+        "tests": 76
+      },
+      {
+        "command": "node $PAINT/oracle/wasm.js replay.wasm test_cp_paint_lists test_cp_paint_shadow_refusals test_cp_paint_anim_guards test_cp_paint_anim_short_stop test_cp_paint_shadow_inset test_cp_paint_anim_property_end test_cp_paint_geometry test_cp_paint_presence test_cp_paint_projection test_cp_paint_role_slots test_cp_paint_full_side test_cp_paint_update_guards test_cp_paint_rounding_and_cap test_cp_paint_baked test_cp_paint_baked_admission test_cp_paint_baked_fallback test_cp_paint_distinct_strings test_cp_paint_baked_links test_cp_paint_baked_clear_forms test_cp_paint_baked_duplicate test_cp_paint_baked_indices test_cp_paint_bind test_cp_paint_intern test_cp_paint_rows test_cp_paint_inline test_cp_paint_retire test_cp_paint_malformed test_cp_paint_registration test_cp_paint_links test_cp_paint_window test_cp_paint_publication test_cp_paint_gradient test_cp_paint_distinct_payloads test_cp_paint_requests test_cp_paint_palette_words test_cp_paint_choice_guards test_cp_paint_choice_gap test_cp_paint_winners test_cp_paint_role_choice_bounds test_cp_paint_placeholder_choices test_cp_paint_0 test_cp_paint_20 test_cp_paint_40 test_cp_paint_60 test_cp_paint_80 test_cp_paint_100 test_cp_paint_120 test_cp_paint_140 test_cp_paint_160 test_cp_paint_180 test_cp_paint_200 test_cp_paint_220 test_cp_paint_240 test_cp_paint_260 test_cp_paint_280 test_cp_paint_300 test_cp_paint_320 test_cp_paint_340 test_cp_paint_360 test_cp_paint_380 test_cp_paint_400 test_cp_paint_420 test_cp_paint_440 test_cp_paint_460 test_cp_paint_480 test_cp_paint_500 test_cp_paint_520 test_cp_paint_540 test_cp_paint_560 test_cp_paint_580 test_cp_paint_600 test_cp_paint_620 test_cp_paint_640 test_cp_paint_660 test_cp_paint_680 test_cp_paint_700",
+        "exit": 0,
+        "count": 76,
+        "passed": 76
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A1_initial",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A2_mount_end",
+        "passed": 12,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A3_pivot_order",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A4_shadow_pair",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A5_translate_mask",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A6_hash_wrap",
+        "passed": 5,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A7_warning_width",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A8_property_end",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A10_percent_cap",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A11_sift_limit",
+        "passed": 18,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A12_ordinal_order",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "A13_placeholder_dark",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M1_open_opacity",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M3_anim_infinite",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M4_percent_swap",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M5_clear_x",
+        "passed": 17,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M7_clear_empty",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M8_exit_anim_ord",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M9_prepare_sort",
+        "passed": 18,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "single_slot",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "dynamic_open",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "fallback_continue",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "short_table",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "store_header",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "sort_node",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "no_winner",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "parse_clear",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "role_field",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "choice_span",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "reader_count",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M2_shadow_inset",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M6_baked_overwrite",
+        "passed": 12,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "M10_choices_gap",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "ease_exact",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "stop_extent",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "failed_stop",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "invalid_exit",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "invalid_anim_eq",
+        "passed": 9,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "shadow_tag",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "copy_end",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "copy_after_end",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "bad_shadow",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "bad_shadow_eq",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "op_length",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "code_32",
+        "passed": 20,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "side_4",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "tint_role",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "transition",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "side_reset",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "side_buffer",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "closed_choice",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "header",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "regional_ordinal",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "prop",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "flags",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "form_clear",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "themed_clear",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "full_index",
+        "passed": 20,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "eq",
+        "passed": 21,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "baked_cursor",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "property",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "dispatch",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "link_request",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "warning",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "slot_epoch",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "fallback",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "registration",
+        "passed": 19,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "raw_flags",
+        "passed": 9,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "inline_percent",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "different_payload",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "retire",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "skip_clear",
+        "passed": 17,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "alias_order",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "dynamic_key",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "collision",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "inline",
+        "passed": 20,
+        "tests": 21,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "theme",
+        "passed": 10,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "guard",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "number_key",
+        "passed": 13,
+        "tests": 14,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "palette",
+        "passed": 20,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "percent",
+        "passed": 20,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "pivot",
+        "passed": 19,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "tint",
+        "passed": 20,
+        "tests": 22,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "opacity",
+        "passed": 7,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "scale",
+        "passed": 7,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "shadow",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "stop",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "exit",
+        "passed": 9,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "alias",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "open",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "side",
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "tree": "stock",
+        "target": "stock-target",
+        "test_debug": "0",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "tree": "stock",
+        "target": "stock-target",
+        "test_debug": "0",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "tree": "adapted",
+        "target": "adapted-target",
+        "test_debug": "0",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "runtime_entries": [
+          "cp_baked_get",
+          "cp_baked_mount_operands",
+          "cp_baked_mount_request",
+          "cp_baked_mounts_any",
+          "cp_baked_needs_table",
+          "cp_baked_prepare_with",
+          "cp_baked_region_value",
+          "cp_baked_request",
+          "cp_baked_resolve",
+          "cp_baked_scalar_clear",
+          "cp_baked_scalar_kind",
+          "cp_field",
+          "cp_paint_bind",
+          "cp_paint_bind_dynamic",
+          "cp_paint_choice_index",
+          "cp_paint_choices",
+          "cp_paint_dispatch",
+          "cp_paint_indexed",
+          "cp_paint_inline_binding",
+          "cp_paint_intern_binding",
+          "cp_paint_lifetime",
+          "cp_paint_link_step",
+          "cp_paint_op",
+          "cp_paint_prepare",
+          "cp_paint_publish_host_style",
+          "cp_paint_publish_inline_translate",
+          "cp_paint_regional_choice",
+          "cp_paint_register",
+          "cp_paint_retain",
+          "cp_paint_text",
+          "cp_paint_text_find",
+          "cp_reader_list_generation",
+          "cp_reader_list_total_count",
+          "cp_shadow_list_new"
+        ],
+        "matches_stock": true,
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "tree": "adapted",
+        "target": "adapted-target",
+        "test_debug": "0",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": [],
+        "runtime_entries": [
+          "cp_baked_mount_operands",
+          "cp_baked_mount_request",
+          "cp_baked_prepare",
+          "cp_baked_prepare_with",
+          "cp_baked_request",
+          "cp_field",
+          "cp_paint_lifetime",
+          "cp_paint_link_step",
+          "cp_paint_prepare",
+          "cp_reader_list_generation"
+        ],
+        "matches_stock": true
+      }
+    ]
+  },
+  "base": {
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "failure": "Integration failures [('stock', 'exact-core-plan'), ('adapted', 'exact-core-plan')]",
+  "phase_check_sha256": {
+    "paint.lsrk": "3023889e6fc929fefea49c9830d5e5bdd022c65e92306238adecc87b32fba22c",
+    "paint_abi/libcppaint.a": "8a29cc8204551c082b3726b4196335718ae0e9cfabdf024f6d95785fc277d2ce"
+  }
+}

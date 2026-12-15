@@ -1,0 +1,9 @@
+file	line	was	became	reason
+lookup.lsrk	52	owner==0	false	Owner zero is absent. Every result row stores a positive owner ID, so the scan skips every result and reaches the same zero return.
+locations.lsrk	17	>	>=	The loop over n to m excludes m. It has no iterations for n equal to m.
+locations.lsrk	17	m>n	true	For n at least m the inner range n..<m is empty. Removing the guard adds no parent visits.
+locations.lsrk	19	>	>=	The loop over m to n excludes n. It has no iterations for equal depths.
+locations.lsrk	19	n>m	true	For m at least n the inner range m..<n is empty. Removing the guard adds no parent visits.
+locations.lsrk	27	or	and	The paired walk starts at equal depths in a tree with one root. Both paths reach that root together and stop at line 23 before the sentinel.
+locations.lsrk	27	x==0xffffffff or y==0xffffffff	false	In a connected instance tree the two ancestor paths share the root. Their equality stops the aligned walk before either sentinel can be read.
+placements.lsrk	17	>	>=	At equality table equals end. The original loop breaks at pos>=end before reading any node and returns the same malformed-input code.

@@ -1,0 +1,69 @@
+
+fn ce_test_chain(data: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32,12]=fixed_new()
+	for i in 0..<12: row[i]=as_u32(data[i])
+	var parent: FixedArray[u32,6]=fixed_new()
+	var resolved: FixedArray[u32,11]=fixed_new()
+	var at: u32=12
+	var calls: u32=0
+	var prior: u32=0
+	var available=true
+	for i in 0..<17:
+		prior=ce_vector_next(prior:,available:,parent:parent.as_slice(),edit row:row.as_mut_slice())
+		if prior==5:
+			if calls!=data.read_u32_le(40): return false
+			let status=ce_vector(src:row.as_slice(),edit dst:resolved.as_mut_slice())
+			if status!=as_u32(data[44]): return false
+			if status!=0: return true
+			for j in 0..<11:
+				if resolved[j]!=as_u32(data[45+j]): return false
+			return true
+		if at>=40: return false
+		if prior==4:
+			at+=7
+			available=at<40
+			continue
+		if prior==0 or prior>3: return false
+		calls=calls*4+prior
+		available=as_u32(data[at])>=prior
+		if prior==3:
+			for j in 0..<6: parent[j]=as_u32(data[at+j+1])
+	return false
+
+@export_abi
+fn test_ce_ancestors() -> bool:
+	facets fuel
+	let data=CE_CHAIN_ROWS
+	for i in 0..<256:
+		if not ce_test_chain(data.tail(i*56).take(56)): return false
+	return true
+
+@export_abi
+fn test_ce_ancestry_storage() -> bool:
+	facets fuel
+	var row: FixedArray[u32,12]=fixed_new()
+	var parent: FixedArray[u32,6]=fixed_new()
+	if ce_vector_next(prior:0,available:true,parent:parent.as_slice(),edit row:row.as_mut_slice().take_mut(11))!=SC_NONE: return false
+	if ce_vector_next(prior:3,available:true,parent:parent.as_slice().take(5),edit row:row.as_mut_slice())!=SC_NONE: return false
+	return ce_vector_next(prior:5,available:true,parent:parent.as_slice(),edit row:row.as_mut_slice())==SC_NONE
+
+fn ce_test_reason(operation, status, role: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=ce_paint_failure(operation:,status:,role:,edit dst:dst.as_mut_slice())
+	if n!=text.len or not sc_eq(a:dst.as_slice().take(n),b:text): return false
+	if n==0: return true
+	return ce_paint_failure(operation:,status:,role:,edit dst:dst.as_mut_slice().take_mut(n-1))==SC_SHORT
+
+@export_abi
+fn test_ce_paint_failures() -> bool:
+	facets fuel
+	if not ce_test_reason(operation:0,status:4,role:0,text:b"unknown scene colour role"): return false
+	if not ce_test_reason(operation:0,status:5,role:0,text:b"border needs a scene colour role"): return false
+	if not ce_test_reason(operation:1,status:1,role:0,text:b"vector paint needs sRGB or light-dark colours; replace the platform or wide-gamut colour"): return false
+	if not ce_test_reason(operation:2,status:2,role:0,text:b"raster tint needs a scene colour role"): return false
+	if not ce_test_reason(operation:2,status:3,role:0,text:b"raster tint requires colour role 0"): return false
+	if not ce_test_reason(operation:2,status:3,role:4294967295,text:b"raster tint requires colour role 4294967295"): return false
+	if not ce_test_reason(operation:2,status:4,role:0,text:b"unknown raster tint role"): return false
+	return ce_test_reason(operation:2,status:1,role:0,text:b"")

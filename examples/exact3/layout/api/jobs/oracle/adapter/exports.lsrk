@@ -1,0 +1,342 @@
+pub fn la_jobs_open(edit links: Slice[u32], owned: bool) -> u32:
+	if owned: return la_layout_releases_into_job(owner_id: 0, edit links:).slot
+	return la_layout_releases_job(owner_id: 0, edit links:, owned: false).slot
+
+pub fn la_jobs_access(links: Slice[u32], slot: u32) -> bool:
+	return la_live_job_access(links:, owner: 0, live: LaLiveJob(owner_id: 0, slot:, owned: false))
+
+pub fn la_jobs_capacity(words: u32) -> u32:
+	return la_release_capacity(words)
+
+pub fn la_jobs_close(edit links: Slice[u32], slot: u32, owned, retire: bool) -> u32:
+	var live=LaLiveJob(owner_id: 0, slot:, owned:)
+	return la_live_job_close(edit links:, owner: 0, edit live:, retire:)
+
+pub fn la_jobs_poll_release(edit links: Slice[u32], edit credit: Slice[u32], shutdown: bool, cursor: u32, reply: bool) -> u32:
+	var b=LaBudget(remaining: credit[0], spent: credit[1])
+	let next=la_layout_releases_poll(edit links:, edit budget: b, shutdown:, cursor:, reply:)
+	credit[0]=b.remaining
+	credit[1]=b.spent
+	credit[2]=links[2]
+	return next
+
+pub fn la_jobs_release_limit() -> u32:
+	return LA_JOB_RELEASE_RECORDS
+
+pub fn la_jobs_offer(remaining: u32) -> u32:
+	let c=la_layout_checkpoints_poll(la_budget_new(remaining))
+	return c.withheld
+
+pub fn la_jobs_credit(remaining, withheld: u32) -> u32:
+	let b=la_layout_checkpoints_restore(LaLayoutCheckpoints(window: la_budget_new(remaining), withheld:))
+	return b.remaining
+
+pub fn la_jobs_action(edit credit: Slice[u32], checking, active, batch, posting, waiting, empty, diff, reclaim, cold: bool) -> u32:
+	var b=LaBudget(remaining: credit[0], spent: credit[1])
+	let a=la_job_poll_action(edit b:, checking:, active:, batch:, posting:, waiting:, empty:, diff:, reclaim:, cold:)
+	credit[0]=b.remaining
+	credit[1]=b.spent
+	return a
+
+pub fn la_jobs_hold(active, batch, posting: bool, requested, received, cancellations: u32) -> bool:
+	return la_job_write_held(active:, batch:, posting:, requested:, received:, cancellations:)
+
+pub fn la_jobs_cancelled(count: u32) -> u32:
+	return la_job_cancel_count(count)
+
+pub fn la_jobs_pool(solver: u32) -> u32:
+	return la_job_pool_slot(solver)
+
+pub fn la_jobs_can_pool(solver, count: u32) -> bool:
+	return la_job_frame_prepare_for_pool(solver:, count:)
+
+pub fn la_jobs_route(solver: u32, columns, same: bool) -> u32:
+	return la_job_route(solver:, columns:, same:)
+
+pub fn la_jobs_frame_charge(edit credit: Slice[u32], before: u32) -> void:
+	var b=LaBudget(remaining: credit[0], spent: credit[1])
+	let _=la_job_frame_charge(edit b:, before:)
+	credit[0]=b.remaining
+	credit[1]=b.spent
+
+pub fn la_jobs_next_serial(serial: u64) -> u64:
+	return la_cold_serial(serial)
+
+pub fn la_jobs_can_memo(intrinsic, inline_min, block_min: bool) -> bool:
+	return la_cold_can_memo(intrinsic:, inline_min:, block_min:)
+
+pub fn la_jobs_tx_root(recording: bool, solver: u32, boxed, patched, bookmarked, lanes: bool) -> bool:
+	return la_cold_tx_root(recording:, solver:, boxed:, patched:, bookmarked:, lanes:)
+
+pub fn la_jobs_tx_inline(recording, layout: bool, remaining: u32, bookmark_matches, grid_lanes, patched: bool) -> bool:
+	return la_cold_tx_inline(recording:, layout:, remaining:, bookmark_matches:, grid_lanes:, patched:)
+
+pub fn la_jobs_seed_solver(display: u32, sticky, columns: bool) -> u32:
+	return la_cold_seed_solver(display:, sticky:, columns:)
+
+pub fn la_jobs_bookmark(present: bool, id, prev: u32) -> bool:
+	let v=la_cold_context_bookmark_dirty(mark: LaOptionalId(present:, id:), prev:, dirty: LaSpan(start: 0, count: 0))
+	return v.present
+
+fn la_jobs_unpack_ticket(t: Slice[u64]) -> LaShapeTicket:
+	return LaShapeTicket(session: t[0], generation: t[1], job_id: t[2], node: LaNodeKey(index: as_u32(t[3]), generation: as_u32(t[4])), epoch: t[5], run_index: as_u32(t[6]))
+
+pub fn la_jobs_pending(edit data: Slice[u64], t: Slice[u64], index: u32, issue: bool) -> u32:
+	facets fuel
+	return la_job_pending(edit data:, ticket: la_jobs_unpack_ticket(t), index:, issue:)
+
+pub fn la_jobs_rehash(edit data: Slice[u64]) -> void:
+	facets fuel
+	let _=la_job_rehash(edit data:)
+
+pub fn la_jobs_current(t: Slice[u64], active, validating: bool, serial: u64, present: bool, epoch: u64) -> bool:
+	return la_job_shape_is_current(active:, validating:, serial:, present:, epoch:, ticket: la_jobs_unpack_ticket(t))
+
+pub fn la_jobs_standing(rows: Slice[u64], hash: u64) -> u32:
+	facets fuel
+	return la_job_metric_standing(rows:, hash:)
+
+pub fn la_jobs_metric(edit rows: Slice[u64], key: Slice[u64], insert: bool) -> u32:
+	facets fuel
+	return la_job_metric(edit rows:, key:, insert:)
+
+pub fn la_jobs_limit(op: u32) -> u32:
+	if op==0: return LA_JOB_GLYPHS
+	if op==1: return LA_JOB_TEXT
+	if op==2: return LA_JOB_POSTS
+	return 2+12*LA_JOB_METRICS
+
+pub fn la_jobs_compare(text, cached: Slice[u8], start: u32) -> u32:
+	facets fuel
+	return la_job_compare_text(text:, cached:, start:)
+
+pub fn la_jobs_glyph_end(start, end: u32) -> u32:
+	return la_job_chunk(start:, end:, limit: LA_JOB_GLYPHS)
+
+pub fn la_jobs_validate(key: Slice[u64], text: Slice[u8], size: u32, words: Slice[u32], first: bool, previous: u32) -> bool:
+	facets fuel
+	return la_jobs_request_valid(key:, text:) and la_job_check_shape(req: la_jobs_request(key:, text:), store: text, size_bits: size, words:, first:, previous: LaOptionalId(present: not first, id: previous))
+
+fn la_jobs_request(key: Slice[u64], text: Slice[u8]) -> LaShapeRequest:
+	let target=LaRange(start: as_u32(key[1]), end: as_u32(key[2]))
+	let context=LaRange(start: as_u32(key[3]), end: as_u32(key[4]))
+	let font=LaFontInstance(index: as_u32(key[5]), size_bits: as_u32(key[6]))
+	return LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: la_job_none(), target:, context:, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]))
+
+pub fn la_jobs_request_valid(key: Slice[u64], text: Slice[u8]) -> bool:
+	facets fuel
+	if not la_job_key_fits(key): return false
+	return la_shape_request_is_valid(req: la_jobs_request(key:, text:), store: text)
+
+// Only the payload boxes cross this boundary. Header is head and size.
+fn la_jobs_queue_job(header: Slice[u32]) -> LaLayoutJob:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.write_head=header[0]
+	j.queued_writes=header[1]
+	j.left=j.queued_writes
+	return j
+
+pub fn la_jobs_queue_grow(edit header: Slice[u32], old: Slice[u32], edit fresh: Slice[u32]) -> bool:
+	facets fuel
+	var j=la_jobs_queue_job(header)
+	if not la_job_grow_writes(edit job: j, fifo: old, edit larger: fresh): return false
+	header[0]=j.write_head
+	return true
+
+pub fn la_jobs_queue(edit header: Slice[u32], edit fifo: Slice[u32], push: bool) -> u32:
+	facets fuel
+	var j=la_jobs_queue_job(header)
+	var slot=j.write_head
+	if push:
+		if j.queued_writes>=fifo.len: return 0
+		slot=la_job_write_index(head: slot, offset: j.queued_writes, capacity: fifo.len)
+		let _=la_layout_job_write(edit job: j, edit fifo:, writable: true, handle: slot)
+	else:
+		if j.queued_writes==0: return 0
+		let _=la_job_writes_applied(edit job: j, edit fifo:, count: 1, pending_removed: 0)
+	header[0]=j.write_head
+	header[1]=j.queued_writes
+	return slot+1
+
+pub fn la_jobs_shape_stage(checked, total: u32, valid: bool) -> u32:
+	return la_job_shape_stage(checked:, total:, valid:)
+
+pub fn la_jobs_resume(remaining: u32) -> bool:
+	return la_cold_checkpoint_resume(la_layout_checkpoints_run_to_completion(la_budget_new(remaining)))
+
+pub fn la_jobs_count(value: u64) -> u64:
+	return la_job_count(value)
+
+pub fn la_jobs_mutability(available, patched: bool) -> u32:
+	return la_job_service_status(available:, patched:)
+
+pub fn la_jobs_root_answer(ok, layout: bool) -> bool:
+	return la_job_root_answer(ok:, layout:)
+
+pub fn la_jobs_enter(serial: u64, busy: bool, edit next: Slice[u64]) -> u32:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.serial=serial
+	j.active=busy
+	if not la_layout_job_start(edit job: j): return la_job_start_status(active: busy, serial:)
+	next[0]=j.serial
+	return 0
+
+pub fn la_jobs_revision(present: bool, previous: u64, child: bool, value: u64, edit result: Slice[u64]) -> bool:
+	let merged=la_job_revision(a: LaOptionalRevision(present:, value: previous), b: LaOptionalRevision(present: child, value:))
+	result[0]=merged.value
+	return merged.present
+
+pub fn la_jobs_truncate(edit counts: Slice[u32], first, second: u32) -> void:
+	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: true, serial: 0)
+	c.records=counts[0]
+	c.bookmarks=counts[1]
+	let _=la_cold_context_truncate_obs(edit c:, mark: LaIndexPair(first:, second:))
+	counts[0]=c.records
+	counts[1]=c.bookmarks
+
+pub fn la_jobs_drain(child, intrinsic, measure: bool, after: u32) -> u32:
+	var flags: u64=0
+	if child: flags=flags|1
+	if intrinsic: flags=flags|8
+	if measure: flags=flags|4
+	return la_cold_drain_action(flags:, after:)
+
+pub fn la_jobs_post(edit state: Slice[u32], action, reply: u32, same, other: bool) -> u32:
+	return la_job_post(edit state:, action:, reply:, same:, other:)
+
+pub fn la_jobs_cache(standing, same: bool, text, cached: Slice[u8]) -> u32:
+	facets fuel
+	return la_job_shape_cache(standing:, same:, text:, cached:)
+
+pub fn la_jobs_reply(live, success: bool, glyphs: u32, edit received: Slice[u32]) -> u32:
+	return la_job_shape_reply(live:, success:, glyphs:, edit received:)
+
+pub fn la_jobs_finish(live, success: bool) -> u32:
+	return la_job_shape_finish(live:, success:)
+
+pub fn la_jobs_grow(cap: u32) -> u32:
+	return la_job_shape_grow(cap)
+
+pub fn la_jobs_await(writes: u32) -> bool:
+	return la_job_await_post(writes)
+
+pub fn la_jobs_start_post(count: u32, edit counts: Slice[u32]) -> void:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	let _=la_job_start_post(edit job: j, count:)
+	counts[0]=j.requested
+	counts[1]=j.received
+
+pub fn la_jobs_owners(rows: Slice[u64], edit representatives: Slice[u32]) -> u32:
+	facets fuel
+	return la_job_shape_owners(rows:, edit representatives:)
+
+pub fn la_jobs_shape_release(posting, pending: bool, after: u32) -> u32:
+	return la_job_shape_release(posting:, pending:, after:)
+
+pub fn la_jobs_service(linked, valid: bool) -> u32:
+	return la_job_shape_service(linked:, valid:)
+
+pub fn la_jobs_set_shaper(linked: bool) -> bool:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	let _=la_layout_job_set_shaper(edit job: j, shaper: LaOptionalId(present: linked, id: 0))
+	return j.shaper.present
+
+pub fn la_jobs_lines(phase, id, count: u32, held: bool, edit buffer: Slice[u32]) -> u32:
+	return la_job_line_visit(phase:, id:, count:, held:, edit buffer:)
+
+pub fn la_jobs_attempt(action: u32, reply: bool) -> u32:
+	return la_cold_attempt(action:, reply:)
+
+pub fn la_jobs_complete(answered, refused, transient, memo: bool) -> bool:
+	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: true, serial: 0)
+	let saved=la_cold_context_try_answer(edit c:, prev: la_job_none())
+	c.transient=transient
+	return la_cold_complete(edit c:, saved:, answered:, refused:, can_memo: memo)
+
+pub fn la_jobs_builtin(states: Slice[u8], solver: u32, active: bool) -> u32:
+	var pool: FixedArray[u32, 6]=fixed_new()
+	pool[3]=as_u32(states[0])
+	pool[4]=as_u32(states[1])
+	pool[5]=as_u32(states[2])
+	return la_cold_context_has_builtin(pool: pool.as_slice(), solver:, active:)
+
+pub fn la_jobs_probe(solver: u32, allowed, prepared: bool, edit states: Slice[u8]) -> bool:
+	var pool: FixedArray[u32, 18]=fixed_new()
+	let ok=la_cold_probe(edit pool: pool.as_mut_slice(), solver:, allowed:, prepared:, handle: 0)
+	states[solver]=as_u8(pool[3+solver])
+	return ok
+
+pub fn la_jobs_builtin_leaf(active, leaf: bool) -> bool:
+	var r=la_solver_registry_new(0)
+	r.active=active
+	r.leaf=leaf
+	return la_cold_context_has_builtin_leaf(r)
+
+pub fn la_jobs_patched(any_patched, live, descendant: bool) -> bool:
+	return la_cold_context_has_patched(any_patched:, live:, descendant:)
+
+pub fn la_jobs_dirty(present, provisional, space, same_epoch, children, seed: bool, count: u32) -> u32:
+	return la_cold_dirty(present:, provisional:, space:, same_epoch:, children:, seed:, count:)
+
+pub fn la_jobs_root_ready(default_registry: bool, remaining: u32) -> bool:
+	return la_cold_root_ready(default_registry:, remaining:)
+
+pub fn la_jobs_root_mode(recording: bool, solver: u32, boxed, layout, patched, provisional: bool) -> u32:
+	return la_cold_root_mode(recording:, solver:, boxed:, layout:, patched:, provisional:)
+
+pub fn la_jobs_root_prev(mode: u32, txn, patched: bool) -> u32:
+	return la_cold_root_prev(mode:, txn:, patched:)
+
+pub fn la_jobs_warm(mode: u32, same_space, same_epoch: bool) -> bool:
+	return la_cold_warm(mode:, same_space:, same_epoch:)
+
+pub fn la_jobs_inline_allowed(recording, record_tx, declined: bool) -> bool:
+	return la_cold_inline_allowed(recording:, record_tx:, declined:)
+
+pub fn la_jobs_turn(edit state: Slice[u32], action, reply: u32) -> u32:
+	return la_job_turn(edit state:, action:, reply:)
+
+pub fn la_jobs_retire_work(posting, shaping, frame, diff: bool) -> u32:
+	return la_job_retire_work(posting:, shaping:, frame:, diff:)
+
+pub fn la_jobs_answer_route(layout, boxed, provisional: bool) -> u32:
+	return la_job_answer_route(layout:, boxed:, provisional:)
+
+pub fn la_jobs_batch_result(applied, root: bool) -> u32:
+	return la_job_batch_result(applied:, root:)
+
+pub fn la_jobs_factory(solver: u32, configured, answered: bool) -> u32:
+	return la_job_select_factory(solver:, configured:, answered:)
+
+pub fn la_jobs_admit(present, root, unread, sideways: bool) -> u32:
+	return la_job_admit(present:, root:, unread:, sideways:, subtree: 0)
+
+pub fn la_jobs_stack_room(depth: u32) -> u32:
+	return la_job_frame_capacity(depth)
+
+pub fn la_jobs_push(edit stack: Slice[u64], edit depth: Slice[u32], fields: Slice[u32], epoch, serial: u64, provisional: bool, revision: u64) -> u32:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.depth=depth[0]
+	let f=LaJobFrame(node: LaNodeKey(index: fields[0], generation: fields[1]), solver: fields[2], handle: j.depth, kind: fields[3], space: fields[4], epoch:, serial:, provisional: LaOptionalRevision(present: provisional, value: revision), shaping: LaSpan(start: 0, count: fields[5]))
+	if not la_job_frame_push(edit job: j, edit stack:, f:): return 0
+	depth[0]=j.depth
+	return f.handle+1
+
+pub fn la_jobs_top(stack: Slice[u64], depth: u32) -> u32:
+	if depth==0: return 0
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.depth=depth
+	return la_job_frame_top(job: j, stack:).handle+1
+
+pub fn la_jobs_pop(edit stack: Slice[u64], edit depth: Slice[u32]) -> u32:
+	if depth[0]==0: return 0
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.depth=depth[0]
+	let handle=la_job_frame_top(job: j, stack:).handle
+	// The finish path supplies a revision separately, after publication.
+	let _=la_job_frame_pop(edit job: j, edit stack:, provisional: LaOptionalRevision(present: false, value: 0))
+	depth[0]=j.depth
+	return handle+1
+
+pub fn la_jobs_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+	return la_job_ticket_batch(edit batch:, serial:, count:, publish:)

@@ -1,0 +1,97 @@
+// One open keeps its phase, next byte offset and count, index start,
+// root level and checksum, max key, last commit, deletes and rows.
+// The host supplies the measured length and the requested windows.
+// 1 requests a read. 0 publishes the root. Higher codes are refusals.
+const SW_RUN_LENGTH: u32=131111
+const SW_RUN_FOOTER: u32=131112
+const SW_RUN_DAMAGED_HEADER: u32=131113
+const SW_RUN_TYPE: u32=131114
+const SW_RUN_FOOT: u32=131115
+const SW_RUN_DELETES: u32=131116
+const SW_RUN_OLDEST: u32=131117
+const SW_RUN_FIRST: u32=131118
+const SW_RUN_ORDER: u32=131119
+const SW_RUN_PAGE_SUM: u32=131120
+const SW_RUN_PAGE: u32=131121
+const SW_RUN_LONGEST: u32=131122
+
+fn sw_run_footer(edit s: Slice[u64], b: Slice[u8], expected: u32, newer: u64, newest, oldest: bool, lifted: u32, unordered: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=10 or b.len!=40: return SW_RUN_FOOT
+	let at=s[1]
+	let size=as_u64(b.read_u32_le(0))
+	let root=as_u64(b.read_u16_le(4))
+	let depth=as_u64(b.read_u16_le(6))
+	if b.read_u32_le(36)!=expected or sw_checksum(prior: 0, bytes: b.take(36))!=expected: return SW_RUN_FOOT
+	if size>at or at-size<16 or root<4 or root>4096 or root>size or depth==0 or depth>32: return SW_RUN_FOOT
+	let shape=sw_u64_at(b:, pos: 12)
+	let rows=shape&281474976710655
+	let deletes=sw_u64_at(b:, pos: 20)
+	let last=sw_u64_at(b:, pos: 28)
+	if deletes>rows: return SW_RUN_DELETES
+	if oldest and deletes!=0 and not unordered: return SW_RUN_OLDEST
+	if not unordered:
+		if newest:
+			if newer==0 or last!=newer-1: return SW_RUN_FIRST
+		else:
+			if last>=newer: return SW_RUN_ORDER
+	s[0]=3
+	s[1]=at-root
+	s[2]=root
+	s[3]=at-size
+	s[4]=depth
+	s[4]+=as_u64(lifted)
+	s[5]=as_u64(b.read_u32_le(8))
+	s[6]=shape>>48
+	s[7]=last
+	s[8]=deletes
+	s[9]=rows
+	return 1
+
+fn sw_run_root(s: Slice[u64], b: Slice[u8], unchecked: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=10 or b.len<4 or as_u64(b.len)!=s[2]: return SW_RUN_PAGE_SUM
+	let payload=b.take(b.len-4)
+	if not unchecked:
+		let sum=sw_checksum(prior: 0, bytes: payload)
+		if sum!=b.read_u32_le(b.len-4) or as_u64(sum)!=s[5]: return SW_RUN_PAGE_SUM
+	let level=as_u32(s[4])
+	var r: FixedArray[u64,4]=fixed_new()
+	if not sw_run_verify(page: payload, at: s[1], level:, index_at: s[3], first: b"", next: b"", has_first: false, has_next: false, edit result: r.as_mut_slice()): return SW_RUN_PAGE
+	if r[1]==0:
+		if (level&63)!=1 or s[3]!=16 or s[1]!=16 or s[9]!=0: return SW_RUN_PAGE
+	else:
+		if s[9]==0: return SW_RUN_PAGE
+		if (level&63)>1:
+			if r[3]!=s[1]: return SW_RUN_PAGE
+		else:
+			if r[2]!=16 or r[3]!=s[3] or s[1]!=s[3]: return SW_RUN_PAGE
+	if s[6]>SA_MAX_KEY_BYTES or s[6]<r[0]: return SW_RUN_LONGEST
+	return 0
+
+@export_abi
+pub fn sw_run_open(edit s: Slice[u64], b: Slice[u8], length, measured: u64, expected: u32, newer: u64, newest, oldest: bool, lifted: u32, unordered, unchecked: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=10: return SW_NONE
+	if s[0]==0:
+		if length!=measured: return SW_RUN_LENGTH
+		if length<60: return SW_RUN_FOOTER
+		s[0]=1
+		s[1]=0
+		s[2]=16
+		return 1
+	if s[0]==1:
+		let kind=sw_kind(b:)
+		if kind==SW_FOREIGN: return SW_RUN_DAMAGED_HEADER
+		if kind>255: return kind
+		if kind!=3: return SW_RUN_TYPE
+		if length<60: return SW_RUN_FOOTER
+		s[0]=2
+		s[1]=length-40
+		s[2]=40
+		return 1
+	if s[0]==2: return sw_run_footer(edit s:, b:, expected:, newer:, newest:, oldest:, lifted:, unordered:)
+	if s[0]!=3: return SW_NONE
+	let status=sw_run_root(s:, b:, unchecked:)
+	if status==0: s[0]=4
+	return status

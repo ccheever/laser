@@ -1,0 +1,4 @@
+entry	binary	case
+store.gs_advance	store_boundaries	-
+store.gs_change	store_boundaries	-
+store.gs_bind	store_boundaries	-

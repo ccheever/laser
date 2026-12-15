@@ -1,0 +1,114 @@
+dependent='chronobounce'
+p=src/'hitstop.rs'
+text=p.read_text()
+p.write_text(text[:text.index('/// Active')]+Path('oracle/adapter/hitstop.rs').read_text()+text[text.index('#[cfg(test)]'):])
+p=src/'moment.rs'
+text=p.read_text()
+# Inline tests construct malformed PNG fixtures with these private helpers.
+helpers=text[text.index('fn crc32'):text.index('fn adler32')]+text[text.index('fn append_chunk'):text.index('fn encode_envelope')]
+p.write_text(text[:text.index('fn crc32')]+Path('oracle/adapter/moment.rs').read_text()+'\n#[cfg(test)]\n'+helpers.replace('fn append_chunk','#[cfg(test)]\nfn append_chunk')+text[text.index('#[cfg(test)]'):])
+p=src/'carry.rs'
+t=p.read_text()
+t=t.replace('capacity: usize,','capacity: usize,\n    ticks: Vec<u64>,').replace('capacity: capacity.max(1),','capacity: port_ffi::fs_window_capacity(capacity as u64).unwrap() as usize, ticks: Vec::new(),')
+t=body(t,'pub fn capture(','''let tick=sim.tick();
+let ckpt=sim.checkpoint();
+let count=self.entries.len();
+self.ticks.resize(count+1,0);
+let slot=port_ffi::fs_capture(&mut self.ticks,count.try_into().unwrap(),self.capacity as u64,tick.0).unwrap() as usize;
+self.ticks.truncate(slot+1);
+if slot<count { self.entries.remove(0); }
+self.entries.push((tick,ckpt));''')
+t=body(t,'pub fn at_or_before(','''let i=port_ffi::fs_at_or_before(&self.ticks,target_tick.0).unwrap();
+self.entries.get(i as usize).map(|(tick,c)|(*tick,c))''')
+p.write_text(t)
+p=src/'lib.rs'
+t=body(p.read_text(),'fn default() -> Self','''let b=port_ffi::fs_budget_default().unwrap();
+Self{branches:b.branches,horizon_ticks:b.horizon,fork_bytes:b.bytes,max_trace_samples:usize::try_from(b.samples).expect("sample limit exceeds host range"),max_pages_copied:b.pages}''')
+t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().map_err(|_|"candidate count exceeds K range".to_owned())?,budget.branches,budget.horizon_ticks,1).unwrap();
+let branch_cap=plan.branches as usize;''',1)
+t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().map_err(|_|"candidate count exceeds K range".to_owned())?,budget.branches,budget.horizon_ticks,threads as u64).unwrap();
+let branch_cap=plan.branches as usize;''')
+t=t.replace('candidates.len() > branch_cap','plan.truncated!=0').replace('u64::from(budget.horizon_ticks) + 1','plan.ticks').replace('threads.max(1).min(branch_cap)','plan.workers as usize')
+a=t.index('let sample_cap =')
+b=t.index('let mut child',a)
+t=t[:a]+'''let quota=port_ffi::fs_quota(budget.max_trace_samples as u64,budget.max_pages_copied,plan.branches,branch_index.try_into().expect("branch index exceeds K range")).unwrap();
+let (sample_cap,page_cap)=(quota.samples,quota.pages);
+'''+t[b:]
+t=t.replace('total_samples >= budget.max_trace_samples || pages_copied >= budget.max_pages_copied','!port_ffi::fs_admit(total_samples as u64,pages_copied,before_pages,child.pages_copied(),budget.max_trace_samples as u64,budget.max_pages_copied,false,false).unwrap()')
+t=t.replace('pages_copied.saturating_add(copied_now) > budget.max_pages_copied','!port_ffi::fs_admit(total_samples as u64,pages_copied,0,copied_now,budget.max_trace_samples as u64,budget.max_pages_copied,false,true).unwrap()')
+t=t.replace('samples.len() >= sample_cap || copied_before >= page_cap','!port_ffi::fs_admit(samples.len() as u64,0,0,copied_before,sample_cap,page_cap,true,false).unwrap()')
+t=t.replace('copied_now > page_cap','!port_ffi::fs_admit(samples.len() as u64,0,0,copied_now,sample_cap,page_cap,true,true).unwrap()')
+t=t.replace('pages_copied.saturating_add(child.pages_copied().saturating_sub(before_pages))','port_ffi::fs_charge(pages_copied,before_pages,child.pages_copied()).unwrap()')
+t=t.replace('child.pages_copied().saturating_sub(before_pages)','port_ffi::fs_charge(0,before_pages,child.pages_copied()).unwrap()')
+t=t.replace('pages_copied.saturating_add(pages)','port_ffi::fs_charge(pages_copied,0,pages).unwrap()')
+t=t.replace('let mut sorted = schedule.clone();','let sorted=schedule;').replace('let mut sorted = recorded_inputs.to_vec();','let sorted=recorded_inputs;')
+t=t.replace('sorted.sort_by_key(|b| b.offset_tick);','''let offsets:Vec<_>=sorted.iter().map(|b|b.offset_tick).collect();
+let mut order=vec![0u32;offsets.len()];
+assert!(port_ffi::fs_schedule(&offsets,&mut order).unwrap());''')
+t=t.replace('while idx < sorted.len() && sorted[idx].offset_tick <= step {','''let limit=port_ffi::fs_due(&offsets,&order,idx.try_into().expect("input index exceeds K range"),step).unwrap() as usize;
+while idx<limit {''').replace('sorted[idx].event','sorted[order[idx] as usize].event')
+t=t.replace('first_divergent_tick.is_none() && orig.hash() != tuned.hash()','first_divergent_tick.is_none() && port_ffi::fs_diverges(false,orig.hash(),tuned.hash()).unwrap()')
+t=body(t,'pub fn butterfly_divergence',Path('oracle/adapter/divergence.rs').read_text())
+p.write_text(t)
+p=src/'carry.rs'
+t=body(p.read_text(),'pub fn pack<','''let r=port_ffi::fs_carry_start(0,schema_tag,0,&[]).unwrap();
+assert_eq!(r.request,1);
+let bytes=encode(value);
+assert_eq!(port_ffi::fs_carry_complete(r.request,true).unwrap(),5);
+Self{schema_tag,bytes}''')
+t=body(t,'pub fn unpack<','''let r=port_ffi::fs_carry_start(1,self.schema_tag,expected_tag,&[]).unwrap();
+match r.request{
+    6=>Err(carry_reason(6,expected_tag,self.schema_tag,"")),
+    2=>{
+        let value=decode(&self.bytes);
+        match port_ffi::fs_carry_complete(r.request,value.is_ok()).unwrap(){
+            5=>Ok(value.unwrap()),7=>Err(carry_reason(7,0,0,&value.err().unwrap().to_string())),_=>unreachable!()
+        }
+    }
+    _=>unreachable!()
+}''')
+t=body(t,'pub fn len(','port_ffi::fs_window_len(&self.ticks).unwrap() as usize')
+t=body(t,'pub fn is_empty(','port_ffi::fs_window_empty(&self.ticks).unwrap()')
+t=body(t,'pub fn land_with_carry(','''let r=port_ffi::fs_carry_start(2,0,target_tick.0,&self.ticks).unwrap();
+match r.request{
+    8=>Err(carry_reason(8,target_tick.0,0,"")),
+    3=>{
+        let (tick,checkpoint)=&self.entries[r.slot as usize];
+        let mut sim=checkpoint.open();
+        let next=port_ffi::fs_carry_complete(r.request,true).unwrap();
+        assert_eq!(next,4);
+        let sent=sim.send(topic,carry);
+        match port_ffi::fs_carry_complete(next,sent.is_ok()).unwrap(){
+            5=>Ok((*tick,sim)),9=>Err(carry_reason(9,0,0,&sent.err().unwrap().to_string())),_=>unreachable!()
+        }
+    }
+    _=>unreachable!()
+}''')
+t+='''
+fn carry_reason(code:u32, expected:u64, found:u64, detail:&str)->String {
+    let mut out=vec![0;96+detail.len()];
+    let n=port_ffi::fs_reason(code,expected,found,detail.as_bytes(),&mut out).unwrap() as usize;
+    assert!(n<=out.len());
+    out.truncate(n);
+    String::from_utf8(out).unwrap()
+}
+'''
+p.write_text(t)
+# One driver for both forms. K controls event order, cuts and missing samples.
+p=src/'lib.rs'
+t=p.read_text()
+for parallel in [False,True]:
+    start=t.index('let mut idx = 0usize;')
+    stop=t.index('let branch_pages =' if parallel else 'pages_copied =\n',start)
+    args=['0','0','sample_cap','page_cap','1'] if parallel else ['total_samples as u64','pages_copied','budget.max_trace_samples as u64','budget.max_pages_copied','0']
+    driver=Path('oracle/adapter/branch.rs').read_text()
+    for k,v in zip(['INITIAL','PRIOR','SAMPLES','PAGES','PAR'],args):
+        driver=driver.replace(k,v)
+    if not parallel:driver+='total_samples=usize::try_from(state[3]).expect("sample count exceeds host range");any_truncated|=branch_truncated;\n'
+    t=t[:start]+driver+t[stop:]
+t=t.replace('pairs.sort_by_key(|(trace, _)| trace.branch_index);','''let keys:Vec<_>=pairs.iter().map(|(t,_)|t.branch_index.try_into().expect("branch index exceeds K range")).collect();
+let mut order=vec![0;keys.len()];
+assert!(port_ffi::fs_schedule(&keys,&mut order).unwrap());
+let mut slots:Vec<_>=pairs.into_iter().map(Some).collect();
+let pairs=order.into_iter().map(|i|slots[i as usize].take().unwrap());''')
+p.write_text(t)

@@ -1,0 +1,3 @@
+// Consume a pending engine revision for the shown scene.
+pub fn ee_need_revision(engine: u32) -> u32:
+	return ce_take_revision(engine)

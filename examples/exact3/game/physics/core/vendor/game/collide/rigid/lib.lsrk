@@ -1,0 +1,99 @@
+const RG_MAX: u64=0xffffffffffffffff
+
+fn rg_fault(bits: u64, n: u32) -> bool:
+	return ((bits>>n)&1)!=0
+
+fn rg_bit(b: bool) -> u64:
+	if b: return 1
+	return 0
+
+fn rg_pair(x, y: i32) -> u64:
+	return co_part_cell(x: as_u32(x), y: as_u32(y))
+
+fn rg_x(p: u64) -> i32:
+	return as_i32(co_part_as_cell(p)>>32)
+
+fn rg_y(p: u64) -> i32:
+	return as_i32(co_part_as_cell(p))
+
+fn rg_f(v: u64) -> f64:
+	return f32_to_f64(f32_from_bits(as_u32(v)))
+
+fn rg_bits(v: f64) -> u64:
+	return as_u64(f32_to_bits(f64_to_f32(v)))
+
+fn rg_finite(v: u64) -> bool:
+	return (v&0x7f800000)!=0x7f800000
+
+fn rg_abs(v: f64) -> f64:
+	if v<0.0: return -v
+	return v
+
+fn rg_min(a,b: f64) -> f64:
+	if b<a: return b
+	return a
+
+fn rg_max(a,b: f64) -> f64:
+	if b>a: return b
+	return a
+
+@export_abi
+pub fn rg_charge(limit,used,needed,overflow,flags: u64,edit dst: Slice[u64]) -> u32:
+	var available=limit
+	if not rg_fault(bits: flags,n: 18):
+		if used>limit: return 2
+		available=limit-used
+	dst[0]=available
+	dst[1]=used
+	if overflow!=0 or needed>available: return 0
+	dst[1]=used+%needed
+	if dst[1]<used: dst[1]=RG_MAX
+	return 1
+
+@export_abi
+pub fn rg_seed(bits: u64,index: u32) -> u64:
+	return bits|(as_u64(1)<<index)
+
+@export_abi
+pub fn rg_flags(bits: u64,debug: bool) -> u64:
+	if debug: return bits
+	return 0
+
+@export_abi
+pub fn rg_budget(visits,retained: u64,edit dst: Slice[u64]) -> bool:
+	dst[0]=visits
+	dst[1]=retained
+	dst[2]=0
+	dst[3]=0
+	return true
+
+@export_abi
+pub fn rg_list(flags,chunks: u64,r: Slice[u64],limit,used: u64,edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var count: FixedArray[u64,1]=fixed_new()
+	var receipt: FixedArray[u64,2]=fixed_new()
+	let late=rg_fault(bits: flags,n: 13)
+	var spent=used
+	if rg_fault(bits: flags,n: 26) and not late:
+		let read=chunks*%64
+		let paid=rg_charge(limit:,used: spent,needed: read,overflow: 0,flags:,edit dst: receipt.as_mut_slice())
+		if paid==2: return 9
+		if paid==0:
+			dst[0]=used
+			dst[1]=read
+			dst[2]=receipt[0]
+			return 1
+		spent=receipt[1]
+	let overflow=rg_admit(r:,edit dst: count.as_mut_slice())
+	let ok=rg_charge(limit:,used: spent,needed: count[0],overflow:,flags:,edit dst: receipt.as_mut_slice())
+	if ok==2: return 9
+	dst[0]=receipt[1]
+	dst[1]=count[0]
+	dst[2]=receipt[0]
+	if ok==1: return 0
+	if late: return 2
+	return 1
+
+@export_abi
+pub fn rg_planar(field: bool) -> bool:
+	return not field

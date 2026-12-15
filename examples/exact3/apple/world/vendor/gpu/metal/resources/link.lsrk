@@ -1,0 +1,3 @@
+from "gm_resources.lsrk" import gm_resources_limit
+pub fn gm_resources_link() -> bool:
+	return gm_resources_limit(wide: true, size: 12)==3

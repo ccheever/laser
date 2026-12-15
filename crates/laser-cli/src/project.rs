@@ -100,6 +100,14 @@ pub(crate) fn load(
     ))
 }
 
+pub(crate) fn source_name(name: &str) -> String {
+    if name == laser_syntax::compact::BUNDLED_FMT {
+        "std/fmt_bytes.lsr".into()
+    } else {
+        format!("{name}.lsrk")
+    }
+}
+
 pub(crate) fn diagnostic(p: &ProgramIr, name: &str, d: &Diagnostic) -> String {
     let prefix = p
         .k_sources
@@ -107,7 +115,13 @@ pub(crate) fn diagnostic(p: &ProgramIr, name: &str, d: &Diagnostic) -> String {
         .and_then(|map| map.origin(d.span))
         .map_or_else(
             || name.to_owned(),
-            |o| format!("{name}.lsrk: K line {}", o.line),
+            |o| {
+                if o.expansion == "verbatim" {
+                    format!("{}: line {}", source_name(name), o.line)
+                } else {
+                    format!("{name}.lsrk: K line {}", o.line)
+                }
+            },
         );
     format!("{prefix}: [{}] {}", d.code, d.message)
 }

@@ -1,0 +1,40 @@
+// The scoped owner table has no ordering consumer. The AVL directory
+// stores one bucket per digest. Compare the complete key on every probe,
+// including the world/view distinction. A digest is never an identity.
+@export_abi
+pub fn rc_owner_bucket(scope: u64, kind, a, b: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=(2166136261^as_u32(scope&0xffffffff))*%16777619
+	h=(h^as_u32(scope>>32))*%16777619
+	h=(h^kind)*%16777619
+	h=(h^a)*%16777619
+	h=(h^b)*%16777619
+	if kind==1:
+		for i in 0..<key.len:
+			h=(h^as_u32(key[i]))*%16777619
+	return h
+
+// The caller begins with cmp=2, at=0. Then it supplies the result of
+// rc_order_cmp on the requested row. High word 0 loans another row,
+// 1 selects an existing mapping and 2 requests one new row at the end.
+@export_abi
+pub fn rc_owner_probe(count, at: u32, cmp: i32) -> u64:
+	facets no_gc
+	if cmp==2:
+		if at!=0: return 0xffffffffffffffff
+		if count==0: return 0x200000000
+		return 0
+	if at>=count or cmp< -1 or cmp>1: return 0xffffffffffffffff
+	if cmp==0: return 0x100000000|as_u64(at)
+	if at+1<count: return as_u64(at+1)
+	if count==0xffffffff: return 0xffffffffffffffff
+	return 0x200000000|as_u64(count)
+
+// Release the last user. A singleton frees the complete directory
+// entry. Otherwise move the final payload into the vacated row.
+@export_abi
+pub fn rc_owner_forget(count, at: u32) -> u64:
+	facets no_gc
+	if at>=count: return 0xffffffffffffffff
+	if count==1: return 0x100000000
+	return as_u64(count-1)

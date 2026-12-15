@@ -1,0 +1,18 @@
+# Receipt qualification and release scans
+
+The dispatch probe skips one operation code per run. This includes the stand-alone receipt qualification method. The constant roster has a separate differential check. The generated comparison uses identical pins, qualification bits, symbols and paths on each side. The adapter never invokes a serde encoder or decoder. Its public Rust type declarations retain the following derives for callers.
+
+- QualificationKey, SliceReceipt, HourlyModuleEvidence, RequiredSliceCell, SliceQualificationStatus and PromotionVerdict
+- WebPolicy, BetaRosterVerdict and ExternalPackagePin
+
+The mutation runs exposed missing buffer and record guards and a missing negative case for a receipt with the wrong package but matching digests. The additional private tests cover these failures. See mutation-survivors.tsv for equivalent changes and oracle/kmutate.tsv for timeouts.
+
+The schema lookup projects four key columns into the shared ms_host_support_table_lookup format. The projection reuses unpublished destination space. The compiler accepted the Lean cutpoint after the dynamic bound was bound to a local before the loop.
+
+## Verification
+
+The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 91ed8193 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+
+## Boundary checks
+
+A supported cell with no matching receipt formats two digest prefixes in sequence. K checks for a split UTF-8 scalar at byte 12 of the schema digest first, then the implementation digest. Status -3 carries the offending bytes. Only the adapter requests the failing Rust slice, preserving the panic text. Tests include both invalid cuts at once, neighboring legal cuts, a declared refusal and insufficient projection space.

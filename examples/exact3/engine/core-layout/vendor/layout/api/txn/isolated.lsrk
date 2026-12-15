@@ -1,0 +1,111 @@
+// The job owns frame payloads, caches, shape replies and pending holds.
+// Transaction owns the priority of requests and their completion policy.
+const LA_TXN_WAIT_FRAME: u32=0
+const LA_TXN_ASK_FRAME: u32=1
+const LA_TXN_TAKE_FRAME: u32=2
+const LA_TXN_ENTER_FRAME: u32=3
+const LA_TXN_STEP_FRAME: u32=4
+const LA_TXN_MISSING_FRAME: u32=5
+
+@export_abi
+pub fn la_txn_next_frame(remaining: u32, present,pending,empty,resuming: bool) -> u32:
+	if remaining==0: return LA_TXN_WAIT_FRAME
+	if not present: return LA_TXN_MISSING_FRAME
+	if pending: return LA_TXN_ASK_FRAME
+	if empty: return LA_TXN_TAKE_FRAME
+	if resuming: return LA_TXN_ENTER_FRAME
+	return LA_TXN_STEP_FRAME
+
+@export_abi
+pub fn la_txn_ask_immediate(bookmark,grid_lanes: bool) -> bool:
+	return bookmark and not grid_lanes
+
+// The finish request describes cache, child bookkeeping, run serial,
+// observation and recycling. A refused kind transfers no answer.
+@export_abi
+pub fn la_txn_finish_frame(layout,box_input,provisional,root,standard: bool) -> u32:
+	if layout!=box_input: return 0
+	var flags: u32=1
+	if layout:
+		flags=flags|2
+		if provisional: flags=flags|4
+		if root: flags=flags|8
+	else:
+		if not provisional: flags=flags|16
+	if not root: flags=flags|32
+	if standard: flags=flags|64
+	return flags
+
+record LaTxnIsolated:
+	pending: bool
+	asking: bool
+	current: bool
+	action: u32
+	request: u32
+	depth: u32
+	answer: u32
+	serial: u64
+	refusal: u32
+
+fn la_txn_run_isolated(question: u32, bookmark,grid_lanes: bool) -> LaTxnIsolated:
+	let immediate=la_txn_ask_immediate(bookmark:, grid_lanes:)
+	return LaTxnIsolated(pending: true, asking: immediate, current: true, action: 0, request: question, depth: 0, answer: 0, serial: 0, refusal: 0)
+
+// The immediate bookmark lookup is uncharged. Step and ask consume
+// their own producer budgets. A resumed saved frame costs one unit here.
+fn la_txn_step_until_answer(edit w: LaTxnIsolated, edit b: LaBudget, edit counts: LaRevalidationResult, resuming: bool) -> u32:
+	if w.action!=0: return w.action
+	if w.asking: return LA_TXN_ASK_FRAME
+	let a=la_txn_next_frame(remaining: b.remaining, present: w.current, pending: w.pending, empty: w.depth==0, resuming:)
+	if a==LA_TXN_ENTER_FRAME:
+		let _=la_budget_charge(edit budget: b, units: 1)
+		counts.spent=la_txn_add(a: counts.spent, b: 1)
+	if a==LA_TXN_ASK_FRAME: w.asking=true
+	if a==LA_TXN_TAKE_FRAME: w.current=false
+	w.action=a
+	return a
+
+fn la_txn_complete_ask(edit w: LaTxnIsolated, edit counts: LaRevalidationResult, pushed: bool, value,spent,children,leaves,refusal: u32) -> bool:
+	if not w.asking or not w.current: return false
+	w.asking=false
+	w.pending=false
+	w.action=0
+	counts.spent=la_txn_add(a: counts.spent, b: spent)
+	if refusal!=0:
+		w.current=false
+		w.refusal=refusal
+		w.action=6
+		return true
+	if children!=0:
+		let _=la_txn_work(edit counts:, spent: 0, children:, leaves:)
+	if pushed: w.depth=w.depth+1
+	else:
+		w.answer=value
+		if w.depth==0:
+			w.current=false
+			w.action=LA_TXN_TAKE_FRAME
+	return true
+
+// FrameStep ordering follows shared.lsrk. Shape is a synchronous
+// request. A shaping refusal retires the same work as FrameStep.Refuse.
+fn la_txn_complete_frame(edit w: LaTxnIsolated, edit counts: LaRevalidationResult, step,value,spent: u32, measured: bool, serial: u64, layout: bool) -> bool:
+	if w.action!=LA_TXN_STEP_FRAME and w.action!=LA_TXN_ENTER_FRAME: return false
+	if w.depth==0 or step>4: return false
+	counts.spent=la_txn_add(a: counts.spent, b: spent)
+	w.action=0
+	if step==1:
+		w.pending=true
+		w.request=value
+		let _=la_txn_work(edit counts:, spent: 0, children: 1, leaves: as_u32(la_tree_bit(measured)))
+	if step==3:
+		w.depth=w.depth-1
+		w.answer=value
+		if w.depth==0:
+			if layout: w.serial=serial
+			w.current=false
+			w.action=LA_TXN_TAKE_FRAME
+	if step==4 or (step==2 and value!=0):
+		w.refusal=value
+		w.current=false
+		w.action=6
+	return true

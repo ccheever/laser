@@ -1,0 +1,9 @@
+// The adapter passes presence bits before constructing any pointer loans.
+@export_abi
+pub fn clip_apple(writer, result, text: bool, size: u64) -> bool:
+	return writer and result and (text or size==0) and clip_limit(size)
+
+@export_abi
+pub fn clip_apple_target(macos: bool) -> u32:
+	if macos: return 1
+	return 0

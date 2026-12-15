@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+keys.lsrk	5	1	!=	==	refused	1	return made!=record
+keys.lsrk	14	1	recording	false	refused	1	if recording: keep=256
+keys.lsrk	14	1	recording	true	refused	1	if recording: keep=256
+keys.lsrk	15	1	op==0	true	refused	1	if op==0:
+keys.lsrk	15	1	==	!=	refused	1	if op==0:
+keys.lsrk	15	1	op==0	false	refused	1	if op==0:
+keys.lsrk	16	1	made	false	refused	1	if made: return keep+1
+keys.lsrk	16	1	made	true	refused	1	if made: return keep+1
+keys.lsrk	16	2	+	-	refused	1	if made: return keep+1
+keys.lsrk	18	1	==	!=	refused	1	if op==1:
+keys.lsrk	18	1	op==1	true	refused	1	if op==1:
+keys.lsrk	18	1	op==1	false	refused	1	if op==1:
+keys.lsrk	19	1	gs_keys(made:, record: true)	false	refused	1	if gs_keys(made:, record: true): return 258
+keys.lsrk	19	1	true	false	refused	2	if gs_keys(made:, record: true): return 258
+keys.lsrk	19	1	gs_keys(made:, record: true)	true	refused	1	if gs_keys(made:, record: true): return 258
+keys.lsrk	21	1	==	!=	refused	1	if op==2:
+keys.lsrk	21	1	op==2	true	refused	1	if op==2:
+keys.lsrk	21	1	op==2	false	refused	1	if op==2:
+keys.lsrk	22	1	gs_keys(made:, record: false)	true	refused	1	if gs_keys(made:, record: false): return keep+3
+keys.lsrk	22	1	false	true	refused	1	if gs_keys(made:, record: false): return keep+3
+keys.lsrk	22	1	gs_keys(made:, record: false)	false	refused	1	if gs_keys(made:, record: false): return keep+3
+keys.lsrk	22	2	+	-	refused	1	if gs_keys(made:, record: false): return keep+3
+keys.lsrk	24	1	op==3	true	refused	1	if op==3:
+keys.lsrk	24	1	op==3	false	refused	1	if op==3:
+keys.lsrk	24	1	==	!=	refused	1	if op==3:
+keys.lsrk	25	1	made	false	refused	1	if made: return keep+4
+keys.lsrk	25	1	made	true	refused	2	if made: return keep+4
+keys.lsrk	31	1	dst.len<src.len	true	refused	1	if dst.len<src.len: return 0
+keys.lsrk	31	1	dst.len<src.len	false	refused	2	if dst.len<src.len: return 0
+keys.lsrk	31	1	<	<=	refused	1	if dst.len<src.len: return 0
+keys.lsrk	32	1	<	<=	refused	0	for i in 0..<src.len: dst[i]=src[i]
+keys.lsrk	38	1	action==5	false	refused	1	if action==5: return gs_key_text(src: b"shader selections are recorded from before make; fix: ask for them before the world is made", edit dst:)
+keys.lsrk	38	1	action==5	true	refused	1	if action==5: return gs_key_text(src: b"shader selections are recorded from before make; fix: ask for them before the world is made", edit dst:)
+keys.lsrk	38	1	==	!=	refused	1	if action==5: return gs_key_text(src: b"shader selections are recorded from before make; fix: ask for them before the world is made", edit dst:)
+keys.lsrk	39	1	action==6	true	refused	1	if action==6: return gs_key_text(src: b"shader keys are installed before the world is made; fix: install them after make", edit dst:)
+keys.lsrk	39	1	action==6	false	refused	1	if action==6: return gs_key_text(src: b"shader keys are installed before the world is made; fix: install them after make", edit dst:)
+keys.lsrk	39	1	==	!=	refused	2	if action==6: return gs_key_text(src: b"shader keys are installed before the world is made; fix: install them after make", edit dst:)
+keys.lsrk	40	1	action==7	false	refused	1	if action==7: return gs_key_text(src: b"prepared on this session's renderer", edit dst:)
+keys.lsrk	40	1	==	!=	refused	1	if action==7: return gs_key_text(src: b"prepared on this session's renderer", edit dst:)
+keys.lsrk	40	1	action==7	true	refused	1	if action==7: return gs_key_text(src: b"prepared on this session's renderer", edit dst:)

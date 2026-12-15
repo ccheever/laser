@@ -1,0 +1,70 @@
+from "digest.lsrk" import base_sha256
+
+// All input lengths are byte counts. Query first with an empty destination.
+// The header and ordered artifact digests occupy a temporary, unpublished loan.
+@export_abi
+pub fn gm_archive_key(build, gpu: Slice[u8], families: u32, seals: Slice[u8], edit record, edit key: Slice[u8]) -> u32:
+	facets fuel
+	let n=74+seals.len
+	if record.len<n or key.len<32: return n
+	let magic=b"EXMTLAR2"
+	for i in 0..<8:
+		record[i]=magic[i]
+	let a=base_sha256(s: build, edit dst: record.tail_mut(8))
+	let b=base_sha256(s: gpu, edit dst: record.tail_mut(40))
+	record[72]=as_u8(families)
+	record[73]=as_u8(families>>8)
+	for i in 0..<seals.len:
+		record[74+i]=seals[i]
+	let c=base_sha256(s: record.take(n), edit dst: key)
+	return n
+
+@export_abi
+pub fn gm_archive_seal(key, data: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets fuel
+	let n=72+data.len
+	if output.len<n: return n
+	let magic=b"EXMTLAR2"
+	for i in 0..<8:
+		output[i]=magic[i]
+	for i in 0..<32:
+		output[8+i]=key[i]
+	for i in 0..<data.len:
+		output[40+i]=data[i]
+	var hash: FixedArray[u8, 32]=fixed_new()
+	let count=base_sha256(s: output.take(n-32), edit dst: hash.as_mut_slice())
+	for i in 0..<32:
+		output[n-32+i]=hash[i]
+	return n
+
+// Zero is a miss. An admitted empty payload has end offset 40.
+@export_abi
+pub fn gm_archive_payload(bytes, key: Slice[u8]) -> u32:
+	facets fuel
+	if bytes.len<72: return 0
+	if not bytes.eq_at(0,b"EXMTLAR2"): return 0
+	for i in 0..<32:
+		if bytes[8+i]!=key[i]: return 0
+	let n=bytes.len-32
+	var hash: FixedArray[u8, 32]=fixed_new()
+	let count=base_sha256(s: bytes.take(n), edit dst: hash.as_mut_slice())
+	for i in 0..<32:
+		if bytes[n+i]!=hash[i]: return 0
+	return n
+
+// The previous request is the continuation. 0 starts discard, 5 publish.
+// Host completions are 0 success, 1 missing, 2 other error. Only the
+// metadata reply supplies device and inode. The host holds the lock to exit.
+@export_abi
+pub fn gm_archive_io(previous, reply: u32, dev, ino, nowdev, nowino: u64) -> u32:
+	if previous==0: return 1
+	if previous==5: return 6
+	if previous==8: return 0
+	if previous==6 or previous==7:
+		if reply!=0: return 10+previous
+		return previous+1
+	if reply==1: return 0
+	if reply!=0: return 10+previous
+	if previous==1: return 2
+	if previous==2 and dev==nowdev and ino==nowino: return 3
+	return 0

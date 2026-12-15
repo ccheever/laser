@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	7	1	code==382	false	refused	1	if code==382: return 0xf11 // fade_missing
+refusal.lsrk	8	1	code==383	false	refused	1	if code==383: return 0xf11 // blend_fraction
+refusal.lsrk	10	1	code==385	false	refused	1	if code==385: return 0xf311 // missing_transform
+refusal.lsrk	12	1	code==387	false	refused	1	if code==387: return 0xf3333 // channel_kind
+refusal.lsrk	14	1	==	!=	refused	1	if code==389: return 0xf223 // blend_param
+refusal.lsrk	15	1	==	!=	refused	1	if code==390: return 0xf22311 // advance_blend_param
+refusal.lsrk	16	1	code==800	true	refused	1	if code==800: return 0xf53 // clip
+refusal.lsrk	19	1	==	!=	refused	1	if code==803: return 0xf3 // duplicate_channel
+refusal.lsrk	21	1	code==805	true	refused	1	if code==805: return 0xf513 // key
+refusal.lsrk	22	1	code==806	true	refused	1	if code==806: return 0xf1 // key_tick
+refusal.lsrk	23	1	==	!=	refused	1	if code==807: return 0xf3 // finite
+refusal.lsrk	24	1	code==808	true	refused	1	if code==808: return 0xf // rotation
+refusal.lsrk	24	1	==	!=	refused	1	if code==808: return 0xf // rotation
+refusal.lsrk	29	1	code==813	false	refused	1	if code==813: return 0xf777 // cubic_rotation
+refusal.lsrk	30	1	code==814	false	refused	1	if code==814: return 0xf13 // marker
+refusal.lsrk	32	1	code==816	true	refused	1	if code==816: return 0xf53 // space
+refusal.lsrk	33	1	==	!=	refused	1	if code==817: return 0xf // points
+refusal.lsrk	35	1	code==819	true	refused	1	if code==819: return 0xf // rising
+refusal.lsrk	38	1	code==822	true	refused	1	if code==822: return 0xf33 // duplicate
+refusal.lsrk	39	1	code==823	false	refused	1	if code==823: return 0xf13333 // collision
+refusal.lsrk	40	1	code==824	true	refused	1	if code==824: return 0xf223 // parameter
+refusal.lsrk	45	1	==	!=	refused	1	if code==829: return 0xf // spring_mass
+refusal.lsrk	45	1	code==829	true	refused	1	if code==829: return 0xf // spring_mass
+refusal.lsrk	45	1	code==829	false	refused	1	if code==829: return 0xf // spring_mass
+refusal.lsrk	46	1	code==830	true	refused	1	if code==830: return 0xf // spring_damping
+refusal.lsrk	46	1	==	!=	refused	1	if code==830: return 0xf // spring_damping
+refusal.lsrk	47	1	code==831	false	refused	1	if code==831: return 0xf // spring_swing
+refusal.lsrk	48	1	==	!=	refused	1	if code==832: return 0xf // spring_speed
+refusal.lsrk	48	1	code==832	false	refused	2	if code==832: return 0xf // spring_speed
+refusal.lsrk	48	1	code==832	true	refused	1	if code==832: return 0xf // spring_speed
+refusal.lsrk	49	1	code==833	false	refused	1	if code==833: return 0xf7 // spring_turns
+refusal.lsrk	56	1	==	!=	refused	2	if sig==0 or dst.len<6: return GD_NONE
+refusal.lsrk	69	1	==	!=	refused	1	if tag==3 or tag==5:
+refusal.lsrk	72	1	>	>=	refused	1	if at>payload.len or n>payload.len-at: return GD_NONE
+refusal.lsrk	74	1	tag==3	false	refused	1	if tag==3:
+refusal.lsrk	74	1	==	!=	refused	1	if tag==3:
+refusal.lsrk	74	1	tag==3	true	refused	1	if tag==3:
+refusal.lsrk	82	1	pos==GD_NONE	false	SURVIVED	1	if pos==GD_NONE: return GD_NONE
+refusal.lsrk	83	1	sig!=15	false	refused	2	if sig!=15: return GD_NONE
+refusal.lsrk	83	1	!=	==	refused	1	if sig!=15: return GD_NONE

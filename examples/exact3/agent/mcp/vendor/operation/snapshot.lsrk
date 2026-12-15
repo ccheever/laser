@@ -1,0 +1,137 @@
+// A text word names a range in the immutable input blob. Scalars use all
+// 64 payload bits, including the signed minimum and maximum.
+record OpValue:
+	ty: u64
+	bits: u64
+
+fn op_value(words: Slice[u64], p: u32) -> OpValue:
+	return OpValue(ty: words[p], bits: words[p+1])
+
+fn op_store(edit words: Slice[u64], p: u32, v: OpValue) -> unit:
+	words[p]=v.ty
+	words[p+1]=v.bits
+
+fn op_valid(data: Slice[u8], v: OpValue) -> bool:
+	facets no_gc, fuel
+	if v.ty==1: return op_utf8(data:, start: as_u32(v.bits), n: as_u32(v.bits>>32))
+	return v.ty==2 or (v.ty==3 and v.bits<=1)
+
+fn op_equal(data: Slice[u8], a, b: OpValue) -> bool:
+	facets no_gc, fuel
+	if a.ty!=b.ty: return false
+	if a.bits==b.bits: return true
+	if a.ty!=1 or (a.bits>>32)!=(b.bits>>32): return false
+	let n=as_u32(a.bits>>32)
+	for i in 0..<n:
+		if data[as_u32(a.bits)+i]!=data[as_u32(b.bits)+i]: return false
+	return true
+
+fn op_same_key(data: Slice[u8], a: Slice[u64], x: u32, b: Slice[u64], y, n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not op_equal(data:, a: op_value(words: a, p: x+2*i), b: op_value(words: b, p: y+2*i)): return false
+	return true
+
+// Rows carry collection, arity, presence, opaque handle, field count,
+// key pairs and field triples. Missing keys are absent. Presence 3 carries
+// the caller's key error. An invalid view is a boundary failure.
+fn op_rows(data: Slice[u8], rows: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<rows.len:
+		if rows.len-p<5: return false
+		if rows[p]>65535 or rows[p+1]>4 or rows[p+2]>3: return false
+		let n=as_u32(rows[p+1])
+		let fields=rows[p+4]
+		p+=5
+		if 2*n>rows.len-p: return false
+		for i in 0..<n:
+			if not op_valid(data:, v: op_value(words: rows, p:)): return false
+			p+=2
+		if fields>as_u64((rows.len-p)/3): return false
+		let count=as_u32(fields)
+		for i in 0..<count:
+			if rows[p]>4294967295: return false
+			if not op_valid(data:, v: op_value(words: rows, p: p+1)): return false
+			p+=3
+	return true
+
+fn op_key(data: Slice[u8], rows, ev: Slice[u64], r: u32) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<rows.len:
+		let n=as_u32(rows[p+1])
+		if rows[p]==ev[r] and rows[p+1]==ev[r+1]:
+			if op_same_key(data:, a: rows, x: p+5, b: ev, y: r+4, n:): return p
+		p+=5+2*n+3*as_u32(rows[p+4])
+	return rows.len
+
+fn op_stored(rows: Slice[u64], row, field: u32) -> OpValue:
+	facets no_gc, fuel
+	let start=row+5+2*as_u32(rows[row+1])
+	let n=as_u32(rows[row+4])
+	for i in 0..<n:
+		let p=start+3*i
+		if rows[p]==as_u64(field): return op_value(words: rows, p: p+1)
+	return OpValue(ty: 0, bits: 0)
+
+fn op_hash_value(edit s: Slice[u32], data: Slice[u8], v: OpValue) -> unit:
+	facets no_gc, fuel
+	let kind=op_byte(edit s:, v: as_u32(v.ty))
+	if v.ty==1:
+		let n=as_u32(v.bits>>32)
+		let size=op_number(edit s:, v: as_u64(n), width: 4)
+		let text=op_update(edit s:, data:, start: as_u32(v.bits), n:)
+	if v.ty==2: let integer=op_number(edit s:, v: v.bits, width: 8)
+	if v.ty==3: let flag=op_byte(edit s:, v: as_u32(v.bits))
+
+fn op_hash_key(edit s: Slice[u32], data: Slice[u8], ev: Slice[u64], r: u32) -> unit:
+	facets no_gc, fuel
+	let collection=op_number(edit s:, v: ev[r], width: 2)
+	let n=as_u32(ev[r+1])
+	let arity=op_byte(edit s:, v: n)
+	for i in 0..<n:
+		let term=op_hash_value(edit s:, data:, v: op_value(words: ev, p: r+4+2*i))
+
+fn op_observe(edit s: Slice[u32], data: Slice[u8], event, collection, slot, field: u32, old: OpValue, want: u64) -> unit:
+	facets no_gc, fuel
+	let tag=op_byte(edit s:, v: event)
+	if event==3: let col=op_number(edit s:, v: as_u64(collection), width: 2)
+	let row=op_byte(edit s:, v: slot)
+	let number=op_number(edit s:, v: as_u64(field), width: 4)
+	if old.ty==want:
+		let value=op_hash_value(edit s:, data:, v: old)
+	else:
+		let missing=op_byte(edit s:, v: 0)
+
+// The iterator borrows a published proposal list. Return one net change
+// and the next position. For opaque host rows request just the old field.
+// Result words are next, field, old pair, new pair. Status 25 is end.
+pub fn op_diff(requests: bool, data: Slice[u8], rows, ev: Slice[u64], group, index: u32, edit result: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if ev.len<452 or result.len<6: return 19
+	if ev[5]>64 or group>=8: return 20
+	let count=as_u32(ev[5])
+	for i in index..<count:
+		let proposal=136+4*i
+		if ev[proposal]!=as_u64(group): continue
+		let field=ev[proposal+1]
+		result[0]=as_u64(i+1)
+		result[1]=field
+		result[4]=ev[proposal+2]
+		result[5]=ev[proposal+3]
+		var old=OpValue(ty: 0, bits: 0)
+		if requests:
+			if rows.len==0: return 23
+			if rows.len!=2: return 20
+			old=op_value(words: rows, p: 0)
+		else:
+			if not op_rows(data:, rows:): return 20
+			if ev[128+group]>=8: return 20
+			let slot=as_u32(ev[128+group])
+			let row=op_key(data:, rows:, ev:, r: 32+12*slot)
+			if row!=rows.len: old=op_stored(rows:, row:, field: as_u32(field))
+		let stored=op_store(edit words: result, p: 2, v: old)
+		return 0
+	return 25

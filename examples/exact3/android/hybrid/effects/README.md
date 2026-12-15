@@ -1,0 +1,46 @@
+# Session effects
+
+Use the [public interface](../README.md) for all Rust and K names.
+The session lends each operation its own mutable state and backing
+storage. A return ends every loan. The session frees the stores after
+retiring live operations. The effect boundary has four owners.
+
+* Clipboard writes own a mount, FIFO bytes, serial and a single writer.
+  Remount drops pending and active writes while preserving the serial.
+* HTTP owns the exchange index, dispatch status, aborts, frame lengths,
+  UTF-8 validation and ordered headers. The loader supplies resolved
+  request rows. The host performs network operations.
+* Local calls own serials, live sequences, continuations and the
+  pending byte queue. The engine lends opaque capability identities
+  and reports admission and delivery outcomes.
+* Deadlines own a pauseable clock and one outstanding arm. The engine
+  supplies its current deadline and verdicts. The host samples time.
+
+These are the ownership targets. See coverage.csv for measured progress.
+
+## Checking the group
+
+Run `./effects/check.sh` from the crate. It regenerates the capture in
+a scratch package at the Exact3 pin. It compares all 385 records in
+order before building three-arm and wasm32 replays. The capture adds
+observers around the original calls. It records the actual engine
+completion sequence on a wake, including the sample used by Rust.
+For HTTP and local calls it records the pre-call queue plus the
+observed publication, removal or refusal. The installed adapter is a
+separate build. It replaces these four modules in a fresh copy. A
+failed assertion with one K call disabled is required for each entry.
+The two extra probes exercise a paused clock, failure classification
+and script serials. They do not count as upstream tests.
+
+`./effects/check.sh audit` also repeats each mechanical sample.
+`./effects/check.sh stress` runs the seeded native comparison alone.
+`./effects/check.sh bench` runs optimized paired batches of 100,000
+three-header decodes. The first pair warms the code. Later rows give
+the pair number and Rust and K elapsed nanoseconds. Both paths return
+owned strings. The adapter lends 4,096 span bytes and 128 error bytes
+per decode. See [the crate research](../research.md) for limitations.
+
+The five release files contain 609 K lines. Scaffolding uses 583 Rust
+lines for harvest, marshaling, extra probes, comparison and timing,
+594 Rust lines for the adapter, 386 K replay lines, 171 Python lines
+and 10 shell lines. The parent accounts for shared utilities.

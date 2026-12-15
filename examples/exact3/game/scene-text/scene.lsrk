@@ -1,0 +1,175 @@
+// The caller may have already elided the middle of a long chain.
+@export_abi
+pub fn st_chain(names: Slice[u8], ends: Slice[u32], whole: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if whole>8 and ends.len<4: return -2
+	var n: u32=0
+	var i: u32=0
+	var at: u32=0
+	var skipped=false
+	while i<ends.len or (whole>8 and i==4 and not skipped):
+		if whole>8 and i==4 and not skipped:
+			skipped=true
+			if not st_emit(edit dst:, edit n:, s: b" > \xe2\x80\xa6"): return -1
+			i=ends.len-3
+			at=ends[i-1]
+		if i>0 and not st_emit(edit dst:, edit n:, s: b" > "): return -1
+		if ends[i]<at or ends[i]>names.len: return -2
+		let name=names.tail(at).take(ends[i]-at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if not st_emit(edit dst:, edit n:, s: name): return -1
+		at=ends[i]
+		i+=1
+	return as_i64(n)
+
+// Iterative include DFS. The first n words are postorder. Following
+// records are (source, local ordinal, whole, up to seven shown nodes).
+// The repeated closing node is derivable from the incoming edge.
+@export_abi
+pub fn st_cycles(ends, edges: Slice[u32], collected: bool, edit output: Slice[u32], edit work: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let count=ends.len
+	if output.len<count or work.len==0: return -1
+	var status: Arena[u32]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	var next: Arena[u32]=arena_new(0)
+	var cursor: u32=0
+	for i in 0..<count:
+		if ends[i]<cursor or ends[i]>edges.len: return -2
+		if not status.push(0) or not next.push(cursor): return -3
+		cursor=ends[i]
+	if cursor!=edges.len: return -2
+	var visits: u64=0
+	var post: u32=0
+	var written=count
+	for root in 0..<count:
+		if status.at(root)!=0: continue
+		if not stack.push(root): return -3
+		status[root]=1
+		while stack.len>0:
+			let source=stack.at(stack.len-1)
+			let edge=next.at(source)
+			if edge==ends[source]:
+				stack.pop()
+				status[source]=ST_NONE
+				output[post]=source
+				post+=1
+				continue
+			next[source]=edge+1
+			visits+=1
+			let target=edges[edge]
+			if target==ST_NONE: continue
+			if target>=count: return -2
+			let state=status.at(target)
+			if state==ST_NONE: continue
+			if state==0:
+				if not stack.push(target): return -3
+				status[target]=stack.len
+				continue
+			let first=state-1
+			let total=stack.len-first
+			var shown=total
+			if total>=8: shown=6
+			if output.len-written<shown+3: return -1
+			output[written]=source
+			output[written+1]=edge-st_begin(ends:, i: source)
+			output[written+2]=total+1
+			written+=3
+			for j in 0..<shown:
+				var index=first+j
+				if total>=8 and j>=4: index=stack.len-(6-j)
+				output[written]=stack.at(index)
+				written+=1
+			if collected:
+				visits+=as_u64(total)
+			else:
+				visits+=as_u64(shown)
+	work[0]=visits
+	return as_i64(written)
+
+fn st_sat_add(a, b: u64) -> u64:
+	if b>0xffffffffffffffff-a: return 0xffffffffffffffff
+	return a+b
+
+// One postorder part. Edges carry target ID, made count, depth and
+// refusal bit. The widest child is the latest on a tie. List all depth
+// faults before considering the expansion ceiling.
+@export_abi
+pub fn st_expand(own: u64, edges: Slice[u64], flags: u32, edit result: Slice[u64], edit faults: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=edges.len/4
+	if result.len<6 or edges.len%4!=0 or faults.len<count: return ST_NONE
+	var widest: u64=0xffffffff
+	var max_made: u64=0
+	var made=own
+	var depth: u64=0
+	var n: u32=0
+	var refused=false
+	var visits: u64=0
+	for i in 0..<count:
+		let off=i*4
+		let target=edges[off]
+		if target==0xffffffff: continue
+		if target>0xffffffff or edges[off+2]>=0xffffffff: return ST_NONE
+		visits+=1
+		let size=edges[off+1]
+		if size>=max_made:
+			max_made=size
+			widest=target
+		let d=edges[off+2]+1
+		if edges[off+3]!=0:
+			refused=true
+		else if d>as_u64(ST_INCLUDE_DEPTH) and (flags&1)==0:
+			faults[n]=i
+			n+=1
+			refused=true
+		if d>depth: depth=d
+		made=st_sat_add(a: made, b: size)
+	let large=made>ST_EXPANSION and not refused and (flags&2)==0
+	result[0]=depth
+	result[1]=made
+	result[2]=as_u64(large or refused)
+	result[3]=widest
+	result[4]=visits
+	result[5]=as_u64(large)
+	return n
+
+fn st_sat_mul(a, b: u64) -> u64:
+	// Splitting the cross products keeps freestanding wasm independent
+	// of compiler-rt's 128-bit checked multiplication helper.
+	let ah=a>>32
+	let bh=b>>32
+	let al=a&0xffffffff
+	let bl=b&0xffffffff
+	if ah!=0 and bh!=0: return 0xffffffffffffffff
+	let cross=(ah*%bl)+%(al*%bh)
+	if cross>0xffffffff: return 0xffffffffffffffff
+	return st_sat_add(a: cross<<32, b: al*%bl)
+
+// A key, a scene include and a prefab include have distinct overheads.
+// An unresolved edge contributes no bytes. A refused part keeps its keys.
+@export_abi
+pub fn st_path_charge(steps: Slice[u64], previous: u64, refused, unbounded: bool, edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if result.len<3 or steps.len%4!=0: return false
+	var keys: u64=0
+	var total: u64=0
+	for i in 0..<steps.len/4:
+		let tag=steps[4*i]
+		let width=steps[4*i+1]
+		if tag==0:
+			keys=st_sat_add(a: keys, b: st_sat_add(a: width, b: 32))
+		else if not refused and tag<=2:
+			if tag==2: total=st_sat_add(a: total, b: st_sat_add(a: width, b: 32))
+			let count=steps[4*i+2]
+			let under=st_sat_mul(a: count, b: st_sat_add(a: width, b: 1))
+			total=st_sat_add(a: total, b: under)
+			total=st_sat_add(a: total, b: steps[4*i+3])
+	total=st_sat_add(a: total, b: keys)
+	let proposed=st_sat_add(a: previous, b: total)
+	let excess=proposed>ST_PATHS_HELD and not refused and not unbounded
+	if excess: total=keys
+	result[0]=proposed-previous
+	result[1]=total
+	result[2]=st_sat_add(a: previous, b: total)
+	return excess

@@ -1,0 +1,73 @@
+fn sc_check_lengths(rows,bodies: u32) -> u32:
+	if not sc_metrics_ok(rows): return 13
+	if not sc_ramps_ok(bodies): return 14
+	return 0
+
+@export_abi
+fn sc_validate(doc: Slice[u8]) -> u32:
+	if not sc_utf8(doc) or sc_version()!=1: return 1
+	let keys=b"nodeTypes ariaRoles props styles opcodes symbols symbolAliases symbolGlyphs materials buttonStyles colors textStyleBodies textStyles lengths lengthRamps metrics scale controls roles"
+	var pos: u32=0
+	for i in 0..<keys.len:
+		if keys[i]!=32 and i+1!=keys.len: continue
+		let end=i+sc_flag(on:i+1==keys.len,mask:1)
+		if not sc_array(sc_group(keys.tail(pos).take(end-pos))): return 2
+		pos=i+1
+	if not sc_valid_roles(): return 3
+	if not sc_valid_controls(): return 4
+	if not sc_valid_enums(): return 5
+	if not sc_valid_ids(rows:sc_group(b"nodeTypes"),mode:0): return 6
+	if not sc_valid_ids(rows:sc_group(b"props"),mode:1): return 7
+	if not sc_valid_ids(rows:sc_group(b"styles"),mode:2): return 8
+	if not sc_valid_ids(rows:sc_group(b"opcodes"),mode:3): return 9
+	if not sc_valid_symbols(): return 10
+	if not sc_materials_ok(): return 11
+	if not sc_valid_scale(doc): return 12
+	let failure=sc_check_lengths(rows:sc_group(b"metrics"),bodies:sc_group(b"textStyleBodies"))
+	if failure!=0: return failure
+	if not sc_strings(p:sc_group(b"ariaRoles"),n:SC_NONE): return 15
+	let nc=sc_len(sc_group(b"colors"))
+	for i in 0..<nc:
+		let row=sc_row(key:b"colors",i:)
+		if not sc_strings(p:row,n:8): return 16
+		for j in 4..<8:
+			if sc_hex_color(sc_child(p:row,i:j))>4294967295: return 16
+	let nb=sc_len(sc_group(b"buttonStyles"))
+	for i in 0..<nb:
+		if not sc_strings(p:sc_row(key:b"buttonStyles",i:),n:5): return 17
+	return 0
+
+@export_abi
+fn test_sc_bad_lengths() -> bool:
+	facets fuel
+	let bodies=sc_group(b"textStyleBodies")
+	if sc_check_lengths(rows:0,bodies:0)!=14: return false
+	if sc_metrics_ok(sc_group(b"colors")): return false
+	if sc_numbers_ok(row:bodies,count:sc_len(bodies)-1): return false
+	if sc_metric_ok(p:bodies,kind:5): return false
+	return not sc_calc(b"calc(1zz)")
+
+@export_abi
+fn test_sc_bad_descriptors() -> bool:
+	let rows=sc_group(b"materials")
+	let row=sc_child(p:rows,i:0)
+	let name=sc_child(p:row,i:0)
+	if sc_material_key(rows:,row:0,name:,i:0) or sc_material_key(rows:,row:,name:,i:1): return false
+	if sc_role_flags(row) or sc_enum_default(e:0,d:0): return false
+	if sc_path_bytes(s:b"M1 1Z",glyph:true): return false
+	return sc_path_bytes(s:b"M1 1L2 2Z",glyph:true)
+
+@export_abi
+fn test_sc_scale_doc() -> bool:
+	facets fuel
+	if not sc_stretch_name(b"abc-d") or sc_stretch_name(b"abc*") or sc_stretch_name(b"abc1"): return false
+	let p=sc_scale_node(id:0,col:0)
+	let px=sc_field(p:,key:b"px")
+	let name=sc_child(p:sc_row(key:b"scale",i:0),i:0)
+	if not sc_binds(line:b"\x60space.xs = 5\x60",name:,px:): return false
+	if sc_binds(line:b"Xspace.xs = 5\x60",name:,px:) or sc_binds(line:b"\x60space.xs = 05",name:,px:): return false
+	if sc_measure_source(px:,source:name) or sc_measure_source(px:name,source:sc_scale_origin(p)): return false
+	if sc_scale_binding(doc:b"",id:0,name:,p:,tag:SC_NONE,value:5.0): return false
+	if sc_scale_binding(doc:b"",id:0,name:,p:name,tag:0,value:5.0): return false
+	if sc_cells_shape(p) or not sc_cells_shape(sc_scale_node(id:0,col:4)): return false
+	return sc_scale_length(row:sc_row(key:b"metrics",i:0),col:0)==0

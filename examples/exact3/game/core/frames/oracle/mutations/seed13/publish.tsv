@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+publish.lsrk	5	1	and	or	refused
+publish.lsrk	28	1	==	!=	refused
+publish.lsrk	31	1	>=	>	refused
+publish.lsrk	32	1	action==5	true	refused
+publish.lsrk	33	1	action==6	false	refused
+publish.lsrk	49	1	and	or	refused
+publish.lsrk	54	1	==	!=	refused
+publish.lsrk	55	1	and	or	refused
+publish.lsrk	60	1	<	<=	refused
+publish.lsrk	63	1	or	and	refused
+publish.lsrk	63	1	==	!=	refused
+publish.lsrk	65	1	same or action==5	false	refused
+publish.lsrk	69	1	==	!=	refused
+publish.lsrk	71	1	or	and	refused
+publish.lsrk	76	1	action==4 or action==6	true	refused
+publish.lsrk	78	1	or	and	refused
+publish.lsrk	83	1	or	and	refused
+publish.lsrk	95	1	pool[at+1]==0	false	refused
+publish.lsrk	96	1	and	or	refused
+publish.lsrk	99	1	==	!=	refused
+publish.lsrk	99	1	>	>=	refused
+publish.lsrk	102	1	first==slots	true	refused
+publish.lsrk	113	1	or	and	refused
+publish.lsrk	115	1	==	!=	refused
+publish.lsrk	115	1	pool[at+1]==0	false	refused
+publish.lsrk	124	1	true	false	refused
+publish.lsrk	140	1	key.instance	true	SURVIVED
+publish.lsrk	140	1	key.instance	false	refused
+publish.lsrk	141	1	true	false	refused
+publish.lsrk	146	1	!=	==	refused
+publish.lsrk	148	1	>	>=	refused
+publish.lsrk	149	1	not gc_frames_sleepers(edit p:, s:, old:, active:, edit next:)	true	refused
+publish.lsrk	149	1	not	(removed)	refused
+publish.lsrk	152	1	not	(removed)	refused
+publish.lsrk	158	1	and	or	refused
+publish.lsrk	161	1	deadline!=0 and not gc_frames_record(edit p:, edit next:, scope:, tag: GC_FRAMES_DEADLINE, a: deadline, b: 0)	true	refused
+publish.lsrk	164	1	token==0	false	refused
+publish.lsrk	166	1	!=	==	refused
+publish.lsrk	172	1	kind==2	true	refused
+publish.lsrk	181	1	>	>=	refused

@@ -1,0 +1,79 @@
+@export_abi
+fn ca_format_schema(code, a, b, c: u32, edit dst: Slice[u8]) -> u32:
+	var heap: FixedArray[u64, 128]=fixed_new()
+	let h=heap.as_mut_slice()
+	if not ca_init(edit h:): return 0
+	let p=ca_message(edit h:, code:, a: as_u64(a), b: as_u64(b), c: as_u64(c), app: 0, name: 0)
+	if p==0 or h[p]>as_u64(dst.len): return 0
+	let n=as_u32(h[p])
+	for i in 0..<n: dst[i]=ca_byte(h:, p:, i:)
+	return n
+
+@export_abi
+fn ca_record_status(spec: Slice[u32], input: Slice[u8], tag: u32, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return as_u32(h[1])
+	let p=ca_decode(edit h:, d:, tag:, s: input)
+	return as_u32(h[1])
+
+@export_abi
+fn ca_field_name(record: Slice[u8], number: u32, edit dst: Slice[u8]) -> u32:
+	if record.len<7: return CA_INDEX
+	if record.len>CA_NONE-4 or dst.len!=record.len+4: return CA_LENGTH
+	for i in 0..<record.len: dst[i]=record[i]
+	dst[6]=6
+	for i in 0..<4: dst[record.len+i]=as_u8(number>>(24-8*i))
+	return 0
+
+@export_abi
+fn ca_origin_id(app, name: Slice[u8]) -> u64:
+	return ca_collection_id(app:, name:)
+
+// Cross-check the string formatter against the host Unicode table.
+@export_abi
+fn ca_debug_scalar(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u64, 16]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:) or s.len>4 or not ca_utf8(s): return 0
+	let name=ca_bytes(edit h:, s:)
+	let p=ca_reserve(edit h:, n: 32)
+	let n=ca_quote(edit h:, dst: p, offset: 0, name:)
+	if dst.len<n: return 0
+	for i in 0..<n: dst[i]=ca_byte(h:, p:, i:)
+	return n
+
+// Inputs here are typed objects, not packets. Schema and projection failures
+// must precede encoding failures. In particular a Demand can carry a NaN.
+@export_abi
+fn ca_typed_status(spec: Slice[u32], top, tag, root: u32, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:) or top<8 or top>h.len: return CA_FULL
+	h[0]=as_u64(top)
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return as_u32(h[1])
+	let ok=ca_valid_record(edit h:, d:, tag:, p: root)
+	return as_u32(h[1])
+
+// A Rust parts iterator can exceed u32 bytes in total. Keep the chaining
+// words and the pending block across calls. Only each part has a u32 size.
+@export_abi
+fn ca_digest_part(finalize: bool, length: u64, part: Slice[u8], edit state: Slice[u64]) -> u64:
+	if state.len!=25 or length!=as_u64(part.len): return 0x200000000
+	var v=ca_start()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var n=state[0]
+	if n!=0:
+		for i in 0..<8: v[i]=as_u32(state[i+1])
+		for i in 0..<16: w[i]=as_u32(state[i+9])
+	if finalize: return as_u64(ca_finish_hash(edit v:, edit w:, n:))
+	if not ca_utf8(part): return 0x600000000
+	for j in 0..<4:
+		let ok=ca_feed(edit v:, edit w:, at: n, byte: as_u8(part.len>>(24-j*8)))
+		n=n+1
+	for j in 0..<part.len:
+		let ok=ca_feed(edit v:, edit w:, at: n, byte: part[j])
+		n=n+1
+	state[0]=n
+	for i in 0..<8: state[i+1]=as_u64(v[i])
+	for i in 0..<16: state[i+9]=as_u64(w[i])
+	return 0

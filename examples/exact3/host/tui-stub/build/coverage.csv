@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+host/tui-stub/src/ipc.rs,563,src,partial,2,build.lsrk,Receive framing and refusal order. Rust retains WireHeader and WireDiag serde and socket I/O.
+host/tui-stub/src/supervisor.rs,1256,src,partial,2,build.lsrk,File and directory filters. Compiler watch and child process pending.
+host/tui-stub/src/bin/exact_tui_build.rs,633,src,partial,2,build.lsrk,Embed split and option constraints. Packaging pending.

@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/controls/column_context.rs,368,src,partial,2,column_context.lsrk,"K orders 14 context sweeps including clipping, forcing, inset and alignment choices. Rust supplies contextual property values, names, tree construction and comparison."
+layout/corpus/src/controls/column_intrinsic.rs,233,src,partial,2,column_intrinsic.lsrk,"K enumerates direction, width, count, gap and the six exceptional choices. Rust constructs the intrinsic templates and owns the stored-result loop."
+layout/corpus/src/controls/column_nested.rs,820,src,partial,2,column_nested.lsrk,"K constructs 40 nested break trees and selects all 15 sweeps. Rust builds the other nested, composed, line, static and positioned templates and names them."
+layout/corpus/src/controls/column_overflow.rs,163,src,partial,2,column_overflow.lsrk,K builds all 16 empty-box trees and enumerates the track and empty sweeps. Rust builds the track and derived rule cases and formats labels.
+layout/corpus/src/controls/column_row_height.rs,691,src,partial,2,column_row_height.lsrk,"K builds 24 empty edge trees and generates the eleven sweeps. Rust retains other tree construction, dependent margin options and labels."
+layout/corpus/src/controls/column_short.rs,114,src,partial,2,column_short.lsrk,"K builds all 56 ordered subpixel trees from numeric sweeps. Rust names the cases, reads files, transforms nodes and drives solver comparisons."
+layout/corpus/src/controls/columns.rs,291,src,partial,2,columns.lsrk,"K generates and builds all 152 sizing, balancing, break, auto and avoidance trees. Rust formats names and handles capture and solver orchestration."
+layout/corpus/src/controls/fragment_baseline.rs,209,src,partial,2,fragment_baseline.lsrk,K generates all three sweeps and 12 baseline trees. Rust builds reversed and nested scroller families and formats names.

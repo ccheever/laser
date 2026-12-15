@@ -1,0 +1,112 @@
+from "grant_deps.lsrk" import cl_send_using
+
+const CLI_NO_USE: u32=4294967295
+
+// The syntax loan has a byte store and start, length string handles.
+fn cli_use_is(data: Slice[u8], rows: Slice[u32], p: u32, name: Slice[u8]) -> bool:
+	return rows[p+1]==name.len and data.eq_at(rows[p],name)
+
+// Resource rows carry a name, a named-type tag and a shape name.
+// Statement rows follow cl_send_using with the first argument's tag
+// and string length in the last two words. One-based span handles
+// enumerate resources before statements. Zero means no use.
+@export_abi
+pub fn cli_source_use(data: Slice[u8], resources, stmts: Slice[u32], name: Slice[u8], commands: bool) -> u32:
+	facets no_gc, fuel
+	let count=resources.len/5
+	for i in 0..<count:
+		if cli_use_is(data:, rows: resources, p: i*5, name:): return i+1
+	let j=cl_send_using(data:, rows: stmts, name:, commands:)
+	if j==CLI_NO_USE: return 0
+	return count+j+1
+
+fn cli_only_sent(data: Slice[u8], name: Slice[u8], shapes, fields: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=shapes.len/4
+	for j in 0..<count:
+		let p=j*4
+		if not cli_use_is(data:, rows: shapes, p:, name:): continue
+		var field=shapes[p+2]
+		while field<shapes[p+3]:
+			if not cli_use_is(data:, rows: fields, p: field, name: b"sent"): return false
+			field+=2
+		return true
+	return false
+
+fn cli_midi(data: Slice[u8], resources, stmts, shapes, fields: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var first: u32=0
+	var silent=true
+	let nr=resources.len/5
+	for i in 0..<nr:
+		let p=i*5
+		if not cli_use_is(data:, rows: resources, p:, name: b"exactMIDI"): continue
+		if first==0: first=i+1
+		if resources[p+2]==0:
+			silent=false
+		else:
+			let shape=data.tail(resources[p+3]).take(resources[p+3+1])
+			if not cli_only_sent(data:, name: shape, shapes:, fields:): silent=false
+	let ns=stmts.len/5
+	for i in 0..<ns:
+		let p=i*5
+		if stmts[p]!=2: continue
+		let request=cli_use_is(data:, rows: stmts, p: p+1, name: b"requestMIDIAccess")
+		if not request and not cli_use_is(data:, rows: stmts, p: p+1, name: b"sendMIDI"): continue
+		if first==0: first=nr+i+1
+		if request or stmts[p+3]!=1 or stmts[p+4]!=0: silent=false
+	if silent: return 0
+	return first
+
+// Modules have name, extension, declared name and [begin,end) in the
+// two-word line table. Only earlier used modules participate in dedup.
+fn cli_seen(data: Slice[u8], modules, lines: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let ext=data.tail(modules[a+2]).take(modules[a+2+1])
+	if not cli_use_is(data:, rows: modules, p: b+2, name: ext): return false
+	var i=modules[a+6]
+	var j=modules[b+6]
+	if modules[a+7]-i!=modules[b+7]-j: return false
+	while i<modules[a+7]:
+		let line=data.tail(lines[i]).take(lines[i+1])
+		if not cli_use_is(data:, rows: lines, p: j, name: line): return false
+		i+=2
+		j+=2
+	return true
+
+// Publish (kind, span, module offset) triples in warning order.
+// Kinds 1 and 2 are MIDI resource and command, 6 is a module.
+// The earlier child-process warning, if any, is determined after IO.
+@export_abi
+pub fn cli_grant_uses(data: Slice[u8], resources, stmts, shapes, fields, modules, lines: Slice[u32], edit output: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	let midi=cli_midi(data:, resources:, stmts:, shapes:, fields:)
+	if midi!=0:
+		if output.len<3: return -1
+		output[0]=1
+		if midi>resources.len/5: output[0]=2
+		output[1]=midi
+		output[2]=0
+		n=3
+	let count=modules.len/8
+	for i in 0..<count:
+		let p=i*8
+		if modules[p+6]==modules[p+7]: continue
+		let name=data.tail(modules[p]).take(modules[p+1])
+		let span=cli_source_use(data:, resources:, stmts:, name:, commands: true)
+		if span==0: continue
+		var seen=false
+		var j: u32=0
+		while j<n:
+			if output[j]==6 and cli_seen(data:, modules:, lines:, a: p, b: output[j+2]):
+				seen=true
+				break
+			j+=3
+		if seen: continue
+		if output.len-n<3: return -1
+		output[n]=6
+		output[n+1]=span
+		output[n+2]=p
+		n+=3
+	return as_i64(n)

@@ -1,0 +1,11 @@
+pub fn test_ps_registration_cycle() -> bool:
+	if ps_install(0)!=1 or ps_install(1)!=2 or ps_install(2)!=3 or ps_install(3)!=0: return false
+	if ps_kernel(0)!=1 or ps_kernel(1)!=0 or ps_kernel(2)!=1: return false
+	return ps_kernel(3)==0 and ps_kernel(4)==0 and ps_kernel(5)==0
+
+pub fn test_ps_step_errors() -> bool:
+	if ps_tick(phase: 0, ok: false, terrain_error: true)!=1: return false
+	if ps_tick(phase: 1, ok: true, terrain_error: false)!=2 or ps_tick(phase: 1, ok: false, terrain_error: false)!=5: return false
+	if ps_tick(phase: 2, ok: false, terrain_error: true)!=6 or ps_tick(phase: 2, ok: false, terrain_error: false)!=7: return false
+	if ps_tick(phase: 2, ok: true, terrain_error: true)!=3 or ps_tick(phase: 2, ok: true, terrain_error: false)!=3: return false
+	return ps_tick(phase: 3, ok: true, terrain_error: false)==4

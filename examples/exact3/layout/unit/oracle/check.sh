@@ -1,13 +1,11 @@
-source /Users/ccheever/k-port/lanes/layout-unit/lane-env.sh
 set -eu
-cd "$LANE_ROOT/laser/examples/exact3/layout/unit"
-export TMPDIR="$LANE_ROOT/scratch" OUT_DIR="$LANE_ROOT/scratch/u"
 d="$OUT_DIR"
-bash oracle/reference.sh
-cat lib.lsrk distribution.lsrk >"$d/lib.lsrk"
-cat "$d/lib.lsrk" arithmetic.lsrk distribution_tests.lsrk seeded_float_sum.lsrk >"$d/check.lsrk"
-"$LASER" test "$d/check.lsrk" --target=native64 --json
+cat types.lsrk lib.lsrk distribution.lsrk >"$d/lib.lsrk"
+cat "$d/lib.lsrk" wasm_runtime.lsrk arithmetic.lsrk distribution_tests.lsrk seeded_float_sum.lsrk >"$d/check.lsrk"
+"$LASER" test "$d/check.lsrk" --target=native64 --json >"$d/tests.json"
+cat "$d/tests.json"
 "$LASER" build "$d/lib.lsrk" --release --lean --target=native64 --emit-abi "$d" --json >"$d/build.json"
-clang -O3 -ffp-contract=off -c "$d/lib.c" -o "$d/lib.o"
-rustc -O --edition 2021 oracle/compare.rs --extern exact_layout_unit="$CARGO_TARGET_DIR/release/libexact_layout_unit.rlib" -C link-arg="$d/lib.o" -o "$d/compare"
-"$d/compare"
+"$CC" -O3 -fPIC -ffp-contract=off -c "$d/lib.c" -o "$d/lib.o"
+"$CC" -O2 -ffp-contract=off -I "$d" oracle/alloc.c -lm -o "$d/alloc"
+"$d/alloc" >"$d/alloc.log"
+cat "$d/alloc.log"

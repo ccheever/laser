@@ -1,0 +1,134 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "animation",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/animation.rs",
+    "motion/src/animation/parse.rs",
+    "motion/src/animation/schedule.rs",
+    "motion/src/animation/tests.rs",
+    "motion/tests/it/animation.rs"
+  ],
+  "needs": [
+    "foundation",
+    "paint",
+    "transitions"
+  ],
+  "rust_lines": 2972,
+  "rung1": {
+    "sources": {
+      "animation/animation.lsrk": "a4b82b831f5b6cb93e145fbb9979c1f5a645d0aa656c3c3caf7de813bf69927d",
+      "animation/animation_parse.lsrk": "71c7f56afb4bd42355321efe7e3a42fa16ba569fde818c0ad82ed467bdbc027c",
+      "animation/animation_schedule.lsrk": "87c5b074f256c20615e3af496a1e58b0f51a732d39757a00cdd7e3c7e521e623"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "animation": 679,
+      "animation_parse": 327
+    },
+    "refused": [
+      "animation/direction",
+      "animation/fill",
+      "animation/iteration",
+      "animation/delay",
+      "animation/phase",
+      "animation/types",
+      "animation/frame_limit",
+      "animation/value_limit",
+      "animation/finite",
+      "animation/order",
+      "animation/duplicate",
+      "animation/shadow",
+      "animation/axes",
+      "animation/dark_error",
+      "animation/dark_value",
+      "animation/coalesce",
+      "animation/start",
+      "animation/end",
+      "animation/local",
+      "animation/properties",
+      "animation/list",
+      "animation/exit",
+      "animation/message",
+      "animation_schedule/paused",
+      "animation_schedule/reverse",
+      "animation_schedule/jump",
+      "animation_schedule/continuous",
+      "animation_schedule/grid",
+      "animation_parse/empty",
+      "animation_parse/drop",
+      "animation_parse/request",
+      "animation_parse/words",
+      "animation_parse/role",
+      "animation_parse/spring",
+      "animation_parse/patch",
+      "animation_parse/casing",
+      "animation_parse/delay",
+      "animation_parse/names",
+      "animation_parse/defaults",
+      "animation_parse/capacity",
+      "animation_parse/third",
+      "animation_parse/weight",
+      "animation_parse/stretch",
+      "animation_parse/axes",
+      "animation_parse/axis_limit",
+      "animation_parse/translate",
+      "animation_parse/light",
+      "animation_parse/shadow",
+      "animation_parse/merge",
+      "animation_parse/selectors",
+      "animation_parse/order",
+      "animation_parse/equal",
+      "animation_parse/frame_limit",
+      "animation_parse/bad_property",
+      "animation_parse/field",
+      "animation_parse/quote",
+      "animation_parse/abscissa",
+      "animation_parse/separator",
+      "animation_parse/diagnostic"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/animation.rs",
+      "motion/src/animation/parse.rs",
+      "motion/src/animation/schedule.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "animation",
+      "animation_parse",
+      "animation_schedule"
+    ]
+  }
+}

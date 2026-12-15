@@ -1,0 +1,38 @@
+// The private clock test bypasses World to place the clock either
+// side of 2^32. Exercise the same positions and truncated control here.
+fn gc_frames_clock_route(outside, truncated: bool) -> bool:
+	facets fuel
+	let edge: u64=4294967297
+	var limit=edge
+	if truncated: limit=1
+	var old: FixedArray[u64, 4]=fixed_new()
+	var marks: FixedArray[u64, 1]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var s=gc_frames_new()
+	var seen=false
+	var correct=true
+	for i in 0..<4:
+		let now=edge-2+as_u64(i)
+		var p=gc_frames_begin(edit s:, old: old.as_slice(), marks: marks.as_slice().take(0), now:, revision: 1, reset: 0, settings: 0)
+		if p.report.outside_changed!=(outside and i==2 and not truncated): return false
+		p.turn=1
+		var run=p.all
+		if not run:
+			var members: FixedArray[u32, 1]=fixed_new()
+			let n=gc_frames_targets(edit p:, s:, old: old.as_slice(), marks: marks.as_slice().take(0), members: members.as_slice().take(0), column: 0, always: false, edit ids: ids.as_mut_slice())
+			if n==1 and ids[0]==GC_FRAMES_WORLD: run=true
+		if run!=(i==0 or (i==2 and not truncated)): return false
+		if run: seen=now<limit
+		if seen!=(now<edge): correct=false
+		if seen:
+			var scope=as_u64(GC_FRAMES_WORLD)
+			if outside: scope=GC_FRAMES_OUTSIDE
+			if not gc_frames_record(edit p:, edit next: old.as_mut_slice(), scope:, tag: GC_READ_BEFORE, a: limit, b: 0): return false
+		s.entries=p.entries
+		s.unfinished=false
+		s.published=true
+		s.clock=now
+	return correct!=truncated
+
+pub fn test_gc_frames_clock_routes() -> bool:
+	return gc_frames_clock_route(outside: false, truncated: false) and gc_frames_clock_route(outside: true, truncated: false) and gc_frames_clock_route(outside: false, truncated: true) and gc_frames_clock_route(outside: true, truncated: true)

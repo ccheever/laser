@@ -1,0 +1,5 @@
+// Guard a wide index before narrowing it to the ABI slice range.
+@export_abi
+pub fn ses_archive_wide_loan(bytes: Slice[u8], index: u64) -> u8:
+	if index>=as_u64(bytes.len): return 0
+	return bytes[as_u32(index)]

@@ -1,0 +1,79 @@
+// Each middle entry carries its exclusive end and old position (or
+// CP_MISS for lookup). Keep the original key storage for every survivor.
+fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], keys: Slice[u8], moves: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg[0]>msg[1] or msg[1]>as_u64(s.length) or (moves.len&1)!=0: return 8
+	let start=as_u32(msg[0])
+	let end=as_u32(msg[1])
+	let count=moves.len/2
+	let n=s.length-(end-start)+count
+	if s.armed:
+		let cost=cp_index_copy_cost(s)
+		s.journal_work+=cost
+		s.entries+=cost
+	var next=s
+	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
+	next.front=0
+	next.back=0
+	next.active_bytes=0
+	var first: u32=0
+	for i in 0..<n:
+		var row=cp_index_vacant()
+		if i<start or i>=start+count:
+			var kept=i
+			if i>=start: kept=i-count+(end-start)
+			row=nodes.at(s.start+s.base+s.head+kept)
+		else:
+			let j=i-start
+			let last=moves[j*2]
+			if last<first or last>keys.len: return 8
+			let key=keys.tail(first).take(last-first)
+			if base_validate(key)!=as_u64(key.len): return 8
+			let hash=cp_index_hash(key)
+			var old=moves[j*2+1]
+			if old==CP_MISS:
+				old=cp_index_lookup(s:, nodes:, bytes:, key:, hash:)
+			else:
+				if old<start or old>=end: return 8
+				let known=nodes.at(s.start+s.base+s.head+old)
+				if known.count!=key.len or not cp_index_equal(bytes:, first: known.first, key:): return 8
+			if (old!=CP_MISS and (old<start or old>=end)) or cp_index_lookup(s: next, nodes:, bytes:, key:, hash:)!=CP_MISS:
+				msg[8]=as_u64(j)
+				return 3
+			if old==CP_MISS:
+				if next.generation==CP_UNUSED: return 7
+				next.generation+=1
+				row.generation=next.generation
+				row.bits=s.estimate
+				row.measured=0
+				row.first=bytes.len
+				row.count=key.len
+				row.hash=hash
+				if not cp_index_append_bytes(edit bytes:, key:): return 6
+			else:
+				row=nodes.at(s.start+s.base+s.head+old)
+				next.entries+=1
+			first=last
+		if f64_from_bits(row.bits)==0.0: next.zeros+=1
+		next.active_bytes+=row.count
+		let placed=cp_index_place(s: next, edit nodes:, at: next.base+next.head+i, value: row)
+	if first!=keys.len: return 8
+	next.text_end=bytes.len
+	// Both ordered slices and row slices contribute their kept
+	// length. Filling the tree reads n more rows and checks its root.
+	let kept_total=s.length-(end-start)
+	next.entries+=as_u64(kept_total)*2+as_u64(n)+1
+	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
+	s=next
+	return 0
+
+fn cp_size_index_splice_keys(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], keys: Slice[u8], moves: Slice[u32], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let mark=nodes.len
+	let size=bytes.len
+	let status=cp_index_splice_rows(edit s:, edit nodes:, edit bytes:, keys:, moves:, edit msg:)
+	if status!=0:
+		let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
+	else:
+		let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
+	return status

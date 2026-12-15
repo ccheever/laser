@@ -1,0 +1,10 @@
+record RsPair:
+	left: u32
+	right: u32
+fn sum_rows(edit rows: Slice[RsPair]) -> u32:
+	if rows.len==0: return 0
+	return rows[0].left+%rows[0].right
+pub fn test_rows() -> bool:
+	var v: FixedArray[RsPair, 2]=fixed_new()
+	v[0]=RsPair(left: 1, right: 3)
+	return sum_rows(edit rows: v.as_mut_slice())==4

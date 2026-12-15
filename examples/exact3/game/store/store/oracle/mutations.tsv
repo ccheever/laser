@@ -1,0 +1,13 @@
+poisoned	change_enter	if event==1: return state|1	if event==1: return state
+poisoned	change_refuse	if event==2: return state|2	if event==2: return state
+poisoned	change_return	if (state&2)!=0 and not fault: return state	if (state&2)!=0: return state
+poisoned	change_forget	if fault: return 0	if fault: return 1
+lifesteps	rev_limit	if stamp==18446744073709551615: return 0	if stamp==18446744073709551614: return 0
+lifesteps	rev_write	return stamp+1	return stamp+2
+binding	bind_identity	if src==dst: return 1	if src==dst: return 0
+binding	bind_layout	size_s!=size_d or align_s!=align_d	size_s!=size_d and align_s!=align_d
+binding	bind_class	if not derived: return 3	if derived: return 3
+binding	bind_graph	if has_parent or has_child: return 4	if has_parent and has_child: return 4
+binding	bind_target	if bound!=src: return 5	if bound==src: return 5
+binding	bind_capture	if refs_s!=1: return 7	if refs_s!=1: return 9
+binding	bind_dst	if rows_d!=0: return 10	if rows_d!=0: return 8

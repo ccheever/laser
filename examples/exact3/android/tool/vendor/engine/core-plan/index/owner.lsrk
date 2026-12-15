@@ -1,0 +1,29 @@
+owner CpSizeIndex:
+	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, rollback_work: 0, entries: 0, visits: 0, tree_visits: 0, saved_visits: 0xffffffffffffffff, rebuilds: 0)
+	saved: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, rollback_work: 0, entries: 0, visits: 0, tree_visits: 0, saved_visits: 0xffffffffffffffff, rebuilds: 0)
+	nodes: Arena[CpIndexNode]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	undo: Arena[CpIndexUndo]=arena_new(0)
+	ranges: Arena[u64]=arena_new(0)
+	pool: CpPreviewPool=CpPreviewPool(free: 0xffffffff, live: 0, generation: 0, root: 0xffffffff)
+	view: Arena[CpIndexPreview]=arena_new(0)
+
+	fn send(op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return cp_index_host(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, edit pool:, edit view:, op:, key:, ends:, edit msg:)
+
+	fn window(first, second: Slice[u8], edit msg: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first:, second:, edit msg:)
+
+	fn read_key(i: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return cp_size_index_key(s:, nodes:, bytes:, i:, edit dst:)
+
+	fn order(edit dst: Slice[u8], edit ends: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return cp_size_index_order(s:, nodes:, bytes:, edit dst:, edit ends:)
+
+	fn format_error(code: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		return cp_index_format_error(code:, key:, edit dst:)

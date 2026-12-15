@@ -1,0 +1,38 @@
+// A handle is published only after reserving its successor.
+@export_abi
+pub fn rc_gpu_handle(edit next: Slice[u32], generation: u32) -> u64:
+	facets no_gc, fuel
+	if next.len==0 or next[0]==0xffffffff: return 0xffffffffffffffff
+	let id=next[0]
+	next[0]=id+1
+	return (as_u64(generation)<<32)|as_u64(id)
+
+@export_abi
+pub fn rc_gpu_fits(offset,length,limit: u64) -> bool:
+	if offset>limit or offset>0xffffffff: return false
+	return length<=limit-offset and length<=0xffffffff-offset
+
+// 0 invalid, 1 retain, 2 destroy depth, 3 destroy depth and erase row.
+@export_abi
+pub fn rc_gpu_users(edit users: Slice[u64], named,acquire,shared: bool) -> u32:
+	facets no_gc, fuel
+	if users.len!=2: return 0
+	var at: u32=0
+	if named: at=1
+	if acquire:
+		if users[at]==0xffffffffffffffff: return 0
+		users[at]+=1
+		return 1
+	if users[at]==0: return 0
+	users[at]-=1
+	if users[0]!=0: return 1
+	if users[1]==0: return 3
+	if shared: return 1
+	return 2
+
+// Same image, new image at same size, or acquire a new size.
+@export_abi
+pub fn rc_gpu_target(known,same: bool, width,height,w,h: u32) -> u32:
+	if not known or width!=w or height!=h: return 2
+	if same: return 0
+	return 1

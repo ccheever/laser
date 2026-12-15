@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/fetches.rs,688,src,complete,3,fetches.lsrk request.lsrk request_messages.lsrk link.lsrk,Admission and request diagnostics. Checked type unification and origin attachment via caller
+contract/lower/src/module_sources.rs,162,src,complete,3,module_sources.lsrk link.lsrk,JSON and sorted admission. Caller supplies view extensions and Plan sink
+contract/lower/src/pages.rs,38,src,complete,3,pages.lsrk,Page state machine and refusals. Caller supplies expression and bytecode completions
+contract/lower/src/resource_args.rs,396,src,complete,3,resource_args.lsrk launch.lsrk link.lsrk,Resource program and launch graph. Caller projects checked nodes and executes builder requests
+contract/lower/src/root_names.rs,26,src,complete,3,root_names.lsrk,First positions and state precedence
+contract/lower/src/surface_signatures.rs,136,src,complete,3,surface_signatures.lsrk link.lsrk,Checked type expansion and signature capture. Caller supplies type graph and canvas site
+contract/lower/src/timers.rs,186,src,complete,3,timers.lsrk,Schedule admission and sequence requests. Caller translates default opcodes to Plan values
+contract/lower/src/tools.rs,194,src,complete,3,tools.lsrk,Command closure and ordered tool rows over projected statements

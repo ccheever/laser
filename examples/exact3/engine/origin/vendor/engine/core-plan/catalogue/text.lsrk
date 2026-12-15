@@ -1,0 +1,29 @@
+fn cp_catalogue_eq(key, word: Slice[u8]) -> bool:
+	return key.len==word.len and key.eq_at(0,word)
+
+fn cp_catalogue_prefix(key, word: Slice[u8]) -> bool:
+	return key.len>=word.len and key.eq_at(0,word)
+
+// Refuse before publication. A negative length distinguishes failure from "".
+@export_abi
+pub fn cp_catalogue_qualified(prefix, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if prefix.len>dst.len or value.len>dst.len-prefix.len: return -1
+	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(value)!=as_u64(value.len): return -2
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<value.len: dst[prefix.len+i]=value[i]
+	return as_i64(prefix.len)+as_i64(value.len)
+
+// Last equal row, matching Rust binary_search_by_key on sorted ids.
+@export_abi
+pub fn cp_name(ids: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=ids.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ids[mid]<=id:
+			lo=mid+1
+		else:
+			hi=mid
+	if lo==0 or ids[lo-1]!=id: return 0xffffffff
+	return lo-1

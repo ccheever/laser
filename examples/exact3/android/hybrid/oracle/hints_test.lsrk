@@ -1,0 +1,36 @@
+from "hints.lsrk" import ah_fields_encode_field_hints
+
+pub fn test_ah_field_hints() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 512]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	var pos: u32=0
+	while pos<AH_H.len:
+		let node=AH_H.read_u32_le(pos)
+		let f=AH_H.read_u32_le(pos+4)
+		let argb=AH_H.read_u32_le(pos+8)
+		let n=AH_H.read_u32_le(pos+12)
+		let want=AH_H.read_u32_le(pos+16)
+		pos+=20
+		for i in 0..<n:
+			rows[i]=AH_H.read_u32_le(pos+i*4)
+		pos+=4*n
+		let data=rows.as_slice().take(n)
+		for i in 0..<10:
+			dst[i]=90
+		let short=ah_fields_encode_field_hints(rows: data, node:, native: true, dark: (f&2)!=0, seed_drop: (f&4)!=0, dynamic: (f&8)!=0, argb:, edit dst: dst.as_mut_slice().take_mut(want-1))
+		if short!=-1 or dst[0]!=90: return false
+		let actual=ah_fields_encode_field_hints(rows: data, node:, native: true, dark: (f&2)!=0, seed_drop: (f&4)!=0, dynamic: (f&8)!=0, argb:, edit dst: dst.as_mut_slice().take_mut(want))
+		if actual!=as_i32(want) or dst[want]!=90: return false
+		for i in 0..<want:
+			if dst[i]!=AH_H[pos+i]: return false
+		pos+=want
+		if ah_fields_encode_field_hints(rows: data, node:, native: false, dark: false, seed_drop: false, dynamic: false, argb: 0, edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	return pos==AH_H.len and pos!=0
+
+pub fn test_ah_truncated_hint_row() -> bool:
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
+	dst[0]=42
+	let status=ah_fields_encode_field_hints(rows: rows.as_slice(), node: 1, native: true, dark: false, seed_drop: false, dynamic: false, argb: 0, edit dst: dst.as_mut_slice())
+	return status==-2 and dst[0]==42

@@ -1,0 +1,88 @@
+const SEAM_UPLOAD_PROGRESS: Slice[u8]=b"exact:progress"
+const SEAM_UPLOAD_SENDING: Slice[u8]=b"exact:sending"
+const SEAM_UPLOAD_ID: Slice[u8]=b"\x00"
+
+@export_abi
+pub fn seam_upload_refusal(f: u32,method,url: Slice[u8],redirect: u32) -> u32:
+	facets no_gc, fuel
+	if (f&SEAM_UPLOAD)==0: return 0
+	if (f&SEAM_STREAM)==0 or (f&SEAM_LISTEN)!=0: return 1
+	if seam_request_ws(url): return 2
+	let n=seam_scheme(url)
+	if n!=0 and not gr_ci(a: url.take(n),b: b"http") and not gr_ci(a: url.take(n),b: b"https"): return 3
+	if (f&SEAM_POLL)!=0: return 4
+	if seam_request_read(method): return 5
+	if redirect!=0: return 6
+	return 0
+
+@export_abi
+pub fn seam_upload_progress(loaded,total: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=gr_put(edit dst:,p: 0,s: b"{\x22loaded\x22:")
+	p=seam_decimal(edit dst:,p:,n: loaded)
+	p=gr_put(edit dst:,p:,s: b",\x22total\x22:")
+	p=seam_decimal(edit dst:,p:,n: total)
+	return gr_put(edit dst:,p:,s: b"}")
+
+@export_abi
+pub fn seam_upload_started(event,id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_eq(a: event,b: SEAM_UPLOAD_SENDING) and gr_eq(a: id,b: SEAM_UPLOAD_ID)
+
+fn seam_upload_field(data,key: Slice[u8],edit n: u64) -> bool:
+	facets no_gc, fuel
+	let i=seam_find(s: data,key:)
+	if i==data.len: return false
+	let tail=data.tail(i+key.len)
+	var end: u32=0
+	while end<tail.len and gr_digit(tail[end]):
+		end+=1
+	return seam_uint(s: tail.take(end),edit v: n)
+
+@export_abi
+pub fn seam_upload_sent(event,id,data: Slice[u8],edit pair: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if pair.len<2 or not gr_eq(a: event,b: SEAM_UPLOAD_PROGRESS) or not gr_eq(a: id,b: SEAM_UPLOAD_ID): return false
+	var a: u64=0
+	var b: u64=0
+	if not seam_upload_field(data:,key: b"\x22loaded\x22:",edit n: a): return false
+	if not seam_upload_field(data:,key: b"\x22total\x22:",edit n: b): return false
+	pair[0]=a
+	pair[1]=b
+	return true
+
+@export_abi
+pub fn seam_upload_enable(flags: u32) -> u32:
+	return flags|SEAM_UPLOAD
+
+// Publish all three fields together. Lengths are for event, id and data.
+@export_abi
+pub fn seam_upload_message(start: bool,loaded,total: u64,edit dst: Slice[u8],edit sizes: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if sizes.len<3: return false
+	var n: u32=0
+	if start: n=gr_put(edit dst:,p: 0,s: SEAM_UPLOAD_SENDING)
+	else: n=gr_put(edit dst:,p: 0,s: SEAM_UPLOAD_PROGRESS)
+	if n==SEAM_NONE: return false
+	let p=gr_put(edit dst:,p: n,s: SEAM_UPLOAD_ID)
+	if p==SEAM_NONE: return false
+	var written: u32=0
+	if not start:
+		written=seam_upload_progress(loaded:,total:,edit dst: dst.tail_mut(p))
+		if written==SEAM_NONE: return false
+	sizes[0]=n
+	sizes[1]=p-n
+	sizes[2]=written
+	return true
+
+@export_abi
+pub fn seam_upload_reason(status: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==0: return 0
+	if status==1: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress reports an upload's progress to its stream: give exactStream too")
+	if status==2: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: a WebSocket sends no body")
+	if status==3: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: an upload is an http: or https: request")
+	if status==4: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: a long poll sends no body")
+	if status==5: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: a GET or HEAD request sends no body")
+	if status==6: return gr_put(edit dst:,p: 0,s: b"exactUploadProgress: an upload follows its redirects")
+	return SEAM_NONE

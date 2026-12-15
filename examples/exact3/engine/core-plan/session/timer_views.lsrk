@@ -1,0 +1,97 @@
+// Iterate in declaration order. The caller can ask for further pages
+// against the same immutable snapshot with an increased output offset.
+fn cp_session_timer_row(index: u32, armed, deadline, skip: u64, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if armed>1: return 8
+	if armed==0 or not cp_clocks_finite(deadline): return 0
+	let n=msg[0]
+	if n>=skip and n-skip<as_u64((msg.len-1)/2):
+		let at=1+2*as_u32(n-skip)
+		msg[at]=as_u64(index)
+		msg[at+1]=deadline
+	msg[0]=n+1
+	return 0
+
+pub fn cp_session_armed(mounted: bool, rows: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0: return 8
+	let skip=msg[0]
+	msg[0]=0
+	if not mounted: return 0
+	if rows.len%2!=0: return 8
+	for i in 0..<rows.len/2:
+		let status=cp_session_timer_row(index: i, armed: rows[i*2], deadline: rows[i*2+1], skip:, edit msg:)
+		if status!=0: return status
+	return 0
+
+// A timer's initial state comes from the clocks group. Gate
+// answers are supplied by the evaluator. No initial slot is published.
+fn cp_session_initial_timers(s: CpSessionMeta, facts: Slice[u64], numeric: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0: return 8
+	let skip=msg[0]
+	msg[0]=0
+	if not s.mounted: return 0
+	var slot: FixedArray[u64,7]=fixed_new()
+	var update: FixedArray[u64,7]=fixed_new()
+	let now=f64_from_bits(s.clock)
+	var stride: u32=1
+	if numeric:
+		if facts.len%2!=0: return 8
+		stride=2
+	let n=facts.len/stride
+	for i in 0..<n:
+		let at=i*stride
+		let raw=as_u32(facts[at])
+		let flags=raw&255
+		let ms=as_u32(facts[at]>>32)
+		if raw>511 or flags>=32: return 8
+		var tag: u64=0
+		var bits: u64=0
+		if flags>=16:
+			if not numeric: return 8
+			tag=2
+			bits=facts[at+1]
+		if cp_clocks_init(flags:, ms:, now:, edit dst: slot.as_mut_slice())!=0: return 8
+		let gate=(raw&256)!=0
+		let result=cp_gate_step(flags:, ms:, now:, inherited: s.has_change, change: f64_from_bits(s.change), gate:, tag:, bits:, text: b"", prior: b"", slot: slot.as_slice(), edit dst: update.as_mut_slice())
+		var armed=slot[0]
+		var deadline=slot[3]
+		if result==0:
+			armed=update[0]
+			deadline=update[3]
+		else:
+			if result!=4: return 8
+		let status=cp_session_timer_row(index: i, armed:, deadline:, skip:, edit msg:)
+		if status!=0: return status
+	return 0
+
+// Resolve a live completion after the turn has settled. The session
+// borrows only the selected timer and never takes ownership of its key.
+fn cp_session_reschedule(mounted: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let kind=msg[0]
+	let index=msg[1]
+	msg[0]=0
+	msg[1]=0
+	if not mounted or kind==0: return 0
+	if kind==2:
+		if msg[2]>1: return 8
+		if msg[2]==1: msg[0]=2
+		return 0
+	if kind!=1: return 8
+	if index>=msg[2]: return 0
+	let flags=as_u32(msg[3])
+	let ms=as_u32(msg[3]>>32)
+	if flags>31 or msg[4]>1 or msg[5]>1: return 8
+	if msg[4]==0: return 0
+	var slot: FixedArray[u64,7]=fixed_new()
+	slot[0]=msg[4]
+	slot[3]=msg[6]
+	slot[5]=1
+	slot[6]=msg[5]
+	let status=cp_reschedule_live(flags:, ms:, nominal: f64_from_bits(msg[7]), done: f64_from_bits(msg[8]), cutoff: f64_from_bits(msg[9]), edit slot: slot.as_mut_slice())
+	if status!=0: return 8
+	msg[0]=1
+	msg[1]=slot[3]
+	return 0

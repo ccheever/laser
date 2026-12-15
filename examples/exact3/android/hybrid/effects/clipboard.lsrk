@@ -1,0 +1,77 @@
+from "text.lsrk" import base_validate, base_scalar, base_compare, base_whitespace
+
+// The first nine words hold present, mount fields, ticket, request and
+// two byte cursors. The last six are the clipboard package's writer.
+@export_abi
+pub fn ah_clipboard_observe(edit st: Slice[u64], session: u64, generation: u32, lifecycle, account: i64) -> bool:
+	if st.len<15: return false
+	if st[0]!=0 and st[1]==session and st[2]==as_u64(generation) and st[3]==as_u64(lifecycle) and st[4]==as_u64(account): return true
+	let _=clip_close_writer(edit state: st.tail_mut(9))
+	st[0]=1
+	st[1]=session
+	st[2]=as_u64(generation)
+	st[3]=as_u64(lifecycle)
+	st[4]=as_u64(account)
+	st[6]=0
+	st[7]=0
+	st[8]=0
+	return true
+
+@export_abi
+pub fn ah_clipboard_push(edit st: Slice[u64], edit queue: Slice[u8], text: Slice[u8]) -> i32:
+	facets fuel
+	if st.len<15: return -2
+	if st[0]==0 or (st[3]&1)==0 or as_i64(st[4])<0 or not clip_limit(as_u64(text.len)): return 0
+	if base_validate(text)!=as_u64(text.len) or st[7]>st[8] or st[8]>as_u64(queue.len): return -2
+	let head=as_u32(st[7])
+	var pos=as_u32(st[8])
+	let size=4+text.len
+	if size>queue.len-(pos-head): return -1
+	if size>queue.len-pos:
+		pos-=head
+		for i in 0..<pos:
+			queue[i]=queue[head+i]
+		st[7]=0
+	let _=scene_put32(edit dst: queue, i: pos, v: text.len)
+	for i in 0..<text.len:
+		queue[pos+4+i]=text[i]
+	st[8]=as_u64(pos+size)
+	return 1
+
+@export_abi
+pub fn ah_clipboard_active_ticket(st: Slice[u64]) -> u64:
+	if st.len<15 or st[6]==0: return 0
+	return st[5]
+
+// Nonnegative length includes the empty string. -3 means no publication.
+@export_abi
+pub fn ah_clipboard_next(edit st: Slice[u64], queue: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if st.len<15: return -2
+	if st[6]!=0 or st[7]==st[8]: return -3
+	if st[8]>as_u64(queue.len) or st[7]>st[8]: return -2
+	let pos=as_u32(st[7])
+	let end=ms_end(s: queue.take(as_u32(st[8])), p: pos)
+	if end==0: return -2
+	let text=queue.tail(pos+4).take(end-pos-4)
+	if dst.len<text.len: return -1
+	st[7]=as_u64(end)
+	if st[11]==0:
+		let session=st[1]
+		let generation=st[2]
+		let _=clip_writer_open(session:, generation:, tv: false, granted: true, edit state: st.tail_mut(9))
+	if st[5]==0xffffffffffffffff: return -3
+	let request=clip_begin(edit state: st.tail_mut(9), text:, foreground: true)
+	if request==0: return -3
+	st[6]=request
+	st[5]+=1
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return as_i64(text.len)
+
+@export_abi
+pub fn ah_clipboard_finish(edit st: Slice[u64], ticket: u64, success: bool) -> bool:
+	if st.len<15 or st[5]!=ticket or st[6]==0: return false
+	let request=st[6]
+	st[6]=0
+	return clip_finish(edit state: st.tail_mut(9), request:, succeeded: success)

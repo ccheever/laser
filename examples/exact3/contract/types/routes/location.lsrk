@@ -1,0 +1,194 @@
+fn ct_routes_plain(s: Slice[u8]) -> bool:
+	for j in 0..<s.len:
+		let v=s[j]
+		if v<32 or v==127 or v==92 or v==96 or v==34 or v==36: return false
+		if v==194 and j+1<s.len and s[j+1]<160: return false
+	return true
+
+// The syntax loan has enter, separator and leave events. An expression
+// writes once, even for nested method calls. The first separator is the
+// boundary between a method receiver and the remaining arguments.
+fn ct_routes_written(tag,x,y,rendered: u32,s: Slice[u8],edit h: Slice[u32]) -> bool:
+	if tag==1:
+		let id=rtWrite(dst: rendered,s:,edit h:)
+		return true
+	if tag==2:
+		if not ct_routes_plain(s): return false
+		let q1=rtAdd(a: rendered,v: 34,edit h:)
+		let text=rtWrite(dst: rendered,s:,edit h:)
+		let q2=rtAdd(a: rendered,v: 34,edit h:)
+		return true
+	if tag==3:
+		var buf: FixedArray[u8,384]=fixed_new()
+		let n=base_display(bits: (as_u64(y)<<32)|as_u64(x),single: false,json: false,edit dst: buf.as_mut_slice())
+		let number=rtWrite(dst: rendered,s: buf.as_slice().take(as_u32(n)),edit h:)
+		return true
+	if tag==7:
+		let dot=rtAdd(a: rendered,v: 46,edit h:)
+		let field=rtWrite(dst: rendered,s:,edit h:)
+		return true
+	if tag<4 or tag>6: return false
+	let length=x==1 and ct_ag_eq(a: s,b: b"length")
+	let method=x!=0 and cs_is_method(s)
+	if tag==4:
+		if not length and not method:
+			let call=rtWrite(dst: rendered,s:,edit h:)
+			let open=rtAdd(a: rendered,v: 40,edit h:)
+		return true
+	if tag==6 and length:
+		let len=rtWrite(dst: rendered,s: b".length",edit h:)
+		return true
+	if method and ((tag==5 and y==1) or (tag==6 and x==1)):
+		let dot=rtAdd(a: rendered,v: 46,edit h:)
+		let call=rtWrite(dst: rendered,s:,edit h:)
+		let paren=rtAdd(a: rendered,v: 40,edit h:)
+	else:
+		if tag==5:
+			let sep=rtWrite(dst: rendered,s: b", ",edit h:)
+	if tag==6:
+		let close=rtAdd(a: rendered,v: 41,edit h:)
+	return true
+
+// Segment zero represents an empty segment. A list carries an expression
+// and its inference slot. All other segments are literal text.
+fn ct_routes_fragments(events: Slice[u32],pool: Slice[u8],parts,query: u32,edit h: Slice[u32]) -> bool:
+	let empty=rtAdd(a: parts,v: 0,edit h:)
+	var term=rtNew(kind: RT_TEXT,edit h:)
+	var tail=false
+	let count=events.len/5
+	for i in 0..<count:
+		if h[5]!=0: return false
+		let j=i*5
+		let tag=events[j]
+		if not ct_routes_valid_range(p: events,i: j+1,n: pool.len): return false
+		let s=pool.tail(events[j+1]).take(events[j+2])
+		if tag==8:
+			if tail:
+				let start=rtWrite(dst: query,s: b"\x24{",edit h:)
+				let expr=rtAppend(dst: query,a: term,edit h:)
+				let end=rtAdd(a: query,v: 125,edit h:)
+			else:
+				let last=rtLen(a: parts,h:)-1
+				if rtAt(a: parts,i: last,h:)!=0: return false
+				let pair=rtNew(kind: RT_LIST,edit h:)
+				let value=rtPair(a: pair,k: term,v: j,edit h:)
+				let add=rtSet(a: parts,i: last,v: value,edit h:)
+			term=rtNew(kind: RT_TEXT,edit h:)
+		else:
+			if tag!=0:
+				if not ct_routes_written(tag:,x: events[j+3],y: events[j+4],rendered: term,s:,edit h:): return false
+				continue
+			if not ct_routes_plain(s): return false
+			for k in 0..<s.len:
+				let v=as_u32(s[k])
+				if v==63 or v==35: tail=true
+				if tail:
+					let suffix=rtAdd(a: query,v:,edit h:)
+				else:
+					if v==47:
+						let next=rtAdd(a: parts,v: 0,edit h:)
+					else:
+						let index=rtLen(a: parts,h:)-1
+						var word=rtAt(a: parts,i: index,h:)
+						if word==0:
+							word=rtNew(kind: RT_TEXT,edit h:)
+							let attach=rtSet(a: parts,i: index,v: word,edit h:)
+						if h[word]!=RT_TEXT: return false
+						let letter=rtAdd(a: word,v:,edit h:)
+	return true
+
+fn ct_routes_hint_match(pattern: Slice[u8],parts: u32,h: Slice[u32]) -> bool:
+	var i: u32=0
+	var lo: u32=0
+	let stop=pattern.len+1
+	for j in 0..<stop:
+		if j<pattern.len and pattern[j]!=47: continue
+		if i>=rtLen(a: parts,h:): return false
+		let item=rtAt(a: parts,i:,h:)
+		if item==0:
+			if j!=lo: return false
+		else:
+			if lo==j or pattern[lo]!=58:
+				if h[item]!=RT_TEXT or not rtIs(a: item,s: pattern.tail(lo).take(j-lo),h:): return false
+		lo=j+1
+		i+=1
+	return i==rtLen(a: parts,h:)
+
+fn ct_routes_hint_args(pattern: Slice[u8],events: Slice[u32],parts,rendered: u32,edit h: Slice[u32]) -> u32:
+	var i: u32=0
+	for k in 0..<pattern.len:
+		if pattern[k]==47: i+=1
+		if pattern[k]!=58 or (k!=0 and pattern[k-1]!=47): continue
+		let item=rtAt(a: parts,i:,h:)
+		let comma=rtWrite(dst: rendered,s: b", ",edit h:)
+		if h[item]==RT_TEXT:
+			let start=rtAdd(a: rendered,v: 34,edit h:)
+			let text=rtAppend(dst: rendered,a: item,edit h:)
+			let end=rtAdd(a: rendered,v: 34,edit h:)
+		else:
+			let at=rtAt(a: item,i: 1,h:)
+			let ty=events[at+4]
+			if ty==0: return 4+events[at+3]
+			if ty==3: return 1
+			if ty==2:
+				let open=rtWrite(dst: rendered,s: b"`\x24{",edit h:)
+			let written=rtAppend(dst: rendered,a: rtAt(a: item,i: 0,h:),edit h:)
+			if ty==2:
+				let close=rtWrite(dst: rendered,s: b"}`",edit h:)
+	return 0
+
+fn ct_routes_hint(p,events: Slice[u32],pool,table: Slice[u8],rendered: u32,edit h: Slice[u32]) -> u32:
+	let parts=rtNew(kind: RT_LIST,edit h:)
+	let query=rtNew(kind: RT_TEXT,edit h:)
+	if not ct_routes_fragments(events:,pool:,parts:,query:,edit h:): return 1
+	var pos: u32=0
+	for i in 0..<p[1]:
+		let at=2+i*3
+		if p[at+1]>table.len-pos: return 1
+		let name=table.tail(pos).take(p[at+1])
+		pos+=p[at+1]
+		if p[at+2]>table.len-pos: return 1
+		let pattern=table.tail(pos).take(p[at+2])
+		pos+=p[at+2]
+		if p[at]!=0 or not ct_routes_hint_match(pattern:,parts:,h:): continue
+		let prefix=rtWrite(dst: rendered,s: b"path(\"",edit h:)
+		let ident=rtWrite(dst: rendered,s: name,edit h:)
+		let quote=rtAdd(a: rendered,v: 34,edit h:)
+		let result=ct_routes_hint_args(pattern:,events:,parts:,rendered:,edit h:)
+		if result!=0: return result
+		let end=rtAdd(a: rendered,v: 41,edit h:)
+		if rtLen(a: query,h:)!=0:
+			let first=rtWrite(dst: rendered,s: b" + `",edit h:)
+			let suffix=rtAppend(dst: rendered,a: query,edit h:)
+			let last=rtAdd(a: rendered,v: 96,edit h:)
+		return 0
+	return 1
+
+@export_abi
+pub fn ct_routes_location(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p.len<2: return 0xfffffffe00000000
+	if p[0]==1:
+		if p[1]==0: return 0x200000000
+		if p[1]==1: return 0
+		return ct_ag_msg(code: 1,fmt: b"no route matches `$a`",a:,b:,c:,d:,edit dst:)
+	if p[0]!=2: return 0
+	if p[1]>(p.len-2)/3: return 0xfffffffe00000000
+	let events=p.tail(2+p[1]*3)
+	if events.len%5!=0: return 0xfffffffe00000000
+	if not rtInit(edit h:): return 0xffffffffffffffff
+	let rendered=rtNew(kind: RT_TEXT,edit h:)
+	let result=ct_routes_hint(p:,events:,pool: b,table: c,rendered:,edit h:)
+	if h[5]!=0: return 0xffffffffffffffff
+	if result>=4: return as_u64(result)<<32
+	var pos=ct_ag_put(edit dst:,pos: 0,s: b"a computed location is `path(\"route\", …)`, which encodes each parameter (a `/` or `%` in a template's would make another location)")
+	if result==1: return ct_ag_result(code: 3,n: pos)
+	let size=rtLen(a: rendered,h:)
+	let quoted=rtFind(a: rendered,pos: 0,c: 96,h:)<size
+	pos=ct_ag_put(edit dst:,pos:,s: b": write `")
+	if quoted: pos=ct_ag_put(edit dst:,pos:,s: b"` ")
+	if pos>dst.len or size>dst.len-pos: return 0xffffffffffffffff
+	for j in 0..<size:
+		dst[pos+j]=as_u8(rtAt(a: rendered,i: j,h:))
+	pos+=size
+	if quoted: pos=ct_ag_put(edit dst:,pos:,s: b" `")
+	return ct_ag_result(code: 3,n: ct_ag_put(edit dst:,pos:,s: b"`"))

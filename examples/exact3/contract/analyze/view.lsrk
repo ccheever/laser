@@ -1,0 +1,123 @@
+fn ca_use_error(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if ca_find(x:, root: 1, tag: CA_COMPONENT, key: i)==0:
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-unknown-component")
+		p=ca_text(edit d:, p:, s: b"unknown component `")
+		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_text(edit d:, p:, s: b"`; ")
+		var c=ca_first(x:, root: 1, tag: CA_COMPONENT)
+		if c==0:
+			p=ca_text(edit d:, p:, s: b"no components are declared")
+		else:
+			p=ca_text(edit d:, p:, s: b"declared components: ")
+			while c!=0 and ca_tag(x:, i: c)==CA_COMPONENT:
+				if c!=ca_first(x:, root: 1, tag: CA_COMPONENT):
+					p=ca_text(edit d:, p:, s: b", ")
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i: c)
+				p=ca_text(edit d:, p:, s: b"`")
+				c=ca_next(x:, i: c)
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	var arg=ca_child(x:, i:)
+	while arg!=0:
+		if ca_tag(x:, i: arg)==CA_ATTR and ca_find(x:, root: i, tag: CA_ATTR, key: arg)!=arg:
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i: arg), id: b"analyze-duplicate-arg")
+			p=ca_text(edit d:, p:, s: b"`")
+			p=ca_name(edit d:, p:, x:, i: arg)
+			p=ca_text(edit d:, p:, s: b"` given twice")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		arg=ca_next(x:, i: arg)
+	return p
+
+fn ca_handler(x: Slice[u8], c,scoped,i: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let e=ca_child(x:, i:)
+	let node=ca_parent(x:, i:)
+	let named=ca_tag(x:, i: e)==CA_IDENT or ca_tag(x:, i: e)==CA_INVOKE
+	if not named and ca_in(x:, i:, names: b"resize|capture"): return p
+	let a=ca_find(x:, root: scoped, tag: CA_ACTION, key: e)
+	let shadow=ca_bound(x:, i: e, stop: c, mode: 0)!=0
+	if not named or shadow or a==0:
+		if not named:
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-handler-shape")
+			p=ca_text(edit d:, p:, s: b"`")
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_text(edit d:, p:, s: b"=` needs an action name or `action(args)`")
+			if ca_tag(x:, i: e)==CA_TERNARY:
+				p=ca_text(edit d:, p:, s: b", not a condition: write one action that chooses, `action pick { if cond { a() } else { b() } }`, and `")
+				p=ca_name(edit d:, p:, x:, i:)
+				p=ca_text(edit d:, p:, s: b"=pick`")
+		else:
+			if not shadow and ca_parameter(x:, c:, key: e)!=0: return p
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-unknown-action")
+			p=ca_text(edit d:, p:, s: b"`")
+			p=ca_name(edit d:, p:, x:, i: e)
+			p=ca_text(edit d:, p:, s: b"` is not an action")
+		let rest=x.tail(node+25)
+		let tag=rest.take(ca_len(x:, i: node))
+		if base_find(s: tag, needle: b"-", start: 0)>=0:
+			p=ca_text(edit d:, p:, s: b"; on `")
+			p=ca_name(edit d:, p:, x:, i: node)
+			p=ca_text(edit d:, p:, s: b"` `")
+			p=ca_name(edit d:, p:, x:, i:)
+			p=ca_text(edit d:, p:, s: b"` is an event, so give the module prop another name")
+		p=ca_byte(edit d:, p:, v: 0)
+		return p
+	let sig=ca_signature(x:, c:, a:)
+	let n=ca_count(x:, root: sig, tag: CA_PARAM)
+	let given=ca_count(x:, root: e, tag: 0)
+	let lo=ca_handler_min(x:, i:, given:)
+	let hi=ca_handler_max(x:, i:, minimal: lo)
+	let record_id=ca_record(x:, i:)
+	if n<lo or n>hi or (lo<hi and n==hi and record_id!=0 and not ca_accept_record(x:, i: ca_nth(x:, root: sig, t: CA_PARAM, index: n-1), r: record_id)):
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-handler-arity")
+		if ca_is(x:, a: i, s: b"navigate") and ca_control(x:, node:)!=1:
+			p=ca_text(edit d:, p:, s: b"`navigate=")
+			p=ca_shown(edit d:, pos: p, x:, i: e)
+			p=ca_text(edit d:, p:, s: b"` passes no arguments of its own, then the location (string) when the action takes one; declare `action ")
+			p=ca_shown(edit d:, pos: p, x:, i: e)
+			p=ca_text(edit d:, p:, s: b"` or `action ")
+			p=ca_shown(edit d:, pos: p, x:, i: e)
+			p=ca_text(edit d:, p:, s: b"(location: string)`")
+			p=ca_byte(edit d:, p:, v: 0)
+			return p
+		return ca_advice(x:, c:, i:, a:, sig:, r: record_id, edit d:, pos: p)
+	if ca_is(x:, a: i, s: b"reorderdrop"):
+		if not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given), s: b"string") or not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: given+1), s: b"option<string>"):
+			p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-handler-type")
+			p=ca_text(edit d:, p:, s: b"`reorderdrop` supplies string and option<string>, then optionally a `ReorderEvent`")
+			p=ca_byte(edit d:, p:, v: 0)
+	if ca_in(x:, i:, names: b"pan|panrelease|detentrelease|heightrelease|transformgeometry|transformrelease"):
+		for k in given..<n:
+			if not ca_is(x:, a: ca_nth(x:, root: sig, t: CA_PARAM, index: k), s: b"number"):
+				p=ca_error(edit d:, pos: p, span: ca_span(x:, i:), id: b"analyze-handler-type")
+				p=ca_text(edit d:, p:, s: b"`")
+				p=ca_name(edit d:, p:, x:, i:)
+				p=ca_text(edit d:, p:, s: b"` supplies only numeric payload parameters")
+				p=ca_byte(edit d:, p:, v: 0)
+				break
+	return p
+
+fn ca_view(x: Slice[u8], c,scoped: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let view=ca_first(x:, root: c, tag: CA_VIEW)
+	var i=ca_child(x:, i: view)
+	while i!=0:
+		if ca_tag(x:, i:)==CA_ATTR and ca_tag(x:, i: ca_parent(x:, i:))==CA_ELT and ca_in(x:, i:, names: CA_HANDLERS):
+			p=ca_handler(x:, c:, scoped:, i:, edit d:, pos: p)
+		if ca_child(x:, i:)!=0:
+			i=ca_child(x:, i:)
+			continue
+		while i!=view:
+			if ca_tag(x:, i:)==CA_USE: p=ca_use_error(x:, i:, edit d:, pos: p)
+			if ca_next(x:, i:)!=0: break
+			i=ca_parent(x:, i:)
+		if i==view: break
+		i=ca_next(x:, i:)
+	return p
+

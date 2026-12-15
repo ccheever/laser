@@ -1,0 +1,170 @@
+fn gm_literal_case(s, data: Slice[u8], idx: u32) -> bool:
+	var buf: FixedArray[u8, 16]=fixed_new()
+	buf[0]=77
+	let n=gm_typed_length(s)
+	let r=gm_typed(text: s, edit dst: buf.as_mut_slice())
+	let want=data.read_u32_le(idx*%4)
+	if want==0xffffffff: return n.status!=0 and r.status==n.status and buf[0]==77
+	return n.status==0 and r.status==0 and r.size==as_u64(want) and n.size==r.size
+
+fn gm_replay_audit(data: Slice[u8]) -> bool:
+	if not gm_literal_case(s: b"1u32", data:, idx: 0): return false
+	if not gm_literal_case(s: b"x 1u32", data:, idx: 1): return false
+	if not gm_literal_case(s: b"0x1fu32", data:, idx: 2): return false
+	if not gm_literal_case(s: b"1.0f32", data:, idx: 3): return false
+	if not gm_literal_case(s: b"x 1_0u32", data:, idx: 4): return false
+	if not gm_literal_case(s: b"a 1", data:, idx: 5): return false
+	if not gm_literal_case(s: b"a 132", data:, idx: 6): return false
+	if not gm_literal_case(s: b"a 0x1f32", data:, idx: 7): return false
+	if not gm_literal_case(s: b"a 0x_1u32", data:, idx: 8): return false
+	if not gm_literal_case(s: b"\xc3\xa9 1u32", data:, idx: 9): return false
+	if not gm_literal_case(s: b"a 1.0e+38f32", data:, idx: 10): return false
+	if not gm_literal_case(s: b"", data:, idx: 11): return false
+	var outbuf: FixedArray[u32, 12]=fixed_new()
+	let a=gm_pose_identity()
+	for i in 0..<2:
+		var w: f32=0.5
+		var x: f32=1.0
+		if i==1:
+			w=-w
+			x=-x
+		let b=GMPose(t: a.t, q: GMQuat(x: 0.5, y: 0.5, z: 0.5, w:), s: a.s)
+		let v=gm_between(a:, b:, phase: 0.25, changed: false)
+		let u=gm_between_unsigned(a:, b:, phase: 0.25, changed: false)
+		let g=gm_between_as_given(a:, b:, phase: 0.25, changed: false)
+		let n=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: 0, v: v.q)
+		let m=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: 4, v: u.q)
+		let k=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: 8, v: g.q)
+		for j in 0..<12:
+			if outbuf[j]!=data.read_u32_le(48+%48*%i+%j*%4): return false
+		let p=GMPose(t: a.t, q: GMQuat(x:, y: 0.0, z: 0.0, w: -0.0), s: a.s)
+		let admitted=gm_admitted(p)
+		if gm_keeps_bits(p)!=(data.read_u32_le(144+%8*%i)==1): return false
+		if f32_to_bits(admitted.q.w)!=data.read_u32_le(148+%8*%i): return false
+		var z: f32=0.0
+		if i==1: z=-z
+		if (data.read_u32_le(160+%8*%i)&0x7fffffff)!=0: return false
+		if f32_to_bits(gm_min(a: z, b: -z))!=f32_to_bits(z): return false
+		if (data.read_u32_le(164+%8*%i)&0x7fffffff)!=0: return false
+		if f32_to_bits(gm_max(a: z, b: -z))!=f32_to_bits(z): return false
+	let shape=gm_shape(10)
+	if shape.fields!=data.read_u32_le(176): return false
+	let field=gm_field(kind: 10, tag: 1)
+	if field.name!=31 or field.child!=4: return false
+	var buf: FixedArray[u8, 16]=fixed_new()
+	var pos: u32=180
+	for i in 0..<3:
+		let about=gm_about(kind: 10, tag: i)
+		if about.has_default!=(data.read_u32_le(pos)==1): return false
+		pos=pos+%4
+		if about.has_default:
+			let r=gm_default_bytes(tag: i, edit dst: buf.as_mut_slice())
+			if r.status!=0: return false
+			let count=r.at/4
+			for j in 0..<count:
+				if buf.read_u32_le(j*%4)!=data.read_u32_le(pos): return false
+				pos=pos+%4
+	if pos!=220: return false
+	var v: FixedArray[f32, 10]=fixed_new()
+	var w: FixedArray[f32, 10]=fixed_new()
+	v[6]=1.0
+	w[3]=1.0
+	for i in 0..<3:
+		v[i+%7]=1.0
+		w[i]=1.0
+	var q: FixedArray[f32, 4]=fixed_new()
+	var h: FixedArray[f32, 4]=fixed_new()
+	q[3]=1.0
+	h[0]=1.0
+	if not gm_array_q(edit a: q.as_mut_slice(), b: h.as_slice(), t: 0.5): return false
+	if not gm_array_pose(edit a: v.as_mut_slice(), b: w.as_slice(), t: 0.5): return false
+	for j in 0..<10:
+		if f32_to_bits(v[j])!=data.read_u32_le(220+%4*%j): return false
+	for j in 0..<4:
+		if f32_to_bits(q[j])!=data.read_u32_le(232+%4*%j): return false
+	var low: FixedArray[u8, 1]=fixed_new()
+	var high: FixedArray[u8, 1]=fixed_new()
+	high[0]=255
+	if not gm_array_u8(edit a: low.as_mut_slice(), b: high.as_slice(), t: 0.5): return false
+	if as_u32(low[0])!=data.read_u32_le(260): return false
+	if gm_u32(4294967296.0)!=data.read_u32_le(264): return false
+	if f32_to_bits(gm_f32(2147483776))!=data.read_u32_le(268): return false
+	if f32_to_bits(gm_min(a: 2.0, b: 1.0))!=data.read_u32_le(272): return false
+	if f32_to_bits(gm_max(a: 2.0, b: 1.0))!=data.read_u32_le(276): return false
+	for i in 0..<3:
+		var lhs=gm_nan()
+		var rhs=gm_nan()
+		if i==0: rhs=1.0
+		if i==1: lhs=1.0
+		if f32_to_bits(gm_min(a: lhs, b: rhs))!=data.read_u32_le(280+%8*%i): return false
+		if f32_to_bits(gm_max(a: lhs, b: rhs))!=data.read_u32_le(284+%8*%i): return false
+		let base=f32_from_bits(0xbf7fffff+%i)
+		let inf=f32_from_bits(0x7f800000)
+		if f32_to_bits(gm_powf(x: base, y: inf))!=data.read_u32_le(304+%8*%i): return false
+		if f32_to_bits(gm_powf(x: base, y: -inf))!=data.read_u32_le(308+%8*%i): return false
+	return true
+
+pub fn test_gm_reversed_span() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	dst[0]=77
+	var spans: FixedArray[u32, 2]=fixed_new()
+	spans[0]=3
+	spans[1]=1
+	let n=gm_length(pool: b"abcd", spans: spans.as_slice())
+	let r=gm_joined(pool: b"abcd", spans: spans.as_slice(), edit dst: dst.as_mut_slice())
+	return n.status==5 and r.status==5 and n.at==0 and r.at==0 and dst[0]==77
+
+pub fn test_gm_refusal_progress() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	var words: FixedArray[u32, 2]=fixed_new()
+	dst[0]=77
+	words[0]=19
+	let enc=gm_encode(kind: 2, words: words.as_slice(), edit dst: dst.as_mut_slice())
+	if enc.status!=2 or enc.at!=0 or dst[0]!=77: return false
+	let dec=gm_decode(kind: 2, src: b"abcde", edit words: words.as_mut_slice())
+	if dec.status!=1 or dec.at!=4 or dec.end!=5 or words[0]!=19: return false
+	let bad=gm_decode(kind: 5, src: b"", edit words: words.as_mut_slice())
+	if bad.status!=2: return false
+	var a: FixedArray[f32, 6]=fixed_new()
+	var b: FixedArray[f32, 6]=fixed_new()
+	a[0]=1.0
+	if gm_array_q(edit a: a.as_mut_slice(), b: b.as_slice(), t: 0.5): return false
+	if gm_array_pose(edit a: a.as_mut_slice(), b: b.as_slice(), t: 0.5): return false
+	let other=b.as_slice()
+	if gm_array_f32(edit a: a.as_mut_slice(), b: other.take(4), t: 0.5): return false
+	return a[0]==1.0
+
+pub fn test_gm_shader_generation() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	let n=gm_shader_fns(s: b"fn a(x: u32) -> u32 { return x; }", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n<10 or buf[7]!=103 or buf[8]!=109: return false
+	let failed=gm_shader_fns(s: b"fn a() {", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	return failed==0
+
+fn gm_join_room(edit dst: Slice[u8]) -> bool:
+	var spans: FixedArray[u32, 2]=fixed_new()
+	spans[1]=4
+	for i in 0..<dst.len:
+		dst[i]=77
+	let r=gm_joined(pool: b"abcd", spans: spans.as_slice(), edit dst:)
+	if r.size!=4: return false
+	if dst.len<4:
+		if r.status!=4 or r.at!=0: return false
+		for j in 0..<dst.len:
+			if dst[j]!=77: return false
+		return true
+	if r.status!=0 or r.at!=1: return false
+	if dst[0]!=97 or dst[1]!=98 or dst[2]!=99 or dst[3]!=100: return false
+	if dst.len>4 and dst[4]!=77: return false
+	return true
+
+pub fn test_gm_joined_room() -> bool:
+	var two: FixedArray[u8, 2]=fixed_new()
+	var three: FixedArray[u8, 3]=fixed_new()
+	var four: FixedArray[u8, 4]=fixed_new()
+	var five: FixedArray[u8, 5]=fixed_new()
+	if not gm_join_room(edit dst: two.as_mut_slice()): return false
+	if not gm_join_room(edit dst: three.as_mut_slice()): return false
+	if not gm_join_room(edit dst: four.as_mut_slice()): return false
+	return gm_join_room(edit dst: five.as_mut_slice())

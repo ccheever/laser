@@ -1,0 +1,118 @@
+fn cp_index_leaf(edit s: CpIndexState, nodes: Arena[CpIndexNode], i: u32) -> CpIndexNode:
+	facets no_gc
+	let at=s.base+s.head+i
+	return cp_index_read(edit s:, nodes:, at:)
+
+fn cp_index_measure(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let i=as_u32(msg[0])
+	let height=f64_from_bits(msg[3])
+	if cp_index_height_status(height)!=0: return 1
+	if height==0.0: msg[3]=0
+	msg[0]=0
+	if i>=s.length: return 0
+	var row=cp_index_leaf(edit s:, nodes:, i:)
+	if not cp_index_token_matches(epoch: s.epoch, generation: row.generation, sent_epoch: msg[1], sent_generation: msg[2]): return 0
+	if row.bits!=msg[3] or row.measured!=s.epoch:
+		let at=s.base+s.head+i
+		if not cp_index_fits(edit s:, nodes:, at:, value: height): return 5
+		if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+		if f64_from_bits(row.bits)==0.0: s.zeros-=1
+		if height==0.0: s.zeros+=1
+		row.bits=msg[3]
+		row.measured=s.epoch
+		nodes[s.start+at]=row
+		let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	msg[0]=1
+	return 0
+
+fn cp_size_index_invalidate_row(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], bytes: Arena[u8], edit undo: Arena[CpIndexUndo], key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let i=cp_index_lookup(s:, nodes:, bytes:, key:, hash: cp_index_hash(key))
+	s.entries+=1
+	if i==CP_MISS: return 4
+	if s.generation==CP_UNUSED: return 7
+	let at=s.base+s.head+i
+	if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+	s.generation+=1
+	var row=cp_index_leaf(edit s:, nodes:, i:)
+	row.generation=s.generation
+	row.measured=0
+	nodes[s.start+at]=row
+	let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	msg[0]=s.epoch
+	msg[1]=row.generation
+	return 0
+
+fn cp_index_noise(row: CpIndexNode, epoch: u64, size: f64) -> bool:
+	facets no_gc
+	if row.measured!=epoch: return false
+	let h=f64_from_bits(row.bits)
+	if (h==0.0)!=(size==0.0): return false
+	let d=h-size
+	return d>=-0.01 and d<=0.01
+
+fn cp_index_spread(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], start, end: u32, delta: f64) -> u32:
+	facets no_gc, fuel
+	if not cp_index_finite(delta) or (delta>-0.01 and delta<0.01): return 0
+	var n=end
+	if n>s.length: n=s.length
+	if start>=n: return 0
+	var count: u32=0
+	for i in start..<n:
+		let row=cp_index_leaf(edit s:, nodes:, i:)
+		if row.measured!=s.epoch: count+=1
+	if count==0: return 0
+	let part=delta/u32_to_f64(count)
+	for i in start..<n:
+		var row=cp_index_leaf(edit s:, nodes:, i:)
+		if row.measured!=s.epoch:
+			let at=s.base+s.head+i
+			let old=f64_from_bits(row.bits)
+			let h=cp_index_hi(a: old+part, b: 0.0)
+			if not cp_index_fits(edit s:, nodes:, at:, value: h): return 5
+			if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+			if old==0.0: s.zeros-=1
+			if h==0.0: s.zeros+=1
+			row.bits=f64_to_bits(h)
+			nodes[s.start+at]=row
+			let pulled=cp_index_update(edit s:, edit nodes:, at:)
+	return 0
+
+fn cp_index_resize(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], estimate, gap: f64, kept: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cp_index_height_status(estimate)!=0 or cp_index_height_status(gap)!=0: return 1
+	let n=s.length
+	let mark=nodes.len
+	if s.armed: s.journal_work+=cp_index_copy_cost(s)
+	var next=s
+	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
+	next.front=0
+	next.back=0
+	next.gap=f64_to_bits(gap)
+	next.estimate=f64_to_bits(estimate)
+	if estimate==0.0: next.estimate=0
+	if gap==0.0: next.gap=0
+	var j: u32=0
+	for i in 0..<n:
+		while j<kept.len:
+			if kept[j]>=i: break
+			j+=1
+		var row=nodes.at(s.start+s.base+s.head+i)
+		var keep=false
+		if j<kept.len: keep=kept[j]==i
+		if keep:
+			let h=f64_from_bits(row.bits)
+			if h>0.0: row.bits=f64_to_bits(cp_index_hi(a: h-f64_from_bits(s.gap)+gap, b: gap))
+		else:
+			row.bits=next.estimate
+			row.measured=0
+		if f64_from_bits(row.bits)==0.0: next.zeros+=1
+		let placed=cp_index_place(s: next, edit nodes:, at: next.base+next.head+i, value: row)
+	next.entries+=as_u64(n)*2
+	if not cp_index_rebuild(edit s: next, edit nodes:):
+		while nodes.len>mark: nodes.pop()
+		return 5
+	s=next
+	let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
+	return 0

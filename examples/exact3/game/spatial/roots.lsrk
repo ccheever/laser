@@ -32,5 +32,15 @@ fn game_space_roots(seed: u64, first, limit: u32) -> u32:
 		if kind==2: edge=4.0-2.220446049250313e-16
 		if kind==3: edge=f64_from_bits(0x7fefffffffffffff)
 		if kind==4: edge=f64_from_bits(0x0010000000000000)
+		// Verify that the driver actually visits all five reference values.
+		if f64_to_bits(edge)!=game_space_edge_bits(kind:): return i+%400002
 		if not game_space_check_root(x: edge): return i+%200001
 	return 0
+
+fn game_space_edge_bits(kind: u32) -> u64:
+	facets no_gc
+	if kind==0: return 0x3ff0000000000000
+	if kind==1: return 0x4000000000000000
+	if kind==2: return 0x4010000000000000
+	if kind==3: return 0x7fefffffffffffff
+	return 0x0010000000000000

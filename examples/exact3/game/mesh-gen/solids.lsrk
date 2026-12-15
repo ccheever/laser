@@ -1,0 +1,160 @@
+fn mg_gable(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let half: f32=0.5
+	let hx=s.a*half+s.d
+	let hz=s.b*half+s.d
+	let lx=s.x-hx
+	let rx=s.x+hx
+	let y=s.y
+	let fz=s.z+hz
+	let bz=s.z-hz
+	let lf=GMV3(x: lx,y:,z: fz)
+	let rf=GMV3(x: rx,y:,z: fz)
+	let lb=GMV3(x: lx,y:,z: bz)
+	let rb=GMV3(x: rx,y:,z: bz)
+	let l=GMV3(x: lx,y: y+s.c,z: s.z)
+	let r=GMV3(x: rx,y: y+s.c,z: s.z)
+	let nf=gm_v3_unit(GMV3(x: 0.0,y: hz,z: s.c))
+	let nb=gm_v3_unit(GMV3(x: 0.0,y: hz,z: -s.c))
+	let colour=s.colour
+	let _=mg_quad(edit cur:,edit v:,edit t:,a: lf,b: rf,c: r,d: l,n: nf,colour:)
+	let _=mg_quad(edit cur:,edit v:,edit t:,a: rb,b: lb,c: l,d: r,n: nb,colour:)
+	let _=mg_quad(edit cur:,edit v:,edit t:,a: lb,b: rb,c: rf,d: lf,n: gm_v3_neg(gm_v3_y()),colour:)
+	let _=mg_tri(edit cur:,edit v:,edit t:,a: rf,b: rb,c: r,n: gm_v3_x(),colour:)
+	return mg_tri(edit cur:,edit v:,edit t:,a: lb,b: lf,c: l,n: gm_v3_neg(gm_v3_x()),colour:)
+
+fn mg_arch_point(s: MgSpec, i: u32, z: f32) -> GMV3:
+	let half: f32=0.5
+	let pi: f32=3.141592653589793
+	let one: f32=1.0
+	let a=gm_sin_cos(pi*(one-mg_f(i)/mg_f(s.n)))
+	return GMV3(x: s.x+s.a*half*a.cosine, y: s.y+s.c*a.sine, z:)
+
+fn mg_arch(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let half: f32=0.5
+	let fz=s.z+s.b*half
+	let bz=s.z-s.b*half
+	let n=s.n
+	let colour=s.colour
+	for i in 0..<n:
+		let l=mg_arch_point(s:, i:, z: fz)
+		let r=mg_arch_point(s:, i: i+1, z: fz)
+		let lb=GMV3(x: l.x,y: l.y,z: bz)
+		let rb=GMV3(x: r.x,y: r.y,z: bz)
+		let normal=gm_v3_unit(GMV3(x: -(r.y-l.y), y: r.x-l.x,z: 0.0))
+		let _=mg_quad(edit cur:,edit v:,edit t:,a: l,b: r,c: rb,d: lb,n: normal,colour:)
+		let _=mg_tri(edit cur:,edit v:,edit t:,a: GMV3(x: s.x,y: s.y,z: fz),b: r,c: l,n: gm_v3_z(),colour:)
+		let _=mg_tri(edit cur:,edit v:,edit t:,a: GMV3(x: s.x,y: s.y,z: bz),b: lb,c: rb,n: gm_v3_neg(gm_v3_z()),colour:)
+	return true
+
+fn mg_offset(p,d: GMV3, k: f32) -> GMV3:
+	return gm_v3_add(a: p,b: gm_v3_scale(a: d,k:))
+
+fn mg_perp(t: GMV3) -> GMV3:
+	let limit: f32=0.9
+	var helper=gm_v3_x()
+	if gm_abs(t.y)<limit: helper=gm_v3_y()
+	return gm_v3_unit(gm_cross(a: helper,b: t))
+
+fn mg_radial(u,v: GMV3, i,n: u32) -> GMV3:
+	let tau: f32=6.283185307179586
+	let a=gm_sin_cos(tau*(mg_f(i)/mg_f(n)))
+	return mg_offset(p: gm_v3_scale(a: u,k: a.cosine),d: v,k: a.sine)
+
+fn mg_cap(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32], axis,u,w: GMV3, top: bool) -> bool:
+	let start=cur.vertices
+	var center=mg_p(s)
+	var normal=gm_v3_neg(axis)
+	var r=s.a
+	if top:
+		center=mg_q(s)
+		normal=axis
+		r=s.b
+	let _=mg_vertex(edit cur:,edit v:,p: center,n: normal,colour: s.colour)
+	let n=s.n
+	for i in 0..<n:
+		let d=mg_radial(u:,v: w,i:,n:)
+		let _=mg_vertex(edit cur:,edit v:,p: mg_offset(p: center,d:,k: r),n: normal,colour: s.colour)
+		let a=start+1+i
+		let b=start+1+((i+1)%n)
+		if top:
+			let _=mg_indices(edit cur:,edit t:,a: start,b: a,c: b)
+		else:
+			let _=mg_indices(edit cur:,edit t:,a: start,b:,c: a)
+	return true
+
+fn mg_cylinder(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	let p=mg_p(s)
+	let q=mg_q(s)
+	let raw=gm_v3_sub(a: q,b: p)
+	let len=gm_v3_length(raw)
+	let axis=gm_v3_div(a: raw,k: len)
+	let u=mg_perp(axis)
+	let w=gm_v3_unit(gm_cross(a: axis,b: u))
+	let slope=(s.a-s.b)/len
+	let end=s.n+1
+	for i in 0..<end:
+		let d=mg_radial(u:,v: w,i:,n: s.n)
+		let n=gm_v3_unit(mg_offset(p: d,d: axis,k: slope))
+		let _=mg_vertex(edit cur:,edit v:,p: mg_offset(p:,d:,k: s.a),n:,colour: s.colour)
+		let _=mg_vertex(edit cur:,edit v:,p: mg_offset(p: q,d:,k: s.b),n:,colour: s.colour)
+	let count=s.n
+	for i in 0..<count:
+		let a=i*2
+		let _=mg_indices(edit cur:,edit t:,a:,b: a+2,c: a+3)
+		let _=mg_indices(edit cur:,edit t:,a:,b: a+3,c: a+1)
+	if s.m!=0:
+		let _=mg_cap(s:,edit cur:,edit v:,edit t:,axis:,u:,w:,top: false)
+		let _=mg_cap(s:,edit cur:,edit v:,edit t:,axis:,u:,w:,top: true)
+	return true
+
+fn mg_sag(s: MgSpec,i: u32) -> GMV3:
+	let f=mg_f(i)/mg_f(s.n)
+	let p=mg_p(s)
+	let d=gm_v3_sub(a: mg_q(s),b: p)
+	let four: f32=4.0
+	let one: f32=1.0
+	var c=mg_offset(p:,d:,k: f)
+	c.y=c.y-four*s.a*f*(one-f)
+	return c
+
+fn mg_tangent(s: MgSpec,i: u32) -> GMV3:
+	var l=i
+	var r=i
+	if i>0: l=i-1
+	if i<s.n: r=i+1
+	return gm_v3_unit(gm_v3_sub(a: mg_sag(s:,i: r),b: mg_sag(s:,i: l)))
+
+fn mg_transport(prev,t,u: GMV3) -> GMV3:
+	let axis=gm_cross(a: prev,b: t)
+	let sine=gm_v3_length(axis)
+	let tiny: f32=0.00001
+	var next=u
+	if sine>tiny:
+		var cosine=gm_v3_dot(a: prev,b: t)
+		if cosine< -1.0: cosine=-1.0
+		if cosine>1.0: cosine=1.0
+		let q=gm_axis(axis: gm_v3_div(a: axis,k: sine),angle: gm_atan2(y: sine,x: cosine))
+		next=gm_q_rotate(q:,v: u)
+	return gm_v3_unit(gm_v3_sub(a: next,b: gm_v3_scale(a: t,k: gm_v3_dot(a: next,b: t))))
+
+fn mg_wire(s: MgSpec, edit cur: MgCursor, edit v: Slice[u32], edit t: Slice[u32]) -> bool:
+	var prev=mg_tangent(s:,i: 0)
+	var u=mg_perp(prev)
+	let stride=s.m+1
+	let end=s.n+1
+	for i in 0..<end:
+		let center=mg_sag(s:,i:)
+		let tangent=mg_tangent(s:,i:)
+		if i>0: u=mg_transport(prev:,t: tangent,u:)
+		let w=gm_v3_unit(gm_cross(a: tangent,b: u))
+		prev=tangent
+		for j in 0..<stride:
+			let n=gm_v3_unit(mg_radial(u:,v: w,i: j,n: s.m))
+			let _=mg_vertex(edit cur:,edit v:,p: mg_offset(p: center,d: n,k: s.b),n:,colour: s.colour)
+	let cells=s.n*s.m
+	for i in 0..<cells:
+		let a=i+i/s.m
+		let b=a+stride
+		let _=mg_indices(edit cur:,edit t:,a:,b: a+1,c: b+1)
+		let _=mg_indices(edit cur:,edit t:,a:,b: b+1,c: b)
+	return true

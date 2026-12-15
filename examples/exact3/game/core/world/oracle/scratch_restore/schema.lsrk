@@ -1,0 +1,18 @@
+// Links, Transform and the scratch games' ordinary Total resource.
+fn gc_example_schema(edit types: Slice[u8], edit ids: Slice[u64]) -> u32:
+	ids[0]=4810323121011932575
+	ids[3]=13979161094353040123
+	ids[6]=gd_fnv1a(b"Total")
+	var pos: u32=0
+	for j in 0..<3:
+		let at=pos+4
+		var end=at
+		if j==0: end=gc_twin_shape(edit dst: types, pos: at, column: 1, id: ids[0])
+		if j==1: end=gc_twin_shape(edit dst: types, pos: at, column: 4, id: ids[3])
+		if j==2:
+			let header=gc_twin_struct(edit dst: types, pos: at, id: ids[6], fields: 1)
+			end=gc_twin_field(edit dst: types, pos: header, field: 0, kind: 4)
+		if end==GD_NONE: return GD_NONE
+		let _=gd_len(edit dst: types, at: pos, size: as_u64(end-at))
+		pos=end
+	return pos

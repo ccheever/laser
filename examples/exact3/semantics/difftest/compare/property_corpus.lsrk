@@ -1,0 +1,160 @@
+from "text.lsrk" import base_find, base_validate
+
+// An all-ones length means that this case has no applicable companion.
+// Keep Unix path bytes intact, including non-UTF8 components and separators.
+fn dt_sidecar_corpus(file: Slice[u8]) -> bool:
+	var start: u32=0
+	while start<file.len:
+		var end=start
+		while end<file.len and file[end]!=47: end+=1
+		if end-start==6 and file.eq_at(start,b"corpus"): return true
+		if end==file.len: break
+		start=end+1
+	return false
+
+fn dt_sidecar_stem(file: Slice[u8]) -> u32:
+	var end=file.len
+	while end>0:
+		if file[end-1]==47:
+			end-=1
+			continue
+		var start=end
+		while start>0 and file[start-1]!=47: start-=1
+		if end-start==1 and file[start]==46:
+			end=start
+			continue
+		if end-start==2 and file.eq_at(start,b".."): return 0
+		var i=end
+		while i>start+1:
+			i-=1
+			if file[i]==46: return i
+		return end
+	return 0
+
+@export_abi
+pub fn dt_sidecar_path(file: Slice[u8], checking: bool, edit path: Slice[u8]) -> u64:
+	if checking and not dt_sidecar_corpus(file): return 0xffffffffffffffff
+	let stem=dt_sidecar_stem(file)
+	if stem==0:
+		if path.len>=file.len:
+			for i in 0..<file.len: path[i]=file[i]
+		return as_u64(file.len)
+	// Rust's direct extension replacement stops at a parent component
+	// when the file is "..name". The trailing-separator path differs.
+	if file[stem-1]==46 and (stem==1 or file[stem-2]==47) and stem<file.len:
+		if file[stem]==46 and base_find(s: file, needle: b"/", start: stem)<0:
+			if path.len>stem:
+				for i in 0..<stem+1: path[i]=file[i]
+			return as_u64(stem+1)
+	let suffix=b".test.contract"
+	let n=as_u64(stem)+as_u64(suffix.len)
+	if n<=as_u64(path.len):
+		for i in 0..<stem: path[i]=file[i]
+		for i in 0..<suffix.len: path[stem+i]=suffix[i]
+	return n
+
+// 1 stat, 2 read, 3 parse, 4 invalid UTF-8. Missing files end the job.
+// The caller propagates other I/O errors unchanged.
+@export_abi
+pub fn dt_sidecar_load(request: u32, exists: bool, bytes: Slice[u8]) -> u32:
+	if request==0: return 1
+	if request==1:
+		if exists: return 2
+		return 0
+	if base_validate(bytes)!=as_u64(bytes.len): return 4
+	return 3
+
+fn dt_sidecar_value(line: Slice[u8], refused: bool) -> u32:
+	if line.len==0 or line[line.len-1]!=34: return 0
+	if refused:
+		let prefix=b"// # expect property refused \""
+		if line.len>prefix.len and line.eq_at(0,prefix): return prefix.len
+	else:
+		let prefix=b"// # expect property false \""
+		if line.len>prefix.len and line.eq_at(0,prefix): return prefix.len
+	return 0
+
+@export_abi
+pub fn dt_sidecar_directive(source: Slice[u8], refused: bool, edit values: Slice[u64]) -> u32:
+	var p: u32=0
+	var count: u32=0
+	while p<source.len:
+		let next=base_find(s: source, needle: b"\n", start: p)
+		var end=source.len
+		if next>=0:
+			end=as_u32(next)
+			if end>p and source[end-1]==13: end-=1
+		let prefix=dt_sidecar_value(line: source.tail(p).take(end-p), refused:)
+		if prefix!=0:
+			if count<values.len:
+				values[count]=(as_u64(p+prefix)<<32)|as_u64(end-1)
+			count+=1
+		if next<0: break
+		p=as_u32(next)+1
+	return count
+
+fn dt_sidecar_find(name, messages: Slice[u8], ends: Slice[u32], substring: bool) -> u32:
+	var start: u32=0
+	for i in 0..<ends.len:
+		let msg=messages.tail(start).take(ends[i]-start)
+		if substring:
+			if base_find(s: msg, needle: name, start: 0)>=0: return i
+		else if msg.len==name.len and msg.eq_at(0,name):
+			return i
+		start=ends[i]
+	return 0xffffffff
+
+// 0 request tests, 1 unexpected refusal, 2 missing refusal, 3 wrong
+// refusal, 4 publish the expected refusal and return an empty script list.
+@export_abi
+pub fn dt_sidecar_checked(source: Slice[u8], refused: Slice[u64], success: bool, messages: Slice[u8], ends: Slice[u32]) -> u32:
+	if refused.len==0:
+		if success: return 0
+		return 1
+	if success: return 2
+	let start=as_u32(refused[0]>>32)
+	let end=as_u32(refused[0]&0xffffffff)
+	let reason=source.tail(start).take(end-start)
+	if dt_sidecar_find(name: reason, messages:, ends:, substring: true)==0xffffffff: return 3
+	return 4
+
+@export_abi
+pub fn dt_sidecar_tests(count, completed: u32) -> u32:
+	if count==0 and completed==0: return 1
+	if completed<count: return 2
+	return 0
+
+fn dt_sidecar_expected(source: Slice[u8], values: Slice[u64], name: Slice[u8]) -> bool:
+	for i in 0..<values.len:
+		let start=as_u32(values[i]>>32)
+		let end=as_u32(values[i]&0xffffffff)
+		if end-start==name.len and source.eq_at(start,name): return true
+	return false
+
+// Publish no announcements until every expected failure is present.
+// Each expected occurrence selects the first matching failure. Repeated
+// names retain all announced occurrences in source order.
+@export_abi
+pub fn dt_sidecar_report(source: Slice[u8], expected: Slice[u64], names: Slice[u8], ends: Slice[u32], announce: bool, edit rows: Slice[u32], edit detail: Slice[u32]) -> u32:
+	requires rows.len>=expected.len
+	requires detail.len>=2
+	detail[0]=0
+	detail[1]=0
+	for i in 0..<expected.len:
+		let start=as_u32(expected[i]>>32)
+		let end=as_u32(expected[i]&0xffffffff)
+		let name=source.tail(start).take(end-start)
+		let hit=dt_sidecar_find(name:, messages: names, ends:, substring: false)
+		if hit==0xffffffff:
+			detail[1]=i
+			return 1
+		rows[i]=hit
+	if announce: detail[0]=expected.len
+	var first: u32=0
+	for i in 0..<ends.len:
+		let name=names.tail(first).take(ends[i]-first)
+		if not dt_sidecar_expected(source:, values: expected, name:):
+			detail[1]=i
+			return 2
+		first=ends[i]
+	return 0

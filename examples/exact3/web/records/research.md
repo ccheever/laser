@@ -1,0 +1,238 @@
+# Web records experiments
+
+## Publication names
+
+The first oracle covers the three nested and literal path cases in
+provenance_tests.rs. It adds empty, Unicode, incomplete and malformed
+names and 24 deterministic byte sequences. The adapter can pass an OS
+path as bytes. K chooses the replacement character, consumes malformed
+runs according to base_scalar from base 006, and maps separators only for
+Windows. No pointer outlives the writer. On a short buffer the caller
+discards all scratch bytes. The Windows flag has a K test only.
+
+The [paired samples](bench.json) give median times of 19.8 ms in Rust
+and 85.2 ms in K for 500,000 calls after one warmup, with median
+process high-water marks of 2,256 KiB and 2,276 KiB from Linux VmHWM. The first
+trial on the shared machine gave 10.5 and 47.6 ms and used wait4,
+which included the launcher. Timing varied substantially with load.
+Rust borrows valid UTF-8. K validates and copies to a reused 128-byte
+array. Each sample checks output bytes before timing and accumulates the
+length and first byte in the loop. The memory measurement cannot resolve
+a buffer that small. This leaf regression gives no reason to switch the
+shipping build.
+
+## Locations and diagnostics
+
+The replay compares all eight identifiers and titles, messages and
+complete compact JSON including fix order and null fields. It compares
+all four output words for the indexed and direct range against Lines
+from the Rust module. The imported dg_range uses character columns.
+BuildInput::changed instead needs byte columns. The Rust fixture uses
+both an available and a missing source. File contents cross the boundary
+as bytes so an invalid string behaves like an unreadable source.
+
+Vendor sources come from diag (clamp and range), session/host (writer
+and splice), cli/op (version and exit code) and base 006 (UTF-8, numeric,
+digest and JSON primitives). The scratch join selects reachable vendor
+declarations before the frozen types and group functions. No Rust body
+is needed for that build. The Rust adapter converts a completed diagnostic
+to the exact-diag carrier and owns the OS read. The first provenance
+integration filter passed 12 tests including ignored declarations.
+
+## Provenance and receipts
+
+The typed readers use base 006 pull events, storing offsets into the
+original document in an arena discarded at return. UTF-8 keys compare
+after unescaping. An ordinary query checks the entire element table
+before answering, even if an earlier key matched. Private Rust harness
+modules in scratch exercise the original bodies. File stamps and
+canonical paths are normalized *after* reading the Rust answer. The
+first receipt fixture used a symlinked path and got the correct
+different-app refusal. The harness now canonicalizes the input.
+
+K merges the sorted raw source and asset maps, converts invalid UTF-8
+to a SHA-256 identity, computes a two-pass ordered diff and appends the
+Wasm change last. Receipt output uses the exact step and option order.
+The K reader builds a typed field stream for the prior key, changes,
+URLs, Wasm digest and desktop product. It orders input rows by decoded
+key and replaces the previous entry on duplicate map keys. Fields borrow
+offsets in a caller-owned UTF-8 pool. The adapter copies the typed
+results into the caller's structs. It performs no serde decoding of the
+receipt. Rust still owns the URL continuity call and carries the pending
+publication between calls.
+
+The synchronous request machine uses the shared WebRequest and
+WebCompletion types. The caller retains the file contents and only
+retries the writer on a short buffer. A host failure after temporary
+file creation produces a release request. The K-only cancellation test
+invalidates the epoch and rejects a late response. The original Rust
+calls are synchronous and have no cancellation callback to compare.
+A test-only caller exercises eleven matching outcomes, including a
+missing output, wrong revision, missing app, wrong app, collision,
+unchanged original bytes, successful read-back, reuse of earlier inputs
+and removal on guard drop. The test verifies the real stamp, app, path
+and timer type before normalizing those volatile fields.
+
+The codec comparison covers both object and array representations of
+provenance and object representations of receipts. It misses typed
+rejection order, duplicate optional fields, ignored arbitrary-depth
+values and the positional receipt visitor. The separate [reproductions](repro/)
+remain red. There is no claim of general serde equivalence.
+
+## Site projection and boundaries
+
+The compiler's mapped opacity fixture runs once with publication omissions
+and once with session selection. The harness keeps the program's own
+lowered expressions, argument names, guard order and read lists. K emits
+the expression source and compares the whole string with Rust. For each
+node it compares the pre-candidate JSON object, including origins,
+position and optional session declaration, with the original site before
+the later candidate update. The candidate map and the final document
+metadata are still Rust. Style bits 57 and 166 were harvested using
+StyleId::from_bit. The private site writer consumes trusted JSON pieces
+from the table owner. Its validation of text and frame lengths does not
+make it an untrusted JSON ingress.
+
+The nested input fixture and extra paths expose component boundaries,
+leading dots, empty parents, exact: names and backslashes. Helpers for
+OS path components, host payload framing, schema traversal, admission,
+JS assembly and signed time fields live in this group. Contract and
+expression lowering have no compatible group boundary here. The temporary
+K helper for binding endpoints reads the line and byte column from a
+borrowed source. The adapter supplies the selected file. Windows drive
+prefixes and non-Unix host file identities were not integrated.
+
+## Verification on Update 4
+
+The 200-vector build passed 236 tests per arm. The subsequent replay
+added only tests, reaching 273 passes per arm including Wasm. The
+installed adapter independently matched 125 Rust results and eleven
+staging outcomes. Lean approved 754 of 1,479 native production sites.
+The Wasm test unit includes the replay and its constrained-arena copy.
+It received 2,520 approvals among 3,282 sites. The remaining 725 native
+and 762 Wasm sites include input-dependent token indices, output offsets
+and pool boundaries. They retain runtime checks. The corpus includes
+short buffers, truncated frames and rejected completions. No fuel was
+exhausted on the unchanged replays.
+
+## Differential evidence
+
+The Rust oracle produced 200 vector groups. The build fixture includes
+a missing range that becomes an explicit JSON null in the Rust result.
+The initial raw object copy omitted the field. The reader now reinserts
+it before returning the selected object. Additional cases check signed
+stamps, changed inputs, malformed escapes, control characters, surrogate
+pairs, missing line and column fields, a trailing comma, empty records,
+invalid UTF-8, unavailable buffers and all four directory words.
+
+Native generated inputs use seed 0x5eed. The independent example borrows
+the pinned Rust declarations and post-read code in scratch. One million
+lossy keys, one million provenance queries, one million receipt queries
+and one million compiler refusals matched. Compiler cases compare the
+actual Diagnostic against the original body on present, missing and
+invalid files. Receipt successes also compare the typed K field tape. The generator varies raw bytes, lengths,
+nested objects, key names, controls, Unicode, escaped characters, versions,
+numeric values, truncation, binary versus text tags and single-byte
+corruptions. A trial erroneously passed Some(app) to K and None to Rust,
+first differing on input 393. Both sides now skip this optional check
+in the generator. Fixed cases exercise the canonical app comparison.
+These distributions do not exhaust serde's grammar. Counts are by
+generated case and include repeated malformed prefixes.
+
+Nine unmodified provenance cases passed including the hourly example.
+The generated test binding logged 12,405 completed calls under their
+test thread names. The log checks that every case reached K. Separate
+native negative controls replace one generated entry at a time with an
+immediate default result. Each of the 32 controls is required to fail its
+own output assertion. The bindings in the linked suite never include the
+early-return switch. These checks cover the ABI. They cannot establish
+that every caller in a partially ported source file bypassed Rust.
+
+## Joining and compiler friction
+
+The 9d7587d8 assembly checks both dynamic needles with an explicit
+length guard. The interior-mismatch test fails if the needle is treated
+as an unconditional match. The full joined production text has no f32
+type or Slice[i64]. Its largest fixed array has 135 elements. No
+undeclared call, duplicate declaration or oversized Wasm frame was
+reported. The joined group checks independently of any Rust source.
+
+After merging 74a884c05 the lead supplies op, diag and host declarations.
+Only the private SHA-256 helpers and shared type imports remain in
+linked/private.lsrk. The lead join of embed, chunks, sanitize, facts,
+images, styles, draw and records checks with zero diagnostics across
+three modules. The 40-group graph and its 39-group control both stop
+at num_byte shared by modes and styles. See [the note for the lead](NOTES.md).
+
+Discarding host_write's boolean directly triggered LSR0105. The local
+unit writers bind it and rely on the sticky failure flag. Mutable slice
+parameters each require their own edit marker. Generated keyword
+arguments must follow declaration order. The Wasm runner uses the default
+laser_ exports and a fresh return slot in the instance's linear memory.
+
+## Other dependent trials
+
+The exploratory [session-web test output](oracle/failures/exact-session-web-trial.txt)
+shows six library tests passing and 62 failing. Browser setup reported a
+missing playwright-core module. The CLI run was interrupted during
+nested builds. The [session-verify trial](oracle/failures/exact-session-verify-trial.txt)
+had six failures including Notes fixtures, an inventory check and a
+retired boolean operator, plus rustdoc E0463. Neither trial counts as a
+completed dependent gate. The designated dependent is exact-sdui-server.
+
+## Mutation checks
+
+The grouped per-file [kmutate reports](mutations.json) use a fresh copy
+for each change. The latest run of each of the 16 implementation files
+accounts for 592 seeds. The runner refused 581. Eleven survive with the
+same result on the checked domain, explained in the
+[survivor ledger](mutation-survivors.tsv). These include the duplicate
+sticky failure check and comparisons that differ only for an impossible
+empty successful result. The writer bridge itself offered zero sites.
+
+Counts use kmutate's classification. A runner timeout on a nonterminating
+mutant is a nonzero command exit, counted as refused by kmutate, even
+when the outer tool reports zero timeouts. Some path and reader loop
+changes were stopped by the inner Node time limit. Do not interpret every
+refusal as an observed differing byte. Initial survivors led to tests
+for truncated frames, pool exhaustion, exact-fit buffers, invalid text,
+clock fields, URL lists, absent ranges, surrogate escapes, directory
+limits and sticky status on short returns. The new sweeps also exposed
+unchecked EOF messages, a completion after consumption, multi-scalar
+unquoting and receipt fields. To exercise row allocation refusal, one
+test generates a second copy of the active reader with a one-byte
+arena. This changes only the test build. The production reader uses a
+growing arena. The script rechecks the
+unmodified Wasm replay before each sweep. The [28 selected faults](seeds.json)
+also failed individually at the named Wasm assertions. The combined
+mutation replay checks the three Laser arms.
+
+## Whole-package comparison
+
+The [web log](oracle/failures/exact-static-web.txt) records 50 failed
+tests. The full command passed 1,034 cases and ignored 250 across 88
+targets including documentation. Counts take the last summary per Cargo
+target. A nested browser test launches another copy of std_site. Its
+failure is part of the enclosing test. The 50 top-level failures all
+occur in the lead's [unmodified control](../oracle/failures/stock-exact-static-web.txt)
+at the same panic locations. This comparison checks the target, test
+name and location. It gives no general equivalence guarantee.
+
+The failures include unavailable esbuild, unavailable loopback servers,
+Git input inventory in an archive without an index, old Contract boolean
+syntax, changed fixture expectations, publication hashes and byte ceilings.
+The source pin and expected outputs remain unchanged. The documentation test passed on
+this run. Earlier trials had E0463 on rustdoc. The
+[dependent log](oracle/failures/exact-sdui-server.txt) shows the only
+failing target in the final exact-sdui-server run. Thirty-nine tests
+passed, one failed and none were ignored. The demo's Chromium test fails
+at sdui/server/tests/sdui_demo_e2e.rs line 305 on the sandbox listener
+bind to 127.0.0.1. The Linux offline wrapper refuses Internet sockets
+before use. The earlier dependent rustdoc failure on exact_vector did
+not recur. The full command exits nonzero. No row meets rung 3.
+
+The final replay adds test-only boundary cases to the same production
+library. It checks the source, compiler, host, Rust version, vectors and
+native IR hash and compares the static archive with the installed copy
+before running the bypass controls. Full integration counts remain in
+evidence.json under their original commands.

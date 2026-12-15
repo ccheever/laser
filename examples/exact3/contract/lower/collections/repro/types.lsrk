@@ -1,0 +1,3 @@
+// contract/types/PLAN.md. These errors precede a lowerable generation.
+pub fn cl_col_repro_types(write: u32) -> u32:
+  return ct_collections_check_write(write)

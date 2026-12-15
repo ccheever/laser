@@ -525,3 +525,52 @@ fn private_byte_table_literals_round_trip_without_reinterpreting_escapes() {
     assert!(lower(&src.replace("Slice[u8]", "MutSlice[u8]")).is_err());
     assert!(lower(&src.replace("const DATA", "pub const DATA")).is_err());
 }
+
+// @ref LLP 0043.010#decision-for-this-trial — never format an exponent
+// into two expressions, even when the second one names a real local.
+#[test]
+fn numeric_tokens_survive_both_front_ends() {
+    for bad in [
+        "1e-9", "1e2", "1E+2", "1e+", "1e_1", "1_e2", "1e2_", "1e2foo", "1.0e2foo", "1.0e+",
+        "1.0e_2", "0b1e2", "12name",
+    ] {
+        let k = format!("// π\nfn f(e,e2,foo:u32) -> bool:\n  let x={bad}\n  return true\n");
+        let beam = format!("// π\nfn f(in e:u32) -> bool {{ let x={bad}\nreturn true }}");
+        for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+            let error = format(&k, layout).unwrap_err();
+            assert!(
+                error.contains("1.0e-9") && error.contains("line 3"),
+                "{bad} {error}"
+            );
+        }
+        let errors = crate::format_source(&beam).unwrap_err();
+        assert!(
+            errors.iter().any(|e| e.message.contains("1.0e-9")),
+            "{bad} {errors:?}"
+        );
+    }
+    for x in ["1.00E-0_9", "1.0000000596046448", "1.0e999", "1.0e-999"] {
+        let k = format!("// π\nfn f() -> f32:\n  return {x}\n");
+        let beam = lower(&k).unwrap();
+        let formatted = crate::format_source(&beam).unwrap();
+        assert!(formatted.contains(x));
+        assert_eq!(formatted, crate::format_source(&formatted).unwrap());
+        for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+            let f = format(&k, layout).unwrap();
+            assert!(f.contains(x));
+            assert_eq!(f, format(&f, layout).unwrap());
+        }
+    }
+    let s = "0..3 0x1e-2 1.e2 1.0e2..3 0b10";
+    let words: Vec<_> = crate::lex(s)
+        .into_iter()
+        .filter(|t| !t.kind.is_trivia())
+        .map(|t| t.text(s))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "0", "..", "3", "0x1e", "-", "2", "1", ".", "e2", "1.0e2", "..", "3", "0b10", ""
+        ]
+    );
+}

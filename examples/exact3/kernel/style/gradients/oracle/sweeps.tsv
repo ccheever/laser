@@ -1,0 +1,6 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+grammar.lsrk	40	36	0	4	3	1
+prelude.lsrk	40	39	0	1	1	0
+geometry.lsrk	40	35	0	5	4	1
+ramp.lsrk	40	35	0	5	2	3
+placed.lsrk	40	34	0	6	6	0

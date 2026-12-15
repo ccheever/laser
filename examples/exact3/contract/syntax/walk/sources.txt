@@ -1,0 +1,3 @@
+binds.lsrk
+walk.lsrk
+spans.lsrk

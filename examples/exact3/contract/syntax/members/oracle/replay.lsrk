@@ -1,0 +1,68 @@
+fn cs_mem_load(v: Slice[u8], pos, size: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var p=pos
+  for i in 0..<size:
+    dst[i]=v.read_u32_le(p)
+    p+=4
+  return p
+
+fn cs_mem_view_case(v: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let n=v.read_u32_le(4)
+  let a=v.read_u32_le(8)
+  let m=v.read_u32_le(12)
+  var nodes: FixedArray[u32, 3400]=fixed_new()
+  var attrs: FixedArray[u32, 2800]=fixed_new()
+  var stack: FixedArray[u32, 680]=fixed_new()
+  var keep: FixedArray[u32, 940]=fixed_new()
+  var marks: FixedArray[u32, 3760]=fixed_new()
+  let p=cs_mem_load(v:, pos: 16, size: n, edit dst: nodes.as_mut_slice())
+  let q=cs_mem_load(v:, pos: p, size: a, edit dst: attrs.as_mut_slice())
+  let text=v.tail(q+4*m+a/3)
+  let ns=nodes.as_slice()
+  let ax=attrs.as_slice()
+  let count=cs_take_marks(roots: v.read_u32_le(0), nodes: ns.take(n), attrs: ax.take(a), text:, edit stack: stack.as_mut_slice(), edit keep: keep.as_mut_slice(), edit marks: marks.as_mut_slice())
+  if count!=m/4: return false
+  for i in 0..<m:
+    if marks[i]!=v.read_u32_le(q+i*4): return false
+  let num=a/3
+  for i in 0..<num:
+    if keep[i]!=as_u32(v[q+4*m+i]): return false
+  return true
+
+fn cs_mem_row_case(v: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let t=v.read_u32_le(0)
+  let tag=v.read_u32_le(4)
+  let n=(v.len-8)/8
+  var f: FixedArray[u64, 12]=fixed_new()
+  var cells: FixedArray[u64, 13]=fixed_new()
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cur: FixedArray[u32, 2]=fixed_new()
+  cur[0]=1
+  cur[1]=1
+  cells[0]=44
+  rows[0]=23
+  for i in 0..<n:
+    f[i]=as_u64(v.read_u32_le(8+i*8))|(as_u64(v.read_u32_le(12+i*8))<<32)
+  let all=f.as_slice()
+  let id=cs_member_put(type_id: t, variant: tag, fields: all.take(n), edit cursor: cur.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())
+  if id!=1 or cur[0]!=2 or cur[1]!=n+1 or rows[0]!=23 or cells[0]!=44: return false
+  if rows[4]!=t or rows[5]!=tag or rows[6]!=1 or rows[7]!=n+1: return false
+  for i in 0..<n:
+    if cells[i+1]!=f[i]: return false
+  return true
+
+fn cs_mem_cases(blob: Slice[u8], views: bool) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<blob.len:
+    let width=blob.read_u32_le(i)
+    let rest=blob.tail(i+4)
+    let v=rest.take(width)
+    if views:
+      if not cs_mem_view_case(v): return false
+    else:
+      if not cs_mem_row_case(v): return false
+    i+=4+width
+  return true

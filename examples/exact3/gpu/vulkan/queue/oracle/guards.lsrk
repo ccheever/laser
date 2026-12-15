@@ -1,0 +1,17 @@
+pub fn test_short_gv_queue_reap() -> bool:
+	var q: FixedArray[u64, 7]=fixed_new()
+	return gv_queue_reap(edit q: q.as_mut_slice())==2
+
+pub fn test_short_gv_queue_faults() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_queue_faults(edit q: q.as_mut_slice())==1
+
+pub fn test_short_gv_queue_offscreen() -> bool:
+	var q: FixedArray[u64, 7]=fixed_new()
+	return gv_queue_offscreen(edit q: q.as_mut_slice())==4
+
+pub fn test_queue_shape() -> bool:
+	var short: FixedArray[u64, 8]=fixed_new()
+	var odd: FixedArray[u64, 9]=fixed_new()
+	short[2]=1
+	return gv_queue_reap(edit q: short.as_mut_slice())==2 and gv_queue_reap(edit q: odd.as_mut_slice())==2

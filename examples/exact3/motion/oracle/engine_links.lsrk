@@ -1,0 +1,55 @@
+fn motion_link_fixture(code: u32) -> MotionValue:
+	var v=motion_value_zero()
+	if code==1: v.x=1.0
+	if code==2: v.x=f64_from_bits(0x8000000000000000)
+	if code==3: v.y=1.0
+	if code==4: v.oklab=true
+	if code==5: v.x=f64_from_bits(0x7ff0000000000000)
+	if code==6: v.w=f64_from_bits(0x7ff8000000000000)
+	if code==7: v.z=0.25
+	if code==8: v.x=3.5
+	return v
+
+fn motion_link_case(r: Slice[u8]) -> u32:
+	if r[0]==0:
+		let mode=as_u32(r[1])
+		let n=as_u32(r[2])
+		var dst: FixedArray[u8,32]=fixed_new()
+		let w=motion_engine_links_fmt(mode:, edit dst: dst.as_mut_slice())
+		if w.status!=0 or w.end!=n: return 0
+		for i in 0..<n:
+			if dst[i]!=r[i+3]: return 0
+		for op in 0..<27:
+			if motion_engine_links_dispatch(mode:, op:)!=as_u32(r[3+n+op]): return 0
+		let e=motion_engine_linked(mode)
+		if e.links!=mode or e.now!=0.0 or e.shown!=0.0 or e.start_on_frame or e.still or e.dark: return 0
+		return 30+n
+	if r[0]==1:
+		let v=motion_link_fixture(as_u32(r[2]))
+		let vel=motion_link_fixture(as_u32(r[3]))
+		let old=motion_link_fixture(as_u32(r[4]))
+		let answer=motion_engine_settle_observe(p: as_u32(r[1]), v:, velocity: vel, prior: old, moving: r[3]!=255, observed: r[4]!=255)
+		if answer!=as_u32(r[5]): return 0
+		return 6
+	if r[0]==2:
+		let now=f64_from_bits(r.read_u64_le(1))
+		let after=motion_engine_settle_advance(now:, next: f64_from_bits(r.read_u64_le(9)))
+		if after.present!=(r[17]==0): return 0
+		var t=now
+		if after.present: t=after.value
+		else if after.value!=u32_to_f64(as_u32(r[17])): return 0
+		if f64_to_bits(t)!=r.read_u64_le(18): return 0
+		return 26
+	return 0
+
+@export_abi
+pub fn test_motion_engine_links() -> bool:
+	facets no_gc, fuel
+	let data=MOTION_ENGINE_LINKS_VECTORS
+	var p=0
+	while p<data.len:
+		let size=motion_link_case(data.tail(p))
+		if size==0: return false
+		p+=size
+	let e=motion_engine_default()
+	return p==data.len and e.links==MOTION_ENGINE_LINKS_ALL

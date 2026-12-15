@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+book.lsrk	9	1	live	false	refused	1	if live: return 1
+book.lsrk	21	1	or	and	refused	1	if tag==2 or tag==3: return list
+book.lsrk	21	1	==	!=	refused	1	if tag==2 or tag==3: return list
+book.lsrk	21	1	tag==2 or tag==3	false	refused	2	if tag==2 or tag==3: return list
+book.lsrk	32	1	tag<6	true	refused	1	if tag<6: return false
+book.lsrk	38	1	>	>=	SURVIVED	1	if nc>4294967295-nh: return false
+book.lsrk	66	1	is_http	true	refused	1	if is_http:
+book.lsrk	70	1	or	and	refused	2	if i<early or (newest and i>=repeats and i+1<total):
+book.lsrk	75	1	true	false	refused	1	return true
+book.lsrk	84	1	rows.len>first	false	refused	1	while rows.len>first: rows.pop()
+book.lsrk	90	1	or	and	refused	3	if not slot.linked or next==CD_NONE or slot.current==next: return CD_NONE
+book.lsrk	99	1	dst.len<32	false	SURVIVED	1	if dst.len<32: return false

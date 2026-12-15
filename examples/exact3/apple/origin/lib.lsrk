@@ -1,0 +1,47 @@
+// A reader tag in the low byte, collection mask in the second byte,
+// projected writer in bit 16. Account decoration changes only the reader.
+@export_abi
+pub fn ao_product(projected, stamps: bool) -> u32:
+	if stamps: return 0x12801
+	if projected: return 0x10801
+	return 0
+
+@export_abi
+pub fn ao_account(projected: bool) -> u32:
+	if projected: return 3
+	return 2
+
+@export_abi
+pub fn ao_registry(flags, action: u32) -> u32:
+	return apple_links_select(flags:, action:, preferences: false)
+
+// Preserve refusal order. Selection or archive disagreement hides any
+// missing typed links. An accepted product must still pass link admission.
+@export_abi
+pub fn ao_start(selected: bool, bound, expected: u32, archive: bool) -> bool:
+	if not selected: return false
+	let clock=eo_from_bits(bound)
+	return eo_unbits(bound)==expected and clock.wake==archive
+
+@export_abi
+pub fn ao_draw(status: i32) -> bool:
+	return status==0
+
+// Clock entries occupy the low three bits. The linked archive independently
+// selects whether the wake entry exists. Bit 4 is open_at_creation.
+@export_abi
+pub fn ao_bind(bits: u32, timer: bool) -> u32:
+	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
+	if timer: word=word|8
+	return word
+
+// One styled creation, then install the selected row-pair callback even
+// when the pointer is absent. Never publish a half-configured engine.
+@export_abi
+pub fn ao_style(previous: u32, ok: bool) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		if not ok: return 4
+		return 2
+	if previous==2: return 3
+	return 99

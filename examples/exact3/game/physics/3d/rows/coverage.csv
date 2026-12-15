@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/solver/row.rs,559,src,complete,2,point.lsrk locate.lsrk solve.lsrk ../types.lsrk,K owns scalar operations and endpoint loan refusals. Caller gathers and publishes the endpoints. Pack scheduling belongs to solver.
+game/physics/3d/tests/constraints.rs,286,test,untouched,0,,Original scene tests exercise K scalar methods. Rust can also dispatch packed contacts.
+game/physics/3d/tests/unit/relax.rs,100,test,replayed,1,point.lsrk locate.lsrk solve.lsrk,All four unmodified unit cases ran with the scalar projection. Full scenario coverage remains open.
+game/physics/3d/tests/unit/held.rs,166,test,replayed,1,point.lsrk locate.lsrk solve.lsrk,All four unmodified unit cases ran with the scalar projection. Full scenario coverage remains open.
+game/physics/3d/tests/unit/support.rs,226,test,untouched,0,,Original scene tests exercise K scalar methods. Rust can also dispatch packed contacts.
+game/physics/3d/tests/stacks.rs,58,test,untouched,0,,Original scene tests exercise K scalar methods. Rust can also dispatch packed contacts.
+game/physics/3d/tests/common/top_load.rs,80,test,untouched,0,,Original scene tests exercise K scalar methods. Rust can also dispatch packed contacts.

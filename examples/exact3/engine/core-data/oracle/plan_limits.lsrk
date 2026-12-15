@@ -1,0 +1,123 @@
+pub fn test_cd_type_pair_graphs() -> bool:
+	var t: FixedArray[u32, 24]=fixed_new()
+	var f: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<4: t[i*6+2]=CD_NONE
+	t[0]=6
+	t[6]=6
+	t[4]=2
+	t[10]=2
+	t[9]=2
+	f[1]=2
+	f[3]=2
+	f[5]=3
+	f[7]=3
+	if not cd_same_type(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1): return false
+	t[18]=1
+	if cd_same_type(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1): return false
+	t[18]=0
+	f[4]=1
+	if cd_same_type(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1): return false
+	f[4]=0
+	t[2]=2
+	if cd_same_type(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1): return false
+	t[8]=3
+	if not cd_same_type(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1): return false
+	if cd_same_type(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 4): return false
+	return true
+
+pub fn test_cd_plan_extents() -> bool:
+	var t: FixedArray[u32, 84]=fixed_new()
+	var f: FixedArray[u32, 52]=fixed_new()
+	for i in 0..<14:
+		t[i*6]=6
+		t[i*6+2]=CD_NONE
+		if i<13:
+			t[i*6+3]=i*2
+			t[i*6+4]=2
+			f[i*4+1]=i+1
+			f[i*4+3]=i+1
+	if cd_stand_in_fits(types: t.as_slice(), fields: f.as_slice(), root: 0): return false
+	if not cd_stand_in_fits(types: t.as_slice(), fields: f.as_slice(), root: 2): return false
+	t[0]=5
+	t[2]=1
+	t[4]=0
+	if not cd_stand_in_fits(types: t.as_slice(), fields: f.as_slice(), root: 0): return false
+	t[12*6+4]=0
+	if cd_stand_in_fits(types: t.as_slice().take(83), fields: f.as_slice(), root: 12): return false
+	if cd_stand_in_fits(types: t.as_slice(), fields: f.as_slice().take(51), root: 13): return false
+	if cd_stand_in_fits(types: t.as_slice(), fields: f.as_slice(), root: 14): return false
+	t[2]=14
+	return not cd_stand_in_fits(types: t.as_slice(), fields: f.as_slice(), root: 0)
+
+pub fn test_cd_type_budget() -> bool:
+	var t: FixedArray[u32, 12]=fixed_new()
+	var f: FixedArray[u32, 2]=fixed_new()
+	t[2]=1
+	t[8]=CD_NONE
+	if cd_stand_in_fits_limited(types: t.as_slice(), fields: f.as_slice(), root: 0, budget: 8): return false
+	if cd_same_type_limited(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1, budget: 1): return false
+	t[2]=CD_NONE
+	t[4]=1
+	t[10]=1
+	if not cd_same_type_limited(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1, budget: 8): return false
+	t[4]=0
+	t[10]=0
+	t[2]=0
+	t[8]=1
+	if not cd_same_type_limited(types: t.as_slice(), fields: f.as_slice(), a: 0, b: 1, budget: 8): return false
+	return not cd_conforms_limited(s: b"\x03", types: t.as_slice(), fields: f.as_slice(), names: b"\x00\x00\x00\x00", root: 0, budget: 1)
+
+pub fn test_cd_emit_guards() -> bool:
+	var t: FixedArray[u32, 6]=fixed_new()
+	var f: FixedArray[u32, 2]=fixed_new()
+	var r: FixedArray[u32, 4]=fixed_new()
+	let names=b"\x00\x00\x00\x00"
+	t[2]=CD_NONE
+	if cd_stand_in_fits(types: t.as_slice().take(5), fields: f.as_slice(), root: 0): return false
+	if cd_has_kept_declared(r.as_slice()): return false
+	r[2]=5
+	if not cd_has_kept_declared(r.as_slice()): return false
+	var places: Arena[u32]=arena_new(0)
+	if not places.push(0): return false
+	var stack: Arena[CdDecode]=arena_new(12)
+	if not stack.push(CdDecode(ty: 0, node: 0, depth: 0)): return false
+	var w=ce_writer(1024)
+	var dst: FixedArray[u8, 100]=fixed_new()
+	var size: u64=4294967291
+	if not cd_type_step(types: t.as_slice(), fields: f.as_slice(), names:, edit places:, edit stack:, edit size:, edit dst: dst.as_mut_slice(), edit w:): return false
+	if size!=4294967295 or places.at(0)!=4294967292: return false
+	if cd_type_step(types: t.as_slice(), fields: f.as_slice(), names:, edit places:, edit stack:, edit size:, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not stack.push(CdDecode(ty: 0, node: 1, depth: 0)): return false
+	t[4]=1
+	size=0
+	if cd_type_step(types: t.as_slice(), fields: f.as_slice(), names:, edit places:, edit stack:, edit size:, edit dst: dst.as_mut_slice(), edit w:): return false
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	var small: FixedArray[u8, 9]=fixed_new()
+	w=ce_writer(1024)
+	places[0]=0
+	stack.clear()
+	if not stack.push(CdDecode(ty: 0, node: 0, depth: 0)): return false
+	if cd_type_step(types: t.as_slice(), fields: f.as_slice(), names:, edit places:, edit stack:, edit size:, edit dst: small.as_mut_slice(), edit w:): return false
+	w=ce_writer(1024)
+	if cd_pairs(names:, pairs: f.as_slice(), edit dst: tiny.as_mut_slice(), edit w:): return false
+	return cd_type_print(types: t.as_slice(), fields: f.as_slice(), roots: f.as_slice(), names:, edit dst: small.as_mut_slice())==0
+
+pub fn test_cd_request_sizes() -> bool:
+	let names=b"\x00\x00\x00\x00"
+	let arguments=b"\x06\x00\x00\x00\x00"
+	var ids: FixedArray[u32, 7]=fixed_new()
+	let empty=ids.as_slice().take(0)
+	let root=ids.as_slice().take(1)
+	var t: FixedArray[u32, 6]=fixed_new()
+	t[2]=CD_NONE
+	var printed: FixedArray[u8, 64]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var wire: FixedArray[u8, 128]=fixed_new()
+	var small: FixedArray[u8, 5]=fixed_new()
+	var short: FixedArray[u8, 50]=fixed_new()
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	if cd_request_key(names:, declaration: ids.as_slice(), params: empty, headers: empty, types: t.as_slice(), fields: empty, roots: empty, arguments:, account: b"", edit printed: printed.as_mut_slice(), edit wire: wire.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if cd_request_key(names:, declaration: ids.as_slice(), params: empty, headers: empty, types: t.as_slice(), fields: empty, roots: root, arguments:, account: b"", edit printed: tiny.as_mut_slice(), edit wire: wire.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if cd_request_key(names:, declaration: ids.as_slice(), params: empty, headers: empty, types: t.as_slice(), fields: empty, roots: root, arguments:, account: b"", edit printed: printed.as_mut_slice(), edit wire: small.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if cd_request_key(names:, declaration: ids.as_slice(), params: empty, headers: empty, types: t.as_slice(), fields: empty, roots: root, arguments:, account: b"", edit printed: printed.as_mut_slice(), edit wire: short.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	return cd_request_key(names:, declaration: ids.as_slice(), params: empty, headers: empty, types: t.as_slice(), fields: empty, roots: root, arguments:, account: b"", edit printed: printed.as_mut_slice(), edit wire: wire.as_mut_slice(), edit key: key.as_mut_slice())

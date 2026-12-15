@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+corpus.lsrk	2	1	and	or	refused	13	if x>=65 and x<=90: return x+32
+corpus.lsrk	8	1	base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len)	false	SURVIVED	16	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+corpus.lsrk	18	1	j==q.len	true	timeout	40	if j==q.len:
+corpus.lsrk	35	1	i<n	false	refused	10	while i<n:
+corpus.lsrk	46	1	i==n	false	refused	11	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	53	1	!=	==	refused	16	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	53	1	s.len<3 or base_validate(s)!=as_u64(s.len)	false	refused	14	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	55	1	or	and	SURVIVED	15	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
+corpus.lsrk	66	1	not	(removed)	refused	18	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	!=	==	refused	15	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	96	1	n==0	true	refused	19	if n==0:
+corpus.lsrk	98	1	>=	>	refused	19	while end>=3:
+corpus.lsrk	104	1	<	<=	refused	2	for i in 0..<n:
+corpus.lsrk	112	1	ta==tz	true	refused	9	if ta==tz:
+corpus.lsrk	133	1	!=	==	refused	13	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	1	!=	==	refused	17	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	136	1	keys[a+i]!=keys[b+i]	true	refused	21	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	137	1	n<m	false	SURVIVED	13	if n<m: return true
+corpus.lsrk	137	1	n<m	true	refused	18	if n<m: return true
+corpus.lsrk	138	1	<	<=	refused	14	return base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))<0
+corpus.lsrk	144	1	false	true	refused	15	if n>order.len: return false
+corpus.lsrk	144	1	n>order.len	false	refused	18	if n>order.len: return false
+corpus.lsrk	169	1	==	!=	refused	19	if hits==0: return 0xffffffffffffffff
+corpus.lsrk	182	1	==	!=	SURVIVED	16	if as_u32(rank[i]>>32)==bucket:
+corpus.lsrk	183	1	n>=120	true	refused	10	if n>=120: return n
+corpus.lsrk	183	1	n>=120	false	refused	14	if n>=120: return n
+corpus.lsrk	192	1	parent	true	refused	15	if parent: return 2
+corpus.lsrk	208	1	result!=1	false	refused	14	if result!=1: return 8
+corpus.lsrk	211	1	result==0	true	refused	16	if result==0: return 7
+corpus.lsrk	214	1	step==3	true	refused	18	if step==3:
+corpus.lsrk	215	1	and	or	refused	12	if result==1 and llp_scan(s: name): return 4
+corpus.lsrk	218	1	result==1	false	refused	7	if result==1: return 5
+corpus.lsrk	220	1	==	!=	refused	17	if step==5 or step==6: return 2
+corpus.lsrk	220	1	or	and	refused	8	if step==5 or step==6: return 2
+corpus.lsrk	229	1	<	<=	refused	11	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	230	1	>	>=	SURVIVED	9	if kp>keys.len or np>names.len: return false
+corpus.lsrk	230	1	or	and	refused	16	if kp>keys.len or np>names.len: return false
+corpus.lsrk	231	1	>	>=	refused	13	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	231	1	false	true	SURVIVED	16	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	240	1	true	false	refused	8	return true

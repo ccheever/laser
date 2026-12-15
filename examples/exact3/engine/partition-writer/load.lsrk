@@ -1,0 +1,88 @@
+// Inputs in x are saved?, id, page, next, named?, id, page, final,
+// token?, live, row comparison (0 pending, 1 different, 2 equal, 3 error).
+// Words 11..14 hold the returned checkpoint and acknowledged sequence.
+// Row comparison is a request because encoding a row itself can fail.
+@export_abi
+pub fn pw_advance(edit x: Slice[u64]) -> u32:
+	let reload=x[6]==1 and x[4]==0
+	var id: u64=1
+	if x[0]==0:
+		if not reload: return 3
+	else:
+		let same=x[4]!=0 and x[5]==x[1]
+		let first=reload or (x[6]==1 and same)
+		let retry=x[2]==x[6] and (same or first)
+		if retry:
+			if x[4]!=0 or x[3]!=x[7]:
+				if x[10]==0: return 7
+				if x[10]==3: return 8
+				if x[10]==2:
+					x[11]=x[1]
+					x[12]=x[2]
+					x[13]=x[3]
+					return 1
+			if same or (x[9]!=0 and x[3]!=0): return 4
+		id=x[1]
+		if x[3]==0:
+			if not reload: return 3
+			if id==18446744073709551615: return 5
+			id+=1
+		else:
+			let follows=x[2]+1==x[6]
+			let staged=same and id>1 and x[6]<x[2]
+			if not ((first and x[9]==0) or (same and x[9]!=0 and follows) or staged): return 3
+	if x[7]==x[8]: return 6
+	x[11]=id
+	x[12]=x[6]
+	x[13]=1-x[7]
+	return 2
+
+@export_abi
+pub fn pw_ack(edit x: Slice[u64], seq: u64) -> u32:
+	x[13]=1-x[13]
+	x[14]=seq
+	return 0
+
+@export_abi
+pub fn pw_rows(wire,digest: Slice[u8]) -> u64:
+	if col_matches_rows(wire:,rows: digest): return 2
+	return 1
+
+// A checkpoint hashes the concatenation of the rows. A single borrowed
+// Wire buffer can be released before asking the collection for the next.
+// state holds total bytes followed by eight chaining words. tail holds
+// the last incomplete block. The host can split a row at any byte.
+@export_abi
+pub fn pw_feed(edit state: Slice[u64], edit tail: Slice[u8], wire,digest: Slice[u8], finish: bool) -> u64:
+	facets fuel
+	let prior=state[0]
+	if finish and prior==0: return pw_rows(wire:,digest:)
+	var h=base_sha256_init_state()
+	var block: FixedArray[u8,64]=fixed_new()
+	if prior!=0:
+		for i in 0..<8: h[i]=as_u32(state[i+1])
+	var used=as_u32(prior&63)
+	for i in 0..<used: block[i]=tail[i]
+	for i in 0..<wire.len:
+		block[used]=wire[i]
+		used+=1
+		if used==64:
+			let full=base_sha256_compress(edit h:,block:)
+			used=0
+	let total=prior+%as_u64(wire.len)
+	if not finish:
+		state[0]=total
+		for i in 0..<8: state[i+1]=as_u64(h[i])
+		for i in 0..<used: tail[i]=block[i]
+		return 0
+	block[used]=128
+	for i in used+1..<64: block[i]=0
+	if used>=56:
+		let next=base_sha256_compress(edit h:,block:)
+		for i in 0..<56: block[i]=0
+	let _=base_pad256(edit block:,size: total)
+	let last=base_sha256_compress(edit h:,block:)
+	var hash: FixedArray[u8,32]=fixed_new()
+	for i in 0..<32: hash[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+	if col_eq(a: digest,b: hash.as_slice()): return 2
+	return 1

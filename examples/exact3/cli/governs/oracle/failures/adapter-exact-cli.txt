@@ -1,0 +1,61 @@
+---- every_cli_id_is_produced_by_its_fixture stdout ----
+thread 'every_cli_id_is_produced_by_its_fixture' panicked at cli/tests/fixtures.rs:237:5:
+
+push.evolution-refused: the CLI produces
+{
+  "id": "push.evolution-refused",
+  "class": "finding",
+  "severity": "error",
+  "message": "The candidate failed the compatibility check: RequiresStagedRecovery { surface: \"byte_store\", recovery_max_reader: 1, candidate_written: 2 }",
+  "range": null,
+  "lost": null,
+  "expected": null,
+  "actual": null,
+  "related": [],
+  "host_fact": null,
+  "fixes": [
+    {
+      "title": "Show OTA check options",
+      "applicability": "none",
+      "action": {
+        "kind": "command",
+        "argv": [
+          "exact",
+          "help",
+          "push"
+        ]
+      }
+    }
+  ],
+  "doc": "diag/REFERENCE.md#push.evolution-refused",
+  "consequences": []
+}
+but record.json holds
+{
+  "id": "push.evolution-refused",
+  "class": "finding",
+  "severity": "error",
+  "message": "The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \"byte_store\", recovery_max_reader: 1, candidate_written: 2 }",
+  "range": null,
+  "lost": null,
+  "expected": null,
+  "actual": null,
+  "related": [],
+  "host_fact": null,
+  "fixes": [
+    {
+      "title": "Show OTA check options",
+      "applicability": "none",
+      "action": {
+        "kind": "command",
+        "argv": [
+          "exact",
+          "help",
+          "push"
+        ]
+      }
+    }
+  ],
+  "doc": "diag/REFERENCE.md#push.evolution-refused",
+  "consequences": []
+}

@@ -1,0 +1,15 @@
+file	line	was	became	reason
+scalar.lsrk	54	-	+	For inline indices 8 through 13 the shift increases by 128. K masks the u64 shift count with 63, and neither calculation overflows.
+scalar.lsrk	60	-	+	The same 128-bit difference in the read shift vanishes modulo 64 for every legal byte index.
+projections.lsrk	43	or	and	Only stale nonzero text and zero item keys bypass the early return. Retain, release, count and length all check liveness independently and return zero for those keys. Reject already returns zero.
+projections.lsrk	53	items	false	Every live item key is nonzero. The string and item counters both call plan_values_count for nonzero keys. Zero item keys are rejected first.
+shape.lsrk	81	node.index==0	true	Only parent frames previously accepted at index zero are revisited. Their value, type and list maximum are immutable. Repeating those pure checks cannot change the verdict.
+value.lsrk	29	t==0	false	Numbers then reach the final mix with seed t+1, exactly 1 for t zero, and the same payload.
+variants.lsrk	29	plan_value_is_str(v)	true	For other tags plan_value_str_identity returns the initial zero, and the two inner text cases both skip the payload update.
+variants.lsrk	72	tag==255	false	The only additional input is the invalid descriptor. Its span is empty and release returns false without touching slots, returning the same refusal.
+num_decimal.lsrk	97	<	<=	At equality the assignment sets e to its existing minimum value.
+num_decimal.lsrk	98	<	<=	For e zero either branch shifts by zero. num_shift preserves every word and the live word count.
+num_decimal.lsrk	328	>=	>	At scale -27 the shortcut sends both ambiguous rounding positions to exact division already. Using that fallback throughout preserves the bits and status. See ../../num/AUDIT-RESPONSE.md on decimal line 328.
+num_digits.lsrk	55	<	<=	For factor zero the second conjunct is false because the remainder is zero.
+num_digits.lsrk	111	digits==limit	false	A carry past all nines would require the upper rounding interval to admit the next power of ten. The initial num_high comparison has already advanced the point for that case, including equality at an inclusive endpoint.
+num_text.lsrk	58	>	>=	At equality places already equals frac and the assignment leaves it unchanged.

@@ -1,0 +1,51 @@
+// scroll_alignment.rs, direction. Fastest axis last.
+@export_abi
+pub fn lc_flex_direction(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// scroll_alignment.rs, main. Fastest axis last.
+@export_abi
+pub fn lc_flex_main(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=84 or row.len<3: return false
+	row[0]=as_i32((index/21))
+	row[1]=as_i32((index/3)%7)
+	row[2]=1
+	if index%3==1: row[2]=64
+	if index%3==2: row[2]=2877
+	return true
+
+// scroll_alignment.rs, cross. Fastest axis last.
+@export_abi
+pub fn lc_flex_cross(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=9 or row.len<2: return false
+	row[0]=as_i32((index/3))
+	row[1]=1
+	if index%3==1: row[1]=64
+	if index%3==2: row[1]=2877
+	return true
+
+// scroll_alignment.rs, wrap. Fastest axis last.
+@export_abi
+pub fn lc_flex_wrap(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// scroll_alignment.rs, justify. Fastest axis last.
+@export_abi
+pub fn lc_flex_justify(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=9 or row.len<2: return false
+	row[0]=as_i32((index/3))
+	row[1]=1
+	if index%3==1: row[1]=64
+	if index%3==2: row[1]=2877
+	return true
+
+// scroll_alignment.rs, nested. Fastest axis last.
+@export_abi
+pub fn lc_flex_nested(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true

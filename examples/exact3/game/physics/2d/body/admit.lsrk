@@ -1,0 +1,50 @@
+// First refusal in Body::read order. Codes 1..3 match p2_planar.
+// 4 missing transform, 5 parented, 6 negative coefficient,
+// 7 reserved flags, 8 unsupported body, 9 invalid target.
+fn p2_read_status(present, parented: bool, pose: GMPose, r: P2Columns, target: GMPose) -> u32:
+	let zero: f32=0.0
+	if not present: return 4
+	let status=p2_planar(pose)
+	if status!=0: return status
+	if parented: return 5
+	if not gm_finite(r.inverse): return 1
+	if r.inverse<zero: return 6
+	if not gm_finite(r.inertia): return 1
+	if r.inertia<zero: return 6
+	if not gm_finite(r.linear_damping): return 1
+	if r.linear_damping<zero: return 6
+	if not gm_finite(r.angular_damping): return 1
+	if r.angular_damping<zero: return 6
+	if not gm_finite(r.gravity) or not gm_finite(r.torque) or not gm_finite(r.spin): return 1
+	if not p2_finite(r.v) or not p2_finite(r.force) or not p2_finite(r.centre): return 1
+	if r.reserved0!=0 or r.reserved1!=0 or (r.flags&0xfffe)!=0: return 7
+	if r.kind>2 or (r.ccd&0x7f)>1 or (r.kind==2 and r.inverse<=zero): return 8
+	if r.active==0: return 0
+	if r.active!=1 or r.kind!=1: return 9
+	return p2_planar(target)
+
+pub fn p2_read(present, parented: bool, pose: GMPose, r: P2Columns, target: GMPose, dt: f32) -> P2Read:
+	facets fuel
+	let zero: f32=0.0
+	let two: f32=2.0
+	let status=p2_read_status(present:, parented:, pose:, r:, target:)
+	let empty=gm_v2_zero()
+	if status!=0:
+		let initial=P2Motion(origin: empty, q: gm_identity(), p: empty, rot: empty, v: empty, spin: zero)
+		return P2Read(status:, motion: initial, mass: zero, inertia: zero, prescribed: empty)
+	let dynamic=r.kind==2
+	var mass=zero
+	var inertia=zero
+	if dynamic:
+		mass=r.inverse
+		inertia=r.inertia
+	let origin=p2_zero(p2_xy(pose.t))
+	let q=p2_canonical(pose.q)
+	var motion=p2_sync(origin:, q:, centre: r.centre, linear: r.v, angular: r.spin, dynamic:, turns: inertia>zero)
+	var prescribed=empty
+	if r.active==1:
+		let turn=p2_canonical(gm_q_mul(a: p2_canonical(target.q), b: gm_q_inverse(q)))
+		motion.spin=two*gm_atan2(y: turn.z, x: turn.w)/dt
+		prescribed=gm_v2_div(a: gm_v2_sub(a: p2_zero(p2_xy(target.t)), b: origin), k: dt)
+		motion.v=p2_carrier(prescribed:, at: motion.p, origin:, spin: motion.spin)
+	return P2Read(status:, motion:, mass:, inertia:, prescribed:)

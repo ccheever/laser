@@ -1,0 +1,45 @@
+file	line	class	was	became	result	seconds	source
+canonical.lsrk	6	2	+	-	refused	1	var need=as_u64(core)+1
+canonical.lsrk	6	3	1	0	refused	1	var need=as_u64(core)+1
+canonical.lsrk	6	3	1	2	refused	1	var need=as_u64(core)+1
+canonical.lsrk	7	1	present	false	refused	3	if present: need=need+8+as_u64(key.len)
+canonical.lsrk	7	1	present	true	refused	1	if present: need=need+8+as_u64(key.len)
+canonical.lsrk	7	2	+	-	refused	1	if present: need=need+8+as_u64(key.len)
+canonical.lsrk	7	2	+	-	refused	1	if present: need=need+8+as_u64(key.len)
+canonical.lsrk	7	3	8	9	refused	1	if present: need=need+8+as_u64(key.len)
+canonical.lsrk	7	3	8	7	refused	1	if present: need=need+8+as_u64(key.len)
+canonical.lsrk	8	1	<	<=	refused	1	if digest.len<32: return 0
+canonical.lsrk	8	1	digest.len<32	false	refused	1	if digest.len<32: return 0
+canonical.lsrk	8	1	digest.len<32	true	refused	1	if digest.len<32: return 0
+canonical.lsrk	8	3	32	33	refused	2	if digest.len<32: return 0
+canonical.lsrk	8	3	32	31	refused	1	if digest.len<32: return 0
+canonical.lsrk	8	3	0	1	refused	1	if digest.len<32: return 0
+canonical.lsrk	9	1	need>as_u64(bytes.len)	false	refused	2	if need>as_u64(bytes.len): return need
+canonical.lsrk	9	1	>	>=	refused	1	if need>as_u64(bytes.len): return need
+canonical.lsrk	9	1	need>as_u64(bytes.len)	true	refused	3	if need>as_u64(bytes.len): return need
+canonical.lsrk	10	1	present	true	refused	1	if present:
+canonical.lsrk	10	1	present	false	refused	1	if present:
+canonical.lsrk	11	3	1	2	refused	1	bytes[core]=1
+canonical.lsrk	11	3	1	0	refused	1	bytes[core]=1
+canonical.lsrk	12	1	<	<=	refused	0	for i in 0..<8:
+canonical.lsrk	12	3	8	9	refused	1	for i in 0..<8:
+canonical.lsrk	12	3	8	7	refused	1	for i in 0..<8:
+canonical.lsrk	13	2	+	-	refused	1	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	13	2	>>	<<	refused	1	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	13	2	+	-	refused	3	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	13	3	1	2	refused	1	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	13	3	1	0	refused	1	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	13	3	8	9	refused	1	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	13	3	8	7	refused	1	bytes[core+1+i]=as_u8(as_u64(key.len)>>(i*8))
+canonical.lsrk	14	1	<	<=	refused	0	for i in 0..<key.len:
+canonical.lsrk	15	2	+	-	refused	1	bytes[core+9+i]=key[i]
+canonical.lsrk	15	2	+	-	refused	1	bytes[core+9+i]=key[i]
+canonical.lsrk	15	3	9	8	refused	1	bytes[core+9+i]=key[i]
+canonical.lsrk	15	3	9	10	refused	1	bytes[core+9+i]=key[i]
+canonical.lsrk	17	3	0	1	refused	2	bytes[core]=0
+canonical.lsrk	18	1	force	false	refused	2	if force:
+canonical.lsrk	18	1	force	true	refused	1	if force:
+canonical.lsrk	19	1	<	<=	refused	0	for i in 0..<32: digest[i]=0
+canonical.lsrk	19	3	32	31	refused	1	for i in 0..<32: digest[i]=0
+canonical.lsrk	19	3	0	1	refused	1	for i in 0..<32: digest[i]=0
+canonical.lsrk	19	3	32	33	refused	3	for i in 0..<32: digest[i]=0

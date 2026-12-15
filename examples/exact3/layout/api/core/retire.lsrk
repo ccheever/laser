@@ -1,0 +1,76 @@
+// The sparse directory has one leaf per key and a branch per split.
+// Chunks are 256 entries. The dense ring contains gaps while earlier pages live.
+fn la_pg_sparse_entries(meta: Slice[u64]) -> u64:
+	facets no_gc
+	if meta.len<LA_PG_HEADER or meta[LA_PG_SPARSE]==0: return 0
+	return (meta[LA_PG_SPARSE]<<1)-1
+
+fn la_pg_dense_count(meta: Slice[u64]) -> u64:
+	facets no_gc
+	if meta.len<LA_PG_HEADER: return 0
+	return ((meta[LA_PG_END]+255)>>8)-meta[LA_PG_BASE]
+
+fn la_pg_sparse_count(meta: Slice[u64]) -> u64:
+	facets no_gc
+	return (la_pg_sparse_entries(meta)+255)>>8
+
+// The caller relinquishes the index after this call. The last two words
+// give the release mode (0 done, 1 plain pages, 2 owned slots) and count.
+// Submit the directory holds in order before submitting any payload hold.
+@export_abi
+fn la_pages_retire(meta: Slice[u64], needs_drop: u32, edit reply: Slice[u64]) -> u32:
+	facets no_gc
+	if reply.len<4: return 1
+	reply[0]=la_pg_dense_count(meta)
+	reply[1]=la_pg_sparse_count(meta)
+	reply[2]=0
+	reply[3]=0
+	if not la_pages_is_empty(meta):
+		reply[3]=meta[LA_PG_PAGES]
+		reply[2]=1
+		if needs_drop!=0: reply[2]=2
+	return 0
+
+// A release step yields 0 at exhaustion, 1 for a hole or a whole plain
+// page, or a tagged handle whose owner must now drop exactly that value.
+@export_abi
+fn la_pages_release(edit meta: Slice[u64], pool: Slice[u64], mode: u32) -> u64:
+	facets no_gc
+	if mode>2: return LA_PAGE_LIMIT
+	if mode==0 or meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]==0: return 0
+	let last=meta[LA_PG_PAGES]-1
+	let page=la_pg_record(as_u32(last))
+	if mode==1:
+		meta[LA_PG_LIVE]=meta[LA_PG_LIVE]-(meta[page+3]>>32)
+		meta[LA_PG_PAGES]=last
+		return 1
+	let at=as_u32(meta[page+3])-1
+	meta[page+3]=meta[page+3]-1
+	if at==0: meta[LA_PG_PAGES]=last
+	let value=pool[as_u32(meta[page+2])+at]
+	if value==0: return 1
+	meta[LA_PG_LIVE]=meta[LA_PG_LIVE]-1
+	return value
+
+// Diagnostic projections used by the unmodified private directory tests.
+@export_abi
+fn la_pages_directory(meta: Slice[u64], edit reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reply.len<7: return 1
+	for i in 0..<7: reply[i]=0
+	if meta.len<LA_PG_HEADER: return 0
+	reply[0]=meta[LA_PG_BASE]
+	reply[1]=meta[LA_PG_END]
+	reply[2]=la_pg_dense_count(meta)
+	var mask: u64=0
+	let one: u64=1
+	let n=as_u32(reply[2])
+	for i in 0..<n:
+		let at=LA_PG_RING+as_u32((meta[LA_PG_BASE]+as_u64(i))&63)
+		if meta[at]!=0: mask=mask|(one<<as_u64(i))
+	reply[3]=mask
+	reply[4]=la_pg_sparse_entries(meta)
+	reply[5]=la_pg_sparse_count(meta)
+	let capacity=as_u64((meta.len-LA_PG_HEADER)>>3)
+	if capacity!=0: reply[6]=((capacity<<1)+254)>>8
+	return 0

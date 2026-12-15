@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+terrain.lsrk	9	1	platform	false	refused	5	if platform: return 0.0
+terrain.lsrk	27	1	all_slots	true	refused	4	if all_slots: return true
+terrain.lsrk	28	1	low	true	refused	5	if low: return slot==a
+terrain.lsrk	28	1	low	false	refused	5	if low: return slot==a
+terrain.lsrk	33	1	false	true	refused	4	if rows>(~as_u64(0))-total: return false
+terrain.lsrk	39	1	and	or	refused	4	return not owner and dynamic and collider and rg_meets(a: on, b: touches, c: other_on, d: other_touches) and intersects
+terrain.lsrk	39	1	and	or	refused	7	return not owner and dynamic and collider and rg_meets(a: on, b: touches, c: other_on, d: other_touches) and intersects
+terrain.lsrk	39	1	not	(removed)	refused	6	return not owner and dynamic and collider and rg_meets(a: on, b: touches, c: other_on, d: other_touches) and intersects
+terrain.lsrk	39	1	and	or	refused	4	return not owner and dynamic and collider and rg_meets(a: on, b: touches, c: other_on, d: other_touches) and intersects
+terrain.lsrk	45	1	or	and	refused	6	if replaced or material or jump:
+terrain.lsrk	48	1	or	and	refused	5	if replaced or jump: mask=mask+8
+terrain.lsrk	50	1	advance	false	refused	4	if advance: mask=4
+terrain.lsrk	50	1	advance	true	refused	5	if advance: mask=4
+terrain.lsrk	55	1	>=	>	refused	6	return tag>=2 or (tag==1 and changed)
+terrain.lsrk	55	1	==	!=	refused	6	return tag>=2 or (tag==1 and changed)
+terrain.lsrk	55	1	or	and	refused	6	return tag>=2 or (tag==1 and changed)
+terrain.lsrk	55	1	and	or	refused	4	return tag>=2 or (tag==1 and changed)
+terrain.lsrk	59	1	and	or	refused	4	return not contains and meets
+terrain.lsrk	63	1	or	and	refused	4	if not allows or not parts or source or same_root or not intersects: return 0
+terrain.lsrk	63	1	not	(removed)	refused	5	if not allows or not parts or source or same_root or not intersects: return 0
+terrain.lsrk	63	1	not	(removed)	refused	4	if not allows or not parts or source or same_root or not intersects: return 0
+terrain.lsrk	63	1	not	(removed)	refused	5	if not allows or not parts or source or same_root or not intersects: return 0
+terrain.lsrk	63	1	or	and	refused	5	if not allows or not parts or source or same_root or not intersects: return 0
+terrain.lsrk	64	1	terrain	true	refused	5	if terrain: return 2
+terrain.lsrk	64	1	terrain	false	refused	6	if terrain: return 2
+terrain.lsrk	69	1	first	false	refused	5	if first: return patch
+terrain.lsrk	69	1	first	true	refused	5	if first: return patch
+terrain.lsrk	70	1	>=	>	refused	5	if next>=4294967294: return 4294967295
+terrain.lsrk	70	1	next>=4294967294	true	refused	4	if next>=4294967294: return 4294967295
+terrain.lsrk	75	1	==	!=	refused	4	return patch==target and slot!=target
+terrain.lsrk	82	1	not low	true	refused	4	if not low: side=1
+terrain.lsrk	90	1	and	or	refused	4	return i!=j and not same_root and allows and intersects and (j>i or not moving)
+terrain.lsrk	95	1	jump or (volume and other_jump)	true	refused	4	if jump or (volume and other_jump): action=1
+terrain.lsrk	95	1	and	or	refused	5	if jump or (volume and other_jump): action=1
+terrain.lsrk	95	1	jump or (volume and other_jump)	false	refused	5	if jump or (volume and other_jump): action=1
+terrain.lsrk	104	1	heights[i]<height	false	refused	4	if heights[i]<height: height=heights[i]
+terrain.lsrk	121	1	ids[mid]<id	true	refused	6	if ids[mid]<id: lo=mid+1
+terrain.lsrk	123	1	and	or	refused	5	if lo<n and ids[lo]==id: continue
+terrain.lsrk	123	1	<	<=	refused	4	if lo<n and ids[lo]==id: continue
+terrain.lsrk	125	1	j>lo	false	refused	4	while j>lo:

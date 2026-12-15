@@ -1,0 +1,198 @@
+// Private workspace invariants outside the Rust value interface.
+pub fn test_route_latched_refusal() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 32]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  if rtAlloc(n: 17, edit h: h.as_mut_slice())!=0: return false
+  if rtAlloc(n: 1, edit h: h.as_mut_slice())!=0: return false
+  if h[4]!=16 or h[5]==0: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  return rtAlloc(n: 16, edit h: h.as_mut_slice())==16 and h[4]==32
+
+pub fn test_route_unpublished() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 256]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  dst[0]=77
+  let q: Slice[u8]=b"{\"op\":\"canonical\",\"arg\":\"/\"}"
+  if route_again(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if dst[0]!=77: return false
+  return route_run(src: b"{\"arg\":\"\xff\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0 and dst[0]==77
+
+pub fn test_route_observer() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\",\"indexed\":true,\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]}}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  if h[6]==0 or h[7]!=2 or h[8]!=1: return false
+  let t=h[6]
+  if route_again(src: b"{\"op\":\"match\",\"arg\":\"/\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  return h[8]==0 and h[7]==1 and h[6]==t and rtAt(a: t, i: 9, h: h.as_slice())==1
+
+pub fn test_route_json_depth() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 4096]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  var root: u32=0
+  for i in 0..<128:
+    let list=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+    root=rtAdd(a: list, v: root, edit h: h.as_mut_slice())
+  let text=rtJson(root: root, edit h: h.as_mut_slice())
+  if rtLen(a: text, h: h.as_slice())!=260: return false
+  for j in 0..<128:
+    if rtAt(a: text, i: j, h: h.as_slice())!=91 or rtAt(a: text, i: j+132, h: h.as_slice())!=93: return false
+  let extra=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+  let deep=rtAdd(a: extra, v: root, edit h: h.as_mut_slice())
+  return rtJson(root: deep, edit h: h.as_mut_slice())==0 and h[5]==0
+
+pub fn test_route_bad_image() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 192]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\"}"
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  h[8]=77
+  if route_again(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0 or h[8]!=77: return false
+  h[6]=16
+  h[4]=193
+  if route_again(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0 or h[8]!=77: return false
+  h[4]=192
+  if route_again(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  return h[5]==1 and h[8]==0
+
+pub fn test_route_short_location() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 48]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let s=rtStr(s: b"a", edit h: h.as_mut_slice())
+  h[4]=48
+  if rtFlat(s: s, edit h: h.as_mut_slice())!=0 or h[0]!=0: return false
+  h[5]=0
+  h[4]=40
+  if rtComponent(a: s, edit h: h.as_mut_slice())!=0 or h[1]!=0 or h[2]!=0 or h[3]!=0: return false
+  h[5]=0
+  h[4]=38
+  return rtComponent(a: s, edit h: h.as_mut_slice())!=0 and h[4]==48 and h[5]==0
+
+pub fn test_route_capacity() -> bool:
+  facets no_gc, fuel
+  var tiny: FixedArray[u8, 1]=fixed_new()
+  var dst: FixedArray[u8, 73]=fixed_new()
+  tiny[0]=17
+  if route_capacity(edit dst: tiny.as_mut_slice())!=0 or tiny[0]!=17: return false
+  let n=route_capacity(edit dst: dst.as_mut_slice())
+  let expected: Slice[u8]=b"{\"code\":\"route-capacity\",\"route\":0,\"message\":\"route workspace exhausted\"}"
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if dst[i]!=expected[i]: return false
+  return true
+
+pub fn test_route_value_guards() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 48]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let s=rtStr(s: b"ab", edit h: h.as_mut_slice())
+  let short=rtStr(s: b"a", edit h: h.as_mut_slice())
+  let cut=rtCut(a: s, n: 1, edit h: h.as_mut_slice())
+  if rtAt(a: cut, i: 1, h: h.as_slice())!=0: return false
+  let set=rtSet(a: s, i: 1, v: 77, edit h: h.as_mut_slice())
+  let p=h[set+2]
+  if h[p+1]!=98 or rtInt(a: short, h: h.as_slice())!=0: return false
+  let zero=rtAdd(a: s, v: 0, edit h: h.as_mut_slice())
+  if rtCmp(a: zero, b: short, h: h.as_slice())!=2: return false
+  h[4]=48
+  if rtN(n: 7, edit h: h.as_mut_slice())!=0: return false
+  if h[0]!=0 or h[1]!=0: return false
+  if rtAdd(a: s, v: 3, edit h: h.as_mut_slice())!=0: return false
+  return rtLen(a: s, h: h.as_slice())==2 and h[5]==1
+
+pub fn test_route_location_store() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 64]=fixed_new()
+  a[0]=8
+  let s=loc_lit(edit a: a.as_mut_slice(), b: b"Ab")
+  let t=loc_lit(edit a: a.as_mut_slice(), b: b"A")
+  if loc_is(a: a.as_slice(), s: s, b: b"ab"): return false
+  if loc_less(a: a.as_slice(), s: s, t: t) or loc_less(a: a.as_slice(), s: s, t: s): return false
+  if loc_at(a: a.as_slice(), s: t, i: 2, b: b"", fold: false): return false
+  if loc_get(a: a.as_slice(), p: 0, i: 0)!=0: return false
+  let ignored=loc_set(edit a: a.as_mut_slice(), p: 0, i: 0, v: 99)
+  if a[0]!=13: return false
+  let refused=loc_refuse(edit a: a.as_mut_slice(), code: 3, detail: s, fix: b"fix")
+  let again=loc_refuse(edit a: a.as_mut_slice(), code: 4, detail: t, fix: b"")
+  if refused!=0 or again!=0 or a[2]!=3 or a[3]!=s: return false
+  a[0]=60
+  if loc_room(edit a: a.as_mut_slice(), n: 1, mult: 3)==0: return false
+  if loc_alloc(edit a: a.as_mut_slice(), n: 1)!=0: return false
+  return a[1]==1 and a[0]==64
+
+pub fn test_route_parse_refusals() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 512]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  if route_run(src: b"[]", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\udfff\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\ud800\\ud800\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\ud800\\ue000\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\uG000\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\z\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\x1f\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":18446744073709551616}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":1,}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":01}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":null}!", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":1 \"b\":0}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  return route_run(src: b"{\"op\":\"publish\",\"pattern_index\":true,\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]}}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==4 and h[7]==1
+
+pub fn test_route_json_edges() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 512]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  if route_run(src: b"{\"x\":\"\\", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":tru", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":0,", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\"!0}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":falsy}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b"{\"x\":\"\\ud800\\udc00", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+  if route_run(src: b" \x09\x0a\x0d{\"op\" : \"canonical\", \"arg\": \"/\"} ", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=3: return false
+  return true
+
+pub fn test_route_utf8_edges() -> bool:
+  facets no_gc, fuel
+  if base_validate(s: b"\x80")==1: return false
+  if base_validate(s: b"\xe0\xa0\x80")!=3: return false
+  if base_validate(s: b"\xe0\x9f\xbf")==3: return false
+  if base_validate(s: b"\xed\xa0\x80")==3: return false
+  if base_validate(s: b"\xf0\x90\x80\x80")!=4: return false
+  return base_validate(s: b"\xf4\x90\x80\x80")!=4
+
+pub fn test_route_invalid_root() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let q=rtParse(src: b"{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"},{\"name\":\"x\",\"pattern\":\"/x\",\"parent\":2}]}", edit h: h.as_mut_slice())
+  let t=rtTable(table: q, edit h: h.as_mut_slice())
+  return rtRootFor(t: t, leaf: 1, h: h.as_slice())==RT_NONE and h[5]==0
+
+pub fn test_route_owner_counter() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 160]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"chain\",\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\",\"tab\":true},{\"name\":\"a\",\"pattern\":\"/:x\",\"parent\":0,\"allowed_values\":[\"a\"]},{\"name\":\"leaf\",\"pattern\":\"/:x/b\",\"parent\":1},{\"name\":\"nf\",\"pattern\":\"\",\"notfound\":true}]},\"arg\":\"/z/b\"}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==0: return false
+  // Three rows to match the leaf, four to reject the owner's URL.
+  return h[7]==7
+
+pub fn test_route_empty_columns() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 256]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let r=rtParse(src: b"{\"tab\":\"a\",\"tabs\":[{\"name\":\"a\",\"stack\":[]}]}", edit h: h.as_mut_slice())
+  if r==0 or h[4]>248: return false
+  // Just enough for the empty name map and row list. Absent column
+  // tops must consume no flags.
+  h[4]=248
+  let rows=rtProject(t: 0, r: r, req: 0, edit h: h.as_mut_slice())
+  return rows!=0 and h[4]==256 and h[5]==0

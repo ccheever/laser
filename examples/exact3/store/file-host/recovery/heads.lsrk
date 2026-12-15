@@ -1,0 +1,43 @@
+// The four head slots are disjoint from the root slots. Index 4
+// denotes an absent lock. Vacancies sort before every generation,
+// including zero. The first slot wins a tie.
+@export_abi
+pub fn fh_head_slot(anchor: u32, durable: u32, keep: u32, pa: bool, pb: bool, pc: bool, pd: bool, ga: u64, gb: u64, gc: u64, gd: u64) -> u32:
+	facets no_gc, fuel
+	var chosen: u32=4
+	var oldest: u64=0
+	for i in 0..<4:
+		if i!=anchor and i!=durable and i!=keep:
+			var filled=pa
+			var generation=ga
+			if i==1:
+				filled=pb
+				generation=gb
+			if i==2:
+				filled=pc
+				generation=gc
+			if i==3:
+				filled=pd
+				generation=gd
+			if not filled: return i
+			if chosen==4 or generation<oldest:
+				chosen=i
+				oldest=generation
+	return chosen
+
+// The all-ones generation is reserved for the storage-full result.
+@export_abi
+pub fn fh_head_generation(current: u64, count: u64) -> u64:
+	if count>18446744073709551615-current: return 18446744073709551615
+	return current+count
+
+// A previously durable, non-anchor head is the witness location.
+// Return the vacant index to request a spare in the other cases.
+@export_abi
+pub fn fh_head_witness(former: u32, first: u32) -> u32:
+	if former==first: return 4
+	return former
+
+@export_abi
+pub fn fh_durable_covers(generation: u64, root: u64, a: u64, b: u64, x: u64, y: u64) -> bool:
+	return generation==root and a==x and b==y

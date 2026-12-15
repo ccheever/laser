@@ -1,0 +1,117 @@
+const PC_LAYOUT_VERSION: u32=1
+const PC_LAYOUT_MARK: u8=255
+
+// A preflight pass locates both runs before any allocation. The caller can
+// retry with exactly edited+targeted words. Code 5 means unpublished output.
+pub fn pc_read_saved(src: Slice[u8], edit ids: Slice[u32]) -> PcOwed:
+	facets no_gc, fuel
+	var result=PcOwed(fresh: false, edited: 0, targeted: 0, pos: 0, code: 0, at: 0)
+	if src.len==0: return result
+	var r=gd_reader()
+	if src[0]==PC_LAYOUT_MARK:
+		r.pos=1
+		let version=gd_read(edit r:, src:, kind: 3)
+		// MIGRATIONS is empty even for a marked version 1.
+		if r.code==0: r.code=4
+	else:
+		result.fresh=gd_read(edit r:, src:, kind: 0)!=0
+		if r.code!=0: r.code=2
+		for run in 0..<2:
+			if r.code==0:
+				let n=gd_length(edit r:, src:, count: true)
+				if r.code==2: r.code=3
+				if r.code==0:
+					let available=(src.len-r.pos)/4
+					if n>available:
+						r.pos=r.pos+%available*%4
+						r.at=src.len
+						r.code=1
+					else:
+						if run==0: result.edited=n
+						if run==1: result.targeted=n
+						r.pos=r.pos+%n*%4
+	result.code=r.code
+	result.at=r.at
+	result.pos=r.pos
+	if r.code!=0: return result
+	let count=result.edited+%result.targeted
+	if ids.len<count:
+		result.code=5
+		return result
+	for i in 0..<count:
+		var off: u32=5
+		if i>=result.edited: off=9
+		ids[i]=src.read_u32_le(off+%i*%4)
+	return result
+
+pub fn pc_save(fresh: bool, edited, targeted: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not fresh and edited.len==0 and targeted.len==0: return 0
+	if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff
+	dst[0]=0
+	if fresh: dst[0]=1
+	var at=gd_put(edit dst:, at: 1, kind: 3, bits: as_u64(edited.len))
+	for i in 0..<edited.len: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(edited[i]))
+	at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(targeted.len))
+	for i in 0..<targeted.len: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(targeted[i]))
+	return at
+
+pub fn pc_retained(header: u32, edited, targeted: u32) -> u64:
+	return as_u64(header)+%4*%(as_u64(edited)+%as_u64(targeted))
+
+pub fn pc_checkpoint_cost(header: u32, fresh: bool, edited, targeted: u32) -> u64:
+	if not fresh and edited==0 and targeted==0: return 0
+	return pc_retained(header:, edited:, targeted:)
+
+pub fn pc_initialised(resources: u32) -> bool:
+	return (resources&2047)==2047
+
+// Operations 0 boundary, 1 settle unopened, 2 restore, 3 load.
+// Dispatch in order invalidate, reopen with carried rows, clear, owe.
+pub fn pc_tier_boundary(op: u32, initialised, reopened, ready, accepted, fresh: bool) -> PcBoundary:
+	var r=PcBoundary(initialised:, reopened:, invalidate: false, reopen: false, owe: false, clear: false)
+	if op>=2:
+		r.initialised=false
+		r.reopened=true
+		r.invalidate=op==3
+		return r
+	if op==1:
+		r.invalidate=reopened
+		r.clear=reopened
+		r.reopened=false
+		return r
+	if not initialised and not ready:
+		r.invalidate=reopened
+		return r
+	r.initialised=true
+	r.reopened=false
+	r.owe=true
+	r.invalidate=reopened and (fresh or not accepted)
+	r.reopen=reopened and not r.invalidate
+	r.clear=r.reopen
+	return r
+
+// A bit per required World resource in the order of the two common
+// lists, then tier gravity and its two retained manifold maps.
+@export_abi
+pub fn pc_resource_request(present: u32, missing: bool) -> u32:
+	if missing: return 12
+	if pc_initialised(present): return 11
+	for i in 0..<11:
+		if (present&(1<<i))==0: return i
+	return 12
+
+@export_abi
+pub fn pc_owed_space(fresh: bool, edited, targeted: u32) -> u64:
+	return pc_checkpoint_cost(header: 9, fresh:, edited:, targeted:)
+
+@export_abi
+pub fn pc_owed_accept_request(ready, reopened, fresh: bool) -> bool:
+	return ready and reopened and not fresh
+
+// 0 empty, 1 carry the typed slot, 2 reject a foreign checkpoint.
+@export_abi
+pub fn pc_owed_restore(empty, typed: bool) -> u32:
+	if typed: return 1
+	if empty: return 0
+	return 2

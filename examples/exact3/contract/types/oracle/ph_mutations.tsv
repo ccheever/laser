@@ -1,0 +1,18 @@
+placeholder	number	tag==3 or (tag==1	tag==5 or (tag==1
+placeholder	tagged	if r[t]==2: tag=14	if r[t]==2: tag=13
+placeholder	record	a: first, b: n	a: first, b: 0
+placeholder	carrier	r[t+7]==1	r[t+7]==0
+placeholder	unary	sign=0x80000000	sign=0
+placeholder	max	count>r[t+7]	count>=r[t+7]
+placeholder	positional	var k: u32=3	var k: u32=4
+placeholder	missing	has no empty value	has no default value
+placeholder	duplicate	if v[v[slot+1]+4*i+3]!=0	if v[v[slot+1]+4*i+3]==0
+placeholder	seen	v[target+3]=1	v[target+3]=0
+placeholder	vocabulary	if not found: return 6	if found: return 6
+placeholder	list	mode!=1 and failed	mode==3 and failed
+placeholder	option	if next==3: value=5	if next==3: value=4
+placeholder	template	if r[j]!=26: return 7	if r[j]==26: return 7
+placeholder	constant	must be a constant	must be static
+placeholder	length	a list of length	a list of size
+placeholder	origin	m[pos+1]=x	m[pos+1]=11
+placeholder	transport	tag==7 or tag==8 or tag==9 or tag==20	tag==8 or tag==9 or tag==20

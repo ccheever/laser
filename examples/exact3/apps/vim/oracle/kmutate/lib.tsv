@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	53	1	empty	false	refused	11	if empty: return 0
+lib.lsrk	157	1	==	!=	refused	14	if z==a:
+lib.lsrk	199	1	vim_equal(s: kind, t: b"paste")	false	refused	9	if vim_equal(s: kind, t: b"paste"): return 10
+lib.lsrk	201	1	vim_equal(s: kind, t: b"redo")	true	refused	8	if vim_equal(s: kind, t: b"redo"): return 12
+lib.lsrk	214	1	<	<=	refused	1	for i in 0..<s.len:
+lib.lsrk	238	1	vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit")	false	refused	7	if vim_equal(s: verb, t: b"e") or vim_equal(s: verb, t: b"edit"):

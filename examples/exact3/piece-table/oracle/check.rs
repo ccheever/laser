@@ -1,8 +1,48 @@
+include!("generate.rs");
+include!("owner.rs");
+include!("bounds.rs");
 mod k {
     include!(env!("BINDINGS"));
 }
 use exact_piece_table as reference;
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return bench();
+    }
+    let limit = usize::try_from(u32::MAX).unwrap();
+    let max_events = limit / 13;
+    assert_eq!(event_capacity(max_events), Ok(max_events * 13));
+    assert_eq!(
+        event_capacity(max_events + 1),
+        Err("TOML events exceed ABI capacity")
+    );
+    assert_eq!(wire_capacity([limit, limit, 0, 0, 0]), Ok(65536));
+    assert_eq!(wire_capacity([65536-129,0,0,0,0]), Ok(65535));
+    // Crossing the old 13-words-per-input-byte limit no longer rejects
+    // a sparse input before K can read it.
+    assert_eq!(wire_capacity([max_events + 1, 0, 0, 0, 0]), Ok(65536));
+    let sparse = format!("#{}\n[[piece]]\npath='x'\nceiling=3", "x".repeat(1024 * 1024));
+    assert_eq!(adapter::ceilings(&sparse), reference::ceilings(&sparse));
+    let dense = format!("[[piece]]\npath='{}'\nceiling=3", "a".repeat(65537));
+    assert_eq!(adapter::ceilings(&dense), reference::ceilings(&dense));
+    assert_eq!(
+        wire_capacity([1, limit + 1, 0, 0, 0]),
+        Err("input exceeds ABI capacity")
+    );
+    assert_eq!(
+        event_capacity(usize::MAX),
+        Err("TOML event capacity overflow")
+    );
+    owner_collision();
+    adapter_calls();
+    adapter_results();
+    let mut utf8 = [0; 4];
+    for c in '\0'..=char::MAX {
+        let s = c.encode_utf8(&mut utf8);
+        assert_eq!(k::pt_is_blank(s.as_bytes()).unwrap(), s.trim().is_empty(), "{c:?}");
+    }
+    println!("1112064 Unicode scalar blank tests matched");
+    generated();
     scan();
     tables();
     revisions();
@@ -55,7 +95,7 @@ fn scan() {
         for f in ["a.rs", "a.ts"] {
             assert_eq!(
                 k::pt_lines(f.as_bytes(), src.as_bytes()).unwrap(),
-                reference::source_lines(f, &src) as u64,
+                u64::try_from(reference::source_lines(f, &src)).unwrap(),
                 "{src:?}"
             );
         }
@@ -63,7 +103,7 @@ fn scan() {
     println!("5000 source counts matched");
 }
 fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Result<String, String> {
-    let n = old.len() + new.len() + files.len() + ret.len() + 64;
+    let n = old.len() + new.len() + msg.len() + ret.len() + files.len() + 128;
     let mut t = vec![42; n * 12];
     let mut b = vec![0; n];
     let mut dst = vec![0; 4096 + n * 2];
@@ -76,11 +116,13 @@ fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Resu
         files.as_bytes(),
         &mut t,
         &mut b,
+        &mut vec![0; event_capacity(n).unwrap()],
+        &mut vec![0; n],
         &mut dst,
     )
     .unwrap();
     assert_ne!(status, u64::MAX, "{op} {n}");
-    dst.truncate(status as u32 as usize);
+    dst.truncate(usize::try_from(status & u64::from(u32::MAX)).unwrap());
     let s = String::from_utf8(dst).unwrap();
     if status >> 32 == 0 {
         Ok(s)
@@ -89,7 +131,7 @@ fn run(op: u32, old: &str, new: &str, msg: &str, ret: &str, files: &str) -> Resu
     }
 }
 fn tables() {
-    let full = std::fs::read_to_string(format!("{}/rust/pieces.toml", env!("LANE_ROOT"))).unwrap();
+    let full = std::fs::read_to_string(format!("{}/pieces.toml", env!("RUST_TREE"))).unwrap();
     let check = |s: &str| {
         let expected = reference::ceilings(s).map(|map| {
             map.into_iter()
@@ -229,4 +271,31 @@ fn revisions() {
     compare(&huge, small, "", "");
     compare(small, &huge, "", "");
     println!("602 revisions matched failures, checked limits and 4816 owners");
+}
+fn bench() {
+    let src = include_str!(concat!(env!("RUST_TREE"), "/piece-table/src/source.rs"));
+    let work = |k_first: bool| {
+        let start = std::time::Instant::now();
+        let mut sum = 0;
+        for _ in 0..2000 {
+            let input = std::hint::black_box(src);
+            sum += if k_first {
+                k::pt_lines(b"source.rs", input.as_bytes()).unwrap()
+            } else {
+                u64::try_from(reference::source_lines("source.rs", input)).unwrap()
+            };
+        }
+        (sum, start.elapsed().as_nanos())
+    };
+    println!("source.rs 2000 counts, Rust_ns K_ns lines");
+    for i in 0..3 {
+        let (r, k) = if i % 2 == 0 {
+            (work(false), work(true))
+        } else {
+            let k = work(true);
+            (work(false), k)
+        };
+        assert_eq!(r.0, k.0);
+        println!("{} {} {}", r.1, k.1, r.0);
+    }
 }

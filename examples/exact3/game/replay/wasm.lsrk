@@ -1,0 +1,95 @@
+// Operation results for the malformed-capsule and legacy example.
+// An empty code denotes success. Rust supplies the Sim effect.
+@export_abi
+pub fn gr_wasm_number(code: Slice[u8]) -> u32:
+	if code.len==0: return 0
+	var n: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: code.tail(1), is_signed: false, edit dst: n.as_mut_slice())!=0: return GD_NONE
+	if n[0]>4294967295: return GD_NONE
+	return as_u32(n[0])
+
+@export_abi
+pub fn gr_wasm_limit(code: Slice[u8], end: u64) -> i64:
+	if base_compare(a: code, b: b"E0957")!=0: return -1
+	let accepted=end
+	return as_i64(accepted)
+
+@export_abi
+pub fn gr_wasm_legacy(names: bool, text_code: u32, same: bool, end, hash: u64, error: u32) -> u64:
+	if error!=0 or end!=3: return 0
+	if names:
+		if text_code!=0 or not same: return 0
+	else if text_code!=938:
+		return 0
+	return hash
+
+// Return GD_NONE to request typed text or game-specific save validation.
+// A nonzero structural failure needs no simulation.
+@export_abi
+pub fn gr_wasm_case(data: Slice[u8], size: u64, text, names: bool) -> u32:
+	if text:
+		if not names: return 938
+		if size>GR_MAX_CAPSULE_TEXT: return 959
+		return GD_NONE
+	if size>GR_MAX_CAPSULE_BYTES: return 900
+	if size!=as_u64(data.len): return GD_NONE
+	let code=gr_structure(data)
+	if code!=0: return code
+	return GD_NONE
+
+// Requests 1 decode, 2 print, 3 parse and encode, 4 open, 5 step,
+// 6 read hash, 7 run a malformed case, 8 run a growth, 9 start, 10 expected code, 11 text flag.
+// Only the caller touches the external case table and simulator.
+@export_abi
+pub fn gr_example(op, index, count: u32, names: Slice[u8]) -> GrExample:
+	var q=GrExample(request: 0, index:, names: 0, code: 0, value: 0, ok: 0)
+	if names.len!=0: q.names=1
+	if op==0: q.value=as_u64(count)
+	if op==1: q.value=as_u64(q.names)
+	if op==2 or op==3 or op==4:
+		if index>=count:
+			q.code=GD_NONE
+		else:
+			q.request=op+8
+			if op==4: q.request=7
+	if op==5: q.request=1
+	if op==6:
+		if index>=3:
+			q.code=GD_NONE
+		else:
+			q.request=8
+	if op==7: q.request=9
+	return q
+
+@export_abi
+pub fn gr_example_reply(state: GrExample, code: Slice[u8], n: u64, original, encoded: Slice[u8]) -> GrExample:
+	var q=state
+	q.request=0
+	if state.request==8:
+		q.value=as_u64(gr_wasm_limit(code:, end: n))
+		return q
+	if state.request==2 and state.names==0:
+		if base_compare(a: code, b: b"E0938")==0: q.ok=1
+		q.request=4
+		return q
+	if state.request==3:
+		q.ok=0
+		if base_compare(a: original, b: encoded)==0: q.ok=1
+	if state.request==7 or state.request==9 or code.len!=0:
+		q.code=gr_wasm_number(code)
+		return q
+	if state.request==1: q.request=2
+	if state.request==2: q.request=3
+	if state.request==3: q.request=4
+	if state.request==4: q.request=5
+	if state.request==5 and n==3 and state.ok!=0: q.request=6
+	if state.request==6: q.value=n
+	return q
+
+@export_abi
+pub fn gr_example_field(state: GrExample, code: Slice[u8], text: bool) -> u32:
+	if state.request==10: return gr_wasm_number(code)
+	if state.request==11:
+		if text: return 1
+		return 0
+	return GD_NONE

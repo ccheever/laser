@@ -1,0 +1,27 @@
+// The peak and seam are exact dyadic fractions. Take differences in
+// sample units before conversion so both stereo channels use the same scale.
+@export_abi
+pub fn ab_wav_facts(src: Slice[u8], edit info: Slice[u32], edit pcm: Slice[i32], edit msg: Slice[u8]) -> u32:
+	if info.len<8: return 3
+	let status=ab_wav_decode(src:, edit info:, edit pcm:, edit msg:)
+	if status!=0: return status
+	let ch=info[1]
+	let n=info[2]
+	let frames=n/ch
+	var peak: i32=0
+	var seam: i32=0
+	var full: u32=0
+	for i in 0..<n:
+		let s=pcm[i]
+		if s==32767 or s== -32768: full+=1
+		let level=ab_mag(s)
+		if level>peak: peak=level
+	for i in 0..<ch:
+		let delta=ab_mag(pcm[n-ch+i]-pcm[i])
+		if delta>seam: seam=delta
+	info[2]=frames
+	info[4]=f32_to_bits(f64_to_f32(u32_to_f64(frames))/f64_to_f32(u32_to_f64(info[0])))
+	info[5]=f32_to_bits(f64_to_f32(u32_to_f64(as_u32(peak)))/32768.0)
+	info[6]=full
+	info[7]=f32_to_bits(f64_to_f32(u32_to_f64(as_u32(seam)))/32768.0)
+	return 0

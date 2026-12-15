@@ -1,0 +1,13 @@
+fn core_geometry_kinds(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=8+35*49 or core_native_button_size()!=data.read_u64_le(0): return false
+	for i in 0..<35:
+		let at=8+i*49
+		if not core_kind_wire(i) or i!=as_u32(data[at]): return false
+		if core_kind_form(i)!=(data[at+1]!=0) or core_kind_top(i)!=(data[at+2]!=0): return false
+		if core_kind_text(i)!=(data[at+3]!=0) or core_kind_table(i)!=(data[at+4]!=0): return false
+		if core_kind_leaf(i)!=(data[at+5]!=0) or core_form_control_size(i)!=data.read_u64_le(at+6): return false
+		for j in 0..<35:
+			if core_kind_child(parent: i, child: j)!=(data[at+14+j]!=0): return false
+	if core_kind_wire(35) or core_kind_wire(4294967295) or core_kind_form(35): return false
+	return not core_kind_child(parent: 35, child: 0) and not core_kind_child(parent: 0, child: 35)

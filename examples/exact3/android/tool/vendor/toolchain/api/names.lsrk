@@ -1,0 +1,187 @@
+fn tc_tag(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"x86_64-unknown-linux-gnu")
+	if i==1: return tc_put(edit d:, edit w:, t: b"aarch64-unknown-linux-gnu")
+	if i==2: return tc_put(edit d:, edit w:, t: b"aarch64-apple-darwin")
+	if i==3: return tc_put(edit d:, edit w:, t: b"x86_64-pc-windows-msvc")
+	if i==4: return tc_put(edit d:, edit w:, t: b"aarch64-apple-ios")
+	if i==5: return tc_put(edit d:, edit w:, t: b"aarch64-apple-ios-sim")
+	if i==6: return tc_put(edit d:, edit w:, t: b"aarch64-linux-android")
+	if i==7: return tc_put(edit d:, edit w:, t: b"any")
+	return false
+
+fn tc_tag_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"x86_64-unknown-linux-gnu"): return 0
+	if tc_eq(s:, a: a, t: b"aarch64-unknown-linux-gnu"): return 1
+	if tc_eq(s:, a: a, t: b"aarch64-apple-darwin"): return 2
+	if tc_eq(s:, a: a, t: b"x86_64-pc-windows-msvc"): return 3
+	if tc_eq(s:, a: a, t: b"aarch64-apple-ios"): return 4
+	if tc_eq(s:, a: a, t: b"aarch64-apple-ios-sim"): return 5
+	if tc_eq(s:, a: a, t: b"aarch64-linux-android"): return 6
+	if tc_eq(s:, a: a, t: b"any"): return 7
+	return 8
+
+fn tc_component(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"Core")
+	if i==1: return tc_put(edit d:, edit w:, t: b"Javascript")
+	if i==2: return tc_put(edit d:, edit w:, t: b"Browser")
+	if i==3: return tc_put(edit d:, edit w:, t: b"WebMotion")
+	if i==4: return tc_put(edit d:, edit w:, t: b"WebBake")
+	if i==5: return tc_put(edit d:, edit w:, t: b"IosHost")
+	if i==6: return tc_put(edit d:, edit w:, t: b"IosDevHost")
+	if i==7: return tc_put(edit d:, edit w:, t: b"IosSimHost")
+	if i==8: return tc_put(edit d:, edit w:, t: b"AndroidHost")
+	if i==9: return tc_put(edit d:, edit w:, t: b"GameEngine")
+	if i==10: return tc_put(edit d:, edit w:, t: b"ManagedRust")
+	if i==11: return tc_put(edit d:, edit w:, t: b"DebugSymbols")
+	return false
+
+fn tc_component_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"Core"): return 0
+	if tc_eq(s:, a: a, t: b"Javascript"): return 1
+	if tc_eq(s:, a: a, t: b"Browser"): return 2
+	if tc_eq(s:, a: a, t: b"WebMotion"): return 3
+	if tc_eq(s:, a: a, t: b"WebBake"): return 4
+	if tc_eq(s:, a: a, t: b"IosHost"): return 5
+	if tc_eq(s:, a: a, t: b"IosDevHost"): return 6
+	if tc_eq(s:, a: a, t: b"IosSimHost"): return 7
+	if tc_eq(s:, a: a, t: b"AndroidHost"): return 8
+	if tc_eq(s:, a: a, t: b"GameEngine"): return 9
+	if tc_eq(s:, a: a, t: b"ManagedRust"): return 10
+	if tc_eq(s:, a: a, t: b"DebugSymbols"): return 11
+	return 12
+
+fn tc_Component(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"core")
+	if i==1: return tc_put(edit d:, edit w:, t: b"javascript")
+	if i==2: return tc_put(edit d:, edit w:, t: b"browser")
+	if i==3: return tc_put(edit d:, edit w:, t: b"web-motion")
+	if i==4: return tc_put(edit d:, edit w:, t: b"web-bake")
+	if i==5: return tc_put(edit d:, edit w:, t: b"ios-host")
+	if i==6: return tc_put(edit d:, edit w:, t: b"ios-dev-host")
+	if i==7: return tc_put(edit d:, edit w:, t: b"ios-sim-host")
+	if i==8: return tc_put(edit d:, edit w:, t: b"android-host")
+	if i==9: return tc_put(edit d:, edit w:, t: b"game-engine")
+	if i==10: return tc_put(edit d:, edit w:, t: b"managed-rust")
+	if i==11: return tc_put(edit d:, edit w:, t: b"debug-symbols")
+	return false
+
+fn tc_Component_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"core"): return 0
+	if tc_eq(s:, a: a, t: b"javascript"): return 1
+	if tc_eq(s:, a: a, t: b"browser"): return 2
+	if tc_eq(s:, a: a, t: b"web-motion"): return 3
+	if tc_eq(s:, a: a, t: b"web-bake"): return 4
+	if tc_eq(s:, a: a, t: b"ios-host"): return 5
+	if tc_eq(s:, a: a, t: b"ios-dev-host"): return 6
+	if tc_eq(s:, a: a, t: b"ios-sim-host"): return 7
+	if tc_eq(s:, a: a, t: b"android-host"): return 8
+	if tc_eq(s:, a: a, t: b"game-engine"): return 9
+	if tc_eq(s:, a: a, t: b"managed-rust"): return 10
+	if tc_eq(s:, a: a, t: b"debug-symbols"): return 11
+	return 12
+
+fn tc_Use(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"Hostless")
+	if i==1: return tc_put(edit d:, edit w:, t: b"WebBuild")
+	if i==2: return tc_put(edit d:, edit w:, t: b"WebMotion")
+	if i==3: return tc_put(edit d:, edit w:, t: b"WebBake")
+	if i==4: return tc_put(edit d:, edit w:, t: b"Browser")
+	if i==5: return tc_put(edit d:, edit w:, t: b"IosDeviceStamp")
+	if i==6: return tc_put(edit d:, edit w:, t: b"IosSimStamp")
+	return false
+
+fn tc_Use_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"Hostless"): return 0
+	if tc_eq(s:, a: a, t: b"WebBuild"): return 1
+	if tc_eq(s:, a: a, t: b"WebMotion"): return 2
+	if tc_eq(s:, a: a, t: b"WebBake"): return 3
+	if tc_eq(s:, a: a, t: b"Browser"): return 4
+	if tc_eq(s:, a: a, t: b"IosDeviceStamp"): return 5
+	if tc_eq(s:, a: a, t: b"IosSimStamp"): return 6
+	return 7
+
+fn tc_CatalogReleaseStatus(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"active")
+	if i==1: return tc_put(edit d:, edit w:, t: b"withdrawn")
+	return false
+
+fn tc_CatalogReleaseStatus_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"active"): return 0
+	if tc_eq(s:, a: a, t: b"withdrawn"): return 1
+	return 2
+
+fn tc_DistributionProfile(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"app-store")
+	if i==1: return tc_put(edit d:, edit w:, t: b"play")
+	if i==2: return tc_put(edit d:, edit w:, t: b"enterprise")
+	if i==3: return tc_put(edit d:, edit w:, t: b"app-drop")
+	if i==4: return tc_put(edit d:, edit w:, t: b"direct")
+	return false
+
+fn tc_DistributionProfile_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"app-store"): return 0
+	if tc_eq(s:, a: a, t: b"play"): return 1
+	if tc_eq(s:, a: a, t: b"enterprise"): return 2
+	if tc_eq(s:, a: a, t: b"app-drop"): return 3
+	if tc_eq(s:, a: a, t: b"direct"): return 4
+	return 5
+
+fn tc_ReleasePlatform(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"web")
+	if i==1: return tc_put(edit d:, edit w:, t: b"ios")
+	if i==2: return tc_put(edit d:, edit w:, t: b"android")
+	if i==3: return tc_put(edit d:, edit w:, t: b"macos")
+	if i==4: return tc_put(edit d:, edit w:, t: b"windows")
+	return false
+
+fn tc_ReleasePlatform_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"web"): return 0
+	if tc_eq(s:, a: a, t: b"ios"): return 1
+	if tc_eq(s:, a: a, t: b"android"): return 2
+	if tc_eq(s:, a: a, t: b"macos"): return 3
+	if tc_eq(s:, a: a, t: b"windows"): return 4
+	return 5
+
+fn tc_HostBuildMode(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"local-no-platform-sdk")
+	if i==1: return tc_put(edit d:, edit w:, t: b"local-android-sdk")
+	if i==2: return tc_put(edit d:, edit w:, t: b"local-xcode")
+	if i==3: return tc_put(edit d:, edit w:, t: b"local-stamp")
+	if i==4: return tc_put(edit d:, edit w:, t: b"remote-prebuilt-ios-host")
+	return false
+
+fn tc_HostBuildMode_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"local-no-platform-sdk"): return 0
+	if tc_eq(s:, a: a, t: b"local-android-sdk"): return 1
+	if tc_eq(s:, a: a, t: b"local-xcode"): return 2
+	if tc_eq(s:, a: a, t: b"local-stamp"): return 3
+	if tc_eq(s:, a: a, t: b"remote-prebuilt-ios-host"): return 4
+	return 5
+
+fn tc_StabilityStatus(edit d: Slice[u8], edit w: tc_Writer, i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return tc_put(edit d:, edit w:, t: b"frozen")
+	if i==1: return tc_put(edit d:, edit w:, t: b"experimental")
+	return false
+
+fn tc_StabilityStatus_id(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	if tc_eq(s:, a: a, t: b"frozen"): return 0
+	if tc_eq(s:, a: a, t: b"experimental"): return 1
+	return 2

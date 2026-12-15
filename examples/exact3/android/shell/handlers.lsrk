@@ -1,0 +1,70 @@
+// On a startup refusal read both stamps, close the crossing, then report.
+// The error string is an opaque handle passed straight back to its owner.
+@export_abi
+pub fn ash_launch(step: u32, started: bool) -> u32:
+	if started: return 0
+	if step==0: return 1
+	if step==1: return 2
+	if step==2: return 3
+	return 4
+
+// Stage results 0 not attempted, 1 installed, 2 closed, 3 capacity.
+// Actions 0 ignore, 1 stage, 2 insert pin, 3 destroy and report,
+// 4 report capacity. Taking the report pin prevents further calls.
+@export_abi
+pub fn ash_created(report, owner: bool, stage: u32) -> u32:
+	if not report: return 0
+	if not owner: return 3
+	if stage==0: return 1
+	if stage==1: return 2
+	if stage==3: return 4
+	return 0
+
+const ash_restore: Slice[u8]=b"Restore the Android display surface."
+const ash_reopen: Slice[u8]=b"Close and reopen the Activity after its Android display surfaces are released."
+
+@export_abi
+pub fn ash_reason(capacity: bool, index: u32) -> u32:
+	if capacity:
+		if index>=ash_reopen.len: return 256
+		return as_u32(ash_reopen[index])
+	if index>=ash_restore.len: return 256
+	return as_u32(ash_restore[index])
+
+@export_abi
+pub fn ash_roles(token, staged, live: i64, present: u32) -> u32:
+	var roles: u32=0
+	if token==staged: roles=1
+	if token==live: roles=roles|2
+	return roles&present
+
+// 0 ignore, 1 publish staged, 2 update live, 3 record acceptance,
+// 4 move staged to live and record acceptance.
+@export_abi
+pub fn ash_report(roles: u32, done, accepted: bool) -> u32:
+	if done:
+		if not accepted: return 0
+		if (roles&1)!=0: return 4
+		return 3
+	if (roles&1)!=0: return 1
+	if (roles&2)!=0: return 2
+	return 0
+
+// An unusable projection invalidates only a changed extent. Insets
+// arriving first allow a usable change to publish immediately.
+@export_abi
+pub fn ash_resize(valid, changed, insets: bool) -> u32:
+	if not valid:
+		if changed: return 3
+		return 2
+	if insets: return 1
+	return 0
+
+// Final report after staged and live attempts. 0 quiet, 1 refuse,
+// 2 remember, 3 update input density and remember.
+@export_abi
+pub fn ash_fallback(completed, refused, valid, closed, active: bool) -> u32:
+	if not completed and (refused or not valid): return 1
+	if closed: return 0
+	if active: return 2
+	return 3

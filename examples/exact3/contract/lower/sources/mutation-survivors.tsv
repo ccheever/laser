@@ -1,0 +1,7 @@
+file	line	was	became	reason
+root_names.lsrk	21	added!=0x200000000	false	The slice checks reserve at least one bucket per input. The preceding lookup missed and all ranges were validated. Insertion therefore always returns the new-key status.
+surface_signatures.lsrk	48	depth>=3	false	Only position zero can expand a list. A record forces position two for its children, which never expand. At most two frames are open.
+timers.lsrk	145	<	<=	base_display writes a nonempty number, infinity or NaN, or returns -1 for insufficient output. It never returns zero.
+module_sources.lsrk	54	>=	>	When effect equals the input length, the following length-minus-effect check rejects zero. All other comparisons agree.
+module_sources.lsrk	56	>	>=	base_index accepted the complete object and the effect member was true. Its closing brace always ends this backward scan before the counter reaches zero.
+module_sources.lsrk	63	n<0	false	The input passed base_index. Appending a boolean member preserves validity and depth, and the tape was sized above. The only possible negative result is output exhaustion (-1), whose low word is already CL_NONE.

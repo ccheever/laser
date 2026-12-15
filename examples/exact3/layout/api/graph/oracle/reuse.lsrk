@@ -1,0 +1,80 @@
+// The first two cases in reuse.rs also have tree-only effects. Run their
+// operations against the tree owner's tables and the cache at the same epoch.
+fn la_graph_epoch_case(edit m: Slice[u64], edit h: Slice[u64], edit crossed: Slice[u64], expect: Slice[u8]) -> bool:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 1)
+	let style=la_box_style_default()
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style:, edit crossed:, local: false)
+	let left=la_simple_tree_insert(edit m:, edit h:, parent: root, style:, edit crossed:, local: false)
+	let right=la_simple_tree_insert(edit m:, edit h:, parent: root, style:, edit crossed:, local: false)
+	if not root.present or not left.present or not right.present: return false
+	for i in 0..<2:
+		let _=la_simple_tree_begin_turn(edit m:)
+	if not la_simple_tree_touch(edit m:, key: right.node): return false
+	for i in 2..<9:
+		let _=la_simple_tree_begin_turn(edit m:)
+	if not la_simple_tree_touch(edit m:, key: left.node): return false
+	if la_layout_tree_epoch(m:, node: left.node)!=expect.read_u64_le(0): return false
+	if la_layout_tree_epoch(m:, node: right.node)!=expect.read_u64_le(8): return false
+	let epoch=la_layout_tree_epoch(m:, node: root.node)
+	if epoch!=expect.read_u64_le(16): return false
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u64, 132]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var f=la_graph_blank()
+	f.node=root.node
+	f.key=LaFragmentKey(space: 0, epoch:)
+	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: ids.as_slice().take(0), reserved: true)
+	if not la_node_cache_store(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit data: data.as_mut_slice(), node: root.node, solver: 0, kind: 0, id:): return false
+	let _=la_simple_tree_begin_turn(edit m:)
+	if not la_simple_tree_set_text(edit m:, edit h:, key: right.node, text: b"edited", edit crossed:, local: false): return false
+	let new_epoch=la_layout_tree_epoch(m:, node: root.node)
+	if new_epoch!=expect.read_u64_le(24): return false
+	if la_node_cache_lookup(data: data.as_slice(), solver: 0, kind: 0, key: LaFragmentKey(space: 0, epoch: new_epoch)).present: return false
+	let sibling=la_layout_tree_epoch(m:, node: left.node)
+	if not la_simple_tree_touch(edit m:, key: right.node): return false
+	if la_layout_tree_epoch(m:, node: left.node)!=sibling or sibling!=expect.read_u64_le(32): return false
+	return la_layout_tree_epoch(m:, node: right.node)==expect.read_u64_le(40)
+
+fn la_graph_reparent_case(edit m: Slice[u64], edit h: Slice[u64], edit crossed: Slice[u64], expect: Slice[u8]) -> bool:
+	facets fuel
+	let _=la_simple_tree_new(edit m:, edit h:, identity: 1)
+	let expression=LaCalcExpression(px: 4.0, fraction: 0.5, percent: la_tree_init_authored_percentage())
+	var expr: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	let calc=la_calc_table_insert(edit table:, edit rows: expr.as_mut_slice(), expression:)
+	if not la_tree_import_calc(edit m:, edit h:, data: expr.as_slice(), table:): return false
+	if not calc.present: return false
+	var style=la_box_style_default()
+	var host=style.host
+	let percent=LaLengthValue(tag: LA_LENGTH_VALUE_PERCENT, word: 1045220557, percent: expression.percent)
+	let derived=LaLengthValue(tag: LA_LENGTH_VALUE_CALC, word: calc.id, percent: expression.percent)
+	host.size=LaLengthPair(first: percent, second: derived)
+	style.host=host
+	var deps=style.resolved_deps
+	deps.viewport=1
+	style.resolved_deps=deps
+	let blank=la_box_style_default()
+	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: blank, edit crossed:, local: false)
+	let parent=la_simple_tree_insert(edit m:, edit h:, parent: root, style: blank, edit crossed:, local: false)
+	let a=la_simple_tree_insert(edit m:, edit h:, parent: root, style:, edit crossed:, local: false)
+	let b=la_simple_tree_insert(edit m:, edit h:, parent:, style:, edit crossed:, local: false)
+	if not a.present or not b.present: return false
+	let d=la_layout_tree_deps(m:, node: root.node)
+	if d.calc.first!=expect.read_u64_le(48) or d.calc.second!=expect.read_u64_le(56): return false
+	let _=la_simple_tree_begin_turn(edit m:)
+	if la_simple_tree_set_style(edit m:, edit h:, key: a.node, style: blank, edit crossed:, local: false)==3: return false
+	let next=la_layout_tree_deps(m:, node: root.node)
+	if next.percentage.first!=expect.read_u64_le(64) or next.percentage.second!=expect.read_u64_le(72): return false
+	if not la_simple_tree_reparent(edit m:, edit h:, key: b.node, parent: root.node, index: 0, edit crossed:, local: false): return false
+	if la_layout_tree_deps(m:, node: parent.node).viewport!=expect.read_u64_le(80): return false
+	if la_layout_tree_deps(m:, node: root.node).viewport!=expect.read_u64_le(88): return false
+	var removed: FixedArray[u64, 8]=fixed_new()
+	if not la_simple_tree_remove(edit m:, edit h:, key: b.node, edit pending: crossed, edit removed: removed.as_mut_slice()): return false
+	let fresh=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: blank, edit crossed:, local: false)
+	if not fresh.present or la_layout_tree_deps(m:, node: root.node).viewport!=expect.read_u64_le(96): return false
+	if as_u64(b.node.index)!=expect.read_u64_le(104) or as_u64(b.node.generation)!=expect.read_u64_le(112): return false
+	if as_u64(fresh.node.index)!=expect.read_u64_le(120) or as_u64(fresh.node.generation)!=expect.read_u64_le(128): return false
+	return la_graph_bit(la_simple_tree_contains(m:, key: b.node))==expect.read_u64_le(136)

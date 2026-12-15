@@ -1,0 +1,54 @@
+fn g2_check_report(s: Slice[u8]) -> bool:
+	let meta=g2_w(s:, i: 0)
+	let colour=g2_w(s:, i: 1)
+	let key=g2_wide(s:, i: 2)
+	var data: FixedArray[u32, 7]=fixed_new()
+	let p=s.tail(64).take(48)
+	let start=g2_w(s:, i: 4)*7
+	let names=b"spritesanother"
+	let producer=names.tail(start).take(7)
+	if g2_describe(producer:, debug: false, key:, meta:, edit data: data.as_mut_slice())!=(g2_w(s:, i: 5)!=0): return false
+	if g2_w(s:, i: 5)!=0:
+		for i in 0..<6:
+			if data[i]!=g2_w(s:, i: i+6): return false
+	if g2_describe_text(producer:, counts: colour, meta:, edit data: data.as_mut_slice())!=(g2_w(s:, i: 12)!=0): return false
+	if g2_w(s:, i: 12)!=0:
+		for i in 0..<3:
+			if data[i]!=g2_w(s:, i: i+13): return false
+	if g2_bounds(meta:, colour:, sample: p.read_u32_le(40), debug: false, p:, edit dst: data.as_mut_slice())!=(g2_w(s:, i: 28)!=0): return false
+	if g2_w(s:, i: 28)!=0:
+		for i in 0..<7:
+			if data[i]!=g2_w(s:, i: 29+i): return false
+	return true
+
+@export_abi
+pub fn test_g2_placeholder() -> bool:
+	var data: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<16:
+		let good=g2_describe(producer: b"sprites", debug: true, key: 0, meta: i, edit data: data.as_mut_slice())
+		if good!=(i<14 and i!=10): return false
+		if good:
+			if (i==0 or i>=11)!=(data[0]==0): return false
+	return not g2_describe(producer: b"sprites", debug: false, key: 0, meta: 13, edit data: data.as_mut_slice())
+
+@export_abi
+pub fn test_g2_debug_placeholder_bounds() -> bool:
+	facets fuel
+	// width=2, height=3, zero pivot and offset. Only the debug
+	// placeholder has sprite bounds without a colour sample.
+	var p: FixedArray[u8, 48]=fixed_new()
+	p[3]=64
+	p[6]=64
+	p[7]=64
+	var dst: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<3:
+		var kind: u32=13
+		if i==2: kind=2
+		if not g2_bounds(meta: kind, colour: 7, sample: 0, debug: i!=0, p: p.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if dst[4]!=0 or dst[5]!=7 or dst[6]!=0: return false
+		if dst[2]!=0x40000000 or dst[3]!=0x40400000: return false
+		if i==1:
+			if dst[0]!=0 or dst[1]!=0: return false
+		else:
+			if dst[0]!=0x40000000 or dst[1]!=0x40400000: return false
+	return true

@@ -1,0 +1,169 @@
+fn la_constraint_space_root(available: LaOffer, env: u64) -> LaConstraintSpace:
+	var zeros: FixedArray[u64, 37]=fixed_new()
+	var space=la_space_read(zeros.as_slice())
+	space.available=available
+	let a=available.first
+	let b=available.second
+	space.percent_basis=LaBasis(first: LaOptionalUnit(present: a.tag==LA_AVAILABLE_DEFINITE, raw: a.raw), second: LaOptionalUnit(present: b.tag==LA_AVAILABLE_DEFINITE, raw: b.raw))
+	space.env=env
+	return space
+
+@export_abi
+fn la_scene_root(edit words: Slice[u64]) -> bool:
+	if words.len<37: return false
+	let input=la_space_read(words)
+	let space=la_constraint_space_root(available: input.available, env: input.env)
+	let _=la_space_write(edit a: words, v: space)
+	return true
+
+record LaInterimJob:
+	base: LaOptionalId
+	root: u64
+	waiting: bool
+	accepted: LaOptionalId
+
+// All optional fields of the loan use the normalized lists representation.
+@export_abi
+fn la_interim_job_new(edit state: Slice[u64], base, live, node, env: u64, space: Slice[u64]) -> bool:
+	facets fuel
+	if live!=node or space.len!=37: return false
+	var expected: FixedArray[u64, 37]=fixed_new()
+	let supplied=la_space_read(space)
+	let root=la_constraint_space_root(available: supplied.available, env:)
+	let _=la_space_write(edit a: expected.as_mut_slice(), v: root)
+	for i in 0..<37:
+		if expected[i]!=space[i]: return false
+	state[0]=base
+	state[1]=node
+	state[2]=1
+	state[3]=0
+	return true
+
+@export_abi
+fn la_interim_job_step(edit state: Slice[u64], remaining, spent: u32) -> bool:
+	var budget=LaBudget(remaining:, spent:)
+	if state[2]!=1 or not la_budget_charge(edit budget:, units: 1): return false
+	state[2]=2
+	state[4]=as_u64(budget.remaining)
+	state[5]=as_u64(budget.spent)
+	return true
+
+@export_abi
+fn la_interim_job_job_step(edit state: Slice[u64], remaining, spent: u32) -> bool:
+	return la_interim_job_step(edit state:, remaining:, spent:)
+
+@export_abi
+fn la_interim_job_cancel(edit state: Slice[u64]) -> void:
+	state[2]=0
+
+@export_abi
+fn la_interim_job_job_cancel(edit state: Slice[u64]) -> void:
+	let _=la_interim_job_cancel(edit state:)
+
+@export_abi
+fn la_interim_job_job_deliver_shaping() -> bool:
+	return false
+
+@export_abi
+fn la_interim_job_drop(edit state: Slice[u64], edit releases: Slice[u64]) -> void:
+	releases[0]=state[0]
+	releases[1]=state[3]
+	state[0]=0
+	state[2]=0
+	state[3]=0
+
+fn la_scene_delta(child, parent: i64) -> i32:
+	let diff=child-%parent
+	if parent<0 and diff<child: return LU_MAX
+	if parent>0 and diff>child: return LU_MIN
+	return lu_narrow(diff)
+
+// Each row is (node, fragment index, parent option, x, y). The five
+// staging words are child run start, end cursor, previous ID, offset and ID.
+// Reserve each child run before inserting any fragment. Fill it backwards.
+@export_abi
+fn la_interim_plan(edit state: Slice[u64], published, previous, positions, map: Slice[u64], edit plan: Slice[u64]) -> bool:
+	facets fuel
+	let n=published.len/5
+	if state.len<11 or state[2]!=2 or plan.len<published.len or published.len%5!=0: return false
+	// On refusal word 10 identifies the assertion in stock traversal order.
+	state[10]=1
+	if n==0 or published[0]!=state[1] or published[2]!=0: return false
+	for k in 1..<n:
+		let i=n-k
+		let raw=published[i*5+2]
+		let parent=la_graph_id(raw)
+		if not parent.present:
+			state[10]=2
+			return false
+		if raw>8589934591 or parent.id>=i:
+			state[10]=3
+			return false
+	for i in 0..<n:
+		let at=i*5
+		plan[at+2]=0
+		if map.len>0:
+			let slot=la_scene_lookup(map:, records: previous, node: published[at], index: published[at+1])
+			if slot!=LA_SCENE_NONE and map[slot]!=0:
+				let idx=as_u32(map[slot])-1
+				plan[at+2]=positions[idx*3+2]|4294967296
+		if i!=0:
+			let parent=la_graph_id(published[at+2])
+			let p=parent.id*5
+			plan[p+1]=plan[p+1]+1
+			let x=la_scene_delta(child: as_i64(published[at+3]), parent: as_i64(published[p+3]))
+			let y=la_scene_delta(child: as_i64(published[at+4]), parent: as_i64(published[p+4]))
+			plan[at+3]=la_graph_xy(x:, y:)
+	var next: u64=0
+	for i in 0..<n:
+		let at=i*5
+		plan[at]=next
+		next=next+plan[at+1]
+		plan[at+1]=next
+	state[6]=as_u64(n)
+	state[10]=next
+	state[7]=1
+	state[8]=1
+	state[9]=1
+	return true
+
+// Intern the root's space only when this cursor reaches row zero.
+@export_abi
+fn la_interim_next(state: Slice[u64], plan: Slice[u64], edit request: Slice[u64]) -> bool:
+	if state[6]==0: return false
+	let index=as_u32(state[6])-1
+	let at=index*5
+	request[0]=as_u64(index)
+	request[1]=plan[at]
+	var end=state[10]
+	if at+5<plan.len: end=plan[at+5]
+	request[2]=end
+	request[3]=plan[at+2]
+	request[4]=la_graph_bit(index==0)
+	return true
+
+@export_abi
+fn la_interim_installed(edit state: Slice[u64], published: Slice[u64], edit plan: Slice[u64], edit children: Slice[u64], id: u32) -> bool:
+	let index=as_u32(state[6])-1
+	let at=index*5
+	plan[at+4]=as_u64(id)
+	state[6]=as_u64(index)
+	if index==0:
+		state[3]=as_u64(id)|4294967296
+		state[2]=0
+		return true
+	let p=as_u32(published[at+2])*5
+	plan[p+1]=plan[p+1]-1
+	let slot=as_u32(plan[p+1])*2
+	children[slot]=as_u64(id)
+	children[slot+1]=plan[at+3]
+	return false
+
+@export_abi
+fn la_interim_reuse(candidate, previous: Slice[u64]) -> bool:
+	facets fuel
+	if candidate.len<26 or candidate.len!=previous.len: return false
+	if (candidate[24]&1)!=0: return false
+	for i in 0..<candidate.len:
+		if candidate[i]!=previous[i]: return false
+	return true

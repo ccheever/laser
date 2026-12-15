@@ -1,0 +1,139 @@
+fn cv_domain(s: Slice[u32], varname: u32) -> u32:
+	facets no_gc, fuel
+	let domains=cv_get(s:, a: 5, key: b"domains")
+	var j=domains+5
+	var found: u32=0
+	while j<s.at(domains+1):
+		let name=cv_get(s:, a: j, key: b"name")
+		if cv_same(s:, a: name, b: varname): found=j
+		j=s.at(j+1)
+	return found
+
+fn cv_fi(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], name: u32) -> bool:
+	facets no_gc, fuel
+	let domain=cv_domain(s:, varname: name)
+	if domain==0:
+		let wrote13=cv_put(edit d:, edit w:, t: b"undeclared `")
+		let wrote14=cv_text(edit d:, edit w:, s:, a: name)
+		let wrote15=cv_put(edit d:, edit w:, t: b"`")
+		return false
+	let finite=cv_get(s:, a: domain, key: b"proven_finite")
+	let integral=cv_get(s:, a: domain, key: b"proven_integral")
+	if cv_yes(s:, a: finite) and cv_yes(s:, a: integral): return true
+	let wrote20=cv_put(edit d:, edit w:, t: b"`")
+	let wrote21=cv_text(edit d:, edit w:, s:, a: name)
+	let wrote22=cv_put(edit d:, edit w:, t: b"` lacks proven finiteness/integrality")
+	return false
+
+fn cv_safe(lo, hi: cv_Wide) -> bool:
+	facets no_gc, fuel
+	let max=cv_small(cv_MAX)
+	return not cv_less(l: hi, r: lo) and not cv_less(l: lo, r: cv_neg(max)) and not cv_less(l: max, r: hi)
+
+fn cv_range(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let l=a+5
+	let h=s.at(l+1)
+	return cv_safe(lo: cv_integer(s:, a: l), hi: cv_integer(s:, a: h))
+
+fn cv_proven(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], name, pair: u32) -> bool:
+	facets no_gc, fuel
+	if not cv_fi(edit d:, edit w:, s:, name:): return false
+	let domain=cv_domain(s:, varname: name)
+	let bounds=cv_get(s:, a: domain, key: b"bounds")
+	var lower=s.at(bounds)==6
+	var upper=lower
+	var lo=cv_small(0)
+	var hi=cv_small(0)
+	if lower:
+		let l=bounds+5
+		let h=s.at(l+1)
+		lo=cv_integer(s:, a: l)
+		hi=cv_integer(s:, a: h)
+	// Integer splits append only two-term inequalities. They cannot
+	// refine this one-term projection.
+	let rows=cv_get(s:, a: 5, key: b"base_ineqs")
+	var j=rows+5
+	while j<s.at(rows+1):
+		let terms=cv_get(s:, a: j, key: b"terms")
+		let v=terms+10
+		if s.at(terms+2)==1 and cv_same(s:, a: v, b: name):
+			let c=s.at(v+1)
+			let coeff=cv_integer(s:, a: c)
+			let rhs=cv_get(s:, a: j, key: b"rhs")
+			let value=cv_integer(s:, a: rhs)
+			if coeff.hi>=cv_SIGN:
+				// Preserve the reference's release-width intermediate values.
+				let diff=cv_add(l: cv_neg(value), r: cv_neg(coeff))
+				let sub=cv_add(l: diff, r: cv_neg(cv_small(1)))
+				let raw=cv_Wide(hi: sub.hi, lo: sub.lo, bad: false)
+				var bound=cv_floor(x: raw, divisor: cv_neg(coeff))
+				if coeff.hi==cv_SIGN and coeff.lo==0: bound=cv_neg(bound)
+				if not lower or cv_less(l: lo, r: bound): lo=bound
+				lower=true
+			else:
+				if not cv_zero(coeff):
+					let bound=cv_floor(x: value, divisor: coeff)
+					if not upper or cv_less(l: bound, r: hi): hi=bound
+					upper=true
+		j=s.at(j+1)
+	if lower and upper and not cv_less(l: hi, r: lo):
+		let l=pair+5
+		let h=s.at(l+1)
+		if cv_less(l: lo, r: cv_integer(s:, a: l)) or cv_less(l: cv_integer(s:, a: h), r: hi):
+			let wrote77=cv_put(edit d:, edit w:, t: b"`")
+			let wrote78=cv_text(edit d:, edit w:, s:, a: name)
+			let wrote79=cv_put(edit d:, edit w:, t: b"` bounds tighter than proven domain")
+			return false
+	return true
+
+fn cv_arith(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let lhs=cv_get(s:, a: a, key: b"lhs")
+	let rhs=cv_get(s:, a: a, key: b"rhs")
+	let output=cv_get(s:, a: a, key: b"out")
+	let op=cv_unit_op(s:, a: cv_get(s:, a: a, key: b"op"))
+	let other=cv_get(s:, a: a, key: b"rhs_var")
+	if not cv_proven(edit d:, edit w:, s:, name: cv_get(s:, a: a, key: b"lhs_var"), pair: lhs): return false
+	if s.at(other)==5 and not cv_proven(edit d:, edit w:, s:, name: other, pair: rhs): return false
+	if not cv_range(s:, a: lhs) or not cv_range(s:, a: rhs) or not cv_range(s:, a: output):
+		let wrote92=cv_put(edit d:, edit w:, t: b"safe-arith bounds outside binary64 safe range")
+		return false
+	let al=lhs+5
+	let ah=s.at(al+1)
+	let bl=rhs+5
+	let bh=s.at(bl+1)
+	let ol=output+5
+	let oh=s.at(ol+1)
+	var lo=cv_small(0)
+	var hi=cv_small(0)
+	if cv_eq(s:, a: op, t: b"Add"):
+		lo=cv_add(l: cv_integer(s:, a: al), r: cv_integer(s:, a: bl))
+		hi=cv_add(l: cv_integer(s:, a: ah), r: cv_integer(s:, a: bh))
+	if cv_eq(s:, a: op, t: b"Sub"):
+		lo=cv_add(l: cv_integer(s:, a: al), r: cv_neg(cv_integer(s:, a: bh)))
+		hi=cv_add(l: cv_integer(s:, a: ah), r: cv_neg(cv_integer(s:, a: bl)))
+	if s.at(op)==7:
+		let k=cv_get(s:, a: op, key: b"MulConst")
+		let m=cv_integer(s:, a: k)
+		lo=cv_times(l: cv_integer(s:, a: al), r: m)
+		hi=cv_times(l: cv_integer(s:, a: ah), r: m)
+		if cv_less(l: hi, r: lo):
+			let swap=hi
+			hi=lo
+			lo=swap
+	if lo.bad or hi.bad:
+		let wrote118=cv_put(edit d:, edit w:, t: b"arithmetic overflow in safe check")
+		return false
+	if not cv_safe(lo:, hi:) or cv_less(l: lo, r: cv_integer(s:, a: ol)) or cv_less(l: cv_integer(s:, a: oh), r: hi):
+		let wrote121=cv_put(edit d:, edit w:, t: b"range [")
+		let wrote122=cv_print(edit d:, edit w:, v: lo)
+		let wrote123=cv_put(edit d:, edit w:, t: b", ")
+		let wrote124=cv_print(edit d:, edit w:, v: hi)
+		let wrote125=cv_put(edit d:, edit w:, t: b"] exceeds (")
+		let wrote126=cv_print(edit d:, edit w:, v: cv_integer(s:, a: ol))
+		let wrote127=cv_put(edit d:, edit w:, t: b", ")
+		let wrote128=cv_print(edit d:, edit w:, v: cv_integer(s:, a: oh))
+		let wrote129=cv_put(edit d:, edit w:, t: b")")
+		return false
+	return true

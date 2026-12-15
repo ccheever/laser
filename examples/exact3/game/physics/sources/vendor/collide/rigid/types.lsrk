@@ -1,0 +1,13 @@
+record RgDy:
+	hi: u64
+	lo: u64
+	e: i32
+	sign: i32
+record RgPatch:
+	kind: u64
+	plane: u64
+record RgFrame:
+	t: CoW
+	u: CoW
+	w: f64
+	valid: bool

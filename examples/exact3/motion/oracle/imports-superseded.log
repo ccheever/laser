@@ -1,0 +1,5 @@
+stock {'exact-motion': 273, 'exact-web-motion': 13}
+89384 oracle rows matched
+51 joined tests passed on ['native-o3', 'native-asan-ubsan', 'pilot']
+29 mutation controls passed
+Rejected 50 mutations

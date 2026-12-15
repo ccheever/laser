@@ -1,0 +1,29 @@
+fn cl_styles_test_branches(name, nodes: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var flat: FixedArray[u8,256]=fixed_new()
+  var words: FixedArray[u8,512]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let status=cl_styles_sides(name:, nodes:, edit flat: flat.as_mut_slice(), edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if status!=code or as_u32(status)!=expected.len: return false
+  let bytes=dst.as_slice()
+  return cl_same(a: bytes.take(expected.len), b: expected)
+
+fn cl_styles_reject_nodes(nodes: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var flat: FixedArray[u8,8]=fixed_new()
+  var words: FixedArray[u8,8]=fixed_new()
+  var dst: FixedArray[u8,4]=fixed_new()
+  return cl_styles_sides(name: b"margin", nodes:, edit flat: flat.as_mut_slice(), edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_styles_side_nodes() -> bool:
+  facets no_gc, fuel
+  if not cl_styles_reject_nodes(b""): return false
+  if not cl_styles_reject_nodes(b"\x03\x00\x00\x00\x00"): return false
+  if not cl_styles_reject_nodes(b"\x04\x00\x00\x00\x00"): return false
+  if not cl_styles_reject_nodes(b"\x05\x00\x00\x00\x00"): return false
+  if not cl_styles_reject_nodes(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if not cl_styles_reject_nodes(b"\x00\x01\x00\x00\x00a"): return false
+  if not cl_styles_reject_nodes(b"\x01\x01\x00\x00\x00\xff"): return false
+  if not cl_styles_reject_nodes(b"\x01\x03\x00\x00\x00a b"): return false
+  if not cl_styles_reject_nodes(b"\x02\x01\x00\x00\x00a"): return false
+  return not cl_styles_reject_nodes(b"\x00\x00\x00\x00\x00")

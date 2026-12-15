@@ -1,0 +1,107 @@
+file	line	was	became	initial	follow_up
+head.lsrk	12	0	1	refused	-
+head.lsrk	12	0	1	refused	-
+head.lsrk	12	1	0	refused	-
+head.lsrk	12	0	1	refused	-
+head.lsrk	12	1	2	refused	-
+head.lsrk	12	0	1	refused	-
+head.lsrk	13	src.len<8	false	refused	-
+head.lsrk	13	src.len<8	true	refused	-
+head.lsrk	13	<	<=	refused	-
+head.lsrk	13	8	9	refused	-
+head.lsrk	14	"not src.eq_at(0, b""EXACT3GS"")"	false	refused	-
+head.lsrk	14	"not src.eq_at(0, b""EXACT3GS"")"	true	refused	-
+head.lsrk	14	not	(removed)	refused	-
+head.lsrk	15	>=	>	refused	-
+head.lsrk	15	src.len>=12	true	refused	-
+head.lsrk	15	src.len>=12	false	refused	-
+head.lsrk	15	12	13	refused	-
+head.lsrk	15	12	11	refused	-
+head.lsrk	16	8	9	refused	-
+head.lsrk	16	8	7	refused	-
+head.lsrk	17	or	and	refused	-
+head.lsrk	17	v<3 or v>5	false	refused	-
+head.lsrk	17	v<3 or v>5	true	refused	-
+head.lsrk	17	<	<=	refused	-
+head.lsrk	17	>	>=	refused	-
+head.lsrk	17	5	6	refused	-
+head.lsrk	17	3	4	refused	-
+head.lsrk	17	5	4	refused	-
+head.lsrk	18	2	3	refused	-
+head.lsrk	18	2	1	refused	-
+head.lsrk	21	src.len>=28	true	refused	-
+head.lsrk	21	>=	>	refused	-
+head.lsrk	21	src.len>=28	false	refused	-
+head.lsrk	21	28	27	refused	-
+head.lsrk	21	28	29	refused	-
+head.lsrk	22	0	1	refused	-
+head.lsrk	25	20	21	refused	-
+head.lsrk	25	20	19	refused	-
+head.lsrk	27	3	4	refused	-
+head.lsrk	27	3	2	refused	-
+parse.lsrk	43	r.code==1	false	refused	-
+parse.lsrk	98	r.code!=0	true	refused	-
+parse.lsrk	110	r.code!=0	true	refused	-
+parse.lsrk	138	p.sealed!=0	false	refused	-
+parse.lsrk	153	r.code!=0	false	SURVIVED	frame
+parse.lsrk	161	and	or	refused	-
+inspect.lsrk	7	reader.error!=0	false	SURVIVED	wire
+inspect.lsrk	7	reader.error!=0	true	refused	-
+inspect.lsrk	7	!=	==	refused	-
+inspect.lsrk	17	current.status!=0	false	SURVIVED	normalize
+inspect.lsrk	17	current.status!=0	true	SURVIVED	legacy
+inspect.lsrk	26	status!=0	true	refused	-
+routes.lsrk	4	and	or	refused	-
+routes.lsrk	16	true	false	refused	-
+routes.lsrk	18	!=	==	refused	-
+routes.lsrk	24	gc_saves_target(paths:, logic:, content:, invalid: false)!=0	false	refused	-
+routes.lsrk	40	edges.len%4!=0 or paths.len%2!=0 or not gc_saves_same(a: current_logic, b: current_content, x: build_logic, y: build_content)	false	SURVIVED	conflict
+routes.lsrk	40	not	(removed)	refused	-
+routes.lsrk	49	!=	==	refused	-
+routes.lsrk	49	or	and	refused	-
+routes.lsrk	73	==	!=	refused	-
+routes.lsrk	73	next==n	true	refused	-
+routes.lsrk	75	route[j]==next	true	refused	-
+routes.lsrk	76	i>=route.len	false	refused	-
+adopt.lsrk	10	not	(removed)	refused	-
+adopt.lsrk	10	not inspected	true	refused	-
+adopt.lsrk	13	true	false	refused	-
+adopt.lsrk	20	!=	==	refused	-
+adopt.lsrk	21	not saved.eq_at(0, current)	false	refused	-
+adopt.lsrk	23	counters[i]!=0	false	refused	-
+adopt.lsrk	29	kind==1	true	refused	-
+adopt.lsrk	29	kind==1	false	refused	-
+adopt.lsrk	30	==	!=	refused	-
+adopt.lsrk	39	n>dst.len	false	SURVIVED	capacity
+adopt.lsrk	39	>	>=	SURVIVED	see mutation-survivors.tsv
+adopt.lsrk	41	b==GD_NONE	true	refused	-
+plan.lsrk	14	steps.len%3!=0	true	refused	-
+plan.lsrk	35	==	!=	refused	-
+plan.lsrk	48	not selected and fault!=1 and equal_wire	true	refused	-
+plan.lsrk	56	removed	false	refused	-
+plan.lsrk	57	!=	==	refused	-
+plan.lsrk	57	not	(removed)	refused	-
+plan.lsrk	71	or	and	refused	-
+plan.lsrk	78	==	!=	refused	-
+digest.lsrk	28	covers	true	refused	-
+digest.lsrk	39	r.code!=0	false	SURVIVED	see mutation-survivors.tsv
+digest.lsrk	41	false	true	SURVIVED	binary
+digest.lsrk	42	r.code!=0	true	refused	-
+digest.lsrk	42	!=	==	refused	-
+digest.lsrk	42	r.code!=0	false	SURVIVED	truncated
+digest.lsrk	43	count==0	false	refused	-
+digest.lsrk	43	count==0	true	refused	-
+write.lsrk	6	pos>dst.len or dst.len-pos<4	true	refused	-
+write.lsrk	27	r.pos==caps.len	false	refused	-
+write.lsrk	27	==	!=	refused	-
+write.lsrk	32	r.code!=0	false	SURVIVED	shortcap
+write.lsrk	36	==	!=	refused	-
+write.lsrk	68	kind==1	false	refused	-
+write.lsrk	77	!=	==	refused	-
+write.lsrk	108	n==GD_NONE	false	SURVIVED	see mutation-survivors.tsv
+report.lsrk	28	old!=current	false	refused	-
+report.lsrk	30	==	!=	refused	-
+report.lsrk	30	or	and	refused	-
+report.lsrk	30	before.len==0 or after.len==0	true	refused	-
+report.lsrk	41	at>=rows.len/6	false	refused	-
+report.lsrk	42	any	true	refused	-

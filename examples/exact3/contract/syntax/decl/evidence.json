@@ -1,0 +1,190 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "module_sha256": "d5d5cd45d9310ec21b9f674f65e1d2757d67d61fd7d8265642ef2c3c9c443bdb",
+  "rungs": {
+    "1": {
+      "commands": [
+        "\"$LASER\" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib \"$here/libdecl.a\" >build.log",
+        "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log"
+      ],
+      "approved": 3394,
+      "sites": 5602,
+      "residual": 2208
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax",
+        "./clauses",
+        "python3 oracle/harvest.py",
+        "source oracle/diff.sh",
+        "python3 oracle/corpus.py",
+        "python3 oracle/frozen.py",
+        "node oracle/wasm.js",
+        "laser test tests.lsrk",
+        "source oracle/generate.sh",
+        "source oracle/mutate.sh",
+        "python3 oracle/semantic.py"
+      ],
+      "harvest_tests": 167,
+      "parser_calls": 15141,
+      "distinct_parser_sources": 4168,
+      "focused_sources": 470,
+      "byte_inputs": 1000000,
+      "invalid_utf8": 786764,
+      "panics": 3,
+      "generated": {
+        "type_expr": 1000000,
+        "clause_ahead": 1000000,
+        "params_section": 1000000,
+        "mutation": 1000000,
+        "source_decl": 1000000,
+        "requires_clause": 1000000,
+        "action_body": 1000000,
+        "property_decl": 1000000,
+        "tool": 1000000,
+        "sequence": 1000000,
+        "task": 1000000,
+        "resource": 1000000,
+        "at_write": 1000000,
+        "implicit_collection_key": 1000000,
+        "view_write_error": 1000000,
+        "collection_write": 1000000,
+        "collection": 1000000,
+        "routes_decl": 1000000,
+        "component": 1000000,
+        "members_block": 1000000
+      },
+      "skips_rejected": 20,
+      "tests": 2115,
+      "trace_calls": 2109,
+      "clause_windows": 98,
+      "wasm_calls": 2207,
+      "wasm_capacity": 76075,
+      "mutations_refused": 52,
+      "semantic_seeds": 34,
+      "kmutate_files": 18,
+      "mutations": [
+        {
+          "file": "clause.lsrk",
+          "line": "20",
+          "was": "!=",
+          "became": "=="
+        },
+        {
+          "file": "store.lsrk",
+          "line": "110",
+          "was": "==",
+          "became": "!="
+        },
+        {
+          "file": "types.lsrk",
+          "line": "191",
+          "was": "ty==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "params.lsrk",
+          "line": "40",
+          "was": "cs_decl_index(tokens:, text:, id: at, table: CS_ATTRIBUTES)==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "source_decl.lsrk",
+          "line": "89",
+          "was": "cs_decl_indent(edit p:, tokens:)",
+          "became": "false"
+        },
+        {
+          "file": "mutation.lsrk",
+          "line": "9",
+          "was": "name_result.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "tool.lsrk",
+          "line": "65",
+          "was": "binding==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "sequence.lsrk",
+          "line": "42",
+          "was": "gate==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "task.lsrk",
+          "line": "80",
+          "was": "item==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "resource.lsrk",
+          "line": "14",
+          "was": "cursor_mark==CS_NONE",
+          "became": "false"
+        },
+        {
+          "file": "properties.lsrk",
+          "line": "247",
+          "was": "cs_p_at_punct(p:, tokens:, text:, word: b\"{\")",
+          "became": "true"
+        },
+        {
+          "file": "collections.lsrk",
+          "line": "256",
+          "was": "check201.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "route_path.lsrk",
+          "line": "158",
+          "was": "not cs_p_eat_punct(edit p:, tokens:, text:, word: b\"&\")",
+          "became": "false"
+        },
+        {
+          "file": "route_fields.lsrk",
+          "line": "115",
+          "was": "res88.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "routes.lsrk",
+          "line": "11",
+          "was": "name_result.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "binding.lsrk",
+          "line": "108",
+          "was": "v_result.status!=CS_OK",
+          "became": "false"
+        },
+        {
+          "file": "component.lsrk",
+          "line": "147",
+          "was": "res122.status!=CS_OK",
+          "became": "true"
+        },
+        {
+          "file": "entry.lsrk",
+          "line": "9",
+          "was": "op==42",
+          "became": "true"
+        }
+      ]
+    },
+    "3": {
+      "commands": [
+        "source oracle/adapter/run.sh",
+        "cargo test --offline --locked --no-fail-fast -p contract-syntax",
+        "cargo test --offline --locked --no-fail-fast -p contract-validate"
+      ],
+      "contract-syntax": 167,
+      "contract-validate": 1
+    }
+  }
+}

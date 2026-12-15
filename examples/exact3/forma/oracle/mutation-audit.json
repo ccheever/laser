@@ -1,0 +1,49 @@
+{
+  "command": "./check.sh audit",
+  "source_sha256": "ec3d7f07d5fd34a98c304683d778db80870e42ab84dff285a15943b85a6e9caf",
+  "seed": 1,
+  "modules": {
+    "core/budget.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timeout": 0
+    },
+    "core/conditions.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2,
+      "timeout": 0
+    },
+    "core/fmt.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 0,
+      "timeout": 1
+    },
+    "core/grammar.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timeout": 0
+    },
+    "core/lex.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timeout": 0
+    },
+    "core/name.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "timeout": 0
+    },
+    "core/selectors.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "timeout": 0
+    }
+  }
+}

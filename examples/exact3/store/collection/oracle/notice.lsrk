@@ -1,0 +1,89 @@
+
+fn col_case_notice(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,256]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let v=b.tail(1+4*n)
+	var h: FixedArray[u64,1024]=fixed_new()
+	let action=col_notice(spec: spec.as_slice().take(n),id: as_u32(v[1]),kind: as_u32(v[0]),value: as_u32(v[2]),edit h: h.as_mut_slice())
+	return action==as_u32(v[3]) and (action==0 or h[5]==as_u64(v[4]))
+
+fn col_case_notice_body(b: Slice[u8]) -> bool:
+	let mode=b[0]
+	let ready=(mode&1)!=0
+	let present=(mode&2)!=0
+	let supplied=(mode&4)!=0
+	var held: FixedArray[u64,1]=fixed_new()
+	held[0]=as_u64(col_u32(src: b,at: 1))
+	var size: u64=0
+	if present: size=as_u64(col_u32(src: b,at: 5))
+	var field: u64=0
+	if supplied: field=5
+	let prior=col_notice_bytes(ready:,size: 1,field: 3)
+	let code=col_notice_body(edit bytes: held.as_mut_slice(),prior:,size:,field:,older: 3,ready:,present:,supplied:)
+	if code!=as_u32(b[9]) or held[0]!=as_u64(col_u32(src: b,at: 11)): return false
+	if not present: return b[10]==0
+	var h: FixedArray[u64,128]=fixed_new()
+	var meta: FixedArray[u64,64]=fixed_new()
+	let n=col_read_words(b: b.tail(15),edit words: meta.as_mut_slice())
+	return col_notice_position(meta: meta.as_slice().take(n),bytes: b.tail(16+8*n),edit h: h.as_mut_slice())==(b[10]!=0)
+
+fn col_case_notice_enter(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let t=b.tail(1+4*n)
+	let id=as_u32(t[0])
+	let prefix=t.tail(4).take(as_u32(t[3]))
+	let a=t.tail(4+prefix.len)
+	let low=a.tail(1).take(as_u32(a[0]))
+	let v=a.tail(1+low.len)
+	let high=v.tail(1).take(as_u32(v[0]))
+	let k=v.tail(1+high.len)
+	let key=k.tail(1).take(as_u32(k[0]))
+	let p=k.tail(1+key.len)
+	let pk=p.tail(1).take(as_u32(p[0]))
+	let f=p.tail(1+pk.len)
+	let expected=f.tail(1)
+	if col_notice_enter(id:,prefix:,key:,low:,high:,put: (t[1]&8)==0)!=as_u32(t[2]): return false
+	if col_notice_field_put(id:,key: expected,present: true)!=(expected.len!=0): return false
+	if col_notice_field_put(id:,key: pk,present: true): return false
+	var h: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let m=col_notice_field(spec: spec.as_slice().take(n),key: pk,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return col_eq(a: dst.as_slice().take(m),b: expected)
+
+fn col_view_compare(h: Slice[u64],data,values,b: Slice[u8]) -> bool:
+	let count=as_u32(b[0])
+	if col_view_range(h:,data:,key: b"",bound: 0,upper: true)!=count: return false
+	for i in 0..<count:
+		let key=b.tail(1+i*2).take(1)
+		let slot=col_view_slot(h:,data:,key:)
+		if slot==0 or slot!=col_view_index(h:,i:) or values[slot-1]!=b[2+i*2]: return false
+		if col_view_range(h:,data:,key:,bound: 1,upper: false)!=i: return false
+		if col_view_range(h:,data:,key:,bound: 2,upper: false)!=i+1: return false
+		if col_view_range(h:,data:,key:,bound: 1,upper: true)!=i+1: return false
+		if col_view_range(h:,data:,key:,bound: 2,upper: true)!=i: return false
+	return true
+
+fn col_case_view_index(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,122]=fixed_new()
+	var data: FixedArray[u8,160]=fixed_new()
+	var values: FixedArray[u8,160]=fixed_new()
+	var used: u32=0
+	var at: u32=0
+	while at<b.len:
+		let mode=as_u32(b[at])
+		let key=b.tail(at+1).take(1)
+		let slot=col_view_edit(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),key:,mode:,used:)
+		if slot<2: return false
+		if mode==0:
+			if slot<3 or slot>3+used: return false
+			if slot==3+used: used+=1
+			values[slot-3]=b[at+2]
+		else if mode==2:
+			used=0
+		else if col_view_slot(h: h.as_slice(),data: data.as_slice(),key:)!=0: return false
+		at+=3
+		if not col_view_compare(h: h.as_slice(),data: data.as_slice(),values: values.as_slice(),b: b.tail(at)): return false
+		at+=1+2*as_u32(b[at])
+	return at==b.len

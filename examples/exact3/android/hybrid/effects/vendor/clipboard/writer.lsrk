@@ -1,0 +1,38 @@
+// No competing lease, durable callback or predicate is reachable in this
+// private one-package session. Door assigns an id even to a denied attempt.
+@export_abi
+pub fn clip_writer_open(session, generation: u64, tv, granted: bool, edit state: Slice[u64]) -> bool:
+	if tv or state.len<6: return false
+	state[0]=session
+	state[1]=generation
+	state[2]=1
+	if granted: state[2]=2
+	state[3]=0
+	state[4]=0
+	state[5]=0
+	return true
+
+@export_abi
+pub fn clip_begin(edit state: Slice[u64], text: Slice[u8], foreground: bool) -> u64:
+	facets fuel
+	if state.len<6 or state[2]==0 or state[4]!=0: return 0
+	if not clip_limit(as_u64(text.len)) or base_validate(text)!=as_u64(text.len): return 0
+	state[3]+=1
+	if state[2]!=2 or not foreground: return 0
+	state[4]=state[3]
+	return state[4]
+
+@export_abi
+pub fn clip_finish(edit state: Slice[u64], request: u64, succeeded: bool) -> bool:
+	if state.len<6 or request==0 or request!=state[4]: return false
+	state[5]=2
+	if succeeded: state[5]=1
+	state[4]=0
+	return true
+
+@export_abi
+pub fn clip_close_writer(edit state: Slice[u64]) -> bool:
+	if state.len<6 or state[2]==0: return false
+	state[2]=0
+	state[4]=0
+	return true

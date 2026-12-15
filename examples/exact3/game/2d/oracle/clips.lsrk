@@ -1,0 +1,27 @@
+fn g2_check_clip(s: Slice[u8]) -> bool:
+	facets fuel
+	var table: FixedArray[u32, 25]=fixed_new()
+	var prior: FixedArray[u32, 4]=fixed_new()
+	var rect: FixedArray[u32, 4]=fixed_new()
+	let count=g2_w(s:, i: 0)
+	let n=count*5
+	let p=g2_w(s:, i: 1)*4
+	let r=g2_w(s:, i: 2)*4
+	for i in 0..<4:
+		prior[i]=g2_w(s:, i: 3+i)
+		rect[i]=g2_w(s:, i: 7+i)
+	for i in 0..<n: table[i]=g2_w(s:, i: 11+i)
+	let action=g2_clip_acquire(edit table: table.as_mut_slice(), count:, prior: prior.as_slice().take(p), rect: rect.as_slice().take(r))
+	if action!=g2_wide(s:, i: 11+n): return false
+	let size=g2_w(s:, i: 13+n)*5
+	for i in 0..<size:
+		if table[i]!=g2_w(s:, i: 14+n+i): return false
+	var removed: u32=0xffffffff
+	if action>=0x1000000000:
+		removed=g2_clip_release(edit table: table.as_mut_slice().take_mut(size), prior: prior.as_slice().take(p))
+	let at=14+n+size
+	if removed!=g2_w(s:, i: at): return false
+	let remaining=s.len/4-at-1
+	for i in 0..<remaining:
+		if table[i]!=g2_w(s:, i: at+1+i): return false
+	return true

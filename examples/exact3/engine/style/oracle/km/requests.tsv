@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+requests.lsrk	5	1	mask.len==0 or step>4	false	refused	11	if mask.len==0 or step>4: return STYLE_BAD
+requests.lsrk	6	1	step==0	false	refused	10	if step==0:
+requests.lsrk	6	1	step==0	true	refused	11	if step==0:
+requests.lsrk	9	1	found	true	refused	12	if found: mask[0]=mask[0]|1<<(step-1)
+requests.lsrk	10	1	step==1	false	refused	12	if step==1: return 4
+requests.lsrk	11	1	step==2	false	refused	12	if step==2: return 7
+requests.lsrk	12	1	==	!=	refused	11	if step==3: return 5
+requests.lsrk	12	1	step==3	true	refused	13	if step==3: return 5
+requests.lsrk	12	1	step==3	false	refused	11	if step==3: return 5
+requests.lsrk	19	1	named	true	refused	12	if named: tag=1
+requests.lsrk	20	1	and	or	refused	10	if (supplied and dark) or (not supplied and viewport): tag+=2
+requests.lsrk	20	1	not	(removed)	refused	10	if (supplied and dark) or (not supplied and viewport): tag+=2
+requests.lsrk	25	1	code==1	true	refused	9	if code==1: return style_write(edit dst:, p: 0, s: b"losing declaration claimed as token winner; rebuild development sites")
+requests.lsrk	25	1	code==1	false	refused	11	if code==1: return style_write(edit dst:, p: 0, s: b"losing declaration claimed as token winner; rebuild development sites")
+requests.lsrk	25	1	==	!=	refused	11	if code==1: return style_write(edit dst:, p: 0, s: b"losing declaration claimed as token winner; rebuild development sites")
+requests.lsrk	26	1	code==2	true	refused	11	if code==2: return style_write(edit dst:, p: 0, s: b"missing effective mode")
+requests.lsrk	27	1	code==7	false	refused	13	if code==7: return style_write(edit dst:, p: 0, s: b"a shared style has no applying range; rebuild development sites")
+requests.lsrk	29	1	==	!=	refused	11	if code==12: return style_write(edit dst:, p: 0, s: b"invalid selected token")
+requests.lsrk	29	1	code==12	true	refused	11	if code==12: return style_write(edit dst:, p: 0, s: b"invalid selected token")
+requests.lsrk	30	1	code==13	true	refused	10	if code==13: return style_write(edit dst:, p: 0, s: b"invalid computed style")
+requests.lsrk	30	1	==	!=	refused	10	if code==13: return style_write(edit dst:, p: 0, s: b"invalid computed style")
+requests.lsrk	31	1	code==14	false	refused	11	if code==14: return style_write(edit dst:, p: 0, s: b"development sites: corrupt table; rebuild the development bundle")
+requests.lsrk	32	1	code==15	true	refused	11	if code==15: return style_write(edit dst:, p: 0, s: b"invalid selection program bytes")
+requests.lsrk	32	1	code==15	false	refused	11	if code==15: return style_write(edit dst:, p: 0, s: b"invalid selection program bytes")
+requests.lsrk	35	1	code==6	false	refused	11	if code==6:
+requests.lsrk	40	1	p>=dst.len	true	refused	11	if p>=dst.len: return STYLE_BAD
+requests.lsrk	42	1	n<0	true	refused	11	if n<0: return STYLE_BAD
+requests.lsrk	42	1	<	<=	SURVIVED	11	if n<0: return STYLE_BAD
+requests.lsrk	44	1	==	!=	refused	10	if code==256:
+requests.lsrk	44	1	code==256	false	refused	11	if code==256:
+requests.lsrk	48	1	code==257	false	refused	9	if code==257:
+requests.lsrk	55	1	>=	>	SURVIVED	11	if p>=dst.len: return STYLE_BAD
+requests.lsrk	55	1	p>=dst.len	false	SURVIVED	12	if p>=dst.len: return STYLE_BAD
+requests.lsrk	57	1	>=	>	SURVIVED	11	if n>=SC_SHORT: return STYLE_BAD
+requests.lsrk	60	1	code==3	false	refused	11	if code==3: p=style_write(edit dst:, p:, s: b"token `")
+requests.lsrk	61	1	code==8	false	refused	12	else if code==8: p=style_write(edit dst:, p:, s: b"style property `")
+requests.lsrk	61	1	==	!=	refused	12	else if code==8: p=style_write(edit dst:, p:, s: b"style property `")
+requests.lsrk	61	1	code==8	true	refused	11	else if code==8: p=style_write(edit dst:, p:, s: b"style property `")
+requests.lsrk	64	1	==	!=	refused	10	if code==3: return style_write(edit dst:, p:, s: b"` has no source range; rebuild development sites")
+requests.lsrk	64	1	code==3	false	refused	10	if code==3: return style_write(edit dst:, p:, s: b"` has no source range; rebuild development sites")

@@ -1,0 +1,70 @@
+fn cp_display_layout_prop(id: u32) -> bool:
+	return id==33 or id==45 or id==262 or id==51
+
+// Binding row: plan ID, kind, ordinal, choice (2 absent), numeric,
+// token, word span, slot, external, route hold, block and none type
+// conformance, local guard. A direct slot bypasses the guard query.
+fn cp_display_flow(a: Slice[u32], text: Slice[u8], i: u32) -> bool:
+	let id=a[i+2]
+	if a[i+1]==0: return not cp_display_layout_prop(id)
+	if id==23: return a[i+5]==0 and cp_display_equal(s: text, lo: a[i+6], hi: a[i+7], word: b"static")
+	if id==22: return false
+	if id<=5: return a[i+4]==1
+	return true
+
+fn cp_display_local(a: Slice[u32], i: u32) -> bool:
+	if a[i+8]==0: return a[i+13]==1
+	return a[2]==0 and a[i+9]==0 and a[i+10]==0 and a[i+11]==1 and a[i+12]==1
+
+// One temporary row per node. Resolve edges after the forward pass so
+// a parent can follow its children. Compact refusals in node order.
+pub fn cp_unsupported_blocks(a: Slice[u32], text: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets fuel
+	if a.len<4 or a[0]>1 or a[1]>1 or a[2]>1: return CP_DISPLAY_NONE
+	let n=a[3]
+	if n>w.len/4: return CP_DISPLAY_NONE
+	var pos: u32=4
+	for node in 0..<n:
+		if a.len-pos<3: return CP_DISPLAY_NONE
+		let parent=a[pos]
+		let typ=a[pos+1]
+		let count=a[pos+2]
+		pos+=3
+		if typ>255 or count>(a.len-pos)/14: return CP_DISPLAY_NONE
+		var flow=typ<=1
+		var picked=CP_DISPLAY_NONE
+		var safe=false
+		var display=CP_DISPLAY_NONE
+		var multiple=false
+		for j in 0..<count:
+			let i=pos+j*14
+			if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
+			for k in 8..<14:
+				if a[i+k]>1: return CP_DISPLAY_NONE
+			if a[i+1]==1 and a[i+2]==31:
+				multiple=display!=CP_DISPLAY_NONE
+				display=a[i]
+			if a[i+3]!=2 and picked==CP_DISPLAY_NONE:
+				picked=a[i]
+				safe=a[0]==0 and (a[i+3]==0 or a[1]==0) and typ==0 and cp_display_local(a:, i:)
+			flow=flow and cp_display_flow(a:, text:, i:)
+		pos+=count*14
+		w[node*4]=parent
+		w[node*4+1]=picked
+		w[node*4+2]=cp_display_flag(flow)
+		w[node*4+3]=cp_display_flag(flow and safe and not multiple and (display==CP_DISPLAY_NONE or display==picked))
+	for node in 0..<n:
+		let parent=w[node*4]
+		if parent==CP_DISPLAY_NONE: continue
+		if parent>=n: return CP_DISPLAY_NONE
+		if w[node*4+2]==0: w[parent*4+3]=0
+	for i in pos..<a.len:
+		if a[i]>=n: return CP_DISPLAY_NONE
+		w[a[i]*4+3]=0
+	var used: u32=0
+	for node in 0..<n:
+		let id=w[node*4+1]
+		if id!=CP_DISPLAY_NONE and w[node*4+3]==0:
+			w[used]=id
+			used+=1
+	return used

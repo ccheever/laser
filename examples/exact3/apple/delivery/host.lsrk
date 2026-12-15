@@ -1,0 +1,94 @@
+// Null with zero length is an empty loan. A set bit means a null pointer
+// paired with nonzero length. Validate in call order, even on a failed host.
+@export_abi
+pub fn ad_open(bootstrap: bool, bad: u32, config, store, embedded, assets: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if (bad&1)!=0: return 1
+  if not bootstrap:
+    if config.len==0: return 3
+    return 100
+  if config.len==0: return 4
+  if (bad&2)!=0: return 1
+  if base_validate(store)!=as_u64(store.len): return 2
+  if (bad&4)!=0: return 1
+  if base_validate(embedded)!=as_u64(embedded.len): return 2
+  if store.len==0 or embedded.len==0: return 5
+  if (bad&8)!=0: return 1
+  if assets.len==0: return 101
+  return 102
+
+fn ad_digest(text: Slice[u8], edit digest: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if text.len!=64: return false
+  for i in 0..<64:
+    let c=as_u32(text[i])
+    let n=base_nibble(c)
+    if n==16 or (c>=65 and c<=70): return false
+    let pos=i/2
+    if i%2==0: digest[pos]=as_u8(n*16)
+    else: digest[pos]=digest[pos]|as_u8(n)
+  return true
+
+// Actions 1..4 return reply bytes, 5 activates, 6 stages a file,
+// 7 applies a bundle, 8..14 are lifecycle calls and 15 queries boot.
+// 0 preserves the old error. 50 opens a file. 100+action invokes the session.
+@export_abi
+pub fn ad_step(op: u32, live: bool, bad: u32, data, blob, path: Slice[u8], edit manifest: Slice[u8], edit digest: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if (bad&1)!=0: return 1
+  if op==2 or op==3 or op==5 or op==6:
+    if base_validate(data)!=as_u64(data.len): return 2
+  if op==4 and data.len==0: return 6
+  if op==7 and data.len==0: return 7
+  if op==5 or op==6:
+    if not ad_digest(text: data, edit digest: manifest): return 8
+  if op==6:
+    if (bad&2)!=0: return 1
+    if base_validate(blob)!=as_u64(blob.len): return 2
+    if not ad_digest(text: blob, edit digest:): return 9
+    if (bad&4)!=0: return 1
+    if base_validate(path)!=as_u64(path.len): return 2
+    if path.len==0: return 10
+    return 50
+  if not live: return 0
+  return 100+op
+
+@export_abi
+pub fn ad_file(live, opened: bool) -> u32:
+  if not opened: return 13
+  if not live: return 11
+  return 106
+
+// A failed session call clears both outputs. A successful call with
+// missing outputs leaves the other output untouched.
+@export_abi
+pub fn ad_finish(op: u32, ok, ptr, len: bool) -> u32:
+  if not ok: return 0
+  if op>4: return 1
+  if not ptr or not len: return 12
+  return 2
+
+@export_abi
+pub fn ad_clock(after_epoch: bool, secs: u64) -> bool:
+  return after_epoch and secs>0
+
+@export_abi
+pub fn ad_handle(present, needs_session, live: bool) -> bool:
+  return present and (not needs_session or live)
+
+@export_abi
+pub fn ad_error(code: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==1: return del_copy(edit dst:,pos: 0,data: b"non-zero length paired with null pointer")
+  if code==2: return del_copy(edit dst:,pos: 0,data: b"input must be valid UTF-8")
+  if code==3: return del_copy(edit dst:,pos: 0,data: b"delivery config JSON must be non-empty")
+  if code==4: return del_copy(edit dst:,pos: 0,data: b"delivery.json must be non-empty")
+  if code==5: return del_copy(edit dst:,pos: 0,data: b"store_root and embedded_dir must be non-empty")
+  if code==6: return del_copy(edit dst:,pos: 0,data: b"metadata JSON must be non-empty")
+  if code==7: return del_copy(edit dst:,pos: 0,data: b"update bundle JSON must be non-empty")
+  if code==8: return del_copy(edit dst:,pos: 0,data: b"invalid manifest_sha256 hex")
+  if code==9: return del_copy(edit dst:,pos: 0,data: b"invalid blob digest hex")
+  if code==10: return del_copy(edit dst:,pos: 0,data: b"blob file path must be non-empty")
+  if code==11: return del_copy(edit dst:,pos: 0,data: b"delivery host failed to open")
+  if code==12: return del_copy(edit dst:,pos: 0,data: b"output pointers must be non-null")
+  return del_copy(edit dst:,pos: 0,data: b"open staged blob ")

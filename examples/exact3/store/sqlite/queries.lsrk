@@ -1,0 +1,35 @@
+// Fixed SQL program. Statement IDs are the host cache keys.
+// The longest query is shorter than the minimum loan size.
+@export_abi
+pub fn sq_sql(id: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<256: return 0
+	if id==0: return sa_copy(edit dst:, pos: 0, src: b"CREATE TABLE kv (k BLOB PRIMARY KEY, v BLOB NOT NULL) WITHOUT ROWID")
+	if id==1: return sa_copy(edit dst:, pos: 0, src: b"CREATE TABLE bodies (id INTEGER PRIMARY KEY, v BLOB NOT NULL)")
+	if id==2: return sa_copy(edit dst:, pos: 0, src: b"SELECT v FROM kv WHERE k = ?1")
+	if id==3: return sa_copy(edit dst:, pos: 0, src: b"SELECT v FROM bodies WHERE id = ?1")
+	if id==4: return sa_copy(edit dst:, pos: 0, src: b"INSERT OR REPLACE INTO kv (k,v) VALUES (?1,?2)")
+	if id==5: return sa_copy(edit dst:, pos: 0, src: b"INSERT INTO kv (k,v) VALUES (?1,?2)\x0a    ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE typeof(kv.v)='blob'")
+	if id==6: return sa_copy(edit dst:, pos: 0, src: b"SELECT CASE WHEN typeof(v)='blob' THEN NULL ELSE v END FROM kv WHERE k=?1")
+	if id==7: return sa_copy(edit dst:, pos: 0, src: b"DELETE FROM kv WHERE k=?1 RETURNING CASE WHEN typeof(v)='blob' THEN NULL ELSE v END")
+	if id==8: return sa_copy(edit dst:, pos: 0, src: b"INSERT INTO bodies (v) VALUES (?1)")
+	if id==9: return sa_copy(edit dst:, pos: 0, src: b"UPDATE bodies SET v=?2 WHERE id=?1")
+	if id==10: return sa_copy(edit dst:, pos: 0, src: b"DELETE FROM bodies WHERE id=?1")
+	if id==11: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA wal_checkpoint(PASSIVE)")
+	if id==12: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA wal_checkpoint(TRUNCATE)")
+	if id==13: return sa_copy(edit dst:, pos: 0, src: b"SELECT CASE WHEN typeof(kv.v)='integer' THEN (SELECT v FROM bodies WHERE id=kv.v)\x0a    ELSE kv.v END FROM kv WHERE k = ?1")
+	if id==14: return sa_copy(edit dst:, pos: 0, src: b"SELECT count(*)=2 AND count(CASE WHEN type='table' AND\x0a        ((name='kv' AND sql=?1) OR (name='bodies' AND sql=?2)) THEN 1 END)=2 FROM sqlite_schema")
+	if id==15: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA synchronous=FULL; PRAGMA fullfsync=ON; PRAGMA checkpoint_fullfsync=ON; PRAGMA wal_autocheckpoint=0; PRAGMA journal_size_limit=-1")
+	if id==16: return sa_copy(edit dst:, pos: 0, src: b"SELECT k,v FROM kv WHERE k BETWEEN ?1 AND ?2 AND k <> ?3 AND (?4 OR k <> ?1) AND (?5 OR k <> ?2) ORDER BY k ASC LIMIT ?6")
+	if id==17: return sa_copy(edit dst:, pos: 0, src: b"SELECT k,v FROM kv WHERE k BETWEEN ?1 AND ?2 AND k <> ?3 AND (?4 OR k <> ?1) AND (?5 OR k <> ?2) ORDER BY k DESC LIMIT ?6")
+	if id==18: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA locking_mode=EXCLUSIVE")
+	if id==19: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA journal_mode=DELETE")
+	if id==20: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA journal_mode=WAL")
+	if id==21: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA application_id")
+	if id==22: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA user_version")
+	if id==23: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA page_size")
+	if id==24: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA synchronous=FULL")
+	if id==25: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA synchronous=NORMAL")
+	if id==26: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA application_id=1163416404")
+	if id==27: return sa_copy(edit dst:, pos: 0, src: b"PRAGMA user_version=2")
+	return 0

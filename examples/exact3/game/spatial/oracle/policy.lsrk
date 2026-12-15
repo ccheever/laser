@@ -1,0 +1,43 @@
+fn game_space_word_trace(data: Slice[u8]) -> u32:
+	facets no_gc
+	var keys: FixedArray[u64, 256]=fixed_new()
+	var p: u32=0
+	for i in 0..<7:
+		let n=data.read_u32_le(p)
+		let expected=data.read_u32_le(p+4)
+		p+=8
+		for j in 0..<n: keys[j]=data.read_u64_le(p+8*j)
+		p+=8*n
+		let used=game_space_word_order(edit data: keys.as_mut_slice().take_mut(n), unique: true)
+		if used!=expected: return 10+i
+		for j in 0..<used:
+			if keys[j]!=data.read_u64_le(p+j*8): return 1000+i*256+j
+		p+=8*used
+	return data.len-p
+
+pub fn test_space_policy_refresh() -> u32:
+	facets no_gc
+	if game_space_refresh_plan(has_revision: false, same: false, rebuild: false, changed_only: false)!=1: return 1
+	if game_space_refresh_plan(has_revision: true, same: true, rebuild: false, changed_only: true)!=0: return 2
+	if game_space_refresh_plan(has_revision: true, same: true, rebuild: true, changed_only: false)!=1: return 3
+	if game_space_refresh_plan(has_revision: true, same: false, rebuild: false, changed_only: false)!=2: return 4
+	if game_space_refresh_plan(has_revision: true, same: false, rebuild: false, changed_only: true)!=3: return 5
+	if game_space_edit_plan(old: true, new: true, handle: false, bounds: true, layers: true, span: true, stale: false)!=1: return 6
+	if game_space_edit_plan(old: true, new: true, handle: false, bounds: true, layers: true, span: true, stale: true)!=0: return 7
+	if game_space_edit_plan(old: true, new: true, handle: true, bounds: true, layers: false, span: true, stale: false)!=4: return 8
+	if game_space_edit_plan(old: false, new: true, handle: false, bounds: false, layers: false, span: false, stale: false)!=3: return 9
+	if game_space_edit_plan(old: true, new: false, handle: false, bounds: false, layers: false, span: false, stale: false)!=2: return 10
+	let a=SpaceGridKey(x: -1, y: 0, z: 0)
+	let b=SpaceGridKey(x: 0, y: 0, z: 0)
+	if not game_space_fuller(held: 4, n: 4, a: b, b: a, last: false): return 11
+	if game_space_fuller(held: 4, n: 4, a: b, b: a, last: true): return 12
+	return 0
+
+pub fn test_space_policy_masks() -> u32:
+	facets no_gc
+	if not game_space_names(layers: 0, mask: 0xffffffff, every: true, by_mask: false, ignored: false, late: false): return 1
+	if game_space_names(layers: 0, mask: 0xffffffff, every: true, by_mask: true, ignored: false, late: false): return 2
+	if game_space_kept(late: true, present: false, layers: 3, mask: 2, every: false, excluded: false): return 3
+	if game_space_kept(late: true, present: true, layers: 1, mask: 2, every: false, excluded: false): return 4
+	if game_space_kept(late: false, present: true, layers: 3, mask: 2, every: true, excluded: true): return 5
+	return 0

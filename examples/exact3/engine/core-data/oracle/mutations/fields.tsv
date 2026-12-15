@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+fields.lsrk	16	1	n<=9223372036854775807	false	refused	5	if n<=9223372036854775807: return i64_to_f64(as_i64(n))
+fields.lsrk	16	1	<=	<	SURVIVED	6	if n<=9223372036854775807: return i64_to_f64(as_i64(n))
+fields.lsrk	22	1	not	(removed)	refused	5	if not ce_byte(edit dst:, edit w:, b: 1): return false
+fields.lsrk	28	1	!=	==	refused	5	if field.kind!=2: return false
+fields.lsrk	31	1	p<field.end	false	refused	5	while p<field.end:
+fields.lsrk	38	1	false	true	refused	5	if not allowed: return false
+fields.lsrk	44	1	n>schema.len-at-9	true	refused	5	if n>schema.len-at-9: return false
+fields.lsrk	53	1	false	true	SURVIVED	5	if schema.len-p<4: return false
+fields.lsrk	59	1	not ce_valid(text)	true	refused	5	if not ce_valid(text): return false
+fields.lsrk	62	1	true	false	refused	5	return true
+fields.lsrk	69	1	w.err==CE_SPACE	false	SURVIVED	5	if w.err==CE_SPACE: return CE_SPACE
+fields.lsrk	69	1	w.err==CE_SPACE	true	refused	5	if w.err==CE_SPACE: return CE_SPACE

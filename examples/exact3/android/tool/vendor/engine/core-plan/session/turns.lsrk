@@ -1,0 +1,27 @@
+// Constraints::from_points widens f32 before converting to 1/64 pt.
+fn cp_session_length(bits: u32) -> u32:
+	facets no_gc
+	let rounded=f32_to_f64(f32_from_bits(bits))*64.0+0.5
+	if not (rounded>=1.0 and rounded<2147483648.0): return 0
+	return as_u32(f64_to_i32_sat(rounded))
+
+// The split style writer supplies the previous packed pair, zero if
+// absent. On success it receives the replacement for a staged core turn.
+pub fn cp_session_bounds(mounted: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len<7: return 8
+	let group=msg[0]
+	msg[0]=0
+	if group==0 or msg[1]==0: return 0
+	if group>0xffffffff or msg[2]>1 or msg[3]>0xffffffff or msg[4]>0xffffffff: return 8
+	var next: u64=0
+	if msg[2]!=0:
+		let w=cp_session_length(as_u32(msg[3]))
+		let h=cp_session_length(as_u32(msg[4]))
+		if w==0 or h==0: return 5
+		next=(as_u64(w)<<32)|as_u64(h)
+	if not mounted or next==msg[6]: return 0
+	if msg[5]==0: return 7
+	msg[0]=1
+	msg[1]=next
+	return 0

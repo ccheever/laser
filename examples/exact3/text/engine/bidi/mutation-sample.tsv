@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds
+bidi/bidi.lsrk	7	1	==	!=	refused	3
+bidi/bidi.lsrk	11	1	(level&1)==0	true	refused	3
+bidi/bidi.lsrk	22	1	==	!=	refused	3
+bidi/bidi.lsrk	34	1	==	!=	refused	4
+bidi/bidi.lsrk	35	1	==	!=	refused	3
+bidi/css.lsrk	17	1	or	and	refused	3
+bidi/css.lsrk	17	1	after==32 or after==9 or (before==173 and after==173)	true	refused	3
+bidi/css.lsrk	24	1	==	!=	refused	3
+bidi/css.lsrk	27	1	==	!=	refused	3
+bidi/css.lsrk	58	1	or	and	refused	3
+bidi/embedding.lsrk	21	1	iso or c==TT_BC_RLE or c==TT_BC_RLO or c==TT_BC_LRE or c==TT_BC_LRO	false	refused	3
+bidi/embedding.lsrk	37	1	c==TT_BC_PDI	true	refused	3
+bidi/embedding.lsrk	53	1	and	or	refused	3
+bidi/embedding.lsrk	55	1	!=	==	refused	3
+bidi/embedding.lsrk	68	1	q[132+at]==te_bidi_canonical(cp)	false	refused	3
+bidi/sequence.lsrk	28	1	>=	>	refused	2
+bidi/sequence.lsrk	38	1	==	!=	refused	3
+bidi/sequence.lsrk	85	1	c==TT_BC_EN and q[6]==TT_BC_L	true	refused	2
+bidi/sequence.lsrk	161	1	phase==10	false	refused	2
+bidi/sequence.lsrk	200	1	not te_seq_visit(edit q:, edit t:, n: count*5)	true	refused	2
+bidi/visual.lsrk	18	1	!=	==	refused	3
+bidi/visual.lsrk	36	1	abs==q[5]	true	refused	3
+bidi/visual.lsrk	42	1	q[18]>=i	false	refused	3
+bidi/visual.lsrk	80	1	==	!=	refused	3
+bidi/visual.lsrk	83	1	phase==2	true	refused	3

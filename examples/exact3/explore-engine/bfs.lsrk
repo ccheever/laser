@@ -1,0 +1,108 @@
+// Translate the six-word explore command into the private model row.
+fn ee_model_step(edit m: Slice[u64], cmd: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let c=model_alloc(edit m:, n: 9)
+	if c==0: return 0
+	let op=cmd[0]
+	m[c+1]=op
+	m[c+2]=cmd[1]
+	m[c+3]=cmd[2]
+	m[c+4]=cmd[3]
+	if op==2:
+		m[c+5]=cmd[2]
+		m[c+6]=cmd[3]
+		m[c+7]=cmd[4]
+	if op==3:
+		m[c+2]=cmd[2]
+		m[c+4]=cmd[1]
+		m[c+5]=cmd[3]
+		m[c+6]=cmd[4]
+		m[c+7]=cmd[5]
+	return model_step(edit m:, c:, observations: false)
+
+// Only the owner and capability columns are read by explore_alphabet.
+fn ee_options(edit m: Slice[u64], edit obs: Slice[u64], edit abc: Slice[u64], app: u32, history: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if m.len<64 or obs.len<16: return 0
+	for i in 0..<64:
+		m[i]=0
+	m[0]=64
+	m[MODEL_APP]=as_u64(app)
+	let root=model_new(edit m:, session: 100, press: 0)
+	let count=history.len/6
+	for i in 0..<count:
+		if m[1]!=0: return 0
+		let step=ee_model_step(edit m:, cmd: history.tail(i*6))
+	if m[1]!=0: return 0
+	obs[0]=m[MODEL_SESSION]
+	obs[6]=14
+	obs[14]=as_u64(model_count(m:, head: MODEL_PEOPLE))
+	var p=as_u32(m[MODEL_PEOPLE])
+	var at: u32=15
+	while p!=0:
+		if obs.len-at<7: return 0
+		obs[at]=m[p+1]
+		obs[at+3]=m[p+3]
+		obs[at+5]=m[p+5]
+		at+=6
+		p=as_u32(m[p])
+	obs[7]=as_u64(at)
+	obs[at]=as_u64(model_count(m:, head: MODEL_CAPS))
+	at+=1
+	p=as_u32(m[MODEL_CAPS])
+	while p!=0:
+		if obs.len-at<17: return 0
+		obs[at]=m[p+1]
+		let intent=as_u32(m[p+8])
+		obs[at+4]=m[intent+1]
+		at+=17
+		p=as_u32(m[p])
+	return explore_alphabet(obs:, base: 0, app:, edit dst: abc)
+
+fn ee_add_history(edit dst: Slice[u64], read, width, end: u32, abc: Slice[u64], k: u32) -> u32:
+	facets no_gc, fuel
+	if dst.len-end<width+7: return 0
+	dst[end]=dst[read]+1
+	for j in 0..<width:
+		dst[end+1+j]=dst[read+1+j]
+	for j in 0..<6:
+		dst[end+1+width+j]=abc[k*6+j]
+	return end+width+7
+
+fn ee_extend(edit dst: Slice[u64], read, width, start: u32, abc: Slice[u64], n: u32) -> u32:
+	facets no_gc, fuel
+	var end=start
+	let choices=n/6
+	for k in 0..<choices:
+		end=ee_add_history(edit dst:, read:, width:, end:, abc:, k:)
+		if end==0: return 0
+	return end
+
+// The unpublished output doubles as a queue. The first row holds setup,
+// subsequent rows are complete histories in level order. Use the returned
+// end offset only on success. Grow all loans and retry on zero.
+@export_abi
+pub fn ee_schedules(app, depth: u32, edit dst: Slice[u64], edit m: Slice[u64], edit obs: Slice[u64], edit abc: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if app>=10 or dst.len<32: return 0
+	var initial: u32=3
+	if app!=0 and app!=7: initial=5
+	dst[0]=as_u64(initial)
+	for i in 0..<3:
+		let pos=explore_simple(edit dst:, pos: 1+i*6, tag: 8, a: as_u64(i), b: as_u64(i+1), c: as_u64(i+1))
+	if initial==5:
+		let post=explore_simple(edit dst:, pos: 19, tag: 0, a: 3, b: 0, c: 0)
+		let drain=explore_simple(edit dst:, pos: 25, tag: 1, a: 0, b: 0, c: 0)
+	var end=1+initial*6
+	var read: u32=0
+	for level in 0..<depth:
+		let stop=end
+		while read<stop:
+			let at=read
+			let width=as_u32(dst[at])*6
+			let n=ee_options(edit m:, edit obs:, edit abc:, app:, history: dst.tail(read+1).take(width))
+			if n==0 or n>abc.len: return 0
+			end=ee_extend(edit dst:, read:, width:, start: end, abc:, n:)
+			if end==0: return 0
+			read+=width+1
+	return end

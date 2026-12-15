@@ -1,0 +1,16 @@
+[workspace]
+[package]
+name = "xtc-transport-oracle"
+version = "0.1.0"
+edition = "2021"
+[[bin]]
+name = "xtc-transport-oracle"
+path = "main.rs"
+[dependencies]
+exact-toolchain = { path = "reference/toolchain" }
+serde_json = "1"
+ring = "0.17"
+tempfile = "3"
+ureq = { version = "=3.5.2", default-features = false, features = ["rustls", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false }
+ureq-proto = { version = "=0.7.2", default-features = false }

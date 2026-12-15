@@ -1,0 +1,60 @@
+fn cs_walk_replay(rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text, cases: Slice[u8]) -> bool:
+  facets fuel
+  var stack: FixedArray[u32, 96]=fixed_new()
+  var dst: FixedArray[u32, 192]=fixed_new()
+  var p: u32=0
+  while p<cases.len:
+    let mode=cases.read_u32_le(p)
+    let root=cases.read_u32_le(p+4)
+    let rev=cases.read_u32_le(p+8)!=0
+    let end=p+16+cases.read_u32_le(p+12)*4
+    p+=16
+    let n=cs_walk_collect(mode:, root:, reverse: rev, rows:, cells:, ranges:, edges:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if n==CS_NONE: return false
+    var i: u32=0
+    while i<n:
+      let value=dst[i]
+      if mode<=1:
+        let size=cs_walk_len(id: value, ranges:)
+        if size!=cases.read_u32_le(p): return false
+        p+=4
+        for j in 0..<size:
+          if edges[ranges[value*2]+j]!=cases.read_u32_le(p): return false
+          p+=4
+      else:
+        if value!=cases.read_u32_le(p): return false
+        p+=4
+      if mode>=5:
+        i+=1
+        continue
+      let slot=dst[i+4]
+      if slot!=CS_NONE:
+        if dst[i+5]==1:
+          if edges[slot]!=value: return false
+        else:
+          if as_u32(cells[slot])!=value: return false
+      else:
+        if value!=CS_NONE: return false
+      if mode<=1 or mode==4:
+        let names=dst[i+2]
+        let single=dst[i+1]
+        let index=dst[i+3]
+        if cs_binds_is_empty(names:, single:, index:, ranges:)!=(cases.read_u32_le(p)!=0): return false
+        if cs_binds_contains(names:, single:, index:, ranges:, edges:, text:, needle: b"missing")!=(cases.read_u32_le(p+4)!=0): return false
+        let k=cases.read_u32_le(p+8)
+        p+=12
+        for j in 0..<k:
+          let id=cs_binds_at(names:, single:, index:, at: j, ranges:, edges:)
+          let lo=ranges[id*2]
+          let size=ranges[id*2+1]-lo
+          if size!=cases.read_u32_le(p): return false
+          p+=4
+          for b in 0..<size:
+            if as_u32(text[lo+b])!=cases.read_u32_le(p): return false
+            p+=4
+          let suffix=text.tail(lo)
+          if not cs_binds_contains(names:, single:, index:, ranges:, edges:, text:, needle: suffix.take(size)): return false
+        if cs_binds_at(names:, single:, index:, at: k, ranges:, edges:)!=CS_NONE: return false
+      i+=6
+    if p!=end: return false
+  return p==cases.len

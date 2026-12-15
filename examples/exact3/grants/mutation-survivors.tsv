@@ -1,0 +1,26 @@
+file	line	column	was	became	reason
+diff.lsrk	142	6	>	>=	For nonzero presence the word is nonempty or invalid. With zero room gr_line_words refuses and the following length check returns gr_NONE.
+executor.lsrk	57	6	>	>=	At exact capacity the mandatory decimal port has no room even for zero. gr_number refuses and the phase stays refused.
+json.lsrk	118	10	>	>=	At equality the second condition sees zero words remaining and refuses the twelve-word node.
+json.lsrk	98	12	false	true	The first node resets comma before installing a parent. EOF before the first node already reports a missing value.
+local.lsrk	119	53	false	true	This occurrence controls loopback. Metadata mode returns the IPv4 or IPv6 metadata predicate before either loopback condition.
+local.lsrk	34	6	p>=s.len	false	At EOF the digit loop takes no steps. The following p==start check returns the same invalid IPv4 sentinel before indexing the string.
+local.lsrk	34	7	>=	>	At EOF the digit loop takes no steps. The following p==start check returns the same invalid IPv4 sentinel before indexing the string.
+origin.lsrk	136	28	<	<=	A tie merely assigns next its current value. No index or tie order is stored.
+origin.lsrk	254	6	s[i]!=58	false	Both separator patterns start with a colon. Trying them at every position gives the same first match.
+origin.lsrk	464	13	>	>=	Weight starts at one and is multiplied only by integers from 10 through 35. The prime factor 65537 of 4294967295 can never occur.
+origin.lsrk	464	41	>	>=	Equality implies the new index exceeds 4294967295 minus weight. For weight at most 35^6 the index then exceeds 2.45 billion and even 2000 output points cannot yield a Unicode scalar. A larger weight requires either a seventh factor of at least ten after six factors of 35 (overflow guard) or a final factor ten with preceding digit at least 26, which alone overflows when weight exceeds 35^6. See research.md.
+origin.lsrk	58	7	>=	>	At entry p is zero or immediately follows a dot. A zero-length final part already returned at last==n. The remaining final part is nonempty, so p cannot equal n at loop entry.
+ota.lsrk	22	7	>	>=	At exact capacity gr_label has no space for its nonempty family prefix. Both paths refuse with gr_NONE.
+ota.lsrk	24	9	>	>=	If the label fills the destination the required nonempty ceiling suffix cannot fit. Both paths return gr_NONE.
+parse.lsrk	212	5	end==gr_NONE	false	On failure end is u32::MAX. The next gr_put refuses that offset before indexing and its caller immediately returns false. No mapped row is published.
+policy_parse.lsrk	101	6	>=	>	At p==dst.len the right hand check sees zero remaining bytes and refuses the two-byte prefix.
+process.lsrk	21	20	or	and	Path normalization validates both byte strings independently. The name branch requires byte equality, so one invalid string cannot match a valid one and two invalid strings still fail.
+resolve.lsrk	262	28	or	and	Published names and family keys are valid UTF-8. A malformed lookup byte string cannot equal app or any stored key and returns the same zero node.
+resolve.lsrk	47	7	h!=0	true	gr_resolve inserts a hash node for every declared package before gr_check_packages. Allocation failure returns early. Every package in this loop therefore has a nonzero h.
+resolve.lsrk	70	6	>	>=	At equality the remaining word count is zero. The next operand requires twelve and returns false.
+sets.lsrk	45	11	<	<=	The enclosing branch already requires different bytes. Strict and inclusive comparison agree there.
+subsumes.lsrk	64	6	w.f>2	false	Only families 1 and 2 return the accumulated target masks. Higher families use their own operation scan or return false. The extra comparisons have no writes.
+typed.lsrk	47	6	view!=0	true	An absent view points at the reserved zero node. Its hashes and edges have no children, so both loops do zero writes.
+unicode.lsrk	79	6	x==gr_NONE	false	The scalar error is 0xffffffff. Its UCD lookup selects the last range (start 1114110, mapping 1), which immediately returns the same gr_NONE.
+vendor/base/002/text.lsrk	76	10	<	<=	At EOF base_scalar returns 0xffffffff with high word zero. The error branch therefore returns exactly the original final byte index.

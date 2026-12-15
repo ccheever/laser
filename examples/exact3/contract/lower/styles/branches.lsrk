@@ -1,0 +1,138 @@
+// A selected word either becomes a number or retains its exact spelling.
+fn cl_styles_emit_piece(piece: Slice[u8], begin: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let number=cl_styles_piece_number(piece)
+  if number.status!=0:
+    let header=cl_styles_chunk(edit dst:, at: begin, tag: 1, data: piece.len)
+    return cl_put(edit dst:, pos: header, part: piece)
+  if begin>=dst.len: return CL_NONE
+  dst[begin]=2
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=begin+1
+  if not base_write_le(edit dst:, edit state: state.as_mut_slice(), x: number.bits, n: 8): return CL_NONE
+  return state[0]
+
+// Private high word 1 denotes a diagnostic, 2 an unchanged width,
+// 3 a leaf requiring distribution over the selected rows.
+fn cl_styles_project_string(name, text: Slice[u8], width, begin: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_TAGS_BAD
+  var ranges: FixedArray[u64,4]=fixed_new()
+  let scan=cl_styles_scan_sides(text:, edit ranges: ranges.as_mut_slice())
+  let error=cl_styles_side_error(name:, text:, scan:, width:, edit dst:)
+  if error!=0: return error
+  let count=as_u32(scan)
+  if count==0: ranges[0]=as_u64(text.len)
+  var end=begin
+  for i in 0..<width:
+    let range=ranges[cl_styles_side_pick(count:, index: i)]
+    let piece=text.take(as_u32(range)).tail(as_u32(range>>32))
+    end=cl_styles_emit_piece(piece:, begin: end, edit dst:)
+    if end==CL_NONE: return CL_TAGS_BAD
+  if count>1: return (as_u64(3)<<32)|as_u64(end)
+  return (as_u64(2)<<32)|as_u64(end)
+
+fn cl_styles_template_display(parts: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  var end: u32=0
+  while p<parts.len:
+    let next=p+5+parts.read_u32_le(p+1)
+    if parts[p]==0:
+      end=cl_put(edit dst:, pos: end, part: parts.take(next).tail(p+5))
+    else:
+      end=cl_put(edit dst:, pos: end, part: b"$\x7b\xe2\x80\xa6}")
+    p=next
+  return end
+
+fn cl_styles_template_check(name, display: Slice[u8], width: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var ranges: FixedArray[u64,4]=fixed_new()
+  let scan=cl_styles_scan_sides(text: display, edit ranges: ranges.as_mut_slice())
+  return cl_styles_side_error(name:, text: display, scan:, width:, edit dst:)
+
+fn cl_styles_project_words(words: Slice[u8], count, width, begin: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if count>width: return CL_TAGS_BAD
+  var ranges: FixedArray[u64,4]=fixed_new()
+  var p: u32=0
+  for i in 0..<count:
+    let start=p
+    p+=1
+    while p<words.len:
+      if words[p]==0: break
+      if words[p]==1: p+=words.read_u32_le(p+1)
+      p+=5
+    p+=1
+    ranges[i]=(as_u64(start)<<32)|as_u64(p)
+  var end=begin
+  for i in 0..<width:
+    let range=ranges[cl_styles_side_pick(count:, index: i)]
+    let word=words.take(as_u32(range)).tail(as_u32(range>>32))
+    if word[0]==1:
+      end=cl_styles_emit_piece(piece: word.take(word.len-1).tail(6), begin: end, edit dst:)
+    else:
+      end=cl_put(edit dst:, pos: end, part: word)
+    if end==CL_NONE: return CL_TAGS_BAD
+  return (as_u64(3)<<32)|as_u64(end)
+
+fn cl_styles_reuse(width, begin: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if begin>dst.len or width>dst.len-begin: return CL_TAGS_BAD
+  for i in 0..<width:
+    dst[begin+i]=0
+  return (as_u64(2)<<32)|as_u64(begin+width)
+
+fn cl_styles_project_template(name, parts: Slice[u8], width, begin: u32, edit flat: Slice[u8], edit words: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let code=cl_styles_template_words(parts:, edit flat:, edit dst: words)
+  if code==CL_TAGS_BAD: return CL_TAGS_BAD
+  let plus=as_u32(code>>32)
+  if plus<=2: return cl_styles_reuse(width:, begin:, edit dst:)
+  let len=cl_styles_template_display(parts:, edit dst: flat)
+  if len==CL_NONE: return CL_TAGS_BAD
+  let error=cl_styles_template_check(name:, display: flat.take(len), width:, edit dst:)
+  if error!=0: return error
+  return cl_styles_project_words(words: words.take(as_u32(code)), count: plus-1, width:, begin:, edit dst:)
+
+// Preorder result nodes. Opaque, string, template, two arms, let body.
+// A wrapper emits 5. Other nodes emit one expression per row. K returns
+// the first offending node's byte offset plus one, or width 2 or 4.
+// The first offset is zero and every header has at least five bytes.
+@export_abi
+pub fn cl_styles_sides(name, nodes: Slice[u8], edit flat: Slice[u8], edit words: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_TAGS_BAD
+  let width=cl_styles_side_width(name)
+  var need: u32=1
+  var p: u32=0
+  var end: u32=0
+  var split=false
+  while p<nodes.len:
+    if need==0 or nodes.len-p<5: return CL_TAGS_BAD
+    need-=1
+    let kind=nodes[p]
+    let len=nodes.read_u32_le(p+1)
+    if len>nodes.len-p-5 or kind>4: return CL_TAGS_BAD
+    if kind!=1 and kind!=2 and len!=0: return CL_TAGS_BAD
+    let next=p+5+len
+    let data=nodes.take(next).tail(p+5)
+    if kind>=3:
+      if end>=dst.len: return CL_TAGS_BAD
+      dst[end]=5
+      end+=1
+      need+=1
+      if kind==3: need+=1
+    else:
+      var result: u64=0
+      if kind==0: result=cl_styles_reuse(width:, begin: end, edit dst:)
+      if kind==1: result=cl_styles_project_string(name:, text: data, width:, begin: end, edit dst:)
+      if kind==2: result=cl_styles_project_template(name:, parts: data, width:, begin: end, edit flat:, edit words:, edit dst:)
+      if result==CL_TAGS_BAD: return result
+      if (result>>32)==1: return cl_tags_failure(p: p+1, size: as_u32(result))
+      if (result>>32)==3: split=true
+      end=as_u32(result)
+    p=next
+  if need!=0: return CL_TAGS_BAD
+  if not split: return 0
+  return (as_u64(width)<<32)|as_u64(end)

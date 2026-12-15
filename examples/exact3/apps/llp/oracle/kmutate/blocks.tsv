@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+blocks.lsrk	32	1	end<s.len	false	refused	25	if end<s.len: next+=1
+blocks.lsrk	42	1	token>2 and token<=22	true	refused	13	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	127	1	reader	true	SURVIVED	7	if reader:
+blocks.lsrk	159	1	==	!=	refused	14	if reader and tag==65:
+blocks.lsrk	166	1	==	!=	refused	15	if tag==65:
+blocks.lsrk	182	1	w.failed	false	refused	10	if w.failed: return 0

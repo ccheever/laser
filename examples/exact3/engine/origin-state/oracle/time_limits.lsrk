@@ -1,0 +1,20 @@
+// Exercise returned cuts as well as the seed, including the absent format.
+pub fn test_os_time_limits() -> bool:
+	if not os_fine(s:b"A0Z9az-",zone:false): return false
+	if os_fine(s:b"@",zone:false) or os_fine(s:b"!?",zone:true): return false
+	if os_fine(s:b"+",zone:false) or not os_fine(s:b"+/_",zone:true): return false
+	if os_field(name:b"formatLocale",empty:true)!=3: return false
+	if os_field(name:b"resolvedLocale",empty:true)!=5: return false
+	if os_seed(s:b"bad",present:false)!=1: return false
+	var c:FixedArray[u32,5]=fixed_new()
+	if os_launched(s:b"en\x00UTC",edit cuts:c.as_mut_slice())!=0xffffffffffffffff: return false
+	if os_launched(s:b"en\x00UTC\x000",edit cuts:c.as_mut_slice())!=0: return false
+	if c[0]!=2 or c[1]!=6 or c[2]!=8 or c[3]!=8 or c[4]!=8: return false
+	if os_launched(s:b"en\x00UTC\x000\x00fr",edit cuts:c.as_mut_slice())!=0: return false
+	if c[3]!=9 or c[4]!=11: return false
+	var tiny:FixedArray[u8,4]=fixed_new()
+	if os_locale(s:b"",fallback:false,edit dst:tiny.as_mut_slice())!=OS_NONE: return false
+	var dst:FixedArray[u8,6]=fixed_new()
+	if os_locale(s:b"fr",fallback:true,edit dst:dst.as_mut_slice())!=OS_NONE: return false
+	if os_locale(s:b"\xff",fallback:false,edit dst:dst.as_mut_slice())!=OS_NONE: return false
+	return os_locale(s:b"C",fallback:true,edit dst:dst.as_mut_slice())==5

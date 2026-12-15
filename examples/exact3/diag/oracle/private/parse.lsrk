@@ -1,0 +1,53 @@
+pub fn test_dg_numeric_limits() -> bool:
+	facets no_gc, fuel
+	var p=dg_state()
+	if dg_integer(edit p:, s: b"-9223372036854775808", json: false)!=9223372036854775808 or p.err!=0: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"0o17", json: false)!=15 or p.i!=4: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"1_2", json: false)!=12 or p.i!=3: return false
+	p=dg_state()
+	let bad=dg_integer(edit p:, s: b"1__2", json: false)
+	if p.err==0: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"1_2", json: true)!=1 or p.i!=1: return false
+	p=dg_state()
+	if dg_eat(edit p:, s: b"", x: 1): return false
+	if dg_integer(edit p:, s: b"18446744073709551615", json: true)!=~as_u64(0) or p.err!=0: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"0xff", json: false)!=255: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"0b10", json: false)!=2: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"12", json: true)!=12: return false
+	p=dg_state()
+	if dg_integer(edit p:, s: b"0xff", json: true)!=0 or p.i!=1: return false
+	p=dg_state()
+	var t: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	let key=dg_key(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"A09Zaz=", parent: 0, json: false)
+	if p.err!=0 or dg_len(key)!=6: return false
+	p=dg_state()
+	return dg_value(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"true", parent: 0, key: 0, json: true)
+
+pub fn test_dg_reject_numbers() -> bool:
+	facets no_gc, fuel
+	var p=dg_state()
+	let plus=dg_integer(edit p:, s: b"+1", json: true)
+	if p.err==0: return false
+	p=dg_state()
+	let high=dg_integer(edit p:, s: b"9223372036854775808", json: false)
+	if p.err!=4: return false
+	p=dg_state()
+	let empty=dg_integer(edit p:, s: b"0x", json: false)
+	if p.err==0: return false
+	if not dg_rejects(s: b"01", code: 2) or not dg_rejects(s: b"-1", code: 2): return false
+	if not dg_rejects(s: b"18446744073709551616", code: 2): return false
+	p=dg_state()
+	var t: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	let name=dg_key(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"'x'=", parent: 0, json: false)
+	if p.err!=0 or dg_len(name)!=1: return false
+	p=dg_state()
+	let bad=dg_key(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b":", parent: 0, json: true)
+	return p.err==2

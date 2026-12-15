@@ -1,0 +1,78 @@
+pub fn test_llp_text_boundaries() -> bool:
+	if llp_left(s: b" ",start: 0,end: 0)!=0: return false
+	if llp_right(s: b"q\xe2\x80\x89",start: 0,end: 4)!=1: return false
+	if llp_right(s: b"q\xe2\x80\x89",start: 0,end: 1)!=1: return false
+	if llp_starts(s: b"abcd",a: 1,z: 2,t: b"bc"): return false
+	if llp_starts(s: b"abcd",a: 1,z: 3,t: b"ax"): return false
+	if llp_until(s: b"xy",start: 0,c: 121)!=1: return false
+	if llp_left(s: b" x",start: 0,end: 1)!=1: return false
+	if llp_left(s: b"ab",start: 1,end: 1)!=1: return false
+	if llp_left(s: b"\xe3\x80\x80!",start: 0,end: 4)!=3: return false
+	if llp_right(s: b"z\xe3\x80\x80",start: 0,end: 4)!=1: return false
+	if llp_right(s: b"z\xe2\x80\x89",start: 1,end: 4)!=1: return false
+	if llp_right(s: b"  ",start: 1,end: 2)!=1: return false
+	if llp_right(s: b"",start: 0,end: 0)!=0: return false
+	if llp_until(s: b"X",start: 1,c: 88)!=1: return false
+	if llp_starts(s: b"a",a: 1,z: 0,t: b""): return false
+	if not llp_starts(s: b"a",a: 1,z: 1,t: b""): return false
+	if llp_starts(s: b"ab",a: 0,z: 1,t: b"ab"): return false
+	if not llp_starts(s: b"abc",a: 1,z: 3,t: b"bc"): return false
+	if llp_chars(s: b"\xce\xbbx",a: 0,z: 2)!=1: return false
+	if llp_chars(s: b"\xce\xbbx",a: 0,z: 3)!=2: return false
+	var b: FixedArray[u8,6]=fixed_new()
+	var w=LlpWriter(pos: 0,failed: false)
+	if not llp_trimmed(edit b: b.as_mut_slice(),edit w:,s: b" a ",start: 0,end: 3): return false
+	return w.pos==6 and b[5]==97
+
+pub fn test_llp_wire() -> bool:
+	var b: FixedArray[u8,8]=fixed_new()
+	var w=LlpWriter(pos: 0,failed: false)
+	if not llp_boolean(edit b: b.as_mut_slice(),edit w:,flag: false) or b[0]!=5: return false
+	if not llp_boolean(edit b: b.as_mut_slice(),edit w:,flag: true) or b[1]!=6: return false
+	if not llp_dec(edit b: b.as_mut_slice(),edit w:,n: 10) or w.pos!=4: return false
+	if not llp_raw(edit b: b.as_mut_slice(),edit w:,s: b"abcd"): return false
+	if llp_raw(edit b: b.as_mut_slice(),edit w:,s: b"e"): return false
+	if llp_tag(edit b: b.as_mut_slice(),edit w:,v: 0): return false
+	return w.failed and w.pos==8
+
+pub fn test_llp_publication() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=LlpWriter(pos: 0,failed: false)
+	if not llp_num(edit b: b.as_mut_slice(),edit w:,n: 1.0): return false
+	if not llp_str(edit b: b.as_mut_slice(),edit w:,s: b"xyz"): return false
+	w.failed=true
+	if llp_end(edit b: b.as_mut_slice(),w:,p: 10): return false
+	w.failed=false
+	// Test the four-byte backpatch without allocating a 16 MiB Pilot frame.
+	w.pos=0x1000005
+	if not llp_end(edit b: b.as_mut_slice(),w:,p: 1): return false
+	if b[4]!=1: return false
+	w.pos=0
+	return true
+
+pub fn test_llp_page_bounds() -> bool:
+	var b: FixedArray[u8,16]=fixed_new()
+	var widths: FixedArray[u32,2]=fixed_new()
+	if llp_start(src: b"start",path: b"/",edit b: b.as_mut_slice())!=8: return false
+	if llp_remember(key: b"1234567890123",edit b: b.as_mut_slice()): return false
+	if llp_probe(href: b"a.md",hit: false,checked: true,file: true)!=4: return false
+	if llp_probe(href: b"a.md",hit: false,checked: true,file: false)!=1: return false
+	if llp_reference(index: 1,block: 1,text: b"a",href: b"p",path: b"",number: b"",title: b"",edit b: b.as_mut_slice())!=0: return false
+	return llp_blocks(tag: 84,label: b"",s: b"**bare",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())==0
+
+pub fn test_llp_reference_fields() -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	if llp_link(href: b"http://example")!=0: return false
+	if llp_link(href: b"https://example")!=0: return false
+	if llp_link(href: b"mailto:x")!=0: return false
+	let n=llp_reference(index: 1,block: 1,text: b"a",href: b"href",path: b"p",number: b"",title: b"title",edit b: b.as_mut_slice())
+	if n!=39 or b[14]!=6 or b[20]!=112: return false
+	if not llp_eq(s: b.as_slice().tail(33).take(5),t: b"title"): return false
+	let m=llp_page_row(i: 1,kind: b"heading",level: 2,label: b"",body: b"Heading",find: b"head",edit b: b.as_mut_slice())
+	return m>0 and b[m-1]==0
+
+pub fn test_llp_document_selection() -> bool:
+	if llp_document(file: false,count: 0)!=0: return false
+	if llp_document(file: false,count: 1)!=2: return false
+	if llp_document(file: true,count: 0)!=1: return false
+	return llp_document(file: true,count: 1)==1

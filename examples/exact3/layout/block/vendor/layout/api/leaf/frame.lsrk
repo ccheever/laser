@@ -1,0 +1,210 @@
+// One cold read, at most one reflow, then a final baseline. Replaying a
+// prefix reuses immutable replies and the initial memo, never host effects.
+const LA_LEAF_INSTALL: u32=0
+const LA_LEAF_INTRINSIC: u32=1
+const LA_LEAF_ASK: u32=2
+const LA_LEAF_FAILURE: u32=3
+const LA_LEAF_LENGTH: u32=4
+const LA_LEAF_UNLINKED: u32=5
+const LA_LEAF_MISSING_KEY: u32=6
+
+record LaLeafReads:
+	source: LaMeasureLeaf
+	memoize: bool
+	slot: LaLeafCache
+	epoch: u64
+	env: u64
+	count: u32
+	first: LaLeafReply
+	second: LaLeafReply
+	third: LaLeafReply
+	used: u32
+	request: LaBasis
+	status: u32
+	detail: u32
+
+record LaLeafOutput:
+	size: LaUnitPair
+	baseline: LaOptionalUnit
+	offset: LaOptionalUnit
+	exclusions: LaOptionalId
+	proof: u32
+	scroll: bool
+	preferred: bool
+	maximum: bool
+
+fn la_leaf_empty_output() -> LaLeafOutput:
+	return LaLeafOutput(size: LaUnitPair(first: 0, second: 0), baseline: la_leaf_none(), offset: la_leaf_none(), exclusions: LaOptionalId(present: false, id: 0), proof: LA_HEIGHT_PROOF_MEASURED, scroll: false, preferred: false, maximum: false)
+
+fn la_leaf_read_em(f: LaLeafFrame, known: LaBasis, edit r: LaLeafReads) -> LaLeafMetrics:
+	let font=f32_to_f64(f.font)
+	let x=lu_saturating(px: u32_to_f64(as_u32(f.sizing.em_inline))*font, mode: LU_TRUNC)
+	let y=lu_saturating(px: u32_to_f64(as_u32(f.sizing.em_block))*font, mode: LU_TRUNC)
+	if x.diagnostic!=0 or y.diagnostic!=0:
+		r.status=LA_LEAF_LENGTH
+		r.detail=x.diagnostic
+		if x.diagnostic==0: r.detail=y.diagnostic
+	var m=la_leaf_metrics_fixed(LaUnitPair(first: x.raw, second: y.raw))
+	m.size=LaUnitPair(first: la_leaf_or(value: known.first, fallback: x.raw), second: la_leaf_or(value: known.second, fallback: y.raw))
+	return m
+
+fn la_leaf_read(f: LaLeafFrame, known: LaBasis, reuse, cached: bool, edit r: LaLeafReads) -> LaLeafMetrics:
+	if f.sizing.tag==LA_LEAF_SIZING_BLOCK: return la_leaf_read_em(f:, known:, edit r:)
+	let memo=cached and r.memoize and la_measure_leaf_natural_block_is_final(r.source)
+	if memo:
+		let hit=la_leaf_memo_lookup(slot: r.slot, epoch: r.epoch, env: r.env, known:, reuse:, direct: false)
+		if hit.found: return hit.metrics
+	if r.source.posted and r.used>=r.count:
+		r.status=LA_LEAF_ASK
+		r.request=known
+		return r.first.metrics
+	var reply=r.first
+	if r.used==1: reply=r.second
+	if r.used==2: reply=r.third
+	if r.source.posted: r.used=r.used+1
+	let read=la_measure_leaf_measure(source: r.source, known:, reply:)
+	if not read.ok:
+		r.status=LA_LEAF_FAILURE
+		r.detail=read.failure
+	else:
+		if memo:
+			var slot=r.slot
+			let _=la_leaf_memo_record(edit slot:, epoch: r.epoch, env: r.env, known:, m: read.metrics)
+			r.slot=slot
+	return read.metrics
+
+fn la_leaf_offered(available: LaAvailable, pair: LaMinMaxSizes, fallback: i32) -> i32:
+	if available.tag==LA_AVAILABLE_MIN_CONTENT: return pair.min_content
+	if available.tag==LA_AVAILABLE_MAX_CONTENT: return pair.max_content
+	return fallback
+
+fn la_leaf_requested(f: LaLeafFrame, plan: LaLeafPlan, m: LaLeafMetrics) -> LaUnitPair:
+	var width=m.size.first
+	if not m.has_natural_size and plan.ratio: width=la_leaf_content(v: f.x.available.raw, edge: plan.x.edge)
+	let first=la_leaf_offered(available: f.x.available, pair: m.inline_sizes, fallback: width)
+	let second=la_leaf_offered(available: f.y.available, pair: m.block_sizes, fallback: m.size.second)
+	return LaUnitPair(first:, second:)
+
+fn la_leaf_block_start(f: LaLeafFrame) -> i32:
+	if f.mode==LA_WRITING_MODE_HORIZONTAL_TB: return lu_add(a: f.padding.top, b: f.inset.top)
+	if f.mode==LA_WRITING_MODE_VERTICAL_RL or f.mode==LA_WRITING_MODE_SIDEWAYS_RL:
+		return lu_add(a: f.padding.right, b: f.inset.right)
+	return lu_add(a: f.padding.left, b: f.inset.left)
+
+fn la_leaf_install(f: LaLeafFrame, plan: LaLeafPlan, size: LaUnitPair, baseline: LaOptionalUnit) -> LaLeafOutput:
+	var result=la_leaf_empty_output()
+	result.size=size
+	if f.mode!=LA_WRITING_MODE_HORIZONTAL_TB: result.size=LaUnitPair(first: size.second, second: size.first)
+	if baseline.present: result.baseline=la_leaf_some(lu_add(a: baseline.raw, b: la_leaf_block_start(f)))
+	if not f.fresh:
+		let margin=lu_add(a: f.strut.positive, b: f.strut.negative)
+		result.offset=la_leaf_some(la_leaf_or(value: f.offset, fallback: margin))
+		result.exclusions=f.exclusions
+	if plan.y.known.present and (not f.y.fixed.present or f.y.fixed.definite): result.proof=LA_HEIGHT_PROOF_DEFINITE
+	result.scroll=la_leaf_scroll(f)
+	return result
+
+fn la_leaf_intrinsic(f: LaLeafFrame, plan: LaLeafPlan) -> LaLeafOutput:
+	facets fuel
+	let m=plan.answer
+	let pair=m.inline_sizes
+	var low=lu_add(a: plan.x.lower, b: plan.x.edge)
+	if not plan.preferred and not plan.maximum:
+		let smallest=la_leaf_size_for(f:, plan:, width: pair.min_content, height: m.size.second)
+		low=smallest.first
+	let largest=la_leaf_size_for(f:, plan:, width: pair.max_content, height: m.size.second)
+	var result=la_leaf_empty_output()
+	result.size=LaUnitPair(first: low, second: largest.first)
+	result.preferred=plan.preferred
+	result.maximum=plan.maximum
+	return result
+
+fn la_leaf_layout(f: LaLeafFrame, plan: LaLeafPlan, edit r: LaLeafReads) -> LaLeafOutput:
+	facets fuel
+	let answer=plan.answer
+	let requested=la_leaf_requested(f:, plan:, m: answer)
+	var size=la_leaf_size_for(f:, plan:, width: requested.first, height: requested.second)
+	var measured=answer
+	if not plan.ratio and not plan.x.known.present and not plan.y.known.present:
+		let x=lu_sub(a: size.first, b: plan.x.edge)
+		let y=lu_sub(a: size.second, b: plan.y.edge)
+		let inline_changed=x!=answer.size.first
+		if inline_changed or y!=requested.second:
+			var constrained=la_host_measure_request()
+			if inline_changed: constrained.first=la_leaf_some(x)
+			else: constrained.second=la_leaf_some(y)
+			measured=la_leaf_read(f:, known: constrained, reuse: true, cached: plan.simple, edit r:)
+			if r.status!=0: return la_leaf_empty_output()
+			var revised=la_leaf_requested(f:, plan:, m: measured)
+			if inline_changed: revised.first=x
+			else: revised.second=y
+			size=la_leaf_size_for(f:, plan:, width: revised.first, height: revised.second)
+	let floor_kind=f.sizing.tag==LA_LEAF_SIZING_INTRINSIC or f.sizing.tag==LA_LEAF_SIZING_BUTTON
+	if floor_kind and f.has_ratio and f.y.size.auto_value and f.y.lower.auto_value and (f.overflow.second==LA_OVERFLOW_VISIBLE or f.overflow.second==LA_OVERFLOW_CLIP):
+		let floor=la_leaf_clamp(bounds: plan.y, value: answer.block_sizes.min_content)
+		size.second=la_leaf_max(a: size.second, b: lu_add(a: floor, b: plan.y.edge))
+	let width=lu_sub(a: size.first, b: plan.x.edge)
+	let height=lu_sub(a: size.second, b: plan.y.edge)
+	if width!=measured.size.first or height!=measured.size.second:
+		let known=LaBasis(first: la_leaf_some(width), second: la_leaf_some(height))
+		measured=la_leaf_read(f:, known:, reuse: true, cached: plan.simple, edit r:)
+		if r.status!=0: return la_leaf_empty_output()
+	return la_leaf_install(f:, plan:, size:, baseline: measured.baseline)
+
+fn la_leaf_answer_inline(f: LaLeafFrame, edit r: LaLeafReads) -> LaLeafOutput:
+	facets fuel
+	if f.children or f.text:
+		r.status=LA_LEAF_FAILURE
+		r.detail=LA_LEAF_FAILURE_HAS_CHILDREN
+		return la_leaf_empty_output()
+	if (f.sizing.tag==LA_LEAF_SIZING_BLOCK_TEXT or f.sizing.tag==LA_LEAF_SIZING_BUTTON) and f.unsupported:
+		r.status=LA_LEAF_UNLINKED
+		return la_leaf_empty_output()
+	let error=la_leaf_length_error(f)
+	if error!=0:
+		r.status=LA_LEAF_LENGTH
+		r.detail=error
+		return la_leaf_empty_output()
+	let seed=la_leaf_plan(f)
+	let known=LaBasis(first: seed.x.known, second: seed.y.known)
+	let answer=la_leaf_read(f:, known:, reuse: not f.has_ratio and not seed.replaced, cached: true, edit r:)
+	if r.status!=0: return la_leaf_empty_output()
+	let ratio=la_aspect_ratio_preferred(present: f.has_ratio, value: f.ratio)
+	if not ratio.ok:
+		r.status=LA_LEAF_LENGTH
+		r.detail=ratio.diagnostic
+		return la_leaf_empty_output()
+	let plan=la_leaf_prepare(f:, seed:, m: answer, authored: ratio.present)
+	if f.intrinsic:
+		r.status=LA_LEAF_INTRINSIC
+		return la_leaf_intrinsic(f:, plan:)
+	return la_leaf_layout(f:, plan:, edit r:)
+
+fn la_leaf_frame_step(f: LaLeafFrame, edit r: LaLeafReads) -> LaLeafOutput:
+	facets fuel
+	r.memoize=false
+	r.epoch=0
+	return la_leaf_answer_inline(f:, edit r:)
+
+// Only a successful layout requires a fragment key. Intrinsic questions
+// and refusals do not perform a graph insertion.
+fn la_leaf_install_status(status: u32, missing_key: bool) -> u32:
+	if status==LA_LEAF_INSTALL and missing_key: return LA_LEAF_MISSING_KEY
+	return status
+
+// Both constructors use the same question projection.
+@export_abi
+pub fn la_leaf_frame_intrinsic(kind: u32) -> bool:
+	return kind==2
+
+// Intrinsic questions inherit the default space except for these fields.
+fn la_leaf_intrinsic_space(input: LaIntrinsicInput, defaults: LaConstraintSpace) -> LaConstraintSpace:
+	var s=defaults
+	s.writing=input.writing
+	s.env=input.env
+	s.percent_basis=input.percent_basis
+	s.fixed_inline=LaFixed(present: false, raw: 0, definite: false)
+	s.fixed_block=LaFixed(present: input.definite_block.present, raw: input.definite_block.raw, definite: true)
+	s.ignore_own_size=LaAxes(x: input.ignore_preferred_inline_size, y: false)
+	s.ignore_own_bounds=LaAxes(x: input.ignore_inline_bounds, y: false)
+	return s

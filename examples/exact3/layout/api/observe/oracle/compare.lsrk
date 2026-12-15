@@ -1,0 +1,76 @@
+fn la_obs_comparison_case(v: Slice[u64]) -> bool:
+	facets fuel
+	let tail=v.tail(1)
+	let row=tail.take(74)
+	var result: FixedArray[u64, 3]=fixed_new()
+	if not la_layout_job_accepted_child_layout(row:, marked: v[75], serial: v[76], edit result: result.as_mut_slice()): return false
+	for k in 0..<3:
+		if result[k]!=v[k+77]: return false
+	let mode=v[80]
+	var c: FixedArray[u64, 7]=fixed_new()
+	var op=la_layout_job_compare_observations(row:, lineage: mode!=6, epoch: v[81], edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)
+	while op==1:
+		if c[1]!=4096 or c[2]!=0: return false
+		let at=as_u32(c[0])
+		if at>=3 or c[3]!=row[15+at*10]: return false
+		if c[3]==2 and c[4]!=v[81]: return false
+		if c[3]!=2 and c[4]!=row[16+at*10]: return false
+		if la_layout_job_compare_observations(row:, lineage: true, epoch: v[81], edit c: c.as_mut_slice(), reply: 4, value: 0, equal_summary: false)!=4: return false
+		var reply: u32=1
+		var value: u64=9
+		if c[3]==2:
+			reply=2
+			value=0
+		if mode==5: reply=3
+		op=la_layout_job_compare_observations(row:, lineage: true, epoch: v[81], edit c: c.as_mut_slice(), reply:, value:, equal_summary: mode!=3)
+		if reply==1 and c[6]!=4294967305: return false
+		if reply!=1 and c[6]!=0: return false
+	if op==0: return c[0]==v[82]
+	if op==2: return v[82]==100
+	return op==3 and v[82]==101
+
+pub fn test_la_obs_compare_invalid() -> bool:
+	var row: FixedArray[u64, 74]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	if la_layout_job_accepted_child_layout(row: row.as_slice(), marked: 0, serial: 0, edit result: result.as_mut_slice()): return false
+	row[0]=1
+	row[10]=1
+	var c: FixedArray[u64, 7]=fixed_new()
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 2, value: 0, equal_summary: true)!=2: return false
+	c[3]=2
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 1, value: 0, equal_summary: true)!=2: return false
+	c[0]=2
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: true)!=3: return false
+	return true
+
+pub fn test_la_obs_compare_boundaries() -> bool:
+	var row: FixedArray[u64, 74]=fixed_new()
+	var c: FixedArray[u64, 7]=fixed_new()
+	row[0]=1
+	row[13]=LA_OBS_SOME
+	if la_layout_job_accepted_child_layout(row: row.as_slice().take(13), marked: 0, serial: 0, edit result: c.as_mut_slice()): return false
+	if la_layout_job_accepted_child_layout(row: row.as_slice(), marked: 0, serial: 0, edit result: c.as_mut_slice().take_mut(2)): return false
+	if not la_layout_job_accepted_child_layout(row: row.as_slice().take(14), marked: 0, serial: 0, edit result: c.as_mut_slice().take_mut(3)): return false
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 1, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)!=0: return false
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 1, edit c: c.as_mut_slice(), reply: 1, value: 0, equal_summary: true)!=3: return false
+	row[10]=6
+	row[16]=99
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 1, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)!=1: return false
+	return c[4]==99
+
+pub fn test_la_obs_compare_limits() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 74]=fixed_new()
+	var c: FixedArray[u64, 7]=fixed_new()
+	row[0]=1
+	row[10]=7
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)!=3: return false
+	row[10]=1
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: false, epoch: 0, edit c: c.as_mut_slice().take_mut(6), reply: 0, value: 0, equal_summary: false)!=3: return false
+	if la_layout_job_compare_observations(row: row.as_slice().take(73), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)!=0: return false
+	c[0]=1
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)!=0: return false
+	c[0]=2
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: true, epoch: 0, edit c: c.as_mut_slice(), reply: 0, value: 0, equal_summary: false)!=3: return false
+	if la_layout_job_compare_observations(row: row.as_slice(), lineage: false, epoch: 0, edit c: c.as_mut_slice(), reply: 3, value: 0, equal_summary: false)!=0: return false
+	return c[0]==0

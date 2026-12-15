@@ -1,0 +1,3 @@
+from "gm_executor.lsrk" import gm_executor_rate
+pub fn gm_executor_link() -> bool:
+	return gm_executor_rate(hz: 60)==16666667

@@ -1,0 +1,39 @@
+fn svg_white(c: u32) -> bool:
+	return base_whitespace(c)
+
+fn svg_trim(s: Slice[u8], i: u32) -> u32:
+	return ks_trim_start(text: s,at: i)
+
+fn svg_bom(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while svg_at(s:,p: i,t: b"\xef\xbb\xbf"):
+		i+=3
+	return i
+
+fn svg_head(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos=svg_trim(s:,i: svg_bom(s))
+	while pos<s.len:
+		if svg_at(s:,p: pos,t: b"<svg:svg"): return true
+		if svg_at(s:,p: pos,t: b"<svg"):
+			let p=pos+4
+			return p<s.len and (s[p]==62 or s[p]==47 or svg_white(as_u32(base_scalar(s:,at: p))))
+		if svg_at(s:,p: pos,t: b"<!--"):
+			let end=base_find(s:,needle: b"-->",start: pos+4)
+			if end<0: return false
+			pos=svg_trim(s:,i: as_u32(end)+3)
+		else:
+			if not (svg_at(s:,p: pos,t: b"<?") or svg_at(s:,p: pos,t: b"<!DOCTYPE") or svg_at(s:,p: pos,t: b"<!doctype")): return false
+			let end=base_find(s:,needle: b">",start: pos)
+			if end<0: return false
+			pos=svg_trim(s:,i: as_u32(end)+1)
+	return false
+
+@export_abi
+pub fn svg_sniff(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=s.len
+	if n>4096: n=4096
+	if as_u32(base_validate(s.take(n)))!=n: n=as_u32(base_validate(s))
+	return svg_head(s.take(n))

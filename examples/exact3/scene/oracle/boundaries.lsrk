@@ -1,0 +1,120 @@
+// Inputs outside the typed Rust APIs can still reach the K ABI.
+@export_abi
+fn test_scene_boundary_codegen_layout() -> bool:
+	facets no_gc, fuel
+	var decl: FixedArray[u32, 4]=fixed_new()
+	var prior: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 9]=fixed_new()
+	decl[0]=1
+	decl[1]=1
+	decl[2]=3
+	decl[3]=1
+	if scene_layout(decl: decl.as_slice(), prior: prior.as_slice(), edit dst: dst.as_mut_slice()): return false
+	decl[2]=2
+	prior[0]=18446744073709551607
+	prior[1]=1
+	return not scene_layout(decl: decl.as_slice(), prior: prior.as_slice(), edit dst: dst.as_mut_slice())
+
+@export_abi
+fn test_scene_boundary_layout_source() -> bool:
+	facets no_gc, fuel
+	var prior: FixedArray[u64, 2]=fixed_new()
+	var locations: FixedArray[u32, 2]=fixed_new()
+	var layout: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var meta: FixedArray[u64, 3]=fixed_new()
+	let packet=b"\x01\x00\x00\x00c\x01\x00\x00\x00m\x01\x00\x00\x00r\x01\x00\x00\x00\x01\x00\x00\x00f\x01\x00\x00\x00t\x01\x00\x00\x00"
+	for j in 0..<2:
+		var n: u32=15
+		if j==1: n=packet.len
+		if scene_emit_layout(b: packet.take(n), prior: prior.as_slice(), first: true, last: true, edit locations: locations.as_mut_slice(), edit layout: layout.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=-2: return false
+	return true
+
+@export_abi
+fn test_scene_boundary_wire_source() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 3]=fixed_new()
+	fields[0]=2
+	fields[1]=772
+	fields[2]=1028
+	var i: u32=0
+	if not scene_field_widths(spec: fields.as_slice(), edit i:, family: 0, v1: 0, v2: 0, v3: 4): return false
+	var empty: FixedArray[u32, 19]=fixed_new()
+	empty[10]=4294967295
+	return not scene_exgl_spec(empty.as_slice())
+
+@export_abi
+fn test_scene_boundary_sides() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 76]=fixed_new()
+	b[72]=1
+	let bad=SceneDelta(whole: false, roots: 0, nodes: 1, removals: 76, children: 76, texts: 76, arena: 76)
+	if scene_delta_rows(b: b.as_slice(), d: bad)!=7: return false
+	let change=SceneDelta(whole: false, roots: 0, nodes: 0, removals: 56, children: 68, texts: 68, arena: 68)
+	b[56]=1
+	b[60]=5
+	var old: FixedArray[u32, 16]=fixed_new()
+	old[5]=1
+	old[8]=5
+	old[14]=1
+	old[15]=1
+	var rows: FixedArray[u32, 16]=fixed_new()
+	rows[5]=1
+	rows[8]=5
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if scene_stage_text(b: b.as_slice(), d: change, held: old.as_slice(), old_text: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if rows[14]!=0 or rows[6]!=0: return false
+	b[64]=1
+	return scene_stage_text(b: b.as_slice(), d: change, held: old.as_slice(), old_text: b"x", edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==19
+
+@export_abi
+fn test_scene_boundary_read() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 24]=fixed_new()
+	rows[5]=2
+	rows[8]=3
+	rows[10]=131072
+	rows[16]=5
+	rows[18]=1
+	rows[19]=3
+	rows[21]=1
+	if scene_resolve(rows: rows.as_slice(), revision: 0, node: 5, generation: 0)!=23: return false
+	rows[21]=0
+	return scene_resolve(rows: rows.as_slice(), revision: 0, node: 5, generation: 0)==0
+
+@export_abi
+fn test_scene_boundary_native_source() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32, 4]=fixed_new()
+	let duplicate=b"\x02\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x03\x00\x00\x00\x01\x00\x00\x00b"
+	return scene_ui_group(b: duplicate, edit slots: slots.as_mut_slice(), at: 0, used: 0, numbered: true)==0
+
+@export_abi
+fn test_scene_boundary_vector_build() -> bool:
+	facets no_gc, fuel
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var kept: FixedArray[u32, 1]=fixed_new()
+	tags[1]=1
+	if scene_feature_tables(tags: tags.as_slice(), mask: 0, refresh: true, edit kept: kept.as_mut_slice())!=1: return false
+	return scene_feature_tables(tags: tags.as_slice(), mask: 1, refresh: true, edit kept: kept.as_mut_slice())==-1
+
+@export_abi
+fn test_scene_boundary_text() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 72]=fixed_new()
+	var dst: FixedArray[u8, 72]=fixed_new()
+	var short_dst: FixedArray[u8, 71]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	// The invalid style must not restart parsing at offset zero. The
+	// header bytes also form two valid counted strings at that offset.
+	b[4]=64
+	if scene_measure_request(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: short_dst.as_mut_slice())!=1: return false
+	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: short_dst.as_mut_slice())!=1: return false
+	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return state[0]==0 and state[1]==0
+
+@export_abi
+fn test_scene_boundary_record_layout() -> bool:
+	facets no_gc, fuel
+	var field=SceneFieldLayout(name: 0, name_len: 0, offset: 0, width: 0)
+	return not scene_layout_field(edit field:, names: b"A", start: 1, len: 1, offset: 0, width: 4)

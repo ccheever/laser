@@ -1,0 +1,150 @@
+// Natural sizing reads one node at a time. The input starts with the 100
+// geometry words. Slots 100..122 carry the position, float, columns,
+// keywords, basis tag, measured/replaced/block/final flags, text, properties,
+// width/height dependencies, row repeat, child count, hint, generation
+// presence, three cached answers, calc word count and the track word count.
+// A MinMax track is a conjunction. Both arms appear in document order.
+@export_abi
+fn fx_non_scrolling(d: Slice[u32]) -> bool:
+	if d[10]>LA_OVERFLOW_CLIP or d[11]>LA_OVERFLOW_CLIP: return false
+	let style=fx_scroll_style(d)
+	return la_box_style_gutter_extent(style:, axis: 0)==0 and la_box_style_gutter_extent(style:, axis: 1)==0
+
+fn fx_min_h(d, calc: Slice[u32]) -> bool:
+	facets fuel
+	let value=fx_length(d:, at: 60, has: false, basis: 0, calc:)
+	return value.ok and (not value.value.present or value.value.raw==0)
+
+fn fx_reads_basis(d: Slice[u32], at: u32, calc: Slice[u32]) -> bool:
+	let tag=d[at]
+	if tag==LA_LENGTH_VALUE_CALC:
+		let id=d[at+1]
+		if id>=calc.len/7: return true
+		return la_lengths_reads(la_lengths_read_expr(data: calc, at: id*7))
+	return tag==LA_LENGTH_VALUE_PERCENT or tag==LA_LENGTH_VALUE_AUTHORED_PERCENT
+
+fn fx_grid_tracks(d, calc: Slice[u32]) -> bool:
+	if d[113]!=0 or fx_reads_basis(d:, at: 84, calc:): return false
+	var at=122+d[120]
+	let count=d[121]
+	for i in 0..<count:
+		if d[at]==6 or fx_reads_basis(d:, at:, calc:): return false
+		at=at+4
+	return true
+
+fn fx_width_leaf(d: Slice[u32]) -> bool:
+	return d[106]==0 and d[107]==0 and d[108]!=0
+
+// A decision is reject (1), accept (2), visit children (3) or accept
+// and memoize the descendant predicate (4).
+fn fx_width_node(d, calc: Slice[u32], root, row: bool) -> u32:
+	let display=d[3]
+	if not root and display==LA_DISPLAY_NONE: return 2
+	if d[0]!=0 or d[6]!=0 or d[100]>LA_POSITION_RELATIVE or d[101]!=0 or d[102]!=0 or not fx_non_scrolling(d): return 1
+	if root:
+		if d[64]!=0 or d[72]!=0: return 1
+		if d[56]!=0 and not (d[56]==1 and (d[57]&0x7fffffff)==0): return 1
+	else if display==LA_DISPLAY_CONTENTS or d[103]!=0 or (row and d[104]!=0): return 1
+	if d[105]!=0: return 1+as_u32(fx_width_leaf(d))
+	if d[109]!=0: return 1
+	if root and (d[110]!=0 or d[111]!=0): return 1
+	if d[114]==0: return 1+as_u32(display==LA_DISPLAY_BLOCK or display==LA_DISPLAY_FLEX)
+	if display!=LA_DISPLAY_FLEX or d[5]!=LA_FLEX_WRAP_NOWRAP or fx_reads_basis(d:, at: 80, calc:) or d[110]!=0: return 1
+	if not root and d[119]==2: return 2
+	return 3
+
+fn fx_height_node(d, calc: Slice[u32], root, column, relative: bool) -> u32:
+	facets fuel
+	let display=d[3]
+	if not root:
+		if display==LA_DISPLAY_NONE: return 2
+		if d[101]!=0 or d[0]!=0: return 1
+		if d[100]==LA_POSITION_ABSOLUTE:
+			return 1+as_u32(relative and (d[105]!=0 or (d[114]==0 and d[109]==0)))
+		if d[100]>LA_POSITION_RELATIVE or (column and d[104]!=0): return 1
+		if d[105]!=0:
+			if d[6]!=0 or d[76]!=0 or not fx_min_h(d:, calc:) or d[108]==0: return 1
+			if d[68]==0: return 2
+			let h=fx_length(d:, at: 68, has: false, basis: 0, calc:)
+			return 1+as_u32(h.ok and h.value.present and h.value.raw>=0)
+		if d[114]==0 and d[109]==0:
+			if d[112]!=0 or not fx_non_scrolling(d) or d[102]!=0: return 1
+			if display!=LA_DISPLAY_BLOCK and display!=LA_DISPLAY_FLEX and display!=LA_DISPLAY_GRID: return 1
+			return 1+as_u32(d[6]==0 or (column and d[64]!=0 and d[68]==0 and fx_min_h(d:, calc:)))
+	if d[0]!=0 or d[6]!=0 or d[68]!=0 or d[76]!=0 or not fx_min_h(d:, calc:): return 1
+	if root and d[105]!=0: return 1+as_u32(d[108]!=0)
+	if not root and d[117]==2: return 2
+	if d[100]>LA_POSITION_RELATIVE or d[101]!=0 or d[102]!=0 or not fx_non_scrolling(d): return 1
+	if d[109]!=0 or d[110]!=0 or d[112]!=0: return 1
+	if display==LA_DISPLAY_GRID:
+		if not fx_grid_tracks(d:, calc:): return 1
+		return 4
+	if display==LA_DISPLAY_BLOCK: return 3
+	if display==LA_DISPLAY_FLEX and (d[5]==LA_FLEX_WRAP_NOWRAP or d[4]<=LA_FLEX_DIRECTION_ROW_REVERSE): return 3
+	return 1
+
+// Stack of thirteen frames. Children are charged together before descent.
+// The four columns hold cursor, count, parent flags and visit number.
+// Publications pair a visit number with a memo slot and a Boolean.
+fn fx_natural_publish(edit w: Slice[u32], visit, slot, result: u32) -> void:
+	if w[56]==0: return
+	w[57+w[3]]=(visit<<8)|(slot<<2)|result
+	w[3]=w[3]+1
+
+@export_abi
+fn fx_natural_step(width: bool, d: Slice[u32], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=122 and w.len>=70
+	let level=w[0]
+	let root=level==0
+	if root:
+		w[1]=64
+		w[2]=0
+		w[3]=0
+		w[56]=d[116]
+		if not width and d[68]==0 and d[115]==0: return 2
+		if d[117+as_u32(width)]!=0: return d[117+as_u32(width)]
+	else:
+		w[2]=w[2]+1
+		w[3]=0
+	var flags: u32=0
+	if not root: flags=w[29+level]
+	let calc=d.tail(122).take(d[120])
+	var choice: u32=0
+	if width: choice=fx_width_node(d:, calc:, root:, row: (flags&1)!=0)
+	else: choice=fx_height_node(d:, calc:, root:, column: (flags&2)!=0, relative: (flags&4)!=0)
+	if choice==3:
+		if level>=12 or d[114]>w[1]: choice=1
+		else if d[114]==0: choice=4
+		else:
+			w[1]=w[1]-d[114]
+			w[4+level]=0
+			w[17+level]=d[114]
+			let row=d[4]<=LA_FLEX_DIRECTION_ROW_REVERSE
+			let column=d[3]==LA_DISPLAY_FLEX and not row
+			w[30+level]=as_u32(row)|(as_u32(column)<<1)|(as_u32(d[100]==LA_POSITION_RELATIVE)<<2)
+			w[43+level]=w[2]
+			w[0]=level+1
+			return 0
+	let slot=as_u32(width)
+	if choice==1:
+		let _=fx_natural_publish(edit w:, visit: 0, slot:, result: 1)
+		return 1
+	if choice==4 and not root:
+		let _=fx_natural_publish(edit w:, visit: w[2], slot: 2*slot, result: 2)
+	for i in 0..<level:
+		let p=level-1-i
+		w[4+p]=w[4+p]+1
+		if w[4+p]<w[17+p]: return 0
+		w[0]=p
+		if p!=0:
+			let _=fx_natural_publish(edit w:, visit: w[43+p], slot: 2*slot, result: 2)
+	let _=fx_natural_publish(edit w:, visit: 0, slot:, result: 2)
+	return 2
+
+@export_abi
+fn fx_fragment_matches(width: bool, d: Slice[u32]) -> bool:
+	requires d.len>=106
+	if d[100]!=d[101+as_u32(width)] or d[104]!=0: return false
+	if not width and d[103]==0: return false
+	return d[105]==0 or fx_non_scrolling(d)

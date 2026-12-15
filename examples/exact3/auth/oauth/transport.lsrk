@@ -1,0 +1,242 @@
+// Byte spans use one-based offsets so null differs from an empty string.
+fn oa_span(p,n: u32) -> u64:
+  return (as_u64(n)<<32)|(as_u64(p)+1)
+
+fn oa_at(v: u64) -> u32:
+  if v==0: return 0
+  return as_u32(v)-1
+
+fn oa_len(v: u64) -> u32:
+  return as_u32(v>>32)
+
+fn oa_eq(d: Slice[u8],x,y: u64) -> bool:
+  facets no_gc, fuel
+  if x==0 or y==0: return x==y
+  if oa_len(x)!=oa_len(y): return false
+  return d.eq_at(oa_at(x),d.tail(oa_at(y)).take(oa_len(y)))
+
+fn oa_inside(issuer,subject,key,token: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if token.len==0: return false
+  if base_find(s: issuer,needle: token,start: 0)>=0: return true
+  if base_find(s: subject,needle: token,start: 0)>=0: return true
+  return base_find(s: key,needle: token,start: 0)>=0
+
+fn oa_contains(issuer,subject,a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var key: FixedArray[u8,64]=fixed_new()
+  if not oa_account_key(issuer:,subject:,edit dst: key.as_mut_slice()): return true
+  if oa_inside(issuer:,subject:,key: key.as_slice(),token: a): return true
+  return oa_inside(issuer:,subject:,key: key.as_slice(),token: b)
+
+fn oa_bearer(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var n=s.len
+  while n>0:
+    if s[n-1]!=61: break
+    n-=1
+  for i in 0..<n:
+    let c=s[i]
+    if gr_alpha(c) or gr_digit(c): continue
+    if gr_find(s: b"-._~+/",c:)==6: return false
+  return n!=0
+
+fn oa_string(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  var next: FixedArray[u32,1]=fixed_new()
+  return base_unquote(s:,start: at,edit next: next.as_mut_slice(),edit dst:)
+
+fn oa_number(st: Slice[u32]) -> u64:
+  return as_u64(st[5])|(as_u64(st[6])<<32)
+
+fn oa_token_field(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if gr_eq(a: s,b: b"access_token"): return 0
+  if gr_eq(a: s,b: b"refresh_token"): return 1
+  if gr_eq(a: s,b: b"subject"): return 2
+  if gr_eq(a: s,b: b"issuer"): return 3
+  if gr_eq(a: s,b: b"expires_in"): return 4
+  if gr_eq(a: s,b: b"token_type"): return 5
+  return 6
+
+// Positions 0..3 hold decoded spans. 4 is lifetime, 5 its presence,
+// 6 is the published byte count. Only success publishes the seven words.
+@export_abi
+pub fn oa_token(s: Slice[u8],edit t: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len>32768 or dst.len<s.len or t.len<7: return false
+  var st: FixedArray[u32,135]=fixed_new()
+  let root=base_pull(s:,edit state: st.as_mut_slice())
+  if root!=3 and root!=1: return false
+  for i in 0..<7:
+    t[i]=0
+  var seen: u32=0
+  var pos: u32=0
+  var n: u32=0
+  while true:
+    var ev=base_pull(s:,edit state: st.as_mut_slice())
+    var field=pos
+    if root==3:
+      if ev==4: break
+      if ev!=5: return false
+      let count=oa_string(s:,at: st[3],edit dst: dst.tail_mut(n))
+      if count<0: return false
+      field=oa_token_field(dst.tail(n).take(as_u32(count)))
+      if field==6:
+        if base_skip_field(s:,edit state: st.as_mut_slice(),edit stack: dst.tail_mut(n))<0: return false
+        continue
+      ev=base_pull(s:,edit state: st.as_mut_slice())
+    else:
+      if ev==2: break
+      if field>=6: return false
+      pos+=1
+    let bit=as_u32(1)<<field
+    if (seen&bit)!=0: return false
+    seen=seen|bit
+    if ev==7 and (field==1 or field==4): continue
+    if field==4:
+      if ev!=9: return false
+      t[4]=oa_number(st.as_slice())
+      t[5]=1
+    else:
+      if ev!=6: return false
+      let count=oa_string(s:,at: st[3],edit dst: dst.tail_mut(n))
+      if count<=0: return false
+      let len=as_u32(count)
+      if field==5:
+        if not gr_ci(a: dst.tail(n).take(len),b: b"Bearer"): return false
+      else:
+        t[field]=oa_span(p: n,n: len)
+        n+=len
+  if (seen&45)!=45 or base_pull(s:,edit state: st.as_mut_slice())!=0: return false
+  t[6]=as_u64(n)
+  let a=dst.tail(oa_at(t[0])).take(oa_len(t[0]))
+  if not oa_bearer(a): return false
+  let b=dst.tail(oa_at(t[1])).take(oa_len(t[1]))
+  let subject=dst.tail(oa_at(t[2])).take(oa_len(t[2]))
+  let issuer=dst.tail(oa_at(t[3])).take(oa_len(t[3]))
+  return not oa_contains(issuer:,subject:,a:,b:)
+
+// The error visitor requires an object, one string error, and fully
+// validated JSON values for every other field (including nested ones).
+fn oa_grant(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var st: FixedArray[u32,135]=fixed_new()
+  var buf: FixedArray[u8,16]=fixed_new()
+  if base_pull(s:,edit state: st.as_mut_slice())!=3: return false
+  var seen=false
+  while true:
+    let ev=base_pull(s:,edit state: st.as_mut_slice())
+    if ev==4: break
+    if ev!=5: return false
+    let size=oa_string(s:,at: st[3],edit dst: buf.as_mut_slice())
+    let key=size==5 and buf.as_slice().eq_at(0,b"error")
+    var v=base_pull(s:,edit state: st.as_mut_slice())
+    if v==0 or v>=16: return false
+    if key:
+      if seen or v!=6: return false
+      if oa_string(s:,at: st[3],edit dst: buf.as_mut_slice())!=13: return false
+      if not buf.as_slice().eq_at(0,b"invalid_grant"): return false
+      seen=true
+    while st[1]>1:
+      v=base_pull(s:,edit state: st.as_mut_slice())
+      if v==0 or v>=16: return false
+  return seen and base_pull(s:,edit state: st.as_mut_slice())==0
+
+@export_abi
+pub fn oa_refusal(status: u32,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if (status==400 or status==401) and s.len<=32768 and oa_grant(s): return OA_InvalidGrant
+  return 65536+status
+
+@export_abi
+pub fn oa_response(status: u32,read_ok: bool,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if status>=200 and status<300:
+    if not read_ok: return OA_InvalidTokenResponse
+    return 0
+  if not read_ok: return 65536+status
+  return oa_refusal(status:,s:)
+
+@export_abi
+pub fn oa_post(s: Slice[u8],local: bool,edit policy: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  var role: u32=6
+  if local: role=5
+  if oa_target(s:,role:)==0: return false
+  policy[0]=10
+  policy[1]=16384
+  policy[2]=32768
+  policy[3]=0
+  policy[4]=0
+  if local: policy[4]=1
+  return true
+
+// Materialize the exact request, including the original loopback Host.
+// The input is the serialization of the transport's Url argument.
+// Words 5..8 are cumulative ends of target, Host, Content-Type and Accept.
+@export_abi
+pub fn oa_http_request(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if dst.len<96 or s.len>dst.len-96: return false
+  if not oa_post(s:,local:,edit policy:): return false
+  var p: u32=0
+  if local:
+    let rest=s.tail(7)
+    var n=gr_find(s: rest,c: 47)
+    let q=gr_find(s: rest,c: 63)
+    if q<n: n=q
+    let host=rest.take(n)
+    p=gr_put(edit dst:,p:,s: b"http://127.0.0.1")
+    p=gr_put(edit dst:,p:,s: rest.tail(gr_find(s: host,c: 58)))
+    policy[5]=as_u64(p)
+    p=gr_put(edit dst:,p:,s: host)
+  else:
+    p=gr_put(edit dst:,p:,s:)
+    policy[5]=as_u64(p)
+  policy[6]=as_u64(p)
+  p=gr_put(edit dst:,p:,s: b"application/x-www-form-urlencoded")
+  policy[7]=as_u64(p)
+  p=gr_put(edit dst:,p:,s: b"application/json")
+  policy[8]=as_u64(p)
+  return p!=gr_NONE
+
+// A token's optional receipt is independent of its lifetime. Preserve the
+// distinction between no timestamp and one outside the nanosecond range.
+@export_abi
+pub fn oa_stamp(present: bool,seconds,nanos: u64,edit t: Slice[u64]) -> unit:
+  t[0]=0
+  t[1]=0
+  t[2]=1
+  if present:
+    t[0]=1
+    if seconds<=(OA_MAX-nanos)/1000000000:
+      t[1]=seconds*1000000000+nanos
+      t[2]=0
+
+@export_abi
+pub fn oa_receive(edit m: Slice[u64],edit d: Slice[u8],slot: u32,body: Slice[u8],t: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if not oa_save(edit m:,edit d:,k: slot,s: body): return false
+  for i in 0..<3:
+    m[32+i]=t[7+i]
+  return true
+
+// Issue a direct POST using platform trust. Word 9 holds the rejection tag.
+// Flags 10 and 11 control redirect and HTTP error conversion by the driver.
+@export_abi
+pub fn oa_post_plan(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  policy[9]=0
+  policy[10]=0
+  policy[11]=0
+  if oa_http_request(s:,local:,edit policy:,edit dst:): return true
+  policy[9]=9
+  if local: policy[9]=8
+  return false
+
+@export_abi
+pub fn oa_http_result(sent: bool,status: u32,read_ok: bool,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not sent: return OA_TokenTransport
+  return oa_response(status:,read_ok:,s:)

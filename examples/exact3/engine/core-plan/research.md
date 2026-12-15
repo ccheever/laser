@@ -1,0 +1,1359 @@
+# Core-plan experiments
+
+## Index scalar operations
+
+The pin's geometry module is private. The harness links exact-core-plan
+and includes the unchanged index source to observe private answers.
+It harvests the estimate, key strings and push order from the original
+membership test. The first replay checked the corresponding split and scalar cases.
+The stateful replay below adds membership and rollback.
+The two-module units build imports CpMeasurementToken directly. Standalone
+tests and wasm join types once because target builds cannot import.
+The predicate rejects negative, infinite and NaN heights while keeping
+signed zero. An empty right subtree returns its parent's rounded end.
+
+The prefix workload times alternating Rust and K queries over 16,384
+prebuilt nonuniform positive and zero heights. Compare the checksum of
+all f64 bits for the same deterministic sequence of 200,000 queries.
+Each pair reverses arm order. Record elapsed ns including adapter calls
+and process peak RSS separately. The optimized Rust and K arms share the
+same loop and use rustc -Copt-level=3 and Laser --release --lean.
+The experiment does not establish performance parity.
+
+Dependency snapshots are byte copies of available production K from
+engine/core, engine/core-eval, motion, num, plan, kernel/schema and scene
+at Laser c1d03708, plus base 002. core-data and core-regions are absent
+there. No dependency stand-in is needed by these scalar operations.
+No Rust test source changes. The stock native rustdoc experiment with
+flags only on the final crate failed with E0432 (no exact_scene::FieldHints).
+Giving dependencies the same flags via RUSTFLAGS fixed it. The default
+and native inventories include hidden items.
+
+## Persistent index
+
+The new stateful replay adds complete push and rollback commands for
+both branches of the growing-either-end test. The private oracle includes
+the pinned geometry source as Rust, which also includes sum_tree. No
+generated K depends on Rust. The K join takes the unmodified UTF-8 scalar
+and validation routines, initially from base 002 and now from 003. Native record imports remove the
+need to concatenate declarations for the scalar library. A record argument
+still cannot cross this module boundary. For the owner, join once.
+
+Hash buckets live in spare fields of internal nodes. The leaves retain
+UTF-8 spans and heights. Linked bucket entries use offsets within the tree.
+The checkpoint holds one metadata preimage. Journal only overwritten nodes
+of the original tree, discard appended trees on rollback and move the
+published suffix down on commit. Rebuild checks finiteness before
+publication. A point change checks its path to the root first. Window
+traversal skips zero subtrees. Sparse segments are sorted and coalesced.
+Unlike Rust, a recentering push refused for overflow discards its candidate
+tree immediately. Use rollback after an armed refusal. Capacities are
+u32-bounded. This trial does not establish allocator failure equivalence.
+
+The first positive-side noise mutation survived (11/11 passed). A 9.005
+candidate against 9 exercises the negative side of h - size. Adding 8.995
+refused the mutation. The initial paired prefix run in baseline.initial.json used
+nine measured pairs after warmup. The median elapsed K/Rust ratio was
+1.73. Median process peak RSS was 4608 KiB for K and 5376 KiB for Rust.
+RSS includes the runner and allocator. The Rust allocation counters in
+integration cannot see allocations in the K runtime.
+
+Stock and adapted plan each produced 457 passed, 1 failed. Both ledgers
+were byte-identical. The unmodified ledger expected 81 apps and 101 plans
+and both executions saw 83 and 103. The extra rows were frame and web-fixture/routes/appearance.
+The apple-appearance row changed too.
+The census test reports at tests/census.rs:344
+`census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger`.
+The real dependent exact-core-cost passed 25, ignored 6. Do not waive the
+plan failure or claim rung 3. Other baseline probes failed as follows.
+
+* exact-core-layout tests/turns.rs:576 reported
+  `65544-byte allocations` with left 2 and right 3. turns/census.rs:311
+  reported `LayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs`.
+* exact-core-link and exact-core-engine reported
+  ``error[E0063]: missing field `clipboard` in initializer of `Links` ``
+  in core-link tests/fixtures including products/source.expr, flex.expr,
+  unread.expr and body.expr. The --lib --tests probe failed too.
+
+## Coordinator sync at a4758abd
+
+Refreshed direct dependency sources including core-data and core-regions
+and upgraded the base snapshot from 002 to 003. These are unchanged
+production K files without nested vendor trees, harnesses or the separate
+plan/observe crate. The index consumes base_scalar and base_validate
+directly from the new snapshot. No missing Exact3 helper stand-in. This group uses no libm calls.
+Its K hash and byte-equality loops replace Rust HashMap access. The
+base map requires a separate slice of slots and one contiguous text
+slice. The index searches embedded bucket heads and reads key spans
+from its own arena. Creating temporary map and text copies per lookup
+would change ownership and cost.
+
+## Splices, previews, work and diagnostics
+
+Pinned test-mode Rust exposes the test-only counter. The harness now
+compares word 9 on lookups, prefixes and nonempty and empty epoch
+queries. Those tests observe reads across actual tree shapes. K also
+counts work on writes. Some accounting differs because the K representation
+co-locates tree and hash entries, journals preimages and skips full clones.
+The Rust test facade still accumulates across indexes on a thread. The
+test-only visit Cell in SumTree has no separate K projection.
+
+Splices accept moved positions or lookup requests. Check every moved key
+against its old slot before publishing a candidate. Reuse key spans and
+compact after checkpoint retirement when dead bytes exceed live bytes.
+Compaction scratch is optional. On allocation refusal the original
+spans remain valid. A preview batch saves only affected paths and undoes
+them in reverse before returning, including on failure. A preview handle
+cannot be held across calls. Order snapshots are copies into caller
+storage. Compare their actual bytes and every end, including empty keys
+and multibyte text. Also compare the individual key copies and all seven
+error spellings. The mounted adapter only needs the subset called by Rust.
+No separate Rust map supplies K with its answers.
+
+Initial expanded replay failed with `test_cp_preview 0 7302` and
+`test_cp_measure 0 1202`. Rust accepts signed zero but canonicalizes the
+stored height to positive zero here. K originally kept its sign. The
+second failure compared an input-only end word to zero. Preserve the
+input word in the recorded reply and explicitly compare the count. The
+first compaction attempt also failed Lean certification. Splitting
+copy and relocation loops restored the checked result. Residual arithmetic
+and bounds checks remain live. See BLOCKERS.md for the diagnostics.
+
+
+## Current evidence
+
+The checked-in Rust oracle yields 54 scalar comparisons and 1,088
+commands in 13 traces including four seeded sequences. Of those commands,
+273 compare a logical read count as well as a result. The private K case
+exercises protocol misuse, impossible capacity and exhausted counters.
+The scalar test and all 14 stateful and private tests passed on native
+-O3, ASan/UBSan and Pilot. The scalar replay also passed in Node on wasm32.
+All 60 compiled source mutations lost at least one test. This is coverage
+of the behaviors listed here, without exhaustive failure injection.
+The stateful Lean check certified 334 of 746 sites and kept 412 residual
+checks. The scalar replay certified all 98 sites. The native --owner
+build passed --lean but its driver did not emit a site count.
+
+Running build.sh with RUST_TREE unset produced the same K source and
+generated Rust binding as the test build. The joined K source uses
+no original Rust values. The test overlay retains the original geometry
+test byte for byte. Its only source changes are the adapter in geometry,
+removal of sum_tree and work, and linker setup in build.rs. The Rc
+strong-count check alone is weak here because K copies key bytes. The
+order, position and rollback checks also inspect actual K state.
+
+After adding previews and projections, the second nine-pair run in
+[baseline.json](baseline.json) gave a median paired time ratio of 1.89
+with quartiles 1.65 and 2.11. Median elapsed time was 39.40 ms for K and
+22.18 ms for Rust. Every checksum was 15449189655762315116. Peak RSS
+medians remained 4608 and 5376 KiB respectively. Both runs were on the
+shared machine, the second during a Cargo build. This measures a
+particular lookup through an ABI. It cannot separate compiler, adapter
+and contention effects or establish a memory win.
+
+## Native imports at compiler update 2
+
+At coordinator e1c90be60 the installed compiler pin is 378c10b8.
+The older environment variable K_PIN still named dc92ac9b. Read the
+installed compiler-pin and hash the executable. Record rustc --version
+from the actual Rust build directory. The silent findings for this crate
+were seven false alarms and no live miscompilations. Refreshed direct
+K dependencies and base 004. The initial snapshots described above are
+historical.
+
+The native probe imports 90/90 frozen records into two different
+consumers. Each constructs and copies each value and reads all 473
+fields with distinct expected values. Its scalar handoff passed all
+three K builds and its native library built with 180/180 Lean sites.
+Thus native scalar API tests can use sibling imports without joining
+the declarations. A shared record in a function signature, a mutable
+arena argument, --owner and wasm32 still force a join. Only the
+ordinary test and library paths accept the multi-file graph.
+
+## Joining landed groups
+
+A first runner attempt stopped with `TypeError: execute() got multiple values for argument 'records'`.
+Renaming the local log parameter retained the count in evidence. The
+first independent build of the landing at e1c90be60 verified the index
+helper body (284 certified, 374 residual), built the library and owner
+and tested the two consumers. Including the test entry changes the
+record probe's certified total from 180 to 181.
+
+## Native owner integration
+
+The index and session archives initially both exported laser_base_scalar
+and laser_base_validate. Separate archive builds do not diagnose this.
+The joined runner gives each owner a symbol prefix and links all members
+of the archives. The default check now installs both adapters only in a
+scratch copy. The session adapter routes launch checks, mounted selection,
+clock advance, sampling, sub-arena operations and the geometry predicate
+to K. The host holds the generated wrapper and projects accepted clock
+values into the remaining Rust graph. See session/research.md.
+
+## Additional index mutation pass
+
+Run `kmutate index/units.lsrk --root . --max 4 --run 'python3 -B oracle/replay_index.py'`
+and repeat with every other source under index. Four faults per file
+sample the generator's default seed. See oracle/index-faults.tsv. This
+is a sample of the mutation space. The initial 36 mutations of the nine
+helpers had six survivors. The scalar clamp survived because the first
+fast runner left out scalar replay. The other five covered an invalid
+preview position, a read at the key count, an uncounted zero-height
+push, growing the undo log while disarmed and retaining an unpublished
+tree on overflow. Added direct checks and re-ran the six affected files.
+The runner now uses the actual owner initializers and send body and
+checks the initial state against the private constructors. The owner
+file also refused its four faults. All 40 sampled faults were refused
+on the last runs. The first preview mutation from `p>0` to `p>=0`
+kept allocating after p reached zero. Stopped both native mutant
+processes. A per-process CPU limit now contains runaway copies. The
+runner counts a nonzero exit as refusal, including traps or resource
+limits. The manual mutations in the default check require failed test
+counts as well.
+
+## Session and aggregate coverage
+
+At ff3c572c6 the two lead owners have ten partial files. Their combined
+build includes the imported core-eval instruction reader for numeric
+actions. It selects the original function and its three constants in
+scratch. All 311 vendored K files matched their published sources,
+including the base 004 snapshot. See [session/research.md](session/research.md)
+for the local Constraints conversion and the limits on supported actions.
+The second unmodified integration run installed clock, mount, sampling,
+sub-arena and geometry paths alongside the index. Both complete suites
+had the same outcomes as the original runs, including the census failure.
+Later adapters also route the action id and arity decision and modal
+bounds proposal. The root evidence records the exact commands.
+
+The second combined process had loaded the older join recipe before
+numeric action development. Its final step read the newer source and
+failed to build the helper library and both owners with these errors.
+
+```
+[LSR0102] unknown K function `ce_instruction`
+[LSR0102] unknown identifier `CE_BAD`
+```
+
+The committed recipe joins the actual vendor reader and its three
+constants. A fresh `./check.sh joined` passed all seven build, import,
+verification and link steps with 445 certified and 477 residual sites
+in the joined helpers. Keep the source fixed for the whole combined
+run. A diff check of the dependency refresh reported a trailing blank
+line in each of plan/semantics/base.lsrk, topology.lsrk and
+validate.lsrk. They match their upstream files byte for byte.
+
+## First group landing at 95645d51d
+
+The ledger now uses physical input lines. The 115 files all have a
+trailing newline, giving 57,398 lines instead of the brief's 57,513
+split fields. This changes no assignment. Coverage includes the
+partial implementation rows of the six additional writers, with
+their own conservative evidence levels. Display published its
+interface only. Bytecode and session use the same wire decoder.
+Clocks and native use the original math, num and UTF-8 sources.
+All 320 K files in the lead vendor snapshot were compared byte for
+byte. Removed the upstream-deleted ordinals and omitted diagnostic
+reproducers. No conversion corresponding to Constraints::from_points
+has landed.
+
+Before the incremental preview work the nine-directory graph passed
+all seven stages with 742 certified and 585 residual helper sites.
+The clocks standalone check did not include two dependencies. See
+LEAD-NOTES.md for the exact error and requested correction.
+
+The standalone catalogue check passed 1/1 on 28 vectors. Bytecode
+passed 8/8 on 74 and refused both mutations. Links passed 8/8 on
+85 and refused two mutations. Sites passed 1/1 on 113 and refused
+one mutation. No display test or K file had landed. Native's default
+check built the K archive then failed before replay.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+The separate native `./check.sh slice` passed 16/16 on 113 vectors,
+refused seven mutations and verified with 203 approved sites and 38
+residuals. As a separate diagnostic, building the unmodified
+native/oracle/words.rs against the full stock exact-core-plan rlib with
+rustc --edition=2024 and a distinct output name scan_words produced
+the identical 113 rows. The default command remains red. No writer's
+check or coverage was edited and the native claim remains at rung 1.
+
+## Interleaved index previews
+
+The earlier batch-only preview wrote the live sums and restored
+ancestors in reverse. The new preview keeps an independent sparse
+tree for each reader. An edit follows at most 30 edges. It reserves a
+missing path before linking it and returns status 6 on refusal.
+No-op updates allocate nothing. The committed nodes stay read-only.
+The K caller must discard all preview storage before mutating its tree.
+There is no host protocol to keep an arbitrary number of preview loans
+across sends.
+
+The pinned Rust harness produced 1,102 operations over 14 traces.
+It compared 290 logical work deltas and 308 tree visit deltas. One
+trace simultaneously retained two previews, changed them in alternation
+and checked both totals and the source after every edit. A 64-byte
+arena in the private case refused a partially allocated path, kept the
+previous total and accepted a retry. The stateful replay passed 15/15
+with 410 certified sites and 430 residual checks. All six preview and
+visit mutations failed. Four additional kmutate changes in each of
+the five modified production files were refused, with no timeout.
+
+The first combined frame interpreter passed native, sanitizer and Pilot
+but verification rejected its loop cutpoint. Generating a separate
+straight-line K trace for the two live loans keeps verification and
+the original frame interpreter independent.
+
+## Modal adapter integration
+
+A fourth run with the new index and the six-arena session attempted
+to pass the owner as an extra argument to install. The test build
+caught a caller inside state_work_tests.rs. The diagnostic was
+
+```
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+    --> engine/core-plan/src/state_work_tests.rs:538:13
+ 538 |             install::<true, { u32::MAX }>(state, &mut s.mounted, journal, prepared);
+```
+
+The corrected overlay retains the four-argument signature and lets
+the mounted state share the existing host handle. The K session is
+still the sole writer. The last Rust handle drops the generated
+session. All test sources in the scratch overlay remain unchanged.
+
+## Committed copies and limits
+
+The K copy preserves relative links, offsets and tree shape. Key bytes
+are independent of the source. Rust shares some of those bytes through
+Rc. The K logical charge counts both Entries trees, Positions and the
+base row slice. Prefix and suffix growth buffers are ordinary vectors
+in Rust. An armed source is refused because its journal has its own
+undo lifetime. The K host does not export two-owner loans.
+
+The replay has 1,147 operations across 15 traces including copies of an
+empty index, a measured row, both growing ends and a committed splice.
+After cloning it edits the destination and verifies the source's old
+bits. The private test forces partial allocation failures in each
+destination arena. Verification certified 436 sites with 445 residual.
+All 16 tests passed on all arms. The five copy mutations failed replay.
+Two sampled changes to the allocation bound survived. Factoring the
+span check out of allocation made the exact u32 limit and one past it
+testable. Both formerly surviving mutations now fail the private case.
+
+## Ten-group integration at d45a2a5d3
+
+Paint supplied the first complete file claim, paint_field.rs. Display
+added tier2 code and bytecode and links supplied more fragments. The
+lead join includes these fragments even where the group's check still
+selects an earlier subset. It projects the bytecode reader and fit
+check from the current plan sources, layout data from plan/code,
+decimal reading and padded formatting from base/004. The 328 K files
+in vendor match their upstream copies byte for byte. No upstream core
+Constraints conversion has appeared. All seven joined stages passed.
+Lean approved 1,330 sites and left 1,392 runtime checks. No shared
+type requests changed since the previous sync.
+
+The four-arena session overlay passed the dependent phases suite
+(4 passed, 1 ignored). The retained bytes were 154,008 for one row,
+81,682,092 for 10,000 and 8,153 per additional row. The focused
+install_after_commit_allocates_nothing test passed 1/1. Harvesting the
+session vectors through the adapted crate reproduced the same 724
+operations and SHA-256 d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15.
+The new kmutate samples refused all four storage changes and all 16
+changes across the four repacked session sources. No timeouts.
+
+## Armed copies
+
+The new same-source copy call preserves the saved metadata, the
+current and retired trees, accumulated UTF-8 buffers and every undo
+entry. It leaves both state records unpublished and all destination
+lengths zero on a short allocation. One u64 accounts for the logical
+Rust journal charge. Tree growth saves the two old tree arrays,
+replacement saves the previous membership and tree, and splice and
+resize note the whole preceding index. Simple row preimages carry
+no clone charge. This allows a physically different representation
+to report the pinned work on the measured paths.
+
+The replay compares clone charge, positions, total, length, epoch and
+generation across rollbacks of copies while the original stays armed.
+It also disarms an edited source and copies the committed result.
+17/17 passed on three arms over 1,191 operations in 16 traces plus
+the private checks. Verification certified 464 sites, retaining 466.
+The seven new mutations and the two adjusted seeds all failed replay.
+The previous commit mutation named an outdated source prefix and was
+retargeted to the inserted journal accounting field. Cross-owner host
+loans, cumulative visits and allocation parity remain open.
+
+### Same-length key collisions
+
+The next kmutate sample removed the byte comparison after checking
+hash and length. The original traces accepted that change. A seeded
+search produced 300f3c06c656 and 2957ab39b58d, both 12 bytes with
+FNV-1a hash 947226146. The new trace exercises both positions, distinct
+measurements, removal, prepend, duplicate refusal and a missing anchor
+whose key collides with a survivor. Capturing at offset zero originally
+returned no row and left the anchor mutation alive. Offset two selects
+row zero, which the Rust harness now asserts. The lookup and retarget
+mutants both fail, each with 17/18 passing tests. The unmutated run
+passed 18/18, covering 1,223 operations across 17 traces plus one
+private test. There were 465 certified sites and 466 residual checks.
+
+## Fifth combined run, frozen at d45a2a5d3 plus the lead join
+
+The snapshot predates the armed copies and arithmetic extension.
+The index replay passed 16/16 and all 71 seeded mutants failed. Session
+passed 26/26 and caught 43 mutations. The stock and adapted plan suites
+each passed 457 and failed the same census. Both cost runs passed 25
+with six ignored. Stock retained 149,600 bytes for one row, 81,677,684
+for 10,000 and 8,153 per additional row. The four-arena overlay retained
+154,008, 81,682,092 and 8,153 respectively. Adapted public session calls
+matched 724/724. Both census outputs again had the same digest.
+
+Catalogue passed 1/1 on 28, bytecode 8/8 on 74 with two mutations,
+paint 11/11 on 166 with three, display 1/1 on 292 with one, and sites
+1/1 on 113 with one. Clocks and native failed as at 95645d51d.
+Links now fails with 16 Rust errors, including the following.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+```
+
+LEAD-NOTES.md requests all three --externs and a column replay.
+The previous 85-vector links check passed before the harness change.
+The combined command stayed red. All seven joined stages passed, with
+1,330/2,722 certified helper sites and 181/181 import sites.
+
+### Malformed splices and partial estimate spreads
+
+Two mutants accepted an invalid splice, one by failing to reject
+reversed bounds and one by accepting extra key bytes. Another spread
+a delta to the end of the index even when the caller requested an
+interior band. The new private case checks malformed ranges, unpaired
+offsets, unused bytes and unchanged storage. The public trace applies
+a partial adjustment with a measured interior row, an all-measured
+band and a range beyond the end, checking the original Rust index
+afterward. These cases and the collision trace close all four gaps in
+the latest index sample. All 20 changes across the five modified
+files were refused. The cumulative sample has 40 refusals. The four
+new manual changes each failed exactly one replay. The full 1,293
+operations passed 19/19 with 477 certified and 468 residual sites.
+The enlarged helper graph passed all seven stages with 1,487 certified
+and 1,657 residual checks. The adapted phases test also passed 4/4
+active cases with the same retained byte counts as the fifth run.
+
+## Joined group manifests at 57ddbe47c
+
+Bytecode, display and links now list their dependencies in join.txt.
+The old lead projections would duplicate 34 names. Removed the
+overlap and checked every function, record, sum and constant name
+for collisions before invoking the compiler. This also catches
+duplicate constants which can silently select a later definition.
+The graph now uses the same provider projections as the group
+checks. All seven joined stages passed. Lean certified 2,392 of
+5,016 sites and left 2,624 checked. The native import graph certified
+181/181 and passed 1/1. Neither a link nor a successful group replay
+establishes runtime coverage for the entire graph.
+
+The ledger accepts space-separated and semicolon-separated group
+paths and validates each file. The 332 production vendor files match
+their upstream copies, including the numbered base snapshots.
+
+## Group evidence and diagnostics
+
+The lead checks run from a frozen copy while group merges continue.
+The combined runner now removes a previous evidence file only inside
+that disposable copy before launching its producer. A missing file,
+unparseable JSON, the wrong kind of rungs or an empty result fails
+that step and lets later groups and the joined build proceed. Four
+negative scratch commands and a positive command producing one replay
+passed 5/5 handling checks. Logs now go directly to the printed scratch
+directory so the current group can be diagnosed before the full suite
+finishes.
+
+The new session traces and their limits are recorded in
+[session/research.md](session/research.md). A repeated four-change
+queue sample rejected the missing end-of-row check after adding a
+private call exactly at and past the end of the frame.
+
+## Modules and joined providers at 9a723f226
+
+Compiler 2f0700f0 now supports passing and returning all 90 shared
+integer records. The three-module test passes each through an imported
+sibling function, checks every field and repeats the test in wasm32.
+Both builds certified all 181 sites. The native three-arm test and Node
+both passed. Record-only files now check. With the new import recipe,
+the 54 scalar index vectors passed native and Node with 98/98 sites.
+The portable session projection imported two siblings and replayed
+66 launch and bounds cases in Node with 284/284 sites. Standalone
+native owners and mutable arena loans still force a join. Even unused
+arena declarations prevented a wasm32 sibling build. Removing the
+unused arena helper in scratch let both value signatures pass in Node.
+The reduced examples are in BLOCKERS.md.
+
+The sites and native projections both supply SC_NONE and sc_flag.
+The join requires identical declarations and selects one copy.
+The changed display and links manifests rely on the lead for layout,
+radix and the decimal reader. After restoring those from the unchanged
+providers, all nine stages passed. Lean certified 4,206 of 8,408 sites.
+The library, CpSizeIndex, CpSession and whole-archive link succeeded.
+All 347 vendored K files matched their sources.
+
+The compiler changed during a combined run on the earlier snapshot.
+I stopped its coordinator and bytecode driver and kept the completed
+index and catalogue logs. The new combined run uses the changed
+compiler, manifests, record exchange and sparse slot tests throughout.
+The index portion of the interrupted run had 457 plan passes and
+one census failure on each side and 25 cost passes with six ignored
+on each side. The two candidate censuses were identical. The older
+adapter matched all 775 operations. The later mounted session
+experiments are in session/research.md.
+
+## Indexed replacement and splice charges
+
+Op 42 accepts an arbitrary enumeration of a unique key-to-position
+map. K validates every byte end and the permutation, allocates a
+temporary inverse, then builds new generations and a canonical position
+table in target order. It retains the private key bytes in enumeration
+order. Ordinary replacement shares the builder and needs no inverse
+allocation. The Rust caller uses replace_keys_indexed directly. The
+private tests cover invalid permutations and duplicate keys outside the
+Rust contract. The traces include empty and multibyte keys, signed zero
+height, preserved measurements and generations, end edits, rollback
+and a nonfinite total. A new ordered comparison after reordering
+verifies the second same-order check in Rust's non-indexed method.
+
+The first run passed 20/22. Both new traces failed on the work field
+of step 2. SumTree::new reads the root to check its total. Accounting
+for that read exposed two later differences, again 20/22. The
+front-buffer survivor in indexed step 30 lives in an ordinary Vec.
+Splice step 76 compacted K's byte pool, an extra physical copy outside
+the Rust observer. The K work projection now counts the central row
+slice and the two retained order slices, the surviving middle rows,
+the new tree and its total, and the checkpoint copy when armed.
+K still pays for byte compaction. Timings and peak memory must include
+that cost. The logical count cannot stand in for either measurement.
+Refused splices can stop at different internal steps in each language.
+
+The expanded Rust harvest yielded 1,433 operations in 20 traces.
+Native, ASan/UBSan and Pilot agreed on 22/22 including both private
+tests. Lean certified 496 of 985 sites. The standalone release owner
+built. The before/after inputs include both orderings of a three-key
+replacement and a suffix survivor. The full combined run started
+before op 42 and uses the prior 1,293-operation index.
+
+Nine deliberate faults were rejected by the 22-test index suite.
+Changing the map order, pair count, duplicate-position test, stride,
+root charge, end-buffer charge, second comparison, slice charge and
+armed clone charge each lost at least one test. All nine mutated
+sources compiled. The missing duplicate check trapped on the malformed
+map and the three arms agreed on refusal. The other eight failed
+value or status comparisons.
+
+## Group handoff at aa1a78cb3
+
+The last pre-merge build passed all nine stages with inherited change
+times in the ten-group graph. The provider arrangement changed again
+when the two consumers of the schema both dropped SC_NONE and sc_flag.
+The lead selects them from the immutable common schema. The display and
+links manifests now include all four missing files. I removed the lead
+projections of those files and checked the joined declaration inventory.
+There are 91 source fragments before the separate owner builds.
+
+The previous aggregate copied the group ledgers to keep every Rust path
+visible. The new text of WORKAROUNDS R6 explicitly covers split groups.
+The root CSV now belongs to the lead index harness. The other writers,
+including session, retain their own tables. The independent inventory
+has only path, line count and kind. It keeps the join usable without a
+Rust checkout. The ledger tool verifies the inventory against Rust and
+materializes the 115-file view on stdout. It reproduced all 115 rows of
+the updated aggregate exactly, including the 77 untouched paths. No
+writer's claim was promoted by this change.
+
+Of the new vendor files, 14 core, 14 plan and five scene snapshots
+changed or arrived. All 361 K files compare byte for byte with their
+sources, using base snapshots 004 and 005 where specified.
+
+All nine joined stages passed at aa1a78cb3 with the sparse write sites.
+The unmodified group manifests and lead providers produced 4,598 Lean
+approvals and 4,483 residuals, plus 181/181 on both import targets.
+The independent mounted overlay on the preceding manifests matched
+1,174 stock calls, including the 98 reads through the new site table.
+
+## Counting lead replays
+
+The index trace descriptor still reported one private test after the
+indexed-transfer refusal case brought the count to two. The actual
+three-arm result was 22/22. Both lead runners now compare the observed
+test total and passes with the number of Rust traces plus the private
+test declarations, and require the verifier's Lean result. The replay
+command writes separately labeled evidence to avoid overwriting the
+full run during a long mutation pass.
+
+## Refused splice and replacement work
+
+The stock probe records logical entries on duplicate keys and on
+overflow. A replacement creating a two-leaf tree from one leaf costs
+eight entries when the total overflows. Keeping the same tree size
+with an armed snapshot costs 26 here. That includes the refill of
+the original rows and internal sums. K can discard its own candidate
+but must expose the same count. A failed duplicate only visits the
+prefix and previously reused middle rows. An ordered duplicate never
+reaches the indexed replacement's second prefix scan.
+
+The first overflow anchor experiment at zero offset observed no anchor.
+With a one-point surviving measurement and offset 0.5, the old row 0
+anchor retargets to row 1 before the extent check. The new prefix is 1
+and the within value is −0.5. The old membership stays live. The first
+native adapter returned the error before copying the six updated anchor
+words. Now it copies them on either result. The first native probe
+indexed non-trace lines and panicked. Filtering by trace first and
+using the same central splice made both native cases match. The
+21 Rust traces carry 1,500 operations. All 23 tests passed, with
+487/1,007 Lean approvals. See replay-evidence.json.
+
+The batch command overlay matched all 1,281 operations on the mounted
+session. K selected all ten predicate drains and seven named or whole
+drains. The previous checkpoint with only the dialog and reset additions
+matched 1,211, with six target requests and six router comparisons.
+The earlier 1,059-operation snapshot finished all 87 mutation checks
+and detected every one. These counts refer to separate builds.
+
+## Refused edits and end buffers
+
+Rust flattens the end buffers after validating the splice range or the
+resize dimensions. A repeated key or overflowing extent can leave both
+ends empty even though the ordered keys survive. The old K version left
+the ends live. The new trace checks both pop results, rollback and the
+early invalid-estimate exit. Word 9 counts the resize root read and
+whole checkpoint entries on success. A UTF-8 beta before a repeated
+tail key also checks the paired end offsets used for diagnostic text.
+
+All 1,541 operations in 22 traces plus two private tests passed under
+the three runners. Lean checked 488/1,010 sites. The native wrapper
+replayed 51 membership operations and two anchor overflow observations.
+The four targeted changes to duplicate flattening, resize flattening,
+the root read and the checkpoint charge each caused a test failure.
+
+## Native height preview lifetime
+
+The original op 27 borrowed a complete edit list for one answer. A
+native HeightPreview can now keep a separate sparse overlay across
+calls. One K pool holds all the preview headers and paths. The slot in
+the token's low word identifies a header. A reserved marker
+distinguishes a header from a branch, even if a leaf's height bits
+coincide with a token. Generation exhaustion refuses a new handle.
+The host entry point prevents mutation while any preview is live.
+
+Reservation walks the free list without overwriting its links, then
+extends the arena if needed. Refusal restores the free head and drops
+any extension. Publication links the complete path only after all
+slots are available. Closing a loan walks its edited nodes with a
+bounded stack and returns them to the free list. The pool retains its
+peak capacity for reuse until the owner closes.
+
+The four-slot test forces two headers to compete for a three-node
+path. It checks the failed edit, releases one loan, retries the other
+and reuses the slots. It checks a stale generation, a duplicate close
+and the mutation guard. The Rust harness sends all twelve interleaved
+edits from parallel_previews through generated bindings. It compares
+both totals, the unchanged source and entry deltas after every edit,
+then drops both borrows and reopens a loan. The focused run passed
+25/25 with 543/1,087 Lean approvals.
+
+## Work for measurement and estimate updates
+
+The height and epoch arrays have separate read observers in Rust.
+The K tree stores both in one node. Its accounting now distinguishes
+height-only or epoch-only updates from updates to both arrays. The
+first read for a measurement checks the token. Equal height bits add
+a measured-epoch check. On a write the old row is read again even
+when there is no undo journal. End rows use ordinary vectors outside
+the observer. The keyed methods charge the lookup before validating
+a height, even for an unknown key.
+
+For an estimate spread the first pass tests every row in the clipped
+range. The second pass reads only unmeasured heights and their undo
+values. In the new overflow case the first and last estimates start
+at zero, with the middle row measured at half the maximum finite
+double. The first estimate takes its half successfully. Applying the
+other half fails at the root. The test sees the first change, 16
+logical entries and a rollback to the original tree.
+
+On the emitted native bindings 283 measurement and geometry calls
+and 126 membership calls matched Rust. They include shared keys and
+order, gap and padding, keyed tokens, measurements, denoising,
+padded fit, windows and estimate spreading. The 12 interleaved
+preview edits and both refused replacements also passed. All ten
+targeted preview mutations were detected on the preceding build.
+
+## Extent refusal after end growth
+
+One row at the largest finite double has a one-leaf tree. Appending
+another item first grows to four leaves with head one, then fails the
+extent test. Rust keeps the four-leaf tree and reads 16 logical entries.
+A second refused push needs only two sibling reads. Operation 19 with
+one eighth of the largest finite f32 switches from true to false.
+Rollback restores the one-leaf tree and the original answer.
+
+The old K implementation discarded the entire working state on
+refusal. It now keeps the recentred tree on extent failure. Blocked
+capacity and invalid input still leave that state unpublished. K also
+retains the work owed by undo records at the depth where each was
+created. This reproduces the observer even though K can restore its
+preimages without walking the Rust sum and epoch arrays. Undoing the
+final pop and push in the new trace costs 21 entries.
+
+The direct replay passed 29/29 with 560/1,149 Lean approvals. The
+native membership count rose to 187. The earlier measurement build
+caught seven new work mutations and the more specific splice seed.
+
+## Visit lifetime and rebuild counters
+
+The original tree owns its test-only visit count. Recording the count
+at arm time loses subsequent reads on in-place rollback. K freezes the
+old count on the first saved tree or whole snapshot. It also distinguishes
+a same-capacity splice from creation of a fresh tree. Only accepted
+membership replacements increment rebuilds. The additional trace
+checks retained counts after two splices, a growth followed by an
+ordered rebuild, a committed resize and an indexed replacement.
+The replay now checks these observations in every full inspection.
+All 30 tests passed with 565/1,161 sites approved. All eleven targeted
+end, rollback and visit mutations caused failures.
+
+The mounted overlay through the end-growth changes matched the 1,281
+stock session observations. The dependent phases suite passed four
+and ignored one. It held 153,952 bytes for one row, 81,682,036 for
+10,000 rows and 8,153 per added row. Expressions passed 4/4.
+
+## Paint build artifacts in the combined run
+
+The paint group at 9a723f226 passed its native and wasm32 replays.
+Both adapted packages stopped before tests with missing paint_ffi.rs
+at engine/core-plan/src/lib.rs:470:52. The shared target contained the
+earlier clocks.rs. Repeating the adapted census with its own clean
+Cargo target produced a separate E0432 at paint_field.rs:41.
+The host build script also imports this field file. The 9a723f226
+adapter put its bindings only in the library. The aa1a78cb3 adapter
+includes them in both places. The lead has asked for isolated targets
+in LEAD-NOTES.md.
+
+The combined runner now rewrites absolute scratch and source prefixes
+even inside nested compiler diagnostics. The pruned proof still has
+both paint errors and the same exit codes. Five synthetic evidence
+cases passed, including rejection of missing or malformed proof data.
+
+The isolated aa1a78cb3 paint overlay now builds and the adapted census
+candidate is identical to stock. The 9a723f226 combined links suite
+passed 142/142 with 877 vectors. The stock and adapted plan suites
+each passed 457 and failed the census with the same candidate. Both
+cost suites passed 25 and ignored six.
+
+The session resource views use declaration search and a second K
+decision on pending values. See session/research.md for the retained
+value and stand-in cases and the remaining host equality boundary.
+
+## Merge at f871cbfb9
+
+Both standalone groups now include SC_NONE and sc_flag. The lead
+removes an optional projection only when its whole declaration agrees
+with the canonical definition. For each of sites and native the join
+accepted absent declarations and rejected a different constant,
+a different function body and a repeated constant. All eight probes
+passed. The ten-group join has 91 fragments and two native owners.
+All 393 K dependencies compare byte for byte with their providers.
+This refresh removes the obsolete core-eval trig file. The compiler
+pin and the compiler bulletin are unchanged.
+
+The first focused session replay returned 101 in Cargo after a lock
+wait on the target used by display. The harness truncated the
+diagnostic to the opening compiler-artifact lines and the final
+build-finished success false. Retrying under a separate stock target.
+
+All nine joined stages passed at f871cbfb9 including both native
+owners and the forced full link. The combined source has 4,745
+approvals in 9,408 sites. Display under 9a723f226 passed 114/114
+on native and wasm32. Its adapted exact-engine-origin passed 176
+with two ignored. Both doctest targets failed with E0463 for missing
+exact_core_data, exact_core_regions, exact_core_engine, exact_core_plan,
+exact_origin_state and exact_core_fetch. A stock session compile used
+the same target after the display cargo test released the build lock.
+The combined runner now scopes Cargo targets by combined work directory
+and group. Session failures also retain the full failed command output.
+
+The older display run detected 497 of 503 mutations. Five had
+explanations and the sixth was blocks.lsrk:47, and changed to or.
+The newer display sample records this change as refused. All 535
+observations matched 206 distinct scopes. Sites passed one test over
+113 vectors and detected one mutation. Native passed 16 tests over
+113 vectors and detected seven mutations. The old combined session
+step failed at the same stock cargo build with exit 101. The fresh
+isolated stock retry passed 61/61, and Node passed 81 vectors.
+
+The combined command over the 9a723f226 groups has finished. The
+final nine-stage join passed with 4,206 of 8,408 sites certified in
+the shared code. The run exited 1. The index refused 84/84 seeded
+changes, bytecode 33/33, clocks 12/12, paint 15/15, links 44/44,
+sites 1/1 and native 7/7. The old runner used the truth value of
+a batch refusal count. For display it incorrectly reported 4/4.
+Reaggregating the eight groups' original records preserved the other
+seven counts and yielded 500 of 506 for display, including three
+manual seeds. The evidence now retains the entire survivor list and
+the group's failed comparison. Six malformed count probes failed as
+expected. The corrected aggregation leaves the failed exits intact.
+
+## Independent error display
+
+The Rust error can outlive its index. Exporting the K formatter as
+a free function avoids manufacturing a session to render one. The
+native probe presents nine stock messages through a dyn Error and
+checks the result byte for byte, including the empty duplicate key
+and a repeated multibyte key with NULs. Each short buffer retained
+all its sentinels. Four private cases and 27 traces passed on all
+three arms, with 1,947 operations and 572 approvals in 1,168 sites.
+The five error mutations altered exact-fit behavior, short capacity,
+UTF-8 rejection, a suffix byte and the key variant. All were caught.
+
+## Mounted page and mutation views
+
+The manual overlay first failed on the tuple insertion marker described
+in session/research.md. The next scratch build used the same default
+symbol prefix for both K libraries and rust-lld rejected duplicate
+laser_base_scalar and laser_base_validate. Rebuilding the session
+with the standard combined runner's cps_ prefix fixed that link.
+All 1,774 operations matched, including all 48 five-bit failure inputs
+and their answers. The original visible page failure test passed
+1/1, expressions 4/4 and phases four with one ignored. The live byte
+totals were 153,860 and 81,682,036 at one and ten thousand rows.
+The joined-only command then passed 9/9 with 4,747 approvals in
+9,418 sites. The repeated repository gate passed 22/22 budget
+tests, issue checks and 1,707 references across 271 LLP documents.
+
+## Anchor resolver calls and root reads
+
+The adapter previously resolved an existing reading row before op 32
+validated the viewport. An invalid viewport could therefore run a
+callback with side effects. K now answers the preflight and supplies
+the observed request bit in word 8. The stock probe counts actual
+closure invocations, including a callback returning no survivor. It
+also records work on refused inputs, a zero viewport, missing anchors,
+followed ends and a moved row. The new trace contributes 112 operations
+including launch. All 32 cases passed over 2,059 operations. The
+native probe checked 394 measurement and geometry calls including
+111 in the new trace, with status, resolver counts and logical reads.
+
+## Named pins at the window boundary
+
+All eight targeted anchor changes were detected. In a related case
+the native wrapper used to look up both window pins before asking
+whether the viewport was valid. The new owner entry borrows two
+names and presence bits. K checks geometry first and owns lookup,
+positive ranges, coalescing and segment publication. Rust retains the
+returned ranges as its public Window. The new trace covers empty and
+missing keys, NULs, equal pins, distinct Unicode strings, zero-height
+leaves, an empty collection, all-zero rows, unequal overscan leads,
+a negative viewport and a NaN offset. A private test also rejects
+malformed UTF-8 or tags without changing the last segment list.
+The expanded 2,171 operations pass 34/34 with 615 approvals in
+1,229 sites. Native now matches 505 measurement and geometry calls.
+
+The seven pin mutations and both re-anchored counter seeds were
+detected. The live completion projection now delegates deadline
+selection to the current clocks functions. See session/research.md
+for the keyed phase and the remaining data-book boundary.
+
+## Mounted clocks
+
+The first completion overlay compared all 1,824 calls and passed the
+three original timers tests, four expressions tests and four cost phase
+tests with one ignored. The subsequent overlay also replaces timer
+initialization, gate stepping, publication, firing and completion with
+the clocks group's own adapter. It passed the same 1,824 calls and
+three timer tests. Both use the original test modules. Session and
+clocks share one set of timer functions and one stored change key.
+Rust retains the slot buffer, evaluates expressions and executes
+actions outside the numeric subset.
+
+## Session site lookup
+
+The session reuses cr_handler from the unchanged core-regions vendor.
+One declaration serves both the standalone replay and the combined
+graph. The joined helpers certified 4,790 of 9,507 sites. All nine
+joined steps passed. The mounted adapter reproduced all 1,907 stock
+calls and passed the unmodified regions (34), events (3), expressions
+(4) and timer (3) suites. Four phase checks passed with one ignored.
+The one-row fixture held 153,952 bytes. The 10,000-row fixture held
+81,682,036. The public queries now select nodes and roles in K. The
+underlying maps, occurrence contexts and evaluator still need work.
+
+## Static site provider and generation numbers
+
+The regions adapter can run independently from the session owner.
+Compile the vendored mounted.lsrk and its unchanged prerequisites
+with the cpr_ prefix. Lean approved 70 of 96 sites. Compile the
+resulting Rust source as a 2021 binding with the archive bundled
+in the rlib. This avoids gen in Rust 2024 owner bindings. The original
+regions crate forbids unsafe code, so its upstream compiler wrapper
+presents that rlib as an external crate. Apply it only to the overlay.
+The adapter in the disposable tree keeps the original argument lowering
+and narrows the argument cursor with try_from. The upstream K table
+now handles registration, lookups with generations, control ids and
+argument requests. The overlay matched 1,907/1,907 calls including
+all 80 mounted site, role and handler reads. No additional Rust path
+is claimed for an upstream dependency.
+
+## Compiler 9d7587d8 and display audit
+
+At 2cd2451f3 the display ledger reports three partial sources at rung
+1. The audit response describes a corrected shared range capacity
+and parent presence in caption queries. Keep the group's ledger as
+the sole claim. The motion vendor reorganized 39 files. All 419
+vendored K files and both regions adapter files match upstream.
+
+The compiler pin changed during the f871cbfb9 check. The index stage
+reported 131 rejected mutations and both Rust runs matched on the
+single census failure and on all cost tests. These results cross
+compiler versions. I stopped the outer check after the index stage.
+The replacement graph at 2cd2451f3 passed all ten steps on 9d7587d8.
+The extra step builds the regions provider with its own prefix.
+The import experiment kept 181/181 sites on each target, the helper
+graph certified 4,800/9,524 and the regions library certified 70/96.
+The new owner binding calls its parameters laser_arg_0 and so on.
+The minimal gen example now compiles.
+
+Local arenas are available in freestanding wasm32. The complete owner
+traces compile to standalone modules with no imports and run in Node.
+The index passed 34/34 and the session 181/181. Both builds kept the
+same approval counts as the native traces, 615/1,229 and 1,344/2,037.
+Each entry runs from the real field initializers to the end of one
+stateful trace. Persistent native host handles have no wasm32 target.
+
+At 3b5476346 the display group restored its three rung 2 claims with
+the audit response and a fresh adapter comparison. The aggregate
+has 26 complete sources, 11 partial sources and one replayed test,
+covering files with 17,404 physical Rust lines. No path is claimed
+twice. The additional core geometry and plan collection sources
+bring the dependency snapshot to 423 K files. All match upstream,
+as do the two mounted regions adapter files. The full combined run
+already started from 5f310b60b uses the preceding dependency set.
+
+## Canonical encoding through owner operations 58 and 59
+
+The unmodified and adapted sessions matched across 2,217 operations.
+Calls to canonical_encode send clocks and slot facts to K, then
+return to K for the stored modal frames and timer deadlines. The
+session notes document the boundaries of each loan. Both native and
+wasm32 passed 187/187 and certified 1,428/2,148 sites. The narrower
+portable projection passed all 199 operations. At 3b5476346 the parent
+accepted the updated paint harness and the common text helpers. All ten
+joined steps passed and Lean certified 4,844/9,595 helper sites.
+
+Op 60 encodes active tab, optional epoch, stacks, URLs and fragments.
+A K hash table maps each distinct visit to its first ordinal. A second
+view returns the original ids by ordinal for the caller's map. The
+session harness compared 2,356 calls through the overlay and matched
+both the byte stream and all map entries. Routes passed 5/5 and state
+passed 2/2. Session replay passed 189/189 on both targets and Lean
+certified 1,495/2,241 sites. The previous joined evidence covers the
+snapshot through op 59.
+
+Ops 61 and 62 move the canonical scene walk into CpSession. The host
+provides borrowed reader rows, ids and text. K retains the traversal
+stack, chooses each request and encodes the node. The extra 25 visits
+used 50 additional site queries in the encoder and the test harness.
+The adapter matched 2,395/2,395 operations. Native and wasm32 passed
+193/193. All ten joined steps passed with 4,909/9,704 helper sites
+certified, including the previous routing change.
+
+Op 63 serializes resource and mutation cells. The mounted graph
+supplies Value bytes and page flags. K emits the data presence marker,
+counts, selected cache contents, resource state and mutation flags.
+The exact-core-data book still supplies its internal history and
+ticket map. The overlay matched 2,748 operations. All 194 session cases
+passed on both targets and all ten new seeds were detected. Lean
+approved 1,613/2,404 trace sites and 4,943/9,764 joined helper sites.
+All ten joined stages passed.
+
+The longer combined run from 5f310b60b used compiler 9d7587d8 and
+disabled debug symbols in Cargo dev and test profiles. Both plan
+runs passed 457 and failed the census with the same candidate hash.
+Both cost runs passed 25 and ignored six. The one-row measurements
+were 149,508 bytes stock and 153,660 bytes adapted. The 10,000-row
+measurements were 81,677,684 and 81,681,948 bytes respectively.
+
+Op 64 implements the component use chain in K with the existing
+cr_next and plan_utf8. The mounted adapter and the reference agree
+on 2,764 operations. The 14 component queries include three from
+failure_read_target. The overlay passed routes 5/5, state 2/2 and
+regions 34/34. See session/research.md for the E0609 harness fix.
+
+## Base 006
+
+The lead moved its mixed 004 and 005 directory to vendor/base
+and ran the published refresh.py with the 006 snapshot. It copied
+18 dependencies and verified 27 files on the next pass. The library
+and both owners now link with the new Unicode page classification
+for base_whitespace. The unmodified index and session harvests
+reproduced the checked-in inputs and outputs. The joined check passed
+all ten stages with 4,971/9,828 approved helper sites. Both targets
+passed 34/34 index and 197/197 session tests. The standalone projection
+now covers 205 launches and modal queries.
+
+All 21 group K copies matched at least one published snapshot.
+Ten are older than 006, listed by writer in LEAD-NOTES.md. A scratch
+copy with an appended newline was refused. The complete runner now
+copies the published snapshots into the same relative position
+beside engine/core-plan so group checks can resolve them there.
+
+## Visible resource and mutation failures
+
+The op 65 mounted adapter reproduced all 21 observed reads across
+three failed requests and all 2,800 operations. The linked route,
+state and regions suites passed 5/5, 2/2 and 34/34. The joined
+build passed ten stages with 4,980 of 9,837 sites certified in
+the helpers. All nine targeted faults changed at least one test.
+
+The pre-006 full run completed the index and catalogue stages
+before I retired its coordinator in favor of a full 006 run.
+Catalogue caught 60 source mutations and 44 bypasses. Both stock
+and adapted tests passed 457 plan and 25 cost cases, ignored six
+cost cases and failed only the census. Both census files had hash
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The parent now accounts for the named bypass dictionary, grouped
+counts and skipped entry lists. I checked the aggregation across
+all ten stored evidence files. It counted 514 of 518 caught for
+display and all recorded seeds for each other group.
+
+## Nested expression guards
+
+The reference guard fixture and observer are described in
+session/research.md. At the 2,857-call snapshot the adapted
+expressions consumed the same steps in all 14 entries. Routes
+passed 5/5, state 2/2 and regions 34/34. The stock side of the
+base 006 full run passed 457 plan tests and failed the census
+at tests/census.rs:344. The cost package passed 25 and ignored
+six. The one-row measurement held 149,396 bytes and the 10,000
+row measurement held 81,677,684.
+
+## Lists and paint at 49a000de2
+
+The lists group brought two base 006 files and a complete margin
+parser. Both native and wasm32 passed 2/2 on 96 vectors. The
+generated Rust comparison agreed over 1,000,000 inputs with
+851,256 rejections. Its third-length mutation failed one of the
+two tests. The parent now selects base fields and number once
+from 006 for links and lists. The links version differs by the
+order of a single equality test. The paint group uses the same
+base 006 whitespace tables as the parent. There are now 23
+checked group copies, ten due for refresh.
+
+Refreshed six files under vendor/plan, including one new format
+source. All 434 K dependencies and the two regions adapter files
+matched their published sources by byte comparison. The compiler
+pin and instructions did not change.
+
+The first eleven-group build retained the import of base_Decimal
+and base_Width in the newly selected decimal reader. Verification
+and native compilation both reported “K line 3485: imports require
+a native K project or a script entry”. I routed the published reader
+through the same import handling as the group fragments. This
+checks that the graph defines both names. Verification of the
+corrected source approved 5,100 of 10,091 sites.
+
+The base 006 index overlay passed 457 plan tests and failed only
+the same census. The stock and adapted candidates compared equal
+by cmp with SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost suites passed 25 and ignored six. The adapted phase test
+held 154,936 bytes for one row and 81,683,020 bytes for 10,000,
+8,153 bytes per additional row. The one-row budget is 155,000.
+This measurement predates the new failure observer and traversal.
+
+## Index and mounted harvest at bf8535200
+
+The full index stage caught all 146 mutations. The mounted adapter
+matched every byte of the 2,764-operation session harvest on 006.
+The paired package test outcomes and allocation counts above are
+from this stage. The command returned 1 for the two census failures.
+The retained index evidence now records this pass through the
+workload. It does not include subsequent session features or lists.
+
+## Sharing traversal storage
+
+An attachment prefix in CpSession's traversal arena removed one
+arena per owner. The one-row measurement dropped by 1,618 bytes.
+The mounted replay matched 3,031 operations. See session/research.md
+for the interleaving test and a mutation that required resetting a
+word before reusing the message buffer.
+
+## Action argument types and captures
+
+The mounted adapter now gives canonical private value loans and
+the plan's declared type rows to K. The shared core-eval checker
+decides conformance and failure precedence. Native generation
+covered 1,000,000 typed and 62,500 malformed loans, plus four
+text-limit cases. Session replay passed 212/212 on each target.
+The mounted replay matched 3,074 operations. See session/research.md
+for the exact error counts. Evaluation of mixed action bodies and
+host hooks and publication into the graph still depend on Rust.
+
+## Canvas filters and static expression reading
+
+The joined build passed all ten stages with the bytecode group's
+scan.lsrk included once. The session compiled the same source
+unchanged. One million drawer decisions and one million literal
+calls matched Rust. See session/research.md for the stateless case.
+
+The catalogue stage frozen on base 006 passed 89/89 on both targets
+over 5,367 vectors and caught 60 source mutations and 44 disabled
+entries. The unmodified and adapted tests both returned 101 with
+457 passes and the same census mismatch. Both cost suites passed
+25 and ignored six. Both candidate hashes remained
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+
+## Host page and terminal demand selection
+
+The standalone session now includes the host subscription reader
+from core-data and runner source declarations from plan. The
+whole build uses bytecode's identical source declarations. Every
+selected declaration matches verbatim. The ten stages passed on
+eleven groups. Session replay passed 223/223 on both targets and the
+adapter observed all 3,206 operations. Two new sets of a million
+generated page and source comparisons matched the reference.
+
+## Lists through 74a884c05
+
+The original 006 declarations and the existing shared providers
+sufficed. The integrated helper graph verified 5,754 of 11,341
+sites and all ten joined checks passed. The aggregate collector
+checked all eleven evidence formats and preserves each lists
+mutation batch's file and equivalent count. There are 173 detected
+changes and three equivalents among 176 samples. The lists results
+raise two more files to rung 2. Three refreshed plan kernel helpers
+match the new upstream sources. All 434 K dependencies and both
+regions adapter files compare byte for byte.
+
+## Settlement conformance
+
+The type checker now serves authored writes and both derive passes
+before commit, as well as the door's live replies. One million
+values passed through each of the three modes. K also accounts
+for visited list elements, including the first failed element.
+All 3,270 mounted operations matched, including repeated use of
+a capability after four invalid values. The session-only change
+joined on the pre-lists snapshot in all ten stages with 5,248
+certified sites of 10,371. joined-evidence.json instead records
+the later lists graph through op 74. Recheck both together at
+the next stage.
+
+## Last-write selection with the expanded lists graph
+
+The joint graph through op 76 passed ten stages including the
+forced link and certified 5,784 of 11,403 sites. The parent uses
+the published 006 index sort alongside the evaluator and clock
+providers. The ABI returns indices, leaving Rust ownership of Value
+objects unchanged. The session comparison checked 248 mounted
+batches and another 1,000,004 generated inputs. All five targeted
+mutants differed from Rust. The repository gate passed 22/22 test
+cases and checked 1,978 references in 299 LLP documents.
+
+## Ticket spend and route-dependent settlement
+
+The session replays all 233 cases in both native and wasm32 builds.
+The before-guard reader distinguishes the absent slot sentinel from
+slot 0 and the maximum u32 slot. A write mask stages an admitted
+router first, followed by any hold change and guard resource reset.
+Five disposition mutations and eight scheduling mutations were
+detected. The joined graph passed ten steps with 5,786 of 11,405
+sites certified. The original session overlay through op 76 remains
+the last mounted result while the new adapter runs.
+
+## Callback admission, demand merging and mixed stores
+
+The mounted run through op 82 matched all 3,738 operations. The
+session results include a million generated demand batches, six
+three-write scalar actions and the previous ticket and guard changes.
+The joined build passed all ten stages with 5,800 of 11,434 sites
+certified. The projected scope and result containers still cross
+the adapter. The Rust evaluator handles unsupported bodies.
+
+## Work observed across multiple indices
+
+The test adapter now keeps only a thread-local native handle. Op 52
+adds the charge in K to a dedicated owner's entries field. The first
+two pushes need no reads. The prepend, search and prefix then cost
+24, three and one entries. A charge of 4,294,967,295 and a second
+search leave 4,294,967,330 entries. A second thread starts at zero
+and repeats the same nine observations without changing the first.
+All 18 matched. All four targeted mutations were detected, including
+a changed guard that charged a live index. The index trace passed
+35/35 natively and under wasm32, and the eleven-group build passed
+all ten stages with 5,802 of 11,437 sites certified.
+
+## Matching the original test fingerprint
+
+The earlier adapter compared a lossless diagnostic tuple but changed
+the text and work. K now walks the actual position table, orders it
+by UTF-8 key using a heap and copies every visible row and tree cell.
+The adapter supplies Debug spelling. All seven original strings and
+work readings match exactly, including embedded zero and newline,
+equal prefixes, non-ASCII text, stale measurements, both growth
+buffers, armed replacement and rollback. K compares all words and
+checks the required size without changing a short buffer.
+
+Native and wasm32 passed 36/36 across 2,198 operations. All ten
+targeted changes failed replay. The full graph passed ten steps,
+with 5,825 of 11,527 sites certified. The fingerprint decoder first
+failed Lean checking. Moving message comparisons to a helper restored
+verification. The session mutation runner now allows 120 CPU seconds
+because building the unchanged 238-case suite takes about 21 wall
+seconds on this machine.
+
+## Peak temporary disk use
+
+The combined run on base 006 had retained about 4.7 GB from index
+and 6.1 GB from catalogue by the time bytecode used another 6.4 GB.
+These targets are private to each group and cannot be shared with
+later calls. The runner now removes disposable Cargo debug and release
+profiles after collecting each completed group's evidence. It leaves
+the full profiles after an early failure with no integration results.
+The logs, overlays, vector files, evidence and Laser cache survive.
+A scratch test checked both profiles, a nested build, a sibling group,
+a symlink, an unmarked directory, a log and a wrong target path.
+
+## Graph reads and derive aliases
+
+The mounted run now includes both index diagnostics and the K data
+source decisions for evaluator Image callbacks. All 3,866 operations
+matched. The mounted calls observed the common graph path. A separate
+fixture covers the other owner, change and alias combinations.
+The session replay passed 240 cases per target, with 11 targeted
+and eight sampled mutations detected. All ten joined stages passed
+with 5,826 of 11,528 sites certified.
+
+## Bytecode in the combined 006 run
+
+The bytecode stage on the original pin passed 463 cases over 3,358
+vectors and 467 expanded cases on native and wasm32. It detected
+141 mutations. Stock and adapter each passed 457 plan tests and 25
+cost tests with six ignored. Both failed only app_and_declared_fixture_plans
+and produced the same census hash as the index and catalogue runs.
+The stage exited 1 with “Integration did not pass. See rung 3.”
+The compiler changed during clocks. The combined run cannot serve
+as a single-pin result beyond the completed bytecode stage.
+
+## Time staging and Update 5
+
+The mounted comparison through op 85 passed 4,107 operations, routes
+5/5, state 2/2, regions 34/34 and eight selected tests including the
+midnight rounding case. The cost phases passed four with one ignored.
+The retained readings were 153,788 and 81,681,964 bytes. The clocks
+adapter supplies live-time staging from the group source in this
+build. Rust still owns the core publication and settings callbacks.
+
+I refreshed 440 dependency files and adjusted the callback widths.
+With compiler 91ed8193 the new eleven-group join passed 10/10 and
+certified 5,856/11,548 sites. The index trace certified 662/1,323 and
+passed 36 tests on each target. See BLOCKERS.md for the failed
+owner check during the switch.
+
+## Settings mounted at op 86
+
+K now selects persistent root loads in mount and saves after install.
+The store remains a host callback. The 4,623-operation comparison
+matched including all requests from the original settings fixture.
+Both targets passed 246 replays and seven targeted faults failed as
+expected. The shared build approved 5,858/11,551 sites and passed all
+ten stages. See session/research.md for the failed checker assertion.
+
+The previous clocks stage saw the same census mismatch in the stock
+test and overlay. The dependent examples failed to link after the
+device filled. My manual retry missed CLOCK_ABI and the build script
+failed. Retrying in the original scratch overlay with its ABI path
+passed all 25 dependent tests with six ignored.
+
+## Repository gate in a frozen run
+
+At 17:34 UTC the coordinator ref was still 0b618a2e6. All 440 K
+files and the two regions adapter files matched upstream. The sites
+check invokes npm five parents above its directory. The old replica
+had only three levels inside its scratch root. I restored the full
+examples/exact3 path there and linked the real package and check.mjs
+entry point. Node resolves that entry point back to the checkout for
+the repository checks. The group sources, coverage and base snapshots
+are still isolated copies. A run from the replica passed in 13.56 s
+with 22 budget tests, issue checks and 2,028 references in 299 LLP
+documents across 45,957 files. The new combined run uses compiler
+91ed8193 through the settings slice and all eleven landed groups.
+
+## Initial and replacement viewport samples
+
+The K boot path now supplies the router width and combines solver
+units, host points, layout environment and preferences. The adapter
+passes samples through the core-data ABI for replacement and rollback.
+Phase ordering and layout publication remain in Rust. Both targets
+passed all 258 cases. The native overlay matched all 5,103 operations.
+See session/research.md for generated checks and both setup errors.
+The eleven-group build passed 10/10 and certified 5,910/11,603 sites.
+
+## Display, paint and sites at 513a16a27
+
+Display reports 122 tests and 1,356 packets on both targets, with
+535 observed calls and 40 entry bypasses. Its 499/503 sample has
+four explained survivors. The mode switch regression and both
+guard probes support restoring the two downgraded rows. Paint
+reports 76 tests on both targets, 670 Rust vectors, 30 private
+observations, 91 named mutations detected and two equivalent changes
+among 60 sampled. It exercised 57 exports and ten additional callers.
+Sites updated four descriptions and the standalone fault tests.
+These are group results. The eleven-group combined run that started
+before this merge uses the frozen sources through settings.
+
+## Graph layout and initializer dispatch
+
+Ops 89 and 90 matched 608 graph and initialization inputs. The
+mounted adapter checked 170 graph layouts and 374 initialization
+visits. All 5,711 operations matched. The replay passed 268 cases
+on both targets. The graph still uses Rust storage and callback
+execution. The 513a16a27 provider refresh overlapped this replay.
+The next run will use a fresh graph for all stages.
+
+The joined graph rebuilt at 513a16a27 with the new wire checks and
+regions adapter through op 88. It passed the ten steps, including the
+two owner archives and whole-archive link. Lean approved 5,910 of
+11,602 sites. The previous projection at op 88 had one extra site.
+
+## Guarded graph initialization
+
+The boot partition passed a million differential comparisons and
+the refreshed session matched all 6,073 operations. See session/research.md.
+In the concurrent full run frozen at op 86, the million-row list
+case exposed the cost of the new parameter and write projections.
+Encoding the whole value twice on a supplied end edit breaks the
+allocation bound. The index work counts stayed within their limits.
+
+The shared geometry provider now replaces the local point conversion.
+A million pairs matched the pinned layout constraints, including
+612,035 rejections. See session/research.md for the input mix.
+
+## Bounded parameter and candidate checks
+
+The original allocation regression is reproduced and fixed on the
+targeted run. The two supplied million-row edits now take 47,140
+and 67,392 bytes. Only numeric list projections have this bound.
+The direct resource comparison uses the evaluator's ce_equal for
+nested values. The session also joins the list group's local
+binding predicate for windowed parents. Details and the failed
+generated assertion are in session/research.md.
+
+## Hook inputs
+
+The snapshot for a marked action now uses the same K pending
+slot enumeration as the scalar fast path. The harness includes a
+refused turn, retry, commit and read after commit. See session/research.md.

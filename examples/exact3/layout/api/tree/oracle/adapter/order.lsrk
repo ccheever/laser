@@ -1,0 +1,81 @@
+fn la_tree_save_bitmap(edit data: Slice[u64], b: LaTreeBitmapEdit) -> void:
+	data[0]=as_u64(b.row)
+	data[1]=la_tree_bit(b.clear_first)
+	data[2]=la_tree_bit(b.set_last)
+	data[3]=as_u64(b.index)
+	data[4]=as_u64(b.truncate)
+	data[5]=as_u64(b.extend_to)
+	data[6]=as_u64(b.low)
+	data[7]=as_u64(b.high)
+	data[8]=la_tree_bit(b.up)
+	data[9]=b.carry
+	data[10]=as_u64(b.written)
+
+fn la_tree_load_bitmap(data: Slice[u64]) -> LaTreeBitmapEdit:
+	return LaTreeBitmapEdit(row: as_u32(data[0]), clear_first: data[1]!=0, set_last: data[2]!=0, index: as_u32(data[3]), truncate: as_u32(data[4]), extend_to: as_u32(data[5]), low: as_u32(data[6]), high: as_u32(data[7]), up: data[8]!=0, carry: data[9], written: as_u32(data[10]))
+
+@export_abi
+pub fn la_tree_project_order(edit m: Slice[u64], edit h: Slice[u64], parent, index, generation, op, target: u32, refused: bool, edit data: Slice[u64]) -> bool:
+	facets fuel
+	let r=la_tree_row(parent)
+	let key=LaNodeKey(index:, generation:)
+	var b=la_tree_no_bits()
+	if op==0:
+		b=la_tree_insert_at(edit m:, edit h:, r:, i: target, key:, refused:)
+	if op==1:
+		b=la_tree_detach_at(edit m:, edit h:, r:, key:)
+	if op==2:
+		b=la_tree_move_at(edit m:, edit h:, r:, key:, to: target)
+	let _=la_tree_save_bitmap(edit data:, b:)
+	return b.row!=0
+
+@export_abi
+pub fn la_tree_project_bits(words: Slice[u64], count, op, index, to: u32, refused: bool, edit data: Slice[u64]) -> bool:
+	var m: FixedArray[u64, 56]=fixed_new()
+	m[42]=as_u64(LA_TREE_NONE)
+	m[44]=as_u64(words.len)
+	m[45]=as_u64(count)
+	let b=la_tree_bitmap(m: m.as_slice(), h: words, r: 24, op:, i: index, to:, refused:)
+	let _=la_tree_save_bitmap(edit data:, b:)
+	return b.row!=0
+
+@export_abi
+pub fn la_tree_project_next(words: Slice[u64], start: u32) -> u32:
+	facets fuel
+	var m: FixedArray[u64, 56]=fixed_new()
+	m[44]=as_u64(words.len)
+	return la_tree_next(m: m.as_slice(), h: words, r: 24, start:)
+
+@export_abi
+pub fn la_tree_project_edit(edit words: Slice[u64], edit data: Slice[u64], edit stats: Slice[u64], direct: bool, index: u32, refused: bool) -> bool:
+	facets fuel
+	var m: FixedArray[u64, 56]=fixed_new()
+	m[44]=stats[0]
+	m[45]=stats[1]
+	var left=as_u32(stats[2])
+	var done=false
+	if direct:
+		done=la_tree_write_flag(edit m: m.as_mut_slice(), edit h: words, r: 24, i: index, value: refused, edit left:)
+	else:
+		var b=la_tree_load_bitmap(data)
+		if b.row!=0: b.row=24
+		let old=b.written
+		done=la_tree_advance_bitmap(edit m: m.as_mut_slice(), edit h: words, edit b:, edit left:)
+		stats[4]=as_u64(b.written-old)
+		let _=la_tree_save_bitmap(edit data:, b:)
+	stats[0]=m[44]
+	stats[1]=m[45]
+	stats[3]=m[12]
+	stats[2]=stats[2]-as_u64(left)
+	return done
+
+@export_abi
+pub fn la_tree_project_capacity(data: Slice[u64], len: u32, direct: bool, index: u32, value: bool) -> u32:
+	var n=len
+	if direct:
+		if value and index/64>=n: n=index/64+1
+	else:
+		let b=la_tree_load_bitmap(data)
+		if b.extend_to>n: n=b.extend_to
+		if b.set_last and b.index/64>=n: n=b.index/64+1
+	return n

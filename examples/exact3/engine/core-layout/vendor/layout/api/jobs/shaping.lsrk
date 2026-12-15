@@ -1,0 +1,357 @@
+// Metrics, paragraph representatives and replies are local to one job
+// owner. A stale single-use ticket can still supply a validated metric.
+const LA_JOB_GLYPHS: u32=1024
+const LA_JOB_TEXT: u32=65536
+const LA_JOB_POSTS: u32=32
+const LA_JOB_METRICS: u32=256
+
+fn la_layout_job_set_shaper(edit job: LaLayoutJob, shaper: LaOptionalId) -> void:
+	job.shaper=shaper
+
+fn la_layout_job_with_lines(index, store: Slice[u32], id: u32) -> LaOptionalSpan:
+	facets fuel
+	return la_interned_lines_records(tree: index, store:, id:)
+
+fn la_job_shape_sync(shaper: LaOptionalId, input: LaShapeInput, store: Slice[u8]) -> u32:
+	if not shaper.present: return 0
+	if not la_shape_request_is_valid(req: la_shape_input_request(input), store:): return 1
+	return 2
+
+fn la_job_start_post(edit job: LaLayoutJob, count: u32) -> void:
+	job.posting=true
+	job.requested=count
+	job.received=0
+
+record LaJobIssued:
+	ok: bool
+	ticket: LaShapeTicket
+
+fn la_job_ticket(edit job: LaLayoutJob, node: LaNodeKey, epoch: u64) -> LaJobIssued:
+	let run_index=job.next_run
+	let ticket=LaShapeTicket(session: job.session, generation: job.generation, job_id: job.serial, node:, epoch:, run_index:)
+	if run_index==0xffffffff: return LaJobIssued(ok: false, ticket:)
+	job.next_run=run_index+1
+	return LaJobIssued(ok: true, ticket:)
+
+fn la_job_shape_is_current(active, validating: bool, serial: u64, present: bool, epoch: u64, ticket: LaShapeTicket) -> bool:
+	return active and not validating and serial==ticket.job_id and present and epoch==ticket.epoch
+
+// Ticket table has a free list and power-independent bucket chains.
+// Header is allocated, free, live. Each row has bucket, link, six identity
+// words and the destination index. A grown directory is rehashed in place.
+fn la_job_bucket(ticket: LaShapeTicket, cap: u32) -> u32:
+	let h=(ticket.job_id*%0x9e3779b97f4a7c15)^as_u64(ticket.run_index)
+	return 3+as_u32((h^(h>>32))%as_u64(cap))*9
+
+fn la_job_ticket_from(data: Slice[u64], p: u32) -> LaShapeTicket:
+	let k=data[p+5]
+	let node=LaNodeKey(index: as_u32(k), generation: as_u32(k>>32))
+	return LaShapeTicket(session: data[p+2], generation: data[p+3], job_id: data[p+4], node:, epoch: data[p+6], run_index: as_u32(data[p+7]))
+
+fn la_job_ticket_link(edit data: Slice[u64], p, bucket: u32) -> void:
+	data[p+1]=data[bucket]
+	data[bucket]=as_u64(p)
+
+fn la_job_rehash(edit data: Slice[u64]) -> void:
+	facets fuel
+	let cap=(data.len-3)/9
+	for i in 0..<cap:
+		data[3+i*9]=0
+	let n=as_u32(data[0])
+	for j in 0..<n:
+		let p=3+j*9
+		if data[p+8]!=0:
+			let ticket=la_job_ticket_from(data:, p:)
+			let bucket=la_job_bucket(ticket:, cap:)
+			let _=la_job_ticket_link(edit data:, p:, bucket:)
+
+fn la_job_ticket_same(a, b: LaShapeTicket) -> bool:
+	return a.session==b.session and a.generation==b.generation and a.job_id==b.job_id and a.node.index==b.node.index and a.node.generation==b.node.generation and a.epoch==b.epoch and a.run_index==b.run_index
+
+// Return a one-based payload slot. Zero means unknown or full.
+// A duplicate returns u32::MAX, larger than any nine-word slot index.
+fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issue: bool) -> u32:
+	facets fuel
+	if data.len<12: return 0
+	let cap=(data.len-3)/9
+	let bucket=la_job_bucket(ticket:, cap:)
+	var link=bucket
+	for probe in 0..<cap:
+		let p=as_u32(data[link])
+		if p==0: break
+		let old=la_job_ticket_from(data:, p:)
+		if la_job_ticket_same(a: old, b: ticket):
+			if issue: return 0xffffffff
+			data[link]=data[p+1]
+			data[p+1]=data[1]
+			data[p+8]=0
+			data[1]=as_u64(p)
+			data[2]=data[2]-1
+			return (p-3)/9+1
+		link=p+1
+	if not issue or data[link]!=0: return 0
+	var pos=as_u32(data[1])
+	if pos==0:
+		let used=as_u32(data[0])
+		if used>=cap: return 0
+		pos=3+9*used
+		data[0]=as_u64(used+1)
+	else:
+		data[1]=data[pos+1]
+	data[pos+2]=ticket.session
+	data[pos+3]=ticket.generation
+	data[pos+4]=ticket.job_id
+	data[pos+5]=la_cold_key(ticket.node)
+	data[pos+6]=ticket.epoch
+	data[pos+7]=as_u64(ticket.run_index)
+	data[pos+8]=as_u64(index)+1
+	data[2]=data[2]+1
+	let _=la_job_ticket_link(edit data:, p: pos, bucket:)
+	return (pos-3)/9+1
+
+fn la_layout_job_deliver_shaping(edit job: LaLayoutJob, edit pending: Slice[u64], ticket: LaShapeTicket, validating, present: bool, epoch: u64) -> LaOptionalId:
+	facets fuel
+	let live=la_job_shape_is_current(active: job.active, validating:, serial: job.serial, present:, epoch:, ticket:)
+	if live and job.received==0xffffffff: return la_job_none()
+	let slot=la_job_pending(edit data: pending, ticket:, index: 0, issue: false)
+	if slot==0: return la_job_none()
+	if live: job.received=job.received+1
+	return LaOptionalId(present: live, id: slot)
+
+fn la_job_chunk(start, end, limit: u32) -> u32:
+	if start>end: return 0
+	if end-start>limit: return start+limit
+	return end
+
+// Paragraph comparison may suspend between polls. The caller keeps both
+// immutable handles until a final comparison or a representative change.
+fn la_job_compare_text(text, cached: Slice[u8], start: u32) -> u32:
+	facets fuel
+	if start>text.len or text.len!=cached.len: return 0
+	let end=la_job_chunk(start:, end: text.len, limit: LA_JOB_TEXT)
+	for i in start..<end:
+		if text[i]!=cached[i]: return 0
+	if end==text.len: return 1
+	return end
+
+fn la_job_text_decision(equal, same_source, replaced: bool) -> u32:
+	if same_source: return 1
+	if replaced: return 2
+	if equal: return 3
+	return 4
+
+// The first word is the oldest row and the second the count. Each row
+// contains the paragraph hash then the complete non-text key. A hash only
+// identifies a candidate. Callers must resolve text equality before probe.
+fn la_job_metric_standing(rows: Slice[u64], hash: u64) -> u32:
+	facets fuel
+	let n=as_u32(rows[1])
+	for i in 0..<n:
+		if rows[2+i*12]==hash: return i+1
+	return 0
+
+fn la_job_key_matches(rows: Slice[u64], p: u32, key: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<12:
+		if rows[p+i]!=key[i]: return false
+	return true
+
+fn la_job_metric(edit rows: Slice[u64], key: Slice[u64], insert: bool) -> u32:
+	facets fuel
+	let n=as_u32(rows[1])
+	for i in 0..<n:
+		if la_job_key_matches(rows:, p: 2+i*12, key:):
+			if insert: return 0
+			return i+1
+	if not insert: return 0
+	var slot=n
+	if n==LA_JOB_METRICS:
+		slot=as_u32(rows[0])
+	else:
+		if n>=(rows.len-2)/12: return 0
+	let p=2+slot*12
+	for j in 0..<12:
+		rows[p+j]=key[j]
+	if n==LA_JOB_METRICS:
+		rows[0]=as_u64((slot+1)%LA_JOB_METRICS)
+	else:
+		rows[1]=as_u64(n+1)
+	return slot+1
+
+// The previous cluster crosses the 1024-glyph boundary. Only the first
+// slice checks the font. A failure ends the cursor without a cache write.
+fn la_job_check_shape(req: LaShapeRequest, store: Slice[u8], size_bits: u32, words: Slice[u32], first: bool, previous: LaOptionalId) -> bool:
+	facets fuel
+	if first and not la_shape_request_accepts_font(req:, store:, font: LaFontInstance(index: 0, size_bits:)): return false
+	let count=words.len/5
+	if count>LA_JOB_GLYPHS or words.len%5!=0: return false
+	var prev=previous
+	for i in 0..<count:
+		let glyph=la_text_glyph(words:, index: i)
+		if not la_shape_request_accepts_glyph(req:, store:, glyph:, previous: prev): return false
+		prev=LaOptionalId(present: true, id: glyph.cluster)
+	return true
+
+fn la_job_shape_stage(checked, total: u32, valid: bool) -> u32:
+	if not valid: return 0
+	if checked<total: return 1
+	return 2
+
+// One request at a time. The service supplies allocation identity, payloads
+// and the next input. A suspended comparison resumes before any fresh input.
+// state holds processed this poll, received total, next run, comparison
+// offset, and the run index reserved for the current request.
+const LA_POST_READ: u32=1
+const LA_POST_REUSE: u32=2
+const LA_POST_STANDING: u32=3
+const LA_POST_COMPARE: u32=4
+const LA_POST_HOLD: u32=5
+const LA_POST_SHARE: u32=6
+const LA_POST_DISTINCT: u32=7
+const LA_POST_LOOKUP: u32=8
+const LA_POST_HIT: u32=9
+const LA_POST_INVALID: u32=10
+const LA_POST_ISSUE: u32=11
+const LA_POST_READY: u32=12
+const LA_POST_WAIT: u32=13
+const LA_POST_EXHAUSTED: u32=14
+const LA_POST_COUNT: u32=15
+
+fn la_job_post_issue(edit state: Slice[u32]) -> u32:
+	if state[2]==0xffffffff: return LA_POST_EXHAUSTED
+	state[4]=state[2]
+	state[2]=state[2]+1
+	return LA_POST_ISSUE
+
+fn la_job_post(edit state: Slice[u32], action, reply: u32, same, other: bool) -> u32:
+	if action==0 or action==LA_POST_HIT or action==LA_POST_INVALID or action==LA_POST_ISSUE:
+		if reply==0: return LA_POST_READY
+		if state[0]>=LA_JOB_POSTS: return LA_POST_WAIT
+		state[0]=state[0]+1
+		return LA_POST_READ
+	if action==LA_POST_READ:
+		if other:
+			state[3]=reply
+			return LA_POST_COMPARE
+		if reply==0:
+			if state[1]==0xffffffff: return LA_POST_COUNT
+			state[1]=state[1]+1
+			return LA_POST_INVALID
+		if same: return LA_POST_REUSE
+		return LA_POST_STANDING
+	if action==LA_POST_REUSE: return LA_POST_STANDING
+	if action==LA_POST_STANDING:
+		if reply==0 or same: return LA_POST_LOOKUP
+		if other: return la_job_post_issue(edit state:)
+		state[3]=0
+		return LA_POST_COMPARE
+	if action==LA_POST_COMPARE:
+		if reply>1:
+			state[3]=reply
+			return LA_POST_HOLD
+		let decision=la_job_text_decision(equal: reply==1, same_source: same, replaced: other)
+		if decision==1: return LA_POST_LOOKUP
+		if decision==2:
+			state[3]=0
+			return LA_POST_HOLD
+		if decision==3: return LA_POST_SHARE
+		return LA_POST_DISTINCT
+	if action==LA_POST_SHARE: return LA_POST_LOOKUP
+	if action==LA_POST_DISTINCT: return la_job_post_issue(edit state:)
+	if action==LA_POST_LOOKUP:
+		if reply==0: return la_job_post_issue(edit state:)
+		if state[1]==0xffffffff: return LA_POST_COUNT
+		state[1]=state[1]+1
+		return LA_POST_HIT
+	return LA_POST_WAIT
+
+// 0 leaves the cache alone, 1 publishes this allocation and 2 adopts
+// the standing one. A long comparison cannot finish during delivery.
+fn la_job_shape_cache(standing, same: bool, text, cached: Slice[u8]) -> u32:
+	facets fuel
+	if not standing or same: return 1
+	if text.len>LA_JOB_TEXT: return 0
+	if la_job_compare_text(text:, cached:, start: 0)==1: return 2
+	return 0
+
+fn la_job_shape_reply(live, success: bool, glyphs: u32, edit received: Slice[u32]) -> u32:
+	if live and received[0]==0xffffffff: return 3
+	if live: received[0]=received[0]+1
+	if not success: return 0
+	if glyphs>LA_JOB_GLYPHS: return 2
+	return 1
+
+fn la_job_shape_finish(live, success: bool) -> u32:
+	if not live: return 0
+	if success: return 1
+	return 2
+
+fn la_job_shape_grow(cap: u32) -> u32:
+	if cap>238609293: return 0
+	return cap*2+1
+
+fn la_job_await_post(writes: u32) -> bool:
+	return writes!=0
+
+// Release the three cache owners separately. Paragraph representatives
+// are unique by hash. The caller retains opaque immutable payloads until
+// their scheduled provider release, even when no frame remains.
+fn la_job_shape_owners(rows: Slice[u64], edit representatives: Slice[u32]) -> u32:
+	facets fuel
+	let n=as_u32(rows[1])
+	var used: u32=0
+	for i in 0..<n:
+		if la_job_metric_standing(rows:, hash: rows[2+12*i])==i+1:
+			representatives[used]=i
+			used=used+1
+	return used
+
+fn la_job_shape_service(linked, valid: bool) -> u32:
+	if not linked: return 0
+	if not valid: return 1
+	return 2
+
+fn la_job_shape_release(posting, pending: bool, after: u32) -> u32:
+	if posting:
+		if after<3: return after+1
+		return 0
+	if pending and after==0: return 4
+	if after<5: return 5
+	if after<8: return after+1
+	return 0
+
+// A host-owned line table cannot lend a slice across a suspension.
+// Request the table hold, visit the entire range once, then release it.
+// A missing entry fails before the visitor is called.
+fn la_job_line_visit(phase, id, count: u32, held: bool, edit buffer: Slice[u32]) -> u32:
+	if phase==0:
+		buffer[0]=id
+		return 1
+	if phase==1:
+		if not held: return 4
+		buffer[0]=count
+		return 2
+	if phase==2: return 3
+	return 0
+
+fn la_job_key_fits(key: Slice[u64]) -> bool:
+	facets fuel
+	if key.len!=12: return false
+	for i in 1..<11:
+		if key[i]>0xffffffff: return false
+	return key[8]<=255
+
+// Only the current job may publish another batch. Serials never wrap.
+// Older jobs keep their tickets in the directory for late replies, but
+// those replies must not decrement the current batch's outstanding count.
+fn la_job_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+	if publish:
+		if count==0: return true
+		if batch[0]==serial and batch[1]!=0: return false
+		batch[0]=serial
+		batch[1]=as_u64(count)
+	else:
+		if batch[0]!=serial: return true
+		if batch[1]==0: return false
+		batch[1]=batch[1]-1
+	return true

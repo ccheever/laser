@@ -1,0 +1,21 @@
+fn g3_test_lux(row: Slice[u8]) -> bool:
+	facets fuel
+	let lamp=G3Lamp(red: row.read_u32_le(4), green: row.read_u32_le(8), blue: row.read_u32_le(12), intensity: row.read_u32_le(16), range: row.read_u32_le(20))
+	let angle=G3Spot(lamp: 0, inner: row.read_u32_le(24), outer: row.read_u32_le(28))
+	var rays: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<9:
+		rays[i]=row.read_u32_le(32+i*4)
+	var dst: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		dst[i]=37
+	if g3_lamp_illuminance(lamp:, rays: rays.as_slice().take(8), edit dst: dst.as_mut_slice()): return false
+	if g3_spot_illuminance(lamp:, angle:, rays: rays.as_slice(), edit dst: dst.as_mut_slice().take_mut(2)): return false
+	for i in 0..<4:
+		if dst[i]!=37: return false
+	if row.read_u32_le(0)==0:
+		if not g3_lamp_illuminance(lamp:, rays: rays.as_slice(), edit dst: dst.as_mut_slice().take_mut(3)): return false
+	else:
+		if not g3_spot_illuminance(lamp:, angle:, rays: rays.as_slice(), edit dst: dst.as_mut_slice().take_mut(3)): return false
+	for i in 0..<3:
+		if dst[i]!=row.read_u32_le(68+i*4): return false
+	return dst[3]==37

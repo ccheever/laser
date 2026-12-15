@@ -1,0 +1,3 @@
+@export_abi
+pub fn glyph_set_id(value: u32) -> u32:
+	return value&65535

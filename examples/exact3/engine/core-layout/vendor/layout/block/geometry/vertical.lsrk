@@ -1,0 +1,144 @@
+// Snapshot loans contain only the fields read from the parent, placed
+// fragments and their styles. Writes go to caller-private draft slots.
+// Result 0 publishes. Result 1 rejects malformed spans. A larger return
+// requests that many output words minus two. Nothing is changed on retry.
+fn lb_v_point(data: Slice[u32], p: u32) -> LaLayoutPoint:
+	return LaLayoutPoint(x: as_i32(data[p]),y: as_i32(data[p+1]))
+
+fn lb_v_size(data: Slice[u32], p: u32) -> LaLayoutSize:
+	return LaLayoutSize(width: as_i32(data[p]),height: as_i32(data[p+1]))
+
+fn lb_v_rect(data: Slice[u32], p: u32) -> LaLayoutRect:
+	return LaLayoutRect(x: as_i32(data[p]),y: as_i32(data[p+1]),width: as_i32(data[p+2]),height: as_i32(data[p+3]))
+
+fn lb_v_writing(data: Slice[u32], p: u32) -> LaWriting:
+	return LaWriting(mode: data[p],direction: data[p+1])
+
+fn lb_v_sides(data: Slice[u32], p: u32) -> LaLayoutSides:
+	return LaLayoutSides(top: as_i32(data[p]),right: as_i32(data[p+1]),bottom: as_i32(data[p+2]),left: as_i32(data[p+3]))
+
+fn lb_v_save_rect(edit dst: Slice[u32], p: u32, r: LaLayoutRect) -> void:
+	dst[p]=as_u32(r.x)
+	dst[p+1]=as_u32(r.y)
+	dst[p+2]=as_u32(r.width)
+	dst[p+3]=as_u32(r.height)
+
+fn lb_v_forward(data: Slice[u32], p: u32, offset: LaLayoutPoint, size: LaLayoutSize, parent: LaForwardStyle, edit dst: Slice[u32], q: u32) -> void:
+	// Static writing and alignment are retained by the original entry.
+	// Forwarding touches only the position and containing block.
+	let key=LaNodeKey(index: data[p],generation: data[p+1])
+	let empty=LaStaticPositionRect(size: LaLayoutSize(width: 0,height: 0),align: LaIndexPair(first: 0,second: 0))
+	let cb=LaPositioningContainer(padding_box: lb_v_rect(data:,p: p+5),writing: lb_v_writing(data:,p: p+9))
+	let item=LaOutOfFlow(node: key,static_position: lb_v_point(data:,p: p+2),static_writing: parent.writing,has_static_rect: false,static_rect: empty,has_containing_block: data[p+4]!=0,containing_block: cb)
+	let f=la_out_of_flow_forwarded(flow: item,offset:,size:,parent:,child_position: data[p+11])
+	dst[q]=f.node.index
+	dst[q+1]=f.node.generation
+	dst[q+2]=as_u32(f.static_position.x)
+	dst[q+3]=as_u32(f.static_position.y)
+	dst[q+4]=0
+	if f.has_containing_block: dst[q+4]=1
+	let _=lb_v_save_rect(edit dst:,p: q+5,r: f.containing_block.padding_box)
+	dst[q+9]=f.containing_block.writing.mode
+	dst[q+10]=f.containing_block.writing.direction
+
+// [1, writing(2), size(2), direct, placed, exports], then direct triples,
+// then 18 words per placement and 12 per exported descendant. Publish
+// direct pairs, placed pairs and the ordered forwarding list together.
+@export_abi
+pub fn lb_finalize_vertical_flow(data: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if data.len<8 or data[0]!=1: return 1
+	let mode=data[1]
+	let width=as_i32(data[3])
+	let direct=data[5]
+	let placed=data[6]
+	let exports=data[7]
+	if direct>(data.len-8)/3: return 1
+	let start=8+3*direct
+	if placed>(data.len-start)/18: return 1
+	let left=data.len-start-18*placed
+	if left%12!=0 or exports!=left/12: return 1
+	var n=exports
+	if mode==LA_WRITING_MODE_HORIZONTAL_TB: n=0
+	let first=1+2*(direct+placed)
+	let need=first+11*n
+	if dst.len<need: return need+2
+	var p: u32=8
+	for i in 0..<direct:
+		let logical=lb_v_point(data:,p:)
+		let origin=lb_physical_static_point(mode:,parent_width: width,rect_width: as_i32(data[p+2]),inline_low: logical.x,block_start: logical.y)
+		dst[1+2*i]=as_u32(origin.x)
+		dst[2+2*i]=as_u32(origin.y)
+		p+=3
+	var q=first
+	for i in 0..<placed:
+		if data.len-p<18: return 1
+		let logical=lb_v_point(data:,p:)
+		let size=lb_v_size(data:,p: p+2)
+		let origin=lb_physical_child_origin(mode:,parent_width: width,child_width: size.width,inline_low: logical.x,block_start: logical.y)
+		let target=1+2*(direct+i)
+		dst[target]=as_u32(origin.x)
+		dst[target+1]=as_u32(origin.y)
+		let count=data[p+17]
+		if count>(data.len-p-18)/12: return 1
+		if count!=0 and n!=0:
+			if count>(need-q)/11: return 1
+			let overflow=LaIndexPair(first: data[p+7],second: data[p+8])
+			let parent=LaForwardStyle(position: data[p+4],writing: lb_v_writing(data:,p: p+5),border: lb_v_sides(data:,p: p+9),gutter: lb_v_sides(data:,p: p+13),overflow:)
+			for j in 0..<count:
+				let _=lb_v_forward(data:,p: p+18+12*j,offset: origin,size:,parent:,edit dst:,q:)
+				q+=11
+		p+=18+12*count
+	if p!=data.len or q!=need: return 1
+	dst[0]=n
+	return 0
+
+fn lb_vertical_union(r: LaLayoutRect,child: LaLayoutRect,offset: LaLayoutPoint) -> LaLayoutRect:
+	let left=lu_add(a: offset.x,b: child.x)
+	let top=lu_add(a: offset.y,b: child.y)
+	let x=lb_min(a: r.x,b: left)
+	let y=lb_min(a: r.y,b: top)
+	let right=lb_max(a: lu_add(a: r.x,b: r.width),b: lu_add(a: left,b: child.width))
+	let bottom=lb_max(a: lu_add(a: r.y,b: r.height),b: lu_add(a: top,b: child.height))
+	return LaLayoutRect(x:,y:,width: lu_sub(a: right,b: x),height: lu_sub(a: bottom,b: y))
+
+// [2, writing(2), size(2), style mode, overflow(2), border(4), gutter(4),
+// count], followed by pairs of offset and size, overflow rect and style.
+@export_abi
+pub fn lb_rebuild_vertical_overflow_and_scroll(data: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if data.len<17 or data[0]!=2: return 1
+	let count=data[16]
+	if (data.len-17)%12!=0 or count!=(data.len-17)/12: return 1
+	if dst.len<13: return 15
+	let reverse=la_writing_reversed_physical_axes(lb_v_writing(data:,p: 1))
+	let parent=lb_v_size(data:,p: 3)
+	let style=LaScrollStyle(overflow: LaIndexPair(first: data[6],second: data[7]),mode: data[5],sizing: 0,content_ratio: false,border: lb_v_sides(data:,p: 8),gutter: lb_v_sides(data:,p: 12))
+	let port=la_box_style_scrollport(style:,size: parent)
+	var bounds=LaLayoutRect(x: 0,y: 0,width: parent.width,height: parent.height)
+	let scroll=la_box_style_is_scroll_container(style)
+	var content=la_scroll_content_default()
+	for i in 0..<count:
+		let p=17+i*12
+		let offset=lb_v_point(data:,p:)
+		let size=lb_v_size(data:,p: p+2)
+		let axes=LaIndexPair(first: data[p+9],second: data[p+10])
+		let r=la_graph_overflow(size:,rect: lb_v_rect(data:,p: p+4),mode: data[p+8],overflow: axes)
+		if scroll:
+			if lb_positioned(data[p+11]):
+				let _=la_scroll_content_include_positioned(edit c: content,r:,p: offset,size:,port:,reverse:)
+			else:
+				let _=la_scroll_content_include_in_flow(edit c: content,r:,p: offset,port:,reverse:)
+				let _=la_scroll_content_include_flow(edit c: content,p: offset,size:,margin: lb_zero_sides(),padding: style.border,reverse:)
+		else if la_has_scrollable_area(r):
+			bounds=lb_vertical_union(r: bounds,child: r,offset:)
+	for i in 4..<13: dst[i]=0
+	if scroll:
+		let result=la_scroll_content_finish(c: content,style:,size: parent,reverse:)
+		if result.present:
+			bounds=la_scroll_geometry_border_overflow(scroll: result.value,size: parent)
+			dst[4]=1
+			let _=lb_v_save_rect(edit dst:,p: 5,r: result.value.port)
+			let _=lb_v_save_rect(edit dst:,p: 9,r: result.value.overflow)
+	let _=lb_v_save_rect(edit dst:,p: 0,r: bounds)
+	return 0

@@ -1,0 +1,9 @@
+// A group has disjoint dynamic endpoints. Each lane consumes one snapshot
+// and returns its impulse and velocity edits together for ordered scatter.
+pub fn p2_lane(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, active, reassociate: bool) -> P2Solved:
+	if not active: return P2Solved(impulses: old, pair: p2_pair(a:, b:))
+	return p2_kernel(r:, c:, old:, a:, b:, reassociate:)
+
+fn p2_rhs(seed, v: f32, s: P2Scales, reassociate: bool) -> f32:
+	if reassociate: return (seed-s.decay*seed)-s.mass*(v+s.bias)
+	return seed-s.mass*(v+s.bias)-s.decay*seed

@@ -1,0 +1,76 @@
+{
+  "archive": "e31c23c2c2dcbaa9e03fb61ba9c0a26ce73d7491",
+  "mode": "check.sh faults",
+  "jobs": 2,
+  "seed": 1,
+  "source_sha256": "ae191a534c33196d7b9baa152799572842486c0b5e567d09b093efc91df2b5b0",
+  "vectors_sha256": "cd20a13691f28a1ac25bdca4e65d6e759852d2c334cbc9c40971a84711667829",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "results_sha256": "61f22bf0fb33f8af799c1dbad638d88c9e480d133cdebbe33682115faeca2dfc",
+  "reasons_sha256": "751a6fdb535ab19023733d2d16a9564f9174bec244f98479718cb293d4e12538",
+  "sampled": 400,
+  "equivalent": 4,
+  "reran": true,
+  "files": {
+    "api.lsrk": {
+      "sampled": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    "audit.lsrk": {
+      "sampled": 40,
+      "refused": 39,
+      "timeout": 0,
+      "survived": 1
+    },
+    "common.lsrk": {
+      "sampled": 40,
+      "refused": 39,
+      "timeout": 0,
+      "survived": 1
+    },
+    "hour.lsrk": {
+      "sampled": 40,
+      "refused": 39,
+      "timeout": 0,
+      "survived": 1
+    },
+    "locales.lsrk": {
+      "sampled": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    "message.lsrk": {
+      "sampled": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    "plural.lsrk": {
+      "sampled": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    "requests.lsrk": {
+      "sampled": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    "strings.lsrk": {
+      "sampled": 40,
+      "refused": 40,
+      "timeout": 0,
+      "survived": 0
+    },
+    "surface.lsrk": {
+      "sampled": 40,
+      "refused": 39,
+      "timeout": 0,
+      "survived": 1
+    }
+  }
+}

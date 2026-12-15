@@ -1,0 +1,157 @@
+// ASTC stores the weight stream starting at bit 127, least significant bit first.
+fn ab_astc_weight(q, bits: u32) -> u32:
+	if bits==2: return (q*64+1)/3
+	return (q*64+3)/7
+
+fn ab_mix(lo, hi, w: u32) -> u32:
+	return ((64-w)*lo+w*hi+32)>>6
+
+@export_abi
+pub fn ab_encode_void_extent(rgba: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if rgba.len<4 or dst.len<16: return false
+	dst[0]=252
+	dst[1]=253
+	for i in 2..<8:
+		dst[i]=255
+	for i in 0..<8:
+		dst[8+i]=rgba[i/2]
+	return true
+
+// Orient each channel along the dominant axis using the covariance sign.
+// A negative RGB sum difference would select the blue contraction mode.
+fn ab_endpoints(px: Slice[u8], edit ends: Slice[u32]) -> u32:
+	var sums: FixedArray[i32,4]=fixed_new()
+	var axis: u32=0
+	var span: u32=0
+	for ch in 0..<4:
+		var low: u32=255
+		var high: u32=0
+		for i in 0..<16:
+			let v=as_u32(px[4*i+ch])
+			if v<low: low=v
+			if v>high: high=v
+			sums[ch]=sums[ch]+as_i32(v)
+		ends[ch*2]=low
+		ends[ch*2+1]=high
+		if high-low>span:
+			axis=ch
+			span=high-low
+	if span==0: return 0
+	var channels: u32=4
+	if ends[6]==255: channels=3
+	for ch in 0..<channels:
+		var cov: i32=0
+		for i in 0..<16:
+			let a=as_i32(px[4*i+axis])*16-sums[axis]
+			let b=as_i32(px[4*i+ch])*16-sums[ch]
+			cov+=a*b
+		if cov<0:
+			let v=ends[ch*2]
+			ends[ch*2]=ends[ch*2+1]
+			ends[ch*2+1]=v
+	if ends[1]+ends[3]+ends[5]<ends[0]+ends[2]+ends[4]:
+		for ch in 0..<channels:
+			let v=ends[ch*2]
+			ends[ch*2]=ends[ch*2+1]
+			ends[ch*2+1]=v
+	return channels
+
+fn ab_best_weight(px: Slice[u8], at: u32, ends: Slice[u32], channels, bits: u32) -> u32:
+	var best: u32=0
+	var cost: u32=4294967295
+	let count: u32=1<<bits
+	for q in 0..<count:
+		let w=ab_astc_weight(q:, bits:)
+		var err: u32=0
+		for c in 0..<channels:
+			let pred=ab_mix(lo: ends[2*c], hi: ends[2*c+1], w:)
+			let diff=as_i32(pred)-as_i32(px[at+c])
+			err+=as_u32(diff*diff)
+		if err<cost:
+			cost=err
+			best=q
+	return best
+
+@export_abi
+pub fn ab_encode_block_4x4(px: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if px.len<64 or dst.len<16: return false
+	var ends: FixedArray[u32,8]=fixed_new()
+	let channels=ab_endpoints(px:, edit ends: ends.as_mut_slice())
+	if channels==0: return ab_encode_void_extent(rgba: px, edit dst:)
+	for i in 0..<16:
+		dst[i]=0
+	var bits: u32=2
+	if channels==3:
+		bits=3
+		dst[0]=83
+	else:
+		dst[0]=66
+		dst[1]=128
+	dst[2]=1
+	for i in 0..<channels*2:
+		dst[i+2]=as_u8(as_u32(dst[i+2])|(ends[i]<<1))
+		dst[i+3]=as_u8(ends[i]>>7)
+	for i in 0..<16:
+		let q=ab_best_weight(px:, at: 4*i, ends: ends.as_slice(), channels:, bits:)
+		for b in 0..<bits:
+			let bit=127-(i*bits+b)
+			let flag=((q>>b)&1)<<(bit%8)
+			dst[bit/8]=as_u8(as_u32(dst[bit/8])|flag)
+	return true
+
+@export_abi
+pub fn ab_decode_block_4x4_reference(block: Slice[u8], edit rgba: Slice[u8]) -> bool:
+	if block.len<16 or rgba.len<64: return false
+	let h=block.read_u32_le(0)
+	if (h&4095)==3580:
+		for i in 0..<64:
+			rgba[i]=block[9+(i%4)*2]
+		return true
+	let header=h&131071
+	var bits: u32=2
+	var channels: u32=4
+	if header==0x10053:
+		bits=3
+		channels=3
+	else:
+		if header!=0x18042: return false
+	var ends: FixedArray[u32,8]=fixed_new()
+	for i in 0..<channels*2:
+		ends[i]=(block.read_u16_le(2+i)>>1)&255
+	for i in 0..<16:
+		var q: u32=0
+		for b in 0..<bits:
+			let bit=127-(i*bits+b)
+			q=q|(((as_u32(block[bit/8])>>(bit%8))&1)<<b)
+		let w=ab_astc_weight(q:, bits:)
+		rgba[4*i+3]=255
+		for c in 0..<channels:
+			rgba[4*i+c]=as_u8(ab_mix(lo: ends[2*c], hi: ends[2*c+1], w:))
+	return true
+
+fn ab_clamp_pixels(rgba: Slice[u8], width, height, x, y: u32, edit px: Slice[u8]) -> bool:
+	for i in 0..<16:
+		var sx=x*4+i%4
+		var sy=y*4+i/4
+		if sx>=width: sx=width-1
+		if sy>=height: sy=height-1
+		let p=(sy*width+sx)*4
+		for c in 0..<4:
+			px[4*i+c]=rgba[p+c]
+	return true
+
+@export_abi
+pub fn ab_encode_image_4x4(rgba: Slice[u8], width, height: u32, edit dst: Slice[u8]) -> u64:
+	if width==0 or height==0: return 0
+	if as_u64(width)*as_u64(height)>as_u64(rgba.len/4): return 0
+	let cols=1+(width-1)/4
+	let rows=1+(height-1)/4
+	let size=as_u64(cols)*as_u64(rows)*16
+	if size>as_u64(dst.len): return size
+	var px: FixedArray[u8,64]=fixed_new()
+	for y in 0..<rows:
+		for x in 0..<cols:
+			let _=ab_clamp_pixels(rgba:, width:, height:, x:, y:, edit px: px.as_mut_slice())
+			let ok=ab_encode_block_4x4(px: px.as_slice(), edit dst: dst.tail_mut((y*cols+x)*16))
+			if not ok: return 0
+	return size

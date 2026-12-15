@@ -1,0 +1,185 @@
+from "radix.lsrk" import base_padded
+
+// Count the complete result even on a short loan. No prefix is public.
+fn xtc_put(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(at)+i]=s[i]
+	return end
+
+fn xtc_num(edit dst: Slice[u8], at, x: u64, width: u32) -> u64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_padded(x:, hex: width!=0, upper: false, width:, at: 0, edit dst: digits.as_mut_slice())
+	return xtc_put(edit dst:, at:, s: digits.as_slice().take(as_u32(n)))
+
+fn xtc_debug(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=xtc_put(edit dst:, at:, s: b"\x22")
+	var i: u32=0
+	while i<s.len:
+		let start=i
+		let value=base_scalar(s:, at: i)
+		i=as_u32(value>>32)
+		let cp=as_u32(value)
+		if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+			p=xtc_put(edit dst:, at: p, s: b"\x5c")
+			if cp==0: p=xtc_put(edit dst:, at: p, s: b"0")
+			if cp==9: p=xtc_put(edit dst:, at: p, s: b"t")
+			if cp==10: p=xtc_put(edit dst:, at: p, s: b"n")
+			if cp==13: p=xtc_put(edit dst:, at: p, s: b"r")
+			if cp==34 or cp==92: p=xtc_put(edit dst:, at: p, s: s.tail(start).take(1))
+			continue
+		if cp<32 or cp==127 or (cp>=128 and xtc_escaped(cp)):
+			p=xtc_put(edit dst:, at: p, s: b"\x5cu{")
+			p=xtc_num(edit dst:, at: p, x: as_u64(cp), width: 1)
+			p=xtc_put(edit dst:, at: p, s: b"}")
+		else:
+			p=xtc_put(edit dst:, at: p, s: s.tail(start).take(i-start))
+	return xtc_put(edit dst:, at: p, s: b"\x22")
+
+fn xtc_reason(tag: u32, data: Slice[u8], d: Slice[u64], edit dst: Slice[u8], at: u64) -> u64:
+	facets no_gc, fuel
+	if tag==40: return xtc_put(edit dst:, at:, s: b"not an ELF64 little-endian binary")
+	if tag==41:
+		var p=xtc_put(edit dst:, at:, s: b"unexpected ELF64 header (type=")
+		p=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		p=xtc_put(edit dst:, at: p, s: b", machine=")
+		p=xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		p=xtc_put(edit dst:, at: p, s: b", phnum=")
+		p=xtc_num(edit dst:, at: p, x: d[2], width: 0)
+		return xtc_put(edit dst:, at: p, s: b")")
+	if tag==42: return xtc_put(edit dst:, at:, s: b"program header table exceeds file bounds")
+	if tag==43:
+		let p=xtc_put(edit dst:, at:, s: b"program header #")
+		let n=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		return xtc_put(edit dst:, at: n, s: b" exceeds file bounds")
+	if tag>=44 and tag<=46:
+		var p=xtc_put(edit dst:, at:, s: b"PT_LOAD #")
+		p=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		if tag==44: return xtc_put(edit dst:, at: p, s: b" has invalid memory bounds")
+		if tag==46:
+			p=xtc_put(edit dst:, at: p, s: b" has invalid alignment ")
+			return xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		p=xtc_put(edit dst:, at: p, s: b" alignment ")
+		p=xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		return xtc_put(edit dst:, at: p, s: b" fails 16 KiB requirement")
+	if tag==47: return xtc_put(edit dst:, at:, s: b"ELF64 binary declares multiple PT_DYNAMIC program headers")
+	if tag==48: return xtc_put(edit dst:, at:, s: b"PT_DYNAMIC has invalid size")
+	if tag==49: return xtc_put(edit dst:, at:, s: b"ELF64 binary has no PT_LOAD segments")
+	if tag==51: return xtc_put(edit dst:, at:, s: b"PT_DYNAMIC is not terminated by DT_NULL")
+	if tag==52: return xtc_put(edit dst:, at:, s: b"DT_STRTAB is missing")
+	if tag==53: return xtc_put(edit dst:, at:, s: b"DT_STRSZ is missing")
+	if tag==54: return xtc_put(edit dst:, at:, s: b"DT_STRTAB does not map into any PT_LOAD file range")
+	if tag==55: return xtc_put(edit dst:, at:, s: b"DT_STRTAB + DT_STRSZ exceeds PT_LOAD file range")
+	if tag==57: return xtc_put(edit dst:, at:, s: b"dynamic string offset out of bounds")
+	if tag==58: return xtc_put(edit dst:, at:, s: b"unterminated dynamic string")
+	if tag==59: return xtc_put(edit dst:, at:, s: b"non-UTF-8 dynamic string")
+	if tag==60: return xtc_put(edit dst:, at:, s: b"Android shared library lacks PT_DYNAMIC segment")
+	if tag==61: return xtc_put(edit dst:, at:, s: b"Android shared object carries forbidden DT_RPATH or DT_RUNPATH")
+	if tag==62 or tag==64:
+		var p=at
+		if tag==62:
+			p=xtc_put(edit dst:, at:, s: b"Android shared object links disallowed DT_NEEDED '")
+		else:
+			p=xtc_put(edit dst:, at:, s: b"Linux executable carries host DT_RUNPATH entry '")
+		p=xtc_put(edit dst:, at: p, s: data.tail(as_u32(d[2])).take(as_u32(d[3])))
+		return xtc_put(edit dst:, at: p, s: b"'")
+	if tag==63: return xtc_put(edit dst:, at:, s: b"Linux executable carries forbidden deprecated DT_RPATH")
+	if tag==13: return xtc_put(edit dst:, at:, s: b"truncated fat Mach-O header")
+	if tag==14:
+		let p=xtc_put(edit dst:, at:, s: b"invalid universal Mach-O slice count ")
+		return xtc_num(edit dst:, at: p, x: d[1], width: 0)
+	if tag==15: return xtc_put(edit dst:, at:, s: b"universal Mach-O table exceeds file bounds")
+	if tag==16:
+		let p=xtc_put(edit dst:, at:, s: b"universal Mach-O slice #")
+		let n=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		return xtc_put(edit dst:, at: n, s: b" out of bounds")
+	if tag==17: return xtc_put(edit dst:, at:, s: b"universal Mach-O contains no ARM64 slice")
+	if tag==18: return xtc_put(edit dst:, at:, s: b"truncated archive member header")
+	if tag==19: return xtc_put(edit dst:, at:, s: b"malformed archive member header terminator")
+	if tag==20: return xtc_put(edit dst:, at:, s: b"non-UTF-8 archive member name")
+	if tag==21: return xtc_put(edit dst:, at:, s: b"non-UTF-8 archive member size")
+	if tag==22 or tag==24:
+		var p=at
+		if tag==22:
+			p=xtc_put(edit dst:, at:, s: b"invalid archive member size ")
+		else:
+			p=xtc_put(edit dst:, at:, s: b"invalid BSD extended name ")
+		return xtc_debug(edit dst:, at: p, s: data.tail(as_u32(d[2])).take(as_u32(d[3])))
+	if tag==23: return xtc_put(edit dst:, at:, s: b"archive member exceeds file bounds")
+	if tag==25: return xtc_put(edit dst:, at:, s: b"BSD extended name exceeds member size")
+	if tag==26: return xtc_put(edit dst:, at:, s: b"non-UTF-8 BSD extended member name")
+	if tag==27: return xtc_put(edit dst:, at:, s: b"invalid odd-size archive padding byte")
+	if tag==28: return xtc_put(edit dst:, at:, s: b"static archive contains no object members")
+	if tag==30: return xtc_put(edit dst:, at:, s: b"missing Windows DOS signature")
+	if tag==31: return xtc_put(edit dst:, at:, s: b"missing or truncated PE/COFF header")
+	if tag==32:
+		let p=xtc_put(edit dst:, at:, s: b"Windows PE machine 0x")
+		let n=xtc_num(edit dst:, at: p, x: d[1], width: 4)
+		return xtc_put(edit dst:, at: n, s: b" is not x86_64 (0x8664)")
+	if tag==33: return xtc_put(edit dst:, at:, s: b"PE image characteristics disagree with the staged file's executable or library role")
+	if tag==34: return xtc_put(edit dst:, at:, s: b"missing or truncated PE32+ optional header")
+	if tag==35: return xtc_put(edit dst:, at:, s: b"PE data directories exceed the optional header")
+	if tag==36: return xtc_put(edit dst:, at:, s: b"missing or truncated PE section table")
+	if tag==37: return xtc_put(edit dst:, at:, s: b"PE section data exceeds file bounds")
+	if tag==38: return xtc_put(edit dst:, at:, s: b"PE entry point is outside the file-backed executable sections")
+	if tag==1: return xtc_put(edit dst:, at:, s: b"truncated 64-bit Mach-O header")
+	if tag==2: return xtc_put(edit dst:, at:, s: b"not a 64-bit Mach-O binary")
+	if tag==3:
+		let p=xtc_put(edit dst:, at:, s: b"Mach-O cputype 0x")
+		let n=xtc_num(edit dst:, at: p, x: d[1], width: 8)
+		return xtc_put(edit dst:, at: n, s: b" is not ARM64")
+	if tag==4: return xtc_put(edit dst:, at:, s: b"Mach-O load commands exceed file bounds")
+	if tag==5: return xtc_put(edit dst:, at:, s: b"truncated Mach-O load command")
+	if tag==6: return xtc_put(edit dst:, at:, s: b"invalid Mach-O load command size")
+	if tag==7: return xtc_put(edit dst:, at:, s: b"iOS payload carries LC_VERSION_MIN_MACOSX instead of iOS platform")
+	if tag==8: return xtc_put(edit dst:, at:, s: b"prebuilt iOS host binary carries LC_CODE_SIGNATURE")
+	if tag==9: return xtc_put(edit dst:, at:, s: b"truncated LC_BUILD_VERSION command")
+	if tag==10 or tag==11:
+		let p=xtc_put(edit dst:, at:, s: b"iOS payload carries LC_BUILD_VERSION platform ")
+		let n=xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		if tag==10: return xtc_put(edit dst:, at: n, s: b" (expected iOS=2)")
+		return xtc_put(edit dst:, at: n, s: b" (expected iOS Simulator=7)")
+	return xtc_put(edit dst:, at:, s: b"iOS Mach-O payload is missing required LC_BUILD_VERSION load command")
+
+fn xtc_fix(kind, tag: u32, edit dst: Slice[u8], at: u64) -> u64:
+	facets no_gc, fuel
+	if tag==60: return xtc_put(edit dst:, at:, s: b"relink the Android shared object with NDK clang")
+	if tag==61: return xtc_put(edit dst:, at:, s: b"strip RPATH/RUNPATH linker flags when building Android libraries")
+	if tag==62: return xtc_put(edit dst:, at:, s: b"link only public Android NDK libraries or statically link the dependency")
+	if tag==63: return xtc_put(edit dst:, at:, s: b"relink without -Wl,-rpath or use $ORIGIN-rooted DT_RUNPATH")
+	if tag==64: return xtc_put(edit dst:, at:, s: b"relink so DT_RUNPATH contains only $ORIGIN or standard system paths")
+	if tag>=51: return xtc_put(edit dst:, at:, s: b"relink without forbidden DT_RPATH/DT_RUNPATH or non-public libraries")
+	if tag==45: return xtc_put(edit dst:, at:, s: b"relink with -Wl,-z,max-page-size=16384")
+	if tag>=40: return xtc_put(edit dst:, at:, s: b"rebuild the ELF64 binary for the target architecture and linker flags")
+	if tag>=30:
+		if kind==4: return xtc_put(edit dst:, at:, s: b"rebuild the library as an x86_64 Windows DLL")
+		return xtc_put(edit dst:, at:, s: b"rebuild the executable as an x86_64 Windows PE32+ binary")
+	if tag>=18: return xtc_put(edit dst:, at:, s: b"rebuild the static archive with ARM64 Mach-O object members")
+	if tag>=13: return xtc_put(edit dst:, at:, s: b"rebuild the universal Mach-O binary with a valid ARM64 slice")
+	if tag==7: return xtc_put(edit dst:, at:, s: b"compile with the matching iOS SDK and target triple")
+	if tag==8: return xtc_put(edit dst:, at:, s: b"link prebuilt iOS host binaries unsigned with -no_adhoc_codesign and skip codesign before packing")
+	if tag==10: return xtc_put(edit dst:, at:, s: b"compile for iphoneos (aarch64-apple-ios), not macOS or iOS Simulator")
+	if tag==11: return xtc_put(edit dst:, at:, s: b"compile for iphonesimulator (aarch64-apple-ios-sim), not macOS or iOS device")
+	if tag==12: return xtc_put(edit dst:, at:, s: b"rebuild with a modern Apple toolchain emitting LC_BUILD_VERSION for the target platform")
+	return xtc_put(edit dst:, at:, s: b"rebuild the Mach-O binary for arm64 with the matching Apple platform SDK")
+
+// Low word is reason length, high word remedy length. Zero accepts.
+// All ones rejects a bad invocation or an unrepresentable output.
+@export_abi
+pub fn xtc_check(kind: u32, data, path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return 18446744073709551615
+	var detail: FixedArray[u64, 4]=fixed_new()
+	let tag=xtc_payload(kind:, data:, edit detail: detail.as_mut_slice())
+	if tag==0: return 0
+	if tag==255: return 18446744073709551615
+	let end=xtc_put(edit dst:, at: 0, s: path)
+	let at=xtc_put(edit dst:, at: end, s: b": ")
+	let reason=xtc_reason(tag:, data:, d: detail.as_slice(), edit dst:, at:)
+	let total=xtc_fix(kind:, tag:, edit dst:, at: reason)
+	if total>4294967295: return 18446744073709551615
+	return ((total-reason)<<32)|reason

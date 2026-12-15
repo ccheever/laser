@@ -1,0 +1,171 @@
+// Decoded strings occupy the private prefix until shaping succeeds.
+// All copies to the left run forward, including overlap.
+fn pa_copy(edit d: Slice[u8], pos, start, n: u32) -> u32:
+	if pos>d.len or n>d.len-pos: return PA_FULL
+	for i in 0..<n: d[pos+i]=d[start+i]
+	return pos+n
+
+fn pa_parse_error(edit d: Slice[u8], r: PaReader, error: u32) -> u32:
+	if error==PA_FULL: return PA_FULL
+	var p=pa_add(edit d:, p: r.text, s: b"\x01JSON byte ")
+	p=pa_decimal(edit d:, p:, v: as_u64(r.at))
+	p=pa_add(edit d:, p:, s: b": ")
+	let a=pa_cut(s: PA_ERRORS, id: error, sep: 124)
+	p=pa_add(edit d:, p:, s: PA_ERRORS.tail(a.offset).take(a.len))
+	if error==19:
+		p=pa_add(edit d:, p:, s: b" `")
+		p=pa_copy(edit d:, pos: p, start: r.key, n: r.text-r.key)
+		p=pa_byte(edit d:, p:, v: 96)
+	if p==PA_FULL: return p
+	return pa_copy(edit d:, pos: 0, start: r.text, n: p-r.text)
+
+fn pa_shape_error(s: Slice[u8], edit d: Slice[u8], frames: Slice[u32], top, kind, n, limit: u32) -> u32:
+	var p=pa_add(edit d:, p: 0, s: b"\x01record")
+	for i in 0..<top:
+		let r=frames[i*4]
+		let k=s.read_u32_le(r)
+		let j=frames[i*4+2]-1
+		if k==6:
+			let f=pa_row(s:, t: 3, i: s.read_u32_le(r+8)+j)
+			let a=pa_str(s:, i: s.read_u32_le(f))
+			p=pa_byte(edit d:, p:, v: 46)
+			p=pa_add(edit d:, p:, s: s.tail(a.offset).take(a.len))
+		if k==5:
+			p=pa_byte(edit d:, p:, v: 91)
+			p=pa_decimal(edit d:, p:, v: as_u64(j))
+			p=pa_byte(edit d:, p:, v: 93)
+	if top>32: return pa_add(edit d:, p:, s: b": shape exceeds depth 32")
+	if limit!=0:
+		p=pa_add(edit d:, p:, s: b": list length ")
+		p=pa_decimal(edit d:, p:, v: as_u64(n))
+		p=pa_add(edit d:, p:, s: b" exceeds the declared maximum ")
+		return pa_decimal(edit d:, p:, v: as_u64(limit))
+	p=pa_add(edit d:, p:, s: b": expected ")
+	let a=pa_cut(s: PA_KINDS, id: kind, sep: 124)
+	return pa_add(edit d:, p:, s: PA_KINDS.tail(a.offset).take(a.len))
+
+fn pa_scalar(w: Slice[u32], node, kind: u32, edit d: Slice[u8], pos: u32) -> u32:
+	var p=pa_byte(edit d:, p: pos, v: kind)
+	if kind==0:
+		p=pa_word(edit d:, p:, v: w[node+1])
+		return pa_word(edit d:, p:, v: w[node+2])
+	if kind==1: return pa_byte(edit d:, p:, v: w[node+1])
+	if kind==2:
+		p=pa_word(edit d:, p:, v: w[node+2])
+		return pa_copy(edit d:, pos: p, start: w[node+1], n: w[node+2])
+	return p
+
+fn pa_shape(s: Slice[u8], ty, root, start: u32, published: bool, w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var frames: FixedArray[u32, 132]=fixed_new()
+	var top: u32=0
+	var p=pa_byte(edit d:, p: start, v: 0)
+	var id=ty
+	var node=root
+	while true:
+		if p==PA_FULL: return p
+		let r=pa_row(s:, t: 2, i: id)
+		let k=s.read_u32_le(r)
+		let given=w[node]
+		if top>32 or (node!=0 and k!=4 and k!=given):
+			return pa_shape_error(s:, edit d:, frames: frames.as_slice(), top:, kind: k, n: 0, limit: 0)
+		if k==6 or (k==5 and node!=0) or (k==4 and node!=0 and given!=3):
+			var n: u32=1
+			if k==6: n=s.read_u32_le(r+12)
+			if k==5:
+				n=w[node+3]
+				if id<pa_count(s:, t: 21):
+					let limit=s.read_u32_le(pa_row(s:, t: 21, i: id))
+					if limit>0 and n>limit: return pa_shape_error(s:, edit d:, frames: frames.as_slice(), top:, kind: k, n:, limit:)
+			if k!=6 and n!=0 and s.read_u32_le(r+4)==PA_FULL:
+				return pa_shape_error(s:, edit d:, frames: frames.as_slice(), top:, kind: k, n: 0, limit: 0)
+			p=pa_byte(edit d:, p:, v: k+1)
+			if k!=4: p=pa_word(edit d:, p:, v: n)
+			let a=top*4
+			frames[a]=r
+			frames[a+1]=node
+			frames[a+2]=0
+			frames[a+3]=n
+			top+=1
+		else:
+			if node==0 or k==4:
+				p=pa_default(s:, r:, kind: k, edit d:, p:)
+			else:
+				p=pa_scalar(w:, node:, kind: k, edit d:, pos: p)
+		while top!=0:
+			let a=(top-1)*4
+			let j=frames[a+2]
+			if j==frames[a+3]:
+				top-=1
+				continue
+			frames[a+2]=j+1
+			let parent=frames[a]
+			let obj=frames[a+1]
+			let kind=s.read_u32_le(parent)
+			if kind==6:
+				let f=pa_row(s:, t: 3, i: s.read_u32_le(parent+8)+j)
+				id=s.read_u32_le(f+4)
+				let span=pa_str(s:, i: s.read_u32_le(f))
+				let key=s.tail(span.offset).take(span.len)
+				node=0
+				if obj!=0 and not (published and top==1 and pa_eq(a: key, b: PA_SURFACE_HOST_FIELDS)):
+					node=pa_key_lookup(w:, text: d, begin: obj+8, end: w[obj+4], key:)
+			else:
+				id=s.read_u32_le(parent+4)
+				node=obj
+				if kind==5:
+					if j==0: node=obj+8
+					frames[a+1]=w[node+4]
+			break
+		if top==0: break
+	if p==PA_FULL: return p
+	return pa_copy(edit d:, pos: 0, start:, n: p-start)
+
+fn pa_too_large(bytes: u64, edit d: Slice[u8]) -> u32:
+	if d.len==0: return PA_FULL
+	d[0]=1
+	let size=pa_oversize(bytes:, edit d: d.tail_mut(1))
+	if size==PA_FULL: return size
+	return size+1
+
+fn pa_decode(s: Slice[u8], ty: u32, text: Slice[u8], present, published: bool, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(pa_row(s:, t: 2, i: ty))!=6: return pa_add(edit d:, p: 0, s: b"\x01expected a record shape")
+	if w.len<8 or d.len==0: return PA_FULL
+	w[0]=PA_FULL
+	var r=PaReader(at: 0, used: 8, text: 0, error: 0, key: 0)
+	var root: u32=0
+	if present:
+		if as_u64(text.len)>PA_SURFACE_MAX_BYTES:
+			return pa_too_large(bytes: as_u64(text.len), edit d:)
+		let error=pa_parse(s: text, edit r:, edit w:, edit d:)
+		if error!=0: return pa_parse_error(edit d:, r:, error:)
+		if w[8]!=6: return pa_add(edit d:, p: 0, s: b"\x01record: expected JSON object")
+		root=8
+	return pa_shape(s:, ty:, root:, start: r.text, published:, w:, edit d:)
+
+fn pa_answer(s: Slice[u8], i: u32, edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let r=pa_row(s:, t: 4, i:)
+	let id=pa_surface_name(s:, r:)
+	if id==PA_FULL: return pa_add(edit d:, p: 0, s: b"\x02exactSurface takes exactly one string-literal surface name")
+	let span=pa_str(s:, i: id)
+	let name=s.tail(span.offset).take(span.len)
+	let ty=s.read_u32_le(r+4)
+	var p=s.read_u32_le(88)
+	while p<s.len:
+		let key=pa_item(s:, pos: p, id: 0)
+		let value=pa_item(s:, pos: p, id: 1)
+		if pa_eq(a: name, b: s.tail(key.offset).take(key.len)):
+			return pa_decode(s:, ty:, text: s.tail(value.offset).take(value.len), present: true, published: false, edit d:, edit w:)
+		p=value.offset+value.len
+	return pa_decode(s:, ty:, text: b"", present: false, published: false, edit d:, edit w:)
+
+@export_abi
+pub fn pa_surface(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let ty=s.read_u32_le(92)
+	if op==3 and ty>=pa_count(s:, t: 4): return PA_RANGE
+	if op!=3 and ty>=pa_count(s:, t: 2): return PA_RANGE
+	if op==3: return pa_answer(s:, i: ty, edit d:, edit w:)
+	return pa_decode(s:, ty:, text: s.tail(s.read_u32_le(88)), present: op!=0, published: op==2, edit d:, edit w:)

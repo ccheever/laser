@@ -1,0 +1,410 @@
+// Chain control. Words 0..3 are store halves, file and Chain selector,
+// 4 accumulates work, 5..14 hold the current group, 15..24 the replay.
+// A packet descriptor lives only for this read. It borrows the immutable
+// input by physical offset, so a kept copy has no second data allocation.
+const SW_NO_SEGMENT: u32=131105
+const SW_COPY_CONFLICT: u32=131106
+const SW_ORIGIN_UNREACHED: u32=131107
+const SW_BARRIER_WITNESS: u32=131108
+const SW_LOGICAL_BREAK: u32=131109
+const SW_FROZEN_SHORT: u32=131110
+
+fn sw_chain_read(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], at: u64, edit p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if at>=as_u64(b.len): return false
+	var header: FixedArray[u8, 64]=fixed_new()
+	let start=as_u32(at)
+	if not sw_packet_header(b:, start:, lo: c[0], hi: c[1], file: c[2], any: c[3]==3, edit header: header.as_mut_slice(), edit s: p): return false
+	let n=as_u32(p[5])
+	if n>data.len: return false
+	let ok=sw_packet_data(b:, start:, header: header.as_slice(), edit s: p, edit data: data.take_mut(n), lengths: c[3]!=4)
+	c[4]+=p[7]
+	return ok
+
+fn sw_chain_is(b: Slice[u8], pos, tag, origin: u64, host: bool) -> bool:
+	facets no_gc, fuel
+	if pos+64>as_u64(b.len): return false
+	let h=b.tail(as_u32(pos))
+	if as_u64(sw_packet_tag(h))!=tag or sw_u64_at(b: h, pos: 40)!=origin: return false
+	return (sw_u64_at(b: h, pos: 48)==SW_LIMIT)==host
+
+fn sw_chain_matches(p: Slice[u64], tag, origin, session: u64, known: bool) -> bool:
+	return p[1]==tag and p[3]==origin and (not known or p[2]==session)
+
+fn sw_chain_host_id(b: Slice[u8], p: Slice[u64], named, replica: u64) -> bool:
+	if p[4]!=SW_LIMIT or p[3]>named: return false
+	let pos=as_u32(p[0])
+	if as_u64(b[pos+1])!=replica: return false
+	return sw_u64_at(b:, pos: pos+8)==named and sw_u64_at(b:, pos: pos+16)==named-p[3]
+
+// Cache hits can reconstruct all packet fields from the authenticated
+// header. Cache entries are keyed by both primary unit and group place.
+fn sw_chain_cached(b: Slice[u8], addr: u64, edit p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if addr<2: return false
+	let pos=as_u32(addr-2)
+	p[0]=as_u64(pos+64)
+	p[1]=as_u64(sw_packet_tag(b.tail(pos)))
+	p[2]=sw_u64_at(b:, pos: pos+32)
+	p[3]=sw_u64_at(b:, pos: pos+40)
+	p[4]=SW_LIMIT
+	p[5]=68
+	p[6]=as_u64(pos+4096)
+	return true
+
+fn sw_chain_host(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], named, tag: u64, edit p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if named>=as_u64(b.len): return false
+	let slot=as_u32(named/4096)*2
+	if cache[slot]==c[5]+1: return sw_chain_cached(b:, addr: cache[slot+1], edit p:)
+	cache[slot]=c[5]+1
+	cache[slot+1]=1
+	for i in 0..<2:
+		let at=named+as_u64(i)*4096
+		if not sw_chain_is(b:, pos: at, tag:, origin: c[6], host: true): continue
+		if not sw_chain_read(b:, edit c:, edit data:, at:, edit p:): continue
+		if sw_chain_host_id(b:, p:, named:, replica: as_u64(i)):
+			cache[slot+1]=at+2
+			return true
+	return false
+
+fn sw_chain_item(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], base, offset, session: u64, known: bool, edit p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let place=c[5]
+	let origin=c[6]
+	var tag: u64=2
+	if offset==0 and place==origin: tag=1
+	let pos=base+offset
+	if pos>=as_u64(b.len): return false
+	let inside=offset==0 and place!=origin
+	if not inside and (pos%4096!=0 or sw_chain_is(b:, pos:, tag:, origin:, host: false)):
+		if sw_chain_read(b:, edit c:, edit data:, at: pos, edit p:):
+			if p[4]!=SW_LIMIT and sw_chain_matches(p:, tag:, origin:, session:, known:):
+				p[7]=p[6]-base
+				return true
+	let unit=sw_boundary(pos)
+	var padding=unit
+	if base!=place: padding+=8192
+	if padding>as_u64(b.len): return false
+	if not sw_zero(b:, pos: as_u32(pos), end: as_u32(padding)): return false
+	let named=place+(unit-base)
+	if not sw_chain_host(b:, edit c:, edit data:, edit cache:, named:, tag:, edit p:): return false
+	p[7]=unit-base+8192
+	return sw_chain_matches(p:, tag:, origin:, session:, known:)
+
+fn sw_chain_keep(edit dst: Slice[u64], p: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<8:
+		dst[i]=p[i]
+	return true
+
+fn sw_chain_probe(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], edit kept: Slice[u64], base: u64) -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64, 8]=fixed_new()
+	var known=c[7]!=0
+	var session=c[8]
+	var offset: u64=0
+	var used: u32=0
+	while sw_chain_item(b:, edit c:, edit data:, edit cache:, base:, offset:, session:, known:, edit p: p.as_mut_slice()):
+		known=true
+		session=p[2]
+		offset=p[7]
+		if used+8<=kept.len:
+			let saved=sw_chain_keep(edit dst: kept.tail_mut(used), p: p.as_slice())
+			used+=8
+	if offset==0: return false
+	if sw_boundary(c[5]+offset)+(c[5]-c[6])!=base: return false
+	c[7]=1
+	c[8]=session
+	c[9]=base
+	if c[3]!=5: c[10]=as_u64(used)
+	return true
+
+// Equal frames lie at the same offset within their units. Their data
+// spans contain the same continuation words. Host packets point back
+// to one authenticated primary or replica, even in a group copy.
+fn sw_chain_same(b: Slice[u8], one, two: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if one[4]!=two[4] or one[5]!=two[5]: return false
+	if one[0]==two[0]: return true
+	let n=as_u32(one[6]-one[0])
+	if two[6]-two[0]!=as_u64(n): return false
+	return sa_compare(a: b.tail(as_u32(one[0])).take(n), b: b.tail(as_u32(two[0])).take(n))==0
+
+fn sw_chain_store(edit rows: Slice[u64], i: u32, p: Slice[u64], opens: bool) -> bool:
+	if i>=rows.len/4: return false
+	let pos=4*i
+	rows[pos]=p[0]
+	rows[pos+1]=p[4]
+	rows[pos+2]=p[5]
+	rows[pos+3]=0
+	if opens: rows[pos+3]=1
+	return true
+
+fn sw_chain_next(edit c: Slice[u64], offset: u64, equal: bool) -> u32:
+	let at=sw_boundary(c[5]+offset)
+	let span=c[5]+offset-c[6]
+	let named=at+(c[5]-c[6])
+	c[12]=1
+	if span<=65536:
+		if c[9]!=0 and c[9]<named: return SW_COPY_CONFLICT
+		c[11]=sw_boundary(at+span)
+		if not equal or c[9]!=named: c[12]=0
+	else:
+		if c[9]!=0: return SW_COPY_CONFLICT
+		c[11]=at
+	return 1
+
+fn sw_chain_pair(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], kept: Slice[u64], edit rows: Slice[u64], primary: Slice[u64], present: bool) -> u32:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 8]=fixed_new()
+	var d: FixedArray[u64, 8]=fixed_new()
+	let place=c[5]
+	let base=c[9]
+	let session=c[8]
+	var equal=true
+	var offset: u64=0
+	var index: u32=0
+	var reading=true
+	while reading:
+		var one=false
+		if offset==0 and present:
+			one=sw_chain_keep(edit dst: a.as_mut_slice(), p: primary)
+		else:
+			one=sw_chain_item(b:, edit c:, edit data:, edit cache:, base: place, offset:, session:, known: true, edit p: a.as_mut_slice())
+		var two=false
+		if base!=0:
+			if as_u64(index)<c[10]:
+				two=sw_chain_keep(edit dst: d.as_mut_slice(), p: kept.tail(index))
+				index+=8
+			else:
+				two=sw_chain_item(b:, edit c:, edit data:, edit cache:, base:, offset:, session:, known: true, edit p: d.as_mut_slice())
+		if not one and not two: break
+		if one and two:
+			if not sw_chain_same(b:, one: a.as_slice(), two: d.as_slice()): return SW_COPY_CONFLICT
+		else:
+			equal=false
+		if not one:
+			let use_copy=sw_chain_keep(edit dst: a.as_mut_slice(), p: d.as_slice())
+		if not sw_chain_store(edit rows:, i: as_u32(c[13]), p: a.as_slice(), opens: offset==0): return SW_NONE
+		c[13]+=1
+		offset=a[7]
+	return sw_chain_next(edit c:, offset:, equal:)
+
+fn sw_chain_group(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], edit kept: Slice[u64], edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var first: FixedArray[u64, 8]=fixed_new()
+	let place=c[5]
+	let known=c[7]!=0
+	let session=c[8]
+	c[9]=0
+	c[10]=0
+	var present=false
+	if c[14]!=0:
+		present=sw_chain_cached(b:, addr: c[14], edit p: first.as_mut_slice())
+		let slot=as_u32(place/4096)*2
+		cache[slot]=place+1
+		cache[slot+1]=c[14]
+		c[14]=0
+		first[7]=8192
+	else:
+		present=sw_chain_item(b:, edit c:, edit data:, edit cache:, base: place, offset: 0, session:, known:, edit p: first.as_mut_slice())
+	if present:
+		c[7]=1
+		c[8]=first[2]
+	for i in 1..<17:
+		let base=place+as_u64(i)*4096
+		if base>=as_u64(b.len): break
+		if sw_chain_probe(b:, edit c:, edit data:, edit cache:, edit kept:, base:): break
+	if not present and c[9]==0: return 0
+	return sw_chain_pair(b:, edit c:, edit data:, edit cache:, kept:, edit rows:, primary: first.as_slice(), present:)
+
+fn sw_chain_named(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], from_pos: u64) -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<2:
+		let at=from_pos+as_u64(i)*4096
+		if not sw_chain_read(b:, edit c:, edit data:, at:, edit p: p.as_mut_slice()): continue
+		if not sw_chain_host_id(b:, p: p.as_slice(), named: from_pos, replica: as_u64(i)): continue
+		if (p[3]==from_pos)!=(p[1]==1): continue
+		c[6]=p[3]
+		c[14]=at+2
+		c[23]=from_pos
+		return true
+	return false
+
+fn sw_chain_origin(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], edit kept: Slice[u64], edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let addr=c[14]
+	let place=c[5]
+	c[5]=c[6]
+	c[14]=0
+	let status=sw_chain_group(b:, edit c:, edit data:, edit cache:, edit kept:, edit rows:)
+	if status>1: return status
+	let count=as_u32(c[13])
+	c[5]=place
+	c[14]=addr
+	c[13]=0
+	c[7]=0
+	c[8]=0
+	for i in 0..<count:
+		if rows[4*i+1]!=SW_LIMIT: continue
+		let at=as_u32(rows[4*i])
+		if sw_u64_at(b:, pos: at+8)==place: return 0
+	return SW_ORIGIN_UNREACHED
+
+fn sw_chain_floor(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64, 8]=fixed_new()
+	let place=c[5]
+	for i in 0..<2:
+		let at=place+as_u64(i)*4096
+		if sw_chain_read(b:, edit c:, edit data:, at:, edit p: p.as_mut_slice()):
+			return p[1]==3 and p[3]==place and p[2]==c[8] and p[4]==c[16]
+	return false
+
+fn sw_chain_records(b: Slice[u8], edit c: Slice[u64], rows: Slice[u64], first: u32) -> u32:
+	facets no_gc, fuel
+	let end=as_u32(c[13])
+	for i in first..<end:
+		let logical=rows[4*i+1]
+		if logical==SW_LIMIT:
+			if c[15]==0:
+				let at=as_u32(rows[4*i])
+				c[24]=sw_u64_at(b:, pos: at+8)
+			c[15]+=1
+			c[16]=4096
+			continue
+		if c[15]==0: return SW_NO_SEGMENT
+		if logical!=c[16] and (i!=first or logical!=sw_boundary(c[16])): return SW_LOGICAL_BREAK
+		c[16]=logical+rows[4*i+2]
+	if c[23]!=SW_LIMIT and (c[15]==0 or c[24]!=c[23]): return SW_NO_SEGMENT
+	return 0
+
+fn sw_chain_tail(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], until: u64) -> u32:
+	facets no_gc, fuel
+	let place=c[5]
+	if until!=SW_LIMIT and place!=until: return SW_FROZEN_SHORT
+	if place>=as_u64(b.len) or sw_zero(b:, pos: as_u32(place), end: b.len):
+		c[22]=1
+		if c[17]==0 and c[21]!=0 and c[19]!=0 and c[15]>0: c[25]=1
+		return 0
+	if c[3]==2 or until!=SW_LIMIT: return 0
+	var at=place
+	var p: FixedArray[u64, 8]=fixed_new()
+	while at<as_u64(b.len):
+		if sw_chain_read(b:, edit c:, edit data:, at:, edit p: p.as_mut_slice()):
+			if p[1]!=2 and p[3]==at and (c[17]!=0 or p[2]==c[8]): return SW_BARRIER_WITNESS
+		at+=4096
+	return 0
+
+fn sw_chain_walk(b: Slice[u8], edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], edit kept: Slice[u64], edit rows: Slice[u64], until: u64) -> u32:
+	facets no_gc, fuel
+	while c[5]<until:
+		c[7]=1
+		if c[17]!=0 or c[3]==1: c[7]=0
+		let first=as_u32(c[13])
+		let found=sw_chain_group(b:, edit c:, edit data:, edit cache:, edit kept:, edit rows:)
+		if found>1: return found
+		if found==1:
+			if c[19]==0: return SW_BARRIER_WITNESS
+			let valid=sw_chain_records(b:, edit c:, rows:, first:)
+			if valid!=0: return valid
+			c[17]=0
+			c[18]=1
+			c[19]=c[12]
+			c[5]=c[11]
+			c[6]=c[5]
+			c[21]=c[9]
+			continue
+		if c[23]!=SW_LIMIT and c[15]==0: return SW_NO_SEGMENT
+		if c[18]==0 or not sw_chain_floor(b:, edit c:, edit data:): break
+		if c[19]==0: return SW_BARRIER_WITNESS
+		c[5]+=8192
+		c[6]=c[5]
+		c[17]=1
+		c[18]=0
+		if c[20]==0: c[20]=c[5]
+	return sw_chain_tail(b:, edit c:, edit data:, until:)
+
+// Each nonempty frame spends at least 65 physical bytes. A retained
+// copy spans at most 16 units. Cache entries are two words per unit.
+@export_abi
+pub fn sw_chain_size(length, field: u32) -> u32:
+	if field==0:
+		if length>5242880: return 5242880
+		return length
+	if field==1: return 2*(length/4096+1)
+	let frames=length/65+1
+	if field==2:
+		if frames>1024: return 8192
+		return 8*frames
+	return 4*frames
+
+// Modes are Sound, SessionAnywhere, NoWitness, ForeignFrames,
+// AnyLength, CopyTwice and FromOrigin in source order. The result is
+// publishable only on zero. Discard all arenas on refusal.
+@export_abi
+pub fn sw_replay_by(b: Slice[u8], lo, hi, file, from_pos, until: u64, mode: u32, edit c: Slice[u64], edit data: Slice[u8], edit cache: Slice[u64], edit kept: Slice[u64], edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if c.len!=26 or mode>6 or from_pos>4294967295: return SW_NONE
+	for i in 0..<26:
+		c[i]=0
+	if b.len>=4096: c[4]=4092
+	let valid=sw_log_view(b:, lo:, hi:, file:)
+	if valid!=0: return valid
+	if data.len<sw_chain_size(length: b.len, field: 0) or cache.len<sw_chain_size(length: b.len, field: 1): return SW_NONE
+	if kept.len<sw_chain_size(length: b.len, field: 2) or rows.len<sw_chain_size(length: b.len, field: 3): return SW_NONE
+	for i in 0..<cache.len:
+		cache[i]=0
+	c[0]=lo
+	c[1]=hi
+	c[2]=file
+	c[3]=as_u64(mode)
+	c[5]=from_pos
+	c[6]=from_pos
+	c[17]=1
+	c[19]=1
+	c[23]=SW_LIMIT
+	let named=sw_chain_named(b:, edit c:, edit data:, from_pos:)
+	if named and mode==6 and c[6]<from_pos:
+		let status=sw_chain_origin(b:, edit c:, edit data:, edit cache:, edit kept:, edit rows:)
+		if status!=0: return status
+	return sw_chain_walk(b:, edit c:, edit data:, edit cache:, edit kept:, edit rows:, until:)
+
+// Project one descriptor after validation. The first two words of the
+// segment result name the engine log and the physical primary. Record
+// views omit only the outer framing, preserving inner continuation.
+@export_abi
+pub fn sw_chain_segment(b: Slice[u8], row: Slice[u64], edit head: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if row.len<4 or head.len!=2 or dst.len!=4096 or row[1]!=SW_LIMIT: return false
+	if row[0]>as_u64(b.len): return false
+	let at=as_u32(row[0])
+	if b.len-at<68: return false
+	head[0]=as_u64(b.read_u32_le(at+24))
+	head[1]=sw_u64_at(b:, pos: at+8)
+	let end=sa_copy(edit dst:, pos: 0, src: b.tail(at+32).take(36))
+	return sw_clear(edit dst:, pos: end, end: 4096)
+
+@export_abi
+pub fn sw_chain_record(b: Slice[u8], row: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if row.len<4 or row[1]==SW_LIMIT or row[0]>as_u64(b.len) or row[2]>as_u64(dst.len): return false
+	let gap=dst.len-as_u32(row[2])
+	let pad=sw_clear(edit dst:, pos: 0, end: gap)
+	return sw_packet_take(b:, start: 0, at: as_u32(row[0]), edit dst: dst.tail_mut(gap))!=SW_NONE
+
+// A record projection walks the public segment list in order. The
+// caller supplies the length of the requested segment's record loan.
+@export_abi
+pub fn sw_chain_cursor(edit cursor: Slice[u32], count, length: u32) -> u32:
+	if cursor.len!=3 or cursor[0]>=count: return 0
+	if cursor[1]==length:
+		cursor[0]+=1
+		cursor[1]=0
+		if cursor[0]==count: return 0
+		return 1
+	cursor[2]=cursor[1]
+	cursor[1]+=1
+	return 2

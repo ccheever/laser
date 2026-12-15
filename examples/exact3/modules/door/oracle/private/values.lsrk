@@ -1,0 +1,27 @@
+// Fields on unrelated types cannot affect a shape's validation. Optional
+// arguments permit omission and explicit null, but still check non-null.
+@export_abi
+pub fn test_optional_arguments() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	let result=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	let ty=door_put(edit r:,v: door_row(t: 71,a: 1,b: 0))
+	let shape=door_put(edit r:,v: door_row(t: 77,a: 11,b: 17))
+	var named=door_row(t: 71,a: 9,b: 0)
+	named.e=17
+	named.f=11
+	let spec=door_put(edit r:,v: named)
+	var obj=door_row(t: 73,a: 0,b: 0)
+	obj.c=7
+	let args=door_put(edit r:,v: obj)
+	var other=door_row(t: 72,a: 77,b: 88)
+	other.c=as_u64(ty)
+	let required=door_put(edit r:,v: other)
+	if door_validate(edit r:,ty: as_u64(spec),value: as_u64(args),field: 10)!=0: return false
+	other.d=1
+	r[required]=other
+	if door_arguments(edit r:,operation: 77,args: as_u64(args))!=0: return false
+	let at=door_put(edit r:,v: door_row(t: 73,a: as_u64(args),b: 88))
+	if door_arguments(edit r:,operation: 77,args: as_u64(args))!=0: return false
+	r[at].c=7
+	return door_arguments(edit r:,operation: 77,args: as_u64(args))==5

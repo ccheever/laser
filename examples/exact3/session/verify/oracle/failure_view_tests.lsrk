@@ -1,0 +1,47 @@
+@export_abi
+pub fn test_vfy_release_and_read() -> bool:
+  for t in 1..<4:
+    if vfy_read(kind: t, completion: 0)!=1: return false
+    if vfy_read(kind: t, completion: 2)!=4: return false
+    let req=vfy_read(kind: t, completion: 1)
+    if t==3 and req!=3: return false
+    if t!=3 and req!=2: return false
+    let first=vfy_release(kind: t, supplied: false, pending: false)
+    if t==1 and first!=4: return false
+    if t!=1 and first!=t: return false
+    if vfy_release(kind: t, supplied: true, pending: false)!=t: return false
+    let tail=vfy_release(kind: t, supplied: true, pending: true)
+    if t==1 and tail!=2: return false
+    if t!=1 and tail!=t: return false
+  return true
+
+@export_abi
+pub fn test_vfy_lookup_sequence() -> bool:
+  if vfy_target(resources: 0, mutations: 0, row: 0, mutation: false, supplied: false, name: b"", actual: b"")!=0: return false
+  if vfy_target(resources: 0, mutations: 1, row: 0, mutation: false, supplied: false, name: b"", actual: b"")!=3: return false
+  if vfy_target(resources: 1, mutations: 1, row: 0, mutation: false, supplied: false, name: b"", actual: b"")!=1: return false
+  if vfy_target(resources: 1, mutations: 1, row: 1, mutation: false, supplied: true, name: b"feed", actual: b"feedx")!=3: return false
+  if vfy_target(resources: 1, mutations: 1, row: 1, mutation: false, supplied: true, name: b"feed", actual: b"feed")!=5: return false
+  if vfy_target(resources: 2, mutations: 0, row: 1, mutation: false, supplied: true, name: b"feed", actual: b"fuel")!=1: return false
+  if vfy_target(resources: 2, mutations: 0, row: 2, mutation: false, supplied: true, name: b"feed", actual: b"fuel")!=0: return false
+  if vfy_target(resources: 2, mutations: 2, row: 1, mutation: true, supplied: true, name: b"feed", actual: b"fuel")!=3: return false
+  if vfy_target(resources: 2, mutations: 2, row: 2, mutation: true, supplied: true, name: b"feed", actual: b"fuel")!=0: return false
+  return vfy_target(resources: 2, mutations: 2, row: 2, mutation: true, supplied: true, name: b"feed", actual: b"feed")==7
+
+@export_abi
+pub fn test_vfy_witness_sequence() -> bool:
+  for x in 0..<32:
+    let literal=(x&1)!=0
+    let when_arm=(x&2)!=0
+    let first=(x&4)!=0
+    let shared=(x&8)!=0
+    let positive=(x&16)!=0
+    for s in 0..<4:
+      var expected: u32=0
+      if literal and s==0: expected=1
+      if (x&7)==7:
+        if s==1: expected=2
+        if s==2 and shared: expected=3
+        if s>1 and positive: expected=4
+      if vfy_witness(step: s, literal:, conditional: when_arm, first:, shared:, positive:)!=expected: return false
+  return true

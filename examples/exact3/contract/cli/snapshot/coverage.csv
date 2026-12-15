@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/snapshot.rs,330,src,untouched,0,,snapshot
+contract/cli/src/snapshot/activities.rs,429,src,untouched,0,,snapshot
+contract/cli/src/snapshot/activity_tests.rs,468,test,untouched,0,,snapshot
+contract/cli/src/snapshot/entry.rs,1192,src,untouched,0,,snapshot
+contract/cli/src/snapshot/inline.rs,70,src,untouched,0,,snapshot
+contract/cli/src/snapshot/paragraphs.rs,149,src,untouched,0,,snapshot
+contract/cli/src/snapshot/publication_tests.rs,75,test,untouched,0,,snapshot
+contract/cli/src/snapshot/refresh.rs,266,src,untouched,0,,snapshot
+contract/cli/src/snapshot/tests.rs,1487,test,untouched,0,,snapshot
+contract/cli/src/snapshot/values.rs,362,src,untouched,0,,snapshot

@@ -1,0 +1,67 @@
+// Saturation is appropriate only on the session clock boundary.
+// Keep the full Duration until the next submission slot is known.
+const GN_SECOND: u64=1000000000
+@export_abi
+pub fn gn_world_nanos(sec: u64, sub: u32) -> u64:
+	let max: u64=~0
+	if sec>(max-as_u64(sub))/GN_SECOND: return max
+	return sec*GN_SECOND+as_u64(sub)
+
+fn gn_later(a, b: GnDuration) -> bool:
+	return a.seconds>b.seconds or (a.seconds==b.seconds and a.nanos>b.nanos)
+
+fn gn_minus(a, b: GnDuration) -> GnDuration:
+	let delta=a.seconds-b.seconds
+	if a.nanos<b.nanos:
+		return GnDuration(seconds: delta-1, nanos: a.nanos+1000000000-b.nanos)
+	return GnDuration(seconds: delta, nanos: a.nanos-b.nanos)
+
+fn gn_plus(a, b: GnDuration) -> GnDuration:
+	let max: u64=~0
+	let sum=a.nanos+b.nanos
+	let carry=as_u64(sum/1000000000)
+	if b.seconds>max-a.seconds or carry>max-a.seconds-b.seconds:
+		return GnDuration(seconds: max, nanos: 999999999)
+	return GnDuration(seconds: a.seconds+b.seconds+carry, nanos: sum%1000000000)
+
+fn gn_future(last, now, period: GnDuration) -> GnDuration:
+	facets fuel
+	if gn_later(a: last, b: now): return last
+	var step=period
+	if step.seconds==0 and step.nanos==0: step.nanos=1
+	var rem=gn_minus(a: now, b: last)
+	// Subtract whole periods in powers of two. A double is representable
+	// exactly when its half fits in the space left after one subtraction.
+	// A Duration in nanoseconds has at most 94 significant bits.
+	for outer in 0..<94:
+		if gn_later(a: step, b: rem): break
+		var d=step
+		var left=gn_minus(a: rem, b: d)
+		for inner in 0..<94:
+			if gn_later(a: d, b: left): break
+			d=gn_plus(a: d, b: d)
+			left=gn_minus(a: rem, b: d)
+		rem=left
+	return gn_plus(a: now, b: gn_minus(a: step, b: rem))
+
+@export_abi
+pub fn gn_world_deadline(have: bool, ls: u64, ln: u32, ns: u64, nn: u32, ps: u64, pn: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len<2 or ln>=1000000000 or nn>=1000000000 or pn>=1000000000: return false
+	let now=GnDuration(seconds: ns, nanos: nn)
+	let period=GnDuration(seconds: ps, nanos: pn)
+	var deadline=gn_plus(a: now, b: period)
+	if have:
+		deadline=gn_future(last: GnDuration(seconds: ls, nanos: ln), now:, period:)
+	dst[0]=deadline.seconds
+	dst[1]=as_u64(deadline.nanos)
+	return true
+
+@export_abi
+pub fn gn_side_period(millihertz: u32) -> u64:
+	if millihertz==0: return 0
+	return 1000000000000/as_u64(millihertz)
+
+@export_abi
+pub fn gn_metal_restart(have: bool, elapsed_seconds: u64) -> bool:
+	return not have or elapsed_seconds>=1

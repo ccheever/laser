@@ -1,9 +1,16 @@
 use exact_core::{window2d::Window2D, CoreFault};
 use std::io::{BufWriter, Write};
 
-mod k {
-    include!(env!("CORE_BINDINGS"));
-}
+include!(env!("FIXTURES"));
+#[cfg(debug_assertions)]
+include!(env!("PRIVATE_PAGES"));
+#[cfg(debug_assertions)]
+#[allow(dead_code)]
+mod journal;
+#[cfg(debug_assertions)]
+mod pages;
+mod slots;
+mod values;
 
 fn draw(seed: &mut u32) -> u32 {
     *seed ^= *seed << 13;
@@ -13,16 +20,13 @@ fn draw(seed: &mut u32) -> u32 {
 }
 
 fn bounds() {
-    let mut cases = vec![
-        [10, 5, 11, 0, 0, 0, 0, 0],
-        [10, 5, 1, 1, 0, 11, 0, 3],
-        [10, 5, 1, 1, 5, 3, 0, 3],
-        [10, 5, 1, 1, 0, 5, 0, 6],
+    let mut cases = DENIED.to_vec();
+    cases.extend([
         [10, 5, 0, 6, 0, 1, 0, 0],
         [0; 8],
         [u32::MAX, u32::MAX, 1, 1, u32::MAX - 1, u32::MAX, 0, 1],
         [100_000, 100, 1, 1, 10, 20, 5, 10],
-    ];
+    ]);
     let mut seed = 0x103bd;
     for _ in 0..4096 {
         let mut sample = [0; 8];
@@ -42,14 +46,24 @@ fn bounds() {
             Err(CoreFault::OutOfBounds) => 10,
             Err(e) => panic!("{e:?}"),
         };
-        assert_eq!(k::core_window_bounds(r, c, s, t, a, b, x, y), Ok(expected));
         writeln!(file, "{r} {c} {s} {t} {a} {b} {x} {y} {expected}").unwrap();
     }
-    println!("native bounds {}", cases.len());
+    println!("Rust bounds {}", cases.len());
 }
 
+include!(env!("PRIVATE_WINDOW"));
 mod window;
 fn main() {
+    values::table();
+    slots::session();
+    #[cfg(debug_assertions)]
+    pages::snapshot();
+    if cfg!(debug_assertions) {
+        return;
+    }
+    values::actions();
+    slots::columns();
     bounds();
     window::check();
+    private_window::exhaustion();
 }

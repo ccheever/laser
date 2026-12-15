@@ -26,8 +26,8 @@ impl<'a> PilotState<'a> {
                 let idx = self.eval_int_traced(index, f, env)?;
                 let w = *width as i128;
                 let op_name = if *width == 32 { "v256_load_u" } else { "v128_load_u" };
-                let out_val = match &env[slice.0 as usize] {
-                    Val::Bytes(b) => {
+                let out_val = match env[slice.0 as usize].bytes() {
+                    Some(b) => {
                         let end = idx.checked_add(w).unwrap_or(i128::MAX);
                         if idx < 0 || end > b.len() as i128 {
                             self.last_trap_site = Some(*site_id);
@@ -112,16 +112,16 @@ impl<'a> PilotState<'a> {
                         elem_bytes,
                     } => {
                         let next_len = items.len() + 1;
-                        if next_len > (i32::MAX as usize)
-                            || (*budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes)
-                        {
-                            new_arena_len = Some(items.len() as i128);
-                            false
-                        } else {
+                        let ok = next_len <= i32::MAX as usize
+                            && next_len.checked_mul(*elem_bytes).is_some_and(|need| {
+                                *budget_bytes == 0 || need <= *budget_bytes
+                            })
+                            && items.try_reserve(1).is_ok();
+                        if ok {
                             items.push(v);
-                            new_arena_len = Some(items.len() as i128);
-                            true
                         }
+                        new_arena_len = Some(items.len() as i128);
+                        ok
                     }
                     _ => false,
                 };

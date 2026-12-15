@@ -1,0 +1,379 @@
+// A borrowed view of Plan's string, slot, derive, component-arm and
+// view sections. Nodes precede component uses. Their nine words are
+// parent, order, arm, node type, binding start/count, handler start/count
+// and either a component name or NONE. Binding triples keep raw bytecode.
+const SS_NONE: u64=0xffffffffffffffff
+const SS_NO_PARENT: u32=0xffffffff
+
+fn ss_plan_check(s: Slice[u8],p: Slice[u64]) -> u32:
+	if p.len<6 or p[0]!=6: return 7
+	for i in 0..<5:
+		if p[i]>p[i+1] or p[i+1]>as_u64(p.len): return 7
+	let end=as_u32(p[3])
+	for i in 6..<end:
+		if not sw_utf8(b: s,s: p[i]): return 7
+	if (p[5]-p[4])%9!=0: return 7
+	let count=as_u32(p[5]-p[4])/9
+	for i in 0..<count:
+		let a=as_u32(p[4])+9*i
+		if p[a+8]!=SS_NONE:
+			if not sw_utf8(b: s,s: p[a+8]): return 7
+			continue
+		let len=as_u64(p.len)
+		if p[a+4]>len or p[a+5]>len or p[a+6]>len or p[a+7]>len: return 7
+		if p[a+4]+p[a+5]*3>len or p[a+6]+p[a+7]>len: return 7
+		let b=as_u32(p[a+5])
+		for j in 0..<b:
+			if not sw_fits(b: s,s: p[as_u32(p[a+4])+3*j+2]): return 7
+		let h=as_u32(p[a+7])
+		for j in 0..<h:
+			if not sw_utf8(b: s,s: p[as_u32(p[a+6])+j]): return 7
+	return 0
+
+fn ss_prop(p: Slice[u64],a,id: u32) -> u64:
+	let n=as_u32(p[a+5])
+	for j in 0..<n:
+		let pos=as_u32(p[a+4])+3*j
+		if p[pos]==0 and p[pos+1]==as_u64(id): return p[pos+2]
+	return SS_NONE
+
+fn ss_symbol(s: Slice[u8],p: Slice[u64],code: u64,dynamic: bool) -> u64:
+	if sw_len(code)!=6: return SS_NONE
+	let at=as_u32(code)
+	if s[at+5]!=40: return SS_NONE
+	let tag=s[at]
+	var section: u32=0
+	if dynamic:
+		if tag!=6 and tag!=7: return SS_NONE
+		section=as_u32(tag)-5
+	else if tag!=2: return SS_NONE
+	var c=SwIO(p: at+1,err: 0)
+	let index=sw_read(b: s,edit c:,n: 4)+p[section]
+	if index>=p[section+1]: return SS_NONE
+	let name=p[as_u32(index)]
+	if dynamic and sw_len(name)==0: return SS_NONE
+	return name
+
+fn ss_literal(s: Slice[u8],p: Slice[u64],a,id: u32) -> u64:
+	return ss_symbol(s:,p:,code: ss_prop(p:,a:,id:),dynamic: false)
+
+fn ss_match(s: Slice[u8],span: u64,word: Slice[u8],fold: bool) -> bool:
+	if sw_len(span)!=word.len: return false
+	return ss_equal_tail(a: s.tail(as_u32(span)).take(word.len),b: word,i: 0,j: 0,fold:)
+
+fn ss_append(edit dst: Slice[u8],edit c: SwIO,text: Slice[u8]) -> u64:
+	let start=c.p
+	let _=sw_text(edit b: dst,edit c:,t: text)
+	return sw_span(p: start,n: c.p-start)
+
+fn ss_spacing(x: f64,edit dst: Slice[u8],edit c: SwIO) -> u64:
+	if x<=0.0: return ss_append(edit dst:,edit c:,text: b"none")
+	if x<=4.0: return ss_append(edit dst:,edit c:,text: b"xs")
+	if x<=8.0: return ss_append(edit dst:,edit c:,text: b"sm")
+	if x<=12.0: return ss_append(edit dst:,edit c:,text: b"md")
+	if x<=16.0: return ss_append(edit dst:,edit c:,text: b"lg")
+	return ss_append(edit dst:,edit c:,text: b"xl")
+
+fn ss_plan_style(s: Slice[u8],p: Slice[u64],a: u32,edit row: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> bool:
+	let n=as_u32(p[a+5])
+	var horizontal=false
+	var direction=false
+	for j in 0..<n:
+		let pos=as_u32(p[a+4])+3*j
+		if p[pos]!=1: continue
+		let id=p[pos+1]
+		let code=p[pos+2]
+		let text=ss_symbol(s:,p:,code:,dynamic: false)
+		if text!=SS_NONE:
+			if id==14 and not direction:
+				horizontal=ss_match(s:,span: text,word: b"row",fold: true) or ss_match(s:,span: text,word: b"row-reverse",fold: true)
+				direction=true
+			if id==47: row[6]=ss_append(edit dst:,edit c:,text: b"card")
+			if id==65 and row[8]==SS_NONE and ss_match(s:,span: text,word: b"bold",fold: true):
+				row[8]=ss_append(edit dst:,edit c:,text: b"strong")
+		let at=as_u32(code)
+		if sw_len(code)!=10 or s[at]!=0 or s[at+9]!=40: continue
+		var cursor=SwIO(p: at+1,err: 0)
+		let x=f64_from_bits(sw_read(b: s,edit c: cursor,n: 8))
+		if id==28 or id==29: row[10]=ss_spacing(x:,edit dst:,edit c:)
+		if id==6: row[9]=ss_spacing(x:,edit dst:,edit c:)
+		if id==64:
+			if x>=20.0: row[8]=ss_append(edit dst:,edit c:,text: b"title")
+			if x<=12.0: row[8]=ss_append(edit dst:,edit c:,text: b"caption")
+		if id==65 and row[8]==SS_NONE and x>=600.0: row[8]=ss_append(edit dst:,edit c:,text: b"strong")
+	return horizontal
+
+// Stable insertion by sibling order. Component definitions stay in the
+// manifest. Encountering any other arm refuses the entire plan.
+fn ss_index_plan(p: Slice[u64],n: u32,edit links: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if links.len/3<=n: return 7
+	let first=as_u32(p[4])
+	let arms_end=as_u32(p[4])
+	let size=n+1
+	for i in 0..<size:
+		links[3*i]=SS_NO_PARENT
+		links[3*i+1]=SS_NO_PARENT
+		links[3*i+2]=0
+	for i in 0..<n:
+		let a=first+i*9
+		if p[a+2]!=SS_NONE:
+			var island=false
+			for j in as_u32(p[3])..<arms_end:
+				if p[j]==p[a+2]: island=true
+			if island: continue
+			links[0]=i
+			return 1
+		if p[a+3]==13 and p[a+8]==SS_NONE: continue
+		var par=n
+		if p[a]!=SS_NONE:
+			if p[a]>=as_u64(n): return 7
+			par=as_u32(p[a])
+		var edge=3*par
+		while links[edge]!=SS_NO_PARENT:
+			let next=links[edge]
+			if p[first+9*next+1]>p[a+1]: break
+			edge=next*3+1
+		links[i*3+1]=links[edge]
+		links[edge]=i
+		links[3*par+2]+=1
+	if links[3*n+2]==0: return 2
+	return 0
+
+fn ss_empty_row(edit row: Slice[u64]) -> unit:
+	for j in 0..<12:
+		row[j]=0
+		if j==3 or j>=6: row[j]=SS_NONE
+
+fn ss_plan_slot(s: Slice[u8],name: u64,index,mode: u32,used: Slice[u64],edit aux: Slice[u8],edit dst: Slice[u8],edit c: SwIO) -> u64:
+	var w=sw_io()
+	if name==SS_NONE:
+		if mode==1:
+			let _=sw_text(edit b: aux,edit c: w,t: b"Island_")
+		else:
+			let _=sw_text(edit b: aux,edit c: w,t: b"deferred_")
+		let _=ss_digits(edit dst: aux,edit c: w,x: as_u64(index))
+	else:
+		let _=sw_copy(edit b: aux,edit c: w,src: s,s: name)
+	if mode==2:
+		let _=base_ascii(edit s: aux.take_mut(w.p),upper: false)
+	if mode==1 or mode==2:
+		let _=sw_text(edit b: aux,edit c: w,t: b"_slot")
+	if w.err!=0:
+		c.err=5
+		return 0
+	return ss_unique(s: aux.take(w.p),mode: 2,used:,edit dst:,edit c:)
+
+fn ss_plan_node(s: Slice[u8],p: Slice[u64],links: Slice[u32],index: u32,used: Slice[u64],edit aux: Slice[u8],edit row: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> u32:
+	facets no_gc, fuel
+	let a=as_u32(p[4])+9*index
+	let _=ss_empty_row(edit row:)
+	let kind=p[a+3]
+	if p[a+8]!=SS_NONE:
+		if p[a+7]!=0: return 3
+		row[0]=128
+		row[3]=ss_plan_slot(s:,name: p[a+8],index:,mode: 2,used:,edit aux:,edit dst:,edit c:)
+		row[4]=p[a+8]
+		return 0
+	let semantic=ss_literal(s:,p:,a:,id: 33)
+	var name=ss_literal(s:,p:,a:,id: 11)
+	if name==SS_NONE: name=ss_literal(s:,p:,a:,id: 44)
+	if ss_match(s:,span: semantic,word: b"component-island",fold: false):
+		row[0]=128
+		row[1]=as_u64(links[3*index+2])
+		row[3]=ss_plan_slot(s:,name:,index:,mode: 1,used:,edit aux:,edit dst:,edit c:)
+		row[4]=name
+		if name==SS_NONE:
+			let start=c.p
+			let _=sw_text(edit b: dst,edit c:,t: b"Island_")
+			let _=ss_digits(edit dst:,edit c:,x: as_u64(index))
+			row[4]=sw_span(p: start,n: c.p-start)
+		return 0
+	let horizontal=ss_plan_style(s:,p:,a:,edit row:,edit dst:,edit c:)
+	let code=ss_prop(p:,a:,id: 0)
+	let text=ss_symbol(s:,p:,code:,dynamic: false)
+	if ss_match(s:,span: semantic,word: b"deferred-slot",fold: false):
+		row[0]=129
+		row[3]=ss_plan_slot(s:,name:,index:,mode: 3,used:,edit aux:,edit dst:,edit c:)
+		row[4]=text
+		if text==SS_NONE: row[4]=ss_append(edit dst:,edit c:,text: b"Loading...")
+		return 0
+	let handlers=as_u32(p[a+7])
+	var action=SS_NONE
+	for i in 0..<handlers:
+		let h=p[as_u32(p[a+6])+i]
+		if sw_len(h)==0: continue
+		if action!=SS_NONE and not sw_same(b: s,a: h,d: action): return 4
+		action=h
+	if kind==6 or kind==8 or (action!=SS_NONE and kind!=1):
+		if action==SS_NONE: return 5
+		var label=text
+		if label==SS_NONE: label=ss_literal(s:,p:,a:,id: 3)
+		var child=links[index*3]
+		while label==SS_NONE and child!=SS_NO_PARENT:
+			let child_at=as_u32(p[4])+9*child
+			if p[child_at+8]==SS_NONE: label=ss_literal(s:,p:,a: child_at,id: 0)
+			child=links[child*3+1]
+		if label==SS_NONE: label=action
+		row[0]=6
+		row[4]=label
+		row[5]=action
+	else if kind==1:
+		row[0]=4
+		if code!=SS_NONE:
+			if text!=SS_NONE:
+				row[4]=text
+			else:
+				let hint=ss_symbol(s:,p:,code:,dynamic: true)
+				if hint==SS_NONE: return 6
+				if name==SS_NONE: name=hint
+				let start=c.p
+				let _=sw_byte(edit b: dst,edit c:,v: 123)
+				let _=sw_copy(edit b: dst,edit c:,src: s,s: hint)
+				let _=sw_byte(edit b: dst,edit c:,v: 125)
+				row[4]=sw_span(p: start,n: c.p-start)
+	else:
+		row[1]=as_u64(links[3*index+2])
+		if horizontal: row[0]=1
+		if ss_match(s:,span: semantic,word: b"card",fold: false): row[0]=2
+		return 0
+	if name!=SS_NONE: row[3]=ss_plan_slot(s:,name:,index:,mode: 0,used:,edit aux:,edit dst:,edit c:)
+	if kind==1 and ss_match(s:,span: semantic,word: b"kpi",fold: false):
+		row[0]=5
+		row[5]=row[4]
+		row[4]=ss_literal(s:,p:,a:,id: 3)
+		if row[4]==SS_NONE: row[4]=row[3]
+		if row[4]==SS_NONE: row[4]=ss_append(edit dst:,edit c:,text: b"Metric")
+	return 0
+
+// Result is byte count in the high word and number of ScreenNode rows
+// in the low word. A zero byte count carries the failure code instead.
+@export_abi
+pub fn ss_compile_plan_to_screen(s: Slice[u8],p: Slice[u64],edit links: Slice[u32],edit names: Slice[u64],edit aux: Slice[u8],edit rows: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if ss_plan_check(s:,p:)!=0: return 7
+	let n=as_u32(p[5]-p[4])/9
+	if rows.len/12<=n or names.len<n: return 7
+	let e=ss_index_plan(p:,n:,edit links:)
+	if e!=0: return as_u64(e)
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: s)
+	let _=sw_byte(edit b: dst,edit c:,v: 0)
+	var count: u32=0
+	var k: u32=0
+	if links[3*n+2]>1:
+		let _=ss_empty_row(edit row: rows)
+		rows[1]=as_u64(links[3*n+2])
+		count=1
+	var node=links[3*n]
+	while node!=SS_NO_PARENT:
+		if count>n: return 7
+		let at=12*count
+		let err=ss_plan_node(s:,p:,links:,index: node,used: names.take(k),edit aux:,edit row: rows.tail_mut(at),edit dst:,edit c:)
+		if err!=0:
+			links[0]=node
+			return as_u64(err)
+		if c.err!=0: return 8
+		if rows[at+3]!=SS_NONE:
+			names[k]=rows[at+3]
+			k+=1
+		count+=1
+		if rows[at+1]!=0:
+			node=links[node*3]
+			continue
+		while links[3*node+1]==SS_NO_PARENT:
+			let up=p[as_u32(p[4])+9*node]
+			if up==SS_NONE: return (as_u64(c.p)<<32)|as_u64(count)
+			node=as_u32(up)
+		node=links[3*node+1]
+	return (as_u64(c.p)<<32)|as_u64(count)
+
+fn ss_use_number(p: Slice[u64],first,index: u32) -> u32:
+	var local=index
+	for j in 0..<index:
+		if p[first+9*j+8]==SS_NONE: local-=1
+	return local
+
+fn ss_conflict(s: Slice[u8],p: Slice[u64],a,n: u32,edit pair: Slice[u64]) -> bool:
+	var left=SS_NONE
+	for i in 0..<n:
+		let name=p[as_u32(p[a+6])+i]
+		if sw_len(name)==0: continue
+		if left!=SS_NONE and not sw_same(b: s,a: name,d: left):
+			pair[0]=left
+			pair[1]=name
+			return true
+		left=name
+	return false
+
+// The lowering pass publishes the offending entry in links[0]. Keep
+// node/use numbering separate just as the two sections of Plan do.
+@export_abi
+pub fn ss_plan_error(code,index: u32,s: Slice[u8],p: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if ss_plan_check(s:,p:)!=0: return 0
+	let first=as_u32(p[4])
+	let n=as_u32(p[5]-p[4])/9
+	if code!=2 and index>=n: return 0
+	var a=first
+	if code!=2: a+=index*9
+	var c=sw_io()
+	var split: u32=0
+	if code==1:
+		let island=p[a+8]!=SS_NONE
+		var local=index
+		if island:
+			let _=sw_text(edit b: dst,edit c:,t: b"component use #")
+			local=ss_use_number(p:,first:,index:)
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b"node #")
+		let _=ss_decimal(edit dst:,edit c:,v: local)
+		let _=sw_text(edit b: dst,edit c:,t: b" belongs to conditional arm #")
+		let _=ss_digits(edit dst:,edit c:,x: p[a+2])
+		let _=sw_text(edit b: dst,edit c:,t: b", which cannot be lowered losslessly into a static X3RS skeleton")
+		split=c.p
+		if island:
+			let _=sw_text(edit b: dst,edit c:,t: b"move conditional rendering inside the Client ComponentDef island")
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b"extract conditional state into a named server slot or Client ComponentDef island")
+	else if code==2:
+		let _=sw_text(edit b: dst,edit c:,t: b"compiled .contract plan produced zero visible view nodes")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"declare at least one view element in the root component")
+	else if code==3 and p[a+8]!=SS_NONE:
+		let _=sw_text(edit b: dst,edit c:,t: b"component island '")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: p[a+8])
+		let _=sw_text(edit b: dst,edit c:,t: b"' call passes ")
+		let _=ss_digits(edit dst:,edit c:,x: p[a+7])
+		let _=sw_text(edit b: dst,edit c:,t: b" argument(s), which X3RS island refs cannot carry without dropping props")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"declare zero-argument Client Island '")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: p[a+8])
+		let _=sw_text(edit b: dst,edit c:,t: b"' or pass dynamic values through named X3RS child slots")
+	else if code==4 and p[a+8]==SS_NONE:
+		var pair: FixedArray[u64,2]=fixed_new()
+		if not ss_conflict(s:,p:,a:,n: as_u32(p[a+7]),edit pair: pair.as_mut_slice()): return 0
+		let left=pair[0]
+		let right=pair[1]
+		let _=sw_text(edit b: dst,edit c:,t: b"node #")
+		let _=ss_decimal(edit dst:,edit c:,v: index)
+		let _=sw_text(edit b: dst,edit c:,t: b" declares multiple distinct action handlers ('")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: left)
+		let _=sw_text(edit b: dst,edit c:,t: b"' and '")
+		let _=sw_copy(edit b: dst,edit c:,src: s,s: right)
+		let _=sw_text(edit b: dst,edit c:,t: b"') which cannot be lowered losslessly to a single X3RS ServerAction")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"bind a single action handler per interactive element")
+	else if code==5:
+		let _=sw_text(edit b: dst,edit c:,t: b"interactive node #")
+		let _=ss_decimal(edit dst:,edit c:,v: index)
+		let _=sw_text(edit b: dst,edit c:,t: b" has no declared action handler and cannot be lowered without synthesizing a fake action name")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"bind on-press to a declared Contract action")
+	else if code==6:
+		let _=sw_text(edit b: dst,edit c:,t: b"text node #")
+		let _=ss_decimal(edit dst:,edit c:,v: index)
+		let _=sw_text(edit b: dst,edit c:,t: b" uses a compound expression that cannot be lowered losslessly to a single literal or named X3RS slot")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"bind text to a string literal or a single state/derive slot")
+	if c.err!=0: return 0
+	return sw_span(p: split,n: c.p)

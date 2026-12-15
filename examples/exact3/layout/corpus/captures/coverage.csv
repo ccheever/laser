@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/corpus/src/browser.rs,393,src,partial,2,browser.lsrk parse.lsrk,K indexes and decodes frame JSON and checks type and arity and value and field precedence. The host still spawns Bun and uses serde_json for the outer message and computed values and serializing the supplied Value.
+layout/corpus/src/captures.rs,513,src,partial,2,captures.lsrk parse.lsrk store.lsrk,K owns frame parsing and rendering and error text and digest primitives and generation pairing and rotation selection. Rust retains paths and file operations and the per-seed row loop and browser batches and drift reporting and the clock.
+layout/corpus/src/captures_tests.rs,214,test,partial,2,oracle/overlay.py oracle/native.rs,Six offline tests exercised via the adapter. The ignored live rotation case needs pinned Chrome and font and remains unclaimed.

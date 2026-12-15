@@ -1,0 +1,78 @@
+// The iterator table is borrowed by depth. Each op 1 acquires one
+// iterator, op 5 releases it. Preserve the first fault while unwinding.
+fn xtc_cache_walk_done(edit j: Slice[u64]) -> u32:
+	if j[2]!=0: return xtc_resolve_request(edit j:, op: 5)
+	j[0]=0
+	return 0
+
+fn xtc_cache_walk_failed(edit j: Slice[u64], tag: u64) -> u32:
+	j[3]=tag
+	return xtc_cache_walk_done(edit j:)
+
+// Op 1 open directory, 2 next entry, 3 symlink metadata, 4 transfer
+// stamp, 5 close, 6 observe modification age, 7 remove stale stage.
+// The result of next is provisional until K requests op 4.
+@export_abi
+pub fn xtc_cache_walk(action: u32, sweep: bool, relative: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<16: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		if sweep: j[4]=1
+		return xtc_resolve_request(edit j:, op: 1)
+	let op=j[0]
+	if op==0: return 255
+	if action==2:
+		if j[3]==0: j[3]=99
+		return xtc_cache_walk_done(edit j:)
+	if action!=1 or reply.len!=11 or reply[0]!=j[1]: return 255
+	if op==5:
+		if j[2]==0: return 255
+		j[2]-=1
+		if j[3]!=0 or j[2]==0: return xtc_cache_walk_done(edit j:)
+		return xtc_resolve_request(edit j:, op: 2)
+	if op==6:
+		if xtc_cache_stale(name: relative, elapsed: reply[2], valid: reply[1]==0):
+			return xtc_resolve_request(edit j:, op: 7)
+		return xtc_resolve_request(edit j:, op: 2)
+	if op==7: return xtc_resolve_request(edit j:, op: 2)
+	if reply[1]!=0: return xtc_cache_walk_failed(edit j:, tag: 1)
+	if op==1:
+		j[2]+=1
+		return xtc_resolve_request(edit j:, op: 2)
+	if op==2:
+		if reply[2]==0: return xtc_resolve_request(edit j:, op: 5)
+		if j[4]!=0: return xtc_resolve_request(edit j:, op: 6)
+		if relative.len==14 and relative.eq_at(0,b".complete.json"): return xtc_resolve_request(edit j:, op: 2)
+		return xtc_resolve_request(edit j:, op: 3)
+	if op==3:
+		let mode=reply[4]&0xf000
+		if mode==0x4000: return xtc_resolve_request(edit j:, op: 1)
+		if base_validate(relative)!=as_u64(relative.len): return xtc_cache_walk_failed(edit j:, tag: 2)
+		if mode!=0x8000: return xtc_cache_walk_failed(edit j:, tag: 3)
+		for i in 0..<8: j[8+i]=reply[3+i]
+		return xtc_resolve_request(edit j:, op: 4)
+	if op==4:
+		j[5]+=1
+		return xtc_resolve_request(edit j:, op: 2)
+	return 255
+
+// Observe the root and marker separately and require a regular marker
+// strictly below eight MiB. Missing or unreadable is distinct from a
+// readable marker whose contents cannot be decoded.
+@export_abi
+pub fn xtc_marker_read(action: u32, edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	if j.len<3: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		return xtc_resolve_request(edit j:, op: 1)
+	if action!=1 or reply.len!=4 or reply[0]!=j[1]: return 255
+	if j[0]==1:
+		if reply[1]!=0 or (reply[2]&0xf000)!=0x4000: return xtc_resolve_finish(edit j:, status: 1)
+		return xtc_resolve_request(edit j:, op: 2)
+	if j[0]==2:
+		if reply[1]!=0 or (reply[2]&0xf000)!=0x8000 or reply[3]>=8388608: return xtc_resolve_finish(edit j:, status: 2)
+		return xtc_resolve_request(edit j:, op: 3)
+	if j[0]!=3: return 255
+	if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 2)
+	return xtc_resolve_finish(edit j:, status: 0)

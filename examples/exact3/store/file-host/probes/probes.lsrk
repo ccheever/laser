@@ -1,0 +1,47 @@
+// One raw byte at a time, with 256 for end of input. Each of the
+// three decimal fields has an initial, plus and digit state.
+// 9 is a pending delete, 10 and 11 accept, 12 rejects.
+@export_abi
+pub fn fh_edit_step(state: u32, symbol: u32, value: u64, number: bool) -> u64:
+	if state==9:
+		if symbol==256: return 10
+		return 12
+	if symbol==256 and state==8: return 11
+	if symbol==45 and state==3: return 9
+	if symbol==58 and (state==2 or state==5): return as_u64(state)+1
+	if symbol==43 and (state==0 or state==3 or state==6): return as_u64(state)+1
+	if symbol<48 or symbol>57: return 12
+	let digit=as_u64(symbol-48)
+	var limit: u64=18446744073709551615
+	var target: u64=8
+	if state<6:
+		limit=8192
+		target=5
+	if state<3:
+		limit=4294967295
+		target=2
+	if value>(limit-digit)/10: return 12
+	if number: return value*10+digit
+	return target
+
+// Restore findings in the original order. Bit 0 is a regressed
+// epoch, 1 lost destroy, 2 lost strict, 3 no prefix, 4 action loss.
+@export_abi
+pub fn fh_ledger_findings(matched: bool, prefix: u64, promised: u64, epoch: u64, recorded: u64, destroyed: u64, strict: u64) -> u32:
+	if matched and prefix>=promised: return 0
+	var flags: u32=0
+	if epoch<recorded: flags=1
+	if not matched: return flags+8
+	if prefix<destroyed: return flags+2
+	if prefix<strict: return flags+4
+	if flags==0: return 16
+	return flags
+
+// 0 reopen, 1 damage, 2 agree, 3 reader disagreement.
+@export_abi
+pub fn fh_guest_compare(reader: bool, host: bool, damage: bool, equal: bool) -> u32:
+	if not host:
+		if not damage: return 0
+		if not reader: return 1
+	if reader and host and equal: return 2
+	return 3

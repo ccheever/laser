@@ -1,0 +1,96 @@
+// The session header holds node count, next serial, clock, stillness,
+// pan identity and tracker, last program ID and recognizer time.
+// Node rows are sorted by ID. Keep declarations even before adoption.
+const WM_HEADER: u32=128
+const WM_ROW: u32=2016
+const WM_PROGRAM: u32=288
+const WM_SLOT: u32=400
+const WM_FIRST: u32=16
+
+fn wm_flag(x: bool) -> u64:
+	if x: return 1
+	return 0
+
+fn wm_f(s: Slice[u64], i: u32) -> f64:
+	return f64_from_bits(s[i])
+
+fn wm_program(s: Slice[u64],i: u32) -> u32:
+	return WM_HEADER+as_u32(s[0])*WM_ROW+i*WM_PROGRAM
+
+fn wm_find(s: Slice[u64], id: u64) -> u32:
+	var lo=0
+	var hi=as_u32(s[0])
+	while lo<hi:
+		let mid=(lo+hi)/2
+		if s[WM_HEADER+mid*WM_ROW]<id: lo=mid+1
+		else: hi=mid
+	return WM_HEADER+lo*WM_ROW
+
+fn wm_slot(node,p: u32) -> u32:
+	return node+WM_FIRST+p*WM_SLOT
+
+fn wm_insert(edit s: Slice[u64], node: u32, id: u64) -> bool:
+	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
+	if s.len-end<WM_ROW: return false
+	var i=end
+	while i>node:
+		i-=1
+		s[i+WM_ROW]=s[i]
+	for j in 0..<WM_ROW:
+		s[node+j]=0
+	s[node]=id
+	s[0]+=1
+	return true
+
+fn wm_erase(edit s: Slice[u64], node: u32) -> bool:
+	s[0]-=1
+	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
+	for i in node..<end:
+		s[i]=s[i+WM_ROW]
+	return true
+
+// Trackers keep their exact chronological sequence across the slice ABI.
+fn wm_tracker(s: Slice[u64], at: u32) -> MotionVelocityTracker:
+	var t=motion_velocity_tracker_new()
+	let n=as_u32(s[at])
+	for i in 0..<n:
+		let p=at+1+i*3
+		let v=MotionValue(x: wm_f(s:,i: p+1),y: wm_f(s:,i: p+2),z: 0.0,w: 0.0,oklab: false)
+		t=motion_velocity_tracker_push(r: t,time: wm_f(s:,i: p),value: v)
+	return t
+
+fn wm_push(edit s: Slice[u64], at: u32, time,x,y: f64) -> bool:
+	let v=MotionValue(x:,y:,z: 0.0,w: 0.0,oklab: false)
+	let old=wm_tracker(s:,at:)
+	let t=motion_velocity_tracker_push(r: old,time:,value: v)
+	let n=t.count
+	s[at]=as_u64(n)
+	for i in 0..<n:
+		let p=motion_pointer(r: t,i: (t.head+i)&15)
+		s[at+1+i*3]=f64_to_bits(p.time)
+		s[at+2+i*3]=f64_to_bits(p.x)
+		s[at+3+i*3]=f64_to_bits(p.y)
+	return true
+
+fn wm_speed(s: Slice[u64], at: u32, now: f64) -> MotionPoint:
+	let v=motion_velocity_tracker_estimate(r: wm_tracker(s:,at:),now:)
+	if motion_finite(v.x) and motion_finite(v.y): return MotionPoint(x: v.x,y: v.y)
+	return MotionPoint(x: 0.0,y: 0.0)
+
+fn wm_pan(edit s: Slice[u64], a: Slice[u64], edit b: Slice[u64]) -> u32:
+	let time=f64_from_bits(a[2])/1000.0
+	b[0]=1
+	if a[0]==20:
+		if a[3]!=0 or s[4]==0 or s[5]!=a[1]: s[6]=0
+		s[4]=1
+		s[5]=a[1]
+		let pushed=wm_push(edit s:,at: 6,time:,x: f64_from_bits(a[4]),y: f64_from_bits(a[5]))
+		return 1
+	b[1]=0
+	b[2]=0
+	if s[4]!=0 and s[5]==a[1]:
+		let v=wm_speed(s:,at: 6,now: time)
+		b[1]=f64_to_bits(v.x)
+		b[2]=f64_to_bits(v.y)
+	s[4]=0
+	return 3

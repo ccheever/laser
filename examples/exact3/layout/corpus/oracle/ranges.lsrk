@@ -1,0 +1,64 @@
+fn lc_check_range(id, set_id: u32, current, columns: bool, length, start, end: u64, name, file, family: Slice[u8]) -> bool:
+	facets fuel
+	if lc_ranges_selected(name)!=id or lc_ranges_current(id)!=current: return false
+	if lc_ranges_captures_column_fragments(id)!=columns: return false
+	if lc_ranges_len(id)!=length or lc_ranges_seeds(corpus: id, set_id:)!=start: return false
+	if lc_ranges_containing(seed: end, set_id:)==id: return false
+	if start!=0 and lc_ranges_containing(seed: start-1, set_id:)==id: return false
+	for i in 0..<family.len:
+		if lc_ranges_families(corpus: id, index: i)!=as_u32(family[i]): return false
+	if lc_ranges_families(corpus: id, index: family.len)!=0xffffffff: return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if lc_ranges_name(corpus: id, edit dst: buf.as_mut_slice().take_mut(name.len))!=as_i64(name.len): return false
+	if not buf.as_slice().eq_at(0, name): return false
+	if lc_ranges_name(corpus: id, edit dst: buf.as_mut_slice().take_mut(name.len-1))!= -1: return false
+	let path=b"\xcf\x80/frames"
+	if lc_ranges_file(corpus: id, name: path, edit dst: buf.as_mut_slice().take_mut(file.len))!=as_i64(file.len): return false
+	if not buf.as_slice().eq_at(0, file): return false
+	if lc_ranges_file(corpus: id, name: path, edit dst: buf.as_mut_slice().take_mut(file.len-1))!= -1: return false
+	for i in 0..<as_u32(length):
+		let seed=start+as_u64(i)
+		if lc_ranges_for_seed(seed)!=id: return false
+		if lc_ranges_containing(seed:, set_id:)!=id: return false
+		if lc_ranges_containing(seed:, set_id: 1-set_id)!=0xffffffff: return false
+	return true
+
+fn lc_check_unknown(name, msg: Slice[u8]) -> bool:
+	facets fuel
+	if lc_ranges_selected(name)!=0xffffffff: return false
+	var buf: FixedArray[u8, 256]=fixed_new()
+	if lc_ranges_error(name:, edit dst: buf.as_mut_slice().take_mut(msg.len))!=as_i64(msg.len): return false
+	if not buf.as_slice().eq_at(0, msg): return false
+	for i in 0..<msg.len:
+		if lc_ranges_error(name:, edit dst: buf.as_mut_slice().take_mut(i))!= -1: return false
+	return true
+
+fn lc_check_seeds(set_id, first: u32, name, seeds: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if lc_ranges_set_name(set_id:, edit dst: buf.as_mut_slice())!=as_i64(name.len): return false
+	if not buf.as_slice().eq_at(0, name): return false
+	let n=seeds.len/4
+	for i in 0..<n:
+		if lc_ranges_seed_at(set_id:, index: first+i)!=as_u64(seeds.read_u32_le(i*4)): return false
+	return true
+
+pub fn test_lc_ranges_bounds() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if lc_ranges_current(14) or lc_ranges_len(14)!=0: return false
+	if lc_ranges_containing(seed: 19000, set_id: 0)!=0xffffffff: return false
+	if lc_ranges_containing(seed: 0, set_id: 2)!=0xffffffff: return false
+	if lc_ranges_for_seed(0xffffffffffffffff)!=0xffffffff: return false
+	if lc_ranges_seed_at(set_id: 0, index: 9500)!=0xffffffffffffffff: return false
+	if lc_ranges_seed_at(set_id: 0, index: 9501)!=0xffffffffffffffff: return false
+	if lc_ranges_seed_at(set_id: 2, index: 1)!=0xffffffffffffffff: return false
+	if lc_ranges_seed_at(set_id: 2, index: 0)!=0xffffffffffffffff: return false
+	if lc_ranges_seeds(corpus: 14, set_id: 0)!=0xffffffffffffffff: return false
+	if lc_ranges_seeds(corpus: 0, set_id: 2)!=0xffffffffffffffff: return false
+	if lc_ranges_set_name(set_id: 2, edit dst: buf.as_mut_slice())!= -2: return false
+	if lc_ranges_file(corpus: 14, name: b"", edit dst: buf.as_mut_slice())!= -2: return false
+	if lc_ranges_file(corpus: 1, name: b"", edit dst: buf.as_mut_slice().take_mut(8))!= -1: return false
+	if lc_ranges_file(corpus: 1, name: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
+	if lc_ranges_error(name: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
+	return lc_ranges_selected(b"\xff")==0xffffffff

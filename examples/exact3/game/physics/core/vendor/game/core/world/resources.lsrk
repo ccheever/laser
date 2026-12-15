@@ -1,0 +1,220 @@
+// Specialization of Resources for canonical u32 values. Each slot has a
+// private pool of retained versions and a separate table of loan tickets.
+// Pool rows are [holds, generation, value]. Zero holds means recyclable.
+// Tokens use one-based slot numbers. Generation zero and slot zero are nil.
+record GcResourceSlot:
+	row: u32
+	generation: u32
+	revision: u64
+	digest: u64
+	cached: bool
+	content: bool
+	serial: u64
+	writer: u64
+	readers: u32
+	written: bool
+
+record GcResourceLoan:
+	status: u32
+	ticket: u64
+	position: u32
+
+record GcResourceCapture:
+	row: u32
+	generation: u32
+	digest: u64
+
+fn gc_resources_new(content: bool) -> GcResourceSlot:
+	facets no_gc
+	return GcResourceSlot(row: 0, generation: 0, revision: 0, digest: 0, cached: false, content:, serial: 0, writer: 0, readers: 0, written: false)
+
+fn gc_resource_index(row: u32) -> u32:
+	facets no_gc
+	return (row-1)*3
+
+fn gc_resource_live(pool: Slice[u64], row, generation: u32) -> bool:
+	facets no_gc
+	if row==0 or row>pool.len/3: return false
+	let at=gc_resource_index(row)
+	return pool[at]!=0 and pool[at+1]==as_u64(generation)
+
+fn gc_resource_allocate(edit pool: Slice[u64], value: u32) -> u32:
+	facets no_gc
+	let n=pool.len/3
+	for i in 0..<n:
+		let at=i*3
+		if pool[at]==0 and pool[at+1]<4294967295:
+			pool[at]=1
+			pool[at+1]+=1
+			pool[at+2]=as_u64(value)
+			return i+1
+	return 0
+
+fn gc_resource_release(edit pool: Slice[u64], handle: GcResourceCapture) -> bool:
+	facets no_gc
+	if handle.row==0: return true
+	if not gc_resource_live(pool:, row: handle.row, generation: handle.generation): return false
+	let at=gc_resource_index(handle.row)
+	pool[at]-=1
+	return true
+
+fn gc_resource_current(s: GcResourceSlot) -> GcResourceCapture:
+	facets no_gc
+	var digest: u64=0
+	if s.content: digest=s.digest
+	return GcResourceCapture(row: s.row, generation: s.generation, digest:)
+
+fn gc_resource_hold(edit pool: Slice[u64], handle: GcResourceCapture) -> bool:
+	facets no_gc
+	if handle.row==0: return true
+	if not gc_resource_live(pool:, row: handle.row, generation: handle.generation): return false
+	let at=gc_resource_index(handle.row)
+	if pool[at]==18446744073709551615: return false
+	pool[at]+=1
+	return true
+
+// The caller passes a vacant capture or the previous checkpoint to release.
+// Acquire the new reference before retiring the earlier one.
+fn gc_resource_capture(s: GcResourceSlot, edit pool: Slice[u64], edit saved: GcResourceCapture) -> bool:
+	facets no_gc
+	if s.writer!=0: return false
+	if saved.row!=0 and not gc_resource_live(pool:, row: saved.row, generation: saved.generation): return false
+	let current=gc_resource_current(s)
+	if not gc_resource_hold(edit pool:, handle: current): return false
+	let released=gc_resource_release(edit pool:, handle: saved)
+	saved.row=current.row
+	saved.generation=current.generation
+	saved.digest=current.digest
+	return released
+
+fn gc_resource_restore(edit s: GcResourceSlot, edit pool: Slice[u64], saved: GcResourceCapture, revision: u64) -> bool:
+	facets no_gc
+	if s.writer!=0 or s.readers!=0: return false
+	if s.row==saved.row and s.generation==saved.generation: return true
+	if not gc_resource_hold(edit pool:, handle: saved): return false
+	let old=gc_resource_current(s)
+	s.row=saved.row
+	s.generation=saved.generation
+	s.revision=revision
+	s.cached=s.content and saved.row!=0
+	s.digest=saved.digest
+	return gc_resource_release(edit pool:, handle: old)
+
+// Check immutability and admission before publishing. Release the old
+// version after invalidating the cached value and advancing the revision.
+fn gc_resource_replace(edit s: GcResourceSlot, edit pool: Slice[u64], value: u32, revision: u64, content: bool, digest: u64) -> bool:
+	facets no_gc
+	if s.content!=content or s.writer!=0 or s.readers!=0: return false
+	let old=gc_resource_current(s)
+	let row=gc_resource_allocate(edit pool:, value:)
+	if row==0: return false
+	s.row=row
+	s.generation=as_u32(pool[gc_resource_index(row)+1])
+	s.revision=revision
+	s.cached=content
+	s.digest=digest
+	return gc_resource_release(edit pool:, handle: old)
+
+fn gc_world_insert_resource(edit s: GcResourceSlot, edit pool: Slice[u64], value: u32, revision: u64) -> bool:
+	facets no_gc
+	return gc_resource_replace(edit s:, edit pool:, value:, revision:, content: false, digest: 0)
+
+fn gc_resource_refusal(status: u32) -> GcResourceLoan:
+	facets no_gc
+	return GcResourceLoan(status:, ticket: 0, position: 0)
+
+// 1 absent, 2 conflicting borrow, 3 frozen, 4 content, 5 no ticket.
+fn gc_resource_loan(edit s: GcResourceSlot, edit loans: Slice[u64], write, frozen: bool) -> GcResourceLoan:
+	facets no_gc
+	var holds=as_u64(s.readers)
+	if s.writer!=0: holds=GC_RESOURCE_WRITER
+	let access=gc_resource_open(holds:, write:, frozen:, content: s.content, available: true, present: s.row!=0)
+	if access.status!=0: return gc_resource_refusal(access.status)
+	if s.serial==18446744073709551615: return gc_resource_refusal(5)
+	for i in 0..<loans.len:
+		if loans[i]==0:
+			let ticket=s.serial+1
+			s.serial=ticket
+			loans[i]=ticket
+			if write:
+				s.writer=ticket
+				s.written=false
+			else:
+				s.readers=as_u32(access.holds)
+			return GcResourceLoan(status: 0, ticket:, position: i)
+	return gc_resource_refusal(5)
+
+fn gc_world_try_resource(edit s: GcResourceSlot, edit loans: Slice[u64]) -> GcResourceLoan:
+	facets no_gc
+	return gc_resource_loan(edit s:, edit loans:, write: false, frozen: false)
+
+fn gc_world_resource(edit s: GcResourceSlot, edit loans: Slice[u64]) -> GcResourceLoan:
+	facets no_gc
+	return gc_world_try_resource(edit s:, edit loans:)
+
+fn gc_world_resource_mut(edit s: GcResourceSlot, edit loans: Slice[u64], frozen: bool) -> GcResourceLoan:
+	facets no_gc
+	return gc_resource_loan(edit s:, edit loans:, write: true, frozen:)
+
+fn gc_resource_held(loans: Slice[u64], loan: GcResourceLoan) -> bool:
+	facets no_gc
+	if loan.ticket==0 or loan.position>=loans.len: return false
+	return loans[loan.position]==loan.ticket
+
+fn gc_resource_return(edit s: GcResourceSlot, edit loans: Slice[u64], loan: GcResourceLoan) -> bool:
+	facets no_gc
+	if not gc_resource_held(loans:, loan:): return false
+	var holds=as_u64(s.readers)
+	if s.writer!=0: holds=GC_RESOURCE_WRITER
+	let access=gc_resource_close(holds:, write: s.writer==loan.ticket)
+	if access.status!=0: return false
+	loans[loan.position]=0
+	if s.writer==loan.ticket:
+		s.writer=0
+	else:
+		s.readers=as_u32(access.holds)
+	return true
+
+fn gc_resource_get(s: GcResourceSlot, pool: Slice[u64]) -> u32:
+	facets no_gc
+	return as_u32(pool[gc_resource_index(s.row)+2])
+
+// First mutable dereference, never acquisition, marks and detaches.
+fn gc_resource_write(edit s: GcResourceSlot, edit pool: Slice[u64], loan: GcResourceLoan, revision: u64, value: u32) -> bool:
+	facets no_gc
+	if s.writer==0 or s.writer!=loan.ticket: return false
+	let at=gc_resource_index(s.row)
+	if not s.written:
+		if pool[at]>1:
+			let fresh=gc_resource_allocate(edit pool:, value:)
+			if fresh==0: return false
+			pool[at]-=1
+			s.row=fresh
+			s.generation=as_u32(pool[gc_resource_index(fresh)+1])
+		s.written=true
+		s.revision=revision
+		s.cached=false
+	pool[gc_resource_index(s.row)+2]=as_u64(value)
+	return true
+
+@export_abi
+pub fn gc_resource_digest(bytes: Slice[u8]) -> u64:
+	facets no_gc
+	let v=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+fn gc_resource_hash(edit s: GcResourceSlot, pool: Slice[u64], cached: bool) -> u64:
+	facets no_gc
+	if s.cached and (cached or s.content): return s.digest
+	var wire: FixedArray[u8, 5]=fixed_new()
+	var n: u32=1
+	if s.row!=0:
+		wire[0]=1
+		let value=gc_resource_get(s:, pool:)
+		for i in 0..<4:
+			wire[1+i]=as_u8(value>>(8*i))
+		n=5
+	let digest=gc_resource_digest(wire.as_slice().take(n))
+	s.digest=digest
+	s.cached=true
+	return digest

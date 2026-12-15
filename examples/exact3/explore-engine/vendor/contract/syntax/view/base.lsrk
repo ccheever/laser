@@ -1,0 +1,174 @@
+// One continuation per outstanding production. Slot 0 is its phase, 1
+// the opening token, 2 the paused cursor, 3 the message length, 4 an
+// optional span end token, 5 the child tag and 6 the number of CST events.
+// Each production owns the remaining slots. Status zero closes the frame.
+const CS_VIEW_NAME: u32=401
+const CS_VIEW_EXPECT: u32=402
+const CS_VIEW_LINE: u32=403
+const CS_VIEW_EMPTY: u32=404
+const CS_VIEW_DUP: u32=405
+const CS_VIEW_GROUPS: u32=406
+const CS_VIEW_THEME: u32=407
+const CS_VIEW_PROFILE: u32=408
+const CS_VIEW_ATTR: u32=409
+const CS_VIEW_REPEAT: u32=410
+const CS_VIEW_SELECTOR: u32=411
+const CS_VIEW_CONSTANT: u32=412
+const CS_VIEW_PART: u32=413
+const CS_VIEW_STATE: u32=414
+const CS_VIEW_BRACE: u32=415
+const CS_VIEW_STRING: u32=416
+const CS_VIEW_HEADING: u32=417
+const CS_VIEW_ARROW: u32=418
+const CS_VIEW_EXPR: u32=101
+const CS_VIEW_LITERAL: u32=102
+const CS_VIEW_VALUE: u32=103
+const CS_VIEW_ATTRS: u32=104
+const CS_VIEW_NEST_STATE: u32=105
+
+fn cs_view_error(edit f: Slice[u32], status, id, size: u32) -> CsResult:
+  if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: id)
+  f[3]=size
+  return CsResult(status:, value: id)
+
+fn cs_view_expected(p: CsParser, tokens: Slice[u32], text, word: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let n=cs_p_expected_message(tokens:, text:, word:, id: p.pos, option_case: false, edit dst:)
+  return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+
+fn cs_view_bad_name(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let n=cs_p_name_message(tokens:, text:, id: p.pos, edit dst:)
+  return cs_view_error(edit f:, status: CS_VIEW_NAME, id: p.pos, size: n)
+
+fn cs_view_bad_line(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst:)
+  return cs_view_error(edit f:, status: CS_VIEW_LINE, id: p.pos, size: n)
+
+fn cs_view_colon(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  let k=cs_p_peek2(p:, tokens:)
+  if k==CS_T_NEWLINE or k==CS_T_EOF: return cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  return false
+
+fn cs_view_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let colon=cs_view_colon(edit p:, tokens:, text:)
+  return cs_p_newline(edit p:, tokens:)
+
+fn cs_view_indent(edit p: CsParser, tokens: Slice[u32]) -> bool:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return false
+  let indent=cs_p_next(edit p:, tokens:)
+  return true
+
+fn cs_view_same(tokens: Slice[u32], text: Slice[u8], i, j: u32) -> bool:
+  let a=cs_token_at(tokens:, idx: i)
+  let b=cs_token_at(tokens:, idx: j)
+  let tail=text.tail(a.text.start)
+  return cs_token_word(t: b, text:, word: tail.take(a.text.end-a.text.start))
+
+// Defer duplicates until the entire block has parsed. Later malformed
+// rows take precedence over a previously repeated name.
+fn cs_view_duplicate(tokens: Slice[u32], text, what: Slice[u8], rows: Slice[u32], stride, count: u32, edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets fuel
+  for i in 0..<count:
+    let at=rows[i*stride]
+    for j in 0..<i:
+      let first=rows[j*stride]
+      if cs_view_same(tokens:, text:, i: at, j: first):
+        let t=cs_token_at(tokens:, idx: at)
+        let prev=cs_token_at(tokens:, idx: first)
+        let rest=text.tail(t.text.start)
+        let n=cs_p_duplicate(what:, name: rest.take(t.text.end-t.text.start), first: prev.span, edit dst:)
+        return cs_view_error(edit f:, status: CS_VIEW_DUP, id: at, size: n)
+  return CsResult(status: CS_OK, value: count)
+
+fn cs_view_key(keys: Slice[u32], index: u32) -> CsRange:
+  let end=keys[index]
+  var start: u32=0
+  if index!=0: start=keys[index-1]
+  return CsRange(start:, end:)
+
+fn cs_view_find(keys: Slice[u32], names, key: Slice[u8], count: u32, prefix: bool) -> u32:
+  facets fuel
+  for i in 0..<count:
+    let r=cs_view_key(keys:, index: i)
+    let size=r.end-r.start
+    if (size==key.len or (prefix and size>key.len)) and cs_matches(data: names, pos: r.start, word: key): return i
+  return CS_NONE
+
+fn cs_view_unique(keys: Slice[u32], names, context: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets fuel
+  for i in 0..<keys.len:
+    let r=cs_view_key(keys:, index: i)
+    let tail=names.tail(r.start)
+    let key=tail.take(r.end-r.start)
+    if cs_view_find(keys:, names:, key:, count: i, prefix: false)!=CS_NONE:
+      let n=cs_p_duplicate_attr(name: key, owner_name: context, edit dst:)
+      return cs_view_error(edit f:, status: CS_VIEW_REPEAT, id: i, size: n)
+  return CsResult(status: CS_OK, value: keys.len)
+
+fn cs_view_header(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let head=cs_p_expect_word(edit p:, tokens:, text:, word:)
+  if head.status!=CS_OK: return cs_view_expected(p:, tokens:, text:, word:, edit f:, edit dst:)
+  let name=cs_p_ident(edit p:, tokens:, text:)
+  if name.status!=CS_OK: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+  f[10]=name.value
+  return name
+
+fn cs_view_repeat_decl(what, name: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let n=cs_p_duplicate(what:, name:, first: cs_span_point(line: f[8], col: f[9]), edit dst:)
+  let start=f[1]
+  return cs_view_error(edit f:, status: CS_VIEW_DUP, id: start, size: n)
+
+fn cs_view_assignment(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT: return false
+  var q=p
+  q.pos=p.pos+1
+  return cs_p_at_punct(p: q, tokens:, text:, word: b"=")
+
+const CS_VIEW_PATH: u32=419
+const CS_VIEW_ELSE_IF: u32=420
+const CS_VIEW_DEPTH: u32=421
+const CS_VIEW_MATCH: u32=422
+const CS_VIEW_ENUM: u32=423
+const CS_VIEW_CHROME_FIELD: u32=424
+const CS_VIEW_CHROME_VALUE: u32=425
+const CS_VIEW_RESULT: u32=426
+const CS_VIEW_MEDIA: u32=427
+const CS_VIEW_STYLE: u32=428
+const CS_VIEW_SOURCE: u32=429
+const CS_VIEW_TYPE: u32=108
+const CS_VIEW_REFINEMENT: u32=109
+const CS_VIEW_CHILDREN: u32=110
+const CS_VIEW_REST: u32=111
+const CS_VIEW_PAREN: u32=112
+const CS_VIEW_ASSERT: u32=113
+
+fn cs_view_finish(edit p: CsParser, tokens: Slice[u32], mark, kind, value: u32, edit events: Slice[u32]) -> CsResult:
+  if not cs_p_finish(edit p:, tokens:, mark:, kind:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  return CsResult(status: CS_OK, value: value)
+
+fn cs_view_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let s=cs_p_block_open(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+  if s==CS_P_BRACE:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"braced `{ ... }` blocks were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented block")
+    return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+  if s!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  return CsResult(status: CS_OK, value: 0)
+
+fn cs_view_item_done(edit p: CsParser, tokens: Slice[u32], edit f: Slice[u32], edit events: Slice[u32]) -> bool:
+  if f[20]==CS_P_DISCARD:
+    if not cs_p_finish(edit p:, tokens:, mark: f[21], kind: 8, edit events:): return false
+    f[20]=CS_P_ITEM
+  else:
+    f[19]+=1
+  return true
+
+fn cs_view_else_if(edit f: Slice[u32], id: u32, edit dst: Slice[u8]) -> CsResult:
+  let n=cs_bytes(edit dst:, pos: 0, src: b"`else if` was retired in Contract Slate v1 (LLP 1248): write `elif <cond>:`")
+  return cs_view_error(edit f:, status: CS_VIEW_ELSE_IF, id: id, size: n)
+
+// A literal-line child may legally stop before '}' without consuming it.
+// In an indented block this would submit the same child forever. Report
+// the unexpected terminator at the cursor before issuing the request.
+fn cs_view_literal_row(p: CsParser, tokens: Slice[u32], text: Slice[u8], action: u32, edit f: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  if cs_p_at_punct(p:, tokens:, text:, word: b"}"):
+    return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  return CsResult(status: CS_VIEW_LITERAL, value: action)

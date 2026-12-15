@@ -1,0 +1,109 @@
+from "radix.lsrk" import base_padded
+
+// Rust usize on both supported hosts. The environment value "0" is
+// distinct from an absent or malformed value, including overflow.
+fn dt_batch_jobs(text: Slice[u8], fallback: u64) -> u64:
+	var i: u32=0
+	if text.len!=0 and text[0]==43: i=1
+	if i==text.len: return fallback
+	var n: u64=0
+	while i<text.len:
+		if text[i]<48 or text[i]>57: return fallback
+		let d=as_u64(text[i]-48)
+		if n>(0xffffffffffffffff-d)/10: return fallback
+		n=n*10+d
+		i+=1
+	return n
+
+// Plan holds width, batch count and worker count. Each of the two
+// phases owns a separate serialized ticket. Final drain uses ticket order.
+@export_abi
+pub fn dt_batch_plan(count, batch, cores: u64, env: Slice[u8], edit plan: Slice[u64]) -> u64:
+	requires plan.len>=3
+	var width=batch
+	if width==0: width=1
+	var jobs=cores/2
+	if jobs==0: jobs=1
+	if cores==0: jobs=2
+	jobs=dt_batch_jobs(text: env, fallback: jobs)
+	var batches=count/width
+	if count%width!=0: batches+=1
+	plan[0]=width
+	plan[1]=batches
+	plan[2]=jobs
+	if jobs>batches: plan[2]=batches
+	return jobs
+
+@export_abi
+pub fn dt_batch_claim(plan: Slice[u64], edit next: u64) -> u64:
+	requires plan.len>=3
+	if next>=plan[1]: return 0xffffffffffffffff
+	let ticket=next
+	next+=1
+	return ticket
+
+@export_abi
+pub fn dt_batch_range(plan: Slice[u64], count, index: u64, edit bounds: Slice[u64]) -> bool:
+	requires plan.len>=3
+	requires bounds.len>=2
+	if index>=plan[1]: return false
+	let first=index*plan[0]
+	bounds[0]=first
+	bounds[1]=count
+	if plan[0]<count-first: bounds[1]=first+plan[0]
+	return true
+
+@export_abi
+pub fn dt_batch_label(tag: Slice[u8], program: bool, index: u64, edit dst: Slice[u8]) -> u64:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=as_u32(base_padded(x: index, hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice()))
+	var offset: u32=0
+	if not program: offset=tag.len
+	let size=as_u64(offset)+1+as_u64(n)
+	if size>as_u64(dst.len): return size
+	if program:
+		dst[0]=112
+	else:
+		for i in 0..<offset: dst[i]=tag[i]
+		dst[offset]=45
+	for i in 0..<n: dst[offset+1+i]=digits[i]
+	return size
+
+// 1/2 compile text/path, 3/4 emit text/path, 5 observe.
+// Completion codes 6 and 7 identify the original refusal and emission errors.
+@export_abi
+pub fn dt_prepare(request: u32, path, success: bool) -> u32:
+	if request==0:
+		if path: return 2
+		return 1
+	if request<=2:
+		if not success: return 6
+		if path: return 4
+		return 3
+	if not success: return 7
+	return 5
+
+// The ready ordinal is independent of the case's offset in the batch.
+// Refusals and emission errors retain their own case position.
+@export_abi
+pub fn dt_batch_slots(success: Slice[u8], edit ids: Slice[u32]) -> u32:
+	requires ids.len>=success.len
+	var n: u32=0
+	for i in 0..<success.len:
+		if success[i]==0:
+			ids[i]=0xffffffff
+		else:
+			ids[i]=n
+			n+=1
+	return n
+
+// 1 check runner properties, 2 check Lean properties, 3 project lifted
+// lines, 4 compare, 5 publish expectation error, 6 publish verdict.
+@export_abi
+pub fn dt_batch_result(request: u32, success, components, agree: bool) -> u32:
+	if request==0: return 1
+	if request==1 and success: return 2
+	if request<=2 and components: return 3
+	if request<=3: return 4
+	if agree and not success: return 5
+	return 6

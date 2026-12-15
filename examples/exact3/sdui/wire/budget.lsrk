@@ -1,21 +1,17 @@
 // exact-engine-wire DecodeBudget::track. Remaining credits are debited
 // only after a charge succeeds. The frame reader shares them across calls.
-record SwBudget:
-	bytes: u64
-	text: u64
-	alloc: u64
-	items: u32
-	strings: u64
 
 pub fn sw_budget(sandbox: bool) -> SwBudget:
-	if sandbox: return SwBudget(bytes: 131072, text: 1024, alloc: 262144, items: 512, strings: 262144)
-	return SwBudget(bytes: 1048576, text: 16384, alloc: 2097152, items: 4096, strings: 2097152)
+	var id: u32=2
+	if sandbox: id=1
+	let b=wire_limits(id)
+	return SwBudget(bytes: b.bytes, text: b.text, alloc: b.alloc, items: as_u32(b.items), strings: b.alloc)
 
-fn sw_magic(sandbox: bool) -> u32:
+pub fn sw_magic(sandbox: bool) -> u32:
 	if sandbox: return 0x44573358
 	return 0x53523358
 
-fn sw_max_depth(sandbox: bool) -> u32:
+pub fn sw_max_depth(sandbox: bool) -> u32:
 	if sandbox: return 16
 	return 32
 
@@ -25,26 +21,6 @@ fn sw_frame_limit(sandbox: bool) -> u32:
 
 // mode 0 decodes, 1 checks before encoding, 2 writes unchecked fixtures.
 // Invalid syntax precedes parent errors, stateless restrictions and references.
-record SwWire:
-	mode: u32
-	sandbox: bool
-	p: u32
-	end: u32
-	i: u32
-	err: u32
-	bad: u32
-	stateless: u32
-	alloc: u64
-	strings: u64
-	text: u64
-	items: u32
-	cells: u32
-	calcs: u32
-	series: u32
-	tables: u32
-	columns: u32
-	scans: u32
-	style: u32
 
 fn sw_wire(mode: u32, sandbox: bool, end: u32, q: SwBudget) -> SwWire:
 	return SwWire(mode:, sandbox:, p: 0, end:, i: 0, err: 0, bad: 0, stateless: 0, alloc: q.alloc, strings: q.strings, text: q.text, items: q.items, cells: 0, calcs: 0, series: 0, tables: 0, columns: 0, scans: 0, style: 0)
@@ -59,14 +35,16 @@ fn sw_bad(edit w: SwWire, e: u32) -> u32:
 
 fn sw_items(edit w: SwWire, n: u32) -> u32:
 	if w.mode!=0 or w.err!=0: return w.err
-	if n>w.items or n>w.end-w.p: return sw_reject(edit w:, e: 5)
+	let r=wire_check(field: 4, value: as_u64(n), remaining: as_u64(w.end-w.p), limit: as_u64(w.items))
+	if r.code!=0: return sw_reject(edit w:, e: 5)
 	w.items-=n
 	return 0
 
 fn sw_charge(edit w: SwWire, size: u32, text: bool) -> u32:
 	let n=as_u64(size)
 	if text and (n>w.text or n>w.strings): return sw_reject(edit w:, e: 5)
-	if n>w.alloc or n>as_u64(w.end-w.p)*64: return sw_reject(edit w:, e: 5)
+	let r=wire_check(field: 3, value: n, remaining: as_u64(w.end-w.p), limit: w.alloc)
+	if r.code!=0: return sw_reject(edit w:, e: 5)
 	w.alloc-=n
 	if text: w.strings-=n
 	return 0

@@ -1,0 +1,104 @@
+{
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "1": {
+    "srgb": {
+      "commands": [
+        "laser verify srgb.lsrk --lean --target=native64 --json",
+        "laser build srgb.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsrgb.a",
+        "laser verify srgb.lsrk --lean --target=wasm32 --json",
+        "laser build srgb.lsrk --lean --target=wasm32 --release -o srgb.wasm"
+      ],
+      "native64": {
+        "approved": 227,
+        "residual": 123
+      },
+      "wasm32": {
+        "approved": 227,
+        "residual": 123
+      }
+    },
+    "paint": {
+      "commands": [
+        "laser verify paint.lsrk --lean --target=native64 --json",
+        "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+        "laser verify paint.lsrk --lean --target=wasm32 --json",
+        "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+      ],
+      "native64": {
+        "approved": 304,
+        "residual": 179
+      },
+      "wasm32": {
+        "approved": 304,
+        "residual": 179
+      }
+    }
+  },
+  "2": {
+    "srgb": {
+      "commands": [
+        "laser test srgb_test.lsrk",
+        "repeat for each source mutation",
+        "laser build srgb_test.lsrk --lean --target=wasm32 --release -o srgb_test.wasm",
+        "node oracle/wasm_test.js srgb_test.wasm",
+        "cargo run --manifest-path oracle/srgb/Cargo.toml --quiet --release --offline --locked",
+        "node oracle/srgb/table.js srgb.wasm"
+      ],
+      "tests": 8,
+      "arms": [
+        "Native -O3",
+        "forced ASan/UBSan",
+        "Pilot"
+      ],
+      "refused": [
+        "transfer breakpoint",
+        "linear slope",
+        "power exponent"
+      ],
+      "wasm_tests": 8,
+      "channels": 256,
+      "powf_inputs": 245,
+      "libm_differences": 0,
+      "platform_differences": 23,
+      "platform_max_ulp": 1
+    },
+    "inset": {
+      "commands": [
+        "laser test inset_test.lsrk",
+        "repeat for each source mutation",
+        "laser build inset_test.lsrk --lean --target=wasm32 --release -o inset_test.wasm",
+        "node oracle/wasm_test.js inset_test.wasm",
+        "cargo build --offline --locked --release -p exact-core-engine",
+        "rustc oracle/inset.rs (see rust_build)",
+        "inset",
+        "inset exhaustive",
+        "node oracle/wasm.js paint.wasm"
+      ],
+      "tests": 18,
+      "arms": [
+        "Native -O3",
+        "forced ASan/UBSan",
+        "Pilot"
+      ],
+      "refused": [
+        "black",
+        "alpha",
+        "shadow",
+        "equal threshold",
+        "low threshold",
+        "high threshold",
+        "clamp",
+        "scale",
+        "dark"
+      ],
+      "wasm_tests": 18,
+      "vectors": 264,
+      "native_comparisons": 33554432,
+      "wasm": 264
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4"
+}

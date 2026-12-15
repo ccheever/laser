@@ -1,0 +1,74 @@
+// Save prefix length below the table, or a value beyond every valid slice.
+@export_abi
+pub fn gs_split_blob(blob: Slice[u8]) -> u64:
+	if blob.len<4: return 0
+	let end=blob.len-4
+	let n=blob.read_u32_le(end)
+	if n>end: return 4294967296
+	return as_u64(end-n)
+
+// One row is leased at a time. Tags 1, 2 and 3 represent unexpected
+// end, invalid count and invalid byte length. Tag 4 asks the provider to
+// install [first,end) at key. Tag 0 releases the suffix as arguments.
+record GsContentRow:
+	key: u64
+	first: u32
+	end: u32
+	left: u32
+	tag: u32
+	at: u32
+
+@export_abi
+pub fn gs_content_row(bytes: Slice[u8], start, remaining: u32, initial: bool) -> GsContentRow:
+	var p=GsContentRow(key: 0, first: 0, end: start, left: remaining, tag: 1, at: bytes.len)
+	if initial:
+		if bytes.len<4: return p
+		p.left=bytes.read_u32_le(0)
+		p.end=4
+		if p.left>bytes.len-4:
+			p.tag=2
+			p.at=0
+			return p
+	if p.left==0:
+		p.tag=0
+		return p
+	let i=p.end
+	if i>bytes.len or bytes.len-i<12: return p
+	p.key=as_u64(bytes.read_u32_le(i))|(as_u64(bytes.read_u32_le(i+4))<<32)
+	let n=bytes.read_u32_le(i+8)
+	p.first=i+12
+	if n>bytes.len-p.first:
+		p.tag=3
+		p.at=i+8
+		return p
+	p.end=p.first+n
+	p.left=p.left-1
+	p.tag=4
+	return p
+
+// Each registered game is a provider token. Only three operations have
+// content-specific dispatch. An initial request is 0. The accepted
+// completions are content read (1), argument decode (2), trailer read
+// (5), or inspection (8). Any other completion is a refusal (11).
+@export_abi
+pub fn gs_origin_request(op, completed: u32, supplied, bare: bool) -> u32:
+	if op==0:
+		if completed==0 and supplied: return 1
+		if completed==0 or completed==1: return 2
+		if completed==2:
+			if supplied: return 4
+			return 3
+	if op==1:
+		if completed==0:
+			if supplied: return 5
+			return 6
+		if completed==5: return 7
+	if op==2 and completed==0:
+		if supplied: return 9
+		return 10
+	if op==3:
+		if completed==0: return 8
+		if completed==8:
+			if bare: return 10
+			return 5
+	return 11

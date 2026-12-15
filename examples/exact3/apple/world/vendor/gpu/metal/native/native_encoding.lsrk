@@ -1,0 +1,30 @@
+// A call owns one encoder until it closes or transfers both retained
+// objects to recovery. Record the direct close before entering the SDK.
+// Events: 0 direct end, 1 drop live handle, 2 success, 3 exception,
+// 4 recovery attempt, 5 final release. 10 rejects an impossible event.
+@export_abi
+pub fn gm_encoding_open() -> u32:
+	return 1
+
+@export_abi
+pub fn gm_encoding_close(state, event: u32) -> u32:
+	if state==1:
+		if event==0: return 2
+		if event==1: return 3
+	if state==2:
+		if event==1: return 4
+		if event==2: return 0
+	if state==3 or state==4 or state==5:
+		if event==2: return 0
+		if event==3:
+			if state==3: return 5
+			return 6
+	if state==6:
+		if event==4: return 7
+		if event==5: return 8
+	if state==7 or state==8:
+		if event==2: return 0
+		if event==3:
+			if state==7: return 6
+			return 9
+	return 10

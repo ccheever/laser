@@ -1,0 +1,28 @@
+accessibility_walk 1000000 calls, nanoseconds, registry_bytes=40
+pair=0 k=2055667 rust=2691125
+pair=1 k=4909667 rust=9605334
+pair=2 k=9644500 rust=1547916
+pair=3 k=6565416 rust=7445958
+pair=4 k=6857917 rust=4069292
+pair=5 k=8126875 rust=5134500
+pair=6 k=1882667 rust=1530375
+pair=7 k=8148417 rust=24574417
+pair=8 k=3249000 rust=6304750
+        0.19 real         0.03 user         0.00 sys
+             5636096  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 541  page reclaims
+                  12  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 160  involuntary context switches
+           707874156  instructions retired
+           147579910  cycles elapsed
+             1868256  peak memory footprint

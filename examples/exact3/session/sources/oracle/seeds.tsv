@@ -1,0 +1,45 @@
+if first>=limit:	if first>limit:
+if last>=limit:	if last>limit:
+if shift.start<limit and	if shift.start<=limit and
+shift.start<=first	shift.start<first
+last<=limit	last<limit
+offset=0-%shift.delta	offset=shift.delta
+if text[i]==10	if text[i]==13
+left=line-1	left=line
+if reverse:	if not reverse:
+if not only and style!=0	if only and style!=0
+if at==app or at==style	if at==app and at==style
+at: 2+mid*7, name:)<0	at: 2+mid*7, name:)<=0
+and not pinned	and pinned
+hash=ses_src_digest(seed: hash, data: size.as_slice())	hash=ses_src_digest(seed: 0, data: size.as_slice())
+if fresh and t.len-end<7	if fresh and t.len-end<=7
+if t.len<2 or dst.len<16	if t.len<2 or dst.len<=16
+if not has_column: return -1	if has_column: return -1
+end<start or end>paths.len	end<=start or end>paths.len
+if saved and unique==0: return 1	if saved and unique==0: return 2
+if literal==2: return 6	if literal==2: return 7
+if ses_src_same(a: revision, b: prior): return 4	if true: return 4
+if ses_src_same(a: pool.tail(t[at+2]).take(t[at+3]), b: result): return 0	if true: return 0
+if t[row]>cut:	if t[row]<cut:
+cursor==0 and app!=0	cursor!=0 and app!=0
+cursor!=0 and cursor!=app	cursor!=0 or cursor!=app
+return as_i64(column)	return 0
+return start==paths.len	return false
+if match_found or first!=start	if match_found and first!=start
+or last-first!=needle.len	or last-first==needle.len
+if not literal or not ses_src_same	if literal or not ses_src_same
+if previous or dst.len<3	if not previous or dst.len<3
+if event==5 and st[1]==1:	if event==5 and st[1]==2:
+if event==6: slot=st[3]	if event==7: slot=st[3]
+if event>=16: return -1	if event>=16: break
+if not in_package and contains_app: return 0	if in_package and contains_app: return 0
+if relative[i]==92:	if relative[i]==47:
+if dst.len<text.len: return -2	if dst.len<=text.len: return -2
+if event>=16: return -1	if event>16: return -1
+var pending=false	var pending=true
+if not keys:	if keys:
+if name.len>=6 and name.eq_at	if name.len>=6 and not name.eq_at
+if n==0 and (has_use!=instance	if n==0 and (has_use==instance
+has_use and use_id!=site_id	has_use and use_id==site_id
+if not has_file:	if has_file:
+if t.len<2 or dst.len<16	if t.len<2 and dst.len<16

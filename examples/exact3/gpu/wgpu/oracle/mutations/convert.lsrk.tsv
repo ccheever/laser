@@ -1,0 +1,41 @@
+file	line	class	was	became	result	source
+convert.lsrk	113	1	and	or	refused	if web and ordinal==1: return 4
+convert.lsrk	113	1	web and ordinal==1	false	refused	if web and ordinal==1: return 4
+convert.lsrk	113	1	web and ordinal==1	true	refused	if web and ordinal==1: return 4
+convert.lsrk	113	1	==	!=	refused	if web and ordinal==1: return 4
+convert.lsrk	120	1	seed	true	refused	if seed: return 0
+convert.lsrk	120	1	seed	false	refused	if seed: return 0
+convert.lsrk	121	1	(requested&2)!=0	false	refused	if (requested&2)!=0: return 4294967296
+convert.lsrk	121	1	!=	==	refused	if (requested&2)!=0: return 4294967296
+convert.lsrk	122	1	(requested&512)!=0	true	refused	if (requested&512)!=0: return 8589934592
+convert.lsrk	122	1	!=	==	refused	if (requested&512)!=0: return 8589934592
+convert.lsrk	122	1	(requested&512)!=0	false	refused	if (requested&512)!=0: return 8589934592
+convert.lsrk	123	1	(requested&4294965760)!=0	false	refused	if (requested&4294965760)!=0: return 12884901888
+convert.lsrk	127	1	<	<=	refused	for i in 0..<6:
+convert.lsrk	128	1	!=	==	refused	if (missing&as_u32(order[i]))!=0: return as_u64(i+4)<<32
+convert.lsrk	129	1	!=	==	refused	if (missing&256)!=0: return 42949672960
+convert.lsrk	129	1	(missing&256)!=0	false	refused	if (missing&256)!=0: return 42949672960
+convert.lsrk	129	1	(missing&256)!=0	true	refused	if (missing&256)!=0: return 42949672960
+convert.lsrk	134	1	dst.len>=text.len	true	refused	if dst.len>=text.len:
+convert.lsrk	134	1	dst.len>=text.len	false	refused	if dst.len>=text.len:
+convert.lsrk	135	1	<	<=	refused	for i in 0..<text.len: dst[i]=text[i]
+convert.lsrk	142	1	code==1	false	refused	if code==1: return wg_message(text: b"unavailable capability MultiDrawIndirect; fix: omit this capability until the executor implements it", edit dst:)
+convert.lsrk	143	1	==	!=	refused	if code==2: return wg_message(text: b"unavailable capability FramebufferFetch; fix: omit this capability until the executor implements it", edit dst:)
+convert.lsrk	143	1	code==2	true	refused	if code==2: return wg_message(text: b"unavailable capability FramebufferFetch; fix: omit this capability until the executor implements it", edit dst:)
+convert.lsrk	143	1	code==2	false	refused	if code==2: return wg_message(text: b"unavailable capability FramebufferFetch; fix: omit this capability until the executor implements it", edit dst:)
+convert.lsrk	144	1	==	!=	refused	if code==3: return wg_message(text: b"unknown capability; fix: request listed capabilities", edit dst:)
+convert.lsrk	144	1	code==3	true	refused	if code==3: return wg_message(text: b"unknown capability; fix: request listed capabilities", edit dst:)
+convert.lsrk	145	1	code==4	false	refused	if code==4: return wg_message(text: b"unavailable capability IndirectFirstInstance; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	145	1	code==4	true	refused	if code==4: return wg_message(text: b"unavailable capability IndirectFirstInstance; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	146	1	==	!=	refused	if code==5: return wg_message(text: b"unavailable capability MultiDrawIndirectCount; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	146	1	code==5	false	refused	if code==5: return wg_message(text: b"unavailable capability MultiDrawIndirectCount; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	146	1	code==5	true	refused	if code==5: return wg_message(text: b"unavailable capability MultiDrawIndirectCount; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	147	1	code==6	true	refused	if code==6: return wg_message(text: b"unavailable capability ShaderF16; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	147	1	code==6	false	refused	if code==6: return wg_message(text: b"unavailable capability ShaderF16; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	148	1	code==7	false	refused	if code==7: return wg_message(text: b"unavailable capability TextureCompressionAstc; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	149	1	code==8	true	refused	if code==8: return wg_message(text: b"unavailable capability TextureCompressionBc; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	150	1	==	!=	refused	if code==9: return wg_message(text: b"unavailable capability TextureCompressionEtc2; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	150	1	code==9	false	refused	if code==9: return wg_message(text: b"unavailable capability TextureCompressionEtc2; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	151	1	code==10	false	refused	if code==10: return wg_message(text: b"unavailable capability TimestampQueries; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	151	1	code==10	true	refused	if code==10: return wg_message(text: b"unavailable capability TimestampQueries; fix: request only adapter-supported capabilities", edit dst:)
+convert.lsrk	151	1	==	!=	refused	if code==10: return wg_message(text: b"unavailable capability TimestampQueries; fix: request only adapter-supported capabilities", edit dst:)

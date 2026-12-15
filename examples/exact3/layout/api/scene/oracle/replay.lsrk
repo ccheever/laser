@@ -1,0 +1,106 @@
+// Inputs are sparse (position, low, high) tuples. Only the transport
+// elides zeroes. The owner sees full-width words at original indices.
+fn la_scene_load(edit dst: Slice[u64], src: Slice[u8]) -> void:
+	facets fuel
+	let n=src.len/12
+	for i in 0..<n:
+		let at=i*12
+		dst[src.read_u32_le(at)]=la_graph_pair(hi: src.read_u32_le(at+8), lo: src.read_u32_le(at+4))
+
+fn la_scene_equal_bytes(data, want: Slice[u8], count: u64) -> bool:
+	facets fuel
+	if count!=as_u64(want.len): return false
+	for i in 0..<want.len:
+		if data[i]!=want[i]: return false
+	return true
+
+fn la_scene_tree_trace(root: u32, refs: Slice[u64], edit data: Slice[u64], want: Slice[u64]) -> bool:
+	facets fuel
+	var stack: FixedArray[u64, 64]=fixed_new()
+	var mapped: FixedArray[u64, 64]=fixed_new()
+	var table: FixedArray[u64, 646]=fixed_new()
+	var buckets: FixedArray[u64, 1280]=fixed_new()
+	if not la_canonicalize_fragment_tree(root:, refs:, edit data:, edit stack: stack.as_mut_slice(), edit mapped: mapped.as_mut_slice(), edit table: table.as_mut_slice(), edit buckets: buckets.as_mut_slice()): return false
+	if table[0]!=want[0]: return false
+	var p: u32=1
+	for d in 0..<5:
+		if table[d+1]!=want[p]: return false
+		let count=as_u32(table[d+1])
+		p+=1
+		for i in 0..<count:
+			let at=as_u32(table[6+d*(refs.len/7)*2+i])
+			let len=as_u32(data[at+1])
+			if d==4:
+				if want[p]!=as_u64(len): return false
+				p+=1
+			for j in 0..<len:
+				if data[at+2+j]!=want[p]: return false
+				p+=1
+	return p==want.len
+
+// Use the lists owner's live interner for every call of the field fixture.
+fn la_scene_space_trace(rows, want: Slice[u64]) -> bool:
+	facets fuel
+	var data: FixedArray[u64, 4096]=fixed_new()
+	let zeros=LaCounts(first: 0, second: 0)
+	let deps=LaSubtreeDeps(percentage: LaCounts(first: 1, second: 1), calc: zeros, available_block: 1, viewport: 0, clearance: 1, nan_lengths: 0)
+	for i in 0..<want.len:
+		let space=la_space_read(rows.tail(i*37))
+		let id=la_space_interner_intern(edit a: data.as_mut_slice(), value: space, deps:)
+		if as_u64(id)!=want[i]: return false
+	return true
+
+fn la_scene_publication_trace(published, edges: Slice[u64]) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 11]=fixed_new()
+	var space: FixedArray[u64, 37]=fixed_new()
+	space[0]=2
+	space[2]=2
+	let root=published[0]
+	if la_interim_job_new(edit state: state.as_mut_slice(), base: 0, live: root, node: root+1, env: 0, space: space.as_slice()): return false
+	space[32]=1
+	if la_interim_job_new(edit state: state.as_mut_slice(), base: 0, live: root, node: root, env: 0, space: space.as_slice()): return false
+	space[32]=0
+	if not la_interim_job_new(edit state: state.as_mut_slice(), base: 0, live: root, node: root, env: 0, space: space.as_slice()): return false
+	if la_interim_job_step(edit state: state.as_mut_slice(), remaining: 0, spent: 0): return false
+	if not la_interim_job_job_step(edit state: state.as_mut_slice(), remaining: 1, spent: 0): return false
+	if state[4]!=0 or state[5]!=1: return false
+	var plan: FixedArray[u64, 20]=fixed_new()
+	var children: FixedArray[u64, 6]=fixed_new()
+	var request: FixedArray[u64, 5]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	if not la_interim_plan(edit state: state.as_mut_slice(), published:, previous: empty.as_slice(), positions: empty.as_slice(), map: empty.as_slice(), edit plan: plan.as_mut_slice()): return false
+	var e: u32=0
+	for i in 0..<4:
+		if not la_interim_next(state: state.as_slice(), plan: plan.as_slice(), edit request: request.as_mut_slice()): return false
+		let idx=as_u32(request[0])
+		if idx!=3-i or (request[4]!=0)!=(idx==0): return false
+		let start=as_u32(request[1])
+		let end=as_u32(request[2])
+		for j in start..<end:
+			if edges[e]!=published[idx*5] or edges[e+1]!=published[as_u32(children[j*2])*5] or edges[e+2]!=children[j*2+1]: return false
+			e+=3
+		let done=la_interim_installed(edit state: state.as_mut_slice(), published:, edit plan: plan.as_mut_slice(), edit children: children.as_mut_slice(), id: idx)
+		if done!=(i==3): return false
+	if la_interim_job_step(edit state: state.as_mut_slice(), remaining: 1, spent: 1): return false
+	var releases: FixedArray[u64, 2]=fixed_new()
+	let _=la_interim_job_drop(edit state: state.as_mut_slice(), edit releases: releases.as_mut_slice())
+	return e==edges.len and releases[0]==0 and releases[1]==4294967296
+
+pub fn test_la_scene_cancel() -> bool:
+	var state: FixedArray[u64, 11]=fixed_new()
+	state[2]=1
+	let _=la_interim_job_job_cancel(edit state: state.as_mut_slice())
+	if la_interim_job_step(edit state: state.as_mut_slice(), remaining: 1, spent: 0): return false
+	if la_interim_job_job_deliver_shaping(): return false
+	if la_scene_delta(child: LU_SUM_MAX, parent: LU_SUM_MIN)!=LU_MAX: return false
+	if la_scene_delta(child: LU_SUM_MIN, parent: LU_SUM_MAX)!=LU_MIN: return false
+	var row: FixedArray[u64, 26]=fixed_new()
+	var prev: FixedArray[u64, 26]=fixed_new()
+	if not la_interim_reuse(candidate: row.as_slice(), previous: prev.as_slice()): return false
+	row[3]=9
+	if la_interim_reuse(candidate: row.as_slice(), previous: prev.as_slice()): return false
+	prev[3]=9
+	row[24]=1
+	prev[24]=1
+	return not la_interim_reuse(candidate: row.as_slice(), previous: prev.as_slice())

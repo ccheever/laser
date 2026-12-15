@@ -1,0 +1,127 @@
+// A live, sorted prefix in six-word LcProperty rows. Return the new
+// row count. A replacement still fits when every slot is occupied.
+@export_abi
+pub fn lc_document_set(edit rows: Slice[i32], used: u32, item: Slice[i32]) -> i64:
+	facets fuel
+	if item.len!=6 or used>rows.len/6: return -2
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[6*mid]<item[0]:
+			lo=mid+1
+		else:
+			hi=mid
+	var n=used
+	if lo==used or rows[6*lo]!=item[0]:
+		if used==rows.len/6: return -1
+		var end=6*used
+		while end>6*lo:
+			end-=1
+			rows[end+6]=rows[end]
+		n+=1
+	for j in 0..<6: rows[6*lo+j]=item[j]
+	return as_i64(n)
+
+fn lcs_tag(e: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if e==0: return base_append(s: b"div", edit dst:, edit state: pos)
+	if e==1: return base_append(s: b"span", edit dst:, edit state: pos)
+	if e==2: return base_append(s: b"button", edit dst:, edit state: pos)
+	if e==4: return base_append(s: b"svg", edit dst:, edit state: pos)
+	return base_append(s: b"img", edit dst:, edit state: pos)
+
+fn lcs_attributes(e, w, h: i32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if e==5: return base_append(s: b" alt=\"\"", edit dst:, edit state: pos)
+	if e==4 and w>=0:
+		if not base_append(s: b" viewBox=\"0 0 ", edit dst:, edit state: pos): return false
+		if not lcs_number(n: w, den: 1, edit dst:, edit pos:): return false
+		if not base_append(s: b" ", edit dst:, edit state: pos): return false
+		if not lcs_number(n: h, den: 1, edit dst:, edit pos:): return false
+		return base_append(s: b"\"", edit dst:, edit state: pos)
+	if e!=3: return true
+	if not base_append(s: b" data-natural=\"", edit dst:, edit state: pos): return false
+	if not lcs_number(n: w, den: 1, edit dst:, edit pos:): return false
+	if not base_append(s: b"x", edit dst:, edit state: pos): return false
+	if not lcs_number(n: h, den: 1, edit dst:, edit pos:): return false
+	if not base_append(s: b"\" src=\"data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27", edit dst:, edit state: pos): return false
+	if not lcs_number(n: w, den: 1, edit dst:, edit pos:): return false
+	if not base_append(s: b"%27%20height=%27", edit dst:, edit state: pos): return false
+	if not lcs_number(n: h, den: 1, edit dst:, edit pos:): return false
+	return base_append(s: b"%27/%3E\"", edit dst:, edit state: pos)
+
+fn lcs_escape(b: u8, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if b==38: return base_append(s: b"&amp;", edit dst:, edit state: pos)
+	if b==60: return base_append(s: b"&lt;", edit dst:, edit state: pos)
+	if b==62: return base_append(s: b"&gt;", edit dst:, edit state: pos)
+	if b==10: return base_append(s: b"&#10;", edit dst:, edit state: pos)
+	if b==9: return base_append(s: b"&#9;", edit dst:, edit state: pos)
+	return base_write_le(edit dst:, edit state: pos, x: as_u64(b), n: 1)
+
+fn lcs_open(nodes, p, x: Slice[i32], text: Slice[u8], index: u32, calc: bool, edit dst: Slice[u8], edit pos: Slice[u32]) -> i64:
+	facets fuel
+	let at=index*8
+	let e=nodes[at+1]
+	let w=nodes[at+2]
+	let h=nodes[at+3]
+	let start=as_u32(nodes[at+4])
+	let count=as_u32(nodes[at+5])
+	let offset=as_u32(nodes[at+6])
+	let size=as_u32(nodes[at+7])
+	if start>p.len or count>(p.len-start)/6 or offset>text.len or size>text.len-offset: return -2
+	if e<0 or e>5: return -2
+	if e==3 and (w<=0 or h<=0 or size!=0): return -2
+	if not base_append(s: b"<", edit dst:, edit state: pos): return -1
+	if not lcs_tag(e:, edit dst:, edit pos: pos): return -1
+	if not base_append(s: b" data-box=\"", edit dst:, edit state: pos): return -1
+	if not lcs_number(n: as_i32(index), den: 1, edit dst:, edit pos: pos): return -1
+	if not base_append(s: b"\"", edit dst:, edit state: pos): return -1
+	if not lcs_attributes(e:, w:, h:, edit dst:, edit pos: pos): return -1
+	if count>0:
+		if not base_append(s: b" style=\"", edit dst:, edit state: pos): return -1
+		for j in 0..<count:
+			if j>0:
+				if not base_append(s: b";", edit dst:, edit state: pos): return -1
+			if not lcs_decl(p:, x:, i: start+6*j, calc:, edit dst:, edit pos: pos): return -1
+		if not base_append(s: b"\"", edit dst:, edit state: pos): return -1
+	if not base_append(s: b">", edit dst:, edit state: pos): return -1
+	if e!=3:
+		for j in 0..<size:
+			if not lcs_escape(b: text[offset+j], edit dst:, edit pos: pos): return -1
+	return 0
+
+// Preorder records: depth, element, dimensions (-1 for absent SVG viewBox),
+// property word index and row count, text byte offset and size. The stack
+// grows with the caller's tree. A failed render publishes no prefix.
+@export_abi
+pub fn lc_document_browser_html_as(nodes, p, x: Slice[i32], text: Slice[u8], shell, calc: bool, edit stack: Slice[i32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if nodes.len==0 or nodes.len%8!=0 or nodes[0]!=0 or base_validate(text)!=as_u64(text.len): return -2
+	var buf: FixedArray[u32, 2]=fixed_new()
+	var depth: u32=0
+	if shell:
+		if not base_append(s: b"<div style=\"position:relative;width:800px;height:600px;overflow:hidden\">", edit dst:, edit state: buf.as_mut_slice()): return -1
+	let n=nodes.len/8
+	for index in 0..<n+1:
+		let at=index*8
+		var level: u32=0
+		if index<n:
+			level=as_u32(nodes[at])
+			if level>depth or (index>0 and level==0): return -2
+		while depth>level:
+			depth-=1
+			if not base_append(s: b"</", edit dst:, edit state: buf.as_mut_slice()): return -1
+			if not lcs_tag(e: stack[depth], edit dst:, edit pos: buf.as_mut_slice()): return -1
+			if not base_append(s: b">", edit dst:, edit state: buf.as_mut_slice()): return -1
+		if index==n: break
+		let status=lcs_open(nodes:, p:, x:, text:, index:, calc:, edit dst:, edit pos: buf.as_mut_slice())
+		if status<0: return status
+		if nodes[at+1]!=3:
+			if depth==stack.len: return -1
+			stack[depth]=nodes[at+1]
+			depth+=1
+	if shell:
+		if not base_append(s: b"</div>", edit dst:, edit state: buf.as_mut_slice()): return -1
+	return as_i64(buf[0])

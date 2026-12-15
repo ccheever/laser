@@ -1,0 +1,71 @@
+loop {
+    let action=route(65,[phase_tag(&self.phase),self.resume.is_some() as u32,matches!(self.phase,Phase::CrossAnswer(true)) as u32,0]);
+    if action[1]!=0{charge!();}
+    match action[0]{
+        4=>{
+            // collect
+        }
+        5=>{
+            // base
+        }
+        7=>{
+            let Phase::BaseAnswer(natural)=self.phase else{unreachable!()};
+            // base_response
+        8=>{
+            // line
+        }
+        12=>{
+            let l=&self.lines[self.line];
+            let targets=&mut self.targets[l.start..l.end];
+            let done=match self.resolution.as_mut().unwrap(){
+                Lengths::Stack(path)=>path.step(targets),
+                Lengths::General(rounds)=>match rounds.try_step(targets){
+                    Ok(done)=>done,
+                    Err(e)=>finish_return!(FrameStep::Refuse(e)),
+                },
+            };
+            if done{self.begin_cross();}
+        }
+        13=>{
+            // cross
+        }
+        15=>{
+            let FrameAnswer::Layout(id)=child_answer(ctx) else{unreachable!()};
+            self.collect_cross(ctx,id,action[2]!=0,#[cfg(debug_assertions)] budget);
+        }
+        16=>self.pack(parent),
+        17=>{
+            let q=self.lookup(30,parent,ctx);
+            match q[0]{
+                102=>{
+                    let id=self.take_final(self.i).unwrap();
+                    if let Err(error)=self.place(ctx,parent,id,true){finish_return!(error.into());}
+                },
+                103=>finish_return!(self.ask_place(ctx,parent,self.lines[self.line].cross)),
+                next=>{self.phase=next_phase(next);self.line=q[1] as usize;self.i=q[2] as usize;}
+            }
+        }
+        18=>{
+            let FrameAnswer::Layout(id)=child_answer(ctx) else{panic!("expected stretched fragment")};
+            if let Err(error)=self.place(ctx,parent,id,false){finish_return!(error.into());}
+        }
+        23=>{
+            let mut d=self.advance_input(parent,31);
+            d[166]=self.placed.len() as u32;d[167]=ctx.tree.children(ctx.node).len() as u32;
+            self.independent=advance(31,&d)[0]!=0;
+            finish_return!(self.finish_fragment(ctx,parent));
+        }
+        24=>{
+            if let Some(step)=self.step_cold_loop(ctx,parent,budget,&mut steps,limit,#[cfg(debug_assertions)] &mut before_scroll){
+                finish_return!(step);
+            }
+        }
+        25=>{
+            if let Some(step)=self.finish_resume(ctx,parent,budget,&mut steps,limit,#[cfg(debug_assertions)] &mut before_scroll){
+                finish_return!(step);
+            }
+        }
+        _=>unreachable!()
+    }
+}
+    }

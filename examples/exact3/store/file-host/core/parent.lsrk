@@ -1,0 +1,15 @@
+// Return a byte prefix of the original spelling, as in Unix Path::parent.
+// No parent and the empty relative parent are distinct. In particular the
+// root itself has no parent, while the parent of a single leaf is empty.
+@export_abi
+pub fn fh_parent_len(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var end: u32=0
+	var parent: u32=4294967295
+	for step in 0..<path.len:
+		let at=fh_component(path:, start: end)
+		if at==path.len: break
+		if at!=0 or path[0]!=47: parent=end
+		end=fh_component_end(path:, first: at)
+	return parent

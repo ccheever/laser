@@ -1,0 +1,3 @@
+file	line	was	became	equivalence
+item/natural.lsrk	111	not root	true	At the root level the added read is slot 29 of the initialized fixed stack. Neither root predicate consults the flags. Child calls take the same branch in both versions.
+item/content.lsrk	41	m[39]!=0 or fx_item_intrinsic(d:, a: 0)	true	With no preferred or basis keyword and no intrinsic inline bounds, fx_resolve_keywords writes nothing. The computed offer uses a widened subtraction of three signed 32-bit operands and cannot overflow.

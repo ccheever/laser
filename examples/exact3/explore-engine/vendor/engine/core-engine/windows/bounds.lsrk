@@ -1,0 +1,70 @@
+// Action 0 idle, 1 app refusal, 2 drain and clear, 3 drain and set.
+// Use the exact f32 admission interval of Constraints::from_points. The
+// last representable value below 2^25 is two points below it.
+fn ce_windows_point(bits: u32) -> bool:
+	let n=f32_to_f64(f32_from_bits(bits))*64.0+0.5
+	return n>=1.0 and n<2147483648.0
+
+@export_abi
+pub fn ce_set_modal_container_bounds(routes: bool, group, width, height: u32) -> u32:
+	if not routes or group==0: return 0
+	if (width&2147483647)==0 and (height&2147483647)==0: return 2
+	if not ce_windows_point(width) or not ce_windows_point(height): return 1
+	return 3
+
+@export_abi
+pub fn ce_windows_modal_commit(opened, success, changed, advanced: bool) -> u32:
+	if not opened: return 0
+	if not success: return 2
+	if changed and advanced: return 1
+	return 0
+
+// Fold words follow ViewportFold field order with segment count at 8.
+@export_abi
+pub fn ce_set_fold_geometry(width, height: u32, dual: bool, x, gap: u32, edit fold: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if fold.len<25: return false
+	for i in 0..<25:
+		fold[i]=0
+	fold[1]=1
+	fold[2]=1
+	if not dual: return true
+	fold[0]=1
+	fold[1]=2
+	fold[8]=2
+	let vp=f32_from_bits(width)
+	let hx=f64_to_f32(u32_to_f64(x))
+	let hw=f64_to_f32(u32_to_f64(gap))
+	let scale: f32=0.5
+	let zero: f32=0.0
+	var left=vp*scale
+	if not (left>zero): left=zero
+	var right=left
+	if gap>0 and x>0 and hx+hw<vp:
+		fold[3]=1
+		fold[4]=f32_to_bits(hx)
+		fold[5]=f32_to_bits(hw)
+		left=hx
+		right=hx+hw
+	fold[11]=f32_to_bits(left)
+	fold[12]=height
+	fold[13]=f32_to_bits(right)
+	fold[15]=f32_to_bits(vp-right)
+	fold[16]=height
+	return true
+
+@export_abi
+pub fn ce_set_dual_screen(width, height: u32, dual: bool, edit fold: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return ce_set_fold_geometry(width:, height:, dual:, x: 0, gap: 0, edit fold:)
+
+// Request exact-route projection only for a committed split router.
+@export_abi
+pub fn ce_column_rects(routes, splits, session, table, router: bool, width: u32, edit fallback: Slice[u32]) -> u32:
+	if routes and splits and session and table and router: return 1
+	if fallback.len<4: return 2
+	fallback[0]=0
+	fallback[1]=0
+	fallback[2]=width
+	fallback[3]=1
+	return 0

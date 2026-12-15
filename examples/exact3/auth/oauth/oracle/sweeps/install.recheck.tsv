@@ -1,0 +1,17 @@
+file	line	offset	was	became	failures
+install	39	7	m[51]==OA_MAX	true	1
+install	51	10	!=	==	1
+install	51	5	token!=0	false	1
+install	99	5	pc==81	false	62
+install	101	7	error!=0	true	68
+install	107	7	rev==OA_MAX	true	68
+install	107	10	==	!=	68
+install	146	5	pc==85	true	58
+install	146	7	==	!=	62
+install	146	5	pc==85	false	62
+install	159	5	pc==86	false	12
+install	161	5	pc==85 or pc==86	true	50
+install	167	7	==	!=	54
+install	173	5	pc==88	true	46
+install	173	7	==	!=	50
+install	184	10	==	!=	46

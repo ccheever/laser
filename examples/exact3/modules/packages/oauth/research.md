@@ -1,0 +1,15 @@
+# OAuth client and native sessions
+
+K writes token presence bits, expiry, rotation and packed fields into a new private image. Only a complete write advances rotation. A lazily constructed TokenSet presents the borrowed Rust API. K selects the refresh bytes directly and distinguishes missing and empty tokens. The native request loop orders entropy, canonical login and refresh, revocation and teardown. A closed K sum maps the error code without receiving any secret payload.
+
+The oracle compares the Rust and K client in one process with seeded control bytes, raw codec inputs, claims, origins, PKCE material and URL parameters. The authority scanner uses base_whitespace. A separate boundary check compares that shared export with the pinned Rust char table over every scalar. Rust still obtains entropy, invokes the live edge and door and converts typed JSON and schema values. The JSON diagnostic and external formatting surfaces remain partial.
+
+The current grants origin parser has different scheme and port rules. The local authority scanner preserves this package’s exact input grammar. The public Origin constructor remains a host projection.
+
+## Verification
+
+The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 91ed8193 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+
+## Boundary checks
+
+The adapter passes the Rust profile to oa_reduce and oa_tokens. At the epoch limit, checked calls refuse with -3 before publishing a new token image. Release calls wrap to zero. Missing refresh authority takes precedence over incrementing the epoch. The claim tests cover escaped delimiters, the end of an audience array, malformed UTF-8 and saturated expiration. oa_case and oa_is are private test helpers. The unbound edge and open host callbacks stay in Rust.

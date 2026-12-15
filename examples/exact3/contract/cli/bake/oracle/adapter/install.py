@@ -1,0 +1,196 @@
+"""Install only in the throwaway copy made by the lead's stock helper."""
+from pathlib import Path
+import os, shutil
+work=Path.cwd()
+tree=work/'tree'
+assert (tree/'.cli-scratch-copy').exists()
+src=tree/'contract/cli/src'
+original=Path(os.environ['RUST_TREE'])/'contract/cli/src'
+here=Path(__file__).resolve().parent
+shutil.copyfile(here/'plan.rs',src/'bake_loan.rs')
+(src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nmod bake_loan;\n')
+for name in ['activities','midi']:
+    (src/(name+'.rs')).write_text((here/'shape.rs').read_text().replace('MODULE',name))
+shutil.copyfile(here/'deps.rs',src/'bake_deps.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod bake_deps;\n')
+
+def replace(path,start,end,new):
+    s=(original/path).read_text()
+    i=s.index(start)
+    j=s.index(end,i) if end else len(s)
+    (src/path).write_text(s[:i]+new+s[j:])
+
+replace('bake/facts.rs','pub(super) fn resources_reading_clock',None,'''
+pub(super) fn resources_reading_clock(plan: &Plan, flags: &[bool]) -> Vec<bool> {
+    let mut dst=vec![0;plan.resources.len()];
+    let n=cli_k::cli_resources_reading_clock(&crate::bake_deps::pack(plan,flags), &mut dst).unwrap();
+    assert_eq!(n,dst.len() as i64);
+    dst.into_iter().map(|x|x!=0).collect()
+}
+''')
+replace('bake/mod.rs','fn resource_reads_store_dep(', '#[cfg(test)]\nmod tests', '''
+fn resource_reads_store_dep(plan: &Plan, index: usize, flags: &[bool]) -> bool {
+    let mut dst=vec![0;plan.resources.len()];
+    let n=cli_k::cli_bake_reads_store(&crate::bake_deps::pack(plan,flags), &mut dst).unwrap();
+    assert_eq!(n,dst.len() as i64);
+    dst[index]!=0
+}
+
+fn resource_deps_ready(plan: &Plan, row: &exact_plan::ResourcesRow, flags: &[bool]) -> bool {
+    let index=plan.resources.iter().position(|r|std::ptr::eq(r,row)).unwrap();
+    let mut dst=vec![0;plan.resources.len()];
+    let n=cli_k::cli_bake_deps_ready(&crate::bake_deps::pack(plan,flags), &mut dst).unwrap();
+    assert_eq!(n,dst.len() as i64);
+    dst[index]!=0
+}
+''')
+shutil.copyfile(here/'facts.rs',src/'bake_host.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod bake_host;\n')
+facts=src/'bake/facts.rs'
+clock=facts.read_text().split('pub(super) fn resources_reading_clock')[1]
+facts.write_text((here/'answers.rs').read_text()+'\npub(super) fn resources_reading_clock'+clock)
+shutil.copyfile(here/'lint_loan.rs',src/'lint_loan.rs')
+shutil.copyfile(here/'lint.rs',src/'bake_lint.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod lint_loan;\n')
+shutil.copyfile(here/'tree_loan.rs',src/'tree_loan.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod tree_loan;\n')
+replace('bake/tree.rs','    pub(super) fn new(', '    fn alloc(', (here/'tree.rs').read_text())
+shutil.copyfile(here/'measure_loan.rs',src/'measure_loan.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod measure_loan;\n')
+replace('bake/layout.rs','        let size = [', 'fn lower_dim(', (here/'measure.rs').read_text())
+
+# Keep the original value evaluation, query and projection code in place.
+# K supplies the order of effects including empty lists and cache barriers.
+session=src/'bake/mod.rs'
+s=session.read_text()
+a=s.index('        let mut settled =')
+b=s.index('                let res_name =',a)
+c=s.index('            if !progress {',b)
+e=s.index('        // 6. Evaluate root derives',c)
+body=''.join(line for line in s[b:c].splitlines(True) if line.strip() not in ('settled[i] = true;', 'progress = true;'))
+s=s[:a]+'''
+        let each:Vec<_>=plan.resources.iter().map(|r|r.each.len!=0).collect();
+        let mut schedule=vec![0;8*n_res];
+        let count=cli_k::cli_bake_schedule(&crate::bake_deps::pack(&plan,&each),&mut schedule).unwrap();
+        let resolved_locale=resolved_locale(&plan,&eval.slots);
+        let mut last=0;
+        for pair in schedule[..usize::try_from(count).unwrap()].chunks_exact(8){
+                let round=u32::from_le_bytes(pair[..4].try_into().unwrap());
+                let i=u32::from_le_bytes(pair[4..].try_into().unwrap()) as usize;
+                if round==0 {
+                    eval.resources[i]=Some(Value::list(Vec::new()));
+                    continue;
+                }
+                if round!=last {
+                    eval.cached_derives.borrow_mut().fill(None);
+                    last=round;
+                }
+                let row=&plan.resources[i];
+'''+body+'''
+        let mut provenance=vec![0;n_res];
+        let n=cli_k::cli_bake_store_closure(&crate::bake_deps::pack(&plan,&resource_reads_store), &mut provenance).unwrap();
+        assert_eq!(n,n_res as i64);
+        resource_reads_store=provenance.into_iter().map(|x|x!=0).collect();
+
+'''+s[e:]
+a=s.index('fn check_finite_args(')
+b=s.index('fn resource_reads_store_dep(',a)
+session.write_text(s[:a]+'''
+fn check_finite_args(name: &str, args: &[Value]) -> Result<(), BakeRunError> {
+    let mut dst=[0;64];
+    let n=cli_k::cli_bake_check_finite_args(&Value::list(args.to_vec()).to_bytes(),&mut dst).unwrap();
+    if n==0 {return Ok(());}
+    Err(BakeRunError::Data {resource:name.into(),error:DataError::BadArguments(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap())})
+}
+'''+s[b:])
+shutil.copyfile(here/'walk_loan.rs',src/'walk_loan.rs')
+with (src/'lib.rs').open('a') as f:
+    f.write('mod walk_loan;\n')
+s=session.read_text()
+a=s.index('    pub(crate) fn preorder_ids(')
+b=s.index('    pub(crate) fn roots(',a)
+session.write_text(s[:a]+'''
+    pub(crate) fn preorder_ids(&self)->Vec<ViewId>{
+        let loan=crate::walk_loan::forest(self,self.sites.keys().copied());
+        let mut dst=vec![0;loan.len()];
+        let n=cli_k::cli_bake_preorder_ids(&loan,&mut dst).unwrap();
+        dst[..usize::try_from(n).unwrap()].chunks_exact(4).map(|x|u32::from_le_bytes(x.try_into().unwrap())).collect()
+    }
+'''+s[b:])
+
+def loan(name):
+    shutil.copyfile(here/(name+'.rs'),src/(name+'.rs'))
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod '+name+';\n')
+
+loan('frame_loan')
+tree_rs=src/'bake/tree.rs'
+s=tree_rs.read_text()
+a=s.index('        match r.kind {',s.index('    fn emit_region('))
+b=s.index('    fn emit_node(',a)
+s=s[:a]+(here/'frames.rs').read_text()+'\n'+s[b:]
+a=s.index('        let Ok(Value::List(items))',s.index('    fn emit_list_children('))
+tree_rs.write_text(s[:a]+'''
+        let mut children=Vec::new();
+        if let Ok(subject)=self.eval.eval_in(self.plan,r.subject,frames) {
+            self.expand_frames(region_id,frames,tuple,&subject,true,&mut children);
+        }
+        children
+    }
+}
+''')
+loan('dimension_loan')
+layout_rs=src/'bake/layout.rs'
+s=layout_rs.read_text()
+layout_rs.write_text(s[:s.index('fn lower_dim(')]+(here/'dimension.rs').read_text()+'\n'+s[s.index('fn lower_overflow('):])
+
+loan('scope_loan')
+s=session.read_text()
+a=s.index('    fn component_arg(')
+b=s.index('\n}',a)
+s=s[:a]+(here/'scope.rs').read_text()+s[b:]
+a=s.index('    fn cut(')
+b=s.index('\n}',a)
+session.write_text(s[:a]+(here/'scope_read.rs').read_text()+s[b:])
+
+s=session.read_text()
+a=s.index('    fn resource(&mut self,')
+b=s.index('    fn executable(',a)
+session.write_text(s[:a]+'''
+    fn resource(&mut self,index:u32,part:ResourcePart,_pc:usize)->Result<Value,Trap>{
+        self.read_part(index as usize,part as u8)
+    }
+    fn resource_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,9)}
+    fn mutation(&mut self,index:usize,_failed:bool,_pc:usize)->Result<Value,Trap>{self.read_part(index,10)}
+    fn mutation_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,11)}
+'''+s[b:]+'\n'+(here/'resource_loan.rs').read_text()+(here/'resource.rs').read_text())
+
+loan('slot_loan')
+s=tree_rs.read_text()
+a=s.index('                    let found = frames')
+b=s.index('                    if let Some((use_idx, Some(fill_arm)))',a)
+tree_rs.write_text(s[:a]+'''
+                    let input=crate::slot_loan::pack(frames,sl.def.0);
+                    let mut d=[0;8];
+                    let found=match cli_k::cli_tree_slot(&input,&mut d).unwrap(){
+                        0=>None,
+                        8=>{
+                            let pos=u32::from_le_bytes(d[..4].try_into().unwrap());
+                            let arm=u32::from_le_bytes(d[4..].try_into().unwrap());
+                            Some((pos as usize,(arm!=u32::MAX).then_some(ArmsId(arm))))
+                        }
+                        _=>panic!("invalid K slot"),
+                    };
+'''+s[b:])
+
+s=layout_rs.read_text()
+a=s.index('    let leaf_sizing = match node.node_type')
+b=s.index('    let mut size = [',a)
+c=s.index('    if node.node_type == NodeType::Canvas',b)
+e=s.index('    let dir = match',c)
+layout_rs.write_text(s[:a]+s[b:c]+(here/'leaf.rs').read_text()+s[e:])

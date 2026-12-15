@@ -1,0 +1,32 @@
+fn core_geometry_refusal(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<14:
+		let len=as_u32(data[pos])
+		if core_refusal_fix(i)!=as_u32(data[pos+1]): return false
+		if core_refusal_named(data.tail(pos+2).take(len))!=i: return false
+		pos+=len+2
+	if core_refusal_named(b"layout.node.")!=14 or core_refusal_named(b"layout.nodE")!=14: return false
+	return pos==data.len
+
+fn core_geometry_font_range(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=224: return false
+	for i in 0..<14:
+		if core_range_font_size(data.read_u64_le(i*16))!=data.read_u64_le(i*16+8): return false
+	return true
+
+@export_abi
+pub fn test_core_geometry_leaf_limit() -> bool:
+	facets no_gc, fuel
+	// A million point field fits. The textarea is double the height.
+	var grid: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[i32, 3]=fixed_new()
+	if not core_grid_start(font: 64000000, width: 64, spacing: 0, whitespace: 0, edit grid: grid.as_mut_slice()): return false
+	if core_grid_line(length: 20, count: 1, edit grid: grid.as_mut_slice())!=0: return false
+	if core_grid_finish(font: 64000000, width: 64, clamp: 0, grid: grid.as_slice(), edit dst: dst.as_mut_slice())!=0 or dst[1]!=1280000000: return false
+	if core_grid_line(length: 20, count: 1, edit grid: grid.as_mut_slice())!=0: return false
+	if core_grid_finish(font: 64000000, width: 64, clamp: 0, grid: grid.as_slice(), edit dst: dst.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	if core_em_length(size: 0x41800000, multiple: 0xca000000)!=CORE_FONT_REFUSED: return false
+	if core_em_length(size: 0x41800000, multiple: 0x4a000000)!=CORE_FONT_REFUSED: return false
+	return core_em_length(size: 0x41800000, multiple: 0xc9ffffff)==0xcbffffff

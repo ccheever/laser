@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/reader/src/cases_tests.rs,1369,test,untouched,0,,Awaiting vector replay
-store/reader/src/compare_tests.rs,1119,test,untouched,0,,Awaiting vector replay
-store/reader/src/compare_tests/host_tests.rs,250,test,untouched,0,,Awaiting vector replay
-store/reader/src/compare_tests/pool_tests.rs,371,test,untouched,0,,Awaiting vector replay
-store/reader/src/compare_tests/scenarios_tests.rs,314,test,untouched,0,,Awaiting vector replay
-store/reader/src/compare_tests/upgrade_tests.rs,95,test,untouched,0,,Awaiting vector replay
-store/reader/src/lib.rs,993,src,partial,1,types.lsrk core.lsrk log.lsrk run.lsrk manifest.lsrk,Numbered read integrated. Named directory and test variants pending
-store/reader/src/list_cases_tests.rs,839,test,untouched,0,,Awaiting vector replay
-store/reader/src/native.rs,1479,src,partial,1,types.lsrk selector.lsrk,Selector only
-store/reader/src/native_chain_tests.rs,275,test,untouched,0,,Awaiting vector replay
-store/reader/src/native_part_tests.rs,117,test,untouched,0,,Awaiting vector replay
-store/reader/src/tests.rs,426,test,untouched,0,,Awaiting vector replay
-store/reader/src/writer_tests.rs,423,test,untouched,0,,Awaiting vector replay
+store/reader/src/cases_tests.rs,1368,test,replayed,3,manifest.lsrk log.lsrk run.lsrk,All generated cases and bounds checked natively. Large cases exceed Pilot budget
+store/reader/src/compare_tests.rs,1118,test,replayed,3,manifest.lsrk log.lsrk run.lsrk,Active schedules through adapter. Hourly cases also passed unmodified through the seeded adapter
+store/reader/src/compare_tests/host_tests.rs,249,test,replayed,3,manifest.lsrk,Rust host fixture drives the same numbered inputs
+store/reader/src/compare_tests/pool_tests.rs,370,test,replayed,3,manifest.lsrk,Active and unmodified hourly tests passed through K. Large vectors are native only
+store/reader/src/compare_tests/scenarios_tests.rs,313,test,replayed,3,manifest.lsrk run.lsrk,Full disk and maintenance inputs through adapter including large images
+store/reader/src/compare_tests/upgrade_tests.rs,94,test,replayed,3,manifest.lsrk log.lsrk,Fixtures and their seeded controls through adapter
+store/reader/src/lib.rs,992,src,complete,3,types.lsrk core.lsrk log.lsrk run.lsrk manifest.lsrk directory.lsrk,Public read and named directory plus generated test-only seed variants. Reader and web integration. Large images native only
+store/reader/src/list_cases_tests.rs,838,test,replayed,3,manifest.lsrk run.lsrk,Original list generator reaches K via cases and seeded reader tests
+store/reader/src/native.rs,1478,src,complete,3,types.lsrk selector.lsrk heads.lsrk frames.lsrk walk.lsrk parts.lsrk native.lsrk,Snapshot requests replace FnMut. Public and private chain and range calls integrated. Web exercises numbered path only
+store/reader/src/native_chain_tests.rs,274,test,replayed,3,heads.lsrk frames.lsrk walk.lsrk native.lsrk,48 vectors plus original private and seeded chain calls
+store/reader/src/native_part_tests.rs,116,test,replayed,3,parts.lsrk,14 generated file and range cases plus overlap seed
+store/reader/src/tests.rs,425,test,replayed,3,manifest.lsrk log.lsrk run.lsrk,Seeded and sound controls through adapter. Some inputs native only
+store/reader/src/writer_tests.rs,422,test,replayed,3,selector.lsrk manifest.lsrk,Writer stays fixture source. Reader consumes its numbered images

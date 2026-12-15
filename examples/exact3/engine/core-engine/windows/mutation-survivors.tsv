@@ -1,0 +1,5 @@
+file	line	was	became	reason
+bounds.lsrk	6	<	<=	The equality would require f32 input 33554431.9921875. Adjacent f32 values 33554430 and 33554432 produce f64 results strictly below and above 2147483648. No representable input distinguishes the comparisons.
+registry.lsrk	24	<	<=	The preceding equality returns mid immediately. The remaining keys are strictly less or strictly greater.
+snapshot.lsrk	139	c.error!=0	false	A failed entry retains its error. At most one more tab header is attempted. Both reads return zero without advancing and the header guard stops the loop.
+registry.lsrk	146	<	<=	Second comparison, against key. Unique sessions can tie only at the final index being retired. Copying that slot one position earlier writes the same value as inserting last there. Changing the first comparison fails registry_run_boundary and the remove-past-run directed fault.

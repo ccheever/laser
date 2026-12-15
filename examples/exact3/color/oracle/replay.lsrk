@@ -1,0 +1,183 @@
+
+// Layout mirrors oracle/harvest.rs. All offsets refer to the payload
+// after the opcode. Compare binary64 bits including both zero signs.
+fn color_read_f(s: Slice[u8],i: u32) -> f64:
+	return f64_from_bits(s.read_u64_le(i))
+
+fn color_read_t(s: Slice[u8],i: u32) -> ColorTriple:
+	return ColorTriple(x: color_read_f(s:,i:),y: color_read_f(s:,i: i+8),z: color_read_f(s:,i: i+16))
+
+fn color_read_w(s: Slice[u8],i: u32) -> ColorWide:
+	let t=color_read_t(s:,i:)
+	return ColorWide(x: t.x,y: t.y,z: t.z,alpha: color_read_f(s:,i: i+24),space: s.read_u32_le(i+32),missing: s.read_u32_le(i+36))
+
+fn color_match_t(s: Slice[u8],i: u32,t: ColorTriple) -> bool:
+	return f64_to_bits(t.x)==s.read_u64_le(i) and f64_to_bits(t.y)==s.read_u64_le(i+8) and f64_to_bits(t.z)==s.read_u64_le(i+16)
+
+fn color_match_w(s: Slice[u8],i: u32,w: ColorWide) -> bool:
+	if not color_match_t(s:,i:,t: color_components(w)): return false
+	return f64_to_bits(w.alpha)==s.read_u64_le(i+24) and w.space==s.read_u32_le(i+32) and w.missing==s.read_u32_le(i+36)
+
+fn color_match_pixel(s: Slice[u8],i: u32,c: ColorPixel) -> bool:
+	return c.rgb==s.read_u32_le(i) and f64_to_bits(c.alpha)==s.read_u64_le(i+4)
+
+fn color_match_text(s: Slice[u8],i: u32,buf: Slice[u8],n: u32) -> bool:
+	if n!=s.read_u32_le(i) or n>buf.len: return false
+	let text=s.tail(i+4)
+	if n>text.len: return false
+	for k in 0..<n:
+		if text[k]!=buf[k]: return false
+	return true
+
+fn color_replay_parse(s: Slice[u8]) -> bool:
+	let tag=s.read_u32_le(0)
+	var start=4
+	if tag==1: start=56
+	if tag==2: start=44
+	let input=s.tail(start+4)
+	let p=color_parse(input)
+	if p.tag!=tag or input.len!=s.read_u32_le(start): return false
+	if tag==0 or tag==3: return true
+	if not color_match_w(s:,i: 4,w: color_written(p)): return false
+	if tag==2: return true
+	return color_match_pixel(s:,i: 44,c: ColorPixel(alpha: p.alpha,rgb: p.rgb))
+
+fn color_replay_profile(s: Slice[u8]) -> bool:
+	let count=s.read_u32_le(0)
+	var start=4
+	let offset=12+count*8
+	if count!=0: start=offset+4+s.read_u32_le(offset)
+	let input=s.tail(start+4)
+	var name: FixedArray[u8,128]=fixed_new()
+	let p=color_parse_profiled(input:,edit name: name.as_mut_slice())
+	if p.count!=count or input.len!=s.read_u32_le(start): return false
+	if count==0: return true
+	if not color_match_text(s:,i: offset,buf: name.as_slice(),n: p.length): return false
+	if f64_to_bits(p.alpha)!=s.read_u64_le(4) or f64_to_bits(p.x)!=s.read_u64_le(12): return false
+	if count>=2 and f64_to_bits(p.y)!=s.read_u64_le(20): return false
+	if count>=3 and f64_to_bits(p.z)!=s.read_u64_le(28): return false
+	if count>=4 and f64_to_bits(p.w)!=s.read_u64_le(36): return false
+	return true
+
+fn color_replay_method(s: Slice[u8]) -> bool:
+	let na=s.read_u32_le(4)
+	let a=s.tail(8).take(na)
+	let ib=8+na
+	let nb=s.read_u32_le(ib)
+	let b=s.tail(ib+4).take(nb)
+	let ic=ib+4+nb
+	let nc=s.read_u32_le(ic)
+	let c=s.tail(ic+4).take(nc)
+	let d=s.tail(ic+8+nc)
+	return color_interpolation(first: a,space: b,method: c,last: d)==s.read_u32_le(0)
+
+fn color_replay_matrix(s: Slice[u8]) -> bool:
+	let space=s.read_u32_le(64)
+	let a=color_column(x: color_read_f(s:,i: 0),y: color_read_f(s:,i: 8))
+	let b=color_column(x: color_read_f(s:,i: 16),y: color_read_f(s:,i: 24))
+	let c=color_column(x: color_read_f(s:,i: 32),y: color_read_f(s:,i: 40))
+	let white=color_column(x: color_read_f(s:,i: 48),y: color_read_f(s:,i: 56))
+	if not color_matrix(space:,a:,b:,c:,white:): return false
+	for j in 0..<3:
+		let col=color_matrix_probe(space:,index: j)
+		if not color_match_t(s:,i: 68+j*24,t: col): return false
+	return true
+
+fn color_replay(op: u32,s: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,192]=fixed_new()
+	if op==1: return color_replay_matrix(s)
+	if op==2: return color_replay_parse(s)
+	if op==3:
+		let n=s.read_u32_le(0)
+		let input=s.tail(4).take(n)
+		var scratch: FixedArray[u8,2048]=fixed_new()
+		let reason=color_refusal(input:,edit scratch: scratch.as_mut_slice())
+		if reason>7: return false
+		let size=color_reason(index: reason,edit output: buf.as_mut_slice())
+		return color_match_text(s:,i: 4+n,buf: buf.as_slice(),n: size)
+	if op==4: return color_replay_profile(s)
+	if op==5:
+		let input=s.tail(16)
+		let d=color_number_probe(input)
+		if d.status!=0: return s.read_u32_le(0)==0
+		return s.read_u32_le(0)==1 and d.bits==s.read_u64_le(4)
+	if op<=8:
+		let v=color_read_f(s:,i: 0)
+		let bits=s.read_u64_le(8)
+		if op==6: return f64_to_bits(color_pq_probe(v))==bits
+		if op==7: return f64_to_bits(color_srgb_to_linear(v))==bits
+		return f64_to_bits(color_linear_to_srgb(v))==bits
+	if op<=14:
+		let w=color_read_w(s:,i: 0)
+		if op==9: return color_match_w(s:,i: 0,w: color_new(space: w.space,c: color_components(w),alpha: w.alpha))
+		if op==10: return color_match_t(s:,i: 40,t: color_linear_srgb(w))
+		if op==11: return color_in_srgb(w)==(s.read_u32_le(40)==1)
+		if op==12: return color_match_pixel(s:,i: 40,c: color_srgb8(w))
+		if op==13: return color_match_pixel(s:,i: 40,c: color_display_p3_8(w))
+		let n=color_css(v: w,edit output: buf.as_mut_slice())
+		return color_match_text(s:,i: 40,buf: buf.as_slice(),n:)
+	if op<=16:
+		let c=ColorPixel(alpha: color_read_f(s:,i: 4),rgb: s.read_u32_le(0))
+		if op==15: return color_match_pixel(s:,i: 12,c: color_srgb8_to_p3(c))
+		return color_match_pixel(s:,i: 12,c: color_p3_8_to_srgb(c))
+	if op<=19:
+		let space=s.read_u32_le(0)
+		let v=color_read_t(s:,i: 4)
+		if op==17:
+			let a=color_rec2100_from_linear_srgb(space:,v:)
+			if a.valid!=s.read_u32_le(28): return false
+			return color_match_t(s:,i: 32,t: ColorTriple(x: a.x,y: a.y,z: a.z))
+		if color_own(space)!=space: return false
+		if op==18: return color_match_t(s:,i: 28,t: color_from_linear_srgb(space:,v:))
+		return color_match_t(s:,i: 28,t: color_to_linear_srgb(space:,v:))
+	if op==20:
+		let how=ColorInterpolation(space: s.read_u32_le(88),hue: s.read_u32_le(92))
+		let c=color_mix(a: color_read_w(s:,i: 0),b: color_read_w(s:,i: 40),t: color_read_f(s:,i: 80),how:)
+		if f64_to_bits(c.alpha)!=s.read_u64_le(120): return false
+		return color_match_t(s:,i: 96,t: ColorTriple(x: c.x,y: c.y,z: c.z))
+	if op==21: return color_replay_method(s)
+	if op==22:
+		let how=ColorInterpolation(space: s.read_u32_le(0),hue: s.read_u32_le(4))
+		let n=color_interpolation_css(how:,edit output: buf.as_mut_slice())
+		return color_match_text(s:,i: 8,buf: buf.as_slice(),n:)
+	if op==23:
+		var name: FixedArray[u8,64]=fixed_new()
+		let code=color_profile(index: s.read_u32_le(0),edit name: name.as_mut_slice(),edit platform: buf.as_mut_slice())
+		let n=(code>>8)&255
+		if (code&255)!=s.read_u32_le(4) or not color_match_text(s:,i: 8,buf: name.as_slice(),n:): return false
+		return color_match_text(s:,i: 12+n,buf: buf.as_slice(),n: code>>16)
+	if op==24:
+		let h=color_hue(h1: 0.0,h2: color_read_f(s:,i: 0),method: s.read_u32_le(8),written: s.read_u32_le(12)==1)
+		return f64_to_bits(h)==s.read_u64_le(16)
+	if op==26: return f64_to_bits(color_atan2(y: color_read_f(s:,i: 0),x: color_read_f(s:,i: 8)))==s.read_u64_le(16)
+	if op==29:
+		let x=color_read_f(s:,i: 0)
+		let p=color_pow(x:,y: color_read_f(s:,i: 8))
+		return f64_to_bits(p)==s.read_u64_le(16) and f64_to_bits(color_cbrt(x))==s.read_u64_le(24)
+	if op==30:
+		let e=color_exp(color_read_f(s:,i: 0))
+		let l=color_log(color_read_f(s:,i: 8))
+		return f64_to_bits(e)==s.read_u64_le(16) and f64_to_bits(l)==s.read_u64_le(24)
+	if op==31:
+		let t=color_sincos(color_read_f(s:,i: 0))
+		return f64_to_bits(t.x)==s.read_u64_le(8) and f64_to_bits(t.y)==s.read_u64_le(16)
+	if op==28:
+		let index=s.read_u32_le(0)
+		let tag=s.read_u32_le(4)
+		return color_mix_tag(index)==tag and color_mix_index(tag)==index
+	if op==27:
+		let t=color_observe(mode: s.read_u32_le(0),x: s.read_u64_le(4),y: s.read_u64_le(12),z: s.read_u64_le(20))
+		let expected=color_read_t(s:,i: 28)
+		return f64_to_bits(t.x)==f64_to_bits(expected.x) and f64_to_bits(t.y)==f64_to_bits(expected.y) and f64_to_bits(t.z)==f64_to_bits(expected.z)
+	if op==25: return color_match_t(s:,i: 24,t: color_linear_to_oklab(color_read_t(s:,i: 0)))
+	return false
+
+fn color_rows(s: Slice[u8],count: u32) -> bool:
+	var pos=0
+	for j in 0..<count:
+		let size=s.read_u32_le(pos)
+		let op=as_u32(s[pos+4])
+		let row=s.tail(pos+5).take(size-1)
+		if not color_replay(op:,s: row): return false
+		pos=pos+4+size
+	return pos==s.len

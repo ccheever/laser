@@ -1,0 +1,28 @@
+// One invocation per projection. The caller lends the HTML, keyed shape
+// or topology bytes in seed order. Compare full byte keys, not just hashes.
+@export_abi
+pub fn lc_generate_variety(keys: Slice[u8], ends: Slice[u32], edit slots: Slice[u64]) -> i64:
+	facets fuel
+	for j in 0..<slots.len: slots[j]=0
+	var at: u32=0
+	var total: i64=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<at or stop>keys.len: return -2
+		let result=base_map_bytes(edit slots:, data: keys, at:, n: stop-at, op: 1, value: i)>>32
+		if result==3: return -1
+		if result==4: return -2
+		if result==2: total+=1
+		at=stop
+	if at!=keys.len: return -2
+	return total
+
+@export_abi
+pub fn lc_generate_refusal(f: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if f==15: return lcg_copy(s: b"line-clamp", edit dst:)
+	if f==16: return lcg_copy(s: b"button-content-layout", edit dst:)
+	if f==17: return lcg_copy(s: b"grid-line", edit dst:)
+	if f==18: return lcg_copy(s: b"calc", edit dst:)
+	if f>18: return -2
+	return 0

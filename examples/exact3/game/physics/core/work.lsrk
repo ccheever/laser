@@ -1,0 +1,18 @@
+pub fn pc_work_empty() -> PcWork:
+	return PcWork(active_gathers: 0, stamped_slots: 0, joint_visits: 0, constraint_rows: 0, written_rows: 0, published_events: 0)
+
+// A user closure can reenter the same cell. Request a snapshot and
+// publish the completed value only on a normal return, as Cell::set does.
+@export_abi
+pub fn pc_work_request(debug: bool) -> bool:
+	return debug
+
+pub fn pc_work_bump(debug: bool, value: PcWork, edit cell: PcWork) -> bool:
+	if debug: cell=value
+	return debug
+
+pub fn pc_work_take(debug: bool, edit cell: PcWork) -> PcWork:
+	let prior=cell
+	cell=pc_work_empty()
+	if debug: return prior
+	return cell

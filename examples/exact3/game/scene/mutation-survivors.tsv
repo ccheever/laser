@@ -1,0 +1,9 @@
+file	line	was	became	reason
+bundle.lsrk	4	>	>=	A vector needs four length bytes. At the end of the slice the second guard refuses before any read.
+bundle.lsrk	45	<	<=	With exactly four bytes left, skipping the prefix leaves no vector header. gs_vector refuses before reading, with the same result.
+bundle.lsrk	94	pos==GS_NONE	false	GS_NONE exceeds the content ceiling. A subsequent gs_table_end returns GS_NONE before reading, and the final exact-length comparison also rejects it.
+refusal.lsrk	47	tag==3	true	All eighteen signatures use just tags 1 and 3 plus terminator 15. This branch is reachable only for tag 3.
+refusal.lsrk	50	n<5 or v[0]!=69	true	This is in the tag 5 branch. No scene signature contains a nested receipt, so none reaches this guard.
+refusal.lsrk	50	n<5 or v[0]!=69	false	This is in the tag 5 branch. No scene signature contains a nested receipt, so none reaches this guard.
+refusal.lsrk	55	pos==GD_NONE	false	GD_NONE is sticky in the checked wire writers. All later writes return GD_NONE without writing, and returning the final cursor preserves the refusal.
+spawn.lsrk	13	false	true	Every nonseparator at the start of a segment assigns number from the digit test before using it. Separators and empty inputs never read the initial value.

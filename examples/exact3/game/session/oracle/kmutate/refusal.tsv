@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	6	1	as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len)	true	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	1	as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len)	false	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	1	>	>=	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	2	+	-	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	2	+	-	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	3	0	1	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	3	2	1	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	6	3	2	3	refused	1	if as_u64(code.len)+2+as_u64(sentence.len)>as_u64(dst.len): return 0
+refusal.lsrk	7	1	not gd_utf8(code) or not gd_utf8(sentence)	true	refused	1	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+refusal.lsrk	7	1	not gd_utf8(code) or not gd_utf8(sentence)	false	refused	1	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+refusal.lsrk	7	1	not	(removed)	refused	1	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+refusal.lsrk	7	1	or	and	refused	1	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+refusal.lsrk	7	1	not	(removed)	refused	2	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+refusal.lsrk	7	3	0	1	refused	1	if not gd_utf8(code) or not gd_utf8(sentence): return 0
+refusal.lsrk	8	1	<	<=	refused	0	for i in 0..<code.len: dst[i]=code[i]
+refusal.lsrk	9	3	58	57	refused	1	dst[code.len]=58
+refusal.lsrk	9	3	58	59	refused	1	dst[code.len]=58
+refusal.lsrk	10	2	+	-	refused	1	dst[code.len+1]=32
+refusal.lsrk	10	3	32	33	refused	1	dst[code.len+1]=32
+refusal.lsrk	10	3	1	0	refused	2	dst[code.len+1]=32
+refusal.lsrk	10	3	32	31	refused	1	dst[code.len+1]=32
+refusal.lsrk	10	3	1	2	refused	1	dst[code.len+1]=32
+refusal.lsrk	11	2	+	-	refused	1	let start=code.len+2
+refusal.lsrk	11	3	2	3	refused	1	let start=code.len+2
+refusal.lsrk	11	3	2	1	refused	1	let start=code.len+2
+refusal.lsrk	12	1	<	<=	refused	0	for i in 0..<sentence.len: dst[start+i]=sentence[i]
+refusal.lsrk	12	2	+	-	refused	1	for i in 0..<sentence.len: dst[start+i]=sentence[i]
+refusal.lsrk	13	2	+	-	refused	1	return code.len+2+sentence.len
+refusal.lsrk	13	2	+	-	refused	1	return code.len+2+sentence.len
+refusal.lsrk	13	3	2	1	refused	1	return code.len+2+sentence.len
+refusal.lsrk	13	3	2	3	refused	1	return code.len+2+sentence.len

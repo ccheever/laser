@@ -1,0 +1,48 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "joined_sha256": "77845c91853ede983a7fd63f9287be7af2bde5d9e29a91728b1912d74b0e053b",
+  "build": {
+    "commands": [
+      "laser verify lifecycle.lsrk --lean --target=native64 --json",
+      "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+      "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+      "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+    ],
+    "native64": {
+      "approved": 265,
+      "residual": 200
+    },
+    "wasm32": {
+      "approved": 265,
+      "residual": 200
+    }
+  },
+  "replay": {
+    "commands": [
+      "laser test lifecycle_test.lsrk",
+      "repeat for each source mutation",
+      "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+      "node oracle/wasm_test.js lifecycle_test.wasm"
+    ],
+    "tests": 3,
+    "arms": [
+      "Native -O3",
+      "forced ASan/UBSan",
+      "Pilot"
+    ],
+    "refused": [
+      "ring boundary",
+      "security read",
+      "schedule read",
+      "sample eligibility",
+      "absent sample",
+      "sample commit"
+    ],
+    "wasm_tests": 3
+  },
+  "traces": 1536
+}

@@ -1,0 +1,159 @@
+// Keep the plan and the current spread entry in one row. The generic
+// tracks plan caps at 4096. Sizing can also receive larger implicit axes.
+record GdSzSpread:
+	span: GdRange
+	stage: u32
+	flexible: bool
+	group: u32
+	space: i64
+	cursor: u32
+	affected: u32
+	factors: LuWide
+	weight: LuWide
+	next_weight: LuWide
+	prefix: LuWide
+	distributed: i64
+	applied: i64
+	targets: u32
+	phase: u32
+
+fn gd_sz_spread_new(span: GdRange, stage: u32, target, gap: i32, flexible: bool, group: u32) -> GdSzSpread:
+	let zero=lu_wide(0)
+	let space=as_i64(target)-gd_sz_gaps(gap:, n: span.end-span.start)
+	return GdSzSpread(span:, stage:, flexible:, group:, space:, cursor: span.start, affected: 0, factors: zero, weight: zero, next_weight: zero, prefix: zero, distributed: 0, applied: 0, targets: 0, phase: 0)
+
+fn gd_sz_apply(edit tracks: Arena[GdTrack], at, stage, group: u32, value: i32) -> bool:
+	var t=tracks[at]
+	let _=gd_intrinsic_stage_apply(stage:, edit track: t, proposed: as_i64(value), group:)
+	tracks[at]=t
+	return true
+
+record GdSzPlan:
+	size: i32
+	cap: i32
+	beyond: i32
+	weight: LuWide
+	room: i64
+	increase: i64
+	affected: bool
+	preferred: bool
+	dirty: bool
+	proposal: i32
+
+fn gd_sz_blank() -> GdSzPlan:
+	return GdSzPlan(size: 0, cap: 0, beyond: 0, weight: lu_wide(0), room: 0, increase: 0, affected: false, preferred: false, dirty: false, proposal: 0)
+
+fn gd_sz_plan(edit entry: GdSzPlan, edit dirty: Arena[u32], index: u32, value: i32, replace: bool) -> bool:
+	facets no_gc, fuel
+	if not entry.dirty:
+		if not dirty.push(index): return false
+		entry.dirty=true
+		entry.proposal=value
+	else:
+		if replace and value>entry.proposal: entry.proposal=value
+	return true
+
+fn gd_sz_scan(edit p: GdSzSpread, edit entry: GdSzPlan, t: GdTrack, edit dirty: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let span=p.span
+	let spanning=span.end-span.start>1
+	let fit=gd_track_fit(t)
+	entry.size=t.base
+	if p.stage>=4: entry.size=gd_track_limit(t)
+	p.space=p.space-as_i64(entry.size)
+	entry.affected=gd_intrinsic_stage_affected(stage: p.stage, t:, flexible: p.flexible, spanning:)
+	entry.cap=fit
+	if (p.stage<4 or (spanning and t.growing_limit_group!=p.group)) and t.has_limit!=0:
+		entry.cap=gd_track_min(a: fit, b: t.limit)
+	entry.beyond=LU_MAX
+	if p.stage==2 or p.stage>=4: entry.beyond=fit
+	entry.weight=lu_wide(1)
+	if p.flexible: entry.weight=gd_track_bits(gd_track_weight(t))
+	entry.increase=0
+	entry.room=0
+	entry.preferred=t.max_tag!=0
+	if p.stage==2 or p.stage==3: entry.preferred=t.max_tag==1 or t.max_tag==3 or t.max_tag==4
+	if entry.affected:
+		p.affected=p.affected+1
+		p.factors=lu_plus(a: p.factors, b: entry.weight)
+		if p.stage>=4 and t.has_limit==0:
+			return gd_sz_plan(edit entry:, edit dirty:, index: p.cursor, value: t.base, replace: false)
+	return true
+
+fn gd_sz_prepare(edit p: GdSzSpread, edit entry: GdSzPlan) -> bool:
+	var cap: i32=0
+	if p.targets==0 and entry.affected: cap=entry.cap
+	if p.targets==1 and not entry.affected and not p.flexible: cap=entry.cap
+	if p.targets==2 and entry.affected and entry.preferred: cap=entry.beyond
+	if p.targets==3 and entry.affected: cap=entry.beyond
+	let room=as_i64(cap)-as_i64(entry.size)-entry.increase
+	entry.room=0
+	if room>0:
+		entry.room=room
+		p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)
+	return true
+
+fn gd_sz_distribute(edit p: GdSzSpread, edit entry: GdSzPlan, edit dirty: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let w=entry.weight
+	if entry.room==0 or (w.lo==0 and w.hi==0): return true
+	p.prefix=lu_plus(a: p.prefix, b: w)
+	let end=gd_share(total: p.space, weight: gd_track_limbs(p.prefix), denominator: gd_track_limbs(p.weight))
+	var inc=end-p.distributed
+	if inc>entry.room: inc=entry.room
+	p.distributed=end
+	entry.room=entry.room-inc
+	entry.increase=entry.increase+inc
+	p.applied=p.applied+inc
+	if entry.room>0: p.next_weight=lu_plus(a: p.next_weight, b: w)
+	if inc==0: return true
+	return gd_sz_plan(edit entry:, edit dirty:, index: p.cursor, value: lu_narrow(as_i64(entry.size)+entry.increase), replace: true)
+
+fn gd_sz_round(edit p: GdSzSpread) -> bool:
+	p.space=p.space-p.applied
+	p.applied=0
+	if p.space<=0 or p.affected==0: return true
+	let span=p.span
+	p.cursor=span.start
+	p.prefix=lu_wide(0)
+	p.distributed=0
+	p.weight=p.next_weight
+	p.next_weight=lu_wide(0)
+	let w=p.weight
+	if p.phase==0: p.phase=1
+	else:
+		if w.lo!=0 or w.hi!=0: p.phase=2
+		else:
+			if p.targets==3: return true
+			p.targets=p.targets+1
+			p.phase=1
+	return false
+
+fn gd_sz_spread_step(edit s: GdSzState, tracks: Arena[GdTrack], edit plans: Arena[GdSzPlan], edit dirty: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	var p=s.spread
+	let span=p.span
+	if p.space<=0 and (p.stage<4 or p.phase!=0):
+		s.spreading=false
+		return true
+	let at=p.cursor
+	if at==span.end:
+		let done=gd_sz_round(edit p:)
+		s.spreading=not done
+	else:
+		var entry=plans[at]
+		if p.phase==0:
+			if p.stage>=4: s.limit_steps=s.limit_steps+1
+			if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return false
+		if p.phase==1:
+			// Adjust once, after all factors are known. Later targets reuse it.
+			if p.targets==0 and p.flexible and lu_less(a: p.factors, b: lu_wide(GD_ONE_FR)):
+				let extra=lu_minus(a: lu_wide(GD_ONE_FR), b: p.factors)
+				entry.weight=lu_plus(a: gd_sz_product(x: as_u64(p.affected), y: entry.weight), b: extra)
+			let _=gd_sz_prepare(edit p:, edit entry:)
+		if p.phase==2:
+			if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+		plans[at]=entry
+		p.cursor=at+1
+	s.spread=p
+	return true

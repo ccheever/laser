@@ -1,0 +1,13 @@
+// Bases cross the ABI as alternating list and widened base. A missing
+// list and a checked-add overflow have distinct diagnostic results.
+@export_abi
+pub fn gs_listed_slot(bases: Slice[u64], list: u64, index: u32) -> u64:
+	if (bases.len&1)!=0: return 4294967297
+	let n=bases.len/2
+	for i in 0..<n:
+		let at=i*2
+		if bases[at]==list:
+			let base=bases[at+1]
+			if base>4294967295-as_u64(index): return 4294967297
+			return base+as_u64(index)
+	return 4294967296

@@ -1,0 +1,20 @@
+fn loader_round(s: Slice[u8], clear: bool, expected: u32) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 572]=fixed_new()
+	let err=loader_decode(s:, plan: b"abc", check: true, clear:, edit m: m.as_mut_slice())
+	if err!=expected: return false
+	if err!=0: return true
+	var buf: FixedArray[u8, 256]=fixed_new()
+	if loader_encode(s:, digest: s.read_u64_le(8), edit m: m.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if m[2]!=s.len: return false
+	return loader_eq(s:, pat: buf.as_slice().take(m[2]))
+
+pub fn test_loader_exls_failure() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let hex=loader_exls_message(tag: 5, n: 2719, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(hex), pat: b"exls.flags: unknown flag bits 0x0a9f"): return false
+	let n=loader_exls_message(tag: 2, n: 65537, quoted: b"", edit dst: dst.as_mut_slice())
+	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls.size: 65537 bytes exceeds cap 65536"): return false
+	let name=loader_exls_message(tag: 19, n: 0, quoted: b"\"a\"", edit dst: dst.as_mut_slice())
+	return loader_eq(s: dst.as_slice().take(name), pat: b"exls.header-value: CR/LF/NUL refused in header \"a\"")

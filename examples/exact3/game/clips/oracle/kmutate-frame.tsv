@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+frame.lsrk	3	2	>>	<<	refused	1	let d=(gcx_fraction(phase)*%gcx_speed(rate))>>16
+frame.lsrk	3	3	16	15	refused	1	let d=(gcx_fraction(phase)*%gcx_speed(rate))>>16
+frame.lsrk	3	3	16	17	refused	1	let d=(gcx_fraction(phase)*%gcx_speed(rate))>>16
+frame.lsrk	4	1	>=	>	SURVIVED	1	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+frame.lsrk	4	2	<<	>>	refused	1	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+frame.lsrk	4	3	0	1	refused	1	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+frame.lsrk	4	3	16	17	refused	1	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+frame.lsrk	4	3	16	15	refused	1	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+frame.lsrk	4	3	0	1	SURVIVED	1	let run=gcx_after(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, back:, crossed:, lo: d, hi: 0)
+frame.lsrk	9	1	and	or	refused	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	1	not	(removed)	refused	2	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	1	>=	>	SURVIVED	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	1	!=	==	refused	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	2	<<	>>	refused	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	3	16	15	refused	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	3	16	17	refused	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	3	0	1	SURVIVED	1	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	9	3	0	1	refused	2	return rate!=0 and not gcx_done(pos: as_u64(pos), end: as_u64(length)<<16, mode:, ahead: rate>=0, crossed:)
+frame.lsrk	15	1	den==0	true	refused	1	if den==0: return gcx_frame_at(length:, pos:, mode:, back:, crossed:, rate:, phase:)
+frame.lsrk	15	1	==	!=	refused	1	if den==0: return gcx_frame_at(length:, pos:, mode:, back:, crossed:, rate:, phase:)
+frame.lsrk	15	1	den==0	false	refused	1	if den==0: return gcx_frame_at(length:, pos:, mode:, back:, crossed:, rate:, phase:)
+frame.lsrk	15	3	0	1	refused	1	if den==0: return gcx_frame_at(length:, pos:, mode:, back:, crossed:, rate:, phase:)
+frame.lsrk	16	2	<<	>>	refused	1	let end=as_u64(length)<<16
+frame.lsrk	16	3	16	17	refused	1	let end=as_u64(length)<<16
+frame.lsrk	16	3	16	15	refused	2	let end=as_u64(length)<<16
+frame.lsrk	19	2	+%	-%	refused	1	step.hi=step.hi+%step_hi*%part
+frame.lsrk	23	1	>=	>	refused	1	let run=gcx_after(pos: as_u64(pos), end:, mode:, ahead: rate>=0, back:, crossed:, lo: to-from, hi: 0)
+frame.lsrk	23	2	-	+	refused	1	let run=gcx_after(pos: as_u64(pos), end:, mode:, ahead: rate>=0, back:, crossed:, lo: to-from, hi: 0)
+frame.lsrk	23	3	0	1	refused	1	let run=gcx_after(pos: as_u64(pos), end:, mode:, ahead: rate>=0, back:, crossed:, lo: to-from, hi: 0)
+frame.lsrk	23	3	0	1	refused	1	let run=gcx_after(pos: as_u64(pos), end:, mode:, ahead: rate>=0, back:, crossed:, lo: to-from, hi: 0)

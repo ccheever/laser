@@ -1,0 +1,31 @@
+// Count attempted work before the host or an instrumented medium answers.
+// A speculative fill is also a normal positioned write, counted separately.
+const FH_RESERVE_RUN: u32=23
+const FH_FILL_ZERO: u32=103
+
+@export_abi
+pub fn fh_name_account(edit io: FhCounters, op: u32, start, amount: u64) -> bool:
+	if op==FH_RENAME:
+		io.renames=io.renames+%1
+		return true
+	if op==FH_UNLINK:
+		io.unlinks=io.unlinks+%1
+		return true
+	if op==FH_DIRECTORY:
+		io.directory_syncs=io.directory_syncs+%1
+		return true
+	if op==FH_SYNC:
+		io.sync_calls=io.sync_calls+%1
+		return true
+	if op==FH_WRITE:
+		io.write_calls=io.write_calls+%1
+		io.write_bytes=io.write_bytes+%amount
+		return true
+	if op==FH_FILL_ZERO:
+		io.fill_log_bytes=io.fill_log_bytes+%amount
+		return true
+	if op==FH_RESERVE_RUN:
+		io.run_allocations=io.run_allocations+%1
+		io.run_allocated_bytes=io.run_allocated_bytes+%(amount-%start)
+		return true
+	return false

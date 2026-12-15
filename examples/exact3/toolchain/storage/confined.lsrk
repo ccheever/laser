@@ -1,0 +1,205 @@
+// Borrowed root = handle zero. Own the current parent, then the opened
+// leaf, and never publish bytes before the last close completion.
+fn xtc_storage_req(edit j: Slice[u64], op: u32, handle: u64) -> u32:
+	j[0]=as_u64(op)
+	j[1]+=1
+	j[2]=handle
+	return op
+
+fn xtc_storage_end(edit j: Slice[u64]) -> u32:
+	let owned=j[23]
+	if owned!=0:
+		j[23]=0
+		j[24]=0
+		return xtc_storage_req(edit j:, op: 3, handle: owned)
+	let dir=j[22]
+	if dir!=0:
+		j[22]=0
+		j[24]=0
+		return xtc_storage_req(edit j:, op: 3, handle: dir)
+	j[0]=0
+	j[2]=0
+	if j[15]==99:
+		j[10]=2
+	else if j[15]!=0:
+		j[10]=1
+	else if j[26]==0:
+		j[12]=1
+		j[11]=j[8]
+	return 0
+
+fn xtc_storage_bad(edit j: Slice[u64], tag: u32) -> u32:
+	j[15]=as_u64(tag)
+	return xtc_storage_end(edit j:)
+
+fn xtc_storage_missing(edit j: Slice[u64]) -> u32:
+	let kind=j[18]
+	if kind==0 or kind==6 or kind==7:
+		j[26]=1
+		return xtc_storage_end(edit j:)
+	if kind==8: return xtc_storage_bad(edit j:, tag: 14)
+	if kind==2 or kind==3: return xtc_storage_bad(edit j:, tag: 4)
+	return xtc_storage_bad(edit j:, tag: 3)
+
+fn xtc_storage_part(path: Slice[u8], start: u32) -> XtcSpan:
+	facets no_gc, fuel
+	var at=start
+	while at<path.len:
+		if path[at]==47:
+			at+=1
+			continue
+		if path[at]==46 and (at+1==path.len or path[at+1]==47):
+			at+=1
+			continue
+		break
+	var end=at
+	while end<path.len and path[end]!=47:
+		end+=1
+	return XtcSpan(start: at, length: end-at)
+
+// Validate every component before the first lookup, including the
+// unreached suffix of a missing path. Rust skips interior "." and "//".
+fn xtc_storage_validate(path: Slice[u8], edit j: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if path.len==0: return 1
+	if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)): return 2
+	var at: u32=0
+	while at<path.len:
+		let part=xtc_storage_part(path:, start: at)
+		if part.length==0: break
+		if part.length==2 and path.eq_at(part.start,b".."): return 2
+		j[21]=as_u64(part.start)
+		at=part.start+part.length
+	return 0
+
+fn xtc_storage_component(path: Slice[u8], edit j: Slice[u64]) -> u32:
+	let at=as_u32(j[20])
+	let part=xtc_storage_part(path:, start: at)
+	j[4]=as_u64(part.start)
+	j[5]=as_u64(part.length)
+	j[20]=as_u64(part.start+part.length)
+	let dir=j[22]
+	if j[4]==j[21]:
+		j[6]=4
+		return xtc_storage_req(edit j:, op: 4, handle: dir)
+	j[6]=15
+	return xtc_storage_req(edit j:, op: 2, handle: dir)
+
+fn xtc_storage_read(edit j: Slice[u64], capacity: u32) -> u32:
+	let limit=j[19]
+	let used=j[8]
+	if used>limit:
+		if j[18]==2: return xtc_storage_bad(edit j:, tag: 8)
+		return xtc_storage_bad(edit j:, tag: 7)
+	var amount: u64=65536
+	if limit-used<65536: amount=limit-used+1
+	if j[18]==9:
+		if used==limit: return xtc_storage_end(edit j:)
+		amount=limit-used
+	if used+amount>0xffffffff: amount=0xffffffff-used
+	if amount==0: return xtc_storage_bad(edit j:, tag: 98)
+	j[9]=amount
+	let file=j[23]
+	if used+amount>as_u64(capacity):
+		j[14]=used+amount
+		return xtc_storage_req(edit j:, op: 1, handle: file)
+	return xtc_storage_req(edit j:, op: 8, handle: file)
+
+fn xtc_storage_start(path: Slice[u8], kind: u32, limit: u64, edit j: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
+	j[18]=as_u64(kind)
+	j[19]=limit
+	if kind==2: j[19]=1048576
+	if kind==9: j[19]=65536
+	if kind==0 or kind==1 or kind==4:
+		let tag=xtc_storage_validate(path:, edit j:)
+		if tag!=0: return xtc_storage_bad(edit j:, tag:)
+		return xtc_storage_component(path:, edit j:)
+	j[5]=as_u64(path.len)
+	if kind==5 or kind==7 or kind==8:
+		j[6]=15
+		return xtc_storage_req(edit j:, op: 2, handle: 0)
+	j[6]=4
+	return xtc_storage_req(edit j:, op: 4, handle: 0)
+
+fn xtc_storage_error(edit j: Slice[u64], op: u32, err: u64) -> u32:
+	if op==2 and j[18]==5: return xtc_storage_bad(edit j:, tag: 12)
+	if err==2 and (op==2 or op==4 or op==5): return xtc_storage_missing(edit j:)
+	if j[18]>=7 or op==8 or op==1: return xtc_storage_bad(edit j:, tag: 11)
+	if (op==2 and err==20) or ((op==2 or op==5) and err==40): return xtc_storage_bad(edit j:, tag: 9)
+	return xtc_storage_bad(edit j:, tag: 10)
+
+fn xtc_storage_transfer(edit j: Slice[u64]) -> u32:
+	j[27]=j[23]
+	j[23]=0
+	return xtc_storage_end(edit j:)
+
+// Actions 0 start, 1 reply, 2 cancel an unissued operation. A reply
+// contains ticket, result, errno, raw Unix mode, size, dev, ino, data.
+// The portable errno for ELOOP is 40, including on Darwin.
+@export_abi
+pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<32 or input.len<9: return 255
+	let path=input.tail(9)
+	if action==0:
+		let limit=as_u64(input.read_u32_le(1))|(as_u64(input.read_u32_le(5))<<32)
+		return xtc_storage_start(path:, kind: as_u32(input[0]), limit:, edit j: job)
+	let op=as_u32(job[0])
+	if op==0 or action>2: return 255
+	if action==2:
+		if op==3:
+			if job[15]==0: job[15]=99
+			job[24]=0
+			if job[27]!=0:
+				job[23]=job[27]
+				job[27]=0
+			return 3
+		return xtc_storage_bad(edit j: job, tag: 99)
+	if reply.len!=8 or reply[0]!=job[1]: return 255
+	let result=reply[1]
+	let err=reply[2]
+	if op==3:
+		if job[24]==1: return xtc_storage_component(path:, edit j: job)
+		return xtc_storage_end(edit j: job)
+	if err!=0:
+		if op==8 and err==4: return xtc_storage_read(edit j: job, capacity: bytes.len)
+		return xtc_storage_error(edit j: job, op:, err:)
+	if op==2:
+		if result==0: return 255
+		if job[18]==5:
+			job[27]=result
+			return xtc_storage_end(edit j: job)
+		if job[18]>=7:
+			job[23]=result
+			return xtc_storage_req(edit j: job, op: 9, handle: result)
+		let old=job[22]
+		job[22]=result
+		if old!=0:
+			job[24]=1
+			return xtc_storage_req(edit j: job, op: 3, handle: old)
+		return xtc_storage_component(path:, edit j: job)
+	if op==4:
+		if (reply[3]&0xf000)!=0x8000: return xtc_storage_bad(edit j: job, tag: 5)
+		job[6]=29
+		let parent=job[22]
+		return xtc_storage_req(edit j: job, op: 5, handle: parent)
+	if op==5:
+		if result==0: return 255
+		job[23]=result
+		return xtc_storage_req(edit j: job, op: 6, handle: result)
+	if op==6:
+		if (reply[3]&0xf000)!=0x8000: return xtc_storage_bad(edit j: job, tag: 5)
+		if job[18]==9: return xtc_storage_read(edit j: job, capacity: bytes.len)
+		if job[18]>=3: return xtc_storage_transfer(edit j: job)
+		if reply[4]>job[19]:
+			if job[18]==2: return xtc_storage_bad(edit j: job, tag: 8)
+			return xtc_storage_bad(edit j: job, tag: 6)
+		return xtc_storage_read(edit j: job, capacity: bytes.len)
+	if op==9: return xtc_storage_transfer(edit j: job)
+	if op==1: return xtc_storage_read(edit j: job, capacity: bytes.len)
+	if op!=8 or result>job[9] or job[8]+result>as_u64(bytes.len): return 255
+	if result==0: return xtc_storage_end(edit j: job)
+	job[8]+=result
+	return xtc_storage_read(edit j: job, capacity: bytes.len)

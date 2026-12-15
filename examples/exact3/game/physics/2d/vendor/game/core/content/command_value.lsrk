@@ -1,0 +1,236 @@
+// Node words: tag, kind/child/first member, count, positional/extent,
+// low and high f64 bits. Members carry tag then child. Field names stay
+// in the owning description. A path is a series of member or item indices.
+record GcContentCommand:
+	code: u32
+	at: u32
+	depth: u32
+	node: u32
+	kind: u32
+	raw: u64
+
+fn gc_content_unsigned(x: f64) -> u64:
+	if x>=9223372036854775808.0: return 0x8000000000000000|as_u64(f64_to_i64_sat(x-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(x))
+
+// Compare to the integer part of each endpoint. Beyond 2^53 all finite
+// doubles are integral, so rounding the endpoint is exact there.
+@export_abi
+pub fn gc_content_within(kind: u32, raw: u64, lo, hi: f64) -> bool:
+	if kind==0 or kind>10 or lo!=lo or hi!=hi: return false
+	if kind<=4:
+		if hi<0.0 or lo>=18446744073709551616.0: return false
+		if lo>0.0:
+			let lower=gc_content_unsigned(lo)
+			if raw<lower: return false
+			if raw==lower and lo<9223372036854775808.0 and i64_to_f64(as_i64(lower))<lo: return false
+		return hi>=18446744073709551616.0 or raw<=gc_content_unsigned(hi)
+	if kind<=8:
+		if lo>=9223372036854775808.0 or hi< -9223372036854775808.0: return false
+		let v=as_i64(raw)
+		let lower=f64_to_i64_sat(lo)
+		let upper=f64_to_i64_sat(hi)
+		if v<lower or v>upper: return false
+		if v==lower and i64_to_f64(lower)<lo: return false
+		if v==upper and i64_to_f64(upper)>hi: return false
+		return true
+	var x=f64_from_bits(raw)
+	if kind==9: x=f32_to_f64(f32_from_bits(as_u32(raw)))
+	return x-x==0.0 and x>=lo and x<=hi
+
+fn gc_content_width(kind: u32) -> u32:
+	if kind==0 or kind==1 or kind==5: return 1
+	if kind==2 or kind==6: return 2
+	if kind==3 or kind==7 or kind==9: return 4
+	return 8
+
+fn gc_content_number(bytes: Slice[u8], kind: u32) -> u64:
+	facets fuel
+	var value: u64=0
+	for i in 0..<bytes.len:
+		value=value|(as_u64(bytes[i])<<(i*%8))
+	if kind==5 and value>=128: return value|0xffffffffffffff00
+	if kind==6 and value>=32768: return value|0xffffffffffff0000
+	if kind==7 and value>=2147483648: return value|0xffffffff00000000
+	return value
+
+// Frames store parent node, next index, limit, start byte, path tag and
+// index. A repeated zero-sized item stops the sequence after its first read.
+// Codes 1 shape, 2 end, 3 bool, 4 length, 5 UTF-8, 6 extent, 7 trailing,
+// 8 scratch capacity. Only complete consumption is a successful command.
+@export_abi
+pub fn gc_authoring_description_check_command_value(nodes, members: Slice[u64], root: u32, bytes: Slice[u8], edit stack: Slice[u32]) -> GcContentCommand:
+	facets fuel
+	var r=GcContentCommand(code: 1, at: 0, depth: 0, node: root, kind: 0, raw: 0)
+	let total=nodes.len/6
+	var enter=true
+	while true:
+		if r.depth>=total or r.node>=total: return r
+		let p=r.node*6
+		let tag=nodes[p]
+		if nodes[p+1]>0xffffffff or nodes[p+2]>0xffffffff: return r
+		let a=as_u32(nodes[p+1])
+		let b=as_u32(nodes[p+2])
+		let flags=nodes[p+3]
+		let pos=r.at
+		var next: u32=0
+		var limit: u32=0
+		if enter:
+			r.kind=0
+			r.raw=0
+			if tag==0 and a>10: return r
+			if tag>7: return r
+			var width: u32=0
+			if tag==0: width=gc_content_width(a)
+			if tag==1 or tag==2 or tag==6: width=4
+			if tag==4: width=1
+			if pos>bytes.len or width>bytes.len-pos:
+				r.code=2
+				r.at=bytes.len
+				return r
+			let data=bytes.tail(pos)
+			if (tag==0 and a==0) or tag==4:
+				if data[0]>1:
+					r.code=3
+					return r
+			r.at=pos+width
+			if tag==0:
+				r.raw=gc_content_number(bytes: data.take(width), kind: a)
+				r.kind=a
+			if tag==1:
+				let n=data.read_u32_le(0)
+				r.at=pos
+				if n>data.len-4:
+					r.code=4
+					return r
+				if not gd_utf8(data.tail(4).take(n)):
+					r.code=5
+					return r
+				r.at=pos+4+n
+			if tag==2: limit=data.read_u32_le(0)
+			if tag==3 or tag==5: limit=b
+			if tag==4: limit=as_u32(data[0])
+			if tag==6:
+				let wanted=as_u64(data.read_u32_le(0))
+				if as_u64(a)+as_u64(b)>as_u64(members.len/2): return r
+				for i in 0..<b:
+					if members[(a+i)*2]==wanted:
+						next=i
+						limit=i+1
+						break
+				if limit==0: return r
+			if tag==7: limit=1
+		else:
+			if r.depth>=stack.len/6:
+				r.code=8
+				return r
+			let frame=r.depth*6
+			next=stack[frame+1]
+			limit=stack[frame+2]
+			if tag==2 or tag==3:
+				if stack[frame+3]==pos: limit=0
+			if tag==7:
+				if flags!=0:
+					if r.kind==0: return r
+					if not gc_content_within(kind: r.kind, raw: r.raw, lo: f64_from_bits(nodes[p+4]), hi: f64_from_bits(nodes[p+5])):
+						r.code=6
+						return r
+			else:
+				if tag!=5 or flags==0 or b!=1: r.kind=0
+		if next<limit:
+			if r.depth>=stack.len/6:
+				r.code=8
+				return r
+			let frame=r.depth*6
+			stack[frame]=r.node
+			stack[frame+1]=next+1
+			stack[frame+2]=limit
+			stack[frame+3]=r.at
+			stack[frame+4]=0
+			stack[frame+5]=next
+			r.node=a
+			if tag==5 or tag==6:
+				if a>members.len/2 or next>=(members.len/2)-a: return r
+				if members[(a+next)*2+1]>0xffffffff: return r
+				r.node=as_u32(members[(a+next)*2+1])
+				stack[frame+4]=1
+			if tag==2 or tag==3: stack[frame+4]=2
+			r.depth=r.depth+1
+			enter=true
+		else:
+			if r.depth==0:
+				r.code=0
+				if r.at!=bytes.len: r.code=7
+				return r
+			r.depth=r.depth-1
+			r.node=stack[r.depth*6]
+			enter=false
+	return r
+
+// A span stores a byte offset in the low word and a length in the high.
+// The same private stack records the retained path and the failing leaf.
+@export_abi
+pub fn gc_content_command_text(r: GcContentCommand, nodes, spans: Slice[u64], names: Slice[u8], stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if r.code==0: return 0
+	if r.depth>stack.len/6 or r.code>7: return GC_CONTENT_NONE
+	var p: u32=0
+	if r.code==7:
+		p=gc_content_print(edit dst:, pos: p, text: b"offset ")
+		p=gc_content_integer(edit dst:, pos: p, value: as_u64(r.at))
+		return gc_content_print(edit dst:, pos: p, text: b" does not hold the end of the value; fix: encode one complete command value")
+	p=gc_content_print(edit dst:, pos: p, text: b"value")
+	let depth=r.depth
+	for i in 0..<depth:
+		let j=i*6
+		if stack[j+4]==1:
+			if stack[j]>=nodes.len/6: return GC_CONTENT_NONE
+			if nodes[stack[j]*6+1]>0xffffffff: return GC_CONTENT_NONE
+			let first=as_u32(nodes[stack[j]*6+1])
+			if first>spans.len or stack[j+5]>=spans.len-first: return GC_CONTENT_NONE
+			let span=spans[first+stack[j+5]]
+			let start=as_u32(span)
+			let n=as_u32(span>>32)
+			if start>names.len or n>names.len-start: return GC_CONTENT_NONE
+			let name=names.tail(start).take(n)
+			if not gd_utf8(name): return GC_CONTENT_NONE
+			p=gc_content_print(edit dst:, pos: p, text: b".")
+			p=gc_content_print(edit dst:, pos: p, text: name)
+		if stack[j+4]==2:
+			p=gc_content_print(edit dst:, pos: p, text: b"[")
+			p=gc_content_integer(edit dst:, pos: p, value: as_u64(stack[j+5]))
+			p=gc_content_print(edit dst:, pos: p, text: b"]")
+	if r.code==1: return gc_content_print(edit dst:, pos: p, text: b": invalid command shape; fix: export the description again")
+	if r.code==2:
+		p=gc_content_print(edit dst:, pos: p, text: b": the bytes end at offset ")
+		p=gc_content_integer(edit dst:, pos: p, value: as_u64(r.at))
+		return gc_content_print(edit dst:, pos: p, text: b", inside a value; fix: encode the declared value")
+	if r.code<=5:
+		p=gc_content_print(edit dst:, pos: p, text: b": offset ")
+		p=gc_content_integer(edit dst:, pos: p, value: as_u64(r.at))
+		if r.code==3: p=gc_content_print(edit dst:, pos: p, text: b" does not hold a bool")
+		if r.code==4: p=gc_content_print(edit dst:, pos: p, text: b" does not hold a length within the bytes")
+		if r.code==5: p=gc_content_print(edit dst:, pos: p, text: b" does not hold UTF-8")
+		return gc_content_print(edit dst:, pos: p, text: b"; fix: encode the declared value")
+	if r.node>=nodes.len/6: return GC_CONTENT_NONE
+	let lo=nodes[r.node*6+4]
+	let hi=nodes[r.node*6+5]
+	p=gc_content_print(edit dst:, pos: p, text: b": ")
+	if r.kind<=8:
+		var mag=r.raw
+		if r.kind>4 and (mag>>63)!=0:
+			p=gc_content_print(edit dst:, pos: p, text: b"-")
+			mag=0-%mag
+		p=gc_content_integer(edit dst:, pos: p, value: mag)
+	else:
+		var bits=r.raw
+		if r.kind==9: bits=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits))))
+		p=gc_content_decimal(edit dst:, pos: p, bits:)
+	p=gc_content_print(edit dst:, pos: p, text: b" is outside extent ")
+	p=gc_content_decimal(edit dst:, pos: p, bits: lo)
+	p=gc_content_print(edit dst:, pos: p, text: b"..=")
+	p=gc_content_decimal(edit dst:, pos: p, bits: hi)
+	p=gc_content_print(edit dst:, pos: p, text: b"; fix: write a value from ")
+	p=gc_content_decimal(edit dst:, pos: p, bits: lo)
+	p=gc_content_print(edit dst:, pos: p, text: b" through ")
+	return gc_content_decimal(edit dst:, pos: p, bits: hi)

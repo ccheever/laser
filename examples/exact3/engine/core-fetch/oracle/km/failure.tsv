@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+failure.lsrk	4	1	maximum!=0	false	refused	3	if maximum!=0:
+failure.lsrk	5	1	not dst.push(1) or not jv_prefix(edit dst:, source:)	true	refused	2	if not dst.push(1) or not jv_prefix(edit dst:, source:): return false
+failure.lsrk	5	1	false	true	refused	2	if not dst.push(1) or not jv_prefix(edit dst:, source:): return false
+failure.lsrk	6	1	not	(removed)	refused	4	if not jv_append(edit buf: dst, s: b"list exceeds the declared maximum "): return false
+failure.lsrk	6	1	not jv_append(edit buf: dst, s: b"list exceeds the declared maximum ")	true	refused	3	if not jv_append(edit buf: dst, s: b"list exceeds the declared maximum "): return false
+failure.lsrk	10	1	true	false	refused	2	var c=JvCursor(native: true, at: 0, back: 0)
+failure.lsrk	12	1	false	true	refused	2	if e==JV_END: return false
+failure.lsrk	13	1	e!=0	false	refused	3	if e!=0:
+failure.lsrk	15	1	not	(removed)	refused	3	if not jv_prefix(edit dst:, source:): return false
+failure.lsrk	16	1	not jv_append(edit buf: dst, s: b"the reply is not JSON: ")	true	refused	2	if not jv_append(edit buf: dst, s: b"the reply is not JSON: "): return false
+failure.lsrk	16	1	not jv_append(edit buf: dst, s: b"the reply is not JSON: ")	false	refused	4	if not jv_append(edit buf: dst, s: b"the reply is not JSON: "): return false
+failure.lsrk	20	1	jv_item(t:, id: errors, index: 0)!=JV_END	true	refused	5	if jv_item(t:, id: errors, index: 0)!=JV_END:
+failure.lsrk	21	1	false	true	refused	2	if not jv_graphql_error(t:, pool:, edit message:, edit code:): return false
+failure.lsrk	21	1	not jv_graphql_error(t:, pool:, edit message:, edit code:)	false	refused	2	if not jv_graphql_error(t:, pool:, edit message:, edit code:): return false
+failure.lsrk	24	1	not	(removed)	refused	4	if not jv_prefix(edit dst:, source:): return false
+failure.lsrk	24	1	not jv_prefix(edit dst:, source:)	true	refused	3	if not jv_prefix(edit dst:, source:): return false
+failure.lsrk	24	1	not jv_prefix(edit dst:, source:)	false	refused	3	if not jv_prefix(edit dst:, source:): return false
+failure.lsrk	26	1	not dst.push(1) or not jv_prefix(edit dst:, source:)	true	refused	3	if not dst.push(1) or not jv_prefix(edit dst:, source:): return false
+failure.lsrk	27	1	jv_pointer(t:, pool:, root: 0, path:)==JV_END	false	refused	3	if jv_pointer(t:, pool:, root: 0, path:)==JV_END:
+failure.lsrk	27	1	jv_pointer(t:, pool:, root: 0, path:)==JV_END	true	refused	2	if jv_pointer(t:, pool:, root: 0, path:)==JV_END:
+failure.lsrk	29	1	false	true	refused	3	if not jv_append(edit buf: dst, s: path): return false
+failure.lsrk	31	1	false	true	refused	3	if not jv_append(edit buf: dst, s: b"the reply does not match "): return false
+failure.lsrk	37	1	page	true	refused	3	if page:
+failure.lsrk	44	1	graphql	true	refused	2	if graphql: count=7
+failure.lsrk	46	1	>	>=	refused	2	if buf.len>dst.len: return buf.len
+failure.lsrk	58	1	info.len<3 or start<2 or start>w.len or offset>b.len	true	refused	2	if info.len<3 or start<2 or start>w.len or offset>b.len: return 0
+failure.lsrk	58	1	or	and	refused	2	if info.len<3 or start<2 or start>w.len or offset>b.len: return 0
+failure.lsrk	61	1	not	(removed)	refused	3	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return 0
+failure.lsrk	65	1	code!=0	true	refused	2	if code!=0:
+failure.lsrk	67	1	not jv_plan_error(edit buf: why, error: code, root: missing) or why.len>b.len-offset	true	refused	3	if not jv_plan_error(edit buf: why, error: code, root: missing) or why.len>b.len-offset: return 0
+failure.lsrk	69	1	<	<=	refused	1	for i in 0..<n:
+failure.lsrk	75	1	n>(w.len-start)/5 or size>(w.len-start-5*n)/6	false	refused	3	if n>(w.len-start)/5 or size>(w.len-start-5*n)/6: return 0
+failure.lsrk	75	1	n>(w.len-start)/5 or size>(w.len-start-5*n)/6	true	refused	2	if n>(w.len-start)/5 or size>(w.len-start-5*n)/6: return 0
+failure.lsrk	77	1	<	<=	refused	1	for i in 0..<n:
+failure.lsrk	83	1	row.tag==JV_STR	true	refused	2	if row.tag==JV_STR: tag=3
+failure.lsrk	84	1	==	!=	refused	2	if row.tag==JV_OPTION: tag=5
+failure.lsrk	85	1	==	!=	refused	3	if row.tag==JV_ARRAY:
+failure.lsrk	90	1	==	!=	refused	2	if tag==5 or tag==6: w[p+1]=start+5*row.elem
+failure.lsrk	90	1	==	!=	refused	3	if tag==5 or tag==6: w[p+1]=start+5*row.elem
+failure.lsrk	90	1	tag==5 or tag==6	false	refused	4	if tag==5 or tag==6: w[p+1]=start+5*row.elem

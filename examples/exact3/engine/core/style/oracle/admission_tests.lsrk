@@ -1,0 +1,36 @@
+fn core_style_vector(data: Slice[u8], pos: u32) -> CoreStyleValue:
+	return CoreStyleValue(tag: data.read_u32_le(pos), a: data.read_u32_le(pos+4), b: data.read_u32_le(pos+8), c: data.read_u32_le(pos+12))
+
+fn core_style_matrix(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=243*36: return false
+	if core_style_tag_valid(tag: 6, a: 2) or core_style_tag_valid(tag: 8, a: 2): return false
+	if not core_style_validate_operand(p: 1, form: 10, token: 32767, tag: 0, a: 0, b: 0, c: 0): return false
+	for i in 0..<243:
+		let pos=i*36
+		let v=core_style_vector(data:, pos:)
+		let edge=core_style_edge(tag: v.tag, bits: v.a)
+		if (edge!=CORE_FONT_REFUSED)!=(data.read_u32_le(pos+16)!=0) or as_u32(edge)!=data.read_u32_le(pos+20): return false
+		for j in 0..<93:
+			var p=j
+			if j>=89: p=j-89+32767
+			if j==92: p=65535
+			let bit=data.read_u32_le(pos+24+j/32*4)
+			let valid=core_style_validate_operand(p:, form: 0, token: 0, tag: v.tag, a: v.a, b: v.b, c: v.c)
+			if valid!=(((bit>>(j%32))&1)!=0): return false
+	return true
+
+fn core_style_units(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=648*32: return false
+	for i in 0..<648:
+		let pos=i*32
+		let v=core_style_vector(data:, pos:)
+		let r=core_style_length(tag: v.tag, a: v.a, b: v.b, basis: as_i32(data.read_u32_le(pos+16)))
+		let error=data.read_u32_le(pos+20)
+		if r==CORE_FONT_REFUSED:
+			if error!=0 or data.read_u32_le(pos+24)!=0: return false
+		else:
+			if as_u32(r>>32)!=error or as_u32(r)!=data.read_u32_le(pos+28): return false
+			if (error==0)!=(data.read_u32_le(pos+24)!=0): return false
+	return true

@@ -1,0 +1,44 @@
+const GM_ONE: f32=1.0
+const GM_TWO: f32=2.0
+pub fn test_gm_pinned_bits() -> bool:
+	let a=GM_ONE
+	let b=GM_TWO
+	let x: f32=2.5
+	let y: f32=1.5
+	if f32_to_bits(gm_sin(a))!=0x3f576aa4: return false
+	if f32_to_bits(gm_cos(a))!=0x3f0a5140: return false
+	if f32_to_bits(gm_atan2(y: a, x: b))!=0x3eed6338: return false
+	if f32_to_bits(gm_powf(x:, y:))!=0x407cfb72: return false
+	if f32_to_bits(gm_exp(a))!=0x402df854: return false
+	return f32_to_bits(gm_sqrt(b))==0x3fb504f3
+
+pub fn test_gm_quarter_turn() -> bool:
+	let turn=gm_axis(axis: gm_v3_z(), angle: f32_from_bits(0x3fc90fdb))
+	let v=gm_q_rotate(q: turn, v: gm_v3_x())
+	let back=gm_q_mul(a: gm_q_inverse(turn), b: turn)
+	let eps: f32=1.0e-6
+	let one: f32=1.0
+	return gm_v3_length(gm_v3_sub(a: v, b: gm_v3_y()))<eps and gm_abs(back.w-one)<eps
+
+pub fn test_gm_vector_ends() -> bool:
+	let a=GMV2(x: 1.0, y: 2.0)
+	let b=GMV2(x: -3.0, y: 0.5)
+	if not gm_v2_eq(a: gm_v2_lerp(a:, b:, t: 0.0), b: a): return false
+	if not gm_v2_eq(a: gm_v2_lerp(a:, b:, t: 1.0), b:): return false
+	let q=gm_axis(axis: gm_v3_z(), angle: 1.0)
+	let mid=gm_q_lerp(a: gm_identity(), b: q, t: 0.5)
+	let one: f32=1.0
+	let eps: f32=1.0e-6
+	return gm_abs(gm_q_length(mid)-one)<eps
+
+pub fn test_gm_pose_bytes() -> bool:
+	let translation=GMV3(x: 1.0, y: -0.0, z: 3.5)
+	let pose=GMPose(t: translation, q: gm_axis(axis: gm_v3_y(), angle: 0.3), s: gm_v3_one())
+	var bytes: FixedArray[u8, 40]=fixed_new()
+	var words: FixedArray[u32, 10]=fixed_new()
+	let written=gm_pose_encode(v: pose, edit dst: bytes.as_mut_slice())
+	if written.status!=0 or written.at!=40: return false
+	let read=gm_decode(kind: GM_POSE, src: bytes.as_slice(), edit words: words.as_mut_slice())
+	if read.status!=0 or read.at!=40 or words[1]!=0x80000000: return false
+	if not gm_pose_eq(a: pose, b: gm_pose_value(words.as_slice())): return false
+	return gm_v3_eq(a: gm_transform(p: pose, point: gm_v3_zero()), b: translation)

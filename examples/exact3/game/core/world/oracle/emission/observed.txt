@@ -1,0 +1,17 @@
+0 0 1 registered -
+1 0 1 registered -
+1 0 0 not.登録 the cue kind `not.登録` is in no registered list; add it to `cues:` in its crate's `components!`
+2 0 1 registered -
+0 1 1 registered a message is emitted in `tick`; `present` and `view` only read the world
+1 1 1 registered a cue is emitted in `tick`; `present` and `view` only read the world
+1 1 0 not.登録 a cue is emitted in `tick`; `present` and `view` only read the world
+2 1 1 registered a break is emitted in `tick`; `present` and `view` only read the world
+0 0 1 registered -
+1 0 1 registered -
+1 0 0 not.登録 the cue kind `not.登録` is in no registered list; add it to `cues:` in its crate's `components!`
+2 0 1 registered -
+0 1 1 registered a message is emitted in `tick`; `present` and `view` only read the world
+1 1 1 registered a cue is emitted in `tick`; `present` and `view` only read the world
+1 1 0 not.登録 a cue is emitted in `tick`; `present` and `view` only read the world
+2 1 1 registered a break is emitted in `tick`; `present` and `view` only read the world
+counts 2 2

@@ -1,0 +1,272 @@
+// The first four nodes are FIFO sentinels. next, ticket and length in
+// each sentinel are the front, back and count. Zero is a null link.
+// Word links are one-based. Reuse free cells before extending either arena.
+const CH_READ: u32=0
+const CH_APPLY: u32=1
+const CH_BARRIER: u32=2
+const CH_RETRY: u32=3
+
+fn ch_init() -> ChState:
+	return ChState(free: 0, spare: 0, phase: 0, lane: 0, ticket: 0, packet: 0, held: 0, holds: false, paid: 0, sized: false, settling: false, stopped: false, closing: false, run: 0, barrier: 0, debt: 0)
+
+fn ch_release(edit words: Arena[ChWord], edit s: ChState, first: u32) -> bool:
+	facets no_gc, fuel
+	var p=first
+	while p!=0:
+		let w=ch_word(words:, i: p-1)
+		let stored_p=ch_set_word(edit words:, i: p-1, word: ChWord(bits: 0, next: s.spare))
+		s.spare=p
+		p=w.next
+	return true
+
+fn ch_link(edit nodes: Arena[ChNode], lane, p: u32) -> bool:
+	var list=ch_node(nodes:, i: lane)
+	if list.next==0:
+		list.next=p
+	else:
+		let back=list.ticket
+		let linked=ch_next(edit nodes:, i: back, link: p)
+	list.ticket=p
+	list.length+=1
+	let stored_lane=ch_set_node(edit nodes:, i: lane, node: list)
+	return true
+
+// A missing suffix denotes zero fill. No links are published on refusal.
+// @ref LLP 0035#packed-release-ring — reserve before publishing.
+fn ch_push(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane, ticket, length: u32, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return ch_push_limit(edit nodes:, edit words:, edit s:, lane:, ticket:, length:, data:, limit: 4294967295)
+
+// A word limit applies only to fresh cells. Reused storage has already
+// been charged. Enforce the budget before the native arena's inline push.
+fn ch_push_limit(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane, ticket, length: u32, data: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	if lane>CH_BARRIER or s.phase!=0 or data.len>length: return false
+	let empty=ChNode(ticket: 0, next: 0, first: 0, length: 0)
+	while ch_nodes(nodes)<4:
+		if not ch_add_node(edit nodes:, node: empty): return false
+	var first: u32=0
+	var end=data.len
+	while end!=0:
+		let start=(end-1)&4294967288
+		var bits: u64=0
+		if end-start==8:
+			bits=data.read_u64_le(start)
+		else:
+			for i in start..<end:
+				bits=bits|(as_u64(data[i])<<((i-start)*8))
+		let fresh=ChWord(bits:, next: first)
+		if s.spare!=0:
+			let spare=ch_word(words:, i: s.spare-1)
+			let stored_spare=ch_set_word(edit words:, i: s.spare-1, word: fresh)
+			first=s.spare
+			s.spare=spare.next
+		else:
+			if ch_words(words)>=limit or not ch_add_word(edit words:, word: fresh):
+				let rollback=ch_release(edit words:, edit s:, first:)
+				return false
+			first=ch_words(words)
+		end=start
+	let node=ChNode(ticket:, next: 0, first:, length:)
+	var slot=s.free
+	if slot==0:
+		slot=ch_nodes(nodes)
+		if not ch_add_node(edit nodes:, node: node):
+			let rollback=ch_release(edit words:, edit s:, first:)
+			return false
+	else:
+		let old=ch_node(nodes:, i: slot)
+		s.free=old.next
+		let stored_slot=ch_set_node(edit nodes:, i: slot, node: node)
+	s.settling=false
+	s.stopped=false
+	return ch_link(edit nodes:, lane:, p: slot)
+
+fn ch_count(nodes: Arena[ChNode], lane: u32) -> u32:
+	if ch_nodes(nodes)<4: return 0
+	let list=ch_node(nodes:, i: lane)
+	return list.length
+
+fn ch_front(nodes: Arena[ChNode], lane: u32) -> ChNode:
+	let list=ch_node(nodes:, i: lane)
+	return ch_node(nodes:, i: list.next)
+
+fn ch_copy(nodes: Arena[ChNode], words: Arena[ChWord], s: ChState, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.phase<1 or s.phase>5: return false
+	let item=ch_front(nodes:, lane: s.lane)
+	if dst.len!=item.length: return false
+	var p=item.first
+	var bits: u64=0
+	for i in 0..<item.length:
+		if (i&7)==0:
+			bits=0
+			if p!=0:
+				let w=ch_word(words:, i: p-1)
+				p=w.next
+				bits=w.bits
+		dst[i]=as_u8(bits)
+		bits=bits>>8
+	return true
+
+fn ch_pop(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane: u32, retry: bool) -> bool:
+	facets no_gc, fuel
+	var list=ch_node(nodes:, i: lane)
+	let p=list.next
+	let item=ch_node(nodes:, i: p)
+	list.next=item.next
+	list.length-=1
+	if list.length==0: list.ticket=0
+	let stored_lane=ch_set_node(edit nodes:, i: lane, node: list)
+	s.ticket=item.ticket
+	if retry:
+		let linked=ch_next(edit nodes:, i: p, link: 0)
+		return ch_link(edit nodes:, lane: CH_RETRY, p:)
+	let free=s.free
+	let linked=ch_next(edit nodes:, i: p, link: free)
+	s.free=p
+	return ch_release(edit words:, edit s:, first: item.first)
+
+fn ch_control(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, op: u32) -> bool:
+	facets no_gc, fuel
+	if s.phase!=0 or op>2: return false
+	if op==0:
+		s.stopped=false
+		s.settling=true
+	if op==1:
+		s.closing=true
+		s.settling=false
+	if op==2:
+		for i in 0..<4:
+			if i==CH_BARRIER: continue
+			while ch_count(nodes:, lane: i)!=0:
+				let discarded=ch_pop(edit nodes:, edit words:, edit s:, lane: i, retry: false)
+		s.holds=false
+		s.paid=0
+		s.sized=false
+		s.run=0
+	return true
+
+// Commands 4 read, 5 barrier, 6 unrestricted apply, 7 light apply,
+// 8 debt(packet), 9 maintain, 10 reclaim. The loan is copied on demand.
+fn ch_issue(nodes: Arena[ChNode], edit s: ChState, lane, phase, command: u32) -> u32:
+	let item=ch_front(nodes:, lane:)
+	s.phase=phase
+	s.lane=lane
+	s.ticket=item.ticket
+	s.packet=as_u64(item.length)
+	return command
+
+fn ch_debt(edit s: ChState, phase: u32, packet: u64) -> u32:
+	s.phase=phase
+	s.packet=packet
+	return 8
+
+fn ch_maintain(edit s: ChState) -> u32:
+	s.phase=12
+	return 9
+
+fn ch_tail(nodes: Arena[ChNode], edit s: ChState) -> u32:
+	if (s.debt!=0 and not s.closing) or ch_count(nodes:, lane: CH_RETRY)!=0 or s.settling:
+		return ch_maintain(edit s:)
+	return 0
+
+fn ch_background(nodes: Arena[ChNode], edit s: ChState) -> u32:
+	if not s.closing and not s.stopped and s.debt!=1 and ch_count(nodes:, lane: CH_RETRY)==0:
+		s.phase=14
+		return 10
+	return ch_tail(nodes:, edit s:)
+
+fn ch_select(nodes: Arena[ChNode], edit s: ChState, debt: u32) -> u32:
+	s.debt=debt
+	let retries=ch_count(nodes:, lane: CH_RETRY)!=0
+	let waiting=s.holds or retries
+	let needs=debt==1 or (retries and s.paid==0)
+	if waiting and s.run==8 and needs and not s.closing:
+		return ch_maintain(edit s:)
+	if s.closing or not waiting or s.run<8:
+		if ch_count(nodes:, lane: CH_READ)!=0:
+			if waiting: s.run=(s.run+1)&255
+			else: s.run=0
+			return ch_issue(nodes:, edit s:, lane: CH_READ, phase: 1, command: 4)
+	s.run=0
+	if debt!=1 or s.closing:
+		if s.holds:
+			s.holds=false
+			s.ticket=s.held
+			return 13
+		if s.paid!=0:
+			s.paid-=1
+			return ch_issue(nodes:, edit s:, lane: CH_RETRY, phase: 5, command: 6)
+	if ch_count(nodes:, lane: CH_APPLY)!=0:
+		let light=not s.closing and (debt==1 or retries)
+		if not light: return ch_issue(nodes:, edit s:, lane: CH_APPLY, phase: 4, command: 6)
+		if not s.sized: return ch_debt(edit s:, phase: 7, packet: CH_LIGHT)
+	return ch_background(nodes:, edit s:)
+
+// Terminal statuses 0 idle, 1 progress, 2 maintenance refused, 3 reply,
+// 11 hold, 12 discard busy, 13 release held, 14 invalid completion.
+// Apply completion 0 answer, 1 busy, 2 deferred, 3 answer with packet.
+// Service completion 0 none, 1 false, 2 true. Debt returns raw code.
+fn ch_drive(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, value: u32, packet: u64) -> u32:
+	facets no_gc, fuel
+	let phase=s.phase
+	s.phase=0
+	if phase==0:
+		if s.barrier==1:
+			s.barrier=2
+			return ch_maintain(edit s:)
+		if s.barrier==2:
+			s.barrier=0
+			return ch_issue(nodes:, edit s:, lane: CH_BARRIER, phase: 3, command: 5)
+		if ch_count(nodes:, lane: CH_BARRIER)!=0:
+			return ch_issue(nodes:, edit s:, lane: CH_BARRIER, phase: 2, command: 5)
+		if not s.stopped: return ch_debt(edit s:, phase: 6, packet: 0)
+		return ch_select(nodes:, edit s:, debt: 0)
+	if phase==6: return ch_select(nodes:, edit s:, debt: value)
+	if phase==7:
+		if value!=1: return ch_issue(nodes:, edit s:, lane: CH_APPLY, phase: 4, command: 7)
+		return ch_background(nodes:, edit s:)
+	if phase==12:
+		s.settling=s.settling and value==2
+		s.paid=ch_count(nodes:, lane: CH_RETRY)
+		s.stopped=value==0
+		if s.stopped: return 2
+		return ch_debt(edit s:, phase: 13, packet: 0)
+	if phase==13:
+		if value==1: s.run=0
+		return 1
+	if phase==14:
+		if value==0: return ch_tail(nodes:, edit s:)
+		s.stopped=value==1
+		if s.stopped: return 2
+		return 1
+	if phase==2 and value==1: return ch_debt(edit s:, phase: 8, packet: 0)
+	if phase==8 and value==1:
+		s.barrier=1
+		return 12
+	if phase==4 or phase==5:
+		if value==2:
+			if phase==5: return 14
+			s.sized=true
+			return ch_background(nodes:, edit s:)
+		if phase==4: s.sized=false
+		if value==1 and phase==4 and not s.stopped:
+			return ch_debt(edit s:, phase: 9, packet: 0)
+		if value==3 and not s.holds and not s.stopped and not s.closing:
+			return ch_debt(edit s:, phase: 10, packet:)
+	let retry=phase==9 and value==1
+	let lane=s.lane
+	let consumed=ch_pop(edit nodes:, edit words:, edit s:, lane:, retry:)
+	if retry: return 12
+	if phase==10 and value==1:
+		s.held=s.ticket
+		s.holds=true
+		return 11
+	return 3
+
+// A zero result means no held payload. A full-range ticket is valid.
+// A reader may take the payload while leaving the ticket in the FIFO.
+fn ch_held(s: ChState) -> u64:
+	if not s.holds: return 0
+	return 4294967296|as_u64(s.held)

@@ -1,0 +1,25 @@
+pub fn test_la_txn_common_protocol() -> bool:
+	if la_txn_factory()!=1: return false
+	if la_txn_run_request(previous: 0, reply: 0)!=1: return false
+	if la_txn_run_request(previous: 1, reply: 0)!=la_graph_pair(hi: LA_SOLVER_BLOCK, lo: 2): return false
+	if la_txn_run_request(previous: 2, reply: 0)!=la_graph_pair(hi: 64, lo: 3): return false
+	if la_txn_run_request(previous: 3, reply: 0)!=la_graph_pair(hi: 64, lo: 3): return false
+	if la_txn_run_request(previous: 3, reply: 1)!=4: return false
+	if la_txn_run_request(previous: 4, reply: 0)!=5: return false
+	if la_txn_run_request(previous: 5, reply: 0)!=la_graph_pair(hi: 64, lo: 6): return false
+	if la_txn_run_request(previous: 6, reply: 0)!=la_graph_pair(hi: 64, lo: 6): return false
+	return la_txn_run_request(previous: 6, reply: 1)==7
+
+pub fn test_la_txn_common_refuse() -> bool:
+	facets fuel
+	for i in 0..<9:
+		if la_txn_run_request(previous: i, reply: 2)!=8: return false
+		if i!=3 and i!=6 and la_txn_run_request(previous: i, reply: 1)!=8: return false
+	return la_txn_run_request(previous: 7, reply: 0)==8 and la_txn_run_request(previous: 8, reply: 0)==8
+
+pub fn test_la_txn_common_fixed() -> bool:
+	var short_row: FixedArray[u64, 3]=fixed_new()
+	if la_txn_fixed_frame(index: 0, generation: 0, space: 0, epoch: 0, edit fields: short_row.as_mut_slice()): return false
+	var row: FixedArray[u64, 4]=fixed_new()
+	if not la_txn_fixed_frame(index: 7, generation: 2, space: 9, epoch: 18446744073709551615, edit fields: row.as_mut_slice()): return false
+	return row[0]==30064771074 and row[1]==9 and row[2]==18446744073709551615 and row[3]==10995116278400

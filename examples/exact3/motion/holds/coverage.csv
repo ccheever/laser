@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+motion/src/engine/hold.rs,953,src,complete,3,holds/engine_hold.lsrk engine/engine.lsrk foundation/velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS"
+motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
+motion/tests/it/transform_hold.rs,462,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"

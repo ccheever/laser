@@ -1,0 +1,418 @@
+# Apple tool port study
+
+## First slice
+
+The two Format 7 event predicates need only the discriminant column of
+a validated Plan. The Rust example links the untouched tool and includes
+its private gesture module by path. It compiles both sources from
+pan_tests.rs, checks the captured input projection through the public
+library, walks EventKind::ALL and varies handler order and length with
+a fixed seed. The 219 cases matched on all three arms. Changing Pan
+to Select failed both original fixtures. Lean approved two sites. These
+checks say nothing about the second pan test's style refusal or the
+simulator tests.
+
+## Baseline rule
+
+Measure the pure predicate over all 92 EventKind values in declaration
+order, repeated in memory. Compare an optimized Rust body and the
+generated optimized K ABI in one process on this machine. Record paired
+samples in alternating order, median elapsed time, quartiles of paired
+change and a second Rust call as noise control. Check the same accepted
+count for every arm. Record heap calls and requested bytes during the
+loop. Exclude compilation and fixture construction. This measures a
+call boundary on a shared machine and cannot establish shipping parity.
+
+On the first slice the 21 post-warmup pairs in [pairs.csv](oracle/pairs.csv)
+gave medians of 1,322,750 ns for Rust and 1,469,542 ns for K per 920,000
+calls. The median paired cost increased by 11.03% (middle half +10.32%
+to +12.73%). The repeated Rust control changed by −0.10% at the median.
+Both loops recorded zero calls and bytes in the Rust allocator. The
+predicate uses scalar temporaries only. Host counters cannot see C heap
+calls. The K path includes status checks and FFI. The Rust example uses
+opt-level 3 on the comparison crate, including the body by path. Other
+dependencies use the development profile. This is a microbenchmark.
+
+## Controls and gestures
+
+The second slice moves the entire header, editor choice, conditional
+select delivery, date helpers and policy pan into K literals and writers.
+These are source fragments. Rendering one neither runs UIKit nor decides
+which controls an application needs. Those decisions belong to other
+groups. The append window belongs to the caller. K computes the complete
+end offset using i64 before writing. A negative return gives the required
+end with the whole window unchanged. Empty output at zero returns zero.
+A successful retry publishes the exact end, preserving the prefix and
+the unused suffix. The four pieces are bounded internal literals.
+The imported cursor uses a two-word local array. The emitters use no
+heap, file, process or clock. A Rust String remains the caller's storage
+in the integration harness.
+
+The native and Wasm graphs import AtEmission from the single types file.
+The cursor and fields are unchanged from base snapshot 005. The direct
+K caller reads the vendored plan's typed handler rows, both lent and
+materialized. Its five original files are unchanged. The row reader and
+types are private, so this consumer joins those files in scratch, then
+imports the public gesture predicate. The three controls fragments form
+one public ABI module. No local replacement for another crate is needed.
+The updated compiler accepted a record parameter in a separate module
+and the multi-file Wasm build. The first cross-module plan build failed
+the caller's no_alloc certificate. Declaring the same requirement on
+the scalar predicate let both certificates check.
+
+## Differential evidence
+
+The [vectors](oracle/vectors.jsonl) comprise 92 individual events, 127
+handler lists, one header, both policy pan variants, both editor classes
+and the complete 16-row Boolean table for the two delivery paths,
+optional date controls and no output. Every writer checks refusal at one
+byte short, an exact-fit retry after a two-byte prefix, and a spare
+suffix with a canary. The 240 cases agree on the optimized, sanitizer
+and Pilot arms and in freestanding Wasm. Another 127 native test cases
+read the same event sequences twice, once from wire bytes and once
+after materialization by the plan owner.
+
+A seeded differential compares another million valid individual events
+and a million handler lists natively. It constructs typed Rust plans and
+passes the corresponding bytes to K. It includes empty, singleton,
+repeated, late-hit and 256-element lists. Invalid enum representations
+are outside the Rust interface. There is no text parser in these files.
+
+The library has 30 approved and 14 residual Lean sites. The graph with
+the private plan reader has 950 approved and 59 residual. The Wasm
+graph including assertions has 501 approved and 14 residual. These
+overlap. Residual sites retain runtime checks. The private plan graph
+requires Arena and fails the additional Wasm build with
+"unknown type name 'LaserArena'". The native storage tests and the
+portable slice tests cover different interfaces.
+
+The complete kmutate sweep tried 88 changes. It refused 87. The one
+[equivalent change](mutation-survivors.tsv) enlarges a private two-word
+cursor by an unused element. Nine focused changes each failed at least
+one assertion, including faults in header text, direct and captured
+delivery, choice of editor, date, pan, scan order, a tag and the exact
+capacity guard. A compiler failure alone cannot pass these nine checks.
+
+## Adapter and host results
+
+The adapter reruns the original Rust harvest against K. In separate
+scratch copies it records calls immediately after generated FFI returns.
+The trace counted 92 event and 127 list queries, 4 pan, 4 editor,
+32 control and 2 header invocations. Each writer invocation pair sizes
+and fills the output. An early return inserted in each entry individually
+removed the matching trace and changed the answer. These counts belong
+to the harness. The unmodified crate test binaries use clean bindings.
+
+The [integration results](integration.json) are mixed. No row has rung 3.
+
+| Run | Passed | Failed | Ignored | Limit |
+| --- | ---: | ---: | ---: | --- |
+| Apple tool Swift hook filter | 52 | 0 | 0 | Subset of the library below |
+| Apple tool library | 423 | 1 | 43 | One additional test filtered for the signal restriction |
+| Apple tool date_picker | 2 | 0 | 0 | Device object symbols and separate Swift test |
+| exact-macos, default tests including doctests | 128 | 0 | 77 | Includes 13 library passes and one library ignore |
+| exact-session-ios library | 44 | 1 | 38 | Fails while checking a missing captured design |
+
+The full macOS dependent command was also run separately on the same
+adapter. The Apple library starts two one-test Cargo fixtures. Only
+the final outer result counts. The first log parser included both inner
+results, reporting 425. Re-reading the outer result corrected that to
+423. On the first broader attempt, a reused Cargo target mixed paths
+from two source roots. The resident test refused the duplicate
+exact-canvas lockfile packages. With a dedicated target, the same test
+passed on the reference and adapter. The remaining assertion at
+ratchets_tests.rs line 119 failed on both with the same diagnostic.
+
+    Swift has 23066 lines, ceiling 23000; reduce its source
+
+The skipped test terminating_an_exited_process_is_done_and_a_refused_signal_is_not
+calls terminate on PID 1 and an artificial PID. The lane can signal
+only its own processes. No expectation or limit was changed.
+
+The initial iOS dependent run reported "fatal: not a git repository"
+because the Exact3 export lacks Git metadata. Initializing an empty
+local repository in the scratch copy lets git ls-files enumerate
+untracked sources. The rerun reached resident_tests.rs line 723.
+It expected "captured compiler input design/ink.forma:" plus recovery
+guidance. The actual output exposed the scratch path and ended in
+
+    [forma-unreadable] the app's design <path>/design/ink.forma: No such file or directory (os error 2)
+
+The cause of this mismatch has not been isolated. The two controls
+files do not implement captured design recovery. No iOS pass is claimed.
+The first adapter trace build accidentally redirected the pan fixture
+include and reported "couldn't read .../pan_tests.rs". Restricting the
+rewrite to the two module paths restored the original fixture.
+
+Both pan contracts reach the K handler scanner. The moving-box case
+also asks for product-specific style refusals. The selection adapter
+now calls K for the product, drag, reorder, gesture and listener checks.
+Both cases passed through that adapter. The second date case invokes
+only a Swift executable, leaving its file without a full K replay. The ignored
+gestures XCTest needs a simulator and launches external build jobs.
+The S2 textarea test manages a simulator and runs production Swift
+without invoking the Apple tool. The platform rule leaves those rows
+untouched. The rest of the crate belongs to the other writer groups.
+
+## Repeat measurement
+
+On the expanded library, the [21 further pairs](oracle/pairs-expanded.csv)
+gave Rust 1,300,583 ns and K 1,497,042 ns per 920,000 calls. The paired
+median increase was 15.00% and the middle half was +12.18% to +18.93%.
+The Rust control median was −0.36%. The observed host allocator counters
+were again zero. The workload excludes plan projection, growing strings,
+compilation, SDK calls and host memory. It does not measure application
+build performance.
+
+The initial multi-module link with the macOS 27 SDK reported
+"unknown architecture" for arm64e.x1-macos in libm.tbd. The check
+selects the installed Command Line Tools 26 SDK for Laser test. An
+initial archive invocation put a flag where the output filename belongs
+and ar reported "illegal option -- -". Supplying the filename immediately
+after --static-lib fixed it. Git's whitespace check flags the final blank
+line of vendored plan/generated/typed.lsrk. Its bytes are deliberately
+unchanged from the plan owner.
+
+## Combined library and record imports
+
+All 97 frozen records can be passed by value between separately compiled
+K files. Two sibling consumers check every field and an executable root
+calls them on native and Wasm. The compiler needs a concrete ABI entry
+at that root. Importing declarations alone did not create an archive
+entry. The plan reader also has private functions and storage types.
+The native build therefore joins those definitions in scratch and imports
+the needed shared records once. The plan and base sources are unchanged.
+
+The combined checker walks the writer manifest in dependency order and
+records the paths and source digest in joined.json. The first joined
+controls and editor graph passed 1,303 of 1,509 Lean sites. Both adapters
+called the same library in a scratch checkout. The filtered Apple tool
+library run passed 125 tests, ignored six and filtered 337. The macOS
+library run passed 13 and ignored one. A separate harness calls each
+selection adapter on the unmodified library's harvested inputs. It logs
+successful K returns and independently replaces each of the 12 adapter
+calls with a constant. Every such change failed comparison and suppressed
+the corresponding K trace. This check does not claim broader Rust test
+coverage. Full dependent and Apple tool results above used controls only.
+
+## Downstream consumers
+
+The selection graph now consumes two further existing K implementations.
+The upstream kernel/schema control classifier and engine/core-plan/sites
+ancestor traversal are vendored byte for byte. The projection helper
+selects complete declarations at fixed source boundaries for both builds.
+The local scene catalogue mapping in selection/native.lsrk is temporary.
+No kind_of_schema or Kind::named body is available in the scene port at
+this revision. See the group study for the case and ordinal comparisons.
+
+The 39-source graph adds required-link decisions over borrowed code
+units. The exact-plan layout and width rules remain the upstream K
+implementation. The current probe observed 106 successful scanner
+returns over 82 cases and rejected 35 adapter bypasses across selection.
+In the same archive, the original Rust suite passed 125 filtered Apple
+tool tests and 13 macOS library tests. The full sweep in check.sh is
+independent of this targeted join.
+
+## Nested build path
+
+The combined check in a deeper scratch directory passed the 272
+selection replays and rejected the expected 753 of 757 mutations, all
+nine directed changes and all 34 bypasses. Both exact-macos library
+runs failed in resources::tests::refuses_links_secrets_special_files_and_recursive_output.
+The failing line was host/macos/src/resources_tests.rs:136:64.
+
+    called `Result::unwrap()` on an `Err` value: Error { kind: InvalidInput, message: "path must be shorter than SUN_LEN" }
+    test result: FAILED. 12 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out
+
+The fixture creates an actual Unix socket under runtime/link. The
+nested target directory exceeded the socket address limit. The macOS
+test driver now gives temporary files a shorter scratch root. Both
+the joined and controls-only reruns passed 13 and ignored one with the
+same scratch build path, test command, filters and original assertions.
+The earlier failed combined run is not counted as an integrated pass.
+
+## Base snapshot 006
+
+All five files under vendor/base match 006. The change from 005 affects
+radix. The present callers use decimal formatting. The root check walks
+the writer directories as well and compares raw bytes against the
+published snapshots, reporting the newest exact match per path. A
+private copy differing by one comment was rejected. The new site facts
+file from core-plan appends three functions outside the declarations
+used for image hits. No local record layout changed.
+
+## Accessibility and style providers
+
+vendor/scene/walk_stub.lsrk and vendor/apple/stamp/classify.lsrk are
+unchanged upstream files. The join projects scene_ascii_space,
+scene_named_role and the stamp heading predicate with their dependencies.
+Selection still needs local metadata for the UIKit feature flags and
+native style groups in scene/tables/scene.json. AT_STYLE_FACTS indexes
+the kernel/tables/schema.json style bits. In low-bit order its columns
+mark layout, border fields, overflow axes, background colour or image,
+typography, styled text measurement and implicit heading style. The
+populations are 100, 17, 2, 2, 14, 17 and 3. These projections stand in
+for the Rust-generated schema and scene accessors until the providers
+export equivalent K queries. No runtime Rust JSON decision is involved.
+
+## Bytecode integration
+
+The bytecode files, types, selected upstream constants and Rust table
+projection under vendor/engine/core_plan are copied unchanged. The
+join selects complete declarations for command scans, source ownership,
+press domains and wake analysis. Public records come from the provider's
+own types file. The native and Wasm replays use the same instructions.
+
+The five UIKit refusal entries and the Canvas drawer flag are the
+local selection projection of scene/tables/scene.json. The static K
+strings include the exact description and guidance. Replace them once
+the K scene catalogue publishes those columns. The Rust adapter only
+decodes the returned frame.
+
+## Compiler update 4
+
+On 9d7587d8 the private plan graph passed all 127 cases on Wasm as
+well as on the three native arms. The minimal Arena example also
+builds. The Wasm plan tests had 1,082 approved and 59 residual sites.
+Controls and the uninstrumented plan retained their previous counts.
+The plan graph imports the same frozen types and gesture predicate.
+The additional Wasm test module exports test functions only.
+
+The 59-source run crossed the compiler switch during mutation testing.
+It was stopped without credit. The combined checker now compares the
+compiler executable digest before and after running the groups.
+The first scratch benchmark launcher missed the base snapshot path.
+After setting AT_BASE_SNAPSHOTS to the checkout's published snapshots,
+the 21 paired observations in [pairs-update4.csv](oracle/pairs-update4.csv)
+gave medians of 1,209,333 ns in Rust and 1,457,625 ns in K per 920,000
+calls. The median paired difference was +19.10%, with middle half
++13.48% to +20.20%. The host allocator counted no allocations in either
+arm. This does not measure allocations inside C.
+
+### Refresh of broader host tests
+
+The first Apple tool library run on 9d7587d8 passed 422 and failed
+two. The second diagnostic was "package collision in the lockfile"
+for exact-canvas. The carrier archive embedded the previous scratch
+root. I ran cargo clean with --offline --locked and -p exact-engine-carrier
+on the disposable target. The single preflight test then passed.
+The original library command passed 423 with one Swift ratchet
+failure, 43 ignored and the PID 1 test filtered.
+
+The first iOS library run passed 43, failed two and ignored 38.
+The exchange test failed at lib.rs:693 with "path must be shorter
+than SUN_LEN". The same short temporary directory used by the macOS
+test fixed it. The rerun before and after rebuilding carrier passed
+44 with one diagnostic failure and 38 ignored. The 128 macOS passes,
+77 ignores and both date-picker passes were also reproduced.
+Integration evidence retains the unsuccessful attempts separately.
+
+## Canvas roster and selection
+
+The selection study records 106 raw worker payloads and 94 selection
+requests. The roster decoder uses base 006. The selector uses the
+carrier's K roster search and the kernel style Debug string writer.
+The GPU fallback wording is a pinned scene table literal pending an
+upstream K query. The probe substitutes recorded results only at the
+worker boundary. The latest comparison checks parser error text too.
+K reuses the base 006 token reader and number writer, the core-link
+syntax messages and kernel style string formatting. No live worker
+was built. See selection/research.md for the comparison
+method, the empty-name ID correction and the two build failures.
+
+## First group integration
+
+The diagnostics and symbols groups landed on 49a000de2. Both used
+published base 006 sources. The shared layout digest did not change.
+The first join failed at line 3029 because digest.lsrk uses spaces and
+text.lsrk uses tabs. Converting leading pairs of spaces to tabs in the
+joined buffer kept the original sources unchanged. The archive then
+built with 100 production units and 3,115 of 4,863 Lean sites approved.
+
+The standalone symbols link reached macOS 27 stubs that the pinned LLD
+does not accept. The combined runner now supplies the already detected
+macOS 26 SDK for external group checks too. The group script passed
+with this change. The joined mode runs these group checks in scratch
+on each merge, alongside the controls and selection native and Wasm
+replays and the joined Rust adapter tests. Full mutation and generated
+comparisons continue in the default check.
+
+The origin slice imports the link constants and selectors unchanged
+from engine/origin/links.lsrk. The collection projection borrows seven
+facts from an admitted plan. K chooses an archive, checks compatibility,
+selects the constructor and feature set, formats refusals and appends
+the clock opener to the two registry strings. The adapter still relies
+on Rust to decode envelopes, supply plan facts and compute clock entries.
+
+The foreground filter uses the unchanged svg/filter, length, paint,
+style_viewport, words, numeric and SVG parsing sources from kernel/style
+and the core-link cl_blur query. The projection pulls in whole required
+declarations alongside the numeric reader already in the motion sources.
+K now owns the complete foreground query. The Rust call is confined to
+the independent oracle.
+
+The schema metric reader and ROM are unchanged copies of kernel/schema
+metrics.lsrk, build/rows.lsrk and rom.lsrk. The K lookup distinguishes
+neutral-only metrics from nonmembers. The projected admission functions
+do not yet expose core-plan's fixed_literal lookup. selection/theme.lsrk
+implements that part locally against name, role, value, kind and slice
+count columns. Replace it once a complete upstream query lands.
+
+The UIKit support lookup in selection/catalogue.lsrk is a local
+implementation of the scene build rule until scene publishes the
+generated uikit_style accessors in K. The kernel ROM and its row
+helpers are unchanged. The input spellings are checked against
+scene/tables/scene.json and kernel/tables/schema.json. The probe compares
+the basic and image-enabled Rust builds independently. See
+selection/research.md for the 256-bit catalogue comparison.
+
+On 0b618a2e6 both group checkers detect the macOS 26 SDK for native
+Laser tests. Setting SDKROOT on the entire child process also changed
+the SDK used by Swift in a dependent test. The root passes the SDK
+location in AT_SDKROOT and leaves the toolchain default alone.
+
+The wire source query uses the ordinary GUI entry point from the
+upstream K codec. All vendor/plan files match the plan checkout at
+0b618a2e6, including the refreshed schema/rows.lsrk. The call-local
+source projection reuses decoder scratch and the existing core-plan
+query. K resolves the table vocabulary from pinned Format 7 spellings
+until the plan group exports field name lookup. Its own K display
+templates handle plan and code errors. See selection/research.md
+for the provider order, borrowed storage and Wasm growth checks.
+
+### Gesture predicate on 91ed8193
+
+The [21 alternating pairs](oracle/pairs-update5.csv) measured 920,000
+calls per arm. Rust took a median of 1,220,208 ns, K 1,485,500 ns and
+the Rust control 1,217,167 ns. The median paired K difference was
++21.85%, with the middle half from +21.09% to +22.83%. The Rust control
+difference was −0.0034%. Host allocator counts and bytes stayed zero in
+both arms. This measurement excludes allocations internal to C.
+
+The first Update 5 rollout replaced the configured Lean checker after
+the compiler was installed. The root runner now records both digests
+and rejects changes to either executable between startup and exit.
+
+### Ordinary plan links on 91ed8193
+
+The local helpers in selection/wire_links.lsrk provide the missing
+account classification from plan/src/collection/account.rs and the
+schema-order each_code walk from plan/build.rs. They reuse the original
+plan reader, typed rows, account names, code iterator and selection
+scanner. See selection/research.md for their replacement boundary and
+the header fixture that the contract compiler refused.
+
+### Group target paths
+
+Reusing an isolated Cargo target through a scratch symlink exposed
+two spellings of the same Swift module cache. The overlay derives its
+home from TMPDIR, while other drivers resolve the path first. Resolve
+the target in the launcher so both paths agree. A launch probe using
+the aliased parent confirmed that the subprocess receives the physical
+group directory. No compiler or module cache was cleared.
+
+The collection reader now imports the plan provider's declaration,
+admission and notebook checks. The local account frame and validation
+helpers in selection/wire_origin.lsrk cover the missing decode_with_account
+path in plan/src/collection/account.rs. See selection/research.md for
+the replacement boundary and the 35 whole-envelope comparisons.

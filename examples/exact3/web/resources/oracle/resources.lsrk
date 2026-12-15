@@ -1,0 +1,70 @@
+pub fn test_web_resources_writers() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var temp: FixedArray[u8,80]=fixed_new()
+	let input=b"<-->\n\"\\\xe2\x80\xa8"
+	let want=b"\"\\u003c--\\u003e\\n\\\"\\\\\\u2028\""
+	if web_resource_quote(s: input, edit scratch: temp.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(want.len): return false
+	if not buf.as_slice().eq_at(0,want): return false
+	if web_resource_quote(s: b"q", edit scratch: temp.as_mut_slice().take_mut(2), edit dst: buf.as_mut_slice())!=-1: return false
+	if web_resource_quote(s: b"\xff", edit scratch: temp.as_mut_slice(), edit dst: buf.as_mut_slice())!=-2: return false
+	let row=b"{source:\"x\",value:0,pending:false,failed:false,failure:null,gate:g,decode:v=>d,request:()=>r},"
+	if web_resource_row(extended: 1, source: b"x", initial: b"0", gate: b"g", decode: b"d", request: b"r", edit scratch: temp.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(row.len): return false
+	if not buf.as_slice().eq_at(0,row): return false
+	let req=b"({method:\"GET\",url:\"/p\",body:'',headers:[]})"
+	if web_resource_request(carried: 0, first: b"GET", second: b"/p", edit scratch: temp.as_mut_slice(), edit dst: buf.as_mut_slice())!=as_i64(req.len): return false
+	if not buf.as_slice().eq_at(0,req): return false
+	if web_resource_request(carried: 1, first: b"f", second: b"x,y", edit scratch: temp.as_mut_slice(), edit dst: buf.as_mut_slice())!=10: return false
+	if not buf.as_slice().eq_at(0,b"(f)([x,y])"): return false
+	if web_resource_slot(index: 23, init: b"[]", edit dst: buf.as_mut_slice())!=11: return false
+	if not buf.as_slice().eq_at(0,b"let s23=[];"): return false
+	if web_resource_key_expr(value: b"x", guarded: 1, edit dst: buf.as_mut_slice())!=15: return false
+	if not buf.as_slice().eq_at(0,b"finite(x,'key')"): return false
+	if web_resource_key_expr(value: b"v", guarded: 0, edit dst: buf.as_mut_slice())!=1: return false
+	return buf[0]==118
+
+pub fn test_web_resources_view_rows() -> bool:
+	facets no_gc, fuel
+	var dest: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	order[0]=4
+	order[1]=1
+	order[2]=1
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	if web_resource_children(order: order.as_slice(), ends: ends.as_slice(), rows: b"abc", initializers: b"init()", lazy: 0, edit dst: dest.as_mut_slice())!=16: return false
+	if not dest.as_slice().eq_at(0,b"(init(),[b,c,a])"): return false
+	if web_resource_children(order: order.as_slice(), ends: ends.as_slice(), rows: b"abc", initializers: b"", lazy: 0, edit dst: dest.as_mut_slice().take_mut(6))!=-1: return false
+	if web_resource_fetch(source: b"b", names: b"abb", ends: ends.as_slice())!=1: return false
+	if web_resource_fetch(source: b"c", names: b"abb", ends: ends.as_slice())!=-4: return false
+	ends[0]=12
+	if web_resource_children(order: order.as_slice().take(1), ends: ends.as_slice().take(1), rows: b"windowEach()", initializers: b"", lazy: 1, edit dst: dest.as_mut_slice())!=12: return false
+	if not dest.as_slice().eq_at(0,b"windowEach()"): return false
+	if web_resource_request_kind(params: 1, args: 2, carried: 1, body: b"")!=-5: return false
+	if web_resource_request_kind(params: 1, args: 1, carried: 0, body: b"")!=0: return false
+	if web_resource_request_kind(params: 1, args: 1, carried: 0, body: b"x")!=1: return false
+	let original=b"node.onclick=row.press||null;"
+	let changed=b"act();node.onclick=row.press||null;"
+	if web_resource_runtime_patch(phase: 2, src: original, action: b"act();", edit dst: dest.as_mut_slice())!=as_i64(changed.len): return false
+	if not dest.as_slice().eq_at(0,changed): return false
+	if web_resource_numbers(parsed: 1, resources: 1, runtime: b"", edit dst: dest.as_mut_slice())!=-4: return false
+	return web_resource_numbers(parsed: 0, resources: 1, runtime: original, edit dst: dest.as_mut_slice())==as_i64(original.len)
+
+pub fn test_web_resources_decisions() -> bool:
+	facets no_gc, fuel
+	if not web_resource_shadow_binding(style: 1, id: 57): return false
+	if web_resource_shadow_binding(style: 0, id: 57): return false
+	if not web_resource_link_color(id: 75, tag: b"a", text: 0): return false
+	if web_resource_link_color(id: 75, tag: b"a", text: 1): return false
+	if web_resource_has_live_style(choices: b"\x00", lengths: b"\x01")!=1: return false
+	if web_resource_has_live_style(choices: b"\x00", lengths: b"")!=-3: return false
+	if web_resource_live(snapshot: 0, turns: 0, resources: 0, routes: 0, reach: 0, extended: 1, window: 0, form: 1): return false
+	if not web_resource_ordinary_live(turns: 0, resources: 0, routes: 0, reach: 0, extended: 1): return false
+	if not web_resource_independent_turns(producers: 0, controlled: 1, resources: 0, handlers: 0, timers: 1, admits_text: 0, maxima: 0, writable_max: 1): return false
+	if web_resource_transactional(turns: 0, releases: 0, local_style: 0, window: 0, extended: 0, controlled: 1, outside: 1, platforms: 0, auth: 0, keyed: 0, graphql: 0, owned_delayed: 0, reachend: 0, navigate: 0): return false
+	if web_resource_repeat_keys_qualified(instances: 0, session: 0, uses: 1, joined: 1, indexed: 0, scoped: 1, framed: 1, owned: 1, delayed_owned: 1): return false
+	if web_resource_script_path(routes: 0, development: 0, router: 1, transactional: 0, mutations: 0)!=3: return false
+	if web_resource_script_path(routes: 0, development: 1, router: 1, transactional: 0, mutations: 0)!=1: return false
+	return web_resource_script_path(routes: 0, development: 0, router: 0, transactional: 1, mutations: 1)==2

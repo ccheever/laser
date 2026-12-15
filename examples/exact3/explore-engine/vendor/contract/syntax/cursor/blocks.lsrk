@@ -1,0 +1,157 @@
+fn cs_p_mark(p: CsParser, tokens: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if p.cst==CS_NONE: return CS_NONE
+  let end=p.tokens
+  let pos=p.pos
+  for i in pos..<end:
+    let raw=tokens[i*11+5]
+    if raw!=CS_NONE: return raw
+  return CS_NONE
+
+fn cs_p_finish(edit p: CsParser, tokens: Slice[u32], mark, kind: u32, edit events: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if mark==CS_NONE or p.cst==CS_NONE: return true
+  var pos=p.pos
+  while pos>0:
+    pos-=1
+    let raw=tokens[pos*11+5]
+    if raw!=CS_NONE:
+      if raw<mark: return true
+      if p.cst>=events.len/4: return false
+      let i=p.cst*4
+      events[i]=mark
+      events[i+1]=raw+1
+      events[i+2]=kind
+      events[i+3]=p.cst
+      p.cst=p.cst+1
+      break
+  return true
+
+fn cs_p_fresh_opt_var(edit p: CsParser, edit dst: Slice[u8]) -> u32:
+  if p.opt_seq==CS_NONE: return CS_NONE
+  let n=cs_bytes(edit dst:, pos: 0, src: b"__opt_")
+  let end=cs_append_number(edit dst:, pos: n, num: p.opt_seq)
+  if end!=CS_NONE: p.opt_seq=p.opt_seq+1
+  return end
+
+fn cs_p_skip_newlines(edit p: CsParser, tokens: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  while p.pos<p.tokens-1 and tokens[p.pos*11]==CS_T_NEWLINE:
+    p.pos=p.pos+1
+  return p.pos
+
+fn cs_p_peek_past_newlines_is(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  var probe=p
+  let pos=cs_p_skip_newlines(edit p: probe, tokens:)
+  return cs_p_at_ident(p: probe, tokens:, text:, word:)
+
+fn cs_p_peek_past_newlines_slashdash_word(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  var probe=p
+  let pos=cs_p_skip_newlines(edit p: probe, tokens:)
+  if not cs_p_eat_punct(edit p: probe, tokens:, text:, word: b"/-"): return false
+  return cs_p_at_ident(p: probe, tokens:, text:, word:)
+
+fn cs_p_block_more(edit p: CsParser, tokens: Slice[u32]) -> bool:
+  let pos=cs_p_skip_newlines(edit p:, tokens:)
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k==CS_T_EOF: return false
+  if k!=CS_T_DEDENT: return true
+  let t=cs_p_next(edit p:, tokens:)
+  return false
+
+fn cs_p_item_end(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let pos=p.pos
+  if cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_eat_punct(edit p:, tokens:, text:, word: b";"):
+    return CsResult(status: CS_OK, value: pos)
+  return cs_p_newline(edit p:, tokens:)
+
+// While discarding, redirect side tables to disjoint scratch loans.
+// Keep token progress and completed CST events on either exit path.
+fn cs_p_discard_begin(edit p: CsParser) -> CsParser:
+  let saved=p
+  p.names=0
+  p.expression_ranges=0
+  p.free=0
+  p.retired=0
+  p.edits=0
+  p.canonical_option_edits=CS_NONE
+  p.methods=0
+  p.recovered=0
+  p.hidden=0
+  return saved
+
+fn cs_p_discard_end(edit p: CsParser, saved: CsParser) -> bool:
+  p.names=saved.names
+  p.expression_ranges=saved.expression_ranges
+  p.free=saved.free
+  p.retired=saved.retired
+  p.edits=saved.edits
+  p.canonical_option_edits=saved.canonical_option_edits
+  p.methods=saved.methods
+  p.recovered=saved.recovered
+  p.hidden=saved.hidden
+  p.opt_seq=saved.opt_seq
+  return true
+
+const CS_P_BRACE: u32=12
+const CS_P_EMPTY: u32=13
+const CS_P_DONE: u32=0
+const CS_P_ITEM: u32=1
+const CS_P_DISCARD: u32=2
+
+// One five-word frame per open body. The caller supplies the grammar
+// item between next and resume. Completed child events remain visible
+// even if a later production fails. Only close can publish the item list.
+// [block mark, live count, phase, slashdash mark, item start]
+fn cs_p_block_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit frame: Slice[u32]) -> u32:
+  if frame.len<5: return CS_STACK_FULL
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return CS_P_BRACE
+  let k=cs_p_peek2(p:, tokens:)
+  if k==CS_T_NEWLINE or k==CS_T_EOF:
+    let colon=cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=CS_OK: return line.status
+  frame[0]=cs_p_mark(p:, tokens:)
+  frame[1]=0
+  frame[2]=CS_P_DONE
+  frame[3]=CS_NONE
+  frame[4]=p.pos
+  if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+    let indent=cs_p_next(edit p:, tokens:)
+    frame[2]=CS_P_ITEM
+  return CS_OK
+
+fn cs_p_block_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit frame: Slice[u32]) -> u32:
+  if frame[2]==CS_P_DONE: return CS_P_DONE
+  if not cs_p_block_more(edit p:, tokens:):
+    frame[2]=CS_P_DONE
+    return CS_P_DONE
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"):
+    frame[3]=cs_p_mark(p:, tokens:)
+    let prefix=cs_p_next(edit p:, tokens:)
+    frame[2]=CS_P_DISCARD
+  frame[4]=p.pos
+  return frame[2]
+
+fn cs_p_block_resume(edit p: CsParser, tokens: Slice[u32], saved: CsParser, item: CsResult, edit frame: Slice[u32], edit events: Slice[u32], edit items: Slice[u32]) -> u32:
+  let disabled=frame[2]==CS_P_DISCARD
+  if disabled:
+    let restored=cs_p_discard_end(edit p:, saved:)
+  if item.status!=CS_OK: return item.status
+  if frame[2]==CS_P_DONE or p.pos<=frame[4]: return CS_P_EXPECTED
+  if disabled:
+    if not cs_p_finish(edit p:, tokens:, mark: frame[3], kind: 8, edit events:): return CS_STACK_FULL
+    frame[2]=CS_P_ITEM
+  else:
+    let count=frame[1]
+    if count>=items.len: return CS_TOKEN_FULL
+    items[count]=item.value
+    frame[1]=count+1
+  return CS_OK
+
+fn cs_p_block_close(edit p: CsParser, tokens, frame: Slice[u32], required: bool, edit events: Slice[u32]) -> CsResult:
+  if frame[2]!=CS_P_DONE: return CsResult(status: CS_P_EXPECTED, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark: frame[0], kind: 3, edit events:):
+    return CsResult(status: CS_STACK_FULL, value: 0)
+  if required and frame[1]==0: return CsResult(status: CS_P_EMPTY, value: 0)
+  return CsResult(status: CS_OK, value: frame[1])

@@ -1,0 +1,169 @@
+// One call is one charge. All item references are arena handles.
+// The caller supplies only the next tree answer during Gather.
+fn gd_place_head(s: GdPlaceState) -> u32:
+	if s.group==0: return s.head0
+	if s.group==1: return s.head1
+	return s.head2
+
+fn gd_place_next(edit s: GdPlaceState, next: u32) -> void:
+	if s.group==0: s.head0=next
+	else if s.group==1: s.head1=next
+	else: s.head2=next
+	s.phase=GD_START
+
+fn gd_place_group(edit s: GdPlaceState) -> u32:
+	if s.group==2:
+		s.phase=GD_CLEAR
+		return 0
+	s.group+=1
+	if s.group!=2: return 0
+	s.cur_minor=gd_minor(column: s.column, i: s.first_i, b: s.first_b)
+	s.cur_major=gd_minor(column: not s.column, i: s.first_i, b: s.first_b)
+	let end=gd_minor(column: s.column, i: s.end_i, b: s.end_b)
+	let high=gd_extent_after(first: s.cur_minor, end:, start: s.cur_minor, span: s.auto_span, maximum: s.maximum)
+	if high.tag==3: return 2
+	if s.column: s.end_b=high.value
+	else: s.end_i=high.value
+	return 0
+
+fn gd_place_start(edit s: GdPlaceState, edit entries: Arena[GdPlaceEntry], id: u32, table: Arena[u32], values: Arena[GdCursorValue]) -> void:
+	facets fuel
+	var entry=entries.at(id-1)
+	var item=entry.item
+	if s.group==0:
+		let col=item.definite_inline
+		let row=item.definite_block
+		if s.head1==0 and s.head2==0:
+			item.start_inline=col
+			item.start_block=row
+			entry.item=item
+			entries[id-1]=entry
+			s.phase=GD_PLACED
+		else:
+			s.candidate=GdCandidate(col:, row:, x: col, y: row)
+			s.phase=GD_MARK
+		return
+	var minor=s.cur_minor
+	var major=s.cur_major
+	if s.group==1:
+		major=gd_minor(column: not s.column, i: item.definite_inline, b: item.definite_block)
+		minor=s.locked_first
+		if not s.dense:
+			let key=gd_cursor_line(kind: GD_CURSOR_LOCK, line: major)
+			let p=gd_cursor_find(table:, values:, key:)
+			if p!=0:
+				let lock=values.at(p-1)
+				minor=lock.minor
+	else:
+		var saved=false
+		if s.dense:
+			let key=gd_dense_key(column: s.column, item:)
+			let p=gd_cursor_find(table:, values:, key:)
+			if p!=0:
+				let resume=values.at(p-1)
+				minor=resume.minor
+				major=resume.major
+				saved=true
+		if not saved and gd_minor_fixed(column: s.column, item:):
+			let at=gd_minor(column: s.column, i: item.definite_inline, b: item.definite_block)
+			if at<minor: major+=1
+			minor=at
+	let col=gd_minor(column: s.column, i: minor, b: major)
+	let row=gd_minor(column: s.column, i: major, b: minor)
+	s.candidate=GdCandidate(col:, row:, x: col, y: row)
+	s.phase=GD_PROBE
+
+fn gd_place_scan(edit s: GdPlaceState, edit entries: Arena[GdPlaceEntry], id: u32, edit store: GdCellStore, edit slots: Arena[u32], edit words: Arena[GdCellWord]) -> u32:
+	facets fuel
+	var entry=entries.at(id-1)
+	var item=entry.item
+	let scan=GdScan(first_i: s.first_i, first_b: s.first_b, end_i: s.end_i, end_b: s.end_b, span_i: item.span_inline, span_b: item.span_block, maximum: s.maximum, column_flow: s.column, auto_group: s.group==2, locked: gd_minor_fixed(column: s.column, item:))
+	var p=s.candidate
+	var code: u32=0
+	if s.phase==GD_PROBE:
+		code=gd_cells_probe(store:, slots:, words:, s: scan, edit p:)
+		if code==1: s.phase=GD_MARK
+	else:
+		code=gd_cells_mark(edit store:, edit slots:, edit words:, s: scan, edit p:)
+		if code==1:
+			item.start_inline=p.col
+			item.start_block=p.row
+			entry.item=item
+			entries[id-1]=entry
+			s.phase=GD_PLACED
+	if code>=2: return code
+	s.candidate=p
+	return 0
+
+fn gd_place_after(edit s: GdPlaceState, entry: GdPlaceEntry, edit table: Arena[u32], edit values: Arena[GdCursorValue]) -> u32:
+	facets fuel
+	let item=entry.item
+	let i=gd_extent_after(first: s.first_i, end: s.end_i, start: item.start_inline, span: item.span_inline, maximum: s.maximum)
+	if i.tag==3: return 2
+	s.end_i=i.value
+	if not gd_place_cover(edit s:, edit table:, edit values:, axis: GD_COVER_I, start: item.start_inline, span: item.span_inline): return 3
+	let b=gd_extent_after(first: s.first_b, end: s.end_b, start: item.start_block, span: item.span_block, maximum: s.maximum)
+	if b.tag==3: return 2
+	s.end_b=b.value
+	if not gd_place_cover(edit s:, edit table:, edit values:, axis: GD_COVER_B, start: item.start_block, span: item.span_block): return 3
+	var minor=gd_minor(column: s.column, i: item.start_inline, b: item.start_block)
+	var major=gd_minor(column: not s.column, i: item.start_inline, b: item.start_block)
+	if s.group==1 and not s.dense:
+		s.lock_row=major
+		s.phase=GD_LOCK_ROWS
+		return 0
+	if s.group==2:
+		if s.dense:
+			let key=gd_dense_key(column: s.column, item:)
+			if key.kind==GD_CURSOR_FIXED:
+				major+=gd_minor(column: not s.column, i: item.span_inline, b: item.span_block)
+			else:
+				minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)
+			if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor:, major:): return 3
+		else:
+			s.cur_minor=minor
+			s.cur_major=major
+	let _=gd_place_next(edit s:, next: entry.next)
+	return 0
+
+fn gd_place_lock(edit s: GdPlaceState, entry: GdPlaceEntry, edit table: Arena[u32], edit values: Arena[GdCursorValue]) -> u32:
+	facets fuel
+	let item=entry.item
+	let i=item.start_inline+item.span_inline
+	let b=item.start_block+item.span_block
+	let end=gd_minor(column: s.column, i:, b:)
+	let key=gd_cursor_line(kind: GD_CURSOR_LOCK, line: s.lock_row)
+	if not gd_cursor_put(edit s:, edit table:, edit values:, key:, minor: end, major: 0): return 3
+	s.lock_row+=1
+	if s.lock_row==gd_minor(column: not s.column, i:, b:):
+		let _=gd_place_next(edit s:, next: entry.next)
+	return 0
+
+fn gd_place_step(edit s: GdPlaceState, data: Slice[u64], edit entries: Arena[GdPlaceEntry], edit oof: Arena[u64], edit heap: Arena[GdRank], edit zeros: Arena[u32], edit order: Arena[u32], edit table: Arena[u32], edit values: Arena[GdCursorValue], edit store: GdCellStore, edit slots: Arena[u32], edit words: Arena[GdCellWord]) -> u32:
+	facets fuel
+	if s.phase==GD_GATHER:
+		return gd_place_gather(edit s:, data:, edit entries:, edit oof:, edit heap:, edit zeros:)
+	if s.phase==GD_SORT:
+		return gd_place_sort(edit s:, edit entries:, edit heap:, zeros:, edit order:)
+	if s.phase==GD_DONE: return 1
+	if s.phase==GD_CLEAR:
+		for n in 0..<GD_CELLS_PER_CHARGE:
+			if gd_cells_clear_step(edit store:):
+				if s.cursors==0:
+					s.phase=GD_DONE
+					return 1
+				s.cursors-=1
+		return 0
+	let id=gd_place_head(s)
+	if s.phase==GD_START:
+		if id==0: return gd_place_group(edit s:)
+		let _=gd_place_start(edit s:, edit entries:, id:, table:, values:)
+		return 0
+	if s.phase==GD_PROBE or s.phase==GD_MARK:
+		return gd_place_scan(edit s:, edit entries:, id:, edit store:, edit slots:, edit words:)
+	let entry=entries.at(id-1)
+	if s.phase==GD_PLACED:
+		return gd_place_after(edit s:, entry:, edit table:, edit values:)
+	if s.phase==GD_LOCK_ROWS:
+		return gd_place_lock(edit s:, entry:, edit table:, edit values:)
+	return 3

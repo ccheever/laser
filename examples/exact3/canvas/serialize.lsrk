@@ -1,0 +1,68 @@
+// Public Font fields may hold any double. Use exact-num's JS spelling.
+fn canvas_size_string(size: f64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<32: return 0
+	let result=num_js(edit dst:,bits: f64_to_bits(size))
+	if result.status!=0: return 0
+	return result.end
+
+fn canvas_plain(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or (s[0]>=48 and s[0]<=57): return false
+	for i in 0..<s.len:
+		let c=canvas_lower(s[i])
+		if c>=128 or c==45 or c==95 or (c>=48 and c<=57) or (c>=97 and c<=122): continue
+		return false
+	return true
+
+@export_abi
+fn canvas_serialize_font(s: Slice[u8],families: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<24: return 0
+	var pos=0
+	if not families:
+		if dst.len<70: return 0
+		if s[0]==1: pos=canvas_copy(edit dst:,at: pos,s: b"italic ")
+		let weight=s.read_u32_le(0)>>16
+		if weight==700: pos=canvas_copy(edit dst:,at: pos,s: b"bold ")
+		else if weight!=400:
+			pos=canvas_digits(edit dst:,at: pos,x: weight)
+			dst[pos]=32
+			pos+=1
+		if s[1]==1: pos=canvas_copy(edit dst:,at: pos,s: b"small-caps ")
+		let size=canvas_size_string(size: canvas_at(s:,at: 12),edit dst: dst.tail_mut(pos))
+		if size==0: return 0
+		pos=canvas_copy(edit dst:,at: pos+size,s: b"px ")
+	let count=s.read_u32_le(20)
+	var at=24
+	for i in 0..<count:
+		if s.len-at<4: return 0
+		let len=s.read_u32_le(at)
+		at+=4
+		if s.len-at<len: return 0
+		let name=s.tail(at).take(len)
+		if not canvas_utf8(name): return 0
+		at+=len
+		if i>0:
+			if families: pos=canvas_copy(edit dst:,at: pos,s: b",")
+			else: pos=canvas_copy(edit dst:,at: pos,s: b", ")
+			if pos==0: return 0
+		if families or canvas_plain(name):
+			if len>dst.len-pos: return 0
+			pos=canvas_copy(edit dst:,at: pos,s: name)
+		else:
+			if dst.len-pos<2: return 0
+			dst[pos]=34
+			pos+=1
+			for j in 0..<len:
+				if name[j]==34:
+					if pos==dst.len: return 0
+					dst[pos]=92
+					pos+=1
+				if pos==dst.len: return 0
+				dst[pos]=name[j]
+				pos+=1
+			if pos==dst.len: return 0
+			dst[pos]=34
+			pos+=1
+	return pos

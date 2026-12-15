@@ -1,0 +1,98 @@
+// Link both the unmodified crate and the production adapter. Only the
+// copy of the generated FFI used by this probe has the early returns.
+#![allow(dead_code)]
+use exact_engine_api::{CapabilityInfo, FailureKind, Work};
+use exact_session::request_json as stock;
+use serde_json::json;
+use std::sync::atomic::{AtomicUsize, Ordering};
+#[path = "../src/test_faults.rs"]
+mod reference;
+mod request_json;
+mod ses_bindings;
+mod test_faults;
+static SKIP: AtomicUsize = AtomicUsize::new(0);
+
+fn work() -> Work<CapabilityInfo> {
+    Work {
+        capability: CapabilityInfo {
+            session: 1,
+            ticket: 1,
+            generation: 1,
+            owner: 0,
+            kind: serde_json::from_str(r#""OneShot""#).unwrap(),
+        },
+        target: "item".into(),
+        method: "GET".into(),
+        url: "/z".into(),
+        headers: vec![],
+        body: vec![],
+        forced: false,
+        cacheable: false,
+    }
+}
+
+fn compare() {
+    let v = r#"{"z":[true,1.0]}"#;
+    let stock = stock::Body::parse(v).unwrap();
+    let actual = request_json::Body::parse(v).unwrap();
+    assert_eq!(format!("{stock:?}"), format!("{actual:?}"));
+    assert_eq!(
+        stock::parse_expected(Some("{")).unwrap_err(),
+        request_json::parse_expected(Some("{")).unwrap_err()
+    );
+    let issued = [("GET".into(), "/z".into(), v.as_bytes().to_vec())];
+    assert_eq!(
+        stock::matches_request("GET", "/z", Some(&stock), &issued),
+        request_json::matches_request("GET", "/z", Some(&actual), &issued)
+    );
+    let values = [
+        json!(null),
+        json!(""),
+        json!({"a":[1, -3, 0.0]}),
+        json!({"a":[1, -3, -0.0]}),
+        json!(1.2),
+        json!(-4.4),
+        json!(u64::MAX),
+    ];
+    for a in &values {
+        for b in &values {
+            assert_eq!(
+                stock::Body::Scalar(a.clone()) == stock::Body::Scalar(b.clone()),
+                request_json::Body::Scalar(a.clone()) == request_json::Body::Scalar(b.clone())
+            );
+        }
+    }
+    let mut r = reference::Table::default();
+    let mut k = test_faults::Table::default();
+    let a = reference::Failure::Fetch(FailureKind::Status);
+    let b = test_faults::Failure::Fetch(FailureKind::Status);
+    assert_eq!(a.reply("/z"), b.reply("/z"));
+    for key in ["/z", "/a", "/a"] {
+        let step = a.step(key.into());
+        let bridge = b.step(key.into());
+        assert_eq!(format!("{step:?}"), format!("{bridge:?}"));
+        assert_eq!(r.arm(&step), k.arm(&bridge));
+        assert_eq!(r.unmet(), k.unmet());
+        assert_eq!(r.errors, k.errors);
+    }
+    let result = r.deliver("/z", Some("GET"), |_| Ok(work()));
+    assert_eq!(result, k.probe("/z", Some("GET")) != 0);
+    assert_eq!(result, k.deliver("/z", Some("GET"), |_| Ok(work())));
+    assert_eq!(r.hits.len(), k.hits.len());
+    assert_eq!(r.unmet(), k.unmet());
+}
+
+fn main() {
+    compare();
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for (i, name) in ses_bindings::ENTRIES.iter().enumerate() {
+        SKIP.store(i + 1, Ordering::SeqCst);
+        let rejected = std::panic::catch_unwind(compare).is_err();
+        if !rejected {
+            std::panic::set_hook(hook);
+            panic!("accepted skipped {name}");
+        }
+        println!("{name}");
+    }
+}

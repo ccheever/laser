@@ -1,0 +1,41 @@
+from "files.lsrk" import cli_grant_order, cli_grants_check
+
+fn cli_sort_case(data, paths, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32, 64]=fixed_new()
+	var order: FixedArray[u32, 32]=fixed_new()
+	let n=cli_unpack(data: paths, edit rows: table.as_mut_slice())
+	let span=table.as_slice().take(n)
+	if want.len>0:
+		if cli_grant_order(data:, paths: span, edit ids: order.as_mut_slice().take_mut(want.len-1))!=-1: return false
+	if cli_grant_order(data:, paths: span, edit ids: order.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
+	for i in 0..<want.len:
+		if order[i]!=as_u32(want[i]): return false
+	return true
+
+fn cli_io_case(phase, depth: u32, status: u64, name: Slice[u8], kept: bool, expected: i32) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 10]=fixed_new()
+	var paths: FixedArray[u32, 4]=fixed_new()
+	var ids: FixedArray[u32, 2]=fixed_new()
+	paths[1]=4
+	paths[2]=4
+	paths[3]=4
+	ids[1]=1
+	state[0]=phase
+	state[1]=depth
+	if phase>=13:
+		state[2]=1
+		state[3]=1
+	if phase==14 or phase==15: state[4]=2
+	if phase==15: state[3]=0
+	let code=cli_grants_check(kept:, status:, name:, data: b"a.rsb.ts", paths: paths.as_slice(), ids: ids.as_slice(), edit state: state.as_mut_slice())
+	if code!=expected: return false
+	if code>0 and state[0]!=as_u32(code): return false
+	if code==14 and (state[5]!=1 or state[4]!=2): return false
+	if code==15 and (state[5]!=0 or state[4]!=1): return false
+	if phase==14 and status!=0 and (state[6]!=3 or state[8]!=2): return false
+	if code==17 and state[9]!=as_u32(status): return false
+	if code==8 and phase==10 and state[1]!=depth+1: return false
+	if code==12 and state[1]!=depth-1: return false
+	return true

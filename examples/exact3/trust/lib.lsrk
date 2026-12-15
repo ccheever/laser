@@ -22,7 +22,8 @@ fn trust_hex_valid(s: Slice[u8],at,n: u32) -> bool:
     if trust_nibble(b: s[at+i])==255: return false
   return true
 
-fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
+@export_abi
+pub fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
   facets no_gc, fuel
   if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
   for i in 0..<dst.len:
@@ -30,7 +31,8 @@ fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
     dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
   return true
 
-fn trust_encode(bytes: Slice[u8],edit dst: Slice[u8]) -> u32:
+@export_abi
+pub fn trust_encode(bytes: Slice[u8],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if bytes.len>dst.len/2: return 0
   let digits: Slice[u8]=b"0123456789abcdef"
@@ -59,3 +61,31 @@ pub fn trust_key_id(key: Slice[u8], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if key.len!=32: return 0
   return trust_sha256_hex(data: key,edit dst:)
+
+fn trust_sha256_run(edit state: Slice[u32],data: Slice[u8],before: u64,last: bool) -> bool:
+  facets no_gc, fuel
+  if state.len!=8 or (before&63)!=0: return false
+  var h: FixedArray[u32,8]=fixed_new()
+  let _=crypto_sha256_start(edit h:)
+  if before!=0:
+    for i in 0..<8:
+      h[i]=state[i]
+  let _=crypto_sha256_part(edit h:,data:,before:,last:)
+  for i in 0..<8:
+    state[i]=h[i]
+  return true
+
+@export_abi
+pub fn trust_sha256_part(edit state: Slice[u32],data: Slice[u8],before: u64) -> bool:
+  facets no_gc, fuel
+  if (data.len&63)!=0: return false
+  return trust_sha256_run(edit state:,data:,before:,last: false)
+
+@export_abi
+pub fn trust_sha256_last(edit state: Slice[u32],data: Slice[u8],before: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if dst.len<32: return 0
+  if not trust_sha256_run(edit state:,data:,before:,last: true): return 0
+  for i in 0..<32:
+    dst[i]=as_u8(state[i>>2]>>((as_u32(3)-(i&3))*8))
+  return 32

@@ -1,0 +1,244 @@
+// Sealed hulls have at least one vertex. Walk in storage order so equal
+// support projections keep the first vertex, including opposite zeros.
+fn p2_vertex(s: Slice[u32], i: u32) -> GMV2:
+	return p2_vec(x: s, at: i*2)
+
+fn p2_edge(s: Slice[u32], i: u32) -> GMV2:
+	return gm_v2_sub(a: p2_vertex(s:, i: (i+1)%(s.len/2)), b: p2_vertex(s:, i:))
+
+fn p2_mean(s: Slice[u32]) -> GMV2:
+	facets fuel
+	var total=gm_v2_zero()
+	for i in 0..<s.len/2:
+		total=gm_v2_add(a: total, b: p2_vertex(s:, i:))
+	return gm_v2_div(a: total, k: f64_to_f32(u32_to_f64(s.len/2)))
+
+fn p2_rank(x: f32) -> u32:
+	let bits=f32_to_bits(pc_norm_zero(x))
+	if (bits>>31)!=0: return ~bits
+	return bits|0x80000000
+
+pub fn p2_support(s: Slice[u32], n: GMV2) -> u32:
+	facets fuel
+	var best: u32=0
+	var index: u32=0
+	for i in 0..<s.len/2:
+		let score=p2_rank(gm_v2_dot(a: p2_vertex(s:, i:), b: n))
+		if score>best:
+			best=score
+			index=i
+	return index
+
+fn p2_farthest(s: Slice[u32], n: GMV2) -> GMV2:
+	facets fuel
+	return p2_vertex(s:, i: p2_support(s:, n:))
+
+fn p2_lowest(s: Slice[u32], n, origin: GMV2, radius: f32) -> f32:
+	facets fuel
+	let v=p2_farthest(s:, n: gm_v2_neg(n))
+	return gm_v2_dot(a: gm_v2_sub(a: v, b: origin), b: n)-radius
+
+fn p2_cover(s, o: Slice[u32], radius: f32) -> bool:
+	facets fuel
+	let edge=gm_v2_unit(p2_edge(s:, i: 0))
+	let zero: f32=0.0
+	if p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)>zero: return false
+	return p2_lowest(s: o, n: gm_v2_neg(edge), origin: p2_vertex(s:, i: 0), radius:)<=zero
+
+fn p2_point_edge(v: GMV2, s: Slice[u32], i: u32) -> GMV2:
+	return p2_closest(p: v, a: p2_vertex(s:, i:), b: p2_vertex(s:, i: (i+1)%(s.len/2)))
+
+fn p2_gap(a, b: Slice[u32], n: GMV2) -> f32:
+	facets fuel
+	let delta=gm_v2_sub(a: p2_farthest(s: b, n: gm_v2_neg(n)), b: p2_farthest(s: a, n:))
+	return gm_v2_dot(a: n, b: delta)
+
+fn p2_select_plane(best: P2Plane, n: GMV2, gap: f32) -> P2Plane:
+	if gap>best.gap: return P2Plane(n:, gap:)
+	return best
+
+fn p2_side_planes(s, o, a, b: Slice[u32], initial: P2Plane, sign: f32, round: bool) -> P2Plane:
+	facets fuel
+	var best=initial
+	for i in 0..<s.len/2:
+		let normal=gm_v2_neg(gm_v2_unit(pc_tangent_2d(p2_edge(s:, i:))))
+		if gm_v2_eq(a: normal, b: gm_v2_zero()): continue
+		let v=p2_farthest(s: o, n: gm_v2_neg(normal))
+		let separation=gm_v2_dot(a: normal, b: gm_v2_sub(a: v, b: p2_vertex(s:, i:)))
+		best=p2_select_plane(best:, n: gm_v2_scale(a: normal, k: sign), gap: separation)
+	if round:
+		for i in 0..<s.len/2:
+			let v=p2_vertex(s:, i:)
+			for j in 0..<o.len/2:
+				let point=p2_point_edge(v:, s: o, i: j)
+				let axis=gm_v2_scale(a: gm_v2_unit(gm_v2_sub(a: point, b: v)), k: sign)
+				if gm_v2_eq(a: axis, b: gm_v2_zero()): continue
+				best=p2_select_plane(best:, n: axis, gap: p2_gap(a:, b:, n: axis))
+	return best
+
+fn p2_box_radius(n, x, y: GMV2) -> f32:
+	return gm_abs(gm_v2_dot(a: n, b: x))+gm_abs(gm_v2_dot(a: n, b: y))
+
+fn p2_box_axis(a, b: Slice[u32], x, y: GMV2, initial: P2Plane) -> GMV2:
+	let zero: f32=0.0
+	let half: f32=0.5
+	let a0=p2_vertex(s: a, i: 0)
+	let b0=p2_vertex(s: b, i: 0)
+	let ax=gm_v2_scale(a: p2_edge(s: a, i: 0), k: half)
+	let bx=gm_v2_scale(a: p2_edge(s: b, i: 0), k: half)
+	let ay=gm_v2_scale(a: gm_v2_sub(a: p2_vertex(s: a, i: 3), b: a0), k: half)
+	let by=gm_v2_scale(a: gm_v2_sub(a: p2_vertex(s: b, i: 3), b: b0), k: half)
+	let shift=gm_v2_add(a: gm_v2_sub(a: b0, b: a0), b: gm_v2_sub(a: bx, b: ax))
+	let delta=gm_v2_add(a: shift, b: gm_v2_sub(a: by, b: ay))
+	var best=initial
+	for i in 0..<4:
+		var axis=gm_v2_neg(pc_tangent_2d(x))
+		if i==1: axis=x
+		if i==2: axis=pc_tangent_2d(y)
+		if i==3: axis=gm_v2_neg(y)
+		let d=gm_v2_dot(a: axis, b: delta)
+		let gap=gm_abs(d)-p2_box_radius(n: axis, x: ax, y: ay)-p2_box_radius(n: axis, x: bx, y: by)
+		if not (d>=zero): axis=gm_v2_neg(axis)
+		best=p2_select_plane(best:, n: axis, gap:)
+	return best.n
+
+fn p2_front(s, o: Slice[u32], desc: P2Hull, radius, sign: f32, last: GMV2) -> P2Plane:
+	facets fuel
+	let zero: f32=0.0
+	let one: f32=1.0
+	let d=p2_edge(s:, i: 0)
+	let front=gm_v2_unit(pc_tangent_2d(d))
+	let n=gm_v2_scale(a: front, k: sign)
+	let centre=p2_mean(o)
+	let x=p2_vertex(s:, i: 0)
+	let y=p2_vertex(s:, i: 1)
+	let v=gm_v2_sub(a: centre, b: x)
+	let u=gm_v2_dot(a: v, b: d)/gm_v2_length_squared(d)
+	let reject=P2Plane(n:, gap: zero)
+	if gm_v2_dot(a: front, b: v)<zero:
+		if not (gm_v2_dot(a: last, b: n)>zero and p2_cover(s:, o:, radius:)): return reject
+	if u<zero and gm_v2_dot(a: v, b: gm_v2_sub(a: x, b: desc.prev))<zero: return reject
+	if u>one and gm_v2_dot(a: gm_v2_sub(a: centre, b: y), b: gm_v2_sub(a: desc.next, b: y))>zero: return reject
+	return P2Plane(n:, gap: one)
+
+fn p2_parallel(a, b: Slice[u32], n: GMV2) -> P2Plane:
+	let eps: f32=0.01
+	let one: f32=1.0
+	let zero: f32=0.0
+	let da=gm_v2_unit(p2_edge(s: a, i: 0))
+	let db=gm_v2_unit(p2_edge(s: b, i: 0))
+	let skip=P2Plane(n:, gap: zero)
+	if gm_abs(p2_cross(a: da, b: db))>eps: return skip
+	let sign=gm_signed(v: one, x: gm_v2_dot(a: da, b: db))
+	let t=gm_v2_unit(p2_add_scaled(a: da, b: db, h: sign))
+	let a0=gm_v2_dot(a: p2_vertex(s: a, i: 0), b: t)
+	let a1=gm_v2_dot(a: p2_vertex(s: a, i: 1), b: t)
+	let b0=gm_v2_dot(a: p2_vertex(s: b, i: 0), b: t)
+	let b1=gm_v2_dot(a: p2_vertex(s: b, i: 1), b: t)
+	let low=pc_det_max(a: pc_det_min(a: a0, b: a1), b: pc_det_min(a: b0, b: b1))
+	let high=pc_det_min(a: pc_det_max(a: a0, b: a1), b: pc_det_max(a: b0, b: b1))
+	if not (low<high): return skip
+	let normal=pc_tangent_2d(t)
+	return P2Plane(n: gm_v2_scale(a: normal, k: gm_signed(v: one, x: gm_v2_dot(a: normal, b: n))), gap: one)
+
+fn p2_score(s: Slice[u32], i, j: u32, n: GMV2) -> f32:
+	let d=gm_v2_sub(a: p2_vertex(s:, i: j), b: p2_vertex(s:, i:))
+	return gm_v2_dot(a: gm_v2_unit(d), b: n)
+
+fn p2_span(s: Slice[u32], h: P2Hull, n, t: GMV2, parallel: bool) -> P2Span:
+	facets fuel
+	let zero: f32=0.0
+	let half: f32=0.5
+	var i: u32=0
+	var j: u32=0
+	if h.boxed:
+		let local=p2_unrotate(r: h.axis, v: n)
+		if gm_abs(local.x)>gm_abs(local.y):
+			i=1
+			if local.x<zero: i=3
+		else:
+			if local.y>zero: i=2
+		j=(i+1)%4
+	else:
+		let count=s.len/2
+		i=p2_support(s:, n:)
+		let prev=(i+count-1)%count
+		j=(i+1)%count
+		if p2_score(s:, i:, j: prev, n:)>=p2_score(s:, i:, j:, n:): j=prev
+	let core=gm_v2_sub(a: p2_vertex(s:, i: j), b: p2_vertex(s:, i:))
+	if not parallel and h.radius>zero and gm_abs(gm_v2_dot(a: core, b: n))>half*gm_v2_length(core): j=i
+	let low=gm_v2_dot(a: p2_vertex(s:, i:), b: t)
+	let high=gm_v2_dot(a: p2_vertex(s:, i: j), b: t)
+	if low>high: return P2Span(i: j, j: i, low: high, high: low)
+	return P2Span(i:, j:, low:, high:)
+
+fn p2_sample(s: Slice[u32], span: P2Span, n: GMV2, radius, x: f32, end: u32) -> P2Sample:
+	let a=p2_vertex(s:, i: span.i)
+	let b=p2_vertex(s:, i: span.j)
+	var core=a
+	if x>span.low and span.low!=span.high:
+		if x>=span.high: core=b
+		else:
+			let u=(x-span.low)/(span.high-span.low)
+			core=p2_add_scaled(a:, b: gm_v2_sub(a: b, b: a), h: u)
+	var feature=span.i
+	if span.i!=span.j:
+		var edge=span.j
+		if (span.i+1)%(s.len/2)==span.j: edge=span.i
+		feature=0x80000000|(edge*2)|end
+	return P2Sample(core:, reach: gm_v2_scale(a: n, k: radius), feature:)
+
+fn p2_witness(x, y: P2Sample) -> P2Witness:
+	return P2Witness(a: gm_v2_add(a: x.core, b: x.reach), b: gm_v2_add(a: y.core, b: y.reach), x:, y:)
+
+fn p2_endpoint(a, b: Slice[u32], sa, sb: P2Span, n: GMV2, ra, rb, at: f32, end: u32) -> P2Witness:
+	let x=p2_sample(s: a, span: sa, n:, radius: ra, x: at, end:)
+	let y=p2_sample(s: b, span: sb, n: gm_v2_neg(n), radius: rb, x: at, end:)
+	return p2_witness(x:, y:)
+
+fn p2_empty_patch() -> P2Patch:
+	let zero: f32=0.0
+	let p=P2Sample(core: gm_v2_zero(), reach: gm_v2_zero(), feature: 0)
+	let w=p2_witness(x: p, y: p)
+	return P2Patch(n: gm_v2_zero(), first: w, second: w, count: 0, bounded: false, lower: zero)
+
+pub fn p2_patch(a, b: Slice[u32], x, y: P2Hull, last: GMV2) -> P2Patch:
+	facets fuel
+	let zero: f32=0.0
+	let one: f32=1.0
+	var n=last
+	if gm_v2_eq(a: n, b: gm_v2_zero()): n=GMV2(x: one, y: zero)
+	let initial=P2Plane(n:, gap: f32_from_bits(0xff800000))
+	var p=p2_empty_patch()
+	if x.boxed and y.boxed:
+		n=p2_box_axis(a:, b:, x: x.axis, y: y.axis, initial:)
+	else:
+		let round=x.radius+y.radius>zero
+		let sa=p2_side_planes(s: a, o: b, a:, b:, initial:, sign: one, round:)
+		let sb=p2_side_planes(s: b, o: a, a:, b:, initial: sa, sign: -one, round:)
+		n=sb.n
+		if x.segment:
+			let front=p2_front(s: a, o: b, desc: x, radius: y.radius, sign: one, last:)
+			if front.gap==zero: return p
+			n=front.n
+		if y.segment:
+			let front=p2_front(s: b, o: a, desc: y, radius: x.radius, sign: -one, last:)
+			if front.gap==zero: return p
+			n=front.n
+	var parallel=false
+	if x.radius>zero and y.radius>zero and a.len==4 and b.len==4:
+		let both=p2_parallel(a:, b:, n:)
+		parallel=both.gap>zero
+		n=both.n
+	let t=pc_tangent_2d(n)
+	let sa=p2_span(s: a, h: x, n:, t:, parallel:)
+	let sb=p2_span(s: b, h: y, n: gm_v2_neg(n), t:, parallel:)
+	let lo=pc_det_max(a: sa.low, b: sb.low)
+	let hi=pc_det_min(a: sa.high, b: sb.high)
+	p.n=n
+	p.first=p2_endpoint(a:, b:, sa:, sb:, n:, ra: x.radius, rb: y.radius, at: lo, end: 0)
+	p.count=1
+	if hi>lo:
+		p.second=p2_endpoint(a:, b:, sa:, sb:, n:, ra: x.radius, rb: y.radius, at: hi, end: 1)
+		p.count=2
+	return p

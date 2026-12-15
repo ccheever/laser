@@ -1,0 +1,41 @@
+// The held checkpoint makes all Transform pages independent on the
+// next tick. Stream each page through two banks, retaining its original
+// y coordinates through all 512 writes. No derived column is allocated.
+@export_abi
+pub fn gc_parentless_cost(input: Slice[u8]) -> u32:
+	facets fuel
+	var memory: FixedArray[u32, 10241]=fixed_new()
+	let m=memory.as_mut_slice()
+	if input.len==0 or input.len%64!=0: return 1
+	for k in 0..<(input.len/64):
+		let at=64*k
+		let pages=input.read_u64_le(at)
+		if pages>64: return at+1
+		var faults: u64=0
+		if input.read_u64_le(at+8)!=0: faults=gc_tree_inject(mask: 0, bit: 28)
+		let walk=gc_tree_propagate(since: 2, faults:, every: false, moved: false, links: false, poses: false, tested: false, marked: true)
+		var marks: u64=0
+		var prepared: u64=0
+		var copies: u64=0
+		var visits: u64=0
+		for i in 0..<as_u32(pages):
+			var c=gc_column_new(edit memory: m, n: 512, rows: 512)
+			for r in 0..<512:
+				m[2+10*r]=0x40400000
+			if not gc_column_checkpoint(edit c:, edit memory: m): return at+1
+			for r in 0..<512:
+				if not gc_column_write(edit c:, edit memory: m, row: r, lane: 1, word: 0x40800000): return at+1
+				let src=gc_column_word(c:, memory: m, row: r, captured: true)
+				let dst=gc_column_word(c:, memory: m, row: r, captured: false)
+				if m[src+1]!=0x40400000 or m[dst+1]!=0x40800000: return at+1
+				if walk.action==2: visits+=1
+			marks+=c.writes
+			if c.writes!=0: prepared+=1
+			copies+=c.copies
+			if not gc_column_release(edit c:): return at+1
+		if marks!=input.read_u64_le(at+16): return at+17
+		if visits!=input.read_u64_le(at+24): return at+25
+		if prepared!=input.read_u64_le(at+32): return at+33
+		if copies!=input.read_u64_le(at+40): return at+41
+		if input.read_u64_le(at+48)!=0 or input.read_u64_le(at+56)!=0: return at+49
+	return 0

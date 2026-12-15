@@ -1,0 +1,373 @@
+from "text.lsrk" import base_compare
+from "text.lsrk" import base_validate
+from "number.lsrk" import base_digits
+
+const CT_EMPTY: Slice[u8]=b"empty"
+
+// Rows have eleven words: tag, text pair, display pair, first child
+// (a word index), child count, two scalar words and the field name pair.
+// Ty follows shared.lsrk. 13/14 are record/tagged declarations and 15
+// an enum member. 16..27 are syntax projections. Row 0 is the desired
+// type. Row 11 is the argument list, with the path in its text pair.
+@export_abi
+pub fn ct_placeholder_empty(name: Slice[u8]) -> bool:
+	return base_compare(a: name, b: CT_EMPTY)==0
+
+fn ct_ph_valid(data: Slice[u8], r: Slice[u32]) -> bool:
+	if r.len<22 or r.len%11!=0 or r[0]>12 or r[11]!=22: return false
+	let count=r.len/11
+	for i in 0..<count:
+		let p=i*11
+		let tag=r[p]
+		if tag>27: return false
+		let a=r[p+5]
+		let n=r[p+6]
+		if a%11!=0 or a>r.len or n>(r.len-a)/11 or (n!=0 and a<=p): return false
+		if (tag==7 or tag==8 or tag==9 or tag==20 or tag==23 or tag==24) and n!=1: return false
+		for j in 0..<3:
+			var q=p+j*2+1
+			if j==2: q=p+9
+			let off=r[q]
+			let len=r[q+1]
+			if off>data.len or len>data.len-off: return false
+			if base_validate(data.tail(off).take(len))!=as_u64(len): return false
+	return true
+
+fn ct_ph_eq(data: Slice[u8], r: Slice[u32], a, b: u32) -> bool:
+	return base_compare(a: data.tail(r[a]).take(r[a+1]), b: data.tail(r[b]).take(r[b+1]))==0
+
+fn ct_ph_decl(data: Slice[u8], r: Slice[u32], t: u32) -> u32:
+	var tag: u32=13
+	if r[t]==2: tag=14
+	let count=r.len/11
+	for i in 2..<count:
+		let p=i*11
+		if r[p]==tag and ct_ph_eq(data:, r:, a: p+1, b: t+1): return p
+	return 0
+
+// Value slots are four words: tag, two payload words, override flag.
+// A caller publishes slot 0 only after success. Shortage discards the
+// entire attempt, including uncommitted error and text prefixes.
+fn ct_ph_slot(edit v: Slice[u32], slot, tag, a, b: u32) -> bool:
+	v[slot]=tag
+	v[slot+1]=a
+	v[slot+2]=b
+	return true
+
+fn ct_ph_reserve(edit v: Slice[u32], edit m: Slice[u32], count: u32) -> u32:
+	let base=m[2]
+	if count>(v.len-base)/4: return 0xffffffff
+	m[2]=base+4*count
+	for i in 0..<count:
+		v[base+i*4+3]=0
+	return base
+
+fn ct_ph_put(edit dst: Slice[u8], edit m: Slice[u32], s: Slice[u8]) -> bool:
+	let at=m[0]
+	if s.len>dst.len-at: return false
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	m[0]=at+s.len
+	return true
+
+// Stack of type, slot, next child and declaration. Return 0 for
+// success, 1 for a missing root, a field row for its first bad child,
+// or all ones on a short loan. No recursion on the host stack.
+fn ct_ph_zero_tree(data: Slice[u8], r: Slice[u32], root, slot: u32, edit z: Slice[u32], edit v: Slice[u32], edit m: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if z.len<4: return 0xffffffff
+	z[0]=root
+	z[1]=slot
+	z[2]=0
+	z[3]=0
+	var depth: u32=4
+	while depth!=0:
+		let f=depth-4
+		let t=z[f]
+		let p=z[f+1]
+		let tag=r[t]
+		if tag==2 or tag==10:
+			if z[f+3]==0:
+				let d=ct_ph_decl(data:, r:, t:)
+				var cycle=false
+				let parents=f/4
+				for i in 0..<parents:
+					if z[4*i+3]==d: cycle=true
+				if d==0 or cycle:
+					if depth==4: return 1
+					return z[4]
+				z[f+3]=d
+				let n=r[d+6]
+				let first=ct_ph_reserve(edit v:, edit m:, count: n)
+				if first==0xffffffff: return 0xffffffff
+				if not ct_ph_slot(edit v:, slot: p, tag: 7, a: first, b: n): return 0xffffffff
+			let decl=z[f+3]
+			let child=z[f+2]
+			if child<r[decl+6]:
+				if z.len-depth<4: return 0xffffffff
+				z[f+2]=child+1
+				z[depth]=r[decl+5]+11*child
+				z[depth+1]=v[p+1]+4*child
+				z[depth+2]=0
+				z[depth+3]=0
+				depth+=4
+				continue
+		else if tag==0 and r[t+6]!=0:
+			let x=r[t+5]
+			let at=m[0]
+			if not ct_ph_put(edit dst:, edit m:, s: data.tail(r[x+1]).take(r[x+2])): return 0xffffffff
+			if not ct_ph_slot(edit v:, slot: p, tag: 1, a: at, b: r[x+2]): return 0xffffffff
+		else if tag==3 or (tag==1 and r[t+7]==1):
+			if not ct_ph_slot(edit v:, slot: p, tag: 0, a: 0, b: 0): return 0xffffffff
+		else if tag==4 or tag==1:
+			if not ct_ph_slot(edit v:, slot: p, tag: 1, a: 0, b: 0): return 0xffffffff
+		else if tag>=5 and tag<=9:
+			var value=tag-3
+			if tag>=8: value=6
+			if not ct_ph_slot(edit v:, slot: p, tag: value, a: 0, b: 0): return 0xffffffff
+		else:
+			if depth==4: return 1
+			return z[4]
+		depth-=4
+	return 0
+
+fn ct_ph_join(edit dst: Slice[u8], edit m: Slice[u32], a, b, c: Slice[u8]) -> bool:
+	return ct_ph_put(edit dst:, edit m:, s: a) and ct_ph_put(edit dst:, edit m:, s: b) and ct_ph_put(edit dst:, edit m:, s: c)
+
+fn ct_ph_decimal(edit dst: Slice[u8], edit m: Slice[u32], index: u32) -> bool:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: as_u64(index), is_signed: false, edit dst: digits.as_mut_slice())
+	return ct_ph_put(edit dst:, edit m:, s: digits.as_slice().take(as_u32(n)))
+
+fn ct_ph_given(edit dst: Slice[u8], edit m: Slice[u32], form: u32) -> bool:
+	if form==16: return ct_ph_put(edit dst:, edit m:, s: b"a number")
+	if form==17: return ct_ph_put(edit dst:, edit m:, s: b"a string")
+	if form==18: return ct_ph_put(edit dst:, edit m:, s: b"a bool")
+	if form==19 or form==20: return ct_ph_put(edit dst:, edit m:, s: b"an option")
+	if form==21: return ct_ph_put(edit dst:, edit m:, s: b"a list")
+	return ct_ph_put(edit dst:, edit m:, s: b"a record")
+
+fn ct_ph_message(data: Slice[u8], r, stack: Slice[u32], depth, kind, t, x, bad: u32, edit dst: Slice[u8], edit m: Slice[u32]) -> bool:
+	if not ct_ph_join(edit dst:, edit m:, a: b"`", b: data.tail(r[12]).take(r[13]), c: b""): return false
+	let frames=depth/7
+	for i in 1..<frames:
+		let label=stack[i*7+6]
+		if label==0: continue
+		if label>=0x80000000:
+			if not ct_ph_put(edit dst:, edit m:, s: b"["): return false
+			if not ct_ph_decimal(edit dst:, edit m:, index: label-0x80000000): return false
+			if not ct_ph_put(edit dst:, edit m:, s: b"]"): return false
+		else:
+			let j=label-1
+			if not ct_ph_join(edit dst:, edit m:, a: b".", b: data.tail(r[j+1]).take(r[j+2]), c: b""): return false
+	let shape=data.tail(r[t+1]).take(r[t+2])
+	let ty=data.tail(r[t+3]).take(r[t+4])
+	let name=data.tail(r[x+1]).take(r[x+2])
+	if kind==1:
+		if not ct_ph_put(edit dst:, edit m:, s: b"` has no empty value"): return false
+		if r[t]==11: return ct_ph_join(edit dst:, edit m:, a: b": type `", b: ty, c: b"` (an action) cannot be constructed by `empty()`")
+		if r[t]==12: return ct_ph_put(edit dst:, edit m:, s: b": type is unknown or unresolved")
+		if r[t]==0: return ct_ph_put(edit dst:, edit m:, s: b": enum has no members")
+		if r[t]!=10: return true
+		if bad==1: return ct_ph_join(edit dst:, edit m:, a: b": shape `", b: shape, c: b"` is not declared")
+		if not ct_ph_join(edit dst:, edit m:, a: b": field `", b: data.tail(r[bad+9]).take(r[bad+10]), c: b"` of `"): return false
+		if not ct_ph_join(edit dst:, edit m:, a: shape, b: b"` has type `", c: data.tail(r[bad+3]).take(r[bad+4])): return false
+		return ct_ph_put(edit dst:, edit m:, s: b"` which has no zero value")
+	if kind==2: return ct_ph_join(edit dst:, edit m:, a: b"` is `", b: ty, c: b"`, not a record: `empty()` takes fields only for a shape")
+	if kind==3: return ct_ph_join(edit dst:, edit m:, a: b"`: `empty` takes `field=value` pairs; `", b: shape, c: b"` got a positional argument")
+	if kind==4:
+		if not ct_ph_join(edit dst:, edit m:, a: b"`'s placeholder: `", b: shape, c: b"` has no field `"): return false
+		return ct_ph_join(edit dst:, edit m:, a: name, b: b"`", c: b"")
+	if kind==5: return ct_ph_join(edit dst:, edit m:, a: b".", b: name, c: b"` is given twice")
+	if kind==7: return ct_ph_put(edit dst:, edit m:, s: b"` must be a constant: a literal, `none`, `some(\xe2\x80\xa6)`, a list of constants (`[]`, `[a, b]`), or `empty(\xe2\x80\xa6)`; use `else source(\xe2\x80\xa6)` for a computed placeholder")
+	if not ct_ph_join(edit dst:, edit m:, a: b"` is `", b: ty, c: b"`, given "): return false
+	if kind==8:
+		if not ct_ph_put(edit dst:, edit m:, s: b"a list of length "): return false
+		return ct_ph_decimal(edit dst:, edit m:, index: r[x+6])
+	return ct_ph_given(edit dst:, edit m:, form: r[x])
+
+fn ct_ph_error(data: Slice[u8], r, stack: Slice[u32], depth, kind, t, x, bad: u32, edit dst: Slice[u8], edit m: Slice[u32]) -> bool:
+	let pos=3+4*m[1]
+	if m.len-pos<4: return false
+	let start=m[0]
+	if not ct_ph_message(data:, r:, stack:, depth:, kind:, t:, x:, bad:, edit dst:, edit m:): return false
+	var id: u32=1
+	if kind==2 or kind==3: id=2
+	if kind==4: id=3
+	if kind==5: id=4
+	if kind==7: id=5
+	m[pos]=id
+	m[pos+1]=x
+	m[pos+2]=start
+	m[pos+3]=m[0]-start
+	m[1]+=1
+	return true
+
+// One scalar, or a continuation for a record (1), list (2) or some (3).
+fn ct_ph_constant(data: Slice[u8], r: Slice[u32], t, x, slot: u32, edit v: Slice[u32], edit m: Slice[u32], edit dst: Slice[u8]) -> u32:
+	let tag=r[t]
+	let form=r[x]
+	let first=r[x+5]
+	let count=r[x+6]
+	if tag==3 and (form==16 or (form==24 and r[first]==16)):
+		var j=x
+		var sign: u32=0
+		if form==24:
+			j=first
+			sign=0x80000000
+		if not ct_ph_slot(edit v:, slot:, tag: 0, a: r[j+7], b: r[j+8]^sign): return 15
+		return 0
+	if (tag==0 or tag==4) and form==17:
+		if tag==0:
+			var found=false
+			let size=r[t+6]
+			for i in 0..<size:
+				if ct_ph_eq(data:, r:, a: x+1, b: r[t+5]+11*i+1): found=true
+			if not found: return 6
+		let start=m[0]
+		if not ct_ph_put(edit dst:, edit m:, s: data.tail(r[x+1]).take(r[x+2])): return 15
+		if not ct_ph_slot(edit v:, slot:, tag: 1, a: start, b: r[x+2]): return 15
+		return 0
+	if tag==4 and form==25:
+		let at=m[0]
+		for i in 0..<count:
+			let j=first+11*i
+			if r[j]!=26: return 7
+			if not ct_ph_put(edit dst:, edit m:, s: data.tail(r[j+1]).take(r[j+2])): return 15
+		if not ct_ph_slot(edit v:, slot:, tag: 1, a: at, b: m[0]-at): return 15
+		return 0
+	if tag==5 and form==18:
+		if not ct_ph_slot(edit v:, slot:, tag: 2, a: r[x+7], b: 0): return 15
+		return 0
+	if tag==7 and form==19:
+		if not ct_ph_slot(edit v:, slot:, tag: 4, a: 0, b: 0): return 15
+		return 0
+	if tag==7 and form==20: return 3
+	if (tag==8 or tag==9) and form==21:
+		if tag==9 and count>r[t+7]: return 8
+		return 2
+	if form==22 and ct_placeholder_empty(data.tail(r[x+1]).take(r[x+2])):
+		if tag==10: return 1
+		return 6
+	if form>=16 and form<=21: return 6
+	return 7
+
+fn ct_ph_push(edit stack: Slice[u32], f, t, x, slot, label: u32) -> bool:
+	if stack.len-f<7: return false
+	stack[f]=t
+	stack[f+1]=x
+	stack[f+2]=slot
+	stack[f+3]=0
+	stack[f+4]=0
+	stack[f+5]=0
+	stack[f+6]=label
+	return true
+
+// The frame owns the next child index. Records accumulate independent
+// refusals. Option and list evaluation short-circuit on a failed element.
+@export_abi
+pub fn ct_placeholder_materialize(data: Slice[u8], r: Slice[u32], edit stack: Slice[u32], edit z: Slice[u32], edit v: Slice[u32], edit m: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if not ct_ph_valid(data:, r:): return 14
+	if m.len<3 or v.len<4: return 15
+	m[0]=0
+	m[1]=0
+	m[2]=4
+	v[3]=0
+	if not ct_ph_push(edit stack:, f: 0, t: 0, x: 11, slot: 0, label: 0): return 15
+	var depth: u32=7
+	var failed=false
+	while depth>0:
+		let f=depth-7
+		let t=stack[f]
+		let x=stack[f+1]
+		let slot=stack[f+2]
+		let count=r[x+6]
+		let mode=stack[f+3]
+		if mode==0:
+			var next: u32=1
+			if x!=11: next=ct_ph_constant(data:, r:, t:, x:, slot:, edit v:, edit m:, edit dst:)
+			if next==15: return 15
+			var bad: u32=0
+			if next==1:
+				bad=ct_ph_zero_tree(data:, r:, root: t, slot:, edit z:, edit v:, edit m:, edit dst:)
+				if bad==0xffffffff: return 15
+				if bad==0:
+					if count==0: next=0
+					else if r[t]!=10: next=4
+					else: stack[f+5]=ct_ph_decl(data:, r:, t:)
+			if next>=4 or bad!=0:
+				var kind=next
+				if next==4: kind=2
+				if not ct_ph_error(data:, r:, stack:, depth:, kind:, t:, x:, bad:, edit dst:, edit m:): return 15
+				depth-=7
+				failed=true
+				continue
+			if next==0:
+				depth-=7
+				failed=false
+				continue
+			if next==2 or next==3:
+				let child=ct_ph_reserve(edit v:, edit m:, count:)
+				if child==0xffffffff: return 15
+				var value: u32=6
+				if next==3: value=5
+				if not ct_ph_slot(edit v:, slot:, tag: value, a: child, b: count): return 15
+			stack[f+3]=next
+			continue
+		if mode!=1 and failed:
+			depth-=7
+			continue
+		failed=false
+		let index=stack[f+4]
+		if index==count:
+			depth-=7
+			continue
+		stack[f+4]=index+1
+		let arg=r[x+5]+11*index
+		if mode==1:
+			let d=stack[f+5]
+			let n=r[d+6]
+			var j: u32=0
+			var k: u32=3
+			if r[arg]==23:
+				k=4
+				for i in 0..<n:
+					let field=r[d+5]+11*i
+					if ct_ph_eq(data:, r:, a: field+9, b: arg+1):
+						j=i
+						k=0
+						if v[v[slot+1]+4*i+3]!=0: k=5
+						break
+			if k!=0:
+				if not ct_ph_error(data:, r:, stack:, depth:, kind: k, t:, x: arg, bad: 0, edit dst:, edit m:): return 15
+				continue
+			let target=v[slot+1]+4*j
+			v[target+3]=1
+			if not ct_ph_push(edit stack:, f: depth, t: r[d+5]+11*j, x: r[arg+5], slot: target, label: arg+1): return 15
+		else:
+			var label: u32=0
+			if mode==2: label=0x80000000+index
+			if not ct_ph_push(edit stack:, f: depth, t: r[t+5], x: arg, slot: v[slot+1]+4*index, label:): return 15
+		depth+=7
+	if m[1]!=0: return 1
+	return 0
+
+@export_abi
+pub fn ct_placeholder_zero(data: Slice[u8], r: Slice[u32], edit z: Slice[u32], edit v: Slice[u32], edit m: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if not ct_ph_valid(data:, r:): return 14
+	if m.len<3 or v.len<4: return 15
+	m[0]=0
+	m[1]=0
+	m[2]=4
+	v[3]=0
+	let result=ct_ph_zero_tree(data:, r:, root: 0, slot: 0, edit z:, edit v:, edit m:, edit dst:)
+	if result==0xffffffff: return 15
+	if result!=0: return 1
+	return 0
+
+@export_abi
+pub fn ct_placeholder_name(edit dst: Slice[u8]) -> u32:
+	let s=CT_EMPTY
+	if dst.len<s.len: return 0
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return s.len

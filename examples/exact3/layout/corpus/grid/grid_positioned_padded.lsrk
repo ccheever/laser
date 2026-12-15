@@ -1,0 +1,20 @@
+// grid_positioned_padded.rs, padded. Fastest axis last.
+@export_abi
+pub fn lc_grid_padded(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=588 or row.len<5: return false
+	row[0]=as_i32((index/294))
+	row[1]=as_i32((index/147)%2)
+	row[2]=as_i32((index/21)%7)
+	row[3]=as_i32((index/3)%7)
+	row[4]=as_i32(index%3)
+	return true
+
+// grid_positioned_padded.rs, margins. Fastest axis last.
+@export_abi
+pub fn lc_grid_margins(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=84 or row.len<4: return false
+	row[0]=as_i32((index/42))
+	row[1]=as_i32((index/6)%7)
+	row[2]=as_i32((index/2)%3)
+	row[3]=as_i32(index%2)
+	return true

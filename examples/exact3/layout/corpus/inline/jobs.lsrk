@@ -1,0 +1,60 @@
+// A yielded layout job must finish its ordered shaping batch before it
+// steps again. The caller holds opaque external job handles and tickets.
+// Phase, pending, budget, generation, width, advance bits, job kind.
+@export_abi
+pub fn lc_inline_job_start(kind: u32, width: i32, advance: u32, edit state: Slice[u32]) -> bool:
+	if state.len<7 or kind>1: return false
+	if kind==0 and (width< -33554432 or width>33554431): return false
+	state[0]=1
+	state[1]=0
+	state[2]=32
+	state[3]=1-kind
+	if kind==0:
+		state[4]=as_u32(width*64)
+	else:
+		state[4]=200
+	state[5]=advance
+	state[6]=kind
+	return true
+
+// Results 1 step, 2 shape next, 3 publish, 4 propagate refusal,
+// 5 reject unexpected refusal, 0 invalid transition. Event 5 delivers
+// one shaped ticket. Neither refusal nor completion admits another step.
+@export_abi
+pub fn lc_inline_job_poll(event, count: u32, edit state: Slice[u32]) -> u32:
+	if state.len<7: return 0
+	if event==5:
+		if state[0]!=2 or state[1]==0 or count!=0: return 0
+		state[1]-=1
+		if state[1]==0: state[0]=1
+		return state[0]
+	if state[0]!=1 or event<1 or event>4: return 0
+	if event!=2 and count!=0: return 0
+	if event==2:
+		state[1]=count
+		if count>0: state[0]=2
+	if event==3: state[0]=3
+	if event==4: state[0]=4+state[6]
+	return state[0]
+
+// Find the next run record. Return the line bounds and continuation.
+// The &'static text stays with the caller, including on exhaustion.
+@export_abi
+pub fn lc_inline_run_row(data, family: Slice[u8], edit row: Slice[u32]) -> i32:
+	facets fuel
+	if row.len<3 or row[0]>data.len: return -1
+	var at=row[0]
+	while at<data.len:
+		let stop=lci_scan(s: data, start: at, delim: 10)
+		let end=lci_eol(s: data, begin: at, stop:)
+		let tab=lci_scan(s: data.take(end), start: at, delim: 9)
+		let begin=at
+		at=stop
+		if at<data.len: at+=1
+		if lci_field(data:, field: family, begin:, end: tab):
+			row[0]=at
+			row[1]=begin
+			row[2]=end
+			return 1
+	row[0]=at
+	return 0

@@ -1,0 +1,142 @@
+// A sorted live prefix indexes opaque Call slots. Upsert and remove return
+// the index and whether a payload must be replaced in the high word.
+// -1 requests a larger private loan. No existing key changes on refusal.
+@export_abi
+pub fn ios_ticket(edit keys: Slice[u64], count: u32, ticket: u64, action: u32) -> i64:
+	facets fuel
+	if count>keys.len or action>2: return -2
+	var left: u32=0
+	var right=count
+	while left<right:
+		let mid=left+(right-left)/2
+		if keys[mid]<ticket:
+			left=mid+1
+		else:
+			right=mid
+	let known=left<count and keys[left]==ticket
+	if action==1 and not known:
+		if count==keys.len: return -1
+		var i=count
+		while i>left:
+			keys[i]=keys[i-1]
+			i-=1
+		keys[left]=ticket
+	if action==2 and known:
+		for i in left+1..<count:
+			keys[i-1]=keys[i]
+	if known: return 4294967296+as_i64(left)
+	return as_i64(left)
+
+// Deliver and Inspect have disjoint optional fields. A stale frame
+// consumes another line without resending or advancing the cursor.
+@export_abi
+pub fn ios_batch(expected, received: u64, deliver, inspect, verdict, inspection: bool) -> u32:
+	if received<expected: return 1
+	if received!=expected or deliver!=verdict or inspect!=inspection: return 2
+	return 0
+
+@export_abi
+pub fn ios_exchange(stream, pending, same: bool, seq: u64) -> u32:
+	if not stream: return 1
+	if pending and not same: return 2
+	if seq==18446744073709551615: return 3
+	return 0
+
+// 1 retry once, 2 clear a rejected request, 3 preserve a pending
+// transport failure. Commit updates revisions and sequence together.
+@export_abi
+pub fn ios_attempt(ok, stream, retried, rejected: bool) -> u32:
+	if ok: return 0
+	if stream and not retried: return 1
+	if rejected: return 2
+	return 3
+
+@export_abi
+pub fn ios_pending(waiting: u32, failed: bool) -> bool:
+	return waiting!=0 or failed
+
+@export_abi
+pub fn ios_record(calls: bool, tag: u32) -> u32:
+	if not calls: return 0
+	if (tag>=3 and tag<=8) or tag==13: return 2
+	return 1
+
+// Pump modes record, read, notice. Return the wait in milliseconds.
+@export_abi
+pub fn ios_window(mode: u32, pending, owned: bool) -> u32:
+	if mode==0 or (mode==1 and (not pending or not owned)): return 2000
+	return 0
+
+@export_abi
+pub fn ios_take(mode: u32, delivering: bool) -> bool:
+	return mode!=2 and not delivering
+
+// Keep the deadline while discarding replies for cancelled tickets.
+// 1 receive, 2 discard, 3 deliver. No recursive entry during a wake.
+@export_abi
+pub fn ios_pump(notice, pending, empty, received, live, expired: bool) -> u32:
+	if empty:
+		if expired or received: return 0
+		if notice or pending: return 1
+		return 0
+	if not live: return 2
+	return 3
+
+@export_abi
+pub fn ios_deliver(verdict: u32) -> bool:
+	return ea_delivered(verdict)
+
+// A live batch cancels old calls first. Replay first extends the map
+// and then removes cancelled tickets, even within the same exchange.
+@export_abi
+pub fn ios_next_call(replay: bool, released, cancelled: u32) -> u32:
+	if released!=0 and (replay or cancelled==0): return 1
+	if cancelled!=0: return 2
+	return 0
+
+// Decode the object envelope before handing out any typed payload. Spans
+// are start/end pairs for seq, at, appCalls, error. 1 batch, 2 rejection,
+// 3 legacy sequence form, 0 malformed. Reject duplicate and unknown keys.
+fn ios_field(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start: at, edit next: end.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n==3 and buf.as_slice().eq_at(0,b"seq"): return 1
+	if n==2 and buf.as_slice().eq_at(0,b"at"): return 2
+	if n==8 and buf.as_slice().eq_at(0,b"appCalls"): return 3
+	if n==5 and buf.as_slice().eq_at(0,b"error"): return 4
+	return 0
+
+@export_abi
+pub fn ios_response(s: Slice[u8], edit spans: Slice[u32]) -> u32:
+	facets fuel
+	if spans.len<8: return 0
+	for i in 0..<8: spans[i]=0
+	var state: FixedArray[u32,135]=fixed_new()
+	let root=base_pull(s:, edit state: state.as_mut_slice())
+	if root==1: return 3
+	if root!=3: return 0
+	var field: u32=0
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag>=16: return 0
+		if tag==0: break
+		if tag==5 and state[1]==1:
+			field=ios_field(s:, at: state[3])
+			if field==0 or spans[2*field-1]!=0: return 0
+		else:
+			if field!=0:
+				let p=2*(field-1)
+				if spans[p]==0:
+					if field==1 and tag!=9: return 0
+					if field==4 and tag!=6: return 0
+					spans[p]=state[3]
+				if state[1]==1:
+					spans[p+1]=state[4]
+					field=0
+	if spans[7]!=0:
+		if spans[1]!=0 or spans[5]!=0: return 0
+		return 2
+	if spans[1]==0 or spans[3]==0 or spans[5]==0: return 0
+	return 1

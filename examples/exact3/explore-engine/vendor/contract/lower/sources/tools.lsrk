@@ -1,0 +1,207 @@
+// Commands classified by their effect on a tool call. K owns the sets.
+// 0 refused, 1 skipped, 2 run, 3 pure run.
+@export_abi
+pub fn cl_sources_command(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"focus"): return 1
+  if cl_same(a: name, b: b"blur"): return 1
+  if cl_same(a: name, b: b"scrollIntoView"): return 1
+  if cl_same(a: name, b: b"selectText"): return 1
+  if cl_same(a: name, b: b"setSelectionRange"): return 1
+  if cl_same(a: name, b: b"fastSeek"): return 1
+  if cl_same(a: name, b: b"load"): return 1
+  if cl_same(a: name, b: b"haptic"): return 1
+  if cl_same(a: name, b: b"postMessage"): return 2
+  if cl_same(a: name, b: b"sendGameMessage"): return 2
+  if cl_same(a: name, b: b"stopSounds"): return 2
+  if cl_same(a: name, b: b"setSounds"): return 2
+  if cl_same(a: name, b: b"preventDefault"): return 3
+  if cl_same(a: name, b: b"stopPropagation"): return 3
+  return 0
+
+// Rows begin with a UTF-8 range. Return the first declaration ordinal.
+fn cl_sources_find(data: Slice[u8], rows: Slice[u32], width: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let count=rows.len/width
+  for i in 0..<count:
+    if cl_sources_word(data:, rows:, p: i*width, word: name): return i
+  return CL_NONE
+
+fn cl_sources_pairs(data: Slice[u8], rows: Slice[u32], width, offset: u32) -> bool:
+  facets no_gc, fuel
+  if rows.len%width!=0: return false
+  let count=rows.len/width
+  for i in 0..<count:
+    let p=i*width+offset
+    if not cl_sources_valid(data:, start: rows[p], size: rows[p+1]): return false
+  return true
+
+fn cl_sources_clause(data: Slice[u8], derives: Slice[u32], name, clause: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let count=derives.len/3
+  for i in 0..<count:
+    let s=data.tail(derives[i*3]).take(derives[i*3+1])
+    if s.len<6 or s.len-6<name.len or s.len-6-name.len!=clause.len: continue
+    if not s.eq_at(0,b"tool:") or not s.eq_at(5,name): continue
+    if s[5+name.len]==58 and s.eq_at(6+name.len,clause): return i
+  return CL_NONE
+
+// Statement rows are in lexical preorder. Scan direct commands before
+// descending, then resume at the next call or send. Each action needs
+// one visited bit and at most one suspended two-word frame.
+fn cl_sources_reach(data: Slice[u8], actions, mutations, body: Slice[u32], root: u32, reads: bool, edit work: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let size=actions.len/4
+  if size>work.len/3: return CL_NONE
+  for i in 0..<size:
+    work[i]=0
+  var a=root
+  var depth: u32=0
+  var cursor: u32=0
+  while true:
+    let start=actions[a*4+2]
+    let end=actions[a*4+3]
+    if start>end or end>body.len/5: return CL_NONE
+    if work[a]==0:
+      work[a]=1
+      for i in start..<end:
+        let p=i*5
+        if body[p]!=2: continue
+        let kind=cl_sources_command(data.tail(body[p+1]).take(body[p+2]))
+        dst[1]=i
+        if kind==0: return 6
+        if reads and kind==2: return 5
+      cursor=start
+    var child=CL_NONE
+    while cursor<end:
+      let p=cursor*5
+      cursor+=1
+      let target=data.tail(body[p+3]).take(body[p+4])
+      if body[p]==1:
+        let m=cl_sources_find(data:, rows: mutations, width: 4, name: target)
+        if m==CL_NONE or mutations[m*4+3]==0: continue
+        let after=data.tail(mutations[m*4+2]).take(mutations[m*4+3])
+        child=cl_sources_find(data:, rows: actions, width: 4, name: after)
+      else if body[p]==3:
+        child=cl_sources_find(data:, rows: actions, width: 4, name: target)
+      if child!=CL_NONE and work[child]==0: break
+      child=CL_NONE
+    if child!=CL_NONE:
+      work[size+depth*2]=a
+      work[size+depth*2+1]=cursor
+      depth+=1
+      a=child
+    else:
+      if depth==0: break
+      depth-=1
+      a=work[size+depth*2]
+      cursor=work[size+depth*2+1]
+  return 0
+
+// Tools: name, action ranges, consequence, component. Actions: name,
+// start and exclusive end in the statement pool. Mutations: two names.
+// Derives: name and CtTy tag. Success emits action and three derive IDs
+// for each tool. On failure dst[0..3] names tool, detail and clause.
+@export_abi
+pub fn cl_tools(data: Slice[u8], actions, mutations, derives, body, tools: Slice[u32], edit work: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_sources_pairs(data:, rows: tools, width: 6, offset: 0) or not cl_sources_pairs(data:, rows: tools, width: 6, offset: 2): return CL_NONE
+  let count=tools.len/6
+  if count==0: return 0
+  if count>dst.len/4: return CL_NONE
+  if not cl_sources_pairs(data:, rows: actions, width: 4, offset: 0): return CL_NONE
+  if not cl_sources_pairs(data:, rows: mutations, width: 4, offset: 0) or not cl_sources_pairs(data:, rows: mutations, width: 4, offset: 2): return CL_NONE
+  if not cl_sources_pairs(data:, rows: derives, width: 3, offset: 0): return CL_NONE
+  if not cl_sources_pairs(data:, rows: body, width: 5, offset: 1) or not cl_sources_pairs(data:, rows: body, width: 5, offset: 3): return CL_NONE
+  for i in 0..<count:
+    if tools[i*6+5]!=0:
+      dst[0]=i
+      return 1
+  for i in 0..<count:
+    let p=i*6
+    let name=data.tail(tools[p]).take(tools[p+1])
+    let action=data.tail(tools[p+2]).take(tools[p+3])
+    if cl_sources_find(data:, rows: tools.take(p), width: 6, name:)!=CL_NONE:
+      dst[0]=i
+      return 2
+    let a=cl_sources_find(data:, rows: actions, width: 4, name: action)
+    if a==CL_NONE:
+      dst[0]=i
+      return 3
+    let fails=cl_sources_clause(data:, derives:, name:, clause: b"fails")
+    let available=cl_sources_clause(data:, derives:, name:, clause: b"available")
+    for j in 0..<2:
+      var d=fails
+      if j==1: d=available
+      if d!=CL_NONE and derives[d*3+2]!=5:
+        dst[0]=i
+        dst[1]=d
+        dst[2]=j
+        return 4
+    var detail: FixedArray[u32,2]=fixed_new()
+    let status=cl_sources_reach(data:, actions:, mutations:, body:, root: a, reads: tools[p+4]==0, edit work:, edit dst: detail.as_mut_slice())
+    if status!=0:
+      dst[0]=i
+      dst[1]=detail[1]
+      return status
+    dst[i*4]=a
+    dst[i*4+1]=cl_sources_clause(data:, derives:, name:, clause: b"returns")
+    dst[i*4+2]=fails
+    dst[i*4+3]=available
+  return 0
+
+@export_abi
+pub fn cl_sources_tool_message(data: Slice[u8], actions: Slice[u32], reason: u32, name, extra: Slice[u8], clause: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(extra): return CL_NONE
+  if not cl_sources_pairs(data:, rows: actions, width: 4, offset: 0): return CL_NONE
+  var n: u32=0
+  if reason==1:
+    n=cl_put(edit dst:, pos: n, part: b"`tool ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is in component `")
+    n=cl_put(edit dst:, pos: n, part: extra)
+    n=cl_put(edit dst:, pos: n, part: b"`: a tool names a root action, so only the root component declares one (LLP 1111 D2)")
+    return n
+  if reason==2:
+    n=cl_put(edit dst:, pos: n, part: b"`tool ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
+    return n
+  if reason==3:
+    n=cl_put(edit dst:, pos: n, part: b"`tool ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` runs `")
+    n=cl_put(edit dst:, pos: n, part: extra)
+    n=cl_put(edit dst:, pos: n, part: b"`, which is not an action of the root component; its actions: ")
+    let count=actions.len/4
+    for j in 0..<count:
+      if j!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+      n=cl_put(edit dst:, pos: n, part: data.tail(actions[j*4]).take(actions[j*4+1]))
+    return n
+  if reason==4:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    if clause==0:
+      n=cl_put(edit dst:, pos: n, part: b"fails")
+    else:
+      n=cl_put(edit dst:, pos: n, part: b"available")
+    n=cl_put(edit dst:, pos: n, part: b" when` of `tool ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is a condition, a bool; this is ")
+    n=cl_put(edit dst:, pos: n, part: extra)
+    return n
+  if reason==5:
+    n=cl_put(edit dst:, pos: n, part: b"`tool ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` says it `reads`, and its action reaches `")
+    n=cl_put(edit dst:, pos: n, part: extra)
+    n=cl_put(edit dst:, pos: n, part: b"`, which acts: say `writes`")
+    return n
+  if reason==6:
+    n=cl_put(edit dst:, pos: n, part: b"`tool ")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` reaches `")
+    n=cl_put(edit dst:, pos: n, part: extra)
+    n=cl_put(edit dst:, pos: n, part: b"`, which acts in the person's name, waits for them or reaches outside the app, and a caller is not the person (LLP 1111 D4a): write the tool's own action without it")
+    return n
+  return CL_NONE

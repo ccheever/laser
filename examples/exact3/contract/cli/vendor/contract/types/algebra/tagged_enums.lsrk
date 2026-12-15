@@ -1,0 +1,171 @@
+// Names are borrowed byte ranges in the projection. One variant has
+// (name, field count) followed by (name, type display) per field.
+fn ct_ag_copy_name(p: Slice[u32], i: u32, pool: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	return ct_ag_put(edit dst:, pos:, s: pool.tail(p[i]).take(p[i+1]))
+
+fn ct_ag_text_ok(p: Slice[u32], i: u32, pool: Slice[u8]) -> bool:
+	return i<p.len and p.len-i>=2 and p[i]<=pool.len and p[i+1]<=pool.len-p[i]
+
+fn ct_ag_well_formed(p: Slice[u32], pool: Slice[u8]) -> bool:
+	var i: u32=5
+	while i<p.len:
+		if p.len-i<3 or not ct_ag_text_ok(p:, i:, pool:): return false
+		let n=p[i+2]
+		i+=3
+		if n>(p.len-i)/4: return false
+		for k in 0..<n:
+			if not ct_ag_text_ok(p:, i:, pool:) or not ct_ag_text_ok(p:, i: i+2, pool:): return false
+			i+=4
+	return i==p.len
+
+fn ct_ag_choices(p: Slice[u32], a,b,c: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var pos=as_u32(ct_ag_msg(code: 0, fmt: b"`$a` has no variant `$b`; declared variants: ", a:, b:, c:, d: b"", edit dst:))
+	var i: u32=5
+	while i<p.len:
+		if i!=5: pos=ct_ag_put(edit dst:, pos:, s: b", ")
+		pos=ct_ag_put(edit dst:, pos:, s: b"`")
+		pos=ct_ag_copy_name(p:, i:, pool: c, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b"`")
+		i+=3+4*p[i+2]
+	return ct_ag_result(code: 3, n: pos)
+
+fn ct_ag_signature(p: Slice[u32], i: u32, a,b,c: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=p[i+2]
+	var pos=as_u32(ct_ag_msg(code: 0, fmt: b"`$a.$b` takes ", a:, b:, c:, d: b"", edit dst:))
+	pos=ct_ag_decimal(n:, pos:, edit dst:)
+	pos=ct_ag_put(edit dst:, pos:, s: b" argument(s), given ")
+	pos=ct_ag_decimal(n: p[2], pos:, edit dst:)
+	pos=ct_ag_put(edit dst:, pos:, s: b"; expected `")
+	pos=ct_ag_put(edit dst:, pos:, s: a)
+	pos=ct_ag_put(edit dst:, pos:, s: b".")
+	pos=ct_ag_put(edit dst:, pos:, s: b)
+	if n!=0:
+		pos=ct_ag_put(edit dst:, pos:, s: b"(")
+		for k in 0..<n:
+			let field=i+3+4*k
+			if k!=0: pos=ct_ag_put(edit dst:, pos:, s: b", ")
+			pos=ct_ag_copy_name(p:, i: field, pool: c, pos:, edit dst:)
+			pos=ct_ag_put(edit dst:, pos:, s: b": ")
+			pos=ct_ag_copy_name(p:, i: field+2, pool: c, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b")")
+	return ct_ag_result(code: 4, n: ct_ag_put(edit dst:, pos:, s: b"`"))
+
+// Mode 0 registers a name, 1 builds a field holder, 2 finds an offset,
+// 3 enumerates record fields, 4 enumerates tag names, 5 checks a call,
+// 6 consumes a rejected field. A request >=32 carries a flat field ID.
+@export_abi
+pub fn ct_ag_variant(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len<5: return 0xfffffffe00000000
+	let op=p[0]
+	if op==0:
+		if p[1]!=0 or p[2]!=0: return ct_ag_msg(code: 1, fmt: b"`$a` is already declared as a shape or enum", a:, b:, c:, d:, edit dst:)
+		return 0
+	if op==1: return ct_ag_msg(code: 0, fmt: b"field `$c` of `$a.$b`", a:, b:, c:, d:, edit dst:)
+	if p[1]==0:
+		if op==2: return 0
+		if op==5: return ct_ag_msg(code: 2, fmt: b"unknown enum `$a`", a:, b:, c:, d:, edit dst:)
+		return 0x200000000
+	if not ct_ag_well_formed(p:, pool: c): return 0xfffffffe00000000
+	if op==3 and p[3]==0: return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos: 0, s: b"$"))
+	var i: u32=5
+	var offset: u32=1
+	var index: u32=0
+	while i<p.len:
+		let name=c.tail(p[i]).take(p[i+1])
+		let n=p[i+2]
+		if op==4 and index==p[3]: return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos: 0, s: name))
+		if op==3 and p[3]>=offset and p[3]-offset<n:
+			let f=i+3+4*(p[3]-offset)
+			return ct_ag_msg(code: 31+p[3], fmt: b"$a__$b", a: name, b: c.tail(p[f]).take(p[f+1]), c:, d:, edit dst:)
+		if (op==2 or op==5 or op==6) and ct_ag_eq(a: name, b:):
+			if op==2: return as_u64(offset)<<32
+			if p[2]!=n: return ct_ag_signature(p:, i:, a:, b:, c:, edit dst:)
+			if p[3]>=n: return 0
+			if op==5: return as_u64(31+offset+p[3])<<32
+			if p[4]>d.len: return 0xfffffffe00000000
+			let f=i+3+4*p[3]
+			var pos=as_u32(ct_ag_msg(code: 0, fmt: b"field `$c` of `$a.$b` expects `$d`, given `", a:, b:, c: c.tail(p[f]).take(p[f+1]), d: c.tail(p[f+2]).take(p[f+3]), edit dst:))
+			pos=ct_ag_put(edit dst:, pos:, s: d.take(p[4]))
+			pos=ct_ag_put(edit dst:, pos:, s: b"`")
+			return ct_ag_result(code: 5, n: ct_ag_put(edit dst:, pos:, s: d.tail(p[4])))
+		offset+=n
+		i+=3+4*n
+		index+=1
+	if op==5 or op==6: return ct_ag_choices(p:, a:, b:, c:, edit dst:)
+	if op==2: return 0
+	return 0x100000000
+
+fn ct_ag_cycle_error(p: Slice[u32], pool: Slice[u8], z: Slice[u32], depth, target, count, e, edge: u32, edit dst: Slice[u8]) -> u64:
+	if not ct_ag_text_ok(p:, i: e+2, pool:): return 0xfffffffe00000000
+	var pos=ct_ag_put(edit dst:, pos: 0, s: b"field `")
+	pos=ct_ag_copy_name(p:, i: e+2, pool:, pos:, edit dst:)
+	pos=ct_ag_put(edit dst:, pos:, s: b"` makes a recursive type cycle (")
+	let begin=z[target]-1
+	for j in begin..<depth:
+		let row=2+4*z[2*count+j]
+		pos=ct_ag_copy_name(p:, i: row, pool:, pos:, edit dst:)
+		pos=ct_ag_put(edit dst:, pos:, s: b" -> ")
+	pos=ct_ag_copy_name(p:, i: 2+4*target, pool:, pos:, edit dst:)
+	pos=ct_ag_put(edit dst:, pos:, s: b"); plan values are finite trees")
+	return ct_ag_result(code: edge+1, n: pos)
+
+// Shapes precede enum roots. Each node has name, first edge, edge count.
+// Each edge has target (MAX when unresolved), resolved Ty tag, field name.
+// Stack rows retain the next field and path position for cycle reporting.
+@export_abi
+pub fn ct_ag_cycles(p: Slice[u32], pool: Slice[u8], edit z: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if p.len<2 or (p.len-2)%4!=0: return 0xfffffffe00000000
+	let count=p[0]
+	let rows=(p.len-2)/4
+	if p[1]>count or count>rows: return 0xfffffffe00000000
+	if count>z.len/3: return 0xffffffffffffffff
+	for i in 0..<count:
+		let r=2+i*4
+		if not ct_ag_text_ok(p:, i: r, pool:) or p[r+2]>rows-count or p[r+3]>rows-count-p[r+2]: return 0xfffffffe00000000
+		z[i]=0
+		z[i+count]=0
+	let first=p[1]
+	for root in first..<count:
+		if z[root]!=0: continue
+		z[2*count]=root
+		z[root]=1
+		var depth: u32=1
+		while depth>0:
+			let cur=z[2*count+depth-1]
+			let node=2+4*cur
+			let next=z[cur+count]
+			if next==p[node+3]:
+				depth-=1
+				z[cur]=0xffffffff
+				continue
+			z[cur+count]=next+1
+			let edge=p[node+2]+next
+			let e=2+4*(count+edge)
+			let target=p[e]
+			if target==0xffffffff or (p[e+1]!=10 and p[e+1]!=2): continue
+			if target>=count: return 0xfffffffe00000000
+			if z[target]==0xffffffff: continue
+			if z[target]==0:
+				z[2*count+depth]=target
+				depth+=1
+				z[target]=depth
+				continue
+			return ct_ag_cycle_error(p:, pool:, z:, depth:, target:, count:, e:, edge:, edit dst:)
+	return 0
+
+// The first word of each output pair names the variant. A second word
+// of MAX starts it. Other pairs request field resolution in source order.
+@export_abi
+pub fn ct_ag_plan(sizes: Slice[u32], edit z: Slice[u32]) -> u32:
+	var pos: u32=0
+	for i in 0..<sizes.len:
+		if sizes[i]>=(z.len-pos)/2: return 0xffffffff
+		z[pos]=i
+		z[pos+1]=0xffffffff
+		pos+=2
+		let count=sizes[i]
+		for j in 0..<count:
+			z[pos]=i
+			z[pos+1]=j
+			pos+=2
+	return pos

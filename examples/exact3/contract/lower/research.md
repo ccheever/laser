@@ -1,0 +1,1068 @@
+# Contract lowering port notes
+
+## Identity and operand limits
+
+The initial check replayed 101 Rust vectors as ten tests on all three
+arms. Seven seeded changes failed their output tests. The three wasm
+calls cover identity, the last local and refusal. Native compilation
+imports ClOperand from the frozen declarations. The portable build joins
+the same files because --target=wasm32 needs one module. No dependency
+function has been reimplemented here. Vendor includes the K sources at
+c1d03708 and base snapshot 002, with licenses where supplied.
+
+The [12 raw pairs](oracle/bench.csv) measure one million calls via opaque
+function pointers on each side, alternating first caller. Both sides
+can fold the hash. K includes its checked ABI. On this shared x86-64
+host K took 2.41–2.68 ms and Rust 1.34–1.61 ms. Checksums matched every
+time. Both bodies use scalar locals and static bytes with zero heap
+allocation. GNU time reported 1,536 KiB peak RSS for the combined process.
+This measures call overhead and gives no integrated throughput or memory
+comparison. Keep shipping Rust.
+
+The Rust toolchain varies by working directory. Running the harness
+compiler in scratch first gave E0514 (rustc 1.93.1 reading 1.100.1
+artifacts). The driver runs rustc in the supplied Rust workspace now.
+
+## Warning and error vectors
+
+The diagnostic pass uses a borrowed text pool and nine-word descriptors.
+K owns admission, output cursors, duplicate detection and all order
+decisions. Searching earlier selected rows costs quadratic work for an
+uncapped all-distinct list. The ordinary limit is 20. The Rust ABI still
+needs to project borrowed strings and occurrence handles. The templates
+passed to operand by each caller stay with that caller.
+
+The first replay failed five groups, including
+`slice.eq_at(0, len=6) out of bounds (slice len=5)` and
+`slice.eq_at(166, len=37) out of bounds (slice len=186)`.
+An explicit remaining-length check corrected the search. An escaped
+newline in a mutation selector then failed the single-hit assertion.
+Correcting the selector gave 25/25 replay groups and 25 refused mutations.
+The portable checks include base text 002. Identity timing remains the
+baseline. No time comparison for formatting or large error lists yet.
+
+## Style names
+
+The K vocabulary is stored in declaration order. A 512-slot read-only
+index resolves the name by probing and comparing bytes. K owns lookup,
+full target records, press validation and token search. The table uses
+the bit numbers of StyleId at the pin. The kernel/style lane is absent
+at this revision, so the 17 named mask constants in style_table.lsrk
+locally represent the positions needed for applicability and press
+checks. There is no substitute kernel function. All table bytes are
+checked against the linked crate. No Rust source is read during K
+compilation. The ABI projection can decode the two constant arrays
+into Rust const references.
+
+Lookup vectors include all 292 declarations, their provenance, ordered
+IDs, misses and seeded insertions. Token tests cover priority, whole-word
+boundaries, suppression inside URL arguments, the following URL's space,
+case folding and author-defined names. Numeric comparisons include signed
+zero, a subnormal, infinities and NaN. The first provenance mutation
+selected five strings and failed the single-hit guard with
+`AssertionError: css CSS Filter Effects 1`. Including the name filter
+in the selector targets one entry. All 39 seeded mutations then failed
+the checks. No full lowering or platform claims follow from these rows.
+
+## Dependency refresh
+
+At 4c2a6677 all eleven direct dependencies have at least some K source.
+The snapshot includes the new contract/analyze, contract/types, kernel/style,
+host/svg-file and forma files. The style snapshot has no public StyleId
+mask constants. Keep the table's pinned mask bytes, cross-checked through
+the Rust enum, until that interface lands. No transitive dependency is
+joined twice. Separate plan subcrates have their own Cargo manifests and
+are outside this snapshot.
+
+## Integrated test path
+
+The first scratch integration removed the four implementation bodies,
+kept their original test suffixes and passed 205 default tests and the
+three normally ignored operand_limits tests. The dependent
+exact-engine-origin passed 177 default tests, including its doctest.
+This is a dev dependency in engine/origin/Cargo.toml. The tests parse,
+check and lower collection applications through contract-lower, including
+the height and width rows in tests/support/mod.rs. No lowerer is linked
+into a shipping origin engine.
+
+The earlier exact-explore-engine run passed 20 library tests and failed
+all six census tests. The stock reference reproduced all six via
+`cargo test --offline --locked -p exact-explore-engine --test census`.
+The failed assertions in four cases include a second or unexpected
+`EnvViewport::resize_with_sample: missing step mapping or named exception`.
+The remaining two report the parser error and the unmapped method directly.
+
+```
+a_durable_input_recorded_as_a_gap_is_refused
+  census.rs:551:58 called Result::unwrap() on an Err value
+  Error { message: "unexpected content, expected nothing", ... }
+a_new_durable_input_requires_revisiting_the_gap
+  census.rs:592:5 assertion left == right failed
+a_synchronous_press_receiver_requires_revisiting_the_gap
+  census.rs:468:5 assertion left == right failed
+census_refuses_an_added_method_and_a_removed_mapping
+  census.rs:505:5 assertion left == right failed
+durable_gaps_match_the_engine_and_explorer_input_lists
+  census.rs:569:5 assertion left == right failed
+host_methods_have_exact_step_coverage
+  census.rs:457:5 no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+An additional `cargo test --offline --locked -p contract-difftest` failed
+in its library. The fixture packages are unavailable in this checkout.
+No package was installed and the tests were left intact.
+
+```
+observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module
+  observe_tests.rs:351:10 [contract-use-package] package @fixture/location is declared in an enclosing package.json but not installed
+observe_tests::a_polled_module_answer_that_moves_is_outside
+  observe_tests.rs:470:10 [contract-use-package] package @fixture/motion is declared in an enclosing package.json but not installed
+observe_tests::an_unanswered_module_read_is_no_fact
+  observe_tests.rs:445:10 [contract-use-package] package @fixture/location is declared in an enclosing package.json but not installed
+suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression
+  suggest_tests.rs:211:25 not suggested without existing block: caltrain: chooseScheme writes only none
+  suggest_tests.rs:222:43 called Result::unwrap() on an Err value: Any { .. }
+test result: FAILED. 91 passed; 4 failed; 10 ignored; 0 measured; 0 filtered out
+```
+
+## Timing protocol for base 003
+
+Rerun the identity workload. For the style path, warm the reference map
+and both call paths, then alternate all 292 declarations with one miss
+each, the name plus a hash sign. Run 1,024 passes per sample, 598,016
+lookups per arm. Compare every target once before timing and include its
+variant and all style IDs in each timed checksum. Use the same projection
+from K constants as the adapter. Exclude the harness trace. Alternate the
+first arm, keep all 12 pairs and repeat with Rust on both sides as a
+noise control. Report the median paired ratio and full observed range,
+combined process peak RSS and allocation scope. A range across one
+does not establish a win. Neither workload can qualify a production
+replacement by itself.
+
+[Raw samples](oracle/bench003.csv) on the shared Linux host include
+all 36 pairs and their matching checksums. The process peaked at
+1,536 KiB RSS. A mutation run was active on this host during measurement.
+
+| Workload | Median Rust ms | Median candidate ms | Median paired ratio | Observed ratio range |
+|---|---:|---:|---:|---:|
+| Identity, 1 million calls | 2.26 | 3.31 | 1.67 | 1.07–2.36 |
+| Style lookup, 598,016 calls | 24.84 | 62.80 | 2.52 | 2.01–2.76 |
+| Lookup, Rust control | 24.54 | 24.47 | 1.00 | 0.78–1.11 |
+
+K was slower throughout both workloads. The style path includes UTF-8
+validation and the generated checked ABI. Rust starts with a validated
+string. Both sides return the same typed variants and slices. The Rust
+map allocates once on first use, outside the samples. K queries an
+immutable index without allocating. The driver owns the names on both
+sides. Combined process RSS cannot isolate the map or static tables.
+No claim about whole-plan cost follows. Keep shipping Rust.
+
+## Base 003 and dependency results
+
+Stock `cargo test --offline --locked -p contract-difftest --lib`
+reproduced the four failures listed above with 91 passes and 10 ignored.
+The other stock failure, the census, also has the same six failing names
+as the adapter run. These experiments remain separate from the passing
+consumer suite.
+
+At a4758abd the lead refreshed all eleven direct dependencies and adopted
+snapshot 003. Foundation uses base_fnv64, base_padded and base_append in
+place of local loops. The cl_decimal and cl_put functions translate
+the shared failure codes and cursor representation. The static style
+index keeps its 32-bit hash and compares actual names on collision.
+The shared mutable byte map would require a separate population step.
+StyleId mask positions are still pinned in the K table. No local
+replacement dependency functions remain in foundation.
+
+The shared declarations load natively as a sibling for the operand
+build. The remaining cross-file diagnostic calls and portable target
+use one module. The portable import probe reported
+`--target requires a standalone K or Beam source file`. A whitespace
+audit of the vendor update reported `new blank line at EOF` in 11
+contract/analyze files. Those copies are byte-identical to their source.
+
+## Evidence boundary
+
+The lead owns the shared schema, aggregate map and first group.
+The partition audit checks the SHA-256 of the 143 shared declarations against
+PLAN.md. It checks each Rust path and newline count, one owner per file,
+and the order and readiness of dependencies. The source pin has 164
+implementation files, 21 test files and a build script. Four modules
+account for 799 lines. The other 160 implementation files account for
+70,691 lines. The tests account for 5,147 and the build script for 312.
+At a4758abd the other groups are awaiting their writers or predecessors.
+The 13 ready groups cover 92 files. The 14 waiting groups cover 90.
+A test of a mixed lowerer cannot certify the unimplemented stages.
+
+The adapter converts unsigned operands used at this pin. A successful
+conversion is checked again by the target type when reconstructing the
+typed result. A failure invokes the supplied text closure with K's
+maximum. The only standalone distinct_errors caller passes an owned
+vector and an unlimited cap. The adapter materializes that argument.
+K selects and caps both error lists by ordinal. This does not test lazy
+production of a hypothetical external iterator. The K ABI uses u32
+indices with 0xffffffff reserved. The vectors and integrated tests
+cover representable loans, not multi-gigabyte text buffers.
+
+The joined base 003 library passed all 95 tests on optimized native,
+ASan/UBSan and Pilot. The Wasm replay exports those same 95 tests.
+The harness checks each status and boolean and probes identity and two
+local transitions separately. All 58 single-site source changes produced
+failed test results. Lean approved 283 of 425 production sites with
+142 checks left at runtime. The Wasm test module including scaffolding
+has 1,453 approvals and 150 residual sites. This is a check of portable
+claims. It is not a proof of equivalence or of the unported pipeline.
+
+## Integrated result on base 003
+
+[Evidence](evidence.json) records 387 passing tests. The default runs
+passed 205 in contract-lower and 177 in exact-engine-origin. Separate
+runs passed all three full-width operand_limits cases and both
+origin_model cases. One model case used seed 1245. The other generated
+200 sessions against the independent model. The trace recorded a
+successful K style lookup in all four invocations. Each suite used the
+same static library from the joined source. Comparing the scratch copy
+with the pin found just the four replaced source modules in contract/lower
+and zero changed files in engine/origin. The adapter verifies the inline
+test suffixes verbatim. This establishes rung 3 for the four named source
+files. The full crate remains open.
+
+## Shared imports and combined build at e1c90be60
+
+The 378c10b8 compiler accepts the full frozen record file. The native
+consumer constructs 143 records using all 647 fields. Its 143 tests
+passed on all arms. The same records cannot cross a native function
+boundary as arguments or results. The portable target still requires a
+single file. The first combined build joined 13 source files with 283
+approved sites and 142 residual checks. The six old unchecked loop
+clauses are in two unused route snapshots. No route body is needed by
+foundation or tag lookup. The snapshots remain byte-identical to their
+respective producers. No shared layout changed. The launcher can start
+the original independent groups and expressions. The tags group has
+seven direct consumers and is now the lead's second group.
+
+The compiler has no version subcommand. The driver reads the deployed
+compiler pin and records the executable hash before and after the check.
+The environment's older K_PIN disagreed with the deployment file, so
+the deployment file is authoritative on this machine.
+
+## Foundation mutation follow-up
+
+The wider kmutate sample found missing checks of private operand refusal
+values, the even overflowing local count, an empty ID at the pool end,
+a colour insertion at the start of a message, a JSON hint at the end
+and a short final repair buffer. Additional Rust examples exercise
+token boundaries with leading digits and letters and near-miss URL
+prefixes. Private checks cover the case-folding endpoints. The capacity
+guard now excludes the reserved all-ones cursor before writing, using
+a predicate testable without a 4 GiB allocation. The two operand
+survivors were both refused in the second 40-fault pass.
+[Equivalent mutations](mutation-survivors.tsv) lists redundant length,
+cursor and digit tests and a search that cannot start at zero.
+
+## Tag group
+
+The [tag study](tags/research.md) covers the literal tables, role and
+spelling traversal, diagnostics and host-transform selection. All
+implementations use the common prefix. The first differential slice
+checked 2,349 vectors. Its integrated run against the native joined
+library passed 205 default crate and 177 default dependent tests plus
+all three operand cases and both model sessions. Both default suites
+reached tag, attribute, valued, rows and role calls. Spelling needed a
+separate adapter probe. The expanded group records the subsequent
+validation and tree results separately. A source snapshot must stay
+fixed across the positive and mutation runs. One early run re-read
+a changing foundation length during mutation generation and produced
+a truncated module. The driver now captures the prefix once.
+
+## Joined library on base 004
+
+The full tag library, the combined build and the adapter input have the
+same source digest bc94c6db89239e404db15efb98bc98755e91c41898927c357a90bb7030b58f2e.
+The tag driver passed 2,581 fixtures and 61 seeded mutations. Its own
+coverage stops at rung 2. The root adapter adds rung 3 for all four
+tag files. All 205 default crate tests and 177 default dependent tests
+passed with tag, valued, role, row, validation, link and recipient calls
+observed in both. The 3 ignored width tests and 2 ignored model tests
+passed separately. One additional adapter probe reached spelling.
+The original driver has 224 three-arm and portable tests. The private
+spelling boundary case later increased both counts to 225 in separate
+replays. Five unused Rust declarations in other modules generate
+warnings because K now selects the literal descriptors.
+
+## First styles projection
+
+The partial files and new local state_attr projection are listed in
+[styles](styles/research.md). The group reuses the tag stream and
+shorthand descriptors. The first five partial rows passed 21 seeded
+mutations. State admission then increased the suite to 2,216 Rust
+fixtures with 145 three-arm and Wasm tests. The word baseline K/Rust
+ratio is 1.60. Styles has no complete file. Its partial runtime adapter
+is installed alongside the tag and foundation adapters for the next
+combined check. The Rust job still owns expression emission, folding,
+typed bindings and collection publication.
+
+## Coordinator merge d45a2a5d3
+
+Seven new group drivers landed. The initial joined build has 65 files
+and 8,532 lines, proved with 2,417/4,260 sites and 1,843 residuals.
+The release static library and generated ABI built. Dependency order is
+in oracle/groups.py. Term uses the vendored plan reader and decoder,
+assets the portable path rule and digest, sources the shared URL
+projection and base table, locales the common number module. The
+initial aggregate projection adds 20 claims from those groups, five
+complete and fifteen partial, at their own evidence rungs. The
+standalone assets driver excludes confined.lsrk and that file has no
+coverage credit. The aggregate builds it. The sources and assets
+host calls remain outside the end-to-end overlay.
+
+The styles harness originally failed to locate crate::theme and the
+first K verification rejected shift precedence. The corrected harness
+replays the original helper with a root import and explicit parentheses.
+The first scratch aggregation command imported an unrelated local
+groups.py and failed to locate BRIEF.md. Running with the safe Python
+search path loaded the crate driver and passed.
+
+## Base 005 and syntax
+
+The next joined build uses 70 files and 10,173 lines. Lean approved
+2,524/4,404 sites with 1,880 residuals. The native release library
+built with the same frozen types. The tag prefix scanner and style key
+formatter use the producer's cs_state_of and cs_state_attr now.
+Direct base imports are from 005. Nested vendor snapshots stay as their
+producers supplied them and are omitted from this join. Group checks
+run on a scratch copy to avoid writing another owner's evidence and
+to prevent a passing run from recycling a stale evidence file.
+
+## Joining the first seven group implementations
+
+On the d45a2a5d3 merge, the independent locales, term, assets,
+sources, params, sites and transforms drivers passed 20, 62, 80,
+8, 33, 2 and 10 three-arm tests on the base 004 snapshot. The base
+005 join includes the syntax state operations. Its 70 files built
+with 2,524 of 4,404 sites approved. The overlay passed all 205 and
+177 default cases, all three width cases, both session cases with seed
+1245 and the spelling probe. The trace includes style field checks
+and longhands in both default suites. This covers helpers only.
+The root evidence keeps that library digest and those invocation
+records under base005_helper_integration, separate from the earlier
+full base 004 run and its own source digest.
+
+The 74-file join extends the previous overlay with the num decimal
+producer and the direct string path in shorthands::sides. Lean accepted
+2,670 of 4,652 sites. Both default suites reached sides_literal. All
+208 crate cases, 179 dependent cases and the supplemental spelling
+probe passed. See literal_sides_integration for the recorded commands
+and digest. The eight styles files remain partial.
+
+## Joining 57ddbe47c
+
+The asset, termination and parameter passes brought overlapping copies
+of Plan and exact-num. Group paths in base.txt included Plan entries
+also supplied by the lead. The assembler now normalizes those paths
+and checks every repeated vendor entry against its first source.
+The two Plan path files have different filenames and differ by an empty
+line. Import removal and final newlines aside, all duplicate source
+bodies agree. The new 115-file native build retained 4,146 checks out
+of 9,995. The computed shorthand pass raised the build to 116 files
+with 4,238 checks out of 10,165 retained.
+
+The group ledger now accepts manifest-listed vendor directories and
+refreshes files for an equal rung. A publication still needs manual
+review. At this merge the termination and params ledgers cover work
+beyond their last committed test results. The aggregate adds six
+previously untouched production files at rung 1 based on the joined
+build. The earlier tags and foundation integration result remains
+separate. No extra test rows inferred from a successful build.
+
+The [styles study](styles/research.md) records the new graph projection.
+The first private stack test failed with LSR0105 when take returned a
+shared slice. The mutable test now uses take_mut. The aggregate coverage
+projection initially rejected vendor/num as a directory. Only its
+manifest members now enter the row. The previous base 005 combined run
+ended during sites. The new full driver started on a separate copy at
+57ddbe47c with the joined dependency fix.
+
+The 116-file library passed 205 default and three ignored lowering
+tests, 177 default and two ignored exact-engine-origin tests and the
+separate spelling probe. Both default traces include computed_list.
+The operand and generated session traces reach other helpers and do
+not independently cover computed_list. See join_57ddbe47c in evidence.
+The literal-choice and text-box passes came later and are excluded
+from that integration result.
+
+The styles group uses cl_styles_timeline_axis until kernel/style
+provides TimelineAxis::from_name. The four schema names are compiled
+into the K implementation. The oracle uses the upstream Rust decoder.
+
+The subsequent font pass replaced the temporary axis table above
+with sc_find over the unchanged schema ROM. cl_styles_font_role and
+cl_styles_same_role stand in for kernel/style text_style until its
+K implementation lands. The [style notes](styles/research.md) detail
+matching, diagnostics and the 60-test replay.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+The three-module check in oracle/records.py imports each declaration,
+constructs a local value, checks every field, checks a record returned
+by a second module and passes the local record to a reader in that
+module. All 143 tests passed across the three engines and on Wasm.
+The compiler now permits these argument and result types. The earlier
+standalone restriction is resolved.
+
+The initial 149-file join built with 7,706 of 13,357 sites approved.
+Removing the inlined declarations and importing just the seven records
+in use gave exactly the same Lean counts. The production library and
+foundation builds now use that layout. Keep the helper bodies joined
+for their private cross-file references. Older consumers of library()
+and assemble() still receive complete standalone text. The foundational
+111 tests plus three Wasm ABI probes were repeated using the committed
+reference vectors. The full Rust recapture runs separately.
+
+The coverage projection uses the stronger claims in each group's
+evidence. Term reaches its pass through the CLI. Assets uses the core
+evaluator. The params adapter reaches only three operations in that
+evaluator and records broader CLI failures in its study. The combined
+library alone does not establish that the group overlays run together.
+
+The [text-decoration replay](styles/research.md#text-decoration) uses
+a small local implementation of the non-colour role hint. Replace it
+when values exposes edits::role_hint. No edits.rs coverage is claimed.
+
+The imported 149-file library passed 208 lowering tests, 179 origin
+tests and the separate spelling probe, including every ignored workload.
+The trace includes columns in the default lower suite, font and font_clear
+in the dependent, and check_text_box and computed_list in both.
+See import_2f0700f0 in evidence.json. This overlay predates the new
+decoration, state choice and constant budget helpers.
+
+The numeric keyframe helpers use the existing num sources and
+vendor/base/libm/remainder.lsrk copied unchanged from base. The
+[style study](styles/research.md#numeric-folding) records the oracle
+and signed-zero, NaN and exponent checks.
+
+## Merge aa1a78cb3
+
+The combined library now builds from 180 files on 2f0700f0. Lean
+approved 9,670 of 16,371 sites. See join_aa1 in evidence.json.
+Integration on the preceding 156-file budget snapshot passed 205
+lower and 177 origin tests, their three and two ignored cases and
+the spelling probe. Both ordinary suites exercised fold_charge.
+The earlier aggregate at 9a723f226 stopped the term check after
+91 passing cases because the mutation shell returned 127 on its
+unchanged control. See LEAD-NOTES.md. No termination faults were
+counted from that run.
+
+R6 supersedes the earlier procedure for promoting group rows.
+The root CSV holds the four foundation rows. Tags now cites the
+root adapter for rung 3 in its own directory. The inventory reads
+the ledgers directly. Unpublished groups contribute zero by default.
+The aggregate counts each path once, checks the published line count
+against the file and reports the brief's newline-split count.
+
+## Foundation generated comparisons
+
+On 2f0700f0 the seed 0x108111161245 exercised a million cases apiece
+for lookup, renamed_token, press_refusal, web_only, information,
+one_scheme_site, one_scheme_close, rank and one_scheme_line. The
+generator composes token, quote, URL, punctuation, diagnostic and site
+fragments, whitespace, control characters, UTF-8, numeric boundaries and
+long strings. The Rust str comparison includes refusal messages. An
+additional 499,968 ill-formed sequences tested raw lookup, token, press
+and rank rejection against Rust UTF-8 validation.
+
+All 19 foundation adapter calls reached their ABI exports. Injecting
+an early default return into each binding in turn failed the same
+driver. See foundation_generated in evidence.json. The initial Rust
+probe failed to compile because AttrTarget is not Copy and StyleId::ALL
+is an array. Indexing the original table and borrowing the array fixed
+the probe without changing any Rust oracle. This scope leaves adapter
+bypass and generated-input work for the other groups.
+
+At 9a723f226 the sources group passed 39 native cases before
+`wasm unexpected status 1` with `Calls cl_sources_packet, whose cutpoint
+check also failed`. The updated group at aa1a78cb3 reports 81 Wasm
+passes after extracting the loops. See sources/research.md.
+
+## Portable retests
+
+The evaluator snapshot (162 inputs, 8,240 of 14,068 sites approved)
+passed 806 three-arm and 806 Wasm tests on 12,286 style answers.
+This precedes the bundled face change. On the newer aa1a78cb3
+sources tree the unchanged committed vectors passed all 81 three-arm
+and 81 portable tests locally. The retest used the group's replay,
+parity, Wasm export and Node steps in an isolated target. The fresh
+Rust capture and integration for that group are separate checks.
+
+The 162-file evaluator overlay passed 205 lower tests, 177 origin
+tests, three operand workloads, both origin sessions tests and the
+spelling probe. K executed fold during the default lower suite. The
+first ignored session used seed 1245. The second exercised 200 seeds.
+The subsequent 181-input build approved 9,748 of 16,486 sites. See
+join_eval and join_faces. The repository checks passed on aa1a78cb3.
+
+The 188-input library with the named token check approved 10,218
+of 17,319 sites on 2f0700f0. It vendors Forma's core and measure
+helpers and deduplicates Plan sources by resolved path. The earlier
+9,748/16,486 build excludes these additions. See join_named.
+
+The 189-input stack build approved 10,275 of 17,442 sites. The next
+190-input build approved 10,291 of 17,464. The lower suite passed
+205 cases and the origin suite passed 177. Both reached type_bindings
+and tokens_named in the new K library. The three separate lower operand
+workloads passed too. The full style suite passed 981 three-arm and
+981 Wasm tests on 14,998 answers. These results used the 005 shared
+prefix. See join_stacks, join_bindings and styles/evidence.json.
+
+## Base 006
+
+The initial R13 audit found an unpublished text table nested inside
+contract/types/vendor/engine/stdlib. The lead tree now uses the
+published bytes without edits, including its transitive copies.
+There are 88 lead-owned K files under vendor/base paths. Of those,
+57 changed and 31 were already current. Historical version numbers
+in upstream import paths are retained for path compatibility. The
+root uses one shared copy per module. The 006 radix and JSON modules
+enter this build together. No non-vendored K body calls base_hex4
+or base_unhex directly.
+
+The first audit after copying matched 89 of 92 files to snapshot 006.
+The three remaining files are the sources group's older 005 JSON,
+pull and number bytes. That writer has the refresh request. The
+published audit spreadsheet associates those files with earlier
+versions that had identical contents. The local check compares newest
+first. See LEAD-NOTES.md for the request to repeat that group's check.
+
+The separate 005 origin workload with seed 1245 passed both ignored
+tests. The additional spelling probe passed. See the trace markers
+in join_bindings, including both token selection and binding publication
+from the default suites. This gives 208 lower and 179 origin passes
+for the adapter slices. The 006 rebuild approved 10,302 of 17,486
+sites on 190 inputs. Its aggregate check is a separate run.
+
+The styles bridge requests BaselineShift admission from the generated
+kernel StyleProps::set_dynamic. This external dynamic assignment is
+still Rust. The K side owns vertical-align parsing, both diagnostics
+and expression choices. See styles/research.md.
+
+The 191-input vertical alignment build approved 10,335 of 17,524
+sites. The class defaults probe extends the K side to comparing
+unwritten rows and deciding when two arms need longhand projection.
+The [style notes](styles/research.md) describe the remaining services.
+
+The 192-input release verified 10,366 of 17,571 sites on 006.
+The lower adapter passed 205 default cases and reached both class
+operations. The lower trace must now contain both markers. The
+corresponding 006 tag group passed its full standalone driver.
+
+## Positioning and conditional classes on base 006
+
+The f871cbfb9 aggregate built 193 inputs. Lean approved 10,562 of
+17,844 sites. The adapter passed 208 lower and 179 origin cases,
+including five normally ignored cases, plus the separate spelling
+probe. The subsequent 195-input build passed 205 default lower tests
+and its trace now includes class_absolute, class_find and class_select.
+Require those calls in the stock lower suite. A direct longhand
+projection is still covered by differential cases only. See the
+[style study](styles/research.md) for what the projection retains
+in Rust and which checkpoints have complete mutation runs.
+
+The 195-input selection checkpoint also passed 177 default origin
+tests. Both suites reached class_find and class_absolute. The
+dependent did not call class_select. The style suite at this
+checkpoint passed 1,231 cases on all three engines and 1,231 on
+Wasm against 18,876 Rust answers. The next 196-input build with
+paired class rows approved 10,654 of 17,961 sites. The calls to
+class_pairs still need integration evidence on that revision.
+
+The 197-input aggregate passed 205 default lower tests with both
+class_pairs and class_merge in the call trace. The default origin
+run passed 177 tests. The 198-input library built with 10,730 of
+18,049 sites approved after adding declaration validation. Current
+evidence for the newest helpers remains separate from the stock
+tests.
+
+The first mutation run for merging paired values exposed a hole in
+the fixture. Removing either side's metric flag passed every case.
+All 1,694 comparisons used false for both flags because the apparent
+metric name was unknown to this kernel. Keep these cases and add
+confirmed names and nested metric values to each arm independently.
+
+All five adapter workloads on the class_merge library finished. The
+205 lower tests, three ignored lower tests, 177 origin tests, two
+ignored origin tests and spelling probe passed. The declaration
+checkpoint passed 1,421 native three-arm and 1,421 portable cases
+over 21,872 Rust answers. On f871cbfb9 the aggregate also passed
+the tags and locales drivers. The latter exercised 145 native and
+145 portable cases, 30,168 ICU comparisons and 19 adapter omissions.
+
+The class covering build joined 200 inputs. Lean approved 10,761
+of 18,089 sites. The default lower and origin suites exercised
+class_index. The lower suite also reached class_check and class_publish.
+Require these markers on subsequent builds. The covering rule has
+isolated evidence in styles, including seven rejected mutations.
+The new metric cases caught both original omissions of the metric guard.
+
+The 200-input adapter passed all three operand limit cases, both
+ignored origin model tests with seed 1245 and the spelling probe.
+The f871cbfb9 aggregate then passed termination with 101 three-arm
+tests and 1,858 Wasm sites. Its Rust overlay passed 205 lower tests,
+three ignored lower cases, 177 origin tests, 110 CLI library tests,
+12 termination tests and one extra service test. The next 201-input
+build, with decoration paint, approved 10,794 of 18,122 sites.
+
+## Compiler change during the 2cd2451f3 merge
+
+The 201-file source and types have identical bytes on 2f0700f0 and
+9d7587d8. Lean approvals rose from 10,794 to 10,801 out of 18,122.
+Comparing the residual checks by function, source position and check
+kind shows 16 removed and nine added. Four new arithmetic checks
+belong to vendored base_exact and num_exact, one to svg_start. The
+style changes are one addition in template display, two additions
+in trim diagnostics and one stack index in computed expressions.
+The template scanner and trim attribute decoder check lengths before
+these readers run. The stack writer checks two free slots. Leave
+the runtime checks enabled. The linked three-module test again
+passed 143 native and 143 Wasm cases over 647 fields. Stop between
+groups if the compiler binary changes during a run, before starting
+another group under the new pin.
+
+The 201-file adapter passed both default and ignored stock suites
+and the spelling probe. No default test reached the new paint call.
+Keep the labelled textarea probe separate from the stock test counts.
+Compiler 9d7587d8 approved 10,835 of 18,185 sites on the 202-file
+scope build and 10,849 of 18,199 after adding decoration bindings.
+The latter passed 1,484 native three-arm style tests on 22,813 answers.
+
+At 9d7587d8 the isolated foundation replay passed 111 three-arm and
+111 Wasm tests plus three ABI calls, 58 mutations, 19 bypasses, and
+one million generated inputs per text entry. The 1,109 Rust answers
+matched. The integrated 203-file library passed 205 lower and 177
+origin cases, the three and two ignored cases respectively, and the
+spelling and decoration probes. The latter reached all four requested
+decoration calls and reproduced the stock JSON byte for byte.
+The later collections revision approved 10,875 of 18,248 sites.
+The params ledger at 3b5476346 supersedes earlier rung totals.
+The new combined run stages the latest group files.
+
+Earlier checkpoint descriptions inherited the first 116-input
+adapter command label. The individual records now state the number
+of inputs for their own build. Test results and hashes are unchanged.
+
+The 204-file library approved 10,918 of 18,301 sites. The adapter
+passed 205 lower and 177 origin tests, all five normally ignored
+tests and the two separate spelling and decoration probes. The latter
+reached K JSON rendering. All 1,498 native three-arm and Wasm style
+tests passed on 23,011 comparisons, including 198 rendering cases.
+
+The 205-file library approved 10,963 of 18,346 sites. Unmodified
+suites yielded 205 lower and 177 origin passes plus five ignored cases
+run individually. The independent Markdown probe matched both property
+flags and both JSON strings produced by stock Rust. Its trace reached
+K form normalization and default state handling. The 206-file build
+with atom face handling approved 10,969 of 18,352 sites.
+
+The aggregate runner exports the non-LTO release profile for ordinary
+Rust probes. The term driver in the 3b5476346 run failed at link time
+because it explicitly requests ThinLTO. Both that driver and params
+now receive the matching Cargo release setting in their own processes.
+Retain the failing aggregate in the run log.
+
+The 207-file build approved 11,040 of 18,494 sites. Native and Wasm
+styles replay passed 1,534 tests over 23,563 answers. The first 48
+resolver cases rejected all 16 independent edits to the list rules.
+
+At compiler 9d7587d8 the 208-file build approved 11,051 of 18,508
+sites. With the new style row functions the 209-file build approved
+11,161 of 18,663. The 24,684 answers passed in 1,605 native three-arm
+and 1,605 Wasm tests. The original Rust plan probe reports width 1,
+padding 2px, text color ID 75 followed by border IDs 53 through 56.
+The projected values use string "red". For the probe, build lower,
+analyze and types in one Cargo invocation to avoid mixing ThinLTO
+and non-LTO crate identities after the params check.
+
+The corrected params rerun linked and rejected 46 adapter bypasses,
+then failed three cases on all arms, resolve_0, shown_0 and shown_8.
+See [the exact failure](LEAD-NOTES.md#params) in the integration log.
+
+Repeating term with CARGO_PROFILE_RELEASE_LTO=thin passed 101
+three-arm tests, 1,858 sites each in native and Wasm replay, 205
+lower, three width, 177 origin, 110 CLI library, 12 CLI termination
+and one additional adapter test. Twelve seeded edits were refused.
+The documented equivalent comparison at coverage.lsrk:11 survived.
+The branch includes the profile change and still records the original
+link failure in the aggregate history.
+
+The 209-file overlay passed 205 lower, 177 origin and all five
+normally ignored tests, then four separate runtime probes. The
+additional atom style probe used the stock output for a two-kind
+Markdown declaration with a solid red border. It reached the form,
+measurement, row and scope functions. The result includes both
+properties, ordered JSON rows and measured width. The first stock
+reference build used mismatched dependency profiles (E0308).
+Rebuilding all eight dependencies together resolved it.
+
+The 3b5476346 collections overlay passed the full origin suite on
+an empty dedicated Cargo target with the same wrapper, flags and
+unmodified source. This includes the doctest that failed with E0463
+on the shared target. No isolated failure remains for the doctest.
+The root runner now gives this group its own per-run target. Its
+mutation selector at index 44 remains stale.
+
+At 49a000de2 the revised params ledger raises three partial files
+to rung 3. Across the crate the strongest published rungs are now
+55 files and 20,940 lines at rung 3, 10 and 4,777 at rung 2,
+and 121 and 51,232 untouched. No file is at rung 1 or 4.
+The warnings layout group published its interface and ten untouched
+rows. The collections driver now targets cache[found+1]. The fresh
+combined check is pending. The 210-file adapter from before that merge
+passed 205 lower and 177 origin tests, five explicitly enabled tests
+and four probes including store and row publication. The 211-file
+build approved 11,275 of 18,839 sites.
+
+The 212-file build from 028e9bafa verified 11,353 of 19,077 sites.
+The paint checkpoint passed 1,649 tests on both backends and all
+seven faults were detected. K now stores atom declarations in the
+lowerer's arena and gathers rows for aliases. The new registry adds
+49 Rust answers with 42 focused tests. Integration is pending.
+The 213-file library now includes the registry. Lean approved 11,450
+of 19,240 sites. The standalone registry replay needed two test loop
+extractions before the Wasm proof passed. See styles/research.md.
+
+Rechecked the integration branch at 15:37 UTC. The coordinator tip
+remains 49a000de2. The registry replay passed all 1,653 native and
+Wasm tests with all 15 new mutations detected. The 213-file adapter
+passed 205 lower and 177 origin tests in the default suites.
+All three width and two session cases and four supplemental probes
+also passed. The storage and row plan calls reached K at run time.
+The 346-line atom style file moves to partial rung 3. At this
+checkpoint the integrated count is 56 files and 21,286 lines.
+
+The 160 new file-scope answers raise the styles ledger to 25,556.
+All 50 focused tests passed. A stock Rust atom face fixture returned
+property 288 with its written bit set, now checked in a fifth runtime
+probe separate from the stock suites.
+
+Decoration names, ordered insertion, duplicate replacement and
+gathering now run in K. The new checkpoint has 25,581 answers with
+43 focused tests passed. Integration and mutation checks are pending.
+The 15:48 UTC sync kept 49a000de2. Lean approved 11,486 of 19,326
+sites in the 215-file build. The visibility checkpoint passed 1,665
+native and Wasm tests and the decoration registry passed 1,668 of
+each. All ten new decoration registry faults were caught.
+The state shorthand and press replay now has 1,427 additional
+answers. All 133 focused tests passed. The 215-file adapter passed
+205 default lower tests with the per-source atom resolver and
+decoration registry.
+
+The 215-file adapter passed both stock suites and five explicitly
+enabled tests, with five separate probes. At 49a000de2 this brings
+the strongest integrated total to 58 files and 21,712 lines, with
+7 files and 4,005 lines at rung 2. Atoms and decorations remain
+partial because the lowerer still supplies expression and style
+services. The new state replay passed 1,760 three-arm native tests.
+
+Both native and Wasm passed 1,760 tests over 27,008 answers on the
+state expansion checkpoint. A later sync at 15:58 UTC left the pin
+and upstream tree unchanged. During the multi-group run, debug
+artifacts from repeated adapter builds occupied tens of gigabytes.
+The combined driver now defaults Cargo's test debuginfo to zero.
+It leaves debug assertions and checked arithmetic unchanged.
+
+State choices add 750 expression trees and 91 focused tests. K plans
+base substitution, capture avoidance and the missing-base chain.
+The adapter supplies free names and materializes syntax nodes. A
+helper for the condition loops resolved a failed cutpoint proof.
+At 16:01 UTC the upstream revision was still 49a000de2. The state
+expansion and press checkpoint detected all 26 changes, bringing
+the cumulative separate slices to 588 mutations. The choice replay
+passed 1,808 native tests over 27,758 answers.
+The joined 218 files compiled with 11,601 of 19,532 sites approved.
+The state choice checkpoint passed all 1,808 Wasm tests and all
+twenty changed rules were caught. The separate targeted runs now
+account for 608 mutations. Upstream was unchanged at 16:08 UTC.
+
+The state routing checkpoint passed 63 focused tests. Its 275 new
+answers use the original fold_states prelude with its pinned row
+checker and a trace around the pinned computed-list checker.
+All 1,827 routing checkpoint tests passed on native and Wasm.
+The 218-file overlay reached the K state base, part, choice and
+press operations in 205 passing lower tests with three ignored.
+The route mutations all failed, bringing the cumulative targeted
+total to 622 across distinct snapshots.
+
+Upstream remained at 49a000de2 at 16:20 UTC. The 3b5476346 run
+passed its 1,484 native and Wasm styles tests and 405 mutations.
+Its foundation passed 111 tests on each backend, three Wasm ABI
+probes, 58 mutations and 19 adapter bypass checks. In the 218-file
+overlay the dependent passed 177 tests with two ignored. Press
+placement added 204 Rust answers and passed 59 focused tests.
+
+The 49a000de2 locales check passed 147 tests on each backend and
+205, 177, three and two stock cases. npm run check passed with 299
+LLPs and 1,889 references. Placement passed 1,841 native tests.
+Wasm rejected the two loops of cl_styles_test_state_place at lines
+15385 and 15398 of the generated portable suite. The first helper
+was retained in scratch with the original failing log.
+
+## Layout warnings at 74a884c05
+
+Merged at 16:30 UTC. Neither compiler nor host guidance changed.
+The only group change was warnings_layout. The ordered manifest
+adds sixteen inputs after coalescing nine identical dependencies.
+Its source, vector and frozen record hashes match the published
+evidence. The group reports 275 native and 275 Wasm tests over
+9,741 distinct calls, 18 refusals, 205 contract-lower and 25
+exact-core-eval cases and five supplemental cases. Marked the group
+done. The combined check remains separate. Before this landing
+the 220-file placement library built with 11,675 of 19,675 sites
+approved, preserving the other checks.
+
+Moving the press slot body to its own helper left both cutpoints
+unproved. With the header checked explicitly and a separate traversal,
+1,841 placement tests passed in Wasm on 28,237 answers. No vector or
+expected result changed.
+Native replay also passed all 1,841 tests with the split traversal.
+The 3b5476346 integration reached 205 lower and 177 dependent passes.
+The five additional ignored cases and probes run separately.
+The placement checkpoint caught all twelve mutations. The separate
+style checkpoints account for 634 changed rules in total.
+
+Upstream remained at 74a884c05 at 16:42 UTC. The 218-file choice
+overlay passed 205 lower, 177 origin, three limit and two session
+cases and all five supplemental probes. Its lower trace includes
+state_base, state_choices, state_choose, state_part, state_press and
+state_refusal. There were no state calls in the other eight traces.
+The evidence header refers to that tested adapter snapshot. The
+newer layout and placement work still needs integration replay.
+
+Upstream stayed at 74a884c05 at 16:42 UTC. npm run check passed
+299 LLP documents and 1,978 references in 43,417 files. The
+236-file library verified and built with 12,918 sites approved
+out of 21,252. The group run includes the placement helper repair.
+The first new class filter fixture could include two class rows
+with the first one unset. The Rust lowerer refused it with
+lower-class-name at line one. The direct-row driver now supplies
+identifiers for every class occurrence. The separate invalid class
+selection vectors still run.
+
+The next state and direct class checkpoint passed 170 focused tests
+using 1,888 additional answers, including 1,024 source selection
+results. The expanded Rust adapter requires the new state calls and
+class_single on the mixed-state probe.
+The state and direct class suite passed all 1,965 tests natively and
+in Wasm with 30,125 captured Rust answers. Upstream was unchanged
+at 16:52 UTC. The older 3b5476346 integration passed its three limit
+and two session cases.
+
+## Completion of the 3b5476346 run
+
+The staged root check finished at 16:58 UTC with three group
+failures. The group statuses and all six adapter suite results
+are in join_3b5.root_check. Term and params lacked linkable bitcode.
+Collections failed a selector mutation and a doctest dependency.
+See the recorded isolated reruns and subsequent group changes above.
+The seven other group drivers passed. The root check retained
+partial.json. It did not replace any published full-run evidence.
+
+The 49a000de2 combined run accepted term's fresh evidence after
+enabling thin LTO for its group. The adapter passed 205 lower, three
+width, 177 origin, 110 CLI library, 12 CLI termination and one extra
+surface test. The invoked_pass flag was true for lower, CLI and the
+extra surface case. It was false for origin and width. Group driver
+success here does not imply a termination call in the dependent.
+
+## Joining 0b618a2e6
+
+The 17:12 UTC merge supplied the expression and values manifests,
+updates to params, transforms and warnings_layout, and initial
+ledgers in anatomy, graphics, warnings_content and warnings_navigation.
+The assembler selected 277 distinct inputs across 38,455 lines. The
+inventory accounts for 186 Rust files and 76,949 lines. Two partial
+values files have no verification rung yet. The initial ledgers do
+not publish production paths. No frozen declaration changes.
+
+Expressions takes the Plan assembly files, the contract types width
+projection and its other dependencies in manifest order. The existing
+base and vendor path checks admitted these copies without changes.
+The live checked occurrence map and shared builder are still required
+for the whole visitor. See LEAD-NOTES.md for the handoff contract.
+
+## Supplemental probe scheduling
+
+The 240-file adapter spent several minutes blocked at Cargo's build
+lock between spelling and decoration checks. After both stock suites
+and the five ignored cases, build all supplemental cases together with
+cargo test --lib --no-run. Select the contract_lower test executable
+from the compiler artifacts and run each exact name in the package
+directory. Each case must still pass alone, with its own trace and the
+same required K calls. This preserves the separation from stock counts.
+
+The 240-file library built on 9d7587d8 passed the 205 and 177 stock
+tests, three width and two session cases, and six probes including
+the mixed-state plans. The per-suite results are in join_co. That
+build predates the new groups and the palette lookup change.
+
+The compiler binary and pin changed at 17:17 UTC to 91ed8193. The
+older 49a000de2 combined run stopped on its provenance check after
+sources. Its group log records 205, 177 and 13 passes and 33 refused
+early returns. Keep these separate from a new-pin group check.
+
+Update 5 changes the Lean checker with the compiler. The runner now
+records checker_sha256 and verifies both binaries and the pin before
+publishing results. The 17:21 UTC merge check still found 0b618a2e6.
+Nested record imports remain unsupported according to the new notes.
+The public shared record declarations are unchanged.
+
+## Compiler change during the group replays
+
+The 74a884c05 snapshot stopped after locales when the pin changed.
+On 91ed8193 the 244-file library verified with 13,226 of 21,645
+sites certified. The record test checked all 143 records and 647
+fields on native, sanitizer, Pilot and Wasm. Its source hashes match
+the earlier import experiment. The first 244-file dependent build
+failed on the shared scratch volume with OS error 28 before the
+origin tests could run.
+
+## 277-file library on 91ed8193
+
+The combined library at f456d45e3 built with 14,825 approved sites
+of 23,982. Its imports and the fresh foundation checks are in
+join_0b6. The latter passed 111 native and 111 portable cases,
+1,109 Rust vectors, 58 mutations and 19 bypasses, one million generated
+samples and 499,968 ill-formed byte cases. The foundation library
+approved 305 of 458 sites. Its Wasm suite approved 1,630 of 1,791.
+The repository gate passed 299 LLP documents and 2,028 references
+in 45,964 files. The staged combined run also includes a new family
+order regression in styles, added before the driver started.
+
+The disk retry of the 244-file adapter passed both stock suites,
+three widths, two sessions and the style-values probe itself. The
+trace assertion then failed. Literal padding reaches sides_literal.
+The supplemental test now also projects a ternary over two different
+padding literals and requires both K paths. It checks each resulting
+row, condition, branch value and span. The two remaining probes
+passed separately on the same binary. A full rerun follows.
+
+## Joining the values adapter
+
+The combined harness now runs the values group's installer in an
+isolated Python namespace, after the tag and style projections.
+It reads the same seven two-row families from CL_VALUES_PAIRS
+for the static borrow in shorthands. A source scan found 138 distinct
+K calls in the resulting Rust modules, all present in the 277-file
+binding output. The driver requires a separate values trace for the
+lower and origin tests. Standalone group test counts remain separate.
+
+## Shared role and class adapter
+
+The 277-file library at 4c62020ef approved 14,815 of 23,973 sites.
+The adapter passed 205 lower and 177 origin cases, three width tests,
+two sessions with seed 1245 and all nine separate probes. Both sides
+paths ran. The class probe reached projection, pairing, merging,
+covering and the four-sided predicate. The stock run reached keyframe
+substitution and the limit probe checked function lookup, folding and
+the diagnostic. These two source rows remain partial at rung 3.
+They depend on Rust expression storage and style services. The
+root evidence now points to this run and the 91ed8193 foundation
+and record import checks. The group run remains separate.
+
+The separate run at c6718e522 used the same K binary with the values
+installer enabled. The 205 lower tests reached arms, box_transform,
+metric, overflow, positioned, prop, role_hint, syntax and value_edit.
+The 177 origin tests reached all of those except role_hint and
+value_edit. The three width cases, both seeded sessions and all
+nine supplemental probes also passed. See join_values for the
+per-suite calls. The values group's ledger remains authoritative
+for which portions of each file those calls cover.
+
+## Joining the name index
+
+The 278-file library at 710998f59 added the K index for function bodies.
+It verified and built with 14,843 of 24,010 sites approved. The standalone
+native run passed 2,317 cases. The new merge at 513a16a27 brings code
+from expressions, params and values. The published design, anatomy
+and warning visitor interfaces and the frozen records permit borrowed
+fixtures for design_rows, controls and diagnostics. See LEAD-NOTES.md.
+
+The run against the 278-file library passed 205 lower tests, 177 origin
+tests, three ignored widths, both seeded sessions and all nine probes.
+The last probe reached fold_link, fold_grow and fold_reuse. It checked
+a first definition in the presence of a duplicate, a missing function
+twice, six calls across five distinct names and a cycle. The trace
+and the callback counts both matched the single lookup per name rule.
+The inventory includes the newer 513a16a27 ledgers, whose groups keep
+their own results and pins.
+
+## Installing locale and expression adapters
+
+The combined driver installs expression projections first, including
+the collection width check in contract-types and the Plan interning
+boundary. Foundation then installs the error module with its original
+tests and the same K local counter. The locale installer uses the same
+media constants as the values projections. A dry installation over a
+copy of the pinned tree referenced 233 distinct exported functions.
+The new trace inserts one observation after successful status conversion
+in each generated lower binding and the collection shape binding. The
+test counts are pinned to 205, 177, three and two. The probes run after
+these stock tests. The standalone group replays remain mandatory.
+
+## 513a16a27 and the class registry
+
+The first join after the merge used 284 files with 15,391 of 24,692
+check sites approved. The version with the registry used 285 with
+15,424 of 24,778 approved. Both libraries were built against the same
+shared records on 91ed8193. The native registry suite passed 2,325
+tests. The offline repository check passed 310 LLP documents and
+2,089 references in 47,010 files. Group checks are still separate.
+
+## Style syntax after the values update
+
+The 285-file stock run passed all 205 lower tests, then stopped at
+`integrated did not reach values calls ['syntax']`. The updated
+cl_values_check_style_value calls cl_values_row_syntax inside K.
+The Rust forwarding function no longer needed the separate query.
+The combined adapter now checks both syntax-bearing responses, 10
+and 11, against the standalone API on the same rows. It retains
+the syntax requirement and adds both property and style validation
+markers. This additional observation is part of the oracle only.
+
+## Media payloads in the joined adapter
+
+The first wider overlay could not compile. Seven E0599 errors arose
+when the values adapter attempted to construct the pinned media enum
+after the locale adapter had installed a packed Literal. The parent
+now asks cl_media_literal for that name and checks the packed result
+against the values response. A separate probe covers all eleven known
+names and an unknown name. Neither group's files changed.
+
+## Selection and the class registry
+
+The sites projection previously looked up the ordinal of a name in
+Rust map order. In the combined adapter K returns the stable handle
+from cl_styles_class_read. The projection iterates the borrowed rows
+in the same handle order. Inserting a name before another name in
+UTF-8 order leaves the earlier handle valid. A dry installation reached
+259 distinct binding references, all present in the joined source.
+
+## Joining sources and termination
+
+The standalone drivers construct their own crates. The parent installs
+their forwarding files into the existing scratch workspace instead.
+It retains declaration types from fetches and surface_signatures,
+both termination test files and the test input helper. Termination
+uses the parent bindings in place of its standalone term_abi crate.
+A dry installation found 292 direct cl_ffi references across lower,
+types and Plan and another 16 termination calls through its alias.
+All 16 were in the 285-file generated bindings. The adapters must
+also pass the stock suites and trace checks before claiming a run.
+
+## Provenance of long runs
+
+Foundation, tags and styles now take the same snapshot of the compiler,
+Lean checker and both source pins before running. The group drivers
+check again before publishing. The root also checks after each group
+and the joined build. An isolated control passed with equivalent
+copies of the pins. Changing either pin or either binary caused all
+four scratch checks to stop before publication.

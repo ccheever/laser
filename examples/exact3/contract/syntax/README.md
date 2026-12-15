@@ -1,11 +1,61 @@
 # Contract syntax in Laser K
 
-This is the experimental interface at Exact3 fa6a2bcc. The [coverage
-table](coverage.csv) records actual implementation status, including tests.
+This is the experimental interface at Exact3 fa6a2bcc. The [lead
+table](coverage.csv) covers lex and cursor. See each other group's
+coverage.csv for its implementation and tests.
 The [plan](PLAN.md) assigns one writer per group. Entries below reserve
 names for the entire crate. An interface entry alone confers no coverage.
-Shipping Rust still owns the integrated path. The differential program in
-`oracle/` is test scaffolding and never supplies a K implementation.
+## Lead implementation
+
+The lead owns the frozen schema, lex and cursor groups. K
+recognizes the grammar, computes every raw and logical token, decodes
+strings, rounds decimal literals, recovers from malformed lines and
+decides which rows to publish. It owns span operations, typed event
+selection, host command vocabulary and type display on borrowed rows.
+K also owns event intervals, lossless tree construction, raw delimiter
+grouping, child order and node addresses. The parser cursor handles
+top-level dispatch, recovery, disabled declarations, timelines,
+ungrouped imports, function and action signatures, view and statement dispatch and depth,
+conditional chains, match arms, literal attributes,
+call delimiters, name binding and diagnostics, platform and dotted keys,
+argument names, timer repairs, duplicate attribute checks, pending method
+resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
+describe the representation. Grammar entry and exit, most parsing,
+expansion, rewriting and source formatting still use Rust.
+The shared base helpers in vendor/base come from snapshot 006. The
+production graph imports flat integer records from a generated sibling
+module on native64 and Wasm. PLAN.md describes the remaining local
+declarations and the single-file build used for focused tests.
+Shipping Rust is unchanged. The ownership table describes the finished
+design, including groups that have only declarations today.
+
+For a direct call, loan the source, raw words, token words, diagnostic
+words, decoded bytes and stack words to `cs_lex`. Use mode 0 for all
+diagnostics, 1 for the first and 2 for the parser's recovering stream.
+Read only the returned prefixes. The [plan](PLAN.md) gives field order
+and lengths. Raw byte ranges refer to the original source. Logical text
+ranges refer to the decoded buffer. Decimal payloads preserve binary64
+bits. Error IDs are one-based indexes into CS_LEX_IDS, in encounter
+order. Synthetic tokens have raw index CS_NONE. A zero status may
+include lexical diagnostics. Other statuses refuse the entire attempt.
+
+| Status | Meaning |
+|---|---|
+| 1 | Invalid UTF-8 at progress |
+| 2 | Raw row space exhausted |
+| 3 | Insufficient temporary stack |
+| 4 | Logical token space exhausted |
+| 5 | Insufficient diagnostic rows |
+| 6 | Insufficient decoded bytes |
+| 7 | Coordinate overflow |
+
+Empty documents require space for one EOF and one stack word. For
+ordinary inputs of length n the integration adapter loans n raw rows,
+4n+3 logical rows, 20 diagnostics, n+8192 decoded bytes and n+1 stack
+words. These are conservative choices for the oracle. A smaller loan can
+be retried on refusal. K retains no allocations across calls. The type
+printer separately takes a postorder tree and returns its byte length
+or CS_NONE. See the [research notes](research.md) for limits.
 
 ## Calling and owning the interface
 
@@ -257,16 +307,16 @@ and alternatives. Associated methods are qualified by receiver.
 
 | Rust item | K counterpart | Owner |
 | --- | --- | --- |
-| `mod cst` | `cst/` | cst |
+| `mod cst` | `cursor/cst.lsrk` | cst |
 | `SyntaxKind { Root, Block, BraceBlock, IndentBlock, ParenGroup, BracketGroup, BraceGroup, Line, SlashdashItem, ComponentDecl, StyleDecl, ApiDecl, AssertDecl, AssertScenario, PreviewDecl, AppDecl, DataDecl, FragmentDecl, QueryDecl, ChromeBlock, ElementNode, ParenArgs, Attr, StyleRow, StateBlock, PartBlock, MediaBlock, OptionalType, GenericArgs, UnitLiteral, TernaryExpr, HoleExpr, Whitespace, Newline, Comment, Slashdash, Ident, Number, Str, Template, HexColor, AtIdent, Punct, Error }` | `CsSyntaxKind` | concrete tree |
 | `CstToken(kind, text, start, end, line, col)` | `CsCstToken` | concrete tree |
 | `CstChild { Token(arg0), Node(arg0) }` | `CsCstChild` | concrete tree |
 | `CstNode(kind, address, children, start, end)` | `CsCstNode` | concrete tree |
-| `CstNode::text(self)` | `cs_cst_node_text` | concrete tree |
-| `CstNode::token_count(self)` | `cs_cst_node_token_count` | concrete tree |
-| `CstNode::node_count(self)` | `cs_cst_node_node_count` | concrete tree |
-| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` | concrete tree |
-| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` | concrete tree |
+| `CstNode::text(self)` | `cs_cst_node_text` and `cs_cst_query` | concrete tree |
+| `CstNode::token_count(self)` | `cs_cst_node_token_count` and `cs_cst_query` | concrete tree |
+| `CstNode::node_count(self)` | `cs_cst_node_count` and `cs_cst_query` | concrete tree |
+| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` and `cs_cst_query` | concrete tree |
+| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` and `cs_cst_query` | concrete tree |
 | `lex_cst(src)` | `cs_lex_cst` | concrete tree |
 | `is_known_unit(unit)` | `cs_cst_is_known_unit` | concrete tree |
 | `parse_cst(src)` | `cs_parse_cst` | concrete tree |
@@ -684,16 +734,220 @@ and alternatives. Associated methods are qualified by receiver.
 
 ## Reproduction
 
-From a clean lane with its pinned compiler and reference, in Bash run
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
+to the compiler, checker and writable cache and build directories.
+Use K_PIN and EXACT3_PIN for the corresponding commits or use the pin
+files in KPORT. Set RUST_TREE to the pinned Exact3 root. From this
+directory run './check.sh'. For a standalone K build use './check.sh build'
+without RUST_TREE. Both commands assemble the production sources from
+GROUPS.tsv in [plan](PLAN.md) order, verify the module with Lean and
+build native64 and wasm32. The full command tests conditional publication
+and match arms against the checked tree builder, then runs each landed group's
+check, then the original lex suite. See LEAD-NOTES.md for join details.
+
+The check prints a fresh scratch directory first. The pinned compiler,
+Lean checker, Rust workspace, offline Cargo cache, Node and Python 3
+come from the lane. The test binary in the scratch workspace records
+inputs only. A separate release program links the original crate to
+record answers. All UTF-8 .contract files in the reference, boundary
+cases and fixed seeds join the harvested inputs. Cases include origins,
+ordered raw words, successful tokens or errors, binary64 bits and text.
+The public Rust result hides raw_idx, so the K publication tests inspect
+that field directly. The harness regenerates binary and K vector files
+in scratch. They can be large.
+
+The focused suite and each corpus shard run with `laser test`.
+The shards run up to three at a time and may take a while. The
+mutation runner accepts only a failing test in the expected family.
+The check then verifies with Lean, links the K library, compares the
+native ABI and runs the unmodified syntax and contract-validate suites
+in the scratch workspace. The adapter replaces the grammar, raw and
+logical lexer bodies. Rust still provides ABI conversion, lifetime
+bridging, downstream logic, constant span constructors, the caller’s
+hasher and the formatter for Rust Debug flags. K renders type and span
+displays and selects typed events. The lexical_replay_by_file counts record which
+cases reached K for lexical work independently of their owner’s test status. Read their other assertions as checks
+of the mixed pipeline. The final Wasm run checks the lexer vectors
+again in Node. Only a successful run writes [evidence.json](evidence.json).
+
+Scaffolding measured with wc -l comprises 3,483 lines in check.sh and
+the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
+check and oracle add 8,380 lines, including its adapter. The compiler
+emits bindings in scratch. None of these lines count as ported.
+
+Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
+cycles the lead can point it at private scratch to reuse passing lex
+parity logs keyed by all generated program bytes, shard, host platform
+and compiler pin. The evidence records the number of reused shards.
+CS_SHARD_JOBS limits concurrent lexer replays to 1, 2 or 3 workers.
+The default is 3. Set CS_SHARD_REVERSE=1 to start with the small
+shards while another cycle covers the largest. A cache lock prevents
+concurrent checks of the same generated program. The optional cache
+uses fcntl on Linux and macOS. All settings run the same corpus.
+
+Run `./check.sh bench` separately for the sole workload, tokenizing
+apps/forma-starter/app.contract. Each timed sample covers 2,000 calls
+with fresh loans. The trace build prints peak requested heap bytes
+and allocation calls. The benchmark has no effect on coverage.
+
+## Focused mutation audit
+
+The compressed vector fragments in oracle/vectors/ come from the same
+Rust producers as the full check. The check regenerates each fragment
+and compares it byte for byte. Run the focused replays without Rust
+using the compiler and cache environment from Reproduction.
 
 ```bash
-source "$LANE_ROOT/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
-cd "$LANE_ROOT/rust"
-cargo test --locked --offline -p contract-syntax
-cd "$LANE_ROOT/laser/examples/exact3/contract/syntax"
-bash oracle/check.sh
+python3 -B oracle/audit.py lex
+python3 -B oracle/audit.py cursor
 ```
 
-The check prints its scratch directory first. The seeded negative test
-must fail. Generated ABI files and all build outputs stay in scratch.
+Run kmutate from the syntax directory, passing one production file
+at a time. Use the lex command for shared.lsrk and the lexer files.
+Select cursor for the cursor production files. For example, the
+bounded sample uses the following command.
+
+```bash
+kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
+  --run 'python3 -B oracle/audit.py cursor'
+```
+
+The graph exports cs_p_action_line. The [ABI guide](cursor/README.md)
+describes the fresh statement generation. The combined check replays
+the Rust statement capture against Wasm, then checks the native
+binding against every published field, cell, byte, event and log
+entry from that run. Conditional and match samples verify dispatch
+only in this particular comparison.
+
+The full lex corpus remains in the normal check. This audit uses the
+focused cases to keep repeated mutations practical.
+
+## Joined group checks
+
+The [tree](tree/README.md), [members](members/README.md) and
+[walk](walk/README.md) implementations join before cursor. The first
+includes checked row construction, control queries, spelling and state
+attributes. The second contributes member payloads and queries. The
+third handles bindings, traversal in both directions and staged
+location edits. After cursor, [expressions](expr/README.md) supply
+pattern parsing, expression rows and child requests. The
+[declaration](decl/README.md) and [view](view/README.md) parsers
+keep separate construction frames. Only document row IDs are shared.
+The root check reconciles each owner's rows with GROUPS.tsv.
+One writer owns each of the 93 paths. A missing group table contributes
+only untouched entries. Coverage in the printed scratch directory uses
+the original lead line counts, including the final empty split. A
+standalone build needs no Rust files. To reproduce just the inventory
+with RUST_TREE set, use the following commands from this directory.
+
+```bash
+src=$PWD
+work=$(mktemp -d "$CARGO_TARGET_DIR/ledger.XXXXXXXX")
+python3 -B oracle/join.py "$work"
+(cd "$work" && python3 -B "$src/oracle/evidence.py" --ledger)
+```
+
+Group scripts inherit distinct Cargo target directories below
+CARGO_TARGET_DIR/contract-syntax/groups. Keep them separate because
+the same package and test names capture different input formats.
+The join warns when a group's ledger mentions an implementation
+missing from its manifest and appends that file in assignment order.
+Only direct production files in that group's own directory qualify.
+
+The [lead check results](lead-evidence.json) cover the standalone
+and imported builds, joint statement checks and independent group
+checks at the revisions listed there. The eighth combined check
+crossed a compiler change and its members fixture failed to compile.
+The isolated cursor check began after the switch. The corrected
+members fixture passed the ninth check. The root evidence file
+remains the last successful lexer run with its own pins and scope.
+
+The seventeenth merge at d3b9ae7f4 used compiler 9d7587d8. Both
+build forms on both targets approved 6,734 of 10,636 sites. All
+115 statement traces, 11 parity tests and 29 assembly mutations
+matched expectations. The eleventh run finished seven group checks
+and all lexical replays, then failed the final compiler pin check.
+Its results remain scoped to that snapshot. The tree group now
+compares the CLI plan digest failure to untouched Rust and records
+the failing case separately.
+
+At 39a698bc3 the three audited expression rows are partial. The
+93-path ledger has 43 complete files at rung 3, three complete at
+rung 2, seven partial and 40 untouched. The full cursor rerun at
+981427d1f used base 004 and rejected 345 mutations. Snapshot 006
+built on both targets and passed the joint tests. These results
+have separate entries in lead-evidence.json. The root check needs
+the checkout's examples/exact3/base/refresh.py and base/snapshot/
+beside the contract directory, including when testing an archive.
+
+The nineteenth join at e03ed7bd3 used compiler 9d7587d8 and base
+006. Both forms on both targets approved 6,873 of 10,825 sites
+with 3,952 residual. The [cursor results](cursor/evidence.json)
+come from a full run of that group at a8f5b5be5. The four focused
+changes through 0fc117ad6 are separate entries in lead-evidence.json.
+The lexer regenerated matching input bytes and reused 52 passing
+parity shards from the independent base 006 run.
+
+At 5ac49c619 the expression group's audit response restored its
+three parser files to complete at rung 3. The combined ledger has
+46 complete files at rung 3 (13,149 lines), three complete at rung 2
+(2,189), three partial at rung 3 (1,096), one partial at rung 1
+(1,430) and 40 untouched (23,317). The group ledger and evidence for
+that change are in expr/. The lead's four partial files remain lib.rs,
+parser.rs, parser/blocks.rs and parser/migration.rs.
+
+The focused run at d36774249 adds expression side records, default
+arm repairs and malformed token windows. The cursor passed 88 tests
+and rejected 13 new mutations. The 16 joint tests at 746a1a017
+exercise the lexer, typed bounds and retired arm text together.
+These two entries in lead-evidence.json give the scope of each run.
+
+## Combined evidence on base 006
+
+[evidence.json](evidence.json) records the successful combined run
+at 39a698bc3 on compiler 9d7587d8. Its coverage predates the three
+expression audit restorations. That snapshot had 43 complete files
+at rung 3, three complete at rung 2, seven partial and 40 untouched.
+All seven group commands and the root lexer passed. The lexer
+regenerated all 52 corpus shards and reused their matching parity
+logs. Both ABIs matched 17,332 vectors and all 168 integration
+tests passed. The tree comparison includes the same three failing
+CLI assertions on the stock and adapted builds.
+
+The [separate cursor report](cursor/evidence.json) is at a8f5b5be5
+with 88 tests, 433 rejected mutations and 168 integrations. The
+21st joined build at a8f5b5be5 passed 16 tests and 45 mutations.
+See lead-evidence.json for the distinction between the runs.
+
+At d93169cd3, cs_p_collect_calls turns the expression log into
+the two call sections needed for resolution. The 18 joined tests
+passed, and all 14 new targeted mutations were rejected. Both
+native and Wasm builds matched the 115 action traces. The Rust
+adapter still supplies its own call lists during integration.
+
+## Generated lexical comparisons
+
+The root check compiles the same observer into two isolated copies,
+one with unchanged Rust bodies and one with the installed lexer.
+A seeded generator sends one million UTF-8 sources to both and
+compares raw tokens, logical tokens, private raw indices, numeric
+bits, errors and recovery. Public first-error and all-error entry
+points run separately. Unit queries use ASCII unit candidates, as
+the Rust splitter expects. Another million byte strings verify the
+raw and logical scanners' invalid UTF-8 offsets against Rust string
+validation. Each omission trial suppresses one generated binding in
+isolation and requires a failed comparison or an adapter assertion.
+
+The lead and cursor checks disable Cargo release LTO for standalone
+rustc drivers that link ordinary object code. Tree and members request
+thin LTO explicitly and build their dependencies with the same setting.
+The exact-motion dependency comes from
+the Cargo artifact record of this build.
+
+The cursor group also checks one million generated sources through
+the installed tree and parser interfaces and suppresses each of 64
+cursor calls in turn. Its geometry comparison borrows the raw token
+rows to distinguish a delimiter leaf from the end of a comment.
+Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
+mutation processes. The default is one. All jobs use separate
+filenames and require failure in the selected test family.

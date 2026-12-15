@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+value.lsrk	8	1	i<s.len	false	refused	7	while i<s.len:
+value.lsrk	11	1	plan and (x==8 or x==12)	false	refused	9	if plan and (x==8 or x==12):
+value.lsrk	11	1	plan and (x==8 or x==12)	true	refused	10	if plan and (x==8 or x==12):
+value.lsrk	38	1	left[0]!=0 or depth>0	false	refused	10	while left[0]!=0 or depth>0:
+value.lsrk	43	1	depth>64	false	refused	10	if depth>64: return 1
+value.lsrk	55	1	((bits>>52)&as_u64(2047))==2047	true	refused	9	if ((bits>>52)&as_u64(2047))==2047: return 3
+value.lsrk	57	1	render	true	refused	11	if render:
+value.lsrk	58	1	>=	>	SURVIVED	10	if p>=dst.len: return 9
+value.lsrk	60	1	<	<=	SURVIVED	7	if x> -1000000000000000.0 and x<1000000000000000.0 and i64_to_f64(f64_to_i64_sat(x))==x:
+value.lsrk	60	1	and	or	refused	8	if x> -1000000000000000.0 and x<1000000000000000.0 and i64_to_f64(f64_to_i64_sat(x))==x:
+value.lsrk	62	1	<	<=	SURVIVED	9	if n<0: return 9
+value.lsrk	69	1	==	!=	refused	9	if i==s.len: return 2
+value.lsrk	71	1	==	!=	refused	10	if s[i]==0: p=style_write(edit dst:, p:, s: b"false")
+value.lsrk	71	1	s[i]==0	true	refused	9	if s[i]==0: p=style_write(edit dst:, p:, s: b"false")
+value.lsrk	74	1	tag==3 or tag==4	false	refused	9	else if tag==3 or tag==4:
+value.lsrk	74	1	==	!=	refused	9	else if tag==3 or tag==4:
+value.lsrk	75	1	render	true	refused	8	if render: p=style_write(edit dst:, p:, s: b"null")
+value.lsrk	76	1	tag==5	false	refused	9	else if tag==5:
+value.lsrk	81	1	or	and	refused	10	else if tag==2 or tag==6 or tag==7:
+value.lsrk	81	1	==	!=	refused	6	else if tag==2 or tag==6 or tag==7:
+value.lsrk	87	1	not ec_count_ok(count:, remaining: s.len-i)	false	refused	9	if not ec_count_ok(count:, remaining: s.len-i): return 4
+value.lsrk	88	1	tag==2	false	refused	9	if tag==2:
+value.lsrk	90	1	base_validate(text)!=as_u64(count)	true	refused	11	if base_validate(text)!=as_u64(count): return 5
+value.lsrk	91	1	render	false	refused	9	if render: p=ec_quote(s: text, edit dst:, pos: p, plan: true)
+value.lsrk	91	1	true	false	refused	6	if render: p=ec_quote(s: text, edit dst:, pos: p, plan: true)
+value.lsrk	94	1	==	!=	refused	9	if depth==0 and tag==6: meta[1]=count
+value.lsrk	94	1	==	!=	refused	9	if depth==0 and tag==6: meta[1]=count
+value.lsrk	98	1	render	true	refused	10	if render: p=style_write(edit dst:, p:, s: b"[")
+value.lsrk	99	1	count!=0	true	refused	7	if count!=0: continue
+value.lsrk	99	1	count!=0	false	refused	9	if count!=0: continue
+value.lsrk	103	1	depth>0 and left[depth]==0	false	refused	9	while depth>0 and left[depth]==0:
+value.lsrk	104	1	render and bracket[depth]!=0	false	refused	8	if render and bracket[depth]!=0: p=style_write(edit dst:, p:, s: b"]")
+value.lsrk	107	1	p==STYLE_BAD	false	refused	8	if p==STYLE_BAD: return 9
+value.lsrk	108	1	i!=s.len	false	refused	9	if i!=s.len:
+value.lsrk	122	1	code==1	true	refused	9	if code==1: return style_write(edit dst:, p:, s: b"ValueTooDeep)")
+value.lsrk	131	1	==	!=	refused	10	if code==4: p=style_write(edit dst:, p:, s: b"BadCount(")
+value.lsrk	132	1	code==6	false	refused	10	if code==6: p=style_write(edit dst:, p:, s: b"UnknownValueTag(")
+value.lsrk	133	1	code==7	false	refused	11	if code==7: p=style_write(edit dst:, p:, s: b"TrailingBytes(")
+value.lsrk	138	1	<=	<	refused	9	return count<=67108864 and count<=remaining
+value.lsrk	138	1	<=	<	refused	7	return count<=67108864 and count<=remaining

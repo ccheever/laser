@@ -1,0 +1,5 @@
+@export_abi
+pub fn plan_probe(n: u32) -> u32:
+	var edges: Arena[u32]=arena_new(0)
+	if not edges.push(n): return 0
+	return edges.at(0)

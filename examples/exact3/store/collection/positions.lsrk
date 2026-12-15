@@ -1,0 +1,309 @@
+
+// Compute a half-open lexicographic source record range. Resumption
+// excludes the last visited name. All-ff suffixes carry into the family.
+@export_abi
+pub fn col_record_scan(source: u32,prefix,after: Slice[u8],resume: bool,edit lo: Slice[u8],edit hi: Slice[u8],edit sizes: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if sizes.len<2: return 0
+	var n=col_record_key(id: source,name: prefix,named: false,edit dst: hi)
+	if n==0: return 0
+	while n>0 and hi[n-1]==255:
+		n-=1
+	if n==0: return 0
+	hi[n-1]=hi[n-1]+1
+	sizes[1]=n
+	if resume:
+		if after.len<prefix.len or not col_eq(a: prefix,b: after.take(prefix.len)): return 0
+		sizes[0]=col_record_key(id: source,name: after,named: true,edit dst: lo)
+		if sizes[0]==0: return 0
+		return 2
+	sizes[0]=col_record_key(id: source,name: prefix,named: false,edit dst: lo)
+	if sizes[0]==0: return 0
+	return 1
+
+// Return the first byte after a typed component. Zero is impossible on
+// success. Escape pairs and terminators are inverted in descending keys.
+fn col_component_end(src: Slice[u8],pos,kind: u32,desc: bool) -> u32:
+	facets no_gc, fuel
+	if pos>=src.len: return 0
+	if kind==4: return pos+1
+	if kind<=3:
+		if src.len-pos<8: return 0
+		return pos+8
+	var zero: u8=0
+	if desc: zero=255
+	var i=pos
+	while i<src.len:
+		let c=src[i]
+		i+=1
+		if c==zero:
+			if i==src.len: return 0
+			let next=src[i]
+			i+=1
+			if next==zero: return i
+			if next!=255-zero: return 0
+	return 0
+
+fn col_component(edit h: Slice[u64],edit plain: Slice[u8],src: Slice[u8],kind: u32,desc: bool) -> u32:
+	facets no_gc, fuel
+	var flip: u8=0
+	if desc: flip=255
+	var payload: u64=0
+	if kind==4:
+		payload=as_u64(src[0]^flip)
+		if payload>1: return ca_fail(edit h:,code: CA_TAG)
+	else if kind>=5:
+		let n=src.len-2
+		if plain.len<n: return ca_fail(edit h:,code: CA_FULL)
+		var i: u32=0
+		var len: u32=0
+		while i<n:
+			let c=src[i]^flip
+			i+=1
+			plain[len]=c
+			len+=1
+			if c==0: i+=1
+		if kind==5 and not ca_utf8(plain.take(len)): return ca_fail(edit h:,code: CA_TEXT)
+		let p=ca_bytes(edit h:,s: plain.take(len))
+		if p==0: return 0
+		payload=as_u64(p)
+	else:
+		for i in 0..<8:
+			payload=(payload<<8)|as_u64(src[i]^flip)
+		if kind==2:
+			payload=payload^CA_SIGN
+		else if kind==3:
+			if (payload&CA_SIGN)==0:
+				payload=payload^18446744073709551615
+			else:
+				payload=payload^CA_SIGN
+	return ca_pair(edit h:,a: as_u64(kind),b: payload)
+
+fn col_one_collection(edit h: Slice[u64],spec: Slice[u32]) -> u32:
+	let d=ca_catalog(edit h:,spec:)
+	if d==0: return 0
+	if spec[0]!=1: return ca_fail(edit h:,code: CA_COLLECTION)
+	return as_u32(h[as_u32(h[d+1])+1])
+
+// For position locators leave the encoded primary suffix untouched.
+// A decoded cut instead projects two lists of typed values into h[5..7].
+@export_abi
+pub fn col_position_parts(spec: Slice[u32],src: Slice[u8],locator: bool,edit h: Slice[u64],edit plain: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ca_init(edit h:): return 0
+	if not locator and src.len==1:
+		if src[0]==0: return 1
+		if src[0]==2: return 2
+	if src.len<2 or src[0]!=1: return 0
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return 0
+	let fields=as_u32(h[c+4])
+	let prefix=as_u32(h[c+7])
+	let end=src.len-1
+	let body=src.take(end)
+	var at: u32=1
+	for pass in 0..<2:
+		let primary=pass==1
+		var first=prefix
+		var list=as_u32(h[c+6])
+		if primary:
+			first=0
+			list=as_u32(h[c+5])
+		let count=as_u32(h[list])
+		if first>count: return 0
+		let values=ca_vec(edit h:,n: count-first)
+		if values==0: return 0
+		for i in first..<count:
+			var number=as_u32(h[list+1+i])
+			var desc=false
+			if not primary:
+				desc=h[number+1]!=0
+				number=as_u32(h[number])
+			let field=ca_named(h:,list: fields,id: number)
+			if field==0: return 0
+			let kind=as_u32(h[field+1])
+			let next=col_component_end(src: body,pos: at,kind:,desc:)
+			if next==0: return 0
+			if not locator:
+				let v=col_component(edit h:,edit plain:,src: body.tail(at).take(next-at),kind:,desc:)
+				if v==0: return 0
+				h[values+1+i-first]=as_u64(v)
+			at=next
+		if locator:
+			if src[end]!=1 or at>=end or plain.len<7 or end-at>plain.len-7: return 0
+			let size=col_family_key(id: as_u32(h[c]),family: 1,ordered: false,edit dst: plain)
+			if not col_copy(edit dst: plain,at: size,src: body.tail(at)): return 0
+			return size+end-at
+		h[5+pass]=as_u64(values)
+	if at!=end: return 0
+	if src[end]==0: return 3
+	if src[end]==2: return 4
+	return 0
+
+// Build primary or order keys from the typed API value loan. A value
+// list is followed by its raw blob payloads in declaration order.
+@export_abi
+pub fn col_database_key(spec: Slice[u32],meta: Slice[u64],bytes: Slice[u8],ordered: bool,generation: u64,edit h: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ca_init(edit h:): return 0
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return 0
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var order: u32=0
+	if ordered:
+		order=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+		if order==0: return 0
+	let primary=col_in_values(edit h:,meta:,bytes:,edit cursor: cursor.as_mut_slice())
+	if primary==0 or cursor[0]!=meta.len or cursor[1]!=bytes.len: return 0
+	let id=as_u32(h[c])
+	if not ordered:
+		let key=ca_key(edit h:,c:,key: primary)
+		if key==0 or dst.len<7 or as_u64(dst.len-7)<h[key]: return 0
+		let n=col_family_key(id:,family: 1,ordered: false,edit dst:)
+		let count=as_u32(h[key])
+		for i in 0..<count:
+			dst[n+i]=ca_byte(h:,p: key,i:)
+		return n+count
+	let pos=ca_pair(edit h:,a: as_u64(order),b: as_u64(primary))
+	if pos==0 or h[order]<h[c+7]: return 0
+	let prefix=ca_parts(edit h:,c:,values: order,start: 0,count: as_u32(h[c+7]),limit: 1004,primary: false)
+	let key=ca_position_key(edit h:,c:,pos:)
+	if prefix==0 or key==0 or h[prefix]+h[key]+19>as_u64(dst.len): return 0
+	let n=col_family_key(id:,family: 2,ordered: true,edit dst:)
+	let size=as_u32(h[prefix])
+	for i in 0..<size:
+		dst[n+i]=ca_byte(h:,p: prefix,i:)
+	let saved=col_be64(edit dst:,at: n+size,value: generation)
+	let count=as_u32(h[key])
+	for i in 0..<count:
+		dst[n+size+8+i]=ca_byte(h:,p: key,i:)
+	return n+size+8+count
+
+// Decode has already published its root at word five. Only the matching
+// schema, position and physical primary key may expose this row.
+@export_abi
+pub fn col_check_record(spec: Slice[u32],key: Slice[u8],edit h: Slice[u64]) -> u32:
+	if h.len<8: return CA_FULL
+	let root=as_u32(h[5])
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return as_u32(h[1])
+	let sums=as_u32(h[root+5])
+	let row=as_u32(h[root])
+	var pos: u32=0
+	if h[sums]!=0:
+		pos=ca_apart_position(edit h:,c:,row:,sums:)
+	else:
+		pos=ca_position(edit h:,c:,row:)
+	if pos==0: return as_u32(h[1])
+	let saved=as_u32(h[root+2])
+	if h[as_u32(h[root+1])]!=h[c]: return CA_COLLECTION
+	if not ca_key_same(h:,a: as_u32(h[pos]),b: as_u32(h[saved])): return CA_PROJECTION
+	if not ca_key_same(h:,a: as_u32(h[pos+1]),b: as_u32(h[saved+1])): return CA_PROJECTION
+	let primary=ca_key(edit h:,c:,key: as_u32(h[saved+1]))
+	if primary==0: return as_u32(h[1])
+	if as_u64(key.len)!=7+h[primary] or key[0]!=67 or key[1]!=1 or key[6]!=1: return CA_PROJECTION
+	if col_u32(src: key,at: 2)!=as_u32(h[c]): return CA_PROJECTION
+	let n=as_u32(h[primary])
+	for i in 0..<n:
+		if key[i+7]!=ca_byte(h:,p: primary,i:): return CA_PROJECTION
+	return 0
+
+// Request a marked value even on a primary miss. MAX_APART is one.
+// A present field must match both the length and the entire stored digest.
+@export_abi
+pub fn col_record_fill(spec: Slice[u32],present,available,found: bool,field: Slice[u8],edit h: Slice[u64]) -> u32:
+	if h.len<8: return CA_FULL
+	if not present:
+		if not ca_init(edit h:): return CA_FULL
+	let c=col_one_collection(edit h:,spec:)
+	if c==0: return as_u32(h[1])
+	var body: u32=0
+	var sums: u32=0
+	if present:
+		let root=as_u32(h[5])
+		body=as_u32(h[root])
+		sums=as_u32(h[root+5])
+	else:
+		sums=ca_vec(edit h:,n: 0)
+	let values=ca_vec(edit h:,n: 1)
+	if values==0: return CA_FULL
+	h[values]=as_u64(available)
+	var blob: u32=0
+	if found:
+		blob=ca_bytes(edit h:,s: field)
+		if blob==0: return CA_FULL
+	h[values+1]=as_u64(blob)
+	var cursor: u32=0
+	if not ca_fill_row(edit h:,c:,body:,sums:,values:,edit cursor:):
+		if h[1]!=0: return as_u32(h[1])
+		return CA_PROJECTION
+	return 0
+
+@export_abi
+pub fn col_marker(marked: Slice[u8]) -> u32:
+	for i in 0..<marked.len:
+		if marked[i]!=0: return i
+	return CA_NONE
+
+@export_abi
+pub fn col_order_visit(length: u32) -> bool:
+	return length==0
+
+// 1 means the visitor has priority. Only an uncertain nested failure
+// outranks an outer refusal. Otherwise an outer refusal takes priority.
+@export_abi
+pub fn col_order_result(host_failure,outer_failed: bool) -> u32:
+	if host_failure or not outer_failed: return 1
+	return 2
+
+@export_abi
+pub fn col_head(found: bool,value: Slice[u8],edit seq: Slice[u64]) -> bool:
+	if seq.len==0: return false
+	if found: return col_version(src: value,split: false,edit value: seq)
+	seq[0]=0
+	return true
+
+// A remove may supply arbitrarily long text. Borrow each component
+// directly and rewind the temporary blob after copying its encoded bytes.
+// On refusal the entire staged key is discarded.
+@export_abi
+pub fn col_primary_begin(spec: Slice[u32],count: u32,edit h: Slice[u64],edit dst: Slice[u8]) -> bool:
+	if not ca_init(edit h:): return false
+	let c=col_one_collection(edit h:,spec:)
+	if c==0 or count==0 or h[as_u32(h[c+5])]!=as_u64(count): return false
+	h[5]=as_u64(c)
+	h[6]=0
+	h[7]=as_u64(col_family_key(id: as_u32(h[c]),family: 1,ordered: false,edit dst:))
+	return h[7]==7
+
+@export_abi
+pub fn col_primary_push(edit h: Slice[u64],tag: u32,bits: u64,data: Slice[u8],edit dst: Slice[u8]) -> bool:
+	if h.len<8 or tag>6: return false
+	let c=as_u32(h[5])
+	let list=as_u32(h[c+5])
+	if h[6]>=h[list]: return false
+	let number=as_u32(h[list+1+as_u32(h[6])])
+	let f=ca_named(h:,list: as_u32(h[c+4]),id: number)
+	if f==0 or h[f+2]!=0 or h[f+1]!=as_u64(tag): return false
+	var limit: u32=1024
+	if ca_marked(h:,c:): limit=1020
+	if h[7]>as_u64(limit): return false
+	let at=as_u32(h[7])
+	let room=limit-at
+	let mark=h[0]
+	var payload=bits
+	if tag>=5:
+		if data.len>room or (tag==5 and not ca_utf8(data)): return false
+		let blob=ca_bytes(edit h:,s: data)
+		if blob==0: return false
+		payload=as_u64(blob)
+	let v=ca_pair(edit h:,a: as_u64(tag),b: payload)
+	if v==0 or ca_check(h:,f:,v:)!=0: return false
+	let part=ca_component(edit h:,v:,limit: room)
+	if part==0 or h[part]+h[7]>as_u64(dst.len): return false
+	let n=as_u32(h[part])
+	for i in 0..<n:
+		dst[at+i]=ca_byte(h:,p: part,i:)
+	h[7]+=as_u64(n)
+	h[6]+=1
+	h[0]=mark
+	return true

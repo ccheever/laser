@@ -1,0 +1,304 @@
+// A registered tracked list selects this static group of operations.
+// The frame driver owns the before/after publication call site.
+const GC_KEEP_DEADLINES: u32=1
+record GcKeep:
+	selector: u32
+
+sum GcDeadlineFault:
+	Clean
+	OneTickEarly
+	KeptAfterRemoval
+	RereadsEveryRow
+	ReplaysLastBatch
+	KeepsStorage
+	ReadAfterPublication
+	MovesWhilePaused
+	IgnoresOverlay
+
+fn gc_motion_fault(code: u32) -> GcDeadlineFault:
+	if code==1: return GcDeadlineFault.OneTickEarly
+	if code==2: return GcDeadlineFault.KeptAfterRemoval
+	if code==3: return GcDeadlineFault.RereadsEveryRow
+	if code==4: return GcDeadlineFault.ReplaysLastBatch
+	if code==5: return GcDeadlineFault.KeepsStorage
+	if code==6: return GcDeadlineFault.ReadAfterPublication
+	if code==7: return GcDeadlineFault.MovesWhilePaused
+	if code==8: return GcDeadlineFault.IgnoresOverlay
+	return GcDeadlineFault.Clean
+
+@export_abi
+pub fn gc_registration_seed_deadlines(code: u32) -> u32:
+	match gc_motion_fault(code):
+		GcDeadlineFault.Clean: return 0
+		GcDeadlineFault.OneTickEarly: return 1
+		GcDeadlineFault.KeptAfterRemoval: return 2
+		GcDeadlineFault.RereadsEveryRow: return 3
+		GcDeadlineFault.ReplaysLastBatch: return 4
+		GcDeadlineFault.KeepsStorage: return 5
+		GcDeadlineFault.ReadAfterPublication: return 6
+		GcDeadlineFault.MovesWhilePaused: return 7
+		GcDeadlineFault.IgnoresOverlay: return 8
+
+// All three stores use a 16-word header. An empty replay can be absent.
+// Published root: extent, count, peak, serial, work, fault, development,
+// roots at 7 and 10, earliest node in reverse order at 13, staging
+// capacity at 14, and deterministic priority state at 15.
+@export_abi
+pub fn gc_motion_header() -> u32:
+	return GC_MOTION_STRIDE
+
+@export_abi
+pub fn gc_motion_init(edit s: Slice[u64], dev: bool, fault: u32) -> bool:
+	facets fuel
+	if s.len<16: return false
+	for i in 0..<16: s[i]=0
+	s[0]=16
+	if dev:
+		s[5]=as_u64(gc_registration_seed_deadlines(fault))
+		s[6]=1
+	return true
+
+@export_abi
+pub fn gc_motion_copy(s: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if s.len<16 or s[0]>as_u64(s.len): return false
+	let n=as_u32(s[0])
+	if n<16 or n%16!=0 or n>dst.len: return false
+	for i in 0..<n: dst[i]=s[i]
+	dst[2]=s[1]
+	dst[14]=0
+	return true
+
+// Check size and row count as wide values before converting to offsets.
+fn gc_motion_extent(b: Slice[u64]) -> bool:
+	if b[0]<16 or b[0]>as_u64(b.len) or b[0]%16!=0: return false
+	return b[1]<(b[0]>>4)
+
+// Staging header: extent, count, capacity in rows, restart, sealed,
+// number of words reserved for possible insertions. Reopening cancels
+// a pending batch. Nothing can publish until seal succeeds.
+@export_abi
+pub fn gc_motion_begin(edit s: Slice[u64], edit batch: Slice[u64], serial: u64) -> u32:
+	if s.len<16 or batch.len<16 or not gc_motion_extent(s): return 0
+	batch[0]=16
+	batch[1]=0
+	batch[2]=s[14]
+	// A failed deadline read drops the loan and its staging credit.
+	s[14]=0
+	batch[3]=0
+	batch[4]=0
+	batch[5]=0
+	if serial!=s[3] or s[5]==3:
+		batch[3]=1
+		return 2
+	return 1
+
+// 0 accepts one row, 1 rejects an invalid loan or source. A larger
+// result requests that many words and the caller retries this same row.
+// Sources are 0 (restart), 1 (changed) and 2 (removed).
+@export_abi
+pub fn gc_motion_stage(s: Slice[u64], edit batch: Slice[u64], source: u32, instance: bool, first, second: u32, key: Slice[u8], look: u64, present: bool, end: u64) -> u64:
+	facets fuel
+	if s.len<16 or batch.len<16 or source>2: return 1
+	if batch[4]!=0 or not gc_motion_extent(batch): return 1
+	if source==0 and batch[3]==0: return 1
+	if not instance and key.len!=0: return 1
+	let has=present and source!=2
+	if s[6]==0 and not has and source!=2:
+		if source==0 or s[1]==0: return 0
+	let size=gc_motion_blocks(key.len)<<4
+	let need=batch[0]+size
+	if need>4294967295: return 1
+	if need>as_u64(batch.len): return need
+	let row=as_u32(batch[0])
+	batch[row]=0
+	if instance: batch[row]=1
+	batch[row+1]=(as_u64(first)<<32)|as_u64(second)
+	batch[row+2]=look
+	batch[row+3]=end
+	batch[row+4]=as_u64(key.len)
+	batch[row+5]=0
+	batch[row+13]=0
+	if has: batch[row+13]=1
+	var p=row
+	for i in 0..<key.len:
+		if i%64==0:
+			batch[p+5]=as_u64(p+16)
+			p=p+16
+			batch[p]=2
+			batch[p+5]=0
+			for j in 8..<16: batch[p+j]=0
+		let at=p+8+(i%64)/8
+		let shift: u32=56-((i%8)*8)
+		batch[at]=batch[at]|(as_u64(key[i])<<shift)
+	if s[6]==0 and not has and source==1:
+		if gc_motion_find(s:,batch:,row:)==0: return 0
+	if has: batch[5]=batch[5]+size
+	batch[0]=need
+	batch[1]=batch[1]+1
+	if batch[1]>batch[2]:
+		batch[2]=batch[2]<<1
+		if batch[2]<4: batch[2]=4
+	return 0
+
+@export_abi
+pub fn gc_motion_replay(s, batch: Slice[u64]) -> bool:
+	return s[5]==4 and batch[1]>0
+
+fn gc_motion_need(s, batch, prior: Slice[u64]) -> u64:
+	var base=s[0]
+	if batch[3]!=0: base=16
+	if batch[5]>4294967295: return 4294967296
+	if gc_motion_replay(s:,batch:) and prior.len>=16:
+		if prior[0]==0 and prior[1]==0 and prior[5]==0: return base+batch[5]
+		if not gc_motion_extent(prior) or prior[5]>4294967295: return 4294967296
+		base=base+prior[5]
+	return base+batch[5]
+
+// Charge the reads only when every deadline has been supplied. Reserve
+// enough even if all the staged Some values are distinct new rows.
+@export_abi
+pub fn gc_motion_seal(edit s: Slice[u64], edit batch: Slice[u64], prior: Slice[u64]) -> u64:
+	if s.len<16 or batch.len<16: return 0
+	if not gc_motion_extent(s) or not gc_motion_extent(batch) or batch[4]!=0: return 0
+	let need=gc_motion_need(s:,batch:,prior:)
+	if need>4294967295: return 0
+	if s[6]!=0:
+		if batch[1]>18446744073709551615-s[4]: return 0
+		s[4]=s[4]+batch[1]
+	s[14]=batch[2]
+	batch[4]=1
+	return need
+
+fn gc_motion_set(edit s: Slice[u64], batch: Slice[u64], row: u32) -> bool:
+	facets fuel
+	let has=batch[row+13]!=0
+	var end=batch[row+3]
+	if s[6]!=0:
+		s[4]=s[4]+1
+		if s[5]==2 and not has: return true
+		if s[5]==1 and end>0: end=end-1
+	let old=gc_motion_find(s:,batch:,row:)
+	if old!=0:
+		if not has: return gc_motion_erase(edit s:,row: old)
+		let _=gc_motion_unlink(edit s:,tree: GC_MOTION_END,row: old)
+		s[old+3]=end
+		return gc_motion_link(edit s:,tree: GC_MOTION_END,row: old)
+	if not has: return true
+	return gc_motion_insert(edit s:,batch:,row:,end:)
+
+fn gc_motion_apply(edit s: Slice[u64], batch: Slice[u64]) -> bool:
+	facets fuel
+	var p: u32=16
+	let n=as_u32(batch[1])
+	for i in 0..<n:
+		let _=gc_motion_set(edit s:,batch:,row: p)
+		p=p+(as_u32(gc_motion_blocks(as_u32(batch[p+4])))<<4)
+	return true
+
+fn gc_motion_contract(capacity, used: u64) -> bool:
+	if used<4: return capacity>16
+	return capacity>(used<<2)
+
+@export_abi
+pub fn gc_motion_publish(edit s: Slice[u64], edit batch: Slice[u64], prior: Slice[u64], serial: u64) -> bool:
+	facets fuel
+	if s.len<16 or batch.len<16 or batch[4]!=1: return false
+	if not gc_motion_extent(s) or not gc_motion_extent(batch): return false
+	if gc_motion_need(s:,batch:,prior:)>as_u64(s.len): return false
+	if batch[3]!=0:
+		s[0]=16
+		s[1]=0
+		s[2]=0
+		s[GC_MOTION_ROW]=0
+		s[GC_MOTION_END]=0
+	if gc_motion_replay(s:,batch:) and prior.len>=16:
+		let _=gc_motion_apply(edit s:,batch: prior)
+	let _=gc_motion_apply(edit s:,batch:)
+	if s[5]!=5:
+		if gc_motion_contract(capacity: s[2],used: s[1]):
+			s[2]=s[1]
+			if s[6]!=0: s[4]=s[4]+(s[1]<<1)
+		if gc_motion_contract(capacity: s[14],used: batch[1]): s[14]=0
+	s[3]=serial
+	let root=as_u32(s[GC_MOTION_END])
+	s[13]=as_u64(gc_motion_first(s:,root:))
+	batch[4]=2
+	return true
+
+// The caller returns excess pages only at a quarter-full threshold.
+// The dense prefix [0,used) is sufficient even with multi-block keys.
+@export_abi
+pub fn gc_motion_retain(s: Slice[u64], staged: bool, capacity: u32) -> u32:
+	var used=s[0]
+	if staged: used=16+(s[14]<<4)
+	if s[5]!=5 and gc_motion_contract(capacity: as_u64(capacity),used: used): return as_u32(used)
+	return capacity
+
+@export_abi
+pub fn gc_sim_deadline_work(s: Slice[u64]) -> u64:
+	if s.len<16: return 0
+	return s[4]
+
+@export_abi
+pub fn gc_sim_deadline_storage(s: Slice[u64]) -> u64:
+	if s.len<16: return 0
+	return s[2]+s[14]
+
+// Zero is a null offset, leaving the full tick domain available.
+@export_abi
+pub fn gc_sim_looks_until(s: Slice[u64], serial: u64) -> u32:
+	if s.len<16 or s[3]!=serial: return 0
+	return as_u32(s[13])
+
+@export_abi
+pub fn gc_motion_running(s: Slice[u64], row: u32, tick: u64, paused: bool) -> bool:
+	if paused or row==0: return false
+	return tick==0 or s[row+3]>=tick-1
+
+// Result 2 requests overlay values. In particular, a paused or already
+// moving world never causes an overlay deadline callback.
+@export_abi
+pub fn gc_sim_tracks_moving(s: Slice[u64], serial, tick: u64, paused: bool, selector, fault: u32) -> u32:
+	let keep=GcKeep(selector:)
+	if keep.selector!=GC_KEEP_DEADLINES: return 0
+	if paused and fault!=7: return 0
+	let row=gc_sim_looks_until(s:,serial:)
+	if gc_motion_running(s:,row:,tick:,paused: false): return 1
+	if fault==8: return 0
+	return 2
+
+@export_abi
+pub fn gc_motion_view_until(have: bool, latest: u64, present: bool, end: u64) -> bool:
+	return present and (not have or end>latest)
+
+@export_abi
+pub fn gc_motion_overlay_moving(tick: u64, have: bool, latest: u64) -> bool:
+	return have and (tick==0 or latest>=tick-1)
+
+@export_abi
+pub fn gc_motion_size(s: Slice[u64]) -> u32:
+	if s.len<16 or not gc_motion_extent(s): return 0
+	return as_u32(s[0])
+
+@export_abi
+pub fn gc_motion_end(s: Slice[u64], row: u32) -> u64:
+	if row==0: return 0
+	return s[row+3]
+
+@export_abi
+pub fn gc_motion_row(s: Slice[u64], row: u32, edit fields: Slice[u64]) -> bool:
+	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0 or fields.len<6: return false
+	if s[row]==2: return false
+	fields[0]=s[row]
+	fields[1]=s[row+1]>>32
+	fields[2]=s[row+1]&4294967295
+	fields[3]=s[row+2]
+	fields[4]=s[row+3]
+	fields[5]=s[row+4]
+	return true
+
+@export_abi
+pub fn gc_motion_seen(s: Slice[u64]) -> u32:
+	if s.len<16: return 0
+	return as_u32(s[13])

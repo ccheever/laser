@@ -1,0 +1,169 @@
+fn gc_events_test_bytes(got, want: Slice[u8], n: u32) -> bool:
+	return n==want.len and gd_match(src: got, pat: want, at: 0)
+
+fn gc_events_test_slot(src, sample: Slice[u8], player: u8, slot: u32, owned, seen: bool, want: Slice[u8], view: u32, present: bool, x: u32) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let result=gc_events_contact_admit(src:, sample:, player:, slot:, owned:, edit dst: dst.as_mut_slice())
+	if result.status!=0 or (result.at!=0)!=seen: return false
+	if not gc_events_test_bytes(got: dst.as_slice(), want:, n: result.length): return false
+	// Every shorter destination refuses with status 9 at 0 and no bytes.
+	for cap in 0..<want.len:
+		let short=gc_events_contact_admit(src:, sample:, player:, slot:, owned:, edit dst: dst.as_mut_slice().take_mut(cap))
+		if short.status!=9 or short.at!=0 or short.length!=0: return false
+	// Rust's result is canonical: reading and writing it changes nothing.
+	if not gc_events_test_trim(src: want, want:): return false
+	let at=gc_events_slot_anchor(src: want, player:, view:, slot:)
+	if at==GC_EVENTS_BAD: return not present
+	return present and want.read_u32_le(at)==x
+
+fn gc_events_test_kind(src, cancel: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let res=gc_events_codec(src:, slots: false, edit dst: dst.as_mut_slice())
+	if res.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want: src, n: res.length): return false
+	let n=gc_input_kind_cancelled_pointer(src:, slots: false, edit dst: dst.as_mut_slice())
+	return gc_events_test_bytes(got: dst.as_slice(), want: cancel, n:)
+
+// Rust's refusal class and offset; an unknown tag carries no offset.
+fn gc_events_test_anchor(src: Slice[u8], ok: bool, code, at: u32) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let res=gc_events_anchors(src:, slots: true, edit dst: dst.as_mut_slice())
+	if not ok:
+		if res.status!=code or res.length!=0 or (at!=4294967295 and res.at!=at): return false
+		// The other readers of a slot list refuse the same bytes the same way.
+		let sample=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+		let admit=gc_events_contact_admit(src:, sample:, player: 0, slot: 0, owned: true, edit dst: dst.as_mut_slice())
+		if admit.status!=res.status or admit.at!=res.at or admit.length!=0: return false
+		return gc_events_slot_anchor(src:, player: 0, view: 0, slot: 0)==GC_EVENTS_BAD
+	return gc_events_test_trim(src:, want: src)
+
+fn gc_events_test_admit(src: Slice[u8], tick: u64, fold: bool, fault, queued: u32, cleared: u64, args: u32, want: Slice[u8]) -> bool:
+	var rows: FixedArray[u32, 400]=fixed_new()
+	var order: FixedArray[u32, 80]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let res=gc_input_admit(src:, tick:, fold:, fault:, queued:, cleared:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if res.status!=0 or res.arguments!=args: return false
+	return gc_events_test_bytes(got: dst.as_slice(), want:, n: res.length)
+
+pub fn test_gc_events_retry() -> bool:
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 44]=fixed_new()
+	let src=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if true:
+		let short=dst.as_mut_slice()
+		let a=gc_input_admit(src:, tick: 0, fold: false, fault: 0, queued: 0, cleared: 0, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: short.take_mut(43))
+		if a.status!=9 or a.length!=0: return false
+	let b=gc_input_admit(src:, tick: 0, fold: false, fault: 0, queued: 0, cleared: 0, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return b.status==0 and b.length==44
+
+pub fn test_gc_events_stale() -> bool:
+	var data: FixedArray[u8, 24]=fixed_new()
+	var directory: FixedArray[u32, 1]=fixed_new()
+	var store=gc_events_store()
+	let src=b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x04\x00\x00\x00\x00\x00\x00\x00"
+	let h=GcHandle(slot: 0, generation: 1)
+	var e=GcInputEvent(at: GcTick(value: 0), player: GcPlayer(value: 0), kind: GcInputKind.Pressed, payload: h)
+	let a=gc_events_pack(edit store:, edit data: data.as_mut_slice(), edit directory: directory.as_mut_slice(), event: src, slots: false)
+	if a.status!=0 or store.count!=1: return false
+	let b=gc_events_pack(edit store:, edit data: data.as_mut_slice(), edit directory: directory.as_mut_slice(), event: src, slots: false)
+	if b.status!=9 or store.used!=17 or store.count!=1: return false
+	if not gc_events_resolve(store:, data: data.as_slice(), directory: directory.as_slice(), handle: h, edit event: e): return false
+	let player=e.player
+	if player.value!=2 or not gc_events_release(edit store:): return false
+	let c=gc_events_pack(edit store:, edit data: data.as_mut_slice(), edit directory: directory.as_mut_slice(), event: src, slots: false)
+	return c.status==0 and not gc_events_resolve(store:, data: data.as_slice(), directory: directory.as_slice(), handle: h, edit event: e)
+
+pub fn test_gc_events_bad_storage() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let invalid=gc_events_codec(src: b"\x00\x00\x00\x00\x01\x00\x00\x00\xff", slots: true, edit dst: dst.as_mut_slice())
+	if invalid.status!=3 or invalid.at!=4 or invalid.length!=0: return false
+	let bad=gc_events_codec(src: b"\x07\x00\x00\x00", slots: false, edit dst: dst.as_mut_slice())
+	if bad.status!=7 or bad.at!=0 or bad.length!=0: return false
+	let short=gc_events_codec(src: b"\x07\x00\x00\x00", slots: true, edit dst: dst.as_mut_slice())
+	if short.status!=1 or short.at!=4: return false
+	let extra=gc_events_codec(src: b"\x04\x00\x00\x00\x00\x00\x00\x00?", slots: true, edit dst: dst.as_mut_slice())
+	return extra.status==8 and extra.at==8 and extra.length==0
+
+fn gc_events_dev_case(topic: Slice[u8], tag, code: u32) -> bool:
+	return gc_development_capsule_input(tag:, topic:, delivery: true)==code
+
+fn gc_events_press_case(presses, done: Slice[u8], player: u8, tick: u64, ticks, expect: u32) -> bool:
+	return gc_player_input_pressed_within(presses:, consumed: done, player:, name: b"jump", now: tick, ticks:)==expect
+
+fn gc_events_dev_command(name, topic, payload, event: Slice[u8], tick: u64) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gc_development_topic(name:, edit dst: dst.as_mut_slice())
+	if not gc_events_test_bytes(got: dst.as_slice(), want: topic, n:): return false
+	let m=gc_development_event(tick:, name:, payload:, edit dst: dst.as_mut_slice())
+	if not gc_events_test_bytes(got: dst.as_slice(), want: event, n: m): return false
+	if not gc_input_development(topic:, name:): return false
+	if gc_input_development(topic:, name: b""): return false
+	return gc_development_capsule_input(tag: 5, topic:, delivery: false)==761
+
+fn gc_events_test_tag(src, name: Slice[u8]) -> bool:
+	let tag=src.read_u32_le(0)
+	if gc_events_kind_write(name:, slots: false)!=tag: return false
+	if not gc_events_kind_is(tag:, name:, slots: false): return false
+	return not gc_events_kind_is(tag: tag+1, name:, slots: true)
+
+pub fn test_gc_events_bad_tag() -> bool:
+	if gc_events_kind_write(name: b"Contact", slots: false)!=GC_EVENTS_BAD: return false
+	if not gc_events_kind_is(tag: 7, name: b"Contact", slots: true): return false
+	return not gc_events_kind_is(tag: GC_EVENTS_BAD, name: b"Unknown", slots: false)
+
+fn gc_events_test_trim(src, want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let res=gc_events_anchors(src:, slots: true, edit dst: dst.as_mut_slice())
+	if res.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want:, n: res.length): return false
+	// A destination one byte short of the canonical form refuses it whole.
+	for cap in 0..<want.len:
+		let short=gc_events_anchors(src:, slots: true, edit dst: dst.as_mut_slice().take_mut(cap))
+		if short.status!=9 or short.at!=src.len or short.length!=0: return false
+	return true
+
+// One table of corpus.rs: per case the input, the option, Rust's status,
+// offset and unknown tag, the canonical bytes and the cancelled pointer.
+fn gc_events_corpus_codec(t: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var p: u32=0
+	var cases: u32=0
+	while p<t.len:
+		let n=t.read_u32_le(p)
+		let src=t.tail(p+4).take(n)
+		p+=4+n
+		let slots=t[p]!=0
+		let status=t.read_u32_le(p+1)
+		let at=t.read_u32_le(p+5)
+		let tag=t.read_u32_le(p+9)
+		let m=t.read_u32_le(p+13)
+		let canon=t.tail(p+17).take(m)
+		p+=17+m
+		let c=t.read_u32_le(p)
+		let cancel=t.tail(p+4).take(c)
+		p+=4+c
+		cases+=1
+		let res=gc_events_codec(src:, slots:, edit dst: dst.as_mut_slice())
+		let sample=gc_input_kind_pointer_sample(src:, slots:)
+		let k=gc_input_kind_cancelled_pointer(src:, slots:, edit dst: dst.as_mut_slice())
+		if status==0:
+			if k!=c or not gd_match(src: dst.as_slice(), pat: cancel, at: 0): return false
+			if (c==0)!=(sample==4294967295): return false
+			if c!=0 and sample!=4 and sample!=8: return false
+			if c!=0:
+				// A destination one byte short takes nothing, not even the phase.
+				for i in 0..<c: dst[i]=170
+				if gc_input_kind_cancelled_pointer(src:, slots:, edit dst: dst.as_mut_slice().take_mut(c-1))!=4294967295: return false
+				for i in 0..<c:
+					if dst[i]!=170: return false
+			let again=gc_events_codec(src:, slots:, edit dst: dst.as_mut_slice())
+			if again.status!=0 or again.at!=n or not gc_events_test_bytes(got: dst.as_slice(), want: canon, n: again.length): return false
+			if m!=0:
+				let short=gc_events_codec(src:, slots:, edit dst: dst.as_mut_slice().take_mut(m-1))
+				if short.status!=9 or short.at!=n or short.length!=0: return false
+		else:
+			if res.status!=status or res.length!=0 or k!=0 or sample!=4294967295: return false
+			if at==4294967295:
+				if res.at>n or n-res.at<4 or src.read_u32_le(res.at)!=tag: return false
+			else:
+				if res.at!=at: return false
+	return cases>0

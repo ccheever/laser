@@ -1,0 +1,531 @@
+# Android hybrid research
+
+## Field traits
+
+The first graph imports AhDecodedFieldHints from the frozen sibling
+declarations. Both targets build directly. Lean approved 10 of 10 sites
+on each. The 87 vectors combine the unit case, walking bits, field
+boundaries and a deterministic generator. All three K execution modes
+agreed on the packed word and every unpacked field. A short destination
+retains a sentinel. No host work occurs during packing. The unpacker
+writes nine caller-owned words. At that checkpoint Rust still owned the other
+field operations.
+
+For the baseline use the same million argument tuples in both optimized
+packers, sum the output words and alternate execution order. Report raw
+elapsed nanoseconds and heap allocations after a warm-up, without claiming
+whole-session speed. Keep Rust in place.
+
+[Raw pairs](oracle/bench.tsv) use that rule, with K called through the
+generated ABI. Median time per million packs was 5.096 ms for Rust and
+14.409 ms for K on the shared Linux host. The Rust allocator counted
+zero bytes in each loop. The K packer uses only scalars and the ABI
+output word. The counter cannot see allocations made outside Rust.
+The host was busy and the comparison includes the ABI. This baseline
+does not qualify adoption. The first attempt to run the test-profile
+binary gave `debug/examples/compare: No such file or directory`. The
+measurement uses the dev example with exact-android optimized at 3.
+
+## Strict UTF-16
+
+The decoder accepts little-endian pairs and stages a complete size and
+validity pass before calling base_encode_scalar from base 006. An invalid
+stream and a short output leave the entire loan untouched. Sixteen-bit
+code units use byte pairs since K has no u16 slice. The two passes
+avoid allocating an extra copy. Native, forced checks, Pilot and wasm32
+agree on the 85 additional cases, including all samples in jni_measure.
+The combined graph retained 51 runtime checks out of 132. An entry
+consisting of unused imports failed with LSR0202. The archive joins
+leaf bodies and still imports records and base text. Standalone replay
+exercises the original sibling graph. See the lead blocker log.
+
+The ad hoc flags exact_native, exact_canvas_images and exact_dynamic_colours
+omitted prerequisite selections. Cargo reported
+
+```text
+error[E0425]: cannot find type `Entry` in this scope
+```
+at scene/src/entry_index.rs:58
+and `could not compile exact-scene (lib) due to 167 previous errors`.
+Use the complete android-hybrid-images unit selection. A separate direct
+rustc experiment gave E0463 for exact_android. Cargo examples resolve
+the pinned dependencies and are used for all reported results.
+
+## Scene row projection
+
+The scene port has neither a FieldHints catalogue nor the typed
+Snapshot::row implementation. The local ah_fields_row uses a binary
+search on a sorted loan of eleven-word records. The adapter lends the
+entire table, leaving lookup and absence to K. Use the scene provider
+when available. The unchanged scene/bytes.lsrk supplies the private
+little-endian writer by a scratch join. Its types file is vendored
+unchanged. The delta group now supplies the shared colour rotation
+ah_delta_rgba_to_argb. The probe covered actual search, decimal,
+captured-submit and reveal/conceal plans plus a recoloured scene
+through Producer::walked. Rust still constructs the scene and owns the
+unported Session. Projecting the whole table per node in the adapter
+can cost quadratic work per frame. A production integration should
+lend a single retained row array per revision.
+
+## Reconciliation
+
+The field owns four independent buffers. Empty pending text needs its
+own presence flag. A copied header lets K postpone publishing the
+saturating post decrement and the composing/queued flags until after
+checking every affected loan. The adapter maps those prefixes to the
+public Rust strings. It currently copies and validates the old strings
+on each step. The native generator additionally carries the buffers
+across a million steps, comparing the entire visible state at each one.
+An all-ones count refuses increment and retains the old contents. This
+is a K ABI refusal outside the nonoverflowing Rust counter domain.
+
+The first UTF-16 sweep had 12 survivors among 100 edits. Some mistakes
+were masked by errors from the scalar emitter. Prefixing boundary scalars
+with ASCII exposes a partial write on a one-byte-short destination.
+A zero-sized output on malformed input checks error precedence. Repeated
+with these vectors, 102 of 108 edits failed. The remaining six are
+equivalent on valid loans and listed in mutation-survivors.tsv.
+
+## Selection and integration
+
+The stock image unit in loop/tables/units/android-hybrid-images.toml ran
+39 library tests and failed one of six fields_1246 cases at line 468.
+The Shop fixture returned the following boot errors in succession.
+
+```
+plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid
+Android app-owned operations require exact_local_calls
+```
+
+The second failure was in the harvest after enabling native views alone.
+Shop imports local/item-code and local/item-entry. The package now gets
+the two additional cfgs and app-modules selected by android/hybrid/build.sh
+lines 329–340. The scratch build script announces them for both the
+unmodified library and the adapter. The Rust source, plans and all tests
+remain identical between those selections except for replacing the field
+implementation in the adapter run. The reference then passed 41 library
+and six fields_1246 cases. The first integrated corpus had 95 frame encodings, 99
+UTF-16 streams, 87 trait pairs and 377 transitions. The native stress
+runner compares a million inputs in each of the latter three categories.
+Its memory counter measures Rust allocator traffic only.
+
+## Adapter check
+
+The full hostless Cargo run passed 178 tests with 12 Android and JVM
+cases ignored by the reference. Eight separate missing-call mutations
+in the scratch adapter each failed a real Rust assertion. All 17 directed
+K faults failed a named replay test. The first 60-edit hints sweep left
+three changes alive. The fixture plans had too few rows to force a
+successful search on the right of the midpoint. A seven-row fixture caught both
+wrong search decisions. A 124-edit repeat showed five survivors,
+including the previous equivalent edit. A ten-row fixture forces a
+bad stride to read beyond the final row. An explicit clear light colour
+and a dark word with odd alpha separate the colour flag from the
+payload and expose dropping the low bit. The first unbounded search
+mutation failed to terminate at m35. The driver now bounds each child
+to 15 seconds of CPU. Such a failure counts as refused in kmutate,
+which also counts compile failures. Directed seeds require a named
+failed test, and each adapter bypass must fail an actual Rust test.
+
+## Timing after integration
+
+[The joined library samples](oracle/bench-final.tsv) used the same
+inputs and order as the first pack comparison. The medians for nine
+pairs were 2.061 ms Rust and 7.000 ms K per million. Both loops again
+recorded zero Rust allocator bytes, and all checksums were 262143508704.
+The roughly 3.4-fold time ratio includes generated ABI overhead. Host
+load varied. The difference between sessions is too noisy to attribute
+to a code change. Keep shipping Rust. This measures neither the cost of
+transferring whole scene tables nor editor string allocation.
+
+## Dependencies and scope
+
+The compiler's shared declarations remove the need to concatenate
+types.lsrk. The graph imports two flat records. The unmodified base
+text file matches snapshots 005 and 006. The two unchanged scene files
+match the merged upstream revision. The field group uses no platform
+float operations. No OS request is needed for this group. See PLAN.md
+for the request, reply and cleanup sequence for writers that need one.
+The only native text access here is borrowed bytes. K cannot use the
+test adapter to satisfy a compile-time Rust call. Constant masks are
+copied from K and the two trait functions are forwarded at runtime.
+
+Cargo's inverse tree at depth one contains only exact-android.
+An Android emulator and SDK are outside this run, and the reference
+keeps twelve platform tests ignored. Two field integration cases
+never exercise a field operation. The hostless suite tests the adapter
+in a largely Rust session. That first field-only run supplies no evidence about the other groups
+or a real downstream package. The joint trial below adds navigation.
+
+## Mechanical mutation results
+
+Each file was exercised with kmutate and the committed replay for that
+behavior. The four final reports contain 577 edits. The 569 refusals
+include compile checks, assertion failures and nontermination stopped
+by a per-process CPU cap. The tool reported no wall timeouts. Its
+nonzero exit on UTF-16 and hints reports eight survivors. The six UTF-16
+changes affect unreachable branches after preflight. The lookup changes
+alter the pivot and compare for equality after equality has returned.
+See [mutation-survivors.tsv](mutation-survivors.tsv) for each argument.
+
+| Source | Tried | Refused | Equivalent |
+|---|---:|---:|---:|
+| [Traits](oracle/traits.tsv) | 107 | 107 | 0 |
+| [UTF-16](oracle/utf16.tsv) | 108 | 102 | 6 |
+| [Frame projection](oracle/hints.tsv) | 114 | 112 | 2 |
+| [Reconciliation](oracle/reconcile.tsv) | 248 | 248 | 0 |
+
+Rerun the whole set with `./check.sh audit`. The usual `./check.sh`
+checks all four reports against current source lines and the exact
+survivor list, and seeds its own directed faults afresh. The archived
+runs used the same module inputs as the final corpus. The first traits
+run predated the other modules. The frame suite grew from 95 to 205
+vectors. UTF-16 and reconciliation each retained their own expanded
+inputs when the frame vectors changed.
+
+## Final differential and boundaries
+
+The 768-vector corpus passed all nine tests under Native -O3, forced
+checks with ASan/UBSan and Pilot, then passed direct wasm32 execution.
+Both Lean builds approved 172 of 252 sites with 80 residual sites.
+With fresh caches and RUST_TREE pointing at a nonexistent path, both
+builds and three-arm replay passed. The two wasm32 binaries were byte
+identical. The external test host ran all 768 cases on the cold binary.
+
+[The native comparison](oracle/compare.rs) also exercises 257 rows
+with gaps and independently generated trait and colour words. Four
+million native comparisons found no difference. Of the million frames
+432,440 carried a field. Of the million UTF-16 inputs 503,163 were
+malformed. The million edit operations returned true 293,533 times.
+The remaining million comparisons covered both packing and unpacking.
+These inputs are deterministic and the timings measure packing alone.
+
+The scratch adapter kept the original inline test module and the 73
+other Rust files byte for byte. Its 178 tests passed with 12 ignored
+again. Bypassing any of the eight forwarding entries failed exactly
+one selected assertion. The operating system, Kotlin host and real
+device are outside that measurement. No independent review is claimed.
+
+The [final evidence](evidence.json) adds six directed probes for a total
+of 23. Every one caused a named three-arm replay failure. All eight
+missing-call probes again failed their selected Rust test.
+
+[The confirmation run](oracle/bench-confirm.tsv) used the same workload
+with Cargo verbose output. Despite the profile-wide dev summary, both
+the exact_android and compare rustc invocations carried `-C opt-level=3`.
+The nine-pair medians were 1.783 ms for Rust and 8.781 ms for K.
+Every pair again had the same checksum and zero Rust allocator bytes.
+
+## Joining the groups
+
+The generated reader in oracle/shared.py accepts each frozen record
+by value. A second sibling imports both the record and that reader.
+It builds the record with a distinct integer for each field. All 31
+passed the three test arms. Native and wasm32 compiled the same graph.
+The four sums independently produced LSR0101 and LSR0203 as imports.
+Joining their consumers in scratch passed all four cases. Private
+scene helpers and the single-library export rule still require joining
+bodies. All original shared names and layouts remain intact.
+
+## Integrated navigation
+
+The lead also owns the navigation group. Both field and entry adapters
+use the same generated library. The integrated run passed the 178
+hostless tests with 12 ignored, plus 12 successes and one ignored in
+the separate Back-to-first-tab configuration. All 15 bypasses triggered
+a real Rust assertion. The additional seven are listed in evidence.json.
+The navigation group keeps separate evidence for its own differential.
+
+The initial combined graph and its rebuild on compiler update 4 each
+had 466 Lean approvals of 785 sites on both targets. The 319 residual
+sites retain their runtime checks. Compared with the original field
+library, this graph also includes the two navigation implementations,
+the private scene entry index and the scene record declarations. The
+release composer takes the placeholder bit directly from the unchanged
+route/project.lsrk file. It includes a single scene byte writer. The
+scene and route providers still compare byte-for-byte after the merge.
+
+## Indexed visit lookup on compiler update 4
+
+The scene provider now supplies the visit index in addition to the
+coverage walk. The navigation group reuses it before each coverage
+pass and selects the last entry for a duplicate key. This corrected a
+difference for repeated visits. The two-target joined graph has 507
+approvals and 345 residual sites out of 852 on each target. Relative
+to the earlier join, the index and its callers added 41 approved
+and 26 runtime-checked sites. The [navigation notes](navigation/research.md)
+give the failed cutpoints and the differential and mutation trials.
+
+The joint check also calls every entry export directly from the
+joined Wasm module. Its memory and imports are checked by the same
+driver as the navigation-only graph. This catches conflicts between
+groups in the release build. Host integration, the missing dependent
+and the two field stand-ins remain the boundaries of this result.
+
+## Effects
+
+The capture reads the loader's resolved requests and the engine's opaque
+capabilities. K chooses whether to publish a preload, owns queue order,
+and returns handle IDs to the lender for dispatch or release. The bridge
+uses Rust Plan and loader calls to obtain those requests. It keeps
+opaque objects alive and performs Ibex promise completion and delivery.
+This does not demonstrate K decoding an application plan or running
+an engine. A pending request can be completed before it has left the
+started queue. A third dispatch state retains such a request until take
+while preventing double completion. The live clock receives monotonic
+nanoseconds on suspend and resume, so the duration is subtracted before
+conversion. A wake is an exchange of numbered operations with engine
+verdicts. K decides pre-drain, early return, retry, pump and retirement.
+Rust still samples Instant and formats verdicts using the engine's Debug.
+
+The pinned comparison accepted 510,797 header inputs and refused 489,203.
+It found 93,538 eligible preloads. Encoding headers and full requests
+also matched a million generated inputs each. The 256 header limit
+comes from the original decoder. Scratch for two spans per pair is
+4,096 bytes. The paired median for 100,000 decodes was 17.64 ms in Rust
+and 41.79 ms via K. Both include owned Vec and string materialization.
+The adapter initializes scratch for every call. No shared-memory or
+Android timing follows from the sample. The 32 edits per file sample
+the space. They do not exhaust it. The check repeats directed edits and
+validates each archived source line. Audit repeats the mechanical runs.
+
+## Session measurement
+
+The fixed measurer and span builder intentionally count different
+units. A supplementary scalar is one character for natural width and
+two UTF-16 code units for the span. Key construction preserves NUL
+bytes and all run boundaries. Releasing the table before the external
+measure call matters because another request can be issued before the
+first returns. The new key is inserted at the current clock on return.
+
+A seeded comparison found a negative-zero width at iteration 41. The
+first clamp let that sign through. On the pinned Rust toolchain the
+second operand wins a zero tie. Explicitly choosing the clamped bound
+fixed both a negative zero offer and a negative zero natural width.
+The shared base 006 ceiling implementation agrees at the wrapping
+threshold and on ratios that overflow to infinity.
+
+The cache uses FNV-1a only to select a chain. The strings costarring
+and liquid hash to the same 32-bit value. Their different lengths and
+bytes exercise the comparison after the hash. The failure of the first
+mutation sample to distinguish these inputs motivated a collision test.
+The format for incremental face delivery also needed a separate face
+count. Missing shaper state preserves the old cursor. An existing shaper
+can report fewer faces than the cursor after invalidation. In that case
+a published removal must store the reduced count.
+
+The separate Rust guard simulation records operations in order,
+including pending exceptions, array reads and deletion of a local
+reference. Eight wake and eight environment scenarios accompany
+forty guarded measurements. The inline-text reference provides 102
+keys. A second observer compares all 32,797 cache calls directly with
+native K, including 12,303 hits, evictions and a forced clock rollover.
+This complements the prefix replay on the other targets. The EXGL
+capture holds 68 deltas. Face keys and glyph-line strings are inputs.
+The outer tail writer does no shaping or interpretation of glyph bytes.
+The three captured stack members use the original plan table, and the
+three environment changes check the shaper clock after reset. The
+session-scoped platform provider has no K implementation under
+text/android at the integration pin. The Tier-2 bridge is partial.
+
+For 100,000 fixed measurements at width cycling from 0 to 129 the
+median elapsed times were 3.98 ms in Rust and 16.84 ms via the K
+entry. Both loops consume the height bits and require equal checksums.
+The host was busy and the nine paired samples vary considerably.
+Fixed measurement has three output words and no cache allocation.
+The cache fixture separately checks that the table remains unallocated
+on a cold session. At first use K borrows 163,856 table bytes plus
+variable length key storage. This is a cost for short sessions.
+The generated ABI comparison also checked a million non-NaN binary32
+inputs against libm 0.2.16 ceilf. The Rust platform implementation
+differed on zero inputs.
+
+## Motion
+
+The upstream Exact Motion graph provides the engine, recognizer, DSL
+and reorder algorithms through its own typed bridge. The Android layer
+uses that graph unchanged. The separate symbol prefix lets both K
+archives supply their own helper sets. The Wasm replay checks the Android
+decisions with borrowed results. The native adapter also calls the K
+engine. Frame and registration sequencing and the historical snapshot
+maps still live in Rust. A complete replacement depends on delta and
+session carrying those maps into the K owner.
+
+The 64-slot frame generated from seed 0x75b3a80712aa355d occupies 1,520
+bytes. Its K scratch loan is 6,080 bytes, including both merge runs.
+Both adapters also allocate the returned descriptor lists and strings.
+For 5,000 decodes per sample the median elapsed time on the shared Linux
+host was 64.89 ms for Rust and 135.87 ms through the K bridge. The nine
+paired elapsed times in nanoseconds were
+
+```
+50851458 108484969
+53200064 145019525
+76830930 167031318
+78883831 190179549
+106692949 196433658
+64886488 135865683
+79923972 129497983
+51696908 131636984
+50219600 111526214
+```
+
+The raw benchmark includes the K descriptor to provider conversion.
+The command is `./motion/check.sh bench`. Signed zeros and infinities
+compare by bits. Floating NaNs compare by class. During capture two
+signaling NaNs became quiet when widened to Rust doubles.
+
+## Dynamic colours and material
+
+The schema image supplies every material and neutral role. The engine
+inset provider supplies border shading. Luminance uses the single
+precision power routine from base 006. An independent native comparison
+uses the Cargo graph's libm 0.2.16. All one million results matched. The
+platform powf path produced 81,866 different luminance words, with at
+most three units in the last place between the floating point results
+on this machine. Both ends of the contrast switch between grey channel
+117 and 118 are exercised.
+
+For 200,000 palette imports per sample the medians were 2.226 ms in
+Rust and 3.535 ms through the generated K ABI. The input and result
+each take 96 bytes. The session lends another 96 bytes when comparing
+a previous palette. Each material record takes five words. A projection
+loans twelve words per ancestor, bounded by the original depth of 256.
+The unoptimized snapshot bridge also retains the original ancestor
+maps, dirty sets and scene accesses. The paired nanosecond samples from
+`./colours/check.sh bench` were
+
+```
+1419000 3426715
+1427373 3842489
+2485692 3404191
+1494103 5077243
+1406692 3381026
+2953504 3504591
+2282917 3608597
+2225581 3614026
+2295996 3534606
+```
+
+## Media
+
+The three wire readers share framing but have different completion
+contracts. EXVD checks every byte of the tail and UTF-8 of each
+source. EXVC accepts additional tails and keeps override order.
+EXTF accepts only four flag combinations, checks finite coordinates
+and supplies the positive zero angle when omitted. Short storage
+and malformed input have separate results. The differential includes
+all truncated prefixes of one sample of each format.
+
+For each encoder the input loan preserves revision events separately
+from the snapshot. Rust supplies a sorted snapshot projection and
+the prior membership, which the session still retains across frames.
+K determines dirty roots, updates membership, traverses children,
+orders overrides and emits the wire. The SVG traversal visits children
+in reverse and keeps the last visit for equal relative sites. The
+sort uses two words per visited row, in addition to the membership,
+visit and stack areas. Copying all projected snapshot keys in the
+adapter is expensive. The delta owner should lend indexed storage
+directly when it replaces those maps.
+
+The icon conversion uses schema symbol resolution and the whole-path
+flag of the SVG provider, with the original split on semicolons.
+Coordinates first round in binary32, then exact-num performs decimal
+formatting on their lossless binary64 widening. A K wrapper around
+base_roundf and Rust using libm agree on finite inputs. The generated
+tests include invalid UTF-8, dangling commas, alternative view boxes,
+multiple commands, flags, exponent overflow, maximum declared counts,
+aliases, controls and absent rows. The href test records fence and
+dialog stops and the result of live URL resolution. The engine is
+still responsible for the call and the session retains its authority.
+
+## Native views
+
+The EXNV decoder preserves the wire sequence. It gathers keys of
+removals and upserts in one loan and uses base_sort32 from snapshot
+006 for an independent permutation. Adjacent equal IDs refuse the
+entire proposal. Ordering the keys adds two u32 words per ID to the
+decoded result storage. Both empty tags and empty property strings
+are legal on input. The writer supplies an empty object only when
+splitting the scene payload. It reports membership change independently
+of byte count, including an empty whole frame.
+
+The scene still supplies the inherited inert bit. The supplemental
+cover test changes a parent independently of a revision and observes
+the actual ordered updates before and after acknowledging them. This
+caught an early return in the adapter that two route tests missed.
+Telemetry from the revision observer includes props-only edits, node
+removals, parent changes and absent rows. The ledger leaves the host
+case partial because the session stores and indexes its keys.
+
+## Media and view baselines on 91ed8193
+
+Nine paired measurements in each group's optimized bench mode gave
+medians of 13.27 ms in Rust and 8.10 ms in K for 100,000 reads of
+a 132-byte EXVC frame. The K reader borrowed a 2,048-byte output
+array. The Rust call built and dropped the owned result. The 200,000
+native map payload splits took 3.58 ms in Rust and 25.50 ms in K.
+Both splitters borrow their input and use no output allocation.
+The K entry checks every UTF-8 byte in the loan. The Rust function
+receives a str with that invariant already established.
+
+## Dialogs
+
+Canonical EXDG bytes give the retained cache a representation with the
+same equality test as the Rust value. This works only on the writer's
+output. An arbitrary decoded input may encode truth using any nonzero
+byte. The reader accepts and normalizes it. The writer emits one.
+Keeping byte counts and word counts separate also distinguishes
+consuming a valid prefix from accepting the entire input.
+
+The native run compared every field, including UTF-8 ranges, stack
+order and consumed bytes. Of a million generated inputs each, 425,090
+whole and 517,097 prefix reads succeeded. Neither comparison disagreed.
+On the 253-byte benchmark the median of nine paired 100,000-read
+samples was 72.97 ms in Rust and 50.24 ms in K. The Rust benchmark
+constructs and drops strings and vectors. K borrows the frame and uses
+a reusable 640-byte descriptor array. The Rust-facing adapter copies
+strings at publication, outside the measured K call.
+
+The first mechanical samples missed capacity checks and the distinction
+between a clean cache and a dirty but equal frame. Direct boundary
+tests exercise exact-fit and one-short buffers, the old image on a
+clean update, a forced identical update and a final empty emission.
+The projection case includes a repeated child, a cycle, an inner
+dialog and two joined fragments. The host still owns storage for the
+session and its engine, including the deferred command queue.
+
+## Scene delta
+
+The harness records argument and result bytes around the individual
+Rust operations before substituting the K writers. The mask replay
+uses requests observed at the entrance to the original mask merger,
+including duplicates. The comparison covers node order, sent-child
+suppression, generation renewal, header order, geometry, paint,
+scrolling, typography, accessibility and motion bytes. The field
+hint encoder shares the delta colour conversion. The mutation
+selection for hints now covers all 114 possible edits.
+
+The integration still needs the full side-table and incremental
+storage contract. See the upstream scene coverage rows for read,
+revision and snapshot. The adapter gathers the sorted tree from
+the Rust scene and session, and calls the existing invalidation
+walks. Delta's mask merge and byte sections run in K. The VM test
+of the canvas verifies the opaque cover and routed cover against
+the resulting bytes, including the negative controls. Its separate
+Kotlin build runs with the SDK selection in the root JVM mode.
+
+Skipping paint did not make the dark mode test fail. The test
+compares buffers whose text bytes also change. The replacement
+control decodes the wire sections in the accessibility regression,
+so it detects the missing paint bytes. The first mechanical run
+also missed revision destination checks, short headers and a
+four-byte empty child list. Dedicated buffer cases exercise them.
+
+Nine paired samples of 200,000 writes of a 39-byte UTF-8 string
+give medians of 8.06 ns per call for Rust and 45.16 ns for K via
+the generated ABI. The samples vary considerably under load.
+The output occupies 43 bytes. Each side reuses 256 bytes with
+no allocation during a write. K writes the four-byte length and
+then copies the bytes in a loop. The raw sample in
+`delta/oracle/bench.tsv` records whole batches in nanoseconds.

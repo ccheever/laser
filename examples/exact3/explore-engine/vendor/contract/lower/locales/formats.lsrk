@@ -1,0 +1,140 @@
+// Locale index rows contain name and field-vector offsets into the pool.
+// Each field is absent (0), an item list or an index patch (high bit set).
+fn cl_locales_fold(c: u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn cl_locales_cmp(tag: Slice[u8], slot: u32) -> i32:
+  facets no_gc, fuel
+  let at=CL_LOCALES_INDEX.read_u32_le(slot*8)
+  let n=CL_LOCALES_POOL.read_u32_le(at)
+  for i in 0..<tag.len:
+    if i>=n: return 1
+    let a=cl_locales_fold(tag[i])
+    let b=cl_locales_fold(CL_LOCALES_POOL[at+4+i])
+    if a<b: return -1
+    if a>b: return 1
+  if tag.len<n: return -1
+  return 0
+
+fn cl_locales_lookup(tag: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=CL_LOCALES_INDEX.len/8
+  while lo<hi:
+    let m=lo+(hi-lo)/2
+    let order=cl_locales_cmp(tag:, slot: m)
+    if order==0: return CL_LOCALES_INDEX.read_u32_le(m*8+4)
+    if order<0:
+      hi=m
+    else:
+      lo=m+1
+  return 0
+
+// Collect matching ancestors from most to least specific. No data tag has
+// more than two hyphens. The original tag may have arbitrarily many.
+fn cl_locales_chain(tag: Slice[u8], edit parents: FixedArray[u32,3]) -> u32:
+  facets no_gc, fuel
+  var used: u32=0
+  var n=tag.len
+  for i in 0..<tag.len:
+    if tag.len-i>=3 and tag.eq_at(i,b"-u-"):
+      n=i
+      break
+  while n>0:
+    if n<=11:
+      let slot=cl_locales_lookup(tag.take(n))
+      if slot!=0:
+        parents[used]=slot
+        used+=1
+    while n>0:
+      n-=1
+      if tag[n]==45: break
+  if used!=0: return used
+  parents[0]=cl_locales_lookup(b"en")
+  return 1
+
+fn cl_locales_item(fields: FixedArray[u32,3], depth, index: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<depth:
+    let p=fields[i]
+    if p==0: continue
+    let count=CL_LOCALES_POOL.read_u32_le(p)
+    if count<0x80000000: return CL_LOCALES_POOL.read_u32_le(p+4+4*index)
+    let n=count&0x7fffffff
+    for j in 0..<n:
+      let pair=p+4+j*8
+      if CL_LOCALES_POOL.read_u32_le(pair)==index: return CL_LOCALES_POOL.read_u32_le(pair+4)
+  return 0
+
+fn cl_locales_join(item, at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let parts=CL_LOCALES_POOL.read_u32_le(item)
+  var p=at
+  for i in 0..<parts:
+    if i!=0:
+      if p==dst.len: return CL_NONE
+      dst[p]=29
+      p+=1
+    let offset=CL_LOCALES_POOL.read_u32_le(item+4+4*i)
+    let n=CL_LOCALES_POOL.read_u32_le(offset)
+    if n>dst.len-p: return CL_NONE
+    for j in 0..<n:
+      dst[p+j]=CL_LOCALES_POOL[offset+4+j]
+    p+=n
+  return p
+
+@export_abi
+pub fn cl_formats_record(tag: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(tag): return CL_NONE
+  var parents: FixedArray[u32,3]=fixed_new()
+  let depth=cl_locales_chain(tag:, edit parents:)
+  var fields: FixedArray[u32,3]=fixed_new()
+  var p: u32=0
+  for k in 0..<38:
+    if k!=0:
+      if p==dst.len: return CL_NONE
+      dst[p]=30
+      p+=1
+    var items: u32=0
+    for i in 0..<depth:
+      let field=CL_LOCALES_POOL.read_u32_le(parents[i]+4*k)
+      fields[i]=field
+      if field!=0:
+        let count=CL_LOCALES_POOL.read_u32_le(field)
+        if count<0x80000000:
+          items=count
+          break
+    for j in 0..<items:
+      if j!=0:
+        if p==dst.len: return CL_NONE
+        dst[p]=31
+        p+=1
+      let item=cl_locales_item(fields:, depth:, index: j)
+      p=cl_locales_join(item:, at: p, edit dst:)
+      if p==CL_NONE: return CL_NONE
+  return p
+
+// One exclusive end per table. Result 0 suppresses the unpublished batch.
+@export_abi
+pub fn cl_formats_records(tags: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], edit offsets: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if offsets.len<ends.len: return CL_NONE
+  var en: FixedArray[u8,4096]=fixed_new()
+  let size=cl_formats_record(tag: b"en", edit dst: en.as_mut_slice())
+  var start: u32=0
+  var p: u32=0
+  var different=false
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>tags.len: return CL_NONE
+    let n=cl_formats_record(tag: tags.tail(start).take(end-start), edit dst: dst.tail_mut(p))
+    if n==CL_NONE: return CL_NONE
+    if n!=size or not dst.eq_at(p,en.as_slice().take(size)): different=true
+    p+=n
+    offsets[i]=p
+    start=end
+  if start!=tags.len: return CL_NONE
+  if different: return p
+  return 0

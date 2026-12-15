@@ -11,11 +11,9 @@ No heap is involved. One three-arm test and Wasm passed. Lean approved
 21 of 26 sites in this slice. Replacing the eight-pixel block with seven
 failed all arms. The generated Rust interface returns a Result per call.
 
-Plan for baseline after correctness checks: alternate release builds of
-the Rust and K implementations on identical repeated recorded-frame
-decodes, including output inspection. Record raw elapsed times, median
-paired change, same-program noise and peak process RSS. This tests a
-codec boundary only. It cannot establish integrated replacement parity.
+Measurement rule under the revised lane instructions. Run one named
+workload once. Use raw alternating release samples and a paired median
+summary. No shipping decision follows from this measurement.
 
 [observed] Lifecycle uses five independent bits and compares positive finite
 scales as unsigned IEEE payloads. Of 30,000 seeded events across three starting
@@ -36,3 +34,183 @@ The first harness expected 83 native reply examples, got status 0
 instead of 12 at ordinal 83, then counted the extra three surface values
 and verified all 86. Bytes currently occupy one word each internally.
 This simplifies shared traversal at a large memory cost.
+
+[observed] Revised evidence ladder after merge ede7efbc. Input probes in a
+disposable build record calls and committed base frames. A separate binary
+links the stock debug library, deduplicates inputs, checks the whole and
+cached answers and records expected bytes. The disposable build adds a
+field to one manually constructed private test view. It is not integrated
+evidence. The initial set contains 63,595 distinct vectors. The first
+300 passed all three arms. Pilot uses a fresh fuel allowance per entry.
+
+[observed] Validation stages hash entries separately from committed
+entries. The maps own numeric indices into the same allocation as the
+frame. This avoids cloning the base on validation and charges zero entries
+for an empty frame. The first native replay of all 63,595 distinct vectors
+matched including counts, command indices and complete reasons. The
+43,106 non-validation vectors passed the three arms. Repeated generated
+scenes can share one committed prefix in a Pilot entry because each
+candidate is cancelled or refused before the next. Full independent
+prefixes are used in native replay.
+
+## Final differential and integration results
+
+[observed] The pin changed from af0e038d to dc92ac9b. The update permits
+flat sibling integer records. This crate passes private records to local
+helpers and joined tests. Wake and request records also contain booleans.
+There were no duplicate record declarations or joins removable with this
+update. The fixed build order remains in sources.order.
+
+[observed] No Cargo dependencies. Local support includes gd_alloc for
+word loans, gd_map and gd_find for chained integer key maps, gd_dec for
+decimal refusal fields, gd_utf8 over word-backed bytes, gd_checksum for
+FNV-1a, raw IEEE predicates and hexadecimal case output. The base directory
+at this merge has no numbered snapshot covering these interfaces. No
+dependency on a missing Exact3 port. The oracle uses the pinned wgpu and
+ring fixtures. The web fixture is an existing dependent.
+
+[observed] 135,627 input rows produced 63,595 distinct vectors. The second
+capture produced the same SHA-256 for both vectors and the case index.
+The latter identifies test names, vector kinds and deduplicated IDs. The
+probes cover codec, lifecycle and validation boundaries. Private tag and
+index cases, wake operations, recorder progress, hand-built validation
+state and the named refusal corpus have additional direct or integrated
+checks. The capture workspace adds test instrumentation. Stock reference
+answers come from the separate unmodified build. No generated input probe
+is part of the integrated crate.
+
+The optimized native, separately compiled forced-check ASan/UBSan and
+Wasm replays matched all vectors and 96 sessions. Three-build laser test
+covered 43,106 codec, format and transition vectors, 559 regular validation
+vectors and 19,914 generated scenes. All 96 sessions and three generated
+outputs also passed. A first generated browser test reported
+"FAIL test_gd_generated_3: pilot=Ok(0)" and 13/14. Its 1,024-byte temporary
+could not hold a 2,308-byte frame. Changing the loan to 4,096 passed 14/14.
+The test groups share 11 direct tests. Count them once. Twelve source
+mutations failed direct parity tests. Sixteen more built and produced
+a concrete mismatch in native vector, session or file replay. Evidence
+lists each first mismatch. A compiler failure earns no mutation credit.
+
+[observed, superseded by the audit round below] Before the audit, at
+compiler dc92ac9b, the complete runner exited nonzero. Its output:
+
+```
+laser test timed out on vector 37209
+large 0 []
+63579/63595 three-arm vectors, 28 mutations refused
+Incomplete three-arm replay. See evidence.json and lane BLOCKERS.md.
+```
+
+The first 2,000-pair draw trace ran silently for 600 seconds with a
+32,768-word loan. The check stops this batch after a timeout. The other
+15 inputs involve large retained tables or indexed layouts. They remain
+unproven on Pilot. The first attempt with 500,000 words was stopped after
+141 seconds to reduce transient storage. A minimal 2,000-call mutable-loan
+test took 10,048.81 ms. Pilot clones argument values. This is a plausible
+cost driver. The test driver did not identify the active phase. See
+the reproducer in lane BLOCKERS.md. Successful and timeout records are
+separate. No pass credit was assigned to a timeout.
+
+[observed, pre-audit] Lean approved 1,183 of 2,663 CheckIr sites with 1,480 residual.
+There are no entry postcondition claims. The JSON expression stack now
+guards its loop bound. Two oracle-only loops still report
+LEAN_CUTPOINT_FAIL for p <= data.len in gd_replay and gd_sessions.
+The trusted packets come from the oracle. Bounds checks remain active.
+The forced native build reported elided=0 and emitted=1926.
+
+[observed] The stock 94 tests and the adapted 94 tests passed. The two
+exact-gpu-web-fixture tests passed against the adapted crate. Two extra
+native callback traces agreed including visited entries, exact refusal
+text, UTF-8 and command order. File tests forced an error at each of
+three writes and at process exit and compared the resulting files to
+the original Rust binary in a disposable tree. The fifth trace succeeded.
+Bun independently checked the real reader. Cancellation has no separate
+Rust status. Private tests check the K terminal state at each boundary.
+
+[limits] K owns all transaction maps, counters, error text and queue
+links. A descriptor commit can retain an entire frame and its temporary
+indexes. Retirements, removed attachments and drained reply records
+remain in the allocation until reset or session drop. Validation without
+changes and cancellations rewind the cursor. Byte runs use four bytes per
+payload byte before headers. No assertion of matching Rust peak memory.
+Standalone integration imports the Rust base and projects metadata back
+through BTreeMap. The K visited counter excludes this adapter cost.
+Mutex serialization gives an exclusive K wake loan and leaves interrupt
+and unpark to the host. The pacing tests do not establish atomic ordering
+equivalence. In the adapter the Rust fault branches intentionally stay in
+the original language. A private draw fixture loads its deliberately
+inconsistent index and pass separately before calling the K draw check.
+
+## Audit round (2026-12-15)
+
+[observed] An independent audit (lane AUDIT.md) found seven issues;
+AUDIT-RESPONSE.md answers each. The final `./check.sh` at compiler
+91ed8193, rustc 1.100.1 and reference fa6a2bcc exited 0:
+
+```
+63947/63947 whole three-arm vectors, 41 mutations refused
+16 full-size large Pilot jobs passed
+```
+
+- 94 stock Rust tests passed, and 95 in the capture build. 135,992
+  trace rows gave 63,947 distinct vectors (the first 63,595 unchanged;
+  352 boundary vectors appended). Native, forced ASan/UBSan, Wasm and
+  three-arm replay each matched all 63,947: 43,122 codec, lifecycle and
+  format vectors, 895 regular validation vectors, 19,914 scenes and 16
+  large traces, each run whole as its own Pilot job (20 to 51 s each at
+  load average about 220).
+- Direct tests: 61/61 (device), 64/64 (browser) and 62/62 (session) on
+  three arms, with `--pilot-fuel 60000000`; 61 in Wasm. 96 recorder
+  sessions, 5 file traces, 109 public refusal paths each with a vector
+  plus 2 private ones tested directly, and 41 seeded mutations refused.
+- 50,000 refused and polled submissions in 16 MiB retained 0 words.
+  300 interleaved submissions with 6 storage retries retained exactly
+  what the 60 accepted frames alone retain.
+- The adapter ran the 94 unmodified device tests and the 2
+  exact-gpu-web-fixture tests against K, plus 2 native callback traces.
+- Lean approved 1,958 of 3,737 CheckIr sites, 1,779 residual. The
+  forced native build reported elided=865, emitted=1,779.
+- kmutate: five samples of 40 faults per file (seeds 1 and 2 on all 19
+  K files, seeds 3 to 5 on the core files). Every survivor has a
+  refusing vector or test, checked by rerunning that single mutant, or
+  a row in mutation-survivors.tsv (53 rows). On the final sources seed 5
+  found 10 survivors without an earlier witness or row among 440 faults,
+  so unsampled survivors remain. One was a real gap: an always-true
+  clear-colour guard read the word after a `ColorLoad::Load` cell.
+
+[observed] K changes made in this round. `gd_encode` refuses an image
+of exactly `gd_start` words. Before the change it read header words as
+a tree. The recorder reply queue now lives at the high end of the loan
+and is released by a successful poll. Rust's crate-private native
+example sets (851 commands, 86 replies, 82 browser replies) are now
+compared byte for byte with `gd_example`. Before that, K's native
+examples had no Rust comparison.
+
+[inferred] The large-trace cost that blocked Pilot at dc92ac9b was gone
+by 9d7587d8. The harness changed at the same time, so this round does
+not attribute the improvement to the compiler.
+
+## Single baseline run
+
+[observed] ./check.sh bench ran once. Each sample decodes all 827
+browser recordings 32 times and consumes the command and byte counts.
+Both paths produced 105,856. Rust uses stock owned values, K reuses
+a loan of 16,384 words and returns an indexed tree. Corpus creation
+is outside the timer. Both use optimized native code. This comparison
+includes FFI and different storage layouts. It excludes Rust projection
+of the K tree, so the timings cannot predict adapter performance.
+
+| Round | First | Rust ns | K ns |
+|---|---|---:|---:|
+| 0 | Rust | 5035002 | 8485736 |
+| 1 | K | 5049673 | 8470694 |
+| 2 | Rust | 5013829 | 8354549 |
+| 3 | K | 5006308 | 8354789 |
+| 4 | Rust | 5003474 | 8361440 |
+
+The median times were 5,013,829 and 8,361,440 ns per 26,464 decodes.
+K took about 67% longer. The joint process peak RSS was 2,304 KiB.
+The joint peak cannot identify either implementation's separate RSS.
+This run has no dedicated noise control or uncertainty estimate. Retain
+shipping Rust. The largest costs to investigate are traversal through
+schema tables, per-byte word storage, and the standalone adapter copies.

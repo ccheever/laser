@@ -1,0 +1,317 @@
+// Text handles point into a validated pool. Missing fields become empty
+// slices for the schema rule. Presence is independent of byte length.
+fn ce_native_span(pool: Slice[u8],h: u32) -> CeSpan:
+	if h<2: return CeSpan(first:0,count:0)
+	return CeSpan(first:h+4,count:pool.read_u32_le(h))
+
+@export_abi
+pub fn ce_navigation_extract(a: Slice[u32],pool: Slice[u8],edit update: Slice[u32],edit symbol: Slice[u8]) -> u32:
+	if a.len<20 or a[1]>=38: return 2
+	if update.len<32: return 1
+	for j in 2..<20:
+		if j==3 or (j>=9 and j<=12): continue
+		if not ce_native_valid(pool:,h:a[j]): return 2
+	let role=ce_native_span(pool:,h:a[2])
+	let ctrl=ce_native_span(pool:,h:a[4])
+	let tag=ce_native_span(pool:,h:a[5])
+	let bar=ce_native_span(pool:,h:a[8])
+	var flags=sc_flag(on:a[2]>=2,mask:1)|sc_flag(on:a[6]>=2,mask:8)|sc_flag(on:a[7]!=0,mask:16)
+	flags=flags|sc_flag(on:a[9]!=0,mask:32)|sc_flag(on:(a[10]&11)==10,mask:64)
+	flags=flags|sc_flag(on:a[11]!=0,mask:128)|sc_flag(on:a[12]!=0,mask:256)
+	if ce_native_full(pool:,h:a[13]) or ce_native_full(pool:,h:a[14]): flags=flags|512
+	let facts=sc_facts(node:a[1],present:flags,level:as_i64(a[3]),role:pool.tail(role.first).take(role.count),kind:pool.tail(ctrl.first).take(ctrl.count),tag:pool.tail(tag.first).take(tag.count),id:b"",bar:pool.tail(bar.first).take(bar.count),back:b"")
+	var mode: u32=0
+	if a[8]>=2:
+		if ce_native_word(pool:,h:a[8],s:b"none"): mode=1
+		else if ce_native_word(pool:,h:a[8],s:b"transparent"): mode=2
+		else if not ce_native_word(pool:,h:a[8],s:b"auto"): return 5
+	let image=ce_native_span(pool:,h:a[19])
+	var size: u32=0
+	if image.count>=7 and pool.eq_at(image.first,b"symbol:"):
+		size=sc_symbol(s:pool.tail(image.first+7).take(image.count-7),platform:0,op:0,edit dst:symbol)
+		if size>=SC_SHORT: return 1
+	for i in 0..<32: update[i]=0
+	update[0]=a[0]
+	update[3]=facts
+	update[4]=sc_flag(on:a[1]==3 or a[1]==4,mask:1)
+	update[7]=a[15]
+	update[8]=a[11]
+	update[9]=size
+	if a[16]>=2 or a[8]>=2 or a[17]>=2:
+		update[10]=1
+		update[11]=mode
+		let key=ce_native_span(pool:,h:a[16])
+		var value: FixedArray[u64,1]=fixed_new()
+		if base_integer(s:pool.tail(key.first).take(key.count),is_signed:false,edit dst:value.as_mut_slice())==0:
+			update[12]=1
+			update[13]=as_u32(value[0]>>32)
+			update[14]=as_u32(value[0]&0xffffffff)
+		update[15]=a[18]
+		update[16]=a[17]
+	return 0
+
+// Updates install the whole record. The table owns name and route
+// membership as columns, so replacement cannot leave a stale reverse key.
+fn ce_native_apply(edit r: Slice[u32],slot: u32,update: Slice[u32],replace: bool) -> bool:
+	if slot==0 or not ce_native_slot(r:,i:slot) or r.len-slot<32 or update.len<32: return false
+	if r[slot]!=0 and r[slot]!=update[0]: return false
+	for j in 0..<32:
+		if not replace and (j==5 or j==6): continue
+		r[slot+j]=update[j]
+	return true
+
+fn ce_native_remove(edit r: Slice[u32],slot,node: u32) -> bool:
+	if slot==0 or not ce_native_slot(r:,i:slot) or r.len-slot<32 or r[slot]!=node: return false
+	for j in 0..<32: r[slot+j]=0
+	return true
+
+fn ce_native_back_name(r: Slice[u32],pool: Slice[u8],root: u32) -> u32:
+	if ce_native_full(pool:,h:r[root+15]): return r[root+15]
+	var i=r[root+1]
+	let count=r.len/32
+	for k in 0..<count:
+		if i==0: break
+		if ce_native_full(pool:,h:r[i+17]): return r[i+17]
+		i=r[i+1]
+	return 0
+
+fn ce_native_under(r: Slice[u32],i,root: u32) -> bool:
+	var at=i
+	let count=r.len/32
+	for k in 0..<count:
+		if at==0 or r[at+2]==0: return false
+		if at==root: return true
+		at=r[at+1]
+	return false
+
+fn ce_native_scroll(r: Slice[u32],pool: Slice[u8],root: u32) -> u64:
+	let name=r[root+16]
+	if name<2: return 0
+	var found: u32=0
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		if ce_native_same(pool:,a:r[i+7],b:name) and ce_native_under(r:,i:,root:):
+			if found!=0: return ce_native_error(tag:10,detail:name)
+			found=i
+	if found!=0 and r[found+4]==0: return ce_native_error(tag:11,detail:name)
+	return as_u64(r[found])<<32
+
+fn ce_native_search(r,e: Slice[u32],pool: Slice[u8],root,header,field: u32) -> u32:
+	if r[field+2]==0 or not ce_native_word(pool:,h:r[field+21],s:b"detail"): return SC_NONE
+	let name=r[field+22]
+	if not ce_native_full(pool:,h:name): return 0
+	var found: u32=0
+	let end=r[root+5]+r[root+6]
+	for j in r[root+5]..<end:
+		let i=e[j]
+		if i==header or r[i+10]!=0: continue
+		if ce_native_same(pool:,a:r[i+7],b:name):
+			if found!=0: return 0
+			found=i
+	if (r[found+3]&128)!=0: return 0
+	return r[found]
+
+// Stack frames hold the preorder index and the next child to visit.
+fn ce_native_preorder(r,e: Slice[u32],pool: Slice[u8],root,back: u32,edit stack: Slice[u32],edit ids: Slice[u32],edit facts: Slice[u32],edit ends: Slice[u32]) -> u32:
+	facets fuel
+	var depth: u32=0
+	var n: u32=0
+	var next=root
+	while next!=0 or depth!=0:
+		if next!=0:
+			if n>=ids.len or n>=facts.len or n>=ends.len or stack.len-depth<2: return 0
+			ids[n]=next
+			var f=r[next+3]
+			if ce_native_same(pool:,a:r[next+7],b:back): f=f|32
+			facts[n]=f
+			stack[depth]=n
+			stack[depth+1]=0
+			depth+=2
+			n+=1
+		let j=stack[depth-2]
+		let i=ids[j]
+		let child=stack[depth-1]
+		if child<r[i+6]:
+			next=e[r[i+5]+child]
+			stack[depth-1]=child+1
+		else:
+			ends[j]=n
+			depth-=2
+			next=0
+	return n
+
+fn ce_native_bidi(c: u32) -> bool:
+	return (c>=8234 and c<=8238) or (c>=8294 and c<=8297) or c==8206 or c==8207 or c==1564
+
+fn ce_native_space(c: u32) -> bool:
+	return c==32 or c==9 or c==10 or c==13
+
+// Bidi controls survive and are transparent to edge and ZWSP tests.
+fn ce_native_collapse(pool: Slice[u8],h,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let span=ce_native_span(pool:,h:)
+	let s=pool.tail(span.first).take(span.count)
+	var p=pos
+	var prev=SC_NONE
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:,at:i)
+		let c=as_u32(scalar&0xffffffff)
+		if not ce_native_space(c):
+			let next=as_u32(scalar>>32)
+			p=sc_copy(edit dst:,pos:p,s:s.tail(i).take(next-i))
+			if not ce_native_bidi(c): prev=c
+			i=next
+			continue
+		var start=i
+		var newline=false
+		var after=SC_NONE
+		while i<s.len:
+			let value=base_scalar(s:,at:i)
+			let cp=as_u32(value&0xffffffff)
+			if not ce_native_space(cp) and not ce_native_bidi(cp):
+				after=cp
+				break
+			if cp==10 or cp==13: newline=true
+			i=as_u32(value>>32)
+		if prev!=SC_NONE and after!=SC_NONE and not (newline and (prev==8203 or after==8203)):
+			p=sc_byte(edit dst:,pos:p,c:32)
+		while start<i:
+			let item=base_scalar(s:,at:start)
+			let end=as_u32(item>>32)
+			if ce_native_bidi(as_u32(item&0xffffffff)): p=sc_copy(edit dst:,pos:p,s:s.tail(start).take(end-start))
+			start=end
+	return p
+
+fn ce_native_item_spec(r,ids,facts,ends: Slice[u32],pool: Slice[u8],at,pos: u32,edit text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let node=ids[at]
+	var symbol: u32=0
+	var len: u32=0
+	var j=at
+	while j<ends[at]:
+		if (facts[j]&2176)!=0:
+			j=ends[j]
+			continue
+		let i=ids[j]
+		if symbol==0 and ce_native_full(pool:,h:r[i+9]): symbol=r[i+9]
+		if r[i+19]>=2:
+			var p=len
+			if len!=0: p=sc_byte(edit dst:text,pos:len,c:32)
+			let next=ce_native_collapse(pool:,h:r[i+19],pos:p,edit dst:text)
+			if next>=SC_SHORT: return SC_SHORT
+			if next>p: len=next
+		j+=1
+	let sym=ce_native_span(pool:,h:symbol)
+	let end=ce_native_collapse(pool:,h:r[node+20],pos:len,edit dst:text)
+	if end>=SC_SHORT: return SC_SHORT
+	if end==0 and sym.count==0: return pos
+	let n=ce_native_spec(title:text.take(len),symbol:pool.tail(sym.first).take(sym.count),detail:text.tail(len).take(end-len),edit dst:dst.tail_mut(pos))
+	if n>=SC_SHORT: return SC_SHORT
+	return pos+n
+
+fn ce_native_pushed(r: Slice[u32],root: u32,pushed: Slice[u64]) -> bool:
+	if r[root+12]==0: return false
+	let key=(as_u64(r[root+13])<<32)|as_u64(r[root+14])
+	for j in 0..<pushed.len:
+		if pushed[j]==key: return true
+	return false
+
+fn ce_native_back_control(r,ids,facts,ends: Slice[u32],n: u32) -> u32:
+	facets fuel
+	var j: u32=0
+	while j<n:
+		let i=ids[j]
+		if j!=0 and (r[i+10]!=0 or (facts[j]&128)!=0):
+			j=ends[j]
+			continue
+		if (facts[j]&40)==40: return r[i]
+		j+=1
+	return 0
+
+fn ce_native_chrome_item(edit dst: Slice[u32],i,route,header,ordinal,flags,results,first,end: u32) -> bool:
+	dst[i+12]=route
+	dst[i+13]=header
+	dst[i+14]=ordinal
+	dst[i+15]=flags
+	dst[i+16]=results
+	dst[i+17]=first
+	dst[i+18]=end-first
+	return true
+
+fn ce_native_chrome(r,e: Slice[u32],pool: Slice[u8],ids,facts,ends,shape: Slice[u32],n,root: u32,shown,pushed,appkit: bool,edit dst: Slice[u32],edit text: Slice[u8],edit buf: Slice[u8]) -> u32:
+	var pos=dst[0]
+	let bar=sc_bar(none:r[root+11]==1,header:shown,pushed:,back:true)
+	dst[root]=1
+	dst[root+1]=bar
+	dst[root+2]=r[root+11]
+	dst[root+6]=ce_native_back_control(r:,ids:,facts:,ends:,n:)
+	if not shown: return 0
+	let header=ids[shape[0]]
+	dst[root+5]=r[header]
+	if shape[3]==1: dst[root+3]=1
+	if shape[2]!=SC_NONE: dst[root+8]=r[ids[shape[2]]]
+	if shape[1]!=SC_NONE:
+		let h=ids[shape[1]]
+		dst[root+7]=r[h+18]
+		dst[root+9]=pos
+		let end=ce_native_collapse(pool:,h:r[h+19],pos:,edit dst:buf)
+		if end>=SC_SHORT: return 1
+		dst[root+10]=end-pos
+		pos=end
+	dst[0]=pos
+	if r[header]==0 or bar==2: return 0
+	dst[header+11]=1
+	if not appkit and shape[4]!=SC_NONE:
+		let field=ids[shape[4]]
+		var result=ce_native_search(r:,e:,pool:,root:,header:,field:)
+		var flags=r[field+8]<<1
+		if result==SC_NONE: result=0
+		else: flags=flags|4
+		let end=sc_copy(edit dst:buf,pos:,s:b"0:0:0:")
+		if end>=SC_SHORT: return 1
+		let _=ce_native_chrome_item(edit dst:,i:field,route:r[root],header:r[header],ordinal:0,flags:,results:result,first:pos,end:)
+		pos=end
+	for side in 0..<2:
+		let count=shape[7+side]
+		for ordinal in 0..<count:
+			let at=shape[10+side*n+ordinal]
+			let i=ids[at]
+			if (facts[at]&20504)==0: continue
+			let end=ce_native_item_spec(r:,ids:,facts:,ends:,pool:,at:,pos:,edit text:,edit dst:buf)
+			if end>=SC_SHORT: return 1
+			if end==pos: continue
+			let flags=side|(r[i+8]<<1)
+			let _=ce_native_chrome_item(edit dst:,i:,route:r[root],header:r[header],ordinal:,flags:,results:0,first:pos,end:)
+			pos=end
+	dst[0]=pos
+	return 0
+
+@export_abi
+pub fn ce_navigation_publish(r,e: Slice[u32],pool: Slice[u8],pushed: Slice[u64],appkit: bool,edit ids: Slice[u32],edit facts: Slice[u32],edit ends: Slice[u32],edit stack: Slice[u32],edit shape: Slice[u32],edit dst: Slice[u32],edit text: Slice[u8],edit buf: Slice[u8]) -> u64:
+	if not ce_native_validate(r:,e:): return 2
+	let count=r.len/32
+	if dst.len<r.len or ids.len<count or facts.len<count or ends.len<count or stack.len<count*2 or shape.len<count*3+10: return 1
+	for k in 1..<count:
+		let i=k*32
+		if r[i+11]>2: return 2
+		for j in 7..<23:
+			if j==8 or (j>=10 and j<=14) or j==18: continue
+			if not ce_native_valid(pool:,h:r[i+j]): return 2
+	for i in 0..<r.len: dst[i]=0
+	for k in 1..<count:
+		let root=k*32
+		if r[root+10]==0: continue
+		let scroll=ce_native_scroll(r:,pool:,root:)
+		if (scroll&0xffffffff)!=0: return scroll
+		dst[root+4]=as_u32(scroll>>32)
+		let back=ce_native_back_name(r:,pool:,root:)
+		let n=ce_native_preorder(r:,e:,pool:,root:,back:,edit stack:,edit ids:,edit facts:,edit ends:)
+		if n==0: return 2
+		let active=ce_native_pushed(r:,root:,pushed:)
+		let status=sc_header(f:facts.take(n),ends:ends.take(n),root:0,platform:active,filtered:true,edit dst:shape)
+		if status==2: return 2
+		let publish=ce_native_chrome(r:,e:,pool:,ids:,facts:,ends:,shape:,n:,root:,shown:status==1,pushed:active,appkit:,edit dst:,edit text:,edit buf:)
+		if publish!=0: return as_u64(publish)
+	return 0

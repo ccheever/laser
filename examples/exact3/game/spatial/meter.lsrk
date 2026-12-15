@@ -1,0 +1,28 @@
+// Test capability. The key stays in the engine's slot. Operations 0 and
+// 1 request the grid and the meter registrations in order. Work and reset
+// then borrow that slot. The checkpoint is unit and carries no bytes.
+@export_abi
+pub fn game_space_meter(op, slot: u32, edit dst: Slice[u8]) -> SpaceMeter:
+	facets no_gc
+	var step=SpaceMeter(action: 0, slot:, bytes: 0, ok: true)
+	if op==0: step.action=1
+	else if op==1: step.action=2
+	else if op==2:
+		let name: Slice[u8]=b"spatial-test-meter"
+		step.bytes=name.len
+		if dst.len<name.len:
+			step.ok=false
+			return step
+		for i in 0..<name.len:
+			dst[i]=name[i]
+	else if op==3: step.action=3
+	else if op==4 or op==5 or op==6 or op==7: return step
+	else if op==8 or op==9: step.action=4
+	else if op==10 or op==11:
+		if slot==0xffffffff:
+			step.ok=false
+			return step
+		step.action=5
+		if op==11: step.action=6
+	else: step.ok=false
+	return step

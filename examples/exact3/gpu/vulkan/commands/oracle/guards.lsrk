@@ -1,0 +1,15 @@
+pub fn test_short_gv_commands_classify() -> bool:
+	var q: FixedArray[u64, 3]=fixed_new()
+	return gv_commands_classify(edit q: q.as_mut_slice())==1
+
+pub fn test_short_gv_commands_zero() -> bool:
+	var q: FixedArray[u64, 2]=fixed_new()
+	return gv_commands_zero(edit q: q.as_mut_slice())==1
+
+pub fn test_short_gv_commands_viewport() -> bool:
+	var q: FixedArray[u64, 5]=fixed_new()
+	return gv_commands_viewport(edit q: q.as_mut_slice())==1
+
+pub fn test_commands_incomplete() -> bool:
+	var q: FixedArray[u64, 5]=fixed_new()
+	return gv_commands_classify(edit q: q.as_mut_slice())==1

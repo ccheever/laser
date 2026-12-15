@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+property.lsrk	8	1	<	<=	refused	0	for i in 0..<s.len:
+property.lsrk	10	1	c==45 or c==95	false	refused	7	if c==45 or c==95: continue
+property.lsrk	10	1	==	!=	refused	6	if c==45 or c==95: continue
+property.lsrk	10	1	or	and	refused	6	if c==45 or c==95: continue
+property.lsrk	10	1	==	!=	refused	6	if c==45 or c==95: continue
+property.lsrk	11	1	>=	>	SURVIVED	6	if c>=65 and c<=90: c+=32
+property.lsrk	11	1	c>=65 and c<=90	true	refused	6	if c>=65 and c<=90: c+=32
+property.lsrk	11	1	and	or	refused	7	if c>=65 and c<=90: c+=32
+property.lsrk	11	1	c>=65 and c<=90	false	refused	7	if c>=65 and c<=90: c+=32
+property.lsrk	12	1	>=	>	SURVIVED	6	if p>=word.len or word[p]!=c: return false
+property.lsrk	12	1	!=	==	refused	7	if p>=word.len or word[p]!=c: return false
+property.lsrk	12	1	p>=word.len or word[p]!=c	true	refused	7	if p>=word.len or word[p]!=c: return false
+property.lsrk	14	1	==	!=	refused	6	return p==word.len
+property.lsrk	18	1	<	<=	refused	0	for j in 0..<b.len:
+property.lsrk	23	1	<	<=	refused	0	for j in 0..<b.len:
+property.lsrk	26	1	a[i]!=b[j]	false	refused	6	if a[i]!=b[j]: cost+=1
+property.lsrk	26	1	a[i]!=b[j]	true	refused	6	if a[i]!=b[j]: cost+=1
+property.lsrk	27	1	row[j]<cost	true	refused	6	if row[j]<cost: cost=row[j]+1
+property.lsrk	27	1	<	<=	SURVIVED	6	if row[j]<cost: cost=row[j]+1
+property.lsrk	27	1	row[j]<cost	false	refused	6	if row[j]<cost: cost=row[j]+1
+property.lsrk	28	1	above<cost	false	refused	7	if above<cost: cost=above+1
+property.lsrk	37	1	or	and	SURVIVED	7	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	37	1	base_validate(s)!=as_u64(s.len) or near.len<3	false	SURVIVED	6	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	37	1	<	<=	refused	6	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	37	1	base_validate(s)!=as_u64(s.len) or near.len<3	true	refused	6	if base_validate(s)!=as_u64(s.len) or near.len<3: return 258
+property.lsrk	39	1	<	<=	refused	7	while p<ES_STYLES.len:
+property.lsrk	39	1	p<ES_STYLES.len	false	refused	7	while p<ES_STYLES.len:
+property.lsrk	41	1	and	or	refused	6	if n==s.len and base_compare(a: s, b: ES_STYLES.tail(p+2).take(n))==0:
+property.lsrk	41	1	==	!=	refused	7	if n==s.len and base_compare(a: s, b: ES_STYLES.tail(p+2).take(n))==0:
+property.lsrk	41	1	n==s.len and base_compare(a: s, b: ES_STYLES.tail(p+2).take(n))==0	true	refused	6	if n==s.len and base_compare(a: s, b: ES_STYLES.tail(p+2).take(n))==0:
+property.lsrk	45	1	<	<=	refused	7	while p<ES_PROPS.len:
+property.lsrk	47	1	es_folded(s:, word: ES_PROPS.tail(p+1).take(n))	false	refused	6	if es_folded(s:, word: ES_PROPS.tail(p+1).take(n)): return 256
+property.lsrk	47	1	es_folded(s:, word: ES_PROPS.tail(p+1).take(n))	true	refused	6	if es_folded(s:, word: ES_PROPS.tail(p+1).take(n)): return 256
+property.lsrk	50	1	<	<=	refused	0	for j in 0..<3:
+property.lsrk	54	1	<	<=	refused	7	while p<ES_STYLES.len:
+property.lsrk	58	1	<	<=	refused	0	for j in 0..<3:
+property.lsrk	59	1	<	<=	refused	7	if d<best[j]:
+property.lsrk	59	1	d<best[j]	true	refused	6	if d<best[j]:
+property.lsrk	59	1	d<best[j]	false	refused	7	if d<best[j]:
+property.lsrk	61	1	k>j	false	refused	6	while k>j:

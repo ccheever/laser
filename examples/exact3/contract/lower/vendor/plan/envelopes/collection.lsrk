@@ -1,0 +1,132 @@
+fn plan_env_operations(edit dst: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ops=plan_env_field(s:, key: b"operations")
+	let count=plan_env_count(s:, pos: ops, kind: 91)
+	if count==0 or count>256: return false
+	if not plan_env_put(edit dst:, text: b"/// One origin write at an action site.\n#[allow(missing_docs)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n#[repr(u8)]\npub enum Operation {\n"): return false
+	var i=plan_env_first(s:, pos: ops, kind: 91)
+	for n in 0..<count:
+		if not plan_env_put(edit dst:, text: b"    "): return false
+		if not plan_env_ident(edit dst:, s:, pos: i): return false
+		if not plan_env_put(edit dst:, text: b" = "): return false
+		if not plan_env_decimal(edit dst:, n:): return false
+		if not plan_env_put(edit dst:, text: b",\n"): return false
+		i=plan_env_next(s:, pos: i)
+	if not plan_env_put(edit dst:, text: b"}\nimpl Operation {\n    fn read(r: &mut Reader<'_>) -> Result<Self, PlanError> {\n        match r.u8()? {\n"): return false
+	i=plan_env_first(s:, pos: ops, kind: 91)
+	for n in 0..<count:
+		if not plan_env_put(edit dst:, text: b"            "): return false
+		if not plan_env_decimal(edit dst:, n:): return false
+		if not plan_env_put(edit dst:, text: b" => Ok(Self::"): return false
+		if not plan_env_ident(edit dst:, s:, pos: i): return false
+		if not plan_env_put(edit dst:, text: b"),\n"): return false
+		i=plan_env_next(s:, pos: i)
+	return plan_env_put(edit dst:, text: b"            value => Err(PlanError::UnknownEnum { table: \x22collection_sites\x22, field: \x22operation\x22, value }),\n        }\n    }\n}\n")
+
+fn plan_env_emit_u8(edit dst: Arena[u8], prefix: Slice[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	if value>255: return false
+	if not plan_env_put(edit dst:, text: prefix): return false
+	if not plan_env_decimal(edit dst:, n: value): return false
+	return plan_env_put(edit dst:, text: b";\n")
+
+fn plan_env_paging(s: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let frame=plan_env_field(s:, key: b"served_paged_frame")
+	let order=plan_env_order(s:, frame:, body: b"served_envelope:bytes32")
+	let kinds=plan_env_field(s:, key: b"served_paged_kinds")
+	if plan_env_count(s:, pos: kinds, kind: 123)!=2: return false
+	let link=plan_env_integer(s:, pos: plan_env_find(s:, pos: kinds, key: b"link"))
+	let cursor=plan_env_integer(s:, pos: plan_env_find(s:, pos: kinds, key: b"body_cursor"))
+	if link==cursor: return false
+	if not plan_env_put(edit dst:, text: b"/// The digest of a served envelope with paging.\npub const SERVED_PAGED_DIGEST: u64 = "): return false
+	if not plan_env_hex(edit dst:, value: plan_env_digest(s:, mode: 4)): return false
+	if not plan_env_put(edit dst:, text: b"const PAGED_BLOCK_ORDER: [usize; 2] = "): return false
+	if not plan_env_write_order(edit dst:, order:): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b"const PAGED_BODY_CURSOR: u8 = ", value: cursor): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b"const PAGED_LINK: u8 = ", value: link): return false
+	let fields=plan_env_field(s:, key: b"served_paged_part")
+	return plan_env_codec(edit dst:, s:, row: b"Paging", fields:, tail: s.len, declaration: false)
+
+fn plan_env_frame(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let frame=plan_env_field(s:, key: b"frame")
+	let a=plan_env_first(s:, pos: frame, kind: 91)
+	let b=plan_env_next(s:, pos: a)
+	let c=plan_env_next(s:, pos: b)
+	if not plan_schema_is(s:, p: a, text: b"digest:u64"): return false
+	if not plan_schema_is(s:, p: b, text: b"declarations:bytes32"): return false
+	if not plan_schema_is(s:, p: c, text: b"body:bytes32"): return false
+	if plan_env_next(s:, pos: c)!=s.len: return false
+	let prefix=plan_env_field(s:, key: b"declaration_prefix")
+	let d=plan_env_first(s:, pos: prefix, kind: 91)
+	let e=plan_env_next(s:, pos: d)
+	if not plan_schema_is(s:, p: d, text: b"count:u8"): return false
+	if not plan_schema_is(s:, p: e, text: b"name:string"): return false
+	return plan_env_next(s:, pos: e)==s.len
+
+fn plan_env_widths(s: Slice[u8], fields: u32, sites: bool) -> u32:
+	facets no_gc, fuel
+	var i=plan_env_first(s:, pos: fields, kind: 91)
+	var size: u32=0
+	while i<s.len:
+		let c=plan_env_find(s:, pos: i, key: b"codec")
+		var width=plan_env_width(s:, c:)
+		if sites and plan_schema_is(s:, p: c, text: b"operation"): width=1
+		if width==0 or width>PLAN_NONE-size: return PLAN_NONE
+		size+=width
+		i=plan_env_next(s:, pos: i)
+	return size
+
+fn plan_env_core(s: Slice[u8], regions: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not plan_env_frame(s): return false
+	let magic=plan_env_field(s:, key: b"magic")
+	if magic>=s.len or s[magic]!=34: return false
+	if plan_env_string_end(s:, pos: magic)-magic!=6 or plan_schema_is(s:, p: magic, text: b"EXPL"): return false
+	for i in 1..<5:
+		if s[magic+i]>=128: return false
+	let origin=plan_env_number(s:, key: b"origin")
+	let ascending=plan_env_number(s:, key: b"key_ascending")
+	let served=plan_env_number(s:, key: b"served")
+	let order=plan_env_number(s:, key: b"served_extended_order")
+	let each=plan_env_number(s:, key: b"collection_each")
+	if each<regions or origin==served or ascending==order: return false
+	var hashes: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<6:
+		let h=plan_env_digest(s:, mode: i)
+		for j in 0..<i:
+			if hashes[j]==h: return false
+		hashes[i]=h
+	if not plan_env_put(edit dst:, text: b"/// The selected envelope schema digest.\npub const DIGEST: u64 = "): return false
+	if not plan_env_hex(edit dst:, value: hashes[0]): return false
+	if not plan_env_put(edit dst:, text: b"/// The selected envelope magic.\npub const MAGIC: &[u8; 4] = b"): return false
+	let bytes=s.tail(magic)
+	if not plan_env_put(edit dst:, text: bytes.take(6)): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b";\n/// Origin authority.\npub const ORIGIN: u8 = ", value: origin): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b"/// Ascending order by the declared key.\npub const KEY_ASCENDING: u8 = ", value: ascending): return false
+	if not plan_env_put(edit dst:, text: b"/// The digest for an origin with a projected order.\npub const ORIGIN_ORDER_DIGEST: u64 = "): return false
+	if not plan_env_hex(edit dst:, value: hashes[3]): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b"const COLLECTION_EACH: u8 = ", value: each): return false
+	if not plan_env_put(edit dst:, text: b"/// The digest of an envelope whose declaration is served.\npub const SERVED_DIGEST: u64 = "): return false
+	if not plan_env_hex(edit dst:, value: hashes[1]): return false
+	if not plan_env_put(edit dst:, text: b"/// The digest of an envelope whose served declaration uses extended forms.\npub const SERVED_EXTENDED_DIGEST: u64 = "): return false
+	if not plan_env_hex(edit dst:, value: hashes[2]): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b"/// Served authority: the rows come from a declared source.\npub const SERVED: u8 = ", value: served): return false
+	if not plan_env_emit_u8(edit dst:, prefix: b"/// Order by the position the server served.\npub const SERVED_ORDER: u8 = ", value: order): return false
+	if not plan_env_operations(edit dst:, s:): return false
+	let decl=plan_env_field(s:, key: b"declaration")
+	let site=plan_env_field(s:, key: b"site")
+	let part=plan_env_field(s:, key: b"served_part")
+	let extra=plan_env_field(s:, key: b"served_extended_part")
+	let projected=plan_env_field(s:, key: b"origin_order")
+	if extra==s.len or s[extra]!=91: return false
+	if not plan_env_codec(edit dst:, s:, row: b"Declaration", fields: decl, tail: s.len, declaration: true): return false
+	if not plan_env_codec(edit dst:, s:, row: b"WriteSite", fields: site, tail: s.len, declaration: false): return false
+	if not plan_env_codec(edit dst:, s:, row: b"ServedPart", fields: part, tail: extra, declaration: false): return false
+	if not plan_env_codec(edit dst:, s:, row: b"OriginOrder", fields: projected, tail: s.len, declaration: false): return false
+	let width=plan_env_widths(s:, fields: site, sites: true)
+	if width==PLAN_NONE: return false
+	if not plan_env_put(edit dst:, text: b"const SITE_WIDTH: usize = "): return false
+	if not plan_env_decimal(edit dst:, n: width): return false
+	return plan_env_put(edit dst:, text: b";\n")

@@ -1,0 +1,23 @@
+fn core_test_retention(data: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data.read_u64_le(p))
+	var pool=core_pool_new(1)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	for i in 0..<n:
+		let h=core_pool_put(edit pool:, edit cells:, value: as_u64(i))
+		if h.slot!=i: return false
+		if cells.len!=16*(i/16+1): return false
+	let keep=core_pool_give_back(edit pool:, edit cells:)
+	if as_u64(pool.issued)!=data.read_u64_le(p+8): return false
+	for i in 0..<n:
+		let removed=core_handle_take_sole(edit pool:, edit cells:, h: CoreHandle(pool: 1, slot: i))
+		if not removed.present or removed.value!=as_u64(i): return false
+	let release=core_pool_give_back(edit pool:, edit cells:)
+	if as_u64(pool.issued)!=data.read_u64_le(p+16) or pool.reclaims!=data.read_u64_le(p+24): return false
+	if pool.issued==0 and cells.len!=0: return false
+	return true
+
+@export_abi
+pub fn core_replay_retention(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return data.len==64 and core_test_retention(data:, p: 0) and core_test_retention(data:, p: 32)

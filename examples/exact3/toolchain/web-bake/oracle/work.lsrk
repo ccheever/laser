@@ -1,0 +1,45 @@
+fn wb_replay_work(n: u32, builds, modules, opens: u64) -> bool:
+	facets fuel
+	var bank: FixedArray[u64,3]=fixed_new()
+	var snap: FixedArray[u64,3]=fixed_new()
+	bank[0]=7
+	bank[1]=9
+	bank[2]=8
+	if not wb_work(edit bank: bank.as_mut_slice()): return false
+	if not wb_built(edit bank: bank.as_mut_slice(), debug: false): return false
+	if not wb_built(edit bank: bank.as_mut_slice(), debug: true): return false
+	if not wb_count(edit bank: bank.as_mut_slice(), debug: true, op: 1): return false
+	for i in 0..<n:
+		if not wb_count(edit bank: bank.as_mut_slice(), debug: true, op: 2): return false
+	if not wb_counts(bank: bank.as_slice(), edit dst: snap.as_mut_slice()): return false
+	return snap[0]==builds and snap[1]==modules and snap[2]==opens
+
+pub fn test_wb_bad_bank() -> bool:
+	var a: FixedArray[u64,3]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if wb_work(edit bank: b.as_mut_slice()): return false
+	if wb_count(edit bank: b.as_mut_slice(), debug: true, op: 1): return false
+	if wb_count(edit bank: a.as_mut_slice(), debug: true, op: 3): return false
+	if wb_counts(bank: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	return not wb_counts(bank: b.as_slice(), edit dst: a.as_mut_slice())
+
+pub fn test_wb_bank_progress() -> bool:
+	var bank: FixedArray[u64,3]=fixed_new()
+	var snap: FixedArray[u64,3]=fixed_new()
+	if not wb_work(edit bank: bank.as_mut_slice()): return false
+	if not wb_built(edit bank: bank.as_mut_slice(), debug: true): return false
+	if not wb_counts(bank: bank.as_slice(), edit dst: snap.as_mut_slice()): return false
+	if snap[0]!=1 or snap[1]!=0 or snap[2]!=0: return false
+	if not wb_count(edit bank: bank.as_mut_slice(), debug: true, op: 1): return false
+	if not wb_count(edit bank: bank.as_mut_slice(), debug: true, op: 1): return false
+	if not wb_counts(bank: bank.as_slice(), edit dst: snap.as_mut_slice()): return false
+	return snap[0]==1 and snap[1]==2 and snap[2]==0
+
+pub fn test_wb_charge_limits() -> bool:
+	var short: FixedArray[u64,2]=fixed_new()
+	var bank: FixedArray[u64,3]=fixed_new()
+	if wb_work(edit bank: short.as_mut_slice()): return false
+	if wb_count(edit bank: short.as_mut_slice(), debug: true, op: 0): return false
+	if wb_counts(bank: short.as_slice(), edit dst: bank.as_mut_slice()): return false
+	if wb_counts(bank: bank.as_slice(), edit dst: short.as_mut_slice()): return false
+	return wb_limit(2)==1048576

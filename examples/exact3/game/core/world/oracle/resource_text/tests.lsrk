@@ -1,0 +1,15 @@
+pub fn test_gc_resource_short() -> bool:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 128]=fixed_new()
+	let text=memory.as_mut_slice()
+	text[0]=42
+	for i in 0..<6:
+		let reply=gc_resource_reason(status: i, write: true, edit text: text.take_mut(127))
+		if reply.written!=0 or reply.split!=0 or text[0]!=42: return false
+		if i==0 or i>2:
+			let read=gc_resource_reason(status: i, write: false, edit text:)
+			if read.written!=0 or read.split!=0 or text[0]!=42: return false
+		if i==0 or i>4:
+			let write=gc_resource_reason(status: i, write: true, edit text:)
+			if write.written!=0 or write.split!=0 or text[0]!=42: return false
+	return true

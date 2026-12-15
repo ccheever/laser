@@ -1,0 +1,26 @@
+uri.eq_at(slash+1,b"tree/"): return 2|uri.eq_at(slash+1,b"tree/"): return 1
+s.len>70|s.len>69
+state[0]=1|state[0]=0
+dst[j]=13|dst[j]=12
+Content-Disposition|content-Disposition
+form-data; boundary|form-data; Boundary
+prev==5|prev==6
+complete-unless-open|complete-unless-opEn
+number+1|number+2
+exact-kept-doc-v1|exact-kept-doc-v2
+shape-1|shape+1
+x>=97 and x<=102|x>=97 and x<=122
+version!=1|version!=2
+index[3+mid*2]<number|index[3+mid*2]<=number
+line+=1|line+=2
+s[obj]==91|s[obj]==92
+bit+3|bit+2
+unknown variant|unknown identity
+if left<2: return -1|if left<3: return -1
+s.len>dst.len-p|s.len>=dst.len-p
+if end<=p: return DOC_BAD|if end<p: return DOC_BAD
+if depth>=stack.len:|if depth>=127:
+if floating and base_float|if false and base_float
+return doc_fail(code: 27,p: i+7)|return doc_fail(code: 27,p: i+6)
+failure=doc_fail(code: 8,p: as_u32(valid)+1)|failure=doc_fail(code: 8,p: as_u32(valid))
+s[first]==48|s[first]==49

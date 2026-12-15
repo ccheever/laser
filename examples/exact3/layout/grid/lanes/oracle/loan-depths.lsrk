@@ -1,0 +1,8 @@
+fn bottom(xs: Slice[i64]) -> i64:
+	return xs[0]
+
+pub fn test_loan() -> bool:
+	facets fuel
+	var depths: Arena[i64]=arena_new(1)
+	if not depths.push(-2): return false
+	return bottom(depths.as_slice())== -2

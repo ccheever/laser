@@ -1,0 +1,30 @@
+// The lowering provider supplies accepted root IDs. The two parent
+// columns keep absent edges as PLAN_NONE in the original table order.
+// Use a distinct output for fallback so no new answer changes the set
+// that the next ancestor walk consults.
+fn at_selection_descends(path: Slice[u32], marked: Slice[u8]) -> bool:
+	facets fuel
+	return ast_descendant(ids: path.tail(1).take(path[0]), marked:)
+
+@export_abi
+pub fn at_selection_vector_sites(sites, roots, parents, boundaries: Slice[u32], edit stack: Slice[u32], edit marked: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=sites[0]
+	if parents.len!=n: return 3
+	if n==0 and roots.len==0: return 0
+	if marked.len!=n or dst.len<n: return 2
+	for i in 0..<n: marked[i]=0
+	for i in 0..<roots.len:
+		if roots[i]>=n: return 3
+		marked[roots[i]]=1
+	let mode=ast_sites(parents:, boundaries:, edit marked:)
+	if mode==0:
+		for i in 0..<n: dst[i]=marked[i]
+		return 0
+	for i in 0..<n:
+		let status=cp_ancestor_nodes(p: sites, start: i, first: PLAN_NONE, edit dst: stack)
+		// i is a plan node and first is absent. Only stack growth can fail.
+		if status!=0: return 2
+		dst[i]=0
+		if at_selection_descends(path: stack, marked:): dst[i]=1
+	return 0

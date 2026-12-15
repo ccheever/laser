@@ -1,0 +1,32 @@
+// Paragraph ends are the union of mandatory breaks and bidi class B.
+// The recording step checks this set for every scalar of the pinned tables.
+@export_abi
+pub fn te_part_end(cp: u32, last: bool) -> bool:
+	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+
+// Advance, both edges, letter and word spacing, followed by the three
+// prefix values. Preserve the two distinct addition orders for edges.
+@export_abi
+pub fn te_measure_cell(edit row: Slice[f64], text, space, removed: bool) -> bool:
+	if row.len<8: return false
+	let edges=row[1]+row[2]
+	var advance=row[0]+edges
+	if text:
+		advance=advance+row[3]
+		if space: advance=advance+row[4]
+	row[0]=advance
+	row[5]=row[5]+advance
+	row[6]=row[6]+row[1]+row[2]
+	var delta: f64=0.0
+	if removed: delta=edges
+	row[7]=row[7]+delta
+	return true
+
+@export_abi
+pub fn te_retained(costs: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var total: u64=0
+	for i in 0..<costs.len:
+		if costs[i]>0xffffffff-total: return 0xffffffff
+		total+=costs[i]
+	return as_u32(total)

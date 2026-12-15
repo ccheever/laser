@@ -1,0 +1,15 @@
+pub fn test_pa_record_bounds() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u8, 5]=fixed_new()
+	var s: FixedArray[u8, 60]=fixed_new()
+	s[8]=16
+	s[12]=40
+	s[16]=1
+	s[20]=6
+	if pa_zero(s: s.as_slice(), id: 0, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())!=5: return false
+	s[32]=1
+	s[40]=1
+	s[48]=1
+	if pa_zero(s: s.as_slice(), id: 0, edit d: d.as_mut_slice().take_mut(4), edit w: w.as_mut_slice())!=PA_FULL: return false
+	return pa_signature(s: b"", id: 0, edit d: d.as_mut_slice().take_mut(4))==PA_FULL

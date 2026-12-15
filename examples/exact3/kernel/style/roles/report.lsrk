@@ -1,0 +1,38 @@
+// An appearance is keyed by twice its reference plus the dark bit.
+// References 0..255 are u8 role ids, 256..1279 the capped platform ids.
+// The high bit of a scratch entry distinguishes transparent from absent.
+fn ks_report_tint(row: u32) -> bool:
+	for i in 2..<4:
+		let name=sc_child(p: row,i:)
+		if sc_len(name)>=5 and SC_ROM.eq_at(name+5,b"@tint"): return true
+	return false
+
+@export_abi
+fn ks_reports(old,changes: Slice[u64],edit dst: Slice[u64]) -> u64:
+	var state: FixedArray[u64,2560]=fixed_new()
+	let rows=sc_group(b"colors")
+	let limit=sc_len(rows)*2
+	for i in 0..<changes.len:
+		let entry=changes[i]
+		let key=as_u32(entry>>32)
+		if key<limit or (key>=512 and key<2560):
+			state[key]=(entry&0xffffffff)|0x100000000
+	// Preserve both appearances only when neither was mentioned.
+	for i in 0..<old.len:
+		let entry=old[i]
+		let key=as_u32(entry>>32)
+		if key>=limit: continue
+		let base=key&0xfffffffe
+		if (state[base]>>32)==1 or (state[base+1]>>32)==1: continue
+		if ks_report_tint(sc_child(p: rows,i: key>>1)):
+			state[key]=(entry&0xffffffff)|0x200000000
+	var n: u32=0
+	var changed=false
+	for key in 0..<2560:
+		if state[key]==0: continue
+		let value=(as_u64(key)<<32)|(state[key]&0xffffffff)
+		if n>=old.len or old[n]!=value: changed=true
+		if n<dst.len: dst[n]=value
+		n+=1
+	if changed or n!=old.len: return as_u64(n)|0x100000000
+	return as_u64(n)

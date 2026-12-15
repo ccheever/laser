@@ -1,0 +1,184 @@
+// Segmented ABI. The host lends one scalar or one string at a time,
+// never the entire concatenation. Counts and offsets stay 64-bit.
+// Stage 0 is magic, 1..6 are the header, 7..8 a tab, 9..14 an entry,
+// 15..16 a key and value. Stage 17 is the end of the record.
+@export_abi
+pub fn ce_windows_wire_kind(stage: u64) -> u32:
+	if stage==17: return 0
+	if stage==0: return 3
+	if stage==1 or stage==6 or stage==8 or stage==14: return 4
+	if stage==2 or stage==3 or stage==5 or stage==9: return 8
+	return 1
+
+@export_abi
+pub fn ce_windows_wire_next(edit state: Slice[u64], value: u64) -> u32:
+	let stage=state[0]
+	if stage==6: state[1]=value
+	if stage==8: state[2]=value
+	if stage==14: state[3]=value
+	state[0]=stage+1
+	if stage==6 or stage==8 or stage==14 or stage==16:
+		if state[3]>0:
+			state[0]=15
+			state[3]=state[3]-1
+		else if state[2]>0:
+			state[0]=9
+			state[2]=state[2]-1
+		else if state[1]>0:
+			state[0]=7
+			state[1]=state[1]-1
+		else:
+			state[0]=17
+	return ce_windows_wire_kind(state[0])
+
+@export_abi
+pub fn ce_windows_wire_read(kind: u32, src: Slice[u8], edit value: Slice[u64]) -> u32:
+	if kind==0:
+		if src.len>0: return 6
+		return 0
+	if kind==3:
+		if src.len<4 or not src.eq_at(0,b"EXNV"): return 3
+		value[0]=0
+		return 0
+	if src.len<4: return 4
+	var x=as_u64(src.read_u32_le(0))
+	if kind==8:
+		if src.len<8: return 4
+		x=x|(as_u64(src.read_u32_le(4))<<32)
+	value[0]=x
+	return 0
+
+@export_abi
+pub fn ce_windows_wire_text(src: Slice[u8], n: u64) -> u32:
+	facets no_gc, fuel
+	if n!=as_u64(src.len): return 4
+	if base_validate(src)!=n: return 5
+	return 0
+
+@export_abi
+pub fn ce_windows_wire_write(kind: u32, value: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=4
+	if kind==8: n=8
+	if dst.len<n: return 0
+	let magic=b"EXNV"
+	for j in 0..<n:
+		if kind==3:
+			dst[j]=magic[j]
+		else:
+			dst[j]=as_u8(value>>(j*8))
+	return n
+
+// The same state walks each counted section of the plan. The host
+// supplies the next typed value. K selects width, separators and seed.
+@export_abi
+pub fn ce_windows_digest_step(edit state: Slice[u64], value: u64, chunk: Slice[u8], more: bool) -> u64:
+	facets no_gc, fuel
+	let section=state[0]
+	let field=state[1]
+	var h=state[3]
+	if field==0:
+		if section==0: h=0xcbf29ce484222325
+		state[2]=value
+		h=ce_windows_mix(h:, x: value, n: 4)
+	else if (section==0 and field<=2) or (section==3 and (field==3 or field==4)):
+		h=base_fnv64(prior: h, s: chunk)
+		if more:
+			state[3]=h
+			return h
+		if section==0: h=ce_windows_mix(h:, x: 255, n: 1)
+	else:
+		var width: u32=4
+		if section==0 and field<6: width=1
+		h=ce_windows_mix(h:, x: value, n: width)
+	var fields: u64=5
+	if section==0: fields=6
+	if section==2: fields=2
+	state[1]=field+1
+	if field==fields:
+		state[2]=state[2]-1
+		state[1]=1
+	if state[2]==0:
+		state[0]=section+1
+		state[1]=0
+	state[3]=h
+	return h
+
+// One entry may itself contain more than a page of key bytes. Merge
+// pairs in stable order. A final pass publishes only the last equal key.
+// Commands are 1 copy left, 2 copy right, 3 swap loans, 4 skip, 0 done.
+@export_abi
+pub fn ce_windows_pairs(edit s: Slice[u64], n: u64, left, right: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s[0]==0:
+		s[0]=1
+		s[3]=1
+		return 4
+	let width=s[0]
+	let start=s[1]
+	let i=s[2]
+	let j=s[3]
+	if width>=n:
+		if i>=n: return 0
+		s[2]=i+1
+		s[3]=j+1
+		if j<n and base_compare(a: left, b: right)==0: return 4
+		return 1
+	if start>=n:
+		s[0]=width*2
+		s[1]=0
+		s[2]=0
+		s[3]=1
+		if s[0]<n: s[3]=s[0]
+		return 3
+	let exhausted=i>=n or i>=start+width
+	if j>=n or j>=start+width*2:
+		if exhausted:
+			let next=start+width*2
+			s[1]=next
+			s[2]=next
+			s[3]=next+width
+			return 4
+	else if exhausted or base_compare(a: left, b: right)>0:
+		s[3]=j+1
+		return 2
+	s[2]=i+1
+	return 1
+
+// Top 34 session bits choose a registry page. Each dense row loan
+// therefore holds at most 2^30 distinct sessions. Radix digits are
+// traversed from the most significant end to preserve wake order.
+@export_abi
+pub fn ce_windows_digit(sid: u64, depth: u32) -> u32:
+	if depth==6: return 64
+	let shift: u32=60-6*depth
+	return as_u32((sid>>shift)&63)
+
+// External targets live in independent loans. The ordinary pooled
+// representation stays unambiguous even when its byte range is full.
+@export_abi
+pub fn ce_windows_external(header, length: u64) -> bool:
+	return length>=65536 or length>as_u64(4294967295)-(header>>32)
+
+@export_abi
+pub fn ce_windows_candidate(rows: Slice[u64], sid: u64, edit previous: Slice[u64], closed: u8) -> bool:
+	facets no_gc, fuel
+	if rows.len==0 or ce_window_waker_is_closed(closed): return false
+	if previous[1]==0 or sid<previous[0]:
+		previous[0]=sid
+		previous[1]=1
+		return true
+	return false
+
+@export_abi
+pub fn ce_windows_target_slot(rows: Slice[u64], sid: u64) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	let index=ce_windows_find(rows:, sid:)
+	if index==as_u32(rows[0]): return 0
+	return ce_windows_slot(rows:, index:)
+
+@export_abi
+pub fn ce_windows_same_chunk(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a:, b:)==0

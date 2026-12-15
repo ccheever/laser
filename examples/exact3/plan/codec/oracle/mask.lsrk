@@ -1,0 +1,38 @@
+// Private split-word bounds and output staging do not appear in the
+// unmodified Rust interface. Use exact capacity as well as a short loan.
+pub fn test_plan_mask_edges() -> bool:
+	facets no_gc, fuel
+	let clear=PlanMask(low: 0, high: 0)
+	if not plan_mask_empty(clear): return false
+	var m=clear
+	for id in 0..<128:
+		if plan_mask_has(mask: m, id:): return false
+		m=plan_mask_add(mask: m, id:)
+		if not plan_mask_has(mask: m, id:) or plan_mask_empty(m): return false
+	for i in 0..<128:
+		if not plan_mask_has(mask: m, id: i): return false
+	if plan_mask_has(mask: m, id: 128): return false
+	let edge=plan_mask_add(mask: clear, id: 127)
+	if edge.high!=9223372036854775808 or edge.low!=0 or plan_mask_empty(edge): return false
+	if not plan_mask_empty(plan_mask_add(mask: clear, id: 128)): return false
+	let first=plan_mask_add(mask: clear, id: 0)
+	return plan_mask_empty(plan_mask_intersect(a: first, b: edge))
+
+pub fn test_plan_table_name_capacity() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u8,7]=fixed_new()
+	var short: FixedArray[u8,6]=fixed_new()
+	short[0]=91
+	if plan_table_name(id: PLAN_TABLE_COUNT, edit dst: short.as_mut_slice())!=7 or short[0]!=91: return false
+	if plan_table_name(id: PLAN_TABLE_COUNT, edit dst: exact.as_mut_slice())!=7: return false
+	if not exact.as_slice().eq_at(0,b"unknown"): return false
+	var first: FixedArray[u8,5]=fixed_new()
+	if plan_table_name(id: 0, edit dst: first.as_mut_slice())!=5: return false
+	return first.as_slice().eq_at(0,b"types")
+
+pub fn test_plan_some_edges() -> bool:
+	facets no_gc
+	if plan_codec_some(id: PLAN_NONE, index: 0, present: b""): return false
+	if plan_codec_some(id: PLAN_NONE, index: 1, present: b"\x01\x00"): return false
+	if not plan_codec_some(id: PLAN_NONE, index: 0, present: b"\x01"): return false
+	return plan_codec_some(id: 0, index: 0, present: b"")

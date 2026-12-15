@@ -1,0 +1,175 @@
+// Commit protocol for World. Reserve a memo slot and a path pair per
+// possible ancestor, and a frame per live slot, before starting. The
+// backing loans can be reused between ticks without clearing their tails.
+record GcTreeBatch:
+	status: u32
+	roots: u32
+	rows: u32
+	serial: u32
+	ancestors: u64
+	memo: u64
+	compositions: u64
+	merged: u64
+	placed: u64
+
+fn gc_tree_batch(serial: u32) -> GcTreeBatch:
+	return GcTreeBatch(status: 1, roots: 0, rows: 0, serial:, ancestors: 0, memo: 0, compositions: 0, merged: 0, placed: 0)
+
+fn gc_tree_current(store: Slice[u32], i: u32) -> u64:
+	if i>=store[1]: return GC_TREE_NONE
+	let at=gc_world_slot(i)
+	if store[at+1]==0: return GC_TREE_NONE
+	return (as_u64(store[at])<<32)|as_u64(i)
+
+// Reuse this reduction for poses, breaks and changed_subtrees. The caller
+// passes sorted, unique indices. Outputs pair adjacent root and above rows.
+fn gc_tree_reduce(store: Slice[u32], links: Slice[u64], set: Slice[u32], edit state: Slice[u64], edit nodes: Slice[u64], edit path: Slice[u64], edit roots: Slice[u32], edit above: Slice[u64], posed: bool, faults: u64) -> GcTreeBatch:
+	facets fuel
+	var r=gc_tree_batch(0)
+	if store.len<GC_WORLD_HEAD or store[1]>links.len/5 or state.len<6: return r
+	if set.len>roots.len or set.len>above.len: return r
+	let _=gc_tree_begin(edit state:, faults:)
+	for i in 0..<set.len:
+		let e=gc_tree_current(store:, i: set[i])
+		if e==GC_TREE_NONE: continue
+		var prev=GC_TREE_NONE
+		var at=e
+		while at!=GC_TREE_NONE:
+			let parent=links[5*as_u32(at)]
+			let local=posed and gc_world_has(store:, entity: gc_tree_entity(at))
+			let step=gc_tree_root(set:, edit state:, edit nodes:, edit path:, previous: prev, parent:, has_local: local, posed:, faults:)
+			if step.status==2:
+				r.ancestors=state[3]
+				r.memo=state[4]
+				return r
+			if step.status==0:
+				roots[r.roots]=set[i]
+				above[r.roots]=step.above
+				r.roots+=1
+			at=step.request
+			prev=at
+	r.ancestors=state[3]
+	r.memo=state[4]
+	r.status=0
+	return r
+
+// A pose row has a flag word and 23 frame words. Bits 0, 1, 2 mean
+// stored pose, stored matrix and membership. Bits 3 and 4 are the
+// pending pose and membership marks for the caller's current revision.
+fn gc_tree_stored(store: Slice[u32], links: Slice[u64], derived: Slice[u32], id, faults: u64) -> GcPoseFrame:
+	let root=gc_pose_frame_identity()
+	if id==GC_TREE_NONE: return root
+	let i=as_u32(id)
+	if links[i*5]==GC_TREE_NONE:
+		let slot=gc_world_slot(i)
+		if store[slot+2]==0: return root
+		let local=store.tail(slot+3)
+		return gc_tree_child(parent: root, local: gc_tree_pose(local), root: true, faults:)
+	let raw=derived.tail(i*24+1)
+	return gc_tree_frame(raw)
+
+fn gc_tree_publish(edit derived: Slice[u32], i: u32, f: GcPoseFrame, parented, local: bool, faults: u64) -> bool:
+	let at=i*24
+	let old=derived[at]
+	let action=gc_tree_write(parented:, local:, matrix: f.has_matrix, owns_pose: (old&1)!=0, owns_matrix: (old&2)!=0, faults:)
+	var flags=old
+	if (action&1)!=0 and (old&1)!=0: flags=(flags&0xfffffffe)|8
+	if (action&4)!=0: flags=flags&0xfffffffd
+	if (action&2)!=0:
+		flags=flags|9
+		let row=derived.tail_mut(at+1)
+		let _=gc_tree_frame_write(edit data: row, frame: f)
+	if (action&8)!=0: flags=flags|2
+	derived[at]=flags
+	return true
+
+// Once reduced, roots have disjoint subtrees. Their order does not
+// depend on edit order. A bare node passes its parent's frame through
+// the stack without acquiring a stored pose of its own.
+fn gc_tree_propagate_roots(store: Slice[u32], links: Slice[u64], roots: Slice[u32], above: Slice[u64], edit derived: Slice[u32], edit stack: Slice[u64], edit frames: Slice[u32], faults: u64) -> GcTreeBatch:
+	facets fuel
+	var r=gc_tree_batch(0)
+	if store.len<GC_WORLD_HEAD or roots.len>above.len: return r
+	let n=store[1]
+	if n>links.len/5 or n>derived.len/24 or n>stack.len or n>frames.len/23: return r
+	for i in 0..<roots.len:
+		let top=gc_tree_current(store:, i: roots[i])
+		if top==GC_TREE_NONE: continue
+		let initial=gc_tree_stored(store:, links:, derived:, id: above[i], faults:)
+		var x=top
+		var depth: u32=0
+		while x!=GC_TREE_NONE:
+			let j=as_u32(x)
+			let parent=links[j*5]
+			depth=gc_tree_walk(edit stack:, depth:, entity: x, parent:)
+			var f=initial
+			if depth>1:
+				let parent_data=frames.tail((depth-2)*23)
+				f=gc_tree_frame(parent_data)
+			let at=gc_world_slot(j)
+			let local=store[at+2]!=0
+			if local:
+				let bytes=store.tail(at+3)
+				f=gc_tree_child(parent: f, local: gc_tree_pose(bytes), root: parent==GC_TREE_NONE, faults:)
+			let charge=gc_pose_compositions(count: r.compositions, present: local, faults: as_u32(faults))
+			if charge.overflow: return r
+			r.compositions=charge.count
+			if true:
+				let dst=frames.tail_mut((depth-1)*23)
+				let _=gc_tree_frame_write(edit data: dst, frame: f)
+			let _=gc_tree_publish(edit derived:, i: j, f:, parented: parent!=GC_TREE_NONE, local:, faults:)
+			r.rows+=1
+			x=gc_tree_after(links:, top:, x:)
+	r.status=0
+	r.roots=roots.len
+	return r
+
+fn gc_tree_membership(store: Slice[u32], links: Slice[u64], set, roots, moved: Slice[u32], edit derived: Slice[u32], faults: u64) -> GcTreeBatch:
+	facets fuel
+	var r=gc_tree_batch(0)
+	if store.len<GC_WORLD_HEAD or store[1]>links.len/5 or store[1]>derived.len/24: return r
+	var a: u32=0
+	var b: u32=0
+	for i in 0..<set.len:
+		let index=set[i]
+		let alive=gc_tree_current(store:, i: index)!=GC_TREE_NONE
+		let parented=alive and links[index*5]!=GC_TREE_NONE
+		let member=alive and (derived[index*24]&4)!=0
+		let p=gc_tree_place(roots:, moved:, root_at: a, moved_at: b, index:, alive:, parented:, member:, faults:)
+		a=p.roots_at
+		b=p.moved_at
+		r.merged+=p.merged
+		if p.action!=0:
+			let at=index*24
+			var flags=(derived[at]&0xfffffffb)|16
+			if p.action==1: flags=flags|4
+			derived[at]=flags
+			r.placed+=1
+	r.status=0
+	return r
+
+// Reserve for the whole traversal before changing serial or any epoch.
+// Pending reports are consumed by presentation, never by the next tick.
+fn gc_tree_break_roots(store: Slice[u32], links: Slice[u64], roots: Slice[u32], edit epochs: Slice[u32], edit reports: Slice[u64], serial, offset: u32, faults: u64) -> GcTreeBatch:
+	facets fuel
+	var r=gc_tree_batch(serial)
+	if store.len<GC_WORLD_HEAD or store[1]>links.len/5 or store[1]>epochs.len or offset>reports.len: return r
+	let plan=gc_tree_apply_breaks(serial:, pending: roots.len!=0, faults:)
+	for i in 0..<roots.len:
+		let top=gc_tree_current(store:, i: roots[i])
+		var x=top
+		while x!=GC_TREE_NONE:
+			if r.rows==reports.len-offset:
+				r.rows=0
+				return r
+			reports[offset+r.rows]=x
+			r.rows+=1
+			if plan.descend==0: break
+			x=gc_tree_after(links:, top:, x:)
+	let count=r.rows
+	for i in 0..<count:
+		let _=gc_tree_epoch(edit epochs:, index: as_u32(reports[offset+i]), serial: plan.serial)
+	if count!=0: r.serial=plan.serial
+	r.roots=roots.len
+	r.status=0
+	return r

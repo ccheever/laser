@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+scopes.lsrk	4	1	exists	true	refused
+scopes.lsrk	4	1	exists	false	refused
+scopes.lsrk	12	1	<	<=	refused
+scopes.lsrk	16	1	stale	true	refused
+scopes.lsrk	20	1	p.status!=0	false	refused
+scopes.lsrk	22	1	<	<=	refused
+scopes.lsrk	25	1	exists	false	refused
+scopes.lsrk	29	1	gc_frames_turn(exists:, fixed: p.fixed, expected:, actual: component, other_site: mismatch)==750	false	refused
+scopes.lsrk	29	1	==	!=	refused
+scopes.lsrk	31	1	turn>=next.len/2	true	refused
+scopes.lsrk	31	1	>=	>	refused
+scopes.lsrk	35	1	true	false	refused
+scopes.lsrk	39	1	false	true	refused
+scopes.lsrk	41	1	>	>=	refused
+scopes.lsrk	41	1	tag==GC_READ_NONE or tag>GC_FRAMES_DEADLINE or n>next.len/4	false	refused
+scopes.lsrk	41	1	or	and	refused
+scopes.lsrk	44	1	!=	==	refused
+scopes.lsrk	44	1	!=	==	refused
+scopes.lsrk	45	1	==	!=	refused
+scopes.lsrk	45	1	tag==GC_READ_BEFORE	true	refused
+scopes.lsrk	47	1	true	false	refused
+scopes.lsrk	48	1	next[at+2]==a and next[at+3]==b	false	refused
+scopes.lsrk	48	1	next[at+2]==a and next[at+3]==b	true	refused
+scopes.lsrk	48	1	true	false	refused
+scopes.lsrk	48	1	==	!=	refused
+scopes.lsrk	49	1	==	!=	refused
+scopes.lsrk	49	1	n==next.len/4	true	refused
+scopes.lsrk	49	1	n==next.len/4	false	refused
+scopes.lsrk	56	1	tag==GC_FRAMES_DEADLINE and a>p.until	true	refused
+scopes.lsrk	56	1	==	!=	refused
+scopes.lsrk	57	1	true	false	refused
+scopes.lsrk	61	1	<	<=	refused
+scopes.lsrk	62	1	==	!=	refused
+scopes.lsrk	69	1	false	true	refused
+scopes.lsrk	70	1	>	>=	refused
+scopes.lsrk	70	1	or	and	SURVIVED
+scopes.lsrk	70	1	or	and	refused
+scopes.lsrk	72	1	true	false	refused
+scopes.lsrk	78	1	false	true	refused
+scopes.lsrk	79	1	true	false	refused

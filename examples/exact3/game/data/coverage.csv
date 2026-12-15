@@ -1,19 +1,19 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-game/data/src/about.rs,121,partial,about.lsrk,tests/fixed.lsrk,Metadata and row rules. Rust retains authored! expansion and typed listings.
-game/data/src/codec.rs,612,partial,codec.lsrk digest.lsrk,tests/codec.lsrk tests/hash.lsrk oracle/codec.rs oracle/hash.rs,Bounded reader writer and hashes. Rust owns Vec and wire.
-game/data/src/fixed.rs,221,partial,fixed.lsrk,tests/fixed.lsrk oracle/fixed.rs,Str and scalar Seq and shared slots. Rust retains generic derives and automatic Rc drop.
-game/data/src/index.rs,662,partial,index.lsrk,tests/index.lsrk oracle/index.rs,Scalar AVL slots walks sorting and merge. Rust owns generic comparators drops unwind vector capacity and debug fault models.
-game/data/src/lib.rs,428,partial,text.lsrk codec.lsrk,tests/text.lsrk oracle/text.rs tests/codec.lsrk,Text content limit and lists. Rust owns generic traits.
-game/data/src/migration.rs,268,untouched,,,Awaiting implementation
-game/data/src/refusal.rs,286,partial,refusal.lsrk,tests/fixed.lsrk oracle/fixed.rs,Codes chunks fallback and clamps. Rust retains formatted panics unwinding and global abort slot.
-game/data/src/shape.rs,1134,partial,digest.lsrk,oracle/hash.rs,Variant hashes only. Rust owns shape traversal.
-game/data/src/slots.rs,227,untouched,,,Awaiting implementation
-game/data/tests/ambiguous_shapes.rs,29,untouched,,,Awaiting implementation
-game/data/tests/byte_list.rs,50,complete,tests/codec.lsrk,oracle/codec.rs,Eight cases and seeded unbounded take.
-game/data/tests/hash.rs,174,complete,tests/hash.lsrk,oracle/hash.rs,Published vectors and all splits in K. Other keys and word state via differential.
-game/data/tests/index.rs,800,partial,tests/index.lsrk,oracle/index.rs,Seeded ordered and packed streams sizes range retry and sort. Rust retains generic layouts drop unwind and some seeded cost faults.
-game/data/tests/migration/work.rs,40,untouched,,,Awaiting implementation
-game/data/tests/nested.rs,214,untouched,,,Awaiting implementation
-game/data/tests/skip.rs,36,untouched,,,Awaiting implementation
-game/data/tests/slots.rs,270,untouched,,,Awaiting implementation
-game/data/tests/text.rs,211,complete,tests/text.lsrk,oracle/text.rs,All 13 cases including negative controls against K bindings.
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/data/src/about.rs,120,src,partial,2,about.lsrk,K tagged descriptions and role validation. Rust retains authored! expansion and static generic assertions.
+game/data/src/codec.rs,611,src,partial,2,codec.lsrk digest.lsrk wire.lsrk,K byte streams spans error display wire decisions and runtime hashes. Static Rust const evaluation still required by generated tables.
+game/data/src/fixed.rs,220,src,partial,2,fixed.lsrk,K fixed string and Seq operations and generational shared handles. Rust still owns generic Rc lifetimes and payload destruction.
+game/data/src/index.rs,661,src,partial,2,index.lsrk,K packed AVL and stable sort including external comparators and permutations. Rust owns arbitrary payload drops unwind and some debug allocation and cost faults.
+game/data/src/lib.rs,427,src,partial,2,text.lsrk codec.lsrk vendor/base/text.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk about.lsrk,Text numbers list prefix and growth progress. Rust retains compile-time trait constraints and field derivation.
+game/data/src/migration.rs,267,src,complete,3,migration.lsrk wire.lsrk index.lsrk,K owns typed callback requests header transforms report accumulation and field boundaries. Rust marshals user-provided callbacks and public vectors.
+game/data/src/refusal.rs,285,src,partial,2,refusal.lsrk message.lsrk,K sink requests clamps messages and lock protocol. Rust retains typed panic and immediate abort publication.
+game/data/src/shape.rs,1133,src,partial,2,digest.lsrk shape.lsrk slots.lsrk convert.lsrk view.lsrk escape.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk wire.lsrk,"K schema and value walks, rendering and conversion. Rust retains static fingerprints. Conversion and diagnostics use the direct ABI outside the overlay."
+game/data/src/slots.rs,226,src,complete,3,slots.lsrk wire.lsrk,K requests typed skips projections default codecs and seeks. The adapter supplies declaration handles and drives application callbacks.
+game/data/tests/ambiguous_shapes.rs,28,test,replayed,3,oracle/replay_shape.lsrk,Three nested duplicate tag cases.
+game/data/tests/byte_list.rs,49,test,replayed,3,tests/codec.lsrk oracle/replay.lsrk,Eight cases and seeded unbounded take.
+game/data/tests/hash.rs,173,test,replayed,3,tests/hash.lsrk oracle/replay.lsrk,Published vectors and all splits in K. Other keys and word state via differential.
+game/data/tests/index.rs,799,test,partial,2,tests/index.lsrk oracle/replay.lsrk oracle/replay_extra.lsrk,"Only bounded and sort cases replayed on all arms. Larger streams native only. Rust retains layout, drop and unwind tests and some cost laws."
+game/data/tests/migration/work.rs,39,test,replayed,3,oracle/replay_work.lsrk,Both counts and both algorithms including exact comparisons.
+game/data/tests/nested.rs,213,test,replayed,3,oracle/replay_slots.lsrk,Depth 3 and 24 including DecodeToSkip. K decoder certifies no_alloc with fixed workspace.
+game/data/tests/skip.rs,35,test,replayed,3,oracle/replay_shape.lsrk oracle/replay.lsrk,Counts steps and fixed Seq refusals.
+game/data/tests/slots.rs,269,test,replayed,3,oracle/replay_slots.lsrk,Gauge current and reordered declarations holder removed and loose fixtures including faults and sentinel reads.
+game/data/tests/text.rs,210,test,replayed,3,tests/text.lsrk oracle/replay.lsrk,All 13 cases including negative controls against K bindings.

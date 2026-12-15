@@ -1,0 +1,201 @@
+fn cs_p_format_unit_number(bits: u64, edit dst: Slice[u8]) -> u32:
+  if (bits<<1)==0: return cs_bytes(edit dst:, pos: 0, src: b"0")
+  let n=base_display(bits:, single: false, json: false, edit dst:)
+  if n<0: return CS_NONE
+  return as_u32(n)
+
+fn cs_ex_unit(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], bits: u64, unit: u32, at: CsSpan) -> u32:
+  var tmp: FixedArray[u8, 350]=fixed_new()
+  let n=cs_p_format_unit_number(bits:, edit dst: tmp.as_mut_slice())
+  var end=n
+  if unit==CS_NONE: end=cs_bytes(edit dst: tmp.as_mut_slice(), pos: n, src: b"%")
+  else: end=cs_p_unit_text(id: unit, edit dst: tmp.as_mut_slice(), pos: n)
+  if end==CS_NONE: return cs_ex_full(edit x:)
+  let name=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: tmp.as_slice().take(end))
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 1, a: name, b: 0, c: 0, d: 0, at:)
+
+fn cs_p_at_percent_unit(p: CsParser, tokens: Slice[u32], text: Slice[u8], rows: Slice[u32], cells: Slice[u64], left: u32) -> bool:
+  var child=left
+  if cs_ex_tag(rows:, id: left)==12 and cs_ex_cell(rows:, cells:, id: left, field: 0)==0: child=cs_ex_cell(rows:, cells:, id: left, field: 1)
+  if cs_ex_tag(rows:, id: child)!=0 or not cs_ex_is(tokens:, text:, i: p.pos, word: b"%"): return false
+  let at=cs_ex_site(rows:, cells:, id: child)
+  let t=cs_p_peek(p:, tokens:)
+  if at.line!=t.span.line or at.end_col!=t.span.col: return false
+  let k=cs_ex_kind(tokens:, i: p.pos+1)
+  if k>=CS_T_NEWLINE: return true
+  if k==CS_T_IDENT:
+    if cs_ex_is(tokens:, text:, i: p.pos+2, word: b"="): return true
+    if not cs_ex_is(tokens:, text:, i: p.pos+2, word: b"."): return false
+    let j=cs_token_at(tokens:, idx: p.pos+1)
+    let rest=text.tail(j.text.start)
+    return cs_table_index(table: CS_PLATFORM_KEYS, word: rest.take(j.text.end-j.text.start))!=CS_NONE
+  return cs_ex_is(tokens:, text:, i: p.pos+1, word: b",") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b")") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"]") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"}") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b";") or cs_ex_is(tokens:, text:, i: p.pos+1, word: b"{")
+
+fn cs_p_apply_physical_unit(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], id: u32) -> CsResult:
+  let same=CsResult(status: 0, value: id)
+  if cs_ex_tag(rows:, id: id)!=0: return same
+  let t=cs_p_peek(p:, tokens:)
+  let s=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: id, field: 1))
+  if s.line!=t.span.line or s.end_col!=t.span.col: return same
+  var unit=CS_NONE
+  if t.kind==CS_T_IDENT:
+    let rest=text.tail(t.text.start)
+    unit=cs_known_unit_static(rest.take(t.text.end-t.text.start))
+    if unit==CS_NONE: return same
+  else if not cs_p_at_percent_unit(p:, tokens:, text:, rows:, cells:, left: id): return same
+  let _=cs_p_next(edit p:, tokens:)
+  var at=s
+  at.end_col=t.span.end_col
+  let bits=cells[rows[id*4+2]]
+  let value=cs_ex_unit(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, bits:, unit:, at:)
+  return CsResult(status: x.status, value:)
+
+fn cs_p_parse_typed_hole(edit p: CsParser, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit side: Slice[u32], i: u32, at: CsSpan) -> u32:
+  if not cs_ex_log(edit x:, edit side:, kind: 1, a: i, b: 0, c: 0): return CS_NONE
+  p.names=p.names+1
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 19, a: 0, b: 0, c: 0, d: 0, at:)
+
+fn cs_p_try_outcome_is(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], lhs: u32) -> u32:
+  if not cs_ex_is(tokens:, text:, i: p.pos, word: b"is"): return CS_NONE
+  var variant: u32=0
+  if cs_ex_is(tokens:, text:, i: p.pos+1, word: b"Pending"): variant=1
+  else if cs_ex_is(tokens:, text:, i: p.pos+1, word: b"Failed"): variant=2
+  else if cs_ex_is(tokens:, text:, i: p.pos+1, word: b"Idle"): variant=3
+  else if not cs_ex_is(tokens:, text:, i: p.pos+1, word: b"Ok"): return CS_NONE
+  let a=cs_p_next(edit p:, tokens:)
+  let b=cs_p_next(edit p:, tokens:)
+  var at=a.span
+  at.end_col=b.span.end_col
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 20, a: lhs, b: variant, c: 0, d: 0, at:)
+
+fn cs_ex_fresh(edit p: CsParser, edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8]) -> u32:
+  var bytes: FixedArray[u8, 16]=fixed_new()
+  let size=cs_p_fresh_opt_var(edit p:, edit dst: bytes.as_mut_slice())
+  if size==CS_NONE: return cs_ex_full(edit x:)
+  return cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: bytes.as_slice().take(size))
+
+fn cs_p_build_nullish_coalesce(edit p: CsParser, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], lhs, rhs: u32, at: CsSpan) -> u32:
+  let name=cs_ex_fresh(edit p:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  let yes=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: name, b: 0, c: 0, d: 0, at:)
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 15, a: lhs, b: name, c: yes, d: rhs, at:)
+
+// Walk through synthetic binders and rebuild the path bottom up. Never
+// change a published child or attach a forward reference to an old row.
+fn cs_p_build_optional_member(edit p: CsParser, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], lhs, field: u32, at: CsSpan) -> u32:
+  facets no_gc, fuel
+  let mark=x.top
+  var cursor=lhs
+  var inner=CS_NONE
+  while cs_ex_tag(rows:, id: cursor)==15:
+    let name=cs_ex_cell(rows:, cells:, id: cursor, field: 1)
+    let r=cs_tree_range(id: name, ranges:)
+    if r.end-r.start<6 or not cs_matches(data: buf, pos: r.start, word: b"__opt_"): break
+    let none=cs_ex_cell(rows:, cells:, id: cursor, field: 3)
+    if cs_ex_tag(rows:, id: none)!=4: break
+    if not cs_ex_push(edit x:, edit stk:, id: cursor): return CS_NONE
+    cursor=cs_ex_cell(rows:, cells:, id: cursor, field: 2)
+    if cs_ex_tag(rows:, id: cursor)==6:
+      inner=cs_ex_cell(rows:, cells:, id: cursor, field: 0)
+      break
+  var name=CS_NONE
+  if inner==CS_NONE:
+    name=cs_ex_fresh(edit p:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+    inner=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: name, b: 0, c: 0, d: 0, at:)
+  let member=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 8, a: inner, b: field, c: 0, d: 0, at:)
+  var value=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 6, a: member, b: 0, c: 0, d: 0, at:)
+  if name!=CS_NONE:
+    let no=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 4, a: 0, b: 0, c: 0, d: 0, at:)
+    value=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 15, a: cursor, b: name, c: value, d: no, at:)
+  while x.top>mark:
+    x.top=x.top-1
+    let prior=stk[x.top]
+    let subject=cs_ex_cell(rows:, cells:, id: prior, field: 0)
+    let bind=cs_ex_cell(rows:, cells:, id: prior, field: 1)
+    let no=cs_ex_cell(rows:, cells:, id: prior, field: 3)
+    let s=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: prior, field: 4))
+    value=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 15, a: subject, b: bind, c: value, d: no, at: s)
+  return value
+
+fn cs_ex_call(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], name: Slice[u8], a, b, c: u32, at: CsSpan) -> u32:
+  let key=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: name)
+  var items: FixedArray[u32, 3]=fixed_new()
+  items[0]=a
+  items[1]=b
+  items[2]=c
+  var n: u32=1
+  if b!=CS_NONE: n=2
+  if c!=CS_NONE: n=3
+  let args=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: items.as_slice().take(n))
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 10, a: key, b: args, c: 0, d: 0, at:)
+
+fn cs_ex_single(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], item: u32, at: CsSpan) -> u32:
+  let list=cs_ex_one(edit x:, edit ranges:, edit kinds:, edit edges:, id: item)
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 5, a: list, b: 0, c: 0, d: 0, at:)
+
+fn cs_ex_toggle(edit p: CsParser, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], recv, item: u32, at: CsSpan) -> u32:
+  let tl=cs_ex_fresh(edit p:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  let tv=cs_ex_fresh(edit p:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  let ti=cs_ex_fresh(edit p:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  let l=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: tl, b: 0, c: 0, d: 0, at:)
+  let v=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: tv, b: 0, c: 0, d: 0, at:)
+  let i=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: ti, b: 0, c: 0, d: 0, at:)
+  let cond=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"includes", a: l, b: v, c: CS_NONE, at:)
+  let ne=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 13, a: 6, b: i, c: v, d: 0, at:)
+  let params=cs_ex_one(edit x:, edit ranges:, edit kinds:, edit edges:, id: ti)
+  let pred=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 21, a: params, b: ne, c: 0, d: 0, at:)
+  let removed=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"filter", a: l, b: pred, c: CS_NONE, at:)
+  let list=cs_ex_single(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, item: v, at:)
+  let added=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"concat", a: list, b: l, c: CS_NONE, at:)
+  let branch=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 14, a: cond, b: removed, c: added, d: 0, at:)
+  let nested=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 22, a: tv, b: item, c: branch, d: 0, at:)
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 22, a: tl, b: recv, c: nested, d: 0, at:)
+
+const CS_EX_HELPERS: Slice[u8]=b"find\x00some\x00every\x00isSome\x00isNone\x00prepend\x00append\x00toggle\x00"
+fn cs_ex_positive(bits: u64) -> bool:
+  let exp=bits>>52
+  if exp<1023 or exp>=2047: return false
+  if exp>=1075: return true
+  return (bits<<(exp-1011))==0
+
+fn cs_p_try_vnext_collection_method(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit msg: Slice[u8], recv, i, args: u32) -> u32:
+  let t=cs_token_at(tokens:, idx: i)
+  let rest=text.tail(t.text.start)
+  let mode=cs_table_index(table: CS_EX_HELPERS, word: rest.take(t.text.end-t.text.start))
+  if mode==CS_NONE: return CS_NONE
+  let r=cs_tree_range(id: args, ranges:)
+  let n=r.end-r.start
+  let at=t.span
+  if mode==3 or mode==4:
+    if n!=0: return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 8, at:, i:, prefix: b"`.", suffix: b"()` takes no arguments")
+    let name=cs_ex_fresh(edit p:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+    let yes=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 3, a: 4-mode, b: 0, c: 0, d: 0, at:)
+    let no=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 3, a: mode-3, b: 0, c: 0, d: 0, at:)
+    return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 15, a: recv, b: name, c: yes, d: no, at:)
+  if mode>=5:
+    if mode==6 and n!=1: return cs_ex_error(edit x:, edit msg:, code: 8, at:, why: b"`.append(item)` takes exactly one argument")
+    if n==0 or n>2: return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 8, at:, i:, prefix: b"`.", suffix: b"(item[, cap])` takes 1 or 2 arguments")
+    let item=edges[r.start]
+    var cap=CS_NONE
+    if n==2:
+      cap=edges[r.start+1]
+      if cs_ex_tag(rows:, id: cap)!=0 or not cs_ex_positive(cells[rows[cap*4+2]]):
+        return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 8, at: cs_ex_site(rows:, cells:, id: cap), i:, prefix: b"`.", suffix: b"(item, cap)` requires `cap` to be a positive integer literal")
+    var body=CS_NONE
+    if mode==7: body=cs_ex_toggle(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, recv:, item:, at:)
+    else:
+      let list=cs_ex_single(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, item:, at:)
+      if mode==5: body=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"concat", a: list, b: recv, c: CS_NONE, at:)
+      else: body=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"concat", a: recv, b: list, c: CS_NONE, at:)
+    if cap==CS_NONE: return body
+    let zero=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits: 0, at:)
+    return cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"slice", a: body, b: zero, c: cap, at:)
+  if n!=1: return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 8, at:, i:, prefix: b"`.", suffix: b"(pred)` takes exactly one predicate callback")
+  let pred=edges[r.start]
+  if mode==0:
+    let filtered=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"filter", a: recv, b: pred, c: CS_NONE, at:)
+    return cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"first", a: filtered, b: CS_NONE, c: CS_NONE, at:)
+  let mapped=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"map", a: recv, b: pred, c: CS_NONE, at:)
+  let flag=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 3, a: 2-mode, b: 0, c: 0, d: 0, at:)
+  let found=cs_ex_call(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, name: b"includes", a: mapped, b: flag, c: CS_NONE, at:)
+  if mode==1: return found
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 12, a: 1, b: found, c: 0, d: 0, at:)

@@ -1,0 +1,86 @@
+error[E0514]: found crate `stock` compiled by an incompatible version of rustc
+ --> $LANE_ROOT/scratch/motion/animation_parse.rs:1:1
+  |
+1 | extern crate stock as exact_motion;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: the following crate versions were found:
+          crate `stock` compiled by <unknown rustc version>: $LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib
+  = help: please recompile that crate using this compiler (rustc 1.100.1 (20ddd0171 2026-11-25)) (consider running `cargo clean` first)
+
+error[E0514]: found crate `stock` compiled by an incompatible version of rustc
+ --> $LANE_ROOT/scratch/motion/animation_parse.rs:2:5
+  |
+2 | use stock::animation::{self, Role, Slots};
+  |     ^^^^^
+  |
+  = note: the following crate versions were found:
+          crate `stock` compiled by <unknown rustc version>: $LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib
+  = help: please recompile that crate using this compiler (rustc 1.100.1 (20ddd0171 2026-11-25)) (consider running `cargo clean` first)
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0514`.
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/quick.py", line 9, in <module>
+    sp.run(['rustc','--edition=2021','--extern','libm='+str(next((lib/'deps').glob('liblibm-*.rlib'))),d/f'{entry}.rs','--extern','stock='+str(lib/'libexact_motion.rlib'),'-L','dependency='+str(lib/'deps'),'-o',d/'quick'],check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['rustc', '--edition=2021', '--extern', 'libm=$LANE_ROOT/scratch/target/motion/stock/debug/deps/liblibm-e05bdfbc56f1c9e1.rlib', PosixPath('$LANE_ROOT/scratch/motion/animation_parse.rs'), '--extern', 'stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib', '-L', 'dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps', '-o', PosixPath('$LANE_ROOT/scratch/motion/quick')]' returned non-zero exit status 1.
+tail: $LANE_ROOT/scratch/apq.log: No such file or directory
+error[E0514]: found crate `exact_num` compiled by an incompatible version of rustc which `exact_motion` depends on
+ --> $LANE_ROOT/scratch/motion/animation_parse.rs:1:1
+  |
+1 | extern crate stock as exact_motion;
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: the following crate versions were found:
+          crate `exact_num` compiled by <unknown rustc version>: $LANE_ROOT/scratch/target/motion/stock/debug/deps/libexact_num-006460bf16065ae8.rmeta
+          crate `exact_num` compiled by <unknown rustc version>: $LANE_ROOT/scratch/target/motion/stock/debug/deps/libexact_num-006460bf16065ae8.rlib
+  = help: please recompile that crate using this compiler (rustc 1.100.1 (20ddd0171 2026-11-25)) (consider running `cargo clean` first)
+
+error[E0463]: can't find crate for `exact_motion`
+ --> $LANE_ROOT/scratch/motion/animation_parse.rs:2:5
+  |
+2 | use stock::animation::{self, Role, Slots};
+  |     ^^^^^ can't find crate
+
+error: aborting due to 2 previous errors
+
+Some errors have detailed explanations: E0463, E0514.
+For more information about an error, try `rustc --explain E0463`.
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/quick.py", line 9, in <module>
+    sp.run(['rustc','--edition=2021','--extern','libm='+str(next((lib/'deps').glob('liblibm-*.rlib'))),d/f'{entry}.rs','--extern','stock='+str(lib/'libexact_motion.rlib'),'-L','dependency='+str(lib/'deps'),'-o',d/'quick'],check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['rustc', '--edition=2021', '--extern', 'libm=$LANE_ROOT/scratch/target/motion/stock/debug/deps/liblibm-e05bdfbc56f1c9e1.rlib', PosixPath('$LANE_ROOT/scratch/motion/animation_parse.rs'), '--extern', 'stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib', '-L', 'dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps', '-o', PosixPath('$LANE_ROOT/scratch/motion/quick')]' returned non-zero exit status 1.
+tail: $LANE_ROOT/scratch/apq.log: No such file or directory
+warning: unused imports: `Animations` and `Keyframes`
+   --> $LANE_ROOT/scratch/motion/animation_parse_cases.rs:510:24
+    |
+510 |     use exact_motion::{Animations, Keyframes};
+    |                        ^^^^^^^^^^  ^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0624]: associated function `from_slot` is private
+   --> $LANE_ROOT/scratch/motion/animation_parse.rs:107:25
+    |
+107 |         let p=Property::from_slot(key);
+    |                         ^^^^^^^^^ private associated function
+    |
+   --> motion/src/property.rs:118:4
+    |
+    = note: private associated function defined here
+
+error: aborting due to 1 previous error; 1 warning emitted
+
+For more information about this error, try `rustc --explain E0624`.
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/quick.py", line 10, in <module>
+    sp.run(['rustc','--edition=2021',d/f'{entry}.rs','--extern','stock='+str(lib/'libexact_motion.rlib'),*args,'-o',d/'quick'],check=True)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['rustc', '--edition=2021', PosixPath('$LANE_ROOT/scratch/motion/animation_parse.rs'), '--extern', 'stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib', '-L', 'dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-color/703a8ae529c2c2bd/out', '-L', 'dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-motion/795022ddacc97728/out', '-L', 'dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/exact-num/f8bc1451b04c67eb/out', '-L', 'dependency=$LANE_ROOT/scratch/target/motion/stock/debug/build/libm/d7f30915411924e9/out', '-o', PosixPath('$LANE_ROOT/scratch/motion/quick')]' returned non-zero exit status 1.
+tail: $LANE_ROOT/scratch/apq.log: No such file or directory

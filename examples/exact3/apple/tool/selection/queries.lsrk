@@ -1,0 +1,21 @@
+// A validated Format 7 node occupies 33 bytes. Preserve binding and handler
+// row ranges even for nodes that don't contribute to the answer.
+@export_abi
+pub fn at_selection_required_inputs(nodes: Slice[u8], timer_count: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if timer_count!=0: return true
+	for i in 0..<nodes.len/33:
+		let kind=nodes[i*33]
+		if kind==3 or kind==4: return true
+	return false
+
+@export_abi
+pub fn at_selection_reports(nodes, events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<nodes.len/33:
+		if nodes[i*33]==4: return true
+	for i in 0..<events.len:
+		if events[i]==12 or events[i]==65: return true
+	return false

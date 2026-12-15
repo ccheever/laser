@@ -1,0 +1,147 @@
+// Acquire snapshot holds before calling the tree. If the edit refuses,
+// discard only these new holds. An insertion owns its final fields.
+fn la_txn_before_fields(edit t: LaTxnState, m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], key: LaNodeKey, touches: bool) -> void:
+	facets fuel
+	if la_txn_new_node(t:, log:, key:): return
+	var parent=la_tree_none()
+	if touches: parent=la_layout_tree_parent(m:, node: key)
+	let snap=la_simple_tree_snapshot_fields(m:, edit h:, key:)
+	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_FIELDS, key:, parent:, epoch: la_txn_parent_epoch(m:, parent:))
+	log[at+4]=as_u64(snap.style)
+	log[at+5]=as_u64(snap.text_style)
+	log[at+6]=as_u64(snap.text)
+	log[at+7]=as_u64(snap.length)
+	log[at+8]=snap.version
+	log[at+9]=as_u64(snap.class)
+	log[at+10]=as_u64(snap.limit)
+	log[at+11]=snap.epoch
+	log[at+12]=snap.style_epoch
+	log[at+13]=la_tree_bit(snap.leaf.member)+la_tree_bit(snap.leaf.ready)
+	log[at+14]=as_u64(snap.leaf.source)
+	log[at+15]=la_tree_bit(snap.leaf.final_height)
+
+fn la_txn_fields(log: Slice[u64], at: u32) -> LaNodeFieldsSnapshot:
+	let leaf=LaTreeLeaf(member: log[at+13]!=0, ready: log[at+13]==2, source: as_u32(log[at+14]), final_height: log[at+15]!=0)
+	return LaNodeFieldsSnapshot(key: la_tree_unpack(log[at+1]), live: true, style: as_u32(log[at+4]), text_style: as_u32(log[at+5]), text: as_u32(log[at+6]), length: as_u32(log[at+7]), version: log[at+8], class: as_u32(log[at+9]), limit: as_u32(log[at+10]), epoch: log[at+11], style_epoch: log[at+12], leaf:)
+
+fn la_txn_refused(edit t: LaTxnState, edit h: Slice[u64], log: Slice[u64], before: u32) -> bool:
+	if t.undo!=before:
+		var snap=la_txn_fields(log:, at: before*16)
+		let _=la_tree_discard_snapshot(edit h:, edit snap:)
+		t.undo=before
+	return false
+
+fn la_layout_job_txn_set_paragraph_limit(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], key: LaNodeKey, limit: u32) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:): return false
+	if la_layout_tree_paragraph_limit(m:, node: key)==limit: return true
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:): return false
+	let _=la_txn_before_fields(edit t:, m:, edit h:, edit log:, key:, touches: false)
+	let _=la_simple_tree_set_paragraph_limit(edit m:, key:, limit:, local: true)
+	return la_layout_job_mark_dirty(edit t:, edit dirty:, key:)
+
+fn la_txn_same_text(h: Slice[u64], span: LaSpan, text: Slice[u8]) -> bool:
+	facets fuel
+	if text.len!=span.count: return false
+	for i in 0..<text.len:
+		let shift=(i%8)*8
+		if text[i]!=as_u8(h[span.start+i/8]>>shift): return false
+	return true
+
+fn la_layout_job_txn_set_text(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key: LaNodeKey, text: Slice[u8]) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:): return false
+	if la_txn_same_text(h:, span: la_layout_tree_text(m:, node: key), text:): return true
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:): return false
+	let before=t.undo
+	let _=la_txn_before_fields(edit t:, m:, edit h:, edit log:, key:, touches: false)
+	if not la_simple_tree_set_text(edit m:, edit h:, key:, text:, edit crossed:, local: true):
+		return la_txn_refused(edit t:, edit h:, log:, before:)
+	let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key:)
+	let _=la_txn_crossed(edit t:, edit m:, edit dirty:, crossed:)
+	return true
+
+fn la_layout_job_txn_set_text_style(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key: LaNodeKey, style: LaTextStyle) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:): return false
+	var a: FixedArray[u64, 27]=fixed_new()
+	var b: FixedArray[u64, 27]=fixed_new()
+	var s=style
+	var f=s.font
+	f.font=LaFontInstance(index: f.font.index, size_bits: f32_to_bits(f.size))
+	s.font=f
+	let _=la_tree_write_text_style(edit m: a.as_mut_slice(), at: 0, v: la_layout_tree_text_style(m:, h:, node: key))
+	let _=la_tree_write_text_style(edit m: b.as_mut_slice(), at: 0, v: s)
+	var same=true
+	for i in 0..<27:
+		if a[i]!=b[i]: same=false
+	if same: return true
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:): return false
+	let before=t.undo
+	let _=la_txn_before_fields(edit t:, m:, edit h:, edit log:, key:, touches: false)
+	if not la_simple_tree_set_text_style(edit m:, edit h:, key:, style: s, edit crossed:, local: true):
+		return la_txn_refused(edit t:, edit h:, log:, before:)
+	let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key:)
+	let _=la_txn_crossed(edit t:, edit m:, edit dirty:, crossed:)
+	return true
+
+@export_abi
+pub fn la_txn_style_targets(change: u32, parent,positioned,other: bool) -> u32:
+	var bits: u32=0
+	if change!=0: bits=1
+	if change!=1 and parent:
+		bits=bits|2
+		if positioned and other: bits=bits|4
+	return bits
+
+fn la_layout_job_txn_set_shared_style(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key: LaNodeKey, id: u32, prior: bool, size: LaLayoutSize, placed: LaOptionalNode) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:) or id<2 or id>h.len: return false
+	if h.len-id<LA_TREE_BOX_STYLE_WORDS+8 or h[id-2]<as_u64(LA_TREE_BOX_STYLE_WORDS+8) or h[id-1]==0: return false
+	let old=as_u32(m[la_tree_row(key.index)+5])
+	if la_tree_same_words(h:, a: id, b: old, n: LA_TREE_BOX_STYLE_WORDS): return true
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:): return false
+	let before=t.undo
+	let _=la_txn_before_fields(edit t:, m:, edit h:, edit log:, key:, touches: true)
+	let change=la_simple_tree_set_shared_style(edit m:, edit h:, key:, id:, prior:, size:, edit crossed:, local: true)
+	if change==3: return la_txn_refused(edit t:, edit h:, log:, before:)
+	let p=la_layout_tree_parent(m:, node: key)
+	let pos=la_layout_tree_style(m:, h:, node: key).host.position
+	let targets=la_txn_style_targets(change:, parent: p.present, positioned: pos==2 or pos==3, other: placed.present and la_tree_pack(placed.node)!=la_tree_pack(p.node))
+	if (targets&1)!=0:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key:)
+	if (targets&2)!=0:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: p.node)
+	if (targets&4)!=0:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: placed.node)
+	let _=la_txn_crossed(edit t:, edit m:, edit dirty:, crossed:)
+	return true
+
+fn la_layout_job_txn_set_style(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key: LaNodeKey, style: LaBoxStyle, prior: bool, size: LaLayoutSize, placed: LaOptionalNode) -> bool:
+	facets fuel
+	let id=la_tree_share_style(edit m:, edit h:, style:)
+	if id==0: return false
+	let result=la_layout_job_txn_set_shared_style(edit t:, edit m:, edit h:, edit log:, edit dirty:, edit crossed:, key:, id:, prior:, size:, placed:)
+	let _=la_tree_drop(edit h:, id:)
+	return result
+
+fn la_layout_job_txn_set_leaf(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key: LaNodeKey, leaf: LaTreeLeaf) -> bool:
+	facets fuel
+	if not la_tree_writable(m:, key:) or not la_txn_reserve(t:, m:, log:, dirty:, rows: la_tree_slot_count(m)+1): return false
+	if not la_txn_turn(edit t:, edit m:): return false
+	let old=la_layout_tree_leaf_source(m:, node: key)
+	let before=t.undo
+	let _=la_txn_before_fields(edit t:, m:, edit h:, edit log:, key:, touches: true)
+	if not la_tree_leaf_edit(edit m:, edit h:, key:, leaf:, edit crossed:, local: true):
+		return la_txn_refused(edit t:, edit h:, log:, before:)
+	let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key:)
+	let membership=old.member!=leaf.member
+	if membership or (old.ready and leaf.ready and old.final_height!=leaf.final_height):
+		var p=la_layout_tree_parent(m:, node: key)
+		while p.present:
+			let _=la_txn_touch(edit t:, edit m:, edit log:, key: p.node)
+			let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: p.node)
+			if not membership or la_layout_tree_deps(m:, node: p.node).available_block!=la_tree_bit(leaf.member): break
+			p=la_layout_tree_parent(m:, node: p.node)
+	m[11]=0
+	return true

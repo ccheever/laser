@@ -1,0 +1,130 @@
+record GcAuthoringLookBake:
+	description: u64
+	count: u32
+
+@export_abi
+pub fn gc_authoring_look_bake_new(description: u64, count: u32) -> GcAuthoringLookBake:
+	return GcAuthoringLookBake(description:, count:)
+
+@export_abi
+pub fn gc_authoring_look_bake_description(bake: GcAuthoringLookBake) -> u64:
+	return bake.description
+
+@export_abi
+pub fn gc_authoring_look_bake(found, expected: u64, present, delivery: bool) -> u32:
+	if present and not delivery and found!=expected: return 752
+	return 0
+
+record GcContentRead:
+	row: u64
+	key: u64
+	code: u32
+	dependency: u32
+	index: u32
+	slot: u32
+	first: u32
+	count: u32
+	probes: u32
+
+// Declared keys are concatenated length-prefixed UTF-8 strings. Compare
+// spellings even when their FNV hashes are equal.
+@export_abi
+pub fn gc_content_declared(keys, key: Slice[u8]) -> bool:
+	facets fuel
+	if not gd_utf8(key): return false
+	var pos: u32=0
+	while pos<keys.len:
+		if keys.len-pos<4: return false
+		let n=keys.read_u32_le(pos)
+		pos=pos+4
+		if n>keys.len-pos: return false
+		if gc_content_same(a: keys.tail(pos).take(n), b: key): return true
+		pos=pos+n
+	return false
+
+// The scope lends the override directory if present, otherwise the bake.
+// Even a failed global read first records its dependency.
+@export_abi
+pub fn gc_global_out_look_row(rows: Slice[u64], name, key, keys: Slice[u8], delivery: bool) -> GcContentRead:
+	var r=GcContentRead(row: gd_fnv1a(name), key: gd_fnv1a(key), code: 751, dependency: 1, index: 0, slot: 0, first: 0, count: 0, probes: 0)
+	if delivery: r.dependency=0
+	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+	let result=gc_content_search(rows:, count: rows.len/6, row: r.row, key: r.key)
+	r.probes=result.probes
+	if result.found==0: return r
+	let j=result.at*6
+	r.index=result.at
+	r.slot=as_u32(rows[j+5])
+	r.first=as_u32(rows[j+2])+as_u32(rows[j+3])
+	r.count=as_u32(rows[j+4])
+	r.code=0
+	return r
+
+@export_abi
+pub fn gc_out_look_row(rows: Slice[u64], name, key, keys: Slice[u8], delivery: bool) -> GcContentRead:
+	return gc_global_out_look_row(rows:, name:, key:, keys:, delivery:)
+
+@export_abi
+pub fn gc_view_tick_look_row(rows: Slice[u64], name, key, keys: Slice[u8]) -> GcContentRead:
+	return gc_global_out_look_row(rows:, name:, key:, keys:, delivery: true)
+
+// A zero provider means no bake, one selects the listing, two the row
+// type's delivery constants and three a retained session override.
+record GcAuthoringLookRow:
+	bake: GcAuthoringLookBake
+	has_bake: bool
+
+record GcAuthoringAuthored:
+	bake: GcAuthoringLookBake
+	has_bake: bool
+
+fn gc_authoring_authored_BAKE(listed: GcAuthoringAuthored) -> GcAuthoringLookBake:
+	return listed.bake
+
+fn gc_authoring_look_row_BAKE(row: GcAuthoringLookRow) -> GcAuthoringLookBake:
+	return row.bake
+
+fn gc_authoring_authored_bake(listed: GcAuthoringAuthored, expected: u64) -> u32:
+	let bake=gc_authoring_authored_BAKE(listed)
+	return gc_authoring_look_bake(found: bake.description, expected:, present: listed.has_bake, delivery: false)
+
+@export_abi
+pub fn gc_content_provider(delivery, overrides, listing, constants: bool) -> u32:
+	if delivery:
+		if constants: return 2
+		return 0
+	if overrides: return 3
+	if listing: return 1
+	return 0
+
+@export_abi
+pub fn gc_content_read_complete(code: u32, decoded: bool) -> u32:
+	if code!=0 or not decoded: return 751
+	return 0
+
+// The caller passes the selected provider's live storage beside its index.
+// Session values have already been decoded once. Baked values must decode
+// for this type on each read. A real record codec can call read_complete
+// with its own decode result instead of selecting a primitive codec here.
+fn gc_content_baked(read: GcContentRead, bytes: Slice[u8], codec: u32) -> u32:
+	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+	let data=bytes.tail(read.first).take(read.count)
+	let code=gc_content_codec(kind: codec, bytes: data)
+	return gc_content_read_complete(code: read.code, decoded: code!=493)
+
+// A listing without a bake must never run the game's description hook.
+@export_abi
+pub fn gc_content_describe_request(present, delivery: bool) -> bool:
+	return present and not delivery
+
+// The provider and the result of the directory search select exactly one
+// external Data operation. 0 refuses without dispatch, 1 decodes the byte
+// span, 2 clones the typed slot. The completion maps both failures to 751.
+@export_abi
+pub fn gc_content_read_request(provider: u32, read: GcContentRead, bytes: Slice[u8]) -> u32:
+	if read.code!=0: return 0
+	if provider==3: return 2
+	if provider!=1 and provider!=2: return 0
+	if read.first>bytes.len: return 0
+	if read.count>bytes.len-read.first: return 0
+	return 1

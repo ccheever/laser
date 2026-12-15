@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	12	1	llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:")	false	SURVIVED	10	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	29	1	!=	==	SURVIVED	12	let _=llp_boolean(edit b:, edit w:, flag: path.len!=0)
+lib.lsrk	35	1	path.len==0	true	SURVIVED	10	if path.len==0:
+lib.lsrk	47	1	w.failed	false	refused	8	if w.failed: return 0
+lib.lsrk	80	1	w.failed	true	SURVIVED	7	if w.failed: return 0
+lib.lsrk	113	1	w.failed	true	refused	17	if w.failed: return 0

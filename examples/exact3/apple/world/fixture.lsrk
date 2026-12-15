@@ -1,0 +1,67 @@
+// The Rust component registry owns the typed ECS slot. This K state
+// remembers what the counter surface published and which taps it cued.
+@export_abi
+pub fn aw_fixture_message(topic: Slice[u8]) -> bool:
+	facets fuel
+	return gh_eq(a: topic, b: b"world.say")
+
+@export_abi
+pub fn aw_fixture_sum(prior, count: u32) -> u32:
+	if count>4294967295-prior: return 4294967295
+	return prior+count
+
+fn aw_decimal(edit buf: Slice[u8], at, value: u32) -> u32:
+	facets fuel
+	var bytes: FixedArray[u8, 10]=fixed_new()
+	let n=base_digits(bits: as_u64(value), is_signed: false, edit dst: bytes.as_mut_slice())
+	return aw_put(edit dst: buf, pos: at, data: bytes.as_slice().take(as_u32(n)))
+
+@export_abi
+pub fn aw_fixture_record(edit state: AwFixture, taps, messages: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<64: return 0
+	if state.known and state.taps==taps and state.messages==messages: return 0
+	var at=aw_put(edit dst:, pos: 0, data: b"{\"presented\":true,\"taps\":")
+	at=aw_decimal(edit buf: dst, at:, value: taps)
+	at=aw_put(edit dst:, pos: at, data: b",\"messages\":")
+	at=aw_decimal(edit buf: dst, at:, value: messages)
+	dst[at]=125
+	state.known=true
+	state.taps=taps
+	state.messages=messages
+	return at+1
+
+@export_abi
+pub fn aw_fixture_anchor(x, y: f64, taps: u32) -> GhWorldAnchor:
+	let half: f32=0.5
+	let shift: f32=4.0
+	let dx=f64_to_f32(u32_to_f64(taps))*shift
+	return GhWorldAnchor(id: 1, screen_x: f64_to_f32(x)*half+dx, screen_y: f64_to_f32(y)*half, depth: 2.0, visible: true)
+
+@export_abi
+pub fn aw_fixture_haptics(edit state: AwFixture, taps: u32) -> u32:
+	let old=state.haptic
+	state.haptic=taps
+	if old>=taps: return 0
+	return taps-old
+
+// 1 release key names in order, 2 send paired contact cancellations,
+// 3 cancel a held pointer, 0 finished.
+@export_abi
+pub fn aw_release(previous: u32, paired, held: bool) -> u32:
+	if previous==0: return 1
+	if previous==1 and paired: return 2
+	if previous<3 and held: return 3
+	return 0
+
+@export_abi
+pub fn aw_batch_end(steps, extra: u64) -> u64:
+	return aw_add(a: steps, b: extra)
+
+@export_abi
+pub fn aw_next(owes, dirty: bool) -> bool:
+	return owes or dirty
+
+@export_abi
+pub fn aw_identity(allow_any, accepted: bool) -> bool:
+	return allow_any or accepted

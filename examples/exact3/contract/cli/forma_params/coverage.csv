@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/forma_levels.rs,418,src,untouched,0,,forma_params
+contract/cli/src/forma_params.rs,712,src,untouched,0,,forma_params
+contract/cli/src/forma_uses.rs,931,src,untouched,0,,forma_params
+contract/cli/tests/it/forma_levels.rs,686,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_native_params.rs,581,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_package_params.rs,897,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_params.rs,275,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_params_scope.rs,624,test,untouched,0,,forma_params
+contract/cli/tests/it/forma_params_tools.rs,544,test,untouched,0,,forma_params

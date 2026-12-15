@@ -1,0 +1,139 @@
+// This is the tokenization of the comparison, not a CSS number tokenizer.
+// An uppercase E, plus sign or arbitrary suffix ends the numeric prefix.
+fn lcm_word(s: Slice[u8], at: u32) -> u64:
+	facets fuel
+	var i=at
+	var start=s.len
+	while i<s.len:
+		let value=base_scalar(s:, at: i)
+		let x=as_u32(value)
+		if x==40 or x==41 or x==44 or base_whitespace(x):
+			if start!=s.len: break
+		else:
+			if start==s.len: start=i
+		i=as_u32(value>>32)
+	return (as_u64(i)<<32)|as_u64(start)
+
+fn lcm_number(s: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		let c=s[i]
+		if (c<48 or c>57) and c!=46 and c!=45 and c!=101: return i
+	return s.len
+
+fn lcm_same(a, b: Slice[u8]) -> bool:
+	facets fuel
+	let i=lcm_number(a)
+	let j=lcm_number(b)
+	var x: FixedArray[u64, 1]=fixed_new()
+	var y: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: a.take(i), single: false, edit dst: x.as_mut_slice())!=0 or base_float(s: b.take(j), single: false, edit dst: y.as_mut_slice())!=0:
+		return base_compare(a:, b:)==0
+	if base_compare(a: a.tail(i), b: b.tail(j))!=0: return false
+	let p=f64_from_bits(x[0])
+	let q=f64_from_bits(y[0])
+	var scale=f64_from_bits(x[0]&0x7fffffffffffffff)
+	if scale<1.0: scale=1.0
+	let delta=f64_from_bits(f64_to_bits(p-q)&0x7fffffffffffffff)
+	return delta<=0.000005*scale
+
+@export_abi
+pub fn lc_computed_agree(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return false
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let first=lcm_word(s: a, at: i)
+		let second=lcm_word(s: b, at: j)
+		let x=as_u32(first)
+		let y=as_u32(second)
+		if x==a.len or y==b.len: return x==a.len and y==b.len
+		i=as_u32(first>>32)
+		j=as_u32(second>>32)
+		if not lcm_same(a: a.tail(x).take(i-x), b: b.tail(y).take(j-y)): return false
+	return false
+
+// Expand only counted, outermost repetitions. Non-numeric counts preserve
+// the original spelling. Refuse malformed parentheses before count parsing.
+fn lcm_repeat(body: Slice[u8], whole: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> i32:
+	facets fuel
+	let k=base_find(s: body, needle: b", ", start: 0)
+	if k<0: return -3
+	let i=as_u32(k)
+	var value: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: body.take(i), is_signed: false, edit dst: value.as_mut_slice())!=0:
+		if not base_append(s: whole, edit dst:, edit state: pos): return -1
+		return 0
+	let count=value[0]
+	if count==0: return 0
+	if count>0x07ffffffffffffff: return -4
+	let tracks=body.tail(i+2)
+	let space=as_u64(dst.len-pos[0])
+	if count>(space+1)/(as_u64(tracks.len)+1): return -1
+	for j in 0..<as_u32(count):
+		if j!=0 and not base_append(s: b" ", edit dst:, edit state: pos): return -1
+		if not base_append(s: tracks, edit dst:, edit state: pos): return -1
+	return 0
+
+@export_abi
+pub fn lc_computed_expand_repeats(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -5
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var at: u32=0
+	while at<s.len:
+		let found=base_find(s:, needle: b"repeat(", start: at)
+		if found<0: break
+		let start=as_u32(found)
+		if not base_append(s: s.tail(at).take(start-at), edit dst:, edit state: pos.as_mut_slice()): return -1
+		let begin=start+7
+		var i=begin
+		var depth: u32=1
+		while i<s.len:
+			if s[i]==40: depth+=1
+			if s[i]==41: depth-=1
+			if depth==0: break
+			i+=1
+		if depth!=0: return -2
+		let status=lcm_repeat(body: s.tail(begin).take(i-begin), whole: s.tail(start).take(i+1-start), edit dst:, edit pos: pos.as_mut_slice())
+		if status<0: return as_i64(status)
+		at=i+1
+	if not base_append(s: s.tail(at), edit dst:, edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_computed_border_index(index: u32) -> u32:
+	if index>=22 and index<=25: return index+50
+	return 0xffffffff
+
+@export_abi
+pub fn lc_computed_browser(index: u32, defined: bool, raw, style: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if index>=72: return -6
+	if lc_computed_border_index(index)!=0xffffffff and base_compare(a: style, b: b"none")==0:
+		return lcm_copy(s: b"0px", edit dst:)
+	if not defined: return lcm_copy(s: b"-", edit dst:)
+	if index==49 or index==50: return lc_computed_expand_repeats(s: raw, edit dst:)
+	if (index==46 or index==47 or index==66) and base_compare(a: raw, b: b"normal")==0:
+		return lcm_copy(s: b"0px", edit dst:)
+	if index==53 and base_compare(a: raw, b: b"dense")==0:
+		return lcm_copy(s: b"row dense", edit dst:)
+	return lcm_copy(s: raw, edit dst:)
+
+@export_abi
+pub fn lc_computed_measurement(bits: u32, percent: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var value=f32_to_f64(f32_from_bits(bits))*100.0
+	if not percent: value=i32_to_f64(as_i32(bits))/64.0
+	let n=base_display(bits: f64_to_bits(value), single: false, json: false, edit dst:)
+	if n<0: return -1
+	let i=as_u32(n)
+	if percent:
+		if i>=dst.len: return -1
+		dst[i]=37
+		return n+1
+	if dst.len-i<2: return -1
+	dst[i]=112
+	dst[i+1]=120
+	return n+2

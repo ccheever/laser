@@ -1,0 +1,139 @@
+// Convert the private writer tags to Property::kind and the public
+// layout/api ordinals. Each property owns a single scalar or enum.
+fn lci_declaration(key, value: i32, at: u32, edit props: Slice[u32]) -> u32:
+	var kind: u32=0
+	var tag: u32=0
+	var a=as_u32(value)
+	if key==LCI_DISPLAY:
+		tag=4+10*a
+		a=0
+	if key==LCI_POSITION:
+		kind=1
+		tag=1+a
+		a=0
+	if key==LCI_DIR:
+		kind=3
+		tag=a
+		a=0
+	if key==LCI_WIDTH or key==LCI_UNITS:
+		kind=5
+		tag=as_u32(key-2)
+	if key==LCI_HEIGHT:
+		kind=6
+		tag=1
+	if key>=LCI_MT and key<=LCI_ML:
+		kind=as_u32(key)+5
+		tag=1
+	if key>=LCI_PT and key<=LCI_PRU:
+		kind=15+as_u32(key-10)/2
+		tag=as_u32(key)%2
+	if key>=LCI_PB and key<=LCI_TOP:
+		kind=as_u32(key)+3
+		if key==LCI_TOP: tag=1
+	if key==LCI_LEFT:
+		kind=26
+		tag=1
+	if key==LCI_FLOAT:
+		kind=30
+		tag=1+a
+		a=0
+	if key>=LCI_FONT and key<=LCI_VERTICAL:
+		kind=as_u32(key)+55
+		if key>=LCI_WS:
+			tag=a
+			a=0
+			if key==LCI_WS:
+				if tag==2:
+					tag=4
+				else if tag==3 or tag==4:
+					tag-=1
+			if key==LCI_ALIGN and tag>=2: tag+=2
+			if key==LCI_OVERFLOW and tag>0: tag=3-tag
+			if key==LCI_VERTICAL and (tag==4 or tag==6): tag=10-tag
+	if key==LCI_OFFSET or key==LCI_PERCENT:
+		kind=84
+		tag=as_u32(key-22)
+	props[at]=kind
+	props[at+1]=tag
+	props[at+2]=a
+	props[at+3]=0
+	props[at+4]=0
+	props[at+5]=0
+	return at+6
+
+// Publish one LcCase and its LcNode, child, LcProperty and UTF-8 columns.
+// No compound LcValue rows are needed by this group. Lengths are records,
+// not words. Nothing in caller storage changes on exhaustion or refusal.
+@export_abi
+pub fn lc_inline_tree(group, index: u32, edit nodes: Slice[u32], edit children: Slice[u32], edit props: Slice[u32], edit text: Slice[u8], edit sizes: Slice[u32], edit entry: Slice[u32]) -> i32:
+	facets fuel
+	var w: FixedArray[i32, 512]=fixed_new()
+	let n=lc_inline_case(group:, index:, edit dst: w.as_mut_slice())
+	if n<=0: return n
+	let end=as_u32(n)
+	let first=as_u32(w[1])
+	var count: u32=0
+	var properties: u32=0
+	var bytes=first-3
+	var at=first
+	var parent: FixedArray[u32, 16]=fixed_new()
+	var next: FixedArray[u32, 16]=fixed_new()
+	while at<end:
+		let depth=as_u32(w[at])
+		if count>=16 or depth>=16: return -2
+		parent[depth]=count
+		if depth>0:
+			let up=parent[depth-1]
+			next[up]+=1
+		count+=1
+		let length=as_u32(w[at+2])
+		let total=as_u32(w[at+3])
+		properties+=total
+		bytes+=length
+		at+=4+length+2*total
+	if nodes.len<count*11 or children.len<count-1 or props.len<properties*6: return -1
+	if text.len<bytes or sizes.len<5 or entry.len<3: return -1
+	var child: u32=0
+	var pos: u32=0
+	var loc=first-3
+	for k in 0..<loc: text[k]=as_u8(w[k+3])
+	at=first
+	for id in 0..<count:
+		let depth=as_u32(w[at])
+		parent[depth]=id
+		if depth>0:
+			let up=parent[depth-1]
+			children[next[up]]=id
+			next[up]+=1
+		let p=id*11
+		let length=as_u32(w[at+2])
+		let total=as_u32(w[at+3])
+		nodes[p]=0
+		nodes[p+1]=as_u32(w[at+1])
+		nodes[p+2]=0
+		nodes[p+3]=0
+		nodes[p+4]=0
+		nodes[p+5]=pos/6
+		nodes[p+6]=total
+		nodes[p+7]=loc
+		nodes[p+8]=length
+		nodes[p+9]=child
+		nodes[p+10]=next[id]
+		next[id]=child
+		child+=nodes[p+10]
+		at+=4
+		for k in 0..<length: text[loc+k]=as_u8(w[at+k])
+		loc+=length
+		at+=length
+		for k in 0..<total:
+			pos=lci_declaration(key: w[at], value: w[at+1], at: pos, edit props:)
+			at+=2
+	entry[0]=0
+	entry[1]=first-3
+	entry[2]=0
+	sizes[0]=count
+	sizes[1]=count-1
+	sizes[2]=properties
+	sizes[3]=0
+	sizes[4]=bytes
+	return 1

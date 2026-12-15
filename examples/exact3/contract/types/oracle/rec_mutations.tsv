@@ -1,0 +1,23 @@
+records	function	if function!=0	if function==0
+records	declared	if declared==1	if declared==0
+records	base	arity>0 and form==0	arity>1 and form==0
+records	cache	count==rows[p+2]	count!=rows[p+2]
+records	built	if w[4]==0: return 0	if w[4]!=0: return 0
+records	position	work=id+1	work=id
+records	record_tag	if tag!=10:	if tag==10:
+records	unknown	if tag==12:	if tag==11:
+records	span	if i==0xffffffff: return 0x500000000	if i!=0xffffffff: return 0x500000000
+records	conflict	a: prev, b: shape)==0	a: prev, b: shape)!=0
+records	arity	i>0 and mode!=5	i>1 and mode!=5
+records	copy	tag!=10 or base_compare	tag==10 or base_compare
+records	generated	if mode==2 and base_compare(a: name, b: key)==0: continue	if mode==3 and base_compare(a: name, b: key)==0: continue
+records	add	`add` generates	`add` forbids
+records	set	`set` cannot change	`set` cannot read
+records	argument	if reply==3:	if reply==2:
+records	duplicate	state[4+pos]=1	state[4+pos]=0
+records	legacy	was retired in Contract Slate	is retired in Contract Slate
+records	plural	if missing==1:	if missing==2:
+records	location	code: 8, at: 2*i+3	code: 8, at: 2*i+2
+records	nominal	if not quoted:	if quoted:
+records	ownership	x==2 and y==1	x==1 and y==1
+records	pair	if n!=names[right+3]	if n==names[right+3]

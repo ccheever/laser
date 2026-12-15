@@ -1,0 +1,138 @@
+const CA_SIGN: u64=0x8000000000000000
+
+fn ca_finite(bits: u64) -> bool:
+	return (bits&0x7ff0000000000000)!=0x7ff0000000000000
+
+fn ca_get_int(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, width: u32) -> u64:
+	if h[1]!=0: return 0
+	if width>r.end-r.pos: return as_u64(ca_fail(edit h:, code: CA_LENGTH))
+	var v: u64=0
+	for i in 0..<width:
+		v=(v<<8)|as_u64(s[r.pos+i])
+	r.pos=r.pos+width
+	return v
+
+fn ca_get_number(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
+	let v=ca_get_int(edit h:, s:, edit r:, width: 8)
+	if not ca_finite(v) or v==CA_SIGN: return as_u64(ca_fail(edit h:, code: CA_NUMBER))
+	return v
+
+fn ca_get_tag(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, last: u32) -> u64:
+	let v=ca_get_int(edit h:, s:, edit r:, width: 1)
+	if v>as_u64(last): return as_u64(ca_fail(edit h:, code: CA_TAG))
+	return v
+
+fn ca_get_length(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u32:
+	let n=as_u32(ca_get_int(edit h:, s:, edit r:, width: 4))
+	if n>r.end-r.pos: return ca_fail(edit h:, code: CA_LENGTH)
+	return n
+
+fn ca_get_blob(edit h: Slice[u64], s: Slice[u8], edit r: CaReader, text: bool) -> u64:
+	let n=ca_get_length(edit h:, s:, edit r:)
+	if h[1]!=0: return 0
+	let rest=s.tail(r.pos)
+	let raw=rest.take(n)
+	r.pos=r.pos+n
+	if text and not ca_utf8(raw): return as_u64(ca_fail(edit h:, code: CA_TEXT))
+	// A borrowed decode returns lengths and byte offsets. No packet
+	// writer or validator follows these handles past the ABI call.
+	if h[6]==4294967295: return as_u64(ca_pair(edit h:, a: as_u64(n), b: as_u64(r.pos-n)))
+	return as_u64(ca_bytes(edit h:, s: raw))
+
+fn ca_write_int(edit dst: Slice[u8], edit w: CaWriter, v: u64, width: u32) -> bool:
+	if width>dst.len-w.pos:
+		w.error=CA_FULL
+		return false
+	for i in 0..<width:
+		let shift=(width-1-i)*8
+		dst[w.pos+i]=as_u8(v>>shift)
+	w.pos=w.pos+width
+	return true
+
+fn ca_write_number(edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	if not ca_finite(v):
+		w.error=CA_NUMBER
+		return false
+	var bits=v
+	if bits==CA_SIGN: bits=0
+	return ca_write_int(edit dst:, edit w:, v: bits, width: 8)
+
+fn ca_write_blob(h: Slice[u64], edit dst: Slice[u8], edit w: CaWriter, v: u64) -> bool:
+	let p=as_u32(v)
+	if not ca_write_int(edit dst:, edit w:, v: h[p], width: 4): return false
+	let n=as_u32(h[p])
+	if n>dst.len-w.pos:
+		w.error=CA_FULL
+		return false
+	for i in 0..<n:
+		dst[w.pos+i]=as_u8(h[p+1+(i>>3)]>>((i&7)*8))
+	w.pos=w.pos+n
+	return true
+
+fn ca_close_frame(edit dst: Slice[u8], edit w: CaWriter, start: u32) -> bool:
+	let end=w.pos
+	w.pos=start
+	let ok=ca_write_int(edit dst:, edit w:, v: as_u64(end-start-4), width: 4)
+	w.pos=end
+	return ok
+
+// Spool one link per decoded item. Never reserve from an unchecked count.
+fn ca_flatten(edit h: Slice[u64], n, last: u32) -> u64:
+	let p=ca_vec(edit h:, n:)
+	if p==0: return 0
+	var link=last
+	for i in 0..<n:
+		h[p+n-i]=h[link]
+		link=as_u32(h[link+1])
+	return as_u64(p)
+
+// Validation and structure are separate entry points. Output remains
+// unpublished until the complete packet has been written.
+@export_abi
+fn ca_roundtrip(s: Slice[u8], tag: u32, edit h: Slice[u64], edit dst: Slice[u8]) -> u64:
+	if not ca_init(edit h:): return 13
+	let p=ca_decode_structure(edit h:, s:, tag:)
+	if p==0: return h[1]
+	var w=CaWriter(pos: 0, error: 0)
+	if not ca_packet(h:, tag:, p:, edit dst:, edit w:): return as_u64(w.error)
+	return as_u64(w.pos)<<32
+
+// Open Record implementations are callbacks. K requests one action,
+// waits for its success and selects the next action. A callback error
+// terminates immediately without advancing this machine.
+@export_abi
+fn ca_envelope(encode, checked: bool, phase, tag: u32, input: Slice[u8], edit header: Slice[u8]) -> u32:
+	if encode:
+		if phase==0: return 1
+		if phase==1:
+			if header.len<2: return 102
+			header[0]=1
+			header[1]=as_u8(tag)
+			return 2
+		return 0
+	if phase==0:
+		if input.len==0: return 102
+		if input[0]!=1: return 101
+		if input.len==1: return 102
+		if as_u32(input[1])!=tag: return 103
+		return 3
+	if phase==3:
+		if input.len!=0: return 104
+		if checked: return 1
+	return 0
+
+// Op 0 checks the vector's count prefix, op 1 checks its lower bound
+// and op 2 chooses its first reservation after the first callback.
+@export_abi
+fn ca_sequence(op: u32, count, remaining, size: u64) -> u64:
+	if op==0:
+		if count>4294967295: return 0
+		return 1
+	if op==1: return as_u64(count<=remaining)
+	var width=size
+	if width==0: width=1
+	var room: u64=4096/width
+	if room==0: room=1
+	if count<room: room=count
+	if remaining<room: room=remaining+1
+	return room

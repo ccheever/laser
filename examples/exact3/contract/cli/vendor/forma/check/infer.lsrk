@@ -1,0 +1,292 @@
+// Each token owns its CSS subrange until inference is complete. Failed
+// parses have an empty range. Keep inferred kinds separate from the
+// externally visible kinds until each token's turn in source order.
+fn forma_known_base(s,key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 44)
+	let head=s.read_u32_le(44)+4
+	for i in 0..<n:
+		let field=head+4*i
+		if forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: key): return true
+	return false
+
+fn forma_named_length(s,key: Slice[u8],tab: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 36)
+	let head=s.read_u32_le(36)+4
+	for i in 0..<n:
+		let field=head+4*i
+		if forma_key_eq(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: key,left: 1,right: 1): return true
+	return forma_known_base(s:,key:) and tab[forma_binding(s:,key:,tab:,mode: 0)+6]==0
+
+fn forma_infer_face(s,text: Slice[u8],tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let start=forma_skip(s: text,start: 0,stop: text.len)
+	let end=forma_trim(s: text,start:,end: text.len)
+	let src=text.tail(start).take(end-start)
+	var ans: FixedArray[u8,16384]=fixed_new()
+	var dst: FixedArray[u8,4100]=fixed_new()
+	var n: u32=0
+	while n<=16384:
+		let size=forma_face_infer(s: src,x: ans.as_slice().take(n),edit dst: dst.as_mut_slice())
+		if size==FORMA_SHORT: return size
+		let kind=dst.as_slice().read_u32_le(0)
+		if kind!=4: return kind
+		let name=dst.as_slice().tail(4).take(size-4)
+		var hit: u32=0
+		if forma_named_length(s:,key: name,tab:): hit=1
+		let p=forma_write(edit dst: ans.as_mut_slice(),pos: n,v: hit)
+		n=forma_write(edit dst: ans.as_mut_slice(),pos: p,v: 0)
+	return FORMA_SHORT
+
+@export_abi
+pub fn forma_kind_input(s: Slice[u8],edit tab: Slice[u32],edit tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	let n=forma_count(s:,field: 12)
+	var i: u32=0
+	while i<n:
+		let row=forma_entry(s:,field: 12,i:)
+		let t=forma_token_at(tab:,i:)
+		i+=1
+		if s.read_u32_le(row+24)!=0:
+			let k=forma_kind_parse(s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+			if k<9:
+				tab[t+5]=k+1
+				continue
+		let text=s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12))
+		let face=forma_infer_face(s:,text:,tab:)
+		if face==FORMA_SHORT: return face
+		tab[t+10]=face
+		if face!=9: continue
+		let len=forma_css(op: 0,s: text,x: b"",edit dst: tape.tail_mut(pos))
+		if len==FORMA_SHORT: return len
+		if tape.read_u32_le(pos)!=0: continue
+		tab[t+3]=pos+4
+		pos+=len
+		tab[t+4]=pos
+	return pos
+
+fn forma_scan_next(items: Slice[u8],at: u32) -> u32:
+	let tag=items.read_u32_le(at)
+	if tag==2 or tag==3: return at+12
+	if tag==4: return at+16+items.read_u32_le(at+12)
+	if tag==7 or tag==9: return at+4
+	if tag==8: return at+8
+	return at+8+items.read_u32_le(at+4)
+
+fn forma_scan_end(items: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var i=forma_scan_next(items:,at:)
+	if items.read_u32_le(at)!=6: return i
+	var depth: u32=1
+	while depth>0:
+		let tag=items.read_u32_le(i)
+		if tag==6: depth+=1
+		else if tag>=10: depth-=1
+		i=forma_scan_next(items:,at: i)
+	return i
+
+fn forma_is_math(word: Slice[u8]) -> bool:
+	return plan_semantics_words(s: word,words: b"calc min max clamp",fold: false)<4
+
+// A small number is a complete kind. A result from 10 upward
+// requests another token by index. Nine starts an expression scan.
+fn forma_named_kind(s,key: Slice[u8],tab: Slice[u32],i: u32) -> u32:
+	let slot=forma_binding(s:,key:,tab:,mode: 0)
+	let j=tab[slot+2]
+	if j!=0 and j!=i+1: return 9+j
+	let d=tab[slot+3]
+	if d==0: return 0
+	return (tab[forma_dial_at(tab:,i: d-1)]-1)%3
+
+fn forma_infer_item(s,items: Slice[u8],tab: Slice[u32],i,t: u32) -> u32:
+	if tab[t+10]<9: return tab[t+10]
+	let at=tab[t+3]
+	if at==tab[t+4] or forma_scan_end(items:,at:)!=tab[t+4]: return 0
+	let tag=items.read_u32_le(at)
+	if tag==2: return 2
+	if tag!=0 and tag!=4 and tag!=6: return 0
+	var p=at+4
+	if tag==4: p+=8
+	let name=items.tail(p+4).take(items.read_u32_le(p))
+	if tag==4 and plan_semantics_words(s: name,words: b"px rem em",fold: false)<3: return 1
+	if tag==6 and forma_is_math(name): return 9
+	if tag==0:
+		let slot=forma_binding(s:,key: name,tab:,mode: 0)
+		if (tab[slot+2]!=0 and tab[slot+2]!=i+1) or tab[slot+3]!=0:
+			return forma_named_kind(s:,key: name,tab:,i:)
+		if forma_named_length(s:,key: name,tab:): return 1
+	var answer_buf: FixedArray[u8,4]=fixed_new()
+	let size=forma_motion(op: 1,tag:,bits: 0,name:,text: b"",answer: 0,ms: 0,other: b"",edit dst: answer_buf.as_mut_slice())
+	let motion=answer_buf.as_slice().read_u32_le(0)
+	if motion<9: return motion
+	return 0
+
+// Walk the compact CSS stream. The outer function shares the token's
+// level. Nested functions spend another level. A named operand saves
+// the scanner position before yielding to the referenced token.
+fn forma_measure_scan(s,items: Slice[u8],edit tab: Slice[u32],i,t: u32,edit depth: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var at=tab[t+8]
+	while at<tab[t+4]:
+		let tag=items.read_u32_le(at)
+		let next=forma_scan_next(items:,at:)
+		if tag==4: return 1
+		if tag==0:
+			let key=items.tail(at+8).take(items.read_u32_le(at+4))
+			if forma_named_length(s:,key:,tab:): return 1
+			let k=forma_named_kind(s:,key:,tab:,i:)
+			if k==1 or k>=10:
+				tab[t+8]=next
+				return k
+		else if tag==6:
+			if forma_depth(op: 2,token: i,edit state: depth)==0: return 2
+		else if tag==10 or tag==11:
+			if depth[0]==tab[t+9]+1: return 2
+			depth[0]-=1
+		at=next
+	return 2
+
+fn forma_kind_walk(s,items: Slice[u8],root: u32,edit tab: Slice[u32],edit depth: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i=root
+	var parent: u32=0
+	var kind: u32=0
+	var entering=true
+	while true:
+		let t=forma_token_at(tab:,i:)
+		var owns=false
+		if entering:
+			if tab[t+5]!=0: kind=tab[t+5]-1
+			else if tab[t+6]!=0: kind=0
+			else if forma_depth(op: 2,token: i,edit state: depth)==0: kind=0
+			else:
+				owns=true
+				tab[t+6]=1
+				tab[t+7]=parent
+				tab[t+9]=depth[0]-1
+				kind=forma_infer_item(s:,items:,tab:,i:,t:)
+				tab[t+11]=0
+				if kind==9:
+					tab[t+11]=1
+					tab[t+8]=forma_scan_next(items:,at: tab[t+3])
+					kind=forma_measure_scan(s:,items:,edit tab:,i:,t:,edit depth:)
+		else:
+			owns=true
+			parent=tab[t+7]
+			if tab[t+11]!=0 and kind!=1:
+				kind=forma_measure_scan(s:,items:,edit tab:,i:,t:,edit depth:)
+		if kind>=10:
+			parent=i+1
+			i=kind-10
+			entering=true
+			continue
+		if owns:
+			tab[t+5]=kind+1
+			tab[t+6]=0
+			depth[0]=tab[t+9]
+		if parent==0: return kind
+		i=parent-1
+		entering=false
+	return 0
+
+fn forma_shadow_measures(s,items: Slice[u8],i,start,stop: u32,edit tab: Slice[u32],edit depth: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var at=start
+	while at<stop:
+		let tag=items.read_u32_le(at)
+		if tag==4: return true
+		if tag==0:
+			let key=items.tail(at+8).take(items.read_u32_le(at+4))
+			if forma_named_length(s:,key:,tab:): return true
+			var k=forma_named_kind(s:,key:,tab:,i:)
+			if k>=10: k=forma_kind_walk(s:,items:,root: k-10,edit tab:,edit depth:)
+			if k==1: return true
+		at=forma_scan_next(items:,at:)
+	return false
+
+fn forma_looks_shadow(s,items: Slice[u8],row,i,t: u32,edit tab: Slice[u32],edit depth: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var split: FixedArray[u8,8]=fixed_new()
+	let parts=forma_shadow_split(s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),edit dst: split.as_mut_slice())
+	if parts!=8: return true
+	var count: u32=0
+	var inset=false
+	var at=tab[t+3]
+	while at<tab[t+4]:
+		let tag=items.read_u32_le(at)
+		let end=forma_scan_end(items:,at:)
+		if tag==4 or (tag==2 and (items.read_u64_le(at+4)<<1)==0): count+=1
+		else if tag==0:
+			let key=items.tail(at+8).take(items.read_u32_le(at+4))
+			if forma_vword(s: key,word: b"inset"): inset=true
+			var k=forma_named_kind(s:,key:,tab:,i:)
+			if k>=10: k=forma_kind_walk(s:,items:,root: k-10,edit tab:,edit depth:)
+			if k==1: count+=1
+		else if tag==6:
+			let name=items.tail(at+8).take(items.read_u32_le(at+4))
+			if forma_is_math(name) and forma_shadow_measures(s:,items:,i:,start: forma_scan_next(items:,at:),stop: end,edit tab:,edit depth:): count+=1
+		at=end
+	return count>=2 or inset
+
+fn forma_motion_name(s: Slice[u8],row,kind: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	var text: FixedArray[u8,16]=fixed_new()
+	let n=forma_kind_name(kind:,edit dst: text.as_mut_slice())
+	let size=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(row+4),col: s.read_u32_le(row+8),id: b"forma-motion-name")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b"`: a duration's or an easing's name is dotted (`")
+	p=forma_add(edit dst:,pos: p,s: text.as_slice().take(n))
+	p=forma_add(edit dst:,pos: p,s: b".")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b"`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword")
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+fn forma_shadow_kind_error(s: Slice[u8],row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+	let size=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(row+4),col: s.read_u32_le(row+8),id: b"forma-kind")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b"` reads as a shadow: write its kind, `")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b": box-shadow` or `")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b": text-shadow`")
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+@export_abi
+pub fn forma_check_kinds(s,items: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var depth: FixedArray[u32,2]=fixed_new()
+	var p: u32=0
+	let n=forma_count(s:,field: 12)
+	var i: u32=0
+	while i<n:
+		let row=forma_entry(s:,field: 12,i:)
+		let t=forma_token_at(tab:,i:)
+		let k=forma_kind_walk(s:,items:,root: i,edit tab:,edit depth: depth.as_mut_slice())
+		tab[t]=k
+		if depth[1]!=0: break
+		if tab[t+1]==0:
+			let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+			if (k==5 or k==6) and forma_count(s:,field: row+28)!=0:
+				tab[t+1]=1
+				p=forma_diag(s:,loc: row+4,edit dst:,pos: p,id: b"forma-motion-axis",a: FORMA_MOTION_AXIS,b: b"",c: b"",d: b"",e: b"")
+			else if (k==5 or k==6) and forma_find(s: name,start: 0,byte: 46)==name.len:
+				tab[t+1]=1
+				p=forma_motion_name(s:,row:,kind: k,edit dst:,pos: p)
+			else if k==0 and s.read_u32_le(row+24)==0 and forma_looks_shadow(s:,items:,row:,i:,t:,edit tab:,edit depth: depth.as_mut_slice()):
+				tab[t+1]=1
+				p=forma_shadow_kind_error(s:,row:,edit dst:,pos: p)
+			else if k!=0 and tab[t+2]!=0:
+				tab[t+1]=1
+				p=forma_role_error(s:,row:,edit dst:,pos: p)
+		i+=1
+	if depth[1]!=0:
+		let row=forma_entry(s:,field: 12,i: depth[1]-1)
+		p=forma_diag(s:,loc: row+4,edit dst:,pos: p,id: b"forma-reference-depth",a: FORMA_REFERENCE_MESSAGE,b: b"",c: b"",d: b"",e: b"")
+	return (as_u64(depth[1])<<32)|as_u64(p)

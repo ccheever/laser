@@ -1,0 +1,12 @@
+tick.lsrk	let remainder=((tick%d)*%r)%d	let remainder: u64=0
+exm1.lsrk	0x314d5845	0x314d5844
+exm1.lsrk	table[0]=7	table[0]=9
+exm1.lsrk	if left>88:	if left>100:
+stream.lsrk	generation!=q.generation and not stale_fault	generation!=q.generation and stale_fault
+stream.lsrk	if request>94: return 94	if request>94: return 95
+stream.lsrk	head==first and not found	head==first and found
+schedule.lsrk	return d-%(cursor%d)	return d
+schedule.lsrk	if sum>one:	if sum> -one:
+layers.lsrk	if next.target!=0 or next.elapsed<next.duration:	if next.target!=0:
+owned.lsrk	size>as_u64(limit)	size>0xffffffff
+tick.lsrk	if hz==0: return MusicTick	if hz==1: return MusicTick

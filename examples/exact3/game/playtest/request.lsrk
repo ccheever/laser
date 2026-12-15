@@ -1,0 +1,144 @@
+// Fields occupy their 1-based position. Pair coordinates use i and
+// i+32. Word 31 records presence. Word 0 latches the first error.
+const PT_KEYS: Slice[u8]=b"kind player gesture_id action hold_ticks name value phase x y view view_width view_height scale from to steps velocity_px_s duration_ms tick_hz release entity at topic payload_hex "
+const PT_CODES: Slice[u8]=b"init_failed budget_exceeded invalid_stop_condition non_finite_input invalid_scale invalid_coordinate input_refused checkpoint_limit_reached unknown_checkpoint paused_world_cannot_export_drive no_look_provider owner_not_visible owner_occluded gesture_owned gesture_retired invalid_gesture_id invalid_json line_too_large "
+const PT_ERROR_PHASES: Slice[u8]=b"parse validate execute "
+
+fn pt_span(table: Slice[u8], slot: u32) -> u64:
+	var at: u32=0
+	var n: u32=0
+	for i in 0..<table.len:
+		if table[i]==32:
+			if n==slot: return (as_u64(i-at)<<32)|as_u64(at)
+			at=i+1
+			n+=1
+	return 0
+
+fn pt_copy_word(table: Slice[u8], slot: u32, edit dst: Slice[u8]) -> u32:
+	let span=pt_span(table:,slot:)
+	let word=table.tail(as_u32(span))
+	let n=as_u32(span>>32)
+	if dst.len<n: return 0
+	return pt_append(edit dst:,at: 0,data: word.take(n))
+
+@export_abi
+pub fn pt_name(domain,tag: u32, edit dst: Slice[u8]) -> u32:
+	if domain==0: return pt_copy_word(table: PT_CODES,slot: tag,edit dst:)
+	if domain==1: return pt_copy_word(table: PT_ERROR_PHASES,slot: tag,edit dst:)
+	return pt_copy_word(table: PT_KEYS,slot: tag,edit dst:)
+
+fn pt_arg(t: Slice[u64], text: Slice[u8], obj,i,want: u32, required: bool, fallback: u64, edit dst: Slice[u64]) -> bool:
+	if dst[0]!=0: return false
+	let span=pt_span(table: PT_KEYS,slot: i-1)
+	let word=PT_KEYS.tail(as_u32(span))
+	let p=pt_find(t:,text:,obj:,key: word.take(as_u32(span>>32)))
+	let base=as_u64(i)<<8
+	dst[i]=fallback
+	if p==0:
+		if required: dst[0]=base|10
+		return false
+	dst[31]=dst[31]|(1<<i)
+	var pair: FixedArray[u64,2]=fixed_new()
+	if want>=8:
+		let err=pt_pair(t:,p:,entity: want==9,edit dst: pair.as_mut_slice())
+		if err!=0:
+			dst[0]=base|as_u64(err+10)
+			return false
+		dst[i+32]=pair[1]
+	else:
+		if not pt_read(t:,p:,want:,edit dst: pair.as_mut_slice()):
+			dst[0]=base|as_u64(want)
+			return false
+	dst[i]=pair[0]
+	return true
+
+fn pt_viewport(t: Slice[u64], text: Slice[u8], obj: u32, edit dst: Slice[u64]) -> bool:
+	let _=pt_arg(t:,text:,obj:,i: 12,want: 7,required: false,fallback: 1280,edit dst:)
+	let _=pt_arg(t:,text:,obj:,i: 13,want: 7,required: false,fallback: 720,edit dst:)
+	let _=pt_arg(t:,text:,obj:,i: 14,want: 3,required: false,fallback: 0x3f800000,edit dst:)
+	return dst[0]==0
+
+fn pt_flick_args(t: Slice[u64], text: Slice[u8], obj: u32, edit dst: Slice[u64]) -> bool:
+	var flags: u32=0
+	if pt_arg(t:,text:,obj:,i: 16,want: 8,required: false,fallback: 0,edit dst:): flags=1
+	if pt_arg(t:,text:,obj:,i: 18,want: 8,required: false,fallback: 0,edit dst:): flags=flags|2
+	if pt_arg(t:,text:,obj:,i: 17,want: 7,required: false,fallback: 0,edit dst:): flags=flags|4
+	if pt_arg(t:,text:,obj:,i: 19,want: 3,required: false,fallback: 0,edit dst:): flags=flags|8
+	let _=pt_arg(t:,text:,obj:,i: 20,want: 3,required: false,fallback: 0x42700000,edit dst:)
+	let _=pt_arg(t:,text:,obj:,i: 21,want: 1,required: false,fallback: 1,edit dst:)
+	if dst[0]!=0: return false
+	var target: u32=16
+	if (flags&1)==0: target=18
+	var result: FixedArray[u64,3]=fixed_new()
+	let ms=f32_to_f64(f32_from_bits(as_u32(dst[19])))
+	let hz=f32_to_f64(f32_from_bits(as_u32(dst[20])))
+	let code=pt_flick(flags:,x: as_u32(dst[15]),y: as_u32(dst[47]),a: as_u32(dst[target]),b: as_u32(dst[target+32]),steps: dst[17],ms_bits: f64_to_bits(ms),hz_bits: f64_to_bits(hz),edit dst: result.as_mut_slice())
+	if code!=0:
+		dst[0]=20+as_u64(code)
+		return false
+	dst[17]=result[0]
+	dst[16]=result[1]
+	dst[48]=result[2]
+	return true
+
+@export_abi
+pub fn pt_input_request(t: Slice[u64], text: Slice[u8], obj: u32, edit dst: Slice[u64]) -> u32:
+	if dst.len<64: return 0
+	for i in 0..<64:
+		dst[i]=0
+	if not pt_arg(t:,text:,obj:,i: 1,want: 4,required: true,fallback: 0,edit dst:): return 0
+	let kind=pt_lookup_word(t:,text:,p: pt_find(t:,text:,obj:,key: b"kind"),domain: 1)
+	let _=pt_arg(t:,text:,obj:,i: 2,want: 7,required: false,fallback: 0,edit dst:)
+	if dst[2]>255: dst[0]=15
+	let _=pt_arg(t:,text:,obj:,i: 3,want: 4,required: false,fallback: 0,edit dst:)
+	if dst[0]!=0: return 0
+	if kind==0: dst[0]=16
+	if kind==1 or kind==2 or kind==5:
+		let _=pt_arg(t:,text:,obj:,i: 4,want: 4,required: true,fallback: 0,edit dst:)
+		if kind==5:
+			let _=pt_arg(t:,text:,obj:,i: 5,want: 7,required: false,fallback: 1,edit dst:)
+	if kind==6:
+		let _=pt_arg(t:,text:,obj:,i: 6,want: 4,required: true,fallback: 0,edit dst:)
+		let _=pt_arg(t:,text:,obj:,i: 7,want: 8,required: true,fallback: 0,edit dst:)
+	if kind==7:
+		if pt_arg(t:,text:,obj:,i: 8,want: 4,required: true,fallback: 0,edit dst:):
+			let phase=pt_lookup_word(t:,text:,p: pt_find(t:,text:,obj:,key: b"phase"),domain: 3)
+			if phase==0: dst[0]=17
+			dst[26]=as_u64(phase)
+		let _=pt_arg(t:,text:,obj:,i: 9,want: 3,required: true,fallback: 0,edit dst:)
+		let _=pt_arg(t:,text:,obj:,i: 10,want: 3,required: true,fallback: 0,edit dst:)
+	if kind>=8 and kind<=10:
+		let _=pt_arg(t:,text:,obj:,i: 15,want: 8,required: true,fallback: 0,edit dst:)
+		if kind==9:
+			let _=pt_flick_args(t:,text:,obj:,edit dst:)
+		else:
+			let _=pt_arg(t:,text:,obj:,i: 16,want: 8,required: true,fallback: 0,edit dst:)
+			if kind==8:
+				let _=pt_arg(t:,text:,obj:,i: 17,want: 7,required: false,fallback: 1,edit dst:)
+			else:
+				let _=pt_arg(t:,text:,obj:,i: 17,want: 7,required: false,fallback: 4,edit dst:)
+				let _=pt_arg(t:,text:,obj:,i: 5,want: 7,required: false,fallback: 0,edit dst:)
+				let _=pt_arg(t:,text:,obj:,i: 21,want: 1,required: false,fallback: 1,edit dst:)
+	if kind==11:
+		let _=pt_arg(t:,text:,obj:,i: 5,want: 7,required: false,fallback: 24,edit dst:)
+		let _=pt_arg(t:,text:,obj:,i: 21,want: 1,required: false,fallback: 1,edit dst:)
+	if kind==12:
+		let _=pt_arg(t:,text:,obj:,i: 22,want: 9,required: true,fallback: 0,edit dst:)
+	if kind>=7 and kind<=12:
+		let _=pt_arg(t:,text:,obj:,i: 11,want: 7,required: false,fallback: 0,edit dst:)
+		if kind==12:
+			let _=pt_arg(t:,text:,obj:,i: 5,want: 7,required: false,fallback: 1,edit dst:)
+		else:
+			if kind==11:
+				if pt_arg(t:,text:,obj:,i: 22,want: 9,required: false,fallback: 0,edit dst:): return 14
+				let _=pt_arg(t:,text:,obj:,i: 23,want: 8,required: true,fallback: 0,edit dst:)
+			let _=pt_viewport(t:,text:,obj:,edit dst:)
+	if kind==13:
+		let _=pt_arg(t:,text:,obj:,i: 24,want: 4,required: true,fallback: 0,edit dst:)
+		let _=pt_arg(t:,text:,obj:,i: 25,want: 4,required: true,fallback: 0,edit dst:)
+	if dst[0]!=0: return 0
+	return kind
+
+@export_abi
+pub fn pt_changed_command(op: u32) -> bool:
+	return op>=2 and op<=6

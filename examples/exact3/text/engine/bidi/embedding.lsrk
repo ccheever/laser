@@ -1,0 +1,72 @@
+// Six header words hold stack depth, isolate overflow, embedding overflow,
+// valid isolate count, bracket depth and bracket overflow. The next 126
+// hold level, override (high byte) and isolate flag. The last 63 hold
+// canonical close brackets. A fresh job is zero-filled.
+fn te_embed_class(top, c: u32) -> u32:
+	if (top&256)!=0: return TT_BC_L
+	if (top&512)!=0: return TT_BC_R
+	return c
+
+@export_abi
+pub fn te_embed(edit q: Slice[u32], base, cp, first: u32, checkpoints: bool) -> u32:
+	facets no_gc, fuel
+	if q.len!=195 or base>1 or q[0]>125 or q[4]>63: return 0xffffffff
+	let c=tt_bidi_class(cp)
+	if c==TT_INVALID: return 0xffffffff
+	q[6]=base
+	let top=q[6+q[0]]
+	var level=top&255
+	var cls=c
+	let iso=te_bidi_isolate(c)
+	if iso or c==TT_BC_RLE or c==TT_BC_RLO or c==TT_BC_LRE or c==TT_BC_LRO:
+		if iso: cls=te_embed_class(top:, c:)
+		let rtl=c==TT_BC_RLE or c==TT_BC_RLO or c==TT_BC_RLI or (c==TT_BC_FSI and (first==TT_BC_R or first==TT_BC_AL))
+		var next=(level+2)&0xfffffffe
+		if rtl: next=(level+1)|1
+		if next<=125 and q[1]==0 and q[2]==0:
+			if q[0]==125: return 0xffffffff
+			if iso:
+				next=next|1024
+				q[3]+=1
+			if c==TT_BC_LRO: next=next|256
+			if c==TT_BC_RLO: next=next|512
+			q[0]+=1
+			q[6+q[0]]=next
+		else if iso: q[1]+=1
+		else if q[1]==0: q[2]+=1
+	else if c==TT_BC_PDI:
+		if q[1]>0: q[1]-=1
+		else if q[3]>0:
+			q[2]=0
+			while true:
+				if q[0]==0: return 0xffffffff
+				let entry=q[6+q[0]]
+				q[0]-=1
+				if (entry&1024)!=0: break
+			q[3]-=1
+		let fresh=q[6+q[0]]
+		level=fresh&255
+		cls=te_embed_class(top: fresh, c:)
+	else if c==TT_BC_PDF:
+		if q[1]==0:
+			if q[2]>0: q[2]-=1
+			else if q[0]>0 and (top&1024)==0: q[0]-=1
+	else if c==TT_BC_B: level=base
+	else if c!=TT_BC_BN: cls=te_embed_class(top:, c:)
+	var word=level|(cls<<8)
+	if checkpoints and q[5]==0 and q[0]==0 and q[1]==0 and q[2]==0:
+		let pair=tt_bidi_bracket(cp)
+		if (pair&3)==TT_BRACKET_Open:
+			if q[4]==63: q[5]=1
+			else:
+				q[132+q[4]]=te_bidi_canonical(pair>>2)
+				q[4]+=1
+		else if (pair&3)==TT_BRACKET_Close:
+			var at=q[4]
+			while at>0:
+				at-=1
+				if q[132+at]==te_bidi_canonical(cp):
+					q[4]=at
+					break
+		if q[4]==0 and (c==TT_BC_L or c==TT_BC_R or c==TT_BC_AL): word=word|65536
+	return word

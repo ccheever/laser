@@ -1,0 +1,12 @@
+bind-end	start>=end or end>source.len	start>end or end>source.len
+bind-start	src: source.take(start)	src: source.take(end)
+unsigned	is_signed: false, edit dst: digits	is_signed: true, edit dst: digits
+field-name	if s.len==0: return false	if s.len!=0: return false
+field-order	let kind=as_u32(fields[f])	let kind=14
+row-sep	if p!=0: i=base_toml_write	if p==0: i=base_toml_write
+missing-real-zero	buf[n-1]>=48 and buf[n-1]<=57	buf[n-1]>48 and buf[n-1]<=57
+exact-empty	rows.len<10 or e.len<16	rows.len<=10 or e.len<16
+exact-root	rows.len<10 or e.len<16	rows.len<10 or e.len<=16
+exact-child	used>rows.len or rows.len-used<10	used>rows.len or rows.len-used<=10
+offset-min	return next>0 and next<=4294967295	return next>=0 and next<=4294967295
+offset-max	return next>0 and next<=4294967295	return next>0 and next<4294967295

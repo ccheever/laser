@@ -1,0 +1,22 @@
+pub fn test_gp_pending_limits() -> bool:
+	facets no_gc, fuel
+	var queue: FixedArray[u32,10]=fixed_new()
+	var slab: FixedArray[u8,2]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	if gp_pending_clear(edit queue: queue.as_mut_slice().tail_mut(8)): return false
+	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 2,x: 0,y: 0,w: 1,h: 1,data: b"a"): return false
+	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 3,h: 1,data: b"aa"): return false
+	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 1,h: 1,data: b"aa"): return false
+	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 1,h: 3,data: b"aaa"): return false
+	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 0,h: 0,data: b""): return false
+	if not gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 2,h: 1,data: b"ab"): return false
+	if gp_pending_next(edit queue: queue.as_mut_slice(),edit dst: row.as_mut_slice().tail_mut(1)): return false
+	queue[2]=0
+	if gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 0,x: 0,y: 0,w: 1,h: 1,data: b"x"): return false
+	return gp_pending_next(edit queue: queue.as_mut_slice(),edit dst: row.as_mut_slice())
+
+pub fn test_gp_bad_format() -> bool:
+	facets no_gc, fuel
+	var queue: FixedArray[u32,10]=fixed_new()
+	var slab: FixedArray[u8,7]=fixed_new()
+	return not gp_pending_push(edit queue: queue.as_mut_slice(),edit slab: slab.as_mut_slice(),format: 2,x: 0,y: 0,w: 1,h: 1,data: b"1234567")

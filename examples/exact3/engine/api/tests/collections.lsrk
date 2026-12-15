@@ -1,0 +1,33 @@
+pub fn test_ea_collection_capacity() -> bool:
+	facets no_gc, fuel
+	var short_buf: FixedArray[u8,12]=fixed_new()
+	if ea_collection_kind(tag: 5, reply: true)!=4294967295 or ea_collection_kind(tag: 100, reply: false)!=4294967295: return false
+	if ea_page_message(kind: 4, detail: 24, actual: 0, limit: 0, edit dst: short_buf.as_mut_slice())!=-2: return false
+	if ea_page_message(kind: 4, detail: 15, actual: 0, limit: 0, edit dst: short_buf.as_mut_slice())!=-1: return false
+	if ea_page_message(kind: 6, detail: 0, actual: 0, limit: 0, edit dst: short_buf.as_mut_slice())!=-2: return false
+	for i in 0..<15:
+		if ea_origin_detail(tag: i, index: 12345, detail: 0, app: b"", name: b"ABC", edit dst: short_buf.as_mut_slice())!=-1: return false
+	if ea_origin_detail(tag: 7, index: 0, detail: 0, app: b"", name: b"\xff", edit dst: short_buf.as_mut_slice())!=-2: return false
+	if ea_origin_detail(tag: 13, index: 0, detail: 12, app: b"", name: b"", edit dst: short_buf.as_mut_slice())!=-2: return false
+	return ea_collection_id(app: b"\xfe", name: b"x")==-2
+
+pub fn test_ea_collection_order() -> bool:
+	facets no_gc
+	let cap=ea_issue(c: EaConstruction(session: 3, generation: 5, stamp: 9), ticket: 2, owner: 4, kind: 0, recovery: 0)
+	let op=EaCollectionOp(tag: 4, payload: 1)
+	let work=EaCollectionWork(capability: cap, op:)
+	var reply=EaCollectionReply(tag: 4, ok: true, payload: 2)
+	if ea_collection_result(work:, reply:, verdict: 1, valid: true)!=0: return false
+	if ea_collection_result(work:, reply:, verdict: 1, valid: false)!=21: return false
+	reply.tag=3
+	if ea_collection_result(work:, reply:, verdict: 1, valid: true)!=21: return false
+	if ea_collection_result(work:, reply:, verdict: 5, valid: false)!=5: return false
+	if ea_collection_kind(tag: 4, reply: false)!=4 or ea_collection_kind(tag: 4, reply: true)!=4: return false
+	return ea_collection_id(app: b"x", name: b"\xff")==-2
+
+pub fn test_ea_store_size_message() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,120]=fixed_new()
+	let expected=b"send complete smaller spans or shorten keys"
+	let n=ea_store_text(code: 10, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
