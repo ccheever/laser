@@ -31,3 +31,4 @@ ExportNames	export_names	TuiExportNamesRow
 WorkerConfig	worker_config	TuiWorkerConfigRow
 SourceSignature	source_signature	TuiSourceSignatureRow
 AotBootSpec	aot_boot_spec	TuiAotBootSpecRow
+CoalescerState	coalescer_state	TuiCoalescerStateRow

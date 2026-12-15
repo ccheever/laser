@@ -184,6 +184,7 @@ not free the rest of a source file.
 | WorkerConfig | worker_config.lsrk | tui_worker_config | worker.rs |
 | SourceSignature | source_signature.lsrk | tui_source_signature | worker.rs |
 | AotBootSpec | aot_boot_spec.lsrk | tui_aot_boot_spec | worker.rs |
+| CoalescerState | coalescer_state.lsrk | tui_coalescer_state | worker.rs |
 
 ### driver
 

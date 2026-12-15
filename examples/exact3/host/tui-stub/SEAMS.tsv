@@ -33,7 +33,7 @@ ExportNames	map	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/super
 WorkerConfig	payload	host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/src/worker.rs	1832	published
 SourceSignature	payload	host/tui-stub/src/wire.rs,host/tui-stub/src/worker.rs	1731	published
 AotBootSpec	payload	host/tui-stub/src/worker.rs	1455	published
-CoalescerState	map	host/tui-stub/src/worker.rs	1455	open
+CoalescerState	map	host/tui-stub/src/worker.rs	1455	published
 PromiseContext	map	host/tui-stub/src/worker.rs	1455	open
 PromiseHook	callback	host/tui-stub/src/worker.rs	1455	open
 SettledReply	payload	host/tui-stub/src/worker.rs	1455	open

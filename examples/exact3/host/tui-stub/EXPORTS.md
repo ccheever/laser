@@ -83,3 +83,4 @@ The VM or platform supplies the actual completion.
 | worker_config.lsrk | TuiWorkerConfigRow | tui_worker_config_create, tui_worker_config_find, tui_worker_config_edit | TuiWorkerConfig |
 | source_signature.lsrk | TuiSourceSignatureRow | tui_source_signature_create, tui_source_signature_find, tui_source_signature_edit | TuiSignature |
 | aot_boot_spec.lsrk | TuiAotBootSpecRow | tui_aot_boot_spec_create, tui_aot_boot_spec_find, tui_aot_boot_spec_edit | TuiAot |
+| coalescer_state.lsrk | TuiCoalescerStateRow | tui_coalescer_state_create, tui_coalescer_state_find, tui_coalescer_state_edit | source, dirty, dirty_all, trailing, trailing_all, in_flight, tickets |
