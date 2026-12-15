@@ -174,7 +174,7 @@ A scratch summary command used a doubled directory prefix after each
 worker finished. I read the result files directly and verified the
 36 file counts against the discovery sets.
 
-### Round 4 on 335a4d45
+### Round 4 on 3214567e
 
 [The ledger](oracle/round4-sweep.tsv) covers advice, entry, frame,
 members and windows, the five K implementation files edited after
@@ -188,7 +188,7 @@ limit inside each replay. For every timeout I located the active vector
 and reran it alone with fresh control and edited instances. Each control
 passed and each mutant exceeded one second on that vector.
 
-The first runs started with 1,695 vectors and 135 private checks.
+The first batch used 1,695 vectors and 135 private checks.
 Four equal-size locality cases and a literal versus function test
 bring the final replay to 1,699 and 136. Two survivors now fail. The
 remaining initial type value and bare list boundary are equivalent as
@@ -275,7 +275,9 @@ that every simulated state arises from an authored Contract.
 
 ## Page-clock baseline
 
-[Raw paired samples](oracle/page-clock.txt) come from check.sh bench.
+[Raw paired samples](oracle/page-clock.txt) are the earlier 91ed8193
+baseline from check.sh bench. Round 4 measures frame and locality
+separately in the full run.
 Nine pairs alternate the launch order in separate processes. Each
 process performs 5,000 optimized check_all calls with prepared Checked
 input or the corresponding 1,288-byte document. Output allocation and

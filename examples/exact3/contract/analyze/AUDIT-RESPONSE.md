@@ -6,7 +6,10 @@ The independent review at 549c1a092f confirmed all eleven coverage
 rows. It found no wrong answer in 40 cases and one million generated
 origin and URL pairs. The three new findings concern checkout
 reproducibility, a missing test and the cost of two set operations.
-The fixes below use compiler 335a4d45 after merging 3dfd1fda9d.
+The original M5 reproduction used 335a4d45. The compiler pin advanced
+before the changed K was built. The mutation sweep and both verification
+runs used 3214567e. Merging e8e8008207 after 3dfd1fda9d brought in the
+new compiler without changing this crate or its inputs.
 Earlier sections describe earlier trees and counts.
 
 ### F-5. Base snapshot label stopped a clean checkout
@@ -66,6 +69,27 @@ now fails on equal-size sets at 1672. The scale check compares stock
 and integrated results at 10,000, 20,000 and 40,000 slots. The
 [trace](oracle/entries.py) measures key comparisons separately from
 timing. Returning to either nested scan exceeds its bound.
+
+The following measurements are from a single macOS arm64 debug
+run with the public Rust API. K times include the adapter. The trace
+counts come from a separate run. The stock and K verdicts agreed at
+each size.
+
+| Slots | Stock frame ms | K frame ms | Stock locality ms | K locality ms | Frame comparisons | Locality comparisons |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 5.755 | 16.631 | 0.641 | 12.342 | 237,262 | 10,000 |
+| 20,000 | 11.603 | 31.339 | 1.380 | 25.740 | 514,496 | 20,000 |
+| 40,000 | 25.319 | 64.214 | 2.772 | 52.659 | 1,108,962 | 40,000 |
+
+### Verification
+
+The full clone and standalone K checks passed on compiler 3214567e.
+Both targets certified 3,288 of 4,543 sites. The current bounds
+reflect 47 additional certified sites and 26 additional residual
+checks after the changes to K and its dependencies. The checks
+refused 52 public mutations and one internal mutation. The integration
+entered all 221 analyzer functions and refused all 24 bypasses.
+See [evidence.json](evidence.json) for the commands and counts.
 
 ### Additional work on lib.rs
 
