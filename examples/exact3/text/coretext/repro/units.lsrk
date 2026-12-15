@@ -1,0 +1,3 @@
+@export_abi
+pub fn count_units(values: Slice[u16]) -> u32:
+	return values.len

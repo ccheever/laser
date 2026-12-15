@@ -1,0 +1,62 @@
+// Why tags follow the Rust declaration, starting at 1. For Store, family
+// identifies the writer variant, code the nested Sapi or Ca refusal, and
+// cause the StoreWhy discriminant. The boundary supplies typed payloads.
+@export_abi
+pub fn ost_retry(kind, family, code, cause: u32) -> bool:
+	if kind!=7: return kind==12
+	if family==1:
+		return code==SAPI_DENIED or code==SAPI_BUSY or code==SAPI_FULL or code==SAPI_HOST or code==SAPI_SUPERSEDED
+	if family==2 or family==3:
+		if code==309: return true
+		return code==315 and cause>=3 and cause<=6
+	return family==5 or family==6
+
+// A decode error carrying a collection name is a writer partition
+// refusal. Other decode errors carry only the reader's diagnostic.
+@export_abi
+pub fn ost_decode(product: bool) -> u32:
+	if product: return 305
+	return 1
+
+@export_abi
+pub fn ost_capacity(name, detail, app: u32) -> u32:
+	return ost_width(as_u64(name)+as_u64(detail)+as_u64(app)+160)
+
+// A failure returns zero before writing anything. 160 bytes bounds
+// all literal fragments together, including delimiters.
+@export_abi
+pub fn ost_message(kind, family, code: u32, name, detail, app: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0 or kind>12: return 0
+	let capacity=ost_capacity(name: name.len, detail: detail.len, app: app.len)
+	if capacity==2 or dst.len<capacity: return 0
+	if not sapi_utf8(name) or not sapi_utf8(detail) or not sapi_utf8(app): return 0
+	if kind==1:
+		let start=sapi_copy(edit dst:, pos: 0, src: b"the app's collection envelope does not open: ")
+		return sapi_copy(edit dst:, pos: start, src: detail)
+	if kind==7 and family==2 and code==305:
+		return sapi_copy(edit dst:, pos: 0, src: detail)
+	var n=sapi_copy(edit dst:, pos: 0, src: b"the collection `")
+	n=sapi_copy(edit dst:, pos: n, src: name)
+	if kind==2: return sapi_copy(edit dst:, pos: n, src: b"` is kept under the app's id, and the app states none")
+	if kind==5: return sapi_copy(edit dst:, pos: n, src: b"` requires an account-capable directory. Select a host with account support.")
+	if kind==6:
+		n=sapi_copy(edit dst:, pos: n, src: b"` uses `")
+		n=sapi_copy(edit dst:, pos: n, src: detail)
+		return sapi_copy(edit dst:, pos: n, src: b"`. Declare `partition account keep-sealed` and select a host with account support.")
+	if kind==7 and family==1 and code==SAPI_DENIED:
+		return sapi_copy(edit dst:, pos: n, src: b"` cannot open while the system denies access to its files, as on a device locked since it restarted; it opens once access is allowed")
+	if kind==8: return sapi_copy(edit dst:, pos: n, src: b"` was written by another declaration of its shape, and this build has no migration yet")
+	if kind==9:
+		n=sapi_copy(edit dst:, pos: 0, src: b"the rows of the collection `")
+		n=sapi_copy(edit dst:, pos: n, src: name)
+		n=sapi_copy(edit dst:, pos: n, src: b"` are the collection `")
+		n=sapi_copy(edit dst:, pos: n, src: detail)
+		n=sapi_copy(edit dst:, pos: n, src: b"` of the app with id `")
+		n=sapi_copy(edit dst:, pos: n, src: app)
+		return sapi_copy(edit dst:, pos: n, src: b"`")
+	if kind==10: return sapi_copy(edit dst:, pos: n, src: b"`'s directory is not absolute: a host gives an absolute path")
+	if kind==11: return sapi_copy(edit dst:, pos: n, src: b"` needs an account key of 64 lowercase hexadecimal digits")
+	if kind==12: return sapi_copy(edit dst:, pos: n, src: b"`'s writer did not answer in time")
+	n=sapi_copy(edit dst:, pos: n, src: b"` cannot open: ")
+	return sapi_copy(edit dst:, pos: n, src: detail)

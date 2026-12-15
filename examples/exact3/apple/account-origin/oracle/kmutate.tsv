@@ -1,0 +1,252 @@
+file	line	class	was	became	result	source
+carrier.lsrk	11	1	<	<=	refused	while pos<s.len:
+carrier.lsrk	11	1	pos<s.len	false	refused	while pos<s.len:
+carrier.lsrk	12	1	s.len-pos<4	false	refused	if s.len-pos<4: return -1
+carrier.lsrk	12	1	<	<=	refused	if s.len-pos<4: return -1
+carrier.lsrk	12	1	s.len-pos<4	true	refused	if s.len-pos<4: return -1
+carrier.lsrk	15	1	n>s.len-pos	true	refused	if n>s.len-pos: return -1
+carrier.lsrk	15	1	>	>=	refused	if n>s.len-pos: return -1
+carrier.lsrk	16	1	not gr_utf8(s.tail(pos).take(n))	false	refused	if not gr_utf8(s.tail(pos).take(n)): return -1
+carrier.lsrk	16	1	not gr_utf8(s.tail(pos).take(n))	true	refused	if not gr_utf8(s.tail(pos).take(n)): return -1
+carrier.lsrk	17	1	count>=spans.len	false	refused	if count>=spans.len: return -2
+carrier.lsrk	17	1	count>=spans.len	true	refused	if count>=spans.len: return -2
+carrier.lsrk	17	1	>=	>	refused	if count>=spans.len: return -2
+carrier.lsrk	21	1	!=	==	refused	if (count&1)!=0: return -1
+carrier.lsrk	21	1	(count&1)!=0	false	refused	if (count&1)!=0: return -1
+carrier.lsrk	21	1	(count&1)!=0	true	refused	if (count&1)!=0: return -1
+carrier.lsrk	28	1	not gr_utf8(s)	false	refused	if not gr_utf8(s): return -1
+carrier.lsrk	28	1	not gr_utf8(s)	true	refused	if not gr_utf8(s): return -1
+carrier.lsrk	28	1	not	(removed)	refused	if not gr_utf8(s): return -1
+carrier.lsrk	29	1	<	<=	refused	if dst.len<4 or s.len>dst.len-4: return -2
+carrier.lsrk	29	1	or	and	refused	if dst.len<4 or s.len>dst.len-4: return -2
+carrier.lsrk	29	1	dst.len<4 or s.len>dst.len-4	false	refused	if dst.len<4 or s.len>dst.len-4: return -2
+carrier.lsrk	30	1	<	<=	refused	for i in 0..<4:
+carrier.lsrk	32	1	<	<=	refused	for i in 0..<s.len:
+carrier.lsrk	41	1	cancel	true	refused	if cancel:
+carrier.lsrk	43	1	!=	==	refused	return (state[0]&2)!=0
+carrier.lsrk	44	1	!=	==	refused	if (state[0]&1)!=0: return false
+carrier.lsrk	44	1	(state[0]&1)!=0	false	refused	if (state[0]&1)!=0: return false
+carrier.lsrk	46	1	true	false	refused	return true
+carrier.lsrk	53	1	op==1	false	refused	if op==1: state[0]=state[0]+1
+carrier.lsrk	57	1	op==3	false	refused	if op==3:
+carrier.lsrk	66	1	field==0	true	refused	"if field==0: return gr_put(edit dst:,p: 0,s: b""POST"")"
+carrier.lsrk	66	1	==	!=	refused	"if field==0: return gr_put(edit dst:,p: 0,s: b""POST"")"
+carrier.lsrk	67	1	==	!=	refused	"if field==1: return gr_put(edit dst:,p: 0,s: b""Content-Type"")"
+carrier.lsrk	67	1	field==1	true	refused	"if field==1: return gr_put(edit dst:,p: 0,s: b""Content-Type"")"
+carrier.lsrk	68	1	field==2	true	refused	"if field==2: return gr_put(edit dst:,p: 0,s: b""application/x-www-form-urlencoded"")"
+carrier.lsrk	69	1	field==3	false	refused	"if field==3: return gr_put(edit dst:,p: 0,s: b""Accept"")"
+carrier.lsrk	69	1	==	!=	refused	"if field==3: return gr_put(edit dst:,p: 0,s: b""Accept"")"
+carrier.lsrk	74	1	not response	true	refused	if not response: return 0
+carrier.lsrk	75	1	==	!=	refused	if status==200: return 1
+carrier.lsrk	75	1	status==200	true	refused	if status==200: return 1
+ffi.lsrk	3	1	ending==0	false	refused	if ending==0: return 0
+ffi.lsrk	3	1	ending==0	true	refused	if ending==0: return 0
+ffi.lsrk	3	1	==	!=	refused	if ending==0: return 0
+ffi.lsrk	3	3	0	1	refused	if ending==0: return 0
+ffi.lsrk	3	3	0	1	refused	if ending==0: return 0
+ffi.lsrk	4	1	ending==1	false	refused	if ending==1: return 1
+ffi.lsrk	4	1	ending==1	true	refused	if ending==1: return 1
+ffi.lsrk	4	1	==	!=	refused	if ending==1: return 1
+ffi.lsrk	4	3	1	0	refused	if ending==1: return 1
+ffi.lsrk	4	3	1	2	refused	if ending==1: return 1
+ffi.lsrk	4	3	1	0	refused	if ending==1: return 1
+ffi.lsrk	5	3	2	1	refused	return 2
+ffi.lsrk	5	3	2	3	refused	return 2
+ffi.lsrk	11	1	<=	<	refused	if status>=0 and status<=65535:
+ffi.lsrk	11	1	and	or	refused	if status>=0 and status<=65535:
+ffi.lsrk	11	1	status>=0 and status<=65535	true	refused	if status>=0 and status<=65535:
+ffi.lsrk	11	1	>=	>	refused	if status>=0 and status<=65535:
+ffi.lsrk	11	1	status>=0 and status<=65535	false	refused	if status>=0 and status<=65535:
+ffi.lsrk	11	3	65535	65536	refused	if status>=0 and status<=65535:
+ffi.lsrk	11	3	65535	65534	refused	if status>=0 and status<=65535:
+ffi.lsrk	12	1	valid	false	refused	if valid: return 0
+ffi.lsrk	12	1	valid	true	refused	if valid: return 0
+ffi.lsrk	13	3	1	2	refused	return 1
+ffi.lsrk	13	3	1	0	refused	return 1
+ffi.lsrk	14	1	status== -2	false	refused	if status== -2: return 2
+ffi.lsrk	14	1	status== -2	true	refused	if status== -2: return 2
+ffi.lsrk	14	1	==	!=	refused	if status== -2: return 2
+ffi.lsrk	14	3	2	3	refused	if status== -2: return 2
+ffi.lsrk	14	3	2	1	refused	if status== -2: return 2
+ffi.lsrk	14	3	2	3	refused	if status== -2: return 2
+ffi.lsrk	14	3	2	1	refused	if status== -2: return 2
+ffi.lsrk	15	1	status== -3	true	refused	if status== -3: return 3
+ffi.lsrk	15	1	==	!=	refused	if status== -3: return 3
+ffi.lsrk	15	1	status== -3	false	refused	if status== -3: return 3
+ffi.lsrk	15	3	3	2	refused	if status== -3: return 3
+ffi.lsrk	15	3	3	2	refused	if status== -3: return 3
+ffi.lsrk	15	3	3	4	refused	if status== -3: return 3
+ffi.lsrk	15	3	3	4	refused	if status== -3: return 3
+ffi.lsrk	16	3	4	3	refused	return 4
+ffi.lsrk	16	3	4	5	refused	return 4
+host.lsrk	18	1	active	false	refused	if active: frame[AO_ACTIVE]=1
+host.lsrk	24	1	!=	==	refused	if frame[AO_INSTALLED]!=0: return 0
+host.lsrk	26	1	frame[AO_ACTIVE]==0	true	refused	if frame[AO_ACTIVE]==0: return 1
+host.lsrk	26	1	frame[AO_ACTIVE]==0	false	refused	if frame[AO_ACTIVE]==0: return 1
+host.lsrk	31	1	!=	==	refused	if frame[AO_INSTALLED]==0 or frame[AO_OPENED]!=0: return false
+host.lsrk	31	1	frame[AO_INSTALLED]==0 or frame[AO_OPENED]!=0	true	refused	if frame[AO_INSTALLED]==0 or frame[AO_OPENED]!=0: return false
+host.lsrk	37	1	not door	false	refused	if not door:
+host.lsrk	39	1	false	true	refused	return false
+host.lsrk	44	1	!=	==	refused	let pending=frame[AO_UNLOCK]!=0
+host.lsrk	53	1	reloaded	true	refused	if reloaded: return 2
+host.lsrk	54	1	door	true	refused	if door: return 3
+host.lsrk	59	1	and	or	refused	return door and not starting and not unlocking and debt==0
+host.lsrk	59	1	==	!=	refused	return door and not starting and not unlocking and debt==0
+host.lsrk	59	1	and	or	refused	return door and not starting and not unlocking and debt==0
+host.lsrk	59	1	not	(removed)	refused	return door and not starting and not unlocking and debt==0
+host.lsrk	59	1	not	(removed)	refused	return door and not starting and not unlocking and debt==0
+host.lsrk	63	1	local	true	refused	if local: return 1
+host.lsrk	64	1	door	false	refused	if door: return 2
+host.lsrk	64	1	door	true	refused	if door: return 2
+host.lsrk	69	1	stale	false	refused	if stale: frame[AO_STALE]=frame[AO_STALE]+1
+host.lsrk	76	1	==	!=	refused	if phase==frame[AO_PHASE] and (phase==0 or generation==frame[AO_GENERATION]): return 0
+host.lsrk	76	1	phase==frame[AO_PHASE] and (phase==0 or generation==frame[AO_GENERATION])	true	refused	if phase==frame[AO_PHASE] and (phase==0 or generation==frame[AO_GENERATION]): return 0
+host.lsrk	77	1	and	or	refused	if phase==3 and not read:
+host.lsrk	80	1	shown	true	refused	if shown: return 3
+host.lsrk	84	1	phase==0	true	refused	if phase==0:
+host.lsrk	84	1	phase==0	false	refused	if phase==0:
+host.lsrk	93	1	and	or	refused	return mount!=0 and mount==current
+host.lsrk	104	1	>=	>	refused	if frame[AO_LIVE]>=as_u64(rows.len/2): return 0
+host.lsrk	104	1	frame[AO_LIVE]>=as_u64(rows.len/2)	true	refused	if frame[AO_LIVE]>=as_u64(rows.len/2): return 0
+host.lsrk	104	1	frame[AO_LIVE]>=as_u64(rows.len/2)	false	refused	if frame[AO_LIVE]>=as_u64(rows.len/2): return 0
+host.lsrk	119	1	<	<=	refused	for i in 0..<n:
+host.lsrk	121	1	<	<=	refused	for j in i+1..<n:
+host.lsrk	125	1	cancel	false	refused	if cancel: frame[AO_CANCELLED]=frame[AO_CANCELLED]+1
+host.lsrk	133	1	reason==2	false	refused	if reason==2: return attempt and not same
+host.lsrk	133	1	==	!=	refused	if reason==2: return attempt and not same
+host.lsrk	133	1	reason==2	true	refused	if reason==2: return attempt and not same
+host.lsrk	134	1	==	!=	refused	if reason==3: return gen!=current
+host.lsrk	134	1	!=	==	refused	if reason==3: return gen!=current
+host.lsrk	135	1	true	false	refused	return true
+host.lsrk	154	1	<	<=	refused	if requests.len<10: return 0
+launch.lsrk	10	1	<	<=	refused	if fields.len<7: return -10
+launch.lsrk	10	1	fields.len<7	true	refused	if fields.len<7: return -10
+launch.lsrk	10	1	fields.len<7	false	refused	if fields.len<7: return -10
+launch.lsrk	14	1	or	and	refused	if (n==0 and i!=6) or gr_control(s.tail(pos).take(n)): return -1-as_i64(i)
+launch.lsrk	14	1	==	!=	refused	if (n==0 and i!=6) or gr_control(s.tail(pos).take(n)): return -1-as_i64(i)
+launch.lsrk	14	1	(n==0 and i!=6) or gr_control(s.tail(pos).take(n))	true	refused	if (n==0 and i!=6) or gr_control(s.tail(pos).take(n)): return -1-as_i64(i)
+launch.lsrk	17	1	i==6	false	refused	if i==6: break
+launch.lsrk	18	1	==	!=	refused	if end==s.len: return -2-as_i64(i)
+launch.lsrk	22	1	pos<last	false	refused	while pos<last:
+launch.lsrk	22	1	<	<=	refused	while pos<last:
+launch.lsrk	23	1	s[pos]==32	false	refused	if s[pos]==32:
+launch.lsrk	40	1	true	false	refused	while true:
+launch.lsrk	42	1	==	!=	refused	let implicit=pos==s.len
+launch.lsrk	43	1	not implicit	true	refused	if not implicit:
+launch.lsrk	46	1	n==0	false	refused	if n==0: return -11
+launch.lsrk	49	1	==	!=	refused	if grants.len==0: return -10
+launch.lsrk	49	1	grants.len==0	false	refused	if grants.len==0: return -10
+launch.lsrk	55	1	false	true	refused	var found=false
+launch.lsrk	59	1	==	!=	refused	if as_u32(other>>32)-off==size and s.eq_at(off,s.tail(start).take(size)):
+launch.lsrk	59	1	as_u32(other>>32)-off==size and s.eq_at(off,s.tail(start).take(size))	false	refused	if as_u32(other>>32)-off==size and s.eq_at(off,s.tail(start).take(size)):
+launch.lsrk	59	1	as_u32(other>>32)-off==size and s.eq_at(off,s.tail(start).take(size))	true	refused	if as_u32(other>>32)-off==size and s.eq_at(off,s.tail(start).take(size)):
+launch.lsrk	60	1	true	false	refused	found=true
+launch.lsrk	63	1	count>=grants.len	true	refused	if count>=grants.len: return -10
+launch.lsrk	77	1	<	<=	refused	for i in 0..<ends.len:
+launch.lsrk	79	1	end<start or end>data.len	false	refused	if end<start or end>data.len: return -1
+launch.lsrk	79	1	end<start or end>data.len	true	refused	if end<start or end>data.len: return -1
+launch.lsrk	79	1	or	and	refused	if end<start or end>data.len: return -1
+launch.lsrk	79	1	<	<=	refused	if end<start or end>data.len: return -1
+launch.lsrk	81	1	not gr_utf8(text)	true	refused	if not gr_utf8(text): return -1
+launch.lsrk	85	1	<	<=	refused	if i>6 and i<6+scopes: sep=32
+launch.lsrk	85	1	>	>=	refused	if i>6 and i<6+scopes: sep=32
+launch.lsrk	88	1	text.len>dst.len-pos	true	refused	if text.len>dst.len-pos: return -2
+launch.lsrk	90	1	==	!=	refused	if i==5 and scopes==0:
+launch.lsrk	90	1	i==5 and scopes==0	false	refused	if i==5 and scopes==0:
+launch.lsrk	90	1	and	or	refused	if i==5 and scopes==0:
+launch.lsrk	91	1	>=	>	refused	if pos>=dst.len: return -2
+launch.lsrk	95	1	!=	==	refused	if start!=data.len: return -1
+launch.lsrk	110	1	<	<=	refused	for i in 7..<fields.len:
+launch.lsrk	114	1	wrote<0	false	refused	if wrote<0: return 10
+launch.lsrk	124	1	tag>=8	false	refused	if tag>=8: return 0
+startup.lsrk	5	1	publish	true	refused	if publish:
+startup.lsrk	5	1	publish	false	refused	if publish:
+startup.lsrk	6	1	slot[0]!=0	false	refused	if slot[0]!=0: return false
+startup.lsrk	6	1	false	true	refused	if slot[0]!=0: return false
+startup.lsrk	6	1	!=	==	refused	if slot[0]!=0: return false
+startup.lsrk	8	1	true	false	refused	return true
+startup.lsrk	9	1	slot[0]!=1	false	refused	if slot[0]!=1: return false
+startup.lsrk	9	1	false	true	refused	if slot[0]!=1: return false
+startup.lsrk	9	1	slot[0]!=1	true	refused	if slot[0]!=1: return false
+startup.lsrk	11	1	true	false	refused	return true
+startup.lsrk	16	1	recording	false	refused	if recording: return 2
+startup.lsrk	16	1	recording	true	refused	if recording: return 2
+startup.lsrk	17	1	same_thread	false	refused	if same_thread: return 1
+startup.lsrk	24	1	mode==1 and primed	true	refused	if mode==1 and primed:
+startup.lsrk	24	1	and	or	refused	if mode==1 and primed:
+startup.lsrk	24	1	mode==1 and primed	false	refused	if mode==1 and primed:
+startup.lsrk	24	1	==	!=	refused	if mode==1 and primed:
+startup.lsrk	25	1	refused	true	refused	if refused: return 4
+startup.lsrk	25	1	refused	false	refused	if refused: return 4
+startup.lsrk	27	1	not blocking	false	refused	if not blocking: return 0
+startup.lsrk	27	1	not blocking	true	refused	if not blocking: return 0
+startup.lsrk	27	1	not	(removed)	refused	if not blocking: return 0
+startup.lsrk	28	1	mode==1	false	refused	if mode==1: return 2
+startup.lsrk	28	1	mode==1	true	refused	if mode==1: return 2
+startup.lsrk	28	1	==	!=	refused	if mode==1: return 2
+startup.lsrk	34	1	and	or	refused	if mode==1 and cached: return 1
+startup.lsrk	34	1	mode==1 and cached	true	refused	if mode==1 and cached: return 1
+startup.lsrk	34	1	mode==1 and cached	false	refused	if mode==1 and cached: return 1
+startup.lsrk	35	1	not	(removed)	refused	if not held: return 3
+startup.lsrk	35	1	not held	false	refused	if not held: return 3
+startup.lsrk	35	1	not held	true	refused	if not held: return 3
+startup.lsrk	36	1	mode==2	false	refused	if mode==2: return 2
+startup.lsrk	36	1	==	!=	refused	if mode==2: return 2
+startup.lsrk	43	1	not primed	false	refused	if not primed: return 0
+startup.lsrk	43	1	not	(removed)	refused	if not primed: return 0
+startup.lsrk	43	1	not primed	true	refused	if not primed: return 0
+startup.lsrk	44	1	not	(removed)	refused	if not ok: return 2
+startup.lsrk	44	1	not ok	true	refused	if not ok: return 2
+startup.lsrk	45	1	wrote	true	refused	if wrote: return 1
+startup.lsrk	45	1	wrote	false	refused	if wrote: return 1
+view.lsrk	5	1	route==1	true	refused	if route==1: return verdict==1
+view.lsrk	5	1	route==1	false	refused	if route==1: return verdict==1
+view.lsrk	5	1	==	!=	refused	if route==1: return verdict==1
+view.lsrk	5	1	==	!=	refused	if route==1: return verdict==1
+view.lsrk	5	3	1	0	refused	if route==1: return verdict==1
+view.lsrk	5	3	1	2	refused	if route==1: return verdict==1
+view.lsrk	5	3	1	0	refused	if route==1: return verdict==1
+view.lsrk	6	1	verdict==0	true	refused	if verdict==0: return true
+view.lsrk	6	1	verdict==0	false	refused	if verdict==0: return true
+view.lsrk	6	1	true	false	refused	if verdict==0: return true
+view.lsrk	6	1	==	!=	refused	if verdict==0: return true
+view.lsrk	6	3	0	1	refused	if verdict==0: return true
+view.lsrk	7	1	==	!=	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	1	==	!=	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	1	or	and	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	1	==	!=	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	1	route==2	false	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	1	route==2	true	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	3	2	1	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	3	2	3	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	3	3	2	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	3	2	1	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	3	3	4	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	8	1	==	!=	refused	return route==3 and verdict==2
+view.lsrk	8	1	==	!=	refused	return route==3 and verdict==2
+view.lsrk	8	1	and	or	refused	return route==3 and verdict==2
+view.lsrk	8	3	3	2	refused	return route==3 and verdict==2
+view.lsrk	8	3	2	3	refused	return route==3 and verdict==2
+view.lsrk	8	3	3	4	refused	return route==3 and verdict==2
+view.lsrk	12	2	-	+	refused	return now-start
+view.lsrk	16	2	+	-	refused	return base+due
+view.lsrk	20	2	-	+	refused	let wait=due_at-now
+view.lsrk	22	1	wait>0.0	false	refused	if wait>0.0: floor=wait/10.0
+view.lsrk	22	1	wait>0.0	true	refused	if wait>0.0: floor=wait/10.0
+view.lsrk	22	1	>	>=	refused	if wait>0.0: floor=wait/10.0
+view.lsrk	23	1	tolerance>floor	false	refused	if tolerance>floor: return tolerance
+view.lsrk	23	1	>	>=	refused	if tolerance>floor: return tolerance
+view.lsrk	23	1	tolerance>floor	true	refused	if tolerance>floor: return tolerance
+view.lsrk	28	1	<=	<	refused	return present and due<=cutoff
+view.lsrk	28	1	and	or	refused	return present and due<=cutoff
+wait.lsrk	7	1	settled or not present	true	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	1	or	and	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	1	not	(removed)	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	1	settled or not present	false	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	3	18446744073709551615	18446744073709551616	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	3	18446744073709551615	18446744073709551614	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	8	1	at<now	false	refused	if at<now: return 0
+wait.lsrk	8	1	<	<=	SURVIVED	if at<now: return 0
+wait.lsrk	8	1	at<now	true	refused	if at<now: return 0
+wait.lsrk	8	3	0	1	refused	if at<now: return 0
+wait.lsrk	9	2	-	+	refused	return at-now

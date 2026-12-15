@@ -1,9 +1,9 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "binary": "d29efbd9b67e7c8ca4df6b91ef1ce596d1ee1afebd48fdec9923db606d7cd157",
+  "binary": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/native.lsrk --lean --json",
@@ -11,11 +11,11 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 982,
-    "residual": 600,
-    "functions": 185,
-    "ir": "dd60fe078861e73faa10c203f74645a176b7890f410e637f1e14b434c996c08a",
-    "source": "751fdeae9bbc1021e31c6d302ac8620c0f18285feef8972a1380fec76c45a7fc"
+    "approved": 1079,
+    "residual": 628,
+    "functions": 221,
+    "ir": "18046cec54ee92d643c96ba4ecf99d5c566bcc907b75a653c1c851aba009f9cb",
+    "source": "1af52f1dc1c15a35d9deaa757b4dcd87068dff17368bd798b2c7e468e80fb62f"
   },
   "stress": [
     "1000000 envelopes, 10 PNGs",
@@ -24,6 +24,8 @@
   ],
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/publication.rs -o $WORK/publication",
+      "$WORK/publication",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/capture.rs -o $WORK/capture",
       "$WORK/capture",
       "rustc --edition=2021 -C overflow-checks=yes $WORK/reload.rs -o $WORK/reload",
@@ -97,9 +99,17 @@
       "$LASER test $WORK/mutant24.lsrk",
       "$LASER test $WORK/mutant25.lsrk",
       "$LASER test $WORK/mutant26.lsrk",
-      "$LASER test $WORK/mutant27.lsrk"
+      "$LASER test $WORK/mutant27.lsrk",
+      "$LASER test $WORK/mutant28.lsrk",
+      "$LASER test $WORK/mutant29.lsrk",
+      "$LASER test $WORK/mutant30.lsrk",
+      "$LASER test $WORK/mutant31.lsrk",
+      "$LASER test $WORK/mutant32.lsrk",
+      "$LASER test $WORK/mutant33.lsrk",
+      "$LASER test $WORK/mutant34.lsrk"
     ],
     "vectors": {
+      "publication": 331,
       "capture": 9,
       "reload": 90,
       "events": 244,
@@ -120,10 +130,45 @@
       "metrics": 24,
       "codecs": 91
     },
-    "tests": 2027,
+    "tests": 2358,
     "arms": 3,
-    "mutations_refused": 28,
+    "mutations_refused": 35,
     "mutations": [
+      [
+        "publication",
+        "rounds: 1)\n\treturn gd_finish(v: h",
+        "rounds: 2)\n\treturn gd_finish(v: h"
+      ],
+      [
+        "publication",
+        "if (bits&0x7f800000)!=0x7f800000",
+        "if (bits&0x7f800000)==0x7f800000"
+      ],
+      [
+        "publication",
+        "key.len>=4",
+        "key.len>4"
+      ],
+      [
+        "publication",
+        "if entries>4096: return 4096",
+        "if entries>4096: return 4097"
+      ],
+      [
+        "publication",
+        "r>0.0 and b>0.0",
+        "r>=0.0 and b>0.0"
+      ],
+      [
+        "publication",
+        "(flags&24)==24",
+        "(flags&24)!=0"
+      ],
+      [
+        "publication",
+        "if not ok: return 10",
+        "if not ok: return 7"
+      ],
       [
         "reload",
         "v.len>=5",

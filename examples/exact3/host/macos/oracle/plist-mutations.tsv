@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-plist.lsrk	9	1	data.len-at<4	false	refused	8	if data.len-at<4: return false
-plist.lsrk	30	1	==	!=	refused	7	if c==38:
-plist.lsrk	32	1	c==60	false	refused	8	else if c==60:
-plist.lsrk	34	1	==	!=	refused	7	else if c==62:
-plist.lsrk	78	1	fonts	false	refused	7	if fonts:
-plist.lsrk	84	1	!=	==	refused	6	if schemes.len!=0:
-plist.lsrk	84	1	schemes.len!=0	true	refused	9	if schemes.len!=0:
-plist.lsrk	110	1	false	true	refused	7	let size2=base_display(bits:dimensions[2], single:false, json:false, edit dst:number.as_mut_slice())
+plist.lsrk	9	1	data.len-at<4	true	refused	4	if data.len-at<4: return false
+plist.lsrk	13	1	base_validate(data.tail(at).take(size))!=as_u64(size)	true	refused	5	if base_validate(data.tail(at).take(size))!=as_u64(size): return false
+plist.lsrk	34	1	c==62	true	refused	4	else if c==62:
+plist.lsrk	34	1	c==62	false	refused	4	else if c==62:
+plist.lsrk	36	1	==	!=	refused	4	else if c==34:
+plist.lsrk	38	1	c==39	false	refused	6	else if c==39:
+plist.lsrk	38	1	==	!=	refused	6	else if c==39:
+plist.lsrk	38	1	c==39	true	refused	6	else if c==39:
+plist.lsrk	41	1	p<as_u64(dst.len)	false	refused	5	if p<as_u64(dst.len): dst[as_u32(p)]=c
+plist.lsrk	53	1	not	(removed)	refused	5	if not mac_checked_list(data:, expected:9): return 0xffffffffffffffff
+plist.lsrk	55	1	dimensions.len!=4	true	refused	4	if dimensions.len!=4: return 0xffffffffffffffff
+plist.lsrk	74	1	accessory	true	refused	4	if accessory:
+plist.lsrk	74	1	accessory	false	refused	5	if accessory:
+plist.lsrk	76	1	otp	false	refused	4	if otp:
+plist.lsrk	80	1	data.read_u32_le(mac_field_at(data:, index:7))!=0	true	refused	4	if data.read_u32_le(mac_field_at(data:, index:7))!=0:
+plist.lsrk	80	1	data.read_u32_le(mac_field_at(data:, index:7))!=0	false	refused	4	if data.read_u32_le(mac_field_at(data:, index:7))!=0:
+plist.lsrk	84	1	!=	==	refused	4	if schemes.len!=0:
+plist.lsrk	110	1	false	true	refused	5	let size2=base_display(bits:dimensions[2], single:false, json:false, edit dst:number.as_mut_slice())
+plist.lsrk	113	1	false	true	refused	6	let size3=base_display(bits:dimensions[3], single:false, json:false, edit dst:number.as_mut_slice())
+plist.lsrk	113	1	false	true	refused	4	let size3=base_display(bits:dimensions[3], single:false, json:false, edit dst:number.as_mut_slice())
+plist.lsrk	121	1	not mac_checked_list(data:usage, expected:0xffffffff)	true	refused	6	if not mac_checked_list(data:usage, expected:0xffffffff): return 0xffffffffffffffff
+plist.lsrk	123	1	mac_contains(names:usage, value:b"NSCameraUsageDescription")	false	refused	4	if mac_contains(names:usage, value:b"NSCameraUsageDescription"):
+plist.lsrk	123	1	mac_contains(names:usage, value:b"NSCameraUsageDescription")	true	refused	4	if mac_contains(names:usage, value:b"NSCameraUsageDescription"):
+plist.lsrk	147	1	as_u64(dst.len)<bound	true	refused	5	if as_u64(dst.len)<bound: return bound
+plist.lsrk	150	1	!=	==	refused	5	if i!=0: n=mac_append(edit dst:,n:,value:b",")
+plist.lsrk	159	1	indicator	false	refused	6	if indicator:
+plist.lsrk	173	1	id==keys	true	refused	7	if id==keys: return 1
+plist.lsrk	174	1	==	!=	refused	4	if id==remove: return 2
+plist.lsrk	182	1	not mac_checked_list(data:callbacks,expected:0xffffffff)	true	refused	6	if not mac_checked_list(data:callbacks,expected:0xffffffff): return 0xffffffffffffffff
+plist.lsrk	183	1	not mac_checked_list(data:purposes,expected:0xffffffff)	true	refused	5	if not mac_checked_list(data:purposes,expected:0xffffffff): return 0xffffffffffffffff
+plist.lsrk	184	1	not	(removed)	refused	5	if not mac_checked_list(data:values,expected:roles.len): return 0xffffffffffffffff
+plist.lsrk	184	1	not mac_checked_list(data:values,expected:roles.len)	true	refused	5	if not mac_checked_list(data:values,expected:roles.len): return 0xffffffffffffffff
+plist.lsrk	189	1	<	<=	refused	6	while at<callbacks.len:
+plist.lsrk	189	1	at<callbacks.len	false	refused	5	while at<callbacks.len:
+plist.lsrk	197	1	at<purposes.len	false	refused	5	while at<purposes.len:
+plist.lsrk	202	1	==	!=	refused	6	if at==purposes.len: return 0xffffffffffffffff
+plist.lsrk	212	1	role==130	true	refused	5	if role==130: return 0xfffffffffffffffd
+plist.lsrk	213	1	!=	==	refused	5	if role!=1 and role!=2: return 0xffffffffffffffff
+plist.lsrk	213	1	role!=1 and role!=2	true	refused	5	if role!=1 and role!=2: return 0xffffffffffffffff
+plist.lsrk	215	1	size!=0	false	refused	5	if size!=0:

@@ -17,6 +17,7 @@ include!("at_link_types.in");
 use exact_engine_origin::ClockEntries;
 include!("at_catalogue.in");
 include!("at_registry_types.in");
+include!("at_kind_type.in");
 include!("at_property.in");
 include!("at_link_words.in");
 include!("at_generated_links.in");

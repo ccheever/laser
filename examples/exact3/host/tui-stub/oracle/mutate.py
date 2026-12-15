@@ -13,8 +13,7 @@ def mutate(name, dest):
     root.mkdir(exist_ok=True)
     file = implementation(name)
     shutil.copyfile(file, root / file.name)
-    if file.read_text().startswith("from "):
-        shutil.copyfile("types.lsrk", root / "types.lsrk")
+    shutil.copyfile("types.lsrk", root / "types.lsrk")
     prior, cases = focused(name, read("oracle/vectors.txt"))
     (root / "prior.txt").write_text(prior)
     (root / "expected.txt").write_text(cases)

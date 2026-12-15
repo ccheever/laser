@@ -9,7 +9,29 @@ the two request differences, the shortened error list for a package named
 `app` and four incorrect diffs. The main corrections are in `e86a7aec9`,
 `fa59850e9` and `3d820ce97`.
 
-## Findings and checks
+## Second audit
+
+The Linux reviewer confirmed F1–F9 on revision `aa1a78cb3`. All
+5,300,450 comparisons matched Rust. The host lacked `wasm-ld`, so
+the reviewer ran the remaining stages separately. These figures are
+independent of the local checks below.
+
+| Gap | Change | Check |
+|---|---|---|
+| G1 · N10 | Compare `LocalNetwork` against typed HTTPS subdomain targets with and without a final dot. | Events 1513–1521 cover `local.`, `printer.local.`, invalid empty labels and unrelated names. Seed 106 removes the dot trim and fails at 1514. |
+| G2 · N5 | Pass both typed policies and the graph through `gr_typed` and `gr_diff`. Compare every rendered entry, emptiness and approval to Rust. | Events 1526–1533 cover package additions and removals with empty operation or method sets and changes in existing packages. Seed 107 forces `whole: false` and fails at 1526. |
+| G2 · N7 | Replay the word and biometry decision for every `Policy::ALL` member. | Events 1522–1525 cover IDs 1–4. Seed 108 drops ID 1 and fails at 1522. |
+| G3 · Rust fallback | Verify the staged contents and required calls for all nine modules. Check the seven full replacements against their templates and original test suffixes. | `ownership.py` rejects each original Rust replacement. It runs the unchanged test binary successfully, then forces an early error at each of 61 K entry points. Each skipped entry must fail an adapter test with its own marker. |
+
+The boundary tests run against both implementations. The application
+and dependent builds use the untouched K bindings. The adapter uses
+JSON for transporting typed records to K. It has no serde serialization
+or deserialization derives for the grants API. The pinned Rust parser
+decodes a `serde_json::Value`, so its container depth limit applies to
+unknown fields as well. The generator compares the complete returned
+values and public error messages, including syntax locations.
+
+## First audit findings and checks
 
 | Finding | Correction | Regression check |
 |---|---|---|

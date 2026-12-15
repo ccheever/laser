@@ -32,7 +32,7 @@ platform NaN payloads.
 
 The integrated bindings can return a default result before calling K.
 The negative control sets GC_CONTENT_SKIP for all group bindings and
-then for seven individual bindings. Each run must reach its selected
+then for eleven individual bindings. Each run must reach its selected
 bypass and either fail or differ from the stock vectors. The normal
 run must succeed with a byte-identical result. The tests do not use
 the bypass. Files under repro are isolated failure demonstrations,
@@ -42,13 +42,35 @@ Use `./check.sh build` without a Rust tree. Use `./check.sh bench` to print
 the nine raw pairs for 20,000 content hashes per sample. Use
 `oracle/sample.sh` for the additional kmutate sweep, default six seeded
 edits per implementation file with two workers. Set SAMPLE_SIZE and
-SAMPLE_JOBS to change those bounds. The sweep writes TSV logs under
+SAMPLE_JOBS to change those bounds. SAMPLE_SEED defaults to 1. The sweep writes TSV logs under
 CARGO_TARGET_DIR and checks the unmodified copy first. It reuses the
 production provider definitions needed by content. The main check tests
 each targeted edit in a separate copy of the affected K functions.
-A retained equivalent change in look_read.lsrk makes the supplemental
-sample exit nonzero. See mutation-survivors.tsv and the regression case
+Equivalent changes in look_read.lsrk and command_value.lsrk can make
+the supplemental sample exit nonzero. See mutation-survivors.tsv and the regression case
 for empty values in oracle/limits.lsrk.
+
+### Bake delivery and fallback checks
+
+With the Rust wasm32-unknown-unknown standard library installed, the
+check compiles the original and adapted LookBake and look_bake definitions
+with debug assertions off. A fixture supplies matching, mismatched and
+absent bakes and counts calls to describe. The adapter calls the actual
+Wasm K request through a module import. The check compares the Rust
+results and layout and verifies the request arguments. If the target
+library is absent, the check reports zero Rust release requests.
+With the target installed, Cargo also type checks the adapted core
+library in release mode for wasm32-unknown-unknown. The check records
+this separately from the runtime comparison in evidence.json.
+The K Wasm delivery checks always run. The Rust probe isolates the bake
+functions. It does not link a whole release game or the Rust presentation
+scopes on Wasm. This limits the look_read.rs row to partial.
+
+The native harness asks for an asset using two game descriptions.
+The matched description succeeds and the stale one gives E0752. Both
+corresponding Cargo tests must call the request and validation bindings
+in order. Returning the stock answer without entering K fails the marker
+check in skip.py and the named witnesses in evidence.py.
 
 ## Ownership and scope
 
@@ -57,7 +79,7 @@ work is excluded from the ported behavior.
 
 | File | K called at run time | Rust or other owner |
 |---|---|---|
-| authoring | Listing eligibility, numeric wrapper classification, extent and default validation, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph, outer command tool iteration and extent error prefix |
+| authoring | Listing eligibility, numeric wrapper classification, command tool iteration, extent and default validation and full diagnostic text, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph and delivery of host errors |
 | authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
 | content | Computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, host error formatting, fault effects and queue payloads |
 | look_read | Description request, bake validation, provider choice, declaration and identity, lookup, dependency flags, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, records dependencies and raises the scope error |
@@ -148,7 +170,7 @@ whose generic implementation belongs to game data.
 | enum `authoring::Form` &nbsp; Named, Positional, Unit | `record node word 3` | Description | src/authoring.rs#240 |
 | struct `authoring::Member` (tag, name, node, defaulted, default, unit) | `members, 6 words per entry` | Description | src/authoring.rs#259 |
 | function `authoring::Description::numeric_kind` | `gc_authoring_description_numeric_kind` | Description | src/authoring.rs#404 |
-| function `authoring::Description::check_command_extents` | `gc_authoring_description_check_command_extents` | Description | src/authoring.rs#419 |
+| function `authoring::Description::check_command_extents` | `gc_content_command_tool`, `gc_authoring_description_check_command_extents` and `gc_content_extent_text` | Description | src/authoring.rs#419 |
 | function `authoring::Description::commands` | `gc_authoring_description_commands` | Description | src/authoring.rs#466 |
 | function `authoring::Description::declare` | `gc_authoring_description_declare` | Description | src/authoring.rs#481 |
 | function `authoring::Description::digest` | `gc_authoring_description_digest` | Description | src/authoring.rs#498 |
@@ -190,8 +212,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The six files in join total 1,853 lines of production K. The oracle
-harness is 2,397 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,116 lines including its overlay
+The six files in join total 1,901 lines of production K. The oracle
+harness is 2,619 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,273 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

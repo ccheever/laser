@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/src/simple_inline/abs.rs,619,src,untouched,0,,support group. Rust owns the file.
-layout/flex/src/simple_inline/support.rs,1237,src,untouched,0,,support group. Rust owns the file.
+layout/flex/src/simple_inline/abs.rs,619,src,complete,3,admission.lsrk absolute.lsrk root.lsrk slots.lsrk,K selects absolute children and controls placement through reuse measurement release and publication. The adapter lends API services and backing.
+layout/flex/src/simple_inline/support.rs,1237,src,complete,3,compact.lsrk slots.lsrk admission.lsrk scan.lsrk freeze.lsrk loans.lsrk leaf.lsrk probes.lsrk,K initializes compact rows and selects growth. K controls admission cache writes freeze passes fragment loans leaf memo and intrinsic walks. Rust supplies API resources and raw storage.

@@ -15,14 +15,14 @@ def read(name):
     # The focused joins use only compare and UTF-8 validation. Omit
     # unrelated case-conversion tables and their consumers together.
     if name=='vendor/base/text': text=text.split('const BASE_PAIRS:')[0]
-    return text
+    return re.sub(r'(?m)^from .* import .*','',text).replace('pub record ', 'record ')
 
 class Loan(c.Structure):
     _fields_ = [('data',c.c_char_p),('length',c.c_uint32)]
 
 def build(source):
     file.write_text(source)
-    flags=['--owner','DoorStore'] if focus=='owner' else []
+    flags=['--owner','DoorStore'] if focus in ('owner','storage') else []
     subprocess.run([laser,'build',file,'--lean','--dev','--emit-abi',directory,*flags],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['clang','-dynamiclib' if sys.platform=='darwin' else '-shared','-fPIC','-O0','-ffp-contract=off','mutation.c','-o','mutation.so'],
@@ -46,7 +46,7 @@ def replay():
     if focus=='schema_bridge':
         base=Path('vendor/modules/schema')
         paths=[Path(p) if p.startswith('vendor/') else base/p for p in (base/'order').read_text().split()]
-        source='\n'.join(re.sub(r'(?m)^from .* import .*','',p.read_text().split('const BASE_PAIRS:')[0]).expandtabs(2) for p in paths)
+        source='\n'.join(re.sub(r'(?m)^from .* import .*','',p.read_text().replace('pub record ', 'record ')).expandtabs(2) for p in paths)
         # Keep the exact bodies reachable from the bridge. The full
         # integration build also includes the entire validation library.
         bridge=read('schema_bridge').expandtabs(2)
@@ -67,8 +67,8 @@ def replay():
         native_checks.bridge(lib,'laser_')
         return
     if focus in ('scope','messages','symbols','lib'):
-        inputs={'scope':'vendor/base/text vendor/grants/text vendor/grants/sha256 vendor/grants/paths scope',
-                'messages':'vendor/base/text vendor/grants/text vendor/base/number messages',
+        inputs={'scope':'vendor/base/text vendor/grants/text vendor/grants/sha256 vendor/grants/codec vendor/grants/paths scope',
+                'messages':'vendor/base/text vendor/grants/text vendor/base/fields vendor/base/number messages',
                 'symbols':'vendor/base/text vendor/grants/text types symbols','lib':'lib'}
         keys={'scope':('path','url'),'messages':('message','format'),'symbols':(),'lib':('origin',)}
         selected=[test for key,test in tests.items() if key.startswith(keys[focus])]
@@ -94,14 +94,14 @@ def replay():
     else:
         names=cases.keys()
         source='\n'.join(read(x) for x in 'types handles streams views lease bytes values lib schema session reply'.split())
-    if focus=='owner':
-        source='\n'.join(read(x) for x in 'vendor/base/text vendor/grants/text'.split())+'\n'+source+'\n'+read('symbols')
+    if focus in ('owner','storage'):
+        source='\n'.join(read(x) for x in 'vendor/base/text vendor/grants/text'.split())+'\n'+source+'\n'+read('symbols')+'\n'+read('storage')
         dispatch=read('owner')
     source+='\n'+dispatch+'\n@export_abi\npub '+read('oracle/replay')
     check=Path('oracle/private')/(focus+'.lsrk')
     if check.exists(): source+='\n'+check.read_text()
     lib=build(source)
-    if focus=='owner': native_checks.owner(lib,(directory/'mutation.c').read_text())
+    if focus in ('owner','storage'): native_checks.owner(lib,(directory/'mutation.c').read_text())
     if check.exists():
         name=check.read_text().split('pub fn ')[1].split('(')[0]
         result=c.c_bool()

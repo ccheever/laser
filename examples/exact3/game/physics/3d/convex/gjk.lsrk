@@ -41,6 +41,7 @@ fn p3_gjk_weights(n: u32, p, q, r, s: GMV3, edit weight: Slice[f32]) -> bool:
 		if not (weight[i]>=0.0 and gm_finite(weight[i])): return false
 	return true
 
+@export_abi
 fn p3_gjk_reduce(edit rows: Slice[u32], count: u32) -> P3ConvexProjection:
 	facets fuel
 	var best=f32_from_bits(0x7f800000)
@@ -97,6 +98,13 @@ fn p3_gjk_reach(g: P3Geometry, s: Slice[u32]) -> f32:
 		if d>reach: reach=d
 	return reach
 
+@export_abi
+fn p3_gjk_seen(rows: Slice[u32], count: u32, next: P3Witness) -> bool:
+	facets fuel
+	for j in 0..<count:
+		if p3_convex_same(a: p3_convex_hit(s: rows, i: j), b: next): return true
+	return false
+
 fn p3_gjk(seg: P3ConvexPair, g: P3Geometry, s: Slice[u32], r: f32, cap: u32) -> P3Patch:
 	facets fuel
 	let none=p3_convex_empty(gm_v3_zero())
@@ -120,7 +128,6 @@ fn p3_gjk(seg: P3ConvexPair, g: P3Geometry, s: Slice[u32], r: f32, cap: u32) -> 
 			patch.has_lower=true
 			patch.lower=lower-r
 			return patch
-		for j in 0..<state.count:
-			if p3_convex_same(a: p3_convex_hit(s: rows.as_slice(), i: j), b: next): return none
+		if p3_gjk_seen(rows: rows.as_slice(), count: state.count, next:): return none
 		count=p3_convex_write(edit dst: rows.as_mut_slice(), i: state.count, w: next)
 	return none

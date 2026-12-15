@@ -13,3 +13,5 @@ The driver uses wasm-ld from PATH or discovers the frontend bundled with rustc. 
 - The six-file sweep’s Pictures sample rejected all 40 changes. See oracle/kmutate-pictures.tsv.
 
 K directs the session and serializes digests. The web dependency owns the catalogue parser and opaque session state. There is no Pictures decoder or serde implementation in the adapter.
+
+This rerun used compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64` on macOS arm64.

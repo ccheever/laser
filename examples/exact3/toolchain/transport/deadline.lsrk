@@ -1,0 +1,43 @@
+// Mode 0 runs a local worker, 1 and 2 fetch a required or optional
+// remote object, 3 samples the deadline once. Clock results are relative
+// to the same absolute Instant, including the post-delivery check.
+@export_abi
+pub fn xtc_transport_step(action, mode: u32, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<5 or mode>3: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		job[3]=as_u64(mode)
+		return xtc_http_request(edit job:,op: 1)
+	let op=job[0]
+	if op==0 or op>5 or job[3]!=as_u64(mode): return 255
+	if action==2: return xtc_http_done(edit job:,tag: 99)
+	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+	let status=reply[1]
+	if op==1:
+		if status==1: return xtc_http_done(edit job:,tag: 8)
+		if status!=0: return 255
+		if mode==3: return xtc_http_done(edit job:,tag: 0)
+		if job[4]==0:
+			if mode==0: return xtc_http_request(edit job:,op: 2)
+			return xtc_http_request(edit job:,op: 4)
+		if job[4]==1: return xtc_http_request(edit job:,op: 3)
+		if job[4]==2: return xtc_http_done(edit job:,tag: 0)
+		return xtc_http_request(edit job:,op: 5)
+	if op==2:
+		if status==1: return xtc_http_done(edit job:,tag: 16)
+		if status!=0: return 255
+		job[4]=1
+	else if op==3:
+		if status==1: return xtc_http_done(edit job:,tag: 8)
+		if status==2: return xtc_http_done(edit job:,tag: 17)
+		if status!=0: return 255
+		job[4]=2
+	else if op==4:
+		if status==2: return xtc_http_done(edit job:,tag: 10)
+		if status>1 or (mode==1 and status==1): return 255
+		job[4]=3-status
+	else:
+		if status!=0: return 255
+		return xtc_http_done(edit job:,tag: 0)
+	return xtc_http_request(edit job:,op: 1)

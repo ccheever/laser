@@ -8,6 +8,7 @@ if [[ ! -d "$d/tree" ]]; then
 fi
 cd "$d/tree"
 python3 "$src/oracle/adapter/install.py"
+python3 "$src/oracle/remaining.py" >"$d/remaining.tsv"
 diff -qr "$RUST_TREE/text/coretext/tests" text/coretext/tests
 diff -qr "$RUST_TREE/apple" apple
 cargo test --offline --locked --no-fail-fast -p exact-text-coretext -p exact-apple-session --features exact-apple-session/tier2-text

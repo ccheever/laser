@@ -1,0 +1,7 @@
+file	line	change	equivalence
+parse.lsrk	18	false -> true	First non-dot byte overwrites numeric before use. Initial dot returns immediately.
+edit.lsrk	38	< -> <=	Extra iteration on empty input or after trailing slash rejects the empty segment with the same -1 and writes nothing.
+lex.lsrk	53	< -> <=	ASCII 32 is consumed by whitespace or a string, never sent to the invalid-character formatter.
+lex.lsrk	114	< -> <=	With exactly four bytes left the length fits but no End token can be emitted, so both paths refuse short storage.
+near.lsrk	115	upper false -> true	Decimal padding never branches on upper outside the hexadecimal path.
+value.lsrk	50	false -> true	An accepted underscore has a following digit, so the next iteration unconditionally sets digit to true.

@@ -1,0 +1,46 @@
+@export_abi
+pub fn gm_surfaces_extent(width, height, maximum: u32, hosted: bool) -> bool:
+	if not hosted and (width==0 or height==0): return false
+	return width<=maximum and height<=maximum
+
+@export_abi
+pub fn gm_surfaces_visible(enabled: bool, w, h: u32) -> bool:
+	return enabled and w!=0 and h!=0
+
+@export_abi
+pub fn gm_surfaces_present(w, h, width, height, source, target: u32, hosted, conversion: bool) -> bool:
+	if hosted and (width==0 or height==0): return true
+	if w==0 or h==0 or w>width or h>height: return false
+	return source==target or (source==0 and target==2 and conversion)
+
+// Actions: stale layer or unhosted mismatch, return for resize, release
+// and report persistent mismatch, inspect the native texture.
+@export_abi
+pub fn gm_surfaces_acquire(same, seeded, hosted: bool, w, h: u64, width, height: u32, edit misses: Slice[u32]) -> u32:
+	if not same: return 0
+	if not seeded and (w!=as_u64(width) or h!=as_u64(height)):
+		if not hosted: return 0
+		if misses[0]<255: misses[0]=misses[0]+1
+		if misses[0]>4: return 2
+		return 1
+	misses[0]=0
+	return 3
+
+@export_abi
+pub fn gm_surfaces_unseen(present, console, asleep: bool) -> u32:
+	if not present: return 1
+	if not console: return 2
+	if asleep: return 3
+	return 0
+
+@export_abi
+pub fn gm_surfaces_claim(edit state: Slice[u64], host, main, release: bool) -> u32:
+	if release:
+		state[0]=state[0]-1
+		state[1]=0
+		return 0
+	if state[1]!=0 or (host and state[0]!=0): return 1
+	if host and main: return 2
+	state[0]=state[0]+1
+	if host: state[1]=1
+	return 0

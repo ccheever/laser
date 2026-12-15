@@ -24,7 +24,7 @@ def render(gpu,run,cargo,scratch,laser,record):
     dest=Path('oracle/render.txt')
     if record: dest.write_text('\n'.join(rows)+'\n')
     assert rows==dest.read_text().splitlines()
-    parts=['vendor/base/003/checksum','vendor/base/003/radix','schema','types','lifecycle','pacing',
+    parts=['vendor/base/006/checksum','vendor/base/006/radix','schema','types','lifecycle','pacing',
            'shader','wire','table','commands','bindings','compute','render','errors','validate','recorder','view']
     program='\n'.join((Path('vendor/device')/(name+'.lsrk')).read_text() for name in parts)
     program+='\n'+Path('oracle/render.lsrk').read_text()

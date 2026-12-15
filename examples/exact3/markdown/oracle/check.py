@@ -33,7 +33,7 @@ def main():
         n=8192+128*len(s)+64*(len(arg)+len(kinds)+len(faces))
         if n>len(w):w=(c.c_uint*n)()
         ret=c.c_uint(99)
-        code=k(op,a,b,inputs(s),inputs(arg),inputs(kinds),inputs(faces),spoken,Slice(c.addressof(w),4*len(w)),c.byref(ret))
+        code=k(op,a,b,inputs(s),inputs(arg),inputs(kinds),inputs(faces),spoken,Slice(c.addressof(w),len(w)),c.byref(ret))
         actual=bytes(memoryview(w).cast("B")[4*w[2]:4*w[0]:4]) if not code and not ret.value else (code,ret.value)
         if actual==out:
             passed[op]+=1
