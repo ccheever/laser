@@ -21,7 +21,7 @@ def libraries(tree):
     args=[]
     for parent in sorted(paths):
         args+=["-L",f"dependency={parent}"]
-    for name in ("exact_static_web","base64","sha2","serde_json"):
+    for name in ("exact_static_web","base64","sha2","serde_json","oxc_ast","oxc_span","oxc_allocator","oxc_parser","oxc_semantic"):
         args+=["--extern",f"{name}={found[name]}"]
     return args
 
@@ -41,3 +41,12 @@ def policy_cases(tree):
     bodies=src[src.index("fn a_policy_names_"):src.index("fn chunk_api_fits_")]
     names=re.findall(r"^fn (\w+)\(",bodies,re.M)
     return bodies.replace("#[test]","")+"\nfn harvested(){"+''.join(n+"();" for n in names)+"}\n"
+
+def closure_cases(tree):
+    import re
+    src=(tree/"web/src/chunk_api_tests.rs").read_text()
+    counted=src[src.index("fn counted("):src.index("#[test]",src.index("fn counted("))]
+    fixture=counted[counted.index("    let templates"):counted.index("    let mut count")]
+    session=re.search(r'close\(&templates, ("[^"]+")',counted)[1]
+    return (f'#[path="{tree}/web/src/chunk_closure.rs"] mod closure;\n'+counted+
+            f'const FIXTURE_SESSION:&str={session};\nfn fixture_templates()->BTreeMap<String,String>{{\n'+fixture+"templates\n}\n")

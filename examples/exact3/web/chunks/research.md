@@ -35,3 +35,23 @@ reserves that space and compares the second diagnostic. Native generation
 composes tags, quotes, Unicode whitespace, raw text, map ranges, broken UTF-8,
 controls, digests and origins. The first million iterations agreed for each
 of seven policy paths. Each input is checked at run time, with exact errors.
+
+## Closures
+
+No shared ECMAScript parser and scope graph were available. The local
+chunk_js fragment uses a token arena with delimiter links, lexical binding
+ranges and byte offsets. The first regular function supplies the session.
+The close pass stores reference points once per template, unions writes,
+then emits modules in key order. Getter fields compare as rendered text.
+The seed from the Rust test invokes three extra analyses with empty bindings.
+K checks the resulting six calls separately from the ordinary three.
+
+The fragment covers ASCII identifiers, quoted literals, comments, simple
+declarations, parameters, assignments, updates, property and shorthand
+references. It lacks general ECMAScript syntax checking, full scope rules,
+regular expression literals, interpolation, escaped names, general patterns
+and Oxc diagnostics. Some unsupported inputs return -12, others can produce
+a different result. It cannot safely replace Oxc for arbitrary modules.
+The million generated cases vary names, reads, writes and template bodies in
+this fragment. They cannot establish parser equivalence. The Rust suite
+keeps chunk_closure.rs unchanged. No closure integration credit is claimed.

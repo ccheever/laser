@@ -1,0 +1,37 @@
+// The seeded double analysis from counted() first calls the analyser
+// with an empty set. These are real extra calls, tracked independently.
+fn web_chunks_extra(store: Slice[u8], rows: Slice[u32]) -> u32:
+	facets fuel
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	var detail: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	for i in 1..<rows.len/2:
+		if web_chunks_analyse(store:, start: rows[i*2], count: rows[i*2+1], mode: 1, edit names:, edit points:, edit detail: detail.as_mut_slice())!=0: return 0
+		n+=1
+	return n
+
+fn web_chunks_ceiling(s: Slice[u8]) -> bool:
+	facets fuel
+	var lines: u32=0
+	for i in 0..<s.len:
+		if s[i]==10: lines+=1
+	if s.len>0 and s[s.len-1]!=10: lines+=1
+	return lines<=180
+
+pub fn test_web_chunks_invalid_modules() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	if web_session_names(session: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_session_names(session: b"function f(){", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(]{}", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(){}/*", edit dst: dst.as_mut_slice())!=-12: return false
+	if web_session_names(session: b"function f(){\"}", edit dst: dst.as_mut_slice())!=-12: return false
+	var rows: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if web_close_templates(store: b"", rows: rows.as_slice().take(1), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_close_templates(store: b"", rows: rows.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0))!=-1: return false
+	rows[1]=1
+	if web_close_templates(store: b"", rows: rows.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_missing_session_helpers(store: b"", length: 1, required: rows.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_missing_session_helpers(store: b"", length: 0, required: rows.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_missing_session_helpers(store: b"\xff", length: 0, required: rows.as_slice(), edit dst: dst.as_mut_slice())==-2

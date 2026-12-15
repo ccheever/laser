@@ -1,0 +1,167 @@
+// ECMAScript fragment used by the chunk replay. Token zero and the final
+// sentinel delimit the module. Delimiters link both ways. Parent is the
+// nearest enclosing delimiter, so a walk needs no recursion.
+record WebChunksToken:
+	start: u32
+	count: u32
+	kind: u32
+	parent: u32
+	mate: u32
+
+record WebChunksBinding:
+	token: u32
+	scope: u32
+	end: u32
+
+fn web_chunks_id(b: u8) -> bool:
+	return web_chunks_letter(b) or b==36 or b==95
+
+fn web_chunks_lex(s: Slice[u8], offset: u32, edit tokens: Arena[WebChunksToken]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	let nil=WebChunksToken(start: offset, count: 0, kind: 0, parent: 0, mate: 0)
+	if not tokens.push(nil): return -1
+	var parent: u32=0
+	var i: u32=0
+	while i<s.len:
+		let space=web_chunks_space(s:, i:)
+		if space!=0:
+			i+=space
+			continue
+		let at=i
+		let c=s[i]
+		var kind=as_u32(c)
+		i+=1
+		if web_chunks_id(c):
+			kind=1
+			while i<s.len:
+				let b=s[i]
+				if not web_chunks_id(b) and (b<48 or b>57): break
+				i+=1
+		else if web_chunks_quote(c) or c==96:
+			kind=2
+			var closed=false
+			while i<s.len:
+				let b=s[i]
+				i+=1
+				if b==c:
+					closed=true
+					break
+				if b==92 and i<s.len: i+=1
+				if c==96 and b==36 and i<s.len and s[i]==123: return -12
+			if not closed: return -12
+		else if c==47 and i<s.len and s[i]==47:
+			while i<s.len and s[i]!=10 and s[i]!=13: i+=1
+			continue
+		else if c==47 and i<s.len and s[i]==42:
+			let close=base_find(s:, needle: b"*/", start: i+1)
+			if close<0: return -12
+			i=as_u32(close)+2
+			continue
+		else if c>=128 or c==92 or c<32:
+			return -12
+		else if i<s.len:
+			let b=s[i]
+			if c==61 and b==62:
+				kind=3
+				i+=1
+			else if (c==43 or c==45) and c==b:
+				kind=4
+				i+=1
+			else if b==61:
+				if c==61 or c==33 or c==60 or c==62:
+					kind=6
+					i+=1
+					if i<s.len and s[i]==61: i+=1
+				else if c==43 or c==45 or c==42 or c==47 or c==37 or c==38 or c==124 or c==94:
+					kind=5
+					i+=1
+		let t=tokens.len
+		var token=WebChunksToken(start: offset+at, count: i-at, kind:, parent:, mate: 0)
+		if kind==40 or kind==91 or kind==123: parent=t
+		if kind==41 or kind==93 or kind==125:
+			if parent==0: return -12
+			var left=tokens.at(parent)
+			if (kind==41 and left.kind!=40) or (kind!=41 and left.kind+2!=kind): return -12
+			token.mate=parent
+			left.mate=t
+			tokens[parent]=left
+			parent=left.parent
+		if not tokens.push(token): return -1
+	if parent!=0: return -12
+	if not tokens.push(nil): return -1
+	return 0
+
+fn web_chunks_is(store: Slice[u8], token: WebChunksToken, text: Slice[u8]) -> bool:
+	return token.count==text.len and store.eq_at(token.start,text)
+
+fn web_chunks_bind(tokens: Arena[WebChunksToken], start, stop, scope, end: u32, edit bindings: Arena[WebChunksBinding]) -> i64:
+	facets fuel
+	var i=start
+	var need=true
+	while i<stop:
+		let item=tokens.at(i)
+		if item.kind==59: break
+		if need:
+			if item.kind!=1: return -12
+			if not bindings.push(WebChunksBinding(token: i, scope:, end:)): return -1
+			need=false
+		else if item.kind==44:
+			need=true
+		else if item.mate>i:
+			i=item.mate
+		i+=1
+	return 0
+
+fn web_chunks_bindings(store: Slice[u8], tokens: Arena[WebChunksToken], edit bindings: Arena[WebChunksBinding], edit session: u32) -> i64:
+	facets fuel
+	let last=tokens.len-1
+	for i in 1..<last:
+		let item=tokens.at(i)
+		let scope=item.parent
+		var end=last
+		if scope!=0: end=tokens.at(scope).mate
+		if item.kind==3:
+			let prev=tokens.at(i-1)
+			var start=i-1
+			var stop=i
+			if prev.kind==41:
+				start=prev.mate+1
+				stop=i-1
+			var limit=i+1
+			while limit<end:
+				let word=tokens.at(limit)
+				if word.kind==44 or word.kind==59: break
+				if word.mate>limit: limit=word.mate
+				limit+=1
+			let rc=web_chunks_bind(tokens:, start:, stop:, scope: i, end: limit, edit bindings:)
+			if rc!=0: return rc
+		if item.kind!=1: continue
+		if web_chunks_is(store:, token: item, text: b"function"):
+			var open=i+1
+			if tokens.at(open).kind==1:
+				if not bindings.push(WebChunksBinding(token: open, scope:, end:)): return -1
+				open+=1
+			let paren=tokens.at(open)
+			if paren.kind!=40: return -12
+			let body=paren.mate+1
+			let block=tokens.at(body)
+			if block.kind!=123: return -12
+			if session==0: session=body
+			let rc=web_chunks_bind(tokens:, start: open+1, stop: paren.mate, scope: body, end: block.mate, edit bindings:)
+			if rc!=0: return rc
+		else if web_chunks_is(store:, token: item, text: b"let") or web_chunks_is(store:, token: item, text: b"var") or web_chunks_is(store:, token: item, text: b"const"):
+			let rc=web_chunks_bind(tokens:, start: i+1, stop: end, scope:, end:, edit bindings:)
+			if rc!=0: return rc
+	return 0
+
+fn web_chunks_local(store: Slice[u8], tokens: Arena[WebChunksToken], bindings: Arena[WebChunksBinding], skip_scope, i: u32) -> bool:
+	facets fuel
+	let word=tokens.at(i)
+	for j in 0..<bindings.len:
+		let b=bindings.at(j)
+		if b.token==i: return true
+		if b.scope==skip_scope or i<=b.scope or i>=b.end: continue
+		let other=tokens.at(b.token)
+		if web_chunks_is(store:, token: word, text: store.tail(other.start).take(other.count)): return true
+	return false

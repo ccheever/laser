@@ -6,9 +6,10 @@ import platform
 import subprocess as sp
 import sys
 import tempfile
-from replay import ratchets, vectors
+from replay import ratchets, vectors, closures
 import link
 import integrate
+import mutations
 import re
 
 env = os.environ
@@ -39,16 +40,18 @@ def replay(d, src):
     f = d/"replay.lsrk"
     with f.open("w") as stream, redirect_stdout(stream):
         print(src)
-        ratchets()
-        vectors()
+        if mode!="js-replay": ratchets()
+        if mode!="js-replay": vectors()
+        closures()
     f.write_text(f.read_text().expandtabs(2))
     return test(f)
 
 def oracle(d):
     libs=link.libraries(rust)
-    for name in ("ratchets","vectors"):
+    for name in ("ratchets","vectors","closure"):
         program=link.header(rust)+Path(f"oracle/{name}.rs").read_text()
         if name=="vectors": program+=link.policy_cases(rust)
+        if name=="closure": program+=link.closure_cases(rust)
         path=link.compile_rs(d,rust,libs,name,program)
         assert run(path) == Path(f"oracle/{name}.txt").read_text(), name
     return libs
@@ -69,7 +72,9 @@ def build(d, src):
 
 def main(d):
     src = source()
-    if mode=="replay":
+    if mode=="mutate":
+        return mutations.campaign(work)
+    if mode in ("replay","js-replay"):
         print(replay(d,src))
         return
     evidence = dict(compiler=env["K_PIN"], exact3=env["EXACT3_PIN"], host=platform.platform(),
@@ -86,17 +91,21 @@ def main(d):
         print(run(d/"bench"),end="")
         return
     result = replay(d,src)
-    result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs and vectors.rs",
-                  vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors")))
+    result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs and closure.rs",
+                  vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors","closure")))
     exports = []
     for name in re.findall(r"^pub fn (test_web_\w+)",(d/"replay.lsrk").read_text(),re.M):
         exports.extend(["--wasm-export","laser_"+name])
     run(laser,"build",d/"replay.lsrk","--release","--lean","--target=wasm32",*exports,"-o",d/"replay.wasm")
     result["wasm32_passed"]=int(run("node","oracle/wasm.mjs",d/"replay.wasm"))
     assert result["wasm32_passed"]==result["passed"]
+    result["mutations"]=mutations.refuse(d,laser)
     integrate.link(d)
+    result["adapter_bypasses_refused"]=integrate.adapter_probe(d,rust,libs)
     result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
     assert result["generated_per_policy_entry"]>=1000000
+    result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
+    assert result["generated_per_closure_entry"]>=1000000
     evidence["rung2"] = result
     if mode=="check":
         evidence["rung3"]=integrate.integrated(d,rust,work)
