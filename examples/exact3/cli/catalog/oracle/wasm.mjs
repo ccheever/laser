@@ -48,6 +48,7 @@ for(const item of read('cases.jsonl').toString().trim().split('\n')){
         if(expected[0]===0){
             const required=Buffer.from(expected).readUInt32LE(8+Buffer.from(expected).readUInt32LE(4))
             assert.equal(invoke(name,...parameters.slice(0,-1),slice(5,required-1),slice(6,expected.length)),-1)
+            assert.equal(invoke(name,...parameters.slice(0,-1),slice(5,required),slice(6,expected.length)),expected.length)
             slice(5,8192)
         }else{
             assert.equal(invoke(name,...parameters.slice(0,-2),slice(4,0),slice(5,8192),slice(6,expected.length)),-1)
@@ -122,4 +123,6 @@ for(const [s,want] of [
     assert.equal(schema.$defs.input.type,"object")
     if(s.includes('custom'))assert.equal(schema.$defs.custom,true)
 }
+assert.equal(invoke('quote_probe',loan(9,Buffer.from('a')),slice(6,2)),-1)
+assert.equal(invoke('quote_probe',loan(9,Buffer.from('a')),slice(6,3)),3)
 console.log(calls)

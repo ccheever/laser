@@ -56,8 +56,15 @@ if mode in ('all','k','bench'):
     run.build(body)
     print(run.report['lean'],flush=True)
 if mode in ('all','k','sample'):
-    (work/'manual.lsrk').write_text(body)
-    flags=[s for name in ['version','line','help','input','output'] for s in ['--wasm-export','laser_xcli_'+name]]
+    (work/'manual.lsrk').write_text(body+'''
+@export_abi
+pub fn xcli_quote_probe(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xcli_c_quoted(edit d: dst, edit p:, s:): return -1
+	return as_i64(p)
+''')
+    flags=[s for name in ['version','line','help','input','output','quote_probe'] for s in ['--wasm-export','laser_xcli_'+name]]
     wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32',*flags,'--json'))
     assert wasm['ok'] and wasm['verification_mode']=='lean4'
     run.report['wasm32']=dict(approved=wasm['lean_approved'],residual=wasm['lean_total']-wasm['lean_approved'],

@@ -41,6 +41,9 @@ def schema_mutations(run,body,oracle):
         prefix='pub fn test_xcli_'+('output_' if is_output else 'input_')
         parts=(result if is_output else request).split(prefix)
         test=parts[0]+prefix+parts[index+1]
+        if label=='bounds':
+            prefix='\t'*4+'xcli_p_decimal(edit d:, edit p:, '
+            before,after='\n'+prefix+before,'\n'+prefix+after
         if label=='draft':
             before='b"\\x22$schema\\x22:\\x22https://json-schema.org/draft/'+before
             after=before.replace('2020-12','2020-10')
