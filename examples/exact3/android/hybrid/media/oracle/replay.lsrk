@@ -1,0 +1,281 @@
+fn ah_media_decoded(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,4096]=fixed_new()
+	var n: u32=0
+	if tag==1: n=ah_video_decode_video_tail(s:x,edit dst:dst.as_mut_slice())
+	if tag==2: n=ah_vectors_decode_vector_tail(s:x,edit dst:dst.as_mut_slice())
+	if tag==3: n=ah_transforms_decode_transform_tail(s:x,edit dst:dst.as_mut_slice())
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn ah_media_icon(x,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	var view: FixedArray[u8,2048]=fixed_new()
+	var d: FixedArray[u8,8192]=fixed_new()
+	var rows: FixedArray[u32,8192]=fixed_new()
+	var cmds: FixedArray[u32,8192]=fixed_new()
+	let n=ah_symbols_encode_symbol(s:x,edit view:view.as_mut_slice(),edit d:d.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmds.as_mut_slice(),edit dst:store)
+	if n!=want.len: return false
+	for i in 0..<n:
+		if store[i]!=want[i]: return false
+	return true
+
+fn ah_media_published(tag: u32,x,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u32,16384]=fixed_new()
+	var state: FixedArray[u32,8192]=fixed_new()
+	let len=x.read_u32_le(0)
+	if len>16384: return false
+	for i in 0..<len: data[i]=x.read_u32_le(4+i*4)
+	let input=data.as_slice().take(len)
+	var n: u32=0
+	if tag==5: n=ah_video_encode_video_tail(x:input,src:x.tail(4+4*len),edit work:state.as_mut_slice(),edit dst:store)
+	if tag==6: n=ah_vectors_encode_vector_tail(x:input,edit work:state.as_mut_slice(),edit dst:store)
+	if tag==7: n=ah_transforms_encode_transform_tail(x:input,edit work:state.as_mut_slice(),edit dst:store)
+	let live=want.read_u32_le(0)
+	var j: u32=0
+	for i in 0..<input[6]:
+		if (state[i]&1)!=0:
+			if j>=live or input[12+i*18]!=want.read_u32_le(4+4*j): return false
+			j+=1
+	let start=4+4*live
+	if live!=j or n!=want.len-start: return false
+	for i in 0..<n:
+		if store[i]!=want[start+i]: return false
+	return true
+
+fn ah_media_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag==8:
+		return ah_transforms_press_or_external_href(fenced:x[0]!=0,stale:x[1]!=0,blocked:x[2]!=0,outcome:as_u32(x[3]))==as_u32(want[0])
+	if tag<=3: return ah_media_decoded(tag:,x:,want:)
+	if tag==4: return ah_media_icon(x:,want:,edit store:)
+	return ah_media_published(tag:,x:,want:,edit store:)
+
+@export_abi
+pub fn test_ah_href_actions() -> bool:
+	for i in 0..<8:
+		let action=ah_transforms_press_or_external_href(fenced:(i&1)!=0,stale:(i&2)!=0,blocked:(i&4)!=0,outcome:0)
+		if (action==1)!=(i==0): return false
+	if ah_transforms_press_or_external_href(fenced:false,stale:false,blocked:false,outcome:1)!=2: return false
+	if ah_transforms_press_or_external_href(fenced:false,stale:false,blocked:false,outcome:2)!=0: return false
+	return ah_transforms_press_or_external_href(fenced:false,stale:false,blocked:false,outcome:3)==3
+
+@export_abi
+pub fn test_ah_tail_loans() -> bool:
+	facets fuel
+	var header: FixedArray[u8,13]=fixed_new()
+	var short: FixedArray[u32,2]=fixed_new()
+	var exact: FixedArray[u32,3]=fixed_new()
+	scene_put32(edit dst:header.as_mut_slice(),i:0,v:AH_VIDEO_TAIL_MAGIC)
+	if ah_video_decode_video_tail(s:header.as_slice(),edit dst:short.as_mut_slice())!=SC_SHORT: return false
+	if ah_video_decode_video_tail(s:header.as_slice(),edit dst:exact.as_mut_slice())!=3: return false
+	if exact[0]!=0 or exact[1]!=0 or exact[2]!=0: return false
+	header[4]=2
+	if ah_video_decode_video_tail(s:header.as_slice(),edit dst:exact.as_mut_slice())!=3 or exact[0]!=1: return false
+	scene_put32(edit dst:header.as_mut_slice(),i:0,v:AH_TRANSFORM_TAIL_MAGIC)
+	if ah_transforms_decode_transform_tail(s:header.as_slice(),edit dst:exact.as_mut_slice())!=3 or exact[0]!=0: return false
+	header[4]=4
+	if ah_transforms_decode_transform_tail(s:header.as_slice(),edit dst:exact.as_mut_slice())!=0: return false
+	return true
+
+@export_abi
+pub fn test_ah_tail_publish_retry() -> bool:
+	facets fuel
+	var x: FixedArray[u32,32]=fixed_new()
+	var work: FixedArray[u32,5]=fixed_new()
+	var small: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,27]=fixed_new()
+	var short: FixedArray[u8,26]=fixed_new()
+	x[6]=1
+	x[10]=1
+	x[12]=2
+	x[19]=1
+	x[23]=1
+	x[30]=2
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:small.as_mut_slice(),edit dst:buf.as_mut_slice())!=SC_SHORT: return false
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:short.as_mut_slice())!=SC_SHORT: return false
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:buf.as_mut_slice())!=27: return false
+	if work[0]!=3 or buf[26]!=97: return false
+	x[22]=1
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:buf.as_mut_slice())!=SC_NONE: return false
+	x[23]=0
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:short.as_mut_slice())!=26: return false
+	x[0]=2
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:short.as_mut_slice())!=SC_NONE: return false
+	x[0]=0
+	x[11]=1
+	return ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:short.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_ah_tail_empty_and_exact() -> bool:
+	facets fuel
+	var s: FixedArray[u8,47]=fixed_new()
+	var eight: FixedArray[u32,8]=fixed_new()
+	var exact: FixedArray[u32,13]=fixed_new()
+	var short: FixedArray[u32,12]=fixed_new()
+	s[9]=1
+	scene_put32(edit dst:s.as_mut_slice(),i:0,v:AH_VIDEO_TAIL_MAGIC)
+	if ah_video_decode_video_tail(s:s.as_slice().take(26),edit dst:eight.as_mut_slice())!=8: return false
+	if eight[6]!=26 or eight[7]!=0: return false
+	scene_put32(edit dst:s.as_mut_slice(),i:0,v:AH_TRANSFORM_TAIL_MAGIC)
+	if ah_transforms_decode_transform_tail(s:s.as_slice().take(37),edit dst:eight.as_mut_slice())!=SC_SHORT: return false
+	scene_put32(edit dst:s.as_mut_slice(),i:0,v:AH_VECTOR_TAIL_MAGIC)
+	if ah_vectors_decode_vector_tail(s:s.as_slice().take(30),edit dst:eight.as_mut_slice())!=8: return false
+	s[26]=1
+	if ah_vectors_decode_vector_tail(s:s.as_slice(),edit dst:short.as_mut_slice())!=SC_SHORT: return false
+	if ah_vectors_decode_vector_tail(s:s.as_slice(),edit dst:exact.as_mut_slice())!=13: return false
+	s[26]=2
+	return ah_vectors_decode_vector_tail(s:s.as_slice(),edit dst:exact.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_media_retirement() -> bool:
+	facets fuel
+	var x: FixedArray[u32,33]=fixed_new()
+	var work: FixedArray[u32,5]=fixed_new()
+	var exact: FixedArray[u8,17]=fixed_new()
+	var short: FixedArray[u8,16]=fixed_new()
+	var row: FixedArray[u8,47]=fixed_new()
+	x[3]=9
+	x[4]=10
+	x[5]=20
+	x[6]=1
+	x[7]=1
+	x[9]=1
+	x[12]=11
+	x[13]=9
+	x[30]=12
+	x[31]=10
+	x[32]=11
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=SC_NONE: return false
+	x[30]=11
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:short.as_mut_slice())!=SC_SHORT: return false
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=17: return false
+	if work[0]!=4 or exact[9]!=11 or exact[5]!=1: return false
+	x[19]=1
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:row.as_mut_slice())!=47: return false
+	if work[0]!=3 or row[26]!=1: return false
+	x[13]=2
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:row.as_mut_slice())!=0: return false
+	x[13]=9
+	x[19]=0
+	x[7]=0
+	x[30]=10
+	x[31]=11
+	if ah_vectors_encode_vector_tail(x:x.as_slice().take(32),edit work:work.as_mut_slice(),edit dst:row.as_mut_slice())!=0: return false
+	x[7]=1
+	x[19]=1
+	x[30]=11
+	x[31]=20
+	return ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:row.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_transform_changes() -> bool:
+	facets fuel
+	var x: FixedArray[u32,32]=fixed_new()
+	var work: FixedArray[u32,5]=fixed_new()
+	var exact: FixedArray[u8,37]=fixed_new()
+	x[3]=11
+	x[6]=1
+	x[8]=1
+	x[12]=20
+	x[19]=1
+	x[30]=20
+	if ah_transforms_encode_transform_tail(x:x.as_slice().take(31),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=37: return false
+	if work[0]!=2 or exact[9]!=1 or exact[13]!=20: return false
+	x[20]=0x3f800000
+	if ah_transforms_encode_transform_tail(x:x.as_slice().take(31),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=37: return false
+	if work[0]!=3 or exact[20]!=63: return false
+	x[8]=0
+	x[10]=1
+	x[30]=14
+	if ah_transforms_encode_transform_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=0: return false
+	x[30]=20
+	x[25]=0x43b48000
+	if ah_media_angle(x:x.as_slice(),p:12)!=0x3f800000: return false
+	x[26]=0xbf800000
+	if ah_transforms_encode_transform_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=SC_SHORT: return false
+	return ah_media_angle(x:x.as_slice(),p:12)==0xbf800000
+
+@export_abi
+pub fn test_ah_svg_ancestry() -> bool:
+	facets fuel
+	var x: FixedArray[u32,48]=fixed_new()
+	x[3]=9
+	x[6]=2
+	x[12]=7
+	x[13]=9
+	x[16]=2
+	x[30]=12
+	x[32]=1
+	x[33]=7
+	if ah_svg_ancestor(x:x.as_slice(),start:1,scheme:false)!=0: return false
+	if ah_svg_ancestor(x:x.as_slice(),start:1,scheme:true)!=1: return false
+	x[2]=1
+	if ah_svg_ancestor(x:x.as_slice(),start:1,scheme:true)!=0: return false
+	x[2]=0
+	x[32]=0
+	if ah_svg_ancestor(x:x.as_slice(),start:1,scheme:true)!=0: return false
+	x[32]=1
+	x[33]=8
+	return ah_svg_ancestor(x:x.as_slice(),start:1,scheme:false)==2
+
+@export_abi
+pub fn test_ah_svg_row_limits() -> bool:
+	facets fuel
+	var x: FixedArray[u32,32]=fixed_new()
+	var work: FixedArray[u32,5]=fixed_new()
+	var exact: FixedArray[u8,47]=fixed_new()
+	var small: FixedArray[u8,29]=fixed_new()
+	var header: FixedArray[u8,30]=fixed_new()
+	x[3]=9
+	x[6]=1
+	x[10]=1
+	x[12]=7
+	x[13]=9
+	x[19]=1
+	x[30]=7
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:small.as_mut_slice())!=SC_SHORT: return false
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:header.as_mut_slice())!=SC_SHORT: return false
+	if header[13]!=7: return false
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=47: return false
+	if exact[26]!=1: return false
+	x[18]=1
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())!=SC_NONE: return false
+	x[18]=0
+	x[17]=1
+	return ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:exact.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_ah_svg_site_sort() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var work: FixedArray[u32,10]=fixed_new()
+	for i in 0..<5:
+		work[i]=i
+		rows[8+i]=4-i
+	rows[9]=1
+	ah_svg_sort(x:rows.as_slice(),edit work:work.as_mut_slice(),at:0,n:5)
+	return work[0]==4 and work[1]==1 and work[2]==3 and work[3]==2 and work[4]==0
+
+// Symbol loan checks
+@export_abi
+pub fn test_ah_icon_capacity() -> bool:
+	facets fuel
+	var view: FixedArray[u8,7]=fixed_new()
+	var small: FixedArray[u8,3]=fixed_new()
+	var path: FixedArray[u8,8]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var cmd: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,26]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	let icon=b"icon||0 0 1 1|M0 0|"
+	if ah_symbols_encode_symbol(s:icon,edit view:small.as_mut_slice(),edit d:path.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:tmp.as_mut_slice())!=SC_SHORT: return false
+	if ah_symbols_encode_symbol(s:icon,edit view:view.as_mut_slice(),edit d:small.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:tmp.as_mut_slice())!=SC_SHORT: return false
+	if ah_symbols_encode_symbol(s:icon,edit view:view.as_mut_slice(),edit d:path.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:small.as_mut_slice())!=SC_SHORT: return false
+	if ah_symbol_path(s:b"M0 0L1 1",edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:tmp.as_mut_slice(),start:0)!=SC_SHORT: return false
+	if ah_symbol_path(s:b"M0 0",edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:small.as_mut_slice(),start:0)!=SC_SHORT: return false
+	let n=ah_symbols_encode_symbol(s:icon,edit view:view.as_mut_slice(),edit d:path.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return n==25 and dst.as_slice().eq_at(0,b"exact-vec:0,0,1,1,1:M0,0;")

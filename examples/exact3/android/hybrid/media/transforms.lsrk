@@ -1,6 +1,6 @@
 fn ah_media_angle(x: Slice[u32],p: u32) -> u32:
 	var a=x[p+13]
-	if f32_from_bits(x[p+14])<SVG_ZERO: a=a^0x80000000
+	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
 	return base_fmodf(x:a,y:0x43b40000)
 
 fn ah_media_visible(x: Slice[u32],p: u32) -> bool:

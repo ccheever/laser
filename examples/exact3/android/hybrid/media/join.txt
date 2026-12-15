@@ -5,7 +5,6 @@ vendor/base/libm/power.lsrk
 vendor/base/libm/roots.lsrk
 vendor/base/libm/trig.lsrk
 vendor/base/libm/remainder.lsrk
-vendor/base/libm/single.lsrk
 vendor/schema/types.lsrk
 vendor/schema/common.lsrk
 vendor/schema/rom.lsrk

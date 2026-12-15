@@ -9,9 +9,9 @@ fn ah_symbol_num(v: f32,edit dst: Slice[u8],p: u32) -> u32:
 	facets fuel
 	let scale: f32=1000.0
 	let small: f32=0.0001
-	var x=base_m_f_round(v*scale)/scale
+	var x=f32_from_bits(base_roundf(f32_to_bits(v*scale)))/scale
 	if x==SVG_ZERO: return sc_byte(edit dst:,pos:p,c:48)
-	let near=base_m_f_round(x)
+	let near=f32_from_bits(base_roundf(f32_to_bits(x)))
 	var frac: u32=3
 	if x-near<small and near-x<small:
 		if near>=2147483648.0: return sc_copy(edit dst:,pos:p,s:b"2147483647")
