@@ -13,7 +13,7 @@ game/audio/src/refusal.rs,325,src,partial,3,refusal.lsrk,K formatting argument t
 game/audio/src/reverse.rs,108,src,complete,3,reverse.lsrk,K requests and validates both PCM loans before publishing state. Host supplies storage
 game/audio/src/sound.rs,716,src,partial,3,sound.lsrk,K validates and writes bank. Host owns backing bytes and public Arc samples
 game/audio/src/voice.rs,640,src,complete,3,voice.lsrk,Per slot source state and synthesis in K
-game/audio/src/wire.rs,323,src,partial,3,wire.lsrk,K reads and writes wire and failure offsets. Host lends byte and row buffers
+game/audio/src/wire.rs,323,src,complete,3,wire.lsrk,K owns header commit and failure clear with reason table and row bounds. Rust projects Batch
 game/audio/tests/audio.rs,962,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
 game/audio/tests/common/mod.rs,493,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
 game/audio/tests/common/stream.rs,261,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only

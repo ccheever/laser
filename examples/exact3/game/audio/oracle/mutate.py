@@ -8,6 +8,7 @@ import os, re, subprocess
 from pathlib import Path
 
 cases = [
+    ('wire_clear','wire_storage','ga_wire_rows','h[4]=0','h[4]=1'),
     ('modal_limit','modal_storage','ga_impact','b: 96000','b: 95000'),
     ('finding_spans','findings_storage','ga_findings','spans[2*i]=used','spans[2*i]=0'),
     ('ledger_loan','ledger_storage','ga_ledger_apply','rows.len/5','rows.len/6'),

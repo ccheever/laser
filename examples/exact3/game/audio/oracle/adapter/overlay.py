@@ -6,7 +6,18 @@ root=Path(os.environ['R'])/'src'
 dest=s/'overlay/game/audio/src'
 here=Path(__file__).parent
 def read(name): return (root/(name+'.rs')).read_text()
-def bridge(name): return (here/(name+'.rs')).read_text()
+def bridge(name):
+    src=(here/(name+'.rs')).read_text()
+    if 'STATIC_REASONS' in src:
+        # Rust DecodeError and Source::refusal require &'static str.
+        text=(here.parent.parent/(name+'.lsrk')).read_text().split('pub fn ga_'+name+'_reason(')[1].split('\n\n')[0]
+        table=['""']
+        for code,literal in re.findall(r'if code==(\d+): .*src: b("[^"]*")',text):
+            assert int(code)==len(table)
+            table.append(literal)
+        assert len(table)>1
+        src=src.replace('STATIC_REASONS','['+','.join(table)+']')
+    return src
 def put(name,body): (dest/(name+'.rs')).write_text(body)
 def method(src,name,body,start=0):
     m=re.search(r'\bfn '+name+r'\b[^{]*\{',src[start:])
