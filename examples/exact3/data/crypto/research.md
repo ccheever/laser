@@ -5,3 +5,21 @@ The UUID slice passed 1 three-arm test, 1,000 seeded comparisons including refus
 The original offline workspace failed with `can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)`. The scratch workspace copies both crates and trims the original lock, checking all version and checksum pins. Both locked release suites passed. Initial tool errors were `ar: illegal option -- D`, `libm.tbd:4:20: error: unknown architecture` and `Unknown attribute kind (105)`. The harness uses installed llvm-ar, SDK 26 and Rust thin LTO respectively.
 
 Baseline plan before measuring is seven alternating pairs of 4 KiB stream draws with identical checksums. Record elapsed time and peak RSS of each process, plus a repeated reference as a noise check. Medians describe this machine only.
+
+## Completed crate
+
+All four inline Rust tests passed in K on three arms and Wasm32. Two joined std tests passed on three arms too. Both release targets reported 341/384 sites approved and 43 residual. Differential coverage includes 1,280 draws (empty through 65,536), 128 clones, 3,456 digests, 1,000 UUIDs and short output retries. All eight source mutations failed their tests. K owns all algorithms. The host supplies fixed storage. K's explicit shifts needed typed left operands for expressions such as 64 minus a u32 shift. Standalone joining avoids an unsupported K std import. SHA-512 accepts a separate prefix for reuse by trust.
+
+Each process ran 4,096 draws of 4,096 bytes from seed 1 and typescript, consuming one rotating byte per draw and black-boxing the whole buffer. Rust and K shared a release driver and preallocated buffers. Columns are Rust ns and RSS bytes, K ns and RSS bytes, repeated Rust ns and RSS bytes, checksum. Process RSS includes both implementations and cannot isolate stack sizes.
+
+```
+23719958 2080768 25476250 2080768 24842083 2080768 525226
+27026500 2080768 23907708 2080768 24024500 2080768 525226
+25637209 2080768 23680459 2080768 25028708 2080768 525226
+24682542 2080768 23897625 2080768 26967958 2080768 525226
+24476208 2080768 23919042 2080768 26695666 2080768 525226
+25314959 2080768 24147166 2080768 24130375 2080768 525226
+23091917 2080768 24441041 2080768 24472708 2080768 525226
+```
+
+Median times were 24.68 ms Rust and 23.92 ms K. Pair order changes and the control spread preclude a speed claim. This does not measure digest latency, allocator costs in calling code or integration with either executor. Keep shipping Rust.
