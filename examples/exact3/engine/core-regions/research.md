@@ -28,3 +28,11 @@ safe bindings. Require identical sums and compare paired medians and
 middle halves over 15 alternating rounds. Include allocation in both
 paths. Treat these as baselines only. Retain Rust pending integrated
 timings and memory evidence.
+
+[observed] [First timings](oracle/address.csv) include one 47-byte
+destination per iteration in both paths. The K decimal temporary is
+20 bytes on the stack. K also zeroes the output and converts the checked
+result to a Rust String. Median elapsed times for 100,000 round trips
+were about 6.2 ms K, 3.6 ms validating Rust and 2.0 ms shipping Rust.
+The adapter crosses the ABI four times. No parity. The Rust comparison
+does not duplicate K's zero fill or every check.

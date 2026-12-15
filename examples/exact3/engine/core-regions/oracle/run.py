@@ -78,6 +78,12 @@ raw = join()
 src.write_text(raw)
 report["source_sha256"]=digest(raw)
 cargo = ["--offline","--locked","-p","exact-core-regions"]
+if sys.argv[1:]==["bench"]:
+    build()
+    os.environ["REGIONS_BINDING"]=str(abi/"regions.rs")
+    run("cargo","rustc",*cargo,"--release","--example","bench","--","-L",abi,cwd=ws)
+    print(run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
+    sys.exit()
 run("cargo","build",*cargo,"--example","vectors",cwd=ws)
 program = Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors"
 vectors = run(program)
