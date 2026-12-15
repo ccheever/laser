@@ -1,5 +1,6 @@
 import os, platform, hashlib, subprocess, sys, json, shutil, shlex, tempfile, re
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 root = Path.cwd()
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
@@ -25,7 +26,9 @@ def run(*args, cwd=root, fail=False):
     section.setdefault("commands",[]).append(cmd)
     print(cmd,flush=True)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (work/"last.log").write_text(p.stdout)
+    log=next((x.with_suffix(".log") for x in args
+              if isinstance(x,Path) and x.name.startswith("fault") and x.suffix==".lsrk"),work/"last.log")
+    log.write_text(p.stdout)
     if fail is None: return p.returncode,p.stdout
     if bool(p.returncode)!=fail:
         raise RuntimeError(p.stdout[-4000:])
@@ -105,8 +108,8 @@ def mutations(raw, tests):
     state+=raw[cut:raw.index("// Positional u64 tape")]
     compact=re.sub(r"(?ms)^fn ses_archive_wire_retain.*?(?=^pub fn test_ses_archive_trace_)", "",tests)
     compact=re.sub(r"(?ms)^pub fn test_ses_archive_wire_.*?(?=^pub fn |\Z)", "",compact)
-    section["rejected"]=[]
-    for i,fault in enumerate(Path("oracle/mutants.tsv").read_text().splitlines()):
+    def check_fault(item):
+        i,fault=item
         old,new=fault.split("\t")
         assert old in raw[cut:],old
         if old in state:
@@ -114,7 +117,14 @@ def mutations(raw, tests):
         else:
             program=raw[:cut]+raw[cut:].replace(old,new,1)+tests
         reply=replay(program,work/f"fault{i}.lsrk",True)
-        section["rejected"].append(dict(edit=fault,failed=reply["failed"],first=reply["failures"][0]["test"]))
+        failures=[f["test"] for f in reply["failures"]]
+        return dict(edit=fault,failed=reply["failed"],first=failures[0],tests=failures)
+
+    faults=Path("oracle/mutants.tsv").read_text().splitlines()
+    start=len(section["commands"])
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        section["rejected"]=list(workers.map(check_fault,enumerate(faults)))
+    section["commands"][start:]=sorted(section["commands"][start:],key=lambda c:int(re.search(r"fault(\d+)",c)[1]))
 
 def differential(raw,exe):
     global section
