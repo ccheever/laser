@@ -10,3 +10,15 @@ The primary baseline will append one tick of repeated and distinct cue
 keys, consume its confirmed rows and compare the final digest, count and
 keys. Alternate optimized K and Rust, report raw times and memory and
 make no shipping decision from shared-machine timings.
+
+Nine state traces now compare every emission byte, step count, ordinal,
+pending count, digest and transferred list against the private Rust
+Outbox compiled unmodified alongside the public crate. Six traces use
+a deterministic xorshift stream. Three force distinct numbering modes.
+They cross the 8 and 32 entry growth boundaries. A missing source and
+the maximal entity share hash bits. The extra presence comparison matters.
+The table rebuild uses the same final comparison as partition_point.
+The message and cue streams use canonical bytes as their keys and
+payloads, avoiding a second persistent payload store. A drain compacts
+only streams with a nonempty confirmed prefix. Measurements and the
+full-size fixture runs are still pending.

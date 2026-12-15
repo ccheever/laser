@@ -8,7 +8,7 @@
     "release": "6.8.0-149-generic",
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
   },
-  "join_sha256": "b43094dd9265a95ad85aed1f9b1c0d811e7baa145a3833660e9569754380b252",
+  "join_sha256": "cc8c5cb69062f74b80f38d2c52d314854f7ee147033a4283cadbcd19295eea6c",
   "base_evidence": "../evidence.json",
   "rungs": {
     "1": {
@@ -18,14 +18,14 @@
         "laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm"
       ],
       "native64": {
-        "approved": 171,
-        "total": 245,
-        "residual": 74
+        "approved": 370,
+        "total": 608,
+        "residual": 238
       },
       "wasm32": {
-        "approved": 171,
-        "total": 245,
-        "residual": 74
+        "approved": 370,
+        "total": 608,
+        "residual": 238
       }
     },
     "2": {
@@ -33,8 +33,8 @@
         "./record > vectors.lsrk",
         "laser test replay.lsrk --target=native64"
       ],
-      "tests": 1,
-      "vectors_sha256": "b883787dbad3aaa55e6ba89145855ac0c249954540fd4161889037895db7c51a"
+      "tests": 10,
+      "vectors_sha256": "8e9b52f39b9e1faf0aee0ad731d29e32c2d7b01738bdcbd51bd0c123837cde08"
     }
   }
 }

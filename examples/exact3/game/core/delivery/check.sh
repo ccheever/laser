@@ -29,7 +29,7 @@ if [[ ${1:-check} == build ]]; then exit 0; fi
 cd "$RUST_TREE/game"
 export CARGO_PROFILE_DEV_DEBUG=0
 cargo build --offline --locked -p exact-game-core -p exact-game-store --message-format=json > "$out/libs.jsonl"
-cp core/tests/cues.rs "$out/"
+cp core/tests/cues.rs core/src/outbox.rs "$out/"
 cp "$d/oracle/record.rs" "$out/"
 lib="$CARGO_TARGET_DIR/debug"
 mapfile -t libs < <(python3 "$d/oracle/libs.py" "$out/libs.jsonl")
@@ -38,7 +38,7 @@ CARGO_PKG_NAME=exact-game-core rustc --edition 2021 "${libs[@]}" --extern exact_
 rustc --version > "$out/rust-version"
 cd "$out"
 ./record > vectors.lsrk
-cat gc.lsrk vectors.lsrk > replay.lsrk
+cat gc.lsrk "$d/oracle/replay.lsrk" vectors.lsrk > replay.lsrk
 "$LASER" test replay.lsrk --target=native64 | tee replay.log
 python3 "$d/oracle/evidence.py" > receipt
 cp receipt "$d/evidence.json"
