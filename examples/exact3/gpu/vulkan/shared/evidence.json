@@ -33,6 +33,10 @@
     "pass_cache": {
       "source": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
       "test": "1ef3ce6babcd24526374435d7f24317dee2078da8cfa02d3c88e6a1c2166d512"
+    },
+    "format_properties": {
+      "source": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
+      "test": "b6709e4345261b7f6e399b189adab710e2d9e4ec58ca83f3cbe6053655c13e4c"
     }
   },
   "commands": [
@@ -49,17 +53,17 @@
       "exit": 0
     }
   ],
-  "tests": 9,
+  "tests": 10,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 9,
-  "contracts": 12,
+  "wasm": 10,
+  "contracts": 13,
   "wasm_lean": [
-    44,
-    57
+    48,
+    62
   ],
-  "sweeps_sha256": "8792ef3af8315a85ee63e8434e37e4011ce58f2f457a4a43c7b29c15aef2e872"
+  "sweeps_sha256": "0fa935fc14b76d33200f4de6e4228327c436478cee206811ca089117c290ae3c"
 }

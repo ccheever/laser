@@ -60,3 +60,9 @@ Replace the checked pass binding cache. A changed generation or slice invalidate
 Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order.
 
 `GvPassCacheRow`, `gv_pass_cache_find`, `gv_pass_cache_store`, `gv_pass_cache_older`, `gv_pass_cache_victim`
+
+## [format_properties](shared/format_properties.lsrk)
+
+Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts.
+
+`GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`

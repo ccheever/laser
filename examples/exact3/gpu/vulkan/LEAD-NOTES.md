@@ -98,6 +98,8 @@ Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/submit.rs`. Repla
 
 Import [shared/flight.lsrk](shared/flight.lsrk) for `src/ffi/submit.rs`. Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources. Use `GvFlightEntry`, `gv_flight_find`, `gv_flight_store`, `gv_flight_prefix`.
 
+Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/ffi/model.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
+
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
 ### objects
@@ -113,6 +115,8 @@ Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/legacy.rs`. Replace O
 Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/resources.rs`. Replace the checked pass binding cache. A changed generation or slice invalidates previous validation. Use `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`.
 
 Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/legacy.rs`, `src/resources.rs`. Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order. Use `GvPassCacheRow`, `gv_pass_cache_find`, `gv_pass_cache_store`, `gv_pass_cache_older`, `gv_pass_cache_victim`.
+
+Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/resources.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
 ### commands
 
@@ -139,6 +143,8 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/present_draw.rs`,
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
 
 Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/present_draw.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
+
+Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/ffi/swapchain/surface.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
 ### present
 
@@ -175,3 +181,5 @@ Import [shared/objects.lsrk](shared/objects.lsrk) for `src/preflight.rs`, `src/p
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/preflight.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
 
 Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace the checked pass binding cache. A changed generation or slice invalidates previous validation. Use `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`.
+
+Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
