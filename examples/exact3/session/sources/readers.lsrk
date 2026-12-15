@@ -1,0 +1,73 @@
+// The compiler owns discovery. It lends one reached source at a time.
+// The host retains path objects and does one canonicalize or read per
+// request. 0 skips a row, 1 takes the overlay, 2 reads from the host.
+@export_abi
+pub fn ses_sources_read(builtin, pinned, only, contract, overlay: bool) -> u32:
+	if not ses_sources_include(builtin:, pinned:, only:, contract:): return 0
+	if overlay: return 1
+	return 2
+
+// A checked snapshot is immutable throughout a file read. An absent
+// completion asks for a read only for a relevant, unedited path.
+// 0 skip or success, -1 read, -2 missing row, positive diagnostic size.
+@export_abi
+pub fn ses_sources_check(t: Slice[u32], pool, name, edited, design: Slice[u8], has_edit, has_design, forma, completed, ok: bool, result: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if has_edit and ses_src_same(a: edited, b: name): return 0
+	let at=ses_sources_find(t:,pool:,name:)
+	if at==0: return -2
+	if t[at+5]==0 and not forma and not (has_design and ses_src_same(a: name,b: design)): return 0
+	if not completed: return -1
+	var pos: u32=0
+	if not ok:
+		pos=ses_src_put(edit dst:, pos:, text: name)
+		pos=ses_src_put(edit dst:, pos:, text: b": ")
+		pos=ses_src_put(edit dst:, pos:, text: result)
+		pos=ses_src_put(edit dst:, pos:, text: b"; restore this source before editing or reopening")
+	else:
+		if t[at+4]!=0:
+			if ses_src_same(a: pool.tail(t[at+2]).take(t[at+3]), b: result): return 0
+		else:
+			var hash: FixedArray[u8, 16]=fixed_new()
+			if not host_revision(design: b"", source: result, edit dst: hash.as_mut_slice()): return -2
+			if pool.eq_at(t[at+6],hash.as_slice()): return 0
+		pos=ses_src_put(edit dst:, pos:, text: name)
+		pos=ses_src_put(edit dst:, pos:, text: b" changed since the page was published; reopen it before editing")
+	if pos==SES_SRC_NIL: return -3
+	return as_i64(pos)
+
+// Identity resolution is strictly caller first. The two callback results
+// are 0 unknown, 1 absent or changed, 2 uniquely proved. Do not query
+// syntax when the corresponding revision already agrees.
+@export_abi
+pub fn ses_sources_resolve(has_call, has_use: bool, caller, old_caller: Slice[u8], saved: bool, unique: u32, revision, prior: Slice[u8], anchored: bool, literal: u32) -> u32:
+	if has_call:
+		if not ses_src_same(a: caller, b: old_caller):
+			if saved and unique==0: return 1
+			if not saved or unique!=2: return 2
+	else:
+		if has_use: return 3
+	if ses_src_same(a: revision, b: prior): return 4
+	if anchored:
+		if literal==0: return 5
+		if literal==2: return 6
+	return 7
+
+// The engine's path slots and scenes stay borrowed. A mounted-at request
+// needs a column, including zero when it is present. A missing column
+// cannot fall back to another lookup.
+@export_abi
+pub fn ses_provenance_request(has_column: bool, column: u32) -> i64:
+	if not has_column: return -1
+	return as_i64(column)
+
+// Enclosing callers are all or none. Check the full path list before
+// publishing any UTF-8 string to the caller.
+@export_abi
+pub fn ses_provenance_callers(paths: Slice[u8], ends: Slice[u32]) -> bool:
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>paths.len: return false
+		if base_validate(paths.tail(start).take(end-start))!=as_u64(end-start): return false
+		start=end
+	return start==paths.len

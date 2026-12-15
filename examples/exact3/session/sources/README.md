@@ -15,3 +15,27 @@ Only the [coverage table](coverage.csv) records credit.
 | Sources::check_files_except, verify, public_error | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
 | Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Provenance and DevelopmentLocations | ses_provenance_request, ses_provenance_callers | The engine owns its scene and development data. Readers receive projections without mutating a turn. |
+
+## Build and evidence
+
+Run `./check.sh` here for the stock Rust vectors, the three Laser test
+arms, wasm32 execution under Node, verification and seeded mutations.
+`./check.sh replay` needs no Rust tree. `./check.sh bench` records eleven
+paired Shift::range samples on the same UTF-8 input in bench.json.
+The [parent check](../check.sh) also installs the scratch overlay from
+oracle/adapter for unfiltered session and verifier tests.
+
+A snapshot starts with two zero words and a byte loan. Each live row
+holds the name and contents as two offset-length pairs, then text and
+contract flags and a 16-byte revision offset. A short loan returns -1
+before publication. Grow both loans and retry with the old prefixes.
+The writer invalidates row positions on insertion. Readers never retain
+a row position after returning. Only a read completion can replace a
+pending file check. The host retains path objects and Rust still
+mirrors the names, text and revisions for methods outside this slice.
+
+The shift loan has seven words per place. The first four select the
+file and revision, the next two are the byte range, and the last marks
+publication. A stale place stops the pass and retains earlier changes.
+A caller slice is invalidated on movement. The contract parser still
+provides use extents and literal anchors. The engine retains the scene.

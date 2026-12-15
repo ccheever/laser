@@ -69,3 +69,67 @@ pub fn test_ses_shift_loans() -> bool:
 	if not ses_shift_advance(present: true, before: b"a", revision: b"a"): return false
 	if ses_shift_advance(present: false, before: b"a", revision: b"a"): return false
 	return not ses_shift_advance(present: true, before: b"a", revision: b"b")
+
+pub fn test_ses_shift_text_boundary() -> bool:
+	var rev: FixedArray[u8, 32]=fixed_new()
+	var delta: FixedArray[i64, 1]=fixed_new()
+	if ses_shift_new(before: b"\xff",after: b"",edit revisions: rev.as_mut_slice(),edit delta: delta.as_mut_slice()): return false
+	if ses_shift_new(before: b"",after: b"\xff",edit revisions: rev.as_mut_slice(),edit delta: delta.as_mut_slice()): return false
+	return ses_shift_new(before: b"",after: b"",edit revisions: rev.as_mut_slice(),edit delta: delta.as_mut_slice())
+
+pub fn test_ses_contract_only() -> bool:
+	var t: FixedArray[u32, 24]=fixed_new()
+	var pool: FixedArray[u8, 64]=fixed_new()
+	var raw: FixedArray[u8, 16]=fixed_new()
+	var actual: FixedArray[u8, 16]=fixed_new()
+	if not ses_sources_revision(t: t.as_slice(), pool: pool.as_slice(), only: true, edit dst: raw.as_mut_slice()): return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",text: b"x",contract: false)!=2: return false
+	if not ses_sources_revision(t: t.as_slice(),pool: pool.as_slice(),only: true,edit dst: actual.as_mut_slice()): return false
+	if not actual.as_slice().eq_at(0,raw.as_slice()): return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"y",text: b"x",contract: true)!=9: return false
+	if not ses_sources_revision(t: t.as_slice(),pool: pool.as_slice(),only: true,edit dst: actual.as_mut_slice()): return false
+	return not actual.as_slice().eq_at(0,raw.as_slice())
+
+pub fn test_ses_provenance_loans() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	if not ses_provenance_callers(paths: b"",ends: ends.as_slice()): return false
+	ends[0]=1
+	ends[1]=3
+	if ses_provenance_request(has_column: false,column: 7)!= -1 or ses_provenance_request(has_column: true,column: 0)!=0: return false
+	if ses_provenance_request(has_column: true,column: 23)!=23: return false
+	if not ses_provenance_callers(paths: b"a\xc3\xa9",ends: ends.as_slice()): return false
+	if ses_provenance_callers(paths: b"a\xc3",ends: ends.as_slice()): return false
+	if ses_provenance_callers(paths: b"abcx",ends: ends.as_slice()): return false
+	ends[0]=2
+	if ses_provenance_callers(paths: b"a\xc3\xa9",ends: ends.as_slice()): return false
+	ends[1]=1
+	return not ses_provenance_callers(paths: b"abc",ends: ends.as_slice())
+
+pub fn test_ses_snapshot_io() -> bool:
+	var t: FixedArray[u32, 16]=fixed_new()
+	var pool: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if ses_sources_read(builtin: false,pinned: true,only: false,contract: true,overlay: false)!=0: return false
+	if ses_sources_read(builtin: false,pinned: false,only: true,contract: false,overlay: true)!=0: return false
+	if ses_sources_read(builtin: false,pinned: false,only: false,contract: false,overlay: true)!=1: return false
+	if ses_sources_read(builtin: false,pinned: false,only: false,contract: true,overlay: false)!=2: return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",text: b"\xff",contract: false)!=2: return false
+	if ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"x",design: b"x",has_edit: true,has_design: true,forma: true,completed: false,ok: false,result: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"",design: b"x",has_edit: false,has_design: true,forma: false,completed: false,ok: false,result: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"",design: b"",has_edit: false,has_design: false,forma: true,completed: true,ok: true,result: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	if ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"",design: b"",has_edit: false,has_design: false,forma: true,completed: true,ok: true,result: b"\xfe",edit dst: dst.as_mut_slice().take_mut(2))!= -3: return false
+	if ses_sources_accept(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",text: b"ok",contract: true)!=2: return false
+	if ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"changed",edit dst: dst.as_mut_slice())<=0: return false
+	if ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"ok",edit dst: dst.as_mut_slice())!=0: return false
+	return ses_sources_check(t: t.as_slice(),pool: pool.as_slice(),name: b"x",edited: b"",design: b"",has_edit: false,has_design: false,forma: true,completed: true,ok: false,result: b"denied",edit dst: dst.as_mut_slice())>0
+
+pub fn test_ses_anchor_resolution() -> bool:
+	if ses_sources_resolve(has_call: true,has_use: true,caller: b"x",old_caller: b"y",saved: true,unique: 0,revision: b"a",prior: b"b",anchored: true,literal: 2)!=1: return false
+	if ses_sources_resolve(has_call: true,has_use: true,caller: b"x",old_caller: b"y",saved: true,unique: 1,revision: b"a",prior: b"a",anchored: true,literal: 2)!=2: return false
+	if ses_sources_resolve(has_call: true,has_use: true,caller: b"x",old_caller: b"y",saved: false,unique: 0,revision: b"a",prior: b"a",anchored: true,literal: 0)!=2: return false
+	if ses_sources_resolve(has_call: false,has_use: true,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"a",anchored: false,literal: 0)!=3: return false
+	if ses_sources_resolve(has_call: true,has_use: true,caller: b"x",old_caller: b"x",saved: false,unique: 0,revision: b"a",prior: b"a",anchored: true,literal: 0)!=4: return false
+	if ses_sources_resolve(has_call: true,has_use: true,caller: b"x",old_caller: b"y",saved: true,unique: 2,revision: b"a",prior: b"b",anchored: true,literal: 0)!=5: return false
+	if ses_sources_resolve(has_call: false,has_use: false,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"b",anchored: true,literal: 2)!=6: return false
+	if ses_sources_resolve(has_call: false,has_use: false,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"b",anchored: true,literal: 1)!=7: return false
+	return ses_sources_resolve(has_call: false,has_use: false,caller: b"",old_caller: b"",saved: false,unique: 0,revision: b"a",prior: b"b",anchored: false,literal: 0)==7

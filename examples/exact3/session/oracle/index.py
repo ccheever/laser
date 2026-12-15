@@ -9,6 +9,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 from combined import joined
 
 
@@ -63,7 +64,7 @@ def read_group(name,row):
     return stats
 
 
-def check(rows,mode):
+def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
     if mode=="joined":
         return joined(landed)["ok"]
@@ -74,7 +75,7 @@ def check(rows,mode):
     assert mode in ("all","--collect")
     summary=inventory(rows)
     print(summary["files"],"files,",summary["lines"],"lines,",len(rows),"groups",flush=True)
-    build=joined(landed) if mode=="all" else json.loads(Path("joined.json").read_text())
+    build=joined(landed,library) if mode=="all" else json.loads(Path("joined.json").read_text())
     assert build["groups"]==landed and build["compiler_pin"]==os.environ["K_PIN"]
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
@@ -88,7 +89,11 @@ def check(rows,mode):
             path=Path(name,"evidence.json")
             if mode=="all":
                 prev=path.stat().st_mtime_ns if path.exists() else None
-                status=subprocess.call([f"./{name}/check.sh"])
+                env=os.environ.copy()
+                env.pop("SES_JOINED",None)
+                if name=="checks" and build["ok"] and "sources" in landed:
+                    env["SES_JOINED"]=str(library)
+                status=subprocess.call([f"./{name}/check.sh"],env=env)
                 entry["exit"]=status
                 ok=ok and not status
                 if path.stat().st_mtime_ns==prev:
@@ -112,4 +117,5 @@ def check(rows,mode):
 
 
 if __name__=="__main__":
-    raise SystemExit(0 if check(plan(),sys.argv[1] if len(sys.argv)>1 else "all") else 1)
+    with tempfile.TemporaryDirectory(prefix="ses_lib_",dir=os.environ["CARGO_TARGET_DIR"]) as lib:
+        raise SystemExit(0 if check(plan(),sys.argv[1] if len(sys.argv)>1 else "all",Path(lib)) else 1)

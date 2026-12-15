@@ -127,10 +127,38 @@ includes the commands, full failure lists and differences. See
 
 The [paired baseline](checks/bench.json) alternates two implementations
 of eight owned failure messages. Each measured sample covers 160,000
-replies. After two warmups, eleven triples had medians of 18.35 ms
-for Rust, 25.01 ms for K and 12.99 ms for the Rust control. The median
-of paired percentage differences was +54.1% for K. Each standalone
+replies. After two warmups, eleven triples had medians of 11.47 ms
+for Rust, 18.10 ms for K and 11.57 ms for the Rust control. The median
+of paired percentage differences was +58.1% for K. Each standalone
 process peaked at 1,572,864 bytes RSS. This includes the FFI call,
 name validation and message projection. It excludes general session
 startup. The noisy Rust control and high machine load make this a
 baseline for the coordinator to repeat.
+
+## Source snapshots and edits
+
+A snapshot keeps a sorted table of public names and separate byte storage.
+Insertion, search, replacement, text eligibility, revision calculation
+and the order of stale-selection checks run in K. The host revision
+closure is extracted without edits from the vendored session/host launch
+provider. The local ses_src_digest stands in for session/src/lib.rs
+until the launch group publishes digest. It hashes the base revision
+and the little-endian lengths, public names and file revisions of extra
+entries. The adapter still asks the compiler for discovery, package
+names and syntax. Rust mirrors text, paths and revisions for consumers
+that still use File. This costs a second copy of valid text.
+
+The clipboard oracle reads the real standard-module fixture and requires
+a pinned declaration outside the app root. Another eight edits cover
+reordering, invalidating a revision, replacing an existing entry and
+path extensions. Identity vectors compare the entire declaration, direct
+call and enclosing caller after both accepted and refused movement.
+The reader mutations that first survived changed a text check, the
+equal-revision shortcut and a zero-length path. Separate regressions
+now reject all three. No session code executes in the two style tests.
+
+The [range benchmark](sources/bench.json) exercises 100,000 lookups
+across 32 lines of UTF-8 with CRLF, consecutive newlines and non-ASCII
+text. Eleven triples gave median Rust, K and control times of 43.11,
+92.23 and 43.63 ms. Peak RSS was 1.5 MiB on either side. K checks the
+UTF-8 loan on every call. Rust already holds a validated string.

@@ -21,7 +21,7 @@ report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=o
 phase="rung1"
 
 
-def run(*cmd,cwd=None,reject=False):
+def run(*cmd,cwd=None,reject=False,raw=False):
     line=shlex.join(list(map(str,cmd))).replace(laser,"$LASER")
     line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
     report.setdefault(phase,{}).setdefault("commands",[]).append(line)
@@ -31,7 +31,7 @@ def run(*cmd,cwd=None,reject=False):
         raise RuntimeError(line)
     if reject:
         assert p.returncode and json.loads(p.stdout)["failed"],line
-    return p.stdout
+    return p if raw else p.stdout
 
 
 def reference():
@@ -65,6 +65,16 @@ def main():
     phase="rung2"
     if mode in ("all","bench"):
         tree=reference()
+    if mode=="bench":
+        phase="bench"
+        sys.path.insert(0,"../checks/oracle")
+        from timing import baseline
+        result=baseline(lambda *args:run(*args,raw=True),
+            lambda *args:run("cargo",args[0],"--offline","--locked",*args[1:],cwd=tree),
+            tree,target,dest,"sources","100000 Shift::range calls across 32 UTF-8 lines")
+        report[phase].update(result)
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)

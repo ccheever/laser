@@ -104,7 +104,18 @@
       "ses_shift_range",
       "ses_shift_new",
       "ses_shift_advance",
-      "ses_shift_apply"
+      "ses_shift_apply",
+      "ses_sources_find",
+      "ses_sources_include",
+      "ses_sources_accept",
+      "ses_sources_entry",
+      "ses_sources_revision",
+      "ses_sources_verify",
+      "ses_sources_read",
+      "ses_sources_check",
+      "ses_sources_resolve",
+      "ses_provenance_request",
+      "ses_provenance_callers"
     ]
   },
   "inputs": {
@@ -118,17 +129,17 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "fa47fb538663aebdd904349ef132fdb52730608fd305f7505fb79e841de716d4",
+  "sha256": "b86c0bcea04fc97bf8c56c421a07d5929396e96ecc988a5f28307508931d3df4",
   "native64": {
-    "approved": 285,
-    "residual": 278
+    "approved": 378,
+    "residual": 358
   },
   "wasm32": {
-    "approved": 285,
-    "residual": 278
+    "approved": 378,
+    "residual": 358
   },
   "artifacts": {
-    "libsession.a": 246388,
-    "session.wasm": 200624
+    "libsession.a": 257720,
+    "session.wasm": 208366
   }
 }

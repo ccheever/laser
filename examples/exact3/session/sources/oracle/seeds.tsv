@@ -14,3 +14,9 @@ and not pinned	and pinned
 hash=ses_src_digest(seed: hash, data: size.as_slice())	hash=ses_src_digest(seed: 0, data: size.as_slice())
 if fresh and t.len-end<7	if fresh and t.len-end<=7
 if t.len<2 or dst.len<16	if t.len<2 or dst.len<=16
+if not has_column: return -1	if has_column: return -1
+end<start or end>paths.len	end<=start or end>paths.len
+if saved and unique==0: return 1	if saved and unique==0: return 2
+if literal==2: return 6	if literal==2: return 7
+if ses_src_same(a: revision, b: prior): return 4	if true: return 4
+if ses_src_same(a: pool.tail(t[at+2]).take(t[at+3]), b: result): return 0	if true: return 0

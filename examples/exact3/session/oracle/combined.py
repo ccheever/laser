@@ -78,7 +78,7 @@ def assemble(groups,dest,report):
     (dest/"session.lsrk").write_text(src)
 
 
-def joined(groups):
+def joined(groups,publish=None):
     laser=os.environ["LASER"]
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
     report=dict(groups=groups,compiler_pin=os.environ["K_PIN"],commands=[],ok=False)
@@ -102,6 +102,9 @@ def joined(groups):
             run(laser,"build","session.lsrk","--lean","--release","--emit-abi",".","--static-lib","libsession.a")
             run(laser,"build","session.lsrk","--lean","--release","--target=wasm32","-o","session.wasm")
             report["artifacts"]={name:(dest/name).stat().st_size for name in ("libsession.a","session.wasm")}
+            if publish is not None:
+                for name in ("session.rs","libsession.a"):
+                    shutil.copyfile(dest/name,publish/name)
             report["ok"]=True
             print("Joined native64 and wasm32",groups,report["artifacts"],flush=True)
         except Exception as e:
