@@ -6,6 +6,7 @@ pub fn cam_private() -> u32:
 	if not test_cam_collect_growth(): return 90
 	if not test_cam_message_guards(): return 91
 	if not test_cam_lens_refusal(): return 92
+	if not test_cam_unknown_kind(): return 93
 	var words: FixedArray[u32, 200]=fixed_new()
 	words[198]=1
 	let load=cam_load(words.as_slice())
@@ -218,4 +219,24 @@ pub fn test_cam_lens_refusal() -> bool:
 	if cam_refusal(status: 364, kind: 1, op: 0, a: a.as_slice(), state: state.as_slice(), edit fields: fields.as_mut_slice().take_mut(6))!=255: return false
 	if cam_refusal(status: 364, kind: 1, op: 0, a: a.as_slice().take(49), state: state.as_slice(), edit fields: fields.as_mut_slice())!=255: return false
 	if cam_refusal(status: 364, kind: 1, op: 0, a: a.as_slice(), state: state.as_slice().take(199), edit fields: fields.as_mut_slice())!=255: return false
+	return true
+
+// A state naming no rig kind is a malformed call, refused with 255.
+pub fn test_cam_unknown_kind() -> bool:
+	var state: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	var points: FixedArray[u32, 1]=fixed_new()
+	let w: f32=800.0
+	let h: f32=600.0
+	a[0]=f32_to_bits(w)
+	a[1]=f32_to_bits(h)
+	a[4]=f32_to_bits(w)
+	a[5]=f32_to_bits(h)
+	a[15]=1
+	for i in 0..<3:
+		state[0]=0
+		if i==1: state[0]=8
+		if i==2: state[0]=9
+		if cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op: 1, a: a.as_slice(), points: points.as_slice().take(0))!=255: return false
 	return true
