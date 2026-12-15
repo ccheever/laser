@@ -59,5 +59,10 @@ fn op_run(mode: u32, strict: bool, s,key: Slice[u8], edit buf: Slice[u8], edit t
 	if mode==1: return op_input(b: buf, t: tape, edit order:, edit dst:)
 	if mode>=2 and mode<=6: return op_lookup(b: buf, t: tape, mode:, key:, edit dst:)
 	if mode==7: return op_emit(edit dst:, p: 0, b: buf, t: tape, a: op_nth(t: tape, a: 4, i: 2))
+	if mode==12: return op_record(keys: b"argv why applicability ", b: buf, t: tape, edit dst:)
+	if mode==13: return op_record(keys: b"path revision bytes ", b: buf, t: tape, edit dst:)
+	if mode==14: return op_record(keys: b"tool version argv input elapsed_ms ", b: buf, t: tape, edit dst:)
+	if mode==15: return op_record(keys: b"envelope verb verdict exit_code result findings next artifacts receipt ", b: buf, t: tape, edit dst:)
+	if mode==16: return op_visits(b: buf, t: tape, edit order:)
 	if mode>=9 and mode<=11: return op_outcome(b: buf, t: tape, mode:, edit dst:)
 	return 0

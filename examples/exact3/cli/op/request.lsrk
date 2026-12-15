@@ -73,3 +73,27 @@ fn op_input(b: Slice[u8], t: Slice[u32], edit order: Slice[u32], edit dst: Slice
 	p=op_write(edit dst:, p:, s: b",\"target\":")
 	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 2))
 	return op_write(edit dst:, p:, s: b"}")
+
+// Path bytes belong to the OS. Lossy display is only for Request.input.
+// The join form preserves arbitrary Unix bytes including invalid UTF-8.
+@export_abi
+fn op_path(cwd,path: Slice[u8], display: bool, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if not display:
+		if cwd.len!=0 and (path.len==0 or path[0]!=47):
+			p=op_write(edit dst:, p:, s: cwd)
+			if cwd[cwd.len-1]!=47: p=op_write(edit dst:, p:, s: b"/")
+		return op_write(edit dst:, p:, s: path)
+	var next: u32=0
+	for i in 0..<path.len:
+		if i<next: continue
+		let cp=base_scalar(s: path, at: i)
+		let j=as_u32(cp>>32)
+		if as_u32(cp)==0xffffffff:
+			p=op_write(edit dst:, p:, s: b"\xef\xbf\xbd")
+			if j==0: return p
+			next=i+j
+		else:
+			p=op_copy(edit dst:, p:, s: path, lo: i, hi: j)
+			next=j
+	return p

@@ -10,6 +10,18 @@ fn bytes(s: &str) -> String {
 fn emit(mode: u32, strict: bool, input: String, key: &str, expected: String) {
     println!("\tif not op_vector(mode: {mode}, strict: {strict}, s: {}, key: {}, expected: {}): return false",bytes(&input),bytes(key),bytes(&expected));
 }
+fn record_refusal(ds: Vec<Diagnostic>) -> Outcome {
+    let src = json_text(&ds).unwrap();
+    let o = Outcome::refused(ds);
+    emit(
+        10,
+        false,
+        src,
+        "",
+        json_text(&(&o.result, &o.text, &o.findings, &o.next, &o.artifacts)).unwrap(),
+    );
+    o
+}
 fn record_verdict(ds: &[Diagnostic], strict: bool) -> Verdict {
     let v = Verdict::of(ds, strict);
     emit(
