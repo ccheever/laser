@@ -106,3 +106,14 @@ pub fn test_cl_design_rows_providers() -> bool:
   if cl_rows_judge(name: b"flex",target: 4,inherited: false,unread: false,fonts: false,computed: true,numbers: false)!=5: return false
   if cl_rows_judge(name: b"width",target: 0,inherited: false,unread: false,fonts: false,computed: false,numbers: true)!=6: return false
   return cl_rows_judge(name: b"font",target: 5,inherited: false,unread: false,fonts: false,computed: false,numbers: false)==7
+
+@export_abi
+pub fn test_cl_design_rows_contrast_limits() -> bool:
+  var ink: FixedArray[u64,3]=fixed_new()
+  if cl_control_roles_note_accent(present: true,ratio_bits: 0,dark: false,edit ink: ink.as_mut_slice().take_mut(2)): return false
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_dr_contrast(ratio: 1.25,scheme: b"dark",line: 17,edit dst: dst.as_mut_slice())
+  if n==CL_NONE or n<25: return false
+  for i in 0..<n:
+    if cl_dr_contrast(ratio: 1.25,scheme: b"dark",line: 17,edit dst: dst.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  return cl_dr_contrast(ratio: 1.25,scheme: b"dark",line: 17,edit dst: dst.as_mut_slice().take_mut(n))==n
