@@ -52,7 +52,7 @@ The road calculations bind binary32 coefficients to typed locals.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-18.101 ms and K time was 19.520 ms. Median process peak RSS was
+14.643 ms and K time was 15.217 ms. Median process peak RSS was
 1920 KiB for Rust and 1920 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
