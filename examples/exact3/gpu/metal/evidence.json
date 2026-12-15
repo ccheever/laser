@@ -46,7 +46,7 @@
       "platform_round_differences": 0
     },
     "vectors": {
-      "ticks": 273
+      "ticks": 276
     },
     "tests": 18,
     "arms": [
@@ -57,7 +57,7 @@
     "refused": {
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
-      "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 15
+      "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13
     }
   },
   "rung3": "pending"
