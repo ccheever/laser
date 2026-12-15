@@ -3,6 +3,8 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("mail_slot","if slot==cursor[1]", "if slot!=cursor[1]", "test_lx_mail"),
+    ("notify","phase==3 and present", "phase==3 and not present", "test_lx_mail"),
     ("pointer","if event!=4:", "if false:", "test_lx_release"),
     ("aim","if takes:", "if false:", "test_lx_pointer_edges"),
     ("button_action", "enabled and not repeated", "enabled or not repeated", "test_lx_device"),

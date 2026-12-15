@@ -9,3 +9,39 @@ pub fn lx_answer(edit token: Slice[u8],field,dropped: bool) -> u32:
     return 3
   if field: return 2
   return 1
+
+// Mailbox lock operations. The host lends a table of opaque payloads
+// beside the K cursor. A publication gets a 1-based slot. No slot or
+// no item returns zero. A drain holds the lock until the last item.
+@export_abi
+pub fn lx_mail_slot(edit cursor: Slice[u64],append: bool,capacity: u64) -> u64:
+  if cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity: return 0
+  if append:
+    if cursor[0]!=0 or cursor[1]==capacity: return 0
+    cursor[1]+=1
+    return cursor[1]
+  if cursor[0]==cursor[1]: return 0
+  let slot=cursor[0]+1
+  cursor[0]=slot
+  if slot==cursor[1]:
+    cursor[0]=0
+    cursor[1]=0
+  return slot
+
+// The message lock must be released before the wake lock is requested.
+// 1 acquire mail, 2 publish, 3 release mail and acquire wake, 4 invoke,
+// 5 release wake. Both poisoned and clean guards own whole values.
+@export_abi
+pub fn lx_notify(phase: u32,present: bool) -> u32:
+  if phase<3: return phase+1
+  if phase==3 and present: return 4
+  if phase==3 or phase==4: return 5
+  return 0
+
+const LX_ABANDONED: Slice[u8]=b"the function dropped its answer without giving one"
+@export_abi
+pub fn lx_abandoned(edit dst: Slice[u8]) -> u32:
+  if dst.len>=LX_ABANDONED.len:
+    for i in 0..<LX_ABANDONED.len:
+      dst[i]=LX_ABANDONED[i]
+  return LX_ABANDONED.len

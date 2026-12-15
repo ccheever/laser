@@ -313,3 +313,21 @@ pub fn test_lx_tab() -> bool:
   if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967296,back: false)!=4294967298: return false
   if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967298,back: true)!=4294967296: return false
   return lx_tab(order: order.as_slice(),stops: stops.as_slice().take(0),focus: 4294967296,back: true)==0
+
+pub fn test_lx_mail() -> bool:
+  var q: FixedArray[u64,2]=fixed_new()
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 0)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 2)!=1: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 2)!=2: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 2)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: false,capacity: 2)!=1: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 3)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: false,capacity: 2)!=2: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: false,capacity: 2)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 1)!=1: return false
+  var msg: FixedArray[u8,50]=fixed_new()
+  if lx_abandoned(edit dst: msg.as_mut_slice().take_mut(49))!=50 or msg[0]!=0: return false
+  if lx_abandoned(edit dst: msg.as_mut_slice())!=50 or not msg.as_slice().eq_at(0,LX_ABANDONED): return false
+  for i in 0..<5:
+    if lx_notify(phase: i,present: true)!=i+1: return false
+  return lx_notify(phase: 3,present: false)==5 and lx_notify(phase: 5,present: true)==0

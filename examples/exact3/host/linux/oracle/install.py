@@ -35,12 +35,20 @@ def install(root, d):
         b=text.index(end,a)
         file.write_text(text[:a]+body+text[b:])
 
+    section("answer.rs","/// The mail of one session", "/// A lock",'''#[path="mail.rs"]
+mod mail;
+pub(crate) use mail::Mailbox;
+''')
+    section("answer.rs","impl Mailbox {","/// The answer to one call","")
     patch("answer.rs",[
+        ('let message = "the function dropped its answer without giving one".to_string();','''let mut bytes=vec![0;crate::k::lx_abandoned(&mut []).unwrap() as usize];
+            crate::k::lx_abandoned(&mut bytes).unwrap();
+            let message=String::from_utf8(bytes).unwrap();'''),
         ("given: bool,", "given: [u8;1],"),
         ("given: false,", "given: [0],"),
         ("self.given = true;\n        let reply", "assert_eq!(crate::k::lx_answer(&mut self.given,false,false).unwrap(),1);\n        let reply"),
         ("self.given = true;","assert_eq!(crate::k::lx_answer(&mut self.given,true,false).unwrap(),2);"),
-        ("if !self.given {\n            let message", "if crate::k::lx_answer(&mut self.given,false,true).unwrap()==3 {\n            let message"),
+        ("if !self.given {\n            let mut bytes", "if crate::k::lx_answer(&mut self.given,false,true).unwrap()==3 {\n            let mut bytes"),
         ("if !self.given {", "if crate::k::lx_answer(&mut self.given,true,true).unwrap()==4 {"),
     ])
     section("host.rs","            let quiet =","            for arrived",'''            let busy=(!calls.is_empty(),!work.is_empty(),!commands.is_empty(),!mail.is_empty());
