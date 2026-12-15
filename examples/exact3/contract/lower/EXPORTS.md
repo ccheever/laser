@@ -425,3 +425,19 @@ ClOccurrence in the same scope using reference kind 10. Ask the
 checked provider for nonlocal names and region depth. Start a new
 local root at a foreign scope boundary that can shadow these locals.
 [Tests](shared/locals_test.lsrk) cover slots, visibility and refusal.
+
+## Diagnostic messages and span origins
+
+Stage [messages.lsrk](shared/messages.lsrk) with types.lsrk and the
+vendored base/text.lsrk. Import ClDiagnostic from types and ClMessage,
+cl_messages_add, cl_messages_find and cl_messages_write from messages.
+Use one row arena and one UTF-8 byte arena per invocation. Pass a live
+origin handle and five span words in source, line, column, end column
+and expression order. The returned row index identifies this occurrence.
+A failed append rolls back both text ranges. cl_messages_find returns
+the original syntax span handle or the absent ID. cl_messages_write
+checks both capacities before publishing the byte prefix and nine words
+per row in ClDiagnostic order. Keep the split between ordinary and fatal
+rows and pass the batch to cl_merge_refusals for stable selection.
+[Tests](shared/messages_test.lsrk) include invalid UTF-8, repeated
+coordinates and both short buffers.

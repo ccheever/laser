@@ -14,12 +14,13 @@ def check_faults(root, name):
                       'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
-                      'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3)}[name]
+                      'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
+                      'messages': ('messages', 1)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
-                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals'):
+                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -27,7 +28,11 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='locals':
+        if service=='messages':
+            changes=[('if not data.push(text[i]):', 'if text[i]==42 or not data.push(text[i]):'),
+                     ('if rows.push(ClMessage(', 'if origin!=42 and rows.push(ClMessage('),
+                     ('let start=data.len', 'var start=data.len\n  if origin==43: start=4294967293\n  if origin==44: start=4294967290')]
+        elif service=='locals':
             changes=[('or not names.push(ClLocalName(', 'or (scope==41 and i==1) or not names.push(ClLocalName('),
                      ('if not frames.push(frame):','if scope==42 or not frames.push(frame):')]
         elif service=='view':

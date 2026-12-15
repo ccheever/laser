@@ -1351,3 +1351,31 @@ for other references, expressions and inference.
 In counts retain a frame ID for each local scope until its pop.
 The two slots reserved for arrow callbacks are independent of their
 parameter count. Each and match regions still need contract-types.
+
+## Diagnostic messages and span origins
+
+Import ClDiagnostic from types.lsrk and ClMessage, cl_messages_add,
+cl_messages_find and cl_messages_write from [shared/messages.lsrk](shared/messages.lsrk).
+Stage vendor/base/text.lsrk alongside them. The [batch format](EXPORTS.md#diagnostic-messages-and-span-origins)
+is the one foundation consumes.
+
+### anatomy
+
+In anatomy.rs, platform and slot replace pending LowerError storage
+with cl_messages_add at the selected source span. Preserve the full
+occurrence even if two spans compare equal.
+
+### components
+
+Use cl_messages_add for component refusals. Keep the original syntax
+handle at the call site for cl_messages_find after expansion.
+
+### design_rows
+
+For theme/rows.rs keep the checked representative and each place
+separate. Attach the selected place as origin at emission.
+
+### vocabulary
+
+For vocab.rs pass the selected stable ID and message separately.
+Use cl_messages_write once before foundation ranks the batch.
