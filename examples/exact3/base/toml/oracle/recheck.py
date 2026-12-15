@@ -14,7 +14,7 @@ vectors = Path("oracle/vectors.lsrk").read_text()
 if sys.argv[1:] == ["position"]:
     vectors = vectors[vectors.index("pub fn test_position_0"):]
 else:
-    parts += ["vendor/base/number.lsrk", "reader.lsrk",
+    parts += ["vendor/base/number.lsrk", "reader.lsrk","diagnostic.lsrk",
               "oracle/replay.lsrk", "oracle/contracts.lsrk"]
 with tempfile.TemporaryDirectory() as tmp:
     prepare_linker(Path(tmp))

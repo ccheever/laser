@@ -95,7 +95,16 @@ fn vector(s: &[u8]) -> Vec<u8> {
     let mut buf = vec![];
     bytes(&mut buf, s);
     match answer(s) {
-        Err(e) => buf.extend(e.to_le_bytes()),
+        Err(e) => {
+            buf.extend(e.to_le_bytes());
+            if let Ok(doc) = std::str::from_utf8(s) {
+                let err = toml::from_str::<Value>(doc).unwrap_err();
+                word(&mut buf, err.span().map_or(0, |r| r.len() as u32));
+                bytes(&mut buf, err.to_string().as_bytes());
+            } else {
+                word(&mut buf, u32::MAX)
+            }
+        }
         Ok(v) => {
             let doc = std::str::from_utf8(s).unwrap();
             let de = DeTable::parse(doc).unwrap();

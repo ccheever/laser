@@ -54,6 +54,7 @@ pub fn bt_replay(data: Slice[u8]) -> u32:
 	var text: FixedArray[u8, 1280]=fixed_new()
 	var i: u32=0
 	var sample: u32=0
+	var report: FixedArray[u8, 4096]=fixed_new()
 	while i<data.len:
 		sample+=1
 		let size=data.read_u32_le(i)
@@ -71,4 +72,16 @@ pub fn bt_replay(data: Slice[u8]) -> u32:
 			let checked=bt_compare(data:, start: i, used: as_u32(ordered), e: events.as_slice(), text: text.as_slice(), sorted: true)
 			if checked!=end: return sample*100+13
 			i=end
+		else:
+			let width=data.read_u32_le(i)
+			i+=4
+			if width!=4294967295:
+				let n=data.read_u32_le(i)
+				i+=4
+				if events[2]!=width: return sample*100+14
+				let actual=base_toml_diagnostic(s: doc, events: events.as_slice(), full: true, edit dst: report.as_mut_slice())
+				if actual!=n or actual>4096: return sample*100+15
+				for j in 0..<n:
+					if data[i+j]!=report[j]: return sample*100+16
+				i+=n
 	return 0

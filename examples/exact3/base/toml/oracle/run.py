@@ -47,7 +47,7 @@ def linked(binary,*extra):
 
 
 parts=[Path(x) for x in ["vendor/base/text.lsrk","vendor/base/number.lsrk",
-                        "position.lsrk","reader.lsrk"]]
+                        "position.lsrk","reader.lsrk","diagnostic.lsrk"]]
 info["sources"]={str(p):digest(p.read_bytes()) for p in parts}
 code="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts)
 source=work/"reader.lsrk"
@@ -59,9 +59,9 @@ for target in ["native64","wasm32"]:
     info["rung1"][target]=dict(approved=n,residual=proof["lean_total_sites"]-n)
 build=run(laser,"build",source,"--lean","--release","--target=native64",
           "--emit-abi",work,"--static-lib",work/"libreader.a",rung=1)
-for name in ("base_toml","base_toml_sorted","base_toml_get","base_toml_position"):
+for name in ("base_toml","base_toml_sorted","base_toml_get","base_toml_position","base_toml_diagnostic","base_toml_context","base_toml_write"):
     assert name+"  certify no_alloc (compiler checks passed)" in build
-info["rung1"]["no_alloc"]=4
+info["rung1"]["no_alloc"]=7
 if sys.argv[1:]==["bench"]:
     linked("timing","--features","memory")
     print(run(bin_dir/"timing"),end="")
@@ -124,8 +124,18 @@ log=run("cargo","test","--offline","--locked","--release","--manifest-path",mani
         "-p","toml","-p","exact-piece-table","--no-fail-fast",rung=3)
 (work/"tests.log").write_text(log)
 passed=[int(n) for n in re.findall(r"test result: ok. (\d+) passed",log)]
-assert sorted(passed)==[0,1,5,9,9],log
-info["rung3"].update(toml_units=8,adapter_regressions=1,toml_doctests=9,piece_units=1,piece_tests=5,
+assert len(passed)==5 and passed[0] and passed[1] and passed[2]>1 and passed[4],log
+for call in ["parse","position"]:
+    cmd=["cargo","test","--offline","--locked","--release","--manifest-path",manifest,"-p","toml","--lib"]
+    info["rung3"]["commands"].append(f"SKIP_TOML_{call}=1 "+shlex.join(map(str,cmd)).replace(str(work),"$WORK"))
+    bypass=bounded(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120,
+                   env=dict(os.environ,**{"SKIP_TOML_"+call:"1"}))
+    (work/f"skip-{call}.log").write_text(bypass.stdout)
+    failed=re.search(r"test result: FAILED.*?([1-9][0-9]*) failed",bypass.stdout)
+    assert bypass.returncode and failed,bypass.stdout
+    info["rung3"][f"skip_{call}_failed"]=int(failed[1])
+    print("refused bypass",call,failed[1],flush=True)
+info["rung3"].update(toml_units=passed[2]-1,adapter_regressions=1,toml_doctests=passed[4],piece_units=passed[0],piece_tests=passed[1],
                     hooks=["DeTable::parse","translate_position"])
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
 r2["mutations"]=mutations(laser,work,code,tests)

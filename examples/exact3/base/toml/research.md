@@ -167,3 +167,20 @@ suffice for fewer than 2^28 records. The sorted walk visits each child
 once. This probe measures width scaling and excludes buffer allocation.
 Both modes matched Rust on 1,500,972 documents and 1,260 tree files
 after the change. All 213 original replay tests passed at the new stride.
+
+## Document diagnostics
+
+Parsed the seeded corpora with the unmodified pinned Rust crate and
+grouped errors by message and span. Structural failures override delayed
+decode errors. Numeric conversion follows sorted traversal. The first
+diagnostic run found 1,419 differences. Adjacent invalid bytes form a
+single run in unquoted keys and basic strings. Extending an inline table
+within another inline table reports a duplicate. Implementing those rules
+in K removed the differences. The differential now compares the entire
+message and rendered display including gutters, CRLF, underlines and
+trailing newline. It also compares the optional byte range. Invalid UTF-8
+uses the Rust UTF-8 boundary because toml::from_str requires a str.
+
+The scratch bridge copies the K message and range. Its Rust Error display
+still runs in the integration tests. The standalone diagnostic formatter
+uses the K position helper directly.

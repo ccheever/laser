@@ -113,7 +113,29 @@ fn compare(name: &str, s: &[u8]) -> bool {
                     }
                     .check(0, tree.as_ref().unwrap(), v)
             }
-            Err(want) => actual == *want,
+            Err(want) => {
+                if let Ok(doc) = std::str::from_utf8(s) {
+                    let err = toml::from_str::<Value>(doc).unwrap_err();
+                    assert_eq!(
+                        err.span(),
+                        (e[0] != 107).then_some(e[1] as usize..(e[1] + e[2]) as usize),
+                        "{name} {doc:?}"
+                    );
+                    let mut out = vec![0; doc.len() * 3 + 512];
+                    for (full, expected_text) in
+                        [(false, err.message().to_owned()), (true, err.to_string())]
+                    {
+                        let n = k::base_toml_diagnostic(s, &e, full, &mut out).unwrap() as usize;
+                        assert_eq!(
+                            &out[..n],
+                            expected_text.as_bytes(),
+                            "{name} {doc:?} got {:?} want {expected_text:?}",
+                            String::from_utf8_lossy(&out[..n])
+                        );
+                    }
+                }
+                actual == *want
+            }
         };
         assert!(
             same,

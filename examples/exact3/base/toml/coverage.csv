@@ -39,6 +39,6 @@ toml::Value::index_mut,,api,untouched,0,,Consumer schema or editing and serializ
 toml::Value::fmt,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Spanned::span,,api,partial,2,reader.lsrk,Key and value spans. Root covers input
 toml::Spanned::get_ref,,api,partial,2,reader.lsrk,Borrowed event view. Caller handles projection and missing values
-toml::de::Error::span,,api,partial,3,reader.lsrk,K error start including sorted conversions. Adapter supplies empty range and generic error text
-toml::de::Error::fmt,,api,partial,3,position.lsrk,K computes line and column. Rust renders text
+toml::de::Error::span,,api,partial,3,reader.lsrk diagnostic.lsrk,K spans and messages for documents. Rust still supplies typed schema errors
+toml::de::Error::fmt,,api,partial,3,position.lsrk diagnostic.lsrk,K renders document errors. Rust Display still formats adapter errors
 src/de/error.rs::test_translate_position,67,test,replayed,3,position.lsrk,All eight cases via Rust position oracle
