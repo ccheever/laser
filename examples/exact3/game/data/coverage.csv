@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/data/src/about.rs,121,src,partial,2,about.lsrk,K tagged descriptions and role validation. Rust retains authored! expansion and static generic assertions.
 game/data/src/codec.rs,612,src,partial,2,codec.lsrk digest.lsrk wire.lsrk,K byte streams spans error display wire decisions and runtime hashes. Static Rust const evaluation still required by generated tables.
-game/data/src/fixed.rs,221,src,partial,2,fixed.lsrk,Str vectors plus private scalar Seq and shared slot checks. Rust retains generic derives and automatic Rc drop.
+game/data/src/fixed.rs,221,src,partial,2,fixed.lsrk,K fixed string and Seq operations and generational shared handles. Rust still owns generic Rc lifetimes and payload destruction.
 game/data/src/index.rs,662,src,partial,2,index.lsrk,Scalar AVL walks stable sort and merge. Vectors cover exhaustion and merge. Rust retains generic comparators drops unwind Vec capacity and debug faults.
 game/data/src/lib.rs,428,src,partial,2,text.lsrk codec.lsrk vendor/base/001/text.lsrk vendor/base/002/number.lsrk,Text numbers list prefix and growth progress. Rust retains compile-time trait constraints and field derivation.
 game/data/src/migration.rs,268,src,complete,2,migration.lsrk wire.lsrk,K owns typed callback requests header transforms report accumulation and field boundaries. Rust marshals user-provided callbacks and public vectors.

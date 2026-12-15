@@ -82,3 +82,41 @@ fn gd_replay_about(v: Slice[u8]) -> bool:
 	if storage==3: kind=3
 	let a=gd_about(kind:, name: 0, cap:, child: 1, count: 0, hint: 0)
 	return a.kind==v.read_u32_le(4) and a.cap==v.read_u32_le(8)
+
+fn gd_seq_contents(v: Slice[u8], p: u32, a: Slice[u64], n: u32) -> bool:
+	if v.read_u32_le(p+36)!=4+4*n or v.read_u32_le(p+40)!=n: return false
+	for j in 0..<n:
+		if a[j]!=as_u64(v.read_u32_le(p+44+4*j)): return false
+	return true
+
+fn gd_replay_seq(v: Slice[u8]) -> bool:
+	var a: FixedArray[u64, 2]=fixed_new()
+	var seq=gd_seq(edit items: a.as_mut_slice(), empty: 0)
+	var p: u32=0
+	for i in 0..<8:
+		let op=v.read_u32_le(p)
+		let r=gd_seq_op(len: seq.len, cap: 2, op:)
+		if not gd_outcome(r:, v:, p: p+4): return false
+		var ret=GD_NONE
+		if op==0:
+			let old=gd_pop(edit seq:, edit items: a.as_mut_slice())
+			if r.written==1: ret=as_u32(old)
+		if op==1:
+			let ok=gd_push(edit seq:, edit items: a.as_mut_slice(), value: 12)
+			if ok!=(r.code==0): return false
+		if op==2:
+			if not gd_clear(edit seq:, edit items: a.as_mut_slice()): return false
+		if seq.len!=r.pos or ret!=v.read_u32_le(p+32): return false
+		if not gd_seq_contents(v:, p:, a: a.as_slice(), n: r.pos): return false
+		p=p+44+4*r.pos
+	return p==v.len
+
+fn gd_replay_seqskip(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let src=v.tail(4).take(n)
+	var r=gd_reader()
+	let count=gd_seq_length(edit r:, src:, cap: 2)
+	for i in 0..<count:
+		if r.code!=0: break
+		let word=gd_read(edit r:, src:, kind: 0)
+	return gd_outcome(r:, v:, p: n+4)

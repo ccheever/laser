@@ -22,6 +22,7 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('why: len+%1','why: len'),
     ('and now[q+7]==0','and now[q+7]==1'),
     ('if gd_escapes(x):','if not gd_escapes(x):'),
     ('let sci=k < -4 or k>=16','let sci=k < -5 or k>=16'),

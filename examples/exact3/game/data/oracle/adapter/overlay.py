@@ -135,3 +135,23 @@ s=s[:s.index('fn encode_fields(')]+s[s.index('fn label('):]
 s=s[:s.index('    fn within(')]+s[s.index('    /// Checks that a value saved'):]
 s=s[:s.index('    fn skip_many(')]+s[s.index('    /// The fewest bytes'):]
 p.write_text(s+Path('oracle/adapter/shape.rs').read_text())
+
+p=source/'fixed.rs'
+s=body(p.read_text(),'pub fn push(','''let action=gd_ffi::gd_seq_op(self.len,N as u32,1).unwrap();
+crate::codec::status(action)?;
+self.items[action.reads as usize]=item;
+self.len=action.pos;
+Ok(())''')
+s=body(s,'pub fn pop(','''let action=gd_ffi::gd_seq_op(self.len,N as u32,0).unwrap();
+self.len=action.pos;
+(action.written!=0).then(||std::mem::take(&mut self.items[action.reads as usize]))''')
+s=body(s,'pub fn clear(','''let a=gd_ffi::gd_seq_op(self.len,N as u32,2).unwrap();
+for _ in 0..a.written { self.pop(); }''')
+guard='''let len = r.u32()? as usize;
+        if len > N {
+            return Err(DecodeError::TooLong { capacity: N, len });
+        }'''
+assert s.count(guard)==2
+s=s.replace(guard,'''let len=r.u32()?;
+crate::codec::status(gd_ffi::gd_capacity(len,N as u32).unwrap())?;''')
+p.write_text(s)
