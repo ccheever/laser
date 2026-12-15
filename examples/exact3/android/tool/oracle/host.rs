@@ -16,6 +16,7 @@ fn bytes_case(tag: &str, data: &[u8], expected: &[u8], expression: &str, is_bool
 }
 
 fn host_cases() {
+    host_controls();
     gradle_cases();
     activity_host();
     for data in [

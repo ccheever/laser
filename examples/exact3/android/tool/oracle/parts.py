@@ -36,7 +36,7 @@ const ASSET:&str="assets/delivery.json";
     adapters=''.join((Path('oracle/adapter')/(name+'.rs')).read_text() for name in ['verify','game','hybrid_verify'])
     s=shared+'\nmod fixtures {use super::*;\n'+fixtures+'''\n}
 mod adapted {use super::*;
-'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()
+'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()+Path('oracle/inspect.rs').read_text()+Path('oracle/worlds.rs').read_text()+Path('oracle/generated.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
     (work/'parts.rs').write_text(s+host_refs(read,funcs)+selection(read)+game_module(read,funcs)+rows(read,src))
@@ -60,7 +60,7 @@ def host_refs(read,funcs):
         +''.join(re.search(r'(?m)^.*const '+name+r': .*?;$',read(file)).group()+'\n' for file,name in [('sdk','RUST_TARGET'),('build','DEVICE_RECIPE'),('native_views','RELEASE_CLASS'),('tool','MIN_SDK')])
         +'const TARGET_SDK:u32=36;\nfn templates(product:exact_android_tool::Product)->(String,String,&\'static str){\n'
         +src+'(base,activity,label)\n}\nfn resource_permitted(name:&str)->bool { struct Item<\'a>{name:&\'a str} let item=Item{name};'
-        +rule+'return false;} true }\n'+'fn xml_for(label:&str)->String{'+xml+'}\n'+Path('oracle/activity.rs').read_text()+Path('oracle/gradle.rs').read_text()+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
+        +rule+'return false;} true }\n'+'fn xml_for(label:&str)->String{'+xml+'}\n'+Path('oracle/activity.rs').read_text()+Path('oracle/gradle.rs').read_text()+Path('oracle/control_cases.rs').read_text()+Path('oracle/host.rs').read_text().replace('fn host_cases()', 'pub fn host_cases()')+'\n}\n')
 
 def selection(read):
     sdk=read('sdk')
@@ -75,7 +75,7 @@ def selection(read):
     product=m[m.index('match product.to_str()'):m.index('                _ => return Err')]
     return ('''mod selectors {use super::{emit, Result, ffi, Product};
 use std::{ffi::OsStr, path::Path, collections::BTreeMap};
-fn jdk(release:&str)->bool {'''+jdk+'}\nfn stdlib(name:&OsStr)->bool{'+std+
+pub(super) fn jdk(release:&str)->bool {'''+jdk+'}\npub(super) fn stdlib(name:&OsStr)->bool{'+std+
         '}\nfn gradle(root:&Path)->Result<()>{'+gradle+'Ok(())}\n'+pin+
         '#[derive(Default)] struct Libraries{pins:BTreeMap<String,Pin>}\nimpl Libraries{'+merge+
         '}\nfn product(product:&OsStr)->Option<Product>{Some('+product+'_=>return None})}\n'+

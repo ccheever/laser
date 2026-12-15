@@ -93,3 +93,9 @@ The focused mutation command is `python3 -B oracle/sample.py gradle` from the co
 ## Activity compilation
 
 The scratch adapter replaces activity.rs. The module schema supplies the manifest. The K driver constructs Java, class and resource names and XML, and requests the SDK commands in order. Host-side PathBuf handles, command execution, I/O and presentation of operating system errors remain Rust. One million generated names compare the Java file test and the class name bytes to the pinned Rust logic. Replay includes the SDK request trace, failures and short buffers. The same mutation method as Gradle with the activity argument rejected 40 of 40 mutations. Cargo passed 94, ignored ten and failed the same probe schedule case seen at the pin.
+
+## Regenerating the oracle and testing bypasses
+
+The full check reads iteration counts from stderr after each successful comparison loop. The generated ZIP, DEX and ELF streams mutate framed fixtures, the text streams combine grammar elements and the TOML stream includes incomplete and complete tables. Ledger, exports and WGSL generated checks compare acceptance. Public error formatting is separately tested where implemented. These counts measure comparisons, not unique inputs or public Rust tests.
+
+The second native driver uses exactly the same generated bindings with a selectable early return before the native call. It first has to emit the unchanged committed vectors. Each switch must then be reached and fail an assertion. Only that second driver shortens generation. Normal native and Wasm checks and Cargo continue to use the original bindings. A separate control still removes the call from the actual world wrapper. This checks the ABI edges exercised by the oracle. It does not attribute an unexercised Cargo path to K.

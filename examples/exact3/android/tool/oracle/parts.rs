@@ -171,6 +171,9 @@ fn args_case(args: &[&str], save: bool) {
     emit("args", args.concat().as_bytes(), body);
 }
 fn main() {
+    assert_eq!(parse_verify_hybrid_args(&[], "usage").is_err(),
+               ffi::at_parse_args(b"", &[0], &mut [0;10]).unwrap()!=0);
+    generated_cases();
     app_cases();
     vector_cases();
     inspect_vectors();
@@ -178,6 +181,7 @@ fn main() {
     selectors::cases();
     game_ref::cases();
     rows::cases();
+    rows::generated();
     dex_inputs();
     let mut zero = fixtures::bundle(b"ok");
     zero[8] = 0;
@@ -407,6 +411,7 @@ fn main() {
     );
     let mut state = 141u64;
     let mut bytes = good.clone();
+    let mut total = 0;
     for i in 0..1000000 {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         let k = (state >> 32) as usize;
@@ -430,10 +435,17 @@ fn main() {
             },
             false,
         );
+        total += 1;
     }
+    eprintln!("COUNT apk {total}");
+    eprintln!("COUNT shader_bundle {total}");
+    eprintln!("COUNT asset_bundle {total}");
+    eprintln!("COUNT signer {total}");
+    eprintln!("COUNT text {total}");
 }
 
 fn vector_cases() {
+    let mut count = 0;
     let mut seed = 7u64;
     for words in [
         vec![],
@@ -474,11 +486,17 @@ fn vector_cases() {
         if bytes.is_empty() {
             continue;
         }
-        for _ in 0..1000 {
+        for _ in 0..83334 {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             let mut s = bytes.clone();
             s[(seed >> 32) as usize % bytes.len()] ^= seed as u8;
-            assert_eq!(validate_vectors_bin(&s), adapted::validate_vectors_bin(&s));
+            assert_eq!(
+                validate_vectors_bin(&s),
+                adapted::validate_vectors_bin(&s),
+                "{s:?}"
+            );
+            count += 1;
         }
     }
+    eprintln!("COUNT vectors {count}");
 }

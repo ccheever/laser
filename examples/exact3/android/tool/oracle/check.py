@@ -1,5 +1,5 @@
 from pathlib import Path
-import parts, overlay, audit
+import parts, overlay, audit, bypass as negative
 import json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -113,13 +113,25 @@ for obj in artifacts:
                 externs[obj['target']['name']]=f
 for name,path in externs.items(): cmd+=["--extern",name+"="+path]
 run(*cmd,'oracle/world.rs')
-actual=run(bench)
+measured={}
+def compare(exe):
+    result=subprocess.run([exe],text=True,capture_output=True)
+    print(result.stderr,file=sys.stderr,flush=True)
+    result.check_returncode()
+    for key,n in re.findall(r'^COUNT (\w+) (\d+)$',result.stderr,re.M):
+        assert key not in measured and int(n)>=1_000_000,(key,n)
+        measured[key]=int(n)
+    return result.stdout
+actual=compare(bench)
 if mode=='harvest':
     vectors.write_text(actual)
 assert actual==vectors.read_text(), 'world oracle drift'
 parts.prepare(src,work)
-run(*cmd[:7],'-o',work/'parts',*cmd[9:],work/'parts.rs')
-cases=run(work/'parts')
+if mode=='controls':
+    print(negative.controls(work,cmd,run))
+    sys.exit()
+run(*cmd[:7],'-o',work/'parts' ,*cmd[9:],work/'parts.rs')
+cases=compare(work/'parts')
 if mode in ('harvest','vectors'): Path('oracle/parts.vec').write_text(cases)
 assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
 if mode=='vectors': sys.exit()
@@ -132,6 +144,7 @@ fault.write_text(harness.replace('include!("adapter/world.rs");',adapter.replace
 run(*cmd[:7],'-o',work/'bypass',*cmd[9:],fault)
 bypass=subprocess.run([work/'bypass'],capture_output=True,text=True)
 assert bypass.returncode and 'assertion' in bypass.stderr,bypass.stderr
+bypassed=negative.controls(work,cmd,run)
 replayed=test(source,work/'suite.lsrk')
 wasm=json.loads(run(laser,'build',module,'--release','--lean','--target=wasm32','-o',work/'android.wasm','--json'))
 run(laser,'build',work/'suite.lsrk','--release','--lean','--target=wasm32','-o',work/'suite.wasm','--json')
@@ -181,7 +194,7 @@ def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
 report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),
     rung1=dict(audit=audit_counts,command='laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json',native=proof(build),wasm32=proof(wasm),wasm_command='laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json'),
-    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=dict(apk_shader_text=1000000,dex=1000000,app_json=1000000,game=100000,vectors=12000),adapter_bypass=dict(entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=1000000,wasm_tests=wasm_count,tests=replayed,refused=mutations),
+    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=measured,adapter_bypass=dict(rejected=bypassed,entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=measured["world_stem"],wasm_tests=wasm_count,tests=replayed,refused=mutations),
     rung3=dict(dependent=None,passed=False))
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report)

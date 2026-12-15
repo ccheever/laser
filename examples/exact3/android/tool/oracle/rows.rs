@@ -137,3 +137,42 @@ pub fn cases() {
         }
     }
 }
+
+pub fn generated() {
+    let original = include_str!(env!("AT_LEDGER"));
+    let mut seed = 731u64;
+    let mut count = 0;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let n = seed >> 32;
+        let end = ["\r", "\n", "\r\n", "", "\0", "#"][n as usize % 6];
+        let value = [
+            "[]", "{}", "-1", "0x00", "4096", "1_0", "true", "'''x'''", "\"x\"", "0.0",
+        ][i % 10];
+        let input = if i % 128 == 0 {
+            let start = original.find("apk = ").unwrap() + 6;
+            let mut doc = original.to_owned();
+            doc.replace_range(
+                start..start + original[start..].find('\n').unwrap(),
+                if i % 256 == 0 { value } else { "4096" },
+            );
+            doc
+        } else {
+            format!("[hello.measured]{end}apk = {value} # {n}")
+        };
+        let status = ffi::at_read_ledger(
+            input.as_bytes(),
+            &mut vec![0; input.len()],
+            &mut [0; 21],
+            &mut [0; 21],
+        )
+        .unwrap();
+        assert_eq!(
+            Ledger::read(&input).is_ok(),
+            status == 0,
+            "{input:?} {status}"
+        );
+        count += 1;
+    }
+    eprintln!("COUNT ledger {count}");
+}
