@@ -9,7 +9,7 @@ env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'warning_layout'
 if len(sys.argv)==1:work=work/"gate"
 if sys.argv[1:2] in (['sample'],['probe']):work=work/"sample"/env.get("WL_TRIAL","trial")
-if sys.argv[1:2] in (['bench'],['record']):work=work/sys.argv[1]
+if sys.argv[1:2] in (['bench'],['record'],['readers']):work=work/sys.argv[1]
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -66,6 +66,40 @@ if mode=="integration":
     run(build,'build')
     integrate.test(work,run,stage);sys.exit()
 
+reader_cmd=cargo+['--lib','--config','profile.test.package.contract-lower.opt-level=2',
+    '--config','profile.test.package.contract-syntax.opt-level=2',
+    '--config','profile.test.package.exact-kernel-style.opt-level=2',
+    '--config','profile.test.package.contract-types.opt-level=2',
+    'warnings::harvest::generated_readers','--','--exact']
+def readers(ref,w):
+    shutil.copyfile(here/'readers.rs',w/'readers.rs')
+    with (w/'harvest.rs').open('a') as f:f.write('\n#[cfg(test)] include!("readers.rs");\n')
+    path=work/'readers.txt'
+    path.unlink(missing_ok=True)
+    env['WL_READERS']=str(path)
+    log=run(reader_cmd,'readers',ref)
+    assert 'generated_readers ... ok' in log
+    counts={}
+    for line in path.read_text().splitlines():
+        fields=line.split()
+        if fields[0]=='seed':seed=int(fields[1])
+        if fields[0]=='op':
+            _,op,n,nonempty=fields
+            counts[op]=dict(cases=int(n),nonempty=int(nonempty))
+            assert int(n)>=1_000_000 and int(nonempty)>0
+    assert set(counts)==set(counts_by_op)-{'1'}
+    print('reader comparisons',counts,flush=True)
+    return dict(seed=seed,by_op=counts)
+counts_by_op={l.split('\t')[0] for l in (here/'vectors.tsv').read_text().splitlines()}
+if mode=='readers':
+    run(build,'build')
+    ref,src,w=stage()
+    integrate.link(work,ref,src,w,forward=False)
+    shutil.copyfile(here/'harvest.rs',w/'harvest.rs')
+    (w/'edits_cases.rs').write_text(json.dumps(re.findall(r'edit\("([0-9.]+)"\)',(src/'edits.rs').read_text())))
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod harvest;\n')
+    readers(ref,w);sys.exit()
+
 generated=work/'generated.txt'
 def harvest():
     ref,src,w=stage()
@@ -94,6 +128,9 @@ def harvest():
     env['WL_CAPTURE']=str(out)
     log=run(cargo,'reference',ref)
     assert 'layout_cases ... ok' in log
+    if mode=='':
+        global reader_results
+        reader_results=readers(ref,w)
     raw=''.join(sorted(set(out.read_text().splitlines(True))))
     (work/'vectors.tsv').write_text(raw)
     print(len(out.read_text().splitlines()),'calls',len(raw.splitlines()),'distinct',flush=True)
@@ -166,8 +203,8 @@ evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platf
     rust=run(['rustc','--version'],'rustc').strip(),compiler_sha256=digest(Path(laser).read_bytes()),
     source=digest(source.encode()),vectors=digest(raw.encode()),types=digest((work/'types.lsrk').read_bytes()),
     rung1=dict(commands=[' '.join(['laser']+c[1:]) for c in (build,wasm)],approved=approved,residual=sites-approved,wasm_approved=wa,wasm_residual=wt-wa),
-    rung2=dict(commands=[' '.join(cargo),' '.join(['laser']+test[1:]),'node oracle/wasm.js '+str(total)],vectors=counts,tests=total,wasm=total))
-evidence['rung2'].update(generated=cases,calls=len((work/'capture.tsv').read_text().splitlines()),distinct=len(raw.splitlines()))
+    rung2=dict(commands=[' '.join(cargo),' '.join(reader_cmd),' '.join(['laser']+test[1:]),'node oracle/wasm.js '+str(total)],vectors=counts,tests=total,wasm=total))
+evidence['rung2'].update(generated=cases,readers=reader_results,calls=len((work/'capture.tsv').read_text().splitlines()),distinct=len(raw.splitlines()))
 evidence['rung2']['commands'].append('laser test faults.lsrk --pilot-fuel 200000000')
 import faults
 evidence['rung2']['refused']=faults.refuse(work,laser,source,raw,suite)
