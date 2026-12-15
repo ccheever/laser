@@ -30,3 +30,19 @@ admission from refusal, but loses the denied scheme text. Local escaping
 and assets/ qualification mirror projection and images. The image group
 owns the full publication URL map. Rust still supplies canonical number
 spellings. No styles or hooks state is duplicated in this group.
+
+## Scope and runtime
+
+The control reduction uses event masks and binding pairs. The caller
+still obtains active/written code facts and supplies the plan selection.
+The ID resolver checks dimensions and borrows site, route and expression
+facts. The conditional and collision decisions are numeric. The Rust
+front end still produces the facts and renders detailed diagnostics.
+The runtime borrows helpers and transcript bytes and owns all edits in
+one arena. Later anchor checks see prior edits. Refusal drops the arena.
+The hooks group's control comment placeholder syntax differs from the
+literal JavaScript anchors used here. No control writer is copied.
+The first replay of these operations passed under all three arms and
+the link vectors ran in Node wasm32. The integrated adapter uses a
+scratch workspace and the generated ABI in a separate Rust rlib to
+preserve the crate's unsafe-code prohibition.
