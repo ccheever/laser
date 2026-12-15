@@ -27,3 +27,9 @@ source faults. K reconstructs prior writes from the preorder stream, uses
 explicit expression frames and scans authored declarations for provenance.
 The unoptimized scan can revisit a derive exponentially. Branch invalidation
 after a join and overlapping component provenance need stronger tests.
+
+[observed] Eight small actions add 16 checks of send errors and mixed
+assignment warnings. A shared scoped guard walk handles conjunctions,
+unions of equality literals, member paths and reassignment. Reconstructing
+the guards of two statements avoids copying the Rust branch maps but is
+quadratic or worse. Joined histories with divergent invalidations are a risk.

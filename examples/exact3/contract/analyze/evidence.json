@@ -32,12 +32,12 @@
         }
       ],
       "native64": {
-        "approved": 518,
-        "residual": 110
+        "approved": 631,
+        "residual": 113
       },
       "wasm32": {
-        "approved": 518,
-        "residual": 110
+        "approved": 631,
+        "residual": 113
       }
     },
     "2": {
@@ -87,7 +87,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "90 2 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
+          "refused": "106 2 0  analyze-change-cycle\u0000\t\u0000\u0000\u0000`task load` can change its own gate or key through its action or another change task. Use a derive for pure values; a change action must not write or refresh an input of its trigger\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -98,7 +98,7 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "87 2 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
+          "refused": "103 2 0  analyze-resource-pages-cycle\u0000\u0004\u0000\u0000\u0000`feed` reads its own result or status. Base the request and gate on independent inputs and use the reply parameter in `next`.\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -109,7 +109,29 @@
           "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
           "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
           "status": 1,
-          "refused": "89 2 0  analyze-resource-pages-clock\u0000\u0005\u0000\u0000\u0000the query for `feed` reads `performanceNow()`. Sample the clock into state in an action so the query stays stable between pages.\u0000\n"
+          "refused": "105 2 0  analyze-resource-pages-clock\u0000\u0005\u0000\u0000\u0000the query for `feed` reads `performanceNow()`. Sample the clock into state in an action so the query stays stable between pages.\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "ply reaches `saved` (LLP 1016 D5). Send once, use a mutation per request, or declare `mutation saved \u2026 queue` to run both in order\u0000\u0000\u000b\u0000\u0000\u0000`saved` is sent here first\u0000 analyze-send-twice\u0000\r\u0000\u0000\u0000`go` sends `saved` twice; only the last send's reply reaches `saved` (LLP 1016 D5). Send once, use a mutation per request, or declare `mutation saved \u2026 queue` to run both in order\u0000\u0000\u000b\u0000\u0000\u0000`saved` is sent here first\u0000\n"
+        },
+        {
+          "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 0
+        },
+        {
+          "cmd": "node /Users/ccheever/k-port/lanes/contract-analyze/laser/examples/exact3/contract/analyze/oracle/wasm.js",
+          "cwd": "/Users/ccheever/k-port/lanes/contract-analyze/scratch",
+          "status": 1,
+          "refused": "utation the action assigned is forgotten and its reply dropped, and `saved` keeps the assigned value (LLP 1016 D5), whichever line comes first. To clear an old result before a retry, keep the send and hide the result while `pending(saved)`; to sign out, forget the sign-in mutation here and send the logout through a mutation of its own; to dismiss an answer, assign alone\u0000\u0000\u000b\u0000\u0000\u0000`saved` is sent here\u0000\n"
         },
         {
           "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build mutant.lsrk --release --lean --target=wasm32 --wasm-export laser_ca_run -o ca.wasm",
@@ -157,14 +179,14 @@
         }
       ],
       "stock": 2,
-      "vectors_sha256": "60dc90b6fa317e906c097131128d0e38088d28f4aae4078ae50b5fc0084b7a14",
-      "wasm": 92,
-      "three_arm": 92,
-      "mutations": 8
+      "vectors_sha256": "e8e9ba0980b939904e5f9ab46301a68416eac02f0038a0ed07c91a2127928353",
+      "wasm": 108,
+      "three_arm": 108,
+      "mutations": 10
     },
     "3": {
       "commands": []
     }
   },
-  "source": "b3726c3fb0ce6143a4acc9c5d4981c1a8b8f2c805f1f350252fce757134eab65"
+  "source": "29d049273b93e768b8a1722d67127b1cff234dbc1a78b59473b4793c9331afd6"
 }

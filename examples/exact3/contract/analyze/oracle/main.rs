@@ -46,6 +46,34 @@ fn main(){
         let d=Doc::expanded(&f,&checked.expanded);
         emit(3,&d,ca::read_after_assign(&checked))
     }
+    for body in [
+        "send saved = keep(count)\n    send saved = keep(count)",
+        "send saved = keep(count)\n    saved = none",
+        "saved = none\n    send saved = keep(count)",
+        "send saved = keep(count)\n    clear()",
+        "if count == 1:\n      send saved = keep(count)\n    if count == 2:\n      send saved = keep(count)",
+        "if count == 1:\n      send saved = keep(count)\n    send saved = keep(count)",
+        "if count == 1:\n      send saved = keep(count)\n    else:\n      saved = none",
+        "send saved = keep(count)\n    submit()",
+    ]{
+        let src=format!("component App:
+  mutation saved as shape string
+  state count = 0
+  action clear:
+    saved = none
+  action submit:
+    send saved = keep(count)
+  action go:
+    {body}
+  view:
+    button \"go\" press=go
+");
+        let f=contract_syntax::parse(&src).unwrap();
+        let checked=contract_types::check(&f, |_|false).unwrap();
+        let d=Doc::expanded(&f,&checked.expanded);
+        emit(4,&d,ca::check_all(&checked).err().unwrap_or_default());
+        emit(5,&d,ca::send_assigned(&checked))
+    }
     for s in feeds(){
         let f=contract_syntax::parse(&s).unwrap();
         let checked=contract_types::check(&f, |_|false).unwrap();
