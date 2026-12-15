@@ -12,6 +12,7 @@ groups=dict(
     route_window='window_hash window_enabled window_emit route_split_emit',
     web_keep='keep_indices web_keep_emit keep_wire keep_digest',
     web_persist='persist_init persist_commit persist_slots persist_emit',
+    settings_shape='settings_shape',
     web_settings='settings_read persist_emit',
     route_kept='kept_wire route_kept_emit',
     route_scroll='scroll_selector route_scroll_emit',

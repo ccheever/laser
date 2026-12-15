@@ -24,6 +24,7 @@ mod history_probe {
     #[test]
     fn history_vectors() {
         route_instances::sample_instances();
+        crate::web_persist::Settings::sample_shape();
         for authored in [true,false] {
             for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")] {
                 let mut html=Vec::new();

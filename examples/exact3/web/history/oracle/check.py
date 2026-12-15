@@ -51,6 +51,14 @@ def rust():
     ref=work/'reference.rs'
     ref.write_text(src[src.index('pub(crate) fn wrap_init'):src.index('/// Compact')])
     env.update(REFERENCE=str(ref),BINDINGS=str(work/'history.rs'))
+    if mode in ('check','generated'):
+        from control import generated,control,shapes
+        phase['generated']=generated(work,run)
+        run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
+        table=run(work/'unicode')
+        assert table in Path('settings_shape.lsrk').read_text()
+        phase['debug_table']=hashlib.sha256(table.encode()).hexdigest()
+        phase['bypass']=control(work,run,(work/'history.lsrk').read_text())
     if mode=='bench':
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=history','-o',work/'bench')
         rows=[]
@@ -70,6 +78,7 @@ def rust():
     path=Path('oracle/vectors.tsv')
     if mode in ('harvest','capture'): path.write_text(result)
     assert result==path.read_text(),'Rust drift'
+    if mode in ('check','generated'): phase['settings_shape']=shapes(work,run)
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -151,7 +160,7 @@ if __name__=='__main__':
         source=stage()
         phase=evidence['rung2']=dict(commands=[])
         if mode not in ('replay','linked','focused'): rust()
-        if mode not in ('bench','linked','focused'): replay(source)
+        if mode not in ('bench','linked','focused','generated'): replay(source)
         if mode=='check':
             from audit import audit,report
             audit([])

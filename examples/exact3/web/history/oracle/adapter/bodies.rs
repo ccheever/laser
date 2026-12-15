@@ -107,8 +107,34 @@ let text=String::from_utf8(bytes).unwrap();
 if status==0 {Ok(text)}else{Err(text)}
 // @web_settings read
 let Some(raw)=manifest.get("web_settings") else{return Ok(None)};
-let mut settings:Self=serde_json::from_value(raw.clone()).map_err(|why|format!("web_settings: {why}"))?;
-if raw.get("namespace").is_none(){settings.namespace=manifest["app"]["id"].as_str().unwrap_or_default().to_owned();}
+let app=manifest["app"]["id"].as_str().unwrap_or_default();
+let bytes=history_shape(raw,app).bytes(ffi::web_settings_shape,"settings_shape");
+if bytes[0]!=0{return Err(String::from_utf8(bytes[1..].to_vec()).unwrap())}
+fn word(data:&mut &[u8])->u32{
+    let (n,tail)=data.split_at(4);*data=tail;
+    u32::from_le_bytes(n.try_into().unwrap())
+}
+fn string(data:&mut &[u8])->String{
+    let size=word(data) as usize;
+    let (s,tail)=data.split_at(size);*data=tail;
+    std::str::from_utf8(s).unwrap().to_owned()
+}
+let mut data=&bytes[1..];
+let version=NonZeroU32::new(word(&mut data)).unwrap();
+let namespace=string(&mut data);
+let mut slots=BTreeMap::new();
+for _ in 0..word(&mut data){
+    let name=string(&mut data);
+    let mut from=vec![];
+    for _ in 0..word(&mut data){
+        let key=string(&mut data);
+        let path=(0..word(&mut data)).map(|_|string(&mut data)).collect();
+        from.push(Legacy{key,path});
+    }
+    slots.insert(name,Slot{from});
+}
+assert!(data.is_empty());
+let settings=Self{namespace,version,slots};
 let mut input=Input::default();
 input.text(&settings.namespace);
 input.m.push(plan.slots.len() as u32);
