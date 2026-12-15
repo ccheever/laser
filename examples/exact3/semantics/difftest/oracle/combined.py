@@ -10,6 +10,7 @@ import shutil
 import subprocess as sp
 import sys
 import tempfile
+from seams import stage_shared, probe_shared
 import traceback
 
 from assemble import assemble
@@ -53,6 +54,7 @@ def units(group):
 def stage(dest, rows, result):
     lead = ['rng','state_path','census','mirror']
     source = assemble(dest,lead)
+    stage_shared(dest)
     for module in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(module,dest/module.name)
     order = ['vendor/plan/types.lsrk','vendor/engine/core/types.lsrk']
@@ -113,6 +115,7 @@ def joined(rows, result):
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
         dest = Path(tmp)
         result['imports'] = probe(dest)
+        result['shared'] = probe_shared(dest)
         root = stage(dest, rows, result)
         for target, flags in [('native',['--static-lib',dest/'libcombined.a']),
                               ('wasm32',['--target=wasm32','-o',dest/'combined.wasm'])]:

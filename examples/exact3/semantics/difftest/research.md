@@ -244,3 +244,29 @@ rendering. There was no private K stand-in for that writer to replace.
 Those paths still call Rust's contract::lean::string. Literal escaping
 alone cannot emit a checked program or compile a mapped path. This
 vendor file has no credit in the coverage or joined library counts.
+
+## Update 6 shared storage
+
+The initial [inventory](SEAMS.tsv) counts the 29 partial rows at the pin.
+The 27 users of ordered strings overlap 13,431 lines. The first caller
+is the 117-line generator read tracker. The K table replaces an existing
+key only after collecting its closure from the prior view. Ordered
+membership, direct and indirect stale queries, branch joins, path
+rewrites and destructive binding emission all use the same cursor.
+The new [adapter](generate/oracle/reads.rs) only translates arguments,
+loans memory and publishes the returned prefix. The generator still
+uses Rust for control flow and its separate action-to-writes map.
+
+At 335a4d45 the joined library built on native and wasm32 with 1,983
+approved and 1,546 residual sites per target. The generator passed 41
+tests on each of four arms, rejected 20 selected faults and detected
+eight adapter bypasses. Its 466 vectors include 12 state traces. Splitting
+the short-buffer loops and dot scan into private replay helpers addressed
+the Lean cutpoint refusal described by workaround 49. The test still
+checks every insufficient length before trying exact capacity.
+
+Provider probes read the original CliSourceMap, CtChecked and
+CpSessionRoot layouts. Origin-state time calls its private os_bit
+and Num decimal helpers. Stage those unmodified bodies together and
+import os_wall and os_place from the result. No new provider type or
+local replacement implementation is involved.

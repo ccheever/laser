@@ -9,9 +9,9 @@ semantics/difftest/src/gen/action.rs,337,src,partial,2,choice.lsrk,Statement wei
 semantics/difftest/src/gen/expr.rs,815,src,partial,2,choice.lsrk,"All weighted expression decisions. Rust tracks types, environment and recursive construction."
 semantics/difftest/src/gen/mod.rs,422,src,partial,2,choice.lsrk,"Field and event decisions. Rust builds cases, retries through contract::compile and creates events."
 semantics/difftest/src/gen/nav.rs,139,src,partial,2,choice.lsrk,"Verb choice. Rust constructs locations, arguments, derives and route table."
-semantics/difftest/src/gen/reads.rs,117,src,partial,2,names.lsrk,"Ordered identifier scan. Rust tracks transitive reads, writes, snapshots and stale paths."
+semantics/difftest/src/gen/reads.rs,117,src,complete,2,names.lsrk reads.lsrk ../shared/strings.lsrk,"K scans names and owns read closures, writes, branch joins, stale paths and snapshot output. Rust lends untyped bytes. Eight skipped calls rejected."
 semantics/difftest/src/gen/root.rs,273,src,partial,2,choice.lsrk,Resource and parameter choices. Rust owns declaration lists and component emission.
-semantics/difftest/src/gen/tests.rs,73,test,replayed,2,choice.lsrk names.lsrk,Every seed and size reaches K choices with both call settings. Compilation remains Rust.
+semantics/difftest/src/gen/tests.rs,73,test,replayed,2,choice.lsrk names.lsrk reads.lsrk ../shared/strings.lsrk,Every seed and size reaches K choices with both call settings. Compilation remains Rust.
 semantics/difftest/src/gen/ty.rs,272,src,partial,2,choice.lsrk,"Scalar, type and literal distributions. Rust owns type trees, literal rendering and shuffling."
 semantics/difftest/src/gen/view.rs,427,src,partial,2,choice.lsrk,"Child count and item weights. Rust owns view recursion, IDs and target tables."
 semantics/difftest/src/launch.rs,53,src,partial,2,script.lsrk,"K normalizes and looks up launch facts and errors. Rust owns synchronization, storage, Bun calls, UTF-8 loss handling and serde_json [f64;2]."
@@ -38,5 +38,5 @@ semantics/difftest/src/suggest_tests.rs,225,test,untouched,0,,Stock Caltrain tes
 semantics/difftest/src/types.rs,679,src,partial,2,trials.lsrk ../lead/rng.lsrk,"K chooses edit eligibility and replacement tags. Rust owns AST traversal, rewriting, Contract checking, emission and Lean jobs."
 semantics/difftest/src/verify.rs,1010,src,partial,2,checks.lsrk,"K selects sidecars and formats numeric observations. Rust retains compile, prove, diagnostics and execution."
 semantics/difftest/src/walk.rs,183,src,partial,2,checks.lsrk,"K chooses live controls and input source. Rust retains reobservation, prefix state and literal harvesting."
-semantics/difftest/tests/gen.rs,94,test,replayed,2,choice.lsrk names.lsrk,Every seed and size reaches K choices with both call settings. Compilation remains Rust.
+semantics/difftest/tests/gen.rs,94,test,replayed,2,choice.lsrk names.lsrk reads.lsrk ../shared/strings.lsrk,Every seed and size reaches K choices with both call settings. Compilation remains Rust.
 semantics/difftest/tests/recorded_gate.rs,7,test,replayed,2,gate.lsrk compare.lsrk,Unmodified recorded_gate exercises K selection and the input digest and verdicts on the recorded cases. Rust retains the remaining gate workflows.

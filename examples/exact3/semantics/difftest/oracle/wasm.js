@@ -14,3 +14,18 @@ for (const [name, run] of Object.entries(api)) {
 }
 if (!count) throw new Error("no wasm replays");
 console.log(count);
+if (process.argv[3] === "strings") {
+    // Each rejected call can trap. Give the next call fresh Wasm state.
+    for (let op = 0; op < 6; op++) {
+        const scope = new WebAssembly.Instance(mod).exports;
+        const dst = scope.memory.grow(1) * 65536;
+        let status;
+        try {
+            status = scope.laser_dt_strings_invalid(op, dst);
+        } catch (e) {
+            if (e instanceof WebAssembly.RuntimeError) continue;
+            throw e;
+        }
+        if (!status) throw new Error("accepted invalid strings cursor " + op);
+    }
+}

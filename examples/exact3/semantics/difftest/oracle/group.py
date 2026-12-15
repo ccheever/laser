@@ -9,6 +9,7 @@ import shutil
 import subprocess as sp
 import sys
 import tempfile
+from seams import stage_shared, probe_shared
 
 def literal(raw):
     return 'b"'+''.join('\\x%02x'%i for i in raw)+'"'
@@ -38,6 +39,7 @@ def execute(root, work, mode):
     for p in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
     shutil.copyfile('shared.lsrk',work/'shared.lsrk')
+    info['shared']=stage_shared(work) if (root/'imports').exists() else {}
     paths=[Path(p) for p in spec.get('providers',[])]+[root/p for p in (root/'order').read_text().split()]
     code='\n'.join([spec.get('header','')]+[p.read_text() for p in paths])
     source=work/'unit.lsrk'

@@ -28,3 +28,49 @@ the integration tree.
   gate still fingerprints the original source directory.
 * Preserve the Caltrain assertion and all opt-in checks. Do not refresh
   the recording to address an integration failure.
+
+## Update 6 handoff
+
+[SEAMS.tsv](SEAMS.tsv) records the initial partial rows. Lines are
+physical lengths at the Rust pin. They overlap and never sum to crate
+coverage. Published means tested across a K module boundary. Adopted
+means at least one production adapter now uses the K implementation.
+[Exports](EXPORTS.md) fixes the API. [Needs](NEEDS.md) lists foreign
+owners. The row lists below give paths relative to `semantics/difftest/src`.
+Each import removes only the named dependency.
+
+### generate
+
+Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`. Use include for slots and snapshots, find for stale roots, next for branch unions, push and close for per-name read lists. The reads row now uses these calls via generate/imports. The other rows can migrate send lists, literals, parameters and target IDs. The short operation names here have the `dt_strings_` prefix.
+
+### driver
+
+Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next for ordered observations, trace lines, source lists and transcript labels. Keep repeated outputs. The short operation names here have the `dt_strings_` prefix.
+
+### scripts
+
+Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for expectation lists, settlement observations and expanded steps. Use find for state membership. The short operation names here have the `dt_strings_` prefix.
+
+### properties
+
+Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use push and next for printed lines, captured triples and previous observations. Use include for writers where only membership matters. A lexical set still needs ordering. The short operation names here have the `dt_strings_` prefix.
+
+### semantics
+
+Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push and next to preserve per-job output order in arithmetic, Lean batches and type edits. Close a framed sublist per case. The short operation names here have the `dt_strings_` prefix.
+
+### compare
+
+Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use push and next for corpus keys, omitted paths, runner and Lean lines, gate records and diagnostics. Close per-script lists before batching. The short operation names here have the `dt_strings_` prefix.
+
+### validation
+
+Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and next for projected lines, opcode labels, categories and batch diagnostics. Keep first divergence order. The short operation names here have the `dt_strings_` prefix.
+
+### verification
+
+Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push and next for observation prefixes, receipt lines and walk inputs. Use include for first-seen rendered labels only. The short operation names here have the `dt_strings_` prefix.
+
+### commands
+
+Import `shared/strings.lsrk` for `main.rs`, `quick.rs`. Use push and next for argv, selected paths and printed results. Preserve repeated arguments and keep ordering decisions in the job. The short operation names here have the `dt_strings_` prefix.
