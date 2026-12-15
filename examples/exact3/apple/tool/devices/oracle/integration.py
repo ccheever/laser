@@ -53,7 +53,23 @@ def install(rust, tree):
     s=s.replace("Clone, Copy, serde::Deserialize","Clone, Copy")
     for name,value in re.findall(r'const at_devices_(runtime|type): Slice\[u8\]=b(".*")',Path("pin.lsrk").read_text()):
         s=s.replace("DEVICE_"+name.upper(),value)
-    for name in ("value", "lifecycle", "pids", "commands", "leases"):
+    s=s[:s.index("let path = std::env::temp_dir().join(format!")] + """
+        let path=std::env::temp_dir().join(message(18,&[&std::process::id().to_string(),&format!("{thread:?}"),&stamp.to_string(),stream]));
+        """+s[s.index("let file = fs::OpenOptions::new()"):]
+    for tag,template in enumerate(["capture simctl {stage}: {e}","unlink simctl {stage} capture: {e}",
+                                   "cannot start simctl {stage}: {e}; check Xcode","read simctl {stage}: {e}"],5):
+        source='format!("'+template+'")'
+        assert source in s
+        s=s.replace(source,f'message({tag},&[stage,&e.to_string()])')
+    s=s.replace('format!("EXACT_TEST_BOOTED_SIMULATOR: {error}")','message(14,&[&error.to_string()])')
+    s=s[:s.index("        return Err(Failure::Internal(format!(")]+"""
+        return Err(Failure::Internal(message(0,&[stage,&status.to_string(),&output(&stdout,false),&output(&read(&mut stderr)?,false)])));
+    }
+    Ok(output(&stdout,true))
+}
+
+"""+s[s.index("fn wait_for_simctl("):]
+    for name in ("diagnostics", "value", "lifecycle", "pids", "commands", "leases"):
         s += (adapter/(name+".rs")).read_text()
     (tool/"src/simulator.rs").write_text(s)
 

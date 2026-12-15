@@ -17,8 +17,8 @@ pub fn dispose(id: &str) -> Result<()> {
     job[17] = 1;
     job[18] = 1;
     let mut done = Vec::new();
-    let mut shutdown = None;
-    let mut deletion = None;
+    let mut shutdown: Option<Failure> = None;
+    let mut deletion: Option<Failure> = None;
     loop {
         assert_eq!(device_ffi::at_dispose(&mut job, &done).unwrap(), 0);
         if job[8] != 0 {
@@ -27,7 +27,7 @@ pub fn dispose(id: &str) -> Result<()> {
             }
             let e = deletion.unwrap();
             return Err(if let Some(s) = shutdown {
-                format!("{s}; {e}").into()
+                message(9, &[&s.to_string(), &e.to_string()]).into()
             } else {
                 e
             });
@@ -125,7 +125,7 @@ impl Simulator {
                     self.id = id;
                     done[6] = (!self.id.is_empty()).into();
                     if announce {
-                        eprintln!("created {} ({})", self.name, self.id);
+                        eprintln!("{}", message(19, &[&self.name, &self.id]));
                     }
                 }),
                 2 => simctl(&args).map(drop),
@@ -134,7 +134,7 @@ impl Simulator {
                 5 => Ok(std::thread::sleep(Duration::from_nanos(job[15]))),
                 6 | 10 => simctl(&args).map(drop),
                 7 => simctl(&args).map(|_| {
-                    eprintln!("deleted {} ({})", self.name, self.id);
+                    eprintln!("{}", message(20, &[&self.name, &self.id]));
                     self.id.clear();
                 }),
                 8 => self
@@ -154,10 +154,9 @@ impl Simulator {
                 _ => unreachable!(),
             };
             if job[2] == 4 {
-                timeout = Some(Failure::environment(format!(
-                    "SpringBoard did not start on {}; inspect CoreSimulator: {:?}",
-                    self.id,
-                    result.as_ref().err()
+                timeout = Some(Failure::environment(message(
+                    11,
+                    &[&self.id, &format!("{:?}", result.as_ref().err())],
                 )));
             }
             if job[2] == 6 {
@@ -166,7 +165,7 @@ impl Simulator {
             if let Err(mut e) = result {
                 if job[2] == 7 {
                     if let Some(s) = shutdown.take() {
-                        e = format!("{s}; {e}").into();
+                        e = message(9, &[&s.to_string(), &e.to_string()]).into();
                     }
                 }
                 done[5] = 4 + errors.len() as u64;
@@ -190,7 +189,7 @@ impl Simulator {
         };
         if job[26] >= 4 && job[26] != job[4] && !announce && job[20] != 1 {
             let cleanup = errors[job[26] as usize - 4].take().unwrap();
-            return Err(format!("{error}; cleanup failed: {cleanup}").into());
+            return Err(message(10, &[&error.to_string(), &cleanup.to_string()]).into());
         }
         Err(error)
     }

@@ -2,6 +2,7 @@
   "discover": [
     "at_available_rows",
     "at_boot_and_raise",
+    "at_devices_message",
     "at_human_args",
     "at_installed_on",
     "at_is_booted",
@@ -10,6 +11,7 @@
     "at_pool_merge",
     "at_read_pool_udids",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait"
   ],
   "leases": [
@@ -20,23 +22,29 @@
     "at_simulator_value"
   ],
   "dispose": [
+    "at_devices_message",
     "at_dispose",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_operation"
   ],
   "shutdown": [
+    "at_devices_message",
     "at_dispose",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_operation"
   ],
   "named": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -45,9 +53,11 @@
     "at_simulator_step"
   ],
   "fresh": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_fresh_named",
@@ -56,9 +66,11 @@
     "at_simulator_step"
   ],
   "automation": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named_for_automation",
@@ -67,9 +79,11 @@
     "at_simulator_step"
   ],
   "retry": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -78,9 +92,11 @@
     "at_simulator_step"
   ],
   "exhaust": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -89,9 +105,11 @@
     "at_simulator_step"
   ],
   "cleanup": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -100,9 +118,11 @@
     "at_simulator_step"
   ],
   "no-create": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -111,9 +131,11 @@
     "at_simulator_step"
   ],
   "borrowed": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -124,9 +146,11 @@
     "at_simulator_stored"
   ],
   "restart": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -137,9 +161,11 @@
     "at_simulator_stored"
   ],
   "recover": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -150,9 +176,11 @@
     "at_simulator_stored"
   ],
   "checkpoint": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -163,9 +191,11 @@
     "at_simulator_value"
   ],
   "invalid": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_named",
@@ -175,9 +205,11 @@
     "at_simulator_tree_in"
   ],
   "commands": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_content_size",
     "at_simulator_delete",
@@ -189,6 +221,7 @@
     "at_simulator_step"
   ],
   "events": [
+    "at_devices_message",
     "at_events_close",
     "at_events_filter",
     "at_events_filter_wait",
@@ -197,6 +230,7 @@
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_events",
@@ -207,9 +241,11 @@
     "at_simulator_value"
   ],
   "reinstall": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_install",
@@ -222,6 +258,7 @@
     "at_simulator_stored"
   ],
   "pure": [
+    "at_devices_message",
     "at_human_launch",
     "at_is_booted",
     "at_is_iphone",
@@ -234,6 +271,7 @@
     "at_remembered_path",
     "at_remembered_step",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_spawn_log_stream",
     "at_write_remembered"
@@ -243,9 +281,11 @@
     "at_leases_command"
   ],
   "created": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_create",
     "at_simulator_delete",
@@ -255,9 +295,11 @@
     "at_simulator_step"
   ],
   "start": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_adopt",
     "at_simulator_delete",
@@ -272,9 +314,11 @@
     "at_simulator_tree"
   ],
   "paths": [
+    "at_devices_message",
     "at_inventory_args",
     "at_pin",
     "at_simctl",
+    "at_simctl_output",
     "at_simctl_wait",
     "at_simulator_delete",
     "at_simulator_install",

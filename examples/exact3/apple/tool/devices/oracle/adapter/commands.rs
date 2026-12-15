@@ -78,7 +78,8 @@ impl Simulator {
         let path = self
             .documents(product)?
             .join(Self::checkpoint_name(name, 2)?);
-        fs::write(&path, b"").map_err(|e| format!("write {}: {e}", path.display()).into())
+        fs::write(&path, b"")
+            .map_err(|e| message(13, &[&path.display().to_string(), &e.to_string()]).into())
     }
 
     pub fn tree(&self, product: &Product, name: &str, pid: i32) -> Result<Value> {
@@ -104,7 +105,7 @@ impl Simulator {
                 return match job[4] {
                     0 => native_value(&bytes).map_err(Into::into),
                     1 => Err(Failure::finding(
-                        format!("PID {pid} wrote no {name} within 30 s; inspect its simulator log"),
+                        message(12, &[&pid.to_string(), name]),
                         SUITE,
                     )),
                     3 => Err(std::str::from_utf8(&error[..job[20] as usize])

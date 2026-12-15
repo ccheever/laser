@@ -1,7 +1,7 @@
 {
   "identity": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "tests": "30b4fc26e74a4d34dd52558e47cc2be9b9ad7cbb81381bafc1a17833a698c887",
+    "tests": "983eb4bad258928c5dfa6c365820a4ede6c3164c438cea805b5f071ee36ac104",
     "sources": {
       "interactive.lsrk": "5f6aac85eea18d790ee6b4d525dead096ec062031acecc0afcb0a3d39833323a",
       "common.lsrk": "00cffcf08806ce486830f163c82a328660d00d2a55138e711e39b7e6f1887fbe",
@@ -18,9 +18,10 @@
       "human.lsrk": "9e55c950628237391a64f09b9bf54e87e25fec2d1ecb2a137aa16a30d9dd7aaa",
       "tree.lsrk": "3048148d7239037369139fd1d0960ad4a3e42f3dc24b5783d0e83861e5765bb6",
       "storage.lsrk": "3df6e7b5b4f747485d7533fdbe7872581babca5ed78483ce07a7408fb421aa5d",
-      "native.lsrk": "d9017ce567e469f5c959d283d72d30a7657d1d569872c45e14193f385981957f"
+      "native.lsrk": "d9017ce567e469f5c959d283d72d30a7657d1d569872c45e14193f385981957f",
+      "diagnostics.lsrk": "31f796b85596752b93cf002bf3290448e8a1d01c7b42254ca77e4973cf4d9ec0"
     },
-    "joined": "d2e6c8041ef708b0298b89d55f32daea9efd00ceafbc51956dceea4744091f88"
+    "joined": "c39e9662875e336122e6f83f54a703f71e2e73b60e0e2a4415c41e9785422307"
   },
   "origins": {
     "interactive.lsrk": {
@@ -86,6 +87,10 @@
     "native.lsrk": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "tests": "30b4fc26e74a4d34dd52558e47cc2be9b9ad7cbb81381bafc1a17833a698c887"
+    },
+    "diagnostics.lsrk": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tests": "983eb4bad258928c5dfa6c365820a4ede6c3164c438cea805b5f071ee36ac104"
     }
   },
   "results": {
@@ -695,6 +700,44 @@
         "became": "false",
         "result": "refused",
         "source": "if op==5: return at_devices_args(pattern: b\"devices://device/open?id=\\x01\\x00\", a: id, b: b\"\", c: b\"\", e: b\"\", edit d:)"
+      }
+    ],
+    "diagnostics.lsrk": [
+      {
+        "file": "diagnostics.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if p==0: start=i"
+      },
+      {
+        "file": "diagnostics.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==0: return at_devices_args(pattern: b\"simctl \\x01 refused (\\x02):\\n\\x03\\n\\x04\", a:, b:, c:, e:, edit d:)"
+      },
+      {
+        "file": "diagnostics.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==7: return at_devices_args(pattern: b\"cannot start simctl \\x01: \\x02; check Xcode\", a:, b:, c:, e:, edit d:)"
+      },
+      {
+        "file": "diagnostics.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "tag==14",
+        "became": "true",
+        "result": "refused",
+        "source": "if tag==14: return at_devices_args(pattern: b\"EXACT_TEST_BOOTED_SIMULATOR: \\x01\", a:, b:, c:, e:, edit d:)"
       }
     ]
   }

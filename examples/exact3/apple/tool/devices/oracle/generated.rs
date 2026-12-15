@@ -237,7 +237,17 @@ fn main() {
             "{files:?}"
         );
         let mut memory = format!("\\n {value}\\t").into_bytes();
+        memory.extend_from_slice(&x.to_le_bytes());
         memory.push(byte);
+        for trim in [true, false] {
+            let n = k::at_simctl_output(&memory, trim, &mut out).unwrap();
+            let text = String::from_utf8_lossy(&memory);
+            assert_eq!(
+                &out[..n as usize],
+                if trim { text.trim() } else { &text }.as_bytes(),
+                "{memory:?} trim {trim}"
+            );
+        }
         let n = k::at_read_remembered(&memory, &mut out).unwrap();
         assert_eq!(
             (n != 0).then(|| std::str::from_utf8(&out[..n as usize]).unwrap()),
@@ -323,6 +333,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered"]})
+        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output"]})
     );
 }

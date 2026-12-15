@@ -197,5 +197,5 @@ pub fn spawn_log_stream(udid: &str, pid: Option<u32>) -> Result<Child> {
         .stdout(Stdio::from(std::io::stderr()))
         .stderr(Stdio::inherit())
         .spawn()
-        .map_err(|e| Failure::environment(format!("cannot start simulator log stream: {e}")))
+        .map_err(|e| Failure::environment(simulator::message(15, &[&e.to_string()])))
 }
