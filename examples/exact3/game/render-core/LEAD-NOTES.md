@@ -35,3 +35,9 @@ No additional group directories or requests were present. Math and
 manifest were refreshed. The joined math subset supplies gm_admitted
 and gm_pose_lerp, including their dependencies. Do not duplicate
 those declarations in a group.
+
+## Integration at ff3c572c6
+
+The GPU device provider changed lifecycle, recorder and wire. The
+vendored copies are current. No group requests or new group directories
+had reached the integration branch at this merge.

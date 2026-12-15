@@ -28,4 +28,4 @@ for name in names:
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
     (Path(d)/'tests.lsrk').write_text(src+suite[len(reference):])
     subprocess.run([os.environ['LASER'],'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm'],cwd=d,check=True)
-    subprocess.run(['node',root/'oracle/schedule/wasm.js'],cwd=d,check=True)
+    subprocess.run(['node',root/('storage/oracle/wasm.js' if group=='storage' else 'oracle/schedule/wasm.js')],cwd=d,check=True)
