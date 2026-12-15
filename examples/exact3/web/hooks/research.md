@@ -16,3 +16,11 @@ The added wrong-name case kills the mutation. All 31 cases passed across
 three arms. See baseline.txt for paired samples and combined process RSS
 from a repeat. The full Cargo build is separate. These vectors use the
 unmodified emission module and original replace_once body in isolation.
+
+## Recheck of the checkpoint
+
+[observed] The merged checkpoint had 222 cases, including cold and boot
+writers. All passed on three arms on the new compiler, with 648 approvals
+and 91 residual checks in the production build. The shared writer was
+unreachable. Its byte equality still needs independent measurement.
+The same visit workload remains the baseline before extending activation.
