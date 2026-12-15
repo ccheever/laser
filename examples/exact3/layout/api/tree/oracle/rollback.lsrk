@@ -244,6 +244,7 @@ fn la_tree_fixture_restyle(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice
 	if not la_tree_leaf_edit(edit m:, edit h:, key: image.node, leaf:, edit crossed: c, local: false): return 2
 	let before=la_tree_fixture_dump(m:, h:, edit dst:)
 	if before==0: return 3
+	if la_layout_tree_hints(m:, node: label.node).unproven_natural_height!=1: return 14
 	var relative=la_tree_fixture_width(0)
 	var host=relative.host
 	host.size=LaLengthPair(first: host.size.first, second: host.size.first)

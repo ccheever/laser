@@ -130,13 +130,27 @@ def check():
                   ("if rule==4: return class!=1", "if rule==4: return false"),
                   ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
                   ("if refusal!=0: return refusal","if refusal!=0: return 0")])
+    extra={
+        "m[16]=m[16]+%1":("m[16]=m[16]+%2","dimension_reads"),
+        "m[10]=m[10]+1":("m[10]=m[10]+2","vertical_path"),
+        "if t.properties.present: hints.unproven_natural_height":("if false: hints.unproven_natural_height","restyle"),
+        "let after=count-old+fresh":("let after=count-old+fresh+1","vertical_path"),
+        "dst[2]=end-start":("dst[2]=0","order_16"),
+        "return (e.px*64.0+":("return (e.px*32.0+",r"length_\d+"),
+        "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
+    }
+    # The property contribution is observed independently of the flag bits.
+    seeds.extend((a,entry[0]) for a,entry in extra.items())
+    evidence["seeds"]=[a for a,_ in seeds]
     for a,b in seeds:
         assert replay.count(a)==1,(a,replay.count(a))
         print("Mutating",a,flush=True)
         import re
         # Run the relevant witnesses against each mutant, retaining the full clean suite above.
         focused=re.sub(r"pub fn test_la_tree_order_(129|257|128|64)\(",r"fn la_tree_trim_\1(",replay)
-        if a.startswith("bit=") or "snap." in a:
+        if a in extra:
+            keep=extra[a][1]
+        elif a.startswith("bit=") or "snap." in a:
             keep=r"rollback_one"
         elif a in [x for x,y in seeds[:4]]:
             keep=r"(scan_\d+|render_\d+|new|measured)"
@@ -145,6 +159,7 @@ def check():
         else:
             keep="trace"
         focused=re.sub(r"pub fn test_la_tree_("+r"(?!"+keep+r"\().+?)\(",r"fn la_tree_unused_\1(",focused)
+        assert "pub fn test_la_" in focused, a
         (out/"mutant.lsrk").write_text(focused.replace(a,b))
         m=json.loads(run(laser,"test","mutant.lsrk","--json",fail=True))
         assert m["failed"]>0
@@ -152,7 +167,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

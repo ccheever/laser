@@ -77,7 +77,6 @@ def projected(src):
                         ("turn","SimpleTree::turn(self)"),("touch_local","SimpleTree::touch_local(self,node)")]:
         s=ws.method(s,method,body=body,start=start)
     p.write_text(s)
-    p=src/"style/admission.rs"
     p=src/"style/order.rs"
     tests=p.read_text().split("#[cfg(test)]\nmod tests",1)[1]
     p.write_text((here/"oracle/adapter/order.rs").read_text()+"\n#[cfg(test)]\nmod tests"+tests)
