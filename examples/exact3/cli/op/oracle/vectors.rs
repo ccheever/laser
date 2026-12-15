@@ -196,6 +196,18 @@ fn main() {
         json_text(&e).unwrap(),
     );
     let mut req = request(1);
+    req.flags.insert("\x08\"", true);
+    req.flags.insert("x", true);
+    emit(1, false, pack(&req), "", json_text(&req.input()).unwrap());
+    for key in ["\x08\"", "x"] {
+        emit(
+            2,
+            false,
+            pack(&req),
+            key,
+            json_text(&req.flag(key)).unwrap(),
+        );
+    }
     req.args.insert("z", Some(Arg::Path("/absolute".into())));
     emit(
         5,

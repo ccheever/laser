@@ -1,0 +1,65 @@
+# Physics core observations
+
+The baseline is 500,000 scratch charges with the same bounded counts,
+successes and capacity refusals. Alternate order for eight pairs and
+compare elapsed nanoseconds after round zero, including conversion of
+the return value to status and size. Both functions use one scalar
+result slot and allocate no heap. Process peak RSS includes both loops
+and startup. This comparison cannot establish shipping parity.
+
+The reference harness extracts the overflow test from the pinned source.
+An explicit division guard in K gives overflow priority over capacity.
+After that guard the product and addition fit. This also avoids a missing
+Wasm wide multiplication helper. See the lane blocker log. Lean retains
+runtime checks. The vectors check the refusal slot as well as the code.
+
+The first timing run gave 806,542 ns median Rust and 1,107,042 ns K
+over seven measured pairs. Peak process RSS was 1,998,848 bytes.
+The call boundary and conversion are part of the K time.
+
+## Arithmetic
+
+The harness redirects calls made by the pinned arithmetic tests to
+recording functions over the unmodified crate. It preserves the panic
+assertions and encodes panic as status 8. Additional rotation, tangent,
+joint, gravity and support cases check full result words. The adapter
+converts the same argument and result fields. The host supplies two
+black-box operands for the subnormal environment probe. No allocator is
+needed. LLP 0041.001's named constants led to native promotion in this
+expression. Locals restored agreement without relaxing a bit check.
+The first Wasm suite also failed the Lean cutpoint check at pc_vector.
+Naming the loop bounds before the loops fixed it.
+
+Vendor files are unchanged copies of game/{math,core,data,collide,spatial}
+at Laser 310118cac0. The join selects only reachable math functions.
+The current record import cannot express the private floating point
+records or function signatures across this join. No alternate math types
+are defined. No host arithmetic fallback is used.
+
+## Admission and integration
+
+All 16 Limits fields and 12 PhysicsConfig fields cross as words. K checks
+each in the same order, including the nonfinite coefficient case and
+overflow before a capacity charge. The vectors observe the field, the
+inclusive frequency bound, counts and limits. Rust retains its Data
+derives, enum declarations and label formatting. The initial integration
+failed with E0463 in tests/state.rs until the generated bridge directory
+was added to the dependency search path. Core passed 37 tests, including
+the negative compilation case. The two physics-sources cases exercise
+slots and a negative import. Neither proves a full simulation.
+
+## Four-lane arithmetic
+
+The full special-value table and all numeric second operands reach K,
+including the seeded choices that retain a NaN. Comparing raw words
+also checks the selected zero sign. The adapter obtains closure results
+in lane order. Its arrays and trait methods are still Rust declarations.
+No heap is used. 1,121 vectors passed in total and 23 mutations were
+rejected. The architecture harness samples each tick immediately after
+step, including each altered-frequency run. All 600 hashes per dimension
+matched. These traces only replace the adapted operations.
+
+The additional 2D Rust suite reported a pinned fixture disagreement
+in raw_worlds_continue_as_the_earlier_tree_stepped_them. Both the stock
+build and the adapter returned Invalid("reserved_body_flags") for
+resting reserved [0, 1] where the file starts with 857c737db5c9ef56.

@@ -1,0 +1,3 @@
+pub fn test_plan_push() -> bool:
+	var cells: Arena[u64]=arena_new(1)
+	return not cells.push(0)

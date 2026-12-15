@@ -1,0 +1,23 @@
+fn llp_lower(x: u8) -> u8:
+	if x>=65 and x<=90: return x+32
+	return x
+
+@export_abi
+pub fn llp_count(s, q: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+	if q.len==0: return 0
+	var i: u32=0
+	var n: u32=0
+	while i<=s.len:
+		if q.len>s.len-i: break
+		var j: u32=0
+		while j<q.len:
+			if llp_lower(s[i+j])!=llp_lower(q[j]): break
+			j+=1
+		if j==q.len:
+			n+=1
+			i+=j
+		else:
+			i+=1
+	return n
