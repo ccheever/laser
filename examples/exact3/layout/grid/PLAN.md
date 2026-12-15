@@ -84,7 +84,7 @@ Use LaRefusal for solver errors. The table names the exchange values.
 | support (lead) | simple_inline/support, tests/grid_solver/empty_baseline.rs | geometry | GdPrebuilt and GdChildFragments guard operations, GdColPlace parsing, GdPlacedGridItem, edge/min/intrinsic helpers, empty and leaf solve, pool reset on GdFrame. |
 | lane_updates (lead) | lanes/incremental | lanes, support | gd_try_answer_cold_grid_lanes returns GdColdResult. Read LaLanesRecord, stage checkpoints, observations and child replacements, publish after a complete append, patch or cold solve. |
 | [patch](patch/README.md) (lead) | simple_inline/patch_env, simple_inline/patch, tests/grid_solver/incremental_patch.rs | geometry, tracks, sizing, support | GdCell placement, gd_try_patch_prev_grid returns GdColdResult. Own validation, dense/sparse patch and rollback. |
-| simple (lead) | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
+| [simple](simple/README.md) (lead) | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
 | frame | lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. |
 
 The repeat count case consumes place but no solver depends on names. The
@@ -125,21 +125,3 @@ a leaf. Supply concrete traces in each directory for combined tests.
   or refusal. Only a completed answer transfers one root hold to the job.
   Never replace the previous publication on a failed step. Recheck rollback,
   retry and one-credit schedules with the real arena before integration.
-
-## Simple inline solver
-
-The lead reserved simple in 319e54eca. The question belongs to the
-job. Each run takes its own observation mark, prebuilt guard and
-provisional child list. A nested repair has its own mark. A declined
-repair can continue into sparse placement. A declined or refused
-outer run restores the original mark. Only the accepted layout
-transfers the root and publishes its observation serial.
-
-| Rust operation | K interface | State |
-|---|---|---|
-| try_answer_cold_grid | gd_try_answer_cold_grid | K selects rollback or transfer from the terminal result. |
-| try_answer_cold_grid_inner | gd_simple_begin, gd_simple_step | K owns phase, admission, patch fallback, transient decline, child requests and credit. |
-| Column and row initialization | gd_simple_track, gd_simple_bound | K checks track kinds and contributions. The sizing group finalizes each axis. |
-| Sparse scan | gd_simple_child, gd_simple_place | K orders visible children and assigns cells in one pass. |
-| Measurement and final layout | gd_simple_probe, gd_simple_final | K selects reuse, previous, cache or solve. The API keeps typed spaces, fragments and leaf memos. |
-| Publication | gd_simple_place_child, gd_simple_finish | K reduces proof, baselines, scroll span and observations. Each successful transfer consumes a hold. |
