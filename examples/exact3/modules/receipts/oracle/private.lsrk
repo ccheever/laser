@@ -54,3 +54,24 @@ pub fn test_rc_wire_guards() -> bool:
   if rc_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)!=RC_FULL: return false
   if rc_begin(4294967292)!=RC_FULL: return false
   return rc_size(RC_FULL)==-1
+
+pub fn test_rc_lookup_capacity() -> bool:
+  var buf: FixedArray[u8, 544]=fixed_new()
+  var dst: FixedArray[u8, 224]=fixed_new()
+  if rc_key(s: b"", at: 0, edit buf: dst.as_mut_slice(), mark: 0)!=RC_FULL: return false
+  var n=rc_put(edit dst: buf.as_mut_slice(), p: 0, value: b"1")
+  n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+  for i in 0..<8:
+    n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"S")
+    for j in 0..<8:
+      n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"x")
+  let start=n
+  n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"R")
+  for i in 0..<9:
+    n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"y")
+  let cell=n
+  n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"C")
+  for i in 0..<5:
+    n=rc_put(edit dst: buf.as_mut_slice(), p: n, value: b"z")
+  if rc_support(s: buf.as_slice().take(n), start:, cell:, edit buf: dst.as_mut_slice().take_mut(52))!=n: return false
+  return rc_run(op: 2, s: buf.as_slice().take(n), edit dst: dst.as_mut_slice())==-1

@@ -146,3 +146,45 @@ pub fn test_oa_base64_capacity() -> bool:
   if oa_base64url_decode(s: b"YQ", edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
   if oa_base64url_decode(s: b"Y?", edit dst: buf.as_mut_slice().take_mut(0))!=-2: return false
   return oa_base64url_decode(s: b"YQ", edit dst: buf.as_mut_slice().take_mut(1))==1 and buf[0]==97
+
+pub fn test_oa_remove_and_read() -> bool:
+  let pair=b"\x01\x00\x00\x00x\x01\x00\x00\x00y"
+  var dst: FixedArray[u8, 20]=fixed_new()
+  if oa_table(op: 1, old: pair, key: b"x", value: b"", edit dst: dst.as_mut_slice())!=0: return false
+  if oa_table(op: 1, old: pair, key: b"z", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+  if oa_table(op: 2, old: pair, key: b"z", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+  if oa_table(op: 6, old: b"", key: b"", value: b"", edit dst: dst.as_mut_slice())!=-3: return false
+  if oa_table(op: 9, old: pair, key: b"", value: b"", edit dst: dst.as_mut_slice())!=5 or dst[4]!=121: return false
+  if oa_table(op: 3, old: pair, key: b"", value: b"", edit dst: dst.as_mut_slice())!=5 or dst[4]!=120: return false
+  for i in 1..<10:
+    if oa_table(op: 0, old: pair.take(i), key: b"", value: b"", edit dst: dst.as_mut_slice())!=-2: return false
+  return oa_table(op: 8, old: b"\xff", key: b"", value: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_oa_record_limits() -> bool:
+  if oa_valid(b"\x02\x00\x00\x00x") or oa_valid(b"\x01\x00\x00\x00\xff"): return false
+  var dst: FixedArray[u8, 8]=fixed_new()
+  if oa_append(edit dst: dst.as_mut_slice(), p: 8, value: b"")!=8: return false
+  if oa_append(edit dst: dst.as_mut_slice(), p: 8, value: b"x")!=OA_FULL: return false
+  if oa_append(edit dst: dst.as_mut_slice(), p: 9, value: b"")!=OA_FULL: return false
+  if oa_end(edit dst: dst.as_mut_slice(), mark: 4, p: 8)!=8: return false
+  if oa_end(edit dst: dst.as_mut_slice(), mark: 4, p: 7)!=OA_FULL: return false
+  if oa_end(edit dst: dst.as_mut_slice(), mark: 1, p: 9)!=OA_FULL: return false
+  if oa_end(edit dst: dst.as_mut_slice(), mark: 2, p: 1)!=OA_FULL: return false
+  if oa_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)!=OA_FULL: return false
+  if oa_begin(4294967292)!=OA_FULL: return false
+  return oa_size(OA_FULL)==-1
+
+pub fn test_oa_callback_order() -> bool:
+  if oa_callback(known: false, required: true, supplied: false, expected: b"a", actual: b"", code: b"")!=1: return false
+  if oa_callback(known: true, required: true, supplied: false, expected: b"a", actual: b"", code: b"")!=2: return false
+  if oa_callback(known: true, required: true, supplied: true, expected: b"a", actual: b"a", code: b"")!=3: return false
+  return oa_callback(known: true, required: false, supplied: false, expected: b"", actual: b"", code: b"a")==0
+
+pub fn test_oa_form_limits() -> bool:
+  var dst: FixedArray[u8, 32]=fixed_new()
+  var words: FixedArray[u64, 3]=fixed_new()
+  if oa_number(edit dst: dst.as_mut_slice(), p: 32, n: 1)!=OA_FULL: return false
+  if oa_pending(state: b"\xff", verifier: b"", challenge: b"", url: b"", nonce: b"", present: false, edit dst: dst.as_mut_slice())!=-2: return false
+  if oa_pending(state: b"", verifier: b"", challenge: b"", url: b"\xff", nonce: b"", present: false, edit dst: dst.as_mut_slice())!=-2: return false
+  if oa_tokens(edit state: words.as_mut_slice(), access: b"", refresh: b"", identity: b"", flags: 4, expires: 0, checked: true, edit dst: dst.as_mut_slice())!=-2: return false
+  return oa_tokens(edit state: words.as_mut_slice().take_mut(2), access: b"", refresh: b"", identity: b"", flags: 0, expires: 0, checked: true, edit dst: dst.as_mut_slice().take_mut(0))==-2
