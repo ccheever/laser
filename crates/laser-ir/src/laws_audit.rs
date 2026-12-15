@@ -162,11 +162,15 @@ pub(crate) fn check_expr_reads(
     diags: &mut Vec<Diagnostic>,
 ) {
     match expr {
-        PureExpr::SliceLen { slice: lid, span: sp }
-        | PureExpr::ContainerLen { container: lid, span: sp } => {
-            crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
+        PureExpr::SliceLen {
+            slice: lid,
+            span: sp,
         }
-        PureExpr::Local(lid, _, sp) => {
+        | PureExpr::ContainerLen {
+            container: lid,
+            span: sp,
+        }
+        | PureExpr::Local(lid, _, sp) => {
             crate::moves::check_live(f, defs, *lid, *sp, live_linear, live_affine, diags);
             check_lock_conflict(
                 f,

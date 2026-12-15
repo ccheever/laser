@@ -266,6 +266,24 @@ impl<'a> CEmitter<'a> {
                         dst.0, slice.0
                     );
                 }
+                IrStmt::ArenaAsSlice {
+                    dst,
+                    arena,
+                    writable,
+                    ..
+                } => {
+                    let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
+                    let base = if *writable {
+                        "laser_arena_buf"
+                    } else {
+                        "laser_arena_buf_const"
+                    };
+                    let _ = writeln!(
+                        self.c,
+                        "{pad}l_{} = ({dty}){{ {base}(&l_{}), l_{}.len }};",
+                        dst.0, arena.0, arena.0
+                    );
+                }
                 IrStmt::FixedAsSlice { dst, array, .. } => {
                     let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
                     let len = match f.locals[array.0 as usize].ty {

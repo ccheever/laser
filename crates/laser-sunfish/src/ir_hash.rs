@@ -136,6 +136,14 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             hash_pure_canonical(len, out);
             out.push_str(");");
         }
+        IrStmt::ArenaAsSlice {
+            dst,
+            arena,
+            writable,
+            ..
+        } => {
+            let _ = write!(out, "aas(l{},l{},w={writable});", dst.0, arena.0);
+        }
         IrStmt::FixedAsSlice {
             dst,
             array,

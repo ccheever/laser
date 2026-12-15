@@ -296,6 +296,9 @@ pub(crate) fn check_stmts(
         match stmt {
             IrStmt::Let { dst, value, span } => {
                 transfer(f, defs, value, locks, live_linear, live_affine, diags);
+                if let PureExpr::SliceLen { slice, .. } = value {
+                    release_temp_view(f, *slice, locks);
+                }
                 let l = &f.locals[dst.0 as usize];
                 // A RowEdit is only valid as the original exclusive parameter.
                 if matches!(l.ty, Ty::RowEdit(_)) {
@@ -379,6 +382,44 @@ pub(crate) fn check_stmts(
                 let lock = ActiveLock {
                     view: Some(*dst),
                     root: *slice,
+                    field: None,
+                    kind: if *writable {
+                        LockKind::Exclusive
+                    } else {
+                        LockKind::Shared
+                    },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+            }
+            // @ref LLP 0041.007#scope — a loan prevents even a move of
+            // the inline buffer. Reborrows keep this root lock alive.
+            IrStmt::ArenaAsSlice {
+                dst,
+                arena,
+                writable,
+                span,
+            } => {
+                let owner = &f.locals[arena.0 as usize];
+                check_live(f, defs, *arena, *span, live_linear, live_affine, diags);
+                if owner.is_param || owner.is_temp || (*writable && !owner.is_mut) {
+                    diags.push(Diagnostic {
+                        code: "LSR1003",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: if *writable {
+                            "as_mut_slice requires a local var of type Arena[u8]"
+                        } else {
+                            "as_slice requires a local owner of type Arena[u8]"
+                        }
+                        .into(),
+                        hint: None,
+                    });
+                }
+                let lock = ActiveLock {
+                    view: Some(*dst),
+                    root: *arena,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
                     span: *span,
@@ -509,6 +550,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks);
             }
             IrStmt::SliceStore {
                 slice,
@@ -531,6 +573,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks);
             }
             IrStmt::SliceEqAt {
                 slice, index, span, ..

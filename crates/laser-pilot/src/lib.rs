@@ -489,6 +489,24 @@ impl<'a> PilotState<'a> {
                     }
                     env[dst.0 as usize] = value;
                 }
+                IrStmt::ArenaAsSlice {
+                    dst,
+                    arena,
+                    writable,
+                    ..
+                } => {
+                    let bytes = env[arena.0 as usize].arena_bytes()?;
+                    let len = bytes.len();
+                    if self.is_tracked_len(f, *dst) && !self.is_tracked_len(f, *arena) {
+                        self.record_int(len as i128);
+                    }
+                    env[dst.0 as usize] = Val::Bytes(bytes);
+                    if *writable {
+                        aliases.insert(*dst, (*arena, 0, len));
+                    } else {
+                        aliases.remove(dst);
+                    }
+                }
                 IrStmt::FixedAsSlice {
                     dst,
                     array,

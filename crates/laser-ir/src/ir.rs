@@ -269,6 +269,13 @@ pub enum IrStmt {
         site_id: u32,
         span: Span,
     },
+    /// @ref LLP 0041.007#scope — loan of the current initialized byte prefix.
+    ArenaAsSlice {
+        dst: LocalId,
+        arena: LocalId,
+        writable: bool,
+        span: Span,
+    },
     /// `dst = fixed_arr.as_slice()` / `fixed_arr.as_mut_slice()`: zero-check lexical view (`dst.len == N`).
     FixedAsSlice {
         dst: LocalId,

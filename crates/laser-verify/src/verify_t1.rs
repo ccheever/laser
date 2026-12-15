@@ -546,6 +546,20 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
+                    self.record_line(*span, oct);
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        oct.forget(dlv);
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            oct.add_range(dlv, 0, u32::MAX as i128);
+                        }
+                    }
+                }
                 IrStmt::FixedAsSlice { dst, array, span, .. } => {
                     self.record_line(*span, oct);
                     if let (Ty::FixedArray { len, .. }, Some(&dlv)) =

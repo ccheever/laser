@@ -127,6 +127,23 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         });
                         return PureExpr::Local(dst, rty, span);
                     }
+                    (Ty::ArenaScalar(ScalarTy::U8), "as_slice" | "as_mut_slice")
+                        if self.elab.k_imports =>
+                    {
+                        let writable = field == "as_mut_slice";
+                        let ty = Ty::Slice {
+                            elem: ScalarTy::U8,
+                            writable,
+                        };
+                        let dst = self.fresh_tmp(ty, span);
+                        out.push(IrStmt::ArenaAsSlice {
+                            dst,
+                            arena: blid,
+                            writable,
+                            span,
+                        });
+                        return PureExpr::Local(dst, ty, span);
+                    }
                     (Ty::FixedArray { elem, .. }, "as_slice" | "as_mut_slice") => {
                         let req_mut = field == "as_mut_slice";
                         let rty = Ty::Slice {
@@ -175,14 +192,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Scalar(elem), span);
                     }
                     (Ty::FixedArray { elem, .. }, "set") => {
-                        let idx = args
+                        let mut idx = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(elem), span });
+                        self.sequence_before([&mut idx], boundary, out);
                         // @ref LLP 0033#1-summary — a byte table index has the same
                         // unsigned value in Pilot and C. Retain the u8 local so
                         // the checker sees its range at both read and write.
@@ -241,7 +260,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         let index = self.lower_expr_to_pure(&args[0].value, Some(u32_ty), out);
                         let index = self.check_type(index, u32_ty);
                         if write {
+                            let mut index = index;
+                            let boundary = out.len();
                             let value = self.lower_expr_to_pure(&args[1].value, Some(row), out);
+                            self.sequence_before([&mut index], boundary, out);
                             let value = self.check_type(value, row);
                             out.push(IrStmt::SliceStore {
                                 slice: blid, index, value, unchecked: false, site_id: 0, span,
@@ -281,14 +303,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         if !writable {
                             self.elab.err("LSR1003", span, "cannot `.set(...)` on read-only `in Slice`", None);
                         }
-                        let idx = args
+                        let mut idx = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(elem), span });
+                        self.sequence_before([&mut idx], boundary, out);
                         let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
                         let val = self.check_type(val, Ty::Scalar(elem));
                         out.push(IrStmt::SliceStore {
@@ -400,14 +424,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                 Some("Only Copy scalars, Copy records, and handles can be bulk-filled.".into()),
                             );
                         }
-                        let cnt = args
+                        let mut cnt = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(elem_ty), out))
                             .unwrap_or(PureExpr::Hole { expected: elem_ty, span });
+                        self.sequence_before([&mut cnt], boundary, out);
                         let dst = self.fresh_tmp(Ty::Scalar(ScalarTy::Bool), span);
                         let cnt = self.check_type(cnt, Ty::Scalar(ScalarTy::U32));
                         let val = self.check_type(val, elem_ty);
@@ -468,14 +494,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Scalar(sc), span);
                     }
                     (Ty::Arena(rid), "set") => {
-                        let idx = args
+                        let mut idx = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        self.sequence_before([&mut idx], boundary, out);
                         let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
                         let val = self.check_type(val, Ty::Record(rid));
                         out.push(IrStmt::ArenaSet {
@@ -489,14 +517,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Bool(true, span);
                     }
                     (Ty::ArenaScalar(sc), "set") => {
-                        let idx = args
+                        let mut idx = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(sc)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(sc), span });
+                        self.sequence_before([&mut idx], boundary, out);
                         let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
                         let val = self.check_type(val, Ty::Scalar(sc));
                         out.push(IrStmt::ArenaSet {
@@ -541,14 +571,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Handle(rid), span);
                     }
                     (Ty::ArenaHandle(rid), "set") => {
-                        let idx = args
+                        let mut idx = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        self.sequence_before([&mut idx], boundary, out);
                         let idx = self.check_type(idx, Ty::Scalar(ScalarTy::U32));
                         let val = self.check_type(val, Ty::Handle(rid));
                         out.push(IrStmt::ArenaSet {
@@ -591,14 +623,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         return PureExpr::Local(dst, Ty::Record(rid), span);
                     }
                     (Ty::Pool(rid), "set" | "update") => {
-                        let h = args
+                        let mut h = args
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Handle(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Handle(rid), span });
+                        let boundary = out.len();
                         let val = args
                             .get(1)
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Record(rid)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Record(rid), span });
+                        self.sequence_before([&mut h], boundary, out);
                         let h = self.check_type(h, Ty::Handle(rid));
                         let val = self.check_type(val, Ty::Record(rid));
                         out.push(IrStmt::PoolUpdate {
@@ -690,7 +724,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 for (i, a) in args.iter().enumerate() {
                     let exp = sig_params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| sig_params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                    let boundary = out.len();
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    self.sequence_before(
+                        cargs
+                            .iter_mut()
+                            .filter_map(|(mode, value)| (*mode == ParamMode::In).then_some(value)),
+                        boundary,
+                        out,
+                    );
                     let pe = self.check_arg(pe, name, sig_params.get(i));
                     cargs.push((mode, pe));
                 }
@@ -955,8 +997,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 return PureExpr::Local(dst, vty, span);
             }
             if name == "v128_or" && args.len() == 2 {
-                let a = self.lower_expr_to_pure(&args[0].value, Some(Ty::V128U8), out);
+                let mut a = self.lower_expr_to_pure(&args[0].value, Some(Ty::V128U8), out);
+                let boundary = out.len();
                 let b = self.lower_expr_to_pure(&args[1].value, Some(Ty::V128U8), out);
+                self.sequence_before([&mut a], boundary, out);
                 let dst = self.fresh_tmp(Ty::V128U8, span);
                 out.push(IrStmt::V128Or {
                     dst,
@@ -992,8 +1036,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             if name == "cage_store_barrier" && args.len() == 3 {
                 let cage = self.lower_expr_to_pure(&args[0].value, Some(Ty::Cage), out);
-                let off = self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let mut off =
+                    self.lower_expr_to_pure(&args[1].value, Some(Ty::Scalar(ScalarTy::U32)), out);
+                let boundary = out.len();
                 let val = self.lower_expr_to_pure(&args[2].value, Some(Ty::Scalar(ScalarTy::U64)), out);
+                self.sequence_before([&mut off], boundary, out);
                 let clid = match cage {
                     PureExpr::Local(l, _, _) => l,
                     _ => LocalId(0),
@@ -1033,7 +1080,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 for (i, a) in args.iter().enumerate() {
                     let exp = imp.params.get(i).map(|p| p.2);
                     let mode = a.mode.or_else(|| imp.params.get(i).map(|p| p.1)).unwrap_or(ParamMode::In);
+                    let boundary = out.len();
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    self.sequence_before(
+                        cargs
+                            .iter_mut()
+                            .filter_map(|(mode, value)| (*mode == ParamMode::In).then_some(value)),
+                        boundary,
+                        out,
+                    );
                     let pe = self.check_arg(pe, name, imp.params.get(i));
                     cargs.push((mode, pe));
                 }
@@ -1089,7 +1144,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         }
                     }
                     let exp = spec.params.get(i).copied();
+                    let boundary = out.len();
                     let pe = self.lower_expr_to_pure(&a.value, exp, out);
+                    self.sequence_before(
+                        cargs
+                            .iter_mut()
+                            .filter_map(|(mode, value)| (*mode == ParamMode::In).then_some(value)),
+                        boundary,
+                        out,
+                    );
                     let pe = if let Some(ety) = exp {
                         self.check_type(pe, ety)
                     } else {
@@ -1173,7 +1236,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
 fn method_arity(receiver: Ty, field: &str) -> Option<usize> {
     use Ty::*;
     match (receiver, field) {
-        (FixedArray { .. }, "as_slice" | "as_mut_slice")
+        (FixedArray { .. } | ArenaScalar(ScalarTy::U8), "as_slice" | "as_mut_slice")
         | (Arena(_) | ArenaScalar(_) | ArenaHandle(_), "clear" | "pop") => Some(0),
         (Slice { .. }, "tail" | "tail_mut" | "take" | "take_mut")
         | (Slice { .. } | FixedArray { .. } | SlabView(_), "at")

@@ -850,7 +850,7 @@ fn collect_read_locals_stmts(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) {
                 out.insert(*slice);
                 collect_read_locals_expr(len, out);
             }
-            IrStmt::FixedAsSlice { array, .. } => {
+            IrStmt::ArenaAsSlice { arena: array, .. } | IrStmt::FixedAsSlice { array, .. } => {
                 out.insert(*array);
             }
             IrStmt::V128Or { lhs, rhs, .. } => {

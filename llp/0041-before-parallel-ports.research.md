@@ -624,3 +624,21 @@ ordinary read parameters and initialized edit parameters on nested
 numeric records. The other parts of request 18 concern fixed arrays
 and larger scratch. The layout measurement matched Rust, while small
 edits regressed. Keep the trial experimental.
+
+## Operand order
+
+[observed] Testing [arena byte loans](0041.007-arena-byte-loans.rfc.md)
+exposed an independent lowering error. With an empty arena, the call
+before(a.len, a.push(1)) passed 1 as the first argument on both native
+builds and Pilot. The [left-to-right evaluation rule](0001.002-fire-language.spec.md#15-determinism)
+requires 0. A later operand contributed statements to the enclosing
+block before a deferred read of the earlier operand.
+
+[observed] [K lowering](../crates/laser-ir/src/sequence.rs) now binds
+affected earlier copy values before such statements. Keep actual
+places for moves and edits. Cover calls, constructors, eager binary
+operators, indices and fill counts. A checked arithmetic expression
+can also trap before the later operand. The short-circuit path stays
+separate. [Tests](../crates/laser-cli/tests/outcomes/loans.rs) check
+the source answers on native, Pilot and Wasm. Agreement between these
+backends alone could not detect this bug.

@@ -359,6 +359,32 @@ impl<'a> FnWitnessBuilder<'a> {
                         }
                     }
                 }
+                // @ref LLP 0041.007#trial-revision — reacquire from the
+                // current length, never keep an earlier iteration's facts.
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            out.push(format!("(assign {dlv} u32 (var {slv} u32))"));
+                            let p = PureExpr::ContainerLen {
+                                container: *arena,
+                                span: *span,
+                            };
+                            *hyps = self.apply_assign_hyps(hyps, dlv, ScalarTy::U32, &p, tag);
+                            oct.forget(dlv);
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            self.emit_havoc_vars(
+                                &[(dlv, 0, u32::MAX as i128)],
+                                hyps,
+                                oct,
+                                &mut out,
+                            );
+                        }
+                    }
+                }
                 IrStmt::FixedAsSlice { dst, array, .. } => {
                     if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
                         (self.f.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))

@@ -399,9 +399,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge
                 );
                 let op_exp = if is_cmp { None } else { expected };
-                let (l, r) = self.binary_operands(*op, lhs, rhs, op_exp, |this, e, ty| {
+                let mut boundary = out.len();
+                let (mut l, r) = self.binary_operands(*op, lhs, rhs, op_exp, |this, e, ty| {
+                    boundary = out.len();
                     this.lower_expr_to_pure(e, ty, out)
                 });
+                // The only reversed pair has a literal on the left.
+                self.sequence_before([&mut l], boundary, out);
                 self.check_scalar_operands(*span, &[l.ty(), r.ty()]);
                 if *op == BinOp::Shr && matches!(l.ty(), Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
                     self.elab.err(
@@ -459,7 +463,23 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 match b.ty() {
                     Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) if field == "len" => {
                         if let PureExpr::Local(lid, _, _) = b {
-                            PureExpr::SliceLen { slice: lid, span: *span }
+                            let value = PureExpr::SliceLen {
+                                slice: lid,
+                                span: *span,
+                            };
+                            if self.elab.k_imports && self.locals[lid.0 as usize].is_temp {
+                                // Materialize the length before ending a temporary view.
+                                let ty = value.ty();
+                                let dst = self.fresh_tmp(ty, *span);
+                                out.push(IrStmt::Let {
+                                    dst,
+                                    value,
+                                    span: *span,
+                                });
+                                PureExpr::Local(dst, ty, *span)
+                            } else {
+                                value
+                            }
                         } else if let PureExpr::RomRef { len, .. } = b {
                             PureExpr::Int(len as i128, Ty::Scalar(ScalarTy::U32), *span)
                         } else {

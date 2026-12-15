@@ -42,6 +42,25 @@ impl SliceRef<'_> {
 }
 
 impl Val {
+    // @ref LLP 0041.007#trial-revision — convert the interpreter's
+    // boxed scalar representation only at the arena boundary.
+    pub(super) fn arena_bytes(&self) -> Result<Vec<u8>, PilotTrap> {
+        let Self::Arena { items, .. } = self else {
+            return Err(PilotTrap::Unsupported("expected a byte arena".into()));
+        };
+        items
+            .iter()
+            .map(|item| {
+                if let Val::Int(n) = item {
+                    if let Ok(b) = u8::try_from(*n) {
+                        return Ok(b);
+                    }
+                }
+                Err(PilotTrap::Unsupported("invalid byte in arena".into()))
+            })
+            .collect()
+    }
+
     pub(super) fn slice(&self) -> Option<SliceRef<'_>> {
         Some(match self {
             Self::Bytes(b) => SliceRef::Bytes(b),
@@ -158,6 +177,16 @@ pub(super) fn writeback(
         dst.make_owned();
         let at = offset + start;
         match (dst, src.slice()) {
+            (Val::Arena { items, .. }, Some(SliceRef::Bytes(cb)))
+                if offset == 0 && items.len() == len && cb.len() == len && start + n <= len =>
+            {
+                for (item, &b) in items[start..start + n]
+                    .iter_mut()
+                    .zip(&cb[start..start + n])
+                {
+                    *item = Val::Int(i128::from(b));
+                }
+            }
             (Val::Bytes(pb), Some(SliceRef::Bytes(cb)))
                 if offset + len <= pb.len() && cb.len() == len && start + n <= len =>
             {
