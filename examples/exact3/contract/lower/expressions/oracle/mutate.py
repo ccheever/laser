@@ -35,5 +35,34 @@ def sample(root,work,parts,prefix,tests):
     with (root/'mutation-survivors.tsv').open() as f:
         known=list(csv.DictReader(f,delimiter='\t'))
     key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
-    assert {key(r) for r in pending}=={key(r) for r in known if r['reason'].strip()},pending
+    assert {key(r) for r in pending}=={key(r) for r in known if r['file']!='shape_types.lsrk' and r['reason'].strip()},pending
     return results
+
+def shapes(root,work,tests):
+    """Default kmutate sample with just the production shape closure and its tests."""
+    import re
+    directory=work/'shapes'
+    directory.mkdir(exist_ok=True)
+    head=(root.parent/'vendor/base/text.lsrk').read_text().split('// Case data')[0].expandtabs(2)
+    head+='\nconst CL_NONE'+(root.parent/'foundation/bytes.lsrk').read_text().split('const CL_NONE')[1].split('// A failed append')[0]
+    (directory/'head').write_text(head)
+    part='shape_types.lsrk'
+    (directory/part).write_text((root/part).read_text())
+    tail=''.join(m.group() for m in re.finditer(r'(?ms)^(?:pub )?fn (\w+).*?(?=^(?:pub )?fn |\Z)',tests)
+                 if 'shape' in m[1] or m[1]=='cl_expressions_unpack')
+    assert 'test_cl_expressions_shape_0' in tail
+    (directory/'tail').write_text(tail)
+    replay='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; grep -hv "^from " head shape_types.lsrk tail > trial.lsrk && "$LASER" test trial.lsrk'
+    path=work/'shapes.tsv'
+    path.unlink(missing_ok=True)
+    proc=subprocess.run(['kmutate',part,'--root','.','--run',replay,'--out',str(path)],cwd=directory)
+    with path.open() as f:
+        rows=list(csv.DictReader(f,delimiter='\t'))
+    assert rows and all(r['result'] in ('SURVIVED','refused') for r in rows)
+    pending=[r for r in rows if r['result']=='SURVIVED']
+    assert proc.returncode==int(bool(pending))
+    with (root/'mutation-survivors.tsv').open() as f:
+        known=list(csv.DictReader(f,delimiter='\t'))
+    key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
+    assert {key(r) for r in pending}=={key(r) for r in known if r['file']==part and r['reason'].strip()},pending
+    return dict(sampled=len(rows),refused=len(rows)-len(pending))

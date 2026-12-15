@@ -88,15 +88,15 @@ fn shapes() {
     let s=Span::default();
     for event in [false,true] {
         for options in [false,true] {
-            for n in 0..=2 {
+            for n in 0..=3 {
                 let mut file=contract_syntax::parse("type R = { x: number }\ncomponent App\n  view\n    text \"ok\"\n").unwrap();
                 let fields=file.shapes[0].fields.clone();
-                file.shapes=["A","M__options","M__apple","M__android","N__apple","M__","M_apple","M__appleX","Z"]
+                file.shapes=["A","M__options","M__apple","M__android","N__apple","M__","M_apple","M__appleX","Z","N__options","M__applf","M_","M__optionsX","M__Options"]
                     .iter().map(|&name|ShapeDecl{name:name.into(),fields:vec![],span:s}).collect();
                 file.enums=["M__options","Result"].iter().map(|&name|EnumDecl{name:name.into(),variants:vec![],span:s}).collect();
                 file.modules=vec![ModuleDecl{name:"M".into(),declared:"M".into(),package:String::new(),
                     extension:String::new(),kind:if event {ModuleKind::Event} else {ModuleKind::Source},
-                    options:if options {fields} else {vec![]},words:["apple","android"].iter().take(n).map(|&p|
+                    options:if options {fields} else {vec![]},words:["apple","android",""].iter().take(n).map(|&p|
                         PlatformWords{platform:p.into(),package:String::new(),words:vec![]}).collect(),
                     answers:None,args:vec![],raised:String::new(),hold:0,budget:0,handler:None,live:false,
                     request:String::new(),sync:None,data_only:false,imported:false,view_only:false,

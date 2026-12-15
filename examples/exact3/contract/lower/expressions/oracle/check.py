@@ -9,6 +9,7 @@ from join import joined,library,import_records
 sys.path.pop(0)
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_expressions'
+if sys.argv[1:]==['shapes']: work=work/'focused'
 if sys.argv[1:]==['mutate']: work=work/'samples'
 if sys.argv[1:]==['bench']: work=work/'benchmark'
 if sys.argv[1:]==['replay']: work=work/'replay'
@@ -28,7 +29,7 @@ if sys.platform=='darwin' and not env.get('SDKROOT'):
                 env['SDKROOT']=str(candidate)
                 break
 mode=sys.argv[1:] or ['full']
-assert __debug__ and mode in [['full'],['harvest'],['bench'],['core'],['replay'],['mutate']]
+assert __debug__ and mode in [['full'],['harvest'],['bench'],['core'],['replay'],['shapes'],['mutate']]
 def run(name,*args,cwd=work):
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(name+'.log')).write_text(result.stdout)
@@ -105,14 +106,21 @@ def replay(data):
         counts[tag]=n+1
     return tests+'  return true\n',counts
 
+snapshot=max((root.parents[2]/'base/snapshot').glob('[0-9][0-9][0-9]'))
+modules=['fields','text','checksum','radix','cursor']+(root/'base.txt').read_text().splitlines()
+for module in modules:
+    filename=module+'.lsrk'
+    assert (root.parent/'vendor/base'/filename).read_bytes()==(snapshot/filename).read_bytes(),filename
 parts=(root/'sources.txt').read_text().splitlines()
 prefix=library(extra=(root/'base.txt').read_text().splitlines())+'\n'
 body='\n'.join(joined(root/p).expandtabs(2) for p in parts)
+names=re.findall(r'^(?:pub )?(?:fn|record|const) (\w+)',prefix+body,re.M)
+assert len(names)==len(set(names)),[name for name in set(names) if names.count(name)>1]
 source=import_records(prefix+body)
 shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
 (work/'expressions.lsrk').write_text(source)
 stored=oracle/'vectors.tsv'
-if mode not in [['replay'],['mutate']]:
+if mode not in [['replay'],['shapes'],['mutate']]:
     data,command_line,flags=rust()
     if mode==['harvest']:
         stored.write_text(data)
@@ -120,9 +128,13 @@ if mode not in [['replay'],['mutate']]:
     assert data==stored.read_text(), 'Rust vector drift. Inspect harvest.log'
 tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
-from mutate import sample
+from mutate import sample,shapes
+if mode==['shapes']:
+    print(shapes(root,work,tests))
+    sys.exit(0)
 if mode==['mutate']:
     results=sample(root,work,parts,library(extra=['table'])+'\n',tests)
+    results['shape_types.lsrk_default']=shapes(root,work,tests)
     (work/'results.json').write_text(json.dumps(results))
     sys.exit(0)
 log=run('parity',laser,'test','parity.lsrk')
@@ -174,7 +186,7 @@ for i,(old,new) in enumerate(faults):
     (work/f'fault{i}.log').write_text(p.stdout)
     assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
     print('rejected',i+1,old.strip(),flush=True)
-ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
+ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len(names),host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
@@ -190,6 +202,7 @@ if mode==['full']:
         result=mutations.wait()
     assert result==0,'unaccounted mutations'
     ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
+    ev['rung2']['commands'].append('kmutate shape_types.lsrk --root . --run <shape vector replay>')
     ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk')
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
