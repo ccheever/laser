@@ -43,3 +43,16 @@ if (name === 'equality') {
   }
   console.log('Wasm matched', cases.length, 'Rust comparison and retry cases')
 }
+
+if (name === 'boxes') {
+  const cases = readFileSync(new URL('../oracle/base/boxes.txt', import.meta.url), 'utf8')
+    .trim().split('\n')
+  assert.equal(cases.length, 29)
+  for (const line of cases) {
+    const [kind, n, serial, answer] = line.split(' ')
+    new DataView(k.memory.buffer).setBigUint64(ret, 0n, true)
+    assert.equal(k.laser_gc_box_trace(+kind, +n, +serial, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getBigUint64(ret, true), BigInt(answer), line)
+  }
+  console.log('Wasm matched', cases.length, 'Rust clone and cleanup histories')
+}

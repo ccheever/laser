@@ -1943,3 +1943,21 @@ The 211-source join approved 6,924/12,538 with 5,614 residual sites
 per target. All 817 public Wasm functions remain. The three-module
 consumer runs the new comparator, which still needs a production
 caller from Looks or Frames.
+
+## 2026-12-15 · Cloning and clearing closed looks on 335a4d45
+
+[observed] The allocator, clone and destructor observations for 29
+histories matched the original Brittle, Fragile and Allocated bodies
+on native and Wasm. A skipped call and a replaced answer each failed.
+Four imported tests passed on all three native arms and Wasm. Both
+targets approved 46/70 with 24 residual checks. The first automatic
+run rejected 146/152. Testing double fill with space available and
+checking a plain copy's serial raised that to 148/152. No timeouts.
+Two overwritten initial values and two unreachable release errors
+remain in shared/mutation-survivors.tsv.
+
+[observed] The 212-source join approved 6,929/12,549 per target with
+5,620 residual checks. All 817 public Wasm functions remain in the
+543,602 byte image. The combined runs are tracked separately in the
+lane report. This comparison checks the published provider. The
+consumer groups still own their installation and rollback sequences.

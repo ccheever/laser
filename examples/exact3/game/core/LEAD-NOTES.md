@@ -1827,3 +1827,42 @@ interrupted overlay work and carry the updated latch into the retry.
 For `tests/poison.rs` use tag 5 in the interrupted view comparison.
 On code 2 the armed flag has already been consumed. Preserve the
 unpoisoned simulation and check the successful retry.
+
+## Shared clone, empty and cleanup operations
+
+The eight waiting paths hold 5,709 lines. Import GcLookBox, GcLookLife
+and the gc_box functions from [shared/boxes.lsrk](shared/boxes.lsrk)
+alongside [shared/look_buffer.lsrk](shared/look_buffer.lsrk).
+The lifetime and comparison tags are independent. See
+[EXPORTS.md](EXPORTS.md) for all return codes and failure rules.
+
+### Looks
+
+For `src/looks.rs`, replace the closed Buffer implementations of empty,
+boxed and clear with gc_box_empty, gc_box_clone and gc_box_clear. Store
+one claim per nonempty box. Swapping the live and spare boxes transfers
+those claims. Never run a destructor just to swap ownership.
+
+### Frames
+
+For `src/present.rs` and `src/present/publish.rs`, reserve empty spares
+and call gc_box_fill before staging. Keep preparation detached. On a
+clone failure abort without moving the published claim. For
+`src/tests/present_prepare.rs`, choose lifetime tag 1 for Brittle and
+2 for Fragile. Keep the countdown on the shared control. For
+`src/tests/present_machine.rs`, use tag 3 for Allocated and keep the
+drop trace through retry. Clear status 2 means the serial is already
+recorded. Retrying that empty box must append nothing.
+
+### Views
+
+For `src/sim/presentation.rs`, clone the proof boxes via gc_box_clone
+and unwind acquisitions in reverse order. For `src/view.rs`, preserve
+the camera and retire abandoned overlay boxes using gc_box_clear.
+Keep the comparator latch independent of the cleanup latch.
+
+### History
+
+For `tests/poison.rs`, use gc_box_clear on interrupted presentation
+values and preserve the original error channel. Component destructors
+and interrupted queue retirement still need their own providers.

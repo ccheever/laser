@@ -83,3 +83,29 @@ These cases call named K operations selected by a stored tag. For
 custom equality use gc_buffer_put to hold the candidate and call
 gc_look_same before publishing it. A token comparison or the scalar
 gc_buffer_stage fast path would skip observable effects.
+
+## Typed look boxes
+
+Import GcLookPool and GcLookBuffer from
+[shared/look_buffer.lsrk](shared/look_buffer.lsrk). The remaining
+declarations below come from [shared/boxes.lsrk](shared/boxes.lsrk).
+The lifetime tag is independent of the comparison tag.
+
+| Name | Contract |
+|---|---|
+| `GcLookBox` | `look, token, serial: u64`. A token of zero is a typed empty box. The serial belongs to this copy. |
+| `GcLookLife` | `kind, remaining: u32`, `next: u64`, `armed: bool`, `value, serial: u32`. Keep one control per game trace. |
+| `gc_box_life(kind)` | Zero the counters and latch. Tags 0 through 3 select plain, Brittle, Fragile and Allocated. |
+| `gc_box_empty(look)` | Create the typed empty value. |
+| `gc_box_fill(edit pool, edit rows, edit box, value)` | Install the first claim into an empty box. Return false on refusal. |
+| `gc_box_clone(edit life, edit rows, source, edit dst)` | Clone into a same-type empty destination. An empty source never calls the game. A failure leaves the destination empty. |
+| `gc_box_clear(edit life, edit pool, edit rows, edit box, edit trace)` | Release the claim. An Allocated destructor records its serial in `Arena[u64]`. A failing destructor consumes the value before the caller handles failure. |
+
+Clone and clear return 1 for success, 2 for a game failure, 3 for
+invalid state and 4 for exhaustion. A Brittle clone fails whenever
+the value is present. For Fragile use a u32 payload. A positive
+remaining countdown fails the clone that reaches zero. Arm a drop
+with the matching payload and copy serial. Allocated copies share
+the allocation and receive successive serials. The next armed
+cleanup consumes its latch. On trace exhaustion retry without
+discarding the claim.

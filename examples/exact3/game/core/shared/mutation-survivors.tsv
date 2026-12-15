@@ -1,3 +1,7 @@
 file	line	was	became	reason
 look_buffer.lsrk	19	>	>=	The private key builder receives 1 for an appended slot or old.generation+1 for a reused slot. The maximum generation is retired. Neither caller can supply zero.
 arguments.lsrk	68	false	true	Admission reads only due and paused from the preview. The initial folded bit changes neither. The caller observes folded separately before admission.
+boxes.lsrk	54	0	1	Every branch that reaches retain assigns serial first. The others return without reading it.
+boxes.lsrk	81	false	true	Every behavior assigns fails or returns before the flag is read.
+boxes.lsrk	91	3	2	The live lookup already succeeded. No change to rows occurs before release repeats the lookup. The error branch cannot run.
+boxes.lsrk	91	3	4	The same live lookup makes the release error branch unreachable.
