@@ -10,3 +10,14 @@ const ST_TYPE_PATH: u32=4126
 const ST_PATHS_HELD: u64=268435456
 const ST_ROWS_HELD: u64=268435456
 const ST_NEAR_PER_BYTE: u64=64
+
+record StPos:
+	line: u32
+	col: u32
+	byte: u32
+
+record StLexFault:
+	line: u32
+	col: u32
+	reason: u32
+	x: u32

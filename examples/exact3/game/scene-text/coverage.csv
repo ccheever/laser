@@ -8,7 +8,7 @@ game/scene-text/src/development.rs,103,src,untouched,0,,Reference only
 game/scene-text/src/edit.rs,309,src,partial,2,edit.lsrk,Canonical path validation and normalization. Rust locates and splices values.
 game/scene-text/src/edit_tests.rs,537,test,untouched,0,,Rust oracle only
 game/scene-text/src/inspect.rs,117,src,untouched,0,,Reference only
-game/scene-text/src/lex.rs,295,src,untouched,0,,Reference only
+game/scene-text/src/lex.rs,295,src,partial,2,lex.lsrk,K lexes the full grammar with decoded strings and diagnostics. Rust adapter integration pending.
 game/scene-text/src/lib.rs,405,src,partial,1,types.lsrk,Numeric limits only. Rust owns verdicts and faults.
 game/scene-text/src/main.rs,10,src,untouched,0,,Reference only
 game/scene-text/src/near.rs,151,src,untouched,0,,Reference only

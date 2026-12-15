@@ -1,3 +1,6 @@
 types.lsrk
 parse.lsrk
 edit.lsrk
+vendor/base/text.lsrk
+vendor/base/radix.lsrk
+lex.lsrk

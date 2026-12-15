@@ -50,6 +50,7 @@ source=joined()
 k=out/'st.lsrk'
 k.write_text(source)
 if mode!='replay':
+    run('python3', here/'../../base/refresh.py',here/'vendor/base')
     native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
     assert native['ok'] and native['verification_mode']=='lean4'
     if mode!='bench':
@@ -61,7 +62,14 @@ if mode!='replay':
     dirs={Path(f).parent for l in build.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[])}
     env['ST_ABI']=str(out/'abi/st.rs')
     env['ST_EDIT']=str(game/'scene-text/src/edit_tests.rs')
-    run('rustc','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
+    src=game/'scene-text/src'
+    lib=(src/'lib.rs').read_text()
+    private=lib[lib.index('pub const VALUE_NESTING'):lib.index('/// What a check gives')]
+    private+=lib[lib.index('/// A behaviour broken'):lib.index('/// Checks `files`')]
+    private+='\n#[path='+json.dumps(str(src/'lex.rs'))+'] mod lex;\n'
+    (out/'private.rs').write_text('use std::fmt;\n'+private)
+    env['ST_PRIVATE']=str(out/'private.rs')
+    run('rustc','-Cdebug-assertions=yes','--edition=2021','-O','-Coverflow-checks=yes',here/'oracle/probe.rs','--extern',
         'exact_game_scene_text='+str(target/'release/libexact_game_scene_text.rlib'),
         *['-Ldependency='+str(d) for d in sorted(dirs)],'-Lnative=.','-lstatic=st','-o','probe')
     if mode=='bench':
@@ -78,6 +86,11 @@ if mode!='replay':
             assert len(check)==1
         print('\n'.join(rows))
         sys.exit(0)
+    lex=run('./probe','lex')
+    if mode=='record': Path('oracle/lex.hex').write_text(lex)
+    assert lex==Path('oracle/lex.hex').read_text()
+    genlex=int(run('./probe','genlex'))
+    assert genlex>=1000000
     data=run('./probe','record')
     if mode=='record': Path('oracle/paths.hex').write_text(data)
     assert data==Path('oracle/paths.hex').read_text()
@@ -87,15 +100,19 @@ if mode!='replay':
 vectors=Path('oracle/paths.hex').read_text().splitlines()
 tests='\n'+Path('oracle/replay.lsrk').read_text()
 tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('+literal(bytes.fromhex(''.join(vectors)))+')\n'
+lexical=Path('oracle/lex.hex').read_text().splitlines()
+tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 passed=test(source)
 if mode=='replay': sys.exit(0)
 mutations={}
-for before,after in [('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('digit>5','digit>=5'),('return as_i64(written)','return -1')]:
+for before,after in [('width%2!=0','width%2==0'),('segments==ST_KEY_SEGMENTS','segments>ST_KEY_SEGMENTS'),('digit>5','digit>=5'),('return as_i64(written)','return -1')]:
     assert source.count(before)==1
     mutations[before]=test(source.replace(before,after),True)
+from adapter.overlay import integrate
+integrated=integrate(here,out,root,run,env)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
-    rungs={1:dict(approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+    rungs={3:integrated,1:dict(approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+           2:dict(lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

@@ -1,3 +1,5 @@
+include!(env!("ST_PRIVATE"));
+#[path="lex.rs"] mod lexical;
 use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
 mod k { include!(env!("ST_ABI")); }
@@ -57,7 +59,7 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
-    if mode == "record" {
+    if mode == "lex" {lexical::record()} else if mode == "genlex" {lexical::generate()} else if mode == "record" {
         for s in paths() {
             let r = reference::canonical_path(&s);
             assert_eq!(r, path(&s), "{s:?}");

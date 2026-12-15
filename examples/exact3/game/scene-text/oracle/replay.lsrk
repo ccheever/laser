@@ -17,3 +17,25 @@ fn st_paths(data: Slice[u8]) -> u32:
 pub fn test_path_short() -> bool:
 	var small: FixedArray[u8,2]=fixed_new()
 	return st_canonical_path(s: b"x/y", edit dst: small.as_mut_slice()) == -2
+
+fn st_lex_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,65536]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let mode=data[at]
+		let n=data.read_u32_le(at+1)
+		let want=data.read_u32_le(at+5)
+		at+=9
+		let got=st_lex(s: data.tail(at).take(n), ignore_nul: mode==1, unlimited: mode==2, edit dst: buf.as_mut_slice().take_mut(want))
+		if got!=as_i64(want): return at
+		at+=n
+		if not data.eq_at(at,buf.as_slice().take(want)): return at
+		at+=want
+	return 0
+
+pub fn test_st_lex_boundaries() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,16]=fixed_new()
+	if st_lex(s: b"\xff", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice()) != -2: return false
+	return st_lex(s: b"", ignore_nul: false, unlimited: false, edit dst: b.as_mut_slice()) == -1

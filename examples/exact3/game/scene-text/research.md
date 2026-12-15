@@ -19,3 +19,15 @@ the native wrapper. Median process peaks were 2,244,608 and 2,310,144 bytes.
 Rust builds a vector of owned strings. K writes a single buffer. This is a
 small workload on a shared machine with no separate noise control. It gives
 no evidence of whole-tool speed or suitability for shipping.
+
+## Lexing
+
+K advances by a validated UTF-8 scalar, tracks byte spans separately from
+columns, and keeps an explicit signed delimiter depth. Every valid indentation
+adds two spaces, making a single top width sufficient for dedent. A local arena
+keeps faults ordered until the final token is written. The caller retries on
+short destination. Vendored base snapshot 006 supplies scalar decoding,
+encoding, hexadecimal digits and decimal padding. The unchanged private Rust
+lexer is compiled with the matching reference types for differential testing.
+Fixtures, generated lexical fragments and both development seeds compare
+token order, positions, spans, string contents, fault positions and text.

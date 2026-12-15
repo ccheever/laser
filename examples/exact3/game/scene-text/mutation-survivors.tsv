@@ -1,0 +1,3 @@
+file	line	change	equivalence
+parse.lsrk	18	false -> true	First non-dot byte overwrites numeric before use. Initial dot returns immediately.
+edit.lsrk	38	< -> <=	Extra iteration on empty input or after trailing slash rejects the empty segment with the same -1 and writes nothing.
