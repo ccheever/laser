@@ -20,35 +20,7 @@ impl Lowerer<'_> {
             return data_error(0,name,&[],span);
         };
         let mode=cl_ffi::cl_expr_static_ref(&mut self.static_data_derives,binding,self.in_early_root_slot_init,u32::MAX).unwrap();
-        let mut types=vec![ty.clone()];
-        let mut rows=vec![];
-        let mut i=0;
-        let mut seen=std::collections::BTreeMap::new();
-        while i<types.len() {
-            let start=types.len();
-            let kind=match types[i].clone() {
-                Ty::Option(inner)=>{types.push(*inner);1}
-                Ty::List(inner)|Ty::BoundedList(inner,_)=>{types.push(*inner);2}
-                Ty::Record(shape)|Ty::TaggedEnum(shape)=>{
-                    let tagged=matches!(types[i],Ty::TaggedEnum(_));
-                    if let Some(triple)=seen.get(&(tagged,shape.clone())).copied() {
-                        let triple:[u32;3]=triple;
-                        rows.extend(triple);
-                        i+=1;
-                        continue
-                    }
-                    let fields=if tagged {self.types.shapes.enum_record_fields(&shape)}
-                        else {self.types.shapes.map.get(&shape).cloned()};
-                    types.extend(fields.unwrap_or_default().into_iter().map(|(_,t)|t));
-                    let kind=if tagged {4} else {3};
-                    seen.insert((tagged,shape),[kind,start as u32,(types.len()-start) as u32]);
-                    kind
-                }
-                _=>0,
-            };
-            rows.extend([kind,u32::try_from(start).unwrap(),u32::try_from(types.len()-start).unwrap()]);
-            i+=1;
-        }
+        let (types,rows)=self.expressions_types(&ty);
         let mut ops=vec![0;64];
         let mut text=vec![0;bytes.len()];
         let size=loop {
@@ -117,4 +89,39 @@ fn data_error(kind:u32,name:&str,reason:&[u8],span:Span)->Result<Ty,LowerError>{
     let n=cl_ffi::cl_expr_static_message(kind,name.as_bytes(),reason,&mut text).unwrap();
     let id=match kind {0=>"lower-unknown-name",4|5=>"lower-data-shape",6=>"lower-data-list-size",_=>"lower-data-value"};
     err(id,String::from_utf8(text[..n as usize].to_vec()).unwrap(),span)
+}
+
+impl Lowerer<'_>{
+    pub(crate) fn expressions_types(&self,ty:&Ty)->(Vec<Ty>,Vec<u32>){
+        let mut types=vec![ty.clone()];
+        let mut rows=vec![];
+        let mut i=0;
+        let mut seen=std::collections::BTreeMap::new();
+        while i<types.len() {
+            let start=types.len();
+            let kind=match types[i].clone() {
+                Ty::Option(inner)=>{types.push(*inner);1}
+                Ty::List(inner)|Ty::BoundedList(inner,_)=>{types.push(*inner);2}
+                Ty::Record(shape)|Ty::TaggedEnum(shape)=>{
+                    let tagged=matches!(types[i],Ty::TaggedEnum(_));
+                    if let Some(triple)=seen.get(&(tagged,shape.clone())).copied() {
+                        let triple:[u32;3]=triple;
+                        rows.extend(triple);
+                        i+=1;
+                        continue
+                    }
+                    let fields=if tagged {self.types.shapes.enum_record_fields(&shape)}
+                        else {self.types.shapes.map.get(&shape).cloned()};
+                    types.extend(fields.unwrap_or_default().into_iter().map(|(_,t)|t));
+                    let kind=if tagged {4} else {3};
+                    seen.insert((tagged,shape),[kind,start as u32,(types.len()-start) as u32]);
+                    kind
+                }
+                _=>0,
+            };
+            rows.extend([kind,u32::try_from(start).unwrap(),u32::try_from(types.len()-start).unwrap()]);
+            i+=1;
+        }
+        (types,rows)
+    }
 }

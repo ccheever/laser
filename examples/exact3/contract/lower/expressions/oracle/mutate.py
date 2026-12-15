@@ -35,7 +35,7 @@ def sample(root,work,parts,prefix,tests):
     with (root/'mutation-survivors.tsv').open() as f:
         known=list(csv.DictReader(f,delimiter='\t'))
     key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
-    assert {key(r) for r in pending}=={key(r) for r in known if r['file'] not in ('shape_types.lsrk','static_data.lsrk','asserts.lsrk') and r['reason'].strip()},pending
+    assert {key(r) for r in pending}=={key(r) for r in known if r['file'] not in ('shape_types.lsrk','static_data.lsrk','asserts.lsrk','tagged_enums.lsrk') and r['reason'].strip()},pending
     return results
 
 def shapes(root,work,tests):
@@ -95,3 +95,15 @@ def assertions(root,work,tests):
                  if any(w in m[1] for w in ('eval','assert','route','unpack')))
     assert 'test_cl_expressions_route_0' in tail and 'test_cl_expressions_evaluation_0' in tail
     return focused(root,work,'asserts.lsrk',directory,tail)
+
+def tagged(root,work,tests,parts,prefix):
+    import re
+    directory=work/'tagged'
+    directory.mkdir(exist_ok=True)
+    deps=[p for p in parts if p.startswith('vendor/plan/') or p in ('expr.lsrk','callbacks.lsrk','static_data.lsrk','stmts.lsrk','commands.lsrk','shape_types.lsrk')]
+    (directory/'head').write_text(prefix+'\n'.join((root/p).read_text().expandtabs(2) for p in deps)+'\n')
+    words=['_enum_','_variant','zero_fields','_tree_check','_code_check','_unpack','_internal_scopes']
+    tail=''.join(m.group() for m in re.finditer(r'(?ms)^(?:pub )?fn (\w+).*?(?=^(?:pub )?fn |\Z)',tests)
+                 if any(w in m[1] for w in words))
+    assert 'test_cl_expressions_enum_case_0' in tail
+    return focused(root,work,'tagged_enums.lsrk',directory,tail)

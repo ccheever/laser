@@ -24,6 +24,7 @@ include!("controls.rs");
 fn main() {
     controls();
     evaluation_rows();
+    enum_bodies();
     shapes();
     plans();
     record_read();
@@ -390,5 +391,18 @@ fn evaluation_rows(){
             }
         }else{assert!(rows.is_empty())}
         println!("evaluation\t{}\t{}\t{}",csv(&flags),observed.len()/2,csv(&observed));
+    }
+}
+
+fn enum_bodies(){
+    for (which,expr) in ["Choice.One(7)","Choice.Empty","match Choice.One(7) { case One(saved) => saved, case Empty => 0 }"].iter().enumerate(){
+        let source=format!("enum Choice = One(value: number) | Empty\nassert {expr} === {expr}\ncomponent App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap_or_else(|e|panic!("{expr} {e:?}"));
+        let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+        let code=plan.code(items[0].lhs);
+        let tag=plan.strings.iter().position(|s|s==if which==1 {"Empty"}else{"One"}).unwrap();
+        let ty=u32::from_le_bytes(code[15..19].try_into().unwrap());
+        println!("enum_case\t{which}\t{tag}\t{ty}\t{}",hex(code));
     }
 }

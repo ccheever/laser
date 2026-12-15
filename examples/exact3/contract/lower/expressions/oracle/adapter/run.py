@@ -114,19 +114,7 @@ def widen(lower):
     })
 }
 ''')
-    replace(lower/'tagged_enums.rs','    if let (Ty::Id(a, IdCarrier::Number)', '/// Emit `formatId', '''
-    let carrier=|ty:&Ty| match ty {
-        Ty::Id(_,IdCarrier::Number)=>1,
-        Ty::Id(_,IdCarrier::String)=>2,
-        _=>0,
-    };
-    let same=matches!((have,want),(Ty::Id(x,_),Ty::Id(y,_)) if x==y);
-    if cl_ffi::cl_expr_coerce_id(carrier(have),carrier(want),same).unwrap() {
-        asm.call(Stdlib::ToString);
-    }
-}
-
-''')
+    shutil.copy(here/'tagged_enums.rs',lower/'tagged_enums.rs')
     path=lower/'asserts.rs'
     replace(path,'    let asserts = checked.file.asserts();','/// One compiled pure route',"""
     let asserts=checked.file.asserts();

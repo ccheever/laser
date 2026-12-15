@@ -33,6 +33,8 @@ fn controls(){
     }
     let args=cl_ffi::cl_expressions_arguments(65535).unwrap();
     let field=cl_ffi::cl_expr_field_operand(65535).unwrap();
+    assert_eq!(cl_ffi::cl_expr_format_id(1,1).unwrap(),1);
+    assert_eq!(cl_ffi::cl_expr_format_id(0,2).unwrap(),u32::MAX);
     let converted=cl_ffi::cl_expr_coerce_id(1,2,true).unwrap();
     let word=cl_ffi::cl_expressions_write_pc(7,13).unwrap();
     let mut budget=[1,0,32767];
