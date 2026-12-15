@@ -28,7 +28,7 @@ let r=s.engine().and_then(|e|{
     let v=e.engine.live_clock(Box::new(move || now()));
     match crate::k::ai_clock(v as u32).unwrap() {
         true=>Ok(()),
-        false=>Err(format!("live clock {v:?}; lend the clock after the session opens")),
+        false=>Err(crate::session_k::diagnostic(5,v)),
     }
 });
 s.record(r)
@@ -61,7 +61,7 @@ loop {
     match crate::k::ai_turn(v as u32,true).unwrap(){
         3=>continue,
         4=>break,
-        0=>return s.record(Err(format!("turn {v:?}; inspect the engine record"))),
+        0=>return s.record(Err(crate::session_k::diagnostic(1,v))),
         _=>unreachable!(),
     }
 }
@@ -78,7 +78,7 @@ if step==3 {
 }
 match step {
     2=>true, 1=>s.record(Ok(())),
-    0=>s.record(Err(format!("wake {v:?}; inspect the clock input and queue"))),
+    0=>s.record(Err(crate::session_k::diagnostic(2,v))),
     _=>unreachable!(),
 }
 // @exact_session_deadline

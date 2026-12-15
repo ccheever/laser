@@ -2,7 +2,8 @@
 from pathlib import Path
 import re,shutil,tempfile
 
-graphs={'collections': (['rows','maps'], ['ai_edit'], 'rows'),
+graphs={'errors': ([], [], 'errors'),
+        'collections': (['rows','maps'], ['ai_edit'], 'rows'),
         'names': (['types'], ['ai_projection'], 'names')}
 
 def members():

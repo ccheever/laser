@@ -91,7 +91,7 @@ def patch(dst):
     b=s.index('Notification::Opened',a)
     s=s[:a]+'''Notification::Verdict { verdict, .. } => {
                     if crate::k::ai_notification(verdict as u32,cfg!(any(exact_mac_calls,exact_mac_modules))).unwrap(){
-                        self.error=format!("worker turn {verdict:?}");
+                        self.error=crate::session_k::diagnostic(6,verdict);
                     }
                 }
                 '''+s[b:]

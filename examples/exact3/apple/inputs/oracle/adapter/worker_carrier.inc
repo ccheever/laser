@@ -20,7 +20,7 @@ self.cancelled_queue.extend(cancelled.into_iter().filter(|_| retained.next().unw
 // @retry_replies
 if crate::k::ai_retry(!self.pending_replies.is_empty(),self.worker.is_some()).unwrap() {
     if let Err(error) = self.worker.as_ref().unwrap().deliver_pending(&mut self.pending_replies) {
-        self.error = format!("response delivery refused: {error:?}");
+        self.error = crate::session_k::diagnostic(8,error);
     }
 }
 // @exact_worker_carrier_poll
@@ -123,7 +123,7 @@ s.output=match crate::k::ai_delivery(s.worker.is_some(),false,false).unwrap() {
         let result=s.worker.as_ref().unwrap().deliver_pending(&mut s.pending_replies);
         match crate::k::ai_delivery(true,true,result.is_ok()).unwrap() {
             2=>"Accepted".into(),
-            3=>{s.pending_replies.pop_back();format!("{:?}",result.unwrap_err())}
+            3=>{s.pending_replies.pop_back();crate::session_k::diagnostic(0,result.unwrap_err())}
             _=>unreachable!()
         }
     }

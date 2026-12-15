@@ -101,7 +101,7 @@ let v = post.err().unwrap_or(Verdict::Accepted);
 let prev = s.last_scroll_offset.get(&t.node).copied();
 match crate::k::ai_after_scroll(v as u32, appkit, completed, prev.is_some(),
                                 prev.unwrap_or_default(), offset, s.viewport_height).unwrap() {
-    -1 => { s.error = format!("worker scroll {v:?}"); false }
+    -1 => { s.error = crate::session_k::diagnostic(7,v); false }
     0 => false,
     1 => true,
     code @ (2 | 3) => {
