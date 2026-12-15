@@ -121,7 +121,16 @@ arrays than the 4 KiB production limit. Their aggregate array budgets
 are checked separately, including the 43,808 bytes for the complete
 compressed mip round trip.
 
-The separate kmutate sweep uses seed 1 and a limit of 40 per file.
+The [kmutate results](oracle/mutation-results.tsv) use seed 1 and a
+limit of 40 per file. The last run for each implementation file gave
+516 refusals in 520 attempts, with zero timeouts. The tool found no
+eligible edits in the type declarations or literal example inputs.
+Four changes were equivalent. The [reason table](mutation-survivors.tsv)
+also includes the two equivalent changes from earlier samples in
+bundle.lsrk and model_picture.lsrk. The tool reports those files as
+having no survivors on their current samples. Selection can change
+when refactoring a guard changes the list of possible edits.
+
 Each run joins the copied implementation and selects packets by file
 before compiling a single entry point. The selection is fixed before
 any fault runs. Some private-state checks supplement the packets.
