@@ -5,7 +5,7 @@ use exact_plan::{FetchesRow, Plan, TypesId, Value};
 mod k {
     include!(concat!(env!("FETCH_OUT"), "/abi/fetch.rs"));
 }
-mod wire;
+pub(crate) mod wire;
 #[cfg(test)]
 use wire::execute;
 use wire::Wire;
@@ -69,6 +69,7 @@ fn apply<'a>(
         s,
         budget,
     )
+    .unwrap_or_default()
 }
 fn reply(p: &Plan, row: &FetchesRow, ty: TypesId, s: &[u8], held: Option<&Value>) -> Option<Value> {
     decode(p, row, ty, s, held).0
