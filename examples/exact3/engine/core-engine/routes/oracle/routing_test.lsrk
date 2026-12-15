@@ -1,0 +1,88 @@
+pub fn test_ce_routes_inspector() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	a[0]=0
+	a[1]=2
+	a[2]=3
+	if ce_routes_placeholder(5)!=9223372036854775813: return false
+	if ce_routes_place_inspector(visit: 0, attach: true)!=12884901888: return false
+	if ce_routes_place_inspector(visit: 0, attach: false)!=1: return false
+	if ce_routes_place_inspector(visit: 4294967294, attach: false)!=4294967295: return false
+	if ce_routes_place_inspector(visit: 0xffffffffffffffff, attach: false)!=4294967295: return false
+	for i in 0..<32:
+		let b=(i&1)!=0
+		let c=(i&2)!=0
+		let d=(i&4)!=0
+		let e=(i&8)!=0
+		let f=(i&16)!=0
+		if ce_attach_inspector(visit: 1, top: as_u64(i&1), node: 2, presented: i&2, mounted: d, attached: e, same: f)!=(i==15 or i==23): return false
+		if ce_routes_keep_inspector(detail: 1, visit: 2, first: as_u64(i&1), last: as_u64(i&2), paired: d, live: e)!=((i&15)==15): return false
+		if ce_routes_expire(held: b, opened: c, live: d)!=((i&7)==3): return false
+		if ce_routes_detail(live: b, visit: 2, top: as_u64(i&2))!=((i&3)==3): return false
+		var p: u32=0
+		if b and c:
+			p=1
+			if d: p=2
+		if ce_routes_projection(linked: b, session_route: c, spelled: d)!=p: return false
+		if ce_routes_pair(group: i&1, column: i&2, route: i/4, inspectors: a.as_slice())!=(i==6 or i==14 or i==18): return false
+	return not ce_session_routes(0) and not ce_session_routes(3)
+
+pub fn test_ce_routes_orders() -> bool:
+	var names: FixedArray[u32,3]=fixed_new()
+	var tabs: FixedArray[u32,3]=fixed_new()
+	var active: FixedArray[u32,2]=fixed_new()
+	names[0]=1
+	names[1]=2
+	names[2]=3
+	active[0]=1
+	active[1]=2
+	if not ce_routes_declared(names: names.as_slice(), tabs: tabs.as_slice(), active: active.as_slice().take(1)): return false
+	if ce_routes_declared(names: names.as_slice(), tabs: tabs.as_slice(), active: active.as_slice()): return false
+	if ce_routes_declared(names: names.as_slice(), tabs: tabs.as_slice().take(2), active: active.as_slice()): return false
+	tabs[1]=1
+	if ce_routes_declared(names: names.as_slice(), tabs: tabs.as_slice(), active: active.as_slice()): return false
+	tabs[0]=1
+	if not ce_routes_declared(names: names.as_slice(), tabs: tabs.as_slice(), active: active.as_slice()): return false
+	if ce_selected_tab_orders(declared: false, counts: names.as_slice(), matches: tabs.as_slice())!=0: return false
+	if ce_selected_tab_orders(declared: true, counts: names.as_slice(), matches: tabs.as_slice().take(2))!=0: return false
+	if ce_selected_tab_orders(declared: true, counts: names.as_slice(), matches: tabs.as_slice())!=1: return false
+	tabs[0]=0
+	if ce_selected_tab_orders(declared: true, counts: names.as_slice(), matches: tabs.as_slice())!=4294967299: return false
+	names[0]=4294967293
+	if ce_selected_tab_orders(declared: true, counts: names.as_slice(), matches: tabs.as_slice())!=0xfffffffdffffffff: return false
+	names[0]=4294967294
+	return ce_selected_tab_orders(declared: true, counts: names.as_slice(), matches: tabs.as_slice())==0
+
+pub fn test_ce_routes_outlet() -> bool:
+	var g: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,2]=fixed_new()
+	if ce_routes_outlet(back: true, layout: true, x: 128, width: 64, rtl: true, placeholder: true, edit geom: g.as_mut_slice().take_mut(4)): return false
+	for i in 0..<4:
+		if not ce_routes_outlet(back: (i&1)!=0, layout: (i&2)!=0, x: 128, width: 64, rtl: true, placeholder: false, edit geom: g.as_mut_slice()): return false
+		if i<3 and g[4]!=0: return false
+	if g[0]!=2 or g[1]!=1 or g[2]!=1 or g[3]!=0 or g[4]!=1: return false
+	if not ce_routes_outlet(back: true, layout: true, x: 0, width: 512, rtl: false, placeholder: true, edit geom: g.as_mut_slice()): return false
+	if g[0]!=2 or g[1]!=1 or g[2]!=1 or g[3]!=1: return false
+	g[4]=0
+	if not ce_routes_outlet(back: true, layout: true, x: -64, width: 63, rtl: false, placeholder: false, edit geom: g.as_mut_slice()): return false
+	if g[0]!=2 or g[1]!=1 or g[2]!=0: return false
+	if not ce_routes_regular(width: 38400, minimum: 600) or ce_routes_regular(width: 38399, minimum: 600): return false
+	a[1]=600
+	if not ce_routes_crossed(old: 38400, next: 38399, thresholds: a.as_slice()): return false
+	if not ce_routes_crossed(old: -1, next: 38400, thresholds: a.as_slice()): return false
+	if ce_routes_crossed(old: 0, next: -1, thresholds: a.as_slice()): return false
+	a[0]=0x43960000
+	a[1]=0x41000000
+	if ce_routes_geometry(width: 51200, cols: 2, separating: true, split: a.as_slice(), edit dst: g.as_mut_slice())!=0: return false
+	return g[0]==800 and g[1]==1 and g[2]==300 and g[3]==8
+
+pub fn test_ce_routes_group_boundary() -> bool:
+	var prior: FixedArray[u32,2]=fixed_new()
+	var row: FixedArray[u32,5]=fixed_new()
+	prior[1]=4294967295
+	for i in 0..<5:
+		if ce_routes_entry(native: true, tab: false, ordinal: 1, presentation: 0, grouped: true, root: 0, local: 0, stack: 2, prior: prior.as_slice(), edit row: row.as_mut_slice().take_mut(i)): return false
+	if ce_routes_entry(native: true, tab: true, ordinal: 0, presentation: 4, grouped: false, root: 0, local: 0, stack: 2, prior: prior.as_slice(), edit row: row.as_mut_slice()): return false
+	if not ce_routes_entry(native: true, tab: true, ordinal: 1, presentation: 3, grouped: true, root: 4294967295, local: 2, stack: 0, prior: prior.as_slice(), edit row: row.as_mut_slice()): return false
+	if row[0]!=0 or row[1]!=1 or row[2]!=4294967295 or row[3]!=0 or row[4]!=1: return false
+	if not ce_routes_entry(native: true, tab: false, ordinal: 1, presentation: 2, grouped: false, root: 0, local: 0, stack: 2, prior: prior.as_slice(), edit row: row.as_mut_slice()): return false
+	return row[0]==1 and row[1]==2 and row[2]==0 and row[3]==0 and row[4]==1

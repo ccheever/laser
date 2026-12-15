@@ -2,6 +2,7 @@ from batch import refuse
 
 def mutations(run,body,tests):
     reading=[
+        ('exact empty read','if p>d.len: return -1\n\tst[0]=2','if p>=d.len: return -1\n\tst[0]=2','exact_read'),
         ('limit','else if n>limit:', 'else if n>=limit:', 'read_5'),
         ('bound text','b" byte limit"', 'b" byte limits"','read_9'),
         ('incomplete','b"incomplete utf-8', 'b"complete utf-8','read_17'),
@@ -16,6 +17,9 @@ def mutations(run,body,tests):
         ('analyzer id','b"analyze-read-after-assign"', 'b"Analyze-read-after-assign"','id_2'),
     ]
     buffers=[
+        ('same length key','n==6 and tmp.eq_at','n==6 or tmp.eq_at','buffers_54'),
+        ('trailing input','if base_pull(s:, edit state: st.as_mut_slice())!=0:','if false:','buffers_55'),
+        ('duplicate scratch','if n<0: return -1','if n<0: return -2','short_duplicate'),
         ('buffers key','b"buffers"','b"bufferS"','buffers_53'),
         ('array set','else if top!=1:', 'else if top!=2:', 'buffers_2'),
         ('path key','n==4 and tmp.eq_at', 'n==5 and tmp.eq_at','buffers_0'),

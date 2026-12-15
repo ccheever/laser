@@ -174,7 +174,8 @@ def main():
         evidence["mode"]="verify"
         Path("mesh/verification.json").write_text(json.dumps(evidence,indent=2)+"\n")
         return
-    evidence["rejected"]=seeds(probes_body)
+    from seed_cache import check_seeds
+    evidence["rejected"]=check_seeds(Path("mesh"),probes_body,evidence,lambda:seeds(probes_body))
     if sys.argv[1:]==["integrated"]:
         from integrate import execute
         report=execute(crate.parents[1],build)

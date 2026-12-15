@@ -27,7 +27,7 @@ def main(files):
         src.mkdir(parents=True,exist_ok=True)
         shutil.copy('order',d)
         for p in Path('order').read_text().splitlines(): shutil.copy(p,src)
-        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
+        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('oracle/vendor/web/sanitize/sanitize.lsrk')]:
             shutil.copy(p,d)
         from stage import stage
         stage(d)

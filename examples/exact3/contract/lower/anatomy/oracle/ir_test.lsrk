@@ -1,0 +1,51 @@
+fn cl_anatomy_test_ir_match(data: Slice[u8],t: Slice[u32],n: u32,expected: Slice[u8],indexed: bool) -> bool:
+  facets no_gc, fuel
+  var pos: u32=0
+  var previous: u32=0
+  for i in 0..<n:
+    if expected.len-pos<8: return false
+    let kind=expected.read_u32_le(pos)
+    let size=expected.read_u32_le(pos+4)
+    pos+=8
+    if size>expected.len-pos: return false
+    let key=expected.tail(pos).take(size)
+    if indexed:
+      if i>0 and t[3*i+2]<previous: return false
+      previous=t[3*i+2]
+      var found=false
+      for j in 0..<n:
+        let k=3*j
+        if t[k+2]!=kind: continue
+        if t[k+1]-t[k]==size and data.eq_at(t[k],key):
+          if found: return false
+          found=true
+      if not found: return false
+    else:
+      let k=i*3
+      if t[k]!=kind or t[k+2]-t[k+1]!=size or not data.eq_at(t[k+1],key): return false
+    pos+=size
+  return pos==expected.len
+
+fn cl_anatomy_test_ir(s,stream,keys: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var tape: FixedArray[u32,512]=fixed_new()
+  var data: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,128]=fixed_new()
+  var index: FixedArray[u32,96]=fixed_new()
+  let got=cl_anatomy_slot_read_ir(s:,edit tape: tape.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())
+  let count=as_u32(got>>32)
+  let n=as_u32(got)
+  if count>rows.len/3 or n>index.len/3: return false
+  if not cl_anatomy_test_ir_match(data: data.as_slice(),t: rows.as_slice(),n: count,expected: stream,indexed: false): return false
+  if not cl_anatomy_test_ir_match(data: data.as_slice(),t: index.as_slice(),n:,expected: keys,indexed: true): return false
+  if count==0: return true
+  return cl_anatomy_slot_read_ir(s:,edit tape: tape.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(count*3-1),edit index: index.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_anatomy_private_ir() -> bool:
+  facets no_gc, fuel
+  var tape: FixedArray[u32,32]=fixed_new()
+  var data: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,3]=fixed_new()
+  var index: FixedArray[u32,3]=fixed_new()
+  if cl_anatomy_slot_read_ir(s: b"[]X",edit tape: tape.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())!=0xfffffffffffffffe: return false
+  return cl_anatomy_slot_read_ir(s: b"[]",edit tape: tape.as_mut_slice().take_mut(3),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit index: index.as_mut_slice())==0xffffffffffffffff

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+services.lsrk	7	1	numeric>2	true	refused	6	if numeric>2: return CL_NONE
+services.lsrk	8	1	not	(removed)	refused	5	if not inherited and not unread:
+services.lsrk	8	1	not	(removed)	refused	5	if not inherited and not unread:
+services.lsrk	10	1	fonts and completed==ancestors	true	refused	5	if fonts and completed==ancestors: return 9
+services.lsrk	19	1	<	<=	refused	1	for i in 0..<places.len/7:
+services.lsrk	23	1	v>=sites.len	true	refused	4	if v>=sites.len: return false
+services.lsrk	23	1	false	true	refused	5	if v>=sites.len: return false
+services.lsrk	25	1	<	<=	refused	1	for i in 0..<after.len:

@@ -1,0 +1,27 @@
+// Effect tags follow the publisher. The OS supplies only its error string.
+@export_abi
+pub fn web_output_error(op: u32, help: bool, name, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return -2
+	if op==1:
+		if help: return web_output_put(edit dst:, pos: 0, s: b"Choose a new output destination")
+		return web_output_put(edit dst:, pos: 0, s: b"Output already exists; a build cannot erase unrelated files")
+	var n: i64=0
+	if op==2:
+		if help: return web_output_put(edit dst:, pos: 0, s: b"Choose a writable output parent directory")
+		n=web_output_put(edit dst:, pos: 0, s: b"Cannot create output parent: ")
+	else if op==3:
+		if help: return web_output_put(edit dst:, pos: 0, s: b"Choose a writable output parent")
+		n=web_output_put(edit dst:, pos: 0, s: b"Cannot create staging directory: ")
+	else if op==5:
+		if help: return web_output_put(edit dst:, pos: 0, s: b"Restore write access to the output parent and retry")
+		n=web_output_put(edit dst:, pos: 0, s: b"Cannot create artifact directory: ")
+	else if op>=6 and op<=9:
+		if help: return web_output_put(edit dst:, pos: 0, s: b"Restore output write access and free disk space, then retry")
+		n=web_output_put(edit dst:, pos: 0, s: b"Cannot write artifact ")
+		n=web_output_put(edit dst:, pos: n, s: name)
+		n=web_output_put(edit dst:, pos: n, s: b": ")
+	else if op==12:
+		if help: return web_output_put(edit dst:, pos: 0, s: b"Choose a new output destination in a writable parent and retry")
+		n=web_output_put(edit dst:, pos: 0, s: b"Cannot publish staging directory: ")
+	else: return -3
+	return web_output_put(edit dst:, pos: n, s: detail)

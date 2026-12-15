@@ -90,3 +90,114 @@ pub fn st_control(pool: Slice[u8], ends: Slice[u32], effective, written, source:
 		else if not st_emit(edit dst:, edit n:, s: s): return -1
 	if not st_emit(edit dst:, edit n:, s: b"}"): return -1
 	return as_i64(n)
+
+// Description graph in declaration order. Containers reference an earlier
+// child or a contiguous range of fields. A capacity of zero is unbounded,
+// otherwise capacity is one plus the declared u32 maximum.
+pub record StDisplay:
+	tag: u32
+	child: u32
+	count: u32
+	form: u32
+	at: u32
+	end: u32
+	bound: u64
+
+pub record StProperty:
+	node: u32
+	at: u32
+	unit: u32
+	end: u32
+
+record StDisplayFrame:
+	node: u32
+	step: u32
+
+fn st_display_open(row: StDisplay, pool: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not st_emit(edit dst:, edit n:, s: b"{\"kind\":\""): return false
+	let tag=row.tag
+	if tag==0:
+		if not st_leaf_name(k: row.bound, edit dst:, edit n:): return false
+		return st_emit(edit dst:, edit n:, s: b"\"")
+	if tag==1 or tag==2:
+		if tag==1:
+			if not st_emit(edit dst:, edit n:, s: b"string"): return false
+		else if not st_emit(edit dst:, edit n:, s: b"sequence"): return false
+		if not st_emit(edit dst:, edit n:, s: b"\",\"capacity\":"): return false
+		if row.bound==0:
+			if not st_emit(edit dst:, edit n:, s: b"null"): return false
+		else if not st_emit_number(edit dst:, edit n:, x: row.bound-1): return false
+		if tag==1: return true
+	else if tag==3:
+		if not st_emit(edit dst:, edit n:, s: b"array\",\"length\":"): return false
+		if not st_emit_number(edit dst:, edit n:, x: row.bound): return false
+	else if tag==4:
+		if not st_emit(edit dst:, edit n:, s: b"option\""): return false
+	else:
+		if tag==5:
+			if not st_emit(edit dst:, edit n:, s: b"record"): return false
+		else if not st_emit(edit dst:, edit n:, s: b"enum"): return false
+		if not st_emit(edit dst:, edit n:, s: b"\",\"name\":"): return false
+		if not st_json_string(edit dst:, edit n:, text: pool.tail(row.at).take(row.end-row.at)): return false
+		if tag==6: return st_emit(edit dst:, edit n:, s: b",\"variants\":[")
+		if not st_emit(edit dst:, edit n:, s: b",\"form\":\""): return false
+		if row.form==0:
+			if not st_emit(edit dst:, edit n:, s: b"named"): return false
+		else if row.form==1:
+			if not st_emit(edit dst:, edit n:, s: b"positional"): return false
+		else if not st_emit(edit dst:, edit n:, s: b"unit"): return false
+		return st_emit(edit dst:, edit n:, s: b"\",\"fields\":[")
+	return st_emit(edit dst:, edit n:, s: b",\"item\":")
+
+// No Rust recursion through nodes or members. A decreasing child index
+// bounds nesting even for untrusted projections. -1 space, -2 graph, -3 arena.
+@export_abi
+pub fn st_display(nodes: Slice[StDisplay], fields: Slice[StProperty], pool: Slice[u8], root: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if root>=nodes.len: return -2
+	var frames: Arena[StDisplayFrame]=arena_new(0)
+	if not frames.push(StDisplayFrame(node: root, step: 0)): return -3
+	var n: u32=0
+	while frames.len>0:
+		let top=frames.len-1
+		var f=frames.at(top)
+		let row=nodes[f.node]
+		let tag=row.tag
+		if tag==7:
+			if row.child>=f.node: return -2
+			frames[top]=StDisplayFrame(node: row.child, step: 0)
+			continue
+		if f.step==0:
+			if tag>6 or (tag==0 and row.bound>10): return -2
+			if tag>=5:
+				if row.at>row.end or row.end>pool.len or row.form>2: return -2
+				if row.child>fields.len or row.count>fields.len-row.child: return -2
+			if not st_display_open(row:, pool:, edit dst:, edit n:): return -1
+			if tag>=2 and tag<=4:
+				if row.child>=f.node: return -2
+				f.step=1
+				frames[top]=f
+				if not frames.push(StDisplayFrame(node: row.child, step: 0)): return -3
+				continue
+		if tag>=5:
+			if f.step>0:
+				if not st_emit(edit dst:, edit n:, s: b"}"): return -1
+			if f.step<row.count:
+				let field=fields[row.child+f.step]
+				if field.node>=f.node or field.at>field.unit or field.unit>field.end or field.end>pool.len: return -2
+				if f.step>0:
+					if not st_emit(edit dst:, edit n:, s: b","): return -1
+				if not st_emit(edit dst:, edit n:, s: b"{\"name\":"): return -1
+				if not st_json_string(edit dst:, edit n:, text: pool.tail(field.at).take(field.unit-field.at)): return -1
+				if not st_emit(edit dst:, edit n:, s: b",\"unit\":"): return -1
+				if not st_json_string(edit dst:, edit n:, text: pool.tail(field.unit).take(field.end-field.unit)): return -1
+				if not st_emit(edit dst:, edit n:, s: b",\"shape\":"): return -1
+				f.step+=1
+				frames[top]=f
+				if not frames.push(StDisplayFrame(node: field.node, step: 0)): return -3
+				continue
+			if not st_emit(edit dst:, edit n:, s: b"]"): return -1
+		if not st_emit(edit dst:, edit n:, s: b"}"): return -1
+		frames.pop()
+	return as_i64(n)

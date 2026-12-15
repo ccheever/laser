@@ -1,6 +1,6 @@
 """Negative controls are injected into generated bindings in scratch only."""
 from pathlib import Path
-import re
+import os, re
 
 def inject(src):
     labels=[]
@@ -28,7 +28,12 @@ def inject(src):
 def witness(src):
     with (src/'process.rs').open('a') as f:
         entry=Path('oracle/entry_checks.rs').read_text()
+        original=(Path(os.environ['RUST_TREE'])/'loop/src/process.rs').read_text()
+        micros,=[line.strip() for line in original.splitlines() if 'let micros = ' in line]
+        entry=entry.replace('// PINNED_MICROS',micros)
         if (src/'process_k.rs').is_file():
+            entry=entry.replace('// USAGE','assert_eq!(k::ffi::lo_process_usage(2,999,1,2).unwrap(),measured);')
+            entry=entry.replace('// REGISTERED','assert!(guard.1.iter().all(Option::is_some));')
             entry=entry.replace('// ABI probes', '''
     if enabled("pid") {
         assert_eq!(k::ffi::lo_process_pid(b"+42").unwrap(), "+42".parse::<i32>().unwrap() as u32);

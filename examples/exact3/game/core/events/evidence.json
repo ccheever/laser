@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "crate": "exact-game-core",
   "entry": "./check.sh",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -19,26 +19,27 @@
         "laser build events.lsrk --lean --release --target=wasm32 -o events.wasm"
       ],
       "native64": {
-        "approved": 854,
-        "residual": 543
+        "approved": 881,
+        "residual": 558
       },
       "wasm32": {
-        "approved": 854,
-        "residual": 543
+        "approved": 881,
+        "residual": 558
       }
     },
     "2": {
-      "admissions_per_arm": 967,
+      "admissions_per_arm": 2823,
       "arms": [
         "Native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
       "commands": [
-        "cargo build --offline --locked --release -p exact-game-core",
+        "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+        "./generated",
         "topics --include-ignored --nocapture --test-threads=1",
         "bash oracle/harvest.sh",
-        "bash oracle/queries.sh $TMPDIR/harvest-target",
+        "bash oracle/queries.sh",
         "./trace",
         "node oracle/wasm.mjs",
         "bash oracle/private.sh",
@@ -47,15 +48,64 @@
         "laser test replay.lsrk --target=native64",
         "laser test mutant.lsrk per edit"
       ],
+      "generated": {
+        "anchors": {
+          "accepted": 812830,
+          "cases": 1000000,
+          "refused": 187170
+        },
+        "contact_admit": {
+          "cases": 1000000
+        },
+        "hash": {
+          "cases": 1000000
+        },
+        "kind": {
+          "accepted": 583227,
+          "cases": 1000000,
+          "refused": 416773
+        },
+        "message": {
+          "accepted": 615889,
+          "cases": 1000000,
+          "refused": 384111
+        },
+        "pending": {
+          "accepted": 595346,
+          "cases": 1000000,
+          "refused": 404654
+        },
+        "select": {
+          "cases": 1000000
+        },
+        "topic": {
+          "cases": 1000000
+        },
+        "validate": {
+          "accepted": 231222,
+          "cases": 1000000,
+          "refused": 768778
+        },
+        "value": {
+          "accepted": 656302,
+          "cases": 1000000,
+          "refused": 343698
+        }
+      },
       "harvest": {
         "failed": 0,
         "ignored": 0,
         "passed": 40
       },
-      "kinds_and_anchors": 28,
+      "kinds_and_anchors": 50,
       "kmutate": {
         "command": "kmutate FILE.lsrk --root .. --run 'python3 events/oracle/mutate.py FILE'",
         "files": {
+          "admit": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
           "commands": {
             "refused": 39,
             "seeded": 40,
@@ -71,10 +121,45 @@
             "seeded": 40,
             "survived": 0
           },
+          "loans": {
+            "refused": 39,
+            "seeded": 40,
+            "survived": 1
+          },
+          "pending": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "player": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "projections": {
+            "refused": 39,
+            "seeded": 40,
+            "survived": 1
+          },
+          "queue": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
+          "snapshot": {
+            "refused": 40,
+            "seeded": 40,
+            "survived": 0
+          },
           "state": {
             "refused": 40,
             "seeded": 40,
             "survived": 0
+          },
+          "store": {
+            "refused": 39,
+            "seeded": 40,
+            "survived": 1
           },
           "wire": {
             "refused": 40,
@@ -84,10 +169,18 @@
         },
         "seed": 1,
         "source_sha256": {
+          "admit": "171676c1a7395898346855ff59cc250fefadffaa6fd8c1f43c75445a32e9d7dc",
           "commands": "cc961dcd9d79e3aefe0fe24f20d645ae56024dbfee694b9b6aef6624340e5980",
           "contacts": "5936915e8e834d601fe647e3c50676b27a35f1438e3e377d8213514fbc4b9bf6",
           "development": "db3333d68832bd5aa2729d60bd0cff9cde39e25fed1762a5d9e194cbb697cc73",
-          "state": "f1c573b739dae5d0703cfece5863131d1961bc0cf39f1af4a40ef710c5df42a6",
+          "loans": "e7eb02927c81b6e992e83638e2136f15072416b7fed4955e0646112373aea4af",
+          "pending": "71440eace33ba362539e611caad37f5de14dcb9f84123ebae03c02c5412c292e",
+          "player": "edd700e1b9118c15b6f37fa48dbe58c134ac2eeb02b373299f704709d784caee",
+          "projections": "d872961ba64c28e465f924d3881df05e80ae943608c4e7c764ac44e0068c2507",
+          "queue": "213ce05af1fe2de96e52d261a19466283eecd737bbf3b17dc10cba0f57390bda",
+          "snapshot": "56c0b3cd3ad23ddb5c2c3f513f9ea6ce9fca116634d0e99f0e5bd1f090d95d5f",
+          "state": "20678e9759398ec12003425175c650c21dfb5e1710339a90e20a7ae6858c3766",
+          "store": "a4db8f2f8afa68092ff1b42ccc0d67afd3ee5743ba282bd0effa082f2f752c16",
           "wire": "c9654ea3137287a87bfac3de91e9423585d5a359f64ab30fa55a31d1b28767b7"
         },
         "survivors": [
@@ -97,17 +190,790 @@
             "line": "52",
             "reason": "gc_events_blob returns false only with r.error set. gc_events_result then returns the error and zero length before reading written.",
             "was": "0"
+          },
+          {
+            "became": "false",
+            "file": "loans.lsrk",
+            "line": "11",
+            "reason": "gc_input_messages(count:, i: 0) is false only when count==0, where line 12 returns the identical GcSpan(first: 0, count: 0).",
+            "was": "not gc_input_messages(count:, i: 0)"
+          },
+          {
+            "became": "false",
+            "file": "projections.lsrk",
+            "line": "80",
+            "reason": "gd_shape_decode calls gd_schema_node at p=0 before returning and sets parsed.code=8 whenever nodes.len<8, so line 73 already returns.",
+            "was": "nodes.len<8"
+          },
+          {
+            "became": ">=",
+            "file": "store.lsrk",
+            "line": "41",
+            "reason": "When p==store.used, store.used-p is 0<13 so the disjunction already evaluates to true and returns false.",
+            "was": ">"
+          },
+          {
+            "became": "1",
+            "file": "wire.lsrk",
+            "line": "11",
+            "reason": "r.at is read only while r.error!=0, and gc_events_fail sets error and at together; the start value is never observed.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "wire.lsrk",
+            "line": "111",
+            "reason": "Reached only when gc_events_kind failed (r.error set) or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "8",
+            "file": "wire.lsrk",
+            "line": "153",
+            "reason": "gc_events_kind_write returns 0 to 7 or GC_EVENTS_BAD, never 8, so tag 8 is refused either way; GC_EVENTS_BAD still fails the bound (test_gc_events_wire_kind_names).",
+            "was": "7"
+          },
+          {
+            "became": "34",
+            "file": "contacts.lsrk",
+            "line": "15",
+            "reason": "view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.",
+            "was": "33"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "35",
+            "reason": "prev is compared only when i!=0, after the first iteration has assigned it.",
+            "was": "0"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "57",
+            "reason": "gc_events_read_anchors leaves end_pos==first whenever slots==0 (lines 28, 29 and 32 return before line 49), so both copies take the same bytes.",
+            "was": "a.slots==0"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "64",
+            "reason": "Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.",
+            "was": "0"
+          },
+          {
+            "became": ">=",
+            "file": "contacts.lsrk",
+            "line": "81",
+            "reason": "Line 80 has already returned when key==k, so >= and > agree on every key that reaches line 81.",
+            "was": ">"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "81",
+            "reason": "The slot keys were checked strictly ascending by the read on line 72, so no key after one greater than k can equal k; the scan only takes longer.",
+            "was": "key>k"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "100",
+            "reason": "Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "103",
+            "reason": "gc_events_pointer returns false only after a reader error is set, and otherwise s.pos!=sample.len; gc_events_result returns before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "true",
+            "file": "player.lsrk",
+            "line": "18",
+            "reason": "A failed take leaves the reader error set, so the blob read on line 19 fails at once and gc_events_edge returns false as before; edges[at] is never read.",
+            "was": "false"
+          },
+          {
+            "became": ">=",
+            "file": "player.lsrk",
+            "line": "35",
+            "reason": "For edges.len>=dst.len the next disjunct dst.len-edges.len<5 is already true when the two are equal, so the guard refuses the same inputs.",
+            "was": ">"
+          },
+          {
+            "became": "3",
+            "file": "queue.lsrk",
+            "line": "9",
+            "reason": "Any mid in [lo, hi) keeps the upper-bound search correct and terminating; this function counts no work.",
+            "was": "2"
+          },
+          {
+            "became": "257",
+            "file": "queue.lsrk",
+            "line": "28",
+            "reason": "At most GC_PLAYER_INPUT_MAX_ACTIONS (256) indices are stored (line 52), so a 257th slot is never used.",
+            "was": "256"
+          },
+          {
+            "became": "1",
+            "file": "store.lsrk",
+            "line": "25",
+            "reason": "gc_events_event returns false only after setting r.error, and otherwise r.pos!=event.len; gc_events_result returns the error or status 8 before reading written.",
+            "was": "0"
+          },
+          {
+            "became": ">=",
+            "file": "store.lsrk",
+            "line": "28",
+            "reason": "The surviving change is p>data.len to p>=data.len: at p==data.len every event (at least 13 bytes) already fails event.len>data.len-p, so the same packs are refused.",
+            "was": ">"
+          },
+          {
+            "became": "1",
+            "file": "loans.lsrk",
+            "line": "47",
+            "reason": "Reached only with r.error set; gc_events_result returns that error and zero length before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "loans.lsrk",
+            "line": "53",
+            "reason": "gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "loans.lsrk",
+            "line": "57",
+            "reason": "Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "loans.lsrk",
+            "line": "65",
+            "reason": "gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "false",
+            "file": "projections.lsrk",
+            "line": "24",
+            "reason": "Every row the inner scan reads is also read with text: true by the outer loop (line 15), which returns GC_EVENTS_BAD for invalid UTF-8 before any count is returned, so only the work on the way differs.",
+            "was": "true"
+          },
+          {
+            "became": "1",
+            "file": "projections.lsrk",
+            "line": "63",
+            "reason": "gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "projections.lsrk",
+            "line": "66",
+            "reason": "Reached only with r.error set or r.pos!=src.len; gc_events_result returns before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "7",
+            "file": "projections.lsrk",
+            "line": "80",
+            "reason": "gd_shape_decode refuses fewer than 8 nodes itself (code 8 at 0, test_gc_events_projection_contact_cursor), so after a successful decode nodes.len>=8 and the branch is never taken.",
+            "was": "8"
+          },
+          {
+            "became": "1",
+            "file": "projections.lsrk",
+            "line": "81",
+            "reason": "Unreachable: see line 80.",
+            "was": "0"
+          },
+          {
+            "became": "9",
+            "file": "projections.lsrk",
+            "line": "81",
+            "reason": "Unreachable: see line 80.",
+            "was": "8"
+          },
+          {
+            "became": "7",
+            "file": "projections.lsrk",
+            "line": "81",
+            "reason": "Unreachable: see line 80.",
+            "was": "8"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "19",
+            "reason": "The initial layout is read only on paths where r.error is set, which both callers return on at once, and for version 3, where active is used only to choose end=s.presses over s.moves and the two are equal (no presses or contacts are read).",
+            "was": "false"
+          },
+          {
+            "became": "1",
+            "file": "pending.lsrk",
+            "line": "19",
+            "reason": "Each field is assigned before a successful return except contacts and active in version 3; contacts is read only by gc_events_validate, which always parses version 5, and active as on the same line.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "pending.lsrk",
+            "line": "56",
+            "reason": "Reached only with r.error set or r.pos!=src.len; gc_events_result returns before reading written.",
+            "was": "0"
+          },
+          {
+            "became": "257",
+            "file": "pending.lsrk",
+            "line": "76",
+            "reason": "At most GC_PLAYER_INPUT_MAX_ACTIONS (256) indices are stored before line 100 returns, so a 257th slot is never written.",
+            "was": "256"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "90",
+            "reason": "gc_events_parse_pending already read every queued event with the same or a narrower slots setting, so this read cannot fail.",
+            "was": "false"
+          },
+          {
+            "became": "6",
+            "file": "pending.lsrk",
+            "line": "110",
+            "reason": "gc_events_parse_pending distinguishes only version==3; every other version parses the current layout.",
+            "was": "5"
+          },
+          {
+            "became": "4",
+            "file": "pending.lsrk",
+            "line": "110",
+            "reason": "gc_events_parse_pending distinguishes only version==3; every other version parses the current layout.",
+            "was": "5"
+          },
+          {
+            "became": "257",
+            "file": "pending.lsrk",
+            "line": "113",
+            "reason": "The table is indexed by a u8 player, so entry 256 is never read or written.",
+            "was": "256"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "122",
+            "reason": "Marking more players only adds gc_events_distinct checks; a player without queued presses or buffered presses has no names and passes, and every player with names is already marked.",
+            "was": "src[p+9]==0"
+          },
+          {
+            "became": "10",
+            "file": "pending.lsrk",
+            "line": "122",
+            "reason": "src[p+10] is the second byte of a u32 tag below 8, always zero, so every event marks its player: as the line above, extra checks only.",
+            "was": "9"
+          },
+          {
+            "became": "6",
+            "file": "pending.lsrk",
+            "line": "123",
+            "reason": "Unreachable: gc_events_parse_pending read the same events with the same slots setting, so this read cannot fail.",
+            "was": "7"
+          },
+          {
+            "became": "8",
+            "file": "pending.lsrk",
+            "line": "123",
+            "reason": "Unreachable: see the line above.",
+            "was": "7"
+          },
+          {
+            "became": "<=",
+            "file": "pending.lsrk",
+            "line": "131",
+            "reason": "s.moves==s.anchors only when no move list follows the pending value, and then both equal src.len: the count read at src.len fails and gives zero moves, so the loop does nothing.",
+            "was": "<"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "131",
+            "reason": "As above: with s.moves==s.anchors==src.len the move count reads as zero.",
+            "was": "s.moves<s.anchors"
+          },
+          {
+            "became": "8",
+            "file": "pending.lsrk",
+            "line": "141",
+            "reason": "Unreachable: gc_events_parse_pending read every held move with the same slots setting.",
+            "was": "7"
+          },
+          {
+            "became": "6",
+            "file": "pending.lsrk",
+            "line": "141",
+            "reason": "Unreachable: see the line above.",
+            "was": "7"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "175",
+            "reason": "Unreachable: gc_events_parse_pending read the same events, and this read uses slots: true, which accepts a superset.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "177",
+            "reason": "Unreachable: the whole value was copied to dst first, so each canonical axis word fits at the offset its bytes were copied to.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "188",
+            "reason": "Unreachable: gc_events_parse_pending read the same blobs.",
+            "was": "false"
+          },
+          {
+            "became": "false",
+            "file": "pending.lsrk",
+            "line": "188",
+            "reason": "gc_events_parse_pending already checked these names as UTF-8; this pass only locates the axis values.",
+            "was": "true"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "190",
+            "reason": "Unreachable: see line 177.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "pending.lsrk",
+            "line": "192",
+            "reason": "Unreachable: gc_events_queue_bits fails only if an event read or an axis write fails, and neither can (lines 175 and 177).",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "snapshot.lsrk",
+            "line": "16",
+            "reason": "gc_sim_holding calls gc_events_held, gc_events_presses and gc_events_active, none of which reads state.fold.",
+            "was": "false"
+          },
+          {
+            "became": "1",
+            "file": "snapshot.lsrk",
+            "line": "16",
+            "reason": "visits is a work counter this export never returns; fault and args are not read by gc_events_held, gc_events_presses or gc_events_active (used is refused separately).",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "snapshot.lsrk",
+            "line": "56",
+            "reason": "visits is a work counter this export never returns; args is never read; gc_events_apply_pointer reads fault only for primary pointers, and here slot is true (used is refused separately).",
+            "was": "0"
+          },
+          {
+            "became": "2",
+            "file": "snapshot.lsrk",
+            "line": "88",
+            "reason": "Slot keys 0, 2 and 3 order like 0, 1 and 2 and still fit the two bits below the view, so held moves sort the same.",
+            "was": "1"
+          },
+          {
+            "became": "35",
+            "file": "snapshot.lsrk",
+            "line": "90",
+            "reason": "View<<2 occupies bits 2 to 33, so shifting the player one bit further keeps the fields disjoint and the order unchanged.",
+            "was": "34"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "119",
+            "reason": "A failed take leaves r.error set. Every caller then calls gc_events_presses, whose first count read fails at once, and returns the same first error and visit count.",
+            "was": "false"
+          },
+          {
+            "became": "1",
+            "file": "state.lsrk",
+            "line": "121",
+            "reason": "Player rows (kind 0) compare equal on kind and player alone (gc_events_compare line 92), and their p is never read.",
+            "was": "0"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "127",
+            "reason": "As line 119: the reader error is sticky and the next read in every caller fails with the same first error.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "139",
+            "reason": "As line 119; the caller's next call is gc_events_active, whose first count read fails at once.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "143",
+            "reason": "As line 139.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "155",
+            "reason": "As line 119; every caller next reads a count (queue, list) that fails at once with the first error kept.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "156",
+            "reason": "As line 155.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "162",
+            "reason": "As line 155.",
+            "was": "false"
+          },
+          {
+            "became": "1",
+            "file": "state.lsrk",
+            "line": "181",
+            "reason": "Player rows compare on kind and player alone, so p does not change which row is found (see line 121).",
+            "was": "0"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "239",
+            "reason": "For a primary pointer, put only replaces p with this event's view offset, which holds the same view; kind, player, flags and aux are those of the found row.",
+            "was": "action==2 and slot"
+          },
+          {
+            "became": "or",
+            "file": "state.lsrk",
+            "line": "239",
+            "reason": "As above for a primary move; for a slot, action 1 inserts the same row and action 3 removes it right after the put.",
+            "was": "and"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "126",
+            "reason": "As line 119: a failed blob read leaves r.error set and the next read in every caller fails with the same first error.",
+            "was": "false"
+          },
+          {
+            "became": "true",
+            "file": "state.lsrk",
+            "line": "141",
+            "reason": "As line 139: a failed blob read leaves r.error set and the next read in every caller fails with the same first error.",
+            "was": "false"
+          },
+          {
+            "became": ">=",
+            "file": "snapshot.lsrk",
+            "line": "40",
+            "reason": "At pos==dst.len the next disjunct dst.len-pos<25 is already true, so the same destinations are refused.",
+            "was": ">"
+          },
+          {
+            "became": "33",
+            "file": "snapshot.lsrk",
+            "line": "83",
+            "reason": "A u32 view fills bits 0 to 31, so the player field at bit 33 stays disjoint and anchors sort in the same (player, view) order.",
+            "was": "32"
+          },
+          {
+            "became": "false",
+            "file": "pending.lsrk",
+            "line": "70",
+            "reason": "gc_events_read_anchors leaves end_pos==first whenever it reads no slot list, so size is the same either way.",
+            "was": "a.slots==0"
+          },
+          {
+            "became": "1",
+            "file": "admit.lsrk",
+            "line": "26",
+            "reason": "The placeholder count is overwritten at the same offset by line 37, which always runs after it.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "admit.lsrk",
+            "line": "66",
+            "reason": "The placeholder count is overwritten at the same offset by line 77, which always runs after it.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "admit.lsrk",
+            "line": "99",
+            "reason": "The surviving change is the initial view: only pointer and contact keys compare by view, and they set it on lines 106 and 110; other keys with equal player, name and kind are the same stream either way.",
+            "was": "0"
+          },
+          {
+            "became": "true",
+            "file": "admit.lsrk",
+            "line": "101",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. An empty name keeps sorting before other names; only its order against that player's pointer streams changes, and those rows go to other lists.",
+            "was": "src.read_u32_le(p)!=0"
+          },
+          {
+            "became": "2",
+            "file": "admit.lsrk",
+            "line": "102",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Axis streams append no rows, so their place among pointer streams does not matter.",
+            "was": "1"
+          },
+          {
+            "became": "1",
+            "file": "admit.lsrk",
+            "line": "105",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Pointer streams keep their order among themselves (by view); only their place against streams that append to other lists changes.",
+            "was": "2"
+          },
+          {
+            "became": "3",
+            "file": "admit.lsrk",
+            "line": "105",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. As 2 to 1: pointer streams are ordered among themselves by view either way.",
+            "was": "2"
+          },
+          {
+            "became": "5",
+            "file": "admit.lsrk",
+            "line": "109",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. First and Second keep their order and stay above the pointer kind; kind 5 meets only content, which appends no rows.",
+            "was": "6"
+          },
+          {
+            "became": "7",
+            "file": "admit.lsrk",
+            "line": "109",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Kinds 7 and 8 keep First before Second and meet no other stream kind.",
+            "was": "6"
+          },
+          {
+            "became": "1",
+            "file": "admit.lsrk",
+            "line": "112",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Arguments and content append no rows and all messages stay one stream in their own list.",
+            "was": "0"
+          },
+          {
+            "became": "2",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages remain one stream; their place against pointer streams changes only between different lists.",
+            "was": "3"
+          },
+          {
+            "became": "4",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages share a key with arguments, which append no rows, so messages keep arrival order.",
+            "was": "3"
+          },
+          {
+            "became": "4",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages and content share kind 5 and arguments take 3; messages still keep arrival order.",
+            "was": "5"
+          },
+          {
+            "became": "6",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages take kind 5 with content; messages keep arrival order.",
+            "was": "5"
+          },
+          {
+            "became": "!=",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages take kind 5 with content; messages keep arrival order.",
+            "was": "=="
+          },
+          {
+            "became": "false",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages take kind 5 with content; messages keep arrival order.",
+            "was": "tag==5"
+          },
+          {
+            "became": "true",
+            "file": "admit.lsrk",
+            "line": "114",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Arguments and content join the message stream and append no rows; messages keep arrival order.",
+            "was": "tag==5"
+          },
+          {
+            "became": "true",
+            "file": "admit.lsrk",
+            "line": "115",
+            "reason": "In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. All global streams share one key; only messages append rows and they keep arrival order.",
+            "was": "tag==6"
+          },
+          {
+            "became": "<=",
+            "file": "admit.lsrk",
+            "line": "121",
+            "reason": "Only reached when a.pl!=b.pl, where <= and < agree.",
+            "was": "<"
+          },
+          {
+            "became": "<=",
+            "file": "admit.lsrk",
+            "line": "127",
+            "reason": "Only reached when a.kind!=b.kind, where <= and < agree.",
+            "was": "<"
+          },
+          {
+            "became": "<=",
+            "file": "admit.lsrk",
+            "line": "141",
+            "reason": "The extra pass at width==n merges [0, n) with an empty run: it copies the order unchanged and counts no visits (b<high fails).",
+            "was": "<"
+          },
+          {
+            "became": ">=",
+            "file": "admit.lsrk",
+            "line": "145",
+            "reason": "At mid==n the assignment stores n again.",
+            "was": ">"
+          },
+          {
+            "became": "false",
+            "file": "admit.lsrk",
+            "line": "145",
+            "reason": "When mid>n the run [low, n) has no right half: high is n, b=mid>=high, so each step takes order[a] for a<n in order and the run is copied unchanged.",
+            "was": "mid>n"
+          },
+          {
+            "became": ">=",
+            "file": "admit.lsrk",
+            "line": "147",
+            "reason": "At high==n the assignment stores n again.",
+            "was": ">"
+          },
+          {
+            "became": ">=",
+            "file": "admit.lsrk",
+            "line": "217",
+            "reason": "At state.args==queued the assignment stores the same value.",
+            "was": ">"
           }
         ],
         "timed_out": 0
       },
-      "native_admissions": 967,
+      "kmutate_full": {
+        "admit": {
+          "equivalent": 25,
+          "refused": 414,
+          "seeded": 443,
+          "timed_out": 4
+        },
+        "commands": {
+          "equivalent": 1,
+          "refused": 62,
+          "seeded": 63,
+          "timed_out": 0
+        },
+        "contacts": {
+          "equivalent": 8,
+          "refused": 304,
+          "seeded": 312,
+          "timed_out": 0
+        },
+        "development": {
+          "equivalent": 0,
+          "refused": 61,
+          "seeded": 61,
+          "timed_out": 0
+        },
+        "loans": {
+          "equivalent": 5,
+          "refused": 100,
+          "seeded": 105,
+          "timed_out": 0
+        },
+        "pending": {
+          "equivalent": 27,
+          "refused": 391,
+          "seeded": 418,
+          "timed_out": 0
+        },
+        "player": {
+          "equivalent": 2,
+          "refused": 226,
+          "seeded": 228,
+          "timed_out": 0
+        },
+        "projections": {
+          "equivalent": 9,
+          "refused": 151,
+          "seeded": 160,
+          "timed_out": 0
+        },
+        "queue": {
+          "equivalent": 2,
+          "refused": 260,
+          "seeded": 264,
+          "timed_out": 2
+        },
+        "snapshot": {
+          "equivalent": 11,
+          "refused": 329,
+          "seeded": 341,
+          "timed_out": 1
+        },
+        "state": {
+          "equivalent": 13,
+          "refused": 530,
+          "seeded": 545,
+          "timed_out": 2
+        },
+        "store": {
+          "equivalent": 3,
+          "refused": 106,
+          "seeded": 109,
+          "timed_out": 0
+        },
+        "wire": {
+          "equivalent": 3,
+          "refused": 336,
+          "seeded": 339,
+          "timed_out": 0
+        }
+      },
+      "native_admissions": 2823,
       "private_harness": {
         "failed": 0,
         "ignored": 0,
         "passed": 1
       },
-      "private_sha256": "501cf1dfc2372586d78846f21cdbbee38dbdfc27fdd68c546e726211857e649f",
+      "private_sha256": "8a1ebe417fbb8c446b712dd9796e33975eb6e880f051647331b75a1a982f1c1e",
       "private_vectors": {
         "refused": [
           "backwards",
@@ -131,7 +997,7 @@
       "query_harness": {
         "failed": 0,
         "ignored": 0,
-        "passed": 2
+        "passed": 3
       },
       "refused": [
         "prefix",
@@ -159,8 +1025,10 @@
         "message",
         "stable"
       ],
-      "replay_sha256": "64f928924322ddc09554cf43a92a4c557f6c4e7f6decc068fc25e47229dca273",
-      "tests": 1052,
+      "replay_sha256": "9ade6430c41991f38dead32d728aa2609fed5b3f41117eef5d60bea27334f5e4",
+      "snapshots": 1800,
+      "snapshots_sha256": "2341886e2ee2f6ef74889af825e63b40f7b636f2d4f99098f45b0481898a2f06",
+      "tests": 3128,
       "topics": 76,
       "topics_harness": {
         "failed": 0,
@@ -168,27 +1036,91 @@
         "passed": 8
       },
       "total_mutations": 38,
-      "total_tests": 1115,
-      "trace_sha256": "6aa6bb38a07d9a3a28a0e045a499756ceab8401118cff8a26280db351f49630c",
+      "total_tests": 3191,
+      "trace_sha256": "791c2e4e4b7df82f4779a0ae5bd1a3b21e28ec8419f417941f91db1c6ca18c81",
       "vector_sha256": {
-        "admissions.lsrk": "dc281a6ab603c51657688698055b122cb977edd06f86848e824ec8c23d446ab0",
-        "vectors.lsrk": "b1d5ec405717e07e0ad916a2257d3c2fc11f8a9c978be42ec76ed5f3241ee5cc"
+        "admissions.lsrk": "8203a7c8402a0926e6ff5d8e8ee25263b268af82808920fb82c6bc6f011b2694",
+        "admit_corpus.lsrk": "fb1e64847694181ce9bf41381749983fda136086bda3bf8485e3d334a4a76ff2",
+        "corpus.lsrk": "352a91193c2d9c9035564b2c753dc2f5b41532a24e4ece588f0e78fd2b18702c",
+        "pending_cases.lsrk": "58c157f634c32307dbacea087ae930c73dd9da78b8d918bd8ce5d3ff372cb90c",
+        "pending_corpus.lsrk": "6e77b8ba4e6dc783cbc5da75746eb0f0eb578d7d4ca4f482a8926770717ec687",
+        "snapshot_corpus.lsrk": "a9f1fb939a19cc50f4255eeb644994f1dcceefd40c973841b36542fb370ca836",
+        "vectors.lsrk": "ada31aabd990f4953d67eeec29409578b2c9e8632f71282fa7d1a51752087d33"
       },
-      "wasm_admissions": 967
+      "wasm_admissions": 2823,
+      "wasm_vectors": 119
     },
     "3": {
+      "adapter_queries": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 3
+      },
+      "adapter_topics": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 1
+      },
       "assigned_cases": {
         "development_delivery": 3,
         "input": 4,
         "input_fixes": 29,
         "input_tags": 1
       },
+      "bypass_refused": 44,
+      "bypass_symbols": [
+        "gc_development_capsule_input",
+        "gc_development_event",
+        "gc_development_field",
+        "gc_development_reason",
+        "gc_development_reserved",
+        "gc_development_select",
+        "gc_development_size",
+        "gc_development_topic",
+        "gc_development_topic_reserved",
+        "gc_events_anchors",
+        "gc_events_contact_admit",
+        "gc_events_debug",
+        "gc_events_delivery_check",
+        "gc_events_edit_moves",
+        "gc_events_hash_moves",
+        "gc_events_held_only",
+        "gc_events_insertion",
+        "gc_events_kind_is",
+        "gc_events_kind_write",
+        "gc_events_messages",
+        "gc_events_pending",
+        "gc_events_pending_reserved",
+        "gc_events_player_index",
+        "gc_events_press_index",
+        "gc_events_project",
+        "gc_events_resume",
+        "gc_events_slot_anchor",
+        "gc_events_supersedes",
+        "gc_events_tapped",
+        "gc_events_validate",
+        "gc_events_value",
+        "gc_inbound_value",
+        "gc_input_admit",
+        "gc_input_check_press",
+        "gc_input_finish_tick",
+        "gc_input_kind_pointer_sample",
+        "gc_player_input_axis",
+        "gc_player_input_consume",
+        "gc_player_input_held",
+        "gc_player_input_pointers",
+        "gc_player_input_pressed",
+        "gc_player_input_pressed_within",
+        "gc_player_input_released",
+        "gc_sim_slot_anchor"
+      ],
       "commands": [
         "bash oracle/adapter/test.sh",
         "cargo test --offline --locked -p exact-game-core",
         "cargo test --offline --locked -p exact-game-input",
         "cargo test --offline --locked -p exact-game-core --release --test development_delivery -- --include-ignored",
-        "RUSTFLAGS=\"... --cfg exact_game_two_contacts\" cargo test --offline --locked -p exact-game-core --test suite held::"
+        "RUSTFLAGS=\"... --cfg exact_game_two_contacts\" cargo test --offline --locked -p exact-game-core --test suite held::",
+        "python3 oracle/adapter/skip.py probe"
       ],
       "core": {
         "failed": 0,
@@ -208,9 +1140,9 @@
       },
       "inline_input_tests": 3,
       "scope": {
-        "game/core/src/development.rs": "K handles topic and capsule policy plus typed field encoding and ordered command selection. Game supplies its Data declaration",
+        "game/core/src/development.rs": "K handles topic and capsule policy, refusal text, typed field encoding and ordered command selection. The game's own Data derive materializes its command type. The wasm32 release refusal (code only, no text) is a cfg branch no stage builds",
         "game/core/src/input.rs": "K admits and indexes events and edits packed moves. Rust lends growable Vecs between calls and materializes typed Data",
-        "game/core/src/input/contacts.rs": "K legacy and optional contact storage plus transitions",
+        "game/core/src/input/contacts.rs": "K validates, canonicalizes, looks up and transitions contact lists and supplies every refusal class and offset. Rust still owns the Anchors struct and its two Vecs between calls, re-encodes them for each call and decodes K output back into them",
         "game/core/tests/development_delivery.rs": "Reserved prefix and release refusals",
         "game/core/tests/input.rs": "Tick inputs including order and pause",
         "game/core/tests/input_fixes.rs": "Stress frames also run through native and wasm ABIs",
@@ -224,5 +1156,5 @@
     }
   },
   "shared_sha256": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
-  "source_sha256": "096d3632705b46d92c2be3acf4e3d101cf30c80bc32fb8b33ce29aad07105485"
+  "source_sha256": "3f5be6a3ca8e60ef78d026a0c92b573224ae68d53eef71d6f30a4a849b9ad6c2"
 }

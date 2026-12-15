@@ -202,6 +202,12 @@ def release_sweep(run,rust,work,abi,target):
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
             "--extern=exact_layout="+str(layout),"--extern=gd_sizing="+str(lib),"-o",work/("sweep_"+mode),cwd=rust)
         report=json.loads(run(work/("sweep_"+mode)))
+        if mode=="release":
+            # The owner-level vectors in cases.tsv are Rust release answers.
+            cases=Path("oracle/cases.tsv").read_text()
+            ids=[line.split("\t")[0] for line in cases.splitlines()]
+            assert run(work/"sweep_release","export",*ids)==cases, "Rust answers changed in oracle/cases.tsv"
+            report["exported_cases"]=len(ids)
         # R9: the same sweep linked to a K owner whose answers were changed
         # must stop at a case of each entry point.
         altered=work/"altered"/"abi"

@@ -1,0 +1,64 @@
+from "shared.lsrk" import LcFrame, LcSpan
+from "frames.lsrk" import lc_frame_new, lc_frame_rect
+
+pub record LcDraw:
+	arity: u32
+	direction: u32
+	wrap: u32
+	rtl: u32
+	main: i32
+	cross: u32
+	gap: u32
+	line_gap: u32
+	justify: u32
+	align: u32
+	first: u32
+	count: u32
+
+pub fn lc_message_box(edit rows: Arena[LcFrame], present: bool, box: Slice[i32], port: Slice[i32]) -> bool:
+	var frame=lc_frame_new(present:)
+	if not present:
+		if box.len!=0 or port.len!=0: return false
+		return rows.push(frame)
+	if box.len!=6 or (port.len!=0 and port.len!=4): return false
+	if not lc_frame_rect(edit frame:, rect: box.take(4), port: false): return false
+	frame.scroll_width=box[4]
+	frame.scroll_height=box[5]
+	if port.len==4:
+		if not lc_frame_rect(edit frame:, rect: port, port: true): return false
+	return rows.push(frame)
+
+// header excludes the variable member. The paragraph form stores its
+// white-space mode in wrap. Item spans count six-word items, not words.
+pub fn lc_message_draw(edit rows: Arena[LcDraw], header: Slice[i32], payload: LcSpan, limit: u32) -> bool:
+	facets fuel
+	if payload.first>limit or payload.count>limit-payload.first: return false
+	var row=LcDraw(arity: 0, direction: 0, wrap: 0, rtl: 0, main: 0, cross: 0, gap: 0, line_gap: 0, justify: 0, align: 0, first: payload.first, count: payload.count)
+	if header.len==3:
+		if as_u32(header[0])>65535 or as_u32(header[1])>5 or as_u32(header[2])>1: return false
+		row.arity=4
+		row.main=header[0]
+		row.wrap=as_u32(header[1])
+		row.rtl=as_u32(header[2])
+		return rows.push(row)
+	if header.len!=2 and header.len!=9: return false
+	if as_u32(header[0])>3: return false
+	row.direction=as_u32(header[0])
+	if header.len==2:
+		row.arity=3
+		row.main=header[1]
+		return rows.push(row)
+	if as_u32(header[1])>2 or as_u32(header[2])>255: return false
+	for i in 3..<7:
+		if as_u32(header[i])>65535: return false
+	if as_u32(header[7])>5 or as_u32(header[8])>6: return false
+	row.arity=10
+	row.wrap=as_u32(header[1])
+	row.rtl=as_u32(header[2])
+	row.main=header[3]
+	row.cross=as_u32(header[4])
+	row.gap=as_u32(header[5])
+	row.line_gap=as_u32(header[6])
+	row.justify=as_u32(header[7])
+	row.align=as_u32(header[8])
+	return rows.push(row)

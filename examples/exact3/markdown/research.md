@@ -1,5 +1,10 @@
 # Markdown port observations
 
+The sections follow the order of implementation. For the current storage
+layout, see [the fourth review](#fourth-review-and-compiler-update-6)
+and [the current interface](README.md#native-size-contract). Earlier
+estimates and failure reports describe the revisions tested then.
+
 ## Initial slice before the revised instructions
 
 The original video workload used 256 passes over 4,096 validated
@@ -545,7 +550,7 @@ running both libraries, so this is not a K-only memory measurement.
 
 A third sweep sampled 153 changes including 32 in stream.lsrk. The
 13 new non-equivalent cases now fail at individual vectors or guards.
-The current full run and remaining resource limits are in the
+That revision’s full run and resource limits are in the
 [third review response](AUDIT-RESPONSE.md#third-review-december-15).
 The earlier full counts refer to their respective revisions. The
 video baseline remains the original one-shot measurement.

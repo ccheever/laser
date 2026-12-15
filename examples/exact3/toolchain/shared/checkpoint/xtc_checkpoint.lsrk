@@ -1,0 +1,37 @@
+from "types.lsrk" import XtcCheckpoint
+
+// Domain and channel are stable indices in the caller's string table.
+// The hash offsets refer to the borrowed 64- or 96-byte digest block.
+pub fn xtc_checkpoint_new() -> XtcCheckpoint:
+	facets no_gc, fuel
+	return XtcCheckpoint(domain: 0,channel: 0,root_version: 0,root_sha256: 0,targets_seq: 0,targets_sha256: 32,timestamp_seq_floor: 0,timestamp_sha256: 0xffffffff,time_floor: 0)
+
+pub fn xtc_checkpoint_bind(edit row: XtcCheckpoint, domain, channel: u32, values: Slice[u64], hashes: Slice[u8]) -> bool:
+	requires values.len==4 and (hashes.len==64 or hashes.len==96)
+	facets no_gc, fuel
+	row.domain=domain
+	row.channel=channel
+	row.root_version=values[0]
+	row.root_sha256=0
+	row.targets_seq=values[1]
+	row.targets_sha256=32
+	row.timestamp_seq_floor=values[2]
+	row.timestamp_sha256=0xffffffff
+	if hashes.len==96: row.timestamp_sha256=64
+	row.time_floor=values[3]
+	return true
+
+pub fn xtc_checkpoint_sequence(row: XtcCheckpoint, index: u32) -> u64:
+	requires index<4
+	facets no_gc, fuel
+	if index==0: return row.root_version
+	if index==1: return row.targets_seq
+	if index==2: return row.timestamp_seq_floor
+	return row.time_floor
+
+pub fn xtc_checkpoint_digest(row: XtcCheckpoint, index: u32) -> u32:
+	requires index<3
+	facets no_gc, fuel
+	if index==0: return row.root_sha256
+	if index==1: return row.targets_sha256
+	return row.timestamp_sha256

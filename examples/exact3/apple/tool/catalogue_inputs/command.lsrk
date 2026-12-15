@@ -1,0 +1,15 @@
+// The platform supplies raw launch and exit observations. An absent
+// process wins over any status bit. Class 1 returns the original Output,
+// 2 is Environment and 3 is Internal. Zero leaves the class unpublished.
+@export_abi
+pub fn at_catalogue_completion(launched, accepted: bool, program, args, detail, stdout, stderr: Slice[u8], edit kind: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind.len==0: return 0
+	if launched and accepted:
+		kind[0]=1
+		return 0
+	var outcome: u32=1
+	if launched: outcome=2
+	let size=at_catalogue_command(outcome:,program:,args:,detail:,stdout:,stderr:,edit dst:)
+	if size>=0: kind[0]=outcome+1
+	return size

@@ -1,0 +1,114 @@
+from "shared.lsrk" import DtOutcome, DtVerdict, DtLeanCase, DtPrepared
+
+// compare::Outcome. Pair a case and verdict with optional observation lists.
+pub fn dt_outcome_row_find(rows: Arena[DtOutcome], case_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.case_id==case_id: return i
+	return 0xffffffff
+
+pub fn dt_outcome_row_add(edit rows: Arena[DtOutcome], value: DtOutcome, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_outcome_row_set(edit rows: Arena[DtOutcome], id: u32, value: DtOutcome) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// compare::Verdict. Preserve the six comparison alternatives and separate raw and projected Lean output.
+pub fn dt_verdict_row_find(rows: Arena[DtVerdict], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_verdict_row_add(edit rows: Arena[DtVerdict], value: DtVerdict, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=6: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_verdict_row_set(edit rows: Arena[DtVerdict], id: u32, value: DtVerdict) -> bool:
+	requires id<rows.len
+	if value.tag>=6: return false
+	rows[id]=value
+	return true
+
+// leanrun::LeanCase. Retain the program, oracle text and ordered event strings for each Lean job.
+pub fn dt_lean_case_row_find(rows: Arena[DtLeanCase], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_lean_case_row_add(edit rows: Arena[DtLeanCase], value: DtLeanCase, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_lean_case_row_set(edit rows: Arena[DtLeanCase], id: u32, value: DtLeanCase) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// compare::Batch. Retain parallel verdict slots and the compact prepared sequence.
+pub record DtCompareBatch:
+	done: u32
+	ready: u32
+
+pub fn dt_compare_batch_find(rows: Arena[DtCompareBatch], done: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.done==done: return i
+	return 0xffffffff
+
+pub fn dt_compare_batch_add(edit rows: Arena[DtCompareBatch], value: DtCompareBatch, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_compare_batch_set(edit rows: Arena[DtCompareBatch], id: u32, value: DtCompareBatch) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// compare::Prepared. Keep runner lines beside component metadata and the associated Lean job.
+pub fn dt_prepared_row_find(rows: Arena[DtPrepared], lean: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.lean==lean: return i
+	return 0xffffffff
+
+pub fn dt_prepared_row_add(edit rows: Arena[DtPrepared], value: DtPrepared, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.has_component_defs>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_prepared_row_set(edit rows: Arena[DtPrepared], id: u32, value: DtPrepared) -> bool:
+	requires id<rows.len
+	if value.has_component_defs>1: return false
+	rows[id]=value
+	return true

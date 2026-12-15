@@ -177,6 +177,14 @@ def integration(abi):
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'sizing.rs').exists():
+        # A live replacement can run on the integrated tests while the
+        # owning group still has outstanding differential checks.
+        import groups
+        row,=[r for r in groups.coverage_rows() if r['rust_path']=='layout/grid/src/sizing.rs']
+        if row['status']=='partial':
+            info['partial'][row['rust_path']]=[row['notes']]
+        assert 'check_products(0, cfg!(debug_assertions))' in (dst/row['rust_path']).read_text()
     if (abi/'lanes.rs').exists():
         assert (abi/'waterfall.rs').exists()
         info['bypassed'].append('layout/grid/src/lanes.rs')
@@ -209,9 +217,26 @@ def integration(abi):
         assert (dst/'layout/grid/src/oof.rs').read_text()==run_path('frame/oracle/install.py')['oof']()
         assert 'gd_frame_flow' in (abi/'frame.rs').read_text()
         info['bypassed'].append('layout/grid/src/oof.rs')
-        assert (dst/'layout/grid/src/lib.rs').read_text()==run_path('frame/oracle/install.py')['driver']()
+        import seams
+        assert (dst/'layout/grid/src/lib.rs').read_text()==seams.driver(run_path('frame/oracle/install.py')['driver']())
+        for name in ('lib','lanes'):
+            code=(dst/('layout/grid/src/'+name+'.rs')).read_text()
+            assert 'fn(NodeKey) -> BoxChildren' not in code and 'GdChildWalk' in code
+            assert 'crate::walk::Walk::start(self.children_of, ctx.node)' in code
+        assert 'gd_child_walk(init[9])' in (dst/'layout/grid/src/lib.rs').read_text()
+        assert 'gd_child_begin(plan,' in (dst/'layout/grid/src/walk.rs').read_text()
+        assert 'fn r#coverage(' in (abi/'cells.rs').read_text()
+        assert 'coverage.covered_line(axis, line)' in (dst/'layout/grid/src/sizing.rs').read_text()
+        for file in ('lib','placement','sizing'):
+            assert 'BTreeMap' not in (dst/('layout/grid/src/'+file+'.rs')).read_text()
+        driver=(dst/'layout/grid/src/lib.rs').read_text()
+        assert 'struct Distances(Vec<' not in driver and 'gd_frame_store' not in driver
+        assert Path('oracle/adapter/distances.rs').read_text() in driver
+        for op in ('lookup','insert'):
+            assert 'fn r#'+op+'(' in (abi/'baselines.rs').read_text() and 's.'+op+'(0,' in driver
+        assert 'gd_frame_baseline_key' in driver and 'gd_frame_record' in driver
         assert 'gd_frame_charge' in (abi/'frame.rs').read_text()
-        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_store','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
+        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
             assert fn in (abi/'frame.rs').read_text() and fn in (dst/'layout/grid/src/lib.rs').read_text(),fn
         info['bypassed'].append('layout/grid/src/lib.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
@@ -267,26 +292,37 @@ def main():
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
-    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|profile|matrix|handoffs|stress|providers|audit]")
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|profile|matrix|handoffs|stress|providers|seams|audit]")
+    import seams
     abi=build()
-    if sys.argv[1:] in ([],["build"]):
+    if sys.argv[1:] in ([],["build"],["seams"]):
         import groups
         landed=groups.inventory(rust if not sys.argv[1:] else None)
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
         evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
     if sys.argv[1:]==["build"]:
+        print(seams.libraries(run,laser,work,abi))
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
-    if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"]):
+    if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"],["seams"]):
         import groups
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
-        groups.provider_libraries(run,laser,work,abi)
+        if sys.argv[1:]!=["seams"]:
+            groups.provider_libraries(run,laser,work,abi)
         for group in ("geometry","place","lanes","support","lane_updates","patch","position","simple","frame"):
             run("bash",group+"/check.sh","build")
+        if sys.argv[1:]==["seams"]:
+            evidence['shared']=seams.verify(run,laser,work,abi,rust,flags)
+            evidence['rung3']=integration(abi)
+            report=work/'seams.json'
+            report.write_text(json.dumps(evidence,indent=2)+'\n')
+            print('Combined seam evidence', report,flush=True)
+            return
+        seams.libraries(run,laser,work,abi)
         if sys.argv[1:]==["handoffs"]:
             import handoffs
             evidence['rung3']=integration(abi)
@@ -304,6 +340,7 @@ def main():
     evidence["group_evidence"]={}
     evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
+    evidence['shared']=seams.verify(run,laser,work,abi,rust,flags)
     evidence["provider_checks"]=provider_checks()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)

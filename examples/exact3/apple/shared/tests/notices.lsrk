@@ -1,0 +1,31 @@
+from "types.lsrk" import AppleNotice, AppleSpan
+from "notices.lsrk" import AppleOwnedNotice, apple_shared_notice_start, apple_shared_notice_cancel, apple_shared_notice_operation, apple_shared_notice_clear
+
+@export_abi
+pub fn test_apple_notice_batch() -> bool:
+	facets fuel
+	var rows: Arena[AppleOwnedNotice]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var tiny: Arena[AppleOwnedNotice]=arena_new(1)
+	var limited: Arena[u8]=arena_new(3)
+	if not apple_shared_notice_cancel(edit rows:, id: 0): return false
+	if not apple_shared_notice_start(edit rows:, edit data:, id: 18446744073709551615, session: 8, generation: 7, holder: 6, stream: true, gesture: true, target: b"ab", args: b"\x00\xff"): return false
+	if not apple_shared_notice_start(edit rows:, edit data:, id: 3, session: 2, generation: 1, holder: 0, stream: false, gesture: false, target: b"", args: b""): return false
+	if rows.len!=3 or data.len!=4 or data.at(0)!=97 or data.at(1)!=98 or data.at(2)!=0 or data.at(3)!=255: return false
+	if apple_shared_notice_operation(rows:, index: 0)!=601 or rows.at(0).header.id!=0 or rows.at(0).header.kind!=2: return false
+	if apple_shared_notice_operation(rows:, index: 1)!=600: return false
+	var a=rows.at(1)
+	if a.header.id!=18446744073709551615 or a.header.session!=8 or a.header.generation!=7 or a.header.holder!=6 or a.header.flags!=3: return false
+	if a.target.start!=0 or a.target.len!=2 or a.args.start!=2 or a.args.len!=2 or a.header.target!=0 or a.header.args!=2: return false
+	if rows.at(2).header.flags!=0 or rows.at(2).args.start!=4 or rows.at(2).target.start!=4: return false
+	a.header.kind=3
+	rows[2]=a
+	if apple_shared_notice_operation(rows:, index: 2)!=0: return false
+	if apple_shared_notice_start(edit rows: tiny, edit data:, id: 1, session: 0, generation: 0, holder: 9, stream: true, gesture: false, target: b"x", args: b"y"): return false
+	if data.len!=4 or data.at(3)!=255 or tiny.len!=0: return false
+	if not limited.push(5): return false
+	if apple_shared_notice_start(edit rows:, edit data: limited, id: 2, session: 3, generation: 4, holder: 5, stream: true, gesture: false, target: b"a", args: b"bc"): return false
+	if apple_shared_notice_start(edit rows:, edit data: limited, id: 2, session: 3, generation: 4, holder: 5, stream: true, gesture: false, target: b"xyz", args: b""): return false
+	if limited.len!=1 or limited.at(0)!=5 or rows.len!=3: return false
+	apple_shared_notice_clear(edit rows:, edit data:)
+	return rows.len==0 and data.len==0

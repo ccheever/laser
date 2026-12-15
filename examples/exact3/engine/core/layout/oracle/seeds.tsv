@@ -1,0 +1,60 @@
+tree_edges	if slots>as_u64(CORE_SLOT_LIMIT): return 0	if slots>=as_u64(CORE_SLOT_LIMIT): return 0
+tree_edges	return as_u64(1+CORE_LT_TOUCHES*CORE_LT_LOG)	return as_u64(CORE_LT_TOUCHES*CORE_LT_LOG)
+tree_edges	if t[row+CORE_LT_TAG]!=((id-1)>>32)+1: return t.len	if t[row+CORE_LT_TAG]==0: return t.len
+tree_edges	if row>=t.len or word>=CORE_LT_STATE: return none	if row>=t.len: return none
+tree_edges	if row>=t.len or res.len<CORE_LT_STATE: return false	if row>=t.len: return false
+tree_edges	if t[row+CORE_LT_MTURN]==turn and t[row+CORE_LT_MWM]==wm: return	if t[row+CORE_LT_MTURN]==turn: return
+tree_edges	log[at+1]=t[row+CORE_LT_MTURN]	log[at+1]=turn
+scripts	log[at+3+k]=t[row+k]	log[at+3+k]=t[row+k+1]
+tree_edges	if log.len<1+CORE_LT_TOUCHES*CORE_LT_LOG or t.len%CORE_LT_ROW!=0: return false	if log.len<1+CORE_LT_TOUCHES*CORE_LT_LOG: return false
+tree_edges	if image.len<CORE_LT_STATE or slot>=as_u64(t.len/CORE_LT_ROW): return CORE_OUT_OF_BOUNDS	if slot>=as_u64(t.len/CORE_LT_ROW): return CORE_OUT_OF_BOUNDS
+scripts	t[row+k]=image[k]	t[row+k]=image[0]
+tree_edges	if t[row+CORE_LT_TAG]!=0 and t[row+CORE_LT_TAG]!=tag: return CORE_STALE_SLOT	if t[row+CORE_LT_TAG]>tag: return CORE_STALE_SLOT
+scripts	t[row+CORE_LT_PREV]=prev	t[row+CORE_LT_PREV]=0
+tree_edges	if not core_kind_child(parent: as_u32(t[prow+CORE_LT_KIND]), child: as_u32(kind)): return CORE_TYPE_MISMATCH	if not core_kind_wire(as_u32(kind)): return CORE_TYPE_MISMATCH
+scripts	if t[prow+CORE_LT_FIRST]==0: t[prow+CORE_LT_FIRST]=id	t[prow+CORE_LT_FIRST]=id
+tree_edges	if t[row+CORE_LT_PARENT]!=parent or before==id: return CORE_STALE_BASE	if t[row+CORE_LT_PARENT]!=parent or before==0: return CORE_STALE_BASE
+tree_edges	if next==before: return CORE_OK	if next==before and before!=0: return CORE_OK
+tree_edges	if t[brow+CORE_LT_PARENT]!=parent: return CORE_STALE_BASE	if t[brow+CORE_LT_PARENT]==0: return CORE_STALE_BASE
+tree_edges	res[1]=t[prow+CORE_LT_LAST]	res[1]=t[prow+CORE_LT_FIRST]
+scripts	t[prow+CORE_LT_FIRST]=next	t[prow+CORE_LT_FIRST]=id
+scripts	t[prow+CORE_LT_LAST]=prev	t[prow+CORE_LT_LAST]=0
+scripts	if before!=0: left=t[core_lt_row(t:, id: before)+CORE_LT_PREV]	if before!=0: left=prev
+scripts	t[row+CORE_LT_NEXT]=before	t[row+CORE_LT_NEXT]=next
+scripts	res[3]=core_layout_solver_next(t:, from: before)	res[3]=before
+tree_edges	if row>=t.len: return next	if row>=t.len: return 0
+scripts	if not core_kind_top(kind) and kind!=CORE_LK_METADATA: return next	if kind!=CORE_LK_METADATA: return next
+scripts	res[4]=t[row+CORE_LT_FIRST]	res[4]=t[row+CORE_LT_LAST]
+tree_edges	if parent==0: return CORE_OK	if parent==0: return CORE_STALE_BASE
+scripts	if not core_lt_set(edit t:, edit log:, id: parent, word: CORE_LT_FIRST, value: next, turn:, wm:): return CORE_STALE_SLOT	if not core_lt_set(edit t:, edit log:, id: parent, word: CORE_LT_FIRST, value: 0, turn:, wm:): return CORE_STALE_SLOT
+scripts	id: parent, word: CORE_LT_LAST, value: prev	id: parent, word: CORE_LT_LAST, value: next
+tree_edges	if prev!=0: res[5]=1	res[5]=1
+scripts	t[row+CORE_LT_INEXT]=0	t[row+CORE_LT_INEXT]=t[row+CORE_LT_INEXT]
+scripts	t[row+CORE_LT_PARENT]=0	t[row+CORE_LT_PARENT]=t[row+CORE_LT_PARENT]
+scripts	t[row+CORE_LT_PREV]=0	t[row+CORE_LT_PREV]=t[row+CORE_LT_PREV]
+tree_edges	res[1]=t[row+CORE_LT_SPACE_W]	res[1]=t[row+CORE_LT_SPACE_H]
+scripts	if not core_lt_set(edit t:, edit log:, id: prev, word: CORE_LT_INEXT, value: next, turn:, wm:): return CORE_STALE_SLOT	if not core_lt_set(edit t:, edit log:, id: prev, word: CORE_LT_INEXT, value: 0, turn:, wm:): return CORE_STALE_SLOT
+tree_edges	res[1]=next	res[1]=prev
+scripts	if not core_lt_set(edit t:, edit log:, id: next, word: CORE_LT_IPREV, value: prev, turn:, wm:): return CORE_STALE_SLOT	if not core_lt_set(edit t:, edit log:, id: next, word: CORE_LT_IPREV, value: 0, turn:, wm:): return CORE_STALE_SLOT
+scripts	if not core_lt_set(edit t:, edit log:, id: head, word: CORE_LT_IPREV, value: id, turn:, wm:): return CORE_STALE_SLOT	if not core_lt_set(edit t:, edit log:, id: head, word: CORE_LT_IPREV, value: 0, turn:, wm:): return CORE_STALE_SLOT
+scripts	t[row+CORE_LT_INEXT]=head	t[row+CORE_LT_INEXT]=0
+tree_edges	if n>=res.len: return (1<<32)|as_u64(n)	if n>=res.len: return as_u64(n)
+tree_edges	if row>=t.len: return (1<<33)|as_u64(n)	if row>=t.len: return as_u64(n)
+scripts	id=t[row+CORE_LT_INEXT]	id=t[row+CORE_LT_IPREV]
+scripts	if participates: part=1	if same: part=1
+tree_edges	let first_line=not typography or t[row+CORE_LT_CONTENT]==content	let first_line=true
+tree_edges	and t[row+CORE_LT_PART]==part and same and first_line: return 0	and t[row+CORE_LT_PART]==part and first_line: return 0
+scripts	t[row+CORE_LT_RECT+1]=y	t[row+CORE_LT_RECT+1]=x
+scripts	t[row+CORE_LT_BASELINE]=baseline	t[row+CORE_LT_BASELINE]=height
+tree_edges	if typography: t[row+CORE_LT_CONTENT]=content	t[row+CORE_LT_CONTENT]=content
+scripts	if prow>=t.len or not core_lt_text_slot(as_u32(t[prow+CORE_LT_KIND])): return root	if prow>=t.len: return root
+scripts	return kind==CORE_LK_TEXT or kind==CORE_LK_ABSENT_TEXT	return kind==CORE_LK_TEXT
+scripts	if core_lt_text_slot(kind) and t[row+CORE_LT_FIRST]!=0:	if kind==CORE_LK_TEXT and t[row+CORE_LT_FIRST]!=0:
+tree_edges	if depth>=stack.len: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)	if depth>stack.len: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)
+tree_edges	stack[depth]=next	stack[depth]=0
+tree_edges	cur=stack[depth]	cur=0
+scripts	if core_kind_leaf(kind) and kind!=CORE_LK_SELECT: return CORE_TYPE_MISMATCH	if core_kind_leaf(kind): return CORE_TYPE_MISMATCH
+scripts	if (kind==on)==enable: return 0	if kind==on: return 0
+tree_edges	if kind!=off and kind!=on: return 0	if kind!=off and kind!=on and kind!=0: return 0
+tree_edges	if t[row+CORE_LT_PARENT]!=0: return as_u64(CORE_TYPE_MISMATCH)	if t[row+CORE_LT_PARENT]==1: return as_u64(CORE_TYPE_MISMATCH)
+tree_edges	if t[row+CORE_LT_SPACE_W]==width and t[row+CORE_LT_SPACE_H]==height: return 0	if t[row+CORE_LT_SPACE_H]==height: return 0

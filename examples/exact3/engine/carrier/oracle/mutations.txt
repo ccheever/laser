@@ -138,3 +138,9 @@ if e[parent]<=4: sibling=ec_toml_next_struct(e:, from: sibling) => if false: sib
 if elem: return style_write(edit dst:, p:, s: b"]] => if false: return style_write(edit dst:, p:, s: b"]]
 if e[e[up+1]]<=4: depth+=1 => if e[e[up+1]]<4: depth+=1
 if run_double>doubles: doubles=run_double => if true: doubles=run_double
+return (b>=48 and b<=57) or (b>=65 and b<=90) => return (b>=48 and b<=57) or (b>=65 and b<90)
+return (b>=48 and b<=57) or (b>=65 and b<=90) => return (b>=48 and b<=57) or (b>65 and b<=90)
+else if b==10 and not ml: p=style_write => else if false: p=style_write
+else if b!=9 and (b<=31 or b==127): codes=true\n\tif bare => else if b!=9 and (b<31 or b==127): codes=true\n\tif bare
+if w.status!=0: return STYLE_BAD => if false: return STYLE_BAD
+if kind>=10 and kind<=13: return ec_toml_datetime => if true: return ec_toml_datetime

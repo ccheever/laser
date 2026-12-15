@@ -22,13 +22,18 @@ def validate(root):
         oracle = (root if payload else root / group) / 'oracle'
         with tempfile.TemporaryDirectory(dir=os.getenv('TMPDIR')) as tmp:
             work = Path(tmp)
-            bodies = [assemble(root, work, None if payload else {group})]
+            bodies = [assemble(root, work, {group})]
+            if payload:
+                # The same edits also run against the joined graph.
+                joined = assemble(root, work)
             if group == 'catalog':
                 bodies.append((work / 'catalog_history.lsrk').read_text())
         seeds = json.loads((oracle / 'seeds.json').read_bytes())
         keys = set()
         for index, (old, new) in enumerate(seeds):
             hits = sum(body.count(old) for body in bodies)
+            if payload and joined.count(old) != 1:
+                raise ValueError(f'joined payload seed {index} matches {joined.count(old)} sites')
             if hits != 1 or old == new:
                 raise ValueError(f'{group} seed {index} matches {hits} sites for {old!r} -> {new!r}')
             keys.add(digest(json.dumps([old, new], separators=(',', ':')).encode()))

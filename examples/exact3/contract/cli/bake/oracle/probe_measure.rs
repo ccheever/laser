@@ -1,4 +1,7 @@
 fn emit(s: Vec<u8>, m: LeafMetrics) {
+    emit_metrics("measure", s, m);
+}
+fn emit_metrics(kind: &str, s: Vec<u8>, m: LeafMetrics) {
     assert!(m.has_natural_size);
     let mut d: Vec<u8> = [
         m.size[0],
@@ -15,7 +18,7 @@ fn emit(s: Vec<u8>, m: LeafMetrics) {
     d.extend(m.baseline.map_or(0, LayoutUnit::raw).to_le_bytes());
     d.extend((m.ratio.is_some() as u32).to_le_bytes());
     d.extend(m.ratio.unwrap_or_default().to_le_bytes());
-    crate::vector("measure", &s, &d)
+    crate::vector(kind, &s, &d)
 }
 
 pub fn generated_measure(width: f32, height: f32, flags: u32) {

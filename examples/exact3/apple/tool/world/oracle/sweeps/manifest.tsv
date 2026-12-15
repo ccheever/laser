@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	41	1	<	<=	refused	11	if e.len<8 or t.len<s.len: return -4294967296
+manifest.lsrk	91	1	!=	==	refused	11	if x.stop!=0:
+manifest.lsrk	164	1	not	(removed)	refused	10	if not at_world_match(e:,t:,parent: 4,key: b"reason",value: b"compiler-artifact"): continue
+manifest.lsrk	196	1	r<0	false	refused	11	if r<0: return r-as_i64(n)

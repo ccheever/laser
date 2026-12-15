@@ -1,7 +1,7 @@
 fn specialize(
     plan: &mut exact_plan::Plan,
     code: Code,
-    strings: &mut BTreeMap<StrId, StrId>,
+    strings: &mut [u32],
 ) -> Option<Code> {
     use crate::windows_k as k;
     let mut ops = vec![0; code.len as usize * 3];
@@ -18,15 +18,11 @@ fn specialize(
         let id = StrId(ops[3 * i + 2]);
         let mut text = [0; 256];
         let mut bits = [0; 2];
-        let size = k::web_grouped_metric(plan.str(id).as_bytes(), &mut bits, &mut text).unwrap();
-        let css = std::str::from_utf8(&text[..usize::try_from(size).unwrap()]).unwrap();
-        if bits[0] >= 2 && !(bits[0] == 3 && n == 2) {
-            let value = strings.entry(id).or_insert_with(|| {
-                let number = plan.strings.len() as u32;
-                plan.strings.push(css_length(css));
-                StrId(number)
-            });
-            bits[1] = value.0 as u64;
+        let size=k::web_grouped_intern(plan.str(id).as_bytes(),id.0,n as u32,
+            plan.strings.len() as u32,strings,&mut bits,&mut text).unwrap();
+        if size!=0 {
+            let css=std::str::from_utf8(&text[..usize::try_from(size).unwrap()]).unwrap();
+            plan.strings.push(css.to_owned());
         }
         values[2 * i..2 * i + 2].copy_from_slice(&bits);
     }

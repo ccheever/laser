@@ -1,0 +1,69 @@
+from "shared.lsrk" import LcProperty
+
+// One declaration list per node, ordered by kind. A span addresses the
+// caller's immutable compound-value tape. Its lifetime covers the list.
+pub fn lc_prop_value(kind, tag: u32, a, b: i32) -> LcProperty:
+	return LcProperty(kind:, tag:, a:, b:, first: 0, count: 0)
+
+pub fn lc_prop_span(edit row: LcProperty, first, count, limit: u32) -> bool:
+	requires first<=limit
+	if count>limit-first: return false
+	row.first=first
+	row.count=count
+	return true
+
+// Lower bound. Returning the length signals insertion at the end.
+pub fn lc_prop_find(edit rows: Arena[LcProperty], kind: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let current=rows.at(mid)
+		if current.kind<kind:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+pub fn lc_prop_set(edit rows: Arena[LcProperty], value: LcProperty) -> bool:
+	facets fuel
+	let at=lc_prop_find(edit rows:, kind: value.kind)
+	if at<rows.len:
+		let old=rows.at(at)
+		if old.kind==value.kind:
+			rows[at]=value
+			return true
+	var i=rows.len
+	if not rows.push(value): return false
+	while i>at:
+		let prev=rows.at(i-1)
+		rows[i]=prev
+		i-=1
+	rows[at]=value
+	return true
+
+// Write only after the complete row and variable data have been checked.
+// A final -1 delimits this node in the generator's preorder transfer.
+pub fn lc_prop_emit(edit rows: Arena[LcProperty], payload: Slice[i32], start: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	requires start<=dst.len
+	var need: u64=1
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.first>payload.len or row.count>payload.len-row.first: return -2
+		need+=5+as_u64(row.count)
+	if need>as_u64(dst.len-start): return -1
+	var cursor=start
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		dst[cursor]=as_i32(row.kind)
+		dst[cursor+1]=as_i32(row.tag)
+		dst[cursor+2]=row.a
+		dst[cursor+3]=row.b
+		dst[cursor+4]=as_i32(row.count)
+		cursor+=5
+		for j in 0..<row.count: dst[cursor+j]=payload[row.first+j]
+		cursor+=row.count
+	dst[cursor]= -1
+	return as_i64(cursor+1)

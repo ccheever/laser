@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+latest_binary_slot.lsrk	13	1	rows.push(item)	true	refused
+latest_binary_slot.lsrk	13	1	rows.push(item)	false	refused
+latest_binary_slot.lsrk	14	3	0xffffffff	0x100000000	refused
+latest_binary_slot.lsrk	14	3	0xffffffff	0xfffffffe	refused
+latest_binary_slot.lsrk	19	1	i!=0	false	refused
+latest_binary_slot.lsrk	19	1	!=	==	refused
+latest_binary_slot.lsrk	19	3	0	1	refused
+latest_binary_slot.lsrk	20	3	1	0	refused
+latest_binary_slot.lsrk	20	3	1	2	refused
+latest_binary_slot.lsrk	22	1	r.owner==owner and r.token==token	false	refused
+latest_binary_slot.lsrk	22	1	==	!=	refused
+latest_binary_slot.lsrk	22	1	r.owner==owner and r.token==token	true	refused
+latest_binary_slot.lsrk	22	1	and	or	refused
+latest_binary_slot.lsrk	22	1	==	!=	refused
+latest_binary_slot.lsrk	23	3	0xffffffff	0xfffffffe	refused
+latest_binary_slot.lsrk	23	3	0xffffffff	0x100000000	refused
+latest_binary_slot.lsrk	26	1	<	<=	SURVIVED
+latest_binary_slot.lsrk	28	1	r.owner!=item.owner or r.token!=item.token	true	refused
+latest_binary_slot.lsrk	28	1	false	true	refused
+latest_binary_slot.lsrk	28	1	!=	==	refused
+latest_binary_slot.lsrk	28	1	or	and	refused
+latest_binary_slot.lsrk	28	1	r.owner!=item.owner or r.token!=item.token	false	refused
+latest_binary_slot.lsrk	28	1	!=	==	refused
+latest_binary_slot.lsrk	30	1	true	false	refused

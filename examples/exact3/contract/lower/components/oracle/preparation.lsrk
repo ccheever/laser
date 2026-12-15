@@ -1,0 +1,31 @@
+
+pub fn test_cl_components_prepare_groups() -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32,5]=fixed_new()
+  var starts: FixedArray[u32,5]=fixed_new()
+  var order: FixedArray[u32,5]=fixed_new()
+  ids[0]=3
+  ids[2]=2
+  ids[3]=3
+  if cl_components_groups(ids: ids.as_slice(),edit starts: starts.as_mut_slice(),edit order: order.as_mut_slice())!=0: return false
+  if starts[0]!=0 or starts[1]!=2 or starts[2]!=2 or starts[3]!=3 or starts[4]!=5: return false
+  if order[0]!=1 or order[1]!=4 or order[2]!=2 or order[3]!=0 or order[4]!=3: return false
+  if cl_components_groups(ids: ids.as_slice(),edit starts: starts.as_mut_slice().take_mut(4),edit order: order.as_mut_slice())!=5: return false
+  if cl_components_groups(ids: ids.as_slice(),edit starts: starts.as_mut_slice().take_mut(0),edit order: order.as_mut_slice())!=2: return false
+  if cl_components_groups(ids: ids.as_slice(),edit starts: starts.as_mut_slice(),edit order: order.as_mut_slice().take_mut(4))!=2: return false
+  if cl_components_mark(ids: ids.as_slice(),root: 3,edit body: starts.as_mut_slice().take_mut(4))!=0: return false
+  if starts[0]!=1 or starts[1]!=0 or starts[2]!=0 or starts[3]!=1: return false
+  if cl_components_mark(ids: ids.as_slice(),root: 3,edit body: starts.as_mut_slice().take_mut(3))!=5: return false
+  if cl_components_mark(ids: ids.as_slice(),root: 6,edit body: starts.as_mut_slice())!=5: return false
+  if cl_components_mark(ids: ids.as_slice(),root: 5,edit body: starts.as_mut_slice())!=0: return false
+  return starts[0]==0 and starts[3]==0
+
+pub fn test_cl_components_prepare_param() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,96]=fixed_new()
+  let want=b"parameter `x` is number 65536 of action `test`, past 65535"
+  let n=cl_components_parameter(param: b"x",action: b"test",index: 65536,most: 65535,edit dst: dst.as_mut_slice().take_mut(want.len))
+  if n!=want.len or not cl_same(a: dst.as_slice().take(n),b: want): return false
+  for i in 0..<want.len:
+    if cl_components_parameter(param: b"x",action: b"test",index: 65536,most: 65535,edit dst: dst.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  return true

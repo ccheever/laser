@@ -1,0 +1,120 @@
+// Tests of the published computed style (style.lsrk), on native64 and
+// wasm32 (shared/check.sh). Each returns true when the row behaves as
+// style_ir.rs's ComputedStyle field it stands for.
+from "style.lsrk" import CoreStyleValue, CoreTextStyle, core_computed_words, core_computed_last_box, core_computed_text, core_computed_set_text, core_computed_box, core_computed_set_box, core_computed_marked, core_computed_same, core_computed_copy, core_computed_default_box, core_computed_begin, core_computed_painted
+
+fn shared_text(seed: u32) -> CoreTextStyle:
+	return CoreTextStyle(font_size: seed, precise_size: seed+1, inherits: seed+2, presence: seed+3, weight: seed+4, start_weight: seed+5, weight_said: 1, leading: seed+7, leading_kind: seed+8, alignment: seed+9, family: seed+10, slant: seed+11, numeric: seed+12, color: seed+13, dark: seed+14, direction: 1, appearance: seed+16, opacity: seed+17, named: 0, inset_hidden: 1)
+
+// The text words round-trip, in field order, and touch nothing past word 19.
+@export_abi
+pub fn test_core_shared_style_text() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	row[20]=7
+	if core_computed_words()!=232 or core_computed_last_box()!=52: return false
+	if not core_computed_set_text(edit row: row.as_mut_slice(), t: shared_text(seed: 100)): return false
+	let t=core_computed_text(row: row.as_slice())
+	if t.font_size!=100 or t.precise_size!=101 or t.color!=113 or t.dark!=114 or t.direction!=1: return false
+	if t.weight_said!=1 or t.named!=0 or t.inset_hidden!=1 or t.opacity!=117: return false
+	if row[0]!=100 or row[13]!=113 or row[19]!=1: return false
+	return row[20]==7
+
+// Box p sits at words 20+4p..23+4p: the first at 24, the last at 228.
+@export_abi
+pub fn test_core_shared_style_boxes() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	if not core_computed_set_box(edit row: row.as_mut_slice(), p: 1, v: CoreStyleValue(tag: 3, a: 64, b: 0, c: 0)): return false
+	if not core_computed_set_box(edit row: row.as_mut_slice(), p: 52, v: CoreStyleValue(tag: 1, a: 5, b: 6, c: 7)): return false
+	if row[24]!=3 or row[25]!=64 or row[228]!=1 or row[231]!=7: return false
+	let w=core_computed_box(row: row.as_slice(), p: 1)
+	let m=core_computed_box(row: row.as_slice(), p: 52)
+	if w.tag!=3 or w.a!=64 or m.tag!=1 or m.a!=5 or m.b!=6 or m.c!=7: return false
+	// Neither write touched the masks or the text.
+	for k in 0..<24:
+		if row[k]!=0: return false
+	return true
+
+// Written bits are words 20..21 and implied 22..23, by bit p-1.
+@export_abi
+pub fn test_core_shared_style_marks() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	row[20]=1
+	row[21]=0x80000000
+	row[22]=2
+	if not core_computed_marked(row: row.as_slice(), p: 1, implied: false): return false
+	if not core_computed_marked(row: row.as_slice(), p: 64, implied: false): return false
+	if core_computed_marked(row: row.as_slice(), p: 2, implied: false): return false
+	if not core_computed_marked(row: row.as_slice(), p: 2, implied: true): return false
+	return not core_computed_marked(row: row.as_slice(), p: 1, implied: true)
+
+// A copy is the same style; one word apart is not.
+@export_abi
+pub fn test_core_shared_style_same() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 232]=fixed_new()
+	var b: FixedArray[u32, 232]=fixed_new()
+	if not core_computed_set_text(edit row: a.as_mut_slice(), t: shared_text(seed: 3)): return false
+	a[231]=9
+	if not core_computed_copy(src: a.as_slice(), edit dst: b.as_mut_slice()): return false
+	if not core_computed_same(a: a.as_slice(), b: b.as_slice()): return false
+	b[231]=8
+	return not core_computed_same(a: a.as_slice(), b: b.as_slice())
+
+const CORE_SHARED_DEFAULT_TAGS: Slice[u8]=b"\x03\x03\x00\x00\x00\x05\x06\x07\x00\x00\x01\x0c\x0d\x0c\x00\x00\x00\x00\x03\x03\x03\x03\x0c\x01\x01\x0c\x0c\x01\x01\x01\x01\x03\x03\x03\x03\x0d\x0d\x0d\x0d\x0c\x0c\x0c\x0c\x0c\x0c\x0c\x0d\x03\x01\x01\x01\x01"
+
+// ComputedStyle::default(): the text words and each default box, with
+// every word set before begin overwritten.
+@export_abi
+pub fn test_core_shared_style_defaults() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	for k in 0..<232:
+		row[k]=7
+	if not core_computed_begin(edit row: row.as_mut_slice()): return false
+	let t=core_computed_text(row: row.as_slice())
+	if t.font_size!=1024 or t.inherits!=4095 or t.color!=255 or t.opacity!=255: return false
+	if t.precise_size!=0 or t.presence!=0 or t.weight!=0 or t.leading_kind!=0 or t.direction!=0 or t.named!=0: return false
+	for k in 20..<24:
+		if row[k]!=0: return false
+	// Auto sizes, limits, insets and basis; a block, row, stretch box.
+	// Each box's tag, from ComputedStyle::default(); its first word is zero
+	// but for align (stretch), box sizing (border box), shrink and borders.
+	for p in 1..<53:
+		let v=core_computed_box(row: row.as_slice(), p:)
+		if v.tag!=as_u32(CORE_SHARED_DEFAULT_TAGS[p-1]) or v.b!=0 or v.c!=0: return false
+		if p!=8 and p!=12 and p!=13 and (p<36 or p>39) and v.a!=0: return false
+		let d=core_computed_default_box(p)
+		if d.tag!=v.tag or d.a!=v.a or d.b!=0 or d.c!=0: return false
+	let display=core_computed_box(row: row.as_slice(), p: 6)
+	let align=core_computed_box(row: row.as_slice(), p: 8)
+	if display.tag!=5 or display.a!=0 or align.tag!=7 or align.a!=3: return false
+	// Border box, shrink 1, grow 0, 3 point borders with no style.
+	if core_computed_box(row: row.as_slice(), p: 12).a!=1 or core_computed_box(row: row.as_slice(), p: 13).a!=0x3f800000: return false
+	let grow=core_computed_box(row: row.as_slice(), p: 47)
+	let width=core_computed_box(row: row.as_slice(), p: 39)
+	let style=core_computed_box(row: row.as_slice(), p: 43)
+	if grow.tag!=13 or grow.a!=0 or width.tag!=13 or width.a!=0x40400000 or style.tag!=12 or style.a!=0: return false
+	// Zero lengths for margins, padding and gaps; the shorthands hold nothing.
+	let margin=core_computed_box(row: row.as_slice(), p: 52)
+	let shorthand=core_computed_box(row: row.as_slice(), p: 9)
+	if margin.tag!=1 or margin.a!=0 or shorthand.tag!=0 or row[231]!=0: return false
+	return core_computed_default_box(p: 3).tag==0 and core_computed_default_box(p: 24).tag==1
+
+// A side paints its width only when its style byte is at least 2.
+@export_abi
+pub fn test_core_shared_style_painted() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	if not core_computed_begin(edit row: row.as_mut_slice()): return false
+	for side in 0..<4:
+		if core_computed_painted(row: row.as_slice(), side:)!=0: return false
+	if not core_computed_set_box(edit row: row.as_mut_slice(), p: 40, v: CoreStyleValue(tag: 12, a: 2, b: 0, c: 0)): return false
+	if not core_computed_set_box(edit row: row.as_mut_slice(), p: 41, v: CoreStyleValue(tag: 12, a: 257, b: 0, c: 0)): return false
+	if not core_computed_set_box(edit row: row.as_mut_slice(), p: 43, v: CoreStyleValue(tag: 12, a: 1, b: 0, c: 0)): return false
+	if core_computed_painted(row: row.as_slice(), side: 0)!=0x40400000: return false
+	// 257 narrows to 1: unpainted.
+	if core_computed_painted(row: row.as_slice(), side: 1)!=0: return false
+	return core_computed_painted(row: row.as_slice(), side: 3)==0

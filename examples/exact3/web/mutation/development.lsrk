@@ -94,3 +94,18 @@ pub fn web_mutation_host_emit(flags: u32, edit dst: Slice[u8]) -> i64:
 		n=web_mutation_choose(edit dst:, size: n, opening: b"/*mounted-caller{*/", closing: b"/*}mounted-caller*/", selected: callers)
 		if (flags&2048)!=0: n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_EDIT_LAYOUT)
 	return n
+
+// Only a top-level key in a census site denotes a tuple. The adapter
+// lends the keys directly and never looks up the marker itself.
+@export_abi
+pub fn web_mutation_site_host(flags: u32, keys: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if (flags&64)!=0: return -3
+	var start: u32=0
+	var mask=flags
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if start>end or end>keys.len: return -3
+		if end-start==5 and keys.eq_at(start,b"tuple"): mask=mask|64
+		start=end
+	if start!=keys.len: return -3
+	return web_mutation_host_emit(flags: mask, edit dst:)

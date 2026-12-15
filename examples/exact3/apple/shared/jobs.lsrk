@@ -1,0 +1,53 @@
+from "types.lsrk" import AppleWorker
+
+// The engine owns the capability, Ibex the paused call. Both loans
+// travel together, keyed by the outer engine ticket including zero.
+pub record ApplePausedJob:
+	ticket: u64
+	capability: u64
+	call: u64
+
+fn apple_job_position(rows: Arena[ApplePausedJob], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows.at(i).ticket>=ticket: return i
+	return rows.len
+
+pub fn apple_shared_job_find(rows: Arena[ApplePausedJob], ticket: u64) -> u32:
+	facets fuel
+	let pos=apple_job_position(rows:, ticket:)
+	if pos==rows.len or rows.at(pos).ticket!=ticket: return rows.len
+	return pos
+
+// 0 = no room, 1 = inserted, 2 = replaced. Release the displaced pair
+// only in case 2. The outgoing loan is untouched on insertion and failure.
+pub fn apple_shared_job_put(edit worker: AppleWorker, edit rows: Arena[ApplePausedJob], value: ApplePausedJob, edit prior: ApplePausedJob) -> u32:
+	facets fuel
+	if worker.jobs!=rows.len: return 0
+	let pos=apple_job_position(rows:, ticket: value.ticket)
+	if pos<rows.len and rows.at(pos).ticket==value.ticket:
+		prior=rows.at(pos)
+		rows[pos]=value
+		return 2
+	let n=rows.len
+	if not rows.push(value): return 0
+	for offset in 0..<n-pos:
+		let index=n-offset
+		let prev=rows.at(index-1)
+		rows[index]=prev
+	rows[pos]=value
+	worker.jobs=rows.len
+	return 1
+
+pub fn apple_shared_job_take(edit worker: AppleWorker, edit rows: Arena[ApplePausedJob], ticket: u64, edit job: ApplePausedJob) -> bool:
+	facets fuel
+	if worker.jobs!=rows.len: return false
+	let pos=apple_shared_job_find(rows:, ticket:)
+	if pos==rows.len: return false
+	job=rows.at(pos)
+	for i in pos+1..<rows.len:
+		let value=rows.at(i)
+		rows[i-1]=value
+	rows.pop()
+	worker.jobs=rows.len
+	return true

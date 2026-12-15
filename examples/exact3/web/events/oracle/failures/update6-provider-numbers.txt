@@ -1,0 +1,13 @@
+$LASER test $TMPDIR/provider_examples.lsrk --json --pilot-fuel 200000000
+Traceback (most recent call last):
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/check.py", line 311, in <module>
+    check()
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/check.py", line 269, in check
+    integration(work,root,run,report,clean,mode,checkpoint)
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/integrate.py", line 106, in integration
+    report['rung2']['provider_examples']=examples(work,(work/'webevents.lsrk').read_text(),run)
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/repro.py", line 32, in examples
+    tests=json.loads(run(laser,'test',src,'--json','--pilot-fuel','200000000'))
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/check.py", line 35, in run
+    raise RuntimeError(clean((p.stdout+p.stderr)[-4000:]))
+RuntimeError: $TMPDIR/provider_examples.lsrk: K line 6: invalid or duplicate imported name `base_digits`

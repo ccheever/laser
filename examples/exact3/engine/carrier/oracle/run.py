@@ -220,8 +220,23 @@ def observe_bindings():
         if let Some(dir) = std::env::var_os("K_RUN_CALLS") {
             let exe=std::env::current_exe().unwrap();
             let bin=exe.file_name().unwrap().to_str().unwrap();
-            let file=std::path::PathBuf::from(dir).join(format!("FUNCTION@{}",bin));
-            std::fs::write(file,exe.as_os_str().as_encoded_bytes()).unwrap();
+            let dir=std::path::PathBuf::from(dir);
+            let file=dir.join(format!("FUNCTION@{}",bin));
+            // A worker built inside a test's temporary workspace is deleted
+            // with it. Keep a hard link and the arguments so the negative
+            // control can rerun that same executable.
+            let kept=dir.join("kept").join(format!("FUNCTION@{}@{}",bin,std::process::id()));
+            let _=std::fs::create_dir_all(kept.parent().unwrap());
+            let mut record=exe.as_os_str().as_encoded_bytes().to_vec();
+            if std::fs::hard_link(&exe,&kept).is_ok() {
+                record.push(0);
+                record.extend_from_slice(kept.as_os_str().as_encoded_bytes());
+                for arg in std::env::args_os().skip(1) {
+                    record.push(0);
+                    record.extend_from_slice(arg.as_encoded_bytes());
+                }
+            }
+            std::fs::write(file,record).unwrap();
         }
     });""".replace('FUNCTION',m[1])
     marked,n=re.subn(r'^pub fn ((?:es_|ec_|labi_|base_)\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',mark,code,flags=re.M)
@@ -236,9 +251,14 @@ def negative_controls(calls):
         for label in ('linked_vectors','selection','draw_adapter','drawing','suite','cold'):
             if entry not in calls.get(label,()): continue
             for marker in sorted((tree.parent/label).glob(entry+'@*')):
-                exe=Path(os.fsdecode(marker.read_bytes()))
+                record=marker.read_bytes().split(b'\0')
+                exe=Path(os.fsdecode(record[0]))
                 cmd=[exe]
-                if label not in ('linked_vectors','selection'):
+                if not exe.exists() and len(record)>1:
+                    # The binary was deleted with its temporary workspace.
+                    # Rerun the hard link with the arguments it ran with.
+                    cmd=[Path(os.fsdecode(record[1]))]+[os.fsdecode(a) for a in record[2:]]
+                elif label not in ('linked_vectors','selection'):
                     cmd.extend(['--nocapture','--test-threads=1'])
                     if label=='cold': cmd.append('--ignored')
                     if label=='draw_adapter': cmd.append('drawing::')
@@ -262,7 +282,7 @@ def integrate():
         env['K_RUN_CALLS']=str(directory)
     def collect(label):
         directory=Path(env.pop('K_RUN_CALLS'))
-        calls[label]=sorted({p.name.split('@')[0] for p in directory.iterdir()})
+        calls[label]=sorted({p.name.split('@')[0] for p in directory.iterdir() if p.is_file()})
     observe_bindings()
     shutil.copy(adapter/'link.rs',crate/'build.rs')
     try:
