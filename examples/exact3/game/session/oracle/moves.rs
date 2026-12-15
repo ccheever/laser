@@ -58,6 +58,12 @@ fn pixels<const K: bool>(s: &Session) -> u64 {
 }
 fn main() {
     eprintln!("event bytes {}", std::mem::size_of::<InputEvent>());
+    eprintln!(
+        "small move buffers {} bytes",
+        std::mem::size_of::<[u64; 32]>()
+            + std::mem::size_of::<[u32; 17]>()
+            + std::mem::size_of::<[Option<InputEvent>; 17]>()
+    );
     let s = Session::new(1, 1);
     println!("work,round,stock_ns,k_ns,control_ns,checksum");
     for work in ["moves", "pixels"] {

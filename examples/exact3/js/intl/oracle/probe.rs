@@ -114,6 +114,27 @@ fn main() {
     let raw = std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
     provider_calls();
     precedence(&raw);
+
+    // The stock English pattern uses decimal years. Also drive ICU's
+    // Roman year override through the complete public formatter.
+    let mut roman = raw.clone();
+    let field = b"\x80\x20\x03\0\0 \x80\x40\x01\0\0,\0\0 \x80\x10\x01";
+    let pos = roman.windows(field.len()).position(|v| v == field).unwrap();
+    roman[pos + field.len() - 1] = 20;
+    let mut styled = IntlCatalogue::from_postcard(&roman).unwrap();
+    for epoch in [
+        0,
+        1704067200000,
+        64060588800000,
+        95617583999999,
+        95617584000000,
+    ] {
+        let text = styled
+            .format_datetime("en", &DateTimeOptions::default(), epoch)
+            .unwrap();
+        println!("roman {epoch} {text:?}");
+    }
+
     let mut c = IntlCatalogue::from_postcard(&raw).unwrap();
     println!(
         "{} {}",

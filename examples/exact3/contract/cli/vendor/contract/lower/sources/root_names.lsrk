@@ -1,0 +1,36 @@
+// States precede mutations in data, so the first hit resolves both ties.
+// Slots map byte ranges to positions in ends. firsts is the dense list
+// of occupied positions in insertion order, for exporting Rust HashMaps.
+@export_abi
+pub fn cl_root_names_slots(data: Slice[u8], ends: Slice[u32], states: u32, edit slots: Slice[u64], edit firsts: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if states>ends.len or slots.len%2!=0: return CL_NONE
+  if slots.len/2<ends.len or firsts.len<ends.len: return CL_NONE
+  for i in 0..<slots.len:
+    slots[i]=0
+  var start: u32=0
+  var count: u32=0
+  for i in 0..<ends.len:
+    let stop=ends[i]
+    if stop<start or stop>data.len: return CL_NONE
+    let size=stop-start
+    if not cl_text(data.tail(start).take(size)): return CL_NONE
+    let found=base_map_bytes(edit slots:, data:, at: start, n: size, op: 0, value: 0)
+    if found==0:
+      let added=base_map_bytes(edit slots:, data:, at: start, n: size, op: 1, value: i)
+      if added!=0x200000000: return CL_NONE
+      firsts[count]=i
+      count+=1
+    start=stop
+  if start!=data.len: return CL_NONE
+  return count
+
+@export_abi
+pub fn cl_root_names_first(data: Slice[u8], ends: Slice[u32], edit slots: Slice[u64], edit firsts: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_root_names_slots(data:, ends:, states: ends.len, edit slots:, edit firsts:)
+
+@export_abi
+pub fn cl_sources_slot(position, states: u32) -> u64:
+  if position<states: return as_u64(position)
+  return 0x100000000|as_u64(position-states)

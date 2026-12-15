@@ -4,25 +4,25 @@
     "laser verify $TMPDIR/lead_fields.lsrk --lean --target=native64 --json",
     "laser verify $TMPDIR/lead_fields.lsrk --lean --target=wasm32 --json",
     "laser test $TMPDIR/lead_fields_tests.lsrk",
-    "laser build $TMPDIR/lead_fields_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/lead_fields_tests.wasm",
+    "laser build $TMPDIR/lead_fields_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/lead_fields_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/lead_fields_tests.wasm"
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 2978,
-        "residual": 4979
+        "approved": 3095,
+        "residual": 5063
       },
       "wasm32": {
-        "approved": 2978,
-        "residual": 4979
+        "approved": 3095,
+        "residual": 5063
       }
     },
     "2": {
       "lead_fields": {
-        "tests": 187,
-        "wasm_tests": 187,
-        "vectors": 343,
+        "tests": 220,
+        "wasm_tests": 220,
+        "vectors": 357,
         "refused": []
       }
     }
@@ -46,8 +46,11 @@
     "paint/inset.lsrk",
     "paint/border.lsrk",
     "fields/vendor/base/003/digest.lsrk",
-    "fields/vendor/base/libm/integral.lsrk",
+    "fields/integration/integral.lsrk",
     "fields/vendor/base/004/codec.lsrk",
+    "fields/integration/whitespace.lsrk",
+    "fields/vendor/engine/core-plan/sites/clock.lsrk",
+    "fields/vendor/engine/core-plan/native/words.lsrk",
     "fields/integration/image_edges.lsrk",
     "fields/integration/unpack.lsrk",
     "fields/vendor/engine/stdlib/records.lsrk",
@@ -59,7 +62,7 @@
     "fields/vendor/scene/motion.lsrk",
     "fields/vendor/markdown/offsets.lsrk",
     "fields/vendor/markdown/video.lsrk",
-    "fields/vendor/markdown/unicode.lsrk",
+    "fields/integration/unicode.lsrk",
     "fields/vendor/markdown/base.lsrk",
     "fields/vendor/markdown/block.lsrk",
     "fields/vendor/markdown/dest.lsrk",
@@ -92,5 +95,7 @@
     "engine/launch.lsrk",
     "engine/run.lsrk"
   ],
-  "sha256": "73cd0998d3e0fae615e9a8a3702342f40d611c1d4c42093a1d912c42d28bc511"
+  "sha256": "f1e0e593ddfd4e7382963969ea98f8792180ecc761a8a9088b1cb98ce997d075",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395"
 }

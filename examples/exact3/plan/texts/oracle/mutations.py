@@ -54,3 +54,15 @@ changes += [
     ('field_end','pc==count*2+3: return 3','pc==count*2+3: return 0'),
 ]
 changes += [('count_guard', 'count>0x7ffffffffffffffd','count>=0x7ffffffffffffffd')]
+changes += [
+    ('lookup_equal','y: key)<=0: base=mid','y: key)<0: base=mid'),
+    ('lookup_early','if plan_texts_cmp(data:, x: row.key, y: key)<=0: base=mid',
+     'if plan_texts_cmp(data:, x: row.key, y: key)==0: return mid\n\t\tif plan_texts_cmp(data:, x: row.key, y: key)<0: base=mid'),
+]
+changes += [
+    ('cursor_value','if used>remaining:', 'if used>=remaining:'),
+    ('cursor_literal','if as_u64(raw.len)>remaining:', 'if as_u64(raw.len)>=remaining:'),
+    ('cursor_fallback','used=state[2]', 'used=0'),
+    ('cursor_offset','state[0]=as_u64(at)', 'state[0]=as_u64(data.len)'),
+    ('cursor_selection','select_only: op==26', 'select_only: false'),
+]

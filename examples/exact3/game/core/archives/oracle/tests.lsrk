@@ -1,0 +1,31 @@
+pub fn test_gc_archives_assembly() -> bool:
+	var index: FixedArray[u32, 96]=fixed_new()
+	var refs: FixedArray[u32, 16]=fixed_new()
+	var live: FixedArray[u64, 16]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	let bad=gc_archives_decode(src: GC_AR_TEST_BROKEN, edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if bad!=3: return false
+	let ok=gc_archives_decode(src: GC_AR_TEST_ROOT, edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if ok!=0 or index[6]!=1 or live[0]!=1: return false
+	if not gc_archives_header(blob: GC_AR_TEST_DELTA, attempt: 1): return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=GC_AR_TEST_DELTA.len
+	var tape: FixedArray[u8, 2048]=fixed_new()
+	let all=refs.as_slice()
+	let range=all.take(index[5])
+	let expanded=gc_archives_expand(src: GC_AR_TEST_ROOT, refs: range, live: live.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit tape: tape.as_mut_slice())
+	if expanded.status!=0: return false
+	var tags: FixedArray[u32, 16]=fixed_new()
+	var raw: FixedArray[u8, 1024]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let result=gc_assemble_autosave(src: GC_AR_TEST_ROOT, index: index.as_slice(), tape: tape.as_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if result.status!=0 or result.length!=GC_AR_TEST_EXPECTED.len: return false
+	let got=dst.as_slice()
+	return got.eq_at(0, GC_AR_TEST_EXPECTED)
+
+pub fn test_gc_archives_runs() -> bool:
+	var raw: FixedArray[u8, 32]=fixed_new()
+	let bad=gc_archives_merge(tape: b"\x14\x00\x00\x00\x02\x00\x00\x00\xfb\xff\xff\xff\x04\x00\x00\x00\xff\xff\xff\xff\x0a\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
+	if bad.error!=3: return false
+	let ok=gc_archives_merge(tape: b"\x14\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\xfe\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
+	return ok.error==0 and ok.end==12 and raw[0]==1 and raw[8]==254

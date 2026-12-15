@@ -7,9 +7,15 @@ fn word(e: Option<Entity>) -> u64 {
 
 include!("validation.rs");
 include!("trace.rs");
+include!("between.rs");
+include!("registration.rs");
 fn main() {
     validation();
     messages();
+    between_cases();
+    follow::observe();
+    reads::every_free_function_of_the_crate_that_takes_a_world_takes_a_key();
+    reads::seeded_a_free_function_that_reads_a_world_with_no_key_is_refused();
     trace(0x5eed);
     trace(0x0b5e);
     let mut sim = forest(30).unwrap();

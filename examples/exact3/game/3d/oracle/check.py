@@ -1,0 +1,111 @@
+"""Build only in scratch. Compare the pinned Rust oracle to immutable vectors."""
+import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
+from pathlib import Path
+root = Path.cwd()
+oracle = root/'oracle'
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
+os.environ['TMPDIR'] = str(work)
+laser = os.environ['LASER']
+mode = (sys.argv[1:] or ['check'])[0]
+tree = Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE','rust')).resolve()
+src = tree/'game/3d/src'
+info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
+            exact3=os.environ['EXACT3_PIN'], host=platform.platform(), commands=[], rungs={})
+print(work, flush=True)
+
+def run(*args, cwd=work, refuse=False, binary=False):
+    cmd = list(map(str,args))
+    short = ' '.join(cmd)
+    for a,b in [(laser,'$LASER'),(str(work),'$WORK'),(str(tree),'$RUST_TREE'),
+                (str(target),'$CARGO_TARGET_DIR'),(str(root),'$CRATE')]:
+        short = short.replace(a,b)
+    log = work/f'run{len(info["commands"])}.log'
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    log.write_bytes(p.stdout+p.stderr)
+    info['commands'].append(dict(command=short, exit=p.returncode))
+    if bool(p.returncode) != refuse:
+        sys.exit(short[:260]+'\n'+log.read_text(errors='replace')[-2400:])
+    return p.stdout if binary else p.stdout.decode()
+
+def harvest():
+    info['rustc'] = run('rustc','--version').strip()
+    assert info['rustc'].split()[1]=='1.100.1'
+    lines=run('cargo','build','--offline','--locked','--release','-p','exact-game-3d',
+              '--message-format=json',cwd=tree/'game')
+    libs={a['target']['name']:f for a in map(json.loads,lines.splitlines())
+          for f in a.get('filenames',[]) if f.endswith(('.rlib','.dylib','.so'))}
+    flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
+    for name in ['exact_game_3d','exact_game_core']:
+        flags.extend(['--extern',name+'='+libs[name]])
+    fixture=re.search(r'const SOURCE: &str = .*?;', (src/'text/tests.rs').read_text())[0]
+    (work/'fixtures.rs').write_text(f'#[path="{src}/text.rs"] mod text;\n'+fixture+'\n')
+    shutil.copy(oracle/'reference.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'reference.rs','-o','reference')
+    result=run('./reference',binary=True)
+    if mode=='harvest':
+        (oracle/'text.hex').write_text(result.hex()+'\n')
+    assert bytes.fromhex((oracle/'text.hex').read_text())==result,'Rust oracle drift'
+    return flags
+
+def literal(name,data):
+    return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
+
+def join():
+    util=Path('vendor/base/005/text.lsrk').read_text()
+    # Lift only the two UTF-8 functions, with their original bodies.
+    util=util[util.index('pub fn base_scalar'):util.index('// Case data')].replace('@export_abi\n','')
+    code=util+'\n'+Path('types.lsrk').read_text()
+    for path in Path('values/sources.order').read_text().split():
+        code+='\n'+re.sub('(?m)^from .*\n','',(Path('values')/path).read_text())
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code)
+    assert len(names)==len(set(names)), 'duplicate joined declaration'
+    (work/'g3.lsrk').write_text(code)
+    data=bytes.fromhex((oracle/'text.hex').read_text())
+    n=at=0
+    while at<len(data):
+        at+=108+struct.unpack_from('<I',data,at)[0]
+        n+=1
+    assert at==len(data) and n>0
+    info['vectors']={'text':n}
+    tests=literal('G3_TEXT_CASES',data)+(oracle/'text.lsrk').read_text()
+    (work/'suite.lsrk').write_text(code+'\n'+tests)
+    return code,tests
+
+def verify():
+    stats={}
+    for arch in ['native64','wasm32']:
+        report=json.loads(run(laser,'verify','g3.lsrk','--lean','--target='+arch,'--json'))
+        assert report['ok'] and report['lean_certify_ok'] and report['verification_mode']=='lean4'
+        n=report['lean_approved_sites']
+        stats[arch]=dict(approved=n,residual=report['lean_total_sites']-n)
+    run(laser,'build','g3.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libg3.a')
+    run(laser,'build','g3.lsrk','--release','--lean','--target=wasm32','-o','g3.wasm')
+    info['rungs'][1]=stats
+
+def replay(code,tests):
+    r=json.loads(run(laser,'test','suite.lsrk','--json'))
+    assert r['ok'] and r['passed'] and len(r['arms'])==3
+    r.pop('elapsed_ms',None)
+    edits=[('dst[as_u32(n)]=10','dst[as_u32(n)]=13')]
+    for old,new in edits:
+        assert code.count(old)==1
+        (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
+        bad=run(laser,'test','bad.lsrk','--json',refuse=True)
+        assert json.loads(bad)['failed']>0, bad
+    info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
+
+if mode not in ('build','replay','check','harvest'):
+    sys.exit('usage: check.sh [build|replay|harvest]')
+if mode in ('harvest','check'):
+    flags=harvest()
+code,tests=join()
+if mode=='replay':
+    run(laser,'test','suite.lsrk','--json')
+    sys.exit()
+verify()
+if mode=='build': sys.exit()
+replay(code,tests)
+if mode=='check':
+    Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+print(info['rungs'])

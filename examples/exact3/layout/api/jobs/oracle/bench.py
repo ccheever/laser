@@ -18,4 +18,4 @@ def bench(here,out,reference,run):
         assert row["rust"]["checksum"]==row["k"]["checksum"]
         print(row)
         pairs.append(row)
-    (here/"oracle/samples.json").write_text(json.dumps(pairs,indent=2)+"\n")
+    (out/"samples.json").write_text(json.dumps(pairs,indent=2)+"\n")

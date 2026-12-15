@@ -1,0 +1,8 @@
+file	line	column	was	became	result
+projection.lsrk	23	12	<	<=	refused
+projection.lsrk	62	6	size>n	true	refused
+projection.lsrk	75	6	k==point	false	accepted
+projection.lsrk	97	6	dst.len<5	false	refused
+projection.lsrk	99	5	kind!=0 or not sc_utf8(text)	false	refused
+projection.lsrk	108	5	rows.len%3!=0	false	refused
+projection.lsrk	153	6	value[0]==0xffffffffffffffff	false	refused

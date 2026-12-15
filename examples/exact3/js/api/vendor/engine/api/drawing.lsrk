@@ -198,3 +198,26 @@ pub fn ea_draw_step(session: u64, done: u32, edit words: Slice[u64]) -> u32:
 		return 3
 	if done==3: return 0
 	return 5
+
+// Project only the selected field. The host lends the borrowed stamp.
+@export_abi
+pub fn ea_draw_field(session, stamp: u64, field: u32) -> u64:
+	facets no_gc
+	let factory=ea_draw_session(session)
+	let current=EaDrawIncarnation(session: factory.session, stamp:)
+	if field==0: return current.session
+	if field==1: return current.stamp
+	return 0
+
+@export_abi
+pub fn ea_ack_words(session, stamp, shown_session, revision: u64, generation: u32, edit w: Slice[u64]) -> bool:
+	facets no_gc
+	if w.len!=4 or stamp==0: return false
+	let current=EaDrawIncarnation(session:, stamp:)
+	let shown=EaAcknowledgement(session: shown_session, revision:, generation:)
+	let ack=ea_canvas_ack(incarnation: current, shown:)
+	w[0]=ack.stamp
+	w[1]=ack.shown.session
+	w[2]=ack.shown.revision
+	w[3]=as_u64(ack.shown.generation)
+	return true

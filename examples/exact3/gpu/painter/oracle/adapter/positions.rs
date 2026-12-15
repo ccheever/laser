@@ -17,7 +17,21 @@ fn prepare_run(origin: [f32; 2], line: &ExglLine, run: &ExglRun) -> Vec<u32> {
 #[derive(Default)]
 pub(crate) struct RasterLoans {
     keys: Vec<u32>,
+    states: Vec<u32>,
     pixels: Vec<Option<Arc<GlyphBitmap>>>,
+}
+
+fn complete(
+    states: &mut Vec<u32>,
+    pixels: &mut Vec<Option<Arc<GlyphBitmap>>>,
+    slot: u32,
+    value: Option<Arc<GlyphBitmap>>,
+) {
+    let (w, h) = value.as_ref().map_or((0, 0), |b| (b.width, b.height));
+    assert_eq!(slot as usize, pixels.len());
+    states.resize(pixels.len() + 1, 0);
+    assert!(gp_k::gp_raster_complete(states, slot, value.is_some(), w, h).unwrap());
+    pixels.push(value);
 }
 
 // Private tests also call prepare_doc with the original HashMap argument.
@@ -35,7 +49,7 @@ fn from_map(
         let p =
             gp_k::gp_raster_key(&mut loans.keys, k.face_index, k.gid.into(), k.size_bits).unwrap();
         assert_eq!(p as u32 as usize, loans.pixels.len());
-        loans.pixels.push(v);
+        complete(&mut loans.states, &mut loans.pixels, p as u32, v);
     }
     let result = positioned(origin, doc, default_color, rast, &mut loans);
     for (k, v) in loans.keys[1..].chunks_exact(3).zip(loans.pixels) {
@@ -65,7 +79,7 @@ pub(crate) fn positioned(
     for line in &doc.lines {
         for run in &line.runs {
             let color = run_premul_color(run.color_rgba, default_color);
-            if color[3] <= 0. {
+            if !gp_k::gp_visible_run(color[3]).unwrap() {
                 continue;
             }
             let src = prepare_run(origin, line, run);
@@ -80,17 +94,20 @@ pub(crate) fn positioned(
                     gp_k::gp_raster_key(keys, key.face_index, key.gid as u32, key.size_bits)
                         .unwrap();
                 assert_ne!(request, u64::MAX);
+                let slot = request as u32;
                 if request >> 32 != 0 {
-                    assert_eq!(request as u32 as usize, cache.len());
-                    cache.push(
-                        rast.rasterize(key.face_index, key.gid, key.size_bits)
-                            .map(Arc::new),
-                    );
+                    let result = rast
+                        .rasterize(key.face_index, key.gid, key.size_bits)
+                        .map(Arc::new);
+                    complete(&mut loans.states, cache, slot, result);
                 }
-                if let Some(bitmap) = &cache[request as u32 as usize]
-                    && bitmap.width > 0
-                    && bitmap.height > 0
+                match gp_k::gp_raster_action(&loans.states, slot).unwrap() {
+                    1 => continue,
+                    2 => {}
+                    _ => unreachable!(),
+                }
                 {
+                    let bitmap = cache[slot as usize].as_ref().unwrap();
                     let mut dst = [0; 2];
                     assert!(
                         gp_k::gp_position(
