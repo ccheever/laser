@@ -22,8 +22,8 @@ Use `./check.sh bench` for paired price measurements.
 | Price {packet,record}, Over {actual,limit}, price | ch_price, two u64 output words | K folds lengths and checks cap, caller lends distinct pairs |
 | RESUME, LOOKUP, APPLY, COVERAGE, BEGIN_PAGE, CANCEL_PAGE, Answer | ch_source request and status codes | K selects operation and diagnostic, caller lends wire bytes |
 | Commit::{None,Accepted,Oversize}, SourceStore::take_commit, batch_price | ch_take_commit, ch_applied, ch_batch_result, ch_price | carrier publishes one commit, K consumes once |
-| Source::open, read, apply, apply_with_schema, coverage, begin_page, cancel_page, engine, end_grant, reclaim | ch_lifetime, ch_source, ch_apply, ch_reply, ch_bare, ch_record_reply, ch_reason | K controls dispatch, repetition, probing, refusal and uncertainty, collection engine owns rows, grants and tickets |
-| OPEN_VIEW, MOVE_VIEW, CLOSE_VIEW, RETURN_CREDIT, CANCEL_VIEW, OPEN_PROJECTED_VIEW, Answer, ViewPort::{default,lease,read,take} | two u64 port words, ch_view, ch_packet, ch_view_finish, ch_lease | K owns correlated identity and lease, engine issues receipts |
+| Source::open, read, apply, apply_with_schema, coverage, begin_page, cancel_page, engine, end_grant, reclaim | ch_lifetime, ch_read, ch_source, ch_batch_schema, ch_apply, ch_reply, ch_bare, ch_record_schema, ch_record_reply, ch_reason | K controls dispatch, repetition, probing, refusal and uncertainty, collection engine owns rows, grants and tickets |
+| OPEN_VIEW, MOVE_VIEW, CLOSE_VIEW, RETURN_CREDIT, CANCEL_VIEW, OPEN_PROJECTED_VIEW, Answer, ViewPort::{default,lease,read,take} | two u64 port words, ch_view, ch_take, ch_packet, ch_view_finish, ch_lease | K owns correlated identity and lease, engine issues receipts |
 | Combined, collection_new, collection_drop, collection_raw, collection_open | ch_reset_queue, ch_store, ch_store_done, ch_raw, ch_open | K queue and control state, host owns raw session and address lifetime |
 | collection_input, collection_push, collection_refusal | ch_reserve, ch_header, ch_send, ch_submit, ch_refusal | K framing, admission and templates, host lends linear memory |
 | collection_control, collection_step, collection_ticket, collection_receipt, collection_result, collection_preparation | ch_control_session, ch_grant, ch_refresh, ch_turn, ch_step, ch_ticket, ch_receipt, ch_result, ch_report, ch_preparation | K controls publication, host holds opaque replies and reports fields |
@@ -55,14 +55,24 @@ including wasm32-unknown-unknown, Python 3, Clang, wasm-ld and Node.
 ./check.sh bench
 ```
 
-The runner compares fresh vectors with the committed files. It writes
+The runner checks vendor/base against ../../base/snapshot and compares fresh vectors with the committed files. It writes
 [evidence.json](evidence.json) only on success. Its command list uses
 `$WORK` for the temporary directory inside CARGO_TARGET_DIR. Repeated
 test commands include the seeded source edits listed in the Python
 drivers. The check also runs a million generated inputs per request
-opcode against the original Rust source and view modules, compares
-both published Wasm workers with their Rust counterparts, and checks
-for adapter methods that could return early without detection.
+opcode against the original Rust source and view modules and a million
+unsupported reads on each public reader. It compares both published
+Wasm workers with their Rust counterparts and tests for bypasses by
+injecting early returns and linking defective K libraries. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the regression cases.
+
+Use ch_read for Source::read. The broader ch_source dispatch includes
+apply, coverage and page operations. Use ch_take to poll a receipt.
+Opcode 15 in ch_view is an unknown read, including with a live lease.
+ch_batch_schema and ch_record_schema take the counted catalog layout
+from the collection API for an explicit Descriptor. A ch_bare result
+with low word 61 needs a larger byte destination. Low word 13 needs
+more scratch words. On success the high word gives the byte count.
 
 Run `./check.sh sweep` for the separate per-file mutation survey.
 It requires kmutate and runs one fault at a time with seed 1 and a
@@ -132,8 +142,8 @@ case tests a valid catalog and the original bad binding through K and
 compares its diagnostic. These are native replays. The original seed
 harness still invokes rustc and Cargo on Rust text.
 
-The Rust harness has 991 lines outside the adapter. The Rust adapter
-directory contains 644 lines including a 155-line schedule driver. Other
-test and build scaffolding in oracle/ comprises 1,031 Python lines, 278
-JavaScript lines and 573 K test lines. All are excluded from port totals.
+The Rust harness has 1,287 lines outside the adapter. The Rust adapter
+directory contains 695 lines including a 155-line schedule driver. Other
+test and build scaffolding in oracle/ comprises 1,145 Python lines, 278
+JavaScript lines and 643 K test lines. All are excluded from port totals.
 The generated Rust bindings and original Rust tests are excluded too.

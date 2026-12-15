@@ -95,6 +95,23 @@ price128 rust_ns k_ns checksum
 VmHWM:	    2224 kB
 ~~~
 
+The post-audit run of the same benchmark gave medians of 9.190 ms
+in Rust and 7.990 ms in K, with a combined high-water mark of
+2,232 KiB. No speed claim follows from these shared-host samples.
+
+~~~
+price128 rust_ns k_ns checksum
+0 9249467 8477997 26046800000
+1 9222666 8213191 26046800000
+2 9083147 8207652 26046800000
+3 8791719 7762694 26046800000
+4 9177978 7977126 26046800000
+5 9294554 8003596 26046800000
+6 9174393 7873290 26046800000
+7 9202166 7807912 26046800000
+VmHWM:	    2232 kB
+~~~
+
 ## Queue
 
 The Rust recorder imports the test file with the queue type redirected to
@@ -134,7 +151,7 @@ failed structural decode never reads a head. A semantic failure retains
 the decoded identity for a repeated delivery. A probe cannot publish a
 commit. Oversize pricing takes precedence over engine failure.
 
-ch_source, ch_applied, ch_lifetime, ch_view and ch_view_finish
+ch_read, ch_source, ch_applied, ch_lifetime, ch_view, ch_take and ch_view_finish
 issue commands to the external Engine and consume its results. The
 adapter uses Rust Wire to transport typed arguments and bare record
 bodies across the dependency boundary. K encodes the option and row
@@ -159,10 +176,39 @@ their cfg enabled for a native memory store. That is a host test.
 | view handover | 46 |
 | Total | 1,132 |
 
+### Replacement pages
+
+The original collection API checks each new primary key against all
+previous keys. page.lsrk keeps the vendor source unchanged. The batch
+path uses its source, collection, span, projection and ordered-key
+functions and a local max heap of key handles. Adjacent equal keys in
+extraction order reject the page. Scratch is rewound after validation,
+the wire row order is unchanged, and the number of key comparisons is
+O(n log n). Twelve Rust vectors cover empty, unsorted, repeated, out of
+range and malformed pages. The native harness also compares a 32 KiB
+lookup key and five descending pages.
+
+These single observations use the same release profile and include
+Engine construction, decoding and the provider response. They measure
+the host apply path on a fresh memory store, without a prior page
+grant. They do not measure storage throughput.
+
+| Rows | Prior adapter ms | Updated adapter ms | Rust ms in updated run |
+|---:|---:|---:|---:|
+| 250 | 2.727 | 0.831 | 0.158 |
+| 500 | 5.752 | 1.510 | 0.284 |
+| 1,000 | 20.734 | 3.419 | 0.570 |
+| 2,000 | 74.999 | 6.720 | 1.180 |
+| 4,000 | 282.750 | 13.847 | 2.323 |
+
 ## Worker and dependencies
 
-The five vendored snapshots come from Laser 9a723f226. Only the
-collection API files in oracle/order enter the source build. The units
+The 93 K files vendored from Laser aa1a78cb3 compare byte for byte
+with the sibling ports. There are 3 store API files, 4 files from
+store/files, 32 web files, 29 collection files, 24 collection API files
+and base/text.lsrk from snapshot 006 (also identical to 005). The
+source join in oracle/order uses the store constants, UTF-8 helpers
+and selected collection API files. The units
 use fixed joins for the shared scheduler, which substitutes slice
 storage for arenas, and for access to private dependency helpers.
 The local linked FIFO, word free list and zero-fill representation
@@ -193,7 +239,10 @@ routes the demand, checks every receipt byte and the projected lease
 delta, then ends the grant. These observations overlap the three-build
 worker vectors.
 
-The missing external providers remain explicit. K requests one store
+The upstream collection port now supplies native engine and window
+owners. Its full engine has no freestanding Wasm session provider
+here. The upstream coverage owner still needs a Wasm allocator.
+No store/web-host K session is published in this checkout. K requests one store
 operation at a time. Node supplies fixture completions and the native
 harness calls the pinned Rust engine. Neither path tests actual OPFS,
 the synchronous browser exports or a live file pool. The four standalone
@@ -265,7 +314,10 @@ requests for the original source and view modules and the K adapter.
 The same input and grant reach two separate memory stores. Compare
 the exact payload or diagnostic, deferral or refusal, uncertainty,
 packet, view lease and receipt. Each of the twelve request opcodes
-gets one million inputs. Each round also takes a receipt. The streams
+gets one million inputs. Each round also issues two unsupported reads and takes a receipt.
+The unsupported calls cycle through every excluded u8 value with
+lengths from zero through eight, including command numbers in use
+elsewhere. The view lease must stay unchanged. The streams
 include empty, truncated, extended and bit-flipped frames, all tag
 bytes, invalid UTF-8, nested edits, spans, tokens, anchors and numeric
 values. Reset both engines every 1,024 rounds. The generators sample
@@ -295,9 +347,20 @@ suite refuses 21 bypasses. The borrowed engine accessor performs no K
 operation and is excluded. Adapter bypasses and the native named edits
 are counted separately from the three-build mutations.
 
+The direct-read, Busy, price and diagnostic failures are recorded in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). The source and view adapters
+also run against a K library with five changed results. Both valid
+and invalid public reads must expose each particular change. A scratch
+copy substituting stock Rust passed the normal comparison and failed
+with `K faults hidden by adapter`. This is a separate negative control.
+
+Two development builds failed with `invalid assignment target` after
+a missing letter in a let binding and `E0689` on to_be_bytes before
+the generator seed was explicitly declared u64. Both were corrected.
+
 ## Compiler mutation survey
 
-The separate survey ran kmutate on every one of the 21 implementation
+The separate survey ran kmutate on every one of the 22 implementation
 files. The limit was six faults per file, seed 1. The checks run an
 unchanged copy before mutating each unit. This is a sample. Three
 files had no fault sites, including the two tiny publication roots.
@@ -311,7 +374,14 @@ frame itself and the linked catalog. Two initial price survivors were
 already covered by the main check. The sampler now shares that replay.
 The sweep also checks an invalid descriptor through the real gate.
 
-The final sample refused 100 of 105 mutations. The other five have
+On the post-audit run, three new surviving edits changed the
+borrowed-error test, the view port guard and the caller descriptor
+guard. New tests isolate those fields. The link baseline failed with
+`duplicate declarations ['ch_request']` after the source split.
+The linked build had an existing function with that name. Renaming
+the source helper to ch_source_request and rerunning link restored
+the expected redundant-guard survivor. The failed baseline was
+discarded. The final sample refused 106 of 111 mutations. The other five have
 no effect on the available interface. Three change ignored private
 success values, one toggles an exemption for a holding the catalog
 does not contain, and one removes a redundant guard before more

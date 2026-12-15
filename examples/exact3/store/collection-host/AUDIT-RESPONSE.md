@@ -1,0 +1,122 @@
+# Collection host audit response
+
+The independent review of aa1a78cb3 found three behavior differences,
+two surviving mutations and a gap in adapter verification. The results
+below are from the lane. Independent confirmation is pending.
+
+## 1. Source reads
+
+Before the fix, the six source cases in oracle/direct.jsonl returned
+the wrong text twice, ran coverage once and panicked three times.
+The panic was `assertion left != right failed: left: 0, right: 0` in
+the adapter's error lookup. The vector commit was 5df2f9934.
+
+Source::read now calls ch_read. K checks the four-byte ID boundary
+before rejecting every opcode except resume and lookup. Coverage,
+begin, cancel and apply have their own entry paths. The combined
+worker dispatch remains available. The adapter only converts to
+external engine types after K has accepted the operation and bytes.
+
+The check regenerates all eight direct reads from the stock modules,
+compares the real adapters and exercises the same inputs and exact
+error bytes in test_ch_direct_reads. test_ch_caller_catalog tests
+IDs of three, four and five bytes. The native generator adds a
+million unsupported source calls across all 254 excluded opcodes.
+
+### The private descriptor and buffer limits
+
+A valid one-field unsigned descriptor and Remove reproduced a further
+difference in 2f684b4e5. Rust returned an encoded apply answer and the
+adapter returned `supply a valid collection batch`. The adapter now
+passes all collection, field, projection and source tables from the
+typed descriptor. ch_batch_schema and ch_record_schema construct the
+catalog in K. The original and adapted private calls run in
+descriptor_case. The K tests cover malformed, short and full catalogs.
+
+ch_bare reports 61 for insufficient output and 13 for insufficient
+workspace. The adapter grows the corresponding loan. test_ch_bare
+includes an empty destination, the last missing byte, the exact row
+length and a short workspace. The generated run also sends a 32 KiB key.
+
+The batch path now checks primary-key uniqueness in O(n log n)
+comparisons using scratch handles. No vendor file was forked.
+test_ch_pages uses twelve Rust vectors and the native test compares
+pages up to 4,000 rows. See research.md for measurements.
+
+## 2. View reads
+
+Both direct calls to read with opcode 15 used to return an empty poll.
+ch_take now polls a lease separately. ch_view decodes the identity
+before returning a request error. The zero-byte and eight-byte cases
+are in the same vector commit as the source reads. The K replay uses
+a live lease. The native generator cycles through all 250 excluded
+opcodes for a million calls and verifies the lease after each one.
+test_ch_bad_port checks both loan limits on read and take separately.
+
+## 3. Preparation and Busy
+
+Before the fix, test_ch_busy_preparation returned zero on each of
+Pilot, optimized native and sanitized native. ch_finish now disables
+preparation transfer in ch_buffer on a Busy apply. The test starts
+with Full pending, checks the immediate Busy reply, drives a queue
+retry and checks that the next success receives Full exactly once.
+The worker fault forces attachment on Busy. test_ch_external_report
+also distinguishes the individual payload words of a borrowed error.
+
+## 4. Independent mutations
+
+The price oracle records release arithmetic at the last nonwrapping
+sum and the first wrapping sum for both packet and record. It includes
+the pair (u64::MAX, 0), which gives packet 11 and record 37. Both
+checked-addition mutations now trap in test_ch_price. The reason
+test checks exact lengths and bytes for every host string from 49
+through 56. Both M1 and M7 are also in the ordinary check.
+
+I repeated the reviewer's ten individual edits in disposable copies.
+
+| Edits | Rejection |
+|---|---|
+| M1 | test_ch_price reported Overflow |
+| M2, M3, M9 | Node packed queue assertions failed |
+| M4 | test_ch_messages reported case 8 |
+| M5 | test_ch_bad_port failed |
+| M6 | test_ch_replies failed |
+| M7 | test_ch_reason_limits failed |
+| M8 | test_ch_worker failed |
+| M10 | test_ch_admit failed |
+
+The separate kmutate survey covers all 22 implementation files with
+seed 1 and at most six edits per file. New survivors exposed the
+borrowed-error guard, the split view loan check and a caller-catalog
+guard. All three are covered on rerun. The per-file totals and
+equivalence arguments are in mutation-sample.tsv and
+mutation-survivors.tsv. This is a sample of compiler edits.
+
+## 5. Delegation to Rust
+
+The existing 21 early-return tests still run. The new adapter_faults
+check first compares five source and view calls with stock Rust,
+then links the same adapters against a faulty K library. Resume,
+lookup, unsupported source read, opening a view and unsupported view
+read must each produce a specific changed diagnostic. A panic or an
+unchanged Rust answer fails the check. In a separate scratch copy
+using the stock Source::read body and stock view module, ordinary
+comparisons passed but this test failed with
+`K faults hidden by adapter`. The queue's named K faults remain in
+the native replay.
+
+## Reproduction and limits
+
+Run `./check.sh` as described in README.md. The ordinary check uses
+the published base snapshots in the checkout, resolves Cargo artifacts
+from its JSON stream and records the actual command list and counts.
+The standalone build with RUST_TREE unset needs only the committed K,
+the compiler and the build tools. It emits four libraries and four
+Wasm modules. See coverage.csv for each evidence level.
+
+The partial worker still needs the synchronous web-host session,
+browser file imports and a complete Wasm engine provider. The native
+adapter uses the Rust collection engine and Wire for typed transfers.
+The queue and native source tests run unchanged, but no real Rust
+dependent exists at this pin. The seed tests compile Rust text, so
+the equivalent K edits are separate replays. Rungs 3 and 4 are unclaimed.
