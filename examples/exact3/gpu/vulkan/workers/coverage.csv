@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/kept.rs,319,src,complete,2,kept.lsrk,K orders tickets and owns growth and shutdown. The shim holds closures and performs synchronization and native thread calls.
+gpu/vulkan/src/thread_join.rs,96,src,complete,2,thread_join.lsrk,K selects join mode and retains the receive phase across timeouts. Rust performs channel and join effects.
+gpu/vulkan/src/resources/warm.rs,243,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/src/ffi/pipelines.rs,426,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/src/cache.rs,176,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/kept_tests.rs,346,test,replayed,2,oracle/pool_tests.lsrk oracle/join_tests.lsrk,All nine original tests pass through K. Batch traces include failed starts and retry.
+gpu/vulkan/tests/support/pool_tests.rs,566,test,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/launch_tests.rs,775,test,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/cache_tests.rs,161,test,untouched,0,,Awaiting worker implementation and replay

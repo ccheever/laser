@@ -1,0 +1,143 @@
+// Payloads index the matching session-owned records in issue order.
+const EA_COLLECTION_OPEN: u32=0
+const EA_COLLECTION_EDIT: u32=1
+const EA_COLLECTION_READ: u32=2
+const EA_COLLECTION_REPLACE: u32=3
+const EA_COLLECTION_PAGE: u32=4
+
+fn ea_op_kind(op: EaCollectionOp) -> u32:
+	facets no_gc
+	if op.tag>EA_COLLECTION_PAGE: return 4294967295
+	return op.tag
+
+fn ea_reply_kind(reply: EaCollectionReply) -> u32:
+	facets no_gc
+	if reply.tag>EA_COLLECTION_PAGE: return 4294967295
+	return reply.tag
+
+fn ea_collection_result(work: EaCollectionWork, reply: EaCollectionReply, verdict: u32, valid: bool) -> u32:
+	facets no_gc
+	if verdict!=EA_QUEUED: return verdict
+	let kind=ea_op_kind(work.op)
+	if not valid or kind>EA_COLLECTION_PAGE or kind!=ea_reply_kind(reply): return EA_REPLY_REFUSED
+	return EA_ACCEPTED
+
+// Port details 0..6 are the fixed reasons. Store codes use their wire tags.
+fn ea_refusal_text(why: EaPageRefused, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if why.different_rows: return ea_copy(src: b"retry with the committed page rows", edit dst:)
+	let r=why.why
+	if r.kind==1: return ea_copy(src: b"write an origin collection's rows through its edits", edit dst:)
+	if r.kind==2: return ea_copy(src: b"open the collection before replacing its rows", edit dst:)
+	if r.kind==3: return ea_origin_text(code: r.detail, edit dst:)
+	if r.kind==4: return ea_store_text(code: r.detail, edit dst:)
+	if r.kind!=5: return -2
+	var buf: FixedArray[u8, 160]=fixed_new()
+	var n=ea_copy(src: b"a reply too large for one commit: its rows take ", edit dst: buf.as_mut_slice())
+	n+=base_digits(bits: r.actual, is_signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b" bytes of the ", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=base_digits(bits: r.limit, is_signed: false, edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	n+=ea_copy(src: b" one commit holds; serve fewer or smaller rows", edit dst: buf.as_mut_slice().tail_mut(as_u32(n)))
+	return ea_copy(src: buf.as_slice().take(as_u32(n)), edit dst:)
+
+fn ea_origin_text(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==0: return ea_copy(src: b"remove the source binding from the origin", edit dst:)
+	if code==1: return ea_copy(src: b"choose a collection name with a distinct ID", edit dst:)
+	if code==2: return ea_copy(src: b"supply a valid origin catalog containing the collection", edit dst:)
+	if code==3: return ea_copy(src: b"open with the installed origin declaration", edit dst:)
+	if code==4: return ea_copy(src: b"open the origin before editing or reading", edit dst:)
+	if code==5: return ea_copy(src: b"preserve the rows and reopen from an intact head", edit dst:)
+	if code==6: return ea_copy(src: b"reopen and reconcile the pending operation", edit dst:)
+	return -2
+
+fn ea_store_text(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var h: FixedArray[u64,32]=fixed_new()
+	let initialized=ca_init(edit h: h.as_mut_slice())
+	let p=ca_remedy(edit h: h.as_mut_slice(), tag: code)
+	if p==0: return -2
+	let n=as_u32(h[p])
+	if n>dst.len: return -1
+	for i in 0..<n: dst[i]=ca_byte(h: h.as_slice(), p:, i:)
+	return as_i64(n)
+
+fn ea_invalid_name(code: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if code==0: return gm_add(edit dst:, at:, text: b"Version")
+	if code==1: return gm_add(edit dst:, at:, text: b"Length")
+	if code==2: return gm_add(edit dst:, at:, text: b"Tag")
+	if code==3: return gm_add(edit dst:, at:, text: b"Trailing")
+	if code==4: return gm_add(edit dst:, at:, text: b"Number")
+	if code==5: return gm_add(edit dst:, at:, text: b"Text")
+	if code==6: return gm_add(edit dst:, at:, text: b"Source")
+	if code==7: return gm_add(edit dst:, at:, text: b"Collection")
+	if code==8: return gm_add(edit dst:, at:, text: b"Shape")
+	if code==9: return gm_add(edit dst:, at:, text: b"Projection")
+	if code==10: return gm_add(edit dst:, at:, text: b"Span")
+	if code==11: return gm_add(edit dst:, at:, text: b"Page")
+	return GM_NONE
+
+fn ea_store_why(code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==0: return ea_copy(src: b"correct the key size and submit again", edit dst:)
+	if code==1: return ea_copy(src: b"choose a key outside the store's reserved prefix", edit dst:)
+	if code==2: return ea_copy(src: b"shorten the rows or submit fewer writes", edit dst:)
+	if code==3: return ea_copy(src: b"open as the current writer", edit dst:)
+	if code==4: return ea_copy(src: b"retry after the store is available", edit dst:)
+	if code==5: return ea_copy(src: b"free store space and submit again", edit dst:)
+	if code==6: return ea_copy(src: b"resolve the I/O failure and reopen the store", edit dst:)
+	if code==7: return ea_copy(src: b"use a byte-store directory", edit dst:)
+	if code==8: return ea_copy(src: b"open with a compatible build", edit dst:)
+	if code==9: return ea_copy(src: b"preserve the data and restore from an intact store", edit dst:)
+	return -2
+
+@export_abi
+pub fn ea_origin_detail(tag: u32, index: u64, detail: u32, app, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag<7: return ea_origin_text(code: tag, edit dst:)
+	if tag==14: return ea_store_why(code: detail, edit dst:)
+	if tag>14 or ((tag==12 or tag==13) and detail>=12): return -2
+	if base_validate(app)!=as_u64(app.len) or base_validate(name)!=as_u64(name.len): return -2
+	var n: u32=0
+	if tag==7:
+		n=gm_add(edit dst:, at: n, text: b"collection ")
+		n=gm_quote(s: name, p: 0, n: name.len, edit dst:, at: n)
+		n=gm_add(edit dst:, at: n, text: b": regenerate its product links from the admitted plan")
+	if tag==8:
+		n=gm_add(edit dst:, at: n, text: b"open as the app `")
+		n=gm_add(edit dst:, at: n, text: app)
+		n=gm_add(edit dst:, at: n, text: b"`, whose collection `")
+		n=gm_add(edit dst:, at: n, text: name)
+		n=gm_add(edit dst:, at: n, text: b"` these rows are")
+	if tag>=9 and tag<=12:
+		if tag==9: n=gm_add(edit dst:, at: n, text: b"edit has ")
+		if tag==10: n=gm_add(edit dst:, at: n, text: b"key exists at write ")
+		if tag==11: n=gm_add(edit dst:, at: n, text: b"no row has this key at write ")
+		if tag==12: n=gm_add(edit dst:, at: n, text: b"correct write ")
+		if n==GM_NONE: return -1
+		let size=base_digits(bits: index, is_signed: false, edit dst: dst.tail_mut(n))
+		if size<0: return -1
+		n+=as_u32(size)
+		if tag==9: n=gm_add(edit dst:, at: n, text: b" writes. Submit one to eight writes")
+		if tag==10: n=gm_add(edit dst:, at: n, text: b". Use put")
+		if tag==11: n=gm_add(edit dst:, at: n, text: b". Use add or put")
+		if tag==12: n=gm_add(edit dst:, at: n, text: b" (")
+	if tag==13: n=gm_add(edit dst:, at: n, text: b"correct the window cut (")
+	if tag==12 or tag==13:
+		n=ea_invalid_name(code: detail, edit dst:, at: n)
+		n=gm_add(edit dst:, at: n, text: b")")
+	if n==GM_NONE: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ea_page_message(kind, detail: u32, actual, limit: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let why=EaReplaceRefusal(kind:, detail:, actual:, limit:)
+	return ea_refusal_text(why: EaPageRefused(different_rows: kind==0, why:), edit dst:)
+
+@export_abi
+pub fn ea_collection_kind(tag: u32, reply: bool) -> u32:
+	facets no_gc
+	if reply: return ea_reply_kind(EaCollectionReply(tag:, ok: true, payload: 0))
+	return ea_op_kind(EaCollectionOp(tag:, payload: 0))

@@ -101,7 +101,8 @@ pub fn gc_content_canonical(bytes, encoded: Slice[u8], trust: bool) -> u32:
 // A schema initializer is id, world slot, supplied flag, codec, maker
 // argument identity and operation. Byte-vector makers repeat one byte.
 // Resolver 0 is identity, 1 changes the first 29 to 31, 2 refuses it.
-fn gc_registration_computed(edit plan: Slice[u64], id: u64, slot, codec: u32, args, maker: u64) -> bool:
+@export_abi
+pub fn gc_registration_computed(edit plan: Slice[u64], id: u64, slot, codec: u32, args, maker: u64) -> bool:
 	if plan.len<6: return false
 	plan[0]=id
 	plan[1]=as_u64(slot)
@@ -111,7 +112,8 @@ fn gc_registration_computed(edit plan: Slice[u64], id: u64, slot, codec: u32, ar
 	plan[5]=maker
 	return true
 
-fn gc_registration_supplied(edit plan: Slice[u64], id: u64, slot, codec: u32, resolver: u64) -> bool:
+@export_abi
+pub fn gc_registration_supplied(edit plan: Slice[u64], id: u64, slot, codec: u32, resolver: u64) -> bool:
 	if not gc_registration_computed(edit plan:, id:, slot:, codec:, args: 0, maker: resolver): return false
 	plan[2]=1
 	return true

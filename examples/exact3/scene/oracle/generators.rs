@@ -25,7 +25,15 @@ fn main(){
                 1=>{let (a,b,c)=shadow::generate(&table);vec![a,b,c]},
                 _=>{let (a,b)=motion::generate(&table);vec![a,b]}
             };
-            for (target,text) in outputs.iter().enumerate(){
+            let kotlin=if round==0 && family==0{
+                let path=std::path::Path::new(env!("RUST_TREE"))
+                    .join("android/hybrid/app/src/main/java/exact/android/tier2/ExglWire.kt");
+                let checked=std::fs::read_to_string(path).unwrap();
+                assert_eq!(outputs[2],checked,"P15 Kotlin EXGL drift");
+                Some(checked)
+            }else{None};
+            for (target,generated) in outputs.iter().enumerate(){
+                let text=if target==2{kotlin.as_ref().unwrap_or(generated)}else{generated};
                 for v in [target as u32,values.len() as u32].iter().chain(&values).chain([&(text.len() as u32)]){f.write_all(&v.to_le_bytes()).unwrap()}
                 f.write_all(text.as_bytes()).unwrap()
             }

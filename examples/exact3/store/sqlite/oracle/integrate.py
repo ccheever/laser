@@ -45,7 +45,11 @@ def suite(name, *args):
     return dict(passed=sum(int(p) for p,_ in results),ignored=sum(int(i) for _,i in results))
 
 shutil.copy(adapter/'kind.rs',src/'native/kind.rs')
-exec((adapter/'native.py').read_text())
+for module in ['open.rs','transactions.rs']:
+    shutil.copy(adapter/module,src/module)
+# The final in-file test and the included test tree remain unmodified.
+tail=(rust/'store/sqlite/src/native.rs').read_text().split('// The file host',1)[1]
+(src/'native.rs').write_text((adapter/'native.rs').read_text()+'// The file host'+tail)
 evidence['rung3']={
     'own':suite('own','--release','-p','exact-store-sqlite'),
     'debug':suite('debug','-p','exact-store-sqlite'),

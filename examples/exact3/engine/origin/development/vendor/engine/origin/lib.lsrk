@@ -1,0 +1,4 @@
+// The caller admits only representable one-based field numbers.
+@export_abi
+pub fn eo_field_number(place: u32) -> u32:
+	return place+1

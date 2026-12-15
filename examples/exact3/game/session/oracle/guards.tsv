@@ -18,3 +18,5 @@ refusal-code	 not gd_utf8(code) or not gd_utf8(sentence)	 not gd_utf8(sentence)
 refusal-sentence	 not gd_utf8(code) or not gd_utf8(sentence)	 not gd_utf8(code)
 colour-capacity	n>nodes.len/6	n>=nodes.len/6
 binary-fit	12>as_u64(dst.len)	12>=as_u64(dst.len)
+settings-bytes	bytes>4294967277: return 0	bytes>=4294967277: return 0
+settings-count	count>(4294967277-bytes)/10	count>=(4294967277-bytes)/10

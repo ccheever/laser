@@ -1,21 +1,29 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "peer_abi": [
+    "lists/oracle/probe.lsrk",
+    "lists/oracle/child_abi.lsrk",
+    "lists/oracle/lane_abi.lsrk",
+    "text/oracle/shape_abi.lsrk",
+    "text/oracle/line_abi.lsrk"
+  ],
   "rung1": {
     "native64": {
-      "approved": 987,
-      "total": 1668,
-      "residual": 681
+      "approved": 3933,
+      "total": 6955,
+      "residual": 3022
     },
     "wasm32": {
-      "approved": 987,
-      "total": 1668,
-      "residual": 681
+      "approved": 3933,
+      "total": 6955,
+      "residual": 3022
     },
     "sources": [
       "shared.lsrk",
       "vendor/layout/unit/lib.lsrk",
+      "vendor/base/table.lsrk",
       "core/budget.lsrk",
       "core/ratio.lsrk",
       "core/types.lsrk",
@@ -26,10 +34,45 @@
       "core/radix.lsrk",
       "core/dense.lsrk",
       "core/slots.lsrk",
+      "core/retire.lsrk",
+      "core/loans.lsrk",
+      "core/map.lsrk",
+      "lengths/vendor/base/005/libm/selection.lsrk",
+      "lengths/vendor/base/005/libm/integral.lsrk",
+      "lengths/vendor/base/005/libm/fused.lsrk",
+      "lengths/vendor/base/005/libm/cube.lsrk",
+      "lengths/vendor/base/005/libm/power.lsrk",
       "lengths/percentage.lsrk",
+      "lengths/calculation.lsrk",
+      "lengths/resolve.lsrk",
+      "lengths/positioned.lsrk",
+      "lengths/style_forms.lsrk",
+      "text/vendor/base/text.lsrk",
+      "text/paragraph.lsrk",
+      "text/debug.lsrk",
+      "text/shaper.lsrk",
+      "text/index.lsrk",
       "text/lines.lsrk",
+      "text/intern.lsrk",
+      "lists/store.lsrk",
       "lists/space.lsrk",
+      "lists/lanes.lsrk",
+      "lists/child_list.lsrk",
       "tree/scan.lsrk",
+      "tree/children.lsrk",
+      "tree/storage.lsrk",
+      "tree/heap.lsrk",
+      "tree/job_tree.lsrk",
+      "tree/bitmap.lsrk",
+      "tree/order.lsrk",
+      "tree/style.lsrk",
+      "tree/admission.lsrk",
+      "tree/tree.lsrk",
+      "tree/proofs.lsrk",
+      "tree/edit.lsrk",
+      "tree/fields.lsrk",
+      "tree/undo.lsrk",
+      "tree/state.lsrk",
       "graph/lifetime.lsrk",
       "graph/values.lsrk",
       "graph/payload.lsrk",
@@ -38,26 +81,28 @@
       "graph/records.lsrk",
       "graph/services.lsrk"
     ],
-    "joined_sha256": "47dc251b541584645c45a08f6a6ceb3e3806bf81145b638b57d454b641d0d034",
+    "joined_sha256": "b23a6443c1339a1f87cd050978283970ce471ef99bf35eca12cc725985b26190",
     "commands": [
       "laser verify graph.lsrk --target={native64,wasm32} --lean --json",
       "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
       "laser build graph_api.lsrk --target=wasm32 --release --lean -o graph.wasm --json"
     ]
   },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
       "cargo build --offline --locked --release -p exact-layout",
       "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
       "repeat compilation for oracle/cases.rs and oracle/extra.rs",
+      "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
       "./trace, ./cases and ./extra compared to committed text vectors",
       "laser test replay.lsrk --json",
-      "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
-      "node oracle/wasm.mjs test.wasm 51",
+      "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
+      "node oracle/wasm.mjs test.wasm 68",
       "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
       "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"
     ],
-    "vectors": 397,
+    "vectors": 403,
     "groups": {
       "memo": 1,
       "overflow": 125,
@@ -66,20 +111,21 @@
       "drop": 1,
       "sizes": 26,
       "flag": 6,
-      "child_list_column": 14
+      "child_list_column": 14,
+      "tree": 6
     },
     "test": {
       "ok": true,
-      "passed": 51,
+      "passed": 68,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 5182.969
+      "elapsed_ms": 78137.144
     },
-    "wasm_batches": 51,
+    "wasm_batches": 68,
     "mutations": [
       "column separator",
       "terminal poll",
@@ -132,6 +178,13 @@
       "observation transfer",
       "normalized origin"
     ],
+    "kmutate_archive": {
+      "report": "oracle/km.tsv",
+      "sha256": "8b606ab5493d8581e4eee66371715bac5e8ae414ffa893011c99fda037792f26",
+      "seed": "./oracle/seed.sh $(cat SOURCES)",
+      "follow_up": "python3 -B oracle/recheck.py lifetime drain records cache",
+      "equivalent": "mutation-survivors.tsv"
+    },
     "fixture_trace": {
       "events": 58376,
       "sha256": "232677c1b77f161ff817d92699e9a8a5f165c5071e202cf0844f472e353c9ff4",
@@ -160,8 +213,16 @@
       {
         "command": "cargo test --offline --locked -p exact-layout-columns -- --include-ignored",
         "passed": 22
+      },
+      {
+        "command": "rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",
+        "passed": 12,
+        "files": {
+          "publication": 6,
+          "reuse": 6
+        }
       }
     ],
-    "scope": "Partial graph overlay. Rust still supplies interning, child-list, tree and external cursor payloads."
+    "scope": "K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."
   }
 }

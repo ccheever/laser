@@ -89,7 +89,9 @@ fn main() {
     for row in include_str!("accept.txt").lines() {
         let mut words = row.split_whitespace();
         let wanted = words.next().unwrap().parse::<u32>().unwrap();
-        let bits = words.map(|w| u64::from_str_radix(w, 16).unwrap()).collect::<Vec<_>>();
+        let bits = words
+            .map(|w| u64::from_str_radix(w, 16).unwrap())
+            .collect::<Vec<_>>();
         assert_eq!(dash_status(&bits).unwrap(), wanted);
         s.create(0).unwrap();
         assert_eq!(s.accept(0, &bits).unwrap(), wanted);

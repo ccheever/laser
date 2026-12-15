@@ -15,3 +15,12 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
 jp_start initializes a caller-owned locale bitmap with the root and supplies the calendar mask. jp_add extends the closure. jp_select accumulates flags. jp_locale_error writes the diagnostic for a failed tag. jp_build uses the supplied filter, with all=true for an absent locale list. The adapter lends the input names in order and returns the first failure. Inputs to the native Rust surface are str. Discard the bitmap on failure. jp_build uses two caller arrays, each with room for at least the dictionary slot count (9,046 base or 143 collation u32 entries) and returns zero for short storage. The integration uses a 2 MiB caller buffer. The common drivers live in ../api/oracle. The local harness also includes 95 lines of Python for export, one line for adapter installation and 25 lines of JavaScript for replay.
 
 The K data files contain ICU4X 2.4 provider records from the pinned dependencies. oracle/freeze.py and oracle/data.py document the one-time export. The normal build needs neither exporter. Each dictionary entry describes the fields of an immutable provider value. K writes both the inner postcard payloads and the outer catalogue at runtime. See research.md for limitations.
+
+For mutation testing, first run check.sh to populate the full Rust fixtures under CARGO_TARGET_DIR. The mutation driver uses 52 Python lines. It reads committed tests and byte digests from the copy. Private K helpers and boundary checks add 116 lines.
+
+```sh
+for f in pack tags locale entry tables baked
+do
+  kmutate "$f.lsrk" --root . --run "python3 oracle/mutate.py $f"
+done
+```

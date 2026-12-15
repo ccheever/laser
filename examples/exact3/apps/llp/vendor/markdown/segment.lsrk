@@ -180,7 +180,9 @@ fn md_figure(p: u32, edit w: Slice[u8]) -> u32:
 			if md_find(a: raw, b: raw+w.read_u32_le(4*href), c: 92, w:)<raw+w.read_u32_le(4*href): let _=md_store(i: p+12, x: 0, edit w:)
 		let _=md_store(i: p+2, x: 11+md_bit(x: md_movie(a: x, b: y, w:)), edit w:)
 	else:
-		if md_word(a: x, b: y, w:)<y or md_find(a: x, b: y, c: 40, w:)<y or md_find(a: x, b: y, c: 41, w:)<y or md_embed(a: x, b: y, emit: false, edit w:)==0: return 0
+		// Parentheses are forbidden in bracket destinations only.
+		if raw!=0 and (md_find(a: x, b: y, c: 40, w:)<y or md_find(a: x, b: y, c: 41, w:)<y): return 0
+		if md_word(a: x, b: y, w:)<y or md_embed(a: x, b: y, emit: false, edit w:)==0: return 0
 		let _=md_store(i: p+2, x: 10, edit w:)
 	let _=md_store(i: p+14, x: href, edit w:)
 	let _=md_store(i: p+15, x: cap, edit w:)
@@ -238,11 +240,12 @@ fn md_segments(limit: u32, split: bool, edit w: Slice[u8]) -> u32:
 		let end=w.read_u32_le(4*(p+1))
 		let open=k==6 and start==w.read_u32_le(4*(p+10))
 		var info=w.read_u32_le(4*(p+8))
-		let e=w.read_u32_le(4*(p+9))
+		var e=w.read_u32_le(4*(p+9))
 		if open:
 			info=md_run(a: start, b: end, c: 32, w:)
 			while info<end and (w.read_u32_le(4*info)==96 or w.read_u32_le(4*info)==126): info+=1
 			info=md_left(a: info, b: end, w:)
+			e=md_right(a: info, b: end, w:)
 		let token=md_word(a: info, b: e, w:)
 		let wd=open and md_widget(a: info, b: token, w:)
 		let special=k>=9 or (open and (split or wd))

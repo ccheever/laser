@@ -23,6 +23,7 @@ pub fn la_graph_tree_edit(edit m: Slice[u64], edit h: Slice[u64], calc: Slice[u3
 	if op==1: return la_simple_tree_begin_turn(edit m:)
 	if op==2: return la_simple_tree_touch(edit m:, key:)
 	if op==3: return la_simple_tree_set_text(edit m:, edit h:, key:, text:, edit crossed: crossed.as_mut_slice(), local: false)
+	if op==4 and args[3]>4294967295: return false
 	if op==4: return la_simple_tree_reparent(edit m:, edit h:, key:, parent: la_tree_unpack(args[2]), index: as_u32(args[3]), edit crossed: crossed.as_mut_slice(), local: false)
 	if op==5: return la_simple_tree_remove(edit m:, edit h:, key:, edit pending: crossed.as_mut_slice(), edit removed: reply)
 	if la_tree_slot_count(m)==0:

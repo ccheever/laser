@@ -106,10 +106,18 @@ pub fn args_json(args: &[u8]) -> String {
         Err(e) => return e,
     };
     let mut dst = vec![0; cap];
-    let n = ffi::ec_listing(args, &mut dst).unwrap();
-    assert_ne!(n, u32::MAX);
-    dst.truncate(n as usize);
-    String::from_utf8(dst).unwrap()
+    loop {
+        let n = ffi::ec_listing(args, &mut dst).unwrap();
+        if n != u32::MAX {
+            dst.truncate(n as usize);
+            return String::from_utf8(dst).unwrap();
+        }
+        // A finite subnormal may expand to hundreds of decimal places.
+        match extent(dst.len(), 2, 0) {
+            Ok(next) => dst.resize(next, 0),
+            Err(e) => return e,
+        }
+    }
 }
 
 pub fn serve<D: DataSource>(data: D) {

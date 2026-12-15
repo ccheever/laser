@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+tags.lsrk	30	1	==	!=	refused	29	if p[v+3]==33: return 50
+tags.lsrk	34	1	==	!=	refused	31	if parent==CP_SITES_NONE: return 52
+tags.lsrk	130	1	ty==0	false	refused	31	if ty==0: return 2

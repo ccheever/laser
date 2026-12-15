@@ -81,7 +81,7 @@ def units(data):
     shutil.copy('types.lsrk',WORK)
     shutil.copy('index/units.lsrk',WORK)
     run(1,LASER,'build','units.lsrk','--release','--lean','--emit-abi','unitsabi','--static-lib','unitsabi/libunits.a')
-    base = (WORK/'types.lsrk').read_text()+ (WORK/'units.lsrk').read_text().split('\n',1)[1]
+    base = (WORK/'units.lsrk').read_text()
     suite,n = replay(data)
     (WORK/'units_test.lsrk').write_text(base+suite)
     run(1,LASER,'verify','units_test.lsrk','--lean')

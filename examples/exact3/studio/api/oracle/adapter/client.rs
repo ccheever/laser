@@ -1,6 +1,13 @@
 use exact_session_api as session;
 use exact_studio_api::*;
 fn main() {
+    assert_eq!(
+        serde_json::to_string(&Bounds::DECLARED).unwrap(),
+        r#"{"live":4,"refreshes":2}"#,
+        "K document projection"
+    );
+    let bounds: Bounds = serde_json::from_str(r#"{"refreshes":2,"extra":false,"live":4}"#).unwrap();
+    assert_eq!(bounds, Bounds::DECLARED);
     let request = session::Request {
         seq: 1,
         op: session::Op::Studio {

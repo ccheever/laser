@@ -99,7 +99,8 @@ pub fn save(
         .append(true)
         .open("vectors.bin")
         .unwrap();
-    file.write_all(&(u32::try_from(data.len()).unwrap()).to_le_bytes()).unwrap();
+    file.write_all(&(u32::try_from(data.len()).unwrap()).to_le_bytes())
+        .unwrap();
     file.write_all(&data).unwrap();
     writeln!(
         std::fs::OpenOptions::new()
@@ -220,5 +221,26 @@ fn boundaries() {
             false,
             i % 3 == 0,
         );
+    }
+}
+
+// Compare both refusal reasons at the last paid path arrival. The same
+// lengths and credits are used in test_dash_limit_priority.
+#[test]
+fn refusal_priority() {
+    use exact_gpu_painter::Path;
+    for (length, left, expected) in [(262149., 12, 1), (262149., 13, 2), (262148., 13, 1)] {
+        let mut path = Path::new();
+        path.move_to(0., 0.).line_to(length, 0.);
+        let stroke = Stroke {
+            path: &path,
+            shift: [0.; 2],
+            rectangle: false,
+            caps: false,
+            matrix: Transform::identity(),
+            offset: 0.,
+        };
+        let (remaining, (status, words)) = stock(&[1., 1.], &stroke, left);
+        assert_eq!((remaining, status, words.len()), (0, expected, 0));
     }
 }
