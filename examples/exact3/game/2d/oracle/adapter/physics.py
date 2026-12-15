@@ -113,6 +113,28 @@ def patch(src):
     replace('late','if !self.shelf.ready() {','    #[cfg(debug_assertions)]\n    fn seed_scan',Path(__file__).with_name('drain.rs').read_text())
     late=src/'late.rs'
     late.write_text(late.read_text().replace('data::OrderedMap, ','').replace('OrderedMap<Scope, OrderedMap<PayloadId, PicturePayload>>','Vec<(Scope,Vec<(PayloadId, PicturePayload)>)>'))
+    replace('late','self.layers\n            .as_ref()', '    }',"""
+        let p=self.layers.as_ref().and_then(|l|l.pending());
+        match crate::g2::g2_picture_service(p.is_some(),1).unwrap() {
+            2=>p.unwrap().seed_scan(),
+            4=>{p.unwrap(); unreachable!()},
+            _=>unreachable!(),
+        }
+    """)
+    replace('late','if let Some(layers) = &self.layers', '    /// Counts pending',"""
+        let p=self.layers.as_ref().and_then(|l|l.pending());
+        if crate::g2::g2_picture_service(p.is_some(),0).unwrap()==1 {
+            p.unwrap().sync(self.layers.as_ref().unwrap().as_ref(),out);
+        }
+    }
+    """)
+    replace('late','self.layers\n            .as_ref()', '    }',"""
+        let p=self.layers.as_ref().and_then(|l|l.pending());
+        match crate::g2::g2_picture_service(p.is_some(),2).unwrap() {
+            3=>p.unwrap().work(),
+            _=>panic!("install pictures before counting pending work"),
+        }
+    """)
     particles=src/'particles.rs'
     text=particles.read_text()
     text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')

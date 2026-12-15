@@ -101,3 +101,20 @@ pub fn test_g2_sprite_payload() -> bool:
 	if w[7]!=0x3f800000 or w[10]!=0 or w[12]!=13: return false
 	if not g2_sprite_payload(input: a.as_slice(), reply: r.as_slice().take(0), fallback: 11, debug: false, edit words: w.as_mut_slice()): return false
 	return w[4]==0 and w[7]==0 and w[12]==11
+
+@export_abi
+pub fn test_g2_picture_service() -> bool:
+	if g2_picture_visit(previous: 0)!=1 or g2_picture_visit(previous: 0xffffffff)!=0x100000000: return false
+	if g2_picture_visit(previous: 0xfffffffffffffffe)!=0xffffffffffffffff: return false
+	for i in 0..<4:
+		var expected: u32=0
+		if i<3: expected=i+1
+		if g2_picture_service(pending: true, command: i)!=expected: return false
+		if i==1 or i==2: expected=4
+		else: expected=0
+		if g2_picture_service(pending: false, command: i)!=expected: return false
+	var bytes: FixedArray[u8,48]=fixed_new()
+	var p: FixedArray[u32,7]=fixed_new()
+	bytes[8]=42
+	if g2_arrived(edit bytes: bytes.as_mut_slice(), placement: p.as_slice().take(0)): return false
+	return bytes[8]==42
