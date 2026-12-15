@@ -13,7 +13,7 @@ pub fn vectors(){
         .step(Step::advance(4)).expect(Expect::pin(Pin::default())).drive().unwrap();
     let encoded=d.encode();
 
-    let mut buf=DriveBuffer::new(encoded.len() as u32);
+    let mut buf=DriveBuffer::new(u32::try_from(encoded.len()).expect("length exceeds field width"));
     buf.input.copy_from_slice(&encoded);
     for number in [0,1,2,7,u32::MAX,0]{
         buf.history(number);

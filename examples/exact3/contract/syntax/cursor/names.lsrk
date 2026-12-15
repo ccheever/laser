@@ -240,3 +240,40 @@ fn cs_p_duplicate_attr(name, owner_name: Slice[u8], edit dst: Slice[u8]) -> u32:
   at=cs_bytes(edit dst:, pos: at, src: b"\x60 appears twice in \x60")
   at=cs_bytes(edit dst:, pos: at, src: owner_name)
   return cs_bytes(edit dst:, pos: at, src: b"\x60")
+
+fn cs_p_after_else(edit p: CsParser, tokens: Slice[u32]) -> CsResult:
+  return cs_p_newline(edit p:, tokens:)
+
+// Read a single or dotted key into the document's pending text loan.
+// Publish the byte count only after the '='. A refused loan may be
+// replaced without rolling the cursor back.
+fn cs_p_arg_key(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], words: u32, edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let start=p.pos
+  var probe=p
+  var pos: u32=0
+  for i in 0..<words:
+    if i!=0:
+      let dot=cs_p_expect_punct(edit p: probe, tokens:, text:, word: b".")
+      if dot.status!=0: return dot
+      pos=cs_bytes(edit dst:, pos:, src: b".")
+    let field=cs_p_field_name(edit p: probe, tokens:)
+    if field.status!=0: return field
+    let t=cs_token_at(tokens:, idx: field.value)
+    pos=cs_p_print_atom(t:, text:, edit dst:, pos:)
+    if pos==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: start)
+  let eq=cs_p_expect_punct(edit p: probe, tokens:, text:, word: b"=")
+  if eq.status!=0: return eq
+  p.pos=probe.pos
+  return CsResult(status: CS_OK, value: pos)
+
+// A completed expression child already has a document ID. Only the
+// caller resolves the pending name and span IDs into the same document.
+fn cs_p_named_arg(edit p: CsParser, name, value, span: u32, edit cells: Slice[u64]) -> CsResult:
+  if cells.len<3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if p.last==CS_NONE: return CsResult(status: CS_OVERFLOW, value: 0)
+  cells[0]=as_u64(name)
+  cells[1]=as_u64(value)
+  cells[2]=as_u64(span)
+  p.last=p.last+1
+  return CsResult(status: CS_OK, value: 11)

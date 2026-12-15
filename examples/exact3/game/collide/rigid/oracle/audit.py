@@ -2,9 +2,10 @@
 import csv
 from pathlib import Path
 
-def audit(run, here, s):
+def audit(run, here, s, wide):
+    limit=40 if wide else 12
     files=sorted(f.name for f in here.glob('*.lsrk'))
-    log=run('bash','oracle/sweep.sh',*files,cwd=here)
+    log=run('bash','oracle/sweep.sh',limit,*files,cwd=here)
     (s/'sweep.log').write_text(log)
     def rows(path):
         with path.open() as f:
@@ -14,7 +15,7 @@ def audit(run, here, s):
     totals={}
     for file in files:
         results=rows(s/'sweep'/(file+'.tsv'))
-        assert len(results)==(0 if file=='types.lsrk' else 12),file
+        assert len(results)==min(limit,{'types.lsrk':0,'tally.lsrk':16}.get(file,limit)),file
         refused=sum(r['result']=='refused' for r in results)
         passed=[key(r) for r in results if r['result']=='SURVIVED']
         timeout=[key(r) for r in results if r['result']=='timeout']

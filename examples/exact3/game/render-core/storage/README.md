@@ -55,12 +55,19 @@ and rc_list_rekey emit triples in execution order for the loan holder.
 The adapter moves Rust owners, borrows adjacent entries for rekey,
 notifies observers and writes one contiguous run per changed suffix.
 K selects the first available chunk, split point, continuation slot,
-join and reseed behavior. The adapter still iterates Rust storage.
+join and reseed behavior. rc_order_walk and rc_order_sides select
+the iteration loans and both neighbours across chunk boundaries.
+The adapter retains vectors for the Rust fixture and observers.
 
 rc_page_span lends a page of 64 words. rc_page_edit returns an edit
 code for the directory, its new population and the changed count.
 rc_page_first returns the first present slot and its run length.
-The page map is still the upstream Rust KeyMap.
+The page directory uses the game-data K AVL, as do the held ranges
+and owner buckets. rc_index_need requests node words and payload
+space. rc_index_edit recycles payload rows. rc_index_read returns
+the key and payload index in one loan. rc_owner_bucket selects a
+digest. rc_owner_probe asks for exact comparisons with rc_order_cmp.
+rc_owner_forget selects a swap or the final bucket deletion.
 
 ## Pose and payload slots
 
@@ -96,15 +103,34 @@ rc_poses_finish control rotation, pending copies and identity writes.
 rc_pose_read resolves the visible endpoint before settlement. The
 adapter transports the writer callback and directory loans. rc_pose_use,
 rc_pose_next and rc_pose_named validate reference and generation tokens.
-Scope lookup, key ownership, sparse page indexing and physical backing
-are still provided by Rust. The native differential harness also hashes
+The adapter retains physical owner payloads and forwards callback
+loans. rc_pose_route selects entities, instance endpoints and the
+freshness check. rc_pose_extent and rc_pose_copy resolve the longer
+mirror and the opposite endpoint. rc_scope_pack and rc_scope_unpack
+use game-data for the view and world key representations. The native differential harness also hashes
 512 frames of churn and checks stale range tokens and reference release.
+
+## Sparse ownership
+
+rc_sparse_need publishes the two backing lengths. rc_sparse_apply
+checks those lengths before editing. Code 12 asks for a larger loan
+and code 7 rejects invalid state. The update crosses page boundaries
+inside K and returns live, changed, read and write counts. A reset
+calls rc_sparse_forget to drop only the entity prefix. A reused page
+is cleared before use. Each page uses six directory words and 65
+payload words, including its population. rc_sparse_first lends the
+next run without consuming it. The host transports the reservation
+and issues the deletion through the same K update.
+
+Run `./check.sh profile` here for calls and process peak RSS for
+each of the five workload families in separate instrumented builds.
+Use `./check.sh bench` for uninstrumented paired times.
 
 ## Scaffolding counts
 
 | Source | Lines |
 |---|---:|
-| Rust adapter | 1007 |
-| Rust oracle and benchmark sources | 918 |
-| K replay | 794 |
-| Driver and scripts | 366 |
+| Rust adapter | 1254 |
+| Rust oracle and benchmark sources | 1100 |
+| K replay | 1065 |
+| Driver and scripts | 507 |

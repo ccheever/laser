@@ -13,13 +13,13 @@ def provenance():
     # The binary can live in a separate compiler checkout or be distributed
     # with a manifest. Never use the revision of the checkout under test.
     binary=Path(shutil.which(laser)).resolve()
-    rev=os.environ.get("LASER_COMMIT")
-    if not rev:
-        rev=run("git","rev-parse","HEAD",cwd=binary.parent).strip()
+    key="K_PIN" if os.environ.get("K_PIN") else "LASER_PIN"
+    rev=run("printenv",key).strip() if os.environ.get(key) else run("git","rev-parse","HEAD",cwd=binary.parent).strip()
     assert re.fullmatch(r"[a-f0-9]{8,40}",rev)
     evidence.update(compiler=rev,compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                     rustc=run("rustc","--version",cwd=rust).strip(),
-                    rust=os.environ.get("EXACT3_PIN"),rust_lines=(rust/"layout/grid/src/tracks.rs").read_bytes().count(b"\n"))
+                    rust=run("printenv","EXACT3_PIN").strip(),
+                    rust_lines=(rust/"layout/grid/src/tracks.rs").read_bytes().count(b"\n"))
     assert evidence["rust_lines"]==int(Path("coverage.csv").read_text().splitlines()[1].split(",")[1])
     print("Toolchain",rev,evidence["rustc"],flush=True)
 
@@ -30,11 +30,15 @@ def compare(name, data):
 
 def run(*args, cwd=root, reject=False, **kwargs):
     args = list(map(str, args))
-    cmd = shlex.join(args).replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    cmd = shlex.join(args)
     for path, key in [(work,"WORK"), (root,"GROUP"), (laser,"LASER"), (rust,"RUST_TREE"), (target,"CARGO_TARGET_DIR")]:
         cmd = cmd.replace(str(path), "$" + key)
     evidence["commands"].append(cmd)
     print(cmd, flush=True)
+    # Apple's current SDK uses an architecture name that lld 21 cannot parse.
+    if sys.platform=="darwin" and args[:2]==[laser,"test"]:
+        kwargs["env"]=dict(os.environ,CCC_OVERRIDE_OPTIONS="x-fuse-ld=lld")
+        evidence["test_linker"]="Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, **kwargs)
     if (p.returncode != 0) != reject:
@@ -47,14 +51,15 @@ def source():
     api=Path("../vendor/layout/api")
     files=[api/"shared.lsrk", api.parent/"unit/types.lsrk", api.parent/"unit/lib.lsrk"]
     files += [api/"core"/(name+".lsrk") for name in ("types","ratio","host","budget")]
-    files += [api/"lengths/percentage.lsrk", Path("../shared.lsrk")]
+    files += [api/"lengths"/(name+".lsrk") for name in ("core_power","percentage","calculation","resolve")]
+    files.append(Path("../shared.lsrk"))
     files += list(map(Path,Path("SOURCES").read_text().splitlines()))
     prod="\n".join(f.read_text() for f in files)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",prod)
     assert len(set(names))==len(names)
     return prod
 
-def build(prod):
+def build(prod,session=True):
     src.write_text(prod)
     abi = work/"abi"
     data=json.loads(run(laser,"build",src,"--release","--lean","--emit-abi",abi,
@@ -62,16 +67,31 @@ def build(prod):
     assert data["verification_mode"] == "lean4"
     evidence["rung1"]=dict(approved=data["lean_approved"],residual=data["lean_total"]-data["lean_approved"],
                            sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    if session: build_session(prod,abi)
+    print(evidence["rung1"], flush=True)
+    return abi
+
+def build_session(prod,abi):
     session=work/"session.lsrk"
     session.write_text(prod.replace("@export_abi\n","").replace("pub fn ","fn ")+"\n"+Path("owner.lsrk").read_text())
     owner=json.loads(run(laser,"build",session,"--release","--lean","--owner","GdTrackSession",
                          "--emit-abi",abi,"--static-lib",abi/"libsession.a","--json"))
     assert owner["verification_mode"]=="lean4"
     a=owner["lean_ir"]["approved"]
-    evidence["rung1"]["owner"]=dict(approved=a,residual=owner["lean_ir"]["total"]-a,
+    evidence.setdefault("rung1",{})["owner"]=dict(approved=a,residual=owner["lean_ir"]["total"]-a,
         sha256=hashlib.sha256(session.read_bytes()).hexdigest())
-    print(evidence["rung1"], flush=True)
-    return abi
+
+def abi_replay(abi):
+    lib=work/"libgd_tracks.rlib"
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gd_tracks",abi/"tracks.rs",
+        "-Lnative="+str(abi),"-lstatic=tracks","-o",lib,cwd=rust)
+    run("rustc","--edition=2021","-O",root/"oracle/abi.rs","--extern=gd_tracks="+str(lib),"-o",work/"probe",cwd=rust)
+    return int(run(work/"probe").strip())
+
+def session_replay(abi):
+    run("rustc","--edition=2021",root/"oracle/session.rs","-Lnative="+str(abi),"-lstatic=session",
+        "-o",work/"session-probe",env=dict(os.environ,GD_SESSION=str(abi/"session.rs")))
+    return int(run(work/"session-probe").strip())
 
 def capture():
     dst=work/"overlay"
@@ -103,7 +123,7 @@ def rust_flags():
                 if name.endswith(".rlib"):
                     libs[Path(name).stem[3:].split("-")[0]]=Path(name)
     os.environ["TRACKS_RS"]=str(rust/"layout/grid/src/tracks.rs")
-    return ["--edition=2021","-O","-Cpanic=abort","-Adead_code",
+    return ["--edition=2021","-O","-Cpanic=abort","-Clto=thin","-Adead_code",
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs.values()})],
             *["--extern="+n+"="+str(libs[n]) for n in ("exact_layout","exact_layout_grid")]]
 
@@ -138,16 +158,21 @@ def suite(rows):
             call=f'gd_check_unit(b"{blob}")' if op==0 else f'gd_check_math(buf: b"{blob}", op: {op}, stride: {8*len(row)})'
             yield kind,f'pub fn test_gd_{kind}_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n'
 
+def private_tests():
+    return Path("oracle/replay.lsrk").read_text().count("pub fn test_gd_")
+
 def replay(prod,rows):
     from collections import Counter
     counts=Counter(r.split()[0] for r in rows)
     assert set(counts)==set("unit add share expand select stage value track plan spread".split())
-    prod+=Path("oracle/replay.lsrk").read_text()
+    arena=Path("oracle/arena.lsrk").read_text()
+    prod+=Path("oracle/replay.lsrk").read_text()+"\n"+arena
     tests=list(suite(rows))
     file=work/"replay.lsrk"
     file.write_text(prod+"\n"+"\n".join(t for _,t in tests))
     data=json.loads(run(laser,"test",file,"--json"))
-    assert data["ok"] and data["passed"]==len(tests)+1
+    assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    assert data["ok"] and data["passed"]==len(tests)+private_tests()+arena.count("pub fn test_gd_")
     print(data,flush=True)
     rejected=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
@@ -172,22 +197,19 @@ if __name__=="__main__":
     provenance()
     if sys.argv[1:]==["bench"]:
         from bench import benchmark
-        benchmark(run,root,rust,work,abi,rust_flags())
+        benchmark(run,root,rust,work,abi,rust_flags(),evidence)
         sys.exit()
     if sys.argv[1:]:
         raise SystemExit("./check.sh [build|bench]")
-    lib=work/"libgd_tracks.rlib"
-    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gd_tracks",abi/"tracks.rs",
-        "-Lnative="+str(abi),"-lstatic=tracks","-o",lib,cwd=rust)
-    run("rustc","--edition=2021","-O",root/"oracle/abi.rs","--extern=gd_tracks="+str(lib),"-o",work/"probe",cwd=rust)
-    evidence["abi_guards"]=int(run(work/"probe").strip())
+    evidence["abi_guards"]=abi_replay(abi)
+    evidence["owner_traces"]=session_replay(abi)
     rows=harvest(capture())
     from wasm import wasm
-    evidence["wasm"]=wasm(run,laser,work,prod,list(suite(rows)))
+    evidence["wasm"]=wasm(run,laser,work,prod,list(suite(rows)),private_tests())
     replay(prod,rows)
     from integration import integrate
     evidence["rung3"]=integrate(run,rust,work,abi)
     from extra_checks import mixed
-    evidence["additional_ignored_block"]=mixed(run,rust,work,compare)
+    evidence["additional_ignored_block"]=mixed(run,rust,work)
     print("Results",work,flush=True)
-    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

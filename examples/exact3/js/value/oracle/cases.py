@@ -1,11 +1,12 @@
 """Run the original test generators with observation points on public calls."""
-import os
+import os, shutil
 import re
 from pathlib import Path
 
 root = Path(os.environ['RUST_TREE'])
 src = root / 'js/value/tests/it'
 out = Path(os.environ['JV_OUT'])
+shutil.copyfile(src/'typed-slab-v1.json',out/'typed-slab-v1.json')
 with (out / 'fixtures.rs').open('w') as dest:
     for name in ['json', 'decode', 'rows', 'slab']:
         s = (src / (name + '.rs')).read_text()
@@ -28,7 +29,6 @@ with (out / 'fixtures.rs').open('w') as dest:
             s = s.replace('reply_reusing(', 'crate::reuse(')
             s = s.replace('RefCell::new(Rows::default())', 'crate::fresh()')
         if name == 'slab':
-            s = s.replace('include_str!("typed-slab-v1.json")', f'include_str!("{src}/typed-slab-v1.json")')
             for f in ['encode_rows','encode_rows_into','encode_rows_with_meta','encode_rows_into_with_meta','decode_rows']:
                 s = s.replace(f+'(', 'crate::'+f+'(')
             s = s.replace('SlabView::open(', 'crate::open(')

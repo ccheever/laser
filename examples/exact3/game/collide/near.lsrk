@@ -172,6 +172,9 @@ fn co_triangle(p: CoW,t: CoCore) -> CoW:
 fn co_tri_normal(t: CoCore) -> CoW:
 	return co_cross(a: co_sub(a: t.q,b: t.p),b: co_sub(a: t.r,b: t.p))
 
+fn co_outside_edge(a,b,x,n: CoW) -> bool:
+	return co_dot(a: co_cross(a: co_sub(a: b,b: a),b: co_sub(a: x,b: a)),b: n)<0.0
+
 fn co_seg_tri(p,q: CoW,t: CoCore) -> CoNear:
 	let n=co_tri_normal(t)
 	let dp=co_dot(a: co_sub(a: p,b: t.p),b: n)
@@ -182,7 +185,7 @@ fn co_seg_tri(p,q: CoW,t: CoCore) -> CoNear:
 		for i in 0..<3:
 			let a=co_vertex(t:,i:)
 			let b=co_vertex(t:,i: (i+1)%3)
-			if co_dot(a: co_cross(a: co_sub(a: b,b: a),b: co_sub(a: x,b: a)),b: n)<0.0: inside=false
+			if co_outside_edge(a:,b:,x:,n:): inside=false
 		if inside: return co_of(a: x,b: x)
 	var best=co_of(a: p,b: co_triangle(p:,t:))
 	best=co_best(a: best,b: co_of(a: q,b: co_triangle(p: q,t:)))

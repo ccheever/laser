@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/engine/src/items.rs,788,src,partial,2,flow/items.lsrk flow/paragraph.lsrk,Run splitting and virtual scalars. UTF-16 map and cell queries. Host retains typed payloads and views
-text/engine/src/whitespace.rs,344,src,partial,2,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk,K owns cells and edges through publication. Plain fast path pending. Rust materializes output Flow
+text/engine/src/items.rs,788,src,partial,3,flow/items.lsrk flow/store.lsrk flow/item_owner.lsrk flow/index.lsrk flow/paragraph.lsrk flow/views.lsrk flow/owner.lsrk,"K splits runs, chooses virtual scalars and publishes packed cells, shape indices and side-table flags. UTF-16 maps, cell predicates and byte index integrated. Native store and edge queries at rung 2. Rust retains typed payloads and borrowed views"
+text/engine/src/whitespace.rs,344,src,partial,3,flow/whitespace.lsrk flow/paragraph.lsrk flow/owner.lsrk flow/publish.lsrk flow/index.lsrk flow/views.lsrk,"K owns charges, collapse, cells, sources, edge positions, publication decisions and normal Cow decisions. K layout publication at rung 2. Rust polls and retains the projected Flow and Cow storage"
 text/engine/tests/collapse_normal.rs,66,test,replayed,3,flow/whitespace.lsrk flow/oracle/normal.lsrk,Both tests including all 31 inputs and Cow variants

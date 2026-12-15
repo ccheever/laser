@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 
-def probe(root, work):
+def probe(root, work, rust):
     dst = work/'imports'
     dst.mkdir()
     schema = root/'types.lsrk'
@@ -42,11 +42,12 @@ def probe(root, work):
     run('build','consumer.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libconsumer.a')
     output = run('test','consumer.lsrk')
     assert f'{len(records)}/{len(records)} passed' in output, output[-1000:]
-    summary = dict(native_imports=len(records), fields=sum(fields.values()), layouts=fields,
+    from loans import exercise
+    summary = dict(record_loans=exercise(text, work, rust), native_imports=len(records), fields=sum(fields.values()), layouts=fields,
                    release_lean=True, test_arms=3)
     (work/'imports.json').write_text(json.dumps(summary,indent=2)+'\n')
     print(f'{len(records)} native imports, {sum(fields.values())} fields.',output.strip())
 
 
 if __name__ == '__main__':
-    probe(Path(__file__).resolve().parents[1], Path(sys.argv[1]))
+    probe(Path(__file__).resolve().parents[1], Path(sys.argv[1]), sys.argv[2:] == ['check'])

@@ -18,7 +18,7 @@ fn spawn(w:&mut World,key:u64)->Entity{
 }
 fn draw(w:&World,key:u64,tag:&str)->Entity{
     let all:Vec<_>=w.query::<&Extent>().iter().map(|r|r.0).collect();
-    all[k::game_space_draw(w.roll(key,tag),all.len() as u32).unwrap() as usize]
+    all[k::game_space_draw(w.roll(key,tag),u32::try_from(all.len()).expect("swarm size")).unwrap() as usize]
 }
 struct Swarm;
 impl Game for Swarm{
@@ -32,7 +32,7 @@ impl Game for Swarm{
         let cfg=k::game_space_swarm().unwrap();
         let all:Vec<_>=(0..cfg.population).map(|i|spawn(w,i.into())).collect();
         for (i,e) in all.iter().enumerate(){
-            if let Some(p)=all.get(k::game_space_parent(i as u32).unwrap() as usize){let _=w.set_parent(*e,Some(*p));}
+            if let Some(p)=all.get(k::game_space_parent(u32::try_from(i).expect("swarm index")).unwrap() as usize){let _=w.set_parent(*e,Some(*p));}
         }
     }
     fn tick(w:&mut World,_:&Input,_:&()){

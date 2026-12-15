@@ -51,8 +51,10 @@ pub fn fs_schedule(offsets: Slice[u32],edit order: MutSlice[u32]) -> bool:
 @export_abi
 pub fn fs_due(offsets,order: Slice[u32],start,step: u32) -> u32:
 	facets no_gc, fuel
+	if offsets.len!=order.len or start>order.len: return 0xffffffff
 	var i=start
 	while i<order.len:
+		if order[i]>=offsets.len: return 0xffffffff
 		if offsets[order[i]]>step: return i
 		i+=1
 	return i
@@ -66,6 +68,7 @@ pub fn fs_diverges(seen: bool,a,b: u64) -> bool:
 // opaque observation values only when the index is present.
 @export_abi
 pub fn fs_match(key: u64,keys: Slice[u64],edit used: MutSlice[u8]) -> u32:
+	if used.len!=keys.len: return 0xffffffff
 	var found: u32=0xffffffff
 	for i in 0..<keys.len:
 		if keys[i]==key and used[i]==0:
@@ -76,6 +79,7 @@ pub fn fs_match(key: u64,keys: Slice[u64],edit used: MutSlice[u8]) -> u32:
 @export_abi
 pub fn fs_remember(key,tick: u64,edit keys: MutSlice[u64],edit ticks: MutSlice[u64],count: u32) -> u32:
 	facets no_gc, fuel
+	if count>keys.len or count>ticks.len: return 0xffffffff
 	for i in 0..<count:
 		if keys[i]==key: return count
 	if count>=keys.len or count>=ticks.len: return 0xffffffff
@@ -103,7 +107,10 @@ pub fn fs_known(key: u64,keys: Slice[u64]) -> bool:
 pub fn fs_resume(edit state: MutSlice[u64],offsets,order: Slice[u32],now: u64,ok: bool) -> u32:
 	if state.len!=10 or offsets.len!=order.len: return 0
 	let prior=state[0]
+	if prior>6: return 0
 	if prior>=4: return as_u32(prior)
+	if state[2]>as_u64(order.len): return 0
+	if prior==1 and state[2]==as_u64(order.len): return 0
 	if prior==1:
 		if not ok:
 			state[0]=6

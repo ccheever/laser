@@ -13,8 +13,8 @@ The K-only build works with no Rust tree or lane variables. Floating
 fields in canvas_Matrix, gp_P and gp_T and record arguments to the
 geometry routines still require a fixed join. The current native imports
 allow integer-only public records and scalar or slice calls. The file
-list in oracle/check.py defines the join. Builds set -ffp-contract=off.
-The final engine has 1,432 Lean-certified sites and 967 residual checks.
+list in oracle/vectors.py defines the join. Builds set -ffp-contract=off.
+The final engine has 1,433 Lean-certified sites and 972 residual checks.
 The smaller solid entry has six of each. Those counts include the joined
 dependencies. Residual checks remain enabled.
 
@@ -40,7 +40,8 @@ adapter imports this field only in test builds. Rust formats a quoted
 source with Debug and supplies the canvas opcode name. K selects each
 error and assembles Display text. Static reasons are interned at runtime.
 
-Vendor copies use the shared canvas list, matrix and opcode definitions,
+Vendor copies use the shared canvas list, matrix and opcode definitions
+from 4c2a6677,
 base snapshot 002 text validation, game/turn and the GPU painter. During
 the port, local stroke expansion and blur estimation filled two missing
 dependencies. After merging 4c2a6677 the adapters in strokes.lsrk and
@@ -68,8 +69,9 @@ temporary arenas, path export and reference counts are unmeasured costs.
 K shares geometry across callbacks internally. The Rust representation
 can have different Arc addresses across separately published lists.
 Trusted caller loans, handles and dash packets are assumed consistent.
-Extreme sizes beyond u32 indexing and host allocation failures remain
-untested. A trap discards the job with unknown charge.
+The ABI tests cover the u32 ceiling, inconsistent pixel counts and
+storage growth arithmetic. They use scalar lengths and constrained loans
+instead of exhausting host memory. A trap discards the job with unknown charge.
 
 ## Reproduction and differential results
 
@@ -98,8 +100,8 @@ literals. Explicit f32 complements in interpolation restored intermediate
 rounding. Four invalid texture maps still produced a different quiet NaN
 sign. Encoding the pinned invalid result as raw bits fixed those samples.
 
-Three-arm testing replays 274 compact sessions (284 calls), 34 solids
-and six private tests. Session selection excludes the large hostile
+The 429 three-arm tests cover 305 compact sessions (382 callbacks),
+34 solid vectors, 33 boundary groups and 57 private checks. Session selection excludes the large hostile
 streams, unit exchanges and multi-list callbacks, and samples repeated
 opcode failures. The full streams run on native. Hashes can collide and
 the shader probes constrain only their coordinates. The integration and
@@ -111,11 +113,72 @@ from zero through 48, with a second callback after each attempt. This
 gives 1,293 callback attempts, including 1,070 successful results with
 remaining point and blur budgets. Native probes compare formatted errors,
 retention and dash counts too. All 33 generated groups run on all three
-K arms. The six private checks also cover loan retry, invalid UTF-8,
+K arms. The private checks also cover loan retry, invalid UTF-8,
 snapshot reuse and removal, dash charging and short diagnostic buffers.
 Mutations in oracle/check.py and oracle/mutations.tsv require actual
 failing K tests. A compile error alone fails the harness. A framing
 mutant triggers checked overflow. No exhaustive mutation claim is made.
+
+## Audit changes
+
+The complete check ran from a git archive of 18c071632 on Linux x86-64
+with K 378c10b8 and Rust 1.100.1. Hashes for all 148 files in the
+archived crate directory were identical before and after the run.
+The K-only build passed in this archive with RUST_TREE, R, LANE_ROOT
+and KPORT unset. macOS arm64 was unavailable. The quiet NaN convention
+and host math functions are possible sources of differences there.
+
+Two circle corners were evaluated in binary64 by native C. For a round
+dot of width 0.6 centered at (1, 1), both coordinates of the second arc
+centre must have bits 1065353215. The K code now rounds the far side
+before subtracting the radius. A second Rust scene uses a 0.12 stroke to
+exercise rounding in gp_expand. The GPU painter copies include its fixes
+to stroke and both raster sites. Tests exercise gp_ramp and gp_events
+directly because the translator produces commands for a separate renderer.
+The joined canvas modules match their imported snapshot. The frozen
+canvas and GPU type files match the merged branch.
+
+The adapter now checks packet lengths, storage growth, image indexes
+and public Centreline lengths before forming an ABI slice. The private
+missing-gradient query returns a K sentinel that the binding converts
+back to the Rust indexing panic. The boundary probe checks this on both
+trees. It also duplicates an empty centreline with usize::MAX credit.
+The K copy operation now separates failure from the returned allowance.
+A first archive failed Rust compilation with E0502. Checking the image
+handle in an argument closure borrowed the context also lent to K.
+Converting the handle before taking the mutable loan fixes the conflict.
+K handles the fieldless Exhausted conversion. Opcode names and Debug
+string quoting still use the host's dependency and formatting APIs.
+
+The added Rust cases include lists with multiple errors, rollback after
+failed draws and cache invalidation. The tests in oracle/edges.lsrk cover
+small allocation loans, callback replies, exact scalar and shader edges,
+failure ordering and the internal graph. The diagnostics table checks
+message bytes independently of the status probes.
+
+## Fault seeding
+
+The first pass used kmutate with seed 1 and 40 edits per local K
+implementation file. It tested a fresh copy for every edit. The native
+command joins the K from that copy, replays the committed vectors and
+runs the private probes. The first two files used the K-only driver.
+Later copies moved test dispatch into a C main to reduce compilation
+time. The comparison and all engine work still run in K.
+
+The 14 first passes rejected 510 out of 560 faults with zero timeouts.
+The test set grew during the runs. The initial survivors and their
+resolution are in oracle/faults.tsv. Reapplying those 50 edits with
+the added tests rejected 42. Capacity tests target the corresponding
+expressions in cp_capacity_for after its extraction. The other eight
+edits preserve results as described in mutation-survivors.tsv. Two
+of those may scan extra empty rows. This comparison observes results
+and point charges, and does not check performance equivalence. The
+native mutation command treats a compiler refusal or checked trap as
+a rejection. The separate fixed mutation suite requires test failures.
+After the capacity helper and marker conversion changed, another 40
+edits per file on the final K rejected 40 for dashes and 38 for store.
+Only the two documented equality edits in store survived. There were no
+timeouts in either repeat.
 
 ## Timing and memory
 
@@ -125,13 +188,14 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-1,350,649 ns for Rust, 906,033 ns for K and 1,354,777 ns for control.
-Paired K/Rust ratios range from 0.655 to 0.909 with median 0.672.
-Control/Rust ranges from 0.864 to 1.013. Every checksum agreed.
+2,883,512 ns for Rust, 4,897,679 ns for K and 2,304,893 ns for control.
+Paired K/Rust ratios range from 0.368 to 2.180 with median 0.941.
+Control/Rust ranges from 0.361 to 2.341. Every checksum agreed. The
+control spread and concurrent builds make speed comparisons unreliable.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,324, 2,324 and 2,260 KiB of
+bench executable three more times measured 2,308, 2,340 and 2,340 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.

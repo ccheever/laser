@@ -1,0 +1,22 @@
+@export_abi
+fn sc_image_edges(dir: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	if not sc_utf8(s): return SC_NONE
+	let t=sc_trim(s)
+	if sc_eq(a:s.tail(t.a).take(t.b-t.a),b:b"none"): return 0
+	var p: u32=0
+	var edges: u32=0
+	while p<s.len:
+		let w=sc_word(s:,pos:p)
+		if w.a==s.len: break
+		let word=s.tail(w.a).take(w.b-w.a)
+		p=w.b
+		var bit: u32=0
+		if sc_eq(a:word,b:b"top"): bit=1
+		if sc_eq(a:word,b:b"bottom"): bit=4
+		if sc_eq(a:word,b:b"start"): bit=8>>((dir&1)*2)
+		if sc_eq(a:word,b:b"end"): bit=2<<((dir&1)*2)
+		if bit==0 or (edges&bit)!=0: return SC_NONE
+		edges=edges|bit
+	if edges==0: return SC_NONE
+	return edges

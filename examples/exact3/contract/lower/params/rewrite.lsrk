@@ -1,0 +1,81 @@
+fn cl_params_internal(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len<13 or name[0]!=102 or name[9]!=46: return false
+  for i in 1..<9:
+    if base_nibble(as_u32(name[i]))==16: return false
+  var dot=false
+  for j in 10..<name.len:
+    if name[j]==46:
+      if dot or j==10 or j==name.len-1: return false
+      dot=true
+  return dot
+
+// Flags 1 and 2 mark adjacent holes. Bits 8..15 carry the opening quote.
+// Publish quote in slot 0, then byte ranges in source order.
+@export_abi
+pub fn cl_params_found(text: Slice[u8], flags: u32, edit hits: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or hits.len==0: return CL_NONE
+  var q=as_u8(flags>>8)
+  var i: u32=0
+  var n: u32=1
+  while i<text.len:
+    let c=text[i]
+    if q!=0:
+      i=i+1
+      if c==92:
+        if i==text.len: break
+        i=i+1
+      else:
+        if c==q: q=0
+      continue
+    if c==34 or c==39: q=c
+    if text.len-i<6 or not text.eq_at(i, CL_PARAMS_PREFIX):
+      i=i+1
+      continue
+    let start=i+6
+    var end=start
+    var dotted=false
+    while end<text.len and cl_params_word(text[end]):
+      if text[end]==46: dotted=true
+      end=end+1
+    var whole=start<end
+    if i==0:
+      if (flags&1)!=0: whole=false
+    else:
+      if text[i-1]==35 or cl_params_word(text[i-1]): whole=false
+    if end==text.len and (flags&2)!=0: whole=false
+    if whole and (not dotted or cl_params_internal(text.tail(start).take(end-start))):
+      if hits.len-n<2: return CL_NONE
+      hits[n]=i
+      hits[n+1]=end
+      n=n+2
+    i=end
+  hits[0]=as_u32(q)
+  return (n-1)/2
+
+// Unknown words stay in place and their ranges replace the consumed prefix.
+@export_abi
+pub fn cl_params_rewrite(text, names: Slice[u8], flags: u32, edit dst: Slice[u8], edit hits: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not cl_params_table(names): return 0xffffffffffffffff
+  let count=cl_params_found(text:, flags:, edit hits:)
+  if count==CL_NONE: return 0xffffffffffffffff
+  var pos: u32=0
+  var n: u32=0
+  var bad: u32=0
+  for j in 0..<count:
+    let start=hits[1+2*j]+6
+    let end=hits[2+2*j]
+    let p=cl_params_lookup(data: names, key: text.tail(start).take(end-start), prefix: false)
+    if p.end==0:
+      hits[1+2*bad]=start
+      hits[2+2*bad]=end
+      bad=bad+1
+    else:
+      n=cl_put(edit dst:, pos: n, part: text.tail(pos).take(start-6-pos))
+      n=cl_put(edit dst:, pos: n, part: names.tail(p.value).take(p.end-p.value))
+      pos=end
+  n=cl_put(edit dst:, pos: n, part: text.tail(pos))
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(bad)<<32)|as_u64(n)

@@ -132,3 +132,63 @@ vendor/svg/common.lsrk, named.lsrk and syntax.lsrk. All three match
 svg-parse/vendor/color at d24040ac byte for byte. They retain those
 lines to satisfy the unchanged snapshot rule. The rest of the diff
 passes the whitespace check.
+
+## Compiler 378c10b8 and plan inputs
+
+The former variable-needle failure now passes its small reproducer.
+The Swift guard uses eq_at with a checked offset and a parameter as the
+needle. The 84 Swift vectors include byte substitutions at every position,
+an invalid UTF-8 suffix and empty input. A separate ABI check reads the real
+Swift source. The 37 sampled Swift changes and one UTF-8 change were refused.
+The joined module checks for duplicate names before compiler invocation.
+
+plan.lsrk supplies a local exact-plan subset using its literal instruction
+tags, Return and the SVG node tag. Nothing is extracted at library build
+time. The original traversal still supplies region ancestry, theme and
+binding lookup, inherited values, custom seeds and diagnostic messages.
+The first stable sibling sort failed Lean cutpoint checking in vector_sort.
+Splitting the pass, merge and output copy kept the same site ordering and
+allowed verification on both widths. Eight actual plan tables and 1,287
+expression inputs exercise the new path. The row test covers reuse, three
+independent channels, last legal index and a single published refusal.
+
+With rustc 1.100.1, 2,735 vectors ran in 242 tests on each native arm
+and Wasm. Lean approved 4,298 sites with 818 residual per width including
+the harness. All 42 named faults failed tests. The integrated totals
+remain 33 active tests plus 17 dependent tests with two ignored. The
+bench samples above predate this compiler and concern the unchanged
+dash validation path.
+
+## Archive audit with compiler 378c10b8
+
+The shared implementation in vendor/libm comes from base/libm at
+95645d51d. The vector length accumulator now calls base_hypotf. The
+local SVG bridge and arc conversion use the matching binary64 calls.
+The prior platform vectors failed geometry replay. Two answers changed
+when the pinned Rust reference switched to libm 0.2.16. On this host,
+25 of 2,860 scalar results differed from std, each by one ULP. Per-call
+counts and maximum distances are recorded in evidence.json. Numeric
+NaNs compare by class, while raw wire bytes retain their payloads.
+The reference build first failed with E0277 when a checked conversion
+enclosed a range. It now checks the upper bound before iteration.
+
+The sampler includes all 14 local implementation and data files, with
+166 faults, 129 refusals, 37 survivors and no timeouts across the
+recorded development runs. The private tests cover token splitting,
+whitespace, Boolean bytecode, plan storage, wire and catalogue
+refusals, size precedence, exact coordinate limits, short geometry
+prefixes, SVG radius scaling and angle clamps. The complete shape
+capacity test is selected by running oracle/mutate.py with just
+the shape family. The combined family sweep remains in the sample
+table. See mutation-survivors.tsv for the redundant assignments,
+extra merge passes and equivalent shape refusal.
+
+A focused replay exposed a missing boundary in the initial follow-up.
+With 27 destination words a missing capacity guard still produced
+the expected refusal from the next call. With eight words the mutated
+program attempts to slice at 27. The new case catches it. A shared
+loan held across an edit in the compact geometry test gave LSR1003.
+Limiting each borrow to one call fixed it. The scaled arc test checks
+the intermediate radius as well as the number of segments. A first
+attempt to repeat a seed mutation replaced letters inside vector_utf8.
+Replacing the operator alone produced a test failure.

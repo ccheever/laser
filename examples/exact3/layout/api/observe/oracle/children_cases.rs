@@ -33,15 +33,19 @@ fn child_vectors() {
             assert!(polls<=10);
             if let Some(result)=request.placements() {
                 let mut changed=0;
+                let mut selected=[0u64;11];
                 let mut positions=0;
                 for i in 0..result.children.len() {
                     if result.children.get(i).unwrap().fragment==j.state.patched_live.get(&keys[i]).unwrap().0 {
                         changed+=1;
+                        selected[i/64]|=1<<(i%64);
                         positions+=i as u64;
                     }
                 }
-                trace(3,&[len as u64,old as u64,first as u64,end as u64,polls,result.first as u64,result.end as u64,
-                    result.children.len() as u64,changed,positions]);
+                let mut record=vec![len as u64,old as u64,first as u64,end as u64,polls,result.first as u64,result.end as u64,
+                    result.children.len() as u64,changed,positions];
+                record.extend(selected);
+                trace(3,&record);
                 break;
             }
             let saved=read.take().expect("yielded with cursor");
@@ -53,6 +57,6 @@ fn child_vectors() {
         let (a,b)=m.dirty_range();
         m.changed(first,end);
         let (c,d)=m.dirty_range();
-        trace(4,&[a,b,first,end,c,d].map(|n|n as u32 as u64));
+        trace(4,&[a,b,first,end,c,d].map(|n|if n==usize::MAX {u64::from(u32::MAX)} else {u64::from(u32::try_from(n).unwrap())}));
     }
 }

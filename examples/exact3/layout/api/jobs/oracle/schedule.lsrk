@@ -19,9 +19,9 @@ pub fn test_la_jobs_writes() -> bool:
 	if la_layout_job_write(edit job: j, edit fifo: fifo.as_mut_slice(), writable: true, handle: 990)!=3: return false
 	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 64, pending_removed: 3): return false
 	let second=la_job_apply_writes(edit job: j, removed: 3)
-	if second.begin_turn or second.edits!=1 or fifo[0]!=64: return false
+	if second.begin_turn or second.edits!=1 or fifo[j.write_head]!=64: return false
 	if not la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 1, pending_removed: 0): return false
-	if j.queued_writes!=1 or fifo[0]!=999 or j.applying or j.batch: return false
+	if j.queued_writes!=1 or fifo[j.write_head]!=999 or j.applying or j.batch: return false
 	j.requested=1
 	if la_layout_job_write(edit job: j, edit fifo: fifo.as_mut_slice(), writable: true, handle: 8)!=4: return false
 	return not j.active and j.left==2 and j.cancellations==4 and la_job_cancel_count(0xffffffff)==0xffffffff
@@ -60,12 +60,159 @@ pub fn test_la_jobs_schedule() -> bool:
 pub fn test_la_jobs_stack() -> bool:
 	var j=la_layout_job_new(session: 0, generation: 0, tree: 1, arena: 2)
 	var rows: FixedArray[u64, 20]=fixed_new()
-	let f=LaJobFrame(node: LaNodeKey(index: 2, generation: 9), solver: 2, handle: 7, kind: 1, space: 3, epoch: 4, serial: 5, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 6, count: 8))
+	var f=LaJobFrame(node: LaNodeKey(index: 2, generation: 9), solver: 2, handle: 7, kind: 1, space: 3, epoch: 4, serial: 5, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 6, count: 8))
 	if not la_job_frame_push(edit job: j, edit stack: rows.as_mut_slice(), f:): return false
+	let initial=la_job_frame_top(job: j, stack: rows.as_slice())
+	if initial.provisional.present: return false
+	f.provisional=LaOptionalRevision(present: true, value: 7)
 	if not la_job_frame_push(edit job: j, edit stack: rows.as_mut_slice(), f:): return false
 	if la_job_frame_push(edit job: j, edit stack: rows.as_mut_slice(), f:): return false
+	let top=la_job_frame_top(job: j, stack: rows.as_slice())
+	if not top.provisional.present or top.provisional.value!=7: return false
 	let _=la_job_frame_pop(edit job: j, edit stack: rows.as_mut_slice(), provisional: LaOptionalRevision(present: true, value: 7))
 	let g=la_job_frame_top(job: j, stack: rows.as_slice())
 	if g.node.index!=2 or g.node.generation!=9 or g.solver!=2 or g.handle!=7 or g.kind!=1: return false
 	if g.space!=3 or g.epoch!=4 or g.serial!=5 or g.shaping.start!=6 or g.shaping.count!=8: return false
 	return g.provisional.present and g.provisional.value==7
+
+pub fn test_la_jobs_batch_boundaries() -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: 4, generation: 5, tree: 7, arena: 9)
+	if j.active or j.accepted.present or j.applying or j.batch or j.posting or j.reclaim_next or j.root_cold or j.diff: return false
+	if j.serial!=0 or j.left!=0 or j.depth!=0 or j.cancellations!=0 or j.shaper.present: return false
+	var fifo: FixedArray[u32, 3]=fixed_new()
+	var budget=la_budget_new(3)
+	j.queued_writes=2
+	if la_layout_job_step(edit job: j, edit budget:, checking: true, releases: false)!=1 or j.left!=0: return false
+	if la_layout_job_step(edit job: j, edit budget:, checking: false, releases: false)!=2 or j.left!=2: return false
+	if not la_layout_job_start(edit job: j) or not j.batch: return false
+	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 1, pending_removed: 0): return false
+	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 1, pending_removed: 1): return false
+	if not la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 0, pending_removed: 0): return false
+	return la_layout_job_drain_releases(limit: 2, retired: 3)==0 and la_layout_job_drain_releases(limit: 10, retired: 3)==7
+
+pub fn test_la_jobs_dispatch_priority() -> bool:
+	if la_job_admit(present: false, root: true, unread: true, sideways: true, subtree: 8)!=5: return false
+	if la_job_admit(present: true, root: true, unread: true, sideways: true, subtree: 8)!=7: return false
+	if la_job_admit(present: true, root: false, unread: true, sideways: true, subtree: 8)!=6: return false
+	if la_job_admit(present: true, root: true, unread: false, sideways: false, subtree: 8)!=8: return false
+	if la_job_route(solver: 0, columns: true, same: false)!=5: return false
+	if la_job_route(solver: 1, columns: true, same: false)!=1: return false
+	if la_job_route(solver: 0, columns: true, same: true)!=0: return false
+	if la_job_route(solver: 0, columns: false, same: false)!=0: return false
+	let a=LaOptionalRevision(present: true, value: 8)
+	let b=LaOptionalRevision(present: true, value: 9)
+	let none=LaOptionalRevision(present: false, value: 10)
+	let high=la_job_revision(a:, b:)
+	let low=la_job_revision(a: b, b: a)
+	let kept=la_job_revision(a:, b: none)
+	let fresh=la_job_revision(a: none, b:)
+	return high.value==9 and low.value==9 and kept.value==8 and fresh.value==9
+
+pub fn test_la_jobs_write_growth() -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: 2, generation: 1, tree: 0, arena: 0)
+	var f: FixedArray[u32, 3]=fixed_new()
+	var g: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<3:
+		if la_layout_job_write(edit job: j, edit fifo: f.as_mut_slice(), writable: true, handle: 9+i)!=4: return false
+	if la_job_writes_applied(edit job: j, edit fifo: f.as_mut_slice(), count: 2, pending_removed: 0): return false
+	for k in 0..<2:
+		if la_layout_job_write(edit job: j, edit fifo: f.as_mut_slice(), writable: true, handle: 12+k)!=4: return false
+	if f[0]!=12 or f[1]!=13 or f[2]!=11 or j.write_head!=2: return false
+	if la_job_grow_writes(edit job: j, fifo: f.as_slice(), edit larger: g.as_mut_slice().take_mut(3)): return false
+	if not la_job_grow_writes(edit job: j, fifo: f.as_slice(), edit larger: g.as_mut_slice()): return false
+	if g[0]!=11 or g[1]!=12 or g[2]!=13 or j.write_head!=0: return false
+	if not la_job_writes_applied(edit job: j, edit fifo: g.as_mut_slice(), count: 3, pending_removed: 0): return false
+	return j.write_head==3 and j.left==0 and j.queued_writes==0
+
+pub fn test_la_jobs_progress_guards() -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: 3, generation: 4, tree: 1, arena: 1)
+	var short: FixedArray[u32, 1]=fixed_new()
+	j.queued_writes=2
+	j.left=2
+	if la_job_writes_applied(edit job: j, edit fifo: short.as_mut_slice(), count: 2, pending_removed: 0): return false
+	if j.queued_writes!=2 or j.left!=2: return false
+	j.queued_writes=0
+	if not la_layout_job_start(edit job: j): return false
+	var b=la_budget_new(5)
+	if la_layout_job_step(edit job: j, edit budget: b, checking: false, releases: true)!=6: return false
+	if not j.diff or j.reclaim_next: return false
+	j.diff=false
+	j.depth=1
+	if la_layout_job_step(edit job: j, edit budget: b, checking: false, releases: true)!=9: return false
+	if not j.reclaim_next: return false
+	if la_layout_job_step(edit job: j, edit budget: b, checking: false, releases: false)!=9: return false
+	let _=la_job_accept(edit job: j, root: 9)
+	return not j.active
+
+pub fn test_la_jobs_apply_turn() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 4]=fixed_new()
+	s[0]=65
+	if la_job_turn(edit state: s.as_mut_slice(), action: 0, reply: 0)!=1 or s[1]!=1: return false
+	var action: u32=1
+	for i in 0..<64:
+		action=la_job_turn(edit state: s.as_mut_slice(), action:, reply: 1)
+		if action!=2: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 2, reply: 1)!=3 or s[0]!=1: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 3, reply: 65)!=4 or s[3]!=1: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 4, reply: 0)!=5: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 0, reply: 0)!=2: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 2, reply: 1)!=3: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 3, reply: 1)!=4 or s[3]!=0: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 4, reply: 0)!=6 or s[1]!=0: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 0, reply: 0)!=3: return false
+	if la_job_turn(edit state: s.as_mut_slice(), action: 3, reply: 0)!=6: return false
+	s[0]=3
+	s[2]=2
+	if la_job_turn(edit state: s.as_mut_slice(), action: 2, reply: 0)!=3 or s[0]!=0 or s[2]!=0: return false
+	s[3]=1
+	if la_job_turn(edit state: s.as_mut_slice(), action: 4, reply: 0)!=5: return false
+	s[0]=1
+	s[3]=0
+	return la_job_turn(edit state: s.as_mut_slice(), action: 4, reply: 0)==5
+
+pub fn test_la_jobs_frame_result() -> bool:
+	if la_job_answer_route(layout: true, boxed: false, provisional: false)!=0 or la_job_answer_route(layout: false, boxed: true, provisional: true)!=0: return false
+	if la_job_answer_route(layout: true, boxed: true, provisional: false)!=1 or la_job_answer_route(layout: true, boxed: true, provisional: true)!=2: return false
+	if la_job_answer_route(layout: false, boxed: false, provisional: false)!=3 or la_job_answer_route(layout: false, boxed: false, provisional: true)!=4: return false
+	if la_job_retire_work(posting: true, shaping: true, frame: true, diff: true)!=1 or la_job_retire_work(posting: false, shaping: true, frame: true, diff: true)!=2: return false
+	if la_job_retire_work(posting: false, shaping: false, frame: true, diff: true)!=3 or la_job_retire_work(posting: false, shaping: false, frame: false, diff: true)!=4: return false
+	if la_job_retire_work(posting: false, shaping: false, frame: false, diff: false)!=5: return false
+	if la_job_batch_result(applied: false, root: true)!=0 or la_job_batch_result(applied: true, root: true)!=1 or la_job_batch_result(applied: true, root: false)!=2: return false
+	if la_job_select_factory(solver: 7, configured: true, answered: false)!=8 or la_job_select_factory(solver: 0, configured: true, answered: true)!=9: return false
+	return la_job_select_factory(solver: 7, configured: false, answered: true)==7
+
+pub fn test_la_jobs_revision_zero() -> bool:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 1, arena: 2)
+	var rows: FixedArray[u64, 20]=fixed_new()
+	j.depth=2
+	let _=la_job_frame_pop(edit job: j, edit stack: rows.as_mut_slice(), provisional: LaOptionalRevision(present: true, value: 0))
+	if rows[7]!=1 or rows[8]!=0: return false
+	rows[8]=41
+	j.depth=2
+	let _=la_job_frame_pop(edit job: j, edit stack: rows.as_mut_slice(), provisional: LaOptionalRevision(present: true, value: 9))
+	return rows[7]==1 and rows[8]==41 and la_layout_job_drain_releases(limit: 3, retired: 3)==0
+
+pub fn test_la_jobs_frame_capacity() -> bool:
+	if la_job_frame_capacity(0)!=1 or la_job_frame_capacity(1)!=3: return false
+	if la_job_frame_capacity(214748363)!=429496727 or la_job_frame_capacity(214748364)!=429496729: return false
+	return la_job_frame_capacity(429496728)==429496729 and la_job_frame_capacity(429496729)==0
+
+pub fn test_la_jobs_bad_write_completion() -> bool:
+	facets fuel
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	var fifo: FixedArray[u32, 65]=fixed_new()
+	j.queued_writes=65
+	j.left=65
+	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 65, pending_removed: 0): return false
+	if j.left!=65 or j.queued_writes!=65: return false
+	j.left=1
+	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 2, pending_removed: 0): return false
+	if j.left!=1 or j.queued_writes!=65: return false
+	j.left=2
+	j.queued_writes=1
+	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 2, pending_removed: 0): return false
+	return j.left==2 and j.queued_writes==1 and j.write_head==0

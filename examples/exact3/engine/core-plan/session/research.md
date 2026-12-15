@@ -95,10 +95,139 @@ The ratio includes message dispatch, UTF-8 validation and repacking.
 The process measurements include the input vector and runtime and
 cannot resolve differences in queue allocation. Keep shipping Rust.
 
-The 573 operations in 23 traces and two private tests passed on three
-arms, and 61 launch and bounds operations passed under wasm32 in Node.
-The 40 source mutations were refused. The two private cases force
+The 573 operations in 23 traces and three private tests passed on all
+three arms (26/26). Lean certified 311 sites with 144 residual checks.
+The 61 launch and bounds vectors passed in Node on wasm32 with 355
+certified sites and no residual checks. All 40 source mutations were
+refused. The first two private cases force
 reservation failure, check retry and probe invalid action or bounds
 requests. A further protocol test checks failed launch, missing
 capacity, empty clock loan, invalid UTF-8 and nested sampling. No
 claim for the other graph or renderer cases follows from these tests.
+
+The additional `kmutate` pass sampled four changes in each of eight
+files. Run from the crate root with `kmutate session/clock.lsrk --root . --max 4 --run 'cd session && python3 -B oracle/replay.py'`
+and repeat for the other files. The empty clock loan and the loop
+truncating a partially created root table initially survived. The private
+tests now take a zero-length mutable loan and force failure after one
+slot in a 48-byte arena, then retry with one slot. All eight mutations
+of the two affected files were refused on rerun. The final 32 results
+are in oracle/faults.tsv.
+
+## Retained storage and command effects
+
+The third adapted run failed
+`the_first_revision_holds_what_its_rows_use` at phases.rs:158. The
+one-row cost was 156,072 bytes with a 155,000 limit. A rerun of both
+phase binaries with one thread and --show-output measured 149,600
+bytes on stock and reproduced 156,072 in the overlay. At 10,000 rows
+the figures were 81,677,684 and 81,684,156. Each added row cost 8,153
+in both cases. The difference was constant across sizes.
+
+The generated native size function reserved 6,496 bytes for a single
+slot with six arenas. The previous five-arena slot reserved 5,424.
+Three ordered partitions now occupy one word arena. The separate drain
+arena still preserves an earlier result across a partial allocation
+failure. The size function now requests 4,368 bytes. The adapter
+does not change the Rust counting allocator. It materializes the
+borrowed modal slice from complete K rows after each show or close,
+including command effects. The data group still filters carried ids.
+The host still owns the Rust graph, all nonnumeric payloads and the
+unported journal and command installation paths.
+
+The new trace inserts a journal line and edits modal order while commands
+are queued. After each drain it compares every journal line and modal
+as well as kept and drained commands. Insertion near the beginning of
+the arena can move later rows. The modal-only benchmark does not
+measure that cost. The updated nine pairs matched checksums, median
+K/Rust 2.20 and median peak RSS 3,840 KiB for each. The earlier run is
+in baseline.before-compact.json.
+
+The four-arena run compared 724 operations in 23 traces plus three
+private tests. All 26 passed on three arms. Verification certified 308
+sites with 152 residual checks. The portable projection retained its 61
+matching operations in Node with 355 certified sites and no residuals.
+All 43 mutations failed replay, including each partition boundary.
+
+After correcting the four-argument install signature, the compact
+owner passed the unmodified cost phases test binary, 4 passed and 1
+ignored, using --test-threads=1 --show-output. The one-row cost was
+154,008 bytes. The 10,000-row cost was 81,682,092 bytes. The slope
+remained 8,153 bytes per additional row. This leaves 992 bytes of
+headroom on the development build and 4,408 bytes over stock at one
+row. The Rust counting allocator only sees Rust allocations, including
+the generated owner slot. The figures do not measure every K allocation.
+
+## Numeric action expressions
+
+The one-operand reader could assign a literal or copy one slot. Use
+the upstream core-eval frame, instruction lowering, operand stack,
+local table, branch and expression operations. The vendor projection
+in oracle/source.py selects whole declarations. No arithmetic opcode
+is reimplemented in the session. Limit the scratch arrays to 256
+instructions. The two 256-word partitions store operand and local
+offsets. The evaluator can only jump forward and the numeric subset
+adds at most nine bytes to the value heap per instruction.
+
+The Rust compiler refused my first fixture with analyze-read-after-assign.
+The revised component binds the intended old value before assigning.
+It exercises both branches of two ternaries, nesting, division by both
+signs of zero, remainder, overflow, nonfinite input and successful retry.
+The actual Rust answers distinguish the two phases of rejection.
+An invalid parameter retains the previous write sites. A nonfinite
+store records every site reached in the failed action while keeping
+both committed values. The first implementation stopped at a nonfinite
+store. The revised loop defers that rejection until Return.
+
+The stateful replay now has 761 operations in 24 traces plus four
+private checks. One private call refuses a short output and retries
+with exactly enough room for two ordered writes to the same slot.
+The output is a borrowed projection and only valid on success.
+
+The 761-operation build passed 28/28 with 467 certified and 398
+residual sites. The 61 portable operations passed with 357 certified
+and zero residual. All 51 seeded operations were refused by replay.
+In the first attempt the write-site mutant still used the old local
+`next` and failed to compile with LSR0102. Replacing the byte position
+with the lowered instruction index frame.next made the fault compile
+and fail at run time. The native projection forwards the ordered
+slot, value and site triples back to the real graph for settlement.
+
+The next trace harvests the original component from
+tests/expressions.rs, division_is_ieee_and_a_non_finite_quotient_refuses_the_turn.
+It decodes the plan after encoding, submits both actions, then repeats
+the refusal and retry. The unmodified session supplies the derive
+result or the named failure and both slots after each call. The K
+owner runs the action on committed data and the derive on proposed
+data. It publishes only after both pass.
+The bridge still uses the real Rust graph to schedule derives and propagate text. This trace gives
+no credit for the whole Rust test file.
+
+### Adapted action harvest
+
+At the public boundary the Rust projection borrows a dense numeric root
+snapshot. If the graph has any local or non-numeric root, a hook, more
+than 256 slots or more than 512 parameters and declared writes together,
+the original path remains. The projection also returns control to Rust
+when K rejects the subset, including unsupported opcodes. No such
+fallback earns replacement credit. In the diagnostic run the bridge
+reported 17 K evaluations and 30 stores, including refused turns.
+All 775 operations matched the unmodified Rust harvest byte for byte.
+The SHA-256 was c437e5ff826b7e81758efde615a1fdad2755d1cf3d1a198357e770226fa98b7f.
+The additional unmodified expressions integration suite passed 4/4.
+
+The 29/29 three-arm replay covered 25 public traces and four private
+checks. Lean certified 474 sites and retained 411. The existing core
+loop handles graph dependencies and mounted text in the overlay.
+
+### Checking invalid frames
+
+A four-change sample on each of actions, dispatch and settlement
+found two missing checks in replay. Dropping the single-result guard
+on a derive and allowing a load of slot roots.len both survived.
+The new private trace checks the empty and two-value stacks, wrong
+type, invalid operands and illegal operations in a derive. It verifies
+that the roots retain their previous contents. The 30 tests passed
+on all arms with 492 certified and 413 residual sites. Both new manual
+mutations failed the new case, 29/30. All twelve sampled changes
+were refused on rerun. The session sample now contains 32 refusals.

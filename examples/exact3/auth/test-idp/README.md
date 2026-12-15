@@ -72,11 +72,16 @@ Fresh evidence.json, bench.csv and build outputs go under
 `$CARGO_TARGET_DIR/kport-auth`. No tracked file is rewritten.
 The checked-in evidence and oracle/bench.csv are snapshots.
 
+The [fault log](oracle/kmutate.tsv) records each original result.
+A `retested` entry failed when replayed with the expanded cases.
+The [survivor table](mutation-survivors.tsv) explains equivalent changes.
+The fixed seeds run by `./check.sh` are separate from that sample.
+
 ## Scaffolding
 
-The Rust generator is 676 lines, the committed vectors
-892 lines, the private K tests 389 lines and the Rust benchmark
-34 lines. The runner uses 228 lines of Python, 11 lines of Node
+The Rust generator is 685 lines, the committed vectors
+915 lines, the private K tests 409 lines and the Rust benchmark
+34 lines. The runner uses 237 lines of Python, 11 lines of Node
 and 5 shell lines. The Rust adapter, build and client sources total
 577 lines. This includes 148 test-only bridge lines. The CLI client
 adds 24 Python lines. Generated ABI files stay in the build directory.

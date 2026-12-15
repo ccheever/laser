@@ -20,6 +20,9 @@ fn percent(p: AuthoredPercentage) -> [u32; 3] {
     v.try_into().unwrap()
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--selection") {
+        return selection();
+    }
     arithmetic();
     extra();
     let inputs = std::fs::read_to_string(std::env::args().nth(1).unwrap()).unwrap();
@@ -108,6 +111,12 @@ fn arithmetic() {
         "1e-2147483648",
         "1e2147483647",
         "10000e2147483647",
+        "-92233720368547758e2",
+        "92233720368547758e2",
+        "922337203685477581e1",
+        "-922337203685477581e1",
+        "1e2",
+        "-1e2",
     ]
     .iter()
     .map(|s| s.parse::<AuthoredPercentage>().unwrap())
@@ -120,7 +129,7 @@ fn arithmetic() {
         );
     }
     for (i, p) in terms.iter().copied().enumerate() {
-        let pairs = if i < 24 {
+        let pairs = if i < 30 {
             vec![
                 (0, 1),
                 (1, -1),

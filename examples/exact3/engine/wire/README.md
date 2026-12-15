@@ -31,6 +31,11 @@ subset offline and builds with --offline --locked. It rewrites evidence.json.
 Run `./check.sh bench` for paired samples. Shared drivers live under
 engine/wire/oracle relative to examples/exact3.
 
+Keep the reference and integration target directories separate.
+The reference builds under exact3-check/wire/cargo-reference, the
+adapter under exact3-check/wire/cargo-adapter. Cargo can reuse the
+other workspace's build script if their targets coincide.
+
 The page module check needs Bun. The build passes local actor_v2.toml
 to K, then compares both outputs with schema.lsrk and wire.mjs before
 compiling the runtime. wire_generate provides 16 KiB of workspace.
@@ -54,7 +59,7 @@ cannot use Rust const evaluation for those methods.
 
 ## Scaffolding
 
-The local oracle has 1,340 lines including vectors, manifests and test
+The local oracle has 1,365 lines including vectors, manifests and test
 drivers. A further 242 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

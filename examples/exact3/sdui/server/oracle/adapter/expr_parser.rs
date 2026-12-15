@@ -93,14 +93,13 @@ fn parse(s: &str, c: &ParseCtx<'_>, interp: bool) -> Result<FormulaExpr, ParseEr
     let r = ffi::ss_parse_formula(&mut b, s.len() as u32, &names, &ctx, interp, &mut t).unwrap();
     match r as u32 {
         0 => Ok(materialize(&mut t[..(r >> 32) as usize].iter(), &b)),
-        6 => {
-            let a = t[0] as u32 as usize;
-            Err(ParseError(format!(
-                "unknown identifier `{}`",
-                &s[a..a + (t[0] >> 32) as usize]
-            )))
+        code => {
+            let mut message = vec![0; s.len() * 10 + 128];
+            let n = ffi::ss_formula_error(code, &b, &t, &mut message).unwrap();
+            assert_ne!(n, 0);
+            message.truncate(n as usize);
+            Err(ParseError(String::from_utf8(message).unwrap()))
         }
-        e => Err(ParseError(format!("expression error {e}"))),
     }
 }
 pub fn parse_formula(input: &str, ctx: &ParseCtx<'_>) -> Result<FormulaExpr, ParseError> {

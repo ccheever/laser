@@ -1,0 +1,170 @@
+fn ct_rc_unpack(raw: Slice[u8], edit array: Slice[u32]) -> bool:
+	let n=raw.len/4
+	if n>array.len: return false
+	for i in 0..<n:
+		array[i]=raw.read_u32_le(i*4)
+	return true
+
+fn ct_rc_field(text, raw, key: Slice[u8], expected: u32) -> bool:
+	var w: FixedArray[u32, 197]=fixed_new()
+	var entries: FixedArray[u32, 128]=fixed_new()
+	if not ct_rc_unpack(raw:, edit array: entries.as_mut_slice()): return false
+	let count=raw.len/16
+	let built=ct_records_index(edit w: w.as_mut_slice(), text:, entries: entries.as_slice().take(raw.len/4))
+	if count<16 and built!=0: return false
+	if count>=16 and built!=as_u64(count): return false
+	let got=ct_records_field(w: w.as_slice(), text:, name: key)
+	if as_u32(got)!=expected: return false
+	var work: u32=1
+	if count<16:
+		work=count
+		if expected!=0xffffffff: work=expected+1
+	return as_u32(got>>32)==work
+
+fn ct_rc_update(tag, declared, function: u32, name, display, prior: Slice[u8], code: u32, expected: Slice[u8]) -> bool:
+	var rows: FixedArray[u32, 6]=fixed_new()
+	var span: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	var n: u32=0
+	if prior.len!=0: n=6
+	rows[5]=prior.len
+	let word=ct_records_update(tag:, declared:, function:, shape: name, display:, data: prior, rows: rows.as_slice().take(n), span: span.as_slice(), edit dst: dst.as_mut_slice())
+	if as_u32(word>>32)!=code or as_u32(word)!=expected.len: return false
+	return base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
+
+fn ct_rc_nominal(message: Slice[u8], source: u32, data, a, b, c, expected: Slice[u8]) -> bool:
+	var names: FixedArray[u32, 20]=fixed_new()
+	var fields: FixedArray[u32, 64]=fixed_new()
+	var defs: FixedArray[u32, 12]=fixed_new()
+	var order: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if not ct_rc_unpack(raw: a, edit array: names.as_mut_slice()): return false
+	if not ct_rc_unpack(raw: b, edit array: fields.as_mut_slice()): return false
+	if not ct_rc_unpack(raw: c, edit array: defs.as_mut_slice()): return false
+	let n=ct_records_nominal(message:, source:, data:, names: names.as_slice().take(a.len/4), fields: fields.as_slice().take(b.len/4), defs: defs.as_slice().take(c.len/4), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+fn ct_rc_offset(replies: Slice[u8], row: u32) -> u32:
+	var start: u32=0
+	for i in 1..<row:
+		let off=start+3+as_u32(replies[start+2])
+		start=off+1+as_u32(replies[off])
+	return start
+
+fn ct_rc_ctor(mode: u32, data, raw, replies: Slice[u8], base, code, at: u32, expected: Slice[u8]) -> bool:
+	let text=b"\x02\x00\x00\x00id\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	var w: FixedArray[u32, 29]=fixed_new()
+	var entries: FixedArray[u32, 12]=fixed_new()
+	entries[4]=6
+	entries[8]=11
+	if ct_records_index(edit w: w.as_mut_slice(), text:, entries: entries.as_slice())!=0: return false
+	var args: FixedArray[u32, 24]=fixed_new()
+	if not ct_rc_unpack(raw:, edit array: args.as_mut_slice()): return false
+	let n=raw.len/12
+	if ct_records_base(arity: n, form: args[0])!=(base!=0): return false
+	var state: FixedArray[u32, 7]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var tag: u32=0
+	var reply: u32=0
+	var p: u32=0
+	var al: u32=0
+	var q: u32=0
+	var dl: u32=0
+	var last: u32=0
+	let limit=n+1
+	for h in 0..<limit:
+		let got=ct_records_step(mode:, reply:, tag:, shape: b"Row", key: b"id", text:, data:, actual: replies.tail(p).take(al), want: b"number", display: replies.tail(q).take(dl), w: w.as_slice(), args: args.as_slice().take(raw.len/4), edit state: state.as_mut_slice(), edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if got!=1 and got!=2:
+			if got!=code or result[0]!=at or result[1]!=expected.len: return false
+			return base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
+		let row=result[0]/2
+		if row<=last or row>n: return false
+		last=row
+		let start=ct_rc_offset(replies:, row:)
+		tag=as_u32(replies[start])
+		reply=1
+		if got==2:
+			if result[1]>=3: return false
+			reply=3-as_u32(replies[start+1])
+		p=start+3
+		al=as_u32(replies[start+2])
+		q=p+al+1
+		dl=as_u32(replies[q-1])
+	return false
+
+pub fn test_ct_rec_cache() -> bool:
+	var rows: FixedArray[u32, 6]=fixed_new()
+	rows[1]=1
+	rows[2]=32
+	rows[3]=1
+	rows[4]=1
+	rows[5]=22
+	let data=b"AB"
+	if ct_records_cache(shape: b"A", count: 32, data:, rows: rows.as_slice())!=0: return false
+	if ct_records_cache(shape: b"B", count: 22, data:, rows: rows.as_slice())!=1: return false
+	if ct_records_cache(shape: b"B", count: 23, data:, rows: rows.as_slice())!=0x100000001: return false
+	if ct_records_cache(shape: b"x", count: 32, data:, rows: rows.as_slice())!=0x100000002: return false
+	if ct_records_cache(shape: b"x", count: 32, data:, rows: rows.as_slice().take(5))!=0x200000000: return false
+	rows[2]=1
+	if ct_records_cache(shape: b"A", count: 1, data:, rows: rows.as_slice())!=0x100000000: return false
+	rows[4]=2
+	return ct_records_cache(shape: b"B", count: 22, data:, rows: rows.as_slice())==0x200000000
+
+pub fn test_ct_rec_index_loan() -> bool:
+	var w: FixedArray[u32, 11]=fixed_new()
+	var entries: FixedArray[u32, 4]=fixed_new()
+	if ct_records_index(edit w: w.as_mut_slice().take_mut(10), text: b"", entries: entries.as_slice())!=0x200000000: return false
+	if ct_records_index(edit w: w.as_mut_slice(), text: b"x", entries: entries.as_slice())!=0x300000000: return false
+	if ct_records_field(w: w.as_slice(), text: b"", name: b"a")!=0xfffffffe: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=ct_compiler_records(edit dst: dst.as_mut_slice())
+	if ct_compiler_records(edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffff: return false
+	return base_compare(a: dst.as_slice().take(n), b: b"MediaMetadata TextDecorations TextDecorationSpan AtomFace DOMRect ")==0
+
+fn ct_rc_transport(mode, fields, capacity, arglen, tag, info: u32) -> u32:
+	var w: FixedArray[u32, 11]=fixed_new()
+	var args: FixedArray[u32, 3]=fixed_new()
+	var state: FixedArray[u32, 5]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	w[0]=5
+	w[1]=fields
+	w[3]=9
+	args[0]=tag
+	return ct_records_step(mode:, reply: 0, tag: 0, shape: b"X", key: b"", text: b"", data: b"", actual: b"", want: b"", display: b"", w: w.as_slice(), args: args.as_slice().take(arglen), edit state: state.as_mut_slice().take_mut(capacity), edit result: result.as_mut_slice().take_mut(info), edit dst: dst.as_mut_slice())
+
+pub fn test_ct_rec_transport() -> bool:
+	if ct_rc_transport(mode: 5, fields: 0, capacity: 4, arglen: 0, tag: 0, info: 3)!=0: return false
+	if ct_rc_transport(mode: 6, fields: 0, capacity: 4, arglen: 0, tag: 0, info: 3)!=14: return false
+	if ct_rc_transport(mode: 5, fields: 0, capacity: 4, arglen: 0, tag: 0, info: 2)!=14: return false
+	if ct_rc_transport(mode: 5, fields: 0, capacity: 4, arglen: 2, tag: 0, info: 3)!=14: return false
+	if ct_rc_transport(mode: 5, fields: 0, capacity: 4, arglen: 3, tag: 2, info: 3)!=14: return false
+	if ct_rc_transport(mode: 5, fields: 1, capacity: 4, arglen: 0, tag: 0, info: 3)!=15: return false
+	if ct_rc_transport(mode: 5, fields: 1, capacity: 5, arglen: 0, tag: 0, info: 3)!=14: return false
+	return ct_rc_transport(mode: 5, fields: 0, capacity: 3, arglen: 0, tag: 0, info: 3)==15
+
+fn ct_rc_corrupt_arg(off, len, corrupt: u32, data: Slice[u8]) -> u32:
+	var w: FixedArray[u32, 11]=fixed_new()
+	var args: FixedArray[u32, 3]=fixed_new()
+	var state: FixedArray[u32, 4]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	w[0]=5
+	w[2]=corrupt
+	w[3]=9
+	args[0]=1
+	args[1]=off
+	args[2]=len
+	return ct_records_step(mode: 1, reply: 0, tag: 0, shape: b"X", key: b"", text: b"", data:, actual: b"", want: b"", display: b"", w: w.as_slice(), args: args.as_slice(), edit state: state.as_mut_slice(), edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_ct_rec_ranges() -> bool:
+	if ct_rc_corrupt_arg(off: 2, len: 1, corrupt: 0, data: b"x")!=14: return false
+	if ct_rc_corrupt_arg(off: 0, len: 2, corrupt: 0, data: b"x")!=14: return false
+	if ct_rc_corrupt_arg(off: 0, len: 1, corrupt: 0, data: b"\xff")!=14: return false
+	if ct_rc_corrupt_arg(off: 0, len: 1, corrupt: 2, data: b"x")!=14: return false
+	var rows: FixedArray[u32, 6]=fixed_new()
+	var span: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	rows[4]=1
+	return ct_records_update(tag: 10, declared: 1, function: 0, shape: b"", display: b"", data: b"x", rows: rows.as_slice(), span: span.as_slice(), edit dst: dst.as_mut_slice())==0

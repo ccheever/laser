@@ -1,46 +1,64 @@
 """Build in a private tree, leaving the reference and the compiler untouched."""
-import json, os, platform, re, shutil, subprocess, sys
+import json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
-name = root.name
-pkg, dep = {'style': ('exact-style', 'exact-engine-origin-development'),
-            'carrier': ('exact-engine-carrier', 'caltrain')}[name]
+name = "carrier"
+pkg, dep = ('exact-engine-carrier', 'caltrain')
 env = os.environ
-work = Path(env['CARGO_TARGET_DIR']).resolve().parent / ('port_' + name)
-work.mkdir(exist_ok=True)
-env.update(CARGO_TARGET_DIR=str(Path(env["CARGO_TARGET_DIR"])/name), TMPDIR=str(work), K_ABI=str(work), CARGO_NET_OFFLINE='true')
+mode = sys.argv[1:]
+if mode not in ([], ['build'], ['bench'], ['record'], ['integrate']):
+    sys.exit('usage: ./check.sh [build|bench|record|integrate]')
+target = Path(env['CARGO_TARGET_DIR']).resolve()
+work = target / ('port_' + name)
+work.mkdir(parents=True, exist_ok=True)
+env.update(TMPDIR=str(work), K_ABI=str(work), CARGO_NET_OFFLINE='true',
+           CARGO_TARGET_DIR=str(target/name))
 laser = env['LASER']
-tree = work / 'exact'
-ref = Path(env.get('RUST_TREE') or Path(env['LANE_ROOT'])/'rust').resolve()
-crate = tree / 'engine' / name
 oracle = root / 'oracle'
-bench = sys.argv[1:] == ['bench']
+bench = mode == ['bench']
+build_only = mode == ['build']
+# A compiler installed outside a git checkout carries the exported pin.
 def compiler_pin():
-    return subprocess.check_output(['git', '-C', Path(laser).resolve().parent,
-                                    'rev-parse', 'HEAD'], text=True).strip()
+    pin = env.get("K_PIN") or env.get("LASER_PIN")
+    exe = Path(shutil.which(laser) or laser).resolve()
+    base = exe.parent.parent.parent
+    if (base/'.git').exists() and exe.parent.parent.name == 'target':
+        live = subprocess.check_output(['git','-C',base,'rev-parse','HEAD'],text=True).strip()
+        if pin and live != pin:
+            sys.exit("LASER checkout differs from the exported compiler pin")
+        pin = live
+    if not pin:
+        sys.exit("set K_PIN or LASER_PIN to the compiler commit")
+    return pin
 
-rustc = subprocess.check_output(['rustc', '--version'], text=True).strip()
-if sys.argv[1:] != ['build']:
+e = dict(compiler_pin=compiler_pin(), host=platform.platform(), rungs={})
+if not build_only:
+    ref = Path(env['RUST_TREE']).resolve()
+    rustc = subprocess.check_output(['rustc','--version'],text=True).strip()
     toolchain = (ref/'rust-toolchain.toml').read_text()
-    assert rustc.split()[1] == re.search(r'channel\s*=\s*"([^"]+)"', toolchain)[1]
-e = dict(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-         compiler_pin=compiler_pin(), rustc=rustc,
-         host=platform.platform(), rungs={})
+    assert rustc.split()[1] == re.search(r'channel\s*=\s*"([^"]+)"',toolchain)[1]
+    e.update(rustc=rustc, rust_pin=env['EXACT3_PIN'])
+output = work / ('evidence.json' if not mode else mode[0]+'.json')
 def save():
-    assert e["compiler_pin"]==compiler_pin(), "compiler changed, repeat check"
+    assert e['compiler_pin']==compiler_pin(), 'compiler changed, repeat check'
     if not bench:
-        (root/'evidence.json').write_text(json.dumps(e, indent=2)+'\n')
+        draft=output.with_suffix('.tmp')
+        draft.write_text(json.dumps(e,indent=2)+'\n')
+        draft.replace(output)
 
 def run(*cmd, cwd=work, reject=False):
     cmd = list(map(str, cmd))
     label = ' '.join(cmd).replace(laser, '$LASER').replace(str(work),'$WORK').replace(str(root),'.')
     print(label, flush=True)
-    p = subprocess.run(cmd, env=dict(env,CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if cmd[0]==laser else env, cwd=cwd, capture_output=True, text=True)
+    p = subprocess.run(cmd, env=dict(env,CCC_OVERRIDE_OPTIONS='x-fuse-ld=lld') if cmd[0]==laser and sys.platform=='darwin' else env, cwd=cwd, capture_output=True, text=True)
     log = p.stdout + p.stderr
     (work/(cmd[2]+'.log' if reject else 'latest.log')).write_text(log)
-    if reject and p.returncode and '"failed"' in p.stdout and json.loads(p.stdout)['failed']:
-        return
+    if reject and p.returncode and '"failed"' in p.stdout:
+        mutation=json.loads(p.stdout)
+        if (mutation['failed']>0 and mutation['passed']+mutation['failed']==expected_tests
+                and len(mutation['arms'])==3):
+            return
     if reject:
         sys.exit('mutation survived or failed to execute')
     if p.returncode:
@@ -59,7 +77,7 @@ def example(kind):
         (work/'adapter.inc').write_text(source[source.index('pub struct Adapter'):source.index('pub fn args_json')])
         run('cargo','rustc' ,'--offline','--locked','--release','-p',pkg,'--example',target,'--','-L',work,'-lstatic=k'+name,cwd=tree)
         exe=Path(env["CARGO_TARGET_DIR"])/'release/examples'/target
-        data=run('/usr/bin/time','-l' if sys.platform=='darwin' else '-v',exe)
+        data=run('time','-l' if sys.platform=='darwin' else '-v',exe)
         print(next(line for line in (work/'latest.log').read_text().splitlines() if 'maximum resident' in line.lower()))
         return data
     args=[]
@@ -84,7 +102,9 @@ def build():
         if target=='native64':
             run(laser,'build',src,*flags,'--release','--emit-abi','.')
             run('clang','-O3','-ffp-contract=off','-std=c11','-c',name+'.c','-o',name+'.o')
-            run('llvm-ar','rcsD','libk'+name+'.a',name+'.o')
+            archive='libk'+name+'.a'
+            (work/archive).unlink(missing_ok=True)
+            run('llvm-ar' if shutil.which('llvm-ar') else 'ar','rcs',archive,name+'.o')
         else:
             run(laser,'build',src,*flags,'--release','-o',name+'.wasm')
     e['rungs'][1] = report
@@ -94,13 +114,16 @@ def replay():
     vectors = example('vectors')
     expected = oracle/'vectors.lsrk'
     if sys.argv[1:] == ['record']:
-        expected.write_text(vectors)
+        (work/'vectors.lsrk').write_text(vectors)
+        return
+    global expected_tests
     assert expected.read_text()==vectors, 'Rust vectors changed'
     src = join()+'\n'+(oracle/'replay.lsrk').read_text()+'\n'+vectors
     (work/'replay.lsrk').write_text(src)
     test = ['--target=native64','--json']
     v = json.loads(run(laser,'test','replay.lsrk',*test))
-    assert v['ok'] and v['passed'] and len(v['arms'])==3
+    expected_tests=src.count('fn test_')
+    assert v['ok'] and v['passed']==expected_tests and len(v['arms'])==3
     run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','replay.wasm')
     wasm = run('node',oracle/'wasm.js','replay.wasm')
     assert int(wasm.split()[0]) == v['passed']
@@ -110,7 +133,7 @@ def replay():
     def refuse(item):
         i,pair=item
         a,b = (part.replace(r'\n\t','\n\t').replace(r'\t','\t') for part in pair.split(' => '))
-        assert a in original,a
+        assert original.count(a)==1,a
         path=work/('mutant_'+str(i)+'.lsrk')
         path.write_text(src.replace(a,b,1))
         try:
@@ -119,16 +142,42 @@ def replay():
             print('SURVIVED or failed to execute:',pair,flush=True)
             return False
         return True
-    with ThreadPoolExecutor(max_workers=int(env.get('MUTATION_JOBS','1'))) as pool:
+    with ThreadPoolExecutor(max_workers=min(4,int(env.get('MUTATION_JOBS','1')))) as pool:
         results=list(pool.map(refuse,enumerate(mutations)))
     assert all(results), [p for p,ok in zip(mutations,results) if not ok]
     e['rungs'][2] = dict(commands=['cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors','laser test replay.lsrk --target=native64 --json','node oracle/wasm.js replay.wasm','laser test mutant_<index>.lsrk --target=native64 --json'],
                         tests=v['passed'],arms=v['arms'],wasm=v['passed'],mutations=len(mutations))
     save()
 
+def observe_bindings():
+    # Record only a successful return from a real native function.
+    # Test collection and compilation do not execute these statements.
+    bindings=work/(name+'.rs')
+    code=bindings.read_text()
+    def mark(m):
+        return m[0]+"""
+    static OBSERVED: std::sync::Once = std::sync::Once::new();
+    OBSERVED.call_once(|| {
+        if let Some(dir) = std::env::var_os("K_RUN_CALLS") {
+            std::fs::write(std::path::PathBuf::from(dir).join("FUNCTION"), b"").unwrap();
+        }
+    });""".replace('FUNCTION',m[1])
+    marked,n=re.subn(r'^pub fn ((?:es_|ec_|labi_)\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',mark,code,flags=re.M)
+    assert n>0
+    bindings.write_text(marked)
+
 def integrate():
     adapter = oracle/'adapter'
     suites = {}
+    calls = {}
+    def observe(label):
+        directory=tree.parent/label
+        directory.mkdir()
+        env['K_RUN_CALLS']=str(directory)
+    def collect(label):
+        directory=Path(env.pop('K_RUN_CALLS'))
+        calls[label]=sorted(p.name for p in directory.iterdir())
+    observe_bindings()
     shutil.copy(adapter/'link.rs',crate/'build.rs')
     try:
         for path in adapter.glob('*.rs'):
@@ -140,7 +189,9 @@ def integrate():
             args = ['cargo','test','--offline','--locked','--no-fail-fast']
             for p in packages: args.extend(['-p',p])
             args.extend(extra)
+            observe(label)
             log = run(*args,cwd=tree)
+            collect(label)
             results = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
             assert results and all(int(row[1])==0 for row in results)
             suites[label] = dict(command=' '.join(args),passed=sum(int(row[0]) for row in results),ignored=sum(int(row[2]) for row in results))
@@ -149,23 +200,35 @@ def integrate():
         if name=='carrier':
             test('cold',[pkg],['--test','built','--','--ignored','--test-threads=1'])
             test('drawing',[pkg],['--config',"build.rustflags=['--cfg','exact_canvas_draw']",'--test','drawing'])
-        e['rungs'][3]=dict(suites=suites,scope='Only paths exercised through K. See coverage.csv.')
+        observe('linked_vectors')
+        linked=example('vectors')
+        collect('linked_vectors')
+        (work/'linked_vectors.lsrk').write_text(linked)
+        assert linked==(oracle/'vectors.lsrk').read_text(), 'adapter vector mismatch'
+        suites['linked_vectors']=dict(command='cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors', matched=linked.count('fn test_'))
+        required=set(['ec_answer', 'ec_process', 'ec_ask_line', 'ec_unpack', 'ec_queue', 'ec_worker', 'ec_draw', 'ec_frame', 'ec_recorder', 'ec_walk', 'ec_cargo', 'ec_cache'])
+        missing=required.difference(*(set(names) for names in calls.values()))
+        assert not missing, sorted(missing)
+        e['rungs'][3]=dict(suites=suites,completed_native_calls=calls,scope='Only paths exercised through K. See coverage.csv.')
         save()
         print(suites)
     finally:
         (crate/'build.rs').unlink()
         shutil.copytree(ref/'engine'/name/'src',crate/'src',dirs_exist_ok=True)
 
-if sys.argv[1:] == ["integrate"]:
-    integrate()
-    sys.exit()
 build()
-if sys.argv[1:] == ['build']: sys.exit()
-if not tree.exists():
-    shutil.copytree(ref, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
-if bench:
-    print(example('bench'))
-else:
-    replay()
-    if (oracle/"adapter/lib.rs").exists() and sys.argv[1:]!=["record"]: integrate()
-    print(e)
+if build_only:
+    sys.exit()
+# Never reuse a previous overlay, even after an interrupted run.
+with tempfile.TemporaryDirectory(dir=work) as temp:
+    tree=Path(temp)/'exact'
+    crate=tree/'engine'/name
+    shutil.copytree(ref,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    if bench:
+        print(example('bench'))
+    else:
+        if mode != ['integrate']:
+            replay()
+        if mode != ['record']:
+            integrate()
+        print(e)

@@ -47,7 +47,7 @@ if (tree/'.git').exists():
 inputs = {str(p.relative_to(tree)): digest(p) for p in sorted((tree/'text'/crate).rglob('*.rs'))}
 result = dict(
     rust=dict(revision=pin, declared=os.getenv('EXACT3_PIN'), sha256=inputs),
-    laser=dict(declared=os.getenv('LASER_PIN'), sha256=digest(shutil.which(os.environ['LASER'])),
+    laser=dict(declared=os.getenv('K_PIN') or os.getenv('LASER_PIN'), sha256=digest(shutil.which(os.environ['LASER'])),
                lean_sha256=digest(shutil.which(os.environ['LASER_LEAN_CHECK']))),
     rustc=Path('rustc.log').read_text().splitlines(),
     cargo=Path('cargo.log').read_text().strip(),
@@ -73,6 +73,7 @@ result = dict(
             mutations=mutations, differential=Path('diff.log').read_text().splitlines()),
         '3': dict(commands=commands, results=integration, not_run=skipped)
     })
-if crate == 'typeset':
-    result['unicode'] = Path('unicode.log').read_text().splitlines()
+replay_ids = [int(n) for n in re.findall(r"^K replay refused (\d+)$", log, re.M)]
+assert replay_ids == [*range(19, 27), 30]
+result['rungs']['2']['replay_mutation_ids'] = replay_ids
 (src/'evidence.json').write_text(json.dumps(result, indent=2)+'\n')

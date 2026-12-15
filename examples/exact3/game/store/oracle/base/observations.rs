@@ -367,6 +367,9 @@ pub fn all() {
     ties::trace();
     entity_order();
     table::markers();
+    table::windows();
+    wide_stats();
+    charges();
 }
 
 fn entity_order() {
@@ -399,6 +402,105 @@ fn entity_order() {
             println!("identity,{},{},{},{},{order},{},{first},{second},{},{}",
                 a.index, a.generation, b.index, b.generation, (a == b) as u32,
                 default.index, default.generation);
+        }
+    }
+}
+
+// A single page. Capture immediately before operations 3 and 4, or
+// release an unedited capture on 5. Record actual rows lent to dense runs.
+fn charges() {
+    for rows in [64usize, 512] {
+        let mut s = store(rows, rows as u32);
+        let mut seed = 1183020;
+        for i in 0..48 {
+            let op = [0, 3, 1, 1, 1, 2, 2, 5, 1, 2, 4, 1, 0, 2, 1, 3][i % 16];
+            let mut words = [0u64; 8];
+            let row = [0, 0, 1, 63, 64, super::next(&mut seed) as usize][i % 6] % rows;
+            let hold = (op >= 3).then(|| s.capture());
+            match op {
+                0 => s.reset_column_counters(),
+                1 | 3 => s.require_mut::<Place>(s.at(row as u32).unwrap()).0 += 1,
+                2 | 4 => s.query::<(&Speed, &mut Place)>().for_each_run(|first, (_, places)| {
+                    for (j, p) in places.iter_mut().enumerate() {
+                        let index = first as usize + j;
+                        words[index / 64] |= 1 << (index % 64);
+                        p.0 += 1;
+                    }
+                }),
+                _ => (),
+            }
+            drop(hold);
+            let st = s.column_stats().into_iter().find(|x| x.name == "Place").unwrap();
+            let mut data = vec![rows as u64, op, row as u64];
+            data.extend(words);
+            data.extend([st.id, st.name.len() as u64, st.class as u64, st.row_bytes as u64,
+                         st.page_rows as u64, st.live_rows as u64, st.allocated_pages as u64,
+                         st.page_slots as u64, st.pages_copied, st.bytes_copied, st.rows_written,
+                         st.copied_subpages_64]);
+            emit("charges", &data);
+        }
+    }
+}
+
+// Public snapshot literals can contain any usize, even when no actual
+// store would allocate that many rows. Compare checked overflow as well.
+fn wide_stats() {
+    let high = u32::MAX as usize + 1;
+    let max = usize::MAX;
+    for live in [0, 1, high - 1, high, high + 1, max] {
+        for (pages, rows) in [
+            (0, max), (1, max), (max, 1), (max, 2), (high, high),
+            (high - 1, high + 1), (high - 1, high + 2),
+            (high, 64), (high, 512), (2, high + 512),
+            (max / 512, 512), (max / 512 + 1, 512),
+            (max / 3, 3), (max / 3 + 1, 3), (max, max),
+        ] {
+            let st = ColumnStats {
+                id: 1, name: "xy", class: Class::Saved, row_bytes: 13,
+                page_rows: rows, live_rows: live, allocated_pages: pages, page_slots: pages,
+                pages_copied: 1, bytes_copied: 9, rows_written: 2, copied_subpages_64: 3,
+            };
+            let occ = catch_unwind(|| st.occupancy()).map_or(u32::MAX, f32::to_bits);
+            let projected = st.projected_64_row_bytes();
+            emit("wide", &[live as u64, pages as u64, rows as u64, occ as u64,
+                           projected.is_some() as u64, projected.unwrap_or_default()]);
+        }
+    }
+    let origin = ColumnStats {
+        id: 0, name: "A\0β", class: Class::Saved, row_bytes: 3,
+        page_rows: 64, live_rows: 5, allocated_pages: 6, page_slots: 7,
+        pages_copied: 8, bytes_copied: 9, rows_written: 10, copied_subpages_64: 11,
+    };
+    let fields = |s: &ColumnStats| [s.id, s.class as u64, s.row_bytes as u64, s.page_rows as u64,
+        s.live_rows as u64, s.allocated_pages as u64, s.page_slots as u64,
+        s.pages_copied, s.bytes_copied, s.rows_written, s.copied_subpages_64];
+    for name in ["A\0β", "A\0γ", "A", "A\0β!", ""] {
+        for i in 0..12 {
+            let mut other = origin;
+            other.name = name;
+            match i {
+                0 => other.id = 1,
+                1 => other.class = Class::Derived,
+                2 => other.row_bytes += high,
+                3 => other.page_rows += high,
+                4 => other.live_rows += high,
+                5 => other.allocated_pages += high,
+                6 => other.page_slots += high,
+                7 => other.pages_copied += high as u64,
+                8 => other.bytes_copied += high as u64,
+                9 => other.rows_written += high as u64,
+                10 => other.copied_subpages_64 += high as u64,
+                _ => (),
+            }
+            let mut pair = fields(&origin).to_vec();
+            pair.extend(fields(&other));
+            for s in [origin.name, other.name] {
+                let mut bytes = [0; 8];
+                bytes[..s.len()].copy_from_slice(s.as_bytes());
+                pair.extend([s.len() as u64, u64::from_le_bytes(bytes)]);
+            }
+            pair.push((origin == other) as u64);
+            emit("equalstats", &pair);
         }
     }
 }

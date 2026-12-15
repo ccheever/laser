@@ -137,8 +137,9 @@ def build(raw):
 def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
     providers = ["vendor/web/types.lsrk", "vendor/api/store.lsrk"]
-    files = ["core/"+f for f in Path("core/join.txt").read_text().splitlines()]
-    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo\n'
+    files = [f if f.startswith("vendor/") else "core/"+f
+             for f in Path("core/join.txt").read_text().splitlines()]
+    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds, FhCount, FhNames, FhFault, FhIo, FhCounters\n'
     for f in providers:
         raw += "\n".join(line for line in Path(f).read_text().splitlines() if line.startswith("const "))+"\n"
     for f in files:

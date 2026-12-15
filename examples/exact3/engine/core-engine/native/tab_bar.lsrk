@@ -55,7 +55,10 @@ fn ce_native_symbol(pool: Slice[u8],h,pos: u32,edit buf: Slice[u8]) -> u32:
 	if s.len<7 or not s.eq_at(0,b"symbol:"): return 0
 	if pos>buf.len or buf.len-pos<11: return SC_SHORT
 	let n=sc_symbol(s:s.tail(7),platform:0,op:0,edit dst:buf.tail_mut(pos+11))
-	if n==0 or n>=SC_SHORT: return n
+	// The pool check already proved valid UTF-8. Older schema copies
+	// signal a short write with SC_NONE. An unknown symbol gives zero.
+	if n>=SC_SHORT: return SC_SHORT
+	if n==0: return 0
 	let end=base_padded(x:as_u64(n),hex:false,upper:false,width:0,at:pos,edit dst:buf)
 	if end<0: return SC_SHORT
 	let at=as_u32(end)

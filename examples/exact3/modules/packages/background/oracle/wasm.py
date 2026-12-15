@@ -1,7 +1,7 @@
 import json, os, re, shutil, subprocess
 from pathlib import Path
 
-def replay_wasm(tmp,rows,wire,pack,laser,run):
+def replay_wasm(tmp,rows,wire,pack,laser,run,profile='--release'):
     # Ubuntu clang asks for wasm-ld-MAJOR. The bundled rust-lld selects
     # its wasm driver from argv[0].
     version=subprocess.check_output(['clang','--version'],text=True)
@@ -15,7 +15,7 @@ def replay_wasm(tmp,rows,wire,pack,laser,run):
                 path.unlink(missing_ok=True)
                 path.symlink_to(linker)
         os.environ['PATH']=str(tmp)+os.pathsep+os.environ['PATH']
-    run('wasm',[laser,'build','background.lsrk','--target=wasm32','--release','--lean','-o','bg.wasm'])
+    run('wasm',[laser,'build','background.lsrk','--target=wasm32',profile,'--lean','-o','bg.wasm'])
     cases=[]
     for kind,*parts in rows:
         value=parts.pop()

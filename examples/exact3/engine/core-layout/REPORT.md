@@ -1,61 +1,98 @@
 # Core layout lane report
 
-Experimental partial port on lane/engine-core-layout. Keep shipping Rust.
-The Exact3 pin is fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The lane compiler is dc92ac9bdf9c69cb80b57c2959c232341494323a.
-The dependency refresh came from e1c90be60. No push or review.
+**Partial. Keep shipping Rust.** Five source files have complete K
+implementations at rung 2. Twelve still depend on Rust for part of
+their behavior. The unchanged crate tests block rung 3.
 
-| Highest rung | Files | Detail |
+* Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f
+* Laser 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe, rustc 1.100.1
+* Eight dependency snapshots refreshed at ff3c572c6, base text 003
+* Lane engine-core-layout. Local commits only. The lane rules
+  exclude reviewers, remote commands and publishing.
+
+## Coverage
+
+| Highest rung | Files | Scope |
 |---|---:|---|
-| 0 | 32 | Rust tests without complete input replay |
+| 0 | 32 | Rust tests still missing complete input replay |
 | 1 | 0 | No verification-only claims |
-| 2 | 18 | 17 partial source files and tests/table_sparse_grid.rs replayed |
-| 3 | 0 | Integrated gate fails |
+| 2 | 18 | 5 complete sources, 12 partial sources, 1 replayed Rust test |
+| 3 | 0 | Mixed driver runs with the unchanged crate failures |
 | 4 | 0 | Coordinator only |
 
-The ledger covers 50 Rust files and 27,053 lines. No source file is
-complete. There are 639 local implementation lines, 25 K exports and
-eight vendored dependencies. The adapter bypasses the covered Rust
-decisions. Rust still owns the live driver and job, solver graph,
-typed allocations, callbacks, holds, most conversions and publication.
-See BLOCKERS.md for the owner of each remaining file and compiler repros.
+The ledger covers 50 files and 27,053 Rust lines. The five complete
+files total 620 Rust lines. The 12 partial files total 8,435. Both
+sparse table fixtures have replay, including the 200-cell case.
+Hardware-dependent cost and final solved geometry still involve Rust.
 
-## Checks
+| Completed file | New K ownership |
+|---|---|
+| templates.rs | Driver admission, immutable sorted directory, lookup and dynamic resolution |
+| leaf/select.rs | Caption stream, selected value fallback, refresh requests and width cache |
+| leaf/reservation.rs | Versioned UTF-8 map, snapshot, effects and stale-key errors |
+| undo.rs | All nine variants, indexed metadata holds, chunk transfer, settlement and retirement order |
+| text_edit.rs | Short and long edits, summary and retirement requests, comparison and compaction cursors |
 
-* Lean approved 219 of 395 sites on each of native64 and wasm32.
-  Runtime checks remain at 176 sites on each.
-* All 402 Rust vectors and eight guard tests passed native O3, native
-  ASan/UBSan, Pilot and Wasm. All 144 hand-seeded mutations were refused.
-  The separate kmutate sweep refused 204 of 222 and the remaining 18
-  are explained in mutation-survivors.tsv.
+The adapter supplies allocation loans, typed records, identity and
+session effects. The mixed driver still requires the Rust job. The
+local implementation has 963 K lines and 37 exports. README.md lists
+the public surface, boundaries and scaffolding counts.
+
+## Results
+
+The full `./check.sh` run wrote evidence.json and exited 1 at integration.
+The production and replay hashes were checked against the actual joins.
+
+* Lean certified 291 of 567 sites on each target. The other 276 sites
+  per target retain runtime checks.
+* All 686 reference vectors and 16 guards passed under native O3,
+  ASan/UBSan, Pilot and WebAssembly. The compiler rejects the negative
+  undeclared-call check with LSR0102.
+* All 220 targeted edits failed replay. The separate kmutate pass
+  rejected 345 of 362 across all 17 implementation files, including
+  197 of 200 for the five complete files. The 17 equivalent changes
+  are recorded in mutation-survivors.tsv. No timeouts.
+* The select-enabled adapter library compiled. The default Rust
+  tests were run with their original configuration.
 * npm run check passed all four groups including 22 caps tests.
-* The full command exits nonzero on integration. The receipt combines
-  runs against the same production digest. The final replay, mutation
-  sweeps and cost package were also run separately as the harness grew.
+  The 12 separate dependency probes produced the recorded errors.
 
-| Unchanged Rust tests through adapter | Passed | Failed | Ignored |
+| Unchanged Rust tests through the mixed driver | Passed | Failed | Ignored |
 |---|---:|---:|---:|
 | exact-core-layout | 146 | 3 | 34 |
 | exact-core-cost | 35 | 0 | 17 |
 | exact-core-plan | 457 | 1 | 0 |
 | exact-core-http | 6 | 1 | 0 |
 
-Stock Rust also fails the growth source-line check, the long ASCII
-allocation count and the public call census in core-layout. The plan
-census and HTTP row-work assertion also fail on stock. A stock core-link
-example failed to build with a missing clipboard field. Failure output
-and resolved harness issues are in BLOCKERS.md.
+The separate pinned stock run exited 101. Its command and results are
+in oracle/stock.json. All four packages match the mixed driver in
+target counts, passes, failures, ignores and failing test names.
 
-The 17-pair two-column baseline took median 18.62 ns Rust and 42.98 ns K
-including the adapter. Median paired overhead was 130.94%, with the
-middle half at 115.13–132.00%. K borrowed or allocated an additional
-40 input and 68 output bytes per call. No integrated parity evidence.
+The three layout failures also occur on stock Rust. A growth check
+expects a call at style.rs line 800 that appears at 864. An allocation
+check counts two 65,544-byte allocations against an expected three.
+The public call census omits LayoutJob::txn_set_text_style.
+The plan census and HTTP extra_linear_row_work also fail on stock.
+An earlier stock core-link product_grid build failed on the missing
+clipboard field. BLOCKERS.md preserves the outputs. No pinned test or
+reference file was edited.
 
-## To resume
+## Remaining work
 
-The coordinator needs a consistent oracle pin for the failing assertions.
-The job and core owners need resumable calls, cancellation and retirement
-that can carry typed holds between requests. Replace the Rust session
-owners, replay the remaining fixtures and rerun ./check.sh. Keep the
-performance comparison open. No Rust source or tests were edited in the
-reference tree.
+BLOCKERS.md links each partial source to a reduced K probe and gives
+its outstanding fraction. The missing job operations cover calculation
+interning, revalidation, paragraph and shared style changes, accepted
+fragment lookup, job serialization, transactional reparenting and
+removal, measured leaf replacement and job retirement. The core session also
+lacks synchronous flush delegation in K. These are
+implementation gaps. The probes exercise proposed dependency calls
+and do not establish a language limitation. A consistent upstream
+test pin and the outstanding session work are both needed for rung 3.
+
+The 17-pair template baseline took 18.57 ns in Rust and 43.26 ns
+through K, including conversion. An additional 85 pairs compare five
+stock and mixed-driver paths. Undo, reservation and select regressed.
+The middle halves for grid text and rollback straddle zero. The
+mount-plus-rollback turn took 1,351.8 ns stock and 1,437.9 ns mixed.
+research.md includes the paired spread, control runs, memory costs
+and limits. No result supports replacing the Rust subsystem.

@@ -56,7 +56,10 @@ interval, whichever is larger on any one line. The third word breaks
 ties during heapsort, then records cluster coverage. Zero succeeds.
 Positive lengths count required diagnostic bytes, including when output
 is short. The two highest u32 values indicate malformed flow or packet
-and insufficient scratch respectively.
+and insufficient scratch respectively. A missing style at a required
+lookup returns 0xfffffffd. With scratch available, work[0] identifies
+the cell. The adapter indexes its style to reproduce the Rust bounds
+panic. The recorder and K replay distinguish this outcome from error text.
 
 ## Reproduce
 
@@ -88,9 +91,9 @@ prints the actual host compiler, compares its full table on the pin and
 reports any divergence on another toolchain. Seven pinned diagnostics
 always run, including the six audit characters. Executable hashes and
 source hashes identify the inputs even for unversioned copies. Optional
-EXACT3_PIN and LASER_PIN are recorded as declarations.
+EXACT3_PIN and K_PIN are recorded as declarations. LASER_PIN is a fallback.
 
-There are 821 lines of Rust oracle code and 339 lines of Rust adapter,
+There are 891 lines of Rust oracle code and 344 lines of Rust adapter,
 including the record projection. They earn no source coverage. The
 checks use Clang, a Wasm linker, Node, Python and the offline Cargo cache.
 Darwin uses llvm-ar and the SDK linker.

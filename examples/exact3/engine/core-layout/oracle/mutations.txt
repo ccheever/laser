@@ -156,3 +156,85 @@ refresh | if not caption and not tier2 | if not caption and tier2
 select padding | let required=widest+2560 | let required=widest+2559
 select minimum | if required>minimum | if required<minimum
 select saturation | if widest>2147481087: return 2147483647 | if widest>2147481087: return 2147483646
+# 20
+template admission | if not core_driver | if core_driver
+directory sort | plan[p]<=plan[p-2] | plan[p]<plan[p-2]
+directory shape | if next!=plan.len | if next==plan.len
+directory length | next+=5*size | next+=4*size
+directory offset | cursor+=5*size | cursor+=4*size
+directory lower bound | if key<id: lo=mid+1 | if key<=id: lo=mid+1
+unknown key | plan[1+lo*2]!=id | plan[1+lo*2]==id
+directory position | return 2+lo*2 | return 2+lo
+directory output | let required=3+len/5*7 | let required=4+len/5*7
+directory bounds | if start<1+2*plan[0] | if start<=1+2*plan[0]
+directory end | end>plan.len: return 1 | end>=plan.len: return 1
+# 21
+select availability | kind!=29 or not native or not live | kind!=29 or not native
+select role | kind!=29 or not native or not live | not native or not live
+select mode | kind!=29 or not native or not live | kind!=29 or not live
+select matched | if len==current.len and bytes.eq_at(value, current) | if len==current.len
+select alternative | if title==0: size=reserved | if title==0: size=0
+select value | if reserved>0: | if reserved==0:
+select newline | labels[written+size]=10 | labels[written+size]=32
+select label | labels[written+j]=bytes[p+j] | labels[written+j]=65
+select append | labels[written+j]=current[j] | labels[written+j]=66
+select bytes | if p!=bytes.len | if p==bytes.len
+select loans | if used>as_u64(labels.len) | if used>=as_u64(labels.len)
+select stale | if present==0: | if present==1:
+select refresh | if stage==0: return 1 | if stage==0: return 0
+select parent | if stage==2 and has_parent | if stage==2 and not has_parent
+# 19
+select hit | if cache[0]!=0: return 2 | if cache[0]!=0: return 0
+select fault | if reply==3: return 4 | if reply==3: return 0
+select miss | if reply==0: return 1 | if reply==0: return 2
+select cache | cache[0]=1 | cache[0]=0
+# 22
+reservation stale generation | gen==generation: return 4294967296 | gen!=generation: return 4294967296
+reservation length | store.len-pos<12 | store.len-pos<13
+reservation invalid length | n>store.len-pos-12 | n>=store.len-pos-12
+reservation first snapshot | if (flags&96)==32 | if (flags&96)==96
+reservation conditional | if op!=0 and (flags&128)==0 | if op!=0 and (flags&128)!=0
+reservation equality | equal=store.eq_at(at+12, text) | equal=true
+reservation copy prefix | dest[i]=store[i] | dest[i]=1
+reservation copy text | dest[at+12+j]=text[j] | dest[at+12+j]=99
+reservation suffix | dest[at+add+i]=store[at+old+i] | dest[at+add+i]=1
+reservation capacity | if dest.len<total | if dest.len<=total
+reservation UTF8 | base_validate(text)!=as_u64(text.len) | base_validate(text)==as_u64(text.len)
+reservation cleared | if not exists: return 0 | if exists: return 0
+reservation upper bound | add>4294967295-kept | add>=4294967295-kept
+reservation entry bound | if n>4294967283 | if n>=4294967283
+# 23
+undo invalid insert | if tag==0: return bits<=7 | if tag==0: return bits<=8
+undo invalid removal | bits&4294967283 | bits&4294967282
+undo invalid solver | if tag==7: return bits==0 and row[7]<=16 | if tag==7: return bits==0 and row[7]<16
+undo invalid variant | return tag<9 | return tag<=9
+undo chunk size | chunk.len!=512 | chunk.len==512
+undo full chunk | if used==64 or | if used==63 or
+undo empty chunk | if used==0: return 0 | if used==1: return 0
+undo retire limit | if ordinal>=used | if ordinal>used
+undo ordinal | pos=ordinal | pos=0
+undo pop index | pos=used-1 | pos=0
+undo store | chunk[start+i]=row[i] | chunk[start+i]=row[0]
+undo load | row[i]=chunk[start+i] | row[i]=chunk[start]
+undo poisoned slot | chunk[start+i]=4294967295 | chunk[start+i]=0
+undo hold | row[0]==1 or row[0]==2 | row[0]==1
+undo settlement | capacity>64: return 1 | capacity>=64: return 1
+undo settlement refusal | full!=0 or last!=0 | full!=0 and last!=0
+# 24
+edit short bound | not pending and value.len<=4096 | not pending and value.len<4096
+edit short equal | value.eq_at(0, previous) | true
+edit short empty | if value.len==0: return 8589934592 | if value.len==1: return 8589934592
+edit short absent | if has_previous and value.len | if value.len
+edit resumed | if copying: | if not copying:
+edit call identity | not same_call or not same_arguments | not same_call and not same_arguments
+edit allocate and yield | if outcome==2: return 17179869184 | if outcome==2: return 21474836480
+edit invalid cursor | if outcome==3: return 30064771072 | if outcome==3: return 0
+edit retirement | return mode==3 and grid | return mode==3
+edit measurement | return entries!=0 and grid | return entries!=0
+edit owned | return bytes!=0 | return bytes==0
+edit summary | if mode==2: return entries==0 | if mode==2: return entries!=0
+edit charge | if stage==3: return 4 | if stage==3: return 3
+edit caption | live and not caption and eligible | live and eligible
+edit final copy | if done: return 5 | if done: return 3
+edit stale | if key: return 7 | if key: return 6
+edit loop | if left!=0: return 1 | if left==0: return 1

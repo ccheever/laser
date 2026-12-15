@@ -7,6 +7,7 @@ def overlay(rust, abi, work, files):
     shutil.copytree(rust, dst, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
     grid = dst/'layout/grid'
     for name in files:
+        if name=="placement.rs": continue  # install() also links the session module.
         dest=grid/'src'/name
         original=dest.read_text()
         tests=original[original.index('#[cfg(test)]'):] if '#[cfg(test)]' in original else ''

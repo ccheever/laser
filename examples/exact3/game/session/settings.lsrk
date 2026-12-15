@@ -114,3 +114,26 @@ pub fn gs_decode_volumes(src: Slice[u8], header: GsSettings, edit rows: Slice[u6
 	h.error=0
 	if at!=src.len: h.error=7
 	return h
+
+// A restore is a transaction. Request installation (1) or rebinding (2)
+// before transferring the volume owner (3). Status 4 preserves the old
+// volumes. An absent table leaves all active bindings alone.
+@export_abi
+pub fn gs_restore(request: u32, present, installed, only_levels, failed: bool) -> u32:
+	if failed: return 4
+	if request==0:
+		if only_levels or not present: return 3
+		if installed: return 2
+		return 1
+	if request==1 or request==2: return 3
+	if request==3: return 0
+	return 4
+
+// A settings read borrows binding handles and copies live volume slots.
+// The host lends storage for exactly the live prefix.
+@export_abi
+pub fn gs_volume_snapshot(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if rows.len%2!=0 or rows.len>dst.len: return GS_VOLUME_FULL
+	for i in 0..<rows.len: dst[i]=rows[i]
+	return rows.len/2

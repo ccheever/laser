@@ -32,15 +32,15 @@ def summarize(directory):
                   build='native --dev --lean', files=summary)
     output = json.dumps(report, indent=2)
     print(output)
-    Path('oracle/survey.json').write_text(output+'\n')
+    (directory/'survey.json').write_text(output+'\n')
 
 
 if __name__ == '__main__':
     d = Path(os.environ['TMPDIR']) / 'survey'
     d.mkdir(exist_ok=True)
     replay = 'python3 -B oracle/replay.py'
-    if 'LANE_ROOT' in os.environ:
-        replay = '. "$LANE_ROOT/lane-env.sh" && '+replay
+    if 'WV_SHELL_ENV' in os.environ:
+        replay = '. "$WV_SHELL_ENV" && '+replay
     for src in sorted(Path('.').glob('*.lsrk')):
         table = d / src.with_suffix('.tsv')
         table.unlink(missing_ok=True)

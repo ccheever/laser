@@ -14,7 +14,7 @@ with (src/"coverage.csv").open() as f:
     assert Counter(owned)==Counter(row["rust_path"] for row in csv.DictReader(f))
 assert len(owned)==len(set(owned))==93
 out = Path(sys.argv[1])
-files = [src/"vendor/base"/name for name in ("text.lsrk","number.lsrk")]
+files = [src/"vendor/base"/name for name in ("fields.lsrk","text.lsrk","radix.lsrk","number.lsrk")]
 files.append(src/"shared.lsrk")
 seen = set()
 landed = []
@@ -34,6 +34,22 @@ for row in groups:
                  if s.strip() and not s.lstrip().startswith("#")]
     else:
         paths = sorted(p for p in group.glob("*.lsrk") if p.stem not in ("test","tests"))
+    # A merge can carry a new implementation and its coverage row
+    # before the manifest update. Retain the declared order and include
+    # only additional production files explicitly owned by this group.
+    ledger = group/"coverage.csv"
+    if ledger.exists():
+        with ledger.open(newline="") as f:
+            for claim in csv.DictReader(f):
+                if claim["rust_path"] not in row["paths"].split(",") or claim["rung"]=="0":
+                    continue
+                for item in claim["k_paths"].split():
+                    path = src/item
+                    if path.parent!=group or path.suffix!=".lsrk" or path.stem in ("test","tests"):
+                        continue
+                    if path not in paths:
+                        print(f"{name}: adding {path.name} from coverage.csv, missing in sources.txt",file=sys.stderr)
+                        paths.append(path)
     for path in paths:
         assert path.resolve().is_relative_to(group) and path.suffix==".lsrk" and path.is_file(),path
         files.append(path)
@@ -45,8 +61,16 @@ assert len(files)==len(set(files))
 def join(paths):
     parts = []
     for path in paths:
+        source = path.read_text()
+        if path==src/"vendor/base/fields.lsrk":
+            source = source.replace("pub record ", "record ")
+        if path==src/"vendor/base/number.lsrk":
+            # Both target builds require a standalone module. Preserve
+            # the declarations in fields.lsrk and omit only their import.
+            line,source = source.split("\n",1)
+            assert line=='from "fields.lsrk" import base_Decimal, base_Width'
         parts.append(''.join(re.sub('^\t+',lambda m:'  '*len(m[0]),s)
-                             for s in path.read_text().splitlines(keepends=True)).rstrip('\n')+'\n')
+                             for s in source.splitlines(keepends=True)).rstrip('\n')+'\n')
     return ''.join(parts)
 joined = join(files)
 # Unresolved functions can silently return zero. Reject a missing

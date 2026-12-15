@@ -47,6 +47,7 @@ fn registry(plan: Plan) {
         ("add", 0, ""),
         ("add", u64::MAX, ""),
         ("add", 20, "x"),
+        ("set", 8, "y"),
         ("set", 10, "x"),
         ("close", 10, "-"),
         ("scheme", 0, "2"),

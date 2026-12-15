@@ -43,9 +43,4 @@ fn main() {
         let (r, k) = if first { (b, a) } else { (a, b) };
         println!("{i},{},{r},{k},{c}", if first { "KR" } else { "RK" });
     }
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!(
-        "{}",
-        status.lines().find(|s| s.starts_with("VmHWM")).unwrap()
-    );
 }

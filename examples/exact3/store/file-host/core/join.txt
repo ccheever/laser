@@ -1,3 +1,5 @@
+vendor/faults/types.lsrk
+vendor/faults/disk.lsrk
 pool.lsrk
 request.lsrk
 service.lsrk
@@ -6,3 +8,7 @@ names.lsrk
 publication.lsrk
 stage.lsrk
 transfer.lsrk
+made.lsrk
+account.lsrk
+model.lsrk
+parent.lsrk

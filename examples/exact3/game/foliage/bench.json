@@ -1,86 +1,86 @@
 [
   {
     "rust": {
-      "ns": 693208,
+      "ns": 722416,
       "digest": "160000",
       "peak_rss_bytes": 1998848
     },
     "k": {
-      "ns": 1894500,
+      "ns": 1675541,
       "digest": "160000",
-      "peak_rss_bytes": 2015232
+      "peak_rss_bytes": 2031616
     }
   },
   {
     "k": {
-      "ns": 1701584,
+      "ns": 1631666,
       "digest": "160000",
-      "peak_rss_bytes": 2015232
+      "peak_rss_bytes": 2031616
     },
     "rust": {
-      "ns": 722500,
-      "digest": "160000",
-      "peak_rss_bytes": 1998848
-    }
-  },
-  {
-    "rust": {
-      "ns": 695542,
-      "digest": "160000",
-      "peak_rss_bytes": 1998848
-    },
-    "k": {
-      "ns": 1788375,
-      "digest": "160000",
-      "peak_rss_bytes": 2015232
-    }
-  },
-  {
-    "k": {
-      "ns": 1804583,
-      "digest": "160000",
-      "peak_rss_bytes": 2015232
-    },
-    "rust": {
-      "ns": 722708,
+      "ns": 673917,
       "digest": "160000",
       "peak_rss_bytes": 1998848
     }
   },
   {
     "rust": {
-      "ns": 690167,
+      "ns": 662000,
       "digest": "160000",
       "peak_rss_bytes": 1998848
     },
     "k": {
-      "ns": 2008000,
+      "ns": 1649208,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    }
+  },
+  {
+    "k": {
+      "ns": 1628958,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    },
+    "rust": {
+      "ns": 645709,
       "digest": "160000",
       "peak_rss_bytes": 2015232
     }
   },
   {
-    "k": {
-      "ns": 1753583,
+    "rust": {
+      "ns": 643416,
       "digest": "160000",
-      "peak_rss_bytes": 2015232
+      "peak_rss_bytes": 1998848
+    },
+    "k": {
+      "ns": 1650084,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
+    }
+  },
+  {
+    "k": {
+      "ns": 1682167,
+      "digest": "160000",
+      "peak_rss_bytes": 2031616
     },
     "rust": {
-      "ns": 722417,
+      "ns": 661500,
       "digest": "160000",
       "peak_rss_bytes": 1998848
     }
   },
   {
     "rust": {
-      "ns": 696708,
+      "ns": 872416,
       "digest": "160000",
       "peak_rss_bytes": 1998848
     },
     "k": {
-      "ns": 1784625,
+      "ns": 1715542,
       "digest": "160000",
-      "peak_rss_bytes": 2015232
+      "peak_rss_bytes": 2031616
     }
   }
 ]

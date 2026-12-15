@@ -9,6 +9,8 @@ pub fn test_cp_private() -> bool:
 	var ranges: Arena[u64]=arena_new(0)
 	var msg: FixedArray[u64,10]=fixed_new()
 	var ends: FixedArray[u32,1]=fixed_new()
+	if not cp_index_span_fits(first: 4294967293, cap: 2): return false
+	if cp_index_span_fits(first: 4294967294, cap: 2): return false
 	if cp_index_allocate(edit s:, edit nodes:, n: 1073741825): return false
 	if cp_size_index_new(edit s:, edit nodes:, estimate: 0x7ff0000000000000)!=1: return false
 	if nodes.len!=0: return false
@@ -17,7 +19,18 @@ pub fn test_cp_private() -> bool:
 	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"\xff", front: true)!=8: return false
 	ends[0]=2
 	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: b"x", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
-	if s.length!=0 or bytes.len!=0: return false
+	// Reject each malformed splice separately. An extra key byte must
+	// not be published even if every supplied offset was valid.
+	msg[0]=1
+	msg[1]=0
+	if cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: b"", moves: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	msg[1]=1
+	if cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: b"", moves: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	if cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: b"", moves: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: b"x", moves: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	if s.length!=0 or bytes.len!=0 or nodes.len!=s.base*2: return false
 	s.epoch=0xffffffffffffffff
 	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 21, key: b"", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=7: return false
 	if s.epoch!=CP_UNUSED: return false
@@ -30,10 +43,41 @@ pub fn test_cp_private() -> bool:
 	var buffer: FixedArray[u8,1]=fixed_new()
 	if cp_size_index_key(s:, nodes:, bytes:, i: s.length, edit dst: buffer.as_mut_slice()): return false
 	ends[0]=s.length
-	if cp_height_preview_total_height(edit s:, edit nodes:, positions: ends.as_slice(), heights: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit msg: msg.as_mut_slice())!=8: return false
+	if cp_height_preview_total_height(edit s:, nodes:, positions: ends.as_slice(), heights: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit msg: msg.as_mut_slice())!=8: return false
 	if s.length!=1 or s.generation!=CP_UNUSED or bytes.len!=1: return false
 	s.generation=1
 	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"y", front: false)!=0: return false
+	// The first path requires three nodes after end growth. A second
+	// path crosses the root. Reserve one node too few and retry.
+	var view: Arena[CpIndexPreview]=arena_new(64)
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: 0)!=0 or view.len!=0: return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 2, value: 0)!=8: return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: f64_to_bits(3.0))!=0: return false
+	if view.len!=3: return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 1, value: f64_to_bits(4.0))!=6: return false
+	if view.len!=3 or cp_preview_total(edit s:, nodes:, view:)!=f64_to_bits(3.0): return false
+	if cp_preview_set(edit s:, nodes:, edit view:, row: 0, value: f64_to_bits(5.0))!=0: return false
+	if cp_preview_total(edit s:, nodes:, view:)!=f64_to_bits(5.0): return false
+	var dst=cp_index_empty()
+	var small: Arena[CpIndexNode]=arena_new(48)
+	var tree: Arena[CpIndexNode]=arena_new(0)
+	var text: Arena[u8]=arena_new(1)
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree: small, edit text:)!=6 or small.len!=0: return false
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=6: return false
+	if tree.len!=0 or text.len!=0 or dst.base!=0: return false
+	s.armed=true
+	if cp_index_copy_committed(s:, nodes:, bytes:, edit dst:, edit tree:, edit text:)!=8: return false
+	s.armed=false
+	var checkpoint=cp_index_empty()
+	var full: Arena[u8]=arena_new(0)
+	var limited: Arena[CpIndexUndo]=arena_new(56)
+	if cp_index_copy_armed(s:, saved:, nodes:, bytes:, undo:, edit dst:, edit checkpoint:, edit tree:, edit text: full, edit log: limited)!=8: return false
+	if cp_index_arm(edit s:, edit saved:)!=0: return false
+	if not cp_index_save_path(s:, nodes:, edit undo:, at: s.base+s.head): return false
+	if undo.len<2: return false
+	if cp_index_copy_armed(s:, saved:, nodes:, bytes:, undo:, edit dst:, edit checkpoint:, edit tree:, edit text: full, edit log: limited)!=6: return false
+	if tree.len!=0 or full.len!=0 or limited.len!=0 or dst.base!=0 or checkpoint.base!=0: return false
+	if cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)!=0: return false
 	let mark=nodes.len
 	let largest=f64_from_bits(0x7fefffffffffffff)
 	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: largest, gap: 0.0, kept: ends.as_slice().take(0))!=5: return false

@@ -5,6 +5,27 @@ mod edges;
 type Words = [u64; 3];
 include!(env!("CALLS"));
 
+fn nan(single: bool, b: u64) -> bool {
+    if single {
+        f32::from_bits(b as u32).is_nan()
+    } else {
+        f64::from_bits(b).is_nan()
+    }
+}
+
+fn same(single: bool, a: u64, b: u64) -> bool {
+    a == b || (nan(single, a) && nan(single, b))
+}
+
+fn ordered(single: bool, x: u64) -> u64 {
+    let sign = if single { 1 << 31 } else { 1 << 63 };
+    if x & sign == 0 {
+        sign + x
+    } else {
+        sign - (x ^ sign)
+    }
+}
+
 fn next(seed: &mut u64) -> u64 {
     *seed = seed.wrapping_add(0x9e3779b97f4a7c15);
     let mut z = *seed;
@@ -177,14 +198,18 @@ fn main() {
             for bits in 0..=u32::MAX {
                 let want = libm::sqrtf(f32::from_bits(bits)).to_bits();
                 let got = kernel(id, [bits as u64, 0, 0]) as u32;
-                assert_eq!(want, got, "sqrtf({bits:08x})");
+                assert!(same(true, want as u64, got as u64), "sqrtf({bits:08x})");
             }
             println!("sqrtf 4294967296");
         }
         "edges" => replay(&mut |a| {
             let want = reference(id, a);
             let got = kernel(id, a);
-            assert_eq!(want, got, "{} {a:x?} {want:x} != {got:x}", NAMES[id]);
+            assert!(
+                same(single, want, got),
+                "{} {a:x?} {want:x} != {got:x}",
+                NAMES[id]
+            );
         }),
         "shard" => {
             let start: usize = args[4].parse().unwrap();
@@ -204,12 +229,18 @@ fn main() {
             let mut differences = 0u64;
             let mut numerical = 0u64;
             let mut first = None;
+            let mut class = 0u64;
+            let mut max_ulp = 0u64;
             for i in 0..n {
                 let a = sample(&mut seed, single, i);
                 let want = reference(id, a);
                 if stream {
                     for got in [kernel(id, a), forced(id, a)] {
-                        assert_eq!(want, got, "{} {a:x?} {want:x} != {got:x}", NAMES[id]);
+                        assert!(
+                            same(single, want, got),
+                            "{} {a:x?} {want:x} != {got:x}",
+                            NAMES[id]
+                        );
                     }
                     for v in [a[0], a[1], a[2], want] {
                         buf.write_all(&v.to_le_bytes()).unwrap();
@@ -218,15 +249,14 @@ fn main() {
                 let got = platform_math(id, a);
                 if got != want {
                     differences += 1;
-                    let nan = |b: u64| {
-                        if single {
-                            f32::from_bits(b as u32).is_nan()
-                        } else {
-                            f64::from_bits(b).is_nan()
-                        }
-                    };
-                    if !nan(got) || !nan(want) {
+                    if !same(single, got, want) {
                         numerical += 1;
+                        if nan(single, got) || nan(single, want) {
+                            class += 1;
+                        } else {
+                            let distance = ordered(single, got).abs_diff(ordered(single, want));
+                            max_ulp = max_ulp.max(distance);
+                        }
                     }
                     if first.is_none() {
                         first = Some((a, want, got));
@@ -235,7 +265,10 @@ fn main() {
             }
             buf.flush().unwrap();
             drop(buf);
-            let report = format!("{} {n} {differences} {numerical} {first:x?}", NAMES[id]);
+            let report = format!(
+                "{} {n} {differences} {numerical} {class} {max_ulp} {first:x?}",
+                NAMES[id]
+            );
             if stream {
                 eprintln!("{report}");
             } else {
@@ -251,9 +284,16 @@ fn main() {
                     let arm = (j + i) % 3;
                     let f = black_box(if arm == 1 { kernel } else { reference });
                     let t = Instant::now();
-                    sums[arm] = input
-                        .iter()
-                        .fold(0u64, |acc, &a| acc.wrapping_add(f(id, a)));
+                    sums[arm] = input.iter().fold(0u64, |acc, &a| {
+                        acc.wrapping_add({
+                            let w = f(id, a);
+                            if nan(single, w) {
+                                u64::MAX
+                            } else {
+                                w
+                            }
+                        })
+                    });
                     times[arm] = t.elapsed().as_nanos();
                 }
                 assert_eq!(sums, [sums[0]; 3]);
@@ -266,7 +306,7 @@ fn main() {
                 let a = sample(&mut seed, single, i);
                 let want = reference(id, a);
                 let got = kernel(id, a);
-                if want != got {
+                if !same(single, want, got) {
                     if different < 3 {
                         eprintln!("{} {a:x?} {want:x} != {got:x}", NAMES[id]);
                     }

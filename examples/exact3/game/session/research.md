@@ -320,3 +320,155 @@ files, 20 partial files and one replayed test file. At rung zero are the
 remaining 27. No row is at 1, 2 or 4. See [evidence](evidence.json) for the
 commands, source hash, counts and witnesses. Full crate replacement is blocked.
 Keep shipping Rust.
+
+## Update 2 audit
+
+The lane script exports the obsolete dc92ac9b label. The machine pin file
+identifies 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. A deliberately unbound call
+received LSR0102. The harness reads the active pin files and hashes the
+executable it invokes. Rust reports 1.100.1. Checking the fixed joins
+found no duplicate declarations, unresolved names, signed i64 slices,
+dynamic eq_at needles or arena budgets. The sole production eq_at has a
+length check and literal magic. The largest production local in the session
+join is 20 bytes, in the input join 588. Pixel and raster arithmetic already
+binds binary32 constants to typed locals. The silent findings report does
+not list game/session. The previous 995 checks passed on this compiler.
+
+The independent mutation command is kmutate with its default 40-fault
+sample, seed 1, one worker and a timeout of 90 seconds. It copies the crate.
+The command in that copy is `python3 -B oracle/recheck.py MODULE` where
+MODULE is the implementation stem. It joins each dependency subset and
+checks committed observations with laser test. Machine-specific invocation
+prefixes the command with sourcing the lane environment. See oracle/kmutate
+for individual results. A separate tag check compares every seed constant
+with its ordinal in the original Rust declaration. Seed refused all 40.
+
+Clock mutation sampling initially left seven edits. Two exposed missing
+boundaries. A cap one above the largest scalable cap wraps without a guard.
+The high-half product can also equal u32::MAX while the full product fits.
+A four-tick cap and the original overflow seed exercise that case without
+a long Rust subtraction loop. Six new Rust observations reduce the list
+to five equivalent boundary comparisons in mutation-survivors.tsv.
+
+A repeat of the same nonzero work counters exercises the zero-delta read. The second 40-change sample rejected every change.
+
+## Held moves after Update 2
+
+K writes the live and released orders from one borrowed input. The new
+token follows the old tokens. The bridge lends short arrays for 16 events
+and grows a scratch loan for longer lists. The payloads remain core handles.
+The Oracle checks the entire order after taking from a nonzero offset.
+Opposite directions of an extreme-distance comparison distinguish a carry
+from an ordinary large square. Two equivalent sign changes remain in
+the sample, explained in mutation-survivors.tsv.
+
+## Restoring settings
+
+The session wrapper lends the live tables. K selects whether installation
+or rebinding is needed and commits levels only after success. The original
+Rust methods run against a fallible host in all 16 combinations of presence,
+installed rules, volume-only mode and refusal. Private tests cover malformed
+loans and exact fits. The snapshot path uses two intermediate word buffers
+in the Rust bridge. Input supplies its binding text service. The unmodified
+settings tests compare saved worlds as well as levels. Their world hashes
+still use core.
+
+## Shader keys
+
+K dispatches four requests and carries the recording bit through absence,
+success and refusal. The renderer is external. The Rust fixture invokes
+all four methods on a recording renderer and without a renderer, checks
+the payload passed through and captures messages including the panic.
+The first mutation sample found that a tiny destination made a spurious
+message invisible. Retest absent and invalid tags with ample room.
+
+## Rebuilding a device
+
+The page method and its native companion share one K transition record.
+A stale generation emits no renderer request. A native refusal skips all
+normal publication. The early-commit fault is observable even on failure.
+The original Rust transaction drives a renderer and view fixture in 60
+cases with zero, one or three views. The K replay checks request tags,
+generation arguments, target indices, clearing, invalidation, the optional
+forget request and arrival gate. The wider Session still owns its call
+boundary, renderer and seats.
+
+## Control data
+
+The session now uses the shared K data digest for binding rows. The host
+lends strings and input objects. K owns control identity, connection
+indices, press state, contact replay phase, hub query selection, resume
+validation, normalized negative zero and shape packing. Rust checks
+ordinary payload equality for the foreign pointer and input types.
+The collision test uses a pad number that is also a view number. Their
+namespaces are separate. The Rust test adapter preserves its public
+enums and converts them at the call boundary.
+
+## Wheel travel
+
+A native reading is normalized in K before the first write. Two-word
+factor keys select expansion slots. The owner lends storage per slot and
+per axis. K folds scaled, native and distance-change terms in order,
+selects admission, step, lock and capture effects and consumes the
+source tables on flush. The bridge grows expansion loans for a worst
+case of five new words per input term. Its capacity cost warrants a
+separate integrated measurement. Rust samples include extreme distances
+and signed zero. A fault that classified every remainder as a step
+produced a timeout in the first sample. Each input reduced by fmod
+contributes less than one step, so the replacement loop budgets one
+subtraction per input plus a final read. The private test also sums five
+near-whole remainders.
+
+## Delivery readers
+
+The reader token pairs an owner with an index. K decides subscription,
+delivery number, history transitions, replacement and retained entry
+order, eligibility for early cues, checkpoint requests and acknowledgements.
+A provider lends the lifetime, simulation, checkpoint and opaque Outbound
+payloads. The host executes the supplied Keep predicate and the reader
+callback. K rejects an out-of-range subscription. The seeded unowned path
+retains the Rust bounds panic. An injected nonshrinking search in the first
+sample ran indefinitely. The new search halves a u32 interval at most 32
+times, including the full range with no spare sentinel.
+
+## Publications
+
+The vendored core looks name table owns sorted UTF-8 keys, positions
+and exact comparison and move counts. K chooses overwrite, insertion,
+swap removal and reindexing. It advances a reset scan only after a
+retained name and publishes the serial after callbacks. Rust lends the
+Looks iterators and Publish handles. A Rust fixture exercises the original
+accept and retained methods across 40 combinations. The unchanged reader
+work and seeded regression tests pass in the mixed workspace.
+
+## Origin
+
+K walks a bounded little-endian argument or save table with one leased
+row. The original Reader supplies 90 cases including short keys, short
+lengths, empty payloads, the maximum key and trailing arguments. K drives
+the content, decode, construction, inspection, save and load requests.
+The registry and typed game function addresses live in the host adapter.
+The provider implements actual Content.add, Sim calls and typed argument
+decoding. Whole-world inspection and decoding remain upstream costs.
+
+## Tape
+
+K chooses contact release order, retry position, admission destination,
+deferred and grouped tick effects and install, reattach, suspend and
+detach transitions. Tape callbacks and borrowed game, renderer and
+device handles stay with their providers. A fallible fixture records the
+original Rust tape and untape methods with a prior recorder, factory
+failure, failed reattachment, supplied inputs, blindness and poisoning.
+The failed reattachment must win over the earlier construction error.
+
+## Live operations
+
+Clock and advance drive both split and combined turns. K gives the
+resume callback priority, checks draw and report phases, preserves the
+arrival gate and issues a wall-clock sample request only for the debug
+fault. The renderer owns the opaque frame and view loans. The original
+frame and report checks run over 160 cases, including NaN, signed zero
+and an adjacent value above 1. Both advance and live have independent
+copied-tree mutation runs. K uses a typed single-precision denominator
+for the clock conversion. A mismatched argument label failed LSR0109
+and was corrected before any run was accepted.

@@ -148,16 +148,16 @@ fn cd_json_tree(s: Slice[u8], edit tree: Arena[CdJson]) -> bool:
 				node.kind=2
 				p=cd_quoted(s:, start: p)
 			else:
-				if c==110 and s.eq_at(p, b"null"):
+				if c==110 and s.len-p>=4 and s.eq_at(p, b"null"):
 					node.kind=3
 					p+=4
 				else:
-					if c==116 and s.eq_at(p, b"true"):
+					if c==116 and s.len-p>=4 and s.eq_at(p, b"true"):
 						node.kind=1
 						node.bits=1
 						p+=4
 					else:
-						if c==102 and s.eq_at(p, b"false"):
+						if c==102 and s.len-p>=5 and s.eq_at(p, b"false"):
 							node.kind=1
 							p+=5
 						else:

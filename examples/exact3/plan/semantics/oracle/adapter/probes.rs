@@ -1,6 +1,13 @@
 // Extra differential calls on both Rust and the scratch adapter.
 use exact_plan::{asm::Asm, builder::PlanBuilder, *};
 fn main() {
+    for e in error_cases() {
+        println!("{e} | {e:?}");
+    }
+    let mut icons = PlanBuilder::new(0, 0);
+    icons.icon("coffee", "cup", "0 0 1 1", "M0 0", "svg");
+    let path = icons.plan().icons[0].path;
+    println!("{path:?} {}", icons.plan().str(path.raw_for_icon()));
     let mut b = PlanBuilder::new(0, 0);
     let ty = b.primitive(TypeKind::String);
     let s = b.str("exact:event:open");
@@ -14,6 +21,48 @@ fn main() {
     let input = b.str("0,01,+2,-2, ,4294967295,4294967296,,4");
     let mut p = b.finish().unwrap();
     println!("{:?}", p.redecode().is_ok());
+    println!(
+        "{:?}",
+        (
+            ResourceSource::unscoped("exactPage").host_owned(),
+            ResourceSource::unscoped("custom").host_owned(),
+            p.is_component_region(RegionsId(0)),
+            p.component_action_prop(ActionsId(0)),
+            p.component_prop(0),
+            p.def_frame(ComponentDefsId(0)).is_none(),
+            p.use_frame(ComponentUsesId(0)).is_none()
+        )
+    );
+    let mut pages = PlanBuilder::new(0, 0);
+    let cursor = pages.primitive(TypeKind::String);
+    let item = pages.option(cursor);
+    let list = pages.list_with_maximum(item, core::num::NonZeroU32::new(3));
+    let next = pages.constant(&Value::Unit);
+    let rid = pages.resource("page", "feed", &[], list, None);
+    let key = pages.constant(&Value::list(vec![]));
+    pages.resource_pages(rid, cursor, key, next, 3);
+    let page = pages.plan();
+    println!(
+        "{:?}",
+        (
+            page.pagination(rid),
+            page.pagination(ResourcesId(1)),
+            page.list_maximum(list),
+            page.list_length_violation(list, 3),
+            page.list_length_violation(list, 1usize << 32)
+        )
+    );
+    let mut theme = PlanBuilder::new(1, 1);
+    theme.theme_entry("ink", "", "red");
+    let before = theme.finish().unwrap();
+    let mut next = before.clone();
+    next.strings.set(before.theme[0].value.0 as usize, "blue");
+    println!(
+        "{:?}",
+        before
+            .with_design(&next)
+            .map(|p| p.str(p.theme[0].value).to_owned())
+    );
     for variant in [
         ResourceSource::Runner,
         ResourceSource::Account,
@@ -133,7 +182,7 @@ fn main() {
     let mut b = PlanBuilder::from_plan(p);
     let route = b.route("home", "/", None, false, false);
     let mut q = b.plan().clone();
-    q.routes[route.0 as usize].pages = StrId(q.strings.len() as u32);
+    q.routes[route.0 as usize].pages = StrId(u32::try_from(q.strings.len()).unwrap());
     q.strings.push(STATIC_PAGES);
     for v in [
         Value::list(vec![]),
@@ -143,10 +192,20 @@ fn main() {
         let raw = v.to_bytes();
         q.routes[route.0 as usize].pages_args = Bytes {
             offset: 0,
-            len: raw.len() as u32,
+            len: u32::try_from(raw.len()).unwrap(),
         };
         q.data = raw.into();
         println!("{:?}", q.route_static_pages(&q.routes[route.0 as usize]));
     }
     println!("{:?}", q.strings);
+    q.data = std::borrow::Cow::Owned(b"12345".to_vec());
+    q.resources[0].initial = Bytes { offset: 0, len: 3 };
+    q.resources[0].placeholder_value = Bytes { offset: 1, len: 3 };
+    q.routes[0].pages_args = Bytes { offset: 0, len: 3 };
+    let clean = q.without_compiled_values();
+    println!("{:?}", (&clean.data, &clean.resources, &clean.routes));
+    for s in [ResourceSource::Runner, ResourceSource::CredentialedFetch] {
+        q.clear_account_initials(&[s]);
+        println!("{:?}", (&q.data, &q.resources, &q.routes));
+    }
 }

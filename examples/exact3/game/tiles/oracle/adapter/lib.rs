@@ -59,32 +59,51 @@ impl Rect {
 }
 
 type Map = PagedMap<[i32; 2], [Cell; 64]>;
-// Keep the engine's map for the public borrowed map and save format.
+// Keep the engine's map for public borrows and sparse engine probe accounting.
 // K reads and edits only the sorted word buffer.
 #[derive(Clone, Default)]
 struct Store {
     wire: Map,
     rows: Rc<Vec<i32>>,
     seed: bool,
+    sum: std::cell::Cell<[u64; 2]>,
 }
 impl data::SavedField for Store {
     const INLINE: bool = false;
 }
 impl Data for Store {
     fn encode(&self, w: &mut data::Writer) {
-        self.wire.encode(w)
+        w.len(k::gt_count(&self.rows).unwrap() as usize);
+        let mut bytes = [0; 200];
+        for row in self.rows.chunks_exact(66) {
+            assert!(k::gt_encode(row, &mut bytes).unwrap());
+            w.raw(&bytes);
+        }
     }
     fn decode(r: &mut data::Reader) -> Result<Self, data::DecodeError> {
-        let wire = Map::decode(r)?;
+        let mut wire = Map::new();
         let mut rows = Vec::new();
-        for (key, cells) in wire.iter() {
-            rows.extend_from_slice(key);
-            rows.extend(cells.iter().map(|c| c.pack()));
+        for _ in 0..r.count()? {
+            let at = r.position();
+            let key = r.take(8)?;
+            if !k::gt_admit(&rows, key).unwrap() {
+                return Err(data::DecodeError::Invalid {
+                    at,
+                    what: "paged keys must be unique and ascending; save the map in key order",
+                });
+            }
+            let mut row = [0; 66];
+            assert!(k::gt_decode(key, r.take(192)?, &mut row).unwrap());
+            wire.insert(
+                [row[0], row[1]],
+                std::array::from_fn(|i| Cell::unpack(row[i + 2])),
+            );
+            rows.extend_from_slice(&row);
         }
         Ok(Self {
             wire,
             rows: Rc::new(rows),
-            seed: false,
+            ..Default::default()
         })
     }
     fn shape() -> data::Shape {
@@ -115,8 +134,16 @@ pub struct Layer {
 components! { resources:[Layer], looks:[TileLayer], }
 impl PagedResource for Layer {
     fn paged_difference(&self, other: &Self) -> Option<exact_game_core::PagedDifference> {
-        self.chunk_map()
-            .first_difference(other.chunk_map(), vec![0])
+        let mut key = [0; 2];
+        k::gt_first(self.rows(), other.rows(), &mut key)
+            .unwrap()
+            .then(|| {
+                exact_game_core::PagedDifference::keyed(
+                    vec![0],
+                    (&key, self.chunk_map().get(&key)),
+                    (&key, other.chunk_map().get(&key)),
+                )
+            })
     }
     fn paged_hash(&self, cached: bool) -> u64 {
         self.digest(cached)
@@ -153,7 +180,10 @@ impl Layer {
         &self.chunks.wire
     }
     pub fn digest(&self, cached: bool) -> u64 {
-        self.chunk_map().digest(cached)
+        let mut sum = self.chunks.sum.get();
+        let value = k::gt_digest(self.rows(), cached, &mut sum).unwrap();
+        self.chunks.sum.set(sum);
+        value
     }
     pub fn chunks(&self) -> usize {
         k::gt_count(self.rows()).unwrap() as usize
@@ -181,29 +211,24 @@ impl Layer {
     }
     pub fn set(&mut self, [x, y]: [i32; 2], value: Cell) {
         let used = self.rows().len();
-        let pos = k::gt_find(
-            self.rows(),
-            k::gt_chunk(x).unwrap(),
-            k::gt_chunk(y).unwrap(),
-        )
-        .unwrap();
-        let rows = Rc::make_mut(&mut self.chunks.rows);
-        loop {
-            match k::gt_set(rows, used.try_into().unwrap(), pos, x, y, value.pack()).unwrap() {
-                0 => return,
-                1 => rows.resize(used + 66, 0),
-                2 | 3 => {
-                    let row = &rows[pos as usize..];
-                    self.chunks.wire.insert(
-                        [row[0], row[1]],
-                        std::array::from_fn(|i| Cell::unpack(row[2 + i])),
-                    );
-                    return;
-                }
-                402 => panic!("E0402"),
-                code => panic!("invalid K edit {code}"),
-            }
+        let request = k::gt_prepare(self.rows(), x, y, value.pack()).unwrap();
+        match request {
+            0 => return,
+            402 => panic!("E0402"),
+            400 => panic!("invalid tile storage"),
+            _ => (),
         }
+        let pos = request as u32;
+        let rows = Rc::make_mut(&mut self.chunks.rows);
+        rows.resize((request >> 32) as usize, 0);
+        let done = k::gt_set(rows, used.try_into().unwrap(), pos, x, y, value.pack()).unwrap();
+        assert!(matches!(done, 2 | 3));
+        self.chunks.sum.set([0; 2]);
+        let row = &rows[pos as usize..];
+        self.chunks.wire.insert(
+            [row[0], row[1]],
+            std::array::from_fn(|i| Cell::unpack(row[2 + i])),
+        );
     }
     pub fn fill(&mut self, r: Rect, c: Cell) {
         for at in r.cells() {
@@ -219,9 +244,9 @@ impl Layer {
                 return None;
             }
             let at = [state[6], state[7]];
-            let i = (k::gt_chunk(at[0]).unwrap() - k::gt_chunk(r.min[0]).unwrap()) as usize;
-            if i == band.len() {
-                band.push(0)
+            let need = k::gt_band(&state).unwrap() as usize;
+            if need > band.len() {
+                band.resize(need, 0)
             }
             let word = k::gt_rectangle(self.rows(), &state, repeat, &mut band).unwrap();
             Some((at, Cell::unpack(word as i32), word >> 32))

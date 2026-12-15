@@ -41,3 +41,21 @@ those declarations in a group.
 The GPU device provider changed lifecycle, recorder and wire. The
 vendored copies are current. No group requests or new group directories
 had reached the integration branch at this merge.
+
+## Integration at 95645d51d
+
+The lead refreshed the five changed gpu/device copies. No render-core
+group requests were present. The K tree helper through gd_op is already
+in the join. Reuse these symbols if needed. The root coverage table
+covers schedule alone. Each other group keeps only its own paths in
+its own coverage.csv. The complete path list is in inventory.csv.
+The joined check verifies group ownership, line counts and uniqueness.
+
+## Integration at d45a2a5d3
+
+No additional group directories or requests landed. All selected
+provider files match the origin copies. The exported record probe
+accepted all 98 layouts as SlabView inputs and editable Slice outputs.
+Importing a function with a SlabView argument from a sibling K file
+failed with LSR0203. Join that function and its caller in one unit.
+See BLOCKERS.md for the minimal example and scalar control.

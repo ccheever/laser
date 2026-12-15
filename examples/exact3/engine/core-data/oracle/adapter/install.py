@@ -36,6 +36,12 @@ def install(src):
     p=src/"terminal_reload.rs"
     s=p.read_text()
     p.write_text(s[:s.index("/// Extract settled")]+Path("oracle/adapter/reload.rs").read_text())
+    replace("lib.rs",'format!("{:016x}{:016x}", draw(), draw())',"""{
+        let mut bytes=[0;32];
+        assert!(k::cd_account_seal(draw(),draw(),&mut bytes).unwrap());
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }""")
+    replace("book.rs",'r.source == "exactAccount"','crate::k::cd_account_cache(true,r.source.as_bytes()).unwrap()')
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
@@ -50,13 +56,20 @@ def install(src):
     shutil.copyfile("oracle/adapter/sweeps.rs",src/"members/sweeps.rs")
     shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
     section("polls.rs","fn find_number","#[cfg(test)]",Path("oracle/adapter/polls.rs").read_text()+"\n")
+    section("mutations.rs","let work = if let Some(fetch) = fetch {","#[cfg(not(exact_core_no_std))]", """let params=fetch.map_or(0,|i|plan.sources[plan.fetches[i].source.0 as usize].params.len);
+            let kind=crate::k::cd_work_kind(fetch.is_some(),self.fetch_link.is_some(),CALLS,args.len().try_into().unwrap(),params).unwrap();
+            let work=if kind==2{
+                let link=self.fetch_link.unwrap();
+                let decl=&plan.fetches[fetch.unwrap()];
+                """)
+    replace("mutations.rs","} else if CALLS {","} else if kind==1 {")
     replace("mutations.rs","!parallel || seq >= self.concluded","crate::k::cd_conclude(parallel,seq,self.concluded).unwrap()")
     replace("mutations.rs",'''*count = count
                     .checked_add_signed(delta)
                     .ok_or(CoreFault::InvalidPlan)?;
                 if ended.is_some_and(|landed| landed || *count == 0)''','''let next=crate::k::cd_adjust((*count).try_into().map_err(|_|CoreFault::InvalidPlan)?,delta>0,ended.is_some(),ended==Some(true)).unwrap();
                 if next>>32==2 {return Err(CoreFault::InvalidPlan);}
-                *count=next as u32 as usize;
+                *count=usize::try_from(next & u64::from(u32::MAX)).unwrap();
                 if next>>32==1''')
     replace("lib.rs","count(work, q.early.len() + 1);","count(work,k::cd_release_count(q.early.len().try_into().unwrap(),0,true).unwrap() as usize);")
 
@@ -66,8 +79,24 @@ def install(src):
         k::cd_stand_in_fits(&types,&fields,ty.0).unwrap()''')
     body("lib.rs","same_type",'''let (types,fields,_)=cd_tables(plan);
         k::cd_same_type(&types,&fields,a.0,b.0).unwrap()''')
+    body("members.rs","param", """let i=crate::k::cd_parameter(index.into(),self.1.len().try_into().unwrap()).unwrap();
+        self.1.get(i as usize).cloned().ok_or(Trap::BadParam{pc,index})""")
+    replace("lib.rs","match args.iter().position(|arg| !finite(arg)) {","""let mut pool=vec![];
+        let mut bounds=vec![];
+        for arg in args{
+            pool.extend(arg.to_bytes());
+            bounds.push(pool.len().try_into().unwrap());
+        }
+        let invalid=k::cd_first_invalid(&bounds,&pool).unwrap();
+        match (invalid!=u32::MAX).then_some(invalid as usize) {""")
     body("lib.rs","finite","k::cd_finite(&value.to_bytes()).unwrap()")
-    body("host_facts.rs","is_host_resource","crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()")
+    p=src/"host_facts.rs"
+    s=p.read_text()
+    # Carry public Rust record layouts. K supplies the strings and the
+    # operation tag that selects which row to project.
+    data=s[s.index("#[derive(Clone, Debug, PartialEq, Eq)]"):s.index("pub fn is_host_resource")]
+    data=data.replace('"embedded".into()', 'cd_default(4)').replace('"en-US".into()', 'cd_default(0)',1).replace('"en-US".into()', 'cd_default(2)').replace('"UTC".into()', 'cd_default(3)').replace("String::new()","cd_default(1)")
+    p.write_text(s[:s.index("pub fn plan_reads_surface")]+data+Path("oracle/adapter/host.rs").read_text())
     body("kept.rs","request_key_scoped","cd_request(plan,i,args,account_key)")
     with (src/"kept.rs").open("a") as f:
         f.write(Path("oracle/adapter/request.rs").read_text())
@@ -75,7 +104,7 @@ def install(src):
         crate::k::cd_kept_declared(row.keep,row.transient,plan.fetch_named(plan.str(row.source)).is_some(),row.each.len).unwrap()""")
     replace("kept.rs",'value.contains("{secret:")','crate::k::cd_fetch_uses_secret(value.as_bytes()).unwrap()')
     body("kept.rs","valid_validator",'''let range=crate::k::cd_valid_validator(raw.as_bytes()).unwrap();
-        (range!=0).then(||raw[(range>>32) as usize..range as u32 as usize].to_owned())''')
+        (range!=0).then(||raw[(range>>32) as usize..usize::try_from(range & u64::from(u32::MAX)).unwrap()].to_owned())''')
     for f,bit in [("says_no_store",1),("says_vary_star",2),("forbids_keep",3)]:
         body("kept.rs",f,f'headers.iter().any(|(n,v)|crate::k::cd_forbids_keep(n.as_bytes(),v.as_bytes()).unwrap() & {bit} != 0)')
     section("pages.rs","let more = matches!(demand,", "let request = if head",'''let action=crate::k::cd_page_decide(reset,open,state.pending.is_some(),
@@ -105,7 +134,9 @@ def install(src):
     replace(module,"let mut views = BTreeMap::new();",'''let mut views = BTreeMap::new();
         let (rows,code,pages,resources,types,fields)=crate::cd_projection(p);''')
     section(module,"let Some(flat) = page_derive(p, i)", "views.insert(",'''let mut v=[0u32;4];
-            if !crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap() || v[0] as usize!=resource {continue;}
+            let status=crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap();
+            assert!(status<=1, "invalid Plan projection");
+            if status==0 || v[0] as usize!=resource {continue;}
             let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
             ''')
     section(module,"let Value::List(pages) = pages else {","\n    }\n}", """let raw=pages.to_bytes();
@@ -115,22 +146,24 @@ def install(src):
     section(module,"let prefix = self.costs.as_ref().filter", "Ok(Costs {",'''let counts:Vec<u32>=if let Value::Record(fields)=page {
             fields.iter().map(|v|match v {Value::List(xs)=>xs.len().try_into().unwrap(),_=>u32::MAX}).collect()
         } else {Vec::new()};
-        let prefix:Vec<u32>=self.costs.as_ref().map(|costs|costs.lengths.iter().map(|x|x.as_number().unwrap() as u32).collect()).unwrap_or_default();
+        let prefix:Vec<u32>=self.costs.as_ref().map(|costs|costs.lengths.iter().map(|x|{let n=x.as_number().unwrap(); assert!(n.fract()==0. && (0.0..=f64::from(u32::MAX)).contains(&n)); n as u32}).collect()).unwrap_or_default();
         let mut views=Vec::new();
         for view in self.views.values() {
             views.extend([u32::try_from(view.flat.field).unwrap(),u32::try_from(view.maximum.unwrap_or(0)).unwrap(),u32::try_from(view.flat.pc).unwrap()]);
         }
         let mut draft=vec![0u32;counts.len()+1];
         let status=crate::k::cd_cache_project(previous.try_into().unwrap(),&prefix,&counts,&views,&mut draft).unwrap();
-        let pc=status as u32 as usize;
+        let pc=usize::try_from(status & u64::from(u32::MAX)).unwrap();
         match status>>32 {0=>(),1=>return Err(Trap::Malformed{pc}),2=>return Err(Trap::IterationLimit{pc}),_=>return Err(Trap::ValueTooLarge{pc})}
         let lengths:Vec<_>=draft.into_iter().map(|n|Value::Number(f64::from(n))).collect();
         ''')
     section(module,"let mut code = instructions(body);", "let change = questions.get",'''let (rows,pool,pages,resources,types,fields)=crate::cd_projection(p);
     let packed=crate::k::cd_landing(body,&rows,&pool,&pages,&resources,&types,&fields).unwrap();
+    assert_ne!(packed,u64::MAX-1,"invalid Plan projection");
     if packed==u64::MAX{return None;}
     let resource=(packed>>32) as usize;
-    let field=(packed as u32!=u32::MAX).then_some(packed as u32 as usize);
+    let low=packed & u64::from(u32::MAX);
+    let field=(low!=u64::from(u32::MAX)).then_some(low.try_into().unwrap());
     ''')
 def integrated(run,work,crate,reference,scratch):
     owner=(scratch/"ownerabi/owner.rs").read_text()
@@ -171,7 +204,7 @@ def integrated(run,work,crate,reference,scratch):
         try:
             log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
             calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-            assert {"cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
+            assert {"cd_request_key","cd_host_default_text","cd_host_route","cd_surface_slot","cd_project_activities","cd_project_delivery","cd_project_time","cd_project_page","cd_project_surface","cd_validate_surface_record","cd_plan_reads_surface","cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
             actual=re.sub(r'CD_ENTER \w+\n','',log)
             actual=actual[actual.index("pub fn test_cd_clock_0"):]
             expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()

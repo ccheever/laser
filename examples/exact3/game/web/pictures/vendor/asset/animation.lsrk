@@ -52,6 +52,8 @@ fn ga_joints(b: Slice[u8], nodes, joints, text: u32) -> u32:
 	return 0
 
 fn ga_weights(b: Slice[u8], parts, bindings, weights: u32) -> u32:
+	let unit_float: f32=GA_ONE
+	let zero_float: f32=GA_ZERO
 	let count=b.read_u32_le(56)
 	let joints=b.read_u32_le(16)
 	var next: u32=0
@@ -70,7 +72,7 @@ fn ga_weights(b: Slice[u8], parts, bindings, weights: u32) -> u32:
 		var total: f32=0.0
 		for j in 0..<4:
 			let x=ga_float(b:, p: p+4+j*4)
-			if not (x>=GA_ZERO and x<=GA_ONE): return 824
+			if not (x>=zero_float and x<=unit_float): return 824
 			total=total+x
 		let one: f32=1.0
 		let epsilon: f32=0.0001
@@ -79,6 +81,7 @@ fn ga_weights(b: Slice[u8], parts, bindings, weights: u32) -> u32:
 	return 0
 
 fn ga_keys(b: Slice[u8], first, n, track, length: u32) -> u32:
+	let zero_float: f32=GA_ZERO
 	var last: u32=0
 	for i in 0..<n:
 		let p=first+i*56
@@ -89,7 +92,7 @@ fn ga_keys(b: Slice[u8], first, n, track, length: u32) -> u32:
 		if interp>2 or not ga_finite(b:, p: p+8, n: 12): return 824
 		for j in 0..<12:
 			if (track!=1 and j%4==3) or (interp<2 and j>=4):
-				if ga_float(b:, p: p+8+j*4)!=GA_ZERO: return 824
+				if ga_float(b:, p: p+8+j*4)!=zero_float: return 824
 		if track==1 and not ga_quaternion(b:, p: p+8): return 824
 	return 0
 
@@ -186,3 +189,12 @@ pub fn ga_view(spans: Slice[u32], size: u32, edit pairs: Slice[u32]) -> u32:
 		pairs[i*2]=spans[i]
 		pairs[i*2+1]=spans[i+1]
 	return 0
+
+@export_abi
+pub fn ga_curve_empty(keys: Slice[u8]) -> bool:
+	return keys.len==0
+
+@export_abi
+pub fn ga_clip_stride(nodes: u32) -> u32:
+	if nodes>GA_NONE/24: return GA_NONE
+	return nodes*24

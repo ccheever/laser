@@ -1,0 +1,11 @@
+vendor/selected.lsrk
+scan.lsrk
+flow.lsrk
+tables.lsrk
+clipboard.lsrk
+branch.lsrk
+domains.lsrk
+choices.lsrk
+queries.lsrk
+orders.lsrk
+dispatch.lsrk

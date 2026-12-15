@@ -99,10 +99,54 @@ fn formula_cases() {
             }
         }
     }
+    for s in [
+        "x @",
+        "λ",
+        "x 1e",
+        "qs[1",
+        "qs[1]",
+        "qs[1].",
+        "count(1)",
+        "count(x, col == 1)",
+        "count(qs 1)",
+        "count(qs,2)",
+        "count(qs,x>1)",
+        "count(qs,ans)",
+        "fmt(1)",
+        "fmt(1,2)",
+        "fmt(1,'no'",
+        "1?1",
+        "(1",
+        "(1 years",
+        "zz[0]",
+        "1 10000000000000000",
+        "1 0.00001",
+        "1 0.0001",
+        "1 '🙂'",
+        "1 'a\n\t'",
+        "1 '\u{3}'",
+        "1 '\u{301}'",
+        "1 'a\u{301}'",
+        "1 0",
+        "1 not",
+        "1 and",
+        "1 == )",
+        "1 ]",
+        "1 .",
+        "1 [",
+        "1 ,",
+        "1 :",
+        "1 (",
+        "1 !",
+        "1 * /",
+    ] {
+        cases.push((false, s.into()))
+    }
     for (i, (interp, input)) in cases.iter().enumerate() {
         let mut t = vec![];
         let mut s = vec![];
         let mut idx = vec![];
+        let mut message = String::new();
         let code = match if *interp {
             parse_interp(input, &ctx)
         } else {
@@ -112,27 +156,30 @@ fn formula_cases() {
                 tape(&x, &mut t, &mut s, &mut idx);
                 0
             }
-            Err(e) => [
-                "unterminated",
-                "unexpected character",
-                "formula exceeds",
-                "invalid number",
-                "unexpected token",
-                "unknown identifier",
-                "unknown table",
-                "unknown column",
-                "unknown function",
-                "unknown format",
-                "capacity",
-                "unclosed",
-            ]
-            .iter()
-            .position(|v| e.0.starts_with(v))
-            .map(|j| j + 1)
-            .unwrap_or(if e.0.starts_with("non-finite") { 4 } else { 5 }),
+            Err(e) => {
+                message = e.0.clone();
+                [
+                    "unterminated",
+                    "unexpected character",
+                    "formula exceeds",
+                    "invalid number",
+                    "unexpected token",
+                    "unknown identifier",
+                    "unknown table",
+                    "unknown column",
+                    "unknown function",
+                    "unknown format",
+                    "capacity",
+                    "unclosed",
+                ]
+                .iter()
+                .position(|v| e.0.starts_with(v))
+                .map(|j| j + 1)
+                .unwrap_or(if e.0.starts_with("non-finite") { 4 } else { 5 })
+            }
         };
         let words: Vec<_> = t.into_iter().flat_map(u64::to_le_bytes).collect();
-        test("formula",i,format!("ss_check_formula(input: {},interp: {interp},code: {code},words: {},strings: {},idx: {})",lit(input),bytes(&words),bytes(&s),bytes(&idx)));
+        test("formula",i,format!("ss_check_formula(input: {},interp: {interp},code: {code},words: {},strings: {},idx: {},message: {})",lit(input),bytes(&words),bytes(&s),bytes(&idx),lit(&message)));
     }
     std::fs::write(std::env::var("CTX").unwrap(),format!("fn ss_fixture(edit b: Slice[u8],size: u32,interp: bool,edit t: Slice[u64]) -> u64:\n\tvar ctx: FixedArray[u64,{}]=fixed_new()\n\tlet data={}\n\tvar c=sw_io()\n\tfor i in 0..<{}:\n\t\tctx[i]=sw_read(b: data,edit c:,n: 8)\n\treturn ss_parse_formula(edit b:,size:,names: {},ctx: ctx.as_slice(),interp:,edit t:)\n",symbols.len()/8,bytes(&symbols),symbols.len()/8,lit(&names))).unwrap();
 }

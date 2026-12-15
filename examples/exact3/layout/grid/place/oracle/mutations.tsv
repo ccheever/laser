@@ -20,6 +20,17 @@ line	if v.left or v.right: definite=1	if v.left and v.right: definite=1
 cells	s.auto_group and s.locked	s.auto_group or s.locked
 cells	if p.x==p.col+i:	if p.x>p.col+i:
 cells	if group!=0: store.wide+=1	if group==0: store.wide+=1
-cells	if i.tag==3: return 2	if i.tag==3: return 1
-cells	if b.tag==3: return 2	if b.tag==3: return 1
+cells	\t\t\tif i.tag==3: return 2	\t\t\tif i.tag==3: return 1
+cells	\t\t\tif b.tag==3: return 2	\t\t\tif b.tag==3: return 1
 cells	const GD_CELLS_PER_CHARGE: u32=64	const GD_CELLS_PER_CHARGE: u32=63
+phase	a.order==b.order and a.id<b.id	a.order==b.order and a.id>b.id
+phase	negative=top.order<0	negative=top.order>0
+phase	if data[4]==1 or data[4]==2:	if data[4]==1 and data[4]==2:
+phase	if b.last>as_i64(s.maximum): return 2	if b.last>=as_i64(s.maximum): return 2
+phase	if s.head1==0 and s.head2==0:	if s.head1==0 or s.head2==0:
+phase	if at<minor: major+=1	if at<=minor: major+=1
+phase	s.lock_row+=1	s.lock_row+=2
+phase	v.minor+=minor	v.minor-=minor
+phase	minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)	minor+=1
+phase	if s.cursors==0:	if s.cursors<=1:
+phase	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true

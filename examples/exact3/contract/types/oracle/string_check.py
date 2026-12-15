@@ -9,8 +9,8 @@ def harvest(ctx):
     p=ctx.work/"strings_ref.rs"
     p.write_text(lib[start:lib.index("\n}",start)+2]+f'\n#[path="{ctx.src}/strings.rs"] mod strings;\n')
     os.environ["CT_STRINGS"]=str(p)
-    return ["--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",
-            "--extern",f"exact_plan={ctx.target}/libexact_plan.rlib"]
+    return ["--extern",ctx.external("contract_syntax"),
+            "--extern",ctx.external("exact_plan")]
 
 def render(rows,lit):
     text=Path("oracle/string_cases.lsrk").read_text()
@@ -34,7 +34,7 @@ def render(rows,lit):
 
 def check(ctx):
     replay.check(ctx,"strings",MODULES,"string_mutations",render,
-                 {"name":36,"base":3,"locale":90,"call":166},extras=harvest(ctx)[2:])
+                 {"name":36,"base":3,"locale":90,"call":188},extras=harvest(ctx)[2:])
 
 def bench(ctx):
     args=harvest(ctx)+["--extern",f"ct_ffi={ctx.work}/libct_ffi.rlib"]

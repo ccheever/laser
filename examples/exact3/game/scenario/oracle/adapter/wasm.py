@@ -12,7 +12,7 @@ def wasm_example(s,r,dest,run,ev):
     run('rustc','--target',target,'--edition=2021','--crate-type=rlib','--crate-name=scenario_k',
         s/'abi/sc.rs','-L',out,'-lstatic=sc','-o',out/'libscenario_k.rlib',cwd=dest)
     env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),CARGO_PROFILE_DEV_DEBUG='0',
-             CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS=f'-Ldependency={out} --extern scenario_k={out}/libscenario_k.rlib')
+             CARGO_ENCODED_RUSTFLAGS='\x1f'.join([f'-Ldependency={out}','--extern',f'scenario_k={out}/libscenario_k.rlib']))
     result=run('cargo','build','--offline','--locked','--target',target,'-p','exact-game-scenario',
                '--example','scenario_drive_wasm','--message-format=json-render-diagnostics',cwd=dest,env=env)
     messages=[json.loads(line) for line in result.splitlines() if line.startswith('{')]

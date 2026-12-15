@@ -417,3 +417,26 @@ fn failure_order_and_bad_indices() {
         Err(Trap::Malformed { pc: 0 })
     ));
 }
+
+#[test]
+fn wide_marker_index_and_reordered_steps() {
+    let wire = [3, 40];
+    let mut steps = ce::lower(&wire).unwrap();
+    let p = Plan::default();
+    let mut scope = Host(Value::Unit);
+    for (pc, markers, expected) in [
+        (32768, (0..=32768).collect::<Vec<u32>>(), [32768, 1]),
+        (2, vec![1, 1, 2], [2, 1]),
+        (0, vec![0, 0, 1], [1, 2]),
+    ] {
+        steps[0].pc = pc;
+        let mut visits = Vec::new();
+        ce::run_marked(&steps, &wire, &p, &mut scope, &markers, |i, _, _, binds| {
+            assert!(!binds);
+            visits.push(i);
+            Ok(None)
+        })
+        .unwrap();
+        assert_eq!(visits, expected);
+    }
+}

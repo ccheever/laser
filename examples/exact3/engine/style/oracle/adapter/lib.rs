@@ -10,19 +10,28 @@ mod core_tests;
 mod omitted;
 mod selection;
 mod table;
+
+// K slice lengths and offsets are 32-bit on both back ends.
+fn extent(count: usize, stride: u32, prefix: u32) -> Result<usize, String> {
+    let size = ffi::base_extent(u64::try_from(count).unwrap(), stride, prefix).unwrap();
+    usize::try_from(size).map_err(|_| "K slice length exceeds u32".to_string())
+}
+
 pub use table::SelectionTable;
 
+fn diagnostic(code: u32, node: Node, text: &str, near: &[u32]) -> String {
+    let mut dst = vec![0; text.len() + 256];
+    let n = ffi::es_trace_error(code, node, text.as_bytes(), near, &mut dst).unwrap();
+    assert_ne!(n, u32::MAX);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}
 pub fn style_property(property: &str) -> Result<StyleId, String> {
+    extent(property.len(), 1, 256)?;
     let mut near = [0; 3];
     let row = |id: u32| StyleId::ALL.into_iter().find(|x| *x as u32 == id).unwrap();
     match ffi::es_property(property.as_bytes(), &mut near).unwrap() {
-        256 => Err(format!(
-            "`{property}` is a property, not a style; choose a schema style property"
-        )),
-        257 => Err(format!(
-            "no schema style property `{property}`; near names: {}",
-            near.map(|i| row(i).name()).join(", ")
-        )),
+        code @ (256 | 257) => Err(diagnostic(code, 0, property, &near)),
         id => Ok(row(id)),
     }
 }
@@ -81,13 +90,7 @@ where
                         provided.unwrap_or(&bytes),
                         &snapshot.as_ref().unwrap().plan().encode(),
                     )
-                    .map_err(|e| {
-                        if step(stage, false) == 6 {
-                            format!("{e}; reopen before reading origins")
-                        } else {
-                            e
-                        }
-                    })?,
+                    .map_err(|e| diagnostic(step(stage, false), node, &e, &[]))?,
                 )
             }
             4 => {
@@ -123,9 +126,7 @@ pub fn read_trace(
     let row = style_property(property)?;
     let mut trace = vec![];
     loop {
-        let n = s
-            .node(node)
-            .ok_or_else(|| format!("no node {node} is mounted"))?;
+        let n = s.node(node).ok_or_else(|| diagnostic(9, node, "", &[]))?;
         let from = n.source_of(row).map(|v| s.map_back(v));
         let mut raw = String::new();
         row_json(row, n.computed(row), &mut raw);
@@ -133,18 +134,18 @@ pub fn read_trace(
             n.computed(row),
             RowValue::Dimension(exact_kernel_style::Dimension::Points(_))
         );
-        let mut dst = vec![0; raw.len() * 8 + 64];
+        let mut dst = vec![0; extent(raw.len(), 8, 64)?];
         let len = ffi::es_value(
             raw.as_bytes(),
             row as _,
             points,
-            &mut vec![0; 4 * raw.len() + 4],
+            &mut vec![0; extent(raw.len(), 4, 4)?],
             &mut vec![0; raw.len()],
             &mut dst,
         )
         .unwrap();
         if len == u32::MAX {
-            return Err("invalid computed style".into());
+            return Err(diagnostic(13, node, "", &[]));
         }
         dst.truncate(len as _);
         let value = String::from_utf8(dst).unwrap();
@@ -155,11 +156,13 @@ pub fn read_trace(
             .transpose()?
             .flatten();
         let at = |kind| key.and_then(|k| range(table, kind, k));
-        let mut sites = 0;
-        for (i, kind) in [3, 4, 7, 5].into_iter().enumerate() {
-            if key.and_then(|k| table.get(kind, k)).is_some() {
-                sites |= 1 << i;
-            }
+        let mut sites = [0];
+        let mut kind = ffi::es_site(0, false, &mut sites).unwrap();
+        let mut step = 1;
+        while kind != 0 {
+            let found = key.and_then(|k| table.get(kind as u8, k)).is_some();
+            kind = ffi::es_site(step, found, &mut sites).unwrap();
+            step += 1;
         }
         let selected = selection
             .as_ref()
@@ -173,7 +176,7 @@ pub fn read_trace(
         let id = ffi::es_origin(
             from.unwrap_or_default(),
             node,
-            sites,
+            sites[0],
             from.is_some(),
             site.is_some(),
             n.starts(row),
@@ -205,16 +208,7 @@ pub fn read_trace(
             6 => StyleOrigin::ComponentDefault {
                 range: at(5).unwrap(),
             },
-            7 => {
-                return Err(
-                    "a shared style has no applying range; rebuild development sites".into(),
-                )
-            }
-            8 => {
-                return Err(format!(
-                    "style property `{property}` has no origin; rebuild development sites"
-                ))
-            }
+            7 | 8 => return Err(diagnostic(id, node, property, &[])),
             9 => StyleOrigin::Authored {
                 range: selected.unwrap().clone(),
             },
@@ -222,7 +216,7 @@ pub fn read_trace(
                 declaration: selected.unwrap().clone(),
                 applying: applying.unwrap(),
             },
-            _ => return Err("missing applying declaration".into()),
+            _ => return Err(diagnostic(id, node, "", &[])),
         };
         if req[0] == 1 {
             if let Some(record) = key.map(|k| table.omitted(k)).transpose()?.flatten() {
@@ -233,19 +227,30 @@ pub fn read_trace(
             }
         } else if req[0] == 3 {
             if let Some((names, text)) = s.row_token(node, row) {
-                let name = names.first().cloned().unwrap_or(text);
+                let scheme = n.color_scheme_dark();
+                let context = ffi::es_context(
+                    !names.is_empty(),
+                    scheme.is_some(),
+                    scheme.unwrap_or_default(),
+                    s.viewport_dark(),
+                )
+                .unwrap();
+                let name = match context & 1 {
+                    1 => names[0].clone(),
+                    _ => text,
+                };
                 let mut theme = vec![];
-                let ends: Vec<_> = plan
-                    .theme
-                    .iter()
-                    .map(|t| {
-                        theme.extend_from_slice(plan.str(t.name).as_bytes());
-                        theme.len() as u32
-                    })
-                    .collect();
+                extent(plan.theme.len(), 1, 0)?;
+                let mut ends = vec![];
+                for t in &plan.theme {
+                    let part = plan.str(t.name).as_bytes();
+                    let end = extent(theme.len() + part.len(), 1, 0)?;
+                    ends.push(u32::try_from(end).unwrap());
+                    theme.extend_from_slice(part);
+                }
                 let i = ffi::es_theme(&theme, &ends, name.as_bytes()).unwrap();
                 if i != u32::MAX {
-                    let dark = n.color_scheme_dark().unwrap_or(s.viewport_dark());
+                    let dark = context & 2 != 0;
                     let modes = s.modes_of_view(node);
                     let t = &table.2;
                     let mut fields = [0; 3];
@@ -254,23 +259,25 @@ pub fn read_trace(
                         &t.buf,
                         &t.t,
                         i,
-                        s.tuple_at(node) as _,
+                        u64::try_from(s.tuple_at(node)).map_err(|_| "tuple index too large")?,
                         dark,
                         modes.is_some(),
                         &mut fields,
                     )
                     .unwrap()
                     {
-                        1 => return Err(
-                            "losing declaration claimed as token winner; rebuild development sites"
-                                .into(),
-                        ),
-                        2 => return Err("missing effective mode".into()),
+                        code @ (1 | 2) => return Err(diagnostic(code, node, "", &[])),
                         3 => {}
                         4 => {
-                            while let Some(link) =
-                                range(table, 6, ffi::es_key(i, links.len() as _).unwrap())
-                            {
+                            while let Some(link) = range(
+                                table,
+                                6,
+                                ffi::es_key(
+                                    i,
+                                    u32::try_from(links.len()).map_err(|_| "too many links")?,
+                                )
+                                .unwrap(),
+                            ) {
                                 links.push(link)
                             }
                         }
@@ -286,12 +293,10 @@ pub fn read_trace(
                                     .collect(),
                             });
                         }
-                        _ => return Err("invalid selected token".into()),
+                        _ => return Err(diagnostic(12, node, "", &[])),
                     }
                     if ffi::es_binding(0, 0, false, false, !links.is_empty()).unwrap() == 3 {
-                        return Err(format!(
-                            "token `{name}` has no source range; rebuild development sites"
-                        ));
+                        return Err(diagnostic(3, node, &name, &[]));
                     }
                     origin = StyleOrigin::Token {
                         name,

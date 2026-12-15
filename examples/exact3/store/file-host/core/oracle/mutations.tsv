@@ -80,3 +80,44 @@ write_end	or request.a>FH_MAX-request.b:	or request.a>=FH_MAX-request.b:
 stage_exact	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
 stage_guard	if add!=0:	if true:
 fault_range	call>9 or state.calls==4294967295	false
+account_rename	io.renames+%1	io.renames+%2
+account_unlink	io.unlinks+%1	io.unlinks+%2
+account_dir	io.directory_syncs+%1	io.directory_syncs+%2
+account_sync	io.sync_calls+%1	io.sync_calls+%2
+account_write	io.write_calls+%1	io.write_calls+%2
+account_bytes	io.write_bytes+%amount	io.write_bytes+%1
+account_fill	io.fill_log_bytes+%amount	io.fill_log_bytes+%1
+account_reserve	io.run_allocations+%1	io.run_allocations+%2
+account_alloc	amount-%start	amount+%start
+made_root	if at==0: return 0	if at==0: return 1
+made_dot	at==0 or path[at]!=46	at==0 or path[at]!=47
+made_parent	path[at+1]!=47	path[at+1]!=46
+made_equal	if not right.eq_at	if right.eq_at
+made_replace	order[used]=n+1	order[used]=n
+made_retain	op==FH_OPEN or not fh_same_path	op==FH_OPEN or fh_same_path
+made_publish	state.made=used	state.made=n
+made_loan	order.len<room	order.len<=room
+made_offsets	offsets[i]>offsets[i+1]	offsets[i]<offsets[i+1]
+made_append	if op==FH_OPEN: room=n+1	if op==FH_OPEN: room=n
+made_component_end	if first==0 and path[0]==47	if first==0 and path[0]!=47
+optional_stop	if op==4 or op==5:	if op==5:
+model_prefix	let count=calls.len/6	let count=calls.len/6-1
+model_id	let id=calls[k+1]	let id=calls[k+1]+%1
+model_at	let at=calls[k+2]	let at=calls[k+2]+%1
+model_input	if tag==3 or tag==9:	if tag==9:
+model_shape	tag<1 or tag>10	tag<1 or tag>9
+model_reserved	calls[k+5]!=0	calls[k+5]==0
+model_space	reply.len<need	reply.len>need
+model_code	reply[0]=as_u8(code)	reply[0]=0
+model_data	reply[1+i]=dst.at(i)	reply[1+i]=0
+model_file_end	id>4294967295 or length	id>=4294967295 or length
+model_read_end	or length>4294967295	or length>=4294967295
+model_empty_insert	pos>as_u64(data.len)	pos>=as_u64(data.len)
+model_capacity	if code==SF_CAP: return SF_NONE	if false: return SF_NONE
+model_overflow	if length>=4294967294	if false
+model_exact	or reply.len<need	or reply.len<=need
+parent_empty	var parent: u32=4294967295	var parent: u32=0
+parent_root	if at!=0 or path[0]!=47: parent=end	if at!=0 or path[0]==47: parent=end
+parent_trailing	if at==path.len: break	if at==path.len: return end
+parent_spelling	parent=end	parent=at
+parent_advance	end=fh_component_end(path:, first: at)	end=at
