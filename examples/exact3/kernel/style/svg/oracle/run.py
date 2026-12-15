@@ -37,5 +37,5 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'svg_replay.lsrk'
-    path.write_text(code()+'\n'+tests())
+    path.write_text(code()+'\n'+tests()+'\n'+(here/'percent.lsrk').read_text())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])
