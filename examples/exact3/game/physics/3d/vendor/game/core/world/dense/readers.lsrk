@@ -1,0 +1,50 @@
+// Bits in query order for Count, Heat, Transform, WorldPose, marked
+// WorldPose, current presence on a mark and subtree root. These games
+// have no parents. A removed pose leaves a mark on the reused slot.
+fn gc_twin_changed(mark: u32) -> u32:
+	var result: u32=0
+	if (mark&1)!=0: result=3
+	if (mark&2)!=0:
+		result=result|80
+		if (mark&4)==0: result=result|44
+	return result
+
+record GcTwinPresent:
+	rerun: u32
+	added: u32
+	changed: u32
+	removed: u32
+	kept: u32
+
+// Each scope in Twins emits one Shown item. Its identity includes
+// generation, so reusing a slot can remove and add in the same frame.
+fn gc_twin_present(marks: Slice[u32], high: u32, initial: bool) -> GcTwinPresent:
+	var report=GcTwinPresent(rerun: 0, added: 0, changed: 0, removed: 0, kept: 0)
+	for i in 0..<high:
+		let m=marks[i]
+		if initial:
+			if (m&8)!=0:
+				report.rerun+=1
+				report.added+=1
+		else if (m&1)!=0:
+			report.rerun+=1
+			if (m&4)!=0:
+				report.added+=1
+				if (m&8)!=0: report.removed+=1
+			else if (m&16)!=0:
+				report.kept+=1
+			else:
+				report.changed+=1
+	return report
+
+// Half-open marked range within each 512-row pose page.
+fn gc_twin_span(marks: Slice[u32], high, page: u32) -> GsSpan:
+	let start=page*512
+	var first: u32=0
+	var end: u32=0
+	for i in 0..<512:
+		if start+i>=high: break
+		if (marks[start+i]&2)==0: continue
+		if end==0: first=i
+		end=i+1
+	return GsSpan(first:, count: end-first)
