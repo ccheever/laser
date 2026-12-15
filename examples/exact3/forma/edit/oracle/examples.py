@@ -24,7 +24,7 @@ def example(c,stock,local):
         for case in cases:
             calls.append(f'{name}::{case}();println!("! case {name}::{case}");')
     assert len(calls)==47
-    body+='fn main(){roles::harvest();declarations();boundaries();extra();\n'+'\n'.join(calls)+'\n}\n'
+    body+='fn main(){roles::harvest();declarations();boundaries();extra();condition_cases();\n'+'\n'.join(calls)+'\n}\n'
     c.write(dest/'edit.rs',body)
     env=dict(FORMA_ABI=str(c.abi)) if stock.name=='integrated' else {}
     return c.cargo(stock,'run','-p','exact-forma','--example','edit',env=env)

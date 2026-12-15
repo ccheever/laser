@@ -1,7 +1,7 @@
 // Conditions in the grammar are sequential string pairs. New conditions
 // are IDs into the operation packet. Compare the pairs independently of
 // order, then write them in the order of the line being replaced.
-fn forma_edit_same(p, t: Slice[u8], list: u32, r: FormaEditLine) -> bool:
+fn forma_edit_same(p, t: Slice[u8], list: u32, r: FormaEditLine, edit full: bool) -> bool:
 	facets no_gc, fuel
 	let count=p.read_u32_le(list)
 	var at: u32=0
@@ -16,7 +16,9 @@ fn forma_edit_same(p, t: Slice[u8], list: u32, r: FormaEditLine) -> bool:
 	var slots: Arena[u32]=arena_new(0)
 	let size=count*2+1
 	for j in 0..<size:
-		if not slots.push(FORMA_SHORT): return false
+		if not slots.push(FORMA_SHORT):
+			full=true
+			return false
 	for i in 0..<count:
 		let pair=forma_edit_item(p:, list:, i:)
 		let a=p.read_u32_le(pair)
@@ -28,22 +30,27 @@ fn forma_edit_same(p, t: Slice[u8], list: u32, r: FormaEditLine) -> bool:
 			let pair=forma_edit_item(p:, list: stored, i:)
 			let x=p.read_u32_le(pair)
 			let y=p.read_u32_le(pair+4)
-			if not forma_edit_take_pair(p:, slots:, key: p.tail(x+4).take(p.read_u32_le(x)), value: p.tail(y+4).take(p.read_u32_le(y))): return false
+			if not forma_edit_take_pair(p:, edit slots:, key: p.tail(x+4).take(p.read_u32_le(x)), value: p.tail(y+4).take(p.read_u32_le(y))): return false
 		else:
 			if at>=stop: return false
 			let y=forma_edit_next(t:, i: at)
-			if not forma_edit_take_pair(p:, slots:, key: t.tail(at+4).take(t.read_u32_le(at)), value: t.tail(y+4).take(t.read_u32_le(y))): return false
+			if not forma_edit_take_pair(p:, edit slots:, key: t.tail(at+4).take(t.read_u32_le(at)), value: t.tail(y+4).take(t.read_u32_le(y))): return false
 			at=forma_edit_next(t:, i: y)
 	return at==stop
 
-fn forma_edit_take_pair(p: Slice[u8], slots: Arena[u32], key, value: Slice[u8]) -> bool:
+fn forma_edit_take_pair(p: Slice[u8], edit slots: Arena[u32], key, value: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var slot=forma_edit_hash(key)%slots.len
 	while slots.at(slot)!=FORMA_SHORT:
 		let pair=slots.at(slot)
-		let x=p.read_u32_le(pair)
-		let y=p.read_u32_le(pair+4)
-		if forma_equal(a: key, b: p.tail(x+4).take(p.read_u32_le(x))): return forma_equal(a: value, b: p.tail(y+4).take(p.read_u32_le(y)))
+		// A validated operation names each axis once. A parsed source
+		// may repeat an axis and must not satisfy two matches with it.
+		if pair!=0:
+			let x=p.read_u32_le(pair)
+			let y=p.read_u32_le(pair+4)
+			if forma_equal(a: key, b: p.tail(x+4).take(p.read_u32_le(x))):
+				slots[slot]=0
+				return forma_equal(a: value, b: p.tail(y+4).take(p.read_u32_le(y)))
 		slot=(slot+1)%slots.len
 	return false
 
@@ -131,10 +138,14 @@ fn forma_edit_set(src, p, t: Slice[u8], line, i: u32, op: FormaOp, edit doc: For
 	var found: u32=0
 	while child!=0:
 		let r=lines.at(child)
-		if k==0 and r.origin==FORMA_SHORT: indent=forma_edit_indent(src:, r:)
-		if forma_edit_same(p:, t:, list: op.when, r:):
+		if k==0:
+			if r.origin==FORMA_SHORT: indent=forma_edit_indent(src:, r:)
+			else: indent=r.start
+		var full=false
+		if forma_edit_same(p:, t:, list: op.when, r:, edit full:):
 			found=child
 			break
+		if full: return FORMA_SHORT
 		if k<op.at: after=child
 		k+=1
 		child=r.sibling

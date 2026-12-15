@@ -8,6 +8,7 @@ import faults
 group=Path('edit')
 local=group/'oracle'
 c.work=c.target_dir/'forma-group-edit'
+os.environ['CARGO_TARGET_DIR']=str(c.work/'cargo')
 c.abi=c.work/'abi'
 c.abi.mkdir(exist_ok=True,parents=True)
 report=c.report
@@ -37,7 +38,7 @@ def replay():
     return (local/'replay.lsrk').read_text()+chunks((local/'edit.txt').read_text(),'EDIT','forma_edit_replay',blob)
 
 def main():
-    if mode==['harvest']: return harvest(c.work/'stock' if (c.work/'stock').exists() else stock_tree())
+    if mode==['harvest']: return harvest(stock_tree())
     if mode==['compare']: return harvest(c.work/'integrated')
     body=assembly(sources('edit'))
     if mode==['seeds']:

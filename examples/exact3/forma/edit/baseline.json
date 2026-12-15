@@ -10,15 +10,15 @@
   "crate_rung3": false,
   "failures": [],
   "rung1": {
-    "sha256": "f7f84ca277e5260d8c4090ebbd3f1c8550ddc5524dfd592fc5e33212ad832400",
+    "sha256": "e18b69045badcd000701f78296b210d1552e1e578161ab9d4ffae66e79968d6d",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/forma-group-edit/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-edit/abi --static-lib $CARGO_TARGET_DIR/forma-group-edit/abi/libforma.a --json"
     ],
     "native64": {
-      "approved": 532,
-      "residual": 428,
-      "functions": 89
+      "approved": 1121,
+      "residual": 1153,
+      "functions": 182
     }
   },
   "rung2": {},
@@ -29,7 +29,8 @@
   "group": "edit",
   "bench": {
     "commands": [
-      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example bench_edit -- -Lnative=$CARGO_TARGET_DIR/forma-group-edit/abi -lstatic=forma"
+      "rustc --edition=2021 --crate-type=rlib --crate-name=k -O $CARGO_TARGET_DIR/forma-group-edit/abi/forma.rs -o $CARGO_TARGET_DIR/forma-group-edit/abi/libk.rlib",
+      "cd $CARGO_TARGET_DIR/forma-group-edit/stock && CARGO_PROFILE_RELEASE_LTO=off cargo rustc --offline --locked --release --target-dir $CARGO_TARGET_DIR/forma-group-edit/cargo -p exact-forma --example bench_edit -- --extern k=$CARGO_TARGET_DIR/forma-group-edit/abi/libk.rlib -Lnative=$CARGO_TARGET_DIR/forma-group-edit/abi -lstatic=forma"
     ],
     "workload": "role_key",
     "operations": 600000,
@@ -37,71 +38,71 @@
     "samples": [
       {
         "stock": {
-          "ns": 13305417,
+          "ns": 22464583,
           "rss_bytes": 2048000
         },
         "k": {
-          "ns": 7670333,
-          "rss_bytes": 1998848
-        },
-        "control": {
-          "ns": 14422167,
-          "rss_bytes": 2048000
-        }
-      },
-      {
-        "control": {
-          "ns": 13094375,
-          "rss_bytes": 2048000
-        },
-        "k": {
-          "ns": 7824417,
-          "rss_bytes": 2015232
-        },
-        "stock": {
-          "ns": 15110750,
-          "rss_bytes": 2048000
-        }
-      },
-      {
-        "stock": {
-          "ns": 14942292,
-          "rss_bytes": 2080768
-        },
-        "k": {
-          "ns": 7511292,
+          "ns": 12278708,
           "rss_bytes": 2015232
         },
         "control": {
-          "ns": 12758666,
+          "ns": 15138375,
           "rss_bytes": 2048000
         }
       },
       {
         "control": {
-          "ns": 14071791,
+          "ns": 14396333,
           "rss_bytes": 2048000
         },
         "k": {
-          "ns": 8152958,
+          "ns": 12277000,
           "rss_bytes": 2015232
         },
         "stock": {
-          "ns": 14287292,
-          "rss_bytes": 2064384
+          "ns": 17309333,
+          "rss_bytes": 2048000
         }
       },
       {
         "stock": {
-          "ns": 16135833,
+          "ns": 12852542,
           "rss_bytes": 2048000
         },
         "k": {
-          "ns": 8244667,
-          "rss_bytes": 1998848
+          "ns": 12480542,
+          "rss_bytes": 2015232
         },
         "control": {
-          "ns": 13381083,
+          "ns": 13051708,
+          "rss_bytes": 2048000
+        }
+      },
+      {
+        "control": {
+          "ns": 13167542,
+          "rss_bytes": 2048000
+        },
+        "k": {
+          "ns": 12725875,
+          "rss_bytes": 2015232
+        },
+        "stock": {
+          "ns": 17629291,
+          "rss_bytes": 2048000
+        }
+      },
+      {
+        "stock": {
+          "ns": 21826625,
+          "rss_bytes": 2048000
+        },
+        "k": {
+          "ns": 14121500,
+          "rss_bytes": 2031616
+        },
+        "control": {
+          "ns": 13839083,
           "rss_bytes": 2080768
         }
       }

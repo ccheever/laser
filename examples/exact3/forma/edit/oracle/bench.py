@@ -5,10 +5,11 @@ def benchmark(c, stock, local):
     path=stock/'forma/examples'
     app=path/'bench_edit'
     shutil.copytree(stock/'forma/src',app)
-    c.write(app/'main.rs',(app/'lib.rs').read_text().replace("#![forbid(unsafe_code)]","")+'\n'+(local/'bench.rs').read_text())
-    c.write(path/'bindings/forma.rs',(c.abi/'forma.rs').read_text())
-    c.cargo(stock,'rustc','-p','exact-forma','--example','bench_edit','--','-Lnative='+str(c.abi),'-lstatic=forma')
-    binary=c.target_dir/'release/examples/bench_edit'
+    c.write(app/'main.rs',(app/'lib.rs').read_text()+'\n'+(local/'bench.rs').read_text())
+    interface=c.abi/'libk.rlib'
+    c.run('rustc','--edition=2021','--crate-type=rlib','--crate-name=k','-O',c.abi/'forma.rs','-o',interface)
+    c.cargo(stock,'rustc','-p','exact-forma','--example','bench_edit','--','--extern','k='+str(interface),'-Lnative='+str(c.abi),'-lstatic=forma')
+    binary=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench_edit'
     samples=[]
     control=None
     for i in range(5):

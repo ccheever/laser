@@ -47,6 +47,7 @@ pub fn forma_apply_all_with(src, p, roles: Slice[u8], start, mode: u32, single: 
 	for j in 0..<7: result[j]=0
 	result[0]=as_u64(start)
 	result[1]=as_u64(total-start)
+	if not forma_edit_packet_ok(p): return 4
 	if start==0:
 		let gate=forma_edit_gate(p:, mode:, edit err:)
 		if gate!=0: return forma_edit_refused(n: gate, mode:, edit result:)
@@ -57,7 +58,7 @@ pub fn forma_apply_all_with(src, p, roles: Slice[u8], start, mode: u32, single: 
 		result[2]=as_u64(length)
 		return 0
 	if start<total:
-		let error=forma_edit_valid(p:, i: start, edit words:, edit tmp:, edit err:)
+		let error=forma_edit_validate(p:, op: forma_edit_op(p:, i: start), edit words:, edit tmp:, edit err:)
 		if error!=0: return forma_edit_refused(n: error, mode:, edit result:)
 	let parsed=forma_parse(src:, edit lines: scan, edit words:, edit tmp:, edit dst: tape)
 	if (parsed>>32)==2: return 2
@@ -80,7 +81,11 @@ pub fn forma_apply_all_with(src, p, roles: Slice[u8], start, mode: u32, single: 
 	let n=forma_edit_emit(src:, buf:, lines:, newline: doc.newline, edit dst:)
 	if n==FORMA_SHORT: return 2
 	if mode<=1:
-		let length=forma_edit_inverse(src:, after: dst.take(n), lines:, last: doc.last, edit dst: inverse)
+		var restored=FORMA_SHORT
+		if mode==1:
+			let op=forma_edit_op(p:, i: start)
+			restored=doc.last-op.remove+p.read_u32_le(op.lines)
+		let length=forma_edit_inverse(src:, after: dst.take(n), lines:, last: doc.last, restored:, edit dst: inverse)
 		if length==FORMA_SHORT: return 2
 		result[4]=as_u64(length)
 	if count!=0 and forma_edit_op(p:, i: start).tag==4: result[5]=1

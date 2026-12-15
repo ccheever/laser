@@ -250,4 +250,5 @@ fn forma_edit_check_add(p: Slice[u8], op: FormaOp, edit words: Slice[u32], edit 
 @export_abi
 pub fn forma_edit_valid(p: Slice[u8], i: u32, edit words: Slice[u32], edit tmp: Slice[u8], edit err: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if not forma_edit_packet_ok(p) or i>=p.read_u32_le(0): return FORMA_SHORT
 	return forma_edit_validate(p:, op: forma_edit_op(p:, i:), edit words:, edit tmp:, edit err:)

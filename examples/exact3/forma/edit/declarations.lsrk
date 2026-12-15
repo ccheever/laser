@@ -113,6 +113,13 @@ pub fn forma_edit_resolve(t, roles, name: Slice[u8], heads, rows: Slice[u32], ed
 		n=forma_edit_error(edit err:, line: 1, a: b"no token or dial `", b: name, c: b"`; use its declared name")
 	else:
 		n=forma_add(edit dst: err, pos: n, s: b". Use a qualified declaration name.")
+		if n!=FORMA_SHORT and n>1040:
+			var cut: u32=976
+			while cut>16 and (err[cut]&192)==128: cut-=1
+			let total=n-16
+			n=forma_add(edit dst: err, pos: cut, s: b"\xe2\x80\xa6 (")
+			n=forma_edit_number(edit dst: err, pos: n, value: total)
+			n=forma_add(edit dst: err, pos: n, s: b" bytes in all)")
 		let size=forma_write(edit dst: err, pos: 0, v: n)
 	if n==FORMA_SHORT: return 0x200000000
 	return 0x100000000|as_u64(n)
