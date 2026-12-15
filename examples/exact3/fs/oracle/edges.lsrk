@@ -248,3 +248,13 @@ pub fn test_efs_private_admission_rows() -> bool:
 	if efs_admit_operation(rows: extra.as_slice(),text: b"/x",family: 3,scheme: 0,port: 0,method: 0,name: b"/x",op: b"",edit tmp: tmp.as_mut_slice()): return false
 	row[0]=10
 	return not efs_admit_operation(rows: row.as_slice(),text: b"/x",family: 10,scheme: 0,port: 0,method: 0,name: b"/x",op: b"",edit tmp: tmp.as_mut_slice())
+
+pub fn test_efs_private_drive_storage() -> bool:
+	facets no_gc, fuel
+	var root: FixedArray[u8,5]=fixed_new()
+	if efs_grant_components(s: b"C:/",edit dst: root.as_mut_slice())!=5: return false
+	var full: FixedArray[u8,7]=fixed_new()
+	if efs_grant_components(s: b"C:/x",edit dst: full.as_mut_slice())!=7: return false
+	if efs_grant_components(s: b"C:/x",edit dst: root.as_mut_slice())!=gr_NONE: return false
+	if efs_grant_components(s: b"C:/\xff",edit dst: full.as_mut_slice())!=gr_NONE: return false
+	return efs_grant_components(s: b"xyz",edit dst: full.as_mut_slice())==gr_NONE
