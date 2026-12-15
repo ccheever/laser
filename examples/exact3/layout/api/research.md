@@ -948,3 +948,12 @@ The initial normal native and Wasm runs on 2f0700f0 matched on 1,048,576
 cases, 60,651,518 input bytes and 4,194,304 writes per target. The
 SHA-256 of the stream with stock results was
 d1f76c3c4d6c7706d11cd620ebf774ea8b1ece2b0ecf63a965b5bcdc202cdf13.
+
+The same continuation test ran on owners 12 and 14. All 32,775
+commands for owner 12 passed in nine parts (121,304 ms). All 49,181
+for owner 14 passed in thirteen (131,851 ms). The latter includes
+16,386 reads between the inserts and removals. Subtracting the two
+old prefixes adds 78,884 unique operations. The three-arm corpus
+now covers 829,812 commands and 1,624 complete owners. Seven
+prefixes remain. These counts describe the tests built by the
+harness. The independent runs used the pinned Rust command file.

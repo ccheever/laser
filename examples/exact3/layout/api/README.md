@@ -1258,7 +1258,7 @@ operation on both targets and under ASan/UBSan. Pilot runs bounded sequences,
 including runs of identical reads and empty pops encoded by count. Four
 long histories restart from all preceding edits in original order. Only
 prior immutable queries are omitted on restart. Evidence counts setup
-operations separately. Owner 17 also runs in consecutive three-arm
+operations separately. Owners 12, 14 and 17 also run in consecutive three-arm
 tests. Each verifies the entire directory and pool image used by the
 next test. directory_with_continuations counts the union of the
 tested operations and lists the remaining prefixes. Full directory coverage remains open. See research.md
