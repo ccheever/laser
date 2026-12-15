@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/images/build.rs,11,build,untouched,0,,pending
+apple/images/build.rs,11,build,complete,2,build.lsrk,watch read and publish schedule with host filesystem calls
 apple/images/export.rs,48,src,complete,2,export.lsrk types.lsrk,normalized source and exact errors
 apple/images/src/entries.rs,589,src,untouched,0,,pending
 apple/images/src/input_order_tests.rs,564,test,untouched,0,,pending

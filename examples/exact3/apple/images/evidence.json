@@ -14,26 +14,33 @@
       "$LASER test $BUILD/cases.lsrk --pilot-fuel 200000000",
       "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
       "node oracle/wasm.js $BUILD/cases.wasm",
+      "rustc --edition=2021 $RUST_TREE/apple/images/build.rs -L $BUILD -lstatic=images -o $BUILD/stock",
+      "$BUILD/stock",
+      "rustc --edition=2021 oracle/adapter/build.rs -L $BUILD -lstatic=images -o $BUILD/adapter",
+      "$BUILD/adapter",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (exact_images_ => wrong_images_)",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (phase+1 => phase+2)",
       "$BUILD/compare fuzz",
       "rustc --version"
     ]
   },
   "counts": {
     "1": {
-      "verified_fns": 13,
-      "total_fns": 27,
-      "lean_approved_sites": 87,
-      "lean_total_sites": 155,
-      "residual": 68
+      "verified_fns": 14,
+      "total_fns": 29,
+      "lean_approved_sites": 94,
+      "lean_total_sites": 164,
+      "residual": 70
     },
     "2": {
-      "three_arm": 28,
-      "wasm": 28,
+      "three_arm": 40,
+      "wasm": 40,
+      "build_files": 3,
       "refused": [
-        "exact_images_"
+        "exact_images_",
+        "phase+1"
       ],
-      "exports": 27,
+      "exports": 28,
       "generated": 1000000
     }
   }

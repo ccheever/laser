@@ -60,7 +60,7 @@ fn main() {
     if mode == "rust" || mode == "k" { println!("{}", sample(&mode)); return; }
     let vectors = mode == "vectors";
     if vectors {
-        for s in [SNAPSHOT, REVISION, OBSERVATION, &SNAPSHOT.replace(ANCHOR,
+        for s in [&format!("{ANCHOR}()\n//!")[..], SNAPSHOT, REVISION, OBSERVATION, &SNAPSHOT.replace(ANCHOR,
             "pub unsafe extern \"C\" fn exact_snapshot_create"), &SNAPSHOT.repeat(2),
             "", "pub unsafe extern \"C\" fn exact_f(", "#[no_mangle]\npub unsafe extern \"C\" fn bad(",
             "#[no_mangle]\npub unsafe extern \"C\" fn aaaaaa(",

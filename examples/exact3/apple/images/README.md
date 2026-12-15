@@ -53,4 +53,4 @@ work with charge unknown. The host must supply live exclusive handles,
 disjoint writable outputs and readable ranges. Portable indices use u32,
 byte charges and revision identifiers use u64.
 
-Oracle harness in oracle/export.rs (92 Rust lines), 0 adapter lines at this checkpoint.
+Oracle harness in oracle/export.rs (92 Rust lines), 35 build adapter lines.

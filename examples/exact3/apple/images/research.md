@@ -30,3 +30,12 @@ missing and duplicated anchors. See [evidence](evidence.json).
 normalization pass. Try indexing names and measuring boundary copies in
 the integrated optimization pass. No proposed language change. The lane
 brief disallows reviewers, so all three seats remain open.
+
+## Build protocol
+
+[observed] The K build step emits the same three watch directives and
+three files as the original build executable. The host uses ordinary
+Rust file operations and propagates I/O failure immediately. A failed
+completion cannot advance. The adapter stages a string between read and
+write. The export measurements above cover the transformation only.
+Filesystem time and memory are unmeasured. No syntax change proposed.

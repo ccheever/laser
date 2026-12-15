@@ -1,3 +1,4 @@
+import build
 import json, os, platform, re, resource, statistics, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -34,7 +35,7 @@ def seed(before,after):
 
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
-    tests=[]
+    tests=build.cases()
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
         n=len(dst)//2
@@ -54,7 +55,7 @@ def replay():
     log=run(laser,'test',program,'--pilot-fuel','200000000')
     print(log[-500:])
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert passed==total==len(tests)
+    assert passed==total=="".join(tests).count("pub fn test_")
     if mode=='replay': return
     wasm=work/'cases.wasm'
     run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
@@ -106,7 +107,8 @@ if mode=='harvest':
     sys.exit()
 assert vectors==saved.read_text()
 results=replay()
-results['refused']=[seed('exact_images_', 'wrong_images_')]
+results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
+results['refused']=[seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2')]
 results['exports']=len(vectors.splitlines())
 results['generated']=int(run(exe,'fuzz'))
 assert results['generated']>=1000000

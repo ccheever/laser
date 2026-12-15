@@ -72,6 +72,9 @@ fn aim_rewrite(text: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if names.len==0:
 		return aim_error(edit dst:,head: b"the image consumer has no exports; restore its implementation",name: b"",tail: b"")
 	pos=aim_emit(edit dst:,pos:,bytes: text.tail(copied))
+	return aim_result(pos)
+
+fn aim_result(pos: u64) -> u64:
 	if pos>=AIM_ERROR: return AIM_LIMIT
 	return pos
 
