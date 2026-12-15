@@ -10,9 +10,9 @@
         "laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm",
         "node oracle/wasm.js ce.wasm"
       ],
-      "approved": 400,
-      "residual": 170,
-      "wasm": "built ce (wasm32 freestanding, -O3, 50967 bytes, 1238.90 ms, elided=131, emitted=170, LEAN 400/570)",
+      "approved": 644,
+      "residual": 381,
+      "wasm": "built ce (wasm32 freestanding, -O3, 76251 bytes, 2463.24 ms, elided=226, emitted=381, LEAN 644/1025)",
       "wasm_tests": 6
     },
     "2": {
@@ -20,7 +20,7 @@
         "source oracle/collect.sh",
         "cargo test --offline --locked --tests",
         "source oracle/run.sh",
-        "python3 oracle/replay.py text number quadratic rem",
+        "python3 oracle/replay.py text number quadratic rem lists record",
         "laser test replay.lsrk --target=native64",
         "python3 oracle/mutate.py"
       ],
@@ -29,10 +29,12 @@
         "text": 216,
         "number": 144,
         "quadratic": 1,
-        "rem": 777
+        "rem": 777,
+        "lists": 176,
+        "record": 9238
       },
-      "three_arm_tests": 18,
-      "mutations": 7
+      "three_arm_tests": 254,
+      "mutations": 16
     },
     "3": {
       "commands": [],
