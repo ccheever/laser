@@ -1,0 +1,4 @@
+fn co_cell_case(x,y: u32, bits,xy: u64) -> bool:
+	facets no_gc
+	let p=co_part_cell(x:,y:)
+	return co_part_bits(p)==bits and co_part_as_cell(p)==xy

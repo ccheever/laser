@@ -4,7 +4,7 @@ const ptr = api.memory.grow(1) * 65536
 const bytes = new Uint8Array(api.memory.buffer)
 let count = 0
 for (const [name, test] of Object.entries(api)) {
-    if (!name.startsWith('laser_test_ea_')) continue
+    if (!name.startsWith('laser_test_')) continue
     bytes[ptr] = 0
     const status = test(ptr)
     if (status || bytes[ptr] !== 1) throw Error(name + ' status ' + status)

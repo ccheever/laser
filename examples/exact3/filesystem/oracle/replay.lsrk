@@ -4,7 +4,8 @@ fn fs_replay(data: Slice[u8]) -> bool:
 	var bytes: FixedArray[u8, 524288]=fixed_new()
 	var rows: FixedArray[u64, 8192]=fixed_new()
 	let pid=data.read_u32_le(0)
-	let reads=data.read_u32_le(4)!=0
+	let reads=data.read_u32_le(4)==1
+	let fatal=data.read_u32_le(4)==2
 	let lines=data.read_u32_le(8)
 	var i: u32=12
 	for step in 0..<lines:
@@ -33,7 +34,7 @@ fn fs_replay(data: Slice[u8]) -> bool:
 		let all=rows.as_slice()
 		let log=all.take(words)
 		let reply=fs_step(edit session: state, line:, log:, edit b: bytes.as_mut_slice(), pid:, reads:, eof: false)
-		if reply.op!=0 or reply.err!=0 or reply.pos!=words or reply.b!=size: return false
+		if reply.op!=0 or (reply.err!=0)!=fatal or reply.pos!=words or reply.b!=size: return false
 		for k in 0..<size:
 			if bytes[reply.a+k]!=data[expect+k]: return false
 	return i==data.len

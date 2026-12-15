@@ -12,3 +12,25 @@ The caller owns the returned Rust values. A refusal discards scratch output.
 | Read (revision, accessibility, display, covered, owned), read | painted_read | K partitions paint order and reports refusal |
 | Read::require_clips | painted_clips | K validates all clip tags |
 | Read::accessibility_text, display_text | painted_access_text, painted_display_text | K orders and formats lines |
+
+## What runs
+
+Run `./check.sh` and `./check.sh bench` after sourcing the lane environment.
+The scripts use scratch/cargo and a scratch copy of the workspace. The
+recording pass redirects only calls at test sites to a recorder over the
+stock crate. The integration pass restores the original test sources.
+See evidence.json for the stock pixel mismatch retained in the adapter.
+
+The input is preorder, with one 88-byte row per node and a UTF-8 pool.
+scene.lsrk computes ancestry, frames and clips. projection.lsrk validates
+the loan, joins text, selects heading or authored font, and writes the
+forest and three ordered paint partitions. The caller retries capacity
+refusal (-1) with fresh storage. A negative result of -2 minus length
+publishes an error string. format.lsrk lays out both text views with
+painted_line. The Rust adapter supplies Debug atoms, scene API facts,
+the original immutable paint, heading and colour rows by node key, and
+materializes the returned Rust collections. Only valid Snapshot trees
+are in contract. A trap discards the whole projection.
+
+Rust scaffolding totals 191 oracle lines, 52 benchmark lines and 315
+adapter lines. The bridge reuses the original public type declarations.

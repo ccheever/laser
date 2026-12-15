@@ -204,4 +204,98 @@ fn extra() {
         .related(in_text("f", "x", 0, 1), "note")
         .consequence(Diagnostic::new(rust::ids::CLI_UNKNOWN_VERB, "child"));
     render(&d);
+    builders();
+}
+
+fn builders() {
+    use rust::{ids, Applicability::*, Diagnostic, Fix};
+    let mut d = Diagnostic::new(ids::CLI_MISSING_VERB, "α");
+    let json = |d: &Diagnostic| serde_json::to_vec(d).unwrap();
+    send(14, d.id.as_bytes(), "α".as_bytes(), &json(&d));
+    let r = rust::Range::in_text("x", "1é", 1, 2);
+    let range = serde_json::to_vec(&r).unwrap();
+    let mut modify = |op: u32, field: Vec<u8>, next: fn(Diagnostic) -> Diagnostic| {
+        let before = json(&d);
+        d = next(d.clone());
+        send(op, &before, &field, &json(&d));
+    };
+    modify(30, range, |d| {
+        d.range(rust::Range::in_text("x", "1é", 1, 2))
+    });
+    modify(31, br#""a""#.to_vec(), |d| d.lost("a"));
+    modify(32, br#""b""#.to_vec(), |d| d.expected("b"));
+    modify(33, br#""c""#.to_vec(), |d| d.actual("c"));
+    modify(34, br#"{"host":"h","fact":"f"}"#.to_vec(), |d| {
+        d.host_fact("h", "f")
+    });
+    modify(
+        35,
+        serde_json::to_vec(&rust::Related {
+            range: r,
+            note: "z".into(),
+        })
+        .unwrap(),
+        |d| d.related(rust::Range::in_text("x", "1é", 1, 2), "z"),
+    );
+    let cmd = Fix::command("go", PossiblyWrong, ["a", "b"]);
+    let edit = Fix::edit("e", MachineApplicable, vec![]);
+    modify(36, serde_json::to_vec(&cmd).unwrap(), |d| {
+        d.fix(Fix::command("go", PossiblyWrong, ["a", "b"]))
+    });
+    modify(
+        37,
+        json(&Diagnostic::new(ids::CLI_MISSING_VERB, "x")),
+        |d| d.consequence(Diagnostic::new(ids::CLI_MISSING_VERB, "x")),
+    );
+    send(
+        38,
+        br#"["go","possibly-wrong"]"#,
+        br#"["a","b"]"#,
+        &serde_json::to_vec(&cmd).unwrap(),
+    );
+    send(
+        39,
+        br#"["e","machine-applicable"]"#,
+        b"[]",
+        &serde_json::to_vec(&edit).unwrap(),
+    );
+    let mut bytes = vec![];
+    part(&mut bytes, b"alias");
+    bytes.extend(b"abc");
+    let f = FileEdit {
+        file: "other".into(),
+        revision: rust::revision(b"abc"),
+        replacements: vec![],
+    };
+    let p = rust::plan_file("alias", b"abc", &[&f]).unwrap();
+    let mut out = vec![b'P'];
+    for v in [
+        p.file.as_bytes(),
+        p.before.as_bytes(),
+        p.after.as_bytes(),
+        &p.bytes,
+    ] {
+        part(&mut out, v)
+    }
+    send(13, &serde_json::to_vec(&[f]).unwrap(), &bytes, &out);
+    let files = [
+        FixtureFile {
+            path: "a",
+            bytes: b"\xff\n",
+        },
+        FixtureFile {
+            path: "z",
+            bytes: b"b",
+        },
+    ];
+    send(
+        17,
+        &pack(&files),
+        b"",
+        rust::catalog::show_files(&files).as_bytes(),
+    );
+    let sorted = pack(&files);
+    let mut reversed = files;
+    reversed.reverse();
+    send(21, &pack(&reversed), b"", &sorted);
 }

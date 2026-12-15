@@ -5,12 +5,16 @@ fn main() {
     let mut count = 0;
     let mut check = |bytes: &[u8]| {
         let expected = std::str::from_utf8(bytes).is_ok_and(exact_plan::entry_identifier);
-        cases.write_all(&(bytes.len() as u32).to_le_bytes()).unwrap();
+        cases
+            .write_all(&(bytes.len() as u32).to_le_bytes())
+            .unwrap();
         cases.write_all(bytes).unwrap();
         cases.write_all(&[expected as u8]).unwrap();
         count += 1;
     };
-    for text in ["", "a", "App-1_2", "é", "A日", "A\0", "A/B", "A.B", "@static"] {
+    for text in [
+        "", "a", "App-1_2", "é", "A日", "A\0", "A/B", "A.B", "@static",
+    ] {
         check(text.as_bytes());
     }
     for b in 0..=255 {

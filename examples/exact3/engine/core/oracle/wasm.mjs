@@ -42,3 +42,11 @@ while (pos < buf.length) {
     words += size
 }
 console.log('wasm viewport', steps, 'steps,', words, 'words')
+
+const held = fs.readFileSync('held.bin')
+const result = new DataView(k.memory.buffer)
+for (let i=0; i<held.length; i+=16) {
+    assert.equal(k.laser_core_held_bits(held.readBigUInt64LE(i), ptr), 0)
+    assert.equal(result.getBigUint64(ptr,true), held.readBigUInt64LE(i+8))
+}
+console.log('wasm held',held.length/16)

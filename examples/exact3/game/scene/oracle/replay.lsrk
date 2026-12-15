@@ -1,0 +1,9 @@
+fn gs_replay_names(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let n=data.read_u32_le(i+8)
+		let name=data.tail(i+12).take(n)
+		if gs_named(name)!=data.read_u64_le(i): return false
+		i+=12+n
+	return i==data.len

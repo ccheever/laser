@@ -6,7 +6,6 @@ g="$LANE_ROOT/laser/examples/exact3/game/core"
 out=$(mktemp -d "$TMPDIR/core.XXXXXXXX")
 echo "Results in $out"
 cd "$g"
-cat "$KPORT/compiler-pin" > "$out/compiler-pin"
 cat "$KPORT/exact3-pin" > "$out/exact3-pin"
 mapfile -t parts < base/join
 cat "${parts[@]}" oracle/base/growth.lsrk > "$out/gc.lsrk"
@@ -38,6 +37,7 @@ esac
 
 bash oracle/base/harvest.sh "$out"
 bash oracle/base/record.sh "$out"
+cat "$KPORT/compiler-pin" > "$out/compiler-pin"
 cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests}.lsrk \
     oracle/base/blocks.lsrk > "$out/tests.lsrk"
 cd "$out"

@@ -24,3 +24,17 @@ for file in ("sides.rs","snapshot.rs","revision.rs"):
     path.write_text(s.replace("Header::table_bit(", "crate::scene_runtime_mask("))
 with (root/"revision.rs").open("a") as f:
     f.write("\nfn scene_runtime_mask(table:u32) -> u64 {scene_k::ffi::scene_table_bit(table).unwrap()}\n")
+patch("walk_stub.rs","        if value.trim()",None,"""
+        let images=Role::named("image").is_some();
+        match scene_k::ffi::scene_authored(value.as_bytes(),images).unwrap() {
+            u32::MAX => {
+                let mut dst=vec![0;value.len()+64];
+                let end=scene_k::ffi::scene_role_error(value.as_bytes(),&mut dst).unwrap();
+                dst.truncate(usize::try_from(end).unwrap());
+                Err(String::from_utf8(dst).unwrap())
+            },
+            v if v==u32::MAX-1 => Ok(None),
+            n => Ok(Some(Role::of(n).unwrap())),
+        }
+    }
+}""")

@@ -1,0 +1,6 @@
+const st_live: u64=4
+const st_refreshes: u64=2
+
+pub fn st_declared(live: bool) -> u64:
+	if live: return st_live
+	return st_refreshes
