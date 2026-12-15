@@ -71,6 +71,13 @@ pub fn sets() {
         footprints::local(&fp, &all);
         fp.components.get_mut("A").unwrap().owned_slots = all.clone();
     }
+    // Equal cardinality cannot establish subset. Vary one key inside,
+    // below and above the owned range without changing the set length.
+    for reads in [["a", "a0"], ["a", "aa"], ["0", "a"], ["a", "z"]] {
+        fp.components.get_mut("A").unwrap().owned_slots = BTreeSet::from(["a".into(), "a0".into()]);
+        footprints::local(&fp, &BTreeSet::from(reads.map(String::from)));
+    }
+    fp.components.get_mut("A").unwrap().owned_slots = all.clone();
     fp.clock.writes.clear();
     footprints::frame(&fp, &PropertyKind::Clock, &slots);
     fp.clock.writes = BTreeMap::from([("a".into(), vec![])]);
