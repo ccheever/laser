@@ -106,3 +106,17 @@ defaults	invalid	mode>2	mode>3
 defaults	utf8	if not num_utf8(role)	if num_utf8(role)
 debug	control	if c==9	if c==8
 debug	hidden	scalar<32	scalar<27
+storage	rareGuard	(flags&2)!=0: return ks_build_problem	(flags&2)==0: return ks_build_problem
+storage	coldGuard	(flags&3)!=0	(flags&3)==0
+storage	separateGuard	(flags&7)!=0	(flags&7)==0
+storage	ordinary	(flags&13)==0	(flags&13)!=0
+storage	declaration	$: @Declaration	$: @Declarations
+storage	rareFields	phase==2: return ks_append	phase==12: return ks_append
+storage	coldFields	phase==5: return ks_append	phase==15: return ks_append
+storage	separateValue	if c==36: n=ks_append	if c==35: n=ks_append
+storage	scope	if mode==3 and phase!=8	if mode==3 and phase!=9
+storage	bounds	if mode>3: return -1	if mode>4: return -1
+storage	scratch	8589934592+(-2-length)	8589934592+(-3-length)
+templates	rareCopy	Arc::new(RareRows::default())	Arc::new(ColdRows::default())
+templates	coldInitial	&INITIAL_COLD	&INITIAL_RARE
+templates	ordinary	&INITIAL_ORDINARY	&INITIAL_RARE

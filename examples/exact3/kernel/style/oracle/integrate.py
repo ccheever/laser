@@ -29,7 +29,7 @@ def overlay(dest, trace):
                               else 'include!("k_build/codec_tag.rs");\ninclude!("k_build/default_input.rs");\n'+line
                               for line in kbuild.read_text().splitlines(keepends=True)))
     example = crate/"examples/generator.rs"
-    example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/'))
+    example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/').replace('include!("storage_input.inc");',''))
     lib = source/"lib.rs"
     prefix = lib.read_text().split("// A terminal host")[0]
     lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
@@ -117,10 +117,5 @@ def apply_codec(dest,adapter):
     # Keep the Rust declaration of GridSeam and the schema path constant.
     source.write_text(text[:text.index("fn emit_grid_seam")]+adapter.read_text()+
                       '\ninclude!("defaults.rs");\n')
-    for file, names in (("rare",("at","emit_rare_copy")),("cold",("emit_inherited_colors","emit_cold_copy"))):
-        path=build/(file+".rs")
-        text=path.read_text()
-        for name in names:
-            text,n=re.subn(r"(?ms)(?:^///[^\n]*\n)*^fn "+name+r"\(.*?^\}\n","",text)
-            assert n==1,name
-        path.write_text(text)
+    (build/"rare.rs").write_text(Path("oracle/adapter/storage_input.rs").read_text())
+    (build/"cold.rs").write_text(Path("oracle/adapter/storage_adapter.rs").read_text())

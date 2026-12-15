@@ -80,7 +80,7 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
-        if key in ("validate","rowcode","codec","defaults"):
+        if key in ("validate","rowcode","codec","defaults","storage"):
             tests[key] = generator_vectors(key,rows)
             continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
@@ -121,7 +121,7 @@ def replay(body, cases):
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
@@ -133,7 +133,7 @@ def replay(body, cases):
         else:
             test_body = body.replace(original,changed)
             assert test_body!=body
-        mutant.write_text(test_body+cases["defaults" if group=="debug" else group])
+        mutant.write_text(test_body+cases[{"debug":"defaults","templates":"storage"}.get(group,group)])
         result = json.loads(run(laser,"test",mutant,"--json",rejected=True))
         assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
         stage["refused"].append(group+"/"+name)
@@ -177,7 +177,7 @@ def check():
     errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
-    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults"]+landed+["lib"])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)
@@ -246,7 +246,7 @@ def check():
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["files"] = ["build/validate.rs","build/codec.rs","build/rare.rs (at and copy)","build/cold.rs (copy and inherited colors)","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["files"] = ["build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])

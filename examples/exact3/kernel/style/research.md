@@ -361,3 +361,19 @@ and in Wasm, 106 seeded changes, 153 style and 30 dependent tests.
 The generated file again matched in full. Lean approved 671 and
 retained 241 on native. The codec path header remains in the Rust
 driver. All codec methods now call K.
+
+## Storage declarations
+
+[observed] K now produces all of build/rare.rs and build/cold.rs.
+The driver lends typed values and buffers. K rejects incompatible
+storage flags, computes paths, fills the copy-on-write declarations
+and orders the initializers. Fixed Rust syntax from the two modules
+is in build_templates.lsrk. This claims the generator only. Rust
+still executes the emitted code in the overlay.
+
+[observed] The 45 storage vectors include 32 eight-row selections
+covering all styles, an empty input, three subsections and nine
+captured failures. All 2,692 vectors matched in 98 replay tests per
+arm including Wasm. All 120 mutations were detected. Native Lean
+approved 752 sites and left 266 residual checks. Both workspaces
+passed 153 style and 30 dependent tests. All 211,712 bytes matched.

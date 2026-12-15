@@ -10,6 +10,7 @@ def prepare_generator(workspace):
     shutil.copy("oracle/adapter/schema_input.rs",examples/"schema_input.inc")
     shutil.copy("oracle/adapter/codec_tag.rs",examples/"codec_tag.inc")
     shutil.copy("oracle/adapter/default_input.rs",examples/"default_input.inc")
+    shutil.copy("oracle/adapter/storage_input.rs",examples/"storage_input.inc")
     shutil.copy("oracle/generator.rs",examples)
     with (package/"Cargo.toml").open("a") as f:
         f.write('\n[dev-dependencies]\nserde = { version = "1.0", features = ["derive"] }\nserde_json = "1.0"\n')
@@ -17,7 +18,7 @@ def prepare_generator(workspace):
 
 def generator_vectors(name,rows):
     case = "validation" if name=="validate" else name
-    size = {"codec":64,"defaults":16}.get(name,8)
+    size = {"codec":64,"defaults":16,"storage":3}.get(name,8)
     text = Path("oracle/"+name+".lsrk").read_text()
     for start in range(0,len(rows),size):
         data = "".join("\\x%02x"%b for b in b"".join(rows[start:start+size]))
