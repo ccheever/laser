@@ -1,58 +1,191 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 1.335,
+      "seconds": 0.75,
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked -p exact-apple-session --example shot_vectors",
-      "seconds": 2.356,
+      "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
+      "seconds": 12.535,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
+      "seconds": 9.283,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.296,
+      "seconds": 0.259,
+      "exit": 0
+    },
+    {
+      "command": "cargo clean --offline --locked -p exact-apple-session",
+      "seconds": 0.723,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
+      "seconds": 10.583,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
+      "seconds": 8.927,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
+      "seconds": 0.817,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --json",
-      "seconds": 9.823,
+      "seconds": 10.291,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 8.61,
+      "seconds": 4.111,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.27,
+      "seconds": 0.143,
       "exit": 0
+    },
+    {
+      "command": "$LASER test faults.lsrk --json",
+      "seconds": 34.418,
+      "exit": 1
     }
   ],
   "base": "006",
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lsri_hash": "b296ef9ba5faf01fa222dbff62383df3919052a7b20a9fe3f948b02560da50a1",
-    "ir_hash": "d402f12c77ce73dfc1debd8d6cab19f14cfc6ec64b97960e20e5973f5384ebd8",
-    "lean_approved": 294
+    "lean_approved": 315
   },
-  "vectors": 234,
+  "lean": {
+    "approved": 315,
+    "residual": 463
+  },
+  "stock": 7,
+  "vectors": 246,
+  "adapted": 7,
+  "adapter_calls": {
+    "apple_snapshot_apply": 36,
+    "apple_snapshot_children": 114,
+    "apple_snapshot_extent": 138,
+    "apple_snapshot_index": 138,
+    "apple_snapshot_mask": 138,
+    "apple_snapshot_modal": 36,
+    "apple_snapshot_observe": 12,
+    "apple_snapshot_parent": 138,
+    "apple_snapshot_place": 138,
+    "apple_snapshot_presentation": 38,
+    "apple_snapshot_walk": 35
+  },
+  "bypass": {
+    "apple_snapshot_apply": "vectors",
+    "apple_snapshot_children": "vectors",
+    "apple_snapshot_extent": "vectors",
+    "apple_snapshot_index": "vectors",
+    "apple_snapshot_mask": "vectors",
+    "apple_snapshot_modal": "vectors",
+    "apple_snapshot_observe": "vectors",
+    "apple_snapshot_parent": "vectors",
+    "apple_snapshot_place": "vectors",
+    "apple_snapshot_presentation": "vectors",
+    "apple_snapshot_walk": "vectors"
+  },
   "native": {
     "ok": true,
-    "passed": 232,
+    "passed": 242,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 9804.51
+    "failures": [],
+    "elapsed_ms": 10272.822
   },
-  "wasm": 232
+  "wasm": 242,
+  "faults": {
+    "variants": [
+      [
+        "value==19: return canvas",
+        "value==19: return true",
+        209
+      ],
+      [
+        "value<=7: return true",
+        "value<=7: return false",
+        211
+      ],
+      [
+        "rows[p+5]==0: return -1",
+        "rows[p+5]==0: return 0",
+        203
+      ],
+      [
+        "if parent==0:",
+        "if parent!=0:",
+        204
+      ],
+      [
+        "if order[i]==id:",
+        "if order[i]!=id:",
+        204
+      ],
+      [
+        "if check!=0: return check",
+        "if check!=0: return 0",
+        212
+      ],
+      [
+        "roles[2*i+1]==7",
+        "roles[2*i+1]==6",
+        216
+      ],
+      [
+        "if tables[i]!=template:",
+        "if tables[i]==template:",
+        211
+      ],
+      [
+        "and (rows[at+2]&8)!=0",
+        "and (rows[at+2]&8)==0",
+        213
+      ],
+      [
+        "w=right-left",
+        "w=right+left",
+        205
+      ],
+      [
+        "h=bottom-top",
+        "h=bottom+top",
+        206
+      ],
+      [
+        "origin-0.25",
+        "origin+0.25",
+        231
+      ],
+      [
+        "x-=f32_from_bits(offsets",
+        "x+=f32_from_bits(offsets",
+        231
+      ]
+    ],
+    "refused": 13
+  }
 }

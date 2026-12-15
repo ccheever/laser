@@ -74,6 +74,13 @@ paired process in [bench-memory.txt](oracle/bench-memory.txt). Those
 figures include both implementations. They cannot isolate one call or
 predict the cursor, decoder, actual rendering or startup cost.
 
+On compiler 9d7587d8 the [new nine-pair run](oracle/bench-update4.txt)
+had medians of 2.897167 ms for K and 3.473542 ms for Rust. On the
+[same executable under time](oracle/bench-update4-memory.txt) the order
+reversed, with 2.115625 ms for K and 1.909833 ms for Rust. Maximum RSS
+was 5,603,328 bytes and peak footprint was 1,835,488 bytes for the pair.
+This variance on a shared host precludes a speedup claim.
+
 First standalone benchmark attempts exposed a release panic strategy
 mismatch and bitcode that the linker could not read. Matching panic=abort
 and thin LTO fixed the build. There is no shipping replacement claim.
@@ -135,7 +142,9 @@ with no unchecked reference or error.
 
 Update 4 had the same timeout. All four commands passed individually,
 including 22 cap regressions and a reference scan of 299 LLP documents
-and 1,840 references with zero errors and zero unchecked.
+and 1,840 references with zero errors and zero unchecked. A final
+combined `npm run check` then passed in 49.67 seconds, including
+the same 299 documents and 1,840 references.
 
 ## Final lead result
 

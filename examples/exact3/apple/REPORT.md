@@ -4,7 +4,7 @@ The lane owns ten of the 47 published Apple paths. Its seven original
 paths account for 805 Rust lines. Snapshot adds three paths and 1,619
 lines. At differential rung 2 there are three complete sources, five
 partial rows and two replayed test files. Partial rows include a test file
-with configurations still open. No row reached rung 3 or 4. The other
+with a gesture path still in Rust. No row reached rung 3 or 4. The other
 37 paths and 13,497 lines are assigned to the seven coordinated groups
 and have no coverage claim from this lane.
 
@@ -24,7 +24,9 @@ on macOS arm64. All reference sources and tests are unchanged.
   The persistent native owner driver passed 298 assertions.
 * The snapshot library also passed Lean, with 315 approved and 463
   residual sites. The expanded harness has 246 stock observations
-  and 242 test functions including the private loan checks. Four
+  and 242 test functions including the private loan checks. All ran
+  on O3, ASan/UBSan, Pilot and Wasm. Stock and adapted vectors matched.
+  Thirteen focused faults and all eleven K bypasses were rejected. Four
   archives link together. The combined smoke exercises the registry,
   accessibility and snapshot presentation. The native and admission
   profile passed all eleven snapshot-related tests unchanged and adapted.
@@ -44,10 +46,13 @@ on macOS arm64. All reference sources and tests are unchanged.
 * The original optimized selector median for one million calls was 3.575250 ms
   for K and 3.178708 ms for Rust. The registry uses 40 bytes and the
   paired process reached 5,636,096 bytes maximum RSS on a separate run.
-  The samples are noisy. No performance parity claim.
-* The combined npm check hit its 60-second limit during reference
-  validation. All four commands passed separately, including 22 regression
-  tests and 1,840 references with zero errors and zero unchecked.
+  At 9d7587d8 the medians were 2.897167 ms for K and 3.473542 ms
+  for Rust. The repeat reversed their order and reached 5,603,328 bytes
+  maximum RSS. The measurements do not establish a speedup.
+* After earlier 60-second timeouts, all four repository checks passed
+  separately and `npm run check` passed in 49.67 seconds. The gate
+  covered 22 regressions and 1,840 references with zero errors and
+  zero unchecked.
 
 ## Blockers and handoff
 

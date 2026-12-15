@@ -3,8 +3,9 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "groups": {
     "lead": {
-      "command": "-B oracle/check.py",
+      "command": "python3 -B oracle/check.py",
       "exit": 1,
+      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
       "archives": [
         "apple-check/libapple.a",
         "apple-check/libnames.a",
@@ -15,6 +16,7 @@
     "snapshot": {
       "command": "bash ./check.sh",
       "exit": 0,
+      "verified_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
       "archives": [
         "apple-snapshot/libshot.a"
       ],
@@ -92,7 +94,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 2965.945
+      "elapsed_ms": 2211.994
     },
     "wasm": 33,
     "verification": "lean4"
@@ -101,6 +103,56 @@
     "command": "cc -std=c11 -ffp-contract=off $CARGO_TARGET_DIR/apple-joined/joined.c -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libapple.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libnames.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-check/libadmit.a -Xlinker -force_load -Xlinker $CARGO_TARGET_DIR/apple-snapshot/libshot.a -o $CARGO_TARGET_DIR/apple-joined/joined",
     "archives": 4,
     "smoke": "passed"
+  },
+  "coverage": {
+    "recorded": 10,
+    "by_status": {
+      "complete": 3,
+      "partial": 5,
+      "replayed": 2
+    },
+    "by_rung": {
+      "2": 10
+    },
+    "unreported": [
+      "apple/src/gestures.rs",
+      "apple/src/mac_text.rs",
+      "apple/src/text.rs",
+      "apple/src/tier2_text.rs",
+      "apple/tests/ascii_measure.rs",
+      "apple/tests/styled.rs",
+      "apple/canvas/commands.rs",
+      "apple/canvas/min_content.rs",
+      "apple/canvas/min_content_tests.rs",
+      "apple/canvas/session.rs",
+      "apple/canvas/session_inputs_tests.rs",
+      "apple/src/app_modules.rs",
+      "apple/src/ibex_carrier.rs",
+      "apple/src/mac_calls.rs",
+      "apple/src/mac_calls/modules.rs",
+      "apple/tests/ibex_carrier.rs",
+      "apple/src/viewport.rs",
+      "apple/src/window.rs",
+      "apple/src/window/controller.rs",
+      "apple/src/window/launch.rs",
+      "apple/src/window/share.rs",
+      "apple/tests/layout_env_abi_1245.rs",
+      "apple/tests/window_abi_1212.rs",
+      "apple/src/captured_session.rs",
+      "apple/src/core_product.rs",
+      "apple/src/drive.rs",
+      "apple/src/lib.rs",
+      "apple/src/mac_markdown.rs",
+      "apple/src/native.rs",
+      "apple/src/no_std_rt.rs",
+      "apple/src/settings.rs",
+      "apple/src/settings/tests.rs",
+      "apple/src/tests.rs",
+      "apple/tests/core_product.rs",
+      "apple/tests/native.rs",
+      "apple/applier_scope.rs",
+      "apple/tests/source_contract.rs"
+    ]
   },
   "failed": [
     "lead"
