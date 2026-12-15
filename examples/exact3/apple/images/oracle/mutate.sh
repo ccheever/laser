@@ -6,12 +6,13 @@ mkdir -p "$TMPDIR"
 all=no
 if [ "$#" -eq 0 ]; then
   all=yes
-  set -- export.lsrk build.lsrk storage.lsrk scene_bridge.lsrk session.lsrk entries.lsrk entry_flow.lsrk events.lsrk admission.lsrk owner.lsrk
+  set -- export.lsrk wide.lsrk build.lsrk storage.lsrk scene_bridge.lsrk session.lsrk entries.lsrk entry_flow.lsrk events.lsrk admission.lsrk owner.lsrk
 fi
 for file in "$@"; do
   export AIM_MODE=sample
   limit=40
   if [ "$file" = build.lsrk ] || [ "$file" = export.lsrk ]; then export AIM_MODE=generation; limit=10000; fi
+  if [ "$file" = wide.lsrk ]; then export AIM_MODE=wide; fi
   if [ "$file" = owner.lsrk ]; then export AIM_MODE=owner; fi
   status=0
   case "$file" in

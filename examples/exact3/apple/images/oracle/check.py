@@ -44,10 +44,15 @@ def seed(before,after):
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
     tests=build.cases()
-    if mode!='generation': tests+=runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    if mode not in ('generation','wide'): tests+=runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    if mode!='generation': tests.append(Path('oracle/wide_cases.lsrk').read_text())
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
         n=len(dst)//2
+        if mode!='generation' and len(src)<=400 and n<=256:
+            tests.append(f"""pub fn test_aim_windows_{i}() -> bool:
+	return aim_check_wide(input: {literal(src)},error: {str(err=='1').lower()},expected: {literal(dst)})
+""")
         tests.append(f'''pub fn test_aim_exports_{i}() -> bool:
 	var buf: FixedArray[u8,{n}]=fixed_new()
 	let value=aim_exports(src: {literal(src)},edit dst: buf.as_mut_slice())
@@ -61,7 +66,7 @@ def replay():
 ''')
     program=work/'cases.lsrk'
     program.write_text(source+'\n'.join(tests))
-    if mode in ('generation','sample'):
+    if mode in ('generation','wide','sample'):
         wasm=work/'generation.wasm'
         run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
         count=int(run('node','oracle/wasm.js',wasm))
@@ -79,9 +84,10 @@ def replay():
     return dict(three_arm=passed,wasm=count)
 
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
-if mode=='generation':
+if mode in ('generation','wide'):
     source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
-if mode in ('replay','generation','sample'):
+if mode=='wide': source+=Path('wide.lsrk').read_text()+'\n'
+if mode in ('replay','generation','wide','sample'):
     replay()
     sys.exit()
 store=work/'store.lsrk'
@@ -133,7 +139,7 @@ def integrate():
     counts['runtime_calls']={config:{suite:sum(bool(calls) for calls in tests.values())
         for suite,tests in suites.items()} for config,suites in trace.items()}
     counts['entry_probe']=integration.entry_probe(run,tree,work,site,output,commands[stage])
-    counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
+    counts['bypass_refused'],counts['changed_replies']=integration.bypass(run,work,site,tree,commands[stage])
     counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
     import native_probe
@@ -161,13 +167,28 @@ if mode=='probe':
     report=native_probe.probe(run,tree,work,site,commands[stage])
     (output/'compatibility.txt').write_text(report+'\n')
     sys.exit()
+if mode=='bypass':
+    import call_trace
+    build.compare(run,work,tree)
+    call_trace.instrument(work)
+    site=integration.stage(tree,work)
+    install(site)
+    print(integration.bypass(run,work,site,tree,commands[stage]))
+    sys.exit()
 if mode=='integrate':
     build.compare(run,work,tree)
     print(integrate())
     sys.exit()
 stage='2'
 exe=work/'compare'
-run('rustc','--edition=2021','-O','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
+run('rustc','--edition=2021','-O','--cfg','aim_text_only','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
+if mode=='scale':
+    print(run(work/'owner_test','scale'))
+    print(run(exe,'scale'))
+    sys.exit()
+if mode=='differential':
+    print(run(exe,'fuzz'))
+    sys.exit()
 if mode=='bench':
     log=run(exe,'bench')
     print(log)
