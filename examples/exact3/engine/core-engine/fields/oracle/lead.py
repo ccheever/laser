@@ -37,6 +37,8 @@ code=combined.assemble(groups,order)
 os.chdir(here)
 assert all(any(p.startswith(g+'/') for p in order) for g in ['paint','fields','engine'])
 check.evidence.update(order=order,sha256=hashlib.sha256(code.encode()).hexdigest())
+check.evidence.update(compiler=os.getenv("K_PIN") or os.environ["LASER_PIN"],
+                      binary_sha256=hashlib.sha256(Path(check.laser).read_bytes()).hexdigest())
 rows=list(csv.reader(Path('oracle/vectors.tsv').open(),delimiter='\t'))
 tests=check.video_tests([r for r in rows if r[0]=='video'])
 tests+=check.site_tests.generate([r for r in rows if r[0] in ('site','sha')])
