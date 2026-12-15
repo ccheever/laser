@@ -182,3 +182,20 @@ tests called it. The new replay checks all 32 combinations of the low
 five bits and selects the two relevant bits using division. The same
 line 30 mutation failed on rerun. See oracle/failures/selection-mutant.txt
 and oracle/kmutate.tsv. No production code changed for that finding.
+
+[observed] All 21 focused tests passed on the updated adapter. Nineteen
+emitted named trace rows. The Rust motion sampler and size probe are
+the two exceptions. Their fixture inputs replay in K separately. The
+focused tests called the subtree walk 45 times, grouped body indexing
+24 times and neutral specialization 872 times. The ignored publisher
+matched 195 stock output hashes. The route dependent called the walk
+four times. It reported the same six failure names as the stock log.
+The pixel suite produced no trace entries and is not dispatch evidence.
+
+[observed] One browser fixture embeds a second Rust test report in
+its failure text. The inventory now takes only the outer status lines
+for names, just as it takes the final per-target summary for counts.
+The nested output is preserved in the failure log. The separate missing
+parser import reproduces under Bun from the unmodified stock web
+directory. This is an import control only, not a repeat of every
+fixture publication on stock.
