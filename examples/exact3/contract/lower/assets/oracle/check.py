@@ -53,7 +53,8 @@ def replay(raw):
             }[tag]
             if tag=="wav": a[-1]=lit(a[-1].encode().hex())
             args=[lit(x) if i in binary else x for i,x in enumerate(a)]
-        call=', '.join(f'{k}: {v}' for k,v in zip(labels.split(),args,strict=True))
+        assert len(labels.split())==len(args)
+        call=', '.join(f'{k}: {v}' for k,v in zip(labels.split(),args))
         cases[tag].append('  if not cl_assets_'+tag+'('+call+'): return false\n')
     body=(oracle/"replay.lsrk").read_text()
     for tag,group in cases.items():
