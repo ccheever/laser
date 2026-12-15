@@ -184,3 +184,78 @@ fn seeded() {
         }
     }
 }
+
+// After a Busy write, spend the eight-read allowance, pay for its
+// retry and query the debt again. Only debt 1 renews the allowance.
+#[test]
+fn zz_paid_retry() {
+    struct Retry {
+        busy: bool,
+        debt: u32,
+        after: u32,
+    }
+    impl Store for Retry {
+        type Reply = u32;
+        fn read(&mut self, _: &[u8]) -> u32 {
+            99
+        }
+        fn debt(&self, _: usize) -> u32 {
+            self.debt
+        }
+        fn barrier(&mut self, _: &[u8]) -> Result<u32, u32> {
+            unreachable!()
+        }
+        fn apply(&mut self, _: &[u8], light: bool) -> Applied<u32> {
+            assert!(!light);
+            if self.busy {
+                self.busy = false;
+                self.debt = 1;
+                return Applied::Busy(0);
+            }
+            Applied::Answer {
+                reply: 42,
+                packet: None,
+            }
+        }
+        fn maintain(&mut self) -> Option<bool> {
+            self.debt = self.after;
+            Some(false)
+        }
+        fn reclaim(&mut self) -> Option<bool> {
+            None
+        }
+    }
+    for after in [0, 1, 2, u32::MAX] {
+        let mut store = Retry {
+            busy: true,
+            debt: 0,
+            after,
+        };
+        let mut q = Queue::default();
+        q.push(Request {
+            kind: Kind::Apply,
+            ticket: 42,
+            bytes: vec![],
+        });
+        assert!(matches!(q.step(&mut store), Step::Progress));
+        store.debt = 0;
+        for ticket in 1..=9 {
+            q.push(Request {
+                kind: Kind::Read,
+                ticket,
+                bytes: vec![],
+            });
+        }
+        for ticket in 1..=8 {
+            assert!(matches!(q.step(&mut store),Step::Reply(t,99) if t==ticket));
+        }
+        assert!(matches!(q.step(&mut store), Step::Progress));
+        store.debt = 0;
+        let next = q.step(&mut store);
+        if after == 1 {
+            assert!(matches!(next, Step::Reply(9, 99)));
+        } else {
+            assert!(matches!(next, Step::Reply(42, 42)));
+        }
+    }
+}

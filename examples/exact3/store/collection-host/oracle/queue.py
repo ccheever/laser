@@ -13,7 +13,7 @@ def harvest(d, run, rustc, host, env, root):
     env["TRACE"] = str(d/"trace")
     run(*rustc, "--test", "oracle/trace.rs", *host, "-o", d/"trace_test")
     log = run(d/"trace_test","--test-threads=1")
-    assert "11 passed" in log
+    assert "12 passed" in log
     vectors=[]
     for row in (d/"trace").read_text().splitlines():
         if row=="new":
@@ -55,6 +55,8 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
     src.write_text(queue_test(code,vectors))
     print(run(laser,"test",src),flush=True)
     seeds=[
+        ("debt==1 or (retries and s.paid==0)","debt==1 or retries",19),
+        ("if value==1: s.run=0","if value!=0: s.run=0",21),
         ("ch_words(words)>=limit","ch_words(words)>limit",0),
         ("s.closing or not waiting or s.run<8","false",7),
         ("s.paid!=0","s.paid==4294967295",5),
