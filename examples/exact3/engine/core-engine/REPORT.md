@@ -1182,3 +1182,22 @@ It supplies no complete mutation count. The new whole check started
 at 55533a27d6 and the engine check at c391f1fedd. The merge at
 b6a8643bd7 changed no core-engine sources. Two older base files
 remain in group directories. See LEAD-NOTES.md.
+
+The joined run at 6cb195ec9 exited 1 at the final pin check
+with the same 91ed8193 to 335a4d45 change. Its results cannot be
+used as single-compiler evidence.
+
+## Stacking workspace after 46dfc41a66
+
+The first approach failed with LSR0107 on Arena[u32].as_mut_slice.
+See BLOCKERS.md. The new path uses the mutable child loan instead.
+The first combined tree test passed 77 native cases but the Wasm
+build failed with `Lean cutpoint check failed` in ce_test_tree
+(1,175 of 1,541 sites certified). I split the replay comparisons
+into ce_test_slots and ce_test_ranks, keeping all assertions.
+
+The revised probe passed all 77 tests on each native arm and Wasm,
+rejecting all five new targeted changes. The paint archive and
+Wasm build each have 693 approvals and 428 residual checks at
+335a4d45. See oracle/stack-owned.json. The earlier full run is
+testing the group checks. A separate join covers ce_stack_export.

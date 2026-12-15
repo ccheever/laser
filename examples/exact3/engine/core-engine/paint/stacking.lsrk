@@ -94,7 +94,32 @@ fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit fla
 	if room==18446744073709551615: return SC_NONE
 	let width=as_u32(room)
 	if flags.len<width or mask.len<width or dst.len<as_u32(room>>32): return SC_NONE
+	return ce_stack_project(edit rows:,nodes:,children:,edit flags:,edit mask:,edit dst:)
+
+// The session supplies the candidate and the output loan. The sibling
+// workspace lives only for this publication, including every early exit.
+@export_abi
+fn ce_stack_export(edit rows: Slice[u64], nodes: Slice[u32], edit children: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not ce_stacking_valid(rows): return SC_NONE
+	let need=ce_stack_room(nodes:,total:children.len)
+	if need==18446744073709551615 or dst.len<as_u32(need>>32): return SC_NONE
+	let widest=as_u32(need)
+	var mask: Arena[u8]=arena_new(widest)
+	for i in 0..<widest:
+		if not mask.push(0): return SC_NONE
+	return ce_stack_project(edit rows:,nodes:,children:nodes.take(0),edit flags:children,edit mask:mask.as_mut_slice(),edit dst:)
+
+// Both entry points have checked all offsets and the three capacities.
+// With no separate child slice the mutable child IDs double as flags.
+// The unused suffix of dst holds one triple per remaining child. Stage
+// IDs and z there, then compact left as each sibling group is resolved.
+// Restore the child IDs on success. Discard all loans on failure.
+fn ce_stack_project(edit rows: Slice[u64], nodes, children: Slice[u32], edit flags: Slice[u32], edit mask: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let reuse=children.len==0
 	var end=children.len
+	if reuse and nodes.len!=0: end=nodes[nodes.len-1]
 	var count: u32=0
 	var cursor=nodes.len
 	while cursor>0:
@@ -103,17 +128,25 @@ fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit fla
 		if cursor!=0: start=nodes[cursor-1]
 		if start==end: continue
 		let n=end-start
+		var offset: u32=0
+		if reuse: offset=start
+		let first=count
 		for i in 0..<n:
-			let bits=ce_stack_get(rows:,id:as_u64(children[start+i]))
+			var node: u32=0
+			if reuse: node=flags[start+i]
+			else: node=children[start+i]
+			let bits=ce_stack_get(rows:,id:as_u64(node))
 			if bits==18446744073709551615: return SC_NONE
-			flags[i]=as_u32(bits>>32)
-		if not sc_decide(children:flags.take(n),edit dst:mask.take_mut(n)): return SC_NONE
+			dst[3*(first+i)]=as_u64(node)
+			dst[3*(first+i)+1]=bits
+			flags[offset+i]=as_u32(bits>>32)
+		if not sc_decide(children:flags.tail(offset).take(n),edit dst:mask.take_mut(n)): return SC_NONE
 		var exports: u32=0
 		for i in 0..<n:
-			let id=as_u64(children[start+i])
-			let bits=ce_stack_get(rows:,id:)
-			let z=as_i32(as_u32(bits))
-			let child=flags[i]|(as_u32(mask[i])<<4)
+			let id=dst[3*(first+i)]
+			let z=as_i32(as_u32(dst[3*(first+i)+1]))
+			let child=flags[offset+i]|(as_u32(mask[i])<<4)
+			if reuse: flags[start+i]=as_u32(id)
 			let rank=sc_rank(flags:child,z:)
 			if rank!=0 or (child&20)!=0:
 				dst[3*count]=id

@@ -124,6 +124,11 @@ def cases(kind, *row):
 
 def mutants():
     changes = [
+        ('child restoration', 'if reuse: flags[start+i]=as_u32(id)', 'if reuse: flags[start+i]=0'),
+        ('staged position', 'if reuse: offset=start', 'if reuse: offset=0'),
+        ('owned candidate', 'if not ce_stacking_valid(rows): return SC_NONE\n\tlet need=', 'if ce_stacking_valid(rows): return SC_NONE\n\tlet need='),
+        ('owned output', 'dst.len<as_u32(need>>32)', 'dst.len<=as_u32(need>>32)'),
+        ('owned mask', 'if not mask.push(0): return SC_NONE', 'if mask.push(0): return SC_NONE'),
         ('stack allocation', 'as_u64(total*3)<<32', 'as_u64(total*2)<<32'),
         ('stack width', 'width=end-prior', 'width=end'),
         ('offset order', 'if end<prior: return 18446744073709551615', 'if end<=prior: return 18446744073709551615'),
