@@ -66,7 +66,7 @@ It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
 the two Cargo suites against both the stock and adapted workspace.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
-Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv)
+Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv), [editing](editing/coverage.csv)
 and [sources](sources/coverage.csv). The [archive](archive/coverage.csv)
 and [waits](waits/coverage.csv) groups also have implementations.
 The [carriers](carriers/coverage.csv) row is interface-only. No credit accrues from
@@ -86,7 +86,8 @@ passing a Rust test that uses another group's original implementation.
 
 The [checks interface](checks/README.md) describes the assertion packets
 and fault tables. The [sources interface](sources/README.md) describes
-the snapshot index, storage retries and selection movement.
+the snapshot index, storage retries and selection movement. The
+[editing interface](editing/README.md) covers the candidate and writer.
 
 ## Physical lines
 
@@ -100,5 +101,6 @@ excluded.
 | lead | 308 | 0 | 0 | 552 | 0 | 0 |
 | checks | 680 | 932 | 472 | 495 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
+| editing | 0 | 0 | 0 | 0 | 0 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.

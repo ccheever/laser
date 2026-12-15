@@ -169,9 +169,10 @@
       "lines": 1554
     },
     "editing": {
-      "state": "open",
+      "state": "lead",
       "files": 4,
-      "lines": 3111
+      "lines": 3111,
+      "pending": "interface only, no K source or check.sh"
     },
     "selection": {
       "state": "open",

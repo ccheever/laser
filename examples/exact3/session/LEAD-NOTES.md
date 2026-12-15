@@ -2,7 +2,7 @@
 
 ## All groups
 
-The published path sets are fixed. The lead owns checks and sources.
+The published path sets are fixed. The lead owns checks, sources and editing.
 There are no shared type changes. All 49 descriptors can be imported
 from a single types.lsrk and passed and returned across modules on
 compiler 9d7587d8. Follow [the recipe](PLAN.md) for private helpers and

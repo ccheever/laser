@@ -33,10 +33,10 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The 16 open rows in GROUPS.tsv are reserved for the coordinator's
+The 15 open rows in GROUPS.tsv are reserved for the coordinator's
 writers. At 49a000de2 archive still needs its wire and host integration,
 waits has only a presentation slice, and carriers has an interface only.
-The other 13 directories are absent. The lead retains checks and sources.
+The other 12 directories are absent. The lead retains checks, sources and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than

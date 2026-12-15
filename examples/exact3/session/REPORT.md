@@ -1,9 +1,9 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks and sources. At coordinator tip 49a000de2, archive
+The lead owns checks, sources and editing. At coordinator tip 49a000de2, archive
 and waits have K implementations. Carriers has an interface and no
-executable slice yet. Thirteen groups have no published directory.
+executable slice yet. Twelve groups have no published directory.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
