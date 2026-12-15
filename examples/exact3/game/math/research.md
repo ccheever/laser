@@ -58,3 +58,14 @@ end offset without publishing a partial value. Native comparisons cover
 4 schemas and 20,480 full or short windows including retries. The ABI
 assertion and Rust driver both check the 40-byte pose. This does not
 test the general data crate or schema evolution.
+
+[observed] After coordination merged ede7efbc the game-data lane had
+published the required UTF-8 validator, FNV-1a and raw floating codec.
+vendor/game-data/SNAPSHOT identifies the unmodified files. The local
+data.lsrk now owns only math-specific glue, shapes and publication.
+The compiler pin is unchanged. A nonliteral eq_at needle silently
+became zero bytes in generated C, so shader lookup now compares each
+byte directly (lane BLOCKERS.md). Splitting indentation into a helper
+resolved `wasm32 Lean certify gate failed (30/104 sites Lean-certified)`.
+The generated mix and pose functions and the doc example pass with
+byte-identical WGSL on the fixture run.

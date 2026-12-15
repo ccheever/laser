@@ -17,12 +17,11 @@ def replay():
     sys.path.insert(0,str(root/'tests'))
     from blocks import advance
     body = Path('suite.lsrk').read_text()
-    for name in ('small','pairs'):
+    for name in ('small','pairs','shader'):
         data=Path(name+'.bin').read_bytes()
         body+=f'\npub fn test_gm_fixture_{name}() -> bool:\n\treturn gm_replay_{name}({literal(data)})\n'
-    run('fixtures',body)
-    body=Path('suite.lsrk').read_text()
-    checks = 0
+    checks=run('fixtures',body)
+    body=Path('suite.lsrk').read_text().replace('pub fn test_gm_', 'fn gm_already_checked_')
     for name, edges, count, stride, block, initial, draws in [
             ('norm',1314,1000000,36,2000,0x1932ac57,4),
             ('roots',18,1000000,4,10000,0x71932ac5,1),
@@ -50,7 +49,7 @@ def replay():
             tests.append(f'pub fn test_gm_packet_{j}() -> bool:\n\treturn gm_replay_cases({chunk})\n')
         checks+=run('replay',body+''.join(tests))
     print('All vectors replayed',flush=True)
-    Path('replay.count').write_text(str(checks+2))
+    Path('replay.count').write_text(str(checks))
 
 if __name__=='__main__':
     replay()

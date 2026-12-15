@@ -70,5 +70,18 @@ fn main(){
     let mut shader=file("shader");
     shader.write_all(m::mix::TEXT.as_bytes()).unwrap();
     shader.write_all(m::mix::pose::TEXT.as_bytes()).unwrap();
+    shader.write_all(ramp::TEXT.as_bytes()).unwrap();
+    words(&mut shader,&[ramp::ramp_height(2.0,0.25)]);
     println!("Rust fixture vectors written");
+}
+
+mod ramp {
+    exact_game_math::shader_fns! {
+        fn ramp_height(rise: f32, x: f32) -> f32 {
+            if x <= 0.0f32 {
+                return 0.0f32;
+            }
+            return rise * min(x, 1.0f32);
+        }
+    }
 }

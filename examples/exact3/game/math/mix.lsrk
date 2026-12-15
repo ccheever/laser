@@ -1,41 +1,18 @@
+// The gm_exact_* functions are generated in K from shaders/*.def.
 pub fn gm_lerp(a, b, t: f32) -> f32:
-	facets no_gc
-	certify no_alloc, no_trap
-	let zero: f32=0.0
-	let one: f32=1.0
-	if t==zero: return a
-	if t==one: return b
-	let far: f32=1.0e38
-	if a<=-far or a>=far or b<=-far or b>=far:
-		let half: f32=0.5
-		let two: f32=2.0
-		let low=a*half
-		return (low+(b*half-low)*t)*two
-	return a+(b-a)*t
+	return gm_exact_lerp(a:, b:, t:)
 
 pub fn gm_weight(t: f32) -> u32:
-	let zero: f32=0.0
-	let one: f32=1.0
-	if t>=one: return 256
-	if not (t>zero): return 0
-	let full: f32=256.0
-	let half: f32=0.5
-	return as_u32(f64_to_i32_sat(f32_to_f64(t*full+half)))
+	return gm_exact_colour_weight(t)
 
 pub fn gm_colour_channel(a, b, w: u32) -> u32:
-	return (a*(as_u32(256)-w)+b*w+128)>>8
+	return gm_exact_colour_channel(a:, b:, w:)
 
 pub fn gm_channel(a, b: u8, t: f32) -> u8:
 	return as_u8(gm_colour_channel(a: as_u32(a), b: as_u32(b), w: gm_weight(t)))
 
 pub fn gm_colour(a, b: u32, t: f32) -> u32:
-	let w=gm_weight(t)
-	var result: u32=0
-	for i in 0..<4:
-		let k=i*%8
-		let c=gm_colour_channel(a: (a>>k)&255, b: (b>>k)&255, w:)
-		result=result|(c<<k)
-	return result
+	return gm_exact_colour(a:, b:, t:)
 
 pub fn gm_pose_mix(a, b, t: f32) -> f32:
-	return gm_lerp(a:, b:, t:)
+	return gm_exact_pose_mix(a:, b:, t:)

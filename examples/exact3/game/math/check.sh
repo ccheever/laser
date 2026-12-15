@@ -4,11 +4,7 @@ set -euo pipefail
 export O="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch/" PYTHONDONTWRITEBYTECODE=1
 here="$LANE_ROOT/laser/examples/exact3/game/math"
 source "$here/oracle/prepare.sh"
-cd "$here"
-cat types.lsrk turn.lsrk scalar.lsrk power.lsrk mix.lsrk vector.lsrk array.lsrk data.lsrk shader_fns.lsrk > "$O/core.lsrk"
-cat "$O/core.lsrk" oracle/probe.lsrk > "$O/math.lsrk"
-cat "$O/math.lsrk" tests/{lib,ends,bits}.lsrk oracle/{replay,small}.lsrk > "$O/suite.lsrk"
-cd "$O"
+source "$here/oracle/build.sh"
 python3 "$here/oracle/replay.py" | tee replay.log
 for target in native64 wasm32; do
     "$LASER" verify math.lsrk --lean --target="$target" --json > "$target.json"
