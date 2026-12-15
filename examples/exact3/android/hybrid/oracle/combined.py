@@ -99,7 +99,9 @@ def probe():
             (folder / entry).write_text("\n".join(
                 line for f in ("types.lsrk", "reader.lsrk", "probe.lsrk")
                 for line in (folder / f).read_text().splitlines() if not line.startswith("from ")))
+        commands = []
         def run(*cmd):
+            commands.append(" ".join(["$LASER", *cmd]))
             print("+", kind, *cmd, flush=True)
             out = subprocess.check_output([LASER, *cmd], cwd=folder, text=True)
             print(out, flush=True)
@@ -110,7 +112,7 @@ def probe():
         for extra in (["--static-lib", "libprobe.a", "--emit-abi", "abi"],
                       ["--target=wasm32", "-o", "probe.wasm"]):
             run("build", entry, "--release", "--lean", *extra)
-        result[kind] = dict(tests=passed, imports=kind=="record", names=names,
+        result[kind] = dict(tests=passed, imports=kind=="record", names=names, commands=commands,
                             targets=["native","wasm32"])
     return result
 
@@ -152,6 +154,8 @@ def main():
         else:
             cwd = group_copy(group)
             cmd = ["bash", "./check.sh"]
+            if mode == "audit" and group == "navigation":
+                cmd.append("audit")
         print("+", group, *cmd, flush=True)
         if group != "lead":
             (cwd / "evidence.json").unlink(missing_ok=True)
@@ -170,6 +174,14 @@ def main():
             if group == "navigation":
                 # Both the field and navigation groups belong to this lead.
                 shutil.copyfile(path, ROOT / group / "evidence.json")
+                if not info["checks"]["lead"]["exit"]:
+                    program = ROOT / group / "oracle/wasm.js"
+                    vectors = program.with_name("vectors.txt")
+                    cmd = ["node", program, WORK / "fields.wasm", vectors]
+                    count = int(subprocess.check_output(cmd, text=True))
+                    assert count == evidence["vectors"]
+                    report.update(joined_wasm=count, joined_command=(
+                        "node navigation/oracle/wasm.js $WORK/fields.wasm navigation/oracle/vectors.txt"))
                 report.update(vectors=evidence["vectors"], wasm=evidence["wasm"],
                               native=evidence["native"], faults=len(evidence["faults"]))
     if failures:

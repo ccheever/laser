@@ -69,3 +69,25 @@ The initial four-row timing run used a generated ABI. For nine pairs of
 output array. Rust produces an owned vector on every decode. This
 difference in ownership matters and the isolated result gives no
 whole-session performance guarantee. See [samples](oracle/bench.tsv).
+
+## Selection and column mask regression cases
+
+After adding the visit index, another 64-edit projection sample
+refused 59 edits. One case used 256 as an invalid presentation. Its
+bit shifted exactly into the selection flag, so the wrong result was
+indistinguishable from the expected one. The conversion test now uses
+512 for presentation and 256 for column. In the Rust corpus, discarded
+and placeholder siblings with positive widths cannot hide another row.
+Only column numbers below eight participate in the hidden mask. Three
+additional cases distinguish unselected, zero node and outgoing node
+from an eligible incoming row. Each of the five individual edits now
+fails the navigation replay.
+
+The two configurations add twenty incoming calls to the 566 above.
+All 586 calls also matched when run directly on the joined Wasm graph.
+Native capture passed 67 tests with one JVM case ignored. The alternate
+secondary-tab root and portable selection runs each passed one test.
+The JVM and structural checks in predictive_back and the tab_bar
+session tests remain outside complete per-file replay. The incoming
+and tab_back files each have one test. Their direct calls are recorded
+and the latter runs with the feature both off and on.

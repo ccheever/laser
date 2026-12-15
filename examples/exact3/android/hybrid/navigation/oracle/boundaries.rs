@@ -199,4 +199,41 @@ fn nav_extra_boundaries() {
     };
     mark_back_incoming(&mut [base, replacement, top], &[4], &[], false);
     mark_back_incoming(&mut [replacement, base, top], &[4], &[], false);
+
+    // A discarded or placeholder sibling cannot turn a zero-width row
+    // into the hidden half of a split.
+    for visit in [2, (1 << 63) | 2] {
+        let sibling = EntryDeltaRow {
+            visit,
+            node_id: 6,
+            column: 1,
+            col_w: 400.0,
+            ..base
+        };
+        mark_back_incoming(&mut [base, sibling, top], &[4, 2], &[], false);
+        mark_back_incoming(&mut [base, sibling, top], &[4], &[], false);
+    }
+    for column in [7, 8, 255] {
+        let candidate = EntryDeltaRow { column, ..base };
+        let rect = ColumnRect {
+            column,
+            x_px: 0,
+            width_px: 0,
+            visible: false,
+        };
+        mark_back_incoming(&mut [candidate, top], &[4], &[rect], false);
+    }
+    for candidate in [
+        EntryDeltaRow {
+            selected: false,
+            ..base
+        },
+        EntryDeltaRow { node_id: 0, ..base },
+        EntryDeltaRow {
+            node_id: top.node_id,
+            ..base
+        },
+    ] {
+        mark_back_incoming(&mut [candidate, top], &[4], &[], false);
+    }
 }

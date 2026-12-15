@@ -132,6 +132,6 @@ pub fn test_ah_nav_narrowing() -> bool:
 	raw[5]=2
 	raw[6]=11
 	raw[7]=as_u64(256)<<32
-	raw[8]=as_u64(256)<<32
+	raw[8]=as_u64(512)<<32
 	let n=ah_entries_delta_extract_entries_with(raw: raw.as_slice(), cols: cols.as_slice(), native: true, ranged: false, first: 0, end: 0, has_top: false, top: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return n==2 and dst[4]==0x1ffff and dst[9]==0x10000
