@@ -148,3 +148,22 @@ registration pool and generation checks are local K work. No Rust
 source generator is required by the production build. Native record
 imports in dc92ac9b still exclude booleans, nested record fields and
 record-valued calls. The full join uses the lead's frozen types once.
+
+## Verification
+
+The standalone library has 494 Lean-approved sites and 369 residual
+sites on each target. The combined core build joined 31 sources and
+reported 879 approved and 663 residual per target. The Rust fixture
+harvest passed 18 tests with one upstream ignore. All 142 Rust vectors
+and seven private probes passed on optimized native, ASan/UBSan, Pilot
+and Wasm. Core passed 887 tests with 19 upstream ignores. Drift passed
+16 with none ignored. The overlay leaves the original SHARED_IDS
+constant unused because the K layout comparison computes the same ids.
+
+The first repository check passed but npm's automatic update notifier
+made an unintended GET for npm's version metadata. No installation was
+performed. Use npm_config_offline=true and npm_config_update_notifier=false
+for the repository check in this environment.
+
+The final mutation run refused 120 of 120 substitutions. Every named
+test returned false in all three engines. No failed build counted.
