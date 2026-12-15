@@ -202,3 +202,16 @@ The compiler rejected a helper returning a subslice, then rejected project
 on the parameter. Inlining two simple window expressions avoided that
 interface. Splitting default generation out of the iterative traversal
 resolved a Lean cutpoint failure.
+
+## Serialization
+
+Compared document and inline formatting of Value trees with the pinned
+crate. The render differential uses all readable valid fixtures, boundaries,
+tree files and a million generated documents. It compares exact bytes even
+for unsupported top-level arrays and scalars. The K emitter distinguishes
+array-of-table sections from mixed arrays, preserves datetime precision
+and chooses literal or escaped delimiters from each string. Generic
+Serialize implementations still require a mapping to a Value tree.
+
+The import smoke test found that project is a reserved module name.
+Changing the filename to projection.lsrk made both import cases pass.

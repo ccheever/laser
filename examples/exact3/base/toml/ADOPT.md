@@ -24,7 +24,7 @@ See [the event contract](README.md) for sizing, failure and schema projection.
 ## Typed consumers
 
 Use the sorted reader followed by `base_toml_project`. Select the
-descriptor with the following schema number. The K table in project.lsrk
+descriptor with the following schema number. The K table in projection.lsrk
 is static and the oracle checks it against the pinned field declarations.
 
 | Number | Rust shape |
@@ -49,3 +49,12 @@ the child count at 4. Word 6 identifies the source row or u32::MAX for a
 default. Words 7 through 9 are private. All byte ranges refer to dst.
 The compiler-generated Rust bindings only lend buffers. The Rust derives
 under oracle are differential references, never production adapters.
+
+## Formatting
+
+Call `base_toml_render(events, text, node, document, edit dst)` on
+a sorted tape. Use true for toml::to_string and false for Value display.
+The signed return is the byte count, negative for refusal text. Empty
+documents need zero bytes. Pass an empty slice to size the output or
+retry with the absolute count when the buffer is short. Discard partial
+writes. Keep encoded output below 4 GiB.
