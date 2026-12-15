@@ -1,0 +1,109 @@
+record BasePair:
+	first: u64
+	second: u64
+
+@export_abi
+pub fn base_bytes(src: Slice[u8], ops: Slice[u64], edit dst: Slice[u8], edit trace: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if trace.len<ops.len: return -1
+	let cap=dst.len/1
+	let count=src.len/1
+	var v: Arena[u8]=arena_new(0)
+	for i in 0..<ops.len:
+		let at=as_u32(ops[i])
+		let n=as_u32(ops[i]>>32)
+		let mark=v.len
+		var status: u64=0
+		if n==0:
+			while v.len>at:
+				v.pop()
+		else:
+			if n==0xffffffff:
+				if mark==0:
+					status=1
+				else:
+					v.pop()
+			else:
+				if at>count or n>count-at:
+					status=2
+				else:
+					if n>cap-mark:
+						status=3
+					else:
+						for j in 0..<n:
+							let k=at+j
+							let item=src[k]
+							if not v.push(item):
+								// A failed extension never publishes a partial tail.
+								while v.len>mark:
+									v.pop()
+								status=4
+								break
+		trace[i]=(status<<32)|as_u64(v.len)
+	let size=v.len
+	for i in 0..<size:
+		dst[i]=v.at(i)
+	return as_i64(size)
+
+@export_abi
+pub fn base_records(src: Slice[u64], ops: Slice[u64], edit dst: Slice[u64], edit trace: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if trace.len<ops.len: return -1
+	let cap=dst.len/2
+	let count=src.len/2
+	var v: Arena[BasePair]=arena_new(0)
+	for i in 0..<ops.len:
+		let at=as_u32(ops[i])
+		let n=as_u32(ops[i]>>32)
+		let mark=v.len
+		var status: u64=0
+		if n==0:
+			while v.len>at:
+				v.pop()
+		else:
+			if n==0xffffffff:
+				if mark==0:
+					status=1
+				else:
+					v.pop()
+			else:
+				if at>count or n>count-at:
+					status=2
+				else:
+					if n>cap-mark:
+						status=3
+					else:
+						for j in 0..<n:
+							let k=at+j
+							let item=BasePair(first: src[k*2], second: src[k*2+1])
+							if not v.push(item):
+								// A failed extension never publishes a partial tail.
+								while v.len>mark:
+									v.pop()
+								status=4
+								break
+		trace[i]=(status<<32)|as_u64(v.len)
+	let size=v.len
+	for i in 0..<size:
+		let pair=v.at(i)
+		dst[i*2]=pair.first
+		dst[i*2+1]=pair.second
+	return as_i64(size)
+
+@export_abi
+pub fn test_base_vector() -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u64, 4]=fixed_new()
+	ops[0]=0x200000000
+	ops[1]=0x100000000
+	ops[2]=0xffffffff00000000
+	ops[3]=0x100000002
+	var trace: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let n=base_bytes(src: b"abc", ops: ops.as_slice(), edit dst: dst.as_mut_slice(), edit trace: trace.as_mut_slice())
+	if n!=2 or trace[1]!=0x300000002 or trace[2]!=1 or dst[1]!=99: return false
+	var src: FixedArray[u64, 6]=fixed_new()
+	src[5]=7
+	var pairs: FixedArray[u64, 4]=fixed_new()
+	let m=base_records(src: src.as_slice(), ops: ops.as_slice(), edit dst: pairs.as_mut_slice(), edit trace: trace.as_mut_slice())
+	return m==2 and trace[1]==0x300000002 and pairs[3]==7

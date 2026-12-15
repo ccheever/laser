@@ -1,0 +1,32 @@
+# Grants port observations
+
+The service grammar has 15 direct cases. Removing its alphabetic requirement
+failed test_gr_service_type in all three arms. Lean approved 16/16 sites.
+The first link failed with ld64.lld "unknown target arm64e.x1-macos" on
+the default SDK. The installed 26.5 SDK works. Apple ar rejected rcsD,
+so the harness compiles the generated C directly. Running rustc outside
+the reference checkout selected 1.94 instead of 1.100.1 (E0514).
+Use the reference toolchain and disable Cargo cross-crate LTO for a
+separately linked oracle. No checks or K runtime guards are disabled.
+
+Direct rustc linking then returned E0463. Cargo now links the locked
+test-only manifest against generated bindings. All 4,096 seeded cases matched.
+
+Local classifiers matched 4,096 generated hosts in both modes and the
+metadata predicate. The strict address parser uses eight stack words.
+The common byte routines in text.lsrk handle UTF-8 and Rust whitespace
+locally. No persistent arena is needed to classify a host.
+
+SHA-256 matches for lengths 0 through 1024. The K stream uses 104 bytes
+and copies by value. Direct tests include the 17-byte update sequence.
+Lean approved 258/332 cumulative sites at this step.
+
+2,048 seeded spellings matched Rust including normalization, refusal class, prefix lengths and display. The output doubles as the Windows component stack. Short buffers discard the entire private job. Arena.as_slice is unavailable (lane BLOCKERS.md).
+
+Process queries keep original byte offsets. Repeated indexed access rescans
+the input. All 512 ten-line specs agreed on order, adjacent deduplication,
+first matching program, conflicts and diagnostic strings.
+
+Presence uses ordered nibbles and one policy byte. 2,048 sequences matched
+the reference including exact diagnostic text. The K line parser shares
+the single-word transition with policy JSON to preserve token boundaries.
