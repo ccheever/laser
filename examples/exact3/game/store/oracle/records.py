@@ -45,7 +45,7 @@ def exercise(work, run):
     accepted = stage(folder)
     refused = {}
     calls = []
-    imports = []
+    imports, ops, entries = [], [], []
     provider = folder/'trial.lsrk'
     client = folder/'consumer.lsrk'
     for name, (decl, fields, plain) in records.items():
@@ -67,11 +67,40 @@ def exercise(work, run):
         client.write_text(line+call)
         run(laser, 'check', client)
         calls.append(call)
-    client.write_text(''.join(imports)+'\n'+'\n'.join(calls))
+        ops.append(f'pub fn gs_pair_{name}(x: {name}) -> {name}:\n\treturn x\n')
+        entries.append(f'from "ops.lsrk" import gs_pair_{name}\n')
+    (folder/'ops.lsrk').write_text(''.join(imports)+'\n'+'\n'.join(ops))
+    crossed = []
+    assert len(accepted) == len(calls)
+    for name, call in zip(accepted, calls):
+        init, check = call.split('\treturn ')
+        crossed.append('@export_abi\n'+init.replace('let v=', 'let a=')
+                       + f'\tlet v=gs_pair_{name}(x: a)\n\treturn '+check)
+    client.write_text(''.join(imports+entries)+'\n'+'\n'.join(crossed))
     verdict = json.loads(run(laser, 'test', client, '--json'))
     assert verdict['ok'] and verdict['passed'] == len(accepted), verdict
+    module = folder/'cross.wasm'
+    run(laser, 'build', client, '--target=wasm32', '--release', '--lean', '-o', module)
+    count = int(run('node', 'oracle/wasm.js', module))
+    assert count == verdict['passed']
     return dict(records=len(records), qualified=accepted, refused=refused,
-                tests=verdict['passed'], arms=verdict['arms'])
+                tests=verdict['passed'], arms=verdict['arms'], wasm_tests=count)
+
+
+
+def replay_graph(folder, suite):
+    # The native ABI still needs the exported entry points on its root.
+    # A K replay can import both of these record-valued calls directly.
+    names = stage(folder, suite)
+    root = folder/suite.name
+    text = root.read_text()
+    unit = Path('base/present_work.lsrk').read_text()
+    assert text.count(unit) == 1
+    (folder/'present_work.lsrk').write_text('from "fields.lsrk" import GsPresentWork\n'+unit)
+    imports = ''.join('from "present_work.lsrk" import gs_present_work_'+method+'\n'
+                      for method in ('default', 'equal'))
+    root.write_text(imports+text.replace(unit, ''))
+    return names
 
 
 if __name__ == '__main__':

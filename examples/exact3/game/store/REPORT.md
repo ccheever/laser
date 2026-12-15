@@ -60,7 +60,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
 * The adjacent game/data port is partial. All seven K files were copied unchanged. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
-* Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
+* Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
 Use PLAN.md for writer boundaries, README.md for the public interface, coverage.csv for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.
 

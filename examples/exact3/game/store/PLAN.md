@@ -10,7 +10,7 @@ The lead maintains the aggregate. Each Rust path must occur once across the root
 
 ## Join and dependencies
 
-Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. Use native imports as described below. For explicit targets join vendor modules as needed, types, group sources, then test entries in scratch. Export scalars or bounded slices at the host boundary. The lead alone extends the frozen file for new shared types.
+Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. Use the imports below on native and explicit Wasm targets. Join any remaining private types and vendor operations with the consumers that need them. Export scalars or bounded slices at the host boundary. The lead alone extends the frozen file for new shared types.
 
 | Writer | Uses | Interface and state |
 |---|---|---|
@@ -27,9 +27,11 @@ The [launcher table](GROUPS.tsv) gives the file assignments from the Exact3 root
 
 ## Native record imports
 
-Run `python3 oracle/records.py "$LANE_ROOT/scratch/store-fields"` from the crate directory. Put your native consumer next to the resulting fields.lsrk and add one line such as `from "fields.lsrk" import GsSpan` per referenced type. The script publishes the 16 fixed-width declarations from types.lsrk verbatim apart from the pub qualifier. Do this in scratch so production fragments remain usable for both targets.
+Run `python3 oracle/records.py "$LANE_ROOT/scratch/store-fields"` from the crate directory. Put your K consumer next to the resulting fields.lsrk and add one line such as `from "fields.lsrk" import GsSpan` per referenced type. The script publishes the 16 fixed-width declarations from types.lsrk verbatim apart from the pub qualifier. Do this in scratch so production fragments remain usable for both targets.
 
-The driver compiles the native joined library and Rust adapter library this way, importing only referenced records. For GsProgress and the 23 nested records keep their private declarations with the functions. Keep record arguments and results local to a consumer. The compiler requires a standalone source for explicit targets including Wasm, so the driver also verifies the complete single-source form. The import experiment constructs and reads every field, and checks each refusal against the compiler.
+On compiler 2f0700f0 both native and Wasm consumers may pass and return a shared record. Both the caller and the defining module import its declaration from fields.lsrk. Use a contract-free public function with read-only inputs and no projections. The combined replay imports gs_present_work_default and gs_present_work_equal from a separate present_work.lsrk this way. The test checks each of the sixteen records as both a parameter and result across three files on all three test arms and Node.
+
+The native adapter library keeps its exported function definitions in the root for generated Rust bindings. Both target checks and the adapter import the referenced declarations from fields.lsrk. Keep GsProgress and the 23 records containing other records local to their consumers. Keep calls with preconditions together, including the dense functions. Never drop a precondition to make an import pass.
 
 ## Ownership and publication
 

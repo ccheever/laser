@@ -107,6 +107,36 @@ check loan.lsrk: FAILED (0.14 ms, 1 diags, 0/0 checks deleted)
 
 GsRun and GsGuard carry handles. Revalidation suffices for closed K clients. The unmodified Rust surface still requires typed references stable until a guard drops, including unwinding during a callback. An ABI loan tied to a retained page and a checked release would let K expose those without a second backing store.
 
+### Shared calls with a precondition on 2f0700f0
+
+The earlier limits on argument and result records and explicit targets have been lifted for the sixteen eligible declarations. A remaining restriction affects both dense functions. Save these three siblings and run `"$LASER" check app.lsrk`.
+
+```
+// flat.lsrk
+pub record GsSpan:
+	first: u32
+	count: u32
+```
+
+```
+// span.lsrk
+from "flat.lsrk" import GsSpan
+pub fn gs_head(n: u32) -> GsSpan:
+	requires n>0
+	return GsSpan(first: 0, count: n)
+```
+
+```
+// app.lsrk
+from "flat.lsrk" import GsSpan
+from "span.lsrk" import gs_head
+pub fn gs_start(n: u32) -> u32:
+	let s=gs_head(n:)
+	return s.count
+```
+
+The compiler reported LSR0203, `shared records require a contract-free function with read-only inputs, plain integer records and no projections`. A second LSR0102 named gs_head. A control with only the requires line omitted passed. I want to keep the checks and import the record-valued function. The production driver leaves both dense functions and their contracts in the consumer. Public nested and sum fields still fail as described below. The later examples of first-generation target and flat return failures are historical.
+
 ### Record arguments after compiler update 1
 
 The flat record import feature leaves some calls local. GsColumn contains a GsTable and GsSpan, and the codec calls take GDReader. A smaller case of the latter on dc92ac9b uses `"$LASER" check record_user.lsrk`.
@@ -133,7 +163,7 @@ record_user.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol record_call.
     hint: Keep the call in its defining module or expose a scalar result with scalar or slice arguments.
 ```
 
-The import fails before checking the caller. A shared nominal argument and result would allow separate builds. Keep a joined file for now.
+The import fails before checking the caller. A shared nominal argument and result would allow separate builds. Update 3 allows this for shared public integer records under the restrictions above.
 
 ### Public nested records and sums
 
@@ -196,7 +226,7 @@ pub fn gs_use() -> u32:
 	return gs_make().count
 ```
 
-`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
+`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Update 3 permits these results on eligible calls.
 
 ### Targets with imports
 

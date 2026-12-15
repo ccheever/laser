@@ -133,11 +133,11 @@ def combined(writers, work, run, verify, digest):
             symbols[name] = str(path)
         text += part+'\n'
     joined.write_text(text)
-    result = dict(declarations=len(symbols), source_sha256=digest(text),
-                  native64=verify(joined, 'native64'))
-    run_laser = os.environ['LASER']
     native = work/'native'
-    result['imports'] = stage(native, joined)
+    imports = stage(native, joined)
+    result = dict(declarations=len(symbols), source_sha256=digest(text),
+                  native64=verify(native/joined.name, 'native64'), imports=imports)
+    run_laser = os.environ['LASER']
     output = run(run_laser, 'build', native/joined.name, '--release', '--lean', '--emit-abi',
                  work/'joined_abi', '--static-lib', work/'libjoined.a', '--json')
     assert json.loads(output)['ok']
