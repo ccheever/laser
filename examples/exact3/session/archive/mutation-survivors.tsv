@@ -1,0 +1,10 @@
+file	line	change	reason
+encode.lsrk	53	upper false to true	Only hex mode uses upper in base_padded. This call sets hex to false and always writes decimal.
+encode.lsrk	58	words[pos]>255 to >=255	Tag 255 has no member in any enum. The next member lookup returns zero and yields the same -2 before any output.
+encode.lsrk	67	wrote<0 to <=0	base_quote writes both quote marks even for an empty name. Its result is negative or at least two.
+decode.lsrk	52	field==255 to false	A bad key leaves end at zero. The following colon check then sees the opening bracket of the outer tuple after leading whitespace and returns the same -2.
+decode.lsrk	117	first or to and	Every numeric child starts at a field already delimited by base_ignore. A byte below 48 yields zero digits and base_integer rejects the empty slice with the same -2 at the caller.
+decode.lsrk	117	second or to and	The arms compare against 48 and 57. Either non-digit leaves the digit run empty and base_integer rejects the empty slice. The end-of-input check is unchanged.
+decode.lsrk	167	s[p]!=44 to false	The list is a child of a field already scanned by base_ignore. Its elements end at a comma or closing bracket. The closing bracket exits the list before this check.
+decode.lsrk	218	count<0 to <=0	The decoder returns a negative status or at least seven initialized words from the required spill tuple. Zero is unreachable.
+encode.lsrk	131	n<0 to n<=0	The full write returns either a negative status or a positive size that includes a newline. Only the second comparison on this line can change the retry boundary.

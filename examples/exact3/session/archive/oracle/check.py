@@ -67,6 +67,9 @@ def oracle():
     os.environ["SES_BINDINGS"]=str(abi/"port.rs")
     run("cargo","rustc","--offline","--locked","-p","exact-session","--example","harvest","--",
         "-Copt-level=3","-L",abi,"-lstatic=port",cwd=ws)
+    # Cargo test compiles every example without the private -lstatic
+    # flags. Remove only the injected example before running stock.
+    main.unlink()
     return target/"debug/examples/harvest"
 
 def replay(raw,path,fail=False):

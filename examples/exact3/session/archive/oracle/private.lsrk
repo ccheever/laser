@@ -207,6 +207,9 @@ pub fn test_ses_archive_wire_boundaries() -> bool:
 	if ses_archive_encode(words: w.as_slice().take(8), text: b"", half: as_u64(n)-1, edit dst: dst.as_mut_slice().take_mut(as_u32(n)-1))!=0: return false
 	if ses_archive_write(words: w.as_slice().take(4), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
 	w[4]=255
+	w[5]=0
+	if ses_archive_write(words: w.as_slice().take(7), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
+	w[5]=1
 	if ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
 	w[4]=0
 	w[7]=0

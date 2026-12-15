@@ -42,7 +42,6 @@ def install(ws, work, abi):
     code,n=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_archive_\w+)\(.*$",hit,(abi/"port.rs").read_text())
     assert n>0
     (lib/"lib.rs").write_text(code)
-    (ws/"session/examples/harvest.rs").unlink(missing_ok=True)
 
 def summarize(out, code, work):
     # Captured subprocess runs have filtered tests. Count only complete

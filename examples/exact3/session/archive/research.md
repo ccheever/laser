@@ -134,3 +134,58 @@ slot and span approach lets a host end every loan before the next
 operation. The Wasm linker exposes laser_ prefixed entry points. The
 runner checks both call status and result byte. A one MiB test stack
 allows the largest file double and store to coexist in Wasm.
+
+## Mutation review
+
+Each implementation file received a sample of 40 changes with kmutate
+during development. The six scans are separate from the 15 directed
+mutations in the full check. The table shows the last scan of each file
+before the targeted follow-up. For filters this was a repeat after
+adding the retirement hash vectors.
+
+| File | Refused by scan | Reviewed after scan |
+|---|---:|---:|
+| filters | 40 | 0 |
+| ring | 35 | 5 |
+| spill | 35 | 5 |
+| schema | 38 | 2 |
+| encode | 26 | 14 |
+| decode | 23 | 17 |
+
+A changed ring unlink loop stopped making progress. I stopped its first
+run, then reproduced the timeout under the 12 second Wasm execution
+bound. A refusal in this table can be a compile error, timeout, trap
+or mismatched output. The directed set requires failed tests.
+
+I reintroduced the 43 survivors against the larger corpus, checking
+each position where the same operator occurred twice. The follow-up
+exposed several masks. For example, an illegal enum tag was followed by
+extra tape words. Rejecting the extra words hid a missing enum check.
+A seven-word tape now isolates that tag. Independent capability and
+request loans, a saturated filter with zero evictions, reads during
+pending spill and missing optional fields caught other changes. The
+remaining equivalent positions are listed in mutation-survivors.tsv.
+Kmutate reports the old token and line without a column. Both less-than
+operators on the retry line were checked. Only the first is equivalent.
+The scans are samples of evolving code, with targeted rechecks. They
+are not exhaustive coverage of the final source.
+
+## Resource baseline
+
+The holder workload runs 41 keys 5,000 times for 205,000 calls per
+sample. Both arms compute the six bit positions and sum all six results.
+Across nine pairs the checksum was 304152655000. The median time was
+12.847 ms in optimized Rust and 13.183 ms through the native K binding.
+The Linux process high-water mark was 2,312 KiB at the median in each
+arm. See bench.json for alternating raw samples. This includes binding
+overhead and shared machine noise. It measures neither store residency
+nor filesystem performance.
+
+## Gate repair
+
+The first combined run left the injected harvest example in the stock
+workspace. Cargo test rebuilt it without its custom linker flags and
+reported undefined symbol laser_ses_archive_probes and related symbols.
+The driver now removes the injected sample source after cargo rustc
+produces the executable. That restores the stock package's target set
+before its unfiltered test run.
