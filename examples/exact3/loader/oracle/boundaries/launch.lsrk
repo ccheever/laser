@@ -494,3 +494,130 @@ pub fn test_loader_launch_9() -> bool:
   h[10]=4294967295
   let op=loader_resolve(s:, url: b"\x2f", method: b"\x50\x4f\x53\x54", doc: b"\x71\x75\x65\x72\x79\x20\x51\x20\x7b\x0a\x20\x20\x66\x6f\x6f\x28\x73\x3a\x22\x78\x22\x29\x0a\x7d", v: v.as_slice(), guards: v.as_slice().take(0), gate: 12, args: 36, resource: res, mode: 2, edit x: nodes.as_mut_slice(), edit h: h.as_mut_slice(), edit result: answer.as_mut_slice())
   return op==0
+
+pub fn test_loader_guard_paths() -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32, 22]=fixed_new()
+  var g: FixedArray[u32, 6]=fixed_new()
+  var x: FixedArray[u32, 48]=fixed_new()
+  v[0]=2
+  v[8]=4294967295
+  g[1]=4294967295
+  g[3]=3
+  g[4]=1
+  g[5]=4
+  if loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 1, resource: 3, pre: true): return false
+  if not loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 1, resource: 3, pre: false): return false
+  if not loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 1, resource: 4, pre: false): return false
+  if loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 0, resource: 4, pre: false): return false
+  if loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 0, resource: 4294967295, pre: false): return false
+  if not loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 4294967295, resource: 4294967295, pre: false): return false
+  g[5]=3
+  if not loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 0, resource: 3, pre: true): return false
+  if loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 0, resource: 4294967295, pre: true): return false
+  x[12]=1
+  x[13]=1
+  for i in 9..<22:
+    x[24]=i
+    if loader_guard_safe(v: v.as_slice(), guards: g.as_slice(), nodes: x.as_slice(), gate: 12, args: 36, resource: 3)!=(i<10 or i>=20): return false
+  x[13]=0
+  return not loader_guard_safe(v: v.as_slice(), guards: g.as_slice(), nodes: x.as_slice(), gate: 12, args: 36, resource: 3)
+
+pub fn test_loader_quote_and_placeholders() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 1600]=fixed_new()
+  var x: FixedArray[u32, 36]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let text=rtStr(s: b"\x00\x08\x09\x0a\x0b\x0c\x0d\x1f \x22\x5c", edit h: h.as_mut_slice())
+  let encoded=loader_quote(text:, edit h: h.as_mut_slice())
+  if not rtIs(a: encoded, s: b"\"\\u0000\\b\\t\\n\\u000b\\f\\r\\u001f \\\"\\\\\"", h: h.as_slice()): return false
+  x[17]=1
+  x[18]=24
+  x[28]=1
+  x[29]=2
+  if loader_template(url: b"{", s: b"ab", x: x.as_slice(), first: 12, edit h: h.as_mut_slice())!=0: return false
+  if loader_template(url: b"{c}", s: b"ab", x: x.as_slice(), first: 12, edit h: h.as_mut_slice())!=0: return false
+  if loader_template(url: b"{b}", s: b"ab", x: x.as_slice(), first: 12, edit h: h.as_mut_slice())!=0: return false
+  x[32]=rtStr(s: b"09AZaz-._~/", edit h: h.as_mut_slice())
+  let t=loader_template(url: b"x{b}y", s: b"ab", x: x.as_slice(), first: 12, edit h: h.as_mut_slice())
+  return rtIs(a: t, s: b"x09AZaz-._~%2Fy", h: h.as_slice())
+
+pub fn test_loader_term_branches() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 1600]=fixed_new()
+  var x: FixedArray[u32, 168]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  x[12]=1
+  x[13]=1
+  x[24]=14
+  x[25]=12
+  x[36]=15
+  x[37]=24
+  x[39]=12
+  x[48]=13
+  x[49]=36
+  x[50]=12
+  x[60]=13
+  x[61]=24
+  x[62]=12
+  x[72]=4
+  x[84]=21
+  x[85]=72
+  x[96]=2
+  x[98]=2146959360
+  x[108]=21
+  x[109]=96
+  x[120]=20
+  x[121]=96
+  x[132]=13
+  x[133]=96
+  x[134]=96
+  x[144]=15
+  x[145]=12
+  x[146]=24
+  for i in 1..<13:
+    if not loader_term(s: b"", edit x: x.as_mut_slice(), edit h: h.as_mut_slice(), p: 12*i): return false
+  if not rtIs(a: x[32], s: b"false", h: h.as_slice()) or not rtIs(a: x[56], s: b"true", h: h.as_slice()): return false
+  if not rtIs(a: x[68], s: b"false", h: h.as_slice()) or not rtIs(a: x[93], s: b"null", h: h.as_slice()): return false
+  if not rtIs(a: x[140], s: b"false", h: h.as_slice()) or x[152]!=x[32]: return false
+  if x[105]!=0 or x[107]!=0 or x[119]!=0 or x[131]!=0 or x[129]!=0: return false
+  for i in 10..<16:
+    x[156]=i
+    if loader_term(s: b"", edit x: x.as_mut_slice(), edit h: h.as_mut_slice(), p: 156): return false
+  return h[5]==0
+
+pub fn test_loader_route_terms() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 1500]=fixed_new()
+  var x: FixedArray[u32, 60]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let entry=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+  h[9]=entry
+  let name=rtStr(s: b"item", edit h: h.as_mut_slice())
+  let path=rtStr(s: b"/i/1?q=yes", edit h: h.as_mut_slice())
+  let _=rtPut(a: entry, key: b"name", v: name, edit h: h.as_mut_slice())
+  let _=rtPut(a: entry, key: b"url", v: path, edit h: h.as_mut_slice())
+  let params=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
+  let _=rtPut(a: entry, key: b"params", v: params, edit h: h.as_mut_slice())
+  let value=rtStr(s: b"1", edit h: h.as_mut_slice())
+  let _=rtPut(a: params, key: b"id", v: value, edit h: h.as_mut_slice())
+  let t=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+  h[8]=t
+  let keys=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
+  let _=rtAdd(a: t, v: 0, edit h: h.as_mut_slice())
+  let _=rtAdd(a: t, v: 0, edit h: h.as_mut_slice())
+  let _=rtAdd(a: t, v: keys, edit h: h.as_mut_slice())
+  let key=rtStr(s: b"id", edit h: h.as_mut_slice())
+  let _=rtAdd(a: keys, v: key, edit h: h.as_mut_slice())
+  let _=rtAdd(a: keys, v: name, edit h: h.as_mut_slice())
+  x[12]=10
+  x[24]=11
+  x[36]=12
+  x[38]=1
+  x[48]=11
+  x[49]=1
+  for i in 1..<5:
+    if not loader_term(s: b"q", edit x: x.as_mut_slice(), edit h: h.as_mut_slice(), p: 12*i): return false
+  if not rtIs(a: x[20], s: b"item", h: h.as_slice()) or not rtIs(a: x[32], s: b"1", h: h.as_slice()): return false
+  if not rtIs(a: x[44], s: b"yes", h: h.as_slice()): return false
+  return x[56]!=0 and rtIs(a: x[56], s: b"", h: h.as_slice())
