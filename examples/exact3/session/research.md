@@ -648,3 +648,38 @@ summarizer must accept every entry and both equivalent results. The
 lead still runs the portable build, all 14 audit edits, generated
 workloads, adapter checks and unfiltered gate. A different digest
 selects the original group command.
+
+## Update 7 and the syntax document
+
+The merge at e8e8008207 changed the compiler from 335a4d45 to 3214567e
+as the earlier unfiltered checks comparison was finishing. I let the
+comparison finish, stopped that driver before its archive stage and
+started the full command with the new pin. This keeps the library and
+all current reports on the same compiler. The joined implementation
+digest is unchanged. Lean approved 3,352 sites on each target, up three.
+The shared consumer kept 163 approvals. All 1,005 portable cases passed.
+Every Laser invocation requests one test file. The lead scripts check
+its path, complete status, counts and outcomes in the version 2 report.
+The entry checks also cover omitted tests and invalidated native runs.
+
+The syntax owner published shared/document.lsrk in that merge.
+editing/attribute.lsrk reads checked spans and attributes directly
+from this document using the generation saved with the source file.
+The scratch test builds an element with an implicit attribute, repeated
+names, an attribute longer than the requested property and a use at
+the same position. It checks which authored ID wins after an overlay
+redirect, a stale revision, a release, an unrelated file and a missing
+file. Only an element at the same line and column qualifies. Both
+invalid loans must trap before the stale revision can return.
+
+The editing check tests that consumer with the vendored document and
+the real source_files imports. This exercises the cross-file interface
+before the end-to-end parser exists. It runs three cases on every arm
+and two negative contracts on native and Pilot. A consumer
+of cs_ast_span and cs_attr_read must import CsAstSpan
+and CsAttrView explicitly even where K infers the type of the result.
+The sample on attribute.lsrk rejected 46 of 48 faults. Both survivors
+leave additional bounded scans on absence. They are explained in
+editing/mutation-survivors.tsv. The K reader has no end-to-end
+adapter credit. The Rust parser, Plan bindings and edit proof still
+own parts of edit_component.rs.

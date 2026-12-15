@@ -1,7 +1,7 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources, jobs and editing. At coordinator tip 549c1a092f,
+The lead owns checks, sources, jobs and editing. At coordinator tip e8e8008207,
 archive, waits and carriers have published runnable slices. Eleven
 groups covering 81 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -62,9 +62,9 @@ rerun is in progress. No file reached rung 3.
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
-  Compiler 335a4d45 passed 49 cross-file record calls on all three
+  Compiler 3214567e passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,349 Lean approvals and 2,257 residual sites
+  The joined library had 3,352 Lean approvals and 2,254 residual sites
   per target.
 * All 1,005 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
   This includes 122 archive, 143 waits, 25 carriers, 674 across the
@@ -76,6 +76,13 @@ rerun is in progress. No file reached rung 3.
   equivalent changes are [documented](shared/mutation-survivors.tsv).
   The source path wrapper rejected 12 of 12. The editing wrapper
   rejected ten of twelve with both equivalents documented separately.
+
+* The separate editing consumer used the syntax owner's published K
+  and passed three written-attribute cases per arm. Both invalid
+  calls trapped. Its Lean counts were 58 approved and 13 residual on
+  each target. These cases are separate from the 1,005 joined cases.
+  The new sample rejected 46 of 48 changes. The remaining two
+  remove an early exit on an exhausted attribute list.
 
 ### Group reproductions
 

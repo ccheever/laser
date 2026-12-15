@@ -2,7 +2,7 @@
 
 ## All groups
 
-Use compiler 335a4d45 and the original 49 records in [types.lsrk](types.lsrk).
+Use compiler 3214567e and the original 49 records in [types.lsrk](types.lsrk).
 The lead owns checks, sources, jobs, editing and [shared](shared).
 [EXPORTS.md](EXPORTS.md) lists the fixed layouts, named operations and
 module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
@@ -117,6 +117,16 @@ These calls select the two named operations and prepare the final overlays
 at the original entry. Hand the request to Contract, including omissions
 for the mapped operation. Its compiler and diagnostics are still needed.
 
+For the written attribute lookup in argument_edit in edit_component.rs,
+import ses_edit_written from editing/attribute.lsrk. Place
+editing/vendor/contract/syntax/shared/document.lsrk and
+shared/source_files.lsrk alongside it. Use a unique nonzero syntax
+generation as the tree handle. Lend the same entries, links, cells
+and text tables to the lookup. It returns an original attribute ID
+or 0xffffffff. Read the expression through cs_attr_read on that lease.
+Retain traversal order when trying another element. The full parser,
+compiler map and alias checks are still external.
+
 ## sources
 
 The ranked path changes below are in use. See sources/paths.lsrk
@@ -176,6 +186,10 @@ sequence. Keep the token through END and release on operation 15,
 after cleanup of both segments. The OS descriptor stays with the host.
 
 ## carriers
+
+The parent-only thread flag has landed at e8e8008207. Keep inherited
+RUST_TEST_THREADS unset for children and compare complete unfiltered
+failure lists separately from the child summaries.
 
 At 549c1a092f the saved capability and source bytes have moved to
 ses_carrier_save and ses_carrier_take in channel.lsrk. Keep SesCapability
