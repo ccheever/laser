@@ -23,3 +23,8 @@ arithmetic even for singular inputs. Tree checks invertibility and finiteness
 before publishing a reparent. World supplies checked entity and column reads.
 The adapter transports those observations and effects through the existing
 Rust world. The Rust tests remain the oracle.
+
+Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
+and RUST_TREE pointing to the pinned checkout. Use `./check.sh build` for
+a standalone production build. [join](join) lists the group sources after
+the shared declarations.
