@@ -49,3 +49,7 @@ remaining through the pages and call gc_queue_end once. For checkpoint
 cuts use gc_queue_trim with inclusive true on release and false on
 restore. Check confirmation before moving a live pin. Use gc_queue_charge
 for cumulative u64 bytes. No change to frozen layouts.
+
+At aa1a78cb3 the previous aggregate receipt mismatch cleared. The
+170-source join checked with zero diagnostics, and the standalone
+queue projection matched the version from before this merge.

@@ -1,9 +1,9 @@
 # Queue findings
 
-The first slice checks eight detach and reattach cycles with a busy
+The first slice checked eight detach and reattach cycles with a busy
 candidate against a harness linked to stock core. The first generation
 and the failed cross-recording restore are observable. The high water
-mark also has a private check. The initial result leaves root movement,
+mark also has a private check. The initial result left root movement,
 prefix release and capsule admission open. See evidence.json for Lean
 and replay counts. The ABI uses a flat value for a move request. Shared
 declarations and both explicit build targets still require the ordered
@@ -37,15 +37,19 @@ is needed here.
 the guard and checking empty. Simulation setup is outside the timer.
 Both release programs use the same Rust harness and counting allocator.
 After one warmup, nine alternating pairs gave median times of
-14,620,554 ns stock and 36,666,998 ns with the adapter. The median paired
-ratio was 2.57. A second stock invocation had median ratio 0.50, with
+7,442,415 ns stock and 22,894,910 ns with the adapter. The median paired
+ratio was 4.32. A second stock invocation had median ratio 1.33, with
 substantial scheduling noise. Both returned 8192. The Rust allocator saw
-52,736 calls requesting 4,581,376 bytes stock and 113,408 requesting
-12,734,976 bytes through the adapter. These are cumulative requests.
+52,736 calls requesting 4,581,376 bytes stock and 146,432 requesting
+23,649,280 bytes through the adapter. These are cumulative requests.
 They exclude stack space and distinguish neither live memory nor peak
 RSS. Encoding the pending press list and materializing tick and tag
 arrays on each insertion are extra costs of this boundary. There is
-no evidence of performance parity.
+no evidence of performance parity. The previous contiguous log and
+host-side insertions requested 12,734,976 bytes through the adapter.
+Constructing two handle tables, materializing the selected order and
+allocating pages separately increased allocator traffic. Paired times
+on this shared host are too noisy to isolate the cost of each change.
 
 ## Misses
 
@@ -68,10 +72,10 @@ A receipt check run during that edit expected 32 while the previous
 suite had 31. The subsequent full replay refused 32 with 75 unchanged
 tests passing. Compiler 2f0700f0 produced identical native archive
 and binding hashes to 378c10b8. Its Wasm output changed and was rebuilt
-and executed separately. Each production target has 136 approved and
-75 residual sites.
+and executed separately. The original verification approved 136 sites per target
+with 75 residual. After pagination the figures are 151 and 83.
 
-## Ownership and scope
+## First implementation and its limits
 
 The implementation writes the packed rows into a mutable byte loan.
 A row may use the last byte in a loan. The writer reserves space and
@@ -79,17 +83,17 @@ the serial increment before any store. The cursor is a 64-bit high
 water mark shared across leases, including detach and restore. The
 backing loan can hold at most 4,294,967,295 bytes. A native Rust log
 can grow beyond this. Only the arithmetic at this limit was tested.
-Cursor lookup now scans the packed rows, including for the last cursor.
+The initial cursor lookup scanned the packed rows, including for the last cursor.
 
 The recording guard has K state and a K transition for every move.
 The physical history pins remain Rust Rc values in the integrated
 test. The adapter is responsible for a move or a drop only on K's
 instruction. The inline test observes both the retained pointer and
 the reference counts through eight detach cycles. The pending vector
-and game values are the larger gap. The open Rust registration can
+and game values were the larger gap. The open Rust registration can
 decode arguments into Rc<dyn Any> and call an arbitrary content editor.
-A closed game needs schema-specific dispatch and a typed value store
-before this part of sim/inputs.rs can leave Rust. See the lane's
+The second pass below makes the values opaque and leaves each game
+responsible for its own callbacks. See the lane's
 BLOCKERS.md. The test game codec in replay.lsrk checks the two-field
 normalization rule only. The reader's observed pause values are loans
 from that provider. Poison, game tick, checkpoint, conversion and
@@ -123,7 +127,7 @@ path skips both flags in that file. Changing the other true flags
 would produce a missing-source, missing-start, missing-row or
 missing-content error instead of success.
 
-## Automatic mutation results
+## First automatic mutation results
 
 The sweep used kmutate's default seed, one job, up to 40 faults per
 file and a Wasm replay built with Lean. The lease policy rejected 40
@@ -142,7 +146,7 @@ failed on the Delivery compiler pin before reaching queue, as recorded
 in NOTES.md. The queue evidence script validates the assigned paths,
 line counts, local source links and rung independently.
 
-## Integrated results
+## First integrated results
 
 On the scratch overlay the unmodified core tests passed 887 with 19
 ignored. This includes 24 assigned cases, including the inline guard
@@ -154,7 +158,7 @@ The earlier registration failure occurred in both invocations that had
 already started with Bun 1.3.14. A fresh full invocation on Bun 1.4.5
 passed the registration check and every other enabled case.
 
-The final receipt combines separately run check.sh stages. The Rust
+That first receipt combined separately run check.sh stages. The Rust
 tests used a cached Cargo target with the identical native archive,
 generated bindings and adapter source verified by byte comparison.
 The replay, stock comparison and observer were rerun, including the
@@ -173,3 +177,73 @@ before calling eq_at and a private case checks equal, unequal, short
 and out-of-range windows. Calling tail directly on a byte-string literal
 reported LSR0107 unsupported call target in K. Binding the literal first
 worked. The 77 cases passed on all three test arms and Wasm.
+
+## Second pass on sim/inputs.rs
+
+The earlier sections record the first implementation and its misses.
+The current K publication constructs two complete index permutations.
+A provider returns a decoded game value or a refusal. K consumes the
+completion, orders the arguments independently of the event rank, and
+decides whether to refresh pause and record. The adapter moves opaque
+objects in that order. Bypassing argument decode in the debug case
+still publishes both handles but suppresses pause refresh and trace.
+The queue does not implement a game's codec or editor. Their definitions
+remain with their respective providers. Workarounds 15 through 17
+allow open dispatch without a closed list of Rust game types.
+
+Each retained event now has a separate packed page. The cursor lookup
+carries the unresolved serial across pages. Last-cursor access takes
+one page. Charges accumulate in u64, including a test crossing 2^32.
+The storage provider still lends a u32-length slice per page and per
+pending input loan. The adapter retains the exact history pins and
+maps K status values to Rust refusal values and panic strings.
+
+### Generated comparison and observed failures
+
+The first generated mismatch was case 197 with seed 0x770a7e5d672a6611.
+An otherwise valid message on exact.dev/ had a trailing byte.
+The provider stopped as soon as it saw the reserved topic. Queue
+reported 761 while Rust's byte decoder refused the loan (4294967295
+in the K interface). The capsule check now also requires an exact end
+after the last row. The regression case includes that byte string,
+its complete prefix and a missing second event.
+
+The native comparison subsequently accepted one million generated
+comparisons per byte entry. Stock decoded 651,266 input frames and
+rejected 348,734. The generator compares malformed framing against
+the stock Data reader. On a valid event it invokes stock Sim::input
+and compares admission, refusal and publication. On every iteration it
+also compares topic and argument framing, capsule checking, pointer
+matching, table order, page layout, cursor and release boundaries.
+Private page corruption has no public Rust API. Those cases use the
+canonical event bytes and a separately assembled Rust header.
+
+A first parallel run read admissions.txt before the observer completed
+and exited with FileNotFoundError. The obsolete build jobs were stopped
+after the capsule fix. The replay now reads committed vectors while
+the observer generates a separate harvested.txt and checks equality.
+
+### Additional negative controls
+
+The first sweep of the revised input_recording.lsrk gave 39 refused
+and one survivor. Removing contact support in the second validation
+pass went undetected. A mixed queue of a reserved message followed by
+an observed contact now exercises that path. The revised log.lsrk
+sweep gave 37 refused and three survivors. The new page bounds case
+checks a complete zero-payload row, an invalid pair of rows in one
+page and inclusive release just before the event tick. The 83 replay
+cases and 51 targeted changes include those four exact mutations.
+
+A separate probe uses the same public caller against both stock and
+adapter builds. Normal observations match. All 19 debug early returns
+change the result. The eight public diagnostic lines compare panic
+messages for a wrong argument type, premature release, second owner
+and busy reattachment, plus stale cursor, bad arguments, past input
+and the press limit. The bypass probe demands a successful process
+that actually executed the selected omission. A compile failure or an
+unrelated panic cannot count as a caught bypass.
+
+The root aggregate ledger failed on Delivery's compiler pin before the
+merge of aa1a78cb3. After the merge the ledger passed and the 170-source
+join checked with zero diagnostics. The queue's production projection
+was byte-identical across this merge.

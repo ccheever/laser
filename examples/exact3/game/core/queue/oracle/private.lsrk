@@ -217,3 +217,16 @@ pub fn test_gc_queue_frame_sizes() -> bool:
 	if gc_queue_frame_size(message: false, topic: 4, payload: 0)!=17: return false
 	if gc_queue_frame_size(message: true, topic: 0, payload: 0)!=21: return false
 	return gc_queue_frame_size(message: true, topic: 4294967295, payload: 4294967295)==8589934611
+
+pub fn test_gc_queue_page_bounds() -> bool:
+	var buf: FixedArray[u8, 40]=fixed_new()
+	let a=gc_queue_trace(edit log: buf.as_mut_slice(), used: 0, active: true, serial: 8, now: 7, event: b"")
+	let b=gc_queue_trace(edit log: buf.as_mut_slice(), used: a.used, active: true, serial: 9, now: 8, event: b"")
+	if b.status!=0 or b.used!=40: return false
+	let first=buf.as_slice().take(a.used)
+	let view=gc_queue_page(log: first, since: 0)
+	if view.status!=0 or view.length!=0 or view.first!=20 or view.tick!=7: return false
+	let extra=gc_queue_page(log: buf.as_slice(), since: 9)
+	if extra.status!=GC_QUEUE_INVALID: return false
+	if gc_queue_trim(log: first, through: 6, inclusive: true): return false
+	return gc_queue_trim(log: first, through: 7, inclusive: true)
