@@ -14,7 +14,9 @@ fn main() {
         Failure::Findings(vec![]),
         Failure::Admission(vec![]),
         Failure::from("defect"),
-        Failure::Compile(Box::new(contract::compile("not a component").err().unwrap())),
+        Failure::Compile(Box::new(
+            contract::compile("not a component").err().unwrap(),
+        )),
     ];
     let mut indices = [0usize; 4096];
     let mut seed = 383u32;
@@ -40,16 +42,16 @@ fn main() {
                 sum += black_box(result) as u64;
             }
         }
-        (then.elapsed().as_nanos(),sum)
+        (then.elapsed().as_nanos(), sum)
     };
     println!("pair,rust_ns,k_ns,control_rust_ns,checksum");
     for i in 0..8 {
         let a = sample(i % 2);
         let b = sample(1 - i % 2);
         let control = sample(0);
-        assert_eq!(a.1,b.1);
-        assert_eq!(a.1,control.1);
-        let (r,k) = if i%2==0 {(a,b)} else {(b,a)};
-        println!("{i},{},{},{},{}",r.0,k.0,control.0,r.1);
+        assert_eq!(a.1, b.1);
+        assert_eq!(a.1, control.1);
+        let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
+        println!("{i},{},{},{},{}", r.0, k.0, control.0, r.1);
     }
 }

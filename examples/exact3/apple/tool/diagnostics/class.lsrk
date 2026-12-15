@@ -7,3 +7,4 @@ pub fn at_failure_class(tag: u32) -> u32:
 	if tag==2 or tag==3: return 1
 	if tag==4 or tag==5: return 4
 	return 0
+

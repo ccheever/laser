@@ -1,3 +1,4 @@
+from join import joined
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,8 @@ native = os.environ.copy()
 if sys.platform == "darwin":
     sdk = Path(subprocess.check_output(["xcrun","--show-sdk-path"],text=True).strip())
     choices = sorted(sdk.parent.glob("MacOSX26*.sdk"))
+    if not choices:
+        choices = sorted(Path("/Library/Developer/CommandLineTools/SDKs").glob("MacOSX26*.sdk"))
     if choices:
         native["SDKROOT"] = str(choices[-1])
 
@@ -31,26 +34,46 @@ def workspace():
         shutil.copytree(root, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
         run(["git", "init", "-q"], tree)
     src = tree / "apple/tool/src"
+    (src.parent/"build.rs").unlink(missing_ok=True)
     for name in ("failure.rs", "main.rs", "lib.rs"):
         shutil.copyfile(root / "apple/tool/src" / name, src/name)
     examples = src.parent / "examples"
     examples.mkdir(exist_ok=True)
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
 
+def literal(s):
+    return 'b"' + ''.join(f'\\x{c:02x}' for c in s.encode()) + '"'
+
 def replay(rows):
     tests = []
-    for i, (name, tag, rank) in enumerate(rows):
-        assert name == "class"
-        tests.append(f"pub fn test_at_{i}() -> bool:\n\treturn at_failure_class({tag})=={rank}\n")
+    for i, row in enumerate(rows):
+        name = row[0]
+        body = f"pub fn test_at_{i}() -> bool:\n\tfacets fuel\n"
+        if name == "class":
+            _,tag,rank = row
+            body += f"\treturn at_failure_class({tag})=={rank}\n"
+        elif name == "io":
+            _,kind,arg,expected = row
+            n = len(expected.encode())
+            size = len(arg.encode())+1
+            body += f"""\tvar buf: FixedArray[u8,{size}]=fixed_new()
+\tvar t: FixedArray[u32,{4*size}]=fixed_new()
+\tvar dst: FixedArray[u8,{n}]=fixed_new()
+\tlet count=at_diagnostics(mode: {kind}, s: {literal(arg)}, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
+\treturn count=={n} and dst.as_slice().eq_at(0,{literal(expected)})
+"""
+        else:
+            raise ValueError(name)
+        tests.append(body)
     return "\n".join(tests)
 
 def main():
-    source = "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+    source = joined()
     (work/"diagnostics.lsrk").write_text(source)
     build = ["build","diagnostics.lsrk","--lean","--release","--static-lib","libdiag.a","--emit-abi","abi"]
     log = run([laser]+build, env=native)
     print(log[:550], flush=True)
-    ok, total = (0,0) if "Lean CheckIr (no sites)" in log else map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
+    ok, total = (0,0) if "Lean CheckIr (no sites)" in log else map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",log).groups())
     if mode == ["build"]:
         return
     workspace()
@@ -85,7 +108,7 @@ def main():
     print(result[-350:])
     passed, count = map(int,re.search(r"(\d+)/(\d+) passed",result).groups())
     assert passed == count == len(rows) and "3-arm parity" in result
-    (work/"bad.lsrk").write_text(source.replace("tag==1","tag==0",1)+"\n"+tests)
+    (work/"bad.lsrk").write_text(source.replace("if tag==1: return 3","if tag==0: return 3",1)+"\n"+tests)
     bad = subprocess.run([laser,"test","bad.lsrk"],cwd=work,capture_output=True,text=True,env=native)
     assert bad.returncode and "FAIL test_at_" in bad.stdout+bad.stderr
     evidence = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],

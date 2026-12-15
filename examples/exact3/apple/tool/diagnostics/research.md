@@ -14,3 +14,18 @@ This measures the boundary too. No shipping decision follows.
 branch failed. Lean had no arithmetic or bounds sites in this slice.
 The paired process used 4,734,976 bytes peak RSS. The K call was slower
 than the inlined match on this run. See oracle/pairs.csv.
+
+## Failure records
+
+[Observed] The next 40 byte comparisons cover all six display and
+outcome branches, empty and ordered lists, a range, control characters,
+non-ASCII text, both compiler renderings and seeded messages. The K
+writer operates on canonical tokens from cli/op and publishes the
+successful prefix. The compiler's Display and Debug values cross as
+text. The K job owns the prefix, separator, command, severity and lost
+text. A refused buffer is scratch and must be discarded. The borrowed
+typed inputs already carry any nested consequences. Base 006 supplies
+Unicode and SHA-256. Exact-diag supplies the revision writer. Ordered
+record construction here composes the Apple-specific fields directly
+in K. No directory or graph owner is needed for a single synchronous
+loan. The prior examples informed the reservation and release rules.
