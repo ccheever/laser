@@ -220,7 +220,7 @@ if not bench:
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
     build()
-    run(laser,'build',test,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','schema.wasm')
+    run(laser,'build',test,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','schema.wasm')
     wasm=run('node',root/'oracle/wasm.js','schema.wasm')
     assert int(wasm.split()[-1])==len(tests)+count
     stage['wasm_boundary_passed']=count

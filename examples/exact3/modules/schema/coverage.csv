@@ -12,4 +12,4 @@ modules/schema/src/local/release.rs,294,src,complete,3,release.lsrk manifest.lsr
 modules/schema/src/local/tests.rs,415,test,replayed,3,oracle/capture.rs oracle/vectors.rs oracle/run.py,All 12 original cases harvested and run unmodified through linked K including release and file request loops
 modules/schema/src/predicates.rs,199,src,complete,3,predicates.lsrk format.lsrk toml.lsrk toml_fields.lsrk toml_decode.lsrk vendor/base/toml/reader.lsrk vendor/base/toml/position.lsrk,K owns evaluation and validation plus flattened ProtocolSchema TOML including predicate map and sequence inputs and payload error spans
 modules/schema/src/support.rs,163,src,complete,3,support.lsrk,Generation with stable order and target projections plus lookup and option evaluation
-modules/schema/src/tests.rs,1104,test,replayed,3,oracle/vectors.rs oracle/run.py,All 18 cases via test fixtures and original calls plus the unmodified integration suite
+modules/schema/src/tests.rs,1104,test,replayed,3,oracle/vectors.rs oracle/vectors_toml.inc oracle/run.py,All 18 cases via test fixtures and original calls plus the unmodified integration suite
