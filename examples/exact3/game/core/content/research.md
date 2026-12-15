@@ -246,3 +246,56 @@ this group. At 9a723f226, python3 ../oracle/ledger.py --groups reports
 `AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
 The assigned group ledger and local receipt agree. The cross-group
 compiler transition remains with the lead and Delivery.
+
+## Follow-up audit on 2f0700f0
+
+[Observed] The first silent-result scan found a variable needle in
+the command replay generator. The compiler now handles that form.
+The generator compares lengths and the complete byte span explicitly.
+A private case distinguishes an exact match, an equal-length mismatch
+and a longer string. The decimal generator compares literal needles.
+No joined production declarations were duplicated. There were no
+Slice[i64] arguments, arena budgets or f32 arithmetic literals in
+the six sources. The largest production locals were five 36-word
+arrays and a 17-byte digit buffer. The larger fixture buffers live
+only in the native test join. Both release builds passed.
+
+[Design] The new read protocol distinguishes listing, override and
+delivery providers. The selected operation either decodes the chosen
+byte span, clones a retained value or refuses without invoking either.
+The typed payload itself belongs to the caller. The part transport
+now uses K pack and unpack with indexed spans. Its adapter no longer
+derives Data for Part or LookBytes. The unchanged in-module tests
+construct those structures directly, so the driver still supplies
+their field layout. The authoring pass no longer calls Rust's Node
+encoder to intern a shape. It projects the arguments once and asks
+K for the interned index. Rust's game metadata derives remain in
+authoring. See the partial rows and source ranges in BLOCKERS.md.
+
+[Design] The setup driver holds the game closures, consumes requests
+and reports their results. K chooses the next action before any
+further callback runs. It cannot execute a maker whose body and
+captured values are defined by a future game. Static tag dispatch for
+the fixture resolver and Blob remains separate from the open driver.
+Native cross-file records do not remove the integration join because
+the shared order belongs to game core and the typed payloads are not
+plain integer records.
+
+[Observed] The initial look_rows sample could not run because a test
+named a local `out`. Renaming the binding resolved
+`[LSR0002] expected binding name; found out`. Two of eight edits
+then survived. Removing the used-byte check or removing the new-row
+capacity check now encounters explicit refusal tests and separate
+isolated mutation builds. The first targeted sweep reported
+`AssertionError: {82}`. Inverting the decode predicate moved the charge
+from the second operation to the first, preserving the final count.
+An intermediate assertion now checks the count before the second call.
+
+[Observed] A generator smoke build lacked CARGO_PKG_NAME for authored!.
+The check supplies the same package name as the fixture harness. A
+projection refactor moved asset strings ahead of node strings. The
+committed comparison rejected `byte 58769, line 311`. The projection
+now writes node strings first, preserving the original vectors. An
+adapter smoke build reported E0433 for projection::Projection inside
+the described module. The adapter now resolves its sibling through
+super. No Rust test body or committed vector was changed.
