@@ -33,8 +33,7 @@
       "cc -ffp-contract=off oracle/runner.c $TMPDIR/libprobe.a -lm -o $TMPDIR/probe",
       "$TMPDIR/probe",
       "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o $TMPDIR/probe.wasm",
-      "node oracle/run.mjs $TMPDIR/probe.wasm",
-      "bash oracle/mutations.sh"
+      "node oracle/run.mjs $TMPDIR/probe.wasm"
     ],
     "fixture_count": 28,
     "writer_records": 92,
@@ -50,8 +49,6 @@
     "generated_comparisons": 5000000,
     "probe_tests": 226,
     "wasm_tests": 226,
-    "mutation_seed": 1,
-    "mutation_max_per_file": 4,
     "mutations": {
       "activation_cache": {
         "seeded": 4,
@@ -154,7 +151,10 @@
         ]
       }
     },
-    "mutation_exit": 0
+    "mutation_seed": 1,
+    "mutation_max_per_file": 4,
+    "mutation_exit": 0,
+    "retained_mutation_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
   },
   "rung3": {
     "commands": [
@@ -195,7 +195,7 @@
           "routes_publication_awaits_named_lowering",
           "tabs::routes_tabs_script_cost"
         ],
-        "output": "thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1028647682) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_Q\nthread 'declared_split::declared_split_byte_record' (1028649018) panicked at web/tests/routes/declared_split.rs:92:5:\npaired split byte delta differs in [\"release\"]\n\n---- keyboard::seeded_keyboard_hostless_comparison stdout ----\n\nthread 'keyboard::seeded_keyboard_hostless_comparison' (1028659190) panicked at web/tests/routes/keyboard.rs:193:13:\nseed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"\n\n---- routes_publication_awaits_named_lowering stdout ----\n\nthread 'routes\noutes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1028696134) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 136.76s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+        "output": "thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1031487327) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_Q\nthread 'declared_split::declared_split_byte_record' (1031488226) panicked at web/tests/routes/declared_split.rs:92:5:\npaired split byte delta differs in [\"release\"]\n\n---- keyboard::seeded_keyboard_hostless_comparison stdout ----\n\nthread 'keyboard::seeded_keyboard_hostless_comparison' (1031491873) panicked at web/tests/routes/keyboard.rs:193:13:\nseed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"\n\n---- routes_publication_awaits_named_lowering stdout ----\n\nthread 'routes\nroutes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1031530724) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 54.92s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
       },
       "whole": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
@@ -249,7 +249,7 @@
           "covered_members_fixture_publishes",
           "viewport_bytes_and_seeded_growth"
         ],
-        "output": "thread 'snapshot_constant_data_preserves_delivery' (1029098140) panicked at web/tests/authored_data.rs:1145:5:\nassertion `left == right` failed\n  left: [[\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad\", \"routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a\"], [\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e4110\nthread 'counter_closure_ratchet' (1029136157) panicked at web/tests/browser_fixture.rs:827:9:\ncounter.brotli = 495\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_active_browser_steps stdout ----\n\nthread 'seeded_active_browser_steps' (1029136448) panicked at web/tests/browser_fixture.rs:873:5:\nbun test v1.4.2 (744846f84)\n\nrunning 1 test\nSITE_URL=http://127.0.0.1:58893\ntest std_site ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ign\n\n    `-p exact-static-web --test draft`\n    `-p exact-static-web --test duo_lab_publication`\n    `-p exact-static-web --test events`\n    `-p exact-static-web --test feed`\n    `-p exact-static-web --test form`\n    `-p exact-static-web --test list_decl`\n    `-p exact-static-web --test llp1184_regressions`\n    `-p exact-static-web --test mode_pins`\n    `-p exact-static-web --test omitted`\n    `-p exact-static-web --test paint_edits`\n    `-p exact-static-web --test products`\n    `-p exact-static-web --test refusals`\n    `-p exact-static-web --test root-static`\n    `-p exact-static-web --test route_requests`\n    `-p exact-static-web --test scope_publications`\n    `-p exact-static-web --test token_edits`\n    `-p exact-static-web --test turn-correctness`\n    `-p exact-static-web --test viewport`\n"
+        "output": "thread 'snapshot_constant_data_preserves_delivery' (1032142750) panicked at web/tests/authored_data.rs:1145:5:\nassertion `left == right` failed\n  left: [[\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad\", \"routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a\"], [\"404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265\", \"index.html a3f15afb84e4110\nthread 'counter_closure_ratchet' (1032178579) panicked at web/tests/browser_fixture.rs:827:9:\ncounter.brotli = 495\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_active_browser_steps stdout ----\n\nthread 'seeded_active_browser_steps' (1032180249) panicked at web/tests/browser_fixture.rs:873:5:\nbun test v1.4.2 (744846f84)\n\nrunning 1 test\nSITE_URL=http://127.0.0.1:63580\ntest std_site ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ign\n\n    `-p exact-static-web --test draft`\n    `-p exact-static-web --test duo_lab_publication`\n    `-p exact-static-web --test events`\n    `-p exact-static-web --test feed`\n    `-p exact-static-web --test form`\n    `-p exact-static-web --test list_decl`\n    `-p exact-static-web --test llp1184_regressions`\n    `-p exact-static-web --test mode_pins`\n    `-p exact-static-web --test omitted`\n    `-p exact-static-web --test paint_edits`\n    `-p exact-static-web --test products`\n    `-p exact-static-web --test refusals`\n    `-p exact-static-web --test root-static`\n    `-p exact-static-web --test route_requests`\n    `-p exact-static-web --test scope_publications`\n    `-p exact-static-web --test token_edits`\n    `-p exact-static-web --test turn-correctness`\n    `-p exact-static-web --test viewport`\n"
       }
     }
   }
