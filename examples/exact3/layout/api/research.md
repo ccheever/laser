@@ -1626,3 +1626,24 @@ rejected all 132 isolated edits and passed all 41 Wasm controls.
 The extracted session program, the seed list and oracle/session.py
 were byte-identical between that build and 597d769896. The new
 storage code has separate fault checks as described above.
+
+## Public page slots, 335a4d45
+
+The directory hands out handles. The new shared/pages.lsrk keeps the
+matching full key, presence and payload in two K arenas. A read copies
+words without acquiring holds. An exchange transfers the old value.
+The check uses the unmodified stock typed.rs stream already pinned in
+typed.xz. Twelve operations also run under laser test. Both release
+products checked all 822 root operations. The two consumer mutations
+(skip the exchange, replace the read) each failed the stock case.
+The five native three-arm and Wasm cases passed. The separate consumer
+verified 711/1,074 sites on each target, 363 residual. These counts
+overlap the core join.
+
+The initial sweep exposed unchecked empty-loan contracts and the
+arithmetic limit. One skipped push spun in the old while loop. The
+bounded reserve loop, overflow case and three Wasm contract checks
+are now in the gate. The final kmutate sweep on shared/pages.lsrk
+with `./oracle/seam-sweep.sh pages` refused 40/40 without timeouts.
+The exported interface covers fixed-width payloads within an invocation.
+The generic Rust adapter still owns arbitrary V across host calls.

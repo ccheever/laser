@@ -1,0 +1,81 @@
+"""Build the published sibling modules and exercise real directory loans."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+
+from run import API, LASER, OUT, build, join, run, verify
+from storage.typed import fixture
+
+
+def stock_test(trace):
+    # Replay the first allocation, replacement, removal, second miss and
+    # reuse in all three arms. Both release products also run the full trace.
+    rows=list(struct.iter_unpack("<10I",trace.read_bytes()[:12*40]))
+    assert len(rows)==12 and {r[0] for r in rows}=={20,23,24}
+    lines=["pub fn test_la_stock_slots() -> bool:",
+           "\tvar src: FixedArray[u32, 72]=fixed_new()",
+           "\tvar dst: FixedArray[u32, 48]=fixed_new()",
+           "\tvar meta: FixedArray[u64, 161]=fixed_new()",
+           "\tvar pool: FixedArray[u64, 4096]=fixed_new()"]
+    for i,row in enumerate(rows):
+        lines.extend(f"\tsrc[{6*i+j}]={w}" for j,w in enumerate(row[:6]) if w)
+    lines.append("\tif la_slot_trace(src: src.as_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice())!=12: return false")
+    for i,row in enumerate(rows):
+        lines.extend(f"\tif dst[{4*i+j}]!={w}: return false" for j,w in enumerate(row[6:]))
+    return "\n".join(lines+["\treturn true",""])
+
+
+def check():
+    folder=OUT/"shared"
+    folder.mkdir(exist_ok=True)
+    inputs=sorted(Path("shared").glob("*.lsrk"))
+    digests={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+    for path in inputs:
+        shutil.copyfile(path,folder/path.name)
+    source=folder/"published.lsrk"
+    trace=fixture(folder)
+    tests=(folder/"pages_tests.lsrk").read_text()+"\n"+stock_test(trace)
+    source.write_text(tests+"\n"+join(["oracle/storage/slots.lsrk"]))
+    names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
+    control=json.loads(run(LASER,"test",source,"--target=native64","--json",capture=True))
+    assert control["ok"] and control["passed"]==len(names)>0 and control["fuel_exhausted"]==0
+    result={"files":digests,"tests":names,"arms":control["arms"]}
+    for target in ["native64","wasm32"]:
+        result[target]=verify(source,target)
+    module=folder/"published.wasm"
+    build(source,"wasm32",["-o",module])
+    run("node","oracle/guards.mjs",module)
+    count=int(run("node","oracle/storage/slots.mjs",module,trace,*names,capture=True))
+    build(source,"native64",["--emit-abi",folder,"--static-lib",folder/"libpublished.a"])
+    run("rustc","--edition=2024","-Copt-level=3",f"-Lnative={folder}","-lstatic=published",
+        "oracle/storage/slots.rs","-o",folder/"reader",env={**os.environ,"LA_SLOT_BINDING":str(folder/"published.rs")})
+    assert int(run(folder/"reader",trace,capture=True))==count>0
+    result["stock_pages"]=count
+    # Mutate the consumer. A skipped exchange and a forged read must
+    # each break the stock replay, even with an intact page directory.
+    result["bypasses_rejected"]=[]
+    for label,needle,wrong in [
+            ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1"),
+            ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
+             "value[0]=0xffffffff")]:
+        text,n=re.subn(needle,wrong,source.read_text())
+        assert n==1
+        path=folder/(label+".lsrk")
+        path.write_text(text)
+        proc=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
+        if not proc.stdout:
+            raise RuntimeError(proc.stderr)
+        checked=json.loads(proc.stdout)
+        assert proc.returncode and checked["failed"]==1 and "test_la_stock_slots" in str(checked["failures"]),checked
+        result["bypasses_rejected"].append(label)
+    print("shared modules",len(names),"tests and",count,"stock page operations",flush=True)
+    return result
+
+
+if __name__=="__main__":
+    print(json.dumps(check()))

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+testfile="shared/${1}_tests.lsrk"
+"$LASER" test "$testfile" --target=native64 --json
+if [[ $1 = pages ]]; then
+    "$LASER" build "$testfile" --target=wasm32 --release --lean -o "$TMPDIR/guards.wasm"
+    node oracle/guards.mjs "$TMPDIR/guards.wasm"
+fi

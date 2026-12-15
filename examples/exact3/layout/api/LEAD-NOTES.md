@@ -965,3 +965,46 @@ saved placements. It also needs the ordered overlay view consumed by
 ColdContext. Other specializations, callback bodies and bypass checks
 stay open until exercised in their own right. The general constructor
 is tracked separately from storage.
+
+## Fixed-width page slots on 335a4d45
+
+### core
+
+For `src/pages.rs` import `LaPageSlot, la_value_grow, la_value_find,
+la_value_read, la_value_exchange` from `shared/pages.lsrk`. See
+`oracle/storage/slots.lsrk` for the working replacement of the value
+vector behind `la_table_change`. The two arenas live in the consumer.
+When all issued slots are live, reserve another before inserting a new
+key. Convert the low half of the successful token to the slot. Remove
+with take before any handle reuse. Arbitrary V constructors, destructors
+and foreign references still need their own integrations.
+
+### jobs
+
+Use the same imports from `shared/pages.lsrk` in `src/job.rs` and
+`src/job/cold.rs`. Replace JobState's accepted-root value vector with
+width three (space, solver, fragment). On a cache hit call la_value_read.
+When publishing call la_value_exchange and release the old space and
+fragment only on return two. The solver, leaf memo and observation
+payloads need separate tables. Do not retain a borrowed arena on yield.
+
+### txn
+
+Use `shared/pages.lsrk` for `src/incremental.rs`,
+`src/incremental/revalidate.rs` and `src/incremental/rollback.rs`.
+Keep the accepted-root arenas of the current job. Read the triple to
+compare root solver and space. Transfer a displaced triple into
+TxnUndo::AcceptedRoot on capture. Restore via la_value_exchange and
+return the displaced holds to the arena exactly once. Discarding an
+undo releases the saved holds instead. Use width two for isolated
+(fragment, serial) in a separate arena pair.
+
+### observe
+
+For `src/incremental/children.rs` the replacement for
+`Bookmarks.values: Vec<(u64, Bookmark)>` uses `shared/pages.lsrk`.
+Use the one-based la_obs_find result minus one for the slot. Keep
+the packed key in lo and zero in hi. Reserve space before la_obs_put.
+An exchange on replacement or take transfers the overlay owner to
+the existing retirement cursor. A read never retires it. The ordered
+cold view also needs the jobs handoff below before this row can move.

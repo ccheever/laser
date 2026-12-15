@@ -1,0 +1,92 @@
+from "pages.lsrk" import LaPageSlot, la_value_grow, la_value_find, la_value_read, la_value_exchange
+
+pub fn test_la_page_slots() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not la_value_grow(edit slots:, edit words:, width: 3): return false
+	if la_value_grow(edit slots:, edit words:, width: 4): return false
+	if not la_value_grow(edit slots:, edit words:, width: 3): return false
+	if slots.len!=2 or words.len!=6: return false
+	var a: FixedArray[u64, 3]=fixed_new()
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: 7, hi: 9, take: false, edit value: a.as_mut_slice())!=1: return false
+	if not la_value_read(slots:, words:, slot: 1, lo: 7, hi: 9, edit dst: a.as_mut_slice()): return false
+	return la_value_find(slots:, slot: 1, lo: 7, hi: 9)
+
+pub fn test_la_page_slot_transfers() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var a: FixedArray[u64, 3]=fixed_new()
+	var short: FixedArray[u64, 2]=fixed_new()
+	let high: u64=0xffffffffffffffff
+	for i in 0..<3:
+		if not la_value_grow(edit slots:, edit words:, width: 3): return false
+		let row=slots.at(i)
+		if row.live!=0 or row.width!=3 or row.start!=i*3: return false
+		if la_value_find(slots:, slot: i, lo: 0, hi: 0): return false
+		if la_value_exchange(edit slots:, edit words:, slot: i, lo: 0, hi: 0, take: true, edit value: a.as_mut_slice())!=0: return false
+		a[0]=as_u64(i)+15
+		a[1]=high
+		a[2]=41
+		if la_value_exchange(edit slots:, edit words:, slot: i, lo: high, hi: as_u64(i), take: false, edit value: a.as_mut_slice())!=1: return false
+		if a[0]!=0 or a[1]!=0 or a[2]!=0: return false
+	if la_value_find(slots:, slot: 3, lo: 0, hi: 0): return false
+	if la_value_exchange(edit slots:, edit words:, slot: 3, lo: high, hi: 3, take: false, edit value: a.as_mut_slice())!=0: return false
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: 0, hi: 1, take: false, edit value: a.as_mut_slice())!=0: return false
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: high, hi: 0, take: true, edit value: a.as_mut_slice())!=0: return false
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: high, hi: 1, take: false, edit value: short.as_mut_slice())!=0: return false
+	if la_value_read(slots:, words:, slot: 1, lo: high, hi: 1, edit dst: short.as_mut_slice()): return false
+	if la_value_read(slots:, words:, slot: 1, lo: high, hi: 0, edit dst: a.as_mut_slice()): return false
+	if la_value_read(slots:, words:, slot: 1, lo: 1, hi: 1, edit dst: a.as_mut_slice()): return false
+	if a[0]!=0 or a[1]!=0 or a[2]!=0 or short[0]!=0: return false
+	a[2]=32
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: high, hi: 1, take: false, edit value: a.as_mut_slice())!=2: return false
+	if a[0]!=16 or a[1]!=high or a[2]!=41: return false
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: high, hi: 1, take: true, edit value: a.as_mut_slice())!=2: return false
+	if a[0]!=0 or a[1]!=0 or a[2]!=32: return false
+	if la_value_find(slots:, slot: 1, lo: high, hi: 1): return false
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: 17, hi: high, take: false, edit value: a.as_mut_slice())!=1: return false
+	if a[0]!=0 or a[1]!=0 or a[2]!=0: return false
+	if not la_value_read(slots:, words:, slot: 1, lo: 17, hi: high, edit dst: a.as_mut_slice()): return false
+	if a[0]!=0 or a[1]!=0 or a[2]!=32: return false
+	if not la_value_read(slots:, words:, slot: 2, lo: high, hi: 2, edit dst: a.as_mut_slice()): return false
+	if a[0]!=17 or a[1]!=high or a[2]!=41: return false
+	if not la_value_read(slots:, words:, slot: 0, lo: high, hi: 0, edit dst: a.as_mut_slice()): return false
+	return a[0]==15 and a[1]==high and a[2]==41
+
+pub fn test_la_page_slot_refusal() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(1)
+	if la_value_grow(edit slots:, edit words:, width: 1): return false
+	if slots.len!=0 or words.len!=0: return false
+	var empty: Arena[LaPageSlot]=arena_new(1)
+	var room: Arena[u64]=arena_new(0)
+	if la_value_grow(edit slots: empty, edit words: room, width: 2): return false
+	if empty.len!=0 or room.len!=2: return false
+	if not la_value_grow(edit slots:, edit words: room, width: 2): return false
+	if room.len!=2: return false
+	var a: FixedArray[u64, 2]=fixed_new()
+	if la_value_exchange(edit slots:, edit words: room, slot: 0, lo: 0, hi: 0, take: false, edit value: a.as_mut_slice())!=1: return false
+	if la_value_read(slots:, words:, slot: 0, lo: 0, hi: 0, edit dst: a.as_mut_slice()): return false
+	if la_value_exchange(edit slots:, edit words:, slot: 0, lo: 0, hi: 0, take: true, edit value: a.as_mut_slice())!=0: return false
+	if not la_value_grow(edit slots:, edit words: room, width: 2): return false
+	if la_value_exchange(edit slots:, edit words: room, slot: 1, lo: 0, hi: 0, take: false, edit value: a.as_mut_slice())!=1: return false
+	if la_value_read(slots:, words:, slot: 1, lo: 0, hi: 0, edit dst: a.as_mut_slice()): return false
+	if la_value_exchange(edit slots:, edit words:, slot: 1, lo: 0, hi: 0, take: true, edit value: a.as_mut_slice())!=0: return false
+	return la_value_find(slots:, slot: 1, lo: 0, hi: 0)
+
+// Call with a zero-length loan from Wasm to exercise the exported
+// preconditions separately from ordinary, retryable misses.
+pub fn la_slot_guard(edit input: Slice[u64], op: u32) -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if op==0: return la_value_grow(edit slots:, edit words:, width: input.len)
+	if not la_value_grow(edit slots:, edit words:, width: 1): return false
+	if op==1: return la_value_read(slots:, words:, slot: 0, lo: 0, hi: 0, edit dst: input)
+	return la_value_exchange(edit slots:, edit words:, slot: 0, lo: 0, hi: 0, take: false, edit value: input)==1
+
+pub fn test_la_page_slot_overflow() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(1024)
+	if not slots.push(LaPageSlot(lo: 0, hi: 0, start: 0, width: 0xffffffff, live: 0)): return false
+	if la_value_grow(edit slots:, edit words:, width: 0xffffffff): return false
+	return slots.len==1 and words.len==0

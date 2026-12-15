@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-Pages<V> typed slots	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/pages.rs	6455	open
+Pages<V> typed slots	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/pages.rs	6455	published
 Bookmarks + Bookmark	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4769	open
 NodeCache including ObservedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	open
 PatchedLive chains	map	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	open

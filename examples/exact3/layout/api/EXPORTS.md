@@ -1,0 +1,25 @@
+# Stable K modules for layout API consumers
+
+Copy each module and its named imports as siblings. Import the records
+you name directly from their defining file. A changed record layout will
+get a new name. The files ending in `_tests.lsrk` are consumers only.
+
+## shared/pages.lsrk
+
+`LaPageSlot(lo: u64, hi: u64, start: u32, width: u32, live: u32)`
+owns a range in a second K arena of u64 words. Start both arenas empty.
+Keep one pair per value type and use it within one invocation. The
+page directory selects a zero-based slot. Its key is the full 128-bit
+PageKey, with generation above index in the low word for NodeKey.
+
+| Operation | Contract |
+| --- | --- |
+| `la_value_grow(edit slots:, edit words:, width:)` | Reserve one more slot before changing the directory. Use one fixed positive width in words. A failed growth may leave zeroed spare words for retry. |
+| `la_value_find(slots:, slot:, lo:, hi:)` | Check presence and both halves of the key. An out-of-range slot misses. |
+| `la_value_read(slots:, words:, slot:, lo:, hi:, edit dst:)` | Copy into a nonempty exact-width loan. False leaves the loan alone. The read acquires no references. |
+| `la_value_exchange(edit slots:, edit words:, slot:, lo:, hi:, take:, edit value:)` | Supply a nonempty exact-width loan. Zero refuses without editing. One inserts into a free slot and returns zero words. Two transfers the old payload on replacement or removal. Use take for removal. |
+
+Keep both arenas together. Hold the old directory token through a
+removal and finish the transfer before recycling it. Nested allocations
+belong to their own K owners. The slot stores a payload or their handles.
+A borrowed arena cannot be held across separate host calls.
