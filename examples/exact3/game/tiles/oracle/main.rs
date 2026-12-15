@@ -63,6 +63,7 @@ fn main() {
     layer::vectors();
     layer::changes();
     layer::saved();
+    layer::insertion_and_wrap();
     queries::vectors();
     picture::vectors();
     examples::vectors();

@@ -50,7 +50,7 @@ pub fn vectors() {
         }
         sim.edit(|w| w.insert_resource(layer));
         r.advance(&mut sim, &mut [&mut v], 0, &Settings::default());
-        let report = r.report(&sim, &v, 1.);
+        let mut report = r.report(&sim, &v, 1.);
         let chunks = chunk_report(&report.seen, &index);
         println!("pub fn test_picture_{i}() -> bool:\n\tvar groups: FixedArray[i32,16]=fixed_new()\n\tvar rect: FixedArray[f32,4]=fixed_new()\n\tvar used: u32=0");
         for seen in &report.seen {
@@ -80,6 +80,42 @@ pub fn vectors() {
             "\treturn gt_replay_picture(x: {x},tile: {tile},visible: {})",
             report.seen.len()
         );
+        if i == 0 {
+            let z = [0., -0., -0., 0.];
+            let nz = [-0., 0., 0., -0.];
+            let nan = [f32::NAN; 4];
+            for (case, rects) in [
+                [z, nz],
+                [nz, z],
+                [nan, z],
+                [z, nan],
+                [nan, nan],
+                [[2., -4., 7., 8.], [-1., -3., 9., 7.]],
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                println!("pub fn test_rect_union_{case}() -> bool:\n\tvar groups: FixedArray[i32,8]=fixed_new()\n\tvar rect: FixedArray[f32,4]=fixed_new()\n\tvar used: u32=0");
+                for (seen, rect) in report.seen.iter_mut().zip(rects) {
+                    seen.placed.rect = rect;
+                    for (j, f) in rect.iter().enumerate() {
+                        println!("\trect[{j}]=f32_from_bits({})", f.to_bits());
+                    }
+                    println!("\tused=gt_report(producer: b\"tiles\",known: true,owner: 0,x: 0,y: 0,rect: rect.as_slice(),edit groups: groups.as_mut_slice(),used:)");
+                }
+                let union = chunk_report(&report.seen, &index);
+                assert_eq!(union.len(), 1);
+                for (j, f) in union[0].rect.iter().enumerate() {
+                    let k = j + 4;
+                    if f.is_nan() {
+                        println!("\tlet v{k}=f32_from_bits(as_u32(groups[{k}]))\n\tif v{k}==v{k}: return false");
+                    } else {
+                        println!("\tif groups[{k}]!= {}: return false", f.to_bits() as i32);
+                    }
+                }
+                println!("\treturn used==1 and groups[3]=={}", union[0].tiles);
+            }
+        }
     }
 }
 

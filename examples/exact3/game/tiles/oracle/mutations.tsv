@@ -71,3 +71,13 @@ key admission	if rows.len==0: return true	if rows.len==0: return false
 scope capacity	gt_room(used: end,more:) and gt_room(used:,more: 4)	gt_room(used: end,more:) or gt_room(used:,more: 4)
 cursor minimum	if state.len<8: return false	if state.len<8: return true
 snapshot length	if a.len!=b.len: return false	if a.len!=b.len: return true
+M1 last slot	for i in 2..<66: rows[pos+i]=0	for i in 2..<65: rows[pos+i]=0
+M2 sum overflow	total=total+%gd_finish	total=total+gd_finish
+M3 leading NaN	old!=old or (k<2	(k<2
+M4 surrogate	or (ch>=55296 and ch<=57343) or	or
+M5 malformed placed	if placed.len!=0: return 400	if false: return 400
+M6 cache tail	for i in 0..<16: state[i*3+19]	for i in 0..<15: state[i*3+19]
+M7 commands	cmds.len<512	cmds.len<511
+M8 alignment	or pos%GT_ROW!=0: return 400	: return 400
+M9 entry sign	lo.y-1.0	lo.y+1.0
+M10 high byte	as_u32(cells[at+1])<<8	as_u32(cells[at+1])<<9

@@ -480,3 +480,34 @@ pub fn test_short_cursor_and_unequal_prefixes() -> bool:
 	if gt_next(edit state: words.as_mut_slice().take_mut(7)): return false
 	if gt_equal(a: words.as_slice().take(0),b: words.as_slice(),seed: false,identity: false): return false
 	return not gt_equal(a: words.as_slice(),b: words.as_slice().take(0),seed: false,identity: false)
+
+pub fn test_short_and_stale_query() -> bool:
+	var a: FixedArray[i32,66]=fixed_new()
+	var raw: FixedArray[u64,18]=fixed_new()
+	var state: FixedArray[i32,67]=fixed_new()
+	let z: f32=0.0
+	for i in 1..<19:
+		if i==17: continue
+		if gt_query(rows: a.as_slice(),placed: raw.as_slice().take(i),seeds: 0,op: 2,x: z,y: z,hx: z,hy: z,dx: z,dy: z,dz: z,limit: z,edit state: state.as_mut_slice())!=400: return false
+	// A reused slot for column -1 must miss, even when both tags match.
+	state[64]= -1
+	state[65]= -1
+	state[66]=0
+	let n: f32= -4.0
+	if gt_query(rows: a.as_slice(),placed: raw.as_slice().take(0),seeds: 0,op: 4,x: n,y: n,hx: z,hy: z,dx: z,dy: z,dz: z,limit: z,edit state: state.as_mut_slice())!=0: return false
+	return state[13]==1 and state[66]== -1
+
+pub fn test_short_sprite_commands() -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	var event: FixedArray[i32,4]=fixed_new()
+	var cmds: FixedArray[i32,512]=fixed_new()
+	var style: FixedArray[i32,4]=fixed_new()
+	if gt_sprites(rows: rows.as_slice(),event: event.as_slice().take(3),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice()): return false
+	if gt_sprites(rows: rows.as_slice(),event: event.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice().take_mut(511)): return false
+	return gt_sprites(rows: rows.as_slice(),event: event.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice())
+
+pub fn test_unaligned_insert() -> bool:
+	var rows: FixedArray[i32,132]=fixed_new()
+	for pos in 1..<66:
+		if gt_set(edit rows: rows.as_mut_slice(),used: 66,pos:,x: 8,y: 0,value: 1)!=400: return false
+	return gt_set(edit rows: rows.as_mut_slice(),used: 66,pos: 66,x: 8,y: 0,value: 1)==2
