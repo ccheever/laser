@@ -576,3 +576,26 @@ the initial run. The replay now builds its sorted input in one local
 loop and passes the arena to the sibling for registration and search.
 The 64,000-row loan grew Wasm memory and invalidated the host's data
 view. The harness reacquires that view after calling K.
+
+## Instance edits
+
+The [Instances game](instances.lsrk) fixes the instance key to piece,
+so the entity and the Changed or Kept discriminator determine a row.
+The game stores those typed rows and a spare owner index in K arenas.
+It resolves arrivals by scanning the occupied portion of the first
+256-owner band, then appends the new batch and replays its index.
+The re-search seed performs an independent binary search for each key.
+The retained path validates each owner's slot, moves the previous
+value on change and leaves equal rows unwritten. The game also runs
+the mirrored index, repeated judgment and forced rewrite seeds.
+
+The original private tests print counts for retained judgments, index
+replays, lookups and writes. The [vectors](oracle/instances.txt) keep
+these counts. For arrivals the Rust assertion compares steps against
+a bound, and the K index has a different layout. The vectors retain
+the bound and which side each run reached. For ordering and mirrored
+insertion the source checks emit no counts. The harvester requires
+both named Rust tests to pass, and the replay compares the same
+nonzero and excess-work predicates. Allocation failure discards the
+candidate arenas, so this specialization assumes fresh staging banks.
+It does not replace the live game's heterogeneous PreparedMap.

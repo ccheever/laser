@@ -81,6 +81,7 @@ def harvest():
     core_lib,paths=artifacts(built,'exact-game-core')
     store_lib,_=artifacts(built,'exact-game-store')
     for subject in owned.subjects:
+        if subject=='instances': continue
         src=subject+'.rs'
         Path(src).write_text(owned.fixture(subject,game))
         env['CARGO_PKG_NAME']='exact-game-core'
