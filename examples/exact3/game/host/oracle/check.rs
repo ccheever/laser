@@ -1,3 +1,4 @@
+mod geometry;
 include!(env!("GH_BINDINGS"));
 use exact_game_host::*;
 use std::hint::black_box;
@@ -35,6 +36,7 @@ fn main(){
             }
         }
         println!("310 interval fixtures");
+        geometry::compare();
     }
     workload(&mode);
 }

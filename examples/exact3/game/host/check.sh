@@ -5,7 +5,8 @@ here="$LANE_ROOT/laser/examples/exact3/game/host"
 work="$LANE_ROOT/scratch"
 export TMPDIR="$work"
 cd "$here"
-cat placement.lsrk tests/*.lsrk > "$work/host.lsrk"
+cat placement.lsrk view.lsrk scale.lsrk anchors.lsrk > "$work/host.lsrk"
+cat oracle/*.lsrk tests/*.lsrk >> "$work/host.lsrk"
 cd "$work"
 "$LASER" test host.lsrk --target=native64
 for target in native64 wasm32; do
