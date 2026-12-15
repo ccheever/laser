@@ -1,12 +1,13 @@
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 
+const details=process.argv[3]==="details";
 const prefix=0x9abcdef012345678n, base=0xfedcba9876543210n;
 const io = () => { throw Error("unexpected file access"); };
 const host=Object.fromEntries(["len","read","write","flush","truncate","files","allowance"].map(k=>[k,io]));
 for(const [projected,file] of ["exact_collection_host.wasm","examples/projected_collection.wasm"].entries()){
     const {instance:{exports:w}}=await WebAssembly.instantiate(readFileSync(join(process.argv[2],file)),{host});
-    for(const code of [0,1,2,3,4,5,6,7,8,9,10,11,0xffffffff]){
+    if(!details)for(const code of [0,1,2,3,4,5,6,7,8,9,10,11,0xffffffff]){
         const token=BigInt.asUintN(64,w.collection_refusal(code));
         const text=new Uint8Array(w.memory.buffer,Number(token>>32n),Number(token&0xffffffffn));
         console.log(JSON.stringify([projected,code,new TextDecoder().decode(text)]));
@@ -21,12 +22,19 @@ for(const [projected,file] of ["exact_collection_host.wasm","examples/projected_
             bytes.set(tail,width+1);
             const data=Array.from(bytes);
             const status=w.collection_push(s,42);
+            function reason(code){
+                if(code!==7)return "";
+                const [ptr,len]=new BigUint64Array(w.memory.buffer,w.details(raw),2);
+                return new TextDecoder().decode(new Uint8Array(w.memory.buffer,Number(ptr),Number(len)));
+            }
+            const rejected=reason(status);
             const step=w.collection_step(s);
             const ticket=w.collection_ticket(s);
             const result=w.collection_result(s);
+            const reported=reason(result);
             const preparation=w.collection_preparation(s);
             const receipt=w.collection_receipt(s);
-            console.log(JSON.stringify([projected,op,tail,data,status,step,ticket,result,preparation,receipt]));
+            console.log(JSON.stringify(details?[projected,op,tail,rejected,reported]:[projected,op,tail,data,status,step,ticket,result,preparation,receipt]));
             w.collection_drop(s);
         }
     }
