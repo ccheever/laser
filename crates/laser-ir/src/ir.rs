@@ -670,6 +670,11 @@ impl IrModule {
         if !self.closed_calls {
             return Ok(());
         }
+        for r in &self.records {
+            if r.has_fixed_field() && !r.natural_fixed_layout() {
+                return Err(format!("{}: invalid fixed record layout for {}",self.name,r.name));
+            }
+        }
         for f in &self.functions {
             let invalid = || format!("{}: invalid K match in {}", self.name, f.name);
             let mut work = vec![&f.body];

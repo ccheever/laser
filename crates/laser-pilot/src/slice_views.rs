@@ -190,7 +190,12 @@ pub(super) fn writeback(
     }) = aliases.get(&child)
     {
         let n = *count.get_or_insert(len);
-        if remaining == 0 || start > len || n > len - start || offset.checked_add(len).is_none() {
+        if (field.is_some() && aliases.contains_key(&parent))
+            || remaining == 0
+            || start > len
+            || n > len - start
+            || offset.checked_add(len).is_none()
+        {
             return Err(PilotTrap::Unsupported(
                 "inconsistent mutable view path".into(),
             ));

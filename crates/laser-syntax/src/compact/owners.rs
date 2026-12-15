@@ -589,7 +589,10 @@ fn expand(
                 {
                     return Err(error(row, "owner array type or fixed_new is shadowed"));
                 }
-                if matches!(field.ty, [ty] if fixed_records.contains(ty)) {
+                if matches!(field.ty,
+                    [ty] | ["Arena" | "Pool" | "Handle", "[", ty, "]"]
+                        if fixed_records.contains(ty)
+                ) {
                     return Err(error(
                         row,
                         "a record with fixed arrays cannot be owner state",

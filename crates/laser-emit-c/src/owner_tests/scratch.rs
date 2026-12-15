@@ -176,7 +176,7 @@ fn temporary_arrays_stay_private() {
             SOURCE.replace("fn run(i:", "fn run(extra: FixedArray[u32, 6], i:"),
         ),
         (
-            "expected one typed field per line",
+            "a record with fixed arrays cannot be owner state",
             SOURCE.replace("x: u32", "x: FixedArray[u32, 6]"),
         ),
     ] {

@@ -67,6 +67,10 @@ pub fn run() -> bool:
   q.k=0
   q.a[digit(edit q:,x:1)]=digit(edit q:,x:2)
   if q.k!=12 or q.a[1]!=2: return false
+  let copied=q.a
+  q.a[1]=q.k
+  q.a[0]=q.a[1]
+  if copied[1]!=2 or q.a[0]!=12: return false
   return q.a.set(0,2) and q.a[0]==2
 
 pub fn test_orders() -> bool:
@@ -141,6 +145,8 @@ fn layout_and_borrowing_are_private() {
     t.run(LASER, &["check", "decl.lsrk"], true);
     for expr in [
         "make().a[0]",
+        "make().a.len",
+        "make().a.as_slice()",
         "make().a.as_mut_slice()",
         "q.a.len()",
         "q.a.eq_at(0,q.b.as_slice())",
@@ -159,6 +165,7 @@ fn layout_and_borrowing_are_private() {
         good.replace("x:u64", "data:u64"),
         good.replace("record", "slab"),
         format!("pub {good}"),
+        format!("{}sum Opt:\n  Empty\n  Some(value:Q)\n", base()),
         format!("{}record Bad:\n  nested:Q\n", base()),
         format!(
             "{}fn bad(q:Q) -> Slice[u32]:\n  return q.a.as_slice()\n",
@@ -196,6 +203,15 @@ fn projection_identity_and_bounds_come_from_the_declaration() {
     );
     t.write("project.lsrk", &source);
     t.run(LASER, &["verify", "project.lsrk", "--lean"], true);
+    let slots = (0..38)
+        .map(|i| format!("  let slot{i}:FixedArray[u8,1]=fixed_new()\n"))
+        .collect::<String>();
+    t.write(
+        "project.lsrk",
+        &source.replace("  let q=Q", &format!("{slots}  let q=Q")),
+    );
+    let log = t.run(LASER, &["verify", "project.lsrk", "--lean"], false);
+    assert!(log.contains("failed certify no_trap"), "{log}");
     let bad = source.replace("q.a[2]", "q.c[2]");
     t.write("project.lsrk", &bad);
     let log = t.run(LASER, &["verify", "project.lsrk", "--lean"], false);
@@ -230,6 +246,14 @@ fn projection_identity_and_bounds_come_from_the_declaration() {
         assert!(bad.validate_record_slots().is_err());
         assert!(laser_verify::build_module_lsrw(&bad, "i", "s").0.is_empty());
     }
+    let mut stale = m.clone();
+    stale.records[0].fields[3].offset = 0;
+    assert!(stale.validate_record_slots().is_err());
+    assert!(
+        laser_verify::build_module_lsrw(&stale, "i", "s")
+            .0
+            .is_empty()
+    );
     let mut stale = m.clone();
     stale.records[0].fields[0].ty = laser_ir::Ty::FixedArray {
         elem: laser_ir::ScalarTy::I32,
@@ -313,4 +337,54 @@ pub fn test_bad() -> bool:
         log.contains("Trap(Bounds") && log.matches("test_bad 1 0").count() == 2,
         "{log}"
     );
+}
+
+#[test]
+fn only_a_direct_field_store_preserves_a_guarded_count() {
+    let t = Trial::new("guarded-field");
+    let source = r#"record Queue:
+  buf:FixedArray[u8,16]
+  count:u32
+
+fn change(edit q:Queue) -> u8:
+  q.count=4294967295
+  return 4
+
+fn index(edit q:Queue) -> u32:
+  q.count=4294967295
+  return 0
+
+pub fn offer(n:u32, x:u8) -> bool:
+  facets no_gc, fuel
+  certify no_trap
+  var q=Queue(buf:fixed_new(),count:n)
+  if q.count>=q.buf.len: return false
+  q.buf[q.count]=x
+  q.count+=1
+  return true
+"#;
+    for (text, sites) in [
+        (source.to_owned(), "2/2"),
+        (source.replace("  q.count+=1\n", ""), "1/1"),
+    ] {
+        t.write("count.lsrk", &text);
+        let log = t.run(LASER, &["verify", "count.lsrk", "--lean"], true);
+        assert!(
+            log.contains(&format!("fn offer: {sites} checks deleted")),
+            "{log}"
+        );
+    }
+    for store in ["q.buf[q.count]=change(edit q:)", "q.buf[index(edit q:)]=x"] {
+        let text = source.replace("q.buf[q.count]=x", store);
+        t.write("count.lsrk", &text);
+        let log = t.run(LASER, &["verify", "count.lsrk", "--lean"], false);
+        assert!(log.contains("failed certify no_trap"), "{log}");
+        t.write(
+            "count.lsrk",
+            &(text.replace("  certify no_trap\n", "")
+                + "\npub fn test_bad() -> bool:\n  return offer(n:0,x:1)\n"),
+        );
+        let log = t.run(LASER, &["test", "count.lsrk"], false);
+        assert!(log.contains("Overflow"), "{log}");
+    }
 }

@@ -6,6 +6,36 @@ use crate::types::*;
 use laser_syntax::{CallArg, Span};
 
 impl RecordDef {
+    // @ref LLP 0043.014#guarded-count-revision — validate the whole
+    // declaration. A bound on the array alone does not rule out overlap.
+    pub(crate) fn natural_fixed_layout(&self) -> bool {
+        if self.layout_kind != LayoutKind::Default
+            || self.is_pub
+            || self.export_abi
+            || self.defining_mod.is_some()
+            || !(1..=4096).contains(&self.size)
+        {
+            return false;
+        }
+        let (mut end, mut max_align) = (0u32, 1);
+        for f in &self.fields {
+            let (Ty::Scalar(s) | Ty::FixedArray { elem: s, .. }) = f.ty else {
+                return false;
+            };
+            use ScalarTy::*;
+            if !matches!(s, U8 | U32 | U64 | I32 | I64 | F32 | F64) {
+                return false;
+            }
+            let (size, align) = ty_size_align(f.ty, &[]);
+            if size == 0 || f.offset != align_up(end, align) || f.size != size || f.align != align {
+                return false;
+            }
+            end = f.offset.saturating_add(size);
+            max_align = max_align.max(align);
+        }
+        self.align == max_align && self.size == align_up(end, max_align)
+    }
+
     pub(crate) fn has_fixed_field(&self) -> bool {
         self.fields
             .iter()
@@ -52,23 +82,24 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
                 "duplicate field in a record with fixed storage",
             );
         }
-        if r.is_pub
-            || r.export_abi
-            || r.defining_mod.is_some()
-            || r.layout_kind != LayoutKind::Default
-            || !(1..=4096).contains(&r.size)
-            || !r.fields.iter().all(|f| {
-                let (Ty::Scalar(s) | Ty::FixedArray { elem: s, .. }) = f.ty else {
-                    return false;
-                };
-                use ScalarTy::*;
-                matches!(s, U8 | U32 | U64 | I32 | I64 | F32 | F64)
-            })
-        {
+        if !r.natural_fixed_layout() {
             reject(
                 diags,
                 r.span,
                 "fixed fields require a private numeric record of at most 4096 bytes including padding",
+            );
+        }
+    }
+    for sum in &m.sums {
+        if sum
+            .variants
+            .iter()
+            .any(|variant| variant.fields.iter().any(|(_, ty)| contains(*ty)))
+        {
+            reject(
+                diags,
+                sum.span,
+                "a record with fixed storage cannot be a sum payload",
             );
         }
     }
@@ -189,7 +220,15 @@ impl FnElab<'_, '_> {
             "at" => 1,
             "set" => 2,
             "as_slice" | "as_mut_slice" | "len" => 0,
-            _ => usize::MAX,
+            _ => {
+                self.elab.err(
+                    "LSR0107",
+                    span,
+                    format!("unknown fixed array field method `{op}`"),
+                    None,
+                );
+                return error;
+            }
         };
         if self.locals[array.0 as usize].is_temp
             || args.len() != arity
