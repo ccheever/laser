@@ -66,7 +66,7 @@ if not mode:
     # Two fault workers run beside the main check. Its copies
     # build in separate directories and share only the content cache.
     fault_log=(work/"faults.log").open("w")
-    sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
+    sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py","--changed"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
 if tree.exists() and mode in (["capture"],["integrate"]):
     shutil.rmtree(crate)
     shutil.copytree(rust/"modules/packages/clipboard",crate)
@@ -153,7 +153,9 @@ if not mode:
     outcomes=(work/"kmutate.tsv").read_text().splitlines()[1:]
     assert outcomes and all(r.split("\t")[5] in ("refused","SURVIVED") for r in outcomes)
     refused=sum(r.split("\t")[5]=="refused" for r in outcomes)
-    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=40,
+    samples=json.loads((target/"clipboard_faults/samples.json").read_text())
+    assert set(samples["by_file"])=={p.name for p in Path(".").glob("*.lsrk")}
+    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py --changed",seed=1,max_per_file=40,**samples,
         refused=refused,equivalent=len(outcomes)-refused,seeded=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
     (work/"pending.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print("kmutate",refused,"refused,",len(outcomes)-refused,"equivalent",flush=True)
