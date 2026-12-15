@@ -169,3 +169,5 @@ def apply(src):
         let same = regions_k::ffi::cr_check_style(&crate::cell_ids(&self.reads),
             &crate::cell_ids(&latest),value.is_ok()).unwrap();
 """)
+    from adapter.memo import install as install_memo
+    install_memo(lib,template,gated,comp,replace)

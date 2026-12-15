@@ -39,3 +39,43 @@ initializers.lsrk	38	1	and	or	refused	2	if nodes[i].arm!=4294967295 and nodes[i]
 initializers.lsrk	38	1	!=	==	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
 initializers.lsrk	38	1	!=	==	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
 initializers.lsrk	39	3	0	1	refused	1	return 0
+memo.lsrk	9	1	derive<start	false	refused	1	if derive<start: return 0
+memo.lsrk	9	1	derive<start	true	refused	1	if derive<start: return 0
+memo.lsrk	9	1	<	<=	refused	1	if derive<start: return 0
+memo.lsrk	11	1	index>=rows.len	false	refused	2	if index>=rows.len: return 0
+memo.lsrk	11	1	index>=rows.len	true	refused	1	if index>=rows.len: return 0
+memo.lsrk	18	1	!=	==	refused	2	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	>	>=	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	or	and	refused	3	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	or	and	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	false	true	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	==	!=	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	row.token!=0 or used==4294967295 or reads.len>saved.len	true	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	row.token!=0 or used==4294967295 or reads.len>saved.len	false	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	23	1	true	false	refused	1	return true
+memo.lsrk	34	1	not	(removed)	refused	1	if not ok or action!=3: return false
+memo.lsrk	34	1	not ok or action!=3	true	refused	1	if not ok or action!=3: return false
+memo.lsrk	34	1	false	true	refused	2	if not ok or action!=3: return false
+memo.lsrk	34	1	!=	==	refused	1	if not ok or action!=3: return false
+memo.lsrk	34	1	not ok or action!=3	false	refused	3	if not ok or action!=3: return false
+memo.lsrk	34	1	or	and	refused	1	if not ok or action!=3: return false
+memo.lsrk	37	1	true	false	refused	1	last.loaded=true
+memo.lsrk	38	1	true	false	refused	2	return true
+memo.lsrk	44	1	>=	>	refused	1	if count>=keys.len: return false
+memo.lsrk	44	1	count>=keys.len	false	refused	1	if count>=keys.len: return false
+memo.lsrk	44	1	count>=keys.len	true	refused	1	if count>=keys.len: return false
+memo.lsrk	44	1	false	true	refused	1	if count>=keys.len: return false
+memo.lsrk	45	1	false	true	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	>	>=	refused	3	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	count>0 and keys[count-1]>=slot	false	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	>=	>	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	and	or	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	47	1	true	false	refused	2	return true
+memo.lsrk	54	1	<	<=	refused	1	while lo<hi:
+memo.lsrk	54	1	lo<hi	false	refused	1	while lo<hi:
+memo.lsrk	57	1	==	!=	refused	1	if id==slot: return mid+1
+memo.lsrk	57	1	id==slot	false	refused	1	if id==slot: return mid+1
+memo.lsrk	57	1	id==slot	true	refused	2	if id==slot: return mid+1
+memo.lsrk	58	1	<	<=	SURVIVED	1	if id<slot:
+memo.lsrk	58	1	id<slot	false	refused	1	if id<slot:
+memo.lsrk	58	1	id<slot	true	refused	1	if id<slot:

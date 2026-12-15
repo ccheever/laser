@@ -937,3 +937,36 @@ pub fn test_cr_mut_initializers() -> bool:
 	if cr_schedule(owners: owners.as_slice(), nodes: nodes.as_slice(), edit spans: spans.as_mut_slice(), edit lower: short.as_mut_slice(), edit order: order.as_mut_slice())!=18446744073709551615: return false
 	if cr_schedule(owners: owners.as_slice(), nodes: nodes.as_slice(), edit spans: spans.as_mut_slice(), edit lower: ids.as_mut_slice(), edit order: short.as_mut_slice())!=18446744073709551615: return false
 	return test_cr_schedule_0() and test_cr_schedule_1() and test_cr_schedule_2() and test_cr_schedule_3() and test_cr_schedule_4() and test_cr_schedule_5() and test_cr_schedule_6()
+
+pub fn test_cr_mut_memo() -> bool:
+	var keys: FixedArray[u32, 2]=fixed_new()
+	if cr_locate(keys: keys.as_slice(), slot: 7)!=0: return false
+	if not cr_stage(edit keys: keys.as_mut_slice(), count: 0, slot: 5): return false
+	if cr_stage(edit keys: keys.as_mut_slice(), count: 1, slot: 4): return false
+	if cr_stage(edit keys: keys.as_mut_slice(), count: 1, slot: 5): return false
+	if keys[1]!=0: return false
+	if not cr_stage(edit keys: keys.as_mut_slice(), count: 1, slot: 6): return false
+	if cr_stage(edit keys: keys.as_mut_slice(), count: 2, slot: 7): return false
+	if cr_locate(keys: keys.as_slice(), slot: 4)!=0: return false
+	var row=CrProperty(token: 0, cells: 0)
+	var reads: FixedArray[u64, 2]=fixed_new()
+	var saved: FixedArray[u64, 1]=fixed_new()
+	reads[0]=18446744073709551615
+	if cr_freeze(edit row:, used: 1, reads: reads.as_slice(), edit saved: saved.as_mut_slice()): return false
+	if row.token!=0 or saved[0]!=0: return false
+	let ids=reads.as_slice()
+	if cr_freeze(edit row:, used: 4294967295, reads: ids.take(1), edit saved: saved.as_mut_slice()): return false
+	if not cr_freeze(edit row:, used: 4294967294, reads: ids.take(1), edit saved: saved.as_mut_slice()): return false
+	if cr_freeze(edit row:, used: 0, reads: ids.take(0), edit saved: saved.as_mut_slice()): return false
+	if row.token!=4294967295 or row.cells!=1 or saved[0]!=18446744073709551615: return false
+	var empty=CrProperty(token: 0, cells: 0)
+	if not cr_freeze(edit row: empty, used: 0, reads: ids.take(0), edit saved: saved.as_mut_slice()): return false
+	if empty.token!=1 or empty.cells!=0: return false
+	var items: FixedArray[CrProperty, 2]=fixed_new()
+	items[0]=empty
+	items[1]=row
+	if cr_cached(rows: items.as_slice(), start: 10, derive: 10)!=1: return false
+	if cr_cached(rows: items.as_slice(), start: 10, derive: 11)!=8589934591: return false
+	if cr_cached(rows: items.as_slice(), start: 10, derive: 12)!=0: return false
+	if cr_cached(rows: items.as_slice(), start: 10, derive: 9)!=0: return false
+	return test_cr_memo_rows() and test_cr_live_slots()

@@ -40,6 +40,7 @@ fn parse_case(s: &str) {
 
 fn main() {
     scheduling();
+    memo_cases();
     decision_cases();
     member_cases();
     descending();
@@ -1312,4 +1313,75 @@ fn scheduling() {
         for j in 0..total {println!("\tif lower[{j}]!={} or order[{j}]!={}: return false",lower[j],order[j]);}
         println!("\treturn true");
     }
+}
+
+mod property {
+    include!("harvest/properties.rs");
+}
+
+#[allow(unexpected_cfgs)]
+fn memo_cases() {
+    use std::collections::BTreeMap;
+    use exact_core::scene_delta::Field;
+    use exact_plan::Code;
+    #[cfg(regions_decisions)]
+    use regions_k::ffi::*;
+    println!("pub fn test_cr_memo_rows() -> bool:");
+    println!("\tvar items: FixedArray[CrProperty, 2]=fixed_new()");
+    println!("\tvar row=CrProperty(token: 0, cells: 0)");
+    println!("\tvar reads: FixedArray[u64, 2]=fixed_new()");
+    println!("\treads[0]=1\n\treads[1]=17\n\tvar saved: FixedArray[u64, 2]=fixed_new()");
+    println!("\tif not cr_freeze(edit row:, used: 3, reads: reads.as_slice(), edit saved: saved.as_mut_slice()): return false");
+    println!("\tif saved[0]!=1 or saved[1]!=17: return false\n\titems[1]=row");
+    #[cfg(regions_decisions)]
+    let mut memo=CrProperty::default();
+    #[cfg(regions_decisions)]
+    {
+        let mut saved=[0;2];
+        assert!(cr_freeze(&mut memo,3,&[1,17],&mut saved).unwrap());
+        assert_eq!(saved,[1,17]);
+    }
+    for (start,id,want) in property::sequence() {
+        #[cfg(regions_decisions)]
+        assert_eq!(cr_cached(&[CrProperty::default(),memo],start,id).unwrap(),want);
+        println!("\tif cr_cached(rows: items.as_slice(), start: {start}, derive: {id})!={want}: return false");
+    }
+    println!("\tvar last=CrExpression(offset: 0, len: 0, loaded: false)");
+    #[cfg(regions_decisions)]
+    let mut last=CrExpression::default();
+    let mut prior=None;
+    for (offset,len,text,ok) in [(2,4,false,true),(2,4,false,true),(5,3,true,true),
+                                 (9,6,false,false),(2,4,false,true),(0,0,false,true)] {
+        let expr=Code{offset,len};
+        let action=decisions::binding(if text {Field::Text}else{Field::Role},prior,expr);
+        let replace=action==3 && ok;
+        if replace {prior=Some((expr,()));}
+        let key=prior.unwrap().0;
+        #[cfg(regions_decisions)]
+        {
+            assert_eq!(cr_publish(&mut last,action,ok,offset,len).unwrap(),replace);
+            assert_eq!((last.offset,last.len,last.loaded),(key.offset,key.len,true));
+        }
+        println!("\tif cr_publish(edit last:, action: {action}, ok: {ok}, offset: {offset}, size: {len})!={replace}: return false");
+        println!("\tif not last.loaded or last.offset!={} or last.len!={}: return false",key.offset,key.len);
+    }
+    println!("\treturn true");
+    let mut map=BTreeMap::new();
+    #[cfg(regions_decisions)]
+    let mut keys=[0u32;4];
+    println!("pub fn test_cr_live_slots() -> bool:\n\tvar keys: FixedArray[u32, 4]=fixed_new()");
+    for (i,slot) in [0,3,5,u32::MAX].into_iter().enumerate() {
+        map.insert(slot,i+1);
+        #[cfg(regions_decisions)]
+        assert!(cr_stage(&mut keys,i as u32,slot).unwrap());
+        println!("\tif not cr_stage(edit keys: keys.as_mut_slice(), count: {i}, slot: {slot}): return false");
+        println!("\tif true:\n\t\tlet prefix{i}=keys.as_slice()");
+        for id in [0,1,3,4,5,6,u32::MAX] {
+            let result=map.get(&id).copied().unwrap_or(0);
+            #[cfg(regions_decisions)]
+            assert_eq!(cr_locate(&keys[..i+1],id).unwrap() as usize,result);
+            println!("\t\tif cr_locate(keys: prefix{i}.take({}), slot: {id})!={result}: return false",i+1);
+        }
+    }
+    println!("\treturn true");
 }

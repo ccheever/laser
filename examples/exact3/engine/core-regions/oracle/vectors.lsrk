@@ -129,6 +129,78 @@ pub fn test_cr_schedule_6() -> bool:
 	if lower[2]!=2 or order[2]!=2: return false
 	if lower[3]!=3 or order[3]!=3: return false
 	return true
+pub fn test_cr_memo_rows() -> bool:
+	var items: FixedArray[CrProperty, 2]=fixed_new()
+	var row=CrProperty(token: 0, cells: 0)
+	var reads: FixedArray[u64, 2]=fixed_new()
+	reads[0]=1
+	reads[1]=17
+	var saved: FixedArray[u64, 2]=fixed_new()
+	if not cr_freeze(edit row:, used: 3, reads: reads.as_slice(), edit saved: saved.as_mut_slice()): return false
+	if saved[0]!=1 or saved[1]!=17: return false
+	items[1]=row
+	if cr_cached(rows: items.as_slice(), start: 7, derive: 6)!=0: return false
+	if cr_cached(rows: items.as_slice(), start: 7, derive: 7)!=0: return false
+	if cr_cached(rows: items.as_slice(), start: 7, derive: 8)!=8589934596: return false
+	if cr_cached(rows: items.as_slice(), start: 7, derive: 9)!=0: return false
+	if cr_cached(rows: items.as_slice(), start: 7, derive: 4294967295)!=0: return false
+	var last=CrExpression(offset: 0, len: 0, loaded: false)
+	if cr_publish(edit last:, action: 3, ok: true, offset: 2, size: 4)!=true: return false
+	if not last.loaded or last.offset!=2 or last.len!=4: return false
+	if cr_publish(edit last:, action: 1, ok: true, offset: 2, size: 4)!=false: return false
+	if not last.loaded or last.offset!=2 or last.len!=4: return false
+	if cr_publish(edit last:, action: 2, ok: true, offset: 5, size: 3)!=false: return false
+	if not last.loaded or last.offset!=2 or last.len!=4: return false
+	if cr_publish(edit last:, action: 3, ok: false, offset: 9, size: 6)!=false: return false
+	if not last.loaded or last.offset!=2 or last.len!=4: return false
+	if cr_publish(edit last:, action: 1, ok: true, offset: 2, size: 4)!=false: return false
+	if not last.loaded or last.offset!=2 or last.len!=4: return false
+	if cr_publish(edit last:, action: 3, ok: true, offset: 0, size: 0)!=true: return false
+	if not last.loaded or last.offset!=0 or last.len!=0: return false
+	return true
+pub fn test_cr_live_slots() -> bool:
+	var keys: FixedArray[u32, 4]=fixed_new()
+	if not cr_stage(edit keys: keys.as_mut_slice(), count: 0, slot: 0): return false
+	if true:
+		let prefix0=keys.as_slice()
+		if cr_locate(keys: prefix0.take(1), slot: 0)!=1: return false
+		if cr_locate(keys: prefix0.take(1), slot: 1)!=0: return false
+		if cr_locate(keys: prefix0.take(1), slot: 3)!=0: return false
+		if cr_locate(keys: prefix0.take(1), slot: 4)!=0: return false
+		if cr_locate(keys: prefix0.take(1), slot: 5)!=0: return false
+		if cr_locate(keys: prefix0.take(1), slot: 6)!=0: return false
+		if cr_locate(keys: prefix0.take(1), slot: 4294967295)!=0: return false
+	if not cr_stage(edit keys: keys.as_mut_slice(), count: 1, slot: 3): return false
+	if true:
+		let prefix1=keys.as_slice()
+		if cr_locate(keys: prefix1.take(2), slot: 0)!=1: return false
+		if cr_locate(keys: prefix1.take(2), slot: 1)!=0: return false
+		if cr_locate(keys: prefix1.take(2), slot: 3)!=2: return false
+		if cr_locate(keys: prefix1.take(2), slot: 4)!=0: return false
+		if cr_locate(keys: prefix1.take(2), slot: 5)!=0: return false
+		if cr_locate(keys: prefix1.take(2), slot: 6)!=0: return false
+		if cr_locate(keys: prefix1.take(2), slot: 4294967295)!=0: return false
+	if not cr_stage(edit keys: keys.as_mut_slice(), count: 2, slot: 5): return false
+	if true:
+		let prefix2=keys.as_slice()
+		if cr_locate(keys: prefix2.take(3), slot: 0)!=1: return false
+		if cr_locate(keys: prefix2.take(3), slot: 1)!=0: return false
+		if cr_locate(keys: prefix2.take(3), slot: 3)!=2: return false
+		if cr_locate(keys: prefix2.take(3), slot: 4)!=0: return false
+		if cr_locate(keys: prefix2.take(3), slot: 5)!=3: return false
+		if cr_locate(keys: prefix2.take(3), slot: 6)!=0: return false
+		if cr_locate(keys: prefix2.take(3), slot: 4294967295)!=0: return false
+	if not cr_stage(edit keys: keys.as_mut_slice(), count: 3, slot: 4294967295): return false
+	if true:
+		let prefix3=keys.as_slice()
+		if cr_locate(keys: prefix3.take(4), slot: 0)!=1: return false
+		if cr_locate(keys: prefix3.take(4), slot: 1)!=0: return false
+		if cr_locate(keys: prefix3.take(4), slot: 3)!=2: return false
+		if cr_locate(keys: prefix3.take(4), slot: 4)!=0: return false
+		if cr_locate(keys: prefix3.take(4), slot: 5)!=3: return false
+		if cr_locate(keys: prefix3.take(4), slot: 6)!=0: return false
+		if cr_locate(keys: prefix3.take(4), slot: 4294967295)!=4: return false
+	return true
 pub fn test_cr_decisions() -> bool:
 	if cr_binding(text: true, cached: false, prior: 3, size: 4, offset: 3, len: 4)!=2: return false
 	if cr_binding(text: true, cached: false, prior: 3, size: 4, offset: 3, len: 5)!=2: return false
