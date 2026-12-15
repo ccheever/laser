@@ -159,14 +159,15 @@ descriptive range on a shared host.
 
 | Batch | Rust | K | Median K minus Rust | Paired range |
 |---|---:|---:|---:|---:|
-| Carrier | 330,583 | 702,083 | +371,500 | +366,375 to +376,208 |
-| Page helpers, shipping | 2,365,166 | 570,125 | −1,831,541 | −2,279,666 to −822,667 |
-| Page helpers, cached | 195,083 | 570,125 | +292,792 | +207,625 to +569,375 |
+| Carrier | 324,417 | 702,208 | +377,791 | −1,330,458 to +21,703,125 |
+| Page helpers, shipping | 2,228,166 | 671,916 | −1,502,375 | −2,091,084 to −938,292 |
+| Page helpers, cached | 199,875 | 671,916 | +418,500 | +263,042 to +673,000 |
 
-[Observed] The second shipping Rust median was 2,440,875 ns. Its paired
-range against the first run was −1,240,917 to +1,476,792 ns. One K batch
-took 24,821,667 ns and remains in the raw samples. Neither carrier path
-allocates on the heap. The K page benchmark reserves 12,288 bytes in
+[Observed] The second shipping Rust median was 2,342,916 ns. Its paired
+range against the first run was −136,583 to +1,138,709 ns. The slowest
+K carrier batch took 36,194,166 ns. The raw samples retain all outliers.
+The carrier interval crosses zero and gives no evidence of parity.
+Neither carrier path allocates on the heap. The K page benchmark reserves 12,288 bytes in
 the caller and transfers that buffer. Rust result capacities for the two modes were
 7,976 and 8,952 bytes. The cached control keeps one extra copy of each
 string. Formatting temporaries, ABI columns, zeroed buffers, retries and
