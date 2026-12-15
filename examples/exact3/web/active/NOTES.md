@@ -29,7 +29,18 @@ generation. No service may retain the caller's byte or word slices.
   input_text, activates_early and presses. Preserve text_node as an
   optional site index. Census consumes ordered record, drop and refusal
   deltas only after the caller accepts the action.
-* Draw and timers supply drawing::codes and the selected timer ranges.
-  Bindings supplies fixed_slot for each read on a baked arm. The current
-  adapter borrows these three plan queries from Rust. Do not infer an
-  empty list from a missing provider.
+* The focused adapter now joins web_draw_codes, web_clock_enabled and
+  web_bindings_fixed_slot. It borrows drawing admission, scale and the
+  enumerators for handlers, timers, deliveries and special slots from
+  the Rust plan. The shared caller must lend those same facts, including
+  the world scale when no drawer is admitted.
+* For event streams, supply the typed web_live_markdown option and
+  Contract stream list in declaration order, with names and optional
+  callbacks. web_active_stream_jobs enumerates pairs of resource index
+  and optional action handle. Please provide web_census_action_expression
+  for a nonzero action in turn scope with the event_streams label. Append
+  a body end even for zero. Preserve all callbacks in resource order.
+* The web_active_node and web_active_script exports currently implement
+  individual decisions and fragments. They cannot replace an Active
+  instance until the shared lowering, controls and census interfaces
+  above are available. Do not bind either as the whole-page writer.

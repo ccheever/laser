@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/build.rs,42,build,complete,1,build.lsrk,Two command modes with matched completions and host OS paths
-web/src/active.rs,1029,src,partial,1,walk.lsrk active.lsrk effects.lsrk vendor/plan,Walk and slot closure plus capture and guard policy and JS fragments. Rust retains root collection and handler staging and controls
+web/src/active.rs,1029,src,partial,1,walk.lsrk active.lsrk effects.lsrk stage.lsrk vendor/plan,Walk and slot closure plus capture and guard policy and JS fragments. Rust retains root collection and lowered expression objects and control emission
 web/src/auth.rs,274,src,complete,2,auth.lsrk runtime.lsrk templates.lsrk,Contract supplies auth config and resources supplies quoted JS
 web/src/auth_tests.rs,139,test,replayed,0,oracle/adapter,Assigned suite passed pending full integration
 web/src/live_reader.rs,50,src,complete,2,live_reader.lsrk vendor/markdown,Parse and resize with instance storage supplied by the Wasm ABI

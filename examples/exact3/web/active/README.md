@@ -30,13 +30,58 @@ more space only for -1. Never reuse an index with a different generation.
 | live_reader::prepare, parse, size | active_reader_prepare, active_reader_parse, active_reader_size | one instance lends input and output storage. K controls lengths, rejection and serialized bytes |
 | build::main | active_build | K sequences Cargo directives and compiler requests. Host runs commands and owns OS paths |
 
-Run `./check.sh` with RUST_TREE set to the pinned workspace and the tools,
-cache and target directories from the lane environment. Use `./check.sh bench`
-for the paired baseline. Scaffolding at interface freeze is zero lines.
-Reader harness at first replay is 21 lines of Rust and 91 lines of Python. No adapter yet.
 
-The reader joins the files in order through live_reader.lsrk. The adapter
-provides pinned instance buffers. Its three exported pointers and lengths
-are valid until the next call that mutates that buffer. A refused prepare
-keeps the old input. A refused parse resets size to zero. The word workspace
-is a disposable borrow even on success. The standalone reader has no imports.
+## Implemented boundary
+
+The table above is the planned public interface. [The ledger](coverage.csv)
+is authoritative for implementation. The reader is a standalone Wasm module
+with no imports. Its instance lends buffers to K. Prepare retains the previous
+input on refusal, clears regrowth and returns a pointer valid until the next
+write. Parse validates and serializes Markdown pieces. Failure clears the
+reported size. K needs no Rust source for either production build.
+
+For publication, the standalone unit joins the exact functions used from
+events, draw, timers and bindings. The wider graph includes those modules
+once. WebRequest and WebCompletion come from the lead's types.lsrk.
+Build mode zero requests the reference compilation for comparison. Mode
+one requests the K reader. The host resolves paths and executes commands.
+It supplies Cargo environment values and handles OS startup errors.
+
+* Accounts use numeric plan rows, string ends and caller-owned output
+  capacity. K computes new row contents, refusal order and template bytes.
+  The plan owner applies accepted rows. Contract supplies WebAuth and the
+  resource owner supplies quoted strings. An error discards the private
+  draft, including previously successful edits.
+* Live replies use sorted five-word stream rows, ordered sites and a
+  unique list of code ranges. K schedules callbacks in resource order,
+  checks fetches and renders both runtime scripts. Rust unpacks Contract
+  and serde values, supplies plan queries, stores loans in Vecs and drives
+  the census in turn scope. The caller still owns clone and lifetime.
+* Active currently uses web_active_walk modes 0, 1 and 2 for instruction
+  order, access and reached slots. Rust collects roots, owns the Active
+  maps and makes calls to lowering, controls and the census. K decides
+  admission, capture, guards, write staging, repeated temporary names and
+  selected JavaScript fragments. The node and script exports handle parts
+  of those operations. See [the requested shared calls](NOTES.md).
+* The adapter runs only on a disposable copy. All assigned Rust test
+  bodies remain byte-identical. Unported Rust stays visible in the
+  active module. The experiment leaves the shipping publisher unchanged.
+
+## Checks
+
+Source the lane environment and export RUST_TREE pointing to the pinned
+Rust workspace. Run `./check.sh` from this directory. It harvests fresh
+reference vectors, checks both Lean targets, builds both libraries,
+replays the three test arms and Wasm, measures the reader and account
+scripts, runs the original suites offline and samples mutations. It
+writes evidence.json and returns nonzero on a failing suite. The build
+cache and copied sources live under CARGO_TARGET_DIR/web_active.
+
+For separate runs, `./check.sh verify` uses the recorded publication
+vectors. `./check.sh integrate` harvests the originals and runs the four
+assigned test files including the opt-in publisher. `./check.sh bench`
+rebuilds the two paired measurements. `./check.sh sweep` runs the sampled
+mutation audit. `./check.sh report` combines the latest focused receipt
+with separately saved integration.json, controls.json and sweep.tsv.
+The record modes are for explicit fixture maintenance only. An ordinary
+check never updates the expected Rust answers.

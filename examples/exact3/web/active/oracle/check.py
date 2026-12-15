@@ -176,6 +176,7 @@ def main():
             ('if idle<100','if idle<=100','idle'),
             ('if step==1:', 'if step==0:', 'command_1'),
             ('if stages!=0 or uses>1','if stages!=0 or uses>2','capture'),
+            ('if snapshot or guarded or trapping:', 'if guarded or trapping:', 'staging'),
             ('jobs[n]=i','jobs[n]=j','stream_jobs'),
             ('done.status==1','done.status==2','build_failure'),
             ('if prop==42 and kind!=11','if prop==42 and kind==11','private_admission'),
@@ -208,6 +209,8 @@ def main():
     test(src,replay(),'reader',[('size>16384','size>=16384','prepare_3'),
          ('let weight=(flags&1)*700','let weight=(flags&1)*701','parse_7')])
     if mode=='integrate':
+        import timing
+        report['account_bench']=timing.publication(run,D)
         report['integrated']=integration.tests(run,False)
         if any('failure' in entry for entry in report['integrated']['suites'].values()):
             raise RuntimeError('Assigned tests failed')

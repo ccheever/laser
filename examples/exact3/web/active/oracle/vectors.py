@@ -10,6 +10,22 @@ pub fn test_web_active_command_{i}() -> bool:
 	let n=web_active_build_payload(mode: 0, step: {i}, edit dst: d.as_mut_slice())
 	return n=={len(want)//2} and d.as_slice().eq_at(0,{lit(want)})
 '''
+    for i,row in enumerate(Path('oracle/walks.tsv').read_text().splitlines()):
+        code,*words=row.split()
+        tests+=f'''
+pub fn test_web_active_walk_{i}() -> bool:
+	facets fuel
+	var roots: FixedArray[u64,1]=fixed_new()
+	roots[0]={len(code)//2}
+	var none: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u64,{len(words)}]=fixed_new()
+	let n=web_active_walk(mode: 0, wanted: 0, router: 0, data: {lit(code)}, roots: roots.as_slice(), derives: roots.as_slice().take(0), resources: roots.as_slice().take(0), ends: none.as_slice().take(0), init: roots.as_slice().take(0), seeds: none.as_slice().take(0), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!={len(words)}: return false
+'''
+        for j,word in enumerate(words):
+            tests+=f'\tif dst[{j}]!={word}: return false\n'
+        tests+='\treturn true\n'
     for i,row in enumerate(Path('oracle/web.tsv').read_text().splitlines()):
         op,tag,raw,status,want=row.split(' ')
         t=lit(raw)

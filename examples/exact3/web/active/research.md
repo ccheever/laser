@@ -120,3 +120,50 @@ warmup. Both are size-optimized freestanding Wasm modules on the same
 Node process. A positive or inconclusive difference retains Rust.
 These numbers include the host boundary. Report reserved memory, not
 peak resident usage or individual allocation traffic.
+
+## Reader comparison
+
+[observed] The [paired Wasm run](wasm-baseline.json) checks all 91
+vectors before timing. The median K minus Rust difference was -250876 ns
+per four passes, with ordered bounds -736000 to +727167 ns. That interval
+does not resolve parity. K used 17170432 bytes of linear memory after
+warmup against 1441792 for Rust. The K module measured 219850 bytes and
+Rust 174269. The earlier size above came before extracting the forbidden
+piece predicate. The unchanged parser's word scratch dominates the K
+reservation. These are committed Wasm page counts visible to JavaScript.
+They do not measure process RSS.
+
+[inferred] Profile md_init, the style columns and md_flatten together.
+A smaller fixed array would need an upper bound for every accepted
+16 KiB input. Shrinking it on the observed corpus alone risks turning a
+valid parse into a capacity refusal. Retain the current capacity and the
+Rust implementation pending that study.
+
+## Handler staging and publication
+
+[observed] Input and output temporaries have different lifetimes. An
+identity load does not force a snapshot of a subsequent expression. A
+second write to a slot gives the earlier occurrence a suffixed name. K
+takes one ID, one fact word and one dependency end per write, plus the
+read IDs and guard facts. It publishes one choice word per write and
+three decisions for guard, trap and snapshot staging. The adapter
+retains the actual lowered expression and stage objects. Reusing the
+same serializer for callbacks avoids a second ordering rule in the
+host. A missing optional callback still contributes a body end.
+
+[inferred] The nested read check and later-write lookup are quadratic
+in many small writes. Benchmark a versioned slot map before changing
+the representation. The principal ergonomic cost was the repeated
+translation between Rust trees and flat K facts. An immutable expression
+handle table would make a better experiment than a language change.
+Pending that provider, retain the Rust object owner. No language change
+or sub-RFC is proposed for this section.
+
+The account microbenchmark compiles the original private account_script
+and replace_once functions verbatim with rustc -O. It first compares
+every output byte, then alternates eleven pairs of 1000 calls with a
+repeat Rust control. The K writer borrows two 16 KiB buffers across the
+batch. Rust allocates and drops its actual String results. The timings
+include Rust allocation and the generated K ABI. They exclude the Rust
+adapter's growing buffer retries. Report Rust final capacity separately
+from K reserved capacity. Neither measures peak temporary allocation.

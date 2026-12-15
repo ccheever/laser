@@ -2,7 +2,7 @@
 from pathlib import Path
 
 def adapt(original):
-    s=original
+    s=original.replace('Opcode, TypeKind, TypesId','Opcode, TypesId')
     def replace(first,after,body):
         nonlocal s
         a=s.index(first)
@@ -10,7 +10,7 @@ def adapt(original):
         s=s[:a]+body+'\n'+s[b:]
 
     replace('pub(crate) fn walk(', '#[cfg(test)]',
-        Path('oracle/adapter/walk.rs').read_text()+'\n'+
+        Path('oracle/adapter/stage.rs').read_text()+'\n'+Path('oracle/adapter/walk.rs').read_text()+'\n'+
         s[s.index('pub(crate) fn reached('):s.index('    // Follow initializers')]+'''
     run_walk(plan,codes,2,Opcode::LoadSlot,&reached.into_iter().collect::<Vec<_>>())
         .into_iter().map(|v|v as u32).collect()
@@ -88,4 +88,12 @@ pub(crate) fn in_region(plan:&Plan,node:exact_plan::NodesRow)->bool {
     replace('                    if *prop == PropId::Value && settling_text','                    for id in plan.node(NodesId(*node)).bindings','''                    let flags=(settling_text && node==delivery_node) as u32 | ((compact_form as u32)<<1) | ((input as u32)<<2);
                     js.push_str(&fragment(7,*node,*prop as u32,flags,&value.js()));''')
     s=s.replace('js.push_str("})();</script>");','js.push_str(&fragment(6,0,0,0,""));')
+    replace('            let temps: Vec<_> = writes', '            for value in writes', '''            let (temps,choices,bits)=stage_plan(handler,&self.slots,guards);
+            let guarded=bits&1!=0;
+            let trapping=bits&2!=0;
+            let staged=bits&4!=0;
+            let finite_writes=writes.iter().zip(&temps).zip(&choices)
+                .filter(|(_,choice)|**choice&2!=0).map(|(row,_)|row);''')
+    replace('            js.push_str(if extended', '            census.record(key,', '''            js.push_str(&k::text(|d| k::web_active_handler_end(*node,handler.event as u32,
+                extended as u32,control_node as u32,cold.press as u32,single.is_some() as u32,cold.submit as u32,d)));''')
     return s.replace('crate::drawing::codes(plan, &n)','drawing_codes(plan, &n)')
