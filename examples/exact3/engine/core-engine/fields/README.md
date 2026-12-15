@@ -36,18 +36,26 @@ performance claim.
 
 ## Running the checks
 
-Use the lane environment or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN, the pinned RUSTUP_TOOLCHAIN and
 K_PIN or LASER_PIN from the active toolchain. The check writes temporary
 files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
 
 * `./check.sh build` verifies and builds native64 and wasm32 from K alone.
+* `./check.sh generate` builds the Rust reference, checks fixed answers
+  and runs the million-round comparisons in oracle/generate.rs. Each
+  round exercises text, bytecode, XST, numeric, control and Markdown
+  readers. A mismatch prints the triggering input. The same driver
+  measures reverse-ordered site reads and removals at six sizes.
 * `./check.sh differential` also compiles the Rust oracle, checks the
-  committed vectors, runs the three K arms and Wasm, and seeds faults.
+  committed vectors and generated inputs, runs the three K arms and
+  Wasm, and seeds faults.
 * `./check.sh` adds a scratch stock build and a separate binding crate
   linked to K. It runs the engine worker, engine library, full crate and
   all integration targets outside contract. It writes evidence.json and
-  returns failure if any command fails, including the stock contract.
+  returns failure if any required command fails, including the stock
+  contract. The negative controls must reject a bypass. Counts separate
+  the extra overlay probe from original unit tests.
 * `./check.sh quick sites` runs one K replay against committed answers.
   The other selectors are video, publication, carried, controls, effects,
   projection, markdown and sides. Use these with kmutate.
@@ -70,15 +78,24 @@ files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
 
 The scratch overlay replaces the assigned bodies at their existing
 Rust signatures. It preserves the test modules and test dependencies.
-The compiled Rust oracle uses the unmodified pin. The default and
-native builds have different scene schemas. Cargo identifies each
+The compiled Rust oracle uses the unmodified pin.
+The extra test in oracle/probes.rs compares four weakly exercised
+entries with their original bodies. Test instrumentation records a
+binding only after its native return passes the status check. The same
+Cargo executable runs with early returns enabled in all bindings. A
+second control supplies correct Rust answers for the extra comparisons.
+It passes output equality and must fail the call requirement. The
+installation check separately inspects delegation in private bodies.
+A source check never counts as an executed test.
+
+The default and native builds have different scene schemas. Cargo identifies each
 active generated schema. The adapter reads the field declarations to
 emit typed loans with an exhaustive Sides destructuring check. No
 Rust schema, build step or source is needed for the K-only build.
 
 * DevelopmentSites owns immutable XST bytes and two K-managed indexes.
   K checks every byte range, validates the plan hash, looks up sites
-  and interns source names. Rust copies out strings and empty fields.
+  by binary search and interns source names. Rust copies out strings and empty fields.
 * The CoreEngine, plan and session remain external owners. The reader
   supplies only one epoch. K requests a fallback slot only for a
   missing host number. It selects journal and string handles, formats
@@ -104,12 +121,14 @@ Rust schema, build step or source is needed for the K-only build.
   encoded NaNs differ there. Both Unicode tables are rebuilt with the
   pinned Rust compiler during the full check and compared byte for byte.
 
-## Size accounting
+## Storage and source counts
 
-The nine implementation files contain 1,428 lines. The generated
-Markdown table under integration/ adds two. Generated ABI
-bindings, vectors and measurement logs are excluded. The oracle and
-adapter counts below describe scaffolding outside the ported line total.
-The oracle contains 2,171 lines (849 Rust, 801 Python, 506 K tests and
-15 JS) before the adapter. The adapter adds 1,061 lines, with 481 Rust
-and 580 Python. The shell check driver adds 27 lines.
+The nine implementation files contain 1,520 lines of K. The
+Markdown table is part of the vendored reader. Vendor code, tests and
+bindings are excluded from the implementation count.
+
+* The oracle has 2,980 lines (1,518 Rust, 879 Python, 568 K, 15 JS).
+* The adapter has 1,192 lines (481 Rust, 711 Python).
+* The shell check driver has 24 lines.
+
+See research.md for working storage and REPORT.md for measured results.

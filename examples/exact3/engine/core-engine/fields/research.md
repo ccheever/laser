@@ -23,25 +23,36 @@ the same build require retaining all search paths including proc macros.
 
 The reader borrows one immutable byte buffer and owns two offset lists.
 The K index uses at most two u32 words per entry plus two counts.
-Paths share the backing bytes. Duplicate detection scans earlier entries,
-so construction is quadratic in the worst case. The Rust tree scales
-better. The adapter retains the full bundle and copies out source strings
+Paths share the backing bytes. The reader builds a max heap over
+offsets and drains it in place. After each extraction the largest
+remaining key must strictly precede the last extracted key. The compare
+includes both kind and the entire u64 ID. A duplicate therefore fails
+before publication. This costs O(bytes + n log n) time and constant
+space beyond the caller's index. Lookup uses a binary search for
+(0, declaration). Path interning still uses the same linear first-use
+order as Rust. The adapter retains the full bundle and copies out source strings
 for the Rust interface. No native pointer is stored in the index.
 An unsuccessful fresh index is discarded. A lookup refused for space
 does not change the file list. The same offsets, error bytes and lookup
 order were checked in all three arms and Wasm. The initial refusal test
 picked a single-path input so it failed to exercise exhaustion. Selecting
-the multi-path trace fixed it. SHA-256 and UTF-8 use unchanged base 004
-digest and 005 text. Only indentation is normalized for the scratch join.
-The shared record import facility cannot remove that join for Wasm.
-No independent timing comparison for this section.
+the multi-path trace fixed it. SHA-256 and UTF-8 use base 006.
+The join normalizes indentation in scratch. See the read samples in
+evidence.json for scaling and exact checks on reverse-ordered inputs.
 
 ## Publication
 
 The compact keyed store keeps both memberships on one node. A scan
 projects by key in node order. This trades logarithmic tree operations
-for linear lookup and movement. Removals use stable insertion sort,
-including unknown tables before ranked tables. In the replay Rust
+for linear lookup and movement. Removals now use stable binary partitions on
+the varying bits of the key, followed by varying schema rank bits.
+A stack of 32 u32 zero counts describes runs of power-of-two length.
+Three reversals rotate adjacent subranges, preserving input order
+within each half, including ties among different unknown tables.
+The last item folds the remaining stack. With the fixed schema the
+worst case is O(n log n) time and 128 bytes of count storage. A rank
+lookup scans the borrowed schema once per row for each varying rank
+bit and once to determine which bits vary. In the replay Rust
 performed the original map operations and sorted real Removal values.
 The integrated adapter asks K for each cache and traversal step. A
 computed type or semantic-tag binding clears the earlier literal. The
@@ -52,16 +63,18 @@ The cache stores a handle for a successful lookup or a cached absence.
 The Rust-facing projection exposes three maps to other groups. K emits
 point edits against the previous key, old outlet and reverse membership
 count. An empty bucket is deleted only on its final removal. Candidate
-map storage in K moves whole rows for insertion. There is no independent
-publication timing comparison.
+map storage in K moves whole rows for insertion. The sort samples in evidence.json use descending keys
+in a single table. Rust recognizes that input as a reversed run.
+K makes multiple passes. Timings include ordering and exclude input
+construction. Each sample also compares every sorted pair.
 
 ## Carried values
 
 The original video test round-trips its Boolean columns through a real
 Set. Other differential inputs include 15 keyboard records, 11 sources,
-4 native module payloads, 18 policy words, 8 progress fractions, 11 range
-cases, 9 material rows, 12 floating values, 6 Markdown inputs and 7 side
-table operations. These are 101 rows in addition to video, sites and
+4 native module payloads, 18 policy words, 8 progress fractions, 14 range
+cases, 20 material rows, 12 floating values, 26 Markdown inputs, five
+gap ordinals and 7 side table operations. These are 140 rows in addition to video, sites and
 publication. The oracle extracts the nine glass inputs from the two
 native tests in carried.rs. It uses the original gap closure and group
 match with a real layout style and column set. This checks their numeric
@@ -70,7 +83,7 @@ policy. It does not exercise the native rendering pipeline.
 The 12 floating examples check ordinary and scientific formatting,
 signed zero, a subnormal boundary and nonfinite values. They do not
 prove Debug formatting on every payload. The parser takes the pinned
-base 004 number and 005 text sources. Range snapping uses the unchanged
+base 006 number and text sources. Range snapping uses the unchanged
 base/libm integral implementation. The harness compiles the original
 sanitizer twice, observing the platform operations and the Rust libm
 0.2.16 branch. NaN results are normalized by class. The vectors include
@@ -145,23 +158,28 @@ dependencies. The two compared bodies ran with rustc -O and Laser
 The native import improvement helps independent record users. This
 group needs one explicit-target source on both targets and calls
 private helpers across files. It keeps all shared declarations in
-the lead's types.lsrk. A standalone scratch join normalizes spaces in
-base 004 digest. The lead join now uses base 004 text,
-number and digest. Its dependencies.py projects selected declarations
-from our join.py, using the two identical libm definitions in state.
-The group list therefore includes only the remaining imports and
-production modules. This supersedes the excerpts for the previous
-assembler. The earlier 94-source build at d45a2a5d3 reported 64
-diagnostics. At 57ddbe47c the full assembly stops on the old text
-path in windows and, separately, a duplicate in snapshot.
+the lead's types.lsrk. Both builds normalize indentation. The standalone
+build uses unchanged base snapshot 006 files. The lead assembler selects
+its own common number and text providers. Its dependencies.py obtains
+the fields provider list through join.py with two shared libm functions
+from state. See lead.json for the order.
 
-The Markdown snapshot stored 1,682 Unicode alphanumeric boundaries.
-Rust 1.100.1 and base 005 agree on 1,710. The active Markdown table in
-integration/unicode.lsrk follows the pinned data. The standalone build
-uses the unchanged 005 text snapshot. The check regenerates the four
-base tables and the Markdown boundaries from all 1,112,064 scalar
-values with the pinned toolchain. The lead's base 004 text
-supplies its own whitespace predicate. We use no Unicode case mapping.
+The Markdown reader uses the current upstream sources at aa1a78cb3.
+The previous private table had 1,682 Unicode alphanumeric boundaries.
+The current table and pinned Rust agree on 1,710. The checker compares
+the four shared base tables and Markdown boundaries over all 1,112,064
+scalar values. The generated comparison also checks every scalar's
+whitespace treatment via the exported shortcut function.
+
+Four unchanged dependency files have older upstream revisions. The
+core-plan words from ebf926b02 compare ASCII inline. The common schema
+from b1b6c45a7 has the lead's capacity check inline. Scene types from
+cd4ee57c3 precede a field on SceneProducer, which fields never uses.
+The reorder payload from 832358591 supplies only scene_utf8. Two newer
+tests in that file are outside the selection. None is a base snapshot
+or a private edit. The generated inputs exercise settings shortcuts,
+including Unicode whitespace and ASCII case.
+
 The native check enables exact_native and exact_host_appkit
 on Linux to exercise the extra Rust bodies. It runs no host app.
 
