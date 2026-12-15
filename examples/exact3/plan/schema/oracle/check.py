@@ -59,17 +59,18 @@ def harvest(bench=False):
             for file in json.loads(line).get('filenames', []):
                 if file.endswith('.rlib'):
                     libs[Path(file).name[3:].split('-')[0]] = Path(file)
-    for name, path in [('digest.rs',rust/'plan/build/digest.rs'),('format.json',rust/'plan/tables/format.json'),
+    for name, path in [('digest.rs',rust/'plan/build/digest.rs'),
                        ('harvest.rs',src/'oracle/harvest.rs')]:
         (work/name).symlink_to(path)
     flags = ['-Ldependency='+str(p) for p in sorted(set(f.parent for f in libs.values()))]
     for name in ['exact_plan','serde_json','sha2']:
         flags.extend(['--extern',name+'='+str(libs[name])])
     if bench:
+        (work/'format.json').symlink_to(rust/'plan/tables/format.json')
         (work/'bench.rs').symlink_to(src/'oracle/bench.rs')
         env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
         run(0,run(0,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','bench.rs',
-            '-Copt-level=3','-Ccodegen-units=1',*flags,'-L.','-lstatic=schema')
+            '-Copt-level=3','-Clto=thin','-Ccodegen-units=1',*flags,'-L.','-lstatic=schema')
         print('rust_ns,k_ns,rust_control_ns')
         print(run(0,'./bench'))
         return
@@ -105,8 +106,25 @@ def main():
     if sys.argv[1:]==['bench']:
         build('schema',code)
         return harvest(True)
-    vectors = harvest()
-    build('schema',code,True)
+    generator = code+'\n'+join('codec','emit','typed','validate','generate')
+    build('schema',generator,True)
+    env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
+    (work/'format.json').symlink_to(rust/'plan/tables/format.json')
+    run(1,'rustc','--edition=2021',src/'oracle/emit.rs','-L.','-lstatic=schema','-o','emit')
+    run(1,'./emit')
+    typed = (work/'typed.lsrk').read_text()
+    assert typed.count('_read(t:') == 60
+    rows = join('../types','rows')+'\n'+typed
+    build('rows', rows)
+    if sys.argv[1:]==['emit']:
+        print(work/'typed.lsrk')
+        return
+    vectors, row_vectors = harvest().split('// rows')
+    replay('tables',rows+'\n'+join('oracle/rows_test')+'\n'+row_vectors,[
+        ('j*8','j*7'),('it.back-=1','it.front+=1'),('fresh.rows+=1','fresh.rows+=2'),
+        ('cells[p+j]=row[j]','cells[p+j]=0')])
+    report['files'].update({'plan/build.rs':1,'plan/build/rows.rs':2})
+    if sys.argv[1:]==['rows']: return
     tests = code+'\n'+join('oracle/digest_test')+'\n'
     replay('hashes',tests+vectors,[])
     replay('short',tests+vectors.split('// short')[1],[

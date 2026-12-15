@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build.rs,937,build,untouched,0,,interface
+plan/build.rs,937,build,partial,1,codec.lsrk validate.lsrk typed.lsrk generate.lsrk,validation and typed K generation
 plan/build/digest.rs,75,src,complete,2,json.lsrk digest.lsrk hash.lsrk,strict JSON and SHA-256 via base 002
-plan/build/rows.rs,139,src,untouched,0,,interface
+plan/build/rows.rs,139,src,partial,2,rows.lsrk typed.lsrk,typed rows and static materialization
 plan/tests/digest.rs,117,test,partial,0,oracle/harvest.rs,opcode names and masks pending

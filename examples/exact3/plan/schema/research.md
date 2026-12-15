@@ -36,3 +36,22 @@ vendor imports for the two explicit targets.
 
 The lane forbids reviewers and remote commands. Astra 6.3, Fable and Neon
 remain open. No independent assessment, ratification or adoption.
+
+## Baseline and first row build
+
+[observed] The first rustc link reported "could not parse bitcode object
+file". Matching the workspace's thin LTO fixed it. The first successful
+bench run is oracle/baseline.csv (ns per parse and core digest, Rust, K,
+Rust control). K allocates three caller loans totaling 6N + 64 bytes
+plus the eight-byte answer. This is 476,872 bytes for N=79,468 plus
+stack, allocator overhead and input. Rust materializes a Value tree.
+Its process cost needs measurement. Rust stays in place.
+
+[observed] An overlapping lead helper led to "duplicate Lean function 9".
+Using the existing range validator removed the duplicate. Hoisting
+record-field loop bounds fixed cascading cutpoint failures. The 32-byte
+arena probe returned "pilot=Ok(1) arm1=`test_plan_schema_full 0 0`
+arm2=`test_plan_schema_full 0 0`". See oracle/arena_probe.lsrk for the
+smaller failure. The rollback test starts with 124 cells in a 1024-byte
+arena, retaining exactly four free cells. One replace mutation first
+survived (6/6 passed). Comparing the actual replacement fixed the test.

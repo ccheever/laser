@@ -4,6 +4,52 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
+      "rung": 1,
+      "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
+      "exit": 0,
+      "approved": 779,
+      "residual": 557
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build schema.lsrk --target=native64 --lean --release --emit-abi schemaabi --static-lib libschema.a",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
+      "exit": 0,
+      "approved": 779,
+      "residual": 557
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build schema.lsrk --target=wasm32 --lean --release -o schema.wasm",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "rustc --edition=2021 $SRC/oracle/emit.rs -L. -lstatic=schema -o emit",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "./emit",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify rows.lsrk --target=native64 --lean --json",
+      "exit": 0,
+      "approved": 900,
+      "residual": 35
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build rows.lsrk --target=native64 --lean --release --emit-abi rowsabi --static-lib librows.a",
+      "exit": 0
+    },
+    {
       "rung": 2,
       "command": "cargo test --offline --locked -p exact-plan --test digest --message-format=json",
       "exit": 0,
@@ -25,28 +71,80 @@
       "exit": 0
     },
     {
-      "rung": 1,
-      "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
+      "rung": 2,
+      "command": "$LASER test tables.lsrk --json",
       "exit": 0,
-      "approved": 561,
-      "residual": 411
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 6,
+      "failed": 0
     },
     {
-      "rung": 1,
-      "command": "$LASER build schema.lsrk --target=native64 --lean --release --emit-abi schemaabi --static-lib libschema.a",
-      "exit": 0
+      "rung": 2,
+      "command": "$LASER test tables0.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "failed": 4,
+      "mutation": [
+        "j*8",
+        "j*7"
+      ]
     },
     {
-      "rung": 1,
-      "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
-      "exit": 0,
-      "approved": 561,
-      "residual": 411
+      "rung": 2,
+      "command": "$LASER test tables1.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 3,
+      "failed": 3,
+      "mutation": [
+        "it.back-=1",
+        "it.front+=1"
+      ]
     },
     {
-      "rung": 1,
-      "command": "$LASER build schema.lsrk --target=wasm32 --lean --release -o schema.wasm",
-      "exit": 0
+      "rung": 2,
+      "command": "$LASER test tables2.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 5,
+      "mutation": [
+        "fresh.rows+=1",
+        "fresh.rows+=2"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test tables3.lsrk --json",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "failed": 4,
+      "mutation": [
+        "cells[p+j]=row[j]",
+        "cells[p+j]=0"
+      ]
     },
     {
       "rung": 2,
@@ -154,8 +252,10 @@
     }
   ],
   "files": {
+    "plan/build.rs": 1,
+    "plan/build/rows.rs": 2,
     "plan/build/digest.rs": 2
   },
   "ok": true,
-  "vectors_sha256": "aba610e555fecaa8ff404c252e21d133032bbeb7d31bab198903136967d66ef4"
+  "vectors_sha256": "92c7a281c76eda07d363f76f40b38e339acf1a4cd950a8ae837c393621f02cd0"
 }

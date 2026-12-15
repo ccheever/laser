@@ -58,6 +58,42 @@ fn main() {
         let v=json!({"_skip":7,"a":[{"a":0,"_hidden":[true],"z":"你好"}],
             "opcodes":[{"name":"core"},{"name":"a","format_extension":"x"},{"name":"b","format_extension":"x"}],
             "tables":[{"name":"y","_last":"!"},{"format_extension":true,"name":"x","z":seed}],"z":[null,2.5]});
+
         case(&format!("seed{i}"),&v,&[0,1],true);
+    }
+    println!("// rows");
+    rows();
+}
+
+fn rows() {
+    use plan::{BindingsRow, BindingKind, Code};
+    let mut plan = plan::Plan::default();
+    let mut seed = 0x54a11_u32;
+    let mut input = vec![];
+    for (j,n) in [0,1,2,15,33].into_iter().enumerate() {
+        while plan.bindings.len()<n {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let row=BindingsRow{kind:BindingKind::from_wire((seed&1) as u8).unwrap(),id:seed as u16,
+                expr:Code{offset:seed,len:!seed},written:seed&2!=0};
+            input.push(row.kind as u8);
+            input.extend(row.id.to_le_bytes());
+            input.extend(row.expr.offset.to_le_bytes());
+            input.extend(row.expr.len.to_le_bytes());
+            input.push(row.written as u8);
+            plan.bindings.to_mut().push(row);
+        }
+        let mut iter=plan.bindings.iter();
+        let mut want=vec![];
+        for i in 0..n {
+            assert_eq!(iter.len(),n-i);
+            let row=if i%2==0 {iter.next()}else{iter.next_back()}.unwrap();
+            want.push(row.kind as u8);
+            want.extend(row.id.to_le_bytes());
+            want.extend(row.expr.offset.to_le_bytes());
+            want.extend(row.expr.len.to_le_bytes());
+            want.push(row.written as u8);
+        }
+        assert_eq!(plan.bindings.get(usize::MAX),None);
+        println!("pub fn test_plan_schema_rows_{j}() -> bool:\n\tfacets no_gc, fuel\n\treturn plan_schema_row_replay(data: {}, want: {})", literal(&input),literal(&want));
     }
 }
