@@ -276,9 +276,9 @@ check. Binding the last word index solved it.
 
 ## Dependency refresh and reproducibility
 
-The last local merge used port/exact3 at ff3c572c6. The directory
+The last local merge used port/exact3 at d45a2a5d3. The directory
 includes the available K of engine/wire, kernel/schema, plan, sdui/wire
-and vector, plus base snapshot 004 and its libm. Only modules named in
+and vector, plus base snapshot 005 and its libm. Only modules named in
 the build lists participate. Source joining removes imports for record
 sharing. The support library prefixes base text symbols locally to avoid
 duplicate symbols in the static link. The vendor sources are unmodified.
@@ -333,8 +333,7 @@ The demo now owns quiz and mortgage JSONL, manifest names, screens and
 slot assignments, stream framing, artifact bytes, the measured formula
 and diagram and their JSON payload in K. The math JSON traversal is
 specialized to the demo's tree. Returning a serde_json Value still
-requires rehydration in the adapter. The Rust example retains startup
-and resource lifetimes. The optional browser and device branches in
+requires rehydration in the adapter. The Rust host retains resource lifetimes and the static web build. The optional browser and device branches in
 the original tests cannot be inferred from the Cargo pass count.
 
 ## Host interactions
@@ -366,8 +365,8 @@ success, full or disconnected, then instructs the host where to keep
 the handle. The differential drives creation, repeated subscriptions,
 closed receivers, full queues and a second send after eviction. Rust
 retains a mutex and typed channel objects. It supplies clock and
-RandomState output, owns the receiver queues and orchestrates session
-installation, replacement and parts of cold stream construction.
+RandomState output, owns the receiver queues and installs K-selected sessions
+and cold stream components.
 
 ## Evidence and failures during development
 
@@ -377,7 +376,7 @@ The runner now counts private test functions too. A full Wasm replay
 then failed Lean certification at 5236/8746. Extracting the frame and
 preview comparisons and using a while loop in ss_check_document fixed
 the replay. The separate scope replay failed at 305/434 until moving
-its comparison and copy to helpers. All verification runs use Lean.
+its comparison and copy to helpers. Both production units are verified with Lean.
 Residual sites still rely on runtime checks.
 
 The initial HTTP translator exposed an unresolved __multi3 for a
@@ -393,77 +392,106 @@ are cloned with the chain of functions leading to a specific witness.
 The positive suites run against the complete units. Mutation checks
 remove unrelated functions to limit build time. A buffer-size guard
 and a corrupt directory check both initially survived. Added private
-misuse checks to cover those boundaries. The remaining same-behavior
-three-word tape guard is explained in mutation-survivors.tsv. The
+misuse checks to cover those boundaries. The equivalent three-word tape guard is explained in
+mutation-survivors.tsv. The
 sample cannot establish complete branch coverage or exhaustive parity.
 
-## Timing baseline
+## Update 2 and the compiler audit
 
-Nine release pairs on the shared Linux host used 140,000 URL
-validations per sample. K took 24.57 to 59.05 ms with median 34.75,
-Rust 17.39 to 48.32 ms with median 26.55, and the repeated Rust
-control 17.37 to 44.09 ms with median 24.24. Process peak RSS was
-2652 KiB for K and 2796 KiB for Rust. The URL corpus exercises only the admission routine. RSS and
-timings include runtime and host costs. See oracle/bench.csv and
-oracle/memory.json. No inference about performance of the entire
-server follows.
+The lane environment supplied Laser 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+and rustc 1.100.1. The pinned Rust and the K build are separate inputs.
+Cargo runs offline and locked. The harness takes its link paths from
+the artifact stream and uses an explicit output path for the generated
+bindings. A fresh source checkout needs no target/profile/deps layout.
+The reference fixtures come from Exact3 at
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 
-## Remaining boundaries
+The preflight examines each joined unit for duplicate declarations,
+nonliteral eq_at calls, arena_new, signed 64-bit slices and scalar array
+sizes. The compiler resolves calls on the joined units. Literal checks
+alone cannot establish the arithmetic type of a subexpression. I read
+the eight diagram sites separately and used typed operands. The main
+suite compares the five scale cases and 64 batches of trigonometric
+results. The replay binaries have a 2 MiB Wasm stack. The harness also
+compares the Rust whitespace predicate for every Unicode scalar and
+regenerates the Debug escaping ranges from the pinned toolchain for
+comparison with the committed K data. No table is read from Rust by
+the K build.
 
-The error renderer compares 18 TeX refusals and four expression
-refusals to the Rust strings, including a command after a numeric
-token and an unknown identifier. These comparisons exercise the
-translation from an internal refusal status and position. The parser
-comparisons in the primary suite check how statuses arise. Those two
-checks do not prove end-to-end string identity for arbitrary input.
-Unsupported TeX environments, detailed formula syntax errors and
-some graph and Plan failures can still lose the original context.
-Large inputs that require more space than the adapter reserves can
-also fail differently. See the directory and heap limits in the
-source. No general bounded-memory theorem is claimed.
+The formula tape now returns the offending word, token tag, expectation
+and auxiliary span on rejection. The K formatter reconstructs Rust
+token diagnostics. The TeX parser keeps the rejected environment and
+materializes matrices from its tape even when a decoder would refuse
+the encoded size. The rule path checks the vector limits before emitting
+drawing commands. K owns demo initialization, negotiated framing, slot
+updates and stream decisions. The contract lowering path retains the
+failing Plan entry for error messages, and the builder publishes both
+node and deferred counts through its directory. K assigns push commands
+under the channel lock, interprets completions, accepts or rejects raw
+patches and selects replay or checkpoint. The shim retains public
+objects, lock guards and resource handles.
 
-The missing dependent is structural. At the Exact3 pin, the only
-Cargo.toml that mentions exact-sdui-server is its own manifest. The
-example and the crate's integration tests do not supply a downstream
-crate. Even with a dependent, the remaining Rust data access, error
-mapping and host control mean the adapter is partial.
+The JSONL stream initializes its directory, reads its counters and
+selects the next line in K. The rejection path keeps enough tape data
+to compare thirteen more field and message cases exactly. The remaining
+loss is observable. An unterminated object and an invalid literal can
+both return 1 without an offset. Visibility errors lack a node index.
+No amount of formatting can recover the original text from those tags.
+The count of diagnostic construction sites still needing context is
+51 of 66 in jsonl.rs and 17 of 24 in diagnostics.rs. This estimate
+uses the source ranges in the lane blocker report. The adapter also
+uses bounded staging buffers, including a 1 MiB frame buffer. The
+checks do not establish parity on arbitrary batch and heap sizes.
 
-## Final verification
+The template forest has explicit preorder indices, style names and
+slot ordinals. A closure can supply rows without K retaining a borrowed
+Rust reference. Duplicate and unknown slots, style-specific hints and
+session errors now carry K-rendered messages. The public Rust derives
+for arbitrary serde serializers and deserializers still require an
+open caller interface. The demo server has K requests for arguments,
+binds, accepts, staging and asset publication. Contract replacement,
+MIME selection, frame policy rewriting and extraction of the policies
+object run in K. The exact-static-web dependency has no build entry
+in the available K checkout. The Rust host still performs the site
+build, directory walk and integrity calculation, assembles the shared
+application context and constructs some response bodies. The HTTP
+oracle compares extracted Rust code using in-memory streams. It
+cannot measure contention or real network failures.
 
-The joined server produced 535 Rust comparisons plus seven dependency
-tests. The support library produced 132 comparisons. All 674 passed
-on each of native O3, native ASan/UBSan and Pilot. Node ran the 667
-Rust comparisons on Wasm. The two libraries refused 152 and 64
-targeted mutations respectively. On each target Lean approved 4,459
-sites in the server with 3,348 residual, and 363 in the support unit
-with 167 residual. The arithmetic baseline compares 4,160 individual
-trigonometric results inside 64 of the main test cases.
-
-The independent kmutate run sampled 31 implementation files, excluding
-only the shared declarations. It refused 30. A changed command-word
-terminator passed until a private cursor check required the second of
-two adjacent commands to be reachable. The one equivalent survivor is
-documented. A rerun of the support unit after this private test matched
-its recorded sources, vectors, counts and mutation outcomes.
+## Mutation review and failures
 
 The earlier nine-node threshold gap produced 8 passes and 19 failures
-in a mutation batch expected to contain 7 passing dependency tests and
-20 rejected mutants. The changed HTTP insertion offset initially left
-one pass and 53 failures. All tests were retained. The final runs
-rejected both faults. An independent reharvest matched the updated
-committed vector file byte for byte.
+in a batch expected to contain 7 passing dependency tests and 20
+rejected mutants. The changed HTTP insertion offset initially left
+one pass and 53 failures. The corrected witnesses retain the earlier
+cases. Other work exposed a template slot search and coordinate scan
+that needed separate Lean cutpoints. A mixed shift and comparison in
+the site test needed parentheses. The first full run after the listener
+changes stopped at the support vector equality check. Regenerating
+the support answers from Rust added the missing startup cases.
 
-All 40 original server tests passed in the scratch integration, with
-2,931 calls to 47 distinct generated binding functions from 28 named
-tests in that run. Counts may vary with scheduling. In five test files
-all 22 cases reached K. The other five files contain six observed
-callers and twelve cases without observed calls. The latter include
-wire and chart tests, source and bridge checks, contract compilation
-and a conditional browser path. Calling K in one part of a test is
-weak evidence for the rest of that case. The Rust test rows are
-conservative, and the test files themselves are unchanged.
+The wider development sample in oracle/kmutate-review.tsv records
+105 mutations. Of 23 initial survivors, 19 led to regression tests.
+Two changes to one rank guard, one exhausted parser cursor and one
+empty channel directory had no observable effect. The explanations
+are in mutation-survivors.tsv along with a prior equivalent JSON
+tape guard. Further single-file trials exposed the deferred Plan
+case, preset suggestion and inclusive JSONL limits. The guards
+exercise the adjacent counts for all six operation limits. The
+separate one-per-file sample uses seed 1 with the focused differential
+suites in the copied directory. It excludes types.lsrk, which contains
+only record declarations. These are sampled faults. They leave the
+possibility of untested boundaries.
 
-The checkout covers 22 Rust files and 13,905 lines. There are 17
-rung 2 rows, comprising one complete implementation, eleven partial
-implementations and five replayed test files. Five test files remain
-at rung 0. No row is assigned rung 1, 3 or 4.
+## Integration limits
+
+The pinned root workspace lists sdui/server as a member. The only
+package manifest mentioning exact-sdui-server is its own. Even with
+the server integration passing, there is no real downstream suite
+for rung 3. The adapter also still exposes the partial paths described
+above. The original test sources are unchanged. The calls table counts
+entries from named test threads and may vary with scheduling. A call
+from one part of a test is weak evidence for the rest of that case.
+Optional browser and device branches can return without launching
+external tools. Five test files have incomplete call coverage and
+remain untouched in the ledger.

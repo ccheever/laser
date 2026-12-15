@@ -99,7 +99,7 @@ Parser owns tokens, depth and expression nodes. Context lends symbol tables.
 
 | Rust | Current counterpart or remaining owner |
 |---|---|
-| `ParseError` | Status and optional identifier span, partial message |
+| `ParseError` | Token and detail words plus ss_formula_error |
 | `ParseCtx` | Borrowed names, offsets and context words |
 | `parse_formula` | `ss_parse_formula` |
 | `parse_interp` | ss_parse_formula with interp enabled |
@@ -111,11 +111,11 @@ Compiler owns version, line, maps, frames and staged patches. Publish on validat
 | Rust | Current counterpart or remaining owner |
 |---|---|
 | `StreamFrame` | Frame bytes and cumulative degraded count |
-| `JsonlCompiler` | Zeroed 1825-word directory with byte and word heaps |
-| `JsonlCompiler::new` | Zeroed 1825-word directory with byte and word heaps |
-| `JsonlCompiler::degraded_calcs` | Rust accessor of K directory word 11 |
-| `JsonlCompiler::line_no` | Rust accessor of K directory word 13 |
-| `JsonlCompiler::version` | Rust accessor of K directory word 9 with initial value 1 |
+| `JsonlCompiler` | ss_jsonl_new initializes 1,825 directory words, caller provides heaps |
+| `JsonlCompiler::new` | ss_jsonl_new initializes 1,825 directory words, caller provides heaps |
+| `JsonlCompiler::degraded_calcs` | ss_jsonl_counter field 0 |
+| `JsonlCompiler::line_no` | ss_jsonl_counter field 1 |
+| `JsonlCompiler::version` | ss_jsonl_counter field 2, initialized to 1 |
 | `JsonlCompiler::feed_line` | ss_jsonl_feed_line_checked and ss_wire_error |
 | `JsonlCompiler::feed_line_checked` | ss_jsonl_feed_line_checked and ss_wire_error |
 | `JsonlCompiler::compile_document` | ss_jsonl_compile_document |
@@ -167,8 +167,8 @@ Manifest owns ordered signatures. Builder owns node order and deferred slots. UR
 | `EnvelopeManifest::generate_typescript_sdk` | ss_envelope_manifest with emit_ts enabled |
 | `EnvelopeManifest::generate_typescript_sdk_with_slots` | ss_envelope_manifest with emit_ts enabled |
 | `validate_first_party_url` | `ss_validate_first_party_url` |
-| `ScreenBuilder` | Rust editable collection, K node and frame tapes |
-| `ScreenBuilder::new` | Rust editable collection, K node and frame tapes |
+| `ScreenBuilder` | ss_builder_new, ss_builder_append and editable node and frame tapes |
+| `ScreenBuilder::new` | ss_builder_new, ss_builder_append and editable node and frame tapes |
 | `ScreenBuilder::column` | ss_builder_add kind 0 |
 | `ScreenBuilder::row` | ss_builder_add kind 1 |
 | `ScreenBuilder::text` | ss_builder_add kind 4 |
@@ -189,7 +189,7 @@ Template owns tree and styles. Compiled screen retains initial values. Session c
 | Rust | Current counterpart or remaining owner |
 |---|---|
 | `NamedSlotMap` | Slot name spans and ordinal pairs |
-| `TemplateError` | K status with Rust message conversion |
+| `TemplateError` | Status, slot/style spans and ss_template_error |
 | `StyleSpec` | Six optional name spans |
 | `StyleSpec::to_preset` | `ss_style_spec_to_preset` |
 | `ScreenNode` | Preorder forest of 12-word rows, initially empty |
@@ -242,11 +242,15 @@ oracle reads pinned inputs and builds the test programs separately.
   replay handles and returns evictions. Fanout requests one send at a
   time, consumes its result and selects the retained handle positions.
   Rust owns the locks, entropy, queue endpoints, live channel objects and
-  part of transaction setup. Host shutdown closes those handles.
+  backing buffers. K requests the lock with ss_push_start, selects
+  the transaction with ss_push_locked and consumes its completion with
+  ss_push_complete. Host shutdown closes the handles.
 * K parses request lines, normalizes headers and computes route and
-  response decisions. Rust drives file IO, connections, threads, reads,
-  timeouts and writes. Application setup and parts of response selection
-  and assembly still live in the example.
+  response decisions. ss_boot and ss_listener_step select listener
+  operations. ss_stage issues build and file requests. ss_site_policies
+  selects assets for injection and response headers. Rust implements the
+  static web build, directory traversal and I/O, and still assembles the
+  application context and several response bodies.
 * The adapter retains Rust public types, executes Rust closures,
   materializes public editable vectors, packs Plan fields and translates
   errors. Some diagnostics lack the original detail. The adapter
@@ -256,6 +260,15 @@ oracle reads pinned inputs and builds the test programs separately.
   input and the URL boundary validate bytes. URL status 0 is success,
   1 an invalid character, 2 a production scheme error and 3 a malformed
   authority. Internal tapes require the producer's layout invariants.
+
+## Numerical comparisons
+
+Finite outputs are compared bit for bit, including signed zeros. No
+case requires a particular NaN payload or sign. The rule-limit case
+passes a NaN as input and compares the refusal text. Any NaN result
+requires comparison by class. The 2,080 legal state angles compare
+against libm 0.2.16. The platform library comparison is recorded
+separately. See evidence.json for the host and measurement.
 
 ## Running
 
@@ -270,9 +283,10 @@ outputs under CARGO_TARGET_DIR. The oracle records no live HTTP traffic.
   verifies both targets, runs optimized native, ASan/UBSan, Pilot and
   Wasm, checks seeded mutations and runs the original Cargo tests.
   `evidence.json` is written only after success. `record` explicitly
-  regenerates the main vector file when adding Rust inputs.
+  regenerates the main vector file when adding Rust inputs. The support
+  harness separately uses the record argument to oracle/http_checks.py.
 * `./check.sh seeds` runs the separate kmutate sample. It tries the
-  default seed's first fault in each implementation file, with the
+  first fault with seed 1 in each implementation file, with the
   positive differential suite for that file as its control. See
   `oracle/kmutate.tsv` and `mutation-survivors.tsv`. `./check.sh all`
   runs that sample and the full differential and integration check.
@@ -286,11 +300,30 @@ A passing conditional web or device test does not establish that its
 optional external portion executed. There is no dependent in the pinned
 workspace. No rung 3 or independent review is claimed.
 
+## Mutation review
+
+The committed `oracle/kmutate.tsv` has one sampled fault for each
+implementation file. types.lsrk contains declarations only. The command
+uses a fresh copy, joins the selected suites from that copy and runs
+Laser tests. `oracle/kmutate-review.tsv` preserves the larger development
+sample, including its original source lines, elapsed times and follow-up
+tests. Those locations predate some edits. A sample cannot certify that
+every possible mutation will be rejected.
+
 ## Size
 
-The top-level K implementation has 4,924 lines. Vendored K contributes
-27,698 separate lines, including unused modules. Excluded scaffolding
-comprises 2,240 lines of Rust oracle and timing code, 706 K replay lines,
-391 Python runner lines, 11 JavaScript lines and 21 shell lines. The
-adapter adds 2,362 Rust lines and 213 Python lines. These counts exclude
-generated bindings, captured data, and the scratch copy of the reference.
+| Source | Lines |
+|---|---:|
+| K implementation | 5,927 |
+| Vendored K, including unused modules | 31,038 |
+| Rust oracle and timing | 2,618 |
+| K replay helpers | 823 |
+| K private regression tests | 189 |
+| Python runner | 444 |
+| JavaScript runner | 11 |
+| Shell entry | 22 |
+| Rust adapter | 3,149 |
+| Python adapter | 169 |
+
+Only the first row counts toward the port. These counts exclude generated
+bindings, captured vectors, tables and the scratch copy of the reference.
