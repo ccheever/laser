@@ -63,6 +63,23 @@ additional vectors exercise block publication, key completion and
 one-shot background wakeup. This does not establish race equivalence or
 exhaust the disk error paths. Counters and session offsets are u32.
 
+## Additional checks
+
+The generated Rust oracle compares one million key files against the
+unchanged private Rust parse function and one million redactions against
+the original public scrub. It composes quote pairs, duplicate and empty
+values, export prefixes, whitespace, controls and Unicode. No real key
+material is used. K request tests exercise permission masks, cancellation,
+bad input, error formatting and the publication boundary. All 40 faults
+in the keys mutation sample were refused.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
+
 ## Results at the pin
 
 The three native arms and Wasm each passed 68 tests. All 13 seeded
