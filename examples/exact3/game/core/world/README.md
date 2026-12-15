@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 9,787 lines of oracle code include the Rust observers, K replay driver,
+Its 9,972 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -592,3 +592,14 @@ Actions 5 and 6 supply a refusal message within a 128-byte loan.
 The caller inserts the borrowed cue name at the indicated split,
 without copying it through the fixed buffer. The adapter passes
 admitted payloads to the registered Data encoder and outbox.
+
+## Three scratch histories
+
+The [closed games](oracle/proof/games.lsrk) replay the scratch proof
+for Example and Delay. Each kept game retains its own payloads between
+calls. The opened game retains the derived row. Loading rebuilds it
+from the default Transform. Each temporary game starts with fresh
+scratch. The driver consumes the tick budget, steps the three games,
+encodes Total and computes the three simulation hashes. Recorded
+hashes are only read for comparison. The runtime adapter still asks
+Sim to open, load and step arbitrary registered games.

@@ -123,7 +123,10 @@ assert proof == dict(start=14, done=7, mismatch=7, tick=37, open=37, clear_opene
                      clear_loaded=37, step_loaded=37, step_opened=37, step_kept=37, kept=37,
                      loaded=37, opened=37, drop_loaded=37, drop_opened=37)
 assert '4 passed; 0 failed; 1 ignored' in Path('proof.log').read_text()
-assert 'Wasm matched proof.bin' in Path('wasm.log').read_text()
+assert Path('wasm.log').read_text().splitlines().count('Wasm matched proof.bin') == 2
+game_edits = [line.split()[1] for line in Path('games-mutants.log').read_text().splitlines()
+              if line.startswith('rejected ')]
+assert len(set(game_edits)) == len(game_edits) == 12
 assert '2/2 passed' in Path('proof-tests.log').read_text()
 proof_edits = [line.split()[1] for line in Path('proof-mutants.log').read_text().splitlines()
                if line.startswith('rejected ')]
@@ -316,6 +319,7 @@ mutations += [f'change_{name}' for name in change_edits]
 mutations += [f'drift_{name}' for name in drift_edits]
 mutations += [f'wide_{name}' for name in wide_edits]
 mutations += [f'entity_{name}' for name in entity_edits]
+mutations += [f'games_{name}' for name in game_edits]
 mutations += [f'proof_{name}' for name in proof_edits]
 mutations += [f'owned_{name}' for name in owned_edits]
 mutations += [f'directory_{name}' for name in directory_edits]
@@ -341,7 +345,7 @@ assert tests and tests[1] == tests[2]
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
-             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
+             'callbacks/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
@@ -378,7 +382,7 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a',
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling and comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
+              'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
               'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
@@ -391,7 +395,8 @@ evidence = {
               'drift_bodies': drift_rows, 'drift_sha256': digest('drift/drift.bin'),
               'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
               'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),
-              'proof': proof, 'proof_vectors_sha256': digest('proof.bin'),
+              'proof': proof, 'computed_scratch_hashes': sum(proof[k] for k in ('kept', 'loaded', 'opened')),
+              'proof_vectors_sha256': digest('proof.bin'),
               'owned': owned, 'owned_vectors_sha256': digest('owned/owned.bin'),
               'directory': directory, 'directory_vectors_sha256': digest('directory.bin'),
               'writes': writes, 'write_vectors_sha256': digest('writes.bin'),
@@ -456,7 +461,9 @@ evidence = {
                            'node oracle/ergonomics/wasm.mjs', 'python3 oracle/ergonomics/mutate.py',
                            'bash oracle/proof/check.sh $out', 'laser test proof_test.lsrk --target=native64',
                            'laser build proof_driver.lsrk --lean --release --target=wasm32 -o proof.wasm',
-                           'python3 oracle/mutate.py proof',
+                           'python3 oracle/mutate.py proof', 'laser test games_test.lsrk --target=native64',
+                           'laser build games_driver.lsrk --lean --release --target=wasm32 -o games.wasm',
+                           'python3 oracle/mutate.py games',
                            'bash oracle/transform/check.sh $out', 'laser test transform_tests.lsrk --target=native64',
                            'laser build transform_driver.lsrk --lean --release --target=wasm32 -o transform.wasm',
                            'node oracle/transform/wasm.mjs', 'python3 oracle/mutate.py transform',

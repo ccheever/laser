@@ -683,3 +683,16 @@ All three labels now append at the running offset. The clean three-arm
 tests passed and the final kmutate sweep refused 76 of 76 edits with
 no timeout. The runtime adapter audit observed all 40 binding omissions
 on the original focused build. These checks await a full World receipt.
+
+## Executing the proof games
+
+The later closed-game replay uses the same 509 events as an independent
+comparison. It executes 14 calls and checks all 111 hash words, seven
+disagreements, their ticks and the active scratch keys. The caller
+retains its live slots across consecutive proof invocations. Each
+temporary history starts with its own cleared values. The delayed
+case distinguishes losing the derived row on load from retaining it
+on open. The complete trace passed the three native arms and Wasm,
+and all 12 callback, history and hash edits failed comparison.
+The general Sim adapter still supplies history operations. Keep
+the upstream exact-attribution case ignored as in the pinned source.

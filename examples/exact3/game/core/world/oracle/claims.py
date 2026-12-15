@@ -93,6 +93,9 @@ if replays.get('differences') == 1:
 for name in ('scratch', 'scratch_boundaries'):
     changes[f'tests/{name}.rs'] = ('oracle/proof/replay.lsrk',
         'Epochs, callback loans, unwind retry and proof history operations. Rust runs the histories and typed game. The upstream scratch ignore remains.')
+if 'computed_scratch_hashes' in proof['2']:
+    changes['tests/scratch.rs'] = ('oracle/proof/replay.lsrk oracle/proof/games.lsrk dense/digest.lsrk',
+        'K executes Example and Delay proof steps, recomputes all three hashes and checks keys. Rust supplies generic Sim operations. The exact attribution ignore remains.')
 for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'

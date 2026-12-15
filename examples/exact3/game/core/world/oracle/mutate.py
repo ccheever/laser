@@ -285,6 +285,22 @@ if sys.argv[1:] == ['owned']:
         'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
         'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
     }
+if sys.argv[1:] == ['games']:
+    suite = 'games_test'
+    edits = {
+        'pushed_tick': ('loan: first, value: tick)', 'loan: first, value: tick+1)'),
+        'total': ('game[2]+=game[first.slot]', 'game[2]+=0'),
+        'borrow': ('let again=gc_world_with_scratch(edit slots:, key: 1', 'let again=gc_world_with_scratch(edit slots:, key: 2'),
+        'leak': ('game[leak.slot]=s+1', 'game[leak.slot]=s'),
+        'cancel': ('game[2]=n-s', 'game[2]=n'),
+        'delayed': ('game[3]=s', 'game[3]=0'),
+        'open': ('opened[3]=kept[3]', 'opened[3]=0'),
+        'rebuild': ('loaded[3]=0', 'loaded[3]=kept[3]'),
+        'loaded': ('loaded[2]=kept[2]', 'loaded[2]=0'),
+        'salt': ('var seed: u64=7','var seed: u64=6'),
+        'present': ('word: 9)\n\tlet present', 'word: 8)\n\tlet present'),
+        'transform': ('total: transforms)\n\treturn gc_twin_finish(s)', 'total: 0)\n\treturn gc_twin_finish(s)'),
+    }
 if sys.argv[1:] == ['emission']:
     suite = 'emission_tests'
     edits = {
