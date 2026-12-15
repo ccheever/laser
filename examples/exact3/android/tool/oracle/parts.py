@@ -18,12 +18,12 @@ const ASSET:&str="assets/delivery.json";
 '''+t[t.index('pub struct Sizes'):t.index('pub fn preflight')]+t[t.index('#[derive(Clone, Copy, Debug)]'):t.index('impl Product')]+t[t.index('const PAGE'):t.index('pub type')]+v[v.index("pub(crate) struct Entry"):v.index('// The SDK pipeline')]+h[h.index('#[derive(Clone, Debug, Default)]'):h.index('/// Verified byte')]+h[h.index('const BUNDLED_ASSET_PREFIX'):h.index('/// Maximum size')]
     ref=funcs('verify','measure directory directory_in_range signature entry elf half wide word')
     ref+=funcs('hybrid_verify','normalize_package dex_entry_index valid_bundled_asset_rel is_bundled_image_asset is_bundled_video_asset is_bundled_font_asset parse_verify_hybrid_args')
-    ref+=funcs('game','shader_bundle asset_bundle signer')
-    fixtures=funcs('tests','elf archive archive_with_entries archive_with_descriptor zip')+funcs('game_tests','bundle')
+    ref+=funcs('game','shader_bundle asset_bundle signer collect_dex_classes')
+    fixtures=funcs('tests','elf archive archive_with_entries archive_with_descriptor zip')+funcs('game_tests','bundle dex')
     adapters=''.join((Path('oracle/adapter')/(name+'.rs')).read_text() for name in ['verify','game','hybrid_verify'])
     s=shared+'\nmod fixtures {use super::*;\n'+fixtures+'''\n}
 mod adapted {use super::*;
-'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()
+'''+adapters+'\n}\n'+ref+Path('oracle/parts.rs').read_text()+Path('oracle/dex.rs').read_text()
     # Expose private items only to their parent test driver.
     s=s.replace('\nfn ', '\npub(crate) fn ')
     (work/'parts.rs').write_text(s+host_refs(read,funcs))

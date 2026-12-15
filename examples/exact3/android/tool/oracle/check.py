@@ -123,6 +123,7 @@ mutations=[]
 for f,old,new in [('world_table.lsrk','first+11','first+10'),
     ('verify.lsrk','align<16384','align<=16384'),
     ('verify.lsrk','parts[6]=parts[0]-used','parts[6]=0'),
+    ("dex.lsrk","if units!=size:","if units==size:"),
     ('game.lsrk','data.len>=13','data.len>13'),
     ('game.lsrk','data.len-pos>8','data.len-pos>=8'),
     ('hybrid_verify.lsrk','n<2: return 0','n<3: return 0'),

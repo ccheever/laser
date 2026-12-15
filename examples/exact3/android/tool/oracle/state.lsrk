@@ -35,6 +35,7 @@ pub fn test_at_request_order() -> bool:
 	if at_rust_src(request: 0,succeeded: false)!=1: return false
 	if at_rust_src(request: 4,succeeded: true)!=0: return false
 	if at_rust_src(request: 5,succeeded: true)!=6: return false
+	if at_rust_src(request: 6,succeeded: true)!=6: return false
 	for i in 1..<4:
 		if at_rust_src(request: i,succeeded: true)!=i+1: return false
 	return true
@@ -70,6 +71,8 @@ pub fn test_at_build() -> bool:
 pub fn test_at_cost() -> bool:
 	var sizes: FixedArray[u64,21]=fixed_new()
 	var limits: FixedArray[u64,21]=fixed_new()
+	if at_ledger(measured: sizes.as_slice().take(20),ceiling: limits.as_slice())!=0xffffffff: return false
+	if at_ledger(measured: sizes.as_slice(),ceiling: limits.as_slice().take(20))!=0xffffffff: return false
 	if at_check_sizes(measured: sizes.as_slice(),ceiling: limits.as_slice())!=128: return false
 	for i in 0..<21:
 		sizes[i]=4096

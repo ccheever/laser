@@ -4,7 +4,7 @@ android/tool/src/build.rs,615,build,partial,2,build.lsrk,K Hello link args and o
 android/tool/src/delivery.rs,57,src,partial,1,delivery.lsrk,K bootstrap request order and refusal stage. Rust still parses and authenticates and serializes.
 android/tool/src/delivery_fixture.rs,57,src,partial,2,delivery_fixture.lsrk,"K lower hex. Rust ring signing, JSON, clock and temporary files."
 android/tool/src/delivery_tests.rs,82,test,untouched,0,,Rust
-android/tool/src/game.rs,832,src,partial,2,game.lsrk,"K signer and bundle framing. Rust drives game measurement and build, DEX, keystore and SDK."
+android/tool/src/game.rs,832,src,partial,2,game.lsrk,"K signer and bundle framing plus DEX tables and class decoding. Rust owns class set, game measurement and build, keystore and SDK."
 android/tool/src/game_tests.rs,493,test,untouched,0,,Rust
 android/tool/src/hybrid_verify.rs,1490,src,partial,2,hybrid_verify.lsrk,"K CLI options, package normalization, media and DEX entry names. Rust owns plan, symbol policy, archive orchestration and SDK."
 android/tool/src/hybrid_verify_dynamic_tests.rs,394,test,untouched,0,,Rust

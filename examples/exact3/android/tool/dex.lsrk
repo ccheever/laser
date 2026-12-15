@@ -1,0 +1,130 @@
+// The DEX string length is a count of UTF-16 units. Only surrogate pairs
+// shrink from six bytes to four, so a loan the size of the DEX suffices.
+fn at_triple(s: Slice[u8]) -> u32:
+	if s.len<3 or (s[0]&240)!=224 or (s[1]&192)!=128 or (s[2]&192)!=128: return 65536
+	if s[0]==224 and s[1]<160: return 65537
+	return (as_u32(s[0]&15)<<12)|(as_u32(s[1]&63)<<6)|as_u32(s[2]&63)
+
+fn at_descriptor(s: Slice[u8], edit name: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	var size: u32=0
+	var p: u32=0
+	var shift: u32=0
+	while true:
+		if p==s.len: return 13
+		let b=s[p]
+		p+=1
+		if shift==28 and b>15: return 14
+		size=size|(as_u32(b&127)<<shift)
+		if b<128:
+			if shift>0 and b==0: return 15
+			break
+		shift+=7
+	var stop=p
+	while stop<s.len and s[stop]!=0:
+		stop+=1
+	if stop==s.len: return 16
+	var units: u32=0
+	var n: u32=0
+	var invalid=false
+	var slash=true
+	while p<stop:
+		let first=units==0
+		let tail=s.tail(p).take(stop-p)
+		let b=tail[0]
+		var cp=as_u32(b)
+		if b<128:
+			p+=1
+		else if (b&224)==192:
+			if tail.len<2 or (tail[1]&192)!=128: return 17
+			if b<194 and not (b==192 and tail[1]==128): return 18
+			cp=(as_u32(b&31)<<6)|as_u32(tail[1]&63)
+			p+=2
+		else if (b&240)==224:
+			cp=at_triple(tail)
+			if cp>=65536: return 19+cp-65536
+			p+=3
+			if cp>=55296 and cp<=56319:
+				let lo=at_triple(tail.tail(3))
+				if lo>=65536: return 19+lo-65536
+				if lo<56320 or lo>57343: return 21
+				cp=65536+((cp-55296)<<10)+(lo-56320)
+				p+=3
+				units+=1
+			else if cp>=56320 and cp<=57343: return 22
+		else: return 23
+		if first:
+			if cp!=76: invalid=true
+		else if p==stop:
+			if cp!=59: invalid=true
+		else:
+			if cp<32 or cp==59 or cp==91 or cp==46 or (cp==47 and slash): invalid=true
+			slash=cp==47
+			if slash: cp=46
+			let next=base_encode_scalar(x: cp,at: n,edit dst: name)
+			if next<0: return 26
+			n=as_u32(next)
+		units+=1
+	if units!=size:
+		info[2]=size
+		info[3]=units
+		return 24
+	if invalid or slash or n==0: return 25
+	info[1]=n
+	return 0
+
+// info = [definition count, published name length, error arguments...]
+// Refuse the first malformed table before reading any of its offsets.
+@export_abi
+pub fn at_dex(dex: Slice[u8], index: u32, edit name: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	if info.len<5: return 26
+	if dex.len<112 or not dex.eq_at(0,b"dex\x0a") or dex[7]!=0: return 1
+	let latest=dex.eq_at(4,b"041")
+	if not latest and not dex.eq_at(4,b"035") and not dex.eq_at(4,b"037") and not dex.eq_at(4,b"038") and not dex.eq_at(4,b"039") and not dex.eq_at(4,b"040"): return 2
+	var header: u32=112
+	if latest: header=120
+	info[2]=dex.read_u32_le(36)
+	info[3]=header
+	if info[2]!=header: return 3
+	info[2]=dex.read_u32_le(32)
+	if info[2]<header or info[2]!=dex.len: return 4
+	if latest:
+		info[2]=dex.read_u32_le(112)
+		info[3]=dex.read_u32_le(116)
+		if info[2]!=dex.len or info[3]!=0: return 5
+	info[2]=dex.read_u32_le(40)
+	if info[2]!=0x12345678: return 6
+	for i in 0..<3:
+		var field=56+i*8
+		var width: u32=4
+		if i==2:
+			field=96
+			width=32
+		let count=dex.read_u32_le(field)
+		if count==0: continue
+		let start=dex.read_u32_le(field+4)
+		if start<header or start>dex.len or count>(dex.len-start)/width:
+			info[2]=start
+			info[3]=count
+			info[4]=width
+			return 7+i
+	let defs=dex.read_u32_le(96)
+	info[0]=defs
+	info[1]=0
+	if defs==0 and index==0: return 0
+	if index>=defs: return 27
+	let cls=dex.read_u32_le(dex.read_u32_le(100)+index*32)
+	info[2]=index
+	info[3]=cls
+	info[4]=dex.read_u32_le(64)
+	if cls>=info[4]: return 10
+	let desc=dex.read_u32_le(dex.read_u32_le(68)+cls*4)
+	info[2]=cls
+	info[3]=desc
+	info[4]=dex.read_u32_le(56)
+	if desc>=info[4]: return 11
+	let pos=dex.read_u32_le(dex.read_u32_le(60)+desc*4)
+	info[2]=pos
+	if pos<header or pos>=dex.len: return 12
+	return at_descriptor(s: dex.tail(pos),edit name:,edit info:)

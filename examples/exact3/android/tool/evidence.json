@@ -7,32 +7,32 @@
     "command": "laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json",
     "native": {
       "ok": true,
-      "lean_approved": 868,
-      "lean_total": 1416,
-      "checks_emitted": 504,
-      "checks_elided": 574,
-      "residual": 548
+      "lean_approved": 933,
+      "lean_total": 1521,
+      "checks_emitted": 544,
+      "checks_elided": 635,
+      "residual": 588
     },
     "wasm32": {
       "ok": true,
-      "lean_approved": 868,
-      "lean_total": 1416,
-      "checks_emitted": 504,
-      "checks_elided": 574,
-      "residual": 548
+      "lean_approved": 933,
+      "lean_total": 1521,
+      "checks_emitted": 544,
+      "checks_elided": 635,
+      "residual": 588
     }
   },
   "rung2": {
     "command": "laser test suite.lsrk --json",
     "oracle": "cargo build --offline --locked -p exact-android-tool --lib --message-format=json",
-    "private_vectors": 176,
+    "private_vectors": 218,
     "generated_iterations": 1000000,
     "world_vectors": 73,
     "world_generated": 1000000,
-    "wasm_tests": 263,
+    "wasm_tests": 305,
     "tests": {
       "ok": true,
-      "passed": 263,
+      "passed": 305,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -58,6 +58,11 @@
         "verify.lsrk",
         "parts[6]=parts[0]-used",
         "parts[6]=0"
+      ],
+      [
+        "dex.lsrk",
+        "if units!=size:",
+        "if units==size:"
       ],
       [
         "game.lsrk",
@@ -160,7 +165,7 @@
       "errors": [
         "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
-        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.49s",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.53s",
         "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
         "error: 1 target failed:"
       ]
@@ -176,7 +181,7 @@
       "errors": [
         "test probe_schedule::ignored_probes_are_scheduled ... FAILED",
         "called `Result::unwrap()` on an `Err` value: \"expected the Android hybrid test with RUSTFLAGS\"",
-        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.59s",
+        "test result: FAILED. 13 passed; 1 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.86s",
         "error: test failed, to rerun pass `-p exact-android-tool --test apk`",
         "error: 1 target failed:"
       ]
