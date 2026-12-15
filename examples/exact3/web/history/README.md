@@ -49,6 +49,13 @@ The manifest input is the original parsed Value tree. The adapter forwards
 each scalar and its type before K examines any Settings field. Browser state
 belongs to the emitted program on its mount.
 
+In code_replace an empty source and empty needle produce an empty
+string. On a non-empty source K refuses an empty needle with -3 where
+Rust does not terminate. This happens at the first unquoted byte.
+An entirely quoted string is copied as in Rust. The nonterminating
+case is a documented ABI refusal in oracle/refusals.tsv and is never
+sent to the Rust reference.
+
 The caller holds sibling resources across requests. For example,
 instance_plan returns ordered five-byte operations for view, expression,
 scope and template calls. The adapter forwards each operation, stopping on
