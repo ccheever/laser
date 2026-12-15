@@ -1,4 +1,9 @@
 file	line	was	became	reason
-buffer.lsrk	128	>	>=	At equality the merged exclusive bound is already the same unsigned value. The extra assignment leaves every byte unchanged.
-buffer.lsrk	199	>	>=	An equal extent writes the existing unsigned extent. No other field or branch uses the comparison.
+buffer.lsrk	134	>	>=	At equality the merged exclusive bound is already the same unsigned value. The extra assignment leaves every byte unchanged.
+buffer.lsrk	205	>	>=	An equal extent writes the existing unsigned extent. No other field or branch uses the comparison.
 geometry.lsrk	4	>	>=	No valid encoding yields 0xffffffff. The all-white sentinel exceeds MAX_OBJECT_ID and encode returns the tagged overflow above 32 bits.
+windows.lsrk	12	>=	>	At x equal to width, clipping gives zero columns. The done guard returns the identical empty window before division.
+windows.lsrk	12	>=	>	At y equal to height, clipping gives zero rows. The done guard returns the identical empty window before division.
+windows.lsrk	20	>	>=	At count equal to the caller limit the additional assignment writes that same count.
+windows.lsrk	21	>	>=	At count equal to the pixel limit the additional assignment writes the same unsigned value.
+windows.lsrk	21	1073741823	1073741822	Only the guard changes. The extra case assigns 1073741823 to an already equal count. A span of 1073741824 is separately tested.

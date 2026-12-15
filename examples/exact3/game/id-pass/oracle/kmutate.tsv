@@ -1,44 +1,44 @@
 file	line	class	was	became	result	seconds	source
-buffer.lsrk	4	1	width==0 or height==0	false	refused	1	if width==0 or height==0: return r
-buffer.lsrk	9	1	stride<row	true	refused	1	if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
-buffer.lsrk	17	1	>	>=	refused	1	if r.expected>limit: return r
-buffer.lsrk	20	1	!=	==	refused	1	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
-buffer.lsrk	20	1	not	(removed)	refused	1	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
-buffer.lsrk	27	1	>	>=	refused	1	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0
-buffer.lsrk	27	1	!=	==	refused	1	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0
-buffer.lsrk	39	1	rows.at(slot*4+1)==0	true	refused	1	if rows.at(slot*4+1)==0: return 0x800000000|code
-buffer.lsrk	60	1	hit>0xffffffff	true	refused	1	if hit>0xffffffff: return hit
-buffer.lsrk	70	1	>=	>	refused	1	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
-buffer.lsrk	87	1	true	false	refused	1	return true
-buffer.lsrk	98	1	true	false	refused	1	return true
-buffer.lsrk	102	1	<	<=	refused	0	for i in 0..<half:
-buffer.lsrk	124	1	idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0	false	refused	1	if idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0:
-buffer.lsrk	127	1	bins.at(src+k)<bins.at(dst+k)	true	refused	1	if bins.at(src+k)<bins.at(dst+k): bins[dst+k]=bins.at(src+k)
-buffer.lsrk	128	1	>	>=	SURVIVED	1	if bins.at(src+k+2)>bins.at(dst+k+2): bins[dst+k+2]=bins.at(src+k+2)
-buffer.lsrk	133	1	by_count	true	refused	1	if by_count: return idp_sort(rows:, keys:, edit bins:, size: used, by_count: true)
-buffer.lsrk	148	1	not (x>v_idp_zero)	false	refused	1	if not (x>v_idp_zero): return 0
-buffer.lsrk	148	1	not (x>v_idp_zero)	true	refused	1	if not (x>v_idp_zero): return 0
-buffer.lsrk	150	1	n>=as_i64(limit)	false	refused	1	if n>=as_i64(limit): return limit
-buffer.lsrk	151	1	and	or	refused	1	if ceil and idp_float(as_u32(n))<x: return as_u32(n)+1
-buffer.lsrk	158	1	not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t	false	refused	1	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0
-buffer.lsrk	159	1	or	and	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
-buffer.lsrk	159	1	>=	>	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
-buffer.lsrk	170	1	<	<=	refused	1	if extent<2: return extent
-buffer.lsrk	171	1	visible	false	refused	1	if visible: return 2
-buffer.lsrk	181	1	not	(removed)	refused	1	if not present: return 1
-buffer.lsrk	192	1	matched	true	refused	1	if matched:
-buffer.lsrk	192	1	matched	false	refused	1	if matched:
-buffer.lsrk	199	1	>	>=	SURVIVED	1	if extent>r.extent: r.extent=extent
-buffer.lsrk	200	1	==	!=	refused	1	if extent==2:
-buffer.lsrk	204	1	r.index<seen	true	refused	1	if r.index<seen:
-buffer.lsrk	207	1	r.found!=0	false	refused	1	if r.found!=0:
-buffer.lsrk	217	1	>	>=	refused	1	if records>715827882: return 0
-buffer.lsrk	230	1	as_u32(keys.at(start+1+j))!=((a>>shift)&255)	true	refused	1	if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false
-buffer.lsrk	240	1	r.total==0	true	refused	1	if r.total==0: r.tag=1
-buffer.lsrk	241	1	<	<=	refused	1	if r.tag<2: return r
-buffer.lsrk	244	1	<	<=	refused	0	for j in 0..<records:
-buffer.lsrk	250	1	false	true	refused	1	var found=false
-buffer.lsrk	257	1	==	!=	refused	1	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)
+buffer.lsrk	4	1	width==0 or height==0	false	refused	2	if width==0 or height==0: return r
+buffer.lsrk	9	1	stride<row	true	refused	3	if stride<row: return IdpSize(status: 2, expected: row, packed: 0)
+buffer.lsrk	17	1	>	>=	refused	2	if r.expected>limit: return r
+buffer.lsrk	20	1	!=	==	refused	3	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
+buffer.lsrk	20	1	not	(removed)	refused	3	if actual<r.expected or (not padded and actual!=r.expected): r.status=3
+buffer.lsrk	27	1	>	>=	refused	2	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0
+buffer.lsrk	27	1	!=	==	refused	2	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0
+buffer.lsrk	39	1	rows.at(slot*4+1)==0	true	refused	2	if rows.at(slot*4+1)==0: return 0x800000000|code
+buffer.lsrk	66	1	hit>0xffffffff	true	refused	3	if hit>0xffffffff: return hit
+buffer.lsrk	76	1	>=	>	refused	2	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1
+buffer.lsrk	93	1	true	false	refused	2	return true
+buffer.lsrk	104	1	true	false	refused	3	return true
+buffer.lsrk	108	1	<	<=	refused	1	for i in 0..<half:
+buffer.lsrk	130	1	idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0	false	refused	3	if idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0:
+buffer.lsrk	133	1	bins.at(src+k)<bins.at(dst+k)	true	refused	2	if bins.at(src+k)<bins.at(dst+k): bins[dst+k]=bins.at(src+k)
+buffer.lsrk	134	1	>	>=	SURVIVED	3	if bins.at(src+k+2)>bins.at(dst+k+2): bins[dst+k+2]=bins.at(src+k+2)
+buffer.lsrk	139	1	by_count	true	refused	3	if by_count: return idp_sort(rows:, keys:, edit bins:, size: used, by_count: true)
+buffer.lsrk	154	1	not (x>v_idp_zero)	false	refused	2	if not (x>v_idp_zero): return 0
+buffer.lsrk	154	1	not (x>v_idp_zero)	true	refused	3	if not (x>v_idp_zero): return 0
+buffer.lsrk	156	1	n>=as_i64(limit)	false	refused	2	if n>=as_i64(limit): return limit
+buffer.lsrk	157	1	and	or	refused	2	if ceil and idp_float(as_u32(n))<x: return as_u32(n)+1
+buffer.lsrk	164	1	not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t	false	refused	3	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0
+buffer.lsrk	165	1	or	and	refused	2	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	165	1	>=	>	refused	3	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	176	1	<	<=	refused	2	if extent<2: return extent
+buffer.lsrk	177	1	visible	false	refused	2	if visible: return 2
+buffer.lsrk	187	1	not	(removed)	refused	3	if not present: return 1
+buffer.lsrk	198	1	matched	true	refused	3	if matched:
+buffer.lsrk	198	1	matched	false	refused	3	if matched:
+buffer.lsrk	205	1	>	>=	SURVIVED	3	if extent>r.extent: r.extent=extent
+buffer.lsrk	206	1	==	!=	refused	2	if extent==2:
+buffer.lsrk	210	1	r.index<seen	true	refused	2	if r.index<seen:
+buffer.lsrk	213	1	r.found!=0	false	refused	2	if r.found!=0:
+buffer.lsrk	223	1	>	>=	refused	3	if records>715827882: return 0
+buffer.lsrk	236	1	as_u32(keys.at(start+1+j))!=((a>>shift)&255)	true	refused	3	if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false
+buffer.lsrk	246	1	r.total==0	true	refused	2	if r.total==0: r.tag=1
+buffer.lsrk	247	1	<	<=	refused	3	if r.tag<2: return r
+buffer.lsrk	250	1	<	<=	refused	1	for j in 0..<records:
+buffer.lsrk	256	1	false	true	refused	3	var found=false
+buffer.lsrk	263	1	==	!=	refused	2	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)
 descriptors.lsrk	10	1	op==1	false	refused	1	if op==1:
 descriptors.lsrk	23	1	op==3	true	refused	1	if op==3:
 descriptors.lsrk	23	1	op==3	false	refused	1	if op==3:
@@ -279,3 +279,31 @@ table.lsrk	151	1	!=	==	refused	1	if id!=0:
 table.lsrk	158	1	==	!=	refused	1	if previous.request==1:
 table.lsrk	158	1	previous.request==1	false	refused	1	if previous.request==1:
 table.lsrk	162	1	slot==rows.len/4	true	refused	1	if slot==rows.len/4: return IdpPredicate(request: 0, slot:)
+windows.lsrk	11	3	0	1	refused	3	let empty=IdpWindow(offset: 0, x: 0, y: 0, count: 0)
+windows.lsrk	11	3	0	1	refused	3	let empty=IdpWindow(offset: 0, x: 0, y: 0, count: 0)
+windows.lsrk	11	3	0	1	refused	3	let empty=IdpWindow(offset: 0, x: 0, y: 0, count: 0)
+windows.lsrk	11	3	0	1	refused	2	let empty=IdpWindow(offset: 0, x: 0, y: 0, count: 0)
+windows.lsrk	12	1	>=	>	SURVIVED	2	if region.x>=width or region.y>=height: return empty
+windows.lsrk	12	1	region.x>=width or region.y>=height	true	refused	3	if region.x>=width or region.y>=height: return empty
+windows.lsrk	12	1	or	and	refused	3	if region.x>=width or region.y>=height: return empty
+windows.lsrk	12	1	region.x>=width or region.y>=height	false	refused	3	if region.x>=width or region.y>=height: return empty
+windows.lsrk	12	1	>=	>	SURVIVED	3	if region.x>=width or region.y>=height: return empty
+windows.lsrk	13	2	-	+	refused	2	let w=idp_bound(first: region.x, size: region.w, limit: width)-region.x
+windows.lsrk	14	2	-	+	refused	3	let h=idp_bound(first: region.y, size: region.h, limit: height)-region.y
+windows.lsrk	15	1	done>=as_u64(w)*as_u64(h)	true	refused	3	if done>=as_u64(w)*as_u64(h): return empty
+windows.lsrk	15	1	done>=as_u64(w)*as_u64(h)	false	refused	3	if done>=as_u64(w)*as_u64(h): return empty
+windows.lsrk	15	1	>=	>	refused	3	if done>=as_u64(w)*as_u64(h): return empty
+windows.lsrk	17	2	+	-	refused	3	let x=region.x+col
+windows.lsrk	18	2	+	-	refused	4	let y=region.y+as_u32(done/as_u64(w))
+windows.lsrk	19	2	-	+	refused	3	var count=w-col
+windows.lsrk	20	1	count>limit	true	refused	3	if count>limit: count=limit
+windows.lsrk	20	1	>	>=	SURVIVED	3	if count>limit: count=limit
+windows.lsrk	20	1	count>limit	false	refused	3	if count>limit: count=limit
+windows.lsrk	21	1	count>1073741823	false	refused	3	if count>1073741823: count=1073741823
+windows.lsrk	21	1	count>1073741823	true	refused	2	if count>1073741823: count=1073741823
+windows.lsrk	21	1	>	>=	SURVIVED	4	if count>1073741823: count=1073741823
+windows.lsrk	21	3	1073741823	1073741824	refused	3	if count>1073741823: count=1073741823
+windows.lsrk	21	3	1073741823	1073741824	refused	2	if count>1073741823: count=1073741823
+windows.lsrk	21	3	1073741823	1073741822	SURVIVED	3	if count>1073741823: count=1073741823
+windows.lsrk	21	3	1073741823	1073741822	refused	2	if count>1073741823: count=1073741823
+windows.lsrk	22	2	+	-	refused	3	return IdpWindow(offset: as_u64(y)*as_u64(width)+as_u64(x), x:, y:, count:)
