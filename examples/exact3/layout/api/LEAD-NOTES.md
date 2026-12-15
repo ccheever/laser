@@ -760,3 +760,14 @@ group requests changed. The 78-test join passed after merging.
 The leaf adapter in the full check passed 112 layout, 67 flex and
 seven boundary tests. Lists and tree still need the group pin
 refreshes above. Graph still needs the lists formatting helper.
+
+### Graph adapter diagnosis on 91ed8193
+
+I added only the debug_sink function, including its allow attribute,
+from lists/oracle/adapter/private.rs to the generated scratch lib.rs
+after the usual overlay. With the original graph binding from the
+failed gate, all four unfiltered Cargo suites passed. Counts were 115
+layout, 22 columns, 68 flex and 65 grid, plus six publication and six
+reuse cases, 41 refusal observations and 1,048,576 opaque token
+comparisons. Please install that one function in the peer overlay
+and rerun the group. These are diagnostic results only.
