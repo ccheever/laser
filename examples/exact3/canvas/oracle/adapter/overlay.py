@@ -252,3 +252,16 @@ replace("        if let Some((_, id)) = self.image_ids", "    #[allow(clippy::to
 
 """)
 p.write_text(s)
+
+p=Path("canvas/src/lib.rs")
+s=p.read_text().replace("Debug, Clone, Copy, PartialEq, Default)]\npub struct Frame","Debug, Clone, Copy, PartialEq)]\npub struct Frame")
+s+="""
+impl Default for Frame {
+    fn default()->Self {
+        let f=port_canvas::ffi::canvas_default_frame().unwrap();
+        Self{time:f.time,mounted:f.mounted,cause:Causes(f.cause),width:f.width,height:f.height,
+             pixel_width:f.pixel_width,pixel_height:f.pixel_height,scale:f.scale}
+    }
+}
+"""
+p.write_text(s)

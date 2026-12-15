@@ -21,7 +21,7 @@ families = {
     'layout': 'layout-lines layout-bytes layout-round layout-escape layout-pixels',
     'base64': 'padding',
     'reply': 'a6_formfeed surrogate pair array frame',
-    'causes': 'causes extent',
+    'causes': 'frame-default causes extent',
     'getter': 'getter-offset',
     'context': 'pen-width pen-dash pen-quality composite save style dash transform path rect',
     'error': 'message',

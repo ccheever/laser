@@ -421,3 +421,8 @@ fn test_canvas_private_images_key() -> bool:
 	rows[2]=entry
 	if canvas_image_key(src: b"ab",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(6),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())!=5: return false
 	return canvas_image_key(src: b"z",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(5),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())==3
+
+@export_abi
+fn test_canvas_private_causes_frame() -> bool:
+	let f=canvas_default_frame()
+	return f64_to_bits(f.time)==0 and f64_to_bits(f.mounted)==0 and f.cause==0 and f64_to_bits(f.width)==0 and f64_to_bits(f.height)==0 and f.pixel_width==0 and f.pixel_height==0 and f64_to_bits(f.scale)==0

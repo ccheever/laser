@@ -99,3 +99,4 @@ pen-quality	q==26 or q==pen.quality	q!=26 or q==pen.quality
 snapshot-copy	point[j]=cursor[j]	point[j]=cursor[0]
 getter-offset	if field==124: v=p.y	if field==124: v=p.x
 image-key	if cmp<0: lo=mid+1	if cmp>0: lo=mid+1
+frame-default	mounted: 0.0,cause: 0	mounted: 1.0,cause: 0

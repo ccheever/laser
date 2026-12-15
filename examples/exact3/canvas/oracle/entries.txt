@@ -11,6 +11,7 @@ canvas_causes_with@lib.rs-221
 canvas_composite_clips_extent@lib.rs-135
 canvas_curve@geom.rs-107
 canvas_default_font@font.rs-108
+canvas_default_frame@lib.rs-260
 canvas_describe@list.rs-363
 canvas_detached_paint@path2d.rs-267
 canvas_draw_image@image.rs-403
