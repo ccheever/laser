@@ -1,0 +1,134 @@
+// column_row_height.rs, row height. Fastest axis last.
+@export_abi
+pub fn lc_columns_row_height(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/6))
+	row[1]=as_i32((index/2)%3)
+	row[2]=as_i32(index%2)*7
+	return true
+
+// column_row_height.rs, forced margins. Fastest axis last.
+@export_abi
+pub fn lc_columns_forced_margins(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<4: return false
+	row[0]=as_i32((index/6))
+	row[1]=as_i32((index/3)%2)*31
+	row[2]=0
+	if index%3==1: row[2]=23
+	if index%3==2: row[2]=5
+	row[3]=17
+	if index%3==1: row[3]=7
+	if index%3==2: row[3]=29
+	return true
+
+// column_row_height.rs, before forced. Fastest axis last.
+@export_abi
+pub fn lc_columns_before_forced(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)*53
+	return true
+
+// column_row_height.rs, paragraph. Fastest axis last.
+@export_abi
+pub fn lc_columns_paragraph(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)*24+8
+	return true
+
+// column_row_height.rs, leading. Fastest axis last.
+@export_abi
+pub fn lc_columns_leading(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=192 or row.len<5: return false
+	row[0]=as_i32((index/48))+1
+	row[1]=as_i32((index/24)%2)
+	row[2]=as_i32((index/12)%2)*23+17
+	row[3]=as_i32((index/3)%4)
+	row[4]=0
+	if index%3==1: row[4]=8
+	if index%3==2: row[4]=65
+	return true
+
+// column_row_height.rs, edges. Fastest axis last.
+@export_abi
+pub fn lc_columns_edges(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<4: return false
+	row[0]=as_i32((index/12))
+	row[1]=as_i32((index/6)%2)
+	row[2]=as_i32((index/3)%2)
+	row[3]=as_i32(index%3)
+	return true
+
+// column_row_height.rs, fill. Fastest axis last.
+@export_abi
+pub fn lc_columns_fill(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// column_row_height.rs, indivisible. Fastest axis last.
+@export_abi
+pub fn lc_columns_indivisible(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=54 or row.len<4: return false
+	row[0]=as_i32((index/18))
+	row[1]=as_i32((index/6)%3)
+	row[2]=0
+	if (index/2)%3==1: row[2]=13
+	if (index/2)%3==2: row[2]=80
+	row[3]=as_i32(index%2)*56+8
+	return true
+
+// column_row_height.rs, after lines. Fastest axis last.
+@export_abi
+pub fn lc_columns_after_lines(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<4: return false
+	row[0]=as_i32((index/12))+2
+	row[1]=26
+	if (index/4)%3==1: row[1]=47
+	if (index/4)%3==2: row[1]=79
+	row[2]=as_i32((index/2)%2)
+	row[3]=as_i32(index%2)
+	return true
+
+// column_row_height.rs, control break. Fastest axis last.
+@export_abi
+pub fn lc_columns_control_break(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<4: return false
+	row[0]=as_i32((index/12))
+	row[1]=as_i32((index/4)%3)
+	row[2]=as_i32((index/2)%2)
+	row[3]=as_i32(index%2)*63+13
+	return true
+
+// column_row_height.rs, empty edges. Fastest axis last.
+@export_abi
+pub fn lc_columns_empty_edges(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<4: return false
+	row[0]=as_i32((index/8))+2
+	row[1]=0
+	if (index/2)%4==1: row[1]=2
+	if (index/2)%4==3: row[1]=7
+	row[2]=0
+	if (index/2)%4==2: row[2]=11
+	if (index/2)%4==3: row[2]=9
+	row[3]=as_i32(index%2)
+	return true
+
+fn lccol_edges(edit w: Slice[i32], index: u32) -> u32:
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_columns_empty_edges(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 250)
+	let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: p[0])
+	let child=lcg_node(edit w:)
+	if p[3]==1:
+		let _=lcg_put(edit w:, id: child, key: 19, t: 0, a: p[1])
+		let _=lcg_put(edit w:, id: child, key: 21, t: 0, a: p[2])
+	else:
+		let _=lcg_put(edit w:, id: child, key: 15, t: 1, a: p[1])
+		let _=lcg_put(edit w:, id: child, key: 17, t: 1, a: p[2])
+	let _=lcg_attach(edit w:, parent: root, child: child)
+	return root

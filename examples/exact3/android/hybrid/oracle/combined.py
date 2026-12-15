@@ -50,6 +50,12 @@ def joined(work, landed):
     sums = re.findall(rb"^pub sum (\w+):", shared_types, re.M)
     for path in paths:
         body = path.read_bytes()
+        if path.parent.name=="base" and path.parent.parent.name=="vendor" and not os.getenv("KMUTATE_ROOT"):
+            snapshots = sorted((ROOT/"../../base/snapshot").glob("[0-9][0-9][0-9]"))
+            same = [d.name for d in snapshots if (d/path.name).is_file()
+                    and (d/path.name).read_bytes()==body]
+            print(path.relative_to(ROOT), "matches", same, flush=True)
+            assert snapshots and snapshots[-1].name in same, path
         if path == ROOT / "navigation/vendor/route/project.lsrk":
             # The only route declaration entries_delta consumes.
             bit, = [l for l in body.splitlines() if l.startswith(b"const RT_PLACEHOLDER_VISIT_BIT:")]
@@ -99,7 +105,9 @@ def probe():
             (folder / entry).write_text("\n".join(
                 line for f in ("types.lsrk", "reader.lsrk", "probe.lsrk")
                 for line in (folder / f).read_text().splitlines() if not line.startswith("from ")))
+        commands = []
         def run(*cmd):
+            commands.append(" ".join(["$LASER", *cmd]))
             print("+", kind, *cmd, flush=True)
             out = subprocess.check_output([LASER, *cmd], cwd=folder, text=True)
             print(out, flush=True)
@@ -110,7 +118,7 @@ def probe():
         for extra in (["--static-lib", "libprobe.a", "--emit-abi", "abi"],
                       ["--target=wasm32", "-o", "probe.wasm"]):
             run("build", entry, "--release", "--lean", *extra)
-        result[kind] = dict(tests=passed, imports=kind=="record", names=names,
+        result[kind] = dict(tests=passed, imports=kind=="record", names=names, commands=commands,
                             targets=["native","wasm32"])
     return result
 
@@ -130,7 +138,7 @@ def group_copy(group):
     for path in ROOT.iterdir():
         if path.is_file():
             shutil.copy2(path, parent / path.name)
-        elif path.name in (group, "lead", "vendor", "oracle"):
+        elif path.name in (*groups(), "vendor", "oracle"):
             shutil.copytree(path, parent / path.name)
     return parent / group
 
@@ -152,11 +160,36 @@ def main():
         else:
             cwd = group_copy(group)
             cmd = ["bash", "./check.sh"]
+            if mode == "audit" and group == "navigation":
+                cmd.append("audit")
         print("+", group, *cmd, flush=True)
+        if group != "lead":
+            (cwd / "evidence.json").unlink(missing_ok=True)
         status = subprocess.run(cmd, cwd=cwd).returncode
-        info["checks"][group] = dict(command=" ".join(cmd[1:]), exit=status)
+        report = dict(command=" ".join(cmd[1:]), exit=status)
+        info["checks"][group] = report
         if status:
             failures.append(f"{group} exited {status}")
+        elif group != "lead":
+            path = cwd / "evidence.json"
+            if not path.is_file():
+                failures.append(f"{group} did not regenerate evidence.json")
+                continue
+            evidence = json.loads(path.read_text())
+            report["evidence"] = f"{group}/evidence.json"
+            if group == "navigation":
+                # Both the field and navigation groups belong to this lead.
+                shutil.copyfile(path, ROOT / group / "evidence.json")
+                if not info["checks"]["lead"]["exit"]:
+                    program = ROOT / group / "oracle/wasm.js"
+                    vectors = program.with_name("vectors.txt")
+                    cmd = ["node", program, WORK / "fields.wasm", vectors]
+                    count = int(subprocess.check_output(cmd, text=True))
+                    assert count == evidence["vectors"]
+                    report.update(joined_wasm=count, joined_command=(
+                        "node navigation/oracle/wasm.js $WORK/fields.wasm navigation/oracle/vectors.txt"))
+                report.update(vectors=evidence["vectors"], wasm=evidence["wasm"],
+                              native=evidence["native"], faults=len(evidence["faults"]))
     if failures:
         raise SystemExit("\n".join(failures))
     path = ROOT / "evidence.json"

@@ -11,7 +11,7 @@ pub fn capture() {
         println!("pub fn test_ios_reply_{i}() -> bool:\n\treturn ios_outcome(tag: 13, kind: 1, verdict: {i}, opened: false)=={result} and ios_deliver({i})=={}",v.delivered());
     }
     let before=Request{capability,target:"job".into(),method:"GET".into(),url:"/stations".into(),
-        headers:vec![],body:vec![1],forced:false,cacheable:false};
+        headers:vec![],body:b"x".to_vec(),forced:false,cacheable:false};
     for i in 0..11 {
         let mut after=before.clone();
         let mut url="/".to_owned();
@@ -27,11 +27,18 @@ pub fn capture() {
             Ok(())=>0, Err(e) if e.message.contains("URL")=>1,Err(e)=>{assert!(e.message.contains("work"));2}
         };
         println!("pub fn test_ios_reached_{i}() -> bool:\n\tfacets fuel");
-        let headers=if after.headers.is_empty(){""}else{"kv"};
+        let mut raw=vec![];
+        for (k,v) in &after.headers {
+            for text in [k,v] {
+                raw.extend_from_slice(&(text.len() as u64).to_le_bytes());
+                raw.extend_from_slice(text.as_bytes());
+            }
+        }
+        let headers=crate::literal(&raw);
         let body=if after.body.is_empty(){""}else{"x"};
         println!("\tlet status=ios_compare(url: b\"/\", other: b{url:?}, count: 1, fresh: {})",fresh.len());
         println!("\tif status!=0: return status=={expected}");
-        println!("\treturn ios_request(bind: false, ticket: 17, fresh: {}, target: b\"job\", method: b\"GET\", url: b\"/stations\", headers: b\"\", body: b\"x\", forced: false, t: b{:?}, m: b{:?}, u: b{:?}, h: b{headers:?}, b: b{body:?}, f: {})=={}",
+        println!("\treturn ios_request(bind: false, ticket: 17, fresh: {}, target: b\"job\", method: b\"GET\", url: b\"/stations\", headers: b\"\", body: b\"x\", forced: false, t: b{:?}, m: b{:?}, u: b{:?}, h: b\"{headers}\", b: b{body:?}, f: {})=={}",
             after.capability.ticket,after.target,after.method,after.url,after.forced,expected==0);
     }
 }

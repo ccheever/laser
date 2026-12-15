@@ -27,7 +27,7 @@ if __name__ == "__main__":
             continue
         print("Testing",name,flush=True)
         with log.open('w') as f:
-            p = subprocess.run([os.environ["LASER"],"test",path,"--target=native64"],stdout=f,stderr=subprocess.STDOUT)
+            p = subprocess.run([os.environ["LASER"],"test",path,"--target=native64","--pilot-fuel","200000000"],stdout=f,stderr=subprocess.STDOUT)
         print(log.read_text()[:1000],flush=True)
         p.check_returncode()
         verify(name)

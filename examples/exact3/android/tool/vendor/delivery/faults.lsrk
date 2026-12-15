@@ -1,0 +1,174 @@
+// Inputs come from str. Raw callers must establish UTF-8 before entry.
+fn del_contains_folded(key, part: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if key.len<part.len: return false
+  let starts=key.len-part.len+1
+  for i in 0..<starts:
+    var matched=true
+    for j in 0..<part.len:
+      var c=key[i+j]
+      if c>=65 and c<=90: c+=32
+      if c!=part[j]:
+        matched=false
+        break
+    if matched: return true
+  return false
+
+@export_abi
+pub fn del_tag(key: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  certify no_alloc
+  if del_contains_folded(key:, part: b"email"): return false
+  if del_contains_folded(key:, part: b"phone"): return false
+  if del_contains_folded(key:, part: b"token"): return false
+  if del_contains_folded(key:, part: b"secret"): return false
+  if del_contains_folded(key:, part: b"password"): return false
+  if del_contains_folded(key:, part: b"cookie"): return false
+  if del_contains_folded(key:, part: b"ip"): return false
+  return not del_contains_folded(key:, part: b"user_id")
+
+// Control words: capacity, next eviction slot, live count, allocated slots.
+// Action 0 starts an empty queue, 1 pushes, 2 takes the next record.
+// All bits set means no record. Payloads live in caller-provided slots.
+@export_abi
+pub fn del_queue(edit q: Slice[u64],action: u32,limit: u64) -> u64:
+  facets no_gc
+  if q.len!=4: return 0xffffffffffffffff
+  if action==0:
+    q[0]=limit
+    if limit==0: q[0]=1
+    q[1]=0
+    q[2]=0
+    q[3]=0
+    return 0
+  let slot=q[1]
+  if action==1 and q[2]<q[0]:
+    var index=q[2]
+    let remaining=q[0]-slot
+    if index>=remaining:
+      index-=remaining
+    else:
+      index+=slot
+    if index==q[3]: q[3]+=1
+    q[2]+=1
+    return index
+  if action==2:
+    if q[2]==0: return 0xffffffffffffffff
+    q[2]-=1
+  if action!=1 and action!=2: return 0xffffffffffffffff
+  q[1]+=1
+  if q[1]==q[0]: q[1]=0
+  return slot
+
+@export_abi
+pub fn del_identity(bundle,binary,want_bundle,want_binary: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if base_compare(a: bundle,b: want_bundle)!=0: return 1
+  if base_compare(a: binary,b: want_binary)!=0: return 2
+  return 0
+
+@export_abi
+pub fn del_ibex(module,offset: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let n=del_decimal(edit dst:,pos: 0,v: as_u64(module))
+  let p=del_copy(edit dst:,pos: n,data: b":")
+  return del_decimal(edit dst:,pos: p,v: as_u64(offset))
+
+// Archive columns are encoded in BTreeMap iteration order. Numeric keys
+// use four bytes and Ibex keys use a length prefix. The output is an
+// ordinal for each frame or the index of the first unresolved input.
+@export_abi
+pub fn del_sites(kind,module,count: u32,ids: Slice[u32],keys: Slice[u8],edit frames: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var key: FixedArray[u8,21]=fixed_new()
+  for i in 0..<count:
+    var n: u32=0
+    if kind==1:
+      n=del_ibex(module:,offset: ids[i],edit dst: key.as_mut_slice())
+    var index: u32=0
+    var cursor: u32=0
+    var found=false
+    while cursor<keys.len:
+      let code=del_word(s: keys,i: cursor)
+      cursor+=4
+      if kind==1:
+        if code==n:
+          found=true
+          for j in 0..<n:
+            if key[j]!=keys[cursor+j]: found=false
+        cursor+=code
+      else:
+        found=code==ids[i]
+      if found: break
+      index+=1
+    if not found: return i
+    frames[i]=index
+  return count
+
+@export_abi
+pub fn del_unknown(kind,module,site: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  if kind==0: p=del_copy(edit dst:,pos: 0,data: b"plan site ")
+  if kind==1:
+    p=del_copy(edit dst:,pos: 0,data: b"ibex offset ")
+    p=del_decimal(edit dst:,pos: p,v: as_u64(module))
+    p=del_copy(edit dst:,pos: p,data: b":")
+  if kind==2: p=del_copy(edit dst:,pos: 0,data: b"rust file ")
+  if kind==3: p=del_copy(edit dst:,pos: 0,data: b"game site ")
+  return del_decimal(edit dst:,pos: p,v: as_u64(site))
+
+@export_abi
+pub fn del_summary(kind: u32,code: Slice[u8],number: u64,reason,exits: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  if kind==0: p=del_copy(edit dst:,pos: 0,data: b"contract refusal ")
+  if kind==1: p=del_copy(edit dst:,pos: 0,data: b"ibex3 exception ")
+  if kind==2: return del_copy(edit dst:,pos: 0,data: b"rust panic")
+  if kind==3:
+    p=del_copy(edit dst:,pos: 0,data: b"game fatal ")
+    p=del_copy(edit dst:,pos: p,data: code)
+    p=del_copy(edit dst:,pos: p,data: b" at frame ")
+    return del_decimal(edit dst:,pos: p,v: number)
+  if kind==4:
+    p=del_copy(edit dst:,pos: 0,data: b"ota rollback of seq ")
+    p=del_decimal(edit dst:,pos: p,v: number)
+    p=del_copy(edit dst:,pos: p,data: b" (")
+    if reason==0: p=del_copy(edit dst:,pos: p,data: b"RepeatedAbnormalExitWithinStabilityWindow")
+    if reason==1: p=del_copy(edit dst:,pos: p,data: b"ExplicitReportUnhealthy")
+    if reason==2: p=del_copy(edit dst:,pos: p,data: b"SchemaIncompatibility")
+    p=del_copy(edit dst:,pos: p,data: b", ")
+    p=del_decimal(edit dst:,pos: p,v: as_u64(exits))
+    return del_copy(edit dst:,pos: p,data: b" exits)")
+  return del_copy(edit dst:,pos: p,data: code)
+
+// Closed fault variants choose the lookup table independently of the
+// host representation. Location rows are opaque indices in that table.
+sum DelFaultClass:
+  Plan
+  Ibex
+  Panic
+  Fatal
+  Rollback
+record DelFault:
+  kind: DelFaultClass
+  sites: u32
+fn del_fault_class(tag,count: u32) -> DelFault:
+  facets no_gc
+  if tag==0: return DelFault(kind: DelFaultClass.Plan,sites: 1)
+  if tag==1: return DelFault(kind: DelFaultClass.Ibex,sites: count)
+  if tag==2: return DelFault(kind: DelFaultClass.Panic,sites: 1)
+  if tag==3: return DelFault(kind: DelFaultClass.Fatal,sites: 1)
+  return DelFault(kind: DelFaultClass.Rollback,sites: 0)
+
+@export_abi
+pub fn del_fault_request(tag,count: u32,edit detail: Slice[u32]) -> u32:
+  facets no_gc
+  let fault=del_fault_class(tag:,count:)
+  detail[0]=fault.sites
+  match fault.kind:
+    DelFaultClass.Plan: return 1
+    DelFaultClass.Ibex: return 2
+    DelFaultClass.Panic: return 3
+    DelFaultClass.Fatal: return 4
+    DelFaultClass.Rollback: return 0

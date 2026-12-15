@@ -4,4 +4,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/tui/surface"
 mkdir -p "$TMPDIR"
-exec python3 -E -B oracle/surface_test.py
+exec python3 -E -B oracle/focused_test.py surface

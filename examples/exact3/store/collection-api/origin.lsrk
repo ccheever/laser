@@ -101,17 +101,24 @@ fn ca_changes(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u32:
 
 fn ca_stage_point(edit h: Slice[u64], o: CaOrigin, rows, positions: CaMap, stage: u32, s: Slice[u8], edit r: CaReader) -> u32:
 	let tag=ca_get_tag(edit h:, s:, edit r:, last: 3)
+	var item: u32=0
+	var changes: u32=0
+	if tag<2:
+		item=as_u32(ca_read_row(edit h:, s:, edit r:))
+	else:
+		item=as_u32(ca_read_key(edit h:, s:, edit r:))
+		if tag==2: changes=ca_changes(edit h:, s:, edit r:)
+	if h[1]!=0: return as_u32(h[1])
+	return ca_stage_typed(edit h:, o:, rows:, positions:, stage:, tag:, item:, changes:)
+
+fn ca_stage_typed(edit h: Slice[u64], o: CaOrigin, rows, positions: CaMap, stage: u32, tag: u64, item, changes: u32) -> u32:
 	var key: u32=0
 	var row: u32=0
 	if tag<2:
-		row=as_u32(ca_read_row(edit h:, s:, edit r:))
+		row=item
 	else:
-		let primary=as_u32(ca_read_key(edit h:, s:, edit r:))
-		if primary==0: return as_u32(h[1])
-		var changes: u32=0
+		let primary=item
 		if tag==2:
-			changes=ca_changes(edit h:, s:, edit r:)
-			if changes==0: return as_u32(h[1])
 			let bad=ca_check_set(h:, c: o.c, changes:)
 			if bad!=0: return bad
 		key=ca_primary_point(edit h:, o:, key: primary)
@@ -213,6 +220,10 @@ fn ca_advance(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, edit posit
 			if code>=CA_FULL: return code
 			return 313
 	if r.pos!=s.len: return CA_TRAILING
+	return ca_settle(edit h:, edit o:, edit rows:, edit positions:, stage:, epoch:, counter:)
+
+fn ca_settle(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, edit positions: CaMap, stage: u32, epoch, counter: u64) -> u32:
+	let seq=o.seq
 	let uncertain=o.uncertain
 	if uncertain!=2:
 		if not ca_publish(edit h:, edit rows:, edit positions:, stage:, projected: o.projected): return CA_FULL

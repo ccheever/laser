@@ -1,0 +1,23 @@
+running 2 tests
+test scroll_tests::rebuilding_only_the_companion_discards_the_old_press ... FAILED
+test scroll_tests::reopening_only_the_core_discards_an_old_target_with_fresh_identity ... FAILED
+
+failures:
+
+---- scroll_tests::rebuilding_only_the_companion_discards_the_old_press stdout ----
+
+thread 'scroll_tests::rebuilding_only_the_companion_discards_the_old_press' panicked at apple/images/src/../tests/scroll/check.rs:46:5:
+assertion `left == right` failed: the old press ran a turn
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- scroll_tests::reopening_only_the_core_discards_an_old_target_with_fresh_identity stdout ----
+
+thread 'scroll_tests::reopening_only_the_core_discards_an_old_target_with_fresh_identity' panicked at apple/images/src/../tests/scroll/check.rs:47:5:
+the old press published
+
+
+failures:
+    scroll_tests::rebuilding_only_the_companion_discards_the_old_press
+    scroll_tests::reopening_only_the_core_discards_an_old_target_with_fresh_identity

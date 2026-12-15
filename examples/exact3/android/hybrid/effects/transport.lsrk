@@ -1,0 +1,75 @@
+// The session retains opaque loader handles. Ordered triples following
+// the serial and count hold id, ticket, and a pending dispatch flag.
+@export_abi
+pub fn ah_http_start(edit st: Slice[u64], ticket: u64) -> u64:
+	if st.len<2 or st[1]>=as_u64((st.len-2)/3) or st[0]==0xffffffffffffffff: return 0
+	let pos=2+3*as_u32(st[1])
+	st[0]+=1
+	st[pos]=st[0]
+	st[pos+1]=ticket
+	st[pos+2]=1
+	st[1]+=1
+	return st[0]
+
+@export_abi
+pub fn ah_http_dispatch(edit st: Slice[u64], edit ids: Slice[u64]) -> i64:
+	facets fuel
+	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
+	var n: u32=0
+	for i in 0..<as_u32(st[1]):
+		if st[4+3*i]!=0: n+=1
+	if n>ids.len: return -1
+	n=0
+	for i in 0..<as_u32(st[1]):
+		let pos=2+3*i
+		if st[pos+2]!=0:
+			ids[n]=st[pos]
+			st[pos+2]=0
+			n+=1
+	return as_i64(n)
+
+// A retired id names the handle the lender can now release. Emit a
+// cancel only when the request was already published to the host.
+@export_abi
+pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit release: Slice[u64]) -> i32:
+	facets fuel
+	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
+	let n=as_u32(st[1])
+	for i in 0..<n:
+		let pos=2+3*i
+		var key=st[pos]
+		if aborting: key=st[pos+1]
+		if key!=value: continue
+		if release.len<2: return -1
+		release[0]=st[pos]
+		release[1]=0
+		if aborting and st[pos+2]==0: release[1]=1
+		for j in i+1..<n:
+			let src=2+3*j
+			st[src-3]=st[src]
+			st[src-2]=st[src+1]
+			st[src-1]=st[src+2]
+		st[1]-=1
+		return 1
+	return 0
+
+// Each resolved loader row borrows its method and the caller's backing
+// bytes. Preserve the ordinal even for rows dropped before publication.
+@export_abi
+pub fn ah_http_launch_requests(method: Slice[u8], index: u32) -> u64:
+	facets fuel
+	if method.len==3 and method.eq_at(0,b"GET"): return as_u64(index)+1
+	if method.len==4 and method.eq_at(0,b"POST"): return as_u64(index)+1
+	return 0
+
+@export_abi
+pub fn ah_http_launch_urls(method: Slice[u8], sizes: Slice[u64], headers: Slice[u8], body_size: u64, url, previous: Slice[u8], ends: Slice[u32]) -> bool:
+	facets fuel
+	if body_size!=0 or not ah_http_preload_stands_in(method:,sizes:,headers:): return false
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>previous.len: return false
+		if end-start==url.len and previous.eq_at(start,url): return false
+		start=end
+	return start==previous.len

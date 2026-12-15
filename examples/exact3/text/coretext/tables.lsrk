@@ -70,7 +70,7 @@ fn ct_group(d: Slice[u8], p, mask: u32, classes: bool, active: Slice[u8], edit a
 		if cls>65535: return false
 		if cls!=0:
 			var banks=mask
-			if classes and cls<active.len and active[cls]!=0: banks=banks|8
+			if classes and (cls>>3)<active.len and (as_u32(active[cls>>3])&(1<<(cls&7)))!=0: banks=banks|8
 			if not ct_mark(edit a:, mask: banks, first: start, last: end): return false
 	return true
 
@@ -157,10 +157,10 @@ fn ct_matrix(d: Slice[u8], cov, size: u32, edit a: Slice[u64]) -> bool:
 	if (a[6144]&8)!=0:
 		let row=ct_class(d:, p: cd1, target: as_u32(a[6146]))
 		if row<rows:
-			var active: FixedArray[u8, 65536]=fixed_new()
+			var active: FixedArray[u8, 8192]=fixed_new()
 			for c in 1..<cols:
 				let off=as_u64(16)+as_u64(row)*stride+as_u64(c*size)
-				if ct_nonzero(d:, off:, size:): active[c]=1
+				if ct_nonzero(d:, off:, size:): active[c>>3]=active[c>>3]|as_u8(1<<(c&7))
 			return ct_group(d:, p: cd2, mask: 5, classes: true, active: active.as_slice(), edit a:)
 	return ct_group(d:, p: cd2, mask: 5, classes: true, active: b"", edit a:)
 

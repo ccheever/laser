@@ -4,11 +4,11 @@ if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then
 fi
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
+source oracle/env.sh
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/mutations"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then
-    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics ancestry decimal index stacking lib lifecycle session queue launch run revision product measure clock turn resources
+    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics ancestry decimal index stacking lib lifecycle session queue launch run revision product measure clock turn resources pairs
 fi
 for name in "$@"; do
     dir=paint

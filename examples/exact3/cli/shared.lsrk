@@ -1,0 +1,101 @@
+// Frozen CLI v1. See PLAN.md for the loan layout and publication rules.
+// Every reference below is a byte offset, never a borrowed address.
+// Zero is absent. List elements are references except for effect tags.
+pub record XcliBudget:
+	verbs: u32
+	help_bytes: u64
+
+pub record XcliFlag:
+	name: u32
+	help: u32
+
+pub record XcliArg:
+	name: u32
+	kind: u32
+	positional: u32
+	required: u32
+	help: u32
+	bounds: u32
+
+pub record XcliBounds:
+	minimum: i64
+	maximum: i64
+
+pub record XcliTarget:
+	name: u32
+	required: u32
+	help: u32
+
+// kind 0 string, 1 path, 2 integer. Effect 0 writes-files, 1 network,
+// 2 spawns, 3 device. Progress 0 none, 1 events. Cancel 0 instant, 1 per-file.
+pub record XcliOp:
+	verb: u32
+	summary: u32
+	description: u32
+	handler: u32
+	hosts: u32
+	engine: u32
+	host_optional: u32
+	target: u32
+	flags: u32
+	args: u32
+	effects: u32
+	progress: u32
+	cancellation: u32
+	refusals: u32
+	output: u32
+	refused: u32
+
+pub record XcliGrammar:
+	ops: u32
+	hosts: u32
+	global_flags: u32
+	global_refusals: u32
+	budget: u32
+
+pub record XcliLine:
+	argv: u32
+	text: u32
+	starts: u32
+
+// 0 word, 1 flag, 2 named argument. Missing value and empty text differ.
+pub record XcliToken:
+	tag: u32
+	first: u32
+	last: u32
+	spec: u32
+	value: u32
+
+// Invocation owns the request and envelope. The row borrows the grammar.
+pub record XcliCall:
+	generation: u64
+	row: u32
+	request: u32
+	outcome: u32
+	envelope: u32
+	start_ms: u64
+
+// Each completion echoes the identity of exactly one request.
+pub record XcliEffect:
+	generation: u64
+	sequence: u32
+	action: u32
+	handle: u32
+	payload: u32
+	limit: u64
+
+pub record XcliCompletion:
+	generation: u64
+	sequence: u32
+	status: i32
+	handle: u32
+	payload: u32
+	transferred: u64
+
+// 0 published, 1 refused, 2 effect pending, 3 grow loan, 4 cancelled.
+pub record XcliStep:
+	status: u32
+	root: u32
+	progress: u32
+	remaining: u32
+	bytes: u64

@@ -1,0 +1,66 @@
+// Some(u32::MAX) is out of range for every table. Keep it separate
+// from None when checking a declaration supplied by the Rust builder.
+fn plan_guard_optional(word: u64) -> u32:
+	facets no_gc
+	if (word>>32)==0: return PLAN_NONE
+	let id=as_u32(word)
+	if id==PLAN_NONE: return PLAN_NONE-1
+	return id
+
+@export_abi
+pub fn plan_guard_check(data, order: Slice[u8], meta: Slice[u64], entities: Slice[u32], rows: Slice[u64], extended, projected: bool, expected: u8, edit scratch, edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if meta.len!=9 or rows.len%7!=0 or result.len!=9: return false
+	var d=plan_collection_empty()
+	d.shape=as_u32(meta[0])
+	d.key=as_u32(meta[1])
+	d.authority=as_u8(meta[2])
+	d.order=PlanBytes(offset: 0, len: order.len)
+	d.region=as_u32(meta[3])
+	d.pending=as_u32(meta[4])
+	d.current=as_u32(meta[5])
+	d.failure=as_u32(meta[6])
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	if meta[7]!=0:
+		d.served=0
+		let second=plan_guard_optional(meta[8])
+		if not parts.push(PlanServedPart(source: 0, second_key: second, field_pointers: PlanRange(start: 0, len: 0))): return false
+	var texts: Arena[PlanText]=arena_new(0)
+	for i in 0..<entities.len:
+		if not texts.push(PlanText(offset: 0, len: entities[i], lent: true)): return false
+	d.entities=PlanRange(start: 0, len: texts.len)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	for j in 0..<(rows.len/7):
+		let i=j*7
+		let arg=PlanCode(offset: as_u32(rows[i+3]), len: as_u32(rows[i+4]))
+		let row=PlanWriteSite(action: as_u32(rows[i]), statement_offset: as_u32(rows[i+1]), operation: as_u8(rows[i+2]), argument: arg, result: plan_guard_optional(rows[i+5]), pending: plan_guard_optional(rows[i+6]))
+		if not sites.push(row): return false
+	var work: Arena[u64]=arena_new(0)
+	d.sites=plan_write_sites_from(rows: PlanRange(start: 0, len: sites.len), charged: true, edit work:)
+	if d.sites.rows.start==PLAN_NONE: return false
+	var at=PLAN_NONE
+	let status=plan_collection_body_check(data:, source: order, d:, sites:, edit work:, parts:, texts:, extended:, projected:, expected:, edit scratch:, edit at:)
+	result[0]=as_u64(status.refusal.reason)
+	result[1]=as_u64(at)
+	result[2]=plan_write_sites_visits(sites: d.sites, work:)
+	let e=status.refusal.error
+	result[3]=as_u64(e.tag)
+	result[4]=e.x
+	result[5]=e.y
+	result[6]=as_u64(e.table)
+	result[7]=as_u64(e.row)
+	result[8]=as_u64(e.field)
+	return true
+
+@export_abi
+pub fn plan_guard_pointer(p: Slice[u8], edit ends: Slice[u32], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tokens: Arena[PlanText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if plan_collection_parse_field_pointer(p:, edit spans: tokens, edit owned: bytes)==PLAN_NONE: return PLAN_NONE
+	if ends.len<tokens.len or output.len<bytes.len: return PLAN_NONE
+	for i in 0..<tokens.len:
+		let t=tokens.at(i)
+		ends[i]=t.offset+t.len
+	for i in 0..<bytes.len: output[i]=bytes.at(i)
+	return tokens.len

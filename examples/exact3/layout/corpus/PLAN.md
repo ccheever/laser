@@ -53,7 +53,7 @@ observation in K before claiming any behavior.
 
 Use the one declaration file as a sibling, staged byte-for-byte in scratch.
 Import each public record by name. The freeze followed the public integer
-field subset in LLP 0040.001.000. Compiler 2f0700f0 now also supports
+field subset in LLP 0040.001.000. The pinned compiler also supports
 passing a record to another module, declaration-only files and multi-file
 target builds. Existing scalar and slice ABIs stay stable. A new group can
 pass an imported record inside K. No shared sum declaration is needed.
@@ -66,7 +66,7 @@ separately, and joins its tests with the implementation for private access
 in Pilot and the Wasm replay. The public module probe in oracle/records.py
 stages shared.lsrk unchanged and passes every record to a second module
 and back. All 28 records and 159 fields were read correctly in native and
-Wasm executions on compiler 2f0700f0. A sibling-import test also passed
+Wasm executions in the initial record probe. A sibling-import test also passed
 on all three test arms. Prefer this form for group interfaces. Parent
 paths are rejected, so copy the declarations into the scratch build
 directory as a sibling. Plain record imports do not require joining.
@@ -132,6 +132,16 @@ Use the original Exact3 reference and Cargo lockfile. The binary has no Cargo
 dependent. layout/parity directly includes box_page.rs and checks the resized
 grid digest. Use that real consumer for integration and record which code it
 actually reaches. Never infer that parity exercised a different module.
+
+## Parameterized control families
+
+The first implementation of a family can publish a checked parameter
+row, with a separate column per numeric coordinate or typed choice.
+The caller holds scratch space. K owns position decoding, numeric
+sequences and termination. The row is valid only on success. If K
+publishes a whole tree it uses the generator tape. An adapter that
+still evaluates the node template stays partial. The native harness
+compares the ordered result to a private copy of the original function.
 
 ## Combined checks
 

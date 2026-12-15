@@ -1,0 +1,145 @@
+const AH_HTTP_HEADER: Slice[u8]=b"http.header-frame: "
+
+fn ah_http_number(edit err: Slice[u8], prefix: Slice[u8], value: u64, suffix: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst: err, edit n:, v: prefix): return -1
+	let k=base_padded(x: value, hex: false, upper: false, width: 0, at: n, edit dst: err)
+	if k<0: return -1
+	n=as_u32(k)
+	if not ms_put(edit dst: err, edit n:, v: suffix): return -1
+	return -3-as_i64(n)
+
+// Output is a pair of (start, length) spans per header. Validate before
+// publishing, so a late frame error outranks a short destination.
+@export_abi
+pub fn ah_http_decode_http_headers(data: Slice[u8], edit spans: Slice[u32], edit err: Slice[u8]) -> i64:
+	facets fuel
+	if data.len==0: return 0
+	if data.len<4: return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"truncated length")
+	let n=data.read_u32_le(0)
+	if n>256:
+		return ah_http_number(edit err:, prefix: b"http.header-frame: header count ", value: as_u64(n), suffix: b" exceeds 256")
+	var pos: u32=4
+	for i in 0..<n*2:
+		if data.len-pos<4: return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"truncated length")
+		let size=data.read_u32_le(pos)
+		pos+=4
+		if size>data.len-pos: return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"truncated string")
+		if base_validate(data.tail(pos).take(size))!=as_u64(size): return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"invalid UTF-8")
+		pos+=size
+	if pos!=data.len: return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"trailing bytes")
+	if spans.len<n*4: return -1
+	pos=4
+	for i in 0..<n*2:
+		let size=data.read_u32_le(pos)
+		spans[2*i]=pos+4
+		spans[2*i+1]=size
+		pos+=4+size
+	return as_i64(n)
+
+@export_abi
+pub fn ah_http_failure_kind_from_wire(kind: u32) -> u32:
+	if kind==1 or kind==2: return kind
+	return 0
+
+@export_abi
+pub fn ah_http_preload_stands_in(method: Slice[u8], sizes: Slice[u64], headers: Slice[u8]) -> bool:
+	facets fuel
+	if not base_ascii_eq(a: method, b: b"GET") or sizes.len%2!=0: return false
+	var pos: u32=0
+	for i in 0..<sizes.len/2:
+		if sizes[2*i]!=6 or sizes[2*i+1]!=16 or headers.len-pos<22: return false
+		if not base_ascii_eq(a: headers.tail(pos).take(6), b: b"accept"): return false
+		if not headers.eq_at(pos+6,b"application/json"): return false
+		pos+=22
+	return pos==headers.len
+
+// The descriptor stream contains the count and lengths as u64. In request
+// mode each row starts with id and ends with body length. Payload bytes
+// are concatenated in declaration order. A header block has no row id.
+fn ah_http_overflow(edit err: Slice[u8], field: u32, length: u64) -> i64:
+	facets fuel
+	if field==0: return ah_http_number(edit err:, prefix: b"http.header-frame: count ",value: length,suffix: b" overflows u32")
+	if field==1: return ah_http_number(edit err:, prefix: b"http.header-frame: length ",value: length,suffix: b" overflows u32")
+	if field==2: return ah_http_number(edit err:, prefix: b"http.frame-overflow: the request count is ",value: length,suffix: b"")
+	if field==3: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a method is ",value: length,suffix: b"")
+	if field==4: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a URL is ",value: length,suffix: b"")
+	if field==5: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a header count is ",value: length,suffix: b"")
+	if field==6: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a header is ",value: length,suffix: b"")
+	return ah_http_number(edit err:, prefix: b"http.frame-overflow: a body is ",value: length,suffix: b"")
+
+fn ah_http_admit(desc: Slice[u64], data: Slice[u8], requests: bool, edit err: Slice[u8]) -> i64:
+	facets fuel
+	if desc.len==0: return -2
+	if desc[0]>4294967295:
+		if requests: return ah_http_overflow(edit err:,field: 2,length: desc[0])
+		return ah_http_overflow(edit err:,field: 0,length: desc[0])
+	var cursor: u32=1
+	var total: u64=0
+	var rows: u32=1
+	if requests: rows=as_u32(desc[0])
+	for i in 0..<rows:
+		var count=desc[0]
+		if requests:
+			if desc.len-cursor<5: return -2
+			for j in 0..<3:
+				let x=desc[cursor+1+j]
+				if x>4294967295: return ah_http_overflow(edit err:,field: 3+j,length: x)
+			total+=desc[cursor+1]+desc[cursor+2]
+			count=desc[cursor+3]
+			cursor+=4
+		if count>as_u64((desc.len-cursor)/2): return -2
+		for j in 0..<2*as_u32(count):
+			let size=desc[cursor]
+			if size>4294967295:
+				if requests: return ah_http_overflow(edit err:,field: 6,length: size)
+				return ah_http_overflow(edit err:,field: 1,length: size)
+			total+=size
+			cursor+=1
+		if requests:
+			if cursor==desc.len: return -2
+			if desc[cursor]>4294967295: return ah_http_overflow(edit err:,field: 7,length: desc[cursor])
+			total+=desc[cursor]
+			cursor+=1
+	if cursor!=desc.len or total!=as_u64(data.len): return -2
+	var bytes=total+4*as_u64(desc.len)
+	if requests: bytes+=4*as_u64(rows)
+	return as_i64(bytes)
+
+fn ah_http_write(desc: Slice[u64], data: Slice[u8], requests: bool, edit dst: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets fuel
+	let size=ah_http_admit(desc:,data:,requests:,edit err:)
+	if size<0: return size
+	if size>as_i64(dst.len): return -1
+	var id: u32=1
+	var pos: u32=0
+	var off: u32=0
+	for i in 0..<desc.len:
+		let v=desc[i]
+		let n=as_u32(v)
+		let _=scene_put32(edit dst:, i: pos, v: n)
+		pos+=4
+		if i==0: continue
+		if requests and i==id:
+			let _=scene_put32(edit dst:, i: pos, v: as_u32(v>>32))
+			pos+=4
+			continue
+		if requests and i==id+3:
+			id=i+2+2*n
+			continue
+		for j in 0..<n:
+			dst[pos+j]=data[off+j]
+		pos+=n
+		off+=n
+	return as_i64(pos)
+
+@export_abi
+pub fn ah_http_encode_http_headers(desc: Slice[u64], data: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets fuel
+	return ah_http_write(desc:,data:,requests: false,edit dst:,edit err:)
+
+@export_abi
+pub fn ah_http_encode_http_requests(desc: Slice[u64], data: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets fuel
+	return ah_http_write(desc:,data:,requests: true,edit dst:,edit err:)

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -45,6 +46,8 @@ def units(group):
 def stage(dest, rows, result):
     lead = ['rng','state_path','census','mirror']
     source = assemble(dest,lead)
+    for module in Path('vendor/base').glob('*.lsrk'):
+        shutil.copyfile(module,dest/module.name)
     order = ['vendor/plan/types.lsrk','vendor/engine/core/types.lsrk']
     order += [f'lead/{name}.lsrk' for name in lead]
     bodies = [source]
@@ -149,6 +152,8 @@ def main(mode):
             name = row['group']
             if name=='lead':
                 cmd = [sys.executable,'-B','oracle/check.py'] + ([mode] if mode else [])
+            elif mode=='k' and name=='compare' and Path(name).is_dir():
+                cmd = ['bash','./check.sh','k']
             elif mode=='k' or not Path(name).is_dir():
                 continue
             elif not Path(name,'check.sh').is_file():

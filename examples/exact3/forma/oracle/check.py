@@ -138,7 +138,7 @@ def build(body):
 def native_modules():
     directory = work / "native"
     for source in ["types.lsrk", "vendor/base/text.lsrk", "core/name.lsrk",
-                   "core/lex.lsrk", "vendor/base/number.lsrk", "core/budget.lsrk", "oracle/smoke.lsrk"]:
+                   "core/lex.lsrk", "vendor/base/fields.lsrk", "vendor/base/number.lsrk", "core/budget.lsrk", "oracle/smoke.lsrk"]:
         path = Path(source)
         data = path.read_text()
         # The caller's no_alloc certificate needs the imported guarantee.

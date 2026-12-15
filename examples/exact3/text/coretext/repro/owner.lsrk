@@ -1,0 +1,4 @@
+@export_abi
+pub fn retain_slot(edit rows: Arena[u32], value: u32) -> bool:
+	facets fuel
+	return rows.push(value)

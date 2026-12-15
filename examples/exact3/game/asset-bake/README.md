@@ -60,9 +60,10 @@ under CARGO_TARGET_DIR and prints its path.
 The scratch adapter replaces WAV, ASTC, zlib, PNG, glTF JSON parsing
 and document loading, nearest, place and wav_facts. The latest changes
 also replace settings parsing, accessor operations, animation preflight,
-compression, KTX2 admission, mip resampling and transcoding. Rust supplies
+compression, KTX2 admission, mip resampling, transcoding, layout,
+model fit and normalization, directory traversal and publication. Rust supplies
 storage, converts samples to i16 and projects the parsed tree. See the
 coverage table for the last fully measured subset. Run
 `./check.sh portable` to harvest and produce portable evidence in
 scratch. All adapter and oracle lines are excluded from ported code.
-Scaffolding includes 659 lines under oracle/adapter and 1484 lines directly under oracle.
+Scaffolding includes 975 lines under oracle/adapter and 1918 lines directly under oracle.

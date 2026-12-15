@@ -1,0 +1,68 @@
+use crate::{hex,models};
+use exact_game_asset_bake::{facts::{baked_model_facts, FitContract,normalize_static_record},gltf::{bake,BakedModel}};
+
+fn report(input:Vec<u8>){
+    let baked=BakedModel{record:input,pictures:vec![],clips:vec![]};
+    let b=&baked.record;
+    let mut words=Vec::new();
+    let mut mask=0u32;
+    match baked_model_facts(&baked){
+        Ok(f)=>{
+            words.extend([0,u32::from(f.animated),f.bytes as u32,f.vertices,f.triangles,f.parts,f.materials,f.nodes,f.pictures,f.clips as u32]);
+            for v in [f.bounds_min,f.bounds_max,f.extents,f.foot_pivot_offset]{
+                words.extend(v.unwrap_or_default().map(f32::to_bits));
+            }
+            let fit=FitContract{max_triangles:Some(0),min_height_m:Some(100.),max_height_m:Some(-1.),
+                max_extent_m:Some(0.),max_foot_pivot_offset_m:Some(0.)};
+            for err in fit.check("triangle",&f).unwrap_err(){
+                let s=&err.message;
+                let bit=if s.contains("triangles"){1}else if s.contains("below"){2}else if s.contains("height"){4}
+                    else if s.contains("extent"){8}else if s.contains("offset"){16}else{panic!("{err:?}")};
+                assert!(bit>mask);
+                mask|=bit;
+            }
+        }
+        Err(e)=>words.push(if e.message.starts_with("bytes are"){1}else if e.message.ends_with("Field"){824}
+            else if e.message.ends_with("Bound"){838}else if e.message.ends_with("Version"){823}
+            else if e.message.ends_with("Length"){827}else{panic!("{e:?}")}),
+    }
+    let packed=words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>();
+    println!("modelstats {mask} {} {}",hex(b),hex(&packed));
+}
+
+fn scale(b:&[u8],scale:f32){
+    let (code,data)=match normalize_static_record(b,scale){
+        Ok(v)=>(0,v),
+        Err(e)=>{
+            let code=if e.message.contains("scale"){2}else if e.message.starts_with("bytes"){1}
+            else if e.message.contains("skinned"){3}else if e.message.contains("normalized model"){1824}
+            else if e.message.ends_with("Field"){824}else{panic!("{e:?}")};
+            (code,Vec::new())
+        }
+    };
+    println!("normalize {} {code} {} {}",scale.to_bits(),hex(b),hex(&data));
+}
+
+pub fn harvest(){
+    for node in ["",",\"translation\":[-3,2,5]",",\"scale\":[3,0.75,4]"]{
+        let b=bake(&models::triangle("",node),"test.glb").unwrap().record;
+        report(b.clone());
+        for x in [1.,0.1,2.5,0.,-2.,f32::NAN,f32::INFINITY]{scale(&b,x);}
+        let mut bad=b.clone();
+        bad[6]=1;
+        scale(&bad,1.);
+        report(bad);
+        for i in [0usize,4,5] {
+            let mut v=b.clone();
+            v[i]=255;
+            report(v.clone());
+            scale(&v,1.);
+        }
+        report(b[..b.len()-1].to_vec());
+    }
+    let input=include_str!("indexed.hex").split_whitespace().collect::<String>();
+    let anim=(0..input.len()).step_by(2).map(|i|u8::from_str_radix(&input[i..i+2],16).unwrap()).collect::<Vec<_>>();
+    report(anim);
+    report(vec![]);
+    scale(&[],1.);
+}
