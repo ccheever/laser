@@ -70,7 +70,7 @@ The earlier seven-file rung 3 claim overstated the adapter's coverage. The curre
 
 ## Verified follow-up result
 
-[observed] A fresh archive of 5803f482 in a path containing spaces ran ./check.sh with the lane variables removed and rustc 1.100.1 (20ddd0171). All executable inputs and the coverage manifest matched the handoff tree byte for byte. The run matched 1,793 Rust predicates in 47 groups, passed 6 reader, 9 audit and 246 runtime tests on three arms, and ran 243 schema exports on Wasm. All 67 seeded wrong answers were refused. The separate checked hash probe observed overflow on all three arms. The integrated counts were 12 passed and 37 passed with one existing ignored iOS cost test. The trace in AUDIT-RESPONSE.md is a separate reachability measurement.
+[observed] A fresh archive of 5803f482 in a path containing spaces ran ./check.sh with the lane variables removed and rustc 1.100.1 (20ddd0171). The run matched 1,793 Rust predicates in 47 groups, passed 6 reader, 9 audit and 246 runtime tests on three arms, and ran 243 schema exports on Wasm. All 67 seeded wrong answers were refused. The separate checked hash probe observed overflow on all three arms. The integrated counts were 12 passed and 37 passed with one existing ignored iOS cost test. The trace in AUDIT-RESPONSE.md is a separate reachability measurement.
 
 | Module | Lean approved | Residual |
 |---|---:|---:|
@@ -80,3 +80,7 @@ The earlier seven-file rung 3 claim overstated the adapter's coverage. The curre
 | Runtime with replay, each width | 3,313 of 3,967 | 654 |
 
 Residual sites retain runtime checks. A minimal projection of a literal byte string returned false on both native arms and a Pilot operand mismatch. Binding the literal first passed 1/1. The lane blocker log contains both forms.
+
+[observed] The first repository check after committing the generated image reported "rom.lsrk:1: malformed LLP target". It parsed an Exact3 reference inside schema prose as a Laser reference. The K emitter now escapes byte 64, with a direct assertion in test_sc_source. The only change to the generated module was the spelling of 339 at signs. The 270,453 indexed bytes, canonical digest and reader Lean counts were unchanged. The next npm run check passed 22/22 regressions and 1,185 reference checks.
+
+[observed] The complete gate passed again from a clean archive of 05688014 after escaping the image. The generated native C, Wasm binary and evidence.json matched the first successful audit follow-up byte for byte. All executable inputs and the coverage manifest matched the handoff tree.
