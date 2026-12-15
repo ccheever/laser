@@ -32,7 +32,7 @@ pin = os.environ.get("COMPILER_PIN") or sp.check_output(
 rustc = sp.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 "), rustc
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore", "merge", "ascii"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore", "merge", "ascii", "narrow", "sizes"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
@@ -146,7 +146,8 @@ def check(name):
     assert len(src.read_text().splitlines()) <= 1500
     info["joined_audit"] = audit([src])
     assert len(Path(name + ".lsrk").read_text().splitlines()) <= 1500
-    verdict = json.loads(run(laser, "test", src, "--json"))
+    target = ["--target=native64"] if name=="sizes" else []
+    verdict = json.loads(run(laser, "test", src, *target, "--json"))
     assert verdict["ok"] and verdict["passed"] == count + tests.count("pub fn test_base_")
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     info["rung2"].update(vectors=count, vectors_sha256=sha(vectors),
@@ -159,7 +160,7 @@ def check(name):
         assert old in raw, old
         mutant = d / ("mutation%d.lsrk" % len(info["rung2"]["rejected"]))
         mutant.write_text(join(raw.replace(old, new, 1)))
-        p = command(laser, "test", mutant, "--json")
+        p = command(laser, "test", mutant, *target, "--json")
         if not p.returncode or not json.loads(p.stdout)["failed"]:
             raise RuntimeError(line + "\n" + p.stdout)
         info["rung2"]["rejected"].append([old, new])

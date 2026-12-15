@@ -111,3 +111,13 @@ ascii	dst.len-j<3	dst.len-j<=3
 ascii	set>=13	set>13
 ascii	a<16 and b<16	a<16 or b<16
 ascii	a*16+b	a*15+b
+narrow	n>0xffffffff	n>=0xffffffff
+narrow	n>65535	n>=65535
+narrow	n>255	n>=255
+narrow	n<0 or n>4294967295	n<=0 or n>4294967295
+narrow	n < -2147483648	n <= -2147483648
+narrow	n>2147483647	n>=2147483647
+narrow	count>0xffffffff	count>=0xffffffff
+narrow	+as_u64(prefix)	+as_u64(0)
+sizes	wide>0xffffffff	wide>=0xffffffff
+sizes	n<=as_u64(BASE_USIZE_MAX)	n<as_u64(BASE_USIZE_MAX)

@@ -1,3 +1,4 @@
+from "narrow.lsrk" import base_to_u32, base_to_u16, base_to_u8, base_signed_u32, base_to_i32, base_extent
 from "ascii.lsrk" import base_ascii_byte, base_ascii_eq, base_percent, base_percent_custom, base_percent_decode
 from "merge.lsrk" import base_merge, base_binary_search
 from "ignore.lsrk" import base_ignore, base_skip_field
@@ -23,6 +24,9 @@ pub fn test_base_imports() -> bool:
 	if base_percent(s: b"+", set: 2, edit dst: tmp.as_mut_slice())!=3: return false
 	if base_percent_decode(s: b"%2B", edit dst: tmp.as_mut_slice())!=1 or tmp[0]!=43: return false
 	if base_percent_custom(s: b"", mask: b"", edit dst: tmp.as_mut_slice())!=-2: return false
+	if base_to_u32(4294967296)!=-1 or base_to_u16(65536)!=-1 or base_to_u8(256)!=-1: return false
+	if base_signed_u32(-1)!=-1 or base_to_i32(-42)!=-42: return false
+	if base_extent(count: 4, stride: 5, prefix: 1)!=21: return false
 	var letters: FixedArray[u32, 3]=fixed_new()
 	if base_char_case(x: 223, upper: true, edit dst: letters.as_mut_slice())!=2: return false
 	if not base_alphabetic(65) or not base_control(0) or not base_uppercase(65): return false
