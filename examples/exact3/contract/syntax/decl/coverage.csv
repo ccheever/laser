@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/parser/collections.rs,501,src,untouched,0,,decl
 contract/syntax/src/parser/component.rs,473,src,untouched,0,,decl
-contract/syntax/src/parser/decls.rs,689,src,partial,1,decl/clause.lsrk,Clause lookahead and continuation cursor only
-contract/syntax/src/parser/params.rs,96,src,untouched,0,,decl
+contract/syntax/src/parser/decls.rs,689,src,partial,1,decl/clause.lsrk decl/types.lsrk decl/mutation.lsrk,Clause lookahead and mutations and written types. Resource and task still Rust.
+contract/syntax/src/parser/params.rs,96,src,partial,1,decl/params.lsrk decl/store.lsrk,Parameter rows and duplicate checking. Adapter joins kind pieces.
 contract/syntax/src/parser/properties.rs,219,src,untouched,0,,decl
 contract/syntax/src/parser/sequence.rs,121,src,untouched,0,,decl
-contract/syntax/src/parser/source_decl.rs,111,src,untouched,0,,decl
+contract/syntax/src/parser/source_decl.rs,111,src,partial,1,decl/source_decl.lsrk decl/types.lsrk,Source lines and profiles. Adapter supplies ranges.
 contract/syntax/src/parser/tool.rs,127,src,untouched,0,,decl
 contract/syntax/src/routes.rs,449,src,untouched,0,,decl

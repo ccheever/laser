@@ -1,1 +1,7 @@
 clause.lsrk
+store.lsrk
+types.lsrk
+params.lsrk
+source_decl.lsrk
+mutation.lsrk
+entry.lsrk
