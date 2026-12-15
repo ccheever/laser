@@ -59,6 +59,7 @@ def harvest():
     results["vectors"]={}
     for name in join.vectors:
         data=Path(name+".bin").read_bytes()
+        assert data==(src/"oracle/vectors"/(name+".bin")).read_bytes(),name
         results["vectors"][name]={**counts(name,data),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
     join.assemble()
     save()
