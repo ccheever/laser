@@ -25,6 +25,16 @@ fn rg_bits(v: f64) -> u64:
 fn rg_finite(v: u64) -> bool:
 	return (v&0x7f800000)!=0x7f800000
 
+// Rust f32::min and max discard a single NaN. Keep the left
+// word on a numeric tie to retain the sign of a saved zero.
+fn rg_low(a,b: u64) -> u64:
+	if (a&0x7fffffff)>0x7f800000 or rg_f(b)<rg_f(a): return b
+	return a
+
+fn rg_high(a,b: u64) -> u64:
+	if (a&0x7fffffff)>0x7f800000 or rg_f(b)>rg_f(a): return b
+	return a
+
 fn rg_abs(v: f64) -> f64:
 	if v<0.0: return -v
 	return v

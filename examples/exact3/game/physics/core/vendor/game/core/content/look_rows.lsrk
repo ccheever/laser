@@ -25,6 +25,13 @@ fn gc_content_same(a, b: Slice[u8]) -> bool:
 		if a[i]!=b[i]: return false
 	return true
 
+// All directory offsets, lengths and handles must fit the slice ABI.
+// Check the full endpoint before converting even one of the words.
+fn gc_content_row_fits(rows: Slice[u64], j: u32) -> bool:
+	if j>rows.len or rows.len-j<6: return false
+	if rows[j+2]>0xffffffff or rows[j+3]>0xffffffff or rows[j+4]>0xffffffff or rows[j+5]>0xffffffff: return false
+	return rows[j+2]+rows[j+3]+rows[j+4]<=0xffffffff
+
 // Match slice::binary_search_by_key, including the final probe.
 @export_abi
 pub fn gc_content_search(rows: Slice[u64], count: u32, row, key: u64) -> GcContentSearch:
@@ -59,6 +66,7 @@ pub fn gc_content_install(edit rows: Slice[u64], edit storage: Slice[u8], count,
 	var start=used
 	var end=used
 	if result.found!=0:
+		if not gc_content_row_fits(rows:, j:): return r
 		start=as_u32(rows[j+2])
 		let len=as_u32(rows[j+3])
 		let n=as_u32(rows[j+4])
@@ -115,6 +123,7 @@ fn gc_content_row_equal(rows: Slice[u64], data: Slice[u8], i: u32, old: Slice[u6
 	if i>=rows.len/6 or j>=old.len/6: return false
 	let a=i*6
 	let b=j*6
+	if not gc_content_row_fits(rows:, j: a) or not gc_content_row_fits(rows: old, j: b): return false
 	if rows[a+4]!=old[b+4]: return false
 	let n=as_u32(rows[a+4])
 	let x=rows[a+2]+rows[a+3]

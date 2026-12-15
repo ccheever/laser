@@ -111,10 +111,9 @@ fn rg_script_listing(d: u64,grid,data,r: Slice[u64]) -> u64:
 	facets fuel
 	var h=rg_hash_cells(d:,r:)
 	var cursor: FixedArray[u64,8]=fixed_new()
-	let n=r.len/2
-	for i in 0..<n: cursor[i*2]=r[i*2]
+	var sweep: FixedArray[u64,8]=fixed_new()
 	var keys: FixedArray[u64,256]=fixed_new()
-	let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: keys.as_mut_slice())
+	let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit s: sweep.as_mut_slice(),edit dst: keys.as_mut_slice())
 	for j in 0..<count:
 		var g: FixedArray[u64,44]=fixed_new()
 		if rg_script_geometry(p: keys[j],grid:,data:,after: grid.len!=0,edit g: g.as_mut_slice()):

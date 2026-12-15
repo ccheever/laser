@@ -1,0 +1,50 @@
+// Fixed Drift fixture. Owners 0..3 hold three 64-row pages each.
+// Directory words are one-based page numbers. Zero means released.
+// Owner 4 reads the same rows in a separate wide page after load.
+// The 150 rows have four raw f32 words, position then velocity.
+fn gc_body_share(edit roots: Slice[u32], src, dst: u32) -> bool:
+	facets no_gc
+	if roots.len<12 or src>=4 or dst>=4 or roots[src*3]==0: return false
+	for i in 0..<3:
+		roots[dst*3+i]=roots[src*3+i]
+	return true
+
+fn gc_body_drop(edit roots: Slice[u32], root: u32) -> bool:
+	facets no_gc
+	if roots.len<12 or root>=4 or roots[root*3]==0: return false
+	for i in 0..<3:
+		roots[root*3+i]=0
+	return true
+
+fn gc_body_refs(roots: Slice[u32], page: u32) -> u32:
+	facets no_gc
+	var count: u32=0
+	for i in 0..<12:
+		if roots[i]==page: count+=1
+	return count
+
+fn gc_body_at(roots: Slice[u32], root, row: u32) -> u32:
+	facets no_gc
+	if root==4: return 3072+4*row
+	return (roots[root*3+row/64]-1)*256+4*(row%64)
+
+// A guard stores the logical row. Resolve it again through the root
+// after another guard detaches that page. Publish only after copying.
+fn gc_body_detach(edit roots, edit data: Slice[u32], root, row: u32) -> bool:
+	facets no_gc
+	if row>=150 or root>4 or roots.len<12: return false
+	if root==4: return data.len>=3672
+	let at=root*3+row/64
+	let old=roots[at]
+	let pages=data.len/256
+	if old==0 or old>pages: return false
+	if gc_body_refs(roots:, page: old)==1: return true
+	for i in 0..<12:
+		if i>=pages: return false
+		if gc_body_refs(roots:, page: i+1)!=0: continue
+		let src=(old-1)*256
+		for j in 0..<256:
+			data[i*256+j]=data[src+j]
+		roots[at]=i+1
+		return true
+	return false
