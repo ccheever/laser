@@ -6,21 +6,19 @@
   "rung1": {
     "command": "laser build library.lsrk --release --lean [--target=wasm32]",
     "builds": 2,
-    "lean": [
-      "built library (-O3, compiled, 156.74 ms, elided=0, emitted=0, cache=3 KiB)",
-      "  obj: /home/ccheever/k-port/lanes/engine-core-cost/scratch/laser-cache/blobs/core/62/62a7a379b2f6a2784f1181203a3162275fb07e98ed26cfbf550ae639cc2fd4f2",
-      "  Lean CheckIr (no sites), output writes completed",
-      "  library.cc_grid  no ensures requested",
-      "  Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior."
-    ]
+    "lean": "321/538 CheckIr sites approved by Lean, 217 residual, output writes completed"
   },
   "rung2": {
     "command": "rustc oracle/grid.rs && grid; laser test replay.lsrk",
-    "grid": 164,
+    "grid": 166,
+    "source": 32,
+    "kmutate": {
+      "command": "bash oracle/km.sh *.lsrk",
+      "seeded": 16,
+      "refused": 16
+    },
     "mutations": 1,
-    "tests": [
-      "3-arm parity test /home/ccheever/k-port/lanes/engine-core-cost/scratch/target/cc-audit/replay.lsrk: 14/14 passed (Native -O3 == ASan/UBSan == Pilot) in 479.51 ms"
-    ]
+    "tests": "47/47 passed (Native -O3 == ASan/UBSan == Pilot) in 3634.63 ms"
   },
   "rung3": {
     "dependents": 0

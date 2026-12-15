@@ -9,14 +9,27 @@ export TMPDIR="$CC_WORK"
 w=$CC_WORK
 grep -hv '^from ' $(cat modules) > "$w/library.lsrk"
 "$LASER" build "$w/library.lsrk" --lean --release --emit-abi "$w/abi" 2>&1 | tee "$w/build"
+clang -std=c11 -O3 -ffp-contract=off -c "$w/abi/library.c" -o "$w/library.o"
+ar rcs "$w/libccost.a" "$w/library.o"
+if [[ ${1:-} == bench ]]; then
+    rustc --edition 2021 -O oracle/bench.rs -L "$w" -l static=ccost -o "$w/bench"
+    python3 oracle/bench.py
+    exit
+fi
 "$LASER" build "$w/library.lsrk" --lean --release --target=wasm32 -o "$w/library.wasm" 2>&1 | tee "$w/wasm"
 rustc --edition 2021 oracle/grid.rs -o "$w/grid"
 "$w/grid" > "$w/grid.tsv"
 cmp oracle/grid.tsv "$w/grid.tsv"
+cp oracle/source.rs "$w"
+cp "$RUST_TREE/engine/core-cost/src/sources.rs" "$w/source.inc"
+rustc --edition 2021 "$w/source.rs" -o "$w/source"
+"$w/source" > "$w/source.tsv"
+cmp oracle/source.tsv "$w/source.tsv"
 python3 oracle/replay.py > "$w/tests"
 cat "$w/library.lsrk" "$w/tests" > "$w/replay.lsrk"
 "$LASER" test "$w/replay.lsrk" 2>&1 | tee "$w/test"
 sed 's/whole==units/whole!=units/' "$w/replay.lsrk" > "$w/fault.lsrk"
 if "$LASER" test "$w/fault.lsrk" > "$w/fault" 2>&1; then exit 1; fi
 grep -m1 'test_cc_grid' "$w/fault"
+bash oracle/km.sh $(grep -v vendor modules)
 python3 oracle/evidence.py

@@ -6,6 +6,7 @@ mod grid {
 }
 fn main() {
     let mut pairs = Vec::new();
+    pairs.extend([(0., f64::NAN), (144115188075855872., f64::INFINITY)]);
     for r in [
         0.,
         -0.,

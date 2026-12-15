@@ -11,12 +11,12 @@ engine/core-cost/examples/notes_core.rs,60,example,untouched,0,,
 engine/core-cost/examples/rows_core.rs,41,example,untouched,0,,
 engine/core-cost/src/calibrate.rs,303,src,untouched,0,,
 engine/core-cost/src/classes.rs,239,src,untouched,0,,
-engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,164 Rust inputs
+engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
 engine/core-cost/src/drive.rs,1008,src,untouched,0,,
 engine/core-cost/src/judge.rs,321,src,untouched,0,,
 engine/core-cost/src/lib.rs,159,src,untouched,0,,
 engine/core-cost/src/notes.rs,340,src,untouched,0,,
-engine/core-cost/src/sources.rs,132,src,untouched,0,,
+engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,32 exact results or refusals
 engine/core-cost/tests/admission.rs,53,test,untouched,0,,
 engine/core-cost/tests/classes.rs,154,test,untouched,0,,
 engine/core-cost/tests/column_edits.rs,307,test,untouched,0,,
