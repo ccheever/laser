@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from results import environment,runner
+from results import environment,runner,restore_stock
 
 cases=[name for name in Path('oracle/cases.txt').read_text().splitlines()
        if '::tests::' in name]
@@ -67,13 +67,7 @@ def rerun(work,run):
     linked=suites(work,False,run)
     assert all(not row['exit'] for row in linked.values())
     meta={'k':stage(work,'focused0.log','k')}
-    tree=work/'stock-tree'
-    rust=Path(os.environ['RUST_TREE'])
-    if not tree.exists():
-        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    shutil.rmtree(tree/'web/src')
-    shutil.copytree(rust/'web/src',tree/'web/src')
-    shutil.copyfile(rust/'web/build.rs',tree/'web/build.rs')
+    tree=restore_stock(work)
     cmd=runner()+['cargo','test','--offline','--locked','--manifest-path',str(tree/'Cargo.toml'),
                   '-p','exact-static-web','--lib','--','--exact',*cases]
     (work/'pages.log').write_text(run(*cmd,env=environment()))

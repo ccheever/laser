@@ -90,6 +90,15 @@ fn base_sha256_init_state() -> FixedArray[u32, 8]:
   h[7]=0x5BE0_CD19
   return h
 
+// Exercise the same final-block writes at long-message boundaries
+// on machines where the test stack cannot hold the whole message.
+fn base_pad256(edit block: FixedArray[u8, 64], size: u64) -> unit:
+  for j in 0..<8:
+    block[63-j]=as_u8((size<<3)>>(j*8))
+
+fn base_pad512(edit w: FixedArray[u64,80], total: u64) -> unit:
+  w[15]=total<<3
+
 // K counterpart of the std entry used by data/crypto.
 fn sha256_digest(msg: Slice[u8]) -> FixedArray[u8, 32]:
   facets no_gc, fuel
@@ -109,14 +118,13 @@ fn sha256_digest(msg: Slice[u8]) -> FixedArray[u8, 32]:
       block[j]=b
       at+=1
     if i+1==blocks:
-      for j in 0..<8:
-        block[63-j]=as_u8((size<<3)>>(j*8))
+      let _=base_pad256(edit block:, size:)
     let done=base_sha256_compress(edit h:, block:)
   for i in 0..<32:
     dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
   return dst
 
-// Unmodified data/crypto/sha512.lsrk and data/crypto/digest.lsrk
+// From data/crypto/sha512.lsrk and data/crypto/digest.lsrk.
 // FIPS 180-4, first 64 fractional bits of the cube roots of the first 80 primes.
 fn crypto_round_constant(i: u32) -> u64:
   facets no_gc
@@ -211,7 +219,8 @@ fn crypto_sha512(prefix, data: Slice[u8], short: bool, edit dst: Slice[u8]) -> u
         word=(word<<8)|as_u64(byte)
         pos+=1
       w[i]=word
-    if block+1==blocks: w[15]=total<<3
+    if block+1==blocks:
+      let _=base_pad512(edit w:, total:)
     let _=crypto_compress(edit h:, edit w:)
   for i in 0..<size:
     dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))

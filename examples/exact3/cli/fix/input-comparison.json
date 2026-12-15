@@ -1,0 +1,75 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc ./fix/oracle/reader.rs @flags -L . -lstatic=manual -o reader",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/reader",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/input/ops/input_cases.rs @flags -o stockinput",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockinput",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/input/ops/input_cases.rs @flags --cfg typed -L . -lstatic=manual -o kinput",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kinput",
+      "exit": 0
+    }
+  ],
+  "record_generator": {
+    "counts": [
+      187546,
+      86276,
+      17449,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      25970,
+      14673,
+      51436,
+      34849,
+      9686,
+      13012,
+      9649,
+      9454,
+      147398,
+      10623,
+      8079,
+      58745,
+      41577,
+      128815,
+      12134,
+      59285,
+      6222,
+      55879,
+      6279,
+      4964
+    ],
+    "seed": "d942f5c16a08e701",
+    "total": 1000000
+  },
+  "stockinput": 84,
+  "kinput": 84
+}

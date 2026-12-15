@@ -45,7 +45,9 @@ mod control {
     include!("diagnostic_control.inc");
 }
 include!("diagnostic_random.inc");
+include!("diagnostic_path.inc");
 fn main() {
+    let paths = path_generated();
     let decoder = decode_generated();
     use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
     let mut e = contract::compile("broken").unwrap_err();
@@ -239,5 +241,5 @@ fn main() {
         compiled += 1;
         count += 1;
     }
-    println!("{{\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
+    println!("{{\"artifact_path\":{paths},\"root\":{paths},\"cache\":{paths},\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }
