@@ -1,0 +1,8 @@
+fn stdlib_expect(r: StdlibCount, code: u32, value: u64) -> bool:
+	return r.status==code and r.value==value
+
+fn stdlib_date_test(r: StdlibDate, y,m,d: i64) -> bool:
+	return r.year==y and r.month==m and r.day==d
+
+fn stdlib_slice(r: StdlibTrim, lo,hi: u32) -> bool:
+	return r.status==0 and r.start==lo and r.end==hi

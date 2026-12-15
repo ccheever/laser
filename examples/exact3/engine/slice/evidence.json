@@ -1,0 +1,59 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-engine-slice",
+  "sha256": "a848aa4b4fd2c3ceff4114dadd2bb230d45ea681c2c58785f742c72697d7c4a7",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/slice/slice.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/slice --static-lib $LANE_ROOT/scratch/slice/libslice.a"
+    ],
+    "native64": {
+      "approved": 49,
+      "residual": 34
+    },
+    "wasm32": {
+      "approved": 49,
+      "residual": 34
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -q --release -p exact-engine-slice --example lane_slice",
+      "$LASER test $LANE_ROOT/scratch/slice/suite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json"
+    ],
+    "vectors": 26,
+    "vectors_sha256": "9c0284e14aee99607ff28ba66f31d26fbc6a3ef28864cc1880137e51c775e8ca",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "count==1 and same",
+        "count==1 or same"
+      ],
+      [
+        "if holds: return 0",
+        "if holds: return 1"
+      ],
+      [
+        "if holds: return 2",
+        "if holds: return 3"
+      ]
+    ]
+  },
+  "wasm": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/slice/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/slice/suite.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/slice/suite.wasm"
+    ],
+    "passed": 26
+  }
+}

@@ -1,0 +1,26 @@
+fn del_expect_evolution(s: Slice[u8],code,part: u32,name: Slice[u8],lo,hi: u32) -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u32,4]=fixed_new()
+  if del_evolution(s:,edit detail: d.as_mut_slice())!=code: return false
+  if code<2: return true
+  if d[0]!=part: return false
+  if code==4 and (d[2]!=lo or d[3]!=hi): return false
+  if part<2: return true
+  if del_word(s:,i: d[1])!=name.len: return false
+  for i in 0..<name.len:
+    if name[i]!=s[d[1]+4+i]: return false
+  return true
+
+fn del_expect_plan(s: Slice[u8],bundle,code,extra: u32) -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u32,1]=fixed_new()
+  if del_plan(s:,bundle:,edit detail: d.as_mut_slice())!=code: return false
+  return code<5 or d[0]==extra
+
+fn del_expect_safe(disk,lo,hi: u32,msg: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  if del_safe_mode(disk:,lo:,hi:,edit dst: dst.as_mut_slice())!=msg.len: return false
+  for i in 0..<msg.len:
+    if msg[i]!=dst[i]: return false
+  return true

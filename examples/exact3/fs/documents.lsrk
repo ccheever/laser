@@ -1,0 +1,78 @@
+const efs_DOCUMENT_PREFIX: Slice[u8]=b"doc:/"
+
+// Target 0 root, 1 directory, 2 selected file. InvalidPath is index 2.
+pub fn efs_lease(target: u32,relative,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(relative) or not gr_utf8(name): return false
+	if target==1: return relative.len==0 or efs_parts(s: relative,strict: true)
+	if not efs_parts(s: relative,strict: true) or gr_find(s: relative,c: 47)!=relative.len: return false
+	if target==0: return true
+	return target==2 and efs_parts(s: name,strict: true) and gr_find(s: name,c: 47)==name.len
+
+// Only Other with the exact quota marker becomes ResultLimit.
+pub fn efs_document_error(kind: u32,detail: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==1: return 0
+	if kind==3: return 1
+	if kind==5: return 3
+	if kind==2: return 4
+	if kind>=7 and kind<=9: return kind-2
+	if kind==10 and gr_eq(a: detail,b: efs_RESULT_LIMIT): return 8
+	return 9
+
+pub fn efs_guest(kind: u32,path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(path): return gr_NONE
+	if kind==8: return gr_put(edit dst:,p: 0,s: efs_RESULT_LIMIT)
+	var n=gr_put(edit dst:,p: 0,s: b"document ")
+	if kind==0: n=gr_put(edit dst:,p: n,s: b"ENOENT")
+	if kind==1: n=gr_put(edit dst:,p: n,s: b"EACCES")
+	if kind==2: n=gr_put(edit dst:,p: n,s: b"EINVAL")
+	if kind==3: n=gr_put(edit dst:,p: n,s: b"ENOTSUP")
+	if kind==4: n=gr_put(edit dst:,p: n,s: b"EISDIR")
+	if kind==5: n=gr_put(edit dst:,p: n,s: b"ENOTDIR")
+	if kind==6: n=gr_put(edit dst:,p: n,s: b"ENOTEMPTY")
+	if kind==7: n=gr_put(edit dst:,p: n,s: b"EEXIST")
+	if kind>=9: n=gr_put(edit dst:,p: n,s: b"EIO")
+	n=gr_put(edit dst:,p: n,s: b": ")
+	return gr_put(edit dst:,p: n,s: path)
+
+fn efs_doc_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_starts(s:,p: efs_DOCUMENT_PREFIX): return 0
+	var n=s.len
+	if n>5 and s[n-1]==47: n-=1
+	if not efs_parts(s: s.take(n).tail(5),strict: true): return 0
+	return n
+
+// 0 continues to the held directory. 20 and 21 synthesize root
+// listing and stat. 100+kind is a redacted document refusal.
+pub fn efs_document(op,target: u32,path,relative,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(path) or not efs_lease(target:,relative:,name:): return 102
+	let n=efs_doc_end(path)
+	if n==0: return 102
+	if target==0:
+		if op==4: return 20
+		if op==7: return 21
+		return 101
+	let parts=path.take(n).tail(5)
+	let first=gr_find(s: parts,c: 47)
+	if target==2:
+		if first>=parts.len or not gr_eq(a: parts.tail(first+1),b: name) or op==6: return 101
+		if op==4: return 105
+		if op==5: return 107
+	if target==1 and op==6:
+		if relative.len==0 or first>=parts.len: return 101
+		let tail=parts.tail(first+1)
+		if gr_find(s: tail,c: 47)==tail.len: return 101
+	return 0
+
+pub fn efs_guest_status(kind: u32) -> u32:
+	facets no_gc
+	if kind==0: return 2
+	if kind==1: return 4
+	if kind==2: return 8
+	if kind==3: return 7
+	if kind==4: return 3
+	return 9

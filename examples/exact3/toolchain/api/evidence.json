@@ -1,0 +1,109 @@
+{
+  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify tc.lsrk --lean --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "verify-native64.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify tc.lsrk --lean --target=wasm32",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "verify-wasm32.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build tc.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtc.a",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "build.log"
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser build tc.lsrk --release --lean --target=wasm32 -o tc.wasm",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        }
+      ],
+      "native64": {
+        "approved": 1114,
+        "residual": 525
+      },
+      "wasm32": {
+        "approved": 1114,
+        "residual": 525
+      }
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "cargo test --offline --locked --release -p exact-toolchain-api",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/rust",
+          "status": 0,
+          "output": "rust.log"
+        },
+        {
+          "command": "python3 cases.py",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "cases.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- --cfg harvest",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/tc-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "answers.jsonl"
+        },
+        {
+          "command": "cargo rustc --release --offline --locked -- -L /home/ccheever/k-port/lanes/api-small/scratch/tc -l static=tc",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/lanes/api-small/scratch/target/release/tc-oracle",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "input": "cases.jsonl",
+          "output": "native.jsonl"
+        },
+        {
+          "command": "node wasm.js",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "python3 replays.py tc 286",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0
+        },
+        {
+          "command": "/home/ccheever/k-port/tools/laser/target/release/laser test vectors.lsrk --target=native64",
+          "cwd": "/home/ccheever/k-port/lanes/api-small/scratch/tc",
+          "status": 0,
+          "output": "test.log"
+        }
+      ],
+      "original_tests": 8,
+      "native64": 286,
+      "wasm32": 286,
+      "three_arm_vectors": 286,
+      "private_tests": 1
+    },
+    "3": {
+      "commands": []
+    }
+  },
+  "source_sha256": "622a5c71452f32f021dd4217627151cd792761a40036fd4b729679243d8ea030",
+  "cases.jsonl": "a2423017e85de66957a5bb7711d56bbd4392aefb9a8f45577b284437d9e97a73",
+  "answers.jsonl": "6c569568757db92eae9b11ccd8b1274379d1688878f74471eaeeb4b5da96cc3c"
+}

@@ -18,6 +18,7 @@ fn tt_extension_tag(cp: u32) -> u32:
 
 fn tt_extension_offset(tag: u32) -> u32:
 	facets no_gc
+	if tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID
 	return TT_SCRIPT_EXT_OFFSETS.read_u16_le(tag*2)
 
 @export_abi

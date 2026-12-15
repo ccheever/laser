@@ -1,0 +1,40 @@
+fn fs_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state=FsSession(held: fs_unheld(), base: 0, again: false)
+	var bytes: FixedArray[u8, 524288]=fixed_new()
+	var rows: FixedArray[u64, 8192]=fixed_new()
+	let pid=data.read_u32_le(0)
+	let reads=data.read_u32_le(4)==1
+	let fatal=data.read_u32_le(4)==2
+	let lines=data.read_u32_le(8)
+	var i: u32=12
+	for step in 0..<lines:
+		let n=data.read_u32_le(i)
+		let tail=data.tail(i+4)
+		let line=tail.take(n)
+		i+=4+n
+		let size=data.read_u32_le(i)
+		let expect=i+4
+		i+=4+size
+		let words=data.read_u32_le(i)/8
+		i+=4
+		for j in 0..<words:
+			let lo=as_u64(data.read_u32_le(i))
+			let hi=as_u64(data.read_u32_le(i+4))
+			rows[j]=lo|(hi<<as_u64(32))
+			i+=8
+		let end=i+4+data.read_u32_le(i)
+		i+=4
+		while i<end:
+			let at=data.read_u32_le(i)
+			let len=data.read_u32_le(i+4)
+			i+=8
+			for k in 0..<len: bytes[at+k]=data[i+k]
+			i+=len
+		let all=rows.as_slice()
+		let log=all.take(words)
+		let reply=fs_step(edit session: state, line:, log:, edit b: bytes.as_mut_slice(), pid:, reads:, eof: false)
+		if reply.op!=0 or (reply.err!=0)!=fatal or reply.pos!=words or reply.b!=size: return false
+		for k in 0..<size:
+			if bytes[reply.a+k]!=data[expect+k]: return false
+	return i==data.len

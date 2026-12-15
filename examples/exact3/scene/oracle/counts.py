@@ -1,0 +1,73 @@
+"""Count actual packets, independently of the generated K wrapper count."""
+from collections import Counter
+
+def counts(name,data):
+    if name in ("keys","frames","trace","tabs"):
+        width={"keys":20,"frames":72,"trace":60,"tabs":81}[name]
+        assert len(data)%width==0
+        return {"cases":len(data)//width}
+    cursor=0
+    def advance(n):
+        nonlocal cursor
+        cursor+=n
+        assert cursor<=len(data)
+    def word():
+        advance(4)
+        return int.from_bytes(data[cursor-4:cursor],"little")
+    def span():
+        advance(word())
+    result=Counter()
+    while cursor<len(data):
+        result["cases"]+=1
+        if name=="apply":
+            op=word()
+            if op==0:
+                result["resets"]+=1
+                continue
+            if op==2:
+                result["targets"]+=1
+                advance(16)
+            else:
+                assert op==1
+                result["applies"]+=1
+                span()
+            result["refusals"]+=int(word()!=0)
+            span()
+            if op==1:
+                advance(8)
+                for _ in range(word()):
+                    advance(28)
+                    span()
+        elif name=="payload":
+            span()
+            if word():
+                advance(4)
+                for _ in range(4): span()
+        elif name=="roles":
+            span()
+            advance(8)
+            span()
+            span()
+        elif name=="styles":
+            advance(8+12*(word()%6))
+            if word(): advance(72)
+        elif name=="layouts":
+            span()
+            for _ in range(word()):
+                result["fields"]+=1
+                span()
+                advance(16)
+            advance(8)
+            for _ in range(word()):
+                result["padding"]+=1
+                span()
+                advance(8)
+        elif name in ("exgl","wire"):
+            if name=="wire":
+                result["shadow" if data[cursor]<4 else "motion"]+=1
+            advance(1)
+            span()
+            if name=="wire": result["refusals"]+=word()
+            span()
+        else: raise ValueError(name)
+    return dict(result)

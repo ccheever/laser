@@ -1,0 +1,56 @@
+fn sc_ascii_name(text: Slice[u8]) -> bool:
+	for j in 0..<text.len:
+		if text[j]>127 or text[j]==34 or text[j]==92: return false
+	return true
+
+// Packed spelling by wire discriminant, including empty sparse holes.
+// The public offsets are widened to u32, with Rust's 65535 byte limit.
+@export_abi
+fn sc_pack(family: Slice[u8],edit names: Slice[u8],edit ends: Slice[u32]) -> u32:
+	facets fuel
+	if not sc_utf8(family): return SC_NONE
+	let rows=sc_vocabulary(family)
+	let n=sc_len(rows)
+	if n==0: return SC_NONE
+	var high: u32=0
+	var i: u32=0
+	while i<n:
+		let id=sc_row_id(row:sc_child(p:rows,i:),i:)
+		if id>=n*2+8 or id>=ends.len: return SC_NONE
+		if id>high: high=id
+		i+=1
+	let count=high+1
+	i=0
+	while i<count:
+		ends[i]=0
+		i+=1
+	i=0
+	while i<n:
+		let row=sc_child(p:rows,i:)
+		let id=sc_row_id(row:,i:)
+		if ends[id]!=0: return SC_NONE
+		ends[id]=sc_spelling(row)
+		i+=1
+	var used: u32=0
+	var id: u32=0
+	while id<count:
+		let p=ends[id]
+		if p!=0:
+			let text=SC_ROM.tail(p+5).take(sc_len(p))
+			if not sc_ascii_name(text): return SC_NONE
+			used=sc_copy(edit dst:names,pos:used,s:text)
+			if used>65535: return SC_NONE
+		ends[id]=used
+		id+=1
+	return count
+
+@export_abi
+fn sc_packed_find(names: Slice[u8],ends: Slice[u32],key: Slice[u8]) -> u32:
+	if not sc_utf8(names) or not sc_utf8(key): return SC_NONE
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return SC_NONE
+		if sc_eq(a:names.tail(start).take(end-start),b:key): return i
+		start=end
+	return SC_NONE

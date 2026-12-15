@@ -1,3 +1,3 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-text/typeset/src/lib.rs,438,untouched,,,Interface only
-text/typeset/tests/boundary.rs,570,untouched,,,Interface only
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+text/typeset/src/lib.rs,438,src,complete,3,types.lsrk paragraph.lsrk flow.lsrk law.lsrk diagnostic.lsrk printable.lsrk,K controls dependency requests and owns law and diagnostics. 46 mutations rejected. Integrated Core Text.
+text/typeset/tests/boundary.rs,570,test,replayed,3,oracle/replay.lsrk,12 cases recorded and replayed. Three arms plus Wasm and unmodified boundary suite.
