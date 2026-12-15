@@ -6,7 +6,7 @@ from overlay import install
 def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
-    from hits import bindings,compare
+    from hits import bindings,compare,MissingCall
     os.environ["TMPDIR"]=str(Path(os.environ["TMPDIR"]).resolve())
     baseline=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=dict(os.environ,RUST_TEST_THREADS="3"),cwd=rust)
@@ -15,11 +15,29 @@ def tests(run,work,rust,modules):
     hits.mkdir(exist_ok=True)
     for old in hits.iterdir():
         old.unlink()
+    # Negative control. A complete stock run with no K at all must be rejected.
+    try:
+        compare(work,rust,baseline,baseline)
+    except MissingCall:
+        print("stock substitution rejected",flush=True)
+    else:
+        raise AssertionError("stock substitution accepted")
     code=bindings(work,modules)
     src=work/"delivery_k.rs"
     src.write_text(code)
     run("rustc","--edition=2021","--crate-type=rlib","-Lnative="+str(work),src,
         "-o",work/"libdelivery_k.rlib",cwd=rust)
+    import json
+    probe=work/"generated"
+    run("rustc","--edition=2021","-Cpanic=abort","-Copt-level=3",
+        "-Ldependency="+str(work/"deps"),"-Lnative="+str(work),
+        "--extern","exact_delivery="+str(work.parent/"release/libexact_delivery.rlib"),
+        "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
+        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust)
+    counts,accepted=map(json.loads,run(probe).splitlines())
+    assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
+    generated=dict(zip(("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key"),counts))
+    print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
              RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
@@ -30,7 +48,7 @@ def tests(run,work,rust,modules):
     counts=compare(work,rust,baseline,result)
     return dict(tests_by_file=counts,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=3 if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
-                overlay=True,crate_complete=False)
+                generated=generated,accepted=accepted,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 
 
 def build_journeys(run,work,rust,release=False):
