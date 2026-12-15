@@ -10,7 +10,7 @@ game/spatial/src/lib.rs,628,src,partial,2,world.lsrk types.lsrk components.lsrk 
 game/spatial/src/members.rs,213,src,partial,2,members.lsrk runs.lsrk,Linked grid and separate packed mask runs. Grid does not account for run costs
 game/spatial/src/members_tests.rs,67,test,replayed,2,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
 game/spatial/src/near.rs,440,src,partial,2,near.lsrk,Bounded sorted selection and distance bounds. No frontier heap
-game/spatial/src/overlap.rs,86,src,partial,2,overlap.lsrk batch.lsrk,Refit and disconnect with ordered neighbors. Persistent clone ABI pending
+game/spatial/src/overlap.rs,86,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,Persistent table and adjacency loans. Public Rust adapter graph trace matched after integration
 game/spatial/src/query.rs,948,src,partial,2,query.lsrk batch.lsrk order.lsrk,Typed requests and packed output. Rust callbacks pending
 game/spatial/src/search.rs,368,src,partial,2,search.lsrk,Grid traversal and occupied fallback. Ray frontier pending
 game/spatial/src/shape.rs,358,src,complete,3,shape.lsrk points.lsrk roots.lsrk,Geometry forwarded to K in original spatial and steer tests

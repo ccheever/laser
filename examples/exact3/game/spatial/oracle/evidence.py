@@ -53,18 +53,22 @@ assert 'FAIL test_space_masks_grow_and_recycle' in read('spare-mutant.log')
 assert parity('narrow.log')==17 and 'FAIL test_space_extremes_a_nearest' in read('narrow-mutant.log')
 e['rungs']['2']['narrowing']=dict(three_arm_tests=parity('narrow.log'),mutations_rejected=1)
 checks=e['rungs']['2']
+assert parity('persistent.log')==2
+assert 'FAIL test_space_persist' in read('erase_mutant.log') and 'FAIL test_space_graph_loans' in read('credit_mutant.log')
+checks['commands'].append('bash oracle/graph_store.sh')
+checks['persistent_graph']=dict(three_arm_tests=2,mutations_rejected=2)
 checks['total_three_arm_tests_excluding_controls']=sum([
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
-    checks['members']['grouped'],checks['narrowing']['three_arm_tests']])
+    checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests']])
 checks['total_mutations_rejected']=sum([checks['runtime_mutations_rejected'],
-    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected']])
-assert checks['total_three_arm_tests_excluding_controls']==500
-assert checks['total_mutations_rejected']==22
-assert counts('integration.log')==188
+    checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected']])
+assert checks['total_three_arm_tests_excluding_controls']==502
+assert checks['total_mutations_rejected']==24
+assert counts('integration.log')==189 and counts('graph-integration.log')==1
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
-                 'scope':'shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.',
-                 'passed':188,'spatial':123,'steer':65,'ignored_in_steer':2,
+                 'scope':'Shape, grid arithmetic and persistent overlap graph. Rust maintains the ECS, index and traversal in this adapter.',
+                 'graph_trace':1,'passed':189,'spatial':123,'steer':65,'ignored_in_steer':2,
                  'geometry':read('integration.log').strip().splitlines()[-1],
-                 'adapter':'oracle/adapter/spatial.patch'}
+                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs']}
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
