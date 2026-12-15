@@ -132,6 +132,11 @@ args[1] = 81
 counterStatus(20, 0n, 1)
 assert.equal(reply[0], 89n)
 args[1] = meta.length
+// A saturated directory is a hard limit. A larger pool cannot help.
+meta[1] = 0xffffffffn
+counterStatus(20, 0n, 4)
+assert.equal(meta[1], 0xffffffffn)
+meta[1] = 0n
 reply.fill(0xdeadbeefn)
 count(23, key, null)
 assert.deepEqual([...reply], [0n, 0n, 0n])

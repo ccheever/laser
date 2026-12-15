@@ -1543,3 +1543,13 @@ first found 35 refusals and five survivors in 40 tries with zero
 timeouts. Added reads with an empty output or a truncated row loan,
 an update with only the directory header and an invalid fresh insert.
 All five surviving edits then failed individual assertion checks.
+
+For core/counters.lsrk and core/loans.lsrk the first 40 kmutate
+attempts per file yielded six and one survivors respectively. None
+timed out. The counter replay now checks a short answer loan, the
+invalid operation, exact header capacity, a stale trim or drain
+instruction on a miss and an insertion at the directory limit.
+Replaying the five distinct counter faults and the loan fault
+individually rejected all six. One extra removal of an absent
+key returns the same value without editing storage. See
+mutation-survivors.tsv.
