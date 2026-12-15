@@ -33,14 +33,25 @@ and result storage until return. K releases private scratch on return. The
 caller publishes only a successful prefix, discards rejected scratch and
 can retry with more space. No operation suspends or retains a host address.
 
-The public descriptors above are projected to flags, span lists and status
-codes at the ABI. See [NOTES.md](NOTES.md) for layouts. K owns both ratchet
-errors and all policy logic, including UTF-8 errors, HTML scanning, import
-map exclusion, digest checks and document ordering. The adapter packs rows,
-grows output buffers and reconstructs Rust values. Source and result stores
-must fit the plan's u32 lengths. The JS implementation handles a limited
-fragment. Production integration retains the entire Rust closure module
-and its Oxc parser. See [research.md](research.md) for known differences.
+K validates UTF-8, scans HTML, excludes the import map, checks hashes,
+orders keys and selects errors. For connect origins it retains first use.
+For documents it validates in input order and selects the last row per
+filename. Each sort uses a heap of span descriptors with row number as
+the tie breaker.
+
+The adapter lends bytes, packs rows, grows outputs and reconstructs Rust
+values. Document pages usually hold up to 16 MiB or 65,536 rows. A larger
+row gets a page to itself. K returns sorted triples per page. The adapter
+inserts the page results into the caller's serde_json map in page order.
+It discards the map if a later page fails. Aggregate HTML can exceed 4 GiB.
+A single packed row, a CSP argument store and each individual ABI slice
+still need to fit u32. These bounds follow the shared interface. No
+equivalence above the individual slice limit is claimed.
+
+The JS fragment uses canonical ASCII spellings for scopes and retains
+source positions for rewriting. The integrated crate retains the whole
+Rust closure module and its Oxc parser. See [research.md](research.md)
+and [the audit response](AUDIT-RESPONSE.md).
 
 ## Running
 
@@ -58,7 +69,10 @@ trees go under the scratch Cargo target. Run from this group directory.
   three packages in an adapted disposable tree. It fails on any suite
   failure. Allow space for linking the entire web suite.
 * `./check.sh differential` stops after differential and bypass checks.
-  This writes only the first two rungs to evidence.json.
+  This writes only the first two rungs to evidence.json. Each generated
+  comparison must observe its K export return through the generated ABI.
+  A test-only binding also injects corrupt return values. The integrated
+  crate links the ordinary binding.
 * `./check.sh replay` needs no Rust sources. It consumes committed vectors
   on optimized native, sanitized native and Pilot. `js-replay` selects
   only closure tests. `joined` checks the lead build with embed.
@@ -66,12 +80,13 @@ trees go under the scratch Cargo target. Run from this group directory.
   Each site runs a checked native build of the affected replay family
   from the mutated copy. The clean and combined-seed replays still use
   laser test. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
-* `./check.sh repro` separately demonstrates the open escaped-identifier
-  failure. Its Rust control passes and its K comparison fails.
+* `./check.sh repro` checks the escaped binding regression against Rust.
+* `./check.sh diagnostic` demonstrates the open Oxc diagnostic mismatch
+  for an unclosed function. This comparison currently fails.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
-Scaffolding outside coverage includes 1,001 Rust lines for probes, oracle,
-generators and benchmark, 558 Python lines for harnesses, 195 K fixture
-lines, 14 JavaScript lines for Wasm, and an adapter of 190 Rust and ten
-Python lines. The separate reproducer adds seven Rust and five K lines.
-Counts exclude generated bindings, vector data and the shell launcher.
+Outside coverage the oracle, generated-input checks and benchmark have
+1,137 Rust lines, 595 Python lines, 282 K fixture lines and 14 JavaScript
+lines for Wasm. The adapter has 231 Rust lines and ten Python lines. The
+two reproductions add 12 Rust and 12 K lines. Counts exclude generated
+bindings, vector data and the shell launcher.
