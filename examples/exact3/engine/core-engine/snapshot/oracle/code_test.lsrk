@@ -38,7 +38,7 @@ pub fn test_ce_snapshot_pk_capacity() -> bool:
 
 fn ce_snapshot_replay_cache(raw, requests, expected: Slice[u8]) -> bool:
 	facets fuel
-	var directory: FixedArray[u32,512]=fixed_new()
+	var directory: FixedArray[u32,768]=fixed_new()
 	var steps: FixedArray[u64,4096]=fixed_new()
 	var cursor: FixedArray[u32,2]=fixed_new()
 	let n=requests.len/8
@@ -63,7 +63,7 @@ fn ce_snapshot_replay_cache(raw, requests, expected: Slice[u8]) -> bool:
 	return pos==expected.len
 
 pub fn test_ce_snapshot_steps_retry() -> bool:
-	var directory: FixedArray[u32,4]=fixed_new()
+	var directory: FixedArray[u32,6]=fixed_new()
 	var steps: FixedArray[u64,2]=fixed_new()
 	var cursor: FixedArray[u32,2]=fixed_new()
 	let raw=b"\x04\x28"
@@ -130,7 +130,7 @@ pub fn test_ce_snapshot_interned_fields() -> bool:
 pub fn test_ce_snapshot_program_tags() -> bool:
 	facets fuel
 	var flags: FixedArray[u32,2]=fixed_new()
-	var directory: FixedArray[u32,4]=fixed_new()
+	var directory: FixedArray[u32,6]=fixed_new()
 	var steps: FixedArray[u64,64]=fixed_new()
 	var key: FixedArray[u64,4]=fixed_new()
 	var cursor: FixedArray[u32,2]=fixed_new()
@@ -150,7 +150,7 @@ pub fn test_ce_snapshot_program_tags() -> bool:
 pub fn test_ce_snapshot_program_edges() -> bool:
 	var keys: FixedArray[u32,1]=fixed_new()
 	var table: FixedArray[u32,1]=fixed_new()
-	var directory: FixedArray[u32,4]=fixed_new()
+	var directory: FixedArray[u32,6]=fixed_new()
 	var words: FixedArray[u64,2]=fixed_new()
 	var cursor: FixedArray[u32,2]=fixed_new()
 	var buffer: FixedArray[u8,32]=fixed_new()
@@ -166,7 +166,7 @@ pub fn test_ce_snapshot_minimal_find() -> bool:
 	var flags: FixedArray[u32,1]=fixed_new()
 	var key: FixedArray[u64,4]=fixed_new()
 	var row: FixedArray[u32,7]=fixed_new()
-	var directory: FixedArray[u32,4]=fixed_new()
+	var directory: FixedArray[u32,6]=fixed_new()
 	var words: FixedArray[u64,2]=fixed_new()
 	var cursor: FixedArray[u32,2]=fixed_new()
 	let raw=b"\x07\x00\x00\x00\x00\x31\x12\x00\x00\x00\x26\x00\x00\x0c\x00\x00\x04\x15\x21\x18"
@@ -179,3 +179,16 @@ pub fn test_ce_snapshot_minimal_find() -> bool:
 	if ce_snapshot_publish(edit entries: directory.as_mut_slice().take_mut(0), left: 0, right: 0, handle: 1)!=1: return false
 	if ce_snapshot_index_program(data: b"\x04", flags: flags.as_slice(), tag: 4, offset: 0, length: 1, edit directory: directory.as_mut_slice(), edit steps: words.as_mut_slice(), edit cursor: cursor.as_mut_slice(), edit row: row.as_mut_slice(), edit key: key.as_mut_slice())!=0: return false
 	return row[0]==1 and row[6]==0
+
+// Both lengths land in slot one of a four-slot table. Equal offsets
+// therefore exercise the length check even after introducing hashing.
+pub fn test_ce_snapshot_length_collision() -> bool:
+	var directory: FixedArray[u32,12]=fixed_new()
+	var steps: FixedArray[u64,14]=fixed_new()
+	var cursor: FixedArray[u32,2]=fixed_new()
+	let raw=b"\x04\x04\x04\x04\x28"
+	if ce_snapshot_steps(data: raw, offset: 0, length: 1, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=1: return false
+	if ce_snapshot_steps(data: raw, offset: 0, length: 5, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=2: return false
+	if ce_snapshot_steps(data: raw, offset: 0, length: 5, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=2: return false
+	if ce_snapshot_steps(data: raw, offset: 0, length: 2, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!= -1: return false
+	return cursor[0]==2 and cursor[1]==6 and directory[7]==5 and steps[10]==17179869224
