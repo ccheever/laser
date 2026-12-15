@@ -20,7 +20,7 @@ def check_copy():
     log=out/(digest+'.log')
     with log.open('w') as stream:
         if not wasm.exists():
-            subprocess.run([env['LASER'],'build',p,'--target=wasm32','--release','--lean','-o',wasm],
+            subprocess.run([env['LASER'],'build',p,'--target=wasm32','--wasm-ld-arg=-zstack-size=524288','--release','--lean','-o',wasm],
                            env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
         subprocess.run(['node','oracle/wasm.js',wasm.name],env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
 

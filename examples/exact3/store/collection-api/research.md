@@ -264,3 +264,10 @@ over separate length headers and borrowed parts. Base's digest takes a
 single contiguous message, which would require materializing the stream.
 The strict exact decimal grammar and integer precision checks also differ
 from a general FromStr parser. Both local implementations remain K.
+
+[observed] The first kmutate baseline on update 3 stopped at the Wasm
+stack check. Clang reported `stack frame size (135232) exceeds limit
+(65536) in 'laser_ca_wide_test'`. The suggested 131072 bytes would not
+fit the frame. The build and audit now request 524288. The unchanged
+module then passed 18 Wasm tests and 19,589 reference comparisons.
+The K-only check also passed without RUST_TREE on both targets.
