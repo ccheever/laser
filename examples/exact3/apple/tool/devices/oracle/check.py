@@ -76,7 +76,8 @@ def replay(rows):
             s, expected = row
             body = f"return at_parse_launch_pid({lit(s)})=={expected or 0}"
         else:
-            raise ValueError(kind)
+            from cases import case
+            body = case(kind, row, lit)
         tests.append(f"pub fn test_at_devices_{kind}_{i}() -> bool:\n\tfacets fuel\n\t" +
                      body.replace("\n", "\n\t") + "\n")
     return "\n".join(tests)
@@ -122,16 +123,13 @@ def main():
     assert f"{count}/{count} passed" in log and "3-arm parity" in log
     if mode:
         return
-    (work / "portable.lsrk").write_text(source + tests.replace("pub fn test_", "@export_abi\npub fn test_"))
+    portable = tests.replace("pub fn test_", "@export_abi\npub fn test_")
+    (work / "portable.lsrk").write_text(source + portable)
     wasm = build(["portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "tests.wasm"])
     print(run(["node", str(root/"oracle/wasm.js"), str(count)]))
     wasm.update(passed=count, replay=f"node oracle/wasm.js {count}")
-    mutations = {}
-    for name, old, new in [
-        ("positive pid", "pid>0", "pid>1"),
-    ]:
-        assert source.count(old) == 1, old
-        mutations[name] = test(source.replace(old,new), tests, True)
+    from mutations import check
+    mutations = check(source, portable, work, laser, native, run)
     (work / "tests.lsrk").write_text(source + tests)
     version = run([laser, "--version"]).strip()
     assert os.environ["K_PIN"] in version

@@ -4,27 +4,38 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "sha256": "b3a23b347cfc3b4ac79b8ffe67c5c013548238fdc2298b48be96495bf94faa8b",
+  "sha256": "708b8593cc77bb5d698e4f189169ab3731dfbbc0c7ee8803fde97cce9d813420",
   "rung1": {
     "command": "laser build devices.lsrk --lean --release --static-lib libdevices.a --emit-abi abi",
-    "approved": 214,
-    "residual": 187
+    "approved": 591,
+    "residual": 425
   },
   "rung2": {
     "oracle": "cargo run --offline --locked -p exact-apple-tool --example device_reference",
-    "vectors": 36,
-    "passed": 36,
+    "vectors": 80,
+    "passed": 80,
     "command": "laser test tests.lsrk --pilot-fuel 200000000",
     "arms": 3,
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
-      "approved": 250,
-      "residual": 187,
-      "passed": 36,
-      "replay": "node oracle/wasm.js 36"
+      "approved": 774,
+      "residual": 425,
+      "passed": 80,
+      "replay": "node oracle/wasm.js 80"
     },
     "refused": {
-      "positive pid": 1
+      "positive PID": "pid_50",
+      "label": "version_26",
+      "predicate": "log_18",
+      "version": "version_34",
+      "phone": "model_22",
+      "state": "model_21",
+      "availability": "pin_0",
+      "type support": "pin_0",
+      "version requirement": "pin_0",
+      "build requirement": "pin_0",
+      "syntax": "pin_11",
+      "pin": "constant_15"
     }
   }
 }

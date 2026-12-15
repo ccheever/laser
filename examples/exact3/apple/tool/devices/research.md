@@ -18,3 +18,11 @@ nothing about an integrated simulator launch. Retain shipping Rust.
 A first harvest failed with JSONDecodeError on U+0085 because Python
 splitlines treated data as a line terminator. Splitting on LF keeps that
 case intact. The three native arms and Node's Wasm runtime then agreed.
+
+The second checkpoint uses base 006 pull and unquote. K allocates an
+arena for the decoded text and a preorder token arena, resolving the
+last duplicate member. The bytes survive until the complete pin result
+or diagnostic is copied. Record zero is missing. Rust owns test input
+construction. All 80 vectors passed per target and 12 single changes
+were refused. The booted override needs a separate private-method test.
+The native archive includes the base modules in the Lean counts.
