@@ -180,3 +180,76 @@ pub fn cs_p_literal_step(start, head, tag, value, index: u32, context: Slice[u8]
   state[0]=p.pos
   state[1]=error.end_col
   return r
+
+// Positional expression, named value, bare autofocus, line end or error.
+// Mode 2 is a nonconsuming probe for a continued attribute line.
+@export_abi
+pub fn cs_p_element_next(mode, start: u32, tokens: Slice[u32], text: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<2 or mode>2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  let named=cs_p_at_continuation(p:, tokens:, text:)
+  if mode==2:
+    if named: return CsResult(status: 1, value: start)
+    return CsResult(status: 0, value: start)
+  if named:
+    var words: u32=1
+    if cs_p_platform_attr_ahead(p:, tokens:, text:): words=0
+    let key=cs_p_read_key(words:, start:, tokens:, text:, edit state:, edit dst:)
+    if key.status!=0: return invalid
+    return CsResult(status: 1, value: key.value)
+  let first=cs_p_peek(p:, tokens:)
+  var kind: u32=0
+  var size: u32=0
+  if first.kind==CS_T_NEWLINE or first.kind==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b"{") or cs_p_at_punct(p:, tokens:, text:, word: b":"):
+    kind=3
+  else if cs_p_at_ident(p:, tokens:, text:, word: b"autofocus"):
+    kind=2
+    p.pos=start+1
+    size=cs_bytes(edit dst:, pos: 0, src: b"autofocus")
+  else if mode==1:
+    kind=4
+    let n=cs_bytes(edit dst:, pos: 0, src: b"a continued attribute line holds \x60name=value\x60 pairs only, found ")
+    if n==CS_NONE: return invalid
+    size=cs_p_describe(t: first, text:, edit dst:, pos: n)
+  if size==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=first.span.end_col
+  return CsResult(status: kind, value: size)
+
+// Canonicalize before looking for duplicates. Bit zero asks the caller
+// to log a margin range even if a later check refuses this value.
+// Bit one selects a diagnostic in place of the canonical name.
+@export_abi
+pub fn cs_p_element_name(name: Slice[u8], quoted, bare: u32, ranges: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if ranges.len%2!=0: return invalid
+  var flags: u32=0
+  if (name.len==6 and name.eq_at(0,b"margin")) or (name.len==10 and name.eq_at(0,b"margin-top")) or (name.len==13 and name.eq_at(0,b"margin-bottom")): flags=1
+  if quoted==0 and name.len==5 and name.eq_at(0,b"style"):
+    return cs_p_element_publish(key: b"@style-list", flags:, bare:, ranges:, text:, edit dst:)
+  return cs_p_element_publish(key: name, flags:, bare:, ranges:, text:, edit dst:)
+
+fn cs_p_element_publish(key: Slice[u8], flags, bare: u32, ranges: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=ranges.len/2
+  for i in 0..<count:
+    let at=ranges[i*2]
+    let end=ranges[i*2+1]
+    if at>end or end>text.len: return invalid
+    if end-at==key.len and text.eq_at(at,key):
+      var n=cs_bytes(edit dst:, pos: 0, src: b"attribute \x60")
+      n=cs_bytes(edit dst:, pos: n, src: key)
+      n=cs_bytes(edit dst:, pos: n, src: b"\x60 appears twice")
+      if bare==0: n=cs_bytes(edit dst:, pos: n, src: b" on the same element")
+      if n==CS_NONE: return invalid
+      return CsResult(status: flags+2, value: n)
+  let n=cs_bytes(edit dst:, pos: 0, src: key)
+  if n==CS_NONE: return invalid
+  return CsResult(status: flags, value: n)

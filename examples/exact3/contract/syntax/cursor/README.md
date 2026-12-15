@@ -685,3 +685,21 @@ Status 28 is a malformed attribute, 30 a nonconstant expression and
 length. For 31 extend the number through state[1]. CS_NONE leaves
 both state words unchanged. The caller can replace a short message
 or row loan and repeat the step.
+
+## Element attributes
+
+cs_p_element_next takes mode 0 on the element's own line, 1 on
+continued lines and 2 for a nonconsuming continuation probe. The
+probe returns status one only for an ordinary or platform key. In
+the parsing modes, status zero requests a positional expression,
+one a named value, two a bare autofocus flag, three stops before
+a delimiter and four rejects a positional continuation. State holds
+the next token and key end column. The value is the number of bytes
+in the spelling or diagnostic. CS_NONE leaves state untouched.
+
+cs_p_element_name sees the original key, whether the expression is
+a string or template, whether autofocus was bare and the ranges
+of earlier canonical names. It returns a key or diagnostic. Bit
+zero requests a margin range and bit one reports a duplicate.
+Record margins before checking units. For a duplicate bare flag
+use the following token's span. Otherwise use the key span.

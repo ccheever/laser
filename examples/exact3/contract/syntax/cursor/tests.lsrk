@@ -784,3 +784,55 @@ pub fn test_cs_cursor_attr_number() -> bool:
   let msg=b"\x60top=-0px\x60 needs quotes: a value with a unit is a string, \x60top=\x22-0px\x22\x60 (a bare number is pixels)"
   if err.status!=0 or err.value!=msg.len or end[0]!=11: return false
   return cs_matches(data: dst.as_slice(), pos: 0, word: msg)
+
+pub fn test_cs_cursor_element() -> bool:
+  var raw: FixedArray[u32, 180]=fixed_new()
+  var toks: FixedArray[u32, 220]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var dst: FixedArray[u8, 150]=fixed_new()
+  let r=cs_tokenize(src: b"web.x=1 autofocus width=2 z:\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=13: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  state[0]=23
+  let probe=cs_p_element_next(mode: 2, start: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if probe.status!=1 or state[0]!=23: return false
+  let short=cs_p_element_next(mode: 0, start: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))
+  if short.status!=CS_NONE or state[0]!=23: return false
+  let key=cs_p_element_next(mode: 0, start: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if key.status!=1 or key.value!=5 or state[0]!=4 or state[1]!=6 or not dst.as_slice().eq_at(0,b"web.x"): return false
+  let focus=cs_p_element_next(mode: 1, start: 5, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if focus.status!=2 or state[0]!=6 or focus.value!=9 or not dst.as_slice().eq_at(0,b"autofocus"): return false
+  let width=cs_p_element_next(mode: 1, start: 6, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if width.status!=1 or state[0]!=8 or width.value!=5 or not dst.as_slice().eq_at(0,b"width"): return false
+  let value=cs_p_element_next(mode: 0, start: 9, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if value.status!=0 or state[0]!=9: return false
+  let bad=cs_p_element_next(mode: 1, start: 9, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let msg=b"a continued attribute line holds \x60name=value\x60 pairs only, found \x60z\x60"
+  if bad.status!=4 or bad.value!=msg.len or not dst.as_slice().eq_at(0,msg): return false
+  let stop=cs_p_element_next(mode: 1, start: 10, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if stop.status!=3 or state[0]!=10: return false
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  ranges[0]=0
+  ranges[1]=6
+  ranges[2]=6
+  ranges[3]=17
+  let prior=b"margin@style-list"
+  let plain=cs_p_element_name(name: b"style", quoted: 1, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if plain.status!=0 or plain.value!=5 or not dst.as_slice().eq_at(0,b"style"): return false
+  let dup=cs_p_element_name(name: b"style", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  let twice=b"attribute \x60@style-list\x60 appears twice on the same element"
+  if dup.status!=2 or dup.value!=twice.len or not dst.as_slice().eq_at(0,twice): return false
+  let margin=cs_p_element_name(name: b"margin", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if margin.status!=3: return false
+  let top=cs_p_element_name(name: b"margin-top", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if top.status!=1: return false
+  let bottom=cs_p_element_name(name: b"margin-bottom", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if bottom.status!=1: return false
+  ranges[1]=9
+  let auto=cs_p_element_name(name: b"autofocus", quoted: 0, bare: 1, ranges: ranges.as_slice().take(2), text: b"autofocus", edit dst: dst.as_mut_slice())
+  let bare=b"attribute \x60autofocus\x60 appears twice"
+  return auto.status==2 and auto.value==bare.len and dst.as_slice().eq_at(0,bare)

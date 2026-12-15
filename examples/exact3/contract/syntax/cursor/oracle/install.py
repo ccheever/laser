@@ -152,6 +152,7 @@ replace("parser/migration.rs", "    p.pos = start + 2;", "#[cfg(test)]\n#[derive
 }
 
 """)
+replace("parser.rs", "    /// Whether the line begins", "    /// An attribute\x27s value.", (adapter / "elements.rs").read_text() + "\n")
 replace("parser.rs", "    fn literal_line(", "    fn action(", (adapter / "literals.rs").read_text() + "\n")
 replace("parser.rs", "    fn attr_value(&mut self)", "    fn call_args(&mut self)", (adapter / "attributes.rs").read_text())
 replace("parser.rs", "    fn call_args(&mut self)", "}\n\nfn describe(",

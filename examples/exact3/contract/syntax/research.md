@@ -1233,3 +1233,20 @@ Original and installed parsers matched all 126 lines byte for byte.
 Wasm matched 76 accepted rows and 114 short loans on those same
 lines. Native and Wasm approved 1,736 of 2,855 sites, leaving 1,119.
 All 76 parity tests, eight new mutations and 168 integrations passed.
+
+## Element lines
+
+The parser now asks K for each positional expression, attribute
+value, bare flag or terminator. K picks the platform key extent,
+classifies continued lines, canonicalizes computed style keys,
+detects duplicates and chooses margin ranges. Rust retains child
+parsing and the typed result vectors. A mutable slice binding failed
+LSR1013. A helper now takes either the original or canonical name
+as a borrowed argument for one call.
+
+All 64 private element lines matched the original parser, including
+the results, spans, margin ranges, cursor and last depth. The 77
+parity tests, 12 new mutations, corrected sentinel mutation and
+168 integration tests passed. Wasm covered 36 requests, 28 name
+decisions and 42 short buffers. Native and Wasm approved 1,763
+of 2,896 sites with 1,133 residual.

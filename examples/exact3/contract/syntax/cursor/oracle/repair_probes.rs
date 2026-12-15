@@ -33,4 +33,24 @@ pub fn repair_samples() {
             println!("unit {result:?} {check:?} {} {}", p.pos, p.last);
         }
     }
+    for source in [
+        "", ":", "{", "width=2", "width=2 height=-4", "width=2 width=3",
+        "autofocus", "autofocus autofocus", "autofocus=true autofocus", "autofocus autofocus=false",
+        "style=red", "style=\"red\"", "style=red style=blue", "style=red style=\"blue\"",
+        "margin=1 margin-top=-8 margin-bottom=2", "margin=1 margin=2", "margin-top=-8foo",
+        "1 2", "1 + a width=4", "\"hello\"", "x", "ios.x=1", "ios.x=2 ios.x=3",
+        "web.a=2 web.b=3", "x: 4", "a=(", "a=2\nwidth=3", "width=10foo", "a=1 ;",
+        "left=-1.25", "a=2 b=", "style=1 style=2foo",
+    ] {
+        for continued in [false,true] {
+            let (tokens, errors) = Lexer::tokenize_recovering(source, Span::at(1,1,1,51));
+            assert!(errors.is_empty());
+            let mut p = Parser::for_file(tokens, source);
+            let mut attrs = Vec::new();
+            let mut positional = Vec::new();
+            let ahead = p.at_continuation();
+            let result = p.attr_line(&mut positional, &mut attrs, continued, None);
+            println!("element {ahead} {result:?} {attrs:?} {positional:?} {} {} {:?}", p.pos, p.last, p.margin_ranges);
+        }
+    }
 }

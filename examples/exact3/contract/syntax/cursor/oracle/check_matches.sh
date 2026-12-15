@@ -60,6 +60,8 @@ PY
     test "$(grep -c '^optional ' stock/answers)" = 10
     test "$(grep -c '^attribute ' stock/answers)" = 108
     test "$(grep -c '^unit ' stock/answers)" = 70
+    test "$(grep -c '^element ' stock/answers)" = 64
+    echo "64 element lines matched"
     echo "70 numeric attribute results matched"
     echo "10 optional rewrites, 108 attribute ends matched"
 )

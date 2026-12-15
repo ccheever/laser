@@ -945,3 +945,64 @@ const literalCases=repairCases("literals",(u32,bytes,span)=>{
   }
 })
 console.log(literalCases,"Wasm literal lines,",literalRows,"rows,",literalShort,"short loans matched")
+
+{
+  let nexts=0,names=0,short=0
+  for(const [sample,kind,name,pos] of [
+    ["web.x=1",1,"web.x",4],["apple.width=3",1,"apple.width",4],["web.a.b=1",0,"",0],
+    ["width=2",1,"width",2],["autofocus=true",1,"autofocus",2],["autofocus",2,"autofocus",1],
+    ["x",0,"",0],["2",0,"",0],["\"hi\"",0,"",0],["{",3,"",0],[":",3,"",0],["",3,"",0],
+  ]) {
+    mem.write(sample,source)
+    assert.equal(api.laser_cs_lex(pair(0,source,sample.length),1,1,51,0,
+      pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+      pair(4,order,65536),pair(5,stack,8192),out),0)
+    assert.equal(words[24],0)
+    const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+    const state=new Uint32Array(mem.buffer,events,2)
+    for(const mode of [0,1,2]) {
+      state.set([98,99])
+      const run=cap=>api.laser_cs_p_element_next(mode,0,rows,text,pair(2,events,2),pair(3,addr,cap),out)
+      const want=mode===2 ? Number(kind===1) : mode===1 && kind===0 ? 4 : kind
+      if(mode!==2 && (name.length || want===4)) {
+        assert.equal(run(0),0)
+        assert.equal(words[24],0xffffffff)
+        assert.deepEqual([...state],[98,99])
+        short++
+      }
+      assert.equal(run(1024),0)
+      assert.equal(words[24],want,sample)
+      const msg=mem.toString("utf8",addr,addr+words[25])
+      if(mode===2) assert.deepEqual([...state],[98,99])
+      else {
+        assert.equal(state[0],pos)
+        if(want===4) assert(msg.startsWith("a continued attribute line holds "))
+        else assert.equal(msg,name)
+        if(want===1 || want===2) assert.equal(state[1],name.length+1)
+      }
+      nexts++
+    }
+  }
+  for(const key of ["style","margin","margin-top","margin-bottom","autofocus","margin-left","web.width"]) {
+    for(const quoted of [0,1]) for(const duplicate of [0,1]) {
+      const bare=Number(key==="autofocus")
+      const canonical=key==="style" && !quoted ? "@style-list" : key
+      const prior=duplicate ? canonical : "other"
+      const status=duplicate*2+Number(["margin","margin-top","margin-bottom"].includes(key))
+      const expected=duplicate ? "attribute \x60"+canonical+"\x60 appears twice"+(bare ? "" : " on the same element") : canonical
+      mem.write(key,source)
+      mem.write(prior,source+64)
+      new Uint32Array(mem.buffer,events,2).set([0,prior.length])
+      const run=n=>api.laser_cs_p_element_name(pair(0,source,key.length),quoted,bare,
+        pair(1,events,2),pair(2,source+64,prior.length),pair(3,addr,n),out)
+      assert.equal(run(expected.length-1),0)
+      assert.equal(words[24],0xffffffff)
+      short++
+      assert.equal(run(expected.length),0)
+      assert.equal(words[24],status)
+      assert.equal(mem.toString("utf8",addr,addr+words[25]),expected)
+      names++
+    }
+  }
+  console.log(nexts,"Wasm element requests,",names,"names,",short,"short loans matched")
+}
