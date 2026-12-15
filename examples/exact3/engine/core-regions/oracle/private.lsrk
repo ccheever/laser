@@ -594,3 +594,13 @@ pub fn test_cr_mut_lib() -> bool:
 	b[0]=3
 	if cr_merge_reads(prior: a.as_slice(), mine: b.as_slice(), edit merged: result.as_mut_slice())!=2: return false
 	return result[0]==3 and result[1]==9
+
+pub fn test_cr_mut_gated() -> bool:
+	if cr_gate(stand: 0, inside: 0, call: false, sole: false, reply: 0)!=1: return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	ends[0]=1
+	if cr_gated_render(ends: ends.as_slice(), stands: b"\x00\x00", edit visits: dst.as_mut_slice())!=CR_NONE: return false
+	if cr_gated_render(ends: ends.as_slice(), stands: b"\x03", edit visits: dst.as_mut_slice())!=CR_NONE: return false
+	ends[0]=2
+	return cr_gated_render(ends: ends.as_slice(), stands: b"\x00", edit visits: dst.as_mut_slice())==CR_NONE
