@@ -1,0 +1,80 @@
+// The expression owner supplies JS expressions and quoted names. Build
+// each statement here, preserving a sticky short-destination result.
+@export_abi
+pub fn web_active_render(part, id: u32, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	var pos: i64=0
+	if part<=5:
+		if part==0: pos=web_events_copy(s: b"node:", edit dst:)
+		if part==1: pos=web_events_copy(s: b"binding ", edit dst:)
+		if part==2: pos=web_events_copy(s: b"handler ", edit dst:)
+		if part==3: pos=web_events_copy(s: b"slot ", edit dst:)
+		if part>=4: pos=web_events_copy(s: b"n", edit dst:)
+		let _=web_active_decimal(x: id, edit dst:, edit pos:)
+		if part==5: let _=web_events_put(edit dst:, edit pos:, s: b".onclick")
+		return pos
+	if part==6: return web_active_wrap(prefix: b"an event handler argument: ", text: a, suffix: b"", edit dst:)
+	if part==7: return web_active_wrap(prefix: b"an event handler: ", text: a, suffix: b"", edit dst:)
+	if part==8:
+		if (id&1)!=0: return web_events_copy(s: b"return r.exact.verdict='CommitRefused';", edit dst:)
+		if (id&2)!=0: return web_events_copy(s: b"return 'CommitRefused';", edit dst:)
+		return web_events_copy(s: b"return;", edit dst:)
+	if part==9:
+		pos=web_active_wrap(prefix: b"if(!", text: a, suffix: b")", edit dst:)
+		let _=web_events_put(edit dst:, edit pos:, s: b)
+		return pos
+	if part==10: return web_events_copy(s: b"try{", edit dst:)
+	if part==11 or part==13:
+		if part==11: pos=web_active_wrap(prefix: b"finite(", text: a, suffix: b",", edit dst:)
+		else: pos=web_active_wrap(prefix: b"const ", text: a, suffix: b"=", edit dst:)
+		let _=web_events_put(edit dst:, edit pos:, s: b)
+		if part==11: let _=web_events_put(edit dst:, edit pos:, s: b")")
+		let _=web_events_put(edit dst:, edit pos:, s: b";")
+		return pos
+	if part==12: return web_active_wrap(prefix: b"var p0=", text: a, suffix: b";", edit dst:)
+	if part==14 or part==15:
+		if part==14: pos=web_events_copy(s: b"function d", edit dst:)
+		else: pos=web_events_copy(s: b"}d", edit dst:)
+		let _=web_active_decimal(x: id, edit dst:, edit pos:)
+		if part==14: let _=web_events_put(edit dst:, edit pos:, s: b"(){")
+		else: let _=web_events_put(edit dst:, edit pos:, s: b"();")
+		return pos
+	if part==16: return web_events_copy(s: b"r.exact.verdict='Accepted';", edit dst:)
+	if part==17 or part==18:
+		pos=web_events_copy(s: b"s", edit dst:)
+		let _=web_active_decimal(x: id, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"=")
+		if part==17: let _=web_events_put(edit dst:, edit pos:, s: a)
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"v")
+			let _=web_active_decimal(x: id, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b";")
+		return pos
+	if part==19: return web_active_wrap(prefix: b"}catch(error){if(error.message!=='StringTooLong'&&!error.message.startsWith('NonFiniteValue '))throw error;", text: a, suffix: b"}", edit dst:)
+	if part==20: return web_events_copy(s: b"r.exact={verdict:'Accepted',deliveries:[],work:[],cancelled:[]};", edit dst:)
+	if part==21: return web_events_copy(s: b"drain();", edit dst:)
+	if part==22: return web_events_copy(s: b"const hidden=false;", edit dst:)
+	return -3
+
+@export_abi
+pub fn web_active_finite(data: Slice[u8], ends: Slice[u32], refusal: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(refusal)!=as_u64(refusal.len): return -2
+	var pos=web_events_copy(s: b"if(!", edit dst:)
+	if ends.len==1: let _=web_events_put(edit dst:, edit pos:, s: b"isFinite(")
+	else: let _=web_events_put(edit dst:, edit pos:, s: b"[")
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>data.len: return -3
+		let part=data.tail(at).take(end-at)
+		if base_validate(part)!=as_u64(part.len): return -2
+		if i!=0: let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_events_put(edit dst:, edit pos:, s: part)
+		at=end
+	if at!=data.len: return -3
+	if ends.len==1: let _=web_events_put(edit dst:, edit pos:, s: b"))")
+	else: let _=web_events_put(edit dst:, edit pos:, s: b"].every(isFinite))")
+	let _=web_events_put(edit dst:, edit pos:, s: refusal)
+	return pos

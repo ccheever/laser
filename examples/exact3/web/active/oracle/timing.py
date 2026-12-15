@@ -29,3 +29,29 @@ def publication(run,D):
                            medians=list(map(statistics.median,zip(*rows))),paired=diff[5],interval=[diff[1],diff[9]])
     Path('publication-baseline.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
+
+def owner(run,D):
+    # Peak RSS includes the process and allocator. Keep the binaries equal.
+    import re,sys
+    os.environ['PAGE_ABI']=str(D/'active_store.rs')
+    run('rustc','--edition=2021','-Awarnings','-O','oracle/owner_bench.rs',
+        '-L',D,'-l','static=page','-o',D/'owner_bench')
+    samples={}
+    for line in run(D/'owner_bench','pair').splitlines():
+        n,reps,r,k=map(int,line.split())
+        samples.setdefault(n,dict(repetitions=reps,pairs=[]))['pairs'].append([r,k])
+    assert len(samples)==3
+    for data in samples.values():
+        rows=data['pairs']
+        assert len(rows)==11
+        diff=sorted(k-r for r,k in rows)
+        data.update(medians=list(map(statistics.median,zip(*rows))),paired=diff[5],interval=[diff[1],diff[9]])
+    peaks={}
+    if sys.platform=='darwin':
+        for side in ('rust','k'):
+            line=run('/usr/bin/time','-l',D/'owner_bench',side)
+            peaks[side]=int(re.search(r'(\d+)\s+maximum resident set size',line)[1])
+    result=dict(scope="Equivalent Rust index and projection vs K native owner, excluding lowering and JS. Nanoseconds per batch, Rust then K.",samples=samples,
+                peak_rss_bytes_2048=peaks,compiler_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'])
+    Path('store-baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result

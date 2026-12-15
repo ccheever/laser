@@ -14,7 +14,7 @@ def publish(report, full):
     for key,info in full['suites'].items():
         if 'failure' in info:
             report['failures'].append(f"{key} exited {info['exit']}, see integration.json")
-    for name in ['integration.json','controls.json','baseline.json','publication-baseline.json','wasm-baseline.json','sweep.tsv']:
+    for name in ['integration.json','controls.json','baseline.json','store-baseline.json','publication-baseline.json','wasm-baseline.json','sweep.tsv']:
         file=Path(name)
         if file.exists():
             report.setdefault('artifacts',{})[name]=hashlib.sha256(file.read_bytes()).hexdigest()

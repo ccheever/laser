@@ -29,3 +29,7 @@ walk.lsrk
 active.lsrk
 effects.lsrk
 stage.lsrk
+state/active_fields.lsrk
+active_store.lsrk
+control.lsrk
+writer.lsrk

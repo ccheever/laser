@@ -23,9 +23,12 @@ def source():
         end=body.index('\n\n',body.index('pub fn ',start))
         parts.append(body[start:end])
     for name in Path('order').read_text().splitlines():
+        if name.startswith('state/'): continue
         if name.startswith('vendor/plan/') or not name.startswith('vendor/') and name!='live_reader.lsrk':
             parts.append(Path(name).read_text())
     import shutil
+    for path in Path("state").glob("*.lsrk"):
+        shutil.copy(path,Path(os.environ['TMPDIR'])/path.name)
     shutil.copy(siblings/'types.lsrk',Path(os.environ['TMPDIR'])/'types.lsrk')
     lines='\n'.join(parts).splitlines()
     return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from ')))+'\n'

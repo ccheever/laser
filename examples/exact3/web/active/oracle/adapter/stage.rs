@@ -2,7 +2,7 @@
 // handler. The K decision controls both the staging and the commit pass.
 fn stage_plan(
     handler: &Handler,
-    slots: &BTreeMap<u32, Expr>,
+    slots: &mut PageSession,
     guards: &[DeriveGuard],
 ) -> (Vec<String>, Vec<u32>, i64) {
     let (mut ids, mut flags, mut ends, mut reads) = (vec![], vec![], vec![], vec![]);
@@ -13,7 +13,7 @@ fn stage_plan(
         reads.extend(deps);
         ends.push(narrow(reads.len()));
         flags.push(
-            matches!(slots[id], Expr::Number(_)) as u32
+            u32::try_from(slots.lookup(0, 3, *id, 0).unwrap()).unwrap()
                 | (value.arithmetic() as u32) << 1
                 | (value.finite_by_construction() as u32) << 2
                 | (matches!(value, Expr::Slot(slot) if slot == id) as u32) << 3,

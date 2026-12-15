@@ -1,0 +1,7 @@
+// The host's helpers and proposed writes are selected after lowering.
+// A retained rendering operation would need a loan of their host context.
+record WebActiveLoan:
+	render: fn(u32) -> u32
+
+fn web_active_loan(x: WebActiveLoan, id: u32) -> u32:
+	return x.render(id)

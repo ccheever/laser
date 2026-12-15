@@ -57,3 +57,44 @@ pub fn test_web_active_{op}_{i}() -> bool:
 '''
         tests+=f'\treturn n=={len(want)//2} and d.as_slice().eq_at(0,{lit(want)})\n'
     return tests+Path('oracle/ownership.lsrk').read_text()
+
+def statements():
+    expected=[
+        'node:23','binding 23','handler 23','slot 23','n23','n23.onclick',
+        'an event handler argument: x','an event handler: x',
+        "return r.exact.verdict='CommitRefused';",'if(!x)y','try{',
+        'finite(x,y);','var p0=x;','const x=y;','function d23(){','}d23();',
+        "r.exact.verdict='Accepted';",'s23=x;','s23=v23;',
+        "}catch(error){if(error.message!=='StringTooLong'&&!error.message.startsWith('NonFiniteValue '))throw error;x}",
+        "r.exact={verdict:'Accepted',deliveries:[],work:[],cancelled:[]};",'drain();','const hidden=false;']
+    tests='''
+pub fn test_web_active_writer() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,200]=fixed_new()
+'''
+    for part,site,want in [(i,23,t) for i,t in enumerate(expected)]+[(8,2,"return 'CommitRefused';"),(8,0,"return;")]:
+        op=f'web_active_render(part: {part}, id: {site}, a: b"x", b: b"y", edit dst: dst.as_mut_slice()'
+        tests+=f'''	if {op}.take_mut({len(want)-1}))!=-1: return false
+	if {op}.take_mut({len(want)}))!={len(want)}: return false
+	if not dst.as_slice().eq_at(0,b"{want}"): return false
+'''
+    return tests+r'''	if web_active_render(part: 23, id: 0, a: b"", b: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_active_render(part: 0, id: 0, a: b"\xff", b: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_active_render(part: 0, id: 0, a: b"", b: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	let first=b"if(!isFinite(x))return;"
+	if web_active_finite(data: b"x", ends: ends.as_slice().take(1), refusal: b"return;", edit dst: dst.as_mut_slice())!=as_i64(first.len): return false
+	if not dst.as_slice().eq_at(0,first): return false
+	let both=b"if(![x,y].every(isFinite))return;"
+	if web_active_finite(data: b"xy", ends: ends.as_slice(), refusal: b"return;", edit dst: dst.as_mut_slice())!=as_i64(both.len): return false
+	if not dst.as_slice().eq_at(0,both): return false
+	if web_active_finite(data: b"xy", ends: ends.as_slice(), refusal: b"return;", edit dst: dst.as_mut_slice().take_mut(both.len-1))!=-1: return false
+	if web_active_finite(data: b"x", ends: ends.as_slice(), refusal: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_active_finite(data: b"x", ends: ends.as_slice().take(0), refusal: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_active_finite(data: b"\xff", ends: ends.as_slice().take(1), refusal: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_active_finite(data: b"", ends: ends.as_slice().take(0), refusal: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	ends[1]=0
+	return web_active_finite(data: b"x", ends: ends.as_slice(), refusal: b"", edit dst: dst.as_mut_slice())==-3
+'''

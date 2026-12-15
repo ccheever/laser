@@ -1,0 +1,47 @@
+// Control initialization uses the same selection for binding, literal,
+// and absent values. The adapter supplies already quoted literal bytes.
+fn web_active_initial(kind: u32, value: Slice[u8], edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	if kind==0: return web_events_put(edit dst:, edit pos:, s: b"undefined")
+	if kind==2: let _=web_events_put(edit dst:, edit pos:, s: b"String(")
+	let _=web_events_put(edit dst:, edit pos:, s: value)
+	if kind==2: let _=web_events_put(edit dst:, edit pos:, s: b")")
+	return pos>=0
+
+// Flags in order: editor, early, ordinary, one text node, input text, presses.
+@export_abi
+pub fn web_active_control_script(finish, site, kind, flags: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if finish>1 or kind>2 or flags>=64: return -3
+	if base_validate(value)!=as_u64(value.len): return -2
+	var pos: i64=0
+	let early=(flags&2)!=0
+	let ordinary=(flags&4)!=0
+	let single=(flags&8)!=0
+	if finish!=0:
+		if single:
+			let _=web_events_put(edit dst:, edit pos:, s: b"textSync(")
+			let _=web_active_n(id: site, edit dst:, edit pos:)
+			let _=web_events_put(edit dst:, edit pos:, s: b",true);")
+		else if early and (flags&32)==0: return web_events_copy(s: b"controlActivate();", edit dst:)
+		return pos
+	let _=web_active_n(id: site, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b"._control=2;")
+	if (flags&1)!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"controlEditor(")
+		let _=web_active_n(id: site, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b");")
+	if not early and kind==0: return pos
+	let model=early and not ordinary and single
+	if not early: let _=web_events_put(edit dst:, edit pos:, s: b"controlPublish(")
+	else if ordinary: let _=web_events_put(edit dst:, edit pos:, s: b"controlEarly.push([")
+	else if not model: let _=web_events_put(edit dst:, edit pos:, s: b"controlAdopt(")
+	let _=web_active_n(id: site, edit dst:, edit pos:)
+	if model: let _=web_events_put(edit dst:, edit pos:, s: b".model=")
+	else: let _=web_events_put(edit dst:, edit pos:, s: b",")
+	let _=web_active_initial(kind:, value:, edit dst:, edit pos:)
+	if model: let _=web_events_put(edit dst:, edit pos:, s: b";")
+	else if early and ordinary: let _=web_events_put(edit dst:, edit pos:, s: b",false]);")
+	else if early and (flags&16)!=0: let _=web_events_put(edit dst:, edit pos:, s: b");")
+	else: let _=web_events_put(edit dst:, edit pos:, s: b",false);")
+	return pos

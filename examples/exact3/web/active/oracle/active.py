@@ -100,4 +100,134 @@ pub(crate) fn in_region(plan:&Plan,node:exact_plan::NodesRow)->bool {
                 .filter(|(_,choice)|**choice&2!=0).map(|(row,_)|row);''')
     replace('            js.push_str(if extended', '            census.record(key,', '''            js.push_str(&k::text(|d| k::web_active_handler_end(*node,handler.event as u32,
                 extended as u32,control_node as u32,cold.press as u32,single.is_some() as u32,cold.submit as u32,d)));''')
+    replace('#[derive(Default)]\npub(crate) struct Active', '/// Whether the small script',
+            Path('oracle/adapter/page.rs').read_text())
+    s=s.replace('collections::{BTreeMap, BTreeSet}', 'collections::BTreeSet')
+    s=s.replace('self.controls.insert(site.0, None);','assert!(self.bindings.index.get_mut().control(0,site.0).unwrap());')
+    replace('                if let (Some(slot), Ok(Expr::Text(literal)))','            match self.binding', '''                if let Ok(Expr::Text(literal))=lower(plan,binding.expr).map(|body|body.value) {
+                    assert!(self.bindings.index.get_mut().literal(0,4,site.0,1,literal.as_bytes()).unwrap());
+                }
+            }''')
+    s=s.replace('Result<Option<(PropId, Expr)>, String>', 'Result<Option<(PropId, Expr, BTreeSet<u32>)>, String>')
+    s=s.replace('Ok(Some((prop, body.value)))','Ok(Some((prop, body.value, slots)))')
+    s=s.replace('Ok(Some((prop,value)))=>','Ok(Some((prop,value,reads)))=>')
+    replace('                    if effect==2', '                    marked = true;', '''                    let handle=narrow(self.bindings.binding_values.len());
+                    let deps:Vec<_>=reads.into_iter().collect();
+                    assert!(self.bindings.index.get_mut().binding(0,site.0,prop as u32,handle,effect==2,&deps).unwrap());
+                    self.bindings.binding_values.push(value);''')
+    s=s.replace('-> Result<Handler, String>','-> Result<(Handler,BTreeSet<u32>), String>')
+    s=s.replace('        Ok(Handler {','        Ok((Handler {').replace('            derives,\n        })','            derives,\n        },slots))')
+    replace('                Ok(handler) if event_shape.is_ok()', '                    marked = true;', '''                Ok((handler,reads)) if event_shape.is_ok()=>{
+                    let handle=narrow(self.handler_values.len());
+                    let writes:Vec<_>=handler.writes.iter().map(|(id,_)| *id).collect();
+                    let deps:Vec<_>=reads.into_iter().collect();
+                    assert!(self.bindings.index.get_mut().handler(0,site.0,id.0,handle,&writes,&deps).unwrap());
+                    self.handler_values.push(handler);''')
+    s=s.replace('self.slots.insert(*id, body.value);', '''let numeric=matches!(body.value,Expr::Number(_)) as u32;
+            assert!(self.bindings.index.get_mut().literal(0,3,*id,numeric,body.value.js().as_bytes()).unwrap());''')
+    replace('        if self.handlers.is_empty()', '        let mut helpers =', '''        let mut page=self.bindings.index.borrow_mut();
+        match page.project(0).unwrap() {
+            0=>return Ok(String::new()),1=>{},_=>return Err("active page capacity".into())
+        }
+        let guards=self.derive_guards.as_deref().unwrap_or_default();
+        let bindings:Vec<_>=projected(&mut page,1).chunks_exact(3).map(|row|{
+            ((row[0],PropId::from_wire(row[1].try_into().unwrap()).unwrap()),&self.bindings.binding_values[row[2] as usize])
+        }).collect();
+        let handlers:Vec<_>=projected(&mut page,2).chunks_exact(3).map(|row|{
+            ((row[0],row[1]),&self.handler_values[row[2] as usize])
+        }).collect();
+        let controls=projected(&mut page,4);''')
+    s=s.replace('self.handlers.iter()', 'handlers.iter()').replace('in &self.handlers {','in &handlers {')
+    s=s.replace('!self.controls.is_empty()', '!controls.is_empty()')
+    s=s.replace('self.controls.len() == 1','controls.len() == 3')
+    s=s.replace('self.controls.keys().next().copied()', 'controls.first().copied()')
+    replace('        if bindings\n            .keys()', '            js.push_str(&crate::projection::props::image_runtime', '''        if page.image(0).unwrap() {''')
+    replace('        for (id, init) in self.slots.iter()', '        let compact_form =', '''        for row in projected(&mut page,3).chunks_exact(3) {
+            let id=row[0];
+            census.record(format!("slot {id}"), "script");
+            js.push_str(&fragment(1,id,0,0,&literal(&mut page,3,id)));
+        }
+        for row in projected(&mut page,6).chunks_exact(3) {
+            let id=row[0];
+            let empty=page.lookup(0,5,id,0).unwrap()>=0;
+            js.push_str(&fragment(2,id,0,empty as u32,""));
+        }''')
+    s=s.replace('stage_plan(handler,&self.slots,guards)','stage_plan(handler,&mut page,guards)')
+    s=s.replace('handler(0,site.0,id.0,handle,','handler(0,site.0,id.0,handler.event as u32,handle,')
+    replace('        let written_control = |','        if compact_form {','')
+    s=s.replace('written_control(node, handler.event)','page.managed(0,*node,handler.event as u32).unwrap()')
+    replace('                let mut reads = BTreeSet::new();\n                value.slots(&mut reads);','                    value.helpers(&mut helpers);',
+            '''                if page.affects(0,*delivery_node,*id,*node,*prop as u32).unwrap() {''')
+    replace('            for (node, literal) in &self.controls {','                    for id in plan.node(NodesId(*node)).bindings.iter() {',
+            '''            let flags=((early as u32)<<1)|((hooks.ordinary as u32)<<2)|((hooks.text_node.is_some() as u32)<<3)
+                |((hooks.input_text() as u32)<<4)|((hooks.presses as u32)<<5);
+            for row in controls.chunks_exact(3) {
+                let node=&row[0];
+                let editor=page.editor(0,*node).unwrap();
+                let binding=page.lookup(0,1,*node,PropId::Value as u32).unwrap();
+                let (kind,value)=if binding>=0 {
+                    let value=&self.bindings.binding_values[binding as usize];''')
+    replace('                    Some(format!("String({})", value.js()))','        if census.development && crate::resource::guarded',
+            '''                    (2,value.js())
+                } else if row[2]!=0 {
+                    (1,crate::resource::quote(&literal(&mut page,4,*node)))
+                } else {(0,String::new())};
+                if early && !hooks.ordinary {crate::control::admission::writer();}
+                js.push_str(&k::text(|d| k::web_active_control_script(0,*node,kind,flags|editor as u32,value.as_bytes(),d)));
+            }
+            js.push_str(&k::text(|d| k::web_active_control_script(1,hooks.text_node.unwrap_or_default(),0,flags,b"",d)));
+        }''')
+    # Keep all statement and label formatting in K. Lowering still owns
+    # the expression spelling and the mutation of its helper collection.
+    s=s.replace('fn failure(code:i64)', '''fn render(part:u32,id:u32,a:&str,b:&str)->String {
+    k::text(|d| k::web_active_render(part,id,a.as_bytes(),b.as_bytes(),d))
+}
+fn failure(code:i64)''')
+    for old,new in [
+        ('format!("node:{}", site.0)','render(0,site.0,"","")'),
+        ('format!("binding {}", id.0)','render(1,id.0,"","")'),
+        ('format!("handler {}", id.0)','render(2,id.0,"","")'),
+        ('format!("slot {id}")','render(3,id,"","")'),
+        ('format!("handler {id}")','render(2,*id,"","")'),
+        ('format!("n{node}")','render(4,node,"","")'),
+        ('format!("n{node}.onclick")','render(5,node,"","")'),
+        ('format!("if(!{}){}", check.js(), refusal())','render(9,0,&check.js(),&refusal())'),
+        ('format!("finite({value},{});", crate::resource::quote(name))','render(11,0,value,&crate::resource::quote(name))'),
+        ('format!("var p0={};", argument.value.js())','render(12,0,&argument.value.js(),"")'),
+        ('format!("const {temp}={};", value.js())','render(13,0,temp,&value.js())'),
+        ('format!("function d{id}(){{")','render(14,narrow(id),"","")'),
+        ('format!("}}d{id}();")','render(15,narrow(id),"","")')]:
+        assert old in s, old
+        s=s.replace(old,new)
+    for pos,key in [(10,'try{'),(16,"r.exact.verdict='Accepted';"),
+                    (20,"r.exact={verdict:'Accepted',deliveries:[],work:[],cancelled:[]};"),
+                    (21,'drain();'),(22,'const hidden=false;')]:
+        old=f'js.push_str("{key}");'
+        assert old in s
+        s=s.replace(old,f'js.push_str(&render({pos},0,"",""));')
+    replace('                    format!(\n                        "an event handler argument:', '                })?;',
+            '                    render(6,0,&crate::lowering::refusals(plan, code, why),"")')
+    replace('            format!(\n                "an event handler:', '        })?;',
+            '            render(7,0,&crate::lowering::refusals(plan, action.body, why),"")')
+    replace('                let verdict = if census.development', '            };\n            for check in &handler.checks',
+            '''                let editor=!census.development && control_node && !crate::control::admission::outside(plan);
+                if editor {crate::control::admission::writer();}
+                render(8,census.development as u32 | ((editor as u32)<<1),"","")''')
+    replace('                let check = if values.len() == 1', '            } else if trapping {',
+            '''                let mut data=Vec::new();
+                let mut ends=Vec::new();
+                for value in values {
+                    data.extend_from_slice(value.as_bytes());
+                    ends.push(narrow(data.len()));
+                }
+                let failure=refusal();
+                js.push_str(&k::text(|d|k::web_active_finite(&data,&ends,failure.as_bytes(),d)));''')
+    replace('                js.push_str(&format!(\n                    "s{id}=', '            let settling_text =',
+            '''                let assignment=if staged {render(18,*id,"","")} else {render(17,*id,&value.js(),"")};
+                js.push_str(&assignment);
+            }
+            if trapping {
+                js.push_str(&render(19,0,&refusal(),""));
+            }''')
+    assert 'format!(' not in s
     return s.replace('crate::drawing::codes(plan, &n)','drawing_codes(plan, &n)')

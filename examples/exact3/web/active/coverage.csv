@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/build.rs,42,build,complete,2,build.lsrk,K schedules commands and checks completions. Host supplies Cargo paths and OS process status. Four original command vectors
-web/src/active.rs,1029,src,partial,2,walk.lsrk active.lsrk effects.lsrk stage.lsrk vendor/plan,Three instruction walks. K owns closure and admission and staging policy. Rust retains Active maps and roots and lowered objects and control emission
+web/src/active.rs,1029,src,partial,2,active_store.lsrk state/active_fields.lsrk walk.lsrk active.lsrk effects.lsrk stage.lsrk control.lsrk writer.lsrk vendor/plan,K owns the ordered page collections and reachability with per-handler delivery and JS fragments. Rust retains lowered Expr and Stage objects plus root collection and control and census calls
 web/src/auth.rs,274,src,complete,2,auth.lsrk runtime.lsrk templates.lsrk,Contract supplies auth config and resources supplies quoted JS
 web/src/auth_tests.rs,139,test,replayed,0,oracle/adapter,4 original cases in the linked library
 web/src/live_reader.rs,50,src,complete,2,live_reader.lsrk vendor/markdown,Parse and resize with instance storage supplied by the Wasm ABI

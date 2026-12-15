@@ -20,3 +20,7 @@ pub fn hook_error(e: i64, hook: &str) -> String {
     assert_eq!(e, -4);
     text(|d| web_events_hook_error(hook.as_bytes(), d))
 }
+
+pub mod page {
+    include!(env!("ACTIVE_PAGE"));
+}

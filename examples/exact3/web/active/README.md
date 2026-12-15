@@ -10,7 +10,7 @@ more space only for -1. Never reuse an index with a different generation.
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
 | active::events | events group | event descriptions and runtime bytes |
-| Active, Default | WebActive, active_new | one projection owns ordered bindings, handlers, scalar slot initializers, empty text, derive guards and controls |
+| Active, Default | WebActiveStore, binding, handler, control, literal, project | one projection owns ordered bindings, handlers, scalar slot initializers, empty text, derive guards and controls |
 | Active::node | active_node | active inserts admitted rows and reports markup and errors to census |
 | Active::script | active_script | active selects reachable state and emits one script, projection takes the result |
 | admits_text_plan, form | active_admits_text_plan, active_form | disposable probe, facts retains the direct form decision |
@@ -57,12 +57,13 @@ It supplies Cargo environment values and handles OS startup errors.
   checks fetches and renders both runtime scripts. Rust unpacks Contract
   and serde values, supplies plan queries, stores loans in Vecs and drives
   the census in turn scope. The caller still owns clone and lifetime.
-* Active currently uses web_active_walk modes 0, 1 and 2 for instruction
-  order, access and reached slots. Rust collects roots, owns the Active
-  maps and makes calls to lowering, controls and the census. K decides
-  admission, capture, guards, write staging, repeated temporary names and
-  selected JavaScript fragments. The node and script exports handle parts
-  of those operations. See [the requested shared calls](NOTES.md).
+* Active retains ordered keys and typed dependency rows in WebActiveStore.
+  K selects live bindings, reached slots, controls and delivery targets.
+  The store owns slot and control bytes and lends ordered projections.
+  Rust holds lowered Expr and Stage objects behind instance-local handles
+  and calls the control and census providers. K renders control setup,
+  labels, statements and finite checks. Active still needs the shared
+  interfaces in [NOTES.md](NOTES.md) to publish a page by itself.
 * The adapter runs only on a disposable copy. All assigned Rust test
   bodies remain byte-identical. Unported Rust stays visible in the
   active module. The experiment leaves the shipping publisher unchanged.

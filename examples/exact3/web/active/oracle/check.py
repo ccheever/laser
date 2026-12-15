@@ -173,8 +173,14 @@ def main():
         pub=source.source()
         if mode!='mutation':
             build(pub,'publication')
+            owner=D/'active_store.lsrk'
+            shutil.copy('active_store.lsrk',owner)
+            run(L,'build',owner,'--owner','WebActiveStore','--release','--lean','--emit-abi',D,'--static-lib',D/'libpage.a')
             report['publication_wasm']=json.loads(run('node','oracle/publication.mjs',D/'publication.wasm'))
-        test(pub,vectors.publication(lit),'publication',[
+        test(pub,vectors.publication(lit)+vectors.statements()+Path('oracle/store.lsrk').read_text()+Path('oracle/control.lsrk').read_text(),'publication',[
+            ('if part==17 or part==18:', 'if part==17 or part==17:', 'writer'),
+            ('if not early and kind==0: return pos','if not early and kind!=0: return pos','control_script'),
+            ('if r.table!=WEB_ACTIVE_BINDING: continue','if r.table==WEB_ACTIVE_BINDING: continue','store'),
             ('b",raw:parsed"','b",raw:parse"','reply_'),
             ('b"resources.map(row=>row.pageLimit?null:row.value)"','b"resources.map(row=>row.value)"','script_'),
             ('b"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){"','b"if(row.reader)patchMarkdown(node,row);"','patch_'),
@@ -209,6 +215,7 @@ def main():
         import timing, source
         if mode=='bench': build(source.source(),'publication')
         report['account_bench']=timing.publication(run,D)
+        if mode!='bench': report['store_bench']=timing.owner(run,D)
         benchmark()
         if mode=='bench': return
     if mode!='test':
@@ -218,12 +225,14 @@ def main():
     if mode=='integrate':
         import timing
         report['account_bench']=timing.publication(run,D)
+        if mode!='bench': report['store_bench']=timing.owner(run,D)
         report['integrated']=integration.tests(run,False)
         if any('failure' in entry for entry in report['integrated']['suites'].values()):
             raise RuntimeError('Assigned tests failed')
     if mode in ('check','all'):
         import comparison, receipt, sweep
         result=integration.tests(run,True)
+        report["paired"]=result["paired"]
         comparison.compare(D)
         report['sweep']=sweep.sweep(D)
         if not receipt.publish(report,result):
