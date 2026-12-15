@@ -80,6 +80,9 @@ def main():
     paths=Path('order').read_text().splitlines()
     assert sorted(paths)==sorted(p.name for p in Path('.').glob('*.lsrk'))
     body='\n'.join(Path(p).read_text() for p in paths)
+    declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',body)
+    assert len(declarations)==len(set(declarations)), 'duplicate declaration in viewport join'
+    stage['declarations']=len(declarations)
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     stage['base']=snap.name
     src.write_text(body)

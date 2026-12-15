@@ -163,3 +163,19 @@ pub fn test_web_viewport_bytecode() -> bool:
 	ends[0]=5
 	if web_viewport_keywords(whole: false,text: b"fine!",ends: ends.as_slice())!=-3: return false
 	return web_viewport_style_candidate(7) and not web_viewport_style_candidate(31)
+
+// Equal-length strings with an equal first byte must still compare their
+// tails. Each example reaches a distinct dynamic needle in the writer.
+pub fn test_web_viewport_dynamic_needles() -> bool:
+	facets fuel
+	if web_viewport_find(s: b"ax-ab",anchor: b"ab",start: 0)!=3: return false
+	if web_viewport_find(s: b"ab",anchor: b"ab",start: 1)!=-1: return false
+	if web_viewport_same(a: b"fine",b: b"fire"): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=8
+	if web_viewport_intern(name: b"fine",text: b"firefine",ends: ends.as_slice())!=1: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=web_viewport_pointer_emit(op: 21,flags: 3,id: 2,source: b"a:b",extra: b"a:ca:b",meta: ends.as_slice(),edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	return web_viewport_find(s: dst.as_slice().take(as_u32(n)),anchor: b"@media (pointer: coarse)",start: 0)>0
