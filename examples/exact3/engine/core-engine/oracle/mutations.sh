@@ -15,7 +15,16 @@ for name in "$@"; do
     if [[ -f engine/$name.lsrk ]]; then
         dir=engine
     fi
-    kmutate "$dir/$name.lsrk" --root . --out "$TMPDIR/$name.tsv" \
-        --run "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutation.py $name"
+    result="$TMPDIR/$name.tsv"
+    rm -f "$result"
+    kmutate "$dir/$name.lsrk" --root . --out "$result" \
+        --run "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutation.py $name" || {
+        status=$?
+        # kmutate exits 1 for survivors. Require the fresh report, then
+        # compare each such fault with the checked equivalence table.
+        if [[ $status != 1 || ! -s $result ]] || ! grep -q $'\tSURVIVED\t' "$result"; then
+            exit "$status"
+        fi
+    }
 done
 python3 -B oracle/mutation.py --audit "$@"
