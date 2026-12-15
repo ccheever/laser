@@ -1,0 +1,118 @@
+// K-only ABI contracts. Bad caller buffers must never publish a result.
+@export_abi
+pub fn test_intl_load_limits() -> bool:
+	facets no_gc, fuel
+	var index: FixedArray[u32, 2]=fixed_new()
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=1: return false
+	if intl_load(src: b"", index: index.as_slice().take(1), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=3: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice().take_mut(63), edit meta: meta.as_mut_slice())!=3: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(3))!=3: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"\xff", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
+	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"\xff", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
+	if intl_insert(src: b"EXICU02\x00\x00\x01", hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: bytes.as_mut_slice())!= -2: return false
+	return true
+
+@export_abi
+pub fn test_intl_precision_bounds() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if intl_fractions(style: 3, notation: 0, minimum: 0, maximum: 0)!=INTL_NONE: return false
+	if intl_fractions(style: 0, notation: 3, minimum: 0, maximum: 0)!=INTL_NONE: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 257, maximum: 0)!=INTL_NONE: return false
+	if intl_fractions(style: 0, notation: 0, minimum: 0, maximum: 257)!=INTL_NONE: return false
+	if intl_scaled(bits: 0, scale: 3, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if intl_scaled(bits: 0, scale: 0, minimum: 257, maximum: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if intl_scaled(bits: 0, scale: 0, minimum: 0, maximum: 257, edit dst: buf.as_mut_slice())!= -2: return false
+	if intl_scaled(bits: 0, scale: 0, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice().take_mut(1))!=1: return false
+	if intl_scaled(bits: 9223372036854775808, scale: 0, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice().take_mut(1))!= -1: return false
+	return intl_scaled(bits: 9223372036854775808, scale: 0, minimum: 0, maximum: 0, edit dst: buf.as_mut_slice())==2
+
+@export_abi
+pub fn test_intl_chain_limits() -> bool:
+	facets no_gc, fuel
+	if intl_valid_part(src: b"LatX", pos: 0, kind: 1): return false
+	if not intl_valid_part(src: b"US\x00", pos: 0, kind: 2): return false
+	var t=IntlTables(script_keys: 0, script_values: 7, scripts: 1, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	let data: Slice[u8]=b"en\x00ShawGB\x00"
+	var tag=intl_tag(b"en-Latn-US-u-sd-usca")
+	if intl_region(src: data, t:, tag:, default_region: 1)!=1: return false
+	tag.script=0
+	if intl_region(src: b"en\x00\x00\x00\x00\x00GB\x00", t:, tag:, default_region: 1)!=1: return false
+	let a=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd==0: return false
+	tag.region=0
+	let b=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd!=0: return false
+	tag=intl_tag(b"en-US-u-sd-gbsct")
+	let c=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd!=0: return false
+	tag=intl_tag(b"en-US-u-sd-uszzzz")
+	let d=intl_normalize(src: data, t:, priority: 0, edit tag:)
+	if tag.sd!=0: return false
+	tag=intl_tag(b"en-fonipa")
+	var chain=IntlChain(preferred: 17, region: 0, variant: 0, sd: 0)
+	if not intl_step(src: data, t:, priority: 1, name: b"", edit tag:, edit chain:): return false
+	if not intl_step(src: data, t:, priority: 1, name: b"", edit tag:, edit chain:): return false
+	if tag.variant==0 or tag.script!=17: return false
+	t.langs=1
+	t.lang_values=3
+	tag=intl_tag(b"en-Latn")
+	chain.region=123
+	if not intl_step(src: b"en\x00LatnUS\x00", t:, priority: 1, name: b"", edit tag:, edit chain:): return false
+	if tag.region!=123 or chain.region!=0: return false
+	let index_data: Slice[u8]=b"EXICU02\x00\x01\x01a\x01abcd\x00\x00\x01\x03und\x01X\x00"
+	var idx: FixedArray[u32, 4]=fixed_new()
+	if intl_decode(src: index_data, edit index: idx.as_mut_slice())!=4: return false
+	return intl_data_at(src: index_data, index: idx.as_slice(), hash: 0x61626364)==0
+
+@export_abi
+pub fn test_intl_locale_bounds() -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8, 64]=fixed_new()
+	if intl_parse(tag: b"@", all_unicode: false, edit key: key.as_mut_slice())!=1: return false
+	let result=intl_locale(tag: b"AZ-u-ca-iso8601-nu-LATN", all_unicode: false, edit key: key.as_mut_slice())
+	if (result>>32)!=12: return false
+	let tag=key.as_slice().take(12)
+	if not tag.eq_at(0,b"az-u-nu-latn"): return false
+	if intl_keyword(key: tag, base: 2, name: b"ca")!=0: return false
+	return intl_keyword(key: tag, base: 2, name: b"nu")==17179869192
+
+@export_abi
+pub fn test_intl_call_refusals() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var scratch: FixedArray[u8, 8]=fixed_new()
+	var keys: FixedArray[u8, 8]=fixed_new()
+	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 1, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!= -4: return false
+	if intl_call(src: b"", index: ends.as_slice(), tag: b"", category: 0, options: 0, code: b"", bits: 0, minimum: 256, maximum: 256, text: b"", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return state[0]==0
+
+fn intl_test_tables(likely, parent: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 256]=fixed_new()
+	var b: FixedArray[u8, 256]=fixed_new()
+	var index: FixedArray[u32, 6]=fixed_new()
+	let i=intl_insert(src: b"EXICU02\x00\x00\x00", hash: 1279452765, singleton: true, insert: true, has: false, checksum: 0, locale: b"", attr: b"", data: likely, edit dst: a.as_mut_slice())
+	if i<0: return false
+	let j=intl_insert(src: a.as_slice().take(as_u32(i)), hash: 1300102813, singleton: true, insert: true, has: false, checksum: 0, locale: b"", attr: b"", data: parent, edit dst: b.as_mut_slice())
+	if j<0: return false
+	let src=b.as_slice().take(as_u32(j))
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var t=IntlTables(script_keys: 0, script_values: 0, scripts: 0, region_keys: 0, region_values: 0, regions: 0, lang_keys: 0, lang_values: 0, langs: 0, parent_keys: 0, parent_end: 0, parent_values: 0, parents: 0)
+	return intl_tables(src:, index: index.as_slice(), edit t:)
+
+@export_abi
+pub fn test_intl_table_shapes() -> bool:
+	facets no_gc, fuel
+	let likely: Slice[u8]=b"\x00\x00\x00\x00\x00\x00en\x00LatnUS\x00"
+	let parent: Slice[u8]=b"\x00\x00"
+	if not intl_test_tables(likely:, parent:): return false
+	if intl_test_tables(likely: b"\x01a\x00\x00\x00\x00\x00en\x00LatnUS\x00", parent:): return false
+	if intl_test_tables(likely: b"\x00\x00\x00\x00\x01a\x00en\x00LatnUS\x00", parent:): return false
+	if intl_test_tables(likely:, parent: b"\x03\x01\x00x\x0cen\x00\x01LatX\x01US\x00"): return false
+	if intl_test_tables(likely:, parent: b"\x04\x02\x00\x01\x00\x18en\x00\x00Latn\x01US\x00en\x00\x00Latn\x01US\x00"): return false
+	return true

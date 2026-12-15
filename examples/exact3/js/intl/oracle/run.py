@@ -162,7 +162,7 @@ def pack():
     Path('oracle/pack/vectors.txt').write_text(vectors)
     evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
-    replay('format',joined(FILES),vectors)
+    replay('format',joined(FILES),vectors+Path('oracle/boundaries.lsrk').read_text())
 
 def joined(names):
     code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
