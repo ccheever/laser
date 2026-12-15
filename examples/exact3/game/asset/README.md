@@ -48,6 +48,7 @@ enum, panic text, borrowed slices, constant declarations and trait signatures.
 
 Run from this directory. Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`
 and `CARGO_TARGET_DIR` to the pinned tools and writable build directories.
+Use the pinned toolchain and put `kmutate` on PATH for the full run.
 Set `RUST_TREE` to the root of the pinned Exact3 checkout for the full
 and timing runs. The first output line names a fresh scratch directory.
 
@@ -60,6 +61,9 @@ and timing runs. The first output line names a fresh scratch directory.
 The first command builds the native K library and example exports without
 consulting the Rust checkout. The fixture bytes are in `example_inputs.lsrk`.
 The full run generates independent Rust answers and uses both targets.
+`oracle/artifacts.py` gets the library paths from Cargo's JSON messages.
+The matrix replay compares NaNs by class. It compares all other floating
+point results by their bit patterns, including the sign of zero.
 The main check writes `evidence.json` in its scratch directory after all
 gates succeed. The [saved run](evidence.json) is a snapshot. Running the
 check leaves tracked files unchanged. [coverage.csv](coverage.csv) uses
@@ -85,14 +89,16 @@ native run. The separate cross-build corpus is smaller. See
 * `oracle/mutate.py` runs each substitution in isolation on the corresponding
   tests and their transitive function dependencies. Only an ordinary false
   result in all three arms counts as a kill.
-* Run `bash oracle/campaign.sh` for a separate mutation sweep. Optionally
-  pass file names such as `animation.lsrk`. The script invokes `kmutate`
-  with its default seed and limit, writing TSVs to a new scratch directory.
-  `oracle/fault.py` joins the copy, selects the relevant committed packets
-  and their callees and checks the result of `laser run`. This sweep counts
-  a nonzero exit as a refusal. The script continues across files and
-  retains a failing exit status if any mutation survives, including the
-  [equivalent programs](mutation-survivors.tsv).
+* The full check runs `oracle/campaign.sh` with seed 1 and a maximum
+  of 40 changes per file. For a focused rerun use
+  `bash oracle/campaign.sh record.lsrk catalogue.lsrk`. Each invocation
+  of `oracle/fault.py` joins the copy and runs its committed packets.
+  `oracle/results.py` regenerates `mutation-results.tsv` from the raw
+  TSVs in scratch. Every survivor must match one
+  [explanation](mutation-survivors.tsv) by file, line and edit. A stale
+  explanation, timeout or failed baseline also fails the check. Evidence
+  includes the table digest and counts. The [saved table](oracle/mutation-results.tsv)
+  is a snapshot of the last full run.
 * `oracle/adapter/run.sh` makes a scratch copy, checks the asset test tree and
   clips tree against the pin and replaces asset implementations. The owner
   unit tests and sound doctest come from the pin. The separate native FFI
@@ -147,7 +153,11 @@ links K into a procedural macro to emit declaration constants. Rust
 resolves type aliases at constant evaluation.
 
 The scratch build scopes `RUSTC_BOOTSTRAP=exact_game_asset` to the adapter
-build for the unstable `const_eval_select` intrinsic on the pinned compiler.
+build for `const_eval_select` and `cfg(overflow_checks)` on the pinned
+compiler. The 16 `pub const fn` definitions in lib.rs and model_picture.rs
+retain their Rust constant bodies. The path-handle macro expands one
+definition three times. The two const methods on `Refused` also keep
+their constant bodies. Constant hashing uses Rust's `fnv1a`.
 A Rust constant expression cannot call an external function. The constant
 arm preserves those expressions, including const handle constructors and
 mip sizes. The runtime arm calls K. No feature gate is used in the stock
@@ -156,9 +166,9 @@ facade depends on compiler internals and targets a little-endian native host.
 
 ## Line accounting
 
-The library contains 2,495 lines of K plus 100 lines for the example and
-its literal inputs. Scaffolding excluded from the port consists of 941
-Rust, 1,121 K, 424 Python, 27 JavaScript, 15 shell and 13 C lines in the
-top level of `oracle/`, 2,101 Rust, 85 Python and 52 shell lines under
-`oracle/adapter/`, and the 60-line check script. These are physical lines. Generated sources,
+The library contains 2,521 lines of K plus 100 lines for the example and
+its literal inputs. Scaffolding excluded from the port consists of 1,100
+Rust, 1,209 K, 518 Python, 27 JavaScript, 20 shell and 13 C lines in the
+top level of `oracle/`, 2,335 Rust, 85 Python and 44 shell lines under
+`oracle/adapter/`, and the 70-line check script. These are physical lines. Generated sources,
 dependency copies, test logs and the saved timing samples are excluded.

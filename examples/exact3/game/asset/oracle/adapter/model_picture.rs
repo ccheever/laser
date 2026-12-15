@@ -1,6 +1,6 @@
 use crate::{k, result};
 fn check_size(enc: Encoding, side: u32, chain: bool) {
-    if cfg!(debug_assertions) {
+    if cfg!(overflow_checks) {
         match k::ga_mip_overflow(enc as _, side, chain).unwrap() {
             0 => (),
             1 => panic!("attempt to multiply with overflow"),
