@@ -60,8 +60,8 @@ done
 This native check joins the implementation, loads the committed vectors
 and uses a C driver to call K. The full check also runs three-arm replay
 and requires the fixed negative tests to compile and fail as expected.
-[The fault ledger](oracle/faults.tsv) maps each initial survivor to a
-test or to [the equivalence notes](mutation-survivors.tsv).
+[The first ledger](oracle/faults.tsv) and [the audit ledger](oracle/audit-faults.tsv)
+map each initial survivor to a test or to [the equivalence notes](mutation-survivors.tsv).
 
 ## Interface and ownership
 

@@ -134,3 +134,16 @@ check's generator and the same engine. All 63 passed on three arms with
 the same command and counts recorded in the evidence. The native driver
 passed all 440 cases and rejected the changed comparison on reseeding.
 No implementation or binding changed after the clean run.
+
+## Independent mutation results
+
+The audit campaign used kmutate seed 1, 40 changes for each of the 14
+local K implementation files, with the native driver in each copy.
+Tests were added during the campaign. Of 560 changes, 545 were refused
+immediately, 15 survived and none timed out. I reapplied all 15 edits
+to the final 440-case driver. Nine more were refused. The resulting
+554 refusals include the one-past-end pixel read caught by a checked
+access. The other six preserve the result. The [audit ledger](oracle/audit-faults.tsv)
+maps the 15 edits to their tests or [equivalence explanations](mutation-survivors.tsv).
+The equality edit on shapes.lsrk line 137 listed for the earlier campaign
+differs from the unconditional assignment rejected in this one.
