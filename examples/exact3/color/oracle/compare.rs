@@ -28,6 +28,8 @@ fn main() {
     check_hue();
     check_named();
     check_text();
+    check_math();
+    check_conversions();
 }
 
 fn check_named() {
@@ -189,4 +191,61 @@ fn check_text(){
         compare_text(&format!("color(xyz {} {} {})",v[0],v[1],v[2]));
     }
     println!("Matched {} fixtures, 12 profiles, 18 space names, 10000 mutations and 2048 decimal triples",fixtures.len());
+}
+
+fn kt([x,y,z]: [f64;3])->k::ColorTriple {k::ColorTriple{x,y,z}}
+fn value(t:k::ColorTriple)->[u64;3] {triple([t.x,t.y,t.z])}
+fn kp(p:Rgba8)->k::ColorPixel { k::ColorPixel{rgb:u32::from_be_bytes([0,p.r,p.g,p.b]),alpha:p.a}}
+fn check_pixel(got:k::ColorPixel,want:Rgba8){
+    assert_eq!(((got.rgb>>16) as u8,(got.rgb>>8) as u8,got.rgb as u8,bits(got.alpha)),pixel(want));
+}
+fn check_math(){
+    let mut seed=0xc010_0102;
+    let powers = [2.4,1./2.4,563./256.,256./563.,1.8,1./1.8,1./0.45,0.45,2610./16384.,16384./2610.,2523./32.,32./2523.];
+    for i in 0..30000 {
+        let mut v=f64::from_bits(draw(&mut seed));
+        if i%3==0 {v=(draw(&mut seed) as i64) as f64/1e16;}
+        let w=f64::from_bits(draw(&mut seed));
+        let p=powers[i%powers.len()];
+        let probe=k::color_math_probe(v,w,p).unwrap();
+        assert_eq!(value(probe),triple([libm::cbrt(v),libm::pow(v,p),libm::atan2(v,w)]),"{v:?} {w:?} {p:?}");
+        let trig=k::color_angle_probe(v).unwrap();
+        assert_eq!(value(trig),triple([libm::cos(v),libm::sin(v),0.]),"angle {v:?}");
+    }
+    println!("Matched 30000 libm probes");
+}
+
+fn check_conversions(){
+    let mut seed=0x10cc;
+    let edges=[0.,-0.,1.,-1.,0.5,17./255.,0.04045,0.0031308,1./512.,16./512.,0.018053968510807,0.018053968510807*4.5,0.75,1e-6,180.,360.,f64::MIN_POSITIVE,f64::from_bits(1),f64::MAX,f64::INFINITY,f64::NEG_INFINITY,f64::NAN];
+    for i in 0..2048 {
+        let v=std::array::from_fn(|j|if i<edges.len()*3 {
+            let e=edges[(i/3+j)%edges.len()];
+            match i%3 {0=>e,1=>e.next_up(),_=>e.next_down()}
+        }else if i%4==0 {f64::from_bits(draw(&mut seed))}else{(draw(&mut seed) as i64) as f64 / 4e18});
+        let alpha=(draw(&mut seed)>>32) as f64/u32::MAX as f64;
+        assert_eq!(bits(k::color_srgb_to_linear(v[0]).unwrap()),bits(srgb_to_linear(v[0])));
+        assert_eq!(bits(k::color_linear_to_srgb(v[0]).unwrap()),bits(linear_to_srgb(v[0])));
+        assert_eq!(value(k::color_linear_to_oklab(&kt(v)).unwrap()),triple(linear_to_oklab(v)));
+        let rgb=Rgba8{r:i as u8,g:(i>>2) as u8,b:(i>>3) as u8,a:alpha};
+        check_pixel(k::color_srgb8_to_p3(kp(rgb)).unwrap(),srgb8_to_p3(rgb));
+        check_pixel(k::color_p3_8_to_srgb(kp(rgb)).unwrap(),p3_8_to_srgb(rgb));
+        for space in SPACES {
+            let w=Wide::new(space,v,alpha);
+            let a=k::color_new(space as u32,&kt(v),alpha).unwrap();
+            assert_eq!(a.missing,0);
+            assert_eq!(value(k::color_linear_srgb(&a).unwrap()),triple(w.linear_srgb()),"{w:?}");
+            assert_eq!(k::color_in_srgb(&a).unwrap(),w.in_srgb());
+            check_pixel(k::color_srgb8(&a).unwrap(),w.srgb8());
+            check_pixel(k::color_display_p3_8(&a).unwrap(),w.display_p3_8());
+            let back=k::color_rec2100_from_linear_srgb(space as u32,&kt(v)).unwrap();
+            assert_eq!((back.valid!=0).then(||triple([back.x,back.y,back.z])),rec2100_from_linear_srgb(space,v).map(triple),"{space:?} {v:?}");
+        }
+        for space in MIX {
+            let id=space.own() as u32;
+            assert_eq!(value(k::color_to_linear_srgb(id,&kt(v)).unwrap()),triple(space.to_linear_srgb(v)));
+            assert_eq!(value(k::color_from_linear_srgb(id,&kt(v)).unwrap()),triple(space.from_linear_srgb(v)),"{space:?} {v:?}");
+        }
+    }
+    println!("Matched 2048 triples across 18 spaces and 15 interpolation spaces");
 }
