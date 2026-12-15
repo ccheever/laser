@@ -634,3 +634,26 @@ from the unchanged layout/unit snapshot. The compiler repro is in
 on LLVM 22 also needs the replacement. Use oracle/run.py's source
 from the API root. The unit owner should publish the equivalent fix
 so all consumers can take an unchanged snapshot again.
+
+## Update 4 at 0b618a2e6
+
+### Graph, lists and txn
+
+The root compiler pin now matches 9d7587d8 and the integrated crates.
+Use the same production order and record layouts. The root check
+exports BASE_SNAPSHOTS to detached copies when the checkout supplies
+the published snapshots. Preserve the existing requests to text and
+tree for their own snapshot 006 refreshes.
+
+Use the 132-word cache, grow and reindex the flags and column
+directories, and recycle an item handle only after the final queued
+release. Never recycle fragment IDs through the item directory.
+Keep the strict writer assertions separate from the release adapter
+and apply the wide replacement's hold events before a bounds panic.
+The formatter's new width reservation is accepted.
+
+Keep the transaction's 16-word journal rows and previous index root.
+A private draft must acquire holds before publishing its undo cursor.
+Keep key projections sorted and the two-word dirty and root entries
+intact. The live solver, leaf clone and rollback loans still need the
+same job provider. No shared type changes requested or needed.
