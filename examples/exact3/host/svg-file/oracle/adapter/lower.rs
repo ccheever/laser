@@ -293,8 +293,8 @@ pub fn parse(s: &[u8]) -> Result<Document, Error> {
         match ffi::svg_parse(s, &mut data, &mut rows, &mut ops, &mut meta).unwrap() {
             0 => break,
             1 => {
-                rows.resize(rows.len() * 2, 0);
-                ops.resize(ops.len() * 2, 0);
+                rows.resize(crate::next_capacity(rows.len())?, 0);
+                ops.resize(crate::next_capacity(ops.len())?, 0);
             }
             _ => return Err(Error::at(meta[3] as usize, text(&data, 0, meta[4]))),
         }

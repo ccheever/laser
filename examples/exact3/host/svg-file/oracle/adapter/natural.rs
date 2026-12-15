@@ -45,7 +45,7 @@ pub fn natural(s: &[u8]) -> Option<Natural> {
     loop {
         match ffi::svg_natural(s, &mut data, &mut rows, &mut dst).unwrap() {
             0 => return Some(Natural::unpack(dst)),
-            1 => rows.resize(rows.len() * 2, 0),
+            1 => rows.resize(crate::next_capacity(rows.len()).ok()?, 0),
             _ => return None,
         }
     }

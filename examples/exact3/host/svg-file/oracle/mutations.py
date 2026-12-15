@@ -3,6 +3,11 @@ import re
 
 # Function, edit and the test that must fail. All cases also run unedited.
 seeds = [
+    ("svg_read", "b<a", "b<=a", "size_spans"),
+    ("svg_read", "d<c", "d<=c", "size_spans"),
+    ("svg_read", "seen==SVG_NONE", "false", "size_spans"),
+    ("svg_view_box", "s.tail(a))\n\t\tif val.status==0:", "s.tail(a))\n\t\tif true:", "size_spans"),
+    ("svg_diagnostic_len", "len>as_u64", "len>=as_u64", "xml_diagnostic_length"),
     ("svg_selector", "(score&254)>=128", "(score&254)>128", "css_26"),
     ("svg_selector", "(score&254)>=128", "(score&254)>=126", "css_25"),
     ("svg_selector", "c!=95 and ", "", "css_27"),

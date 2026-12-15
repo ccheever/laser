@@ -624,3 +624,27 @@ pub fn test_svg_size_pairs() -> bool:
 	if svg_read_attr(name: b"width",raw: b"2",prior: c,edit dst: dst.as_mut_slice())!=7: return false
 	if svg_read_attr(name: b"viewBox",raw: b"0 0 30 40",prior: c,edit dst: dst.as_mut_slice())!=7: return false
 	return dst[0]==6 and dst[5]==1092616192 and dst[6]==1101004800
+
+@export_abi
+pub fn test_svg_size_spans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	// Empty fields are valid. A span that splits a valid scalar is not.
+	if not svg_read(s: b"",data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[3]=5
+	if not svg_read(s: b"width",data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[5]=1
+	if svg_read(s: b"width",data: b"\xc2\xa0",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[3]=1
+	if svg_read(s: b"\xc2\xa0",data: b"1",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return svg_view_box(s: b"0 0 10 20 bad",edit dst: dst.as_mut_slice()) and dst[6]==1101004800
+
+@export_abi
+pub fn test_svg_xml_diagnostic_length() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if svg_diagnostic_len(len: 4294967294,edit dst: dst.as_mut_slice())!=4294967294: return false
+	if svg_diagnostic_len(len: 4294967295,edit dst: dst.as_mut_slice())!=4294967295: return false
+	let n=svg_diagnostic_len(len: 4294967296,edit dst: dst.as_mut_slice())
+	return svg_eq(s: dst.as_slice().take(as_u32(n)),t: b"SVG diagnostic exceeds the u32 buffer range")
