@@ -12,12 +12,12 @@
       "$LASER build $TMPDIR/websplit.lsrk --release --lean --target=wasm32 -o $TMPDIR/websplit.wasm"
     ],
     "native64": {
-      "approved": 605,
-      "residual": 409
+      "approved": 822,
+      "residual": 771
     },
     "wasm32": {
-      "approved": 605,
-      "residual": 409
+      "approved": 822,
+      "residual": 771
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -26,7 +26,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/websplit.wasm"
     ],
-    "passed": 8,
+    "passed": 112,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

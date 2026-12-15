@@ -56,7 +56,9 @@ def harvest():
     assert rows==path.read_text()
 
 def replay(src):
+    import replay as fixtures
     tests='\n'.join(p.read_text() for p in sorted(Path('oracle').glob('*.lsrk')))
+    tests+=''.join(fixtures.cases())
     for i,row in enumerate(Path('oracle/runtime.tsv').read_text().splitlines()):
         present,library,expected=row.split('\t')
         n=len(expected.encode())

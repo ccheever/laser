@@ -17,3 +17,22 @@ batch was slower. K includes zeroing the output and rechecking UTF-8 on
 conversion to String. Peak process RSS was 1,998,848 bytes. The host was
 under heavy load and even the Rust batches differed by over 60 times.
 This does not support a performance claim.
+
+## Selector and common declarations
+
+[observed] The pinned reference passed 16 data_split tests. The first
+partial adapter passed 13 and failed routed_data_apps_share_authenticated_modules,
+the_views_check_refuses_views_left_in_the_runtime and
+shop_splits_into_authenticated_modules with "index.html has no boot that
+opens the runtime". Rust boot vectors 85–87 all returned false on all
+three K builds (109 passed). The writer omitted the closing parenthesis
+of the first import. Keep the three regression vectors.
+
+[observed] The current loader sample has 14 slower K batches and joint
+peak RSS of 2,621,440 bytes. The preceding sample was from an earlier pin.
+This is a writer baseline only. The larger algorithms operate on immutable
+semantic facts supplied by Rust. Caller storage for the library is four
+u32 words per interned name, one output buffer and two words per module
+plus one end offset. Lean rejected the combined candidate walk. Separate
+read-set, pruning and intersection helpers passed. Ordinary named spans
+and the existing snapshot suffice. No additional language change proposed.
