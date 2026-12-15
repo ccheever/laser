@@ -265,3 +265,18 @@ record PcBatches:
 	rows: u32
 	count: u32
 	work: u64
+
+// StepError. Static field labels are indices into the caller's label
+// table. EntityKey is index in the high word and generation in the low.
+// For a squeeze, low and high are followed by the respective sources.
+record PcStepError:
+	tag: u32
+	field: u32
+	bound: u32
+	value_bits: u64
+	low: u64
+	high: u64
+	left_source: u64
+	right_source: u64
+	required: u64
+	limit: u64

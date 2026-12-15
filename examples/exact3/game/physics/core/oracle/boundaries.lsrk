@@ -1,6 +1,10 @@
 // Misuse of a packed ABI and private cursor states cannot be expressed
 // via the public Rust types. Exercise those paths directly.
 pub fn test_extra_admission() -> bool:
+	let ok=pc_capacity_error(field: 0, required: 5, limit: 5)
+	let full=pc_capacity_error(field: 42, required: 6, limit: 5)
+	if ok.tag!=0 or full.tag!=7 or full.required!=6 or full.limit!=5 or full.field!=42: return false
+	if f32_to_bits(pc_max_hz(0x41c00000))!=0x41c00000: return false
 	var a: FixedArray[u32, 28]=fixed_new()
 	var b: FixedArray[u32, 16]=fixed_new()
 	return pc_settings(op: 25, src: a.as_slice(), edit dst: b.as_mut_slice())==255

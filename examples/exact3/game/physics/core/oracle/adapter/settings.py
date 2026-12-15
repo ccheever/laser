@@ -65,10 +65,53 @@ def replace(code,marker,body,start=0):
         end+=1
     return code[:at+1]+body+code[end-1:]
 def overlay(code):
-    code=code.replace("if required > limit {","if !crate::ffi::pc_capacity(required,limit).unwrap() {")
+    code=limits_codec(code)
+    code=replace(code,'pub fn max_hz(', 'crate::ffi::pc_max_hz(self.max_hz_bits).unwrap()')
+    code=replace(code,'pub fn capacity(', """
+        let r=crate::ffi::pc_capacity_error(0,required,limit.into()).unwrap();
+        match r.tag {
+            0=>Ok(()),
+            7=>Err(StepError::Capacity{field:[field][r.field as usize],required:r.required,limit:r.limit}),
+            _=>unreachable!()
+        }""")
     code=replace(code,'fn default(',unpack(limits,20,''))
     code=replace(code,'fn sized(',unpack(limits,21,'bodies,contacts,swept'))
     code=replace(code,'fn validate(',validate(23,pack(limits,'self')))
     at=code.index('impl Default for PhysicsConfig')
     code=replace(code,'fn default(',unpack(config,22,''),at)
     return replace(code,'fn validate(',validate(24,pack(limits,'limits')+','+pack(config,'self')),at)
+
+def limits_codec(code):
+    """Project a fixed row through K, leaving schema reflection to game/data."""
+    begin=code.index('#[repr(C)]',code.index('pub fn capacity('))
+    end=code.index('impl Default for Limits')
+    metadata=code[begin:end].replace('struct Limits','struct PcLimitsMetadata')
+    public=code[begin:end].replace(', Data)]',')]')
+    public=public.replace('#[data(name = "exact.physics.limits")]','')
+    values=pack(limits,'self')
+    fields=','.join(f'{field}:f[{i}] as u32' for i,field in enumerate(limits))
+    codec="""
+use exact_game_data::{DecodeError,Writer,Reader,Shape,About,SavedField,Named};
+impl Named for Limits { const NAME: &'static str=PcLimitsMetadata::NAME; }
+impl SavedField for Limits { const INLINE:bool=true; }
+impl Data for Limits {
+    fn shape()->Shape{PcLimitsMetadata::shape()}
+    fn about()->About{PcLimitsMetadata::about()}
+    fn encode(&self,w:&mut Writer){
+        let mut bytes=[0;64];
+        let n=crate::ffi::pc_row_encode(17,&[%s].map(u64::from),&mut bytes).unwrap();
+        assert_eq!(n,64);
+        w.raw(&bytes);
+    }
+    fn decode(reader:&mut Reader)->Result<Self,DecodeError>{
+        let base=reader.position();
+        let mut f=[0;16];
+        let r=crate::ffi::pc_row_decode(17,reader.rest(),&mut f).unwrap();
+        reader.take(r.pos as usize)?;
+        if r.code==1{return Err(DecodeError::End{at:base+r.at as usize})}
+        assert_eq!(r.code,0);
+        Ok(Self{%s})
+    }
+}
+"""%(values,fields)
+    return code[:begin]+metadata+public+codec+code[end:]
