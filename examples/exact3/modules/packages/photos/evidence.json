@@ -9,13 +9,21 @@
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "approved": 7,
-    "residual": 4
+    "approved": 221,
+    "residual": 102
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -p exact-pkg-photos -q --example vectors",
       "$LASER test replay.lsrk --json",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "node wasm.js",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
     "arms": [
@@ -23,9 +31,32 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 49,
+    "passed": 111,
     "refused": {
-      "return kind": 1
+      "return kind": 1,
+      "@exact/photos": 1,
+      "if q[0]!=0: return 2": 1,
+      "size>limit": 1,
+      "kind==2 and not videos": 1,
+      "size==0": 1,
+      "b\"pickMedia\"": 1
+    },
+    "wasm_passed": 111
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-pkg-photos",
+      "cargo test --offline --locked -p exact-module-registry"
+    ],
+    "package": {
+      "name": "exact-pkg-photos",
+      "passed": 8,
+      "ignored": 0
+    },
+    "dependent": {
+      "name": "exact-module-registry",
+      "passed": 41,
+      "ignored": 23
     }
   }
 }

@@ -27,3 +27,18 @@ pub fn ph_validate_android_media_uri(uri: Slice[u8]) -> u32:
 		return 0
 	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
 	return kind
+
+// The load set is independent of the pick queue. Destruction takes
+// precedence over URI validation and releases every live id.
+@export_abi
+pub fn ph_load(edit q: Slice[u64], op: u32, id: u64, given: bool, uri: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if q.len<2: return 4
+	if op==4: q[0]=1
+	if op==1:
+		if q[0]!=0: return 2
+		if given and ph_validate_android_media_uri(uri)==0: return 3
+	let v=ph_queue(edit q: q.tail_mut(1), op:, id:, action: 1)
+	if v==18446744073709551615: return 4
+	if op==1: return 0
+	return v

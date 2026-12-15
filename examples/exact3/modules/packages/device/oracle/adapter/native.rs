@@ -1,0 +1,303 @@
+use crate::kernel::*;
+
+use crate::{
+    read_host_device_info, ConnectionKind, DeviceMonitorSession, NetworkSnapshot, StaticDeviceInfo,
+    PACKAGE_ID,
+};
+use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId};
+use exact_module_door::streams::HostClockMode;
+use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
+use serde_json::{json, Value as Json};
+use std::collections::BTreeMap;
+
+pub trait DeviceEdge: Send {
+    fn read_info(&self) -> StaticDeviceInfo;
+    fn push_network(&mut self, now_ms: u64, snapshot: NetworkSnapshot);
+
+    fn settled_network(&self, now_ms: u64) -> Option<NetworkSnapshot>;
+    fn poll_network_change(&mut self, now_ms: u64) -> Option<NetworkSnapshot>;
+    fn destroy(&mut self);
+    fn is_destroyed(&self) -> bool;
+}
+
+pub struct RealDeviceEdge(DeviceMonitorSession);
+impl RealDeviceEdge {
+    pub fn new(mode: HostClockMode, start: u64) -> Self {
+        Self(DeviceMonitorSession::new(mode, start))
+    }
+}
+impl DeviceEdge for RealDeviceEdge {
+    fn read_info(&self) -> StaticDeviceInfo {
+        read_host_device_info()
+    }
+    fn push_network(&mut self, t: u64, v: NetworkSnapshot) {
+        self.0.push_network(t, v)
+    }
+    fn settled_network(&self, t: u64) -> Option<NetworkSnapshot> {
+        self.0.settled_network(t)
+    }
+    fn poll_network_change(&mut self, t: u64) -> Option<NetworkSnapshot> {
+        self.0.poll_network_clock(t)
+    }
+    fn destroy(&mut self) {
+        self.0.destroy()
+    }
+    fn is_destroyed(&self) -> bool {
+        self.0.is_destroyed()
+    }
+}
+#[derive(Clone, Debug, PartialEq)]
+pub enum HostReply {
+    Done(Json),
+    Pending { request_id: u64 },
+}
+type Reply = Result<Json, DoorError>;
+type Wakes = Vec<(u64, LeaseId)>;
+pub fn network_state_json(v: &NetworkSnapshot) -> Json {
+    let mut dst = [0; 128];
+    let n = dev_network_state_json(
+        v.connection as u32,
+        v.is_internet_reachable.map_or(0, |x| 1 + x as u32),
+        v.save_data,
+        &mut dst,
+    )
+    .unwrap();
+    serde_json::from_slice(&dst[..n as usize]).unwrap()
+}
+pub fn device_info_json(v: &StaticDeviceInfo) -> Json {
+    let [os, arch] = [&v.os, &v.arch].map(|x| serde_json::to_vec(x).unwrap());
+    let mut dst = vec![0; 128 + os.len() + arch.len()];
+    let n = dev_device_info_json(&os, &arch, v.logical_cpus as u64, &mut dst).unwrap();
+    serde_json::from_slice(&dst[..n as usize]).unwrap()
+}
+pub struct DeviceNativeHost<E: DeviceEdge = RealDeviceEdge> {
+    edge: E,
+    clock: [u64; 2],
+    queued: Vec<u64>,
+    waiting: Vec<u64>,
+    events: Vec<Json>,
+    slots: Vec<u64>,
+    replies: Vec<Option<Reply>>,
+}
+impl DeviceNativeHost<RealDeviceEdge> {
+    pub fn new_real(mode: HostClockMode, start: u64) -> Self {
+        Self::new(RealDeviceEdge::new(mode, start), start)
+    }
+}
+impl<E: DeviceEdge> DeviceNativeHost<E> {
+    pub fn new(edge: E, now: u64) -> Self {
+        Self {
+            edge,
+            clock: [now, 0],
+            queued: vec![0; 9],
+            waiting: vec![0; 9],
+            events: vec![],
+            slots: vec![0; 9],
+            replies: vec![],
+        }
+    }
+    pub fn advance_clock(&mut self, t: u64) {
+        dev_event(&mut self.clock, 0, t).unwrap();
+        if let Some(v) = self.edge.poll_network_change(self.clock[0]) {
+            self.events.push(network_state_json(&v));
+            dev_event(&mut self.clock, 1, 0).unwrap();
+        }
+    }
+    pub fn observe_network(&mut self, t: u64, v: NetworkSnapshot) {
+        dev_event(&mut self.clock, 0, t).unwrap();
+        self.edge.push_network(self.clock[0], v)
+    }
+    pub fn emitted_network_changes(&self) -> &[Json] {
+        &self.events[..self.clock[1] as usize]
+    }
+    pub fn is_destroyed(&self) -> bool {
+        self.edge.is_destroyed()
+    }
+    pub fn awaiting_count(&self) -> usize {
+        self.waiting[0] as usize
+    }
+    pub fn take_reply(&mut self, id: u64) -> Option<Reply> {
+        let n = dev_publish(&mut self.slots, id, 0, true).unwrap();
+        if n == 0 {
+            None
+        } else {
+            self.replies[n as usize - 1].take()
+        }
+    }
+    fn route(&mut self, id: u64, action: u64, event: u32) -> u64 {
+        loop {
+            let a = dev_route(&mut self.queued, &mut self.waiting, id, action, event).unwrap();
+            if a != 4 {
+                return a;
+            }
+            self.queued.resize(self.queued.len() * 2, 0);
+            self.waiting.resize(self.waiting.len() * 2, 0);
+        }
+    }
+    pub fn get_info(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+    ) -> Result<HostReply, DoorError> {
+        self.call(d, c, owner, "getInfo", 1)
+    }
+    pub fn get_network(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+    ) -> Result<HostReply, DoorError> {
+        self.call(d, c, owner, "getNetwork", 2)
+    }
+    fn call(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        owner: u64,
+        name: &str,
+        action: u64,
+    ) -> Result<HostReply, DoorError> {
+        let (ctx, a) = d.admit_call(
+            c,
+            PACKAGE_ID,
+            name,
+            &BTreeMap::new(),
+            owner,
+            CallOrigin::App,
+            false,
+            true,
+            false,
+            None,
+            None,
+        )?;
+        let id = ctx.request_id;
+        let op = self.route(id, action, (!matches!(a, Admission::Queued(_))) as u32);
+        let Some(v) = self.poll(id, op) else {
+            return Ok(HostReply::Pending { request_id: id });
+        };
+        let (r, w) = deliver(d, c, id, v);
+        let resumed = self.resume(d, c, w);
+        for (request, result) in resumed {
+            let next = self.replies.len() as u64 + 1;
+            loop {
+                let slot = dev_publish(&mut self.slots, request, next, false).unwrap();
+                if slot == u64::MAX {
+                    self.slots.resize(self.slots.len() * 2, 0);
+                    continue;
+                }
+                if slot == next {
+                    self.replies.push(None)
+                }
+                self.replies[slot as usize - 1] = Some(result);
+                break;
+            }
+        }
+        r.map(HostReply::Done)
+    }
+    fn poll(&mut self, id: u64, op: u64) -> Option<Json> {
+        match op {
+            0 => None,
+            1 => Some(device_info_json(&self.edge.read_info())),
+            2 => match self.edge.settled_network(self.clock[0]) {
+                Some(v) => Some(network_state_json(&v)),
+                None => {
+                    self.route(id, 2, 3);
+                    None
+                }
+            },
+            _ => unreachable!(),
+        }
+    }
+    pub fn settle_pending(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+    ) -> Vec<(u64, Reply)> {
+        let mut answers = vec![];
+        if let Some(v) = self.edge.settled_network(self.clock[0]) {
+            let mut ids = std::mem::replace(&mut self.waiting, vec![0; 9]);
+            while ids[0] > 0 {
+                let id = dev_queue(&mut ids, 3, 0, 0).unwrap();
+                dev_queue(&mut ids, 2, id, 0).unwrap();
+                let (r, w) = deliver(d, c, id, network_state_json(&v));
+                answers.push((id, r));
+                answers.extend(self.resume(d, c, w));
+            }
+        }
+        answers
+    }
+    pub fn resume(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+        w: Wakes,
+    ) -> Vec<(u64, Reply)> {
+        let mut answers = vec![];
+        let mut ready = Grants(vec![0; 10]);
+        ready.extend(w);
+        while let Some((id, _)) = ready.next() {
+            let action = self.route(id, 0, 2);
+            if let Some(v) = self.poll(id, action) {
+                let (r, w) = deliver(d, c, id, v);
+                answers.push((id, r));
+                ready.extend(w)
+            }
+        }
+        answers
+    }
+    pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
+        self.route(0, 0, 4);
+        dev_queue(&mut self.slots, 4, 0, 0).unwrap();
+        self.replies.clear();
+        self.edge.destroy();
+        d.destroy(c);
+    }
+    pub fn run_canonical_scenario(
+        &mut self,
+        d: &mut ModuleDoor,
+        c: &mut HostCoordinatorRegistry,
+    ) -> Result<(Json, Json), DoorError> {
+        let owner = dev_scenario(0).unwrap();
+        let a = self.get_info(d, c, owner)?;
+        self.observe_network(
+            dev_scenario(1).unwrap(),
+            crate::unpack(dev_scenario(3).unwrap()),
+        );
+        self.advance_clock(dev_scenario(2).unwrap());
+        let b = self.get_network(d, c, owner)?;
+        self.destroy(d, c);
+        match (a, b) {
+            (HostReply::Done(x), HostReply::Done(y)) => Ok((x, y)),
+            other => Err(DoorError::Custom {
+                code: "PENDING".into(),
+                message: format!("canonical scenario left a call pending: {other:?}"),
+            }),
+        }
+    }
+}
+fn deliver(
+    d: &mut ModuleDoor,
+    c: &mut HostCoordinatorRegistry,
+    id: u64,
+    v: Json,
+) -> (Reply, Wakes) {
+    let (r, w) = d.deliver_reply_waking(c, id, &Ok(v.clone()));
+    (r.map(|()| v), w)
+}
+
+// Rust lends the incoming grants. K owns the order and removal of each grant.
+struct Grants(Vec<u64>);
+impl Grants {
+    fn extend(&mut self, w: Vec<(u64, LeaseId)>) {
+        for (id, lease) in w {
+            while dev_wakes(&mut self.0, true, id, lease.0).unwrap() == 1 {
+                self.0.resize(4 + 2 * self.0.len(), 0)
+            }
+        }
+    }
+    fn next(&mut self) -> Option<(u64, LeaseId)> {
+        let i = dev_wakes(&mut self.0, false, 0, 0).unwrap() as usize;
+        (i != 0).then(|| (self.0[i], LeaseId(self.0[i + 1])))
+    }
+}

@@ -1,0 +1,271 @@
+pub fn test_schema() -> bool:
+	var dst: FixedArray[u8, 3696]=fixed_new()
+	if dev_schema(edit dst: dst.as_mut_slice())!=3696: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"package_id\":\"@exact/device\",\"kind\":\"first-party\",\"version\":\"0.1.0\",\"doc\":\"Reactive 7-platform device, OS, battery, and network state.\",\"allowed_profiles\":[],\"coordinators\":[],\"shapes\":[{\"name\":\"DeviceInfo\",\"fields\":[{\"name\":\"os\",\"type\":{\"kind\":\"string\",\"max_bytes\":32},\"optional\":false,\"doc\":\"Operating system name.\"},{\"name\":\"arch\",\"type\":{\"kind\":\"string\",\"max_bytes\":32},\"optional\":false,\"doc\":\"CPU architecture.\"},{\"name\":\"logicalCpus\",\"type\":{\"kind\":\"int\",\"min\":1,\"max\":null},\"optional\":false,\"doc\":\"Available logical CPU count.\"}],\"doc\":\"Static device hardware/OS metadata.\"},{\"name\":\"NetworkState\",\"fields\":[{\"name\":\"connection\",\"type\":{\"kind\":\"named\",\"name\":\"ConnectionKind\"},\"optional\":false,\"doc\":\"Active interface type.\"},{\"name\":\"isInternetReachable\",\"type\":{\"kind\":\"option\",\"inner\":{\"kind\":\"bool\"}},\"optional\":true,\"doc\":\"Reachability probe state.\"},{\"name\":\"saveData\",\"type\":{\"kind\":\"bool\"},\"optional\":false,\"doc\":\"Low-data / metered constraint.\"}],\"doc\":\"Current network state.\"}],\"enums\":[{\"name\":\"ConnectionKind\",\"members\":[\"unknown\",\"none\",\"wifi\",\"cellular\",\"ethernet\"],\"doc\":\"Network transport category.\"}],\"slices\":[{\"name\":\"core\",\"link_unit\":\"exact_device_core\",\"shared_rust_core\":\"exact_pkg_device\",\"host_services\":[],\"grants\":[],\"contributions\":[{\"kind\":\"android-permission\",\"name\":\"android.permission.ACCESS_NETWORK_STATE\"}],\"required_config_keys\":[],\"doc\":\"Device info, battery, and network monitor.\"}],\"providers\":[{\"name\":\"default\",\"default_for_targets\":[\"ios\",\"macos\",\"tvos\",\"android\",\"web\",\"linux\",\"windows\"],\"targets\":[{\"target\":\"ios\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_ios\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"macos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_macos\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"tvos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_tvos\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"android\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_android\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"web\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_web\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"linux\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_linux\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"windows\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"device_windows\",\"predicates\":[],\"receipt_class\":\"unattended\"}],\"contributions\":[],\"required_config_keys\":[]}],\"operations\":[{\"name\":\"getInfo\",\"slice\":\"core\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[],\"result\":{\"kind\":\"named\",\"name\":\"DeviceInfo\"},\"errors\":[],\"resources\":[],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Read static OS, architecture, and CPU count.\"},{\"name\":\"getNetwork\",\"slice\":\"core\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[],\"result\":{\"kind\":\"named\",\"name\":\"NetworkState\"},\"errors\":[],\"resources\":[{\"package_id\":\"@exact/device\",\"resource_name\":\"network\"}],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Read settled network state.\"}],\"published_values\":[],\"streams\":[{\"name\":\"networkChanges\",\"slice\":\"core\",\"item\":{\"kind\":\"named\",\"name\":\"NetworkState\"},\"contract\":{\"kind\":\"latest-value\",\"window_ms\":16},\"grants\":[],\"doc\":\"Coalesced network state change stream.\"}],\"views\":[],\"activation_roots\":[]}")==0
+pub fn test_initial() -> bool:
+	var dst: FixedArray[u8, 90]=fixed_new()
+	if dev_initial(edit dst: dst.as_mut_slice())!=90: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"session\":{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},\"durable\":{}}")==0
+pub fn test_cancel() -> bool:
+	var dst: FixedArray[u8, 70]=fixed_new()
+	if dev_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},[]]")==0
+pub fn test_getNetwork() -> bool:
+	var dst: FixedArray[u8, 178]=fixed_new()
+	if dev_step(tag: 1, name: b"getNetwork", id: 1, now: 1, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=178: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}}}}]]")==0
+pub fn test_getInfo() -> bool:
+	var dst: FixedArray[u8, 156]=fixed_new()
+	if dev_step(tag: 1, name: b"getInfo", id: 1, now: 1, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=156: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":{\"arch\":\"arm64\",\"logicalCpus\":4,\"os\":\"ios\"}}}}]]")==0
+pub fn test_change() -> bool:
+	var dst: FixedArray[u8, 100]=fixed_new()
+	if dev_step(tag: 2, name: b"network-change", id: 2, now: 2, target: b"linux", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"{\"connection\":\"vpn\"}", edit dst: dst.as_mut_slice())!=100: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"vpn\"},[{\"EmitStream\":{\"stream_name\":\"networkChanges\",\"item\":{\"connection\":\"vpn\"}}}]]")==0
+pub fn test_network0_0() -> bool:
+	var dst: FixedArray[u8,67]=fixed_new()
+	if dev_network_state_json(connection: 0, reachable: 0, save: true, edit dst: dst.as_mut_slice())!=67: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"unknown\",\"isInternetReachable\":null,\"saveData\":true}")==0
+pub fn test_network0_1() -> bool:
+	var dst: FixedArray[u8,68]=fixed_new()
+	if dev_network_state_json(connection: 0, reachable: 1, save: true, edit dst: dst.as_mut_slice())!=68: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"unknown\",\"isInternetReachable\":false,\"saveData\":true}")==0
+pub fn test_network0_2() -> bool:
+	var dst: FixedArray[u8,67]=fixed_new()
+	if dev_network_state_json(connection: 0, reachable: 2, save: true, edit dst: dst.as_mut_slice())!=67: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"unknown\",\"isInternetReachable\":true,\"saveData\":true}")==0
+pub fn test_network1_0() -> bool:
+	var dst: FixedArray[u8,65]=fixed_new()
+	if dev_network_state_json(connection: 1, reachable: 0, save: false, edit dst: dst.as_mut_slice())!=65: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"none\",\"isInternetReachable\":null,\"saveData\":false}")==0
+pub fn test_network1_1() -> bool:
+	var dst: FixedArray[u8,66]=fixed_new()
+	if dev_network_state_json(connection: 1, reachable: 1, save: false, edit dst: dst.as_mut_slice())!=66: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"none\",\"isInternetReachable\":false,\"saveData\":false}")==0
+pub fn test_network1_2() -> bool:
+	var dst: FixedArray[u8,65]=fixed_new()
+	if dev_network_state_json(connection: 1, reachable: 2, save: false, edit dst: dst.as_mut_slice())!=65: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"none\",\"isInternetReachable\":true,\"saveData\":false}")==0
+pub fn test_network2_0() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dev_network_state_json(connection: 2, reachable: 0, save: true, edit dst: dst.as_mut_slice())!=64: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"wifi\",\"isInternetReachable\":null,\"saveData\":true}")==0
+pub fn test_network2_1() -> bool:
+	var dst: FixedArray[u8,65]=fixed_new()
+	if dev_network_state_json(connection: 2, reachable: 1, save: true, edit dst: dst.as_mut_slice())!=65: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"wifi\",\"isInternetReachable\":false,\"saveData\":true}")==0
+pub fn test_network2_2() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dev_network_state_json(connection: 2, reachable: 2, save: true, edit dst: dst.as_mut_slice())!=64: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":true}")==0
+pub fn test_network3_0() -> bool:
+	var dst: FixedArray[u8,69]=fixed_new()
+	if dev_network_state_json(connection: 3, reachable: 0, save: false, edit dst: dst.as_mut_slice())!=69: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"cellular\",\"isInternetReachable\":null,\"saveData\":false}")==0
+pub fn test_network3_1() -> bool:
+	var dst: FixedArray[u8,70]=fixed_new()
+	if dev_network_state_json(connection: 3, reachable: 1, save: false, edit dst: dst.as_mut_slice())!=70: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"cellular\",\"isInternetReachable\":false,\"saveData\":false}")==0
+pub fn test_network3_2() -> bool:
+	var dst: FixedArray[u8,69]=fixed_new()
+	if dev_network_state_json(connection: 3, reachable: 2, save: false, edit dst: dst.as_mut_slice())!=69: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"cellular\",\"isInternetReachable\":true,\"saveData\":false}")==0
+pub fn test_network4_0() -> bool:
+	var dst: FixedArray[u8,68]=fixed_new()
+	if dev_network_state_json(connection: 4, reachable: 0, save: true, edit dst: dst.as_mut_slice())!=68: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"ethernet\",\"isInternetReachable\":null,\"saveData\":true}")==0
+pub fn test_network4_1() -> bool:
+	var dst: FixedArray[u8,69]=fixed_new()
+	if dev_network_state_json(connection: 4, reachable: 1, save: true, edit dst: dst.as_mut_slice())!=69: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"ethernet\",\"isInternetReachable\":false,\"saveData\":true}")==0
+pub fn test_network4_2() -> bool:
+	var dst: FixedArray[u8,68]=fixed_new()
+	if dev_network_state_json(connection: 4, reachable: 2, save: true, edit dst: dst.as_mut_slice())!=68: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"connection\":\"ethernet\",\"isInternetReachable\":true,\"saveData\":true}")==0
+pub fn test_info() -> bool:
+	var dst: FixedArray[u8,43]=fixed_new()
+	if dev_device_info_json(os: b"\"ios\"", arch: b"\"arm64\"", cpus: 4, edit dst: dst.as_mut_slice())!=43: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"arch\":\"arm64\",\"logicalCpus\":4,\"os\":\"ios\"}")==0
+pub fn test_bat0() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 85.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==0.85 and f[0]==1 and f[1]==0
+pub fn test_bat1() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 0.0, charging: false, low: true, edit flags: f.as_mut_slice())
+	return x==0.0 and f[0]==0 and f[1]==1
+pub fn test_bat2() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 100.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==1.0 and f[0]==1 and f[1]==0
+pub fn test_bat3() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 97.0, charging: false, low: false, edit flags: f.as_mut_slice())
+	return x==0.97 and f[0]==0 and f[1]==0
+pub fn test_bat4() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 36.0, charging: true, low: true, edit flags: f.as_mut_slice())
+	return x==0.36 and f[0]==1 and f[1]==1
+pub fn test_bat5() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 75.0, charging: false, low: false, edit flags: f.as_mut_slice())
+	return x==0.75 and f[0]==0 and f[1]==0
+pub fn test_bat6() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 46.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==0.46 and f[0]==1 and f[1]==0
+pub fn test_bat7() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: -43.0, charging: false, low: true, edit flags: f.as_mut_slice())
+	return x==0.0 and f[0]==0 and f[1]==1
+pub fn test_bat8() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: -32.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==0.0 and f[0]==1 and f[1]==0
+pub fn test_bat9() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 71.0, charging: false, low: false, edit flags: f.as_mut_slice())
+	return x==0.71 and f[0]==0 and f[1]==0
+pub fn test_bat10() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 10.0, charging: true, low: true, edit flags: f.as_mut_slice())
+	return x==0.1 and f[0]==1 and f[1]==1
+pub fn test_bat11() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: -47.0, charging: false, low: false, edit flags: f.as_mut_slice())
+	return x==0.0 and f[0]==0 and f[1]==0
+pub fn test_bat12() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 132.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==1.0 and f[0]==1 and f[1]==0
+pub fn test_bat13() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 83.0, charging: false, low: true, edit flags: f.as_mut_slice())
+	return x==0.83 and f[0]==0 and f[1]==1
+pub fn test_bat14() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 70.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==0.7 and f[0]==1 and f[1]==0
+pub fn test_bat15() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 61.0, charging: false, low: false, edit flags: f.as_mut_slice())
+	return x==0.61 and f[0]==0 and f[1]==0
+pub fn test_bat16() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 120.0, charging: true, low: true, edit flags: f.as_mut_slice())
+	return x==1.0 and f[0]==1 and f[1]==1
+pub fn test_bat17() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 119.0, charging: false, low: false, edit flags: f.as_mut_slice())
+	return x==1.0 and f[0]==0 and f[1]==0
+pub fn test_bat18() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 130.0, charging: true, low: false, edit flags: f.as_mut_slice())
+	return x==1.0 and f[0]==1 and f[1]==0
+pub fn test_bat19() -> bool:
+	var f: FixedArray[u8,2]=fixed_new()
+	let x=dev_battery(level: 57.0, charging: false, low: true, edit flags: f.as_mut_slice())
+	return x==0.57 and f[0]==0 and f[1]==1
+pub fn test_clock0() -> bool:
+	var s: FixedArray[u64,11]=fixed_new()
+	if dev_monitor(edit s: s.as_mut_slice(), op: 0, now: 100, value: 1, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 0, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 200, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 599, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 600, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 4, now: 0, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 10, value: 115, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 7, now: 0, value: 0, flags: 0)!=1: return false
+	if s[8]!=26: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 15, value: 18, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 7, now: 0, value: 0, flags: 0)!=1: return false
+	if s[8]!=26: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 2, now: 11, value: 4605831338911806259, flags: 1)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 25, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 25, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 26, value: 0, flags: 0)!=1: return false
+	if s[4]!=18: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 26, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 27, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 27, value: 0, flags: 0)!=1: return false
+	if s[5]!=4605831338911806259 or s[6]!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 28, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 28, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 18446744073709551615, value: 16, flags: 0)!=1: return false
+	if s[8]!=18446744073709551615: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 8, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 9, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 30, value: 9, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 7, now: 0, value: 0, flags: 0)!=0: return false
+	return s[4]==16
+pub fn test_clock1() -> bool:
+	var s: FixedArray[u64,11]=fixed_new()
+	if dev_monitor(edit s: s.as_mut_slice(), op: 0, now: 100, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 0, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 200, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 599, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 600, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 4, now: 0, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 10, value: 115, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 7, now: 0, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 15, value: 18, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 7, now: 0, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 2, now: 11, value: 4605831338911806259, flags: 1)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 25, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 25, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 26, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 26, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 27, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 27, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 5, now: 28, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 6, now: 28, value: 0, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 18446744073709551615, value: 16, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 3, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 8, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 9, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 30, value: 9, flags: 0)!=0: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 7, now: 0, value: 0, flags: 0)!=0: return false
+	return s[4]==16
+
+pub fn test_routes() -> bool:
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 2, event: 0)!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 3, action: 2, event: 0)!=4: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 2)!=2: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 2)!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 4, action: 0, event: 3)!=0: return false
+	if a[0]!=1 or q[0]!=0: return false
+	if dev_route(edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 0, event: 4)!=0: return false
+	return a[0]==0 and dev_clock(now: 3, incoming: 2)==3 and dev_logical_cpus(0)==1
+
+pub fn test_fifo() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 8, lease: 4)!=0: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 5, lease: 9)!=0: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 1, lease: 7)!=1: return false
+	let first=dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)
+	if q[first]!=8 or q[first+1]!=4: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 1, lease: 7)!=0: return false
+	let second=dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)
+	if q[second]!=5 or q[second+1]!=9: return false
+	let last=dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)
+	if q[last]!=1 or q[last+1]!=7: return false
+	return dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)==0
+
+pub fn test_take_once() -> bool:
+	var slots: FixedArray[u64,3]=fixed_new()
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 1, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 2, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 0, take: true)!=1: return false
+	return dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 0, take: true)==0
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if dev_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if dev_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return dev_initial(edit dst: dst.as_mut_slice())==4294967295

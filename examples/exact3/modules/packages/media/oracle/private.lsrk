@@ -1,0 +1,10 @@
+pub fn test_file() -> bool:
+	var attempt: FixedArray[u64,1]=fixed_new()
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 0, size: 67108865)!=6: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 0, size: 67108864)!=1: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 1, size: 0)!=2: return false
+	for i in 0..<31:
+		if med_file(edit attempt: attempt.as_mut_slice(), event: 2, size: 0)!=2: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 2, size: 0)!=7: return false
+	if med_file(edit attempt: attempt.as_mut_slice(), event: 3, size: 0)!=3: return false
+	return med_file(edit attempt: attempt.as_mut_slice(), event: 4, size: 0)==4

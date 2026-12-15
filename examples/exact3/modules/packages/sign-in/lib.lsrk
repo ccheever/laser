@@ -1,0 +1,44 @@
+// Return 0 on success, 1 unsupported, 2 grant denied, 3 invalid,
+// 4 mismatch, 5 short output. No refusal publishes a digest.
+@export_abi
+pub fn si_hash_nonce_sha256_hex(raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if raw.len<16 or raw.len>256 or base_validate(raw)!=as_u64(raw.len): return 3
+	if dst.len<64: return 5
+	var hash: FixedArray[u8,32]=fixed_new()
+	let size=base_sha256(s: raw, edit dst: hash.as_mut_slice())
+	for i in 0..<32:
+		let x=as_u32(hash[i])
+		dst[i*2]=base_hex_digit(n: x>>4, upper: false)
+		dst[i*2+1]=base_hex_digit(n: x&15, upper: false)
+	return 0
+
+// Grants are little endian length-prefixed UTF-8. Embedded NUL is data.
+fn si_member(data, id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<data.len:
+		let end=ms_text(s: data, p: at)
+		if end==0: return data.len
+		let t=data.tail(at+4)
+		if base_compare(a: t.take(end-at-4), b: id)==0: return at
+		at=end
+	return data.len
+
+@export_abi
+pub fn si_authorize_request(provider, target: u32, client, raw, grants: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let apple=provider==0 and (target<=2 or target==4)
+	let google=provider==1 and (target==0 or target==3 or target==4)
+	if not apple and not google: return 1
+	if client.len==0 or si_member(data: grants, id: client)==grants.len: return 2
+	return si_hash_nonce_sha256_hex(raw:, edit dst:)
+
+@export_abi
+pub fn si_verify_assertion_nonce(raw, expected: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let result=si_hash_nonce_sha256_hex(raw:, edit dst: buf.as_mut_slice())
+	if result!=0: return result
+	if base_compare(a: buf.as_slice(), b: expected)!=0: return 4
+	return 0
