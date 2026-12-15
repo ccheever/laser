@@ -43,3 +43,11 @@ expose at_catalogue_host_artifacts over the three ordered Cargo
 streams in PLAN.md. AtHostInputs already has all three required
 fields. device_inputs_tests.rs cannot be credited until its direct
 host_artifacts calls reach that implementation.
+
+### Root manifest reader
+
+Please expose at_catalogue_manifest from the catalogue group for
+root_manifest_input. The caller needs the canonical workspace bytes
+after member, exclude and default-member projection, or the first
+error. Metadata tests call that provider directly. No shared record
+change is needed.
