@@ -5,7 +5,7 @@
 @export_abi
 pub fn cl_params_entries(data, entries: Slice[u8], slots: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if not cl_params_table(data) or not cl_params_table(entries): return 5
+  if not cl_params_bindings(data) or not cl_params_table(entries): return 5
   var pos: u32=0
   var i: u32=0
   var n: u32=0
@@ -36,9 +36,9 @@ pub fn cl_params_entries(data, entries: Slice[u8], slots: Slice[u32], edit rows:
       else:
         var offset: u32=0
         for k in 0..<id:
-          let before=cl_params_pair(data:, pos: offset)
+          let before=cl_params_binding(data:, pos: offset)
           offset=before.end
-        let original=cl_params_pair(data:, pos: offset)
+        let original=cl_params_binding(data:, pos: offset)
         n=cl_put(edit dst:, pos: n, part: b"`: the design's `params` block already gives `")
         n=cl_put(edit dst:, pos: n, part: data.tail(original.key).take(original.value-original.key))
         n=cl_put(edit dst:, pos: n, part: b"` a value; one line a param (its `when` lines under it)")

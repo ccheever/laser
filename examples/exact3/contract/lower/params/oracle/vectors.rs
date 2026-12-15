@@ -13,6 +13,7 @@ fn names(id: &str, p: &str) {
 }
 fn main() {
     audit_edges();
+    candidates::run();
     indices();
     resolver();
     declarations();
@@ -643,13 +644,7 @@ fn resolver() {
         ];
         let components: Vec<_> = ids.iter().map(|s| s.to_string()).collect();
         let index = params::Resolver::new(&params, &components);
-        let data = pairs(
-            &params
-                .iter()
-                .map(|p| (p.full.as_str(), p.token.as_str()))
-                .chain(ids.iter().map(|s| (*s, "")))
-                .collect::<Vec<_>>(),
-        );
+        let data = bindings(&params, &ids);
         for entries in [
             vec![],
             vec![
@@ -1022,25 +1017,105 @@ fn audit_edges() {
         let components: Vec<_> = ids.iter().map(|s| s.to_string()).collect();
         let index = params::Resolver::new(&ps, &components);
         let outcome = |r: Result<&params::ParamToken, contract_lower::LowerError>| match r {
-            Ok(p) => (0, ps.iter().position(|t| std::ptr::eq(t,p)).unwrap() as u32, String::new()),
-            Err(e) => (match e.id {
-                "forma-param-unknown" => 1,
-                "forma-param-ambiguous" => 3,
-                _ => unreachable!(),
-            }, u32::MAX, e.message)
+            Ok(p) => (
+                0,
+                ps.iter().position(|t| std::ptr::eq(t, p)).unwrap() as u32,
+                String::new(),
+            ),
+            Err(e) => (
+                match e.id {
+                    "forma-param-unknown" => 1,
+                    "forma-param-ambiguous" => 3,
+                    _ => unreachable!(),
+                },
+                u32::MAX,
+                e.message,
+            ),
         };
         let answer = outcome(index.resolve(name));
         assert_eq!(answer, outcome(params::resolve(&ps, &components, name)));
         let (status, ordinal, msg) = answer;
-        let data = pairs(&[(full, value)].into_iter().chain(ids.iter().map(|s| (*s, ""))).collect::<Vec<_>>());
-        println!("resolve\t{data}\t{}\t{status}\t{ordinal}\t{}\t{}", hex(name), hex(&msg), index.names_a_param(name) as u32);
+        let data = bindings(&ps, &ids);
+        println!(
+            "resolve\t{data}\t{}\t{status}\t{ordinal}\t{}\t{}",
+            hex(name),
+            hex(&msg),
+            index.names_a_param(name) as u32
+        );
     }
     for word in ["pa", "p", "par", "para", "param", "param.", "param.f", "pb"] {
-        let mut p = token("a#C","x");
+        let mut p = token("a#C", "x");
         p.token = word.into();
         for s in ["param.foo", "éparam.fooparam.🦀"] {
-            let expected=params::shown(s,std::slice::from_ref(&p));
-            println!("shown\t{}\t{}\t{}",hex(s),pairs(&[(word,"a#C.x")]),hex(&expected));
+            let expected = params::shown(s, std::slice::from_ref(&p));
+            println!(
+                "shown\t{}\t{}\t{}",
+                hex(s),
+                pairs(&[(word, "a#C.x")]),
+                hex(&expected)
+            );
+        }
+    }
+}
+
+fn bindings(ps: &[params::ParamToken], ids: &[&str]) -> String {
+    let mut data = pairs(
+        &ps.iter()
+            .map(|p| (p.full.as_str(), p.token.as_str()))
+            .collect::<Vec<_>>(),
+    );
+    for id in ids {
+        let mut row = pairs(&[(id, "")]);
+        row.replace_range(8..16, "ffffffff");
+        data.push_str(&row);
+    }
+    data
+}
+
+use contract_lower::LowerError;
+use contract_syntax::Span;
+mod theme {
+    include!("role.rs");
+}
+mod candidates {
+    use super::{hex, pairs};
+    include!("ref.rs");
+    include!("vars.rs");
+    struct Tokens {
+        designed: bool,
+        parsed: bool,
+        names: Vec<(String, Option<forma::Kind>)>,
+    }
+    impl Tokens {
+        fn declares(&self, n: &str) -> bool {
+            self.names.iter().any(|(s, _)| s == n)
+        }
+    }
+    fn kinds(_: &Attr) -> Vec<forma::Kind> {
+        vec![forma::Kind::Color]
+    }
+    pub fn run() {
+        let a = Attr {
+            name: "bg".into(),
+            value: contract_syntax::Expr::Str("x".into(), Span::default()),
+            span: Span::default(),
+            written: true,
+        };
+        for count in [0, 1, 19, 20, 21, 22] {
+            let names = (0..count).map(|i| (format!("x{i}"), None)).collect();
+            let t = Tokens {
+                designed: true,
+                parsed: true,
+                names,
+            };
+            let text = refusal(&a, Why::Unknown("x".into(), false), "x", a.span, &t).message;
+            let data = pairs(
+                &t.names
+                    .iter()
+                    .map(|(name, _)| (name.as_str(), ""))
+                    .collect::<Vec<_>>(),
+            );
+            println!("candidates\t{data}\t{}", hex(&text));
         }
     }
 }

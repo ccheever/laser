@@ -3,7 +3,7 @@ from join import root, library
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env.get('RUST_TREE', '.')).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target/('cl_params_'+sys.argv[1] if __name__=='__main__' and sys.argv[1:] else 'cl_params')
 work.mkdir(exist_ok=True, parents=True)
@@ -56,7 +56,7 @@ def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'candidates':'names want','columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)

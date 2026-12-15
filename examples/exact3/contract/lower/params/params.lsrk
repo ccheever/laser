@@ -55,7 +55,7 @@ pub fn cl_params_shown(message, names: Slice[u8], edit dst: Slice[u8]) -> u32:
       i=i+1
       continue
     let p=cl_params_lookup(data: names, key: message.tail(i), prefix: true)
-    if p.end==0 or p.value-p.key<6:
+    if p.end==0:
       i=i+6
       continue
     n=cl_put(edit dst:, pos: n, part: message.tail(start).take(i-start))

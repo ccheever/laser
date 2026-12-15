@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export CL_LEAD="$(cd .. && pwd)"
-export TMPDIR="$CARGO_TARGET_DIR/cl_params"
+export TMPDIR="$CARGO_TARGET_DIR/cl_params_mutations"
 mkdir -p "$TMPDIR"
-if [[ $# == 0 ]]; then set -- params text rewrite motion var_tokens scale resolve uses declared tokens index entries columns shown owners refusal; fi
+if [[ $# == 0 ]]; then set -- $(sed 's/\.lsrk$//' sources.txt); fi
 failed=0
 for f in "$@"; do
-  kmutate "$f.lsrk" --root . --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py' --seed 1245 --max 4 --jobs 1 --out "$TMPDIR/$f.tsv" || failed=1
+  kmutate "$f.lsrk" --root . --run 'if [ -n "${CL_ENV:-}" ]; then . "$CL_ENV"; fi; python3 -B oracle/mutate.py' \
+    --seed 1245 --max 40 --jobs "${CL_JOBS:-1}" --timeout 30 --out "$TMPDIR/$f.tsv" || failed=1
+  test -s "$TMPDIR/$f.tsv" || exit 2
 done
 exit "$failed"
