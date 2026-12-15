@@ -7,6 +7,13 @@ cp -a "$RUST_TREE/." integration/
 python3 "$src/overlay.py"
 export SCENE_CALLS="$TMPDIR/scene-integration.calls"
 python3 "$src/calls.py" instrument
+# Separate Cargo's integration cache from the unmodified Rust recorders.
+# Force build scripts to relink the current external K archive on warm runs.
+export CARGO_TARGET_DIR="$TMPDIR/integration-target"
+export SCENE_ADAPTER_RUN="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+for input in scene/build.rs scene/src/lib.rs scene/src/images.rs engine/core-plan/build.rs; do
+    printf '\nconst _: &str = env!("SCENE_ADAPTER_RUN");\n' >> "integration/$input"
+done
 cd integration
 rustc --edition 2021 --crate-type rlib --crate-name scene_k -C opt-level=3 "$TMPDIR/instrumented.rs" \
     -o "$TMPDIR/libscene_k.rlib" -L "native=$TMPDIR" -l static=scene
