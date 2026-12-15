@@ -8,15 +8,17 @@ parent of CARGO_TARGET_DIR and prebuilding exact-cli with Cargo offline
 eliminated those errors. That rerun is in checks/oracle/short-path-run.json.
 The Rust fixture corpus still fails without the adapter. Keep the tests,
 fixture bytes, dependency versions and expected values unchanged. The
-brief excludes installing the missing playwright-core module.
+brief excludes installing the missing playwright-core module. The waits
+writer identified a cached 1.65.2 copy. Subsequent scratch runs link it
+when the cached manifest matches the pinned development dependency.
 
 ### Session and verifier failures at the pin
 
 The K run has exactly the same top-level failures as the control.
 The case names and captured output are in checks/evidence.json.
 
-* Five secure-journal and reader tests cannot start the web host.
-  Its playwright-core module is missing.
+* Five secure-journal and reader tests could not start the web host
+  in the original run without the cached package.
 * Two compiled-argument selection cases cannot select the expected
   badge or rebind the shared selection.
 * The Notes driver sees four tests where its assertion expects three.
@@ -34,9 +36,11 @@ The case names and captured output are in checks/evidence.json.
 ### Remaining owners
 
 The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 49a000de2 archive still needs its wire and host integration,
-waits has only a presentation slice, and carriers has an interface only.
-The other 12 directories are absent. The lead retains checks, sources and editing.
+writers. At 74a884c05 archive retains public projections, file operations
+and buffer loans in Rust. Waits needs the contract frontend and a dedicated
+iOS simulator. The carriers writer reports an answer timeout on both
+control and linked runs. See carriers/oracle/pipe-initial.txt. The other
+12 group directories are absent. The lead retains checks, sources and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than

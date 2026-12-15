@@ -1,16 +1,16 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources and editing. At coordinator tip 49a000de2, archive
-and waits have K implementations. Carriers has an interface and no
-executable slice yet. Twelve groups have no published directory.
+The lead owns checks, sources and editing. At coordinator tip 74a884c05,
+archive, waits and carriers have published runnable slices. Twelve
+groups covering 86 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 99 | 42,297 | Unported files, including two engine style tests |
-| 1 | 1 | 182 | Partial presentation check in waits |
-| 2 | 9 | 4,097 | Seven partial sources and two replayed tests |
+| 0 | 93 | 40,399 | 86 awaiting publication, six untouched, one partial test |
+| 1 | 2 | 992 | Partial carriers implementation and test |
+| 2 | 14 | 5,185 | Nine partial sources, one complete source and four replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
@@ -24,13 +24,13 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 * The inventory check accounted for each Rust file exactly once.
   Compiler 9d7587d8 passed the 49 cross-file record calls on all
   three native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 785 Lean approvals and 663 residual sites
+  The joined library had 3,105 Lean approvals and 2,024 residual sites
   per target.
-* The joined suite passed 690 cases per target on native O3,
-  ASan/UBSan, Pilot and wasm32. This includes 75 archive cases and
-  18 waits cases. The archive and waits reports reproduced byte for
-  byte in scratch. Archive rejected all ten seeds. Waits only
-  claims the presentation slice at rung 1.
+* The six-group suite has 870 cases. Native O3, ASan/UBSan, Pilot and wasm32
+  passed all 870. The suite includes 109 archive cases, 140 waits
+  cases and 19 carriers cases. The archive and waits reports at the
+  coordinator tip still count 103 and 135. The joined suite uses the
+  current committed vectors.
 * For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
   There were 273 regenerated Rust vectors and ten private checks.
@@ -53,11 +53,13 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   sources/mutation-survivors.tsv.
 * The range workload gave medians of 40.03 ms for Rust and 87.70 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
-* Editing matched 59 stock vectors, including 14 real file traces.
-  All 64 cases passed on the four targets. The suite caught 29 seeds
-  and all nine omitted adapter calls. One million generated edits
-  agreed, and 499,968 invalid UTF-8 suffixes were rejected. Both
-  independent samples caught all 12 mutations. The median for 50,000
+* Editing matched 63 stock vectors, including 14 real file traces.
+  All 69 cases passed on the four targets. The suite caught 35 seeds
+  and all 11 omitted adapter calls. One million generated edits
+  agreed, and 499,968 invalid UTF-8 suffixes were rejected. Of 36 sampled
+  mutations, 34 were rejected directly, one loop stopped making
+  progress and one equivalent return was ignored. The loop's native
+  workers were terminated. See editing/mutation-survivors.tsv. The median for 50,000
   changed_lines calls was 67.20 ms in Rust and 102.75 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
@@ -65,7 +67,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 
 ## Open integration gate
 
-The full check exits 1. With the K overlay and with stock Rust,
+The earlier full check exited 1. With the K overlay and with stock Rust,
 exact-session had 428 passes, 16 failures and 73 ignored. The dependent
 exact-session-verify had 114 passes, six failures and 16 ignored.
 The failure names match on both paths. A filtered child failure

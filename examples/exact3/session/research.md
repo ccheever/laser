@@ -222,13 +222,22 @@ The join copies dependencies before assembling group bodies. Repeated
 vendor entries in sources.order become public import providers. A
 scratch regression exercises a nested import with the same basename
 and different bytes. The assembler refuses the conflict. The joined
-replay uses the checks, sources and editing vector renderers, the archive
-trace and private cases, and the waits presentation renderer. All
-690 tests run against the same implementation. The archive test
-loans require a 1 MiB stack for the wasm test binary. The production
-library builds with the default stack. The unfiltered Rust adapter
-now routes checks, sources and editing. Linking the other exports gives
+replay uses the checks, sources and editing renderers, archive traces,
+private pool and churn cases, waits revisions and plan boundaries, and
+carriers wake, startup and channel cases. All 870 tests use one archive.
+The archive churn cases require a larger Pilot budget and the wasm suite
+reserves a 1 MiB stack. The production library builds with its default
+stack. The unfiltered Rust adapter routes checks, archive, sources and
+editing over one generated interface. Linking the other exports gives
 no integration credit for the corresponding Rust bodies.
+
+The waits Plan reader requires a locally visible UTF-8 validator to
+certify no_alloc. The imported form failed on both plan_utf8 and
+plan_reader_str. The first six-group assembly also had duplicate public
+grammar exports and missing private declarations. The root now compares
+each syntax file shared by checks and waits, includes the matched bodies
+once with the raw lexer and uses the complete base closure in scratch.
+See BLOCKERS.md for the two-file reproduction. Vendor files are unchanged.
 
 ## Checked writer
 
