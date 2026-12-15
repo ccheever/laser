@@ -46,3 +46,7 @@ The 08:53 Pacific merge was up to date at 74a884c05. There were no
 new CLI groups or requests to decide. With nine bodies replaced, the
 same 167 CLI and 33 verifier outcomes agreed. The expanded check now
 includes explanation and compares table generation on both platforms.
+
+At 09:01 the lead claimed fix in a separate commit after fetching
+74a884c05 and verifying that the group directory was absent. Its owned
+paths are unchanged. The catalog build and explanation checks continue.
