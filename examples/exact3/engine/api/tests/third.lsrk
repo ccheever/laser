@@ -1,0 +1,21 @@
+// An empty or short hint cannot change acceptance of a valid document.
+pub fn test_ea_small_box_stack() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	let s=b"{\x22x\x22:1,\x22y\x22:2,\x22width\x22:3,\x22height\x22:4,\x22u\x22:[[0]]}"
+	return ea_box_read(s:, edit words: w.as_mut_slice(), edit stack: d.as_mut_slice()) and w[3]==0x40800000
+
+pub fn test_ea_small_image_stack() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	return ea_decode_image(s: b"[1,2,3,4,\x22x\x22,1,2]", edit words: w.as_mut_slice(), edit bytes: b.as_mut_slice(), edit stack: d.as_mut_slice().take_mut(0))==1 and b[0]==120
+
+pub fn test_ea_small_list_stack() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	return ea_list_read(s: b"[[[13]],true]", edit ends: w.as_mut_slice(), edit bytes: b.as_mut_slice(), edit stack: d.as_mut_slice())==3 and b[0]==13
