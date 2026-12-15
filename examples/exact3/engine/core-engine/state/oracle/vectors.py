@@ -58,7 +58,7 @@ def journal(data):
     tests+=test('initial_batch',lines)
     return tests,count
 
-faults={'journal':[('rows[p+1]=used+name.len','rows[p+1]=used'),('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
+faults={'journal':[('rows[p+1]=used+name.len','rows[p+1]=used'),('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('edit w:, s: name)', 'edit w:, s: b"")'),('rows[p+6]=cancelled','rows[p+6]=released')]}
 
 def utf(text):
     return lit(text.encode().hex())
