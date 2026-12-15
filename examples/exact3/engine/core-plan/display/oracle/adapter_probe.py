@@ -46,6 +46,7 @@ def build(run, rust, work, paths, out):
     style.write_text(style.read_text().replace("crate::display_scope::","crate::k_scope::"))
     with (src/"adapter/display_bridge.rs").open("a") as f:
         f.write('\ninclude!("frames.rs");\n')
+        f.write((here/"vector.rs").read_text())
     # Observe the real generated ABI, independent of the adapter under test.
     ffi = (work/"abi/display.rs").read_text()
     for name, op in [("cp_display_query","op"),("cp_tier2_carried_style","0")]:

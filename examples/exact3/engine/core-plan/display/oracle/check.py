@@ -99,7 +99,7 @@ def rust():
     if MODE!=['bench']:
         import adapter_probe
         entries = adapter_probe.build(run,RUST,WORK,paths,out)
-        for mode in ("mixed","shared","caption","unread","scope","depth"):
+        for mode in ("edges","mixed","shared","caption","unread","scope","depth"):
             run(2,"./audit",mode)
         run(2,"./audit","grammar",seed="0x1258",operations=[23,35,36,39,59,43,51,46,56])
         for name in entries:
@@ -263,7 +263,8 @@ def main():
         pool=concurrent.futures.ThreadPoolExecutor(max_workers=1)
         future=pool.submit(integrated,RUST,WORK,MODE==['record'])
     run(2,'rustc','--edition=2024',*flags,ROOT/'oracle/harvest.rs','-o','harvest')
-    data=''.join(sorted(set(run(2,'./harvest').splitlines(keepends=True))))
+    harvested = run(2,'./harvest') + (WORK/'edges.tsv').read_text()
+    data=''.join(sorted(set(harvested.splitlines(keepends=True))))
     (WORK/'vectors.tsv').write_text(data)
     vectors=ROOT/'oracle/vectors.tsv'
     if MODE==['record']:
