@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/kept.rs,319,src,complete,2,kept.lsrk,K orders tickets and owns growth and shutdown. The shim holds closures and performs synchronization and native thread calls.
 gpu/vulkan/src/thread_join.rs,96,src,complete,2,thread_join.lsrk,K selects join mode and retains the receive phase across timeouts. Rust performs channel and join effects.
-gpu/vulkan/src/resources/warm.rs,243,src,partial,2,warm.lsrk,K owns launch decisions and rollback and SPIR-V. Rust prepares native records and owns the live device.
+gpu/vulkan/src/resources/warm.rs,243,src,partial,2,warm.lsrk,K owns launch policy and cleanup and both shader modules and job descriptors. The real Prepared and driver paths still need the objects and queue adapters.
 gpu/vulkan/src/ffi/pipelines.rs,426,src,partial,2,pipelines.lsrk,K owns cache queries and pipeline lifecycle including partial cleanup and sticky loss. Probe timing and turn scheduling and live device calls stay in Rust.
 gpu/vulkan/src/cache.rs,176,src,complete,2,cache.lsrk messages.lsrk,K owns envelope validation and same-handle read policy. Rust supplies file metadata and bytes and OS error details.
 gpu/vulkan/tests/support/kept_tests.rs,346,test,replayed,2,oracle/pool_tests.lsrk oracle/join_tests.lsrk,All nine original tests pass through K. Batch traces include failed starts and retry.

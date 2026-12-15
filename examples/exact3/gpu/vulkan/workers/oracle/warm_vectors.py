@@ -13,7 +13,19 @@ def render(oracle):
         check(f"gv_launch_step(edit q: q.as_mut_slice(), op: {op}, flags: {flags}, value: {value})!={answer}")
     for row in rows:
         op,*v=row.removesuffix(" -").split()
-        if op=="words":
+        if op=="job":
+            legacy,items=v
+            new_test("job_"+legacy)
+            all_cases.append("\tvar d: FixedArray[u64, 28]=fixed_new()")
+            all_cases.append("\tvar h: FixedArray[u64, 4]=fixed_new()")
+            for i,val in enumerate([2,3,4,legacy]):
+                all_cases.append(f"\th[{i}]={val}")
+            all_cases.append("\tfor i in 0..<28:\n\t\td[i]=18446744073709551615")
+            check("gv_warming_job(handles: h.as_slice(), edit dst: d.as_mut_slice())!=28")
+            for i,n in enumerate(items.split(",")):
+                check(f"d[{i}]!={n}")
+            all_cases.append("\treturn true")
+        elif op=="words":
             fragment,words=v
             words=words.split(",")
             new_test("shader_"+fragment)

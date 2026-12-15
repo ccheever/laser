@@ -17,7 +17,7 @@ pub(super) fn check_reader(data:&[u8],n:u64,limit:u64)->Result<Vec<u8>,String>{
 }
 """
     (crate/"src/cache.rs").write_text(src+"\n"+reader)
-    (crate/"src/worker_cache.rs").write_text((oracle/"cache_adapter.in").read_text()+"\n"+report+footer+"\n"+reader)
+    (crate/"src/worker_cache.rs").write_text((oracle/"adapter/cache.in").read_text()+"\n"+report+footer+"\n"+reader)
     shutil.copyfile(oracle/"cache_harvest.rs",crate/"tests/gv_cache.rs")
     with (crate/"tests/gv_cache.rs").open("a") as f:
         f.write((oracle/"launch_harvest.rs").read_text())
@@ -50,7 +50,7 @@ impl Compiler {
     assert "test cache_generated ... cache pairs 1000000" in output and "test launch_capture ... ok" in output
     for op in ("room","warm","seal","open","message","read"):
         skip(binary,"cache_capture","gv_cache_"+op,"GV_CACHE")
-    for op in ("gv_launch_step","gv_warming_words"):
+    for op in ("gv_launch_step","gv_warming_words","gv_warming_job"):
         skip(binary,"launch_capture",op,"GV_LAUNCH")
     pipeline=test_binary("gv_pipeline")
     report=run([pipeline,"--test-threads=1","--nocapture"],"pipeline-tests.log",

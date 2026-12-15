@@ -57,3 +57,28 @@ pub fn test_gv_workers_release_guard() -> bool:
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 77, flags: 0, value: 0)!=-100: return false
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 9, flags: 0, value: 0)!=0: return false
 	return gv_launch_step(edit q: q.as_mut_slice(), op: 9, flags: 0, value: 0)==-100
+
+pub fn test_gv_workers_job_lengths() -> bool:
+	var handles: FixedArray[u64, 4]=fixed_new()
+	var bad: FixedArray[u64, 3]=fixed_new()
+	var small: FixedArray[u64, 27]=fixed_new()
+	var prepared: FixedArray[u64, 28]=fixed_new()
+	if gv_warming_job(handles: handles.as_slice(), edit dst: small.as_mut_slice())!=0: return false
+	if gv_warming_job(handles: bad.as_slice(), edit dst: prepared.as_mut_slice())!=0: return false
+	handles[0]=0xffffffffffffffff
+	handles[1]=0x1234567800000000
+	handles[2]=0xfedcba98
+	handles[3]=0xeeffdd
+	if gv_warming_job(handles: handles.as_slice(), edit dst: prepared.as_mut_slice())!=28: return false
+	return prepared[20]==handles[0] and prepared[23]==handles[1] and prepared[25]==handles[2] and prepared[26]==handles[3]
+
+pub fn test_gv_workers_explicit_warm() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 7, flags: 0, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 0, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 0, flags: 1, value: 0)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 1, flags: 1, value: 0)!=2: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 2, value: -1)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 0, value: 16)!=9: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 9, value: 0)!=-100: return false
+	return gv_launch_step(edit q: q.as_mut_slice(), op: 5, flags: 0, value: 0)==9

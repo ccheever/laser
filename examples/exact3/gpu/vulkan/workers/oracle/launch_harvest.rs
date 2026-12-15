@@ -226,6 +226,71 @@ fn launch_capture() {
             v.iter().map(i32::to_string).collect::<Vec<_>>().join(",")
         }
     };
+    for legacy in [false, true] {
+        use vk::Handle as _;
+        let kit = warm::Kit::new(&context(legacy)).unwrap();
+        let job = kit.job();
+        let d = job.desc;
+        let target = &d.targets[0];
+        let sample = match d.samples {
+            SampleCount::One => 1,
+            SampleCount::Two => 2,
+            SampleCount::Four => 4,
+        };
+        let name = |value: &CString| {
+            let mut full = [0u8; 8];
+            let bytes = value.as_bytes_with_nul();
+            full[..bytes.len()].copy_from_slice(bytes);
+            u64::from_le_bytes(full)
+        };
+        let expected = [
+            d.layout.index as u64,
+            d.layout.generation as u64,
+            d.shader.index as u64,
+            d.shader.generation as u64,
+            d.vertex_entry.offset as u64,
+            d.vertex_entry.length as u64,
+            d.fragment_entry.is_some() as u64,
+            d.vertices.len() as u64,
+            d.targets.len() as u64,
+            target.format.clone() as u64,
+            target.blend.is_some() as u64,
+            target.write_mask as u64,
+            d.depth.is_some() as u64,
+            d.topology as u64,
+            d.strip_index.is_some() as u64,
+            sample,
+            d.cull as u64,
+            d.front as u64,
+            job.stages.len() as u64,
+            job.stages[0].0.as_raw() as u64,
+            job.stages[0].1.as_raw(),
+            name(&job.stages[0].2),
+            job.stages[1].0.as_raw() as u64,
+            job.stages[1].1.as_raw(),
+            name(&job.stages[1].2),
+            job.layout.as_raw(),
+            job.pass.map_or(0, |p| p.as_raw()),
+            job.feedback as u64,
+        ];
+        let mut actual = [!0u64; 28];
+        assert_eq!(
+            worker_bridge::gv_warming_job(&[2, 3, 4, legacy as u64], &mut actual).unwrap(),
+            28
+        );
+        assert_eq!(actual, expected);
+        writeln!(
+            out,
+            "job {} {}",
+            legacy as u8,
+            expected
+                .iter()
+                .map(u64::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        )
+        .unwrap();
+    }
     for frag in 0..=1 {
         let actual = warm::reference_words(frag != 0);
         writeln!(

@@ -11,6 +11,8 @@ def run(args,log,allowed=(0,),**kwargs):
     (S/log).write_text(p.stdout+"\n"+p.stderr)
     cmd=" ".join(map(str,args)).replace(str(S),"$W").replace(laser,"$LASER")
     cmd=cmd.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    if "GV_BYPASS" in kwargs.get("env",{}):
+        cmd="GV_BYPASS="+kwargs["env"]["GV_BYPASS"]+" "+cmd
     commands.append(dict(command=cmd,exit=p.returncode))
     if p.returncode not in allowed:
         print((p.stdout+"\n"+p.stderr)[-2500:],file=sys.stderr)
@@ -142,7 +144,7 @@ if __name__=="__main__":
         integrated["cache_and_launch_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
         integrated["generated_pairs"]=int(re.search(r"cache pairs (\d+)",output)[1])
         integrated.update(pipeline_capture=1,early_returns_refused=skipped)
-        assert len(set(skipped))==11
+        assert len(set(skipped))==12
         for stem in ("cache","launch","pipeline"):
             name=stem+"-vectors"
             if mode=="record":

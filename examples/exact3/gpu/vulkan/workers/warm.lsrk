@@ -175,3 +175,33 @@ pub fn gv_warming_words(fragment: u32, edit dst: Slice[u32]) -> u32:
 	dst[i+45]=0x000100fd
 	dst[i+46]=0x00010038
 	return n
+
+// The warming job's device descriptor, two stage records and borrowed
+// native handles. The caller gives vertex, fragment, layout and optional
+// pass in that order. The pass is zero for dynamic rendering. Stage names
+// are little-endian "main" with a trailing NUL in the same word.
+@export_abi
+pub fn gv_warming_job(handles: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if handles.len<4 or dst.len<28: return 0
+	for i in 0..<28:
+		dst[i]=0
+	// Layout and shader (index, generation), vertex entry (offset, length),
+	// no fragment entry or vertex layouts, one RGBA8Unorm target.
+	dst[1]=1
+	dst[3]=1
+	dst[8]=1
+	// No blend or depth. All channels, triangles, no strip index, one
+	// sample, no culling, counterclockwise front. No creation feedback.
+	dst[11]=15
+	dst[13]=3
+	dst[15]=1
+	dst[18]=2
+	dst[19]=1
+	dst[20]=handles[0]
+	dst[21]=0x6e69616d
+	dst[22]=16
+	dst[23]=handles[1]
+	dst[24]=0x6e69616d
+	dst[25]=handles[2]
+	dst[26]=handles[3]
+	return 28
