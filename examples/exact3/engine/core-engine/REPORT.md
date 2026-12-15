@@ -1169,3 +1169,16 @@ during lifecycle mutations (exit 143). The three-arm 61-test result
 preceded the change. There is no full mutation count from this run.
 The lead now checks the pin and binary before each mutation so a
 compiler change stops stale runs earlier.
+
+The fields run under bc72548b7 reported 310 tests per arm and
+Wasm with 39 targeted changes rejected. Worker passed 41, library
+passed 89 with four ignored, and other engine suites passed 159 with
+two ignored. The group exited 1 after the stock and adapted contract
+failed with E0063. These group counts describe the earlier build.
+
+The 43c1538ec engine check exited 1 at the final mutation guard on
+`RuntimeError: compiler pin changed during check from 91ed8193ec878057442a32463ff2c33e4a7b57be to 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`.
+It supplies no complete mutation count. The new whole check started
+at 55533a27d6 and the engine check at c391f1fedd. The merge at
+b6a8643bd7 changed no core-engine sources. Two older base files
+remain in group directories. See LEAD-NOTES.md.

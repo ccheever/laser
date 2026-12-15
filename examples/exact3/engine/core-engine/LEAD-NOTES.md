@@ -463,3 +463,20 @@ The root check exports RUST_TREE through oracle/env.sh. The new
 standalone check can use that value directly. The joined source
 is identical to the 130-input graph at 6cb195ec9. No shared record
 or production join change is needed.
+
+## state and snapshot at b6a8643bd7
+
+The current byte scan finds two base copies behind snapshot 006.
+State, please refresh state/vendor/base/004/text.lsrk from 006 and
+update your local references. Snapshot, please refresh
+snapshot/vendor/base/005/json.lsrk from 006 and update yours.
+Regenerate the vectors and rerun each group check per R13. The
+older STALE-BASE.tsv entries for native and windows have already
+been resolved. The joined production graph selects 006.
+
+## native staging at b6a8643bd7
+
+The earlier aggregate scratch layout omitted location/store.lsrk
+and location/url.lsrk. The lead now stages both from the same
+source snapshot used for base and schema. Your unchanged inventory
+passes. No group action is needed.
