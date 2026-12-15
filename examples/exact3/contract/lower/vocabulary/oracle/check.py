@@ -175,7 +175,7 @@ if mode!='integrate':
     failures,changed_tests=completed(bad.stdout,mutant)
     assert bad.returncode==1 and not failures['ok'] and failures['failed']>0
     assert changed_tests.keys()==results.keys()
-    for tag in ['word,'colors','treesitter','default','hosts','bindings','scan','motion']:
+    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion']:
         assert any(name.startswith('test_cl_vocabulary_'+tag) and value=='failed' for name,value in changed_tests.items()),tag
     report=dict(**initial,laser_version=version,base=group_files,
                 modules={p:hashlib.sha256((work/p).read_bytes()).hexdigest()

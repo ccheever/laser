@@ -169,3 +169,64 @@ pub fn test_cl_vocabulary_lint() -> bool:
   let n=cl_vocab_refusal(name: b"x", tag: b"unknown tag \x60x\x60?", attr: b"\x60view\x60 has no attribute \x60x\x60?", edit dst: bytes.as_mut_slice())
   let expected=b"\x60x\x60 is not a tag or an attribute?"
   return n==expected.len and bytes.as_slice().eq_at(0,expected)
+
+// Distinguish a malformed selection from a valid key with no capacity.
+// A selected non-data attribute must be known before any code is requested.
+pub fn test_cl_vocabulary_selection() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,7]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u8,1]=fixed_new()
+  let text=b"unknowndata-z"
+  for i in 0..<5:
+    attrs[1]=7
+    if i>0:
+      attrs[0]=7
+      attrs[1]=13
+    if i==3: ids[0]=CL_NONE
+    if i==4:
+      ids[0]=0
+      attrs[1]=CL_NONE
+    var size: u32=0
+    if i>=2: size=1
+    let status=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: ids.as_slice(), replies: ids.as_slice().take(0), edit keys: keys.as_mut_slice().take_mut(size), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if (i==0 or i>=3) and status!=5: return false
+    if i==1 and status!=2: return false
+    if i==2 and (status!=3 or keys[0]!=122): return false
+  return true
+
+pub fn test_cl_vocabulary_precedence() -> bool:
+  facets fuel
+  let text=b"hatch1gesturebadfoo"
+  var attrs: FixedArray[u32,14]=fixed_new()
+  attrs[1]=5
+  attrs[2]=5
+  attrs[3]=6
+  attrs[4]=1
+  attrs[7]=6
+  attrs[8]=13
+  attrs[9]=13
+  attrs[10]=16
+  attrs[11]=1
+  attrs[13]=2
+  var words: FixedArray[u32,2]=fixed_new()
+  var errors: FixedArray[u32,6]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  for i in 0..<5:
+    if i==2: attrs[4]=0
+    if i==3: attrs[13]=0
+    if i==4: attrs[13]=3
+    var at: u32=0
+    if i>=2: at=4
+    let tags=b"headview"
+    let tag=tags.tail(at).take(4)
+    let status=cl_dataset_data_row(tag:, text:, module_tag: i==0, attrs: attrs.as_slice(), edit words: words.as_mut_slice(), edit errors: errors.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if i<=1:
+      if status!=0 or meta[0]!=0 or meta[1]!=2: return false
+      if errors[0]!=1+i or errors[2]!=4 or errors[1]!=0 or errors[3]!=1: return false
+    if i==2 and (status!=3 or meta[2]!=1): return false
+    if i==3 and (status!=0 or meta[1]!=2 or errors[0]!=3 or errors[2]!=5): return false
+    if i==4 and status!=5: return false
+  return true
