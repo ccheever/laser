@@ -710,3 +710,25 @@ link and failed pages/oracle/evidence.py:57 on
 `assert len(names)==54 and set(names)<=set(linked)`. Keep the
 separate projection prefix already merged. The remaining check
 is to confirm both linked runs in a snapshot with that change.
+
+### Frames
+
+The 12:18 combined snapshot rejected 31 edits and then stopped at
+frames/oracle/run.py:250 before receipt publication.
+
+```text
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+This process inherited 2f0700f0. The installed pin advanced to
+9d7587d8. Keep this check. Refresh the environment before starting
+the entire check again and publish the single-pin receipt.
+
+### Reads
+
+The older 11:58 snapshot passed all 35 three-arm tests, 11 Wasm
+batches, 252 predicates, 90 edits, 887 Core tests with 19 ignores
+and 16 Drift tests. The two separate ignored cases passed too.
+This aggregate process crossed a compiler change, so the 12:18
+single-pin rerun request still stands.
