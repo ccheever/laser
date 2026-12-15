@@ -489,3 +489,45 @@ The portable template writer and encoder consume flat events and loans.
 After the merge at d45a2a5d3 all vendor K copies were refreshed, keeping
 base at snapshot 005. The first integration with these copies matched
 1,764 vectors through 196 substitutions and passed all 94 main checks.
+
+### Grants
+
+The K scanner retains the next byte, source line, two loan endpoints,
+validator phase, diagnostic length and error count. It requests one link
+operation at a time. Success emits a source span. Refusal strips only
+the exact line-one prefix, adds the source position and continues. At
+EOF K checks duplicate process names before either releasing the accepted
+spans or discarding the set. The facade lends storage, invokes the supplied
+link function and collects the selected slices and diagnostic bytes.
+The linked parser, presence policy and process check use the unchanged
+grants port. The K list writer emits ordered refusals and first-occurrence
+plan origins. It also appends missing declarations to a verbatim spec.
+
+The 34 additional records include no link, default validation, a rejecting
+validator, malformed declarations, duplicate names and grant word offsets.
+Integrated replay matched all 1,798 records across 205 substituted bodies.
+The validator scanner test first failed on process.spawn diagnostics. The
+process parser names the target for that error. The scanner now selects
+the target span. K tests additionally distinguish a raw error with no
+prefix, comment-only lines, scoped Unix admission, short output loans,
+out-of-range scan offsets, and invalid list endpoints.
+
+### Compiler boundaries after snapshot 005
+
+The open rows are capture jobs, declared fetches, the crate root, retained
+request work, dynamic data sources and the main store. The source probes
+in repro isolate weak foreign handles, a retained callable, reentry,
+typed interfaces, portable Arena emission and loans. A closed action
+table works for local permission, generation and lease policy. It cannot
+intercept writes via a previously exported weak mutex handle. An index
+can replace a loan inside the store but it does not supply foreign code
+a borrow rooted in the original map. Native Plan and js/value import
+still need a portable allocator for the shared graph. The root reexports
+also depend on the open provider interfaces. These six rows include
+further implementation work beyond the individual probes.
+
+The portable and hosted orders have no duplicate or missing prefixed
+declarations. All eq_at needles are byte literals. The two f32 thresholds
+in the number vendor are typed local bindings. There is no Slice[i64].
+The Wasm stack allowance is 1 MiB for the joined replay. There is no
+source transcription from Rust to K in the build.
