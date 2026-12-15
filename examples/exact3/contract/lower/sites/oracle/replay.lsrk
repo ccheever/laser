@@ -379,3 +379,53 @@ pub fn test_cl_sites_failure_order() -> bool:
   if cl_selection_step(candidates: 0, inputs: 1, cursor: 1)!=12884901888: return false
   if cl_selection_step(candidates: 1, inputs: 2, cursor: 3)!=12884901889: return false
   return cl_selection_step(candidates: 1, inputs: 2, cursor: 4)==0
+
+// An invalid gap projection must decline before requesting info capacity.
+// A valid pair with the same zero-sized loan reaches the capacity refusal.
+fn cl_sites_gap_projection(first, second: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var b: FixedArray[u32,12]=fixed_new()
+  var s: FixedArray[u32,11]=fixed_new()
+  var r: FixedArray[u32,2]=fixed_new()
+  var info: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  b[0]=1
+  b[1]=first
+  b[6]=1
+  b[7]=29
+  s[0]=1
+  s[1]=1
+  s[2]=1
+  s[5]=2
+  s[8]=2
+  r[0]=first
+  r[1]=second
+  let empty=r.as_slice().take(0)
+  return cl_selection_record(node: 1, ordinal: 0, offset: 0, bindings: b.as_slice(), shape: s.as_slice(), rows: r.as_slice(), conflicts: empty, classes: empty, class_a: CL_NONE, class_b: CL_NONE, name:, written: name, canonical: b"", painted: b"", yes: 0, no: 0, edit info: info.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())
+
+pub fn test_cl_sites_gap_projection() -> bool:
+  facets no_gc, fuel
+  if cl_sites_gap_projection(first: 28, second: 29, name: b"gap")!=CL_NONE: return false
+  if cl_sites_gap_projection(first: 27, second: 29, name: b"gap")!=0: return false
+  if cl_sites_gap_projection(first: 28, second: 30, name: b"gap")!=0: return false
+  return cl_sites_gap_projection(first: 28, second: 29, name: b"Gap")==0
+
+pub fn test_cl_sites_competition() -> bool:
+  facets no_gc, fuel
+  var pair: FixedArray[u32,2]=fixed_new()
+  var none: FixedArray[u32,1]=fixed_new()
+  let empty=none.as_slice().take(0)
+  // A non-style binding with the same ID does not compete.
+  pair[1]=28
+  if cl_sites_competes(row: 28, gap: true, conflicts: pair.as_slice(), classes: empty, a: 4, b: 5): return false
+  pair[0]=1
+  if not cl_sites_competes(row: 28, gap: true, conflicts: pair.as_slice(), classes: empty, a: 4, b: 5): return false
+  pair[1]=30
+  if cl_sites_competes(row: 28, gap: true, conflicts: pair.as_slice(), classes: empty, a: 4, b: 5): return false
+  pair[0]=4
+  if cl_sites_competes(row: 28, gap: true, conflicts: empty, classes: pair.as_slice(), a: 4, b: 5): return false
+  pair[1]=29
+  if cl_sites_competes(row: 28, gap: false, conflicts: empty, classes: pair.as_slice(), a: 4, b: 5): return false
+  if not cl_sites_competes(row: 28, gap: true, conflicts: empty, classes: pair.as_slice(), a: 4, b: 5): return false
+  pair[1]=28
+  return cl_sites_competes(row: 28, gap: false, conflicts: empty, classes: pair.as_slice(), a: 4, b: 5)

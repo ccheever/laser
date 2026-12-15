@@ -54,6 +54,11 @@ FAULTS = [
     ('requests','if kind!=0 or literal_props','if kind!=0 and literal_props'),
     ('ranges','painted.tail(start).take(size)','painted.take(size)'),
     ('ranges','as_u64(start+size)<=available','as_u64(start+size)<available'),
+    ('competition','conflicts[i*2]==1 and','conflicts[i*2]==1 or'),
+    ('competition','if id==row or (gap and id==29)','if id!=row or (gap and id==29)'),
+    ('gap_projection','if id!=28 or rows[1]!=29','if id!=28 and rows[1]!=29'),
+    ('gap_projection','rows[1]!=29 or not cl_same','rows[1]!=29 and not cl_same'),
+    ('gap_projection','if id!=28 or rows[1]!=29 or not cl_same(a: name, b: b"gap")','if false'),
 ]
 
 def variants(body,tests):
