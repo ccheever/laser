@@ -1517,3 +1517,29 @@ was identical in all rounds. All 1,024 Wasm host rows and one full
 batch matched Rust. This measures the host batch alone. The shared
 host had a one-minute load average of 125.69. The variation in the
 Rust control cautions against generalizing the timing.
+
+### Live adapters and typed storage audit at ac0d54aa0e
+
+The integrated overlay passed 112 exact-layout and 67 exact-layout-flex
+release tests, including ignored tests. The host replay matched all
+1,320 styles in 42 batches and Wasm. In a separate comparison the
+first adapted executable failed to open keys.in at scalars.rs:57.
+The staging script had omitted both keys.in and writes.in. With the
+two original inputs restored, the public, host, storage and map drivers
+reproduced the five stock files byte for byte, including all 388,398
+vectors. All 29 omitted binding calls were detected. These are
+independent results for the live adapter.
+
+The smaller typed replay records 1,620 observations from stock Pages
+in ten little-endian words per operation. The root and counter tables
+have independent storage. The replay compares values, presence,
+ordered node iteration and retirement including a second fill after
+a drain. The compressed reference takes 2,320 bytes. The forced and
+normal two-file Wasm builds and the lengths overlay matched the trace.
+Seven targeted Wasm edits each failed on an assertion. Use
+`python3 -B oracle/audit.py typed` for the focused mutation command.
+It also runs the private K controls. On core/accepted.lsrk, kmutate
+first found 35 refusals and five survivors in 40 tries with zero
+timeouts. Added reads with an empty output or a truncated row loan,
+an update with only the directory header and an invalid fresh insert.
+All five surviving edits then failed individual assertion checks.
