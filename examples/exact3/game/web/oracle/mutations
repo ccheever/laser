@@ -102,3 +102,7 @@ initial canvas_host|x: 0|x: 1
 mode replay_requests|--replay|--replax
 demo replay_requests|return 259|return 258
 demo replay_requests|if not ok|if ok
+hook hook_effects|if immediate: return 3|if immediate: return 2
+hook hook_effects|and not dropped|and dropped
+sink sink_effects|E0001|E0003
+sink sink_effects|131072|262144

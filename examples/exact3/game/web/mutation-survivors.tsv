@@ -4,7 +4,6 @@ canvas.lsrk	12	>	>=	Writing x over an equal score leaves score unchanged.
 names.lsrk	41	<	<=	Equality returned the existing handle on the preceding line.
 panic.lsrk	21	<	<=	At state == limit one branch copies an empty slice and the other skips trimming. Both write the suffix at limit.
 panic.lsrk	23	>	>=	The entered branch has a nonempty validated UTF-8 chunk. Its first byte cannot be a continuation byte.
-panic.lsrk	27	>	>=	The retained UTF-8 prefix never starts with a continuation byte. The trim loop cannot cross its leading scalar.
 reload.lsrk	91	<=	<	Another digit after 255 makes a number above 255. Stopping at 255 instead leaves that digit where the tab is required. Either path skips the same line.
 reload.lsrk	100	>	>=	At end == tab+1 the prior byte is the tab itself and cannot be CR.
 reload.lsrk	105	<	<=	At EOF the local index dies on loop exit. The web loan requires src.len+3 triple slots representable by u32 so that increment cannot overflow on those inputs.

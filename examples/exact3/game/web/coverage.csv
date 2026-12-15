@@ -6,7 +6,7 @@ game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,Credit map omiss
 game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk,Binding scanner pad bits wheel and control admission. Rust constructs typed events and calls Bindings and Session
 game/web/src/exports.rs,142,src,partial,3,session.lsrk panic.lsrk,Poison visibility release and claim policy. Macro expansion and pointer lifetimes in Rust
 game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,Stamp queue timing reset stage status and byte writers. Rust owns typed session callbacks allocations and dependency effects
-game/web/src/panic.rs,114,src,partial,3,panic.lsrk,Admission and bounded typed or text receipt in K. Rust hook lock atomic globals downcast and Refusal visitor
+game/web/src/panic.rs,114,src,complete,3,panic.lsrk,K requests atomic claim hook lock downcast formatting or raised reads and owns receipt and overflow. Host performs effects
 game/web/src/reload.rs,187,src,partial,3,reload.lsrk session.lsrk,Header refusal JSON budgets actions reset. Staged game content and fork calls in Rust
 game/web/src/schema.rs,151,src,partial,3,schema.lsrk names.lsrk diagnostics.lsrk,Validation table slots payloads and diagnostics in K. Typed builder and assembly in Rust
 game/web/src/schema/names.rs,100,src,partial,3,names.lsrk diagnostics.lsrk,Scoped paths index and collision policy in K. Registration walk shape storage and equality in Rust

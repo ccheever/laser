@@ -336,3 +336,29 @@ pub fn test_replay_requests() -> bool:
 		if (req&255)!=((i+1)&7): return false
 		seen=seen*10+(req>>8)
 	return seen==1120000 and gw_demo(completed: 8, ok: true)==GW_BAD
+
+pub fn test_hook_effects() -> bool:
+	for i in 0..<22:
+		var expect=GW_BAD
+		if i==0: expect=1
+		if i==1: expect=2
+		if i==2: expect=3
+		if i==10 or i==20: expect=4
+		if i==11: expect=7
+		if gw_hook(step: i, taken: false, seeded: false, immediate: false, typed: false, dropped: false, delivery: false, text: false)!=expect: return false
+	if gw_hook(step: 1, taken: true, seeded: false, immediate: true, typed: false, dropped: false, delivery: false, text: false)!=0: return false
+	if gw_hook(step: 1, taken: true, seeded: true, immediate: true, typed: false, dropped: false, delivery: false, text: false)!=3: return false
+	if gw_hook(step: 11, taken: false, seeded: false, immediate: false, typed: true, dropped: false, delivery: true, text: true)!=5: return false
+	if gw_hook(step: 11, taken: false, seeded: false, immediate: false, typed: true, dropped: true, delivery: true, text: true)!=8: return false
+	if gw_hook(step: 11, taken: false, seeded: false, immediate: false, typed: false, dropped: false, delivery: false, text: true)!=6: return false
+	return gw_hook(step: 20, taken: false, seeded: false, immediate: true, typed: false, dropped: false, delivery: false, text: false)==9
+
+pub fn test_sink_effects() -> bool:
+	var b: FixedArray[u8, 1024]=fixed_new()
+	if gw_sink(edit dst: b.as_mut_slice(), state: 65536, op: 0, chunk: b"dirty")!=0: return false
+	if gw_sink(edit dst: b.as_mut_slice(), state: 0, op: 1, chunk: b"hello")!=5 or not b.as_slice().eq_at(0,b"hello"): return false
+	if gw_sink(edit dst: b.as_mut_slice(), state: 5, op: 8, chunk: b"")!=5 or not b.as_slice().eq_at(0,b"E0001"): return false
+	if gw_sink(edit dst: b.as_mut_slice().take_mut(1023), state: 0, op: 2, chunk: b"")!=GW_BAD: return false
+	if gw_sink(edit dst: b.as_mut_slice(), state: 0, op: 3, chunk: b"")!=GW_BAD: return false
+	if gw_sink(edit dst: b.as_mut_slice(), state: 1023, op: 2, chunk: b"\xff")!=1024 or b[1023]!=255: return false
+	return gw_sink(edit dst: b.as_mut_slice(), state: 1024, op: 2, chunk: b"x")==131077 and b.as_slice().eq_at(0,b"E0002")
