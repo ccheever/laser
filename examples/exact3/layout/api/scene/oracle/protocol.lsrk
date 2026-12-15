@@ -708,3 +708,62 @@ pub fn test_la_scene_short_patch() -> bool:
 	for i in 36..<52:
 		if dst[i]!=170: return false
 	return true
+
+// A fresh walk never reads loan contents it did not write: a dirty stack
+// and dirty positions give the same records as clean loans.
+pub fn test_la_scene_walk_dirty() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	rows[0]=2
+	rows[3]=898
+	rows[4]=1
+	rows[26]=1
+	var edges: FixedArray[u64, 3]=fixed_new()
+	edges[0]=1
+	edges[1]=la_graph_xy(x: 3, y: 4)
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var map: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 44]=fixed_new()
+	var pos: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<10:
+		stack[i]=12345
+	for i in 0..<6:
+		pos[i]=777
+	if la_fresh_walk(rows: rows.as_slice(), edges: edges.as_slice(), root: 0, x: 0, y: 0, edit stack: stack.as_mut_slice(), edit map: map.as_mut_slice(), edit records: records.as_mut_slice(), edit positions: pos.as_mut_slice())!=2: return false
+	if records[0]!=LA_SCENE_INSERT or records[1]!=2 or records[3]!=0 or records[4]!=0 or records[5]!=0 or records[6]!=0 or records[7]!=898: return false
+	if records[23]!=1 or records[25]!=2 or records[26]!=4294967296 or records[27]!=edges[1] or records[28]!=0: return false
+	return pos[0]==0 and pos[1]==0 and pos[2]==0 and as_i64(pos[3])==3 and as_i64(pos[4])==4 and pos[5]==1
+
+// Geometry::from needs a full row and a 15-word result.
+pub fn test_la_scene_geometry_loans() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 26]=fixed_new()
+	var g: FixedArray[u64, 15]=fixed_new()
+	if la_scene_geometry(row: row.as_slice().take(25), edit result: g.as_mut_slice()): return false
+	if la_scene_geometry(row: row.as_slice(), edit result: g.as_mut_slice().take_mut(14)): return false
+	return la_scene_geometry(row: row.as_slice(), edit result: g.as_mut_slice())
+
+// Replace sets the parent and offset only. The wire op carries a blank
+// ordinal, which must not reach the record (apply_receipt in Rust).
+pub fn test_la_scene_apply_replace() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	state[2]=4294967298
+	state[3]=1
+	var map: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 44]=fixed_new()
+	records[1]=7
+	records[3]=5
+	records[4]=4294967296
+	records[5]=9
+	records[6]=3
+	records[7]=40
+	var ops: FixedArray[u64, 22]=fixed_new()
+	ops[0]=LA_SCENE_REPLACE
+	ops[1]=7
+	ops[3]=6
+	ops[4]=4294967297
+	ops[5]=11
+	ops[7]=99
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())!=0: return false
+	return state[0]==4294967298 and state[3]==1 and records[3]==6 and records[4]==4294967297 and records[5]==11 and records[6]==3 and records[7]==40
