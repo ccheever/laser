@@ -450,7 +450,9 @@ constant storage supplies static slices to Rust. K selects descriptors,
 checks the tree, decides roles and publishes recipient keys at runtime.
 
 Run `./check.sh joined` for the group drivers, import probes and joined
-build alone. A group failure fails both commands. When the library
+build alone. Concurrent parent runs sharing a Cargo target lock each
+group's output until the evidence has been read. Different groups
+can proceed in parallel. A group failure fails both commands. When the library
 still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
@@ -467,7 +469,7 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 872 | 220 | 36 | 26 |
+| oracle | 824 | 884 | 220 | 36 | 26 |
 | oracle/adapter | 230 | 502 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
