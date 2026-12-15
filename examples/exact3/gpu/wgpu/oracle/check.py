@@ -221,24 +221,10 @@ for module,(before,after) in controls.items():
     refused[module]=dict(before=before,after=after,failures=len(names),first=names[0])
 replay(impl,lines)
 diff['negative_controls']=refused
-def audit():
-    totals={}
-    expected={(r['file'],int(r['line']),r['change']) for r in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t')}
-    for name in controls:
-        file=name+'.lsrk'
-        rows=list(csv.DictReader(open('oracle/mutations/'+file+'.tsv'),delimiter='\t'))
-        source_lines=Path(file).read_text().splitlines()
-        assert rows
-        for r in rows:
-            number=int(r['line'])
-            assert r['file']==file and r['source']==source_lines[number-1].strip(),r
-            if r['result']=='SURVIVED':
-                expected.remove((file,number,r['was']+' to '+r['became']))
-            else: assert r['result']=='refused'
-        totals[file]={'seeded':len(rows),'refused':sum(r['result']=='refused' for r in rows)}
-    assert not expected
-    return totals
-diff['kmutate_archive']=audit()
+from mutations import audit
+samples=env.get('WG_SAMPLE_DIR','oracle/mutations')
+diff['kmutate_archive']=audit(samples,[name+'.lsrk' for name in controls])
+diff['kmutate_fresh']='WG_SAMPLE_DIR' in env
 diff['kmutate_reproduce']='./check.sh mutations'
 save()
 fresh()

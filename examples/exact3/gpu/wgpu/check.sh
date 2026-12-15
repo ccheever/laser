@@ -12,5 +12,6 @@ mkdir -p "$TMPDIR" "${LASER_CACHE_DIR:?}"
 if [[ $# == 0 ]]; then
   python3 oracle/snapshots.py
   ./oracle/mutate.sh
+  export WG_SAMPLE_DIR="$CARGO_TARGET_DIR/wgpu-mutations"
 fi
 exec python3 oracle/check.py "$@"
