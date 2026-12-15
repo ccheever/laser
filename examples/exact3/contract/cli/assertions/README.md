@@ -27,11 +27,14 @@ behind the target interface.
 
 | Area | Owned by K | Still owned by Rust |
 |---|---|---|
-| Route pages | Segment and typed validation, page credit, substitution and encoding, canonical URL keys, literal and redirect reservations, duplicate and cross-route claims, element and collision messages | Plan lowering and VM, table lookup and checks, element dispatch, error IDs and spans, other errors and final map |
-| Constant assertions | Slot and derive gates, prefix-order comparison, condition and NaN handling, diagnostic messages, debug strings, number and aggregate formatting | Plan and operand dispatch, scope and cache storage, trap conversion, error records and ordering |
-| Scenarios | Turn admission, effect classification, lifted-name ranking, finite and refinement predicates, staged slot handles, write permissions, commit and rollback, snapshot and change messages | AST traversal, substitution, checking and lowering, preconditions, value payloads, VM, recomputation and orchestration |
-| Previews | Event validation, option ordering and replacement, JSON quoting and number output, component selection and document writing | Syntax walk, fallback expression Debug, serde_json conversion of result |
-| Why | Transitive readers, injection propagation, cycle handling, ordered deduplication | Graph and AST queries, identifier and view edges, spans, caller searches, recovery and JSON publication |
+| Route pages | `cli_pages_step` drives lowering and evaluation requests, row and enum lookup, list charges, URL reservations, item leases, final table verification request and publication. `cli_pages_diagnostic` writes pass, ID and message. | Checked file and plan, evaluator and trap detail, route table implementation, spans and materialization of the Rust map |
+| Constant assertions | `cli_assert_step` controls operand order, budget failures and diagnostics. `cli_assert_cache` owns the derive index. K compares and formats typed prefix values, including NaNs. | Plan, evaluator, payload storage, host restrictions, trap details and construction of CompileError records |
+| Scenarios | `cli_turn_step`, `cli_turn_binding` and `cli_turn_error` handle budgets, preconditions, arguments, action and expectation order, binding names and step errors. K also classifies effects, ranks lifted names, checks refinements, stages slot handles, commits or rolls back and renders changes. | AST walks, substitution, checking and lowering, VM, value payloads, conformance checks, recomputation and error spans |
+| Previews | Event validation, option ordering and replacement, JSON quoting and number output, component selection and document writing | Syntax walk, fallback expression Debug, serde_json::Value conversion of result |
+| Why | `cli_why_step` orders read and overlay requests and handles partial recovery. K also computes transitive readers, injection propagation, cycle handling and ordered deduplication. | Filesystem, graph and AST providers, identifier and view edges, spans, caller searches and serde_json::Value assembly |
+
+The [link probes](repro/README.md) identify missing providers and their
+affected source ranges. They stay outside the production join.
 
 [Integration notes](NOTES.md) give the join order and the actual
 per-completion signatures. Each invocation borrows immutable inputs and
@@ -52,7 +55,8 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE set for the pinned reference. The lane
 environment supplies the defaults. The script runs the release build
 with Lean, linked Rust oracle, exact vector check, three-arm replay,
-Wasm replay in Node, targeted mutations, kmutate audits and both
+Wasm replay in Node, one million generated iterations, one early
+return per generated K binding, targeted mutations, kmutate audits and both
 unmodified suites. It writes [evidence.json](evidence.json) and exits
 nonzero on failure, including the stock failures. Raw logs remain in
 `$CARGO_TARGET_DIR/assertions`. The two Cargo runs use the lead's
@@ -64,8 +68,8 @@ or `./check.sh suites`. Each writes a phase report in scratch.
 over a fixed mixed corpus and records paired checksums, timings and
 peak process RSS in [baseline.json](baseline.json).
 
-The group has 798 lines of implementation K excluding unchanged vendors.
-Scaffolding outside that total comprises 1,210 lines in the top level
+The group has 1,269 lines of implementation K excluding unchanged vendors.
+Scaffolding outside that total comprises 2,086 lines in the top level
 of oracle (Rust, K tests, Python and JavaScript, excluding vectors)
-and 407 lines in oracle/adapter including its installer. Generated
+and 715 lines in oracle/adapter including its installer. Generated
 bindings are build output.

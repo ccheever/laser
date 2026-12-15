@@ -3,8 +3,8 @@
 ## For the lead
 
 No change requested to shared.lsrk. The exported functions here are
-scalar queries and synchronous writers over borrowed evaluator and syntax
-data. They can run independently. The whole-plan passes in PLAN.md still
+scalar queries, synchronous writers and request cursors over borrowed
+evaluator and syntax data. They can run independently. The whole-plan passes in PLAN.md still
 need their checked-file and plan producers. Treat cli_eval_scenarios as
 one turn admission, cli_eval_asserts as one evaluated operand pair and
 cli_eval_route_pages as one path completion. None accepts a CliStoreRow
@@ -15,7 +15,7 @@ Stage the shared schema once, then use the dependency list in
 unchanged vendored files, normalizes indentation and lifts imports.
 The local order is segment, location store and URL, route_pages, num,
 core_eval declarations, vnext, assert_scenarios, previews, why, snapshots,
-page_errors. Stage base 006 files as siblings. In an aggregate join use
+page_errors, page_pass, assert_flow, turns. Stage base 006 files as siblings. In an aggregate join use
 one copy of each dependency declaration and keep the shared CeWriter
 helpers in the same module. All group-owned definitions use cli_, CLI_
 or test_cli_. Base, location, number and evaluator symbols retain their
@@ -31,11 +31,37 @@ not establish full K replay.
 
 ## Borrow and publication rules
 
-A new page pass calls cli_page_begin once and keeps the same word store
+A new cli_pages_step pass calls cli_page_begin once and keeps its store
 across literal routes, redirects and evaluated segments in that order.
-Grow on 18 and resubmit the same element. Slot actions retain both the
+The inner path query returns 18 on short storage. The outer cursor returns
+250 to grow and retry the completion. Slot actions retain both the
 old and pending payloads until the final resume. A failed operation
 does not publish the pending roots. A writer's result is usable only on
 nonnegative length. A trap invalidates the attempt. The caller releases
 the borrowed inputs after synchronous completion and clears scratch
 before reusing it for an unrelated pass.
+
+## Request cursors
+
+Use `op=0` for initialization. Lend the same initialized control words
+on each completion with its matching operation number. The numeric
+requests below are local to the cursor. They never cross the shared
+filesystem ABI. A caller must consume a terminal result before reusing
+the control words. Status 254 rejects a malformed completion and 250
+requests more backing space. Status 100 signals success and 101 signals
+refusal or partial results. The route pass uses 102 for no plan.
+
+| Entry | Control words | Outstanding requests |
+|---|---:|---|
+| cli_pages_step | 16 + route count | 1 lower, 2 literal, 3 redirect, 4 evaluate, 5 route row, 6 enum row, 7 list element, 8 materialize table row, 9 check table, 10 diagnostic |
+| cli_assert_step | 6 | 1 lower, 2 left value, 3 right value, 4 emit error |
+| cli_why_step | 4 | 1 read, 2 root, 3 canonicalize, 4 canonical overlay, 5 raw overlay, 6 partial load, 7 normalize, 8 check and match, 9 read units, 10 partial parse, 11 normalize, 12 match |
+| cli_turn_step | 8 | 1 statement, 2 requirement, 3 argument, 4 invoke, 5 left value, 6 right value |
+
+The scenario step cursor and the nested write transaction use separate
+loans. Reuse an argument or expectation value only for the current
+statement. Keep lowered page values alive through table checking.
+After the table check, publish the Rust map only on 100. Rust still
+owns the providers described in README.md, including the actual file
+calls. The early-return checks target the generated bindings in the
+linked oracle. They do not measure coverage of individual Cargo tests.
