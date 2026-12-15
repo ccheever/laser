@@ -28,8 +28,8 @@ and the six border inputs ran through K in the joined archive.
 
 Compiler 9d7587d8 passed the 64-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The full
-selection sweep is running. The previous full selection and integration
-results refer to 2f0700f0. The old 59-source sweep was stopped when
+selection sweep is running. The previous full selection sweep refers to
+2f0700f0. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
 the compiler changed. No mixed run contributes to these totals.
 The first new full run stopped at the generated helper with E0425
 and E0422 for KindRefusal. The helper now includes the harvested type. The generated comparison
@@ -115,6 +115,10 @@ the complete sweep in selection/evidence.json.
 * The exact-session-ios library passed 44, failed 1 and ignored 38.
   Its replacement compilation test expected a captured-input recovery
   message and got a forma-unreadable OS error with a local path.
+  The update 4 refresh first had two extra failures. Clearing the stale
+  carrier dependency fixed the duplicate exact-canvas paths. A shorter
+  temporary directory fixed the iOS socket bind. Both reruns retained
+  all original assertions.
 * Both pan inputs reach K. Product style refusal belongs to selection.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
