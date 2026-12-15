@@ -93,8 +93,8 @@ def harness(name, packages):
     for p in packages:
         key=p.replace('-','_')
         args.extend(['--extern',f'{key}={libs[key]}'])
-    run(2,*args,oracle/(name+'.rs'),'-o',name)
-    text=run(2,'./'+name)
+    run(2,*args,oracle/(name+'.rs'),'-o','scan_'+name)
+    text=run(2,'./scan_'+name)
     if text!=(oracle/(name+'.tsv')).read_text():
         (work/(name+'.actual')).write_text(text)
         raise ValueError(f'{name} vectors differ from Rust')
