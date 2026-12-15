@@ -129,6 +129,7 @@ pub(crate) fn present<E: Engine>(e: &mut E, s: &mut Snapshot, sample: &mut Sampl
     panic!("publication never settles; bound the fill");
 }
 
+#[cfg(test)]
 pub(crate) fn listed<E: Engine>(e: &mut E, s: &mut Snapshot, body: &[u8]) {
     e.open(&argument(b'o')).unwrap();
     let c = work(e, "GET", &argument(b'g'));
@@ -142,6 +143,7 @@ fn list(n: usize, mode: u32) -> Vec<u8> {
     d.truncate(len as usize);
     d
 }
+#[cfg(test)]
 pub(crate) fn bodies(n: usize, changed: bool) -> Vec<u8> {
     list(n, changed as u32)
 }

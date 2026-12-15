@@ -24,3 +24,7 @@ shutil.copyfile('oracle/vectors.rs', examples/'ec_vectors.rs')
 for item in ['engine/core-link','tools']:
     if not (work/item).exists():
         (work/item).symlink_to(root/item)
+seeds=(root/'engine/cost/src/tests.rs').read_text().split('fn seeded_ceiling_and_ratio_growth_are_refused() {')[1].split('\n}')[0]
+calls=re.findall(r'((?:calibration|ceiling|law)\(.*?\))\.is_(?:ok|err)\(\)',seeds)
+assert len(calls)==17, calls
+(examples/'seeds.inc').write_text('{\n'+''.join('record_'+s+';\n' for s in calls)+'}\n')
