@@ -18,13 +18,20 @@ pub fn ga_argument(code, i: u32) -> u32:
 	if code==479 and i==0: return 3
 	return 1
 
-fn ga_leaf(edit dst: Slice[u8], pos, code: u32, args: Slice[u64], text: Slice[u8]) -> u32:
-	var label: FixedArray[u8,5]=fixed_new()
+@export_abi
+pub fn ga_label(code: u32, edit label: Slice[u8]) -> u32:
+	if label.len<5 or code>999: return 0
 	label[0]=69
 	label[1]=48
 	label[2]=as_u8(48+code/100)
 	label[3]=as_u8(48+(code/10)%10)
 	label[4]=as_u8(48+code%10)
+	return 5
+
+fn ga_leaf(edit dst: Slice[u8], pos, code: u32, args: Slice[u64], text: Slice[u8]) -> u32:
+	var label: FixedArray[u8,5]=fixed_new()
+	let width=ga_label(code:, edit label: label.as_mut_slice())
+	if width!=5: return GD_NONE
 	var p=gd_refusal(edit dst:, pos:, code: label.as_slice(), nested: pos!=0)
 	let n=ga_arity(code)
 	for i in 0..<n:

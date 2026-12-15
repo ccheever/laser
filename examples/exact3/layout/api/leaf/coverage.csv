@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/leaf.rs,1257,src,complete,3,metrics.lsrk memo.lsrk table.lsrk sizing.lsrk frame.lsrk,K owns source slots and undo plus post decisions and measurement requests through fragment handoff. Host holds opaque callbacks.
-layout/api/tests/leaf.rs,608,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk,All 12 Rust fixture inputs observed and exercised through K. API and flex suites pass with ignored tests included.
+layout/api/src/leaf.rs,1256,src,complete,3,metrics.lsrk memo.lsrk table.lsrk sizing.lsrk frame.lsrk,K owns source slots and undo plus post decisions and measurement requests through fragment handoff. Host holds opaque callbacks.
+layout/api/tests/leaf.rs,607,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk,All 12 Rust fixture inputs observed and exercised through K. API and flex suites pass with ignored tests included.

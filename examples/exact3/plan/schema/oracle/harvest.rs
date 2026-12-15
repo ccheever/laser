@@ -21,10 +21,10 @@ fn case(id: &str, v: &Value, tables: &[usize], full: bool) {
         want.extend(digest::digest(v.clone()).to_le_bytes());
     }
     for &i in tables {
-        want.push(i as u8);
+        want.push(u8::try_from(i).unwrap());
         let hash = digest::table_digest(&v["tables"][i], &v["opcodes"]);
         if id == "prose" {
-            assert_eq!(hash, table_id::table_digest(i as u8));
+            assert_eq!(hash, table_id::table_digest(u8::try_from(i).unwrap()));
         }
         want.extend(hash.to_le_bytes());
     }
@@ -71,6 +71,13 @@ fn main() {
 
         case(&format!("seed{i}"), &v, &[0, 1], true);
     }
+    let edges = json!({
+        "tables":[{"name":"a","op":0,"format_extension":false},
+                  {"name":"b","opcodes":[1],"z":0}, {"name":"c"}],
+        "opcodes":[{"format_extension":null},{"format_extension":"a"},
+                   {"format_extension":"b"},{"format_extension":"c"}]
+    });
+    case("edges", &edges, &[0, 1, 2], true);
     println!("// rows");
     rows();
     metadata();
@@ -140,11 +147,11 @@ fn metadata() {
         dst.push(s.len().try_into().unwrap());
         dst.extend(s.as_bytes());
     }
-    want.push(plan::Opcode::ALL.len() as u8);
+    want.push(u8::try_from(plan::Opcode::ALL.len()).unwrap());
     for i in 0..plan::Opcode::ALL.len() {
-        let op = plan::Opcode::from_wire(i as u8).unwrap();
+        let op = plan::Opcode::from_wire(u8::try_from(i).unwrap()).unwrap();
         text(&mut want, &format!("{op:?}"));
-        want.push(op.operands().len() as u8);
+        want.push(u8::try_from(op.operands().len()).unwrap());
         for arg in op.operands() {
             let (tag, name) = match arg {
                 U8 => (1, ""),
@@ -159,12 +166,16 @@ fn metadata() {
             text(&mut want, name);
         }
     }
-    want.push(plan::Stdlib::ALL.len() as u8);
+    want.push(u8::try_from(plan::Stdlib::ALL.len()).unwrap());
     for f in plan::Stdlib::ALL {
         text(&mut want, f.name());
-        want.extend([f.arity() as u8, f.min_arity() as u8, f.localized() as u8]);
+        want.extend([
+            u8::try_from(f.arity()).unwrap(),
+            u8::try_from(f.min_arity()).unwrap(),
+            f.localized() as u8,
+        ]);
         for n in 0..=f.arity() + 1 {
-            want.push(f.omitted(n).len() as u8);
+            want.push(u8::try_from(f.omitted(n).len()).unwrap());
         }
         text(&mut want, f.returns());
         for d in f.defaults() {

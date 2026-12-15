@@ -33,29 +33,54 @@ scalar fields for the two packed calls. The temporary columns add allocations,
 so the adapter is unsuitable for measuring the cost of Rust's original layout.
 The hand-written unsafe page reader still belongs to the Rust reference.
 
+## Compiler update 2
+
+The joined source and replay pass the unknown-name and duplicate
+checks. The join has no eq_at calls, signed i64 slices, arena exports
+or nonzero arena budgets. I checked f32 arithmetic against workaround
+03. The duration and coefficient calculations that use inline decimal
+literals operate in f64. The Wasm library and replay request a one MiB
+stack and the runtime checks the heap base. The harness reads the
+coordinator's pin files because the exported K_PIN can lag the binary.
+
+The adapter gets both compile-time sizes by running the built K library.
+At runtime K requests each clocked invocation, receives an elapsed
+sample, and decides when the run is done. The host reads Instant and
+invokes the supplied closure. Tests check zero runs, decreasing and
+nonmonotone samples, final-state idempotence and invalid size ordinals.
+The 39 edits from kmutate produced 38 refusals and one equivalent edit
+on equal nanosecond readings. See mutation-survivors.tsv and
+oracle/kmutate-lib.tsv. There is no real dependent for the integrated
+criterion at this pin, so even the complete lib.rs stays at rung 2.
+
+## Forest replay
+
+The oracle builds 28 real Forest simulations, including incomplete
+groups of ten, and records parent ordinals, local transforms and mover
+changes after three ticks. K issues the spawn and attachment actions
+and computes rotation with the unchanged math turn implementation.
+Its measurement state requests warmup, a counted tick, thirty timed
+ticks and thirty batches of a thousand idle ticks. The deterministic
+completion test includes counter fallback and both minima. Rust owns
+the engine, registers the two games and retains the mover handles.
+
 ## Recorded run
 
-The run covers 10 groups and 699 comparison units. Units include
-individual fields, stream records and sampled words. All groups passed
-the optimized native, ASan/UBSan, Pilot and Wasm runs. The check rejected
-16 K mutations. The production Lean report has 56 approved and
-57 residual sites per target. A residual site still needs a check.
-No row claims integration through a complete adapter.
+The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
+It passed 11 groups on optimized native, ASan/UBSan, Pilot and Wasm,
+with 727 comparison units including fields, records and calls.
+All 22 targeted K edits caused replay failures. Lean reported
+81 approved and 63 residual sites per target. The remaining
+checks run at runtime.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 471,396.0 | 1,966,080 |
-| K | 1,040,917.0 | 1,966,080 |
+| Rust | 501,354.5 | 1,966,080 |
+| K | 2,174,250.0 | 1,966,080 |
 
-The K median here was 2.21 times the Rust median. These are
-single-function samples on a shared machine. The maximum process RSS
-does not isolate allocations by the measured routine. Samples include
-the generated ABI on the K side.
-
-The frozen core declarations are unchanged. Compiler update 1 supports
-public integer-only records in native files. This does not remove the
-source join for private records, float fields, record parameters and
-Wasm. See the lane blocker log for reproductions.
+These measurements include K ABI overhead and whole-process RSS.
+They do not predict the cost of a game tick. Both implementations
+produced matching checksums in all six pairs.
 
 ## Rust integration results
 

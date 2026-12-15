@@ -208,6 +208,14 @@ attached to their row IDs. Merge lexical and parser refusals using
 cs_p_merge_refusals with the lexical prefix length, triples of line,
 column and retirement flag, and a disjoint order buffer.
 
+Top-level productions receive a CS_D_* request from cs_p_declaration
+with the cursor on their keyword. Return a CsResult and leave the
+cursor on the first unconsumed token. Only the declaration driver
+consumes separators and slashdash prefixes at file scope. The enum
+production selects Slate or vocabulary syntax after dispatch checks
+for `=` two tokens ahead. For the saved state and error publication
+rules see [the cursor interface](cursor/README.md#declaration-loop).
+
 ### expr (2,703 lines)
 
 Needs cursor. The parser owns this work. Return expression, pattern, optional-chain, Slate and vNext node IDs from cs_p_expr, cs_p_parse_match_pattern and peer productions. Maintain interpolation extents and depth. Link calls to block productions at assembly.

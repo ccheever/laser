@@ -1,0 +1,153 @@
+@export_abi
+pub fn test_ce_state_descriptors() -> bool:
+	var w=ce_window_new(viewport: 1, body: 2, points: 3)
+	let env=CeBoxedEnv(announced_keyboard: 0, preferences: 4, env: 5, font: 6)
+	if w.viewport!=1 or w.body!=2 or w.points!=3 or w.is_primary!=1 or w.env!=0 or w.in_flight!=0: return false
+	if ce_fold(w:, fold: 6)!=0 or ce_preferences(w:, env:)!=0 or ce_font_points(w:, env:, body: 88)!=88: return false
+	w.env=7
+	w.app=12
+	w.intents=5
+	w.surface_messages=1
+	w.pending_commands=2
+	w.resolved_commands=3
+	w.in_flight=4
+	let s=ce_window_sibling(w)
+	if s.app!=12 or s.env!=7 or s.intents!=0 or s.surface_messages!=0 or s.pending_commands!=0 or s.resolved_commands!=0 or s.in_flight!=0: return false
+	if ce_fold(w: s, fold: 6)!=6 or ce_preferences(w: s, env:)!=4 or ce_font_points(w: s, env:, body: 88)!=6: return false
+	var h=ce_host_new(measure: 4, column: 3)
+	if h.text_scale!=0x3f800000 or h.facts!=0 or h.platform_dark!=0: return false
+	h.image_intrinsics=1
+	h.tier2_driver=2
+	h.tier2_handle=3
+	var sibling=ce_host_sibling(h)
+	if sibling.image_intrinsics!=0 or sibling.tier2_driver!=0 or sibling.tier2_handle!=0: return false
+	var inputs: FixedArray[u64, 12]=fixed_new()
+	if ce_session_inputs(host: h, window: w, env:, session: 99, edit dst: inputs.as_mut_slice())!=0: return false
+	if inputs[0]!=99 or inputs[1]!=3 or inputs[2]!=4 or inputs[3]!=2 or inputs[4]!=3 or inputs[5]!=0 or inputs[6]!=5 or inputs[7]!=4 or inputs[8]!=0 or inputs[9]!=0 or inputs[10]!=0x3f800000 or inputs[11]!=2: return false
+	sibling.column=4
+	if ce_session_inputs(host: sibling, window: w, env:, session: 99, edit dst: inputs.as_mut_slice())!=2: return false
+	var m=CeCallMetrics(refusals: 33, keep_finished: 1, settled: 22, ticket_visits: 4)
+	let old=ce_call_metrics_reset(edit metrics: m)
+	return old==33 and m.refusals==0 and m.keep_finished==1 and m.settled==0 and m.ticket_visits==4
+
+@export_abi
+pub fn test_ce_state_window() -> bool:
+	var dims: FixedArray[i32, 6]=fixed_new()
+	dims[0]=64
+	dims[2]=128
+	dims[5]=-64
+	var values: FixedArray[u32, 10]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let blank=empty.as_slice()
+	var points: FixedArray[u32, 2]=fixed_new()
+	points[0]=1
+	points[1]=2
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: points.as_slice(), edit result: values.as_mut_slice())!=0: return false
+	if values[0]!=1 or values[1]!=2 or values[2]!=0x40000000 or values[5]!=0xbf800000 or values[6]!=0: return false
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: blank, edit result: values.as_mut_slice())!=2: return false
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: blank.take(0), edit result: points.as_mut_slice())!=1: return false
+	if ce_layout_env(boxed: points.as_slice(), dimensions: dims.as_slice(), points: blank, edit result: values.as_mut_slice())!=2: return false
+	if ce_layout_env(boxed: values.as_slice(), dimensions: dims.as_slice(), points: blank, edit result: points.as_mut_slice())!=2: return false
+	if ce_layout_env(boxed: blank.take(0), dimensions: dims.as_slice(), points: blank.take(0), edit result: values.as_mut_slice())!=0 or values[0]!=0x3f800000: return false
+	if ce_state_scaled_metric(bits: 0x3fa00000, scale: 0x40000000)!=0x3fc00000: return false
+	if ce_state_scaled_metric(bits: 0xbf000000, scale: 0x3f800000)!=0x80000000: return false
+	if ce_state_scaled_metric(bits: 0x4b000000, scale: 0x3f800000)!=0x4b000000: return false
+	var split: FixedArray[u32, 6]=fixed_new()
+	split[0]=f32_to_bits(40.0)
+	split[1]=f32_to_bits(2.0)
+	let hinge=ce_split_geometry(width: 6400, cols: 2, separating: true, split: split.as_slice())
+	if hinge.width!=100 or hinge.dual!=1 or hinge.x!=40 or hinge.span!=2: return false
+	split[3]=f32_to_bits(10.5)
+	split[4]=f32_to_bits(10.5)
+	split[5]=f32_to_bits(50.0)
+	let crease=ce_split_geometry_at(width: 6400, cols: 2, separating: true, split: split.as_slice())
+	let alone=ce_split_geometry_at(width: 64, cols: 1, separating: true, split: split.as_slice())
+	let flat=ce_split_geometry_at(width: 6400, cols: 2, separating: false, split: split.as_slice())
+	if ce_state_round(f32_from_bits(0x7f800000))!=0 or ce_state_round(f32_from_bits(0x4f800000))!=4294967295: return false
+	return crease.x==11 and crease.span==0 and alone.dual==0 and flat.dual==1 and flat.x==0
+
+@export_abi
+pub fn test_ce_state_log() -> bool:
+	var at: FixedArray[u64, 3]=fixed_new()
+	at[1]=3
+	at[2]=0xffffffffffffffff
+	if ce_reason(indices: at.as_slice(), turn: 0)!=1 or ce_reason(indices: at.as_slice(), turn: 2)!=0: return false
+	if ce_reason(indices: at.as_slice(), turn: 3)!=2 or ce_reason(indices: at.as_slice(), turn: 0xffffffffffffffff)!=3: return false
+	if ce_state_lower_bound(indices: at.as_slice(), turn: 1)!=1: return false
+	if ce_state_release_room(capacity: 16, count: 0)!=16 or ce_state_release_room(capacity: 17, count: 0)!=4 or ce_state_release_room(capacity: 21, count: 5)!=5: return false
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[0]=1
+	ids[1]=2
+	ids[2]=3
+	if ce_log_refusal(indices: at.as_slice(), turn: 3, keys: ids.as_slice())!=2: return false
+	var dropped: FixedArray[u32, 2]=fixed_new()
+	if ce_state_compact(edit ids: ids.as_mut_slice(), count: 3, drop: 3, edit released: dropped.as_mut_slice())!=4294967295: return false
+	if ce_state_compact(edit ids: ids.as_mut_slice(), count: 3, drop: 2, edit released: dropped.as_mut_slice())!=1: return false
+	if dropped[0]!=1 or dropped[1]!=2 or ids[0]!=3 or ids[1]!=0 or ids[2]!=0: return false
+	return ce_log_action_refusal(CeReason(tag: 2, payload: 4))==4 and ce_log_action_refusal(CeReason(tag: 1, payload: 5))==0
+
+@export_abi
+pub fn test_ce_state_modal() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	rows[0]=0xffffffffffffffff
+	rows[1]=2
+	rows[3]=7
+	rows[5]=3
+	let a=rows.as_slice()
+	if not ce_is_active_modal_slot(held: true, node: 7, sides: a, key: b"", entries: a, sheet: 3): return false
+	if not ce_is_active_modal_slot(held: false, node: 0, sides: a, key: b"+007", entries: a, sheet: 3): return false
+	if not ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"18446744073709551615", entries: a, sheet: 3): return false
+	if ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"18446744073709551616", entries: a, sheet: 3): return false
+	if ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"/", entries: a, sheet: 3): return false
+	if ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"+", entries: a, sheet: 3): return false
+	return not ce_is_active_modal_slot(held: false, node: 7, sides: a, key: b"7:", entries: a, sheet: 3)
+
+@export_abi
+pub fn test_ce_state_ancestors() -> bool:
+	var p: FixedArray[u32, 3]=fixed_new()
+	p[0]=1
+	p[1]=2
+	p[2]=3
+	if not ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x01\x03", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 0, slot: 0, flags: b"\x03", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x05\x03", parents: p.as_slice()): return false
+	if not ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x07\x03", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01\x00\x03", parents: p.as_slice()): return false
+	return ce_slot_disabled(selection: 1, slot: 1, flags: b"\x01\x09") and not ce_slot_disabled(selection: 0, slot: 1, flags: b"\x01\x09") and not ce_slot_disabled(selection: 1, slot: 2, flags: b"\x01\x09")
+
+@export_abi
+pub fn test_ce_state_projection() -> bool:
+	if not ce_delta_allowed(allowed: true, full_projection: false, snap: false, reorder: false, recovering: false): return false
+	if ce_delta_allowed(allowed: true, full_projection: false, snap: false, reorder: false, recovering: true): return false
+	if ce_delta_allowed(allowed: true, full_projection: true, snap: false, reorder: false, recovering: false): return false
+	if ce_delta_allowed(allowed: true, full_projection: false, snap: true, reorder: false, recovering: false): return false
+	if ce_delta_allowed(allowed: true, full_projection: false, snap: false, reorder: true, recovering: false): return false
+	if ce_pending_projection(based: false, edits: true, change: true, created: true, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"")!=0: return false
+	if ce_pending_projection(based: true, edits: true, change: false, created: true, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"")!=0: return false
+	if ce_pending_projection(based: true, edits: false, change: true, created: true, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"")!=1: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: true, entries: true, last: true, updated: b"\x00\x01")!=3: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: true, last: true, updated: b"\x01")!=1: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: false, last: true, updated: b"\x10")!=3: return false
+	if ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"\x10")!=1: return false
+	return ce_pending_projection(based: true, edits: true, change: true, created: false, removed: false, parents: false, routed: false, guards: false, entries: false, last: false, updated: b"\x04")==2
+
+@export_abi
+pub fn test_ce_state_split_edges() -> bool:
+	var h: FixedArray[u32, 2]=fixed_new()
+	h[0]=f32_to_bits(40.0)
+	h[1]=f32_to_bits(1.0)
+	let pair=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if pair.x!=40 or pair.span!=1: return false
+	let absent=ce_split_geometry(width: 6400, cols: 2, separating: false, split: h.as_slice())
+	if absent.x!=0: return false
+	let neg=ce_split_geometry(width: -64, cols: 2, separating: true, split: h.as_slice())
+	if neg.width!=0: return false
+	h[1]=f32_to_bits(-1.0)
+	let reversed=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if reversed.x!=40 or reversed.span!=0: return false
+	h[1]=0x7f800000
+	let bad=ce_split_geometry(width: 6400, cols: 2, separating: true, split: h.as_slice())
+	if bad.x!=0: return false
+	var empty: FixedArray[u64, 1]=fixed_new()
+	if ce_reason(indices: empty.as_slice(), turn: 1)!=0: return false
+	return ce_state_scaled_metric(bits: 0x7e800000, scale: 0x3f800000)==0x7e800000

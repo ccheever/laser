@@ -1,0 +1,9 @@
+pub fn test_loader_digest_0() -> bool:
+	facets no_gc, fuel
+	let s=b"\x61\x62\x63"
+	let want=b"\xba\x78\x16\xbf\x8f\x01\xcf\xea\x41\x41\x40\xde\x5d\xae\x22\x23\xb0\x03\x61\xa3\x96\x17\x7a\x9c\xb4\x10\xff\x61\xf2\x00\x15\xad"
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if loader_sha256_bytes(data: s, edit dst: dst.as_mut_slice())!=32: return false
+	for j in 0..<32:
+		if dst[j]!=want[j]: return false
+	return loader_sha256_prefix_8(s)==16919744041952114874

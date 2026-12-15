@@ -34,6 +34,14 @@ fn main() {
     parser_cases();
     interface_cases();
     fs_cases();
+    local_inputs();
+    public_items();
+    toml_cases();
+    for paths in [vec!["/a.kt","/a/x","/b","/a/x"],vec!["/modules","/modules/scanner","/app","/app"],vec![]]{
+        let answer=paths.iter().map(std::path::Path::new).collect::<BTreeSet<_>>();
+        vector("inputs",paths.ms_bytes(),Ok(fields(answer.iter().map(|p|p.to_str().unwrap().to_string()))));
+    }
+    malformed_cases();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -913,4 +921,135 @@ fn fs_cases() {
         vector("child",io("stat",p).ms_bytes(),file_reference::child(p.parent().unwrap(),p.file_name().unwrap().to_str().unwrap()).map(|_|String::new()));
     }
     fs::remove_dir_all(app).unwrap();
+}
+#[path="harvest/mod.rs"] mod harvest;
+fn capture_vector(job:&str,src:Vec<u8>,answer:Result<String,String>){
+    use std::sync::{Mutex,OnceLock};
+    static SEEN:OnceLock<Mutex<BTreeSet<(String,Vec<u8>)>>>=OnceLock::new();
+    if SEEN.get_or_init(Default::default).lock().unwrap().insert((job.to_string(),src.clone())){
+        vector(job,src,answer);
+    }
+}
+fn local_inputs(){
+    harvest::run_tests();
+    harvest::release::pin_cases();
+    let app=std::env::temp_dir().join("record-cases");
+    std::fs::create_dir(&app).unwrap();
+    std::fs::write(app.join("app.json"),r#"{"packages":["local/one","local/two"]}"#).unwrap();
+    for name in ["one","two"]{
+        let dir=app.join("modules").join(name);
+        std::fs::create_dir_all(dir.join("ios")).unwrap();
+        std::fs::write(dir.join("module.contract"),format!("module:\n  value {name}: boolean\n")).unwrap();
+        std::fs::write(dir.join("ios/Source.swift"),name).unwrap();
+    }
+    for ids in [&[][..],&["local/one","local/two"],&["local/two","local/one"]]{
+        harvest::release::capture(&app,Target::Ios,"shop",ids).unwrap();
+    }
+    assert!(harvest::release::capture(&app,Target::Web,"shop",&["local/one"]).is_err());
+    std::fs::remove_dir_all(app).unwrap();
+    let groups=(vec![("b","local/second"),("a","local/removed"),("c","another")],vec![("a","third"),("d","local/first")],vec![("e","local/second")]);
+    let empty=(vec![("a","local/old")],vec![("a","external")],Vec::<(&str,&str)>::new());
+    for plan in [&groups,&empty]{
+        let mut actual=exact_plan::Plan::default();
+        for &(key,pkg) in plan.0.iter().chain(&plan.1).chain(&plan.2){actual.add_view("tag",(key,pkg),true,&[],"");}
+        let map=actual.package_extensions();
+        let packages=map.into_values().filter(|v|v.starts_with("local/")).collect::<BTreeSet<_>>();
+        for raw in [r#"{"app":{"id":"shop"},"id":"fallback"}"#,r#"{"id":"flat"}"#,"{}"] {
+            let doc:Value=serde_json::from_str(raw).unwrap();
+            let expected=doc["app"]["id"].as_str().or_else(||doc["id"].as_str())
+                .map(|id|fields(std::iter::once(id.to_string()).chain(packages.iter().map(|p|p.to_string()))))
+                .ok_or_else(||"local modules need an app.id for a release".to_string());
+            vector("inspect",(plan,raw).ms_bytes(),expected.clone());
+            vector("release",(plan,raw).ms_bytes(),if packages.is_empty(){Ok(String::new())}else{expected});
+        }
+    }
+}
+
+fn public_items(){
+    use DistributionProfile::*;
+    for t in Target::ALL{vector("target_as_str",t.ms_bytes(),Ok(t.as_str().into()));}
+    for p in [Direct,AppStore,Play,Enterprise,AppDrop,MicrosoftStore,Flatpak]{
+        vector("distribution_profile_as_str",p.ms_bytes(),Ok(p.as_str().into()));
+    }
+    for (a,b) in [("local/media","camera"),("",""),("é","\n🪐")]{
+        let key=ResourceKey::new(a,b);
+        vector("resource_key_new",(a,b).ms_bytes(),Ok(fields([key.package_id,key.resource_name])));
+        let e=SchemaError{code:"module.schema.invalid",path:a.into(),message:b.into(),fix:"change".into()};
+        vector("schema_error_display",(e.code,&e.path,&e.message,&e.fix).ms_bytes(),Ok(e.to_string()));
+    }
+}
+
+fn malformed_cases(){
+    let app=std::env::temp_dir().join("bad-manifest");
+    std::fs::create_dir(&app).unwrap();
+    let id="local/scanner";
+    let grants=vec![GrantSpec::Capability{name:"media.camera".into()}];
+    let names=vec!["CAMERA".to_owned()];
+    let mut schema=sample_media_schema();
+    for raw in [b"".as_slice(),b"{",b"[",b"\"",b"0 1",b"{\n  \"app\" }",b"[1,]",b"{\"a\":1,}",b"{1}",
+                b"1e500",b"-",b"[1 2]",b"{\"a\":true \"b\":5}",b"\"\\uD800\"",b"\"\\x\"",b"true\n!",b"\"\xff\"",b"\"bad\nchar\""]{
+        std::fs::write(app.join("app.json"),raw).unwrap();
+        let raw=rows::Raw(raw);
+        vector("protocol_routes",raw.ms_bytes(),Err(local::protocol_routes(&app).unwrap_err()));
+        vector("apple_access",(id,Target::Ios,&grants,&raw).ms_bytes(),Err(local::apple_access(&app,id,Target::Ios,&grants).err().unwrap()));
+        vector("android_permissions",(&schema.package_id,&schema.slices,&names,&raw).ms_bytes(),Err(local::android_permissions(&app,&mut schema,&names).unwrap_err()));
+        vector("interface",("/app",id,&raw,Vec::<String>::new()).ms_bytes(),Err(local::interface(&app,id).unwrap_err()));
+    }
+    std::fs::remove_dir_all(app).unwrap();
+}
+
+fn toml_cases() {
+    fn check(raw:&str) {
+        let schema=ModuleSchema::from_toml(raw);
+        let protocol=ProtocolSchema::from_toml(raw);
+        vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
+        vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
+    }
+    for raw in ["", "kind='app-local'\n","package_id='local/scan'\n", "package_id='x'\nkind='bad'",
+        "package_id='x'\nkind='app-local'\nslices=[]\nproviders=[]\n",
+        "package_id='x'\nkind='app-local'\nslices=[]\nproviders=[]\n[[operations]]\nname='go'\n",
+        "junk","x = ","[[bad","package_id='x'\npackage_id='y'\n","package_id=2\n","#hello\n"] {check(raw);}
+    check(r#"# local module with nested rows
+package_id = "local/\u0073canner"
+kind = 'app-local'
+doc = """A multi-line
+document"""
+version="1.0"
+allowed_profiles = [ 'direct', # comment
+  "app-drop", ]
+[[shapes]]
+name = "Result"
+fields = [{name="value", type={kind="list",item={kind="named",name="Code"}}}]
+[[slices]]
+name = "core"
+grants = [{kind="capability",name="media.camera"}]
+[[providers]]
+name = "default"
+default_for_targets = ['ios']
+[[providers.targets]]
+target = 'ios'
+supported = true
+binding = "path.swift"
+[[operations]]
+name="scan"
+slice="core"
+affinity="main"
+result={kind="unit"}
+[[streams]]
+name="scans"
+slice="core"
+item.kind="string"
+contract.kind="latest-value"
+[[response_predicates]]
+name="ok"
+operation="scan"
+lhs={kind="request-field",field="count"}
+rhs={kind="int-lit",value=1_024}
+op="le"
+"#);
+    for schema in [sample_media_schema(),sample_maps_schema(),two_slice_schema(),sample_schema()] {
+        let text=toml::to_string(&schema).unwrap();
+        assert_eq!(schema,ModuleSchema::from_toml(&text).unwrap());
+        check(&text);
+    }
 }

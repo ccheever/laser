@@ -1,0 +1,114 @@
+fn motion_slot_fixture(code: u32) -> MotionValue:
+	var v=motion_value_zero()
+	if code==1 or code==7: v.x=1.0
+	if code==2: v.x=f64_from_bits(0x8000000000000000)
+	if code==3: v.y=f64_from_bits(0x8000000000000000)
+	if code==4: v.oklab=true
+	if code==5: v.x=42.25
+	return v
+
+fn motion_slot_test_insert(i,n: u32, code: u8, edit payload: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var j=n
+	while j>i:
+		payload[j]=payload[j-1]
+		j-=1
+	payload[i]=code
+
+fn motion_slot_test_drop(first,count,n: u32, edit payload: Slice[u8]) -> unit:
+	let end=n-count
+	for j in first..<end:
+		payload[j]=payload[j+count]
+
+fn motion_slot_read(tag,i: u32, data: Slice[u8]) -> u32:
+	if tag==1: return as_u32(data[i])
+	if tag==2: return 0
+	if tag==3: return 1
+	return 255
+
+fn motion_slot_test_event(r: Slice[u8], edit meta: Slice[u32], edit held: Slice[u64], edit entries: Slice[u64], edit payload: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let node=r.read_u64_le(0)
+	let p=as_u32(r[8])
+	let op=as_u32(r[9])
+	let code=as_u32(r[10])
+	let n=meta[1]
+	var removed=255
+	if op==0:
+		let result=motion_engine_slots_insert(node:, p:, target: motion_slot_fixture(code), live: code>=6, edit held:, edit entries:, edit meta:)
+		let i=as_u32(result)
+		let tag=as_u32(result>>32)
+		if tag==4:
+			let _=motion_slot_test_insert(i:, n:, code: as_u8(code), edit payload:)
+		else if tag==5: payload[i]=as_u8(code)
+		else if tag==6:
+			let _=motion_slot_test_drop(first: i, count: 1, n:, edit payload:)
+		else if tag!=0: return false
+	else if op==1 or op==7:
+		let result=motion_engine_slots_get_mut(node:, p:, held: held.tail(0), edit entries:, edit meta:)
+		let i=as_u32(result)
+		let tag=as_u32(result>>32)
+		if tag==7 or tag==8:
+			let _=motion_slot_test_insert(i:, n:, code: as_u8(tag-7), edit payload:)
+		else if tag>1: return false
+		if op==7 and tag!=0: payload[i]=as_u8(code)
+	else if op==2:
+		let result=motion_engine_slots_remove(node:, p:, edit held:, edit entries:, edit meta:)
+		let tag=as_u32(result>>32)
+		let i=as_u32(result)
+		removed=motion_slot_read(tag:, i:, data: payload.tail(0))
+		if tag==1:
+			let _=motion_slot_test_drop(first: i, count: 1, n:, edit payload:)
+	else if op==3 or op==5:
+		let key=motion_engine_slots_get(node:, p:, held: held.tail(0), entries: entries.tail(0), meta: meta.tail(0))
+		var j=n
+		while j>0:
+			j-=1
+			if op==5 or ((key>>32)==1 and j==as_u32(key)):
+				let c=as_u32(payload[j])
+				if motion_engine_slots_compact(i: j, target: motion_slot_fixture(c), live: c>=6, edit entries:, edit meta:):
+					let _=motion_slot_test_drop(first: j, count: 1, n: meta[1]+1, edit payload:)
+	else if op==4:
+		let span=motion_engine_slots_remove_node(node:, edit held:, edit entries:, edit meta:)
+		if span.count!=0:
+			let _=motion_slot_test_drop(first: span.first, count: span.count, n:, edit payload:)
+	let state=motion_engine_slots_get(node:, p:, held: held.tail(0), entries: entries.tail(0), meta: meta.tail(0))
+	let kind=as_u32(state>>32)
+	if removed!=as_u32(r[11]) or kind!=as_u32(r[12]): return false
+	if motion_slot_read(tag: kind, i: as_u32(state), data: payload.tail(0))!=as_u32(r[13]): return false
+	if motion_engine_slots_held(node:, held: held.tail(0), n: meta[0])!=r.read_u32_le(14): return false
+	return meta[2]==r.read_u32_le(18) and meta[1]==r.read_u32_le(22)
+
+fn motion_slot_diff() -> u32:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,3]=fixed_new()
+	var held: FixedArray[u64,8192]=fixed_new()
+	var entries: FixedArray[u64,2048]=fixed_new()
+	var payload: FixedArray[u8,1024]=fixed_new()
+	let records=MOTION_ENGINE_SLOTS_VECTORS
+	let count=records.len/26
+	for j in 0..<count:
+		if not motion_slot_test_event(r: records.tail(j*26).take(26), edit meta: meta.as_mut_slice(), edit held: held.as_mut_slice(), edit entries: entries.as_mut_slice(), edit payload: payload.as_mut_slice()): return j+1
+	return 0
+
+@export_abi
+pub fn test_motion_engine_slots() -> bool:
+	facets no_gc, fuel
+	return motion_slot_diff()==0
+
+@export_abi
+pub fn test_motion_engine_slots_reserve() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,3]=fixed_new()
+	var held: FixedArray[u64,2]=fixed_new()
+	var entries: FixedArray[u64,2]=fixed_new()
+	let v=motion_value_scalar(9.0)
+	let a=motion_engine_slots_insert(node: 31, p: 1, target: v, live: false, edit held: held.as_mut_slice().take_mut(0), edit entries: entries.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if (a>>32)!=9 or as_u32(a)!=8 or meta[0]!=0 or meta[1]!=0 or meta[2]!=0: return false
+	let b=motion_engine_slots_insert(node: 31, p: 1, target: v, live: false, edit held: held.as_mut_slice(), edit entries: entries.as_mut_slice().take_mut(0), edit meta: meta.as_mut_slice())
+	if (b>>32)!=10 or as_u32(b)!=8 or meta[0]!=0 or meta[1]!=0 or meta[2]!=0 or held[1]!=0: return false
+	let c=motion_engine_slots_insert(node: 31, p: 1, target: v, live: false, edit held: held.as_mut_slice(), edit entries: entries.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if (c>>32)!=4 or meta[0]!=1 or meta[1]!=1 or meta[2]!=1: return false
+	if motion_engine_slots_trim(used: 0, capacity: 512)!=512: return false
+	if motion_engine_slots_trim(used: 270, capacity: 540)!=540: return false
+	return motion_engine_slots_trim(used: 270, capacity: 541)==270

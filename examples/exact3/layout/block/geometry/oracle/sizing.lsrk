@@ -25,6 +25,9 @@ pub fn lb_metric_call(x: Slice[u8], edit dst: Slice[u32]) -> bool:
 	let r=lb_wire_metrics(x)
 	let m=r.metrics
 	dst[0]=r.diagnostic
+	return lb_write_metrics(m:,edit dst:)
+
+fn lb_write_metrics(m: LbMetrics, edit dst: Slice[u32]) -> bool:
 	dst[1]=as_u32(m.padding_top)
 	dst[2]=as_u32(m.padding_right)
 	dst[3]=as_u32(m.padding_bottom)

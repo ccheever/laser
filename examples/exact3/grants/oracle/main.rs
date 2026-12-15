@@ -118,8 +118,11 @@ fn main() {
                     assert_eq!(&buf[..result as usize], w.spelling().as_bytes());
                     for j in 0..=w.parts.len() {
                         assert_eq!(
-                            ffi::gr_windows_prefix(&buf[..result as usize], j as u32).unwrap()
-                                as usize,
+                            ffi::gr_windows_prefix(
+                                &buf[..result as usize],
+                                u32::try_from(j).unwrap()
+                            )
+                            .unwrap() as usize,
                             w.prefix(j).len()
                         );
                     }
@@ -199,7 +202,7 @@ fn main() {
         assert_eq!(query(1, 0).is_some(), spawns(&spec));
         for (m, vals) in [(2, login_variables(&spec)), (3, held_secrets(&spec))] {
             for i in 0..=vals.len() {
-                assert_eq!(query(m, i as u32), vals.get(i).copied());
+                assert_eq!(query(m, u32::try_from(i).unwrap()), vals.get(i).copied());
             }
         }
         let conflict = query(4, 0).map(|name| {

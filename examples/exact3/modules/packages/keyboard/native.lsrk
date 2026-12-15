@@ -71,3 +71,16 @@ pub fn kb_scenario(step: u32) -> u32:
 	if step==2 or step==4: return 3
 	if step==3: return 4
 	return 5
+
+// Wakes arriving during a completion are appended after the current
+// frontier. Unknown or repeated ids consume no queue entry. Return the
+// one-based wake position so id zero remains representable.
+@export_abi
+pub fn kb_wake(edit queued: Slice[u64], ready: Slice[u64], edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	while cursor[0]<ready.len:
+		let pos=cursor[0]
+		cursor[0]=pos+1
+		let slot=kb_queue(edit ids: queued,id: ready[pos],insert: false)
+		if slot!=0: return pos+1
+	return 0

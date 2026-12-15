@@ -229,24 +229,28 @@ fn drive<E: Engine>(mut e: E, n: usize, turn: usize, blocked: bool, ops: &[u8]) 
     let mut from = 0;
     let mut replies: Vec<_> = ops
         .iter()
-        .map(|op| match op {
-            b'l' => Some(response(&list(n, 0))),
-            b'x' => Some(response(&list(n, 1))),
-            b'y' => Some(response(&list(n, 2))),
-            b'i' | b'j' => Some(response(argument(*op).as_bytes())),
-            _ => None,
+        .map(|op| match ffi::ec_reply_kind(*op).unwrap() {
+            0 => None,
+            4 => Some(response(argument(*op).as_bytes())),
+            kind => Some(response(&list(n, kind - 1))),
         })
         .collect();
-    let mut pc = 0;
-    while pc < ops.len() {
-        let step = ops[pc];
+    let mut cursor = [0; 4];
+    loop {
+        match ffi::ec_next(ops, &mut cursor).unwrap() {
+            0 => break,
+            1 => (),
+            _ => panic!("invalid cost phase"),
+        }
+        let [_, start, end, phase] = cursor;
+        let requests = &ops[start as usize..end as usize];
+        let step = requests[0];
         if step == b'z' || step == b'v' {
             if step == b'z' {
                 present(&mut e, &mut s, &mut Sample::default())
             } else {
                 present(&mut e, &mut s, &mut sample)
             }
-            pc += 1;
             continue;
         }
         if step == b'n' || step == b'w' {
@@ -271,48 +275,44 @@ fn drive<E: Engine>(mut e: E, n: usize, turn: usize, blocked: bool, ops: &[u8]) 
                     0
                 );
             }
-            pc += 1;
             continue;
         }
-        let bracket = step.is_ascii_uppercase();
-        if bracket {
-            pc += 1;
-        }
-        let mut invoke = || loop {
-            let op = ops[pc];
-            match op {
-                b'o' => {
-                    e.open(&argument(op)).unwrap();
+        let mut invoke = || {
+            for (offset, &op) in requests.iter().enumerate() {
+                match op {
+                    b'o' => {
+                        e.open(&argument(op)).unwrap();
+                    }
+                    b'g' | b'd' | b'h' | b'm' => {
+                        let mut d = [0; 5];
+                        let len = ffi::ec_method(op, &mut d).unwrap();
+                        ticket = Some(work(
+                            &mut e,
+                            std::str::from_utf8(&d[..len as usize]).unwrap(),
+                            &argument(op),
+                        ));
+                    }
+                    b'l' | b'x' | b'y' | b'i' | b'j' => accepted(e.deliver(
+                        &ticket.take().unwrap(),
+                        replies[start as usize + offset].take().unwrap(),
+                    )),
+                    b'r' | b's' | b't' | b'f' => node = find(&mut e, &argument(op)),
+                    b'p' => event(&mut e, Event::Press { node }),
+                    b'e' => event(
+                        &mut e,
+                        Event::Text {
+                            node,
+                            text: argument(op),
+                        },
+                    ),
+                    b'b' => event(&mut e, Event::Back),
+                    b'a' => from = e.next_turn_index(),
+                    _ => unreachable!(),
                 }
-                b'g' | b'd' => ticket = Some(work(&mut e, "GET", &argument(op))),
-                b'h' | b'm' => ticket = Some(work(&mut e, "PATCH", &argument(op))),
-                b'l' | b'x' | b'y' | b'i' | b'j' => {
-                    accepted(e.deliver(&ticket.take().unwrap(), replies[pc].take().unwrap()))
-                }
-                b'r' | b's' | b't' | b'f' => node = find(&mut e, &argument(op)),
-                b'p' => event(&mut e, Event::Press { node }),
-                b'e' => event(
-                    &mut e,
-                    Event::Text {
-                        node,
-                        text: argument(op),
-                    },
-                ),
-                b'b' => event(&mut e, Event::Back),
-                b'a' => from = e.next_turn_index(),
-                _ => unreachable!(),
-            }
-            pc += 1;
-            if !bracket {
-                break;
-            }
-            if ops[pc] == b'.' {
-                pc += 1;
-                break;
             }
         };
-        if bracket {
-            sample.phase(&label(step), invoke)
+        if phase != 0 {
+            sample.phase(&label(phase as u8), invoke)
         } else {
             invoke()
         }

@@ -1,0 +1,490 @@
+// Frozen store exchange types. Offsets and handles are relative to their
+// owner, never addresses. Only the owner can validate a borrowed handle.
+// @ref LLP 0041.004#one-decision-before-verification — fixed widths travel.
+const GS_NONE: u32=4294967295
+const GS_TERMS: u32=6
+const GS_FILTERS: u32=4
+const GS_POOL: u32=1024
+
+sum GsStatus:
+	Done
+	Absent
+	Invalid
+	Full
+	Conflict
+	Cancelled
+	Poisoned
+
+record GsProgress:
+	status: GsStatus
+	done: u32
+	remaining: u64
+	published: u32
+
+record GsSpan:
+	first: u32
+	count: u32
+
+record GsHandle:
+	slot: u32
+	generation: u32
+
+record GsEntity:
+	index: u32
+	generation: u32
+
+record GsDecoded:
+	index: u32
+	generation: u32
+	pos: u32
+	code: u32
+	at: u32
+
+record GsBase:
+	list: u64
+	base: u32
+
+record GsComponent:
+	id: u64
+	list: u64
+	index: u32
+	class: u32
+	schema: u32
+
+record GsMode:
+	low: u64
+	high: u64
+	seed: u64
+	permuted: u32
+
+record GsTie:
+	at: u32
+	winner: GsEntity
+	other: GsEntity
+	key: GsSpan
+
+// Entity pairs are packed index high. No live entity has index GS_NONE.
+record GsBest:
+	winner: u64
+	other: u64
+	take: u32
+
+record GsProjection:
+	value: u64
+	present: u32
+
+record GsColumnStats:
+	id: u64
+	name: GsSpan
+	class: u32
+	row_bytes: u64
+	page_rows: u32
+	live_rows: u32
+	allocated_pages: u32
+	page_slots: u32
+	pages_copied: u64
+	bytes_copied: u64
+	rows_written: u64
+	copied_subpages_64: u64
+
+record GsKind:
+	component: GsComponent
+	name: GsSpan
+	rows: u32
+	size: u64
+	alignment: u64
+	offset: u64
+	owned: u32
+
+record GsPage:
+	kind: u32
+	refs: u32
+	generation: u32
+	mask: u32
+	payload: u32
+
+record GsTable:
+	kind: u32
+	slots: GsSpan
+	first_page: u32
+
+record GsSide:
+	marks: u32
+	recent: u32
+	newest: u64
+	floor: u64
+	epoch: u64
+	hash: u64
+	hashed: u32
+	copied_epoch: u64
+	copied_subpages: u32
+
+record GsColumn:
+	table: GsTable
+	fallback: u32
+	sides: GsSpan
+	holds: u32
+	retired: u32
+	prepared: u32
+	epoch: u64
+	newest: u64
+
+record GsAllocator:
+	generations: u32
+	alive: u32
+	len: u32
+	free: u32
+	retired: u32
+	lowest: u32
+
+record GsStore:
+	identity: u64
+	columns: GsSpan
+	bases: GsSpan
+	allocator: GsAllocator
+	revision: u64
+	watermark: u64
+	pages_copied: u64
+	frozen: u32
+	changing: u32
+	cause: u32
+	refused: u32
+
+record GsCapture:
+	tables: GsSpan
+	fallbacks: GsSpan
+	bases: GsSpan
+	allocator: GsAllocator
+
+record GsReplaced:
+	tables: GsSpan
+	pages: u64
+
+record GsDirtyPages:
+	columns: GsSpan
+	generations: GsSpan
+	alive: GsSpan
+
+record GsStaged:
+	store: u64
+	batch: GsSpan
+	rows: GsSpan
+	tables: GsSpan
+	by_index: u32
+
+record GsTerm:
+	column: u32
+	fallback: u32
+	mutable: u32
+	required: u32
+	excluded: u32
+
+record GsShape:
+	terms: GsSpan
+	excluded: u32
+	fell: u32
+
+record GsHold:
+	row: u32
+	mutable: u32
+	live: u32
+	at: u32
+	shape: GsShape
+	via: u32
+
+record GsConflict:
+	at: u32
+	mutable: u32
+	query: u32
+	whole: u32
+	via: u32
+
+record GsGuard:
+	column: u32
+	entity: GsEntity
+	hold: u32
+	alternate: u32
+	written: u32
+
+record GsPlan:
+	terms: GsSpan
+	filters: GsSpan
+	shape: GsShape
+	holds: GsSpan
+	at: u32
+
+record GsCursor:
+	page: u32
+	word: u32
+	bits: u64
+	row: u32
+
+record GsRun:
+	page: GsHandle
+	start: u32
+	len: u32
+	hold: u32
+
+record GsWrote:
+	component: u64
+	index: u32
+	how: u32
+	before: GsSpan
+	after: GsSpan
+	at: u32
+
+record GsNode:
+	children: GsSpan
+	table: u32
+	marks: GsSpan
+	refs: u32
+	hash: u64
+	hashed: u32
+
+record GsPagedVec:
+	root: GsHandle
+	kind: u32
+	serial: u32
+	len: u32
+	levels: u32
+	fault: u32
+
+record GsPagedDifference:
+	field: GsSpan
+	a: GsSpan
+	b: GsSpan
+
+record GsSparse:
+	roots: GsSpan
+	pages: GsSpan
+	inactive: GsSpan
+
+record GsStaging:
+	rows: GsSpan
+	free: GsSpan
+	retired: GsSpan
+	order: GsSpan
+
+record GsPreparedMap:
+	published: u32
+	spare: u32
+	changes: GsSpan
+	arrivals: GsSpan
+	arrival_epoch: u64
+	epoch: u64
+	peak: u32
+	replayed: u64
+
+record GsIndexed:
+	bands: GsSpan
+	epoch: u64
+	values: GsSpan
+	free: GsSpan
+	added: u32
+	removed: u32
+
+record GsPresentWork:
+	gathered: u64
+	comparisons: u64
+	visited: u64
+	copied: u64
+	allocated: u64
+	membership: u64
+	scope_slots: u64
+	user_steps: u64
+	page_probes: u64
+	row_probes: u64
+	full_slots: u64
+	watermarks: u64
+	lookups: u64
+	judgments: u64
+	replayed: u64
+
+// Closed discriminants in pin order, shared with the adapter.
+const GS_CLASS_SAVED: u32=0
+const GS_CLASS_DERIVED: u32=1
+const GS_CLASS_LOOK: u32=2
+const GS_CLASS_SIZE: u32=3
+const GS_COUNT_ALLOCATOR_PROBES: u32=0
+const GS_COUNT_PRESENCE_PROBES: u32=1
+const GS_COUNT_ROW_LAYOUT_READS: u32=2
+const GS_COUNT_HOLDS_TAKEN: u32=3
+const GS_COUNT_DERIVED_BYTES_WRITTEN: u32=4
+const GS_COUNT_DERIVED_PRESENCE_WRITES: u32=5
+const GS_COUNT_PAGED_RETIRED: u32=6
+const GS_COUNT_PAGED_HASHES: u32=7
+const GS_COUNT_PAGED_SPINE: u32=8
+const GS_COUNT_SCRATCH_CLEARS: u32=9
+const GS_COUNT_ROWS_WRITTEN: u32=10
+const GS_COUNT_ROWS_MARKED: u32=11
+const GS_COUNT_PAGES_PREPARED: u32=12
+const GS_COUNT_WORDS_INSPECTED: u32=13
+const GS_COUNT_ROWS_INSPECTED: u32=14
+const GS_COUNT_MARK_PAGES_PROBED: u32=15
+const GS_COUNT_ROW_MARKS_PROBED: u32=16
+const GS_COUNT_ROWS_PROPAGATED: u32=17
+const GS_COUNT_PAGES_COPIED: u32=18
+const GS_COUNT_BYTES_COPIED: u32=19
+const GS_COUNT_PAGES_ALLOCATED: u32=20
+const GS_COUNT_BYTES_HASHED: u32=21
+const GS_COUNT_SCOPES_RERUN: u32=22
+const GS_COUNT_SCOPES_ALWAYS: u32=23
+const GS_COUNT_LOOK_ROWS_WRITTEN: u32=24
+const GS_COUNT_LOOK_ROWS_PUBLISHED: u32=25
+const GS_COUNT_MESSAGES: u32=26
+const GS_COUNT_CUES: u32=27
+const GS_COUNT_CUE_STEPS: u32=28
+const GS_COUNT_CHANGES_RECORDED: u32=29
+const GS_COUNT_ROWS_ENCODED: u32=30
+const GS_COUNT_WATCH_MASK_TESTS: u32=31
+const GS_COUNT_WATCH_MEMBERSHIP_TESTS: u32=32
+const GS_COUNT_SORT_COMPARISONS: u32=33
+const GS_COUNT_GUARDS_MADE: u32=34
+const GS_COUNT_FLOORS_SET: u32=35
+const GS_COUNT_MARK_PASSES: u32=36
+const GS_COUNT_STAGED_CELLS: u32=37
+const GS_COUNT_QUERY_PAGES_PROBED: u32=38
+const GS_COUNT_SIZE: u32=39
+const GS_FAULT_PAGE_SPAN_WHOLE: u32=0
+const GS_FAULT_PROBE_EVERY_MARK: u32=1
+const GS_FAULT_COUNT_EVERY_CUE: u32=2
+const GS_FAULT_SEARCH_CUE_HISTORY: u32=3
+const GS_FAULT_ROLL_AT_WORLD_TICK: u32=4
+const GS_FAULT_PAGE_RUNS_SKIP_FIRST: u32=5
+const GS_FAULT_DYNAMIC_ROW_LAYOUT: u32=6
+const GS_FAULT_REWRITE_DERIVED_PRESENCE: u32=7
+const GS_FAULT_READ_CURRENT_ROW: u32=8
+const GS_FAULT_FRESH_SCRATCH: u32=9
+const GS_FAULT_REPEATED_SCRATCH_CLEAR: u32=10
+const GS_FAULT_SKIP_ENTITY_DEATHS: u32=11
+const GS_FAULT_EXCESS_MARK_SCAN: u32=12
+const GS_FAULT_MARK_ON_BORROW: u32=13
+const GS_FAULT_COPY_ON_CAPTURE: u32=14
+const GS_FAULT_HASH_IN_STEP: u32=15
+const GS_FAULT_RERUN_EVERY_SCOPE: u32=16
+const GS_FAULT_DELIVER_UNCONFIRMED: u32=17
+const GS_FAULT_SAVE_DROPS_INPUT: u32=18
+const GS_FAULT_FORK_DELIVERS: u32=19
+const GS_FAULT_FORK_TAKES: u32=20
+const GS_FAULT_KEEP_QUEUED_ARGUMENTS: u32=21
+const GS_FAULT_HASH_COVERS_OUTBOX: u32=22
+const GS_FAULT_HASH_PAGE_NUMBER: u32=23
+const GS_FAULT_SAVE_RUNS_BY_PAGE: u32=24
+const GS_FAULT_PREPARE_EVERY_WRITE: u32=25
+const GS_FAULT_HASH_KEEPS_PREPARED: u32=26
+const GS_FAULT_INSPECT_EVERY_ROW: u32=27
+const GS_FAULT_LOG_KEPT_LOOKS: u32=28
+const GS_FAULT_PROPAGATE_EVERY_POSE: u32=29
+const GS_FAULT_CAMERA_FORGETS_BEFORE: u32=30
+const GS_FAULT_READ_AFTER_LAST_PRESENT: u32=31
+const GS_FAULT_NO_HOLD_CHECK: u32=32
+const GS_FAULT_KEEP_PARTIAL_HOLDS: u32=33
+const GS_FAULT_KEEP_GENERATION: u32=34
+const GS_FAULT_FOLD_ROW_WORDS: u32=35
+const GS_FAULT_FORGET_POISON: u32=36
+const GS_FAULT_NO_FILTER_HOLD: u32=37
+const GS_FAULT_DROP_RESOURCE_FIRST: u32=38
+const GS_FAULT_RELEASE_BEFORE_STATE: u32=39
+const GS_FAULT_ACCEPT_ANY_ARGUMENTS: u32=40
+const GS_FAULT_PRESENT_KEEPS_LOOKS: u32=41
+const GS_FAULT_PRESENT_SKIPS_DERIVED: u32=42
+const GS_FAULT_REFINE_KEEPS_HOLDS: u32=43
+const GS_FAULT_KEEP_GIVEN_ARGUMENTS: u32=44
+const GS_FAULT_VIEW_KEEPS_LOOKS: u32=45
+const GS_FAULT_RETURN_CLEARS_POISON: u32=46
+const GS_FAULT_TIE_BY_ORDER: u32=47
+const GS_FAULT_WATCH_EVERY_ROW: u32=48
+const GS_FAULT_WATCH_FORGETS_RESTORE: u32=49
+const GS_FAULT_AWAKE_SKIPS_MARKS: u32=50
+const GS_FAULT_AWAKE_WALKS_WORLD: u32=51
+const GS_FAULT_SORT_EXTRA_WORK: u32=52
+const GS_FAULT_WATCH_EXTRA_WORK: u32=53
+const GS_FAULT_WATCH_READS_POISON: u32=54
+const GS_FAULT_NEAREST_UNCHECKED: u32=55
+const GS_FAULT_WATCH_OTHER_HISTORY: u32=56
+const GS_FAULT_ORDER_SKIPS_EMITTED: u32=57
+const GS_FAULT_LOOK_SKIPS_UNTIL: u32=58
+const GS_FAULT_AWAKE_BEFORE_PRESENT: u32=59
+const GS_FAULT_DENSE_SHAPE_HOLD: u32=60
+const GS_FAULT_DENSE_REVISION_FIRST: u32=61
+const GS_FAULT_DENSE_SKIP_LAST_ROW: u32=62
+const GS_FAULT_DENSE_HASH_AFTER: u32=63
+const GS_FAULT_DENSE_LEND_SHARED: u32=64
+const GS_FAULT_DENSE_MARK_EACH_ROW: u32=65
+const GS_FAULT_DENSE_KEEPS_ORDER: u32=66
+const GS_FAULT_DENSE_UNWATCHED: u32=67
+const GS_FAULT_DENSE_SHORT_RUN: u32=68
+const GS_FAULT_MATCH_DROPS_ROW: u32=69
+const GS_FAULT_DERIVE_PAGE_UNCHECKED: u32=70
+const GS_FAULT_DERIVE_PRESENCE_FIRST: u32=71
+const GS_FAULT_UPCOMING_SKIPS_FREE: u32=72
+const GS_FAULT_STAGED_BY_INDEX: u32=73
+const GS_FAULT_COMMIT_PANICS: u32=74
+const GS_FAULT_QUERY_SCAN_FROM_ZERO: u32=75
+const GS_FAULT_NO_QUERY_HOLD_CHECK: u32=76
+const GS_FAULT_SIZE: u32=77
+const GS_PRESENT_FAULT_GATHER_UNSCOPED: u32=0
+const GS_PRESENT_FAULT_GATHER_BY_SORT: u32=1
+const GS_PRESENT_FAULT_GATHER_UNRELATED: u32=2
+const GS_PRESENT_FAULT_ALLOCATE_SCRATCH: u32=3
+const GS_PRESENT_FAULT_ALLOCATE_DECLARATIONS: u32=4
+const GS_PRESENT_FAULT_ALLOCATE_RESOURCE_WALK: u32=5
+const GS_PRESENT_FAULT_DENSE_SCOPES: u32=6
+const GS_PRESENT_FAULT_SCAN_RESOURCE_USERS: u32=7
+const GS_PRESENT_FAULT_ALLOCATE_SORT: u32=8
+const GS_PRESENT_FAULT_REINSERT_SCOPE: u32=9
+const GS_PRESENT_FAULT_MISS_ROW: u32=10
+const GS_PRESENT_FAULT_MISS_COLUMN: u32=11
+const GS_PRESENT_FAULT_MISS_RESOURCE: u32=12
+const GS_PRESENT_FAULT_MISS_LIFE: u32=13
+const GS_PRESENT_FAULT_MISS_TICK: u32=14
+const GS_PRESENT_FAULT_MISS_REVISION: u32=15
+const GS_PRESENT_FAULT_MISS_EPOCH: u32=16
+const GS_PRESENT_FAULT_ANY_OWNER_MARK: u32=17
+const GS_PRESENT_FAULT_WALK_UNREAD: u32=18
+const GS_PRESENT_FAULT_REBUILD_MEMBERS: u32=19
+const GS_PRESENT_FAULT_MISS_MEMBERSHIP: u32=20
+const GS_PRESENT_FAULT_MISS_SETTINGS: u32=21
+const GS_PRESENT_FAULT_MISS_RESET: u32=22
+const GS_PRESENT_FAULT_CATCH_CLEARS_ABORT: u32=23
+const GS_PRESENT_FAULT_ALLOW_DUPLICATE: u32=24
+const GS_PRESENT_FAULT_RETAIN_STORAGE: u32=25
+const GS_PRESENT_FAULT_PUBLISH_EARLY: u32=26
+const GS_PRESENT_FAULT_JUDGE_EARLY: u32=27
+const GS_PRESENT_FAULT_SECOND_LOOKUP: u32=28
+const GS_PRESENT_FAULT_FRESH_RUN: u32=29
+const GS_PRESENT_FAULT_CLONE_DURING_PUBLISH: u32=30
+const GS_PRESENT_FAULT_CLEAR_OUTSIDE_READS: u32=31
+const GS_PRESENT_FAULT_REPACK_PROOF: u32=32
+const GS_PRESENT_FAULT_RETAIN_DECLARATIONS: u32=33
+const GS_PRESENT_FAULT_SCAN_HANDOFF: u32=34
+const GS_PRESENT_FAULT_CHECKED_COUNTERS: u32=35
+const GS_PRESENT_FAULT_STALE_LOOK_SLOT: u32=36
+const GS_PRESENT_FAULT_SEARCH_RETAINED_SLOT: u32=37
+const GS_PRESENT_FAULT_PUBLICATION_SERIAL_BIRTH: u32=38
+const GS_PRESENT_FAULT_CHECKED_LOOKUPS: u32=39
+const GS_PRESENT_FAULT_CHECKED_PAGE_PROBES: u32=40
+const GS_PRESENT_FAULT_CHECKED_ROW_PROBES: u32=41
+const GS_PRESENT_FAULT_SPARE_AT_NEXT_EDIT: u32=42
+const GS_PRESENTFAULT_SIZE: u32=43
+const GS_PAGED_FAULT_COPY_ALL: u32=0
+const GS_PAGED_FAULT_HASH_ALL: u32=1
+const GS_PAGED_FAULT_KEEP_HASH: u32=2
+const GS_PAGED_FAULT_SCAN_GROWTH: u32=3
+const GS_PAGED_FAULT_WALK_ALL: u32=4
+const GS_PAGED_FAULT_SKIP_COPY: u32=5
+const GS_PAGED_FAULT_IDENTITY_EQ: u32=6
+const GS_PAGED_FAULT_MARK_CHANGES: u32=7
+const GS_PAGEDFAULT_SIZE: u32=8
+const GS_HOW_CHANGED: u32=0
+const GS_HOW_INSERTED: u32=1
+const GS_HOW_REMOVED: u32=2
+const GS_HOW_DESPAWNED: u32=3
+const GS_HOW_RESTORED: u32=4
+const GS_HOW_SIZE: u32=5
+const GS_DOOR_ROW: u32=0
+const GS_DOOR_QUERY: u32=1
+const GS_DOOR_WHOLE: u32=2
+const GS_DOOR_OWN: u32=3
+const GS_DOOR_EMPTY: u32=4
+const GS_DOOR_SIZE: u32=5

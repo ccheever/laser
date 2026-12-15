@@ -8,3 +8,8 @@ routes	incoming>now	incoming<now
 fifo	q[2+i+head*2]	q[2+i]
 take_once	if old!=0: return old	if old!=0: return next
 checkpoint	event>=16: return false	event>=16: return true
+disarm	s[9]=0	s[9]=1
+clock1	if s[1]!=0 and s[i]==0	if s[i]==0
+clock0	if s[3]!=0: return 1	if s[3]!=0: return 0
+change	b"network-change"	b"net-change"
+events	op==1: published[1]+=1	op==1: published[1]+=0

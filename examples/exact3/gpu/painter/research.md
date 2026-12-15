@@ -294,3 +294,26 @@ The final adapter passed 46 regular tests plus seven ignored tests run
 explicitly and 51 dependent tests. All six remaining failures have the
 stock adapter discovery diagnostic above. The wire comparison matched
 763,664 bytes across 72 frames. No rung 3 claim.
+
+## Compiler update 2
+
+The scanner used an earlier revision of the painter. The checked-out ramp,
+partial area and miter already bound the constants locally. Make the
+rounding points explicit too. Two private ramp comparisons retained from
+the Rust implementation distinguish 0x3f3d2391 from 0x3f3d2390 in the
+quotient and 0x3f206781 from 0x3f206780 for the signed partial. Both
+passed the three arms on 378c10b8. No extra storage crosses the ABI.
+
+The miter probe uses a width with bits 0x40b8b334 and the open centerline
+(-1,0), (0,0), (1,2). The miter x coordinate is 0x3fe44d42 in the
+unmodified Rust result and 0x3fe44d43 with a widened square. The updated
+three-case replay passed in all arms. The square is a local f32 in K.
+
+The audit uses the joined declarations of each archive. The only eq_at
+call uses a literal. It now checks the remaining length even when a
+caller asks for a missing fragment. The joins reject duplicate names.
+I also disambiguated four names that appeared in separate archives.
+Every arena in production uses zero for the unlimited budget. There are
+no signed i64 slice arguments. The Wasm linker gets an explicit 1 MiB
+stack for local fixture arrays. The 32,768-word geometry destination
+runs on native targets. Base snapshot 004 supplies the UTF-8 validator.

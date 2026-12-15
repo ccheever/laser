@@ -21,37 +21,17 @@ pub(crate) fn is_allowed_url(url: &str, clear: bool) -> bool {
     loader_allowed_url(url.as_bytes(), clear).unwrap()
 }
 fn refusal(tag: u32, s: &[u8], m: &[u32]) -> String {
-    let n = m[2];
-    let name = || std::str::from_utf8(&s[n as usize..n as usize + m[3] as usize]).unwrap();
-    match tag {
-        1 => "exls.header: manifest shorter than 17-byte header".into(),
-        2 => format!("exls.size: {n} bytes exceeds cap 65536"),
-        3 => "exls.magic: invalid magic header (expected EXLS)".into(),
-        4 => format!("exls.version: unsupported version {n}"),
-        5 => format!("exls.flags: unknown flag bits 0x{n:04x}"),
-        6 => "exls.plan-digest: manifest does not match active plan".into(),
-        7 => format!("exls.rows: {n} exceeds cap 8"),
-        8 => "exls.headers: truncated count".into(),
-        9 => format!("exls.headers: count {n} exceeds cap 16"),
-        10 => "exls.str: truncated length".into(),
-        11 => "exls.str: truncated string".into(),
-        12 => "exls.body: truncated length".into(),
-        13 => format!("exls.body: {n} bytes exceeds cap 32768"),
-        14 => "exls.body: truncated payload".into(),
-        15 => format!("exls.method: unsupported method {:?}", name()),
-        16 => format!("exls.url: refused url {:?}", name()),
-        17 => format!("exls.headers: {n} exceeds cap 16"),
-        18 => format!("exls.header-name: invalid token {:?}", name()),
-        19 => format!(
-            "exls.header-value: CR/LF/NUL refused in header {:?}",
-            name()
-        ),
-        20 => format!("exls.header-forbidden: {:?}", name()),
-        21 => "exls.str: invalid UTF-8".into(),
-        22 => format!("exls.trailing: {n} unexpected trailing bytes"),
-        24 => "exls.str: string length exceeds u16".into(),
-        _ => "exls: insufficient space".into(),
-    }
+    let quoted = if matches!(tag, 15 | 16 | 18 | 19 | 20) {
+        let start = m[2] as usize;
+        let name = std::str::from_utf8(&s[start..start + m[3] as usize]).unwrap();
+        format!("{name:?}")
+    } else {
+        String::new()
+    };
+    let mut dst = vec![0; 96 + quoted.len()];
+    let len = loader_exls_message(tag, m[2], quoted.as_bytes(), &mut dst).unwrap();
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()
 }
 pub fn encode(manifest: &ExlsManifest) -> Result<Vec<u8>, String> {
     let mut m = vec![
