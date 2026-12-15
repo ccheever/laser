@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/commands.rs,819,src,untouched,0,,Interface only
 web/src/destructive.rs,120,src,untouched,0,,Interface only
 web/src/dialog_popover_tests.rs,113,test,untouched,0,,Interface only
-web/src/events.rs,745,src,untouched,0,,Interface only
+web/src/events.rs,745,src,partial,2,events.lsrk bytes.lsrk,Disposition and admission for all 92 wire IDs. Runtime and plan queries pending.
 web/src/focus.rs,200,src,untouched,0,,Interface only
 web/src/press_haptic.rs,54,src,untouched,0,,Interface only
 web/src/press_rows.rs,54,src,untouched,0,,Interface only

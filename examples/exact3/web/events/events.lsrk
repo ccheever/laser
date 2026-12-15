@@ -1,0 +1,168 @@
+from "types.lsrk" import WebEvent
+
+// EventKind wire order. Bit 0 admits a row, bit 1 selects inline,
+// bytes 1 and 2 carry the payload and attachment discriminants.
+@export_abi
+pub fn web_events_lower(kind, window: u32) -> u32:
+	if window==0 and (kind==18 or kind==60): return 0
+	if kind==0: return 3 // press
+	if kind==1: return 513 // change
+	if kind==2: return 132609 // hover
+	if kind==3: return 1 // focus
+	if kind==4: return 1 // blur
+	if kind==5: return 1281 // key
+	if kind==6: return 589825 // submit
+	if kind==7: return 1 // load
+	if kind==8: return 6145 // message
+	if kind==9: return 2561 // contextmenu
+	if kind==10: return 786433 // dblclick
+	if kind==11: return 786433 // swiperight
+	if kind==12: return 263937 // scroll
+	if kind==13: return 527361 // navigate
+	if kind==14: return 658689 // heightrelease
+	if kind==15: return 790529 // transformgeometry
+	if kind==16: return 790273 // transformrelease
+	if kind==17: return 856577 // reorderdrop
+	if kind==18: return 393217 // reachstart
+	if kind==19: return 393217 // reachend
+	if kind==20: return 1 // loadedmetadata
+	if kind==21: return 5121 // durationchange
+	if kind==22: return 4865 // timeupdate
+	if kind==23: return 1 // play
+	if kind==24: return 1 // playing
+	if kind==25: return 1 // pause
+	if kind==26: return 1 // ended
+	if kind==27: return 1 // waiting
+	if kind==28: return 1 // seeking
+	if kind==29: return 1 // seeked
+	if kind==30: return 1 // ratechange
+	if kind==31: return 1 // volumechange
+	if kind==32: return 5633 // error
+	if kind==33: return 1 // canplay
+	if kind==34: return 725249 // pan
+	if kind==37: return 259 // input
+	if kind==38: return 1 // cancel
+	if kind==39: return 725249 // panrelease
+	if kind==40: return 199169 // pointerdown
+	if kind==41: return 199169 // pointerup
+	if kind==42: return 199169 // pointermove
+	if kind==48: return 2049 // wheel
+	if kind==50: return 329985 // resize
+	if kind==57: return 5889 // fullscreenchange
+	if kind==58: return 1281 // keyup
+	if kind==59: return 66817 // keycapture
+	if kind==60: return 461569 // intersect
+	if kind==61: return 1 // focusin
+	if kind==62: return 1 // focusout
+	if kind==63: return 1 // close
+	if kind==82: return 786433 // swipeleft
+	if kind==85: return 790017 // detentrelease
+	if kind==86: return 786433 // longpress
+	if kind==91: return 720897 // pancancel
+	return 0
+
+pub fn web_events_row(kind, window: u32) -> WebEvent:
+	let bits=web_events_lower(kind:, window:)
+	var dom: u32=0
+	if bits!=0: dom=kind+1
+	return WebEvent(dom:, inline_code: (bits>>1)&1, carried: (bits>>8)&255, attachment: bits>>16)
+
+@export_abi
+pub fn web_events_text(kind, window: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if window==0:
+		if kind==18: return web_events_copy(s: b"reachstart needs an admitted windowed list with keyed rows", edit dst:)
+		if kind==60: return web_events_copy(s: b"intersect needs a row inside an admitted windowed list", edit dst:)
+	if kind==0: return web_events_copy(s: b"click", edit dst:)
+	if kind==1: return web_events_copy(s: b"change", edit dst:)
+	if kind==2: return web_events_copy(s: b"pointerenter", edit dst:)
+	if kind==3: return web_events_copy(s: b"focus", edit dst:)
+	if kind==4: return web_events_copy(s: b"blur", edit dst:)
+	if kind==5: return web_events_copy(s: b"keydown", edit dst:)
+	if kind==6: return web_events_copy(s: b"submit", edit dst:)
+	if kind==7: return web_events_copy(s: b"load", edit dst:)
+	if kind==8: return web_events_copy(s: b"message", edit dst:)
+	if kind==9: return web_events_copy(s: b"contextmenu", edit dst:)
+	if kind==10: return web_events_copy(s: b"dblclick", edit dst:)
+	if kind==11: return web_events_copy(s: b"swiperight", edit dst:)
+	if kind==12: return web_events_copy(s: b"scroll", edit dst:)
+	if kind==13: return web_events_copy(s: b"navigate", edit dst:)
+	if kind==14: return web_events_copy(s: b"heightrelease", edit dst:)
+	if kind==15: return web_events_copy(s: b"transformgeometry", edit dst:)
+	if kind==16: return web_events_copy(s: b"transformrelease", edit dst:)
+	if kind==17: return web_events_copy(s: b"reorderdrop", edit dst:)
+	if kind==18: return web_events_copy(s: b"reachstart", edit dst:)
+	if kind==19: return web_events_copy(s: b"reachend", edit dst:)
+	if kind==20: return web_events_copy(s: b"loadedmetadata", edit dst:)
+	if kind==21: return web_events_copy(s: b"durationchange", edit dst:)
+	if kind==22: return web_events_copy(s: b"timeupdate", edit dst:)
+	if kind==23: return web_events_copy(s: b"play", edit dst:)
+	if kind==24: return web_events_copy(s: b"playing", edit dst:)
+	if kind==25: return web_events_copy(s: b"pause", edit dst:)
+	if kind==26: return web_events_copy(s: b"ended", edit dst:)
+	if kind==27: return web_events_copy(s: b"waiting", edit dst:)
+	if kind==28: return web_events_copy(s: b"seeking", edit dst:)
+	if kind==29: return web_events_copy(s: b"seeked", edit dst:)
+	if kind==30: return web_events_copy(s: b"ratechange", edit dst:)
+	if kind==31: return web_events_copy(s: b"volumechange", edit dst:)
+	if kind==32: return web_events_copy(s: b"error", edit dst:)
+	if kind==33: return web_events_copy(s: b"canplay", edit dst:)
+	if kind==34: return web_events_copy(s: b"pan", edit dst:)
+	if kind==35: return web_events_copy(s: b"select needs its own web delivery mechanism", edit dst:)
+	if kind==36: return web_events_copy(s: b"refresh needs its own web delivery mechanism", edit dst:)
+	if kind==37: return web_events_copy(s: b"input", edit dst:)
+	if kind==38: return web_events_copy(s: b"cancel", edit dst:)
+	if kind==39: return web_events_copy(s: b"panrelease", edit dst:)
+	if kind==40: return web_events_copy(s: b"pointerdown", edit dst:)
+	if kind==41: return web_events_copy(s: b"pointerup", edit dst:)
+	if kind==42: return web_events_copy(s: b"pointermove", edit dst:)
+	if kind==43: return web_events_copy(s: b"copy needs its own web delivery mechanism", edit dst:)
+	if kind==44: return web_events_copy(s: b"cut needs its own web delivery mechanism", edit dst:)
+	if kind==45: return web_events_copy(s: b"paste needs its own web delivery mechanism", edit dst:)
+	if kind==46: return web_events_copy(s: b"selectionchange needs its own web delivery mechanism", edit dst:)
+	if kind==47: return web_events_copy(s: b"beforeunload needs its own web delivery mechanism", edit dst:)
+	if kind==48: return web_events_copy(s: b"wheel", edit dst:)
+	if kind==49: return web_events_copy(s: b"drop needs its own web delivery mechanism", edit dst:)
+	if kind==50: return web_events_copy(s: b"resize", edit dst:)
+	if kind==51: return web_events_copy(s: b"seekbackward needs its own web delivery mechanism", edit dst:)
+	if kind==52: return web_events_copy(s: b"seekforward needs its own web delivery mechanism", edit dst:)
+	if kind==53: return web_events_copy(s: b"seekto needs its own web delivery mechanism", edit dst:)
+	if kind==54: return web_events_copy(s: b"previoustrack needs its own web delivery mechanism", edit dst:)
+	if kind==55: return web_events_copy(s: b"nexttrack needs its own web delivery mechanism", edit dst:)
+	if kind==56: return web_events_copy(s: b"stop needs its own web delivery mechanism", edit dst:)
+	if kind==57: return web_events_copy(s: b"fullscreenchange", edit dst:)
+	if kind==58: return web_events_copy(s: b"keyup", edit dst:)
+	if kind==59: return web_events_copy(s: b"keydown", edit dst:)
+	if kind==60: return web_events_copy(s: b"intersect", edit dst:)
+	if kind==61: return web_events_copy(s: b"focusin", edit dst:)
+	if kind==62: return web_events_copy(s: b"focusout", edit dst:)
+	if kind==63: return web_events_copy(s: b"close", edit dst:)
+	if kind==64: return web_events_copy(s: b"toggle needs its own web delivery mechanism", edit dst:)
+	if kind==65: return web_events_copy(s: b"scrollend needs its own web delivery mechanism", edit dst:)
+	if kind==66: return web_events_copy(s: b"beforeinput needs its own web delivery mechanism", edit dst:)
+	if kind==67: return web_events_copy(s: b"midimessage needs its own web delivery mechanism", edit dst:)
+	if kind==68: return web_events_copy(s: b"dragenter needs its own web delivery mechanism", edit dst:)
+	if kind==69: return web_events_copy(s: b"dragleave needs its own web delivery mechanism", edit dst:)
+	if kind==70: return web_events_copy(s: b"currententrychange needs its own web delivery mechanism", edit dst:)
+	if kind==71: return web_events_copy(s: b"navigatesuccess needs its own web delivery mechanism", edit dst:)
+	if kind==72: return web_events_copy(s: b"navigateerror needs its own web delivery mechanism", edit dst:)
+	if kind==73: return web_events_copy(s: b"atompress needs its own web delivery mechanism", edit dst:)
+	if kind==74: return web_events_copy(s: b"newwindow needs its own web delivery mechanism", edit dst:)
+	if kind==75: return web_events_copy(s: b"download needs its own web delivery mechanism", edit dst:)
+	if kind==76: return web_events_copy(s: b"capture needs its own web delivery mechanism", edit dst:)
+	if kind==77: return web_events_copy(s: b"userpromptopened needs its own web delivery mechanism", edit dst:)
+	if kind==78: return web_events_copy(s: b"enterpictureinpicture needs its own web delivery mechanism", edit dst:)
+	if kind==79: return web_events_copy(s: b"leavepictureinpicture needs its own web delivery mechanism", edit dst:)
+	if kind==80: return web_events_copy(s: b"pictureinpictureerror needs its own web delivery mechanism", edit dst:)
+	if kind==81: return web_events_copy(s: b"historyswipe needs its own web delivery mechanism", edit dst:)
+	if kind==82: return web_events_copy(s: b"swipeleft", edit dst:)
+	if kind==83: return web_events_copy(s: b"scrolldragstart needs its own web delivery mechanism", edit dst:)
+	if kind==84: return web_events_copy(s: b"scrolldragend needs its own web delivery mechanism", edit dst:)
+	if kind==85: return web_events_copy(s: b"detentrelease", edit dst:)
+	if kind==86: return web_events_copy(s: b"longpress", edit dst:)
+	if kind==87: return web_events_copy(s: b"keyboardgeometrychange requires a host keyboard geometry source", edit dst:)
+	if kind==88: return web_events_copy(s: b"dragstart and dragend need a web transfer source", edit dst:)
+	if kind==89: return web_events_copy(s: b"dragstart and dragend need a web transfer source", edit dst:)
+	if kind==90: return web_events_copy(s: b"dragover needs a web drag source", edit dst:)
+	if kind==91: return web_events_copy(s: b"pancancel", edit dst:)
+	return -3

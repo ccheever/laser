@@ -1,0 +1,26 @@
+fn web_events_expect_lower(kind, window, flags: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if web_events_lower(kind:, window:)!=flags: return false
+	let row=web_events_row(kind:, window:)
+	if flags==0 and row.dom!=0: return false
+	if flags!=0 and row.dom!=kind+1: return false
+	if row.inline_code!=((flags>>1)&1) or row.carried!=((flags>>8)&255) or row.attachment!=(flags>>16): return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if web_events_text(kind:, window:, edit dst: dst.as_mut_slice().take_mut(text.len-1))!=-1: return false
+	let n=web_events_text(kind:, window:, edit dst: dst.as_mut_slice().take_mut(text.len))
+	return n==as_i64(text.len) and dst.as_slice().eq_at(0,text)
+
+pub fn test_web_events_invalid() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return web_events_lower(kind: 92, window: 1)==0 and web_events_text(kind: 92, window: 1, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_events_sticky_capacity() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 3]=fixed_new()
+	var pos: i64=0
+	if not web_events_put(edit dst: buffer.as_mut_slice(), edit pos:, s: b"ab"): return false
+	if web_events_put(edit dst: buffer.as_mut_slice(), edit pos:, s: b"cd"): return false
+	if pos!=-1: return false
+	if web_events_put(edit dst: buffer.as_mut_slice(), edit pos:, s: b""): return false
+	return pos==-1 and buffer[2]==0

@@ -1,0 +1,20 @@
+
+running 1 test
+test root_all_published_artifacts_keep_main_bytes ... FAILED
+
+failures:
+
+---- root_all_published_artifacts_keep_main_bytes stdout ----
+
+thread 'root_all_published_artifacts_keep_main_bytes' (1013220563) panicked at web/tests/events.rs:239:5:
+assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    root_all_published_artifacts_keep_main_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.12s
+
