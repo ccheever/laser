@@ -1,3 +1,5 @@
+vendor/plan/types.lsrk
+vendor/plan/sources.lsrk
 vendor/plan/paths.lsrk
 vendor/kernel/style/words.lsrk
 vendor/num/records.lsrk
@@ -20,3 +22,5 @@ confined.lsrk
 svg_property.lsrk
 svg_notes.lsrk
 icon_svg.lsrk
+fonts.lsrk
+families.lsrk

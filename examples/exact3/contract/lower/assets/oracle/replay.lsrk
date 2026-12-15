@@ -123,6 +123,9 @@ fn cl_assets_trace(missing,dangling: bool, real: Slice[u8], expected,size,inject
     if cl_assets_request(job: job.as_slice(),edit request: rq.as_mut_slice())!=3: return false
     let op=rq[2]
     let phase=job[2]
+    if phase==5 and rq[4]!=1: return false
+    if phase==6 and rq[4]!=2: return false
+    if phase!=5 and phase!=6 and rq[4]!=0: return false
     if rq[0]!=9 or rq[1]!=as_u64(turn)+1: return false
     var handle=rq[3]
     var error: u64=0
@@ -170,3 +173,39 @@ pub fn test_cl_assets_cleanup() -> bool:
   if cl_assets_under(real: b"/pkg/assets2",root: b"/pkg",package: true): return false
   if cl_assets_under(real: b"/pkg2/assets",root: b"/pkg",package: true): return false
   return cl_assets_under(real: b"/assets",root: b"/",package: true)
+
+fn cl_assets_family(s: Slice[u8], code: u32, result,raw: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var ends: FixedArray[u32,65]=fixed_new()
+  let n=cl_font_uses(s:,token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())
+  if n==CL_NONE: return false
+  if code==0:
+    if n!=raw.len/4: return false
+  else:
+    if n<0x80000000: return false
+    let id=n&0x7fffffff
+    if id==6 or id==7:
+      if id!=code: return false
+    else if code!=1: return false
+  let size=raw.len/4
+  for i in 0..<size:
+    if ends[i]!=raw.read_u32_le(i*4): return false
+  return dst.as_slice().eq_at(0,result)
+
+fn cl_assets_faces(raw,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,45]=fixed_new()
+  let n=raw.len/4
+  for i in 0..<n: rows[i]=raw.read_u32_le(4*i)
+  if true:
+    let all=rows.as_mut_slice()
+    if cl_declare_fonts(s: b"AB",edit rows: all.take_mut(n))!=want.len/16: return false
+  let count=n/9
+  var pos: u32=0
+  for i in 0..<count:
+    let at=9*i
+    if rows[at+8]==0: continue
+    if rows[at]!=want.read_u32_le(pos) or rows[at+3]!=want.read_u32_le(pos+4) or rows[at+4]!=want.read_u32_le(pos+8) or rows[at+2]!=want.read_u32_le(pos+12): return false
+    pos+=16
+  return pos==want.len

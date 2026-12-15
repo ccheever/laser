@@ -43,3 +43,18 @@ failed all six census cases. It reported
 `EnvViewport::resize_with_sample: missing step mapping or named exception`.
 This census scans engine source. No exception was added. The subsequent
 integration uses exact-core-eval.
+
+## Declarations and inlined uses
+
+A first integrated build with K axes, image hints, profiles, XML and
+confinement passed 205 lower tests (three ignored by Rust) and 25 evaluator
+tests. The stock explore-engine census reproduced the same six failures.
+The next projection adds a bounded DFS over inlined node and value rows,
+file admission and diagnostic selection for sounds, generic and family-list
+lookup, and the suffix-sensitive pinned face merge. It uses plan/types and
+plan/semantics/sources for CSS names. Forma family-list parsing and the
+kernel's token family filtering are local pending their providers. Typed
+callback and plan objects still belong to the Rust adapter. New vectors
+caught the previously untested fvar tag, package path selector and a
+non-important style suffix. See mutation-survivors.tsv for an equivalent
+early return. Verification alone cannot establish the span outputs.

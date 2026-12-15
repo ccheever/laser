@@ -30,7 +30,7 @@ def stage(tree,work,oracle):
         path=package/'src'/('icons/confined.rs' if key=='confined' else shim.name)
         original=path.read_text()
         marker={'font_axes':'/// The `wght`','confined':'/// The bytes of','icon_svg':'/// The fix for a property',
-                'sounds':'impl Lowerer','icons':'impl Resolved'}.get(key)
+                'icons':'impl Resolved'}.get(key)
         before=original[:original.index(marker)] if marker else ''
         match=re.search(r'#\[cfg\((?:all\()?test[^\n]*\]\n(?:pub\(crate\) )?mod tests',original)
         after=original[match.start():] if match else ''

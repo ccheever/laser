@@ -10,7 +10,7 @@ fn read(s:&str)->Result<original::Svg,String>{
 }
 #[test]
 fn edges(){
-    for s in ["","<svg/>","<svg width='1px' height='2px'><path d='M0'/></svg>",
+    for s in ["","<svg viewBox='0 0 1 1'><path style='fill-rule:evenodd!abcdefghi' d='M0'/></svg>","<svg/>","<svg width='1px' height='2px'><path d='M0'/></svg>",
         "<svg viewBox='0,1,2,3'><path d=' M+0,2 '/></svg>","<svg viewBox='0 invalid 1 2'/>",
         "<svg viewBox='0 0 2 2'/>","<svg viewBox='0 0 2 2'><path/></svg>",
         "<svg viewBox='0 0 1e2 0.5'><path style='fill:red!important;fill:blue' d='M0'/><path fill='red' d='M0'/></svg>",

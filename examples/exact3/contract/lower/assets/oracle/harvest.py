@@ -32,7 +32,8 @@ pub fn observe(s:&str){
     let offset=svg_path(s).map_or(u32::MAX,|p|(s.len()-p.len()) as u32);
     println!("path\\t{}\\t{}\\t{}\\t{}\\t{}",hex(s.as_bytes()),is_outside(s),offset,hex(error.as_bytes()),exact_plan::is_portable_asset_path(s));
 }''')
-    for name in ('icons','fonts','icon_svg'):
+    (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('fn join_pinned_weights',None)))
+    for name in ('icons','icon_svg'):
         (work/(name+'.rs')).write_text('pub fn observe(){}')
     rows=[]
     def add(tag,s):
@@ -68,7 +69,7 @@ pub fn observe(s:&str){
     run('rustc','--edition=2024','--test','svg.rs',*deps,log='svg_compile')
     output=run('./svg','--nocapture','--test-threads=1',log='svg_harvest')
     rows=re.findall(r'svg\t[^\n]+',output)
-    assert len(rows)==96
+    assert len(rows)==97
     body,tests=(lower/'icons/confined.rs').read_text().split('#[cfg(all(test, unix))]',1)
     (work/'reference.rs').write_text(body)
     (work/'confined.rs').write_text((oracle/'confined.rs').read_text()+tests)
