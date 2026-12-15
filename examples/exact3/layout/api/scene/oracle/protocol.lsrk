@@ -604,3 +604,107 @@ pub fn test_la_scene_patched_chunk() -> bool:
 	var consumed: FixedArray[u64, 2]=fixed_new()
 	if not la_scene_poll(edit s: s.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: table.as_slice(), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
 	return s[7]==1 and ops[0]==LA_SCENE_UPDATE and ops[1]==21 and ops[7]==3 and s[16]==0
+
+// A line of g glyphs, a atomics and t ranges at `at`, all other words zero.
+fn la_scene_line_words(edit data: Slice[u64], at, g, a, t: u32) -> u32:
+	facets fuel
+	let n=17+9*g+5*a+5*t
+	for i in 0..<n:
+		data[at+i]=0
+	data[at+9]=as_u64(g)
+	data[at+10]=as_u64(t)
+	data[at+16]=as_u64(a)
+	return n
+
+// A fragment of c children and f flows at `at`. Its flags read word 25
+// and the last flow's flag reads that flow's final word, so every word of
+// the fragment is read.
+fn la_scene_fragment_words(edit data: Slice[u64], at, c, f: u32) -> u32:
+	facets fuel
+	let n=26+2*c+13*f
+	for i in 0..<n:
+		data[at+i]=0
+	data[at+4]=as_u64(c)
+	data[at+23]=as_u64(f)
+	data[at+24]=1
+	if f!=0: data[at+n-5]=1
+	return n
+
+// Every size guard of the byte encoders at its boundary: the exact data is
+// encoded and one word less is refused with u64::MAX, never read past.
+pub fn test_la_scene_bytes_edges() -> bool:
+	facets fuel
+	let bad: u64=18446744073709551615
+	var data: FixedArray[u64, 128]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if la_line_record_encode_into(data: data.as_slice().take(1), edit dst: dst.as_mut_slice())!=bad: return false
+	for shape in 0..<8:
+		var g: u32=shape&1
+		let a=(shape>>1)&1
+		let t=(shape>>2)&1
+		if shape==7: g=2
+		let n=la_scene_line_words(edit data: data.as_mut_slice(), at: 0, g:, a:, t:)
+		if la_line_record_encode_into(data: data.as_slice().take(n), edit dst: dst.as_mut_slice())==bad: return false
+		if la_line_record_encode_into(data: data.as_slice().take(n-1), edit dst: dst.as_mut_slice())!=bad: return false
+		for i in 0..<6:
+			data[i]=0
+		data[4]=1
+		data[5]=1
+		let m=la_scene_line_words(edit data: data.as_mut_slice(), at: 6, g:, a:, t:)
+		data[6+m]=0
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(7+m), edit dst: dst.as_mut_slice())==bad: return false
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(5+m), edit dst: dst.as_mut_slice())!=bad: return false
+		if g==0 and a==0 and t==0:
+			if la_canonical_tree_to_bytes(data: data.as_slice().take(6+16), edit dst: dst.as_mut_slice())!=bad: return false
+	for shape in 0..<5:
+		var c: u32=shape&1
+		var f: u32=(shape>>1)&1
+		if shape==4:
+			c=2
+			f=2
+		data[0]=0
+		data[1]=1
+		let n=la_scene_fragment_words(edit data: data.as_mut_slice(), at: 2, c:, f:)
+		for i in 0..<4:
+			data[2+n+i]=0
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(6+n), edit dst: dst.as_mut_slice())==bad: return false
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(2+n), edit dst: dst.as_mut_slice())!=bad: return false
+		if shape!=0:
+			if la_canonical_tree_to_bytes(data: data.as_slice().take(1+n), edit dst: dst.as_mut_slice())!=bad: return false
+	for i in 0..<16:
+		data[i]=0
+	data[5]=1
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(6), edit dst: dst.as_mut_slice())!=bad: return false
+	data[5]=3
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(9), edit dst: dst.as_mut_slice())==bad: return false
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(8), edit dst: dst.as_mut_slice())!=bad: return false
+	data[5]=2
+	data[6]=1
+	data[7]=7
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(8), edit dst: dst.as_mut_slice())!=bad: return false
+	for i in 0..<16:
+		data[i]=0
+	data[3]=1
+	data[4]=3
+	for i in 0..<9:
+		data[5+i]=as_u64(i)
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(16), edit dst: dst.as_mut_slice())==bad: return false
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(15), edit dst: dst.as_mut_slice())!=bad: return false
+	return true
+
+// A short loan receives only whole fields, including the line-list
+// length patched after its lines.
+pub fn test_la_scene_short_patch() -> bool:
+	facets fuel
+	var data: FixedArray[u64, 7]=fixed_new()
+	data[4]=1
+	var dst: FixedArray[u8, 52]=fixed_new()
+	if la_canonical_tree_to_bytes(data: data.as_slice(), edit dst: dst.as_mut_slice())!=52: return false
+	for i in 0..<52:
+		dst[i]=170
+	if la_canonical_tree_to_bytes(data: data.as_slice(), edit dst: dst.as_mut_slice().take_mut(43))!=52: return false
+	for i in 0..<4:
+		if dst[i]!=0: return false
+	for i in 36..<52:
+		if dst[i]!=170: return false
+	return true
