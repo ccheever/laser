@@ -122,6 +122,14 @@ fn main() {
         if i % 17 == 0 {
             wire.insert(3, (i / 17) as u8);
         }
+        macro_rules! structured {
+            ($m:ident) => {
+                from_slice::<$m::SharePayload>(&wire)
+                    .map(|p| to_vec(&p).unwrap())
+                    .map_err(|e| e.to_string())
+            };
+        }
+        assert_eq!(structured!(r), structured!(k), "{i} {wire:?}");
         let exp = from_slice::<r::SharePayload>(&wire)
             .ok()
             .map(|p| to_vec(&p).unwrap());

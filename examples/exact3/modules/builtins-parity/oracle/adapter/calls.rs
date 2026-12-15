@@ -74,3 +74,20 @@ fn destroy() {
         s.acquire()
     })
 }
+
+fn duplicate_payload() -> bool {
+    let pairs = [("title", ()), ("title", ())];
+    let map =
+        serde::de::value::MapDeserializer::<_, serde::de::value::Error>::new(pairs.into_iter());
+    <SharePayload as serde::Deserialize>::deserialize(map).is_ok()
+}
+check!(field_name, "bi_field_index", duplicate_payload());
+check!(duplicate_field, "bi_field_step", duplicate_payload());
+check!(
+    wake_label,
+    "bi_parse_backend",
+    <WakeLockBackend as serde::Deserialize>::deserialize(serde::de::value::StrDeserializer::<
+        serde::de::value::Error,
+    >::new("apple-idle-timer"))
+    .unwrap()
+);
