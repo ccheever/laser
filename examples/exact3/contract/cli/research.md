@@ -768,3 +768,24 @@ and every Unicode scalar. All five adapter bypasses and 62 targeted
 changes produced mismatches. The separate automatic sample rejected
 114 of 120 changes, with six documented equivalents and no timeout.
 The targeted and automatic changes can overlap.
+
+## Combined integration on 335a4d45
+
+The first four-group overlay replaced the render, paths, agent and
+grants bodies simultaneously. Both the unmodified and adapted CLI
+passed 2,275 cases, failed 116 and ignored four. The failing name
+sets were identical. Both passed 19 of 19 exact-agent-mcp cases.
+The two Cargo invocations exited 101. Neither run justifies rung 3.
+
+All 69 named checks passed, including two SDK, 13 asset path, three
+agent manifest, seven account, five MIDI, six grant reader, five
+renderer and 28 formatter and unsaved cases. This demonstrates that
+those tests ran. Tests exercising unported parts of the command or
+compiler beyond a K call still require input replay for those parts.
+
+Of the failures, 108 were in it, four in vnext, two in ported and one
+each in pages and llp1248_wave1. The design-write check recorded
+10.834915 ms on stock and 12.539794 ms with K. Other failures included
+ReplyRefused, unrepresented tables and missing format-7 constructs.
+One run agreeing on the set of failing test names says nothing about
+the equality of all failure details. No failing assertion was changed.
