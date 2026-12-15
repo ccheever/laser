@@ -27,6 +27,9 @@ fn pack(bytes: &mut Vec<u8>, e: &laser_style_record::KsError) {
 fn record(
     (input, text): (laser_style_record::KsError, &str),
     debug: String,
+    pretty: String,
+    lower: String,
+    upper: String,
     display: String,
     converted: Option<laser_style_record::KsError>,
 ) {
@@ -35,12 +38,22 @@ fn record(
     if let Some(target) = converted {
         pack(&mut bytes, &target);
     }
-    for n in [text.len(), debug.len(), display.len()] {
+    for n in [
+        text.len(),
+        debug.len(),
+        display.len(),
+        pretty.len(),
+        lower.len(),
+        upper.len(),
+    ] {
         bytes.extend((n as u32).to_le_bytes());
     }
     bytes.extend(text.as_bytes());
     bytes.extend(debug.as_bytes());
     bytes.extend(display.as_bytes());
+    bytes.extend(pretty.as_bytes());
+    bytes.extend(lower.as_bytes());
+    bytes.extend(upper.as_bytes());
     print!("error ");
     for b in bytes {
         print!("{b:02x}");
@@ -52,6 +65,9 @@ fn domain(e: StyleDomainError) {
     record(
         ks_pack_styledomainerror(&e),
         format!("{e:?}"),
+        format!("{e:#?}"),
+        format!("{e:x?}"),
+        format!("{e:#X?}"),
         String::new(),
         Some(ks_pack_decodeerror(&target).0),
     );
@@ -61,6 +77,9 @@ fn decode(e: DecodeError) {
     record(
         ks_pack_decodeerror(&e),
         format!("{e:?}"),
+        format!("{e:#?}"),
+        format!("{e:x?}"),
+        format!("{e:#X?}"),
         e.to_string(),
         None,
     );
@@ -69,12 +88,99 @@ fn style_value(e: StyleValueError) {
     record(
         ks_pack_stylevalueerror(&e),
         format!("{e:?}"),
+        format!("{e:#?}"),
+        format!("{e:x?}"),
+        format!("{e:#X?}"),
         e.to_string(),
         None,
     );
 }
 const MSG: &str = "name\t\r\n\0\u{1b}\u{a0}Ωé界'\"\\";
+fn eq_pair(
+    (a, x): (laser_style_record::KsError, &str),
+    (b, y): (laser_style_record::KsError, &str),
+    equal: bool,
+) {
+    let mut bytes = Vec::new();
+    pack(&mut bytes, &a);
+    pack(&mut bytes, &b);
+    bytes.extend((x.len() as u32).to_le_bytes());
+    bytes.extend((y.len() as u32).to_le_bytes());
+    bytes.push(u8::from(equal));
+    bytes.extend(x.as_bytes());
+    bytes.extend(y.as_bytes());
+    print!("equality ");
+    for b in bytes {
+        print!("{b:02x}");
+    }
+    println!();
+}
+macro_rules! pairs {
+    ($pack:ident, $items:expr) => {
+        for left in &$items {
+            for right in &$items {
+                eq_pair($pack(left), $pack(right), left == right);
+            }
+        }
+    };
+}
 fn main() {
+    pairs!(
+        ks_pack_styledomainerror,
+        [
+            StyleDomainError::AutoNotAdmitted(StyleId::Width),
+            StyleDomainError::PercentNotAdmitted(StyleId::Width),
+            StyleDomainError::AutoNotAdmitted(StyleId::Height),
+            StyleDomainError::InvalidTransition(TransitionError::NegativeDuration),
+            StyleDomainError::InvalidTransition(TransitionError::TooMany),
+            StyleDomainError::InvalidTransition(TransitionError::NonFinite("a")),
+            StyleDomainError::InvalidTransition(TransitionError::NonFinite("A")),
+        ]
+    );
+    pairs!(
+        ks_pack_decodeerror,
+        [
+            DecodeError::Truncated {
+                needed: 1,
+                available: 0
+            },
+            DecodeError::Truncated {
+                needed: 2,
+                available: 0
+            },
+            DecodeError::Truncated {
+                needed: 2,
+                available: 1
+            },
+            DecodeError::NonFinite(StyleId::Width)
+        ]
+    );
+    pairs!(
+        ks_pack_stylevalueerror,
+        [
+            StyleValueError::WrongKind {
+                style: StyleId::Width,
+                expected: ""
+            },
+            StyleValueError::WrongKind {
+                style: StyleId::Width,
+                expected: "α"
+            },
+            StyleValueError::WrongKind {
+                style: StyleId::Width,
+                expected: "αβ"
+            },
+            StyleValueError::WrongKind {
+                style: StyleId::Height,
+                expected: "α"
+            }
+        ]
+    );
+    style_value(StyleValueError::WrongKind {
+        style: StyleId::Width,
+        expected: "a { (x), } \" \u{1} \u{2} \u{3} \n \\ end",
+    });
+    style_value(StyleValueError::WrongKind { style: StyleId::Width, expected: "long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å long text Å " });
     domain(StyleDomainError::InvalidLineHeight);
     domain(StyleDomainError::NonFinite(StyleId::ScrollEdgeEffectHidden));
     domain(StyleDomainError::AutoNotAdmitted(

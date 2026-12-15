@@ -130,3 +130,5 @@ encoding	return seam_fetch_number(bits:,mode: 2,at: 0,edit dst:)	return seam_fet
 request	if tag==2: limit=65536	if tag==2: limit=65537
 auth	if not present: return SEAM_NONE	if present: return SEAM_NONE
 fetch_template_native	if index==JV_END: return absent	if index!=JV_END: return absent
+grants	if accepted: return 1	if not accepted: return 1
+grants	if code==1: return gr_process_message	if code!=0: return gr_process_message

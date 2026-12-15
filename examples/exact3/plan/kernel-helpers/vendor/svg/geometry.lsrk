@@ -1,9 +1,15 @@
-// Rust on the reference host takes the later operand on ties and skips a lone NaN.
+// The same Rust min/max tie policy applies to bounds and colour extrema.
 fn svg_extend(edit b: SvgExtent,x,y: f64) -> bool:
-	if not b.ok or x<=b.left or b.left!=b.left: b.left=x
-	if not b.ok or x>=b.right or b.right!=b.right: b.right=x
-	if not b.ok or y<=b.top or b.top!=b.top: b.top=y
-	if not b.ok or y>=b.bottom or b.bottom!=b.bottom: b.bottom=y
+	if b.ok:
+		b.left=color_smaller(a: b.left,b: x)
+		b.right=color_larger(a: b.right,b: x)
+		b.top=color_smaller(a: b.top,b: y)
+		b.bottom=color_larger(a: b.bottom,b: y)
+	else:
+		b.left=x
+		b.right=x
+		b.top=y
+		b.bottom=y
 	b.ok=true
 	return true
 

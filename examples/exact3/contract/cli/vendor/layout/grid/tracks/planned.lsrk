@@ -20,7 +20,7 @@ fn gd_planned_tracks_ensure_len(edit plan: GdPlannedTracks, len: u32, edit cells
 	facets fuel
 	if len>4096: return false
 	let old=cells.len
-	while cells.len<len:
+	for i in old..<len:
 		if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
 			while cells.len>old:
 				cells.pop()

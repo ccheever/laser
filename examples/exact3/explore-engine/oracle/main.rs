@@ -39,6 +39,7 @@ fn policies() {
 fn main() {
     policies();
     fixtures();
+    model_sessions();
 }
 fn text_vector(name: &str, expr: &str, bytes: &str) {
     println!(
@@ -109,6 +110,49 @@ fn fixtures() {
                 "pub fn test_ee_bfs_{i}_{bound}() -> bool:\n\treturn ee_history_digest(app: {i}, depth: {bound}, count: {}, size: {}, expected: {hash})",
                 cases.len(),
                 words.len()
+            );
+        }
+    }
+}
+
+fn model_sessions() {
+    use exact_model::{
+        Call, Command, DoorSubject, Model, PressMode, SyncCall, fixtures::Fixture, trace_text,
+    };
+    for app in Fixture::ALL {
+        for mode in [PressMode::Posted, PressMode::Synchronous] {
+            let mut model = Model::new(app, 100, mode);
+            let mut commands = app.setup();
+            commands.extend([
+                Command::Call {
+                    owner: 3,
+                    call: Call::Posted,
+                    action: 0,
+                },
+                Command::Call {
+                    owner: 3,
+                    call: Call::Sync(SyncCall::Press),
+                    action: 0,
+                },
+                Command::Drain,
+                Command::End,
+                Command::Restore,
+            ]);
+            let mut text = String::new();
+            for c in commands {
+                text.push_str(&c.to_text());
+                text.push('\n');
+                model.step(c);
+            }
+            let trace = trace_text(&model.records());
+            println!(
+                "pub fn test_ee_session_{}_{}() -> bool:\n\treturn ee_session_case(app: {}, press: {}, commands: {}, expected: {})",
+                app as u32,
+                mode as u32,
+                app as u32,
+                mode as u32,
+                literal(&text),
+                literal(&trace)
             );
         }
     }

@@ -1,0 +1,266 @@
+// exact-kernel-style env constants, stripped of leading dashes.
+fn cl_params_edge(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: s, b: b"top") or cl_same(a: s, b: b"bottom") or cl_same(a: s, b: b"left") or cl_same(a: s, b: b"right")
+
+@export_abi
+pub fn cl_var_tokens_host_property(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"exact-keyboard-inset-bottom"): return true
+  let k=cl_params_after(s: name, sep: 45)
+  if k==0 or not cl_params_edge(name.tail(k)): return false
+  let p=name.take(k)
+  if cl_same(a: p, b: b"exact-safe-area-inset-") or cl_same(a: p, b: b"exact-safe-area-corners-inset-"): return true
+  if cl_same(a: p, b: b"exact-layout-margins-inset-") or cl_same(a: p, b: b"exact-layout-margins-corners-inset-"): return true
+  return cl_same(a: p, b: b"exact-readable-content-inset-") or cl_same(a: p, b: b"exact-readable-content-corners-inset-")
+
+fn cl_params_open(s: Slice[u8], i: u32) -> bool:
+  if i>s.len or s.len-i<4: return false
+  if i>0 and cl_params_ident(s[i-1]): return false
+  return (s[i]|32)==118 and (s[i+1]|32)==97 and (s[i+2]|32)==114 and s[i+3]==40
+
+fn cl_params_close(s: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var depth: u32=0
+  var q: u8=0
+  for i in pos..<s.len:
+    let c=s[i]
+    if q!=0:
+      if q==c: q=0
+      continue
+    if c==34 or c==39: q=c
+    if c==40: depth=depth+1
+    if c==41:
+      if depth==0: return i
+      depth=depth-1
+  return CL_NONE
+
+record ClParamsCall:
+  start: u32
+  end: u32
+  next: u32
+  kind: u32
+
+// Enter just after 'var('. Kinds 0 and 1 are plain and fallback.
+// Unnamed and computed refusals still advance the surrounding quote scan.
+fn cl_params_call(s: Slice[u8], pos: u32, hole: bool) -> ClParamsCall:
+  facets no_gc, fuel
+  let dash=cl_params_skip(s:, pos:)
+  var start=dash
+  var end=dash
+  var next=dash
+  if s.len-dash>=2 and s.eq_at(dash, b"--"):
+    start=dash+2
+    end=start
+    while end<s.len and cl_params_word(s[end]): end=end+1
+    next=cl_params_skip(s:, pos: end)
+    if start!=end and next<s.len:
+      if s[next]==41: return ClParamsCall(start:, end:, next: next+1, kind: 0)
+      if s[next]==44:
+        let close=cl_params_close(s:, pos: next+1)
+        if close!=CL_NONE: return ClParamsCall(start:, end:, next: close+1, kind: 1)
+        next=s.len
+  var kind: u32=2
+  if hole and next==s.len: kind=3
+  return ClParamsCall(start:, end:, next:, kind:)
+
+@export_abi
+pub fn cl_var_tokens_whole_var(text: Slice[u8], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text): return 5
+  let t=cl_params_trim(text)
+  let s=text.tail(t.start).take(t.length)
+  if not cl_params_open(s:, i: 0): return 1
+  let call=cl_params_call(s:, pos: 4, hole: false)
+  if call.kind>1 or call.next!=s.len: return 1
+  if result.len<3: return 2
+  result[0]=t.start+call.start
+  result[1]=t.start+call.end
+  result[2]=call.kind
+  return 0
+
+// Flags bit 0 means next part is a hole, bit 1 suppresses name checks
+// after a design parse failure. The incoming quote occupies bits 8..15.
+// Metadata holds final quote, written length, unknown range, owner read,
+// fallback count and ordered pairs of fallback call offsets.
+@export_abi
+pub fn cl_var_tokens_rewrite(text, names: Slice[u8], flags: u32, edit dst: Slice[u8], edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_params_table(names): return 7
+  if meta.len<6: return 6
+  for j in 0..<6: meta[j]=0
+  var q=as_u8(flags>>8)
+  let parsed=(flags&2)==0
+  var i: u32=0
+  var from_at: u32=0
+  var n: u32=0
+  var status: u32=0
+  var at: u32=6
+  while i<text.len:
+    let c=text[i]
+    if q!=0:
+      if c==q: q=0
+      i=i+1
+      continue
+    if c==34 or c==39: q=c
+    if not cl_params_open(s: text, i:):
+      i=i+1
+      continue
+    let start=i
+    let call=cl_params_call(s: text, pos: i+4, hole: (flags&1)!=0)
+    i=call.next
+    if call.kind>=2:
+      if status<2: status=call.kind
+      continue
+    let name=text.tail(call.start).take(call.end-call.start)
+    if cl_var_tokens_host_property(name):
+      meta[4]=1
+      if status==0: status=1
+      continue
+    if status>=2: continue
+    status=1
+    if parsed:
+      let entry=cl_params_lookup(data: names, key: name, prefix: false)
+      if entry.end==0:
+        status=4+call.kind
+        meta[2]=call.start
+        meta[3]=call.end
+        continue
+      if call.kind==1:
+        if meta.len-at<2: return 6
+        meta[at]=start
+        meta[at+1]=i
+        at=at+2
+    n=cl_put(edit dst:, pos: n, part: text.tail(from_at).take(start-from_at))
+    n=cl_put(edit dst:, pos: n, part: name)
+    from_at=i
+  meta[0]=as_u32(q)
+  if status!=1: return status
+  n=cl_put(edit dst:, pos: n, part: text.tail(from_at))
+  if n==CL_NONE: return 6
+  meta[1]=n
+  meta[5]=(at-6)/2
+  return 1
+
+@export_abi
+pub fn cl_var_tokens_reads_owner(text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(text): return false
+  var q: u8=0
+  var i: u32=0
+  while i<text.len:
+    let c=text[i]
+    if q!=0:
+      if c==q: q=0
+      i=i+1
+      continue
+    if c==34 or c==39: q=c
+    if not cl_params_open(s: text, i:):
+      i=i+1
+      continue
+    let call=cl_params_call(s: text, pos: i+4, hole: false)
+    if call.kind<2 and cl_var_tokens_host_property(text.tail(call.start).take(call.end-call.start)): return true
+    i=call.next
+  return false
+
+
+// The first call owns the span. All other occurrences contribute only
+// to the count, including multiple fallbacks in the same literal.
+@export_abi
+pub fn cl_var_tokens_fallback_warning(call: Slice[u8], count: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if count==0: return 0
+  if not cl_text(call): return CL_NONE
+  var start=call.len
+  if call.len>=4:
+    if call.len==4 or (call[4]&192)!=128: start=cl_params_skip(s: call, pos: 4)
+  if call.len-start>=2 and call.eq_at(start, b"--"): start=start+2
+  var end=start
+  while end<call.len and call[end]!=44 and call[end]!=41: end=end+1
+  let inner=call.tail(start).take(end-start)
+  let r=cl_params_trim(inner)
+  let name=inner.tail(r.start).take(r.length)
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: call)
+  n=cl_put(edit dst:, pos: n, part: b"`: `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is a token of the design, so the fallback is never used and is ignored (Exact never leaves a token undefined): write `var(--")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b")`")
+  if n==CL_NONE or count==1: return n
+  if count==2: return cl_put(edit dst:, pos: n, part: b"; one other `var()` in this app has a fallback, ignored likewise")
+  n=cl_put(edit dst:, pos: n, part: b"; ")
+  n=cl_decimal(edit dst:, pos: n, value: count-1)
+  return cl_put(edit dst:, pos: n, part: b" other `var()`s in this app have fallbacks, ignored likewise")
+
+
+// Template projection pairs are ("t", text) or ("e", ""). Keep byte
+// ranges into the original first and last parts. A success can drop
+// empty text parts, but never the expression between them.
+fn cl_params_fragment(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for j in 0..<s.len:
+    if not cl_params_word(s[j]): return false
+  return true
+
+@export_abi
+pub fn cl_var_tokens_completed(parts, names: Slice[u8], edit retained: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(parts) or not cl_params_table(names): return CL_NONE
+  if parts.len==0: return 0
+  let first=cl_params_pair(data: parts, pos: 0)
+  if first.value-first.key!=1 or parts[first.key]!=116: return 0
+  let open=parts.tail(first.value).take(first.end-first.value)
+  let at=cl_params_skip(s: open, pos: 0)
+  if open.len-at<6 or not cl_params_open(s: open.tail(at), i: 0) or not open.eq_at(at+4, b"--"): return 0
+  let start=open.tail(at+6)
+  if not cl_params_fragment(start): return 0
+  var pos=first.end
+  var count: u32=0
+  var index: u32=1
+  if start.len>0:
+    if retained.len<3: return CL_NONE
+    retained[0]=0
+    retained[1]=at+6
+    retained[2]=open.len
+    count=3
+  while pos<parts.len:
+    let p=cl_params_pair(data: parts, pos:)
+    if p.value-p.key!=1: return CL_NONE
+    let text=parts.tail(p.value).take(p.end-p.value)
+    let tag=parts[p.key]
+    var end=text.len
+    if p.end==parts.len:
+      if index<2 or tag!=116: return 0
+      let r=cl_params_trim(text)
+      if r.length==0 or text[r.start+r.length-1]!=41: return 0
+      end=r.start+r.length-1
+      let tail=text.take(end)
+      if not cl_params_fragment(tail): return 0
+      var cursor: u32=0
+      var ok=false
+      while cursor<names.len:
+        let item=cl_params_pair(data: names, pos: cursor)
+        let key=names.tail(item.key).take(item.value-item.key)
+        if key.len>start.len and key.len-start.len>end:
+          if key.eq_at(0, start) and key.eq_at(key.len-end, tail):
+            ok=true
+            break
+        cursor=item.end
+      if not ok: return 0
+    else:
+      if tag==116:
+        if not cl_params_fragment(text): return 0
+      else:
+        if tag!=101 or text.len!=0: return CL_NONE
+    if tag==101 or end>0:
+      if retained.len-count<3: return CL_NONE
+      retained[count]=index
+      retained[count+1]=0
+      retained[count+2]=end
+      count=count+3
+    index=index+1
+    pos=p.end
+  // A prefix alone cannot be completed.
+  if index<3: return 0
+  return 1+count/3

@@ -2,11 +2,11 @@
 
 ## Results
 
-All 166 differential vectors and 7 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 25 manually seeded mutations. A separate kmutate run rejected 115 of 120 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 5 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
+All 166 differential vectors and 13 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The harness rejected 25 manually seeded mutations. A separate kmutate run rejected 117 of 120 changes, sampling up to 40 per implementation file. Build failures count as rejections. The 3 equivalent changes are explained in `mutation-survivors.tsv`. See `oracle/kmutate.tsv` for every sampled change.
 
-Lean verification passed with 203/324 approved and 121 residual sites on native64 and 203/324 approved and 121 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
+Lean verification passed with 213/329 approved and 116 residual sites on native64 and 213/329 approved and 116 residual sites on wasm32 for the production unit in `modules`. The standalone build passed with RUST_TREE unset.
 
-The reference and integrated audio-player suites each passed 32 tests. The integrated suite recorded 32 named test threads and 92 distinct observed K functions. The web-sounding suite passed 17 tests with 5 named K callers. The function and thread lists in evidence.json are independent. Neither tracing nor seeded mutations establish exhaustive branch coverage.
+The reference and integrated audio-player suites each passed 32 tests. The integrated suite recorded 32 named test threads and 93 distinct observed K functions. The web-sounding suite passed 17 tests with 5 named K callers. The function and thread lists in evidence.json are independent. Neither tracing nor seeded mutations establish exhaustive branch coverage.
 
 ## State and execution
 
@@ -16,10 +16,12 @@ BatchQueue uses dense byte ranges. Realtime slots start with 4,096 bytes each an
 
 The digest join previously omitted gd_utf8, making public string helpers unsafe to use with the old compiler. The build selects the unchanged helpers from Data and base snapshot 004. Five Rust comparisons cover the two inputs to gd_variant_fingerprint, including walk::fast and malformed UTF-8 in either position. Additional cases cover command counts through the 1,024-command boundary, inconsistent length claims, clock values above 2^53, shrink refusal, gain, generation and channel layout. The standalone player vectors use explicit mixer completions. The actual Audio mixer, Music and scripted stream run in native integration. The joined Wasm build was compiled, while the Wasm vector run exercises the player unit. The fast clock negative control is outside the default feature run.
 
+The handoff rejects an empty or oversized packet before a full queue. Tests include a saturated drop counter and a zero-credit skip. Stereo counts, reservations and decoder row counts have boundary cases that require no large allocation. K returns a refusal before an oversized reservation reaches the host.
+
 ## Reproduction limits
 
-The dependency snapshots come from integration 95645d51. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
+The dependency snapshots come from integration d45a2a5d. Only selected definitions are joined. The portable build needs record arguments, nested values or floats beyond the integer-only import surface. The source audit checks the actual joins for duplicate and unresolved declarations, dynamic byte comparisons, i64 slices and large fixed locals. The Wasm linker reserves a 1 MiB stack. This check cannot bound all transitive stack use. The native host supplies storage and typed services. A portable build does not run the entire host stack.
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 stretch calls, Rust took a median 55,750 ns and K including the ABI took 84,375 ns (1.51 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.
+In 11 paired runs of 100,000 stretch calls, Rust took a median 50,459 ns and K including the ABI took 77,791 ns (1.54 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.

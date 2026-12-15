@@ -218,18 +218,23 @@ fn row(
             span.is_some() as i64,
         ]);
         v.extend(span.unwrap_or_default());
-        for (i, t) in s.tracks.iter().enumerate() {
+        for i in 0..n {
             let (start, size) = s.area(i..n);
-            v.extend([
-                t.base.raw() as i64,
-                t.start,
-                t.fr_frozen as i64,
-                t.limit.is_some() as i64,
-                t.limit.unwrap_or_default().raw() as i64,
-                t.collapsed as i64,
-                start,
-                size.raw() as i64,
-            ]);
+            #[cfg(adapter)]
+            v.extend(s.snapshot(i));
+            #[cfg(not(adapter))]
+            {
+                let t = &s.tracks[i];
+                v.extend([
+                    t.base.raw() as i64,
+                    t.start,
+                    t.fr_frozen as i64,
+                    t.limit.is_some() as i64,
+                    t.limit.unwrap_or_default().raw() as i64,
+                    t.collapsed as i64,
+                ]);
+            }
+            v.extend([start, size.raw() as i64]);
         }
         for line in -1..=n as i64 + 1 {
             for start in [false, true] {

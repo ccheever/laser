@@ -50,7 +50,7 @@ pub fn test_la_jobs_schedule() -> bool:
 	if b.spent!=4: return false
 	let _=la_job_frame_charge(edit b:, before: 4)
 	let _=la_job_frame_charge(edit b:, before: 4)
-	if la_layout_job_step(edit job: j, edit budget: b, checking: false, releases: true)!=7: return false
+	if la_layout_job_step(edit job: j, edit budget: b, checking: false, releases: true)!=7 or j.reclaim_next: return false
 	j.depth=0
 	if la_layout_job_step(edit job: j, edit budget: b, checking: false, releases: true)!=6: return false
 	let old=la_job_accept(edit job: j, root: 0)
@@ -73,7 +73,12 @@ pub fn test_la_jobs_stack() -> bool:
 	let g=la_job_frame_top(job: j, stack: rows.as_slice())
 	if g.node.index!=2 or g.node.generation!=9 or g.solver!=2 or g.handle!=7 or g.kind!=1: return false
 	if g.space!=3 or g.epoch!=4 or g.serial!=5 or g.shaping.start!=6 or g.shaping.count!=8: return false
-	return g.provisional.present and g.provisional.value==7
+	if not g.provisional.present or g.provisional.value!=7: return false
+	if not la_job_frame_push(edit job: j, edit stack: rows.as_mut_slice(), f:): return false
+	let _=la_job_frame_pop(edit job: j, edit stack: rows.as_mut_slice(), provisional: LaOptionalRevision(present: false, value: 91))
+	if j.depth!=1 or rows[8]!=7: return false
+	let _=la_job_frame_pop(edit job: j, edit stack: rows.as_mut_slice(), provisional: LaOptionalRevision(present: true, value: 100))
+	return j.depth==0 and rows[8]==7
 
 pub fn test_la_jobs_batch_boundaries() -> bool:
 	facets fuel
@@ -216,3 +221,20 @@ pub fn test_la_jobs_bad_write_completion() -> bool:
 	j.queued_writes=1
 	if la_job_writes_applied(edit job: j, edit fifo: fifo.as_mut_slice(), count: 2, pending_removed: 0): return false
 	return j.left==2 and j.queued_writes==1 and j.write_head==0
+
+pub fn test_la_jobs_limits() -> bool:
+	let c=la_layout_checkpoints_default()
+	if c.window.remaining!=0 or c.window.spent!=0 or c.withheld!=0: return false
+	var j=la_layout_job_new(session: 1, generation: 2, tree: 3, arena: 4)
+	j.serial=0xfffffffffffffffe
+	if not la_layout_job_start(edit job: j) or j.serial!=0xffffffffffffffff: return false
+	if la_job_start_status(active: true, serial: j.serial)!=1 or la_layout_job_start(edit job: j): return false
+	if not la_layout_job_cancel(edit job: j): return false
+	if la_job_start_status(active: false, serial: j.serial)!=2 or la_layout_job_start(edit job: j): return false
+	if j.serial!=0xffffffffffffffff or j.active: return false
+	if la_job_count(0)!=1 or la_job_count(0xffffffff)!=4294967296: return false
+	if la_job_count(4294967296)!=0 or la_job_count(0xffffffffffffffff)!=0: return false
+	if la_job_service_status(available: false, patched: true)!=1 or la_job_service_status(available: false, patched: false)!=2: return false
+	if la_job_service_status(available: true, patched: true)!=0 or la_job_service_status(available: true, patched: false)!=0: return false
+	if la_job_root_answer(ok: false, layout: true) or la_job_root_answer(ok: true, layout: false): return false
+	return la_job_root_answer(ok: true, layout: true)

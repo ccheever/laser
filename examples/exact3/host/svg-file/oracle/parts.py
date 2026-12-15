@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 def joined():
     files=["vendor/base/text","vendor/base/radix","vendor/kernel/style/words"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
-    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
+    files+="types lib text xml natural vendor/base/order vendor/base/table css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
     # Wasm takes one module. Resolve the number import once in this join.
     code = "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
                      if not line.startswith(('from "fields.lsrk" import ', 'from "base_text.lsrk" import ')))

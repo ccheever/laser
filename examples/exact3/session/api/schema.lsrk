@@ -89,7 +89,7 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Called
 	if id==53: return sa_member(s:, p:, row: b"ticket=02 target=01 source=01 args=01 settled=01", edit v:, edit dst:)
 	// Recorded
-	if id==54: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55 arrival-00 handler=56 writes=67 issued=68 cancelled=61 completed?02 commit=57 url=01 revisions=58 mounted=60 unmounted=60", edit v:, edit dst:)
+	if id==54: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55 arrival-00 handler=56 writes=67 issued=68 cancelled=61 completed?02 commit=57 url=01 revisions=58 mounted=A1 unmounted=A1", edit v:, edit dst:)
 	// Input
 	if id==55: return sa_member(s:, p:, row: b"|studio=00 scroll=86 clock=87 open=88 press=89 type=90 back=05 deliver=91 edit=92 style=93 other=94", edit v:, edit dst:)
 	// Handler
@@ -133,13 +133,18 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// ProvenanceExpired
 	if id==75: return sa_member(s:, p:, row: b"ticket=02 generation-02 cap_bytes=02 uncertain!03", edit v:, edit dst:)
 	// Stated
-	if id==76: return sa_member(s:, p:, row: b"path=01 written?00 launched?01 earlier=81 declared?01", edit v:, edit dst:)
+	if id==76: return sa_member(s:, p:, row: b"path=01 written?80 launched?01 earlier=81 declared?01", edit v:, edit dst:)
 	// Noded
-	if id==77: return sa_member(s:, p:, row: b"subject=01 node=02 mount=00 declared?01 mounted?70 handler?56 abandoned_request-01", edit v:, edit dst:)
+	if id==77: return sa_member(s:, p:, row: b"subject=01 node=02 mount=A0 declared?01 mounted?70 handler?56 abandoned_request-01", edit v:, edit dst:)
 	// Absent
 	if id==78: return sa_member(s:, p:, row: b"subject=01 declarations=82", edit v:, edit dst:)
 	// Excluded
-	if id==79: return sa_member(s:, p:, row: b"declared?01 use_id-04 caller-00 kind?01 at?01 now?01 reads=83", edit v:, edit dst:)
+	if id==79: return sa_member(s:, p:, row: b"declared?01 use_id-04 caller-A2 kind?01 at?01 now?01 reads=83", edit v:, edit dst:)
+	if id==80: return sa_pair(s:, p:, edit v:, edit dst:)
+	// Mount, list of mounts and caller place, referenced by A0..A2.
+	if id==100: return sa_member(s:, p:, row: b"site=02 use_id-04 keys=63", edit v:, edit dst:)
+	if id==101: return sa_member(s:, p:, row: b"*A0", edit v:, edit dst:)
+	if id==102: return sa_member(s:, p:, row: b"file=01 start=04 end=04", edit v:, edit dst:)
 	// Citations
 	if id==81: return sa_member(s:, p:, row: b"*70", edit v:, edit dst:)
 	// Exclusions
@@ -165,7 +170,7 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Token
 	if id==92: return sa_member(s:, p:, row: b"token=01", edit v:, edit dst:)
 	// StyleInput
-	if id==93: return sa_member(s:, p:, row: b"target=01 property=01 value=00", edit v:, edit dst:)
+	if id==93: return sa_member(s:, p:, row: b"target=01 property=01 value=09", edit v:, edit dst:)
 	// Other
 	if id==94: return sa_member(s:, p:, row: b"kind=01", edit v:, edit dst:)
 	// Action

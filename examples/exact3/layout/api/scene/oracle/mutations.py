@@ -2,6 +2,11 @@
 import re
 import subprocess
 
+def skip_present(offset):
+    prefix=f"let p={offset}\n\t\tlet _=la_scene_put(edit w:, edit dst:, v: data[p], n: 1)\n\t\tif "
+    return prefix+"data[p]!=0", prefix+"false"
+
+
 # Name of positive test, K function, unique replacement.
 SEEDS=[
     ("root_0","constraint_space_root","a.tag==LA_AVAILABLE_DEFINITE","a.tag!=LA_AVAILABLE_DEFINITE"),
@@ -42,6 +47,34 @@ SEEDS=[
     ("capacity","scene_retire","s[20]=reply[3]","s[20]=0"),
     ("capacity","receipt_diff_job_drop","s[17]=as_u64(j.depth)","s[17]=0"),
     ("capacity","scene_put","if w.pos>as_u64(dst.len)","if w.pos>0"),
+    ("collision","scene_content_equal","if data[x+1]!=data[y+1]","if false"),
+    ("collision","scene_content_equal","if data[x+2+i]!=data[y+2+i]: return false","if data[x+2+i]!=data[y+2+i]: return true"),
+    ("collision","scene_intern","if la_scene_content_equal(data:, x: as_u32(table[start+id]), y: at)","if true"),
+    ("tree_loans","canonicalize_fragment_tree","n>stack.len","n>=stack.len"),
+    ("tree_loans","canonicalize_fragment_tree","n>mapped.len","n>=mapped.len"),
+    ("tree_loans","canonicalize_fragment_tree","n>buckets.len/20","n>=buckets.len/20"),
+    ("tree_loans","canonicalize_fragment_tree","n>(table.len-6)/10","n>=(table.len-6)/10"),
+    ("tree_loans","canonicalize_fragment_tree","if depth>=n: return false","if depth>=n: return true"),
+    ("tree_loans","canonicalize_fragment_tree","if child>=n: return false","if child>=n: return true"),
+    ("tree_loans","canonicalize_fragment_tree","if mapped[child]==0","if true"),
+    ("interim_loans","scene_root","words.len<37","words.len<=37"),
+    ("interim_loans","scene_root","if words.len<37: return false","if words.len<37: return true"),
+    ("interim_loans","interim_plan","parent.id>=i","parent.id>i"),
+    ("interim_loans","interim_plan","if map.len>0","if false"),
+    ("interim_loans","interim_reuse","candidate.len<26 or","candidate.len<26 and"),
+    ("compact","apply_receipt","if records[i*LA_SCENE_ROW]==LA_SCENE_REMOVE","if false"),
+    ("compact","apply_receipt","start+n>records.len","start+n>=records.len"),
+    ("compact","apply_receipt","start+n>map.len","start+n>=map.len"),
+    ("priority","scene_emit","if not j.direct and","if not j.direct or"),
+    ("priority","scene_pop","heap[child+1]>heap[child]","heap[child+1]<heap[child]"),
+    ("refusal","receipt_diff_job_step","if j.finished or j.refused","if j.finished and j.refused"),
+    (109,"layout_receipt_to_bytes","if present!=0","if true"),
+    (96,"scene_flow_bytes","if data[p+4]!=0","if data[p+4]==0"),
+    (96,"scene_flow_bytes","if data[p+8]!=0","if data[p+8]==0"),
+    (234,"scene_space_bytes","if data[p]==0","if false"),
+    (234,"scene_space_bytes","if width==3","if false"),
+    (234,"scene_space_bytes",*skip_present("at+4+i*3")),
+    (234,"scene_space_bytes",*skip_present("at+10+i*2")),
 ]
 
 
@@ -71,7 +104,9 @@ def mutants(source):
 
 def check(laser,out,prod,source):
     test=out/"mutated.lsrk"
-    test.write_text(prod+"\n"+source[source.index("fn la_scene_load("):source.index("pub fn test_la_scene_cancel(")]+"\n"+"\n".join(mutants(source)))
+    helpers=source[source.index("fn la_scene_load("):source.index("pub fn test_la_scene_cancel(")]
+    helpers+=source[source.index("fn la_scene_bounded_tree("):source.index("pub fn test_la_scene_tree_loans(")]
+    test.write_text(prod+"\n"+helpers+"\n"+"\n".join(mutants(source)))
     proc=subprocess.run([laser,"test",test],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (out/"mutations.log").write_text(proc.stdout)
     killed={int(i) for i in re.findall(r'FAIL test_la_seed_(\d+): pilot=Ok\(0\) arm1=`test_la_seed_\d+ 0 0` arm2=`test_la_seed_\d+ 0 0`',proc.stdout)}
