@@ -1040,3 +1040,20 @@ base 006 full run passed 457 plan tests and failed the census
 at tests/census.rs:344. The cost package passed 25 and ignored
 six. The one-row measurement held 149,396 bytes and the 10,000
 row measurement held 81,677,684.
+
+## Lists and paint at 49a000de2
+
+The lists group brought two base 006 files and a complete margin
+parser. Both native and wasm32 passed 2/2 on 96 vectors. The
+generated Rust comparison agreed over 1,000,000 inputs with
+851,256 rejections. Its third-length mutation failed one of the
+two tests. The parent now selects base fields and number once
+from 006 for links and lists. The links version differs by the
+order of a single equality test. The paint group uses the same
+base 006 whitespace tables as the parent. There are now 23
+checked group copies, ten due for refresh.
+
+Refreshed six files under vendor/plan, including one new format
+source. All 434 K dependencies and the two regions adapter files
+matched their published sources by byte comparison. The compiler
+pin and instructions did not change.

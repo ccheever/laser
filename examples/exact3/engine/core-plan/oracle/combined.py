@@ -153,6 +153,13 @@ def joined(landed):
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
+    # Both links and lists call the same decimal reader. Select the
+    # published files once, regardless of which group lands first.
+    decimal = ("fields.lsrk", "number.lsrk")
+    if {"links", "lists"}.intersection(landed):
+        for name in decimal:
+            source = Path("vendor/base", name)
+            fragments.append((str(source), source.read_text()))
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
     if {"native", "links", "display"}.intersection(landed):
@@ -163,6 +170,10 @@ def joined(landed):
         if group == "index":
             continue
         for path in sources(group):
+            if (group in ("links", "lists") and path.parts[1:3] == ("vendor", "base")
+                    and path.name in decimal):
+                # group_base already checked the standalone snapshot.
+                continue
             text = path.read_text()
             if path.name == "types.lsrk" and text == Path("types.lsrk").read_text():
                 continue

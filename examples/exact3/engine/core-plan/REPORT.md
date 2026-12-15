@@ -12,18 +12,18 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,650 and 1,745 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through 3b5476346. The
+Nine collaborator directories have landed through 49a000de2. The
 lead answered their notes without changing the shared layout. All
-433 vendored K files match upstream. The lead uses base 006. Ten
+434 vendored K files match upstream. The lead uses base 006. Ten
 group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 77 | 39,994 | All untouched including 42 tests |
+| 0 | 76 | 39,943 | All untouched including 42 tests |
 | 1 | 0 | 0 | Display restored after audit |
-| 2 | 38 | 17,404 | 26 complete, 11 partial, one replayed test file |
+| 2 | 39 | 17,455 | 27 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 26 complete files |
+| Total | 115 | 57,398 | 27 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -44,6 +44,7 @@ layout turns still use Rust. See the two group READMEs.
 
 | Check | Result | Scope |
 |---|---|---|
+| Lists margins | 2/2 on native and wasm32 | 96 vectors, 1,000,000 generated comparisons and one mutation caught |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
