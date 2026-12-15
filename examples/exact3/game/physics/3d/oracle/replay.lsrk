@@ -4,3 +4,55 @@ fn p3_rf(v: Slice[u8], at: u32) -> f32:
 fn p3_replay_friction(v: Slice[u8]) -> bool:
 	let r=p3_friction(k00: p3_rf(v:, at: 0), k01: p3_rf(v:, at: 4), k11: p3_rf(v:, at: 8), rhs0: p3_rf(v:, at: 12), rhs1: p3_rf(v:, at: 16))
 	return r==v.read_u64_le(20)
+
+fn p3_rvec(v: Slice[u8], at: u32) -> GMV3:
+	return GMV3(x: p3_rf(v:, at:), y: p3_rf(v:, at: at+4), z: p3_rf(v:, at: at+8))
+
+fn p3_rq(v: Slice[u8]) -> GMQuat:
+	return GMQuat(x: p3_rf(v:, at: 0), y: p3_rf(v:, at: 4), z: p3_rf(v:, at: 8), w: p3_rf(v:, at: 12))
+
+fn p3_rsym(v: Slice[u8], at: u32) -> P3Sym:
+	return P3Sym(xx: p3_rf(v:, at:), yy: p3_rf(v:, at: at+4), zz: p3_rf(v:, at: at+8), xy: p3_rf(v:, at: at+12), xz: p3_rf(v:, at: at+16), yz: p3_rf(v:, at: at+20))
+
+fn p3_expect(v: Slice[u8], at: u32, x: f32) -> bool:
+	return f32_to_bits(x)==v.read_u32_le(at)
+
+fn p3_expect_vec(v: Slice[u8], at: u32, x: GMV3) -> bool:
+	return p3_expect(v:, at:, x: x.x) and p3_expect(v:, at: at+4, x: x.y) and p3_expect(v:, at: at+8, x: x.z)
+
+fn p3_expect_q(v: Slice[u8], at: u32, q: GMQuat) -> bool:
+	return p3_expect_vec(v:, at:, x: GMV3(x: q.x, y: q.y, z: q.z)) and p3_expect(v:, at: at+12, x: q.w)
+
+fn p3_replay_integrate(v: Slice[u8]) -> bool:
+	let r=p3_integrate_quat(q: p3_rq(v), omega: p3_rvec(v:, at: 16), dt: p3_rf(v:, at: 28))
+	if r.status==2: return v.read_u32_le(32)==0x40000000
+	return r.status==0 and v.read_u32_le(32)==0 and p3_expect_q(v:, at: 36, q: r.q)
+
+fn p3_replay_canonical(v: Slice[u8]) -> bool:
+	var words: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4: words[i]=v.read_u32_le(i*4)
+	var dst: FixedArray[u32, 4]=fixed_new()
+	let status=pc_check_values(src: words.as_slice(), edit dst: dst.as_mut_slice(), count: 4, q_at: 0)
+	if status==2: return v.read_u32_le(16)==0x40000000
+	if status!=0 or v.read_u32_le(16)!=0: return false
+	for j in 0..<4:
+		if dst[j]!=v.read_u32_le(20+j*4): return false
+	return true
+
+fn p3_replay_tangent(v: Slice[u8]) -> bool:
+	let t=pc_tangent_2d(GMV2(x: p3_rf(v:, at: 0), y: p3_rf(v:, at: 4)))
+	return p3_expect(v:, at: 8, x: t.x) and p3_expect(v:, at: 12, x: t.y)
+
+fn p3_replay_basis(v: Slice[u8]) -> bool:
+	let b=p3_tangent_basis_3d(p3_rvec(v:, at: 0))
+	return p3_expect_vec(v:, at: 12, x: b.first) and p3_expect_vec(v:, at: 24, x: b.second)
+
+fn p3_replay_multiply(v: Slice[u8]) -> bool:
+	let r=p3_mul_vec(m: p3_rsym(v:, at: 0), v: p3_rvec(v:, at: 24))
+	return p3_expect_vec(v:, at: 36, x: r)
+
+fn p3_replay_inertia(v: Slice[u8]) -> bool:
+	let m=p3_world_inv_inertia(q: p3_rq(v), local: p3_rsym(v:, at: 16))
+	let diag=GMV3(x: m.xx, y: m.yy, z: m.zz)
+	let cross=GMV3(x: m.xy, y: m.xz, z: m.yz)
+	return p3_expect_vec(v:, at: 40, x: diag) and p3_expect_vec(v:, at: 52, x: cross)

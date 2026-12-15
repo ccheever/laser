@@ -25,3 +25,15 @@ The native integer headers import from an assembled declaration sibling.
 The vector, tensor and spin calls use a join for nested or float records.
 Clang asked for wasm-ld-21 on this host. The check makes a private link
 to the pinned toolchain's rust-lld when that executable is missing.
+
+## Spatial math
+
+The six original Rust tests now record every spatial operation, plus
+calls to tangent_2d and canonical_quat. The replay includes 357 vectors
+in 26 tests. Both targets approved 72 sites with none left checked.
+All five seeded edits were rejected. The sum of the diagonal and
+off-diagonal matrix products retains the dot product's leading positive
+zero. The symmetry branch uses equality before averaging, exercised
+by a least-subnormal off-diagonal. We compare signed zeros by bits and
+normalize NaNs only at vector transport. The remaining host work here
+is type projection and mapping status 2 to Invalid("quaternion").

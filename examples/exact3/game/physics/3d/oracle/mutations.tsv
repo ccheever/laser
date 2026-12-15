@@ -1,1 +1,5 @@
 friction	k00>=k11	k00>k11
+basis	x<=y and x<=z	x<y and x<=z
+integrate	half*dt	dt
+inertia	half*a+half*b	half*a-half*b
+multiply	x: m.xy, y: m.yy	x: m.xz, y: m.yy

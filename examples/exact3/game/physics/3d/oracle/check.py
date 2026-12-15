@@ -109,8 +109,9 @@ def parity(body,rows,mutation=False):
 
 def main():
     body=library()
+    test_body=library(Path("oracle/replay.lsrk").read_text())
     if sys.argv[1:]==["replay"]:
-        parity(body,Path("oracle/vectors.txt").read_text().splitlines())
+        parity(test_body,Path("oracle/vectors.txt").read_text().splitlines())
         return
     (build/"p3.lsrk").write_text(body)
     evidence["sha256"]=hashlib.sha256(body.encode()).hexdigest()
@@ -137,7 +138,7 @@ def main():
     assert rows==recorded.read_text().splitlines()
     evidence["vectors"]=Counter(r.split()[0] for r in rows)
     print("Rust vectors",evidence["vectors"],flush=True)
-    evidence["three_arm_tests"]=parity(body,rows)["passed"]
+    evidence["three_arm_tests"]=parity(test_body,rows)["passed"]
     run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","-o","suite.wasm")
     run("node",root/"oracle/wasm.mjs")
     evidence["wasm_vectors"]=len(rows)
@@ -146,7 +147,7 @@ def main():
         op,old,new=line.split("\t")
         subset=[r for r in rows if r.startswith(op+" ")]
         assert body.count(old)==1 and subset,old
-        result=parity(body.replace(old,new),subset,True)
+        result=parity(test_body.replace(old,new),subset,True)
         evidence["rejected"].append(dict(op=op,before=old,after=new,failed=result["failed"]))
     print("Rejected",len(evidence["rejected"]),"mutations", flush=True)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

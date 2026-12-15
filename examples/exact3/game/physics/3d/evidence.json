@@ -63,29 +63,75 @@
     {
       "command": "$LASER test mutant.lsrk --json",
       "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1
     }
   ],
-  "sha256": "e9b9824f7050b5163a39e3bf6f47b105e214792000fabfb609ce2de606af4bdd",
+  "sha256": "d197769a2db0cf892f34887493d2ea0af8c4f65d88ac898aa0d1bbbdf8ba71d3",
   "native64": {
-    "approved": 3,
+    "approved": 72,
     "residual": 0
   },
   "wasm32": {
-    "approved": 3,
+    "approved": 72,
     "residual": 0
   },
-  "harvest_tests": 7,
+  "harvest_tests": 8,
   "vectors": {
-    "friction": 122
+    "basis": 61,
+    "integrate": 60,
+    "inertia": 53,
+    "multiply": 55,
+    "tangent": 2,
+    "friction": 122,
+    "canonical": 4
   },
-  "three_arm_tests": 8,
-  "wasm_vectors": 122,
+  "three_arm_tests": 26,
+  "wasm_vectors": 357,
   "rejected": [
     {
       "op": "friction",
       "before": "k00>=k11",
       "after": "k00>k11",
       "failed": 3
+    },
+    {
+      "op": "basis",
+      "before": "x<=y and x<=z",
+      "after": "x<y and x<=z",
+      "failed": 2
+    },
+    {
+      "op": "integrate",
+      "before": "half*dt",
+      "after": "dt",
+      "failed": 4
+    },
+    {
+      "op": "inertia",
+      "before": "half*a+half*b",
+      "after": "half*a-half*b",
+      "failed": 4
+    },
+    {
+      "op": "multiply",
+      "before": "x: m.xy, y: m.yy",
+      "after": "x: m.xz, y: m.yy",
+      "failed": 4
     }
   ]
 }

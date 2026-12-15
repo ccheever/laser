@@ -7,7 +7,7 @@ core = Path("vendor/game/physics/core")
 def schema():
     return "\n".join((p / "types.lsrk").read_text() for p in (math, core, Path(".")))
 
-def library():
+def library(extra=""):
     parts = [Path("rotation") / item for item in Path("rotation/join").read_text().split()]
     body = "\n".join(p.read_text() for p in parts)
     deps = {}
@@ -21,7 +21,7 @@ def library():
                     deps[match[1]] = part.removesuffix("@export_abi\n")
     def calls(s):
         return set(re.findall(r"\b(?:gm|pc)_\w+(?=\()", s))
-    used = calls(body)
+    used = calls(body+extra)
     while unseen := set().union(*(calls(deps[f]) for f in used)) - used:
         used.update(unseen)
     return "\n".join([schema(), *(v for k, v in deps.items() if k in used), body])
