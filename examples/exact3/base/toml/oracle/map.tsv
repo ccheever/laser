@@ -1,0 +1,8 @@
+map-index	mode==2: return -as_i64	mode==1: return -as_i64
+map-replace	e[put+11]=e[old+11]	e[put+11]=0
+map-relink	e[edge]=put	e[edge]=0
+map-keep	if keep[j]==0:	if keep[j]!=0:
+map-detach	e[old+1]=4294967295	e[old+1]=0
+map-path	b"path contains invalid UTF-8 characters"	b"invalid path"
+map-view	if kind!=0 and tag!=kind:	if kind!=0 and tag==kind:
+map-ordinal	for j in 0..<index: node=events[node+11]	for j in 1..<index: node=events[node+11]

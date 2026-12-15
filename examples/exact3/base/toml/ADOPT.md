@@ -58,3 +58,32 @@ The signed return is the byte count, negative for refusal text. Empty
 documents need zero bytes. Pass an empty slice to size the output or
 retry with the absolute count when the buffer is short. Discard partial
 writes. Keep encoded output below 4 GiB.
+
+## Editing sorted tables
+
+Use map.lsrk on a sorted tape. Reserve extra 16-word slots and append
+key and string bytes to text. Pass offsets within this same text arena.
+`base_toml_new` initializes a fresh slot (root at zero, detached values
+elsewhere). Supply kind 1 for a table, 5 for an array, 7 or 8 for a number
+(low and high bits), 9 for a boolean, or 14 for a string or path (byte
+offset and size). Success returns 16, invalid storage returns zero and
+invalid path bytes return the negated length of the error written.
+
+`base_toml_insert` attaches a detached node, appending for arrays.
+`base_toml_remove` detaches a table entry by decoded key. Both return
+the old offset, zero for no old value or -1 for misuse. Detached roots
+have parent 0xffffffff. Use `base_toml_extend` on a fresh table for
+from_iter. Later entries replace earlier entries. Invalid inputs can
+leave a successfully inserted prefix. Apply `base_toml_retain` with
+one flag per child in sorted order, zero to remove. Traverse a table
+by reading view words 10 and 11. Mutable iterators can change values
+during the walk. Leave keys and structural fields unchanged.
+
+`base_toml_view` writes the first twelve words with normalized table
+and array kinds and Rust's root span 0..0. Kind 0 accepts all values.
+The offset is a handle for shared or mutable access. Use
+`base_toml_at` for keys or array indices, with mode 0 for optional
+access, 1 for Value indexing and 2 for Table indexing. Indexing failures
+return negative lengths and write the panic message to the error buffer.
+Construct literal tables with the sorted reader, inserting dynamic
+values by handle when needed. Keep all windows and live handles valid.

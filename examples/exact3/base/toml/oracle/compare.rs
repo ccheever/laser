@@ -14,7 +14,10 @@ struct Tape<'a> {
 impl Tape<'_> {
     fn check(&self, n: usize, d: &Spanned<DeValue>, v: &Value) -> bool {
         let r = &self.e[n..n + 13];
-        if n != 0 && (r[5] as usize..r[6] as usize) != d.span() {
+        let mut view = [0; 12];
+        if !k::base_toml_view(self.e, n as u32, 0, &mut view).unwrap()
+            || (view[5] as usize..view[6] as usize) != d.span()
+        {
             return false;
         }
         let (tag, extra, bits, string) = fields(v);

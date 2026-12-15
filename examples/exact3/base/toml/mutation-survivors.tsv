@@ -1,2 +1,3 @@
 file	change	reason
 reader.lsrk	while p.pos<s.len to <=	At EOF bt_trivia returns success without consuming any bytes and the next statement breaks before the read. The extra iteration changes no output.
+render.lsrk	if events[n]<=4 to true before bw_table	Only extra calls are for nonempty arrays of tables within a table. Their children are all sections and the parent is a table so bw_table emits nothing.

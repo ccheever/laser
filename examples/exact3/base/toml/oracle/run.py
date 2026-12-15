@@ -50,7 +50,7 @@ def linked(binary,*extra):
 descriptor=generate(rust,work)
 assert 'd: b"'+descriptor+'"' in Path('projection.lsrk').read_text(), "stale Exact3 schema table"
 parts=[Path(x) for x in ["vendor/base/text.lsrk","vendor/base/number.lsrk",
-                        "position.lsrk","reader.lsrk","diagnostic.lsrk","projection.lsrk","render.lsrk"]]
+                        "position.lsrk","reader.lsrk","diagnostic.lsrk","projection.lsrk","render.lsrk","map.lsrk"]]
 info["sources"]={str(p):digest(p.read_bytes()) for p in parts}
 code="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts)
 source=work/"reader.lsrk"
@@ -62,7 +62,9 @@ for target in ["native64","wasm32"]:
     info["rung1"][target]=dict(approved=n,residual=proof["lean_total_sites"]-n)
 build=run(laser,"build",source,"--lean","--release","--target=native64",
           "--emit-abi",work,"--static-lib",work/"libreader.a",rung=1)
-exports=("base_toml","base_toml_sorted","base_toml_get","base_toml_position","base_toml_diagnostic","base_toml_context","base_toml_write","base_toml_project","base_toml_render")
+exports=("base_toml","base_toml_sorted","base_toml_get","base_toml_position","base_toml_diagnostic","base_toml_context","base_toml_write","base_toml_project","base_toml_render",
+         "base_toml_new","base_toml_view","base_toml_at","base_toml_insert",
+         "base_toml_remove","base_toml_extend","base_toml_retain")
 for name in exports:
     assert name+"  certify no_alloc (compiler checks passed)" in build
 info["rung1"]["no_alloc"]=len(exports)
@@ -123,7 +125,8 @@ assert rendered==Path("oracle/renderings.lsrk").read_text()
 render_tests=Path("oracle/render_tests.lsrk").read_text()+"\n"+rendered
 r2["render_sha256"]=digest(rendered.encode())
 r2["render_tests"]=rendered.count("pub fn test_")
-all_tests=tests+"\n"+project_tests+"\n"+render_tests
+map_tests=Path("oracle/map_tests.lsrk").read_text()
+all_tests=tests+"\n"+project_tests+"\n"+render_tests+"\n"+map_tests
 replay=work/"replay.lsrk"
 replay.write_text(code+all_tests)
 verdict=json.loads(run(laser,"test",replay,"--json"))
@@ -140,6 +143,9 @@ r2["schemas"]=run(bin_dir/"schema","1000000").splitlines()
 print(*r2["schemas"],sep="\n",flush=True)
 r2["render"]=run(bin_dir/"render","1000000").splitlines()
 print(*r2["render"],sep="\n",flush=True)
+linked("maps")
+r2["maps"]=run(bin_dir/"maps","1000000").splitlines()
+print(*r2["maps"],sep="\n",flush=True)
 manifest=prepare(work,crate,rust)
 log=run("cargo","test","--offline","--locked","--release","--manifest-path",manifest,
         "-p","toml","-p","exact-piece-table","--no-fail-fast",rung=3)
@@ -165,6 +171,7 @@ def implementation(group):
 r2["mutations"]=mutations(laser,work,core,tests)
 r2["project_mutations"]=mutations(laser,work,implementation("projection"),project_tests,"project")
 r2["render_mutations"]=mutations(laser,work,implementation("render"),render_tests,"render")
+r2["map_mutations"]=mutations(laser,work,implementation("map"),map_tests,"map")
 print("Fresh evidence",work/"evidence.json")
 (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
 print("TOML checks passed",len(cases),"documents,",len(r2["mutations"]),"mutations")

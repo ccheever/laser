@@ -1,44 +1,44 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 toml::from_str,,api,partial,3,reader.lsrk,K document reader and nine typed projections in projection.lsrk. Rust owns other schema types and reboxing
 toml::to_string,,api,partial,2,render.lsrk,K serializes Value and Table including refusals. Rust still supplies generic Serialize visitors for other types
-toml::toml!,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Table::from_str,,api,partial,3,reader.lsrk,K document reader and nine typed projections in projection.lsrk. Rust owns other schema types and reboxing
-toml::Table::index,,api,partial,2,reader.lsrk,Returns zero on miss. Caller chooses failure
-toml::Table::get,,api,complete,2,reader.lsrk,AVL lookup by decoded key. No Rust work
-toml::Table::contains_key,,api,complete,2,reader.lsrk,AVL lookup by decoded key. No Rust work
-toml::Table::keys,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
-toml::Table::values,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
-toml::Table::iter,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
-toml::Table::into_iter,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
-toml::Table::len,,api,complete,2,reader.lsrk,Container count at word 8 checked against Rust. No Rust work
-toml::Table::is_empty,,api,complete,2,reader.lsrk,Container count at word 8 checked against Rust. No Rust work
-toml::Table::new,,api,untouched,0,,Also map::Map::new. Consumer owns edited maps
-toml::Table::from_iter,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Table::retain,,api,untouched,0,,Mutable maps outside reader
-toml::Table::index_mut,,api,untouched,0,,Mutable maps outside reader
-toml::Table::insert,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Table::remove,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Table::get_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Table::iter_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Value::get,,api,partial,2,reader.lsrk,Named lookup via base_toml_get. Caller walks arrays
-toml::Value::index,,api,partial,2,reader.lsrk,Borrowed event view. Caller handles projection and missing values
-toml::Value::as_integer,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::as_bool,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::as_array,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::as_str,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::as_table,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::is_table,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::is_array,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
+toml::toml!,,api,partial,2,reader.lsrk map.lsrk,K builds the Apple manifest literal. Rust macro expansion and evaluation of Rust expressions remain external
+toml::Table::from_str,,api,complete,3,reader.lsrk diagnostic.lsrk,K table and errors. Rust adapter reboxes owned values for integration
+toml::Table::index,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Table::get,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Table::contains_key,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::keys,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::values,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::iter,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::into_iter,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::len,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::is_empty,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Table::new,,api,complete,2,reader.lsrk map.lsrk,K constructs and edits the index. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::from_iter,,api,complete,2,reader.lsrk map.lsrk,K constructs and edits the index. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::retain,,api,complete,2,reader.lsrk map.lsrk,K constructs and edits the index. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::index_mut,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Table::insert,,api,complete,2,reader.lsrk map.lsrk,K constructs and edits the index. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::remove,,api,complete,2,reader.lsrk map.lsrk,K constructs and edits the index. Caller supplies values and predicate decisions. No Rust algorithm
+toml::Table::get_mut,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Table::iter_mut,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::get,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Value::index,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Value::as_integer,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::as_bool,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::as_array,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::as_str,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::as_table,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::is_table,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::is_array,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
 toml::Value::try_into,,api,partial,2,projection.lsrk,K validates and projects nine document shapes. Rust owns standalone arbitrary Deserialize and other schemas
-toml::Value::from,,api,untouched,0,,Owned conversion from strings or vectors
-toml::Value::try_from,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Value::get_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Value::as_table_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Value::as_array_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Value::index_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
+toml::Value::from,,api,complete,2,reader.lsrk map.lsrk,K constructs strings and arrays and validates path bytes. Rust supplies OS path storage
+toml::Value::try_from,,api,complete,2,reader.lsrk map.lsrk,K constructs strings and arrays and validates path bytes. Rust supplies OS path storage
+toml::Value::get_mut,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
+toml::Value::as_table_mut,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::as_array_mut,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
+toml::Value::index_mut,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
 toml::Value::fmt,,api,complete,2,render.lsrk,K inline rendering. No Rust work
-toml::Spanned::span,,api,partial,2,reader.lsrk,Key and value spans. Root covers input
-toml::Spanned::get_ref,,api,partial,2,reader.lsrk,Borrowed event view. Caller handles projection and missing values
+toml::Spanned::span,,api,complete,2,reader.lsrk map.lsrk,K view normalizes root span and supplies source windows. Rust reboxes in integration
+toml::Spanned::get_ref,,api,complete,2,reader.lsrk map.lsrk,K view normalizes root span and supplies source windows. Rust reboxes in integration
 toml::de::Error::span,,api,partial,3,reader.lsrk diagnostic.lsrk,K spans and messages for documents. Rust still supplies typed schema errors
 toml::de::Error::fmt,,api,partial,3,position.lsrk diagnostic.lsrk,K renders document errors. Rust Display still formats adapter errors
 src/de/error.rs::test_translate_position,67,test,replayed,3,position.lsrk,All eight cases via Rust position oracle
