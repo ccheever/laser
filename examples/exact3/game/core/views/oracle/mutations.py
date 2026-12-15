@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_view_lit", "return true", "return false", "scene"),
+    ("gc_views_anchor_find", "first>used", "first>=used", "anchor_admission"),
     ("gc_views_readers", "last or not only_last", "last and not only_last", "around_readers"),
     ("gc_views_same_save", "saved.eq_at(0,other)", "true", "bytes"),
     ("gc_views_anchor_find", "names.eq_at(first,name)", "true", "bytes"),
