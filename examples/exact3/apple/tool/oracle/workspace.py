@@ -10,7 +10,10 @@ copy = work / "exact3"
 if root == copy or root.is_relative_to(copy):
     raise ValueError("scratch must be separate from the reference")
 if copy.exists():
+    if not (work / ".controls-workspace").exists():
+        raise ValueError("use a dedicated empty AT_WORK for the disposable checkout")
     shutil.rmtree(copy)
+(work / ".controls-workspace").touch()
 def ignore(directory, names):
     if Path(directory) == root:
         return {".git", "target"} | {p for p in names if work.is_relative_to(root / p)}

@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 if [[ ${1:-} != build ]]; then
     export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 fi
-export AT_WORK="${CARGO_TARGET_DIR:?}/at_controls"
+export AT_WORK="${AT_WORK:-${CARGO_TARGET_DIR:?}/at_controls}"
 # Cargo can retain env!("CARGO_MANIFEST_DIR") from another checkout.
 export CARGO_TARGET_DIR="$AT_WORK/cargo"
 export TMPDIR="$AT_WORK" CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0

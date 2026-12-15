@@ -1,7 +1,7 @@
 // Cargo example in a disposable copy. The two hook modules are private, so
 // include their exact sources alongside the unmodified public library.
 #[path = "../src/build/gesture_hooks.rs"]
-mod gesture_hooks;
+pub(crate) mod gesture_hooks;
 #[path = "../src/build/control_hooks.rs"]
 mod control_hooks;
 
@@ -19,7 +19,7 @@ use exact_apple_tool::build::CapturedInputs;
 use exact_plan::{EventKind, Plan};
 use serde_json::json;
 
-fn pan_plans() -> [Plan; 2] {
+pub(crate) fn pan_plans() -> [Plan; 2] {
     let tests = include_str!("../src/build/pan_tests.rs");
     let mut sources = tests.split("contract::compile(").skip(1);
     let first = sources.next().unwrap().split_once(").unwrap()").unwrap().0;

@@ -47,16 +47,23 @@ def test(package, flags, log, target=("--lib",)):
            "--test-threads=1", *flags]
     with (work / log).open("w") as out:
         run = subprocess.run(cmd, cwd=tree, env=isolated(), stdout=out, stderr=subprocess.STDOUT)
+    return summarize(cmd, run.returncode, log)
+
+def summarize(cmd, status, log):
     output = (work / log).read_text()
     results = re.findall(r"test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out", output)
-    if not results or run.returncode:
+    # The Apple library spawns fixture Cargo tests of its own. Only
+    # the outer libtest summary belongs to the selected test binary.
+    if "--lib" in cmd or "--test" in cmd:
+        results = results[-1:]
+    if not results or status:
         print(output[-2400:])
-    stats = {"command":" ".join(cmd), "exit":run.returncode, "suites":len(results)}
+    stats = {"command":" ".join(cmd), "exit":status, "suites":len(results)}
     for i, key in enumerate(["passed", "failed", "ignored", "measured", "filtered"], 1):
         stats[key] = sum(int(row[i]) for row in results)
-    if not results and not run.returncode:
+    if not results and not status:
         raise RuntimeError(f"missing test totals in {log}")
-    if run.returncode:
+    if status:
         stats["failures"] = [line for line in output.splitlines() if line.endswith(" ... FAILED")]
     print(stats, flush=True)
     return stats

@@ -1,17 +1,11 @@
 import csv
 import statistics
-import shutil
 import sys
-from check import work, tree, run
+from check import work, run, optimized
 
 def bench():
     run([sys.executable, "-B", "oracle/workspace.py"])
-    shutil.copyfile("oracle/bench.rs", tree / "apple/tool/examples/at_bench.rs")
-    command = ["cargo", "rustc", "--offline", "--locked", "-p", "exact-apple-tool",
-               "--example", "at_bench", "--", "-C", "opt-level=3", "-C", "debug-assertions=no",
-               "-C", "overflow-checks=no", "-L", f"native={work}", "-l", "static=at"]
-    run(command, cwd=tree, log="bench-build.log")
-    binary = work / "cargo" / "debug/examples/at_bench"
+    _, binary = optimized("bench")
     data = run([str(binary)])
     print(data, end='')
     rows = list(csv.DictReader(data.splitlines()))

@@ -5,8 +5,10 @@ import platform
 import re
 import csv
 import hashlib
+import shutil
 import plan
-from adapter import overlay
+import inventory
+from adapter import bypass, overlay
 from replay import SOURCES, assemble, inputs, replay
 import subprocess
 import sys
@@ -38,6 +40,33 @@ def harvest():
     if (work / "actual.jsonl").read_bytes() != Path("oracle/vectors.jsonl").read_bytes():
         raise RuntimeError("Rust results differ from committed oracle/vectors.jsonl")
     return " ".join(cmd)
+
+def compare_generated():
+    command, binary = optimized("generated")
+    counts = json.loads(run([binary], cwd=tree))
+    if min(counts["individual"], counts["plans"]) < 1_000_000:
+        raise RuntimeError(counts)
+    print("Generated differential", counts, flush=True)
+    (tree / "apple/tool/examples/at_generated.rs").unlink()
+    return dict(command=command, **counts)
+
+def optimized(name):
+    example = "at_" + name
+    shutil.copyfile(f"oracle/{name}.rs", tree / f"apple/tool/examples/{example}.rs")
+    args = ["cargo", "rustc", "--offline", "--locked", "-p", "exact-apple-tool",
+            "--example", example, "--message-format=json", "--", "-C", "opt-level=3",
+            "-C", "debug-assertions=no", "-C", "overflow-checks=no", "-L", f"native={work}",
+            "-l", "static=at"]
+    result = subprocess.run(args, cwd=tree, capture_output=True, text=True)
+    lines = [json.loads(line) for line in result.stdout.splitlines()]
+    errors = [line["message"]["rendered"] for line in lines if line["reason"] == "compiler-message"]
+    log = work / (name + "-build.log")
+    log.write_text(result.stderr + "\n".join(errors))
+    if result.returncode:
+        raise RuntimeError(log.read_text()[-3000:])
+    binary, = [line["executable"] for line in lines if line.get("executable")
+               and line["target"]["name"] == example]
+    return " ".join(args).replace(str(work), "$AT_WORK"), binary
 
 def compile_k(filename, *flags):
     args = [laser, "build", filename, "--release", "--lean", *flags]
@@ -139,19 +168,28 @@ def main():
     print(run(["node", "oracle/wasm.js", str(work / "portable.wasm"), str(len(rows))]), flush=True)
     if mode == ["build"]:
         return
+    manifest = inventory.audit()
     cargo = harvest()
     print("Rust vectors match", len(rows), flush=True)
+    generated = compare_generated()
     explicit = seeds(source, tests)
     results = survey()
     overlay.install()
+    probe = bypass.check()
     hooks = overlay.test("exact-apple-tool", ["build::swift_hooks::"], "hooks.log")
     mac = overlay.test("exact-macos", [], "macos.log")
     integrated = [hooks, mac]
     if mode == ["integrate"]:
         # The excluded test explicitly calls kill(1, SIGTERM).
+        if platform.system() == "Darwin":
+            integrated.extend([
+                overlay.test("exact-session-ios", [], "ios.log"),
+                overlay.test("exact-apple-tool", [], "date.log", ("--test", "date_picker")),
+                overlay.test("exact-macos", [], "macos-all.log", ("--no-fail-fast",))
+            ])
+        else:
+            print("Not run on this host: exact-session-ios SDK, date_picker, exact-macos AppKit")
         integrated.extend([
-            overlay.test("exact-session-ios", [], "ios.log"),
-            overlay.test("exact-apple-tool", [], "date.log", ("--test", "date_picker")),
             overlay.test("exact-apple-tool", ["--skip",
                 "terminating_an_exited_process_is_done_and_a_refused_signal_is_not"], "library.log")
         ])
@@ -159,16 +197,17 @@ def main():
         exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         rustc=run(["rustc", "--version"]).strip(), host=platform.platform(),
-        invocation=" ".join(["./check.sh", *mode]),
+        invocation=" ".join(["./check.sh", *mode]), inventory=manifest,
         rung1=dict(library=library, joined_plan=table, wasm_with_assertions=portable),
         rung2=dict(commands=[cargo, "cmp actual.jsonl oracle/vectors.jsonl",
                              "node oracle/wasm.js portable.wasm " + str(len(rows)),
                              "laser test mutant.lsrk (one per explicit seed)", "./oracle/mutants.sh"],
-                   vectors=len(rows), native=module, borrowed_and_materialized=plan_rows,
+                   vectors=len(rows), generated=generated, native=module, borrowed_and_materialized=plan_rows,
                    wasm_passed=len(rows), explicit_failures=explicit, kmutate=results),
-        rung3=dict(claimed=False, adapter_build="oracle/adapter/overlay.py install()",
+        rung3=dict(claimed=False, adapter_probe=probe, adapter_build="oracle/adapter/overlay.py install()",
                    results=integrated))
-    Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    report = "integration.json" if mode == ["integrate"] else "evidence.json"
+    Path(report).write_text(json.dumps(evidence, indent=2) + "\n")
     if any(row["exit"] or not row["passed"] for row in integrated):
         raise SystemExit(1)
 
