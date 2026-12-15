@@ -1,0 +1,24 @@
+fn web_images_resource_case(data, words, expected: Slice[u8], want: i64) -> u32:
+	var rows: FixedArray[u32,256]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	let n=words.len/4
+	let got=web_assets_resource(data:, rid: 42, first: 3, offset: 7, edit rows: rows.as_mut_slice().take_mut(n), edit text: text.as_mut_slice().take_mut(expected.len))
+	if got!=want: return 1
+	for i in 0..<n:
+		if rows[i]!=words.read_u32_le(i*4): return 2
+	for i in 0..<expected.len:
+		if text[i]!=expected[i]: return 3
+	if n>0 and web_assets_resource(data:, rid: 42, first: 3, offset: 7, edit rows: rows.as_mut_slice().take_mut(n-1), edit text: text.as_mut_slice())!=-1: return 4
+	if expected.len>0 and web_assets_resource(data:, rid: 42, first: 3, offset: 7, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(expected.len-1))!=-1: return 5
+	return 0
+
+pub fn test_web_images_resource_capacity() -> u32:
+	var rows: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	let s=b"\x07\x01\x00\x00\x00\x02\x01\x00\x00\x00x"
+	if web_assets_resource(data: s, rid: 0, first: 0, offset: 0, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=-3: return 1
+	if web_assets_resource(data: s, rid: 0, first: 1, offset: 0xffffffff, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=-1: return 2
+	if web_assets_resource(data: s, rid: 0, first: 1, offset: 0xfffffffe, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice())!=8589934593: return 3
+	if rows[10]!=0xfffffffe or rows[12]!=1 or text[0]!=120: return 4
+	if web_assets_resource(data: s, rid: 0, first: 1, offset: 2, edit rows: rows.as_mut_slice().take_mut(7), edit text: text.as_mut_slice())!=-1: return 5
+	return 0

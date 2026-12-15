@@ -31,8 +31,8 @@ def prepare(work,run):
     body=original[:original.index('impl Stamp')]+part('#[derive(Clone)]\npub(crate) struct Fingerprint','impl Fingerprint')
     body+=part('pub(crate) type Cache','impl Collected')
     body+=read('collect')+'\n'+read('paths')+'\n'
-    body+=read('plan')+read('walk')
-    body=body.replace('use exact_kernel_style::PropId;', '').replace('instructions, MAX_VALUE_DEPTH','instructions').replace('ActionsId, ArmsId, BindingKind,','ArmsId,').replace('Opcode, RegionKind,','Opcode,')
+    body+=read('plan')+read('resource')+read('walk')
+    body=body.replace('use exact_kernel_style::PropId;', '').replace('instructions, MAX_VALUE_DEPTH','instructions').replace('ActionsId, ArmsId, BindingKind,','ArmsId,').replace('Opcode, RegionKind,','Opcode,').replace('TypesId, Value,','TypesId,')
     body=body.replace('bytecode::{instructions},','').replace('instructions(p.code(code))','crate::image_instructions(p.code(code))')
     asset.write_text(body+'\n'+original[original.index('#[test]\nfn conditional_photos'):])
     return root
