@@ -22,13 +22,25 @@ def suite(tree,work,stage,name,args):
     for i,k in enumerate(['passed','failed','ignored']):
         summary[k]=sum(int(row[i]) for row in totals)
     if p.returncode:
-        summary['failure']=log[-1500:].replace(str(tree.resolve()),'$TREE').replace(str(work.parent.resolve()),'$TARGET')
+        start=log.find("error[")
+        failure=log[start:start+800] if start>=0 else log[-1500:]
+        for path,short in [(tree,'$TREE'),(work.parent,'$TARGET')]:
+            failure=failure.replace(str(path.resolve()),short).replace(str(path),short)
+        summary['failure']=failure
     print(summary,flush=True)
     return log
 
 def harvest(rust,work,run,stage,record):
+    import fcntl
+    global checkout
+    checkout=(work/"checkout.lock").open("a")
+    fcntl.flock(checkout,fcntl.LOCK_EX)
     tree=reset(rust,work)
+    suite(tree,work,stage,'stock_contract',['exact-core-engine','--features','development','--test','contract'])
     stock=capture(tree,work,run)
+    if record:
+        previous=P('oracle/capture.tsv').read_text().splitlines()
+        assert [x for x in stock.splitlines() if not x.startswith('schema\t')]==[x for x in previous if not x.startswith('schema\t')]
     stage['stock_observations']=compare('capture',stock,record)
     stage['cases']=[s.split('\t')[1] for s in stock.splitlines() if s.startswith('detail\t')]
     stage['parser_vectors']=compare('parser',parser(rust,work,run),record)
@@ -59,7 +71,6 @@ def integrated(rust,work,stage):
     engine=['exact-core-engine','--features','development']
     suite(tree,work,stage,'engine',engine)
     if stage['engine']['exit']:
-        suite(rust,work,stage,'stock_contract',engine+['--test','contract'])
         args=engine+['--lib']
         for target in sorted((rust/pkg/'tests').glob('*.rs')):
             if target.stem!='contract': args+=['--test',target.stem]

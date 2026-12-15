@@ -20,7 +20,7 @@ def tests():
         elif kind=="image": text+=image(args,i)
         else:
             raise ValueError(kind)
-    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()+Path('oracle/publication.lsrk').read_text()
+    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()+Path('oracle/publication.lsrk').read_text()+Path('oracle/selection.lsrk').read_text()+Path('oracle/compile.lsrk').read_text()
 
 def image(args,i):
     data,plan,hexdata,items,size,violations,opaque=args
@@ -61,6 +61,9 @@ def parse_tests():
     for i,line in enumerate(Path('oracle/parser.tsv').read_text().splitlines()):
         kind,data,*vals=line.split('\t')
         text+=f'\n@export_abi\npub fn test_ce_inspect_{kind}_{i}() -> bool:\n'
+        if kind=='event':
+            text+=f'\treturn ce_inspect_event(tag:{data})=={vals[0]}\n'
+            continue
         src=literal(bytes.fromhex(data))
         if kind=='decl':
             tag,file,row,col=vals
@@ -93,7 +96,7 @@ def parse_tests():
 def captured():
     import json
     text=''
-    rows=[line.split('\t') for line in Path('oracle/capture.tsv').read_text().splitlines() if line.split('\t')[0] not in ('decl','detail')]
+    rows=[line.split('\t') for line in Path('oracle/capture.tsv').read_text().splitlines() if line.split('\t')[0] not in ('decl','detail','schema')]
     inputs=Path('oracle/inputs.tsv').read_text().splitlines()
     assert len(rows)==len(inputs)
     for i,(r,data) in enumerate(zip(rows,inputs)):

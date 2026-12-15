@@ -7,8 +7,9 @@ src=P('mutant.lsrk')
 cases=re.split(r'(?=@export_abi\npub fn test_ce_)',replay.tests())
 files=['vendor/base/007/text.lsrk',group+'.lsrk']
 if group=='place': files.insert(1,'vendor/base/007/radix.lsrk')
-if group=='development': files=P('join.list').read_text().splitlines()
-keys={'publication':['mapping','design','intern'],'runtime':['history','release','mask','tree','arms','lifecycle'],'development':['decl','keys','source'],'place':['place'], 'canonical':['image','canonical']}[group]
+if group=='development': files=[p for p in P('join.list').read_text().splitlines() if 'observe' not in p and 'digest' not in p]
+if group=='compile': files.insert(1,'publication.lsrk')
+keys={'compile':['compile'],'selection':['select','event'],'publication':['mapping','design','intern'],'runtime':['history','release','mask','tree','arms','lifecycle'],'development':['decl','keys','source'],'place':['place'], 'canonical':['image','canonical']}[group]
 tests=[x for x in cases if any('fn test_ce_inspect_'+n in x for n in keys)]
 assert tests
 src.write_text(P(os.environ['CE_TYPES']).read_text()+'\n'+'\n'.join(re.sub(r'^from .*$','',P(p).read_text(),flags=re.M) for p in files)+'\n'+'\n'.join(tests))

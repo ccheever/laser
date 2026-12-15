@@ -31,7 +31,7 @@ def capture(tree,work,run):
     trace.unlink(missing_ok=True)
     os.environ['INSPECT_TRACE']=str(trace)
     try:
-        log=run('cargo','test','--offline','--locked','-p','exact-core-engine','--features','development',
+        log=run('cargo','test','--offline','--locked','-p','exact-core-engine','--features','state-schema',
                 '--test','inspect_capture','--','--test-threads=1',cwd=tree)
         assert f"{src.count('#[test]')} passed; 0 failed" in log
     finally:

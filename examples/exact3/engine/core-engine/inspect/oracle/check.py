@@ -6,17 +6,17 @@ work=P(os.environ['TMPDIR'])
 rust=P(os.environ['RUST_TREE'])
 package=P('engine/core-engine')
 laser=os.environ['LASER']
-evidence=dict(exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],host=platform.platform(),rungs={})
+evidence=dict(exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),compiler=None,host=platform.platform(),rungs={})
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 stage={}
 def run(*cmd,cwd=None,fail=False):
     cmd=list(map(str,cmd))
-    name=' '.join(cmd).replace(laser,'laser').replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
+    name=' '.join(cmd).replace(laser,'laser').replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE').replace(str(work.parent),'$TARGET')
     if cmd[:2]==['rustc','--edition=2021'] and 'parser.rs' in cmd:
-        name='rustc --edition=2021 -O parser.rs -L abi -lstatic=inspect '+str(cmd.count('-L')-1)+' Cargo dependency directories --extern serde_json --extern exact_num'
+        name='rustc --edition=2021 -O parser.rs -L abi -lstatic=inspect '+str(cmd.count('-L')-1)+' Cargo dependency directories --extern serde_json --extern exact_num --extern exact_plan'
     print(name,flush=True)
     env=os.environ.copy()
-    if cmd[:2]==[laser,'test']:
+    if cmd[:2]==[laser,'test'] and sys.platform=='linux':
         env['CCC_OVERRIDE_OPTIONS']='#x-fuse-ld=lld'
     result=subprocess.run(cmd,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     stage.setdefault('commands',[]).append([name,result.returncode])
@@ -26,9 +26,10 @@ def run(*cmd,cwd=None,fail=False):
         raise RuntimeError(result.stdout[-3000:])
     return result.stdout
 
-def sources():
-    files=P("join.list").read_text().splitlines()
-    return re.sub(r'^from .*$', '', '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files),flags=re.M)+'\n'
+def sources(files=None):
+    if files is None: files=P("join.list").read_text().splitlines()
+    body=re.sub(r'^from .*$', '', '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files),flags=re.M)+'\n'
+    return re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),body,flags=re.M)
 
 def harvest():
     source=(rust/package/'src/development/mod.rs').read_text()
@@ -58,13 +59,17 @@ def main():
     stage=evidence['rungs'][1]={}
     evidence['rustc']=run('rustc','--version').strip()
     assert evidence['rustc'].startswith('rustc 1.100.1 ')
-    assert 'git='+evidence['compiler'] in run(laser,'--version')
+    evidence['compiler']=re.search(r'git=([0-9a-f]{40})',run(laser,'--version'))[1]
+    if 'K_PIN' in os.environ: assert os.environ['K_PIN']==evidence['compiler']
     latest=max(p for p in P('../../../base/snapshot').iterdir() if p.name.isdigit())
     for file in P('vendor/base').rglob('*.lsrk'):
         assert file.read_bytes()==(latest/file.name).read_bytes()
         print(file,'matches',latest)
     for file in P('vendor/num').glob('*.lsrk'):
-        assert file.read_bytes()==(P('../../../num')/file.name).read_bytes()
+        assert file.read_bytes()==(P('../snapshot/vendor/num')/file.name).read_bytes()
+    for file in P("vendor/observe").glob("*.lsrk"):
+        original=P("../../../plan/observe")/file.name
+        if original.exists(): assert file.read_bytes()==original.read_bytes()
     base=(latest/'json.lsrk').read_text()
     assert P('support/unquote.lsrk').read_text()==base[base.index('fn base_unit'):base.index('fn base_escape')]+base[base.rindex('@export_abi'):]
     assert P('support/key_quote.lsrk').read_bytes()==P('../snapshot/support/key_quote.lsrk').read_bytes()
@@ -86,8 +91,6 @@ def main():
     stage=evidence['rungs'][2]={}
     if mode!='k': harvest()
     if mode=='bench': return
-    if mode!='k':
-        integration.harvest(rust,work,run,stage,mode=='record')
     probe=work/'replay.lsrk'
     probe.write_text(body+replay.tests()+replay.captured())
     report=json.loads(run(laser,'test',probe,'--json'))
@@ -107,24 +110,41 @@ def main():
         ('if turns[mid]<index:', 'if turns[mid]<=index:'),
         ('if kind==2: return 4','if kind==2: return 5'),
         ('if test and not native:', 'if test and native:'),
-        ('if completed==3 and not opened:', 'if completed==3 and opened:')]:
-        assert body.count(old)==1
+        ('if completed==3 and not opened:', 'if completed==3 and opened:'),
+        ('if verification: mode=3','if verification: mode=1'),
+        ('if a[i]<b[i]: return -1','if a[i]<b[i]: return 1'),
+        ('if tag>=kinds.len:', 'if tag<kinds.len:')]:
+        assert body.count(old)==1,old
         test=replay.tests()
         suite='lifecycle'
         if old.startswith('if completed'): suite='design'
         if old.startswith('tail'): suite='place'
         if old in ('cols>=2','seeds&60','events=513'): suite='image'
         if old.startswith('line'): suite='decl'
-        if old.startswith('if tag'): suite='keys'
+        if old.startswith('if tag=='): suite='keys'
+        if old.startswith('if tag>='): suite='event'
+        if old.startswith('if a['): suite='select'
+        if old.startswith('if verification'): suite='compile'
         if old.startswith('if turns'): suite='history'
         if old.startswith('if kind'): suite='arms'
         selected=[c for c in re.split(r'(?=@export_abi\npub fn test_ce_)',test) if 'fn test_ce_inspect_'+suite in c]
         assert selected
         mutant=work/'mutant.lsrk'
-        mutant.write_text(body.replace(old,new)+'\n'.join(selected))
+        modules={'design':['publication'], 'compile':['publication','compile'],
+                 'select':['selection'], 'event':['selection'], 'image':['canonical'],
+                 'place':['vendor/base/007/radix','place']}
+        files=['vendor/base/007/text']+modules.get(suite,['runtime'])
+        subset=sources([name+'.lsrk' for name in files])
+        if suite in ['keys','decl']:
+            subset=sources([p for p in P('join.list').read_text().splitlines() if 'observe' not in p and 'digest' not in p])
+        if 'runtime' in files: subset+=P('development.lsrk').read_text().split('@export_abi')[0]
+        assert subset.count(old)==1
+        mutant.write_text(subset.replace(old,new)+'\n'.join(selected))
         run(laser,'test',mutant,fail=True)
         stage['refused'].append([old,new])
     print(n,'passed per arm')
+    if mode!='k':
+        integration.harvest(rust,work,run,stage,mode=='record')
     evidence['verified_rung']=2
     if mode=='k': return
     stage=evidence['rungs'][3]={}

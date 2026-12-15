@@ -71,7 +71,7 @@ fn main(){
             r#"{"slots":{"x":{"file":"a"},"\u0078":{}}}"#,r#"{"slots":{"x":{"file":"a"}}}x"#]{
         decl(s.as_bytes(),0,!sweep)
     }
-    if !sweep{return}
+    if !sweep{events();return}
     let mut x=0x9d37f4a8u32;
     let mut count=0u32;
     for i in 0..1_000_000 {

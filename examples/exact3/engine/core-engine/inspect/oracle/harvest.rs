@@ -30,6 +30,7 @@ fn sample(engine: &CoreEngine, phase: &str) {
         }
     }
     if phase=="ran" {
+        log(format!("schema\t{name}\t{}",engine.state_schema().unwrap()));
         let t=engine.next_turn_index()-1;
         log(format!("detail\t{name}\t{t}\t{:?}",engine.detail(t)));
     }

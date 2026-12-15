@@ -1,3 +1,4 @@
+from .selection import selection, compile_app
 from .publication import publication
 from .runtime import runtime
 from pathlib import Path as P
@@ -34,9 +35,14 @@ def install(rust,tree,abi):
     code=(rust/path).read_text().replace('use std::collections::BTreeMap;','')
     write(tree/path,replace(code,'canonical',P('oracle/adapter/canonical.rs').read_text()))
     path=pkg/'src/development/mod.rs'
-    write(tree/path,publication(runtime(development(patch((rust/path).read_text())),replace),replace))
+    write(tree/path,selection(publication(runtime(development(compile_app(patch((rust/path).read_text()),replace)),replace),replace)))
 
 def development(src):
+    observe=P("oracle/adapter/observe/lib.rs").read_text()
+    wire=P("oracle/adapter/observe/wire.rs").read_text()
+    observe=observe.replace("mod wire;", "mod wire {"+wire+"}")
+    observe=observe.replace('mod k {\n    include!("bindings.rs");\n}', 'use inspect_k as k;')
+    src=src.replace("use exact_plan_observe as persist;", "#[allow(dead_code)] mod persist {"+observe+"}")
     src=src.replace('type Declarations = BTreeMap<(Declaration, String), Place>;','type Declarations = String;')
     src=src.replace('declarations: BTreeMap::new()', 'declarations: String::new()')
     src=src.replace('parse_declarations(&map.declarations_json()?)','map.declarations_json()?')
