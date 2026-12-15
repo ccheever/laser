@@ -138,6 +138,8 @@ output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
 print(output[-500:])
 edits=[
     ("dead","r.rule=1","r.rule=4"),
+    ("loans","if rows.len%7!=0 or seen.len<n:","if false:"),
+    ("query","if (faults&0x4000000)!=0:","if true:"),
     ("owner","if rows[i*7]==none:","if false:"),
     ("total","size>0xffffffff-r.count","size>=0xffffffff-r.count"),
     ("sentinel","or ((rows[base+6]>>(field-1))&1)!=0",""),

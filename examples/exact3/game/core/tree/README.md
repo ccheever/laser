@@ -52,6 +52,13 @@ that stops before publication discards its candidate and its loans.
 | gc_tree_restore | Select the sink and roots, complete walks before publication, recompose if requested | Query Links, stage rows and insert the requested typed values |
 | gc_tree_feed, gc_tree_chain | Select revision streams, reduce roots, follow parents and fold transforms root first | Supply marked indices and requested parent or local values |
 
+On load, dead-link masks distinguish a forged all-ones handle from
+absence while an earlier row checks a neighbor. If a saved owner is
+missing, K returns rule 7 before checking the relation and the adapter
+raises the original store-invariant panic. The normal store admits only
+live owners. The u32 ABI checks scalar counts and loan lengths before
+entry. A larger loan cannot cross this interface in a single call.
+
 The generic store owns column iteration, component lifetimes, publication,
 revisions and borrows. Rust lends growable memory, converts entity and
 pose records and supplies the presentation sink. The old-step comparison
@@ -86,7 +93,7 @@ Bun are needed for the full check.
   run includes normally ignored cases and overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.
-  It runs the public read probe against both crates. Each ABI entry
+  It compares public reads and all 17 load vectors against both crates. Each ABI entry
   needs a successful call and a separate test that skips it. The
   receipt distinguishes a changed result from a missing call.
 * `./check.sh replay` stops after writing replay.json in the printed
@@ -106,8 +113,8 @@ Bun are needed for the full check.
 
 ## Size and evidence
 
-The 15 rows in the ledger cover 4,885 Rust lines. The four source files
-account for 1,394 lines.
+The 15 rows in the ledger cover 4,870 Rust lines by `wc -l`. The four source files
+account for 1,390 lines.
 All 11 test files have replays. Three of them require separate vectors
 for computations that bypass hierarchy code in the integrated tests.
 
@@ -117,12 +124,12 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 
 | Files | Lines |
 |---|---:|
-| Tree K including the private index declaration | 1,502 |
+| Tree K including the private index declaration | 1,516 |
 | Vendored game/data and game/math snapshots | 1,395 |
-| Rust harness and benchmark in oracle | 562 |
-| Private K probes and vector drivers in oracle | 721 |
-| Python, Node and shell harness including check.sh | 498 |
-| Rust transport and generic store drivers in oracle/adapter | 822 |
+| Rust harness and benchmark in oracle | 583 |
+| Private K probes and vector drivers in oracle | 770 |
+| Python, Node and shell harness including check.sh | 507 |
+| Rust transport and generic store drivers in oracle/adapter | 828 |
 | Python overlay and integration runner in oracle/adapter | 453 |
 
 [Research](research.md) records the cases, mutation sample, failures

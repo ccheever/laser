@@ -391,8 +391,43 @@ the default run. All 90 names matched the reference. The probe matched
 record. The final bypass stage ran against the same compiled test
 executables and rejected all 47 independent early returns.
 
-The ledger counts only the 1,394 source lines assigned to Tree.
-The 3,491 test lines are replay coverage. Three Rust files include
+The ledger uses wc -l and counts 1,390 source lines assigned to Tree.
+The 3,480 test lines are replay coverage. Three Rust files include
 cases that do not exercise a Tree body in the integrated program.
 The separate three-arm callback, registration and source-inspection
 vectors remain their highest whole-file evidence.
+
+## Clean checkout audit
+
+The original brief counted the terminal empty string of each file.
+Counting newlines with `wc -l` removes one line per row. The maintained
+Tree ledger has 15 rows and 4,870 lines. The lead generates the parent
+aggregate from the group ledgers.
+
+### A forged handle changes the first refusal
+
+Load validates owners in entity order. Row zero may inspect row one
+before row one checks the liveness of its own links. The packed value
+for an absent link is also the bit representation of a forged handle
+with both halves set to the maximum. The decoder retained this
+distinction. The neighbor check lost it. On three new saves the
+old native library against unmodified Rust printed
+
+```text
+Rust entity 1 rule 1 vs K entity 0 rule 4
+Rust entity 0 rule 3 vs K entity 1 rule 1
+Rust entity 0 rule 3 vs K entity 1 rule 1
+```
+
+The first save gives a later parent a dead first link. Rust sees a
+nonempty list and then reports the dead link. The other saves give the
+first child a dead predecessor or the last child a dead successor. Rust
+reports a bad end at the parent first. The K check now reads the dead
+mask alongside each neighbor field. All 17 load vectors run through
+both the three-arm replay and the integrated save and load probe.
+
+The private check also tests conflicting parent refusals, cumulative
+run overflow, the last representable count, and a missing saved owner
+ahead of a dead link. A normal load cannot pass a missing owner through
+Store admission. The K check still returns that invariant violation
+and the adapter restores the Rust panic message.
