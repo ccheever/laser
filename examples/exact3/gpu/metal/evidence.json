@@ -16,12 +16,24 @@
       "exit": 0
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/oracle/Cargo.toml -p exact-gpu-metal --lib gm_oracle:: -- --nocapture",
+      "command": "$LASER build $GM_WORK/memory.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_memory.a",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/oracle/Cargo.toml -p exact-gpu-metal --lib gm_oracle -- --nocapture",
       "exit": 0
     },
     {
       "command": "$LASER test $GM_WORK/replay.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_WORK/replay.lsrk --json",
@@ -72,20 +84,25 @@
     "feedback": {
       "approved": 34,
       "residual": 47
+    },
+    "memory": {
+      "approved": 6,
+      "residual": 14
     }
   },
   "rung2": {
     "oracle": {
-      "tests": 3,
+      "tests": 4,
       "platform_round_differences": 0
     },
     "vectors": {
       "ticks": 276,
       "duration": 296,
       "feedback_traces": 16,
-      "feedback_events": 3129
+      "feedback_events": 3129,
+      "memory": 40
     },
-    "tests": 48,
+    "tests": 89,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -95,6 +112,8 @@
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
       "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13,
+      "memory: totals[2]+bytes -> totals[2]-%bytes": 39,
+      "memory: kind==0 or kind==1 -> kind==0 or kind==2": 38,
       "duration: remainder>half -> remainder>=half": 2,
       "feedback: row.answer!=3 -> row.answer==3": 14,
       "feedback: row.committed=1 -> row.committed=0": 17,

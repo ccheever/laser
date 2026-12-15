@@ -43,3 +43,14 @@ by a billion using two limbs and rounds ties to even, matching Rust Duration.
 A floating multiply could lose the side of the tie. The differential cannot
 establish the behavior of racing native callbacks. Test the lock and weak
 reference bridge through the unchanged suite as well.
+
+## Memory accounting
+
+The same memory.rs is compiled against deterministic allocatedSize
+completions in the oracle. Forty device snapshots cover empty and populated
+tables, retired resources, ignored views, absent snapshots, wide byte
+counts and independent device totals. K folds raw observations into a
+borrowed eight-word result, without retaining a device or allocating a map.
+Only the integrated test can exercise the real native object union.
+The table walks and per-flight byte subtotals remain with the Rust owners.
+The feedback adapter also passed all six unmodified presentation tests.

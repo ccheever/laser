@@ -46,6 +46,15 @@ def generate(target, focus):
             body += [f"pub fn test_gm_{name}() -> bool:", "\tfacets fuel",
                      f"\treturn gm_trace({packed(trace)})"]
         counts.update(feedback_traces=len(traces),feedback_events=count)
+    if focus in ("", "memory"):
+        prelude = Path("oracle/memory_replay.lsrk").read_text().splitlines()
+        imports.append(prelude[0])
+        body.extend(prelude[1:])
+        rows = cases("memory")
+        for i,row in enumerate(rows):
+            body += [f"pub fn test_gm_memory_{i}() -> bool:", "\tfacets fuel",
+                     f"\treturn gm_memory_trace({packed(row)})"]
+        counts["memory"] = len(rows)
     assert counts
     target.write_text("\n".join(imports + body) + "\n")
     return counts

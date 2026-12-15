@@ -11,7 +11,7 @@ import sys
 S = Path(os.environ["GM_WORK"])
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv) > 1 else "check"
-if mode not in ("check", "record", "replay", "bench", "build"):
+if mode not in ("check", "record", "replay", "bench", "build", "smoke", "integrate"):
     sys.exit("expected check, record, replay, bench or build")
 commands = []
 mac = platform.system() == "Darwin"
@@ -52,6 +52,7 @@ def cargo(tree, *args):
 def harvest():
     tree = workspace("oracle")
     add_module(tree, "gm_oracle", "oracle/harvest.rs")
+    add_module(tree, "gm_oracle_memory", "oracle/memory.rs")
     shutil.copyfile("oracle/feedback.rs", tree / "metal/src/gm_feedback.rs")
     with (tree / "metal/src/gm_oracle.rs").open("a") as f:
         f.write('\n#[path = "gm_feedback.rs"] mod observations;\n')
@@ -61,9 +62,9 @@ def harvest():
     lock = tree / "Cargo.lock"
     prefix, suffix = lock.read_text().split('name = "exact-gpu-metal"')
     lock.write_text(prefix + 'name = "exact-gpu-metal"' + suffix.replace(' "objc2",', ' "libm",\n "objc2",', 1))
-    result = run(cargo(tree, "--lib", "gm_oracle::", "--", "--nocapture"), "harvest.log")
+    result = run(cargo(tree, "--lib", "gm_oracle", "--", "--nocapture"), "harvest.log")
     assert "test gm_oracle::ticks ... ok" in result
-    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv"]:
+    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv", "memory.tsv"]:
         if mode == "record":
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
@@ -81,11 +82,11 @@ def stage():
 
 def build(files):
     result = {}
-    for name in ("ticks","feedback"):
+    for name in ("ticks","feedback","memory"):
         text = run([laser, "build", S / (name+".lsrk"), "--release", "--lean", "--emit-abi", S / "abi",
                     "--static-lib", S / f"libgm_{name}.a"], name+"-lean.log")
         print(text.splitlines()[0], file=sys.stderr)
-        approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", text).groups())
+        approved, total = map(int, (re.search(r"LEAN (\d+)/(\d+)", text) or re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean", text)).groups())
         result[name] = dict(approved=approved, residual=total-approved)
     return result
 
@@ -113,6 +114,8 @@ def mutations():
         ("ticks", "now.cpu<=base.cpu", "now.cpu<base.cpu"),
         ("ticks", "end-start", "end-%start+%1"),
         ("ticks", "nanos>=18446744073709551616.0", "nanos>=9223372036854775808.0"),
+        ("memory", "totals[2]+bytes", "totals[2]-%bytes"),
+        ("memory", "kind==0 or kind==1", "kind==0 or kind==2"),
         ("duration", "remainder>half", "remainder>=half"),
         ("feedback", "row.answer!=3", "row.answer==3"),
         ("feedback", "row.committed=1", "row.committed=0"),
@@ -137,6 +140,10 @@ if mode == "replay":
     test()
     sys.exit()
 lean = build(files)
+if mode in ("smoke", "integrate"):
+    from integration import integrate
+    print(integrate(workspace("integrated"), lean, cargo, run, mode == "smoke"))
+    sys.exit()
 if mode == "bench":
     if mac:
         from bench import benchmark

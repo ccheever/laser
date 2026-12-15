@@ -2,12 +2,12 @@
 use super::*;
 use std::io::Write;
 
-fn vector_file(name: &str) -> std::fs::File {
+pub(super) fn vector_file(name: &str) -> std::fs::File {
     std::fs::File::create(std::path::PathBuf::from(std::env::var_os("GM_WORK").unwrap()).join(name))
         .unwrap()
 }
 
-fn rng(state: &mut u64) -> u64 {
+pub(super) fn rng(state: &mut u64) -> u64 {
     *state ^= *state << 13;
     *state ^= *state >> 7;
     *state ^= *state << 17;

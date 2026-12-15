@@ -1,0 +1,22 @@
+// The producer lends eight zeroed words. A completion carries the source
+// table, device kind and raw byte count. Views never charge shared storage.
+@export_abi
+pub fn gm_memory(edit totals: Slice[u64], source, kind: u32, bytes: u64) -> bool:
+	if source==0:
+		totals[0]=bytes
+	else if source==1:
+		if kind==0: totals[2]=totals[2]+bytes
+		else if kind==1: totals[1]=totals[1]+bytes
+	else if source==2 or source==3:
+		totals[3]=totals[3]+bytes
+	else if source==4:
+		totals[4]=totals[4]+bytes
+	else if source==5:
+		if kind==0 or kind==1: totals[5]=totals[5]+bytes
+	else if source==6:
+		totals[6]=totals[6]+bytes
+	else if source==7:
+		totals[7]=bytes
+	else:
+		return false
+	return true
