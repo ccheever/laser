@@ -168,6 +168,8 @@ fn extra() {
         }
     }
     comparisons();
+    interval_edges();
+    edge_failures();
     host();
     append();
     dimensions_before_size();
@@ -602,5 +604,110 @@ fn dimensions_before_size() {
                 _ => unreachable!(),
             }],
         );
+    }
+}
+
+// Test interval endpoints that change the bound, including a single
+// undefined corner and a denominator touching zero from either side.
+fn interval_edges() {
+    use CalcOperator::*;
+    let linear = |px, fraction| CalcExpression {
+        px,
+        fraction,
+        ..Default::default()
+    };
+    for (x, y) in [
+        (linear(-1., 0.), linear(0., 1.)),
+        (linear(1., 0.), linear(-1., 1.)),
+    ] {
+        let ratio = CalcValue::binary(Divide, x.into(), y.into()).unwrap();
+        let v = CalcValue::binary(Multiply, ratio, linear(1., 0.).into()).unwrap();
+        let mut table = CalcTable::default();
+        let id = table.insert_length(v).unwrap();
+        let rows: Vec<_> = (0..5).flat_map(|j| expr(*table.get(CalcId(j)))).collect();
+        calc_rows(&table, id, &rows);
+    }
+    for left in [true, false] {
+        let x = linear(0., -1.).into();
+        let y = CalcValue::Number(f64::INFINITY);
+        let (a, b) = if left { (x, y) } else { (y, x) };
+        let v = CalcValue::binary(Multiply, a, b).unwrap();
+        let mut table = CalcTable::default();
+        let id = table.insert_length(v).unwrap();
+        let rows: Vec<_> = (0..3).flat_map(|j| expr(*table.get(CalcId(j)))).collect();
+        calc_rows(&table, id, &rows);
+    }
+}
+
+fn selection() {
+    let linear = |px, fraction| CalcExpression {
+        px,
+        fraction,
+        ..Default::default()
+    };
+    for f in [CalcFunction::Min, CalcFunction::Max] {
+        for zeros in [[-0., 0.], [0., -0.]] {
+            let [a, b] = zeros.map(|px| linear(px, 0.));
+            let v = CalcValue::compare(f, vec![a.into(), b.into()]).unwrap();
+            let mut table = CalcTable::default();
+            let id = table.insert_length(v).unwrap();
+            let mut request = vec![11, 1, 514 + f as u32];
+            request.extend([0; 7]);
+            for t in [a, b] {
+                request.push(0);
+                request.extend(expr(t));
+            }
+            let mut result = vec![0, 1, 0];
+            result.extend(expr(*table.get(id)));
+            record(&request, &result);
+        }
+    }
+}
+
+fn edge_failures() {
+    use LengthValue::*;
+    let u = LayoutUnit::from_raw;
+    let mut table = CalcTable::default();
+    let term = CalcExpression {
+        px: 1.,
+        fraction: 0.5,
+        ..Default::default()
+    };
+    let id = table.insert(term);
+    let mut style = BoxStyle::default();
+    let basis = Some(u(256));
+    for i in 0..4 {
+        for v in [Calc(id), Px(f32::NAN), Keyword(SizeKeyword::Content)] {
+            let mut sides = [Px(1.), Px(2.), Px(3.), Px(4.)];
+            sides[i] = v;
+            style.margin = sides;
+            style.trimmed_margins = core::array::from_fn(|j| i == j);
+            for tag in [21, 22, 23, 24, 25] {
+                let mut a = vec![tag, 0];
+                a.extend(opt(basis));
+                a.extend(opt(basis));
+                a.extend([0, 0, 0, 1 << i, 0]);
+                a.extend(sides.into_iter().flat_map(len));
+                a.extend(expr(term));
+                let result = match tag {
+                    21 => resolve_signed_edges(&sides, basis, &table).map(|v| v.map(raw).to_vec()),
+                    22 => resolve_nonneg_edges(&sides, basis, &table).map(|v| v.map(raw).to_vec()),
+                    23 => resolve_margins(&style, basis, &table).map(|v| v.map(raw).to_vec()),
+                    24 => resolve_stretch(&style, 0, basis, basis, U::ZERO, &table)
+                        .map(|v| opt(v).to_vec()),
+                    _ => relative_offset(sides, [basis; 2], style.writing, &table)
+                        .map(|p| vec![raw(p.x), raw(p.y)]),
+                };
+                let d = match result {
+                    Ok(v) => {
+                        let mut d = vec![0];
+                        d.extend(v);
+                        d
+                    }
+                    Err(e) => vec![error(e)],
+                };
+                record(&a, &d);
+            }
+        }
     }
 }

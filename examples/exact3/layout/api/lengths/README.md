@@ -101,8 +101,8 @@ the fields named by its Rust operation.
 
 `SOURCES` lists production files in order after the root's core sources.
 The default build follows standard Rust. For the Exact3 freestanding
-configuration select `LA_LENGTHS_NO_STD=true` when joining core_power.lsrk.
-The base-ten specialization in that file is separately tested against
+configuration select `LA_LENGTHS_NO_STD=true` when joining percentage.lsrk.
+The base-ten power in that configuration is separately tested against
 the unmodified crate built with `--cfg exact_core_no_std`.
 
 * Construct an empty `LaCalcTable(count: 0, compare: false)`. Lend it
@@ -140,6 +140,9 @@ records calls from intact test fixtures. Repeated identical requests and
 answers share one vector. Each row in `oracle/vectors.xz` contains two
 little-endian u32 counts followed by input and output words. The check
 regenerates these bytes before accepting the committed reference.
+For the four signed-zero folds it compares the pixel word with Rust
+libm and records both libm and platform bits in the evidence. The
+vendored math modules and their license come from base snapshot 005.
 
 The other scratch workspace replaces runtime bodies in the five modules.
 The adapter encodes Rust values, borrows a buffer, invokes generated K

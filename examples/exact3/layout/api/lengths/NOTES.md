@@ -23,3 +23,10 @@ operations take the presence of the style's line height, plus paragraph
 presence and writing or measurement writing. Both return zero on success.
 The root host service takes the unchanged LaHostBlock and an editable
 LaHostStyle. Only a terminal action with request zero publishes fields.
+
+## Math snapshot
+
+The lengths manifest includes snapshot 005 of base/libm for powers and
+floating selection. Join these vendored files once. The Rust probe driver
+needs `-Clto=thin` when Apple's linker cannot read rustc's LLVM bitcode.
+The check writes evidence both alongside this file and under CARGO_TARGET_DIR.

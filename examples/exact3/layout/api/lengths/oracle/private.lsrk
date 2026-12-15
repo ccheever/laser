@@ -29,9 +29,10 @@ pub fn test_la_lengths_short_buffers() -> bool:
 	return not v.ok and v.diagnostic==LA_LENGTHS_BAD_ID
 
 pub fn test_la_lengths_count_limits() -> bool:
-	if not la_percentage_counts_fit(fraction: 2147483647, trailing: 2147483647): return false
-	if la_percentage_counts_fit(fraction: 2147483648, trailing: 0): return false
-	return not la_percentage_counts_fit(fraction: 0, trailing: 2147483648)
+	let ok=la_percentage_finish(c: 0, exponent: 0, fraction: 2147483647, trailing: 2147483647)
+	let fraction=la_percentage_finish(c: 0, exponent: 0, fraction: 2147483648, trailing: 0)
+	let trailing=la_percentage_finish(c: 0, exponent: 0, fraction: 0, trailing: 2147483648)
+	return ok.error==0 and fraction.error==3 and trailing.error==3
 
 pub fn test_la_lengths_bad_id() -> bool:
 	var words: FixedArray[u32, 14]=fixed_new()
@@ -67,3 +68,54 @@ pub fn test_la_lengths_program_limits() -> bool:
 	words[0]=514
 	let bad=la_calc_table_insert_length(edit table:, edit rows: rows.as_mut_slice(), program: words.as_slice().take(16))
 	return bad.error==1 and rows[0]==42 and table.count==1 and not table.compare
+
+pub fn test_la_lengths_metadata() -> bool:
+	// A linear conversion cannot publish a binary header. Dimension-only
+	// helpers leave the basis and invalidity flags to the program scan.
+	let term=la_calc_value_from_calc_expression(la_lengths_px(2.0))
+	if term.comparison.binary or term.comparison.nodes!=1: return false
+	var powers: FixedArray[u32, 1]=fixed_new()
+	powers[0]=1
+	let a=la_calc_value_compare(function: 0, powers: powers.as_slice(), nodes: 2)
+	let b=la_calc_value_binary(op: 0, a: 1, b: 1, nodes: 3)
+	return not a.reads and not a.invalid and not b.reads and not b.invalid
+
+pub fn test_la_lengths_truncated_header() -> bool:
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var header=la_lengths_px(9.0)
+	header.fraction=f64_from_bits(0x7ff0000000000000)
+	let _=la_lengths_write_expr(edit data: rows.as_mut_slice(), at: 0, expr: header)
+	var visits: u32=0
+	let v=la_calc_walk(rows: rows.as_slice(), id: 0, mode: 1, basis: 0, largest: 0.0, edit visits:)
+	return v.low!=v.low and visits==0
+
+pub fn test_la_lengths_edges() -> bool:
+	var words: FixedArray[u32, 7]=fixed_new()
+	var pairs: FixedArray[u32, 2]=fixed_new()
+	let table=LaCalcTable(count: 0, compare: false)
+	let exact=la_resolve_lengths(values: words.as_slice(), table:, rows: words.as_slice(), edit pairs: pairs.as_mut_slice())
+	if exact!=0: return false
+	let partial=la_resolve_lengths(values: words.as_slice().take(6), table:, rows: words.as_slice(), edit pairs: pairs.as_mut_slice())
+	if partial!=LU_INVALID_BUFFER: return false
+	let k=la_host_length(tag: LA_LENGTH_VALUE_KEYWORD, word: LA_SIZE_KEYWORD_CONTENT)
+	let basis=LaOptionalUnit(present: true, raw: 1)
+	let v=la_resolve_length(value: k, basis:, table:, rows: words.as_slice())
+	if v.ok or v.value.present or v.diagnostic!=LU_NEEDS_INTRINSIC: return false
+	let sides=LaLengthSides(top: k, right: k, bottom: k, left: k)
+	let s=la_resolve_stretch(margin: sides, trimmed: 0, writing: LaWriting(mode: 0, direction: 0), axis: 0, basis:, inline_basis: basis, edges: 0, table:, rows: words.as_slice())
+	return not s.ok and not s.value.present and s.diagnostic==LU_NEEDS_INTRINSIC
+
+pub fn test_la_lengths_terminal() -> bool:
+	if not la_lengths_host_terminal(0) or not la_lengths_host_terminal(9): return false
+	for i in 1..<9:
+		if la_lengths_host_terminal(i): return false
+	return true
+
+pub fn test_la_lengths_no_offset() -> bool:
+	let absent=LaOptionalUnit(present: false, raw: 27)
+	if la_relative_shift(reversed: false, near: absent, far: absent)!=0: return false
+	let k=la_host_length(tag: LA_LENGTH_VALUE_KEYWORD, word: LA_SIZE_KEYWORD_CONTENT)
+	let sides=LaLengthSides(top: k, right: k, bottom: k, left: k)
+	var rows: FixedArray[u32, 1]=fixed_new()
+	let result=la_relative_offset(inset: sides, basis: LaBasis(first: absent, second: absent), writing: LaWriting(mode: 0, direction: 0), table: LaCalcTable(count: 0, compare: false), rows: rows.as_slice())
+	return result.diagnostic==LU_NEEDS_INTRINSIC and result.point.x==0 and result.point.y==0
