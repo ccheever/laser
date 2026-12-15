@@ -56,6 +56,7 @@ for group in ('locales','values'):
 group_projections.sources(lower)
 group_projections.termination(lower)
 group_projections.transforms(lower)
+group_projections.assets(lower,overlay,work)
 layout_probe=group_projections.warnings_layout(lower)
 # The standalone values projection constructs the Rust Literal enum.
 # With locales installed, Literal holds the packed K tag and payload.
@@ -92,7 +93,7 @@ bindings=work/'observed.rs'
 bindings.write_text(observed((work/'combined_abi/combined.rs').read_text()))
 # Record the stock build inputs before appending any supplemental probes.
 manifest={}
-for package in ('contract/lower','contract/types','plan'):
+for package in ('contract/lower','contract/types','plan','host/svg-file'):
     for path in sorted((overlay/package).rglob('*.rs')):
         rel=path.relative_to(overlay)
         data=path.read_bytes()
@@ -167,7 +168,10 @@ def suite(name, args, *, binary=None):
         entries.update({"cl_a11y_merge_needs_pass","cl_chrome_needs_pass","cl_native_leftover",
                         "cl_native_typed_used_extensions","cl_swipe_rows_cells","cl_swipe_rows_stray"})
         if name=="integrated":
-            entries.update({"cl_tx_render","cl_warnings_layout"})
+            entries.update({"cl_tx_render","cl_warnings_layout","cl_assets_bundled_arm",
+                            "cl_assets_sound_step","cl_assets_default_intent",
+                            "cl_assets_stack_step","cl_font_axes_read","cl_icons_read_confined",
+                            "cl_icon_svg_read","cl_images_check_tag","cl_sounds_parse"})
             if missing:={1,2,3,4,6,7,8,13,14,15}.difference(layout_ops):
                 sys.exit(f"{name} did not reach layout operations {sorted(missing)}")
         if not any(n.startswith("cl_termination_") for n in bindings_called):

@@ -84,3 +84,38 @@ def warnings_layout(lower):
     (target/'forward.rs').write_text(forward[:i].replace('wl_ffi::','cl_ffi::'))
     runpy.run_path(str(here/'integrate.py'))['replace'](lower,target)
     return forward[i:]
+
+
+def assets(lower,overlay,work):
+    # Reuse the same provider as the standalone asset adapter. The
+    # parent supplies the generated binding crate via Cargo's --extern.
+    from contextlib import chdir
+    here=root/'assets/oracle/adapter'
+    svg=overlay/'host/svg-file'
+    (work/'svg.rs').write_text('pub use cl_ffi::ffi;\n')
+    with chdir(root/'assets/vendor/svg'):
+        runpy.run_path('oracle/integrate.py')['adapt'](svg,work)
+    (svg/'build.rs').unlink()
+    for name in ('css','lib','lower'):
+        path=svg/'src'/(name+'.rs')
+        body,marker,tests=path.read_text().partition('#[cfg(test)]\nmod tests')
+        body=re.sub(r'(buf|keys|values|doc\.warnings)\.len\(\) as u32',
+                    r'u32::try_from(\1.len()).expect("SVG offset exceeds u32")',body)
+        body=re.sub(r'\b(rel|len) as u32',r'u32::try_from(\1).expect("SVG output exceeds u32")',body)
+        path.write_text(body+marker+tests)
+    starts={'font_axes':'/// The `wght`','confined':'/// The bytes of',
+            'icon_svg':'/// The fix for a property','icons':'impl Resolved'}
+    for module in sorted(here.glob('*.rs')):
+        path=lower/('icons/confined.rs' if module.stem=='confined' else module.name)
+        original=path.read_text()
+        marker=starts.get(module.stem)
+        body=original[:original.index(marker)] if marker else ''
+        if module.stem=='icons':
+            k=(here.parents[1]/'icons.lsrk').read_text()
+            template,=[line for line in k.splitlines() if line.startswith('const CL_ICONS_TEMPLATE:')]
+            body+='pub(crate) const TEMPLATE:&str='+template.split('=b',1)[1]+';\n'
+        body+=module.read_text().replace('asset_ffi','cl_ffi')+'\n'
+        test=re.search(r'#\[cfg\((?:all\()?test[^\n]*\]\n(?:pub\(crate\) )?mod tests',original)
+        if test:
+            body+=original[test.start():]
+        path.write_text(body)

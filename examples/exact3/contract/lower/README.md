@@ -421,11 +421,14 @@ the four modules in [tags](tags/README.md), the eight partial
 [styles](styles/README.md) modules and the [values](values/README.md),
 [locales](locales/README.md), [sites](sites/README.md), [expressions](expressions/README.md),
 [sources](sources/README.md), [termination](term/README.md),
-[transforms](transforms/README.md) and [layout warnings](warnings_layout/README.md)
+[transforms](transforms/README.md), [assets](assets/README.md)
+and [layout warnings](warnings_layout/README.md)
 adapters use the same library. Each stock suite must reach K through
 tag and value calls, locale services, site capture, selection programs, shape declarations,
 source declarations, termination checks and tree transforms. Lower
-must also reach ten layout operations. A separate layout probe replays
+must also reach ten layout operations and the asset entries for
+fonts, sounds, images, icons and color. The asset projection uses
+the vendored SVG adapter with the same generated bindings. A separate layout probe replays
 the group's vectors with the joined library and checks every recorded
 operation. The width
 suite must also reach the collection width, local and field limits.
@@ -459,7 +462,7 @@ Data, generated bindings and constant projections are excluded.
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
 | oracle | 824 | 872 | 220 | 36 | 26 |
-| oracle/adapter | 230 | 402 | 0 | 0 | 0 |
+| oracle/adapter | 230 | 441 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,147 | 1,694 | 2,137 | 13 | 27 |
