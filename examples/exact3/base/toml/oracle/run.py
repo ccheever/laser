@@ -58,10 +58,15 @@ for file in sorted(Path("vendor/base").glob("*.lsrk")):
              and (p/file.name).read_bytes()==file.read_bytes()]
     if not snapshots.is_dir():
         pins=json.loads(Path("oracle/snapshot.json").read_text())
-        if digest(file.read_bytes())==pins["006"].get(file.name): matches=["006"]
+        matches=[name for name in sorted(pins) if digest(file.read_bytes())==pins[name].get(file.name)]
     assert matches, f"{file} differs from all published snapshots"
     print(file,"snapshot",matches[-1],flush=True)
     info.setdefault("snapshot",{})[str(file)]=matches[-1]
+published=snapshots/"007"/"toml"
+if published.is_dir():
+    for name in ["reader.lsrk","position.lsrk"]:
+        assert (published/name).read_bytes()==Path(name).read_bytes(), f"snapshot 007 mismatch in {name}"
+    info["published_reader"]="007"
 code="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts)
 source=work/"reader.lsrk"
 source.write_text(code)
@@ -125,7 +130,7 @@ assert r2["imports"]==2
 tests="\n"+Path("oracle/replay.lsrk").read_text()+"\n"+contracts+"\n"+vectors
 # Only the scratch FFI copy has the bypass switch. A skipped entry
 # returns an empty result and leaves all caller storage untouched.
-skip_groups={"compare":["base_toml","base_toml_sorted","base_toml_get","base_toml_diagnostic","base_toml_position"],
+skip_groups={"compare":["base_toml","base_toml_sorted","base_toml_get","base_toml_diagnostic","base_toml_position","base_toml_context"],
              "schema":["base_toml_project"],"render":["base_toml_render"],
              "maps":["base_toml_"+x for x in ("new","at","view","insert","remove","extend","retain")]}
 bindings=Path(os.environ["BINDINGS"])
@@ -198,8 +203,8 @@ log=run(*cmd,rung=3)
 (work/"tests.log").write_text(log)
 passed=[int(n) for n in re.findall(r"test result: ok. (\d+) passed",log)]
 regressions=len(re.findall(r"^test bridge::\w+ \.\.\. ok$",log,re.M))
-assert len(passed)==5 and passed[0] and passed[1] and passed[2]>regressions>=4 and passed[4],log
-for call in ["parse","position","base_toml_sorted","base_toml_position","base_toml_diagnostic"]:
+assert len(passed)==5 and passed[0] and passed[1] and passed[2]>regressions>=5 and passed[4],log
+for call in ["parse","position","base_toml_sorted","base_toml_position","base_toml_diagnostic","base_toml_render","base_toml_context"]:
     key,val=("SKIP_K",call) if call.startswith("base_") else ("SKIP_TOML_"+call,"1")
     info["rung3"]["commands"].append(f"{key}={val} "+shlex.join(map(str,cmd)).replace(str(work),"$WORK"))
     bypass=bounded(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=600,
@@ -215,7 +220,7 @@ answers=(work/"diagnostics.rs").read_bytes()
 info["rung3"].update(toml_units=passed[2]-regressions,adapter_regressions=regressions,
                     diagnostic_inputs=answers.count(b"\n")-2,diagnostic_sha256=digest(answers),
                     toml_doctests=passed[4],piece_units=passed[0],piece_tests=passed[1],
-                    hooks=["DeTable::parse","translate_position"])
+                    hooks=["DeTable::parse","translate_position","DeInteger::to_i64","DeFloat::to_f64","Error::fmt context"])
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
 core="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts[:6])
 def implementation(group):

@@ -3,7 +3,8 @@ use std::{fs, path::{Path,PathBuf},io::{self,Read}};
 #[path="stock/launch.rs"] mod reference;
 mod adapter {
     include!("order.rs");
-    pub(crate) mod k { include!("abi/mac.rs"); }
+    include!("order_check.rs");
+    pub(crate) mod k { include!("host_abi.rs"); }
     pub(crate) fn render(f:impl Fn(&mut [u8])->Result<u64,k::LaserError>)->String{
         let mut bytes=vec![0;f(&mut []).unwrap() as usize];
         assert_eq!(f(&mut bytes).unwrap(),bytes.len() as u64);
@@ -115,7 +116,11 @@ fn scale() {
 }
 
 fn main(){
-    if std::env::args().nth(1).is_some(){return scale()}
+    match std::env::args().nth(1).as_deref() {
+        Some("order") => return println!("{}", adapter::check_order()),
+        Some("scale") => return scale(),
+        _ => {}
+    }
     launch();
     let mut input=Vec::new();
     io::stdin().read_to_end(&mut input).unwrap();

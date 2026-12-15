@@ -6,6 +6,10 @@ pub fn test_initial() -> bool:
 	var dst: FixedArray[u8, 90]=fixed_new()
 	if dev_initial(edit dst: dst.as_mut_slice())!=90: return false
 	return base_compare(a: dst.as_slice(), b: b"{\"session\":{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},\"durable\":{}}")==0
+pub fn test_unrecognized() -> bool:
+	var dst: FixedArray[u8, 70]=fixed_new()
+	if dev_step(tag: 1, name: b"other", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},[]]")==0
 pub fn test_cancel() -> bool:
 	var dst: FixedArray[u8, 70]=fixed_new()
 	if dev_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
@@ -431,3 +435,60 @@ pub fn test_wait_capacity() -> bool:
 	if f[0]!=3 or a[2]!=0: return false
 	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 17, action: 2, completion: 1)!=5: return false
 	return a[0]==1 and a[1]==17
+
+pub fn test_command_table() -> bool:
+	var data: FixedArray[u64,2]=fixed_new()
+	for i in 0..<5:
+		if dev_script(step: i, edit data: data.as_mut_slice())!=i+1: return false
+		if i==0 and data[0]!=1: return false
+		if i==1 and (data[0]!=10 or data[1]!=18): return false
+		if i==2 and data[0]!=26: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dev_command(op: 1, detail: b"", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"getInfo"): return false
+	if dev_command(op: 2, detail: b"", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"getNetwork"): return false
+	if dev_command(op: 3, detail: b"", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"PENDING"): return false
+	if dev_command(op: 4, detail: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	let want=b"canonical scenario left a call pending: pending"
+	if dev_command(op: 4, detail: b"pending", edit dst: dst.as_mut_slice())!=want.len: return false
+	return base_compare(a: dst.as_slice().take(want.len), b: want)==0
+
+pub fn test_delivery_path() -> bool:
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dev_device_info_json(os: b"\xff", arch: b"", cpus: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_device_info_json(os: b"", arch: b"\xff", cpus: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_clock(now: 7, incoming: 7)!=7: return false
+	for op in 1..<3:
+		f[0]=0
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: as_u64(op), completion: 0)!=1: return false
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=op+1: return false
+		if q[0]!=0 or f[1]!=8: return false
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=4: return false
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 8, action: as_u64(op), completion: 0)!=6: return false
+	f[0]=10
+	return dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 4, completion: 0)==6
+
+pub fn test_fragment_ends() -> bool:
+	let token=b"{X\"z\":12}"
+	if dev_field(s: token, start: 0, key: b"\"z")!=token.len: return false
+	let separator=b"{\"x\":1]\"y\":2}"
+	if dev_field(s: separator, start: 0, key: b"y")!=separator.len: return false
+	let end=b"{\"x\":1"
+	if dev_field(s: end, start: 0, key: b"y")!=end.len: return false
+	return dev_field(s: b"{", start: 0, key: b"")==1
+
+pub fn test_input_order() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	dst[0]=42
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"\xff", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=42: return false
+	if dev_step(tag: 0, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
+	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return dev_step(tag: 2, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7

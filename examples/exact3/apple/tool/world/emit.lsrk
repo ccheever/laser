@@ -1,0 +1,126 @@
+@export_abi
+pub fn at_world_header(which: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if which==0: at_world_put(edit d:,edit n:,s: AT_WORLD_HEADER)
+	else if which==1: at_world_put(edit d:,edit n:,s: AT_WORLD_SESSION)
+	else if which==2: at_world_put(edit d:,edit n:,s: AT_WORLD_CONTACT)
+	else if which==3: at_world_put(edit d:,edit n:,s: AT_WORLD_SNAPSHOT)
+	else: return -4294967296
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_attach(selected, captured, contacts: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not selected: return 0
+	var n: u32=4
+	at_world_put(edit d:,edit n:,s: AT_WORLD_HEADER)
+	if not captured: at_world_put(edit d:,edit n:,s: AT_WORLD_SESSION)
+	if contacts: at_world_put(edit d:,edit n:,s: AT_WORLD_CONTACT)
+	var pos: u32=0
+	at_world_word(edit d:,edit n: pos,v: n-4)
+	if contacts: at_world_frame(edit d:,edit n:,s: b"apple/world/swift/TwoContactWorldView.swift")
+	at_world_frame(edit d:,edit n:,s: b"apple/world/swift/WorldView.swift")
+	at_world_frame(edit d:,edit n:,s: b"apple/world/swift/WorldAudio.swift")
+	at_world_frame(edit d:,edit n:,s: b"apple/world/swift/WorldGamepads.swift")
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_hooks(view, canvas, worlds, present: bool, surface, contacts: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if view:
+		at_world_put(edit d:,edit n:,s: b"  @inline(__always) func canvasViewType() -> UIView.Type? { ")
+		if contacts.len!=0: at_world_put(edit d:,edit n:,s: b"TwoContactWorldView.self")
+		else if worlds: at_world_put(edit d:,edit n:,s: b"WorldView.self")
+		else if canvas: at_world_put(edit d:,edit n:,s: b"SceneCanvas.self")
+		else: at_world_put(edit d:,edit n:,s: b"nil")
+		at_world_put(edit d:,edit n:,s: b" }\n")
+	if not worlds:
+		at_world_put(edit d:,edit n:,s: b"  @inline(__always) func worldFace(_ id: UInt32) {}\n  @inline(__always) func drainWorldCommands() {}\n")
+		return at_world_done(n:,limit: d.len,bad: false)
+	at_world_put(edit d:,edit n:,s: b"  func worldFace(_ id: UInt32) {\n    guard let world = views[id] as? WorldView else { return }\n    if world.onRecord == nil {\n      let nodeSurface = snapshot?.name(id) ?? \"\"\n      let surface = nodeSurface.isEmpty ? ")
+	if present:
+		if n>d.len: return -as_i64(n)
+		let count=base_quote(s: surface,edit dst: d.tail_mut(n))
+		if count== -2: return -4294967296
+		if count<0: return -as_i64(n)-6*as_i64(surface.len)-2
+		n+=as_u32(count)
+	else: at_world_put(edit d:,edit n:,s: b"\"world\"")
+	at_world_put(edit d:,edit n:,s: b" : nodeSurface\n      world.surfaceName = surface\n")
+	if contacts.len!=0:
+		at_world_put(edit d:,edit n:,s: b"      (world as? TwoContactWorldView)?.twoContactInput = [")
+		var p: u32=0
+		while p<contacts.len:
+			let end=at_world_end(s: contacts,p:)
+			if end==0: return -4294967296
+			if p!=0: at_world_put(edit d:,edit n:,s: b", ")
+			at_world_put(edit d:,edit n:,s: b"String(decoding: [")
+			let name=contacts.take(end).tail(p+4)
+			if base_validate(name)!=as_u64(name.len): return -4294967296
+			for i in 0..<name.len:
+				if i!=0: at_world_put(edit d:,edit n:,s: b", ")
+				at_world_number(edit d:,edit n:,v: as_u64(name[i]),radix: 10)
+			at_world_put(edit d:,edit n:,s: b"], as: UTF8.self)")
+			p=end
+		at_world_put(edit d:,edit n:,s: b"].contains(surface)\n")
+	at_world_put(edit d:,edit n:,s: AT_WORLD_SWIFT)
+	return at_world_done(n:,limit: d.len,bad: false)
+
+fn at_world_package(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len==0 or (s[0]>=48 and s[0]<=57): return false
+	for i in 0..<s.len:
+		if s[i]!=45 and not at_world_ident(s[i]): return false
+	return true
+
+fn at_world_named(edit d: Slice[u8], edit n: u32, surface, package: Slice[u8]) -> unit:
+	facets fuel
+	at_world_put(edit d:,edit n:,s: b"worlds.")
+	at_world_put(edit d:,edit n:,s: surface)
+	at_world_put(edit d:,edit n:,s: b" names ")
+	at_world_put(edit d:,edit n:,s: package)
+
+fn at_world_include(edit d: Slice[u8], edit n: u32, path: Slice[u8]) -> unit:
+	facets fuel
+	at_world_put(edit d:,edit n:,s: b" => include_bytes!(")
+	at_world_debug(edit d:,edit n:,s: path)
+	at_world_byte(edit d:,edit n:,v: 41)
+
+// A row is surface, package, optional shader, optional asset. Each
+// optional payload starts with its presence tag. Keep empty paths distinct.
+@export_abi
+pub fn at_world_source(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:,edit n:,s: b"//! The app's world table, written by the Apple build from its `worlds`.\nexact_apple_world::world_table! {\n")
+	var p: u32=0
+	while p<s.len:
+		let a=at_world_end(s:,p:)
+		let b=at_world_end(s:,p: a)
+		let c=at_world_end(s:,p: b)
+		let end=at_world_end(s:,p: c)
+		if a==0 or b==0 or c==0 or end==0 or c-b<=4 or end-c<=4: return -4294967296
+		let surface=s.take(a).tail(p+4)
+		let package=s.take(b).tail(a+4)
+		if base_validate(surface)!=as_u64(surface.len): return -4294967296
+		if not at_world_package(package):
+			n=0
+			at_world_named(edit d:, edit n:,surface:,package:)
+			at_world_put(edit d:,edit n:,s: b", which is no Rust package name; fix: name the world's Cargo package")
+			return at_world_done(n:,limit: d.len,bad: true)
+		at_world_put(edit d:,edit n:,s: b"    ")
+		at_world_debug(edit d:,edit n:,s: surface)
+		at_world_put(edit d:,edit n:,s: b" => ")
+		for i in 0..<package.len:
+			var ch=package[i]
+			if ch==45: ch=95
+			at_world_byte(edit d:,edit n:,v: ch)
+		at_world_put(edit d:,edit n:,s: b"::apple_world")
+		if s[b+4]!=0:
+			at_world_include(edit d:,edit n:,path: s.take(c).tail(b+5))
+			if s[c+4]!=0: at_world_include(edit d:,edit n:,path: s.take(end).tail(c+5))
+		at_world_put(edit d:,edit n:,s: b",\n")
+		p=end
+	at_world_put(edit d:,edit n:,s: b"}\n")
+	return at_world_done(n:,limit: d.len,bad: false)

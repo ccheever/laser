@@ -179,12 +179,12 @@ fn seam_test_reply(mode: u32,events,actions: Slice[u8]) -> bool:
 
 fn seam_test_auth(op: u32,s,b,c,d,e: Slice[u8],x,y: bool,edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var a1: FixedArray[u8,1024]=fixed_new()
-	var a2: FixedArray[u8,1024]=fixed_new()
-	var a3: FixedArray[u8,1024]=fixed_new()
-	var a4: FixedArray[u8,1024]=fixed_new()
-	var a5: FixedArray[u8,1024]=fixed_new()
-	var a6: FixedArray[u8,1024]=fixed_new()
+	var a1: FixedArray[u8,4096]=fixed_new()
+	var a2: FixedArray[u8,4096]=fixed_new()
+	var a3: FixedArray[u8,4096]=fixed_new()
+	var a4: FixedArray[u8,4096]=fixed_new()
+	var a5: FixedArray[u8,4096]=fixed_new()
+	var a6: FixedArray[u8,4096]=fixed_new()
 	var f: FixedArray[u32,5]=fixed_new()
 	if op==0: return seam_auth_decode(s:,edit tmp: a1.as_mut_slice(),edit dst:)
 	if op==1: return seam_auth_accept(callback: s,state: b,got: c,code: x,edit tmp: a1.as_mut_slice(),edit key: a2.as_mut_slice(),edit value: a3.as_mut_slice(),edit dst:)
@@ -258,10 +258,10 @@ fn seam_test_marker(target,prefix,marked: Slice[u8],calls: u32,refused: bool) ->
 
 fn seam_test_normalized(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var a: FixedArray[u8,1024]=fixed_new()
-	var b: FixedArray[u8,1024]=fixed_new()
-	var c: FixedArray[u8,1024]=fixed_new()
-	var d: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u8,4096]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	var c: FixedArray[u8,4096]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
 	return seam_grants_normalized(spec: s,edit t: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit error: c.as_mut_slice(),edit reasons: d.as_mut_slice(),edit dst:)
 
 fn seam_test_limits(physical: u64,ios,web: bool,side,area,budget: u64) -> bool:
@@ -595,12 +595,12 @@ fn seam_test_grant_scan(spec: Slice[u8],link: u32,edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var state: FixedArray[u32,7]=fixed_new()
 	var rows: FixedArray[u32,256]=fixed_new()
-	var t: FixedArray[u8,1024]=fixed_new()
-	var tmp: FixedArray[u8,1024]=fixed_new()
-	var msg: FixedArray[u8,1024]=fixed_new()
-	var result: FixedArray[u8,1024]=fixed_new()
-	var reply: FixedArray[u8,1024]=fixed_new()
-	var errors: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u8,4096]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var msg: FixedArray[u8,4096]=fixed_new()
+	var result: FixedArray[u8,4096]=fixed_new()
+	var reply: FixedArray[u8,4096]=fixed_new()
+	var errors: FixedArray[u8,4096]=fixed_new()
 	var ends: FixedArray[u32,16]=fixed_new()
 	var n: u32=0
 	var total: u32=0
@@ -644,3 +644,10 @@ fn seam_test_field_number(s: Slice[u8],present,nan: bool,bits: u64) -> bool:
 	if not found: return true
 	if nan: return (n[0]&0x7fffffffffffffff)>0x7ff0000000000000
 	return n[0]==bits
+
+fn seam_test_link(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,256]=fixed_new()
+	var t: FixedArray[u8,4096]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	return seam_grants_link(spec: s,edit rows: rows.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)

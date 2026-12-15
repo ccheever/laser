@@ -1,6 +1,11 @@
 use exact_js_intl_pack::*;
 fn main() {
-    let tags = ["en-US"];
+    let tags = match std::env::var("ENTRY_CASE").as_deref() {
+        Ok("1") => ["co-b-true-İ"],
+        Ok("2") => ["zh-Hant"],
+        _ => ["en-US"],
+    };
+    println!("{tags:?}");
     let filter = PackFilter {
         locales: Some(&tags),
         calendars: None,

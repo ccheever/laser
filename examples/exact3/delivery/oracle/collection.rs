@@ -1,7 +1,13 @@
+include!(env!("DIGEST_NAME"));
 use super::common::*;
 use super::literal;
 
 pub fn replay(){
+    for last in ['0','9',':','A','a','f','g','/','`'] {
+        let s=format!("{}{}", "0123456789abcdef".repeat(4).get(..63).unwrap(), last);
+        println!("del_digest_name({})=={}",literal(s.as_bytes()),digest_name(&s));
+    }
+
     for count in [0,1,31,32,33,65] {
         let f=Fixture::new();
         let mut store=f.open();

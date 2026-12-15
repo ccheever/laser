@@ -1,0 +1,117 @@
+{
+  "command": "./check.sh audit",
+  "files": {
+    "attach.lsrk": {
+      "seeded": 40,
+      "refused": 38
+    },
+    "files.lsrk": {
+      "seeded": 40,
+      "refused": 39
+    },
+    "hoist.lsrk": {
+      "seeded": 40,
+      "refused": 40
+    },
+    "publish.lsrk": {
+      "seeded": 40,
+      "refused": 39
+    },
+    "regions.lsrk": {
+      "seeded": 40,
+      "refused": 35
+    }
+  },
+  "survivors": [
+    {
+      "file": "attach.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if m<0: return false"
+    },
+    {
+      "file": "attach.lsrk",
+      "line": "192",
+      "class": "1",
+      "was": "size<0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "16",
+      "source": "if size<0: return size"
+    },
+    {
+      "file": "files.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "19",
+      "source": "if j<files*2 and j%2==1: continue"
+    },
+    {
+      "file": "publish.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "source[i]==105",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if source[i]==105:"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if path.len<8 or not path.eq_at(0,b\"regions/\") or not path.eq_at(path.len-3,b\".js\"): continue"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "source": "while i<s.len:"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if not web_surfaces_sri(bytes: heap.tail(data.start).take(data.count), edit dst: sri.as_mut_slice()): return false"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "10",
+      "source": "if not web_surfaces_sri(bytes: updated, edit dst: sri.as_mut_slice().tail_mut(51)): return false"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "not web_surfaces_exists(heap:, table:, count: draft.count, slot:, path: heap.tail(key.start).take(key.count))",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "8",
+      "source": "if not web_surfaces_exists(heap:, table:, count: draft.count, slot:, path: heap.tail(key.start).take(key.count)): continue"
+    }
+  ]
+}

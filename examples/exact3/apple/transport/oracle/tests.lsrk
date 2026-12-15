@@ -402,4 +402,20 @@ pub fn test_at_open_error() -> bool:
   var buf: FixedArray[u8,64]=fixed_new()
   let n=at_open_error(original: b"a:///",detail: b"Gone",edit dst: buf.as_mut_slice())
   let expected=b"unknown location a:///: Gone; open exact3:///"
-  return n==as_u64(expected.len) and at_same(got: buf.as_slice(),expected:)
+  if n!=as_u64(expected.len) or not at_same(got: buf.as_slice(),expected:): return false
+  var exact: FixedArray[u8,45]=fixed_new()
+  var small: FixedArray[u8,44]=fixed_new()
+  if at_open_error(original: b"a:///",detail: b"Gone",edit dst: exact.as_mut_slice())!=n: return false
+  if at_open_error(original: b"a:///",detail: b"Gone",edit dst: small.as_mut_slice())!=n: return false
+  return at_same(got: exact.as_slice(),expected:) and small[44-1]==0
+
+pub fn test_at_window() -> bool:
+  facets no_gc, fuel
+  if at_window(13)!=0 or at_window(8192)!=0: return false
+  if at_window(8193)!=65536 or at_window(4294967296)!=65536: return false
+  var bytes: FixedArray[u8,3]=fixed_new()
+  if not at_fragment(src: b"@ab",edit dst: bytes.as_mut_slice()): return false
+  if at_fragment(src: b"abcd",edit dst: bytes.as_mut_slice()): return false
+  if not at_same(got: bytes.as_slice(),expected: b"@ab"): return false
+  if not at_fragment(src: b"xy",edit dst: bytes.as_mut_slice()): return false
+  return at_same(got: bytes.as_slice(),expected: b"xyb")

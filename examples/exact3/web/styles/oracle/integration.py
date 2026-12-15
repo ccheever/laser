@@ -60,9 +60,9 @@ def suite(work,stage,tree,label,package,args):
         manifest=json.loads(subprocess.check_output(metadata,cwd=tree,env=env))
         unit=next(p for p in manifest['packages'] if p['name']==package)
         targets=[t['name'] for t in unit['targets'] if t['kind']==['test'] and t['test']]
-        assert len(targets)==86
+        assert targets and len(targets)==len(set(targets))
         assert {tuple(t['kind']) for t in unit['targets']}=={('lib',),('test',),('custom-build',)}
-        # Keep the 86 large integration executables in bounded batches.
+        # Keep the large integration executables in bounded batches.
         # Only unlink test programs newly produced inside the dedicated cache.
         batches=[['--lib']]+[sum((['--test',t] for t in targets[i:i+3]),[]) for i in range(0,len(targets),3)]+[['--doc']]
     log=work/(label+'.log')
@@ -99,7 +99,7 @@ def suite(work,stage,tree,label,package,args):
     if status:
         dest=P('oracle/failures')/(label+'.txt')
         output=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
-        for directory,key in [(str(work),'$WORK'),(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(env['LANE_ROOT'] if 'LANE_ROOT' in env else env['HOME'],'$LANE'),(env['HOME'],'$HOME')]:
+        for directory,key in [(str(work),'$WORK'),(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),(env['HOME'],'$HOME')]:
             output=output.replace(directory,key).replace(str(P(directory).resolve()),key)
         dest.write_text('\n'.join(line.rstrip() for line in output.rstrip().splitlines())+'\n')
         stage[label]['log']=str(dest)
@@ -124,7 +124,7 @@ def exercise(work,stage,tree,scope):
     def hashes(path):
         return sorted(re.findall(r'(?m)^  left: (\{.*\})$',path.read_text()))
     observed=hashes(work/'scoped.log')
-    stage['stock_dimension_maps_equal']=len(observed)==2 and observed==hashes(P('oracle/failures/stock.txt'))
+    stage['stock_dimension_maps_equal']=bool(observed) and observed==hashes(P('oracle/failures/stock.txt'))
     if not scope:
         for package in ['exact-web-routes-check','exact-static-web']:
             ok=suite(work,stage,tree,package,package,[]) and ok

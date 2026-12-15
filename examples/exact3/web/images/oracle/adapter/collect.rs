@@ -222,13 +222,40 @@ pub(crate) fn collect(
                 let mut facts = [0; 2];
                 let mut buf = vec![0; name.len() + 77];
                 let old = prior.map_or("", |a| &*a.digest);
-                let len = k::web_assets_inspect(
-                    name.as_bytes(),
-                    &bytes,
-                    old.as_bytes(),
-                    &mut buf,
-                    &mut facts,
-                )
+                let len = if bytes.len() <= 1 << 20 {
+                    k::web_assets_inspect(
+                        name.as_bytes(),
+                        &bytes,
+                        old.as_bytes(),
+                        &mut buf,
+                        &mut facts,
+                    )
+                } else {
+                    let mut state = [0; 8];
+                    let mut offset = 0;
+                    for window in bytes.chunks(1 << 20) {
+                        let last = offset + window.len() == bytes.len();
+                        assert_eq!(
+                            crate::image_plan::web_assets_chunk(
+                                window,
+                                offset as u64,
+                                last,
+                                &mut state,
+                                &mut buf
+                            )
+                            .unwrap(),
+                            0
+                        );
+                        offset += window.len();
+                    }
+                    k::web_assets_finish(
+                        name.as_bytes(),
+                        old.as_bytes(),
+                        crate::img_dims::decode_pair(&bytes),
+                        &mut buf,
+                        &mut facts,
+                    )
+                }
                 .unwrap();
                 crate::image_call("inspect");
                 let (hex, published) = buf[..usize::try_from(len).unwrap()].split_at(64);

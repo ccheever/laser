@@ -374,3 +374,18 @@ pub fn cli_reach_error(code: i64, name,sig,face: Slice[u8], info: Slice[u32], ed
 		p=cli_pub_put(edit dst:,pos: p,text: b"; a face's tool returns a string, number or bool (LLP 1133.023 D5)")
 		return p
 	return 0xffffffff
+
+// The host projects Plan tool names once, in Plan order. A missing name
+// is zero. Check each extent before lending the row to the comparator.
+fn cli_reach_find(names: Slice[u8], ends: Slice[u32], name: Slice[u8], same: fn(a: Slice[u8], b: Slice[u8]) -> bool) -> u32:
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return 0
+		if same(a: names.tail(start).take(end-start),b: name): return i+1
+		start=end
+	return 0
+
+@export_abi
+pub fn cli_reach_tool(names: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> u32:
+	return cli_reach_find(names:,ends:,name:,same: cli_pub_eq)

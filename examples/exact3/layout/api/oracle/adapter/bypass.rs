@@ -24,6 +24,9 @@ impl MeasureLeaf for Fixed {
 }
 
 fn main() {
+    fragment_owners();
+    held_counts();
+    accepted_roots();
     let host = HostBlock::measure(&Fixed, [HostAxis::Definite; 2]).unwrap();
     let root = host
         .root_style(&BoxStyle::default(), &CalcTable::default())
@@ -60,4 +63,145 @@ fn main() {
 
     #[cfg(bypass)]
     exact_layout::audit_storage();
+}
+
+// The stock and adapted executables emit the full sequence, including
+// iteration order and every returned value. Only their storage differs.
+fn accepted_roots() {
+    use Solver::*;
+    #[cfg(bypass)]
+    let mut table = AcceptedRoots::default();
+    #[cfg(not(bypass))]
+    let mut table = Pages::<(SpaceId, Solver, FragmentId)>::default();
+    let node = |i: u32| NodeKey {
+        index: i.wrapping_mul(65537),
+        generation: [0, 1, 0x80000000, u32::MAX][(i >> 7) as usize & 3],
+    };
+    for pass in 0..2u32 {
+        for i in 0..520u32 {
+            let key = node(i);
+            let root = (
+                SpaceId(i ^ pass),
+                [Block, Flex, Grid, Table, Sticky, Columns, Shapes, Balance][i as usize & 7],
+                FragmentId(i * 7),
+            );
+            assert_eq!(table.insert(key, root), None);
+            assert!(table.contains_key(&key));
+            if i % 3 == 0 {
+                let other = (SpaceId(u32::MAX), Balance, FragmentId(u32::MAX));
+                let old = table.insert(key, other).unwrap();
+                assert_eq!(old, root);
+                assert_eq!(table.insert(key, old), Some(other));
+            }
+            println!("{:?}", table.get(&key));
+            if i % 5 == 0 {
+                assert_eq!(table.remove(&key), Some(root));
+                assert_eq!(table.remove(&key), None);
+                assert!(!table.contains_key(&key));
+            }
+        }
+        #[cfg(not(bypass))]
+        let entries = table.iter().map(|(bits, value)| {
+            (
+                NodeKey {
+                    index: bits as u32,
+                    generation: (bits >> 32) as u32,
+                },
+                *value,
+            )
+        });
+        #[cfg(bypass)]
+        let entries = table.nodes();
+        println!("{:?}", entries.collect::<Vec<_>>());
+        for _ in 0..416 {
+            println!("{:?}", table.pop().unwrap());
+        }
+        assert!(table.pop().is_none());
+    }
+}
+
+fn held_counts() {
+    #[cfg(bypass)]
+    let mut table = HeldCounts::default();
+    #[cfg(not(bypass))]
+    let mut table = Pages::<u32>::default();
+    for pass in 0..2 {
+        for i in 0..513u32 {
+            let key = NodeKey {
+                index: i.wrapping_mul(1234567),
+                generation: (i << 27) | pass,
+            };
+            for _ in 0..=i % 5 {
+                #[cfg(bypass)]
+                table.add(key);
+                #[cfg(not(bypass))]
+                {
+                    *table.get_or_insert_with(key, || 0) += 1;
+                }
+            }
+            assert!(table.contains_key(&key));
+            for _ in 0..i % 4 {
+                #[cfg(bypass)]
+                table.subtract(key);
+                #[cfg(not(bypass))]
+                if let Some(n) = table.get_mut(&key) {
+                    *n -= 1;
+                    if *n == 0 {
+                        table.remove(&key);
+                    }
+                }
+            }
+            println!("{}", table.contains_key(&key));
+        }
+        #[cfg(not(bypass))]
+        let entries = table.iter().map(|(bits, value)| {
+            (
+                NodeKey {
+                    index: bits as u32,
+                    generation: (bits >> 32) as u32,
+                },
+                *value,
+            )
+        });
+        #[cfg(bypass)]
+        let entries = table.nodes();
+        println!("{:?}", entries.collect::<Vec<_>>());
+        while let Some(n) = table.pop() {
+            println!("{n}");
+        }
+    }
+}
+
+fn fragment_owners() {
+    #[cfg(bypass)]
+    let mut owners = exact_layout::no_std_collections::FragmentOwners::default();
+    #[cfg(not(bypass))]
+    let mut owners = HashMap::<FragmentId, usize>::default();
+    for pass in 0..3 {
+        for n in 0..144u32 {
+            let id = FragmentId((n ^ pass).wrapping_mul(0x9e3779b9));
+            for _ in 0..=n % 5 {
+                #[cfg(bypass)]
+                owners.hold(id);
+                #[cfg(not(bypass))]
+                {
+                    *owners.entry(id).or_default() += 1;
+                }
+            }
+        }
+        for n in (0..160u32).step_by(3) {
+            let id = FragmentId((n ^ pass).wrapping_mul(0x9e3779b9));
+            #[cfg(bypass)]
+            let value = owners.take(id);
+            #[cfg(not(bypass))]
+            let value = owners.remove(&id).unwrap_or(0);
+            println!("{id:?} {value}");
+        }
+        #[cfg(bypass)]
+        let mut missing: Vec<_> = owners.entries().collect();
+        #[cfg(not(bypass))]
+        let mut missing: Vec<_> = owners.iter().map(|(&id, &n)| (id, n)).collect();
+        missing.sort();
+        println!("{missing:?}");
+    }
 }

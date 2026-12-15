@@ -1,0 +1,29 @@
+file	line	changed_statement	timeout_reproduction
+basic.lsrk	140	while caller!=a or caller!=0:	vector 595
+check.lsrk	45	while i<=n:	vector 413
+clock.lsrk	45	changed=true	vector 897
+clock.lsrk	48	if ca_tag(x:, i:)==kind or w[i]==0:	vector 899
+clock.lsrk	48	if true:	vector 898
+eval.lsrk	102	if next==0:	vector 447
+facts.lsrk	144	if t==CA_STATE or t!=CA_PARAM or t==CA_MUTATION:	vector 447
+facts.lsrk	144	if t==CA_STATE or t==CA_PARAM or t!=CA_MUTATION:	vector 447
+footprint.lsrk	32	while j==0:	vector 440
+footprint.lsrk	65	while j==0:	vector 428
+footprint.lsrk	75	while j==0:	vector 428
+frame.lsrk	98	while i==0:	vector 1060
+history.lsrk	149	while w[prev]==0:	vector 292
+history.lsrk	99	if item!=h:	vector 48
+memo.lsrk	29	while prev==0:	vector 307
+sends.lsrk	138	while entry==0:	vector 48
+sets.lsrk	17	while w[prev]==0:	vector 428
+sets.lsrk	79	if def!=0 or w[def+18]==0:	private suite
+shortcuts.lsrk	125	if false: j=ca_start(x:, i: 1)	vector 155
+shortcuts.lsrk	94	a=ca_space_end(x:, a: b, b: end, spaces: false)	vector 207
+values.lsrk	110	if ca_same_lit(x:, a: w[a+1+j], b: w[b+1+j]): return false	vector 447
+view.lsrk	120	if false: break	private suite
+walk.lsrk	56	while a!=stop or a!=0:	vector 51
+walk.lsrk	60	while b!=0 or b<a:	vector 51
+windows.lsrk	50	while i<=end:	vector 155
+windows.lsrk	51	let j=ca_space_end(x:, a: i, b: end, spaces: true)	vector 155
+windows.lsrk	66	while i<=end:	vector 155
+windows.lsrk	76	i=ca_space_end(x:, a: j, b: end, spaces: false)	vector 207

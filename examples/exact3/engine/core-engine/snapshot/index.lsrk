@@ -17,6 +17,39 @@ fn ce_snapshot_bucket(rows: Slice[u32], at, nodes, arms: u32) -> u32:
 	if arm!=0: return nodes+arm
 	return 0
 
+// A row index is the original plan position, so the composite key
+// preserves ties even when a large bucket needs an in-place heap.
+fn ce_snapshot_order(rows: Slice[u32], id: u32) -> u64:
+	return (as_u64(rows[id*6+4])<<32)|as_u64(id)
+
+fn ce_snapshot_sink(rows: Slice[u32], edit ids: Slice[u32], lo, size, root: u32) -> unit:
+	facets fuel
+	var i=root
+	let id=ids[lo+i]
+	let key=ce_snapshot_order(rows:, id:)
+	while i<size/2:
+		var child=i*2+1
+		if child+1<size and ce_snapshot_order(rows:, id: ids[lo+child+1])>ce_snapshot_order(rows:, id: ids[lo+child]): child=child+1
+		let next=ids[lo+child]
+		if ce_snapshot_order(rows:, id: next)<=key: break
+		ids[lo+i]=next
+		i=child
+	ids[lo+i]=id
+
+fn ce_snapshot_sort(rows: Slice[u32], edit ids: Slice[u32], lo, size: u32) -> unit:
+	facets fuel
+	var i=size/2
+	while i>0:
+		i=i-1
+		ce_snapshot_sink(rows:, edit ids:, lo:, size:, root: i)
+	var end=size
+	while end>1:
+		end=end-1
+		let largest=ids[lo]
+		ids[lo]=ids[lo+end]
+		ids[lo+end]=largest
+		ce_snapshot_sink(rows:, edit ids:, lo:, size: end, root: 0)
+
 @export_abi
 pub fn ce_plan_index_new(rows: Slice[u32], nodes, arms: u32, edit offsets: Slice[u32], edit each: Slice[u32], edit ids: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -55,6 +88,9 @@ pub fn ce_plan_index_new(rows: Slice[u32], nodes, arms: u32, edit offsets: Slice
 	for b in 0..<limit:
 		let lo=offsets[b]
 		let hi=offsets[b+1]
+		if hi-lo>16:
+			ce_snapshot_sort(rows:, edit ids:, lo:, size: hi-lo)
+			continue
 		for i in lo..<hi:
 			let id=ids[i]
 			let order=rows[id*6+4]

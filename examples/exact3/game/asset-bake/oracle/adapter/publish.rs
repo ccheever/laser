@@ -64,7 +64,7 @@ pub fn write_dir_between(
             12=>{
                 let src=match state[1] {
                     0=>&baked.records[state[2] as usize].1[..],
-                    1=>{payload=exact_game_core::data::encode(&baked.clips);&payload[..]}
+                    1=>{payload=crate::bake::simulation(&baked.clips,true);&payload[..]}
                     2=>&baked.catalogue,
                     3=>baked.paths.as_bytes(),
                     4=>&baked.facts,

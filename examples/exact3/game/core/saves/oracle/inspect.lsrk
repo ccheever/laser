@@ -41,7 +41,8 @@ fn gc_saves_case(src: Slice[u8], code: u32, meta: Slice[u8]) -> bool:
 	let n=gc_saves_metadata(src:, p:, rows: rows.as_slice(), edit dst: scratch.as_mut_slice())
 	let got=scratch.as_slice()
 	if n!=meta.len or n>got.len: return false
-	if not got.eq_at(0, meta): return false
+	for i in 0..<n:
+		if got[i]!=meta[i]: return false
 	if p.resources==0: return p.order==0
 	return p.order==as_u64(p.resources-1)
 

@@ -76,3 +76,19 @@ pub fn dev_wide(done: u32,size,old,fresh: u64,excess: bool,head,tail,digest: Sli
     job[1]=hashes
     return 9
   return 0
+
+// Zero selects the single-loan path. A positive answer is the maximum
+// length of each loan in the windowed protocol, in whole SHA-256 blocks.
+@export_abi
+pub fn dev_window(size,old,fresh: u64) -> u32:
+  if size>65536 or old>65536 or fresh>65536: return 65536
+  return 0
+
+// All copies write into the private publication. A short loan is unchanged.
+@export_abi
+pub fn dev_write(src: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if dst.len<src.len: return false
+  for i in 0..<src.len:
+    dst[i]=src[i]
+  return true

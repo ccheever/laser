@@ -5,6 +5,7 @@ fn word(e: Option<Entity>) -> u64 {
     e.map_or(u64::MAX, |v| v.index as u64 | (v.generation as u64) << 32)
 }
 include!("validation.rs");
+include!("edges.rs");
 
 fn main() {
     validation();
@@ -48,4 +49,5 @@ fn main() {
     let bytes = alone.counters().derived_bytes_written();
     assert!(bytes > 0);
     println!("derived {bytes}");
+    edges();
 }

@@ -1,15 +1,16 @@
 """Select the transitive game math functions. Keep vendor bodies intact."""
 from pathlib import Path
-import re
+import re,platform
 # These dependencies close calls from unused game/data text and
 # game/collide placement routines when concatenating the full manifest.
 # The smaller runtime join keeps the fixed codecs and layer predicate.
 manifest_only={
+    'vendor/base/fields.lsrk',
     'vendor/base/text.lsrk','vendor/base/number.lsrk',
     'vendor/game/collide/placed.lsrk','vendor/game/collide/pair.lsrk',
     'vendor/game/collide/near.lsrk',
 }
-def join():
+def join(ieee=None):
     files=Path('modules').read_text().split()
     math=[]
     local=[]
@@ -35,6 +36,10 @@ def join():
     body='\n'.join([local[0],gd,'const GD_NONE: u32=4294967295']+selected+local[1:])
     declarations=re.findall(r"(?m)^(?:pub )?(?:fn|record|const|sum|owner) (\w+)",body)
     assert len(set(declarations))==len(declarations), "duplicate joined declaration"
+    assert body.count('const PC_IEEE_ZERO: bool=false')==1
+    if ieee is None:ieee=platform.machine().lower() in ('arm64','aarch64')
+    if ieee:
+        body=body.replace('const PC_IEEE_ZERO: bool=false','const PC_IEEE_ZERO: bool=true')
     return body
 if __name__=='__main__':print(join())
 
