@@ -20,9 +20,9 @@ def assemble():
     tables = here / "vendor/tables"
     units = ("gen_lb", "gen_bidi", "gen_grapheme", "gen_script",
              "trie", "lb", "bidi", "grapheme", "script")
-    paths = [here / "vendor/base/006/text.lsrk",
-             here / "vendor/base/006/libm/integral.lsrk",
-             here / "vendor/base/006/libm/remainder.lsrk",
+    paths = [here / "vendor/base/007/text.lsrk",
+             here / "vendor/base/007/libm/integral.lsrk",
+             here / "vendor/base/007/libm/remainder.lsrk",
              here / "vendor/layout/unit/types.lsrk", here / "vendor/layout/unit/lib.lsrk",
              *(tables / (name+".lsrk") for name in units),
              here / "shared.lsrk", here / "core/work.lsrk", here / "core/pages.lsrk",

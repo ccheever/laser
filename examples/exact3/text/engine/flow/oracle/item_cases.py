@@ -48,7 +48,7 @@ def store_source():
     import re
     import retire
     unit = retire.source() + "\n" + "\n".join(fragment(here / p) for p in (
-        "vendor/base/006/text.lsrk", "shared.lsrk", "flow/whitespace.lsrk",
+        "vendor/base/007/text.lsrk", "shared.lsrk", "flow/whitespace.lsrk",
         "flow/items.lsrk", "flow/store.lsrk"))
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 

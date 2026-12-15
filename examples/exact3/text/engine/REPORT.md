@@ -8,8 +8,8 @@ Keep shipping Rust.
 
 The [dependency ranking](SEAMS.tsv) counts overlapping callers in full.
 [Group instructions](LEAD-NOTES.md) map each import to its callers.
-[Exports](EXPORTS.md) gives the fixed layouts and ownership contracts.
-[Requests](NEEDS.md) lists the interfaces still needed from layout.
+See the [fixed layouts and ownership contracts](EXPORTS.md) and
+[interfaces still needed from layout](NEEDS.md).
 
 ## Coverage
 
@@ -30,8 +30,8 @@ six are replayed, six have partial coverage and one supplies fixtures.
 ## Shared interfaces by dependency size
 
 The row and line numbers show the original dependency footprint.
-[Publication checks](shared/checks.tsv) records each build in order.
-The [joined evidence](shared/evidence.json) uses the vendored
+[Publication checks](shared/checks.tsv) record each build in order.
+The latest [joined evidence](shared/evidence.json) uses the refreshed
 layout dependency. The [run history](research.md) explains the costs
 and includes the author's design assessment.
 
@@ -89,8 +89,8 @@ The [combined run](evidence.json) used compiler 335a4d45 and
 Exact3 fa6a2bcc. The 39 vector streams are test inputs
 and answers recorded from Rust. The native arms were optimized C,
 ASan/UBSan and Pilot. Each shared module also ran through the import
-graph on wasm32. The complete joined build had 1,402 symbols,
-1,373 Lean-approved sites and 829 residual checks on each target,
+graph on wasm32. The complete joined build had 1,404 symbols,
+1,389 Lean-approved sites and 876 residual checks on each target,
 with zero counterexamples. Residual checks still execute at runtime.
 
 The separate kmutate sample rejected 320 of 323 changes.
@@ -112,6 +112,11 @@ The [native generator](generated.json) checked 1,000,137 valid inputs
 and 31,378 malformed inputs. These supplemental checks do not
 raise coverage.
 
+The [repository gate](BLOCKERS.md#repository-gate-on-the-refreshed-checkout)
+passed in 33.63 seconds on the final run, including 22 cap tests.
+Two earlier runs timed out during metadata validation. Each
+component also passed separately.
+
 ## Cost and blockers
 
 [Paired measurements](bench.json) include 27 workloads. Each case below
@@ -122,9 +127,9 @@ reference for these public calls.
 
 | Case | Rust median ns | K path median ns | Change (%) | Bounds (%) | Peak Rust / K |
 |---|---:|---:|---:|---:|---:|
-| 512 places | 104,417 | 166,958 | +61.30 | +4.77 to +122.22 | 145,888 / 145,888 |
-| Paint | 7,558,542 | 10,108,625 | +53.62 | +33.17 to +70.56 | 157,280 / 157,330 |
-| Layout | 11,653,125 | 18,932,500 | +69.09 | +49.54 to +91.79 | 292,348 / 317,644 |
+| 512 places | 103,375 | 166,792 | +60.70 | +29.08 to +66.07 | 145,888 / 145,888 |
+| Paint | 6,241,000 | 9,413,583 | +52.29 | +4.59 to +168.80 | 157,280 / 157,330 |
+| Layout | 11,137,875 | 15,679,750 | +52.27 | -24.91 to +117.61 | 292,348 / 317,644 |
 
 The complete paragraph output matched. These shared-machine measurements
 do not establish parity. The [copy profile](cow-profile.json) also

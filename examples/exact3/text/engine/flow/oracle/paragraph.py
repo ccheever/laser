@@ -12,7 +12,7 @@ oracle = flow / "oracle"
 
 
 def source():
-    paths = (here / "vendor/base/006/text.lsrk", here / "vendor/layout/shared.lsrk",
+    paths = (here / "vendor/base/007/text.lsrk", here / "vendor/layout/shared.lsrk",
              here / "vendor/layout/text/paragraph.lsrk", here / "shared.lsrk", here / "core/work.lsrk",
              flow / "whitespace.lsrk", flow / "paragraph.lsrk", flow / "publish.lsrk", flow / "index.lsrk", flow / "views.lsrk")
     unit = "\n".join(fragment(p) for p in paths)

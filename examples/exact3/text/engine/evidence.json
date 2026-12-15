@@ -127,13 +127,13 @@
         "edit/source.lsrk",
         "edit/edit.lsrk"
       ],
-      "symbols": 1402,
-      "sha256": "034be9293e61e1f7311deb425049d693eef50a09523c81ec904c38d6b597197f",
-      "approved": 1373,
-      "residual": 829,
+      "symbols": 1404,
+      "sha256": "ec55ccdaba16f3790c6e3eca72398b58b2cd89f9ef11e27f0f9cbee972adabae",
+      "approved": 1389,
+      "residual": 876,
       "wasm32": {
-        "approved": 1373,
-        "residual": 829
+        "approved": 1389,
+        "residual": 876
       }
     },
     "siblings": {
@@ -201,19 +201,23 @@
     "base": {
       "libm/integral.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "libm/libm-LICENSE.txt": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "libm/remainder.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ],
       "text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ]
     },
     "schema": {
@@ -491,7 +495,7 @@
     "tiny_arena": {
       "ok": true,
       "output": [
-        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 846.32 ms"
+        "3-arm parity test tiny.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 606.39 ms"
       ]
     }
   },
@@ -512,8 +516,8 @@
         "release_cases": 2
       },
       "paragraph_owner": {
-        "approved": 264,
-        "residual": 151
+        "approved": 280,
+        "residual": 198
       },
       "retirement": {
         "native64": {

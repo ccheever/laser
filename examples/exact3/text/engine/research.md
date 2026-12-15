@@ -1091,7 +1091,7 @@ The unmodified paint suite passed with the typed cursor. Returning
 before te_end_tick and replacing a successful charged step with zero
 each independently failed the original paint-bound assertion.
 
-[observed] [Raw paired results](bench.json) on the shared machine
+[observed] [Raw paired results](seams-bench.json) on the shared machine
 (load averages 117.83 and 86.79 at the ends) retained the full
 2,194-line layout dump. Stock Rust and the K adapter also matched on
 the additional prepared end-walk output.
@@ -1197,3 +1197,41 @@ experiments. The laboratory was shared and the control timings vary.
 The next integrated trial should hold layout data in K for an entire
 poll, then rerun the unchanged ownership checks, role-matched Rust and
 the shipping path. The lane rule leaves Astra 6.3, Fable and Neon open.
+
+## Dependency refresh after the 24 publications
+
+[observed] Merge f7dc4617b0 brought snapshot 007 and the layout
+owner's updated paragraph allocator and schema. All three base
+implementations and the license still match 005, 006 and 007. The
+engine carries snapshot 007 unchanged. All 35 vendored K files matched
+their owners. The two changed layout files add the accepted-root record
+and retain a dense allocation hint with a heap for fragmented storage.
+Layout's host shaper operations remain private.
+
+[observed] [The publication builds](shared/checks.tsv) use the sources
+available at each commit. Their final entry has 1,402 symbols and
+1,373 approved and 829 residual sites per target. After refreshing
+dependencies the [joined build](shared/evidence.json) has 1,404 symbols,
+1,389 approved and 876 residual sites per target. The native and wasm32
+sibling suites each retain 25 tests. This refresh changed no engine K
+implementation or sibling test. The engine samples are preserved.
+The layout owner maintains its own mutations.
+
+[observed] Repeat the original 27 workloads with the refreshed paragraph
+owner. The [earlier run](seams-bench.json) and [refreshed run](bench.json)
+agree on all stored output hashes for layout, phase one and preparation.
+The output check also compares the stock and integrated 512-place lines
+before timing. Load averages at the start and end of the rerun were
+128.58 and 133.43.
+
+| Trial | Rust ns | K path ns | Paired change, 5th / median / 17th (%) | Rust control median (%) | Peak requested bytes, Rust / K |
+|---|---:|---:|---:|---:|---:|
+| 512 places | 103,375 | 166,792 | 29.08 / 60.70 / 66.07 | 0.44 | 145,888 / 145,888 |
+| Paint | 6,241,000 | 9,413,583 | 4.59 / 52.29 / 168.80 | -2.84 | 157,280 / 157,330 |
+| Full layout | 11,137,875 | 15,679,750 | -24.91 / 52.27 / 117.61 | -13.72 | 292,348 / 317,644 |
+
+[inferred] Noise spans both directions for the full layout and the
+control. The extra 25,296 requested bytes persist. The focused result
+still shows a time regression, even with equal peaks. There is no
+evidence for adopting the port or attributing a speed improvement to
+the refreshed allocator.

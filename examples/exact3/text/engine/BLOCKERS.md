@@ -17,6 +17,27 @@ The compiler reports "expected a sibling .lsrk filename". Stage both
 files together. A module search path for checked dependencies would
 avoid copying them.
 
+### Repository gate on the refreshed checkout
+
+Two runs of `npm run check` exceeded the wrapper's shared deadline.
+The second run ended with the following lines.
+
+```text
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+Running the same commands in sequence from the repository root without
+the wrapper's deadline succeeded. `node scripts/caps.mjs` passed seven
+categories, `node scripts/caps.test.mjs` passed 22 of 22 cases,
+`node scripts/issue.mjs check` passed and `python3 ref-check` reported
+328 LLP documents, 2,233 references in 54,233 files, zero errors and
+zero unchecked references. The final unmodified
+`npm run check` passed in 33.63 seconds.
+
 ## Historical scope on 2f0700f0
 
 All nine groups have partial integration. The scans have a native loan size
@@ -549,7 +570,7 @@ change. No result covers direct K publication of a typed Line.
 
 ## Selection and current pin
 
-Run `"$LASER" verify vendor/base/006/libm/remainder.lsrk --target=native64 --lean --json`.
+Run `"$LASER" verify vendor/base/007/libm/remainder.lsrk --target=native64 --lean --json`.
 The private unconstrained base_m_mod has one counterexample. Remainder
 uses two integer remainder operations, and the verifier cannot infer
 the divisor contract of the callers. See research.md for the joined
