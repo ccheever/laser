@@ -151,7 +151,7 @@ def check_overlay(work,run):
     extra,rows=suite(game,work,run,names[0],'thermal')
     assert set(extra)<={case for case,_ in rows}
     bindings=sorted({fn for _,fn in rows})
-    assert {'ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup'}<=set(bindings)
+    assert {'ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}<=set(bindings)
     test_groups['thermal::tests']=len(extra)
     fixture=dict(passed=len(extra),bindings=bindings,host=sys.platform,
                  extra_darwin_fixture=sys.platform=='darwin')

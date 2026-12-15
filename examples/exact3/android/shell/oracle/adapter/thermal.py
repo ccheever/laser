@@ -61,7 +61,8 @@ def patch(src,replace):
 }
 
 ''')
-    path.write_text(data)
+    from . import worker
+    path.write_text(worker.patch(data,replace))
 
 def darwin_fixture(src):
     # Only the extra test invocation enables these modules. The standard

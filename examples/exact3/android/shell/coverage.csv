@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 android/shell/src/android.rs,250,src,untouched,0,,"JNI registration and Android Boot, AssetManager and Product platform entry points."
 android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,K routes keys and joystick reads and orders history delivery. Android NDK acquisition and release are untested.
 android/shell/src/android/status.rs,28,src,untouched,0,,JNI weak Activity status callback and thread attachment.
-android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk,K initial read and unregister decisions run in the NDK doubles. Host launches the worker and handles actual registration.
+android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk worker.lsrk,K controls registration and startup and retries. Real NDK pointer lifetime and panic reports remain host-specific.
 android/shell/src/android/thermal/tests.rs,1121,test,replayed,3,platform.lsrk crossing.lsrk,Unchanged NDK doubles run as an additional macOS fixture with Darwin clock reads.
 android/shell/src/android/view_reports.rs,79,src,untouched,0,,JNI field access and Java exception delivery. K validation is in handlers.
 android/shell/src/android/view_reports/tests.rs,321,test,untouched,0,,Live JVM exception fixture runs in mixed integration. No independent JNI replay.

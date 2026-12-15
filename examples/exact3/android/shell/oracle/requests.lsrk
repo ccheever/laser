@@ -547,3 +547,17 @@ pub fn test_ash_coordination() -> bool:
 	if ash_teardown(5)!=0 or ash_teardown(6)!=0: return false
 	if ash_saturate(current: 3, added: 0)!=3 or ash_saturate(current: 3, added: 1)!=4: return false
 	return ash_saturate(current: 0xffffffffffffffff, added: 1)==0xffffffffffffffff
+
+pub fn test_ash_worker() -> bool:
+	if ash_manager(present: false, registered: false, code: 0)!=0 or ash_manager(present: true, registered: false, code: 0)!=1: return false
+	if ash_manager(present: true, registered: true, code: -1)!=2 or ash_manager(present: true, registered: true, code: 0)!=3: return false
+	if ash_park(status: 0, checked: false, canceled: false)!=1 or ash_park(status: 1, checked: false, canceled: false)!=0: return false
+	if ash_park(status: 2, checked: false, canceled: false)!=2 or ash_park(status: 2, checked: true, canceled: true)!=0: return false
+	if ash_park(status: 2, checked: true, canceled: false)!=3: return false
+	if ash_worker(phase: 0, stopped: true, live: true, success: false)!=0 or ash_worker(phase: 0, stopped: false, live: false, success: false)!=1: return false
+	if ash_worker(phase: 0, stopped: false, live: true, success: true)!=2 or ash_worker(phase: 0, stopped: false, live: false, success: true)!=0: return false
+	if ash_worker(phase: 1, stopped: false, live: true, success: true)!=3 or ash_worker(phase: 1, stopped: false, live: true, success: false)!=1: return false
+	if ash_worker(phase: 1, stopped: true, live: true, success: true)!=0 or ash_worker(phase: 1, stopped: false, live: false, success: false)!=0: return false
+	if ash_worker(phase: 2, stopped: false, live: true, success: true)!=4 or ash_worker(phase: 2, stopped: false, live: false, success: true)!=0: return false
+	if ash_worker(phase: 3, stopped: true, live: false, success: false)!=1: return false
+	return ash_worker(phase: 3, stopped: false, live: true, success: true)==5

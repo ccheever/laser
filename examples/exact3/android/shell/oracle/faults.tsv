@@ -109,3 +109,6 @@ deferred	if step==2 and ready	if step==2 or ready
 coordination	if initial or not thermal	if initial and not thermal
 coordination	if step==3 and posted	if step==3 or posted
 coordination	if step>=5	if step>5
+worker	if phase==1: return 3	if phase==1: return 4
+worker	if not registered: return 1	if not registered: return 3
+worker	if canceled: return 0	if canceled: return 3

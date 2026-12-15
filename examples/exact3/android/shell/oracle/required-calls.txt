@@ -4,6 +4,7 @@ ash_apply
 ash_attempt
 ash_axis
 ash_axis_reply
+ash_background
 ash_button
 ash_can_drain
 ash_cancel
@@ -89,6 +90,7 @@ ash_retain
 ash_return_stamp
 ash_roles
 ash_same_facts
+ash_saturate
 ash_save
 ash_settle
 ash_signal
@@ -96,6 +98,7 @@ ash_slot
 ash_spare
 ash_staged_slot
 ash_take_lifecycle
+ash_teardown
 ash_thermal_revision
 ash_update
 ash_wait
@@ -103,8 +106,5 @@ ash_wait_ns
 ash_wall
 ash_windows_empty
 ash_work
-ash_background
-ash_writer_io
 ash_writable
-ash_teardown
-ash_saturate
+ash_writer_io
