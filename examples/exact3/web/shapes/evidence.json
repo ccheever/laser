@@ -6,9 +6,8 @@
     "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
     "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --static-lib $TMPDIR/together/libtogether.a --emit-abi $TMPDIR/together",
     "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together $TMPDIR/probe.rs -o $TMPDIR/libshapes_bridge.rlib",
-    "$LASER build $TMPDIR/k/md.lsrk --release --lean --static-lib $TMPDIR/k/libmd.a --emit-abi $TMPDIR/k",
     "python3 -B oracle/adapter/install.py",
-    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown -L native=$TMPDIR/k -lstatic=md $TMPDIR/markdown-adapter/markdown/src/lib.rs -o $TMPDIR/libshapes_markdown.rlib",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -o $TMPDIR/libshapes_markdown.rlib",
     "rustc --edition=2021 -O $TMPDIR/declare.rs -o $TMPDIR/declare",
     "$TMPDIR/declare",
     "rustc --edition=2021 -O $TMPDIR/edges.rs -o $TMPDIR/edges",
@@ -134,7 +133,7 @@
   "declarations_scanned": 68,
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "native64": {
     "approved": 1192,
@@ -181,8 +180,8 @@
   },
   "observed": {
     "component_factories::shapes_extra_factory_args": 37,
-    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16596,
     "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled": 2,
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16596,
     "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 1944,
     "markup::row::shapes_extra_authored": 576,
     "markup::row::shapes_extra_bake": 779,
@@ -204,8 +203,8 @@
     "control_needs_includes_source_location_tag_and_test_id": 8,
     "fixed_markdown_keeps_its_formatting_on_an_interactive_page": 60,
     "seeded_mutable_markdown_refuses_before_publication": 32,
-    "row_markdown_names_a_component_derive": 28,
     "row_markdown_names_the_condition_that_refuses_publication": 286,
+    "row_markdown_names_a_component_derive": 28,
     "row_markdown_refuses_other_row_content": 112,
     "row_markdown_requires_a_row_key_field": 28
   },
@@ -222,7 +221,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 18117.384
+    "elapsed_ms": 18314.01
   },
   "vectors": {
     "1": 149,
