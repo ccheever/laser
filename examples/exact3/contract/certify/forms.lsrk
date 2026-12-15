@@ -1,0 +1,215 @@
+// Branch slots 0..7 are domains, inequalities, booleans, equality,
+// disequality, arithmetic evidence, current bindings and old bindings.
+// Only list heads change. The old chain survives assignment and send.
+fn cc_triple(edit h: Slice[u32],a,b,c: u32) -> u32:
+	facets no_gc, fuel
+	let p=cc_alloc(edit h:, n: 3)
+	if h[2]!=0: return 0
+	h[p]=a
+	h[p+1]=b
+	h[p+2]=c
+	return p
+
+fn cc_find(h: Slice[u32],rows,name: u32) -> u32:
+	facets no_gc, fuel
+	var it=rows
+	while it!=0:
+		let a=h[it]
+		if cc_eq(h:, a: h[a], b: name): return a
+		it=h[it+1]
+	return 0
+
+fn cc_get(h: Slice[u32],rows,name: u32) -> u32:
+	facets no_gc, fuel
+	let a=cc_find(h:, rows:, name:)
+	if a==0: return 0
+	return h[a+1]
+
+fn cc_bind(edit h: Slice[u32],st,name,v: u32) -> u32:
+	facets no_gc, fuel
+	let item=cc_pair(edit h:, a: name, b: v)
+	h[st+6]=cc_pair(edit h:, a: item, b: h[st+6])
+	return v
+
+fn cc_ordered(edit h: Slice[u32],rows,item: u32) -> u32:
+	facets no_gc, fuel
+	var a=rows
+	var prev: u32=0
+	while a!=0 and h[2]==0:
+		let key=h[h[a]]
+		if not cc_less(h:, a: key, b: h[item]): break
+		prev=cc_pair(edit h:, a: h[a], b: prev)
+		a=h[a+1]
+	if a!=0 and cc_eq(h:, a: h[h[a]], b: h[item]): a=h[a+1]
+	var head=cc_pair(edit h:, a: item, b: a)
+	while prev!=0 and h[2]==0:
+		head=cc_pair(edit h:, a: h[prev], b: head)
+		prev=h[prev+1]
+	return head
+
+fn cc_domain(edit h: Slice[u32],st,name,finite,integral,bounds: u32) -> u32:
+	facets no_gc, fuel
+	let d=cc_alloc(edit h:, n: 4)
+	if h[2]!=0: return 0
+	h[d]=name
+	h[d+1]=finite
+	h[d+2]=integral
+	h[d+3]=bounds
+	h[st]=cc_ordered(edit h:, rows: h[st], item: d)
+	return d
+
+fn cc_fi(edit h: Slice[u32],st,v: u32) -> u32:
+	facets no_gc, fuel
+	var p=h[v+2]
+	while p!=0:
+		let key=h[p]
+		let d=cc_find(h:, rows: h[st], name: key)
+		if d!=0 and h[d+1]==0: return cc_named(edit h:, left: b"`", a: key, right: b"` lacks finiteness (NaN)")
+		if d==0 or h[d+2]==0: return cc_named(edit h:, left: b"`", a: key, right: b"` lacks integrality")
+		p=h[p+2]
+	return 1
+
+fn cc_scaled(edit h: Slice[u32],a,b: u32,factor: cv_Wide) -> u32:
+	facets no_gc, fuel
+	var lhs=cv_small(0)
+	var terms: u32=0
+	if a!=0:
+		lhs=cc_w(h:, a: h[a+1])
+		terms=h[a+2]
+	let c=cv_add(l: lhs, r: cv_times(l: cc_w(h:, a: h[b+1]), r: factor))
+	if c.bad: return cc_error(edit h:, t: b"overflow")
+	let xs=cc_combine(edit h:, l: terms, r: h[b+2], lm: cv_small(1), rm: factor, weights: false)
+	if xs==4294967295: return cc_error(edit h:, t: b"overflow")
+	return cc_triple(edit h:, a: 1, b: cc_save(edit h:, x: c), c: xs)
+
+fn cc_ineq(edit h: Slice[u32],st,a,b: u32,strict: bool) -> u32:
+	facets no_gc, fuel
+	let form=cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))
+	if form==0: return 0
+	let x=cc_w(h:, a: h[form+1])
+	if x.hi==cv_SIGN and x.lo==0: return cc_error(edit h:, t: b"overflow")
+	var rhs=cv_neg(x)
+	if strict: rhs=cv_add(l: rhs, r: cv_neg(cv_small(1)))
+	if rhs.bad: return cc_error(edit h:, t: b"overflow")
+	let row=cc_triple(edit h:, a: cc_save(edit h:, x: rhs), b: h[form+2], c: 0)
+	h[st+1]=cc_pair(edit h:, a: row, b: h[st+1])
+	return 1
+
+fn cc_floor(x,d: cv_Wide) -> cv_Wide:
+	facets no_gc, fuel
+	let mag=cv_abs(x)
+	if mag.hi==0 and d.hi==0:
+		let q=cv_small(mag.lo/d.lo)
+		if x.hi<cv_SIGN: return q
+		if mag.lo%d.lo==0: return cv_neg(q)
+		return cv_neg(cv_add(l: q, r: cv_small(1)))
+	return cv_floor(x:, divisor: d)
+
+fn cc_infer(edit h: Slice[u32],st,name: u32) -> u32:
+	facets no_gc, fuel
+	let d=cc_find(h:, rows: h[st], name:)
+	if d==0: return 0
+	var lo: u32=0
+	var hi: u32=0
+	if h[d+3]!=0:
+		lo=h[h[d+3]]
+		hi=h[h[d+3]+1]
+	var it=h[st+1]
+	while it!=0 and h[2]==0:
+		let row=h[it]
+		let term=h[row+1]
+		if term!=0 and h[term+2]==0 and cc_eq(h:, a: h[term], b: name):
+			let c=cc_w(h:, a: h[term+1])
+			let rhs=cc_w(h:, a: h[row])
+			if c.hi>=cv_SIGN:
+				let b=cc_floor(x: cv_add(l: cv_add(l: cv_neg(rhs), r: cv_neg(c)), r: cv_neg(cv_small(1))), d: cv_neg(c))
+				if lo==0 or cv_less(l: cc_w(h:, a: lo), r: b): lo=cc_save(edit h:, x: b)
+			else:
+				let b=cc_floor(x: rhs, d: c)
+				if hi==0 or cv_less(l: b, r: cc_w(h:, a: hi)): hi=cc_save(edit h:, x: b)
+		it=h[it+1]
+	return cc_pair(edit h:, a: lo, b: hi)
+
+fn cc_range(edit h: Slice[u32],a,b: cv_Wide) -> u32:
+	facets no_gc, fuel
+	if a.bad or b.bad: return 0
+	return cc_pair(edit h:, a: cc_save(edit h:, x: a), b: cc_save(edit h:, x: b))
+
+fn cc_span(edit h: Slice[u32],v: u32,st: u32) -> u32:
+	facets no_gc, fuel
+	var lo=cc_w(h:, a: h[v+1])
+	var hi=lo
+	var p=h[v+2]
+	while p!=0 and h[2]==0:
+		let iv=cc_infer(edit h:, st:, name: h[p])
+		if iv==0 or h[iv]==0 or h[iv+1]==0: return 0
+		let coeff=cc_w(h:, a: h[p+1])
+		let a=cv_times(l: cc_w(h:, a: h[iv]), r: coeff)
+		let b=cv_times(l: cc_w(h:, a: h[iv+1]), r: coeff)
+		if cv_less(l: a, r: b):
+			lo=cv_add(l: lo, r: a)
+			hi=cv_add(l: hi, r: b)
+		else:
+			lo=cv_add(l: lo, r: b)
+			hi=cv_add(l: hi, r: a)
+		p=h[p+2]
+	return cc_range(edit h:, a: lo, b: hi)
+
+fn cc_safe(h: Slice[u32],p: u32) -> bool:
+	facets no_gc, fuel
+	if p==0: return false
+	for i in 0..<2:
+		let x=cv_abs(cc_w(h:, a: h[p+i]))
+		if x.hi!=0 or x.lo>cv_MAX: return false
+	return true
+
+fn cc_arith(edit h: Slice[u32],st,op,x,y: u32) -> u32:
+	facets no_gc, fuel
+	if h[x]!=1 or h[y]!=1: return cc_error(edit h:, t: b"non-int")
+	if cc_fi(edit h:, st:, v: x)==0 or cc_fi(edit h:, st:, v: y)==0: return 0
+	var a=x
+	var b=y
+	if op==2 and h[y+2]!=0:
+		a=y
+		b=x
+	let l=cc_span(edit h:, v: a, st:)
+	let r=cc_span(edit h:, v: b, st:)
+	let msg=b"cannot prove binary64 safe-integer bound \xc2\xb1(2^53 - 1)"
+	if not cc_safe(h:, p: l) or not cc_safe(h:, p: r): return cc_error(edit h:, t: msg)
+	let al=cc_w(h:, a: h[l])
+	let ah=cc_w(h:, a: h[l+1])
+	let bl=cc_w(h:, a: h[r])
+	let bh=cc_w(h:, a: h[r+1])
+	var result_iv: u32=0
+	if op==0: result_iv=cc_range(edit h:, a: cv_add(l: al, r: bl), b: cv_add(l: ah, r: bh))
+	if op==1: result_iv=cc_range(edit h:, a: cv_add(l: al, r: cv_neg(bh)), b: cv_add(l: ah, r: cv_neg(bl)))
+	if op==2:
+		let k=cc_w(h:, a: h[b+1])
+		let u=cv_times(l: al, r: k)
+		let v=cv_times(l: ah, r: k)
+		if cv_less(l: u, r: v): result_iv=cc_range(edit h:, a: u, b: v)
+		else: result_iv=cc_range(edit h:, a: v, b: u)
+	if not cc_safe(h:, p: result_iv): return cc_error(edit h:, t: msg)
+	var lv=h[h[a+2]]
+	if lv==0 and h[st]!=0: lv=h[h[h[st]]]
+	if lv==0: lv=cc_str(edit h:, t: b"$c")
+	if cc_find(h:, rows: h[st], name: lv)==0:
+		let done180=cc_domain(edit h:, st:, name: lv, finite: 1, integral: 1, bounds: l)
+	let sc=cc_alloc(edit h:, n: 7)
+	if h[2]!=0: return 0
+	h[sc]=op
+	h[sc+1]=lv
+	h[sc+2]=h[h[b+2]]
+	h[sc+3]=l
+	h[sc+4]=r
+	h[sc+5]=result_iv
+	h[sc+6]=h[b+1]
+	h[st+5]=cc_pair(edit h:, a: sc, b: h[st+5])
+	if op==0: return cc_scaled(edit h:, a:, b:, factor: cv_small(1))
+	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))
+	if h[b+2]!=0: return cc_nonlinear(edit h:)
+	return cc_scaled(edit h:, a: 0, b: a, factor: cc_w(h:, a: h[b+1]))
+
+fn cc_nonlinear(edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cc_error(edit h:, t: b"unsupported: nonlinear `*`")

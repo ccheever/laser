@@ -25,6 +25,16 @@ def overlay(rust, abi, work):
     println!("cargo:rustc-link-lib=static=gd");
 }
 ''')
+    if (abi/'geo.rs').exists():
+        shutil.copyfile('geometry/oracle/adapter/style.rs',grid/'src/style.rs')
+        from runpy import run_path
+        run_path('geometry/oracle/install.py')['install'](grid)
+        shutil.copyfile(abi/'geo.rs',native/'geo.rs')
+        shutil.copyfile(abi/'libgeo.a',native/'libgeo.a')
+        with (native/'lib.rs').open('a') as out:
+            out.write('\npub mod geo;\n')
+        script=native/'build.rs'
+        script.write_text(script.read_text().replace('fn main() {', 'fn main() {\n    println!("cargo:rerun-if-changed=libgeo.a");\n    println!("cargo:rustc-link-lib=static=geo");'))
     def replace(path,old,new):
         text = (rust/path).read_text()
         assert text.count(old)==1

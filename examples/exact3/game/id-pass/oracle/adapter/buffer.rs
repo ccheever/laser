@@ -1,27 +1,12 @@
 use laser_k as k;
 fn checked(result:u64)->Result<usize,IdError>{
-    let v=result as u32;
-    match result>>32 {
-        0=>Ok(v as usize),
-        3=>Err(IdError::CorruptBackgroundAlpha),
-        4=>Err(IdError::CorruptAlpha{id:v&0xffffff,alpha:(v>>24) as u8}),
-        5=>Err(IdError::WhiteSentinel),
-        7=>Err(IdError::UnregisteredId(v)),
-        8=>Err(IdError::TranslucentAttributed{id:v}),
-        _=>unreachable!()
-    }
+    crate::encoding::compact(result).map(|n|n as usize)
 }
 fn size(width:u32,height:u32,stride:Option<usize>,actual:usize)->Result<usize,IdError>{
     let bytes_per_row=stride.unwrap_or(0);
     let r=k::idp_size(width,height,bytes_per_row as u64,actual as u64,usize::MAX as u64,stride.is_some()).unwrap();
-    let expected=r.expected as usize;
-    match r.status {
-        0=>Ok(r.packed as usize),
-        1=>Err(IdError::InvalidDimensions{width,height}),
-        2=>Err(IdError::StrideTooSmall{bytes_per_row,min_row:expected}),
-        3=>Err(IdError::ByteLengthMismatch{expected,actual}),
-        _=>unreachable!()
-    }
+    crate::encoding::value(k::idp_size_error(&r,width,height,bytes_per_row as u64,actual as u64).unwrap(),"",&[])?;
+    Ok(r.packed as usize)
 }
 impl IdBuffer {
     pub fn from_rgba8(width:u32,height:u32,rgba:Vec<u8>)->Result<Self,IdError>{
@@ -34,11 +19,12 @@ impl IdBuffer {
         Ok(Self{width,height,rgba})
     }
     pub fn from_readback(reply:&ReplyBody)->Result<Self,IdError>{
-        match reply {
-            ReplyBody::Readback{width,height,format,bytes,..} if *format==Format::Rgba8Unorm=>Self::from_rgba8(*width,*height,bytes.clone()),
-            ReplyBody::Readback{format,..}=>Err(IdError::WrongFormat(*format)),
-            _=>Err(IdError::InvalidDimensions{width:0,height:0})
-        }
+        let status=k::idp_readback(matches!(reply,ReplyBody::Readback{..}),
+            matches!(reply,ReplyBody::Readback{format:Format::Rgba8Unorm,..})).unwrap();
+        let formats=match reply {ReplyBody::Readback{format,..}=>std::slice::from_ref(format),_=>&[]};
+        crate::encoding::value(k::idp_reply_error(status,0).unwrap(),"",formats)?;
+        let ReplyBody::Readback{width,height,bytes,..}=reply else {unreachable!()};
+        Self::from_rgba8(*width,*height,bytes.clone())
     }
     pub fn dimensions(&self)->[u32;2]{[self.width,self.height]}
     pub fn pick(&self,x:u32,y:u32,table:&ProducerIdTable)->Result<Option<PickHit>,IdError>{
@@ -93,7 +79,7 @@ impl IdBuffer {
     }
 }
 pub fn audit_visibility(report:&LookReport,id_buffer:&IdBuffer,table:&ProducerIdTable,target:OwnerRef<'_>)->Result<ExactVisibility,IdError>{
-    if id_buffer.dimensions()!=report.pixels{return Err(IdError::ViewportMismatch{buffer:id_buffer.dimensions(),report:report.pixels})}
+    crate::encoding::value(k::idp_view_error(id_buffer.width,id_buffer.height,report.pixels[0],report.pixels[1]).unwrap(),"",&[])?;
     let mut bins=vec![0;1+6*table.records.len()];
     let mut extent=None;
     for rec in report.seen.iter().filter(|r|target.matches(&r.owner)){

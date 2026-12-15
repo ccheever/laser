@@ -15,3 +15,16 @@ record SvgScan:
 	c: u32
 	d: u32
 	from_line: u32
+
+record SvgTree:
+	used: u32
+	top: u32
+	depth: u32
+	count: u32
+	next: u32
+	root: u32
+	text: u32
+
+record SvgHits:
+	n: u32
+	left: u32

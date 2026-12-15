@@ -1,0 +1,15 @@
+pub fn test_fx_reading() -> bool:
+	if fx_frame_report(1)!=FX_ONE: return false
+	return fx_frame_report(24)==FX_MANY
+
+fn fx_same_shader(kind: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 16384]=fixed_new()
+	let n=fx_shader(mix: FX_MIX, sampling: FX_SAMPLING, definition: FX_DEF, kind:, edit dst: buf.as_mut_slice())
+	if n!=expected.len: return false
+	let got=buf.as_slice()
+	return base_compare(a: got.take(n), b: expected)==0
+
+pub fn test_fx_shaders() -> bool:
+	if not fx_same_shader(kind: 0, expected: FX_TEXT): return false
+	if not fx_same_shader(kind: 1, expected: FX_WGSL): return false
+	return fx_same_shader(kind: 2, expected: FX_LOCAL)

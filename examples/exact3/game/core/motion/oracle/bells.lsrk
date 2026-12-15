@@ -1,0 +1,45 @@
+// Each frame records the before and after serials, changed rows, counters,
+// optional end, movement and the complete ordered why_awake track list.
+fn gc_motion_bells(data: Slice[u8], fault: u32, edit s: Slice[u64], edit batch: Slice[u64], edit prior: Slice[u64]) -> u32:
+	facets fuel
+	if not gc_motion_init(edit s:,dev: true,fault:): return 1
+	var at: u32=0
+	while at<data.len:
+		let before=as_u64(data.read_u32_le(at))
+		let serial=as_u64(data.read_u32_le(at+4))
+		let changes=data.read_u32_le(at+8)
+		let tick=as_u64(data.read_u32_le(at+28))
+		let count=data.read_u32_le(at+36)
+		let request=gc_motion_begin(edit s:,edit batch:,serial: before)
+		if request==0: return at+2
+		let header=at
+		at=at+40
+		for i in 0..<changes:
+			let source=data.read_u32_le(at)
+			let id=data.read_u32_le(at+4)
+			let look=as_u64(data.read_u32_le(at+8))
+			let end=as_u64(data.read_u32_le(at+12))
+			let result=gc_motion_stage(s:,edit batch:,source:,instance: false,first: id,second: 0,key: b"",look:,present: end!=0,end:)
+			if result!=0: return at+3
+			at=at+16
+		let need=gc_motion_seal(edit s:,edit batch:,prior:)
+		if need==0 or need>as_u64(s.len): return at+4
+		if not gc_motion_publish(edit s:,edit batch:,prior:,serial:): return at+5
+		if gc_motion_replay(s:,batch:):
+			let extent=as_u32(batch[0])
+			for i in 0..<extent: prior[i]=batch[i]
+		if gc_sim_deadline_work(s)!=as_u64(data.read_u32_le(header+12)): return header+6
+		if gc_sim_deadline_storage(s)!=as_u64(data.read_u32_le(header+16)): return header+7
+		var p=gc_sim_looks_until(s:,serial:)
+		if (p!=0)!=(data.read_u32_le(header+20)==1): return header+8
+		if gc_motion_end(s:,row: p)!=as_u64(data.read_u32_le(header+24)): return header+9
+		let motion=gc_sim_tracks_moving(s:,serial:,tick:,paused: false,selector: 1,fault:)
+		if (motion==1)!=(data.read_u32_le(header+32)==1): return header+10
+		for i in 0..<count:
+			if not gc_motion_running(s:,row: p,tick:,paused: false): return at+11
+			if (s[p+1]>>32)!=as_u64(data.read_u32_le(at)): return at+12
+			if s[p+3]!=as_u64(data.read_u32_le(at+4)): return at+13
+			p=gc_motion_next(s:,row: p)
+			at=at+8
+		if gc_motion_running(s:,row: p,tick:,paused: false): return at+14
+	return 0

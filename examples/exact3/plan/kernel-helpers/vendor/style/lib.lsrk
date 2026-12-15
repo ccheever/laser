@@ -1,0 +1,38 @@
+// K controls the lock and write lifetime. An opaque Rust Arguments value
+// supplies UTF-8 chunks on request. No borrowed text survives a call.
+// Operations 0 start, 1 lock, 2 write, 3 append byte, 4 unlock, 5 stop,
+// 6 request chunks, 7 new chunk, 8 accept chunk, 9 reject chunk.
+// Completions 0 success, 1 interrupted, 2 error, 3 cancel.
+@export_abi
+fn ks_lib_diagnostic(text: Slice[u8], op, offset, completion, written: u32) -> KsRequest:
+	facets no_gc, fuel
+	let done=KsRequest(op: 5, key: 0, first: 0, count: 0)
+	let release=KsRequest(op: 4, key: 0, first: 0, count: 0)
+	let newline=KsRequest(op: 3, key: 10, first: 0, count: 1)
+	let accept=KsRequest(op: 8, key: 0, first: 0, count: 0)
+	let reject=KsRequest(op: 9, key: 0, first: 0, count: 0)
+	if op==0:
+		if completion!=0: return done
+		return KsRequest(op: 1, key: 0, first: 0, count: 0)
+	if op==1:
+		if completion!=0: return done
+		return KsRequest(op: 6, key: 0, first: 0, count: 0)
+	if op==7:
+		if not num_utf8(text): return reject
+		if text.len==0: return accept
+		return KsRequest(op: 2, key: 0, first: 0, count: text.len)
+	if op==2:
+		if completion>1 or offset>=text.len: return reject
+		var pos=offset
+		if completion==0:
+			if written==0 or written>text.len-offset: return reject
+			pos+=written
+		if pos==text.len: return accept
+		return KsRequest(op: 2, key: 0, first: pos, count: text.len-pos)
+	if op==6:
+		if completion!=0: return release
+		return newline
+	if op==3:
+		if completion==1: return newline
+		return release
+	return done

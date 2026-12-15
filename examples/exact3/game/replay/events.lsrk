@@ -7,36 +7,15 @@ pub fn gr_category(kind: u32, player: u8) -> u32:
 // Walk a canonical InputEvent without materializing its owned payload.
 // The cursor stays local until the complete event has been consumed.
 fn gr_event(edit r: GDReader, data: Slice[u8], contacts: bool) -> u32:
-	let at=gd_read(edit r:, src: data, kind: 4)
-	if r.code!=0: return 901
-	let who=gd_read(edit r:, src: data, kind: 1)
-	if r.code!=0: return 901
-	let kind=as_u32(gd_read(edit r:, src: data, kind: 3))
-	if r.code!=0: return 901
-	if kind<=2 or kind==5:
-		let action=gd_blob(edit r:, src: data, text: true)
-		if r.code!=0: return 901
-	if kind==2:
-		if not gd_take(edit r:, limit: data.len, size: 8): return 901
-	if kind==3 or (kind==7 and contacts):
-		if kind==7:
-			let slot=gd_read(edit r:, src: data, kind: 3)
-			if r.code!=0 or slot>1: return 901
-		if not gd_take(edit r:, limit: data.len, size: 20): return 901
-		let phase=gd_read(edit r:, src: data, kind: 3)
-		if r.code!=0 or phase>3: return 901
-		let ray=gd_read(edit r:, src: data, kind: 0)
-		if r.code!=0: return 901
-		if ray==1:
-			if not gd_take(edit r:, limit: data.len, size: 24): return 901
-	if kind==4 or kind==5:
-		let bytes=gd_blob(edit r:, src: data, text: false)
-		if r.code!=0: return 901
-	if kind==6:
-		if not gd_take(edit r:, limit: data.len, size: 16): return 901
-	if kind>7 or (kind==7 and not contacts): return 901
-	r.ty=at
-	r.tag=gr_category(kind:, player: as_u8(who))
+	let first=r.pos
+	var reader=GcEventsReader(pos: first, error: 0, at: first)
+	if not gc_events_event(src: data, edit r: reader, slots: contacts):
+		r.code=reader.error
+		r.at=reader.at
+		return 901
+	r.pos=reader.pos
+	r.ty=data.read_u64_le(first)
+	r.tag=gr_category(kind: data.read_u32_le(first+9), player: data[first+8])
 	return 0
 
 // Parse the sequence count before attempting to consume even one value.

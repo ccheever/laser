@@ -8,14 +8,19 @@ pub fn gh_stage() -> GhBoundedText:
 @export_abi
 pub fn gh_write_str(edit stage: GhBoundedText, edit dst: Slice[u8], text: Slice[u8]) -> bool:
 	facets no_gc
-	if as_u64(text.len)>GH_MAX_RECORD_BYTES-as_u64(stage.used) or text.len>dst.len-stage.used or not gh_utf8(s: text):
+	return gh_write_bounded(edit stage:, edit dst:, text:, limit: GH_MAX_RECORD_BYTES)
+
+@export_abi
+pub fn gh_write_bounded(edit stage: GhBoundedText, edit dst: Slice[u8], text: Slice[u8], limit: u64) -> bool:
+	facets no_gc
+	if as_u64(text.len)>limit-as_u64(stage.used) or text.len>dst.len-stage.used or not gh_utf8(s: text):
 		stage.full=true
 		return false
 	let needed=stage.used+text.len
 	if needed>stage.capacity:
 		var cap=stage.capacity*2
 		if cap<needed: cap=needed
-		if as_u64(cap)>GH_MAX_RECORD_BYTES: cap=as_u32(GH_MAX_RECORD_BYTES)
+		if as_u64(cap)>limit: cap=as_u32(limit)
 		stage.capacity=cap
 	let copy=gh_copy(edit b: dst, pos: stage.used, src: text)
 	stage.used=needed
@@ -38,6 +43,14 @@ pub fn gh_whole(edit r: GhRecord) -> unit:
 pub fn gh_changed(r: GhRecord, fields: u64) -> bool:
 	facets no_gc
 	return not r.has_fields or r.fields!=fields
+
+// For a foreign field object the caller only supplies PartialEq.
+// A new identity is needed only for a change from the last publication.
+@export_abi
+pub fn gh_field_key(r: GhRecord, equal: bool) -> u64:
+	facets no_gc
+	if not r.has_fields or equal: return r.fields
+	return r.fields^1
 
 // Error 1 names the supplied publication. Error 2 requires remount.
 // The writer runs only for a change and the old output survives refusal.

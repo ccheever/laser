@@ -10,6 +10,6 @@ pub fn place(
     let age = k::gh_age(began.0, stamp.0).unwrap();
     let elapsed = elapsed_periods(age, hz);
     crate::decode_placement(
-        k::gh_seed_place(n.into(), u64::try_from(elapsed).unwrap_or(u64::MAX)).unwrap(),
+        k::gh_offset(n.into(), u64::try_from(elapsed).unwrap_or(u64::MAX)).unwrap(),
     )
 }

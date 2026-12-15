@@ -1,0 +1,131 @@
+// Status 1 destroyed, 2 malformed channel, 3 missing channel, 4 delay,
+// 5 calendar, 6 VAPID, 7 absent subscription, 8 reminder id.
+@export_abi
+pub fn nt_check(op: u32, dead: bool, a, b: Slice[u8], x, y: u64, flag: bool) -> u32:
+  facets fuel
+  if op==4:
+    if flag: return 0
+    return 7
+  if dead: return 1
+  if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return 9
+  if op==1 and (a.len==0 or b.len==0 or x>5): return 2
+  if op==2:
+    if not flag: return 3
+    if nt_is_delay(a) and x<60000: return 4
+    if nt_eq(a:, b: b"calendar") and (x>23 or y>59): return 5
+  if op==3 and flag:
+    if a.len<32: return 6
+    for i in 0..<a.len:
+      let c=a[i]
+      if (c<65 or c>90) and (c<97 or c>122) and (c<48 or c>57) and c!=45 and c!=95: return 6
+  if op==5:
+    let span=nt_trim(a)
+    if a.len>128 or as_u32(span)==as_u32(span>>32): return 8
+  return 0
+
+fn nt_is_delay(a: Slice[u8]) -> bool:
+  facets fuel
+  return nt_eq(a:, b: b"repeat")
+
+fn nt_quote(edit dst: Slice[u8], p: u32, text: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len: return NT_FULL
+  let n=base_quote(s: text, edit dst: dst.tail_mut(p))
+  if n<0: return NT_FULL
+  return p+as_u32(n)
+
+@export_abi
+pub fn nt_action(id, action: Slice[u8], foreground, has_url: bool, url, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(data)!=as_u64(data.len): return -2
+  var p=nt_append(edit dst:, p: 0, value: b"{\x22notificationId\x22:")
+  p=nt_quote(edit dst:, p:, text: id)
+  p=nt_append(edit dst:, p:, value: b",\x22actionId\x22:")
+  p=nt_quote(edit dst:, p:, text: action)
+  p=nt_append(edit dst:, p:, value: b",\x22foreground\x22:")
+  if foreground: p=nt_append(edit dst:, p:, value: b"true")
+  else: p=nt_append(edit dst:, p:, value: b"false")
+  p=nt_append(edit dst:, p:, value: b",\x22navigate\x22:")
+  if has_url: p=nt_quote(edit dst:, p:, text: url)
+  else: p=nt_append(edit dst:, p:, value: b"null")
+  p=nt_append(edit dst:, p:, value: b",\x22data\x22:")
+  p=nt_append(edit dst:, p:, value: data)
+  return nt_size(nt_append(edit dst:, p:, value: b"}"))
+
+@export_abi
+pub fn nt_operation(name: Slice[u8], real, stimulus: bool) -> u32:
+  facets fuel
+  if stimulus:
+    if base_compare(a: name, b: b"actions")==0: return 4
+    return 0
+  if base_compare(a: name, b: b"scheduleLocal")==0: return 1
+  if base_compare(a: name, b: b"subscribePush")==0:
+    if real: return 5
+    return 2
+  if base_compare(a: name, b: b"unsubscribePush")==0:
+    if real: return 5
+    return 3
+  return 0
+
+@export_abi
+pub fn nt_reduce(code: u32, scheduled, id: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if code==0: return nt_text(s: b"[{\x22subscribed\x22:false},{\x22scheduled\x22:[]}]", edit dst:)
+  if code==2: return nt_text(s: b"[true,{\x22apnsEnvironment\x22:\x22sandbox\x22,\x22token\x22:\x22double-push-token\x22}]", edit dst:)
+  if code==3: return nt_text(s: b"[false,null]", edit dst:)
+  if code!=1 or scheduled.len<2 or scheduled[0]!=91 or scheduled[scheduled.len-1]!=93 or id.len==0:
+    return nt_text(s: scheduled, edit dst:)
+  var p=nt_append(edit dst:, p: 0, value: scheduled.take(scheduled.len-1))
+  if scheduled.len>2: p=nt_append(edit dst:, p:, value: b",")
+  p=nt_append(edit dst:, p:, value: id)
+  return nt_size(nt_append(edit dst:, p:, value: b"]"))
+
+@export_abi
+pub fn nt_scoped_identifier(session, generation: u64, id: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(id)!=as_u64(id.len): return -2
+  var p=nt_append(edit dst:, p: 0, value: b"exact.")
+  if p>dst.len: return -1
+  let m=base_digits(bits: session, is_signed: false, edit dst: dst.tail_mut(p))
+  if m<0: return -1
+  p=nt_append(edit dst:, p: p+as_u32(m), value: b".")
+  if p>dst.len: return -1
+  let n=base_digits(bits: generation, is_signed: false, edit dst: dst.tail_mut(p))
+  if n<0: return -1
+  p=nt_append(edit dst:, p: p+as_u32(n), value: b".")
+  return nt_size(nt_append(edit dst:, p:, value: id))
+
+// Door completion requests. Local work takes priority over grant routing.
+// 0 discard, 1 forward, 2 run, 3 settle destroyed, 4 enqueue, 5 cancel.
+@export_abi
+pub fn nt_door(op: u32, dead, queued, holds: bool) -> u32:
+  if op==0:
+    if dead: return 3
+    if queued: return 4
+    return 2
+  if op==1:
+    if queued:
+      if dead: return 3
+      return 2
+    if holds: return 1
+    return 0
+  if queued: return 5
+  return 0
+
+// Publication mask for a remote completion, a tap, or teardown.
+// 1 silent queue, 2 visible, 4 default navigation, 8 override,
+// 16 closed, 32 clear subscription, 64 clear native indices.
+@export_abi
+pub fn nt_transition(op: u32, a, b: bool) -> u32:
+  if op==1:
+    if a: return 1
+    return 2
+  if op==2:
+    if b: return 8
+    if a: return 4
+    return 0
+  if op==3:
+    if a: return 112
+    return 48
+  if a or b: return 1
+  return 0

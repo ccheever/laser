@@ -6,9 +6,8 @@ fn gh_inset(v: f32) -> bool:
 	facets no_gc
 	return gh_finite(v:) and v>=0.0
 
-fn gh_side(p, scale: f32) -> u32:
+fn gh_side(p, scale, bias: f32) -> u32:
 	facets no_gc
-	let bias: f32=0.5
 	let side=p*scale+bias
 	if not (side>=1.0 and side<8193.0): return 0
 	return as_u32(f64_to_i32_sat(f32_to_f64(side)))
@@ -16,10 +15,16 @@ fn gh_side(p, scale: f32) -> u32:
 @export_abi
 pub fn gh_pixels(v: GhView) -> GhPixels:
 	facets no_gc
+	let bias: f32=0.5
+	return gh_pixels_biased(v:, bias:)
+
+@export_abi
+pub fn gh_pixels_biased(v: GhView, bias: f32) -> GhPixels:
+	facets no_gc
 	let invalid=GhPixels(width: 0, height: 0)
 	if not (v.scale>0.0 and v.x>0.0 and v.y>0.0): return invalid
 	if not (gh_inset(v: v.top) and gh_inset(v: v.right) and gh_inset(v: v.bottom) and gh_inset(v: v.left)): return invalid
-	let width=gh_side(p: v.x, scale: v.scale)
-	let height=gh_side(p: v.y, scale: v.scale)
+	let width=gh_side(p: v.x, scale: v.scale, bias:)
+	let height=gh_side(p: v.y, scale: v.scale, bias:)
 	if width==0 or height==0: return invalid
 	return GhPixels(width:, height:)

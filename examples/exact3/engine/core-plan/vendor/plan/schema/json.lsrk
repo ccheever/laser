@@ -1,0 +1,143 @@
+// Only operate on the compact output of base_json. Each token's first byte
+// indexes its exclusive end. A missing node is s.len, never offset zero.
+fn plan_schema_index(s: Slice[u8], edit ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if ends.len<s.len: return false
+	var stack: FixedArray[u32,127]=fixed_new()
+	var depth: u32=0
+	var i: u32=0
+	while i<s.len:
+		let c=s[i]
+		let start=i
+		i+=1
+		if c==91 or c==123:
+			stack[depth]=start
+			depth+=1
+		else if c==93 or c==125:
+			depth-=1
+			ends[stack[depth]]=i
+		else if c==34:
+			while s[i]!=34:
+				if s[i]==92: i+=1
+				i+=1
+			i+=1
+			ends[start]=i
+		else if c!=44 and c!=58:
+			while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
+				i+=1
+			ends[start]=i
+	return depth==0
+
+fn plan_schema_strip(edit s: Slice[u8], ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		if s[i]==34:
+			let stop=ends[i]
+			if stop<s.len and s[stop]==58 and s[i+1]==95:
+				i=ends[stop+1]
+				if s[i]==44:
+					i+=1
+				else if n>0 and s[n-1]==44:
+					n-=1
+				continue
+			while i<stop:
+				s[n]=s[i]
+				n+=1
+				i+=1
+		else:
+			s[n]=s[i]
+			n+=1
+			i+=1
+	return n
+
+@export_abi
+pub fn plan_schema_read(input: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let size=base_json(s: input, edit tape: ends, edit dst:)
+	if size<0: return size
+	let count=as_u32(size)
+	if not plan_schema_index(s: dst.take(count), edit ends:): return -1
+	let n=plan_schema_strip(edit s: dst.take_mut(count), ends:)
+	if not plan_schema_index(s: dst.take(n), edit ends:): return -1
+	return as_i64(n)
+
+fn plan_schema_is(s: Slice[u8], p: u32, text: Slice[u8]) -> bool:
+	facets no_gc
+	if p>=s.len or s[p]!=34 or text.len>=s.len-p-1: return false
+	if s[p+1+text.len]!=34: return false
+	for j in 0..<text.len:
+		if s[p+1+j]!=text[j]: return false
+	return true
+
+fn plan_schema_same(s: Slice[u8], ends: Slice[u32], a, b: u32) -> bool:
+	facets no_gc
+	if a>=s.len or b>=s.len: return a==b
+	let n=ends[a]-a
+	if n!=ends[b]-b: return false
+	for j in 0..<n:
+		if s[a+j]!=s[b+j]: return false
+	return true
+
+fn plan_schema_get(s: Slice[u8], ends: Slice[u32], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if obj>=s.len or s[obj]!=123: return s.len
+	var p=obj+1
+	while p<ends[obj]-1:
+		let v=ends[p]+1
+		if plan_schema_is(s:, p:, text: key): return v
+		p=ends[v]+1
+	return s.len
+
+fn plan_schema_nth(s: Slice[u8], ends: Slice[u32], arr, i: u32) -> u32:
+	facets no_gc, fuel
+	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return s.len
+	var p=arr+1
+	var j: u32=0
+	while p<ends[arr]-1:
+		if j==i: return p
+		if s[arr]==123: p=ends[p]+1
+		p=ends[p]+1
+		j+=1
+	return s.len
+
+fn plan_schema_count(s: Slice[u8], ends: Slice[u32], arr: u32) -> u32:
+	facets no_gc, fuel
+	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 0
+	var p=arr+1
+	var j: u32=0
+	while p<ends[arr]-1:
+		if s[arr]==123: p=ends[p]+1
+		p=ends[p]+1
+		j+=1
+	return j
+
+fn plan_schema_flag(s: Slice[u8], ends: Slice[u32], obj: u32, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let p=plan_schema_get(s:, ends:, obj:, key:)
+	return p<s.len and s[p]==116
+
+fn plan_schema_put(edit dst: Slice[u8], edit w: PlanSchemaCursor, text: Slice[u8]) -> bool:
+	facets no_gc
+	if w.error!=0: return false
+	if text.len>dst.len-w.pos:
+		w.error=1
+		return false
+	for j in 0..<text.len:
+		dst[w.pos+j]=text[j]
+	w.pos+=text.len
+	return true
+
+fn plan_schema_copy(edit dst: Slice[u8], edit w: PlanSchemaCursor, s: Slice[u8], a, b: u32) -> bool:
+	facets no_gc
+	return plan_schema_put(edit dst:, edit w:, text: s.tail(a).take(b-a))
+
+fn plan_schema_decimal(edit dst: Slice[u8], edit w: PlanSchemaCursor, n: u64) -> bool:
+	facets no_gc, fuel
+	let size=base_digits(bits: n, is_signed: false, edit dst: dst.tail_mut(w.pos))
+	if size<0:
+		w.error=1
+		return false
+	w.pos+=as_u32(size)
+	return true

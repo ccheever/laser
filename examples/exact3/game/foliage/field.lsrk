@@ -1,0 +1,4 @@
+const FL_MAX: u32=160000
+@export_abi
+pub fn fl_count(blades: u32) -> bool:
+	return blades!=0 and blades<=FL_MAX
