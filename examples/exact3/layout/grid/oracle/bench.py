@@ -60,3 +60,14 @@ def joined_benchmark(run,root,rust,abi,work):
     exe=work/'timing'
     run('rustc',root/'geometry/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
     measure(run,exe,'joined-solve')
+    lanes=(rust/'layout/grid/tests/grid_lanes.rs').read_text().split('#[test]')[0]
+    (work/'lane_fixture.rs').write_text(lanes[lanes.index('use core::pin'):])
+    exe=work/'lane_timing'
+    run('rustc',root/'lanes/oracle/joined.rs',*flags,'-o',exe,cwd=rust)
+    count=int(run(exe,'compare'))
+    assert count==1024
+    print('Mixed lane trees compared',count,flush=True)
+    Path('lanes/oracle/mixed.json').write_text(json.dumps(dict(cases=count,seeds=512,
+        budgets=[1,4294967295],compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN']),indent=2)+'\n')
+    for mode in ('lane-resume','lane-cold'):
+        measure(run,exe,mode)
