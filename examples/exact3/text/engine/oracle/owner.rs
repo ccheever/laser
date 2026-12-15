@@ -64,6 +64,8 @@ fn main() {
         for i in 1..=polls {
             let status = s.step(0, discard, width, &mut dst).unwrap();
             assert!(!s.push(0, 9).unwrap());
+            assert!(!s.append(0, &[], u32::MAX).unwrap());
+            assert!(!s.replace(0, 0, 9).unwrap());
             assert_eq!(s.last(0).unwrap(), -1);
             if i < polls {
                 assert_eq!(status, -1);

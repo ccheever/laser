@@ -45,6 +45,7 @@ pub fn test_lifecycle() -> bool:
 
 @export_abi
 pub fn test_pass() -> bool:
+	if tr_draw(geometry: true, role: 1, name: b"post.deptx", linear: false, cascades: 1, reads: true)!=0: return false
 	if tr_draw(geometry: false, role: 1, name: b"post.depth", linear: false, cascades: 1, reads: true)!=0: return false
 	if tr_draw(geometry: true, role: 1, name: b"post.depth", linear: false, cascades: 1, reads: true)!=1: return false
 	if tr_draw(geometry: true, role: 1, name: b"sun.0", linear: false, cascades: 1, reads: true)!=0: return false

@@ -127,9 +127,14 @@ fn rg_replay(data: Slice[u8]) -> bool:
 	facets fuel
 	var pos: u32=0
 	while pos<data.len:
+		if data.len-pos<24: return false
 		let op=data.read_u64_le(pos)
-		let n=as_u32(data.read_u64_le(pos+8))
-		let m=as_u32(data.read_u64_le(pos+16))
+		let inputs=data.read_u64_le(pos+8)
+		let outputs=data.read_u64_le(pos+16)
+		if inputs>96 or outputs>96: return false
+		let n=as_u32(inputs)
+		let m=as_u32(outputs)
+		if (data.len-pos-24)/8<n+m: return false
 		pos=pos+24
 		var a: FixedArray[u64,96]=fixed_new()
 		var b: FixedArray[u64,96]=fixed_new()

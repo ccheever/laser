@@ -1,0 +1,43 @@
+file	line	class	was	became	result	seconds	source
+character.lsrk	157	1	state.stage==5	false	refused	4	if state.stage==5: return s
+character.lsrk	172	1	step and s.across!=0	true	refused	4	if step and s.across!=0:
+character.lsrk	197	1	or	and	refused	4	if s.length==zero or (s.iteration>0 and not kin_makes(distance: s.length, least:, unrest:)): return s
+character.lsrk	210	1	order.len<keys.len	true	refused	4	if order.len<keys.len: return false
+contact.lsrk	4	1	and	or	refused	5	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
+contact.lsrk	4	1	not sourced and seen and not kin_has(seeds:, seed: 29)	false	refused	5	if not sourced and seen and not kin_has(seeds:, seed: 29): r.reset=1
+contact.lsrk	49	1	delta<0	false	refused	5	if delta<0: r.action=3
+contact.lsrk	117	1	not	(removed)	refused	4	"if not present: return as_u32(num_bytes(edit dst:, pos: 0, s: b""absent""))"
+definitions.lsrk	3	1	or	and	refused	5	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+definitions.lsrk	38	1	==	!=	refused	4	return tick_hi>start_hi or (tick_hi==start_hi and tick_lo>=start_lo)
+definitions.lsrk	53	1	==	!=	refused	4	if curve==as_u32(4):
+definitions.lsrk	97	1	fraction>=f64_to_f32(1.0)	true	refused	5	if fraction>=f64_to_f32(1.0):
+digest.lsrk	3	1	==	!=	refused	3	if phase==0: return KinScript(request: 1, argument: 7)
+digest.lsrk	4	1	phase==1	false	refused	3	if phase==1: return KinScript(request: 2, argument: 600)
+digest.lsrk	14	1	digit<10	false	refused	3	if digit<10: dst[i+2]=as_u8(48+digit)
+digest.lsrk	14	1	digit<10	true	refused	3	if digit<10: dst[i+2]=as_u8(48+digit)
+digest_wasm.lsrk	5	3	2	1	refused	3	let done=kin_script(phase: 2, script:, world:)
+digest_wasm.lsrk	5	3	2	3	SURVIVED	3	let done=kin_script(phase: 2, script:, world:)
+example.lsrk	10	1	i>=64000	false	refused	3	if i>=64000:
+example.lsrk	10	1	i>=64000	true	refused	4	if i>=64000:
+example.lsrk	36	1	prev.action==0	true	refused	4	if prev.action==0:
+example.lsrk	48	1	r.batch==30	true	refused	4	if r.batch==30: r.action=4
+lib.lsrk	5	1	outside	true	refused	4	if outside: return 0
+lib.lsrk	71	1	!=	==	refused	3	if (flags&8)!=0: r.seen=saved.seen
+lib.lsrk	77	1	counter==0	true	refused	3	if counter==0: r.looked+=delta
+lib.lsrk	79	1	==	!=	refused	4	if counter==2: r.pairs+=delta
+mover.lsrk	80	1	grounded and not (product and at.s.x*at.s.y*at.s.z==zero)	false	refused	3	if grounded and not (product and at.s.x*at.s.y*at.s.z==zero):
+mover.lsrk	144	1	<	<=	SURVIVED	3	if found and distance<travel: travel=distance
+mover.lsrk	154	1	distance>zero	true	refused	3	if distance>zero: direction=gm_v3_scale(a: motion, k: one/distance)
+mover.lsrk	181	1	>	>=	refused	3	if entity>second: return 1
+refusal.lsrk	6	1	not present	true	refused	3	if not present: return 321
+refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	true	refused	3	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320
+refusal.lsrk	13	1	not	(removed)	refused	3	if not gm_finite3(motion): return 322
+refusal.lsrk	24	1	or	and	refused	3	if seed or raw.len<12 or args.len<12 or code<320 or code>325:
+touching.lsrk	29	1	and	or	refused	4	if n>most and not early: return n
+touching.lsrk	61	1	not kin_less(pairs:, a: p, b: child)	false	refused	3	if not kin_less(pairs:, a: p, b: child): return true
+touching.lsrk	77	1	<	<=	refused	0	for k in 0..<n:
+touching.lsrk	88	1	==	!=	refused	4	if owners.at(i)==owner:
+walk.lsrk	17	1	not	(removed)	refused	5	if not gm_v3_eq(a: r.vector, b: gm_v3_zero()):
+walk.lsrk	24	1	s.stage==2 or s.stage==3	true	refused	4	if s.stage==2 or s.stage==3: r.position=answer
+walk.lsrk	120	1	<=	<	refused	5	if not found or not (any or (point-s.base<=c.step+c.skin and point<=s.foot)): return r
+walk.lsrk	182	1	i%50<25	false	refused	5	if i%50<25: return GMV3(x: speed, y: fall, z: side)

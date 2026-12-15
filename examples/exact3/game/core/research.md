@@ -385,3 +385,22 @@ page callback. The actual byte path calls the existing K digest. The
 new recorder covers 194 actions, including the rehash fault at both
 content sizes, and 16 rejected mutations. See [World](world/NOTES.md)
 for the distinction between supplied callback results and byte hashing.
+
+[observed] At 72514729b the 106-source production join passed with
+RUST_TREE unset. Native and freestanding Wasm each approved 4,087 of
+7,630 Lean sites, leaving 3,543 residual. This measurement predates
+the resource restore work. The 54 automatic edits of hash_plan.lsrk
+included one equivalent survivor, explained in the [World
+list](world/mutation-survivors.tsv). The automatic tool cannot by
+itself distinguish a compiler rejection from a behavioral failure.
+
+[observed] Resource checkpoint traces cover five original cases and
+one seed. The 33 captures and 35 restore lists agree on all three K
+test arms and Wasm, including all 42 deferred references. Four tests
+passed and 19 targeted mutations failed. The new adapter supplies
+identity tokens only while both owners are pinned. K compacts a loan
+of five words per resource into ordered writes of four words per changed
+slot. The temporary host Vec adds an allocation on nonempty worlds.
+K chooses the writes, marks and digest options. Rust still owns type
+erasure, the Rc lifetimes and invoking destructors. Integration of this
+version needs a new check.

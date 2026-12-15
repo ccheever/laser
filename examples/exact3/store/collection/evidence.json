@@ -1,6 +1,7 @@
 {
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -15,14 +16,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2120,
-          "residual": 1961,
-          "functions": 363
+          "approved": 2270,
+          "residual": 2196,
+          "functions": 380
         },
         "wasm32": {
-          "approved": 2120,
-          "residual": 1961,
-          "functions": 363
+          "approved": 2270,
+          "residual": 2196,
+          "functions": 380
         },
         "spans_native": {
           "approved": 34,
@@ -73,7 +74,9 @@
         "$LASER test $S/mutants136.lsrk --target=native64",
         "$LASER test $S/mutants144.lsrk --target=native64",
         "$LASER test $S/mutants152.lsrk --target=native64",
-        "$LASER test $S/mutants160.lsrk --target=native64"
+        "$LASER test $S/mutants160.lsrk --target=native64",
+        "$LASER test $S/mutants168.lsrk --target=native64",
+        "$LASER test $S/mutants176.lsrk --target=native64"
       ],
       "by_case": {
         "delivery": 112,
@@ -94,6 +97,9 @@
         "projection_read": 24,
         "recover": 44,
         "admit": 6,
+        "primary_range": 24,
+        "identity": 16,
+        "stage": 32,
         "probe_row": 75,
         "probe_drive": 5,
         "probe_counts": 12,
@@ -128,13 +134,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 50,
+      "three_arm_tests": 53,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 49,
-      "vectors": 3458,
-      "sha256": "18417c65141731c77e300293ec0739758ffa4145a1b2e05950735fee71dc6dc6",
-      "mutations": 173
+      "wasm_tests": 52,
+      "vectors": 3530,
+      "sha256": "1329aae4349745747ec606712e8be975655d3a9f51bda1e77813289f3fd95400",
+      "mutations": 191
     },
     "3": {
       "commands": [

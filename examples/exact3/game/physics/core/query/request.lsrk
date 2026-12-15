@@ -1,6 +1,3 @@
-pub fn pc_query_filter_all() -> PcQueryFilter:
-	return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)
-
 fn pc_query_vertex(v: GMV3, planar: bool) -> PcPoint:
 	var p=pc_point_from(v)
 	if planar: p.z=0.0
@@ -158,3 +155,33 @@ pub fn pc_retain(keys: Slice[u64], distance: u32, collider: u64, budget: u32) ->
 	var count=n
 	if n!=budget: count=n+%1
 	return (as_u64(lo)<<32)|as_u64(count)
+
+// The shape completion precedes validation of the sweep delta. A rejected
+// shape leaves its original StepError in the caller's result slot.
+pub fn pc_request_space(q: PcQuery, words: u32) -> u32:
+	if pc_query_shape(q)!=0xffffffff: return words
+	if q.kind==4: return 245
+	return 30
+
+pub fn pc_request_finish(q: PcQuery, planar, failed: bool, shape: Slice[u64], edit dst: Slice[u64]) -> PcRequest:
+	if failed:
+		let z=gm_v3_zero()
+		return PcRequest(status: 8, near: false, delta: pc_point_zero(), length: 0.0, distance: 0.0, lo: z, hi: z, words: 0)
+	return pc_request_new(kind: q.kind, a: q.a, b: q.b, distance: q.max_distance, planar:, shape:, edit dst:)
+
+// Index n denotes the pending hit. Return an ordered read plan over
+// the old records and that last slot. No loans survive a publication.
+@export_abi
+pub fn pc_hit_order(keys: Slice[u64], distance: u32, collider: u64, budget: u32, edit order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let plan=pc_retain(keys:, distance:, collider:, budget:)
+	let pos=as_u32(plan>>32)
+	let count=as_u32(plan)
+	let n=keys.len/2
+	if order.len<count: return 0xffffffffffffffff
+	for i in 0..<count:
+		if i<pos: order[i]=i
+		else:
+			if i==pos: order[i]=n
+			else: order[i]=i-1
+	return plan

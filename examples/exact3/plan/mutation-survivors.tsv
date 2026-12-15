@@ -1,3 +1,9 @@
 file	line	was	became	reason
 envelopes/fields.lsrk	148	text.len==0 and text.lent and text.offset<=data.len	false	The generic path validates this empty in-bounds loan and emits the same four zero bytes. Both paths restore the whole list on any short write.
 envelopes/fields.lsrk	166	not plan_sticky_failed(r)	true	The second key failed to read a u32. The additional count retries a u32 at the same position with the same available bytes. Both attempts produce the same truncation, no advance and an empty span at texts.len. A sticky cursor retains the first error.
+envelopes/generate.lsrk	15	n<=0	n<0	plan_schema_read returns a negative error or the size of one JSON value. Stripping prose only removes object members. Even an empty object retains both braces, so zero cannot reach this comparison.
+debug.lsrk	5	0	1	The first boundary is 1. The only caller handles U+0000 via the short escape before searching. For every code it passes, the number of boundaries at or below the code is at least one.
+debug.lsrk	8	2	3	For lo < hi either pivot lies in [lo, hi). The comparison preserves the same upper bound on the sorted table, and either update strictly shrinks the interval. Only the search path changes.
+envelopes/json.lsrk	105	false	true	The u32 decimal input is zero-extended to u64. Its sign bit is zero, so base_digits emits identical unsigned digits even with is_signed set.
+envelopes/json.lsrk	106	false	true	The changed return is unreachable. Every u32 takes one to ten decimal digits and the fixed output has 24 bytes. base_digits fails only for insufficient space.
+envelopes/json.lsrk	106	size<0	false	The size is always positive. The only error from base_digits is a short output, impossible with a 24-byte buffer and the zero-extended u32 input.

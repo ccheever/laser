@@ -1,4 +1,4 @@
-"""Install four forwarding modules into a private copy. Keep all test bytes."""
+"""Install forwarding modules into a private copy. Keep all test bytes."""
 from pathlib import Path
 import json, os, re, shutil, subprocess, sys
 sys.dont_write_bytecode = True
@@ -23,9 +23,12 @@ for name,marker in [("identity",None),("error","#[cfg(test)]"),("warning_rank","
     f.write_text(contents+"\n"+tests)
     assert f.read_text().endswith(tests)
 
+sys.path.insert(0,str(adapter.parents[1]/'tags/oracle/adapter'))
+from install import install
+install(lower)
 ffi=work/"libcl_ffi.rlib"
 subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","cl_ffi",
-                work/"abi/lower.rs","-O","-L",work,"-l","static=lower","-o",ffi],
+                work/"combined_abi/combined.rs","-O","-L",work,"-l","static=combined","-o",ffi],
                cwd=overlay,check=True)
 flags=f"-L dependency={work} --extern cl_ffi={ffi}"
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS="2")
@@ -46,9 +49,11 @@ def suite(name, args):
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*results)]
     print(name,passed,"passed,",ignored,"ignored",flush=True)
     reached=trace.read_text() if trace.exists() else None
-    if name in ("dependent","integrated") and not reached:
-        sys.exit(f"{name} did not reach K style lookup")
-    return dict(command=" ".join(cmd),passed=passed,failed=failed,ignored=ignored,observed=reached)
+    markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
+    print("K calls",markers,flush=True)
+    if name in ("dependent","integrated") and not {"tag","attr","valued","rows","roles"}.issubset(markers):
+        sys.exit(f"{name} did not reach K tag functions")
+    return dict(command=" ".join(cmd),passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
@@ -61,4 +66,9 @@ if checks["dependent"]:
         checks["sessions"]["ORIGIN_MODEL_SEED"]=env["ORIGIN_MODEL_SEED"]
 if not all(checks.values()):
     sys.exit(1)
+# Keep the additional runtime check out of both stock test counts.
+with (lower/"lib.rs").open("a") as lib:
+    lib.write("\n"+(adapter.parents[1]/"tags/oracle/adapter/probe.rs").read_text())
+checks["probe"]=suite("probe",["contract-lower","--lib","lower_adapter_spelling_probe"])
+assert checks["probe"] and "spelling" in checks["probe"]["tag_traces"]
 (work/"integration.json").write_text(json.dumps(checks))

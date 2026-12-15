@@ -1,0 +1,43 @@
+fn audit_report_edges() -> bool:
+	var box: FixedArray[u32, 4]=fixed_new()
+	if idp_rect(l: 4.0, t: 1.0, r: 5.0, b: 2.0, width: 4, height: 3, edit rect: box.as_mut_slice())!=1: return false
+	if idp_rect(l: 1.0, t: 3.0, r: 2.0, b: 4.0, width: 4, height: 3, edit rect: box.as_mut_slice())!=1: return false
+	if idp_rect(l: 1.0, t: 1.0, r: 2.0, b: 2.0, width: 4, height: 3, edit rect: box.as_mut_slice())!=2: return false
+	if box.at(1)!=1 or box.at(3)!=1: return false
+	let s=IdpAudit(request: 1, index: 0, found: 0, extent: 0)
+	let scan=idp_audit(state: s, seen: 1, rejected: 0, matched: true, extent: 2)
+	return scan.request==2 and scan.index==0 and scan.extent==2
+
+fn audit_payload() -> bool:
+	if idp_result(code: 0, producer_size: 7).length!=0: return false
+	let s=IdpSize(status: 3, expected: 24, packed: 24)
+	let e=idp_size_error(size: s, width: 2, height: 3, stride: 8, actual: 23)
+	return e.tag==12 and e.a==24 and e.b==23
+
+fn audit_shared_edge() -> bool:
+	let a=IdpScreen(x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let b=IdpScreen(x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let c=IdpScreen(x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let mask=IdpMask(w: 0, h: 0, cutoff: 0)
+	var z: FixedArray[f32, 1]=fixed_new()
+	var rgba: FixedArray[u8, 4]=fixed_new()
+	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 5, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
+	if rgba.at(0)!=5: return false
+	if not idp_triangle(a: b, b: c, c: a, width: 1, height: 1, pixel: 6, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
+	if rgba.at(0)!=6: return false
+	if not idp_triangle(a: c, b: a, c: b, width: 1, height: 1, pixel: 7, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
+	return rgba.at(0)==7
+
+fn audit_scene() -> bool:
+	if idp_scene_dimensions(width: 1, height: 2).tag!=0: return false
+	if idp_scene_dimensions(width: 0, height: 2).tag!=11: return false
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u32, 4]=fixed_new()
+	ids[0]=7
+	rows[0]=7
+	rows[3]=9
+	let key=b"\x00\x00\x00\x00\x01\x00\x00\x00\x02"
+	let n=idp_target(ids: ids.as_slice(), rows: rows.as_slice(), keys: key, kind: 0, a: 1, b: 3, key: b"", edit slots: slots.as_mut_slice())
+	if n!=0: return false
+	return idp_target(ids: ids.as_slice(), rows: rows.as_slice(), keys: key, kind: 0, a: 1, b: 2, key: b"", edit slots: slots.as_mut_slice())==1

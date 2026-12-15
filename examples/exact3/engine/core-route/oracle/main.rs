@@ -6,9 +6,11 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|v| format!("{v:02x}")).collect()
 }
 fn main() {
+    assert_eq!(wire::width(u32::MAX as usize), Ok(u32::MAX));
+    assert_eq!(wire::width(u32::MAX as usize + 1), Err(wire::LIMIT));
     let b = fixture::fixture();
     let p = b.plan();
-    let wire = wire::Wire::plan(p);
+    let wire = wire::Wire::plan(p).unwrap();
     println!(
         "plan {}",
         hex(&wire

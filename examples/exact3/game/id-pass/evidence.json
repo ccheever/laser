@@ -1,9 +1,11 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
       "exit": 0
@@ -161,6 +163,9 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "7d5e38f002d93389a3411502009a2464760d7e9c4a6b0713183b125b37d73bc9",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
     "lean_approved_sites": 415,
     "lean_total_sites": 815,
@@ -175,8 +180,14 @@
   },
   "reference_passed": 8,
   "vectors": 133,
+  "private_cases": [
+    "audit_report_edges",
+    "audit_payload",
+    "audit_shared_edge",
+    "audit_scene"
+  ],
   "replay_audit": {
-    "declarations": 248,
+    "declarations": 256,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -187,8 +198,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 133,
-  "wasm_passed": 133,
+  "three_arm_passed": 137,
+  "wasm_passed": 137,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -213,7 +224,7 @@
     [
       "z>=depth.at(at)",
       "z<=depth.at(at)",
-      4
+      5
     ],
     [
       "<mask.cutoff",

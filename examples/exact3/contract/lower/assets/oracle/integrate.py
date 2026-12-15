@@ -1,0 +1,51 @@
+"""Build generated FFI as a sibling rlib so lower keeps forbid(unsafe_code)."""
+from pathlib import Path
+import os, re, shutil
+
+def stage(tree,work,oracle):
+    copy=work/'workspace'
+    if not copy.exists():
+        shutil.copytree(tree,copy,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    package=copy/'contract/lower'
+    shutil.rmtree(package)
+    shutil.copytree(tree/'contract/lower',package)
+    ffi=copy/'asset-ffi'
+    ffi.mkdir(exist_ok=True)
+    (ffi/'Cargo.toml').write_text('[package]\nname="asset-ffi"\nversion="0.0.1"\nedition="2024"\n[lib]\npath="lib.rs"\n')
+    shutil.copy(work/'abi/assets.rs',ffi/'lib.rs')
+    (ffi/'build.rs').write_text('''fn main(){
+        println!("cargo:rustc-link-search=native={}",std::env::var("ASSET_LIB").unwrap());
+        println!("cargo:rustc-link-lib=static=assets");
+        println!("cargo:rerun-if-changed={}/libassets.a",std::env::var("ASSET_LIB").unwrap());
+    }''')
+    os.environ['ASSET_LIB']=str(work)
+    with (package/'Cargo.toml').open('a') as f:
+        f.write('\n[dependencies.asset-ffi]\npath="../../asset-ffi"\n')
+    lock=(tree/'Cargo.lock').read_text()
+    pos=lock.index('dependencies = [',lock.index('name = "contract-lower"'))+len('dependencies = [')
+    lock=lock[:pos]+'\n "asset-ffi",'+lock[pos:]
+    (copy/'Cargo.lock').write_text(lock+'\n[[package]]\nname = "asset-ffi"\nversion = "0.0.1"\n')
+    for shim in sorted((oracle/'adapter').glob('*.rs')):
+        key=shim.stem
+        path=package/'src'/('icons/confined.rs' if key=='confined' else shim.name)
+        original=path.read_text()
+        marker={'font_axes':'/// The `wght`','confined':'/// The bytes of','icon_svg':'/// The fix for a property',
+                'sounds':'impl Lowerer','icons':'impl Resolved'}.get(key)
+        before=original[:original.index(marker)] if marker else ''
+        match=re.search(r'#\[cfg\((?:all\()?test[^\n]*\]\n(?:pub\(crate\) )?mod tests',original)
+        after=original[match.start():] if match else ''
+        path.write_text(before+shim.read_text()+'\n'+after)
+        assert path.read_text().endswith(after)
+    return copy
+
+def integrate(tree,work,oracle,run):
+    copy=stage(tree,work,oracle)
+    results={}
+    for package in ['contract-lower','exact-explore-engine']:
+        cmd=['cargo','test','--offline','--locked','-p',package]
+        log=run(*cmd,cwd=copy,log=package)
+        totals=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
+        assert totals and sum(int(n) for n,_ in totals)>0
+        results[package]=dict(command=' '.join(cmd),passed=sum(int(n) for n,_ in totals),ignored=sum(int(n) for _,n in totals))
+        print(results[package],flush=True)
+    return results

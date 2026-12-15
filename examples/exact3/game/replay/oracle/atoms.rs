@@ -79,3 +79,41 @@ fn variants(c: &Capsule) {
         }
     }
 }
+
+fn directories(c: &Capsule) {
+    use exact_game_data::{Reader, Shape, Writer, shared_sort_by};
+    let data = &c.header().input_shapes;
+    let mut r = Reader::new(data);
+    let printed = data[0] == 128;
+    if printed { r.u8().unwrap(); }
+    let mut wire=Writer::new();
+    Shape::decode(&mut r).unwrap().encode(&mut wire);
+    let mut ids=Vec::new();
+    let mut keys=Vec::new();
+    while !r.is_empty() {
+        let id = r.u64().unwrap();
+        ids.push(id);
+        for _ in 0..r.count().unwrap() {
+            let tag=r.u32().unwrap();
+            let fingerprint=if printed { r.u64().unwrap() } else { 0 };
+            r.str().unwrap();
+            keys.push((id,tag,fingerprint));
+        }
+    }
+    let mut w=Writer::new();
+    w.bytes(wire.as_bytes());
+    w.len(ids.len());
+    for id in ids {w.u64(id);}
+    vector("enumdir",w.as_bytes());
+    for n in 0..=keys.len() {
+        let mut v=keys[..n].to_vec();
+        v.reverse();
+        let mut order=(0..n).collect::<Vec<_>>();
+        shared_sort_by(&mut order,|&a,&b| (v[a].0,v[a].1).cmp(&(v[b].0,v[b].1)));
+        let mut w=Writer::new();
+        w.len(n);
+        for (id,tag,fp) in v {w.u64(id);w.u32(tag);w.u64(fp);}
+        for index in order {w.u32(index as u32);}
+        vector("named",w.as_bytes());
+    }
+}

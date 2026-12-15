@@ -30,10 +30,19 @@ def overlay(run, rust, root, work):
     constants=run("./constants")
     placeholder=types/"src/placeholder.rs"
     placeholder.write_text(run("./constants","empty")+(adapter/"placeholder.rs").read_text())
+    records=types/"src/records.rs"
+    source=records.read_text()
+    record_tests=source[source.index("#[cfg(test)]\nmod tests"):]
+    counts=source[source.index("#[cfg(test)]"):source.index("/// Lazily built")]
+    modes=source[source.index("#[derive(Clone, Copy)]\npub(crate) enum Fields"):source.index("pub(crate) fn infer_fields")]
+    records.write_text("//! Record field, constructor and update queries.\n"+
+                       run("./constants","records")+counts+modes+
+                       (adapter/"records.rs").read_text()+"\n"+record_tests)
+    assert records.read_text().endswith(record_tests)
     url.write_text(public_types+constants+(adapter/"admit.rs").read_text()+
                    (adapter/"url.rs").read_text()+tests)
     assert url.read_text().endswith(tests)
-    for f in ["frame.rs","frames.rs","sink.rs","surface_arguments.rs","literals.rs","shadows.rs","shadow_wire.rs","string_wire.rs","ph_wire.rs"]:
+    for f in ["frame.rs","frames.rs","sink.rs","surface_arguments.rs","literals.rs","shadows.rs","shadow_wire.rs","string_wire.rs","ph_wire.rs","rec_wire.rs"]:
         shutil.copy(adapter/f,types/"src"/f)
     strings=types/"src/strings.rs"
     source=strings.read_text()

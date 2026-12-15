@@ -217,3 +217,68 @@ pub fn test_fs_error_buffer() -> bool:
 	var ticks: FixedArray[u64,1]=fixed_new()
 	if fs_window_empty(ticks.as_slice()) or not fs_window_empty(ticks.as_slice().take(0)): return false
 	return fs_reason_case(code: 9,expected: 0,found: 0,detail: b"closed",msg: b"carry send refused: closed")
+
+pub fn test_fs_default_and_quota() -> bool:
+	let b=fs_budget_default()
+	if b.branches!=16 or b.horizon!=90 or b.bytes!=2097152 or b.samples!=8192 or b.pages!=100000: return false
+	if fs_share(n: 9,count: 0,index: 0)!=0 or fs_share(n: 9,count: 2,index: 2)!=0: return false
+	let p=fs_plan(candidates: 0xffffffff,limit: 2,horizon: 0xffffffff,threads: 0xffffffffffffffff)
+	return p.branches==2 and p.truncated==1 and p.ticks==4294967296 and p.workers==2
+
+pub fn test_fs_capture_refusals() -> bool:
+	var ticks: FixedArray[u64,1]=fixed_new()
+	ticks[0]=7
+	if fs_capture(edit ticks: ticks.as_mut_slice(),count: 1,capacity: 0,tick: 3)!=0xffffffff: return false
+	if fs_capture(edit ticks: ticks.as_mut_slice(),count: 2,capacity: 3,tick: 4)!=0xffffffff: return false
+	if fs_capture(edit ticks: ticks.as_mut_slice(),count: 1,capacity: 3,tick: 4)!=0xffffffff: return false
+	var dest: FixedArray[u8,64]=fixed_new()
+	return ticks[0]==7 and fs_reason(code: 0,expected: 0,found: 0,detail: b"",edit dst: dest.as_mut_slice())==GD_NONE
+
+pub fn test_fs_plan_edges() -> bool:
+	let a=fs_plan(candidates: 2,limit: 3,horizon: 0,threads: 0)
+	if a.truncated!=0 or a.branches!=2 or a.workers!=1: return false
+	if fs_plan(candidates: 0,limit: 1,horizon: 0,threads: 0).workers!=0: return false
+	if fs_diverges(seen: true,a: 0,b: 1) or fs_diverges(seen: false,a: 1,b: 1): return false
+	if fs_charge(prior: 0xfffffffffffffffe,before: 4,now: 5)!=0xffffffffffffffff: return false
+	return fs_charge(prior: 0xfffffffffffffffe,before: 4,now: 6)==0xffffffffffffffff
+
+pub fn test_fs_order_edges() -> bool:
+	var keys: FixedArray[u64,3]=fixed_new()
+	var ticks: FixedArray[u64,3]=fixed_new()
+	if fs_remember(key: 2,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 0)!=1: return false
+	if fs_remember(key: 1,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 1)!=2: return false
+	if fs_remember(key: 3,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 2)!=3: return false
+	if keys[0]!=1 or keys[1]!=2 or keys[2]!=3: return false
+	if fs_remember(key: 4,tick: 1,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 3)!=0xffffffff: return false
+	if fs_remember(key: 1,tick: 2,edit keys: keys.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 4)!=0xffffffff: return false
+	var tiny: FixedArray[u64,1]=fixed_new()
+	if fs_remember(key: 8,tick: 3,edit keys: keys.as_mut_slice(),edit ticks: tiny.as_mut_slice(),count: 1)!=0xffffffff: return false
+	if fs_remember(key: 8,tick: 3,edit keys: tiny.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 1)!=0xffffffff: return false
+	var used: FixedArray[u8,1]=fixed_new()
+	return fs_match(key: 2,keys: keys.as_slice(),edit used: used.as_mut_slice())==0xffffffff
+
+pub fn test_fs_resume_edges() -> bool:
+	var state: FixedArray[u64,10]=fixed_new()
+	var short: FixedArray[u64,9]=fixed_new()
+	var offsets: FixedArray[u32,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	offsets[0]=1
+	let a=offsets.as_slice()
+	let b=order.as_slice()
+	if fs_resume(edit state: short.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b.take(0),now: 0,ok: true)!=0: return false
+	state[6]=2
+	state[7]=1
+	state[8]=1
+	state[0]=4
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=4: return false
+	state[0]=4294967297
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	state[0]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=2: return false
+	state[0]=1
+	state[2]=1
+	if fs_resume(edit state: state.as_mut_slice(),offsets: a,order: b,now: 0,ok: true)!=0: return false
+	if fs_due(offsets: a,order: b,start: 2,step: 1)!=0xffffffff: return false
+	if fs_due(offsets: a,order: a,start: 0,step: 1)!=0xffffffff: return false
+	return fs_due(offsets: a,order: b.take(0),start: 0,step: 1)==0xffffffff

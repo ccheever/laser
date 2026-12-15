@@ -1,5 +1,4 @@
 file	line	change	reason
-mesh.lsrk	4	>= to >	The rounding path at one returns 255 exactly.
 solids.lsrk	47	true to false	mg_arch returns a discarded sentinel after writing the entire suffix.
 solids.lsrk	83	true to false	Both mg_cap callers discard the return after emission.
 solids.lsrk	108	true to false	mg_cylinder's caller checks its cursor, never its return.
