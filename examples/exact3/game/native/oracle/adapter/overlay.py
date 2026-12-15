@@ -126,3 +126,6 @@ def install(src):
             2=>{let $app=$both.wgpu.as_mut().unwrap(); $given},
             _=>{}
         }''')
+    body('shelf.rs','    let mut content', '/// A host that hands',P('oracle/adapter/shelf.rs').read_text())
+    body('shelf.rs','        for p in rows.chunks_exact_mut', '        exact_game_2d::write_rows','        gn::gn_premultiply(&mut rows).unwrap();')
+    body('held.rs','fn line(words:', 'const KEPT:',P('oracle/adapter/script.rs').read_text())

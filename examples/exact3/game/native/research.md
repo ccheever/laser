@@ -71,3 +71,44 @@ may narrow to zero or infinity. Presence flags are separate from payloads.
 The first 86 comparisons use Command::parse and the grouped target cases
 in tests/hostless.rs. Rust still owns the argument iterator, PathBuf
 carriers and message formatting. Only the native overlay runs the games.
+
+## Pointer, displays and world
+
+The pointer oracle exercises the Cursor and Side interface without an
+actual window. It includes the four-event word test with 4,096 sequences.
+K requests locking, confinement and visibility, decides who receives
+motion, and preserves the wheel scale until the application consumes it.
+The Rust carrier holds the grab, releases it in Drop and runs winit.
+
+The world oracle compiles turn and observe over a scripted display
+and session. This permits combinations of loss, readiness, acquisition,
+debt, rest, clock and coverage independently. It cannot prove the
+lifetimes, wakeups or command fences in a live session. K now requests
+follow, readiness, simulation, service, upload, draw and rest. The
+carrier translates time and retains the Turn. Recovery returns 4 both
+on a terminal refusal and when a mutant increments 3. That boundary
+change was equivalent. An earlier stop after two retries is observable.
+The display oracle includes separate actual functions for texture
+matching, admission fallback, display need and Vulkan renewal time.
+
+## Names, assets and scripts
+
+Vendored game/durable/name.lsrk validates filenames before the base 005
+hex codec. The reload decoder allows mixed case. The directory decoder
+rejects aliases. The shelf tests use the original debug path lookup and
+pixel transform and the data writer for the argument envelope. The
+sequence tests use injected responses. A Game's typed args, the session
+and the origin callback remain Rust. Host I/O returns complete buffers.
+
+The game/input control vocabulary is copied unchanged. The parser uses
+base 005 text, fields, number and codec, retaining the previous tick
+until an entire line passes. It preserves an arbitrary key's spelling by
+span, rounds positive sizes by extracting the binary significand and
+accepts a plus before a single hex digit as from_str_radix does. Four
+script literals come from tests/hostless.rs. The recording isolates the
+original enum parser and repeats against the linked crate. The driver
+performs str::lines, reconstructs public events and formats failures.
+The first Rust isolation scaffold missed Copy on Phase (E0508). Matching
+the source derive fixed it. In an early link probe, indexing libraries by
+name dropped distinct versions of objc2 and rustc reported E0463. Passing
+all Cargo artifact directories fixed the probe.

@@ -111,11 +111,40 @@ def replay(line):
         yield f'let start=gn_choice(bundle: {row[0]}, attempted: false, success: false)'
         yield f'if (start==1)!={row[2]}: return false'
         yield f'return (gn_choice(bundle: {row[0]}, attempted: {row[2]}, success: {row[1]})==2)=={row[3]}'
+    elif op=='record':
+        yield 'var buf: FixedArray[u8, 24]=fixed_new()'
+        yield f'return gn_record_path(digest: {row[0]}, edit dst: buf.as_mut_slice()) and buf.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='origin':
+        n=len(row[3])//2
+        yield f'var buf: FixedArray[u8, {n}]=fixed_new()'
+        q=f'gn_shelf_origin(id: {row[0]}, facts: {literal(row[1])}, args: {literal(row[2])}, edit dst: buf.as_mut_slice()'
+        yield f'if {q}.take_mut({n-1}))!={n} or buf[0]!=0: return false'
+        yield f'return {q})=={n} and buf.as_slice().eq_at(0,{literal(row[3])})'
+    elif op=='premul':
+        yield 'var buf: FixedArray[u8, 10]=fixed_new()'
+        yield f'let input={literal(row[0])}'
+        yield 'for i in 0..<10: buf[i]=input[i]'
+        yield 'let _=gn_premultiply(edit rows: buf.as_mut_slice())'
+        yield f'return buf.as_slice().eq_at(0,{literal(row[1])})'
+    elif op=='asset':
+        n=len(row[2])//2
+        yield 'var buf: FixedArray[u32, 2]=fixed_new()'
+        yield f'let paths={literal(row[0])}'
+        yield f'let found=gn_source_file(paths:, refusal: {literal(row[1])}, edit span: buf.as_mut_slice())'
+        if n: yield f'return found and buf[1]==buf[0]+{n} and paths.eq_at(buf[0],{literal(row[2])})'
+        else: yield 'return not found'
+    elif op=='script':
+        yield 'var s: FixedArray[u64, 4]=fixed_new()'
+        yield 'var data: FixedArray[u8, 64]=fixed_new()'
+        yield f's[0]={row[0]}'
+        yield f'if gn_script(line: {literal(row[1])}, edit state: s.as_mut_slice(), edit data: data.as_mut_slice())!={row[2]}: return false'
+        if row[-1]!='-': yield f'if not data.as_slice().eq_at(0,{literal(row[-1])}): return false'
+        yield 'return '+' and '.join(f's[{i}]=={v}' for i,v in enumerate(row[3:7]))
     else:
         raise ValueError(op)
 
 def joined(files):
-    deps={'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    deps={'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
     names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
     return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
 

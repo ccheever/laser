@@ -106,3 +106,30 @@ def display(src):
         .replace('// RECOVER',span(d,'    fn recover(&mut self)', '\n}'))
         .replace('// RENEW',span(v,'    fn renewal_due(', '    fn renew('))
         .replace('// DONE',span(d,'let done = |committed','while Instant::now()').replace('&D|','&bool|')))
+
+def shelf(src):
+    s=(src/'shelf.rs').read_text()
+    codec=(src.parents[1]/'data/src/codec.rs').read_text()
+    writer=span(codec,'#[derive(Clone, Debug, Default)]\npub struct Writer','    pub fn clear(')+'}\n'
+    return ('use std::path::Path;\n'+writer+span(s,'fn named(', '/// A host')+
+            'fn transform(rows:&mut [u8]){'+span(s,'for p in rows.chunks_exact_mut','        exact_game_2d::write_rows')+'}\n'+
+            Path('oracle/shelf.rs').read_text())
+
+def script(src,linked=False):
+    held=(src/'held.rs').read_text()
+    code='use exact_game_native::{held::{Line,script},Event}; use exact_game_session::Pad;\n'
+    if not linked:
+        controls=(src.parents[1]/'input/src/control.rs').read_text()
+        code=span(controls,'macro_rules! named_enum', '        /// A digital binding source').replace(', exact_game_core::Data','')+'    };\n}\n'
+        code+=span(controls,'controls! {','\n}')+'\n}\n'
+        code+='''use GamepadAxis as Axis;use GamepadButton as PadButton;
+#[derive(Clone, Debug, PartialEq)]pub struct Player(u8);
+#[derive(Clone, Copy, Debug, PartialEq)]pub enum Phase{Down,Move,Up,Cancel}
+#[derive(Clone, Debug, PartialEq)]pub enum Pad{Joined(Player),Left,Button(GamepadButton,bool),Axis(GamepadAxis,f32)}
+#[derive(Clone, Debug, PartialEq)]pub enum Event{Key(String,bool),Button(PointerButton,bool),Pointer([f64;2],Phase),PointerLock(bool),Motion([f64;2]),Wheel([f64;2]),Size([u32;2],f64),Focus(bool),Pad(u32,Pad)}
+'''+span(held,'#[derive(Clone, Debug, PartialEq)]\npub enum Line','const KEPT:')
+    import re
+    tests=(src.parent/'tests/hostless.rs').read_text()
+    inputs=re.findall(r'held::script\(("(?:[^"\\]|\\.)*")\)',tests)
+    assert len(inputs)>=4
+    return code+Path('oracle/script.rs').read_text().replace('// HOSTLESS',','.join(inputs)+',')

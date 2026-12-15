@@ -1,6 +1,6 @@
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
-from reference import command_stress,metrics,display,turn,pointer,names,command,writer,codecs,pacing
+from reference import command_stress,metrics,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
 from replay import program,joined
 
 env=os.environ
@@ -61,6 +61,8 @@ if 'record' in sys.argv:
     print(vectors('pointer',pointer(rust)))
     print(vectors('turn',turn(rust)))
     print(vectors('display',display(rust)))
+    print(vectors('shelf',shelf(rust)))
+    print(vectors('script',script(rust)))
     print(vectors('metrics',metrics(rust)))
     print(vectors('codecs',codecs(rust)))
     sys.exit()
@@ -103,7 +105,7 @@ if 'integrate' in sys.argv:
         assert proof[key]==saved[key],key
     proof=saved
 else:
-    counts={'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    counts={'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
@@ -124,7 +126,9 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
-     ('display','tries>=3','tries>3'),
+ ('script','s[0]<state[0]','s[0]<=state[0]'),
+ ('shelf','end-start>17','end-start>18'),
+     ('display','tries>=3','tries>=2'),
      ('turn','streak>=4','streak>4'),
      ('pointer','scale*16.0','scale*15.0'),
      ('names','xdg[0]==47','xdg[0]!=47'),
@@ -142,6 +146,7 @@ else:
      ('metrics','if x<half','if x<=half'),
     ]
     for i,(name,old,new) in enumerate(mutations):
+        print('mutating',name,old,flush=True)
         bad=work/f'mutant{i}.lsrk'
         src=program([name])
         assert old in src
@@ -159,7 +164,9 @@ if 'isolated' not in sys.argv:
     libs=[P(file) for a in artifacts if a.get('reason')=='compiler-artifact' for file in a['filenames'] if file.endswith(('.rlib','.dylib','.so'))]
     reference=next(f for f in libs if f.name.startswith('libexact_game_native'))
     options=['--extern','exact_game_native='+str(reference)]+['-Ldependency='+str(d) for d in sorted(set(f.parent for f in libs))]
-    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command)]}
+    session=next(f for f in libs if f.name.startswith('libexact_game_session'))
+    options+=['--extern','exact_game_session='+str(session)]
+    linked={name:vectors(name,func(rust,linked=True),options) for name,func in [('metrics',metrics),('codecs',codecs),('command',command),('script',script)]}
     proof['linked']=dict(vectors=linked,commands=commands.copy())
     commands.clear()
     game=overlay(rust.parents[2],work)
