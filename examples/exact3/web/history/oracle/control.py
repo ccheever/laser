@@ -27,7 +27,7 @@ def control(work,run,source):
 
 def generated(work,run):
     env=dict(os.environ,BINDINGS=str(work/'history.rs'))
-    for var,file,name in [('HREF','sanitize','wrap_fragment_href'),('EVENT','events','replace_once'),('TOKEN','route_instances','code_replace')]:
+    for var,file,name in [('SELECT','routes','select_template'),('WIRE','route_kept','wire'),('HREF','sanitize','wrap_fragment_href'),('EVENT','events','replace_once'),('TOKEN','route_instances','code_replace')]:
         raw=(Path(env['RUST_TREE'])/'web/src'/(file+'.rs')).read_text()
         a=raw.rindex('\n',0,raw.index('fn '+name+'('))+1
         dest=work/(var.lower()+'.rs')
@@ -36,7 +36,7 @@ def generated(work,run):
     run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=history','-o',work/'generated',env=env)
     import json
     r=json.loads(run(work/'generated'))
-    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site']
+    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site','split_stack','kept_wire','instance_edit','kept_session']
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r

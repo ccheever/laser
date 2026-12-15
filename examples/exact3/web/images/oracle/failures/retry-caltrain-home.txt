@@ -1,0 +1,65 @@
+     Running tests/caltrain-home.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/036080ce0b24eb04/out/caltrain_home-036080ce0b24eb04)
+
+running 52 tests
+test attachment_sample_publications ... ignored, publishes attachment sample documents for the retirement cost check
+test authored_continuation_publications ... ignored, publishes authored text that resembles continuation assembly code
+test authored_metadata_attachment_publication ... ignored, publishes a routed viewport with an authored title for the browser check
+test clock_route_sample_publications ... ignored, publishes both timer actions across a deferred route navigation
+test detail_clock_publications ... ignored, publishes a timer whose route is reached after mount
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... ok
+test drawing_regressions::a_drawer_reads_the_list_count_even_above_the_declared_maximum ... ok
+test drawing_regressions::a_style_edit_refuses_a_changed_drawer_until_the_page_reopens ... ok
+test drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes ... ok
+test drawing_regressions::drawing_regression_publications ... ignored, stages drawing regression publications for Chromium
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpJeu4ie/drawing-route-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.24s
+test drawing_regressions::drawer_fields_keep_authored_names_and_compile_as_rust_fields ... ok
+test drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum ... ok
+test drawing_regressions::drawing_route_keeps_plain_documents_byte_identical ... ok
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpeH0312/stale-layout-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.22s
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpeH0312/stale-layout-app/drawer)
+test drawing_regressions::one_drawer_layout_serves_calls_with_different_list_maxima ... ok
+    Finished `release` profile [optimized] target(s) in 0.20s
+test drawing_regressions::publication_refuses_heap_base_below_active_data ... ok
+test drawing_regressions::publication_refuses_the_drawer_start_section ... ok
+test drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field ... ok
+test drawing_regressions::publication_requires_memory_for_one_complete_drawer_call ... ok
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpSLTa6s/fixed-memory-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.25s
+test drawing_regressions::publication_requires_the_declared_fixed_memory ... ok
+test drawing_regressions::publication_requires_the_worker_exports_and_their_types ... ok
+test drawing_regressions::publication_strips_every_custom_section_from_a_drawer_with_debug_fields ... ok
+test home_data::native_caltrain_rust_publication_requires_a_carrier_before_baking ... ok
+test home_data::rust_bake_checks_names_in_lists_and_nested_records ... ok
+test home_data::rust_bake_refuses_reordered_same_type_caltrain_fields ... ok
+test home_document_ceiling_refuses_one_byte_of_growth ... ok
+test home_parity::an_unknown_station_changes_no_home_state ... ok
+test drawing_regressions::published_carriers_link_only_the_writers_their_layouts_use ... ok
+test home_parity::home_boards_match_over_the_seeded_day ... ignored, runs both Home plans through a day for every station
+test home_parity::home_baked_plan_holds_the_seeded_timetable ... ok
+test home_parity::parity_rejects_a_board_that_drops_the_departing_train - should panic ... ok
+test home_parity::tick_work::each_board_filter_visits_its_whole_day_once ... ok
+test home_publication_and_runner_trace ... ignored, requires exact-web-bake and EXACT_CALTRAIN_SITE for the browser publication
+test hover_route_publications ... ignored, publishes retained hover targets across deferred handoff
+test hover_sample_publications ... ignored, publishes hover sample documents for browser delivery and cost checks
+test retired_input_publications ... ignored, publishes removable single-handler inputs with and without hover
+test retired_visit_publications ... ignored, publishes removed focus and hover targets for a browser history traversal
+test root_color_publishes_literal_arms_for_an_option_in_document_state ... ok
+test root_color_publishes_the_option_from_document_state ... ok
+test root_color_refuses_a_second_payload_in_the_same_slot ... ok
+test root_color_sample_publications ... ignored, publishes enabled and disabled root backgrounds for the browser check
+test scheme_late_refusal_publications ... ignored, publishes scheme effects with a timer and a resource
+test scheme_sample_publications ... ignored, publishes scheme sample documents for browser transaction and cost checks
+test scheme_scope_publications ... ignored, publishes a scheme action and a sibling route under an app path
+test seeded_drawer_ceiling_refuses_one_more_brotli_byte ... ok
+test timer_clock_sample_publications ... ignored, publishes clock sample documents for the browser cost check
+test timetable::map::tests::the_first_not_yet_departed_train_is_twenty_minutes_out ... ok
+test timetable::map::tests::the_map_draws_the_line_and_the_train_and_no_background ... ok
+test timetable::tests::board_contains_only_not_yet_departed_trains ... ok
+test timetable::tests::queries_reject_bad_arity_and_domains ... ok
+test timetable::widget::tests::refresh_returns_dated_props_and_removes_departed_trains ... ok
+test typed_map_body_matches_the_native_door ... ok
+test home_parity::home_station_lists_match_the_original_queries ... ok
+
+test result: ok. 35 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 6.52s

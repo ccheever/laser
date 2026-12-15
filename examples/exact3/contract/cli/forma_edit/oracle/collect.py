@@ -5,7 +5,7 @@ def prepare():
     stage()
     shutil.copy(here/'adapter/packet.rs',src/'fe_packet.rs')
     with (src/'main.rs').open('a') as f: f.write('\nmod fe_packet;\n')
-    with (src/'forma_history.rs').open('a') as f: f.write('\n'+(here/'adapter/history_rows.rs').read_text()+(here/'history_vectors.rs').read_text()+(here/'request_vectors.rs').read_text())
+    with (src/'forma_history.rs').open('a') as f: f.write('\n'+(here/'adapter/history_rows.rs').read_text()+(here/'history_vectors.rs').read_text()+(here/'request_vectors.rs').read_text()+(here/'adapter/state_projection.rs').read_text().replace('state_projection','history_projection')+(here/'adapter/commented.rs').read_text()+(here/'comment_vectors.rs').read_text())
     with (src/'forma_rows.rs').open('a') as f: f.write('\n'+(here/'row_vectors.rs').read_text())
     original=(src/'forma_contract.rs').read_text()
     pre=original[original.index('fn state_edit('):].split('\n}')[0]+'\n}\n'
@@ -22,7 +22,7 @@ def collect():
     dest.mkdir()
     temp=work.parent.parent/'forma-fixtures'
     temp.mkdir(exist_ok=True)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(temp),FE_CAPTURE=str(dest),FE_PARAMS=str(work/'params.jsonl'),FE_SPLIT=str(work/'split.jsonl'),FE_STATE=str(work/'state.jsonl'),FE_SELECTION=str(work/'selection.jsonl'),FE_ROWS=str(work/'rows.jsonl'),FE_HISTORY=str(work/'history.jsonl'),FE_REQUESTS=str(work/'requests.jsonl'),CARGO_PROFILE_TEST_DEBUG='0')
+    env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(temp),FE_CAPTURE=str(dest),FE_PARAMS=str(work/'params.jsonl'),FE_SPLIT=str(work/'split.jsonl'),FE_STATE=str(work/'state.jsonl'),FE_COMMENTS=str(work/'comments.jsonl'),FE_SELECTION=str(work/'selection.jsonl'),FE_ROWS=str(work/'rows.jsonl'),FE_HISTORY=str(work/'history.jsonl'),FE_REQUESTS=str(work/'requests.jsonl'),CARGO_PROFILE_TEST_DEBUG='0')
     subprocess.run(['cargo','test','--offline','--locked','-p','contract','--bin','contract','boundary_inputs'],cwd=tree,env=env,check=True)
     with (work/'capture.log').open('w') as log:
         r=subprocess.run(suite,cwd=tree,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -153,5 +153,17 @@ def selection_tests(lines,lit):
 	var dst: FixedArray[u8, 256]=fixed_new()
 	if {expr}!={len(expected)}: return false
 	return dst.as_slice().eq_at(0, {lit(bytes(expected).hex())})
+'''
+    return tests
+
+def comment_tests(lines,lit):
+    tests=''
+    for i,line in enumerate(lines):
+        text,names,attrs,batch,expected=json.loads(line)
+        tests+=f'''pub fn test_cli_fe_comments_{i}() -> bool:
+	var attrs: FixedArray[u32, {max(1,len(attrs))}]=fixed_new()
+'''
+        tests+=''.join(f'\tattrs[{j}]={x}\n' for j,x in enumerate(attrs) if x)
+        tests+=f'''	return cli_history_commented(text: {lit(text.encode().hex())}, names: {lit(bytes(names).hex())}, attrs: attrs.as_slice().take({len(attrs)}), style: b"S", state: b"hover", row: b"color", removed: {lit(bytes(batch).hex())})=={expected}
 '''
     return tests

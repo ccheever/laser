@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/build.rs,311,build,untouched,0,,Interface only
+contract/lower/src/dataset.rs,761,src,untouched,0,,Interface only
+contract/lower/src/editor_grammar.rs,310,src,untouched,0,,Interface only
+contract/lower/src/part_colors.rs,80,src,untouched,0,,Interface only
+contract/lower/src/style_hosts.rs,155,src,untouched,0,,Interface only
+contract/lower/src/vocab.rs,538,src,untouched,0,,Interface only

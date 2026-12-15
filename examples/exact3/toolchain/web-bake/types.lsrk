@@ -22,3 +22,24 @@ record WbToken:
 	stop: u32
 	next: u32
 	kind: u32
+
+// A window [pos, end) of one module and its first failure: an error
+// code, the byte offset wasmparser reports and up to two arguments.
+// wide reads memarg offsets as 64-bit (memory64 enabled).
+record WbRd:
+	pos: u32
+	end: u32
+	code: u32
+	at: u32
+	x: u64
+	y: u64
+	wide: bool
+
+// One decoded operator: op names it (see decode.lsrk), pos is its offset
+// and a, b and c hold its immediates.
+record WbIns:
+	op: u32
+	pos: u32
+	a: u64
+	b: u64
+	c: u64

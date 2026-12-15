@@ -1,7 +1,12 @@
 // A synchronous projection of read-only Exact Plan tables. Preserve IDs and ranges.
 use exact_plan::Plan;
 
-pub fn view(p: &Plan, extra: &[String], exports: Option<&[String]>) -> Vec<u8> {
+pub fn view<'a>(
+    p: &'a Plan,
+    extra: &[String],
+    exports: Option<&[String]>,
+    resolve: impl Fn(&'a [u8]) -> &'a [u8],
+) -> Vec<u8> {
     let mut tables: [Vec<u32>; 12] = Default::default();
     let mut data: Vec<u8> = Vec::new();
     for s in p
@@ -51,7 +56,7 @@ pub fn view(p: &Plan, extra: &[String], exports: Option<&[String]>) -> Vec<u8> {
         tables[8].extend([t.name.0, t.role.0, t.kind as u32]);
     }
     for a in &p.actions {
-        let body = p.read_code(p.code(a.body)).0;
+        let body = resolve(p.code(a.body));
         tables[9].extend([data.len() as u32, body.len() as u32]);
         data.extend(body);
     }
@@ -61,8 +66,12 @@ pub fn view(p: &Plan, extra: &[String], exports: Option<&[String]>) -> Vec<u8> {
     for i in 0..exports.unwrap_or_default().len() {
         tables[11].push((p.strings.len() + extra.len() + i) as u32);
     }
+    pack(&tables, &data, exports.is_some())
+}
+
+pub fn pack(tables: &[Vec<u32>; 12], data: &[u8], present: bool) -> Vec<u8> {
     let mut words = vec![0u32; 26];
-    words[25] = exports.is_some() as u32;
+    words[25] = present as u32;
     for (i, (table, width)) in tables
         .into_iter()
         .zip([2, 5, 2, 4, 1, 6, 1, 1, 3, 2, 1, 1])
