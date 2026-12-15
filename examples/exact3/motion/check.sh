@@ -2,14 +2,14 @@
 if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
     source "$LANE_ROOT/lane-env.sh"
     export TMPDIR="$LANE_ROOT/scratch"
-    export MOTION_RUST="$LANE_ROOT/rust"
+    export MOTION_RUST="${RUST_TREE:-$LANE_ROOT/rust}"
 else
-    : "${MOTION_RUST:=$EXACT3_BASE}"
-    export MOTION_RUST
-    export LANE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/motion.XXXXXXXX")"
+    export MOTION_RUST="${RUST_TREE:-${MOTION_RUST:-$EXACT3_BASE}}"
+    mkdir -p "$CARGO_TARGET_DIR"
+    export LANE_ROOT="$(mktemp -d "$CARGO_TARGET_DIR/motion.XXXXXXXX")"
     export TMPDIR="$LANE_ROOT/scratch"
     export CARGO_TARGET_DIR="$TMPDIR/target"
-    export LASER_CACHE_DIR="$TMPDIR/laser-cache"
+    export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$TMPDIR/laser-cache}"
     mkdir -p "$TMPDIR"
 fi
 set -eu

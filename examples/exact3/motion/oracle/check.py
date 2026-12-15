@@ -45,12 +45,14 @@ report = {
 stage = report["setup"]
 
 
-def call(*args, env=None, reject=False):
+def call(*args, env=None, reject=False, cwd=None):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     if env:
         cmd = " ".join(k+"="+v.replace(str(lane), "$LANE_ROOT") for k, v in env.items())+" "+cmd
+    if cwd is not None:
+        cmd="cd "+shlex.quote(str(cwd))+" && "+cmd
     stage.setdefault("commands", []).append(cmd)
-    p = subprocess.run(args, env=dict(os.environ, **(env or {})), text=True,
+    p = subprocess.run(args, cwd=cwd, env=dict(os.environ, **(env or {})), text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(p.returncode) != reject:
         raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}")
@@ -248,9 +250,18 @@ def build():
     _,aliases=exports((rust/"motion/src/lib.rs").read_text(),module_paths.values(),seen)
     stage["root_aliases"]=len(aliases)
     stage["joined_files"]=len(files)
-    body = source(files)
+    from schemas import separate
+    joined=source(files)
+    stage["sha256"]=hashlib.sha256(joined.encode()).hexdigest()
+    body,imports=separate(joined,d)
+    stage["schema_imports"]=imports
     src.write_text(body)
-    stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    stage["module_sha256"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                            for p in (src,d/"schema.lsrk")}
+    if not bench:
+        probe=json.loads(call("python3","-B",oracle/"schemas.py",d/"imports"))
+        assert set(imports)<=set(probe["qualified"]) and probe["arms"]==arms
+        stage["record_probe"]=probe
     verify(src,"native64")
     call(laser,"build",src,"--release","--lean","--emit-abi",abi,
          "--static-lib",abi/"libmotion.a","--json")
@@ -398,6 +409,9 @@ def main():
     if shutil.which("llvm-ar") and not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
     os.environ["PATH"]=str(tools)+":"+os.environ["PATH"]
     report["rustc"]=call("rustc","--version").strip()
+    if not bench:
+        from groups import checks
+        stage["groups"]=checks(call)
     workspace("stock")
     if not bench: stage["stock"]=suites("stock")
     stage=report["rung1"]
