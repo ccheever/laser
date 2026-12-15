@@ -59,6 +59,13 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
 
 binding = Path("combined/combined.rs").read_text()
 owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot")}
+# High bits corrupt a result only after the actual operation has run.
+substitutions = {
+    "layer_put": "arg_result[0] ^= 1;",
+    "layer_finish": "arg_report[3] ^= 1;",
+    "snapshot_acquire": "arg_projected[0] ^= 1;",
+    "snapshot_retire": "return Ok(2);",
+}
 labels = []
 for index, (name, lines) in enumerate(sites.items()):
     path = expected[name][0]
@@ -81,6 +88,7 @@ for index, (name, lines) in enumerate(sites.items()):
         }} else {{ 0u64 }};
         if crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
         {code[start:end]}
+        if crate::kv::bypass(1u64 << {59+list(substitutions).index(name)}) {{ {substitutions[name]} }}
         if crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
 """ + code[end:]
         continue
@@ -94,7 +102,7 @@ for index, (name, lines) in enumerate(sites.items()):
     let bit = if caller.file().ends_with("/{path}") {{
         match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
     }} else {{ 0u64 }};
-    if crate::kv::bypass((1u64 << {index}) | (bit << {len(sites)})) {{ return Ok(out_ret); }}
+    if crate::kv::bypass((1u64 << {index}) | (bit << {len(sites)}) & {("u64::MAX" if len(lines)>1 else "0")}) {{ return Ok(out_ret); }}
 {match[0]}
     if st == 0 && crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
 """ + binding[match.end():]
@@ -102,7 +110,7 @@ for name, code in owners.items():
     Path(name+"-tracked.rs").write_text(code)
 assert 0 < len(sites) <= len(labels) <= 63
 # Each repeated ordinary entry has a second set of skip bits.
-assert all(len(sites)+i < 63 for i,line in enumerate(labels) if len(sites[line.split()[1]])>1)
+assert all(len(sites)+i < 59 for i,line in enumerate(labels) if len(sites[line.split()[1]])>1)
 Path("tracked.rs").write_text(binding)
 Path("entry-names").write_text("\n".join(sites)+"\n")
 Path("call-sites").write_text("\n".join(labels)+"\n")
