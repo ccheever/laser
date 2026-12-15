@@ -1,6 +1,6 @@
 # Lists and constraint spaces
 
-This group implements the three lists rows of the layout API plan. The coverage ledger tracks the current validation pass. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
+This group implements the three lists rows of the layout API plan. All three source files reached rung 3 using the Rust adapter. See [coverage.csv](coverage.csv) and [the final report](REPORT.md).
 
 ### src/space.rs · lists
 
@@ -174,6 +174,6 @@ lines and exclude generated bindings, vectors and the lead's tools.
 | K call adapters including the normalization probe | 300 |
 | Rust oracle and benchmark | 457 |
 | K replay helpers and private tests | 855 |
-| Python including adapter setup | 497 |
+| Python including adapter setup | 498 |
 | Node Wasm drivers | 35 |
 | Shell launcher | 16 |
