@@ -1,0 +1,9 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+route/src/lib.rs,302,untouched,,,Rust owns all behavior
+route/src/location.rs,52,untouched,,,Rust owns all behavior
+route/src/project.rs,1218,untouched,,,Rust owns all behavior
+route/src/router.rs,737,untouched,,,Rust owns all behavior
+route/src/table.rs,1085,untouched,,,Rust owns all behavior
+route/tests/corpus.rs,927,untouched,,,Rust owns all behavior
+route/tests/scale_200_screens.rs,66,untouched,,,Rust owns all behavior
+route/tests/support_router.rs,169,untouched,,,Rust owns all behavior
