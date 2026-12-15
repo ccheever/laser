@@ -1,0 +1,34 @@
+pub fn test_gp_tile_capacity() -> bool:
+	facets no_gc, fuel
+	var spans: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let tile=gp_Rect(x: 0,y: 0,width: 1,height: 1)
+	let stripe=gp_Rect(x: 0,y: 0,width: 2,height: 2)
+	let below=gp_Rect(x: 0,y: 1,width: 1,height: 1)
+	var words: Arena[u32]=arena_new(0)
+	if not gp_tile(edit words:,stripe: tile,tile:,w: 2,h: 2,r: 1,prev: false,next: false,masked: true,spans:,bytes:) or words.len!=0: return false
+	if not spans.push(gp_Span(x: 0,y: 0,width: 1,offset: gp_solid)): return false
+	if not gp_tile(edit words:,stripe: tile,tile:,w: 2,h: 2,r: 1,prev: false,next: false,masked: true,spans:,bytes:) or words.len!=18: return false
+	var short0: Arena[u32]=arena_new(4)
+	if gp_tile(edit words: short0,stripe:,tile: tile,w: 2,h: 2,r: 1,prev: false,next: false,masked: false,spans:,bytes:): return false
+	var short1: Arena[u32]=arena_new(20)
+	if gp_tile(edit words: short1,stripe:,tile: tile,w: 2,h: 2,r: 1,prev: false,next: false,masked: false,spans:,bytes:): return false
+	var short2: Arena[u32]=arena_new(72)
+	if gp_tile(edit words: short2,stripe:,tile: tile,w: 2,h: 2,r: 1,prev: false,next: false,masked: false,spans:,bytes:): return false
+	var short3: Arena[u32]=arena_new(72)
+	if gp_tile(edit words: short3,stripe:,tile: below,w: 2,h: 2,r: 1,prev: false,next: false,masked: false,spans:,bytes:): return false
+	var short4: Arena[u32]=arena_new(4)
+	if gp_copy(edit words: short4,source: 0,x: 0,y: 0,w: 1,h: 1,dx: 0,dy: 0): return false
+	var short5: Arena[u32]=arena_new(16)
+	if gp_copy(edit words: short5,source: 0,x: 0,y: 0,w: 1,h: 1,dx: 0,dy: 0): return false
+	var src: FixedArray[u32,11]=fixed_new()
+	var dst: FixedArray[u32,18]=fixed_new()
+	src[0]=1
+	src[1]=1
+	src[4]=1
+	src[5]=1
+	src[8]=1
+	src[9]=1
+	src[10]=0x3f800000
+	if gp_plan_tiles(src: src.as_slice(),edit dst: dst.as_mut_slice())!=18 or dst[2]!=1: return false
+	return true

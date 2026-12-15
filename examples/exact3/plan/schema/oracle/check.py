@@ -17,7 +17,9 @@ env = os.environ
 emit_only = sys.argv[1:]==['emit']
 rust = None if emit_only else Path(env['RUST_TREE']).resolve()
 src = Path.cwd()
-work = Path(tempfile.mkdtemp(prefix='schema-', dir=env.get('TMPDIR'))).resolve()
+scratch=Path(env['TMPDIR'] if 'TMPDIR' in env else env.get('CARGO_TARGET_DIR',env['LASER_CACHE_DIR'])).resolve()
+scratch.mkdir(parents=True,exist_ok=True)
+work = Path(tempfile.mkdtemp(prefix='schema-', dir=scratch))
 laser = env['LASER']
 print(work, flush=True)
 report = dict(host=platform.platform(), commands=[], files={}, ok=False)
@@ -91,6 +93,12 @@ def harvest(bench=False):
         print(run(0,'./heap'))
         return
     run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','harvest.rs',*flags)
+    (work/'harvest_flags.json').write_text(json.dumps(flags))
+    (work/'cross.rs').symlink_to(src/'oracle/cross.rs')
+    run(2,run(2,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021','cross.rs',
+        *flags,'-L.','-lstatic=schema')
+    report['digest_comparisons']=int(run(2,'./cross'))
+    assert report['digest_comparisons']==10800
     vectors = run(2,'./harvest')
     assert vectors.encode()==gzip.decompress((src/'oracle/vectors.gz').read_bytes())
     assert stock
@@ -127,10 +135,27 @@ def replay(name, code, mutations):
         (work/path).write_text(code[:start]+code[start:].replace(old,new,1))
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
+        if name=='short' and i>=5:
+            report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7'][i-5]
 
 def mutation_record():
-    # This is a consistency check on separate kmutate runs. The routine
-    # suite always reruns its own fifteen mutations as well.
+    from faults import identity, read_tsv, sweep
+    supplied=env.get('SCHEMA_MUTATION_DIR')
+    folders=list(map(Path,supplied.split(os.pathsep))) if supplied else [sweep(src,work)]
+    inputs=identity(src)
+    results={}
+    sources={}
+    for index,folder in enumerate(folders):
+        info=json.loads((folder/'summary.json').read_text())
+        assert info['compiler']==report['compiler_sha256'], 'mutation compiler changed'
+        for name,record in info['files'].items():
+            # Only these three joins in mutate.py consume digest_test.
+            required=set(inputs)
+            if name not in ('digest.lsrk','hash.lsrk','json.lsrk'):
+                required.remove('schema/oracle/digest_test.lsrk')
+            if all(info['inputs'].get(p)==inputs[p] for p in required):
+                results[name]=record
+                sources[name]=index
     path=src/'oracle/mutations.tsv'
     lines={p.name:p.read_text().splitlines() for p in src.glob('*.lsrk')}
     with path.open() as stream:
@@ -145,16 +170,28 @@ def mutation_record():
         assert lines[f['file']][int(f['line'])-1].strip()==f['source']
     counts={p:sum(f['file']==p for f in faults) for p in lines}
     assert all(n or p=='cursor.lsrk' for p,n in counts.items())
-    return dict(seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
+    assert set(results)==set(lines), 'incomplete sweep or mutation sources changed'
+    actual=[]
+    for name,count in counts.items():
+        runs=read_tsv(folders[sources[name]]/Path(name).with_suffix('.tsv'))
+        survivors=sum(row['result']=='SURVIVED' for row in runs)
+        assert len(runs)==count and all(row['file']==name for row in runs)
+        assert results[name]==dict(seeded=count,survived=survivors,exit=int(survivors>0))
+        actual.extend(runs)
+    # Wall times vary by host. Require identical faults, sites and outcomes.
+    stable=lambda row:tuple(row[k] for k in ('file','line','class','was','became','result','source'))
+    assert sorted(map(stable,actual))==sorted(map(stable,faults))
+    return dict(run='preflight' if supplied else 'inline',files=results,run_index=sources,
+                command='kmutate FILE --root . --run "python3 -B oracle/mutate.py FILE" --out $WORK/mutations/STEM.tsv',
+                inputs=inputs,seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 def main():
     if not emit_only:
         report['rustc'] = run(1,'rustc','--version',cwd=rust).strip()
         assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
-        checkout=Path(env.get('LASER_REPO',Path(shutil.which(laser)).resolve().parent))
-        report['compiler_pin']=run(1,'git','-C',checkout,'rev-parse','HEAD').strip()
-        report['commands'][-1]['command']='git -C "$LASER_REPO" rev-parse HEAD'
+        report['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN')
+        assert report['compiler_pin'], 'set K_PIN or LASER_PIN from the compiler environment'
         report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
     code = join('vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if sys.argv[1:]==['bench']:
@@ -185,8 +222,18 @@ def main():
     wire=run(1,'node',src/'oracle/wire.js')
     report['wasm_wire_cases']=int(wire.split()[-1])
     assert report['wasm_wire_cases']==240
-    rows = join('vendor/base/text').replace('@export_abi\n','')+'\n'+join('../types','../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
+    # Compile one hosted translation unit. Removing @export_abi alone
+    # leaves global base symbols in the object code.
+    rows = generator+'\n'+join('../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
+    for name in ['typed.lsrk','constants.lsrk']:
+        assert (work/name).read_bytes()==(src.parent/'generated'/name).read_bytes(),name
     build('rows', rows)
+    symbols=run(1,'nm','-g','librows.a')
+    defined=re.findall(r'(?m)\bT _?(laser_\w+)$',symbols)
+    assert len(set(defined))==len(defined)
+    report['hosted_definitions']={n:defined.count('laser_'+n) for n in
+        ['base_ascii','base_scalar','base_validate','base_case','plan_schema_digest','plan_schema_rows_unpack']}
+    assert set(report['hosted_definitions'].values())=={1},report['hosted_definitions']
     run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
     if sys.argv[1:]==['integration']:
         from integrate import integrate
@@ -227,10 +274,16 @@ def main():
     replay('short',tests+vectors.split('// short')[1],[
         ('s[i+1]==95','s[i+1]==96'),('s[ext]!=116','s[ext]==116'),
         ('n: as_u64(i)','n: as_u64(i)+1'),('FORMAT.SHA256','FORMAT.SHA257'),
-        ('hash.read_u32_le(4)','hash.read_u32_le(3)')])
+        ('hash.read_u32_le(4)','hash.read_u32_le(3)'),
+        ('not ops and s[ext]!=116','not ops and s[ext]==102'),
+        ('ops and s[ext]==110','ops and s[ext]!=34'),
+        ('else if n>0 and s[n-1]==44:', 'else if n>0 and s[n-1]==45:'),
+        ('if name==s.len or s[name]==110:', 'if name==s.len: return false\n\tif s[name]==110:')])
     from integrate import integrate
     integrate(run,work,rust,src)
-    report['files'] = {path:3 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
+    report['files'] = {path:2 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
+    report['integration_scope'] = 'Rust owns Vec<R> and its mutable loans, serializes Value and bridges declarations to companion generators. See coverage.csv.'
+    report['adapter_vectors_sha256']=report['vectors_sha256']
     report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
     report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
     report['test_cases'] = 5
@@ -249,4 +302,7 @@ try:
 finally:
     if len(sys.argv)==1:
         (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        # The lead collects a new receipt from its disposable copy.
+        if not (src/'evidence.json').exists():
+            shutil.copy(work/'evidence.json',src/'evidence.json')
         print('Receipt',work/'evidence.json',flush=True)

@@ -1,4 +1,8 @@
-core_power.lsrk
+vendor/base/005/libm/selection.lsrk
+vendor/base/005/libm/integral.lsrk
+vendor/base/005/libm/fused.lsrk
+vendor/base/005/libm/cube.lsrk
+vendor/base/005/libm/power.lsrk
 percentage.lsrk
 calculation.lsrk
 resolve.lsrk

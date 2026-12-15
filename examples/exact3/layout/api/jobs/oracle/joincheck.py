@@ -34,6 +34,7 @@ def check(api,here,out,laser,run):
         for name in groups:
             if name!="core":
                 files.extend(production(name))
+        files.extend(["projection.lsrk","boundary.lsrk"])
         symbols=names(files)
         src="\n".join(Path(p).read_text() for p in files)
         assert len(set(files))==len(files)
@@ -46,7 +47,11 @@ def check(api,here,out,laser,run):
         assert sorted(expected)==sorted(r['rust_path'] for r in rows)
         for row in rows:
             p=row['rust_path']
-            assert (row["kind"],row["rust_lines"])==(scope[p]["kind"],scope[p]["rust_lines"])
+            assert row["kind"]==scope[p]["kind"]
+            # The lead counts the trailing empty segment in scope.tsv.
+            assert int(row["rust_lines"])==int(scope[p]["rust_lines"])-1, p
+            if os.environ.get("RUST_TREE") and sys.argv[1:] in ([],["check"]):
+                assert (Path(os.environ["RUST_TREE"])/p).read_bytes().count(b"\n")==int(row["rust_lines"]),p
         owners=[Path("coverage.csv"),*Path(".").glob("*/coverage.csv")]
         claimed=[r["rust_path"] for path in owners for r in csv.DictReader(path.open())]
         assert all(claimed.count(p)==1 for p in expected)

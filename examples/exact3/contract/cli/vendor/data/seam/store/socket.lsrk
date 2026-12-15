@@ -73,3 +73,64 @@ pub fn seam_store_socket_end(edit call: Slice[u64],result: u32) -> u32:
 	call[3]=0
 	if why!=0: return as_u32(why)
 	return result
+
+// Bind the named call. The first three words encode None, Mutation or
+// Mapper(resource,ticket). A new call always clears earlier overload.
+@export_abi
+pub fn seam_store_socket_begin(mode,resource,ticket: u64,edit call: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if mode>2 or call.len<4: return false
+	call[0]=mode
+	call[1]=resource
+	call[2]=ticket
+	call[3]=0
+	return true
+
+@export_abi
+pub fn seam_store_socket_mapper(call: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return call.len>=3 and call[0]==2
+
+// A snapshot is a flat table of resource and ticket pairs.
+@export_abi
+pub fn seam_store_socket_set(pairs: Slice[u64],edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if pairs.len%2!=0 or pairs.len>dst.len: return false
+	for i in 0..<pairs.len:
+		dst[i]=pairs[i]
+	return true
+
+// Commit the payload for one accepted send. The header comes from the
+// staged row, which charges zero bytes for a close regardless of reason.
+@export_abi
+pub fn seam_store_socket_payload(row: Slice[u64],code: u32,payload: Slice[u8],edit header: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if row.len<3 or header.len<3 or row[1]>2 or payload.len>dst.len: return SEAM_NONE
+	if row[1]<2 and row[2]!=as_u64(payload.len): return SEAM_NONE
+	if row[1]!=1 and not gr_utf8(payload): return SEAM_NONE
+	header[0]=row[0]
+	header[1]=row[1]
+	header[2]=as_u64(code)
+	return gr_put(edit dst:,p: 0,s: payload)
+
+@export_abi
+pub fn seam_store_socket_error(status: u32,mapper: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==1: return gr_put(edit dst:,p: 0,s: b"InvalidAccessError: invalid socket close code")
+	if status==2: return gr_put(edit dst:,p: 0,s: b"SyntaxError: socket close reason exceeds 123 UTF-8 bytes")
+	if status==3: return gr_put(edit dst:,p: 0,s: b"a socket handle sends text, binary or a close")
+	if status==4: return gr_put(edit dst:,p: 0,s: b"InvalidStateError: a mapper sends only on its own socket")
+	if status==5: return gr_put(edit dst:,p: 0,s: b"InvalidStateError: a socket sends only from a mutation's answer or its own mapper")
+	if status==6: return gr_put(edit dst:,p: 0,s: b"InvalidStateError: the socket is not open")
+	if status==9: return gr_put(edit dst:,p: 0,s: b"QuotaExceededError: socket buffer exceeds 1 MiB")
+	if status!=7 and status!=8: return SEAM_NONE
+	var n=gr_put(edit dst:,p: 0,s: b"QuotaExceededError: socket ")
+	if mapper: n=gr_put(edit dst:,p: n,s: b"mapper call")
+	else: n=gr_put(edit dst:,p: n,s: b"mutation")
+	if status==7: return gr_put(edit dst:,p: n,s: b" exceeds 256 operations")
+	return gr_put(edit dst:,p: n,s: b" exceeds 1 MiB")
+
+@export_abi
+pub fn seam_store_socket_note(why: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return gr_put(edit dst:,p: 0,s: why)

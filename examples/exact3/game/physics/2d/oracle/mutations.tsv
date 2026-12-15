@@ -1,0 +1,3 @@
+turn<=zero	turn<zero	validate
+n<4	n<3	validate
+a.x*b.y-a.y*b.x	a.x*b.y+a.y*b.x	validate

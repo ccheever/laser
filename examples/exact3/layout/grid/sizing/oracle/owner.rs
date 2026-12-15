@@ -4,6 +4,7 @@ fn main() {
     let mut s = host::Session::new(1).unwrap();
     let mut reply = [0; 5];
     let track = [0, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
+    guards(&track);
     for round in 0..96 {
         s.create(0).unwrap();
         assert!(!s.init(0, 0, -1, 0, false, 0, 0, 100, false, 0).unwrap());
@@ -12,11 +13,11 @@ fn main() {
         assert!(!s
             .step(0, 0, &track[..13], 0, false, false, &mut reply)
             .unwrap());
-        assert_eq!(s.request_line(0).unwrap(), -2);
+        assert_eq!(request(&mut s), -2);
         assert!(s.step(0, 0, &track, 0, false, false, &mut reply).unwrap());
         assert_eq!(reply[0], 1);
         assert!(!s.options(0, 0, 0, 0, 0, 0).unwrap());
-        assert_eq!(s.request_line(0).unwrap(), -1);
+        assert_eq!(request(&mut s), -1);
         match round % 3 {
             0 => (), // cancel mid-initialization
             1 => {
@@ -39,7 +40,109 @@ fn main() {
             }
         }
         s.destroy(0).unwrap();
-        assert!(s.request_line(0).is_err());
+        assert!(s.request_line(0, &mut [0]).is_err());
     }
     println!("96");
+}
+
+fn request(s: &mut host::Session) -> i64 {
+    let mut dst = [0];
+    assert!(s.request_line(0, &mut dst).unwrap());
+    dst[0] as i64
+}
+
+fn guards(t: &[u64; 14]) {
+    let mut s = host::Session::new(1).unwrap();
+    let mut r = [17; 5];
+    let mut dst = [17; 3];
+    let large = 1u64 << 32;
+    s.create(0).unwrap();
+    assert!(!s.request_line(0, &mut dst).unwrap());
+    assert!(!s.options(0, 0, 0, 0, 0, 0).unwrap());
+    assert!(!s.step(0, 0, t, 0, false, false, &mut r).unwrap());
+    assert!(!s.contribute(0, 0, 1, &[0; 13]).unwrap());
+    assert!(!s.another(0).unwrap());
+    assert_eq!(s.edge(0, 1, true).unwrap(), i64::MIN);
+    assert!(!s.edges(0, &mut dst).unwrap());
+    assert_eq!(s.intrinsic(0, 0, 0).unwrap(), u32::MAX);
+    assert_eq!(s.need(0, 0, 0).unwrap(), u32::MAX);
+    for (a, b) in [
+        (0, -1),
+        (i64::MIN, i64::MAX),
+        (0, 1i64 << 32),
+        (0, 2147483647),
+    ] {
+        assert!(!s.init(0, a, b, 0, false, 0, 0, 99, false, 0).unwrap());
+    }
+    assert!(s
+        .init(0, -1, 2147483645, 0, false, 0, 0, 99, false, 0)
+        .unwrap());
+    assert!(!s.init(0, 0, 0, 0, false, 0, 0, 99, false, 0).unwrap());
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(s
+        .init(0, i64::MIN, i64::MIN + 2, 0, false, 0, 0, 99, false, 0)
+        .unwrap());
+    assert!(!s.append(0, t).unwrap());
+    assert_eq!(s.finish(0, 0, false, 0, 0, 99, 0).unwrap(), i64::MIN);
+    assert!(!s.request_line(0, &mut []).unwrap());
+    assert_eq!(request(&mut s), i64::MIN);
+    assert_eq!(s.edge(0, 0, true).unwrap(), i64::MAX);
+    assert_eq!(s.edge(0, -1, true).unwrap(), i64::MIN);
+    assert!(!s.step(0, large, t, 0, false, false, &mut r).unwrap());
+    assert!(!s.step(0, large, &[], 0, false, true, &mut r).unwrap());
+    assert!(!s.step(0, 0, &[], 0, false, true, &mut r[..4]).unwrap());
+    assert_eq!(r, [17; 5]);
+    assert!(s.step(0, large - 1, t, 0, true, false, &mut r).unwrap());
+    assert_eq!(request(&mut s), i64::MIN + 1);
+    // A provider error takes precedence over a missing track, then poisons the draft.
+    assert!(s.step(0, 0, &[], 0, false, true, &mut r).unwrap());
+    assert_eq!(r, [0, 0, 0, 1, 0]);
+    assert!(!s.request_line(0, &mut dst).unwrap());
+    assert!(!s.another(0).unwrap());
+    assert!(!s.edges(0, &mut dst).unwrap());
+    assert!(!s.area(0, 0, 1, &mut dst).unwrap());
+    assert!(!s.read(0, 0, &mut dst).unwrap());
+    assert_eq!(s.edge(0, i64::MIN, true).unwrap(), i64::MIN);
+    assert_eq!(s.need(0, 0, 1).unwrap(), u32::MAX);
+    assert_eq!(s.intrinsic(0, 0, 1).unwrap(), u32::MAX);
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(s.init(0, 1, 2, 0, false, 0, 0, 99, false, 0).unwrap());
+    assert_eq!(s.edge(0, i64::MIN, true).unwrap(), i64::MAX);
+    let mut auto = *t;
+    auto[0] = 1;
+    assert!(s.step(0, 1, &auto, 0, false, false, &mut r).unwrap());
+    assert!(!s.contribute(0, 0, 1, &[0; 13]).unwrap());
+    assert!(!s.request_line(0, &mut dst).unwrap());
+    assert!(s.step(0, 1, &[], 0, false, false, &mut r).unwrap());
+    assert!(s.step(0, 1, &[], 0, false, false, &mut r).unwrap());
+    assert_eq!(r[0], 2);
+    for (a, b) in [(0, 2), (2, 1), (large, 1), (0, large + 1)] {
+        assert_eq!(s.need(0, a, b).unwrap(), u32::MAX);
+        assert_eq!(s.intrinsic(0, a, b).unwrap(), u32::MAX);
+        assert!(!s.area(0, a, b, &mut dst).unwrap());
+        assert!(!s.contribute(0, a, b, &[0; 13]).unwrap());
+    }
+    assert_eq!(s.need(0, 1, 1).unwrap(), 0);
+    assert_eq!(s.intrinsic(0, 1, 1).unwrap(), 0);
+    assert!(!s.contribute(0, 0, 1, &[0; 12]).unwrap());
+    assert!(!s.contribute(0, 0, 0, &[0; 13]).unwrap());
+    assert!(s.contribute(0, 0, 1, &[0; 13]).unwrap());
+    assert!(!s.edges(0, &mut dst[..1]).unwrap());
+    assert!(!s.read(0, 0, &mut dst[..2]).unwrap());
+    assert!(!s.read(0, 1, &mut dst).unwrap());
+    assert!(!s.read(0, large, &mut dst).unwrap());
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(!s.append(0, &t[..13]).unwrap());
+    assert!(s.append(0, t).unwrap());
+    assert!(!s.init(0, 0, 1, 0, false, 0, 0, 99, false, 0).unwrap());
+    assert_eq!(s.finish(0, 0, false, 0, 0, 99, 0).unwrap(), 7);
+    assert!(!s.area(0, 0, 1, &mut dst[..1]).unwrap());
+    assert!(!s.area(0, 1, 1, &mut dst).unwrap());
+    assert_eq!(dst, [17; 3]);
+    assert!(s.area(0, 0, 1, &mut dst).unwrap());
+    assert_eq!(dst, [0, 7, 17]);
+    s.destroy(0).unwrap();
 }

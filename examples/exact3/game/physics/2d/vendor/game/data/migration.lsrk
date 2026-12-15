@@ -1,0 +1,217 @@
+fn gd_migrate(source, destination: u64, old, current: u32) -> GDMigration:
+	return GDMigration(source:, destination:, keep: true, typed: true, old:, current:)
+
+fn gd_renamed(source, destination: u64) -> GDMigration:
+	return GDMigration(source:, destination:, keep: true, typed: false, old: GD_NONE, current: GD_NONE)
+
+fn gd_dropped(source: u64) -> GDMigration:
+	return GDMigration(source:, destination: 0, keep: false, typed: false, old: GD_NONE, current: GD_NONE)
+
+// A typed step decodes before the caller's transform, then commits its
+// optional output here. Untyped steps consume the whole remaining row.
+fn gd_rewrite(step: GDMigration, edit r: GDReader, src, replacement: Slice[u8], keep: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	if r.code!=0: return GD_NONE
+	if step.typed:
+		if not keep: return pos
+		return gd_copy(edit dst:, at: pos, src: replacement)
+	let at=r.pos
+	if at>src.len: return GD_NONE
+	r.pos=src.len
+	if not step.keep: return pos
+	return gd_copy(edit dst:, at: pos, src: src.tail(at))
+
+fn gd_report() -> GDReport:
+	return GDReport(records: 0, fields: 0, work: 0, code: 0)
+
+// Each record occupies six words: id, visits, migrated, changed,
+// defaulted, removed. A field occupies five: id, tag and three counts.
+fn gd_report_record(edit report: GDReport, edit rows: Slice[u64], id: u64, migrated, changed, removed: bool) -> u32:
+	let n=report.records
+	var i=n
+	for j in 0..<n:
+		if rows[j*6]==id:
+			i=j
+			break
+	if i==n:
+		if i>=rows.len/6:
+			report.code=8
+			return GD_NONE
+		rows[6*i]=id
+		for col in 1..<6:
+			rows[6*i+col]=0
+		report.records=i+1
+	rows[6*i+1]+=1
+	if migrated: rows[6*i+2]+=1
+	if changed: rows[6*i+3]+=1
+	if removed: rows[6*i+5]+=1
+	return i
+
+fn gd_new_change(edit report: GDReport, edit rows: Slice[u64], id: u64, tag: u32) -> u32:
+	let i=report.fields
+	if i>=rows.len/5:
+		report.code=8
+		return GD_NONE
+	let p=5*i
+	rows[p]=id
+	rows[p+1]=as_u64(tag)
+	rows[p+2]=0
+	rows[p+3]=0
+	rows[p+4]=0
+	report.fields=i+1
+	return p
+
+fn gd_report_field(edit report: GDReport, edit rows: Slice[u64], id: u64, tag: u32, changed, defaulted, removed: bool) -> bool:
+	if not changed and not defaulted and not removed: return true
+	report.work=report.work+1
+	var p=GD_NONE
+	let n=report.fields
+	for i in 0..<n:
+		report.work=report.work+1
+		if rows[5*i]==id and rows[5*i+1]==as_u64(tag):
+			p=5*i
+			break
+	if p==GD_NONE:
+		p=gd_new_change(edit report:, edit rows:, id:, tag:)
+		if p==GD_NONE: return false
+	if changed: rows[p+2]+=1
+	if defaulted: rows[p+3]+=1
+	if removed: rows[p+4]+=1
+	return true
+
+fn gd_in_tags(tags: Slice[u32], tag: u32) -> bool:
+	for i in 0..<tags.len:
+		if tags[i]==tag: return true
+	return false
+
+fn gd_defaults(edit report: GDReport, edit rows: Slice[u64], id: u64, old, supplied, current: Slice[u32]) -> bool:
+	var any=false
+	for i in 0..<current.len:
+		let tag=current[i]
+		if gd_in_tags(tags: old, tag:): continue
+		let changed=gd_in_tags(tags: supplied, tag:)
+		if not gd_report_field(edit report:, edit rows:, id:, tag:, changed:, defaulted: not changed, removed: false): return false
+		if not changed: any=true
+	return any
+
+// Build one per-record index, retaining insertion order and counting
+// both passes and exactly the comparisons performed by the tree.
+@export_abi
+pub fn gd_removed_fields(initial: GDReport, edit rows: Slice[u64], edit nodes: Slice[u64], id: u64, tags: Slice[u32]) -> GDReport:
+	var report=initial
+	report.code=0
+	var t=gd_tree(nodes.len/6)
+	let n=report.fields
+	if n>rows.len/5:
+		report.code=8
+		return report
+	for i in 0..<n:
+		report.work=report.work+1
+		if rows[5*i]!=id: continue
+		let slot=gd_insert(edit t:, edit nodes:, key: rows[5*i+1], value: as_u64(5*i))
+		if slot==GD_NONE:
+			report.code=8
+			report.work=report.work+t.comparisons
+			return report
+	for i in 0..<tags.len:
+		report.work=report.work+1
+		let key=as_u64(tags[i])
+		let slot=gd_lookup(edit t:, nodes:, key:, mode: 0)
+		var p=GD_NONE
+		if slot==GD_NONE:
+			if t.len==t.limit:
+				report.code=8
+				break
+			p=gd_new_change(edit report:, edit rows:, id:, tag: tags[i])
+			if p==GD_NONE: break
+			let added=gd_insert(edit t:, edit nodes:, key:, value: as_u64(p))
+		else:
+			p=as_u32(nodes[slot+1])
+		rows[p+4]+=1
+	report.work=report.work+t.comparisons
+	return report
+
+// The private descriptor indexes the input and output declaration table.
+// Modes 0 drop, 1 rename and 2 issue a typed callback.
+@export_abi
+pub fn gd_migration(mode: u32, source, destination: u64) -> GDMigration:
+	if mode==2: return gd_migrate(source:, destination:, old: 0, current: 1)
+	if mode==1: return gd_renamed(source:, destination:)
+	return gd_dropped(source)
+
+@export_abi
+pub fn gd_identity(kind: u32, id: u64) -> u64:
+	if kind==15 or kind==16: return id
+	return 0
+
+// Requests 1 decode, 2 transform and 3 encode. Terminals 4 removed,
+// 5 retained, 6 refused. An error completion never runs the next hook.
+@export_abi
+pub fn gd_apply(step: GDMigration, phase: u32, ok, present: bool) -> u32:
+	if not ok: return 6
+	if phase==0:
+		if step.typed: return 1
+		if step.keep: return 5
+		return 4
+	if not step.typed: return 6
+	if phase==1: return 2
+	if phase==2:
+		if present: return 3
+		return 4
+	if phase==3: return 5
+	return 6
+
+@export_abi
+pub fn gd_header(step: GDMigration, src: Slice[u8], edit dst: Slice[u8]) -> GDReader:
+	var r=gd_reader()
+	if step.typed:
+		r.code=7
+		return r
+	let n=gd_rewrite(step:, edit r:, src:, replacement: b"", keep: false, edit dst:, pos: 0)
+	if n==GD_NONE:
+		r.code=8
+		return r
+	r.written=n
+	r.tag=gd_apply(step:, phase: 0, ok: true, present: false)
+	return r
+
+@export_abi
+pub fn gd_change(edit rows: Slice[u64], count: u32, id: u64, flags: u32) -> u32:
+	if count>rows.len/6: return GD_NONE
+	var report=gd_report()
+	report.records=count
+	return gd_report_record(edit report:, edit rows:, id:, migrated: (flags&1)!=0, changed: (flags&2)!=0, removed: (flags&4)!=0)
+
+@export_abi
+pub fn gd_field_change(edit rows: Slice[u64], count: u32, id: u64, tag, flags: u32) -> GDReport:
+	var r=gd_report()
+	if count>rows.len/5:
+		r.code=8
+		return r
+	r.fields=count
+	let ok=gd_report_field(edit report: r, edit rows:, id:, tag:, changed: (flags&1)!=0, defaulted: (flags&2)!=0, removed: (flags&4)!=0)
+	return r
+
+@export_abi
+pub fn gd_added(edit rows: Slice[u64], count: u32, id: u64, old, supplied, current: Slice[u32], edit found: Slice[u32]) -> GDReport:
+	var r=gd_report()
+	if count>rows.len/5 or found.len==0:
+		r.code=8
+		return r
+	r.fields=count
+	let any=gd_defaults(edit report: r, edit rows:, id:, old:, supplied:, current:)
+	found[0]=0
+	if any: found[0]=1
+	return r
+
+// Debug selectors retain the discriminants used by callers of LoadReport.
+const GD_ALL_COLUMNS: u32=0
+const GD_AFTER_DECODE: u32=1
+const GD_SKIP_EVOLVED: u32=2
+const GD_KEEP_RUNS: u32=3
+const GD_SKIP_SEALED: u32=5
+const GD_SKIP_QUEUED: u32=6
+const GD_KEEP_DROPPED: u32=7
+const GD_SKIP_RENAME: u32=8
+const GD_ORDINARY_ONLY: u32=9
+const GD_KEEP_IDENTITY: u32=10
+const GD_SHAPE_ONLY_QUEUED: u32=11
