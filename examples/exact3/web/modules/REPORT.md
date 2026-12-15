@@ -16,100 +16,67 @@ A partial file's rung describes the compared operations in its notes.
 Only world_message.rs, 109 Rust lines, is complete. The 199-line
 local_tests.rs is replayed. The other test rows are partial.
 
-## Evidence
+## Reproduction on 335a4d45
 
-K 91ed8193, Rust fa6a2bcc and rustc 1.100.1. Full pins and measured
-counts are in evidence.json. Tests stay in Rust. The forwarding build
-copies production files to scratch, redirects the modules declaration
-and compares test sources with the pin. The original Rust tree and
-frozen web types are unchanged.
+Full pins, commands and actual counts are in evidence.json. This check
+uses rustc 1.100.1 and Exact3 fa6a2bcc. The forwarding tree in scratch
+preserves the Rust tests and verifies their source. The web lead's types
+and the reference checkout were left unchanged. Run ./check.sh for the
+combined gate and ./check.sh bench for baseline.csv.
 
-- Native release and wasm32 release with Lean each approved 1,876
-  sites and retained 1,194 dynamic checks.
-- All 180 replay tests passed separately on native O3, ASan/UBSan,
-  Pilot and wasm32. That is 164 Rust vectors and 16 private cases.
-  The suite refused the wiring control, 19 directed Wasm changes and
-  12 kmutate edits, one per implementation file. Sampling
-  leaves untested faults. See mutation-results.tsv.
-- The additional comparison in oracle/origins.tsv failed on six
-  of eight inputs. Four normalized domains were refused. Two invalid
-  encoded labels were admitted. Keep the existing preview reader.
-- Seven optimized pairs of 2,000 pagehide calls gave a median K/Rust
-  elapsed ratio of 4.37 and a range of 4.32 to 8.61. Requested heap
-  bytes per batch were 4,648,000 for K with adapter and 9,428,000
-  for Rust. See baseline.csv for raw times and repeated Rust controls.
-  Integrated timings, peak memory and performance parity remain open.
+- Native and wasm32 Lean releases each approved 2,125 sites and retained
+  1,441 dynamic checks.
+- Optimized native, ASan/UBSan, Pilot and wasm32 passed 205 cases each,
+  comprising 175 harvested Rust answers and 30 private checks. The
+  separate wire fault and all 20 directed changes were refused.
+- The source check found 138 declarations, eight variable-needle sites
+  and ten unique rows. New tests cover unequal slices, nonzero offsets,
+  short writes, malformed layouts, stale replies and exact diagnostics.
+- Seven seeded streams of one million cases each matched Rust on origin,
+  policy, frame admission, send, wire, provider graph and bridge. Both
+  the values and the public errors were compared for the same bridge
+  inputs. There are seven million generated inputs across these checks.
+- The separate origin probe passed 11 of 13. The two additional Unicode
+  hosts in oracle/origins.tsv still fail. No general IDNA claim.
+- The Rust message adapter returned the 58 harvested answers. Skipping
+  either K binding failed that replay. See oracle/skip-message.json.
+- In the separate reduced runs, five boundary checks passed and four
+  demonstrated the remaining import, target, Unicode and products gaps.
+  See repro/results.json. The reduced octet loop now verifies.
+- The current run supersedes the earlier compiler's full-integration.json
+  and oracle/full-*.txt. Those files are historical, with no current
+  rung credit.
 
-## Rust suites
+## Performance
 
-The complete earlier web run at 843023ce7 included 87 test binaries
-and one doctest target. It passed 1,041, failed 43 and ignored 250.
-Twenty-three targets failed. Two fixtures invoked a nested libtest.
-Count only the last summary per target. See full-integration.json
-and oracle/full-linked-failures.txt. This run predates the expanded
-adapter. Do not attribute the other 41 failures to stock Rust without
-a matched control. Some fixtures need the absent playwright-core.
-The lane forbids installing it.
-
-The expanded adapter ran the original library, pinned_modules, products
-and static_data_pages including support/app_imports.rs. The stock and
-linked runs agreed by test name and status. Each passed 478, failed two
-and ignored 117. The library passed 455 with 117 ignored, pinned_modules
-passed two and static_data_pages passed 13. Products passed eight and
-failed products_documents_are_snapshots_without_script and
-seeded_products_zero_ceiling at products.rs line 152. Both builds measured
-300 Brotli bytes against a 294-byte ceiling. The two unmodified local
-cases passed. Traces include seven local bundles, eight world bundles,
-four send calls and 21 package calls. See integration.json and
-oracle/linked-failures.txt. This expanded adapter has no full-crate pass.
-
-The earlier linked dependent passed 86, failed five and ignored 21.
-Its first stock control passed 84, failed seven and ignored 21.
-Two additional errors at routes/check.rs lines 696 and 945 were writes
-to the missing workspace target directory. See the initial diagnostics
-in oracle/stock-no-target-failures.txt. A scratch stock copy with an
-empty target directory provides the matched comparison.
-The expanded adapter and the matched stock control agreed on all 112
-dependent test statuses. Both passed 86, failed five and ignored 21.
-The two output files appeared under the scratch workspace target.
-Two awaited cases lack the same region record. The other failures cover
-a release split byte delta, a keyboard seed and the route source line
-ceiling. See oracle/dependent-failures.txt and
-oracle/stock-dependent-failures.txt. Integrated checks exit nonzero.
-
-The default check stages those tests in scratch. These results were
-collected in stages, with the earlier full suite and the more recent
-selected comparison stored separately. Raw logs are under scratch.
-Obsolete test executables and the private linked build cache were
-removed to free space after the tests finished.
+Seven optimized pairs of 2,000 enabled pagehide calls measured a median
+paired ratio of 4.49 times Rust's elapsed time for K, ranging from 3.51
+to 5.58. The repeated Rust controls ranged from 0.83 to 1.30. Requested
+bytes through the Rust allocator per batch were 9,428,000 for Rust and
+4,648,000 for K with its adapter. Native memory and peak RSS were not
+measured. There is no integrated performance evidence for adoption.
 
 ## Repository checks
 
-The repository command npm run check timed out. The capacity tests,
-issue check and LLP check reported ETIMEDOUT and the runner reported
-`4 check(s) failed in 60.05s.` All four independent reruns passed.
-Seven categories were within budget, 22 of 22 cap tests passed, issue
-format passed and ref-check validated 2,089 references in 310 LLP
-documents with zero errors or unchecked references. Raw driver logs
-are in the lane scratch directory.
+npm run check exceeded its 60-second budget. The result was four failed
+checks in 60.07 seconds. Separate reruns passed all seven capacity
+categories, 22 capacity tests, the issue format check and ref-check
+with 328 LLP documents and 2,169 references in 49,148 files. The lane
+keeps the command logs under scratch.
 
-## Remaining boundaries
+## Rust integration
 
-- modules.rs needs the Contract package resolver, source maps, traversal
-  requests and an owner for the final plan facts. modules/local.rs still
-  depends on schema metadata, tool discovery, esbuild and Oxc graph
-  extraction, and a Rust-generated API object.
-- preview.rs needs Unicode domain mapping and validation plus diagnostic
-  ranges. The K ASCII grammar alone is inadequate.
-- world.rs consumes Rust route, analysis and expression facts. The
-  enclosing census and plan still receive Rust maps. world_bundle.rs
-  depends on directory handles, constant extraction and exact malformed
-  bridge diagnostics. The K request checks cover one outstanding file.
-- pinned_modules.rs has an unsupported-package refusal before module
-  setup. app_imports.rs includes rejected imports outside this group.
-  products.rs contains an engine-only case and two stock size failures.
-  The crate and dependent gates block rung 3 across all rows.
-- The lane prohibits independent reviewers. Astra 6.3, Fable and Neon
-  remain open. No substitute review, adoption, remote publication or
-  compiler change. The study is in research.md. The lane BLOCKERS.md
-  includes the reduced Lean reproducer and the working alternative.
+Stock Rust passed 478, failed two and ignored 117 in the selected web
+controls. Both failures are products Brotli output at 300 bytes against
+294. See oracle/stock-failures.txt. The remainder of the combined gate
+is running. No rung 3 claim is made.
+
+## Remaining scope
+
+See BLOCKERS.md for each dependency, line share and reproduction.
+Contract provider resolution, module-schema API objects, Oxc import
+analysis, full URL validity, route and expression facts, constant
+projection, source ranges and confined descriptor operations remain
+upstream. The test rows also depend on target rejection, application
+import checks and engine steps that run before or outside this group.
+No panels or external reviews were convened under the lane restrictions.
