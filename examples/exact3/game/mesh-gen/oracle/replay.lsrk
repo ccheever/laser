@@ -261,3 +261,46 @@ pub fn test_area_overflow() -> bool:
 	v[7]=f32_to_bits(1.0e20)
 	v[16]=f32_to_bits(1.0e20)
 	return mg_finish(edit state: w.as_mut_slice(),v: v.as_slice(),t: t.as_slice())==74 and w[4]==0x7f800000
+
+@export_abi
+pub fn test_multi_loan() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var tri: FixedArray[u32,3]=fixed_new()
+	let s=mg_fixture(7)
+	if mg_windows(vertices: 613566756,indices: 4294967295,budget: 0xffffffff): return false
+	if not mg_windows(vertices: 613566757,indices: 3,budget: 0xffffffff): return false
+	if not mg_windows(vertices: 3,indices: 4294967296,budget: 0xffffffff): return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 7,vertices: 613566757,indices: 4294967294)!=0: return false
+	if w[0]!=613566757 or w[1]!=4294967294: return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 8,vertices: 3681400538,indices: 4294967298)!=0: return false
+	if w[0]!=0xffffffff or w[1]!=0xffffffff: return false
+	if mg_header(edit state: w.as_mut_slice(),m: 4294967298)!=0: return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 8,vertices: 1,indices: 3)!=68: return false
+	let _=mg_init(edit state: w.as_mut_slice())
+	tri[2]=0xffffffff
+	if mg_part(s:,edit state: w.as_mut_slice(),vertices: 4294967295,tri: tri.as_slice())!=26: return false
+	w[2]=0
+	if mg_part(s:,edit state: w.as_mut_slice(),vertices: 4294967296,tri: tri.as_slice().take(2))!=25: return false
+	w[2]=0
+	if mg_part(s:,edit state: w.as_mut_slice(),vertices: 4294967296,tri: tri.as_slice())!=0: return false
+	if mg_total(edit state: w.as_mut_slice(),kind: 7,vertices: 4294967296,indices: 3)!=67: return false
+	tri[2]=1
+	if mg_rebase(base: 4294967293,edit tri: tri.as_mut_slice())!=3: return false
+	return tri[0]==4294967293 and tri[2]==4294967294
+
+@export_abi
+pub fn test_gathered_triangle() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	var c: FixedArray[u32,3]=fixed_new()
+	b[0]=f32_to_bits(1.0)
+	c[1]=f32_to_bits(1.0)
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: c.as_slice())!=0: return false
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice().take(2),b: b.as_slice(),c: c.as_slice())!=73: return false
+	w[2]=0
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice().take(2),c: c.as_slice())!=73: return false
+	w[2]=0
+	if mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: c.as_slice().take(2))!=73: return false
+	w[2]=0
+	return mg_face(edit state: w.as_mut_slice(),a: a.as_slice(),b: b.as_slice(),c: b.as_slice())==74
