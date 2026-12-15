@@ -103,6 +103,7 @@ def proof(target):
 if not bench:
     (examples/'fixtures.inc').write_text(fixtures())
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
+    shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     Path('oracle/vectors.jsonl').write_text(raw)
@@ -177,3 +178,4 @@ if not bench:
         (crate/'build.rs').unlink(missing_ok=True)
         (src/'k.rs').unlink(missing_ok=True)
         (src/'k/wire.rs').unlink(missing_ok=True)
+        (src/'k/rows.rs').unlink(missing_ok=True)

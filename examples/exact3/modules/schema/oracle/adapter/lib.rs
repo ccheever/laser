@@ -16,3 +16,9 @@ pub fn call(f: fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> R
         }
     }
 }
+
+pub mod rows;
+pub use rows::Loan;
+pub fn index(answer: Result<String, String>) -> Option<usize> {
+    answer.ok().map(|v| v.parse().unwrap())
+}

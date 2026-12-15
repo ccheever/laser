@@ -5,3 +5,9 @@ assemble_android_manifest	unterminated <application> tag	bad tag
 assemble_android_manifest	if not ms_blank(line):	if true:
 target_impl_digest	exact-module-target-impl-v1	exact-module-target-impl-v0
 sha256_hex	let size=base_sha256(s:,	let size=base_sha256(s: b"bad",
+target_is_apple	return target<=2	return target<=4
+module_schema_default_provider	if ms_find(s:, list: choices,	if false and ms_find(s:, list: choices,
+module_schema_provider	key: ms_next(s:, p: 5), field: 0	key: ms_next(s:, p: 5), field: 1
+module_schema_slice	return ms_module_schema_provider(s:, edit dst:)	return -3
+slice_decl_adapter_sources	p:)==12 and	p:)==11 and
+target_support_refusal_for_slice	if s[yes+5]==0	if s[yes+5]==1

@@ -31,3 +31,24 @@ def install(src, orig, adapter):
     body=replace(body,'hash_named_section','')
     body=replace(body,'hex_lower','')
     dg.write_text(body.replace('use sha2::{Digest, Sha256};',''))
+    shutil.copyfile(adapter/'rows.rs',src/'k/rows.rs')
+    body=lib.read_text()+'\nuse k::Loan;\n'
+    body=replace(body,'is_apple','''    pub fn is_apple(self) -> bool {
+        k::call(k::ms_target_is_apple,&[self as u8]).unwrap()=="1"
+    }''')
+    body=replace(body,'refusal_for_slice','''    pub fn refusal_for_slice(&self, slice: &str) -> Option<String> {
+        k::call(k::ms_target_support_refusal_for_slice,&(self,slice).ms_bytes()).ok()
+    }''')
+    body=replace(body,'adapter_sources','''    pub fn adapter_sources(&self,target:Target) -> Option<&[String]> {
+        let i=k::index(k::call(k::ms_slice_decl_adapter_sources,&(&self.contributions,target).ms_bytes()))?;
+        let BundleContribution::AdapterSources{paths,..}=&self.contributions[i] else { unreachable!() };
+        Some(paths)
+    }''')
+    for name,ty,collection,query in [('default_provider','ProviderDecl','providers','target: Target'),
+                                     ('provider','ProviderDecl','providers','name: &str'),
+                                     ('slice','SliceDecl','slices','name: &str')]:
+        body=replace(body,name,f'''    pub fn {name}(&self,{query}) -> Option<&{ty}> {{
+        let i=k::index(k::call(k::ms_module_schema_{name},&(&self.{collection},{query.split(':')[0]}).ms_bytes()))?;
+        Some(&self.{collection}[i])
+    }}''')
+    lib.write_text(body)

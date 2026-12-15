@@ -45,3 +45,16 @@ The first build failed with E0514 because rustc outside the workspace was
 1.94.0 and the workspace pinned 1.100.1. Using the workspace compiler fixed
 the crate. The receipts build then failed with E0463 until the generated
 library's directory was added to dependency search.
+
+## Schema lookups
+
+The row transport uses u32 byte extents, a type byte and child rows in
+declaration order. Numeric fields retain raw bits. A loan has a checked
+frame tree and UTF-8 leaves. Typed callers must supply the declared tuple
+and variant layout. K scans sibling rows directly, owns first-match selection,
+default fallback, intersection of slice predicates and optional reason
+publication. Absence and a present empty string use different statuses.
+The original Rust buffers outlive borrowed return values. Renaming the
+transport trait method from bytes to ms_bytes fixed E0599 in the scratch
+adapter, which had shadowed str::bytes. The first 77 vectors plus thirteen
+mutations cover individual queries, not construction of the whole document.

@@ -4,7 +4,7 @@ modules/schema/src/closure.rs,820,src,untouched,0,,Rust reference
 modules/schema/src/codegen.rs,1096,src,partial,2,codegen.lsrk,Pascal slug only
 modules/schema/src/digest.rs,185,src,partial,2,digest.lsrk wire.lsrk,Implementation and SHA-256 hex. Rust retains schema projection
 modules/schema/src/export.rs,341,src,untouched,0,,Rust reference
-modules/schema/src/lib.rs,1258,src,untouched,0,,Rust reference
+modules/schema/src/lib.rs,1258,src,partial,2,lib.lsrk rows.lsrk,Apple target and slice refusal plus provider and source lookups. Rust owns construction and validation
 modules/schema/src/local.rs,514,src,untouched,0,,Rust reference
 modules/schema/src/local/apple.rs,74,src,untouched,0,,Rust reference
 modules/schema/src/local/parse.rs,361,src,untouched,0,,Rust reference

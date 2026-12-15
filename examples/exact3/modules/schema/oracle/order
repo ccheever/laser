@@ -5,3 +5,5 @@ android.lsrk
 vendor/base/digest.lsrk
 vendor/base/codec.lsrk
 digest.lsrk
+rows.lsrk
+lib.lsrk
