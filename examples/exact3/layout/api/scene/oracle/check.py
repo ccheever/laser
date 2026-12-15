@@ -96,6 +96,8 @@ def check(e):
     wire.write_text(re.sub(r'\b(\d{16,})\b', r'"\1"', raw.decode()))
     wasm = int(run("node", here / "oracle/wasm.mjs", out / "scene.wasm", wire, capture=True))
     assert wasm == sum(v[0] in [0, 1, 2] for v in vectors)
+    from audit import audit
+    e['runtime'] = audit(out)
     source, counts = replay.tests(vectors)
     tests = prod + Path("oracle/replay.lsrk").read_text() + source
     tests += Path("oracle/private.lsrk").read_text() + replay.root_tests(roots)

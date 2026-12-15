@@ -8,6 +8,12 @@ def overlay(out):
     ws.OUT=out
     work=ws.mirror("scene_adapter")
     src=work/"layout/api/src"
+    adapt(src)
+    for test in (ws.RUST/"layout/api/tests").rglob("*.rs"):
+        assert test.read_bytes()==(work/test.relative_to(ws.RUST)).read_bytes()
+    return work
+
+def adapt(src):
     with (src/"lib.rs").open("a") as f:
         f.write("\nmod scene_wire;\n")
     shutil.copyfile("oracle/adapter/wire.rs",src/"scene_wire.rs")
@@ -17,6 +23,7 @@ def overlay(out):
         assert!(scene_k::la_scene_geometry(&crate::scene_wire::row(f,0),&mut words).unwrap());
         crate::scene_wire::geometry(&words)
     """)
+    s=s[:s.index("fn key(f: &Fragment)")]+s[s.index("#[derive(Clone, Debug, Default, PartialEq, Eq)]"):]
     s=s[:s.index("#[derive(Clone, Copy)]\nstruct Visit")]+s[s.index("#[derive(Clone, Debug, Default, PartialEq, Eq)]\npub struct SceneModel"):s.index("pub fn apply_receipt(")]+Path("oracle/adapter/receipt.rs").read_text()+s[s.index("#[cfg(test)]\nmod tests"):]
     p.write_text(s)
     for name in ["canonical","canonical_bytes","interim"]:
@@ -31,10 +38,6 @@ def overlay(out):
             if name=="interim":
                 s=s[:s.index("impl ConstraintSpace")]+s[s.index("pub struct PublishedBox"):s.index("pub struct InterimJob")]
             p.write_text(s+file.read_text())
-    for test in (ws.RUST/"layout/api/tests").rglob("*.rs"):
-        assert test.read_bytes()==(work/test.relative_to(ws.RUST)).read_bytes()
-    return work
-
 def integrate(out,bindings,partial=False):
     work=overlay(out)
     version=subprocess.check_output(["rustc","-vV"], text=True)
